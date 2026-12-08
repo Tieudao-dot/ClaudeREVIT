@@ -17,7 +17,9 @@ Sub-thread test giai đoạn 0, nhánh `rvt/gd0-test` (tách từ `a1b538e` củ
 - [x] Việc 7: sửa lỗi, thêm 9 test (`tests/ClaudeREVIT.Tests/BuildLayoutTests.cs`).
 - [x] Việc 8: rà và sửa `docs/checklist-gd0.md`; sửa `gd0.md`, `README.md`, `docs/tong-quan.md`.
 - [x] Việc 9: build sạch + test lại sau lần sửa cuối: đạt.
-- [ ] Commit, kiểm repo riêng tư, đẩy `rvt/gd0-test`; chờ chủ dự án xem CI.
+- [x] Kiểm repo riêng tư (`404`), commit `df1b860` (mã + test + tài liệu), đã đẩy `rvt/gd0-test`: **đã đẩy, chờ chủ
+  dự án xem CI** (lần chạy CI của commit `df1b860`). Các commit sau chỉ sửa tài liệu, không chạy CI.
+- [ ] Chờ chủ dự án xem CI và thử tay trên Revit. **Chưa thử trên Revit thật.**
 
 ## Kết quả build và test thật
 
