@@ -90,8 +90,8 @@ trước khi xóa; 8 kịch bản nghiệm thu; bộ cài theo từng người d
 ### 2.5. Yêu cầu bổ sung ngày 08/12/2026
 
 Cậu dặn: "thêm tính năng cho plugin là có thể thêm / tạo Skill vẽ. về khung chat UI phải tương thích phù hợp với style
-của Revit". Hai việc này không có trong kế hoạch gốc. Dưới đây là cách tớ hiểu; chỗ nào sai cậu sửa trước giai đoạn
-tương ứng.
+của Revit". Hai việc này không có trong kế hoạch gốc. Dưới đây là cách tớ hiểu. Phần Skill vẽ cậu đã xác nhận ngày
+08/12/2026 ("Đúng rồi"); phần giao diện chờ cậu xem trên Revit thật.
 
 **Skill vẽ** (làm ở giai đoạn 5):
 
@@ -370,7 +370,7 @@ quyết có làm thêm lượt nữa không. Sau bước này luồng chính m�
 | 9 | Chứng thư ký số | Giai đoạn 6 | Không ký thì Windows và Revit hiện cảnh báo khi cài và khi nạp. Mua chứng thư cần thời gian chờ |
 | 10 | Tên khi phát hành, đồng ý Điều khoản thương mại, hỏi Anthropic | Trước khi phát hành công khai | Mục 2.2 |
 | 11 | Có cho giai đoạn 6 (bộ cài) chạy song song không | Sau giai đoạn 1 | Rút ngắn thời gian; đổi lại phải gộp hai nhánh |
-| 12 | Xác nhận cách tớ hiểu "Skill vẽ" và "kiểu Revit" (mục 2.5); xem khung chat trên Revit thật ở giao diện sáng và tối rồi báo chỗ lạc kiểu | Giai đoạn 1 (giao diện), giai đoạn 5 (skill) | Hai yêu cầu này cậu dặn 08/12/2026, tớ tự diễn giải chi tiết; riêng giao diện thì chỉ cậu kiểm được bằng mắt |
+| 12 | Xác nhận cách tớ hiểu "Skill vẽ" và "kiểu Revit" (mục 2.5). **Skill vẽ: đã xác nhận 08/12/2026.** Còn lại: duyệt skill mẫu; xem khung chat trên Revit thật ở giao diện sáng và tối rồi báo chỗ lạc kiểu | Giai đoạn 1 (giao diện), giai đoạn 5 (skill) | Hai yêu cầu này cậu dặn 08/12/2026, tớ tự diễn giải chi tiết; riêng giao diện thì chỉ cậu kiểm được bằng mắt |
 
 ## 6. Thời gian
 

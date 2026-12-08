@@ -54,8 +54,8 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **08/12/2026, cách triển khai:** mỗi giai đoạn một thread riêng; xong giai đoạn nào thì sub-thread dùng agent riêng
   test lại giai đoạn đó; xong hết một lượt kế hoạch thì test tổng thể và sửa một lượt. Thread triển khai và thread test
   dùng Opus 5.5 mức high; chỉ luồng chính dùng Fable (xem mục "Triển khai theo giai đoạn").
-- **08/12/2026, Skill vẽ:** chủ dự án dặn "thêm tính năng cho plugin là có thể thêm / tạo Skill vẽ". Luồng chính hiểu
-  như sau (chủ dự án chưa xác nhận từng chi tiết, xem mục 2.5 của `docs/ke-hoach-trien-khai.md`): skill vẽ là một bài
+- **08/12/2026, Skill vẽ:** chủ dự án dặn "thêm tính năng cho plugin là có thể thêm / tạo Skill vẽ". Chủ dự án đã
+  xác nhận cách hiểu sau (trả lời "Đúng rồi" cùng ngày; chi tiết ở mục 2.5 của `docs/ke-hoach-trien-khai.md`): skill vẽ là một bài
   hướng dẫn có tên, viết bằng lời, dặn Claude cách vẽ một loại việc; lưu thành thư mục có file `SKILL.md`. Người dùng
   thêm skill từ file hoặc thư mục có sẵn, hoặc tự tạo ngay trong khung chat; Claude tự chọn skill hợp yêu cầu, người
   dùng cũng gọi đích danh được. Làm ở giai đoạn 5.
@@ -88,8 +88,8 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
 - Tên khi phát hành công khai ("ClaudeREVIT" ghép nhãn hiệu của Anthropic và Autodesk).
 - Đăng xuất: dùng chung phiên đăng nhập với Claude Code trên máy (đăng xuất trong Revit là đăng xuất cả máy) hay add-in
   giữ phiên riêng (khách đăng nhập thêm một lần). Hỏi khi tới giai đoạn 2.
-- Skill vẽ và giao diện kiểu Revit: chi tiết ở mục 2.5 của `docs/ke-hoach-trien-khai.md` là do luồng chính diễn giải,
-  chờ chủ dự án xác nhận. Còn mở: danh sách skill mẫu, giới hạn số skill và độ dài skill, có làm skill đi kèm từng
+- Skill vẽ: cách hiểu chung đã được xác nhận 08/12/2026. Giao diện kiểu Revit: chi tiết ở mục 2.5 của
+  `docs/ke-hoach-trien-khai.md` do luồng chính diễn giải, chờ chủ dự án xem trên Revit thật. Còn mở: danh sách skill mẫu, giới hạn số skill và độ dài skill, có làm skill đi kèm từng
   file dự án Revit không (đề xuất: chưa làm ở bản này).
 - Tài khoản công ty (Team, Enterprise) và tài khoản trả theo lượng dùng (API key): cho dùng hay chặn.
 - Chính sách của Anthropic với sản phẩm chạy Claude Code (điều kiện và hệ quả ở mục 2.2 của
