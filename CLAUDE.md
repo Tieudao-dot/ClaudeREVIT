@@ -71,6 +71,11 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     thật" / "chờ chủ dự án xem CI"; luồng chính gom lại cho chủ dự án;
   - vẫn phải hỏi trước: merge hay đẩy `main`, phát hành, đổi repo sang công khai, mua hay dùng chứng thư ký số, gửi
     bất cứ gì ra ngoài.
+- **09/12/2026, chạy bằng agent con:** app desktop từ chối cho luồng chính tự mở thread mới ở các lượt không bắt đầu
+  từ tin nhắn của chủ dự án. Luồng chính hỏi, chủ dự án chọn "Dùng agent con": từ bước test giai đoạn 0 trở đi, mỗi
+  giai đoạn và mỗi bước test chạy bằng một agent con mới của luồng chính (Opus 5.5, mức high, worktree và nhánh riêng),
+  không mở thread riêng ở thanh bên. Các chỗ ghi "thread triển khai", "sub-thread test", "thread test tổng thể" trong
+  file này từ đây hiểu là agent con đó; mọi quy tắc khác giữ nguyên. Chủ dự án đổi lại lúc nào cũng được.
 - **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
   chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
 - **08/12/2026, tài khoản:** khung chat có nút Đăng nhập và Đăng xuất. Chỉ tài khoản Claude trả phí mới dùng được (chủ
@@ -176,6 +181,8 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   không tự test thay cho bước này.
 - Thread test do luồng chính mở ngay khi thread triển khai báo xong, và báo thẳng về luồng chính (trong app desktop
   chỉ luồng chính mở nối tiếp được các thread). Thread triển khai và thread test không tự mở thread khác.
+- Từ 09/12/2026 các bước chạy bằng agent con của luồng chính thay cho thread riêng (chủ dự án chọn, xem "Điểm chủ dự án
+  đã chốt"). Agent con xong thì báo thẳng về luồng chính; luồng chính kiểm nhánh và commit rồi mở agent của bước kế.
 - **Mỗi thread một thư mục làm việc riêng** (git worktree) đặt cạnh thư mục repo, trong `wt/<tên-thread>`, trên nhánh
   của chính nó. Không đổi nhánh và không sửa file trong thư mục repo chính: đó là chỗ của luồng chính.
 - **Quy tắc và kế hoạch đổi giữa chừng:** luồng chính sửa `CLAUDE.md` và `docs/ke-hoach-trien-khai.md` trên nhánh
