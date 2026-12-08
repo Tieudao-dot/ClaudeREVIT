@@ -358,6 +358,22 @@ Một thread mới, chưa viết hay test giai đoạn nào: rà chỗ giao nhau
 test, đối chiếu từng "Điều kiện xong". Ghi danh sách lỗi, sửa một lượt, chạy lại đủ test. Lỗi còn lại ghi rõ để cậu
 quyết có làm thêm lượt nữa không. Sau bước này luồng chính mới báo "hoàn thành" bản v0.1.
 
+### Sau chuỗi: Quản lý thiết bị (chốt thứ tự 09/12/2026)
+
+Cậu dặn 09/12/2026 nghiên cứu "file sheet quản lý thiết bị" cho plugin Revit theo bản mẫu cậu đưa. Thread nghiên cứu
+đã viết bản mô tả và kế hoạch ở `docs/quan-ly-thiet-bi/` trên nhánh `rvt/quan-ly-thiet-bi` (commit `9cb5ae8`): Google
+Sheet và Apps Script của cậu làm máy chủ kích hoạt; add-in chỉ tin dữ liệu có chữ ký số.
+
+- **Thứ tự (cậu chọn 09/12/2026, "Sau cả chuỗi"):** làm sau khi test tổng thể của chuỗi 0 → 7 xong. Chuỗi đang chạy giữ
+  nguyên: không chèn giai đoạn, không thêm việc cho giai đoạn nào.
+- **Hệ quả đã báo cậu:** bản v0.1 không có khóa thiết bị; khi làm phần này phải sửa lại bộ cài (trang báo dữ liệu, báo
+  gỡ cài đặt) và màn hình lần chạy đầu.
+- **Trước khi mở bước này:** cậu duyệt 17 điểm cần chốt và 24 con số ở mục 6, 7 của `docs/quan-ly-thiet-bi/ke-hoach.md`.
+  Lời dặn "triển khai hết plan" không gồm phần này, nên tớ hỏi lại chứ không tự dùng số đề xuất.
+- Cách chia việc dự kiến (theo kế hoạch của thread nghiên cứu): máy chủ Apps Script và Sheet; phần trong add-in; phần
+  trong bộ cài; hướng dẫn cho cậu dựng Sheet; phần skill đẩy từ Sheet làm ở mức sau. Mỗi phần vẫn theo trình tự triển
+  khai rồi test bằng agent riêng.
+
 ## 5. Việc cần cậu
 
 | # | Việc | Cần trước | Vì sao |
@@ -374,6 +390,7 @@ quyết có làm thêm lượt nữa không. Sau bước này luồng chính m�
 | 10 | Tên khi phát hành, đồng ý Điều khoản thương mại, hỏi Anthropic | Trước khi phát hành công khai | Mục 2.2 |
 | 11 | Có cho giai đoạn 6 (bộ cài) chạy song song không | Sau giai đoạn 1 | Rút ngắn thời gian; đổi lại phải gộp hai nhánh |
 | 12 | Xác nhận cách tớ hiểu "Skill vẽ" và "kiểu Revit" (mục 2.5). **Skill vẽ: đã xác nhận 08/12/2026.** Còn lại: duyệt skill mẫu; xem khung chat trên Revit thật ở giao diện sáng và tối rồi báo chỗ lạc kiểu | Giai đoạn 1 (giao diện), giai đoạn 5 (skill) | Hai yêu cầu này cậu dặn 08/12/2026, tớ tự diễn giải chi tiết; riêng giao diện thì chỉ cậu kiểm được bằng mắt |
+| 13 | Duyệt 17 điểm cần chốt và 24 con số của phần quản lý thiết bị (`docs/quan-ly-thiet-bi/ke-hoach.md` mục 6, 7, nhánh `rvt/quan-ly-thiet-bi`) | Trước bước quản lý thiết bị, tức sau test tổng thể | Cậu chọn 09/12/2026 làm phần này sau cả chuỗi; các điểm và con số này chưa nằm trong lời dặn "triển khai hết plan" |
 
 ## 6. Thời gian
 

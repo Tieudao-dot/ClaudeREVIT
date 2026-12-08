@@ -81,6 +81,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   Google Sheet và Apps Script làm máy chủ kích hoạt, trạng thái từng máy, thời hạn dùng, thông báo, đẩy skill). Bước
   này là nghiên cứu và lập kế hoạch; chưa viết mã, chưa đưa vào chuỗi giai đoạn, chờ chủ dự án duyệt kế hoạch. Kết quả
   nằm ở `docs/quan-ly-thiet-bi/` trên nhánh `rvt/quan-ly-thiet-bi`.
+- **09/12/2026, quản lý thiết bị làm sau cả chuỗi:** thread nghiên cứu báo xong (commit `9cb5ae8`). Luồng chính hỏi
+  làm lúc nào, chủ dự án chọn "Sau cả chuỗi": chuỗi giai đoạn 0 → 7 và test tổng thể giữ nguyên, không chèn giai đoạn,
+  không thêm việc cho các giai đoạn đang có. Quản lý thiết bị làm sau khi test tổng thể xong; khi đó sửa lại bộ cài và
+  màn hình lần chạy đầu. Bản v0.1 không có khóa thiết bị. 17 điểm cần chốt và 24 con số trong
+  `docs/quan-ly-thiet-bi/ke-hoach.md` chưa được duyệt, và lời dặn "triển khai hết plan" không gồm phần này: luồng chính
+  hỏi chủ dự án các điểm và con số đó trước khi mở bước quản lý thiết bị.
 - **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
   chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
 - **08/12/2026, tài khoản:** khung chat có nút Đăng nhập và Đăng xuất. Chỉ tài khoản Claude trả phí mới dùng được (chủ
@@ -367,7 +373,7 @@ Repo chưa có mã; các lệnh dưới là dự kiến, thread dựng solution 
 | GĐ0 triển khai (`gd0-nen-mong`) | `local_f1597862-f73b-4c2b-8cf6-a87cdce83d8d` | Giai đoạn 0, nền móng. Nhánh `rvt/gd0-nen-mong`, thư mục `wt/gd0`, tách từ `734dec0`. Model: Opus 5.5, mức high. Mở 08/12/2026. Báo xong 08/12/2026 tại commit `a1b538e` (Mac build bốn đời đạt, test 15/15; chưa xem CI, chưa thử trên Revit thật) |
 | GĐ0 test | agent con của luồng chính (app từ chối mở thread mới ở lượt đó) | Test giai đoạn 0. Nhánh `rvt/gd0-test`, thư mục `wt/gd0-test`, tách từ `a1b538e`, đã gộp quy tắc `021105d`. Model: Opus 5.5, mức high. Mở 08/12/2026. Báo xong 09/12/2026 tại commit `5813fd2` (tìm 9 lỗi, sửa 7; Mac build bốn đời đạt, test 24/24; chưa xem CI, chưa thử trên Revit thật) |
 | GĐ1 triển khai | agent con của luồng chính | Giai đoạn 1, khung add-in và khung chat kiểu Revit. Nhánh `rvt/gd1-khung-chat`, thư mục `wt/gd1`, tách từ `5813fd2`, đã gộp quy tắc `6517bd0`. Model: Opus 5.5, mức high. Mở 09/12/2026 |
-| Nghiên cứu quản lý thiết bị (`qltb-nghien-cuu`) | `local_e1dd8ae8-18bf-4705-8447-822a07fd3e67` | Thread riêng do chủ dự án dặn mở 09/12/2026. Chỉ nghiên cứu và viết tài liệu vào `docs/quan-ly-thiet-bi/`, không viết mã. Nhánh `rvt/quan-ly-thiet-bi`, thư mục `wt/qltb`, tách từ `ccd223a`. Model: Opus 5.5, mức high. Báo xong 09/12/2026 tại commit `9cb5ae8`: `spec.md`, `ke-hoach.md` (17 điểm cần chốt, 24 con số chờ duyệt), bàn giao `docs/ban-giao/qltb-nghien-cuu.md`. Chưa đưa vào chuỗi giai đoạn: chờ chủ dự án duyệt kế hoạch |
+| Nghiên cứu quản lý thiết bị (`qltb-nghien-cuu`) | `local_e1dd8ae8-18bf-4705-8447-822a07fd3e67` | Thread riêng do chủ dự án dặn mở 09/12/2026. Chỉ nghiên cứu và viết tài liệu vào `docs/quan-ly-thiet-bi/`, không viết mã. Nhánh `rvt/quan-ly-thiet-bi`, thư mục `wt/qltb`, tách từ `ccd223a`. Model: Opus 5.5, mức high. Báo xong 09/12/2026 tại commit `9cb5ae8`: `spec.md`, `ke-hoach.md` (17 điểm cần chốt, 24 con số chờ duyệt), bàn giao `docs/ban-giao/qltb-nghien-cuu.md`. Chủ dự án chọn 09/12/2026: làm sau cả chuỗi giai đoạn; điểm cần chốt và con số còn chờ duyệt |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.
