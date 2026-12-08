@@ -12,9 +12,12 @@ mã, không tạo tài nguyên Google nào.
 | Đọc `CLAUDE.md`, `docs/ke-hoach-trien-khai.md` (mục 2.2, 2.5, 4), bản mẫu | Xong 09/12/2026 |
 | Tra tài liệu Google, Microsoft, GitHub, Inno Setup | Xong 09/12/2026 (danh sách nguồn bên dưới) |
 | `docs/quan-ly-thiet-bi/spec.md` | Xong bản đầu 09/12/2026 |
-| `docs/quan-ly-thiet-bi/ke-hoach.md` (phần việc, vị trí trong chuỗi, việc của chủ dự án, rủi ro, bảng con số, điểm cần chốt) | Đang làm |
-| Rà lần cuối: không tên sản phẩm hay nội dung riêng của dự án kia, không bí mật | Chưa |
-| Commit, đẩy nhánh | Mốc 1 (spec + bàn giao) đang đẩy |
+| `docs/quan-ly-thiet-bi/ke-hoach.md` (phần việc, vị trí trong chuỗi, việc của chủ dự án, rủi ro, bảng con số, điểm cần chốt) | Xong bản đầu 09/12/2026: 17 điểm cần chốt, 24 con số chờ duyệt |
+| Rà lần cuối: không tên sản phẩm hay nội dung riêng của dự án kia, không bí mật | Xong 09/12/2026 (tìm theo tên sản phẩm, tên file, số phiên bản, tên định dạng của bản mẫu: không thấy) |
+| Commit, đẩy nhánh | Mốc 1 `dc00627` đã đẩy; mốc 2 (kế hoạch) đã đẩy |
+
+Việc còn lại sau thread này: chủ dự án duyệt `ke-hoach.md` mục 6, 7; luồng chính sửa `CLAUDE.md` và
+`docs/ke-hoach-trien-khai.md` theo mục 3 của `ke-hoach.md` nếu được duyệt.
 
 Bị dừng giữa chừng thì: đọc bảng trên, mở file đang làm, làm tiếp mục còn thiếu theo tin giao việc (mục "Việc phải
 làm" 1–6).
