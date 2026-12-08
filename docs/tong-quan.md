@@ -1,6 +1,6 @@
 # Tổng quan AIchatREVIT
 
-Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT). Luồng chính giữ bảng tiến độ ở cuối file này.
+Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1). Luồng chính giữ bảng tiến độ ở cuối file này.
 
 ## AIchatREVIT là gì
 
@@ -55,8 +55,8 @@ Revit
 | Giai đoạn | Nội dung | Trạng thái (09/12/2026) |
 | --- | --- | --- |
 | 0 | Nền móng: solution ba nền, add-in rỗng, CI | Đã làm (`rvt/gd0-nen-mong`), đã test và sửa (`rvt/gd0-test`, xem `docs/ban-giao/gd0-test.md`); chờ chủ dự án xem CI và thử tay |
-| 1 | Khung add-in và khung chat | Đã làm (`rvt/gd1-khung-chat`, xem `docs/ban-giao/gd1.md`); chờ bước test giai đoạn 1, chủ dự án xem CI và thử tay (`docs/checklist-gd1.md`) |
-| — | Đổi tên dự án thành AIchatREVIT trong mã và tài liệu | Đã làm (`rvt/doi-ten`, xem `docs/ban-giao/doi-ten.md`); bước test giai đoạn 1 kiểm luôn việc đổi tên |
+| 1 | Khung add-in và khung chat | Đã làm (`rvt/gd1-khung-chat`, xem `docs/ban-giao/gd1.md`); đã test và sửa (`rvt/gd1-test`, xem `docs/ban-giao/gd1-test.md`; CI Windows xanh cả ba nền, lần chạy `48191117464`); chờ chủ dự án thử tay (`docs/checklist-gd1.md`) |
+| — | Đổi tên dự án thành AIchatREVIT trong mã và tài liệu | Đã làm (`rvt/doi-ten`, xem `docs/ban-giao/doi-ten.md`); đã kiểm ở bước test giai đoạn 1 |
 | 2 | Kết nối Claude Code, đăng nhập, đăng xuất | Chưa bắt đầu |
 | 3 | MCP server nhúng và 13 lệnh | Chưa bắt đầu |
 | 4 | An toàn và hoàn tác | Chưa bắt đầu |

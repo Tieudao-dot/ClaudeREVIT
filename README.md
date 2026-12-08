@@ -5,8 +5,10 @@ theo yêu cầu bằng lời. Hỗ trợ Revit 2024, 2025, 2026, 2027.
 
 **Trạng thái:** giai đoạn 1 (khung add-in và khung chat). Tab AIchatREVIT có nút **Chat** bật / tắt một khung chat neo
 bên phải Revit (dockable pane), theo giao diện sáng / tối của Revit; khung chat mới trả lời giả (lặp lại câu gõ), chưa
-nối Claude. Chưa thử trên Revit thật. Kế hoạch: [`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng
-quan: [`docs/tong-quan.md`](docs/tong-quan.md); bàn giao giai đoạn 1: [`docs/ban-giao/gd1.md`](docs/ban-giao/gd1.md).
+nối Claude. Bước test giai đoạn 1 đã xong (CI Windows xanh cả ba nền, xem
+[`docs/ban-giao/gd1-test.md`](docs/ban-giao/gd1-test.md)). Chưa thử trên Revit thật. Kế hoạch:
+[`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng quan: [`docs/tong-quan.md`](docs/tong-quan.md); bàn
+giao giai đoạn 1: [`docs/ban-giao/gd1.md`](docs/ban-giao/gd1.md).
 
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong

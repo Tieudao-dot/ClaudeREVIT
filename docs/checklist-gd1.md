@@ -95,8 +95,15 @@ Giống giai đoạn 0. Ví dụ Revit 2025 (đời khác thay số):
 6. Gõ khoảng 15 câu để danh sách dài ra: thanh cuộn mảnh hiện bên phải; tin mới tự cuộn xuống cuối. Cuộn lên đọc tin cũ
    thì khung không tự nhảy xuống khi đang đọc.
 7. Bấm **Skill vẽ**: hiện một ô giải thích "Skill vẽ sẽ có ở bản sau…". Bấm lại thì ẩn.
-8. Bấm **Cuộc trò chuyện mới**: các tin nhắn mất, chỉ còn tin **Hệ thống** "Chế độ thử…".
-9. **Thử phím tắt của Revit:** bấm vào ô nhập, gõ các chữ như `wa`, `dl` (đây là phím tắt vẽ tường, kích thước của
+8. Bấm **Cuộc trò chuyện mới**: các tin nhắn mất, chỉ còn tin **Hệ thống** "Chế độ thử…". Làm lại một lần nữa, lần
+   này bấm **Cuộc trò chuyện mới** ngay **khi chữ đang hiện dần**: phải thấy y như vậy, nút trở lại **Gửi**, dòng
+   trạng thái **Sẵn sàng**, gửi câu tiếp theo vẫn chạy. (Trên Revit 2024 hãy làm kỹ mục này và mục 3 ở trên: đây là chỗ
+   bản test tự động từng báo lỗi trên nền của Revit 2024; tớ đã tìm ra lỗi nằm ở phần test, không phải khung chat.)
+9. **Dừng rồi gửi ngay:** gửi một câu dài, bấm **Dừng** khi chữ đang hiện, rồi gõ ngay câu khác và nhấn **Enter**.
+   **Phải thấy:** câu mới được lặp lại đầy đủ, không lẫn chữ của câu trước.
+10. **Chữ lạ:** dán đoạn sau vào ô nhập rồi Enter: `*a *b *c [x [y **z _w` (dấu sao, ngoặc vuông lẻ, không đóng).
+    **Phải thấy:** trợ lý lặp lại nguyên văn các dấu đó, Revit không đơ.
+11. **Thử phím tắt của Revit:** bấm vào ô nhập, gõ các chữ như `wa`, `dl` (đây là phím tắt vẽ tường, kích thước của
    Revit). **Phải thấy:** chữ vào ô nhập, Revit **không** chạy lệnh vẽ tường. Nếu Revit chạy lệnh thì ghi lại, đây là
    lỗi quan trọng.
 
