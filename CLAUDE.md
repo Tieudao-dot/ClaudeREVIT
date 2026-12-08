@@ -114,7 +114,8 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   "dọn dẹp file dự án ở local". Bản clone repo, các worktree trong `wt/` và bản sao file mẫu quản lý thiết bị trên máy
   Mac đã chuyển vào Thùng rác (bản gốc file mẫu vẫn ở chỗ chủ dự án giữ). Từ đây luồng chính không giữ bản clone trên
   máy: cần đọc tiến độ hay sửa quy tắc thì lấy tạm từ GitHub rồi xóa. Các chỗ trong file này nói về worktree và thư
-  mục trên máy Mac chỉ còn đúng nếu sau này làm lại trên máy Mac.
+  mục trên máy Mac chỉ còn đúng nếu sau này làm lại trên máy Mac. Cùng ngày chủ dự án dặn gỡ luôn .NET SDK và kho gói
+  NuGet trên máy Mac: đã gỡ; muốn build lại trên máy Mac thì phải cài lại .NET SDK.
 - **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
   chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
 - **08/12/2026, tài khoản:** khung chat có nút Đăng nhập và Đăng xuất. Chỉ tài khoản Claude trả phí mới dùng được (chủ
