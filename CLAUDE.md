@@ -17,16 +17,18 @@ nhập trên máy để vẽ, chỉnh mô hình theo yêu cầu bằng lời.
 nền build; chỗ nào khác kế hoạch gốc thì theo bản rà soát). Thread
 không mở được link thì báo luồng chính để nhận nội dung trong tin giao việc.
 
-Cấu trúc dự kiến theo kế hoạch (repo còn trống lúc soạn file này, cập nhật khi có mã):
+Cấu trúc (dựng ở giai đoạn 0, 08/12/2026; `installer/` thêm ở giai đoạn 5):
 
 ```
-src/ClaudeREVIT.Addin/   điểm vào add-in, ribbon, đăng ký khung chat
-src/ClaudeREVIT.Chat/    giao diện WPF và view model của khung chat
-src/ClaudeREVIT.Agent/   chạy claude.exe, đọc luồng JSON, quản lý phiên
-src/ClaudeREVIT.Mcp/     MCP server HTTP nhúng, danh mục lệnh
-src/ClaudeREVIT.Tools/   các lệnh Revit API
+src/ClaudeREVIT.Addin/   điểm vào add-in, ribbon, đăng ký khung chat (build theo đời Revit)
+src/ClaudeREVIT.Chat/    giao diện WPF và view model của khung chat (net48; net8.0-windows; net10.0-windows)
+src/ClaudeREVIT.Agent/   chạy claude.exe, đọc luồng JSON, quản lý phiên (netstandard2.0, dùng chung ba nền)
+src/ClaudeREVIT.Mcp/     MCP server HTTP nhúng, danh mục lệnh (netstandard2.0, dùng chung ba nền)
+src/ClaudeREVIT.Tools/   các lệnh Revit API (build theo đời Revit)
+build/                   Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
 installer/               script Inno Setup
-tests/                   kiểm thử phần không phụ thuộc Revit
+tests/                   kiểm thử phần không phụ thuộc Revit (ClaudeREVIT.Tests), chương trình thăm dò cổng
+.github/workflows/       CI trên Windows
 docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
 ```
 
@@ -301,18 +303,26 @@ Các giới hạn dưới đây cài trong mã add-in, không dựa vào việc 
 
 ## Build và test
 
-Repo chưa có mã; các lệnh dưới là dự kiến, thread dựng solution cập nhật lại mục này.
+Cập nhật ở giai đoạn 0 (08/12/2026); chi tiết trong `docs/ban-giao/gd0.md`.
 
-- Add-in: build từng nền riêng, xóa `obj` / `bin` giữa các lần: `dotnet build src/ClaudeREVIT.Addin -f net48 -c
-  Release`, rồi `-f net8.0-windows`, rồi `-f net10.0-windows` (trên máy không phải Windows thêm `-p:EnableWindowsTargeting=true`).
-- Test phần không phụ thuộc Revit: `dotnet test tests/ClaudeREVIT.Tests`.
-- Bộ cài: `build.ps1` build Release cho từng đời Revit rồi gọi `ISCC.exe`; chỉ chạy được trên Windows.
-- CI: chưa có. Khi có: tự chạy khi đẩy nhánh `rvt/*`, không có chế độ phát hành. Kết quả do chủ dự án xem trên trang
-  Actions và báo lại (xem "Điểm chủ dự án đã chốt"); khi `gh` đã đăng nhập `Tieudao-dot` thì thread xem bằng `gh api`.
+- Add-in: build từng đời Revit bằng `-p:RevitVersion` (không dùng `-f`, vì 2025 và 2026 cùng nền nhưng khác gói Revit
+  API): `dotnet build src/ClaudeREVIT.Addin -c Release -p:RevitVersion=2024` (net48), rồi `2025`, `2026`
+  (net8.0-windows), `2027` (net10.0-windows). Không cần xóa `obj` / `bin` giữa các lần: mỗi đời có thư mục riêng.
+  Bản add-in xếp sẵn vào `out/Revit<đời>/`. Trên máy không phải Windows `EnableWindowsTargeting` tự bật.
+- Bảng đời Revit → nền build → phiên bản gói `Nice3point.Revit.Api.*` chỉ nằm ở `build/Revit.props`.
+- Test phần không phụ thuộc Revit: `dotnet test tests/ClaudeREVIT.Tests -c Release` (Windows: net48, net8.0,
+  net10.0; Mac/Linux: net10.0; thêm `-p:AllTestFrameworks=true` để kiểm biên dịch đủ ba nền).
+- `build.ps1` (Windows): kiểm file cấm, build bốn đời, chạy test, kiểm `out/`. Giai đoạn 5 thêm bước gọi `ISCC.exe`.
+- CI: `.github/workflows/ci.yml`, tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`) hoặc chạy
+  tay; không có chế độ phát hành; lưu `out/` thành artifact `ClaudeREVIT-addin-<commit>`. Kết quả do chủ dự án xem
+  trên trang Actions và báo lại (xem "Điểm chủ dự án đã chốt"); khi `gh` đã đăng nhập `Tieudao-dot` thì thread xem
+  bằng `gh api`.
 - Máy Mac của chủ dự án (08/12/2026): có git, Node, Python và .NET SDK 10.0.403 (cài bằng Homebrew, chỉ có runtime
   .NET 10); không chạy được Revit, Visual Studio, Inno Setup. Khi chạy `dotnet` đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`;
-  phần mềm khác cần tìm .NET thì đặt `DOTNET_ROOT=/opt/homebrew/opt/dotnet/libexec`. Máy này build được những nền nào
-  thì chưa thử; giai đoạn 0 thử và ghi lại. Đẩy code qua remote `git@github.com-Tieudao:Tieudao-dot/ClaudeREVIT.git`; `gh` trên máy này chưa đăng
+  phần mềm khác cần tìm .NET thì đặt `DOTNET_ROOT=/opt/homebrew/opt/dotnet/libexec`. Giai đoạn 0 đã thử (08/12/2026):
+  máy này build được cả bốn đời Revit / ba nền (net48, net8.0-windows, net10.0-windows, kể cả WPF), chạy test được
+  trên net10.0; test net48 và net8.0 chỉ kiểm biên dịch được (không có runtime). Không có PowerShell, nên `build.ps1`
+  chỉ chạy trên Windows / CI. Đẩy code qua remote `git@github.com-Tieudao:Tieudao-dot/ClaudeREVIT.git`; `gh` trên máy này chưa đăng
   nhập `Tieudao-dot`, nên chưa chạy hay xem được CI. Khi đã đăng nhập, gọi `gh` cho repo này bằng tài khoản đó mà
   không đổi tài khoản đang dùng của máy: đặt `GH_TOKEN` từ `gh auth token --user Tieudao-dot` cho riêng lệnh đó, không
   in token ra.

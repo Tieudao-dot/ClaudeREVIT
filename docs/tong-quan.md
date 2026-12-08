@@ -1,0 +1,63 @@
+# Tổng quan ClaudeREVIT
+
+Cập nhật 08/12/2026 (giai đoạn 0). Luồng chính giữ bảng tiến độ ở cuối file này.
+
+## ClaudeREVIT là gì
+
+Add-in cho Autodesk Revit 2024–2027. Người dùng gõ yêu cầu bằng lời trong khung chat ngay trong Revit (vd "vẽ lưới trục
+5 x 4 bước 6 m"); add-in chạy Claude Code (`claude.exe`) đã cài và đăng nhập trên máy; Claude Code gọi các lệnh Revit
+qua một MCP server nhúng trong Revit để vẽ, sửa mô hình. Chỉ Claude Code nói chuyện với Anthropic; add-in không giữ
+tài khoản hay mật khẩu.
+
+## Các phần
+
+```
+Revit
+ └─ ClaudeREVIT.Addin        điểm vào, ribbon, đăng ký khung chat
+     ├─ ClaudeREVIT.Chat     khung chat WPF (dockable pane)
+     ├─ ClaudeREVIT.Agent    chạy claude.exe -p, đọc luồng JSON
+     ├─ ClaudeREVIT.Mcp      MCP server HTTP trên 127.0.0.1, cổng ngẫu nhiên, mã Bearer mỗi phiên
+     └─ ClaudeREVIT.Tools    13 lệnh Revit API (4 đọc, 9 ghi), chạy trên luồng chính của Revit
+```
+
+## Ba nền build, bốn đời Revit, một bộ mã
+
+| Đời Revit | Nền .NET của Revit | Nền build của add-in | Gói Revit API lúc build |
+| --- | --- | --- | --- |
+| 2024 | .NET Framework 4.8 | `net48` | `Nice3point.Revit.Api.*` 2024.0.0 |
+| 2025 | .NET 8 | `net8.0-windows` | 2025.0.2 |
+| 2026 | .NET 8 | `net8.0-windows` | 2026.0.4 |
+| 2027 | .NET 10 | `net10.0-windows` | 2027.0.0 |
+
+- Bảng trên nằm ở một chỗ duy nhất: `build/Revit.props`. Chọn đời bằng `-p:RevitVersion=<đời>`.
+- `Agent` và `Mcp` không dính Revit hay WPF: build một lần (`netstandard2.0`) dùng chung cho cả ba nền.
+- `Chat` (WPF) build ba nền một lần, dùng chung cho các đời cùng nền.
+- `Addin` và `Tools` tham chiếu Revit API nên build riêng cho từng đời.
+- Mỗi đời một bản add-in trong `out/Revit<đời>/`; bộ cài (giai đoạn 5) chép đúng bản vào từng đời Revit trên máy.
+
+## Kiểm tra
+
+1. Test tự động (`tests/ClaudeREVIT.Tests`): phần không dính Revit; trên Windows chạy trên cả net48, net8.0, net10.0.
+2. CI trên Windows (GitHub Actions): build bốn đời, chạy test, lưu bản build làm artifact. Chủ dự án xem kết quả trên
+   tab Actions và báo lại.
+3. Thử tay trên Revit thật: chủ dự án làm theo `docs/checklist-gd<N>.md`.
+
+## Tài liệu
+
+- Quy tắc làm việc: `CLAUDE.md`
+- Kế hoạch triển khai: `docs/ke-hoach-trien-khai.md`
+- Bàn giao từng giai đoạn: `docs/ban-giao/gd<N>.md`
+- Checklist thử tay: `docs/checklist-gd<N>.md`
+
+## Tiến độ
+
+| Giai đoạn | Nội dung | Trạng thái (08/12/2026) |
+| --- | --- | --- |
+| 0 | Nền móng: solution ba nền, add-in rỗng, CI | Đã làm, đã đẩy `rvt/gd0-nen-mong`; chờ thread test, chờ chủ dự án xem CI và thử tay |
+| 1 | Khung add-in và khung chat | Chưa bắt đầu |
+| 2 | Kết nối Claude Code, đăng nhập, đăng xuất | Chưa bắt đầu |
+| 3 | MCP server nhúng và 13 lệnh | Chưa bắt đầu |
+| 4 | An toàn và hoàn tác | Chưa bắt đầu |
+| 5 | Bộ cài một file | Chưa bắt đầu |
+| 6 | Kiểm thử nghiệm thu | Chưa bắt đầu |
+| — | Test tổng thể và sửa một lượt | Chưa bắt đầu |
