@@ -114,6 +114,16 @@ docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist
   ngủ. Luồng chính trên máy Mac không mở thêm agent con cho các bước này nữa, để không làm trùng; chỉ để agent giai
   đoạn 1 đang chạy làm nốt và đẩy nhánh. "Hết plan hiện tại" luồng chính hiểu là tới hết test tổng thể và báo cáo tổng
   quan; quản lý thiết bị vẫn làm sau và vẫn chờ chủ dự án duyệt. Cách làm ở mục "Chạy chuỗi trên cloud".
+- **09/12/2026, dọn file dự án trên máy Mac:** sau khi mọi nhánh đã lên GitHub và chuỗi chạy trên cloud, chủ dự án dặn
+  "dọn dẹp file dự án ở local". Bản clone repo, các worktree trong `wt/` và bản sao file mẫu quản lý thiết bị trên máy
+  Mac đã chuyển vào Thùng rác (bản gốc file mẫu vẫn ở chỗ chủ dự án giữ). Từ đây luồng chính không giữ bản clone trên
+  máy: cần đọc tiến độ hay sửa quy tắc thì lấy tạm từ GitHub rồi xóa. Các chỗ trong file này nói về worktree và thư
+  mục trên máy Mac chỉ còn đúng nếu sau này làm lại trên máy Mac. Cùng ngày chủ dự án dặn gỡ luôn .NET SDK và kho gói
+  NuGet trên máy Mac: đã gỡ; muốn build lại trên máy Mac thì phải cài lại .NET SDK.
+- **09/12/2026, thư mục của luồng chính tên `Agent-to-revit`:** chủ dự án dặn đổi tên "chỗ lưu dự án" hiện trong app
+  thành `Agent-to-revit`. Luồng chính đã chuyển phiên làm việc vào thư mục `Documents/Agent-to-revit` trên máy Mac. Thư
+  mục này chỉ để app hiện tên và giữ file của phiên; không chứa mã nguồn, không tạo bản clone repo ở đó. Đây chỉ là
+  tên thư mục: tên sản phẩm vẫn là AIchatREVIT, repo trên GitHub vẫn tên `ClaudeREVIT`.
 - **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
   chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
 - **08/12/2026, tài khoản:** khung chat có nút Đăng nhập và Đăng xuất. Chỉ tài khoản Claude trả phí mới dùng được (chủ
@@ -458,6 +468,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026) và giai đoạn 1 (09/12/2026); ch
 | GĐ0 test | agent con của luồng chính (app từ chối mở thread mới ở lượt đó) | Test giai đoạn 0. Nhánh `rvt/gd0-test`, thư mục `wt/gd0-test`, tách từ `a1b538e`, đã gộp quy tắc `021105d`. Model: Opus 5.5, mức high. Mở 08/12/2026. Báo xong 09/12/2026 tại commit `5813fd2` (tìm 9 lỗi, sửa 7; Mac build bốn đời đạt, test 24/24; chưa xem CI, chưa thử trên Revit thật) |
 | GĐ1 triển khai | agent con của luồng chính | Giai đoạn 1, khung add-in và khung chat kiểu Revit. Nhánh `rvt/gd1-khung-chat`, thư mục `wt/gd1`, tách từ `5813fd2`, đã gộp quy tắc `6517bd0`. Model: Opus 5.5, mức high. Mở 09/12/2026. Bị ngắt 00:29 ngày 09/12/2026 ngay sau commit mã `3e1c446` (chưa đẩy, chưa có bàn giao); luồng chính cho làm tiếp lúc 06:15 cùng ngày. Báo xong 09/12/2026 tại commit `c8d6296`, đã đẩy (Mac build bốn đời đạt, test 134/134; chưa xem CI, chưa thử trên Revit thật) |
 | Nghiên cứu quản lý thiết bị (`qltb-nghien-cuu`) | `local_e1dd8ae8-18bf-4705-8447-822a07fd3e67` | Thread riêng do chủ dự án dặn mở 09/12/2026. Chỉ nghiên cứu và viết tài liệu vào `docs/quan-ly-thiet-bi/`, không viết mã. Nhánh `rvt/quan-ly-thiet-bi`, thư mục `wt/qltb`, tách từ `ccd223a`. Model: Opus 5.5, mức high. Báo xong 09/12/2026 tại commit `9cb5ae8`: `spec.md`, `ke-hoach.md` (17 điểm cần chốt, 24 con số chờ duyệt), bàn giao `docs/ban-giao/qltb-nghien-cuu.md`. Chủ dự án chọn 09/12/2026: làm sau cả chuỗi giai đoạn; điểm cần chốt và con số còn chờ duyệt |
+| Chuỗi trên cloud (`chuoi-cloud`) | phiên cloud, luồng chính yêu cầu mở 09/12/2026 (mã yêu cầu `task_39e29573`; id phiên ghi sau khi app tạo xong) | Điều phối phần còn lại của chuỗi trên cloud theo mục "Chạy chuỗi trên cloud": đổi tên (`rvt/doi-ten`), test giai đoạn 1, giai đoạn 2 → 7 kèm test, test tổng thể, báo cáo tổng quan. Xuất phát từ `rvt/gd1-khung-chat` tại `c8d6296`. Mỗi bước một agent con Opus 5.5, mức high. Tiến độ ở `docs/ban-giao/chuoi-cloud.md` |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.
