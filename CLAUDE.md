@@ -116,6 +116,10 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   máy: cần đọc tiến độ hay sửa quy tắc thì lấy tạm từ GitHub rồi xóa. Các chỗ trong file này nói về worktree và thư
   mục trên máy Mac chỉ còn đúng nếu sau này làm lại trên máy Mac. Cùng ngày chủ dự án dặn gỡ luôn .NET SDK và kho gói
   NuGet trên máy Mac: đã gỡ; muốn build lại trên máy Mac thì phải cài lại .NET SDK.
+- **09/12/2026, thư mục của luồng chính tên `Agent-to-revit`:** chủ dự án dặn đổi tên "chỗ lưu dự án" hiện trong app
+  thành `Agent-to-revit`. Luồng chính đã chuyển phiên làm việc vào thư mục `Documents/Agent-to-revit` trên máy Mac. Thư
+  mục này chỉ để app hiện tên và giữ file của phiên; không chứa mã nguồn, không tạo bản clone repo ở đó. Đây chỉ là
+  tên thư mục: tên sản phẩm vẫn là AIchatREVIT, repo trên GitHub vẫn tên `ClaudeREVIT`.
 - **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
   chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
 - **08/12/2026, tài khoản:** khung chat có nút Đăng nhập và Đăng xuất. Chỉ tài khoản Claude trả phí mới dùng được (chủ
