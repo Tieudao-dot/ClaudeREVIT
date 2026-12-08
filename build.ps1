@@ -1,0 +1,84 @@
+<#
+.SYNOPSIS
+  Build ClaudeREVIT for every supported Revit version, run the tests and lay out the add-in in out/.
+
+.DESCRIPTION
+  1. Check that no Autodesk file, certificate, key or Revit model is tracked by git.
+  2. Build src/ClaudeREVIT.Addin once per Revit version (2024 net48, 2025/2026 net8.0-windows, 2027 net10.0-windows).
+     The project itself copies each build to out/Revit<version>/ (ClaudeREVIT.addin + ClaudeREVIT/*.dll).
+  3. Run tests/ClaudeREVIT.Tests (net48, net8.0, net10.0 on Windows) and save .trx files to out/_kiem-tra/test.
+  4. Check out/ again for Autodesk files.
+  Messages are ASCII on purpose so Windows PowerShell 5.1 reads this file correctly without a BOM.
+
+.EXAMPLE
+  ./build.ps1
+  ./build.ps1 -RevitVersions 2025 -SkipTests
+#>
+[CmdletBinding()]
+param(
+    [string]$Configuration = 'Release',
+    [string[]]$RevitVersions = @('2024', '2025', '2026', '2027'),
+    [switch]$SkipTests
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+$root = $PSScriptRoot
+$out = Join-Path $root 'out'
+$forbiddenPattern = '(?i)(^|[\\/])(RevitAPI[^\\/]*\.dll|RevitAPIUI[^\\/]*\.dll|AdWindows\.dll|UIFramework[^\\/]*\.dll|[^\\/]*\.(pfx|p12|pem|snk|key|rvt|rfa|rte|rft))$'
+
+function Invoke-Dotnet {
+    param([Parameter(Mandatory = $true)][string[]]$Arguments)
+    Write-Host ">> dotnet $($Arguments -join ' ')"
+    & dotnet @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet $($Arguments[0]) failed with exit code $LASTEXITCODE"
+    }
+}
+
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$env:DOTNET_NOLOGO = '1'
+
+Write-Host '== 1. Check tracked files'
+$tracked = @(& git -C $root ls-files)
+if ($LASTEXITCODE -ne 0) { throw 'git ls-files failed' }
+$bad = @($tracked | Where-Object { $_ -match $forbiddenPattern })
+if ($bad.Count -gt 0) {
+    throw "Forbidden files are tracked by git: $($bad -join ', ')"
+}
+Write-Host "   OK: $($tracked.Count) tracked files, none forbidden."
+
+if (Test-Path $out) {
+    Remove-Item $out -Recurse -Force
+}
+
+Write-Host '== 2. Build the add-in for each Revit version'
+foreach ($version in $RevitVersions) {
+    Invoke-Dotnet @('build', (Join-Path $root 'src/ClaudeREVIT.Addin/ClaudeREVIT.Addin.csproj'), '-c', $Configuration, "-p:RevitVersion=$version", '-nologo')
+    $manifest = Join-Path $out "Revit$version/ClaudeREVIT.addin"
+    $dll = Join-Path $out "Revit$version/ClaudeREVIT/ClaudeREVIT.Addin.dll"
+    if (-not (Test-Path $manifest) -or -not (Test-Path $dll)) {
+        throw "Add-in layout for Revit $version is missing in out/"
+    }
+}
+
+if (-not $SkipTests) {
+    Write-Host '== 3. Run tests'
+    $results = Join-Path $out '_kiem-tra/test'
+    Invoke-Dotnet @('test', (Join-Path $root 'tests/ClaudeREVIT.Tests/ClaudeREVIT.Tests.csproj'), '-c', $Configuration, '-nologo', '--logger', 'trx', '--logger', 'console;verbosity=detailed', '--results-directory', $results)
+}
+
+Write-Host '== 4. Check out/ for Autodesk files'
+$badOut = @(Get-ChildItem $out -Recurse -File | Where-Object { $_.FullName -match $forbiddenPattern })
+if ($badOut.Count -gt 0) {
+    throw "Forbidden files found in out/: $($badOut.FullName -join ', ')"
+}
+
+$readme = Join-Path $root 'docs/checklist-gd0.md'
+if (Test-Path $readme) {
+    Copy-Item $readme (Join-Path $out 'HUONG-DAN-THU.md')
+}
+
+Write-Host '== Done. Contents of out/:'
+Get-ChildItem $out -Recurse -File | ForEach-Object { $_.FullName.Substring($out.Length + 1) } | Sort-Object | ForEach-Object { Write-Host "   $_" }

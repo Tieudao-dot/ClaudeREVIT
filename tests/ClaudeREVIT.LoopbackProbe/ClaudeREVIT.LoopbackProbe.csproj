@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Chương trình thăm dò của giai đoạn 0, không nằm trong bản add-in.
+    Trả lời câu hỏi: nghe HTTP trên 127.0.0.1 có cần quyền admin trên Windows không, trên cả ba nền.
+    Trên máy không phải Windows chỉ build net10.0 (máy Mac chỉ có runtime .NET 10).
+    Muốn kiểm biên dịch đủ ba nền trên Mac (không chạy được): thêm -p:AllTestFrameworks=true.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows')) Or '$(AllTestFrameworks)' == 'true'">net48;net8.0;net10.0</TargetFrameworks>
+    <RootNamespace>ClaudeREVIT.LoopbackProbe</RootNamespace>
+    <AssemblyName>ClaudeREVIT.LoopbackProbe</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

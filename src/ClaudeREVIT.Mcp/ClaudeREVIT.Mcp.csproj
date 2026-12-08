@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    MCP server HTTP nhúng trong Revit (giai đoạn 3). Không tham chiếu Revit hay WPF.
+    Build một lần (netstandard2.0) dùng chung cho cả ba nền.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>ClaudeREVIT.Mcp</RootNamespace>
+    <AssemblyName>ClaudeREVIT.Mcp</AssemblyName>
+  </PropertyGroup>
+</Project>

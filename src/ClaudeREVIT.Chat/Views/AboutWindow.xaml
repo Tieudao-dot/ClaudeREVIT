@@ -1,0 +1,25 @@
+<Window x:Class="ClaudeREVIT.Chat.Views.AboutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ClaudeREVIT"
+        Width="520"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False">
+    <StackPanel Margin="16">
+        <TextBlock x:Name="HeadingText" FontSize="18" FontWeight="SemiBold" Text="ClaudeREVIT" />
+        <TextBlock Margin="0,4,0,12" TextWrapping="Wrap"
+                   Text="Bản nền móng (giai đoạn 0): add-in đã nạp được vào Revit. Cửa sổ này là giao diện WPF, dùng để kiểm WPF chạy được trên đời Revit này." />
+        <TextBox x:Name="DetailsBox"
+                 IsReadOnly="True"
+                 TextWrapping="Wrap"
+                 FontFamily="Consolas"
+                 MinHeight="140"
+                 VerticalScrollBarVisibility="Auto" />
+        <StackPanel Margin="0,12,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button Margin="0,0,8,0" Padding="12,4" Content="Chép thông tin" Click="OnCopyClick" />
+            <Button Padding="12,4" Content="Đóng" IsDefault="True" IsCancel="True" Click="OnCloseClick" />
+        </StackPanel>
+    </StackPanel>
+</Window>

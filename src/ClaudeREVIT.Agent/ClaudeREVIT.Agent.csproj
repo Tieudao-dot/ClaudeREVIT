@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Chạy claude.exe, đọc luồng JSON, quản lý phiên (giai đoạn 2).
+    Không tham chiếu Revit hay WPF. Build một lần (netstandard2.0) dùng chung cho cả ba nền:
+    .NET Framework 4.8, .NET 8 và .NET 10 đều nạp được.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>ClaudeREVIT.Agent</RootNamespace>
+    <AssemblyName>ClaudeREVIT.Agent</AssemblyName>
+  </PropertyGroup>
+</Project>

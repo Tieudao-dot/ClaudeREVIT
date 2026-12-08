@@ -1,0 +1,33 @@
+<Project>
+  <!--
+    Thiết lập chung cho mọi project của ClaudeREVIT.
+    Project nào gọi Revit API (Addin, Tools) thì nạp thêm build/Revit.props: chọn nền build và
+    phiên bản gói Nice3point.Revit.Api.* theo thuộc tính RevitVersion (2024, 2025, 2026, 2027).
+  -->
+  <PropertyGroup>
+    <RepoRoot>$(MSBuildThisFileDirectory)</RepoRoot>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+
+    <Version>0.0.1</Version>
+    <Product>ClaudeREVIT</Product>
+    <Company>ClaudeREVIT</Company>
+    <Copyright>ClaudeREVIT</Copyright>
+    <NeutralLanguage>vi</NeutralLanguage>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <!-- Cho phép build các nền -windows (WPF, Revit) trên máy không phải Windows (Mac, Linux). -->
+    <EnableWindowsTargeting Condition="!$([MSBuild]::IsOSPlatform('Windows'))">true</EnableWindowsTargeting>
+
+    <!-- Revit 2025 và 2026 bắt buộc chạy trên .NET 8; không cảnh báo nền hết hạn hỗ trợ. -->
+    <CheckEolTargetFramework>false</CheckEolTargetFramework>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsRevitProject Condition="'$(MSBuildProjectName)' == 'ClaudeREVIT.Addin' Or '$(MSBuildProjectName)' == 'ClaudeREVIT.Tools'">true</IsRevitProject>
+  </PropertyGroup>
+
+  <Import Project="$(MSBuildThisFileDirectory)build\Revit.props" Condition="'$(IsRevitProject)' == 'true'" />
+</Project>

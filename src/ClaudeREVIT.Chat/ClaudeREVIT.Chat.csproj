@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Giao diện WPF của khung chat. Không tham chiếu Revit, nên build ba nền một lần là dùng chung
+    cho mọi đời Revit của nền đó.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0-windows;net10.0-windows</TargetFrameworks>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>ClaudeREVIT.Chat</RootNamespace>
+    <AssemblyName>ClaudeREVIT.Chat</AssemblyName>
+  </PropertyGroup>
+</Project>

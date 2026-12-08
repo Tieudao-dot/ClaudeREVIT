@@ -1,0 +1,27 @@
+<Project>
+  <ItemGroup>
+    <!--
+      Gói Nice3point.Revit.Api.* chỉ chứa thư viện tham chiếu (thư mục ref/ trong gói).
+      ExcludeAssets="runtime" và PrivateAssets="all" thêm một lớp chặn: file của Autodesk
+      không bao giờ được chép vào thư mục build hay truyền sang project khác.
+    -->
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitApiPackageVersion)" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitApiPackageVersion)" ExcludeAssets="runtime" PrivateAssets="all" Condition="'$(UseRevitApiUI)' == 'true'" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="ClaudeREVIT.RevitVersion" Value="$(RevitVersion)" />
+  </ItemGroup>
+
+  <Target Name="ClaudeRevitCheckRevitVersion" BeforeTargets="_CheckForInvalidConfigurationAndPlatform;CollectPackageReferences">
+    <Error Condition="'$(RevitApiPackageVersion)' == ''" Text="RevitVersion='$(RevitVersion)' khong duoc ho tro. Chon 2024, 2025, 2026 hoac 2027." />
+  </Target>
+
+  <!-- Chặn file của Autodesk lọt vào thư mục build. -->
+  <Target Name="ClaudeRevitCheckNoAutodeskFiles" AfterTargets="Build">
+    <ItemGroup>
+      <_ClaudeRevitForbidden Include="$(OutDir)**\RevitAPI*.dll;$(OutDir)**\AdWindows.dll;$(OutDir)**\UIFramework*.dll;$(OutDir)**\RevitAPI*.xml" />
+    </ItemGroup>
+    <Error Condition="'@(_ClaudeRevitForbidden)' != ''" Text="Thu muc build co file cua Autodesk, khong duoc phep: @(_ClaudeRevitForbidden)" />
+  </Target>
+</Project>

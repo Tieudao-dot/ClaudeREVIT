@@ -1,0 +1,68 @@
+# CI của ClaudeREVIT: build add-in cho Revit 2024-2027 (ba nền), chạy test, lưu bản build để tải về.
+# Không có chế độ phát hành. Repo riêng tư nên số phút CI có hạn: một job, chỉ chạy khi đẩy nhánh rvt/*
+# (bỏ qua lần đẩy chỉ sửa tài liệu) hoặc khi bấm chạy tay; lần đẩy mới huỷ lần chạy cũ cùng nhánh.
+name: CI
+
+on:
+  push:
+    branches:
+      - 'rvt/**'
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build và test (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+
+    steps:
+      - name: Lấy mã
+        uses: actions/checkout@v4
+
+      - name: Cài .NET 8 và .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Bộ nhớ đệm gói NuGet
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('build/Revit.props', '**/*.csproj', 'Directory.Build.props', 'global.json') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Build bốn đời Revit và chạy test
+        shell: pwsh
+        run: ./build.ps1 -Configuration Release
+
+      - name: Thử mở cổng 127.0.0.1 bằng tài khoản thường (câu hỏi kỹ thuật a)
+        if: success()
+        continue-on-error: true
+        shell: pwsh
+        run: ./tests/ClaudeREVIT.LoopbackProbe/run-as-standard-user.ps1 -Configuration Release -OutDir out/_kiem-tra/loopback
+
+      - name: Lưu bản build để tải về
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ClaudeREVIT-addin-${{ github.sha }}
+          path: out/
+          if-no-files-found: warn
+          retention-days: 14

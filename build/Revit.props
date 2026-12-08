@@ -1,0 +1,43 @@
+<Project>
+  <!--
+    Chỗ duy nhất ghi đời Revit nào build trên nền nào và dùng phiên bản gói Revit API nào.
+    Build một đời:  dotnet build src/ClaudeREVIT.Addin -c Release -p:RevitVersion=2025
+    Không ghi RevitVersion thì mặc định 2027.
+
+    Phiên bản gói: chọn bản phát hành ổn định ĐẦU TIÊN của mỗi đời, để mã chỉ dùng được API có sẵn
+    từ bản gốc của đời đó và chạy được trên mọi bản cập nhật sau. Đổi số ở bảng dưới là đủ.
+  -->
+  <PropertyGroup>
+    <RevitVersion Condition="'$(RevitVersion)' == ''">2027</RevitVersion>
+    <!-- obj riêng cho từng đời: build lần lượt các đời không phải xoá obj giữa các lần. -->
+    <BaseIntermediateOutputPath>obj\Revit$(RevitVersion)\</BaseIntermediateOutputPath>
+    <!-- bin riêng cho từng đời: bin/Revit2025/Release/ ... -->
+    <BaseOutputPath>bin\Revit$(RevitVersion)\</BaseOutputPath>
+    <!-- Không gom mã sinh ra của đời khác (obj/Revit2024/...) vào lần build này. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj\**;bin\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(RevitVersion)' == '2024'">
+    <TargetFramework>net48</TargetFramework>
+    <RevitApiPackageVersion>2024.0.0</RevitApiPackageVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RevitVersion)' == '2025'">
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RevitApiPackageVersion>2025.0.2</RevitApiPackageVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RevitVersion)' == '2026'">
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <RevitApiPackageVersion>2026.0.4</RevitApiPackageVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RevitVersion)' == '2027'">
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RevitApiPackageVersion>2027.0.0</RevitApiPackageVersion>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Revit chỉ có bản 64-bit; tránh cảnh báo lệch kiến trúc khi tham chiếu RevitAPI.dll. -->
+    <PlatformTarget>x64</PlatformTarget>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DefineConstants>$(DefineConstants);REVIT$(RevitVersion)</DefineConstants>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Điểm vào add-in. Nền build (net48 / net8.0-windows / net10.0-windows) và gói Revit API
+    chọn theo RevitVersion trong build/Revit.props.
+  -->
+  <PropertyGroup>
+    <RootNamespace>ClaudeREVIT.Addin</RootNamespace>
+    <AssemblyName>ClaudeREVIT.Addin</AssemblyName>
+    <UseRevitApiUI>true</UseRevitApiUI>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ClaudeREVIT.Chat\ClaudeREVIT.Chat.csproj" />
+    <ProjectReference Include="..\ClaudeREVIT.Agent\ClaudeREVIT.Agent.csproj" />
+    <ProjectReference Include="..\ClaudeREVIT.Mcp\ClaudeREVIT.Mcp.csproj" />
+    <ProjectReference Include="..\ClaudeREVIT.Tools\ClaudeREVIT.Tools.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="ClaudeREVIT.addin" />
+  </ItemGroup>
+
+  <!--
+    Sau khi build: xếp bản add-in vào out/Revit<đời>/ đúng như cách chép vào thư mục Addins của Revit:
+      out/Revit2025/ClaudeREVIT.addin
+      out/Revit2025/ClaudeREVIT/ClaudeREVIT.Addin.dll (và các dll khác)
+    Tắt bằng -p:PackageAddin=false.
+  -->
+  <Target Name="ClaudeRevitPackageAddin" AfterTargets="ClaudeRevitCheckNoAutodeskFiles" Condition="'$(PackageAddin)' != 'false'">
+    <PropertyGroup>
+      <_AddinPackageDir>$(RepoRoot)out\Revit$(RevitVersion)\</_AddinPackageDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <_AddinFiles Include="$(OutDir)**\*" Exclude="$(OutDir)**\*.addin" />
+    </ItemGroup>
+    <RemoveDir Directories="$(_AddinPackageDir)" />
+    <Copy SourceFiles="@(_AddinFiles)" DestinationFiles="@(_AddinFiles->'$(_AddinPackageDir)ClaudeREVIT\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="ClaudeREVIT.addin" DestinationFolder="$(_AddinPackageDir)" />
+    <Message Importance="high" Text="ClaudeREVIT: ban add-in cho Revit $(RevitVersion) da xep vao $(_AddinPackageDir)" />
+  </Target>
+</Project>
