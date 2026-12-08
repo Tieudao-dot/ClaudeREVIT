@@ -175,6 +175,13 @@ namespace AIchatREVIT.Chat.Markdown
                 }
             }
 
+            // Chỗ đã tìm mà không thấy ký hiệu đóng: từ đó về sau cũng không có, khỏi tìm lại. Không có cái này thì chữ
+            // có rất nhiều dấu * lẻ (vd "*a *a *a …") làm mỗi dấu quét lại tới cuối dòng: chậm theo bình phương độ dài,
+            // treo luồng giao diện của Revit vài giây với câu trả lời dài.
+            // Chỉ số: 0 '*', 1 "**", 2 '_', 3 "__".
+            int[] noEmphasisCloseFrom = { int.MaxValue, int.MaxValue, int.MaxValue, int.MaxValue };
+            int noLinkFrom = int.MaxValue;
+
             int i = 0;
             while (i < text.Length)
             {
@@ -218,9 +225,15 @@ namespace AIchatREVIT.Chat.Markdown
                     bool opens = contentStart < text.Length
                         && !char.IsWhiteSpace(text[contentStart])
                         && !(c == '_' && i > 0 && char.IsLetterOrDigit(text[i - 1]));
-                    if (opens)
+                    int kind = (c == '*' ? 0 : 2) + (isDouble ? 1 : 0);
+                    if (opens && contentStart < noEmphasisCloseFrom[kind])
                     {
                         int close = FindEmphasisClose(text, contentStart, c, isDouble);
+                        if (close < 0)
+                        {
+                            noEmphasisCloseFrom[kind] = contentStart;
+                        }
+
                         if (close > contentStart)
                         {
                             FlushText();
@@ -236,10 +249,16 @@ namespace AIchatREVIT.Chat.Markdown
                     continue;
                 }
 
-                if (c == '[')
+                if (c == '[' && i < noLinkFrom)
                 {
                     int textEnd = text.IndexOf("](", i + 1, StringComparison.Ordinal);
                     int urlEnd = textEnd > i ? text.IndexOf(')', textEnd + 2) : -1;
+                    if (textEnd < 0 || urlEnd < 0)
+                    {
+                        // Không còn "](" hoặc ")" phía sau: mọi dấu [ sau cũng không thành liên kết.
+                        noLinkFrom = i;
+                    }
+
                     if (textEnd > i + 1 && urlEnd > textEnd + 2)
                     {
                         FlushText();

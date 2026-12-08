@@ -106,7 +106,11 @@ namespace AIchatREVIT.Tests
         public void CSharpUiCode_HasNoHardCodedColorsOrFonts()
         {
             // Chỉ ThemeResources.cs được đổi mã màu của file theme sang Color của WPF.
-            var pattern = new Regex(@"Color\.From(A?)Rgb\(|\bBrushes\.|\bColors\.|SystemColors\.|new FontFamily\(""", RegexOptions.CultureInvariant);
+            // Độ đậm chữ (FontWeights.*) cũng là giá trị của theme (khoá CR.StrongFontWeight); cỡ chữ gán số trực tiếp
+            // (FontSize = 12) cũng bị bắt.
+            var pattern = new Regex(
+                @"Color\.From(A?)Rgb\(|\bBrushes\.|\bColors\.|SystemColors\.|new FontFamily\(""|\bFontWeights\.|\bFontSize\s*=\s*\d",
+                RegexOptions.CultureInvariant);
             var problems = new List<string>();
             foreach (string file in SourceFiles("AIchatREVIT.Chat").Concat(SourceFiles("AIchatREVIT.Addin")))
             {

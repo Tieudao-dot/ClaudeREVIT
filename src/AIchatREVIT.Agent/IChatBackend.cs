@@ -11,7 +11,13 @@ namespace AIchatREVIT.Agent
     /// <remarks>
     /// Quy ước cho mọi bên trả lời:
     /// <list type="bullet">
-    /// <item>Mỗi lượt là một lần gọi <see cref="RunTurnAsync"/>; khung chat không gọi lượt mới khi lượt cũ chưa xong.</item>
+    /// <item>Mỗi lượt là một lần gọi <see cref="RunTurnAsync"/>, trên luồng nền; khung chat không gọi lượt mới khi lượt
+    /// cũ chưa trả về, kể cả khi người dùng đã bấm Dừng (lượt mới chờ lượt cũ trả về hẳn).</item>
+    /// <item><see cref="ResetConversation"/> được gọi trên luồng giao diện, ngay khi người dùng bấm "Cuộc trò chuyện
+    /// mới"; lúc đó lượt vừa bị huỷ có thể vẫn đang kết thúc trên luồng nền. Bên trả lời phải tự giữ an toàn giữa hai
+    /// lời gọi này (vd khoá khi đọc / ghi mã phiên).</item>
+    /// <item>Hàm đăng ký huỷ (<c>CancellationToken.Register</c>) chạy ngay trên luồng giao diện khi người dùng bấm
+    /// Dừng: chỉ làm việc nhanh, không chờ tiến trình con kết thúc trong đó.</item>
     /// <item>Được gọi <see cref="IChatTurnSink"/> từ bất kỳ luồng nào; khung chat tự chuyển về luồng giao diện.</item>
     /// <item>Khi <c>cancellationToken</c> bị huỷ (người dùng bấm Dừng) phải dừng sớm nhất có thể (giai đoạn 2: kết
     /// thúc cả cây tiến trình claude.exe) rồi ném <see cref="OperationCanceledException"/> hoặc trả về bình thường.

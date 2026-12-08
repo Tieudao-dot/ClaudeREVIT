@@ -153,7 +153,8 @@ namespace AIchatREVIT.Chat.Controls
         {
             if (inline.Bold)
             {
-                run.FontWeight = FontWeights.Bold;
+                // Độ đậm lấy từ file theme (như tiêu đề và nhãn "Bạn" / "Trợ lý"), không viết cứng.
+                run.SetResourceReference(TextElement.FontWeightProperty, ThemeKeys.StrongFontWeight);
             }
 
             if (inline.Italic)

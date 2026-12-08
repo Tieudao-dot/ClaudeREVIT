@@ -248,5 +248,47 @@ namespace AIchatREVIT.Tests.Chat
             Assert.Equal(2000, blocks.Count);
             Assert.True(watch.ElapsedMilliseconds < 2000, "Phân tích 2000 dòng mất " + watch.ElapsedMilliseconds + " ms");
         }
+
+        [Theory]
+        [InlineData("*a ")] // nhiều dấu * mở mà không đóng
+        [InlineData("**a ")]
+        [InlineData("_a ")]
+        [InlineData("[a ")] // nhiều dấu [ không thành liên kết
+        [InlineData("[a](b ")]
+        public void Parse_ManyUnclosedMarkersOnOneLine_IsLinear(string unit)
+        {
+            // Trước khi sửa (bước test giai đoạn 1): "*a " lặp 60 000 lần mất khoảng 15 giây trên luồng giao diện, vì mỗi
+            // dấu mở quét lại tới cuối dòng. Sau khi sửa chỉ vài mili giây; ngưỡng 3 giây để máy CI chậm vẫn đạt.
+            string text = string.Concat(Enumerable.Repeat(unit, 60000));
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            IReadOnlyList<MarkdownBlock> blocks = MarkdownParser.Parse(text);
+            watch.Stop();
+
+            MarkdownBlock paragraph = Assert.Single(blocks);
+            Assert.Equal(text.TrimEnd(), string.Concat(paragraph.Inlines.Select(i => i.Text)));
+            Assert.True(watch.ElapsedMilliseconds < 3000, "Phân tích mất " + watch.ElapsedMilliseconds + " ms");
+        }
+
+        [Fact]
+        public void Inline_UnclosedMarkerBeforeClosedPair_StillFormatsThePair()
+        {
+            // Nhớ chỗ "không tìm thấy dấu đóng" không được làm mất định dạng của cặp đúng ở phía trước.
+            IReadOnlyList<MarkdownInline> pair = MarkdownParser.ParseInlines("**đậm** rồi *lẻ và *nghiêng*");
+            Assert.Equal(3, pair.Count);
+            Assert.True(pair[0].Bold && pair[0].Text == "đậm");
+            Assert.Equal(" rồi ", pair[1].Text);
+            Assert.True(pair[2].Italic && pair[2].Text == "lẻ và *nghiêng");
+
+            // Dấu * lẻ không có dấu đóng, đứng trước cặp ** đúng: cặp ** vẫn in đậm, dấu * lẻ sau đó vẫn là chữ thường.
+            IReadOnlyList<MarkdownInline> mixed = MarkdownParser.ParseInlines("*lẻ và **đậm** và *x");
+            Assert.Equal(3, mixed.Count);
+            Assert.Equal("*lẻ và ", mixed[0].Text);
+            Assert.True(mixed[1].Bold && mixed[1].Text == "đậm");
+            Assert.Equal(" và *x", mixed[2].Text);
+            Assert.False(mixed[0].Bold || mixed[0].Italic || mixed[2].Bold || mixed[2].Italic);
+
+            IReadOnlyList<MarkdownInline> link = MarkdownParser.ParseInlines("[a](u) và [b");
+            Assert.Equal("a (u) và [b", string.Concat(link.Select(i => i.Text)));
+        }
     }
 }

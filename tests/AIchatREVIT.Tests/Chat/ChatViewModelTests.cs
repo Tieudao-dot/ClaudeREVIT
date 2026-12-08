@@ -291,6 +291,147 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
+        public async Task Dispose_EndsStreaming_AndTellsTheUi()
+        {
+            var backend = new ControlledBackend();
+            var vm = new ChatViewModel(backend, new InlineUiDispatcher());
+            vm.InputText = "x";
+            vm.Send();
+            await Within(backend.Started.Task);
+            ChatMessageViewModel answer = vm.Messages.Single(m => m.Role == ChatRole.Assistant);
+            var changed = new System.Collections.Generic.List<string?>();
+            vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+            vm.Dispose();
+
+            Assert.False(vm.IsRunning);
+            Assert.False(answer.IsStreaming);
+            Assert.Contains(nameof(ChatViewModel.IsRunning), changed);
+            Assert.Contains(nameof(ChatViewModel.PrimaryActionText), changed);
+            Assert.False(vm.PrimaryCommand.CanExecute(null));
+            await WaitAsync(vm.CurrentTurn);
+        }
+
+        [Fact]
+        public async Task SendRightAfterStop_WaitsForPreviousBackendTurn_NeverOverlaps()
+        {
+            // Bên trả lời chậm dừng (giai đoạn 2: claude.exe cần thời gian để tắt): lượt mới không được chạy chồng.
+            var backend = new GatedBackend();
+            var vm = new ChatViewModel(backend, new InlineUiDispatcher());
+            vm.InputText = "một";
+            vm.Send();
+            await Within(backend.Started[0].Task);
+            vm.Stop();
+            Assert.False(vm.IsRunning);
+
+            vm.InputText = "hai";
+            vm.Send();
+            Assert.True(vm.IsRunning);
+            Assert.Equal(ChatTexts.Stop, vm.PrimaryActionText);
+            await Task.Delay(200);
+            Assert.False(backend.Started[1].Task.IsCompleted, "lượt hai không được gọi bên trả lời khi lượt một chưa trả về");
+
+            backend.Release[0].TrySetResult(true);
+            await Within(backend.Started[1].Task);
+            backend.Release[1].TrySetResult(true);
+            await WaitAsync(vm.CurrentTurn);
+
+            Assert.Equal(1, backend.MaxConcurrentTurns);
+            Assert.Equal(new[] { "một", "hai" }, backend.Requests);
+            Assert.Equal("đáp 1", vm.Messages.Last().Text);
+            Assert.False(vm.IsRunning);
+            Assert.Equal(ChatTexts.StatusReady, vm.StatusText);
+        }
+
+        [Fact]
+        public async Task StopWhileWaitingForPreviousTurn_SkipsBackendCall()
+        {
+            var backend = new GatedBackend();
+            var vm = new ChatViewModel(backend, new InlineUiDispatcher());
+            vm.InputText = "một";
+            vm.Send();
+            await Within(backend.Started[0].Task);
+            vm.Stop();
+
+            vm.InputText = "hai";
+            vm.Send();
+            Task waitingTurn = vm.CurrentTurn;
+            vm.Stop(); // Dừng khi lượt hai còn đang chờ lượt một.
+            await WaitAsync(waitingTurn); // Kết thúc ngay, không chờ lượt một.
+
+            vm.InputText = "ba";
+            vm.Send();
+            backend.Release[0].TrySetResult(true);
+            await Within(backend.Started[1].Task);
+            backend.Release[1].TrySetResult(true);
+            await WaitAsync(vm.CurrentTurn);
+
+            Assert.Equal(new[] { "một", "ba" }, backend.Requests);
+            Assert.Equal(1, backend.MaxConcurrentTurns);
+            Assert.Equal("đáp 1", vm.Messages.Last().Text);
+        }
+
+        [Fact]
+        public async Task SinkCalledFromManyThreads_AllChangesHappenOnUiThread_NothingLost()
+        {
+            using (var ui = new SingleThreadUiDispatcher())
+            {
+                var backend = new ControlledBackend();
+                ChatViewModel vm = ui.Invoke(() => new ChatViewModel(backend, ui));
+                var wrongThread = 0;
+                void Check()
+                {
+                    if (!ui.IsUiThread)
+                    {
+                        Interlocked.Increment(ref wrongThread);
+                    }
+                }
+
+                ui.Invoke(() =>
+                {
+                    vm.PropertyChanged += (_, _) => Check();
+                    vm.Messages.CollectionChanged += (_, _) => Check();
+                    vm.InputText = "nhiều luồng";
+                    vm.Send();
+                    vm.Messages.Single(m => m.Role == ChatRole.Assistant).PropertyChanged += (_, _) => Check();
+                    return 0;
+                });
+                await Within(backend.Started.Task);
+
+                const int threads = 8;
+                const int pieces = 200;
+                using (var go = new ManualResetEventSlim(false))
+                {
+                    Task[] writers = Enumerable.Range(0, threads).Select(t => Task.Run(() =>
+                    {
+                        go.Wait();
+                        for (int i = 0; i < pieces; i++)
+                        {
+                            backend.Sink!.AppendText("x");
+                            if (i % 50 == 0)
+                            {
+                                backend.Sink.ReportStatus("đang viết " + t);
+                                backend.Sink.ReportNotice("tin " + t + "." + i);
+                            }
+                        }
+                    })).ToArray();
+                    go.Set();
+                    await WaitAsync(Task.WhenAll(writers));
+                }
+
+                backend.Finish();
+                await WaitAsync(vm.CurrentTurn);
+                ui.Invoke(() => 0); // Chờ mọi việc đã gửi về luồng giao diện chạy xong.
+
+                ChatMessageViewModel answer = ui.Invoke(() => vm.Messages.Single(m => m.Role == ChatRole.Assistant));
+                Assert.Equal(new string('x', threads * pieces), answer.Text);
+                Assert.Equal(threads * (pieces / 50), ui.Invoke(() => vm.Messages.Count(m => m.Text.StartsWith("tin ", StringComparison.Ordinal))));
+                Assert.False(ui.Invoke(() => vm.IsRunning));
+                Assert.Equal(0, wrongThread);
+            }
+        }
+
+        [Fact]
         public async Task ManyTurns_AllEchoInOrder()
         {
             var vm = new ChatViewModel(new EchoChatBackend(EchoChatBackendOptions.Immediate), new InlineUiDispatcher());
@@ -383,6 +524,14 @@ namespace AIchatREVIT.Tests.Chat
         private sealed class ControlledBackend : IChatBackend
         {
             private readonly TaskCompletionSource<bool> _finish = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            private int _running;
+            private int _maxConcurrentTurns;
+
+            /// <summary>Số lượt chạy cùng lúc nhiều nhất từng thấy (khung chat phải giữ là 1).</summary>
+            public int MaxConcurrentTurns => Volatile.Read(ref _maxConcurrentTurns);
+
+            /// <summary>Số lần khung chat gọi RunTurnAsync.</summary>
+            public int Calls { get; private set; }
 
             public TaskCompletionSource<bool> Started { get; } = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -402,20 +551,155 @@ namespace AIchatREVIT.Tests.Chat
 
             public async Task RunTurnAsync(ChatTurnRequest request, IChatTurnSink sink, CancellationToken cancellationToken)
             {
+                int running = Interlocked.Increment(ref _running);
+                InterlockedMax(ref _maxConcurrentTurns, running);
+                Calls++;
                 Sink = sink;
-                using (cancellationToken.Register(() => Cancelled.TrySetResult(true)))
+                try
                 {
-                    Started.TrySetResult(true);
-                    if (IgnoreCancellation)
+                    using (cancellationToken.Register(() => Cancelled.TrySetResult(true)))
                     {
-                        await _finish.Task.ConfigureAwait(false);
-                        return;
+                        Started.TrySetResult(true);
+                        if (IgnoreCancellation)
+                        {
+                            await _finish.Task.ConfigureAwait(false);
+                            return;
+                        }
+
+                        var cancelledTask = Task.Delay(System.Threading.Timeout.Infinite, cancellationToken);
+                        await Task.WhenAny(_finish.Task, cancelledTask).ConfigureAwait(false);
+                    }
+                }
+                finally
+                {
+                    // Ghi nhận "đã bị huỷ" cả ở đây, không chỉ trong hàm đăng ký ở trên. Lý do (lỗi CI net48, xem
+                    // docs/ban-giao/gd1-test.md): Cancel() chạy lần lượt các hàm đăng ký, hàm của Task.Delay (đăng ký
+                    // sau, chạy trước) làm lượt này chạy tiếp trên luồng khác; lượt ra khỏi khối using và gỡ hàm đăng
+                    // ký bên trên trước khi Cancel() tới lượt gọi nó. Trên .NET Framework điều này xảy ra gần như mọi
+                    // lần, nên tín hiệu Cancelled không bao giờ bật dù lượt đã bị huỷ đúng.
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        Cancelled.TrySetResult(true);
                     }
 
-                    var cancelledTask = Task.Delay(System.Threading.Timeout.Infinite, cancellationToken);
-                    await Task.WhenAny(_finish.Task, cancelledTask).ConfigureAwait(false);
-                    cancellationToken.ThrowIfCancellationRequested();
+                    Interlocked.Decrement(ref _running);
                 }
+
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            private static void InterlockedMax(ref int target, int value)
+            {
+                int current;
+                while (value > (current = Volatile.Read(ref target)))
+                {
+                    Interlocked.CompareExchange(ref target, value, current);
+                }
+            }
+        }
+
+        /// <summary>Bên trả lời không chịu dừng: lượt thứ i chỉ trả về khi test gọi Release[i] (giả claude.exe tắt chậm).</summary>
+        private sealed class GatedBackend : IChatBackend
+        {
+            private readonly object _gate = new object();
+            private int _index = -1;
+            private int _running;
+            private int _maxConcurrentTurns;
+
+            public TaskCompletionSource<bool>[] Started { get; } = NewSources(5);
+
+            public TaskCompletionSource<bool>[] Release { get; } = NewSources(5);
+
+            public System.Collections.Generic.List<string> Requests { get; } = new System.Collections.Generic.List<string>();
+
+            public int MaxConcurrentTurns => Volatile.Read(ref _maxConcurrentTurns);
+
+            public string ModeDescription => "Thử";
+
+            public void ResetConversation()
+            {
+            }
+
+            public async Task RunTurnAsync(ChatTurnRequest request, IChatTurnSink sink, CancellationToken cancellationToken)
+            {
+                int index = Interlocked.Increment(ref _index);
+                lock (_gate)
+                {
+                    _running++;
+                    _maxConcurrentTurns = Math.Max(_maxConcurrentTurns, _running);
+                    Requests.Add(request.Text);
+                }
+
+                try
+                {
+                    Started[index].TrySetResult(true);
+                    await Release[index].Task.ConfigureAwait(false);
+                    sink.AppendText("đáp " + index);
+                }
+                finally
+                {
+                    lock (_gate)
+                    {
+                        _running--;
+                    }
+                }
+            }
+
+            private static TaskCompletionSource<bool>[] NewSources(int count) =>
+                Enumerable.Range(0, count)
+                    .Select(_ => new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously))
+                    .ToArray();
+        }
+
+        /// <summary>Luồng giao diện giả: một luồng riêng chạy lần lượt các việc được gửi tới, như Dispatcher của WPF.</summary>
+        private sealed class SingleThreadUiDispatcher : IUiDispatcher, IDisposable
+        {
+            private readonly System.Collections.Concurrent.BlockingCollection<Action> _queue = new System.Collections.Concurrent.BlockingCollection<Action>();
+            private readonly Thread _thread;
+
+            public SingleThreadUiDispatcher()
+            {
+                _thread = new Thread(() =>
+                {
+                    foreach (Action action in _queue.GetConsumingEnumerable())
+                    {
+                        action();
+                    }
+                })
+                {
+                    IsBackground = true,
+                    Name = "Luồng giao diện giả",
+                };
+                _thread.Start();
+            }
+
+            public bool IsUiThread => Thread.CurrentThread == _thread;
+
+            public void Post(Action action) => _queue.Add(action);
+
+            public T Invoke<T>(Func<T> func)
+            {
+                var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+                Post(() =>
+                {
+                    try
+                    {
+                        done.SetResult(func());
+                    }
+                    catch (Exception ex)
+                    {
+                        done.SetException(ex);
+                    }
+                });
+                Assert.True(done.Task.Wait(Timeout), "luồng giao diện giả không trả lời");
+                return done.Task.Result;
+            }
+
+            public void Dispose()
+            {
+                _queue.CompleteAdding();
+                _thread.Join(Timeout);
+                _queue.Dispose();
             }
         }
 

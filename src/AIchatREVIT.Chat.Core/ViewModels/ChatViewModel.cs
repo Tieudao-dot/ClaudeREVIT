@@ -14,6 +14,8 @@ namespace AIchatREVIT.Chat.ViewModels
     /// <remarks>
     /// Mọi thuộc tính và danh sách tin nhắn chỉ đổi trên luồng giao diện (qua <see cref="IUiDispatcher"/>).
     /// Bấm Dừng thì giao diện trở lại sẵn sàng ngay, không chờ bên trả lời; chữ tới muộn của lượt đã dừng bị bỏ qua.
+    /// Lời gọi <see cref="IChatBackend.RunTurnAsync"/> không bao giờ chồng nhau: gửi câu mới ngay sau khi Dừng thì lượt
+    /// mới chờ lượt cũ trả về hẳn rồi mới gọi bên trả lời (giai đoạn 2: không chạy hai claude.exe cùng một phiên).
     /// </remarks>
     public sealed class ChatViewModel : ObservableObject, IDisposable
     {
@@ -27,6 +29,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
         private TurnSink? _turn;
         private CancellationTokenSource? _cancellation;
+        private Task _backendIdle = Task.CompletedTask;
         private string _inputText = string.Empty;
         private bool _isRunning;
         private string _statusText = ChatTexts.StatusReady;
@@ -153,7 +156,12 @@ namespace AIchatREVIT.Chat.ViewModels
             StatusText = ChatTexts.StatusRunning;
             IsRunning = true;
 
-            CurrentTurn = RunTurnAsync(turn, text, cancellation.Token);
+            Task previousBackend = _backendIdle;
+            CurrentTurn = RunTurnAsync(turn, text, previousBackend, cancellation.Token);
+
+            // Lượt sau chờ cả lượt này lẫn mọi lượt trước (lượt này có thể bị Dừng khi còn đang chờ lượt trước).
+            // Lượt trước đã xong thì không giữ lại, để chuỗi chờ không dài ra theo số lượt.
+            _backendIdle = previousBackend.IsCompleted ? CurrentTurn : Task.WhenAll(previousBackend, CurrentTurn);
         }
 
         public void Stop()
@@ -208,21 +216,38 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             _disposed = true;
-            if (_turn != null)
+            TurnSink? turn = _turn;
+            if (turn != null)
             {
                 CancelBackend();
-                _turn = null;
+                EndTurn(turn);
             }
 
-            _isRunning = false;
+            OnPropertyChanged(nameof(CanSend));
             RefreshCommands();
         }
 
-        private async Task RunTurnAsync(TurnSink turn, string text, CancellationToken cancellationToken)
+        private async Task RunTurnAsync(TurnSink turn, string text, Task previousBackend, CancellationToken cancellationToken)
         {
             Exception? error = null;
             try
             {
+                if (!previousBackend.IsCompleted)
+                {
+                    // Lượt trước đã bị Dừng nhưng bên trả lời chưa trả về: chờ, để hai lượt không chạy chồng nhau.
+                    // Bấm Dừng lượt này trong lúc chờ thì thôi, không gọi bên trả lời nữa.
+                    var stopped = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                    using (cancellationToken.Register(() => stopped.TrySetResult(true)))
+                    {
+                        await Task.WhenAny(previousBackend, stopped.Task).ConfigureAwait(false);
+                    }
+
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        return;
+                    }
+                }
+
                 // Chạy ngoài luồng giao diện: bên trả lời (giai đoạn 2: chạy claude.exe) không được làm đơ Revit.
                 await Task.Run(() => _backend.RunTurnAsync(new ChatTurnRequest(text), turn, cancellationToken), cancellationToken)
                     .ConfigureAwait(false);

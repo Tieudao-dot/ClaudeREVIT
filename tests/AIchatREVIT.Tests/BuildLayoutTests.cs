@@ -92,6 +92,16 @@ namespace AIchatREVIT.Tests
         }
 
         [Fact]
+        public void ChatPaneGuid_IsUnchanged()
+        {
+            // Mã của dockable pane cố định từ giai đoạn 1 (bước đổi tên giữ nguyên): đổi thì Revit coi là bảng khác,
+            // quên vị trí neo / thả nổi / gộp tab người dùng đã chỉnh. Thêm ở bước test giai đoạn 1.
+            string host = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "ChatPaneHost.cs"));
+            Assert.Contains("PaneGuid = new Guid(\"6B0E6A8E-3C1F-4F55-9A43-2D6C3A1B7E21\")", host);
+            Assert.Single(Regex.Matches(host, @"new Guid\(").Cast<Match>());
+        }
+
+        [Fact]
         public void AddinManifest_AssemblyPath_MatchesPackageLayout()
         {
             XDocument manifest = XDocument.Load(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "AIchatREVIT.addin"));

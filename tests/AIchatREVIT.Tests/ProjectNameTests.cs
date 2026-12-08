@@ -23,9 +23,12 @@ namespace AIchatREVIT.Tests
         private const string NewName = "AIchatREVIT";
         private const string NewNameLower = "aichatrevit";
 
-        /// <summary>Tên cũ ở mọi kiểu viết hoa thường, kể cả có dấu cách, gạch, chấm, gạch dưới ở giữa.</summary>
+        /// <summary>
+        /// Tên cũ ở mọi kiểu viết hoa thường, kể cả có tới 3 ký tự ngăn ở giữa: dấu cách, xuống dòng, tab, gạch, gạch
+        /// dài, chấm, gạch dưới.
+        /// </summary>
         private static readonly Regex OldNamePattern = new Regex(
-            "claude[-_. ]?revit", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            "claude[-_.\\s\u2013\u2014]{0,3}revit", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
         /// <summary>Mọi cách viết của tên mới (để bắt viết sai hoa thường, vd chữ C hoa hay chữ I thường; mẫu ở test cuối).</summary>
         private static readonly Regex NewNamePattern = new Regex(
@@ -96,6 +99,8 @@ namespace AIchatREVIT.Tests
                 string? text = ReadText(path);
                 if (text == null)
                 {
+                    // File nhị phân (ảnh, biểu tượng…): vẫn tìm tên cũ ở dạng chữ ASCII và UTF-16 bên trong.
+                    AddBinaryOldNameProblems(path, problems);
                     continue;
                 }
 
@@ -194,7 +199,11 @@ namespace AIchatREVIT.Tests
         public void Scanner_FindsOldName_InEveryCasing()
         {
             // Tự kiểm bộ quét: các kiểu viết tên cũ đều bị bắt; chữ "Claude" / "Claude Code" đứng riêng thì không.
-            foreach (string sample in new[] { OldName, OldName.ToLowerInvariant(), "Claude" + "Revit", "CLAUDE" + "REVIT", "claude" + "-revit", "Claude" + " Revit" })
+            foreach (string sample in new[]
+            {
+                OldName, OldName.ToLowerInvariant(), "Claude" + "Revit", "CLAUDE" + "REVIT", "claude" + "-revit", "Claude" + " Revit",
+                "Claude" + "  REVIT", "Claude" + "\nREVIT", "Claude" + " \u2013 Revit", "claude" + "_-revit",
+            })
             {
                 var problems = new List<string>();
                 AddOldNameProblems("mau.cs", "namespace " + sample + ".Addin", problems);
@@ -202,8 +211,17 @@ namespace AIchatREVIT.Tests
             }
 
             var none = new List<string>();
-            AddOldNameProblems("mau.cs", "Chạy Claude Code trong Revit; chưa nối Claude.", none);
+            AddOldNameProblems("mau.cs", "Chạy Claude Code trong Revit; chưa nối Claude. Claude, Revit.", none);
             Assert.Empty(none);
+
+            // File nhị phân chứa tên cũ dạng ASCII hoặc UTF-16 cũng bị bắt.
+            byte[] ascii = new byte[] { 0, 1, 2 }.Concat(Encoding.ASCII.GetBytes("x" + OldName + "y")).Concat(new byte[] { 0 }).ToArray();
+            Assert.True(BinaryContainsOldName(ascii));
+            byte[] utf16 = new byte[] { 0, 7 }.Concat(Encoding.Unicode.GetBytes("ab" + OldName.ToUpperInvariant())).ToArray();
+            Assert.True(BinaryContainsOldName(utf16));
+            byte[] utf16Odd = new byte[] { 0 }.Concat(utf16).ToArray();
+            Assert.True(BinaryContainsOldName(utf16Odd));
+            Assert.False(BinaryContainsOldName(new byte[] { 0, 1, 2 }.Concat(Encoding.ASCII.GetBytes("Claude Code")).ToArray()));
 
             // Ghép chuỗi để chính file này không chứa cách viết sai liền một khối.
             foreach (string wrong in new[] { "AI" + "ChatRevit", "Ai" + "chatREVIT", "AI" + "chatRevit", "AI" + " chat REVIT" })
@@ -219,6 +237,41 @@ namespace AIchatREVIT.Tests
             {
                 problems.Add(path + " dòng " + LineOf(text, match.Index) + ": \"" + match.Value + "\"");
             }
+        }
+
+        private static void AddBinaryOldNameProblems(string relativePath, List<string> problems)
+        {
+            string full = Path.Combine(RepoLayout.Root, relativePath.Replace('/', Path.DirectorySeparatorChar));
+            if (File.Exists(full) && BinaryContainsOldName(File.ReadAllBytes(full)))
+            {
+                problems.Add(relativePath + " (file nhị phân): có tên cũ bên trong");
+            }
+        }
+
+        /// <summary>Tìm tên cũ trong byte: dạng một byte một ký tự (ASCII / Latin-1) và UTF-16 (lệch 0 hoặc 1 byte).</summary>
+        private static bool BinaryContainsOldName(byte[] bytes)
+        {
+            var latin1 = new StringBuilder(bytes.Length);
+            foreach (byte b in bytes)
+            {
+                latin1.Append((char)b);
+            }
+
+            if (OldNamePattern.IsMatch(latin1.ToString()))
+            {
+                return true;
+            }
+
+            for (int offset = 0; offset < 2 && offset < bytes.Length; offset++)
+            {
+                int count = (bytes.Length - offset) / 2 * 2;
+                if (OldNamePattern.IsMatch(Encoding.Unicode.GetString(bytes, offset, count)))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static int LineOf(string text, int index)
