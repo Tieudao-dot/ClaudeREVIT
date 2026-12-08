@@ -16,8 +16,8 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | # | Bước | Nhánh | Xuất phát | Commit cuối | Build | Test | CI Windows | Ghi chú |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Đổi tên thành AIchatREVIT | `rvt/doi-ten` | `c8d6296` (gd1) + gộp quy tắc `4f2efdd` = `52bcd3f` | `b146b14` (mã: `a37afe1`) | 4 đời đạt, 0 cảnh báo | 141/141 (net10.0) | lần chạy `48187663408` trên `a37afe1`: build 4 đời đạt; net8.0 và net10.0 141/141; net48 138/141, trượt đúng 3 test đã biết | **Xong** 08/12 23:50 UTC. Bàn giao `docs/ban-giao/doi-ten.md`. Thêm 7 test chặn tên cũ (`ProjectNameTests`). Chưa chạy trên Revit thật |
-| 2 | Test giai đoạn 1 | `rvt/gd1-test` | tip `rvt/doi-ten` + gộp quy tắc `641c678` | đang làm | | | | Kiểm luôn việc đổi tên; sửa 3 test hỏng trên net48 |
-| 3 | Giai đoạn 2: kết nối Claude Code | `rvt/gd2-claude-code` | | | | | | |
+| 2 | Test giai đoạn 1 | `rvt/gd1-test` | `18761e7` (tip `rvt/doi-ten`) + gộp quy tắc `641c678` = `be3b741` | `56cb18f` (mã: `3bca816`) | 4 đời đạt, 0 cảnh báo | 152/152 (net10.0) | **xanh**, lần chạy `48191117464` trên `3bca816`: net48, net8.0, net10.0 mỗi nền 152/152; kiểm `out/`, thử cổng 127.0.0.1, artifact đều đạt | **Xong** 09/12 00:05 UTC. Bàn giao `docs/ban-giao/gd1-test.md`. Tìm 12 lỗi, sửa 8, để lại 4 có lý do. Việc đổi tên đạt. Chưa chạy trên Revit thật |
+| 3 | Giai đoạn 2: kết nối Claude Code | `rvt/gd2-claude-code` | tip `rvt/gd1-test` | đang làm | | | | |
 | 4 | Test giai đoạn 2 | `rvt/gd2-test` | | | | | | |
 | 5 | Giai đoạn 3: MCP server và 13 lệnh | `rvt/gd3-mcp` | | | | | | |
 | 6 | Test giai đoạn 3 | `rvt/gd3-test` | | | | | | |
@@ -92,6 +92,15 @@ Phần "Sau chuỗi: Quản lý thiết bị" không thuộc chuỗi này: chờ
   chưa gửi báo cáo cuối, chờ CI ngay trong lượt.
 - 08/12 23:52 UTC: nhánh quy tắc có 4 commit mới (`fc62c60` … `641c678`: dọn file trên máy Mac, thư mục
   `Agent-to-revit`, danh bạ thêm phiên cloud). Chỉ là ghi chép, không đổi việc của chuỗi; gộp vào nhánh bước 2.
+- 09/12 00:05 UTC: bước 2 (test giai đoạn 1) báo xong tại `56cb18f`. Luồng điều phối đã kiểm: nhánh trên GitHub đúng
+  `56cb18f`, thư mục làm việc sạch, `56cb18f` chỉ khác commit mã `3bca816` ở tài liệu, CI `48191117464` xanh mọi bước.
+  Nguyên nhân 3 test hỏng trên net48: lỗi của lớp giả trong test (thứ tự chạy các việc đăng ký khi huỷ), khung chat
+  không sai. Lỗi thật đáng kể đã sửa: bấm Dừng rồi gửi ngay làm hai lượt trả lời chồng nhau; markdown chậm bình phương
+  với dòng nhiều dấu `*` / `_` không đóng.
+- 09/12 00:06 UTC: máy cloud có nhiều biến môi trường của phiên điều khiển từ xa, nên **không chạy `claude -p` hay
+  `claude auth …` lồng trong phiên này** (có thể chen vào chính phiên điều phối, và `auth status` in ra email). Giai
+  đoạn 2 chỉ được dùng `claude --version`, `claude --help`; định dạng JSON và các cờ lấy từ tài liệu Claude Code hiện
+  hành; phần phải thử thật ghi vào checklist cho chủ dự án.
 - Lần đẩy đầu của một nhánh mới luôn kích CI dù chỉ sửa tài liệu (đã thấy ở `52bcd3f`). Để đỡ tốn phút CI, luồng
   điều phối chỉ tạo nhánh trên máy; agent con đẩy nhánh lần đầu cùng với commit mã.
 
