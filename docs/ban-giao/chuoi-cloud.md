@@ -1,0 +1,91 @@
+# Tiến độ chuỗi chạy trên cloud
+
+File này do **luồng điều phối chuỗi trên cloud** giữ (chủ dự án dặn 09/12/2026: "code trên cloud cho tớ đi nhé. triển
+khai cho đến hết plan hiện tại đi"). Agent con của từng bước không sửa file này; luồng điều phối cập nhật và đẩy sau
+mỗi bước.
+
+Luồng chính trên máy Mac muốn biết tình hình: `git fetch`, rồi đọc file này trên nhánh mới nhất trong bảng dưới.
+
+Luồng điều phối bị ngắt hoặc bị nén ngữ cảnh: đọc lại file này, làm tiếp từ bước đầu tiên chưa có commit cuối.
+
+## Bảng tiến độ
+
+Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 2026, 2027 trên máy cloud (Linux). "Test" là
+`dotnet test` trên máy cloud (chỉ chạy được nền net10.0; net48 và net8.0 chạy trên CI Windows).
+
+| # | Bước | Nhánh | Xuất phát | Commit cuối | Build | Test | CI Windows | Ghi chú |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | Đổi tên thành AIchatREVIT | `rvt/doi-ten` | `c8d6296` (gd1) + gộp quy tắc `4f2efdd` = `52bcd3f` | đang làm | | | | |
+| 2 | Test giai đoạn 1 | `rvt/gd1-test` | | | | | | |
+| 3 | Giai đoạn 2: kết nối Claude Code | `rvt/gd2-claude-code` | | | | | | |
+| 4 | Test giai đoạn 2 | `rvt/gd2-test` | | | | | | |
+| 5 | Giai đoạn 3: MCP server và 13 lệnh | `rvt/gd3-mcp` | | | | | | |
+| 6 | Test giai đoạn 3 | `rvt/gd3-test` | | | | | | |
+| 7 | Giai đoạn 4: an toàn và hoàn tác | `rvt/gd4-an-toan` | | | | | | |
+| 8 | Test giai đoạn 4 | `rvt/gd4-test` | | | | | | |
+| 9 | Giai đoạn 5: Skill vẽ | `rvt/gd5-skill-ve` | | | | | | |
+| 10 | Test giai đoạn 5 | `rvt/gd5-test` | | | | | | |
+| 11 | Giai đoạn 6: bộ cài một file | `rvt/gd6-bo-cai` | | | | | | |
+| 12 | Test giai đoạn 6 | `rvt/gd6-test` | | | | | | |
+| 13 | Giai đoạn 7: kiểm thử nghiệm thu | `rvt/gd7-kiem-thu` | | | | | | |
+| 14 | Test giai đoạn 7 | `rvt/gd7-test` | | | | | | |
+| 15 | Test tổng thể và sửa một lượt | `rvt/test-tong` | | | | | | |
+| 16 | Báo cáo tổng quan `docs/bao-cao-tong-quan.md` | nhánh cuối | | | | | | |
+
+Phần "Sau chuỗi: Quản lý thiết bị" không thuộc chuỗi này: chờ chủ dự án duyệt.
+
+## Tình trạng lúc bắt đầu (08/12/2026, khoảng 23:30 UTC)
+
+- Repo `Tieudao-dot/ClaudeREVIT` đang **riêng tư** (kiểm bằng `gh api`, trường `private: true`).
+- Nhánh đã có trước khi chuỗi chạy: `rvt/gd0-nen-mong`, `rvt/gd0-test` (`5813fd2`), `rvt/gd1-khung-chat` (`c8d6296`),
+  `rvt/quan-ly-thiet-bi`, `rvt/quy-tac-lam-viec` (`4f2efdd`). Chuỗi không đẩy gì lên các nhánh này.
+- **CI của giai đoạn 1 đang đỏ** (lần chạy `48185039918`, commit `d23a477`, nhánh `rvt/gd1-khung-chat`): build bốn đời
+  đạt; test đạt 134/134 trên net8.0 và net10.0; trên **net48** hỏng 3 test của `ChatViewModelTests`
+  (`NewConversation_ClearsMessages_StopsRunningTurn_AndResetsBackend`,
+  `Stop_BeforeAnyText_RemovesEmptyAnswer_AndIsReadyAgain`, `Dispose_CancelsRunningTurn_AndDisablesCommands`), mỗi test
+  chờ hết 10 giây rồi trượt ở hàm `Within`. Máy Mac và máy cloud không chạy được net48 nên trước đó chưa ai thấy. Giao
+  cho bước test giai đoạn 1 tìm nguyên nhân và sửa.
+- CI của giai đoạn 0 xanh: `rvt/gd0-nen-mong` (`19efc5b`), `rvt/gd0-test` (`df1b860`).
+
+## Môi trường máy cloud
+
+- Ubuntu 24.04, 4 nhân, 15 GB RAM. Chỉ có một bản clone tại `/home/user/ClaudeREVIT`; các bước chạy nối tiếp nên không
+  dùng worktree.
+- **.NET SDK 10.0.405** (runtime 10.0.16), bản do Microsoft build. Trang tải `dot.net` và
+  `builds.dotnet.microsoft.com` bị mạng của môi trường chặn; kho gói chính thức `packages.microsoft.com` thì vào được.
+  Kho đó chỉ có `dotnet-sdk-10.0` cho Debian 12, gói phụ thuộc của nó đòi thư viện bản Debian nên không cài bằng apt
+  được trên Ubuntu 24.04. Cách đã làm: tải 9 gói `.deb` chính thức (`dotnet-sdk-10.0`, `dotnet-runtime-10.0`,
+  `aspnetcore-runtime-10.0`, ba gói targeting / apphost pack, `dotnet-host`, `dotnet-hostfxr-10.0`,
+  `netstandard-targeting-pack-2.1`) rồi giải nén bằng `dpkg -x` vào `/opt/dotnet-ms`, tạo lệnh
+  `/usr/local/bin/dotnet`. `global.json` ghi `10.0.100` kèm `rollForward: latestMajor` nên bản này hợp lệ; nó cũng gần
+  bản CI dùng (`10.0.x` mới nhất) và bản trên máy Mac (10.0.403).
+- Chỉ có runtime .NET 10: test chạy thật trên net10.0; net48 và net8.0 chỉ kiểm biên dịch
+  (`-p:AllTestFrameworks=true`), chạy thật trên CI.
+- **PowerShell 7.7.1** (`pwsh`), gói chính thức của Microsoft cho Ubuntu 24.04: dùng để kiểm cú pháp `build.ps1` và
+  các script `.ps1`. Phần chỉ chạy được trên Windows (Inno Setup, tài khoản Windows tạm) vẫn phải chờ CI.
+- NuGet (`api.nuget.org`) tải được. Trang tài liệu Claude Code (`code.claude.com`) vào được bằng `curl`; trang trợ giúp
+  Autodesk, Microsoft Learn, Inno Setup thì `curl` bị chặn (agent thử công cụ đọc web của mình, không được thì ghi
+  "chưa tra được" vào bàn giao).
+- Có sẵn `claude` 2.1.340 (Claude Code của chính phiên cloud): chỉ dùng để đọc `--version`, `--help` và định dạng đầu
+  ra; không chạy lệnh đăng nhập / đăng xuất, không đổi cấu hình.
+- Đọc được kết quả CI bằng `gh api` (công cụ có sẵn của phiên, phạm vi chỉ repo này). Không đăng nhập thêm tài khoản
+  nào.
+- Đẩy nhánh `rvt/<việc>` được (thử với `rvt/doi-ten`), nên mỗi bước một nhánh riêng như quy tắc.
+- Danh tính commit: `Tieudao-dot` với email noreply của GitHub, lấy theo commit cuối của `origin/rvt/gd0-test`.
+
+## Quyết định tự chọn của luồng điều phối
+
+1. **Nguồn .NET SDK:** gói `.deb` chính thức trên `packages.microsoft.com` (bản Debian 12), giải nén tay, thay cho
+   script `dotnet-install.sh` vì trang đó bị chặn. Không xin mở thêm mạng (việc đó cần chủ dự án bấm duyệt).
+2. **Cài thêm PowerShell 7** để kiểm cú pháp script build và bộ cài ngay trên máy cloud.
+3. **Đọc CI bằng `gh api` có sẵn của phiên** (đúng lời dặn 09/12/2026: "phiên có sẵn công cụ đọc được kết quả Actions
+   của repo thì đọc"); mỗi bước tối đa 3 lượt sửa theo CI.
+4. **Bước đổi tên không sửa 3 test hỏng trên net48:** lỗi có từ giai đoạn 1, thuộc việc của bước test giai đoạn 1. CI
+   của bước đổi tên vì vậy có thể còn đỏ đúng ở 3 test đó.
+
+## Việc còn lại sau chuỗi (ghi dần)
+
+- Chủ dự án thử tay trên Revit thật theo `docs/checklist-gd<N>.md` của từng giai đoạn.
+- Chủ dự án duyệt các bảng "Con số chờ chủ dự án duyệt" và "Quyết định tự chọn" (gom ở báo cáo tổng quan).
+- Quản lý thiết bị: chờ chủ dự án duyệt 17 điểm và 24 con số ở `docs/quan-ly-thiet-bi/ke-hoach.md` (nhánh
+  `rvt/quan-ly-thiet-bi`).
