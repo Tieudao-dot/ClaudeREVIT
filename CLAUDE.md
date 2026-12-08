@@ -76,6 +76,11 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   giai đoạn và mỗi bước test chạy bằng một agent con mới của luồng chính (Opus 5.5, mức high, worktree và nhánh riêng),
   không mở thread riêng ở thanh bên. Các chỗ ghi "thread triển khai", "sub-thread test", "thread test tổng thể" trong
   file này từ đây hiểu là agent con đó; mọi quy tắc khác giữ nguyên. Chủ dự án đổi lại lúc nào cũng được.
+- **09/12/2026, quản lý thiết bị:** chủ dự án dặn mở thread mới nghiên cứu "file sheet quản lý thiết bị" cho plugin
+  Revit, làm tương tự bản mẫu chủ dự án đưa (bản mô tả hệ thống quản lý thiết bị của một plugin khác của chủ dự án:
+  Google Sheet và Apps Script làm máy chủ kích hoạt, trạng thái từng máy, thời hạn dùng, thông báo, đẩy skill). Bước
+  này là nghiên cứu và lập kế hoạch; chưa viết mã, chưa đưa vào chuỗi giai đoạn, chờ chủ dự án duyệt kế hoạch. Kết quả
+  nằm ở `docs/quan-ly-thiet-bi/` trên nhánh `rvt/quan-ly-thiet-bi`.
 - **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
   chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
 - **08/12/2026, tài khoản:** khung chat có nút Đăng nhập và Đăng xuất. Chỉ tài khoản Claude trả phí mới dùng được (chủ
@@ -115,6 +120,9 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   ClaudeREVIT viết mới theo kế hoạch phát triển của chính dự án này.
 - Không nhắn tin hay đánh thức thread của dự án khác. Chỉ dùng danh bạ ở cuối file này.
 - Không dùng máy chủ, secret hay tài nguyên nào của dự án khác.
+- Một trường hợp chủ dự án cho dùng làm mẫu (09/12/2026): bản mô tả hệ thống quản lý thiết bị do chính chủ dự án đưa.
+  Chỉ dùng đúng file đó làm mẫu về chức năng. Vẫn không mở, không chép mã của repo khác; phần quản lý thiết bị của
+  ClaudeREVIT viết mới, có Sheet, máy chủ và khóa riêng. Không commit file mẫu vào repo này.
 
 ## Giao tiếp với chủ dự án
 
