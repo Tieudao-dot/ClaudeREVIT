@@ -23,7 +23,9 @@ Tên dự án đã đổi thành AIchatREVIT; tên trong mã còn là ClaudeREVI
   `build.ps1` chép `docs/checklist-gd1.md` thành `out/HUONG-DAN-THU.md`.
 - [x] Tài liệu: `README.md`, `docs/tong-quan.md`, bàn giao này, `docs/checklist-gd1.md`.
 - [x] Build lại bốn đời, chạy lại toàn bộ test sau lần sửa cuối (kết quả ở dưới).
-- [ ] Đẩy nhánh, chờ chủ dự án xem CI (agent không xem được CI).
+- [x] Commit `d23a477` (tài liệu, test, `build.ps1`). Kiểm repo riêng tư trước khi đẩy: `404`. Đã đẩy nhánh
+  `rvt/gd1-khung-chat` (09/12/2026); lần đẩy này có sửa mã test nên CI tự chạy.
+- [ ] Đã đẩy, chờ chủ dự án xem CI (agent không xem được CI).
 - [ ] Bước test giai đoạn 1 (agent riêng).
 - [ ] Chủ dự án thử tay theo `docs/checklist-gd1.md`. **Chưa thử trên Revit thật.** Phần "trông có giống Revit"
   chỉ chủ dự án kiểm được bằng mắt; agent không tự nhận là đạt.
