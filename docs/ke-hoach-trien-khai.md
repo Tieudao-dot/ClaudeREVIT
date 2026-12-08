@@ -15,8 +15,9 @@ Autodesk đọc ngày 08/12/2026. Chỗ nào tớ chưa kiểm được thì ghi
 - Triển khai thành 7 giai đoạn (0 đến 6) rồi một lượt test tổng thể và sửa. Mỗi giai đoạn một thread, có sub-thread
   test riêng (mục 3 và 4).
 - Hỗ trợ Revit 2024 đến 2027 (chốt 08/12/2026); cậu có máy Windows cài Revit để thử tay.
-- Có 11 việc cần cậu quyết hoặc chuẩn bị (mục 5). Trong 5 việc phải có trước giai đoạn 0, đã chốt 4; còn hai
-  thao tác của cậu trên GitHub: đổi repo sang riêng tư và mời tài khoản `gh` vào repo.
+- Có 11 việc cần cậu quyết hoặc chuẩn bị (mục 5). Trong 5 việc phải có trước giai đoạn 0, đã chốt 4 và repo đã
+  chuyển riêng tư; bước đăng nhập `gh` bằng `Tieudao-dot` cậu chọn tạm bỏ qua (08/12/2026), nên kết quả
+  build trên GitHub do cậu xem ở trang Actions rồi báo lại.
 
 ## 2. Kết quả rà soát kế hoạch gốc
 
@@ -93,15 +94,32 @@ Theo mục "Triển khai theo giai đoạn" của `CLAUDE.md`:
   `rvt/gd<N>-test`, sửa lỗi tìm được, chạy lại đủ test.
 - Giai đoạn sau xuất phát từ commit cuối của bước test giai đoạn trước.
 - Xong giai đoạn 6 thì một thread mới test tổng thể, ghi lỗi, sửa một lượt, chạy lại đủ test.
-- Luồng chính (Fable) chỉ điều phối, hỏi cậu và báo cáo.
+- Luồng chính (Fable) chỉ điều phối, hỏi cậu và báo cáo. Luồng chính mở mọi thread, kể cả thread test; thread test báo
+  thẳng về luồng chính.
+- Mỗi thread làm trong thư mục riêng (git worktree) cạnh thư mục repo, trên nhánh của nó.
+
+**Chạy liền cả chuỗi (cậu dặn 08/12/2026: "triển khai hết plan đi").** Giai đoạn 0 → 6 và test tổng thể chạy nối nhau,
+không dừng để hỏi:
+
+- Con số khách sẽ gặp: dùng số đề xuất, gom vào bảng "Con số chờ chủ dự án duyệt"; cậu duyệt một lần ở báo cáo cuối.
+- Điểm chưa chốt mà giai đoạn cần (mục 5, dòng 6 và 7): thread chọn cách rẻ, an toàn, đổi lại được, ghi vào "Quyết định
+  tự chọn". Mặc định: không chặn cách đăng nhập nào; dùng chung phiên đăng nhập với Claude Code trên máy.
+- Thử tay trên Revit và kết quả CI không chặn giai đoạn kế tiếp. Giai đoạn chưa được cậu thử thì ghi "chưa thử trên Revit
+  thật"; tới khi cậu thử đạt mới coi là xong hẳn.
+- Vẫn hỏi trước: merge hay đẩy `main`, phát hành, đổi repo sang công khai, chứng thư ký số, gửi gì ra ngoài.
+- Thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng chính cho làm tiếp từ chỗ dừng. Luồng chính tự kiểm
+  định kỳ; việc này chỉ chạy khi app Claude trên máy còn mở.
 
 Ba tầng kiểm tra, vì máy Mac không chạy được Revit:
 
 1. **Test tự động** (thread chạy): phần không dính tới Revit, gồm đọc luồng JSON của Claude Code, giao thức MCP, đổi
    đơn vị, kiểm tra tham số lệnh.
-2. **CI trên Windows** (GitHub Actions): build đủ ba nền, chạy test tự động, đóng gói bộ cài.
+2. **CI trên Windows** (GitHub Actions): build đủ ba nền, chạy test tự động, đóng gói bộ cài. Thread chưa tự xem được
+   kết quả (chốt 08/12/2026): cậu mở trang Actions của repo xem rồi báo lại. Trước đó thread build và chạy test trên
+   máy Mac được tới đâu thì làm tới đó.
 3. **Thử tay trên Revit thật** (cậu làm): mỗi giai đoạn có checklist `docs/checklist-gd<N>.md` ghi bấm gì, gõ gì, phải
-   thấy gì. Giai đoạn chỉ được coi là xong sau khi cậu thử đạt.
+   thấy gì. Giai đoạn chỉ được coi là xong hẳn sau khi cậu thử đạt; trong lúc chạy liền cả chuỗi, bước này không chặn
+   giai đoạn kế tiếp.
 
 Thứ tự: 0 → 1 → 2 → 3 → 4 → 5 → 6 → test tổng thể. Kế hoạch gốc cho giai đoạn 5 (bộ cài) chạy song song sau giai đoạn
 1; theo quy tắc thì phải có cậu đồng ý, nên mặc định làm tuần tự.
@@ -256,8 +274,8 @@ quyết có làm thêm lượt nữa không. Sau bước này luồng chính m�
 | 1 | Máy Windows có cài Revit để thử tay. **Đã có (chốt 08/12/2026).** Còn cần: cậu cho biết máy đang cài những đời nào | Giai đoạn 0 | Mỗi nền cần ít nhất một đời để thử: 2024; 2025 hoặc 2026; 2027 |
 | 2 | Danh sách đời Revit hỗ trợ. **Đã chốt 08/12/2026: Revit 2024 đến 2027** | Giai đoạn 0 | Quyết số bản build và số lần thử |
 | 3 | Nguồn lấy file Revit API để build trên CI. **Đã chốt 08/12/2026: gói cộng đồng `Nice3point.Revit.Api.*` trên NuGet** | Giai đoạn 0 | CI không có Revit. Gói do bên thứ ba đăng (giấy phép MIT cho phần đóng gói, khoảng 1,7 triệu lượt tải), có đủ 2024 đến 2027; trang gói không nói gì về quyền phát lại file của Autodesk |
-| 4 | Repo công khai hay riêng tư. **Đã chốt 08/12/2026: chuyển riêng tư.** Còn cần: cậu tự đổi trong Settings của repo | Lần đẩy đầu tiên | Công khai rồi thì khó thu hồi; riêng tư thì CI Windows của GitHub chỉ miễn phí có hạn mỗi tháng (chưa kiểm con số) |
-| 5 | Quyền cho thread: mời tài khoản `gh` trên máy làm việc vào repo (quyền ghi) để chạy và xem CI; file quyền `.claude/settings.json` nếu thread bị chặn lưu và đẩy mã | Giai đoạn 0 | Sau khi repo riêng tư, tài khoản `gh` hiện tại không còn thấy repo. File quyền theo quy tắc do cậu tự thêm |
+| 4 | Repo công khai hay riêng tư. **Đã chốt và đã đổi xong 08/12/2026: repo riêng tư** | Lần đẩy đầu tiên | Công khai rồi thì khó thu hồi; riêng tư thì CI Windows của GitHub chỉ miễn phí có hạn mỗi tháng (chưa kiểm con số) |
+| 5 | Quyền cho thread: đăng nhập `gh` bằng tài khoản `Tieudao-dot` trên máy làm việc để chạy và xem CI (chốt 08/12/2026: dùng thẳng tài khoản này, không mời tài khoản khác); file quyền `.claude/settings.json` nếu thread bị chặn lưu và đẩy mã | Giai đoạn 0 | Đẩy mã đã dùng khoá SSH của `Tieudao-dot`; riêng `gh` còn đăng nhập tài khoản khác nên chưa thấy repo. File quyền theo quy tắc do cậu tự thêm |
 | 6 | Có chặn đăng nhập bằng API key, Team, Enterprise không | Giai đoạn 2 | Tớ đề xuất không chặn, lý do ở mục 2.2 |
 | 7 | Đăng xuất chung phiên với Claude Code trên máy hay phiên riêng | Giai đoạn 2 | Chung: tiện, nhưng đăng xuất trong Revit là đăng xuất cả máy. Riêng: khách đăng nhập thêm một lần |
 | 8 | Duyệt các con số khách sẽ gặp | Giai đoạn 3 và 4 | Quy tắc "Con số" trong `CLAUDE.md` |

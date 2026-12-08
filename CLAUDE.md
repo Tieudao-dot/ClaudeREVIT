@@ -42,10 +42,27 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   của Autodesk. Chỉ tham chiếu lúc build; không commit và không đóng gói các file này.
 - **08/12/2026, repo riêng tư:** chuyển repo sang riêng tư trước lần đẩy đầu tiên. Chủ dự án tự đổi trong Settings của
   repo.
+- **08/12/2026, tài khoản GitHub:** mọi thao tác với repo (đẩy mã, commit, chạy và xem CI) dùng tài khoản
+  `Tieudao-dot`. Không mời tài khoản khác vào repo.
+- **08/12/2026, xem kết quả CI:** tạm bỏ qua việc đăng nhập `gh` bằng `Tieudao-dot`, nên thread không tự xem được
+  CI. CI tự chạy khi đẩy nhánh; chủ dự án mở trang Actions của repo xem rồi báo kết quả. Thread đẩy xong thì báo "đã
+  đẩy, chờ chủ dự án xem CI" kèm tên nhánh và commit, không báo "CI xanh" khi chưa có lời chủ dự án, và không dùng tài
+  khoản `gh` khác để xem thay.
 - **08/12/2026, dự án riêng biệt:** không đụng, không học theo repo nào khác (xem mục "Dự án riêng biệt").
 - **08/12/2026, cách triển khai:** mỗi giai đoạn một thread riêng; xong giai đoạn nào thì sub-thread dùng agent riêng
   test lại giai đoạn đó; xong hết một lượt kế hoạch thì test tổng thể và sửa một lượt. Thread triển khai và thread test
   dùng Opus 5.5 mức high; chỉ luồng chính dùng Fable (xem mục "Triển khai theo giai đoạn").
+- **08/12/2026, triển khai hết kế hoạch:** chủ dự án dặn "triển khai hết plan đi". Chuỗi giai đoạn 0 → 6 và test tổng
+  thể chạy liền, không dừng giữa chừng để hỏi:
+  - con số khách sẽ gặp: dùng số đề xuất, để ở một chỗ dễ đổi, ghi vào bảng "Con số chờ chủ dự án duyệt" trong bàn
+    giao; chủ dự án duyệt một lần ở báo cáo cuối chuỗi;
+  - điểm còn chờ chốt mà giai đoạn cần: chọn cách rẻ, an toàn, đổi lại được và ghi vào "Quyết định tự chọn";
+  - thử tay trên Revit và kết quả CI không chặn giai đoạn kế tiếp: thread viết checklist, ghi rõ "chưa thử trên Revit
+    thật" / "chờ chủ dự án xem CI"; luồng chính gom lại cho chủ dự án;
+  - vẫn phải hỏi trước: merge hay đẩy `main`, phát hành, đổi repo sang công khai, mua hay dùng chứng thư ký số, gửi
+    bất cứ gì ra ngoài.
+- **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
+  chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
 - **08/12/2026, tài khoản:** khung chat có nút Đăng nhập và Đăng xuất. Chỉ tài khoản Claude trả phí mới dùng được (chủ
   dự án nêu Pro / Max / Ultra; trang giá của Claude có đủ ba gói này và ghi gói Free không dùng được Claude
   Code, kiểm 08/12/2026).
@@ -66,7 +83,6 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   `docs/ke-hoach-trien-khai.md`): có chặn đăng nhập bằng API key không; đồng ý Điều khoản thương mại và hỏi Anthropic
   trước khi phát hành rộng.
 - Máy Windows của chủ dự án đang cài những đời Revit nào (để biết thử tay được nền nào).
-- Quyền để thread chạy và xem CI sau khi repo riêng tư: tài khoản `gh` trên máy làm việc phải được mời vào repo.
 - Các con số trong kế hoạch mà khách sẽ gặp (ngưỡng 50 phần tử phải xác nhận, chờ 60 giây thì báo "Revit đang bận"…):
   coi là số đề xuất, phải được duyệt theo quy tắc "Con số" bên dưới trước khi đưa vào code.
 - Chạy song song hai giai đoạn: chưa có lần cho phép nào ở dự án này.
@@ -110,7 +126,8 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
     xuất, để mọi số ở một chỗ dễ đổi, và lập bảng "Con số chờ chủ dự án duyệt" trong bàn giao; luồng chính gom các bảng,
     đưa cậu duyệt một lần ở báo cáo cuối chuỗi, trước khi báo "hoàn thành". Điểm cần chọn khác thì chọn cách rẻ, an
     toàn, đổi lại được và ghi vào "Quyết định tự chọn" để cậu xem lại. Việc khó đảo ngược hoặc hướng ra ngoài (merge
-    `main`, phát hành…) vẫn phải hỏi. Chuỗi nào được dặn như vậy thì ghi vào file này kèm ngày; hiện chưa có chuỗi nào;
+    `main`, phát hành…) vẫn phải hỏi. Chuỗi nào được dặn như vậy thì ghi vào file này kèm ngày: chuỗi giai đoạn
+    0 → 6 và test tổng thể, dặn 08/12/2026;
   - tin giao việc và prompt mở thread mới ghi sẵn quy tắc này.
 - **Tác vụ đang chạy hiện ở thanh bên phải (task list):**
   - luồng chính giữ trên thanh bên phải của thread chính mỗi việc đang chạy là 1 task: tên thread / giai đoạn + việc
@@ -143,7 +160,10 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   chưa viết phần nào của giai đoạn đó; nhánh tách từ commit cuối của thread triển khai. Nó rà mã, chạy và bổ sung test,
   đối chiếu "Điều kiện xong" của giai đoạn trong kế hoạch, sửa lỗi tìm được rồi chạy lại đủ test. Thread triển khai
   không tự test thay cho bước này.
-- Sub-thread test báo về thread giai đoạn (thread cha); thread giai đoạn tổng hợp rồi báo về luồng chính.
+- Thread test do luồng chính mở ngay khi thread triển khai báo xong, và báo thẳng về luồng chính (trong app desktop
+  chỉ luồng chính mở nối tiếp được các thread). Thread triển khai và thread test không tự mở thread khác.
+- **Mỗi thread một thư mục làm việc riêng** (git worktree) đặt cạnh thư mục repo, trong `wt/<tên-thread>`, trên nhánh
+  của chính nó. Không đổi nhánh và không sửa file trong thư mục repo chính: đó là chỗ của luồng chính.
 - **Giai đoạn sau chỉ bắt đầu khi sub-thread test của giai đoạn trước báo xong**, và xuất phát từ commit cuối của bước
   test đó.
 - **Xong hết một lượt kế hoạch thì test tổng thể và sửa một lượt.** Luồng chính mở một thread mới (agent chưa viết hay
@@ -203,7 +223,8 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   - Không gửi cho từng bước nhỏ: ngoài lúc bị chặn, hai tin cách nhau ít nhất khoảng 30 phút.
   - Luồng chính: mỗi tin cập nhật thì ghi 1–3 dòng tình hình trong thread chính, không push noti. Xong mỗi giai đoạn
     thì cập nhật bảng tiến độ trong tài liệu tổng quan.
-- Mở thread triển khai cho một giai đoạn: khi cậu đồng ý bắt đầu giai đoạn đó. Sub-thread test của giai đoạn và thread
+- Mở thread triển khai cho một giai đoạn: khi cậu đồng ý bắt đầu giai đoạn đó (08/12/2026: cậu đã đồng ý cho cả
+  chuỗi giai đoạn 0 → 6 và test tổng thể). Sub-thread test của giai đoạn và thread
   test tổng thể: mở theo mục "Triển khai theo giai đoạn", không phải hỏi lại. Đóng / lưu trữ thread: hỏi cậu. Thread mới
   ghi vào danh bạ ở cuối file kèm model; thread con ghi kèm thread cha.
 - **Quyền chạy lệnh** nằm trong `.claude/settings.json` (`permissions.allow`), do **chủ dự án tự thêm**: thread không
@@ -286,10 +307,17 @@ Repo chưa có mã; các lệnh dưới là dự kiến, thread dựng solution 
   Release`, rồi `-f net8.0-windows`, rồi `-f net10.0-windows` (trên máy không phải Windows thêm `-p:EnableWindowsTargeting=true`).
 - Test phần không phụ thuộc Revit: `dotnet test tests/ClaudeREVIT.Tests`.
 - Bộ cài: `build.ps1` build Release cho từng đời Revit rồi gọi `ISCC.exe`; chỉ chạy được trên Windows.
-- CI: chưa có. Khi có, chạy và xem CI bằng `gh api` dạng REST; không chạy ở chế độ phát hành.
-- Máy Mac của chủ dự án (08/12/2026): có git, Node, Python; chưa có .NET SDK; không chạy được Revit, Visual Studio,
-  Inno Setup. Đẩy code qua remote `git@github.com-Tieudao:Tieudao-dot/ClaudeREVIT.git`; tài khoản `gh` trên máy này chưa
-  được mời vào repo, nên chưa chạy hay xem được CI.
+- CI: chưa có. Khi có: tự chạy khi đẩy nhánh `rvt/*`, không có chế độ phát hành. Kết quả do chủ dự án xem trên trang
+  Actions và báo lại (xem "Điểm chủ dự án đã chốt"); khi `gh` đã đăng nhập `Tieudao-dot` thì thread xem bằng `gh api`.
+- Máy Mac của chủ dự án (08/12/2026): có git, Node, Python và .NET SDK 10.0.403 (cài bằng Homebrew, chỉ có runtime
+  .NET 10); không chạy được Revit, Visual Studio, Inno Setup. Khi chạy `dotnet` đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`;
+  phần mềm khác cần tìm .NET thì đặt `DOTNET_ROOT=/opt/homebrew/opt/dotnet/libexec`. Máy này build được những nền nào
+  thì chưa thử; giai đoạn 0 thử và ghi lại. Đẩy code qua remote `git@github.com-Tieudao:Tieudao-dot/ClaudeREVIT.git`; `gh` trên máy này chưa đăng
+  nhập `Tieudao-dot`, nên chưa chạy hay xem được CI. Khi đã đăng nhập, gọi `gh` cho repo này bằng tài khoản đó mà
+  không đổi tài khoản đang dùng của máy: đặt `GH_TOKEN` từ `gh auth token --user Tieudao-dot` cho riêng lệnh đó, không
+  in token ra.
+- Danh tính commit của repo là `Tieudao-dot` với email noreply của GitHub, đặt trong cấu hình git của repo
+  (`git config --local`). Bản clone mới phải đặt lại trước khi commit; không dùng danh tính khác.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 
