@@ -15,8 +15,8 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 
 | # | Bước | Nhánh | Xuất phát | Commit cuối | Build | Test | CI Windows | Ghi chú |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Đổi tên thành AIchatREVIT | `rvt/doi-ten` | `c8d6296` (gd1) + gộp quy tắc `4f2efdd` = `52bcd3f` | đang làm | | | | |
-| 2 | Test giai đoạn 1 | `rvt/gd1-test` | | | | | | |
+| 1 | Đổi tên thành AIchatREVIT | `rvt/doi-ten` | `c8d6296` (gd1) + gộp quy tắc `4f2efdd` = `52bcd3f` | `b146b14` (mã: `a37afe1`) | 4 đời đạt, 0 cảnh báo | 141/141 (net10.0) | lần chạy `48187663408` trên `a37afe1`: build 4 đời đạt; net8.0 và net10.0 141/141; net48 138/141, trượt đúng 3 test đã biết | **Xong** 08/12 23:50 UTC. Bàn giao `docs/ban-giao/doi-ten.md`. Thêm 7 test chặn tên cũ (`ProjectNameTests`). Chưa chạy trên Revit thật |
+| 2 | Test giai đoạn 1 | `rvt/gd1-test` | tip `rvt/doi-ten` + gộp quy tắc `641c678` | đang làm | | | | Kiểm luôn việc đổi tên; sửa 3 test hỏng trên net48 |
 | 3 | Giai đoạn 2: kết nối Claude Code | `rvt/gd2-claude-code` | | | | | | |
 | 4 | Test giai đoạn 2 | `rvt/gd2-test` | | | | | | |
 | 5 | Giai đoạn 3: MCP server và 13 lệnh | `rvt/gd3-mcp` | | | | | | |
@@ -82,6 +82,18 @@ Phần "Sau chuỗi: Quản lý thiết bị" không thuộc chuỗi này: chờ
    của repo thì đọc"); mỗi bước tối đa 3 lượt sửa theo CI.
 4. **Bước đổi tên không sửa 3 test hỏng trên net48:** lỗi có từ giai đoạn 1, thuộc việc của bước test giai đoạn 1. CI
    của bước đổi tên vì vậy có thể còn đỏ đúng ở 3 test đó.
+
+## Nhật ký điều phối
+
+- 08/12 23:27 UTC: giao bước 1 (đổi tên). 23:34: agent dừng lượt ngay sau khi đẩy `a37afe1`, chưa đọc CI và chưa gửi
+  báo cáo; luồng điều phối cho chính agent đó làm nốt. 23:50: báo xong tại `b146b14`. Luồng điều phối đã kiểm: nhánh
+  trên GitHub đúng `b146b14`, thư mục làm việc sạch, `b146b14` chỉ khác `a37afe1` ở file bàn giao, CI đúng như báo
+  cáo, tên cũ chỉ còn ở các file trong danh sách cho phép. Từ bước 2, tin giao việc dặn rõ: không kết thúc lượt khi
+  chưa gửi báo cáo cuối, chờ CI ngay trong lượt.
+- 08/12 23:52 UTC: nhánh quy tắc có 4 commit mới (`fc62c60` … `641c678`: dọn file trên máy Mac, thư mục
+  `Agent-to-revit`, danh bạ thêm phiên cloud). Chỉ là ghi chép, không đổi việc của chuỗi; gộp vào nhánh bước 2.
+- Lần đẩy đầu của một nhánh mới luôn kích CI dù chỉ sửa tài liệu (đã thấy ở `52bcd3f`). Để đỡ tốn phút CI, luồng
+  điều phối chỉ tạo nhánh trên máy; agent con đẩy nhánh lần đầu cùng với commit mã.
 
 ## Việc còn lại sau chuỗi (ghi dần)
 
