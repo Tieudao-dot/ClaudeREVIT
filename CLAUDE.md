@@ -104,6 +104,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **09/12/2026, báo cáo tổng quan:** chủ dự án dặn "Sau khi hoàn thiện hết các phần công việc thì báo cáo lại tớ tổng
   quan dự án". Xong chuỗi giai đoạn và test tổng thể, luồng chính báo cáo tổng quan dự án: đã làm gì, cấu trúc, cách
   cài và dùng, kết quả test, phần chưa kiểm được, các con số chờ duyệt, quyết định tự chọn, việc còn lại.
+- **09/12/2026, code trên cloud:** chủ dự án dặn "code trên cloud cho tớ đi nhé. triển khai cho đến hết plan hiện tại
+  đi". Từ đây phần còn lại của chuỗi (đổi tên trong mã, test giai đoạn 1, giai đoạn 2 → 7 kèm từng bước test, test tổng
+  thể, báo cáo tổng quan) chạy trong một phiên cloud làm luồng điều phối chuỗi, để không phụ thuộc máy Mac thức hay
+  ngủ. Luồng chính trên máy Mac không mở thêm agent con cho các bước này nữa, để không làm trùng; chỉ để agent giai
+  đoạn 1 đang chạy làm nốt và đẩy nhánh. "Hết plan hiện tại" luồng chính hiểu là tới hết test tổng thể và báo cáo tổng
+  quan; quản lý thiết bị vẫn làm sau và vẫn chờ chủ dự án duyệt. Cách làm ở mục "Chạy chuỗi trên cloud".
 - **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
   chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
 - **08/12/2026, tài khoản:** khung chat có nút Đăng nhập và Đăng xuất. Chỉ tài khoản Claude trả phí mới dùng được (chủ
@@ -243,6 +249,38 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   - thread nào mở thread khác thì đặt đúng model và mức này lúc mở; mở xong kiểm lại, sai thì sửa trước khi giao việc.
     Tin giao việc và prompt mở thread ghi sẵn dòng này;
   - thread thấy mình đang chạy sai model hoặc sai mức thì dừng, báo luồng chính, không làm tiếp.
+
+## Chạy chuỗi trên cloud (chủ dự án dặn 09/12/2026)
+
+- **Phiên cloud là luồng điều phối chuỗi.** Nó đọc file này và `docs/ke-hoach-trien-khai.md`, không tự viết mã, build
+  hay test. Mỗi bước (đổi tên, từng giai đoạn, từng bước test, test tổng thể) giao cho một agent con mới bằng công cụ
+  Agent, model `opus` (Opus 5.5), effort `high`; agent test luôn là agent chưa viết phần được test. Các bước chạy nối
+  tiếp, không song song. Không agent nào dùng Fable.
+- **Không hỏi được chủ dự án:** làm theo cách "triển khai hết kế hoạch" (con số đề xuất vào bảng "Con số chờ chủ dự án
+  duyệt", điểm phân vân vào "Quyết định tự chọn"). Việc phải hỏi trước (merge hay đẩy `main`, PR, tag, phát hành, đổi
+  repo sang công khai, chứng thư ký số, gửi gì ra ngoài) thì không làm, ghi vào báo cáo.
+- **Nhánh:** mỗi bước một nhánh `rvt/<việc>` tách từ commit cuối của bước trước; gộp `origin/rvt/quy-tac-lam-viec` vào
+  nhánh đó trước khi giao việc; xong thì đẩy. Nếu môi trường cloud chỉ cho đẩy nhánh của chính phiên: không tìm cách
+  lách; làm mọi bước nối tiếp trên nhánh đó, mỗi bước kết thúc bằng một commit bàn giao có hash ghi trong bảng tiến
+  độ, và thêm mẫu nhánh đó vào `on.push.branches` của CI để CI vẫn chạy.
+- **Thư mục làm việc:** trên cloud chỉ có một bản clone và các bước chạy nối tiếp, nên không cần worktree; quy tắc
+  "mỗi thread một thư mục làm việc riêng" chỉ áp dụng trên máy Mac.
+- **Môi trường:** máy cloud là Linux, không phải máy Mac ở mục "Build và test". Chưa có .NET SDK thì cài đúng bản
+  trong `global.json` từ nguồn chính thức của Microsoft; build đủ bốn đời Revit với `-p:EnableWindowsTargeting=true`.
+  Không cài được SDK hoặc không tải được gói NuGet vì mạng bị chặn thì dừng chuỗi, báo rõ lý do (tin cuối mở đầu
+  `CHUOI DỪNG`); không viết mã mà không build được.
+- **Danh tính commit:** đặt `git config --local user.name` và `user.email` theo tác giả của commit cuối trên
+  `origin/rvt/gd0-test` (tên `Tieudao-dot`, email noreply của GitHub). Không lấy theo commit đầu tiên của repo.
+- **CI:** phiên có sẵn công cụ đọc được kết quả Actions của repo thì đọc và ghi vào bàn giao, tối đa 3 lượt sửa theo
+  CI cho mỗi bước; không đọc được thì ghi "chờ chủ dự án xem CI". Không đăng nhập thêm tài khoản nào.
+- **Tiến độ:** luồng điều phối giữ `docs/ban-giao/chuoi-cloud.md` (bước, nhánh, commit, kết quả build và test, việc
+  còn lại) và cập nhật, đẩy sau mỗi bước. Bị ngắt thì đọc lại file này rồi làm tiếp từ đúng bước dở. Agent con dừng
+  giữa chừng thì mở agent mới cho đúng bước đó, dặn đọc mục "Tiến độ" trong bàn giao của bước.
+- **Kết thúc:** viết `docs/bao-cao-tong-quan.md` (đã làm gì, cấu trúc, cách cài và dùng, kết quả test từng bước, phần
+  chưa kiểm được, gom mọi bảng "Con số chờ chủ dự án duyệt" và "Quyết định tự chọn", checklist thử tay, việc còn lại),
+  rồi báo tin cuối mở đầu `CHUOI XONG`.
+- **Luồng chính trên máy Mac:** phiên cloud không tự báo về. Khi chủ dự án hỏi tình hình, luồng chính `git fetch` rồi
+  đọc `docs/ban-giao/chuoi-cloud.md` trên nhánh mới nhất; không mở agent con làm trùng bước của cloud.
 
 ## Vai trò luồng chính và giao việc cho sub-thread
 
@@ -394,7 +432,7 @@ Repo chưa có mã; các lệnh dưới là dự kiến, thread dựng solution 
 | Luồng chính | `local_fd322b33-e484-43d3-95e4-d51e59f25ac7` (app desktop, máy Mac của chủ dự án) | Tổng quan, trao đổi với chủ dự án, điều phối sub-thread. Không tự làm việc kỹ thuật. Model: Fable. Mở 08/12/2026: clone repo, soạn file quy tắc này |
 | GĐ0 triển khai (`gd0-nen-mong`) | `local_f1597862-f73b-4c2b-8cf6-a87cdce83d8d` | Giai đoạn 0, nền móng. Nhánh `rvt/gd0-nen-mong`, thư mục `wt/gd0`, tách từ `734dec0`. Model: Opus 5.5, mức high. Mở 08/12/2026. Báo xong 08/12/2026 tại commit `a1b538e` (Mac build bốn đời đạt, test 15/15; chưa xem CI, chưa thử trên Revit thật) |
 | GĐ0 test | agent con của luồng chính (app từ chối mở thread mới ở lượt đó) | Test giai đoạn 0. Nhánh `rvt/gd0-test`, thư mục `wt/gd0-test`, tách từ `a1b538e`, đã gộp quy tắc `021105d`. Model: Opus 5.5, mức high. Mở 08/12/2026. Báo xong 09/12/2026 tại commit `5813fd2` (tìm 9 lỗi, sửa 7; Mac build bốn đời đạt, test 24/24; chưa xem CI, chưa thử trên Revit thật) |
-| GĐ1 triển khai | agent con của luồng chính | Giai đoạn 1, khung add-in và khung chat kiểu Revit. Nhánh `rvt/gd1-khung-chat`, thư mục `wt/gd1`, tách từ `5813fd2`, đã gộp quy tắc `6517bd0`. Model: Opus 5.5, mức high. Mở 09/12/2026. Bị ngắt 00:29 ngày 09/12/2026 ngay sau commit mã `3e1c446` (chưa đẩy, chưa có bàn giao); luồng chính cho làm tiếp lúc 06:15 cùng ngày |
+| GĐ1 triển khai | agent con của luồng chính | Giai đoạn 1, khung add-in và khung chat kiểu Revit. Nhánh `rvt/gd1-khung-chat`, thư mục `wt/gd1`, tách từ `5813fd2`, đã gộp quy tắc `6517bd0`. Model: Opus 5.5, mức high. Mở 09/12/2026. Bị ngắt 00:29 ngày 09/12/2026 ngay sau commit mã `3e1c446` (chưa đẩy, chưa có bàn giao); luồng chính cho làm tiếp lúc 06:15 cùng ngày. Báo xong 09/12/2026 tại commit `c8d6296`, đã đẩy (Mac build bốn đời đạt, test 134/134; chưa xem CI, chưa thử trên Revit thật) |
 | Nghiên cứu quản lý thiết bị (`qltb-nghien-cuu`) | `local_e1dd8ae8-18bf-4705-8447-822a07fd3e67` | Thread riêng do chủ dự án dặn mở 09/12/2026. Chỉ nghiên cứu và viết tài liệu vào `docs/quan-ly-thiet-bi/`, không viết mã. Nhánh `rvt/quan-ly-thiet-bi`, thư mục `wt/qltb`, tách từ `ccd223a`. Model: Opus 5.5, mức high. Báo xong 09/12/2026 tại commit `9cb5ae8`: `spec.md`, `ke-hoach.md` (17 điểm cần chốt, 24 con số chờ duyệt), bàn giao `docs/ban-giao/qltb-nghien-cuu.md`. Chủ dự án chọn 09/12/2026: làm sau cả chuỗi giai đoạn; điểm cần chốt và con số còn chờ duyệt |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread

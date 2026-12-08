@@ -176,6 +176,11 @@ Ba tầng kiểm tra, vì máy Mac không chạy được Revit:
 Thứ tự: 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7 → test tổng thể. Kế hoạch gốc cho bộ cài (nay là giai đoạn 6) chạy song song sau giai đoạn
 1; theo quy tắc thì phải có cậu đồng ý, nên mặc định làm tuần tự.
 
+**Chạy trên cloud (cậu dặn 09/12/2026):** phần còn lại của chuỗi, từ bước đổi tên tới test tổng thể và báo cáo tổng
+quan, chạy trong một phiên cloud làm luồng điều phối; mỗi bước vẫn là một agent riêng, bước test vẫn là agent chưa
+viết phần được test. Cách làm ở mục "Chạy chuỗi trên cloud" của `CLAUDE.md`. Tiến độ ghi ở
+`docs/ban-giao/chuoi-cloud.md`; báo cáo cuối ở `docs/bao-cao-tong-quan.md`.
+
 ## 4. Các giai đoạn
 
 ### Giai đoạn 0: Nền móng
