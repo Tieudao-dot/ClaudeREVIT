@@ -131,6 +131,9 @@ Theo mục "Triển khai theo giai đoạn" của `CLAUDE.md`:
 - Mỗi thread làm trong thư mục riêng (git worktree) cạnh thư mục repo, trên nhánh của nó.
 - Quy tắc và kế hoạch đổi giữa chừng thì luồng chính sửa trên nhánh `rvt/quy-tac-lam-viec` và gộp vào nhánh của thread
   mới trước khi giao việc.
+- Từ 09/12/2026 (cậu chọn "Dùng agent con"): app không cho luồng chính tự mở thread mới khi cậu vắng, nên từ bước test
+  giai đoạn 0 trở đi mỗi giai đoạn và mỗi bước test chạy bằng một agent con mới của luồng chính (Opus 5.5 mức high,
+  thư mục và nhánh riêng). Chữ "thread" ở các mục dưới hiểu là agent con đó.
 
 **Chạy liền cả chuỗi (cậu dặn 08/12/2026: "triển khai hết plan đi").** Giai đoạn 0 → 7 và test tổng thể chạy nối nhau,
 không dừng để hỏi:

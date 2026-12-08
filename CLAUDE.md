@@ -73,6 +73,16 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     thật" / "chờ chủ dự án xem CI"; luồng chính gom lại cho chủ dự án;
   - vẫn phải hỏi trước: merge hay đẩy `main`, phát hành, đổi repo sang công khai, mua hay dùng chứng thư ký số, gửi
     bất cứ gì ra ngoài.
+- **09/12/2026, chạy bằng agent con:** app desktop từ chối cho luồng chính tự mở thread mới ở các lượt không bắt đầu
+  từ tin nhắn của chủ dự án. Luồng chính hỏi, chủ dự án chọn "Dùng agent con": từ bước test giai đoạn 0 trở đi, mỗi
+  giai đoạn và mỗi bước test chạy bằng một agent con mới của luồng chính (Opus 5.5, mức high, worktree và nhánh riêng),
+  không mở thread riêng ở thanh bên. Các chỗ ghi "thread triển khai", "sub-thread test", "thread test tổng thể" trong
+  file này từ đây hiểu là agent con đó; mọi quy tắc khác giữ nguyên. Chủ dự án đổi lại lúc nào cũng được.
+- **09/12/2026, quản lý thiết bị:** chủ dự án dặn mở thread mới nghiên cứu "file sheet quản lý thiết bị" cho plugin
+  Revit, làm tương tự bản mẫu chủ dự án đưa (bản mô tả hệ thống quản lý thiết bị của một plugin khác của chủ dự án:
+  Google Sheet và Apps Script làm máy chủ kích hoạt, trạng thái từng máy, thời hạn dùng, thông báo, đẩy skill). Bước
+  này là nghiên cứu và lập kế hoạch; chưa viết mã, chưa đưa vào chuỗi giai đoạn, chờ chủ dự án duyệt kế hoạch. Kết quả
+  nằm ở `docs/quan-ly-thiet-bi/` trên nhánh `rvt/quan-ly-thiet-bi`.
 - **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
   chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
 - **08/12/2026, tài khoản:** khung chat có nút Đăng nhập và Đăng xuất. Chỉ tài khoản Claude trả phí mới dùng được (chủ
@@ -112,6 +122,9 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   ClaudeREVIT viết mới theo kế hoạch phát triển của chính dự án này.
 - Không nhắn tin hay đánh thức thread của dự án khác. Chỉ dùng danh bạ ở cuối file này.
 - Không dùng máy chủ, secret hay tài nguyên nào của dự án khác.
+- Một trường hợp chủ dự án cho dùng làm mẫu (09/12/2026): bản mô tả hệ thống quản lý thiết bị do chính chủ dự án đưa.
+  Chỉ dùng đúng file đó làm mẫu về chức năng. Vẫn không mở, không chép mã của repo khác; phần quản lý thiết bị của
+  ClaudeREVIT viết mới, có Sheet, máy chủ và khóa riêng. Không commit file mẫu vào repo này.
 
 ## Giao tiếp với chủ dự án
 
@@ -178,6 +191,8 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   không tự test thay cho bước này.
 - Thread test do luồng chính mở ngay khi thread triển khai báo xong, và báo thẳng về luồng chính (trong app desktop
   chỉ luồng chính mở nối tiếp được các thread). Thread triển khai và thread test không tự mở thread khác.
+- Từ 09/12/2026 các bước chạy bằng agent con của luồng chính thay cho thread riêng (chủ dự án chọn, xem "Điểm chủ dự án
+  đã chốt"). Agent con xong thì báo thẳng về luồng chính; luồng chính kiểm nhánh và commit rồi mở agent của bước kế.
 - **Mỗi thread một thư mục làm việc riêng** (git worktree) đặt cạnh thư mục repo, trong `wt/<tên-thread>`, trên nhánh
   của chính nó. Không đổi nhánh và không sửa file trong thư mục repo chính: đó là chỗ của luồng chính.
 - **Quy tắc và kế hoạch đổi giữa chừng:** luồng chính sửa `CLAUDE.md` và `docs/ke-hoach-trien-khai.md` trên nhánh
@@ -359,7 +374,9 @@ Cập nhật ở giai đoạn 0 (08/12/2026); chi tiết trong `docs/ban-giao/gd
 | Thread | Session id | Phạm vi |
 | --- | --- | --- |
 | Luồng chính | `local_fd322b33-e484-43d3-95e4-d51e59f25ac7` (app desktop, máy Mac của chủ dự án) | Tổng quan, trao đổi với chủ dự án, điều phối sub-thread. Không tự làm việc kỹ thuật. Model: Fable. Mở 08/12/2026: clone repo, soạn file quy tắc này |
-| GĐ0 triển khai (`gd0-nen-mong`) | `local_f1597862-f73b-4c2b-8cf6-a87cdce83d8d` | Giai đoạn 0, nền móng. Nhánh `rvt/gd0-nen-mong`, thư mục `wt/gd0`, tách từ `734dec0`. Model: Opus 5.5, mức high. Mở 08/12/2026 |
+| GĐ0 triển khai (`gd0-nen-mong`) | `local_f1597862-f73b-4c2b-8cf6-a87cdce83d8d` | Giai đoạn 0, nền móng. Nhánh `rvt/gd0-nen-mong`, thư mục `wt/gd0`, tách từ `734dec0`. Model: Opus 5.5, mức high. Mở 08/12/2026. Báo xong 08/12/2026 tại commit `a1b538e` (Mac build bốn đời đạt, test 15/15; chưa xem CI, chưa thử trên Revit thật) |
+| GĐ0 test | agent con của luồng chính (app từ chối mở thread mới ở lượt đó) | Test giai đoạn 0. Nhánh `rvt/gd0-test`, thư mục `wt/gd0-test`, tách từ `a1b538e`, đã gộp quy tắc `021105d`. Model: Opus 5.5, mức high. Mở 08/12/2026 |
+| Nghiên cứu quản lý thiết bị (`qltb-nghien-cuu`) | `local_e1dd8ae8-18bf-4705-8447-822a07fd3e67` | Thread riêng do chủ dự án dặn mở 09/12/2026. Chỉ nghiên cứu và viết tài liệu vào `docs/quan-ly-thiet-bi/`, không viết mã. Nhánh `rvt/quan-ly-thiet-bi`, thư mục `wt/qltb`, tách từ `ccd223a`. Model: Opus 5.5, mức high |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.
