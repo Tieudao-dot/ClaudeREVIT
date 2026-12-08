@@ -1,4 +1,4 @@
-# Kế hoạch triển khai ClaudeREVIT (bản rà soát 08/12/2026)
+# Kế hoạch triển khai AIchatREVIT (bản rà soát 08/12/2026)
 
 Tài liệu này rà lại kế hoạch phát triển gốc (<https://claude.ai/artifact/WTZur2iA1WtvLDUrLkV8wh>) theo ba nguồn: các
 điểm chủ dự án chốt ngày 08/12/2026, quy tắc làm việc trong `CLAUDE.md`, và tài liệu chính thức của Anthropic,
@@ -11,7 +11,7 @@ Autodesk đọc ngày 08/12/2026. Chỗ nào tớ chưa kiểm được thì ghi
 - Có 8 chỗ kế hoạch gốc sai hoặc đã cũ, phải sửa trước khi viết mã (mục 2.1). Nặng nhất: Revit 2027 chạy trên .NET 10
   chứ không phải .NET 8, nên bộ cài phải chứa **ba** bản add-in thay vì hai.
 - Chính sách của Anthropic cho phép cách đăng nhập kế hoạch chọn, kèm điều kiện. Một điều kiện đụng tới yêu cầu "chỉ
-  tài khoản trả phí" và tên "ClaudeREVIT" (mục 2.2).
+  tài khoản trả phí" và tên cũ "ClaudeREVIT" (mục 2.2; cậu đã đổi tên thành AIchatREVIT ngày 09/12/2026).
 - Triển khai thành 8 giai đoạn (0 đến 7) rồi một lượt test tổng thể và sửa. Mỗi giai đoạn một thread, có sub-thread
   test riêng (mục 3 và 4).
 - Bổ sung 08/12/2026 theo lời cậu (mục 2.5): tính năng thêm / tạo **Skill vẽ** (giai đoạn 5, mới) và khung chat **theo
@@ -37,7 +37,7 @@ Autodesk đọc ngày 08/12/2026. Chỗ nào tớ chưa kiểm được thì ghi
 | 8 | Không dùng `--bare` | Đúng. Tài liệu còn ghi `--bare` **sẽ thành mặc định** cho `-p` ở một bản tương lai; chế độ đó không dùng đăng nhập bằng gói | Rủi ro mới: một bản cập nhật Claude Code có thể làm khung chat hết đăng nhập được. Giai đoạn 2 ghi phiên bản đã thử, kiểm phiên bản lúc khởi động, và tìm cách tắt chế độ đó |
 
 Các cờ còn lại trong lệnh `claude -p` của kế hoạch gốc đều có trong tài liệu hiện hành. Hai chi tiết cần thử thật ở giai
-đoạn 2: mẫu `mcp__clauderevit__*` trong `--allowedTools` (tài liệu chỉ ghi một phần), và chỗ lấy `session_id` (tài liệu
+đoạn 2: mẫu `mcp__aichatrevit__*` trong `--allowedTools` (tài liệu chỉ ghi một phần), và chỗ lấy `session_id` (tài liệu
 không ghi rõ nó nằm trong sự kiện mở đầu).
 
 ### 2.2. Chính sách của Anthropic và quyết định về tài khoản
@@ -57,14 +57,15 @@ Trang "Legal and compliance" của Claude Code, đọc 08/12/2026, ghi:
   phẩm này chạy Claude Code".
 - **Hỏi thêm:** trang chỉ tới bộ phận bán hàng của Anthropic.
 
-Hệ quả cho ClaudeREVIT:
+Hệ quả cho AIchatREVIT:
 
 - Cách kế hoạch chọn (nút Đăng nhập chỉ gọi lệnh đăng nhập của chính Claude Code, add-in không giữ gì) khớp với phần
   được phép.
 - **Yêu cầu "chỉ tài khoản trả phí":** theo trang giá, gói Free không dùng được Claude Code, còn Pro, Max, Ultra, Team,
   Enterprise thì dùng được. Tức yêu cầu này tự đạt mà add-in không phải chặn ai. Nếu add-in chủ động chặn người đăng
   nhập bằng API key thì có thể bị coi là "hạn chế phương thức đăng nhập". **Tớ đề xuất không chặn;** cậu quyết.
-- **Tên "ClaudeREVIT"** có chữ "Claude". Dùng nội bộ thì không sao; trước khi phát hành công khai cần cậu quyết tên.
+- **Tên.** Tên cũ "ClaudeREVIT" có chữ "Claude". Cậu đã đổi thành **AIchatREVIT** ngày 09/12/2026. Tên mới vẫn có chữ
+  "REVIT" là nhãn hiệu của Autodesk: xem lại trước khi phát hành công khai.
 - Trang không nêu đích danh trường hợp "add-in chạy `claude -p`". Việc nó thuộc mục "sản phẩm chạy Claude Code" là suy
   luận của tớ. Trước khi phát hành rộng nên hỏi Anthropic.
 
@@ -98,7 +99,7 @@ của Revit". Hai việc này không có trong kế hoạch gốc. Dưới đây
 - Một skill vẽ là một bài hướng dẫn có tên, viết bằng lời, dặn Claude cách vẽ một loại việc. Ví dụ skill "Nhà phố": lưới
   trục thế nào, mấy tầng, cao bao nhiêu, tường bao loại gì, theo quy ước của công ty cậu.
 - Mỗi skill là một thư mục có file `SKILL.md`: tên, mô tả "dùng khi nào", rồi nội dung hướng dẫn. Đây là định dạng skill
-  của Claude, nên skill viết cho ClaudeREVIT chép sang nơi khác dùng được và ngược lại.
+  của Claude, nên skill viết cho AIchatREVIT chép sang nơi khác dùng được và ngược lại.
 - **Thêm:** chọn một skill có sẵn (thư mục, file `.md` hoặc file nén) để đưa vào add-in.
 - **Tạo:** điền mẫu ngay trong khung chat, hoặc bấm "lưu cách vẽ vừa rồi thành skill" để Claude soạn nháp cho cậu sửa.
 - **Dùng:** Claude tự chọn skill hợp với yêu cầu; cậu cũng gọi đích danh được. Khung chat báo đang dùng skill nào.
@@ -116,6 +117,20 @@ của Revit". Hai việc này không có trong kế hoạch gốc. Dưới đây
 - Không dùng màu thương hiệu riêng hay kiểu dáng trang web.
 - Phần này thread không tự kiểm được vì máy làm việc không có Revit: thread làm theo hướng dẫn giao diện của Autodesk,
   còn đúng kiểu hay chưa thì cậu xem trên Revit thật rồi báo, thread chỉnh theo.
+
+### 2.6. Đổi tên dự án ngày 09/12/2026
+
+Cậu dặn 09/12/2026: "Đổi tên dự án thành AIchatREVIT". Tên cũ là ClaudeREVIT.
+
+- Đổi ở mọi chỗ khách thấy và trong mã: tab ribbon, tiêu đề khung chat, tên solution, project, namespace, assembly,
+  file `.addin`, thư mục dữ liệu trong `%AppData%` và `%LocalAppData%`, tên MCP server (`aichatrevit`), tên
+  `Transaction`, tên file cài `AIchatREVIT-Setup.exe`, tên artifact CI, tài liệu.
+- Giữ nguyên: chữ "Claude" và "Claude Code" khi nói về sản phẩm của Anthropic mà add-in dùng; AddInId; tên nhánh;
+  lịch sử commit và các bản bàn giao đã viết.
+- Tên repo trên GitHub còn là `ClaudeREVIT`. Đổi tên repo là việc của cậu (Settings của repo); đổi xong báo tớ để sửa
+  link đẩy mã. Không đổi cũng không ảnh hưởng tới add-in.
+- Cách làm: một bước riêng ngay sau giai đoạn 1, trước bước test giai đoạn 1, bằng một agent riêng; bước test giai
+  đoạn 1 kiểm luôn việc đổi tên. Các giai đoạn sau viết thẳng theo tên mới.
 
 ## 3. Cách triển khai
 
@@ -188,7 +203,7 @@ tắc; kết quả hai câu hỏi kỹ thuật có bằng chứng.
 
 Mục tiêu: khung chat mở được trong Revit và lặp lại câu người dùng gõ, chưa nối Claude.
 
-- Tab ribbon "ClaudeREVIT", nút "Chat" bật tắt khung chat.
+- Tab ribbon "AIchatREVIT", nút "Chat" bật tắt khung chat.
 - Khung chat neo bên phải, đăng ký lúc Revit khởi động.
 - Giao diện: danh sách tin nhắn, ô nhập nhiều dòng (Enter gửi, Shift+Enter xuống dòng), nút Gửi đổi thành Dừng khi
   đang chạy, dòng trạng thái.
@@ -269,7 +284,7 @@ Mục tiêu: mọi giới hạn nằm trong mã add-in, không dựa vào Claude
 - Hộp xác nhận trong Revit trước khi xóa, và trước mọi lệnh sửa quá ngưỡng số phần tử.
 - Từ chối ghi, có nêu lý do: tài liệu chỉ đọc, family editor, phần tử do người khác giữ, không có tài liệu nào mở.
 - Quá thời gian chờ thì trả lỗi "Revit đang bận".
-- Nhật ký trong `%LocalAppData%\ClaudeREVIT\logs\`: thời điểm, tên lệnh, tham số, kết quả; không ghi thông tin đăng nhập.
+- Nhật ký trong `%LocalAppData%\AIchatREVIT\logs\`: thời điểm, tên lệnh, tham số, kết quả; không ghi thông tin đăng nhập.
 - Màn hình lần chạy đầu: nói rõ nội dung chat và dữ liệu mô hình được gửi tới Anthropic qua Claude Code.
 
 Điều kiện xong: "xóa hết tường" làm hiện hộp xác nhận; bấm Không thì mô hình không đổi; Ctrl+Z sau một lệnh vẽ đưa mô
@@ -287,7 +302,7 @@ Mục tiêu: người dùng thêm skill có sẵn hoặc tự tạo skill vẽ, 
 skill ở mục 2.5.
 
 - **Nơi lưu:** thư mục skill riêng của add-in theo từng người dùng Windows, dùng chung cho mọi đời Revit trên máy
-  (đề xuất `%AppData%\ClaudeREVIT\skills\<tên>\SKILL.md`). Tách hẳn khỏi thư mục skill riêng của Claude Code trên máy.
+  (đề xuất `%AppData%\AIchatREVIT\skills\<tên>\SKILL.md`). Tách hẳn khỏi thư mục skill riêng của Claude Code trên máy.
 - **Mục "Skill vẽ" trong khung chat:** danh sách skill (tên, mô tả, bật / tắt), các nút Thêm, Tạo mới, Sửa, Xóa, Xuất.
   Giao diện theo đúng kiểu Revit như khung chat.
 - **Thêm:** chọn thư mục có `SKILL.md`, file `.md` hoặc file nén. Add-in kiểm định dạng, hiện nội dung cho người dùng
@@ -319,7 +334,7 @@ hạn số skill và độ dài một skill; có làm skill đi kèm từng file
 
 ### Giai đoạn 6: Bộ cài một file
 
-Mục tiêu: một file `ClaudeREVIT-Setup.exe` cài được trên máy chỉ có Revit.
+Mục tiêu: một file `AIchatREVIT-Setup.exe` cài được trên máy chỉ có Revit.
 
 - `build.ps1`: build Release đủ ba nền rồi đóng gói thành một file có số phiên bản trong tên.
 - Bộ cài dò các đời Revit trên máy, hiện danh sách đã tích sẵn, chép đúng bản vào thư mục add-in của từng đời.
@@ -387,7 +402,7 @@ Sheet và Apps Script của cậu làm máy chủ kích hoạt; add-in chỉ tin
 | 7 | Đăng xuất chung phiên với Claude Code trên máy hay phiên riêng | Giai đoạn 2 | Chung: tiện, nhưng đăng xuất trong Revit là đăng xuất cả máy. Riêng: khách đăng nhập thêm một lần |
 | 8 | Duyệt các con số khách sẽ gặp | Giai đoạn 3, 4 và 5 | Quy tắc "Con số" trong `CLAUDE.md` |
 | 9 | Chứng thư ký số | Giai đoạn 6 | Không ký thì Windows và Revit hiện cảnh báo khi cài và khi nạp. Mua chứng thư cần thời gian chờ |
-| 10 | Tên khi phát hành, đồng ý Điều khoản thương mại, hỏi Anthropic | Trước khi phát hành công khai | Mục 2.2 |
+| 10 | Tên khi phát hành (**cậu đặt AIchatREVIT ngày 09/12/2026**; còn chữ "REVIT" của Autodesk cần xem lại), đồng ý Điều khoản thương mại, hỏi Anthropic | Trước khi phát hành công khai | Mục 2.2 |
 | 11 | Có cho giai đoạn 6 (bộ cài) chạy song song không | Sau giai đoạn 1 | Rút ngắn thời gian; đổi lại phải gộp hai nhánh |
 | 12 | Xác nhận cách tớ hiểu "Skill vẽ" và "kiểu Revit" (mục 2.5). **Skill vẽ: đã xác nhận 08/12/2026.** Còn lại: duyệt skill mẫu; xem khung chat trên Revit thật ở giao diện sáng và tối rồi báo chỗ lạc kiểu | Giai đoạn 1 (giao diện), giai đoạn 5 (skill) | Hai yêu cầu này cậu dặn 08/12/2026, tớ tự diễn giải chi tiết; riêng giao diện thì chỉ cậu kiểm được bằng mắt |
 | 13 | Duyệt 17 điểm cần chốt và 24 con số của phần quản lý thiết bị (`docs/quan-ly-thiet-bi/ke-hoach.md` mục 6, 7, nhánh `rvt/quan-ly-thiet-bi`) | Trước bước quản lý thiết bị, tức sau test tổng thể | Cậu chọn 09/12/2026 làm phần này sau cả chuỗi; các điểm và con số này chưa nằm trong lời dặn "triển khai hết plan" |

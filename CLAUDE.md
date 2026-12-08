@@ -1,11 +1,12 @@
-# ClaudeREVIT — quy tắc làm việc cho mọi thread
+# AIchatREVIT — quy tắc làm việc cho mọi thread
 
-Áp dụng từ 08/12/2026 cho mọi thread của dự án. ClaudeREVIT là một dự án riêng biệt, không liên quan tới repo nào khác.
+Áp dụng từ 08/12/2026 cho mọi thread của dự án. AIchatREVIT (tên cũ ClaudeREVIT, đổi 09/12/2026) là một dự án riêng
+biệt, không liên quan tới repo nào khác.
 
 ## Dự án
 
-Repo `Tieudao-dot/ClaudeREVIT`: add-in cho Autodesk Revit, đưa khung chat vào trong Revit và dùng Claude Code đã đăng
-nhập trên máy để vẽ, chỉnh mô hình theo yêu cầu bằng lời.
+Repo `Tieudao-dot/ClaudeREVIT` (tên repo trên GitHub chưa đổi): add-in AIchatREVIT cho Autodesk Revit, đưa khung chat
+vào trong Revit và dùng Claude Code đã đăng nhập trên máy để vẽ, chỉnh mô hình theo yêu cầu bằng lời.
 
 - Add-in C# chạy trong Revit: khung chat WPF (dockable pane) + MCP server nhúng (HTTP trên `127.0.0.1`) cung cấp các
   lệnh Revit API. Khung chat trông như một bảng có sẵn của Revit, theo giao diện sáng / tối của Revit.
@@ -13,7 +14,7 @@ nhập trên máy để vẽ, chỉnh mô hình theo yêu cầu bằng lời.
   theo. Add-in tự giữ thư mục skill của mình.
 - Claude Code (`claude.exe`) chạy nền cho mỗi tin nhắn; add-in đọc luồng JSON từ stdout. Chỉ Claude Code nói chuyện với
   Anthropic.
-- Bộ cài Inno Setup: một file `ClaudeREVIT-Setup.exe`, cài theo từng người dùng, không cần quyền admin.
+- Bộ cài Inno Setup: một file `AIchatREVIT-Setup.exe`, cài theo từng người dùng, không cần quyền admin.
 
 Đọc trước: kế hoạch phát triển tại <https://claude.ai/artifact/WTZur2iA1WtvLDUrLkV8wh> (6 giai đoạn, bản v0.1), và bản rà soát kèm cách triển khai tại `docs/ke-hoach-trien-khai.md` (giai đoạn 0 đến 7, ba
 nền build; chỗ nào khác kế hoạch gốc thì theo bản rà soát). Thread
@@ -87,6 +88,22 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   màn hình lần chạy đầu. Bản v0.1 không có khóa thiết bị. 17 điểm cần chốt và 24 con số trong
   `docs/quan-ly-thiet-bi/ke-hoach.md` chưa được duyệt, và lời dặn "triển khai hết plan" không gồm phần này: luồng chính
   hỏi chủ dự án các điểm và con số đó trước khi mở bước quản lý thiết bị.
+- **09/12/2026, tên dự án AIchatREVIT:** chủ dự án dặn "Đổi tên dự án thành AIchatREVIT". Từ đây tên sản phẩm là
+  AIchatREVIT (viết đúng kiểu chữ này) ở mọi chỗ khách thấy và trong mã: tab ribbon, tiêu đề khung chat, tên solution,
+  project, namespace, assembly, file `.addin`, thư mục dữ liệu, tên MCP server (`aichatrevit`), tên `Transaction`, tên
+  file cài, tên artifact CI, tài liệu. Giữ nguyên: chữ "Claude", "Claude Code" khi nói về sản phẩm của Anthropic mà
+  add-in dùng; AddInId của add-in; tên repo trên GitHub và link remote (đổi tên repo là việc của chủ dự án); tên nhánh
+  `rvt/…`; tên thư mục làm việc trên máy; lịch sử commit và các bản bàn giao đã viết. Việc đổi tên trong mã làm ở một
+  bước riêng (xem "Triển khai theo giai đoạn"). Tài liệu ở nhánh `rvt/quan-ly-thiet-bi` đổi tên khi làm phần đó.
+- **09/12/2026, tự quyết việc phân vân đến 8 giờ sáng:** chủ dự án dặn "Cho phép tự chạy các tác vụ phân vân không cần
+  hỏi tớ cho đến 8h sáng ngày 9/10". Luồng chính hiểu mốc là 8:00 ngày 09/12/2026 (lời dặn gửi đêm 08 rạng 09/12; ngày
+  9/10 đã qua) và đã báo lại cách hiểu này. Tới mốc đó: việc phân vân thì luồng chính và agent con tự chọn cách rẻ, an
+  toàn, đổi lại được, ghi vào "Quyết định tự chọn", không dừng để hỏi. Sau mốc đó: quay lại cách hỏi thường lệ. Lúc nào
+  cũng phải hỏi trước: merge hay đẩy `main`, phát hành, đổi repo sang công khai, mua hay dùng chứng thư ký số, gửi bất
+  cứ gì ra ngoài, xóa dữ liệu.
+- **09/12/2026, báo cáo tổng quan:** chủ dự án dặn "Sau khi hoàn thiện hết các phần công việc thì báo cáo lại tớ tổng
+  quan dự án". Xong chuỗi giai đoạn và test tổng thể, luồng chính báo cáo tổng quan dự án: đã làm gì, cấu trúc, cách
+  cài và dùng, kết quả test, phần chưa kiểm được, các con số chờ duyệt, quyết định tự chọn, việc còn lại.
 - **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
   chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
 - **08/12/2026, tài khoản:** khung chat có nút Đăng nhập và Đăng xuất. Chỉ tài khoản Claude trả phí mới dùng được (chủ
@@ -101,7 +118,9 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   hai đời này khi chúng cập nhật.
 - Dùng riêng hay phát hành cho người khác. Luồng chính đang hiểu là phát hành (vì có yêu cầu về gói tài khoản); chủ dự
   án chưa xác nhận rõ.
-- Tên khi phát hành công khai ("ClaudeREVIT" ghép nhãn hiệu của Anthropic và Autodesk).
+- Tên khi phát hành công khai: chủ dự án đặt tên AIchatREVIT ngày 09/12/2026, không còn chữ "Claude". Tên vẫn có chữ
+  "REVIT" là nhãn hiệu của Autodesk: xem lại trước khi phát hành công khai. Tên repo trên GitHub còn là `ClaudeREVIT`;
+  đổi tên repo là việc của chủ dự án (Settings của repo).
 - Đăng xuất: dùng chung phiên đăng nhập với Claude Code trên máy (đăng xuất trong Revit là đăng xuất cả máy) hay add-in
   giữ phiên riêng (khách đăng nhập thêm một lần). Hỏi khi tới giai đoạn 2.
 - Skill vẽ: cách hiểu chung đã được xác nhận 08/12/2026. Giao diện kiểu Revit: chi tiết ở mục 2.5 của
@@ -119,16 +138,16 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
 
 ## Dự án riêng biệt (bắt buộc, chủ dự án chốt 08/12/2026)
 
-- ClaudeREVIT chỉ làm một việc: tích hợp Claude vào Autodesk Revit. Dự án không liên quan tới bất kỳ repo hay phần mềm
+- AIchatREVIT chỉ làm một việc: tích hợp Claude vào Autodesk Revit. Dự án không liên quan tới bất kỳ repo hay phần mềm
   nào khác của chủ dự án.
 - Không đụng vào các repo đó: không đọc, không chép, không sửa, không push.
 - Không học theo các repo đó: không lấy mã, cấu trúc, cách làm hay tài liệu của chúng làm mẫu. Mã và tài liệu của
-  ClaudeREVIT viết mới theo kế hoạch phát triển của chính dự án này.
+  AIchatREVIT viết mới theo kế hoạch phát triển của chính dự án này.
 - Không nhắn tin hay đánh thức thread của dự án khác. Chỉ dùng danh bạ ở cuối file này.
 - Không dùng máy chủ, secret hay tài nguyên nào của dự án khác.
 - Một trường hợp chủ dự án cho dùng làm mẫu (09/12/2026): bản mô tả hệ thống quản lý thiết bị do chính chủ dự án đưa.
   Chỉ dùng đúng file đó làm mẫu về chức năng. Vẫn không mở, không chép mã của repo khác; phần quản lý thiết bị của
-  ClaudeREVIT viết mới, có Sheet, máy chủ và khóa riêng. Không commit file mẫu vào repo này.
+  AIchatREVIT viết mới, có Sheet, máy chủ và khóa riêng. Không commit file mẫu vào repo này.
 
 ## Giao tiếp với chủ dự án
 
@@ -197,6 +216,9 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   chỉ luồng chính mở nối tiếp được các thread). Thread triển khai và thread test không tự mở thread khác.
 - Từ 09/12/2026 các bước chạy bằng agent con của luồng chính thay cho thread riêng (chủ dự án chọn, xem "Điểm chủ dự án
   đã chốt"). Agent con xong thì báo thẳng về luồng chính; luồng chính kiểm nhánh và commit rồi mở agent của bước kế.
+- **Bước đổi tên (thêm 09/12/2026):** chạy ngay sau khi giai đoạn 1 báo xong, trước bước test giai đoạn 1, bằng một
+  agent con riêng trên nhánh `rvt/doi-ten`, thư mục `wt/doi-ten`, tách từ commit cuối của giai đoạn 1. Bước test giai
+  đoạn 1 tách từ commit cuối của bước đổi tên và kiểm luôn việc đổi tên (không còn tên cũ ngoài các chỗ được giữ).
 - **Mỗi thread một thư mục làm việc riêng** (git worktree) đặt cạnh thư mục repo, trong `wt/<tên-thread>`, trên nhánh
   của chính nó. Không đổi nhánh và không sửa file trong thư mục repo chính: đó là chỗ của luồng chính.
 - **Quy tắc và kế hoạch đổi giữa chừng:** luồng chính sửa `CLAUDE.md` và `docs/ke-hoach-trien-khai.md` trên nhánh
@@ -302,7 +324,7 @@ Các giới hạn dưới đây cài trong mã add-in, không dựa vào việc 
 
 - **Luồng chính của Revit:** Revit API chỉ được gọi trên luồng chính. Lệnh đến từ MCP server (luồng nền) phải vào hàng
   đợi và chạy qua `ExternalEvent`; không gọi Revit API từ luồng nền, kể cả lệnh đọc.
-- **Transaction và hoàn tác:** mỗi lệnh ghi là một `Transaction` tên `ClaudeREVIT: <tên lệnh>`, tức một bước Ctrl+Z.
+- **Transaction và hoàn tác:** mỗi lệnh ghi là một `Transaction` tên `AIchatREVIT: <tên lệnh>`, tức một bước Ctrl+Z.
   Lệnh vẽ nhận danh sách (nhiều tường, nhiều trục một lần) để một yêu cầu không tạo hàng chục bước hoàn tác. Lỗi giữa
   chừng thì rollback, không để mô hình dở dang.
 - **Đơn vị:** lệnh nhận chiều dài bằng milimét, đổi sang đơn vị nội bộ của Revit bằng `UnitUtils.ConvertToInternalUnits`;
@@ -317,9 +339,9 @@ Các giới hạn dưới đây cài trong mã add-in, không dựa vào việc 
 - **Không có lệnh chạy mã tùy ý** (C#, Python, macro) trong Revit.
 - **MCP server:** chỉ nghe trên `127.0.0.1`, cổng trống chọn ngẫu nhiên, đòi mã Bearer sinh mới mỗi phiên Revit, tắt khi
   Revit đóng.
-- **Chạy Claude Code:** tắt công cụ có sẵn (`--tools ""`), chỉ nạp MCP server của ClaudeREVIT (`--mcp-config` +
-  `--strict-mcp-config`), chỉ cho phép `mcp__clauderevit__*`, `--permission-mode dontAsk`, không dùng `--bare`. Thư mục
-  làm việc là thư mục trống riêng trong `%LocalAppData%\ClaudeREVIT\`, không trỏ vào thư mục dự án của người dùng. Đăng
+- **Chạy Claude Code:** tắt công cụ có sẵn (`--tools ""`), chỉ nạp MCP server của AIchatREVIT (`--mcp-config` +
+  `--strict-mcp-config`), chỉ cho phép `mcp__aichatrevit__*`, `--permission-mode dontAsk`, không dùng `--bare`. Thư mục
+  làm việc là thư mục trống riêng trong `%LocalAppData%\AIchatREVIT\`, không trỏ vào thư mục dự án của người dùng. Đăng
   nhập / đăng xuất chỉ gọi lệnh của chính Claude Code; add-in không tự dựng màn hình đăng nhập.
 - **Claude Code thay đổi theo bản cập nhật:** trước khi viết phần gọi `claude`, kiểm lại cờ và định dạng JSON trong tài
   liệu Claude Code hiện hành, không viết theo trí nhớ; bỏ qua trường JSON không nhận ra; ghi phiên bản đã thử vào bàn
@@ -372,7 +394,7 @@ Repo chưa có mã; các lệnh dưới là dự kiến, thread dựng solution 
 | Luồng chính | `local_fd322b33-e484-43d3-95e4-d51e59f25ac7` (app desktop, máy Mac của chủ dự án) | Tổng quan, trao đổi với chủ dự án, điều phối sub-thread. Không tự làm việc kỹ thuật. Model: Fable. Mở 08/12/2026: clone repo, soạn file quy tắc này |
 | GĐ0 triển khai (`gd0-nen-mong`) | `local_f1597862-f73b-4c2b-8cf6-a87cdce83d8d` | Giai đoạn 0, nền móng. Nhánh `rvt/gd0-nen-mong`, thư mục `wt/gd0`, tách từ `734dec0`. Model: Opus 5.5, mức high. Mở 08/12/2026. Báo xong 08/12/2026 tại commit `a1b538e` (Mac build bốn đời đạt, test 15/15; chưa xem CI, chưa thử trên Revit thật) |
 | GĐ0 test | agent con của luồng chính (app từ chối mở thread mới ở lượt đó) | Test giai đoạn 0. Nhánh `rvt/gd0-test`, thư mục `wt/gd0-test`, tách từ `a1b538e`, đã gộp quy tắc `021105d`. Model: Opus 5.5, mức high. Mở 08/12/2026. Báo xong 09/12/2026 tại commit `5813fd2` (tìm 9 lỗi, sửa 7; Mac build bốn đời đạt, test 24/24; chưa xem CI, chưa thử trên Revit thật) |
-| GĐ1 triển khai | agent con của luồng chính | Giai đoạn 1, khung add-in và khung chat kiểu Revit. Nhánh `rvt/gd1-khung-chat`, thư mục `wt/gd1`, tách từ `5813fd2`, đã gộp quy tắc `6517bd0`. Model: Opus 5.5, mức high. Mở 09/12/2026 |
+| GĐ1 triển khai | agent con của luồng chính | Giai đoạn 1, khung add-in và khung chat kiểu Revit. Nhánh `rvt/gd1-khung-chat`, thư mục `wt/gd1`, tách từ `5813fd2`, đã gộp quy tắc `6517bd0`. Model: Opus 5.5, mức high. Mở 09/12/2026. Bị ngắt 00:29 ngày 09/12/2026 ngay sau commit mã `3e1c446` (chưa đẩy, chưa có bàn giao); luồng chính cho làm tiếp lúc 06:15 cùng ngày |
 | Nghiên cứu quản lý thiết bị (`qltb-nghien-cuu`) | `local_e1dd8ae8-18bf-4705-8447-822a07fd3e67` | Thread riêng do chủ dự án dặn mở 09/12/2026. Chỉ nghiên cứu và viết tài liệu vào `docs/quan-ly-thiet-bi/`, không viết mã. Nhánh `rvt/quan-ly-thiet-bi`, thư mục `wt/qltb`, tách từ `ccd223a`. Model: Opus 5.5, mức high. Báo xong 09/12/2026 tại commit `9cb5ae8`: `spec.md`, `ke-hoach.md` (17 điểm cần chốt, 24 con số chờ duyệt), bàn giao `docs/ban-giao/qltb-nghien-cuu.md`. Chủ dự án chọn 09/12/2026: làm sau cả chuỗi giai đoạn; điểm cần chốt và con số còn chờ duyệt |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
