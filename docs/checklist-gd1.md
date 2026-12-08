@@ -1,7 +1,7 @@
 # Checklist thử tay giai đoạn 1 (khung add-in và khung chat)
 
 Dành cho chủ dự án, làm trên máy Windows có cài Revit. Không cần biết lập trình. Mục đích: xem khung chat của
-ClaudeREVIT mở được trong Revit, lặp lại câu cậu gõ (chưa nối Claude), và **trông như một bảng có sẵn của Revit** ở
+AIchatREVIT mở được trong Revit, lặp lại câu cậu gõ (chưa nối Claude), và **trông như một bảng có sẵn của Revit** ở
 cả giao diện sáng lẫn tối. Phần "trông có giống Revit không" chỉ cậu kiểm được bằng mắt; mọi màu, cỡ chữ, khoảng cách
 đều chỉnh được nhanh ở một file, nên thấy chỗ nào lạc kiểu cứ chụp gửi lại.
 
@@ -15,13 +15,23 @@ Thử trên mỗi nhóm Revit máy cậu có (mỗi nhóm ít nhất một đờ
 
 Thời gian: khoảng 15–20 phút cho một đời Revit.
 
+## Bước 0. Gỡ bản tên cũ (làm trước tiên)
+
+Dự án đổi tên thành AIchatREVIT ngày 09/12/2026. Nếu trước đây cậu đã chép bản thử của giai đoạn 0 hoặc giai đoạn 1
+mang tên cũ, phải gỡ bản đó trước: hai bản cùng mã add-in nằm cạnh nhau thì Revit báo trùng và chỉ nạp một bản.
+
+1. Đóng Revit.
+2. **Windows + R**, gõ `%AppData%\Autodesk\Revit\Addins\2025`, Enter (đời khác thay số; làm cho từng đời đã chép).
+3. Nếu thấy file `ClaudeREVIT.addin` và thư mục `ClaudeREVIT`: **xoá cả hai**. Chưa từng chép bản cũ thì bỏ qua bước
+   này.
+
 ## Bước 1. Tải bản build
 
 1. Mở repo `Tieudao-dot/ClaudeREVIT` trên GitHub (tài khoản `Tieudao-dot`), tab **Actions**.
-2. Bấm lần chạy **CI** mới nhất của nhánh **`rvt/gd1-khung-chat`** (luồng chính có thể báo một nhánh mới hơn, vd
-   nhánh test giai đoạn 1; khi đó dùng nhánh đó).
+2. Bấm lần chạy **CI** mới nhất của nhánh luồng chính báo: **`rvt/doi-ten`** hoặc nhánh mới hơn (vd **`rvt/gd1-test`**).
+   Không dùng bản của nhánh `rvt/gd1-khung-chat`: bản đó còn mang tên cũ.
 3. Dấu tích xanh: làm tiếp. Dấu X đỏ: bấm vào bước có dấu X, chụp phần chữ đỏ gửi lại; vẫn tải bản build nếu có.
-4. Cuối trang, mục **Artifacts**, tải `ClaudeREVIT-addin-…` (file `.zip`).
+4. Cuối trang, mục **Artifacts**, tải `AIchatREVIT-addin-…` (file `.zip`).
 5. Trước khi giải nén: chuột phải file `.zip` → **Properties** → tích **Unblock** nếu có → **OK**.
 6. Giải nén. Có các thư mục `Revit2024` … `Revit2027` và file `HUONG-DAN-THU.md` (chính là file này).
 
@@ -31,23 +41,24 @@ Giống giai đoạn 0. Ví dụ Revit 2025 (đời khác thay số):
 
 1. Đóng Revit.
 2. **Windows + R**, gõ `%AppData%\Autodesk\Revit\Addins\2025`, Enter.
-3. Nếu đã có bản giai đoạn 0: **xoá** file `ClaudeREVIT.addin` và thư mục `ClaudeREVIT` cũ trước.
-4. Chép **cả hai** thứ trong thư mục `Revit2025` của bản giải nén sang: file `ClaudeREVIT.addin` và thư mục
-   `ClaudeREVIT`. Trong thư mục `ClaudeREVIT` phải có 6 file `.dll` bắt đầu bằng `ClaudeREVIT.` (có thêm
-   `ClaudeREVIT.Chat.Core.dll` so với giai đoạn 0).
+3. Đã làm Bước 0. Nếu đã có một bản AIchatREVIT chép trước đó: **xoá** file `AIchatREVIT.addin` và thư mục
+   `AIchatREVIT` cũ trước.
+4. Chép **cả hai** thứ trong thư mục `Revit2025` của bản giải nén sang: file `AIchatREVIT.addin` và thư mục
+   `AIchatREVIT`. Trong thư mục `AIchatREVIT` phải có 6 file `.dll` bắt đầu bằng `AIchatREVIT.` (có thêm
+   `AIchatREVIT.Chat.Core.dll` so với giai đoạn 0).
 
 ## Bước 3. Ribbon và nút Chat
 
 1. Mở Revit. Hộp **Security - Unsigned Add-In** hiện ra thì bấm **Always Load** (hoặc **Load Once**).
-2. **Ở màn hình Home (chưa mở dự án):** mở tab **ClaudeREVIT**.
-   - **Phải thấy:** nhóm **ClaudeREVIT** có một nút lớn **Chat**, biểu tượng là khung lời thoại màu trắng / xám, viền
+2. **Ở màn hình Home (chưa mở dự án):** mở tab **AIchatREVIT**.
+   - **Phải thấy:** nhóm **AIchatREVIT** có một nút lớn **Chat**, biểu tượng là khung lời thoại màu trắng / xám, viền
      xám đậm, có vài vạch ngang bên trong. **Không còn** biểu tượng vuông màu cam.
    - Dưới tên nhóm có một mũi tên nhỏ: bấm vào thì thả xuống nút **Giới thiệu** (biểu tượng chữ i trong vòng tròn).
    - Bấm **Chat** lúc chưa mở dự án: có thể không có gì hiện ra và có hộp báo "Revit chỉ hiện các bảng … khi đã mở một
      dự án". Đó là bình thường; ghi lại cậu thấy gì.
 3. Mở hoặc tạo một dự án (dự án mới từ template mặc định là đủ, không dùng dự án thật).
 4. Bấm **Chat**.
-   - **Phải thấy:** một bảng tên **ClaudeREVIT** hiện ở **bên phải** cửa sổ Revit (neo vào cạnh phải, có thể nằm chung
+   - **Phải thấy:** một bảng tên **AIchatREVIT** hiện ở **bên phải** cửa sổ Revit (neo vào cạnh phải, có thể nằm chung
      cột với bảng khác).
    - Bảng gồm, từ trên xuống: một thanh có nút **Skill vẽ** (trái) và **Cuộc trò chuyện mới** (phải); vùng tin nhắn có
      sẵn một tin nhãn **Hệ thống**: "Chế độ thử: trả lời giả, lặp lại câu bạn gõ (chưa nối Claude)."; ô nhập có chữ mờ
@@ -91,15 +102,15 @@ Giống giai đoạn 0. Ví dụ Revit 2025 (đời khác thay số):
 
 ## Bước 5. Neo, thả nổi, gộp tab
 
-1. Kéo thanh tiêu đề "ClaudeREVIT" của bảng ra giữa màn hình: bảng **thả nổi** thành cửa sổ riêng.
+1. Kéo thanh tiêu đề "AIchatREVIT" của bảng ra giữa màn hình: bảng **thả nổi** thành cửa sổ riêng.
 2. Kéo nó vào cạnh trái cửa sổ Revit: bảng **neo bên trái**.
 3. Kéo nó thả lên bảng **Properties**: thành **tab** chung với Properties (phía dưới có hai tab để chuyển).
-4. Đóng Revit rồi mở lại, mở dự án: bảng ClaudeREVIT ở **đúng chỗ cuối cùng** cậu để (Revit tự nhớ).
+4. Đóng Revit rồi mở lại, mở dự án: bảng AIchatREVIT ở **đúng chỗ cuối cùng** cậu để (Revit tự nhớ).
 5. Kéo lại về bên phải cạnh Properties cho bước sau.
 
 ## Bước 6. So kiểu với bảng Properties (giao diện sáng)
 
-1. Đặt khung ClaudeREVIT ngay cạnh hoặc ngay dưới bảng **Properties** và **Project Browser**.
+1. Đặt khung AIchatREVIT ngay cạnh hoặc ngay dưới bảng **Properties** và **Project Browser**.
 2. Chụp **một ảnh cả cửa sổ Revit** thấy cả ba bảng (phím **Windows + Shift + S**).
 3. So và ghi lại chỗ khác nhau dễ thấy:
    - phông chữ và cỡ chữ có giống chữ trong Properties không;
@@ -112,7 +123,7 @@ Giống giai đoạn 0. Ví dụ Revit 2025 (đời khác thay số):
 
 1. Vào **File** (hoặc nút **R** góc trái trên) → **Options** → **Colors** → **UI active theme**: chọn **Dark**, bấm
    **OK**. (Revit 2024 trở lên có mục này.)
-2. **Phải thấy ngay**, không cần tắt mở khung: khung ClaudeREVIT chuyển nền tối, chữ sáng; biểu tượng nút **Chat** trên
+2. **Phải thấy ngay**, không cần tắt mở khung: khung AIchatREVIT chuyển nền tối, chữ sáng; biểu tượng nút **Chat** trên
    ribbon chuyển sang bản cho nền tối (nét sáng).
 3. Chụp lại một ảnh như bước 6 (khung chat cạnh Properties) ở giao diện tối; ghi chỗ lạc kiểu.
 4. Bấm **Giới thiệu** ở giao diện tối: cửa sổ cũng nền tối.
@@ -135,7 +146,7 @@ Giống giai đoạn 0. Ví dụ Revit 2025 (đời khác thay số):
    thử>", không có dòng **CẢNH BÁO**. Bấm **Chép thông tin**, dán vào tin gửi lại.
 2. Để khung chat đang hiện, gõ một câu dài rồi **đóng Revit ngay** khi chữ đang hiện. **Phải thấy:** Revit đóng bình
    thường, không treo, không hộp lỗi.
-3. Mở lại Revit: không hộp lỗi nào của ClaudeREVIT.
+3. Mở lại Revit: không hộp lỗi nào của AIchatREVIT.
 
 ## Gửi kết quả
 
@@ -151,17 +162,17 @@ kiểu với Revit".
 
 - **Bấm Chat mà hiện hộp "Khung chat chưa đăng ký được…" hoặc "Không mở / đóng được khung chat":** chụp hộp đó
   (bấm vào hộp rồi **Ctrl+C** thường chép được chữ, dán kèm ảnh).
-- **Bảng ClaudeREVIT hiện nhưng chỉ có dòng "Khung chat không mở được…":** chụp cả bảng; đó là lỗi khi dựng giao diện
+- **Bảng AIchatREVIT hiện nhưng chỉ có dòng "Khung chat không mở được…":** chụp cả bảng; đó là lỗi khi dựng giao diện
   WPF trong đời Revit này.
-- **Hộp lỗi lúc mở Revit có chữ "ClaudeREVIT gặp lỗi khi khởi động":** chụp hộp lỗi.
+- **Hộp lỗi lúc mở Revit có chữ "AIchatREVIT gặp lỗi khi khởi động":** chụp hộp lỗi.
 - **Gõ chữ trong ô nhập mà Revit chạy lệnh (vd vẽ tường), hoặc Enter / Delete / mũi tên không tác dụng trong ô nhập:**
   ghi đời Revit và phím nào; quay video ngắn nếu được.
 - **Đổi sáng / tối mà khung chat không đổi:** đóng mở lại khung bằng nút Chat; vẫn không đổi thì đóng mở Revit. Ghi
   lại cách nào làm nó đổi.
-- **Không thấy tab ClaudeREVIT:** chụp thư mục `…\Addins\<đời>\` và ghi đời, bản cập nhật Revit (vd 2025.4).
+- **Không thấy tab AIchatREVIT:** chụp thư mục `…\Addins\<đời>\` và ghi đời, bản cập nhật Revit (vd 2025.4).
 - Không gửi file dự án `.rvt` hay dữ liệu dự án thật.
 
 ## Gỡ add-in sau khi thử
 
-Đóng Revit, xoá file `ClaudeREVIT.addin` và thư mục `ClaudeREVIT` trong `%AppData%\Autodesk\Revit\Addins\<đời>\`.
-Mở lại Revit: tab ClaudeREVIT không còn, không báo lỗi.
+Đóng Revit, xoá file `AIchatREVIT.addin` và thư mục `AIchatREVIT` trong `%AppData%\Autodesk\Revit\Addins\<đời>\`.
+Mở lại Revit: tab AIchatREVIT không còn, không báo lỗi.

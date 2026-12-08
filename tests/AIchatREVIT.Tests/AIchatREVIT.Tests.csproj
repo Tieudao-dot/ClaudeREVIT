@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Test phần không phụ thuộc Revit. Trên Windows (CI) chạy trên cả ba nền mà Revit dùng:
+    net48 (Revit 2024), net8.0 (Revit 2025, 2026), net10.0 (Revit 2027).
+    Trên máy không phải Windows chỉ chạy net10.0 (máy Mac chỉ có runtime .NET 10).
+    Muốn kiểm biên dịch đủ ba nền trên Mac (không chạy được): thêm -p:AllTestFrameworks=true.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows')) Or '$(AllTestFrameworks)' == 'true'">net48;net8.0;net10.0</TargetFrameworks>
+    <RootNamespace>AIchatREVIT.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AIchatREVIT.Agent\AIchatREVIT.Agent.csproj" />
+    <ProjectReference Include="..\..\src\AIchatREVIT.Mcp\AIchatREVIT.Mcp.csproj" />
+    <ProjectReference Include="..\..\src\AIchatREVIT.Chat.Core\AIchatREVIT.Chat.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Dùng chung mã thăm dò cổng 127.0.0.1 với chương trình LoopbackProbe. -->
+    <Compile Include="..\AIchatREVIT.LoopbackProbe\LoopbackChecks.cs" Link="Shared\LoopbackChecks.cs" />
+  </ItemGroup>
+</Project>

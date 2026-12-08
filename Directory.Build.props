@@ -1,6 +1,6 @@
 <Project>
   <!--
-    Thiết lập chung cho mọi project của ClaudeREVIT.
+    Thiết lập chung cho mọi project của AIchatREVIT.
     Project nào gọi Revit API (Addin, Tools) thì nạp thêm build/Revit.props: chọn nền build và
     phiên bản gói Nice3point.Revit.Api.* theo thuộc tính RevitVersion (2024, 2025, 2026, 2027).
   -->
@@ -12,9 +12,9 @@
     <Deterministic>true</Deterministic>
 
     <Version>0.0.1</Version>
-    <Product>ClaudeREVIT</Product>
-    <Company>ClaudeREVIT</Company>
-    <Copyright>ClaudeREVIT</Copyright>
+    <Product>AIchatREVIT</Product>
+    <Company>AIchatREVIT</Company>
+    <Copyright>AIchatREVIT</Copyright>
     <NeutralLanguage>vi</NeutralLanguage>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 
@@ -26,7 +26,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <IsRevitProject Condition="'$(MSBuildProjectName)' == 'ClaudeREVIT.Addin' Or '$(MSBuildProjectName)' == 'ClaudeREVIT.Tools'">true</IsRevitProject>
+    <IsRevitProject Condition="'$(MSBuildProjectName)' == 'AIchatREVIT.Addin' Or '$(MSBuildProjectName)' == 'AIchatREVIT.Tools'">true</IsRevitProject>
   </PropertyGroup>
 
   <Import Project="$(MSBuildThisFileDirectory)build\Revit.props" Condition="'$(IsRevitProject)' == 'true'" />

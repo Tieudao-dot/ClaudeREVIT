@@ -1,7 +1,7 @@
 <Project>
   <!--
     Chỗ duy nhất ghi đời Revit nào build trên nền nào và dùng phiên bản gói Revit API nào.
-    Build một đời:  dotnet build src/ClaudeREVIT.Addin -c Release -p:RevitVersion=2025
+    Build một đời:  dotnet build src/AIchatREVIT.Addin -c Release -p:RevitVersion=2025
     Không ghi RevitVersion thì mặc định 2027.
 
     Phiên bản gói: chọn bản phát hành ổn định ĐẦU TIÊN của mỗi đời, để mã chỉ dùng được API có sẵn

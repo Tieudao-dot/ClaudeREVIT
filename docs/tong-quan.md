@@ -1,8 +1,8 @@
-# Tổng quan ClaudeREVIT
+# Tổng quan AIchatREVIT
 
-Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1). Luồng chính giữ bảng tiến độ ở cuối file này.
+Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT). Luồng chính giữ bảng tiến độ ở cuối file này.
 
-## ClaudeREVIT là gì
+## AIchatREVIT là gì
 
 Add-in cho Autodesk Revit 2024–2027. Người dùng gõ yêu cầu bằng lời trong khung chat ngay trong Revit (vd "vẽ lưới trục
 5 x 4 bước 6 m"); add-in chạy Claude Code (`claude.exe`) đã cài và đăng nhập trên máy; Claude Code gọi các lệnh Revit
@@ -13,12 +13,12 @@ tài khoản hay mật khẩu.
 
 ```
 Revit
- └─ ClaudeREVIT.Addin        điểm vào, ribbon, đăng ký khung chat, đọc theme sáng / tối của Revit
-     ├─ ClaudeREVIT.Chat     khung chat WPF (dockable pane), cửa sổ, kiểu nút / ô nhập
-     │   └─ ClaudeREVIT.Chat.Core   view model, markdown, file theme, chữ giao diện (không WPF, test được)
-     ├─ ClaudeREVIT.Agent    lớp trung gian IChatBackend (giai đoạn 1: trả lời giả); chạy claude.exe -p, đọc luồng JSON
-     ├─ ClaudeREVIT.Mcp      MCP server HTTP trên 127.0.0.1, cổng ngẫu nhiên, mã Bearer mỗi phiên
-     └─ ClaudeREVIT.Tools    13 lệnh Revit API (4 đọc, 9 ghi), chạy trên luồng chính của Revit
+ └─ AIchatREVIT.Addin        điểm vào, ribbon, đăng ký khung chat, đọc theme sáng / tối của Revit
+     ├─ AIchatREVIT.Chat     khung chat WPF (dockable pane), cửa sổ, kiểu nút / ô nhập
+     │   └─ AIchatREVIT.Chat.Core   view model, markdown, file theme, chữ giao diện (không WPF, test được)
+     ├─ AIchatREVIT.Agent    lớp trung gian IChatBackend (giai đoạn 1: trả lời giả); chạy claude.exe -p, đọc luồng JSON
+     ├─ AIchatREVIT.Mcp      MCP server HTTP trên 127.0.0.1, cổng ngẫu nhiên, mã Bearer mỗi phiên
+     └─ AIchatREVIT.Tools    13 lệnh Revit API (4 đọc, 9 ghi), chạy trên luồng chính của Revit
 ```
 
 ## Ba nền build, bốn đời Revit, một bộ mã
@@ -38,7 +38,7 @@ Revit
 
 ## Kiểm tra
 
-1. Test tự động (`tests/ClaudeREVIT.Tests`): phần không dính Revit; trên Windows chạy trên cả net48, net8.0, net10.0.
+1. Test tự động (`tests/AIchatREVIT.Tests`): phần không dính Revit; trên Windows chạy trên cả net48, net8.0, net10.0.
 2. CI trên Windows (GitHub Actions): build bốn đời, chạy test, lưu bản build làm artifact. Chủ dự án xem kết quả trên
    tab Actions và báo lại.
 3. Thử tay trên Revit thật: chủ dự án làm theo `docs/checklist-gd<N>.md`.
@@ -56,6 +56,7 @@ Revit
 | --- | --- | --- |
 | 0 | Nền móng: solution ba nền, add-in rỗng, CI | Đã làm (`rvt/gd0-nen-mong`), đã test và sửa (`rvt/gd0-test`, xem `docs/ban-giao/gd0-test.md`); chờ chủ dự án xem CI và thử tay |
 | 1 | Khung add-in và khung chat | Đã làm (`rvt/gd1-khung-chat`, xem `docs/ban-giao/gd1.md`); chờ bước test giai đoạn 1, chủ dự án xem CI và thử tay (`docs/checklist-gd1.md`) |
+| — | Đổi tên dự án thành AIchatREVIT trong mã và tài liệu | Đã làm (`rvt/doi-ten`, xem `docs/ban-giao/doi-ten.md`); bước test giai đoạn 1 kiểm luôn việc đổi tên |
 | 2 | Kết nối Claude Code, đăng nhập, đăng xuất | Chưa bắt đầu |
 | 3 | MCP server nhúng và 13 lệnh | Chưa bắt đầu |
 | 4 | An toàn và hoàn tác | Chưa bắt đầu |

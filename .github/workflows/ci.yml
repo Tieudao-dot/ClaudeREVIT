@@ -1,4 +1,4 @@
-# CI của ClaudeREVIT: build add-in cho Revit 2024-2027 (ba nền), chạy test, lưu bản build để tải về.
+# CI của AIchatREVIT: build add-in cho Revit 2024-2027 (ba nền), chạy test, lưu bản build để tải về.
 # Không có chế độ phát hành. Repo riêng tư nên số phút CI có hạn: một job, chỉ chạy khi đẩy nhánh rvt/*
 # (bỏ qua lần đẩy chỉ sửa tài liệu) hoặc khi bấm chạy tay; lần đẩy mới huỷ lần chạy cũ cùng nhánh.
 name: CI
@@ -57,13 +57,13 @@ jobs:
         if: success()
         continue-on-error: true
         shell: pwsh
-        run: ./tests/ClaudeREVIT.LoopbackProbe/run-as-standard-user.ps1 -Configuration Release -OutDir out/_kiem-tra/loopback -CreateTemporaryUser
+        run: ./tests/AIchatREVIT.LoopbackProbe/run-as-standard-user.ps1 -Configuration Release -OutDir out/_kiem-tra/loopback -CreateTemporaryUser
 
       - name: Lưu bản build để tải về
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ClaudeREVIT-addin-${{ github.sha }}
+          name: AIchatREVIT-addin-${{ github.sha }}
           path: out/
           if-no-files-found: warn
           retention-days: 14

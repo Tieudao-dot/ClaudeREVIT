@@ -1,24 +1,28 @@
-# ClaudeREVIT
+# AIchatREVIT
 
 Add-in cho Autodesk Revit: đưa khung chat vào trong Revit và dùng Claude Code đã đăng nhập trên máy để vẽ, chỉnh mô hình
 theo yêu cầu bằng lời. Hỗ trợ Revit 2024, 2025, 2026, 2027.
 
-**Trạng thái:** giai đoạn 1 (khung add-in và khung chat). Tab ClaudeREVIT có nút **Chat** bật / tắt một khung chat neo
+**Trạng thái:** giai đoạn 1 (khung add-in và khung chat). Tab AIchatREVIT có nút **Chat** bật / tắt một khung chat neo
 bên phải Revit (dockable pane), theo giao diện sáng / tối của Revit; khung chat mới trả lời giả (lặp lại câu gõ), chưa
 nối Claude. Chưa thử trên Revit thật. Kế hoạch: [`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng
 quan: [`docs/tong-quan.md`](docs/tong-quan.md); bàn giao giai đoạn 1: [`docs/ban-giao/gd1.md`](docs/ban-giao/gd1.md).
 
+Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
+tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
+[`docs/checklist-gd1.md`](docs/checklist-gd1.md) rồi mới chép bản mới.
+
 ## Cấu trúc
 
 ```
-src/ClaudeREVIT.Addin/            điểm vào add-in, ribbon, khung chat (dockable pane), đọc theme Revit, file .addin
-src/ClaudeREVIT.Chat/             giao diện WPF: khung chat, cửa sổ, kiểu nút / ô nhập (net48, net8.0-windows, net10.0-windows)
-src/ClaudeREVIT.Chat.Core/        view model, markdown, file theme RevitTheme.cs, chữ giao diện (netstandard2.0, không WPF)
-src/ClaudeREVIT.Agent/            lớp trung gian IChatBackend, trả lời giả; sau này chạy claude.exe (netstandard2.0)
-src/ClaudeREVIT.Mcp/              MCP server HTTP nhúng (netstandard2.0, dùng chung ba nền)
-src/ClaudeREVIT.Tools/            các lệnh Revit API (build riêng cho từng đời Revit)
-tests/ClaudeREVIT.Tests/          test phần không phụ thuộc Revit
-tests/ClaudeREVIT.LoopbackProbe/  chương trình thăm dò cổng 127.0.0.1 (giai đoạn 0)
+src/AIchatREVIT.Addin/            điểm vào add-in, ribbon, khung chat (dockable pane), đọc theme Revit, file .addin
+src/AIchatREVIT.Chat/             giao diện WPF: khung chat, cửa sổ, kiểu nút / ô nhập (net48, net8.0-windows, net10.0-windows)
+src/AIchatREVIT.Chat.Core/        view model, markdown, file theme RevitTheme.cs, chữ giao diện (netstandard2.0, không WPF)
+src/AIchatREVIT.Agent/            lớp trung gian IChatBackend, trả lời giả; sau này chạy claude.exe (netstandard2.0)
+src/AIchatREVIT.Mcp/              MCP server HTTP nhúng (netstandard2.0, dùng chung ba nền)
+src/AIchatREVIT.Tools/            các lệnh Revit API (build riêng cho từng đời Revit)
+tests/AIchatREVIT.Tests/          test phần không phụ thuộc Revit
+tests/AIchatREVIT.LoopbackProbe/  chương trình thăm dò cổng 127.0.0.1 (giai đoạn 0)
 build/Revit.props, Revit.targets  đời Revit → nền build → phiên bản gói Revit API (một chỗ duy nhất)
 build.ps1                         build bốn đời + test + xếp bản add-in vào out/ (Windows)
 .github/workflows/ci.yml          CI trên Windows
@@ -31,21 +35,21 @@ Cần .NET SDK 10. Đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
 
 | Đời Revit | Nền build | Lệnh |
 | --- | --- | --- |
-| 2024 | `net48` | `dotnet build src/ClaudeREVIT.Addin -c Release -p:RevitVersion=2024` |
-| 2025 | `net8.0-windows` | `dotnet build src/ClaudeREVIT.Addin -c Release -p:RevitVersion=2025` |
-| 2026 | `net8.0-windows` | `dotnet build src/ClaudeREVIT.Addin -c Release -p:RevitVersion=2026` |
-| 2027 | `net10.0-windows` | `dotnet build src/ClaudeREVIT.Addin -c Release -p:RevitVersion=2027` |
+| 2024 | `net48` | `dotnet build src/AIchatREVIT.Addin -c Release -p:RevitVersion=2024` |
+| 2025 | `net8.0-windows` | `dotnet build src/AIchatREVIT.Addin -c Release -p:RevitVersion=2025` |
+| 2026 | `net8.0-windows` | `dotnet build src/AIchatREVIT.Addin -c Release -p:RevitVersion=2026` |
+| 2027 | `net10.0-windows` | `dotnet build src/AIchatREVIT.Addin -c Release -p:RevitVersion=2027` |
 
-- Mỗi lần build tự xếp bản add-in vào `out/Revit<đời>/` (file `ClaudeREVIT.addin` + thư mục `ClaudeREVIT/`), đúng
+- Mỗi lần build tự xếp bản add-in vào `out/Revit<đời>/` (file `AIchatREVIT.addin` + thư mục `AIchatREVIT/`), đúng
   như cách chép vào `%AppData%\Autodesk\Revit\Addins\<đời>\`.
 - `bin` và `obj` tách theo đời, build lần lượt các đời không cần xoá gì.
-- Test: `dotnet test tests/ClaudeREVIT.Tests -c Release`. Trên Windows chạy net48, net8.0, net10.0; trên Mac/Linux chỉ
+- Test: `dotnet test tests/AIchatREVIT.Tests -c Release`. Trên Windows chạy net48, net8.0, net10.0; trên Mac/Linux chỉ
   net10.0 (thêm `-p:AllTestFrameworks=true` để kiểm biên dịch đủ ba nền).
 - Trên Windows: `./build.ps1` làm hết (kiểm file cấm, build bốn đời, test, kiểm `out/`).
 - Trên máy không phải Windows, cờ `EnableWindowsTargeting` tự bật; không cần thêm gì. Phần WPF chỉ kiểm biên dịch;
   view model, markdown và theme (`Chat.Core`) chạy test thật trên mọi máy.
-- Đổi màu, phông, cỡ chữ, khoảng cách của khung chat: sửa một file `src/ClaudeREVIT.Chat.Core/Theming/RevitTheme.cs`;
-  chữ giao diện ở `src/ClaudeREVIT.Chat.Core/ChatTexts.cs`. Test báo lỗi nếu XAML viết cứng các giá trị này.
+- Đổi màu, phông, cỡ chữ, khoảng cách của khung chat: sửa một file `src/AIchatREVIT.Chat.Core/Theming/RevitTheme.cs`;
+  chữ giao diện ở `src/AIchatREVIT.Chat.Core/ChatTexts.cs`. Test báo lỗi nếu XAML viết cứng các giá trị này.
 
 File thư viện Revit lấy từ gói NuGet cộng đồng `Nice3point.Revit.Api.RevitAPI` / `RevitAPIUI`, chỉ dùng lúc build;
 không có trong repo, không có trong thư mục build (build sẽ báo lỗi nếu lọt vào).
@@ -55,10 +59,10 @@ không có trong repo, không có trong thư mục build (build sẽ báo lỗi 
 Tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa tài liệu). Nút chạy tay (`workflow_dispatch`) chỉ hiện trên tab
 Actions khi file `ci.yml` đã nằm trên nhánh mặc định của repo (hiện là `rvt/quy-tac-lam-viec`, chưa có file này);
 trong lúc chờ, chạy lại một lần chạy cũ bằng nút **Re-run jobs**. Build bốn đời Revit, chạy test ba nền, thử mở cổng
-`127.0.0.1` bằng tài khoản thường, lưu `out/` thành artifact `ClaudeREVIT-addin-<commit>` (giữ 14 ngày). Không có chế
+`127.0.0.1` bằng tài khoản thường, lưu `out/` thành artifact `AIchatREVIT-addin-<commit>` (giữ 14 ngày). Không có chế
 độ phát hành.
 
-`tests/ClaudeREVIT.LoopbackProbe/run-as-standard-user.ps1` tạo rồi xoá một tài khoản Windows tạm, nên chỉ chạy trên máy
+`tests/AIchatREVIT.LoopbackProbe/run-as-standard-user.ps1` tạo rồi xoá một tài khoản Windows tạm, nên chỉ chạy trên máy
 CI của GitHub và khi có cờ `-CreateTemporaryUser`; chạy ở máy khác nó từ chối, không tạo gì.
 
 ## Thử trên Revit

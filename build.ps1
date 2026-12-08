@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-  Build ClaudeREVIT for every supported Revit version, run the tests and lay out the add-in in out/.
+  Build AIchatREVIT for every supported Revit version, run the tests and lay out the add-in in out/.
 
 .DESCRIPTION
   1. Check that no Autodesk file, certificate, key or Revit model is tracked by git.
-  2. Build src/ClaudeREVIT.Addin once per Revit version (2024 net48, 2025/2026 net8.0-windows, 2027 net10.0-windows).
-     The project itself copies each build to out/Revit<version>/ (ClaudeREVIT.addin + ClaudeREVIT/*.dll).
-  3. Run tests/ClaudeREVIT.Tests (net48, net8.0, net10.0 on Windows) and save .trx files to out/_kiem-tra/test.
+  2. Build src/AIchatREVIT.Addin once per Revit version (2024 net48, 2025/2026 net8.0-windows, 2027 net10.0-windows).
+     The project itself copies each build to out/Revit<version>/ (AIchatREVIT.addin + AIchatREVIT/*.dll).
+  3. Run tests/AIchatREVIT.Tests (net48, net8.0, net10.0 on Windows) and save .trx files to out/_kiem-tra/test.
   4. Check out/ again for Autodesk files.
   Messages are ASCII on purpose so Windows PowerShell 5.1 reads this file correctly without a BOM.
 
@@ -55,9 +55,9 @@ if (Test-Path $out) {
 
 Write-Host '== 2. Build the add-in for each Revit version'
 foreach ($version in $RevitVersions) {
-    Invoke-Dotnet @('build', (Join-Path $root 'src/ClaudeREVIT.Addin/ClaudeREVIT.Addin.csproj'), '-c', $Configuration, "-p:RevitVersion=$version", '-nologo')
-    $manifest = Join-Path $out "Revit$version/ClaudeREVIT.addin"
-    $dll = Join-Path $out "Revit$version/ClaudeREVIT/ClaudeREVIT.Addin.dll"
+    Invoke-Dotnet @('build', (Join-Path $root 'src/AIchatREVIT.Addin/AIchatREVIT.Addin.csproj'), '-c', $Configuration, "-p:RevitVersion=$version", '-nologo')
+    $manifest = Join-Path $out "Revit$version/AIchatREVIT.addin"
+    $dll = Join-Path $out "Revit$version/AIchatREVIT/AIchatREVIT.Addin.dll"
     if (-not (Test-Path $manifest) -or -not (Test-Path $dll)) {
         throw "Add-in layout for Revit $version is missing in out/"
     }
@@ -66,7 +66,7 @@ foreach ($version in $RevitVersions) {
 if (-not $SkipTests) {
     Write-Host '== 3. Run tests'
     $results = Join-Path $out '_kiem-tra/test'
-    Invoke-Dotnet @('test', (Join-Path $root 'tests/ClaudeREVIT.Tests/ClaudeREVIT.Tests.csproj'), '-c', $Configuration, '-nologo', '--logger', 'trx;LogFilePrefix=ClaudeREVIT.Tests', '--logger', 'console;verbosity=detailed', '--results-directory', $results)
+    Invoke-Dotnet @('test', (Join-Path $root 'tests/AIchatREVIT.Tests/AIchatREVIT.Tests.csproj'), '-c', $Configuration, '-nologo', '--logger', 'trx;LogFilePrefix=AIchatREVIT.Tests', '--logger', 'console;verbosity=detailed', '--results-directory', $results)
 }
 
 Write-Host '== 4. Check out/ for Autodesk files'

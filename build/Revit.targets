@@ -10,18 +10,18 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AssemblyMetadata Include="ClaudeREVIT.RevitVersion" Value="$(RevitVersion)" />
+    <AssemblyMetadata Include="AIchatREVIT.RevitVersion" Value="$(RevitVersion)" />
   </ItemGroup>
 
-  <Target Name="ClaudeRevitCheckRevitVersion" BeforeTargets="_CheckForInvalidConfigurationAndPlatform;CollectPackageReferences">
+  <Target Name="AIchatREVITCheckRevitVersion" BeforeTargets="_CheckForInvalidConfigurationAndPlatform;CollectPackageReferences">
     <Error Condition="'$(RevitApiPackageVersion)' == ''" Text="RevitVersion='$(RevitVersion)' khong duoc ho tro. Chon 2024, 2025, 2026 hoac 2027." />
   </Target>
 
   <!-- Chặn file của Autodesk lọt vào thư mục build. -->
-  <Target Name="ClaudeRevitCheckNoAutodeskFiles" AfterTargets="Build">
+  <Target Name="AIchatREVITCheckNoAutodeskFiles" AfterTargets="Build">
     <ItemGroup>
-      <_ClaudeRevitForbidden Include="$(OutDir)**\RevitAPI*.dll;$(OutDir)**\AdWindows.dll;$(OutDir)**\UIFramework*.dll;$(OutDir)**\RevitAPI*.xml" />
+      <_AIchatREVITForbidden Include="$(OutDir)**\RevitAPI*.dll;$(OutDir)**\AdWindows.dll;$(OutDir)**\UIFramework*.dll;$(OutDir)**\RevitAPI*.xml" />
     </ItemGroup>
-    <Error Condition="'@(_ClaudeRevitForbidden)' != ''" Text="Thu muc build co file cua Autodesk, khong duoc phep: @(_ClaudeRevitForbidden)" />
+    <Error Condition="'@(_AIchatREVITForbidden)' != ''" Text="Thu muc build co file cua Autodesk, khong duoc phep: @(_AIchatREVITForbidden)" />
   </Target>
 </Project>

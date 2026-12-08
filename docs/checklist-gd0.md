@@ -1,7 +1,7 @@
 # Checklist thử tay giai đoạn 0 (nền móng)
 
 Dành cho chủ dự án, làm trên máy Windows có cài Revit. Không cần biết lập trình. Mục đích: xem add-in rỗng của
-ClaudeREVIT có nạp được vào Revit không, trên mỗi nhóm Revit:
+AIchatREVIT có nạp được vào Revit không, trên mỗi nhóm Revit:
 
 | Nhóm | Đời Revit | Thư mục trong bản build |
 | --- | --- | --- |
@@ -10,6 +10,10 @@ ClaudeREVIT có nạp được vào Revit không, trên mỗi nhóm Revit:
 | Nhóm .NET 10 | Revit 2027 | `Revit2027` |
 
 Máy cậu cài đời nào thì thử đời đó; mỗi nhóm thử ít nhất một đời nếu có.
+
+Ghi chú 09/12/2026: dự án đã đổi tên thành AIchatREVIT; checklist này viết theo tên mới. Bản build của các nhánh giai
+đoạn 0 (`rvt/gd0-nen-mong`, `rvt/gd0-test`) làm trước khi đổi tên nên file, thư mục và tab ở đó còn mang tên cũ. Nay
+nên thử theo [`checklist-gd1.md`](checklist-gd1.md) (gồm cả việc nạp add-in), và gỡ bản tên cũ theo Bước 0 ở đó trước.
 
 ## Bước 1. Xem kết quả CI và tải bản build
 
@@ -22,7 +26,7 @@ Máy cậu cài đời nào thì thử đời đó; mỗi nhóm thử ít nhất
    - dấu X đỏ: bấm vào bước có dấu X, chụp màn hình phần chữ đỏ, gửi lại cho luồng chính. Vẫn tải bản build nếu có.
    - Bước "Thử mở cổng 127.0.0.1 bằng tài khoản thường" có thể hiện dấu cảnh báo màu cam mà cả lần chạy vẫn xanh: bước
      đó được phép hỏng, kết quả của nó nằm trong file ở bước 4 (mục "Gửi kết quả").
-4. Kéo xuống cuối trang, mục **Artifacts**, bấm `ClaudeREVIT-addin-…` để tải về một file `.zip`. Bản build được
+4. Kéo xuống cuối trang, mục **Artifacts**, bấm `AIchatREVIT-addin-…` để tải về một file `.zip`. Bản build được
    giữ 14 ngày. Quá hạn thì mở lại đúng lần chạy đó, bấm nút **Re-run jobs** → **Re-run all jobs** ở góc trên bên
    phải; chạy xong sẽ có bản build mới để tải (luồng chính và các thread không tự bấm được nút này).
 5. **Trước khi giải nén:** bấm chuột phải vào file `.zip` → **Properties** → nếu có ô **Unblock** ở dưới cùng thì
@@ -38,10 +42,10 @@ Ví dụ cho Revit 2025; đời khác thì thay `2025` bằng số của đời 
 2. Bấm phím **Windows + R**, gõ `%AppData%\Autodesk\Revit\Addins\2025` rồi Enter. Nếu Windows báo không có thư mục:
    mở `%AppData%\Autodesk\Revit\Addins`, tạo thư mục mới tên `2025`, rồi mở nó.
 3. Mở thư mục `Revit2025` trong bản đã giải nén. Chép **cả hai** thứ trong đó sang thư mục vừa mở:
-   - file `ClaudeREVIT.addin`
-   - thư mục `ClaudeREVIT`
-4. Kiểm lại: trong `…\Addins\2025\` phải có file `ClaudeREVIT.addin` và thư mục `ClaudeREVIT`; trong thư mục
-   `ClaudeREVIT` có file `ClaudeREVIT.Addin.dll`.
+   - file `AIchatREVIT.addin`
+   - thư mục `AIchatREVIT`
+4. Kiểm lại: trong `…\Addins\2025\` phải có file `AIchatREVIT.addin` và thư mục `AIchatREVIT`; trong thư mục
+   `AIchatREVIT` có file `AIchatREVIT.Addin.dll`.
 
 Lưu ý: chép đúng thư mục theo đời. Bản `Revit2025` chép vào `Addins\2025`, bản `Revit2027` vào `Addins\2027`…
 
@@ -50,16 +54,16 @@ Lưu ý: chép đúng thư mục theo đời. Bản `Revit2025` chép vào `Addi
 1. Mở Revit. Revit có thể hiện hộp **Security - Unsigned Add-In** (add-in chưa ký số; giai đoạn 6, bộ cài, mới ký). Bấm
    **Always Load** (hoặc **Load Once**).
 2. Mở hoặc tạo một dự án bất kỳ (dự án mới từ template mặc định là đủ; không cần dùng dự án thật).
-3. **Phải thấy:** trên ribbon có tab **ClaudeREVIT**; trong tab có nhóm **ClaudeREVIT** và nút **Giới thiệu** (biểu
+3. **Phải thấy:** trên ribbon có tab **AIchatREVIT**; trong tab có nhóm **AIchatREVIT** và nút **Giới thiệu** (biểu
    tượng vuông màu cam, chữ C trắng). Nút không có biểu tượng mà vẫn có chữ thì vẫn tính là đạt, ghi lại.
-4. Bấm **Giới thiệu**. **Phải thấy:** một cửa sổ tên "ClaudeREVIT" có các dòng:
+4. Bấm **Giới thiệu**. **Phải thấy:** một cửa sổ tên "AIchatREVIT" có các dòng:
    - `Phiên bản add-in: 0.0.1+…`
    - `Bản build cho Revit: 2025` (đúng đời đang thử)
    - `Revit đang chạy: …`
    - `.NET: …` (Revit 2024: `.NET Framework 4.8…`; Revit 2025/2026: `.NET 8…`; Revit 2027: `.NET 10…`)
    - **không** có dòng `CẢNH BÁO`.
 5. Bấm **Chép thông tin**, dán vào tin nhắn gửi luồng chính (ghi kèm đời Revit). Bấm **Đóng**.
-6. Đóng Revit, mở lại một lần nữa. **Phải thấy:** không có hộp báo lỗi nào của ClaudeREVIT; tab vẫn hiện.
+6. Đóng Revit, mở lại một lần nữa. **Phải thấy:** không có hộp báo lỗi nào của AIchatREVIT; tab vẫn hiện.
 
 ## Bước 4. Gửi kết quả
 
@@ -75,11 +79,11 @@ tin nhắn. Không có file đó thì ghi "không có file loopback-summary".
 
 - **Revit hiện hộp báo lỗi** khi mở hoặc khi bấm nút: chụp màn hình cả cửa sổ Revit kèm hộp lỗi. Nếu bấm vào hộp lỗi
   rồi nhấn **Ctrl+C** thì thường chép được chữ trong hộp; dán chữ đó kèm ảnh.
-- **Hộp lỗi nói không tìm thấy `ClaudeREVIT.Addin.dll`** (thường có chữ "cannot find" hoặc "could not be found"):
-  thường do chép lệch thư mục. Mở `…\Addins\<đời>\`: file `ClaudeREVIT.addin` và thư mục `ClaudeREVIT` phải nằm ngay
+- **Hộp lỗi nói không tìm thấy `AIchatREVIT.Addin.dll`** (thường có chữ "cannot find" hoặc "could not be found"):
+  thường do chép lệch thư mục. Mở `…\Addins\<đời>\`: file `AIchatREVIT.addin` và thư mục `AIchatREVIT` phải nằm ngay
   trong đó, không nằm trong một thư mục `Revit2025` chép theo. Chép lại cho đúng, mở lại Revit. Vẫn lỗi thì chụp màn
   hình hộp lỗi và thư mục gửi lại.
-- **Không thấy tab ClaudeREVIT, không có hộp lỗi nào:** chụp màn hình thư mục `…\Addins\<đời>\` (để thấy đã chép
+- **Không thấy tab AIchatREVIT, không có hộp lỗi nào:** chụp màn hình thư mục `…\Addins\<đời>\` (để thấy đã chép
   những gì) và ghi rõ đời Revit, bản cập nhật (vd 2025.4).
 - **Cửa sổ Giới thiệu có dòng CẢNH BÁO:** bản build bị chép nhầm đời. Chép lại đúng thư mục theo bước 2.
 - **Cửa sổ Giới thiệu không hiện, thay vào đó là hộp thoại có dòng "Không mở được cửa sổ WPF":** chụp hộp đó gửi lại;
@@ -88,5 +92,5 @@ tin nhắn. Không có file đó thì ghi "không có file loopback-summary".
 
 ## Gỡ add-in sau khi thử
 
-Đóng Revit, xoá file `ClaudeREVIT.addin` và thư mục `ClaudeREVIT` trong `%AppData%\Autodesk\Revit\Addins\<đời>\`.
-Mở lại Revit: tab ClaudeREVIT không còn, không báo lỗi.
+Đóng Revit, xoá file `AIchatREVIT.addin` và thư mục `AIchatREVIT` trong `%AppData%\Autodesk\Revit\Addins\<đời>\`.
+Mở lại Revit: tab AIchatREVIT không còn, không báo lỗi.

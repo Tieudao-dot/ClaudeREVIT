@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Điểm vào add-in. Nền build (net48 / net8.0-windows / net10.0-windows) và gói Revit API
+    chọn theo RevitVersion trong build/Revit.props.
+  -->
+  <PropertyGroup>
+    <RootNamespace>AIchatREVIT.Addin</RootNamespace>
+    <AssemblyName>AIchatREVIT.Addin</AssemblyName>
+    <UseRevitApiUI>true</UseRevitApiUI>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AIchatREVIT.Chat\AIchatREVIT.Chat.csproj" />
+    <ProjectReference Include="..\AIchatREVIT.Chat.Core\AIchatREVIT.Chat.Core.csproj" />
+    <ProjectReference Include="..\AIchatREVIT.Agent\AIchatREVIT.Agent.csproj" />
+    <ProjectReference Include="..\AIchatREVIT.Mcp\AIchatREVIT.Mcp.csproj" />
+    <ProjectReference Include="..\AIchatREVIT.Tools\AIchatREVIT.Tools.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="AIchatREVIT.addin" />
+  </ItemGroup>
+
+  <!--
+    Sau khi build: xếp bản add-in vào out/Revit<đời>/ đúng như cách chép vào thư mục Addins của Revit:
+      out/Revit2025/AIchatREVIT.addin
+      out/Revit2025/AIchatREVIT/AIchatREVIT.Addin.dll (và các dll khác)
+    Tắt bằng -p:PackageAddin=false.
+  -->
+  <Target Name="AIchatREVITPackageAddin" AfterTargets="AIchatREVITCheckNoAutodeskFiles" Condition="'$(PackageAddin)' != 'false'">
+    <PropertyGroup>
+      <_AddinPackageDir>$(RepoRoot)out\Revit$(RevitVersion)\</_AddinPackageDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <_AddinFiles Include="$(OutDir)**\*" Exclude="$(OutDir)**\*.addin" />
+    </ItemGroup>
+    <RemoveDir Directories="$(_AddinPackageDir)" />
+    <Copy SourceFiles="@(_AddinFiles)" DestinationFiles="@(_AddinFiles->'$(_AddinPackageDir)AIchatREVIT\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="AIchatREVIT.addin" DestinationFolder="$(_AddinPackageDir)" />
+    <Message Importance="high" Text="AIchatREVIT: ban add-in cho Revit $(RevitVersion) da xep vao $(_AddinPackageDir)" />
+  </Target>
+</Project>

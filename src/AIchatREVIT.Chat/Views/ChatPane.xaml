@@ -1,0 +1,196 @@
+<!--
+  Khung chat, hiện trong dockable pane của Revit. Bố cục theo kiểu bảng Properties / Project Browser:
+  thanh công cụ trên cùng, danh sách tin nhắn chia dòng bằng đường kẻ mảnh, ô nhập và dòng trạng thái dưới cùng.
+  Mọi màu, phông, cỡ chữ, khoảng cách gọi bằng {DynamicResource CR.…} (file theme: AIchatREVIT.Chat.Core/Theming/RevitTheme.cs);
+  mọi chữ lấy từ AIchatREVIT.Chat.Core/ChatTexts.cs.
+-->
+<Page x:Class="AIchatREVIT.Chat.Views.ChatPane"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core"
+      xmlns:vm="clr-namespace:AIchatREVIT.Chat.ViewModels;assembly=AIchatREVIT.Chat.Core"
+      xmlns:controls="clr-namespace:AIchatREVIT.Chat.Controls"
+      Title="{x:Static chat:ChatTexts.PaneTitle}"
+      FontFamily="{DynamicResource CR.UiFont}"
+      FontSize="{DynamicResource CR.BodyFontSize}"
+      Foreground="{DynamicResource CR.Text}"
+      Background="{DynamicResource CR.PanelBackground}"
+      TextOptions.TextFormattingMode="Display"
+      UseLayoutRounding="True"
+      SnapsToDevicePixels="True">
+    <Page.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Page.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Thanh công cụ -->
+        <Border Grid.Row="0"
+                Background="{DynamicResource CR.ChromeBackground}"
+                BorderBrush="{DynamicResource CR.Border}"
+                BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                Padding="{DynamicResource CR.ToolbarPadding}">
+            <DockPanel LastChildFill="False">
+                <ToggleButton DockPanel.Dock="Left"
+                              Content="{x:Static chat:ChatTexts.SkillsHeader}"
+                              ToolTip="{x:Static chat:ChatTexts.SkillsToolTip}"
+                              AutomationProperties.Name="{x:Static chat:ChatTexts.SkillsHeader}"
+                              IsChecked="{Binding IsSkillsPanelOpen, Mode=TwoWay}" />
+                <Button DockPanel.Dock="Right"
+                        Content="{x:Static chat:ChatTexts.NewConversation}"
+                        ToolTip="{x:Static chat:ChatTexts.NewConversationToolTip}"
+                        AutomationProperties.Name="{x:Static chat:ChatTexts.NewConversation}"
+                        Command="{Binding NewConversationCommand}" />
+            </DockPanel>
+        </Border>
+
+        <!-- Chỗ dành cho mục "Skill vẽ" (giai đoạn 5 làm tính năng) -->
+        <Border Grid.Row="1"
+                x:Name="SkillsPanel"
+                Visibility="{Binding IsSkillsPanelOpen, Converter={StaticResource BoolToVisibility}}"
+                Background="{DynamicResource CR.ChromeBackground}"
+                BorderBrush="{DynamicResource CR.Border}"
+                BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                Padding="{DynamicResource CR.SkillsPanelPadding}">
+            <StackPanel>
+                <TextBlock Text="{Binding SkillsHeader}"
+                           FontWeight="{DynamicResource CR.StrongFontWeight}"
+                           Margin="{DynamicResource CR.MessageHeaderMargin}" />
+                <TextBlock Text="{Binding SkillsPlaceholder}"
+                           Foreground="{DynamicResource CR.TextSecondary}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- Danh sách tin nhắn -->
+        <ScrollViewer Grid.Row="2"
+                      x:Name="MessageScroller"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      Focusable="False"
+                      ScrollChanged="OnMessagesScrollChanged">
+            <ItemsControl ItemsSource="{Binding Messages}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:ChatMessageViewModel}">
+                        <Border x:Name="Row"
+                                Background="Transparent"
+                                BorderBrush="{DynamicResource CR.Border}"
+                                BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                                Padding="{DynamicResource CR.MessagePadding}">
+                            <StackPanel>
+                                <DockPanel Margin="{DynamicResource CR.MessageHeaderMargin}">
+                                    <Button x:Name="CopyButton"
+                                            DockPanel.Dock="Right"
+                                            Style="{DynamicResource CR.TextButton}"
+                                            Content="{x:Static chat:ChatTexts.Copy}"
+                                            ToolTip="{x:Static chat:ChatTexts.CopyToolTip}"
+                                            AutomationProperties.Name="{x:Static chat:ChatTexts.Copy}"
+                                            Visibility="Hidden"
+                                            Click="OnCopyClick" />
+                                    <TextBlock Text="{Binding RoleLabel}"
+                                               VerticalAlignment="Center"
+                                               FontWeight="{DynamicResource CR.StrongFontWeight}"
+                                               Foreground="{DynamicResource CR.TextSecondary}" />
+                                </DockPanel>
+                                <controls:MarkdownView x:Name="Body" Blocks="{Binding Blocks}" />
+                                <TextBlock x:Name="Streaming"
+                                           Text="{x:Static chat:ChatTexts.StreamingPlaceholder}"
+                                           Foreground="{DynamicResource CR.TextSecondary}"
+                                           Visibility="Collapsed" />
+                            </StackPanel>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsUser}" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource CR.UserMessageBackground}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsSystem}" Value="True">
+                                <Setter TargetName="Body" Property="Foreground" Value="{DynamicResource CR.TextSecondary}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsError}" Value="True">
+                                <Setter TargetName="Body" Property="Foreground" Value="{DynamicResource CR.TextError}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsStreaming}" Value="True">
+                                <Setter TargetName="Streaming" Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                            <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CopyButton" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <!-- Ô nhập và nút Gửi / Dừng -->
+        <Border Grid.Row="3"
+                Background="{DynamicResource CR.ChromeBackground}"
+                BorderBrush="{DynamicResource CR.Border}"
+                BorderThickness="{DynamicResource CR.TopBorderThickness}"
+                Padding="{DynamicResource CR.InputAreaPadding}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBox x:Name="InputBox"
+                         Grid.Column="0"
+                         Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         AcceptsReturn="True"
+                         AcceptsTab="False"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         MinHeight="{DynamicResource CR.InputMinHeight}"
+                         MaxHeight="{DynamicResource CR.InputMaxHeight}"
+                         SpellCheck.IsEnabled="False"
+                         AutomationProperties.Name="{x:Static chat:ChatTexts.InputPlaceholder}"
+                         PreviewKeyDown="OnInputPreviewKeyDown" />
+                <TextBlock Grid.Column="0"
+                           Text="{x:Static chat:ChatTexts.InputPlaceholder}"
+                           Foreground="{DynamicResource CR.TextSecondary}"
+                           Margin="{DynamicResource CR.InputPlaceholderMargin}"
+                           TextWrapping="Wrap"
+                           IsHitTestVisible="False">
+                    <TextBlock.Style>
+                        <Style TargetType="{x:Type TextBlock}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=InputBox}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
+                <Button x:Name="PrimaryButton"
+                        Grid.Column="1"
+                        VerticalAlignment="Bottom"
+                        Margin="{DynamicResource CR.ControlGap}"
+                        Content="{Binding PrimaryActionText}"
+                        ToolTip="{Binding PrimaryActionToolTip}"
+                        AutomationProperties.Name="{Binding PrimaryActionText}"
+                        Command="{Binding PrimaryCommand}" />
+            </Grid>
+        </Border>
+
+        <!-- Dòng trạng thái -->
+        <Border Grid.Row="4"
+                Background="{DynamicResource CR.ChromeBackground}"
+                BorderBrush="{DynamicResource CR.Border}"
+                BorderThickness="{DynamicResource CR.TopBorderThickness}"
+                Padding="{DynamicResource CR.StatusPadding}">
+            <TextBlock Text="{Binding StatusText}"
+                       ToolTip="{Binding ModeText}"
+                       Foreground="{DynamicResource CR.TextSecondary}"
+                       TextTrimming="CharacterEllipsis" />
+        </Border>
+    </Grid>
+</Page>

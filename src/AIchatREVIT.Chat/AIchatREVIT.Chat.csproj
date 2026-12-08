@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Giao diện WPF của khung chat và các cửa sổ của add-in. Không tham chiếu Revit, nên build ba nền một lần là dùng
+    chung cho mọi đời Revit của nền đó. Phần không dính WPF (view model, markdown, theme) nằm ở AIchatREVIT.Chat.Core.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0-windows;net10.0-windows</TargetFrameworks>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>AIchatREVIT.Chat</RootNamespace>
+    <AssemblyName>AIchatREVIT.Chat</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AIchatREVIT.Chat.Core\AIchatREVIT.Chat.Core.csproj" />
+  </ItemGroup>
+</Project>
