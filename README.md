@@ -47,9 +47,14 @@ không có trong repo, không có trong thư mục build (build sẽ báo lỗi 
 
 ## CI
 
-Tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa tài liệu), hoặc bấm chạy tay trên tab Actions. Build bốn đời
-Revit, chạy test ba nền, thử mở cổng `127.0.0.1` bằng tài khoản thường, lưu `out/` thành artifact
-`ClaudeREVIT-addin-<commit>` (giữ 14 ngày). Không có chế độ phát hành.
+Tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa tài liệu). Nút chạy tay (`workflow_dispatch`) chỉ hiện trên tab
+Actions khi file `ci.yml` đã nằm trên nhánh mặc định của repo (hiện là `rvt/quy-tac-lam-viec`, chưa có file này);
+trong lúc chờ, chạy lại một lần chạy cũ bằng nút **Re-run jobs**. Build bốn đời Revit, chạy test ba nền, thử mở cổng
+`127.0.0.1` bằng tài khoản thường, lưu `out/` thành artifact `ClaudeREVIT-addin-<commit>` (giữ 14 ngày). Không có chế
+độ phát hành.
+
+`tests/ClaudeREVIT.LoopbackProbe/run-as-standard-user.ps1` tạo rồi xoá một tài khoản Windows tạm, nên chỉ chạy trên máy
+CI của GitHub và khi có cờ `-CreateTemporaryUser`; chạy ở máy khác nó từ chối, không tạo gì.
 
 ## Thử trên Revit
 

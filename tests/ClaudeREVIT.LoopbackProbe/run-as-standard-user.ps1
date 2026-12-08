@@ -10,12 +10,23 @@
   For (2) it first tries Start-Process -Credential; if that fails it falls back to a one-off scheduled task
   (the temporary user is added to "Performance Log Users", a non-admin group that may log on as a batch job).
   Results go to -OutDir (one file per framework and user, plus loopback-summary.txt).
-  Windows only. Messages are ASCII on purpose (Windows PowerShell 5.1 reads files without BOM as ANSI).
+
+  SAFETY. The script creates and deletes a local Windows account, so it refuses to do anything unless ALL hold:
+    - it runs on a GitHub-hosted runner (GITHUB_ACTIONS=true and RUNNER_ENVIRONMENT=github-hosted);
+    - the switch -CreateTemporaryUser is given explicitly;
+    - the process is elevated (administrator).
+  The account and the work folder get a random name; the script deletes only the account, task and folder it
+  created itself. The password is random, never printed, and masked in the GitHub log.
+  Messages are ASCII on purpose (Windows PowerShell 5.1 reads files without BOM as ANSI).
+
+.EXAMPLE
+  ./tests/ClaudeREVIT.LoopbackProbe/run-as-standard-user.ps1 -CreateTemporaryUser -OutDir out/_kiem-tra/loopback
 #>
 [CmdletBinding()]
 param(
     [string]$Configuration = 'Release',
-    [Parameter(Mandatory = $true)][string]$OutDir
+    [Parameter(Mandatory = $true)][string]$OutDir,
+    [switch]$CreateTemporaryUser
 )
 
 $ErrorActionPreference = 'Stop'
@@ -41,17 +52,57 @@ function Write-ResultFile([string]$label, [string]$file) {
     }
 }
 
+# Run a native command without printing its output; return its exit code.
+# ErrorActionPreference is relaxed so that text on stderr never aborts the script (Windows PowerShell 5.1).
+function Invoke-Quiet([string]$file, [string[]]$arguments) {
+    $previous = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $file @arguments 2>&1 | Out-Null
+        return $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $previous
+    }
+}
+
+# --- Safety guard: never run on a developer's or customer's machine. ---
+$refusal = $null
+if ($env:OS -ne 'Windows_NT') {
+    $refusal = 'this script only runs on Windows'
+}
+elseif ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
+    $refusal = "this script only runs on a GitHub-hosted runner (GITHUB_ACTIONS='$env:GITHUB_ACTIONS', RUNNER_ENVIRONMENT='$env:RUNNER_ENVIRONMENT')"
+}
+elseif (-not $CreateTemporaryUser) {
+    $refusal = 'the switch -CreateTemporaryUser was not given'
+}
+else {
+    $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object System.Security.Principal.WindowsPrincipal($identity)
+    if (-not $principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        $refusal = 'the process is not elevated (administrator)'
+    }
+}
+if ($null -ne $refusal) {
+    Write-Log "Refused: $refusal. Nothing was created or deleted."
+    exit 2
+}
+
 & dotnet build $project -c $Configuration -nologo
 if ($LASTEXITCODE -ne 0) { throw 'Building the loopback probe failed' }
 
-# Copy the probe to a folder every local user can read and write.
-$work = Join-Path $env:SystemDrive 'crprobe'
-if (Test-Path $work) { Remove-Item $work -Recurse -Force }
+$suffix = [guid]::NewGuid().ToString('N').Substring(0, 8)
+$user = 'crp' + $suffix                    # 11 chars, random: never an existing account
+$taskName = 'ClaudeREVIT-probe-' + $suffix
+
+# Copy the probe to a new folder every local user can read and write.
+$work = Join-Path $env:SystemDrive ('crprobe-' + $suffix)
 New-Item -ItemType Directory -Path $work | Out-Null
 foreach ($tfm in $frameworks) {
     Copy-Item (Join-Path $PSScriptRoot "bin/$Configuration/$tfm") (Join-Path $work $tfm) -Recurse
 }
-& icacls $work /grant '*S-1-5-32-545:(OI)(CI)M' /T /Q | Out-Null   # BUILTIN\Users: modify
+$null = Invoke-Quiet 'icacls' @($work, '/grant', '*S-1-5-32-545:(OI)(CI)M', '/T', '/Q')   # BUILTIN\Users: modify
 
 # 1. Current user.
 foreach ($tfm in $frameworks) {
@@ -62,12 +113,18 @@ foreach ($tfm in $frameworks) {
 }
 
 # 2. Temporary standard user.
-$user = 'crprobe'
 $password = 'Aa1!' + ([guid]::NewGuid().ToString('N').Substring(0, 10))   # 14 chars: no prompt from "net user"
+Write-Host "::add-mask::$password"
 $method = 'none'
+$userCreated = $false
+$taskCreated = $false
 try {
-    & net user $user $password /add | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw "net user /add failed ($LASTEXITCODE)" }
+    if ((Invoke-Quiet 'net' @('user', $user)) -eq 0) {
+        throw "a local account named $user already exists; leaving it alone"
+    }
+    $code = Invoke-Quiet 'net' @('user', $user, $password, '/add')
+    if ($code -ne 0) { throw "net user /add failed ($code)" }
+    $userCreated = $true
 
     $secure = ConvertTo-SecureString $password -AsPlainText -Force
     $credential = New-Object System.Management.Automation.PSCredential($user, $secure)
@@ -86,7 +143,7 @@ try {
         Write-Log 'Falling back to a scheduled task.'
 
         $batchGroup = ([System.Security.Principal.SecurityIdentifier]'S-1-5-32-559').Translate([System.Security.Principal.NTAccount]).Value.Split('\')[-1]
-        & net localgroup $batchGroup $user /add | Out-Null
+        $null = Invoke-Quiet 'net' @('localgroup', $batchGroup, $user, '/add')
 
         $done = Join-Path $work 'done.txt'
         $cmdFile = Join-Path $work 'run-probes.cmd'
@@ -97,12 +154,14 @@ try {
         $lines += "echo done> `"$done`""
         Set-Content -Path $cmdFile -Value $lines -Encoding ascii
 
-        & schtasks /Create /TN CRProbe /TR $cmdFile /SC ONCE /ST 23:59 /RU $user /RP $password /F | Out-Null
-        if ($LASTEXITCODE -ne 0) { throw "schtasks /Create failed ($LASTEXITCODE)" }
-        & schtasks /Run /TN CRProbe | Out-Null
+        $code = Invoke-Quiet 'schtasks' @('/Create', '/TN', $taskName, '/TR', $cmdFile, '/SC', 'ONCE', '/ST', '23:59', '/RU', $user, '/RP', $password, '/F')
+        if ($code -ne 0) { throw "schtasks /Create failed ($code)" }
+        $taskCreated = $true
+        $code = Invoke-Quiet 'schtasks' @('/Run', '/TN', $taskName)
+        if ($code -ne 0) { throw "schtasks /Run failed ($code)" }
         $deadline = (Get-Date).AddSeconds(120)
         while (-not (Test-Path $done) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 2 }
-        & schtasks /Delete /TN CRProbe /F | Out-Null
+        if (-not (Test-Path $done)) { Write-Log 'Scheduled task did not finish within 120 seconds.' }
         $method = 'scheduled task'
     }
 }
@@ -110,7 +169,15 @@ catch {
     Write-Log "Could not run the probe as a standard user: $($_.Exception.Message)"
 }
 finally {
-    & net user $user /delete 2>$null | Out-Null
+    # Delete only what this run created, even after an error.
+    if ($taskCreated) {
+        $null = Invoke-Quiet 'schtasks' @('/Delete', '/TN', $taskName, '/F')
+    }
+    if ($userCreated) {
+        $code = Invoke-Quiet 'net' @('user', $user, '/delete')
+        if ($code -eq 0) { Write-Log 'Temporary account deleted.' }
+        else { Write-Log "WARNING: could not delete the temporary account (net user /delete exit code $code)." }
+    }
 }
 
 Write-Log "Standard user run method: $method"

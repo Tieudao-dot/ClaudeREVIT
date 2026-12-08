@@ -66,7 +66,7 @@ foreach ($version in $RevitVersions) {
 if (-not $SkipTests) {
     Write-Host '== 3. Run tests'
     $results = Join-Path $out '_kiem-tra/test'
-    Invoke-Dotnet @('test', (Join-Path $root 'tests/ClaudeREVIT.Tests/ClaudeREVIT.Tests.csproj'), '-c', $Configuration, '-nologo', '--logger', 'trx', '--logger', 'console;verbosity=detailed', '--results-directory', $results)
+    Invoke-Dotnet @('test', (Join-Path $root 'tests/ClaudeREVIT.Tests/ClaudeREVIT.Tests.csproj'), '-c', $Configuration, '-nologo', '--logger', 'trx;LogFilePrefix=ClaudeREVIT.Tests', '--logger', 'console;verbosity=detailed', '--results-directory', $results)
 }
 
 Write-Host '== 4. Check out/ for Autodesk files'

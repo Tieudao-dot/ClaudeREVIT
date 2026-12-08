@@ -52,11 +52,12 @@ jobs:
         shell: pwsh
         run: ./build.ps1 -Configuration Release
 
+      # Script tạo rồi xoá một tài khoản Windows tạm; nó chỉ chạy trên máy CI của GitHub và khi có cờ -CreateTemporaryUser.
       - name: Thử mở cổng 127.0.0.1 bằng tài khoản thường (câu hỏi kỹ thuật a)
         if: success()
         continue-on-error: true
         shell: pwsh
-        run: ./tests/ClaudeREVIT.LoopbackProbe/run-as-standard-user.ps1 -Configuration Release -OutDir out/_kiem-tra/loopback
+        run: ./tests/ClaudeREVIT.LoopbackProbe/run-as-standard-user.ps1 -Configuration Release -OutDir out/_kiem-tra/loopback -CreateTemporaryUser
 
       - name: Lưu bản build để tải về
         if: always()

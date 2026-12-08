@@ -2,6 +2,9 @@
 
 Thread triển khai giai đoạn 0, nhánh `rvt/gd0-nen-mong` (tách từ `rvt/quy-tac-lam-viec` tại `734dec0`). Ngày 08/12/2026.
 
+> Bước test giai đoạn 0 (nhánh `rvt/gd0-test`) đã rà lại file này và sửa các chỗ sai so với thực tế (đánh dấu
+> "[sửa ở bước test]"). Lỗi tìm thấy và cách sửa: `docs/ban-giao/gd0-test.md`.
+
 ## Tiến độ
 
 Đọc mục này trước nếu làm tiếp sau khi bị dừng.
@@ -71,7 +74,8 @@ không có file cấm (`RevitAPI*.dll`, `*.pfx`, `*.pem`, `*.snk`, `*.key`, `*.r
 `App`; gói Revit API chỉ tham chiếu; bảng đời → nền → gói đúng.
 
 **CI** (`.github/workflows/ci.yml`): một job `windows-latest`, chạy khi đẩy `rvt/**` (bỏ qua lần đẩy chỉ sửa `docs/**`
-hoặc `*.md`) và khi bấm chạy tay; lần đẩy mới huỷ lần chạy cũ cùng nhánh; giới hạn 30 phút. Các bước: cài .NET 8 + 10,
+hoặc `*.md`) và khi bấm chạy tay (nút này chỉ hiện khi `ci.yml` đã nằm trên nhánh mặc định của repo, hiện chưa có;
+[sửa ở bước test]); lần đẩy mới huỷ lần chạy cũ cùng nhánh; giới hạn 30 phút. Các bước: cài .NET 8 + 10,
 đệm gói NuGet, `./build.ps1` (kiểm `git ls-files` không có file cấm → build bốn đời → test ba nền, xuất `.trx` vào
 `out/_kiem-tra/test` → kiểm `out/` không có file của Autodesk), chạy thăm dò cổng bằng tài khoản thường
 (`continue-on-error`), lưu `out/` thành artifact `ClaudeREVIT-addin-<sha>` (14 ngày).
@@ -95,6 +99,12 @@ lịch một lần), rồi xoá tài khoản. Mỗi file kết quả ghi `elevat
 thật hay không. Kết quả nằm trong artifact: `_kiem-tra/loopback/loopback-summary.txt` và từng file
 `loopback-<nền>-current-user.txt` / `loopback-<nền>-standard-user.txt`. Test `TcpListener_OnLoopback_ServesHttpRequest`
 cũng chạy trên ba nền trong CI (bằng tài khoản admin).
+
+[sửa ở bước test] Script nay chỉ chạy trên máy CI của GitHub (`GITHUB_ACTIONS=true`, `RUNNER_ENVIRONMENT=github-hosted`),
+khi có cờ `-CreateTemporaryUser` và quyền admin; tên tài khoản, tên tác vụ lịch, thư mục làm việc đều ngẫu nhiên; chỉ xoá
+thứ chính nó tạo; mật khẩu được che trong log. Mức bằng chứng khi CI chạy xong: máy CI là Windows Server, không phải
+Windows 10/11 của khách; nếu phải dùng đường lui bằng tác vụ lịch thì tài khoản tạm có thêm nhóm "Performance Log Users"
+(không phải admin). Hai điểm này ghi kèm khi đọc kết quả.
 
 Dự đoán (chưa kiểm, để thread sau đối chiếu): cách 1 không cần admin (gắn socket vào loopback là quyền của mọi tiến
 trình); cách 2 có thể bị từ chối với tài khoản thường (lỗi 5, Access denied) vì http.sys đòi đăng ký URL; cách 3 thường
@@ -152,7 +162,7 @@ chạy test được trên **net10.0**; net48 và net8.0 chỉ kiểm biên dị
 - **Test trên net48, net8.0** chỉ chạy trên CI Windows.
 - **Câu hỏi (a)** trên Windows: chờ artifact CI (`_kiem-tra/loopback/loopback-summary.txt`). `Start-Process -Credential`
   trên máy CI có thể không chạy; đã có đường lui bằng tác vụ lịch, nhưng cả hai chưa thử.
-- Add-in chưa ký số: Revit sẽ hỏi "Unsigned Add-In" khi mở (giai đoạn 5 xử lý ký số).
+- Add-in chưa ký số: Revit sẽ hỏi "Unsigned Add-In" khi mở (giai đoạn 6, bộ cài, xử lý ký số; [sửa ở bước test]).
 - Revit 2026 có cơ chế tách thư viện của add-in (khai báo trong `.addin`); chưa dùng, chưa kiểm cần hay không.
 
 ## Quyết định tự chọn
@@ -179,7 +189,7 @@ Chọn theo hướng rẻ, an toàn, đổi lại được. Chủ dự án xem l
    dùng ở `%AppData%\Autodesk\Revit\Addins\<đời>\` (không cần admin). `AddInId` cố định (ở trên), đổi thì Revit coi là
    add-in khác.
 9. **Phiên bản add-in** `0.0.1` (`Directory.Build.props`); dòng phiên bản đầy đủ có thêm mã commit (SDK tự thêm).
-10. **Bản build có kèm `.pdb`** để lỗi có số dòng; bộ cài giai đoạn 5 quyết có đóng gói hay không.
+10. **Bản build có kèm `.pdb`** để lỗi có số dòng; bộ cài giai đoạn 6 quyết có đóng gói hay không.
 11. **Tắt cảnh báo nền hết hạn hỗ trợ** (`CheckEolTargetFramework=false`): theo lịch của Microsoft mà tớ nhớ, .NET 8 hết
     hỗ trợ tháng 11/2026 (chưa kiểm lại hôm nay), nhưng Revit 2025, 2026 bắt buộc dùng .NET 8.
 12. **`global.json`**: SDK tối thiểu 10.0.100, cho dùng bản mới hơn (`latestMajor`).
@@ -207,8 +217,9 @@ dotnet test tests/ClaudeREVIT.Tests -c Release
 - Bản add-in xếp sẵn trong `out/Revit<đời>/`.
 - Trên Windows: `./build.ps1` (tham số `-RevitVersions 2025` để build một đời, `-SkipTests` bỏ test).
 - Kiểm biên dịch test đủ ba nền trên Mac: thêm `-p:AllTestFrameworks=true`.
-- Thăm dò cổng (Windows): `./tests/ClaudeREVIT.LoopbackProbe/run-as-standard-user.ps1 -OutDir out/_kiem-tra/loopback`
-  (cần quyền admin để tạo tài khoản tạm).
+- Thăm dò cổng bằng tài khoản thường: chỉ chạy trong CI (`run-as-standard-user.ps1 -CreateTemporaryUser`); ở máy khác
+  script từ chối, không tạo gì [sửa ở bước test]. Muốn thử nhanh bằng tài khoản đang dùng thì chạy
+  `dotnet run --project tests/ClaudeREVIT.LoopbackProbe -f net10.0`.
 
 ## Ghi chú cho giai đoạn sau
 
@@ -216,7 +227,8 @@ dotnet test tests/ClaudeREVIT.Tests -c Release
   model (`netstandard2.0`), hoặc chỉ test trên CI Windows.
 - Giai đoạn 3: chọn cách nghe HTTP theo kết quả câu hỏi (a). Chỗ Revit API khác nhau giữa các đời gom vào một file trong
   `Tools`, dùng hằng số `REVIT2024`…`REVIT2027` đã có.
-- Giai đoạn 5: `build.ps1` đã build bốn đời vào `out/`; thêm bước gọi `ISCC.exe`.
+- Giai đoạn 6 (bộ cài; trước khi thêm giai đoạn Skill vẽ là giai đoạn 5): `build.ps1` đã build bốn đời vào `out/`;
+  thêm bước gọi `ISCC.exe`.
 
 ## Thời gian
 

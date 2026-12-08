@@ -33,7 +33,7 @@ Revit
 - `Agent` và `Mcp` không dính Revit hay WPF: build một lần (`netstandard2.0`) dùng chung cho cả ba nền.
 - `Chat` (WPF) build ba nền một lần, dùng chung cho các đời cùng nền.
 - `Addin` và `Tools` tham chiếu Revit API nên build riêng cho từng đời.
-- Mỗi đời một bản add-in trong `out/Revit<đời>/`; bộ cài (giai đoạn 5) chép đúng bản vào từng đời Revit trên máy.
+- Mỗi đời một bản add-in trong `out/Revit<đời>/`; bộ cài (giai đoạn 6) chép đúng bản vào từng đời Revit trên máy.
 
 ## Kiểm tra
 
@@ -53,11 +53,12 @@ Revit
 
 | Giai đoạn | Nội dung | Trạng thái (08/12/2026) |
 | --- | --- | --- |
-| 0 | Nền móng: solution ba nền, add-in rỗng, CI | Đã làm, đã đẩy `rvt/gd0-nen-mong`; chờ thread test, chờ chủ dự án xem CI và thử tay |
+| 0 | Nền móng: solution ba nền, add-in rỗng, CI | Đã làm (`rvt/gd0-nen-mong`), đã test và sửa (`rvt/gd0-test`, xem `docs/ban-giao/gd0-test.md`); chờ chủ dự án xem CI và thử tay |
 | 1 | Khung add-in và khung chat | Chưa bắt đầu |
 | 2 | Kết nối Claude Code, đăng nhập, đăng xuất | Chưa bắt đầu |
 | 3 | MCP server nhúng và 13 lệnh | Chưa bắt đầu |
 | 4 | An toàn và hoàn tác | Chưa bắt đầu |
-| 5 | Bộ cài một file | Chưa bắt đầu |
-| 6 | Kiểm thử nghiệm thu | Chưa bắt đầu |
+| 5 | Skill vẽ | Chưa bắt đầu |
+| 6 | Bộ cài một file | Chưa bắt đầu |
+| 7 | Kiểm thử nghiệm thu | Chưa bắt đầu |
 | — | Test tổng thể và sửa một lượt | Chưa bắt đầu |

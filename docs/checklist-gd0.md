@@ -14,12 +14,17 @@ Máy cậu cài đời nào thì thử đời đó; mỗi nhóm thử ít nhất
 ## Bước 1. Xem kết quả CI và tải bản build
 
 1. Mở trang repo `Tieudao-dot/ClaudeREVIT` trên GitHub (đăng nhập bằng tài khoản `Tieudao-dot`), bấm tab **Actions**.
-2. Bấm vào lần chạy **CI** mới nhất của nhánh `rvt/gd0-nen-mong`.
+2. Bấm vào lần chạy **CI** mới nhất của nhánh `rvt/gd0-test` (bản đã qua bước test giai đoạn 0; luồng chính có thể
+   báo một nhánh mới hơn thì dùng nhánh đó). Lần chạy cũ hơn của nhánh `rvt/gd0-nen-mong` là bản trước khi sửa, không
+   dùng để thử.
 3. Nhìn biểu tượng cạnh tên lần chạy:
    - dấu tích xanh: build và test đạt, làm tiếp bước 4;
    - dấu X đỏ: bấm vào bước có dấu X, chụp màn hình phần chữ đỏ, gửi lại cho luồng chính. Vẫn tải bản build nếu có.
+   - Bước "Thử mở cổng 127.0.0.1 bằng tài khoản thường" có thể hiện dấu cảnh báo màu cam mà cả lần chạy vẫn xanh: bước
+     đó được phép hỏng, kết quả của nó nằm trong file ở bước 4 (mục "Gửi kết quả").
 4. Kéo xuống cuối trang, mục **Artifacts**, bấm `ClaudeREVIT-addin-…` để tải về một file `.zip`. Bản build được
-   giữ 14 ngày; quá hạn thì nhờ luồng chính chạy lại CI.
+   giữ 14 ngày. Quá hạn thì mở lại đúng lần chạy đó, bấm nút **Re-run jobs** → **Re-run all jobs** ở góc trên bên
+   phải; chạy xong sẽ có bản build mới để tải (luồng chính và các thread không tự bấm được nút này).
 5. **Trước khi giải nén:** bấm chuột phải vào file `.zip` → **Properties** → nếu có ô **Unblock** ở dưới cùng thì
    tích vào → **OK**. Bỏ bước này thì Windows có thể chặn file dll và Revit 2024 báo lỗi không nạp được.
 6. Giải nén. Bên trong có các thư mục `Revit2024`, `Revit2025`, `Revit2026`, `Revit2027` và thư mục `_kiem-tra`
@@ -42,7 +47,7 @@ Lưu ý: chép đúng thư mục theo đời. Bản `Revit2025` chép vào `Addi
 
 ## Bước 3. Mở Revit và kiểm
 
-1. Mở Revit. Revit có thể hiện hộp **Security - Unsigned Add-In** (add-in chưa ký số; giai đoạn 5 mới ký). Bấm
+1. Mở Revit. Revit có thể hiện hộp **Security - Unsigned Add-In** (add-in chưa ký số; giai đoạn 6, bộ cài, mới ký). Bấm
    **Always Load** (hoặc **Load Once**).
 2. Mở hoặc tạo một dự án bất kỳ (dự án mới từ template mặc định là đủ; không cần dùng dự án thật).
 3. **Phải thấy:** trên ribbon có tab **ClaudeREVIT**; trong tab có nhóm **ClaudeREVIT** và nút **Giới thiệu** (biểu
@@ -70,6 +75,10 @@ tin nhắn. Không có file đó thì ghi "không có file loopback-summary".
 
 - **Revit hiện hộp báo lỗi** khi mở hoặc khi bấm nút: chụp màn hình cả cửa sổ Revit kèm hộp lỗi. Nếu bấm vào hộp lỗi
   rồi nhấn **Ctrl+C** thì thường chép được chữ trong hộp; dán chữ đó kèm ảnh.
+- **Hộp lỗi nói không tìm thấy `ClaudeREVIT.Addin.dll`** (thường có chữ "cannot find" hoặc "could not be found"):
+  thường do chép lệch thư mục. Mở `…\Addins\<đời>\`: file `ClaudeREVIT.addin` và thư mục `ClaudeREVIT` phải nằm ngay
+  trong đó, không nằm trong một thư mục `Revit2025` chép theo. Chép lại cho đúng, mở lại Revit. Vẫn lỗi thì chụp màn
+  hình hộp lỗi và thư mục gửi lại.
 - **Không thấy tab ClaudeREVIT, không có hộp lỗi nào:** chụp màn hình thư mục `…\Addins\<đời>\` (để thấy đã chép
   những gì) và ghi rõ đời Revit, bản cập nhật (vd 2025.4).
 - **Cửa sổ Giới thiệu có dòng CẢNH BÁO:** bản build bị chép nhầm đời. Chép lại đúng thư mục theo bước 2.
