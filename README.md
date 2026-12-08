@@ -3,18 +3,20 @@
 Add-in cho Autodesk Revit: đưa khung chat vào trong Revit và dùng Claude Code đã đăng nhập trên máy để vẽ, chỉnh mô hình
 theo yêu cầu bằng lời. Hỗ trợ Revit 2024, 2025, 2026, 2027.
 
-**Trạng thái:** giai đoạn 0 (nền móng). Add-in mới có một tab và nút "Giới thiệu" để thử việc nạp vào Revit; chưa có
-khung chat. Chưa thử trên Revit thật. Kế hoạch: [`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng
-quan: [`docs/tong-quan.md`](docs/tong-quan.md).
+**Trạng thái:** giai đoạn 1 (khung add-in và khung chat). Tab ClaudeREVIT có nút **Chat** bật / tắt một khung chat neo
+bên phải Revit (dockable pane), theo giao diện sáng / tối của Revit; khung chat mới trả lời giả (lặp lại câu gõ), chưa
+nối Claude. Chưa thử trên Revit thật. Kế hoạch: [`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng
+quan: [`docs/tong-quan.md`](docs/tong-quan.md); bàn giao giai đoạn 1: [`docs/ban-giao/gd1.md`](docs/ban-giao/gd1.md).
 
 ## Cấu trúc
 
 ```
-src/ClaudeREVIT.Addin/   điểm vào add-in (IExternalApplication), ribbon, file ClaudeREVIT.addin
-src/ClaudeREVIT.Chat/    giao diện WPF (net48, net8.0-windows, net10.0-windows)
-src/ClaudeREVIT.Agent/   chạy claude.exe, đọc luồng JSON (netstandard2.0, dùng chung ba nền)
-src/ClaudeREVIT.Mcp/     MCP server HTTP nhúng (netstandard2.0, dùng chung ba nền)
-src/ClaudeREVIT.Tools/   các lệnh Revit API (build riêng cho từng đời Revit)
+src/ClaudeREVIT.Addin/            điểm vào add-in, ribbon, khung chat (dockable pane), đọc theme Revit, file .addin
+src/ClaudeREVIT.Chat/             giao diện WPF: khung chat, cửa sổ, kiểu nút / ô nhập (net48, net8.0-windows, net10.0-windows)
+src/ClaudeREVIT.Chat.Core/        view model, markdown, file theme RevitTheme.cs, chữ giao diện (netstandard2.0, không WPF)
+src/ClaudeREVIT.Agent/            lớp trung gian IChatBackend, trả lời giả; sau này chạy claude.exe (netstandard2.0)
+src/ClaudeREVIT.Mcp/              MCP server HTTP nhúng (netstandard2.0, dùng chung ba nền)
+src/ClaudeREVIT.Tools/            các lệnh Revit API (build riêng cho từng đời Revit)
 tests/ClaudeREVIT.Tests/          test phần không phụ thuộc Revit
 tests/ClaudeREVIT.LoopbackProbe/  chương trình thăm dò cổng 127.0.0.1 (giai đoạn 0)
 build/Revit.props, Revit.targets  đời Revit → nền build → phiên bản gói Revit API (một chỗ duy nhất)
@@ -40,7 +42,10 @@ Cần .NET SDK 10. Đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
 - Test: `dotnet test tests/ClaudeREVIT.Tests -c Release`. Trên Windows chạy net48, net8.0, net10.0; trên Mac/Linux chỉ
   net10.0 (thêm `-p:AllTestFrameworks=true` để kiểm biên dịch đủ ba nền).
 - Trên Windows: `./build.ps1` làm hết (kiểm file cấm, build bốn đời, test, kiểm `out/`).
-- Trên máy không phải Windows, cờ `EnableWindowsTargeting` tự bật; không cần thêm gì.
+- Trên máy không phải Windows, cờ `EnableWindowsTargeting` tự bật; không cần thêm gì. Phần WPF chỉ kiểm biên dịch;
+  view model, markdown và theme (`Chat.Core`) chạy test thật trên mọi máy.
+- Đổi màu, phông, cỡ chữ, khoảng cách của khung chat: sửa một file `src/ClaudeREVIT.Chat.Core/Theming/RevitTheme.cs`;
+  chữ giao diện ở `src/ClaudeREVIT.Chat.Core/ChatTexts.cs`. Test báo lỗi nếu XAML viết cứng các giá trị này.
 
 File thư viện Revit lấy từ gói NuGet cộng đồng `Nice3point.Revit.Api.RevitAPI` / `RevitAPIUI`, chỉ dùng lúc build;
 không có trong repo, không có trong thư mục build (build sẽ báo lỗi nếu lọt vào).
@@ -58,4 +63,5 @@ CI của GitHub và khi có cờ `-CreateTemporaryUser`; chạy ở máy khác n
 
 ## Thử trên Revit
 
-Xem [`docs/checklist-gd0.md`](docs/checklist-gd0.md).
+Xem [`docs/checklist-gd1.md`](docs/checklist-gd1.md) (bản build cũng có file này, tên `HUONG-DAN-THU.md`). Checklist
+giai đoạn 0: [`docs/checklist-gd0.md`](docs/checklist-gd0.md).

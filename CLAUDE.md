@@ -19,19 +19,21 @@ nhập trên máy để vẽ, chỉnh mô hình theo yêu cầu bằng lời.
 nền build; chỗ nào khác kế hoạch gốc thì theo bản rà soát). Thread
 không mở được link thì báo luồng chính để nhận nội dung trong tin giao việc.
 
-Cấu trúc (dựng ở giai đoạn 0, 08/12/2026; `installer/` thêm ở giai đoạn 5):
+Cấu trúc (dựng ở giai đoạn 0, 08/12/2026; `ClaudeREVIT.Chat.Core` thêm ở giai đoạn 1, 09/12/2026; `installer/` thêm
+ở giai đoạn 6):
 
 ```
-src/ClaudeREVIT.Addin/   điểm vào add-in, ribbon, đăng ký khung chat (build theo đời Revit)
-src/ClaudeREVIT.Chat/    giao diện WPF và view model của khung chat (net48; net8.0-windows; net10.0-windows)
-src/ClaudeREVIT.Agent/   chạy claude.exe, đọc luồng JSON, quản lý phiên (netstandard2.0, dùng chung ba nền)
-src/ClaudeREVIT.Mcp/     MCP server HTTP nhúng, danh mục lệnh (netstandard2.0, dùng chung ba nền)
-src/ClaudeREVIT.Tools/   các lệnh Revit API (build theo đời Revit)
-build/                   Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
-installer/               script Inno Setup
-tests/                   kiểm thử phần không phụ thuộc Revit (ClaudeREVIT.Tests), chương trình thăm dò cổng
-.github/workflows/       CI trên Windows
-docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
+src/ClaudeREVIT.Addin/      điểm vào add-in, ribbon, đăng ký khung chat, đọc theme Revit (build theo đời Revit)
+src/ClaudeREVIT.Chat/       giao diện WPF của khung chat và cửa sổ (net48; net8.0-windows; net10.0-windows)
+src/ClaudeREVIT.Chat.Core/  view model, markdown, file theme duy nhất, chữ giao diện (netstandard2.0, không WPF)
+src/ClaudeREVIT.Agent/      chạy claude.exe, đọc luồng JSON, quản lý phiên, lớp trung gian IChatBackend (netstandard2.0)
+src/ClaudeREVIT.Mcp/        MCP server HTTP nhúng, danh mục lệnh (netstandard2.0, dùng chung ba nền)
+src/ClaudeREVIT.Tools/      các lệnh Revit API (build theo đời Revit)
+build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
+installer/                  script Inno Setup
+tests/                      kiểm thử phần không phụ thuộc Revit (ClaudeREVIT.Tests), chương trình thăm dò cổng
+.github/workflows/          CI trên Windows
+docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
 ```
 
 ## Điểm chủ dự án đã chốt
@@ -343,7 +345,8 @@ Các giới hạn dưới đây cài trong mã add-in, không dựa vào việc 
 
 ## Build và test
 
-Cập nhật ở giai đoạn 0 (08/12/2026); chi tiết trong `docs/ban-giao/gd0.md`.
+Cập nhật ở giai đoạn 0 (08/12/2026) và giai đoạn 1 (09/12/2026); chi tiết trong `docs/ban-giao/gd0.md`,
+`docs/ban-giao/gd1.md`.
 
 - Add-in: build từng đời Revit bằng `-p:RevitVersion` (không dùng `-f`, vì 2025 và 2026 cùng nền nhưng khác gói Revit
   API): `dotnet build src/ClaudeREVIT.Addin -c Release -p:RevitVersion=2024` (net48), rồi `2025`, `2026`
@@ -352,9 +355,17 @@ Cập nhật ở giai đoạn 0 (08/12/2026); chi tiết trong `docs/ban-giao/gd
 - Bảng đời Revit → nền build → phiên bản gói `Nice3point.Revit.Api.*` chỉ nằm ở `build/Revit.props`.
 - Test phần không phụ thuộc Revit: `dotnet test tests/ClaudeREVIT.Tests -c Release` (Windows: net48, net8.0,
   net10.0; Mac/Linux: net10.0; thêm `-p:AllTestFrameworks=true` để kiểm biên dịch đủ ba nền).
-- `build.ps1` (Windows): kiểm file cấm, build bốn đời, chạy test, kiểm `out/`. Giai đoạn 5 thêm bước gọi `ISCC.exe`.
-- CI: `.github/workflows/ci.yml`, tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`) hoặc chạy
-  tay; không có chế độ phát hành; lưu `out/` thành artifact `ClaudeREVIT-addin-<commit>`. Kết quả do chủ dự án xem
+- Giao diện (giai đoạn 1): mọi màu, phông, cỡ chữ, khoảng cách ở `src/ClaudeREVIT.Chat.Core/Theming/RevitTheme.cs`,
+  chữ giao diện ở `src/ClaudeREVIT.Chat.Core/ChatTexts.cs`; `tests/ClaudeREVIT.Tests/UiHygieneTests.cs` báo lỗi nếu
+  XAML hay mã giao diện viết cứng màu / cỡ chữ / khoảng cách, hoặc gọi khoá theme không có thật. Revit API khác nhau
+  giữa các đời về giao diện gom ở `src/ClaudeREVIT.Addin/RevitUiCompat.cs`. Máy Mac không chạy được WPF: giao diện chỉ
+  kiểm biên dịch, phần lõi (`Chat.Core`) chạy test thật.
+- `build.ps1` (Windows): kiểm file cấm, build bốn đời, chạy test, kiểm `out/`. Giai đoạn 6 thêm bước gọi `ISCC.exe`.
+- CI: `.github/workflows/ci.yml`, tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`). File có
+  khai báo chạy tay (`workflow_dispatch`), nhưng theo tài liệu GitHub ("Manually running a workflow", đọc 09/12/2026)
+  nút chạy tay chỉ dùng được khi file workflow nằm trên nhánh mặc định; nhánh mặc định hiện là `rvt/quy-tac-lam-viec`,
+  chưa có `ci.yml` (kiểm 09/12/2026), nên muốn chạy lại thì bấm **Re-run jobs** trên một lần chạy cũ; không có chế độ
+  phát hành; lưu `out/` thành artifact `ClaudeREVIT-addin-<commit>`. Kết quả do chủ dự án xem
   trên trang Actions và báo lại (xem "Điểm chủ dự án đã chốt"); khi `gh` đã đăng nhập `Tieudao-dot` thì thread xem
   bằng `gh api`.
 - Máy Mac của chủ dự án (08/12/2026): có git, Node, Python và .NET SDK 10.0.403 (cài bằng Homebrew, chỉ có runtime

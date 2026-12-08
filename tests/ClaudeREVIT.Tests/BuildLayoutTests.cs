@@ -65,6 +65,33 @@ namespace ClaudeREVIT.Tests
         }
 
         [Fact]
+        public void ChatProjects_AreLayeredWithoutRevit()
+        {
+            // Giai đoạn 1: Chat (WPF) → Chat.Core (netstandard2.0) → Agent. Không tầng nào của khung chat dính Revit;
+            // chỉ Addin nối khung chat với Revit.
+            Assert.Equal(new[] { "ClaudeREVIT.Chat.Core" }, ProjectReferences("ClaudeREVIT.Chat"));
+            Assert.Equal(new[] { "ClaudeREVIT.Agent" }, ProjectReferences("ClaudeREVIT.Chat.Core"));
+            Assert.Contains("ClaudeREVIT.Chat", ProjectReferences("ClaudeREVIT.Addin"));
+            Assert.Contains("ClaudeREVIT.Chat.Core", ProjectReferences("ClaudeREVIT.Addin"));
+
+            string directoryProps = File.ReadAllText(RepoLayout.PathOf("Directory.Build.props"));
+            Assert.DoesNotContain("ClaudeREVIT.Chat", directoryProps);
+
+            string solution = File.ReadAllText(RepoLayout.PathOf("ClaudeREVIT.sln"));
+            Assert.Contains(@"src\ClaudeREVIT.Chat.Core\ClaudeREVIT.Chat.Core.csproj", solution);
+        }
+
+        [Fact]
+        public void BuildScript_CopiesCurrentChecklist()
+        {
+            string build = File.ReadAllText(RepoLayout.PathOf("build.ps1"));
+            Match match = Regex.Match(build, @"docs/(checklist-gd\d+\.md)");
+            Assert.True(match.Success, "build.ps1 phải chép checklist thử tay vào out/");
+            Assert.True(File.Exists(RepoLayout.PathOf("docs", match.Groups[1].Value)), "Không có " + match.Groups[1].Value);
+            Assert.Equal("checklist-gd1.md", match.Groups[1].Value);
+        }
+
+        [Fact]
         public void AddinManifest_AssemblyPath_MatchesPackageLayout()
         {
             XDocument manifest = XDocument.Load(RepoLayout.PathOf("src", "ClaudeREVIT.Addin", "ClaudeREVIT.addin"));
@@ -198,6 +225,15 @@ namespace ClaudeREVIT.Tests
                     }
                 }
             }
+        }
+
+        private static string[] ProjectReferences(string project)
+        {
+            return LoadProject(project)
+                .Descendants("ProjectReference")
+                .Select(r => Path.GetFileNameWithoutExtension(((string?)r.Attribute("Include") ?? string.Empty).Replace('\\', '/')))
+                .OrderBy(n => n, StringComparer.Ordinal)
+                .ToArray();
         }
 
         private static string ProjectPath(string project) => RepoLayout.PathOf("src", project, project + ".csproj");

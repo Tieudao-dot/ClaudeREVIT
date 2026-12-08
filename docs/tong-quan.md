@@ -1,6 +1,6 @@
 # Tổng quan ClaudeREVIT
 
-Cập nhật 08/12/2026 (giai đoạn 0). Luồng chính giữ bảng tiến độ ở cuối file này.
+Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1). Luồng chính giữ bảng tiến độ ở cuối file này.
 
 ## ClaudeREVIT là gì
 
@@ -13,9 +13,10 @@ tài khoản hay mật khẩu.
 
 ```
 Revit
- └─ ClaudeREVIT.Addin        điểm vào, ribbon, đăng ký khung chat
-     ├─ ClaudeREVIT.Chat     khung chat WPF (dockable pane)
-     ├─ ClaudeREVIT.Agent    chạy claude.exe -p, đọc luồng JSON
+ └─ ClaudeREVIT.Addin        điểm vào, ribbon, đăng ký khung chat, đọc theme sáng / tối của Revit
+     ├─ ClaudeREVIT.Chat     khung chat WPF (dockable pane), cửa sổ, kiểu nút / ô nhập
+     │   └─ ClaudeREVIT.Chat.Core   view model, markdown, file theme, chữ giao diện (không WPF, test được)
+     ├─ ClaudeREVIT.Agent    lớp trung gian IChatBackend (giai đoạn 1: trả lời giả); chạy claude.exe -p, đọc luồng JSON
      ├─ ClaudeREVIT.Mcp      MCP server HTTP trên 127.0.0.1, cổng ngẫu nhiên, mã Bearer mỗi phiên
      └─ ClaudeREVIT.Tools    13 lệnh Revit API (4 đọc, 9 ghi), chạy trên luồng chính của Revit
 ```
@@ -30,7 +31,7 @@ Revit
 | 2027 | .NET 10 | `net10.0-windows` | 2027.0.0 |
 
 - Bảng trên nằm ở một chỗ duy nhất: `build/Revit.props`. Chọn đời bằng `-p:RevitVersion=<đời>`.
-- `Agent` và `Mcp` không dính Revit hay WPF: build một lần (`netstandard2.0`) dùng chung cho cả ba nền.
+- `Agent`, `Mcp` và `Chat.Core` không dính Revit hay WPF: build một lần (`netstandard2.0`) dùng chung cho cả ba nền.
 - `Chat` (WPF) build ba nền một lần, dùng chung cho các đời cùng nền.
 - `Addin` và `Tools` tham chiếu Revit API nên build riêng cho từng đời.
 - Mỗi đời một bản add-in trong `out/Revit<đời>/`; bộ cài (giai đoạn 6) chép đúng bản vào từng đời Revit trên máy.
@@ -51,10 +52,10 @@ Revit
 
 ## Tiến độ
 
-| Giai đoạn | Nội dung | Trạng thái (08/12/2026) |
+| Giai đoạn | Nội dung | Trạng thái (09/12/2026) |
 | --- | --- | --- |
 | 0 | Nền móng: solution ba nền, add-in rỗng, CI | Đã làm (`rvt/gd0-nen-mong`), đã test và sửa (`rvt/gd0-test`, xem `docs/ban-giao/gd0-test.md`); chờ chủ dự án xem CI và thử tay |
-| 1 | Khung add-in và khung chat | Chưa bắt đầu |
+| 1 | Khung add-in và khung chat | Đã làm (`rvt/gd1-khung-chat`, xem `docs/ban-giao/gd1.md`); chờ bước test giai đoạn 1, chủ dự án xem CI và thử tay (`docs/checklist-gd1.md`) |
 | 2 | Kết nối Claude Code, đăng nhập, đăng xuất | Chưa bắt đầu |
 | 3 | MCP server nhúng và 13 lệnh | Chưa bắt đầu |
 | 4 | An toàn và hoàn tác | Chưa bắt đầu |

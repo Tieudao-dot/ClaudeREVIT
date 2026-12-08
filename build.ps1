@@ -75,7 +75,7 @@ if ($badOut.Count -gt 0) {
     throw "Forbidden files found in out/: $($badOut.FullName -join ', ')"
 }
 
-$readme = Join-Path $root 'docs/checklist-gd0.md'
+$readme = Join-Path $root 'docs/checklist-gd1.md'
 if (Test-Path $readme) {
     Copy-Item $readme (Join-Path $out 'HUONG-DAN-THU.md')
 }
