@@ -1,20 +1,47 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
-using System.Windows;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Autodesk.Revit.UI;
 using ClaudeREVIT.Addin.Commands;
+using ClaudeREVIT.Chat.Icons;
+using ClaudeREVIT.Chat.Theming;
 
 namespace ClaudeREVIT.Addin
 {
-    /// <summary>Tạo tab "ClaudeREVIT" và các nút trên ribbon.</summary>
-    internal static class RibbonSetup
+    /// <summary>
+    /// Tab "ClaudeREVIT" trên ribbon: nút lớn "Chat" ở đầu nhóm, nút "Giới thiệu" trong phần mở rộng của nhóm (mũi tên
+    /// nhỏ dưới tên nhóm), theo hướng dẫn ribbon của Autodesk. Biểu tượng có bản sáng / tối, đổi theo giao diện Revit.
+    /// </summary>
+    internal sealed class RibbonSetup : IDisposable
     {
         internal const string TabName = "ClaudeREVIT";
         internal const string PanelName = "ClaudeREVIT";
 
-        public static void Create(UIControlledApplication application)
+        private readonly List<(PushButton Button, Func<int, ThemeKind, BitmapSource> Icon)> _buttons =
+            new List<(PushButton, Func<int, ThemeKind, BitmapSource>)>();
+
+        private IDisposable? _themeSubscription;
+
+        private RibbonSetup()
+        {
+        }
+
+        public static RibbonSetup Create(UIControlledApplication application, ThemeState theme)
+        {
+            var ribbon = new RibbonSetup();
+            ribbon.Build(application, theme);
+            return ribbon;
+        }
+
+        public void Dispose()
+        {
+            _themeSubscription?.Dispose();
+            _themeSubscription = null;
+            _buttons.Clear();
+        }
+
+        private void Build(UIControlledApplication application, ThemeState theme)
         {
             try
             {
@@ -26,61 +53,59 @@ namespace ClaudeREVIT.Addin
             }
 
             RibbonPanel panel = application.CreateRibbonPanel(TabName, PanelName);
-
             string assemblyPath = Assembly.GetExecutingAssembly().Location;
-            var aboutButton = new PushButtonData(
-                "ClaudeREVIT.About",
-                "Giới thiệu",
-                assemblyPath,
-                typeof(AboutCommand).FullName)
-            {
-                ToolTip = "Kiểm tra ClaudeREVIT đã nạp đúng: hiện phiên bản add-in, đời Revit và nền .NET đang chạy.",
-            };
+            string availability = typeof(AlwaysAvailable).FullName!;
 
-            TrySetIcons(aboutButton);
-            panel.AddItem(aboutButton);
+            var chatData = new PushButtonData("ClaudeREVIT.Chat", "Chat", assemblyPath, typeof(ChatToggleCommand).FullName)
+            {
+                ToolTip = "Mở hoặc đóng khung chat ClaudeREVIT.",
+                LongDescription = "Khung chat nằm cạnh các bảng của Revit; kéo tiêu đề khung để neo, thả nổi hoặc gộp tab. "
+                    + "Bản này trả lời giả (lặp lại câu bạn gõ), chưa nối Claude.",
+                AvailabilityClassName = availability,
+            };
+            AddButton(panel.AddItem(chatData), RibbonIcons.Chat, theme.Current);
+
+            panel.AddSlideOut();
+
+            var aboutData = new PushButtonData("ClaudeREVIT.About", "Giới thiệu", assemblyPath, typeof(AboutCommand).FullName)
+            {
+                ToolTip = "Hiện phiên bản add-in, đời Revit và nền .NET đang chạy.",
+                AvailabilityClassName = availability,
+            };
+            AddButton(panel.AddItem(aboutData), RibbonIcons.About, theme.Current);
+
+            _themeSubscription = theme.Subscribe(UpdateIcons);
         }
 
-        /// <summary>
-        /// Vẽ biểu tượng bằng mã (không cần file ảnh). Lỗi vẽ thì bỏ qua: nút vẫn hiện chữ.
-        /// </summary>
-        private static void TrySetIcons(PushButtonData button)
+        private void AddButton(RibbonItem item, Func<int, ThemeKind, BitmapSource> icon, ThemeKind kind)
+        {
+            if (item is PushButton button)
+            {
+                _buttons.Add((button, icon));
+                SetIcons(button, icon, kind);
+            }
+        }
+
+        private void UpdateIcons(ThemeKind kind)
+        {
+            foreach (var (button, icon) in _buttons)
+            {
+                SetIcons(button, icon, kind);
+            }
+        }
+
+        /// <summary>Lỗi vẽ biểu tượng thì bỏ qua: nút vẫn hiện chữ, không chặn việc nạp add-in.</summary>
+        private static void SetIcons(PushButton button, Func<int, ThemeKind, BitmapSource> icon, ThemeKind kind)
         {
             try
             {
-                button.LargeImage = DrawIcon(32);
-                button.Image = DrawIcon(16);
+                button.LargeImage = icon(RibbonIcons.LargeSize, kind);
+                button.Image = icon(RibbonIcons.SmallSize, kind);
             }
             catch (Exception)
             {
-                // Không có biểu tượng thì nút chỉ hiện chữ; không chặn việc nạp add-in.
+                // Bỏ qua.
             }
-        }
-
-        private static BitmapSource DrawIcon(int size)
-        {
-            var visual = new DrawingVisual();
-            using (DrawingContext dc = visual.RenderOpen())
-            {
-                var background = new SolidColorBrush(Color.FromRgb(0xD9, 0x77, 0x57));
-                background.Freeze();
-                dc.DrawRoundedRectangle(background, null, new Rect(0, 0, size, size), size / 5.0, size / 5.0);
-
-                var text = new FormattedText(
-                    "C",
-                    System.Globalization.CultureInfo.InvariantCulture,
-                    FlowDirection.LeftToRight,
-                    new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
-                    size * 0.7,
-                    Brushes.White,
-                    1.0);
-                dc.DrawText(text, new Point((size - text.Width) / 2, (size - text.Height) / 2));
-            }
-
-            var bitmap = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
-            bitmap.Render(visual);
-            bitmap.Freeze();
-            return bitmap;
         }
     }
 }

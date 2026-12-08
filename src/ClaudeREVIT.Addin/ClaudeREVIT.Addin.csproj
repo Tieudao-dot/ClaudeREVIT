@@ -12,6 +12,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ClaudeREVIT.Chat\ClaudeREVIT.Chat.csproj" />
+    <ProjectReference Include="..\ClaudeREVIT.Chat.Core\ClaudeREVIT.Chat.Core.csproj" />
     <ProjectReference Include="..\ClaudeREVIT.Agent\ClaudeREVIT.Agent.csproj" />
     <ProjectReference Include="..\ClaudeREVIT.Mcp\ClaudeREVIT.Mcp.csproj" />
     <ProjectReference Include="..\ClaudeREVIT.Tools\ClaudeREVIT.Tools.csproj" />

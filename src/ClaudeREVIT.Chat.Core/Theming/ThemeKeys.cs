@@ -1,0 +1,79 @@
+namespace ClaudeREVIT.Chat.Theming
+{
+    /// <summary>
+    /// Tên khoá tài nguyên theme. XAML gọi bằng <c>{DynamicResource CR.…}</c> để đổi sáng / tối ngay lập tức.
+    /// Giá trị của từng khoá nằm trong <see cref="RevitTheme"/>.
+    /// </summary>
+    public static class ThemeKeys
+    {
+        public const string Prefix = "CR.";
+
+        // Màu (bản WPF đổi thành SolidColorBrush)
+        public const string PanelBackground = "CR.PanelBackground";
+        public const string ChromeBackground = "CR.ChromeBackground";
+        public const string Border = "CR.Border";
+        public const string Text = "CR.Text";
+        public const string TextSecondary = "CR.TextSecondary";
+        public const string TextDisabled = "CR.TextDisabled";
+        public const string TextError = "CR.TextError";
+        public const string UserMessageBackground = "CR.UserMessageBackground";
+        public const string CodeBackground = "CR.CodeBackground";
+        public const string CodeBorder = "CR.CodeBorder";
+        public const string InputBackground = "CR.InputBackground";
+        public const string InputBorder = "CR.InputBorder";
+        public const string FocusBorder = "CR.FocusBorder";
+        public const string Selection = "CR.Selection";
+        public const string ButtonBackground = "CR.ButtonBackground";
+        public const string ButtonBorder = "CR.ButtonBorder";
+        public const string ButtonHoverBackground = "CR.ButtonHoverBackground";
+        public const string ButtonPressedBackground = "CR.ButtonPressedBackground";
+        public const string ScrollTrack = "CR.ScrollTrack";
+        public const string ScrollThumb = "CR.ScrollThumb";
+        public const string ScrollThumbHover = "CR.ScrollThumbHover";
+        public const string IconStroke = "CR.IconStroke";
+        public const string IconFill = "CR.IconFill";
+        public const string IconDetail = "CR.IconDetail";
+
+        // Phông
+        public const string UiFont = "CR.UiFont";
+        public const string CodeFont = "CR.CodeFont";
+        public const string StrongFontWeight = "CR.StrongFontWeight";
+
+        // Cỡ chữ và kích thước (số)
+        public const string BodyFontSize = "CR.BodyFontSize";
+        public const string CodeFontSize = "CR.CodeFontSize";
+        public const string Heading1FontSize = "CR.Heading1FontSize";
+        public const string Heading2FontSize = "CR.Heading2FontSize";
+        public const string Heading3FontSize = "CR.Heading3FontSize";
+        public const string TitleFontSize = "CR.TitleFontSize";
+        public const string ScrollBarSize = "CR.ScrollBarSize";
+        public const string ButtonMinWidth = "CR.ButtonMinWidth";
+        public const string InputMinHeight = "CR.InputMinHeight";
+        public const string InputMaxHeight = "CR.InputMaxHeight";
+        public const string ListIndentPerLevel = "CR.ListIndentPerLevel";
+        public const string ListMarkerWidth = "CR.ListMarkerWidth";
+        public const string DialogDetailsMinHeight = "CR.DialogDetailsMinHeight";
+        public const string DialogWidth = "CR.DialogWidth";
+
+        // Khoảng cách (Thickness)
+        public const string BorderThickness = "CR.BorderThickness";
+        public const string TopBorderThickness = "CR.TopBorderThickness";
+        public const string BottomBorderThickness = "CR.BottomBorderThickness";
+        public const string ToolbarPadding = "CR.ToolbarPadding";
+        public const string MessagePadding = "CR.MessagePadding";
+        public const string MessageHeaderMargin = "CR.MessageHeaderMargin";
+        public const string BlockMargin = "CR.BlockMargin";
+        public const string CodePadding = "CR.CodePadding";
+        public const string InputAreaPadding = "CR.InputAreaPadding";
+        public const string InputPadding = "CR.InputPadding";
+        public const string InputPlaceholderMargin = "CR.InputPlaceholderMargin";
+        public const string ScrollThumbMargin = "CR.ScrollThumbMargin";
+        public const string ButtonPadding = "CR.ButtonPadding";
+        public const string ControlGap = "CR.ControlGap";
+        public const string StatusPadding = "CR.StatusPadding";
+        public const string SkillsPanelPadding = "CR.SkillsPanelPadding";
+        public const string DialogPadding = "CR.DialogPadding";
+        public const string DialogParagraphMargin = "CR.DialogParagraphMargin";
+        public const string DialogButtonsMargin = "CR.DialogButtonsMargin";
+    }
+}

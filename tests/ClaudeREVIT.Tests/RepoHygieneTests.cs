@@ -23,6 +23,7 @@ namespace ClaudeREVIT.Tests
         [Theory]
         [InlineData("src", "ClaudeREVIT.Addin", "ClaudeREVIT.Addin.csproj")]
         [InlineData("src", "ClaudeREVIT.Chat", "ClaudeREVIT.Chat.csproj")]
+        [InlineData("src", "ClaudeREVIT.Chat.Core", "ClaudeREVIT.Chat.Core.csproj")]
         [InlineData("src", "ClaudeREVIT.Agent", "ClaudeREVIT.Agent.csproj")]
         [InlineData("src", "ClaudeREVIT.Mcp", "ClaudeREVIT.Mcp.csproj")]
         [InlineData("src", "ClaudeREVIT.Tools", "ClaudeREVIT.Tools.csproj")]

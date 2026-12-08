@@ -1,19 +1,28 @@
 using System;
 using System.Windows;
+using ClaudeREVIT.Chat.Theming;
 
 namespace ClaudeREVIT.Chat.Views
 {
     /// <summary>
-    /// Cửa sổ WPF tối thiểu của giai đoạn 0: hiện thông tin chẩn đoán do add-in truyền vào.
-    /// Dùng để kiểm giao diện WPF build được cho cả ba nền và chạy được trong Revit.
+    /// Cửa sổ "Giới thiệu": hiện thông tin chẩn đoán do add-in truyền vào, theo bộ màu sáng / tối của Revit.
     /// </summary>
     public partial class AboutWindow : Window
     {
-        public AboutWindow(string heading, string details)
+        private readonly IDisposable _theme;
+
+        public AboutWindow(string heading, string details, ThemeState themeState)
         {
             InitializeComponent();
+            _theme = ThemeResources.Attach(this, themeState);
             HeadingText.Text = heading;
             DetailsBox.Text = details;
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            _theme.Dispose();
+            base.OnClosed(e);
         }
 
         private void OnCopyClick(object sender, RoutedEventArgs e)

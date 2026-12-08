@@ -1,34 +1,97 @@
 using System;
+using System.Collections.Generic;
 using Autodesk.Revit.UI;
 
 namespace ClaudeREVIT.Addin
 {
     /// <summary>
     /// Điểm vào của add-in: Revit gọi OnStartup khi khởi động (khai báo trong ClaudeREVIT.addin).
-    /// Giai đoạn 0 chỉ tạo tab và một nút trên ribbon để thử việc nạp add-in.
+    /// Tạo bộ màu theo giao diện Revit, đăng ký khung chat (dockable pane) và các nút trên ribbon.
+    /// Mỗi phần có try/catch riêng: một phần hỏng không làm hỏng phần khác, không exception nào ném ra Revit.
     /// </summary>
     public sealed class App : IExternalApplication
     {
+        private ThemeCoordinator? _theme;
+        private RibbonSetup? _ribbon;
+
         public Result OnStartup(UIControlledApplication application)
         {
+            var problems = new List<string>();
+
             try
             {
-                RibbonSetup.Create(application);
-                return Result.Succeeded;
+                _theme = new ThemeCoordinator(application);
+                AddinServices.Theme = _theme.State;
             }
             catch (Exception ex)
             {
-                // Không ném exception ra Revit; báo lỗi rõ để người dùng chụp gửi lại.
-                TaskDialog.Show(
-                    "ClaudeREVIT",
-                    "ClaudeREVIT không tạo được nút trên ribbon.\n\n" + ex.GetType().Name + ": " + ex.Message);
-                return Result.Failed;
+                // Không đọc được giao diện Revit: dùng bộ màu sáng mặc định, mọi thứ khác vẫn chạy.
+                problems.Add("Bộ màu sáng / tối: " + ex.GetType().Name + ": " + ex.Message);
             }
+
+            try
+            {
+                AddinServices.ChatPane = ChatPaneHost.Register(application, AddinServices.Theme);
+            }
+            catch (Exception ex)
+            {
+                // Nút Chat sẽ báo lỗi này khi bấm; không hiện hộp thoại lúc khởi động.
+                AddinServices.ChatPaneError = ex;
+            }
+
+            try
+            {
+                _ribbon = RibbonSetup.Create(application, AddinServices.Theme);
+            }
+            catch (Exception ex)
+            {
+                problems.Add("Nút trên ribbon: " + ex.GetType().Name + ": " + ex.Message);
+            }
+
+            if (problems.Count > 0)
+            {
+                TryShow("ClaudeREVIT gặp lỗi khi khởi động:\n\n" + string.Join("\n", problems) + "\n\nHãy chụp hộp thoại này gửi người hỗ trợ.");
+            }
+
+            // Trả Succeeded kể cả khi một phần lỗi (đã báo ở trên): phần còn lại vẫn dùng được, và Revit vẫn gọi
+            // OnShutdown để gỡ đăng ký sự kiện.
+            return Result.Succeeded;
         }
 
         public Result OnShutdown(UIControlledApplication application)
         {
+            // Gỡ mọi đăng ký sự kiện và huỷ câu trả lời đang chạy.
+            TryRun(() => _ribbon?.Dispose());
+            TryRun(() => AddinServices.ChatPane?.Dispose());
+            TryRun(() => _theme?.Dispose());
+            _ribbon = null;
+            _theme = null;
+            AddinServices.ChatPane = null;
             return Result.Succeeded;
+        }
+
+        private static void TryShow(string text)
+        {
+            try
+            {
+                TaskDialog.Show("ClaudeREVIT", text);
+            }
+            catch (Exception)
+            {
+                // Không hiện được hộp thoại: bỏ qua.
+            }
+        }
+
+        private static void TryRun(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception)
+            {
+                // Revit đang đóng: bỏ qua.
+            }
         }
     }
 }
