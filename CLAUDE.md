@@ -324,6 +324,7 @@ Repo chưa có mã; các lệnh dưới là dự kiến, thread dựng solution 
 | Thread | Session id | Phạm vi |
 | --- | --- | --- |
 | Luồng chính | `local_fd322b33-e484-43d3-95e4-d51e59f25ac7` (app desktop, máy Mac của chủ dự án) | Tổng quan, trao đổi với chủ dự án, điều phối sub-thread. Không tự làm việc kỹ thuật. Model: Fable. Mở 08/12/2026: clone repo, soạn file quy tắc này |
+| GĐ0 triển khai (`gd0-nen-mong`) | `local_f1597862-f73b-4c2b-8cf6-a87cdce83d8d` | Giai đoạn 0, nền móng. Nhánh `rvt/gd0-nen-mong`, thư mục `wt/gd0`, tách từ `734dec0`. Model: Opus 5.5, mức high. Mở 08/12/2026 |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.
