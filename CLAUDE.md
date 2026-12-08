@@ -1,0 +1,301 @@
+# ClaudeREVIT — quy tắc làm việc cho mọi thread
+
+Áp dụng từ 08/12/2026 cho mọi thread của dự án. ClaudeREVIT là một dự án riêng biệt, không liên quan tới repo nào khác.
+
+## Dự án
+
+Repo `Tieudao-dot/ClaudeREVIT`: add-in cho Autodesk Revit, đưa khung chat vào trong Revit và dùng Claude Code đã đăng
+nhập trên máy để vẽ, chỉnh mô hình theo yêu cầu bằng lời.
+
+- Add-in C# chạy trong Revit: khung chat WPF (dockable pane) + MCP server nhúng (HTTP trên `127.0.0.1`) cung cấp các
+  lệnh Revit API.
+- Claude Code (`claude.exe`) chạy nền cho mỗi tin nhắn; add-in đọc luồng JSON từ stdout. Chỉ Claude Code nói chuyện với
+  Anthropic.
+- Bộ cài Inno Setup: một file `ClaudeREVIT-Setup.exe`, cài theo từng người dùng, không cần quyền admin.
+
+Đọc trước: kế hoạch phát triển tại <https://claude.ai/artifact/WTZur2iA1WtvLDUrLkV8wh> (6 giai đoạn, bản v0.1), và bản rà soát kèm cách triển khai tại `docs/ke-hoach-trien-khai.md` (giai đoạn 0 đến 6, ba
+nền build; chỗ nào khác kế hoạch gốc thì theo bản rà soát). Thread
+không mở được link thì báo luồng chính để nhận nội dung trong tin giao việc.
+
+Cấu trúc dự kiến theo kế hoạch (repo còn trống lúc soạn file này, cập nhật khi có mã):
+
+```
+src/ClaudeREVIT.Addin/   điểm vào add-in, ribbon, đăng ký khung chat
+src/ClaudeREVIT.Chat/    giao diện WPF và view model của khung chat
+src/ClaudeREVIT.Agent/   chạy claude.exe, đọc luồng JSON, quản lý phiên
+src/ClaudeREVIT.Mcp/     MCP server HTTP nhúng, danh mục lệnh
+src/ClaudeREVIT.Tools/   các lệnh Revit API
+installer/               script Inno Setup
+tests/                   kiểm thử phần không phụ thuộc Revit
+docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
+```
+
+## Điểm chủ dự án đã chốt
+
+- **08/12/2026, đời Revit:** hỗ trợ cả hai nhóm, Revit 2024 trở về trước (nền .NET Framework 4.8) và Revit 2025 trở
+  lên (Revit 2025, 2026 trên .NET 8; Revit 2027 trên .NET 10, kiểm theo tài liệu Autodesk 08/12/2026). Một bộ mã, một file cài; bên trong file cài có bản add-in biên dịch riêng cho từng nền. Bộ cài tự dò
+  các đời Revit trên máy, hiện danh sách đã tích sẵn và chép đúng bản vào từng đời; khách không phải tự chọn bản.
+- **08/12/2026, các đời được hỗ trợ:** Revit 2024 đến 2027 (4 đời). Không hỗ trợ Revit 2023 trở về trước.
+- **08/12/2026, máy thử:** chủ dự án có máy Windows cài Revit để thử tay sau mỗi giai đoạn.
+- **08/12/2026, file thư viện Revit khi build:** dùng gói cộng đồng `Nice3point.Revit.Api.*` trên NuGet. Gói do bên
+  thứ ba đăng, không phải Autodesk; giấy phép MIT chỉ cho phần đóng gói, trang gói không nói gì về quyền phát lại file
+  của Autodesk. Chỉ tham chiếu lúc build; không commit và không đóng gói các file này.
+- **08/12/2026, repo riêng tư:** chuyển repo sang riêng tư trước lần đẩy đầu tiên. Chủ dự án tự đổi trong Settings của
+  repo.
+- **08/12/2026, dự án riêng biệt:** không đụng, không học theo repo nào khác (xem mục "Dự án riêng biệt").
+- **08/12/2026, cách triển khai:** mỗi giai đoạn một thread riêng; xong giai đoạn nào thì sub-thread dùng agent riêng
+  test lại giai đoạn đó; xong hết một lượt kế hoạch thì test tổng thể và sửa một lượt. Thread triển khai và thread test
+  dùng Opus 5.5 mức high; chỉ luồng chính dùng Fable (xem mục "Triển khai theo giai đoạn").
+- **08/12/2026, tài khoản:** khung chat có nút Đăng nhập và Đăng xuất. Chỉ tài khoản Claude trả phí mới dùng được (chủ
+  dự án nêu Pro / Max / Ultra; trang giá của Claude có đủ ba gói này và ghi gói Free không dùng được Claude
+  Code, kiểm 08/12/2026).
+
+## Điểm còn chờ chủ dự án chốt
+
+Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, báo luồng chính; không tự chốt.
+
+- Revit 2025 và 2026 có thể chuyển sang .NET 10 qua bản cập nhật của Autodesk (chưa đọc toàn văn thông báo): thử lại
+  hai đời này khi chúng cập nhật.
+- Dùng riêng hay phát hành cho người khác. Luồng chính đang hiểu là phát hành (vì có yêu cầu về gói tài khoản); chủ dự
+  án chưa xác nhận rõ.
+- Tên khi phát hành công khai ("ClaudeREVIT" ghép nhãn hiệu của Anthropic và Autodesk).
+- Đăng xuất: dùng chung phiên đăng nhập với Claude Code trên máy (đăng xuất trong Revit là đăng xuất cả máy) hay add-in
+  giữ phiên riêng (khách đăng nhập thêm một lần). Hỏi khi tới giai đoạn 2.
+- Tài khoản công ty (Team, Enterprise) và tài khoản trả theo lượng dùng (API key): cho dùng hay chặn.
+- Chính sách của Anthropic với sản phẩm chạy Claude Code (điều kiện và hệ quả ở mục 2.2 của
+  `docs/ke-hoach-trien-khai.md`): có chặn đăng nhập bằng API key không; đồng ý Điều khoản thương mại và hỏi Anthropic
+  trước khi phát hành rộng.
+- Máy Windows của chủ dự án đang cài những đời Revit nào (để biết thử tay được nền nào).
+- Quyền để thread chạy và xem CI sau khi repo riêng tư: tài khoản `gh` trên máy làm việc phải được mời vào repo.
+- Các con số trong kế hoạch mà khách sẽ gặp (ngưỡng 50 phần tử phải xác nhận, chờ 60 giây thì báo "Revit đang bận"…):
+  coi là số đề xuất, phải được duyệt theo quy tắc "Con số" bên dưới trước khi đưa vào code.
+- Chạy song song hai giai đoạn: chưa có lần cho phép nào ở dự án này.
+- Tên nhánh làm việc `rvt/<việc>`: luồng chính tự chọn 08/12/2026, đổi được.
+
+## Dự án riêng biệt (bắt buộc, chủ dự án chốt 08/12/2026)
+
+- ClaudeREVIT chỉ làm một việc: tích hợp Claude vào Autodesk Revit. Dự án không liên quan tới bất kỳ repo hay phần mềm
+  nào khác của chủ dự án.
+- Không đụng vào các repo đó: không đọc, không chép, không sửa, không push.
+- Không học theo các repo đó: không lấy mã, cấu trúc, cách làm hay tài liệu của chúng làm mẫu. Mã và tài liệu của
+  ClaudeREVIT viết mới theo kế hoạch phát triển của chính dự án này.
+- Không nhắn tin hay đánh thức thread của dự án khác. Chỉ dùng danh bạ ở cuối file này.
+- Không dùng máy chủ, secret hay tài nguyên nào của dự án khác.
+
+## Giao tiếp với chủ dự án
+
+- Trả lời tiếng Việt, gọi người dùng là "cậu", xưng "tớ". Ngắn gọn, đi thẳng vào kết quả; nội dung dài
+  (báo cáo, hướng dẫn) viết thành file.
+- Việc cần xác nhận: hỏi bằng AskUserQuestion có lựa chọn, tách khỏi phần báo trạng thái, mỗi lần một câu.
+- **Kiểm kỹ câu hỏi trước khi gửi cậu quyết định:**
+  - nói bằng ngôn ngữ thông thường, ít thuật ngữ kỹ thuật. Thuật ngữ nào buộc phải dùng thì giải thích ngắn bằng ví dụ
+    thực tế: cậu hoặc khách sẽ thấy gì, phải làm gì;
+  - nêu rõ vì sao phải quyết, và mỗi lựa chọn dẫn tới kết quả gì, tốn gì;
+  - câu hỏi đọc riêng vẫn hiểu; các lựa chọn rõ ràng, không chồng chéo; ghi lựa chọn đề xuất kèm lý do;
+  - đọc lại một lượt như người không biết code trước khi gửi. Cậu còn hỏi lại "là sao" nghĩa là câu hỏi chưa đạt:
+    giải thích lại đơn giản hơn rồi mới hỏi tiếp;
+  - sub-thread nêu điểm cần chốt cũng theo quy tắc này; luồng chính viết lại cho dễ hiểu trước khi hỏi cậu.
+- **Con số phải được cậu xác nhận trước khi làm:**
+  - mọi con số do thread chọn mà khách sẽ gặp hoặc làm đổi kết quả khách nhận được (chiều cao tường và bề dày sàn mặc
+    định, bước lưới trục, khoảng cách, góc, ngưỡng phải xác nhận, giới hạn số phần tử, thời gian chờ khách nhìn thấy,
+    giá…) phải hỏi cậu xác nhận **trước** khi đưa vào code hay tài liệu cho khách; không tự chốt rồi báo sau;
+  - sub-thread gom các số định dùng thành một danh sách (số nào, dùng ở đâu, khách sẽ thấy gì, vì sao đề xuất số đó) và
+    gửi luồng chính càng sớm càng tốt; trong lúc chờ thì làm tiếp phần không phụ thuộc số đó;
+  - luồng chính hỏi cậu bằng AskUserQuestion, mỗi nhóm số một câu, có số đề xuất kèm lý do; chuyển câu trả lời xuống
+    thread; số đã xác nhận ghi vào kế hoạch / bàn giao kèm ngày;
+  - còn số chưa được xác nhận thì thread chưa báo "xong" phần đó;
+  - không phải hỏi: số kỹ thuật bên trong mà khách không thấy và không làm đổi kết quả (dung sai tính toán, số trong
+    test). Các số này ghi trong bàn giao;
+  - **khi cậu đã dặn "cứ triển khai, không hỏi lại" cho một chuỗi việc:** không dừng chuỗi để hỏi. Thread dùng số đề
+    xuất, để mọi số ở một chỗ dễ đổi, và lập bảng "Con số chờ chủ dự án duyệt" trong bàn giao; luồng chính gom các bảng,
+    đưa cậu duyệt một lần ở báo cáo cuối chuỗi, trước khi báo "hoàn thành". Điểm cần chọn khác thì chọn cách rẻ, an
+    toàn, đổi lại được và ghi vào "Quyết định tự chọn" để cậu xem lại. Việc khó đảo ngược hoặc hướng ra ngoài (merge
+    `main`, phát hành…) vẫn phải hỏi. Chuỗi nào được dặn như vậy thì ghi vào file này kèm ngày; hiện chưa có chuỗi nào;
+  - tin giao việc và prompt mở thread mới ghi sẵn quy tắc này.
+- **Tác vụ đang chạy hiện ở thanh bên phải (task list):**
+  - luồng chính giữ trên thanh bên phải của thread chính mỗi việc đang chạy là 1 task: tên thread / giai đoạn + việc
+    (vd "Giai đoạn 1 › Test"), dòng trạng thái là bước hiện tại;
+  - cập nhật task mỗi khi nhận tin cập nhật / báo cáo; xong thì đánh dấu xong; việc đã lên lịch để "chờ"; việc chờ chủ
+    dự án (thử tay trên Revit…) là task riêng;
+  - sub-thread cũng hiện tác vụ của mình ở thanh bên phải của thread đó, kể cả tác vụ chạy nền (chờ CI).
+- Push noti khi xong một việc hoặc phải dừng chờ cậu quyết; không push cho từng bước nhỏ.
+- **Kiểm tra trước khi báo hoàn thành:**
+  - mỗi giai đoạn có thread triển khai và một sub-thread test dùng agent riêng; cuối một lượt kế hoạch có test tổng
+    thể và sửa một lượt (xem mục "Triển khai theo giai đoạn");
+  - thread chỉ báo "xong" sau khi chạy lại đủ test sau lần sửa cuối (và CI xanh, khi dự án đã có CI); báo cáo ghi rõ đã
+    kiểm gì và phần nào chưa kiểm được (vd chưa chạy trên Revit thật, chưa thử trên nhóm Revit cũ);
+  - luồng chính tự kiểm lại trước khi báo cậu: kết quả test trên đúng commit, nhánh đã push, file bộ cài tải được; rồi
+    mới báo "hoàn thành" kèm danh sách mục cậu thử tay.
+
+## Token và thời gian
+
+- Trước việc nặng (đọc nhiều file lớn, nhiều tác vụ con, chờ CI nhiều lần, xem nhiều ảnh): báo 1 dòng việc đó
+  tốn ở đâu + cách nhẹ hơn, chờ cậu duyệt.
+- Xong việc: ghi ngắn thời gian thực tế và phần tốn nhất. Không thấy số token chính xác thì nói rõ.
+- Chỉ 1 tác vụ chờ CI một lúc (chạy nền); không poll tay, không chạy trùng; không xem ảnh chụp trừ khi cần.
+
+## Triển khai theo giai đoạn (chủ dự án chốt 08/12/2026)
+
+- **Mỗi giai đoạn một thread riêng.** Kế hoạch chia thành các giai đoạn (bản hiện tại: 0 nền móng, 1 khung add-in và khung chat,
+  2 kết nối Claude Code, 3 MCP server và bộ lệnh vẽ, 4 an toàn và hoàn tác, 5 bộ cài, 6 kiểm thử). Mỗi giai đoạn làm ở
+  một thread triển khai riêng, trên nhánh riêng; không làm hai giai đoạn trong một thread.
+- **Xong giai đoạn nào, test lại giai đoạn đó bằng sub-thread dùng agent riêng.** Sub-thread test là một agent mới,
+  chưa viết phần nào của giai đoạn đó; nhánh tách từ commit cuối của thread triển khai. Nó rà mã, chạy và bổ sung test,
+  đối chiếu "Điều kiện xong" của giai đoạn trong kế hoạch, sửa lỗi tìm được rồi chạy lại đủ test. Thread triển khai
+  không tự test thay cho bước này.
+- Sub-thread test báo về thread giai đoạn (thread cha); thread giai đoạn tổng hợp rồi báo về luồng chính.
+- **Giai đoạn sau chỉ bắt đầu khi sub-thread test của giai đoạn trước báo xong**, và xuất phát từ commit cuối của bước
+  test đó.
+- **Xong hết một lượt kế hoạch thì test tổng thể và sửa một lượt.** Luồng chính mở một thread mới (agent chưa viết hay
+  test giai đoạn nào) test lại toàn bộ: các kịch bản nghiệm thu trong kế hoạch, chỗ giao nhau giữa các giai đoạn, build
+  đủ ba nền. Thread này ghi danh sách lỗi, sửa một lượt, rồi chạy lại đủ test. Lỗi còn lại sau lượt sửa ghi rõ trong
+  báo cáo để cậu quyết có làm thêm lượt nữa không. Luồng chính chỉ báo "hoàn thành" lượt kế hoạch sau bước này.
+- Giai đoạn 6 của kế hoạch (kiểm thử nghiệm thu) vẫn là một giai đoạn có thread riêng; bước test tổng thể làm sau cùng,
+  bằng agent khác.
+- Kế hoạch đổi hoặc có kế hoạch mới thì lặp lại đúng trình tự này.
+- **Chạy song song:** chỉ khi cậu đồng ý cho đúng cặp giai đoạn đó. Kế hoạch ghi giai đoạn 5 (bộ cài) có thể làm song
+  song sau giai đoạn 1; về kỹ thuật được, vẫn phải hỏi cậu. Hai thread song song sửa file dùng chung càng ít càng tốt;
+  xong thì thread kế tiếp gộp hai nhánh, gỡ chỗ chồng nhau, test xanh rồi mới làm việc của mình.
+- **Model cho từng loại thread:**
+  - luồng chính: Fable. **Chỉ duy nhất luồng chính dùng Fable;**
+  - mọi thread triển khai, sub-thread test và thread test tổng thể: Opus 5.5, mức suy luận (effort) high;
+  - agent phụ do các thread đó gọi ra cũng không dùng Fable;
+  - thread nào mở thread khác thì đặt đúng model và mức này lúc mở; mở xong kiểm lại, sai thì sửa trước khi giao việc.
+    Tin giao việc và prompt mở thread ghi sẵn dòng này;
+  - thread thấy mình đang chạy sai model hoặc sai mức thì dừng, báo luồng chính, không làm tiếp.
+
+## Vai trò luồng chính và giao việc cho sub-thread
+
+- **Luồng chính chỉ làm 3 việc:**
+  1. nắm tổng quan dự án (giữ file này, tài liệu tổng quan trong `docs/` và danh bạ thread đúng);
+  2. trao đổi với chủ dự án: báo trạng thái, hỏi các điểm cần chốt;
+  3. điều phối: giao việc cho sub-thread, theo dõi, tổng hợp báo cáo.
+- Luồng chính **không tự viết code, sửa bộ cài, CI hay chạy build / test**. Việc nào như vậy thì giao cho sub-thread
+  đúng phạm vi. Chưa có sub-thread nhận thì hỏi cậu mở thread mới, không tự làm thay.
+- **Công cụ nhắn tin giữa các thread** tùy nơi thread chạy: phiên cloud dùng `mcp__claude-code-remote__send_message` /
+  `create_session` / `get_session`; phiên trong app desktop dùng `SendMessage` tới session id,
+  `mcp__ccd_session__start_session` và `mcp__ccd_session_mgmt__get_session`. Thread không có công cụ nào thì báo cậu.
+- **Giao việc:** một tin `[Giao việc từ luồng chính] Chủ dự án yêu cầu: …`, đủ để sub-thread làm mà không phải hỏi
+  lại:
+  - việc cần làm và kết quả mong muốn ("xong" nghĩa là gì, theo "Điều kiện xong" của giai đoạn trong kế hoạch);
+  - các điểm cậu đã chốt (kèm ngày), điểm còn chờ chốt;
+  - nhánh, commit xuất phát, file liên quan, tài liệu bàn giao trong `docs/ban-giao/`;
+  - giới hạn: chi phí, số lượt CI, việc phải hỏi cậu trước;
+  - mức gấp;
+  - các quy tắc của file này mà thread cần (thread đang chạy đọc bản `CLAUDE.md` trên nhánh của nó, có thể là bản cũ).
+- **Cây thread:** theo mục "Triển khai theo giai đoạn": luồng chính → thread triển khai của từng giai đoạn → sub-thread
+  test của giai đoạn đó; cuối lượt kế hoạch là thread test tổng thể do luồng chính mở. Thread con nhận đủ context theo
+  mẫu giao việc ở trên.
+- **Sub-thread:**
+  - chỉ làm đúng tác vụ được giao, trên nhánh riêng của mình;
+  - gặp việc ngoài phạm vi thì báo về thread cha 1–2 dòng, không làm thay thread khác; chỉ mở thread con khi được giao;
+  - việc khó đảo ngược hoặc hướng ra ngoài (merge `main`, phát hành, đổi khóa, xóa dữ liệu, gửi gì ra ngoài) thì
+    báo về thread cha để chuyển lên luồng chính hỏi cậu trước;
+  - xong mốc lớn hoặc phải dừng chờ quyết: báo 3–6 dòng về thread cha, mở đầu `[Báo cáo từ thread <tên>]`:
+    việc đã xong, nhánh + commit, test / CI, việc chờ cậu, thời gian. Một lần mỗi mốc.
+- Điểm cần cậu chốt phát sinh ở sub-thread: báo ngược lên tới luồng chính, luồng chính hỏi cậu bằng
+  AskUserQuestion rồi chuyển câu trả lời xuống lại.
+- **Cập nhật tình hình về luồng chính:** để cậu xem tình hình mọi thread ở một chỗ là thread chính.
+  - Mọi sub-thread, kể cả thread con, gửi tin ngắn về luồng chính, mở đầu `[Cập nhật từ thread <tên>]`, 1–3 dòng: vừa
+    xong gì, nhánh + commit, việc tiếp theo, chi phí tới lúc đó (nếu xem được).
+  - Gửi ở các mốc: nhận việc và bắt đầu; viết / sửa xong, đã push; có kết quả test / CI; mở thread con (kèm session
+    id); xong việc. Bị chặn, gặp lỗi lớn hoặc phải chờ quyết thì gửi ngay.
+  - Không gửi cho từng bước nhỏ: ngoài lúc bị chặn, hai tin cách nhau ít nhất khoảng 30 phút.
+  - Luồng chính: mỗi tin cập nhật thì ghi 1–3 dòng tình hình trong thread chính, không push noti. Xong mỗi giai đoạn
+    thì cập nhật bảng tiến độ trong tài liệu tổng quan.
+- Mở thread triển khai cho một giai đoạn: khi cậu đồng ý bắt đầu giai đoạn đó. Sub-thread test của giai đoạn và thread
+  test tổng thể: mở theo mục "Triển khai theo giai đoạn", không phải hỏi lại. Đóng / lưu trữ thread: hỏi cậu. Thread mới
+  ghi vào danh bạ ở cuối file kèm model; thread con ghi kèm thread cha.
+- **Quyền chạy lệnh** nằm trong `.claude/settings.json` (`permissions.allow`), do **chủ dự án tự thêm**: thread không
+  được tự sửa file quyền. Nhánh mới phải tách từ nhánh đã có file đó thì thread mới dùng được quyền.
+- **Cách chạy lệnh git để ít bị từ chối:** `git add`, `git commit -m "…" -m "…"`, `git push -u origin <nhánh>` là ba
+  lần gọi riêng, dạng đơn giản; không gộp với tạo nhánh hay ghi file, không dùng heredoc hay `$(…)`; file tạo bằng công
+  cụ Write. Bị từ chối thì không thử lại, báo luồng chính ngay. Thread mới bị chặn commit / push thì giao việc đó cho
+  thread đã lưu được, không để hai thread làm trùng.
+
+## Git và phát hành
+
+- Mỗi thread làm trên nhánh riêng `rvt/<việc>` (vd `rvt/gd1-khung-chat`, `rvt/gd1-test`). Không merge / push vào
+  `main`, không tạo PR, không tạo tag hay bản phát hành, không chạy CI ở chế độ phát hành khi cậu chưa đồng ý rõ ràng.
+- Không bỏ / tắt test để test hay CI xanh. Luôn cập nhật `README.md` và tài liệu trong `docs/` cùng với thay đổi.
+- Không đưa tên hay ID model vào commit, PR, code. Dòng ghi công trong commit: `Co-Authored-By: Claude
+  <noreply@anthropic.com>` (không kèm tên model). Tên model chỉ được ghi ở mục "Triển khai theo giai đoạn" của file
+  này và trong tin giao việc.
+- Gộp vào `main` khi cậu đồng ý phát hành: một commit gọn (squash); lịch sử chi tiết xem ở các nhánh làm việc. Không
+  viết lại lịch sử các nhánh làm việc.
+- **Repo phải ở chế độ riêng tư** (chốt 08/12/2026). Không đẩy gì lên khi repo còn công khai: thread thấy repo công
+  khai thì dừng, báo luồng chính. Đổi repo sang công khai là việc của chủ dự án.
+
+## Bí mật và dữ liệu
+
+- Không bao giờ commit chứng thư ký số (`*.pfx`, `*.pem`), mật khẩu của nó, hay file cấu hình đã điền khóa.
+- Không đưa key, SECRET, khóa riêng, email chủ dự án vào commit, chat, prompt, tin chuyển việc hay báo cáo.
+- Không mở / in file chứa khóa; dùng lệnh kín.
+- Không commit file của Autodesk (`RevitAPI.dll`, `RevitAPIUI.dll`, family, template có bản quyền) và không đóng gói
+  file của Claude Code vào bộ cài: đó là phần mềm của bên khác.
+- Không commit, không gửi đi đâu file `.rvt` hay dữ liệu dự án thật của khách. Thử trên dự án mới tạo từ template mặc
+  định hoặc file mẫu tự dựng.
+- Nhật ký của add-in không ghi thông tin đăng nhập. Add-in không giữ tài khoản, mật khẩu hay token của Claude.
+
+## Quy tắc kỹ thuật khi làm với Revit
+
+Các giới hạn dưới đây cài trong mã add-in, không dựa vào việc Claude tự giác tuân theo. Đổi điểm nào thì hỏi cậu trước.
+
+- **Luồng chính của Revit:** Revit API chỉ được gọi trên luồng chính. Lệnh đến từ MCP server (luồng nền) phải vào hàng
+  đợi và chạy qua `ExternalEvent`; không gọi Revit API từ luồng nền, kể cả lệnh đọc.
+- **Transaction và hoàn tác:** mỗi lệnh ghi là một `Transaction` tên `ClaudeREVIT: <tên lệnh>`, tức một bước Ctrl+Z.
+  Lệnh vẽ nhận danh sách (nhiều tường, nhiều trục một lần) để một yêu cầu không tạo hàng chục bước hoàn tác. Lỗi giữa
+  chừng thì rollback, không để mô hình dở dang.
+- **Đơn vị:** lệnh nhận chiều dài bằng milimét, đổi sang đơn vị nội bộ của Revit bằng `UnitUtils.ConvertToInternalUnits`;
+  không tự nhân chia hệ số trong code. Mô tả lệnh ghi rõ đơn vị; lệnh trả về kích thước thực đã tạo để Claude tự kiểm.
+- **Không treo Revit:** cảnh báo của Revit xử lý bằng `IFailuresPreprocessor`, không để hộp thoại chặn luồng; nội dung
+  cảnh báo gửi về cho Claude. Lệnh chờ quá hạn (Revit đang mở hộp thoại, người dùng đang trong lệnh khác) thì trả lỗi
+  "Revit đang bận", không chờ vô hạn.
+- **Xác nhận trước khi phá:** lệnh xóa và lệnh sửa nhiều phần tử một lần hiện hộp xác nhận trong Revit; người dùng từ
+  chối thì lệnh trả lỗi về cho Claude và mô hình không đổi.
+- **Từ chối ghi và nêu lý do** khi tài liệu chỉ đọc, đang ở family editor, hoặc phần tử trong tài liệu workshared đang
+  do người khác giữ. Không có tài liệu nào mở thì lệnh trả lỗi rõ, không ném exception ra Revit.
+- **Không có lệnh chạy mã tùy ý** (C#, Python, macro) trong Revit.
+- **MCP server:** chỉ nghe trên `127.0.0.1`, cổng trống chọn ngẫu nhiên, đòi mã Bearer sinh mới mỗi phiên Revit, tắt khi
+  Revit đóng.
+- **Chạy Claude Code:** tắt công cụ có sẵn (`--tools ""`), chỉ nạp MCP server của ClaudeREVIT (`--mcp-config` +
+  `--strict-mcp-config`), chỉ cho phép `mcp__clauderevit__*`, `--permission-mode dontAsk`, không dùng `--bare`. Thư mục
+  làm việc là thư mục trống riêng trong `%LocalAppData%\ClaudeREVIT\`, không trỏ vào thư mục dự án của người dùng. Đăng
+  nhập / đăng xuất chỉ gọi lệnh của chính Claude Code; add-in không tự dựng màn hình đăng nhập.
+- **Claude Code thay đổi theo bản cập nhật:** trước khi viết phần gọi `claude`, kiểm lại cờ và định dạng JSON trong tài
+  liệu Claude Code hiện hành, không viết theo trí nhớ; bỏ qua trường JSON không nhận ra; ghi phiên bản đã thử vào bàn
+  giao.
+- **Ba nền, một bộ mã:** mã phải build được cho .NET Framework 4.8 (Revit 2024), .NET 8 (Revit 2025,
+  2026) và .NET 10 (Revit 2027). Không dùng thứ chỉ có ở một nền trong phần mã chung; chỗ Revit API khác nhau giữa các
+  đời gom về một nơi, không rải `#if` khắp code. Thay đổi nào cũng build đủ ba nền trước khi báo xong.
+- **Thư viện ngoài:** giữ ở mức tối thiểu vì dễ xung đột với assembly Revit hoặc add-in khác đã nạp. Thêm thư viện mới
+  thì ghi lý do trong bàn giao.
+- **Tách phần test được:** các project Agent, Mcp và phần lõi của Tools không tham chiếu WPF hay Revit UI, để unit test
+  chạy không cần mở Revit.
+- **Lệnh cho Claude đọc:** mỗi lệnh có JSON Schema đầu vào rõ ràng và mô tả ngắn bằng tiếng Anh. Lỗi trả về là văn bản
+  cụ thể, kèm gợi ý sửa (vd liệt kê các loại tường có sẵn) để Claude tự gọi lại. Chữ trên giao diện cho khách là tiếng
+  Việt.
+- **Thử trên Revit thật:** chỉ làm được trên Windows có Revit. Thread không có Revit phải ghi rõ "chưa chạy trên Revit
+  thật" trong báo cáo, và viết checklist thử tay cho cậu vào `docs/checklist-gd<N>.md` (bấm gì, gõ gì, phải thấy gì).
+
+## Build và test
+
+Repo chưa có mã; các lệnh dưới là dự kiến, thread dựng solution cập nhật lại mục này.
+
+- Add-in: build từng nền riêng, xóa `obj` / `bin` giữa các lần: `dotnet build src/ClaudeREVIT.Addin -f net48 -c
+  Release`, rồi `-f net8.0-windows`, rồi `-f net10.0-windows` (trên máy không phải Windows thêm `-p:EnableWindowsTargeting=true`).
+- Test phần không phụ thuộc Revit: `dotnet test tests/ClaudeREVIT.Tests`.
+- Bộ cài: `build.ps1` build Release cho từng đời Revit rồi gọi `ISCC.exe`; chỉ chạy được trên Windows.
+- CI: chưa có. Khi có, chạy và xem CI bằng `gh api` dạng REST; không chạy ở chế độ phát hành.
+- Máy Mac của chủ dự án (08/12/2026): có git, Node, Python; chưa có .NET SDK; không chạy được Revit, Visual Studio,
+  Inno Setup. Đẩy code qua remote `git@github.com-Tieudao:Tieudao-dot/ClaudeREVIT.git`; tài khoản `gh` trên máy này chưa
+  được mời vào repo, nên chưa chạy hay xem được CI.
+
+## Danh bạ thread (cập nhật khi thêm thread)
+
+| Thread | Session id | Phạm vi |
+| --- | --- | --- |
+| Luồng chính | `local_fd322b33-e484-43d3-95e4-d51e59f25ac7` (app desktop, máy Mac của chủ dự án) | Tổng quan, trao đổi với chủ dự án, điều phối sub-thread. Không tự làm việc kỹ thuật. Model: Fable. Mở 08/12/2026: clone repo, soạn file quy tắc này |
+
+Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
+test luôn là agent mới, chưa viết phần được test.
