@@ -388,8 +388,12 @@ Sheet và Apps Script của cậu làm máy chủ kích hoạt; add-in chỉ tin
   nguyên: không chèn giai đoạn, không thêm việc cho giai đoạn nào.
 - **Hệ quả đã báo cậu:** bản v0.1 không có khóa thiết bị; khi làm phần này phải sửa lại bộ cài (trang báo dữ liệu, báo
   gỡ cài đặt) và màn hình lần chạy đầu.
-- **Trước khi mở bước này:** cậu duyệt 17 điểm cần chốt và 24 con số ở mục 6, 7 của `docs/quan-ly-thiet-bi/ke-hoach.md`.
-  Lời dặn "triển khai hết plan" không gồm phần này, nên tớ hỏi lại chứ không tự dùng số đề xuất.
+- **Đã duyệt (cậu chọn "Làm theo đề xuất" ngày 09/12/2026):** 17 điểm và 24 con số ở mục 6, 7 của
+  `docs/quan-ly-thiet-bi/ke-hoach.md` theo phương án đề xuất, trừ thứ tự vẫn là sau cả chuỗi. Lần này làm mức 1 (máy
+  chủ, phần trong add-in, phần trong bộ cài, hướng dẫn cho cậu); mức 2 (skill đẩy từ Sheet, email tuần, thống kê, bản
+  thử theo máy) làm ở bản sau.
+- **Chạy ở đâu:** phiên cloud làm tiếp ngay sau test tổng thể, gồm một bước triển khai và một bước test bằng agent
+  riêng; báo cáo tổng quan viết sau cùng và gồm cả phần này.
 - Cách chia việc dự kiến (theo kế hoạch của thread nghiên cứu): máy chủ Apps Script và Sheet; phần trong add-in; phần
   trong bộ cài; hướng dẫn cho cậu dựng Sheet; phần skill đẩy từ Sheet làm ở mức sau. Mỗi phần vẫn theo trình tự triển
   khai rồi test bằng agent riêng.
@@ -410,7 +414,7 @@ Sheet và Apps Script của cậu làm máy chủ kích hoạt; add-in chỉ tin
 | 10 | Tên khi phát hành (**cậu đặt AIchatREVIT ngày 09/12/2026**; còn chữ "REVIT" của Autodesk cần xem lại), đồng ý Điều khoản thương mại, hỏi Anthropic | Trước khi phát hành công khai | Mục 2.2 |
 | 11 | Có cho giai đoạn 6 (bộ cài) chạy song song không | Sau giai đoạn 1 | Rút ngắn thời gian; đổi lại phải gộp hai nhánh |
 | 12 | Xác nhận cách tớ hiểu "Skill vẽ" và "kiểu Revit" (mục 2.5). **Skill vẽ: đã xác nhận 08/12/2026.** Còn lại: duyệt skill mẫu; xem khung chat trên Revit thật ở giao diện sáng và tối rồi báo chỗ lạc kiểu | Giai đoạn 1 (giao diện), giai đoạn 5 (skill) | Hai yêu cầu này cậu dặn 08/12/2026, tớ tự diễn giải chi tiết; riêng giao diện thì chỉ cậu kiểm được bằng mắt |
-| 13 | Duyệt 17 điểm cần chốt và 24 con số của phần quản lý thiết bị (`docs/quan-ly-thiet-bi/ke-hoach.md` mục 6, 7, nhánh `rvt/quan-ly-thiet-bi`) | Trước bước quản lý thiết bị, tức sau test tổng thể | Cậu chọn 09/12/2026 làm phần này sau cả chuỗi; các điểm và con số này chưa nằm trong lời dặn "triển khai hết plan" |
+| 13 | Duyệt 17 điểm cần chốt và 24 con số của phần quản lý thiết bị (`docs/quan-ly-thiet-bi/ke-hoach.md` mục 6, 7, nhánh `rvt/quan-ly-thiet-bi`). **Đã duyệt 09/12/2026: làm theo đề xuất.** Còn lại các việc chỉ cậu làm được ở mục 4 của tài liệu đó (tài khoản Google, Sheet, khóa, triển khai web app, repo phát hành) | Trước bước quản lý thiết bị, tức sau test tổng thể | Cậu chọn 09/12/2026 làm phần này sau cả chuỗi |
 
 ## 6. Thời gian
 

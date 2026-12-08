@@ -87,7 +87,19 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   không thêm việc cho các giai đoạn đang có. Quản lý thiết bị làm sau khi test tổng thể xong; khi đó sửa lại bộ cài và
   màn hình lần chạy đầu. Bản v0.1 không có khóa thiết bị. 17 điểm cần chốt và 24 con số trong
   `docs/quan-ly-thiet-bi/ke-hoach.md` chưa được duyệt, và lời dặn "triển khai hết plan" không gồm phần này: luồng chính
-  hỏi chủ dự án các điểm và con số đó trước khi mở bước quản lý thiết bị.
+  hỏi chủ dự án các điểm và con số đó trước khi mở bước quản lý thiết bị. (Đã duyệt cùng ngày, xem điểm kế tiếp.)
+- **09/12/2026, duyệt quản lý thiết bị theo đề xuất:** luồng chính hỏi cách xử lý 17 điểm và 24 con số, chủ dự án chọn
+  "Làm theo đề xuất", cùng lời dặn "triển khai hoàn thành hết plan đi. khi nào xong gửi báo cáo tổng quan cho tớ". Từ
+  đây:
+  - 17 điểm Đ1–Đ17 ở mục 7 của `docs/quan-ly-thiet-bi/ke-hoach.md` chốt theo phương án đề xuất, **trừ Đ4**: thứ tự vẫn
+    là "Sau cả chuỗi" chủ dự án đã chọn trước (câu hỏi luồng chính đưa ra ghi rõ "làm sau chuỗi"); phần máy chủ không
+    làm song song.
+  - 24 con số ở mục 6 dùng cột "Đề xuất"; vẫn để ở một chỗ dễ đổi trong mã.
+  - Phạm vi lần này là **mức 1** (Đ3 làm dần): phần A máy chủ Apps Script và Sheet, B phần trong add-in, C phần trong bộ
+    cài, E hướng dẫn chủ dự án dựng Sheet. Mức 2 (phần D skill đẩy từ Sheet, email tuần, thống kê, bản thử theo máy,
+    hỏi Claude về bản mới) làm ở bản sau.
+  - Quản lý thiết bị thành một phần của "hết plan": báo cáo tổng quan viết sau khi phần này xong và test xong. Cách
+    chạy ở mục "Chạy chuỗi trên cloud", quy tắc riêng ở mục "Quản lý thiết bị".
 - **09/12/2026, tên dự án AIchatREVIT:** chủ dự án dặn "Đổi tên dự án thành AIchatREVIT". Từ đây tên sản phẩm là
   AIchatREVIT (viết đúng kiểu chữ này) ở mọi chỗ khách thấy và trong mã: tab ribbon, tiêu đề khung chat, tên solution,
   project, namespace, assembly, file `.addin`, thư mục dữ liệu, tên MCP server (`aichatrevit`), tên `Transaction`, tên
@@ -150,6 +162,8 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
 - Các con số trong kế hoạch mà khách sẽ gặp (ngưỡng 50 phần tử phải xác nhận, chờ 60 giây thì báo "Revit đang bận"…):
   coi là số đề xuất, phải được duyệt theo quy tắc "Con số" bên dưới trước khi đưa vào code.
 - Chạy song song hai giai đoạn: chưa có lần cho phép nào ở dự án này.
+- Quản lý thiết bị: các việc chỉ chủ dự án làm được (mục 4 của `docs/quan-ly-thiet-bi/ke-hoach.md`), hỏi Anthropic
+  trước khi bán theo thời hạn, hỏi người hiểu luật về dữ liệu cá nhân trước khi phát hành rộng.
 - Tên nhánh làm việc `rvt/<việc>`: luồng chính tự chọn 08/12/2026, đổi được.
 
 ## Dự án riêng biệt (bắt buộc, chủ dự án chốt 08/12/2026)
@@ -286,11 +300,46 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
 - **Tiến độ:** luồng điều phối giữ `docs/ban-giao/chuoi-cloud.md` (bước, nhánh, commit, kết quả build và test, việc
   còn lại) và cập nhật, đẩy sau mỗi bước. Bị ngắt thì đọc lại file này rồi làm tiếp từ đúng bước dở. Agent con dừng
   giữa chừng thì mở agent mới cho đúng bước đó, dặn đọc mục "Tiến độ" trong bàn giao của bước.
-- **Kết thúc:** viết `docs/bao-cao-tong-quan.md` (đã làm gì, cấu trúc, cách cài và dùng, kết quả test từng bước, phần
-  chưa kiểm được, gom mọi bảng "Con số chờ chủ dự án duyệt" và "Quyết định tự chọn", checklist thử tay, việc còn lại),
-  rồi báo tin cuối mở đầu `CHUOI XONG`.
+- **Quản lý thiết bị mức 1 (thêm 09/12/2026, chủ dự án duyệt):** sau bước test tổng thể và sửa một lượt, trước báo cáo
+  tổng quan, chuỗi làm thêm hai bước, thêm vào bảng tiến độ:
+  - **Triển khai** trên nhánh `rvt/qltb-muc-1`, tách từ commit cuối của test tổng thể. Lấy tài liệu bằng
+    `git checkout origin/rvt/quan-ly-thiet-bi -- docs/quan-ly-thiet-bi docs/ban-giao/qltb-nghien-cuu.md` (không merge
+    cả nhánh đó: nó tách từ bản quy tắc cũ). Làm phần A, B, C, E của `docs/quan-ly-thiet-bi/ke-hoach.md` theo các chốt
+    ở điểm "09/12/2026, duyệt quản lý thiết bị theo đề xuất" và mục "Quản lý thiết bị" bên dưới; sửa các chỗ đã làm ở
+    giai đoạn trước theo bảng "Phần phải sửa ở các giai đoạn đang có" (mục 3 của bản kế hoạch, phần mức 1); đổi tên
+    ClaudeREVIT sang AIchatREVIT trong hai tài liệu lấy về và thêm chúng vào danh sách kiểm của test chặn tên cũ.
+  - **Test** bằng agent khác trên nhánh `rvt/qltb-test`: ngoài phần quản lý thiết bị, chạy lại toàn bộ test và build
+    bốn đời để chắc phần mới không làm hỏng phần cũ.
+- **Kết thúc:** sau bước test quản lý thiết bị, viết `docs/bao-cao-tong-quan.md` (đã làm gì, cấu trúc, cách cài và dùng,
+  kết quả test từng bước, phần chưa kiểm được, gom mọi bảng "Con số chờ chủ dự án duyệt" và "Quyết định tự chọn",
+  checklist thử tay, việc chỉ chủ dự án làm được, việc còn lại), rồi báo tin cuối mở đầu `CHUOI XONG`.
 - **Luồng chính trên máy Mac:** phiên cloud không tự báo về. Khi chủ dự án hỏi tình hình, luồng chính `git fetch` rồi
   đọc `docs/ban-giao/chuoi-cloud.md` trên nhánh mới nhất; không mở agent con làm trùng bước của cloud.
+
+## Quản lý thiết bị (chủ dự án duyệt 09/12/2026)
+
+Áp dụng cho mọi thread làm phần quản lý thiết bị. Chi tiết chức năng ở `docs/quan-ly-thiet-bi/spec.md` và `ke-hoach.md`.
+
+- **Thành phần:** máy chủ quản lý thiết bị là Google Sheet và Apps Script của chủ dự án, riêng cho AIchatREVIT, không
+  dùng chung với sản phẩm khác (Đ1). Tên Sheet "AIchatREVIT — Quản lý thiết bị". Mã máy chủ nằm ở `server/apps-script/`;
+  mã phía add-in ở project mới `src/AIchatREVIT.Device/` (cập nhật khối "Cấu trúc thư mục" khi tạo).
+- **Bí mật:** khóa riêng RSA và chuỗi bí mật của key chỉ nằm trong Script Properties của Apps Script và bản sao ngoại
+  tuyến của chủ dự án; không vào repo, chat, nhật ký, bàn giao. Thread không sinh, không đọc khóa riêng thật; chỉ viết
+  sẵn lệnh để chủ dự án tự chạy. Khóa thử trong test sinh lúc chạy, không lưu. Mã add-in để chỗ điền khóa công khai và
+  link web app; chưa có giá trị thật thì add-in coi như chưa nối máy chủ và báo rõ, không chặn khách oan.
+- **Kỹ thuật:** add-in chỉ tin dữ liệu có chữ ký số đúng; không gửi gì về tài khoản Claude lên máy chủ quản lý, chỉ số
+  phiên bản Claude Code (Đ6); hỏi máy chủ không được chặn luồng khởi động của Revit; chữ từ máy chủ (tin nhắn, thông
+  báo) không đưa vào lời gửi Claude; link tải do add-in tự ghép, không lấy nguyên văn từ máy chủ.
+- **Hành vi đã chốt:** một máy là một máy tính, đời Revit ghi cột riêng (Đ5); có key (Đ8); máy bị khóa giữa lượt thì
+  cho lượt đang chạy xong rồi mới khóa (Đ10); máy mới chưa đặt hạn dùng vĩnh viễn (Đ12); máy bị khóa vẫn Đăng xuất
+  Claude được (Đ16); gửi yêu cầu kích hoạt và nhập key trong khung chat, bộ cài chỉ có trang báo dữ liệu kèm ô "Tôi
+  đồng ý" và báo gỡ cài đặt (Đ7, Đ17); tên tài khoản Windows ghi nguyên văn và báo rõ cho khách (Đ7); skill do chủ dự án
+  đẩy xuống phải để khách xem rồi mới bật (Đ9, mức 2).
+- **Tải bản cài:** chưa có repo phát hành công khai thì không hiện nút Tải về, chỉ báo có bản mới; chủ dự án tự gửi
+  file (Đ2). Repo phát hành tạo sau khi chốt tên (Đ15), do chủ dự án làm.
+- **Không làm thay chủ dự án:** tài khoản Google, tạo Sheet, tạo và dán khóa, triển khai web app, repo phát hành, token
+  GitHub, hỏi Anthropic về bán theo thời hạn (Đ14), hỏi người hiểu luật về dữ liệu cá nhân (Đ7). Các việc này vào báo
+  cáo tổng quan, mục việc của chủ dự án.
 
 ## Vai trò luồng chính và giao việc cho sub-thread
 
