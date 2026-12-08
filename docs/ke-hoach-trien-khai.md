@@ -12,10 +12,12 @@ Autodesk đọc ngày 08/12/2026. Chỗ nào tớ chưa kiểm được thì ghi
   chứ không phải .NET 8, nên bộ cài phải chứa **ba** bản add-in thay vì hai.
 - Chính sách của Anthropic cho phép cách đăng nhập kế hoạch chọn, kèm điều kiện. Một điều kiện đụng tới yêu cầu "chỉ
   tài khoản trả phí" và tên "ClaudeREVIT" (mục 2.2).
-- Triển khai thành 7 giai đoạn (0 đến 6) rồi một lượt test tổng thể và sửa. Mỗi giai đoạn một thread, có sub-thread
+- Triển khai thành 8 giai đoạn (0 đến 7) rồi một lượt test tổng thể và sửa. Mỗi giai đoạn một thread, có sub-thread
   test riêng (mục 3 và 4).
+- Bổ sung 08/12/2026 theo lời cậu (mục 2.5): tính năng thêm / tạo **Skill vẽ** (giai đoạn 5, mới) và khung chat **theo
+  kiểu giao diện của Revit** (giai đoạn 1). Bộ cài lùi thành giai đoạn 6, kiểm thử nghiệm thu thành giai đoạn 7.
 - Hỗ trợ Revit 2024 đến 2027 (chốt 08/12/2026); cậu có máy Windows cài Revit để thử tay.
-- Có 11 việc cần cậu quyết hoặc chuẩn bị (mục 5). Trong 5 việc phải có trước giai đoạn 0, đã chốt 4 và repo đã
+- Có 12 việc cần cậu quyết hoặc chuẩn bị (mục 5). Trong 5 việc phải có trước giai đoạn 0, đã chốt 4 và repo đã
   chuyển riêng tư; bước đăng nhập `gh` bằng `Tieudao-dot` cậu chọn tạm bỏ qua (08/12/2026), nên kết quả
   build trên GitHub do cậu xem ở trang Actions rồi báo lại.
 
@@ -85,6 +87,36 @@ Hệ quả cho ClaudeREVIT:
 Kiến trúc tổng thể; 13 lệnh; mọi chiều dài nhập bằng milimét; các giới hạn an toàn cài trong mã add-in; hộp xác nhận
 trước khi xóa; 8 kịch bản nghiệm thu; bộ cài theo từng người dùng, không cần quyền admin; bộ cài không chứa Claude Code.
 
+### 2.5. Yêu cầu bổ sung ngày 08/12/2026
+
+Cậu dặn: "thêm tính năng cho plugin là có thể thêm / tạo Skill vẽ. về khung chat UI phải tương thích phù hợp với style
+của Revit". Hai việc này không có trong kế hoạch gốc. Dưới đây là cách tớ hiểu. Phần Skill vẽ cậu đã xác nhận ngày
+08/12/2026 ("Đúng rồi"); phần giao diện chờ cậu xem trên Revit thật.
+
+**Skill vẽ** (làm ở giai đoạn 5):
+
+- Một skill vẽ là một bài hướng dẫn có tên, viết bằng lời, dặn Claude cách vẽ một loại việc. Ví dụ skill "Nhà phố": lưới
+  trục thế nào, mấy tầng, cao bao nhiêu, tường bao loại gì, theo quy ước của công ty cậu.
+- Mỗi skill là một thư mục có file `SKILL.md`: tên, mô tả "dùng khi nào", rồi nội dung hướng dẫn. Đây là định dạng skill
+  của Claude, nên skill viết cho ClaudeREVIT chép sang nơi khác dùng được và ngược lại.
+- **Thêm:** chọn một skill có sẵn (thư mục, file `.md` hoặc file nén) để đưa vào add-in.
+- **Tạo:** điền mẫu ngay trong khung chat, hoặc bấm "lưu cách vẽ vừa rồi thành skill" để Claude soạn nháp cho cậu sửa.
+- **Dùng:** Claude tự chọn skill hợp với yêu cầu; cậu cũng gọi đích danh được. Khung chat báo đang dùng skill nào.
+- Skill chỉ là chữ. Add-in không chạy script kèm theo skill, và skill không bỏ qua được bước xác nhận hay giới hạn an
+  toàn nào.
+- Chưa làm ở bản này (đề xuất): skill đi kèm từng file dự án Revit, kho skill dùng chung trên mạng.
+
+**Khung chat theo kiểu Revit** (làm ở giai đoạn 1, các giai đoạn sau giữ theo):
+
+- Khung chat trông như một bảng có sẵn của Revit. Chuẩn so sánh: đặt cạnh bảng Properties và Project Browser mà không
+  lạc kiểu (phông chữ, cỡ chữ, màu nền, viền, nút, thanh cuộn).
+- Theo giao diện sáng / tối của Revit, đổi theo ngay khi cậu đổi trong Revit. Revit 2024 trở lên có giao diện tối (theo
+  trí nhớ của tớ, chưa kiểm tài liệu; thread giai đoạn 1 tra và ghi nguồn).
+- Neo, thả nổi, gộp tab được như các bảng khác của Revit. Nút trên ribbon dùng biểu tượng đúng cỡ và kiểu của ribbon.
+- Không dùng màu thương hiệu riêng hay kiểu dáng trang web.
+- Phần này thread không tự kiểm được vì máy làm việc không có Revit: thread làm theo hướng dẫn giao diện của Autodesk,
+  còn đúng kiểu hay chưa thì cậu xem trên Revit thật rồi báo, thread chỉnh theo.
+
 ## 3. Cách triển khai
 
 Theo mục "Triển khai theo giai đoạn" của `CLAUDE.md`:
@@ -93,12 +125,14 @@ Theo mục "Triển khai theo giai đoạn" của `CLAUDE.md`:
 - Xong giai đoạn nào thì một sub-thread dùng agent mới (Opus 5.5 mức high) test lại giai đoạn đó trên nhánh
   `rvt/gd<N>-test`, sửa lỗi tìm được, chạy lại đủ test.
 - Giai đoạn sau xuất phát từ commit cuối của bước test giai đoạn trước.
-- Xong giai đoạn 6 thì một thread mới test tổng thể, ghi lỗi, sửa một lượt, chạy lại đủ test.
+- Xong giai đoạn 7 thì một thread mới test tổng thể, ghi lỗi, sửa một lượt, chạy lại đủ test.
 - Luồng chính (Fable) chỉ điều phối, hỏi cậu và báo cáo. Luồng chính mở mọi thread, kể cả thread test; thread test báo
   thẳng về luồng chính.
 - Mỗi thread làm trong thư mục riêng (git worktree) cạnh thư mục repo, trên nhánh của nó.
+- Quy tắc và kế hoạch đổi giữa chừng thì luồng chính sửa trên nhánh `rvt/quy-tac-lam-viec` và gộp vào nhánh của thread
+  mới trước khi giao việc.
 
-**Chạy liền cả chuỗi (cậu dặn 08/12/2026: "triển khai hết plan đi").** Giai đoạn 0 → 6 và test tổng thể chạy nối nhau,
+**Chạy liền cả chuỗi (cậu dặn 08/12/2026: "triển khai hết plan đi").** Giai đoạn 0 → 7 và test tổng thể chạy nối nhau,
 không dừng để hỏi:
 
 - Con số khách sẽ gặp: dùng số đề xuất, gom vào bảng "Con số chờ chủ dự án duyệt"; cậu duyệt một lần ở báo cáo cuối.
@@ -121,7 +155,7 @@ Ba tầng kiểm tra, vì máy Mac không chạy được Revit:
    thấy gì. Giai đoạn chỉ được coi là xong hẳn sau khi cậu thử đạt; trong lúc chạy liền cả chuỗi, bước này không chặn
    giai đoạn kế tiếp.
 
-Thứ tự: 0 → 1 → 2 → 3 → 4 → 5 → 6 → test tổng thể. Kế hoạch gốc cho giai đoạn 5 (bộ cài) chạy song song sau giai đoạn
+Thứ tự: 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7 → test tổng thể. Kế hoạch gốc cho bộ cài (nay là giai đoạn 6) chạy song song sau giai đoạn
 1; theo quy tắc thì phải có cậu đồng ý, nên mặc định làm tuần tự.
 
 ## 4. Các giai đoạn
@@ -156,12 +190,24 @@ Mục tiêu: khung chat mở được trong Revit và lặp lại câu người 
 - Giao diện: danh sách tin nhắn, ô nhập nhiều dòng (Enter gửi, Shift+Enter xuống dòng), nút Gửi đổi thành Dừng khi
   đang chạy, dòng trạng thái.
 - Hiển thị markdown cơ bản: đoạn văn, danh sách, mã.
+- **Giao diện theo kiểu Revit** (bổ sung 08/12/2026, mục 2.5):
+  - tra hướng dẫn giao diện cho add-in của Autodesk và API đọc giao diện sáng / tối của Revit trên cả bốn đời hỗ trợ;
+    ghi nguồn vào bàn giao;
+  - hai bộ màu sáng và tối, tự chọn theo Revit lúc mở và đổi ngay khi người dùng đổi giao diện trong Revit;
+  - phông chữ, cỡ chữ, khoảng cách, kiểu nút, ô nhập, thanh cuộn làm theo các bảng có sẵn của Revit; không màu thương
+    hiệu riêng;
+  - màu, phông, cỡ chữ gom về một file theme để chỉnh nhanh sau khi cậu xem trên Revit thật;
+  - khung chat neo, thả nổi, gộp tab được như bảng của Revit; chữ không vỡ khi Windows phóng to 125%, 150%, 200%;
+  - nút trên ribbon có biểu tượng cỡ lớn và cỡ nhỏ đúng kiểu ribbon của Revit;
+  - chừa sẵn chỗ trong khung chat cho mục "Skill vẽ" của giai đoạn 5.
 
 Điều kiện xong: trên mỗi nhóm Revit, bấm nút thì khung chat hiện; gõ một câu thấy câu đó hiện lại; đóng mở Revit không
-báo lỗi.
+báo lỗi. Đặt cạnh bảng Properties ở cả giao diện sáng và tối, cậu xem và đồng ý là khung chat không lạc kiểu; đổi sáng /
+tối trong Revit thì khung chat đổi theo ngay.
 
 Sub-thread test kiểm: view model có test tự động; khung chat không tham chiếu thứ chỉ có ở một nền; đóng mở nhiều lần
-không rò tài nguyên.
+không rò tài nguyên; không còn màu hay cỡ chữ viết cứng ngoài file theme; việc chọn bộ màu theo giao diện Revit có test
+tự động; nguồn tra cứu về giao diện có ghi trong bàn giao.
 
 ### Giai đoạn 2: Kết nối Claude Code, đăng nhập và đăng xuất
 
@@ -232,7 +278,43 @@ khác tên); nhật ký không lộ gì nhạy cảm.
 Phải chốt trước: ngưỡng số phần tử phải xác nhận (kế hoạch gốc đề xuất 50), thời gian chờ (đề xuất 60 giây), lời văn
 màn hình lần chạy đầu.
 
-### Giai đoạn 5: Bộ cài một file
+### Giai đoạn 5: Skill vẽ (thêm 08/12/2026)
+
+Mục tiêu: người dùng thêm skill có sẵn hoặc tự tạo skill vẽ, và Claude trong Revit vẽ theo đúng skill đó. Cách hiểu về
+skill ở mục 2.5.
+
+- **Nơi lưu:** thư mục skill riêng của add-in theo từng người dùng Windows, dùng chung cho mọi đời Revit trên máy
+  (đề xuất `%AppData%\ClaudeREVIT\skills\<tên>\SKILL.md`). Tách hẳn khỏi thư mục skill riêng của Claude Code trên máy.
+- **Mục "Skill vẽ" trong khung chat:** danh sách skill (tên, mô tả, bật / tắt), các nút Thêm, Tạo mới, Sửa, Xóa, Xuất.
+  Giao diện theo đúng kiểu Revit như khung chat.
+- **Thêm:** chọn thư mục có `SKILL.md`, file `.md` hoặc file nén. Add-in kiểm định dạng, hiện nội dung cho người dùng
+  đọc; skill thêm từ ngoài mặc định tắt cho tới khi người dùng bật.
+- **Tạo:** (1) điền mẫu gồm tên, mô tả "dùng khi nào", nội dung hướng dẫn; (2) "Lưu cách vẽ vừa rồi thành skill":
+  Claude soạn nháp từ cuộc trò chuyện, người dùng xem, sửa rồi mới lưu.
+- **Dùng:** Claude tự chọn skill hợp yêu cầu; người dùng gọi đích danh bằng cách gõ `/` để hiện danh sách. Khung chat
+  hiện dòng "đang dùng skill …".
+- **Đưa skill tới Claude:** đề xuất add-in tự làm qua MCP server nhúng: Claude nhận danh sách tên và mô tả, cần skill
+  nào thì gọi một lệnh đọc để lấy nội dung. Lý do: kế hoạch đang tắt hết công cụ có sẵn của Claude Code, và add-in không
+  nên phụ thuộc thư mục skill riêng của khách. Thread tra tài liệu Claude Code về skill khi chạy nền trước khi chốt, ghi
+  nguồn; lưu ý danh sách skill đổi giữa cuộc trò chuyện phải có hiệu lực ngay (xem dòng 7 bảng 2.1).
+- **An toàn:** skill chỉ là chữ; script hay file thực thi kèm theo thì không chạy, có báo cho người dùng. Skill không
+  nới được giới hạn nào của giai đoạn 4. Giải nén file nén không được ghi ra ngoài thư mục skill.
+- **Skill mẫu:** vài skill mẫu đi kèm để người dùng nhìn mà viết theo (đề xuất hai skill: "Lưới trục và tầng", "Tường
+  bao và sàn theo lưới trục").
+- Hướng dẫn một trang "Viết skill vẽ thế nào" bằng tiếng Việt cho người dùng cuối.
+
+Điều kiện xong: tạo skill "Nhà phố" bằng mẫu, gõ "vẽ nhà phố 5 x 20 m" thì Claude vẽ theo đúng các bước trong skill và
+khung chat báo đang dùng skill đó; thêm một skill từ file do máy khác xuất ra thì dùng được; tắt skill thì Claude không
+dùng nữa; skill có câu "xóa không cần hỏi" vẫn làm hiện hộp xác nhận; trên mỗi nhóm Revit.
+
+Sub-thread test kiểm: đọc và ghi `SKILL.md` có test tự động (file hỏng, thiếu tên, tên trùng, tên có ký tự lạ, file nén
+có đường dẫn thoát ra ngoài thư mục); script kèm skill không bao giờ được chạy; skill không vượt được giới hạn của giai
+đoạn 4; add-in không đọc, không ghi thư mục skill riêng của Claude Code.
+
+Phải chốt trước (chạy liền cả chuỗi thì dùng đề xuất, cậu duyệt sau): cách hiểu ở mục 2.5; danh sách skill mẫu; giới
+hạn số skill và độ dài một skill; có làm skill đi kèm từng file dự án Revit không (đề xuất: chưa làm ở bản này).
+
+### Giai đoạn 6: Bộ cài một file
 
 Mục tiêu: một file `ClaudeREVIT-Setup.exe` cài được trên máy chỉ có Revit.
 
@@ -240,6 +322,7 @@ Mục tiêu: một file `ClaudeREVIT-Setup.exe` cài được trên máy chỉ c
 - Bộ cài dò các đời Revit trên máy, hiện danh sách đã tích sẵn, chép đúng bản vào thư mục add-in của từng đời.
 - Kiểm Claude Code; chưa có thì hiện trang đề nghị cài bằng trình cài chính thức của Anthropic, cho bỏ qua.
 - Gỡ cài đặt chỉ xóa file của add-in, không đụng Claude Code.
+- Cài kèm các skill mẫu của giai đoạn 5. Cài đè và gỡ cài đặt không xóa skill người dùng tự thêm hoặc tự tạo (đề xuất).
 - Ký số file `.dll` và file cài (cần chứng thư, xem mục 5).
 - Trang hướng dẫn một màn hình cho người dùng cuối; câu mô tả "chạy Claude Code" viết đúng quy định về tên.
 
@@ -249,17 +332,22 @@ có hai đời Revit khác nhóm thì cả hai đều dùng được.
 Sub-thread test kiểm: cài, cài đè, gỡ, cài lại; không cần quyền admin; không file nào của Autodesk hay Claude Code nằm
 trong bộ cài.
 
-### Giai đoạn 6: Kiểm thử nghiệm thu
+### Giai đoạn 7: Kiểm thử nghiệm thu
 
-Mục tiêu: 8 kịch bản của kế hoạch gốc đạt trên máy sạch, với dự án mới tạo từ template mặc định, trên mỗi nhóm Revit.
+Mục tiêu: 8 kịch bản của kế hoạch gốc đạt trên máy sạch, với dự án mới tạo từ template mặc định, trên mỗi nhóm Revit;
+thêm kịch bản cho Skill vẽ và cho giao diện theo kiểu Revit.
 
 - Checklist nghiệm thu đầy đủ cho cậu: 8 kịch bản, kèm kết quả phải thấy.
+- Kịch bản Skill vẽ: tạo, thêm từ file, dùng, tắt, xóa; skill dặn làm việc nguy hiểm vẫn bị chặn.
+- Kịch bản giao diện: so khung chat và mục Skill vẽ với bảng Properties ở giao diện sáng và tối, ở mức phóng to 100% và
+  150%.
 - Thử các tình huống lỗi: chưa cài Claude Code, chưa đăng nhập, mất mạng giữa chừng, hết hạn mức, Revit đang mở hộp
   thoại, không có tài liệu nào mở.
 - Thử gỡ cài đặt: Revit mở lại không còn nút và không báo lỗi.
 - Bổ sung test tự động cho các lỗi tìm thấy.
 
-Điều kiện xong: cả 8 kịch bản đạt trên một đời Revit của mỗi nhóm; mọi lỗi tìm thấy đã sửa hoặc được cậu đồng ý để lại.
+Điều kiện xong: cả 8 kịch bản cùng các kịch bản Skill vẽ và giao diện đạt trên một đời Revit của mỗi nhóm; mọi lỗi tìm
+thấy đã sửa hoặc được cậu đồng ý để lại.
 
 ### Test tổng thể và sửa một lượt
 
@@ -278,10 +366,11 @@ quyết có làm thêm lượt nữa không. Sau bước này luồng chính m�
 | 5 | Quyền cho thread: đăng nhập `gh` bằng tài khoản `Tieudao-dot` trên máy làm việc để chạy và xem CI (chốt 08/12/2026: dùng thẳng tài khoản này, không mời tài khoản khác); file quyền `.claude/settings.json` nếu thread bị chặn lưu và đẩy mã | Giai đoạn 0 | Đẩy mã đã dùng khoá SSH của `Tieudao-dot`; riêng `gh` còn đăng nhập tài khoản khác nên chưa thấy repo. File quyền theo quy tắc do cậu tự thêm |
 | 6 | Có chặn đăng nhập bằng API key, Team, Enterprise không | Giai đoạn 2 | Tớ đề xuất không chặn, lý do ở mục 2.2 |
 | 7 | Đăng xuất chung phiên với Claude Code trên máy hay phiên riêng | Giai đoạn 2 | Chung: tiện, nhưng đăng xuất trong Revit là đăng xuất cả máy. Riêng: khách đăng nhập thêm một lần |
-| 8 | Duyệt các con số khách sẽ gặp | Giai đoạn 3 và 4 | Quy tắc "Con số" trong `CLAUDE.md` |
-| 9 | Chứng thư ký số | Giai đoạn 5 | Không ký thì Windows và Revit hiện cảnh báo khi cài và khi nạp. Mua chứng thư cần thời gian chờ |
+| 8 | Duyệt các con số khách sẽ gặp | Giai đoạn 3, 4 và 5 | Quy tắc "Con số" trong `CLAUDE.md` |
+| 9 | Chứng thư ký số | Giai đoạn 6 | Không ký thì Windows và Revit hiện cảnh báo khi cài và khi nạp. Mua chứng thư cần thời gian chờ |
 | 10 | Tên khi phát hành, đồng ý Điều khoản thương mại, hỏi Anthropic | Trước khi phát hành công khai | Mục 2.2 |
-| 11 | Có cho giai đoạn 5 chạy song song không | Sau giai đoạn 1 | Rút ngắn thời gian; đổi lại phải gộp hai nhánh |
+| 11 | Có cho giai đoạn 6 (bộ cài) chạy song song không | Sau giai đoạn 1 | Rút ngắn thời gian; đổi lại phải gộp hai nhánh |
+| 12 | Xác nhận cách tớ hiểu "Skill vẽ" và "kiểu Revit" (mục 2.5). **Skill vẽ: đã xác nhận 08/12/2026.** Còn lại: duyệt skill mẫu; xem khung chat trên Revit thật ở giao diện sáng và tối rồi báo chỗ lạc kiểu | Giai đoạn 1 (giao diện), giai đoạn 5 (skill) | Hai yêu cầu này cậu dặn 08/12/2026, tớ tự diễn giải chi tiết; riêng giao diện thì chỉ cậu kiểm được bằng mắt |
 
 ## 6. Thời gian
 
