@@ -8,12 +8,14 @@ Repo `Tieudao-dot/ClaudeREVIT`: add-in cho Autodesk Revit, đưa khung chat vào
 nhập trên máy để vẽ, chỉnh mô hình theo yêu cầu bằng lời.
 
 - Add-in C# chạy trong Revit: khung chat WPF (dockable pane) + MCP server nhúng (HTTP trên `127.0.0.1`) cung cấp các
-  lệnh Revit API.
+  lệnh Revit API. Khung chat trông như một bảng có sẵn của Revit, theo giao diện sáng / tối của Revit.
+- Skill vẽ: người dùng thêm skill có sẵn hoặc tự tạo skill (bài hướng dẫn vẽ có tên, file `SKILL.md`) để Claude vẽ
+  theo. Add-in tự giữ thư mục skill của mình.
 - Claude Code (`claude.exe`) chạy nền cho mỗi tin nhắn; add-in đọc luồng JSON từ stdout. Chỉ Claude Code nói chuyện với
   Anthropic.
 - Bộ cài Inno Setup: một file `ClaudeREVIT-Setup.exe`, cài theo từng người dùng, không cần quyền admin.
 
-Đọc trước: kế hoạch phát triển tại <https://claude.ai/artifact/WTZur2iA1WtvLDUrLkV8wh> (6 giai đoạn, bản v0.1), và bản rà soát kèm cách triển khai tại `docs/ke-hoach-trien-khai.md` (giai đoạn 0 đến 6, ba
+Đọc trước: kế hoạch phát triển tại <https://claude.ai/artifact/WTZur2iA1WtvLDUrLkV8wh> (6 giai đoạn, bản v0.1), và bản rà soát kèm cách triển khai tại `docs/ke-hoach-trien-khai.md` (giai đoạn 0 đến 7, ba
 nền build; chỗ nào khác kế hoạch gốc thì theo bản rà soát). Thread
 không mở được link thì báo luồng chính để nhận nội dung trong tin giao việc.
 
@@ -52,7 +54,15 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **08/12/2026, cách triển khai:** mỗi giai đoạn một thread riêng; xong giai đoạn nào thì sub-thread dùng agent riêng
   test lại giai đoạn đó; xong hết một lượt kế hoạch thì test tổng thể và sửa một lượt. Thread triển khai và thread test
   dùng Opus 5.5 mức high; chỉ luồng chính dùng Fable (xem mục "Triển khai theo giai đoạn").
-- **08/12/2026, triển khai hết kế hoạch:** chủ dự án dặn "triển khai hết plan đi". Chuỗi giai đoạn 0 → 6 và test tổng
+- **08/12/2026, Skill vẽ:** chủ dự án dặn "thêm tính năng cho plugin là có thể thêm / tạo Skill vẽ". Luồng chính hiểu
+  như sau (chủ dự án chưa xác nhận từng chi tiết, xem mục 2.5 của `docs/ke-hoach-trien-khai.md`): skill vẽ là một bài
+  hướng dẫn có tên, viết bằng lời, dặn Claude cách vẽ một loại việc; lưu thành thư mục có file `SKILL.md`. Người dùng
+  thêm skill từ file hoặc thư mục có sẵn, hoặc tự tạo ngay trong khung chat; Claude tự chọn skill hợp yêu cầu, người
+  dùng cũng gọi đích danh được. Làm ở giai đoạn 5.
+- **08/12/2026, giao diện khung chat:** chủ dự án dặn khung chat "phải tương thích phù hợp với style của Revit". Khung
+  chat phải trông như một bảng có sẵn của Revit (lấy Properties và Project Browser làm chuẩn so sánh) và theo giao diện
+  sáng / tối của Revit. Làm ở giai đoạn 1; chỉ chủ dự án kiểm được bằng mắt trên Revit thật.
+- **08/12/2026, triển khai hết kế hoạch:** chủ dự án dặn "triển khai hết plan đi". Chuỗi giai đoạn 0 → 7 và test tổng
   thể chạy liền, không dừng giữa chừng để hỏi:
   - con số khách sẽ gặp: dùng số đề xuất, để ở một chỗ dễ đổi, ghi vào bảng "Con số chờ chủ dự án duyệt" trong bàn
     giao; chủ dự án duyệt một lần ở báo cáo cuối chuỗi;
@@ -78,6 +88,9 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
 - Tên khi phát hành công khai ("ClaudeREVIT" ghép nhãn hiệu của Anthropic và Autodesk).
 - Đăng xuất: dùng chung phiên đăng nhập với Claude Code trên máy (đăng xuất trong Revit là đăng xuất cả máy) hay add-in
   giữ phiên riêng (khách đăng nhập thêm một lần). Hỏi khi tới giai đoạn 2.
+- Skill vẽ và giao diện kiểu Revit: chi tiết ở mục 2.5 của `docs/ke-hoach-trien-khai.md` là do luồng chính diễn giải,
+  chờ chủ dự án xác nhận. Còn mở: danh sách skill mẫu, giới hạn số skill và độ dài skill, có làm skill đi kèm từng
+  file dự án Revit không (đề xuất: chưa làm ở bản này).
 - Tài khoản công ty (Team, Enterprise) và tài khoản trả theo lượng dùng (API key): cho dùng hay chặn.
 - Chính sách của Anthropic với sản phẩm chạy Claude Code (điều kiện và hệ quả ở mục 2.2 của
   `docs/ke-hoach-trien-khai.md`): có chặn đăng nhập bằng API key không; đồng ý Điều khoản thương mại và hỏi Anthropic
@@ -127,7 +140,7 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
     đưa cậu duyệt một lần ở báo cáo cuối chuỗi, trước khi báo "hoàn thành". Điểm cần chọn khác thì chọn cách rẻ, an
     toàn, đổi lại được và ghi vào "Quyết định tự chọn" để cậu xem lại. Việc khó đảo ngược hoặc hướng ra ngoài (merge
     `main`, phát hành…) vẫn phải hỏi. Chuỗi nào được dặn như vậy thì ghi vào file này kèm ngày: chuỗi giai đoạn
-    0 → 6 và test tổng thể, dặn 08/12/2026;
+    0 → 7 và test tổng thể, dặn 08/12/2026;
   - tin giao việc và prompt mở thread mới ghi sẵn quy tắc này.
 - **Tác vụ đang chạy hiện ở thanh bên phải (task list):**
   - luồng chính giữ trên thanh bên phải của thread chính mỗi việc đang chạy là 1 task: tên thread / giai đoạn + việc
@@ -154,7 +167,8 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
 ## Triển khai theo giai đoạn (chủ dự án chốt 08/12/2026)
 
 - **Mỗi giai đoạn một thread riêng.** Kế hoạch chia thành các giai đoạn (bản hiện tại: 0 nền móng, 1 khung add-in và khung chat,
-  2 kết nối Claude Code, 3 MCP server và bộ lệnh vẽ, 4 an toàn và hoàn tác, 5 bộ cài, 6 kiểm thử). Mỗi giai đoạn làm ở
+  2 kết nối Claude Code, 3 MCP server và bộ lệnh vẽ, 4 an toàn và hoàn tác, 5 Skill vẽ, 6 bộ cài, 7 kiểm thử; giai đoạn
+  5 thêm ngày 08/12/2026 nên bộ cài và kiểm thử lùi một số). Mỗi giai đoạn làm ở
   một thread triển khai riêng, trên nhánh riêng; không làm hai giai đoạn trong một thread.
 - **Xong giai đoạn nào, test lại giai đoạn đó bằng sub-thread dùng agent riêng.** Sub-thread test là một agent mới,
   chưa viết phần nào của giai đoạn đó; nhánh tách từ commit cuối của thread triển khai. Nó rà mã, chạy và bổ sung test,
@@ -164,16 +178,19 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   chỉ luồng chính mở nối tiếp được các thread). Thread triển khai và thread test không tự mở thread khác.
 - **Mỗi thread một thư mục làm việc riêng** (git worktree) đặt cạnh thư mục repo, trong `wt/<tên-thread>`, trên nhánh
   của chính nó. Không đổi nhánh và không sửa file trong thư mục repo chính: đó là chỗ của luồng chính.
+- **Quy tắc và kế hoạch đổi giữa chừng:** luồng chính sửa `CLAUDE.md` và `docs/ke-hoach-trien-khai.md` trên nhánh
+  `rvt/quy-tac-lam-viec`. Mỗi lần mở thread mới, luồng chính gộp nhánh này vào nhánh của thread trước khi giao việc, để
+  thread luôn làm theo bản mới nhất. Thread đang chạy mà bị ảnh hưởng thì luồng chính nhắn riêng.
 - **Giai đoạn sau chỉ bắt đầu khi sub-thread test của giai đoạn trước báo xong**, và xuất phát từ commit cuối của bước
   test đó.
 - **Xong hết một lượt kế hoạch thì test tổng thể và sửa một lượt.** Luồng chính mở một thread mới (agent chưa viết hay
   test giai đoạn nào) test lại toàn bộ: các kịch bản nghiệm thu trong kế hoạch, chỗ giao nhau giữa các giai đoạn, build
   đủ ba nền. Thread này ghi danh sách lỗi, sửa một lượt, rồi chạy lại đủ test. Lỗi còn lại sau lượt sửa ghi rõ trong
   báo cáo để cậu quyết có làm thêm lượt nữa không. Luồng chính chỉ báo "hoàn thành" lượt kế hoạch sau bước này.
-- Giai đoạn 6 của kế hoạch (kiểm thử nghiệm thu) vẫn là một giai đoạn có thread riêng; bước test tổng thể làm sau cùng,
+- Giai đoạn 7 của kế hoạch (kiểm thử nghiệm thu) vẫn là một giai đoạn có thread riêng; bước test tổng thể làm sau cùng,
   bằng agent khác.
 - Kế hoạch đổi hoặc có kế hoạch mới thì lặp lại đúng trình tự này.
-- **Chạy song song:** chỉ khi cậu đồng ý cho đúng cặp giai đoạn đó. Kế hoạch ghi giai đoạn 5 (bộ cài) có thể làm song
+- **Chạy song song:** chỉ khi cậu đồng ý cho đúng cặp giai đoạn đó. Kế hoạch ghi giai đoạn 6 (bộ cài) có thể làm song
   song sau giai đoạn 1; về kỹ thuật được, vẫn phải hỏi cậu. Hai thread song song sửa file dùng chung càng ít càng tốt;
   xong thì thread kế tiếp gộp hai nhánh, gỡ chỗ chồng nhau, test xanh rồi mới làm việc của mình.
 - **Model cho từng loại thread:**
@@ -224,7 +241,7 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   - Luồng chính: mỗi tin cập nhật thì ghi 1–3 dòng tình hình trong thread chính, không push noti. Xong mỗi giai đoạn
     thì cập nhật bảng tiến độ trong tài liệu tổng quan.
 - Mở thread triển khai cho một giai đoạn: khi cậu đồng ý bắt đầu giai đoạn đó (08/12/2026: cậu đã đồng ý cho cả
-  chuỗi giai đoạn 0 → 6 và test tổng thể). Sub-thread test của giai đoạn và thread
+  chuỗi giai đoạn 0 → 7 và test tổng thể). Sub-thread test của giai đoạn và thread
   test tổng thể: mở theo mục "Triển khai theo giai đoạn", không phải hỏi lại. Đóng / lưu trữ thread: hỏi cậu. Thread mới
   ghi vào danh bạ ở cuối file kèm model; thread con ghi kèm thread cha.
 - **Quyền chạy lệnh** nằm trong `.claude/settings.json` (`permissions.allow`), do **chủ dự án tự thêm**: thread không
@@ -296,6 +313,14 @@ Các giới hạn dưới đây cài trong mã add-in, không dựa vào việc 
 - **Lệnh cho Claude đọc:** mỗi lệnh có JSON Schema đầu vào rõ ràng và mô tả ngắn bằng tiếng Anh. Lỗi trả về là văn bản
   cụ thể, kèm gợi ý sửa (vd liệt kê các loại tường có sẵn) để Claude tự gọi lại. Chữ trên giao diện cho khách là tiếng
   Việt.
+- **Giao diện theo kiểu Revit:** khung chat và mọi cửa sổ của add-in phải trông như bảng có sẵn của Revit, theo giao
+  diện sáng / tối của Revit và đổi theo ngay khi người dùng đổi. Màu, phông, cỡ chữ, khoảng cách gom về một chỗ (file
+  theme); không viết cứng rải rác trong giao diện. Không dùng màu hay kiểu dáng thương hiệu riêng. Trước khi làm, tra
+  hướng dẫn giao diện cho add-in của Autodesk và API đọc giao diện sáng / tối, ghi nguồn vào bàn giao.
+- **Skill vẽ chỉ là chữ:** add-in không chạy script hay file thực thi nào đi kèm skill. Skill không nới được giới hạn
+  nào ở mục này (xác nhận trước khi xóa, ngưỡng số phần tử, từ chối ghi…), vì các giới hạn đó nằm trong mã. Skill thêm
+  từ ngoài vào thì người dùng được xem nội dung trước khi bật. Skill của add-in để ở thư mục riêng của add-in, không
+  đọc, không ghi vào thư mục skill riêng của Claude Code trên máy khách.
 - **Thử trên Revit thật:** chỉ làm được trên Windows có Revit. Thread không có Revit phải ghi rõ "chưa chạy trên Revit
   thật" trong báo cáo, và viết checklist thử tay cho cậu vào `docs/checklist-gd<N>.md` (bấm gì, gõ gì, phải thấy gì).
 
