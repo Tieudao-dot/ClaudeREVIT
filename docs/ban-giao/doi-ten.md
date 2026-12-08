@@ -15,8 +15,10 @@ Agent con của bước đổi tên, nhánh `rvt/doi-ten`, thư mục `/home/use
 - [x] Test chặn tên cũ `tests/AIchatREVIT.Tests/ProjectNameTests.cs`; thử cố ý cài lại tên cũ, thấy test trượt, đã
   khôi phục.
 - [x] Build bốn đời, chạy toàn bộ test, biên dịch test ba nền, kiểm cú pháp `.ps1`.
-- [ ] Commit, kiểm repo riêng tư, đẩy.
-- [ ] Đọc CI.
+- [x] Commit `a37afe1` (mã, test, tài liệu). Kiểm repo riêng tư (`private: true`), đẩy nhánh `rvt/doi-ten`.
+- [x] Đọc CI: lần chạy `48187663408` trên `a37afe1`: đạt phần đổi tên (chi tiết ở "Đã kiểm thế nào"); không cần lượt
+  sửa nào theo CI.
+- [x] Cập nhật bàn giao này với kết quả CI (commit chỉ sửa tài liệu, không kích CI).
 
 ## Đã làm
 
@@ -102,7 +104,7 @@ Chính file test không chứa tên cũ liền một khối (ghép chuỗi), nê
 ## Đã kiểm thế nào
 
 Máy cloud Linux (Ubuntu 24.04), .NET SDK 10.0.405, PowerShell 7.7.1, 09/12/2026, sau lần sửa cuối, trên nội dung của
-commit đẩy lên (commit ghi ở mục "Tiến độ" sau khi đẩy):
+commit `a37afe1`:
 
 | Kiểm | Kết quả |
 | --- | --- |
@@ -117,6 +119,21 @@ commit đẩy lên (commit ghi ở mục "Tiến độ" sau khi đẩy):
 | `dotnet sln AIchatREVIT.sln list` | 8 project, đường dẫn đều có thật |
 | Parser của PowerShell (`[Parser]::ParseFile`) cho `build.ps1`, `run-as-standard-user.ps1` | không lỗi cú pháp; cả hai chỉ có ký tự ASCII |
 | `git grep -i clauderevit` | chỉ còn ở `CLAUDE.md` (4 dòng: lịch sử, tên repo, remote), `docs/ke-hoach-trien-khai.md`, ba bàn giao cũ, `docs/ban-giao/chuoi-cloud.md`, `docs/checklist-gd0.md` và `docs/checklist-gd1.md` (tên repo; Bước 0), cùng bàn giao này |
+
+CI trên Windows, lần chạy `48187663408`, commit `a37afe1`, nhánh `rvt/doi-ten` (kết luận chung của lần chạy:
+**failure**, chỉ vì 3 test đã biết):
+
+| Bước CI | Kết quả |
+| --- | --- |
+| Build bốn đời trong `build.ps1` | 2024, 2025, 2026, 2027 đạt, 0 cảnh báo, 0 lỗi; xếp vào `out\Revit<đời>\` |
+| Test net8.0 | 141 / 141 đạt |
+| Test net10.0 | 141 / 141 đạt |
+| Test net48 | 138 / 141: trượt **đúng 3 test đã biết** của `ChatViewModelTests` (`NewConversation_ClearsMessages_StopsRunningTurn_AndResetsBackend`, `Stop_BeforeAnyText_RemovesEmptyAnswer_AndIsReadyAgain`, `Dispose_CancelsRunningTurn_AndDisablesCommands`), giống hệt lần chạy `48185934715` trước khi đổi tên |
+| `ProjectNameTests` (7 test) | đạt trên cả ba nền (đọc được `git ls-files` trên máy Windows) |
+| Thử cổng 127.0.0.1 bằng tài khoản thường | bị bỏ qua (chỉ chạy khi bước trước đạt) |
+| Lưu bản build | có artifact `AIchatREVIT-addin-a37afe1…` (khoảng 0,5 MB) |
+
+Không có lỗi CI nào do đổi tên; không có lượt sửa theo CI.
 
 Thử cố ý làm hỏng (rồi khôi phục, chạy lại đạt 7/7):
 
@@ -158,7 +175,10 @@ Không có.
   Giới thiệu với tên mới; chưa thử Revit có nhận file `AIchatREVIT.addin` mới cạnh việc gỡ bản cũ như Bước 0 mô tả.
 - Revit nhớ vị trí bảng theo GUID (giữ nguyên) nên bảng tên mới có thể hiện ở chỗ cũ: chưa thử.
 - Test chỉ chạy thật trên net10.0; net48 và net8.0 chỉ kiểm biên dịch trên máy cloud, chạy thật trên CI Windows.
-- `build.ps1`, `run-as-standard-user.ps1` chỉ kiểm cú pháp; chạy thật trên CI Windows (kết quả ở mục "Tiến độ").
+- Trên CI, `build.ps1` dừng ở bước test vì 3 test net48 đã biết, nên **chưa chạy tới**: bước 4 của `build.ps1` (kiểm
+  `out\` không có file Autodesk), bước chép `docs/checklist-gd1.md` thành `out/HUONG-DAN-THU.md`, và bước CI thử cổng
+  127.0.0.1 bằng tài khoản thường (`run-as-standard-user.ps1`, chỉ kiểm cú pháp trên máy cloud). Artifact vẫn được lưu
+  nhưng thiếu `HUONG-DAN-THU.md`. Các bước này chạy lại khi bước test giai đoạn 1 sửa xong 3 test.
 - File `.pdb` trong bản build chứa đường dẫn thư mục làm việc lúc build (máy cloud `/home/user/ClaudeREVIT/…`, trên CI
   là thư mục theo tên repo). Đó là tên thư mục làm việc / tên repo, được giữ; không phải chữ khách thấy.
 
@@ -179,5 +199,5 @@ Không có.
 
 ## Thời gian
 
-Khoảng 25–35 phút trên máy cloud, ngày 09/12/2026 (giờ UTC tối 08/12). Tốn nhất: viết và tự kiểm test chặn tên cũ,
+Khoảng 45 phút trên máy cloud (gồm chờ CI khoảng 10 phút), ngày 09/12/2026 (giờ UTC tối 08/12). Tốn nhất: viết và tự kiểm test chặn tên cũ,
 build bốn đời. Không xem được số token chính xác.
