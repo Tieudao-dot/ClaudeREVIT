@@ -15,14 +15,31 @@ build bốn đời, đọc CI. Làn lệnh Revit (N4, N5, N6 và các bước te
 | Gộp test N7 `origin/rvt/nc7-test` (`c9d22a2`) | `6cd92ab` | Không chồng |
 | Gộp test N8 `origin/rvt/nc8-test` (`9dfd447`) | `36306b8` | Không chồng |
 | Gộp test N9 `origin/rvt/nc9-test` (`a29d0a9`) | `0988801` | Không chồng; ngay sau gộp: test **1438/1438** (net10.0) |
-| Lỗi chuyển từ ba bước test, tài liệu dùng chung, bàn giao | commit mã cuối (xem mục "CI") | **1469/1469** (net10.0); bốn đời 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi; Node 139/139 |
+| Lỗi chuyển từ ba bước test, tài liệu dùng chung, bàn giao | `24ef2ea` (**commit mã cuối**) | **1469/1469** (net10.0); bốn đời 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi; Node 139/139 |
 | Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Build và test" rồi làm tiếp từ mốc dở.
 
 ### CI
 
-(ghi ở commit cuối)
+Run `48422869667` trên `24ef2ea` (**commit mã cuối**), job "Build và test (Windows)". Đọc log bằng `gh api`. Dùng 1/3 lượt
+sửa theo CI (chạy lại job, không sửa mã):
+
+- **Lần 1** (job `148728572604`): **đỏ** vì một test đo thời gian của MCP server, chỉ ở net8.0:
+  `McpServerHardeningTests.StopWithIdleConnectionsOpen_IsQuick` ("tắt server bị kết nối im lặng giữ lại", `[5 s]`);
+  net48 và net10.0 cùng lần đó **1469/1469**, net8.0 `Total tests: 1469`, `Passed: 1468`, `Failed: 1`. K3 không sửa
+  `src/AIchatREVIT.Mcp/` hay test MCP; test này chờ vòng nhận kết nối dừng tối đa 5 giây (`McpHttpServer.Stop`), lúc đó ba nền
+  chạy test cùng lúc trên máy CI. Coi là chập chờn của máy CI, như các lần trước ghi ở `test-tong.md` và commit `9628777`.
+- **Lần 2** (chạy lại job đỏ, job `148732593594`): **xanh**. `Total tests: 1469`, `Passed: 1469` ở cả ba nền (net48, net8.0,
+  net10.0); máy chủ Node `# pass 139`, `# fail 0`; `RESULT: all checks passed.` (build bốn đời, kiểm file cấm, kiểm `out/`,
+  đóng gói, thử cài / cài đè / gỡ / cài lại); thử PDF Skill vẽ `exit 0` cả ba nền; `UI snapshot exit=0 images=44`; ký số
+  `NOT SIGNED (chua ky)` (không có secret); bước thử ký: `SIGNTEST no secret … 41 files`, `SIGNTEST signed with the
+  self-signed test certificate: 41 files …, password not in the log`, `SIGNTEST edge cases: wrong password refused (exit 1),
+  Windows PowerShell 5.1 signed … and refused a password with a double quote`, `SIGNTEST cleanup: test certificate removed:
+  True`. Không gặp chỗ treo ở net48.
+- Nếu test MCP này còn đỏ ở các bước sau: nên cho test đo lại một lần khi vượt hạn (cách mục "Build và test" của `CLAUDE.md` đã
+  dặn cho test đo thời gian), không nới hạn 5 giây của mã; việc cho N10 hay bước test toàn bộ.
+- Commit cuối của nhánh là commit ghi kết quả CI, chỉ sửa tài liệu (CI bỏ qua `docs/**`).
 
 ## Đã gộp
 
