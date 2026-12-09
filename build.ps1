@@ -142,7 +142,7 @@ $readme = Join-Path $root 'docs/checklist-gd7.md'
 if (Test-Path $readme) {
     Copy-Item $readme (Join-Path $out 'HUONG-DAN-THU.md')
 }
-foreach ($doc in @(@('docs/checklist-gd1.md', 'HUONG-DAN-THU-GD1.md'), @('docs/checklist-gd2.md', 'HUONG-DAN-THU-GD2.md'), @('docs/checklist-gd3.md', 'HUONG-DAN-THU-GD3.md'), @('docs/checklist-gd4.md', 'HUONG-DAN-THU-GD4.md'), @('docs/checklist-gd5.md', 'HUONG-DAN-THU-GD5.md'), @('docs/checklist-gd6.md', 'HUONG-DAN-THU-GD6.md'), @('docs/checklist-nc0.md', 'HUONG-DAN-THU-NC0.md'), @('docs/checklist-nc1.md', 'HUONG-DAN-THU-NC1.md'), @('docs/checklist-nc2.md', 'HUONG-DAN-THU-NC2.md'), @('docs/checklist-nc3.md', 'HUONG-DAN-THU-NC3.md'), @('docs/viet-skill-ve.md', 'VIET-SKILL-VE.md'))) {
+foreach ($doc in @(@('docs/checklist-gd1.md', 'HUONG-DAN-THU-GD1.md'), @('docs/checklist-gd2.md', 'HUONG-DAN-THU-GD2.md'), @('docs/checklist-gd3.md', 'HUONG-DAN-THU-GD3.md'), @('docs/checklist-gd4.md', 'HUONG-DAN-THU-GD4.md'), @('docs/checklist-gd5.md', 'HUONG-DAN-THU-GD5.md'), @('docs/checklist-gd6.md', 'HUONG-DAN-THU-GD6.md'), @('docs/checklist-nc0.md', 'HUONG-DAN-THU-NC0.md'), @('docs/checklist-nc1.md', 'HUONG-DAN-THU-NC1.md'), @('docs/checklist-nc2.md', 'HUONG-DAN-THU-NC2.md'), @('docs/checklist-nc3.md', 'HUONG-DAN-THU-NC3.md'), @('docs/checklist-nc4.md', 'HUONG-DAN-THU-NC4.md'), @('docs/checklist-nc5.md', 'HUONG-DAN-THU-NC5.md'), @('docs/checklist-nc6.md', 'HUONG-DAN-THU-NC6.md'), @('docs/viet-skill-ve.md', 'VIET-SKILL-VE.md'))) {
     $source = Join-Path $root $doc[0]
     if (Test-Path $source) {
         Copy-Item $source (Join-Path $out $doc[1])

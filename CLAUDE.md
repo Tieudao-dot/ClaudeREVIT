@@ -32,8 +32,8 @@ src/AIchatREVIT.Chat.Core/  view model, markdown, file theme duy nhất, chữ g
 src/AIchatREVIT.Agent/      chạy claude.exe, đọc luồng JSON, quản lý phiên, lớp trung gian IChatBackend (netstandard2.0)
 src/AIchatREVIT.Json/       đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0, không thư viện ngoài)
 src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0, dùng chung ba nền)
-src/AIchatREVIT.Tools.Core/ lõi 16 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính (netstandard2.0, không Revit)
-src/AIchatREVIT.Tools/      phần gọi Revit API của 16 lệnh (build theo đời Revit)
+src/AIchatREVIT.Tools.Core/ lõi 33 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/ (netstandard2.0, không Revit)
+src/AIchatREVIT.Tools/      phần gọi Revit API của 33 lệnh (build theo đời Revit)
 src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
 installer/                  bộ cài Inno Setup (AIchatREVIT.iss, chữ tiếng Việt Vietnamese.isl, trang hướng dẫn
@@ -44,7 +44,7 @@ tests/                      kiểm thử phần không phụ thuộc Revit (AIch
 .github/workflows/          CI trên Windows
 docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
 src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin)
-tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6)
+tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6; gộp G1, G2 của đợt nâng cấp)
 tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch bản, tình huống lỗi, Skill vẽ qua đường thật
 tests/AIchatREVIT.UiSnapshot/ vẽ ảnh PNG giao diện khung chat ngoài Revit (bước ảnh giao diện, chỉ CI chạy)
 ```
@@ -845,6 +845,14 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   cũng làm vậy. `SafetyBypassTests.EveryDeleteInTheRevitLayer_IsAKnownOne_IncludingWriterPartialFiles` quét mọi chữ `Delete`
   ở `src/AIchatREVIT.Tools` (kể cả `RevitWriter.Nc<N>.cs`) và `Addin`, mọi lời gọi `Delete(` ở `Tools.Core`, so với danh sách
   đã biết: thêm chỗ xoá mới thì phải xét rồi thêm vào danh sách kèm lý do.
+- Đợt nâng cấp 1, lượt 2 (N4, N5, N6, gộp G2 09/12/2026, chi tiết `docs/ban-giao/nc4.md`, `nc5.md`, `nc6.md`,
+  `nc-gop-2.md`): 33 lệnh Revit (10 đọc, 23 ghi) + 2 lệnh skill. N4 `create_dimensions`, `tag_elements`; N5 `check_model`
+  (chỉ đọc); N6 `get_view_image`, `read_cad_lines` (chỉ đọc). Con số ở `ToolLimits.Nc4.cs`, `Nc5.cs`, `Nc6.cs`. Ảnh view:
+  luật `ViewImagePolicy` và hộp hỏi `IImageConsent` (`Tools.Core/IImageConsent.cs`, hộp Revit
+  `Addin/RevitImageConsent.cs`), kết quả MCP có khối ảnh (`McpToolResult.Image`), nhật ký không ghi dữ liệu ảnh
+  (`CommandLogFile.WithoutImageData`); ba chỗ xoá file tạm / công tắc của N6 nằm trong danh sách của `SafetyBypassTests`.
+  `tests/AIchatREVIT.Tests/Gop/NcGop2Tests.cs` kiểm chỗ giao nhau của lượt 2 và `tools/list` qua MCP thật (sau G2 60 584 /
+  80 000). `build.ps1` chép thêm `checklist-nc4.md` … `-nc6.md`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 
