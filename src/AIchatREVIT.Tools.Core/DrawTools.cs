@@ -51,7 +51,11 @@ namespace AIchatREVIT.Tools.Core
                             }
                         }
 
-                        var intent = new WriteIntent(ToolNames.CreateLevel, items.Count, false, "Tạo " + Count(items.Count) + " tầng.");
+                        // Mỗi tầng kèm một mặt bằng (nếu có loại mặt bằng) là HAI phần tử: ngưỡng hỏi lại đếm cả mặt bằng (bước test
+                        // giai đoạn 4: trước đây 50 tầng + 50 mặt bằng chỉ đếm 50 nên không bao giờ hỏi).
+                        int elementCount = createViews ? items.Count * 2 : items.Count;
+                        var intent = new WriteIntent(ToolNames.CreateLevel, elementCount, false,
+                            "Tạo " + Count(items.Count) + " tầng" + (createViews ? " (kèm mặt bằng của từng tầng)." : "."));
                         WriteOutcome<List<CreatedLevel>> outcome = context.Write(intent, writer =>
                         {
                             var created = new List<CreatedLevel>();

@@ -83,7 +83,7 @@ namespace AIchatREVIT.Tools.Core
                             throw spec.Writes ? new SafetyRefusalException(problem, declinedByUser: false) : new ToolException(problem);
                         }
 
-                        var context = new ToolContext(backend, _gate);
+                        var context = new ToolContext(backend, _gate, spec);
                         call.Context = context;
                         JsonValue value = work(context);
                         call.FinishedInRevit(null);

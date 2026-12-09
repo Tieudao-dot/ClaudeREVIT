@@ -64,10 +64,69 @@ namespace AIchatREVIT.Tests.Chat
             first.Accept(first.Current!);
             Assert.False(new FirstRunState(new[] { Privacy(2) }, store).IsComplete);
 
-            // Add-in cũ hơn đọc file của add-in mới hơn: bản đã đồng ý mới hơn vẫn tính.
+            // Bước test giai đoạn 4 đổi luật: add-in cũ hơn đọc file của add-in mới hơn (hoặc file bị sửa tay thành số lớn) thì
+            // HỎI LẠI, vì người dùng chưa đọc đúng lời văn đang hiện. Trước đây bản lớn hơn được tính là đã đồng ý.
             var newer = new FirstRunState(new[] { Privacy(2) }, store);
             newer.Accept(newer.Current!);
-            Assert.True(new FirstRunState(new[] { Privacy(1) }, store).IsComplete);
+            Assert.False(new FirstRunState(new[] { Privacy(1) }, store).IsComplete);
+        }
+
+        [Theory]
+        [InlineData("{\"accepted\":{\"du-lieu-va-an-toan\":{\"version\":99}}}")]
+        [InlineData("{\"accepted\":{\"du-lieu-va-an-toan\":{\"version\":2147483647}}}")]
+        [InlineData("{\"accepted\":{\"du-lieu-va-an-toan\":{\"version\":0}}}")]
+        [InlineData("{\"accepted\":{\"du-lieu-va-an-toan\":{\"version\":1.5}}}")]
+        [InlineData("{\"accepted\":{\"du-lieu-va-an-toan\":true}}")]
+        [InlineData("{\"accepted\":{\"DU-LIEU-VA-AN-TOAN\":{\"version\":1}}}")]
+        [InlineData("{\"accepted\":{\"buoc-khac\":{\"version\":1}}}")]
+        [InlineData("{\"accepted\":{\"du-lieu-va-an-toan\":{\"version\":1}}")]
+        public void HandEditedOrForeignSettingsFile_AsksAgain(string content)
+        {
+            // Bước test giai đoạn 4: file sửa tay (số phiên bản lạ, mã bước khác kiểu chữ, JSON thiếu ngoặc) không được coi là
+            // đã đồng ý lời văn đang hiện.
+            var store = new FirstRunFileStore(_dir);
+            Directory.CreateDirectory(Path.GetDirectoryName(store.Path)!);
+            File.WriteAllText(store.Path, content);
+            Assert.False(new FirstRunState(new[] { Privacy(1) }, store).IsComplete);
+        }
+
+        [Fact]
+        public void ReadOnlySettingsFile_StillAsksWhenNotAccepted_AndReportsTheFailedSave()
+        {
+            // File cài đặt chỉ đọc (hoặc thư mục settings là một file): đồng ý vẫn dùng được trong phiên, báo không lưu được,
+            // lần sau hỏi lại.
+            Directory.CreateDirectory(_dir);
+            File.WriteAllText(Path.Combine(_dir, FirstRunFileStore.FolderName), "không phải thư mục");
+            var store = new FirstRunFileStore(_dir);
+            var state = new FirstRunState(new[] { Privacy() }, store);
+            Assert.False(state.IsComplete);
+            state.Accept(state.Current!);
+            Assert.True(state.IsComplete);
+            Assert.True(state.LastSaveFailed);
+            Assert.False(new FirstRunState(new[] { Privacy() }, new FirstRunFileStore(_dir)).IsComplete);
+        }
+
+        [Fact]
+        public void PrivacyWording_ChangesOnlyWithANewVersionNumber()
+        {
+            // "Đổi lời văn (kể cả con số trong đó) thì tăng PrivacyVersion": test này giữ dấu vân tay của lời văn bản 1. Lời văn
+            // (hay ngưỡng hỏi lại hiện trong lời văn) đổi mà quên tăng số phiên bản thì đỏ: người đã đồng ý bản cũ sẽ không được
+            // hỏi lại. Đổi lời văn có chủ ý thì tăng PrivacyVersion và cập nhật cả hai số dưới đây.
+            string text = string.Join("\n", new[] { FirstRunTexts.ScreenTitle, FirstRunTexts.PrivacyTitle, FirstRunTexts.PrivacyAccept }
+                .Concat(FirstRunTexts.PrivacyParagraphs("<logs>", AIchatREVIT.Tools.Core.SafetyLimits.ConfirmAboveElementCount)));
+            Assert.Equal(1, FirstRunTexts.PrivacyVersion);
+            Assert.Equal(PrivacyFingerprintV1, Fingerprint(text));
+        }
+
+        private const string PrivacyFingerprintV1 = "CD09279744BFFBC2";
+
+        private static string Fingerprint(string text)
+        {
+            using (var sha = System.Security.Cryptography.SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(text.Replace("\r\n", "\n")));
+                return BitConverter.ToString(hash, 0, 8).Replace("-", string.Empty);
+            }
         }
 
         [Fact]

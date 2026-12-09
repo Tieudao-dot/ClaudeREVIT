@@ -24,10 +24,11 @@ namespace AIchatREVIT.Agent
         /// <summary>
         /// "tên = giá trị" với tên là token, mật khẩu, khoá…: kể cả tên ghép (<c>ANTHROPIC_AUTH_TOKEN</c>, <c>access_token</c>,
         /// <c>client_secret</c>, <c>x-api-key</c>) và tên trong dấu nháy kiểu JSON (<c>"password":"…"</c>). Giá trị kiểu
-        /// "Bearer …" / "Basic …" để hai mẫu dưới che.
+        /// "Bearer …" / "Basic …" để hai mẫu dưới che. Phần tiền tố của tên giới hạn 8 đoạn: không giới hạn thì chữ dài dạng
+        /// "ab-cd_ab-cd_…" làm mẫu chạy theo bình phương độ dài (1 MB mất cả tiếng; lỗi của bước test giai đoạn 4).
         /// </summary>
         private static readonly Regex KeyValue = new Regex(
-            @"(?i)(?<![A-Za-z0-9])((?:[A-Za-z0-9]+[_-])*(?:token|authorization|api[_-]?key|password|passwd|secret|cookie|credentials?))"
+            @"(?i)(?<![A-Za-z0-9])((?:[A-Za-z0-9]+[_-]){0,8}(?:token|authorization|api[_-]?key|password|passwd|secret|cookie|credentials?))"
             + @"([""']?\s*[:=]\s*)([""']?)(?!bearer\b|basic\b)(?!\[)[^\s""',;}]+",
             RegexOptions.CultureInvariant | RegexOptions.Compiled);
 

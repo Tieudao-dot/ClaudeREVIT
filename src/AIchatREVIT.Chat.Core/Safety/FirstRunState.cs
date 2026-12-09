@@ -218,8 +218,12 @@ namespace AIchatREVIT.Chat.Safety
 
         public event EventHandler? Changed;
 
+        /// <summary>
+        /// Đã đồng ý ĐÚNG phiên bản lời văn đang hiện. Phiên bản ghi trong file lớn hơn bản hiện tại (file bị sửa tay, hoặc cài
+        /// lại bản add-in cũ hơn với lời văn khác) cũng hỏi lại: nghiêng về hỏi lại khi không chắc (bước test giai đoạn 4).
+        /// </summary>
         public bool IsAccepted(FirstRunStep step) =>
-            step != null && _accepted.TryGetValue(step.Id, out int version) && version >= step.Version;
+            step != null && _accepted.TryGetValue(step.Id, out int version) && version == step.Version;
 
         /// <summary>Người dùng đồng ý một bước. Chỉ nhận đúng bước đang hiện (không nhảy cóc).</summary>
         public void Accept(FirstRunStep step)

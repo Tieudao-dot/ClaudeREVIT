@@ -11,10 +11,23 @@ namespace AIchatREVIT.Tools.Core
     {
         private IReadOnlyList<LevelInfo>? _levels;
 
+        private readonly ToolSpec? _spec;
+
         public ToolContext(IRevitBackend backend, ISafetyGate gate)
+            : this(backend, gate, null)
+        {
+        }
+
+        /// <param name="spec">
+        /// Lệnh đang chạy (ToolService luôn truyền): <see cref="Write{T}"/> chỉ nhận lệnh khai báo là lệnh ghi, đúng tên lệnh, và
+        /// lệnh khai báo là lệnh phá thì ý định ghi cũng phải là lệnh phá (để luôn hỏi). Lưới an toàn của bước test giai đoạn 4:
+        /// lệnh thêm sau khai báo sai cờ thì lỗi rõ, không lặng lẽ bỏ qua luật chỉ đọc hay câu hỏi xoá.
+        /// </param>
+        internal ToolContext(IRevitBackend backend, ISafetyGate gate, ToolSpec? spec)
         {
             Backend = backend ?? throw new ArgumentNullException(nameof(backend));
             Gate = gate ?? throw new ArgumentNullException(nameof(gate));
+            _spec = spec;
         }
 
         public IRevitBackend Backend { get; }
@@ -39,6 +52,25 @@ namespace AIchatREVIT.Tools.Core
             if (intent == null)
             {
                 throw new ArgumentNullException(nameof(intent));
+            }
+
+            // Mỗi lệnh ghi đúng một Transaction (một bước Ctrl+Z): lần ghi thứ hai trong cùng lệnh là lỗi của lệnh.
+            if (LastIntent != null)
+            {
+                throw new InvalidOperationException("A command may write only once (one undo step).");
+            }
+
+            if (_spec != null)
+            {
+                if (!_spec.Writes || !string.Equals(intent.ToolName, _spec.Name, StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException("Command " + _spec.Name + " is not declared as a write command named " + intent.ToolName + ".");
+                }
+
+                if (_spec.Destructive && !intent.Destructive)
+                {
+                    throw new InvalidOperationException("Command " + _spec.Name + " is destructive; its write must be marked destructive so the user is asked.");
+                }
             }
 
             LastIntent = intent;

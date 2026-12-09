@@ -117,6 +117,9 @@ namespace AIchatREVIT.Tests.Tools
         private int _writeOps;
         private bool _inTransaction;
 
+        /// <summary>Bước test giai đoạn 4: đang có Transaction mở (để kiểm cổng được hỏi TRƯỚC khi mở Transaction).</summary>
+        public bool InTransaction => _inTransaction;
+
         public FakeRevit()
         {
             Levels.Add(new LevelInfo(1, "Level 1", 0));

@@ -103,6 +103,12 @@ namespace AIchatREVIT.Tools.Core
                     return "Revit đang bận nên chưa làm lệnh \"" + name + "\": có thể đang mở một hộp thoại, đang ở giữa một lệnh khác "
                         + "hoặc hộp xác nhận của AIchatREVIT đang chờ. Mô hình không đổi. Hãy đóng hộp thoại hoặc bấm Esc để thoát lệnh "
                         + "đang làm, rồi nhờ Claude thử lại.";
+                case CommandOutcome.Unknown when entry.Message == ToolErrors.CancelledWhileRunning:
+                    // Người dùng bấm Dừng (hoặc Claude Code thôi chờ) khi lệnh đã bắt đầu trong Revit, vd hộp xác nhận đang mở: không
+                    // phải "chạy quá lâu", và Claude đã dừng nên không tự đọc lại mô hình (bước test giai đoạn 4).
+                    return "Lệnh \"" + name + "\" đã bắt đầu trong Revit trước khi lượt chat dừng (có thể hộp xác nhận trong Revit vẫn đang "
+                        + "chờ bạn), nên chưa rõ kết quả. Nếu hộp xác nhận còn mở, bạn vẫn chọn Có / Không như bình thường; xem lại mô hình "
+                        + "trước khi nhờ Claude làm tiếp.";
                 case CommandOutcome.Unknown:
                     return "Lệnh \"" + name + "\" chạy quá lâu (có thể hộp xác nhận trong Revit vẫn đang chờ bạn), nên chưa rõ kết quả. "
                         + "Claude sẽ đọc lại mô hình trước khi làm tiếp. Nếu hộp xác nhận còn mở, bạn vẫn chọn Có / Không như bình thường.";
