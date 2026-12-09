@@ -10,7 +10,7 @@ Windows, không có Revit, không chạy Claude Code thật. Hai agent khác tes
 | --- | --- | --- |
 | Nhận việc, chạy lại test gốc | `a8fcecf` | 1564/1564 (net10.0) |
 | Sửa lỗi, test mới `Nc5KiemLaiTests` | `309b72e` | 1613/1613 (net10.0); bốn đời Revit 0 cảnh báo, 0 lỗi |
-| Cấy lỗi, test bổ sung, checklist, bàn giao | __COMMIT_MA__ (**commit mã cuối**) | 1615/1615 (net10.0; N5 sau bước test: 47 + 51 test); bốn đời Revit 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
+| Cấy lỗi, test bổ sung, checklist, bàn giao | `a9e8412` (**commit mã cuối**) | 1615/1615 (net10.0; N5 sau bước test: 47 + 51 test); bốn đời Revit 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
 | Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Đã kiểm thế nào" rồi làm tiếp từ mốc chưa
@@ -157,7 +157,9 @@ dotnet build tests/AIchatREVIT.Tests -c Release -p:AllTestFrameworks=true       
 - Test net10.0: **1615/1615** (trước bước test 1564; thêm 51 test trong `Nc5KiemLaiTests`, kể cả `InlineData`).
 - `-p:AllTestFrameworks=true`: 0 cảnh báo, 0 lỗi (net48, net8.0, net10.0). Phần đọc JSON bằng `System.Text.Json` trong test chữ lạ
   chỉ biên dịch ở net8.0 / net10.0 (`#if !NETFRAMEWORK`, chỉ trong test).
-- CI: __CI__
+- CI Windows: run `48424357828` trên `a9e8412`, lượt 1: **xanh**. Build bốn đời 0 cảnh báo, 0 lỗi; test net48, net8.0, net10.0
+  đều **1615/1615**; bốn bước thử mở cổng `exit=0`; thử cài, cài đè, gỡ: `RESULT: all checks passed.`; chụp ảnh giao diện
+  `exit=0`, 32 ảnh. Không treo ở net48 lần này; dùng 0 trong 3 lượt sửa theo CI.
 
 ## Con số chờ chủ dự án duyệt
 
@@ -204,4 +206,5 @@ Góc "song song" của lỗi 1 suy từ `WallGapMaxMm` và `PointToleranceMm`, k
 
 ## Thời gian
 
-__THOI_GIAN__
+Khoảng 2 giờ (ước lượng, không có đồng hồ chính xác; không xem được số token). Tốn nhất: cấy 26 lỗi (mỗi lỗi một lần build và
+chạy test, khoảng 30 phút chạy nền) và chờ CI (khoảng 35 phút).
