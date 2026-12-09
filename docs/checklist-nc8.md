@@ -36,6 +36,10 @@ Thấy gì khác "Phải thấy" thì chụp màn hình khung chat và gửi lu�
    sổ dự án: gợi ý hiện lại.
 8. Đổi Revit sang giao diện tối (**File ▸ Options ▸ Colors ▸ UI Theme: Dark**). **Phải thấy:** phần gợi ý đổi màu theo,
    chữ đọc rõ, không có mảng màu lạ.
+9. *(Thêm ở bước khép K3.)* Dự án đã có vài bức tường, chưa lưu thay đổi, khung chat trống (gợi ý nhóm "đã có tường": sàn,
+   cửa, liệt kê tường…). Bấm đóng file (**File ▸ Close**), ở hộp "lưu thay đổi?" bấm **Cancel**. **Phải thấy:** file vẫn mở,
+   gợi ý **vẫn là nhóm "đã có tường"** (không đổi sang nhóm chung bắt đầu bằng câu hỏi mô hình đang có gì). Đóng hẳn file
+   (bấm **No**) khi còn một dự án khác mở: gợi ý đổi theo dự án còn lại.
 
 ## 2. Làm lại câu trước
 

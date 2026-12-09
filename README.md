@@ -74,6 +74,11 @@ Không thêm lệnh Revit. Chưa thử trên Revit thật. Bàn giao: [`docs/ban
 [`nc8.md`](docs/ban-giao/nc8.md), [`nc9.md`](docs/ban-giao/nc9.md), [`nc-gop-3.md`](docs/ban-giao/nc-gop-3.md); thử tay:
 [`docs/checklist-nc7.md`](docs/checklist-nc7.md), [`-nc8.md`](docs/checklist-nc8.md), [`-nc9.md`](docs/checklist-nc9.md).
 
+Khép lượt 3 (K3, nhánh `rvt/nc-khep-3`, bàn giao [`docs/ban-giao/nc-khep-3.md`](docs/ban-giao/nc-khep-3.md)): gộp ba bước
+test N7, N8, N9; mã phiên Claude đưa vào `--resume` qua một quy tắc duy nhất (`ClaudeSessionId`), kể cả khi khung chat nối
+lại phiên từ lịch sử; gợi ý câu lệnh chỉ quên tình trạng mô hình khi Revit đóng file xong thật (bấm Cancel ở hộp "lưu thay
+đổi?" thì giữ nguyên), cùng cách với lịch sử trò chuyện.
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
@@ -201,7 +206,8 @@ quyền admin**. Nhánh `rvt/gd6-bo-cai`, bàn giao [`docs/ban-giao/gd6.md`](doc
   Inno Setup (Linux, Mac) thì bước này được bỏ qua.
 - Cài im lặng: `AIchatREVIT-Setup-<phiên bản>.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /REVIT=2024,2025`.
 - Chưa ký số (chưa có chứng thư): Windows SmartScreen và Revit sẽ cảnh báo, bấm qua được. Chỗ ký đã chuẩn bị (đợt N9):
-  [`docs/nang-cap/ky-so.md`](docs/nang-cap/ky-so.md).
+  [`docs/nang-cap/ky-so.md`](docs/nang-cap/ky-so.md). Ký chạy được bằng cả Windows PowerShell 5.1 (có sẵn trong Windows) và
+  PowerShell 7 (`pwsh`); mật khẩu chứng thư có dấu `"` thì dùng PowerShell 7 (5.1 dừng và báo rõ).
 - CI đóng gói bộ cài, thử cài thật trên máy Windows của GitHub (cả bằng tài khoản thường) và lưu file cài thành
   artifact `AIchatREVIT-Setup-<commit>`. Bước test giai đoạn 6 (`rvt/gd6-test`, bàn giao
   [`docs/ban-giao/gd6-test.md`](docs/ban-giao/gd6-test.md)) thêm kịch bản: `/REVIT` sai, gỡ khi Revit đang mở, nâng cấp

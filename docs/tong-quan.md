@@ -1,6 +1,6 @@
 # Tổng quan AIchatREVIT
 
-Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1, giai đoạn 2, bước test giai đoạn 2, giai đoạn 3, bước test giai đoạn 3, giai đoạn 4, bước test giai đoạn 4, giai đoạn 5, bước test giai đoạn 5, bước gộp giai đoạn 4, 5, 6; đợt nâng cấp 1, lượt 3: N7, N8, N9 và bước gộp G3). Luồng chính giữ bảng tiến độ ở cuối file này.
+Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1, giai đoạn 2, bước test giai đoạn 2, giai đoạn 3, bước test giai đoạn 3, giai đoạn 4, bước test giai đoạn 4, giai đoạn 5, bước test giai đoạn 5, bước gộp giai đoạn 4, 5, 6; đợt nâng cấp 1, lượt 3: N7, N8, N9, bước gộp G3, ba bước test và bước khép K3). Luồng chính giữ bảng tiến độ ở cuối file này.
 
 ## AIchatREVIT là gì
 
@@ -49,7 +49,8 @@ thấy (đời đã có AIchatREVIT luôn được cập nhật cùng), chép ng
 `%AppData%\Autodesk\Revit\Addins\<đời>\`. Kiểm Claude Code và chỉ đường cài
 bằng trình cài chính thức của Anthropic (không đóng gói, không tự tải). Gỡ cài đặt chỉ xoá file đã chép (giữ skill,
 cài đặt, nhật ký, lịch sử trò chuyện của khách). Chưa ký số; chỗ ký đã chuẩn bị (`docs/nang-cap/ky-so.md`, đợt N9): có
-chứng thư thì `build.ps1` ký DLL của dự án, file cài và trình gỡ cài đặt.
+chứng thư thì `build.ps1` ký DLL của dự án, file cài và trình gỡ cài đặt; chạy được bằng Windows PowerShell 5.1 và PowerShell
+7 (mật khẩu có dấu `"` thì dùng PowerShell 7).
 Chi tiết: `docs/ban-giao/gd6.md`; kết quả test giai đoạn 6: `docs/ban-giao/gd6-test.md`.
 
 ## Kiểm tra
@@ -94,4 +95,4 @@ Chi tiết: `docs/ban-giao/gd6.md`; kết quả test giai đoạn 6: `docs/ban-g
 | — | Quản lý thiết bị phần A (máy chủ Apps Script, Sheet) và E (hướng dẫn chủ dự án), mức 1 | Đã làm (`rvt/qltb-may-chu`, xem `docs/ban-giao/qltb-may-chu.md`); đã test (`rvt/qltb-may-chu-test`, xem `docs/ban-giao/qltb-may-chu-test.md`); chưa chạy trên Google thật |
 | — | Quản lý thiết bị phần B (add-in) và C (bộ cài), mức 1 | Đã làm (`rvt/qltb-muc-1`, xem `docs/ban-giao/qltb-muc-1.md`): project `AIchatREVIT.Device`, thẻ và khoá ô nhập trong khung chat, bước lần chạy đầu, trang dữ liệu và báo gỡ trong bộ cài, test máy chủ trong CI, bản Apps Script gộp một file và hướng dẫn chủ dự án mở rộng; link web app và khoá công khai chưa điền (việc của chủ dự án); chưa chạy trên Revit thật và Google thật; đã test ở bước 17 (`rvt/qltb-test`, xem `docs/ban-giao/qltb-test.md`): sửa 4 lỗi, cấy 39 lỗi đều bị test bắt |
 | — | Quản lý thiết bị phần D: skill `Admin` gán theo máy | Đã làm (`rvt/qltb-skill-admin`, xem `docs/ban-giao/qltb-skill-admin.md`): trang Skill, Gán skill và việc `goiSkill` trên máy chủ; add-in nhận danh sách có chữ ký, tải và ghi `skills-admin\`, chỉ nạp file khớp SHA-256, thẻ "Admin vừa thêm skill", khách xem rồi mới bật; chưa chạy trên Revit thật và Google thật; chờ bước test `rvt/qltb-skill-admin-test` |
-| — | Đợt nâng cấp 1, lượt 3, làn khung chat (N7 lịch sử trò chuyện theo từng file, N8 gợi ý câu lệnh / Làm lại câu trước / đính kèm bảng, N9 chuẩn bị ký số và ghi chú MCP Autodesk) | N7, N8, N9 làm song song từ cuối 17c (`rvt/nc7-lich-su`, `rvt/nc8-goi-y-lam-lai-bang`, `rvt/nc9-ky-so`, mỗi đợt CI xanh); gộp G3 (`rvt/nc-gop-3`, xem `docs/ban-giao/nc-gop-3.md`): test chỗ giao nhau `Gop/NcGop3Tests.cs`, lời văn lần chạy đầu bản 2 (chỉ N7 tăng), gỡ cài đặt giữ lịch sử; chờ test N7, N8, N9 và khép K3; chưa thử trên Revit thật (`docs/checklist-nc7.md`, `-nc8.md`, `-nc9.md`) |
+| — | Đợt nâng cấp 1, lượt 3, làn khung chat (N7 lịch sử trò chuyện theo từng file, N8 gợi ý câu lệnh / Làm lại câu trước / đính kèm bảng, N9 chuẩn bị ký số và ghi chú MCP Autodesk) | N7, N8, N9 làm song song từ cuối 17c (`rvt/nc7-lich-su`, `rvt/nc8-goi-y-lam-lai-bang`, `rvt/nc9-ky-so`, mỗi đợt CI xanh); gộp G3 (`rvt/nc-gop-3`, xem `docs/ban-giao/nc-gop-3.md`): test chỗ giao nhau `Gop/NcGop3Tests.cs`, lời văn lần chạy đầu bản 2 (chỉ N7 tăng), gỡ cài đặt giữ lịch sử; ba bước test (`rvt/nc7-test`, `rvt/nc8-test`, `rvt/nc9-test`) và khép K3 (`rvt/nc-khep-3`, `docs/ban-giao/nc-khep-3.md`: mã phiên `--resume` một quy tắc chung `ClaudeSessionId`, gợi ý câu lệnh nghe đóng file theo `DocumentClosed` như lịch sử); việc còn lại cho N10 ghi trong bàn giao K3; chưa thử trên Revit thật (`docs/checklist-nc7.md`, `-nc8.md`, `-nc9.md`) |

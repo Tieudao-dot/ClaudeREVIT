@@ -70,14 +70,16 @@ namespace AIchatREVIT.Agent
         public string ResumeCode => _resumeCode ?? (_resumeCode = ComputeResumeCode());
 
         /// <summary>
-        /// Đặt mã phiên cho lượt sau (đợt N7: mở lại / đổi sang một file dự án có lịch sử); null như "Cuộc trò chuyện mới". Tăng số
-        /// thế hệ: lượt cũ kết thúc muộn không ghi đè mã phiên vừa đặt.
+        /// Đặt mã phiên cho lượt sau (đợt N7: mở lại / đổi sang một file dự án có lịch sử); null như "Cuộc trò chuyện mới". Mã
+        /// không qua <see cref="ClaudeSessionId.IsValid"/> (vd <c>--settings=…</c> từ file lịch sử bị sửa) cũng như null: lượt sau
+        /// mở phiên Claude mới, không đưa mã đó vào <c>--resume</c> (bước khép K3). Tăng số thế hệ: lượt cũ kết thúc muộn không ghi
+        /// đè mã phiên vừa đặt.
         /// </summary>
         public void RestoreConversation(string? sessionId)
         {
             lock (_sessionGate)
             {
-                _sessionId = string.IsNullOrWhiteSpace(sessionId) ? null : sessionId;
+                _sessionId = ClaudeSessionId.IsValid(sessionId) ? sessionId : null;
                 _generation++;
             }
         }

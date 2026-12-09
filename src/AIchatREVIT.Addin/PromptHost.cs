@@ -6,6 +6,7 @@ using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
 using AIchatREVIT.Chat;
+using AIchatREVIT.Chat.History;
 using AIchatREVIT.Chat.Mvvm;
 using AIchatREVIT.Chat.ViewModels;
 using AIchatREVIT.Tools.Core;
@@ -20,6 +21,9 @@ namespace AIchatREVIT.Addin
     /// <item>tình trạng mô hình cho câu gợi ý: đếm lưới trục, tường, lấy tên hai tầng thấp nhất của tài liệu đang xem — trong
     /// sự kiện <c>ViewActivated</c> (mở / đổi view) và <c>DocumentChanged</c> khi có phần tử thêm / xoá. Chỉ đọc, trên luồng
     /// chính của Revit (trong sự kiện), không mở Transaction, không gọi Claude;</item>
+    /// <item>file đang xem đóng xong thật (<c>DocumentClosed</c> báo <c>Succeeded</c>, khớp với <c>DocumentClosing</c> bằng
+    /// <c>DocumentId</c> qua <see cref="DocumentCloseTracker"/>, cùng cách với <c>HistoryHost</c>): tình trạng mô hình về "không rõ".
+    /// Khách bấm Cancel ở hộp "lưu thay đổi?" thì giữ nguyên (bước khép K3);</item>
     /// <item>hộp chọn file bảng (<see cref="WpfTablePicker"/>).</item>
     /// </list>
     /// Hàm API dùng ở đây có ở cả bốn đời Revit (2024–2027, đối chiếu RevitAPI.xml / RevitAPIUI.xml của gói build ngày
@@ -30,6 +34,10 @@ namespace AIchatREVIT.Addin
     {
         private static UIControlledApplication? _application;
         private static Document? _activeDocument;
+        private static string? _activeKey;
+
+        /// <summary>Tài liệu đang đóng: cặp sự kiện DocumentClosing / DocumentClosed khớp bằng <c>DocumentId</c>.</summary>
+        private static readonly DocumentCloseTracker Closing = new DocumentCloseTracker();
 
         /// <summary>Tình trạng mô hình và số bước hoàn tác của add-in (dùng chung một phiên Revit).</summary>
         public static PromptModelTracker Tracker { get; } = new PromptModelTracker(ToolNames.TransactionPrefix);
@@ -43,6 +51,7 @@ namespace AIchatREVIT.Addin
                 _application = application;
                 application.ControlledApplication.DocumentChanged += OnDocumentChanged;
                 application.ControlledApplication.DocumentClosing += OnDocumentClosing;
+                application.ControlledApplication.DocumentClosed += OnDocumentClosed;
                 application.ViewActivated += OnViewActivated;
                 application.ApplicationClosing += OnApplicationClosing;
             }
@@ -63,6 +72,8 @@ namespace AIchatREVIT.Addin
             UIControlledApplication? application = _application;
             _application = null;
             _activeDocument = null;
+            _activeKey = null;
+            Closing.Clear();
             if (application == null)
             {
                 return;
@@ -72,6 +83,7 @@ namespace AIchatREVIT.Addin
             {
                 application.ControlledApplication.DocumentChanged -= OnDocumentChanged;
                 application.ControlledApplication.DocumentClosing -= OnDocumentClosing;
+                application.ControlledApplication.DocumentClosed -= OnDocumentClosed;
                 application.ViewActivated -= OnViewActivated;
                 application.ApplicationClosing -= OnApplicationClosing;
             }
@@ -126,6 +138,7 @@ namespace AIchatREVIT.Addin
             try
             {
                 _activeDocument = e.Document;
+                _activeKey = e.Document == null ? null : RevitUiCompat.DocumentKey(e.Document);
                 Tracker.SetSnapshot(e.Document == null ? new PromptModelSnapshot(PromptModelState.NoDocument, null, null) : Read(e.Document));
             }
             catch (Exception)
@@ -138,10 +151,28 @@ namespace AIchatREVIT.Addin
         {
             try
             {
-                if (_activeDocument != null && e.Document != null && e.Document.Equals(_activeDocument))
+                // Chỉ ghi nhớ: việc đóng còn có thể bị huỷ (Cancel ở hộp "lưu thay đổi?"). Tài liệu chỉ đọc được trong sự kiện này.
+                if (e.Document != null)
                 {
-                    // Còn tài liệu khác thì Revit báo ViewActivated ngay sau; không còn thì khung chat không gợi ý gì riêng.
+                    Closing.Closing(e.DocumentId, RevitUiCompat.DocumentKey(e.Document));
+                }
+            }
+            catch (Exception)
+            {
+                // Bỏ qua.
+            }
+        }
+
+        private static void OnDocumentClosed(object? sender, DocumentClosedEventArgs e)
+        {
+            try
+            {
+                string? key = Closing.Closed(e.DocumentId, e.Status == RevitAPIEventStatus.Succeeded);
+                if (key != null && string.Equals(key, _activeKey, StringComparison.Ordinal))
+                {
+                    // Còn tài liệu khác thì Revit báo ViewActivated; không còn thì khung chat không gợi ý gì riêng.
                     _activeDocument = null;
+                    _activeKey = null;
                     Tracker.SetSnapshot(PromptModelSnapshot.Unknown);
                 }
             }

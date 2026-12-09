@@ -20,7 +20,7 @@ namespace AIchatREVIT.Addin
     /// <item><c>DocumentClosing</c> rồi <c>DocumentClosed</c>: file đóng xong thật (<c>Status</c> là <c>Succeeded</c>) mới ghi lịch sử và
     /// bỏ khỏi bộ nhớ. <c>DocumentClosing</c> huỷ được (khách bấm Cancel ở hộp "lưu thay đổi?", add-in khác huỷ) và theo tài liệu
     /// RevitAPI.xml, <c>DocumentClosed</c> vẫn được gọi cả khi việc đóng bị huỷ hay lỗi; hai sự kiện khớp nhau bằng
-    /// <c>DocumentId</c> (bước test N7);</item>
+    /// <c>DocumentId</c> (bước test N7) qua <see cref="DocumentCloseTracker"/> (dùng chung cách với <c>PromptHost</c>, bước khép K3);</item>
     /// <item><c>ApplicationClosing</c>: ghi cuộc trò chuyện đang hiện, gỡ mọi đăng ký sự kiện.</item>
     /// </list>
     /// Sự kiện của Revit chạy trên luồng chính, cũng là luồng giao diện của khung chat. Không handler nào để lỗi lọt ra Revit:
@@ -31,7 +31,7 @@ namespace AIchatREVIT.Addin
         private static readonly Dictionary<string, ProjectIdentity> Identities = new Dictionary<string, ProjectIdentity>(StringComparer.Ordinal);
 
         /// <summary>Tài liệu đang đóng: <c>DocumentId</c> của cặp sự kiện DocumentClosing / DocumentClosed → mã tài liệu trong phiên.</summary>
-        private static readonly Dictionary<int, string> Closing = new Dictionary<int, string>();
+        private static readonly DocumentCloseTracker Closing = new DocumentCloseTracker();
         private static UIControlledApplication? _application;
         private static ChatHistoryController? _controller;
         private static ProjectIdentity? _lastActive;
@@ -147,7 +147,7 @@ namespace AIchatREVIT.Addin
                 Document? document = e.Document;
                 if (document != null)
                 {
-                    Closing[e.DocumentId] = RevitUiCompat.DocumentKey(document);
+                    Closing.Closing(e.DocumentId, RevitUiCompat.DocumentKey(document));
                 }
             });
         }
@@ -156,15 +156,11 @@ namespace AIchatREVIT.Addin
         {
             Run(() =>
             {
-                if (!Closing.TryGetValue(e.DocumentId, out string? key))
+                // Đóng bị huỷ hoặc lỗi (Status khác Succeeded): file vẫn mở, khung chat giữ nguyên cuộc trò chuyện.
+                string? key = Closing.Closed(e.DocumentId, e.Status == RevitAPIEventStatus.Succeeded);
+                if (key == null)
                 {
                     return;
-                }
-
-                Closing.Remove(e.DocumentId);
-                if (e.Status != RevitAPIEventStatus.Succeeded)
-                {
-                    return; // Đóng bị huỷ hoặc lỗi: file vẫn mở, khung chat giữ nguyên cuộc trò chuyện.
                 }
 
                 Identities.Remove(key);

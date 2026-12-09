@@ -46,9 +46,10 @@ namespace AIchatREVIT.Tests.Chat.Tables
 
             var subscribed = Regex.Matches(code, @"([\w.]+)\s*\+=\s*(On\w+)").Cast<Match>().Select(m => m.Groups[1].Value + "|" + m.Groups[2].Value).ToList();
             var unsubscribed = Regex.Matches(code, @"([\w.]+)\s*-=\s*(On\w+)").Cast<Match>().Select(m => m.Groups[1].Value + "|" + m.Groups[2].Value).ToList();
-            Assert.Equal(4, subscribed.Count);
+            Assert.Equal(5, subscribed.Count); // + DocumentClosed (bước khép K3: đóng file theo Status, như HistoryHost)
             Assert.Equal(subscribed.OrderBy(s => s, StringComparer.Ordinal), unsubscribed.OrderBy(s => s, StringComparer.Ordinal));
             Assert.Contains("ApplicationClosing += OnApplicationClosing", code);
+            Assert.Contains("DocumentClosed += OnDocumentClosed", code);
 
             string pane = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "ChatPaneHost.cs"));
             Assert.Contains("PromptHost.Register(application);", pane);

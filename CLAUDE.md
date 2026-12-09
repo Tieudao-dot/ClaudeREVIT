@@ -866,6 +866,11 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `tests/AIchatREVIT.Tests/Gop/NcGop3Tests.cs`. Phần lịch sử ghi đĩa và thêm tin qua `IUiDispatcher.Post` sau sự kiện
   `CollectionChanged`: test nào để lịch sử báo lỗi ghi thì dùng `QueuedUiDispatcher` (như WPF), không dùng
   `InlineUiDispatcher` (danh sách tin có hai nơi nghe, sửa ngay trong sự kiện thì `ObservableCollection` ném lỗi).
+- Khép lượt 3 (K3, 09/12/2026, chi tiết `docs/ban-giao/nc-khep-3.md`): mã phiên Claude cho `--resume` chỉ kiểm ở
+  `src/AIchatREVIT.Agent/ClaudeCode/ClaudeSessionId.cs` (`RestoreConversation`, `ClaudeCommandLine.ForTurn`,
+  `ChatHistoryRecord.IsSessionId` cùng gọi; `ClaudeSessionIdTests` báo lỗi nếu có luật thứ hai). Sự kiện đóng file của Revit
+  chỉ `HistoryHost` và `PromptHost` nghe, khớp `DocumentClosing` / `DocumentClosed` bằng `DocumentId` qua
+  `Chat.Core/History/DocumentCloseTracker.cs`, chỉ coi là đóng khi `Status` là `Succeeded` (`DocumentCloseTrackerTests`).
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 
