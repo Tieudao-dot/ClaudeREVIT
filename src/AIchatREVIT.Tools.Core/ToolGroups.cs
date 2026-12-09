@@ -35,6 +35,7 @@ namespace AIchatREVIT.Tools.Core
             ScheduleTools.Group,
 
             // nc4: N4 (kích thước, tag) thêm dòng đăng ký ngay dưới dòng này.
+            AnnotationTools.Group,
 
             // nc5: N5 (kiểm lỗi mô hình) thêm dòng đăng ký ngay dưới dòng này.
 
