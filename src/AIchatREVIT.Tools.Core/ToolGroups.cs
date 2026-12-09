@@ -1,0 +1,43 @@
+using System.Collections.Generic;
+
+namespace AIchatREVIT.Tools.Core
+{
+    /// <summary>
+    /// CHỖ ĐĂNG KÝ DUY NHẤT các nhóm lệnh (đợt nâng cấp N0, 09/12/2026). Thứ tự nhóm ở đây là thứ tự lệnh trong
+    /// <c>tools/list</c>: nhóm có từ trước đứng đầu, nhóm của các đợt nối theo.
+    /// <para>
+    /// Mỗi đợt N1…N10 có sẵn một chỗ giữ (<c>// nc1</c> … <c>// nc10</c>), các chỗ cách nhau một dòng trống và một dòng chú
+    /// thích, để các đợt chạy song song mỗi đợt thêm dòng của mình ngay dưới chỗ giữ của mình mà git gộp không chồng. Đợt
+    /// chỉ thêm dòng dạng <c>XxxTools.Group,</c>; không xoá, không đổi chỗ dòng chú thích, không sửa dòng của đợt khác.
+    /// Cách làm đủ ở <c>docs/nang-cap/cho-cam.md</c>.
+    /// </para>
+    /// </summary>
+    public static class ToolGroups
+    {
+        public static IReadOnlyList<IToolGroup> All { get; } = new IToolGroup[]
+        {
+            // core: 16 lệnh có từ trước đợt nâng cấp (giai đoạn 3 và bước test tổng thể). Không thêm lệnh mới vào nhóm này.
+            CoreTools.Group,
+
+            // nc1: N1 (xoay, mirror, lỗ mở, phòng) thêm dòng đăng ký ngay dưới dòng này.
+
+            // nc2: N2 (dầm, mái, cầu thang) thêm dòng đăng ký ngay dưới dòng này.
+
+            // nc3: N3 (view, sheet, bảng thống kê) thêm dòng đăng ký ngay dưới dòng này.
+
+            // nc4: N4 (kích thước, tag) thêm dòng đăng ký ngay dưới dòng này.
+
+            // nc5: N5 (kiểm lỗi mô hình) thêm dòng đăng ký ngay dưới dòng này.
+
+            // nc6: N6 (ảnh view, đường nét CAD) thêm dòng đăng ký ngay dưới dòng này.
+
+            // nc7: N7 (lịch sử trò chuyện; dự kiến không có lệnh) thêm dòng đăng ký ngay dưới dòng này nếu có.
+
+            // nc8: N8 (gợi ý, làm lại, bảng; dự kiến không có lệnh) thêm dòng đăng ký ngay dưới dòng này nếu có.
+
+            // nc9: N9 (ký số, ghi chú MCP Autodesk; dự kiến không có lệnh) thêm dòng đăng ký ngay dưới dòng này nếu có.
+
+            // nc10: N10 (gộp hai làn, xem trước; dự kiến không có lệnh) thêm dòng đăng ký ngay dưới dòng này nếu có.
+        };
+    }
+}

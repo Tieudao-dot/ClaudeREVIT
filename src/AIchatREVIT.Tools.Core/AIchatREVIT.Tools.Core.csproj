@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Lõi của các lệnh Revit (13 lệnh ở giai đoạn 3, 16 lệnh từ bước test tổng thể), không tham chiếu Revit hay WPF: danh mục lệnh, JSON Schema và bộ kiểm tham số (một
+    Lõi của các lệnh Revit (13 lệnh ở giai đoạn 3, 16 lệnh từ bước test tổng thể; từ đợt nâng cấp N0 lệnh đăng ký theo nhóm ở Tools.Core/ToolGroups.cs), không tham chiếu Revit hay WPF: danh mục lệnh, JSON Schema và bộ kiểm tham số (một
     nguồn cho cả hai), tính hình học (lưới trục, đoạn tường, đa giác sàn), đặt tên trục, dựng kết quả, lời lỗi, bộ chuyển
     lệnh sang luồng chính của Revit (hàng đợi + thời gian chờ), cửa an toàn. Phần gọi Revit API mỏng nằm ở
     AIchatREVIT.Tools và chỉ được gọi trên luồng chính qua IRevitBackend.

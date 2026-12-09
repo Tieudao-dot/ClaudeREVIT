@@ -15,7 +15,8 @@ using Xunit;
 namespace AIchatREVIT.Tests.Gop
 {
     /// <summary>
-    /// Bước gộp: MCP server dựng lại cổng nghe (giai đoạn 4) vẫn giữ đủ 16 lệnh vẽ + 2 lệnh Skill vẽ (giai đoạn 5) và cùng mã
+    /// Bước gộp: MCP server dựng lại cổng nghe (giai đoạn 4) vẫn giữ đủ lệnh vẽ (16 lệnh trước đợt nâng cấp, nay đếm theo danh mục)
+    /// + 2 lệnh Skill vẽ (giai đoạn 5) và cùng mã
     /// Bearer của phiên Revit.
     /// </summary>
     public sealed class McpRebuildWithSkillsTests
@@ -41,7 +42,8 @@ namespace AIchatREVIT.Tests.Gop
                     int port = server.Port;
                     List<string> expected = ToolCatalog.CreateAll().Select(t => t.Name)
                         .Concat(new[] { SkillToolProvider.ListSkillsName, SkillToolProvider.ReadSkillName }).ToList();
-                    Assert.Equal(18, expected.Count);
+                    // Đợt nâng cấp N0: đếm theo danh mục (trước N0 viết cứng 18 = 16 + 2).
+                    Assert.Equal(ToolGroups.All.Sum(g => g.Tools.Count) + 2, expected.Count);
                     Assert.Equal(expected, await ToolNamesAsync(port));
 
                     server.BreakListenerForTest();

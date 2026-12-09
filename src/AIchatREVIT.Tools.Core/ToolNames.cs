@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AIchatREVIT.Tools.Core
 {
     /// <summary>
-    /// Tên 16 lệnh (Claude thấy dạng <c>mcp__aichatrevit__&lt;tên&gt;</c>), tên Transaction (một bước Ctrl+Z) và tên tiếng
-    /// Việt hiện ở dòng trạng thái khung chat. Mọi Transaction của add-in lấy tên từ <see cref="TransactionName"/>.
+    /// Tên 16 lệnh có từ trước đợt nâng cấp (Claude thấy dạng <c>mcp__aichatrevit__&lt;tên&gt;</c>), danh sách tên và tên tiếng
+    /// Việt của mọi lệnh (tính từ <see cref="ToolGroups"/>), tên Transaction (một bước Ctrl+Z). Mọi Transaction của add-in lấy
+    /// tên từ <see cref="TransactionName"/>. Đợt nâng cấp không sửa file này: tên lệnh mới khai trong file nhóm của đợt.
     /// </summary>
     public static class ToolNames
     {
@@ -30,41 +32,33 @@ namespace AIchatREVIT.Tools.Core
         public const string TransactionPrefix = "AIchatREVIT: ";
 
         /// <summary>
-        /// Thứ tự lệnh: 13 lệnh của kế hoạch (4 lệnh đọc rồi 9 lệnh ghi), thêm ở bước test tổng thể (chủ dự án dặn 09/12/2026)
-        /// lệnh đọc <see cref="ListElements"/> và hai lệnh ghi <see cref="MoveElements"/>, <see cref="CopyElements"/>: 5 lệnh đọc,
-        /// 11 lệnh ghi.
+        /// Tên mọi lệnh Revit theo thứ tự trong <c>tools/list</c>, tính từ các nhóm đã đăng ký ở <see cref="ToolGroups"/> (đợt nâng
+        /// cấp N0). Nhóm có từ trước (<c>Groups/CoreTools.cs</c>) giữ đúng thứ tự cũ: 13 lệnh của kế hoạch (4 lệnh đọc rồi 9 lệnh
+        /// ghi), thêm ở bước test tổng thể lệnh đọc <see cref="ListElements"/> và hai lệnh ghi <see cref="MoveElements"/>,
+        /// <see cref="CopyElements"/>.
         /// </summary>
-        public static readonly IReadOnlyList<string> All = new[]
-        {
-            GetModelInfo, ListLevels, ListTypes, GetSelection, ListElements,
-            CreateLevel, CreateGrids, CreateWalls, CreateFloor, PlaceColumns, PlaceDoorWindow, PlaceFamilyInstance, SetParameter,
-            MoveElements, CopyElements, DeleteElements,
-        };
+        public static readonly IReadOnlyList<string> All = ToolGroups.All.SelectMany(g => g.Tools).Select(t => t.Name).ToList();
 
-        /// <summary>Tên tiếng Việt hiện cho khách ở dòng trạng thái ("Claude đang dùng lệnh …").</summary>
-        public static readonly IReadOnlyDictionary<string, string> DisplayNames = new Dictionary<string, string>(StringComparer.Ordinal)
+        /// <summary>
+        /// Tên tiếng Việt hiện cho khách ở dòng trạng thái ("Claude đang dùng lệnh …"): lấy từ các nhóm lệnh (mỗi lệnh khai
+        /// tên tiếng Việt cạnh tên lệnh trong file nhóm), thêm hai lệnh đọc Skill vẽ.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, string> DisplayNames = BuildDisplayNames();
+
+        private static IReadOnlyDictionary<string, string> BuildDisplayNames()
         {
-            [GetModelInfo] = "Đọc thông tin mô hình",
-            [ListLevels] = "Xem danh sách tầng",
-            [ListTypes] = "Xem danh sách loại",
-            [GetSelection] = "Đọc các phần tử đang chọn",
-            [ListElements] = "Liệt kê phần tử",
-            [CreateLevel] = "Tạo tầng",
-            [CreateGrids] = "Vẽ lưới trục",
-            [CreateWalls] = "Vẽ tường",
-            [CreateFloor] = "Vẽ sàn",
-            [PlaceColumns] = "Đặt cột",
-            [PlaceDoorWindow] = "Đặt cửa",
-            [PlaceFamilyInstance] = "Đặt family",
-            [SetParameter] = "Sửa thông số",
-            [MoveElements] = "Dời phần tử",
-            [CopyElements] = "Sao chép phần tử",
-            [DeleteElements] = "Xoá phần tử",
+            var names = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (ToolEntry entry in ToolGroups.All.SelectMany(g => g.Tools))
+            {
+                // Tên trùng (lỗi đăng ký) không làm hỏng việc nạp lớp: ToolCatalog báo lỗi rõ khi dựng danh mục.
+                names[entry.Name] = entry.DisplayName;
+            }
 
             // Lệnh đọc Skill vẽ (giai đoạn 5, AIchatREVIT.Skills/SkillToolProvider.cs): không phải lệnh Revit, chỉ trả chữ.
-            ["list_skills"] = "Xem danh sách skill vẽ",
-            ["read_skill"] = "Đọc skill vẽ",
-        };
+            names["list_skills"] = "Xem danh sách skill vẽ";
+            names["read_skill"] = "Đọc skill vẽ";
+            return names;
+        }
 
         public static string TransactionName(string toolName)
         {

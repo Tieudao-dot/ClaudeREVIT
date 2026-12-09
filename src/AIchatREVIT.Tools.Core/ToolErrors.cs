@@ -132,6 +132,13 @@ namespace AIchatREVIT.Tools.Core
             + "or a boundary) or Revit is still handling a previous error. Nothing was changed. Ask the user to finish or cancel that "
             + "mode (Finish / Cancel on the ribbon, or Esc), then try again.";
 
+        /// <summary>
+        /// Đợt nâng cấp N0: lệnh ghi xin mở bước hoàn tác kiểu cầu thang (<see cref="WriteScope.StairsEdit"/>) khi bản add-in chưa
+        /// có phần đó (đợt N2 làm). Không lệnh nào của bản hiện tại xin kiểu này; lỗi chỉ để không bao giờ ghi lặng lẽ sai cách.
+        /// </summary>
+        public const string StairsScopeNotSupported =
+            "This version of the add-in cannot create or edit stairs yet. Nothing was changed. Tell the user to draw the stairs by hand in Revit.";
+
         /// <summary>Phần tử trong tài liệu workshared đang do người khác giữ, hoặc đã đổi trên file trung tâm.</summary>
         public static string ElementsNotEditable(IReadOnlyList<string> problems, int total)
         {

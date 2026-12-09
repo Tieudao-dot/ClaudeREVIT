@@ -353,9 +353,18 @@ namespace AIchatREVIT.Tests.Tools
         public void ToolCore_HasNoCustomerNumbersOutsideToolLimits()
         {
             // Số trong khai báo schema chỉ được là 0–3 (số phần tử tối thiểu); mọi giới hạn khác lấy từ ToolLimits.
+            // Đợt nâng cấp N0: ToolLimits chia file (ToolLimits.cs và ToolLimits.Nc<N>.cs), lệnh mới nằm ở thư mục Groups/: quét mọi
+            // thư mục con, bỏ mọi file ToolLimits*.cs (test ToolLimitFiles_DeclareOnlyNumberClasses giữ các file đó chỉ chứa số).
             var literal = new Regex(@"(?<![\w.])\d+(\.\d+)?(?![\w.])");
             string folder = RepoLayout.PathOf("src", "AIchatREVIT.Tools.Core");
-            foreach (string file in Directory.EnumerateFiles(folder, "*.cs").Where(f => !f.EndsWith("ToolLimits.cs", StringComparison.Ordinal)))
+            string sep = Path.DirectorySeparatorChar.ToString();
+            List<string> files = Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.Contains(sep + "obj" + sep) && !f.Contains(sep + "bin" + sep))
+                .Where(f => !IsToolLimitsFile(f))
+                .ToList();
+            Assert.Contains(files, f => f.EndsWith(sep + "DrawTools.cs", StringComparison.Ordinal));
+            Assert.Contains(files, f => f.EndsWith(sep + "Groups" + sep + "CoreTools.cs", StringComparison.Ordinal));
+            foreach (string file in files)
             {
                 foreach (string line in File.ReadAllLines(file).Where(l => Regex.IsMatch(l, @"new (Number|String|Array|Boolean)Schema\(")))
                 {
@@ -367,6 +376,34 @@ namespace AIchatREVIT.Tests.Tools
                 }
             }
         }
+
+        [Fact]
+        public void ToolLimitFiles_DeclareOnlyNumberClasses()
+        {
+            // Đợt nâng cấp N0: file ToolLimits*.cs được miễn kiểm số ở trên, nên chỉ được chứa các lớp số (ToolLimits, ToolDefaults,
+            // và SafetyLimits ở file gốc), không chứa lệnh hay mã khác.
+            string folder = RepoLayout.PathOf("src", "AIchatREVIT.Tools.Core");
+            List<string> limitFiles = Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories).Where(IsToolLimitsFile).ToList();
+            Assert.Contains(limitFiles, f => Path.GetFileName(f) == "ToolLimits.cs");
+            var declaration = new Regex(@"\b(class|struct|interface|enum|record|delegate)\s+(\w+)");
+            foreach (string file in limitFiles)
+            {
+                string code = string.Join("\n", File.ReadAllLines(file).Select(l => l.TrimStart().StartsWith("//", StringComparison.Ordinal) ? string.Empty : l));
+                string[] allowed = Path.GetFileName(file) == "ToolLimits.cs" ? new[] { "ToolLimits", "ToolDefaults", "SafetyLimits" } : new[] { "ToolLimits", "ToolDefaults" };
+                foreach (Match match in declaration.Matches(code))
+                {
+                    Assert.True(match.Groups[1].Value == "class" && allowed.Contains(match.Groups[2].Value), Path.GetFileName(file) + ": " + match.Value);
+                }
+
+                if (Path.GetFileName(file) != "ToolLimits.cs")
+                {
+                    Assert.DoesNotContain("Schema(", code);
+                    Assert.Matches(@"public\s+static\s+partial\s+class\s+(ToolLimits|ToolDefaults)\b", code);
+                }
+            }
+        }
+
+        private static bool IsToolLimitsFile(string path) => Regex.IsMatch(Path.GetFileName(path), @"^ToolLimits(\.[A-Za-z0-9]+)*\.cs$");
 
         private JsonValue Schema(string tool) => _h.Service.ListTools().Single(t => t.Name == tool).InputSchema;
 

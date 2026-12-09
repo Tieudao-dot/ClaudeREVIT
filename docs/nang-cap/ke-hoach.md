@@ -53,7 +53,9 @@ giai đoạn 7). Chỗ nào chưa kiểm được thì ghi "cần kiểm".
   cộng dồn ngưỡng xác nhận trong một lượt chat, lệnh di chuyển / sao chép phần tử. Lúc viết kế hoạch, nhánh đó chưa đẩy
   mã nên tên lệnh chưa chốt. Kế hoạch **giả định** tên `list_elements`, `move_elements`, `copy_elements`; đợt N0 đọc
   tên thật trên nhánh đó và sửa lại mọi chỗ tài liệu này nhắc tới. Đợt nâng cấp không viết lại ba việc này; lệnh mới tự
-  được tính vào phần cộng dồn ngưỡng vì đi qua cùng `ToolContext.Write`.
+  được tính vào phần cộng dồn ngưỡng vì đi qua cùng `ToolContext.Write`. **N0 đã đọc tên thật (09/12/2026, nhánh
+  `rvt/test-tong` tại `0b2deef`): đúng `list_elements`, `move_elements`, `copy_elements` như giả định, nên các mục 2.2, 6,
+  8 không phải sửa.**
 - **Quản lý thiết bị** (bước 16, 17, 17b, 17c của chuỗi): kích hoạt máy, key, thông báo, **báo có bản mới**, skill
   `Admin` từ Google Sheet. Phần báo có bản mới ghi ở `docs/quan-ly-thiet-bi/spec.md` mục 4 (nhánh
   `rvt/qltb-may-chu-test`; sẽ có trên nhánh chuỗi sau bước 16). Kế hoạch này chỉ dẫn link, không làm lại.

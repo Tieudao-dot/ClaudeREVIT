@@ -10,30 +10,50 @@ using AIchatREVIT.Mcp;
 namespace AIchatREVIT.Tools.Core
 {
     /// <summary>
-    /// Danh mục 16 lệnh: 13 lệnh theo thứ tự của kế hoạch, thêm <c>list_elements</c>, <c>move_elements</c>, <c>copy_elements</c>
-    /// (bước test tổng thể). Không có lệnh chạy mã tuỳ ý.
+    /// Danh mục lệnh, dựng từ các nhóm đã đăng ký ở <see cref="ToolGroups"/> (đợt nâng cấp N0): 16 lệnh có từ trước (13 lệnh
+    /// theo thứ tự của kế hoạch, thêm <c>list_elements</c>, <c>move_elements</c>, <c>copy_elements</c> của bước test tổng thể),
+    /// rồi lệnh của các đợt nâng cấp. Không có lệnh chạy mã tuỳ ý.
     /// </summary>
     public static class ToolCatalog
     {
-        public static IReadOnlyList<ToolSpec> CreateAll() => new[]
+        public static IReadOnlyList<ToolSpec> CreateAll() => Create(ToolGroups.All);
+
+        /// <summary>
+        /// Dựng danh mục từ các nhóm cho trước, theo thứ tự nhóm rồi thứ tự lệnh trong nhóm. Tên tiếng Việt lấy từ nhóm. Lỗi
+        /// đăng ký (tên lệnh trùng, lệnh dựng ra mang tên khác tên khai trong nhóm) ném <see cref="InvalidOperationException"/>:
+        /// lỗi của người viết lệnh, test bắt ngay, không để tới tay khách.
+        /// </summary>
+        public static IReadOnlyList<ToolSpec> Create(IEnumerable<IToolGroup> groups)
         {
-            ReadTools.GetModelInfo(),
-            ReadTools.ListLevels(),
-            ReadTools.ListTypes(),
-            ReadTools.GetSelection(),
-            ElementTools.ListElements(),
-            DrawTools.CreateLevel(),
-            DrawTools.CreateGrids(),
-            DrawTools.CreateWalls(),
-            DrawTools.CreateFloor(),
-            PlaceTools.PlaceColumns(),
-            PlaceTools.PlaceDoorWindow(),
-            PlaceTools.PlaceFamilyInstance(),
-            EditTools.SetParameter(),
-            ElementTools.MoveElements(),
-            ElementTools.CopyElements(),
-            EditTools.DeleteElements(),
-        };
+            if (groups == null)
+            {
+                throw new ArgumentNullException(nameof(groups));
+            }
+
+            var tools = new List<ToolSpec>();
+            var seen = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (IToolGroup group in groups)
+            {
+                foreach (ToolEntry entry in group.Tools)
+                {
+                    if (seen.TryGetValue(entry.Name, out string? owner))
+                    {
+                        throw new InvalidOperationException("Lệnh " + entry.Name + " của nhóm " + group.Name + " trùng tên với lệnh của nhóm " + owner + ".");
+                    }
+
+                    seen[entry.Name] = group.Name;
+                    ToolSpec spec = entry.Create() ?? throw new InvalidOperationException("Nhóm " + group.Name + ": lệnh " + entry.Name + " không dựng được.");
+                    if (!string.Equals(spec.Name, entry.Name, StringComparison.Ordinal))
+                    {
+                        throw new InvalidOperationException("Nhóm " + group.Name + " khai lệnh " + entry.Name + " nhưng dựng ra lệnh " + spec.Name + ".");
+                    }
+
+                    tools.Add(spec.WithTitle(entry.DisplayName));
+                }
+            }
+
+            return tools;
+        }
     }
 
     /// <summary>

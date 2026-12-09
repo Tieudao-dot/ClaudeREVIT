@@ -10,13 +10,32 @@ namespace AIchatREVIT.Tools
     /// CHỖ DUY NHẤT mở Transaction của add-in (test kiểm tĩnh). Mỗi lệnh ghi là đúng một Transaction tên
     /// "AIchatREVIT: &lt;tên lệnh&gt;" (một bước Ctrl+Z). Lỗi giữa chừng thì rollback toàn bộ. Cảnh báo của Revit được gom bằng
     /// <see cref="IFailuresPreprocessor"/> (không hiện hộp thoại chặn luồng) và trả về cho Claude.
+    /// <para>
+    /// Đợt nâng cấp N0: lệnh ghi chọn cách mở bước hoàn tác qua <see cref="WriteIntent.Scope"/>. <see cref="WriteScope.Normal"/>
+    /// là một Transaction như trên; <see cref="WriteScope.StairsEdit"/> đi vào <see cref="RunStairsScope{T}"/>, chỗ giữ sẵn cho
+    /// đợt N2 (cầu thang cần <c>StairsEditScope</c>, mở khi không có Transaction nào đang mở). File này không chia
+    /// <c>partial</c>: chỉ đợt N2 sửa, và test tĩnh đòi mọi chỗ mở bước hoàn tác nằm ở đây.
+    /// </para>
     /// </summary>
     internal static class RevitTransactions
     {
         /// <summary>Số cảnh báo tối đa gửi Claude mỗi lệnh (số kỹ thuật).</summary>
         private const int MaxWarnings = 20;
 
-        public static WriteOutcome<T> Run<T>(Document document, string toolName, Func<T> work)
+        public static WriteOutcome<T> Run<T>(Document document, string toolName, WriteScope scope, Func<T> work)
+        {
+            switch (scope)
+            {
+                case WriteScope.Normal:
+                    return RunTransaction(document, toolName, work);
+                case WriteScope.StairsEdit:
+                    return RunStairsScope(document, toolName, work);
+                default:
+                    throw new ToolException(ToolErrors.Unexpected(toolName, new ArgumentOutOfRangeException(nameof(scope))));
+            }
+        }
+
+        private static WriteOutcome<T> RunTransaction<T>(Document document, string toolName, Func<T> work)
         {
             var failures = new FailureCollector();
             using (var transaction = new Transaction(document, ToolNames.TransactionName(toolName)))
@@ -70,6 +89,17 @@ namespace AIchatREVIT.Tools
 
                 return new WriteOutcome<T>(value, failures.Warnings.Distinct(StringComparer.Ordinal).Take(MaxWarnings).ToList());
             }
+        }
+
+        /// <summary>
+        /// CHỖ GIỮ CHO ĐỢT N2 (cầu thang): mở <c>StairsEditScope</c> tên <see cref="ToolNames.TransactionName"/>(toolName), chạy
+        /// <paramref name="work"/> trong Transaction bên trong, gắn <see cref="FailureCollector"/> khi commit, lỗi thì huỷ scope
+        /// (mục N2 của <c>docs/nang-cap/ke-hoach.md</c>). Tới lúc đó báo "chưa hỗ trợ" và không chạy <paramref name="work"/>:
+        /// mô hình không đổi.
+        /// </summary>
+        private static WriteOutcome<T> RunStairsScope<T>(Document document, string toolName, Func<T> work)
+        {
+            throw new ToolException(ToolErrors.StairsScopeNotSupported);
         }
 
         private static void RollBack(Transaction transaction)

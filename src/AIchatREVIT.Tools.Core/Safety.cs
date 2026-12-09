@@ -6,13 +6,25 @@ namespace AIchatREVIT.Tools.Core
     /// <summary>Một lệnh ghi sắp chạy, mô tả cho cổng an toàn.</summary>
     public sealed class WriteIntent
     {
-        public WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details = null, IReadOnlyList<long>? elementIds = null)
-            : this(toolName, elementCount, destructive, summary, details, elementIds, 0)
+        /// <param name="scope">
+        /// Đợt nâng cấp N0: cách mở bước hoàn tác. Mặc định <see cref="WriteScope.Normal"/> (một Transaction); chỉ lệnh cầu thang
+        /// (đợt N2) dùng <see cref="WriteScope.StairsEdit"/>. Không đổi gì ở cổng an toàn: cổng vẫn hỏi như mọi lệnh ghi.
+        /// </param>
+        public WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details = null, IReadOnlyList<long>? elementIds = null,
+            WriteScope scope = WriteScope.Normal)
+            : this(toolName, elementCount, destructive, summary, details, elementIds, 0, scope)
         {
         }
 
-        private WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details, IReadOnlyList<long>? elementIds, int earlierInTurn)
+        private WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details, IReadOnlyList<long>? elementIds, int earlierInTurn,
+            WriteScope scope)
         {
+            if (!Enum.IsDefined(typeof(WriteScope), scope))
+            {
+                throw new ArgumentOutOfRangeException(nameof(scope));
+            }
+
+            Scope = scope;
             EarlierInTurn = earlierInTurn;
             ToolName = toolName;
             ElementCount = elementCount;
@@ -43,6 +55,9 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         public IReadOnlyList<long> ElementIds { get; }
 
+        /// <summary>Đợt nâng cấp N0: cách mở bước hoàn tác (<see cref="IRevitBackend.RunWrite{T}"/> nhận đúng giá trị này).</summary>
+        public WriteScope Scope { get; }
+
         /// <summary>
         /// Bước test tổng thể: số phần tử các lệnh ghi TRƯỚC lệnh này trong cùng lượt chat đã thay đổi mà khách chưa xác nhận.
         /// Chỉ cổng an toàn đặt (bản sao gửi hộp xác nhận, <see cref="WithEarlierInTurn"/>); lệnh không đặt được.
@@ -54,7 +69,7 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Bản sao kèm số phần tử đã đổi trước đó trong lượt (để hộp xác nhận nói rõ là cộng dồn).</summary>
         internal WriteIntent WithEarlierInTurn(int earlier) =>
-            new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, Math.Max(0, earlier));
+            new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, Math.Max(0, earlier), Scope);
     }
 
     /// <summary>

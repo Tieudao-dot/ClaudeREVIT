@@ -8,8 +8,13 @@ namespace AIchatREVIT.Tools.Core
     /// Mọi phương thức chỉ được gọi trên luồng chính của Revit (bên trong <see cref="MainThreadDispatcher{TContext}"/>).
     /// Số đo vào / ra ở đây là đơn vị nội bộ của Revit; lớp lệnh đổi qua <see cref="Units"/>.
     /// Lỗi có lời giải thích cho Claude thì ném <see cref="ToolException"/>.
+    /// <para>
+    /// Đợt nâng cấp N0: giao diện chia nhiều file (<c>partial</c>). File này giữ phần có từ trước; đợt nâng cấp N&lt;N&gt; thêm
+    /// phương thức và bản ghi của mình ở <c>Backend.Nc&lt;N&gt;.cs</c>, rồi cài phần thật ở <c>Tools/RevitBackend.Nc&lt;N&gt;.cs</c>
+    /// và phần giả ở <c>tests/…/Tools/FakeRevit.Nc&lt;N&gt;.cs</c> (<c>docs/nang-cap/cho-cam.md</c>).
+    /// </para>
     /// </summary>
-    public interface IRevitBackend
+    public partial interface IRevitBackend
     {
         IUnitConverter Units { get; }
 
@@ -59,13 +64,18 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>
         /// CHỖ DUY NHẤT mở Transaction: mở đúng một Transaction tên <see cref="ToolNames.TransactionName"/>(toolName), chạy
         /// <paramref name="work"/>, commit; lỗi giữa chừng thì rollback toàn bộ rồi ném <see cref="ToolException"/>. Cảnh báo
-        /// của Revit được gom (không hiện hộp thoại) và trả về trong kết quả.
+        /// của Revit được gom (không hiện hộp thoại) và trả về trong kết quả. <paramref name="scope"/> (đợt nâng cấp N0): cách
+        /// mở bước hoàn tác, lấy từ <see cref="WriteIntent.Scope"/>; <see cref="WriteScope.StairsEdit"/> dành cho cầu thang
+        /// (đợt N2), tới lúc đó bản Revit thật báo "chưa hỗ trợ".
         /// </summary>
-        WriteOutcome<T> RunWrite<T>(string toolName, Func<IRevitWriter, T> work);
+        WriteOutcome<T> RunWrite<T>(string toolName, WriteScope scope, Func<IRevitWriter, T> work);
     }
 
-    /// <summary>Các thao tác ghi; chỉ dùng được bên trong <see cref="IRevitBackend.RunWrite{T}"/>.</summary>
-    public interface IRevitWriter
+    /// <summary>
+    /// Các thao tác ghi; chỉ dùng được bên trong <see cref="IRevitBackend.RunWrite{T}"/>. Chia file như
+    /// <see cref="IRevitBackend"/>: thao tác ghi của đợt nâng cấp N&lt;N&gt; khai ở <c>Backend.Nc&lt;N&gt;.cs</c>.
+    /// </summary>
+    public partial interface IRevitWriter
     {
         CreatedLevel CreateLevel(double elevation, string? name, bool createPlanView);
 
@@ -216,6 +226,12 @@ namespace AIchatREVIT.Tools.Core
             + Y.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + ")";
     }
 
+    /// <summary>
+    /// Nhóm loại lệnh <c>list_types</c> đọc được (và <see cref="ToolContext.FindType"/> tìm được). Sáu giá trị đầu có từ giai
+    /// đoạn 3. Đợt nâng cấp N0 thêm sẵn các giá trị sau <see cref="Family"/> cho các đợt N2, N3, N4 (kèm phần đọc Revit thật
+    /// trong <c>RevitBackend.GetTypes</c> và phần giả trong <c>FakeRevit</c>), để các đợt đó không phải sửa enum này,
+    /// <c>ReadTools.cs</c> hay <see cref="ToolContext.KindName"/>. Thêm giá trị mới thì thêm vào cuối.
+    /// </summary>
     public enum TypeKind
     {
         Wall,
@@ -224,8 +240,51 @@ namespace AIchatREVIT.Tools.Core
         Door,
         Window,
 
-        /// <summary>Mọi family nạp được (loadable family) khác cửa đi, cửa sổ, cột.</summary>
+        /// <summary>Mọi family nạp được (loadable family) khác cửa đi, cửa sổ, cột (kể cả dầm: <see cref="Beam"/> là danh sách riêng).</summary>
         Family,
+
+        /// <summary>Loại dầm: family Structural Framing (đợt N2).</summary>
+        Beam,
+
+        /// <summary>Loại mái (<c>RoofType</c>, đợt N2).</summary>
+        Roof,
+
+        /// <summary>Loại cầu thang (<c>StairsType</c>, đợt N2).</summary>
+        Stairs,
+
+        /// <summary>Khung tên (family Title Blocks, đợt N3).</summary>
+        TitleBlock,
+
+        /// <summary>Loại view mặt bằng (<c>ViewFamilyType</c> có <c>ViewFamily.FloorPlan</c>, đợt N3).</summary>
+        FloorPlanView,
+
+        /// <summary>Loại view mặt cắt (<c>ViewFamilyType</c> có <c>ViewFamily.Section</c>, đợt N3).</summary>
+        SectionView,
+
+        /// <summary>Loại view 3D (<c>ViewFamilyType</c> có <c>ViewFamily.ThreeDimensional</c>, đợt N3).</summary>
+        View3D,
+
+        /// <summary>Kiểu kích thước dạng thẳng (<c>DimensionType</c> có <c>DimensionStyleType.Linear</c>, đợt N4).</summary>
+        Dimension,
+
+        /// <summary>Loại tag của cửa đi, cửa sổ, phòng, tường, cột, dầm (đợt N4).</summary>
+        Tag,
+    }
+
+    /// <summary>
+    /// Cách lệnh ghi mở bước hoàn tác (đợt nâng cấp N0, <see cref="WriteIntent.Scope"/>). Cả hai cách đều là đúng MỘT bước
+    /// Ctrl+Z tên "AIchatREVIT: &lt;tên lệnh&gt;" và chỉ mở sau cổng an toàn.
+    /// </summary>
+    public enum WriteScope
+    {
+        /// <summary>Một Transaction (mọi lệnh ghi hiện có).</summary>
+        Normal,
+
+        /// <summary>
+        /// Cầu thang (đợt N2): Revit chỉ cho tạo cầu thang trong <c>StairsEditScope</c>, mở khi KHÔNG có Transaction nào đang
+        /// mở, và gộp các Transaction bên trong thành một bước hoàn tác. N0 chỉ giữ chỗ: bản Revit thật báo "chưa hỗ trợ".
+        /// </summary>
+        StairsEdit,
     }
 
     /// <summary>Cách đặt của family (theo <c>FamilyPlacementType</c> của Revit).</summary>

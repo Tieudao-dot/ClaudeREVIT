@@ -103,11 +103,26 @@ namespace AIchatREVIT.Tests.Tools
 
         public Dictionary<string, FakeParam> Params { get; set; } = new Dictionary<string, FakeParam>(StringComparer.Ordinal);
 
+        /// <summary>
+        /// Đợt nâng cấp N0, kho phần tử chung: thuộc tính tuỳ ý của phần tử giả mà các đợt nâng cấp cần (góc xoay, diện tích
+        /// phòng, kiểu view, số bậc thang…), khoá đặt tên có tiền tố đợt nếu dễ trùng (vd "nc1.area"). Giá trị nên là kiểu bất
+        /// biến (số, chữ, bool, <see cref="XY"/>): bản sao cho hoàn tác chỉ chép nông. Có trong <see cref="FakeRevit.Fingerprint"/>.
+        /// </summary>
+        public Dictionary<string, object?> Extra { get; set; } = new Dictionary<string, object?>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Đợt nâng cấp N0: phần tử có hiện trong <c>list_elements</c> không. Mặc định có (như trước N0); đặt false cho phần tử
+        /// Revit thật không liệt kê ở nhóm nào của lệnh đó (phòng, view, sheet, kích thước, tag…), để Revit giả không xếp nhầm
+        /// chúng vào nhóm "family".
+        /// </summary>
+        public bool InListElements { get; set; } = true;
+
         public FakeElement Clone()
         {
             var copy = (FakeElement)MemberwiseClone();
             copy.Boundary = new List<XY>(Boundary);
             copy.Params = Params.ToDictionary(p => p.Key, p => p.Value.Clone(), StringComparer.Ordinal);
+            copy.Extra = new Dictionary<string, object?>(Extra, StringComparer.Ordinal);
             return copy;
         }
     }
@@ -115,8 +130,15 @@ namespace AIchatREVIT.Tests.Tools
     /// <summary>
     /// Revit giả trong bộ nhớ: đủ để chạy 16 lệnh, đếm Transaction, giả rollback, giả lỗi giữa chừng, và kiểm mọi lời gọi
     /// "Revit API" diễn ra trên đúng một luồng (luồng chính giả).
+    /// <para>
+    /// Đợt nâng cấp N0: lớp chia nhiều file (<c>partial</c>). File này giữ phần có từ trước; <c>FakeRevit.Kho.cs</c> là kho phần
+    /// tử chung (thêm phần tử, loại, id mới) mà mọi đợt dùng; đợt nâng cấp N&lt;N&gt; viết hành vi giả của lệnh mới ở
+    /// <c>FakeRevit.Nc&lt;N&gt;.cs</c> (cài phần <see cref="IRevitBackend"/> / <see cref="IRevitWriter"/> đợt đó khai ở
+    /// <c>Backend.Nc&lt;N&gt;.cs</c>). Thao tác ghi giả gọi <see cref="WriteOp"/> đầu tiên (kiểm đang trong Transaction, giả lỗi
+    /// giữa chừng); mọi phần tử nằm trong một danh sách chung nên hoàn tác, rollback và <see cref="Fingerprint"/> tự đúng.
+    /// </para>
     /// </summary>
-    internal sealed class FakeRevit : IRevitBackend, IRevitWriter
+    internal sealed partial class FakeRevit : IRevitBackend, IRevitWriter
     {
         private readonly List<FakeElement> _elements = new List<FakeElement>();
         private long _nextId = 100000;
@@ -142,6 +164,7 @@ namespace AIchatREVIT.Tests.Tools
             Types.Add(new TypeInfo(6002, TypeKind.Family, "M_Wall Lamp", "Standard", "Lighting Fixtures") { Placement = PlacementKind.Hosted });
             DefaultTypes[TypeKind.Wall] = 1001;
             DefaultTypes[TypeKind.Floor] = 2001;
+            AddUpgradeTypes();
         }
 
         public FakeUnits FakeUnits { get; } = new FakeUnits();
@@ -167,6 +190,9 @@ namespace AIchatREVIT.Tests.Tools
 
         /// <summary>Tên các Transaction đã commit.</summary>
         public List<string> Committed { get; } = new List<string>();
+
+        /// <summary>Đợt nâng cấp N0: cách mở bước hoàn tác của từng lần commit, cùng thứ tự với <see cref="Committed"/>.</summary>
+        public List<WriteScope> CommittedScopes { get; } = new List<WriteScope>();
 
         public List<string> RolledBack { get; } = new List<string>();
 
@@ -294,7 +320,7 @@ namespace AIchatREVIT.Tests.Tools
                 case "Windows": return ElementCategory.Window;
                 case "Grids": return ElementCategory.Grid;
                 case "Levels": return null; // tầng liệt kê từ danh sách tầng
-                default: return ElementCategory.Family;
+                default: return element.InListElements ? ElementCategory.Family : (ElementCategory?)null;
             }
         }
 
@@ -366,9 +392,14 @@ namespace AIchatREVIT.Tests.Tools
                 e.Id + "|" + e.Category + "|" + e.Name + "|" + Exact(e.Start) + "|" + Exact(e.End) + "|" + e.HostId + "|" + e.LevelId + "|" + e.TopLevelId + "|"
                 + e.TypeId + "|" + e.Value.ToString("R", CultureInfo.InvariantCulture) + "|" + e.Z.ToString("R", CultureInfo.InvariantCulture) + "|" + e.Pinned + "|"
                 + string.Join(";", e.Boundary.Select(Exact)) + "|"
-                + string.Join(",", e.Params.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key + "=" + p.Value.Display()))))
+                + string.Join(",", e.Params.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key + "=" + p.Value.Display()))
+                + (e.Extra.Count == 0 ? string.Empty : "|" + string.Join(",", e.Extra.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key + "=" + ExtraText(p.Value))))))
             + "\nlevels:" + string.Join(",", Levels.Select(l => l.Id + ":" + l.Name + "@" + l.Elevation.ToString("R", CultureInfo.InvariantCulture)))
             + "\ngrids:" + string.Join(",", GridNames);
+
+        private static string ExtraText(object? value) => value is XY point ? Exact(point)
+            : value is double number ? number.ToString("R", CultureInfo.InvariantCulture)
+            : Convert.ToString(value, CultureInfo.InvariantCulture) ?? string.Empty;
 
         private static string Exact(XY point) =>
             point.X.ToString("R", CultureInfo.InvariantCulture) + "," + point.Y.ToString("R", CultureInfo.InvariantCulture);
@@ -425,9 +456,19 @@ namespace AIchatREVIT.Tests.Tools
             return problems.Count == 0 ? null : ToolErrors.ElementsNotEditable(problems, problems.Count);
         }
 
-        public WriteOutcome<T> RunWrite<T>(string toolName, Func<IRevitWriter, T> work)
+        /// <remarks>
+        /// Đợt nâng cấp N0: <see cref="WriteScope.StairsEdit"/> giả như Revit thật sẽ làm sau đợt N2 (một bước hoàn tác tên
+        /// "AIchatREVIT: &lt;lệnh&gt;", lỗi thì không còn gì), ghi cách mở vào <see cref="CommittedScopes"/>. Bản Revit thật của N0
+        /// còn báo "chưa hỗ trợ" (<c>RevitTransactions.RunStairsScope</c>); đợt N2 điền phần thật.
+        /// </remarks>
+        public WriteOutcome<T> RunWrite<T>(string toolName, WriteScope scope, Func<IRevitWriter, T> work)
         {
             Touch("RunWrite");
+            if (!Enum.IsDefined(typeof(WriteScope), scope))
+            {
+                throw new ArgumentOutOfRangeException(nameof(scope));
+            }
+
             if (_inTransaction)
             {
                 throw new InvalidOperationException("Transaction lồng nhau");
@@ -444,6 +485,7 @@ namespace AIchatREVIT.Tests.Tools
             {
                 T value = work(this);
                 Committed.Add(name);
+                CommittedScopes.Add(scope);
                 _undo.Push(new UndoStep(name, snapshot, levels, grids, nextId));
                 return new WriteOutcome<T>(value, WarningsToReport.ToList());
             }

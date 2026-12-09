@@ -709,6 +709,15 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   khác gọi `BeginTurn`. Lệnh ghi mới vẫn phải có mẫu trong `WriteToolSamples`; `StaticRulesTests` đếm số lời gọi
   `context.Write(`. Kịch bản nghiệm thu của ba việc thêm ở `tests/AIchatREVIT.Tests/NghiemThu/BaViecThemTests.cs`. Chờ
   sau khi tắt Claude Code gom ở `ClaudeCodeLimits.AfterKillWait`; test đo thời gian chỉ đo lại khi vượt hạn mà chưa quá xa.
+- Chỗ cắm cho đợt nâng cấp (N0, 09/12/2026, chi tiết `docs/nang-cap/cho-cam.md` và `docs/ban-giao/nc0.md`): lệnh đăng ký
+  theo nhóm (`IToolGroup`) ở `src/AIchatREVIT.Tools.Core/ToolGroups.cs`, mỗi đợt thêm dòng dưới chỗ giữ `// nc<N>:` của
+  mình; nhóm 16 lệnh cũ ở `Groups/CoreTools.cs`; `ToolNames.All`, `DisplayNames` tính từ nhóm. `ToolLimits`, `ToolDefaults`,
+  `IRevitBackend`, `IRevitWriter`, `RevitBackend`, `RevitWriter`, `RevitCompat`, `FakeRevit`, `WriteToolSamples`,
+  `SchemaSamples` là `partial`: đợt N viết ở file `X.Nc<N>.cs`; test tĩnh nhận `X*.cs` nhưng file phụ chỉ được khai đúng
+  lớp đó, `#if` chỉ ở `RevitCompat*.cs`, không có `RevitTransactions.Nc<N>.cs`. Mẫu test gom bằng reflection
+  (`[WriteToolSampleSet]`, `[SchemaSampleSet]`). `WriteIntent.Scope` (`Normal` / `StairsEdit`; `RunStairsScope` còn báo
+  "chưa hỗ trợ" tới N2). `list_types` thêm `kind` dầm, mái, cầu thang, khung tên, ba loại khung nhìn, kích thước, tag.
+  `tools/list` của 16 lệnh cũ so từng ký tự với `tests/AIchatREVIT.Tests/Tools/Data/tools-list-truoc-nc0.txt`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

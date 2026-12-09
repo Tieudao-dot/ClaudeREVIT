@@ -219,6 +219,8 @@ namespace AIchatREVIT.Agent
     /// Quy tắc vẽ gửi kèm mỗi lượt (viết tiếng Anh cho Claude đọc; Claude trả lời theo ngôn ngữ người dùng). Đổi quy tắc:
     /// sửa ở đây. Claude Code ghi lại lời nhắc hệ thống ở lượt đầu của mỗi cuộc trò chuyện và dùng lại khi mở lại phiên
     /// (<c>--system-prompt-snapshot</c> mặc định "on", bản 2.1.340), nên quy tắc mới áp dụng từ cuộc trò chuyện mới.
+    /// Đợt nâng cấp N0: quy tắc không liệt kê danh sách lệnh cứng nữa (Claude thấy danh sách lệnh, mô tả và tham số qua
+    /// <c>tools/list</c> của MCP), để thêm lệnh mới không phải sửa ở đây; hướng dẫn riêng của từng lệnh nằm trong mô tả lệnh.
     /// </summary>
     public static class RevitRules
     {
@@ -230,12 +232,11 @@ namespace AIchatREVIT.Agent
             + "- Reply in the same language the user writes in. Keep answers short and practical.\n"
             + "- Units: all lengths you send to or receive from Revit tools are in millimetres (mm); angles in degrees, areas in m², volumes in m³. "
             + "Plan coordinates are in mm from the project's internal origin (X to the right, Y up in a plan view). Say \"mm\" when you report sizes.\n"
-            + "- Only the tools whose names start with `mcp__aichatrevit__` can read or change the model: get_model_info, list_levels, list_types, "
-            + "get_selection, list_elements (read); create_level, create_grids, create_walls, create_floor, place_columns, place_door_window, "
-            + "place_family_instance, set_parameter, move_elements, copy_elements, delete_elements (change). There are no other tools: you cannot run code, open or save files, load families, or create "
-            + "views, sheets, dimensions, rooms, roofs or stairs. If the user asks for something these tools cannot do, say so plainly and suggest "
-            + "how to do it by hand in Revit. If no `mcp__aichatrevit__` tool is available, tell the user that the connection to Revit is not ready "
-            + "yet, and do not pretend that you changed the model.\n"
+            + "- Only the tools whose names start with `mcp__aichatrevit__` can read or change the model; their names, descriptions and parameters "
+            + "say what each one does (tools marked read-only never change the model). There are no other tools: you cannot run code, open or save "
+            + "files or load families. If no tool does what the user asks, say so plainly and suggest how to do it by hand in Revit. If no "
+            + "`mcp__aichatrevit__` tool is available, tell the user that the connection to Revit is not ready yet, and do not pretend that you "
+            + "changed the model.\n"
             + "- Before drawing or changing anything, read what exists first: list the levels (get_model_info or list_levels) and the available "
             + "types with list_types (for example wall types before create_walls), and use only exact level and type names that exist. If something "
             + "needed is missing, ask the user.\n"

@@ -3,11 +3,17 @@ using System;
 namespace AIchatREVIT.Tools.Core
 {
     /// <summary>
-    /// CHỖ DUY NHẤT ghi các con số của 16 lệnh mà khách sẽ gặp hoặc làm đổi kết quả khách nhận (giai đoạn 3). Mọi số ở đây
+    /// CHỖ DUY NHẤT ghi các con số của các lệnh mà khách sẽ gặp hoặc làm đổi kết quả khách nhận (giai đoạn 3). Mọi số ở đây
     /// là số đề xuất, chờ chủ dự án duyệt (bảng "Con số chờ chủ dự án duyệt" trong docs/ban-giao/gd3.md). Đổi số thì đổi ở
     /// đây; mô tả lệnh cho Claude và bộ kiểm tham số đọc từ đây nên tự khớp.
+    /// <para>
+    /// Đợt nâng cấp N0: lớp chia nhiều file (<c>partial</c>). File này giữ số của 16 lệnh có từ trước; mỗi đợt nâng cấp ghi số
+    /// của mình ở file riêng <c>ToolLimits.Nc&lt;N&gt;.cs</c> (cùng lớp <see cref="ToolLimits"/> / <see cref="ToolDefaults"/>),
+    /// để các đợt chạy song song không sửa chung một file. Test <c>ToolCore_HasNoCustomerNumbersOutsideToolLimits</c> nhận mọi
+    /// file <c>ToolLimits*.cs</c>.
+    /// </para>
     /// </summary>
-    public static class ToolLimits
+    public static partial class ToolLimits
     {
         // ----- Thời gian -----
 
@@ -125,9 +131,10 @@ namespace AIchatREVIT.Tools.Core
 
     /// <summary>
     /// Giá trị mặc định khi người dùng không nói (chờ duyệt như <see cref="ToolLimits"/>). Nguyên tắc: không có mặc định
-    /// ngầm nào làm sai mô hình; mặc định nào được dùng thì kết quả lệnh ghi rõ để Claude báo lại người dùng.
+    /// ngầm nào làm sai mô hình; mặc định nào được dùng thì kết quả lệnh ghi rõ để Claude báo lại người dùng. Chia file như
+    /// <see cref="ToolLimits"/>: số của đợt nâng cấp N&lt;N&gt; ở <c>ToolLimits.Nc&lt;N&gt;.cs</c>.
     /// </summary>
-    public static class ToolDefaults
+    public static partial class ToolDefaults
     {
         /// <summary>
         /// Chiều cao tường / cột khi không nói chiều cao và không nói tầng trên, và tầng đặt không có tầng nào cao hơn. Có tầng

@@ -89,7 +89,7 @@ namespace AIchatREVIT.Tools.Core
                 throw new SafetyRefusalException(decision.Reason ?? ToolErrors.WriteRefused, decision.DeclinedByUser);
             }
 
-            return Backend.RunWrite(intent.ToolName, work);
+            return Backend.RunWrite(intent.ToolName, intent.Scope, work);
         }
 
         public LevelInfo FindLevel(string name, string path)
@@ -165,6 +165,15 @@ namespace AIchatREVIT.Tools.Core
                 case TypeKind.Column: return "column type";
                 case TypeKind.Door: return "door type";
                 case TypeKind.Window: return "window type";
+                case TypeKind.Beam: return "beam type";
+                case TypeKind.Roof: return "roof type";
+                case TypeKind.Stairs: return "stairs type";
+                case TypeKind.TitleBlock: return "title block";
+                case TypeKind.FloorPlanView: return "floor plan view type";
+                case TypeKind.SectionView: return "section view type";
+                case TypeKind.View3D: return "3D view type";
+                case TypeKind.Dimension: return "dimension type";
+                case TypeKind.Tag: return "tag type";
                 default: return "family type";
             }
         }

@@ -354,28 +354,4 @@ namespace AIchatREVIT.Tests.Tools
             public bool Confirm(WriteIntent intent) => throw new InvalidOperationException("hộp thoại hỏng");
         }
     }
-
-    /// <summary>Tham số hợp lệ cho từng lệnh ghi (để thử mọi lệnh ghi một lượt). Thêm lệnh ghi mới thì thêm mẫu ở đây.</summary>
-    internal static class WriteToolSamples
-    {
-        public static Dictionary<string, string> Create(FakeRevit revit)
-        {
-            FakeElement wall = revit.AddWall(new XY(0, 0), new XY(6000, 0));
-            FakeElement other = revit.AddWall(new XY(0, 3000), new XY(6000, 3000));
-            return new Dictionary<string, string>(StringComparer.Ordinal)
-            {
-                [ToolNames.CreateLevel] = "{\"levels\":[{\"elevation_mm\":8000,\"name\":\"Level 3\"}]}",
-                [ToolNames.CreateGrids] = "{\"rectangular\":{\"x_spacings_mm\":[6000],\"y_spacings_mm\":[6000]}}",
-                [ToolNames.CreateWalls] = "{\"level\":\"Level 1\",\"segments\":[{\"start\":{\"x_mm\":0,\"y_mm\":9000},\"end\":{\"x_mm\":5000,\"y_mm\":9000}}]}",
-                [ToolNames.CreateFloor] = "{\"level\":\"Level 1\",\"boundary\":[{\"x_mm\":0,\"y_mm\":0},{\"x_mm\":6000,\"y_mm\":0},{\"x_mm\":6000,\"y_mm\":4000},{\"x_mm\":0,\"y_mm\":4000}]}",
-                [ToolNames.PlaceColumns] = "{\"level\":\"Level 1\",\"column_type\":\"300 x 450mm\",\"points\":[{\"x_mm\":0,\"y_mm\":0}]}",
-                [ToolNames.PlaceDoorWindow] = "{\"kind\":\"door\",\"type\":\"0915 x 2134mm\",\"openings\":[{\"wall_id\":" + wall.Id + ",\"offset_mm\":1500}]}",
-                [ToolNames.PlaceFamilyInstance] = "{\"family_type\":\"M_Table: 1525 x 762mm\",\"level\":\"Level 1\",\"instances\":[{\"x_mm\":1000,\"y_mm\":1000}]}",
-                [ToolNames.SetParameter] = "{\"changes\":[{\"element_id\":" + wall.Id + ",\"parameter\":\"Comments\",\"value\":\"x\"}]}",
-                [ToolNames.MoveElements] = "{\"element_ids\":[" + wall.Id + "],\"dx_mm\":500}",
-                [ToolNames.CopyElements] = "{\"element_ids\":[" + wall.Id + "],\"dy_mm\":6000}",
-                [ToolNames.DeleteElements] = "{\"element_ids\":[" + other.Id + "]}",
-            };
-        }
-    }
 }

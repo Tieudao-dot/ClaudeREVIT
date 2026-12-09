@@ -235,8 +235,11 @@ namespace AIchatREVIT.Tests.Tools
             string transactions = src.Single(s => s.Rel == "src/AIchatREVIT.Tools/RevitTransactions.cs").Code;
             Assert.Contains("ToolErrors.EditModeActive", transactions);
 
-            // Khác biệt workshared giữa các đời gom về RevitCompat.
-            Assert.Equal(new[] { "src/AIchatREVIT.Tools/RevitCompat.cs" }, src.Where(s => s.Code.Contains("WorksharingUtils")).Select(s => s.Rel).ToArray());
+            // Khác biệt workshared giữa các đời gom về RevitCompat (đợt nâng cấp N0: lớp chia file, mọi file RevitCompat*.cs; phần
+            // workshared có từ trước vẫn nằm ở RevitCompat.cs).
+            string[] worksharing = src.Where(s => s.Code.Contains("WorksharingUtils")).Select(s => s.Rel).ToArray();
+            Assert.Contains("src/AIchatREVIT.Tools/RevitCompat.cs", worksharing);
+            Assert.All(worksharing, rel => Assert.Matches(@"^src/AIchatREVIT\.Tools/RevitCompat(\.[A-Za-z0-9]+)*\.cs$", rel));
         }
 
         [Fact]
