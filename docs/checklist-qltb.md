@@ -22,9 +22,10 @@ phần A khoảng 15 phút, phần B khoảng 30 phút.
 1. Chạy file cài, bấm **Tiếp** tới trang **"Dữ liệu add-in gửi cho chủ plugin"** (sau trang Claude Code).
 2. **Phải thấy:** khung chữ liệt kê dữ liệu gửi đi, trong đó **tên máy** và **tên tài khoản Windows** của cậu ghi nguyên
    văn (đúng như ở **Start ▸ Settings ▸ Accounts**); đoạn "Không gửi: nội dung chat, tài khoản…"; dòng cuối "Bản add-in
-   chưa nối máy chủ quản lý thì không gửi gì."
+   chưa nối máy chủ quản lý thì không gửi gì." Chữ tiếng Việt có dấu đầy đủ, không có dấu "?" hay ô vuông thay chữ.
 3. **Phải thấy:** nút **Tiếp** mờ cho tới khi tích **Tôi đồng ý**. Tích rồi bỏ tích: nút mờ lại.
-4. Tích **Tôi đồng ý**, cài tiếp đến hết.
+4. Bấm **Quay lại** rồi **Tiếp**: nút Tiếp ở trang trước không bị mờ; về trang dữ liệu thì nút mờ hay sáng đúng theo ô.
+5. Tích **Tôi đồng ý**, cài tiếp đến hết.
 
 ### A2. Khung chat khi chưa nối
 

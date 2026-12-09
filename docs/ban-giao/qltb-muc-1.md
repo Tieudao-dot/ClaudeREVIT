@@ -18,7 +18,7 @@ và viết hướng dẫn chi tiết cho người không biết code.
 | Test C# `tests/AIchatREVIT.Tests/Device/` (67 test) và thêm ở `InstallerTests` | Xong |
 | Chuẩn bị cho chủ dự án: bản Apps Script gộp một file, chỗ điền trong add-in, hướng dẫn mở rộng, test | Xong |
 | Build bốn đời, `dotnet test`, `AllTestFrameworks`, test Node | Xong (xem "Đã kiểm thế nào") |
-| Đẩy nhánh, CI Windows | Xem dòng cuối mục "Đã kiểm thế nào" |
+| Đẩy nhánh, CI Windows | Xong: xanh, run 48296861176 trên commit mã `adba357` (3 lượt, xem "Đã kiểm thế nào") |
 
 Bị ngắt thì: đọc bảng trên, `git log` nhánh này, làm tiếp mốc dở.
 
@@ -135,7 +135,16 @@ Node)" chạy `node --test "server/apps-script/test/*.test.js"`, đặt trước
     và link Sheet.
 - Test cũ giữ nguyên, không tắt test nào. Sửa ba test cũ cho đúng cấu trúc mới (danh sách project tham chiếu của
   `Chat.Core`, danh sách project của solution).
-- CI Windows: xem mục cuối.
+- CI Windows (đọc bằng `gh api`, 3 lượt):
+  - run 48293922328 (commit `b513d7b`): đỏ, 26 test thiết bị chỉ hỏng trên net48: khoá thử `RSA.Create()` +
+    `KeySize = 2048` của .NET Framework vẫn ra khoá 1024 bit, add-in từ chối đúng. Sửa ở `d63fae8`: test dùng
+    `new RSACryptoServiceProvider(2048)` trên net48 và kiểm cỡ khoá.
+  - run 48295037974 (commit `d63fae8`): test xanh cả ba nền (1180 mỗi nền), bước "Thử cài, cài đè, gỡ, cài lại" đỏ: cài im
+    lặng thoát mã 1 vì trang dữ liệu khoá nút Tiếp (Inno không tự bấm qua được trang có nút Tiếp mờ). Sửa ở `adba357`: bỏ qua
+    trang khi `WizardSilent`, chỉ khoá nút khi có người xem; chữ của trang đi qua RTF (`ToRtf`); thêm kiểm tĩnh trong
+    `InstallerTests`.
+  - **run 48296861176 (commit `adba357`): xanh mọi bước** — Node 122/122; build bốn đời; test 1180/1180 trên net48, net8.0,
+    net10.0; thử cài / cài đè / gỡ / cài lại / tài khoản thường đạt; PDF và ảnh giao diện (32 ảnh) đạt.
 
 ## Con số chờ chủ dự án duyệt
 
@@ -179,7 +188,9 @@ chờ khoá file 3 giây, nhớ 50 tin / mốc đã hiện, mốc giờ lớn nh
 8. **Chưa nối máy chủ:** thẻ thông tin, ẩn được, chat bình thường.
 9. **Thẻ phiên bản** lọc thêm theo bản đang chạy (máy chủ đã lọc; add-in bỏ "Có bản X" khi đang chạy X hay mới hơn).
 10. **Thẻ cảnh báo dùng màu viền `CR.TextError`** có sẵn; không thêm màu mới (test màu thương hiệu).
-11. **Cài im lặng bỏ qua trang dữ liệu** (CI, `/VERYSILENT`); khách cài thường luôn thấy trang.
+11. **Cài im lặng bỏ qua trang dữ liệu** (`ShouldSkipPage` trả `WizardSilent`; CI, `/VERYSILENT`); khách cài thường luôn
+    thấy trang và chỉ khi đó nút Tiếp bị khoá tới lúc tích "Tôi đồng ý". Chữ của trang đi qua RTF với mã `\uN` (hàm `ToRtf`),
+    vì ô chữ của trang nhận `AnsiString` và chữ tiếng Việt sẽ thành dấu "?".
 12. **Báo gỡ** bằng `WinHttp.WinHttpRequest.5.1` GET bất đồng bộ, chờ 5 giây; file báo gỡ sai dạng thì bỏ qua; CI không gọi
     mạng.
 13. **`latest.json`** chỉ được `build.ps1` ghi ra `out/installer/`; không đăng đi đâu.
@@ -196,7 +207,8 @@ chờ khoá file 3 giây, nhớ 50 tin / mốc đã hiện, mốc giờ lớn nh
   `MachineGuid` thật. Checklist: `docs/checklist-qltb.md`.
 - **Chưa nối máy chủ Google thật** (chỉ chủ dự án tạo được): chuyển hướng `script.googleusercontent.com` thật, thời gian
   trả lời, email, Sheet; đường mạng chỉ thử với máy chủ giả trong bộ nhớ.
-- Trang dữ liệu của bộ cài chỉ kiểm bằng đọc mã và test tĩnh (CI cài im lặng nên không hiện trang). Báo gỡ có gọi mạng
+- Trang dữ liệu của bộ cài chỉ kiểm bằng đọc mã và test tĩnh (CI cài im lặng nên không hiện trang): chữ có dấu qua RTF,
+  ô "Tôi đồng ý", nút Tiếp bị khoá phải được chủ dự án nhìn bằng mắt khi cài thường (checklist phần A). Báo gỡ có gọi mạng
   thật chưa thử (CI chỉ thử nhánh "file không hợp lệ").
 - Hai phiên Revit thật cùng lúc trên một máy (test dùng hai đối tượng file trong một tiến trình).
 - Test chạy lệnh tạo khoá của hướng dẫn chưa chạy trên macOS (chỉ Linux); `perl`, `shasum`, `base64` của Mac có thể in khác.
