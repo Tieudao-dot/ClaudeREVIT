@@ -13,7 +13,8 @@ chưa chạy với Claude Code thật.**
 - [x] Cố ý làm hỏng mã 14 chỗ: test mới bắt cả 14.
 - [x] Build sạch bốn đời 0 cảnh báo; build test đủ ba nền; `.ps1` qua bộ phân tích cú pháp; test chạy 5 lần đạt cả 5 (427/427, rồi 428/428 sau lượt sửa theo CI).
 - [x] Viết đủ bàn giao, checklist, README, tổng quan.
-- [x] Đẩy, chờ CI (kết quả ở mục "CI" cuối file).
+- [x] Đẩy, chờ CI: hai lần đỏ, sửa hai lượt; lần chạy `48206909385` trên `2951fc3` xanh cả ba nền.
+- [x] Build sạch lại bốn đời và chạy lại test trên mã cuối: 0 cảnh báo, 428/428.
 
 ## Đã kiểm gì
 
@@ -138,10 +139,89 @@ Riêng việc đưa lại `double.TryParse` lúc đọc số chỉ lộ trên ne
 
 ### CI
 
+Lần chạy `48206909385` trên commit mã cuối `2951fc3`: **xanh**, 428/428 trên cả ba nền. Hai lần đỏ trước đó và cách
+sửa ở mục "CI" cuối file.
+
+## Con số chờ chủ dự án duyệt
+
+Bước test **không đổi con số nào khách thấy**; bảng của giai đoạn 2 (`gd2.md`) vẫn nguyên. Riêng 2.1.248 (bản Claude
+Code tối thiểu) đổi lý do, xem "Quyết định tự chọn" mục 2.
+
+Số kỹ thuật mới (khách không thấy, không phải duyệt): `JsonParser.DefaultMaxLength` = 16 777 216 ký tự (bằng giới hạn
+một dòng JSON đã có); giới hạn độ sâu vẫn 128; đồng hồ "đã thoát mà ống còn mở" dùng lại 10 giây `ExitAfterResultGrace`
+và chờ đọc nốt 5 giây sau khi tắt. Trong test: 60 000 khoá trùng phải xong dưới 10 giây; lồng 200 000 tầng; luồng thử
+stack 256 KB.
+
+## Quyết định tự chọn
+
+1. **Bỏ `--restricted`, thêm `--settings {"disableAllHooks":true}`** (JSON viết thẳng trên dòng lệnh, không file): giữ
+   mọi cách đăng nhập (quyết định 5 của giai đoạn 2) mà vẫn tắt hook, status line, lệnh gợi ý riêng của người dùng. Viết
+   thẳng thay vì file: không phải ghi, dọn hay lo quyền file; tài liệu cho phép cả hai. Phần cách ly khác vẫn nguyên,
+   mỗi thứ một cờ / biến riêng: công cụ (`--tools ""`), MCP (`--strict-mcp-config`), quyền (`dontAsk` + `--allowedTools`),
+   skill / lệnh `/` (`--disable-slash-commands`), CLAUDE.md và bộ nhớ (hai biến môi trường). Cái mất so với
+   `--restricted`: cài đặt khác của user (vd `model`, `env` không liên quan đăng nhập) giờ có tác dụng; chấp nhận được vì
+   đó là lựa chọn của chính người dùng và không nới được công cụ nào. Đổi lại được bằng một cờ.
+2. **Giữ bản tối thiểu 2.1.248.** Lý do cũ ("bản đầu tiên có `--restricted`") không còn. Hạ số là đổi điều khách thấy và
+   cần lý do mới, mà tài liệu không ghi bản đầu tiên của `--disable-slash-commands`, `--settings` dạng JSON hay
+   `--append-system-prompt-file`. Giữ là an toàn (mọi cờ đã đối chiếu ở 2.1.340); chủ dự án duyệt số này cùng bảng giai
+   đoạn 2.
+3. **Dòng tài khoản hai hàng** (chữ trạng thái trên, ba nút dưới, canh phải): chỉ sửa đủ để không vỡ ở 240 px; không
+   đổi màu, phông, nút.
+4. **Bộ đọc JSON giữ số dạng chữ**, chỉ đổi khi gọi `AsDouble` / `AsInt64`: hai nhóm nền cho cùng kết quả, giai đoạn 3
+   đọc được số lớn chính xác.
+5. **Khoá trùng: vị trí đầu, giá trị sau** (giống `JSON.parse` của trình duyệt và giống cách làm cũ, chỉ nhanh hơn).
+6. **File quy tắc đặt tên theo nội dung** (`revit-rules-<mã>.md`, mã FNV-1a 64 bit, không dùng SHA vì .NET Framework
+   bật FIPS từ chối `SHA256Managed`). Không tự xoá file quy tắc cũ: xoá có thể trúng file mà cửa sổ Revit khác đang
+   dùng; mỗi bản add-in chỉ để lại một file vài KB. Bản thử trước bước test có thể để lại `revit-rules.md`, vô hại.
+
+## Chưa kiểm được
+
+**Chưa chạy trên Revit thật, chưa chạy với Claude Code thật.** Theo giới hạn của bước test chỉ chạy `claude --version`
+và `claude --help` / `claude auth --help`. Cần thử thật (đã đưa vào `docs/checklist-gd2.md`):
+
+- Claude Code thật nhận `--settings {"disableAllHooks":true}` khi ghép kiểu Windows (test tiến trình thật đã kiểm đối số
+  tới nguyên vẹn, nhưng không có `claude.exe` thật).
+- `--append-system-prompt-file` được nhận (không có dòng riêng trong `--help`; tài liệu ghi rõ).
+- Đăng nhập kiểu khác gói Claude (API key qua `apiKeyHelper` hay `env` trong cài đặt user, Bedrock / Vertex): chat chạy
+  được (lý do bỏ `--restricted`).
+- Hook riêng của người dùng thật sự bị tắt.
+- BOM ở đầu stdin trên Revit 2024 khi Windows bật UTF-8 hệ thống (lỗi 12).
+- Mọi mục "Chưa kiểm được" của `gd2.md` vẫn còn: `--resume`, đăng nhập / đăng xuất thật, mất mạng, hết hạn mức, Job
+  Object trên Windows thật, giao diện sáng / tối.
+
+## Ghi chú cho giai đoạn 3
+
+- **`--bare` sẽ thành mặc định của `-p`** (tài liệu headless, 09/12/2026), chưa có cờ tắt. Khi Claude Code đổi, khung
+  chat sẽ báo "chưa đăng nhập" với khách dùng gói Claude. Lớp phòng hiện có: nhắc phiên bản khi khác số chính / phụ, và
+  câu "có thể do Claude Code đổi cách chạy" khi báo chưa đăng nhập. Mỗi giai đoạn sau nên đọc lại trang headless.
+- **JSON-RPC:** gọi `JsonParser.Parse(text, maxLength)` với giới hạn hợp với HTTP body (mặc định 16 triệu ký tự). Số giữ
+  dạng chữ: đọc tham số bằng `AsDouble` / `AsInt64` và báo lỗi khi `null` (số tràn hay không phải số). Khoá trùng lấy
+  giá trị sau. `JsonWriter` ghi nửa cặp UTF-16 dạng `\uXXXX`, chuỗi gửi đi luôn là UTF-8 hợp lệ.
+- **Mọi chuỗi lấy từ ngoài** đưa vào nhật ký hay khung chat: dùng `SensitiveText.Redact` (đã nhận tên kiểu JSON và
+  `Basic`). File cấu hình MCP có mã Bearer: khoá `Authorization` lỡ lọt vào lỗi cũng được che.
+- **Cách ly:** không đưa lại `--restricted`. Cần tắt thêm cài đặt nào thì thêm khoá vào
+  `ClaudeCommandLine.SessionSettings`, không thêm khoá liên quan đăng nhập; test `ForTurn_SessionSettings_OnlyDisableHooks`
+  phải sửa theo (chủ ý).
+- **File quy tắc** giờ là `ClaudeWorkspace.RulesFile` = `claude\revit-rules-<mã>.md`, mã đổi theo nội dung. Giai đoạn 5
+  (skill vẽ) nếu đưa danh sách skill vào quy tắc thì mỗi tổ hợp skill sinh một file: khi đó cần dọn file cũ (vd xoá
+  file không dùng quá vài ngày, sau khi chạm `LastWriteTime` lúc dùng). Constructor `ClaudeWorkspace(dir, rulesText)`
+  nhận nội dung riêng.
+- Lỗi 13 (khoảng hở trước khi gắn Job Object): nếu sau này có lý do khác để tự gọi `CreateProcess`, làm luôn
+  `CREATE_SUSPENDED`.
+
+## Thời gian
+
+Theo đồng hồ máy cloud: bắt đầu khoảng 01:04 UTC 09/12/2026, xong khoảng 01:50 UTC (khoảng 45 phút, gồm ba lần chờ
+CI); phiên bị nén ngữ cảnh một lần nên số đo gần đúng. Tốn nhất: đọc tài liệu Claude Code để đối chiếu cờ; chạy lại bộ
+test nhiều lần (5 lần gốc, 5 lần cuối, 14 lượt làm hỏng mã); hai lượt sửa theo CI Windows cho file quy tắc. Không xem
+được số token chính xác.
+
+## CI
+
 Tối đa 3 lượt sửa theo CI.
 
 | Lần chạy | Commit | Kết quả | Việc làm tiếp |
 | --- | --- | --- | --- |
 | `48204849003` | `5b8da35` | Đỏ: `Prepare_RewritingRules_NeverLeavesTheFileMissing` cả ba nền (`File.Replace` trên Windows có khoảng file vắng mặt); `Login_ExplainsWindow_ThenReportsResult` một lần trên net48 (test chập chờn, lỗi 14) | Lượt sửa 1: `MoveFileEx`; sửa test đăng nhập |
 | `48205827165` | `a167958` | Đỏ: cùng test file quy tắc, cả ba nền, `MoveFileEx` báo "Access is denied" khi có người đang đọc. Test đăng nhập đạt | Lượt sửa 2: tên file theo nội dung, không ghi đè |
-| (cập nhật) | (cập nhật) | Đang chạy | — |
+| `48206909385` | `2951fc3` | **Xanh.** `build.ps1` trên Windows: bốn đời 0 cảnh báo 0 lỗi; test **428/428 trên net48, 428/428 trên net8.0, 428/428 trên net10.0**; artifact `AIchatREVIT-addin-2951fc3…` | Xong (dùng 2 trong 3 lượt sửa) |
