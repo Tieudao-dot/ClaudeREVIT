@@ -18,8 +18,8 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | 1 | Đổi tên thành AIchatREVIT | `rvt/doi-ten` | `c8d6296` (gd1) + gộp quy tắc `4f2efdd` = `52bcd3f` | `b146b14` (mã: `a37afe1`) | 4 đời đạt, 0 cảnh báo | 141/141 (net10.0) | lần chạy `48187663408` trên `a37afe1`: build 4 đời đạt; net8.0 và net10.0 141/141; net48 138/141, trượt đúng 3 test đã biết | **Xong** 08/12 23:50 UTC. Bàn giao `docs/ban-giao/doi-ten.md`. Thêm 7 test chặn tên cũ (`ProjectNameTests`). Chưa chạy trên Revit thật |
 | 2 | Test giai đoạn 1 | `rvt/gd1-test` | `18761e7` (tip `rvt/doi-ten`) + gộp quy tắc `641c678` = `be3b741` | `56cb18f` (mã: `3bca816`) | 4 đời đạt, 0 cảnh báo | 152/152 (net10.0) | **xanh**, lần chạy `48191117464` trên `3bca816`: net48, net8.0, net10.0 mỗi nền 152/152; kiểm `out/`, thử cổng 127.0.0.1, artifact đều đạt | **Xong** 09/12 00:05 UTC. Bàn giao `docs/ban-giao/gd1-test.md`. Tìm 12 lỗi, sửa 8, để lại 4 có lý do. Việc đổi tên đạt. Chưa chạy trên Revit thật |
 | 3 | Giai đoạn 2: kết nối Claude Code | `rvt/gd2-claude-code` | `5e7c2e4` (tip `rvt/gd1-test`) + gộp quy tắc `c15b87f` = `b225eb4` | `46bb289` (mã: `efde4aa`) | 4 đời đạt, 0 cảnh báo | 369/369 (net10.0) | **xanh**, lần chạy `48200617670` trên `efde4aa`: net48, net8.0, net10.0 mỗi nền 369/369 | **Xong** 09/12 01:05 UTC. Bàn giao `docs/ban-giao/gd2.md`, checklist `docs/checklist-gd2.md`. Thêm project `AIchatREVIT.Json` (tự viết, không thư viện ngoài) và `tests/AIchatREVIT.FakeClaude`. **Chưa chạy với Claude Code thật, chưa chạy trên Revit thật** |
-| 4 | Test giai đoạn 2 | `rvt/gd2-test` | tip `rvt/gd2-claude-code` | đang làm | | | | |
-| 5 | Giai đoạn 3: MCP server và 13 lệnh | `rvt/gd3-mcp` | | | | | | |
+| 4 | Test giai đoạn 2 | `rvt/gd2-test` | `5586c37` (tip `rvt/gd2-claude-code`) | `bb6e002` (mã: `2951fc3`) | 4 đời đạt, 0 cảnh báo | 428/428 (net10.0) | **xanh**, lần chạy `48206909385` trên `2951fc3`: mỗi nền 428/428 (hai lần đỏ trước đó `48204849003`, `48205827165`: dùng 2 / 3 lượt sửa) | **Xong** 09/12 01:50 UTC. Bàn giao `docs/ban-giao/gd2-test.md`. Tìm 14 lỗi, sửa 11, để lại 3 có lý do. Bỏ cờ `--restricted` (làm mất cách đăng nhập khai trong file cài đặt), tắt hook bằng `--settings`. Chưa chạy với Claude Code thật, chưa chạy trên Revit thật |
+| 5 | Giai đoạn 3: MCP server và 13 lệnh | `rvt/gd3-mcp` | tip `rvt/gd2-test` | đang làm | | | | |
 | 6 | Test giai đoạn 3 | `rvt/gd3-test` | | | | | | |
 | 7 | Giai đoạn 4: an toàn và hoàn tác | `rvt/gd4-an-toan` | | | | | | |
 | 8 | Test giai đoạn 4 | `rvt/gd4-test` | | | | | | |
@@ -115,6 +115,12 @@ phiên cloud.
   `--strict-mcp-config`, `--allowedTools`, `--tools`, `--permission-mode`, `--include-partial-messages`, `--resume` đều
   có; **`--append-system-prompt-file` không hiện trong `--help`** (chỉ có `--append-system-prompt`): giao bước test giai
   đoạn 2 đối chiếu tài liệu và chọn cách chắc chắn hơn.
+- 09/12 01:50 UTC: bước 4 (test giai đoạn 2) báo xong tại `bb6e002`. Luồng điều phối đã kiểm: nhánh trên GitHub đúng
+  `bb6e002`, thư mục làm việc sạch, `bb6e002` chỉ khác commit mã `2951fc3` ở tài liệu, CI `48206909385` xanh mọi bước;
+  trong `CLAUDE.md` chỉ mục "Build và test" bị sửa (4 dòng). Dòng lệnh mỗi lượt chat sau bước này:
+  `claude.exe -p --output-format stream-json --verbose --include-partial-messages --tools "" --strict-mcp-config
+  [--mcp-config <file>] --allowedTools mcp__aichatrevit__* --permission-mode dontAsk --settings {"disableAllHooks":true}
+  --disable-slash-commands --append-system-prompt-file <file quy tắc> [--resume <id>]`.
 - Lần đẩy đầu của một nhánh mới luôn kích CI dù chỉ sửa tài liệu (đã thấy ở `52bcd3f`). Để đỡ tốn phút CI, luồng
   điều phối chỉ tạo nhánh trên máy; agent con đẩy nhánh lần đầu cùng với commit mã.
 
