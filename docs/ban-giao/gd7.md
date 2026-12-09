@@ -8,10 +8,11 @@ Nhánh `rvt/gd7-kiem-thu`, tách từ `rvt/gop-gd4-gd5-gd6` (`81562c5`) cộng q
 
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
-| Claude giả gọi lệnh MCP thật; khung test nghiệm thu `NghiemThuRig` | (commit mã) | 8 kịch bản, tình huống lỗi, Skill vẽ: 27 test xanh trên net10.0 |
-| Sửa lỗi 1–6, checklist `checklist-gd7.md`, `build.ps1` | (commit mã) | Test 1054/1054 trên net10.0, chạy 4 lần liền và 4 bộ song song; bốn đời build 0 cảnh báo; `-p:AllTestFrameworks=true` biên dịch đủ ba nền |
+| Claude giả gọi lệnh MCP thật; khung test nghiệm thu `NghiemThuRig` | `aeb8cba` | 8 kịch bản, tình huống lỗi, Skill vẽ: 27 test xanh trên net10.0 |
+| Sửa lỗi 1–6, checklist `checklist-gd7.md`, `build.ps1` | `aeb8cba` | Test 1054/1054 trên net10.0, chạy 4 lần liền và 4 bộ song song; bốn đời build 0 cảnh báo; `-p:AllTestFrameworks=true` biên dịch đủ ba nền |
 | Đẩy nhánh, CI lượt 1 | `aeb8cba` | CI `48272458830` đỏ: net48 1054/1054, net8.0 1054/1054, net10.0 1053/1054 (trượt `ClaudeWorkspaceTests.Prepare_ManyWindowsStartingTogether_AllSucceed`, lỗi 8); các bước sau bị bỏ qua |
-| Sửa lỗi 8 | (commit sửa) | Test 1054/1054 trên net10.0; bốn đời build 0 cảnh báo |
+| Sửa lỗi 8 | `ad97f94` | Test 1054/1054 trên net10.0; bốn đời build 0 cảnh báo. CI lượt 2 `48273538502` xanh |
+| Ghi kết quả CI | commit chỉ sửa tài liệu này | Xong |
 
 Bị ngắt giữa chừng thì đọc bảng này và `git log`, rồi làm tiếp từ dòng còn trống.
 
@@ -70,13 +71,13 @@ Bị ngắt giữa chừng thì đọc bảng này và `git log`, rồi làm ti�
 
 | Điều kiện | Kết quả |
 | --- | --- |
-| Test mục 1–3 (8 kịch bản, lỗi, skill) xanh trên ba nền | net10.0 xanh trên máy cloud; net48, net8.0 xem mục CI |
+| Test mục 1–3 (8 kịch bản, lỗi, skill) xanh trên ba nền | Xanh net48, net8.0, net10.0 (CI lượt 2) |
 | Checklist đủ | `docs/checklist-gd7.md` |
 | Lỗi tìm được đã sửa hoặc ghi rõ | 8 lỗi, sửa 7, 1 ghi lại (bảng dưới) |
 | Bốn đời build 0 cảnh báo | 2024, 2025, 2026, 2027: 0 lỗi, 0 cảnh báo |
 | `dotnet test tests/AIchatREVIT.Tests -c Release` xanh | 1054/1054 (net10.0) |
 | `-p:AllTestFrameworks=true` biên dịch đủ ba nền | Đạt, 0 cảnh báo |
-| CI Windows xanh trên commit mã cuối | Xem mục "Đã kiểm thế nào" |
+| CI Windows xanh trên commit mã cuối | Xanh tại `ad97f94` (lần chạy `48273538502`), mọi bước đạt |
 | Số test không dưới 1025, không tắt / bỏ qua test nào | 1054 trên net10.0; không test nào bị tắt hay Skip |
 
 ## Đã kiểm thế nào
@@ -92,13 +93,14 @@ Bị ngắt giữa chừng thì đọc bảng này và `git log`, rồi làm ti�
   bộ chạy song song cùng lúc (máy bận) đều xanh. `EarlyRefusal_…`, `ListenerThatKeepsBreaking_…` và 27 test nghiệm thu
   chạy riêng 8 lần liền: xanh. `-p:AllTestFrameworks=true`: biên dịch net48, net8.0, net10.0 đạt. Add-in 2024, 2025,
   2026, 2027: 0 lỗi, 0 cảnh báo. `build.ps1` qua bộ phân tích cú pháp PowerShell: 0 lỗi.
-- CI Windows: ghi sau khi đọc log (mục dưới).
+- CI Windows: hai lượt (mục dưới); lượt 2 xanh trên commit mã cuối `ad97f94`.
 
 ### CI
 
 | Lượt | Commit | Lần chạy | Kết quả |
 | --- | --- | --- | --- |
 | 1 | `aeb8cba` | `48272458830` | Đỏ ở bước build và test. net48 1054/1054 (hai test lối tắt nay chạy trên net48 và đạt), net8.0 1054/1054, net10.0 1053/1054: trượt `Prepare_ManyWindowsStartingTogether_AllSucceed` (lỗi 8, có từ giai đoạn 2, không do giai đoạn này). Bước thử cổng, thử cài, thử PDF bị bỏ qua vì bước build đỏ |
+| 2 | `ad97f94` | `48273538502` | **Xanh.** Build bốn đời kèm bộ cài; test net48 1054/1054, net8.0 1054/1054, net10.0 1054/1054 (27 test nghiệm thu, hai test lối tắt và test cao độ tầng chạy và đạt trên cả ba nền); thử cổng 127.0.0.1 đạt cả ba nền; thử cài "RESULT: all checks passed." (203 mục ok, 0 FAIL); thử PDF `exit=0` cả ba nền (net48, net8.0-windows, net10.0-windows), đủ 78 ký tự tiếng Việt, Huỷ đạt |
 
 ## Lỗi tìm thấy
 
@@ -178,4 +180,5 @@ Windows chậm), Claude giả khởi động tối đa 60 giây, test "Revit đa
 
 ## Thời gian
 
-Ghi khi xong (xem cuối file sau lượt CI).
+Khoảng 45 phút thực tế (09:12 → 09:55 UTC, 09/12/2026). Tốn nhất: viết khung nghiệm thu và Claude giả gọi MCP thật, rồi
+hai lượt CI (mỗi lượt khoảng 6 phút). Không xem được số token chính xác.
