@@ -447,7 +447,9 @@ namespace AIchatREVIT.Tests.Tools
         public void Redactor_StaysFast_OnLongAdversarialText(string unit)
         {
             // Bộ che chữ nhạy cảm (dùng cả cho nhật ký lẫn câu lỗi hiện trong khung chat) không được chạy theo bình phương độ dài.
-            // Trước bước test: 12.000 ký tự "ab-cd_…" mất khoảng 0,4 giây, 1 MB mất cả tiếng.
+            // Trước bước test: 12.000 ký tự "ab-cd_…" mất khoảng 0,4 giây, 1 MB mất cả tiếng. Mẫu email chỉ chậm trên
+            // .NET Framework 4.8 (bộ regex cũ không có tối ưu của .NET mới): CI Windows chạy test này cả ở net48, mỗi chữ mất
+            // hơn 8 phút trước khi sửa.
             string text = string.Concat(Enumerable.Repeat(unit, 300000 / unit.Length));
             var watch = Stopwatch.StartNew();
             SensitiveText.Redact(text);

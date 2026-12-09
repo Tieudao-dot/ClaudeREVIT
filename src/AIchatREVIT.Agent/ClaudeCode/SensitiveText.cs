@@ -9,8 +9,14 @@ namespace AIchatREVIT.Agent
     /// </summary>
     public static class SensitiveText
     {
+        /// <summary>
+        /// Chỉ bắt đầu ở đầu một dãy ký tự của phần tên (lookbehind): nếu không, trên .NET Framework 4.8 (Revit 2024) một dãy dài
+        /// không có "@" bị quét lại từ mọi vị trí, chạy theo bình phương độ dài (20.000 ký tự mất khoảng 10 giây; lỗi của bước
+        /// test giai đoạn 4, chỉ thấy trên CI Windows net48). Kết quả che không đổi: email nào khớp từ giữa dãy thì cũng khớp từ
+        /// đầu dãy.
+        /// </summary>
         private static readonly Regex Email = new Regex(
-            @"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}",
+            @"(?<![A-Za-z0-9._%+\-])[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}",
             RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
         private static readonly Regex ApiKey = new Regex(
