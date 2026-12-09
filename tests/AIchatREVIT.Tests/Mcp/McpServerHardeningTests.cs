@@ -262,13 +262,14 @@ namespace AIchatREVIT.Tests.Mcp
             using (var server = new McpHttpServer(_tools, McpToken.FromValue(RawHttp.Token), new McpServerOptions
             {
                 MaxConcurrentConnections = 2,
-                ReceiveTimeout = TimeSpan.FromSeconds(1),
+                ReceiveTimeout = TimeSpan.FromSeconds(3),
             }))
             {
                 server.Start();
                 var idle = new List<TcpClient>();
                 try
                 {
+                    var sinceConnect = Stopwatch.StartNew();
                     for (int i = 0; i < 2; i++)
                     {
                         var client = new TcpClient();
@@ -276,7 +277,16 @@ namespace AIchatREVIT.Tests.Mcp
                         idle.Add(client);
                     }
 
-                    await Task.Delay(200);
+                    // Chờ server nhận đủ hai kết nối im lặng (dò bằng ping, không chạy lệnh), không chờ một khoảng cố định:
+                    // máy CI bận có lúc server chưa nhận xong sau 200 ms nên yêu cầu được phục vụ (CI 09/12/2026, net8.0).
+                    int probe = 0;
+                    while (probe != 503 && sinceConnect.Elapsed < TimeSpan.FromSeconds(2.5))
+                    {
+                        await Task.Delay(50);
+                        probe = (await RawHttp.RpcAsync(server.Port, "ping")).Status;
+                    }
+
+                    Assert.Equal(503, probe);
                     // Đầy chỗ: 503 (server đọc bỏ yêu cầu rồi mới đóng, nên Windows không xoá câu trả lời bằng RST), lệnh không chạy.
                     HttpReply full = await RawHttp.RpcAsync(server.Port, "tools/call", JsonParser.Parse("{\"name\":\"echo\"}"));
                     Assert.Equal(503, full.Status);
