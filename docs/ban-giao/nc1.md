@@ -13,11 +13,17 @@ tạo phòng ở vùng hở thì từ chối cả lệnh (Đ7).
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
 | Nhận việc, chạy lại test gốc | `c2b0b7c` | 1148/1148 (net10.0) |
-| Mã N1, test, checklist, bàn giao | xem mục CI | 1186/1186 (net10.0, thêm 38 test); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` biên dịch đủ ba nền, 0 cảnh báo |
+| Mã N1, test, checklist, bàn giao | `201a72a` | 1186/1186 (net10.0, thêm 38 test); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` biên dịch đủ ba nền, 0 cảnh báo; CI xanh run `48323795770` |
+| Ghi kết quả CI vào bàn giao (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 ### CI
 
-Chờ lần chạy đầu (mục này cập nhật sau khi đọc CI).
+- Lần 1, run `48323795770` trên `201a72a` (**commit mã cuối**): **xanh** ngay lần đầu, không có lượt sửa theo CI (0/3).
+  Đọc log job "Build và test (Windows)": build bốn đời Revit 0 cảnh báo, 0 lỗi; test net48 1186/1186, net8.0 1186/1186,
+  net10.0 1186/1186; thử mở cổng 127.0.0.1 ba nền exit code 0; thử cài, cài đè, gỡ, cài lại: `RESULT: all checks
+  passed.` (dòng "exit code 1" ở bước 5b là gỡ cài đặt bị từ chối khi Revit đang chạy, đúng kỳ vọng); chụp ảnh giao diện
+  exit=0, 32 ảnh.
+- Commit cuối của nhánh là commit ghi kết quả CI, chỉ sửa tài liệu (CI bỏ qua `docs/**`).
 
 ## Đã làm
 
@@ -100,7 +106,7 @@ Chờ lần chạy đầu (mục này cập nhật sau khi đọc CI).
 - `dotnet build src/AIchatREVIT.Addin -c Release -p:RevitVersion=2024` / `2025` / `2026` / `2027`: 0 lỗi, 0 cảnh báo.
 - `dotnet build tests/AIchatREVIT.Tests -c Release -p:AllTestFrameworks=true`: 0 lỗi, 0 cảnh báo (net48, net8.0, net10.0).
 - `git diff --stat` so với `c2b0b7c`: ngoài file mới của đợt chỉ có `ToolGroups.cs` (+3 dòng).
-- CI Windows: xem mục "Tiến độ".
+- CI Windows: run `48323795770` trên `201a72a` xanh, ba nền 1186/1186 (chi tiết ở mục "Tiến độ").
 
 ## Con số chờ chủ dự án duyệt
 
