@@ -20,6 +20,15 @@ namespace AIchatREVIT.Tests.Tools
         /// <summary>Số lan can Revit giả tự dựng cho mỗi cầu thang (mặc định 0, như khi tạo qua API chưa thấy lan can).</summary>
         public int Nc2RailingsPerStairs { get; set; }
 
+        /// <summary>
+        /// Bước test N2: Revit giả từ chối cầu thang SAU khi đã dựng cầu thang và lan can (như Revit thật báo lỗi khi đóng chế độ sửa
+        /// cầu thang): thử "lỗi giữa chừng không để cầu thang dở".
+        /// </summary>
+        public bool Nc2FailAfterStairsBuilt { get; set; }
+
+        /// <summary>Số lần đọc lan can của cầu thang (bước test N2: không đọc khi lệnh đã lỗi).</summary>
+        public int Nc2RailingReads { get; private set; }
+
         public CreatedBeam CreateBeam(BeamRequest request)
         {
             WriteOp();
@@ -97,6 +106,11 @@ namespace AIchatREVIT.Tests.Tools
                 AddElement("Railings", "Railing: 900mm", bottom.Id, hostId: stairs.Id).InListElements = false;
             }
 
+            if (Nc2FailAfterStairsBuilt)
+            {
+                throw new ToolException("Revit rejected the stairs. Revit said: fake failure. The whole command was rolled back; nothing was changed.");
+            }
+
             return new CreatedStairs
             {
                 Id = stairs.Id,
@@ -113,6 +127,7 @@ namespace AIchatREVIT.Tests.Tools
         public int? CountStairsRailings(long stairsId)
         {
             Touch("CountStairsRailings");
+            Nc2RailingReads++;
             return ElementsOf("Railings").Count(e => e.HostId == stairsId);
         }
     }

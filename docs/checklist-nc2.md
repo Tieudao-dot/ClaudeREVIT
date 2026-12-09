@@ -41,11 +41,12 @@ Nạp lại loại dầm nếu cần. Tạo dự án mới cho bước này cũn
 | # | Gõ | Phải thấy |
 | --- | --- | --- |
 | 1 | `Vẽ tường bao hình chữ nhật 10 x 8 m ở Level 2, góc dưới trái tại (0,0)` | 4 tường trên Level 2. |
-| 2 | `Lợp mái dốc 30° có đua 600 mm theo tường bao tầng 2` | Trạng thái "Claude đang dùng lệnh Vẽ mái…". Mở 3D: mái 4 mái dốc (mái hông) **dốc về phía ngoài**, mép mái thò ra ngoài tim tường 600 mm mỗi phía (đo trên mặt bằng Level 2: từ tim tường tới mép mái = 600). Chọn mái → Edit Footprint: cả 4 cạnh có ký hiệu dốc, Slope = 30°. Claude báo độ dốc bằng độ và tỉ số (30° ≈ 0,5774). |
+| 2 | `Lợp mái dốc 30° có đua 600 mm theo tường bao tầng 2` | Trạng thái "Claude đang dùng lệnh Vẽ mái…". Mở 3D: mái 4 mái dốc (mái hông) **dốc về phía ngoài**, mép mái thò ra ngoài đường bao Claude dùng 600 mm mỗi phía (đo trên mặt bằng Level 2; Claude thường lấy tim tường làm đường bao, mô tả lệnh gợi ý mặt ngoài tường: ghi lại Claude lấy theo đường nào, xem các điểm "boundary" trong kết quả). Chọn mái → Edit Footprint: cả 4 cạnh có ký hiệu dốc, Slope = 30°. Claude báo độ dốc bằng độ và tỉ số (30° ≈ 0,5774). |
 | 3 | Bấm **Ctrl+Z** một lần | Cả mái mất. Menu Undo ghi **AIchatREVIT: create_roof**. |
 | 4 | `Lợp mái bằng theo tường bao tầng 2` | Mái phẳng, không cạnh nào có ký hiệu dốc. Claude nói rõ đây là mái bằng. |
 | 5 | `Lợp mái hai mái dốc 25° theo tường bao tầng 2, hai đầu hồi ở hai cạnh ngắn` | Chỉ hai cạnh dài có dốc 25°, hai cạnh ngắn là đầu hồi (mái dạng chữ A). |
 | 6 | `Lợp mái dốc 80°` | Claude báo dốc quá 75° bị từ chối, không vẽ gì. |
+| 7 | Vẽ tường bao hình chữ L ở Level 2 (vd các góc (0,0), (12000,0), (12000,5000), (5000,5000), (5000,9000), (0,9000)), rồi `Lợp mái dốc 30° đua 600 mm theo tường bao chữ L, mép mái cao hơn Level 2 là 300 mm` | Mép mái chạy song song với mọi tường, cách đường bao Claude dùng đúng 600 mm ở cả góc lồi lẫn góc lõm (đo trên mặt bằng). Chọn mái: Properties ghi **Base Offset From Level = 300**. Claude báo base offset 300 mm. |
 
 Ghi lại: mép mái nằm ở cao độ nào (mép đua đặt ở Level 2 + "base offset", phần mái dốc lên từ đó); mái có dốc **ngược vào
 trong** không (nếu có là lỗi).
@@ -55,7 +56,8 @@ trong** không (nếu có là lỗi).
 | # | Gõ / làm | Phải thấy |
 | --- | --- | --- |
 | 1 | `Đặt thang thẳng rộng 1200 từ Level 1 lên Level 2 tại (2000, 3000) hướng lên trên` | Trạng thái "Claude đang dùng lệnh Vẽ cầu thang…". Mặt bằng Level 1: một vế thang thẳng bắt đầu ở (2000, 3000), đi theo chiều +Y (lên trên màn hình), rộng 1200. Mở 3D: thang đi từ sàn Level 1 tới đúng Level 2. Claude báo số bậc, chiều cao bậc, bề rộng mặt bậc **khớp** Properties của thang (Actual Number of Risers, Actual Riser Height, Actual Tread Depth). Số bậc hợp lý (chiều cao bậc không quá mức tối đa của loại thang). |
-| 2 | Xem có **lan can** không | Ghi lại: Revit có tự tạo lan can không, và Claude báo số lan can có khớp không. Nếu không có lan can, Claude phải nhắc cách thêm (Architecture → Railing → Place on Stair/Ramp). |
+| 2 | Xem có **lan can** không | Ghi lại: Revit có tự tạo lan can không (nếu có: ghi tên loại lan can và nó nằm một bên hay hai bên), và Claude báo số lan can có khớp không. Add-in **không** tự tạo lan can; nếu không có lan can, Claude phải nhắc cách thêm (Architecture → Railing → Place on Stair/Ramp). |
+| 2b | Nếu dự án có từ hai loại cầu thang trở lên (Project Browser → Families → Stairs): `Đặt thang thẳng loại <tên loại khác loại mặc định> từ Level 1 lên Level 2 tại (8000, 3000) hướng lên trên` | Thang dùng đúng loại đã nói. Chiều cao bậc thực (Actual Riser Height) **không lớn hơn** chiều cao bậc tối đa của loại đó (Edit Type → Maximum Riser Height); Revit không hiện cảnh báo về bậc. Ghi lại số bậc Claude báo và số trong Properties. |
 | 3 | Bấm **Ctrl+Z** **một lần** | **Cả cầu thang biến mất, kể cả lan can** (nếu có). Menu Undo chỉ có **một** dòng **AIchatREVIT: create_stairs**, không có các dòng lẻ như "Create Stairs", "Run". Bấm Redo cho thang quay lại đủ. |
 | 4 | `Đặt thang thẳng từ Level 2 xuống Level 1 tại (0,0)` (tầng trên thấp hơn tầng dưới) | Claude báo tầng trên không cao hơn tầng dưới, gợi ý đổi chỗ hai tầng. Không có gì được vẽ, Ctrl+Z không có bước mới. |
 | 5 | `Đặt thang thẳng rộng 400 từ Level 1 lên Level 2` | Claude báo bề rộng dưới 600 mm bị từ chối. |
