@@ -232,7 +232,7 @@ function datDanhSachChon_(trang, soCot, cacGiaTri, choGoKhac) {
 }
 
 /**
- * Dựng hoặc sửa cấu trúc Sheet: bốn trang, tiêu đề, danh sách chọn, định dạng chữ, tô màu, công thức Còn lại, nhãn
+ * Dựng hoặc sửa cấu trúc Sheet: sáu trang (bốn trang mức 1, Skill và Gán skill của phần D), tiêu đề, danh sách chọn, định dạng chữ, tô màu, công thức Còn lại, nhãn
  * Tổng quan. Dữ liệu đã có được giữ nguyên. Chạy lại bao nhiêu lần cũng được. Trả danh sách việc đã làm.
  */
 function dungSheet() {
@@ -318,6 +318,9 @@ function dungSheet() {
     viec.push('Trang Tổng quan: thêm ô ' + NHAN_TONG_QUAN[khoa]);
     dongKe++;
   });
+
+  // Phần D: trang Skill và Gán skill (file Skill).
+  dungTrangSkill_(bangTinh).forEach(function (v) { viec.push(v); });
 
   // Trang trống mặc định của Sheet mới (Trang tính1 / Sheet1): xóa nếu không có gì.
   bangTinh.getSheets().forEach(function (trang) {

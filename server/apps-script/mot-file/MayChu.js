@@ -35,6 +35,9 @@ const CAU_HINH = Object.freeze({
     nhatKy: 'Nhật ký',
     phienBan: 'Phiên bản',
     tongQuan: 'Tổng quan',
+    // Phần D (skill Admin gán theo máy, đưa lên bản này 09/12/2026).
+    skill: 'Skill',
+    ganSkill: 'Gán skill',
   }),
 
   // Tên thuộc tính trong Script Properties. Hai thuộc tính đầu là BÍ MẬT; thuộc tính thứ ba không bí mật.
@@ -124,15 +127,42 @@ const CAU_HINH = Object.freeze({
   // Tiền tố của mã ngoại tuyến (giao-thuc.md). Đổi thì add-in không đọc được mã cũ.
   tienToMaNgoaiTuyen: 'AICR1',
 
-  // Mức 2, chưa dùng ở mức 1 (giữ để một chỗ đủ 24 số): mục 6 #15, #17, #18, #19, #21.
+  // Mức 2, chưa dùng (giữ để một chỗ đủ 24 số): mục 6 #15, #21. Ba số skill (#17, #18, #19) dùng từ phần D: khối skill.
   mucHai: Object.freeze({
     nguongLauKhongDungNgay: 7,
     nguongSapHetHanNgay: 7,
-    soSkillMoiMay: 20,
-    doDaiSkill: 40000,
-    tongGoiSkillKB: 400,
     emailTuan: 'Thứ Hai, khoảng 8–9 giờ',
   }),
+
+  // Phần D: skill Admin gán theo máy (spec.md mục 7, giao-thuc.md mục 5.5 và 2.4).
+  skill: Object.freeze({
+    // mục 6 #17: số skill tối đa mỗi máy (kể cả skill đang Ẩn: file vẫn nằm trên máy).
+    soSkillMoiMay: 20,
+    // mục 6 #18: độ dài tối đa của cả ô Nội dung SKILL.md (ký tự, tính như JavaScript: một biểu tượng cảm xúc là 2).
+    doDaiSkill: 40000,
+    // mục 6 #19: tổng cỡ các skill của một máy (KB, tính theo byte UTF-8 của SKILL.md).
+    tongGoiSkillKB: 400,
+    // Tên skill: chữ thường không dấu, số, gạch nối; dài tối đa (khớp SkillLimits.MaxNameLength của add-in). Chờ duyệt.
+    doDaiTenSkill: 64,
+    // Kỹ thuật: một trả lời goiSkill chứa tối đa chừng này KB JSON skill (base64 thêm 1/3, vẫn dưới 256 KB add-in đọc).
+    goiMotLanKB: 160,
+    // Kỹ thuật: nhớ tạm bản tóm tắt trang Skill và trang Gán skill (giây); sửa hai trang này thì xóa ngay.
+    nhoGiay: 60,
+  }),
+  chuHanhDongSkill: Object.freeze({ them: 'Thêm', an: 'Ẩn', xoa: 'Xóa' }),
+  // Cột trang Skill (spec.md mục 7.2) và Gán skill (mục 7.3), tìm theo tiêu đề như trang Thiết bị.
+  cotSkill: Object.freeze([
+    { khoa: 'ten', tieuDe: 'Tên', ai: 'chuDuAn' },
+    { khoa: 'phienBan', tieuDe: 'Phiên bản', ai: 'mayChu' },
+    { khoa: 'noiDung', tieuDe: 'Nội dung SKILL.md', ai: 'chuDuAn' },
+    { khoa: 'ghiChu', tieuDe: 'Ghi chú', ai: 'mayChu' },
+  ]),
+  cotGanSkill: Object.freeze([
+    { khoa: 'maMay', tieuDe: 'Mã máy', ai: 'chuDuAn' },
+    { khoa: 'tenSkill', tieuDe: 'Tên skill', ai: 'chuDuAn' },
+    { khoa: 'hanhDong', tieuDe: 'Hành động', ai: 'chuDuAn' },
+    { khoa: 'ghiChu', tieuDe: 'Ghi chú', ai: 'mayChu' },
+  ]),
 
   // Kỹ thuật.
   nhoTongQuanGiay: 300, // nhớ ô Tổng quan 5 phút
@@ -163,6 +193,7 @@ function onOpen() {
     SpreadsheetApp.getUi().createMenu('AIchatREVIT')
       .addItem('Kiểm tra máy chủ', 'kiemTraMayChu')
       .addItem('Tạo mã ngoại tuyến', 'taoMaNgoaiTuyen')
+      .addItem('Kiểm tra trang Skill', 'kiemTraSkill')
       .addItem('Dựng lại cấu trúc Sheet', 'dungSheet')
       .addToUi();
   } catch (loi) {
@@ -208,6 +239,18 @@ function kiemTraMayChu() {
     dungSheet().forEach(function (v) { dat(v); });
   } catch (e) {
     loi('Dựng Sheet: ' + e.message);
+  }
+
+  try {
+    const skill = kiemTrangSkill_();
+    kiemTrangGanSkill_();
+    if (skill.soLoi > 0) {
+      chuY('Trang Skill: ' + skill.soDung + ' skill dùng được, ' + skill.soLoi + ' dòng lỗi (xem cột Ghi chú)');
+    } else {
+      dat('Trang Skill: ' + skill.soDung + ' skill dùng được');
+    }
+  } catch (e) {
+    loi('Kiểm trang Skill: ' + e.message);
   }
 
   const khoaRieng = docKhoaRieng_();
@@ -282,6 +325,28 @@ function kiemTraMayChu() {
     'Xong. Nếu vừa dán mã mới: Triển khai ▸ Quản lý triển khai ▸ sửa ▸ Phiên bản mới ▸ Triển khai.');
   baoChoChuDuAn_('Kiểm tra máy chủ AIchatREVIT (bản ' + CAU_HINH.banMayChu + ')', dong);
   return dong;
+}
+
+/**
+ * Menu "Kiểm tra trang Skill": kiểm lại trang Skill và Gán skill, ghi cột Ghi chú từng dòng, báo số skill dùng được.
+ */
+function kiemTraSkill() {
+  const khoa = layKhoa_();
+  if (!khoa) {
+    baoChoChuDuAn_('Kiểm tra trang Skill', ['Máy chủ đang bận, thử lại sau vài giây.']);
+    return null;
+  }
+  try {
+    quenSkillDaNho_();
+    const kq = kiemTrangSkill_();
+    kiemTrangGanSkill_();
+    baoChoChuDuAn_('Kiểm tra trang Skill', [kq.soDung + ' skill dùng được, ' + kq.soLoi + ' dòng lỗi.',
+      'Dòng lỗi ghi lý do ở cột Ghi chú của trang Skill và trang Gán skill.',
+      'Máy nhận thay đổi ở lần hỏi kế tiếp (tối đa 60 phút, hoặc khách bấm Kiểm tra lại).']);
+    return kq;
+  } finally {
+    khoa.releaseLock();
+  }
 }
 
 /**
@@ -713,7 +778,7 @@ function demEmailHomNay_(bayGio) {
 
 /**
  * Bộ kích hoạt "Khi chỉnh sửa" (cài bằng kiemTraMayChu, không đặt tên onEdit để không chạy hai lần).
- * Trang Tổng quan: xóa bộ nhớ tạm. Trang Thiết bị: ghi Nhật ký khi sửa cột của chủ dự án; đổi Thời hạn thì Ngày bắt đầu =
+ * Trang Tổng quan: xóa bộ nhớ tạm. Trang Skill, Gán skill: xuLySuaSkill_ (file Skill). Trang Thiết bị: ghi Nhật ký khi sửa cột của chủ dự án; đổi Thời hạn thì Ngày bắt đầu =
  * lúc này và tính lại Hết hạn; sửa Ngày bắt đầu thì tính lại Hết hạn; sửa Thông báo thì xóa "Thông báo đã gửi lúc";
  * đổi sang Active thì ghi Ngày kích hoạt nếu chưa có.
  */
@@ -725,6 +790,18 @@ function khiSuaO(e) {
   const tenTrang = trang.getName();
   if (tenTrang === CAU_HINH.trang.tongQuan) {
     CacheService.getScriptCache().remove('tongQuan');
+    return;
+  }
+  if (tenTrang === CAU_HINH.trang.skill || tenTrang === CAU_HINH.trang.ganSkill) {
+    const khoaSkill = LockService.getScriptLock();
+    const coKhoaSkill = khoaSkill.tryLock(CAU_HINH.choKhoaMs);
+    try {
+      xuLySuaSkill_(e);
+    } finally {
+      if (coKhoaSkill) {
+        khoaSkill.releaseLock();
+      }
+    }
     return;
   }
   if (tenTrang !== CAU_HINH.trang.thietBi) {
@@ -1119,7 +1196,7 @@ function datDanhSachChon_(trang, soCot, cacGiaTri, choGoKhac) {
 }
 
 /**
- * Dựng hoặc sửa cấu trúc Sheet: bốn trang, tiêu đề, danh sách chọn, định dạng chữ, tô màu, công thức Còn lại, nhãn
+ * Dựng hoặc sửa cấu trúc Sheet: sáu trang (bốn trang mức 1, Skill và Gán skill của phần D), tiêu đề, danh sách chọn, định dạng chữ, tô màu, công thức Còn lại, nhãn
  * Tổng quan. Dữ liệu đã có được giữ nguyên. Chạy lại bao nhiêu lần cũng được. Trả danh sách việc đã làm.
  */
 function dungSheet() {
@@ -1206,6 +1283,9 @@ function dungSheet() {
     dongKe++;
   });
 
+  // Phần D: trang Skill và Gán skill (file Skill).
+  dungTrangSkill_(bangTinh).forEach(function (v) { viec.push(v); });
+
   // Trang trống mặc định của Sheet mới (Trang tính1 / Sheet1): xóa nếu không có gì.
   bangTinh.getSheets().forEach(function (trang) {
     const ten = trang.getName();
@@ -1220,6 +1300,313 @@ function dungSheet() {
   PropertiesService.getScriptProperties().setProperty(CAU_HINH.thuocTinh.idBangTinh, bangTinh.getId());
   viec.push('Cấu trúc Sheet đã đủ');
   return viec;
+}
+
+// ===== Từ src/Skill.js =====
+/**
+ * AIchatREVIT — máy chủ quản lý thiết bị. Tên file trong trình sửa Apps Script: Skill
+ *
+ * Phần D: skill Admin gán theo máy (spec.md mục 7, giao-thuc.md mục 2.4 và 5.5). Trang "Skill" là thư viện (Tên | Phiên
+ * bản | Nội dung SKILL.md | Ghi chú); trang "Gán skill" giao skill cho từng máy (Mã máy | Tên skill | Hành động | Ghi chú).
+ * Phong bì trạng thái chỉ mang danh sách skill (tên, sha256, cỡ, ẩn); nội dung đi bằng việc goiSkill, cũng có chữ ký.
+ * Skill chỉ là chữ: máy chủ không gửi file nào khác SKILL.md, không gửi link; chữ ký chỉ chứng minh nguồn.
+ */
+
+/** Đọc một trang có tiêu đề ở dòng 1: { trang, cot: { khoa: chỉ số cột từ 0 }, hang }. Chưa có trang thì null. */
+function docTrangCoTieuDe_(tenTrang, cacCot) {
+  const trang = layBangTinh_().getSheetByName(tenTrang);
+  if (!trang) {
+    return null;
+  }
+  const giaTri = trang.getDataRange().getValues();
+  const tieuDe = giaTri.length > 0 ? giaTri[0] : [];
+  const cot = {};
+  cacCot.forEach(function (dinhNghia) {
+    for (let i = 0; i < tieuDe.length; i++) {
+      if (String(tieuDe[i]).trim() === dinhNghia.tieuDe) {
+        cot[dinhNghia.khoa] = i;
+        return;
+      }
+    }
+  });
+  return { trang: trang, cot: cot, hang: giaTri.slice(1) };
+}
+
+/** Giá trị ô của một dòng theo khóa cột (cột không có thì chuỗi rỗng). */
+function oCuaDong_(bang, dong, khoa) {
+  const c = bang.cot[khoa];
+  return c === undefined ? '' : dong[c];
+}
+
+/** Nhớ tạm một chuỗi JSON (bỏ qua nếu quá cỡ bộ nhớ tạm của Google, 100 KB mỗi khóa). */
+function nhoTam_(khoa, doiTuong) {
+  try {
+    const chuoi = JSON.stringify(doiTuong);
+    if (chuoi.length < 90000) {
+      CacheService.getScriptCache().put(khoa, chuoi, CAU_HINH.skill.nhoGiay);
+    }
+  } catch (loi) {
+    // Không nhớ được: lần sau đọc lại Sheet.
+  }
+}
+
+function docNhoTam_(khoa) {
+  try {
+    const chuoi = CacheService.getScriptCache().get(khoa);
+    return chuoi ? JSON.parse(chuoi) : null;
+  } catch (loi) {
+    return null;
+  }
+}
+
+/** Xóa bộ nhớ tạm của hai trang skill (khi chủ dự án sửa, khi dựng Sheet). */
+function quenSkillDaNho_() {
+  const boNho = CacheService.getScriptCache();
+  boNho.remove('thuVienSkill');
+  boNho.remove('ganSkill');
+}
+
+/**
+ * Tóm tắt trang Skill: { ten: { sha256, byte, loi } }. Tên sai, tên trùng (dòng dưới bị bỏ) hay nội dung sai thì loi là
+ * câu báo. Nhớ tạm CAU_HINH.skill.nhoGiay giây.
+ */
+function docThuVienSkill_() {
+  const daNho = docNhoTam_('thuVienSkill');
+  if (daNho) {
+    return daNho;
+  }
+  const ketQua = {};
+  const bang = docTrangCoTieuDe_(CAU_HINH.trang.skill, CAU_HINH.cotSkill);
+  if (bang && bang.cot.ten !== undefined && bang.cot.noiDung !== undefined) {
+    bang.hang.forEach(function (dong) {
+      const ten = chuoiTuO_(oCuaDong_(bang, dong, 'ten'));
+      if (ten === '' || Object.prototype.hasOwnProperty.call(ketQua, ten) || kiemTenSkill(ten) !== null) {
+        return;
+      }
+      const noiDung = chuanHoaNoiDungSkill(oCuaDong_(bang, dong, 'noiDung'));
+      const loi = kiemNoiDungSkill(ten, noiDung);
+      ketQua[ten] = loi === null ? { sha256: sha256Hex(noiDung), byte: doDaiUtf8(noiDung), loi: null } :
+        { sha256: '', byte: 0, loi: loi };
+    });
+  }
+  nhoTam_('thuVienSkill', ketQua);
+  return ketQua;
+}
+
+/** Nội dung SKILL.md (đã chuẩn hóa) của một skill trên trang Skill; không có thì null. Đọc thẳng Sheet, không nhớ tạm. */
+function docNoiDungSkill_(ten) {
+  const bang = docTrangCoTieuDe_(CAU_HINH.trang.skill, CAU_HINH.cotSkill);
+  if (!bang || bang.cot.ten === undefined || bang.cot.noiDung === undefined) {
+    return null;
+  }
+  for (let i = 0; i < bang.hang.length; i++) {
+    if (chuoiTuO_(oCuaDong_(bang, bang.hang[i], 'ten')) === ten) {
+      return chuanHoaNoiDungSkill(oCuaDong_(bang, bang.hang[i], 'noiDung'));
+    }
+  }
+  return null;
+}
+
+/** Các dòng trang Gán skill: [{ maMay, tenSkill, hanhDong }] theo thứ tự trên trang. Nhớ tạm như thư viện. */
+function docGanSkill_() {
+  const daNho = docNhoTam_('ganSkill');
+  if (daNho) {
+    return daNho;
+  }
+  const ketQua = [];
+  const bang = docTrangCoTieuDe_(CAU_HINH.trang.ganSkill, CAU_HINH.cotGanSkill);
+  if (bang && bang.cot.maMay !== undefined && bang.cot.tenSkill !== undefined) {
+    bang.hang.forEach(function (dong) {
+      const maMay = chuoiTuO_(oCuaDong_(bang, dong, 'maMay'));
+      if (maMay !== '') {
+        ketQua.push({ maMay: maMay, tenSkill: chuoiTuO_(oCuaDong_(bang, dong, 'tenSkill')),
+          hanhDong: chuoiTuO_(oCuaDong_(bang, dong, 'hanhDong')) });
+      }
+    });
+  }
+  nhoTam_('ganSkill', ketQua);
+  return ketQua;
+}
+
+/** Danh sách skill của một máy (trường may.skill). Lỗi khi đọc hai trang skill không làm hỏng trả lời trạng thái: []. */
+function danhSachSkillChoMay_(maMay) {
+  try {
+    return dungDanhSachSkill(ganSkillChoMay(docGanSkill_(), maMay), docThuVienSkill_()).ds;
+  } catch (loi) {
+    console.error('Không đọc được trang Skill / Gán skill: ' + loi);
+    return [];
+  }
+}
+
+/**
+ * Việc goiSkill: gửi nội dung các skill add-in xin (chỉ skill đang gán Thêm cho đúng máy này, máy Active). Không ghi gì
+ * lên Sheet. Trả phong bì có ký, "may" là null (không thay trạng thái đã lưu của add-in).
+ */
+function goiSkill_(yeuCau, bayGio) {
+  const tongQuan = docTongQuan_();
+  const bang = docTrangThietBi_();
+  const cacDong = timCacDongMay_(bang, yeuCau.maMay);
+  let phan = { goiSkill: [], conLai: [] };
+  if (cacDong.length > 0) {
+    const cacTrangThai = cacDong.map(function (i) { return bang.hang[i][bang.cot.trangThai]; });
+    const dong = docDongMay_(bang, cacDong[chonDongChinh(cacTrangThai)]);
+    const may = dungPhanMay(dong, tongQuan, bayGio, sha256Hex, danhSachSkillChoMay_(yeuCau.maMay));
+    if (may.trangThai === 'active' && may.skill) {
+      phan = chiaGoiSkill(yeuCau.ten, may.skill, docNoiDungSkill_, sha256Hex);
+    }
+  }
+  return traLoiOk_(yeuCau, bayGio, null, phan);
+}
+
+// ---------- Dựng hai trang, sửa ô ----------
+
+/** Dựng hoặc sửa cấu trúc trang Skill và Gán skill (gọi từ dungSheet). Trả danh sách việc đã làm. */
+function dungTrangSkill_(bangTinh) {
+  const viec = [];
+  const skill = layHoacTaoTrang_(bangTinh, CAU_HINH.trang.skill);
+  const themSkill = damBaoTieuDe_(skill, CAU_HINH.cotSkill.map(function (d) { return d.tieuDe; }));
+  if (themSkill.length > 0) {
+    viec.push('Trang Skill: thêm cột ' + themSkill.join(', '));
+  }
+  const bangSkill = docTrangCoTieuDe_(CAU_HINH.trang.skill, CAU_HINH.cotSkill);
+  const soDongSkill = Math.max(skill.getMaxRows() - 1, 1);
+  ['ten', 'noiDung', 'ghiChu'].forEach(function (khoa) {
+    skill.getRange(2, bangSkill.cot[khoa] + 1, soDongSkill, 1).setNumberFormat('@');
+  });
+
+  const gan = layHoacTaoTrang_(bangTinh, CAU_HINH.trang.ganSkill);
+  const themGan = damBaoTieuDe_(gan, CAU_HINH.cotGanSkill.map(function (d) { return d.tieuDe; }));
+  if (themGan.length > 0) {
+    viec.push('Trang Gán skill: thêm cột ' + themGan.join(', '));
+  }
+  const bangGan = docTrangCoTieuDe_(CAU_HINH.trang.ganSkill, CAU_HINH.cotGanSkill);
+  const soDongGan = Math.max(gan.getMaxRows() - 1, 1);
+  ['maMay', 'tenSkill', 'ghiChu'].forEach(function (khoa) {
+    gan.getRange(2, bangGan.cot[khoa] + 1, soDongGan, 1).setNumberFormat('@');
+  });
+  datDanhSachChon_(gan, bangGan.cot.hanhDong + 1, [CAU_HINH.chuHanhDongSkill.them, CAU_HINH.chuHanhDongSkill.an,
+    CAU_HINH.chuHanhDongSkill.xoa], false);
+  // Tên skill chọn từ cột Tên của trang Skill (vẫn cho gõ tay: máy chủ kiểm lại).
+  const chuCotTen = chuCot(bangSkill.cot.ten + 1);
+  const quyTacTen = SpreadsheetApp.newDataValidation()
+    .requireValueInRange(skill.getRange(chuCotTen + '2:' + chuCotTen), true).setAllowInvalid(true).build();
+  gan.getRange(2, bangGan.cot.tenSkill + 1, soDongGan, 1).setDataValidation(quyTacTen);
+  quenSkillDaNho_();
+  return viec;
+}
+
+/**
+ * Kiểm lại cả trang Skill: ghi ô Ghi chú từng dòng ("OK" hoặc lỗi) và trả { soDung, soLoi }. Gọi khi sửa trang Skill và
+ * trong kiemTraMayChu.
+ */
+function kiemTrangSkill_() {
+  const bang = docTrangCoTieuDe_(CAU_HINH.trang.skill, CAU_HINH.cotSkill);
+  const ketQua = { soDung: 0, soLoi: 0 };
+  if (!bang || bang.cot.ten === undefined || bang.cot.noiDung === undefined || bang.cot.ghiChu === undefined) {
+    return ketQua;
+  }
+  const daCo = {};
+  bang.hang.forEach(function (dong, i) {
+    const ten = chuoiTuO_(oCuaDong_(bang, dong, 'ten'));
+    const noiDung = chuanHoaNoiDungSkill(oCuaDong_(bang, dong, 'noiDung'));
+    if (ten === '' && noiDung.trim() === '') {
+      return;
+    }
+    let loi = kiemTenSkill(ten);
+    if (loi === null && Object.prototype.hasOwnProperty.call(daCo, ten)) {
+      loi = 'Trùng tên với dòng ' + daCo[ten] + ': dòng này bị bỏ';
+    }
+    if (loi === null) {
+      daCo[ten] = i + 2;
+      loi = kiemNoiDungSkill(ten, noiDung);
+    }
+    const chu = loi === null ? 'OK (' + Math.ceil(doDaiUtf8(noiDung) / 1024) + ' KB)' : 'LỖI: ' + loi;
+    if (loi === null) {
+      ketQua.soDung++;
+    } else {
+      ketQua.soLoi++;
+    }
+    if (chuoiTuO_(oCuaDong_(bang, dong, 'ghiChu')) !== chu) {
+      bang.trang.getRange(i + 2, bang.cot.ghiChu + 1).setNumberFormat('@').setValue(chongCongThuc(chu));
+    }
+  });
+  return ketQua;
+}
+
+/** Kiểm lại trang Gán skill: ghi ô Ghi chú từng dòng (mã máy sai, skill không có, bị bỏ vì quá giới hạn…). */
+function kiemTrangGanSkill_() {
+  const bang = docTrangCoTieuDe_(CAU_HINH.trang.ganSkill, CAU_HINH.cotGanSkill);
+  if (!bang || bang.cot.maMay === undefined || bang.cot.tenSkill === undefined || bang.cot.ghiChu === undefined) {
+    return;
+  }
+  quenSkillDaNho_();
+  const thuVien = docThuVienSkill_();
+  const cacDong = docGanSkill_();
+  const boQuaTheoMay = {};
+  bang.hang.forEach(function (dong, i) {
+    const maMayChu = chuoiTuO_(oCuaDong_(bang, dong, 'maMay'));
+    const ten = chuoiTuO_(oCuaDong_(bang, dong, 'tenSkill'));
+    if (maMayChu === '' && ten === '') {
+      return;
+    }
+    const maMay = chuanHoaMaMay(maMayChu);
+    let chu = '';
+    if (!maMay) {
+      chu = 'LỖI: Mã máy phải dạng RVT-XXXX-XXXX-XXXX';
+    } else if (kiemTenSkill(ten) !== null) {
+      chu = 'LỖI: ' + kiemTenSkill(ten);
+    } else if (docHanhDongSkill(oCuaDong_(bang, dong, 'hanhDong')) === null) {
+      chu = 'LỖI: Hành động chỉ là Thêm, Ẩn hoặc Xóa';
+    } else if (!Object.prototype.hasOwnProperty.call(thuVien, ten)) {
+      chu = 'LỖI: Không có skill "' + ten + '" trên trang Skill';
+    } else {
+      if (!Object.prototype.hasOwnProperty.call(boQuaTheoMay, maMay)) {
+        boQuaTheoMay[maMay] = dungDanhSachSkill(ganSkillChoMay(cacDong, maMay), thuVien).boQua;
+      }
+      const boQua = boQuaTheoMay[maMay].filter(function (b) { return b.ten === ten; })[0];
+      chu = boQua ? 'Không gửi: ' + boQua.lyDo : '';
+    }
+    if (chuoiTuO_(oCuaDong_(bang, dong, 'ghiChu')) !== chu) {
+      bang.trang.getRange(i + 2, bang.cot.ghiChu + 1).setNumberFormat('@').setValue(chu === '' ? '' : chongCongThuc(chu));
+    }
+  });
+}
+
+/**
+ * khiSuaO cho hai trang skill. Trang Skill: sửa ô Nội dung thì tăng Phiên bản; ghi Nhật ký; kiểm lại cả hai trang.
+ * Trang Gán skill: ghi Nhật ký, kiểm lại trang. Máy nhận bản mới ở lần hỏi kế tiếp (tối đa 60 phút, hoặc nút Kiểm tra lại).
+ */
+function xuLySuaSkill_(e) {
+  quenSkillDaNho_();
+  const tenTrang = e.range.getSheet().getName();
+  const dongDau = e.range.getRow();
+  if (dongDau === 1) {
+    ghiNhatKy('', 'Sửa tiêu đề cột', tenTrang + ' ' + e.range.getA1Notation() + ': máy chủ tìm cột theo tiêu đề');
+    return;
+  }
+  if (tenTrang === CAU_HINH.trang.skill) {
+    const bang = docTrangCoTieuDe_(CAU_HINH.trang.skill, CAU_HINH.cotSkill);
+    const cotDau = e.range.getColumn();
+    const suaNoiDung = bang.cot.noiDung !== undefined && bang.cot.noiDung + 1 >= cotDau &&
+      bang.cot.noiDung + 1 < cotDau + e.range.getNumColumns();
+    const toiDa = Math.min(dongDau + e.range.getNumRows() - 1, bang.hang.length + 1);
+    for (let soDong = dongDau; soDong <= toiDa; soDong++) {
+      const dong = bang.hang[soDong - 2];
+      const ten = chuoiTuO_(oCuaDong_(bang, dong, 'ten'));
+      if (suaNoiDung && bang.cot.phienBan !== undefined) {
+        const cu = Number(chuoiTuO_(oCuaDong_(bang, dong, 'phienBan')));
+        const moi = isFinite(cu) && cu >= 1 ? Math.floor(cu) + 1 : 1;
+        bang.trang.getRange(soDong, bang.cot.phienBan + 1).setNumberFormat('@').setValue(String(moi));
+      }
+      if (ten !== '') {
+        ghiNhatKy('', suaNoiDung ? 'Sửa nội dung skill' : 'Sửa trang Skill', ten);
+      }
+    }
+    kiemTrangSkill_();
+  } else {
+    ghiNhatKy('', 'Sửa trang Gán skill', e.range.getA1Notation());
+  }
+  kiemTrangGanSkill_();
 }
 
 // ===== Từ src/ThuVien.js =====
@@ -1603,8 +1990,8 @@ function chonThongBaoPhienBan(vao) {
 
 // ---------- Yêu cầu từ máy ----------
 
-const CAC_VIEC = Object.freeze(['ping', 'trangThai', 'xinKichHoat', 'nhapKey', 'daGo']);
-const VIEC_CAN_NONCE = Object.freeze(['trangThai', 'xinKichHoat', 'nhapKey']);
+const CAC_VIEC = Object.freeze(['ping', 'trangThai', 'xinKichHoat', 'nhapKey', 'daGo', 'goiSkill']);
+const VIEC_CAN_NONCE = Object.freeze(['trangThai', 'xinKichHoat', 'nhapKey', 'goiSkill']);
 
 /**
  * Kiểm và làm sạch thân yêu cầu (đã đọc JSON). Trả { yeuCau } hoặc { maLoi, viec?, maMay?, nonce? } (giữ những gì
@@ -1650,7 +2037,24 @@ function kiemYeuCau(tho) {
     }
     yeuCau.key = tho.key;
   }
+  if (viec === 'goiSkill') {
+    yeuCau.ten = docTenSkillYeuCau_(tho.ten);
+  }
   return { yeuCau: yeuCau };
+}
+
+/** Danh sách tên skill add-in xin (goiSkill): mảng chuỗi; bỏ tên sai, bỏ trùng, tối đa soSkillMoiMay tên. */
+function docTenSkillYeuCau_(giaTri) {
+  const ketQua = [];
+  if (!Array.isArray(giaTri)) {
+    return ketQua;
+  }
+  for (let i = 0; i < giaTri.length && ketQua.length < CAU_HINH.skill.soSkillMoiMay; i++) {
+    if (typeof giaTri[i] === 'string' && kiemTenSkill(giaTri[i]) === null && ketQua.indexOf(giaTri[i]) < 0) {
+      ketQua.push(giaTri[i]);
+    }
+  }
+  return ketQua;
 }
 
 /** Danh sách đời Revit: mảng (hay chuỗi cách nhau bằng dấu phẩy) các số 4 chữ số; bỏ phần tử sai, bỏ trùng, xếp tăng. */
@@ -1760,9 +2164,10 @@ function maTinNhan(noiDung, sha256Hex) {
 
 /**
  * Phần "may" của nội dung phong bì, tính từ dòng (đã gộp việc ghi) và ô Tổng quan. dong = null: máy chưa có dòng.
- * tongQuan = { banMoiNhat, banToiThieu }. sha256Hex: hàm băm cho mã tin nhắn.
+ * tongQuan = { banMoiNhat, banToiThieu }. sha256Hex: hàm băm cho mã tin nhắn. dsSkill: danh sách skill Admin của máy
+ * (dungDanhSachSkill(...).ds), chỉ gửi khi máy Active; không truyền thì skill là null như bản 1.
  */
-function dungPhanMay(dong, tongQuan, bayGio, sha256Hex) {
+function dungPhanMay(dong, tongQuan, bayGio, sha256Hex, dsSkill) {
   if (!dong) {
     return {
       trangThai: 'choDuyet', daXinLuc: null, kichHoatLuc: null, hetHan: null, thoiHanNgay: null, baoTruocNgay: [],
@@ -1803,7 +2208,8 @@ function dungPhanMay(dong, tongQuan, bayGio, sha256Hex) {
     duocDung: trangThai === 'active' && !daHetHan,
     capNhat: capNhat,
     tinNhan: tinNhan,
-    skill: null, // mức 2: gói skill Chủ plugin
+    // Phần D: danh sách skill Admin (không có nội dung; nội dung lấy bằng việc goiSkill). Chỉ máy Active.
+    skill: trangThai === 'active' && Array.isArray(dsSkill) ? dsSkill : null,
   };
 }
 
@@ -1890,12 +2296,239 @@ function congThucLauKhongDung(chuCotLanCuoi, soNgay) {
   return '=AND(LEN(' + o + ')>=16,IFERROR(NOW()-' + bieuThucNgayGio_(o) + '>' + soNgay + ',FALSE))';
 }
 
+// ---------- Skill Admin (phần D): kiểm tên, nội dung, danh sách cho từng máy ----------
+
+/** Tên thiết bị của Windows: không được làm tên thư mục skill (khớp SkillNames của add-in). */
+const TEN_THIET_BI_WINDOWS = Object.freeze(['con', 'prn', 'aux', 'nul', 'com0', 'com1', 'com2', 'com3', 'com4', 'com5',
+  'com6', 'com7', 'com8', 'com9', 'lpt0', 'lpt1', 'lpt2', 'lpt3', 'lpt4', 'lpt5', 'lpt6', 'lpt7', 'lpt8', 'lpt9', 'conin',
+  'conout', 'clock']);
+
+/**
+ * Kiểm tên skill như add-in (SkillNames.Check): chữ thường a–z, số, gạch nối giữa các phần, dài 1–doDaiTenSkill, không
+ * phải tên thiết bị của Windows. Trả câu báo lỗi (ghi vào ô Ghi chú) hoặc null nếu hợp lệ.
+ */
+function kiemTenSkill(ten) {
+  if (typeof ten !== 'string' || ten === '') {
+    return 'Thiếu tên skill';
+  }
+  if (ten.length > CAU_HINH.skill.doDaiTenSkill) {
+    return 'Tên dài quá ' + CAU_HINH.skill.doDaiTenSkill + ' ký tự';
+  }
+  if (!/^[a-z0-9-]+$/.test(ten)) {
+    return 'Tên chỉ được có chữ thường không dấu, số và gạch nối (vd nha-pho)';
+  }
+  if (ten.charAt(0) === '-' || ten.charAt(ten.length - 1) === '-' || ten.indexOf('--') >= 0) {
+    return 'Gạch nối chỉ nằm giữa hai phần chữ (vd nha-pho)';
+  }
+  if (TEN_THIET_BI_WINDOWS.indexOf(ten) >= 0) {
+    return 'Tên này Windows dành riêng, chọn tên khác';
+  }
+  return null;
+}
+
+/** Số byte UTF-8 của một chuỗi (nửa cặp UTF-16 lẻ tính 3 byte như ký tự thay thế). */
+function doDaiUtf8(chuoi) {
+  let soByte = 0;
+  for (let i = 0; i < chuoi.length; i++) {
+    const ma = chuoi.charCodeAt(i);
+    if (ma < 0x80) {
+      soByte += 1;
+    } else if (ma < 0x800) {
+      soByte += 2;
+    } else if (ma >= 0xd800 && ma <= 0xdbff && i + 1 < chuoi.length && chuoi.charCodeAt(i + 1) >= 0xdc00 &&
+        chuoi.charCodeAt(i + 1) <= 0xdfff) {
+      soByte += 4;
+      i++;
+    } else {
+      soByte += 3;
+    }
+  }
+  return soByte;
+}
+
+/** Chữ ô Nội dung SKILL.md → nội dung gửi máy: xuống dòng kiểu Windows / Mac cũ đổi thành "\n". Không đổi gì khác. */
+function chuanHoaNoiDungSkill(giaTri) {
+  if (giaTri === null || giaTri === undefined) {
+    return '';
+  }
+  return String(giaTri).replace(/\r\n?/g, '\n');
+}
+
+/**
+ * Kiểm nội dung SKILL.md (đã chuẩn hóa) của skill tên `ten`, nhẹ hơn bộ kiểm của add-in nhưng cùng hướng: dài tối đa
+ * doDaiSkill; mở đầu bằng phần đầu "---" … "---" có `name:` trùng Tên và `description:` không trống; có phần thân; không
+ * có ký tự điều khiển (trừ xuống dòng, tab) hay nửa cặp UTF-16 lẻ. Trả câu báo lỗi hoặc null. Add-in vẫn tự kiểm lại.
+ */
+function kiemNoiDungSkill(ten, noiDung) {
+  if (noiDung.trim() === '') {
+    return 'Ô Nội dung SKILL.md trống';
+  }
+  if (noiDung.length > CAU_HINH.skill.doDaiSkill) {
+    return 'Nội dung dài ' + noiDung.length + ' ký tự, quá giới hạn ' + CAU_HINH.skill.doDaiSkill;
+  }
+  for (let i = 0; i < noiDung.length; i++) {
+    const ma = noiDung.charCodeAt(i);
+    if ((ma < 32 && ma !== 10 && ma !== 9) || (ma >= 0x7f && ma <= 0x9f)) {
+      return 'Nội dung có ký tự điều khiển lạ (dán từ chỗ khác?): xóa rồi gõ lại đoạn đó';
+    }
+    if (ma >= 0xd800 && ma <= 0xdbff) {
+      const sau = i + 1 < noiDung.length ? noiDung.charCodeAt(i + 1) : 0;
+      if (sau < 0xdc00 || sau > 0xdfff) {
+        return 'Nội dung có ký tự hỏng';
+      }
+      i++;
+    } else if (ma >= 0xdc00 && ma <= 0xdfff) {
+      return 'Nội dung có ký tự hỏng';
+    }
+  }
+  const dong = noiDung.split('\n');
+  if (dong[0].replace(/\s+$/, '') !== '---') {
+    return 'Dòng đầu phải là --- (phần đầu có name và description)';
+  }
+  let dong2 = -1;
+  for (let i = 1; i < dong.length; i++) {
+    if (dong[i].replace(/\s+$/, '') === '---') {
+      dong2 = i;
+      break;
+    }
+  }
+  if (dong2 < 0) {
+    return 'Phần đầu chưa đóng bằng dòng ---';
+  }
+  const docTruong = function (khoa) {
+    for (let i = 1; i < dong2; i++) {
+      const khop = new RegExp('^' + khoa + '\\s*:(.*)$').exec(dong[i]);
+      if (khop) {
+        return khop[1].trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+      }
+    }
+    return null;
+  };
+  if (docTruong('name') !== ten) {
+    return 'Dòng name: trong phần đầu phải trùng cột Tên (' + ten + ')';
+  }
+  const moTa = docTruong('description');
+  if (moTa === null || moTa === '') {
+    return 'Thiếu dòng description: (skill dùng khi nào)';
+  }
+  if (dong.slice(dong2 + 1).join('\n').trim() === '') {
+    return 'Chưa có phần hướng dẫn sau dòng --- thứ hai';
+  }
+  return null;
+}
+
+/** Chữ ô Hành động → 'them' | 'an' | 'xoa' | null (gõ sai). Ô trống = Thêm. */
+function docHanhDongSkill(giaTri) {
+  const chuoi = chuoiTuO_(giaTri).normalize('NFC').toLowerCase();
+  if (chuoi === '' || chuoi === CAU_HINH.chuHanhDongSkill.them.toLowerCase()) {
+    return 'them';
+  }
+  if (chuoi === CAU_HINH.chuHanhDongSkill.an.toLowerCase()) {
+    return 'an';
+  }
+  if (chuoi === CAU_HINH.chuHanhDongSkill.xoa.toLowerCase()) {
+    return 'xoa';
+  }
+  return null;
+}
+
+/**
+ * Các dòng trang Gán skill ([{ maMay, tenSkill, hanhDong }] theo thứ tự trên trang) → hành động cho một máy, theo thứ tự
+ * lần đầu xuất hiện: [{ ten, hanhDong: 'them' | 'an' }]. Hai dòng trùng máy và skill thì dòng dưới thắng; Xóa và dòng gõ
+ * sai (mã máy, tên, hành động) không vào danh sách.
+ */
+function ganSkillChoMay(cacDongGan, maMay) {
+  const thuTu = [];
+  const hanhDong = {};
+  cacDongGan.forEach(function (dong) {
+    if (chuanHoaMaMay(chuoiTuO_(dong.maMay)) !== maMay) {
+      return;
+    }
+    const ten = chuoiTuO_(dong.tenSkill);
+    const hd = docHanhDongSkill(dong.hanhDong);
+    if (kiemTenSkill(ten) !== null || hd === null) {
+      return;
+    }
+    if (!Object.prototype.hasOwnProperty.call(hanhDong, ten)) {
+      thuTu.push(ten);
+    }
+    hanhDong[ten] = hd;
+  });
+  return thuTu.filter(function (ten) { return hanhDong[ten] !== 'xoa'; })
+    .map(function (ten) { return { ten: ten, hanhDong: hanhDong[ten] }; });
+}
+
+/**
+ * Danh sách skill gửi một máy (trường may.skill, giao-thuc.md mục 5.5). gan: kết quả ganSkillChoMay. thuVien: { ten:
+ * { sha256, byte, loi } } (tóm tắt trang Skill; loi khác null = skill hỏng). Ra { ds: [{ ten, sha256, byte, an }],
+ * boQua: [{ ten, lyDo }] }: skill không có trên trang Skill, hỏng, quá soSkillMoiMay hay làm tổng quá tongGoiSkillKB
+ * bị bỏ (theo thứ tự gán, skill gán trước được giữ).
+ */
+function dungDanhSachSkill(gan, thuVien) {
+  const ds = [];
+  const boQua = [];
+  let tong = 0;
+  const tongToiDa = CAU_HINH.skill.tongGoiSkillKB * 1024;
+  gan.forEach(function (muc) {
+    const skill = Object.prototype.hasOwnProperty.call(thuVien, muc.ten) ? thuVien[muc.ten] : null;
+    if (!skill) {
+      boQua.push({ ten: muc.ten, lyDo: 'Không có trên trang Skill' });
+    } else if (skill.loi) {
+      boQua.push({ ten: muc.ten, lyDo: 'Skill đang lỗi: ' + skill.loi });
+    } else if (ds.length >= CAU_HINH.skill.soSkillMoiMay) {
+      boQua.push({ ten: muc.ten, lyDo: 'Quá ' + CAU_HINH.skill.soSkillMoiMay + ' skill cho một máy' });
+    } else if (tong + skill.byte > tongToiDa) {
+      boQua.push({ ten: muc.ten, lyDo: 'Tổng các skill của máy quá ' + CAU_HINH.skill.tongGoiSkillKB + ' KB' });
+    } else {
+      tong += skill.byte;
+      ds.push({ ten: muc.ten, sha256: skill.sha256, byte: skill.byte, an: muc.hanhDong === 'an' });
+    }
+  });
+  return { ds: ds, boQua: boQua };
+}
+
+/**
+ * Chia phần trả lời goiSkill: tenXin (tên add-in xin, đã kiểm), ds (danh sách của máy), layNoiDung(ten) → chữ SKILL.md.
+ * Chỉ gửi skill có trong ds, không Ẩn, nội dung còn đúng sha256 đã báo (chủ dự án vừa sửa thì bỏ, lần hỏi sau add-in xin
+ * lại); dừng khi JSON các skill vượt goiMotLanKB (luôn gửi ít nhất một skill). Ra { goiSkill: [{ ten, sha256, noiDung }],
+ * conLai: [tên chưa gửi vì quá cỡ] }.
+ */
+function chiaGoiSkill(tenXin, ds, layNoiDung, sha256Hex) {
+  const goi = [];
+  const conLai = [];
+  let tong = 0;
+  const toiDa = CAU_HINH.skill.goiMotLanKB * 1024;
+  tenXin.forEach(function (ten) {
+    const muc = ds.filter(function (m) { return m.ten === ten && !m.an; })[0];
+    if (!muc) {
+      return;
+    }
+    if (goi.length > 0 && tong >= toiDa) {
+      conLai.push(ten);
+      return;
+    }
+    const noiDung = layNoiDung(ten);
+    if (typeof noiDung !== 'string' || sha256Hex(noiDung) !== muc.sha256) {
+      return;
+    }
+    const phan = { ten: ten, sha256: muc.sha256, noiDung: noiDung };
+    const co = doDaiUtf8(JSON.stringify(phan));
+    if (goi.length > 0 && tong + co > toiDa) {
+      conLai.push(ten);
+      return;
+    }
+    tong += co;
+    goi.push(phan);
+  });
+  return { goiSkill: goi, conLai: conLai };
+}
+
 // ===== Từ src/WebApp.js =====
 /**
  * AIchatREVIT — máy chủ quản lý thiết bị. Tên file trong trình sửa Apps Script: WebApp
  *
- * Ứng dụng web: doPost nhận thân JSON (trangThai, xinKichHoat, nhapKey, daGo, ping); doGet cho ?action=ping và
- * ?viec=daGo. Mọi trả lời có nội dung là phong bì có chữ ký (giao-thuc.md). Ai có link cũng gọi được: chỉ xinKichHoat
+ * Ứng dụng web: doPost nhận thân JSON (trangThai, xinKichHoat, nhapKey, daGo, goiSkill, ping); doGet cho ?action=ping
+ * và ?viec=daGo. Mọi trả lời có nội dung là phong bì có chữ ký (giao-thuc.md). Ai có link cũng gọi được: chỉ xinKichHoat
  * và nhapKey (key đúng) thêm dòng; xinKichHoat bị giới hạn; daGo chỉ ghi chú vào dòng đã có; key sai không lộ gì.
  */
 
@@ -1958,6 +2591,9 @@ function xuLyViec_(yeuCau, bayGio) {
   }
   if (yeuCau.viec === 'nhapKey') {
     return nhapKey_(yeuCau, bayGio);
+  }
+  if (yeuCau.viec === 'goiSkill') {
+    return goiSkill_(yeuCau, bayGio);
   }
   return daGo_(yeuCau, bayGio);
 }
@@ -2026,7 +2662,9 @@ function tinhChoMay_(bang, cacDong, yeuCau, bayGio, tongQuan) {
   const dong = docDongMay_(bang, chiSo);
   const viec = tinhViecGhiKhiHoi(dong, yeuCau, bayGio);
   const dongMoi = Object.assign({}, dong, viec.ghi);
-  const may = dungPhanMay(dongMoi, tongQuan, bayGio, sha256Hex);
+  // Phần D: danh sách skill Admin chỉ đọc khi máy Active (máy khác không nhận skill).
+  const dsSkill = docTrangThaiO(dongMoi.trangThai) === 'active' ? danhSachSkillChoMay_(yeuCau.maMay) : undefined;
+  const may = dungPhanMay(dongMoi, tongQuan, bayGio, sha256Hex, dsSkill);
   if (may.tinNhan && chuoiTuO_(dongMoi.thongBaoDaGuiLuc) === '') {
     viec.ghi.thongBaoDaGuiLuc = vietNgayGio(bayGio);
     dongMoi.thongBaoDaGuiLuc = viec.ghi.thongBaoDaGuiLuc;

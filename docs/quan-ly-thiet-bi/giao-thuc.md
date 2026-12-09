@@ -35,9 +35,9 @@ Add-in viết cứng link này trong DLL; chưa có link thật thì add-in coi 
 | Trường | Kiểu | Bắt buộc | Giới hạn, chuẩn hóa ở máy chủ |
 | --- | --- | --- | --- |
 | `v` | số | có | phải là số `1` (chuỗi `"1"` cũng nhận; kiểu khác như `[1]`, `true` bị từ chối `YEU_CAU_HONG`) |
-| `viec` | chuỗi | có | `trangThai`, `xinKichHoat`, `nhapKey`, `daGo`, `ping` |
+| `viec` | chuỗi | có | `trangThai`, `xinKichHoat`, `nhapKey`, `goiSkill`, `daGo`, `ping` |
 | `maMay` | chuỗi | có (trừ `ping`) | `RVT-XXXX-XXXX-XXXX`, hex; máy chủ cắt khoảng trắng và đổi chữ hoa |
-| `nonce` | chuỗi | có với `trangThai`, `xinKichHoat`, `nhapKey`; không cần với `daGo` | 16–64 ký tự `A–Z a–z 0–9 _ -`; add-in sinh ngẫu nhiên **mỗi lần gọi** (vd 16 byte `RandomNumberGenerator` → hex) |
+| `nonce` | chuỗi | có với `trangThai`, `xinKichHoat`, `nhapKey`, `goiSkill`; không cần với `daGo` | 16–64 ký tự `A–Z a–z 0–9 _ -`; add-in sinh ngẫu nhiên **mỗi lần gọi** (vd 16 byte `RandomNumberGenerator` → hex) |
 | `tenMay` | chuỗi | không (nên gửi) | `Environment.MachineName`; máy chủ bỏ ký tự điều khiển, cắt 100 ký tự |
 | `userWindows` | chuỗi | không (nên gửi) | `Environment.UserName`, ghi nguyên văn (Đ7); cắt 100 ký tự |
 | `phienBan` | chuỗi | không (nên gửi) | phiên bản add-in, vd `0.1.0`; cắt 32 ký tự |
@@ -45,6 +45,7 @@ Add-in viết cứng link này trong DLL; chưa có link thật thì add-in coi 
 | `doiRevitDangChay` | chuỗi | không (nên gửi) | đời Revit của phiên đang hỏi, 4 chữ số |
 | `banClaudeCode` | chuỗi | không | số phiên bản `claude --version` (chỉ số); cắt 32 ký tự |
 | `key` | chuỗi | có với `nhapKey` | chữ khách gõ, tối đa 64 ký tự (mục 7) |
+| `ten` | mảng chuỗi | có với `goiSkill` | tên skill `Admin` cần tải (mục 2.4); máy chủ bỏ tên sai luật, bỏ trùng, giữ tối đa 20 |
 
 Trường không gửi hoặc rỗng thì máy chủ **giữ** giá trị cũ trên Sheet, không xóa.
 
@@ -61,6 +62,7 @@ Mẫu thân `trangThai`:
 | `trangThai` | Hỏi trạng thái (khi mở Revit, mỗi 60 phút, nút Kiểm tra lại) | Máy chưa có dòng: **không** thêm dòng, trả Chờ duyệt. Có dòng: cập nhật Lần cuối dùng (tối đa 30 phút một lần, trừ khi có gì đổi), phiên bản, đời Revit…; xóa ô Đã gỡ lúc |
 | `xinKichHoat` | Nút "Gửi yêu cầu kích hoạt" | Máy mới: thêm dòng Chờ duyệt (tối đa 30 máy mới mỗi giờ cho cả máy chủ) và email chủ dự án. Trả thêm `daGuiEmail` |
 | `nhapKey` | Khách nhập key | Key đúng: Active ngay (máy chưa có dòng thì thêm dòng). Disabled thắng key. Tối đa 10 lần mỗi máy mỗi giờ |
+| `goiSkill` | Tải nội dung skill `Admin` (phần D, mục 2.4) | Không ghi gì |
 | `daGo` | Bộ cài báo đã gỡ | Chỉ ghi chú ô Đã gỡ lúc của dòng đã có; không đổi trạng thái, không thêm dòng; tối đa một lần mỗi 10 phút mỗi máy |
 | `ping` | Kiểm máy chủ sống | Không ghi gì; trả JSON **không ký** (mục 2.3) |
 
@@ -81,6 +83,35 @@ Trả JSON thường, **không ký**, không có dữ liệu máy nào. Add-in k
 
 `ready` = có khóa riêng ký được, có chuỗi bí mật của key, đã dựng Sheet. `thieu` liệt kê phần còn thiếu (tên thuộc tính
 `KHOA_RIENG_RSA`, `BI_MAT_KEY`, hoặc `Sheet (chạy kiemTraMayChu)`).
+
+### 2.4. `goiSkill` (phần D, thêm 09/12/2026)
+
+Tải nội dung `SKILL.md` của các skill `Admin` chủ dự án gán cho máy. Phong bì chính (`trangThai`…) chỉ mang **danh
+sách** skill (`may.skill`, mục 5.5: tên, SHA-256, số byte, Ẩn), không mang nội dung; add-in so danh sách với các file đã
+có trong `skills-admin\` rồi xin nội dung của skill thiếu hoặc đã đổi bằng việc này.
+
+```json
+{"v":1,"viec":"goiSkill","maMay":"RVT-78ED-5F4C-DB8A","nonce":"0f1e2d3c4b5a69788796a5b4c3d2e1f0","ten":["nha-pho","mai-ton"]}
+```
+
+- Chỉ cần `v`, `viec`, `maMay`, `nonce`, `ten`. Add-in **không** gửi tên máy, user, phiên bản… với việc này (không cần,
+  và máy chủ không ghi gì).
+- Máy chủ chỉ trả skill khi máy **Active**, skill có trong danh sách `may.skill` của chính máy đó, **không** Ẩn, và nội
+  dung trên Sheet vẫn khớp `sha256` của danh sách (chủ dự án vừa sửa thì skill đó bị bỏ lần này; lần hỏi trạng thái sau
+  có `sha256` mới). Tên khác, máy khác, máy chưa Active: bỏ qua, không báo lỗi (trả `goiSkill: []`).
+- Trả lời là phong bì thường (mục 4) với `loai: "goiSkill"`, `may: null` (**không** thay trạng thái đã lưu của add-in),
+  và hai trường thêm:
+
+| Trường | Kiểu | Ý nghĩa |
+| --- | --- | --- |
+| `goiSkill` | mảng | `[{"ten":"nha-pho","sha256":"<64 hex chữ thường>","noiDung":"---\nname: nha-pho\n…"}]`; chỉ ba trường này |
+| `conLai` | mảng chuỗi | tên đã xin, hợp lệ, nhưng không vừa lần này; add-in xin tiếp bằng một `goiSkill` mới (nonce mới) |
+
+- **Chia gói:** mỗi trả lời chứa skill theo thứ tự xin cho tới khi JSON các skill vượt **160 KB** (UTF-8), luôn ít nhất
+  một skill. Một skill tối đa 40.000 ký tự (≤ 120 KB UTF-8, ≤ 160 KB sau khi JSON thoát ký tự) nên phong bì base64 luôn
+  dưới **256 KB**, vừa giới hạn đọc của add-in (mục 5.5). Add-in xin tối đa 20 lượt cho một lần đồng bộ.
+- `noiDung` là chuỗi đã chuẩn hóa xuống dòng `\n`; `sha256` = SHA-256 của **UTF-8** đúng chuỗi đó. Add-in ghi nguyên các
+  byte UTF-8 này (không BOM, không đổi xuống dòng) vào `SKILL.md`, nên băm lại file trên đĩa phải ra đúng `sha256`.
 
 ## 3. Chuyển hướng của web app
 
@@ -238,6 +269,7 @@ như "máy chủ quản lý chưa sẵn sàng", **không** đổi trạng thái 
 | `may` | đối tượng / null | trạng thái máy (5.1); `null` khi lỗi xảy ra trước lúc đọc được dòng máy, với `daGo`, và với `KEY_SAI` |
 | `daGuiEmail` | bool | chỉ có ở `xinKichHoat`: máy chủ vừa gửi email cho chủ dự án (false khi chống trùng / đủ giới hạn / gửi lỗi / máy đã Active / Disabled) |
 | `hieuLucDen` | chuỗi | chỉ có ở mã ngoại tuyến (mục 8) |
+| `goiSkill`, `conLai` | mảng | chỉ có ở `goiSkill` (mục 2.4) |
 
 **Quy tắc cập nhật trạng thái đã lưu của add-in:** chỉ khi phong bì qua đủ bước 4.1 **và** `may` khác `null` (dù
 `ketQua` là `ok` hay `loi`, vd `MAY_BI_KHOA` có `may` thật). Lưu nguyên phong bì (chuỗi `noiDung` và `chuKy`) vào file
@@ -257,7 +289,7 @@ trạng thái để lần mở Revit sau kiểm lại chữ ký; không lưu b�
 | `duocDung` | bool | `trangThai == "active"` và chưa hết hạn, **tại `lucMayChu`**. Add-in vẫn phải tự tính lại theo đồng hồ (hạn có thể tới khi đang offline) |
 | `capNhat` | đối tượng / null | thẻ phiên bản (5.2); chỉ có khi `active` |
 | `tinNhan` | đối tượng / null | `{ "ma": 16 hex chữ thường, "noiDung": chuỗi ≤ 500 ký tự (đếm theo điểm mã Unicode: một biểu tượng cảm xúc là 2 `char` của C#), xuống dòng là `\n` }`; chỉ có khi `active` |
-| `skill` | null | **mức 2** (gói skill Chủ plugin); bản 1 luôn `null`, add-in bỏ qua |
+| `skill` | mảng / null | danh sách skill `Admin` gán cho máy (mục 5.5); `null` khi máy không Active |
 
 Tin nhắn:
 
@@ -312,6 +344,48 @@ Add-in hiện chữ **của chính add-in** theo `maLoi`, không hiện chữ n�
   "lớn nhất từng thấy".
 - Trên Sheet máy chủ ghi giờ Việt Nam (UTC+7) dạng chữ `dd/MM/yyyy HH:mm`; ô Ngày bắt đầu sửa tay theo dạng này. Hạn
   tính tới phút.
+
+### 5.5. `may.skill`: danh sách skill `Admin` (phần D, thêm 09/12/2026)
+
+```json
+"skill": [
+  { "ten": "nha-pho", "sha256": "3f9a…(64 hex)", "byte": 1834, "an": false },
+  { "ten": "mai-ton", "sha256": "77c0…(64 hex)", "byte": 902, "an": true }
+]
+```
+
+| Trường | Kiểu | Ý nghĩa |
+| --- | --- | --- |
+| `ten` | chuỗi | tên skill = tên thư mục trong `skills-admin\`; luật như tên skill của add-in (`SkillNames`): chữ thường không dấu, số, gạch nối ở giữa, 1–64 ký tự, không trùng tên thiết bị Windows (`con`, `nul`, `com1`…) |
+| `sha256` | chuỗi | SHA-256 (64 hex chữ thường) của UTF-8 nội dung `SKILL.md` (đã chuẩn hóa `\n`) |
+| `byte` | số | số byte UTF-8 của nội dung |
+| `an` | bool | chủ dự án chọn Ẩn: add-in giữ file nhưng **không** nạp skill (không hiện, không tới Claude), không tải nội dung |
+
+- `null`: máy không Active (Chờ duyệt, Disabled) hoặc máy chủ không có thông tin. Add-in **không** xóa gì, và không nạp
+  skill `Admin` nào (danh sách đã lưu là danh sách của phong bì đã lưu; phong bì `null` nghĩa là không có skill nào được
+  phép dùng).
+- `[]`: không có skill nào gán (hoặc đã Xóa hết). Add-in xóa các thư mục skill `Admin` trong `skills-admin\`.
+- Skill có trong danh sách: add-in giữ / tải (mục 2.4). Skill không còn trong danh sách (chủ dự án chọn Xóa, xóa dòng
+  gán, xóa skill trên trang Skill, hay skill hỏng): add-in xóa thư mục của nó.
+- **Giới hạn** (`CAU_HINH.skill`, mục 6 #17–19 của `ke-hoach.md`): tối đa **20** skill mỗi máy (kể cả skill Ẩn), mỗi
+  skill tối đa **40.000** ký tự, tổng `byte` tối đa **400 KB**. Máy chủ chỉ đưa vào danh sách skill gán trước cho tới khi
+  đủ giới hạn; skill bị bỏ thì ô Ghi chú của dòng gán ghi lý do. Add-in kiểm lại: danh sách quá 20 mục hay tổng quá 400 KB
+  thì chỉ lấy phần đầu vừa giới hạn; mục sai dạng (tên sai luật, `sha256` không phải 64 hex, `byte` âm hay quá 120.000)
+  thì bỏ qua mục đó.
+- Danh sách nằm trong phong bì chính có chữ ký, nên file trạng thái của add-in vẫn nhỏ (20 mục × khoảng 110 ký tự). Nội
+  dung skill đi riêng bằng `goiSkill`, nên phong bì chính giữ giới hạn 64 KB cũ.
+
+Add-in dùng skill `Admin` (thứ tự bắt buộc):
+
+1. Chỉ nạp thư mục `skills-admin\<ten>\` khi `<ten>` có trong `may.skill` của **phong bì đã lưu, kiểm lại chữ ký**
+   (mục 4.1a), không Ẩn, và SHA-256 các byte của `SKILL.md` trên đĩa đúng `sha256`. Thư mục lạ, file lạ, file đã bị sửa:
+   bỏ qua (không nạp, không chạy gì).
+2. Chỉ ghi vào `skills-admin\` khi nội dung `goiSkill` qua đủ mục 4.1 (chữ ký, `maMay` của máy mình, `nonce` vừa gửi,
+   `loai == "goiSkill"`) **và** `ten`, `sha256` khớp một mục không Ẩn của danh sách đã lưu **và** SHA-256 của `noiDung`
+   đúng `sha256`. Không ghi qua lối tắt (symlink, junction), chỉ ghi `SKILL.md`, ghi kiểu thay nguyên file.
+3. Chỉ xóa thư mục có tên đúng luật, không phải lối tắt, khi danh sách (khác `null`) không còn tên đó.
+4. Skill mới hoặc đổi nội dung: tắt, chờ khách xem rồi mới bật (Đ9; `CLAUDE.md` mục "Skill `Admin`"). Chỉ khi đã xem và
+   bật, `SKILL.md` mới tới Claude qua `list_skills` / `read_skill`. Chữ ký chỉ chứng minh nguồn, không cho thêm quyền.
 
 ## 6. Mã máy
 
@@ -386,8 +460,10 @@ Cho máy không bao giờ có mạng (`spec.md` mục 9.2). Chủ dự án gõ m
 quan) rồi chạy menu **AIchatREVIT ▸ Tạo mã ngoại tuyến**; máy chủ gửi key và mã vào email chủ dự án; chủ dự án gửi mã
 cho khách; khách dán vào khung chat.
 
-- Dạng: `AICR1.` + `noiDung` + `.` + `chuKy` — `noiDung`, `chuKy` y hệt phong bì (mục 4). Dài khoảng 900 ký tự.
-- Nội dung: như mục 5 với `loai: "ngoaiTuyen"`, `nonce: null`, `capNhat: null`, `tinNhan: null`, và thêm `hieuLucDen`
+- Dạng: `AICR1.` + `noiDung` + `.` + `chuKy` — `noiDung`, `chuKy` y hệt phong bì (mục 4). Dài khoảng 900 ký tự, thêm
+  khoảng 150 ký tự cho mỗi skill `Admin` gán cho máy.
+- Nội dung: như mục 5 với `loai: "ngoaiTuyen"`, `nonce: null`, `capNhat: null`, `tinNhan: null`, `skill` là danh sách
+  skill `Admin` của máy (mục 5.5; máy offline giữ được skill đã tải, không tải thêm), và thêm `hieuLucDen`
   (UTC) = sớm hơn giữa `may.hetHan` và lúc tạo + **30 ngày** (mục 6 #24).
 - Máy chủ chỉ tạo khi máy Active (máy chưa có dòng thì thêm dòng Active; Chờ duyệt thì chuyển Active), từ chối khi
   Disabled hay đã hết hạn.
@@ -417,10 +493,12 @@ File đi kèm mỗi bản phát hành ở repo phát hành công khai (khi chủ
   không đọc; chủ dự án tự gõ ô "Bản mới nhất".
 - Các trường khác để người và bộ cài đọc; máy chủ không gửi link nào xuống máy.
 
-## 10. Phạm vi bản 1 (mức 1) và chỗ chừa cho mức 2
+## 10. Phạm vi bản 1 (mức 1, thêm phần D) và chỗ chừa cho mức 2
 
 - Có: kích hoạt, trạng thái, thời hạn, báo bản mới, tin nhắn, nhật ký, key, mã ngoại tuyến, báo gỡ cài đặt.
-- Chừa: `may.skill` luôn `null` (gói skill Chủ plugin). Chưa có: email tuần, thống kê Tổng quan, bản thử theo máy, sao
+- Phần D (thêm 09/12/2026, nhánh `rvt/qltb-skill-admin`): `may.skill` (mục 5.5) và việc `goiSkill` (mục 2.4). Thêm
+  trường và thêm việc, không đổi số `v`.
+- Chưa có: email tuần, thống kê Tổng quan, bản thử theo máy, sao
   lưu tự động, lệnh hỏi bản mới trong MCP server. Thêm các phần này không đổi số `v` nếu chỉ thêm trường.
 
 ## 11. Đã kiểm và chưa kiểm

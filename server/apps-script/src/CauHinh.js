@@ -24,6 +24,9 @@ const CAU_HINH = Object.freeze({
     nhatKy: 'Nhật ký',
     phienBan: 'Phiên bản',
     tongQuan: 'Tổng quan',
+    // Phần D (skill Admin gán theo máy, đưa lên bản này 09/12/2026).
+    skill: 'Skill',
+    ganSkill: 'Gán skill',
   }),
 
   // Tên thuộc tính trong Script Properties. Hai thuộc tính đầu là BÍ MẬT; thuộc tính thứ ba không bí mật.
@@ -113,15 +116,42 @@ const CAU_HINH = Object.freeze({
   // Tiền tố của mã ngoại tuyến (giao-thuc.md). Đổi thì add-in không đọc được mã cũ.
   tienToMaNgoaiTuyen: 'AICR1',
 
-  // Mức 2, chưa dùng ở mức 1 (giữ để một chỗ đủ 24 số): mục 6 #15, #17, #18, #19, #21.
+  // Mức 2, chưa dùng (giữ để một chỗ đủ 24 số): mục 6 #15, #21. Ba số skill (#17, #18, #19) dùng từ phần D: khối skill.
   mucHai: Object.freeze({
     nguongLauKhongDungNgay: 7,
     nguongSapHetHanNgay: 7,
-    soSkillMoiMay: 20,
-    doDaiSkill: 40000,
-    tongGoiSkillKB: 400,
     emailTuan: 'Thứ Hai, khoảng 8–9 giờ',
   }),
+
+  // Phần D: skill Admin gán theo máy (spec.md mục 7, giao-thuc.md mục 5.5 và 2.4).
+  skill: Object.freeze({
+    // mục 6 #17: số skill tối đa mỗi máy (kể cả skill đang Ẩn: file vẫn nằm trên máy).
+    soSkillMoiMay: 20,
+    // mục 6 #18: độ dài tối đa của cả ô Nội dung SKILL.md (ký tự, tính như JavaScript: một biểu tượng cảm xúc là 2).
+    doDaiSkill: 40000,
+    // mục 6 #19: tổng cỡ các skill của một máy (KB, tính theo byte UTF-8 của SKILL.md).
+    tongGoiSkillKB: 400,
+    // Tên skill: chữ thường không dấu, số, gạch nối; dài tối đa (khớp SkillLimits.MaxNameLength của add-in). Chờ duyệt.
+    doDaiTenSkill: 64,
+    // Kỹ thuật: một trả lời goiSkill chứa tối đa chừng này KB JSON skill (base64 thêm 1/3, vẫn dưới 256 KB add-in đọc).
+    goiMotLanKB: 160,
+    // Kỹ thuật: nhớ tạm bản tóm tắt trang Skill và trang Gán skill (giây); sửa hai trang này thì xóa ngay.
+    nhoGiay: 60,
+  }),
+  chuHanhDongSkill: Object.freeze({ them: 'Thêm', an: 'Ẩn', xoa: 'Xóa' }),
+  // Cột trang Skill (spec.md mục 7.2) và Gán skill (mục 7.3), tìm theo tiêu đề như trang Thiết bị.
+  cotSkill: Object.freeze([
+    { khoa: 'ten', tieuDe: 'Tên', ai: 'chuDuAn' },
+    { khoa: 'phienBan', tieuDe: 'Phiên bản', ai: 'mayChu' },
+    { khoa: 'noiDung', tieuDe: 'Nội dung SKILL.md', ai: 'chuDuAn' },
+    { khoa: 'ghiChu', tieuDe: 'Ghi chú', ai: 'mayChu' },
+  ]),
+  cotGanSkill: Object.freeze([
+    { khoa: 'maMay', tieuDe: 'Mã máy', ai: 'chuDuAn' },
+    { khoa: 'tenSkill', tieuDe: 'Tên skill', ai: 'chuDuAn' },
+    { khoa: 'hanhDong', tieuDe: 'Hành động', ai: 'chuDuAn' },
+    { khoa: 'ghiChu', tieuDe: 'Ghi chú', ai: 'mayChu' },
+  ]),
 
   // Kỹ thuật.
   nhoTongQuanGiay: 300, // nhớ ô Tổng quan 5 phút

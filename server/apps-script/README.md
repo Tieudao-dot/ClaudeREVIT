@@ -19,13 +19,14 @@ một phạm vi cho mọi file, nên các file chỉ khai báo hàm và hằng, 
 | `NhatKy.js` | trang Nhật ký, `khiSuaO` (bộ kích hoạt khi sửa ô, cài bằng `kiemTraMayChu`) |
 | `Email.js` | email xin kích hoạt (có giới hạn) |
 | `PhienBan.js` | `docBanMoi`: đọc `latest.json` mỗi 6 giờ |
-| `WebApp.js` | `doPost`, `doGet`: các việc `trangThai`, `xinKichHoat`, `nhapKey`, `daGo`, `ping` |
-| `ChayTay.js` | menu AIchatREVIT và hàm chủ dự án chạy tay: `kiemTraMayChu`, `taoMaNgoaiTuyen`, `dungSheet` |
+| `Skill.js` | phần D: trang Skill và Gán skill (dựng, kiểm, ghi chú lỗi, tăng Phiên bản khi sửa), danh sách `may.skill`, việc `goiSkill` |
+| `WebApp.js` | `doPost`, `doGet`: các việc `trangThai`, `xinKichHoat`, `nhapKey`, `goiSkill`, `daGo`, `ping` |
+| `ChayTay.js` | menu AIchatREVIT và hàm chủ dự án chạy tay: `kiemTraMayChu`, `taoMaNgoaiTuyen`, `dungSheet`, `kiemTraSkill` |
 | `appsscript.json` | tệp kê khai (múi giờ, V8, web app chạy dưới tài khoản chủ dự án, ai cũng gọi được) |
 
 ## `mot-file/MayChu.js`: bản gộp một file
 
-Chín file `src/*.js` nối lại theo thứ tự chữ cái, để chủ dự án dán **một** file `MayChu` thay cho chín file (hướng dẫn
+Mười file `src/*.js` nối lại theo thứ tự chữ cái, để chủ dự án dán **một** file `MayChu` thay cho mười file (hướng dẫn
 mục 3.1). Sinh bằng `node server/apps-script/test/tao-mot-file.js` sau mỗi lần sửa `src/`; `test/mot-file.test.js` báo
 lỗi nếu bản gộp cũ hơn `src/`, và chạy bản gộp như bản nhiều file (dựng Sheet, Kiểm tra máy chủ, phong bì có chữ ký).
 
@@ -47,6 +48,8 @@ node --test "server/apps-script/test/*.test.js"
 - `thu-lach.test.js`: các ca thử lách của bước test (chữ ký giả, phong bì máy khác, phát lại, giờ, dò key, gọi dồn dập,
   chống công thức, yêu cầu hỏng, người lạ, mã ngoại tuyến, không lộ bí mật); phía "add-in" trong file này làm đủ các bước
   kiểm của `giao-thuc.md` mục 4.1, 4.1a, 8.
+- `skill.test.js` (phần D): luật tên và nội dung skill, gán theo máy (dòng dưới thắng, Ẩn, Xóa), giới hạn 20 skill /
+  40.000 ký tự / 400 KB, `goiSkill` chia gói dưới 256 KB, máy khác hay máy chưa Active không lấy được nội dung.
 - `mau/phong-bi-mau.json`: mẫu thử chéo cho phần B (C#) với **khóa thử** (chỉ khóa công khai thử, không có khóa riêng).
   Sinh lại bằng `node server/apps-script/test/tao-mau.js` (mỗi lần sinh một khóa thử mới); `mau.test.js` kiểm file mẫu
   tự khớp và khớp các ví dụ số trong `giao-thuc.md`.

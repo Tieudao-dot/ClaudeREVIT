@@ -11,6 +11,7 @@ function onOpen() {
     SpreadsheetApp.getUi().createMenu('AIchatREVIT')
       .addItem('Kiểm tra máy chủ', 'kiemTraMayChu')
       .addItem('Tạo mã ngoại tuyến', 'taoMaNgoaiTuyen')
+      .addItem('Kiểm tra trang Skill', 'kiemTraSkill')
       .addItem('Dựng lại cấu trúc Sheet', 'dungSheet')
       .addToUi();
   } catch (loi) {
@@ -56,6 +57,18 @@ function kiemTraMayChu() {
     dungSheet().forEach(function (v) { dat(v); });
   } catch (e) {
     loi('Dựng Sheet: ' + e.message);
+  }
+
+  try {
+    const skill = kiemTrangSkill_();
+    kiemTrangGanSkill_();
+    if (skill.soLoi > 0) {
+      chuY('Trang Skill: ' + skill.soDung + ' skill dùng được, ' + skill.soLoi + ' dòng lỗi (xem cột Ghi chú)');
+    } else {
+      dat('Trang Skill: ' + skill.soDung + ' skill dùng được');
+    }
+  } catch (e) {
+    loi('Kiểm trang Skill: ' + e.message);
   }
 
   const khoaRieng = docKhoaRieng_();
@@ -130,6 +143,28 @@ function kiemTraMayChu() {
     'Xong. Nếu vừa dán mã mới: Triển khai ▸ Quản lý triển khai ▸ sửa ▸ Phiên bản mới ▸ Triển khai.');
   baoChoChuDuAn_('Kiểm tra máy chủ AIchatREVIT (bản ' + CAU_HINH.banMayChu + ')', dong);
   return dong;
+}
+
+/**
+ * Menu "Kiểm tra trang Skill": kiểm lại trang Skill và Gán skill, ghi cột Ghi chú từng dòng, báo số skill dùng được.
+ */
+function kiemTraSkill() {
+  const khoa = layKhoa_();
+  if (!khoa) {
+    baoChoChuDuAn_('Kiểm tra trang Skill', ['Máy chủ đang bận, thử lại sau vài giây.']);
+    return null;
+  }
+  try {
+    quenSkillDaNho_();
+    const kq = kiemTrangSkill_();
+    kiemTrangGanSkill_();
+    baoChoChuDuAn_('Kiểm tra trang Skill', [kq.soDung + ' skill dùng được, ' + kq.soLoi + ' dòng lỗi.',
+      'Dòng lỗi ghi lý do ở cột Ghi chú của trang Skill và trang Gán skill.',
+      'Máy nhận thay đổi ở lần hỏi kế tiếp (tối đa 60 phút, hoặc khách bấm Kiểm tra lại).']);
+    return kq;
+  } finally {
+    khoa.releaseLock();
+  }
 }
 
 /**

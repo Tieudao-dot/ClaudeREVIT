@@ -355,6 +355,8 @@ function taoGiaLap(tuyChon) {
       },
       put: (k, v, giay) => {
         if (typeof v !== 'string') { throw new Error('CacheService chỉ nhận chuỗi'); }
+        // Google: mỗi giá trị tối đa 100 KB (trang CacheService, đọc 09/12/2026).
+        if (Buffer.byteLength(v, 'utf8') > 100 * 1024) { throw new Error('Argument too large: value'); }
         if (giay > 21600) { throw new Error('CacheService giữ tối đa 21600 giây'); }
         tt.boNho.set(k, { v, het: tt.gio + (giay === undefined ? 600 : giay) * 1000 });
       },

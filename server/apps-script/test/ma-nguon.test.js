@@ -83,8 +83,10 @@ test('CAU_HINH: đủ các con số mục 6 đã duyệt 09/12/2026 theo cột "
   assert.equal(c.soDongNhatKy, 5000); // #22
   assert.equal(c.chuKyDocBanGio, 6); // #23
   assert.equal(c.maNgoaiTuyenToiDaNgay, 30); // #24
-  assert.deepEqual(j(c.mucHai), { nguongLauKhongDungNgay: 7, nguongSapHetHanNgay: 7, soSkillMoiMay: 20, doDaiSkill: 40000,
-    tongGoiSkillKB: 400, emailTuan: 'Thứ Hai, khoảng 8–9 giờ' }); // #15, #17, #18, #19, #21
+  assert.deepEqual(j(c.mucHai), { nguongLauKhongDungNgay: 7, nguongSapHetHanNgay: 7,
+    emailTuan: 'Thứ Hai, khoảng 8–9 giờ' }); // #15, #21
+  // Phần D (skill Admin, 09/12/2026): #17, #18, #19 theo cột "Đề xuất".
+  assert.deepEqual([c.skill.soSkillMoiMay, c.skill.doDaiSkill, c.skill.tongGoiSkillKB], [20, 40000, 400]);
   assert.equal(c.tenBangTinh, 'AIchatREVIT — Quản lý thiết bị');
   assert.equal(c.muiGio, 'Asia/Ho_Chi_Minh');
   assert.ok(Object.isFrozen(c));

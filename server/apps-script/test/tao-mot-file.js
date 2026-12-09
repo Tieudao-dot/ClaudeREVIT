@@ -2,7 +2,7 @@
 /**
  * Gộp các file mã máy chủ (server/apps-script/src/*.js) thành một file để chủ dự án dán một lần vào trình sửa Apps
  * Script: server/apps-script/mot-file/MayChu.js. Apps Script dùng chung một phạm vi cho mọi file, nên một file gộp chạy
- * y như chín file riêng.
+ * y như các file riêng.
  *
  * Sinh lại sau mỗi lần sửa src/: node server/apps-script/test/tao-mot-file.js
  * (test mot-file.test.js báo lỗi nếu bản gộp cũ hơn src/).

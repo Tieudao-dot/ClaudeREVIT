@@ -1,8 +1,8 @@
 /**
  * AIchatREVIT — máy chủ quản lý thiết bị. Tên file trong trình sửa Apps Script: WebApp
  *
- * Ứng dụng web: doPost nhận thân JSON (trangThai, xinKichHoat, nhapKey, daGo, ping); doGet cho ?action=ping và
- * ?viec=daGo. Mọi trả lời có nội dung là phong bì có chữ ký (giao-thuc.md). Ai có link cũng gọi được: chỉ xinKichHoat
+ * Ứng dụng web: doPost nhận thân JSON (trangThai, xinKichHoat, nhapKey, daGo, goiSkill, ping); doGet cho ?action=ping
+ * và ?viec=daGo. Mọi trả lời có nội dung là phong bì có chữ ký (giao-thuc.md). Ai có link cũng gọi được: chỉ xinKichHoat
  * và nhapKey (key đúng) thêm dòng; xinKichHoat bị giới hạn; daGo chỉ ghi chú vào dòng đã có; key sai không lộ gì.
  */
 
@@ -65,6 +65,9 @@ function xuLyViec_(yeuCau, bayGio) {
   }
   if (yeuCau.viec === 'nhapKey') {
     return nhapKey_(yeuCau, bayGio);
+  }
+  if (yeuCau.viec === 'goiSkill') {
+    return goiSkill_(yeuCau, bayGio);
   }
   return daGo_(yeuCau, bayGio);
 }
@@ -133,7 +136,9 @@ function tinhChoMay_(bang, cacDong, yeuCau, bayGio, tongQuan) {
   const dong = docDongMay_(bang, chiSo);
   const viec = tinhViecGhiKhiHoi(dong, yeuCau, bayGio);
   const dongMoi = Object.assign({}, dong, viec.ghi);
-  const may = dungPhanMay(dongMoi, tongQuan, bayGio, sha256Hex);
+  // Phần D: danh sách skill Admin chỉ đọc khi máy Active (máy khác không nhận skill).
+  const dsSkill = docTrangThaiO(dongMoi.trangThai) === 'active' ? danhSachSkillChoMay_(yeuCau.maMay) : undefined;
+  const may = dungPhanMay(dongMoi, tongQuan, bayGio, sha256Hex, dsSkill);
   if (may.tinNhan && chuoiTuO_(dongMoi.thongBaoDaGuiLuc) === '') {
     viec.ghi.thongBaoDaGuiLuc = vietNgayGio(bayGio);
     dongMoi.thongBaoDaGuiLuc = viec.ghi.thongBaoDaGuiLuc;

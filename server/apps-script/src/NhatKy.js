@@ -56,7 +56,7 @@ function demEmailHomNay_(bayGio) {
 
 /**
  * Bộ kích hoạt "Khi chỉnh sửa" (cài bằng kiemTraMayChu, không đặt tên onEdit để không chạy hai lần).
- * Trang Tổng quan: xóa bộ nhớ tạm. Trang Thiết bị: ghi Nhật ký khi sửa cột của chủ dự án; đổi Thời hạn thì Ngày bắt đầu =
+ * Trang Tổng quan: xóa bộ nhớ tạm. Trang Skill, Gán skill: xuLySuaSkill_ (file Skill). Trang Thiết bị: ghi Nhật ký khi sửa cột của chủ dự án; đổi Thời hạn thì Ngày bắt đầu =
  * lúc này và tính lại Hết hạn; sửa Ngày bắt đầu thì tính lại Hết hạn; sửa Thông báo thì xóa "Thông báo đã gửi lúc";
  * đổi sang Active thì ghi Ngày kích hoạt nếu chưa có.
  */
@@ -68,6 +68,18 @@ function khiSuaO(e) {
   const tenTrang = trang.getName();
   if (tenTrang === CAU_HINH.trang.tongQuan) {
     CacheService.getScriptCache().remove('tongQuan');
+    return;
+  }
+  if (tenTrang === CAU_HINH.trang.skill || tenTrang === CAU_HINH.trang.ganSkill) {
+    const khoaSkill = LockService.getScriptLock();
+    const coKhoaSkill = khoaSkill.tryLock(CAU_HINH.choKhoaMs);
+    try {
+      xuLySuaSkill_(e);
+    } finally {
+      if (coKhoaSkill) {
+        khoaSkill.releaseLock();
+      }
+    }
     return;
   }
   if (tenTrang !== CAU_HINH.trang.thietBi) {
