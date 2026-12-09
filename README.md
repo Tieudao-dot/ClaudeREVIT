@@ -193,7 +193,8 @@ Windows, đọc phong bì có chữ ký RSA của máy chủ (chỉ tin chữ k�
 hạn / tin nhắn / phiên bản mới / chưa nối máy chủ), gửi yêu cầu kích hoạt, nhập key, dán mã ngoại tuyến; máy chưa được
 dùng thì ô nhập khóa, lượt đang chạy vẫn làm xong (Đ10), Đăng xuất vẫn dùng được (Đ16). Chữ từ máy chủ không bao giờ vào
 lời gửi Claude. Bộ cài có trang "Dữ liệu add-in gửi cho chủ plugin" với ô **Tôi đồng ý**, và lúc gỡ báo "đã gỡ" một lần
-(chờ tối đa 5 giây).
+(chờ tối đa 5 giây). Add-in chỉ tự hỏi máy chủ sau khi khách đồng ý bước dữ liệu ở màn hình lần chạy đầu của khung chat
+(bước test 17, `docs/ban-giao/qltb-test.md`).
 
 Link web app và khóa công khai điền ở **một chỗ**: `src/AIchatREVIT.Device/DeviceServerSettings.cs` (để trống trong repo:
 add-in báo "chưa nối máy chủ" và không khóa ai). Cách dựng máy chủ và điền:

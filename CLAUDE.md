@@ -758,6 +758,12 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   lúc chạy và máy chủ giả; `DeviceOwnerSetupTests` chạy lệnh tạo khoá của hướng dẫn chủ dự án (Linux / Mac có openssl).
   Test máy chủ Node chạy trong CI (`node --test "server/apps-script/test/*.test.js"`); sửa `server/apps-script/src/` thì chạy
   `node server/apps-script/test/tao-mot-file.js` để sinh lại bản gộp `server/apps-script/mot-file/MayChu.js`.
+- Bước test quản lý thiết bị (09/12/2026, chi tiết `docs/ban-giao/qltb-test.md`): add-in chỉ tự hỏi máy chủ (lịch hỏi, hỏi
+  lại khi bấm Gửi) sau khi khách đồng ý bước "Dữ liệu add-in gửi cho chủ plugin" (`DeviceServiceOptions.MaySendAutomatically`
+  ← `SafetyServices.DeviceDataStepAccepted`); nút khách bấm vẫn gửi. `HttpDeviceTransport` đọc thân trả lời từng khúc, dừng
+  khi quá giới hạn hay hết giờ (đóng luồng khi hết giờ); test đường mạng dùng `HttpMessageHandler` giả (hàm dựng `internal`),
+  không gọi mạng. Cổng ngưỡng (`SafetyPolicyGate.Review`) xét và cộng trong một khoá. Thử phá ở
+  `tests/AIchatREVIT.Tests/Device/DeviceAttackTests.cs`, `Tools/TurnTotalRaceTests.cs`, `Tools/Buoc15RaSoatTests.cs`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

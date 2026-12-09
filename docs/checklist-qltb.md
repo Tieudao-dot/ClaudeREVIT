@@ -65,6 +65,25 @@ phần A khoảng 15 phút, phần B khoảng 30 phút.
      mạng, trang Thiết bị có ô **Đã gỡ lúc** của máy này điền giờ gỡ.
    - **Cài lại** (bản đã nối) trên máy đã Active: không phải kích hoạt lại.
 
+4. Thêm ở bước test 17:
+   - **Chưa đồng ý thì chưa gửi:** đăng nhập Windows bằng một tài khoản chưa từng mở AIchatREVIT (hoặc xóa
+     `%LocalAppData%\AIchatREVIT\settings\first-run.json`), mở Revit, mở khung chat, **đừng** bấm "Tôi đồng ý" ở bước
+     "Dữ liệu add-in gửi cho chủ plugin", chờ 2 phút. Mở cửa sổ Giới thiệu. Phải thấy: "Dữ liệu gửi cho chủ plugin lần gần
+     nhất: chưa gửi lần nào". Bấm "Tôi đồng ý", chờ khoảng 1 phút, mở lại Giới thiệu. Phải thấy: có giờ gửi và dòng dữ liệu.
+   - **Máy chủ chậm:** khi đang có mạng, bấm **Kiểm tra lại** trên thẻ; khung chat không bao giờ đứng quá khoảng 15 giây.
+
+## Phần C. Ba lệnh thêm của bước test tổng thể, thử trên Revit thật (bước test 17 rà lại)
+
+Mở một dự án mới từ template mặc định, có Level 1 và Level 2.
+
+1. Vẽ 2 cột **kết cấu** (Structural Column) trên Level 1, đỉnh ở Level 2. Gõ "Liệt kê các cột ở Level 1". Phải thấy: cả hai
+   cột có trong danh sách, mỗi cột ghi tầng chân Level 1 và tầng đỉnh Level 2. (Chưa chắc `Element.LevelId` của cột kết cấu
+   trả tầng chân: nếu danh sách thiếu cột kết cấu hay thiếu tên tầng, ghi lại để sửa.)
+2. Gõ "Sao chép hai cột đó lên Level 2". Phải thấy: hai cột mới chân ở Level 2; một Ctrl+Z bỏ cả hai.
+3. Vẽ một tường có một cửa đi. Chọn **chỉ cửa đi**, gõ "Sao chép cửa này sang phải 1000 mm". Phải thấy: hoặc có cửa mới trên
+   cùng bức tường, hoặc Claude báo không làm được và mô hình không đổi (không có cửa lơ lửng, không có lỗi treo Revit).
+4. Gõ "Dời bức tường đó lên trên 2000 mm" (theo trục Y). Phải thấy: cửa đi theo tường; hộp xác nhận (nếu có) ghi cả cửa.
+
 ## Chưa kiểm được ở bước 16
 
 - Chạy trên Revit thật (cả bốn đời), WPF hiển thị thẻ, sáng / tối.

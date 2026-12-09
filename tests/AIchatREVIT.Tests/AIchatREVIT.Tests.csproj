@@ -34,6 +34,8 @@
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <!-- Test Skill vẽ dựng file .zip / .docx ngay trong test (ZipArchive): .NET Framework cần tham chiếu riêng. -->
     <Reference Include="System.IO.Compression" />
+    <!-- Bước test 17: test đường mạng của quản lý thiết bị dùng HttpMessageHandler giả. -->
+    <Reference Include="System.Net.Http" />
   </ItemGroup>
 
   <ItemGroup>

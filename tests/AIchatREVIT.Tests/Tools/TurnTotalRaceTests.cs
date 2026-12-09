@@ -13,7 +13,7 @@ namespace AIchatREVIT.Tests.Tools
     public sealed class TurnTotalRaceTests
     {
         [Fact]
-        public void TwoWritesAtTheSameTime_CannotBothSlipUnderTheTurnLimit()
+        public async Task TwoWritesAtTheSameTime_CannotBothSlipUnderTheTurnLimit()
         {
             int limit = SafetyLimits.ConfirmAboveTurnElementCount;
             int part = (limit / 2) + 1; // một lệnh lọt, hai lệnh thì vượt
@@ -34,7 +34,7 @@ namespace AIchatREVIT.Tests.Tools
                         start.SignalAndWait();
                         second = gate.Review(new WriteIntent(ToolNames.CreateWalls, part, false, "b"));
                     });
-                    Task.WaitAll(a, b);
+                    await Task.WhenAll(a, b);
 
                     Assert.False(first!.Allowed && second!.Allowed, "Vòng " + round + ": hai lệnh cùng lọt, tổng " + gate.UnconfirmedInTurn + " > " + limit);
                     Assert.True(gate.UnconfirmedInTurn <= limit);

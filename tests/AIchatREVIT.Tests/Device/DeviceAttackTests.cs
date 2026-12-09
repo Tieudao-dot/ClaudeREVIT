@@ -299,7 +299,7 @@ namespace AIchatREVIT.Tests.Device
         }
 
         [Fact]
-        public void FirstRunState_IsAcceptedById_IsThreadSafe_AndFollowsTheVersion()
+        public async Task FirstRunState_IsAcceptedById_IsThreadSafe_AndFollowsTheVersion()
         {
             var steps = new[] { new FirstRunStep("a", 1, "A", new[] { "x" }, "OK"), new FirstRunStep(DeviceTexts.FirstRunStepId, DeviceTexts.FirstRunStepVersion, "B", new[] { "y" }, "OK") };
             var state = new FirstRunState(steps, new MemoryFirstRunStore());
@@ -317,8 +317,7 @@ namespace AIchatREVIT.Tests.Device
                 state.Accept(steps[0]);
                 state.Accept(steps[1]);
                 stop.Cancel();
-                reader.Wait(TimeSpan.FromSeconds(10));
-                Assert.Null(reader.Exception);
+                await reader;
             }
 
             Assert.True(state.IsAccepted(DeviceTexts.FirstRunStepId, DeviceTexts.FirstRunStepVersion));
@@ -419,7 +418,7 @@ namespace AIchatREVIT.Tests.Device
         }
 
         [Fact]
-        public void TwoSessions_WritingAtTheSameTime_LoseNoUpdate()
+        public async Task TwoSessions_WritingAtTheSameTime_LoseNoUpdate()
         {
             string folder = Path.Combine(Path.GetTempPath(), "aichat-qltb-" + Guid.NewGuid().ToString("N"));
             try
@@ -439,7 +438,7 @@ namespace AIchatREVIT.Tests.Device
                         }
                     });
 
-                    Task.WaitAll(new[] { Run(a), Run(b) }, TimeSpan.FromSeconds(60));
+                    await Task.WhenAll(Run(a), Run(b));
                 }
 
                 Assert.Equal((2 * each).ToString(System.Globalization.CultureInfo.InvariantCulture), a.Read().LastSentJson);
