@@ -1,0 +1,607 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace AIchatREVIT.Mcp
+{
+    /// <summary>
+    /// MCP server HTTP tối giản, tự viết trên <see cref="TcpListener"/> (bước test giai đoạn 1 đã thử trên CI Windows: tài
+    /// khoản thường mở được cổng 127.0.0.1 bằng cách này, không cần quyền admin). Một bộ mã cho cả ba nền.
+    /// <para>
+    /// Lớp kiểm, theo thứ tự, trước khi đọc thân yêu cầu: kết nối phải từ loopback; header <c>Host</c> phải là
+    /// 127.0.0.1 / localhost đúng cổng (chống DNS rebinding); <c>Origin</c> nếu có cũng vậy (403); mã Bearer đúng (401);
+    /// chỉ <c>POST /mcp</c> (GET / DELETE / OPTIONS: 405, đường khác: 404); có <c>Content-Length</c> (411), không quá giới
+    /// hạn (413); kiểu nội dung JSON (415); thân là UTF-8 hợp lệ (400). Không có CORS: không trả header
+    /// <c>Access-Control-*</c> nào. Mỗi kết nối một yêu cầu (<c>Connection: close</c>).
+    /// </para>
+    /// </summary>
+    public sealed class McpHttpServer : IDisposable
+    {
+        private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
+
+        private readonly McpProtocol _protocol;
+        private readonly McpToken _token;
+        private readonly McpServerOptions _options;
+        private readonly CancellationTokenSource _stop = new CancellationTokenSource();
+        private readonly object _gate = new object();
+        private readonly HashSet<TcpClient> _clients = new HashSet<TcpClient>();
+        private TcpListener? _listener;
+        private Task? _acceptLoop;
+        private int _active;
+        private bool _disposed;
+
+        public McpHttpServer(IMcpToolProvider tools, McpToken token, McpServerOptions? options = null)
+        {
+            _options = options ?? new McpServerOptions();
+            _protocol = new McpProtocol(tools, _options);
+            _token = token ?? throw new ArgumentNullException(nameof(token));
+        }
+
+        /// <summary>Cổng hệ điều hành đã chọn (0 khi chưa chạy).</summary>
+        public int Port { get; private set; }
+
+        /// <summary>Địa chỉ cho Claude Code, vd <c>http://127.0.0.1:52344/mcp</c>.</summary>
+        public string Url => "http://127.0.0.1:" + Port.ToString(CultureInfo.InvariantCulture) + McpServerDefaults.EndpointPath;
+
+        public bool IsRunning => _listener != null && !_stop.IsCancellationRequested;
+
+        /// <summary>Mở cổng trống trên 127.0.0.1 và bắt đầu nhận kết nối. Lỗi mở cổng ném <see cref="SocketException"/>.</summary>
+        public void Start()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(nameof(McpHttpServer));
+            }
+
+            if (_listener != null)
+            {
+                throw new InvalidOperationException("Server đã chạy.");
+            }
+
+            var listener = new TcpListener(McpServerDefaults.BindAddress, McpServerDefaults.Port);
+            listener.ExclusiveAddressUse = true;
+            listener.Start();
+            _listener = listener;
+            Port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            _acceptLoop = Task.Run(AcceptLoopAsync);
+        }
+
+        /// <summary>Thôi nhận kết nối, đóng các kết nối đang mở, chờ vòng nhận thoát (tối đa vài giây).</summary>
+        public void Stop()
+        {
+            if (_stop.IsCancellationRequested)
+            {
+                return;
+            }
+
+            _stop.Cancel();
+            try
+            {
+                _listener?.Stop();
+            }
+            catch (SocketException)
+            {
+                // Đang đóng: bỏ qua.
+            }
+
+            lock (_gate)
+            {
+                foreach (TcpClient client in _clients)
+                {
+                    TryClose(client);
+                }
+
+                _clients.Clear();
+            }
+
+            try
+            {
+                _acceptLoop?.Wait(TimeSpan.FromSeconds(5));
+            }
+            catch (AggregateException)
+            {
+                // Vòng nhận đã kết thúc vì lỗi khi đóng: bỏ qua.
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            Stop();
+            _disposed = true;
+            _stop.Dispose();
+        }
+
+        private async Task AcceptLoopAsync()
+        {
+            TcpListener listener = _listener!;
+            while (!_stop.IsCancellationRequested)
+            {
+                TcpClient client;
+                try
+                {
+                    client = await listener.AcceptTcpClientAsync().ConfigureAwait(false);
+                }
+                catch (Exception) when (_stop.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (SocketException)
+                {
+                    // Lỗi một kết nối (vd bị huỷ giữa chừng): nhận tiếp.
+                    continue;
+                }
+
+                _ = Task.Run(() => ServeClientAsync(client));
+            }
+        }
+
+        private async Task ServeClientAsync(TcpClient client)
+        {
+            bool counted = false;
+            try
+            {
+                lock (_gate)
+                {
+                    if (_stop.IsCancellationRequested)
+                    {
+                        TryClose(client);
+                        return;
+                    }
+
+                    _clients.Add(client);
+                }
+
+                if (!(client.Client.RemoteEndPoint is IPEndPoint remote) || !IPAddress.IsLoopback(remote.Address))
+                {
+                    return; // chỉ phục vụ máy này; đóng ngay, không trả lời gì
+                }
+
+                NetworkStream stream = client.GetStream();
+                if (Interlocked.Increment(ref _active) > _options.MaxConcurrentConnections)
+                {
+                    counted = true;
+                    await WriteAsync(stream, 503, McpProtocol.ErrorJson(null, McpProtocol.InternalError, "Too many concurrent requests; retry shortly.", null), null).ConfigureAwait(false);
+                    return;
+                }
+
+                counted = true;
+                await ServeRequestAsync(client, stream).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // Mọi lỗi của một kết nối (đóng ngang, quá giờ, server đang tắt) chỉ đóng kết nối đó; không lọt ra ngoài.
+            }
+            finally
+            {
+                if (counted)
+                {
+                    Interlocked.Decrement(ref _active);
+                }
+
+                lock (_gate)
+                {
+                    _clients.Remove(client);
+                }
+
+                TryClose(client);
+            }
+        }
+
+        private async Task ServeRequestAsync(TcpClient client, NetworkStream stream)
+        {
+            HttpHead? head;
+            byte[] leftover;
+            string bodyText;
+            using (var receive = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token))
+            {
+                receive.CancelAfter(_options.ReceiveTimeout);
+                using (receive.Token.Register(() => TryClose(client)))
+                {
+                    (head, leftover) = await ReadHeadAsync(stream, receive.Token).ConfigureAwait(false);
+                    if (head == null)
+                    {
+                        await WriteErrorAsync(stream, 400, "Bad request: malformed HTTP request head.").ConfigureAwait(false);
+                        return;
+                    }
+
+                    string? refusal = Check(head, out int status);
+                    if (refusal != null)
+                    {
+                        await WriteErrorAsync(stream, status, refusal, status == 401 ? "WWW-Authenticate: Bearer realm=\"aichatrevit\"" : status == 405 ? "Allow: POST" : null).ConfigureAwait(false);
+                        return;
+                    }
+
+                    string? expect = head.Get("Expect");
+                    if (expect != null && expect.Equals("100-continue", StringComparison.OrdinalIgnoreCase))
+                    {
+                        byte[] cont = Encoding.ASCII.GetBytes("HTTP/1.1 100 Continue\r\n\r\n");
+                        await stream.WriteAsync(cont, 0, cont.Length, receive.Token).ConfigureAwait(false);
+                    }
+
+                    int length = head.ContentLength;
+                    byte[] body = new byte[length];
+                    int have = Math.Min(leftover.Length, length);
+                    Buffer.BlockCopy(leftover, 0, body, 0, have);
+                    while (have < length)
+                    {
+                        int read = await stream.ReadAsync(body, have, length - have, receive.Token).ConfigureAwait(false);
+                        if (read == 0)
+                        {
+                            return; // đóng giữa chừng
+                        }
+
+                        have += read;
+                    }
+
+                    string text;
+                    try
+                    {
+                        text = StrictUtf8.GetString(body);
+                    }
+                    catch (DecoderFallbackException)
+                    {
+                        await WriteErrorAsync(stream, 400, "Bad request: the body is not valid UTF-8.").ConfigureAwait(false);
+                        return;
+                    }
+
+                    bodyText = text;
+                }
+            }
+
+            // Từ đây không còn giới hạn thời gian nhận: lệnh có thể chờ Revit (bộ chuyển lệnh tự có thời gian chờ). Claude Code
+            // đóng kết nối thì huỷ lệnh chưa chạy.
+            using (var closed = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token))
+            {
+                Task<McpResponse> handling = _protocol.HandleAsync(
+                    new McpRequest(bodyText, head.Get("MCP-Protocol-Version"), head.Get("Mcp-Method"), head.Get("Mcp-Name")),
+                    closed.Token);
+                while (!handling.IsCompleted)
+                {
+                    Task delay = Task.Delay(_options.DisconnectPollInterval);
+                    if (await Task.WhenAny(handling, delay).ConfigureAwait(false) == handling)
+                    {
+                        break;
+                    }
+
+                    if (!closed.IsCancellationRequested && IsDisconnected(client))
+                    {
+                        closed.Cancel();
+                    }
+                }
+
+                McpResponse response = await handling.ConfigureAwait(false);
+                await WriteAsync(stream, response.Status, response.Body, null).ConfigureAwait(false);
+            }
+        }
+
+        /// <summary>Kiểm header; trả lý do từ chối (kèm mã HTTP) hoặc null nếu hợp lệ.</summary>
+        private string? Check(HttpHead head, out int status)
+        {
+            string port = Port.ToString(CultureInfo.InvariantCulture);
+            string? host = head.Get("Host");
+            if (host == null || head.Count("Host") != 1)
+            {
+                status = 400;
+                return "Bad request: exactly one Host header is required.";
+            }
+
+            if (!IsLocalAuthority(host, port))
+            {
+                status = 403;
+                return "Forbidden: unexpected Host header.";
+            }
+
+            if (head.Count("Origin") > 1)
+            {
+                status = 403;
+                return "Forbidden: more than one Origin header.";
+            }
+
+            string? origin = head.Get("Origin");
+            if (origin != null && !IsLocalOrigin(origin, port))
+            {
+                status = 403;
+                return "Forbidden: unexpected Origin header.";
+            }
+
+            if (head.Count("Authorization") != 1 || !TryBearer(head.Get("Authorization")!, out string? token) || !_token.Matches(token))
+            {
+                status = 401;
+                return "Unauthorized: missing or wrong bearer token.";
+            }
+
+            string path = head.Target;
+            int query = path.IndexOf('?');
+            if (query >= 0)
+            {
+                path = path.Substring(0, query);
+            }
+
+            if (!string.Equals(path, McpServerDefaults.EndpointPath, StringComparison.Ordinal))
+            {
+                status = 404;
+                return "Not found: the MCP endpoint is " + McpServerDefaults.EndpointPath + ".";
+            }
+
+            if (head.Method != "POST")
+            {
+                status = 405;
+                return "Method not allowed: use POST.";
+            }
+
+            if (head.Get("Transfer-Encoding") != null || head.Count("Content-Length") != 1 || head.ContentLength < 0)
+            {
+                status = 411;
+                return "Length required: send exactly one valid Content-Length header and no Transfer-Encoding.";
+            }
+
+            if (head.ContentLength > _options.MaxBodyBytes)
+            {
+                status = 413;
+                return "Payload too large: the body is limited to " + _options.MaxBodyBytes.ToString(CultureInfo.InvariantCulture) + " bytes.";
+            }
+
+            string? contentType = head.Get("Content-Type");
+            string mediaType = contentType == null ? string.Empty : contentType.Split(';')[0].Trim();
+            if (!mediaType.Equals("application/json", StringComparison.OrdinalIgnoreCase))
+            {
+                status = 415;
+                return "Unsupported media type: use Content-Type: application/json.";
+            }
+
+            status = 200;
+            return null;
+        }
+
+        internal static bool IsLocalAuthority(string authority, string port)
+        {
+            return authority.Equals("127.0.0.1:" + port, StringComparison.OrdinalIgnoreCase)
+                || authority.Equals("localhost:" + port, StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static bool IsLocalOrigin(string origin, string port)
+        {
+            return origin.Equals("http://127.0.0.1:" + port, StringComparison.OrdinalIgnoreCase)
+                || origin.Equals("http://localhost:" + port, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool TryBearer(string value, out string? token)
+        {
+            token = null;
+            const string scheme = "Bearer ";
+            if (!value.StartsWith(scheme, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            token = value.Substring(scheme.Length).Trim();
+            return token.Length > 0;
+        }
+
+        private static bool IsDisconnected(TcpClient client)
+        {
+            try
+            {
+                Socket socket = client.Client;
+                return socket.Poll(0, SelectMode.SelectRead) && socket.Available == 0;
+            }
+            catch (Exception ex) when (ex is SocketException || ex is ObjectDisposedException)
+            {
+                return true;
+            }
+        }
+
+        private async Task<(HttpHead?, byte[])> ReadHeadAsync(NetworkStream stream, CancellationToken cancellation)
+        {
+            var buffer = new byte[Math.Min(_options.MaxHeaderBytes, 8192)];
+            var all = new MemoryStream();
+            while (true)
+            {
+                int read = await stream.ReadAsync(buffer, 0, buffer.Length, cancellation).ConfigureAwait(false);
+                if (read == 0)
+                {
+                    return (null, new byte[0]);
+                }
+
+                all.Write(buffer, 0, read);
+                byte[] data = all.GetBuffer();
+                int length = (int)all.Length;
+                int end = IndexOfHeadEnd(data, length);
+                if (end >= 0)
+                {
+                    if (end > _options.MaxHeaderBytes)
+                    {
+                        return (null, new byte[0]);
+                    }
+
+                    HttpHead? head = HttpHead.Parse(Encoding.ASCII.GetString(data, 0, end));
+                    var leftover = new byte[length - end - 4];
+                    Buffer.BlockCopy(data, end + 4, leftover, 0, leftover.Length);
+                    return (head, leftover);
+                }
+
+                if (length > _options.MaxHeaderBytes)
+                {
+                    return (null, new byte[0]);
+                }
+            }
+        }
+
+        private static int IndexOfHeadEnd(byte[] data, int length)
+        {
+            for (int i = 0; i + 3 < length; i++)
+            {
+                if (data[i] == '\r' && data[i + 1] == '\n' && data[i + 2] == '\r' && data[i + 3] == '\n')
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private static Task WriteErrorAsync(NetworkStream stream, int status, string message, string? extraHeader = null)
+        {
+            return WriteAsync(stream, status, McpProtocol.ErrorJson(null, McpProtocol.InvalidRequest, message, null), extraHeader);
+        }
+
+        private static async Task WriteAsync(NetworkStream stream, int status, string? body, string? extraHeader)
+        {
+            byte[] content = body == null ? new byte[0] : StrictUtf8.GetBytes(body);
+            var head = new StringBuilder();
+            head.Append("HTTP/1.1 ").Append(status.ToString(CultureInfo.InvariantCulture)).Append(' ').Append(Reason(status)).Append("\r\n");
+            if (body != null)
+            {
+                head.Append("Content-Type: application/json; charset=utf-8\r\n");
+            }
+
+            head.Append("Content-Length: ").Append(content.Length.ToString(CultureInfo.InvariantCulture)).Append("\r\n");
+            head.Append("Cache-Control: no-store\r\n");
+            head.Append("X-Content-Type-Options: nosniff\r\n");
+            head.Append("Connection: close\r\n");
+            if (extraHeader != null)
+            {
+                head.Append(extraHeader).Append("\r\n");
+            }
+
+            head.Append("\r\n");
+            byte[] headBytes = Encoding.ASCII.GetBytes(head.ToString());
+            await stream.WriteAsync(headBytes, 0, headBytes.Length).ConfigureAwait(false);
+            if (content.Length > 0)
+            {
+                await stream.WriteAsync(content, 0, content.Length).ConfigureAwait(false);
+            }
+
+            await stream.FlushAsync().ConfigureAwait(false);
+        }
+
+        private static string Reason(int status)
+        {
+            switch (status)
+            {
+                case 200: return "OK";
+                case 202: return "Accepted";
+                case 400: return "Bad Request";
+                case 401: return "Unauthorized";
+                case 403: return "Forbidden";
+                case 404: return "Not Found";
+                case 405: return "Method Not Allowed";
+                case 411: return "Length Required";
+                case 413: return "Payload Too Large";
+                case 415: return "Unsupported Media Type";
+                case 503: return "Service Unavailable";
+                default: return "Error";
+            }
+        }
+
+        private static void TryClose(TcpClient client)
+        {
+            try
+            {
+                client.Close();
+            }
+            catch (Exception)
+            {
+                // Đã đóng.
+            }
+        }
+
+        /// <summary>Dòng yêu cầu và header của một yêu cầu HTTP/1.x.</summary>
+        private sealed class HttpHead
+        {
+            private readonly List<KeyValuePair<string, string>> _headers = new List<KeyValuePair<string, string>>();
+
+            private HttpHead(string method, string target)
+            {
+                Method = method;
+                Target = target;
+            }
+
+            public string Method { get; }
+
+            public string Target { get; }
+
+            public int ContentLength
+            {
+                get
+                {
+                    string? value = Get("Content-Length");
+                    return value != null && int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : -1;
+                }
+            }
+
+            public static HttpHead? Parse(string text)
+            {
+                string[] lines = text.Split(new[] { "\r\n" }, StringSplitOptions.None);
+                string[] first = lines[0].Split(' ');
+                if (first.Length != 3 || !first[2].StartsWith("HTTP/1.", StringComparison.Ordinal) || first[0].Length == 0 || first[1].Length == 0)
+                {
+                    return null;
+                }
+
+                var head = new HttpHead(first[0], first[1]);
+                for (int i = 1; i < lines.Length; i++)
+                {
+                    string line = lines[i];
+                    int colon = line.IndexOf(':');
+                    if (colon <= 0 || line[0] == ' ' || line[0] == '\t')
+                    {
+                        return null; // header hỏng hoặc header gập dòng (đã bỏ trong HTTP/1.1)
+                    }
+
+                    string name = line.Substring(0, colon).Trim();
+                    string value = line.Substring(colon + 1).Trim();
+                    foreach (char c in value)
+                    {
+                        if (c < ' ' && c != '\t')
+                        {
+                            return null;
+                        }
+                    }
+
+                    head._headers.Add(new KeyValuePair<string, string>(name, value));
+                }
+
+                return head;
+            }
+
+            public string? Get(string name)
+            {
+                foreach (KeyValuePair<string, string> header in _headers)
+                {
+                    if (string.Equals(header.Key, name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return header.Value;
+                    }
+                }
+
+                return null;
+            }
+
+            public int Count(string name)
+            {
+                int count = 0;
+                foreach (KeyValuePair<string, string> header in _headers)
+                {
+                    if (string.Equals(header.Key, name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
+    }
+}

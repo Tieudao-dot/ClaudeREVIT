@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    MCP server HTTP nhúng trong Revit (giai đoạn 3). Không tham chiếu Revit hay WPF.
+    MCP server HTTP nhúng trong Revit (giai đoạn 3): giao thức JSON-RPC của MCP, server HTTP tự viết trên TcpListener,
+    mã Bearer, file cấu hình cho Claude Code. Không tham chiếu Revit hay WPF; chỉ tham chiếu AIchatREVIT.Json.
     Build một lần (netstandard2.0) dùng chung cho cả ba nền.
   -->
   <PropertyGroup>
@@ -8,4 +9,12 @@
     <RootNamespace>AIchatREVIT.Mcp</RootNamespace>
     <AssemblyName>AIchatREVIT.Mcp</AssemblyName>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AIchatREVIT.Json\AIchatREVIT.Json.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AIchatREVIT.Tests" />
+  </ItemGroup>
 </Project>
