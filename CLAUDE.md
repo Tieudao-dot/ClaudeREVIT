@@ -42,6 +42,7 @@ installer/                  bộ cài Inno Setup (AIchatREVIT.iss, chữ tiếng
 tests/                      kiểm thử phần không phụ thuộc Revit (AIchatREVIT.Tests), claude.exe giả cho test
                             (AIchatREVIT.FakeClaude), chương trình thăm dò cổng
 .github/workflows/          CI trên Windows
+server/apps-script/          máy chủ quản lý thiết bị (Google Apps Script): src/ dán vào Apps Script, test/ chạy bằng Node
 docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
 src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin)
 tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6)
