@@ -36,10 +36,10 @@ namespace AIchatREVIT.Chat
         public const string NoticeErrorPrefix = "Lỗi: ";
         public const string NoticeUnexpectedError = "Có lỗi không mong muốn khi trả lời. Hãy thử lại; nếu vẫn lỗi, chụp màn hình gửi người hỗ trợ. Chi tiết: ";
 
-        // Mục "Skill vẽ": chỉ chừa chỗ, tính năng làm ở giai đoạn 5.
+        // Mục "Skill vẽ" (giai đoạn 5; chữ chi tiết ở SkillTexts.cs).
         public const string SkillsHeader = "Skill vẽ";
-        public const string SkillsToolTip = "Danh sách skill vẽ (sắp có).";
-        public const string SkillsPlaceholder = "Skill vẽ sẽ có ở bản sau: tại đây bạn xem danh sách skill, thêm skill có sẵn hoặc tạo skill mới để Claude vẽ theo.";
+        public const string SkillsToolTip = "Mở danh sách skill vẽ: bật / tắt, thêm, tạo, sửa, xuất skill để Claude vẽ theo.";
+        public const string SkillsPlaceholder = "Skill vẽ chưa dùng được trong phiên Revit này: add-in không mở được thư mục skill trên máy. Khung chat vẫn dùng bình thường; khởi động lại Revit để thử lại.";
 
         // Dòng tài khoản (giai đoạn 2). Chữ trạng thái tài khoản do phần nối Claude Code gửi lên (AgentTexts).
         public const string Login = "Đăng nhập";

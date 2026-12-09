@@ -10,6 +10,7 @@
       xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core"
       xmlns:vm="clr-namespace:AIchatREVIT.Chat.ViewModels;assembly=AIchatREVIT.Chat.Core"
       xmlns:controls="clr-namespace:AIchatREVIT.Chat.Controls"
+      xmlns:views="clr-namespace:AIchatREVIT.Chat.Views"
       Title="{x:Static chat:ChatTexts.PaneTitle}"
       FontFamily="{DynamicResource CR.UiFont}"
       FontSize="{DynamicResource CR.BodyFontSize}"
@@ -96,7 +97,7 @@
             </StackPanel>
         </Border>
 
-        <!-- Chỗ dành cho mục "Skill vẽ" (giai đoạn 5 làm tính năng) -->
+        <!-- Mục "Skill vẽ" (giai đoạn 5): Views/SkillsPanelView.xaml -->
         <Border Grid.Row="2"
                 x:Name="SkillsPanel"
                 Visibility="{Binding IsSkillsPanelOpen, Converter={StaticResource BoolToVisibility}}"
@@ -104,14 +105,17 @@
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.BottomBorderThickness}"
                 Padding="{DynamicResource CR.SkillsPanelPadding}">
-            <StackPanel>
-                <TextBlock Text="{Binding SkillsHeader}"
-                           FontWeight="{DynamicResource CR.StrongFontWeight}"
-                           Margin="{DynamicResource CR.MessageHeaderMargin}" />
-                <TextBlock Text="{Binding SkillsPlaceholder}"
+            <DockPanel>
+                <!-- Kho skill không mở được: báo bằng chữ thay cho danh sách trống. -->
+                <TextBlock DockPanel.Dock="Top"
+                           Text="{Binding SkillsPlaceholder}"
+                           TextWrapping="Wrap"
                            Foreground="{DynamicResource CR.TextSecondary}"
-                           TextWrapping="Wrap" />
-            </StackPanel>
+                           Visibility="{Binding IsSkillsUnavailable, Converter={StaticResource BoolToVisibility}}" />
+                <views:SkillsPanelView x:Name="SkillsView"
+                                       DataContext="{Binding Skills}"
+                                       Visibility="{Binding DataContext.HasSkills, ElementName=SkillsPanel, Converter={StaticResource BoolToVisibility}}" />
+            </DockPanel>
         </Border>
 
         <!-- Danh sách tin nhắn -->
@@ -196,7 +200,42 @@
                          MaxHeight="{DynamicResource CR.InputMaxHeight}"
                          SpellCheck.IsEnabled="False"
                          AutomationProperties.Name="{x:Static chat:ChatTexts.InputPlaceholder}"
-                         PreviewKeyDown="OnInputPreviewKeyDown" />
+                         PreviewKeyDown="OnInputPreviewKeyDown"
+                         GotKeyboardFocus="OnInputFocusChanged"
+                         LostKeyboardFocus="OnInputFocusChanged" />
+
+                <!-- Gõ / ở đầu ô nhập: gợi ý skill đang bật (giai đoạn 5). Bấm một dòng (hoặc Tab) để chèn mã skill. -->
+                <Popup x:Name="SkillSuggestionPopup"
+                       Grid.Column="0"
+                       PlacementTarget="{Binding ElementName=InputBox}"
+                       Placement="Top"
+                       StaysOpen="True"
+                       Focusable="False">
+                    <Border Background="{DynamicResource CR.PanelBackground}"
+                            BorderBrush="{DynamicResource CR.Border}"
+                            BorderThickness="{DynamicResource CR.BorderThickness}"
+                            Padding="{DynamicResource CR.SkillCardPadding}"
+                            MaxWidth="{DynamicResource CR.DialogWidth}">
+                        <ScrollViewer MaxHeight="{DynamicResource CR.SkillSuggestionMaxHeight}" VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <ItemsControl ItemsSource="{Binding Skills.Suggestions}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:SkillSuggestion}">
+                                        <Button Style="{DynamicResource CR.TextButton}"
+                                                Focusable="False"
+                                                HorizontalContentAlignment="Left"
+                                                ToolTip="{Binding Description}"
+                                                Click="OnSuggestionClick">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Id}" FontWeight="{DynamicResource CR.StrongFontWeight}" Foreground="{DynamicResource CR.Text}" />
+                                                <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Border>
+                </Popup>
                 <TextBlock Grid.Column="0"
                            Text="{x:Static chat:ChatTexts.InputPlaceholder}"
                            Foreground="{DynamicResource CR.TextSecondary}"

@@ -13,4 +13,10 @@
   <ItemGroup>
     <ProjectReference Include="..\AIchatREVIT.Chat.Core\AIchatREVIT.Chat.Core.csproj" />
   </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <!-- Skill vẽ (giai đoạn 5): dựng PDF qua gói XPS (ReachFramework, có sẵn trong .NET Framework). -->
+    <Reference Include="ReachFramework" />
+    <Reference Include="System.Printing" />
+  </ItemGroup>
 </Project>

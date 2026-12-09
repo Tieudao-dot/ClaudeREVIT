@@ -172,8 +172,10 @@ namespace AIchatREVIT.Tests
             Assert.DoesNotContain(csproj.Descendants("UseWindowsForms"), e => e.Value == "true");
             Assert.Empty(csproj.Descendants("PackageReference"));
             Assert.Empty(csproj.Descendants("Reference"));
-            XElement reference = Assert.Single(csproj.Descendants("ProjectReference"));
-            Assert.EndsWith("AIchatREVIT.Agent.csproj", (string?)reference.Attribute("Include"));
+            // Giai đoạn 5: thêm kho Skill vẽ (netstandard2.0, không WPF / Revit).
+            Assert.Equal(
+                new[] { "AIchatREVIT.Agent.csproj", "AIchatREVIT.Skills.csproj" },
+                csproj.Descendants("ProjectReference").Select(r => Path.GetFileName(((string?)r.Attribute("Include") ?? string.Empty).Replace('\\', '/'))).OrderBy(n => n, StringComparer.Ordinal));
 
             // Mã lõi chỉ được dùng System.Windows.Input (ICommand, có sẵn trong netstandard2.0), không dùng gì khác của WPF.
             var forbidden = new Regex(@"^\s*using\s+(System\.Windows(?!\.Input;)|Autodesk\.)", RegexOptions.Multiline | RegexOptions.CultureInvariant);

@@ -67,3 +67,34 @@ jobs:
           path: out/
           if-no-files-found: warn
           retention-days: 14
+
+      # Giai đoạn 5: thử bộ in PDF của Skill vẽ (máy in "Microsoft Print to PDF" qua XpsPrint) trên ba nền. Chỉ để biết kết quả,
+      # không chặn CI: máy CI có thể không có máy in PDF (mã thoát 2).
+      - name: Thử tạo PDF của Skill vẽ (giai đoạn 5)
+        if: success()
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = Join-Path $PWD 'out/_kiem-tra/pdf'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          dotnet build tests/AIchatREVIT.PdfProbe/AIchatREVIT.PdfProbe.csproj -c Release -nologo
+          if ($LASTEXITCODE -ne 0) { throw 'PDF probe build failed' }
+          $failed = 0
+          foreach ($tfm in @('net48', 'net8.0-windows', 'net10.0-windows')) {
+            $exe = Join-Path $PWD "tests/AIchatREVIT.PdfProbe/bin/Release/$tfm/AIchatREVIT.PdfProbe.exe"
+            Write-Host "== PDF probe $tfm"
+            & $exe --out $outDir
+            Write-Host "== PDF probe $tfm exit $LASTEXITCODE"
+            if ($LASTEXITCODE -ne 0) { $failed++ }
+          }
+          if ($failed -gt 0) { throw "PDF probe failed on $failed framework(s)" }
+
+      - name: Lưu kết quả thử PDF
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIchatREVIT-pdf-probe-${{ github.sha }}
+          path: out/_kiem-tra/pdf/
+          if-no-files-found: ignore
+          retention-days: 14

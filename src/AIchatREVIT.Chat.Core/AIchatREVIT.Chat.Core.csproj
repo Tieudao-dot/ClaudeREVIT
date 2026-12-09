@@ -12,6 +12,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AIchatREVIT.Agent\AIchatREVIT.Agent.csproj" />
+    <!-- Skill vẽ (giai đoạn 5): mục "Skill vẽ" dùng kho skill; Skills cũng là netstandard2.0, không WPF / Revit. -->
+    <ProjectReference Include="..\AIchatREVIT.Skills\AIchatREVIT.Skills.csproj" />
   </ItemGroup>
 
   <ItemGroup>

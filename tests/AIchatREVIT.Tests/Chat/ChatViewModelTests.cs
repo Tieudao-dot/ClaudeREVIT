@@ -490,8 +490,10 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void SkillsPlaceholder_TogglesAndExplainsComingSoon()
+        public void SkillsPanel_Toggles_AndExplainsWhenSkillsAreUnavailable()
         {
+            // Giai đoạn 5: mục Skill vẽ đã có thật. Lời báo chỉ hiện khi kho skill không mở được (chưa gắn mục Skill vẽ),
+            // và không còn hứa "bản sau".
             var vm = new ChatViewModel(new EchoChatBackend(EchoChatBackendOptions.Immediate), new InlineUiDispatcher());
             Assert.False(vm.IsSkillsPanelOpen);
             vm.ToggleSkillsCommand.Execute(null);
@@ -499,7 +501,11 @@ namespace AIchatREVIT.Tests.Chat
             vm.ToggleSkillsCommand.Execute(null);
             Assert.False(vm.IsSkillsPanelOpen);
             Assert.Equal("Skill vẽ", vm.SkillsHeader);
-            Assert.Contains("bản sau", vm.SkillsPlaceholder);
+            Assert.Null(vm.Skills);
+            Assert.False(vm.HasSkills);
+            Assert.True(vm.IsSkillsUnavailable);
+            Assert.Contains("chưa dùng được", vm.SkillsPlaceholder);
+            Assert.DoesNotContain("bản sau", vm.SkillsPlaceholder);
         }
 
         [Fact]

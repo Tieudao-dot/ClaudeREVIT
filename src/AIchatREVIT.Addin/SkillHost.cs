@@ -1,0 +1,93 @@
+using System;
+using System.IO;
+using AIchatREVIT.Chat;
+using AIchatREVIT.Chat.Mvvm;
+using AIchatREVIT.Chat.Skills;
+using AIchatREVIT.Chat.Theming;
+using AIchatREVIT.Chat.ViewModels;
+using AIchatREVIT.Mcp;
+using AIchatREVIT.Skills;
+
+namespace AIchatREVIT.Addin
+{
+    /// <summary>
+    /// Skill vẽ trong một phiên Revit (giai đoạn 5): một kho skill dùng chung cho MCP server (lệnh <c>list_skills</c> /
+    /// <c>read_skill</c>, chạy trên luồng nền của server, không qua hàng đợi Revit vì không đụng Revit API) và mục "Skill vẽ"
+    /// trong khung chat. Thư mục: skill Default ở <c>skills\</c> cạnh file add-in (chỉ đọc), skill You ở
+    /// <c>%AppData%\AIchatREVIT\skills\</c>, file tạm ở <c>%LocalAppData%\AIchatREVIT\skill-temp\</c>. Skill Admin chưa nạp
+    /// gì (<see cref="NoAdminSkills"/>) cho tới phần D. Lỗi ở đây không được làm hỏng MCP server hay khung chat.
+    /// </summary>
+    internal static class SkillHost
+    {
+        private static readonly object Gate = new object();
+        private static SkillLibrary? _library;
+        private static SkillToolProvider? _provider;
+
+        /// <summary>Lý do Skill vẽ không dùng được (nếu có).</summary>
+        public static string? StartError { get; private set; }
+
+        /// <summary>Gắn lệnh đọc skill vào bộ lệnh của MCP server. Kho skill lỗi thì trả bộ lệnh cũ (Claude vẫn vẽ được, chỉ không có skill).</summary>
+        public static IMcpToolProvider WithSkills(IMcpToolProvider tools)
+        {
+            SkillToolProvider? provider = EnsureStarted();
+            return provider == null ? tools : new CompositeToolProvider(tools, provider);
+        }
+
+        /// <summary>Mục "Skill vẽ" cho khung chat; null nếu kho skill lỗi.</summary>
+        public static SkillsPanelViewModel? CreatePanel(IUiDispatcher dispatcher, ThemeState theme, Func<IntPtr> ownerHandle)
+        {
+            SkillToolProvider? provider = EnsureStarted();
+            SkillLibrary? library = _library;
+            if (provider == null || library == null)
+            {
+                return null;
+            }
+
+            var opener = new ShellFileLauncher(library.Store, new WindowsFileAssociations());
+            var panel = new SkillsPanelViewModel(library, dispatcher, new WpfSkillDialogs(theme, ownerHandle), opener, new XpsPdfRenderer());
+            provider.SkillUsed += (_, e) => panel.OnSkillUsed(e.Id);
+            return panel;
+        }
+
+        /// <summary>Revit đóng: xoá thư mục tạm của phiên này (file đang mở trong Word thì lần sau dọn).</summary>
+        public static void Shutdown()
+        {
+            SkillLibrary? library;
+            lock (Gate)
+            {
+                library = _library;
+            }
+
+            library?.Store.CleanSessionTemp();
+        }
+
+        private static SkillToolProvider? EnsureStarted()
+        {
+            lock (Gate)
+            {
+                if (_provider != null || StartError != null)
+                {
+                    return _provider;
+                }
+
+                try
+                {
+                    string addinDirectory = Path.GetDirectoryName(typeof(SkillHost).Assembly.Location) ?? string.Empty;
+                    SkillLocations locations = SkillLocations.ForCurrentUser(addinDirectory.Length == 0 ? null : addinDirectory);
+                    var store = new SkillFileStore(locations);
+                    store.CleanStaleTemp(DateTime.UtcNow);
+                    var library = new SkillLibrary(store, NoAdminSkills.Instance);
+                    library.Reload();
+                    _library = library;
+                    _provider = new SkillToolProvider(library);
+                }
+                catch (Exception ex)
+                {
+                    StartError = ex.GetType().Name + ": " + ex.Message;
+                }
+
+                return _provider;
+            }
+        }
+    }
+}

@@ -70,7 +70,11 @@ namespace AIchatREVIT.Tests.Tools
             Assert.All(ToolNames.All, name => Assert.Contains(name, rules));
             string[] mentioned = System.Text.RegularExpressions.Regex.Matches(rules, @"\b[a-z]+(?:_[a-z]+)+\b")
                 .Cast<System.Text.RegularExpressions.Match>().Select(m => m.Value).Distinct().ToArray();
-            Assert.All(mentioned, word => Assert.Contains(word, ToolNames.All));
+            // Giai đoạn 5: quy tắc nhắc thêm hai lệnh đọc Skill vẽ (do kho skill cung cấp, không thuộc 13 lệnh vẽ).
+            string[] known = ToolNames.All
+                .Concat(new[] { AIchatREVIT.Skills.SkillToolProvider.ListSkillsName, AIchatREVIT.Skills.SkillToolProvider.ReadSkillName })
+                .ToArray();
+            Assert.All(mentioned, word => Assert.Contains(word, known));
             Assert.Equal(McpServerDefaults.ServerName, new AIchatREVIT.Agent.ClaudeCodeOptions().McpServerName);
         }
 

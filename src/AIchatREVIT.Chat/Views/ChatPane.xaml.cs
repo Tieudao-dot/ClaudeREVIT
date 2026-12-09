@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -24,6 +25,10 @@ namespace AIchatREVIT.Chat.Views
             _theme = ThemeResources.Attach(this, themeState);
             DataContext = viewModel;
             Loaded += OnLoaded;
+            if (viewModel.Skills != null)
+            {
+                viewModel.Skills.PropertyChanged += OnSkillsPropertyChanged;
+            }
         }
 
         public ChatViewModel ViewModel { get; }
@@ -37,6 +42,12 @@ namespace AIchatREVIT.Chat.Views
 
             _disposed = true;
             Loaded -= OnLoaded;
+            if (ViewModel.Skills != null)
+            {
+                ViewModel.Skills.PropertyChanged -= OnSkillsPropertyChanged;
+            }
+
+            SkillSuggestionPopup.IsOpen = false;
             _theme.Dispose();
             ViewModel.Dispose();
         }
@@ -49,6 +60,21 @@ namespace AIchatREVIT.Chat.Views
 
         private void OnInputPreviewKeyDown(object sender, KeyEventArgs e)
         {
+            // Tab khi đang có gợi ý skill: chèn gợi ý đầu tiên.
+            if (e.Key == Key.Tab && SkillSuggestionPopup.IsOpen && ViewModel.Skills != null && ViewModel.Skills.Suggestions.Count > 0)
+            {
+                e.Handled = true;
+                InsertSuggestion(ViewModel.Skills.Suggestions[0]);
+                return;
+            }
+
+            if (e.Key == Key.Escape && SkillSuggestionPopup.IsOpen)
+            {
+                e.Handled = true;
+                SkillSuggestionPopup.IsOpen = false;
+                return;
+            }
+
             ModifierKeys modifiers = Keyboard.Modifiers;
             ChatInputKeyAction action = ChatInputKeys.Decide(
                 e.Key == Key.Enter,
@@ -80,6 +106,45 @@ namespace AIchatREVIT.Chat.Views
             else if (_followOutput)
             {
                 MessageScroller.ScrollToEnd();
+            }
+        }
+
+        private void OnSkillsPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(SkillsPanelViewModel.HasSuggestions))
+            {
+                UpdateSuggestionPopup();
+            }
+        }
+
+        private void OnInputFocusChanged(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            UpdateSuggestionPopup();
+        }
+
+        private void OnSuggestionClick(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is SkillSuggestion suggestion)
+            {
+                InsertSuggestion(suggestion);
+            }
+        }
+
+        private void InsertSuggestion(SkillSuggestion suggestion)
+        {
+            ViewModel.InputText = suggestion.InsertText;
+            InputBox.Focus();
+            InputBox.CaretIndex = InputBox.Text.Length;
+            UpdateSuggestionPopup();
+        }
+
+        /// <summary>Gợi ý skill chỉ hiện khi ô nhập đang được gõ (Popup là cửa sổ nổi: không để nó nằm đè lên ứng dụng khác).</summary>
+        private void UpdateSuggestionPopup()
+        {
+            bool show = !_disposed && ViewModel.Skills != null && ViewModel.Skills.HasSuggestions && InputBox.IsKeyboardFocused;
+            if (SkillSuggestionPopup.IsOpen != show)
+            {
+                SkillSuggestionPopup.IsOpen = show;
             }
         }
 

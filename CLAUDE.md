@@ -33,6 +33,7 @@ src/AIchatREVIT.Json/       đọc / ghi JSON tự viết, dùng chung cho Agent
 src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0, dùng chung ba nền)
 src/AIchatREVIT.Tools.Core/ lõi 13 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính (netstandard2.0, không Revit)
 src/AIchatREVIT.Tools/      phần gọi Revit API của 13 lệnh (build theo đời Revit)
+src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
 installer/                  script Inno Setup
 tests/                      kiểm thử phần không phụ thuộc Revit (AIchatREVIT.Tests), claude.exe giả cho test
@@ -646,6 +647,19 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   in token ra.
 - Danh tính commit của repo là `Tieudao-dot` với email noreply của GitHub, đặt trong cấu hình git của repo
   (`git config --local`). Bản clone mới phải đặt lại trước khi commit; không dùng danh tính khác.
+- Skill vẽ (giai đoạn 5, 09/12/2026, chi tiết `docs/ban-giao/gd5.md`): mã ở `src/AIchatREVIT.Skills/` (con số khách gặp ở
+  `SkillLimits.cs`, chữ lỗi ở `SkillErrors.cs`), view model ở `src/AIchatREVIT.Chat.Core/ViewModels/Skill*.cs`, chữ giao
+  diện ở `SkillTexts.cs`, nối vào add-in ở `src/AIchatREVIT.Addin/SkillHost.cs`. Skill mẫu (nhãn `Default`) ở
+  `src/AIchatREVIT.Addin/DefaultSkills/`, build chép vào `out/Revit<đời>/AIchatREVIT/skills/`. Skill tới Claude qua hai lệnh
+  MCP chỉ đọc `list_skills` / `read_skill` (không dùng skill của Claude Code, đã tắt bằng `--tools ""` và
+  `--disable-slash-commands`). Chỉ `ExternalEditing.cs` được gọi `Process.Start` (test tĩnh `SkillStaticRulesTests`).
+  Test ở `tests/AIchatREVIT.Tests/Skills/` dùng thư mục tạm ngẫu nhiên. PDF (XPS → "Microsoft Print to PDF") chỉ thử được
+  trên Windows: `tests/AIchatREVIT.PdfProbe` (ngoài solution) chạy ở bước CI riêng, không làm đỏ CI; đọc log bước đó.
+  Bước test giai đoạn 5 (chi tiết `docs/ban-giao/gd5-test.md`): test thử phá ở `SkillHardeningTests.cs` (file độc dựng lúc
+  chạy); `SkillStaticRulesTests` quét mọi file trong `src/`: `ProcessStartInfo` chỉ ở `ExternalEditing.cs` và
+  `SystemProcessLauncher.cs`, cấm bí danh `Process` và P/Invoke mở tiến trình, DllImport chỉ `kernel32` / `shlwapi` /
+  `XpsPrint` (mã Skill vẽ khoá System32): thêm P/Invoke mới thì sửa danh sách đó kèm lý do. Mọi ghi / đọc của Skill vẽ
+  không đi qua symlink / junction (`SkillFileStore.PassesThroughLink`).
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

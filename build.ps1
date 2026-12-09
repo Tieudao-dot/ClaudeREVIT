@@ -75,9 +75,28 @@ if ($badOut.Count -gt 0) {
     throw "Forbidden files found in out/: $($badOut.FullName -join ', ')"
 }
 
-$readme = Join-Path $root 'docs/checklist-gd4.md'
+# HUONG-DAN-THU.md is the newest stage checklist (BuildLayoutTests checks it); earlier checklists that still need a manual run sit next to it.
+$readme = Join-Path $root 'docs/checklist-gd5.md'
 if (Test-Path $readme) {
     Copy-Item $readme (Join-Path $out 'HUONG-DAN-THU.md')
+}
+$gd4Checklist = Join-Path $root 'docs/checklist-gd4.md'
+if (Test-Path $gd4Checklist) {
+    Copy-Item $gd4Checklist (Join-Path $out 'HUONG-DAN-THU-GD4.md')
+}
+
+# Stage 5 (drawing skills): sample skills must sit next to the add-in DLL; copy the stage 5 checklist and the skill guide.
+foreach ($version in $RevitVersions) {
+    $skills = @(Get-ChildItem (Join-Path $out "Revit$version/AIchatREVIT/skills") -Recurse -File -Filter 'SKILL.md' -ErrorAction SilentlyContinue)
+    if ($skills.Count -lt 1) {
+        throw "Sample drawing skills are missing in out/Revit$version/AIchatREVIT/skills"
+    }
+}
+foreach ($doc in @(@('docs/checklist-gd5.md', 'HUONG-DAN-THU-GD5.md'), @('docs/viet-skill-ve.md', 'VIET-SKILL-VE.md'))) {
+    $source = Join-Path $root $doc[0]
+    if (Test-Path $source) {
+        Copy-Item $source (Join-Path $out $doc[1])
+    }
 }
 
 Write-Host '== Done. Contents of out/:'

@@ -75,5 +75,16 @@ namespace AIchatREVIT.Chat.Theming
         public const string DialogPadding = "CR.DialogPadding";
         public const string DialogParagraphMargin = "CR.DialogParagraphMargin";
         public const string DialogButtonsMargin = "CR.DialogButtonsMargin";
+
+        // Skill vẽ (giai đoạn 5): danh sách skill, gợi ý khi gõ /, cửa sổ sửa skill
+        public const string SkillItemPadding = "CR.SkillItemPadding";
+        public const string SkillBadgePadding = "CR.SkillBadgePadding";
+        public const string SkillCardPadding = "CR.SkillCardPadding";
+        public const string SkillFieldMargin = "CR.SkillFieldMargin";
+        public const string SkillListMaxHeight = "CR.SkillListMaxHeight";
+        public const string SkillSuggestionMaxHeight = "CR.SkillSuggestionMaxHeight";
+        public const string SkillEditorWidth = "CR.SkillEditorWidth";
+        public const string SkillEditorHeight = "CR.SkillEditorHeight";
+        public const string SkillEditorBodyMinHeight = "CR.SkillEditorBodyMinHeight";
     }
 }

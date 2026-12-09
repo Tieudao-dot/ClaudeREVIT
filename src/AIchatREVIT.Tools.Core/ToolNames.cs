@@ -49,6 +49,10 @@ namespace AIchatREVIT.Tools.Core
             [PlaceFamilyInstance] = "Đặt family",
             [SetParameter] = "Sửa thông số",
             [DeleteElements] = "Xoá phần tử",
+
+            // Lệnh đọc Skill vẽ (giai đoạn 5, AIchatREVIT.Skills/SkillToolProvider.cs): không phải lệnh Revit, chỉ trả chữ.
+            ["list_skills"] = "Xem danh sách skill vẽ",
+            ["read_skill"] = "Đọc skill vẽ",
         };
 
         public static string TransactionName(string toolName)

@@ -19,6 +19,16 @@ chọn, phần chưa kiểm được); bước test giai đoạn 3: [`docs/ban-g
 [`docs/ban-giao/gd4-test.md`](docs/ban-giao/gd4-test.md) (thử lách từng giới hạn an toàn, lỗi tìm được và đã sửa, kết quả
 cố ý làm hỏng mã, ghi chú cho bước gộp với giai đoạn 5).
 
+**Giai đoạn 5 (Skill vẽ, nhánh `rvt/gd5-skill-ve`):** mục **Skill vẽ** trong khung chat: bài hướng dẫn có tên để Claude
+vẽ theo, ba nhãn `Default` (skill mẫu đi kèm), `You` (của người dùng), `Admin` (bản sau); tạo, thêm từ `.md` / `.zip` /
+`.docx`, "Lưu cách vẽ vừa rồi" (Claude viết nháp), sửa, xoá, xuất; gõ `/` để gọi đích danh; mở bằng Markdown, Word, PDF.
+Claude đọc skill qua hai lệnh MCP chỉ đọc `list_skills`, `read_skill`. Bàn giao:
+[`docs/ban-giao/gd5.md`](docs/ban-giao/gd5.md); hướng dẫn người dùng: [`docs/viet-skill-ve.md`](docs/viet-skill-ve.md);
+thử tay: [`docs/checklist-gd5.md`](docs/checklist-gd5.md). Chưa thử trên Revit thật. Bước test giai đoạn 5 (nhánh
+`rvt/gd5-test`): [`docs/ban-giao/gd5-test.md`](docs/ban-giao/gd5-test.md) (tìm 16 lỗi, sửa 15: Notepad gọi bằng đường dẫn
+đầy đủ, không đi theo symlink / junction, xuất thư mục hỏi trước khi ghi đè, bảng mã, gói Admin dùng SHA-256…; thử làm hỏng
+mã 12 điểm).
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
@@ -34,9 +44,11 @@ src/AIchatREVIT.Json/             đọc / ghi JSON tự viết, dùng chung cho
 src/AIchatREVIT.Mcp/              MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0)
 src/AIchatREVIT.Tools.Core/       lõi 13 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số (netstandard2.0, không Revit)
 src/AIchatREVIT.Tools/            phần gọi Revit API của 13 lệnh (build riêng cho từng đời Revit)
+src/AIchatREVIT.Skills/           Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0)
 tests/AIchatREVIT.Tests/          test phần không phụ thuộc Revit
 tests/AIchatREVIT.FakeClaude/     chương trình giả claude.exe cho test (không đóng gói)
 tests/AIchatREVIT.LoopbackProbe/  chương trình thăm dò cổng 127.0.0.1 (giai đoạn 0)
+tests/AIchatREVIT.PdfProbe/       chương trình thăm dò tạo PDF của Skill vẽ trên Windows (giai đoạn 5, chỉ CI chạy)
 build/Revit.props, Revit.targets  đời Revit → nền build → phiên bản gói Revit API (một chỗ duy nhất)
 build.ps1                         build bốn đời + test + xếp bản add-in vào out/ (Windows)
 .github/workflows/ci.yml          CI trên Windows
@@ -87,6 +99,11 @@ Cần .NET SDK 10. Đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
   `tests/AIchatREVIT.Tests/Mcp/McpRecoveryAttackTests.cs` (thử lách: thứ tự kiểm → hỏi → ghi, lệnh khai sai cờ, ngưỡng
   50 / 51 của từng lệnh, nhật ký bị chèn dòng / lộ tên tài khoản / hai Revit ghi cùng lúc, MCP sau khi dựng lại cổng
   nghe). Nhật ký ẩn tên tài khoản Windows trong đường dẫn thành `[người dùng]`.
+- Skill vẽ (giai đoạn 5): con số (số skill, độ dài, cỡ file, 2 giây chờ Word…) ở
+  `src/AIchatREVIT.Skills/SkillLimits.cs`; chữ giao diện ở `src/AIchatREVIT.Chat.Core/SkillTexts.cs`; skill mẫu ở
+  `src/AIchatREVIT.Addin/DefaultSkills/` (bản build: `out/Revit<đời>/AIchatREVIT/skills/`). Test ở
+  `tests/AIchatREVIT.Tests/Skills/`; bước CI "Thử tạo PDF của Skill vẽ" chạy `tests/AIchatREVIT.PdfProbe` trên ba nền
+  (không làm đỏ CI, kết quả trong log và artifact `AIchatREVIT-pdf-probe-<commit>`).
 - Trên máy thử, biến môi trường `AIchatREVIT_CLAUDE_PATH` trỏ tới một `claude.exe` cụ thể nếu add-in không tự tìm thấy.
 
 File thư viện Revit lấy từ gói NuGet cộng đồng `Nice3point.Revit.Api.RevitAPI` / `RevitAPIUI`, chỉ dùng lúc build;
@@ -105,6 +122,8 @@ CI của GitHub và khi có cờ `-CreateTemporaryUser`; chạy ở máy khác n
 
 ## Thử trên Revit
 
-Xem [`docs/checklist-gd4.md`](docs/checklist-gd4.md) (bản build cũng có file này, tên `HUONG-DAN-THU.md`). Checklist
+Xem [`docs/checklist-gd4.md`](docs/checklist-gd4.md) (bản build cũng có file này, tên `HUONG-DAN-THU.md`). Skill vẽ:
+[`docs/checklist-gd5.md`](docs/checklist-gd5.md) (bản build: `HUONG-DAN-THU-GD5.md`) và hướng dẫn viết skill
+[`docs/viet-skill-ve.md`](docs/viet-skill-ve.md) (bản build: `VIET-SKILL-VE.md`). Checklist
 các giai đoạn trước: [`docs/checklist-gd3.md`](docs/checklist-gd3.md), [`docs/checklist-gd2.md`](docs/checklist-gd2.md),
 [`docs/checklist-gd1.md`](docs/checklist-gd1.md), [`docs/checklist-gd0.md`](docs/checklist-gd0.md).

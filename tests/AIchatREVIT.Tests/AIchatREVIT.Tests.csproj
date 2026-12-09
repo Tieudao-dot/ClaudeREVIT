@@ -25,8 +25,14 @@
     <ProjectReference Include="..\..\src\AIchatREVIT.Tools.Core\AIchatREVIT.Tools.Core.csproj" />
     <ProjectReference Include="..\..\src\AIchatREVIT.Chat.Core\AIchatREVIT.Chat.Core.csproj" />
     <ProjectReference Include="..\..\src\AIchatREVIT.Json\AIchatREVIT.Json.csproj" />
+    <ProjectReference Include="..\..\src\AIchatREVIT.Skills\AIchatREVIT.Skills.csproj" />
     <!-- Chương trình giả làm claude.exe: chỉ cần build trước (test chạy nó từ thư mục bin của nó), không tham chiếu mã. -->
     <ProjectReference Include="..\AIchatREVIT.FakeClaude\AIchatREVIT.FakeClaude.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <!-- Test Skill vẽ dựng file .zip / .docx ngay trong test (ZipArchive): .NET Framework cần tham chiếu riêng. -->
+    <Reference Include="System.IO.Compression" />
   </ItemGroup>
 
   <ItemGroup>
