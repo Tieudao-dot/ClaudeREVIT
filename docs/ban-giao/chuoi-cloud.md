@@ -31,13 +31,14 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | 12 | Test giai đoạn 6 | `rvt/gd6-test` | `0a64c41` | `9868581` (mã: `49895cf`), theo bàn giao của luồng bộ cài | — | — | theo bàn giao của luồng bộ cài: xanh, lần chạy `48225540719` | **Luồng bộ cài làm, đã xong** (`docs/ban-giao/gd6-test.md` ghi "Trạng thái: xong", 09/12 04:11 UTC). Luồng điều phối chuỗi chưa tự kiểm lại; bước gộp 12b kiểm. Nhánh này mới gộp quy tắc tới `3db7d97`, chưa có phần nhãn skill của `46ce925` |
 | 12b | Gộp giai đoạn 4, 5, 6 | `rvt/gop-gd4-gd5-gd6` | `5ea5202` (`rvt/gd4-test`) + bảng tiến độ của `rvt/gd3-test`; gộp thêm `1fb89f3` (`rvt/gd5-test`) và `9868581` (`rvt/gd6-test`) | xong | `0233c90` (mã `45d0043`) | bốn đời đạt | 1025/1025 (net48 1023) | CI xanh `48266789627` sau 1 lượt sửa; bộ cài 203 điểm ok, 0 FAIL; PDF probe `exit=0` ba nền. Tìm 7 lỗi, sửa 7 (gồm lỗi 16 PDF khỏi luồng giao diện). Sáu điểm giao nhau đạt, có test trong `tests/AIchatREVIT.Tests/Gop/`. Bàn giao `docs/ban-giao/gop-gd4-gd5-gd6.md` |
 | 13 | Giai đoạn 7: kiểm thử nghiệm thu | `rvt/gd7-kiem-thu` | `81562c5` (tip `rvt/gop-gd4-gd5-gd6`) + quy tắc `c5b0e35` = `3bb9233` | xong | `9433246` (mã `ad97f94`) | bốn đời đạt | 1054/1054 (cả ba nền) | CI xanh `48273538502` sau 1 lượt sửa; bộ cài all checks passed; PDF probe exit 0 ba nền. 8 kịch bản gốc, 6 tình huống lỗi, kịch bản Skill vẽ tự động trong `tests/AIchatREVIT.Tests/NghiemThu/`. Tìm 8 lỗi, sửa 7. Checklist `docs/checklist-gd7.md`. Bàn giao `docs/ban-giao/gd7.md` |
-| 13b | Ảnh giao diện (thêm theo lời chủ dự án 09/12 ~09:50 UTC) | `rvt/anh-giao-dien` | `81562c5` + quy tắc `c5b0e35` = `4acd137` | đang làm | | | | Chạy song song với 13–14, bản clone `/home/user/aichat-ui`. Bước CI trên Windows vẽ khung chat, mục Skill vẽ, màn hình lần chạy đầu ra PNG (sáng / tối, 100% / 150%) cho chủ dự án xem trên điện thoại. Bước 15 gộp nhánh này |
+| 13b | Ảnh giao diện (thêm theo lời chủ dự án 09/12 ~09:50 UTC) | `rvt/anh-giao-dien` | `81562c5` + quy tắc `c5b0e35` = `4acd137` | xong | `78e739e` (mã `2a69642`) | bốn đời đạt | — | CI xanh `48281872849`, 32 ảnh (sáng / tối, 100% / 150%). Ảnh lấy qua log CI (tải artifact bị proxy chặn), đã gửi chủ dự án xem. Tìm và sửa lỗi khoá thanh cuộn trùng khoá theme. Bàn giao `docs/ban-giao/anh-giao-dien.md`. Đã gộp vào bước 15 |
 | 14 | Test giai đoạn 7 | `rvt/gd7-test` | `acf1edc` (tip `rvt/gd7-kiem-thu`) | xong | `93129d7` (mã `293c03a`) | bốn đời đạt | 1062/1062 (cả ba nền) | CI xanh `48277883435`; bộ cài all checks passed; PDF probe exit 0 ba nền. Cấy 16 lỗi, bộ test bắt 15 (lỗi còn lại không đổi hành vi). Tìm 8 lỗi, sửa 8 (4 lỗi về test, 3 lỗi mã, 1 lỗi tài liệu). Bàn giao `docs/ban-giao/gd7-test.md` |
-| 15 | Test tổng thể và sửa một lượt | `rvt/test-tong` | | | | | | Theo lời chủ dự án 09/12 ~10:05 UTC làm thêm 3 việc: lệnh liệt kê phần tử theo loại, cộng dồn ngưỡng xác nhận trong một lượt chat, lệnh di chuyển / sao chép phần tử. Gộp `rvt/anh-giao-dien` (bước 13b) |
-| 16 | Quản lý thiết bị mức 1, phần B và C (add-in, bộ cài) | `rvt/qltb-muc-1` | tip `rvt/test-tong` + gộp `rvt/qltb-may-chu-test` | | | | | Phần A, E do luồng máy chủ (phiên cloud `qltb-may-chu`) làm song song, nhánh `rvt/qltb-may-chu`, `rvt/qltb-may-chu-test`. Nối test của máy chủ vào CI ở bước này |
-| 17 | Test quản lý thiết bị | `rvt/qltb-test` | | | | | | Chạy lại toàn bộ test và build bốn đời |
+| 15 | Test tổng thể và sửa một lượt | `rvt/test-tong` | `67203d7` (tip `rvt/gd7-test`) + gộp `rvt/anh-giao-dien` | xong | `0b2deef` (mã `d5d8791`) | bốn đời đạt | 1112/1112 (cả ba nền) | CI xanh `48284364637`; bộ cài all checks passed; PDF probe, thăm dò cổng, ảnh giao diện exit 0. Tìm 11 lỗi, sửa 11 (gồm 4 test chập chờn trên CI Windows, 2 trong đó là lỗi mã thật). Ba việc thêm theo lời chủ dự án 09/12 ~10:05 UTC: `list_elements`, ngưỡng cộng dồn 50 mỗi lượt chat, `move_elements` / `copy_elements` (nay 16 lệnh + 2 lệnh skill). Bàn giao `docs/ban-giao/test-tong.md` |
+| 16 | Quản lý thiết bị mức 1, phần B và C (add-in, bộ cài) | `rvt/qltb-muc-1` | tip `rvt/test-tong` + gộp `rvt/qltb-may-chu-test` | | | | | Phần A, E do luồng máy chủ (phiên cloud `qltb-may-chu`) làm song song, nhánh `rvt/qltb-may-chu`, `rvt/qltb-may-chu-test`. Nối test của máy chủ vào CI ở bước này Chạy song song với làn lệnh của đợt nâng cấp (N0, lượt 1, lượt 2) |
+| 17 | Test quản lý thiết bị | `rvt/qltb-test` | | | | | | Chạy lại toàn bộ test và build bốn đời Rà độc lập ba việc thêm của bước 15 (agent bước 15 tự viết) |
 | 17b | Quản lý thiết bị phần D: skill `Admin` gán theo máy (máy chủ và add-in) | `rvt/qltb-skill-admin` | tip `rvt/qltb-test` | | | | | Thêm theo nhánh quy tắc `46ce925`: chủ dự án đưa phần D từ mức 2 lên bản này. Máy chủ và add-in không chung file, giao được cho hai agent cùng lúc |
 | 17c | Test phần D | `rvt/qltb-skill-admin-test` | | | | | | Chạy lại toàn bộ test và build bốn đời |
+| N0–NT | Đợt nâng cấp theo `docs/nang-cap/ke-hoach.md` (nhánh `rvt/nang-cap-ke-hoach`, `7354b41`; chủ dự án duyệt 09/12 ~10:50 UTC) | `rvt/nc0-cho-cam`, `rvt/nc<N>-…`, `rvt/nc-gop-<k>`, `rvt/nc-khep-<k>` | tip `rvt/test-tong` | | | | | Làn lệnh (N0 → lượt 1 N1, N2, N3 → lượt 2 N4, N5, N6) chạy song song với bước 16–17c; làn khung chat (lượt 3 N7, N8, N9) sau bước 17c; N10 gộp hai làn; NT test tổng thể đợt nâng cấp. Tối đa 3 agent viết cùng lúc. Tiến độ chi tiết ghi ở mục "Đợt nâng cấp" bên dưới |
 | 18 | Báo cáo tổng quan `docs/bao-cao-tong-quan.md` | nhánh cuối | | | | | | Gom cả ba luồng |
 
 **Phạm vi đổi ngày 09/12/2026:** lúc giao việc, phần "Quản lý thiết bị" không thuộc chuỗi (chờ chủ dự án duyệt). Nhánh
@@ -240,6 +241,29 @@ ngay từ đầu (`4d3d160`). Luồng điều phối chỉ đọc được lời
   cộng dồn ngưỡng xác nhận trong một lượt chat (đề xuất dùng lại ngưỡng 50 cho tổng một lượt, vào bảng con số chờ
   duyệt); (3) lệnh di chuyển / sao chép phần tử. Vì agent test tổng thể tự viết ba việc này, bước 17 (test quản lý thiết
   bị) phải rà độc lập ba việc đó.
+- 09/12 ~10:20 UTC: chủ dự án dặn "Các phần cải thiện plugin … lên plan để triển khai làm luôn cho tớ ngay sau khi test xong
+  giai đoạn 7" và "giai đoạn nâng cấp nào không liên quan đến nhau thì gọi nhiều agent thực hiện đồng thời". Agent lập kế
+  hoạch viết `docs/nang-cap/ke-hoach.md` (nhánh `rvt/nang-cap-ke-hoach`, `7354b41`, chỉ thêm file đó): 11 đợt N0–N10 và
+  NT, 46 con số chờ duyệt, 14 điểm cần chốt (chuỗi làm theo đề xuất trong lúc chờ). Chủ dự án duyệt: "Ok, làm theo kế
+  hoạch đó đi".
+- 09/12 ~11:00 UTC: bước 15 xong (`0b2deef`, CI xanh `48284364637`, 1112/1112). Mở cùng lúc bước 16 (`rvt/qltb-muc-1`,
+  bản clone `/home/user/aichat-qltb`) và N0 (`rvt/nc0-cho-cam`, bản clone `/home/user/aichat-nc0`), đều tách từ
+  `0b2deef` cộng commit tiến độ này.
+
+## Đợt nâng cấp
+
+Theo `docs/nang-cap/ke-hoach.md` (mục 3). Mỗi đợt một agent, một bản clone `/home/user/aichat-nc<N>`; agent test khác
+agent viết.
+
+| Đợt | Việc | Nhánh | Xuất phát | Trạng thái | Commit cuối | Test | Ghi chú |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| N0 | Chuẩn bị chỗ cắm | `rvt/nc0-cho-cam` | tip `rvt/test-tong` | đang làm | | | |
+| N0 test | Test N0 | `rvt/nc0-test` | | | | | |
+| Lượt 1 | N1 xoay, mirror, lỗ mở, phòng; N2 dầm, mái, cầu thang; N3 view, sheet, bảng thống kê; gộp G1; test; khép K1 | | | | | | |
+| Lượt 2 | N4 kích thước, tag; N5 kiểm lỗi mô hình; N6 ảnh view, đường CAD; gộp G2; test; khép K2 | | | | | | |
+| Lượt 3 | N7 lịch sử chat; N8 gợi ý, làm lại, bảng; N9 ký số, ghi chú MCP Autodesk; gộp G3; test; khép K3 (sau 17c) | | | | | | |
+| N10 | Gộp hai làn, chế độ xem trước | | | | | | |
+| NT | Test tổng thể đợt nâng cấp, báo cáo | | | | | | |
 
 ## Việc còn lại sau chuỗi (ghi dần)
 
