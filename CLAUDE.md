@@ -203,6 +203,30 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   Không làm: cơ điện (MEP), quản lý thiết bị mức 2, phát hành, giao diện tiếng Anh, lĩnh vực mới nào khác. Trước mọi
   tính năng của đợt 2 là vòng sửa lỗi theo kết quả chủ dự án thử tay trên Revit thật. Kế hoạch chi tiết do agent con viết
   ở `docs/nang-cap-2/ke-hoach.md` (nhánh `rvt/nang-cap-2-ke-hoach`); chờ chủ dự án duyệt rồi mới làm.
+- **09/12/2026, xong một lượt mọi kế hoạch thì test lại toàn bộ, rồi báo cáo tổng quan chi tiết:** chủ dự án dặn "làm
+  xong hết 1 lượt các plan thì test lại cho tớ. sau đó tổng hợp lại và gửi tớ báo cáo tổng quan chi tiết về add-in:
+  tính năng, dùng cho công việc gì, ...". Luồng chính hiểu như sau.
+  - **"Một lượt các plan"** gồm các kế hoạch đã duyệt:
+    - chuỗi giai đoạn 0 → 7 và test tổng thể (đã xong);
+    - quản lý thiết bị tới bước 17c;
+    - đợt nâng cấp 1 tới bước NT.
+
+    Đợt nâng cấp 2 chưa duyệt nên không nằm trong lượt này. Nếu được duyệt, nó chạy sau báo cáo, trừ khi chủ dự án dặn
+    khác.
+  - **Bước test toàn bộ** `rvt/test-toan-bo`: chạy sau khi cả 17c và NT xong. Tách từ commit cuối của NT (đã gộp đủ hai
+    làn và quản lý thiết bị). Làm bằng agent mới, chưa viết hay test phần nào. Việc gồm:
+    - rà chỗ giao nhau giữa quản lý thiết bị, skill `Admin`, các lệnh mới, xem trước và lịch sử;
+    - chạy mọi kịch bản nghiệm thu, build bốn đời, chạy toàn bộ test, đọc CI, kiểm bộ cài;
+    - sửa một lượt, chạy lại đủ test. Lỗi còn lại ghi vào báo cáo.
+  - **Báo cáo tổng quan** (bước 18, `docs/bao-cao-tong-quan.md`): viết sau bước test toàn bộ, không viết sớm hơn.
+    Ngoài các mục ở điểm "Kết thúc" của mục "Chạy chuỗi trên cloud", báo cáo có thêm:
+    - danh sách đầy đủ tính năng và lệnh, mỗi cái nói bằng lời thường: làm được gì, dùng cho công việc gì;
+    - ví dụ câu gõ trong khung chat và kết quả nhận được;
+    - giới hạn và an toàn: cái gì hỏi lại, cái gì không làm;
+    - quản lý thiết bị và skill dùng thế nào;
+    - so sánh với cách làm tay trong Revit.
+
+    Viết cho người không biết code. Luồng chính kiểm lại rồi gửi chủ dự án bằng file.
 - **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
   chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
 - **09/12/2026, gần chạm hạn mức thì tạm ngưng, có lại thì chạy tiếp:** chủ dự án dặn "khi gần chạm ngưỡng giới hạn
@@ -415,7 +439,8 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
     cùng lúc, mỗi agent một bản clone. Cập nhật hướng dẫn chủ dự án dựng Sheet cho hai trang mới.
   - **Test** bằng agent khác trên nhánh `rvt/qltb-skill-admin-test`: các test tự động ở phần D của `ke-hoach.md`, chạy
     lại toàn bộ test và build bốn đời.
-- **Kết thúc:** sau bước test phần D của quản lý thiết bị, viết `docs/bao-cao-tong-quan.md` (đã làm gì, cấu trúc,
+- **Kết thúc:** sau bước test phần D của quản lý thiết bị (từ 09/12/2026: sau bước test toàn bộ `rvt/test-toan-bo`,
+  xem điểm "xong một lượt mọi kế hoạch" ở mục "Điểm chủ dự án đã chốt"), viết `docs/bao-cao-tong-quan.md` (đã làm gì, cấu trúc,
   cách cài và dùng, kết quả test từng bước, phần chưa kiểm được, gom mọi bảng "Con số chờ chủ dự án duyệt" và "Quyết định tự chọn",
   checklist thử tay, việc chỉ chủ dự án làm được, việc còn lại), rồi báo tin cuối mở đầu `CHUOI XONG`.
 - **Luồng chính trên máy Mac (cũ):** từ 09/12/2026 phiên cloud này là luồng chính duy nhất (xem "Điểm chủ dự án đã
