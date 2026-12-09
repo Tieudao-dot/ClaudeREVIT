@@ -98,9 +98,13 @@ namespace AIchatREVIT.Tests.Chat
             account.Status = LoggedIn;
 
             vm.LoginCommand.Execute(null);
-            Assert.Contains(vm.Messages, m => m.Text == AgentTexts.LoginStarted);
             await WaitAsync(vm.CurrentAccountTask);
 
+            // Đọc danh sách tin sau khi việc đăng nhập (chạy trên luồng nền, InlineUiDispatcher không chuyển luồng) đã xong:
+            // đọc giữa chừng thì danh sách có thể bị thêm tin đúng lúc đang duyệt (CI net48 bắt được ở bước test giai đoạn 2).
+            List<string> texts = vm.Messages.Select(m => m.Text).ToList();
+            int started = texts.IndexOf(AgentTexts.LoginStarted);
+            Assert.True(started >= 0 && started < texts.IndexOf(AgentTexts.LoginDone));
             Assert.Equal("login", account.Calls.Last());
             Assert.Equal(AgentTexts.LoginDone, vm.Messages.Last().Text);
             Assert.False(vm.Messages.Last().IsError);

@@ -1,5 +1,7 @@
 using System;
+using System.ComponentModel;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace AIchatREVIT.Agent
@@ -63,16 +65,9 @@ namespace AIchatREVIT.Agent
                     File.WriteAllBytes(temporary, content);
                     try
                     {
-                        // Thay một bước (File.Replace), không xoá rồi mới chuyển: claude.exe của cửa sổ Revit kia đang khởi động
-                        // không bao giờ thấy lúc file vắng mặt (lỗi 7 của bước test giai đoạn 2).
-                        if (File.Exists(RulesFile))
-                        {
-                            File.Replace(temporary, RulesFile, null);
-                        }
-                        else
-                        {
-                            File.Move(temporary, RulesFile);
-                        }
+                        // Thay một bước, không xoá rồi mới chuyển: claude.exe của cửa sổ Revit kia đang khởi động không bao giờ
+                        // thấy lúc file vắng mặt (lỗi 7 của bước test giai đoạn 2).
+                        ReplaceInOneStep(temporary, RulesFile);
                     }
                     catch (IOException) when (File.Exists(RulesFile) && SameBytes(File.ReadAllBytes(RulesFile), content))
                     {
@@ -89,6 +84,39 @@ namespace AIchatREVIT.Agent
                 throw new ChatBackendException(AgentTexts.WorkspaceFailed(SensitiveText.Shorten(SensitiveText.Redact(ex.Message))), ex);
             }
         }
+
+        /// <summary>
+        /// Đổi tên <paramref name="source"/> thành <paramref name="destination"/>, đè file cũ nếu có, trong một bước của hệ
+        /// file. Windows: <c>MoveFileEx</c> với <c>MOVEFILE_REPLACE_EXISTING</c> (<see cref="File.Replace(string, string, string)"/>
+        /// trên Windows đổi tên file cũ đi trước rồi mới đưa file mới vào, có khoảng file vắng mặt; CI Windows bắt được).
+        /// Nơi khác: <c>rename</c>, vốn một bước.
+        /// </summary>
+        private static void ReplaceInOneStep(string source, string destination)
+        {
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                if (!MoveFileEx(source, destination, MoveFileReplaceExisting | MoveFileWriteThrough))
+                {
+                    int error = Marshal.GetLastWin32Error();
+                    throw new IOException(new Win32Exception(error).Message, unchecked((int)0x80070000) | error);
+                }
+            }
+            else if (File.Exists(destination))
+            {
+                File.Replace(source, destination, null);
+            }
+            else
+            {
+                File.Move(source, destination);
+            }
+        }
+
+        private const int MoveFileReplaceExisting = 0x1;
+        private const int MoveFileWriteThrough = 0x8;
+
+        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool MoveFileEx(string lpExistingFileName, string lpNewFileName, int dwFlags);
 
         private static void TryDelete(string path)
         {

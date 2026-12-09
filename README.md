@@ -6,8 +6,9 @@ theo yêu cầu bằng lời. Hỗ trợ Revit 2024, 2025, 2026, 2027.
 **Trạng thái:** giai đoạn 2 (nối Claude Code, đăng nhập và đăng xuất). Tab AIchatREVIT có nút **Chat** bật / tắt một
 khung chat neo bên phải Revit (dockable pane), theo giao diện sáng / tối của Revit. Mỗi tin nhắn, add-in chạy nền
 Claude Code (`claude.exe`) đã cài trên máy, hiện chữ trả lời dần, nhớ cuộc trò chuyện, dừng được ngay; dòng tài khoản có
-nút **Đăng nhập**, **Đăng xuất**, **Kiểm lại**. Chưa vẽ được (MCP server và lệnh vẽ là giai đoạn 3). Chưa thử trên Revit
-thật, chưa chạy với Claude Code thật. Kế hoạch: [`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng
+nút **Đăng nhập**, **Đăng xuất**, **Kiểm lại**. Chưa vẽ được (MCP server và lệnh vẽ là giai đoạn 3). Giai đoạn 2 đã qua
+bước test và sửa (nhánh `rvt/gd2-test`, bàn giao [`docs/ban-giao/gd2-test.md`](docs/ban-giao/gd2-test.md): bảng đối
+chiếu cờ Claude Code, lỗi tìm được, dòng lệnh mới). Chưa thử trên Revit thật, chưa chạy với Claude Code thật. Kế hoạch: [`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng
 quan: [`docs/tong-quan.md`](docs/tong-quan.md); bàn giao giai đoạn 2: [`docs/ban-giao/gd2.md`](docs/ban-giao/gd2.md)
 (dòng lệnh add-in chạy, quyết định tự chọn, phần chưa kiểm được).
 

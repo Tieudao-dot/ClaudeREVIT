@@ -495,7 +495,10 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1 và giai đoạn 2 
   `tests/AIchatREVIT.FakeClaude` (chương trình giả đọc kịch bản, in luồng JSON, sinh tiến trình con để thử Dừng). Trên
   máy build chỉ được chạy `claude --version` và `claude … --help` để đối chiếu cờ; không chạy `claude -p`, `claude auth`
   hay lệnh nào khác của `claude`, không đọc `~/.claude/`. JSON tự viết ở `src/AIchatREVIT.Json` (Mcp dùng lại ở giai
-  đoạn 3, không tham chiếu Agent).
+  đoạn 3, không tham chiếu Agent): sâu tối đa 128 tầng, dài tối đa 16 triệu ký tự (`JsonParser.Parse(text, maxLength)`
+  cho giới hạn riêng), số giữ dạng chữ để net48 và net8 / net10 cho cùng kết quả. Không dùng `--restricted` (bỏ qua
+  cài đặt user nên mất cách đăng nhập khai ở đó); hook tắt bằng `--settings {"disableAllHooks":true}`
+  (`ClaudeCommandLine.SessionSettings`), lý do ở `docs/ban-giao/gd2-test.md`.
 - `build.ps1` (Windows): kiểm file cấm, build bốn đời, chạy test, kiểm `out/`. Giai đoạn 6 thêm bước gọi `ISCC.exe`.
 - CI: `.github/workflows/ci.yml`, tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`). File có
   khai báo chạy tay (`workflow_dispatch`), nhưng theo tài liệu GitHub ("Manually running a workflow", đọc 09/12/2026)

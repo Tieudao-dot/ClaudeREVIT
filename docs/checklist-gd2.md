@@ -44,7 +44,8 @@ Nếu trước đây cậu đã chép bản thử mang tên cũ, phải gỡ tr�
 ## Bước 1. Tải bản build
 
 1. Mở repo `Tieudao-dot/ClaudeREVIT` trên GitHub (tài khoản `Tieudao-dot`), tab **Actions**.
-2. Bấm lần chạy **CI** mới nhất của nhánh **`rvt/gd2-claude-code`** (hoặc nhánh mới hơn luồng chính báo).
+2. Bấm lần chạy **CI** mới nhất của nhánh **`rvt/gd2-test`** (bản đã qua bước test giai đoạn 2; hoặc nhánh mới hơn
+   luồng chính báo).
 3. Dấu tích xanh: làm tiếp. Dấu X đỏ: bấm vào bước có dấu X, chụp phần chữ đỏ gửi lại; vẫn tải bản build nếu có.
 4. Cuối trang, mục **Artifacts**, tải `AIchatREVIT-addin-…` (file `.zip`).
 5. Chuột phải file `.zip` → **Properties** → tích **Unblock** nếu có → **OK**. Giải nén.
@@ -64,8 +65,8 @@ Máy đã có Claude Code thì làm mục 5–6 rồi sang bước 4.
 
 1. Mở Revit (hộp **Security - Unsigned Add-In** thì bấm **Always Load**), mở hoặc tạo một dự án mới từ template mặc
    định (không dùng dự án thật). Tab **AIchatREVIT** → **Chat**.
-2. **Phải thấy:** ngay dưới thanh có nút **Skill vẽ** / **Cuộc trò chuyện mới** có thêm **một dòng tài khoản**: chữ
-   xám bên trái, ba nút **Đăng nhập**, **Đăng xuất**, **Kiểm lại** bên phải. Lúc đầu dòng chữ là "Đang kiểm Claude Code
+2. **Phải thấy:** ngay dưới thanh có nút **Skill vẽ** / **Cuộc trò chuyện mới** có thêm **phần tài khoản**: một
+   dòng chữ xám, ngay dưới là ba nút **Đăng nhập**, **Đăng xuất**, **Kiểm lại** canh phải. Lúc đầu dòng chữ là "Đang kiểm Claude Code
    và tài khoản…", vài giây sau đổi thành **"Chưa cài Claude Code trên máy"**.
 3. **Phải thấy** thêm một tin **Hệ thống** chữ đỏ hướng dẫn cài Claude Code (có lệnh `irm https://claude.ai/install.ps1 | iex`).
    Nút **Đăng nhập** và **Đăng xuất** mờ (không bấm được).
@@ -166,6 +167,9 @@ mức sử dụng của gói Claude trong lúc này. Hạn mức làm mới lúc
 2. Đổi giao diện Revit sang **Dark** (File → Options → Colors → UI active theme). **Phải thấy:** dòng tài khoản, ba
    nút mới và hộp hỏi Đăng xuất (bấm Đăng xuất rồi Huỷ) đều theo nền tối. Chụp một ảnh khung chat cạnh Properties.
    Đổi lại **Light**.
+5. Kéo mép khung chat cho **hẹp hết mức** (khoảng 240 px). **Phải thấy:** dòng chữ tài khoản vẫn đọc được (bị cắt bớt
+   cuối thì rê chuột để xem đủ); ba nút nằm ở hàng riêng bên dưới, không đè lên chữ; khung quá hẹp thì nút tự xuống
+   hàng, không bị che mất nút nào.
 3. Bấm **Giới thiệu** (mũi tên nhỏ dưới tên nhóm). **Phải thấy:** đoạn giới thiệu mới "AIchatREVIT là khung chat
    trong Revit… chạy Claude Code đã cài trên máy này…", không còn chữ "trả lời giả".
 4. Rê chuột lên nút **Chat** trên ribbon: phần mô tả dài không còn chữ "trả lời giả".
@@ -177,6 +181,21 @@ Nếu cậu dùng Claude Code ngoài Revit với cài đặt riêng (file CLAUDE
 1. Sau các bước trên, mở Claude Code như mọi khi: cài đặt riêng của cậu vẫn còn nguyên, không có gì lạ.
 2. Trong Revit, gửi một câu: không có dấu hiệu Claude dùng CLAUDE.md hay MCP server riêng của cậu (vd không nhắc tới
    quy tắc riêng của cậu).
+3. Nếu cậu có **hook** (lệnh tự chạy, khai trong `settings.json` của Claude Code): gửi một câu trong Revit. **Phải
+   thấy:** hook không chạy (vd hook phát tiếng hay ghi file thì không có tiếng, không có file mới). AIchatREVIT tắt hook
+   cho riêng các lượt chat của nó; ngoài Revit hook vẫn chạy như cũ.
+
+## Bước 12. Đăng nhập kiểu khác gói Claude (chỉ khi máy có sẵn)
+
+Bỏ qua nếu cậu chỉ đăng nhập bằng tài khoản Claude (Pro, Max…). Bước này dành cho máy đăng nhập Claude Code bằng API
+key qua cài đặt (`apiKeyHelper`), hoặc qua Amazon Bedrock / Google Vertex / máy chủ trung gian khai trong `env` của
+file cài đặt Claude Code.
+
+1. Mở khung chat. **Phải thấy:** dòng tài khoản nói đang dùng cách đăng nhập đó (vd "Đang dùng API key do cấu hình
+   apiKeyHelper cấp" hay "Đang dùng Claude qua nhà cung cấp đám mây…").
+2. Gửi `xin chào`. **Phải thấy:** Claude trả lời bình thường, **không** có tin đỏ "chưa đăng nhập". Nếu có tin đỏ đó
+   trong khi dòng tài khoản báo đã đăng nhập: chụp lại, ghi số phiên bản Claude Code. (Bản trước bước test dùng một tuỳ
+   chọn bỏ qua cài đặt riêng nên sẽ hỏng ở đây; bản này đã bỏ tuỳ chọn đó.)
 
 ## Gửi kết quả
 
@@ -194,6 +213,9 @@ Kèm ảnh ở các bước có chụp. Ghi rõ số phiên bản Claude Code (b
   chụp nguyên tin, ghi số phiên bản Claude Code. Đây là dấu hiệu Claude Code đã đổi cách chạy nền.
 - **Đã đăng nhập mà gửi tin vẫn báo chưa đăng nhập:** chụp tin, ghi số phiên bản; mở PowerShell gõ `claude`, xem Claude
   Code có đòi đăng nhập không, ghi lại.
+- **Trên Revit 2024, Claude nói câu hỏi bắt đầu bằng ký tự lạ, hoặc nhắc lại câu có ký tự lạ ở đầu:** ghi lại kèm
+  việc Windows có bật "Beta: Use Unicode UTF-8 for worldwide language support" không (Settings → Time & language →
+  Language & region → Administrative language settings → Change system locale).
 - **Có cửa sổ đen nháy lên mỗi lần gửi tin:** ghi lại; quay video ngắn nếu được.
 - **Bấm Dừng mà chữ vẫn chạy, hoặc Task Manager còn `claude.exe`:** chụp Task Manager.
 - **Revit đơ khi đang trả lời:** chờ 30 giây; nếu vẫn đơ, chụp màn hình, ghi đời Revit.
