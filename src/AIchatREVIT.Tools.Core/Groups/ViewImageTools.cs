@@ -241,7 +241,11 @@ namespace AIchatREVIT.Tools.Core
             }
         }
 
-        /// <summary>Xoá thư mục chụp; xoá cả thư mục không được thì xoá từng file. Không ném lỗi.</summary>
+        /// <summary>
+        /// Xoá thư mục chụp; xoá cả thư mục không được thì xoá từng file. Không ném lỗi. Không bao giờ đi xuyên lối tắt
+        /// (junction, symlink): <c>Directory.Delete</c> chỉ gỡ lối tắt, còn lối xoá từng file bỏ qua mọi thư mục là lối tắt (bước
+        /// gộp G2: trước đây lối này liệt kê cả file ở đích của lối tắt rồi xoá).
+        /// </summary>
         public static void DeleteFolder(string folder)
         {
             try
@@ -253,25 +257,42 @@ namespace AIchatREVIT.Tools.Core
             }
             catch (Exception)
             {
-                try
-                {
-                    foreach (string file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories))
-                    {
-                        try
-                        {
-                            File.Delete(file);
-                        }
-                        catch (Exception)
-                        {
-                            // File đang bị khoá: lần chụp sau xoá.
-                        }
-                    }
-                }
-                catch (Exception)
-                {
-                    // Bỏ qua.
-                }
+                DeleteFilesNotThroughLinks(folder);
             }
         }
+
+        private static void DeleteFilesNotThroughLinks(string folder)
+        {
+            try
+            {
+                if (IsLink(folder))
+                {
+                    return;
+                }
+
+                foreach (string file in Directory.GetFiles(folder))
+                {
+                    try
+                    {
+                        File.Delete(file);
+                    }
+                    catch (Exception)
+                    {
+                        // File đang bị khoá: lần chụp sau xoá.
+                    }
+                }
+
+                foreach (string child in Directory.GetDirectories(folder))
+                {
+                    DeleteFilesNotThroughLinks(child);
+                }
+            }
+            catch (Exception)
+            {
+                // Bỏ qua.
+            }
+        }
+
+        private static bool IsLink(string path) => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
     }
 }

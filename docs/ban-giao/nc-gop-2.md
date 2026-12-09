@@ -16,7 +16,8 @@ cập nhật các file dùng chung chỉ bước gộp được sửa.
 | Gộp N4 `origin/rvt/nc4-kich-thuoc-tag` (`9d9fa84`) | `230abcf` | Không chồng |
 | Gộp N5 `origin/rvt/nc5-kiem-loi` (`08bdf8e`) | `224615a` | `ToolGroups.cs` git tự gộp (dòng N4, N5 ở hai chỗ giữ riêng) |
 | Gộp N6 `origin/rvt/nc6-anh-cad` (`40460a2`) | `ef592e3` | `ToolGroups.cs` git tự gộp; ngay sau gộp: bốn đời build 0 cảnh báo, 0 lỗi; test 1556/1556 (net10.0) |
-| Test chỗ giao nhau, file dùng chung, bàn giao | commit "G2: …" (**commit mã cuối**, hash ở mục "Kết quả CI") | 1564/1564 (net10.0); `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
+| Test chỗ giao nhau, file dùng chung, bàn giao | `ac8e9a8` | 1564/1564 (net10.0); `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
+| Sửa lối xoá dự phòng của `ViewImageTools.DeleteFolder` (không xoá xuyên lối tắt) | commit "G2: dọn ảnh tạm …" (**commit mã cuối**, hash ở mục "Kết quả CI") | 1564/1564 (net10.0); bốn đời build lại 0 cảnh báo; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
 | Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Đã kiểm thế nào" rồi làm tiếp từ mốc
@@ -106,13 +107,20 @@ Test mới `tests/AIchatREVIT.Tests/Gop/NcGop2Tests.cs` (5 test):
   còn ghi 16 lệnh), mục "Build và test" một gạch cho lượt 2. Bàn giao của N4, N5, N6 không có câu đề xuất riêng cho
   `CLAUDE.md`; câu viết theo mẫu gạch lượt 1 của G1.
 
-Không đụng `src/` (kể cả khung chat `src/AIchatREVIT.Chat*`), `src/AIchatREVIT.Device/` (nhánh này chưa có),
+Ngoài `ViewImageTools.cs` (lỗi ở mục dưới), không đụng `src/` (kể cả khung chat `src/AIchatREVIT.Chat*`), `src/AIchatREVIT.Device/` (nhánh này chưa có),
 `server/` (nhánh này chưa có), `installer/`, CI, `docs/ban-giao/chuoi-cloud.md`, `docs/nang-cap/ke-hoach.md`.
 
 ## Lỗi tìm và sửa
 
-- Không có lỗi trong file của đợt nào: sau gộp bốn đời build 0 cảnh báo, 1556/1556 test xanh ngay; test giao nhau mới xanh
-  mà không phải sửa mã sản phẩm.
+- Sau gộp bốn đời build 0 cảnh báo, 1556/1556 test xanh ngay; không có xung đột nào phải sửa.
+- **Lỗi trong file của N6, đã sửa: `src/AIchatREVIT.Tools.Core/Groups/ViewImageTools.cs`, hàm `DeleteFolder`.** Lối xoá dự
+  phòng (chạy khi `Directory.Delete(folder, true)` ném lỗi) gọi `Directory.GetFiles(folder, "*", AllDirectories)` rồi xoá
+  từng file. Nếu `folder` (thư mục `view-*` sót trong `tmp\`) hay một thư mục con là lối tắt, lối này liệt kê và **xoá file ở
+  đích của lối tắt** (thư mục ngoài thư mục của add-in). Thử bằng cách ép `Directory.Delete` lỗi: test lối tắt mới đỏ ("dọn
+  thư mục tạm đã xoá file xuyên lối tắt"). Đường chính (`Directory.Delete` chỉ gỡ lối tắt trên net48 và .NET 8 / 10) không
+  bị, nên khó gặp, nhưng là đường xoá file của người dùng. Sửa: lối dự phòng tự duyệt từng tầng, bỏ qua mọi thư mục là lối
+  tắt (thuộc tính `ReparsePoint`), không thêm lời gọi xoá mới (danh sách của `SafetyBypassTests` giữ đúng 3 dòng N6). Ép lỗi
+  lại sau khi sửa: file ngoài còn nguyên.
 - Khối "Cấu trúc thư mục" của `CLAUDE.md` còn ghi "16 lệnh" từ trước đợt nâng cấp: sửa thành 33 (file dùng chung).
 
 ## Hàm trùng giữa các đợt (việc cho K2, không gom ở G2)
@@ -177,8 +185,8 @@ Của bước gộp:
 - Test N5: phần tử N4 tạo (tag, kích thước) và CAD của N6 đã được kiểm không bị báo trùng ở Revit giả; trên Revit thật nên
   đọc lại điều kiện `FamilyInstance` + `CategoryType.Model` trong `RevitBackend.Nc5.cs` (tag cửa là `IndependentTag`, tag
   phòng là `RoomTag`, không phải `FamilyInstance`). Ghi chú riêng ở `nc5.md`.
-- Test N6: dọn ảnh tạm đã có test lối tắt (thư mục sót là lối tắt, lối tắt trong thư mục chụp kèm file bị giữ). Còn nên
-  thử: thư mục `tmp\` chính là lối tắt, file công tắc `view-images.json` là lối tắt (`File.Delete` xoá lối tắt, không xoá
+- Test N6: dọn ảnh tạm đã có test lối tắt (thư mục sót là lối tắt, lối tắt trong thư mục chụp kèm file bị giữ) và G2 đã
+  sửa lối xoá dự phòng của `DeleteFolder` (mục "Lỗi tìm và sửa"); nên rà lại chỗ sửa này. Còn nên thử: thư mục `tmp\` chính là lối tắt, file công tắc `view-images.json` là lối tắt (`File.Delete` xoá lối tắt, không xoá
   đích), tên view có ký tự lạ. Ghi chú riêng ở `nc6.md`.
 - CI: N5 từng bị huỷ lượt đầu vì net48 treo ở `SkillHardeningTests` (có từ trước, đạt khi chạy lại). Xem mục "Kết quả CI"
   bên dưới cho lần chạy của G2.
@@ -192,7 +200,7 @@ dotnet test tests/AIchatREVIT.Tests -c Release                                  
 dotnet build tests/AIchatREVIT.Tests -c Release -p:AllTestFrameworks=true                           # biên dịch net48, net8.0, net10.0
 ```
 
-- Bốn đời Revit: 0 cảnh báo, 0 lỗi (bước gộp không đổi `src/`, nên bản build sau gộp N6 là bản cuối).
+- Bốn đời Revit: 0 cảnh báo, 0 lỗi, sau gộp N6 và lại sau khi sửa `ViewImageTools.cs`.
 - Test net10.0: 1564/1564 (1422 sau K1 + 35 N4 + 47 N5 + 52 N6 = 1556 ngay sau gộp; thêm 5 `NcGop2Tests` và 3 `InlineData`
   của `BuildLayoutTests`).
 - `-p:AllTestFrameworks=true`: 0 cảnh báo, 0 lỗi.
