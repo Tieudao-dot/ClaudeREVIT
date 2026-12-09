@@ -305,6 +305,10 @@ namespace AIchatREVIT.Tests.NghiemThu
             var actual = new HashSet<string>(columns.Select(c => Math.Round(rig.ToMm(c.Start.X)) + "," + Math.Round(rig.ToMm(c.Start.Y))));
             Assert.Equal(expected, actual);
             Assert.All(columns, c => Assert.Equal(4000, rig.ToMm(c.Value), 6)); // Level 1 → Level 2
+            // Bước test giai đoạn 7: chân cột ở Level 1, đỉnh gắn Level 2 (không chỉ đúng chiều cao: cột Level 2 → Level 3 cao 3200).
+            Assert.All(columns, c => Assert.Equal(1L, c.LevelId));
+            Assert.All(columns, c => Assert.Equal(2L, c.TopLevelId));
+            Assert.All(columns, c => Assert.Equal("M_Rectangular Column: 457 x 457mm", c.Name));
             Assert.All(columns, c => Assert.True(Math.Abs(rig.ToMm(c.Start.X) - Math.Round(rig.ToMm(c.Start.X))) < Tolerance));
 
             memory.ColumnIds.AddRange(turn.Tool(ToolNames.PlaceColumns).Json["columns"].Items.Select(c => c["id"].AsInt64!.Value));

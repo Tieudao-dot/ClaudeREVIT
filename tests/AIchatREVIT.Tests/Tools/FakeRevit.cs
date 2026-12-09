@@ -283,10 +283,20 @@ namespace AIchatREVIT.Tests.Tools
         }
 
         /// <summary>Ảnh chụp mô hình (id, nhóm, tên, toạ độ, thông số) để so "trước / sau".</summary>
+        /// <remarks>
+        /// Bước test giai đoạn 7: thêm tầng, tầng trên, giá trị (chiều cao, cao độ), đường biên và cao độ tầng. Trước đây hoàn tác
+        /// hay lệnh bị từ chối làm đổi chiều cao tường, biên sàn hay cao độ tầng thì ảnh chụp vẫn giống, test "mô hình không đổi"
+        /// không thấy.
+        /// </remarks>
         public string Fingerprint() => string.Join("\n", _elements.OrderBy(e => e.Id).Select(e =>
-                e.Id + "|" + e.Category + "|" + e.Name + "|" + e.Start + "|" + e.End + "|" + e.HostId + "|"
+                e.Id + "|" + e.Category + "|" + e.Name + "|" + Exact(e.Start) + "|" + Exact(e.End) + "|" + e.HostId + "|" + e.LevelId + "|" + e.TopLevelId + "|"
+                + e.TypeId + "|" + e.Value.ToString("R", CultureInfo.InvariantCulture) + "|" + string.Join(";", e.Boundary.Select(Exact)) + "|"
                 + string.Join(",", e.Params.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key + "=" + p.Value.Display()))))
-            + "\nlevels:" + string.Join(",", Levels.Select(l => l.Id + ":" + l.Name)) + "\ngrids:" + string.Join(",", GridNames);
+            + "\nlevels:" + string.Join(",", Levels.Select(l => l.Id + ":" + l.Name + "@" + l.Elevation.ToString("R", CultureInfo.InvariantCulture)))
+            + "\ngrids:" + string.Join(",", GridNames);
+
+        private static string Exact(XY point) =>
+            point.X.ToString("R", CultureInfo.InvariantCulture) + "," + point.Y.ToString("R", CultureInfo.InvariantCulture);
 
         private sealed class UndoStep
         {

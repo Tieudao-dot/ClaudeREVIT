@@ -178,4 +178,5 @@ an toàn [`docs/checklist-gd4.md`](docs/checklist-gd4.md) (bản build: `HUONG-D
 [`docs/checklist-gd5.md`](docs/checklist-gd5.md) (bản build: `HUONG-DAN-THU-GD5.md`) và hướng dẫn viết skill
 [`docs/viet-skill-ve.md`](docs/viet-skill-ve.md) (bản build: `VIET-SKILL-VE.md`). Checklist
 các giai đoạn trước: [`docs/checklist-gd3.md`](docs/checklist-gd3.md), [`docs/checklist-gd2.md`](docs/checklist-gd2.md),
-[`docs/checklist-gd1.md`](docs/checklist-gd1.md), [`docs/checklist-gd0.md`](docs/checklist-gd0.md).
+[`docs/checklist-gd1.md`](docs/checklist-gd1.md) (bản build: `HUONG-DAN-THU-GD3.md`, `-GD2.md`, `-GD1.md`, vì checklist
+giai đoạn 7 chỉ sang chúng), [`docs/checklist-gd0.md`](docs/checklist-gd0.md).

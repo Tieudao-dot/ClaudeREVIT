@@ -135,13 +135,13 @@ foreach ($version in $RevitVersions) {
 }
 
 # Manual test lists for the owner, at the top of out/ (never packed by the installer, which only takes out/Revit<version>/).
-# HUONG-DAN-THU.md is the newest stage checklist (BuildLayoutTests checks it); earlier checklists that still need a manual
-# run and the skill-writing guide sit next to it.
+# HUONG-DAN-THU.md is the newest stage checklist (BuildLayoutTests checks it); the earlier checklists it points to
+# (HUONG-DAN-THU-GD<n>.md, KiemLaiGd7Tests checks every one is copied) and the skill-writing guide sit next to it.
 $readme = Join-Path $root 'docs/checklist-gd7.md'
 if (Test-Path $readme) {
     Copy-Item $readme (Join-Path $out 'HUONG-DAN-THU.md')
 }
-foreach ($doc in @(@('docs/checklist-gd4.md', 'HUONG-DAN-THU-GD4.md'), @('docs/checklist-gd5.md', 'HUONG-DAN-THU-GD5.md'), @('docs/checklist-gd6.md', 'HUONG-DAN-THU-GD6.md'), @('docs/viet-skill-ve.md', 'VIET-SKILL-VE.md'))) {
+foreach ($doc in @(@('docs/checklist-gd1.md', 'HUONG-DAN-THU-GD1.md'), @('docs/checklist-gd2.md', 'HUONG-DAN-THU-GD2.md'), @('docs/checklist-gd3.md', 'HUONG-DAN-THU-GD3.md'), @('docs/checklist-gd4.md', 'HUONG-DAN-THU-GD4.md'), @('docs/checklist-gd5.md', 'HUONG-DAN-THU-GD5.md'), @('docs/checklist-gd6.md', 'HUONG-DAN-THU-GD6.md'), @('docs/viet-skill-ve.md', 'VIET-SKILL-VE.md'))) {
     $source = Join-Path $root $doc[0]
     if (Test-Path $source) {
         Copy-Item $source (Join-Path $out $doc[1])

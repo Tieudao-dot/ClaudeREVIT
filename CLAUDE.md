@@ -689,6 +689,11 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   (`tests/AIchatREVIT.FakeClaude/McpClient.cs`). Câu báo lỗi kiểu mới của Claude Code (mất mạng, hết hạn mức; đối chiếu tài
   liệu 09/12/2026) ở `ClaudeErrorMapper.MapText`. `build.ps1` chép `checklist-gd7.md` thành `out/HUONG-DAN-THU.md`, thêm
   `HUONG-DAN-THU-GD6.md`. Test lối tắt của Skill vẽ chạy cả net48 (junction bằng `mklink /J`).
+- Bước test giai đoạn 7 (09/12/2026, chi tiết `docs/ban-giao/gd7-test.md`): `FakeRevit.Fingerprint` so cả tầng, chiều cao,
+  biên sàn, cao độ tầng, toạ độ không làm tròn; test "Revit đang bận" cho Revit chạy việc (Raise) trước khi so mô hình.
+  `build.ps1` chép mọi checklist mà `checklist-gd7.md` nhắc tới (`HUONG-DAN-THU-GD1.md` … `-GD6.md`;
+  `KiemLaiGd7Tests` báo lỗi nếu thiếu). Test junction của Skill vẽ chạy trên Windows ở cả ba nền và bắt buộc tạo được
+  junction. Thông báo "chạy xong muộn" ghi giờ, để khung chat không gộp hai lệnh khác nhau.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

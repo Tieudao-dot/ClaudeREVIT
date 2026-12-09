@@ -122,7 +122,10 @@ namespace AIchatREVIT.Tools.Core
                 case CommandOutcome.Refused when entry.Message == ToolErrors.ReadOnlyDocument:
                     return ReadOnlyDocumentNotice;
                 case CommandOutcome.FinishedLateSuccess:
-                    return "Lệnh \"" + name + "\" vừa chạy xong trong Revit (sau khi Claude đã thôi chờ). Nếu không muốn giữ thay đổi, bấm Ctrl+Z.";
+                    // Bước test giai đoạn 7: ghi giờ chạy xong, để hai lệnh cùng tên chạy xong muộn là hai thông báo khác nhau. Khung
+                    // chat gộp thông báo giống hệt (giai đoạn 7), mà mỗi lệnh chạy muộn là một bước Ctrl+Z riêng, khách phải thấy đủ.
+                    return "Lệnh \"" + name + "\" vừa chạy xong trong Revit lúc " + entry.Time.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture)
+                        + " (sau khi Claude đã thôi chờ). Nếu không muốn giữ thay đổi, bấm Ctrl+Z.";
                 default:
                     return null;
             }

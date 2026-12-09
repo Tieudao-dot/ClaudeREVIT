@@ -149,8 +149,8 @@ Tạo một mô hình dùng chung thử trên chính máy này bằng hai tên n
    - **Phải thấy:** **không** có tường nào tự xuất hiện sau đó. Nhờ Claude thử lại: lần này vẽ được.
 4. Thử thêm: gõ `Xoá tất cả tường`, khi hộp hỏi xoá hiện ra thì **để nguyên** hơn 4 phút rồi mới bấm **Có**.
    - **Phải thấy:** khung chat báo lệnh "chạy quá lâu… chưa rõ kết quả"; sau khi bấm Có, khung chat báo "Lệnh "Xoá phần
-     tử" vừa chạy xong trong Revit (sau khi Claude đã thôi chờ). Nếu không muốn giữ thay đổi, bấm Ctrl+Z." Ctrl+Z đưa
-     tường về.
+     tử" vừa chạy xong trong Revit lúc <giờ:phút:giây> (sau khi Claude đã thôi chờ). Nếu không muốn giữ thay đổi, bấm
+     Ctrl+Z." Ctrl+Z đưa tường về.
 5. Thử thêm: vẽ lại vài bức tường, gõ `Xoá tất cả tường`; khi hộp hỏi xoá hiện ra, bấm nút **Dừng** của khung chat (để
    hộp hỏi xoá vẫn mở).
    - **Phải thấy:** khung chat báo "Lệnh "Xoá phần tử" đã bắt đầu trong Revit trước khi lượt chat dừng… chưa rõ kết

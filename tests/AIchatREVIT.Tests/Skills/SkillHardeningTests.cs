@@ -463,6 +463,40 @@ namespace AIchatREVIT.Tests.Skills
             }
         }
 
+        /// <summary>
+        /// Bước test giai đoạn 7: hai test lối tắt ở trên tự bỏ qua (return, vẫn xanh) khi máy không cho tạo lối tắt, nên nhìn
+        /// kết quả CI không biết chúng có thật sự kiểm không; trên .NET 8 / 10 chúng còn dùng symlink (cần quyền). Junction thì
+        /// tài khoản thường nào cũng tạo được (đường tấn công dễ nhất trên máy khách), nên test này trên Windows BẮT BUỘC tạo
+        /// được junction và kiểm ở cả ba nền. Trên Linux / Mac không có junction: không có gì để kiểm.
+        /// </summary>
+        [Fact]
+        public void Junction_InYouFolder_IsNeverFollowed_OnEveryFrameworkOnWindows()
+        {
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                return;
+            }
+
+            using (var box = new SkillSandbox())
+            {
+                box.AddDefault("mau", "Mẫu.", "Bản gốc.");
+                string defaultBefore = SkillSandbox.Snapshot(box.DefaultDirectory);
+                Directory.CreateDirectory(box.Locations.UserDirectory);
+                string link = Path.Combine(box.Locations.UserDirectory, "mau");
+                Assert.True(Mklink("/J", link, Path.Combine(box.DefaultDirectory, "mau")), "mklink /J phải tạo được junction trên Windows");
+                Assert.True((File.GetAttributes(link) & FileAttributes.ReparsePoint) != 0);
+                Assert.True(File.Exists(Path.Combine(link, SkillLocations.SkillFileName))); // junction trỏ đúng vào skill Default
+
+                SkillLibrary lib = box.Library();
+                Assert.DoesNotContain(lib.Skills, s => s.Label == SkillLabel.You);
+                Assert.Contains(lib.LoadProblems, p => p.Contains(SkillErrors.LinkedPath));
+                Assert.Throws<SkillException>(() => box.Store.WriteUserSkill("mau", "---\nname: mau\ndescription: x\n---\n\nGhi đè.\n"));
+                Assert.Throws<SkillException>(() => lib.CreateUserSkill(new SkillDocument("mau", "x", "Ghi đè."), true));
+                Assert.Throws<SkillException>(() => box.Store.DeleteUserSkill("mau"));
+                Assert.Equal(defaultBefore, SkillSandbox.Snapshot(box.DefaultDirectory));
+            }
+        }
+
         /// <summary>Tạo lối tắt thư mục. net48: junction (mklink /J), không cần quyền quản trị.</summary>
         private static bool TryLink(string link, string target)
         {
@@ -499,7 +533,6 @@ namespace AIchatREVIT.Tests.Skills
 #endif
         }
 
-#if !NET6_0_OR_GREATER
         private static bool Mklink(string? flag, string link, string target)
         {
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
@@ -522,7 +555,6 @@ namespace AIchatREVIT.Tests.Skills
                 return process.WaitForExit(30000) && process.ExitCode == 0;
             }
         }
-#endif
 
         // ---------------- A6: Markdown → .docx → Markdown ----------------
 

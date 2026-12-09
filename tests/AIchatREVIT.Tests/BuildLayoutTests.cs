@@ -150,6 +150,9 @@ namespace AIchatREVIT.Tests
         }
 
         [Theory]
+        [InlineData("docs/checklist-gd1.md", "HUONG-DAN-THU-GD1.md")]
+        [InlineData("docs/checklist-gd2.md", "HUONG-DAN-THU-GD2.md")]
+        [InlineData("docs/checklist-gd3.md", "HUONG-DAN-THU-GD3.md")]
         [InlineData("docs/checklist-gd4.md", "HUONG-DAN-THU-GD4.md")]
         [InlineData("docs/checklist-gd5.md", "HUONG-DAN-THU-GD5.md")]
         [InlineData("docs/checklist-gd6.md", "HUONG-DAN-THU-GD6.md")]

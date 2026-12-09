@@ -287,7 +287,10 @@ namespace AIchatREVIT.Agent
                 || Has(t, "connectionrefused") || Has(t, "connection refused") || Has(t, "connection dropped") || Has(t, "ehostunreach")
                 || Has(t, "enetunreach") || Has(t, "no internet route") || Has(t, "err_proxy") || Has(t, "through your proxy")
                 || Has(t, "can't reach the api") || Has(t, "failedtoopensocket") || Has(t, "request timed out")
-                || Has(t, "no response from api") || Has(t, "internet connection"))
+                || Has(t, "no response from api") || Has(t, "internet connection")
+                // Bước test giai đoạn 7: máy ngủ (gập laptop) giữa lượt. Claude Code 2.1.340 có câu "Connection lost while your
+                // computer was asleep" (đối chiếu chữ trong bản cài, không chạy lệnh), không kèm mã lỗi nào ở trên.
+                || Has(t, "connection lost"))
             {
                 return AgentTexts.Network;
             }

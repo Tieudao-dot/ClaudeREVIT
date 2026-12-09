@@ -112,6 +112,7 @@ namespace AIchatREVIT.Tests.NghiemThu
         [InlineData("Request timed out. Check your internet connection and proxy settings")]
         [InlineData("API Error: No response from API (waited 3m, then 10m on the retry). If a proxy or gateway on your network holds responses until they complete, raise API_TIMEOUT_MS.")]
         [InlineData("Unable to connect to API (ECONNREFUSED)")]
+        [InlineData("Connection lost while your computer was asleep")]
         public void MatMang_MoiCauBaoCuaClaudeCode_DeuRaCauTiengViet(string englishMessage)
         {
             var facts = new TurnFacts
@@ -209,13 +210,21 @@ namespace AIchatREVIT.Tests.NghiemThu
                 Assert.Empty(turn.Committed);
 
                 // Đóng hộp thoại: lệnh cũ đã huỷ hẳn, không tự chạy sau; lần thử lại chạy đúng một lần.
+                // Bước test giai đoạn 7: Revit rảnh lại thì "ExternalEvent" chạy (Raise) dù chưa có lệnh mới; lệnh cũ còn trong hàng
+                // đợi sẽ chạy lúc này. Trước đây test chỉ so mô hình trước khi Revit được chạy việc, nên lệnh cũ chạy muộn ở lượt
+                // thử lại (tạo Level 3 thay cho lệnh mới, lệnh mới báo "đã có") vẫn qua.
                 rig.Main.Busy = false;
+                rig.Main.Raise();
                 Assert.Equal(before, rig.OnMain(r => r.Fingerprint()));
+                Assert.Empty(rig.Revit.Committed);
                 Turn retry = await rig.SayAsync(
                     "Thử lại đi",
                     NghiemThuRig.Call(ToolNames.CreateLevel, "{\"levels\":[{\"elevation_mm\":7200,\"name\":\"Level 3\"}]}"),
                     "@say Đã tạo Level 3.");
                 Assert.Equal(new[] { "AIchatREVIT: create_level" }, retry.Committed);
+                Assert.False(retry.Tool(ToolNames.CreateLevel).IsError, retry.ToString()); // chính lệnh thử lại đã tạo tầng
+                Assert.Equal(CommandOutcome.Success, Assert.Single(retry.Log).Outcome);
+                Assert.Equal(new[] { "AIchatREVIT: create_level" }, rig.Revit.Committed); // cả bài: đúng một lần tạo
                 Assert.Equal(1, rig.OnMain(r => r.Levels.Count(l => l.Name == "Level 3")));
             }
         }

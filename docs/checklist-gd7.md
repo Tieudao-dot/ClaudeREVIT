@@ -7,8 +7,10 @@ Phần máy tự kiểm đã chạy (Revit giả, Claude giả, xem `docs/ban-gi
 Windows có Revit thật và Claude Code thật**: Revit vẽ đúng hình, hộp thoại hiện đúng, giao diện giống bảng của Revit,
 Claude thật hiểu câu tiếng Việt, Word / PDF thật mở được.
 
-Chi tiết từng phần đã có ở checklist các giai đoạn trước; ở đây chỉ ghi phần phải thấy và chỉ chỗ xem thêm. Thấy gì khác
-"Phải thấy" thì chụp màn hình, ghi số bước. Thời gian: khoảng 60–90 phút cho một đời Revit.
+Chi tiết từng phần đã có ở checklist các giai đoạn trước; ở đây chỉ ghi phần phải thấy và chỉ chỗ xem thêm. Các file
+`checklist-gd<số>.md` nhắc tới bên dưới nằm ngay cạnh file này trong bản build tải về, tên là `HUONG-DAN-THU-GD<số>.md`
+(ví dụ `checklist-gd4.md` là `HUONG-DAN-THU-GD4.md`). Thấy gì khác "Phải thấy" thì chụp màn hình, ghi số bước. Thời gian:
+khoảng 60–90 phút cho một đời Revit.
 
 ## Đánh dấu theo đời Revit
 
@@ -27,8 +29,9 @@ Mỗi nhóm đời chạy một bản add-in khác nhau. Thử được nhóm n�
 
 ## Bước 1. Cài từ đầu
 
-1. GitHub → repo `Tieudao-dot/ClaudeREVIT` → **Actions** → lần chạy **CI** mới nhất của nhánh **`rvt/gd7-kiem-thu`** (hoặc
-   nhánh mới hơn luồng chính báo) → **Artifacts** → tải **`AIchatREVIT-Setup-…`**, Unblock, giải nén.
+1. GitHub → repo `Tieudao-dot/ClaudeREVIT` → **Actions** → lần chạy **CI** mới nhất của nhánh **`rvt/gd7-test`** (hoặc
+   nhánh mới hơn luồng chính báo) → **Artifacts** → tải **`AIchatREVIT-Setup-…`**, Unblock, giải nén. Muốn có các file
+   `HUONG-DAN-THU-…` thì tải thêm **`AIchatREVIT-addin-…`** cùng lần chạy.
 2. Bấm đúp file cài, làm như **bước 2 của `checklist-gd6.md`** (SmartScreen → More info → Run anyway).
 3. **Phải thấy:** không có hộp hỏi quyền admin; chữ tiếng Việt; các đời Revit trên máy đã tích sẵn.
 4. Máy chưa có Claude Code: làm theo trang **Cài Claude Code** của bộ cài (lệnh `irm https://claude.ai/install.ps1 | iex`
@@ -48,6 +51,9 @@ Gõ **lần lượt** từng câu dưới đây vào khung chat, chờ Claude tr
 **Ctrl+Z một lần** rồi **Ctrl+Y** (làm lại) để chắc **một câu chỉ là một bước hoàn tác**. Mở view **Level 1** (mặt bằng)
 để xem.
 
+Làm cả 8 câu trong **cùng một cuộc trò chuyện**: không bấm **Cuộc trò chuyện mới** giữa chừng. Ở câu 8 Claude xoá đúng
+các cột nó đặt ở câu 6 nhờ nhớ cuộc trò chuyện; AIchatREVIT không có lệnh liệt kê mọi cột trong mô hình.
+
 | # | Gõ | Phải thấy |
 | --- | --- | --- |
 | 1 | `Mô hình này có những level nào?` | Claude kể Level 1 và Level 2 (template mặc định), có cao độ. Mô hình không đổi. |
@@ -61,6 +67,11 @@ Gõ **lần lượt** từng câu dưới đây vào khung chat, chờ Claude tr
 
 Ghi lại câu nào Claude hỏi lại thay vì làm, hay làm khác bảng (vd vẽ lưới trục 5 x 4 theo chiều khác: chỉ cần đúng
 số trục và bước).
+
+- Câu 6: nếu Claude báo dự án chưa có loại cột nào, nạp một family cột (tab **Insert** → **Load Family** → thư mục
+  **Columns** hoặc **Structural Columns**), rồi gõ lại câu 6.
+- Câu 8 ở cuộc trò chuyện mới (hoặc Claude nói không biết cột nào): Claude sẽ nhờ cậu chọn cột. Bấm một cột → chuột phải →
+  **Select All Instances** → **In Entire Project**, rồi gõ `Xóa các cột đang chọn`. **Phải thấy:** như câu 8.
 
 ## Bước 4. Skill vẽ
 
@@ -95,8 +106,8 @@ Mỗi tình huống: **phải thấy** một câu **tiếng Việt** nói rõ ch
 | 2 | Bấm **Đăng xuất**, rồi gửi một câu | "Claude Code chưa đăng nhập… Bấm **Đăng nhập**…". Đăng nhập lại rồi gửi: chạy bình thường. |
 | 3 | Gửi một câu vẽ, **ngắt mạng** (tắt Wi-Fi) khi Claude đang trả lời | Có thể thấy "đang thử lại", rồi "Không nối được máy chủ Claude. Kiểm tra mạng…". Phần đã vẽ trước khi mất mạng vẫn còn, mỗi lệnh vẫn hoàn tác được. Bật mạng, gửi lại: chạy tiếp. |
 | 4 | Hết hạn mức (chỉ khi gặp, không cố tạo) | "Đã hết hạn mức sử dụng của gói Claude…" kèm giờ dùng lại nếu Claude Code báo. |
-| 5 | Mở một hộp thoại của Revit (vd **Manage → Object Styles**) và để mở, rồi gửi `Tạo Level 4 ở cao độ 11 m` | Sau khoảng một phút: "Revit đang bận… Hãy đóng hộp thoại hoặc bấm Esc…". Mô hình không đổi. Đóng hộp thoại, nhờ Claude thử lại: Level 4 được tạo **một lần**. (Chi tiết: bước 9 của `checklist-gd4.md`.) |
-| 6 | Đóng hết dự án (Revit vẫn mở, khung chat vẫn mở), gửi `Mô hình này có những level nào?` | "Revit chưa mở dự án nào… Hãy mở hoặc tạo một dự án trong Revit…". Không có lỗi tiếng Anh, Revit không báo lỗi. |
+| 5 | Mở một hộp thoại của Revit (vd **Manage → Object Styles**) và để mở, rồi gửi `Tạo Level 4 ở cao độ 11 m`. Nếu khung chat không gõ được khi hộp thoại đang mở: gửi câu trước, rồi mở hộp thoại **ngay** trong lúc Claude đang trả lời (như bước 6 của `checklist-gd3.md`) | Sau khoảng một phút: "Revit đang bận… Hãy đóng hộp thoại hoặc bấm Esc…". Mô hình không đổi. Đóng hộp thoại, chờ 10 giây: **không** có Level 4 tự xuất hiện. Nhờ Claude thử lại: Level 4 được tạo **một lần**. (Chi tiết: bước 9 của `checklist-gd4.md`.) |
+| 6 | Đóng hết dự án (Revit vẫn mở, khung chat vẫn mở), gửi `Mô hình này có những level nào?`. Nếu khung chat tự ẩn khi không còn dự án nào mở thì ghi "khung chat ẩn" và bỏ qua dòng này (như bước 7 của `checklist-gd3.md`) | "Revit chưa mở dự án nào… Hãy mở hoặc tạo một dự án trong Revit…". Không có lỗi tiếng Anh, Revit không báo lỗi. |
 
 Thêm (không bắt buộc): mở một **family** (File → Open → một file `.rfa`) rồi gửi câu vẽ: phải thấy "Revit đang mở một
 family…".
