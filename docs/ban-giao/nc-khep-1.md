@@ -16,14 +16,17 @@ phát của lượt 2 và của đợt nâng cấp 2.**
 | Gộp test N1 `origin/rvt/nc1-test` (`5848005`) | `733a39d` | Không chồng |
 | Gộp test N2 `origin/rvt/nc2-test` (`d420a68`) | `a2ad259` | Không chồng |
 | Gộp test N3 `origin/rvt/nc3-test` (`3505a21`) | `2f909b8` | Không chồng; ngay sau gộp: bốn đời build 0 cảnh báo, test 1408/1408 (net10.0) |
-| Hai lỗi chuyển từ bước test, tài liệu dùng chung, bàn giao | commit mã cuối (xem mục "CI") | 1422/1422 (net10.0); bốn đời 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
+| Hai lỗi chuyển từ bước test, tài liệu dùng chung, bàn giao | `094185d` (**commit mã cuối**) | 1422/1422 (net10.0); bốn đời 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
 | Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Build và test" rồi làm tiếp từ mốc dở.
 
 ### CI
 
-Chờ CI trên commit mã cuối (ghi ở commit tài liệu cuối của nhánh).
+- Lần 1, run `48349380054` trên `094185d` (**commit mã cuối**), job "Build và test (Windows)" 16:28–16:35 UTC: **xanh** ngay
+  lần đầu, 0/3 lượt sửa theo CI. Đọc log: build 0 cảnh báo, 0 lỗi; test net48, net8.0, net10.0 đều **1422/1422**; thử cài, cài
+  đè, gỡ, cài lại `RESULT: all checks passed.`; chụp ảnh giao diện `exit=0`, 32 ảnh. Không gặp treo ở net48.
+- Commit cuối của nhánh là commit ghi kết quả CI, chỉ sửa tài liệu (CI bỏ qua `docs/**`).
 
 ## Đã gộp
 
