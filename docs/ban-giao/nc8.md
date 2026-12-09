@@ -260,4 +260,12 @@ Chữ khung chat có sẵn gọi người dùng là "bạn"; chữ mới theo c�
 
 ## CI
 
-Chờ đẩy.
+Lần chạy `48394411188` trên commit mã `efe9f93` (job `148626747028`): **xanh**, mọi bước đạt, không phải sửa theo CI (0/3
+lượt). Đọc từ log bằng `gh api`:
+
+- test: `Total tests: 1315`, `Passed: 1315` ở cả ba nền (net48, net8.0, net10.0);
+- `RESULT: all checks passed.` (build bốn đời, kiểm file cấm, kiểm `out/`, đóng gói bộ cài);
+- thử cài / cài đè / gỡ / cài lại: đạt; thử PDF Skill vẽ: đạt;
+- ảnh giao diện: `UI snapshot exit=0 images=32` (PromptBar chưa có dữ liệu mẫu riêng trong ảnh, xem việc cho bước test).
+
+Commit này chỉ sửa bàn giao (đường `docs/**` CI bỏ qua).
