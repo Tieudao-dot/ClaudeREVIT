@@ -12,7 +12,10 @@
 ; - Không có file nào của Autodesk hay của Claude Code: build.ps1 (installer\check-package.ps1) kiểm trước khi gọi ISCC.
 ; - Gỡ cài đặt chỉ xoá file bộ cài đã chép. Không có [UninstallDelete], [InstallDelete] hay [Registry]: skill người
 ;   dùng tự thêm và dữ liệu trong %LocalAppData%\AIchatREVIT\ không bao giờ bị đụng.
-; - Không ký số (chưa có chứng thư). Khi có: thêm SignTool ở [Setup] (xem docs/ban-giao/gd6.md).
+; - Ký số tuỳ chọn (đợt nâng cấp N9, docs/nang-cap/ky-so.md): chỉ khi build.ps1 truyền /DSignToolName (lúc có chứng thư
+;   trong biến môi trường) thì có SignTool, Inno Setup ký file cài và trình gỡ cài đặt qua installer\sign.ps1. Không có
+;   chứng thư thì không có SignTool, bộ cài build như cũ và chưa ký. File này không bao giờ chứa đường dẫn hay mật khẩu
+;   của chứng thư.
 ; - Quản lý thiết bị mức 1 (Đ7, Đ17; docs/quan-ly-thiet-bi/spec.md mục 12, 13.4): trang "Dữ liệu add-in gửi cho chủ plugin"
 ;   có ô "Tôi đồng ý" trước khi cài; lúc gỡ báo "đã gỡ" cho máy chủ quản lý một lần (chờ tối đa UninstallReportSeconds giây,
 ;   lỗi thì bỏ qua), chỉ khi add-in đã ghi %LocalAppData%\AIchatREVIT\thiet-bi\bao-go.txt (bản add-in đã nối máy chủ). File
@@ -65,6 +68,11 @@ OutputBaseFilename=AIchatREVIT-Setup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 SetupLogging=yes
+; Ký số: chỉ có khi build.ps1 định nghĩa SignToolName (kèm /S<tên>=<lệnh> trỏ tới installer\sign.ps1).
+#ifdef SignToolName
+SignTool={#SignToolName}
+SignedUninstaller=yes
+#endif
 
 [Languages]
 ; Default.isl của Inno Setup đọc trước, file tiếng Việt tự viết trong repo đè lên mọi câu (build.ps1 kiểm đủ câu).
