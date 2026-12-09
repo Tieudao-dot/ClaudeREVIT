@@ -49,6 +49,8 @@ src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh
 tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6)
 tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch bản, tình huống lỗi, Skill vẽ qua đường thật
 tests/AIchatREVIT.UiSnapshot/ vẽ ảnh PNG giao diện khung chat ngoài Revit (bước ảnh giao diện, chỉ CI chạy)
+src/AIchatREVIT.Chat.Core/History/ lịch sử trò chuyện theo từng file dự án (đợt nâng cấp N7, gộp G3)
+src/AIchatREVIT.Chat.Core/Tables/  đọc bảng CSV / .xlsx tự viết cho tin nhắn, gợi ý câu lệnh (đợt nâng cấp N8, gộp G3)
 ```
 
 ## Điểm chủ dự án đã chốt
@@ -851,6 +853,19 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   thiết bị chỉ qua `AdminSkillBridge.Attach` (quên "đã xem / bật" của skill `Admin` không còn trong danh sách có chữ ký, kể cả
   skill xoá lúc kho chưa mở); luật tên và mã băm dùng `\z`, không dùng `$`; thử phá ở `Device/AdminSkillAttackTests.cs`; test lối
   tắt của `skills-admin\` chạy cả ba nền (Windows bắt buộc junction `mklink /J`).
+- Đợt nâng cấp 1, lượt 3 (N7, N8, N9, gộp G3 09/12/2026, chi tiết `docs/ban-giao/nc7.md`, `nc8.md`, `nc9.md`, `nc-gop-3.md`):
+  lịch sử trò chuyện ở `src/AIchatREVIT.Chat.Core/History/` (con số ở `HistoryLimits.cs`, chữ ở `ChatTexts.LichSu.cs`), nối
+  vào add-in ở `src/AIchatREVIT.Addin/HistoryHost.cs`, danh tính file ở `RevitUiCompat.cs`; file `history\<mã băm>.json`
+  không chứa đường dẫn / tên file dự án, không đọc / ghi qua junction; nối lại phiên Claude chỉ khi
+  `ClaudeCodeBackend.ResumeCode` khớp. N8: con số ở `Chat.Core/Tables/PromptLimits.cs`, chữ ở `ChatTexts.GoiY.cs`; bộ đọc
+  `.xlsx` không thêm thư viện, cấm DTD (`PromptToolsStaticTests`); Revit chỉ đọc qua `Addin/PromptHost.cs`. Ký số (N9, hướng
+  dẫn chủ dự án `docs/nang-cap/ky-so.md`): tuỳ chọn, chỉ khi có `AICHAT_SIGN_PFX` (+ `AICHAT_SIGN_PFX_PASSWORD`) hoặc
+  `AICHAT_SIGN_CERT_SHA1`; chỉ `installer/sign.ps1` gọi signtool và đọc mật khẩu; không có thì in `NOT SIGNED (chua ky)`;
+  `build.ps1 -PackageOnly` ký và đóng gói lại `out/` sẵn có; CI chỉ được đọc hai secret `AICHAT_SIGN_PFX_BASE64` /
+  `AICHAT_SIGN_PFX_PASSWORD`, bước cuối thử ký bằng chứng thư tự ký sinh lúc chạy. Chỗ giao nhau ở
+  `tests/AIchatREVIT.Tests/Gop/NcGop3Tests.cs`. Phần lịch sử ghi đĩa và thêm tin qua `IUiDispatcher.Post` sau sự kiện
+  `CollectionChanged`: test nào để lịch sử báo lỗi ghi thì dùng `QueuedUiDispatcher` (như WPF), không dùng
+  `InlineUiDispatcher` (danh sách tin có hai nơi nghe, sửa ngay trong sự kiện thì `ObservableCollection` ném lỗi).
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

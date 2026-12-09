@@ -24,7 +24,8 @@
        user files kept, dll repaired, old manifest of this add-in removed, manifest of another add-in kept. The data
        of stages 4 and 5 is kept too: You skills (%AppData%\AIchatREVIT\skills), Admin skills (skills-admin), the
        skill settings and backups, the first-run answer (%LocalAppData%\AIchatREVIT\settings\first-run.json) and the
-       command log (logs\commands.log). A sample skill edited or deleted in the add-in folder is put back;
+       command log (logs\commands.log), the chat history (history\, settings\chat-history.json) and the view-image
+       consent (settings\view-images.json). A sample skill edited or deleted in the add-in folder is put back;
     5b. uninstall while "Revit" runs    -> uninstall refused, nothing removed;
     6. uninstall                        -> every installed file gone (sample skills too), user files and the data of
        stages 4 and 5 kept, no leftover file or empty folder, uninstall entry gone;
@@ -370,6 +371,8 @@ try {
     # Device management (level 1): the signed device state (reinstall must not ask for activation again) and the small
     # file the uninstaller reads to report "uninstalled". Here bao-go.txt has no valid machine code / link, so the
     # uninstaller must skip the report (no network call from CI) and say so in its log.
+    # Upgrade round 3 (merge step G3): the chat history per project file (history\<code>.json) and its on/off switch
+    # (settings\chat-history.json) of N7, and the view-image consent (settings\view-images.json) of N6, are kept too.
     $dataFiles = @(
         (Join-Path $env:APPDATA 'AIchatREVIT\skills\cach-ve-cua-toi\SKILL.md'),
         (Join-Path $env:APPDATA 'AIchatREVIT\skills-admin\skill-admin-gan\SKILL.md'),
@@ -378,7 +381,10 @@ try {
         (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\settings\first-run.json'),
         (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\logs\commands.log'),
         (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\thiet-bi\trang-thai.json'),
-        (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\thiet-bi\bao-go.txt')
+        (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\thiet-bi\bao-go.txt'),
+        (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\history\0123456789abcdef0123456789abcdef.json'),
+        (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\settings\chat-history.json'),
+        (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\settings\view-images.json')
     )
     $dataHashes = @{}
     foreach ($file in $dataFiles) {

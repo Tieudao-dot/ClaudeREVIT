@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading;
 using AIchatREVIT.Agent;
 using AIchatREVIT.Chat;
+using AIchatREVIT.Chat.History;
 using AIchatREVIT.Chat.Mvvm;
 using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Chat.Theming;
@@ -291,6 +292,49 @@ namespace AIchatREVIT.UiSnapshot
                     return Renderer.RenderWindow(window, scale, file);
                 }
             });
+            // Lượt 3 của đợt nâng cấp (bước gộp G3): nút "Lịch sử" (N7) trên thanh trên cùng, thanh gợi ý / làm lại / đính kèm bảng
+            // (N8) ngay trên ô nhập. Bảng của nút "Lịch sử" là Popup (cửa sổ riêng) nên không có trong ảnh khung chat.
+            yield return new Scene("09-goi-y-va-lich-su", "Khung chat trống của một file: nút Lịch sử, gợi ý câu lệnh mẫu theo mô hình, nút Đính kèm bảng", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false, withRound3: true))
+                {
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        Require(chat.ViewModel.ShowPromptSuggestions, "prompt suggestions not shown");
+                    });
+                }
+            });
+
+            yield return new Scene("10-lam-lai-cau-truoc", "Sau một lượt đã vẽ: bấm Làm lại câu trước, câu cũ điền lại vào ô nhập kèm nhắc bấm Ctrl+Z", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false, withRound3: true))
+                {
+                    chat.Backend.Enqueue(ScriptedBackend.GridTurn);
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        chat.SendAndWait(SampleText.AskGrid);
+                        chat.Tracker!.OnTransactions(ModelChangeKind.Committed, new[] { ToolNames.TransactionPrefix + ToolNames.CreateGrids });
+                        chat.ViewModel.RedoLastCommand.Execute(null);
+                        Require(chat.ViewModel.HasPromptNotice, "undo hint not shown");
+                    });
+                }
+            });
+
+            yield return new Scene("11-xem-truoc-bang", "Đính kèm bảng CSV toạ độ cột: xem trước rồi mới Chèn vào ô nhập", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false, withRound3: true))
+                {
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        chat.ViewModel.InputText = "Đặt cột ở Level 1 theo bảng toạ độ (mm) đính kèm bên dưới:";
+                        chat.ViewModel.AttachTableCommand.Execute(null);
+                        Require(Renderer.PumpUntil(() => chat.ViewModel.HasPendingTable, StepTimeout), "table preview not shown: " + chat.ViewModel.PromptNotice);
+                    });
+                }
+            });
         }
 
         private static SkillsPanelViewModel NewSkillsPanel(SkillSandbox sandbox, CapturingSkillDialogs dialogs) =>
@@ -314,6 +358,7 @@ namespace AIchatREVIT.UiSnapshot
         private sealed class ChatSetup : IDisposable
         {
             private SkillSandbox? _sandbox;
+            private string? _dataDirectory;
 
             private ChatSetup(ScriptedBackend backend, ChatViewModel viewModel, ChatPane page, CapturingPrompts prompts, CapturingSkillDialogs dialogs)
             {
@@ -334,7 +379,7 @@ namespace AIchatREVIT.UiSnapshot
 
             public CapturingSkillDialogs Dialogs { get; }
 
-            public static ChatSetup Create(ThemeKind theme, bool loggedIn, bool withSkills)
+            public static ChatSetup Create(ThemeKind theme, bool loggedIn, bool withSkills, bool withRound3 = false)
             {
                 var backend = new ScriptedBackend();
                 var prompts = new CapturingPrompts();
@@ -347,9 +392,36 @@ namespace AIchatREVIT.UiSnapshot
                     viewModel.AttachSkills(NewSkillsPanel(sandbox, dialogs));
                 }
 
+                PromptModelTracker? tracker = null;
+                string? dataDirectory = null;
+                if (withRound3)
+                {
+                    // Như ChatPaneHost: gắn phần gợi ý (PromptHost.Attach) rồi lịch sử (HistoryHost.Attach); file dự án mẫu chưa có
+                    // lịch sử, thư mục dữ liệu tạm (xoá khi xong). Hộp chọn file trả bảng CSV mẫu.
+                    dataDirectory = Path.Combine(Path.GetTempPath(), "aichatrevit-ui-data-" + Guid.NewGuid().ToString("N"));
+                    Directory.CreateDirectory(dataDirectory);
+                    string table = Path.Combine(dataDirectory, "toa-do-cot.csv");
+                    File.WriteAllText(table, SampleText.ColumnTableCsv, new UTF8Encoding(true));
+                    tracker = new PromptModelTracker(ToolNames.TransactionPrefix);
+                    tracker.SetSnapshot(PromptModelSnapshot.FromCounts(0, 0, new[] { "Level 1", "Level 2" }));
+                    viewModel.AttachPromptTools(tracker, new SampleTablePicker(table));
+                    var history = new ChatHistoryController(new ChatHistoryStore(dataDirectory), new MemoryChatHistorySettings(true), null);
+                    viewModel.AttachHistory(history);
+                    history.ActivateDocument(ProjectIdentity.From(new DocumentFacts
+                    {
+                        RuntimeKey = "doc:1",
+                        PathName = @"D:\DuAn\NhaPho.rvt",
+                        CreationGuid = "6f1c2a3b-0000-4000-8000-000000000001",
+                        Title = "NhaPho",
+                    }));
+                }
+
                 var page = new ChatPane(viewModel, new ThemeState(theme));
-                return new ChatSetup(backend, viewModel, page, prompts, dialogs) { _sandbox = sandbox };
+                return new ChatSetup(backend, viewModel, page, prompts, dialogs) { _sandbox = sandbox, Tracker = tracker, _dataDirectory = dataDirectory };
             }
+
+            /// <summary>Tình trạng mô hình và số bước Ctrl+Z (cảnh lượt 3), null ở cảnh khác.</summary>
+            public PromptModelTracker? Tracker { get; private set; }
 
             /// <summary>Chờ dòng tài khoản kiểm xong (khung chat tự kiểm khi hiện lên lần đầu).</summary>
             public void WaitAccount()
@@ -371,6 +443,16 @@ namespace AIchatREVIT.UiSnapshot
                 Page.Dispose();
                 Renderer.Settle();
                 _sandbox?.Dispose();
+                if (_dataDirectory != null)
+                {
+                    try
+                    {
+                        Directory.Delete(_dataDirectory, true);
+                    }
+                    catch (IOException)
+                    {
+                    }
+                }
             }
         }
 

@@ -343,11 +343,28 @@ namespace AIchatREVIT.Tests.Chat.History
         [Fact]
         public async Task SaveFailure_IsReportedOnce_AndTheChatKeepsWorking()
         {
-            HistoryChat revit = Open();
+            // Dispatcher xếp hàng như WPF (BeginInvoke): việc ghi lịch sử chạy sau sự kiện CollectionChanged. Với dispatcher chạy
+            // ngay, câu báo "không lưu được" sẽ thêm vào danh sách tin ngay trong sự kiện đó, mà từ đợt N8 danh sách có hai nơi
+            // nghe (lịch sử và phần gợi ý) nên ObservableCollection ném "Cannot change ObservableCollection during a
+            // CollectionChanged event" (bước gộp G3). Add-in thật luôn dùng WpfUiDispatcher (BeginInvoke).
+            var dispatcher = new QueuedUiDispatcher();
+            HistoryChat revit = Open(with: new Abstractions { Dispatcher = dispatcher });
             File.WriteAllText(Path.Combine(_temp.Path, ChatHistoryStore.FolderName), "không phải thư mục");
             revit.History.ActivateDocument(_a);
-            await revit.SayAsync("1");
-            await revit.SayAsync("2");
+            dispatcher.Pump();
+            foreach (string text in new[] { "1", "2" })
+            {
+                revit.Chat.InputText = text;
+                revit.Chat.Send();
+                dispatcher.Pump();
+                await revit.Chat.CurrentTurn;
+                for (int i = 0; i < 5; i++)
+                {
+                    dispatcher.Pump();
+                }
+
+                Assert.False(revit.Chat.IsRunning);
+            }
 
             Assert.Single(revit.Shown, t => t == "S:" + ChatTexts.HistorySaveFailed);
             Assert.Contains("A:Đã nghe: 2", revit.Shown);

@@ -18,6 +18,10 @@ namespace AIchatREVIT.UiSnapshot
     {
         public const string AskGrid = "Vẽ lưới trục 5 x 4, bước 6 m";
 
+        /// <summary>Bảng toạ độ cột kiểu Việt Nam (chấm phẩy, dấu phẩy thập phân) cho cảnh "xem trước bảng" (lượt 3, N8).</summary>
+        public const string ColumnTableCsv =
+            "Tên;X (mm);Y (mm)\r\nC1;0;0\r\nC2;6000;0\r\nC3;12000;0\r\nC4;0;6000\r\nC5;6000;6000\r\nC6;12000;6000,5\r\n";
+
         public const string AnswerGrid =
             "Đã vẽ xong lưới trục **5 x 4**, bước **6.000 mm** theo cả hai phương.\n\n"
             + "## Kết quả\n\n"
@@ -91,6 +95,19 @@ namespace AIchatREVIT.UiSnapshot
     }
 
     /// <summary>Tài khoản giả: trả đúng dòng trạng thái mà bộ đọc <c>claude auth status</c> của add-in tạo ra.</summary>
+    /// <summary>Hộp chọn file bảng giả: luôn trả file CSV mẫu (không mở hộp thoại của Windows).</summary>
+    internal sealed class SampleTablePicker : ITablePicker
+    {
+        private readonly string _path;
+
+        public SampleTablePicker(string path)
+        {
+            _path = path;
+        }
+
+        public string? PickTableFile() => _path;
+    }
+
     internal sealed class SampleAccount : IAccountService
     {
         private readonly AccountStatus _status;
