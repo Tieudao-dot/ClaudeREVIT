@@ -128,3 +128,54 @@ jobs:
           path: out/_kiem-tra/pdf/
           if-no-files-found: ignore
           retention-days: 14
+
+      # Ảnh giao diện: vẽ các control WPF thật của khung chat (dữ liệu mẫu, không Revit, không Claude) ra PNG ở giao diện sáng /
+      # tối, cỡ 100% / 150%, kèm index.html, để chủ dự án xem trước khi thử trên Revit thật. Chỉ để xem, không chặn CI.
+      # Chạy cả khi bước test trước đó đỏ (ảnh chỉ cần build được), để một test chập chờn không làm mất ảnh.
+      - name: Chụp ảnh giao diện khung chat
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = Join-Path $PWD 'out/_kiem-tra/ui'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          dotnet build tests/AIchatREVIT.UiSnapshot/AIchatREVIT.UiSnapshot.csproj -c Release -nologo
+          if ($LASTEXITCODE -ne 0) { throw 'UI snapshot build failed' }
+          $exe = Join-Path $PWD 'tests/AIchatREVIT.UiSnapshot/bin/Release/net8.0-windows/AIchatREVIT.UiSnapshot.exe'
+          & $exe --out $outDir
+          $code = $LASTEXITCODE
+          $count = @(Get-ChildItem -Path $outDir -Filter '*.png').Count
+          Write-Host "== UI snapshot exit=$code images=$count"
+          # In ảnh 100% và index.html ra log dạng base64 (máy lưu artifact không tới được từ phiên cloud, log thì đọc được):
+          # mỗi file mở bằng =====UIFILE <tên> <số byte> <sha256>=====, base64 chia dòng 4000 ký tự, đóng bằng =====UIEND <tên>=====.
+          $files = @(Get-ChildItem -Path $outDir -Filter '*-100.png' | Sort-Object Name)
+          $index = Join-Path $outDir 'index.html'
+          if (Test-Path $index) { $files += Get-Item $index }
+          $base64Bytes = [long](($files | Measure-Object -Property Length -Sum).Sum * 4 / 3)
+          if ($base64Bytes -gt 6MB) {
+            $kept = @($files | Where-Object { $_.Extension -ne '.png' -or $_.Name -match '^(01|03|04|05)-' })
+            $dropped = @($files | Where-Object { $kept -notcontains $_ } | ForEach-Object { $_.Name })
+            Write-Host "== UI log export: base64 $base64Bytes bytes > 6 MB, dropped: $($dropped -join ', ')"
+            $files = $kept
+          }
+          foreach ($file in $files) {
+            $bytes = [System.IO.File]::ReadAllBytes($file.FullName)
+            $sha = (Get-FileHash -Path $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $text = [System.Convert]::ToBase64String($bytes)
+            Write-Host "=====UIFILE $($file.Name) $($bytes.Length) $sha====="
+            for ($i = 0; $i -lt $text.Length; $i += 4000) { Write-Host $text.Substring($i, [Math]::Min(4000, $text.Length - $i)) }
+            Write-Host "=====UIEND $($file.Name)====="
+          }
+          Write-Host "== UI log export: files=$($files.Count)"
+          if ($code -ne 0) { throw "UI snapshot failed (exit $code)" }
+
+      - name: Lưu ảnh giao diện
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIchatREVIT-ui-${{ github.sha }}
+          path: out/_kiem-tra/ui/
+          if-no-files-found: ignore
+          retention-days: 14

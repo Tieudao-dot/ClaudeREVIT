@@ -201,7 +201,7 @@
         </Setter>
     </Style>
 
-    <Style x:Key="CR.ScrollThumb" TargetType="{x:Type Thumb}">
+    <Style x:Key="CR.ScrollThumbStyle" TargetType="{x:Type Thumb}">
         <Setter Property="OverridesDefaultStyle" Value="True" />
         <Setter Property="Focusable" Value="False" />
         <Setter Property="IsTabStop" Value="False" />
@@ -232,7 +232,7 @@
                     <RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource CR.ScrollPageButton}" />
                 </Track.IncreaseRepeatButton>
                 <Track.Thumb>
-                    <Thumb Style="{StaticResource CR.ScrollThumb}" />
+                    <Thumb Style="{StaticResource CR.ScrollThumbStyle}" />
                 </Track.Thumb>
             </Track>
         </Border>
@@ -248,7 +248,7 @@
                     <RepeatButton Command="ScrollBar.PageRightCommand" Style="{StaticResource CR.ScrollPageButton}" />
                 </Track.IncreaseRepeatButton>
                 <Track.Thumb>
-                    <Thumb Style="{StaticResource CR.ScrollThumb}" />
+                    <Thumb Style="{StaticResource CR.ScrollThumbStyle}" />
                 </Track.Thumb>
             </Track>
         </Border>

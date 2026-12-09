@@ -46,6 +46,7 @@ docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist
 src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin)
 tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6)
 tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch bản, tình huống lỗi, Skill vẽ qua đường thật
+tests/AIchatREVIT.UiSnapshot/ vẽ ảnh PNG giao diện khung chat ngoài Revit (bước ảnh giao diện, chỉ CI chạy)
 ```
 
 ## Điểm chủ dự án đã chốt
@@ -694,6 +695,12 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `build.ps1` chép mọi checklist mà `checklist-gd7.md` nhắc tới (`HUONG-DAN-THU-GD1.md` … `-GD6.md`;
   `KiemLaiGd7Tests` báo lỗi nếu thiếu). Test junction của Skill vẽ chạy trên Windows ở cả ba nền và bắt buộc tạo được
   junction. Thông báo "chạy xong muộn" ghi giờ, để khung chat không gộp hai lệnh khác nhau.
+- Ảnh giao diện (09/12/2026, chi tiết `docs/ban-giao/anh-giao-dien.md`): `tests/AIchatREVIT.UiSnapshot` (ngoài solution,
+  như PdfProbe) dựng các control WPF thật của `src/AIchatREVIT.Chat` với dữ liệu mẫu (bên trả lời, tài khoản, hộp thoại giả;
+  không chạy Claude, không cần Revit) và vẽ ra PNG bằng `RenderTargetBitmap`, sáng / tối, 100% / 150%, kèm `index.html`.
+  Bước CI "Chụp ảnh giao diện khung chat" chạy bản net8.0-windows, không làm đỏ CI, lưu artifact `AIchatREVIT-ui-<commit>`;
+  `tests/AIchatREVIT.Tests/UiSnapshotTests.cs` kiểm bước đó và giữ chương trình ngoài solution, bộ cài. Không commit ảnh.
+  Khoá `x:Key` trong XAML không được trùng khoá theme (từng làm thanh cuộn ném lỗi khi vẽ): `Chat/ThemeKeyCollisionTests.cs`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

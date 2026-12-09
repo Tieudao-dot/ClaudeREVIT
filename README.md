@@ -66,6 +66,7 @@ tests/AIchatREVIT.Tests/          test phần không phụ thuộc Revit
 tests/AIchatREVIT.FakeClaude/     chương trình giả claude.exe cho test (không đóng gói)
 tests/AIchatREVIT.LoopbackProbe/  chương trình thăm dò cổng 127.0.0.1 (giai đoạn 0)
 tests/AIchatREVIT.PdfProbe/       chương trình thăm dò tạo PDF của Skill vẽ trên Windows (giai đoạn 5, chỉ CI chạy)
+tests/AIchatREVIT.UiSnapshot/     chương trình vẽ ảnh PNG giao diện khung chat để xem ngoài Revit (chỉ CI chạy)
 build/Revit.props, Revit.targets  đời Revit → nền build → phiên bản gói Revit API (một chỗ duy nhất)
 build.ps1                         build bốn đời + test + xếp bản add-in vào out/ (Windows)
 installer/                        bộ cài Inno Setup (giai đoạn 6): AIchatREVIT.iss, Vietnamese.isl, HuongDan.txt, check-package.ps1
@@ -169,6 +170,10 @@ trong lúc chờ, chạy lại một lần chạy cũ bằng nút **Re-run jobs*
 
 `tests/AIchatREVIT.LoopbackProbe/run-as-standard-user.ps1` tạo rồi xoá một tài khoản Windows tạm, nên chỉ chạy trên máy
 CI của GitHub và khi có cờ `-CreateTemporaryUser`; chạy ở máy khác nó từ chối, không tạo gì.
+
+Bước "Chụp ảnh giao diện khung chat" chạy `tests/AIchatREVIT.UiSnapshot`: vẽ các control WPF thật của khung chat (dữ
+liệu mẫu, không Revit, không Claude) ra PNG, sáng / tối, 100% / 150%, kèm `index.html`; lưu thành artifact
+`AIchatREVIT-ui-<commit>`. Không làm đỏ CI. Ảnh chưa phải Revit thật; chi tiết ở `docs/ban-giao/anh-giao-dien.md`.
 
 ## Thử trên Revit
 

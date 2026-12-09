@@ -1,0 +1,421 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Text;
+using System.Threading;
+using AIchatREVIT.Agent;
+using AIchatREVIT.Chat;
+using AIchatREVIT.Chat.Mvvm;
+using AIchatREVIT.Chat.Safety;
+using AIchatREVIT.Chat.Theming;
+using AIchatREVIT.Chat.ViewModels;
+using AIchatREVIT.Chat.Views;
+using AIchatREVIT.Skills;
+using AIchatREVIT.Tools.Core;
+
+namespace AIchatREVIT.UiSnapshot
+{
+    /// <summary>
+    /// Chụp ảnh giao diện AIchatREVIT ngoài Revit. Tham số: --out &lt;thư mục&gt; (ghi các file PNG, index.html và
+    /// ui-snapshot-&lt;nền&gt;.txt). Mỗi cảnh vẽ ở giao diện sáng và tối, cỡ 100% (96 DPI) và 150% (144 DPI). Mã thoát 0 khi mọi
+    /// ảnh vẽ được và không trơn, 1 khi có ảnh lỗi, 3 khi quá hạn. Chữ in ra log là ASCII để log CI đọc được.
+    /// </summary>
+    internal static class Program
+    {
+        /// <summary>Bề rộng khung chat trong ảnh (px logic): cỡ một bảng dock cạnh Revit.</summary>
+        private const double PaneWidth = 380;
+
+        private const double PaneMinHeight = 560;
+        private const double PaneMaxHeight = 1100;
+
+        private static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(20);
+        private static readonly TimeSpan WholeRunTimeout = TimeSpan.FromMinutes(6);
+        private static readonly double[] Scales = { 1.0, 1.5 };
+        private static readonly StringBuilder Report = new StringBuilder();
+        private static readonly object ReportLock = new object();
+        private static string _reportFile = string.Empty;
+
+        [STAThread]
+        private static int Main(string[] args)
+        {
+            string outDir = Path.Combine(Path.GetTempPath(), "aichatrevit-ui-" + Guid.NewGuid().ToString("N"));
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "--out")
+                {
+                    outDir = args[i + 1];
+                }
+            }
+
+            Directory.CreateDirectory(outDir);
+            string tag = Environment.Version.Major >= 5 ? "net" + Environment.Version.Major : "net48";
+            _reportFile = Path.Combine(outDir, "ui-snapshot-" + tag + ".txt");
+            Log("AIchatREVIT UI snapshot");
+            Log("utc=" + DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
+            Log("framework=" + System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription);
+            Log("os=" + Environment.OSVersion.VersionString);
+            StartWatchdog();
+
+            var results = new List<(Scene Scene, ThemeKind Theme, double Scale, Shot? Shot, string? Error)>();
+            foreach (Scene scene in Scenes())
+            {
+                foreach (ThemeKind theme in new[] { ThemeKind.Light, ThemeKind.Dark })
+                {
+                    foreach (double scale in Scales)
+                    {
+                        string file = Path.Combine(outDir, FileName(scene, theme, scale));
+                        try
+                        {
+                            Shot shot = scene.Shoot(theme, scale, file);
+                            results.Add((scene, theme, scale, shot, null));
+                            Log("shot=" + shot.File + " size=" + shot.PixelWidth + "x" + shot.PixelHeight + " colors=" + shot.Colors
+                                + " transparent=" + shot.TransparentPercent.ToString("0.0", CultureInfo.InvariantCulture) + "%"
+                                + (shot.LooksBlank ? " BLANK" : string.Empty));
+                        }
+                        catch (Exception ex)
+                        {
+                            string error = ex.GetType().Name + ": " + Ascii(ex.Message);
+                            results.Add((scene, theme, scale, null, error));
+                            Log("failed=" + Path.GetFileName(file) + " error=" + error);
+                            if (ex.InnerException != null)
+                            {
+                                Log("inner=" + ex.InnerException.GetType().Name + ": " + Ascii(ex.InnerException.Message));
+                            }
+
+                            Log("stack=" + Ascii((ex.StackTrace ?? string.Empty).Replace("\r", string.Empty).Replace("\n", " | ")));
+                        }
+                    }
+                }
+            }
+
+            WriteIndex(outDir, results);
+            int images = results.Count(r => r.Shot != null);
+            int blank = results.Count(r => r.Shot != null && r.Shot.LooksBlank);
+            int failed = results.Count(r => r.Shot == null);
+            Log("images=" + images + " blank=" + blank + " failed=" + failed);
+            int exit = failed == 0 && blank == 0 ? 0 : 1;
+            Log("exit=" + exit);
+            return exit;
+        }
+
+        /// <summary>Ghi một dòng vào log (màn hình và file).</summary>
+        public static void Log(string line)
+        {
+            lock (ReportLock)
+            {
+                Console.WriteLine(line);
+                Report.AppendLine(line);
+                if (_reportFile.Length > 0)
+                {
+                    File.WriteAllText(_reportFile, Report.ToString(), new UTF8Encoding(false));
+                }
+            }
+        }
+
+        public static string Ascii(string text)
+        {
+            var builder = new StringBuilder();
+            foreach (char c in (text ?? string.Empty).Normalize(NormalizationForm.FormD))
+            {
+                if (c < 128)
+                {
+                    builder.Append(c);
+                }
+                else if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                {
+                    builder.Append(c == 'đ' ? 'd' : c == 'Đ' ? 'D' : '?');
+                }
+            }
+
+            return builder.ToString();
+        }
+
+        private static string FileName(Scene scene, ThemeKind theme, double scale) =>
+            scene.Id + "-" + (theme == ThemeKind.Light ? "sang" : "toi") + "-" + ((int)Math.Round(scale * 100)).ToString(CultureInfo.InvariantCulture) + ".png";
+
+        /// <summary>Lưới cuối: một cảnh treo thì vẫn ghi log và thoát, không giữ máy CI tới hết hạn của bước.</summary>
+        private static void StartWatchdog()
+        {
+            var thread = new Thread(() =>
+            {
+                Thread.Sleep(WholeRunTimeout);
+                Log("timeout=whole run over " + WholeRunTimeout.TotalMinutes + " min");
+                Log("exit=3");
+                Environment.Exit(3);
+            })
+            {
+                IsBackground = true,
+            };
+            thread.Start();
+        }
+
+        // ---------------- các cảnh ----------------
+
+        private sealed class Scene
+        {
+            public Scene(string id, string caption, Func<ThemeKind, double, string, Shot> shoot)
+            {
+                Id = id;
+                Caption = caption;
+                Shoot = shoot;
+            }
+
+            public string Id { get; }
+
+            public string Caption { get; }
+
+            public Func<ThemeKind, double, string, Shot> Shoot { get; }
+        }
+
+        private static IEnumerable<Scene> Scenes()
+        {
+            yield return new Scene("01-khung-chat", "Khung chat đang trò chuyện: câu hỏi, câu trả lời có markdown, báo dùng skill, một lỗi", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
+                {
+                    chat.Backend.Enqueue(ScriptedBackend.GridTurn);
+                    chat.Backend.Enqueue(ScriptedBackend.ErrorTurn);
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        chat.SendAndWait(SampleText.AskGrid);
+                        chat.SendAndWait(SampleText.AskRename);
+                    });
+                }
+            });
+
+            yield return new Scene("02-khung-chat-dang-chay", "Khung chat khi Claude đang chạy lệnh: dòng trạng thái báo lệnh, nút Dừng", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
+                {
+                    chat.Backend.Enqueue(ScriptedBackend.GridTurn);
+                    chat.Backend.Enqueue(ScriptedBackend.RunningTurn);
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        chat.SendAndWait(SampleText.AskGrid);
+                        chat.ViewModel.InputText = SampleText.AskLevel;
+                        chat.ViewModel.Send();
+                        string using_ = AgentTexts.StatusUsingTool(SampleText.ToolName(ToolNames.CreateLevel));
+                        Require(Renderer.PumpUntil(() => chat.ViewModel.StatusText == using_, StepTimeout), "running turn did not reach tool status");
+                    });
+                }
+            });
+
+            yield return new Scene("03-chua-dang-nhap", "Khung chat trống, Claude Code chưa đăng nhập: dòng tài khoản và nút Đăng nhập / Đăng xuất", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: false, withSkills: false))
+                {
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, chat.WaitAccount);
+                }
+            });
+
+            yield return new Scene("04-lan-chay-dau", "Màn hình lần chạy đầu phủ lên khung chat", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
+                {
+                    var step = new FirstRunStep(
+                        FirstRunTexts.PrivacyStepId,
+                        FirstRunTexts.PrivacyVersion,
+                        FirstRunTexts.PrivacyTitle,
+                        FirstRunTexts.PrivacyParagraphs(@"C:\Users\ten-ban\AppData\Local\AIchatREVIT\logs", SafetyLimits.ConfirmAboveElementCount),
+                        FirstRunTexts.PrivacyAccept,
+                        FirstRunTexts.PrivacyAcceptToolTip);
+                    var state = new FirstRunState(new[] { step }, new MemoryFirstRunStore());
+                    using (FirstRunPanel panel = FirstRunPanel.Attach(chat.Page, new FirstRunViewModel(state)))
+                    {
+                        return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, chat.WaitAccount);
+                    }
+                }
+            });
+
+            yield return new Scene("05-skill-ve", "Mục Skill vẽ: ba nhãn Default / You / Admin, thẻ Admin vừa thêm skill, Mở bằng, đang tạo PDF", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: true))
+                {
+                    SkillsPanelViewModel skills = chat.ViewModel.Skills!;
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        skills.SelectedOpenWith = skills.OpenWithOptions.Single(o => o.Kind == SkillOpenWith.Pdf);
+                        chat.ViewModel.IsSkillsPanelOpen = true;
+                        Renderer.Settle();
+                        skills.Items.Single(i => i.Name == "luoi-truc-va-tang").OpenCommand.Execute(null);
+                        Require(Renderer.PumpUntil(() => skills.IsMakingPdf, StepTimeout), "pdf progress not shown: " + string.Join(" / ", chat.Dialogs.Messages));
+                    });
+                }
+            });
+
+            yield return new Scene("06-skill-xem", "Cửa sổ xem một skill Default (bấm Xem trong mục Skill vẽ)", (theme, scale, file) =>
+            {
+                using (var sandbox = new SkillSandbox())
+                {
+                    var dialogs = new CapturingSkillDialogs();
+                    using (SkillsPanelViewModel skills = NewSkillsPanel(sandbox, dialogs))
+                    {
+                        skills.Items.Single(i => i.Name == "luoi-truc-va-tang" && i.Entry.Label == SkillLabel.Default).ViewCommand.Execute(null);
+                        SkillEditorRequest request = dialogs.LastEditor ?? throw new InvalidOperationException("view did not open the editor");
+                        var window = new SkillEditorWindow(new SkillEditorViewModel(request), new ThemeState(theme));
+                        return Renderer.RenderWindow(window, scale, file);
+                    }
+                }
+            });
+
+            yield return new Scene("07-hop-xac-nhan-xoa-skill", "Hộp xác nhận xoá một skill You (cửa sổ WPF của add-in)", (theme, scale, file) =>
+            {
+                using (var sandbox = new SkillSandbox())
+                {
+                    var dialogs = new CapturingSkillDialogs();
+                    using (SkillsPanelViewModel skills = NewSkillsPanel(sandbox, dialogs))
+                    {
+                        skills.Items.Single(i => i.Name == "cot-vuong-400").DeleteCommand.Execute(null);
+                        var asked = dialogs.LastConfirm ?? throw new InvalidOperationException("delete did not ask");
+                        var window = new ConfirmWindow(asked.Title, asked.Message, asked.Confirm, asked.Cancel, new ThemeState(theme));
+                        return Renderer.RenderWindow(window, scale, file);
+                    }
+                }
+            });
+
+            yield return new Scene("08-hop-xac-nhan-dang-xuat", "Hộp xác nhận đăng xuất Claude Code", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
+                {
+                    chat.ViewModel.EnsureAccountChecked();
+                    chat.WaitAccount();
+                    chat.ViewModel.LogoutCommand.Execute(null);
+                    var asked = chat.Prompts.Last ?? throw new InvalidOperationException("logout did not ask");
+                    var window = new ConfirmWindow(asked.Title, asked.Message, asked.Confirm, asked.Cancel, new ThemeState(theme));
+                    return Renderer.RenderWindow(window, scale, file);
+                }
+            });
+        }
+
+        private static SkillsPanelViewModel NewSkillsPanel(SkillSandbox sandbox, CapturingSkillDialogs dialogs) =>
+            new SkillsPanelViewModel(
+                sandbox.Library,
+                new WpfUiDispatcher(System.Windows.Threading.Dispatcher.CurrentDispatcher),
+                dialogs,
+                new SampleOpener(),
+                new PendingPdfRenderer(),
+                pdfTimeout: TimeSpan.FromHours(1));
+
+        private static void Require(bool condition, string message)
+        {
+            if (!condition)
+            {
+                throw new InvalidOperationException(message);
+            }
+        }
+
+        /// <summary>Khung chat thật (ChatPane + ChatViewModel) với bên trả lời và tài khoản giả.</summary>
+        private sealed class ChatSetup : IDisposable
+        {
+            private SkillSandbox? _sandbox;
+
+            private ChatSetup(ScriptedBackend backend, ChatViewModel viewModel, ChatPane page, CapturingPrompts prompts, CapturingSkillDialogs dialogs)
+            {
+                Backend = backend;
+                ViewModel = viewModel;
+                Page = page;
+                Prompts = prompts;
+                Dialogs = dialogs;
+            }
+
+            public ScriptedBackend Backend { get; }
+
+            public ChatViewModel ViewModel { get; }
+
+            public ChatPane Page { get; }
+
+            public CapturingPrompts Prompts { get; }
+
+            public CapturingSkillDialogs Dialogs { get; }
+
+            public static ChatSetup Create(ThemeKind theme, bool loggedIn, bool withSkills)
+            {
+                var backend = new ScriptedBackend();
+                var prompts = new CapturingPrompts();
+                var dialogs = new CapturingSkillDialogs();
+                var viewModel = new ChatViewModel(backend, new WpfUiDispatcher(System.Windows.Threading.Dispatcher.CurrentDispatcher), new SampleAccount(loggedIn), prompts);
+                SkillSandbox? sandbox = null;
+                if (withSkills)
+                {
+                    sandbox = new SkillSandbox();
+                    viewModel.AttachSkills(NewSkillsPanel(sandbox, dialogs));
+                }
+
+                var page = new ChatPane(viewModel, new ThemeState(theme));
+                return new ChatSetup(backend, viewModel, page, prompts, dialogs) { _sandbox = sandbox };
+            }
+
+            /// <summary>Chờ dòng tài khoản kiểm xong (khung chat tự kiểm khi hiện lên lần đầu).</summary>
+            public void WaitAccount()
+            {
+                Require(
+                    Renderer.PumpUntil(() => !ViewModel.IsAccountBusy && ViewModel.AccountText != AgentTexts.AccountChecking, StepTimeout),
+                    "account check did not finish");
+            }
+
+            public void SendAndWait(string text)
+            {
+                ViewModel.InputText = text;
+                ViewModel.Send();
+                Require(Renderer.PumpUntil(() => !ViewModel.IsRunning, StepTimeout), "turn did not finish");
+            }
+
+            public void Dispose()
+            {
+                Page.Dispose();
+                Renderer.Settle();
+                _sandbox?.Dispose();
+            }
+        }
+
+        // ---------------- trang xem nhanh ----------------
+
+        private static void WriteIndex(string outDir, List<(Scene Scene, ThemeKind Theme, double Scale, Shot? Shot, string? Error)> results)
+        {
+            var html = new StringBuilder();
+            html.AppendLine("<!DOCTYPE html>");
+            html.AppendLine("<html lang=\"vi\"><head><meta charset=\"utf-8\">");
+            html.AppendLine("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">");
+            html.AppendLine("<title>AIchatREVIT - ảnh giao diện</title>");
+            html.AppendLine("<style>body{font-family:'Segoe UI',system-ui,sans-serif;margin:12px;background:#ddd;color:#222}"
+                + "h1{font-size:20px}h2{font-size:16px;margin:24px 0 8px}figure{display:inline-block;vertical-align:top;margin:0 12px 12px 0}"
+                + "figcaption{font-size:13px;margin-bottom:4px}img{max-width:100%;border:1px solid #888}.loi{color:#b00}</style>");
+            html.AppendLine("</head><body>");
+            html.AppendLine("<h1>AIchatREVIT - ảnh giao diện (chưa phải Revit thật)</h1>");
+            html.AppendLine("<p>Các control WPF thật của add-in, dữ liệu mẫu, vẽ ngoài Revit trên máy CI Windows. Mỗi cảnh có giao diện sáng, tối, cỡ 100% và 150%. "
+                + "Ảnh hộp thoại không có thanh tiêu đề của Windows.</p>");
+            html.AppendLine("<p>Tạo lúc " + WebUtility.HtmlEncode(DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)) + " UTC.</p>");
+            foreach (IGrouping<Scene, (Scene Scene, ThemeKind Theme, double Scale, Shot? Shot, string? Error)> group in results.GroupBy(r => r.Scene))
+            {
+                html.AppendLine("<h2>" + WebUtility.HtmlEncode(group.Key.Id + ": " + group.Key.Caption) + "</h2>");
+                foreach (var r in group)
+                {
+                    string label = (r.Theme == ThemeKind.Light ? "Sáng" : "Tối") + ", " + ((int)Math.Round(r.Scale * 100)).ToString(CultureInfo.InvariantCulture) + "%";
+                    html.Append("<figure><figcaption>" + WebUtility.HtmlEncode(label) + "</figcaption>");
+                    if (r.Shot != null)
+                    {
+                        // Ảnh 150% hiện bằng đúng cỡ logic (chia 1,5) để so với ảnh 100%; bấm vào để xem cỡ thật.
+                        double shown = r.Shot.PixelWidth / r.Scale;
+                        string name = WebUtility.HtmlEncode(r.Shot.File);
+                        html.Append("<a href=\"" + name + "\"><img src=\"" + name + "\" width=\"" + ((int)shown).ToString(CultureInfo.InvariantCulture) + "\" alt=\"" + name + "\"></a>");
+                    }
+                    else
+                    {
+                        html.Append("<p class=\"loi\">Không vẽ được: " + WebUtility.HtmlEncode(r.Error ?? string.Empty) + "</p>");
+                    }
+
+                    html.AppendLine("</figure>");
+                }
+            }
+
+            html.AppendLine("</body></html>");
+            File.WriteAllText(Path.Combine(outDir, "index.html"), html.ToString(), new UTF8Encoding(false));
+        }
+    }
+}

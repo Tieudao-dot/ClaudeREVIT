@@ -57,6 +57,8 @@ Chi tiết: `docs/ban-giao/gd6.md`; kết quả test giai đoạn 6: `docs/ban-g
    `docs/checklist-gd7.md`.
 4. Nghiệm thu tự động (giai đoạn 7, `tests/AIchatREVIT.Tests/NghiemThu/`): 8 kịch bản của kế hoạch, sáu tình huống lỗi và
    Skill vẽ chạy qua đường thật, chỉ Revit và Claude là bản giả.
+5. Ảnh giao diện (xem trước, chưa phải Revit thật): CI vẽ khung chat ra PNG, artifact `AIchatREVIT-ui-<commit>`
+   (`tests/AIchatREVIT.UiSnapshot`, bàn giao `docs/ban-giao/anh-giao-dien.md`).
 
 ## Tài liệu
 
