@@ -12,7 +12,7 @@ thật, chưa nối máy chủ Google thật.*
 | Thử phá (16 test mới), test lối tắt chạy cả ba nền | xong |
 | Cấy lỗi: 24 chỗ ở máy chủ, 32 chỗ ở add-in | xong; 4 chỗ sống sót ở máy chủ → thêm 3 test; chỗ còn sống sót đều là lớp phòng thủ trùng (mục "Cấy lỗi") |
 | Sửa lỗi, chạy lại đủ test, build bốn đời | xong |
-| CI | xem mục "CI" |
+| CI | xanh lần đầu, lần chạy `48345326272` trên `e3578c7` (mục "CI") |
 
 ## Đã kiểm gì
 
@@ -112,7 +112,13 @@ Máy cloud: .NET SDK 10.0.405, Node 22; net48 và net8.0 chỉ biên dịch đư
 
 ## CI
 
-Chờ điền sau khi đẩy (đọc bằng `gh api`).
+Đọc bằng `gh api` (không đăng nhập thêm). Một lần chạy, không phải sửa theo CI:
+
+| Lần chạy | Commit | Kết quả | Ghi chú |
+| --- | --- | --- | --- |
+| `48345326272` | `e3578c7` | **xanh** | Node 139/139; .NET net48 1259/1259, net8.0 1259/1259, net10.0 1259/1259 (test lối tắt `skills-admin` chạy thật bằng junction ở cả ba nền); build bốn đời; bộ cài `AIchatREVIT-Setup-0.0.1.exe` đóng gói được, thử cài `RESULT: all checks passed.`; chụp ảnh giao diện `exit=0`, 32 ảnh |
+
+Commit bàn giao này chỉ sửa tài liệu nên CI không chạy lại (`paths-ignore`); kết quả trên là của commit mã cuối `e3578c7`.
 
 ## Con số chờ chủ dự án duyệt
 
