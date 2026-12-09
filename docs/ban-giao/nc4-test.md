@@ -10,7 +10,7 @@ trên nhánh khác; bước này chỉ sửa file của N4.
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
 | Nhận việc, đọc kế hoạch, bàn giao N4, G2; chạy lại test gốc | `a8fcecf` | 1564/1564 (net10.0) |
-| Rà mã, thử lách, cấy lỗi, sửa 3 lỗi, 12 test mới, checklist, bàn giao | `<mã>` (**commit mã cuối**, xem `git log`) | 1576/1576 (net10.0); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
+| Rà mã, thử lách, cấy lỗi, sửa 3 lỗi, 12 test mới, checklist, bàn giao | `6db1b7e` (**commit mã cuối**) | 1576/1576 (net10.0); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
 | Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Đã kiểm thế nào" rồi làm tiếp từ mốc chưa có
@@ -18,7 +18,7 @@ dấu xong.
 
 ### CI
 
-Xem mục "Kết quả CI" cuối file.
+- Lần 1, run `48419662858` trên `6db1b7e`: **xanh** (mục "Kết quả CI" cuối file). Dùng 0 trong 3 lượt sửa theo CI.
 
 ## Đã kiểm gì
 
@@ -176,7 +176,15 @@ có. Sáu số của N4 (`nc4.md`) vẫn chờ duyệt như cũ.
 
 ## Kết quả CI
 
-Chờ (ghi sau khi đọc).
+Run `48419662858` trên `6db1b7e` (job "Build và test (Windows)"): **success**, đọc log bằng `gh api` ngày 09/12/2026:
+
+- build bốn đời Revit 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi;
+- test net48, net8.0, net10.0: mỗi nền `Total tests: 1576`, `Passed: 1576` (có 12 test `Nc4TestStepTests`); không treo ở
+  `SkillHardeningTests` lần này;
+- thử mở cổng 127.0.0.1 ba nền: exit code 0;
+- thử cài, cài đè, gỡ, cài lại, nâng cấp từ bản cũ: `RESULT: all checks passed.` (các dòng `exit code 7` / `exit code 1` là các bước
+  cố ý bị từ chối, đều ghi "ok");
+- chụp ảnh giao diện: `UI snapshot exit=0 images=32`.
 
 ## Thời gian
 
