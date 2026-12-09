@@ -196,6 +196,27 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   dự án trong app (cloud không với tới được).
 - **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
   chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
+- **09/12/2026, gần chạm hạn mức thì tạm ngưng, có lại thì chạy tiếp:** chủ dự án dặn "khi gần chạm ngưỡng giới hạn
+  token thì tạm ngưng và tiếp tục chạy tiếp công việc đang dở khi token được refresh lại". Từ đây:
+  - **Dấu hiệu gần chạm:** Claude Code báo sắp hết hạn mức (thông báo về hạn mức sử dụng, phần trăm còn lại thấp).
+    Không đo được chính xác số token còn lại; thread không tự đoán. Bị cắt đột ngột mà không có báo trước thì làm theo
+    điểm "tự làm tiếp khi hết hạn mức" ở trên.
+  - **Agent con và sub-thread khi thấy dấu hiệu:** làm xong bước nhỏ đang dở rồi dừng ở chỗ an toàn, không bắt đầu
+    việc lớn mới (build bốn đời, chờ CI, lượt sửa mới):
+    - commit phần đang làm, tiêu đề mở đầu `Tạm dừng:`, rồi đẩy lên nhánh của mình. CI của commit tạm dừng không tính
+      vào 3 lượt sửa theo CI;
+    - ghi mục "Tiến độ" trong bàn giao của bước: đã xong gì, đang dở gì, bước kế tiếp, lệnh cần chạy lại;
+    - báo luồng chính một dòng mở đầu `TẠM DỪNG HẠN MỨC`, kèm nhánh, commit và giờ hạn mức mở lại nếu thấy.
+  - **Luồng chính khi thấy dấu hiệu:**
+    - không mở agent hay bước mới;
+    - ghi tình hình vào `docs/ban-giao/chuoi-cloud.md` và bản ghi nhớ điều phối;
+    - đặt lịch tự đánh thức vài phút sau giờ hạn mức mở lại (không biết giờ thì kiểm lại mỗi 30 phút);
+    - báo chủ dự án một dòng.
+  - **Khi hạn mức mở lại:**
+    - luồng chính cho từng agent đã dừng làm tiếp đúng chỗ dở: nhắn lại chính agent đó, không mở agent mới làm trùng;
+      agent không còn thì mở agent mới cho đúng bước đó, dặn đọc mục "Tiến độ" và commit `Tạm dừng:` cuối;
+    - sau đó mới mở các bước kế tiếp. Không hỏi lại chủ dự án;
+    - xoá lịch tự đánh thức đã dùng xong.
 - **08/12/2026, tài khoản:** khung chat có nút Đăng nhập và Đăng xuất. Chỉ tài khoản Claude trả phí mới dùng được (chủ
   dự án nêu Pro / Max / Ultra; trang giá của Claude có đủ ba gói này và ghi gói Free không dùng được Claude
   Code, kiểm 08/12/2026).
