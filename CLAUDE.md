@@ -194,6 +194,15 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   sách và hướng dẫn cài chuyển vào `docs/bo-cai/` trên nhánh `rvt/luu-tru-bo-cai`; "Bảo mật, thiết bị, phiên bản,
   skill" gộp vào phiên máy chủ quản lý thiết bị (`qltb-may-chu`). Lưu trữ hay xóa các thread trên Mac là việc của chủ
   dự án trong app (cloud không với tới được).
+- **09/12/2026, đợt nâng cấp 2: thêm chức năng, không mở rộng phạm vi:** luồng chính hỏi nhóm nào cho đợt nâng cấp 2
+  (làm sau đợt nâng cấp đang chạy và quản lý thiết bị). Chủ dự án trả lời: "thêm chức năng cho add-in đi. không phát
+  triển rộng phạm vi làm việc của add-in nữa". Hai nhóm được chọn:
+  - nhóm 1, sửa hàng loạt và xuất bản: đổi thông số hàng loạt, tự đánh số, xuất Excel, in sheet ra PDF / DWG, xuất IFC;
+  - nhóm 2, vẽ thêm kiến trúc: tường kính, mái kiểu khác, cầu thang kiểu khác, đường phân phòng, đặt family có sẵn.
+
+  Không làm: cơ điện (MEP), quản lý thiết bị mức 2, phát hành, giao diện tiếng Anh, lĩnh vực mới nào khác. Trước mọi
+  tính năng của đợt 2 là vòng sửa lỗi theo kết quả chủ dự án thử tay trên Revit thật. Kế hoạch chi tiết do agent con viết
+  ở `docs/nang-cap-2/ke-hoach.md` (nhánh `rvt/nang-cap-2-ke-hoach`); chờ chủ dự án duyệt rồi mới làm.
 - **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
   chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
 - **09/12/2026, gần chạm hạn mức thì tạm ngưng, có lại thì chạy tiếp:** chủ dự án dặn "khi gần chạm ngưỡng giới hạn
