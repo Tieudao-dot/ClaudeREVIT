@@ -93,6 +93,62 @@ namespace AIchatREVIT.Chat.Device
             }
         }
 
+        /// <summary>Tên mọi skill trong danh sách có chữ ký (kể cả skill Ẩn); null khi không có thông tin (máy không Active, chưa nối).</summary>
+        public IReadOnlyCollection<string>? AssignedNames()
+        {
+            try
+            {
+                return _manifest()?.Select(i => i.Name).ToArray();
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Nối kho Skill vẽ (gọi một lần, lúc kho mở): quên "đã xem / bật" của skill Admin không còn được gán (kể cả skill bị xoá
+        /// lúc kho chưa mở, khi chưa ai nghe <see cref="Changed"/>), nạp kho, ghi nhớ danh sách; sau đó mỗi lần đồng bộ có đổi thì
+        /// quên skill đã xoá và nạp lại kho. Lỗi khi nạp lại không ném ra (lần mở mục Skill vẽ sau nạp lại).
+        /// </summary>
+        public void Attach(SkillLibrary library)
+        {
+            if (library == null)
+            {
+                throw new ArgumentNullException(nameof(library));
+            }
+
+            Changed += (sender, e) =>
+            {
+                try
+                {
+                    if (e.Removed.Count > 0)
+                    {
+                        library.ForgetAdmin(e.Removed);
+                    }
+
+                    ForgetUnassigned(library);
+                    library.Reload();
+                }
+                catch (Exception)
+                {
+                    // Không nạp lại được: lần mở mục Skill vẽ sau nạp lại.
+                }
+            };
+            ForgetUnassigned(library);
+            library.Reload();
+            RememberCurrent();
+        }
+
+        private void ForgetUnassigned(SkillLibrary library)
+        {
+            IReadOnlyCollection<string>? assigned = AssignedNames();
+            if (assigned != null)
+            {
+                library.ForgetAdminExcept(assigned);
+            }
+        }
+
         /// <summary>Ghi nhớ danh sách hiện tại (gọi lúc kho Skill vẽ nạp lần đầu, để lần đồng bộ đầu không nạp lại thừa).</summary>
         public void RememberCurrent()
         {

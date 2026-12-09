@@ -69,24 +69,6 @@ namespace AIchatREVIT.Addin
             library?.Store.CleanSessionTemp();
         }
 
-        /// <summary>Quản lý thiết bị vừa tải / xoá skill Admin (luồng nền): kho quên skill đã xoá rồi nạp lại.</summary>
-        private static void ReloadAdmin(SkillLibrary library, AdminSkillsChangedEventArgs e)
-        {
-            try
-            {
-                if (e.Removed.Count > 0)
-                {
-                    library.ForgetAdmin(e.Removed);
-                }
-
-                library.Reload();
-            }
-            catch (Exception)
-            {
-                // Không nạp lại được: lần mở mục Skill vẽ sau nạp lại.
-            }
-        }
-
         private static SkillToolProvider? EnsureStarted()
         {
             lock (Gate)
@@ -105,11 +87,15 @@ namespace AIchatREVIT.Addin
                     AdminSkillBridge? admin = DeviceHost.AdminSkills;
                     IAdminSkillSource adminSource = admin == null ? NoAdminSkills.Instance : (IAdminSkillSource)new VerifiedAdminSkillFolder(locations.AdminDirectory, admin);
                     var library = new SkillLibrary(store, adminSource);
-                    library.Reload();
                     if (admin != null)
                     {
-                        admin.RememberCurrent();
-                        admin.Changed += (sender, e) => ReloadAdmin(library, e);
+                        // Quên "đã xem / bật" của skill Admin không còn được gán (kể cả skill xoá lúc kho chưa mở), nạp kho, rồi
+                        // nạp lại mỗi khi quản lý thiết bị tải / xoá skill Admin (luồng nền).
+                        admin.Attach(library);
+                    }
+                    else
+                    {
+                        library.Reload();
                     }
 
                     _library = library;

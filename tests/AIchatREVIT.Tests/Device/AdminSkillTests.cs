@@ -55,14 +55,10 @@ namespace AIchatREVIT.Tests.Device
             Folder = new AdminSkillFolder(Box.Locations.AdminDirectory);
             Bridge = new AdminSkillBridge(Folder, () => _rig?.Service.AdminSkills);
             _rig = new DeviceRig(adminSkills: Bridge);
-            Library = Box.Library(new VerifiedAdminSkillFolder(Box.Locations.AdminDirectory, Bridge));
-            Bridge.RememberCurrent();
-            Bridge.Changed += (s, e) =>
-            {
-                ChangedCount++;
-                Library.ForgetAdmin(e.Removed);
-                Library.Reload();
-            };
+            // Nối như SkillHost của add-in: AdminSkillBridge.Attach (quên skill không còn gán, nạp lại khi đồng bộ có đổi).
+            Library = new SkillLibrary(Box.Store, new VerifiedAdminSkillFolder(Box.Locations.AdminDirectory, Bridge));
+            Bridge.Changed += (s, e) => ChangedCount++;
+            Bridge.Attach(Library);
             Tools = new SkillToolProvider(Library);
         }
 
@@ -549,7 +545,12 @@ namespace AIchatREVIT.Tests.Device
             }
         }
 
-#if NET
+        /// <summary>
+        /// Lối tắt trong <c>skills-admin\</c> (bước test phần D: trước chỉ chạy trên .NET 8 / 10 bằng symlink và tự bỏ qua trên
+        /// Windows không bật Developer Mode, nên nhánh Revit 2024 không được kiểm). Nay chạy cả ba nền: trên Windows BẮT BUỘC tạo
+        /// junction bằng <c>mklink /J</c> (tài khoản thường nào cũng tạo được, đường tấn công dễ nhất trên máy khách); trên Linux /
+        /// Mac dùng symlink.
+        /// </summary>
         [Fact]
         public void AdminSkillFolder_DoesNotWriteOrDeleteThroughLinks()
         {
@@ -558,29 +559,25 @@ namespace AIchatREVIT.Tests.Device
                 string outside = Path.Combine(box.Root, "ngoai");
                 Directory.CreateDirectory(outside);
                 File.WriteAllText(Path.Combine(outside, SkillLocations.SkillFileName), Mai);
+                string outsideBefore = SkillSandbox.Snapshot(outside);
                 Directory.CreateDirectory(box.Locations.AdminDirectory);
                 string link = Path.Combine(box.Locations.AdminDirectory, "nha-pho");
-                try
-                {
-                    Directory.CreateSymbolicLink(link, outside);
-                }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is PlatformNotSupportedException)
-                {
-                    return; // Windows không cho tạo symlink khi không bật Developer Mode: test junction của Skill vẽ đã kiểm đường này.
-                }
+                AdminSkillLinks.MakeDirectoryLink(link, outside);
+                Assert.True((File.GetAttributes(link) & FileAttributes.ReparsePoint) != 0);
+                Assert.True(File.Exists(Path.Combine(link, SkillLocations.SkillFileName))); // lối tắt trỏ đúng ra ngoài
 
                 var folder = new AdminSkillFolder(box.Locations.AdminDirectory);
                 byte[] good = new UTF8Encoding(false).GetBytes(Nha);
                 Assert.False(folder.Write("nha-pho", AdminSkillTestKit.Sha(good), good));
                 Assert.False(folder.IsCurrent("nha-pho", AdminSkillTestKit.Sha(Mai)));
                 Assert.Empty(folder.RemoveExcept(Array.Empty<string>()));
-                Assert.Equal(Mai, File.ReadAllText(Path.Combine(outside, SkillLocations.SkillFileName)));
+                Assert.Equal(outsideBefore, SkillSandbox.Snapshot(outside));
+                Assert.True(Directory.Exists(link), "lối tắt để yên, không xoá");
 
                 var manifest = new Dictionary<string, string> { ["nha-pho"] = AdminSkillTestKit.Sha(Mai) };
                 Assert.Empty(new VerifiedAdminSkillFolder(box.Locations.AdminDirectory, new StaticManifest(manifest)).Load());
             }
         }
-#endif
 
         [Fact]
         public async Task OfflineCode_CarriesTheList_RemovesUnassignedSkills_WithoutNetwork()

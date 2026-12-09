@@ -533,7 +533,7 @@ namespace AIchatREVIT.Tests.Skills
 #endif
         }
 
-        private static bool Mklink(string? flag, string link, string target)
+        internal static bool Mklink(string? flag, string link, string target)
         {
             if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
@@ -807,6 +807,8 @@ namespace AIchatREVIT.Tests.Skills
             Assert.Contains("admin == null ? NoAdminSkills.Instance : (IAdminSkillSource)new VerifiedAdminSkillFolder(locations.AdminDirectory, admin)", host);
             Assert.Contains("AdminSkillBridge? admin = DeviceHost.AdminSkills;", host);
             Assert.Single(System.Text.RegularExpressions.Regex.Matches(host, @"new SkillLibrary\("));
+            // Bước test phần D: nối kho qua AdminSkillBridge.Attach (quên "đã xem / bật" của skill bị xoá lúc kho chưa mở).
+            Assert.Contains("admin.Attach(library);", host);
 
             using (var box = new SkillSandbox())
             {

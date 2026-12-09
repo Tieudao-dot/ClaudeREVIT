@@ -76,7 +76,8 @@ namespace AIchatREVIT.Device
     /// <summary>Luật tên skill (khớp <c>SkillNames.Check</c> của AIchatREVIT.Skills và <c>kiemTenSkill</c> của máy chủ).</summary>
     public static class AdminSkillNames
     {
-        private static readonly Regex Pattern = new Regex("^[a-z0-9]+(-[a-z0-9]+)*$", RegexOptions.CultureInvariant);
+        // \z chứ không phải $: trong .NET, $ khớp cả trước một dấu xuống dòng cuối chuỗi ("nha-pho\n" lọt).
+        private static readonly Regex Pattern = new Regex(@"^[a-z0-9]+(-[a-z0-9]+)*\z", RegexOptions.CultureInvariant);
 
         private static readonly string[] WindowsReserved =
         {
@@ -94,7 +95,7 @@ namespace AIchatREVIT.Device
     /// <summary>Đọc <c>may.skill</c>, <c>goiSkill</c>, <c>conLai</c> và băm nội dung (giao-thuc.md mục 2.4, 5.5).</summary>
     internal static class AdminSkillFormat
     {
-        private static readonly Regex Sha = new Regex("^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
+        private static readonly Regex Sha = new Regex(@"^[0-9a-f]{64}\z", RegexOptions.CultureInvariant);
 
         /// <summary>
         /// <c>may.skill</c>: không phải mảng (thường là <c>null</c>) thì null. Mục sai dạng bị bỏ; tên trùng giữ mục đầu; dừng khi đủ

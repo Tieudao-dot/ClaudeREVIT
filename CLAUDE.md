@@ -837,7 +837,10 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `VerifiedAdminSkillFolder` so SHA-256 các byte trên đĩa; nối hai bên ở `src/AIchatREVIT.Chat.Core/Device/AdminSkillBridge.cs`,
   `DeviceHost.AdminSkills`, `SkillHost`. Test ở `tests/AIchatREVIT.Tests/Device/AdminSkillTests.cs` và
   `server/apps-script/test/skill.test.js`; `AdminSkillTests.Limits_MatchTheServerConfigAndTheSkillLibrary` báo lỗi nếu số giới
-  hạn ở máy chủ và add-in lệch nhau.
+  hạn ở máy chủ và add-in lệch nhau. Bước test phần D (`docs/ban-giao/qltb-skill-admin-test.md`): kho Skill vẽ nối với quản lý
+  thiết bị chỉ qua `AdminSkillBridge.Attach` (quên "đã xem / bật" của skill `Admin` không còn trong danh sách có chữ ký, kể cả
+  skill xoá lúc kho chưa mở); luật tên và mã băm dùng `\z`, không dùng `$`; thử phá ở `Device/AdminSkillAttackTests.cs`; test lối
+  tắt của `skills-admin\` chạy cả ba nền (Windows bắt buộc junction `mklink /J`).
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

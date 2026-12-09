@@ -358,3 +358,45 @@ test('mã nguồn: goiSkill không gửi link, không gửi file nào ngoài n�
   assert.deepEqual(Object.keys(goi).sort(), ['conLai', 'goiSkill', 'ketQua', 'loai', 'lucMayChu', 'maLoi', 'maMay', 'may',
     'nonce', 'v']);
 });
+
+// ---------- Bước test phần D (agent khác agent đã viết): chỗ cấy lỗi chưa có test bắt ----------
+
+test('dungPhanMay: danh sách skill chỉ cho máy Active, kể cả khi bị truyền nhầm danh sách', () => {
+  const may = napMaMayChu();
+  const tq = { banMoiNhat: '', banToiThieu: '' };
+  const bayGio = Date.parse('2026-12-09T03:00:00Z');
+  const ds = [{ ten: 'nha-pho', sha256: bam('x'), byte: 1, an: false }];
+  const dong = { trangThai: 'Active', ngayXin: '01/12/2026 08:00', ngayKichHoat: '01/12/2026 09:00', thoiHan: '',
+    ngayBatDau: '02/12/2026 10:00', thongBao: '', phienBan: '0.1.0', capNhatLenBan: '', kieuThongBao: '' };
+  assert.deepEqual(g(may, 'dungPhanMay', dong, tq, bayGio, bam, ds).skill, ds);
+  assert.equal(g(may, 'dungPhanMay', dong, tq, bayGio, bam).skill, null, 'không truyền danh sách: null như bản 1');
+  for (const trangThai of ['Disabled', 'Chờ duyệt', '']) {
+    assert.equal(g(may, 'dungPhanMay', Object.assign({}, dong, { trangThai }), tq, bayGio, bam, ds).skill, null, trangThai);
+  }
+  assert.equal(g(may, 'dungPhanMay', null, tq, bayGio, bam, ds).skill, null);
+});
+
+test('kiemNoiDungSkill: nửa cặp UTF-16 lẻ ở mọi chỗ (cả nửa sau đứng một mình, nửa đầu ở cuối) là ký tự hỏng', () => {
+  const may = napMaMayChu();
+  const k = (nd) => may.goi('kiemNoiDungSkill', 'nha-pho', nd);
+  assert.match(k(skillMd('nha-pho', 'a\udc00b')), /hỏng/);
+  assert.match(k(skillMd('nha-pho', 'a').replace(/\n$/, '') + '\ud83d'), /hỏng/);
+  assert.equal(k(skillMd('nha-pho', 'Mái 🏠 tôn')), null);
+});
+
+test('bộ nhớ tạm: bảng gán 90–100 KB (vừa giới hạn Google) vẫn không nhớ, theo ngưỡng 90.000 ký tự', () => {
+  const may = mayChuMoi();
+  mayActive(may);
+  const mot = { maMay: MAY_KHAC, tenSkill: 'x'.repeat(120), hanhDong: 'Thêm' };
+  const n = Math.ceil(93000 / (JSON.stringify(mot).length + 1));
+  const mang = [];
+  for (let i = 0; i < n; i++) {
+    trang(may, 'Gán skill').getRange(i + 2, 1, 1, 3).setValues([[mot.maMay, mot.tenSkill, mot.hanhDong]]);
+    mang.push(mot);
+  }
+  const chuoi = JSON.stringify(mang);
+  assert.ok(chuoi.length >= 90000 && Buffer.byteLength(chuoi, 'utf8') < 100 * 1024, 'cỡ bảng thử: ' + chuoi.length);
+  may.goi('kiemTraSkill');
+  assert.deepEqual(hoi(may, yeuCau('trangThai')).nd.may.skill, []);
+  assert.equal(may.tt.boNho.has('ganSkill'), false, 'quá 90.000 ký tự thì không nhớ tạm');
+});
