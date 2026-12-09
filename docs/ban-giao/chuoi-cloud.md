@@ -23,9 +23,9 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | 4 | Test giai đoạn 2 | `rvt/gd2-test` | `5586c37` (tip `rvt/gd2-claude-code`) | `bb6e002` (mã: `2951fc3`) | 4 đời đạt, 0 cảnh báo | 428/428 (net10.0) | **xanh**, lần chạy `48206909385` trên `2951fc3`: mỗi nền 428/428 (hai lần đỏ trước đó `48204849003`, `48205827165`: dùng 2 / 3 lượt sửa) | **Xong** 09/12 01:50 UTC. Bàn giao `docs/ban-giao/gd2-test.md`. Tìm 14 lỗi, sửa 11, để lại 3 có lý do. Bỏ cờ `--restricted` (làm mất cách đăng nhập khai trong file cài đặt), tắt hook bằng `--settings`. Chưa chạy với Claude Code thật, chưa chạy trên Revit thật |
 | 5 | Giai đoạn 3: MCP server và 13 lệnh | `rvt/gd3-mcp` | `0d62f14` (tip `rvt/gd2-test`) | `df783d8` (mã: `554b7f0`) | 4 đời đạt, 0 cảnh báo | 549/549 (net10.0) | **xanh**, lần chạy `48216333018` trên `554b7f0`: net48, net8.0, net10.0 mỗi nền 549/549; thử cổng 127.0.0.1 bằng tài khoản thường đạt | **Xong** 09/12 04:10 UTC (agent dừng 02:55 → 04:09 vì hết hạn mức, làm nốt sau đó). Bàn giao `docs/ban-giao/gd3.md`, checklist `docs/checklist-gd3.md`. Thêm project `AIchatREVIT.Tools.Core`. MCP server tự viết trên `TcpListener`, không thêm thư viện ngoài. **Chưa chạy trên Revit thật, chưa chạy với Claude Code thật** |
 | 6 | Test giai đoạn 3 | `rvt/gd3-test` | `18dfcb7` (tip `rvt/gd3-mcp`) + gộp quy tắc `3db7d97` = `3f363ee` | `76ec088` (mã: `496cfd3`) | 4 đời đạt, 0 cảnh báo | 620/620 (net10.0) | **xanh**, lần chạy `48237172548` trên `496cfd3`: mỗi nền 620/620 (hai lần đỏ trước đó `48234924471`, `48236143987`: dùng đủ 3 / 3 lượt sửa) | **Xong** 09/12 05:46 UTC (chạy 94 phút). Bàn giao `docs/ban-giao/gd3-test.md`. Tìm 16 lỗi, sửa 9, để lại 7 mức thấp có lý do. Cố ý làm hỏng mã 32 cách, test bắt 31 (1 cách không đổi hành vi). Chưa chạy trên Revit thật, chưa chạy với Claude Code thật |
-| 7 | Giai đoạn 4: an toàn và hoàn tác | `rvt/gd4-an-toan` | `76ec088` (commit cuối của bước 6) | đang làm | | | | Chạy **cùng lúc** với bước 9, bản clone riêng `/home/user/aichat-gd4` (nhánh quy tắc `3db7d97`) |
+| 7 | Giai đoạn 4: an toàn và hoàn tác | `rvt/gd4-an-toan` | `76ec088` (commit cuối của bước 6) + gộp quy tắc `46ce925` = `4d3d160` | đang làm | | | | Chạy **cùng lúc** với bước 9, bản clone riêng `/home/user/aichat-gd4` (nhánh quy tắc `3db7d97`) |
 | 8 | Test giai đoạn 4 | `rvt/gd4-test` | | | | | | |
-| 9 | Giai đoạn 5: Skill vẽ | `rvt/gd5-skill-ve` | `76ec088` (commit cuối của bước 6) | đang làm | | | | Chạy **cùng lúc** với bước 7, bản clone riêng `/home/user/aichat-gd5` |
+| 9 | Giai đoạn 5: Skill vẽ, kèm phần bổ sung 09/12 (ba nhãn `Default` / `You` / `Admin`; mở bằng Word, PDF, Markdown) | `rvt/gd5-skill-ve` | `76ec088` (commit cuối của bước 6) + gộp quy tắc `46ce925` = `4d3d160` | đang làm | | | | Chạy **cùng lúc** với bước 7, bản clone riêng `/home/user/aichat-gd5` |
 | 10 | Test giai đoạn 5 | `rvt/gd5-test` | | | | | | Phần "skill không vượt giới hạn giai đoạn 4" chưa kiểm được ở đây thì bước 12b kiểm |
 | 11 | Giai đoạn 6: bộ cài một file | `rvt/gd6-bo-cai` | `origin/rvt/gd2-test` | — | — | — | — | **Chuyển sang luồng bộ cài** (phiên cloud `gd6-bo-cai`), theo nhánh quy tắc `3db7d97`. Tiến độ ở `docs/ban-giao/gd6.md` trên nhánh đó |
 | 12 | Test giai đoạn 6 | `rvt/gd6-test` | | — | — | — | — | **Chuyển sang luồng bộ cài.** Xong khi `docs/ban-giao/gd6-test.md` trên GitHub ghi xong |
@@ -35,6 +35,8 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | 15 | Test tổng thể và sửa một lượt | `rvt/test-tong` | | | | | | |
 | 16 | Quản lý thiết bị mức 1, phần B và C (add-in, bộ cài) | `rvt/qltb-muc-1` | tip `rvt/test-tong` + gộp `rvt/qltb-may-chu-test` | | | | | Phần A, E do luồng máy chủ (phiên cloud `qltb-may-chu`) làm song song, nhánh `rvt/qltb-may-chu`, `rvt/qltb-may-chu-test`. Nối test của máy chủ vào CI ở bước này |
 | 17 | Test quản lý thiết bị | `rvt/qltb-test` | | | | | | Chạy lại toàn bộ test và build bốn đời |
+| 17b | Quản lý thiết bị phần D: skill `Admin` gán theo máy (máy chủ và add-in) | `rvt/qltb-skill-admin` | tip `rvt/qltb-test` | | | | | Thêm theo nhánh quy tắc `46ce925`: chủ dự án đưa phần D từ mức 2 lên bản này. Máy chủ và add-in không chung file, giao được cho hai agent cùng lúc |
+| 17c | Test phần D | `rvt/qltb-skill-admin-test` | | | | | | Chạy lại toàn bộ test và build bốn đời |
 | 18 | Báo cáo tổng quan `docs/bao-cao-tong-quan.md` | nhánh cuối | | | | | | Gom cả ba luồng |
 
 **Phạm vi đổi ngày 09/12/2026:** lúc giao việc, phần "Quản lý thiết bị" không thuộc chuỗi (chờ chủ dự án duyệt). Nhánh
@@ -50,6 +52,12 @@ cùng lúc, mỗi luồng một phiên cloud: **chuỗi** (file này), **bộ c�
 Chuỗi bỏ bước 11, 12 khỏi việc của mình, chạy bước 7 và 9 cùng lúc sau bước 6, thêm bước gộp 12b, và ở bước 16 chỉ làm
 phần B, C. Luồng điều phối chỉ đọc được lời dặn này qua file quy tắc, đã báo lại trong phiên cloud lúc 04:10 UTC. Lúc
 đó cả bốn nhánh của hai luồng kia đã có trên GitHub.
+
+**Phạm vi thêm lúc 05:50 UTC ngày 09/12/2026:** nhánh quy tắc tại `46ce925` (09/12 11:50 giờ Việt Nam) ghi chủ dự án
+dặn chia skill thành ba nhãn `Default` / `You` / `Admin`, mở skill bằng Word, PDF hoặc Markdown, và đã chọn "Làm theo đề
+xuất". Giai đoạn 5 làm thêm phần "Bổ sung 09/12/2026" trong kế hoạch (mục 2.7); phần D của quản lý thiết bị (skill
+`Admin` gán theo máy) thành bước 17b, 17c. Bản quy tắc này tới đúng lúc mở giai đoạn 4 và 5 nên cả hai nhánh đã gộp nó
+ngay từ đầu (`4d3d160`). Luồng điều phối chỉ đọc được lời dặn này qua file quy tắc, đã báo lại trong phiên cloud.
 
 ## Tình trạng lúc bắt đầu (08/12/2026, khoảng 23:30 UTC)
 
