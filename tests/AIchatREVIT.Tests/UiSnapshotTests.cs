@@ -25,6 +25,7 @@ namespace AIchatREVIT.Tests
             string step = next > 0 ? workflow.Substring(start, next - start) : workflow.Substring(start);
 
             Assert.Contains("continue-on-error: true", step);
+            Assert.Contains("if: ${{ !cancelled() }}", step); // ảnh chỉ cần build được, không chờ test xanh
             Assert.Contains("tests/AIchatREVIT.UiSnapshot/AIchatREVIT.UiSnapshot.csproj", step);
             Assert.Contains("--out $outDir", step);
             Assert.Contains("exit=$code images=$count", step);

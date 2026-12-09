@@ -131,8 +131,9 @@ jobs:
 
       # Ảnh giao diện: vẽ các control WPF thật của khung chat (dữ liệu mẫu, không Revit, không Claude) ra PNG ở giao diện sáng /
       # tối, cỡ 100% / 150%, kèm index.html, để chủ dự án xem trước khi thử trên Revit thật. Chỉ để xem, không chặn CI.
+      # Chạy cả khi bước test trước đó đỏ (ảnh chỉ cần build được), để một test chập chờn không làm mất ảnh.
       - name: Chụp ảnh giao diện khung chat
-        if: success()
+        if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 10
         shell: pwsh
