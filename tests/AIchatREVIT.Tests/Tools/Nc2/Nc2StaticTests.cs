@@ -149,6 +149,38 @@ namespace AIchatREVIT.Tests.Tools.Nc2
             Assert.Equal(new[] { "RevitWriter.Nc2.cs" }, callers);
         }
 
+        /// <summary>
+        /// Bước test N2 (cấy lỗi vào <c>RevitWriter.Nc2.cs</c>, phần không chạy được khi không có Revit): bỏ kiểm số bậc, chỉ đặt
+        /// độ lệch một đầu dầm, gán độ dốc hằng hay đổi dấu Base Offset đều không test nào bắt. Kiểm tĩnh: giá trị trong yêu cầu
+        /// (đã đổi đơn vị ở <c>Tools.Core</c>) đi thẳng vào Revit, đủ hai đầu dầm, và cầu thang sai số bậc thì báo lỗi (cả scope
+        /// bị huỷ) chứ không trả về như thành công.
+        /// </summary>
+        [Fact]
+        public void RevitWriterNc2_PassesTheRequestedValuesToRevit_AndRefusesAStairWithTheWrongRiserCount()
+        {
+            string writer = Code("src", "AIchatREVIT.Tools", "RevitWriter.Nc2.cs");
+
+            string beam = Body(writer, "public CreatedBeam CreateBeam(");
+            Assert.Contains("SetDouble(beam, BuiltInParameter.STRUCTURAL_BEAM_END0_ELEVATION, request.LevelOffset,", beam);
+            Assert.Contains("SetDouble(beam, BuiltInParameter.STRUCTURAL_BEAM_END1_ELEVATION, request.LevelOffset,", beam);
+            Assert.Contains("NewFamilyInstance(line, symbol, level, StructuralType.Beam)", beam);
+
+            string roof = Body(writer, "public CreatedRoof CreateFootPrintRoof(");
+            Assert.Contains("roof.set_DefinesSlope(curve, slope.HasValue);", roof);
+            Assert.Contains("roof.set_SlopeAngle(curve, slope.Value);", roof);
+            Assert.Single(Regex.Matches(roof, @"set_SlopeAngle\(").Cast<Match>());
+            Assert.Contains("SetDouble(roof, BuiltInParameter.ROOF_LEVEL_OFFSET_PARAM, request.BaseOffset,", roof);
+            Assert.Contains("request.EdgeSlopes[i]", roof);
+
+            string stairs = Body(writer, "public CreatedStairs CreateStraightStairs(");
+            Match check = Regex.Match(stairs, @"if \(stairs\.ActualRisersNumber != stairs\.DesiredRisersNumber\)\s*\{[^{}]*throw new ToolException\(");
+            Assert.True(check.Success, "cầu thang sai số bậc phải ném ToolException (RunStairsScope huỷ scope)");
+            int returned = stairs.IndexOf("return new CreatedStairs", StringComparison.Ordinal);
+            Assert.True(returned > check.Index, "kiểm số bậc phải nằm trước khi trả kết quả");
+            Assert.Contains("run.ActualRunWidth = request.Width.Value;", stairs);
+            Assert.Contains("StairsRunJustification.Center", stairs);
+        }
+
         private static string Code(params string[] parts) => StripComments(File.ReadAllText(RepoLayout.PathOf(parts)));
 
         private static string StripComments(string code) =>
