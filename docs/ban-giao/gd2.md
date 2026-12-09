@@ -27,7 +27,8 @@ trên máy build): mọi phần chạy nền đã thử bằng chương trình g
 - [x] Build bốn đời Revit 0 cảnh báo 0 lỗi; `build.ps1` chép `docs/checklist-gd2.md` thành `out/HUONG-DAN-THU.md`.
 - [x] Tài liệu: bàn giao này, `docs/checklist-gd2.md`, `README.md`, `docs/tong-quan.md`, `CLAUDE.md` (Cấu trúc, Build
   và test).
-- [ ] CI Windows trên commit mã cuối: xem mục "Đã kiểm thế nào" (cập nhật sau khi có kết quả).
+- [x] CI Windows trên commit mã cuối `efde4aa`: **xanh** (lần chạy `48200617670`), test 369/369 trên cả net48, net8.0,
+  net10.0. Đã chạy lại test trên Linux sau commit đó: 369/369.
 - [ ] Chủ dự án thử tay theo `docs/checklist-gd2.md`. **Chưa chạy trên Revit thật, chưa chạy với Claude Code thật.**
 - [ ] Bước test giai đoạn 2 (agent khác).
 
@@ -174,7 +175,11 @@ lỗi.
 
 ### CI
 
-Cập nhật sau khi đẩy (mục "Tiến độ" và báo cáo cuối ghi mã lần chạy).
+Lần chạy `48200617670` trên commit `efde4aa` (09/12/2026): **xanh** ngay lần đầu, không cần lượt sửa. `build.ps1` trên
+Windows: build bốn đời 0 cảnh báo 0 lỗi, mỗi đời có `AIchatREVIT.Json.dll`; test **369/369 trên net48, 369/369 trên
+net8.0, 369/369 trên net10.0** (gồm test tiến trình thật: Dừng tắt cả tiến trình cháu qua Job Object trên Windows);
+thử cổng `127.0.0.1` bằng tài khoản thường đạt; `out/HUONG-DAN-THU.md` là checklist giai đoạn 2; artifact
+`AIchatREVIT-addin-efde4aa…`.
 
 ## Con số chờ chủ dự án duyệt
 
