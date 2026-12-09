@@ -239,8 +239,8 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **09/12/2026, bộ cài thử gửi vào thread bộ cài:** luồng chính hỏi có muốn gộp tạm hai làn để có bộ cài thử sớm, chủ
   dự án chọn "Chờ bản đầy đủ" và dặn "cứ để hoàn thiện gửi tớ báo cáo tổng quan và bộ cài thử đi. Nhớ gửi bộ cài kèm
   cách cài vào đúng thread nhé". Từ đây:
-  - không dựng bộ cài gộp tạm; bộ cài thử gửi ở hai mốc: khi bước NT của đợt nâng cấp 1 xong (bản đã gộp hai làn), và
-    khi bước test toàn bộ xong (bản cuối, đi cùng báo cáo tổng quan);
+  - không dựng bộ cài gộp tạm; bộ cài thử chỉ gửi một lần, khi bước test toàn bộ xong (bản cuối, đi cùng báo cáo tổng
+    quan). Chủ dự án dặn thêm cùng ngày "Bỏ qua mốc 1 đi. Chỉ gửi ở mốc 2 thôi": không gửi bản lúc bước NT xong;
   - "đúng thread" là phiên bộ cài `gd6-bo-cai` (`session_01D56HmEyb8JRc1bDRZUsws2`), đang giữ thread "Lưu trữ bộ cài":
     luồng chính gửi tin cho phiên đó (nhánh, commit, lần chạy CI, tên artifact, số test, những gì có trong bản, việc
     cần thử tay); phiên đó thêm dòng vào `docs/bo-cai/DANH-SACH-BO-CAI.md`, cập nhật `HUONG-DAN-CAI-DAT.md` trên nhánh
