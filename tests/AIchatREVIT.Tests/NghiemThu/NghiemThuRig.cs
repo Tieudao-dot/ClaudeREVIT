@@ -48,7 +48,9 @@ namespace AIchatREVIT.Tests.NghiemThu
         private readonly McpClientConfigFile _config;
         private int _memoryLinesRead;
 
-        public NghiemThuRig(TimeSpan? busyTimeout = null, bool acceptFirstRun = true, Func<ClaudeProgram?>? locateClaude = null, ISkillPdfRenderer? pdf = null)
+        /// <param name="imageConsent">Đợt N6: hộp hỏi xem ảnh view giả; null = không hỏi được (như ToolService không có luật ảnh).</param>
+        public NghiemThuRig(TimeSpan? busyTimeout = null, bool acceptFirstRun = true, Func<ClaudeProgram?>? locateClaude = null, ISkillPdfRenderer? pdf = null,
+            IImageConsent? imageConsent = null)
         {
             DataDirectory = Path.Combine(_temp.Path, "LocalAppData", "AIchatREVIT");
             Directory.CreateDirectory(DataDirectory);
@@ -76,7 +78,8 @@ namespace AIchatREVIT.Tests.NghiemThu
             LogDirectory = Path.Combine(DataDirectory, "logs");
             Log = new CommandLogFanOut(new CommandLogFile(LogDirectory, SensitiveText.Redact), events, Recorded);
             Gate = new SafetyPolicyGate(Confirmation);
-            Service = new ToolService(Dispatcher, Gate, log: Log);
+            Images = new ViewImagePolicy(imageConsent, DataDirectory); // đợt N6, như RevitImageConsent.Session
+            Service = new ToolService(Dispatcher, Gate, log: Log, images: Images);
 
             // Skill vẽ (như SkillHost.WithSkills): 16 lệnh + list_skills / read_skill, lệnh skill cũng vào nhật ký.
             // Skill mẫu (nhãn Default) là đúng các skill đi theo bộ cài, chép từ src/AIchatREVIT.Addin/DefaultSkills.
@@ -120,13 +123,21 @@ namespace AIchatREVIT.Tests.NghiemThu
             Dialogs = new NghiemThuDialogs();
             Opener = new NghiemThuOpener();
             // Như SafetyServices.Guard: lượt mới thì cổng an toàn đếm lại số phần tử cộng dồn (bước test tổng thể).
-            Chat = new ChatViewModel(new GuardedChatBackend(Backend, () => FirstRun.IsComplete, Notices, Gate.BeginTurn), new InlineUiDispatcher());
+            // Đợt N6: lượt mới thì số ảnh view cũng đếm lại (add-in: RevitImageConsent.CountImageTurns bọc ngoài GuardedChatBackend).
+            Chat = new ChatViewModel(new GuardedChatBackend(Backend, () => FirstRun.IsComplete, Notices, () =>
+            {
+                Images.NewChatTurn();
+                Gate.BeginTurn();
+            }), new InlineUiDispatcher());
             Panel = new SkillsPanelViewModel(Library, new InlineUiDispatcher(), Dialogs, Opener, pdf, TimeSpan.FromMilliseconds(300));
             Chat.AttachSkills(Panel);
             SkillTools.SkillUsed += (_, e) => Panel.OnSkillUsed(e.Id); // như SkillHost.CreatePanel
         }
 
         public SkillToolProvider SkillTools { get; }
+
+        /// <summary>Đợt N6: luật ảnh view (hộp hỏi, công tắc trong thư mục dữ liệu tạm, số ảnh mỗi lượt).</summary>
+        public ViewImagePolicy Images { get; }
 
         public string DataDirectory { get; }
 

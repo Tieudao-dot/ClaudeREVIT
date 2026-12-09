@@ -41,6 +41,8 @@ namespace AIchatREVIT.Tools.Core
             CheckTools.Group,
 
             // nc6: N6 (ảnh view, đường nét CAD) thêm dòng đăng ký ngay dưới dòng này.
+            ViewImageTools.Group,
+            CadTools.Group,
 
             // nc7: N7 (lịch sử trò chuyện; dự kiến không có lệnh) thêm dòng đăng ký ngay dưới dòng này nếu có.
 

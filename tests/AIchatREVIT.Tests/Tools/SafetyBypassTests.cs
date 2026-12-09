@@ -150,6 +150,12 @@ namespace AIchatREVIT.Tests.Tools
 
                 // Lệnh delete_elements: đường xoá duy nhất của Claude, luôn hỏi khách.
                 "src/AIchatREVIT.Tools.Core/EditTools.cs: WriteOutcome<int> outcome = context.Write(intent, writer => writer.Delete(ids));",
+
+                // Đợt N6: xoá file PNG tạm của ảnh view ngay sau khi đọc (thư mục con riêng trong %LocalAppData%\AIchatREVIT\tmp\), và
+                // xoá file công tắc tắt ảnh (bật lại). Chỉ là file của add-in, không chạm mô hình Revit (Nc6ViewImageTests kiểm).
+                "src/AIchatREVIT.Tools.Core/Groups/ViewImageTools.cs: Directory.Delete(folder, true);",
+                "src/AIchatREVIT.Tools.Core/Groups/ViewImageTools.cs: File.Delete(file);",
+                "src/AIchatREVIT.Tools.Core/IImageConsent.cs: File.Delete(SettingsFile);",
             }), Sorted(core));
         }
 
