@@ -38,6 +38,9 @@ node --test "server/apps-script/test/*.test.js"
   SpreadsheetApp, Utilities, CacheService, LockService, PropertiesService, MailApp, UrlFetchApp, ScriptApp, Session…).
 - Khóa RSA thử sinh trong bộ nhớ lúc chạy test, không ghi ra đĩa. Phía "add-in" trong test viết độc lập bằng
   `node:crypto` theo `giao-thuc.md`.
+- `thu-lach.test.js`: các ca thử lách của bước test (chữ ký giả, phong bì máy khác, phát lại, giờ, dò key, gọi dồn dập,
+  chống công thức, yêu cầu hỏng, người lạ, mã ngoại tuyến, không lộ bí mật); phía "add-in" trong file này làm đủ các bước
+  kiểm của `giao-thuc.md` mục 4.1, 4.1a, 8.
 - `mau/phong-bi-mau.json`: mẫu thử chéo cho phần B (C#) với **khóa thử** (chỉ khóa công khai thử, không có khóa riêng).
   Sinh lại bằng `node server/apps-script/test/tao-mau.js` (mỗi lần sinh một khóa thử mới); `mau.test.js` kiểm file mẫu
   tự khớp và khớp các ví dụ số trong `giao-thuc.md`.

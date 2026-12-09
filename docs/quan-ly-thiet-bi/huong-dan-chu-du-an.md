@@ -107,8 +107,8 @@ chuỗi bí mật:
 openssl rand -base64 48 | tr -d '\n' | pbcopy
 ```
 
-Lệnh chép chuỗi bí mật (64 ký tự) thẳng vào bộ nhớ dán, **không** in ra màn hình. Làm ngay mục 5.2 rồi mục 5.4; đừng
-chép gì khác vào bộ nhớ dán ở giữa.
+Lệnh chép chuỗi bí mật (64 ký tự) thẳng vào bộ nhớ dán, **không** in ra màn hình. Làm ngay bước 1 rồi bước 2 của mục 5
+(dán vào `BI_MAT_KEY`, cất bản sao); đừng chép gì khác vào bộ nhớ dán ở giữa.
 
 ## 5. Dán vào Thuộc tính tập lệnh
 
@@ -226,7 +226,8 @@ vì dòng trên thì báo tớ.
 
 ### 9.3. Kiểm tay cặp khóa
 
-Dùng khi Kiểm tra máy chủ báo CHÚ Ý về chữ ký, hoặc khi muốn chắc chắn. Sau mục 9.2:
+Dùng khi Kiểm tra máy chủ báo CHÚ Ý về chữ ký, hoặc khi muốn chắc chắn. Sau mục 9.2 (lần đầu gõ `python3`, máy Mac có
+thể hỏi cài "công cụ dòng lệnh": bấm Cài đặt, chờ xong rồi chạy lại):
 
 ```bash
 cd ~/khoa-aichatrevit
@@ -325,7 +326,9 @@ mới: sửa chữ trong ô. Tin chỉ là chữ: không chèn được link b�
 ### 11.6. Máy không bao giờ có mạng: mã ngoại tuyến
 
 1. Khách đọc mã máy trong khung chat, gửi cậu.
-2. Gõ mã máy vào ô **Mã máy cần mã ngoại tuyến** (trang Tổng quan), chọn Thời hạn cho máy đó nếu cần.
+2. Gõ mã máy vào ô **Mã máy cần mã ngoại tuyến** (trang Tổng quan), chọn Thời hạn cho máy đó nếu cần. Máy chưa có dòng
+   trên trang Thiết bị thì lần chạy đầu tự thêm dòng Active, Vĩnh viễn (mã hiệu lực 30 ngày); muốn hạn ngắn hơn thì sau
+   lần đó chọn Thời hạn ở dòng mới, gõ lại mã máy rồi chạy lại bước 3.
 3. Menu **AIchatREVIT ▸ Tạo mã ngoại tuyến**. Cậu nhận email có key và một đoạn mã dài bắt đầu `AICR1.`.
 4. Gửi khách nguyên đoạn mã; khách dán vào khung chat. Mã có hiệu lực tối đa 30 ngày (hoặc tới hết hạn, lấy mốc sớm
    hơn); hết thì làm lại.
@@ -333,7 +336,8 @@ mới: sửa chữ trong ô. Tin chỉ là chữ: không chèn được link b�
 ### 11.7. Giới hạn đã cài
 
 Email xin kích hoạt: tối đa 10 email mỗi giờ, 40 mỗi ngày, mỗi máy một email mỗi 30 phút; quá thì máy vẫn vào Sheet,
-chỉ không có email (Nhật ký ghi lại). Tối đa 30 máy mới mỗi giờ. Mỗi máy nhập key sai tối đa 10 lần mỗi giờ.
+chỉ không có email (Nhật ký ghi lại). Tối đa 30 máy mới mỗi giờ. Mỗi máy nhập key tối đa 10 lần mỗi giờ (gõ sai dạng không tính); quá thì khách phải chờ
+giờ sau, kể cả khi lần sau gõ đúng.
 
 ## 12. Trước khi phát hành (cậu làm hoặc cho phép rõ)
 

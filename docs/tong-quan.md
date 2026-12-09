@@ -68,4 +68,4 @@ Revit
 | 6 | Bộ cài một file | Chưa bắt đầu |
 | 7 | Kiểm thử nghiệm thu | Chưa bắt đầu |
 | — | Test tổng thể và sửa một lượt | Chưa bắt đầu |
-| — | Quản lý thiết bị phần A (máy chủ Apps Script, Sheet) và E (hướng dẫn chủ dự án), mức 1 | Đã làm (`rvt/qltb-may-chu`, xem `docs/ban-giao/qltb-may-chu.md`); chờ test (`rvt/qltb-may-chu-test`); chưa chạy trên Google thật |
+| — | Quản lý thiết bị phần A (máy chủ Apps Script, Sheet) và E (hướng dẫn chủ dự án), mức 1 | Đã làm (`rvt/qltb-may-chu`, xem `docs/ban-giao/qltb-may-chu.md`); đã test (`rvt/qltb-may-chu-test`, xem `docs/ban-giao/qltb-may-chu-test.md`); chưa chạy trên Google thật |

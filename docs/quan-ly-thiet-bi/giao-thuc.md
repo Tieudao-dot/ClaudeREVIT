@@ -34,7 +34,7 @@ Add-in viết cứng link này trong DLL; chưa có link thật thì add-in coi 
 
 | Trường | Kiểu | Bắt buộc | Giới hạn, chuẩn hóa ở máy chủ |
 | --- | --- | --- | --- |
-| `v` | số | có | phải là `1` (chuỗi `"1"` cũng nhận) |
+| `v` | số | có | phải là số `1` (chuỗi `"1"` cũng nhận; kiểu khác như `[1]`, `true` bị từ chối `YEU_CAU_HONG`) |
 | `viec` | chuỗi | có | `trangThai`, `xinKichHoat`, `nhapKey`, `daGo`, `ping` |
 | `maMay` | chuỗi | có (trừ `ping`) | `RVT-XXXX-XXXX-XXXX`, hex; máy chủ cắt khoảng trắng và đổi chữ hoa |
 | `nonce` | chuỗi | có với `trangThai`, `xinKichHoat`, `nhapKey`; không cần với `daGo` | 16–64 ký tự `A–Z a–z 0–9 _ -`; add-in sinh ngẫu nhiên **mỗi lần gọi** (vd 16 byte `RandomNumberGenerator` → hex) |
@@ -133,6 +133,12 @@ Phía máy chủ: `Utilities.base64Encode(JSON.stringify(noiDung), Utilities.Cha
    cũ, chống chép trả lời của máy khác).
 6. Bỏ qua trường lạ (máy chủ bản sau có thể thêm).
 
+Phong bì lỗi `YEU_CAU_HONG`, `VIEC_LA`, `MA_MAY_SAI`, `NONCE_SAI`, `QUA_DAI` mang `maMay` hoặc `nonce` là `null` (máy chủ
+không đọc được chúng), nên **không** qua bước 5. Add-in coi như trả lời không hợp lệ: được ghi mã lỗi vào nhật ký nếu
+chữ ký đúng (bước 3), không đổi trạng thái, không hiện chữ gì từ trả lời. Các mã lỗi khác ở mục 5.3 đều mang đúng
+`maMay`, `nonce`, `loai` của lời gọi và qua đủ 6 bước (trừ `LOI_MAY_CHU` khi lỗi xảy ra ngay lúc đọc yêu cầu: khi đó
+cũng `null`, xử lý như trên).
+
 Mã C# mẫu (chạy được trên .NET Framework 4.8, .NET Standard 2.0, .NET 8, .NET 10):
 
 ```csharp
@@ -156,6 +162,16 @@ static bool KiemChuKy(string noiDung, string chuKy, string modulusBase64, string
     }
 }
 ```
+
+### 4.1a. Đọc lại phong bì đã lưu (mở Revit lần sau, không hỏi được máy chủ)
+
+- Kiểm lại bước 1–4 và `maMay` trùng máy mình (bước 5 phần mã máy). **Không** kiểm `nonce` và `loai` (nonce của lần hỏi
+  cũ không còn).
+- Phong bì đã lưu chỉ dùng để chạy khi không hỏi được máy chủ, tối đa 7 ngày tính từ `lucMayChu` của nó (mục 6 #8 của
+  `ke-hoach.md`); `lucMayChu` lùi xa so với mốc lớn nhất từng thấy là dấu hiệu chép đè file cũ (mục 5.4). Hỏi được máy chủ
+  thì trả lời mới luôn thay thế.
+- Khách chép đè file trạng thái bằng một phong bì cũ thật của chính máy mình được tối đa phần còn lại của 7 ngày đó: đây
+  là giới hạn đã chấp nhận của thiết kế (giống mất mạng), không phải lỗ hổng mới.
 
 ### 4.2. Khóa công khai nhúng trong add-in
 
@@ -220,7 +236,7 @@ như "máy chủ quản lý chưa sẵn sàng", **không** đổi trạng thái 
 | `nonce` | chuỗi / null | chép nguyên `nonce` của yêu cầu; `null` khi không có hoặc sai dạng, và với mã ngoại tuyến |
 | `lucMayChu` | chuỗi | giờ máy chủ lúc trả lời (mục 5.4) |
 | `may` | đối tượng / null | trạng thái máy (5.1); `null` khi lỗi xảy ra trước lúc đọc được dòng máy, với `daGo`, và với `KEY_SAI` |
-| `daGuiEmail` | bool | chỉ có ở `xinKichHoat`: máy chủ vừa gửi email cho chủ dự án (false khi chống trùng / đủ giới hạn / máy đã Active / Disabled) |
+| `daGuiEmail` | bool | chỉ có ở `xinKichHoat`: máy chủ vừa gửi email cho chủ dự án (false khi chống trùng / đủ giới hạn / gửi lỗi / máy đã Active / Disabled) |
 | `hieuLucDen` | chuỗi | chỉ có ở mã ngoại tuyến (mục 8) |
 
 **Quy tắc cập nhật trạng thái đã lưu của add-in:** chỉ khi phong bì qua đủ bước 4.1 **và** `may` khác `null` (dù
@@ -240,7 +256,7 @@ trạng thái để lần mở Revit sau kiểm lại chữ ký; không lưu b�
 | `daHetHan` | bool | `hetHan` ≤ `lucMayChu` (đúng lúc hết hạn là hết hạn) |
 | `duocDung` | bool | `trangThai == "active"` và chưa hết hạn, **tại `lucMayChu`**. Add-in vẫn phải tự tính lại theo đồng hồ (hạn có thể tới khi đang offline) |
 | `capNhat` | đối tượng / null | thẻ phiên bản (5.2); chỉ có khi `active` |
-| `tinNhan` | đối tượng / null | `{ "ma": 16 hex chữ thường, "noiDung": chuỗi ≤ 500 ký tự, có thể có xuống dòng }`; chỉ có khi `active` |
+| `tinNhan` | đối tượng / null | `{ "ma": 16 hex chữ thường, "noiDung": chuỗi ≤ 500 ký tự (đếm theo điểm mã Unicode: một biểu tượng cảm xúc là 2 `char` của C#), xuống dòng là `\n` }`; chỉ có khi `active` |
 | `skill` | null | **mức 2** (gói skill Chủ plugin); bản 1 luôn `null`, add-in bỏ qua |
 
 Tin nhắn:
@@ -274,7 +290,7 @@ Tin nhắn:
 | `YEU_CAU_HONG` | thân không phải JSON đối tượng, `v` sai | lỗi lập trình: ghi nhật ký add-in |
 | `VIEC_LA` | `viec` lạ, hoặc GET với việc khác `ping` / `daGo` | như trên |
 | `MA_MAY_SAI` | `maMay` sai dạng | như trên |
-| `NONCE_SAI` | thiếu hoặc sai dạng `nonce` (phong bì có `nonce: null` nên add-in không nhận được qua bước 4.1; chỉ ghi nhật ký) | như trên |
+| `NONCE_SAI` | thiếu hoặc sai dạng `nonce` (phong bì có `nonce: null`, không qua bước 5 của mục 4.1: xem đoạn cuối mục 4.1) | như trên |
 | `QUA_DAI` | thân quá 8.192 ký tự | như trên |
 | `KEY_SAI_DINH_DANG` | `key` không đọc được thành 16 chữ hợp lệ | "Key không đúng dạng XXXX-XXXX-XXXX-XXXX" |
 | `KEY_SAI` | key không khớp mã máy (`may: null`) | "Key không đúng" |
@@ -351,7 +367,9 @@ kích hoạt và email mã ngoại tuyến.
 
 Chuẩn hóa chữ khách gõ (máy chủ làm; add-in nên làm trước khi gửi để báo sớm lỗi định dạng): đổi chữ hoa
 (`ToUpperInvariant`); bỏ mọi khoảng trắng, `-`, `_`, `.`; phải còn đúng 16 chữ, mỗi chữ thuộc bảng trên; viết lại có
-gạch. Vd `4lhr 7ltw tlt5 sxqq` → `4LHR-7LTW-TLT5-SXQQ`. Máy chủ so key bằng phép so không dừng sớm.
+gạch. Vd `4lhr 7ltw tlt5 sxqq` → `4LHR-7LTW-TLT5-SXQQ`. Chữ toàn khổ (`４ＬＨＲ…`, bộ gõ tiếng Nhật / Trung) **không** được nhận:
+máy chủ trả `KEY_SAI_DINH_DANG`. Máy chủ so key bằng phép so không dừng sớm. Lỗi định dạng không tính vào 10 lần nhập
+mỗi giờ (không lộ gì về key).
 
 Ví dụ số với **chuỗi bí mật THỬ** (bịa cho tài liệu và test, không bao giờ dùng làm chuỗi thật):
 
@@ -379,8 +397,10 @@ Add-in kiểm:
 1. Bỏ **mọi** khoảng trắng và xuống dòng trong chữ khách dán (email có thể ngắt dòng).
 2. Tách bằng `.` → đúng 3 phần; phần đầu đúng `AICR1`.
 3. Kiểm phần 2, 3 như phong bì (mục 4.1 bước 2–4); `loai == "ngoaiTuyen"`; `maMay` trùng máy mình; `nonce` là `null`.
-4. Giờ máy < `hieuLucDen`; `lucMayChu` của mã **mới hơn** `lucMayChu` của trạng thái đã lưu (không cho dán lại mã cũ để
-   quay về trạng thái cũ).
+4. Giờ máy < `hieuLucDen`; `lucMayChu` của mã **mới hơn** (lớn hơn hẳn) `lucMayChu` của trạng thái đã lưu (không cho dán
+   lại mã cũ để quay về trạng thái cũ). Chưa có trạng thái đã lưu thì bỏ điều kiện sau. Phong bì trực tuyến đóng lại thành
+   `AICR1.…` bị loại ở bước 3 (`loai` khác `ngoaiTuyen`, `nonce` khác `null`); ngược lại nội dung mã ngoại tuyến không dùng
+   làm trả lời trực tuyến được (`nonce` `null`).
 5. Đạt thì lưu như một trạng thái mới; máy dùng được tới `hieuLucDen` (và không quá `may.hetHan`) dù không hỏi được
    máy chủ. Có mạng trở lại thì trả lời của máy chủ thay thế như thường.
 
@@ -412,3 +432,10 @@ File đi kèm mỗi bản phát hành ở repo phát hành công khai (khi chủ
   khóa PEM loại nào; Apps Script có `BigInt` không (chỉ ảnh hưởng `kiemTraMayChu`); đọc `MachineGuid` không cần admin;
   `RSA.Create()` trên .NET Framework 4.8 kiểm đúng như trên (theo tài liệu thì được). Phần B làm test C# đọc
   `phong-bi-mau.json` để chốt điểm cuối.
+- Bước test (nhánh `rvt/qltb-may-chu-test`, 09/12/2026) đã kiểm thêm: mã C# mẫu của mục 4.1 và mục 6 chép nguyên văn
+  vào một thư viện `netstandard2.0` (C# 7.3), cùng phần key mục 7 viết theo chữ, chạy trên .NET 10 (Linux): kiểm đúng
+  mọi phong bì, mã ngoại tuyến, ví dụ mã máy, key, dấu vân tay của `phong-bi-mau.json`; từ chối đủ ba phong bì phải từ
+  chối, chữ ký sửa một byte và chữ ký không phải base64; `DateTime.ParseExact` ở mục 5.4 đọc ra giờ UTC. Một chương
+  trình Python độc lập (RSA tính tay bằng `pow`) cũng ra cùng kết quả. Chưa chạy trên .NET Framework 4.8 (cần Windows).
+- Các ca thử lách (chữ ký, mã máy khác, phát lại, giờ, key, gọi dồn dập, chống công thức, yêu cầu hỏng, mã ngoại tuyến,
+  không lộ thông tin) ở `server/apps-script/test/thu-lach.test.js`, với phía add-in làm đủ mục 4.1, 4.1a và 8.
