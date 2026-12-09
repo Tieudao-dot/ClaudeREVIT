@@ -137,6 +137,39 @@ Bản này **chưa nạp** skill `Admin` thật (chờ phần quản lý thiết
 `SKILL.md` bất kỳ vào `%AppData%\AIchatREVIT\skills-admin\`, mở lại Revit. **Phải thấy:** không có skill nhãn **Admin**
 nào trong danh sách, không có thẻ "Admin vừa thêm skill". Xoá thư mục vừa chép.
 
+## Bước 12. Các chỗ bước test giai đoạn 5 sửa thêm
+
+Thêm 09/12/2026 sau bước test. Làm trên máy đã làm bước 1–11.
+
+1. **Xuất thư mục không ghi đè im lặng.** Trên một skill You bấm **Xuất** → **Thư mục skill (SKILL.md)**, chọn Desktop.
+   Xuất lần nữa đúng chỗ đó. **Phải thấy:** hộp "Ghi đè skill đã có" hỏi trước; bấm **Huỷ** thì file trên Desktop giữ
+   nguyên (mở xem bằng Notepad), bấm **Ghi đè** thì file mới.
+2. **File `.md` không lưu theo UTF-8.** Mở Notepad, gõ:
+   ```
+   ---
+   name: thu-ansi
+   description: Thử bảng mã.
+   ---
+
+   Vẽ tường có dấu.
+   ```
+   **File → Save As**, ô **Encoding** chọn **ANSI**, lưu thành `thu-ansi.md`. Trong Revit bấm **Thêm…** chọn file đó.
+   **Phải thấy:** báo "File không lưu theo bảng mã UTF-8 nên dấu tiếng Việt sẽ bị hỏng…", không có skill mới. Lưu lại
+   file với **Encoding: UTF-16 LE** rồi **Thêm…** lần nữa. **Phải thấy:** cửa sổ xem trước, chữ đủ dấu.
+3. **Chú thích cuối trang trong Word.** Mở một skill bằng **Word**, đặt con trỏ cuối một dòng, **References → Insert
+   Footnote**, gõ chữ bất kỳ, **Ctrl+S**. **Phải thấy:** cửa sổ xem trước có lưu ý "Ảnh, màu, phông chữ, ghi chú và nội
+   dung nhúng trong file Word không được giữ…" (chú thích không vào skill); chữ của dòng vẫn đủ.
+4. **Lối tắt thư mục (junction) không được đi theo.** Đóng Revit. Mở **Command Prompt** (không cần quyền admin), gõ
+   `mklink /J "%AppData%\AIchatREVIT\skills\lien-ket" "%LocalAppData%\Temp"`. Mở Revit, mở mục Skill vẽ. **Phải thấy:**
+   dòng "Có skill không đọc được" nhắc `lien-ket` và lối tắt thư mục; không có skill `you/lien-ket`; Revit không treo.
+   Đóng Revit, gõ `rmdir "%AppData%\AIchatREVIT\skills\lien-ket"` (chỉ gỡ lối tắt, không xoá thư mục Temp).
+5. **Giao diện sáng / tối** cho các hộp ở bước 1–4 (hộp hỏi ghi đè, lời báo bảng mã, lưu ý trong cửa sổ xem trước, dòng
+   "Có skill không đọc được"): **Phải thấy:** đổi theo giao diện của Revit, chữ đọc rõ.
+6. **Máy không có Word** (nếu có máy thứ hai): mở bằng **Markdown** và **PDF (chỉ xem)** vẫn chạy; **Xuất → File Word
+   (.docx)** vẫn tạo được file (add-in tự viết file Word, không cần Word). **Máy có Word:** làm lại bước 9.1 để chắc
+   PDF vẫn tạo được (bước test đổi cách tìm máy in PDF: theo tên máy in hoặc theo trình điều khiển "Microsoft Print To
+   PDF", phòng khi máy in bị đổi tên).
+
 ## Gửi lại cho tớ
 
 - Đời Revit đã thử, giao diện sáng / tối, máy có / không có Word.

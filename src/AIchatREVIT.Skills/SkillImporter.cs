@@ -47,7 +47,9 @@ namespace AIchatREVIT.Skills
                 throw new SkillException(SkillErrors.UnsupportedFile);
             }
 
-            if (SkillLocations.IsClaudeCodeDirectory(path))
+            // Kiểm cả đường dẫn chữ lẫn đường dẫn thật sau lối tắt (symlink / junction trỏ vào .claude).
+            string? realPath = File.Exists(path) ? SkillFileStore.FinalPathOf(path) : null;
+            if (SkillLocations.IsClaudeCodeDirectory(path) || (realPath != null && SkillLocations.IsClaudeCodeDirectory(realPath)))
             {
                 // Không đọc thư mục skill riêng của Claude Code, kể cả khi người dùng chọn.
                 throw new SkillException(SkillErrors.ReadFailed("add-in không đọc thư mục .claude của Claude Code. Hãy chép skill ra thư mục khác rồi thêm."));

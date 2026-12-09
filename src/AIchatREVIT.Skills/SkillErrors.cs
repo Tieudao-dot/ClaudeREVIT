@@ -92,6 +92,12 @@ namespace AIchatREVIT.Skills
 
         public static string WriteFailed(string reason) => "Không ghi được skill: " + reason;
 
+        /// <summary>File chữ không phải UTF-8 (vd lưu kiểu ANSI / Windows-1258): không đoán, báo người dùng lưu lại.</summary>
+        public const string NotUtf8 = "File không lưu theo bảng mã UTF-8 nên dấu tiếng Việt sẽ bị hỏng. Hãy mở file, chọn Lưu thành với bảng mã UTF-8 rồi thử lại.";
+
+        /// <summary>Đường dẫn đi qua lối tắt thư mục (symlink / junction): add-in không đi theo.</summary>
+        public const string LinkedPath = "đường dẫn đi qua lối tắt thư mục (symlink / junction); add-in không đi theo lối tắt này.";
+
         // ---- cảnh báo khi thêm (vẫn thêm được) ----
 
         public static string WarningExecutablesSkipped(IEnumerable<string> files) =>

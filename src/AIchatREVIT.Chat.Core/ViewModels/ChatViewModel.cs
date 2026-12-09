@@ -142,7 +142,14 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public string SkillsHeader => ChatTexts.SkillsHeader;
 
+        /// <summary>Lời báo khi kho Skill vẽ không mở được (không có mục <see cref="Skills"/>); hiện thay cho danh sách.</summary>
         public string SkillsPlaceholder => ChatTexts.SkillsPlaceholder;
+
+        /// <summary>Có mục "Skill vẽ" (kho skill mở được).</summary>
+        public bool HasSkills => _skills != null;
+
+        /// <summary>Kho Skill vẽ không mở được: mục "Skill vẽ" hiện <see cref="SkillsPlaceholder"/>.</summary>
+        public bool IsSkillsUnavailable => _skills == null;
 
         /// <summary>Enter trong ô nhập: gửi nếu được (không bao giờ dừng, để Enter không vô tình dừng câu trả lời).</summary>
         public RelayCommand SendCommand => _sendCommand;
@@ -307,6 +314,8 @@ namespace AIchatREVIT.Chat.ViewModels
             _skills = skills ?? throw new ArgumentNullException(nameof(skills));
             skills.Attach(this);
             OnPropertyChanged(nameof(Skills));
+            OnPropertyChanged(nameof(HasSkills));
+            OnPropertyChanged(nameof(IsSkillsUnavailable));
         }
 
         /// <summary>Nút "Lưu cách vẽ vừa rồi": gửi lời nhờ Claude viết nháp skill. False nếu đang bận.</summary>

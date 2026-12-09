@@ -437,9 +437,20 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
+            // Xuất dạng thư mục ghi vào <nơi chọn>\<tên>\SKILL.md: hộp Lưu không hỏi ghi đè chỗ này, nên tự hỏi (không ghi đè im lặng).
+            string target = format == SkillExportFormat.Folder ? (Path.GetDirectoryName(path) ?? path!) : path!;
+            if (format == SkillExportFormat.Folder)
+            {
+                string existing = Path.Combine(target, item.Name, SkillLocations.SkillFileName);
+                if (File.Exists(existing)
+                    && !_dialogs.Confirm(SkillTexts.ExportOverwriteTitle, SkillTexts.ExportOverwriteMessage(existing), SkillTexts.ExportOverwriteConfirm, SkillTexts.Cancel))
+                {
+                    return;
+                }
+            }
+
             Safe(() =>
             {
-                string target = format == SkillExportFormat.Folder ? (Path.GetDirectoryName(path) ?? path!) : path!;
                 string written = SkillExporter.Export(item.Entry.Document, format, target, _library.Store, _pdf);
                 _dialogs.ShowMessage(SkillTexts.ErrorTitle, SkillTexts.ExportDone + written);
             });

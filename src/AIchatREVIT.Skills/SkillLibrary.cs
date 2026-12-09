@@ -366,7 +366,12 @@ namespace AIchatREVIT.Skills
         {
             try
             {
-                return _admin.Load().Where(d => d.Problems().Count == 0).ToList();
+                // Nguồn trả hai skill cùng tên thì chỉ lấy skill đầu (mã admin/<tên> phải duy nhất, không thì danh sách hỏng cả).
+                return (_admin.Load() ?? Array.Empty<SkillDocument>())
+                    .Where(d => d != null && d.Problems().Count == 0)
+                    .GroupBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+                    .Select(g => g.First())
+                    .ToList();
             }
             catch (Exception)
             {
@@ -411,6 +416,13 @@ namespace AIchatREVIT.Skills
                 if (SkillNames.Check(name) is string bad)
                 {
                     problems.Add(name + ": " + bad);
+                    continue;
+                }
+
+                if (SkillFileStore.PassesThroughLink(folder, path))
+                {
+                    // Lối tắt trong thư mục skill (vd trỏ sang .claude hay thư mục khác): không đọc qua nó.
+                    problems.Add(name + ": " + SkillErrors.ReadFailed(SkillErrors.LinkedPath));
                     continue;
                 }
 

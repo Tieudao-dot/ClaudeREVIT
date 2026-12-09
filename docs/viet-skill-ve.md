@@ -39,7 +39,9 @@ Có ba cách, đều nằm trong mục **Skill vẽ** của khung chat:
 2. **Lưu cách vẽ vừa rồi:** sau khi Claude vẽ xong một việc trong cuộc trò chuyện, bấm nút này. Claude viết nháp một
    skill theo cách vừa làm; bạn đọc, sửa cho đúng ý rồi mới lưu.
 3. **Thêm…:** chọn file `SKILL.md`, file `.md`, file nén `.zip` (của một thư mục skill) hoặc file Word `.docx`. Bạn xem
-   nội dung trước khi lưu; skill thêm vào **mặc định tắt**, bật khi đã yên tâm.
+   nội dung trước khi lưu; skill thêm vào **mặc định tắt**, bật khi đã yên tâm. File `.md` phải lưu theo bảng mã
+   UTF-8 (Notepad: **Save As** → **Encoding: UTF-8**); file lưu kiểu ANSI bị từ chối kèm lời nhắc, vì dấu tiếng Việt
+   sẽ hỏng. File UTF-16 (Notepad bản cũ gọi là "Unicode") vẫn đọc được.
 
 ## Ba phần của một skill
 
@@ -98,7 +100,8 @@ File gốc của skill luôn là `SKILL.md`; Claude chỉ đọc bản đó. B�
 ## Xuất và chia sẻ
 
 Nút **Xuất** trên mỗi skill lưu ra file `.md`, thư mục có `SKILL.md`, file nén `.zip`, file Word `.docx` hoặc `.pdf`.
-Gửi file `.md`, `.zip` hoặc `.docx` cho đồng nghiệp; họ bấm **Thêm…** để đưa vào máy họ.
+Gửi file `.md`, `.zip` hoặc `.docx` cho đồng nghiệp; họ bấm **Thêm…** để đưa vào máy họ. Xuất vào chỗ đã có file cùng
+tên thì add-in hỏi trước khi ghi đè (với dạng thư mục: hộp "Ghi đè skill đã có").
 
 ## Skill được lưu ở đâu
 
@@ -107,3 +110,5 @@ Gửi file `.md`, `.zip` hoặc `.docx` cho đồng nghiệp; họ bấm **Thêm
 - Trạng thái bật / tắt: `%AppData%\AIchatREVIT\skills-settings.json`.
 - Skill mẫu (`Default`): thư mục `skills\` cạnh file add-in, chỉ đọc.
 - AIchatREVIT không đọc, không ghi thư mục skill riêng của Claude Code trên máy.
+- Lối tắt thư mục (symlink, junction) đặt trong thư mục skill không được đi theo: skill đó bị bỏ qua và mục Skill vẽ báo
+  "Có skill không đọc được".

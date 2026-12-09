@@ -67,9 +67,15 @@ namespace AIchatREVIT.Skills
             try
             {
                 string full = Path.GetFullPath(path);
-                bool notepad = _probe != null && string.Equals(Path.GetExtension(full), ".md", StringComparison.OrdinalIgnoreCase) && !_probe.HasDefaultApp(".md");
-                ProcessStartInfo start = notepad
-                    ? new ProcessStartInfo("notepad.exe", "\"" + full + "\"") { UseShellExecute = true }
+                string? notepad = _probe != null && string.Equals(Path.GetExtension(full), ".md", StringComparison.OrdinalIgnoreCase) && !_probe.HasDefaultApp(".md")
+                    ? NotepadPath()
+                    : null;
+
+                // Notepad gọi bằng đường dẫn đầy đủ trong thư mục hệ thống, không qua shell: gọi trơn "notepad.exe" thì Windows
+                // tìm cả thư mục hiện hành của Revit (vd thư mục dự án), nơi có thể có một notepad.exe lạ. Tên file do add-in
+                // đặt (chữ thường, số, gạch nối) nằm trong ngoặc kép nên không chèn được tham số.
+                ProcessStartInfo start = notepad != null
+                    ? new ProcessStartInfo(notepad, "\"" + full + "\"") { UseShellExecute = false }
                     : new ProcessStartInfo(full) { UseShellExecute = true };
                 using (Process.Start(start))
                 {
@@ -92,14 +98,35 @@ namespace AIchatREVIT.Skills
             try
             {
                 string full = Path.GetFullPath(path);
-                return AllowedExtensions.Contains(Path.GetExtension(full).ToLowerInvariant())
+                return AllowedExtensions.Contains(Path.GetExtension(full))
+                    && SkillNames.Check(Path.GetFileNameWithoutExtension(full)) == null
                     && SkillLocations.IsInside(_store.SessionTempDirectory, full)
                     && File.Exists(full)
-                    && (File.GetAttributes(full) & FileAttributes.ReparsePoint) == 0;
+                    && !SkillFileStore.PassesThroughLink(_store.SessionTempDirectory, full);
             }
             catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is IOException || ex is UnauthorizedAccessException || ex is SkillException)
             {
                 return false;
+            }
+        }
+
+        /// <summary>Notepad trong thư mục hệ thống của Windows (đường dẫn đầy đủ); null nếu không có (vd máy không phải Windows).</summary>
+        internal static string? NotepadPath()
+        {
+            try
+            {
+                string system = Environment.GetFolderPath(Environment.SpecialFolder.System);
+                if (string.IsNullOrEmpty(system) || !Path.IsPathRooted(system))
+                {
+                    return null;
+                }
+
+                string notepad = Path.Combine(system, "notepad.exe");
+                return File.Exists(notepad) ? notepad : null;
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is PlatformNotSupportedException || ex is IOException)
+            {
+                return null;
             }
         }
     }
@@ -194,6 +221,12 @@ namespace AIchatREVIT.Skills
         /// </summary>
         public ImportPreview? ReadNow(bool evenIfUnchanged = false)
         {
+            // File trong thư mục tạm bị thay bằng lối tắt (trỏ sang file khác trên máy): không đọc qua nó.
+            if (SkillFileStore.PassesThroughLink(Path.GetDirectoryName(FilePath)!, FilePath))
+            {
+                throw new SkillException(SkillErrors.ReadFailed(SkillErrors.LinkedPath));
+            }
+
             byte[] bytes = SkillFileStore.ReadBytes(FilePath, Kind == SkillOpenWith.Word ? SkillLimits.MaxDocxBytes : SkillLimits.MaxMarkdownFileBytes);
             string hash = ContentHash.Of(bytes);
             lock (_lock)

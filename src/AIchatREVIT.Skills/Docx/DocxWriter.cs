@@ -342,7 +342,7 @@ namespace AIchatREVIT.Skills.Docx
 
         /// <summary>Bỏ ký tự XML không cho phép (ký tự điều khiển): SkillDocument đã chặn, đây là lớp chặn thêm.</summary>
         private static string XmlSafe(string text) =>
-            new string(text.Where(c => c == '\t' || c == '\n' || c == '\r' || (c >= 0x20 && c != 0xFFFE && c != 0xFFFF)).ToArray());
+            new string(SkillDocument.ReplaceLoneSurrogates(text).Where(c => c == '\t' || c == '\n' || c == '\r' || (c >= 0x20 && c != 0xFFFE && c != 0xFFFF)).ToArray());
 
         private static void Value(XmlWriter w, string element, string value)
         {

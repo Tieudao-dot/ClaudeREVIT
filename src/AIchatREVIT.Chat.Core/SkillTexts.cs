@@ -98,6 +98,10 @@ namespace AIchatREVIT.Chat
         public const string RestoreConfirm = "Quay lại";
         public const string ErrorTitle = "Skill vẽ";
         public const string ExportDone = "Đã xuất skill ra: ";
+        public const string ExportOverwriteTitle = "Ghi đè skill đã có";
+        public const string ExportOverwriteConfirm = "Ghi đè";
+
+        public static string ExportOverwriteMessage(string path) => "Đã có file " + path + ". Ghi đè bằng skill này?";
         public const string NoPreviousVersion = "Skill này chưa có bản trước.";
         public const string ReadBackNothing = "File đang mở chưa có gì khác so với lần đọc trước.";
         public const string ReadBackNoSession = "Chưa mở skill này bằng ứng dụng ngoài trong phiên Revit này.";

@@ -24,11 +24,87 @@ namespace AIchatREVIT.Tests.Skills
         private static IEnumerable<(string Path, string Code)> AllSources() =>
             Directory.GetDirectories(Src).SelectMany(d => Files(Path.GetFileName(d)));
 
-        /// <summary>Mã Skill vẽ: cả project Skills và file mang chữ "Skill" ở các project khác (khung chat, add-in).</summary>
+        /// <summary>
+        /// Mã Skill vẽ: cả project Skills, file mang chữ "Skill" và file nằm trong thư mục <c>Skills</c> ở các project khác (khung
+        /// chat, add-in). Bước test giai đoạn 5 thêm điều kiện thư mục: trước đó <c>Chat/Skills/XpsPdfRenderer.cs</c> và
+        /// <c>WindowsFileAssociations.cs</c> lọt khỏi mọi kiểm tĩnh của Skill vẽ.
+        /// </summary>
         private static IEnumerable<(string Path, string Code)> SkillCode() =>
             Files("AIchatREVIT.Skills").Concat(
                 Directory.GetDirectories(Src).Where(d => !d.EndsWith("AIchatREVIT.Skills", StringComparison.Ordinal))
-                    .SelectMany(d => Files(Path.GetFileName(d), f => Path.GetFileName(f).IndexOf("Skill", StringComparison.Ordinal) >= 0)));
+                    .SelectMany(d => Files(Path.GetFileName(d), f => Path.GetFileName(f).IndexOf("Skill", StringComparison.Ordinal) >= 0
+                        || f.IndexOf(Path.DirectorySeparatorChar + "Skills" + Path.DirectorySeparatorChar, StringComparison.Ordinal) >= 0)));
+
+        [Fact]
+        public void SkillCode_IncludesTheChatSkillsFolder()
+        {
+            List<string> files = SkillCode().Select(s => Rel(s.Path)).ToList();
+            Assert.Contains("src/AIchatREVIT.Chat/Skills/XpsPdfRenderer.cs", files);
+            Assert.Contains("src/AIchatREVIT.Chat/Skills/WindowsFileAssociations.cs", files);
+        }
+
+        [Fact]
+        public void NoProcessAliases_NoNativeProcessCalls_AndProcessStartInfoOnlyInTheTwoLaunchers()
+        {
+            // Bí danh (using P = System.Diagnostics.Process; using static ...Process) làm kiểm "Process.Start" ở trên không thấy.
+            var alias = new Regex(@"\busing\s+static\s+System\.Diagnostics\.Process\b|\busing\s+\w+\s*=\s*(global::)?System\.Diagnostics\.(Process|ProcessStartInfo)\b");
+            Assert.All(AllSources(), s => Assert.False(alias.IsMatch(s.Code), Rel(s.Path) + ": " + alias.Match(s.Code).Value));
+
+            var info = new Regex(@"\bProcessStartInfo\b");
+            List<string> users = AllSources().Where(s => info.IsMatch(s.Code)).Select(s => Rel(s.Path)).OrderBy(p => p, StringComparer.Ordinal).ToList();
+            Assert.Equal(new[] { "src/AIchatREVIT.Agent/Processes/SystemProcessLauncher.cs", "src/AIchatREVIT.Skills/ExternalEditing.cs" }, users);
+
+            // Mở tiến trình qua Win32 thẳng (P/Invoke) là đường vòng qua mọi kiểm trên.
+            var native = new Regex(@"\bShellExecute(Ex)?[AW]?\b|\bCreateProcess\w*\b|\bWinExec\b|\bInteraction\.Shell\b|\bLibraryImport\b");
+            Assert.All(AllSources(), s => Assert.False(native.IsMatch(s.Code), Rel(s.Path) + ": " + native.Match(s.Code).Value));
+        }
+
+        [Fact]
+        public void NativeCalls_OnlyKnownSystemDlls_AndSkillCodeLoadsThemFromSystem32Only()
+        {
+            var import = new Regex(@"\[DllImport\(\s*""(?<dll>[^""]+)""");
+            var allowed = new HashSet<string>(StringComparer.Ordinal) { "kernel32.dll", "shlwapi.dll", "XpsPrint.dll" };
+            foreach ((string path, string code) in AllSources())
+            {
+                foreach (Match m in import.Matches(code))
+                {
+                    Assert.True(allowed.Contains(m.Groups["dll"].Value), Rel(path) + ": " + m.Groups["dll"].Value);
+                }
+            }
+
+            // Thư viện nạp theo tên trơn thì Windows tìm cả thư mục hiện hành; mã Skill vẽ chỉ nạp từ System32.
+            foreach ((string path, string code) in SkillCode())
+            {
+                int imports = import.Matches(code).Count;
+                int pinned = Regex.Matches(code, @"\[DefaultDllImportSearchPaths\(DllImportSearchPath\.System32\)\]").Count;
+                Assert.True(imports == pinned, Rel(path) + ": " + imports + " DllImport, " + pinned + " DefaultDllImportSearchPaths(System32)");
+            }
+        }
+
+        [Fact]
+        public void FileAssociations_AskForTheRealAppId()
+        {
+            // ASSOCSTR trong shlwapi.h: COMMAND = 1, EXECUTABLE = 2, PROGID = 20, APPID = 21. Giai đoạn 5 dùng 20 với tên AppId:
+            // máy còn ProgID sót lại của Word đã gỡ vẫn bị coi là "mở được .docx".
+            string code = SkillCode().Single(s => s.Path.EndsWith("WindowsFileAssociations.cs", StringComparison.Ordinal)).Code;
+            Assert.Contains("AssocstrCommand = 1;", code);
+            Assert.Contains("AssocstrExecutable = 2;", code);
+            Assert.Contains("AssocstrAppId = 21;", code);
+            Assert.DoesNotContain("= 20;", code);
+        }
+
+        [Fact]
+        public void Notepad_OnlyByFullSystemPath()
+        {
+            foreach ((string path, string code) in AllSources())
+            {
+                foreach (Match m in Regex.Matches(code, @"""notepad(\.exe)?""", RegexOptions.IgnoreCase))
+                {
+                    string before = code.Substring(Math.Max(0, m.Index - 40), Math.Min(40, m.Index));
+                    Assert.True(Regex.IsMatch(before, @"Path\.Combine\(\s*\w+\s*,\s*$"), Rel(path) + ": " + before + m.Value);
+                }
+            }
+        }
 
         [Fact]
         public void OnlySkillFileStore_WritesToDisk()

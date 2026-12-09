@@ -212,6 +212,10 @@ namespace AIchatREVIT.Skills.Docx
                     {
                         CollectBlocks(fallback, context, items);
                     }
+                    else if (element.Descendants().Any())
+                    {
+                        context.DroppedContent = true; // phần mở rộng không có bản thay thế: bỏ, có báo
+                    }
 
                     continue;
                 }
@@ -363,6 +367,10 @@ namespace AIchatREVIT.Skills.Docx
                     {
                         CollectRuns(fallback, context, paragraphStyle, runs, field);
                     }
+                    else if (element.Descendants().Any())
+                    {
+                        context.DroppedContent = true;
+                    }
 
                     continue;
                 }
@@ -487,6 +495,12 @@ namespace AIchatREVIT.Skills.Docx
                         break;
                     case "delText":
                         context.TrackedChanges = true;
+                        break;
+                    case "footnoteReference":
+                    case "endnoteReference":
+                    case "commentReference":
+                        // Chú thích cuối trang / cuối tài liệu và ghi chú nằm ở phần khác của file: không lấy, có báo.
+                        context.DroppedContent = true;
                         break;
                 }
             }

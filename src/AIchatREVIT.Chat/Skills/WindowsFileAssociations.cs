@@ -13,7 +13,9 @@ namespace AIchatREVIT.Chat.Skills
         private const uint AssocfInitIgnoreUnknown = 0x00000400;
         private const int AssocstrCommand = 1;
         private const int AssocstrExecutable = 2;
-        private const int AssocstrAppId = 20;
+        // Thứ tự trong enum ASSOCSTR (shlwapi.h): ... SUPPORTED_URI_PROTOCOLS = 19, PROGID = 20, APPID = 21. Số 20 là PROGID:
+        // đuôi file có ProgID mà không có ứng dụng nào mở (vd .docx còn khoá đăng ký sau khi gỡ Office) sẽ bị coi nhầm là mở được.
+        private const int AssocstrAppId = 21;
         private const int SFalse = 1;
         private const int SOk = 0;
 
@@ -44,6 +46,7 @@ namespace AIchatREVIT.Chat.Skills
         private static class NativeMethods
         {
             [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)]
+            [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
             public static extern int AssocQueryString(uint flags, int str, string assoc, string? extra, [Out] char[]? output, ref uint outputLength);
         }
     }

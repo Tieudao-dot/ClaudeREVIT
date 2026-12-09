@@ -188,9 +188,10 @@ namespace AIchatREVIT.Tests.Skills
                 SkillSandbox.WriteSkill(box.Locations.AdminDirectory, "khong-co-trong-danh-sach", Doc("khong-co-trong-danh-sach").ToMarkdown());
                 var manifest = new FakeManifest(new Dictionary<string, string>
                 {
-                    ["dung"] = good.Version,
-                    ["bi-sua"] = changed.Version,
+                    ["dung"] = good.ContentSha256,
+                    ["bi-sua"] = changed.ContentSha256,
                     ["../thoat-ra"] = "x",
+                    ["khong-co-trong-danh-sach"] = Doc("khong-co-trong-danh-sach").Version, // mã FNV cũ: không còn được nhận
                 });
                 var source = new VerifiedAdminSkillFolder(box.Locations.AdminDirectory, manifest);
                 Assert.Equal(new[] { "dung" }, source.Load().Select(d => d.Name).ToArray());

@@ -31,8 +31,10 @@ namespace AIchatREVIT.Skills
     }
 
     /// <summary>
-    /// Danh sách skill Admin đã được xác minh (phần D: lấy từ gói có chữ ký số của máy chủ, đúng mã máy): tên → mã phiên bản
-    /// nội dung (<see cref="SkillDocument.Version"/>). Chữ ký chỉ chứng minh nguồn, không cho skill thêm quyền gì.
+    /// Danh sách skill Admin đã được xác minh (phần D: lấy từ gói có chữ ký số của máy chủ, đúng mã máy): tên → SHA-256 của
+    /// nội dung (<see cref="SkillDocument.ContentSha256"/>, 64 chữ hex). Không dùng <see cref="SkillDocument.Version"/> (FNV-1a
+    /// 64 bit): mã đó làm giả được, nên ai ghi được vào <c>skills-admin\</c> có thể soạn nội dung khác cùng mã. Chữ ký chỉ
+    /// chứng minh nguồn, không cho skill thêm quyền gì.
     /// </summary>
     public interface IAdminSkillManifest
     {
@@ -41,7 +43,7 @@ namespace AIchatREVIT.Skills
 
     /// <summary>
     /// Chỗ cắm cho phần D: đọc <c>skills-admin\&lt;tên&gt;\SKILL.md</c> nhưng CHỈ nhận skill có trong danh sách đã xác minh và
-    /// đúng mã phiên bản; thư mục hay file khác trong <c>skills-admin\</c> bị bỏ qua. Không ghi gì.
+    /// đúng SHA-256 nội dung; thư mục hay file khác trong <c>skills-admin\</c> (kể cả lối tắt) bị bỏ qua. Không ghi gì.
     /// </summary>
     public sealed class VerifiedAdminSkillFolder : IAdminSkillSource
     {
@@ -85,7 +87,8 @@ namespace AIchatREVIT.Skills
                     ParsedSkill parsed = SkillDocument.Parse(SkillFileStore.ReadText(path, SkillLimits.MaxMarkdownFileBytes));
                     SkillDocument document = parsed.Document.WithName(pair.Key);
                     if (parsed.Problems.Count == 0 && document.Problems().Count == 0
-                        && string.Equals(document.Version, pair.Value, StringComparison.OrdinalIgnoreCase))
+                        && !SkillFileStore.PassesThroughLink(_directory, path)
+                        && string.Equals(document.ContentSha256, pair.Value, StringComparison.OrdinalIgnoreCase))
                     {
                         result.Add(document);
                     }

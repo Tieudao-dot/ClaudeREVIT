@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace AIchatREVIT.Skills
@@ -74,10 +75,80 @@ namespace AIchatREVIT.Skills
             }
         }
 
+        /// <summary>
+        /// Chữ của một file: UTF-8 (có hay không có BOM), hoặc UTF-16 khi có BOM (Notepad cũ lưu "Unicode" kiểu này). Byte không
+        /// hợp lệ trong UTF-8 (file lưu ANSI / Windows-1258…) thì báo lỗi thay vì thay bằng ký tự lạ làm hỏng dấu tiếng Việt.
+        /// </summary>
         internal static string Utf8Decode(byte[] bytes)
         {
-            int start = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
-            return Utf8.GetString(bytes, start, bytes.Length - start);
+            try
+            {
+                if (bytes.Length >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE)
+                {
+                    return new UnicodeEncoding(false, false, true).GetString(bytes, 2, bytes.Length - 2);
+                }
+
+                if (bytes.Length >= 2 && bytes[0] == 0xFE && bytes[1] == 0xFF)
+                {
+                    return new UnicodeEncoding(true, false, true).GetString(bytes, 2, bytes.Length - 2);
+                }
+
+                int start = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
+                return StrictUtf8.GetString(bytes, start, bytes.Length - start);
+            }
+            catch (DecoderFallbackException ex)
+            {
+                throw new SkillException(SkillErrors.NotUtf8, ex);
+            }
+        }
+
+        private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
+
+        /// <summary>
+        /// Đường dẫn thật của một file sau khi Windows đi hết lối tắt (symlink, junction): hỏi bằng
+        /// <c>GetFinalPathNameByHandle</c> trên chính file đã mở. Để biết file người dùng chọn có thật ra nằm trong thư mục
+        /// <c>.claude</c> của Claude Code không. Không phải Windows, hay không hỏi được, thì trả null (người gọi vẫn kiểm đường
+        /// dẫn chữ như cũ). Chỉ mở để đọc thuộc tính, không đọc nội dung.
+        /// </summary>
+        internal static string? FinalPathOf(string path)
+        {
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                return null;
+            }
+
+            try
+            {
+                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    var buffer = new StringBuilder(1024);
+                    int length = NativeMethods.GetFinalPathNameByHandle(stream.SafeFileHandle, buffer, buffer.Capacity, 0);
+                    if (length <= 0 || length >= buffer.Capacity)
+                    {
+                        return null;
+                    }
+
+                    string result = buffer.ToString(0, length);
+                    if (result.StartsWith(@"\\?\UNC\", StringComparison.Ordinal))
+                    {
+                        return @"\\" + result.Substring(8);
+                    }
+
+                    return result.StartsWith(@"\\?\", StringComparison.Ordinal) ? result.Substring(4) : result;
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException
+                || ex is DllNotFoundException || ex is EntryPointNotFoundException)
+            {
+                return null;
+            }
+        }
+
+        private static class NativeMethods
+        {
+            [DllImport("kernel32.dll", EntryPoint = "GetFinalPathNameByHandleW", CharSet = CharSet.Unicode, SetLastError = true)]
+            [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+            public static extern int GetFinalPathNameByHandle(Microsoft.Win32.SafeHandles.SafeFileHandle file, StringBuilder path, int length, int flags);
         }
 
         // ---------------- skill You ----------------
@@ -281,6 +352,52 @@ namespace AIchatREVIT.Skills
             if (!ok)
             {
                 throw new SkillException(SkillErrors.WriteFailed("đích ghi nằm ngoài thư mục được phép."));
+            }
+
+            if (PassesThroughLink(root, full))
+            {
+                throw new SkillException(SkillErrors.WriteFailed(SkillErrors.LinkedPath));
+            }
+        }
+
+        /// <summary>
+        /// Từ thư mục <paramref name="root"/> (kể cả nó) xuống tới <paramref name="full"/>, có chặng nào là lối tắt (symlink,
+        /// junction: thuộc tính ReparsePoint) không. Thư mục của add-in do add-in tự tạo nên không bao giờ là lối tắt; gặp lối
+        /// tắt (vd ai đó trỏ <c>skills\x</c> sang thư mục <c>Default</c> hay <c>.claude</c>) thì không ghi, không đọc qua nó.
+        /// Kiểm đường dẫn chữ không đủ vì đích thật của lối tắt nằm chỗ khác.
+        /// </summary>
+        internal static bool PassesThroughLink(string root, string full)
+        {
+            try
+            {
+                string fullRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                string current = Path.GetFullPath(full);
+                while (current.Length >= fullRoot.Length)
+                {
+                    if ((File.Exists(current) || Directory.Exists(current)) && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+                    {
+                        return true;
+                    }
+
+                    if (string.Equals(current.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), fullRoot, StringComparison.OrdinalIgnoreCase))
+                    {
+                        break;
+                    }
+
+                    string? parent = Path.GetDirectoryName(current);
+                    if (parent == null || parent.Length >= current.Length)
+                    {
+                        break;
+                    }
+
+                    current = parent;
+                }
+
+                return false;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+            {
+                return true;
             }
         }
 

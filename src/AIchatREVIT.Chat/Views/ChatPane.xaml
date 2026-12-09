@@ -105,7 +105,17 @@
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.BottomBorderThickness}"
                 Padding="{DynamicResource CR.SkillsPanelPadding}">
-            <views:SkillsPanelView x:Name="SkillsView" DataContext="{Binding Skills}" />
+            <DockPanel>
+                <!-- Kho skill không mở được: báo bằng chữ thay cho danh sách trống. -->
+                <TextBlock DockPanel.Dock="Top"
+                           Text="{Binding SkillsPlaceholder}"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource CR.TextSecondary}"
+                           Visibility="{Binding IsSkillsUnavailable, Converter={StaticResource BoolToVisibility}}" />
+                <views:SkillsPanelView x:Name="SkillsView"
+                                       DataContext="{Binding Skills}"
+                                       Visibility="{Binding DataContext.HasSkills, ElementName=SkillsPanel, Converter={StaticResource BoolToVisibility}}" />
+            </DockPanel>
         </Border>
 
         <!-- Danh sách tin nhắn -->

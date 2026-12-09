@@ -39,12 +39,14 @@ namespace AIchatREVIT.Tests.Skills
         [Fact]
         public void DefaultSkills_OnlyMentionRealToolsAndParameters()
         {
-            // Skill mẫu nhắc lệnh và tham số bằng `tên_có_gạch_dưới`: mỗi tên phải là lệnh có thật hoặc tham số có trong schema.
+            // Skill mẫu nhắc lệnh và tham số bằng `tên`: mỗi tên phải là lệnh có thật, hoặc tên tham số / giá trị có trong schema.
+            // Bước test giai đoạn 5 mở rộng từ tên có gạch dưới sang cả tên một từ (`polyline`, `closed`, `origin`...): trước đó
+            // tên một từ viết sai không bị bắt.
             string schemas = string.Join("\n", ToolCatalog.CreateAll().Select(t => t.ToDefinition().ToJson().ToJson()));
             foreach (string file in Directory.GetFiles(DefaultSkillsDirectory, SkillLocations.SkillFileName, SearchOption.AllDirectories))
             {
                 string text = File.ReadAllText(file);
-                string[] words = Regex.Matches(text, @"`([a-z]+(?:_[a-z]+)+)`")
+                string[] words = Regex.Matches(text, @"`([a-z]+(?:_[a-z]+)*)`")
                     .Cast<Match>().Select(m => m.Groups[1].Value).Distinct().ToArray();
                 Assert.Contains(words, w => ToolNames.All.Contains(w));
                 Assert.All(words, word => Assert.True(

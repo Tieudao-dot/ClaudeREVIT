@@ -1,6 +1,7 @@
 using System;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.IO.Packaging;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -25,6 +26,9 @@ namespace AIchatREVIT.Chat.Skills
         /// <summary>Tên máy in PDF có sẵn của Windows 10 / 11.</summary>
         public const string PrinterName = "Microsoft Print to PDF";
 
+        /// <summary>Tên trình điều khiển của máy in đó (không đổi khi người dùng đổi tên máy in).</summary>
+        private const string PdfDriverName = "Microsoft Print To PDF";
+
         // Khổ A4 theo đơn vị độc lập thiết bị của WPF (1/96 inch) và lề 2 cm: bố cục trang in, không phải giao diện.
         private const double PageWidth = 793.7;
         private const double PageHeight = 1122.5;
@@ -37,13 +41,10 @@ namespace AIchatREVIT.Chat.Skills
             reason = string.Empty;
             try
             {
-                using (RegistryKey? key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Print\Printers\" + PrinterName, false))
+                if (FindPrinter() == null)
                 {
-                    if (key == null)
-                    {
-                        reason = "Máy này không có máy in \"" + PrinterName + "\" của Windows (bật lại trong Windows Features).";
-                        return false;
-                    }
+                    reason = "Máy này không có máy in \"" + PrinterName + "\" của Windows (bật lại trong Windows Features).";
+                    return false;
                 }
 
                 string xpsPrint = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "XpsPrint.dll");
@@ -70,7 +71,45 @@ namespace AIchatREVIT.Chat.Skills
             }
 
             byte[] xps = BuildXps(document);
-            Print(xps, Path.GetFullPath(pdfPath), document.Name);
+            string printer = FindPrinter() ?? throw new SkillException(SkillErrors.WriteFailed("máy này không có máy in \"" + PrinterName + "\"."));
+            Print(xps, Path.GetFullPath(pdfPath), document.Name, printer);
+        }
+
+        /// <summary>
+        /// Tên máy in PDF của Windows trên máy này: đúng tên "Microsoft Print to PDF" nếu có; không thì máy in đầu tiên dùng trình
+        /// điều khiển "Microsoft Print To PDF" (người dùng có thể đã đổi tên máy in). Không có thì null.
+        /// </summary>
+        private static string? FindPrinter()
+        {
+            const string printers = @"SYSTEM\CurrentControlSet\Control\Print\Printers";
+            using (RegistryKey? root = Registry.LocalMachine.OpenSubKey(printers, false))
+            {
+                if (root == null)
+                {
+                    return null;
+                }
+
+                using (RegistryKey? exact = root.OpenSubKey(PrinterName, false))
+                {
+                    if (exact != null)
+                    {
+                        return PrinterName;
+                    }
+                }
+
+                foreach (string name in root.GetSubKeyNames().OrderBy(n => n, StringComparer.OrdinalIgnoreCase))
+                {
+                    using (RegistryKey? printer = root.OpenSubKey(name, false))
+                    {
+                        if (printer?.GetValue("Printer Driver") is string driver && string.Equals(driver.Trim(), PdfDriverName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            return name;
+                        }
+                    }
+                }
+
+                return null;
+            }
         }
 
         /// <summary>Gói XPS của skill (bộ màu sáng, khổ A4).</summary>
@@ -193,7 +232,7 @@ namespace AIchatREVIT.Chat.Skills
         }
 
         /// <summary>Gửi gói XPS cho máy in PDF, ra đúng file <paramref name="pdfPath"/>, chờ in xong.</summary>
-        private static void Print(byte[] xps, string pdfPath, string jobName)
+        private static void Print(byte[] xps, string pdfPath, string jobName, string printer)
         {
             using (var completed = new EventWaitHandle(false, EventResetMode.ManualReset))
             {
@@ -202,7 +241,7 @@ namespace AIchatREVIT.Chat.Skills
                 try
                 {
                     int hr = NativeMethods.StartXpsPrintJob(
-                        PrinterName,
+                        printer,
                         "AIchatREVIT - " + jobName,
                         pdfPath,
                         IntPtr.Zero,
@@ -300,7 +339,10 @@ namespace AIchatREVIT.Chat.Skills
 
         private static class NativeMethods
         {
+            // XpsPrint.dll không thuộc nhóm DLL hệ thống nạp sẵn (KnownDLLs): chỉ nạp từ System32, không tìm theo thư mục của
+            // Revit hay thư mục hiện hành.
             [DllImport("XpsPrint.dll", EntryPoint = "StartXpsPrintJob", CharSet = CharSet.Unicode)]
+            [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
             public static extern int StartXpsPrintJob(
                 string printerName,
                 string? jobName,
