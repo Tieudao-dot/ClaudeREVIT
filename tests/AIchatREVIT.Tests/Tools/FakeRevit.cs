@@ -255,6 +255,58 @@ namespace AIchatREVIT.Tests.Tools
             return new ParameterInfo(parameterName, param.Kind, param.ReadOnly, param.Display());
         }
 
+        private readonly Stack<UndoStep> _undo = new Stack<UndoStep>();
+
+        /// <summary>Số bước hoàn tác đang có (mỗi Transaction đã commit là một bước, như Ctrl+Z của Revit).</summary>
+        public int UndoSteps => _undo.Count;
+
+        /// <summary>Như bấm Ctrl+Z trong Revit: bỏ đúng Transaction commit gần nhất. Trả tên bước đã bỏ, hoặc null nếu không còn.</summary>
+        public string? Undo()
+        {
+            if (_undo.Count == 0)
+            {
+                return null;
+            }
+
+            UndoStep step = _undo.Pop();
+            _elements.Clear();
+            _elements.AddRange(step.Elements);
+            Levels.Clear();
+            Levels.AddRange(step.Levels);
+            GridNames.Clear();
+            GridNames.AddRange(step.Grids);
+            _nextId = step.NextId;
+            return step.Name;
+        }
+
+        /// <summary>Ảnh chụp mô hình (id, nhóm, tên, toạ độ, thông số) để so "trước / sau".</summary>
+        public string Fingerprint() => string.Join("\n", _elements.OrderBy(e => e.Id).Select(e =>
+                e.Id + "|" + e.Category + "|" + e.Name + "|" + e.Start + "|" + e.End + "|" + e.HostId + "|"
+                + string.Join(",", e.Params.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key + "=" + p.Value.Display()))))
+            + "\nlevels:" + string.Join(",", Levels.Select(l => l.Id + ":" + l.Name)) + "\ngrids:" + string.Join(",", GridNames);
+
+        private sealed class UndoStep
+        {
+            public UndoStep(string name, List<FakeElement> elements, List<LevelInfo> levels, List<string> grids, long nextId)
+            {
+                Name = name;
+                Elements = elements;
+                Levels = levels;
+                Grids = grids;
+                NextId = nextId;
+            }
+
+            public string Name { get; }
+
+            public List<FakeElement> Elements { get; }
+
+            public List<LevelInfo> Levels { get; }
+
+            public List<string> Grids { get; }
+
+            public long NextId { get; }
+        }
+
         /// <summary>Giai đoạn 4: phần tử đang do người khác giữ (id → tên người giữ; chuỗi rỗng = Revit không cho biết tên).</summary>
         public Dictionary<long, string> OwnedByOthers { get; } = new Dictionary<long, string>();
 
@@ -304,6 +356,7 @@ namespace AIchatREVIT.Tests.Tools
             {
                 T value = work(this);
                 Committed.Add(name);
+                _undo.Push(new UndoStep(name, snapshot, levels, grids, nextId));
                 return new WriteOutcome<T>(value, WarningsToReport.ToList());
             }
             catch (Exception ex)

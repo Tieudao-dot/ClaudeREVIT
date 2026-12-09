@@ -105,7 +105,7 @@ namespace AIchatREVIT.Tests.Tools
             Dispatcher = new MainThreadDispatcher<IRevitBackend>(Main, startTimeout ?? TimeSpan.FromSeconds(20), finishTimeout ?? TimeSpan.FromSeconds(20));
             Main.OnRaise = () => Dispatcher.Drain(Revit);
             Confirmation = new FakeConfirmation();
-            Service = new ToolService(Dispatcher, new ConfirmDestructiveGate(Confirmation));
+            Service = new ToolService(Dispatcher, new ConfirmDestructiveGate(Confirmation), log: Log);
         }
 
         public FakeMainThread Main { get; }
@@ -117,6 +117,9 @@ namespace AIchatREVIT.Tests.Tools
         public FakeConfirmation Confirmation { get; }
 
         public ToolService Service { get; }
+
+        /// <summary>Nhật ký lệnh (giai đoạn 4), ghi trong bộ nhớ.</summary>
+        public RecordingCommandLog Log { get; } = new RecordingCommandLog();
 
         public McpToolResult Call(string tool, string argumentsJson)
         {
@@ -152,6 +155,33 @@ namespace AIchatREVIT.Tests.Tools
         {
             Dispatcher.Shutdown();
             Main.Dispose();
+        }
+    }
+
+    /// <summary>Nhật ký lệnh giả: giữ các dòng trong bộ nhớ (giai đoạn 4).</summary>
+    internal sealed class RecordingCommandLog : ICommandLog
+    {
+        private readonly List<CommandLogEntry> _entries = new List<CommandLogEntry>();
+
+        public IReadOnlyList<CommandLogEntry> Entries
+        {
+            get
+            {
+                lock (_entries)
+                {
+                    return _entries.ToList();
+                }
+            }
+        }
+
+        public CommandLogEntry Last => Entries.Last();
+
+        public void Record(CommandLogEntry entry)
+        {
+            lock (_entries)
+            {
+                _entries.Add(entry);
+            }
         }
     }
 
