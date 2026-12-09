@@ -390,6 +390,145 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.Single(revit.Shown, t => t == "S:" + ChatTexts.HistorySaveFailed);
         }
 
+        // ---------- Các chỗ cấy lỗi chưa có test bắt (bước test N7) ----------
+
+        [Fact]
+        public async Task ClearThisFile_WhileSavingIsTurnedOff_StillDeletesWhatWasSavedBefore()
+        {
+            // "Xoá lịch sử của file này" phải xoá file trên đĩa cả khi công tắc lưu đang tắt (lúc đó lần ghi sau không xoá hộ).
+            var settings = new MemoryChatHistorySettings();
+            var revit = new HistoryChat(_temp.Path, null, null, () => _now, settings);
+            revit.History.ActivateDocument(_a);
+            await revit.SayAsync("đã lưu từ trước");
+            Assert.True(File.Exists(revit.Store.PathOf(_a.HistoryCode!)));
+
+            revit.History.ToggleEnabledCommand.Execute(null);
+            Assert.False(revit.History.IsEnabled);
+            revit.History.ClearProjectCommand.Execute(null);
+            Assert.False(File.Exists(revit.Store.PathOf(_a.HistoryCode!)));
+        }
+
+        [Fact]
+        public async Task ClosingRevitWhileAnswering_SavesTheQuestion_ButNotTheHalfWrittenAnswer()
+        {
+            var dispatcher = new QueuedUiDispatcher();
+            var backend = new HalfAnswerBackend();
+            var store = new ChatHistoryStore(_temp.Path, () => _now);
+            var chat = new ChatViewModel(backend, dispatcher, null, new HistoryPrompts());
+            var history = new ChatHistoryController(store, new MemoryChatHistorySettings(), backend);
+            chat.AttachHistory(history);
+            history.ActivateDocument(_a);
+            dispatcher.Pump();
+
+            chat.InputText = "vẽ nhà";
+            chat.Send();
+            await backend.Started.Task;
+            dispatcher.Pump();
+            Assert.Contains(chat.Messages, m => m.IsStreaming && m.Text == "đang viết dở");
+
+            history.Flush(); // Revit đóng giữa lượt (ApplicationClosing)
+            ChatHistoryRecord record = store.Load(_a.HistoryCode!, _a.CreationGuid).Record!;
+            Assert.Equal(new[] { "vẽ nhà" }, record.Messages.Select(m => m.Text));
+
+            backend.Gate.SetResult(true);
+            await chat.CurrentTurn;
+            Pump(dispatcher);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("a")]
+        public void HugeMessageOfEmoji_IsCutWithoutSplittingACharacter(string prefix)
+        {
+            var store = new ChatHistoryStore(_temp.Path, () => _now);
+            var record = new ChatHistoryRecord();
+            var sb = new StringBuilder(prefix);
+            while (sb.Length < HistoryLimits.HistoryMaxFileBytes)
+            {
+                sb.Append("\U0001F3D7"); // 🏗 (cặp surrogate, 4 byte UTF-8)
+            }
+
+            record.Messages.Add(new ChatHistoryMessage(HistoryRole.Assistant, sb.ToString()));
+            store.Save(_a.HistoryCode!, record);
+
+            string text = Assert.Single(store.Load(_a.HistoryCode!, null).Record!.Messages).Text;
+            Assert.EndsWith("[…]", text, StringComparison.Ordinal);
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (char.IsHighSurrogate(text[i]))
+                {
+                    Assert.True(i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]), "nửa cặp surrogate lẻ ở vị trí " + i);
+                }
+            }
+        }
+
+        [Fact]
+        public async Task OpeningAFileWithoutChatting_StillCountsAsUse_ForTheThirtyDayLimit()
+        {
+            DateTimeOffset now = _now;
+            HistoryChat first = new HistoryChat(_temp.Path, null, null, () => now, new MemoryChatHistorySettings());
+            first.History.ActivateDocument(_a);
+            await first.SayAsync("tháng trước");
+
+            now = _now.AddDays(HistoryLimits.HistoryKeepDays - 5); // mở xem, không chat
+            new HistoryChat(_temp.Path, null, null, () => now, new MemoryChatHistorySettings()).History.ActivateDocument(_a);
+
+            // Đồng hồ của test chạy nhanh hơn đồng hồ máy: đặt giờ sửa file theo đồng hồ của test, như ngoài đời (Prune xem giờ sửa
+            // file, Load xem "lastOpened" trong file).
+            File.SetLastWriteTimeUtc(first.Store.PathOf(_a.HistoryCode!), now.UtcDateTime);
+
+            now = _now.AddDays(HistoryLimits.HistoryKeepDays + 5); // 35 ngày sau lần chat, 10 ngày sau lần mở
+            HistoryChat later = new HistoryChat(_temp.Path, null, null, () => now, new MemoryChatHistorySettings());
+            later.History.ActivateDocument(_a);
+            Assert.Contains("U:tháng trước", later.Shown);
+        }
+
+        [Fact]
+        public void Prune_RemovesLeftoverTemporaryFilesOlderThanADay_ButNotOnesBeingWritten()
+        {
+            var store = new ChatHistoryStore(_temp.Path, () => _now);
+            Directory.CreateDirectory(store.Directory);
+            string old = store.PathOf(_a.HistoryCode!) + ".1a2b3c4d.tmp";
+            string fresh = store.PathOf(_b.HistoryCode!) + ".5e6f7a8b.tmp";
+            File.WriteAllText(old, "dở");
+            File.WriteAllText(fresh, "đang ghi");
+            File.SetLastWriteTimeUtc(old, _now.UtcDateTime.AddDays(-2));
+            File.SetLastWriteTimeUtc(fresh, _now.UtcDateTime.AddMinutes(-1));
+
+            store.Prune();
+            Assert.False(File.Exists(old));
+            Assert.True(File.Exists(fresh));
+        }
+
+        /// <summary>Bên trả lời giả: viết dở một đoạn rồi chờ (thử đóng Revit giữa lượt).</summary>
+        private sealed class HalfAnswerBackend : AIchatREVIT.Agent.IChatBackend, IChatSessionMemory
+        {
+            public TaskCompletionSource<bool> Started { get; } = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public TaskCompletionSource<bool> Gate { get; } = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public string ModeDescription => "Chế độ thử viết dở";
+
+            public string? CurrentSessionId => null;
+
+            public string ResumeCode => "ma";
+
+            public void Restore(string? sessionId)
+            {
+            }
+
+            public void ResetConversation()
+            {
+            }
+
+            public async Task RunTurnAsync(AIchatREVIT.Agent.ChatTurnRequest request, AIchatREVIT.Agent.IChatTurnSink sink, System.Threading.CancellationToken cancellationToken)
+            {
+                sink.AppendText("đang viết dở");
+                Started.TrySetResult(true);
+                await Gate.Task.ConfigureAwait(false);
+            }
+        }
+
         // ---------- Nối sự kiện đóng file của Revit ----------
 
         [Fact]
