@@ -13,7 +13,7 @@ của `docs/nang-cap/ke-hoach.md`; thử lách giới hạn; cấy lỗi; sửa 
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
 | Nhận việc, chạy lại test gốc trên `cb2fdcd` | `cb2fdcd` | 1274/1274 (net10.0) |
-| Test thử lách, sửa hai lỗi nhỏ, cấy lỗi, checklist, bàn giao | (commit mã của bước này, ghi ở mục "Kết quả CI") | xem mục "Đã kiểm thế nào" |
+| Test thử lách, sửa hai lỗi nhỏ, cấy lỗi, checklist, bàn giao | `e13f565` (**commit mã cuối**) | 1353/1353 (net10.0); bốn đời 0 cảnh báo; CI xanh |
 | Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Đã kiểm thế nào" rồi làm tiếp từ mốc
@@ -193,7 +193,7 @@ số kỹ thuật (không cần duyệt).
 
 ## Thời gian
 
-Xem báo cáo cuối của bước. Tốn nhiều nhất: 26 lần cấy lỗi (mỗi lần build lại và chạy nhóm test), đối chiếu tên API bốn đời.
+Khoảng 2 giờ (gồm chờ CI). Tốn nhiều nhất: 26 lần cấy lỗi (mỗi lần build lại và chạy nhóm test), đối chiếu tên API bốn đời.
 Không thấy số token chính xác.
 
 ## Kết quả build và test
@@ -201,3 +201,15 @@ Không thấy số token chính xác.
 - Bốn đời Revit (2024, 2025, 2026, 2027, `-p:EnableWindowsTargeting=true`): 0 cảnh báo, 0 lỗi.
 - `-p:AllTestFrameworks=true` (net48, net8.0, net10.0): 0 cảnh báo, 0 lỗi.
 - Test net10.0: **1353/1353** (1274 trên `cb2fdcd` + 79 ca của `Nc3AttackTests`); không sửa, không tắt test cũ nào.
+
+## Kết quả CI
+
+- Run `48345084831` trên `e13f565` (commit mã cuối): **xanh** ngay lần đầu, không dùng lượt sửa theo CI (0/3). Job "Build và
+  test (Windows)" chạy 16:07–16:15 UTC (khoảng 7 phút). Đọc log:
+  - build bốn đời Revit 0 cảnh báo, 0 lỗi;
+  - test net48, net8.0, net10.0: `Total tests: 1353`, `Passed: 1353` ở cả ba nền;
+  - thử mở cổng 127.0.0.1 bằng tài khoản thường: net48, net8.0, net10.0 exit code 0;
+  - thử cài, cài đè, gỡ, cài lại, nâng cấp từ bản cũ, tài khoản thường: `RESULT: all checks passed.`;
+  - chụp ảnh giao diện: `UI snapshot exit=0 images=32`.
+- Lần này không gặp lỗi treo net48 ở nhóm test Skill vẽ / `Gd4AttackTests`.
+- Commit cuối của nhánh chỉ sửa bàn giao này (`docs/**`, CI bỏ qua).
