@@ -312,21 +312,32 @@ function Invoke-Quiet([string]$file, [string[]]$arguments) {
     }
 }
 
-# Start-Process -Credential hands the child a copy of this process's environment, so TEMP and TMP
-# would point into the runner account's profile, which a standard user cannot write (Setup then
-# stops with exit code 1 before it starts). Point them at a folder the user can write, only for
-# the child, and put the runner's values back afterwards.
-function Start-AsUser([string]$file, [string[]]$arguments, $credential, [string]$workDir, [string]$tempDir) {
-    $savedTemp = $env:TEMP
-    $savedTmp = $env:TMP
+# Start-Process -Credential hands the child a copy of this process's environment, so TEMP, TMP,
+# USERPROFILE, APPDATA and LOCALAPPDATA would still point into the runner account's profile, which
+# a standard user cannot read or write (Setup then stops with exit code 1: TEMP not writable, or
+# "Failed to expand shell folder constant userappdata", because Windows expands the user's shell
+# folders with %USERPROFILE% of the process). A user starting Setup from Explorer has their own
+# environment, so give the child the temporary user's values, and put the runner's values back
+# afterwards. $profileDir is empty only for the first, profile-creating start.
+$script:userEnvNames = @('TEMP', 'TMP', 'USERPROFILE', 'APPDATA', 'LOCALAPPDATA', 'HOMEPATH', 'HOMEDRIVE', 'USERNAME')
+function Start-AsUser([string]$file, [string[]]$arguments, $credential, [string]$workDir, [string]$tempDir, [string]$profileDir) {
+    $saved = @{}
+    foreach ($name in $script:userEnvNames) { $saved[$name] = [Environment]::GetEnvironmentVariable($name, 'Process') }
     try {
-        $env:TEMP = $tempDir
-        $env:TMP = $tempDir
+        [Environment]::SetEnvironmentVariable('TEMP', $tempDir, 'Process')
+        [Environment]::SetEnvironmentVariable('TMP', $tempDir, 'Process')
+        [Environment]::SetEnvironmentVariable('USERNAME', $credential.UserName, 'Process')
+        if ($profileDir) {
+            [Environment]::SetEnvironmentVariable('USERPROFILE', $profileDir, 'Process')
+            [Environment]::SetEnvironmentVariable('APPDATA', (Join-Path $profileDir 'AppData\Roaming'), 'Process')
+            [Environment]::SetEnvironmentVariable('LOCALAPPDATA', (Join-Path $profileDir 'AppData\Local'), 'Process')
+            [Environment]::SetEnvironmentVariable('HOMEDRIVE', $profileDir.Substring(0, 2), 'Process')
+            [Environment]::SetEnvironmentVariable('HOMEPATH', $profileDir.Substring(2), 'Process')
+        }
         return Start-Process -FilePath $file -ArgumentList $arguments -Credential $credential -LoadUserProfile -WorkingDirectory $workDir -Wait -PassThru
     }
     finally {
-        $env:TEMP = $savedTemp
-        $env:TMP = $savedTmp
+        foreach ($name in $script:userEnvNames) { [Environment]::SetEnvironmentVariable($name, $saved[$name], 'Process') }
     }
 }
 
@@ -371,14 +382,17 @@ if ($StandardUser) {
         New-Item -ItemType Directory -Force -Path $userTemp | Out-Null   # inherits BUILTIN\Users: modify
         $log = Join-Path $shared 'setup-standard-user.log'
         $uninstallLog = Join-Path $shared 'uninstall-standard-user.log'
-        $process = Start-AsUser (Join-Path $shared 'setup.exe') @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/REVIT=2025', "/LOG=`"$log`"") $credential $shared $userTemp
-        Write-Log "   setup as $user exit code $($process.ExitCode)"
-        Test-That ($process.ExitCode -eq 0) '[8] setup as a standard user exit code 0 (no elevation asked)'
-        if ($process.ExitCode -ne 0) { Show-LogTail $log }
-
+        # First start only creates the user's profile, so its real path is known for the next starts.
+        $cmd = Join-Path $env:SystemRoot 'System32\cmd.exe'
+        $null = Start-AsUser $cmd @('/c', 'exit 0') $credential $shared $userTemp ''
         $profilePath = (Get-CimInstance -ClassName Win32_UserProfile -Filter "SID='$sid'").LocalPath
         Test-That ([bool]$profilePath) "[8] profile of $user found"
         if ($profilePath) {
+            $process = Start-AsUser (Join-Path $shared 'setup.exe') @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/REVIT=2025', "/LOG=`"$log`"") $credential $shared $userTemp $profilePath
+            Write-Log "   setup as $user exit code $($process.ExitCode)"
+            Test-That ($process.ExitCode -eq 0) '[8] setup as a standard user exit code 0 (no elevation asked)'
+            if ($process.ExitCode -ne 0) { Show-LogTail $log }
+
             $areas = Get-Areas (Join-Path $profilePath 'AppData\Roaming') (Join-Path $profilePath 'AppData\Local')
             Test-Installed $areas '2025' '[8]'
             Test-That (Test-Path (Join-Path $areas.App 'unins000.exe')) '[8] uninstaller in the user''s %LocalAppData%\Programs\AIchatREVIT'
@@ -386,7 +400,7 @@ if ($StandardUser) {
 
             $uninstaller = Join-Path $areas.App 'unins000.exe'
             if (Test-Path -LiteralPath $uninstaller) {
-                $process = Start-AsUser $uninstaller @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$uninstallLog`"") $credential $shared $userTemp
+                $process = Start-AsUser $uninstaller @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$uninstallLog`"") $credential $shared $userTemp $profilePath
                 Write-Log "   uninstall as $user exit code $($process.ExitCode)"
                 Test-That ($process.ExitCode -eq 0) '[8] uninstall as a standard user exit code 0'
                 Test-That (Wait-Gone $uninstaller 180) '[8] uninstaller finished'
