@@ -185,7 +185,9 @@ namespace AIchatREVIT.Tools.Core
                         }
 
                         // Kiểm quyền sửa (workshared) cả phần tử phụ thuộc: Revit xoá chúng theo, người khác giữ thì không xoá được.
-                        List<long> affected = ids.Concat(elements.SelectMany(e => e.DependentIds)).Distinct().ToList();
+                        // Bước khép K1: xoá riêng một cửa thì Revit lấp lỗ cắt trên tường chủ: kiểm cả tường chủ, không cộng vào số
+                        // phần tử bị xoá trong hộp hỏi.
+                        List<long> affected = ids.Concat(elements.SelectMany(e => e.DependentIds)).Concat(context.Backend.HostObjectsOf(ids)).Distinct().ToList();
                         var intent = new WriteIntent(ToolNames.DeleteElements, ids.Count + dependents, true, summary, details, affected);
                         WriteOutcome<int> outcome = context.Write(intent, writer => writer.Delete(ids));
 

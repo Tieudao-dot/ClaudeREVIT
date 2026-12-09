@@ -456,6 +456,20 @@ namespace AIchatREVIT.Tests.Tools
             return problems.Count == 0 ? null : ToolErrors.ElementsNotEditable(problems, problems.Count);
         }
 
+        /// <summary>Bước khép K1 (tên cũ <c>Nc1HostsOf</c> ở FakeRevit.Nc1.cs): tường / sàn / mái / trần chủ, như bản Revit thật.</summary>
+        public IReadOnlyList<long> HostObjectsOf(IReadOnlyList<long> ids)
+        {
+            Touch("HostObjectsOf");
+            var given = new HashSet<long>(ids);
+            return ids.Select(Find)
+                .Where(e => e != null && e.HostId.HasValue && !given.Contains(e.HostId.Value))
+                .Select(e => Find(e!.HostId!.Value))
+                .Where(h => h != null && (h.Category == "Walls" || h.Category == "Floors" || h.Category == "Roofs" || h.Category == "Ceilings"))
+                .Select(h => h!.Id)
+                .Distinct()
+                .ToList();
+        }
+
         /// <remarks>
         /// Đợt nâng cấp N0: <see cref="WriteScope.StairsEdit"/> giả như Revit thật sẽ làm sau đợt N2 (một bước hoàn tác tên
         /// "AIchatREVIT: &lt;lệnh&gt;", lỗi thì không còn gì), ghi cách mở vào <see cref="CommittedScopes"/>. Bản Revit thật của N0

@@ -175,10 +175,13 @@ namespace AIchatREVIT.Tools.Core
                         List<long> affected = ids.Concat(elements.SelectMany(e => e.DependentIds)).Distinct().ToList();
                         int along = affected.Count - ids.Count;
                         Vector3 offset = Internal(context, offsetMm);
+                        // Bước khép K1: dời riêng một cửa thì Revit sửa lỗ cắt trên tường chủ: kiểm cả tường chủ (workshared), không
+                        // cộng vào số phần tử trong hộp hỏi (cùng cách của xoay / lật N1).
+                        List<long> checkedIds = affected.Concat(context.Backend.HostObjectsOf(ids)).Distinct().ToList();
                         var intent = new WriteIntent(ToolNames.MoveElements, affected.Count, false,
                             "Dời " + Count(ids.Count) + " phần tử " + VectorText(offsetMm) + "."
                             + (along > 0 ? " Revit dời theo " + Count(along) + " phần tử gắn với chúng (vd cửa trên tường)." : string.Empty),
-                            CountByCategory(elements), affected);
+                            CountByCategory(elements), checkedIds);
                         WriteOutcome<bool> outcome = context.Write(intent, writer =>
                         {
                             writer.Move(ids, offset);
@@ -274,7 +277,9 @@ namespace AIchatREVIT.Tools.Core
                             ? "Sao chép " + Count(ids.Count) + " phần tử lên tầng " + target.Name + (Length(stepMm) >= ToolLimits.PointToleranceMm ? ", dời " + VectorText(stepMm) : string.Empty) + "."
                             : "Sao chép " + Count(ids.Count) + " phần tử thành " + Count(copies) + " bản, mỗi bản dời " + VectorText(stepMm) + ".";
                         summary += " Tạo mới " + Count(created) + " phần tử" + (perCopy > ids.Count ? " (kể cả phần tử gắn với chúng, vd cửa trên tường)." : ".");
-                        var intent = new WriteIntent(ToolNames.CopyElements, created, false, summary, CountByCategory(elements));
+                        // Bước khép K1: chép riêng một cửa thì Revit đặt bản sao lên tường chủ (cắt thêm lỗ): kiểm tường chủ
+                        // (workshared). Phần tử gốc không bị sửa nên không kiểm; tường chủ không cộng vào số phần tử tạo mới.
+                        var intent = new WriteIntent(ToolNames.CopyElements, created, false, summary, CountByCategory(elements), context.Backend.HostObjectsOf(ids));
                         Vector3 step = Internal(context, stepMm);
                         WriteOutcome<IReadOnlyList<IReadOnlyList<long>>> outcome = context.Write(intent, writer => writer.Copy(ids, step, copies, target?.Id));
 

@@ -74,6 +74,11 @@ Nay có 28 lệnh Revit (7 đọc, 21 ghi) cùng 2 lệnh đọc skill; danh sá
 thử tay: [`docs/checklist-nc1.md`](docs/checklist-nc1.md), [`-nc2.md`](docs/checklist-nc2.md),
 [`-nc3.md`](docs/checklist-nc3.md), [`-nc0.md`](docs/checklist-nc0.md).
 
+**Khép lượt 1 (bước K1, nhánh `rvt/nc-khep-1`):** gộp ba bước test N1, N2, N3; dời, sao chép, xoá riêng một cửa nay kiểm
+cả tường chủ trong file làm việc nhóm (như xoay, lật); test chung chặn mọi chỗ xoá mới ở phần Revit. Số lệnh không đổi (28 +
+2). Bàn giao: [`nc1-test.md`](docs/ban-giao/nc1-test.md), [`nc2-test.md`](docs/ban-giao/nc2-test.md),
+[`nc3-test.md`](docs/ban-giao/nc3-test.md), [`nc-khep-1.md`](docs/ban-giao/nc-khep-1.md).
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.

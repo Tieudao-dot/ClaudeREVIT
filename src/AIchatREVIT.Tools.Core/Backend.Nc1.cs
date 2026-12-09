@@ -36,13 +36,8 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Phần tử chủ của lỗ mở (tường, sàn, mái, trần) theo id, hoặc null nếu không có phần tử đó.</summary>
         Nc1OpeningHost? Nc1DescribeHost(long id);
 
-        /// <summary>
-        /// Phần tử chủ dạng tường, sàn, mái, trần (Revit: <c>HostObject</c>) của các phần tử gắn chủ trong danh sách (cửa đi, cửa sổ
-        /// trên tường; lỗ mở), không kể phần tử chủ đã có trong danh sách, mỗi id một lần. Xoay / lật một cửa làm Revit sửa cả lỗ cắt
-        /// trên tường chủ (lật giữ bản gốc thì đặt bản sao lên tường chủ), nên lệnh kiểm workshared cả các phần tử này (bước test
-        /// N1). Tầng của phần tử đặt theo tầng không tính.
-        /// </summary>
-        IReadOnlyList<long> Nc1HostsOf(IReadOnlyList<long> ids);
+        // Phần tử chủ của phần tử gắn chủ (bước test N1, tên cũ Nc1HostsOf): bước khép K1 chuyển thành hàm chung
+        // IRevitBackend.HostObjectsOf (Backend.cs), dùng cho xoay / lật cũng như dời / sao chép / xoá.
     }
 
     /// <summary>Đợt nâng cấp N1: thao tác ghi mới (chỉ dùng bên trong <see cref="IRevitBackend.RunWrite{T}"/>).</summary>

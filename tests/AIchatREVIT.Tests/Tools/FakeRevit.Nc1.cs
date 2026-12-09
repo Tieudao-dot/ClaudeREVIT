@@ -99,19 +99,6 @@ namespace AIchatREVIT.Tests.Tools
             return host;
         }
 
-        public IReadOnlyList<long> Nc1HostsOf(IReadOnlyList<long> ids)
-        {
-            Touch("Nc1HostsOf");
-            var given = new HashSet<long>(ids);
-            return ids.Select(Find)
-                .Where(e => e != null && e.HostId.HasValue && !given.Contains(e.HostId.Value))
-                .Select(e => Find(e!.HostId!.Value))
-                .Where(h => h != null && (h.Category == "Walls" || h.Category == "Floors" || h.Category == "Roofs" || h.Category == "Ceilings"))
-                .Select(h => h!.Id)
-                .Distinct()
-                .ToList();
-        }
-
         public void Nc1Rotate(IReadOnlyList<long> ids, XY center, double angle)
         {
             WriteOp();

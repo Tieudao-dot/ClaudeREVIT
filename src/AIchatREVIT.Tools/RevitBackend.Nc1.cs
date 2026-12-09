@@ -138,30 +138,6 @@ namespace AIchatREVIT.Tools
             return new Nc1OpeningHost(info.Id, kind, info.Category, info.Name);
         }
 
-        public IReadOnlyList<long> Nc1HostsOf(IReadOnlyList<long> ids)
-        {
-            Document doc = Doc;
-            var given = new HashSet<long>(ids);
-            var hosts = new List<long>();
-            foreach (long id in ids)
-            {
-                Element? element = doc.GetElement(RevitCompat.ToId(id));
-                Element? host = element is FamilyInstance instance ? instance.Host : element is Opening opening ? opening.Host : null;
-
-                // Chỉ tường, sàn, mái, trần: FamilyInstance.Host của phần tử đặt theo tầng là chính tầng đó, không bị sửa khi xoay.
-                if (host is HostObject)
-                {
-                    long hostId = RevitCompat.IdValue(host.Id);
-                    if (!given.Contains(hostId) && !hosts.Contains(hostId))
-                    {
-                        hosts.Add(hostId);
-                    }
-                }
-            }
-
-            return hosts;
-        }
-
         /// <summary>Phòng (giai đoạn cuối của dự án) chứa điểm trên tầng, hoặc null. Dùng chung cho đọc và ghi (RevitWriter.Nc1.cs).</summary>
         internal static Room? Nc1FindRoomAt(Document doc, Level level, XY point)
         {

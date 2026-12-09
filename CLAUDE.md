@@ -829,6 +829,12 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `src/AIchatREVIT.Tools/Revit*.Nc<N>.cs`. `tests/AIchatREVIT.Tests/Gop/NcGop1Tests.cs` kiểm thứ tự nhóm, tên lệnh và tên
   tiếng Việt không trùng giữa các đợt, `tools/list` qua MCP thật (cả lệnh skill) dưới `MaxToolListChars` (80 000; sau G1
   51 916). `build.ps1` chép thêm `checklist-nc0.md` … `-nc3.md` thành `out/HUONG-DAN-THU-NC<N>.md`.
+- Khép lượt 1 (K1, 09/12/2026, chi tiết `docs/ban-giao/nc-khep-1.md`): lệnh dời, sao chép, xoá, xoay, lật đưa tường / sàn /
+  mái / trần chủ của phần tử gắn chủ (cửa chọn riêng) vào `WriteIntent.ElementIds` qua hàm chung
+  `IRevitBackend.HostObjectsOf` (chỉ kiểm workshared, không cộng vào số phần tử hỏi lại); lệnh mới sửa / xoá phần tử gắn chủ
+  cũng làm vậy. `SafetyBypassTests.EveryDeleteInTheRevitLayer_IsAKnownOne_IncludingWriterPartialFiles` quét mọi chữ `Delete`
+  ở `src/AIchatREVIT.Tools` (kể cả `RevitWriter.Nc<N>.cs`) và `Addin`, mọi lời gọi `Delete(` ở `Tools.Core`, so với danh sách
+  đã biết: thêm chỗ xoá mới thì phải xét rồi thêm vào danh sách kèm lý do.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

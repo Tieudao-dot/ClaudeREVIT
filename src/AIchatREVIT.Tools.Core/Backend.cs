@@ -62,6 +62,16 @@ namespace AIchatREVIT.Tools.Core
         string? ElementsProblem(IReadOnlyList<long> elementIds);
 
         /// <summary>
+        /// Phần tử chủ dạng tường, sàn, mái, trần (Revit: <c>HostObject</c>) của các phần tử gắn chủ trong danh sách (cửa đi, cửa sổ
+        /// trên tường; lỗ mở), không kể phần tử chủ đã có trong danh sách, mỗi id một lần. Dời, sao chép, xoá, xoay hay lật một cửa
+        /// làm Revit sửa cả lỗ cắt trên tường chủ, nên các lệnh đó đưa các id này vào <see cref="WriteIntent.ElementIds"/> để kiểm
+        /// workshared trước khi hỏi; không cộng vào số phần tử trong hộp hỏi lại. Tầng của phần tử đặt theo tầng không tính (tầng
+        /// thường do nhóm "Shared Levels and Grids" giữ, không bị sửa). Có từ bước test N1 (tên cũ <c>Nc1HostsOf</c>); bước khép K1
+        /// đưa thành hàm chung.
+        /// </summary>
+        IReadOnlyList<long> HostObjectsOf(IReadOnlyList<long> ids);
+
+        /// <summary>
         /// CHỖ DUY NHẤT mở Transaction: mở đúng một Transaction tên <see cref="ToolNames.TransactionName"/>(toolName), chạy
         /// <paramref name="work"/>, commit; lỗi giữa chừng thì rollback toàn bộ rồi ném <see cref="ToolException"/>. Cảnh báo
         /// của Revit được gom (không hiện hộp thoại) và trả về trong kết quả. <paramref name="scope"/> (đợt nâng cấp N0): cách

@@ -183,7 +183,7 @@ namespace AIchatREVIT.Tools.Core
                             ? new WriteIntent(MirrorElements, affected.Count, false,
                                 "Lật đối xứng " + Count(ids.Count) + " phần tử qua " + axisText + ", giữ bản gốc. Tạo mới " + Count(affected.Count) + " phần tử"
                                 + (along > 0 ? " (kể cả phần tử gắn với chúng, vd cửa trên tường)." : "."),
-                                CountByCategory(elements), context.Backend.Nc1HostsOf(ids))
+                                CountByCategory(elements), context.Backend.HostObjectsOf(ids))
                             : new WriteIntent(MirrorElements, affected.Count, false,
                                 "Lật đối xứng " + Count(ids.Count) + " phần tử qua " + axisText + ", không giữ bản gốc." + AlongText(along, "lật"),
                                 CountByCategory(elements), WithHosts(context, ids, affected));
@@ -304,7 +304,7 @@ namespace AIchatREVIT.Tools.Core
         /// phần tử gắn chủ được chọn riêng (xoay một cửa thì Revit sửa lỗ cắt trên tường chủ). Tường chủ không đếm vào số phần tử.
         /// </summary>
         private static List<long> WithHosts(ToolContext context, List<long> ids, List<long> affected) =>
-            affected.Concat(context.Backend.Nc1HostsOf(ids)).Distinct().ToList();
+            affected.Concat(context.Backend.HostObjectsOf(ids)).Distinct().ToList();
 
         private static string AlongText(int along, string verb) =>
             along > 0 ? " Revit " + verb + " theo " + Count(along) + " phần tử gắn với chúng (vd cửa trên tường)." : string.Empty;

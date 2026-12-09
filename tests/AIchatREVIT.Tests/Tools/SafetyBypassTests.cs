@@ -107,6 +107,66 @@ namespace AIchatREVIT.Tests.Tools
             Assert.Equal(new[] { "src/AIchatREVIT.Tools/RevitWriter.cs" }, revitDeleters);
         }
 
+        /// <summary>
+        /// Bước khép K1 của đợt nâng cấp 1 (lỗi bước test N3 chuyển sang): test trên chỉ quét <c>Document.Delete</c>; lời gọi
+        /// <c>Delete(…)</c> của chính <c>RevitWriter</c> từ file phụ <c>RevitWriter.Nc&lt;N&gt;.cs</c> lọt qua. Test này quét MỌI chữ
+        /// <c>Delete</c> (lời gọi, tham chiếu hàm, chữ trong chuỗi) ở lớp Revit và add-in, và mọi lời gọi <c>Delete(</c> ở lớp lõi, so
+        /// với đúng danh sách đã biết. Đợt sau thêm chỗ xoá nào cũng làm test đỏ, phải được xét (như mặt cắt N3) rồi thêm vào đây kèm
+        /// lý do và test riêng.
+        /// </summary>
+        [Fact]
+        public void EveryDeleteInTheRevitLayer_IsAKnownOne_IncludingWriterPartialFiles()
+        {
+            var revitLayer = new List<string>();
+            foreach ((string rel, string code) in StaticSources.Of("AIchatREVIT.Tools", "AIchatREVIT.Addin"))
+            {
+                revitLayer.AddRange(LinesWith(rel, code, @"\bDelete\b"));
+            }
+
+            Assert.Equal(Sorted(new[]
+            {
+                // Định nghĩa writer.Delete và lời gọi Document.Delete duy nhất (đường của delete_elements).
+                "src/AIchatREVIT.Tools/RevitWriter.cs: public int Delete(IReadOnlyList<long> ids)",
+                "src/AIchatREVIT.Tools/RevitWriter.cs: ICollection<ElementId> deleted = _doc.Delete(ids.Select(RevitCompat.ToId).ToList());",
+
+                // Đợt N3: mặt cắt tự xoá đúng view vừa tạo khi hướng nhìn ngược (Nc3AttackTests.SectionSelfCheck_… kiểm chi tiết).
+                "src/AIchatREVIT.Tools/RevitWriter.Nc3.cs: Delete(new[] { RevitCompat.IdValue(section.Id) });",
+            }), Sorted(revitLayer));
+
+            var core = new List<string>();
+            foreach ((string rel, string code) in StaticSources.Of("AIchatREVIT.Tools.Core"))
+            {
+                // Lời gọi Delete(…), và writer.Delete dùng làm tham chiếu hàm (không có ngoặc). Enum như FileShare.Delete không tính.
+                core.AddRange(LinesWith(rel, code, @"\b\w*[Ww]riter\w*\s*\.\s*Delete\b|\bDelete\s*\("));
+            }
+
+            Assert.Equal(Sorted(new[]
+            {
+                // Khai báo IRevitWriter.Delete.
+                "src/AIchatREVIT.Tools.Core/Backend.cs: int Delete(IReadOnlyList<long> ids);",
+
+                // Xoá file nhật ký cũ (FileInfo.Delete), không chạm mô hình Revit.
+                "src/AIchatREVIT.Tools.Core/CommandLog.cs: file.Delete();",
+
+                // Lệnh delete_elements: đường xoá duy nhất của Claude, luôn hỏi khách.
+                "src/AIchatREVIT.Tools.Core/EditTools.cs: WriteOutcome<int> outcome = context.Write(intent, writer => writer.Delete(ids));",
+            }), Sorted(core));
+        }
+
+        private static string[] Sorted(IEnumerable<string> lines) => lines.OrderBy(l => l, StringComparer.Ordinal).ToArray();
+
+        private static IEnumerable<string> LinesWith(string rel, string code, string pattern)
+        {
+            foreach (string line in code.Split('\n'))
+            {
+                int count = Regex.Matches(line, pattern).Count;
+                for (int i = 0; i < count; i++)
+                {
+                    yield return rel + ": " + line.Trim();
+                }
+            }
+        }
+
         [Fact]
         public void NoToolSchema_HasAParameterThatCouldSkipTheQuestion()
         {

@@ -292,6 +292,31 @@ namespace AIchatREVIT.Tools
             return problems.Count == 0 ? null : ToolErrors.ElementsNotEditable(problems, problems.Count);
         }
 
+        public IReadOnlyList<long> HostObjectsOf(IReadOnlyList<long> ids)
+        {
+            Document doc = Doc;
+            var given = new HashSet<long>(ids);
+            var hosts = new List<long>();
+            foreach (long id in ids)
+            {
+                Element? element = doc.GetElement(RevitCompat.ToId(id));
+                Element? host = element is FamilyInstance instance ? instance.Host : element is Opening opening ? opening.Host : null;
+
+                // Chỉ tường, sàn, mái, trần: FamilyInstance.Host của phần tử đặt theo tầng là chính tầng đó, không bị sửa khi dời,
+                // xoay hay xoá phần tử.
+                if (host is HostObject)
+                {
+                    long hostId = RevitCompat.IdValue(host.Id);
+                    if (!given.Contains(hostId) && !hosts.Contains(hostId))
+                    {
+                        hosts.Add(hostId);
+                    }
+                }
+            }
+
+            return hosts;
+        }
+
         public WriteOutcome<T> RunWrite<T>(string toolName, WriteScope scope, Func<IRevitWriter, T> work)
         {
             Document doc = Doc;
