@@ -91,6 +91,27 @@ namespace AIchatREVIT.Tests.Tools
         }
 
         [Fact]
+        public void StairsEditScope_OnlyInRevitTransactions_OpenedOnceInRunStairsScope()
+        {
+            // Đợt nâng cấp N2: cầu thang dùng StairsEditScope (một bước hoàn tác, mở khi không có Transaction nào đang mở). Như
+            // Transaction, mọi chế độ sửa (StairsEditScope, SketchEditScope… lớp *EditScope) chỉ được nhắc tới trong
+            // RevitTransactions.cs, chỉ tạo đúng một chỗ, trong RunStairsScope, tên theo ToolNames; Transaction bên trong mở bằng
+            // chỗ duy nhất có sẵn (OneTransactionPlace_NamedByToolNames vẫn đếm một "new Transaction("). Chi tiết thứ tự (cổng
+            // trước, huỷ khi lỗi): Nc2/Nc2StaticTests.RunStairsScope_….
+            var editScope = new Regex(@"\b\w*EditScope\b");
+            List<string> places = Sources(AllProjects).Where(s => editScope.IsMatch(s.Code)).Select(s => Rel(s.Path)).ToList();
+            Assert.Equal(new[] { "src/AIchatREVIT.Tools/RevitTransactions.cs" }, places);
+
+            string code = Sources("AIchatREVIT.Tools").Single(s => s.Path.EndsWith("RevitTransactions.cs", StringComparison.Ordinal)).Code;
+            Match opened = Assert.Single(Regex.Matches(code, @"new\s+\w*EditScope\s*\(").Cast<Match>());
+            Assert.Equal(opened.Index, code.IndexOf("new StairsEditScope(document, ToolNames.TransactionName(toolName))", StringComparison.Ordinal));
+            int runStairs = code.IndexOf("private static WriteOutcome<T> RunStairsScope<T>(", StringComparison.Ordinal);
+            int next = code.IndexOf("internal static ElementId StartNewStairs(", StringComparison.Ordinal);
+            Assert.True(runStairs > 0 && opened.Index > runStairs && opened.Index < next, "StairsEditScope chỉ được tạo trong RunStairsScope");
+            Assert.DoesNotContain("ToolErrors.StairsScopeNotSupported", code);
+        }
+
+        [Fact]
         public void UnitConversionCalls_OnlyInTheConverter_AndBackendOnlyCreatedByTheHost()
         {
             var convert = new Regex(@"\bConvert(?:To|From)InternalUnits\b|\bUnitTypeId\.|\bDisplayUnitType\.");

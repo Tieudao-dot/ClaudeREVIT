@@ -12,9 +12,10 @@ namespace AIchatREVIT.Tools
     /// <see cref="IFailuresPreprocessor"/> (không hiện hộp thoại chặn luồng) và trả về cho Claude.
     /// <para>
     /// Đợt nâng cấp N0: lệnh ghi chọn cách mở bước hoàn tác qua <see cref="WriteIntent.Scope"/>. <see cref="WriteScope.Normal"/>
-    /// là một Transaction như trên; <see cref="WriteScope.StairsEdit"/> đi vào <see cref="RunStairsScope{T}"/>, chỗ giữ sẵn cho
-    /// đợt N2 (cầu thang cần <c>StairsEditScope</c>, mở khi không có Transaction nào đang mở). File này không chia
-    /// <c>partial</c>: chỉ đợt N2 sửa, và test tĩnh đòi mọi chỗ mở bước hoàn tác nằm ở đây.
+    /// là một Transaction như trên; <see cref="WriteScope.StairsEdit"/> đi vào <see cref="RunStairsScope{T}"/> (đợt N2 điền:
+    /// cầu thang cần <c>StairsEditScope</c>, mở khi không có Transaction nào đang mở, Transaction bên trong vẫn mở bằng
+    /// <see cref="RunTransaction{T}"/>). File này không chia <c>partial</c>: chỉ đợt N2 sửa, và test tĩnh đòi mọi chỗ mở bước
+    /// hoàn tác nằm ở đây.
     /// </para>
     /// </summary>
     internal static class RevitTransactions
@@ -92,14 +93,172 @@ namespace AIchatREVIT.Tools
         }
 
         /// <summary>
-        /// CHỖ GIỮ CHO ĐỢT N2 (cầu thang): mở <c>StairsEditScope</c> tên <see cref="ToolNames.TransactionName"/>(toolName), chạy
-        /// <paramref name="work"/> trong Transaction bên trong, gắn <see cref="FailureCollector"/> khi commit, lỗi thì huỷ scope
-        /// (mục N2 của <c>docs/nang-cap/ke-hoach.md</c>). Tới lúc đó báo "chưa hỗ trợ" và không chạy <paramref name="work"/>:
-        /// mô hình không đổi.
+        /// Đợt N2 (cầu thang): bước hoàn tác là một <c>StairsEditScope</c> tên <see cref="ToolNames.TransactionName"/>(toolName)
+        /// thay cho Transaction thường. Tài liệu Revit API: scope chỉ bắt đầu được khi KHÔNG có Transaction nào đang mở; mọi
+        /// Transaction commit bên trong được gộp thành MỘT bước hoàn tác mang tên của scope. Cách chạy:
+        /// <list type="number">
+        /// <item>Tạo scope (chưa bắt đầu) và ghi nó vào phiên cầu thang của luồng này (<see cref="_stairs"/>).</item>
+        /// <item>Chạy <paramref name="work"/> (cổng an toàn đã hỏi xong, không có Transaction nào mở): thao tác ghi cầu thang
+        /// (<c>RevitWriter.CreateStraightStairs</c>) gọi <see cref="StartNewStairs"/> (bắt đầu scope, Revit tạo cầu thang rỗng giữa
+        /// hai tầng) rồi <see cref="EditStairs{T}"/> (Transaction bên trong, mở bằng đúng <see cref="RunTransaction{T}"/> của lệnh
+        /// thường: cùng tên, cùng bộ gom cảnh báo, lỗi thì rollback).</item>
+        /// <item>Commit scope với <see cref="FailureCollector"/> (cảnh báo gom lại, lỗi thì Revit rollback). Lỗi ở bất kỳ bước nào
+        /// thì huỷ scope (<c>Cancel</c>): mọi thay đổi bên trong bị bỏ, mô hình không đổi.</item>
+        /// </list>
+        /// Không mở TransactionGroup: mỗi lệnh đúng một cầu thang, một scope, một bước Ctrl+Z.
         /// </summary>
         private static WriteOutcome<T> RunStairsScope<T>(Document document, string toolName, Func<T> work)
         {
-            throw new ToolException(ToolErrors.StairsScopeNotSupported);
+            if (_stairs != null)
+            {
+                throw new ToolException(ToolErrors.NotModifiable);
+            }
+
+            var failures = new FailureCollector();
+            using (var scope = new StairsEditScope(document, ToolNames.TransactionName(toolName)))
+            {
+                if (!scope.IsPermitted)
+                {
+                    // Tài liệu chỉ đọc, đang có Transaction mở, hay đang ở một chế độ sửa khác (sketch, nhóm…).
+                    throw new ToolException(ToolErrors.EditModeActive);
+                }
+
+                var session = new StairsSession(document, toolName, scope);
+                _stairs = session;
+                T value;
+                try
+                {
+                    value = work();
+                    if (!scope.IsActive)
+                    {
+                        // Lệnh khai StairsEdit nhưng không tạo cầu thang nào: không có gì để commit (ghi ngoài scope thì Revit đã
+                        // ném lỗi vì không có Transaction).
+                        throw new ToolException("Internal error: " + toolName + " did not start a staircase. Nothing was changed.");
+                    }
+
+                    // EditScope.Commit không trả trạng thái: lỗi Revit báo khi commit thì FailureCollector đã chọn rollback, nên xét
+                    // lỗi đã gom và cầu thang còn trong mô hình không.
+                    scope.Commit(failures);
+                    Element? created = session.StairsId == null ? null : document.GetElement(session.StairsId);
+                    if (failures.Errors.Count > 0 || created == null || !created.IsValidObject)
+                    {
+                        string reasons = failures.Errors.Count > 0 ? " Revit said: " + string.Join(" | ", failures.Errors.Take(MaxWarnings)) + "." : string.Empty;
+                        throw new ToolException("Revit rejected the stairs." + reasons + " The whole command was rolled back; nothing was changed.");
+                    }
+                }
+                catch (ToolException)
+                {
+                    CancelScope(scope);
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    CancelScope(scope);
+                    throw new ToolException(ToolErrors.Unexpected(toolName, ex), ex);
+                }
+                finally
+                {
+                    _stairs = null;
+                }
+
+                IEnumerable<string> warnings = session.Warnings.Concat(failures.Warnings);
+                return new WriteOutcome<T>(value, warnings.Distinct(StringComparer.Ordinal).Take(MaxWarnings).ToList());
+            }
+        }
+
+        /// <summary>
+        /// Đợt N2: bắt đầu chế độ sửa cầu thang của lệnh đang chạy; Revit tạo một cầu thang rỗng (loại mặc định) giữa hai tầng và
+        /// trả id. Chỉ gọi được bên trong <see cref="RunStairsScope{T}"/>, một lần mỗi lệnh (một cầu thang, một bước hoàn tác).
+        /// </summary>
+        internal static ElementId StartNewStairs(Document document, ElementId baseLevelId, ElementId topLevelId)
+        {
+            StairsSession session = Session(document);
+            if (session.Scope.IsActive)
+            {
+                throw new ToolException("Internal error: one command can create only one staircase. Nothing was changed.");
+            }
+
+            try
+            {
+                session.StairsId = session.Scope.Start(baseLevelId, topLevelId);
+                return session.StairsId;
+            }
+            catch (Exception ex) when (!(ex is ToolException))
+            {
+                throw new ToolException("Revit could not start a new staircase between these levels: " + ex.Message
+                    + " Check that top_level is above base_level and that the user is not in another edit mode. Nothing was changed.", ex);
+            }
+        }
+
+        /// <summary>
+        /// Đợt N2: chạy <paramref name="edit"/> trong một Transaction bên trong chế độ sửa cầu thang đã bắt đầu (Revit gộp vào bước
+        /// hoàn tác của scope). Transaction mở bằng <see cref="RunTransaction{T}"/>: lỗi thì rollback rồi ném lỗi, và
+        /// <see cref="RunStairsScope{T}"/> huỷ cả scope.
+        /// </summary>
+        internal static T EditStairs<T>(Document document, Func<T> edit)
+        {
+            StairsSession session = Session(document);
+            if (!session.Scope.IsActive)
+            {
+                throw new ToolException("Internal error: the staircase edit mode was not started. Nothing was changed.");
+            }
+
+            WriteOutcome<T> outcome = RunTransaction(document, session.ToolName, edit);
+            session.Warnings.AddRange(outcome.Warnings);
+            return outcome.Value;
+        }
+
+        private static StairsSession Session(Document document)
+        {
+            StairsSession? session = _stairs;
+            if (session == null || !ReferenceEquals(session.Document, document))
+            {
+                // Thao tác cầu thang gọi từ lệnh không khai WriteScope.StairsEdit (hay từ tài liệu khác): không làm gì.
+                throw new ToolException("Internal error: stairs can only be created by a command that runs in the staircase edit mode. Nothing was changed.");
+            }
+
+            return session;
+        }
+
+        private static void CancelScope(StairsEditScope scope)
+        {
+            try
+            {
+                if (scope.IsActive)
+                {
+                    scope.Cancel();
+                }
+            }
+            catch (Exception)
+            {
+                // Dispose của scope cũng huỷ nếu còn mở.
+            }
+        }
+
+        /// <summary>Phiên cầu thang của lệnh đang chạy (một luồng: luồng chính của Revit). Chỉ có trong lúc RunStairsScope chạy.</summary>
+        [ThreadStatic]
+        private static StairsSession? _stairs;
+
+        private sealed class StairsSession
+        {
+            public StairsSession(Document document, string toolName, StairsEditScope scope)
+            {
+                Document = document;
+                ToolName = toolName;
+                Scope = scope;
+            }
+
+            public Document Document { get; }
+
+            public string ToolName { get; }
+
+            public StairsEditScope Scope { get; }
+
+            /// <summary>Cầu thang Revit tạo khi bắt đầu scope (để kiểm sau khi commit).</summary>
+            public ElementId? StairsId { get; set; }
+
+            /// <summary>Cảnh báo của các Transaction bên trong.</summary>
+            public List<string> Warnings { get; } = new List<string>();
         }
 
         private static void RollBack(Transaction transaction)
