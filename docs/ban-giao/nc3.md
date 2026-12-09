@@ -12,14 +12,23 @@ Việc: làm đủ mục N3 của `docs/nang-cap/ke-hoach.md` theo `docs/nang-ca
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
 | Nhận việc, đọc kế hoạch, chỗ cắm, bàn giao N0; chạy lại test gốc | `a7769ae` | 1148/1148 (net10.0) |
-| Mã N3, test, checklist, bàn giao | commit mã của nhánh (xem mục CI) | 1196/1196 (net10.0); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` biên dịch đủ ba nền, 0 cảnh báo |
+| Mã N3, test, checklist, bàn giao | `d25a078` | 1196/1196 (net10.0); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` biên dịch đủ ba nền, 0 cảnh báo; CI xanh |
+| Mặt cắt tự kiểm hướng nhìn (Quyết định tự chọn 10) | `3d5c2df` (**commit mã cuối**) | 1196/1196; bốn đời 0 cảnh báo; CI xanh (lần chạy lại) |
+| Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Đã kiểm thế nào" rồi làm tiếp từ mốc
 chưa có dấu xong.
 
 ### CI
 
-Ghi sau khi đọc kết quả (mục này cập nhật bằng commit chỉ sửa tài liệu).
+- Lần 1, run `48324912421` trên `d25a078`: **xanh**. Đọc log: build bốn đời Revit 0 cảnh báo, 0 lỗi; test net48, net8.0,
+  net10.0 đều 1196/1196; thử mở cổng 127.0.0.1 ba nền exit 0; thử cài, cài đè, gỡ, cài lại: `RESULT: all checks passed.`;
+  chụp ảnh giao diện exit 0, 32 ảnh.
+- Lần 2, run `48326421684` trên `3d5c2df`: lượt đầu **bị huỷ** vì quá 40 phút của job: net8.0, net10.0 đã xong 1196/1196,
+  bản net48 treo ở nhóm test Skill vẽ và `Gd4AttackTests` (có từ trước, không đụng mã N3; các test đó xanh ở lần 1 và ở
+  lượt chạy lại). Chạy lại job một lần (`rerun-failed-jobs`, tính là một lượt sửa theo CI): **xanh**, build bốn đời 0 cảnh
+  báo, ba nền 1196/1196, thử cổng exit 0, thử cài `RESULT: all checks passed.`, 32 ảnh giao diện.
+- Dùng 1 trong 3 lượt sửa theo CI (lượt chạy lại). Bước test nên để ý: net48 có lúc treo ở test Skill vẽ (không thuộc N3).
 
 ## Đã làm
 
