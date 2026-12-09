@@ -17,7 +17,9 @@ namespace AIchatREVIT.Tools
     /// <c>BuiltInFailures.RoomFailures.RoomNotEnclosed</c> / <c>RoomNotEnclosedRooms</c> (cùng câu "[Room] is not in a properly
     /// enclosed region"), toán tử <c>==</c> của <c>FailureDefinitionId</c>, <c>LocationCurve.ElementsAtJoin(int)</c>,
     /// <c>Wall.Width</c>, <c>Wall.IsStackedWallMember</c>, <c>Curve.Tessellate</c>, <c>Curve.Evaluate(double, bool)</c>,
-    /// <c>FamilyInstance.Host</c>, <c>ElementLevelFilter(ElementId)</c>, <c>SpatialElement.Area</c> / <c>Number</c>. Không cần
+    /// <c>FamilyInstance.Host</c>, <c>ElementLevelFilter(ElementId)</c>, <c>SpatialElement.Area</c> / <c>Number</c>; bước test N5 thêm
+    /// <c>FailureMessage.GetAdditionalElements</c>, <c>RoomFailures.RoomsInSameRegion</c> / <c>RoomsInSameRegionRooms</c>,
+    /// <c>Element.ViewSpecific</c>, <c>Element.get_BoundingBox(View)</c>, <c>Element.DesignOption</c> (cả bốn đời). Không cần
     /// <c>RevitCompat.Nc5.cs</c>. Hành vi thật (nhất là <c>ElementsAtJoin</c> có kể chính tường đó không) chưa thử trên Revit.
     /// </para>
     /// </summary>
@@ -63,18 +65,21 @@ namespace AIchatREVIT.Tools
                 }
             }
 
+            // Chỉ FamilyInstance thuộc nhóm mô hình: tag (IndependentTag, RoomTag), kích thước, CAD đã link không phải FamilyInstance.
+            // Bỏ phần tử chỉ thuộc một view (Detail Items là nhóm mô hình nhưng vẽ riêng từng view, nhiều view có thể cùng toạ độ;
+            // bước test N5): trùng trong cùng một view vẫn đến từ cảnh báo của Revit.
             foreach (FamilyInstance instance in Nc5Collector(doc, levelId).OfClass(typeof(FamilyInstance)).WhereElementIsNotElementType().Cast<FamilyInstance>())
             {
-                if (instance.Category == null || instance.Category.CategoryType != CategoryType.Model)
+                if (instance.Category == null || instance.Category.CategoryType != CategoryType.Model || instance.ViewSpecific)
                 {
                     continue;
                 }
 
                 if (instance.Location is LocationPoint point)
                 {
-                    placed.Add(new Nc5Placed(RevitCompat.IdValue(instance.Id), instance.Category.Name, Nc5Name(doc, instance),
+                    placed.Add(Nc5Where(instance, new Nc5Placed(RevitCompat.IdValue(instance.Id), instance.Category.Name, Nc5Name(doc, instance),
                         RevitCompat.IdValue(instance.GetTypeId()).ToString(System.Globalization.CultureInfo.InvariantCulture), Nc5LevelId(instance.LevelId),
-                        new XY(point.Point.X, point.Point.Y)));
+                        new XY(point.Point.X, point.Point.Y))));
                 }
                 else if (instance.Location is LocationCurve curve && curve.Curve != null)
                 {
@@ -152,12 +157,17 @@ namespace AIchatREVIT.Tools
                 {
                     kind = Nc5WarningKind.RoomNotEnclosed;
                 }
+                else if (id == BuiltInFailures.RoomFailures.RoomsInSameRegion || id == BuiltInFailures.RoomFailures.RoomsInSameRegionRooms)
+                {
+                    kind = Nc5WarningKind.RoomsInSameRegion;
+                }
                 else
                 {
                     continue;
                 }
 
-                List<long> ids = message.GetFailingElements().Select(RevitCompat.IdValue).ToList();
+                // Revit có thể để một phần tử là "failing", phần tử kia là "additional": lấy cả hai (bước test N5).
+                List<long> ids = message.GetFailingElements().Concat(message.GetAdditionalElements()).Select(RevitCompat.IdValue).Distinct().ToList();
                 warnings.Add(new Nc5Warning(kind, ids, message.GetDescriptionText() ?? string.Empty));
             }
 
@@ -211,13 +221,25 @@ namespace AIchatREVIT.Tools
             XYZ start = curve.GetEndPoint(0);
             XYZ end = curve.GetEndPoint(1);
             XYZ mid = curve.Evaluate(0.5, true);
-            return new Nc5Placed(RevitCompat.IdValue(element.Id), element.Category?.Name ?? "(no category)", Nc5Name(doc, element),
+            return Nc5Where(element, new Nc5Placed(RevitCompat.IdValue(element.Id), element.Category?.Name ?? "(no category)", Nc5Name(doc, element),
                 RevitCompat.IdValue(element.GetTypeId()).ToString(System.Globalization.CultureInfo.InvariantCulture), Nc5LevelId(element.LevelId),
                 new XY(start.X, start.Y))
             {
                 End = new XY(end.X, end.Y),
                 Mid = new XY(mid.X, mid.Y),
-            };
+            });
+        }
+
+        /// <summary>
+        /// Cao độ đáy (đáy khung bao trong mô hình) và phương án thiết kế của phần tử, để không coi là trùng hai phần tử chồng nhau theo
+        /// phương đứng hay ở hai phương án khác nhau (bước test N5).
+        /// </summary>
+        private static Nc5Placed Nc5Where(Element element, Nc5Placed placed)
+        {
+            BoundingBoxXYZ? box = element.get_BoundingBox(null);
+            placed.Z = box != null ? box.Min.Z : (double?)null;
+            placed.DesignOptionId = element.DesignOption != null ? RevitCompat.IdValue(element.DesignOption.Id) : (long?)null;
+            return placed;
         }
 
         private static string Nc5Name(Document doc, Element element)

@@ -18,14 +18,17 @@ namespace AIchatREVIT.Tools.Core
     /// (<see cref="ToolLimits.PointToleranceMm"/>, <see cref="ToolLimits.WallGapMaxMm"/>] (tính cả biên trên). Khoảng cách tới thân
     /// tường kia: tới đường định vị trừ nửa bề dày khi điểm gần nhất nằm giữa tường, tới đầu tường khi điểm gần nhất là đầu tường.
     /// Hai đường định vị đã gặp nhau (cắt nhau, đầu tường này nằm trên tường kia: tường xuyên qua, thò quá góc) không tính là hở. Hai
-    /// đầu hở nhìn nhau chỉ báo một lần. Kết quả có <c>close_at</c>: chỗ đặt lại đầu tường để khép khe. Câu mô tả ghi "may be
-    /// intentional" (có thể cố ý: lối đi, cửa không cánh).</item>
+    /// đầu hở nhìn nhau chỉ báo một lần. Đầu tường đi song song cạnh thân tường kia (tường ốp áp sát tường lõi) không phải khe (bước
+    /// test N5). Kết quả có <c>close_at</c>: chỗ đặt lại đầu tường để khép khe. Câu mô tả ghi "may be intentional" (có thể cố ý: lối
+    /// đi, cửa không cánh).</item>
     /// <item><c>duplicates</c>: cảnh báo "identical instances in the same place" của chính Revit, cộng kiểm riêng: cùng nhóm,
     /// cùng loại, cùng tầng, vị trí cách nhau dưới <see cref="ToolLimits.DuplicateToleranceMm"/> (điểm đặt; hoặc hai đầu và điểm
-    /// giữa đường định vị, đầu nào cũng được). Các phần tử trùng nhau gom thành một lỗi.</item>
+    /// giữa đường định vị, đầu nào cũng được), cùng cao độ đáy, không ở hai phương án thiết kế khác nhau (bước test N5). Các phần tử
+    /// trùng nhau gom thành một lỗi.</item>
     /// <item><c>doors_without_wall</c>: cửa đi / cửa sổ không có phần tử chủ hoặc chủ không phải tường.</item>
     /// <item><c>rooms_not_enclosed</c>: phòng có vị trí mà diện tích 0 hoặc bị Revit cảnh báo "not in a properly enclosed region"
-    /// (không kín), phòng không có vị trí (chưa đặt). Đọc phòng bằng <see cref="IRevitBackend.Nc5ListRooms"/>.</item>
+    /// (không kín), phòng diện tích 0 mà Revit cảnh báo "same enclosed region" (dư thừa, bước test N5), phòng không có vị trí (chưa
+    /// đặt). Đọc phòng bằng <see cref="IRevitBackend.Nc5ListRooms"/>.</item>
     /// </list>
     /// <para>
     /// Mô hình lớn: lệnh chạy trên luồng chính của Revit (như mọi lệnh). Tham số <c>level</c> lọc ngay khi đọc; cách kiểm tường
@@ -42,9 +45,10 @@ namespace AIchatREVIT.Tools.Core
         public const string DoorsWithoutWall = "doors_without_wall";
         public const string RoomsNotEnclosed = "rooms_not_enclosed";
 
-        /// <summary>Trạng thái phòng trong kết quả (chữ Claude đọc).</summary>
+        /// <summary>Trạng thái phòng trong kết quả (chữ Claude đọc). <see cref="StatusRedundant"/> thêm ở bước test N5.</summary>
         public const string StatusNotEnclosed = "not_enclosed";
         public const string StatusNotPlaced = "not_placed";
+        public const string StatusRedundant = "redundant";
 
         /// <summary>Nguồn của một lỗi trùng.</summary>
         public const string SourceSamePlace = "same_place";
@@ -80,7 +84,7 @@ namespace AIchatREVIT.Tools.Core
                 "Find common model errors. Read-only: reports, never fixes (fix with the normal tools, which ask the user as usual). "
                 + "wall_gaps: a wall end joined to nothing but " + ToolContext.Text(ToolLimits.PointToleranceMm) + "-" + ToolContext.Text(ToolLimits.WallGapMaxMm)
                 + " mm from another wall on its level (may be intentional); duplicates: same type at the same place, plus Revit's duplicate warnings; "
-                + "doors_without_wall: door or window with no host or a non-wall host; rooms_not_enclosed: rooms with area 0 or not placed. "
+                + "doors_without_wall: door or window with no host or a non-wall host; rooms_not_enclosed: rooms with area 0 (open or redundant) or not placed. "
                 + "Each finding: element ids, level, location in mm, description, fix.",
                 schema,
                 writes: false,
@@ -250,10 +254,15 @@ namespace AIchatREVIT.Tools.Core
                                 }
 
                                 Nearest nearest = Nearest.On(other.Path, point, tolerance);
+                                if (Alongside(wall, end, other.Path, nearest, tolerance, reach))
+                                {
+                                    continue;
+                                }
+
                                 double gap = nearest.AtEnd.HasValue ? nearest.Distance : Math.Max(0, nearest.Distance - (other.Width / 2));
                                 if (best == null || gap < best.Distance)
                                 {
-                                    XY closeAt = CloseAt(wall, end, other.Path, nearest, reach + (other.Width / 2));
+                                    XY closeAt = CloseAt(wall, end, other.Path, nearest, reach + (other.Width / 2), tolerance);
                                     best = new Gap(wall, end, other, nearest.AtEnd, point, closeAt, gap);
                                 }
                             }
@@ -287,8 +296,11 @@ namespace AIchatREVIT.Tools.Core
                             .Add("gap_mm", JsonValue.From(gapMm))
                             .Add("description", "An end of wall " + g.Wall.Id + " (at location) is joined to nothing and is " + gapText + " mm from wall "
                                 + g.Other.Id + ". May be intentional (doorway, passage).")
-                            .Add("fix", "If not intended: recreate wall " + g.Wall.Id + " with this end at close_at (delete_elements, then create_walls; "
-                                + "doors and windows on it are deleted with it).");
+                            .Add("fix", g.Wall.Path.Count > 2
+                                ? "If not intended: wall " + g.Wall.Id + " is curved and create_walls draws only straight walls, so ask the user to drag this end "
+                                    + "to close_at in Revit."
+                                : "If not intended: recreate wall " + g.Wall.Id + " with this end at close_at (delete_elements, then create_walls; "
+                                    + "doors and windows on it are deleted with it).");
                         return new Finding(LevelOrder(g.Wall.LevelId), g.Wall.Id, g.End, json);
                     })
                     .ToList();
@@ -318,10 +330,16 @@ namespace AIchatREVIT.Tools.Core
 
             /// <summary>
             /// Chỗ đặt lại đầu tường để khép khe: giao của đường tường (kéo dài theo hướng đầu đó) với đoạn gần nhất của tường kia, nếu không
-            /// song song và giao điểm ở gần; không thì điểm gần nhất trên đường định vị tường kia.
+            /// song song và giao điểm nằm phía trước đầu tường, trên đoạn đó (tường xiên: giữ đúng hướng tường), hoặc ở gần; không thì điểm
+            /// gần nhất trên đường định vị tường kia. Tường cong: luôn lấy điểm gần nhất (kéo dài theo tiếp tuyến không còn là cung đó).
             /// </summary>
-            private static XY CloseAt(Nc5Wall wall, int end, IReadOnlyList<XY> other, Nearest nearest, double maxDistance)
+            private static XY CloseAt(Nc5Wall wall, int end, IReadOnlyList<XY> other, Nearest nearest, double maxDistance, double tolerance)
             {
+                if (wall.Path.Count > 2)
+                {
+                    return nearest.Point;
+                }
+
                 XY p = end == 0 ? wall.Path[0] : wall.Path[wall.Path.Count - 1];
                 XY q = end == 0 ? wall.Path[1] : wall.Path[wall.Path.Count - 2];
                 XY a = other[nearest.Segment - 1], b = other[nearest.Segment];
@@ -334,7 +352,40 @@ namespace AIchatREVIT.Tools.Core
 
                 double t = (((a.X - p.X) * ey) - ((a.Y - p.Y) * ex)) / denominator;
                 var hit = new XY(p.X + (t * dx), p.Y + (t * dy));
-                return p.DistanceTo(hit) <= maxDistance ? hit : nearest.Point;
+                double otherLengthSquared = (ex * ex) + (ey * ey);
+                double u = (((hit.X - a.X) * ex) + ((hit.Y - a.Y) * ey)) / otherLengthSquared;
+                double slack = tolerance / Math.Sqrt(otherLengthSquared);
+                bool aheadOnTheOtherWall = t >= 0 && u >= -slack && u <= 1 + slack;
+                return aheadOnTheOtherWall || p.DistanceTo(hit) <= maxDistance ? hit : nearest.Point;
+            }
+
+            /// <summary>
+            /// Đầu tường nằm cạnh thân tường kia mà hai tường song song (tường ốp, tường đôi áp sát): điểm gần nhất trên tường kia không ở
+            /// phía trước đầu tường, nên kéo dài tường không khép được gì; đó không phải khe hở. "Song song" nghĩa là kéo dài đầu tường thêm
+            /// <see cref="ToolLimits.WallGapMaxMm"/> chỉ đổi khoảng cách tới tường kia không quá <see cref="ToolLimits.PointToleranceMm"/>
+            /// (sin góc ≤ 1 / 100 với số hiện tại, khoảng 0,57°; không thêm con số mới). Hai tường thẳng hàng đầu nhìn đầu, hay lệch tim
+            /// mà tường kia ở phía trước, vẫn là khe.
+            /// </summary>
+            private static bool Alongside(Nc5Wall wall, int end, IReadOnlyList<XY> other, Nearest nearest, double tolerance, double reach)
+            {
+                XY p = end == 0 ? wall.Path[0] : wall.Path[wall.Path.Count - 1];
+                XY q = end == 0 ? wall.Path[1] : wall.Path[wall.Path.Count - 2];
+                XY a = other[nearest.Segment - 1], b = other[nearest.Segment];
+                double dx = p.X - q.X, dy = p.Y - q.Y, ex = b.X - a.X, ey = b.Y - a.Y;
+                double lengths = Math.Sqrt(((dx * dx) + (dy * dy)) * ((ex * ex) + (ey * ey)));
+                if (lengths <= 0)
+                {
+                    return false;
+                }
+
+                double sine = Math.Abs((dx * ey) - (dy * ex)) / lengths;
+                if (sine * (reach - tolerance) > tolerance)
+                {
+                    return false;
+                }
+
+                double along = (((nearest.Point.X - p.X) * dx) + ((nearest.Point.Y - p.Y) * dy)) / Math.Sqrt((dx * dx) + (dy * dy));
+                return along <= tolerance;
             }
 
             /// <summary>
@@ -535,6 +586,13 @@ namespace AIchatREVIT.Tools.Core
                     return false;
                 }
 
+                // Hai phương án thiết kế khác nhau không cùng hiện; khác cao độ đáy (chồng lên nhau theo phương đứng) không phải trùng.
+                if ((a.DesignOptionId.HasValue && b.DesignOptionId.HasValue && a.DesignOptionId.Value != b.DesignOptionId.Value)
+                    || (a.Z.HasValue && b.Z.HasValue && Math.Abs(a.Z.Value - b.Z.Value) >= tolerance))
+                {
+                    return false;
+                }
+
                 if (!a.End.HasValue)
                 {
                     return a.Start.DistanceTo(b.Start) < tolerance;
@@ -588,6 +646,7 @@ namespace AIchatREVIT.Tools.Core
                 List<Nc5Room> rooms = _context.Backend.Nc5ListRooms(_levelId).Where(r => !_levelId.HasValue || r.LevelId == _levelId).ToList();
                 checkedRooms = rooms.Count;
                 var warned = new HashSet<long>(Warnings.Where(w => w.Kind == Nc5WarningKind.RoomNotEnclosed).SelectMany(w => w.ElementIds));
+                var redundant = new HashSet<long>(Warnings.Where(w => w.Kind == Nc5WarningKind.RoomsInSameRegion).SelectMany(w => w.ElementIds));
                 var findings = new List<Finding>();
                 foreach (Nc5Room room in rooms)
                 {
@@ -603,7 +662,16 @@ namespace AIchatREVIT.Tools.Core
                         .Add("name", room.Name)
                         .Add("number", room.Number)
                         .Add("level", LevelName(room.LevelId));
-                    if (placed)
+                    if (placed && room.Area <= 0 && !warned.Contains(room.Id) && redundant.Contains(room.Id))
+                    {
+                        // Phòng dư thừa (Revit: "Redundant Room"): vùng đã có phòng khác, tường không hở; đừng gợi ý đi tìm khe.
+                        json.Add("location", Args.PointJson(_context, room.Location!.Value))
+                            .Add("status", StatusRedundant)
+                            .Add("description", label + " is redundant: another room is already in the same enclosed area (Revit warning), so this one "
+                                + "gets no area.")
+                            .Add("fix", "delete_elements [" + room.Id + "] if it is extra, or split the area with walls (create_walls) so each room has its own.");
+                    }
+                    else if (placed)
                     {
                         json.Add("location", Args.PointJson(_context, room.Location!.Value))
                             .Add("status", StatusNotEnclosed)
