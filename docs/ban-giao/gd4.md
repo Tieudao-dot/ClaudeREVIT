@@ -16,7 +16,8 @@ Cập nhật sau mỗi mốc (bị ngắt thì agent sau đọc mục này rồi
 - [x] Mốc 2 (test, commit `2bfd8aa`): 72 test mới; cả bộ 692/692 trên net10.0; `AllTestFrameworks=true` biên dịch đủ ba
   nền 0 cảnh báo. Đã đẩy; CI Windows lần chạy `48242307015` trên `2bfd8aa`: **xanh** (success).
 - [x] Mốc 3: tài liệu (`docs/checklist-gd4.md`, README, `docs/tong-quan.md`, `CLAUDE.md`), `build.ps1` chép checklist mới.
-- [ ] Mốc 4: ghi kết quả CI của commit mã cuối (xem mục "Đã kiểm thế nào").
+- [x] Mốc 4: CI Windows trên commit mã cuối `15e2c58` (lần chạy `48243058500`): **xanh**, test 692/692 trên cả ba nền
+  (net48, net8.0, net10.0). Không phải sửa theo CI lượt nào.
 
 ## Đã làm
 
@@ -117,7 +118,7 @@ Máy Linux (cloud), .NET SDK theo `global.json`. 09/12/2026.
 | `dotnet build tests/AIchatREVIT.Tests -c Release -p:AllTestFrameworks=true` | Biên dịch đủ net48, net8.0, net10.0, 0 cảnh báo |
 | `StaticRulesTests`, `UiHygieneTests`, `ProjectNameTests`, `BuildLayoutTests` | Xanh (trong cả bộ) |
 | `build.ps1` qua bộ phân tích cú pháp PowerShell (`pwsh`, `Parser.ParseFile`) | 0 lỗi |
-| CI Windows | Xem dòng cuối mục "Tiến độ" và báo cáo cuối của bước |
+| CI Windows | `48242307015` trên `2bfd8aa`: xanh; `48243058500` trên `15e2c58` (commit mã cuối): xanh, 692/692 mỗi nền |
 
 Test mới:
 
@@ -284,4 +285,5 @@ thêm lệnh ghi.
 ## Thời gian
 
 Bắt đầu khoảng 05:51 UTC 09/12/2026 (theo nhật ký phiên). Phần tốn nhất: viết test (cổng, nhật ký, màn hình lần chạy đầu)
-và các lượt chạy cả bộ test / build bốn đời. Không xem được số token chính xác. Thời gian kết thúc ghi trong báo cáo cuối.
+và các lượt chạy cả bộ test / build bốn đời. Kết thúc 06:25 UTC (`date -u`), gồm hai lần chờ CI (mỗi lần khoảng 5–8 phút).
+Không xem được số token chính xác.
