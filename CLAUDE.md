@@ -564,7 +564,9 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   đoạn 3 (`docs/ban-giao/gd3-test.md`): toạ độ hình học dùng `Level.ProjectElevation` (không dùng `Level.Elevation`);
   thời gian Claude Code chờ một lệnh (`ToolLimits.ClaudeToolTimeout`) tính từ `BusyTimeout + FinishTimeout` cộng biên,
   không viết số riêng; mọi giới hạn khách gặp (kể cả độ dài tên, chữ, bộ lọc, góc xoay) nằm trong `ToolLimits` và
-  `AdversarialToolTests.ToolCore_HasNoCustomerNumbersOutsideToolLimits` báo lỗi nếu số lọt ra ngoài.
+  `AdversarialToolTests.ToolCore_HasNoCustomerNumbersOutsideToolLimits` báo lỗi nếu số lọt ra ngoài; MCP server đọc bỏ
+  phần yêu cầu chưa đọc trước khi đóng (`McpLimits.CloseLinger`), nếu không Windows gửi RST và máy khách mất câu trả
+  lời lỗi; test MCP không đo thời gian (CI Windows nhiễu), kiểm cấu trúc thay thế.
 - `build.ps1` (Windows): kiểm file cấm, build bốn đời, chạy test, kiểm `out/`. Giai đoạn 6 thêm bước gọi `ISCC.exe`.
 - CI: `.github/workflows/ci.yml`, tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`). File có
   khai báo chạy tay (`workflow_dispatch`), nhưng theo tài liệu GitHub ("Manually running a workflow", đọc 09/12/2026)

@@ -13,18 +13,20 @@ Cập nhật sau mỗi mốc (bị ngắt thì agent sau đọc mục này rồi
 - [x] Mốc 1: sửa 8 lỗi, thêm test (`Tools/AdversarialToolTests.cs`, `Mcp/McpServerHardeningTests.cs`, 6 test tĩnh mới).
 - [x] Mốc 2: cố ý làm hỏng mã 32 cách (D1–D10, E1–E9 ở mục "Cố ý làm hỏng mã"); mọi đột biến đã gỡ, `md5sum` khớp bản
   trước khi làm hỏng.
-- [x] Mốc 3a: tài liệu (checklist bước 10–13, README, tổng quan, mục "Build và test" của CLAUDE.md); build bốn đời 0
-  cảnh báo; test net10.0 619/619 ba lần liền; `AllTestFrameworks=true` biên dịch đủ net48, net8.0, net10.0.
-- [ ] Mốc 3b: đẩy, CI Windows (kết quả ghi ở mục "CI").
+- [x] Mốc 3a: tài liệu (checklist bước 10–13, README, tổng quan, mục "Build và test" của CLAUDE.md); đẩy `e596562`.
+- [x] CI lượt 1 (`48234924471`) đỏ: test có sẵn `TooManyConnections_Get503` (lỗi 16) và hai test mới chập chờn (lỗi 8).
+  Sửa: đóng êm trong `McpHttpServer`, bỏ test đo thời gian. Sau sửa: build bốn đời 0 cảnh báo, test net10.0 620/620 ba
+  lần liền, `AllTestFrameworks=true` biên dịch đủ net48, net8.0, net10.0.
+- [ ] CI lượt 2 (kết quả ghi ở mục "CI").
 
 ## Đã kiểm gì
 
 - **Rà mã** toàn bộ `src/AIchatREVIT.Mcp`, `src/AIchatREVIT.Tools.Core`, `src/AIchatREVIT.Tools`, `McpHost.cs`,
   `RevitConfirmation.cs`, phần nối với Claude Code (`ClaudeCommandLine.cs`, `ClaudeWorkspace.cs`), đối chiếu "Điều kiện
   xong" của giai đoạn 3 và bốn điểm kiểm của kế hoạch.
-- **Thử phá MCP server** (`tests/AIchatREVIT.Tests/Mcp/McpServerHardeningTests.cs`, 31 trường hợp, chạy qua TCP thật):
-  mã Bearer sai đúng một ký tự ở đầu / giữa / cuối (401); so mã tốn thời gian như nhau dù sai ở đầu hay ở cuối (đo
-  trung vị 7 lần); mã không lộ trong mọi câu trả lời lỗi (400, 403, 404, 405, 411, 415, 401); `Content-Length` lớn hơn
+- **Thử phá MCP server** (`tests/AIchatREVIT.Tests/Mcp/McpServerHardeningTests.cs`, 32 trường hợp, chạy qua TCP thật):
+  mã Bearer sai đúng một ký tự ở đầu / giữa / cuối (401); vòng so mã không dừng ở ký tự sai đầu tiên (kiểm cấu trúc);
+  lỗi trả sớm vẫn đọc được khi máy khách còn đang gửi thân; mã không lộ trong mọi câu trả lời lỗi (400, 403, 404, 405, 411, 415, 401); `Content-Length` lớn hơn
   thân (cắt sau thời gian nhận, lệnh không chạy) và nhỏ hơn thân (400); khung HTTP mơ hồ (hai `Content-Length`, dấu `+`,
   số âm, số mũ, số tràn, kèm `Transfer-Encoding`: 411); hai yêu cầu dồn trong một kết nối (chỉ phục vụ yêu cầu đầu,
   `Connection: close`); đường dẫn viết kiểu khác (`http://…/mcp`, `/mcp/../mcp`, `/MCP`, `//mcp`, `/mcp/`, `/mcp%2f`:
@@ -77,16 +79,18 @@ Cập nhật sau mỗi mốc (bị ngắt thì agent sau đọc mục này rồi
 | 5 | Huỷ (Claude Code ngắt) **sau khi** Revit đã bắt đầu lệnh (vd đang mở hộp xác nhận xoá) vẫn báo "cancelled before Revit started it; nothing was changed": sai, lệnh có thể đã ghi | thấp | Đã sửa: `ToolErrors.CancelledWhileRunning` ("kết quả chưa rõ, đọc lại mô hình"). Test `CancelledAfterRevitStarted_SaysOutcomeUnknown_NotNothingChanged` |
 | 6 | Bảy giới hạn khách gặp viết thẳng trong lệnh / schema, không ở `ToolLimits` và không có trong bảng duyệt (độ dư trục tối đa, số trục đầu tối đa, độ dài chữ trục, góc xoay, độ dài tên, độ dài chữ, độ dài bộ lọc) | thấp | Đã sửa: chuyển vào `ToolLimits` (giữ nguyên giá trị), thêm vào bảng duyệt. Test `ToolCore_HasNoCustomerNumbersOutsideToolLimits`, `SchemaNumbers_ComeFromToolLimits` |
 | 7 | `StaticRulesTests` lách được: `new Autodesk.Revit.DB.Transaction(`, `Transaction t = new(…)`, bí danh `using`; không kiểm `IFailuresPreprocessor` và rollback (đột biến "bỏ rollback", "lỗi vẫn commit", "bỏ preprocessor" sống sót) | thấp (lỗ của test) | Đã sửa: 5 test tĩnh mới (mục "Đã kiểm gì"); 9 cách lách E1–E9 và D5a–c, D7b đều bị bắt |
-| 8 | Test chập chờn / treo: `Shutdown_FailsPendingWork_AndRejectsNewWork` treo mãi (không đỏ) khi `Shutdown` quên huỷ việc chờ; hai test mới đo thời gian / bão hoà kết nối có lúc đỏ khi máy bận | thấp (lỗ của test) | Đã sửa: test Shutdown có hạn 10 s; test so mã lấy trung vị, ngưỡng 3 lần; test kết nối im lặng chấp nhận 503 hoặc bị đóng và chờ phục hồi tới 10 s |
+| 8 | Test chập chờn / treo: `Shutdown_FailsPendingWork_AndRejectsNewWork` treo mãi (không đỏ) khi `Shutdown` quên huỷ việc chờ; test đo thời gian so mã Bearer (viết ở bước này) đỏ trên CI Windows vì máy dùng chung nhiễu | thấp (lỗ của test) | Đã sửa: test Shutdown có hạn 10 s; bỏ đo thời gian, thay bằng kiểm cấu trúc vòng so (không `return` / `break` trong vòng, so hết độ dài mã đúng) cộng kiểm chức năng; test kết nối im lặng chờ phục hồi tới 10 s |
 | 9 | `gd3.md`, bảng con số: dòng `FinishTimeout` ghi "nhỏ hơn 5 phút của Claude Code", thực ra 60 s + 4 phút = đúng 5 phút (gốc của lỗi 4) | thấp (tài liệu) | Ghi ở đây, không sửa `gd3.md` theo quy tắc; bảng đúng ở mục "Con số" dưới |
 | 10 | Vòng nhận kết nối (`McpHttpServer.AcceptLoopAsync`) chỉ bắt `SocketException`: lỗi loại khác khi chưa tắt làm vòng dừng im lặng, server không nhận kết nối mới tới khi khởi động lại Revit | thấp | Chưa sửa: chưa thấy đường nào gây ra trên .NET; sửa đúng cần cách báo "MCP chết" lên khung chat (giai đoạn 4 / test tổng thể) |
 | 11 | Ghi câu trả lời không có hạn giờ: tiến trình cục bộ đã có mã Bearer mà không đọc câu trả lời sẽ giữ một chỗ kết nối | thấp | Chưa sửa: cần có mã Bearer mới làm được, câu trả lời ≤ 40 000 ký tự vừa bộ đệm socket; ghi để test tổng thể xem |
 | 12 | `get_model_info`, `list_levels` không có tham số phân trang; mô hình rất lớn thì kết quả bị cắt ở 40 000 ký tự (có lời nhắn) | thấp | Chưa sửa: không gặp ở dự án thường; ghi cho giai đoạn sau |
 | 13 | Chiều cao tường trả về đọc từ hộp bao (bounding box), không từ thông số `WALL_USER_HEIGHT_PARAM`; tường có profile sửa tay có thể báo lệch | thấp | Chưa sửa: cần Revit thật để so; checklist bước 3, 10 |
 | 14 | Các tầng dùng loại tầng có gốc cao độ khác nhau (một Project Base Point, một Survey Point) thì hiệu cao độ `list_levels` báo không còn là khoảng cách thật | thấp | Chưa sửa: hiếm; nên báo `ProjectElevation` kèm theo ở giai đoạn sau nếu chủ dự án gặp |
+| 16 | Server trả lỗi sớm (503 đầy chỗ, 401, 413…) rồi đóng ngay khi yêu cầu chưa đọc hết: trên Windows việc đóng như vậy sinh RST, máy khách mất luôn câu trả lời (thấy "connection aborted" thay cho 503). CI lần đầu của nhánh này bắt được ở test có sẵn `TooManyConnections_Get503` (net48 và net8.0) | thấp–vừa | Đã sửa: `McpHttpServer` đóng êm (`Shutdown(Send)`, đọc bỏ phần còn lại tối đa `McpLimits.CloseLinger` = 500 ms, khi server không đang tắt). Test `EarlyRefusal_IsStillReadable_WhileTheClientIsStillSendingTheBody` (chỉ Windows mới tái hiện được lỗi gốc) |
 | 15 | `Transaction.Start()` ném lỗi (không trả `Failed`) khi Revit đang ở chế độ sửa (edit mode) mà `DocumentProblem` không bắt được | thấp | Chưa sửa: lỗi vẫn thành câu "unexpected error" kèm tên lệnh, mô hình không đổi; cần Revit thật để biết trường hợp |
 
-Tổng: tìm **15**, sửa **8** (1–8). Lỗi 9 là lỗi tài liệu đã ghi lại; 10–15 thấp, cần Revit thật hoặc thuộc phần sau.
+Tổng: tìm **16**, sửa **9** (1–8, 16). Lỗi 9 là lỗi tài liệu đã ghi lại; 10–15 thấp, cần Revit thật hoặc thuộc phần
+sau.
 
 ### Cố ý làm hỏng mã
 
@@ -106,7 +110,7 @@ test net10.0, rồi trả file về bản cũ; cuối cùng `md5sum -c` khớp m
 | D8b | `Shutdown` không huỷ việc đang chờ | Trước: **treo** cả bộ test. Nay bị bắt (2 test, đỏ sau 10 s) |
 | D8c | `Drain` ném lỗi ra Revit | Sống sót: **đột biến tương đương**, `WorkItem.Run` đã tự bắt mọi lỗi nên nhánh `catch` của `Drain` là lưới an toàn không có đường tới |
 | D9 | Bỏ chặn sửa thông số của loại | Bị bắt (1 test) |
-| D10 | So mã Bearer dừng ở ký tự sai đầu tiên | Bị bắt (test đo thời gian) |
+| D10 | So mã Bearer dừng ở ký tự sai đầu tiên | Bị bắt (test cấu trúc vòng so) |
 | E1–E3 | `Transaction` tên đầy đủ / khai kiểu + `new(…)` / bí danh `using` | Bị bắt (test tĩnh mới; trước bước test cả ba lọt) |
 | E4–E9 | Hệ số tay `304.8`; `UnitUtils` ngoài converter; `Task.Run` trong lệnh; tên Transaction viết tay; ghi không qua cổng; `Level.Elevation` làm Z | Bị bắt |
 
@@ -114,7 +118,7 @@ test net10.0, rồi trả file về bản cũ; cuối cùng `md5sum -c` khớp m
 
 1. **Giao thức MCP và kiểm tham số có test tự động: đạt.** `initialize`, `tools/list`, `tools/call` ở cả hai thời kỳ
    giao thức; JSON hỏng, thiếu trường, sai kiểu, số âm / 0 / quá lớn / không hữu hạn, danh sách rỗng / quá giới hạn đều
-   có test, lỗi trả Claude là câu văn kèm gợi ý sửa. Sau bước test có thêm 65 trường hợp thử phá và 6 test tĩnh.
+   có test, lỗi trả Claude là câu văn kèm gợi ý sửa. Sau bước test có thêm 66 trường hợp thử phá và 6 test tĩnh.
 2. **Đổi đơn vị đúng: đạt (sau khi sửa lỗi 3).** Vào mm / độ / m² / m³, ra đơn vị nội bộ qua một chỗ
    (`RevitUnitConverter.cs`, chỉ nơi này gọi `UnitUtils`, test tĩnh bắt cả `ConvertToInternalUnits`, `UnitTypeId`);
    Revit giả dùng hệ số lạ (0,004) nên lệnh nào quên đổi là đỏ; kích thước trả về đọc lại từ phần tử Revit đã tạo, đổi
@@ -163,8 +167,8 @@ Bảng của `gd3.md` vẫn đúng, trừ dòng "5 phút" và dòng `FinishTimeo
 | 4 000 ký tự | `MaxTextValueLength` | Giá trị chữ (vd Comments) dài hơn bị từ chối | Như trên |
 | 100 ký tự | `MaxFilterLength` | Bộ lọc tên ở `list_types` dài hơn bị từ chối | Như trên |
 
-Số kỹ thuật trong test (không cần duyệt): hạn 10 s cho test Shutdown, ngưỡng 3 lần cho test đo thời gian so mã, hạn
-nhận 1 s và 2 kết nối cho test kết nối im lặng.
+Số kỹ thuật (khách không thấy, không cần duyệt): `McpLimits.CloseLinger` 500 ms (đọc bỏ phần yêu cầu chưa đọc trước khi
+đóng kết nối, lỗi 16); trong test: hạn 10 s cho test Shutdown, hạn nhận 1 s và 2 kết nối cho test kết nối im lặng.
 
 ## Quyết định tự chọn
 

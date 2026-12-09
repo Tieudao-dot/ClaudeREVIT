@@ -189,6 +189,14 @@ namespace AIchatREVIT.Mcp
                     Interlocked.Decrement(ref _active);
                 }
 
+                // Đóng êm: báo hết dữ liệu rồi đọc bỏ phần yêu cầu chưa đọc (vd lúc trả 503 / 413 / 401 sớm). Đóng ngay khi
+                // còn dữ liệu chưa đọc thì Windows gửi RST, máy khách mất luôn câu trả lời lỗi. Kết nối vẫn trong _clients
+                // nên Stop() cắt được.
+                if (!_stop.IsCancellationRequested)
+                {
+                    await DrainAndCloseAsync(client, _options.CloseLinger, _options.MaxBodyBytes + _options.MaxHeaderBytes).ConfigureAwait(false);
+                }
+
                 lock (_gate)
                 {
                     _clients.Remove(client);
@@ -502,6 +510,51 @@ namespace AIchatREVIT.Mcp
                 case 415: return "Unsupported Media Type";
                 case 503: return "Service Unavailable";
                 default: return "Error";
+            }
+        }
+
+        private static async Task DrainAndCloseAsync(TcpClient client, TimeSpan linger, int maxBytes)
+        {
+            try
+            {
+                Socket? socket = client.Client;
+                if (socket == null || !socket.Connected)
+                {
+                    return;
+                }
+
+                socket.Shutdown(SocketShutdown.Send);
+                NetworkStream stream = client.GetStream();
+                byte[] buffer = new byte[8192];
+                DateTime deadline = DateTime.UtcNow + linger;
+                int total = 0;
+                while (total < maxBytes)
+                {
+                    TimeSpan left = deadline - DateTime.UtcNow;
+                    if (left <= TimeSpan.Zero)
+                    {
+                        return;
+                    }
+
+                    Task<int> read = stream.ReadAsync(buffer, 0, buffer.Length);
+                    if (await Task.WhenAny(read, Task.Delay(left)).ConfigureAwait(false) != read)
+                    {
+                        _ = read.ContinueWith(t => t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                        return;
+                    }
+
+                    int n = await read.ConfigureAwait(false);
+                    if (n <= 0)
+                    {
+                        return;
+                    }
+
+                    total += n;
+                }
+            }
+            catch (Exception)
+            {
+                // Máy khách đã đóng / kết nối đã bị cắt: không còn gì để làm êm.
             }
         }
 

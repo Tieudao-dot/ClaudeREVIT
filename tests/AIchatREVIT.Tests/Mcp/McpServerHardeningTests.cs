@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using AIchatREVIT.Json;
@@ -54,30 +55,41 @@ namespace AIchatREVIT.Tests.Mcp
         }
 
         [Fact]
-        public void TokenComparison_TakesTheSameTimeWhereverTheMismatchIs()
+        public void TokenComparison_DoesNotStopAtTheFirstWrongCharacter()
         {
-            // So sánh không dừng ở ký tự sai đầu tiên: sai ở đầu hay ở cuối tốn thời gian như nhau (đo thô, nhiều vòng).
+            // So mã phải đi hết mọi byte dù sai ở đâu, để thời gian trả lời không lộ mã đúng tới ký tự nào. Đo thời gian trên
+            // máy CI dùng chung quá nhiễu (đã thử, chập chờn), nên kiểm cấu trúc của vòng so: không return / break bên
+            // trong, chạy theo độ dài mã đúng, so độ dài bằng phép XOR chứ không trả sớm.
+            string code = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Mcp", "McpToken.cs"));
+            int method = code.IndexOf("public bool Matches(", StringComparison.Ordinal);
+            Assert.True(method > 0);
+            int loop = code.IndexOf("for (", method, StringComparison.Ordinal);
+            int after = code.IndexOf("return difference == 0;", loop, StringComparison.Ordinal);
+            Assert.True(loop > 0 && after > loop, "Matches phải so trong một vòng rồi mới trả kết quả");
+            string body = code.Substring(loop, after - loop);
+            Assert.DoesNotContain("return", body);
+            Assert.DoesNotContain("break", body);
+            Assert.Contains("i < _bytes.Length", body);
+            Assert.Contains("difference |=", body);
+            string beforeLoop = code.Substring(method, loop - method);
+            Assert.Contains("other.Length ^ _bytes.Length", beforeLoop);
+            Assert.Single(Regex.Matches(beforeLoop, @"\breturn\b")); // chỉ "candidate == null"
+
+            // Và vẫn đúng về chức năng: sai ở đầu, giữa, cuối, thiếu, thừa một ký tự đều không khớp.
             McpToken token = McpToken.Generate();
             string value = token.Value;
-            string wrongFirst = (value[0] == 'A' ? "B" : "A") + value.Substring(1);
-            string wrongLast = value.Substring(0, value.Length - 1) + (value[value.Length - 1] == 'A' ? "B" : "A");
-            for (int i = 0; i < 20000; i++)
+            Assert.True(token.Matches(value));
+            foreach (int position in new[] { 0, value.Length / 2, value.Length - 1 })
             {
-                token.Matches(wrongFirst);
-                token.Matches(wrongLast);
+                char[] chars = value.ToCharArray();
+                chars[position] = chars[position] == 'A' ? 'B' : 'A';
+                Assert.False(token.Matches(new string(chars)));
             }
 
-            // Lấy trung vị 7 lần đo xen kẽ cho đỡ nhiễu; so sánh dừng sớm sẽ chênh hàng chục lần, ngưỡng 3 lần vẫn bắt được.
-            var ratios = new List<double>();
-            for (int round = 0; round < 7; round++)
-            {
-                double first = Measure(() => token.Matches(wrongFirst));
-                double last = Measure(() => token.Matches(wrongLast));
-                ratios.Add(first / last);
-            }
-
-            ratios.Sort();
-            Assert.InRange(ratios[ratios.Count / 2], 1.0 / 3, 3.0);
+            Assert.False(token.Matches(value.Substring(1)));
+            Assert.False(token.Matches(value + "A"));
+            Assert.False(token.Matches(string.Empty));
+            Assert.False(token.Matches(null));
         }
 
         [Fact]
@@ -143,6 +155,29 @@ namespace AIchatREVIT.Tests.Mcp
             string request = "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:" + Port + "\r\nAuthorization: Bearer " + RawHttp.Token
                 + "\r\nContent-Type: application/json\r\n" + framing + "\r\n\r\n{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}";
             Assert.Equal(411, (await RawHttp.SendAsync(Port, Encoding.ASCII.GetBytes(request))).Status);
+        }
+
+        [Fact]
+        public async Task EarlyRefusal_IsStillReadable_WhileTheClientIsStillSendingTheBody()
+        {
+            // Server từ chối ngay sau header (401) khi thân chưa gửi xong. Đóng thẳng thì hệ điều hành gửi RST vì còn dữ
+            // liệu chưa đọc, máy khách mất câu trả lời (gặp trên CI Windows). Server phải đọc bỏ phần còn lại rồi mới đóng.
+            string head = "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:" + Port + "\r\nAuthorization: Bearer wrong"
+                + "\r\nContent-Type: application/json\r\nContent-Length: 60000\r\n\r\n";
+            using (var client = new TcpClient())
+            {
+                await client.ConnectAsync("127.0.0.1", Port);
+                NetworkStream stream = client.GetStream();
+                byte[] first = Encoding.ASCII.GetBytes(head + new string(' ', 100));
+                await stream.WriteAsync(first, 0, first.Length);
+                await Task.Delay(200); // server đã trả 401 và đang đóng
+                byte[] rest = Encoding.ASCII.GetBytes(new string(' ', 60000 - 100));
+                await stream.WriteAsync(rest, 0, rest.Length);
+                HttpReply reply = await RawHttp.ReadReplyAsync(stream, TimeSpan.FromSeconds(5));
+                Assert.Equal(401, reply.Status);
+            }
+
+            Assert.Equal(0, _tools.Calls);
         }
 
         [Fact]
@@ -220,9 +255,9 @@ namespace AIchatREVIT.Tests.Mcp
                     }
 
                     await Task.Delay(200);
-                    // Đầy chỗ: bị từ chối (503, hoặc kết nối bị đóng trước khi kịp đọc câu trả lời), lệnh không chạy.
+                    // Đầy chỗ: 503 (server đọc bỏ yêu cầu rồi mới đóng, nên Windows không xoá câu trả lời bằng RST), lệnh không chạy.
                     HttpReply full = await RawHttp.RpcAsync(server.Port, "tools/call", JsonParser.Parse("{\"name\":\"echo\"}"));
-                    Assert.True(full.Status == 503 || full.Status == 0, "lúc đầy chỗ: " + full.Status);
+                    Assert.Equal(503, full.Status);
                     Assert.Equal(0, _tools.Calls);
 
                     // Hết thời gian nhận: hai kết nối im lặng bị cắt, yêu cầu thật lại được phục vụ.
@@ -330,18 +365,6 @@ namespace AIchatREVIT.Tests.Mcp
 
         private static Task<HttpReply> Send(int port, McpToken token) =>
             RawHttp.PostAsync(port, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}", new Dictionary<string, string> { ["Authorization"] = "Bearer " + token.Value });
-
-        private static double Measure(Action action)
-        {
-            const int rounds = 50000;
-            var watch = Stopwatch.StartNew();
-            for (int i = 0; i < rounds; i++)
-            {
-                action();
-            }
-
-            return watch.Elapsed.TotalMilliseconds;
-        }
     }
 
     internal static class LetExtensions

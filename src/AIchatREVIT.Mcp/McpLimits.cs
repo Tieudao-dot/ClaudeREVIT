@@ -22,6 +22,12 @@ namespace AIchatREVIT.Mcp
 
         /// <summary>Khoảng kiểm kết nối của Claude Code còn mở trong lúc chờ lệnh chạy (đóng = huỷ lệnh chưa chạy).</summary>
         public static readonly TimeSpan DisconnectPollInterval = TimeSpan.FromMilliseconds(250);
+
+        /// <summary>
+        /// Thời gian tối đa đọc bỏ phần yêu cầu chưa đọc trước khi đóng kết nối (để câu trả lời lỗi sớm không bị RST xoá mất
+        /// trên Windows).
+        /// </summary>
+        public static readonly TimeSpan CloseLinger = TimeSpan.FromMilliseconds(500);
     }
 
     /// <summary>Thiết lập của một MCP server; mặc định lấy từ <see cref="McpLimits"/>.</summary>
@@ -36,6 +42,8 @@ namespace AIchatREVIT.Mcp
         public TimeSpan ReceiveTimeout { get; set; } = McpLimits.ReceiveTimeout;
 
         public TimeSpan DisconnectPollInterval { get; set; } = McpLimits.DisconnectPollInterval;
+
+        public TimeSpan CloseLinger { get; set; } = McpLimits.CloseLinger;
 
         /// <summary>Lời dặn ngắn (tiếng Anh) gửi kèm kết quả bắt tay để Claude biết cách dùng server.</summary>
         public string? Instructions { get; set; }
