@@ -226,6 +226,12 @@ namespace AIchatREVIT.Tools.Core
         public bool IsType { get; set; }
 
         /// <summary>
+        /// Phần tử là một tầng (Level). Đổi cao độ tầng làm dời mọi phần tử gắn với tầng đó, nên ngưỡng hỏi lại đếm cả các
+        /// phần tử đó (giai đoạn 7).
+        /// </summary>
+        public bool IsLevel { get; set; }
+
+        /// <summary>
         /// Các phần tử Revit sẽ xoá theo nếu xoá phần tử này (cửa trên tường, view của tầng, mọi phần tử của một loại…),
         /// không kể chính nó. Chỉ có khi đọc để xoá (<see cref="IRevitBackend.DescribeElements"/>); rỗng nếu không biết.
         /// </summary>

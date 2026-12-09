@@ -384,7 +384,8 @@ namespace AIchatREVIT.Tests.Skills
             }
         }
 
-#if NET6_0_OR_GREATER
+        // Giai đoạn 7: hai test lối tắt dưới đây trước chỉ chạy trên .NET 6+ (net48 không có API tạo lối tắt), nên nhánh
+        // Revit 2024 không được kiểm. Nay net48 tạo lối tắt bằng lệnh mklink của Windows (TryLink / TryFileLink ở cuối mục).
         [Fact]
         public void Links_AreNeverFollowed_ForWritesReadsTempCleanupOrImportIntoClaudeFolder()
         {
@@ -450,11 +451,7 @@ namespace AIchatREVIT.Tests.Skills
                 using (var session = new ExternalEditSession(box.Store, opener, entry, SkillOpenWith.Markdown, TimeSpan.FromSeconds(30)))
                 {
                     File.Delete(session.FilePath);
-                    try
-                    {
-                        File.CreateSymbolicLink(session.FilePath, secret);
-                    }
-                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                    if (!TryFileLink(session.FilePath, secret))
                     {
                         return; // máy không cho tạo lối tắt
                     }
@@ -466,8 +463,10 @@ namespace AIchatREVIT.Tests.Skills
             }
         }
 
+        /// <summary>Tạo lối tắt thư mục. net48: junction (mklink /J), không cần quyền quản trị.</summary>
         private static bool TryLink(string link, string target)
         {
+#if NET6_0_OR_GREATER
             try
             {
                 Directory.CreateSymbolicLink(link, target);
@@ -476,6 +475,51 @@ namespace AIchatREVIT.Tests.Skills
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 return false;
+            }
+#else
+            return Mklink("/J", link, target) && Directory.Exists(link);
+#endif
+        }
+
+        /// <summary>Tạo lối tắt file. net48: mklink (cần quyền tạo symlink; máy không cho thì trả false).</summary>
+        private static bool TryFileLink(string link, string target)
+        {
+#if NET6_0_OR_GREATER
+            try
+            {
+                File.CreateSymbolicLink(link, target);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return false;
+            }
+#else
+            return Mklink(null, link, target) && File.Exists(link);
+#endif
+        }
+
+#if !NET6_0_OR_GREATER
+        private static bool Mklink(string? flag, string link, string target)
+        {
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                return false;
+            }
+
+            var start = new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c mklink " + (flag == null ? string.Empty : flag + " ")
+                + "\"" + link + "\" \"" + target + "\"")
+            {
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            using (System.Diagnostics.Process process = System.Diagnostics.Process.Start(start)!)
+            {
+                process.StandardOutput.ReadToEnd();
+                process.StandardError.ReadToEnd();
+                return process.WaitForExit(30000) && process.ExitCode == 0;
             }
         }
 #endif

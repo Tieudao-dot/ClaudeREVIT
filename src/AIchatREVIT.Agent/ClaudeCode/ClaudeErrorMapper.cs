@@ -259,7 +259,10 @@ namespace AIchatREVIT.Agent
                 return AgentTexts.OutOfCredits;
             }
 
-            if (Has(t, "usage limit") || Has(t, "limit reached") || Has(t, "rate_limit") || Has(t, "rate limit"))
+            // Hạn mức của gói (trang lỗi của Claude Code, đọc 09/12/2026): "You've hit your session limit · resets 3:45pm",
+            // "You've hit your weekly limit", "You've hit your monthly spend limit" và hạn mức riêng của từng mô hình…
+            if (Has(t, "usage limit") || Has(t, "limit reached") || Has(t, "rate_limit") || Has(t, "rate limit")
+                || (Has(t, "hit your") && Has(t, "limit")) || Has(t, "spend limit") || Has(t, "session limit") || Has(t, "weekly limit"))
             {
                 return AgentTexts.UsageLimit(facts.RejectedRateLimit?.ResetsAt);
             }
@@ -275,8 +278,16 @@ namespace AIchatREVIT.Agent
                 return AgentTexts.UnsupportedOption(facts.InstalledVersion);
             }
 
+            // Mất mạng. Từ Claude Code 2.1.227 câu báo nói rõ loại lỗi, mã để trong ngoặc (trang lỗi, mục "Unable to connect to
+            // API", đọc 09/12/2026): "Connection refused — … (ConnectionRefused)", "No internet route — … (EHOSTUNREACH)",
+            // "Couldn't connect through your proxy (ERR_PROXY_TUNNEL)", "Request timed out. Check your internet connection…",
+            // "API Error: No response from API (waited …)", "Can't reach the API server — … (FailedToOpenSocket)".
             if (Has(t, "enotfound") || Has(t, "econnrefused") || Has(t, "econnreset") || Has(t, "etimedout") || Has(t, "getaddrinfo")
-                || Has(t, "connection error") || Has(t, "fetch failed") || Has(t, "network error") || Has(t, "unable to connect"))
+                || Has(t, "connection error") || Has(t, "fetch failed") || Has(t, "network error") || Has(t, "unable to connect")
+                || Has(t, "connectionrefused") || Has(t, "connection refused") || Has(t, "connection dropped") || Has(t, "ehostunreach")
+                || Has(t, "enetunreach") || Has(t, "no internet route") || Has(t, "err_proxy") || Has(t, "through your proxy")
+                || Has(t, "can't reach the api") || Has(t, "failedtoopensocket") || Has(t, "request timed out")
+                || Has(t, "no response from api") || Has(t, "internet connection"))
             {
                 return AgentTexts.Network;
             }

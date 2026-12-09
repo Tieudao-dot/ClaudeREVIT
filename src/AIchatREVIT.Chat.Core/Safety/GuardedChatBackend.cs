@@ -196,12 +196,28 @@ namespace AIchatREVIT.Chat.Safety
                 return;
             }
 
+            // Mỗi thông báo hiện một lần trong một lượt: Claude gọi nhiều lệnh cùng gặp "Revit đang bận" hay "chưa mở dự án" thì
+            // khung chat không lặp cùng một câu (giai đoạn 7).
+            var shown = new HashSet<string>(StringComparer.Ordinal);
+            Action<string> report = notice =>
+            {
+                lock (shown)
+                {
+                    if (!shown.Add(notice))
+                    {
+                        return;
+                    }
+                }
+
+                sink.ReportNotice(notice);
+            };
+
             foreach (string notice in _notices.TakeTurnStartNotices())
             {
-                sink.ReportNotice(notice);
+                report(notice);
             }
 
-            using (_notices.Subscribe(sink.ReportNotice))
+            using (_notices.Subscribe(report))
             {
                 await _inner.RunTurnAsync(request, sink, cancellationToken).ConfigureAwait(false);
             }

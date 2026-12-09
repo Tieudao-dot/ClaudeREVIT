@@ -13,4 +13,9 @@
     <AssemblyName>AIchatREVIT.FakeClaude</AssemblyName>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Giai đoạn 7: đọc file cấu hình MCP và gọi lệnh MCP thật (JSON tự viết của dự án, không thêm thư viện ngoài). -->
+    <ProjectReference Include="..\..\src\AIchatREVIT.Json\AIchatREVIT.Json.csproj" />
+  </ItemGroup>
 </Project>

@@ -64,11 +64,36 @@ namespace AIchatREVIT.Tools.Core
                             planned.Add(new PlannedChange(id, info, value));
                         }
 
-                        int elementCount = planned.Select(p => p.ElementId).Distinct().Count();
                         // Ngưỡng hỏi lại (giai đoạn 4) đếm số PHẦN TỬ khác nhau bị sửa, không đếm số thông số: sửa 3 thông số của
                         // một bức tường vẫn là 1 phần tử.
+                        var affected = new HashSet<long>(planned.Select(p => p.ElementId));
+                        int edited = affected.Count;
+                        // Giai đoạn 7: đổi một thông số chiều dài của tầng (cao độ) làm dời mọi phần tử gắn với tầng đó (tường, sàn,
+                        // cột, view…). Đếm cả các phần tử đó, để đổi cao độ một tầng có 60 bức tường vẫn bị hỏi lại như sửa 60 bức
+                        // tường. Chỉ làm ngưỡng chặt hơn, không nới.
+                        List<long> movedLevels = planned
+                            .Where(p => p.Info.Kind == ParameterKind.Length)
+                            .Select(p => p.ElementId)
+                            .Distinct()
+                            .Where(id => elements[ids.IndexOf(id)]?.IsLevel == true)
+                            .ToList();
+                        if (movedLevels.Count > 0)
+                        {
+                            foreach (ElementInfo? level in context.Backend.DescribeElements(movedLevels, withDependents: true))
+                            {
+                                foreach (long dependent in level?.DependentIds ?? new long[0])
+                                {
+                                    affected.Add(dependent);
+                                }
+                            }
+                        }
+
+                        int elementCount = affected.Count;
                         var intent = new WriteIntent(ToolNames.SetParameter, elementCount, false,
-                            "Sửa " + DrawTools.Count(planned.Count) + " thông số của " + DrawTools.Count(elementCount) + " phần tử.",
+                            "Sửa " + DrawTools.Count(planned.Count) + " thông số của " + DrawTools.Count(edited) + " phần tử."
+                            + (elementCount > edited
+                                ? " Đổi cao độ tầng làm dời theo " + DrawTools.Count(elementCount - edited) + " phần tử gắn với tầng đó."
+                                : string.Empty),
                             elementIds: planned.Select(p => p.ElementId).Distinct().ToList());
                         WriteOutcome<List<string>> outcome = context.Write(intent, writer =>
                             planned.Select(p => writer.SetParameter(p.ElementId, p.Info.Name, p.Value)).ToList());

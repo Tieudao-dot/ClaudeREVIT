@@ -416,6 +416,7 @@ namespace AIchatREVIT.Tools
             {
                 LevelName = (doc.GetElement(element.LevelId) as Level)?.Name,
                 IsType = element is ElementType,
+                IsLevel = element is Level,
             };
         }
     }

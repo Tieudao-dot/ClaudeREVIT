@@ -22,11 +22,20 @@ namespace AIchatREVIT.FakeClaude
     /// <item><c>@spawn-child &lt;ms&gt; &lt;file&gt;</c>: chạy một tiến trình con ngủ &lt;ms&gt; (kế thừa stdout), ghi PID của
     /// nó và của chính mình vào &lt;file&gt;;</item>
     /// <item><c>@raw-hex &lt;hex&gt;</c>: in các byte thô (không thêm xuống dòng).</item>
+    /// <item>Giai đoạn 7 (test nghiệm thu), gọi lệnh MCP thật qua HTTP theo file <c>--mcp-config</c> add-in đưa:
+    /// <c>@mcp-call &lt;lệnh&gt; &lt;json tham số&gt;</c> in tin <c>tool_use</c> rồi tin <c>tool_result</c> như Claude Code;
+    /// <c>@mcp-list</c> in tên các lệnh; <c>@record &lt;file&gt;</c> ghi mỗi kết quả lệnh thành một dòng JSON (trí nhớ của
+    /// Claude giả, test đọc để soạn lượt sau); <c>@say &lt;chữ&gt;</c> in một câu trả lời; <c>@say-last</c> in chữ kết quả lệnh
+    /// vừa gọi.</item>
     /// </list>
     /// </summary>
     internal static class Program
     {
         private static Stream? _stdout;
+        private static McpClient? _mcp;
+        private static string? _recordFile;
+        private static string _lastToolResult = string.Empty;
+        private static int _toolUses;
 
         private static int Main(string[] argv)
         {
@@ -131,6 +140,21 @@ namespace AIchatREVIT.FakeClaude
                         int childPid = SpawnChild(parts[0]);
                         File.WriteAllText(parts[1], Process.GetCurrentProcess().Id.ToString(CultureInfo.InvariantCulture) + " " + childPid.ToString(CultureInfo.InvariantCulture));
                         break;
+                    case "@record":
+                        _recordFile = rest;
+                        break;
+                    case "@say":
+                        Assistant(rest);
+                        break;
+                    case "@say-last":
+                        Assistant(_lastToolResult);
+                        break;
+                    case "@mcp-list":
+                        Assistant(string.Join(",", Mcp(args).ListTools()));
+                        break;
+                    case "@mcp-call":
+                        CallTool(args, rest);
+                        break;
                     case "@raw-hex":
                         byte[] bytes = new byte[rest.Length / 2];
                         for (int i = 0; i < bytes.Length; i++)
@@ -146,6 +170,31 @@ namespace AIchatREVIT.FakeClaude
 
             _stdout.Flush();
             return 0;
+        }
+
+        private static McpClient Mcp(List<string> args) => _mcp ?? (_mcp = McpClient.FromArguments(args, "aichatrevit"));
+
+        /// <summary>Như Claude Code: in tin assistant có khối tool_use, gọi lệnh, in tin user có khối tool_result.</summary>
+        private static void CallTool(List<string> args, string rest)
+        {
+            int space = rest.IndexOf(' ');
+            string tool = space > 0 ? rest.Substring(0, space) : rest;
+            string json = space > 0 ? rest.Substring(space + 1) : "{}";
+            AIchatREVIT.Json.JsonValue input = AIchatREVIT.Json.JsonParser.Parse(json);
+            string id = "toolu_fake_" + (++_toolUses).ToString(CultureInfo.InvariantCulture);
+            WriteLine("{\"type\":\"assistant\",\"message\":{\"id\":\"msg_tool_" + Guid.NewGuid().ToString("N") + "\",\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\""
+                + id + "\",\"name\":\"mcp__aichatrevit__" + tool + "\",\"input\":" + input.ToJson() + "}]},\"parent_tool_use_id\":null,\"session_id\":\"fake-session\"}");
+
+            (string text, bool isError) = Mcp(args).CallTool(tool, input);
+            _lastToolResult = (isError ? "[lỗi] " : string.Empty) + text;
+            WriteLine("{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"" + id
+                + "\",\"is_error\":" + (isError ? "true" : "false") + ",\"content\":" + Quote(text) + "}]},\"parent_tool_use_id\":null,\"session_id\":\"fake-session\"}");
+
+            if (_recordFile != null)
+            {
+                string line = AIchatREVIT.Json.JsonValue.NewObject().Add("tool", tool).Add("isError", isError).Add("text", text).ToJson();
+                File.AppendAllText(_recordFile, line + "\n", new UTF8Encoding(false));
+            }
         }
 
         private static int SpawnChild(string milliseconds)

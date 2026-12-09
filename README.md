@@ -36,6 +36,16 @@ không cần hỏi" không nới được việc hỏi lại; chưa đồng ý m
 của skill không còn làm đứng khung chat: chạy nền, có nút Huỷ. Bộ cài kiểm skill mẫu có ở mọi đời và giữ nguyên dữ liệu
 của khách khi cài đè / gỡ. Bàn giao: [`docs/ban-giao/gop-gd4-gd5-gd6.md`](docs/ban-giao/gop-gd4-gd5-gd6.md).
 
+**Giai đoạn 7 (kiểm thử nghiệm thu, nhánh `rvt/gd7-kiem-thu`):** test tự động chạy cả đường thật
+(`tests/AIchatREVIT.Tests/NghiemThu/`): Claude giả gọi lệnh qua MCP server HTTP thật trên 127.0.0.1 (có mã Bearer), qua
+hàng đợi luồng chính, cổng an toàn thật và nhật ký lệnh, vào Revit giả. Đủ 8 kịch bản nghiệm thu trên một mô hình (tầng,
+lưới trục 5 x 4, tường bao 12 x 8 m, sàn, 20 cột, cửa phía nam, xoá cột: Không thì không đổi, Có thì xoá, Ctrl+Z trả
+lại), sáu tình huống lỗi ra câu tiếng Việt, Skill vẽ (tạo, thêm, dùng, tắt, xoá, sửa `Default` ra `You`, mở bằng
+Markdown / Word / PDF), skill dặn "xoá không cần hỏi" vẫn bị hỏi. Sửa: hiểu các câu báo mất mạng và hết hạn mức kiểu mới
+của Claude Code, thêm câu tiếng Việt khi chưa mở dự án / đang ở family / tài liệu chỉ đọc, một lượt không lặp cùng một
+thông báo, đổi cao độ tầng đếm cả phần tử trên tầng vào ngưỡng hỏi lại. Bàn giao:
+[`docs/ban-giao/gd7.md`](docs/ban-giao/gd7.md); thử tay cả bản: [`docs/checklist-gd7.md`](docs/checklist-gd7.md).
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
@@ -113,6 +123,9 @@ Cần .NET SDK 10. Đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
   `src/AIchatREVIT.Addin/DefaultSkills/` (bản build: `out/Revit<đời>/AIchatREVIT/skills/`). Test ở
   `tests/AIchatREVIT.Tests/Skills/`; bước CI "Thử tạo PDF của Skill vẽ" chạy `tests/AIchatREVIT.PdfProbe` trên ba nền
   (không làm đỏ CI, kết quả trong log và artifact `AIchatREVIT-pdf-probe-<commit>`).
+- Nghiệm thu (giai đoạn 7): `tests/AIchatREVIT.Tests/NghiemThu/` chạy 8 kịch bản, tình huống lỗi và Skill vẽ qua đường
+  thật (khung chat → Claude giả → MCP HTTP → hàng đợi → cổng an toàn → nhật ký → Revit giả). Claude giả
+  (`tests/AIchatREVIT.FakeClaude`) gọi lệnh MCP thật bằng các dòng `@mcp-call`, `@mcp-list`, `@say-last` trong kịch bản.
 - Trên máy thử, biến môi trường `AIchatREVIT_CLAUDE_PATH` trỏ tới một `claude.exe` cụ thể nếu add-in không tự tìm thấy.
 
 File thư viện Revit lấy từ gói NuGet cộng đồng `Nice3point.Revit.Api.RevitAPI` / `RevitAPIUI`, chỉ dùng lúc build;
@@ -159,7 +172,9 @@ CI của GitHub và khi có cờ `-CreateTemporaryUser`; chạy ở máy khác n
 
 ## Thử trên Revit
 
-Xem [`docs/checklist-gd4.md`](docs/checklist-gd4.md) (bản build cũng có file này, tên `HUONG-DAN-THU.md`). Skill vẽ:
+Xem [`docs/checklist-gd7.md`](docs/checklist-gd7.md) (thử cả bản, từ cài đặt tới gỡ; bản build cũng có file này, tên
+`HUONG-DAN-THU.md`). Checklist bộ cài [`docs/checklist-gd6.md`](docs/checklist-gd6.md) (bản build: `HUONG-DAN-THU-GD6.md`),
+an toàn [`docs/checklist-gd4.md`](docs/checklist-gd4.md) (bản build: `HUONG-DAN-THU-GD4.md`). Skill vẽ:
 [`docs/checklist-gd5.md`](docs/checklist-gd5.md) (bản build: `HUONG-DAN-THU-GD5.md`) và hướng dẫn viết skill
 [`docs/viet-skill-ve.md`](docs/viet-skill-ve.md) (bản build: `VIET-SKILL-VE.md`). Checklist
 các giai đoạn trước: [`docs/checklist-gd3.md`](docs/checklist-gd3.md), [`docs/checklist-gd2.md`](docs/checklist-gd2.md),

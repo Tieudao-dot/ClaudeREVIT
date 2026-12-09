@@ -112,12 +112,36 @@ namespace AIchatREVIT.Tools.Core
                 case CommandOutcome.Unknown:
                     return "Lệnh \"" + name + "\" chạy quá lâu (có thể hộp xác nhận trong Revit vẫn đang chờ bạn), nên chưa rõ kết quả. "
                         + "Claude sẽ đọc lại mô hình trước khi làm tiếp. Nếu hộp xác nhận còn mở, bạn vẫn chọn Có / Không như bình thường.";
+                case CommandOutcome.Error when entry.Message == ToolErrors.NoDocument:
+                case CommandOutcome.Refused when entry.Message == ToolErrors.NoDocument:
+                    // Giai đoạn 7: khách cần biết ngay phải làm gì trong Revit, không chỉ dựa vào câu Claude tự kể lại.
+                    return NoDocumentNotice;
+                case CommandOutcome.Error when entry.Message == ToolErrors.FamilyDocument:
+                case CommandOutcome.Refused when entry.Message == ToolErrors.FamilyDocument:
+                    return FamilyDocumentNotice;
+                case CommandOutcome.Refused when entry.Message == ToolErrors.ReadOnlyDocument:
+                    return ReadOnlyDocumentNotice;
                 case CommandOutcome.FinishedLateSuccess:
                     return "Lệnh \"" + name + "\" vừa chạy xong trong Revit (sau khi Claude đã thôi chờ). Nếu không muốn giữ thay đổi, bấm Ctrl+Z.";
                 default:
                     return null;
             }
         }
+
+        /// <summary>Lệnh gặp lúc Revit không có dự án nào đang mở (giai đoạn 7).</summary>
+        public const string NoDocumentNotice =
+            "Revit chưa mở dự án nào nên Claude chưa đọc hay vẽ được gì. Hãy mở hoặc tạo một dự án trong Revit (File > New > Project), "
+            + "rồi gửi lại yêu cầu.";
+
+        /// <summary>Lệnh gặp lúc đang ở Family Editor (giai đoạn 7).</summary>
+        public const string FamilyDocumentNotice =
+            "Revit đang mở một family (Family Editor), không phải dự án, nên AIchatREVIT không làm được. Hãy chuyển sang cửa sổ của "
+            + "dự án rồi gửi lại yêu cầu.";
+
+        /// <summary>Lệnh ghi gặp tài liệu chỉ đọc (giai đoạn 7).</summary>
+        public const string ReadOnlyDocumentNotice =
+            "Dự án đang mở ở chế độ chỉ đọc nên Claude không sửa được mô hình. Hãy mở một bản sửa được (Save As ra file mới) rồi gửi "
+            + "lại yêu cầu.";
 
         /// <summary>Thông báo trong khung chat khi kết nối giữa Claude và Revit (MCP server) đã dừng.</summary>
         public const string McpStopped =

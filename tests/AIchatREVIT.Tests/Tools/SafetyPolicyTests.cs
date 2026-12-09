@@ -175,6 +175,40 @@ namespace AIchatREVIT.Tests.Tools
             Assert.Equal(before, _h.Revit.Fingerprint());
         }
 
+        [Fact]
+        public void SetParameter_LevelElevation_CountsElementsOnThatLevel()
+        {
+            // Giai đoạn 7 (điểm còn mở của bước gộp): đổi cao độ tầng dời mọi phần tử gắn với tầng, nên ngưỡng đếm cả chúng.
+            _h.Ok(ToolNames.CreateLevel, "{\"levels\":[{\"elevation_mm\":7200,\"name\":\"Level 3\"}]}");
+            FakeElement level = _h.Revit.Elements.Last(e => e.Category == "Levels");
+            for (int i = 0; i < SafetyLimits.ConfirmAboveElementCount; i++)
+            {
+                _h.Revit.AddWall(new XY(0, i * 1000), new XY(5000, i * 1000)).LevelId = level.Id;
+            }
+
+            string before = _h.Revit.Fingerprint();
+            _h.Confirmation.Answer = false;
+            _h.Fail(ToolNames.SetParameter, "{\"changes\":[{\"element_id\":" + level.Id + ",\"parameter\":\"Elevation\",\"value\":7500}]}");
+            WriteIntent asked = Assert.Single(_h.Confirmation.Asked);
+            Assert.Equal(SafetyLimits.ConfirmAboveElementCount + 1, asked.ElementCount);
+            Assert.Contains("dời theo " + SafetyLimits.ConfirmAboveElementCount, asked.Summary);
+            Assert.Equal(before, _h.Revit.Fingerprint());
+
+            // Sửa một tường trên tầng đó: 1 phần tử, không hỏi.
+            _h.Confirmation.Answer = true;
+            FakeElement wall = _h.Revit.Elements.First(e => e.Category == "Walls");
+            _h.Ok(ToolNames.SetParameter, "{\"changes\":[{\"element_id\":" + wall.Id + ",\"parameter\":\"Comments\",\"value\":\"x\"}]}");
+            Assert.Single(_h.Confirmation.Asked);
+            Assert.Equal(1, _h.Log.Last.ElementCount);
+
+            // Tầng không có phần tử nào: không hỏi.
+            _h.Ok(ToolNames.CreateLevel, "{\"levels\":[{\"elevation_mm\":11000,\"name\":\"Level 4\"}]}");
+            FakeElement empty = _h.Revit.Elements.Last(e => e.Category == "Levels");
+            _h.Ok(ToolNames.SetParameter, "{\"changes\":[{\"element_id\":" + empty.Id + ",\"parameter\":\"Elevation\",\"value\":10800}]}");
+            Assert.Single(_h.Confirmation.Asked);
+            Assert.Equal(1, _h.Log.Last.ElementCount);
+        }
+
         // ----- Workshared: phần tử người khác giữ -----
 
         [Fact]

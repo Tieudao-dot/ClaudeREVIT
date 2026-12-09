@@ -45,6 +45,7 @@ tests/                      kiểm thử phần không phụ thuộc Revit (AIch
 docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
 src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin)
 tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6)
+tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch bản, tình huống lỗi, Skill vẽ qua đường thật
 ```
 
 ## Điểm chủ dự án đã chốt
@@ -681,6 +682,13 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   mẫu được cài, được chép lại khi cài đè, bị xoá khi gỡ, và skill `You` / `Admin`, `skills-settings.json`,
   `first-run.json`, `logs\commands.log` còn nguyên. `build.ps1` chép checklist mới nhất thành `out/HUONG-DAN-THU.md`, kèm
   `HUONG-DAN-THU-GD4.md`, `HUONG-DAN-THU-GD5.md`, `VIET-SKILL-VE.md` (không vào bộ cài).
+- Nghiệm thu (giai đoạn 7, 09/12/2026, chi tiết `docs/ban-giao/gd7.md`): `tests/AIchatREVIT.Tests/NghiemThu/` chạy 8 kịch
+  bản của kế hoạch nối tiếp trên một mô hình, sáu tình huống lỗi và Skill vẽ qua đường thật (`NghiemThuRig`: khung chat,
+  `ClaudeCodeBackend`, Claude giả, MCP HTTP 127.0.0.1 có Bearer, hàng đợi luồng chính, `SafetyPolicyGate`, nhật ký lệnh,
+  Revit giả). Claude giả gọi lệnh MCP thật bằng `@mcp-call <lệnh> <json>`, `@mcp-list`, `@say-last`, `@record <file>`
+  (`tests/AIchatREVIT.FakeClaude/McpClient.cs`). Câu báo lỗi kiểu mới của Claude Code (mất mạng, hết hạn mức; đối chiếu tài
+  liệu 09/12/2026) ở `ClaudeErrorMapper.MapText`. `build.ps1` chép `checklist-gd7.md` thành `out/HUONG-DAN-THU.md`, thêm
+  `HUONG-DAN-THU-GD6.md`. Test lối tắt của Skill vẽ chạy cả net48 (junction bằng `mklink /J`).
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

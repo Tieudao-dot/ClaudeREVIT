@@ -391,7 +391,9 @@ namespace AIchatREVIT.Tests.Tools
             long id = _nextId++;
             string actual = name ?? "Level " + (Levels.Count + 1).ToString(CultureInfo.InvariantCulture);
             Levels.Add(new LevelInfo(id, actual, elevation));
-            Add(new FakeElement { Id = id, Category = "Levels", Name = actual, Value = elevation });
+            var level = new FakeElement { Id = id, Category = "Levels", Name = actual, Value = elevation };
+            level.Params["Elevation"] = new FakeParam(ParameterKind.Length, false, elevation);
+            Add(level);
             return new CreatedLevel { Id = id, Name = actual, Elevation = elevation, PlanViewName = createPlanView ? actual : null };
         }
 
@@ -572,6 +574,7 @@ namespace AIchatREVIT.Tests.Tools
         {
             LevelName = element.LevelId.HasValue ? Levels.FirstOrDefault(l => l.Id == element.LevelId.Value)?.Name : null,
             IsType = element.IsType,
+            IsLevel = element.Category == "Levels",
         };
 
         private LevelInfo Level(long id) => Levels.FirstOrDefault(l => l.Id == id) ?? throw new InvalidOperationException("Không có tầng " + id);
