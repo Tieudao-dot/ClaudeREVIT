@@ -1,0 +1,21 @@
+﻿AIchatREVIT: bắt đầu trong 4 bước
+
+AIchatREVIT là add-in cho Autodesk Revit: bạn gõ yêu cầu bằng lời trong khung chat ngay trong Revit. AIchatREVIT chạy Claude Code đã cài trên máy bạn để trả lời và vẽ theo yêu cầu.
+
+1. Mở Revit (đời bạn đã chọn khi cài). Nếu Revit hỏi có nạp add-in AIchatREVIT không, chọn "Always Load" (luôn nạp).
+
+2. Trên thanh ribbon, mở tab AIchatREVIT, bấm nút Chat. Khung chat hiện ở cạnh phải cửa sổ Revit.
+
+3. Lần đầu dùng: bấm Đăng nhập trong khung chat. Cửa sổ đăng nhập của Claude Code mở ra; đăng nhập bằng tài khoản Claude trả phí của bạn (Pro, Max…). Chỉ cần làm một lần trên máy này.
+
+4. Gõ yêu cầu vào ô dưới cùng của khung chat, ví dụ "Vẽ lưới trục 5 x 4, bước 6 m", rồi bấm Gửi (hoặc Enter).
+
+Chưa có Claude Code? Mở PowerShell (bấm Start, gõ PowerShell, Enter), dán lệnh sau rồi Enter:
+    irm https://claude.ai/install.ps1 | iex
+Đây là trình cài chính thức của Anthropic (hướng dẫn: https://code.claude.com/docs/en/setup). Cài xong, bấm Kiểm lại trong khung chat.
+
+Gỡ cài đặt: Settings (Cài đặt) > Apps > Installed apps, chọn AIchatREVIT > Uninstall. Gỡ cài đặt chỉ xóa file của add-in; không xóa Claude Code, không xóa skill vẽ bạn tự thêm hay tự tạo.
+
+File này nằm ở %LocalAppData%\Programs\AIchatREVIT\HuongDan.txt để bạn mở lại khi cần.
+
+Claude và Claude Code là nhãn hiệu của Anthropic. Revit là nhãn hiệu của Autodesk. AIchatREVIT không phải sản phẩm của Anthropic hay Autodesk.

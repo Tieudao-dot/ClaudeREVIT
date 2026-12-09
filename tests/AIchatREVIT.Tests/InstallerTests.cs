@@ -1,0 +1,471 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using AIchatREVIT.Agent;
+using Xunit;
+
+namespace AIchatREVIT.Tests
+{
+    /// <summary>
+    /// Kiểm bộ cài một file (giai đoạn 6): script Inno Setup <c>installer/AIchatREVIT.iss</c>, chữ tiếng Việt
+    /// <c>installer/Vietnamese.isl</c>, trang hướng dẫn, bước kiểm gói <c>installer/check-package.ps1</c>, bước đóng gói trong
+    /// <c>build.ps1</c> và CI. Phần chỉ chạy được trên Windows (biên dịch bằng ISCC, cài thật) nằm ở CI:
+    /// <c>tests/AIchatREVIT.InstallerTest/test-installer.ps1</c>.
+    /// </summary>
+    public sealed class InstallerTests
+    {
+        private static readonly string[] RevitVersions = { "2024", "2025", "2026", "2027" };
+
+        private static string Iss => ReadText("installer", "AIchatREVIT.iss");
+
+        [Theory]
+        [InlineData("installer", "AIchatREVIT.iss")]
+        [InlineData("installer", "Vietnamese.isl")]
+        [InlineData("installer", "HuongDan.txt")]
+        public void InstallerTextFiles_AreUtf8WithBom(string folder, string file)
+        {
+            // Inno Setup 6 chỉ đọc đúng chữ có dấu trong .iss / .isl / .txt khi file là UTF-8 có BOM.
+            byte[] bytes = File.ReadAllBytes(RepoLayout.PathOf(folder, file));
+            Assert.True(bytes.Length > 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF, file + " phải là UTF-8 có BOM");
+            string text = new UTF8Encoding(false, true).GetString(bytes, 3, bytes.Length - 3);
+            Assert.DoesNotContain('�', text);
+        }
+
+        [Fact]
+        public void Setup_InstallsPerUser_WithoutAdminRights()
+        {
+            Dictionary<string, string> setup = Directives(Section(Iss, "Setup"));
+            Assert.Equal("lowest", setup["PrivilegesRequired"]);
+            Assert.DoesNotContain("PrivilegesRequiredOverridesAllowed", StripComments(Iss));
+            Assert.Equal("{userpf}\\AIchatREVIT", setup["DefaultDirName"]);
+            Assert.Equal("yes", setup["DisableDirPage"]);
+            Assert.Equal("{app}", setup["UninstallFilesDir"]);
+            // Bộ cài không tự đóng Revit (có thể mất việc chưa lưu): nó hỏi khách tự đóng.
+            Assert.Equal("no", setup["CloseApplications"]);
+
+            // Không ghi vào chỗ chung của máy (Program Files, ProgramData, Windows, HKLM) ở bất kỳ mục nào ngoài [Code].
+            string declarative = Iss.Substring(0, Iss.IndexOf("[Code]", StringComparison.Ordinal));
+            foreach (string machineWide in new[] { "{commonpf", "{autopf", "{pf", "{commonappdata", "{autoappdata", "{sys}", "{win}", "{commonprograms", "{group}", "HKLM", "HKA" })
+            {
+                Assert.DoesNotContain(machineWide, StripComments(declarative), StringComparison.OrdinalIgnoreCase);
+            }
+
+            // Phần [Code] chỉ đọc registry, không xoá thư mục, không chạy chương trình nào ngoài tasklist (dò Revit đang mở).
+            string code = StripComments(Section(Iss, "Code"));
+            foreach (string forbidden in new[] { "RegWrite", "RegDelete", "DelTree", "RemoveDir", "DownloadTemporaryFile", "CreateShellLink", "SaveString" })
+            {
+                Assert.DoesNotContain(forbidden, code);
+            }
+
+            Assert.DoesNotMatch(@"(?<![A-Za-z])Exec(AsOriginalUser)?\(", code);
+
+            Assert.Equal(new[] { "ExecAndCaptureOutput(ExpandConstant('{sys}\\tasklist.exe')" },
+                Regex.Matches(code, @"ExecAndCaptureOutput\([^,]+").Cast<Match>().Select(m => m.Value).ToArray());
+        }
+
+        [Fact]
+        public void Script_HasOnlyTheExpectedSections()
+        {
+            // Không [Registry], [Run], [Icons], [Dirs], [INI]; đặc biệt không [InstallDelete] / [UninstallDelete]:
+            // gỡ cài đặt và cài đè không được xoá thứ bộ cài không tự chép (skill người dùng, dữ liệu trong %LocalAppData%).
+            string[] sections = Regex.Matches(StripComments(Iss), @"^\[(\w+)\]\s*$", RegexOptions.Multiline)
+                .Cast<Match>().Select(m => m.Groups[1].Value).ToArray();
+            Assert.Equal(new[] { "Setup", "Languages", "Files", "Code" }, sections);
+        }
+
+        [Fact]
+        public void Files_CopyEachRevitFolderRecursively_WithoutFileNames()
+        {
+            string[] lines = SectionLines(Iss, "Files");
+            var pattern = new Regex(
+                "^Source: \"\\{#OutRoot\\}\\\\Revit(?<v>\\d{4})\\\\\\*\"; DestDir: \"\\{userappdata\\}\\\\Autodesk\\\\Revit\\\\Addins\\\\(?<d>\\d{4})\"; "
+                + "Flags: ignoreversion recursesubdirs createallsubdirs; Check: ShouldInstallFor\\('(?<c>\\d{4})'\\)$");
+
+            var versions = new List<string>();
+            foreach (string line in lines)
+            {
+                Match match = pattern.Match(line);
+                if (match.Success)
+                {
+                    Assert.Equal(match.Groups["v"].Value, match.Groups["d"].Value);
+                    Assert.Equal(match.Groups["v"].Value, match.Groups["c"].Value);
+                    versions.Add(match.Groups["v"].Value);
+                }
+                else
+                {
+                    // Ngoài bốn thư mục add-in chỉ có trang hướng dẫn, chép vào thư mục riêng của bộ cài.
+                    Assert.Equal("Source: \"HuongDan.txt\"; DestDir: \"{app}\"; Flags: ignoreversion", line);
+                }
+            }
+
+            Assert.Equal(RevitVersions, versions.ToArray());
+
+            // Đúng các đời của build/Revit.props, và [Code] dùng cùng danh sách.
+            string props = File.ReadAllText(RepoLayout.PathOf("build", "Revit.props"));
+            string[] propsVersions = Regex.Matches(props, @"'\$\(RevitVersion\)' == '(\d{4})'").Cast<Match>().Select(m => m.Groups[1].Value).ToArray();
+            Assert.Equal(RevitVersions, propsVersions);
+            for (int i = 0; i < RevitVersions.Length; i++)
+            {
+                Assert.Contains("RevitVersions[" + i + "] := '" + RevitVersions[i] + "';", Iss);
+            }
+
+            // Không gắn cứng tên file của add-in (giai đoạn sau thêm file, kể cả skill mẫu, thì tự đi theo), không Excludes.
+            string files = string.Join("\n", lines);
+            Assert.DoesNotContain(".dll", files, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(".addin", files, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Excludes", files);
+            Assert.DoesNotContain("_kiem-tra", files);
+        }
+
+        [Fact]
+        public void Version_ComesFromDirectoryBuildProps_Only()
+        {
+            string props = File.ReadAllText(RepoLayout.PathOf("Directory.Build.props"));
+            string version = Regex.Match(props, @"<Version>([^<]+)</Version>").Groups[1].Value;
+            Assert.Matches(@"^\d+\.\d+\.\d+$", version);
+
+            // .iss không tự định nghĩa số phiên bản: build.ps1 truyền /DAppVersion đọc từ Directory.Build.props.
+            Assert.DoesNotContain("#define AppVersion", Iss);
+            Assert.Contains("#ifndef AppVersion", Iss);
+            Assert.Contains("#error", Iss);
+            Assert.Contains("OutputBaseFilename=AIchatREVIT-Setup-{#AppVersion}", Iss);
+            Assert.DoesNotContain(version, Iss);
+
+            string build = File.ReadAllText(RepoLayout.PathOf("build.ps1"));
+            Assert.Contains("SelectSingleNode('/Project/PropertyGroup/Version')", build);
+            Assert.Contains("\"/DAppVersion=$version\"", build);
+            Assert.DoesNotContain(version, build);
+        }
+
+        [Fact]
+        public void ClaudeCodeSearch_LooksWhereTheAddinLooks()
+        {
+            // Cùng các chỗ như src/AIchatREVIT.Agent/ClaudeCode/ClaudeLocator.cs (đổi bên đó thì đổi cả bộ cài).
+            string code = Section(Iss, "Code");
+            Assert.Contains("GetEnv('" + ClaudeLocator.OverrideVariable + "')", code);
+            Assert.Contains("'.local\\bin\\claude.exe'", code);
+            Assert.Contains("node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe", code);
+            Assert.Contains("'Microsoft\\WinGet\\Links\\claude.exe'", code);
+            Assert.Contains("'WindowsApps'", code);
+            Assert.Contains("'\\claude.cmd'", code);
+            Assert.Contains("RegQueryStringValue(HKCU, 'Environment', 'Path'", code);
+            Assert.Contains("ClaudeInPath(GetEnv('PATH'))", code);
+
+            // Trang Claude Code chỉ mở link khi khách bấm; không tải, không chạy gì ngầm, không đóng gói Claude Code.
+            Assert.Contains("ShellExecAsOriginalUser('open', CustomMessage('ClaudeGuideUrl')", code);
+            Assert.Single(Regex.Matches(code, @"ShellExec").Cast<Match>());
+
+            // Lệnh cài và link hướng dẫn giống hệt câu khung chat hiện (AgentTexts.InstallHint).
+            Dictionary<string, string> custom = IslSection("CustomMessages");
+            Assert.Equal("irm https://claude.ai/install.ps1 | iex", custom["ClaudeInstallCommand"]);
+            Assert.Contains("`" + custom["ClaudeInstallCommand"] + "`", AgentTexts.InstallHint);
+            Assert.Contains(custom["ClaudeGuideUrl"], AgentTexts.InstallHint);
+        }
+
+        [Fact]
+        public void Vietnamese_IsComplete_AndEveryCustomMessageExists()
+        {
+            Dictionary<string, string> options = IslSection("LangOptions");
+            Assert.Equal("$042A", options["LanguageID"]);
+            Assert.Equal("1258", options["LanguageCodePage"]);
+
+            Dictionary<string, string> messages = IslSection("Messages");
+            // Các nút và trang khách chắc chắn thấy. Danh sách đầy đủ được build.ps1 so với Default.isl của Inno Setup trên CI.
+            foreach (string key in new[]
+            {
+                "ButtonBack", "ButtonNext", "ButtonInstall", "ButtonOK", "ButtonCancel", "ButtonYes", "ButtonNo", "ButtonFinish",
+                "ExitSetupTitle", "ExitSetupMessage", "WelcomeLabel1", "WelcomeLabel2", "WizardReady", "ReadyLabel1", "ReadyLabel2a",
+                "WizardPreparing", "PreparingDesc", "CannotContinue", "WizardInstalling", "InstallingLabel", "FinishedHeadingLabel",
+                "FinishedLabelNoIcons", "ClickFinish", "WizardInfoAfter", "InfoAfterLabel", "InfoAfterClickLabel", "SetupAborted",
+                "ConfirmUninstall", "UninstallStatusLabel", "UninstalledAll", "UninstalledMost", "WizardUninstalling",
+                "StatusUninstalling", "SetupAppTitle", "SetupWindowTitle", "UninstallAppTitle", "UninstallAppFullTitle",
+            })
+            {
+                Assert.True(messages.ContainsKey(key), "Vietnamese.isl thiếu " + key);
+            }
+
+            Assert.True(messages.Count >= 250, "Vietnamese.isl chỉ có " + messages.Count + " câu");
+            var mayBeEmpty = new HashSet<string> { "HelpTextNote", "BeveledLabel", "AboutSetupNote", "TranslatorNote" };
+            Assert.All(messages.Where(m => !mayBeEmpty.Contains(m.Key)), m => Assert.False(string.IsNullOrWhiteSpace(m.Value), m.Key + " rỗng"));
+
+            Dictionary<string, string> custom = IslSection("CustomMessages");
+            string[] used = Regex.Matches(Section(Iss, "Code"), @"CustomMessage\('(\w+)'\)").Cast<Match>().Select(m => m.Groups[1].Value).Distinct().ToArray();
+            Assert.NotEmpty(used);
+            Assert.All(used, key => Assert.True(custom.ContainsKey(key), "Vietnamese.isl [CustomMessages] thiếu " + key));
+        }
+
+        [Fact]
+        public void Texts_FollowTheNamingRule()
+        {
+            // Mục 2.2 của kế hoạch: tên sản phẩm không dùng tên Claude / Anthropic; được mô tả "AIchatREVIT chạy Claude Code".
+            Dictionary<string, string> setup = Directives(Section(Iss, "Setup"));
+            foreach (string key in new[] { "AppName", "AppPublisher", "UninstallDisplayName", "VersionInfoProductName" })
+            {
+                Assert.Equal("AIchatREVIT", setup[key]);
+            }
+
+            string guide = ReadText("installer", "HuongDan.txt");
+            Assert.Contains("AIchatREVIT chạy Claude Code", guide);
+            Assert.Contains("Claude và Claude Code là nhãn hiệu của Anthropic", guide);
+            Assert.Contains("irm https://claude.ai/install.ps1 | iex", guide);
+            Assert.Contains("AIchatREVIT chạy Claude Code", IslSection("CustomMessages")["ClaudePageText"]);
+            Assert.Equal("HuongDan.txt", setup["InfoAfterFile"]);
+
+            // Trang hướng dẫn "một màn hình": không quá 30 dòng.
+            Assert.True(guide.Split('\n').Length <= 30, "HuongDan.txt dài quá một màn hình");
+        }
+
+        [Fact]
+        public void Script_IsNotSigned_UntilTheOwnerHasACertificate()
+        {
+            // Chưa có chứng thư (điểm 9 mục 5 của kế hoạch): không ký, không tham chiếu file chứng thư. Khi chủ dự án có
+            // chứng thư, thêm SignTool theo docs/ban-giao/gd6.md và sửa test này.
+            Assert.DoesNotContain("SignTool", StripComments(Iss));
+            Assert.DoesNotContain(".pfx", Iss, StringComparison.OrdinalIgnoreCase);
+            string build = File.ReadAllText(RepoLayout.PathOf("build.ps1"));
+            Assert.DoesNotContain("signtool", build, StringComparison.OrdinalIgnoreCase);
+        }
+
+        [Fact]
+        public void BuildScript_ChecksPackage_BeforeCompilingInstaller()
+        {
+            string build = File.ReadAllText(RepoLayout.PathOf("build.ps1"));
+            int check = build.IndexOf("& (Join-Path $root 'installer/check-package.ps1')", StringComparison.Ordinal);
+            int compile = build.IndexOf("& $isccPath", StringComparison.Ordinal);
+            Assert.True(check > 0, "build.ps1 phải gọi installer/check-package.ps1");
+            Assert.True(compile > check, "build.ps1 phải kiểm gói trước khi gọi ISCC");
+            Assert.Contains("[switch]$RequireInstaller", build);
+            Assert.Contains("'Inno Setup 6'", build);
+            Assert.Contains("Default.isl", build);
+
+            string workflow = File.ReadAllText(RepoLayout.PathOf(".github", "workflows", "ci.yml"));
+            Assert.Contains("./build.ps1 -Configuration Release -RequireInstaller", workflow);
+            Assert.Contains("name: AIchatREVIT-Setup-${{ github.sha }}", workflow);
+            Assert.Contains("path: out/installer/*.exe", workflow);
+            Assert.Contains("choco install innosetup --version=6.7.1", workflow);
+            Assert.Contains("test-installer.ps1", workflow);
+            Assert.Contains("-RunOnGitHubRunner", workflow);
+        }
+
+        [Fact]
+        public void InstallerTestScript_OnlyRunsWhenAskedOnGitHubHostedRunner()
+        {
+            string script = File.ReadAllText(RepoLayout.PathOf("tests", "AIchatREVIT.InstallerTest", "test-installer.ps1"));
+            Assert.Contains("[switch]$RunOnGitHubRunner", script);
+            Assert.Contains("$env:GITHUB_ACTIONS -ne 'true'", script);
+            Assert.Contains("$env:RUNNER_ENVIRONMENT -ne 'github-hosted'", script);
+            Assert.Contains("WindowsBuiltInRole]::Administrator", script);
+
+            int guard = script.IndexOf("if ($null -ne $refusal)", StringComparison.Ordinal);
+            Assert.True(guard > 0, "thiếu đoạn chặn");
+            foreach (string action in new[] { "Start-Process", "'/add'", "Copy-Item", "New-Item -ItemType Directory -Force -Path $fakeRevitDir", "Remove-Item" })
+            {
+                int position = script.IndexOf(action, StringComparison.Ordinal);
+                Assert.True(position > guard, action + " phải nằm sau đoạn chặn");
+            }
+
+            Assert.Contains("if ($userCreated)", script);
+            Assert.Contains("::add-mask::$password", script);
+            Assert.Contains("if ($createdFakeRevit)", script);
+        }
+
+        [Fact]
+        public void NewScriptsAndInstallerFiles_AreAscii_AndHaveNoEmail()
+        {
+            foreach (string script in new[] { RepoLayout.PathOf("installer", "check-package.ps1"), RepoLayout.PathOf("tests", "AIchatREVIT.InstallerTest", "test-installer.ps1") })
+            {
+                byte[] bytes = File.ReadAllBytes(script);
+                int index = Array.FindIndex(bytes, b => b > 0x7F);
+                Assert.True(index < 0, script + " có ký tự ngoài ASCII ở byte " + index);
+            }
+
+            var email = new Regex(@"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}");
+            foreach (string file in Directory.GetFiles(RepoLayout.PathOf("installer")))
+            {
+                Assert.DoesNotMatch(email, File.ReadAllText(file));
+            }
+        }
+
+        [Fact]
+        public void CheckPackage_RejectsAutodeskClaudeCodeAndExecutables_AndIgnoresOtherFolders()
+        {
+            string? shell = FindPowerShell();
+            if (shell == null)
+            {
+                // Máy không có PowerShell (vd máy Mac): CI Windows và máy cloud Linux vẫn chạy phần này.
+                return;
+            }
+
+            var roots = new List<string>();
+            try
+            {
+                // Bản add-in hợp lệ, có skill mẫu của giai đoạn 5 (chữ) trong thư mục con, và claude.exe trong out/_kiem-tra
+                // (thư mục không được đóng gói nên không bị kiểm).
+                AssertCheck(shell, NewPackage(roots), 0, "gói hợp lệ");
+
+                foreach (string[] bad in new[]
+                {
+                    new[] { "Revit2024", "AIchatREVIT", "RevitAPI.dll" },
+                    new[] { "Revit2025", "AIchatREVIT", "RevitAPIUI.dll" },
+                    new[] { "Revit2026", "AIchatREVIT", "AdWindows.dll" },
+                    new[] { "Revit2027", "AIchatREVIT", "UIFramework.dll" },
+                    new[] { "Revit2027", "AIchatREVIT", "claude.exe" },
+                    new[] { "Revit2025", "AIchatREVIT", "tools", "claude" },
+                    new[] { "Revit2025", "AIchatREVIT", "node_modules", "@anthropic-ai", "claude-code", "cli.txt" },
+                    new[] { "Revit2024", "AIchatREVIT", "skills", "x", "run.ps1" },
+                    new[] { "Revit2024", "AIchatREVIT", "helper.exe" },
+                    new[] { "Revit2026", "AIchatREVIT", "ky-so.pfx" },
+                    new[] { "Revit2026", "AIchatREVIT", "mau.rfa" },
+                })
+                {
+                    string root = NewPackage(roots);
+                    Touch(root, bad);
+                    AssertCheck(shell, root, 1, "phải từ chối " + string.Join("/", bad));
+                }
+
+                // Thiếu bố cục Revit cần (file .addin) cũng bị từ chối.
+                string incomplete = NewPackage(roots);
+                File.Delete(Path.Combine(incomplete, "Revit2026", "AIchatREVIT.addin"));
+                AssertCheck(shell, incomplete, 1, "thiếu AIchatREVIT.addin");
+            }
+            finally
+            {
+                foreach (string root in roots.Where(Directory.Exists))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static string NewPackage(List<string> roots)
+        {
+            string root = Path.Combine(Path.GetTempPath(), "aichat-package-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            roots.Add(root);
+            foreach (string version in RevitVersions)
+            {
+                Touch(root, "Revit" + version, "AIchatREVIT.addin");
+                Touch(root, "Revit" + version, "AIchatREVIT", "AIchatREVIT.Addin.dll");
+            }
+
+            Touch(root, "Revit2025", "AIchatREVIT", "skills", "luoi-truc", "SKILL.md");
+            Touch(root, "_kiem-tra", "claude.exe");
+            return root;
+        }
+
+        private static void AssertCheck(string shell, string root, int expectedExitCode, string what)
+        {
+            int exitCode = RunCheck(shell, root, out string output);
+            Assert.True(exitCode == expectedExitCode, "check-package.ps1 (" + what + "): mã thoát " + exitCode + ", cần " + expectedExitCode + "\n" + output);
+        }
+
+        private static int RunCheck(string shell, string root, out string output)
+        {
+            string script = RepoLayout.PathOf("installer", "check-package.ps1");
+            var start = new ProcessStartInfo(shell, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + script + "\" -OutRoot \"" + root + "\"")
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+            };
+            using (Process process = Process.Start(start)!)
+            {
+                System.Threading.Tasks.Task<string> error = process.StandardError.ReadToEndAsync();
+                output = process.StandardOutput.ReadToEnd() + error.Result;
+                Assert.True(process.WaitForExit(120000), "check-package.ps1 chạy quá lâu");
+                return process.ExitCode;
+            }
+        }
+
+        private static string? FindPowerShell()
+        {
+            string[] names = Path.DirectorySeparatorChar == '\\' ? new[] { "pwsh.exe", "powershell.exe" } : new[] { "pwsh" };
+            string path = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+            foreach (string name in names)
+            {
+                foreach (string dir in path.Split(Path.PathSeparator))
+                {
+                    if (dir.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    string candidate = Path.Combine(dir.Trim('"'), name);
+                    if (File.Exists(candidate))
+                    {
+                        return candidate;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private static string Touch(string root, params string[] parts)
+        {
+            string path = Path.Combine(new[] { root }.Concat(parts).ToArray());
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, "x");
+            return path;
+        }
+
+        private static string ReadText(params string[] parts) => File.ReadAllText(RepoLayout.PathOf(parts), Encoding.UTF8);
+
+        private static string StripComments(string text)
+        {
+            return string.Join("\n", text.Replace("\r\n", "\n").Split('\n').Where(l => !l.TrimStart().StartsWith(";", StringComparison.Ordinal)));
+        }
+
+        /// <summary>Nội dung một mục [Tên] của file .iss / .isl (tới mục kế tiếp).</summary>
+        private static string Section(string text, string name)
+        {
+            text = text.Replace("\r\n", "\n");
+            Match start = Regex.Match(text, @"^\[" + name + @"\]\s*$", RegexOptions.Multiline);
+            Assert.True(start.Success, "không có mục [" + name + "]");
+            int from = start.Index + start.Length;
+            if (name == "Code")
+            {
+                return text.Substring(from);
+            }
+
+            Match next = Regex.Match(text.Substring(from), @"^\[\w+\]\s*$", RegexOptions.Multiline);
+            return next.Success ? text.Substring(from, next.Index) : text.Substring(from);
+        }
+
+        private static string[] SectionLines(string text, string name)
+        {
+            return Section(text, name).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith(";", StringComparison.Ordinal)).ToArray();
+        }
+
+        private static Dictionary<string, string> Directives(string section)
+        {
+            var result = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (string line in section.Split('\n').Select(l => l.Trim()))
+            {
+                if (line.Length == 0 || line.StartsWith(";", StringComparison.Ordinal) || line.StartsWith("#", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                int equals = line.IndexOf('=');
+                if (equals > 0)
+                {
+                    string key = line.Substring(0, equals).Trim();
+                    Assert.False(result.ContainsKey(key), "trùng " + key);
+                    result[key] = line.Substring(equals + 1).Trim();
+                }
+            }
+
+            return result;
+        }
+
+        private static Dictionary<string, string> IslSection(string name)
+        {
+            return Directives(Section(ReadText("installer", "Vietnamese.isl"), name));
+        }
+    }
+}

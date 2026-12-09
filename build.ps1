@@ -8,17 +8,26 @@
      The project itself copies each build to out/Revit<version>/ (AIchatREVIT.addin + AIchatREVIT/*.dll).
   3. Run tests/AIchatREVIT.Tests (net48, net8.0, net10.0 on Windows) and save .trx files to out/_kiem-tra/test.
   4. Check out/ again for Autodesk files.
+  5. Installer (phase 6): check what will be packed (installer/check-package.ps1), then, if Inno Setup 6 (ISCC.exe)
+     is found, compile installer/AIchatREVIT.iss into out/installer/AIchatREVIT-Setup-<version>.exe. The version comes
+     from <Version> in Directory.Build.props (the only place it is written). Without ISCC (Linux, Mac, a PC without
+     Inno Setup) the step says so and is skipped, unless -RequireInstaller is given (CI).
   Messages are ASCII on purpose so Windows PowerShell 5.1 reads this file correctly without a BOM.
 
 .EXAMPLE
   ./build.ps1
   ./build.ps1 -RevitVersions 2025 -SkipTests
+  ./build.ps1 -RequireInstaller
+  ./build.ps1 -Iscc 'D:\Tools\Inno Setup 6\ISCC.exe'
 #>
 [CmdletBinding()]
 param(
     [string]$Configuration = 'Release',
     [string[]]$RevitVersions = @('2024', '2025', '2026', '2027'),
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [switch]$SkipInstaller,
+    [switch]$RequireInstaller,
+    [string]$Iscc = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,6 +36,44 @@ Set-StrictMode -Version Latest
 $root = $PSScriptRoot
 $out = Join-Path $root 'out'
 $forbiddenPattern = '(?i)(^|[\\/])(RevitAPI[^\\/]*\.dll|RevitAPIUI[^\\/]*\.dll|AdWindows\.dll|UIFramework[^\\/]*\.dll|[^\\/]*\.(pfx|p12|pem|snk|key|rvt|rfa|rte|rft))$'
+
+$allRevitVersions = @('2024', '2025', '2026', '2027')
+
+# Path of ISCC.exe (Inno Setup 6 compiler), or $null. Order: -Iscc, env ISCC, PATH, usual install folders.
+function Find-Iscc {
+    $candidates = New-Object System.Collections.Generic.List[string]
+    if ($Iscc) { $candidates.Add($Iscc) }
+    if ($env:ISCC) { $candidates.Add($env:ISCC) }
+    $command = Get-Command 'ISCC.exe' -ErrorAction SilentlyContinue
+    if ($command) { $candidates.Add($command.Source) }
+    $localPrograms = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'Programs' } else { $null }
+    foreach ($base in @(${env:ProgramFiles(x86)}, $env:ProgramFiles, $localPrograms)) {
+        if ($base) { $candidates.Add((Join-Path (Join-Path $base 'Inno Setup 6') 'ISCC.exe')) }
+    }
+    foreach ($candidate in $candidates) {
+        if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)) { return $candidate }
+    }
+    return $null
+}
+
+# Keys of an .isl file, as "Section/Key" (comments and blank lines skipped).
+function Get-IslKeys([string]$path) {
+    $section = ''
+    $keys = New-Object System.Collections.Generic.List[string]
+    foreach ($line in [System.IO.File]::ReadAllLines($path, [System.Text.Encoding]::UTF8)) {
+        $text = $line.Trim()
+        if ($text.Length -eq 0 -or $text.StartsWith(';')) { continue }
+        if ($text -match '^\[(.+)\]$') { $section = $Matches[1]; continue }
+        $equals = $text.IndexOf('=')
+        if ($equals -gt 0) { $keys.Add($section + '/' + $text.Substring(0, $equals).Trim()) }
+    }
+    return $keys
+}
+
+function Skip-Installer([string]$reason) {
+    if ($RequireInstaller) { throw "Installer required but not built: $reason" }
+    Write-Host "   SKIPPED: $reason"
+}
 
 function Invoke-Dotnet {
     param([Parameter(Mandatory = $true)][string[]]$Arguments)
@@ -73,6 +120,52 @@ Write-Host '== 4. Check out/ for Autodesk files'
 $badOut = @(Get-ChildItem $out -Recurse -File | Where-Object { $_.FullName -match $forbiddenPattern })
 if ($badOut.Count -gt 0) {
     throw "Forbidden files found in out/: $($badOut.FullName -join ', ')"
+}
+
+Write-Host '== 5. Installer'
+$missingVersions = @($allRevitVersions | Where-Object { $RevitVersions -notcontains $_ })
+if ($SkipInstaller) {
+    Skip-Installer 'switch -SkipInstaller was given.'
+}
+elseif ($missingVersions.Count -gt 0) {
+    Skip-Installer "the installer needs all four Revit versions; not built: $($missingVersions -join ', ')."
+}
+else {
+    & (Join-Path $root 'installer/check-package.ps1') -OutRoot $out -RevitVersions $allRevitVersions
+    if ($LASTEXITCODE -ne 0) { throw 'installer/check-package.ps1 found files that must not be packed (see above).' }
+
+    $isccPath = Find-Iscc
+    if (-not $isccPath) {
+        Skip-Installer 'ISCC.exe (Inno Setup 6) not found. Install Inno Setup 6, or pass -Iscc <path to ISCC.exe>.'
+    }
+    else {
+        [xml]$props = Get-Content -LiteralPath (Join-Path $root 'Directory.Build.props') -Raw
+        $versionNode = $props.SelectSingleNode('/Project/PropertyGroup/Version')
+        $version = if ($versionNode) { $versionNode.InnerText.Trim() } else { '' }
+        if (-not ($version -match '^\d+\.\d+\.\d+$')) { throw "Directory.Build.props: <Version> must look like 1.2.3, found '$version'" }
+
+        # Every message of Inno Setup's Default.isl must have a Vietnamese text, so no English is left on screen.
+        $defaultIsl = Join-Path (Split-Path -Parent $isccPath) 'Default.isl'
+        if (Test-Path -LiteralPath $defaultIsl) {
+            $ours = Get-IslKeys (Join-Path $root 'installer/Vietnamese.isl')
+            $missingKeys = @(Get-IslKeys $defaultIsl | Where-Object { $ours -notcontains $_ })
+            if ($missingKeys.Count -gt 0) {
+                throw "installer/Vietnamese.isl lacks these messages of $defaultIsl : $($missingKeys -join ', ')"
+            }
+            Write-Host "   OK: Vietnamese.isl covers every message of $defaultIsl"
+        }
+        else {
+            Write-Host "   WARNING: $defaultIsl not found; Vietnamese messages not compared."
+        }
+
+        $installerOut = Join-Path $out 'installer'
+        Write-Host ">> $isccPath (version $version)"
+        & $isccPath '/Qp' "/DAppVersion=$version" "/DOutRoot=$out" "/O$installerOut" (Join-Path $root 'installer/AIchatREVIT.iss')
+        if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+        $setup = Join-Path $installerOut "AIchatREVIT-Setup-$version.exe"
+        if (-not (Test-Path -LiteralPath $setup)) { throw "Installer not found after ISCC: $setup" }
+        Write-Host "   OK: $setup ($([math]::Round((Get-Item -LiteralPath $setup).Length / 1MB, 1)) MB)"
+    }
 }
 
 $readme = Join-Path $root 'docs/checklist-gd2.md'
