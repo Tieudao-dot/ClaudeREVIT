@@ -47,7 +47,10 @@ namespace AIchatREVIT.Addin
         {
             var host = new ChatPaneHost(theme);
             application.RegisterDockablePane(PaneId, ChatTexts.PaneTitle, host);
+            // Thứ tự (bước gộp G3): lịch sử đăng ký trước nên khi đổi view, khung chat đổi sang cuộc trò chuyện của file đó rồi
+            // phần gợi ý mới đọc tình trạng mô hình của file.
             HistoryHost.Start(application); // Lịch sử trò chuyện theo từng file dự án (đợt N7): nghe sự kiện tài liệu.
+            PromptHost.Register(application); // đợt N8: đếm bước Ctrl+Z, tình trạng mô hình cho gợi ý (PromptHost.cs)
             return host;
         }
 
@@ -132,6 +135,7 @@ namespace AIchatREVIT.Addin
 
                 // Thẻ quản lý thiết bị (kích hoạt, thời hạn, thông báo) ghim ở đầu khung chat.
                 viewModel.AttachDevice(DeviceHost.CreateCards(uiDispatcher));
+                PromptHost.Attach(viewModel); // đợt N8: gợi ý câu lệnh, Làm lại câu trước, Đính kèm bảng
 
                 HistoryHost.Attach(viewModel, claude.Backend, uiDispatcher); // Lịch sử trò chuyện theo từng file dự án (đợt N7).
                 _page = new ChatPane(viewModel, _theme);

@@ -227,6 +227,7 @@
                 BorderThickness="{DynamicResource CR.TopBorderThickness}"
                 Padding="{DynamicResource CR.InputAreaPadding}">
             <DockPanel>
+                <views:PromptBar DockPanel.Dock="Top" x:Name="PromptTools" /> <!-- đợt N8: gợi ý câu lệnh, Làm lại câu trước, Đính kèm bảng (Views/PromptBar.xaml) -->
                 <!-- Ô nhập bị khoá (quản lý thiết bị): lý do ngắn; chi tiết và nút ở thẻ đầu khung chat. -->
                 <TextBlock DockPanel.Dock="Top"
                            x:Name="InputLockLabel"

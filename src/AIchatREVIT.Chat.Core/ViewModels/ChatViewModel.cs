@@ -62,6 +62,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _account = account;
             _prompts = prompts;
             _accountText = account == null ? string.Empty : AgentTexts.AccountChecking;
+            InitGoiY(); // đợt N8: gợi ý câu lệnh, "Làm lại câu trước", đính kèm bảng (ChatViewModel.GoiY.cs)
 
             _sendCommand = new RelayCommand(Send, () => CanSend);
             _stopCommand = new RelayCommand(Stop, () => IsRunning);

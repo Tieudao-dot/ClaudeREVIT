@@ -1,0 +1,723 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Xml;
+
+namespace AIchatREVIT.Chat.Tables
+{
+    /// <summary>
+    /// Đọc trang đầu của file Excel (.xlsx), chỉ lấy giá trị, tự viết (không thêm thư viện). Theo cách đọc an toàn của bộ
+    /// chuyển .docx giai đoạn 5 (<c>AIchatREVIT.Skills/Docx/DocxReader.cs</c>):
+    /// <list type="bullet">
+    /// <item>giới hạn cỡ file (<see cref="PromptLimits.MaxTableFileBytes"/>), số mục nén, và tổng số byte giải nén THẬT SỰ đọc
+    /// được (<see cref="PromptLimits.MaxXlsxUncompressedBytes"/>; không tin cỡ ghi trong file nén) — chặn bom zip;</item>
+    /// <item>XML đọc với DTD bị cấm, không có XmlResolver, giới hạn ký tự từ thực thể (chặn XXE và bom thực thể);</item>
+    /// <item>không chạy macro, không mở liên kết ra ngoài hay file khác, không nạp nội dung nhúng (chỉ báo có);</item>
+    /// <item>tên mục lạ (trỏ ra ngoài, tuyệt đối, tên thiết bị Windows) thì từ chối cả file; không ghi gì ra đĩa.</item>
+    /// </list>
+    /// Công thức: lấy giá trị đã tính sẵn lưu trong file (<c>&lt;v&gt;</c>), không tính lại. Ngày tháng: hiện dạng số như
+    /// Excel lưu, có lưu ý. Ô gộp: giá trị chỉ ở ô đầu vùng gộp, có lưu ý.
+    /// </summary>
+    public static class XlsxTableReader
+    {
+        private const string MainNs = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+        private const string RelNs = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+        private const string PackageRelNs = "http://schemas.openxmlformats.org/package/2006/relationships";
+
+        private static readonly string[] Devices =
+        {
+            "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
+            "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9", "conin$", "conout$",
+        };
+
+        /// <summary>Mã định dạng số dựng sẵn của Excel là ngày / giờ (ECMA-376 phần 1, 18.8.30).</summary>
+        private static readonly HashSet<int> BuiltInDateFormats = new HashSet<int>(
+            Enumerable.Range(14, 9).Concat(Enumerable.Range(27, 10)).Concat(new[] { 45, 46, 47 }).Concat(Enumerable.Range(50, 9)));
+
+        public static TableData Read(byte[] content)
+        {
+            if (content == null)
+            {
+                throw new ArgumentNullException(nameof(content));
+            }
+
+            if (content.Length > PromptLimits.MaxTableFileBytes)
+            {
+                throw new TableException(ChatTexts.TableFileTooLarge(PromptLimits.MaxTableFileBytes));
+            }
+
+            if (content.Length < 4 || content[0] != (byte)'P' || content[1] != (byte)'K')
+            {
+                // .xlsx có mật khẩu là file OLE, không phải zip; .xls đổi đuôi cũng vậy.
+                throw new TableException(ChatTexts.TableXlsxDamaged);
+            }
+
+            try
+            {
+                using (var stream = new MemoryStream(content, false))
+                using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
+                {
+                    return Read(zip);
+                }
+            }
+            catch (TableException)
+            {
+                throw;
+            }
+            catch (Exception ex) when (ex is InvalidDataException || ex is XmlException || ex is IOException || ex is NotSupportedException
+                || ex is ArgumentException || ex is InvalidOperationException || ex is FormatException || ex is OverflowException)
+            {
+                throw new TableException(ChatTexts.TableXlsxDamaged, ex);
+            }
+        }
+
+        private static TableData Read(ZipArchive zip)
+        {
+            if (zip.Entries.Count > PromptLimits.MaxXlsxEntries)
+            {
+                throw new TableException(ChatTexts.TableXlsxDamaged);
+            }
+
+            var entries = new Dictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
+            foreach (ZipArchiveEntry entry in zip.Entries)
+            {
+                if (!IsSafeEntryName(entry.FullName))
+                {
+                    throw new TableException(ChatTexts.TableXlsxDamaged);
+                }
+
+                entries[entry.FullName.Replace('\\', '/')] = entry;
+            }
+
+            var builder = new TableBuilder();
+            if (entries.Keys.Any(k => k.EndsWith("vbaProject.bin", StringComparison.OrdinalIgnoreCase)))
+            {
+                builder.AddNote(ChatTexts.TableNoteMacro);
+            }
+
+            if (entries.Keys.Any(k => k.StartsWith("xl/externalLinks/", StringComparison.OrdinalIgnoreCase)))
+            {
+                builder.AddNote(ChatTexts.TableNoteExternalLinks);
+            }
+
+            var budget = new ReadBudget(PromptLimits.MaxXlsxUncompressedBytes);
+
+            // _rels/.rels → workbook (thường xl/workbook.xml).
+            string workbookPart = "xl/workbook.xml";
+            foreach (Relationship rel in Relationships(entries, "_rels/.rels", string.Empty, budget))
+            {
+                if (rel.Type.EndsWith("/officeDocument", StringComparison.Ordinal) && entries.ContainsKey(rel.Target))
+                {
+                    workbookPart = rel.Target;
+                    break;
+                }
+            }
+
+            if (!entries.ContainsKey(workbookPart))
+            {
+                throw new TableException(ChatTexts.TableXlsxDamaged);
+            }
+
+            string folder = workbookPart.Contains("/") ? workbookPart.Substring(0, workbookPart.LastIndexOf('/') + 1) : string.Empty;
+            string relsPart = folder + "_rels/" + workbookPart.Substring(folder.Length) + ".rels";
+            Dictionary<string, Relationship> workbookRels = Relationships(entries, relsPart, folder, budget).ToDictionary(r => r.Id, StringComparer.Ordinal);
+
+            List<SheetRef> sheets = ReadSheets(Bytes(entries, workbookPart, budget));
+            SheetRef? first = sheets.FirstOrDefault(s => s.Visible) ?? sheets.FirstOrDefault();
+            if (first == null || !workbookRels.TryGetValue(first.RelationshipId, out Relationship? sheetRel) || !entries.ContainsKey(sheetRel.Target))
+            {
+                throw new TableException(ChatTexts.TableXlsxDamaged);
+            }
+
+            if (sheets.Count > 1)
+            {
+                builder.AddNote(ChatTexts.TableNoteFirstSheetOnly(first.Name, sheets.Count));
+            }
+
+            List<string> sharedStrings = new List<string>();
+            Relationship? stringsRel = workbookRels.Values.FirstOrDefault(r => r.Type.EndsWith("/sharedStrings", StringComparison.Ordinal));
+            string sharedPart = stringsRel?.Target ?? folder + "sharedStrings.xml";
+            if (entries.ContainsKey(sharedPart))
+            {
+                sharedStrings = ReadSharedStrings(Bytes(entries, sharedPart, budget));
+            }
+
+            HashSet<int> dateStyles = new HashSet<int>();
+            Relationship? stylesRel = workbookRels.Values.FirstOrDefault(r => r.Type.EndsWith("/styles", StringComparison.Ordinal));
+            string stylesPart = stylesRel?.Target ?? folder + "styles.xml";
+            if (entries.ContainsKey(stylesPart))
+            {
+                dateStyles = ReadDateStyles(Bytes(entries, stylesPart, budget));
+            }
+
+            ReadSheet(Bytes(entries, sheetRel.Target, budget), sharedStrings, dateStyles, builder);
+            return builder.Build();
+        }
+
+        // ---------------- workbook, quan hệ ----------------
+
+        private sealed class Relationship
+        {
+            public Relationship(string id, string type, string target)
+            {
+                Id = id;
+                Type = type;
+                Target = target;
+            }
+
+            public string Id { get; }
+
+            public string Type { get; }
+
+            public string Target { get; }
+        }
+
+        private sealed class SheetRef
+        {
+            public SheetRef(string name, string relationshipId, bool visible)
+            {
+                Name = name;
+                RelationshipId = relationshipId;
+                Visible = visible;
+            }
+
+            public string Name { get; }
+
+            public string RelationshipId { get; }
+
+            public bool Visible { get; }
+        }
+
+        /// <summary>Quan hệ trong gói; đích ở ngoài (TargetMode="External", có "://") bị bỏ qua, không bao giờ mở.</summary>
+        private static List<Relationship> Relationships(Dictionary<string, ZipArchiveEntry> entries, string part, string folder, ReadBudget budget)
+        {
+            var result = new List<Relationship>();
+            if (!entries.ContainsKey(part))
+            {
+                return result;
+            }
+
+            using (XmlReader reader = Xml(Bytes(entries, part, budget)))
+            {
+                while (reader.Read())
+                {
+                    if (reader.NodeType != XmlNodeType.Element || reader.LocalName != "Relationship" || reader.NamespaceURI != PackageRelNs)
+                    {
+                        continue;
+                    }
+
+                    string? id = reader.GetAttribute("Id");
+                    string? type = reader.GetAttribute("Type");
+                    string? target = reader.GetAttribute("Target");
+                    if (id == null || type == null || target == null
+                        || string.Equals(reader.GetAttribute("TargetMode"), "External", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    string? resolved = Resolve(folder, target);
+                    if (resolved != null)
+                    {
+                        result.Add(new Relationship(id, type, resolved));
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        private static List<SheetRef> ReadSheets(byte[] workbook)
+        {
+            var sheets = new List<SheetRef>();
+            using (XmlReader reader = Xml(workbook))
+            {
+                while (reader.Read())
+                {
+                    if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "sheet" && reader.NamespaceURI == MainNs)
+                    {
+                        string name = reader.GetAttribute("name") ?? string.Empty;
+                        string? id = reader.GetAttribute("id", RelNs);
+                        string state = reader.GetAttribute("state") ?? "visible";
+                        if (id != null)
+                        {
+                            sheets.Add(new SheetRef(name, id, state == "visible"));
+                        }
+                    }
+                }
+            }
+
+            return sheets;
+        }
+
+        // ---------------- chuỗi dùng chung, kiểu ô ----------------
+
+        private static List<string> ReadSharedStrings(byte[] content)
+        {
+            var strings = new List<string>();
+            using (XmlReader reader = Xml(content))
+            {
+                while (reader.Read())
+                {
+                    if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "si" && reader.NamespaceURI == MainNs)
+                    {
+                        strings.Add(ReadRichText(reader));
+                    }
+                }
+            }
+
+            return strings;
+        }
+
+        /// <summary>
+        /// Chữ của một <c>si</c> / <c>is</c>: mọi <c>t</c>, bỏ phần phiên âm (<c>rPh</c>). Đứng ở thẻ mở; xong thì đứng ở thẻ
+        /// đóng của nó (hoặc chính nó nếu là thẻ rỗng).
+        /// </summary>
+        private static string ReadRichText(XmlReader reader)
+        {
+            if (reader.IsEmptyElement)
+            {
+                return string.Empty;
+            }
+
+            var sb = new StringBuilder();
+            int depth = reader.Depth;
+            reader.Read();
+            while (!reader.EOF && reader.Depth > depth)
+            {
+                if (reader.NodeType == XmlNodeType.Element && reader.NamespaceURI == MainNs)
+                {
+                    if (reader.LocalName == "rPh" || reader.LocalName == "phoneticPr")
+                    {
+                        reader.Skip();
+                        continue;
+                    }
+
+                    if (reader.LocalName == "t")
+                    {
+                        string text = reader.ReadElementContentAsString();
+                        if (sb.Length <= PromptLimits.MaxTableCellChars)
+                        {
+                            sb.Append(text);
+                        }
+
+                        continue;
+                    }
+                }
+
+                reader.Read();
+            }
+
+            return sb.ToString();
+        }
+
+        /// <summary>Chỉ số kiểu ô (cellXfs) có định dạng ngày / giờ.</summary>
+        private static HashSet<int> ReadDateStyles(byte[] content)
+        {
+            var customDate = new HashSet<int>();
+            var result = new HashSet<int>();
+            using (XmlReader reader = Xml(content))
+            {
+                bool inCellXfs = false;
+                int index = 0;
+                while (reader.Read())
+                {
+                    if (reader.NamespaceURI != MainNs)
+                    {
+                        continue;
+                    }
+
+                    if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "numFmt")
+                    {
+                        if (int.TryParse(reader.GetAttribute("numFmtId"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
+                            && IsDateFormatCode(reader.GetAttribute("formatCode")))
+                        {
+                            customDate.Add(id);
+                        }
+                    }
+                    else if (reader.LocalName == "cellXfs")
+                    {
+                        inCellXfs = reader.NodeType == XmlNodeType.Element && !reader.IsEmptyElement;
+                    }
+                    else if (inCellXfs && reader.NodeType == XmlNodeType.Element && reader.LocalName == "xf")
+                    {
+                        if (int.TryParse(reader.GetAttribute("numFmtId"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int format)
+                            && (BuiltInDateFormats.Contains(format) || customDate.Contains(format)))
+                        {
+                            result.Add(index);
+                        }
+
+                        index++;
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        private static bool IsDateFormatCode(string? code)
+        {
+            if (string.IsNullOrEmpty(code))
+            {
+                return false;
+            }
+
+            // Bỏ chữ trong ngoặc kép, phần [màu] / [$-vi-VN], ký tự thoát; còn d hoặc y thì là ngày.
+            string plain = Regex.Replace(code, "\"[^\"]*\"|\\[[^\\]]*\\]|\\\\.", string.Empty);
+            return plain.IndexOf('d') >= 0 || plain.IndexOf('D') >= 0 || plain.IndexOf('y') >= 0 || plain.IndexOf('Y') >= 0;
+        }
+
+        // ---------------- trang tính ----------------
+
+        private static void ReadSheet(byte[] content, List<string> sharedStrings, HashSet<int> dateStyles, TableBuilder builder)
+        {
+            bool merged = false;
+            bool missingValue = false;
+            bool dates = false;
+            using (XmlReader reader = Xml(content))
+            {
+                while (reader.Read())
+                {
+                    if (reader.NodeType != XmlNodeType.Element || reader.NamespaceURI != MainNs)
+                    {
+                        continue;
+                    }
+
+                    if (reader.LocalName == "mergeCell")
+                    {
+                        merged = true;
+                    }
+                    else if (reader.LocalName == "row")
+                    {
+                        if (builder.IsFull)
+                        {
+                            // Đủ số dòng giữ lại: dòng sau chỉ đếm để báo, không đọc ô.
+                            builder.AddRow(reader.IsEmptyElement ? Array.Empty<string>() : new[] { RowHasValue(reader) ? "x" : string.Empty });
+                            continue;
+                        }
+
+                        var cells = new SortedDictionary<int, string>();
+                        if (!reader.IsEmptyElement)
+                        {
+                            int depth = reader.Depth;
+                            int next = 0;
+                            while (reader.Read() && reader.Depth > depth)
+                            {
+                                if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "c" && reader.NamespaceURI == MainNs)
+                                {
+                                    int column = ColumnIndex(reader.GetAttribute("r")) ?? next;
+                                    next = column + 1;
+                                    CellValue value = ReadCell(reader, sharedStrings, dateStyles);
+                                    missingValue |= value.MissingValue;
+                                    dates |= value.IsDate;
+                                    if (value.Text.Length > 0 && column < PromptLimits.MaxTableColumns * 4)
+                                    {
+                                        // Cột quá xa bên phải (gấp 4 lần giới hạn) không giữ, chỉ để biết có cột bị bỏ.
+                                        cells[column] = value.Text;
+                                    }
+                                    else if (value.Text.Length > 0)
+                                    {
+                                        cells[PromptLimits.MaxTableColumns * 4] = value.Text;
+                                    }
+                                }
+                            }
+                        }
+
+                        if (cells.Count > 0)
+                        {
+                            int width = cells.Keys.Max() + 1;
+                            builder.AddRow(Enumerable.Range(0, width).Select(i => cells.TryGetValue(i, out string? v) ? v : string.Empty));
+                        }
+                    }
+                }
+            }
+
+            if (dates)
+            {
+                builder.AddNote(ChatTexts.TableNoteDatesAsNumbers);
+            }
+
+            if (merged)
+            {
+                builder.AddNote(ChatTexts.TableNoteMergedCells);
+            }
+
+            if (missingValue)
+            {
+                builder.AddNote(ChatTexts.TableNoteFormulaWithoutValue);
+            }
+        }
+
+        /// <summary>Dòng (đứng ở thẻ mở <c>row</c>) có ô nào có giá trị không; đọc hết dòng.</summary>
+        private static bool RowHasValue(XmlReader reader)
+        {
+            if (reader.IsEmptyElement)
+            {
+                return false;
+            }
+
+            bool any = false;
+            int depth = reader.Depth;
+            while (reader.Read() && reader.Depth > depth)
+            {
+                if (reader.NodeType == XmlNodeType.Element && (reader.LocalName == "v" || reader.LocalName == "t") && !reader.IsEmptyElement)
+                {
+                    any = true;
+                }
+            }
+
+            return any;
+        }
+
+        private struct CellValue
+        {
+            public string Text;
+            public bool MissingValue;
+            public bool IsDate;
+        }
+
+        /// <summary>Đứng ở thẻ mở <c>c</c>: đọc giá trị theo kiểu <c>t</c>; xong thì đứng ở thẻ đóng <c>c</c> (hoặc chính nó nếu rỗng).</summary>
+        private static CellValue ReadCell(XmlReader reader, List<string> sharedStrings, HashSet<int> dateStyles)
+        {
+            string type = reader.GetAttribute("t") ?? "n";
+            int.TryParse(reader.GetAttribute("s"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int style);
+            var result = new CellValue { Text = string.Empty };
+            if (reader.IsEmptyElement)
+            {
+                return result;
+            }
+
+            string? raw = null;
+            string? inline = null;
+            bool formula = false;
+            int depth = reader.Depth;
+            reader.Read();
+            while (!reader.EOF && reader.Depth > depth)
+            {
+                if (reader.NodeType == XmlNodeType.Element && reader.NamespaceURI == MainNs)
+                {
+                    if (reader.LocalName == "v")
+                    {
+                        raw = reader.ReadElementContentAsString();
+                        continue;
+                    }
+
+                    if (reader.LocalName == "f")
+                    {
+                        formula = true;
+                        reader.Skip();
+                        continue;
+                    }
+
+                    if (reader.LocalName == "is")
+                    {
+                        inline = ReadRichText(reader);
+                    }
+                }
+
+                reader.Read();
+            }
+
+            switch (type)
+            {
+                case "s":
+                    if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int index) && index >= 0 && index < sharedStrings.Count)
+                    {
+                        result.Text = sharedStrings[index];
+                    }
+
+                    break;
+                case "inlineStr":
+                    result.Text = inline ?? string.Empty;
+                    break;
+                case "b":
+                    result.Text = raw == null ? string.Empty : raw.Trim() == "1" ? "TRUE" : "FALSE";
+                    break;
+                case "str":
+                case "e":
+                    result.Text = raw ?? string.Empty;
+                    break;
+                default:
+                    if (raw != null && double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out double number))
+                    {
+                        result.Text = number.ToString("G15", CultureInfo.InvariantCulture);
+                        result.IsDate = dateStyles.Contains(style);
+                    }
+                    else
+                    {
+                        result.Text = raw ?? string.Empty;
+                    }
+
+                    break;
+            }
+
+            result.MissingValue = formula && raw == null;
+            return result;
+        }
+
+        /// <summary>"AB12" → 27 (cột tính từ 0); không đọc được thì null.</summary>
+        internal static int? ColumnIndex(string? reference)
+        {
+            if (string.IsNullOrEmpty(reference))
+            {
+                return null;
+            }
+
+            int column = 0;
+            int letters = 0;
+            foreach (char c in reference!)
+            {
+                char upper = char.ToUpperInvariant(c);
+                if (upper < 'A' || upper > 'Z')
+                {
+                    break;
+                }
+
+                column = (column * 26) + (upper - 'A' + 1);
+                letters++;
+                if (letters > 3)
+                {
+                    return null; // Excel có tối đa 3 chữ cái (XFD).
+                }
+            }
+
+            return letters == 0 ? (int?)null : column - 1;
+        }
+
+        // ---------------- đọc an toàn ----------------
+
+        private static byte[] Bytes(Dictionary<string, ZipArchiveEntry> entries, string name, ReadBudget budget)
+        {
+            if (!entries.TryGetValue(name, out ZipArchiveEntry? entry))
+            {
+                throw new TableException(ChatTexts.TableXlsxDamaged);
+            }
+
+            return budget.ReadAll(entry);
+        }
+
+        private static XmlReader Xml(byte[] content)
+        {
+            var settings = new XmlReaderSettings
+            {
+                DtdProcessing = DtdProcessing.Prohibit,
+                XmlResolver = null,
+                MaxCharactersFromEntities = 1024,
+                MaxCharactersInDocument = PromptLimits.MaxXlsxUncompressedBytes,
+                IgnoreComments = true,
+                IgnoreProcessingInstructions = true,
+                IgnoreWhitespace = false,
+            };
+            return XmlReader.Create(new MemoryStream(content, false), settings);
+        }
+
+        /// <summary>Đếm số byte giải nén thật sự đọc được; quá ngân sách thì dừng (không tin cỡ ghi trong file nén).</summary>
+        private sealed class ReadBudget
+        {
+            private long _remaining;
+
+            public ReadBudget(long limit)
+            {
+                _remaining = limit;
+            }
+
+            public byte[] ReadAll(ZipArchiveEntry entry)
+            {
+                if (entry.Length > _remaining)
+                {
+                    throw new TableException(ChatTexts.TableXlsxTooBigUnpacked);
+                }
+
+                using (Stream stream = entry.Open())
+                using (var output = new MemoryStream())
+                {
+                    var buffer = new byte[PromptLimits.ReadBufferBytes];
+                    int read;
+                    while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
+                    {
+                        _remaining -= read;
+                        if (_remaining < 0)
+                        {
+                            throw new TableException(ChatTexts.TableXlsxTooBigUnpacked);
+                        }
+
+                        output.Write(buffer, 0, read);
+                    }
+
+                    return output.ToArray();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Tên mục an toàn (như <c>ZipPaths.IsSafeEntryName</c> của Skill vẽ): tương đối, không <c>..</c>, không bắt đầu bằng
+        /// <c>/</c> hay <c>\</c>, không có dấu hai chấm, không ký tự điều khiển, không phần nào là tên thiết bị của Windows.
+        /// </summary>
+        internal static bool IsSafeEntryName(string? name)
+        {
+            if (string.IsNullOrEmpty(name))
+            {
+                return false;
+            }
+
+            if (name![0] == '/' || name[0] == '\\' || name.IndexOf(':') >= 0 || name.Any(char.IsControl))
+            {
+                return false;
+            }
+
+            foreach (string part in name.Replace('\\', '/').Split('/'))
+            {
+                if (part == ".." || part == ".")
+                {
+                    return false;
+                }
+
+                string stem = part.Split('.')[0].TrimEnd(' ').ToLowerInvariant();
+                if (part.Length > 0 && Devices.Contains(stem))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Ghép đích của quan hệ với thư mục trong gói; trỏ ra ngoài gói thì null.</summary>
+        private static string? Resolve(string folder, string target)
+        {
+            if (target.Contains("://"))
+            {
+                return null;
+            }
+
+            string combined = target.StartsWith("/", StringComparison.Ordinal) ? target.Substring(1) : folder + target;
+            var parts = new List<string>();
+            foreach (string part in combined.Replace('\\', '/').Split('/'))
+            {
+                if (part.Length == 0 || part == ".")
+                {
+                    continue;
+                }
+
+                if (part == "..")
+                {
+                    if (parts.Count == 0)
+                    {
+                        return null;
+                    }
+
+                    parts.RemoveAt(parts.Count - 1);
+                    continue;
+                }
+
+                parts.Add(part);
+            }
+
+            return parts.Count == 0 ? null : string.Join("/", parts);
+        }
+    }
+}
