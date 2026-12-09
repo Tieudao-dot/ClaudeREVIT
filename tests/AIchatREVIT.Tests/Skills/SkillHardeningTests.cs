@@ -165,8 +165,30 @@ namespace AIchatREVIT.Tests.Skills
         [InlineData("a/\u0001/SKILL.md")]
         public void Archive_MoreUnsafeEntryNames_AreRejectedWhole(string badName)
         {
-            byte[] zip = TestZip.Build(("ok/SKILL.md", TestZip.Utf8(Skill)), (badName, TestZip.Utf8("x")));
+            // Tên lạ ghi thẳng vào byte của file nén: .NET Framework không cho tạo mục có ký tự điều khiển, nhưng file nén từ
+            // ngoài vào thì có thể có.
+            byte[] zip = WithRawEntryName(("ok/SKILL.md", TestZip.Utf8(Skill)), badName, TestZip.Utf8("x"));
             Assert.Throws<SkillException>(() => SkillImporter.FromArchive(zip, "x", NoneTaken));
+        }
+
+        private static byte[] WithRawEntryName((string Name, byte[] Content) ok, string rawName, byte[] content)
+        {
+            byte[] raw = Encoding.UTF8.GetBytes(rawName);
+            string placeholder = new string('q', raw.Length);
+            byte[] zip = TestZip.Build(ok, (placeholder, content));
+            byte[] find = Encoding.ASCII.GetBytes(placeholder);
+            int replaced = 0;
+            for (int i = 0; i + find.Length <= zip.Length; i++)
+            {
+                if (zip.Skip(i).Take(find.Length).SequenceEqual(find))
+                {
+                    raw.CopyTo(zip, i);
+                    replaced++;
+                }
+            }
+
+            Assert.Equal(2, replaced); // tên ở phần đầu mục và ở danh mục cuối file
+            return zip;
         }
 
         [Fact]
@@ -767,9 +789,10 @@ namespace AIchatREVIT.Tests.Skills
 
                 foreach (string name in new[] { "nha-pho.md.exe", "nha-pho.md.lnk", "nha-pho.docx.bat", "a&calc.md", "%PATH%.md", "a b.md", "a\"b.md", "Nha-Pho.md", "nha-pho.MD" })
                 {
-                    string path = Path.Combine(folder, name);
+                    string path;
                     try
                     {
+                        path = Path.Combine(folder, name); // .NET Framework từ chối ngay ký tự như " trong đường dẫn
                         File.WriteAllText(path, "x");
                     }
                     catch (Exception ex) when (ex is IOException || ex is ArgumentException || ex is UnauthorizedAccessException || ex is NotSupportedException)
@@ -934,6 +957,34 @@ namespace AIchatREVIT.Tests.Skills
                 Assert.Equal(new[] { "default/mau", "you/nha-pho" }, lib.Skills.Select(s => s.Id.ToString()).OrderBy(s => s, StringComparer.Ordinal));
                 Assert.Equal("Bản 1.", lib.Find(new SkillId(SkillLabel.You, "nha-pho"))!.Document.Body);
                 Assert.Equal("Bản gốc mẫu.", lib.Find(new SkillId(SkillLabel.Default, "mau"))!.Document.Body);
+            }
+        }
+
+        [Fact]
+        public void ExternalEdit_WordStyleSave_TempFileThenRename_IsCaught()
+        {
+            // Word lưu bằng cách ghi file tạm cạnh file gốc rồi đổi tên đè lên: phải bắt được như một lần lưu thường.
+            using (var box = new SkillSandbox())
+            {
+                SkillLibrary lib = box.Library();
+                SkillEntry entry = lib.CreateUserSkill(new SkillDocument("nha-pho", "Nhà phố.", "Bản 1."), true);
+                using (var saved = new ManualResetEventSlim(false))
+                using (var session = new ExternalEditSession(box.Store, new Opener(), entry, SkillOpenWith.Word, TimeSpan.FromMilliseconds(200)))
+                {
+                    ImportPreview? seen = null;
+                    session.Saved += (s, e) =>
+                    {
+                        seen = e.Preview;
+                        saved.Set();
+                    };
+                    session.Start();
+                    string temp = Path.Combine(Path.GetDirectoryName(session.FilePath)!, "~WRL0001.tmp");
+                    File.WriteAllBytes(temp, DocxWriter.Write(entry.Document.With(body: "Bản 2 từ Word.").ToMarkdown()));
+                    File.Delete(session.FilePath);
+                    File.Move(temp, session.FilePath);
+                    Assert.True(saved.Wait(TimeSpan.FromSeconds(30)), "không bắt được lần lưu kiểu Word");
+                    Assert.Equal("Bản 2 từ Word.", seen!.Document.Body);
+                }
             }
         }
 
