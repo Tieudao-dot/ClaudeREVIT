@@ -1,0 +1,278 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AIchatREVIT.Json;
+
+namespace AIchatREVIT.Tools.Core
+{
+    /// <summary>
+    /// Đợt nâng cấp N1 (09/12/2026): tạo phòng kèm diện tích và đọc phòng. Đăng ký ở <see cref="ToolGroups"/> (<c>// nc1</c>).
+    /// <list type="bullet">
+    /// <item><c>create_rooms</c> (ghi): đặt phòng tại các điểm trên một tầng. Vùng không kín (Revit tạo phòng diện tích 0) hay điểm
+    /// đã có phòng thì từ chối cả lệnh, mô hình không đổi (điểm Đ7 của kế hoạch, theo đề xuất).</item>
+    /// <item><c>list_rooms</c> (chỉ đọc): id, tên, số, tầng, diện tích m², chu vi mm, trạng thái. Lệnh <c>list_elements</c> của bước
+    /// test tổng thể không có nhóm phòng, nên lệnh này cần riêng. Các đợt sau đọc phòng qua lệnh này (N4 gắn tag phòng theo id;
+    /// N5 đọc phòng theo cách riêng của mình, bàn giao <c>docs/ban-giao/nc1.md</c>).</item>
+    /// </list>
+    /// </summary>
+    internal static class RoomTools
+    {
+        public const string CreateRooms = "create_rooms";
+        public const string ListRooms = "list_rooms";
+
+        /// <summary>Trạng thái phòng trong kết quả <c>list_rooms</c> (chữ Claude đọc).</summary>
+        public const string StatusEnclosed = "enclosed";
+        public const string StatusNotEnclosed = "not_enclosed";
+        public const string StatusNotPlaced = "not_placed";
+
+        /// <summary>Khoảng chữ dành cho phần đầu / cuối của kết quả (số kỹ thuật, như list_elements).</summary>
+        private const int ResultReserveChars = 2000;
+
+        public static readonly IToolGroup Group = new ToolGroup(
+            "nc1-room",
+            new ToolEntry(CreateRooms, "Tạo phòng", Create),
+            new ToolEntry(ListRooms, "Liệt kê phòng", List));
+
+        private static ToolSpec Create()
+        {
+            ObjectSchema room = new ObjectSchema("One room to place.")
+                .Required("point", Schema.Point("A point inside the enclosed area (between room-bounding walls) where the room goes, in mm."))
+                .Optional("name", Schema.Name("Room name, for example \"Bedroom\". Default: Revit's default name (\"Room\")."))
+                .Optional("number", Schema.Name("Room number, for example \"101\". Default: Revit numbers the room automatically."));
+            ObjectSchema schema = new ObjectSchema()
+                .Required("level", Schema.Name("Level name (exact, from list_levels)."))
+                .Required("rooms", new ArraySchema("Rooms to place, one point each (each in a different enclosed area).", room, 1, ToolLimits.MaxRooms));
+
+            return new ToolSpec(
+                CreateRooms,
+                "Place rooms on a level at points in mm, all in one undo step. Each point must lie inside an area fully enclosed by "
+                + "room-bounding walls; if any point is in an open area, or in an area that already has a room, the whole command is refused "
+                + "and nothing changes (the error names the point). Returns each room's id, name, number, area in m2 and perimeter in mm as "
+                + "computed by Revit.",
+                schema,
+                writes: true,
+                destructive: false,
+                prepare: args =>
+                {
+                    var requests = new List<RoomRequest>();
+                    var numbers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    List<JsonValue> items = args["rooms"].Items.ToList();
+                    for (int i = 0; i < items.Count; i++)
+                    {
+                        string path = Args.Path("rooms", i);
+                        string? name = Args.Str(items[i], "name");
+                        string? number = Args.Str(items[i], "number");
+                        CheckText(name, path + ".name");
+                        CheckText(number, path + ".number");
+                        if (number != null && !numbers.Add(number))
+                        {
+                            throw new ToolException("Invalid arguments: " + path + ".number \"" + number + "\" is used twice in this call. Room numbers must be "
+                                + "unique. Nothing was changed.");
+                        }
+
+                        XY point = Args.PointMm(items[i]["point"]);
+                        for (int j = 0; j < requests.Count; j++)
+                        {
+                            if (requests[j].PointMm.DistanceTo(point) < ToolLimits.PointToleranceMm)
+                            {
+                                throw new ToolException("Invalid arguments: " + path + ".point is the same as " + Args.Path("rooms", j) + ".point; one point "
+                                    + "places one room. Nothing was changed.");
+                            }
+                        }
+
+                        requests.Add(new RoomRequest(point, name, number));
+                    }
+
+                    string levelName = Args.Str(args, "level")!;
+                    return context =>
+                    {
+                        LevelInfo level = context.FindLevel(levelName, "level");
+                        IReadOnlyList<Nc1RoomInfo> existing = context.Backend.Nc1ListRooms();
+                        for (int i = 0; i < requests.Count; i++)
+                        {
+                            RoomRequest request = requests[i];
+                            string path = Args.Path("rooms", i);
+                            if (request.Number != null && existing.FirstOrDefault(r => string.Equals(r.Number, request.Number, StringComparison.OrdinalIgnoreCase)) is Nc1RoomInfo same)
+                            {
+                                throw new ToolException(path + ".number: room " + same.Id + " (\"" + same.Name + "\") already has number \"" + same.Number
+                                    + "\". Choose another number or leave it out so Revit numbers the room. Nothing was changed.");
+                            }
+
+                            request.Point = DrawTools.ToInternal(context, request.PointMm);
+                            if (context.Backend.Nc1RoomAt(level.Id, request.Point) is Nc1RoomInfo there)
+                            {
+                                throw new ToolException(path + ".point " + PointText(request.PointMm) + " is inside room " + there.Id + " (\"" + there.Name + "\", number "
+                                    + there.Number + ") on " + level.Name + ". One enclosed area holds one room; pick a point in another area, or call list_rooms. "
+                                    + "Nothing was changed.");
+                            }
+                        }
+
+                        var intent = new WriteIntent(CreateRooms, requests.Count, false,
+                            "Tạo " + DrawTools.Count(requests.Count) + " phòng trên tầng " + level.Name + ".");
+                        WriteOutcome<List<Nc1CreatedRoom>> outcome = context.Write(intent, writer =>
+                            requests.Select((r, i) => writer.Nc1CreateRoom(level.Id, r.Point, r.Name, r.Number, i)).ToList());
+
+                        JsonValue rooms = JsonValue.NewArray();
+                        double totalArea = 0;
+                        foreach (Nc1CreatedRoom created in outcome.Value)
+                        {
+                            double area = context.Units.FromInternal(created.Area, Quantity.Area);
+                            totalArea += area;
+                            rooms.Append(JsonValue.NewObject()
+                                .Add("id", created.Id)
+                                .Add("name", created.Name)
+                                .Add("number", created.Number)
+                                .Add("area_m2", JsonValue.From(UnitConverterExtensions.Round(area, 3)))
+                                .Add("perimeter_mm", context.MmJson(created.Perimeter))
+                                .Add("location", Args.PointJson(context, created.Location)));
+                        }
+
+                        return DrawTools.Result(CreateRooms, outcome.Warnings, JsonValue.NewObject()
+                            .Add("created", outcome.Value.Count)
+                            .Add("level", level.Name)
+                            .Add("total_area_m2", JsonValue.From(UnitConverterExtensions.Round(totalArea, 3)))
+                            .Add("rooms", rooms)
+                            .Add("note", "Areas and perimeters are as computed by Revit (room boundaries follow the project's room area settings)."));
+                    };
+                });
+        }
+
+        private static ToolSpec List()
+        {
+            ObjectSchema schema = new ObjectSchema()
+                .Optional("level", Schema.Name("Only rooms on this level (exact name from list_levels)."))
+                .Optional("limit", new NumberSchema("Maximum number of rooms to return.", 1, ToolLimits.MaxListElements, integer: true, defaultValue: ToolLimits.DefaultListElements))
+                .Optional("offset", new NumberSchema("Skip this many rooms first (to read the next page; the list is ordered by id).", 0, int.MaxValue / 2, integer: true, defaultValue: 0));
+
+            return new ToolSpec(
+                ListRooms,
+                "List the rooms in the model, ordered by id: id, name, number, level, area in m2, perimeter in mm, location point in mm, "
+                + "and status: enclosed, not_enclosed (placed in an open area, area 0) or not_placed (in the project but without a location). "
+                + "Use it to find room ids and areas. Read-only.",
+                schema,
+                writes: false,
+                destructive: false,
+                prepare: args =>
+                {
+                    string? levelName = Args.Str(args, "level");
+                    int limit = Args.Int(args, "limit", ToolLimits.DefaultListElements);
+                    int offset = Args.Int(args, "offset", 0);
+                    return context =>
+                    {
+                        LevelInfo? level = levelName != null ? context.FindLevel(levelName, "level") : null;
+                        List<Nc1RoomInfo> all = context.Backend.Nc1ListRooms()
+                            .Where(r => level == null || r.LevelId == level.Id)
+                            .OrderBy(r => r.Id)
+                            .ToList();
+                        JsonValue items = JsonValue.NewArray();
+                        int length = 0;
+                        int[] counts = new int[3];
+                        foreach (Nc1RoomInfo room in all)
+                        {
+                            counts[StatusIndex(room)]++;
+                        }
+
+                        foreach (Nc1RoomInfo room in all.Skip(offset).Take(limit))
+                        {
+                            JsonValue item = RoomJson(context, room);
+                            length += item.ToJson().Length + 1;
+                            if (length > ToolLimits.MaxResultChars - ResultReserveChars)
+                            {
+                                break;
+                            }
+
+                            items.Append(item);
+                        }
+
+                        int shownEnd = Math.Min(all.Count, offset) + items.Count;
+                        JsonValue result = JsonValue.NewObject()
+                            .Add("total", all.Count)
+                            .Add("enclosed", counts[0])
+                            .Add("not_enclosed", counts[1])
+                            .Add("not_placed", counts[2])
+                            .Add("offset", offset)
+                            .Add("returned", items.Count)
+                            .Add("rooms", items)
+                            .Add("units", "Areas in m2; lengths and coordinates in millimetres (mm) from the project's internal origin.");
+                        if (all.Count > shownEnd)
+                        {
+                            result.Add("note", DrawTools.Count(all.Count - shownEnd) + " more rooms are not listed. Call list_rooms again with offset="
+                                + DrawTools.Count(shownEnd) + " for the next page, or filter by level.");
+                        }
+                        else if (all.Count == 0)
+                        {
+                            result.Add("note", level != null ? "No rooms on " + level.Name + "." : "The model has no rooms.");
+                        }
+
+                        return result;
+                    };
+                });
+        }
+
+        private static JsonValue RoomJson(ToolContext context, Nc1RoomInfo room)
+        {
+            JsonValue item = JsonValue.NewObject()
+                .Add("id", room.Id)
+                .Add("name", room.Name)
+                .Add("number", room.Number);
+            if (room.LevelName != null)
+            {
+                item.Add("level", room.LevelName);
+            }
+
+            item.Add("status", Status(room))
+                .Add("area_m2", JsonValue.From(UnitConverterExtensions.Round(context.Units.FromInternal(room.Area, Quantity.Area), 3)))
+                .Add("perimeter_mm", context.MmJson(room.Perimeter));
+            if (room.Location.HasValue)
+            {
+                item.Add("location", Args.PointJson(context, room.Location.Value));
+            }
+
+            if (room.Phase != null)
+            {
+                item.Add("phase", room.Phase);
+            }
+
+            return item;
+        }
+
+        /// <summary>Trạng thái phòng: chưa đặt (không có vị trí), không kín (có vị trí, diện tích 0), kín.</summary>
+        public static string Status(Nc1RoomInfo room) => room.IsPlaced ? (room.Area > 0 ? StatusEnclosed : StatusNotEnclosed) : StatusNotPlaced;
+
+        private static int StatusIndex(Nc1RoomInfo room) => room.IsPlaced ? (room.Area > 0 ? 0 : 1) : 2;
+
+        private static void CheckText(string? text, string path)
+        {
+            if (text == null)
+            {
+                return;
+            }
+
+            if (text.Length == 0 || text.Any(char.IsControl))
+            {
+                throw new ToolException("Invalid arguments: " + path + " must be plain text without control characters. Nothing was changed.");
+            }
+        }
+
+        private static string PointText(XY mm) => "(" + ToolContext.Text(mm.X) + ", " + ToolContext.Text(mm.Y) + ") mm";
+
+        private sealed class RoomRequest
+        {
+            public RoomRequest(XY pointMm, string? name, string? number)
+            {
+                PointMm = pointMm;
+                Name = name;
+                Number = number;
+            }
+
+            public XY PointMm { get; }
+
+            public string? Name { get; }
+
+            public string? Number { get; }
+
+            /// <summary>Đơn vị nội bộ (đổi trên luồng chính).</summary>
+            public XY Point { get; set; }
+        }
+    }
+}

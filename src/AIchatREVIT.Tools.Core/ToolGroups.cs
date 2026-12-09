@@ -20,6 +20,9 @@ namespace AIchatREVIT.Tools.Core
             CoreTools.Group,
 
             // nc1: N1 (xoay, mirror, lỗ mở, phòng) thêm dòng đăng ký ngay dưới dòng này.
+            TransformTools.Group,
+            RoomTools.Group,
+            OpeningTools.Group,
 
             // nc2: N2 (dầm, mái, cầu thang) thêm dòng đăng ký ngay dưới dòng này.
 
