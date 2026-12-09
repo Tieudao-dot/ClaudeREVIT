@@ -92,7 +92,20 @@ Khung chat dựng như trong add-in: bên trả lời bọc `GuardedChatBackend`
 
 ## CI
 
-KET_QUA_CI
+Lần chạy `48408620109` trên commit mã `f2acd4e`, job "Build và test (Windows)" (`148677730516`): **xanh** ngay lượt đầu, không
+phải sửa theo CI (0/3 lượt). Đọc từ log bằng `gh api`:
+
+- test: `Total tests: 1379`, `Passed: 1379` ở cả ba nền (net48, net8.0, net10.0);
+- máy chủ Node: `# pass 139`, `# fail 0`;
+- `RESULT: all checks passed.` (build bốn đời, kiểm file cấm, kiểm `out/`, đóng gói bộ cài);
+- thử cài / cài đè / gỡ / cài lại: đạt; dòng mới `[5]`, `[6]`, `[7] kept / unchanged` cho `history\…json`,
+  `settings\chat-history.json`, `settings\view-images.json` đều `ok`;
+- thử PDF Skill vẽ: `exit 0` cả ba nền;
+- ảnh giao diện: `UI snapshot exit=0 images=44` (32 cũ + 12 của ba cảnh mới);
+- ký số: `NOT SIGNED (chua ky)` (không có secret); bước thử ký: `SIGNTEST … 41 files … password not in the log`, chứng thư
+  thử đã xoá.
+
+Không gặp chỗ treo ở net48 (nhóm test Skill vẽ / `Gd4AttackTests`).
 
 ## Con số chờ chủ dự án duyệt, lời văn chờ duyệt, quyết định tự chọn
 
@@ -142,5 +155,5 @@ Quyết định tự chọn của G3:
 | Bước | Commit | Kết quả |
 | --- | --- | --- |
 | Gộp quy tắc, N7, N8, N9 | `285d356`, `b3f310d`, `a0ef404`, `157992a` | một chỗ chồng, đã gỡ |
-| Test giao nhau, file dùng chung, sửa lỗi 1, ảnh giao diện, tài liệu | COMMIT_MA | xem "Kết quả build và test" |
+| Test giao nhau, file dùng chung, sửa lỗi 1, ảnh giao diện, tài liệu | `f2acd4e` | xem "Kết quả build và test" |
 | Kết quả CI vào bàn giao | (commit này) | xem "CI" |
