@@ -1,7 +1,13 @@
-# Quản lý thiết bị cho ClaudeREVIT — kế hoạch triển khai
+# Quản lý thiết bị cho AIchatREVIT — kế hoạch triển khai
 
-*Soạn 09/12/2026, thread nghiên cứu quản lý thiết bị. Đi cùng `spec.md` (bản mô tả). Chưa có gì ở đây được duyệt: chủ
-dự án duyệt kế hoạch này, các con số ở mục 6 và các điểm ở mục 7 trước khi đưa vào chuỗi giai đoạn.*
+*Soạn 09/12/2026, thread nghiên cứu quản lý thiết bị. Đi cùng `spec.md` (bản mô tả). Tên dự án trong tài liệu đổi sang
+AIchatREVIT 09/12/2026 ở bước máy chủ quản lý thiết bị.*
+
+*Tình trạng (09/12/2026): chủ dự án đã duyệt **theo đề xuất**: Đ1–Đ17 ở mục 7 theo phương án đề xuất, **trừ Đ4** (làm
+sau cả chuỗi giai đoạn 0 → 7 và test tổng thể; riêng phần A máy chủ và phần E hướng dẫn làm song song từ 09/12/2026);
+24 con số ở mục 6 theo cột "Đề xuất". Phạm vi là **mức 1** (Đ3 làm dần). Phần A và E đang làm trên nhánh
+`rvt/qltb-may-chu` (bàn giao `docs/ban-giao/qltb-may-chu.md`); phần B, C làm sau test tổng thể, theo `giao-thuc.md`.
+Mục 3 (đặt vào đâu trong chuỗi) giữ nguyên để tham khảo, nhưng thứ tự thật theo `CLAUDE.md`.*
 
 ## 1. Tóm tắt
 
@@ -57,7 +63,7 @@ Chỉ chủ dự án kiểm được: dán mã, cấp quyền, triển khai web 
 
 Việc phải làm (mức 1):
 
-- Project mới không dính Revit (đề xuất `src/ClaudeREVIT.Device/`, cùng kiểu nền với `Agent` / `Mcp`): đọc và kiểm
+- Project mới không dính Revit (đề xuất `src/AIchatREVIT.Device/`, cùng kiểu nền với `Agent` / `Mcp`): đọc và kiểm
   phong bì, tính trạng thái khóa (đã kích hoạt, hạn, mất kết nối quá lâu, đồng hồ lùi), chọn thẻ cần hiện, lịch hỏi
   máy chủ, đọc ghi file trạng thái có khóa file (nhiều phiên Revit).
 - Trong project Addin: đọc `MachineGuid` qua registry, dò thư mục add-in của từng đời Revit để điền cột Đời Revit, gửi
@@ -172,7 +178,7 @@ Phần phải sửa ở các giai đoạn đang có (luồng chính sửa `docs/
 Đề xuất sửa `CLAUDE.md` (luồng chính sửa):
 
 - mục "Dự án": thêm thành phần máy chủ quản lý thiết bị (Sheet + Apps Script của chủ dự án);
-- cấu trúc thư mục: thêm `src/ClaudeREVIT.Device/`, `server/apps-script/`;
+- cấu trúc thư mục: thêm `src/AIchatREVIT.Device/`, `server/apps-script/`;
 - "Bí mật và dữ liệu": khóa riêng RSA và chuỗi bí mật của key chỉ nằm trong Script Properties của Apps Script và bản sao
   ngoại tuyến của chủ dự án; không vào repo, chat, nhật ký; thread không sinh, không đọc khóa riêng; khóa thử trong test
   sinh lúc chạy và không lưu;
@@ -190,7 +196,7 @@ Trước khi bắt đầu phần A:
 
 1. **Bật xác minh 2 bước** cho tài khoản Google sẽ giữ Sheet. Tài khoản này là chìa khóa của cả hệ thống. Nên dùng một
    tài khoản Google riêng cho việc kinh doanh add-in nếu có.
-2. **Tạo Sheet mới** trong Google Drive, đặt tên "ClaudeREVIT — Quản lý thiết bị". Sheet mới, không dùng lại Sheet của sản
+2. **Tạo Sheet mới** trong Google Drive, đặt tên "AIchatREVIT — Quản lý thiết bị". Sheet mới, không dùng lại Sheet của sản
    phẩm khác. Không chia sẻ cho ai.
 
 Khi phần A có mã:
@@ -222,7 +228,7 @@ Trước khi phát hành (cách A của `spec.md` mục 4.5):
 9. Tạo repo GitHub **công khai** riêng chỉ để phát hành file cài (tên do cậu chọn, gắn với việc chọn tên sản phẩm). Việc
    này hướng ra ngoài nên cậu làm hoặc cho phép rõ.
 10. Tạo một token GitHub loại "fine-grained", **chỉ** cho repo phát hành, **chỉ** quyền ghi nội dung, có hạn; dán vào
-    Settings ▸ Secrets của repo ClaudeREVIT với tên thread đưa. Không gửi token cho thread.
+    Settings ▸ Secrets của repo AIchatREVIT với tên thread đưa. Không gửi token cho thread.
 
 Hằng ngày: duyệt máy (đổi Trạng thái), gia hạn (chọn lại Thời hạn), gửi tin (ô Thông báo), đặt Phiên bản tối thiểu.
 Mức 2: bật email tuần (chạy `batEmailTuan`), gán skill.
@@ -252,7 +258,7 @@ Inno Setup; quy định Anthropic; quy định dữ liệu cá nhân.
 Theo quy tắc "Con số" của `CLAUDE.md`: mọi số dưới đây là đề xuất, để ở một chỗ dễ đổi trong mã (một file hằng số ở
 add-in, một khối cấu hình ở đầu mã Apps Script), chưa đưa vào tài liệu cho khách tới khi được duyệt.
 
-| # | Con số | Dùng ở đâu | Ai thấy | Bản mẫu | Đề xuất ClaudeREVIT | Vì sao |
+| # | Con số | Dùng ở đâu | Ai thấy | Bản mẫu | Đề xuất AIchatREVIT | Vì sao |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Các mốc thời hạn | Cột Thời hạn | Chủ dự án, khách (thẻ) | 3 / 7 / 15 / 30 ngày / Vĩnh viễn | 7 / 30 / 90 / 365 ngày / Vĩnh viễn | Dự án Revit dài; dùng thử 7 ngày, rồi tháng / quý / năm |
 | 2 | Mốc báo trước hạn | Thẻ Sắp hết hạn | Khách | 30→15,7,3,1; 15→7,3,1; 7→3,1; 3→1 | 365→30,7,1; 90→15,7,1; 30→7,3,1; 7→3,1 | Đủ sớm để gia hạn, không làm phiền |
@@ -294,7 +300,7 @@ Vì sao: cậu đã có một Sheet cho plugin kia. Dùng chung thì nhìn một
 - Chung: phải sửa máy chủ của sản phẩm kia, trái quy tắc đó.
 Đề xuất: **riêng**.
 
-**Đ2. Khi có bản mới, khách tải bản cài ở đâu (repo ClaudeREVIT đang riêng tư)?**
+**Đ2. Khi có bản mới, khách tải bản cài ở đâu (repo AIchatREVIT đang riêng tư)?**
 Vì sao: khách không vào được repo riêng tư, nên nút "Tải về" trỏ vào đó sẽ báo lỗi.
 - Một repo GitHub công khai riêng chỉ chứa file cài: khách bấm là tải; mã vẫn kín; cậu phải tạo repo và một token; tên
   sản phẩm lộ ra ngoài.

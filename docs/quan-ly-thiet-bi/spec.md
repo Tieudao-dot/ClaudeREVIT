@@ -1,14 +1,19 @@
-# Quản lý thiết bị cho ClaudeREVIT — bản mô tả
+# Quản lý thiết bị cho AIchatREVIT — bản mô tả
 
-*Soạn 09/12/2026, thread nghiên cứu quản lý thiết bị, nhánh `rvt/quan-ly-thiet-bi`. Đây là tài liệu nghiên cứu, chưa
-phải thiết kế đã duyệt: mọi con số là số đề xuất (bảng "Con số chờ chủ dự án duyệt" ở `ke-hoach.md`), mọi điểm ghi
-"cần chủ dự án chốt" có lựa chọn đề xuất ở danh sách "Điểm cần chủ dự án chốt" của `ke-hoach.md`.*
+*Soạn 09/12/2026, thread nghiên cứu quản lý thiết bị, nhánh `rvt/quan-ly-thiet-bi`. Tên dự án trong tài liệu đổi sang
+AIchatREVIT 09/12/2026 ở bước máy chủ quản lý thiết bị (nhánh `rvt/qltb-may-chu`).*
+
+*Tình trạng (09/12/2026): chủ dự án đã duyệt **theo đề xuất** ("Làm theo đề xuất"): 17 điểm Đ1–Đ17 ở mục 7 của
+`ke-hoach.md` chốt theo phương án đề xuất, **trừ Đ4** (quản lý thiết bị làm sau cả chuỗi giai đoạn; riêng phần máy chủ
+A và hướng dẫn E làm song song); 24 con số ở mục 6 dùng cột "Đề xuất". Phạm vi đang làm là **mức 1**. Chỗ nào dưới đây
+còn ghi "đề xuất", "chờ duyệt", "cần chủ dự án chốt" thì hiểu là đã chốt theo đề xuất. Định dạng dữ liệu chính xác
+(phong bì, mã máy, key, mã ngoại tuyến) ở `giao-thuc.md`; chỗ nào khác minh họa ở mục 10 thì theo `giao-thuc.md`.*
 
 *Mẫu về chức năng: bản mẫu do chủ dự án đưa ngày 09/12/2026 (bản mô tả hệ thống quản lý thiết bị của một plugin khác
 của chủ dự án). Chỉ dùng phần chức năng của bản mẫu; không dùng mã, tên file, số phiên bản hay tài nguyên của dự án
-kia. ClaudeREVIT có Sheet, máy chủ, khóa và trang phát hành riêng.*
+kia. AIchatREVIT có Sheet, máy chủ, khóa và trang phát hành riêng.*
 
-Cách đọc mỗi mục: **Giữ** = làm như bản mẫu; **Đổi** = khác bản mẫu vì Revit hoặc vì ClaudeREVIT, kèm lý do;
+Cách đọc mỗi mục: **Giữ** = làm như bản mẫu; **Đổi** = khác bản mẫu vì Revit hoặc vì AIchatREVIT, kèm lý do;
 **Chốt** = cần chủ dự án quyết (số thứ tự trỏ tới danh sách Đ1, Đ2… trong `ke-hoach.md`).
 
 ---
@@ -17,11 +22,11 @@ Cách đọc mỗi mục: **Giữ** = làm như bản mẫu; **Đổi** = khác 
 
 | Thành phần | Vai trò | Giữ / Đổi |
 | --- | --- | --- |
-| **Google Sheet "ClaudeREVIT — Quản lý thiết bị"** của chủ dự án | Bảng điều khiển: mỗi máy cài add-in là một dòng, chủ dự án chỉ sửa ô | **Giữ.** Sheet riêng, không dùng chung với sản phẩm khác (quy tắc "Dự án riêng biệt"; Đ1) |
+| **Google Sheet "AIchatREVIT — Quản lý thiết bị"** của chủ dự án | Bảng điều khiển: mỗi máy cài add-in là một dòng, chủ dự án chỉ sửa ô | **Giữ.** Sheet riêng, không dùng chung với sản phẩm khác (quy tắc "Dự án riêng biệt"; Đ1) |
 | **Apps Script gắn với Sheet** | Máy chủ kích hoạt, triển khai dạng ứng dụng web | **Giữ** vai trò. **Đổi** chỗ giữ bí mật: khóa riêng và chuỗi bí mật để trong *Script Properties* (mục 10), không trong một file mã riêng, để lần nâng cấp chỉ cần dán lại toàn bộ mã mà không sợ ghi đè bí mật |
 | **Add-in trong Revit** | Hỏi máy chủ khi mở Revit và theo chu kỳ; chỉ tin dữ liệu có chữ ký số; hiện thẻ trong khung chat; khóa khung chat khi không được dùng | **Giữ**, kèm các điểm riêng của Revit ở mục 2, 9, 12 |
 | **Bộ cài** | Báo dữ liệu thu thập, báo đã gỡ cài đặt | **Đổi:** gửi yêu cầu kích hoạt và nhập key chuyển sang khung chat (mục 13.4) |
-| **Trang phát hành** | Nơi khách tải bản cài khi có bản mới | **Đổi:** repo ClaudeREVIT riêng tư nên không tải công khai được (mục 4.5; Đ2) |
+| **Trang phát hành** | Nơi khách tải bản cài khi có bản mới | **Đổi:** repo AIchatREVIT riêng tư nên không tải công khai được (mục 4.5; Đ2) |
 
 Các trang trong Sheet (hàm dựng Sheet tạo và sửa; dữ liệu đã có được giữ nguyên):
 
@@ -40,7 +45,7 @@ Các trang trong Sheet (hàm dựng Sheet tạo và sửa; dữ liệu đã có 
 
 ### 2.1. "Một máy" là gì (Đổi, Đ5)
 
-Bản mẫu coi mỗi máy tính là một dòng, mã máy tính từ phần cứng. ClaudeREVIT khác ở ba điểm:
+Bản mẫu coi mỗi máy tính là một dòng, mã máy tính từ phần cứng. AIchatREVIT khác ở ba điểm:
 
 - **Ba bản build, bốn đời Revit trên một máy.** Một máy có thể cài Revit 2024 và 2026 cùng lúc; bộ cài chép add-in
   vào từng đời. Nếu mỗi đời là một "máy" thì chủ dự án phải duyệt một máy hai lần và thời hạn chạy lệch nhau. **Đề
@@ -51,11 +56,11 @@ Bản mẫu coi mỗi máy tính là một dòng, mã máy tính từ phần c�
   Lý do: chủ dự án quản theo máy là dễ nhất, và trường hợp nhiều người dùng Windows dùng chung một máy cài Revit hiếm.
   Lựa chọn khác (mỗi cặp máy + người dùng một dòng) nêu ở Đ5.
 - **Nhiều phiên Revit mở cùng lúc** (hai đời, hoặc hai cửa sổ cùng đời) trên một máy: các phiên dùng chung một file
-  trạng thái trong `%LocalAppData%\ClaudeREVIT\thiet-bi\` của người dùng đó. Phiên nào vừa hỏi máy chủ thì phiên khác
+  trạng thái trong `%LocalAppData%\AIchatREVIT\thiet-bi\` của người dùng đó. Phiên nào vừa hỏi máy chủ thì phiên khác
   đọc lại kết quả, không hỏi trùng (khóa file khi ghi, đọc lại khi file đổi).
 
 **Mã máy** (Đổi): đề xuất tính từ giá trị `MachineGuid` mà Windows ghi trong registry
-(`HKLM\SOFTWARE\Microsoft\Cryptography`), băm SHA-256 cùng một chuỗi cố định của ClaudeREVIT, lấy 12 ký tự hex đầu, viết
+(`HKLM\SOFTWARE\Microsoft\Cryptography`), băm SHA-256 cùng một chuỗi cố định của AIchatREVIT, lấy 12 ký tự hex đầu, viết
 dạng `RVT-XXXX-XXXX-XXXX`. Lý do không đọc phần cứng qua WMI: thư viện WMI (`System.Management`) có sẵn trên .NET
 Framework 4.8 nhưng trên .NET 8 / .NET 10 trang tài liệu không liệt kê là có sẵn, nhiều khả năng phải thêm gói NuGet
 (suy ra từ trang Microsoft, đọc 09/12/2026; chưa kiểm thật). Đọc registry thì có sẵn trên cả ba nền (trang
@@ -105,7 +110,7 @@ mô hình (mục 12, và mục 13.3 về quy định của Anthropic).
 | --- | --- | --- |
 | Lần cuối dùng cách đây trên 7 ngày | Vàng nhạt | Cả dòng |
 | Lần cuối dùng cách đây trên 30 ngày | Đỏ nhạt | Cả dòng |
-| Còn lại ≤ 7 ngày (bản mẫu: 3; đổi vì mốc thời hạn của ClaudeREVIT dài hơn, mục 8) | Cam | Ô Còn lại |
+| Còn lại ≤ 7 ngày (bản mẫu: 3; đổi vì mốc thời hạn của AIchatREVIT dài hơn, mục 8) | Cam | Ô Còn lại |
 | Còn lại = `Hết hạn` | Đỏ | Ô Còn lại |
 
 **Chống chèn công thức** (Giữ): tên máy, tên user, số phiên bản, đời Revit, bản Claude Code do máy gửi lên luôn ghi
@@ -132,7 +137,7 @@ Cài add-in → mở Revit → khung chat hiện thẻ "Chờ duyệt", khách b
 | *(máy chủ tự tính)* hết hạn | Không | Active nhưng quá Thời hạn; ô Trạng thái không đổi; gia hạn là mở lại |
 | *(xóa dòng)* | Không | Máy quay về Chờ duyệt ở lần hỏi kế tiếp; mất ngày xin, ngày kích hoạt cũ |
 
-Điểm riêng của ClaudeREVIT:
+Điểm riêng của AIchatREVIT:
 
 - **"Không dùng được" nghĩa là gì trong Revit:** add-in vẫn nạp, nút ribbon vẫn có, khung chat vẫn mở được và vẫn đọc
   được lịch sử chat; ô nhập bị khóa, add-in **không chạy `claude`**, MCP server không nhận lệnh ghi. Revit vẫn chạy bình
@@ -152,7 +157,7 @@ Cài add-in → mở Revit → khung chat hiện thẻ "Chờ duyệt", khách b
 ### 4.1. Trang "Phiên bản" (Giữ, đổi nguồn)
 
 - Cột **Phiên bản** | **Ghi chú**; bản mới nhất ở trên.
-- **Đổi nguồn:** bản mẫu đọc danh sách từ trang phát hành GitHub công khai của dự án. Repo ClaudeREVIT riêng tư, nên
+- **Đổi nguồn:** bản mẫu đọc danh sách từ trang phát hành GitHub công khai của dự án. Repo AIchatREVIT riêng tư, nên
   máy chủ đọc từ nơi phát hành chọn ở mục 4.5. Với cách đề xuất (repo phát hành công khai riêng), máy chủ đọc một file
   `latest.json` trong bản phát hành mới nhất, tối đa mỗi 6 giờ một lần. Không gọi API GitHub không đăng nhập: giới hạn
   60 lần mỗi giờ tính theo địa chỉ IP (tài liệu GitHub, đọc 09/12/2026), mà máy chủ Apps Script dùng chung IP với rất
@@ -182,14 +187,14 @@ Cài add-in → mở Revit → khung chat hiện thẻ "Chờ duyệt", khách b
 | `X` = bản đang chạy | bất kỳ | Không hiện gì; không nhắc thêm bản mới nhất chung |
 | bất kỳ, máy dưới Phiên bản tối thiểu | bất kỳ | Thẻ "Máy này cần cập nhật lên bản …", có nút trừ khi đặt `Chỉ báo` / `Không báo` |
 
-**Đổi:** bản mẫu có một kiểu báo cũ bằng dòng chữ cho các máy chạy bản rất cũ. ClaudeREVIT bắt đầu mới, không có bản
+**Đổi:** bản mẫu có một kiểu báo cũ bằng dòng chữ cho các máy chạy bản rất cũ. AIchatREVIT bắt đầu mới, không có bản
 cũ, nên "trống" = `Báo + nút Tải về`.
 
 - **Để sau** ẩn thẻ tới lần mở Revit sau (Giữ).
 - **Nút Tải về** mở trình duyệt mặc định tới link bản cài; add-in không tự tải và tự chạy file cài (Giữ tinh thần: khách
   tự chạy bộ cài; bộ cài lo việc đóng Revit trước khi chép file).
 - **Link do add-in tự ghép** từ số phiên bản (Giữ): máy chủ chỉ gửi số phiên bản, không gửi link. Mẫu link với cách đề
-  xuất ở 4.5: `https://github.com/<chủ>/<repo-phát-hành>/releases/download/v<X>/ClaudeREVIT-Setup-<X>.exe`, phần
+  xuất ở 4.5: `https://github.com/<chủ>/<repo-phát-hành>/releases/download/v<X>/AIchatREVIT-Setup-<X>.exe`, phần
   `<chủ>/<repo-phát-hành>` viết cứng trong add-in. Lý do giữ: máy chủ bị chiếm cũng không đẩy được link lạ xuống máy
   khách.
 - Nút chỉ hiện khi file cài của bản đó có thật (add-in hỏi thử link, không tải). Không có thì thẻ ghi "Bản X chưa có trên
@@ -201,7 +206,7 @@ cũ, nên "trống" = `Báo + nút Tải về`.
 ### 4.4. Bản thử và mở rộng (mức 2, Giữ ý)
 
 Đăng bản mới dạng bản thử; chủ dự án chọn bản đó ở cột Cập nhật lên bản cho máy thử; thử đạt thì chuyển thành bản mới
-nhất mà không build lại. Bản lỗi không bao giờ được mở rộng. Ở ClaudeREVIT việc phát hành phải có chủ dự án đồng ý
+nhất mà không build lại. Bản lỗi không bao giờ được mở rộng. Ở AIchatREVIT việc phát hành phải có chủ dự án đồng ý
 (`CLAUDE.md`), nên mỗi bước "đăng bản thử", "mở rộng" là một lần chủ dự án duyệt.
 
 ### 4.5. Bản cài tải từ đâu khi repo riêng tư (Đổi, Đ2)
@@ -214,7 +219,7 @@ Tài liệu GitHub (đọc 09/12/2026): người có quyền đọc repo mới x
 | **A. Repo phát hành công khai riêng**, chỉ chứa file cài và `latest.json`, không có mã | Tải thẳng từ GitHub | Mã nguồn vẫn riêng tư. Add-in tự ghép link như bản mẫu. CI của repo riêng tư cần một token chỉ ghi được repo phát hành (chủ dự án tạo, để trong Secrets). Repo công khai làm lộ tên sản phẩm ra ngoài: dính tới việc chọn tên khi phát hành (mục 2.2 của kế hoạch) | **Đề xuất** |
 | B. Thư mục Google Drive chia sẻ "ai có link" | Mở trang Drive, bấm tải | Link Drive là mã ngẫu nhiên nên add-in không tự ghép được; máy chủ phải gửi link (có ký số), bỏ mất lớp an toàn "máy chủ không gửi link". File lớn có thể gặp trang cảnh báo quét virus của Drive (**chưa kiểm**) | Dự phòng |
 | C. Máy chủ Apps Script tải hộ từ repo riêng tư bằng token | Tải qua máy chủ | Token đọc repo nằm trên Apps Script; mỗi lần tải tốn hạn mức của máy chủ; giới hạn 50 MB mỗi lần lấy (tài liệu Google) | Không đề xuất |
-| D. Chuyển repo ClaudeREVIT sang công khai | Như bản mẫu | Lộ toàn bộ mã; trái với điểm đã chốt 08/12/2026 | Không đề xuất |
+| D. Chuyển repo AIchatREVIT sang công khai | Như bản mẫu | Lộ toàn bộ mã; trái với điểm đã chốt 08/12/2026 | Không đề xuất |
 | E. Chủ dự án tự gửi file cài cho khách (Zalo, email) | Không có nút; thẻ chỉ báo | Không cần hạ tầng; tốn công chủ dự án | Tạm dùng tới khi có A |
 
 Tạo repo công khai là việc hướng ra ngoài, chủ dự án làm (mục "Việc chỉ chủ dự án làm được" ở `ke-hoach.md`). Trước khi
@@ -256,7 +261,7 @@ dùng (≥ 7 ngày); máy sắp hết hoặc đã hết thời hạn (≤ 7 ngà
 
 - Gõ chữ vào ô Thông báo, tối đa 500 ký tự. Máy nhận ở lần hỏi kế tiếp, hiện thẻ "Tin nhắn từ chủ plugin" một lần; cột
   Thông báo đã gửi lúc được điền. Đổi nội dung = tin mới; xóa ô = không gửi gì. Chỉ máy Active nhận.
-- **Đổi / làm rõ cho ClaudeREVIT:** tin nhắn chỉ hiện cho khách; **không đưa vào lời nhắn gửi Claude** và không ghi vào
+- **Đổi / làm rõ cho AIchatREVIT:** tin nhắn chỉ hiện cho khách; **không đưa vào lời nhắn gửi Claude** và không ghi vào
   ngữ cảnh cuộc trò chuyện. Lý do: chữ từ Sheet không được trở thành lệnh cho Claude (chống chèn lệnh qua máy chủ), và
   không làm tốn hạn mức gói Claude của khách.
 - Tin nhắn hiện dạng chữ thường, không chạy markdown có link (tránh link lạ nếu máy chủ bị chiếm). Đề xuất: hiện đường
@@ -275,8 +280,8 @@ skill chỉ là chữ; skill thêm từ ngoài vào thì người dùng xem trư
 | Nhãn (chữ hiện trong khung chat) | Nguồn | Nơi lưu đề xuất | Sửa / xóa |
 | --- | --- | --- | --- |
 | **Đi kèm** | Skill mẫu của giai đoạn 5, chép theo bộ cài | thư mục cài add-in, `skills\` | Chỉ đọc. Bấm Sửa thì tạo bản sao nhãn "Của tôi". Cập nhật theo phiên bản add-in |
-| **Chủ plugin** | Chủ dự án đẩy từ Sheet | `%AppData%\ClaudeREVIT\skills-chu-plugin\` (chỉ add-in ghi) | Như Đi kèm. Chủ dự án ẩn / xóa từ Sheet. Khách tắt được |
-| **Của tôi** | Khách thêm hoặc tạo, hoặc bản sao khi sửa hai nhãn trên | `%AppData%\ClaudeREVIT\skills\` (đúng thư mục giai đoạn 5) | Khách toàn quyền |
+| **Chủ plugin** | Chủ dự án đẩy từ Sheet | `%AppData%\AIchatREVIT\skills-chu-plugin\` (chỉ add-in ghi) | Như Đi kèm. Chủ dự án ẩn / xóa từ Sheet. Khách tắt được |
+| **Của tôi** | Khách thêm hoặc tạo, hoặc bản sao khi sửa hai nhãn trên | `%AppData%\AIchatREVIT\skills\` (đúng thư mục giai đoạn 5) | Khách toàn quyền |
 
 - **Trùng tên giữa các nhãn:** Claude nhận danh sách kèm nhãn (vd `chu-plugin/nha-pho`, `cua-toi/nha-pho`) nên không lẫn;
   khung chat hiện nhãn cạnh tên. Không cần quy tắc hậu tố tên như bản mẫu.
@@ -339,7 +344,7 @@ nhãn không vướng giới hạn khác nhau.
 
 ## 9. Thời gian và chu kỳ
 
-| Việc | Đề xuất cho ClaudeREVIT | Bản mẫu | Giữ / Đổi |
+| Việc | Đề xuất cho AIchatREVIT | Bản mẫu | Giữ / Đổi |
 | --- | --- | --- | --- |
 | Lần hỏi đầu sau khi mở Revit | Chạy nền, sau một khoảng trễ ngẫu nhiên 5–60 giây | sau khoảng 2 giây | **Đổi:** không tranh tài nguyên lúc Revit đang khởi động; trải đều để không dồn quá 30 lượt chạy cùng lúc của máy chủ (mục 11) khi cả văn phòng mở Revit lúc 8 giờ |
 | Hỏi định kỳ | Mỗi 60 phút khi Revit mở; thêm một lần khi khách gửi tin mà lần hỏi trước đã quá 15 phút | như vậy | Giữ |
@@ -432,7 +437,7 @@ Minh họa phong bì (chỉ để hiểu, không phải định dạng chốt):
 
 ## 11. Máy chủ Apps Script: hàm chạy tay, triển khai, giới hạn
 
-### 11.1. Hàm chạy tay (Giữ ý, tên riêng của ClaudeREVIT)
+### 11.1. Hàm chạy tay (Giữ ý, tên riêng của AIchatREVIT)
 
 | Hàm | Khi nào chạy |
 | --- | --- |
@@ -463,7 +468,7 @@ phiên bản mới rồi sửa bản triển khai trỏ tới nó thì **link gi
 
 ### 11.3. Giới hạn của Google (đọc 09/12/2026, trang Quotas của Apps Script)
 
-| Giới hạn | Tài khoản Gmail cá nhân | Google Workspace | Ảnh hưởng tới ClaudeREVIT |
+| Giới hạn | Tài khoản Gmail cá nhân | Google Workspace | Ảnh hưởng tới AIchatREVIT |
 | --- | --- | --- | --- |
 | Người nhận email mỗi ngày | 100 | 1.500 | Email xin kích hoạt giới hạn 40/ngày; email tuần 1/tuần. Đủ |
 | Thời gian chạy một lần | 6 phút | 6 phút | Mỗi lần hỏi chỉ vài giây. Đủ |
@@ -516,7 +521,7 @@ người gọi vào dữ liệu web app nhận được (bảng tham số trong 
 
 ---
 
-## 13. Quan hệ với các giai đoạn của ClaudeREVIT
+## 13. Quan hệ với các giai đoạn của AIchatREVIT
 
 ### 13.1. Khung chat (giai đoạn 1, 2): các thẻ
 
@@ -548,7 +553,7 @@ báo" chỉ khác ở màu viền và biểu tượng (lấy từ file theme). N
 
 | | Kích hoạt thiết bị | Đăng nhập Claude |
 | --- | --- | --- |
-| Của ai | Khóa của chính add-in ClaudeREVIT, do chủ dự án cấp | Tài khoản Claude của khách, do Anthropic cấp |
+| Của ai | Khóa của chính add-in AIchatREVIT, do chủ dự án cấp | Tài khoản Claude của khách, do Anthropic cấp |
 | Ở đâu | Sheet + Apps Script của chủ dự án | Claude Code trên máy khách |
 | Add-in giữ gì | File trạng thái có chữ ký | Không giữ gì (quy tắc hiện có) |
 | Khi bị khóa | Khung chat khóa | Không đụng tới phiên đăng nhập; Đăng xuất vẫn dùng được |
@@ -572,11 +577,11 @@ nêu trong câu hỏi gửi Anthropic cho trọn.
 
 ### 13.4. Bộ cài (giai đoạn 6)
 
-| Việc | Bản mẫu | Đề xuất ClaudeREVIT | Lý do |
+| Việc | Bản mẫu | Đề xuất AIchatREVIT | Lý do |
 | --- | --- | --- | --- |
 | Gửi yêu cầu kích hoạt | Bộ cài | **Trong khung chat** (thẻ Chờ duyệt) | Mã máy chỉ tính ở một chỗ (add-in, C#), không phải viết lại bằng Pascal Script của Inno Setup; bộ cài không có thư viện HTTP chung (chỉ có hàm tải file `DownloadTemporaryFile`; gọi `WinHttp` qua `CreateOleObject` thì **chưa kiểm**) |
 | Nhập key | Bộ cài | **Trong khung chat** | Như trên; key cần máy chủ kiểm |
-| Báo gỡ cài đặt | Bộ cài | **Giữ** ở bộ cài: lúc gỡ, đọc mã máy từ file add-in đã ghi trong `%LocalAppData%\ClaudeREVIT\thiet-bi\`, gửi "đã gỡ" một lần, chờ tối đa 5 giây, lỗi thì bỏ qua, không bao giờ chặn việc gỡ | Inno Setup có sự kiện lúc gỡ (`CurUninstallStepChanged`) và hàm tải file; dùng `DownloadTemporaryFile` với yêu cầu GET được không thì **chưa kiểm** |
+| Báo gỡ cài đặt | Bộ cài | **Giữ** ở bộ cài: lúc gỡ, đọc mã máy từ file add-in đã ghi trong `%LocalAppData%\AIchatREVIT\thiet-bi\`, gửi "đã gỡ" một lần, chờ tối đa 5 giây, lỗi thì bỏ qua, không bao giờ chặn việc gỡ | Inno Setup có sự kiện lúc gỡ (`CurUninstallStepChanged`) và hàm tải file; dùng `DownloadTemporaryFile` với yêu cầu GET được không thì **chưa kiểm** |
 | Trang dữ liệu cá nhân | Không có | **Mới**, mục 12 | |
 | Skill Đi kèm | Có | Cài vào thư mục cài add-in; cài đè thì thay; không đụng skill Chủ plugin và Của tôi | Khớp giai đoạn 5 |
 | Gỡ cài đặt | | Xóa file add-in và skill Đi kèm; **giữ** file trạng thái thiết bị (cài lại không phải xin lại), skill Chủ plugin và Của tôi | Đề xuất; khớp đề xuất "không xóa skill người dùng" của giai đoạn 6 |

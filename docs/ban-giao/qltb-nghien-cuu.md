@@ -1,5 +1,8 @@
 # Bàn giao — nghiên cứu quản lý thiết bị
 
+*Ghi chú: tên dự án trong file này đổi sang AIchatREVIT 09/12/2026 ở bước máy chủ quản lý thiết bị (nhánh `rvt/qltb-may-chu`);
+phần còn lại của bàn giao giữ nguyên như lúc viết.*
+
 Thread nghiên cứu quản lý thiết bị, mở 09/12/2026 theo lời chủ dự án ("mở thread mới nghiên cứu triển khai file sheet
 quản lý thiết bị theo mẫu này… áp dụng tương tự cho thiết bị sử dụng plugin cho Revit của dự án này"). Nhánh
 `rvt/quan-ly-thiet-bi`, tách từ `rvt/quy-tac-lam-viec` tại `ccd223a`, thư mục `wt/qltb`. Kết quả là tài liệu, không có
