@@ -98,7 +98,18 @@ Sau khi thêm test: 20/21 lỗi cấy bị bắt trên máy này; M4 tương đ�
 
 ## CI
 
-Đang chờ lần chạy trên commit mã của nhánh (ghi ở commit bàn giao cuối).
+Lần chạy `48418905660` trên commit mã `329391b`, job "Build và test (Windows)" (`148714477778`): **xanh** ngay lượt đầu, không
+phải sửa theo CI (0/3 lượt). Đọc từ log bằng `gh api`:
+
+- test: `Total tests: 1408`, `Passed: 1408` ở cả ba nền (net48, net8.0, net10.0) — ca `.xlsx` khai sai cỡ giải nén và ca
+  thư mục / file không còn chạy cả trên Windows;
+- máy chủ Node: `# pass 139`, `# fail 0`;
+- `RESULT: all checks passed.` (build bốn đời, kiểm file cấm, kiểm `out/`, đóng gói bộ cài); thử cài / cài đè / gỡ / cài lại
+  đạt;
+- thử PDF Skill vẽ: `exit 0` cả ba nền; ảnh giao diện: `UI snapshot exit=0 images=44`;
+- ký số: `NOT SIGNED (chua ky)` (không có secret); bước thử ký: 41 file, mật khẩu không có trong log, chứng thư thử đã xoá.
+
+Không gặp chỗ treo ở net48 (nhóm test Skill vẽ / `Gd4AttackTests`).
 
 ## Con số chờ chủ dự án duyệt
 
@@ -147,5 +158,5 @@ Bảng số của đợt vẫn ở `docs/ban-giao/nc8.md`.
 | Bước | Commit | Kết quả |
 | --- | --- | --- |
 | Sửa 6 lỗi, test thử phá | `8996c03` | 1405/1405 |
-| Thêm test sau cấy lỗi (M4, M10, M15, M21), checklist, bàn giao | (commit mã của bước này) | 1408/1408, build bốn đời đạt |
-| Kết quả CI vào bàn giao | (commit cuối) | xem "CI" |
+| Thêm test sau cấy lỗi (M4, M10, M15, M21), checklist, bàn giao | `329391b` | 1408/1408, build bốn đời đạt, CI xanh `48418905660` |
+| Kết quả CI vào bàn giao | (commit này, chỉ sửa bàn giao) | xem "CI" |
