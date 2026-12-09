@@ -1,0 +1,13 @@
+# Bàn giao giai đoạn 5: Skill vẽ
+
+Nhánh `rvt/gd5-skill-ve`, tách từ `4d3d160`. Bản này đang viết; mục "Tiến độ" cập nhật sau mỗi mốc để bị ngắt thì đọc lại và
+làm tiếp.
+
+## Tiến độ
+
+| Mốc | Nội dung | Trạng thái |
+| --- | --- | --- |
+| 1 | Project `src/AIchatREVIT.Skills` (lưu trữ, ba nhãn, nhập / xuất, chuyển Markdown ↔ .docx, lệnh MCP `list_skills` / `read_skill`, mở bằng ứng dụng ngoài), `CompositeToolProvider` trong Mcp, test `tests/AIchatREVIT.Tests/Skills/` | xong, test 712/712 (net10.0), biên dịch đủ ba nền test |
+| 2 | Khung chat: view model mục "Skill vẽ" (Chat.Core), giao diện WPF, nối vào add-in và MCP server, luật cho Claude | chưa làm |
+| 3 | Skill mẫu, PDF (in qua XPS) và bước thăm dò trên CI, build.ps1 / ci.yml | chưa làm |
+| 4 | Build bốn đời, tài liệu, checklist, CI | chưa làm |
