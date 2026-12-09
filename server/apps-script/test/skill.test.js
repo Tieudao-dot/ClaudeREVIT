@@ -103,6 +103,8 @@ test('kiemNoiDungSkill: cần phần đầu name trùng Tên, description, thân
   assert.match(k('nha-pho', '---\nname: nha-pho\ndescription: x\n'), /chưa đóng/);
   assert.match(k('nha-pho', skillMd('khac', 'x')), /trùng cột Tên/);
   assert.match(k('nha-pho', '---\nname: nha-pho\n---\nThân'), /description/);
+  assert.equal(k('nha-pho', skillMd('nha-pho', 'x', 'm'.repeat(1024))), null);
+  assert.match(k('nha-pho', skillMd('nha-pho', 'x', 'm'.repeat(1025))), /quá giới hạn 1024/);
   assert.match(k('nha-pho', '---\nname: nha-pho\ndescription: x\n---\n\n  \n'), /hướng dẫn/);
   assert.match(k('nha-pho', skillMd('nha-pho', 'a\u0007b')), /điều khiển/);
   assert.match(k('nha-pho', skillMd('nha-pho', 'a\ud800b')), /hỏng/);

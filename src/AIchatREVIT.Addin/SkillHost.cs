@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using AIchatREVIT.Chat;
+using AIchatREVIT.Chat.Device;
 using AIchatREVIT.Chat.Mvvm;
 using AIchatREVIT.Chat.Skills;
 using AIchatREVIT.Chat.Theming;
@@ -15,8 +16,10 @@ namespace AIchatREVIT.Addin
     /// Skill vẽ trong một phiên Revit (giai đoạn 5): một kho skill dùng chung cho MCP server (lệnh <c>list_skills</c> /
     /// <c>read_skill</c>, chạy trên luồng nền của server, không qua hàng đợi Revit vì không đụng Revit API) và mục "Skill vẽ"
     /// trong khung chat. Thư mục: skill Default ở <c>skills\</c> cạnh file add-in (chỉ đọc), skill You ở
-    /// <c>%AppData%\AIchatREVIT\skills\</c>, file tạm ở <c>%LocalAppData%\AIchatREVIT\skill-temp\</c>. Skill Admin chưa nạp
-    /// gì (<see cref="NoAdminSkills"/>) cho tới phần D. Lỗi ở đây không được làm hỏng MCP server hay khung chat.
+    /// <c>%AppData%\AIchatREVIT\skills\</c>, file tạm ở <c>%LocalAppData%\AIchatREVIT\skill-temp\</c>. Skill Admin (phần D) ở
+    /// <c>%AppData%\AIchatREVIT\skills-admin\</c>: chỉ nạp skill khớp danh sách có chữ ký của máy này
+    /// (<see cref="VerifiedAdminSkillFolder"/> + <see cref="DeviceHost.AdminSkills"/>); bản add-in chưa nối máy chủ quản lý thì
+    /// không nạp skill Admin nào. Lỗi ở đây không được làm hỏng MCP server hay khung chat.
     /// </summary>
     internal static class SkillHost
     {
@@ -66,6 +69,24 @@ namespace AIchatREVIT.Addin
             library?.Store.CleanSessionTemp();
         }
 
+        /// <summary>Quản lý thiết bị vừa tải / xoá skill Admin (luồng nền): kho quên skill đã xoá rồi nạp lại.</summary>
+        private static void ReloadAdmin(SkillLibrary library, AdminSkillsChangedEventArgs e)
+        {
+            try
+            {
+                if (e.Removed.Count > 0)
+                {
+                    library.ForgetAdmin(e.Removed);
+                }
+
+                library.Reload();
+            }
+            catch (Exception)
+            {
+                // Không nạp lại được: lần mở mục Skill vẽ sau nạp lại.
+            }
+        }
+
         private static SkillToolProvider? EnsureStarted()
         {
             lock (Gate)
@@ -81,8 +102,16 @@ namespace AIchatREVIT.Addin
                     SkillLocations locations = SkillLocations.ForCurrentUser(addinDirectory.Length == 0 ? null : addinDirectory);
                     var store = new SkillFileStore(locations);
                     store.CleanStaleTemp(DateTime.UtcNow);
-                    var library = new SkillLibrary(store, NoAdminSkills.Instance);
+                    AdminSkillBridge? admin = DeviceHost.AdminSkills;
+                    IAdminSkillSource adminSource = admin == null ? NoAdminSkills.Instance : (IAdminSkillSource)new VerifiedAdminSkillFolder(locations.AdminDirectory, admin);
+                    var library = new SkillLibrary(store, adminSource);
                     library.Reload();
+                    if (admin != null)
+                    {
+                        admin.RememberCurrent();
+                        admin.Changed += (sender, e) => ReloadAdmin(library, e);
+                    }
+
                     _library = library;
                     _provider = new SkillToolProvider(library);
                 }

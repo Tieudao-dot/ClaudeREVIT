@@ -139,6 +139,12 @@ namespace AIchatREVIT.Tests.Device
         /// <summary>Ký bằng khoá khác (giả máy chủ); null: khoá đúng.</summary>
         public TestKey? SigningKey { get; set; }
 
+        /// <summary>Trang Skill của máy chủ giả (phần D): tên → nội dung SKILL.md mà <c>goiSkill</c> gửi xuống.</summary>
+        public Dictionary<string, string> SkillTexts { get; } = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>Số skill tối đa mỗi trả lời <c>goiSkill</c> (phần còn lại vào <c>conLai</c>).</summary>
+        public int SkillsPerAnswer { get; set; } = 20;
+
         /// <summary>Giữ lời gọi tới khi mở (thử không chặn luồng khởi động).</summary>
         public TaskCompletionSource<bool>? Hold { get; set; }
 
@@ -156,12 +162,12 @@ namespace AIchatREVIT.Tests.Device
             "{\"trangThai\":\"choDuyet\",\"daXinLuc\":" + Str(requestedAt) + ",\"kichHoatLuc\":null,\"hetHan\":null,\"thoiHanNgay\":null,"
             + "\"baoTruocNgay\":[],\"daHetHan\":false,\"duocDung\":false,\"capNhat\":null,\"tinNhan\":null,\"skill\":null}";
 
-        public static string Active(DateTime? expires = null, string? message = null, string? update = null, int[]? warn = null) =>
+        public static string Active(DateTime? expires = null, string? message = null, string? update = null, int[]? warn = null, string? skill = null) =>
             "{\"trangThai\":\"active\",\"daXinLuc\":\"2026-12-09T03:00:00Z\",\"kichHoatLuc\":\"2026-12-09T03:00:00Z\",\"hetHan\":"
             + Str(expires.HasValue ? DeviceTestKit.Utc(expires.Value) : null) + ",\"thoiHanNgay\":" + (expires.HasValue ? "30" : "null")
             + ",\"baoTruocNgay\":[" + string.Join(",", warn ?? new[] { 7, 3, 1 }) + "],\"daHetHan\":false,\"duocDung\":true,\"capNhat\":"
             + (update ?? "null") + ",\"tinNhan\":" + (message == null ? "null" : "{\"ma\":\"fc01a44dbf659bce\",\"noiDung\":" + JsonWriter.Quote(message) + "}")
-            + ",\"skill\":null}";
+            + ",\"skill\":" + (skill ?? "null") + "}";
 
         public static string Disabled() =>
             "{\"trangThai\":\"disabled\",\"daXinLuc\":\"2026-12-09T03:00:00Z\",\"kichHoatLuc\":null,\"hetHan\":null,\"thoiHanNgay\":null,"
@@ -225,10 +231,40 @@ namespace AIchatREVIT.Tests.Device
                 email = true;
             }
 
+            string extra = string.Empty;
+            if (viec == "goiSkill")
+            {
+                // Như máy chủ thật: không đổi trạng thái đã lưu của add-in (may null), gửi nội dung theo thứ tự xin.
+                may = null;
+                var names = new List<string>();
+                foreach (JsonValue n in request["ten"].Items)
+                {
+                    if (n.AsString != null && SkillTexts.ContainsKey(n.AsString))
+                    {
+                        names.Add(n.AsString);
+                    }
+                }
+
+                var items = new List<string>();
+                for (int i = 0; i < names.Count && i < SkillsPerAnswer; i++)
+                {
+                    string text = SkillTexts[names[i]];
+                    items.Add("{\"ten\":" + JsonWriter.Quote(names[i]) + ",\"sha256\":\"" + AdminSkillTestKit.Sha(text) + "\",\"noiDung\":" + JsonWriter.Quote(text) + "}");
+                }
+
+                var rest = new List<string>();
+                for (int i = SkillsPerAnswer; i < names.Count; i++)
+                {
+                    rest.Add(JsonWriter.Quote(names[i]));
+                }
+
+                extra = ",\"goiSkill\":[" + string.Join(",", items) + "],\"conLai\":[" + string.Join(",", rest) + "]";
+            }
+
             string content = "{\"v\":1,\"loai\":" + JsonWriter.Quote(viec) + ",\"ketQua\":\"" + ok + "\",\"maLoi\":" + Str(error)
                 + ",\"maMay\":" + JsonWriter.Quote(request["maMay"].AsString ?? string.Empty) + ",\"nonce\":" + JsonWriter.Quote(request["nonce"].AsString ?? string.Empty)
                 + ",\"lucMayChu\":\"" + DeviceTestKit.Utc(_clock.Now) + "\",\"may\":" + (may ?? "null")
-                + (viec == "xinKichHoat" ? ",\"daGuiEmail\":" + (email ? "true" : "false") : string.Empty) + "}";
+                + (viec == "xinKichHoat" ? ",\"daGuiEmail\":" + (email ? "true" : "false") : string.Empty) + extra + "}";
             if (Tamper != null)
             {
                 content = Tamper(JsonParser.Parse(content)).ToJson();
@@ -243,7 +279,7 @@ namespace AIchatREVIT.Tests.Device
     /// <summary>Dịch vụ thiết bị dựng sẵn cho test: máy chủ giả, đồng hồ giả, file trạng thái trong bộ nhớ, không có vòng hỏi thật.</summary>
     internal sealed class DeviceRig : IDisposable
     {
-        public DeviceRig(DateTime? start = null, MachineInfo? machine = null, IDeviceStateStore? store = null, string? repo = null)
+        public DeviceRig(DateTime? start = null, MachineInfo? machine = null, IDeviceStateStore? store = null, string? repo = null, IAdminSkillStore? adminSkills = null)
         {
             Key = new TestKey();
             Clock = new FakeClock(start ?? new DateTime(2026, 12, 9, 3, 0, 0, DateTimeKind.Utc));
@@ -262,6 +298,7 @@ namespace AIchatREVIT.Tests.Device
                     return Task.Delay(Timeout.Infinite, token);
                 },
                 ClaudeCodeVersion = token => Task.FromResult<string?>("2.1.340"),
+                AdminSkillStore = adminSkills,
             };
             Service = new DeviceService(options);
         }

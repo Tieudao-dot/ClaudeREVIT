@@ -50,6 +50,9 @@ namespace AIchatREVIT.Device
         public const string RequestActivation = "xinKichHoat";
         public const string EnterKey = "nhapKey";
 
+        /// <summary>Tải nội dung skill Admin (phần D, giao-thuc.md mục 2.4).</summary>
+        public const string SkillPackage = "goiSkill";
+
         private static readonly Regex ClaudeVersion = new Regex(@"^\d{1,6}(\.\d{1,6}){0,3}(?=$|\s)", RegexOptions.CultureInvariant);
 
         /// <summary>Nonce mới mỗi lần gọi: <see cref="DeviceLimits.NonceBytes"/> byte ngẫu nhiên viết hex.</summary>
@@ -107,6 +110,18 @@ namespace AIchatREVIT.Device
 
             return body;
         }
+
+        /// <summary>
+        /// Thân <c>goiSkill</c>: chỉ mã máy, nonce và tên skill cần tải; không gửi tên máy, user hay phiên bản (máy chủ không ghi gì
+        /// với việc này).
+        /// </summary>
+        public static JsonValue BuildSkillPackage(string machineCode, string nonce, IEnumerable<string> names) =>
+            JsonValue.NewObject()
+                .Add("v", 1)
+                .Add("viec", SkillPackage)
+                .Add("maMay", machineCode)
+                .Add("nonce", nonce)
+                .Add("ten", JsonValue.ArrayOf(names.Take(DeviceLimits.MaxAdminSkills)));
 
         /// <summary>Bản để khách xem "đã gửi gì": giống thân gửi đi nhưng không có nonce và key.</summary>
         public static string ForDisplay(string viec, MachineInfo machine, string? claudeCodeVersion) =>

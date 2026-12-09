@@ -133,6 +133,8 @@ const CAU_HINH = Object.freeze({
     tongGoiSkillKB: 400,
     // Tên skill: chữ thường không dấu, số, gạch nối; dài tối đa (khớp SkillLimits.MaxNameLength của add-in). Chờ duyệt.
     doDaiTenSkill: 64,
+    // Dòng description: dài tối đa (khớp SkillLimits.MaxDescriptionChars của add-in; dài hơn thì add-in không nạp).
+    doDaiMoTa: 1024,
     // Kỹ thuật: một trả lời goiSkill chứa tối đa chừng này KB JSON skill (base64 thêm 1/3, vẫn dưới 256 KB add-in đọc).
     goiMotLanKB: 160,
     // Kỹ thuật: nhớ tạm bản tóm tắt trang Skill và trang Gán skill (giây); sửa hai trang này thì xóa ngay.

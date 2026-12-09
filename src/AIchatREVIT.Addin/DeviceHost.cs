@@ -10,6 +10,7 @@ using AIchatREVIT.Agent;
 using AIchatREVIT.Chat.Device;
 using AIchatREVIT.Chat.Mvvm;
 using AIchatREVIT.Device;
+using AIchatREVIT.Skills;
 
 namespace AIchatREVIT.Addin
 {
@@ -28,6 +29,7 @@ namespace AIchatREVIT.Addin
         private static DeviceService? _service;
         private static string? _runningRevit;
         private static IClaudeInstallationProvider? _claude;
+        private static AdminSkillBridge? _adminSkills;
 
         /// <summary>Thư mục <c>%LocalAppData%\AIchatREVIT\thiet-bi\</c>.</summary>
         public static string Folder => Path.Combine(SafetyServices.DataDirectory, DeviceStateFile.FolderName);
@@ -40,6 +42,26 @@ namespace AIchatREVIT.Addin
                 lock (Sync)
                 {
                     return _service ?? (_service = Create());
+                }
+            }
+        }
+
+        /// <summary>
+        /// Skill <c>Admin</c> gán theo máy (phần D): nơi ghi <c>skills-admin\</c> và danh sách có chữ ký cho kho Skill vẽ. Null khi bản
+        /// add-in chưa nối máy chủ quản lý (khi đó không nạp skill Admin nào).
+        /// </summary>
+        public static AdminSkillBridge? AdminSkills
+        {
+            get
+            {
+                lock (Sync)
+                {
+                    if (_service == null)
+                    {
+                        _service = Create();
+                    }
+
+                    return _adminSkills;
                 }
             }
         }
@@ -150,7 +172,25 @@ namespace AIchatREVIT.Addin
                 MaySendAutomatically = () => SafetyServices.DeviceDataStepAccepted,
                 UninstallReportFolder = folder.Length > 0 ? folder : null,
             };
-            return new DeviceService(options);
+
+            DeviceService? service = null;
+            if (config.IsConnected && code != null)
+            {
+                try
+                {
+                    // Skill Admin (phần D): chỉ add-in ghi %AppData%\AIchatREVIT\skills-admin\, theo danh sách có chữ ký của máy này.
+                    var bridge = new AdminSkillBridge(new AdminSkillFolder(SkillLocations.ForCurrentUser(null).AdminDirectory), () => service?.AdminSkills);
+                    options.AdminSkillStore = bridge;
+                    _adminSkills = bridge;
+                }
+                catch (Exception)
+                {
+                    _adminSkills = null; // Không có thư mục dữ liệu: chạy như không có skill Admin.
+                }
+            }
+
+            service = new DeviceService(options);
+            return service;
         }
 
         /// <summary>Chỉ số phiên bản đã kiểm của Claude Code (Đ6); chưa mở khung chat thì không gửi.</summary>

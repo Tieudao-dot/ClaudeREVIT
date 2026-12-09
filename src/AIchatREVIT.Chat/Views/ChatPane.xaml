@@ -123,15 +123,42 @@
           Thẻ quản lý thiết bị (kích hoạt, thời hạn, phiên bản mới, tin nhắn từ chủ plugin): ghim ở đầu danh sách tin nhắn, nằm
           ngoài danh sách nên không bao giờ thành một phần cuộc trò chuyện gửi tới Claude. Views/DeviceCardsView.xaml
         -->
-        <Border Grid.Row="3"
-                x:Name="DeviceArea"
-                Visibility="{Binding Device.HasCards, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
-                Background="{DynamicResource CR.ChromeBackground}"
-                BorderBrush="{DynamicResource CR.Border}"
-                BorderThickness="{DynamicResource CR.BottomBorderThickness}"
-                Padding="{DynamicResource CR.SkillsPanelPadding}">
-            <views:DeviceCardsView x:Name="DeviceCards" DataContext="{Binding Device}" />
-        </Border>
+        <StackPanel Grid.Row="3">
+            <Border x:Name="DeviceArea"
+                    Visibility="{Binding Device.HasCards, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+                    Background="{DynamicResource CR.ChromeBackground}"
+                    BorderBrush="{DynamicResource CR.Border}"
+                    BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                    Padding="{DynamicResource CR.SkillsPanelPadding}">
+                <views:DeviceCardsView x:Name="DeviceCards" DataContext="{Binding Device}" />
+            </Border>
+
+            <!--
+              Thẻ "Admin vừa thêm skill" (phần D quản lý thiết bị): chỉ tên skill; nội dung chỉ xem trong hộp xem skill, và skill Admin
+              chỉ tới Claude sau khi khách đã xem và bật. Mục Skill vẽ đang mở thì thẻ trong mục đó thay chỗ.
+            -->
+            <Border x:Name="AdminSkillArea"
+                    Visibility="{Binding ShowAdminSkillCard, Converter={StaticResource BoolToVisibility}}"
+                    Background="{DynamicResource CR.ChromeBackground}"
+                    BorderBrush="{DynamicResource CR.Border}"
+                    BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                    Padding="{DynamicResource CR.SkillsPanelPadding}">
+                <Border Background="{DynamicResource CR.UserMessageBackground}"
+                        BorderBrush="{DynamicResource CR.FocusBorder}"
+                        BorderThickness="{DynamicResource CR.BorderThickness}"
+                        Padding="{DynamicResource CR.SkillCardPadding}">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static chat:SkillTexts.AdminCardTitle}" FontWeight="{DynamicResource CR.StrongFontWeight}" />
+                        <TextBlock Text="{Binding AdminSkillCardText}" TextWrapping="Wrap" />
+                        <WrapPanel HorizontalAlignment="Right">
+                            <Button Content="{x:Static chat:SkillTexts.AdminCardView}"
+                                    AutomationProperties.Name="{x:Static chat:SkillTexts.AdminCardView}"
+                                    Command="{Binding OpenAdminSkillsCommand}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </Border>
+        </StackPanel>
 
         <!-- Danh sách tin nhắn -->
         <ScrollViewer Grid.Row="4"

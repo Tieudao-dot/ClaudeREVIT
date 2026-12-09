@@ -81,7 +81,9 @@ namespace AIchatREVIT.Device
         /// <summary>Trả lời của máy chủ cho lời gọi <paramref name="viec"/> với <paramref name="nonce"/> vừa gửi.</summary>
         public static EnvelopeCheck ReadResponse(string? body, DevicePublicKey key, string machineCode, string nonce, string viec)
         {
-            if (body == null || body.Length > DeviceLimits.MaxResponseChars || !JsonParser.TryParse(body, DeviceLimits.MaxResponseChars, out JsonValue root)
+            // Nội dung skill Admin (goiSkill) được dài hơn phong bì trạng thái; mọi việc khác giữ giới hạn cũ.
+            int maxChars = viec == DeviceRequest.SkillPackage ? DeviceLimits.MaxSkillResponseChars : DeviceLimits.MaxResponseChars;
+            if (body == null || body.Length > maxChars || !JsonParser.TryParse(body, maxChars, out JsonValue root)
                 || root.Kind != JsonKind.Object)
             {
                 return new EnvelopeCheck(EnvelopeProblem.NotJson);
@@ -97,7 +99,7 @@ namespace AIchatREVIT.Device
                 return new EnvelopeCheck(EnvelopeProblem.BadShape);
             }
 
-            EnvelopeCheck verified = Verify(root["noiDung"].AsString, root["chuKy"].AsString, key);
+            EnvelopeCheck verified = Verify(root["noiDung"].AsString, root["chuKy"].AsString, key, maxChars);
             if (!verified.Ok)
             {
                 return verified;
@@ -199,14 +201,14 @@ namespace AIchatREVIT.Device
         }
 
         /// <summary>Bước 2–4 của mục 4.1: khung, chữ ký, giải nội dung.</summary>
-        internal static EnvelopeCheck Verify(string? content, string? signature, DevicePublicKey key)
+        internal static EnvelopeCheck Verify(string? content, string? signature, DevicePublicKey key, int maxChars = DeviceLimits.MaxResponseChars)
         {
             if (key == null)
             {
                 throw new ArgumentNullException(nameof(key));
             }
 
-            if (content == null || signature == null || content.Length == 0 || content.Length > DeviceLimits.MaxResponseChars || !Base64.IsMatch(content))
+            if (content == null || signature == null || content.Length == 0 || content.Length > maxChars || !Base64.IsMatch(content))
             {
                 return new EnvelopeCheck(EnvelopeProblem.BadShape);
             }
@@ -220,7 +222,7 @@ namespace AIchatREVIT.Device
             try
             {
                 string json = new UTF8Encoding(false, true).GetString(Convert.FromBase64String(content));
-                if (JsonParser.TryParse(json, DeviceLimits.MaxResponseChars, out JsonValue root))
+                if (JsonParser.TryParse(json, maxChars, out JsonValue root))
                 {
                     reply = DeviceReply.Parse(root);
                 }

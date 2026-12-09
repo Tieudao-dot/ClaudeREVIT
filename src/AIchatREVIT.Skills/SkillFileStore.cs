@@ -370,6 +370,56 @@ namespace AIchatREVIT.Skills
             }
         }
 
+        // ---------------- skill Admin (phần D, chỉ AdminSkillFolder gọi) ----------------
+
+        /// <summary>Ghi <c>SKILL.md</c> của một skill Admin (thay nguyên file). Đích phải nằm trong <paramref name="adminDirectory"/>, không qua lối tắt.</summary>
+        internal static void WriteAdminSkillFile(string adminDirectory, string path, byte[] content)
+        {
+            string full = Path.GetFullPath(path);
+            if (!SkillLocations.IsInside(adminDirectory, full) || !string.Equals(Path.GetFileName(full), SkillLocations.SkillFileName, StringComparison.Ordinal)
+                || SkillLocations.IsClaudeCodeDirectory(full) || PassesThroughLink(adminDirectory, full))
+            {
+                throw new SkillException(SkillErrors.WriteFailed("đích ghi nằm ngoài thư mục được phép."));
+            }
+
+            WriteAtomic(full, content);
+        }
+
+        /// <summary>
+        /// Xoá <c>SKILL.md</c> (và file tạm của add-in) của một thư mục skill Admin, rồi xoá thư mục nếu đã trống. File khác thì để yên.
+        /// Trả true nếu đã xoá <c>SKILL.md</c>.
+        /// </summary>
+        internal static bool DeleteAdminSkillFolder(string adminDirectory, string folder)
+        {
+            string full = Path.GetFullPath(folder);
+            if (!SkillLocations.IsInside(adminDirectory, full) || PassesThroughLink(adminDirectory, full))
+            {
+                return false;
+            }
+
+            bool had = false;
+            Wrap(() =>
+            {
+                string path = Path.Combine(full, SkillLocations.SkillFileName);
+                had = File.Exists(path);
+                if (had)
+                {
+                    File.Delete(path);
+                }
+
+                foreach (string temporary in Directory.GetFiles(full, SkillLocations.SkillFileName + ".*.tmp"))
+                {
+                    File.Delete(temporary);
+                }
+
+                if (!Directory.EnumerateFileSystemEntries(full).Any())
+                {
+                    Directory.Delete(full);
+                }
+            });
+            return had;
+        }
+
         // ---------------- nội bộ ----------------
 
         private void Guard(string path, string root)

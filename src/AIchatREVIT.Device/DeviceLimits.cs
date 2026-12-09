@@ -41,10 +41,35 @@ namespace AIchatREVIT.Device
         /// <summary>(16) Độ dài tối đa của tin nhắn từ chủ plugin (máy chủ đã cắt; add-in cắt lại cho chắc), tính theo điểm mã.</summary>
         public const int MessageMaxCodePoints = 500;
 
+        /// <summary>(17) Số skill <c>Admin</c> tối đa mỗi máy (kể cả skill Ẩn). Khớp <c>CAU_HINH.skill.soSkillMoiMay</c> của máy chủ và
+        /// <c>SkillLimits.MaxAdminSkills</c> của Skill vẽ.</summary>
+        public const int MaxAdminSkills = 20;
+
+        /// <summary>(18) Độ dài tối đa của một skill <c>Admin</c> (ký tự của cả <c>SKILL.md</c>). Khớp <c>CAU_HINH.skill.doDaiSkill</c>.</summary>
+        public const int MaxAdminSkillChars = 40000;
+
+        /// <summary>(19) Tổng cỡ các skill <c>Admin</c> của một máy (byte UTF-8). Khớp <c>CAU_HINH.skill.tongGoiSkillKB</c>.</summary>
+        public const int MaxAdminSkillTotalBytes = 400 * 1024;
+
+        /// <summary>Tên skill dài tối đa (khớp <c>SkillLimits.MaxNameLength</c> và <c>CAU_HINH.skill.doDaiTenSkill</c>).</summary>
+        public const int AdminSkillNameMaxLength = 64;
+
         // ---- Số kỹ thuật (khách không thấy) ----
 
         /// <summary>Trả lời của máy chủ dài hơn ngần này ký tự thì bỏ (phong bì bản 1 khoảng 2 KB).</summary>
         public const int MaxResponseChars = 64 * 1024;
+
+        /// <summary>
+        /// Trả lời <c>goiSkill</c> (nội dung skill Admin, giao-thuc.md mục 2.4) dài hơn ngần này ký tự thì bỏ. Máy chủ chia gói để mỗi
+        /// trả lời dưới mức này; bằng đúng giới hạn byte <see cref="DeviceTransport"/> đọc (<see cref="MaxResponseChars"/> × 4).
+        /// </summary>
+        public const int MaxSkillResponseChars = 256 * 1024;
+
+        /// <summary>Byte UTF-8 tối đa của một skill trong danh sách (40.000 ký tự × 3 byte).</summary>
+        public const int MaxAdminSkillBytes = MaxAdminSkillChars * 3;
+
+        /// <summary>Số lời gọi <c>goiSkill</c> tối đa trong một lần đồng bộ (máy chủ gửi ít nhất một skill mỗi lời gọi).</summary>
+        public const int MaxSkillFetchRounds = 20;
 
         /// <summary>File trạng thái dài hơn ngần này ký tự thì coi là hỏng.</summary>
         public const int MaxStateFileChars = 256 * 1024;

@@ -83,6 +83,12 @@ namespace AIchatREVIT.Device
         public UpdateNotice? Update { get; internal set; }
 
         public OwnerMessage? Message { get; internal set; }
+
+        /// <summary>
+        /// Danh sách skill <c>Admin</c> gán cho máy (<c>may.skill</c>, giao-thuc.md mục 5.5). Null: không có thông tin (máy không Active)
+        /// — không xoá gì, không nạp skill Admin nào. Rỗng: không có skill nào gán.
+        /// </summary>
+        public IReadOnlyList<AdminSkillInfo>? Skills { get; internal set; }
     }
 
     /// <summary>Nội dung một phong bì đã kiểm chữ ký (giao-thuc.md mục 5).</summary>
@@ -106,6 +112,12 @@ namespace AIchatREVIT.Device
 
         /// <summary>Chỉ mã ngoại tuyến: dùng được tới lúc này.</summary>
         public DateTime? ValidUntilUtc { get; internal set; }
+
+        /// <summary>Chỉ trả lời <c>goiSkill</c>: nội dung skill (chưa đối chiếu danh sách).</summary>
+        public IReadOnlyList<AdminSkillContent> SkillPackage { get; internal set; } = new AdminSkillContent[0];
+
+        /// <summary>Chỉ trả lời <c>goiSkill</c>: tên còn lại, xin tiếp bằng lời gọi mới.</summary>
+        public IReadOnlyList<string> RemainingSkills { get; internal set; } = new string[0];
 
         private static readonly Regex MessageId = new Regex("^[0-9a-f]{16}$", RegexOptions.CultureInvariant);
 
@@ -134,6 +146,8 @@ namespace AIchatREVIT.Device
                 ServerTimeUtc = serverTime.Value,
                 EmailSent = root["daGuiEmail"].AsBoolean ?? false,
                 ValidUntilUtc = ParseTime(root["hieuLucDen"]),
+                SkillPackage = AdminSkillFormat.ParsePackage(root["goiSkill"]),
+                RemainingSkills = AdminSkillFormat.ParseNames(root["conLai"]),
             };
 
             JsonValue may = root["may"];
@@ -222,6 +236,7 @@ namespace AIchatREVIT.Device
                 record.Message = new OwnerMessage(messageId, CleanMessage(messageText!));
             }
 
+            record.Skills = AdminSkillFormat.ParseManifest(may["skill"]);
             return record;
         }
 

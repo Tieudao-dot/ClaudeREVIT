@@ -799,11 +799,14 @@ namespace AIchatREVIT.Tests.Skills
         }
 
         [Fact]
-        public async Task Production_SkillHost_UsesNoAdminSkills_UntilPartD()
+        public async Task Production_SkillHost_LoadsAdminSkills_OnlyFromTheSignedDeviceList()
         {
+            // Phần D: kho skill thật chỉ nạp skill Admin qua VerifiedAdminSkillFolder với danh sách có chữ ký của quản lý thiết bị;
+            // bản add-in chưa nối máy chủ (không có danh sách) thì không nạp skill Admin nào.
             string host = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "SkillHost.cs"));
-            Assert.Contains("new SkillLibrary(store, NoAdminSkills.Instance)", host);
-            Assert.DoesNotContain("VerifiedAdminSkillFolder", host);
+            Assert.Contains("admin == null ? NoAdminSkills.Instance : (IAdminSkillSource)new VerifiedAdminSkillFolder(locations.AdminDirectory, admin)", host);
+            Assert.Contains("AdminSkillBridge? admin = DeviceHost.AdminSkills;", host);
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(host, @"new SkillLibrary\("));
 
             using (var box = new SkillSandbox())
             {

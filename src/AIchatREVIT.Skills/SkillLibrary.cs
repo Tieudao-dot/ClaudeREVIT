@@ -201,6 +201,38 @@ namespace AIchatREVIT.Skills
             RaiseChanged();
         }
 
+        /// <summary>
+        /// Skill Admin đã bị chủ dự án xoá khỏi máy (phần D): quên "đã xem" và "bật" của chúng, để nếu được gán lại thì người dùng
+        /// phải xem lại trước khi bật (Đ9). Không nạp lại; người gọi nạp lại sau.
+        /// </summary>
+        public void ForgetAdmin(IEnumerable<string> names)
+        {
+            lock (_lock)
+            {
+                bool changed = false;
+                foreach (string name in names ?? Array.Empty<string>())
+                {
+                    string key;
+                    try
+                    {
+                        key = new SkillId(SkillLabel.Admin, name).ToString();
+                    }
+                    catch (Exception ex) when (ex is ArgumentException || ex is SkillException)
+                    {
+                        continue;
+                    }
+
+                    changed |= _settings.ReviewedAdmin.Remove(key);
+                    changed |= _settings.Enabled.Remove(key);
+                }
+
+                if (changed)
+                {
+                    SaveSettings();
+                }
+            }
+        }
+
         /// <summary>Người dùng đã xem nội dung skill Admin (phiên bản hiện tại). Chưa bật: người dùng bấm Bật sau.</summary>
         public void MarkReviewed(SkillId id)
         {

@@ -799,6 +799,9 @@ function kiemNoiDungSkill(ten, noiDung) {
   if (moTa === null || moTa === '') {
     return 'Thiếu dòng description: (skill dùng khi nào)';
   }
+  if (moTa.length > CAU_HINH.skill.doDaiMoTa) {
+    return 'Dòng description dài ' + moTa.length + ' ký tự, quá giới hạn ' + CAU_HINH.skill.doDaiMoTa + ' của add-in';
+  }
   if (dong.slice(dong2 + 1).join('\n').trim() === '') {
     return 'Chưa có phần hướng dẫn sau dòng --- thứ hai';
   }

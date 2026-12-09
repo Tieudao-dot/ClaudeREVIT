@@ -255,6 +255,46 @@ namespace AIchatREVIT.Tests.Skills
         }
 
         [Fact]
+        public async Task ChatCard_AdminAddedSkill_ShowsNamesOnly_OpensTheReview_AndHidesWhenPanelOpen()
+        {
+            // Phần D: thẻ "Admin vừa thêm skill" ở đầu khung chat (khi mục Skill vẽ đóng); bấm Xem thì mở mục và hộp xem skill.
+            using var sandbox = new SkillSandbox();
+            var admin = new FakeAdminSource();
+            admin.Skills.Add(new SkillDocument("quy-chuan", "Quy chuẩn công ty.", "NỘI DUNG BÍ MẬT CỦA SKILL."));
+            SkillLibrary library = sandbox.Library(admin);
+            var dialogs = new FakeDialogs();
+            var backend = new HeldBackend();
+            using var vm = new ChatViewModel(backend, new InlineUiDispatcher());
+            Assert.False(vm.ShowAdminSkillCard);
+            vm.AttachSkills(Panel(library, dialogs));
+
+            Assert.True(vm.ShowAdminSkillCard);
+            Assert.Contains("quy-chuan", vm.AdminSkillCardText);
+            Assert.DoesNotContain("BÍ MẬT", vm.AdminSkillCardText);
+            vm.IsSkillsPanelOpen = true;
+            Assert.False(vm.ShowAdminSkillCard);
+            vm.IsSkillsPanelOpen = false;
+
+            dialogs.EditorAnswers.Enqueue(request =>
+            {
+                Assert.Equal(SkillTexts.TitleAdminReview, request.Title);
+                return new SkillEditorResult(request.Document, true);
+            });
+            vm.OpenAdminSkillsCommand.Execute(null);
+            Assert.True(vm.IsSkillsPanelOpen);
+            Assert.Single(dialogs.EditorRequests);
+            Assert.False(vm.ShowAdminSkillCard);
+            Assert.Equal(string.Empty, vm.AdminSkillCardText);
+
+            // Thẻ không bao giờ thành tin nhắn gửi Claude.
+            vm.InputText = "vẽ tường";
+            vm.Send();
+            backend.Release.TrySetResult(true);
+            await WaitAsync(vm.CurrentTurn);
+            Assert.All(vm.Messages, m => Assert.DoesNotContain("quy-chuan", m.Text));
+        }
+
+        [Fact]
         public void ToggleOff_DisablesSkill()
         {
             using var sandbox = new SkillSandbox();

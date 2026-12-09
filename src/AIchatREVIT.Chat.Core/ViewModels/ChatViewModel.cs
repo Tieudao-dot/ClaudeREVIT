@@ -30,6 +30,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private readonly RelayCommand _primaryCommand;
         private readonly RelayCommand _newConversationCommand;
         private readonly RelayCommand _toggleSkillsCommand;
+        private readonly RelayCommand _openAdminSkillsCommand;
         private readonly IAccountService? _account;
         private readonly IChatPrompts? _prompts;
         private readonly RelayCommand _loginCommand;
@@ -77,6 +78,7 @@ namespace AIchatREVIT.Chat.ViewModels
             }, () => IsRunning || CanSend);
             _newConversationCommand = new RelayCommand(NewConversation, () => !_disposed);
             _toggleSkillsCommand = new RelayCommand(() => IsSkillsPanelOpen = !IsSkillsPanelOpen);
+            _openAdminSkillsCommand = new RelayCommand(OpenAdminSkills);
             _loginCommand = new RelayCommand(Login, () => CanLogin);
             _logoutCommand = new RelayCommand(Logout, () => CanLogout);
             _refreshAccountCommand = new RelayCommand(() => RefreshAccount(true, true), () => CanRefreshAccount);
@@ -174,8 +176,25 @@ namespace AIchatREVIT.Chat.ViewModels
         public bool IsSkillsPanelOpen
         {
             get => _isSkillsPanelOpen;
-            set => SetProperty(ref _isSkillsPanelOpen, value);
+            set
+            {
+                if (SetProperty(ref _isSkillsPanelOpen, value))
+                {
+                    OnPropertyChanged(nameof(ShowAdminSkillCard));
+                }
+            }
         }
+
+        /// <summary>
+        /// Thẻ "Admin vừa thêm skill" ở đầu khung chat (phần D quản lý thiết bị): có skill Admin mới / vừa đổi chờ khách xem, và mục
+        /// Skill vẽ đang đóng (mở rồi thì thẻ trong mục đó thay chỗ). Chỉ hiện tên skill; nội dung chỉ xem trong hộp xem skill.
+        /// </summary>
+        public bool ShowAdminSkillCard => !_isSkillsPanelOpen && (_skills?.HasAdminCard ?? false);
+
+        public string AdminSkillCardText => _skills?.AdminCardText ?? string.Empty;
+
+        /// <summary>Nút "Xem" trên thẻ: mở mục Skill vẽ và hộp xem skill Admin đầu tiên chờ xem.</summary>
+        public RelayCommand OpenAdminSkillsCommand => _openAdminSkillsCommand;
 
         public string SkillsHeader => ChatTexts.SkillsHeader;
 
@@ -350,9 +369,33 @@ namespace AIchatREVIT.Chat.ViewModels
         {
             _skills = skills ?? throw new ArgumentNullException(nameof(skills));
             skills.Attach(this);
+            skills.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(SkillsPanelViewModel.AdminCardText) || e.PropertyName == nameof(SkillsPanelViewModel.HasAdminCard))
+                {
+                    OnPropertyChanged(nameof(ShowAdminSkillCard));
+                    OnPropertyChanged(nameof(AdminSkillCardText));
+                }
+            };
+            OnPropertyChanged(nameof(ShowAdminSkillCard));
+            OnPropertyChanged(nameof(AdminSkillCardText));
             OnPropertyChanged(nameof(Skills));
             OnPropertyChanged(nameof(HasSkills));
             OnPropertyChanged(nameof(IsSkillsUnavailable));
+        }
+
+        private void OpenAdminSkills()
+        {
+            if (_skills == null)
+            {
+                return;
+            }
+
+            IsSkillsPanelOpen = true;
+            if (_skills.AdminViewCommand.CanExecute(null))
+            {
+                _skills.AdminViewCommand.Execute(null);
+            }
         }
 
         /// <summary>Nút "Lưu cách vẽ vừa rồi": gửi lời nhờ Claude viết nháp skill. False nếu đang bận.</summary>

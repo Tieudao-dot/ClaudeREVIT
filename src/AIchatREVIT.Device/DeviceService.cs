@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using AIchatREVIT.Json;
@@ -113,6 +114,12 @@ namespace AIchatREVIT.Device
 
         /// <summary>Thư mục ghi <see cref="UninstallReportFile"/> (null: không ghi).</summary>
         public string? UninstallReportFolder { get; set; }
+
+        /// <summary>
+        /// Nơi lưu skill <c>Admin</c> (phần D). Null: không đồng bộ skill Admin. Sau mỗi lần hỏi trạng thái thành công, dịch vụ xoá
+        /// skill không còn trong danh sách có chữ ký và tải skill thiếu / đã đổi (giao-thuc.md mục 2.4, 5.5).
+        /// </summary>
+        public IAdminSkillStore? AdminSkillStore { get; set; }
     }
 
     /// <summary>
@@ -198,6 +205,27 @@ namespace AIchatREVIT.Device
         }
 
         public bool IsBusy => Volatile.Read(ref _busy) != 0;
+
+        /// <summary>
+        /// Danh sách skill <c>Admin</c> của phong bì đã lưu, đã kiểm lại chữ ký và mã máy (giao-thuc.md mục 5.5). Null: chưa nối máy
+        /// chủ, chưa có phong bì, phong bì hỏng hay máy không Active — không nạp skill Admin nào. Không gọi mạng.
+        /// </summary>
+        public IReadOnlyList<AdminSkillInfo>? AdminSkills
+        {
+            get
+            {
+                if (!IsActive)
+                {
+                    return null;
+                }
+
+                Reload();
+                lock (_gate)
+                {
+                    return _savedInvalid ? null : _saved?.Machine?.Skills;
+                }
+            }
+        }
 
         /// <summary>Tình trạng lúc này, tính lại theo đồng hồ (hạn tới cả khi không có mạng). Không gọi mạng.</summary>
         public DeviceStatus Status
@@ -380,6 +408,16 @@ namespace AIchatREVIT.Device
                     s.MaxSeenUtc = reply.ServerTimeUtc;
                 }
             });
+            if (_options.AdminSkillStore != null)
+            {
+                var sync = new AdminSkillSync(_options, _options.AdminSkillStore);
+                sync.ApplyOffline(reply.Machine!.Skills);
+                if (sync.Problem != null)
+                {
+                    RememberProblem(sync.Problem);
+                }
+            }
+
             OnChanged();
             return new DeviceActionResult(DeviceActionOutcome.Done);
         }
@@ -660,6 +698,17 @@ namespace AIchatREVIT.Device
                     {
                         _lastProblem = SafeCode(reply.ErrorCode);
                     }
+                }
+            }
+
+            if (reply.Machine != null && _options.AdminSkillStore != null)
+            {
+                // Skill Admin: đồng bộ theo danh sách vừa lưu. Lỗi ở đây không đổi kết quả lần hỏi trạng thái.
+                var sync = new AdminSkillSync(_options, _options.AdminSkillStore);
+                await sync.RunAsync(reply.Machine.Skills, cancellationToken).ConfigureAwait(false);
+                if (sync.Problem != null)
+                {
+                    RememberProblem(sync.Problem);
                 }
             }
 
