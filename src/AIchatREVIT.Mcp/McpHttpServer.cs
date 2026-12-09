@@ -333,7 +333,7 @@ namespace AIchatREVIT.Mcp
                 // nên Stop() cắt được.
                 if (!_stop.IsCancellationRequested)
                 {
-                    await DrainAndCloseAsync(client, _options.CloseLinger, _options.MaxBodyBytes + _options.MaxHeaderBytes).ConfigureAwait(false);
+                    await DrainAndCloseAsync(client, _options.CloseLinger, _options.ReceiveTimeout, _options.MaxBodyBytes + _options.MaxHeaderBytes).ConfigureAwait(false);
                 }
 
                 lock (_gate)
@@ -668,7 +668,14 @@ namespace AIchatREVIT.Mcp
             }
         }
 
-        private static async Task DrainAndCloseAsync(TcpClient client, TimeSpan linger, int maxBytes)
+        /// <summary>
+        /// Đọc bỏ phần yêu cầu máy khách còn đang gửi rồi mới để đóng. Dừng khi máy khách im quá <paramref name="idle"/> (tính
+        /// lại sau mỗi lần nhận được dữ liệu, không tính từ lúc bắt đầu: máy bận làm máy khách gửi chậm hơn một hạn cố định,
+        /// và đóng khi còn dữ liệu tới thì Windows gửi RST, máy khách mất câu trả lời lỗi), khi đã quá
+        /// <paramref name="maxTotal"/> kể từ lúc bắt đầu (máy khách nhỏ giọt không giữ chỗ kết nối mãi), hoặc khi đã đọc đủ
+        /// <paramref name="maxBytes"/>.
+        /// </summary>
+        private static async Task DrainAndCloseAsync(TcpClient client, TimeSpan idle, TimeSpan maxTotal, int maxBytes)
         {
             try
             {
@@ -682,11 +689,12 @@ namespace AIchatREVIT.Mcp
                 NetworkStream stream = client.GetStream();
                 socket.Shutdown(SocketShutdown.Send);
                 byte[] buffer = new byte[8192];
-                DateTime deadline = DateTime.UtcNow + linger;
+                DateTime hardDeadline = DateTime.UtcNow + (maxTotal > idle ? maxTotal : idle);
+                DateTime deadline = DateTime.UtcNow + idle;
                 int total = 0;
                 while (total < maxBytes)
                 {
-                    TimeSpan left = deadline - DateTime.UtcNow;
+                    TimeSpan left = (deadline < hardDeadline ? deadline : hardDeadline) - DateTime.UtcNow;
                     if (left <= TimeSpan.Zero)
                     {
                         return;
@@ -706,6 +714,7 @@ namespace AIchatREVIT.Mcp
                     }
 
                     total += n;
+                    deadline = DateTime.UtcNow + idle;
                 }
             }
             catch (Exception)

@@ -29,7 +29,16 @@ namespace AIchatREVIT.Tests.Mcp
             options = options ?? new McpServerOptions();
             options.ReceiveTimeout = TimeSpan.FromSeconds(5);
             options.DisconnectPollInterval = TimeSpan.FromMilliseconds(50);
-            options.ListenerRestartDelay = options.ListenerRestartDelay == McpLimits.ListenerRestartDelay ? TimeSpan.FromMilliseconds(50) : options.ListenerRestartDelay;
+            if (options.ListenerRestartDelay == McpLimits.ListenerRestartDelay)
+            {
+                // Chờ ngắn cho test nhanh, nhưng giữ tổng thời gian thử lại như bản thật (Windows nhả cổng cũ trễ khi máy CI bận:
+                // 3 lần x 50 ms không đủ, lần chạy CI đầu của bước gộp giai đoạn 4, 5, 6 đỏ vì vậy).
+                options.ListenerRestartDelay = TimeSpan.FromMilliseconds(50);
+                if (options.ListenerRestartAttempts == McpLimits.ListenerRestartAttempts)
+                {
+                    options.ListenerRestartAttempts = 1 + (int)((McpLimits.ListenerRestartAttempts - 1) * McpLimits.ListenerRestartDelay.TotalMilliseconds / 50);
+                }
+            }
             var server = new McpHttpServer(tools, McpToken.FromValue(RawHttp.Token), options);
             server.Start();
             return server;
@@ -61,7 +70,8 @@ namespace AIchatREVIT.Tests.Mcp
         {
             int before = server.ListenerRestarts;
             server.BreakListenerForTest();
-            Assert.True(await WaitUntilAsync(() => server.ListenerRestarts > before, TimeSpan.FromSeconds(20)), "cổng nghe phải được dựng lại");
+            Assert.True(await WaitUntilAsync(() => server.ListenerRestarts > before, TimeSpan.FromSeconds(20)),
+                "cổng nghe phải được dựng lại (lần " + (before + 1) + ", lỗi đã báo: " + (server.FaultReason ?? "không có") + ")");
         }
 
         private static IPEndPoint ListenerEndpoint(McpHttpServer server)

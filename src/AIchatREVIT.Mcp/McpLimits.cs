@@ -24,8 +24,10 @@ namespace AIchatREVIT.Mcp
         public static readonly TimeSpan DisconnectPollInterval = TimeSpan.FromMilliseconds(250);
 
         /// <summary>
-        /// Thời gian tối đa đọc bỏ phần yêu cầu chưa đọc trước khi đóng kết nối (để câu trả lời lỗi sớm không bị RST xoá mất
-        /// trên Windows).
+        /// Đọc bỏ phần yêu cầu chưa đọc trước khi đóng kết nối (để câu trả lời lỗi sớm không bị RST xoá mất trên Windows):
+        /// dừng khi máy khách im quá khoảng này (tính lại sau mỗi lần nhận dữ liệu), và không quá <see cref="ReceiveTimeout"/>
+        /// tính từ lúc bắt đầu đọc bỏ (bước gộp giai đoạn 4, 5, 6: trước đó là hạn cố định từ lúc bắt đầu, máy CI bận thì
+        /// phần gửi sau tới muộn hơn hạn và câu trả lời lỗi vẫn mất).
         /// </summary>
         public static readonly TimeSpan CloseLinger = TimeSpan.FromMilliseconds(500);
 

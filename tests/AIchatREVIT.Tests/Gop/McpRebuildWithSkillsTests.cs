@@ -31,6 +31,7 @@ namespace AIchatREVIT.Tests.Gop
                 var options = new McpServerOptions
                 {
                     ListenerRestartDelay = TimeSpan.FromMilliseconds(50),
+                    ListenerRestartAttempts = 1 + (int)((McpLimits.ListenerRestartAttempts - 1) * McpLimits.ListenerRestartDelay.TotalMilliseconds / 50), // cùng tổng thời gian thử lại như bản thật
                     ReceiveTimeout = TimeSpan.FromSeconds(2),
                     DisconnectPollInterval = TimeSpan.FromMilliseconds(50),
                 };

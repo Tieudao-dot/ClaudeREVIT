@@ -170,7 +170,15 @@ namespace AIchatREVIT.Tests.Mcp
                 NetworkStream stream = client.GetStream();
                 byte[] first = Encoding.ASCII.GetBytes(head + new string(' ', 100));
                 await stream.WriteAsync(first, 0, first.Length);
-                await Task.Delay(200); // server đã trả 401 và đang đóng
+                // Chờ tới khi câu trả lời 401 đã tới (server đã trả lời và đang đóng), thay vì chờ cố định: máy CI bận thì một
+                // khoảng chờ cố định có thể quá ngắn (server chưa trả lời) hoặc quá dài.
+                var waited = System.Diagnostics.Stopwatch.StartNew();
+                while (client.Available == 0 && waited.Elapsed < TimeSpan.FromSeconds(5))
+                {
+                    await Task.Delay(10);
+                }
+
+                Assert.True(client.Available > 0, "server phải trả lời 401 ngay sau header");
                 // Gửi phần còn lại thành hai đợt: server đã đóng hẳn thì đợt đầu nhận RST, đợt sau ném lỗi (cả trên Linux).
                 byte[] rest = Encoding.ASCII.GetBytes(new string(' ', 30000 - 50));
                 await stream.WriteAsync(rest, 0, rest.Length);

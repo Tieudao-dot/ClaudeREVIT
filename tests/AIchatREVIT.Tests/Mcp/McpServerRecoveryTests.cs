@@ -52,7 +52,7 @@ namespace AIchatREVIT.Tests.Mcp
         public async Task BrokenListener_IsRebuiltOnTheSamePort_AndRequestsStillWork()
         {
             var tools = new McpServerTests.FakeTools();
-            using (McpHttpServer server = NewServer(tools, new McpServerOptions { ListenerRestartDelay = TimeSpan.FromMilliseconds(50) }))
+            using (McpHttpServer server = NewServer(tools, new McpServerOptions { ListenerRestartDelay = TimeSpan.FromMilliseconds(50), ListenerRestartAttempts = 1 + (int)((McpLimits.ListenerRestartAttempts - 1) * McpLimits.ListenerRestartDelay.TotalMilliseconds / 50) }))
             {
                 int faults = 0;
                 server.Faulted += _ => Interlocked.Increment(ref faults);
