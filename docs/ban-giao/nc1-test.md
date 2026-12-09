@@ -10,14 +10,17 @@ riêng; bước này chỉ sửa file của N1.
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
 | Nhận việc, chạy lại test gốc | `cb2fdcd` | 1274/1274 (net10.0) |
-| Rà mã, thử lách, sửa 3 lỗi, thêm test, cấy 16 lỗi, checklist, bàn giao | commit mã cuối (ghi ở mục CI) | 1287/1287 (net10.0, thêm 13 test); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
+| Rà mã, thử lách, sửa 3 lỗi, thêm test, cấy 16 lỗi, checklist, bàn giao | `8c450a9` (**commit mã cuối**) | 1287/1287 (net10.0, thêm 13 test); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
 | Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Build và test" rồi làm tiếp từ mốc dở.
 
 ### CI
 
-Xem mục "Kết quả CI" cuối file (ghi sau khi CI chạy xong).
+- Lần 1, run `48344782831` trên `8c450a9` (**commit mã cuối**): **xanh** ngay lần đầu, 0/3 lượt sửa theo CI. Đọc log job
+  "Build và test (Windows)": build bốn đời Revit 0 cảnh báo, 0 lỗi; test net48, net8.0, net10.0 đều **1287/1287**; thử cài,
+  cài đè, gỡ, cài lại `RESULT: all checks passed.`; chụp ảnh giao diện exit=0, 32 ảnh. Không gặp treo ở net48.
+- Commit cuối của nhánh là commit ghi kết quả CI, chỉ sửa tài liệu (CI bỏ qua `docs/**`).
 
 ## Đã kiểm
 
