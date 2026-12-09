@@ -22,7 +22,8 @@ nền build; chỗ nào khác kế hoạch gốc thì theo bản rà soát). Thr
 không mở được link thì báo luồng chính để nhận nội dung trong tin giao việc.
 
 Cấu trúc (dựng ở giai đoạn 0, 08/12/2026; `AIchatREVIT.Chat.Core` thêm ở giai đoạn 1, 09/12/2026; `AIchatREVIT.Json`
-và `AIchatREVIT.FakeClaude` thêm ở giai đoạn 2, 09/12/2026; `installer/` thêm ở giai đoạn 6):
+và `AIchatREVIT.FakeClaude` thêm ở giai đoạn 2, 09/12/2026; `installer/` thêm ở giai đoạn 6; `tests/AIchatREVIT.Tests/Gop/`
+thêm ở bước gộp giai đoạn 4, 5, 6):
 
 ```
 src/AIchatREVIT.Addin/      điểm vào add-in, ribbon, đăng ký khung chat, đọc theme Revit (build theo đời Revit)
@@ -43,6 +44,7 @@ tests/                      kiểm thử phần không phụ thuộc Revit (AIch
 .github/workflows/          CI trên Windows
 docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
 src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin)
+tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6)
 ```
 
 ## Điểm chủ dự án đã chốt
@@ -578,7 +580,8 @@ Các giới hạn dưới đây cài trong mã add-in, không dựa vào việc 
 
 Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước test giai đoạn 3 (09/12/2026); chi tiết trong
 `docs/ban-giao/gd0.md`, `docs/ban-giao/gd1.md`, `docs/ban-giao/gd2.md`, `docs/ban-giao/gd3.md`,
-`docs/ban-giao/gd3-test.md`.
+`docs/ban-giao/gd3-test.md`. Cập nhật thêm ở giai đoạn 4, 5, 6 và bước gộp giai đoạn 4, 5, 6 (09/12/2026; chi tiết trong
+`docs/ban-giao/gd4.md`, `gd5.md`, `gd6.md`, các bản `-test.md` và `docs/ban-giao/gop-gd4-gd5-gd6.md`).
 
 - Add-in: build từng đời Revit bằng `-p:RevitVersion` (không dùng `-f`, vì 2025 và 2026 cùng nền nhưng khác gói Revit
   API): `dotnet build src/AIchatREVIT.Addin -c Release -p:RevitVersion=2024` (net48), rồi `2025`, `2026`
@@ -666,6 +669,18 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `SystemProcessLauncher.cs`, cấm bí danh `Process` và P/Invoke mở tiến trình, DllImport chỉ `kernel32` / `shlwapi` /
   `XpsPrint` (mã Skill vẽ khoá System32): thêm P/Invoke mới thì sửa danh sách đó kèm lý do. Mọi ghi / đọc của Skill vẽ
   không đi qua symlink / junction (`SkillFileStore.PassesThroughLink`).
+- Bước gộp giai đoạn 4, 5, 6 (09/12/2026, chi tiết `docs/ban-giao/gop-gd4-gd5-gd6.md`): test chỗ giao nhau ở
+  `tests/AIchatREVIT.Tests/Gop/` (cổng an toàn thật cùng skill dặn "xoá không cần hỏi"; khung chat chưa đồng ý lần chạy
+  đầu thì gọi skill bằng `/` và "Lưu cách vẽ vừa rồi" đều không gửi gì; MCP dựng lại cổng nghe vẫn đủ 13 + 2 lệnh, cùng
+  mã Bearer). Lệnh `list_skills` / `read_skill` ghi vào nhật ký lệnh chung qua `CommandLoggedTools`
+  (`src/AIchatREVIT.Tools.Core/`): chỉ tên lệnh và tham số (mã skill), không ghi nội dung skill; không qua cổng an toàn vì
+  chỉ đọc chữ, không chạm Revit. Tạo PDF của skill chạy trên luồng STA riêng (`XpsPdfRenderer.RenderAsync`), mục Skill vẽ
+  hiện "Đang tạo PDF…" kèm nút Huỷ, quá `SkillLimits.PdfRenderTimeout` thì huỷ và dọn file tạm; không gọi
+  `.Result` / `.Wait()` trên luồng giao diện (`SkillPdfOffUiThreadTests`). `installer/check-package.ps1` đòi mỗi đời có
+  đúng các skill mẫu của `src/AIchatREVIT.Addin/DefaultSkills/` (SKILL.md giống từng byte); `test-installer.ps1` kiểm skill
+  mẫu được cài, được chép lại khi cài đè, bị xoá khi gỡ, và skill `You` / `Admin`, `skills-settings.json`,
+  `first-run.json`, `logs\commands.log` còn nguyên. `build.ps1` chép checklist mới nhất thành `out/HUONG-DAN-THU.md`, kèm
+  `HUONG-DAN-THU-GD4.md`, `HUONG-DAN-THU-GD5.md`, `VIET-SKILL-VE.md` (không vào bộ cài).
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

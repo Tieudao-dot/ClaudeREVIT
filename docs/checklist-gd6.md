@@ -52,8 +52,9 @@ Thấy gì khác "Phải thấy" thì chụp màn hình và ghi lại. Thời gi
 9. **Phải thấy:** trang **Hướng dẫn dùng** (4 bước: mở Revit, tab AIchatREVIT, đăng nhập một lần, gõ yêu cầu). Đọc
    xem có dễ hiểu không, rồi **Tiếp** → **Xong**.
 10. Kiểm file: **Windows + R**, gõ `%AppData%\Autodesk\Revit\Addins\2025`, Enter (thay đời). **Phải thấy:** file
-    `AIchatREVIT.addin` và thư mục `AIchatREVIT` (bên trong 7 file `.dll` bắt đầu bằng `AIchatREVIT.`). Đời không chọn
-    thì không có.
+    `AIchatREVIT.addin` và thư mục `AIchatREVIT` (bên trong các file `.dll` bắt đầu bằng `AIchatREVIT.`). Đời không chọn
+    thì không có. (Bước gộp:) trong `AIchatREVIT\skills\` có **hai thư mục skill mẫu** `luoi-truc-va-tang` và
+    `tuong-bao-va-san`, mỗi thư mục một file `SKILL.md`, ở **mọi đời** đã cài.
 11. **Windows + R**, gõ `%LocalAppData%\Programs\AIchatREVIT`. **Phải thấy:** `unins000.exe`, `unins000.dat`,
     `HuongDan.txt`. Không có gì của AIchatREVIT trong `C:\Program Files`.
 
@@ -90,6 +91,16 @@ Thấy gì khác "Phải thấy" thì chụp màn hình và ghi lại. Thời gi
    việc của khung chat) vẫn còn; trong **Settings → Apps → Installed apps** chỉ có **một** dòng **AIchatREVIT**.
 4. Mở Revit: add-in vẫn chạy, vẫn đã đăng nhập.
 
+Thêm ở bước gộp (bản có giai đoạn 4 và 5):
+
+5. Trước khi cài đè: mở khung chat, bấm **Tôi đã hiểu và đồng ý** ở màn hình giới thiệu (nếu còn hiện), tạo một skill
+   bằng nút **Tạo mới** trong mục **Skill vẽ** (nhãn `You`), tắt một skill mẫu, gõ một yêu cầu bất kỳ để nhật ký lệnh
+   có dòng. Đóng Revit. Rồi mở `%AppData%\Autodesk\Revit\Addins\2025\AIchatREVIT\skills\luoi-truc-va-tang\SKILL.md`
+   bằng Notepad, gõ thêm một dòng bất kỳ, lưu (giả như file skill mẫu bị sửa nhầm).
+6. Cài đè. **Phải thấy:** mở lại file `SKILL.md` skill mẫu ở trên: **dòng vừa gõ đã mất** (bộ cài chép lại bản gốc);
+   mở Revit, khung chat **không** hiện lại màn hình giới thiệu; skill `You` vừa tạo vẫn còn; skill mẫu đã tắt vẫn tắt;
+   `%LocalAppData%\AIchatREVIT\logs\commands.log` vẫn còn các dòng cũ.
+
 ## Bước 7. Gỡ cài đặt
 
 1. Đóng Revit. **Settings → Apps → Installed apps** (Windows 10: **Apps & features**), tìm **AIchatREVIT** → **Uninstall**.
@@ -97,7 +108,10 @@ Thấy gì khác "Phải thấy" thì chụp màn hình và ghi lại. Thời gi
    add-in bị xóa…". Bấm **Có**. Cuối cùng "Đã gỡ xong AIchatREVIT khỏi máy."
 3. **Phải thấy:** trong `%AppData%\Autodesk\Revit\Addins\<đời>` không còn `AIchatREVIT.addin` và các file `.dll`;
    `%LocalAppData%\Programs\AIchatREVIT` không còn; file `SKILL.md` ở bước 6 **vẫn còn**; Claude Code vẫn chạy (mở
-   PowerShell gõ `claude --version` thấy số phiên bản).
+   PowerShell gõ `claude --version` thấy số phiên bản). (Bước gộp:) thư mục skill mẫu
+   `…\Addins\<đời>\AIchatREVIT\skills` **không còn**; `%AppData%\AIchatREVIT\skills\` (skill `You`),
+   `%AppData%\AIchatREVIT\skills-settings.json`, `%LocalAppData%\AIchatREVIT\settings\first-run.json` và
+   `%LocalAppData%\AIchatREVIT\logs\` **vẫn còn**.
 4. Mở Revit: **không còn** tab AIchatREVIT, **không** có hộp báo lỗi nạp add-in.
 5. Thử gỡ khi Revit đang mở (cài lại trước): **phải thấy** hộp "Revit đang mở nên chưa gỡ được…" có **Thử lại** /
    **Hủy**.
@@ -105,13 +119,16 @@ Thấy gì khác "Phải thấy" thì chụp màn hình và ghi lại. Thời gi
 ## Bước 8. Cài lại
 
 1. Chạy file cài lần nữa, cài một đời. **Phải thấy:** cài được như bước 2; mở Revit thấy tab AIchatREVIT; vẫn đã đăng
-   nhập (đăng nhập là của Claude Code, gỡ add-in không làm mất).
+   nhập (đăng nhập là của Claude Code, gỡ add-in không làm mất). (Bước gộp:) không hiện lại màn hình giới thiệu; mục
+   **Skill vẽ** có lại hai skill mẫu và skill `You` của bước 6.
 
 ## Bước 9 (khi bộ cài đã gộp với giai đoạn 3–5). Vẽ được sau một lần đăng nhập
 
 Chỉ làm với file cài của nhánh gộp (`rvt/gop-gd4-gd5-gd6` hoặc mới hơn). Cài trên máy chỉ có Revit (và Claude Code), mở
 một dự án mới từ template mặc định, đăng nhập một lần, gõ `Vẽ lưới trục 3 x 3, bước 6 m`. **Phải thấy:** Revit vẽ
-lưới trục; mục **Skill vẽ** có các skill mẫu đi kèm bộ cài.
+lưới trục; mục **Skill vẽ** có các skill mẫu đi kèm bộ cài. Máy chưa từng dùng AIchatREVIT: lần mở khung chat đầu
+tiên **phải thấy** màn hình giới thiệu phủ cả khung chat (kể cả mục Skill vẽ, không bấm được gì bên dưới); bấm **Tôi đã
+hiểu và đồng ý** rồi mới gửi được tin nhắn.
 
 ## Cài im lặng (cho người quản trị nhiều máy, không bắt buộc thử)
 

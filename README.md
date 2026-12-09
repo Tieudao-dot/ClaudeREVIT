@@ -29,6 +29,13 @@ thử tay: [`docs/checklist-gd5.md`](docs/checklist-gd5.md). Chưa thử trên R
 đầy đủ, không đi theo symlink / junction, xuất thư mục hỏi trước khi ghi đè, bảng mã, gói Admin dùng SHA-256…; thử làm hỏng
 mã 12 điểm).
 
+**Bước gộp giai đoạn 4, 5, 6 (nhánh `rvt/gop-gd4-gd5-gd6`):** gộp an toàn (giai đoạn 4), Skill vẽ (giai đoạn 5) và bộ
+cài (giai đoạn 6) vào một nhánh; kiểm chỗ giao nhau bằng test tự động (`tests/AIchatREVIT.Tests/Gop/`): skill dặn "xoá
+không cần hỏi" không nới được việc hỏi lại; chưa đồng ý màn hình lần chạy đầu thì gọi skill hay "Lưu cách vẽ vừa rồi"
+đều không gửi gì; MCP dựng lại cổng nghe vẫn đủ 13 + 2 lệnh. Lệnh skill ghi vào nhật ký lệnh (chỉ tên skill). Tạo PDF
+của skill không còn làm đứng khung chat: chạy nền, có nút Huỷ. Bộ cài kiểm skill mẫu có ở mọi đời và giữ nguyên dữ liệu
+của khách khi cài đè / gỡ. Bàn giao: [`docs/ban-giao/gop-gd4-gd5-gd6.md`](docs/ban-giao/gop-gd4-gd5-gd6.md).
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
@@ -125,6 +132,10 @@ quyền admin**. Nhánh `rvt/gd6-bo-cai`, bàn giao [`docs/ban-giao/gd6.md`](doc
   chứa và không tự tải Claude Code. Revit đang mở thì hỏi khách đóng Revit, không tự đóng.
 - Gỡ cài đặt (Settings → Apps) chỉ xoá file bộ cài đã chép; không đụng Claude Code, skill người dùng tự thêm, dữ liệu
   trong `%LocalAppData%\AIchatREVIT\`. Cài đè cũng vậy.
+- Skill mẫu (nhãn `Default`) đi theo bản build trong `out/Revit<đời>/AIchatREVIT/skills/` và được cài vào cạnh file
+  add-in; cài đè chép lại bản gốc, gỡ thì xoá. Skill `You` (`%AppData%\AIchatREVIT\skills\`), `Admin`
+  (`skills-admin\`), `skills-settings.json`, câu trả lời màn hình lần chạy đầu và nhật ký lệnh không bao giờ bị đụng
+  (bước gộp giai đoạn 4, 5, 6 kiểm bằng `check-package.ps1` và kịch bản thử cài trên CI).
 - Build: `./build.ps1` (bước 5) kiểm file cấm và kiểm dll mỗi đời đúng nền bằng `installer/check-package.ps1` rồi gọi `ISCC.exe` nếu máy có Inno
   Setup 6; file ra ở `out/installer/`. Số phiên bản lấy từ `<Version>` trong `Directory.Build.props`. Máy không có
   Inno Setup (Linux, Mac) thì bước này được bỏ qua.
