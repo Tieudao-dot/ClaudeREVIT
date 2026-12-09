@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using AIchatREVIT.Json;
 using AIchatREVIT.Tools.Core;
 using Xunit;
@@ -43,11 +45,11 @@ namespace AIchatREVIT.Tests.Tools.Nc0
                 string name = JsonParser.Parse(before[i])["name"].AsString!;
                 if (name == ToolNames.ListTypes)
                 {
-                    Assert.Equal(ExpectedListTypesNow(before[i]), now[i]);
+                    Assert.Equal(SameNumberText(ExpectedListTypesNow(before[i])), SameNumberText(now[i]));
                 }
                 else
                 {
-                    Assert.Equal(before[i], now[i]);
+                    Assert.Equal(SameNumberText(before[i]), SameNumberText(now[i]));
                 }
             }
         }
@@ -96,6 +98,15 @@ namespace AIchatREVIT.Tests.Tools.Nc0
             Assert.Equal(1, Occurrences(before, oldEnum));
             return before.Replace(oldDescription, newDescription).Replace(oldEnum, newEnum);
         }
+
+        /// <summary>
+        /// Ảnh chụp lấy trên net10.0. Số mũ lớn (vd trần id <c>4.611686018427388E+18</c>) net48 in thêm chữ số
+        /// (<c>4.6116860184273879E+18</c>) cho cùng một giá trị, từ trước N0. Đọc lại các số dạng mũ rồi in bằng nền đang chạy
+        /// để so cùng giá trị; mọi ký tự khác vẫn so nguyên văn.
+        /// </summary>
+        private static string SameNumberText(string json) =>
+            Regex.Replace(json, @"(?<![\w.])-?\d+(\.\d+)?[eE][+-]?\d+(?![\w.])",
+                m => double.Parse(m.Value, CultureInfo.InvariantCulture).ToString("R", CultureInfo.InvariantCulture));
 
         private static int Occurrences(string text, string part)
         {

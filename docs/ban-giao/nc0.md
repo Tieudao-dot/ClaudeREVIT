@@ -17,7 +17,12 @@ Việc: làm đúng mục 3.4, 3.5 và phần N0 của `docs/nang-cap/ke-hoach.m
 
 ### CI
 
-Chờ kết quả (cập nhật sau lần chạy).
+- Lần 1, run `48291128346` trên `be5b8d3`: **đỏ**, một test trên net48
+  (`ToolListSnapshotTests.ToolsList_IsTheSameAsBeforeNc0_ExceptTheNewListTypesKinds`); net8.0, net10.0 1143/1143. Lý do:
+  ảnh chụp lấy trên net10.0, mà net48 in số mũ lớn với nhiều chữ số hơn cho cùng giá trị (`4.611686018427388E+18` so với
+  `4.6116860184273879E+18`, trần id của schema, có từ trước N0: `JsonValue.From(double)` dùng `"R"`). Sửa test: đọc lại số
+  dạng mũ rồi in bằng nền đang chạy trước khi so; mọi ký tự khác vẫn so nguyên văn. Không đổi mã add-in.
+- Lần 2: chờ kết quả.
 
 ## Đã làm
 
