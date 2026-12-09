@@ -29,7 +29,7 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | 10 | Test giai đoạn 5 | `rvt/gd5-test` | `d492d8c` (tip `rvt/gd5-skill-ve`) | `1fb89f3` (mã: `b9508b1`) | 4 đời đạt, 0 cảnh báo | 843/843 (net10.0) | **xanh**, lần chạy `48253318487` trên `b9508b1`: net8.0 và net10.0 843/843, net48 841/841 (2 test về lối tắt symlink cần hàm chỉ có từ .NET 6); một lần đỏ trước đó `48252542315` (dùng 2 / 3 lượt sửa); thăm dò PDF đạt cả ba nền | **Xong** 09/12 07:45 UTC (chạy 48 phút). Bàn giao `docs/ban-giao/gd5-test.md`. Tìm 16 lỗi, sửa 15. **Còn 1 lỗi chưa sửa:** tạo PDF chạy trên luồng giao diện, Revit có thể đứng tới 60 giây nếu máy in treo (giao bước gộp 12b sửa). Phần "skill không vượt giới hạn giai đoạn 4" để bước 12b kiểm. Chưa chạy trên Revit thật, chưa thử Word / PDF trên Windows thật |
 | 11 | Giai đoạn 6: bộ cài một file | `rvt/gd6-bo-cai` | `origin/rvt/gd2-test` | — | — | — | — | **Chuyển sang luồng bộ cài** (phiên cloud `gd6-bo-cai`), theo nhánh quy tắc `3db7d97`. Tiến độ ở `docs/ban-giao/gd6.md` trên nhánh đó |
 | 12 | Test giai đoạn 6 | `rvt/gd6-test` | `0a64c41` | `9868581` (mã: `49895cf`), theo bàn giao của luồng bộ cài | — | — | theo bàn giao của luồng bộ cài: xanh, lần chạy `48225540719` | **Luồng bộ cài làm, đã xong** (`docs/ban-giao/gd6-test.md` ghi "Trạng thái: xong", 09/12 04:11 UTC). Luồng điều phối chuỗi chưa tự kiểm lại; bước gộp 12b kiểm. Nhánh này mới gộp quy tắc tới `3db7d97`, chưa có phần nhãn skill của `46ce925` |
-| 12b | Gộp giai đoạn 4, 5, 6 | `rvt/gop-gd4-gd5-gd6` | `5ea5202` (`rvt/gd4-test`) + bảng tiến độ của `rvt/gd3-test`; agent gộp thêm `1fb89f3` (`rvt/gd5-test`) và `9868581` (`rvt/gd6-test`) | đang làm | | | | Thêm theo nhánh quy tắc `3db7d97`. Chờ đủ ba nhánh; luồng bộ cài chưa xong thì kiểm lại mỗi 15 phút, quá 6 giờ thì `CHUOI DỪNG` |
+| 12b | Gộp giai đoạn 4, 5, 6 | `rvt/gop-gd4-gd5-gd6` | `5ea5202` (`rvt/gd4-test`) + bảng tiến độ của `rvt/gd3-test`; gộp thêm `1fb89f3` (`rvt/gd5-test`) và `9868581` (`rvt/gd6-test`) | xong | `0233c90` (mã `45d0043`) | bốn đời đạt | 1025/1025 (net48 1023) | CI xanh `48266789627` sau 1 lượt sửa; bộ cài 203 điểm ok, 0 FAIL; PDF probe `exit=0` ba nền. Tìm 7 lỗi, sửa 7 (gồm lỗi 16 PDF khỏi luồng giao diện). Sáu điểm giao nhau đạt, có test trong `tests/AIchatREVIT.Tests/Gop/`. Bàn giao `docs/ban-giao/gop-gd4-gd5-gd6.md` |
 | 13 | Giai đoạn 7: kiểm thử nghiệm thu | `rvt/gd7-kiem-thu` | tip `rvt/gop-gd4-gd5-gd6` | | | | | |
 | 14 | Test giai đoạn 7 | `rvt/gd7-test` | | | | | | |
 | 15 | Test tổng thể và sửa một lượt | `rvt/test-tong` | | | | | | |
@@ -201,6 +201,18 @@ ngay từ đầu (`4d3d160`). Luồng điều phối chỉ đọc được lời
   xong.
 - Lần đẩy đầu của một nhánh mới luôn kích CI dù chỉ sửa tài liệu (đã thấy ở `52bcd3f`). Để đỡ tốn phút CI, luồng
   điều phối chỉ tạo nhánh trên máy; agent con đẩy nhánh lần đầu cùng với commit mã.
+
+- 09/12 07:45–09:12 UTC, bước 12b (gộp): agent dừng ~40 phút vì hết hạn mức 5 giờ lúc chờ CI, luồng điều phối cho
+  làm tiếp lúc 09:00. Báo `GOP XONG` tại `0233c90`. Luồng điều phối đã kiểm: nhánh trên GitHub trùng commit báo, thư
+  mục sạch; `gd4-test`, `gd5-test`, `gd6-test` và quy tắc `46ce925` là tổ tiên (nhánh quy tắc sau đó thêm `c5b0e35`,
+  chỉ sửa danh bạ, gộp ở bước 13); `0233c90` chỉ khác `45d0043` ở hai file tài liệu; CI `48266789627` trên `45d0043`
+  xanh mọi bước, log ghi net48 1023/1023, net8.0 1025/1025, net10.0 1025/1025, PDF probe `exit=0` ba nền; 19 commit
+  đều của `Tieudao-dot` (email noreply), đủ 19 dòng ghi công, không có tên model; không thêm file nhị phân, gói NuGet
+  hay test bị bỏ qua; `docs/ke-hoach-trien-khai.md` giống bản quy tắc; `CLAUDE.md` chỉ khác ở khối "Cấu trúc" và mục
+  "Build và test".
+- Còn mở chuyển sang giai đoạn 7 và test tổng thể: test symlink không chạy trên net48; `set_parameter` đổi cao độ tầng
+  chỉ đếm 1 phần tử; chia việc thành nhiều lần dưới 50 phần tử không cộng dồn; lời văn mới chờ duyệt (4 câu PDF trong
+  `SkillTexts`, câu thêm vào `HuongDan.txt`); chưa chạy trên Revit thật, Claude Code thật, Word / PDF trên Windows thật.
 
 ## Việc còn lại sau chuỗi (ghi dần)
 
