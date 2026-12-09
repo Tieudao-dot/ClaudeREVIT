@@ -405,6 +405,10 @@ namespace AIchatREVIT.Tests
             }
 
             Assert.DoesNotContain("continue-on-error", test);
+            // Liệt kê DLL theo từng đời: Get-ChildItem với ký tự đại diện ở thư mục giữa kèm -Filter không trả file nào
+            // trên Windows (lần chạy CI đầu của N9), làm phần kiểm "chưa ký" qua mà không kiểm gì.
+            Assert.DoesNotContain("out/Revit*/", test);
+            Assert.Contains("if ($dlls.Count -lt 1) { throw", test);
 
             // Không có bước phát hành; các bước thử cài giữ nguyên.
             foreach (string forbidden in new[] { "gh release", "action-gh-release", "create-release", "softprops", "release:", "tags:" })

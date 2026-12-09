@@ -245,12 +245,23 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $setup = @(Get-ChildItem -Path 'out/installer' -Filter 'AIchatREVIT-Setup-*.exe')
           if ($setup.Count -ne 1) { throw "expected one installer in out/installer, found $($setup.Count)" }
+          # File cài và mọi AIchatREVIT*.dll của bốn đời (đường dẫn từng đời, không dùng ký tự đại diện ở thư mục giữa).
+          function Get-FilesToCheck {
+            $list = @($setup[0].FullName)
+            foreach ($version in @('2024', '2025', '2026', '2027')) {
+              $dlls = @(Get-ChildItem -LiteralPath "out/Revit$version/AIchatREVIT" -File -Filter 'AIchatREVIT*.dll' | ForEach-Object { $_.FullName })
+              if ($dlls.Count -lt 1) { throw "no AIchatREVIT*.dll in out/Revit$version/AIchatREVIT" }
+              $list += $dlls
+            }
+            return $list
+          }
           if ($env:SIGN_SECRET_SET -ne 'true') {
-            foreach ($file in @($setup[0].FullName) + @(Get-ChildItem -Path 'out/Revit*/AIchatREVIT' -Filter 'AIchatREVIT*.dll' | ForEach-Object { $_.FullName })) {
+            $checked = @(Get-FilesToCheck)
+            foreach ($file in $checked) {
               $status = (Get-AuthenticodeSignature -LiteralPath $file).Status
               if ("$status" -ne 'NotSigned') { throw "no secret, yet $file has a signature ($status)" }
             }
-            Write-Host '== SIGNTEST no secret: installer and DLLs are not signed (skipped cleanly)'
+            Write-Host "== SIGNTEST no secret: installer and DLLs are not signed (skipped cleanly): $($checked.Count) files"
           }
 
           $work = Join-Path $env:RUNNER_TEMP ('aichat-signtest-' + [guid]::NewGuid().ToString('N'))
@@ -272,8 +283,7 @@ jobs:
             $text = [System.IO.File]::ReadAllText($log)
             if ($text.Contains($password)) { throw 'the build log contains the certificate password' }
             if (-not $text.Contains('SIGNED: ')) { throw 'build.ps1 did not report a signed installer' }
-            $files = @($setup[0].FullName) + @(Get-ChildItem -Path 'out/Revit*/AIchatREVIT' -Filter 'AIchatREVIT*.dll' | ForEach-Object { $_.FullName })
-            if ($files.Count -lt 5) { throw "too few files to check: $($files.Count)" }
+            $files = @(Get-FilesToCheck)
             foreach ($file in $files) {
               $signature = Get-AuthenticodeSignature -LiteralPath $file
               if ($null -eq $signature.SignerCertificate -or $signature.SignerCertificate.Thumbprint -ne $cert.Thumbprint) {

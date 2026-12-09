@@ -115,6 +115,7 @@ $output = & $signtool @arguments 2>&1
 $code = $LASTEXITCODE
 foreach ($line in @($output)) {
     $text = "$line"
+    if ($text.Trim().Length -eq 0) { continue }
     if ($env:AICHAT_SIGN_PFX_PASSWORD) { $text = $text.Replace($env:AICHAT_SIGN_PFX_PASSWORD, '***') }
     Write-Host "   $text"
 }
