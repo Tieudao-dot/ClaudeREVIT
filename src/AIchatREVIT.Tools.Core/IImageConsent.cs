@@ -111,6 +111,9 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Khoá trong file cài đặt: <c>false</c> = tắt hẳn.</summary>
         public const string AllowKey = "allow_view_images";
 
+        /// <summary>Cỡ lớn nhất của file công tắc được đọc (số kỹ thuật; file thật dài khoảng 30 ký tự).</summary>
+        private const int SettingsMaxBytes = 4096;
+
         private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
         private readonly object _sync = new object();
         private readonly IImageConsent? _consent;
@@ -268,12 +271,13 @@ namespace AIchatREVIT.Tools.Core
         {
             try
             {
-                if (!File.Exists(SettingsFile))
+                if (!File.Exists(SettingsFile) || new FileInfo(SettingsFile).Length > SettingsMaxBytes)
                 {
+                    // Không có, hoặc to bất thường (hỏng): coi như chưa tắt, không đọc cả file vào bộ nhớ (bước test N6).
                     return false;
                 }
 
-                JsonValue json = JsonParser.Parse(File.ReadAllText(SettingsFile, Utf8), 4096);
+                JsonValue json = JsonParser.Parse(File.ReadAllText(SettingsFile, Utf8), SettingsMaxBytes);
                 return json[AllowKey].AsBoolean == false;
             }
             catch (Exception)
@@ -287,7 +291,14 @@ namespace AIchatREVIT.Tools.Core
         {
             try
             {
-                Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)!);
+                string folder = Path.GetDirectoryName(SettingsFile)!;
+                Directory.CreateDirectory(folder);
+                if (ViewImageTools.IsLink(folder) || ViewImageTools.IsLink(SettingsFile))
+                {
+                    // Thư mục settings\ hay chính file công tắc là lối tắt: không ghi xuyên qua nó (bước test N6). Vẫn tắt trong phiên này.
+                    return;
+                }
+
                 string text = JsonValue.NewObject().Add(AllowKey, false).ToJson();
                 File.WriteAllText(SettingsFile, text, Utf8);
             }
