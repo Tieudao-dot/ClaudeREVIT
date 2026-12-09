@@ -22,6 +22,11 @@ gửi link web app và khóa công khai để điền vào add-in (mục 8) → 
 *Bổ sung 09/12/2026 (bước phần B, C):* mục 3 có thêm cách dán **một file** (nhanh hơn, ít sai hơn chín file); mục 8 ghi
 chỗ điền trong add-in; mục 9.4 thử nhanh từ khung chat; mục 15 các chỗ dễ sai; mục 16 các việc không bao giờ làm.
 
+*Bổ sung 09/12/2026 (phần D, skill `Admin` gán theo máy):* hai trang mới **Skill** và **Gán skill** (mục 10.4), cách gán,
+sửa, ẩn, xóa skill cho một máy (mục 11.8), menu **Kiểm tra trang Skill**, giới hạn (mục 11.7). Mã máy chủ thêm file
+`Skill.js` (mười file); đã dựng máy chủ từ trước thì dán đè `MayChu.js` mới theo mục 13.5 rồi chạy lại **Kiểm tra máy chủ**
+một lần để có hai trang mới.
+
 ## 1. Bật xác minh 2 bước cho tài khoản Google
 
 Tài khoản này là chìa khóa của cả hệ thống: ai vào được tài khoản là mở khóa được mọi máy. Vào
@@ -53,13 +58,13 @@ Có hai cách dán mã; chọn **một** cách, không làm cả hai (trùng tê
    `server/apps-script/mot-file/MayChu.js`. Bấm nút **Copy raw file** (biểu tượng hai tờ giấy chồng nhau, góc trên phải
    khung mã). Phải thấy chữ "Copied!".
 4. Quay lại trình sửa Apps Script, bấm vào file `MayChu`, Cmd+V. Dòng đầu phải là `/**`, gần dòng 2 có chữ `BẢN GỘP MỘT
-   FILE`; cuộn xuống cuối phải thấy hàm `doGet` hoặc `onOpen` (khoảng 2.200 dòng).
+   FILE`; cuộn xuống cuối phải thấy hàm `doGet` hoặc `onOpen` (khoảng 2.900 dòng).
 5. Làm tiếp bước 5, 6 bên dưới (file `appsscript.json`, Lưu).
 
-File `MayChu.js` do tớ sinh tự động từ chín file ở `server/apps-script/src/`, nội dung y hệt (test kiểm điều này). Khi
+File `MayChu.js` do tớ sinh tự động từ mười file ở `server/apps-script/src/`, nội dung y hệt (test kiểm điều này). Khi
 có mã máy chủ mới (mục 13.5), chỉ cần dán đè lại một file này.
 
-### 3.2. Cách chín file (giữ để đối chiếu)
+### 3.2. Cách mười file (giữ để đối chiếu)
 
 3. Có sẵn file `Mã.gs` (hoặc `Code.gs`): xóa toàn bộ chữ trong file, rồi đổi tên file thành `CauHinh` (bấm dấu ba chấm
    cạnh tên file ▸ Đổi tên).
@@ -77,6 +82,7 @@ có mã máy chủ mới (mục 13.5), chỉ cần dán đè lại một file n�
    | `PhienBan` | `server/apps-script/src/PhienBan.js` |
    | `WebApp` | `server/apps-script/src/WebApp.js` |
    | `ChayTay` | `server/apps-script/src/ChayTay.js` |
+   | `Skill` | `server/apps-script/src/Skill.js` |
 
 5. File cấu hình: bấm **Cài đặt dự án** (bánh răng bên trái), tích **Hiển thị tệp kê khai "appsscript.json" trong trình
    chỉnh sửa**. Quay lại **Trình chỉnh sửa** (dấu `< >`), mở `appsscript.json`, thay toàn bộ bằng chữ của
@@ -86,9 +92,9 @@ có mã máy chủ mới (mục 13.5), chỉ cần dán đè lại một file n�
 Chỉ dán `mot-file/MayChu.js` (cách 3.1) hoặc thư mục `src/` (cách 3.2). Thư mục `server/apps-script/test/` là test của
 tớ, không dán.
 
-Bước 5, 6 ở trên áp dụng cho cả hai cách. Xong, trình sửa có `MayChu.gs` (hoặc chín file) và `appsscript.json`.
+Bước 5, 6 ở trên áp dụng cho cả hai cách. Xong, trình sửa có `MayChu.gs` (hoặc mười file) và `appsscript.json`.
 
-**[Hình 2: trình sửa Apps Script có file MayChu (hoặc đủ 9 file) và appsscript.json, hình do chủ dự án chụp khi làm lần đầu]**
+**[Hình 2: trình sửa Apps Script có file MayChu (hoặc đủ 10 file) và appsscript.json, hình do chủ dự án chụp khi làm lần đầu]**
 
 ## 4. Tạo cặp khóa trên máy Mac
 
@@ -389,6 +395,54 @@ Một máy hiện hai dòng (vd cậu chép dòng): máy chủ dùng dòng trên
 - **Phiên bản**: máy chủ ghi mỗi bản mới đọc được từ latest.json; cậu tự thêm dòng được. Danh sách ở cột A là gợi ý
   cho ô Cập nhật lên bản.
 
+### 10.4. Trang Skill và Gán skill (phần D)
+
+Skill `Admin` là bài hướng dẫn vẽ cậu soạn một lần rồi gán cho từng máy. Khách thấy skill đó trong mục **Skill vẽ** của
+khung chat với nhãn `Admin`, kèm thẻ "Admin vừa thêm skill"; khách phải bấm **Xem** đọc nội dung rồi mới bật được. Chỉ
+khi khách đã bật, Claude mới đọc được skill. Skill chỉ là chữ: không chạy được gì, không nới được giới hạn an toàn nào
+của add-in (xác nhận trước khi xóa, ngưỡng số phần tử…).
+
+**Trang Skill**: mỗi skill một dòng.
+
+| Cột | Ai ghi | Ý nghĩa |
+| --- | --- | --- |
+| Tên | **cậu** | tên skill: chữ thường không dấu, số, gạch nối ở giữa, tối đa 64 ký tự (vd `nha-pho-5-tang`) |
+| Phiên bản | máy chủ | số tăng mỗi lần cậu sửa ô Nội dung (để cậu biết máy đã nhận bản nào) |
+| Nội dung SKILL.md | **cậu** | cả bài, dạng dưới đây, tối đa 40.000 ký tự |
+| Ghi chú | máy chủ | `OK (12 KB)` hoặc `LỖI: …` (lý do); skill lỗi không được gửi xuống máy nào |
+
+Ô Nội dung phải có phần đầu như sau (dòng `name:` trùng cột Tên; dòng `description:` một dòng, nói skill dùng khi nào,
+tối đa 1.024 ký tự), rồi một dòng trống và bài hướng dẫn:
+
+```
+---
+name: nha-pho-5-tang
+description: Dùng khi vẽ nhà phố 5 tầng theo chuẩn của văn phòng.
+---
+
+Tường ngoài 220 mm, tường trong 110 mm. Mỗi tầng cao 3.300 mm…
+```
+
+Mẹo: trong ô Sheet, xuống dòng bằng **Cmd+Enter** (Mac) hoặc **Ctrl+Enter** (Windows). Soạn trong Word / Ghi chú rồi dán
+vào ô cũng được. Không dán link tải, mật khẩu, key hay khóa vào ô Nội dung: khách đọc được hết.
+
+**Trang Gán skill**: mỗi dòng gán một skill cho một máy.
+
+| Cột | Ai ghi | Ý nghĩa |
+| --- | --- | --- |
+| Mã máy | **cậu** | chép từ trang Thiết bị (`RVT-XXXX-XXXX-XXXX`) |
+| Tên skill | **cậu** | chọn từ danh sách (lấy từ cột Tên của trang Skill) |
+| Hành động | **cậu** | **Thêm** (trống cũng là Thêm), **Ẩn**, **Xóa** |
+| Ghi chú | máy chủ | `LỖI: …` khi dòng sai; `Không gửi: …` khi máy đã đủ giới hạn; trống = ổn |
+
+- Cùng một máy và một skill có nhiều dòng: **dòng dưới cùng thắng** (muốn đổi thì thêm dòng mới ở dưới hoặc sửa dòng cũ).
+- **Ẩn**: skill biến khỏi khung chat của máy đó, file vẫn giữ trên máy; chọn lại Thêm là hiện lại ngay, không phải tải lại.
+- **Xóa** (hoặc xóa dòng gán, hoặc xóa skill ở trang Skill): máy xóa skill ở lần hỏi kế tiếp. Gán lại sau đó thì khách
+  phải xem lại trước khi bật.
+- Chỉ máy **Active** nhận skill. Máy bị khóa (Disabled) hay chưa duyệt: không nhận gì và không nạp skill `Admin` nào.
+
+**[Hình 8: trang Skill và Gán skill có một skill thử gán cho một máy, hình do chủ dự án chụp khi làm lần đầu]**
+
 ## 11. Việc hằng ngày
 
 ### 11.1. Duyệt máy mới
@@ -437,6 +491,25 @@ mới: sửa chữ trong ô. Tin chỉ là chữ: không chèn được link b�
 Email xin kích hoạt: tối đa 10 email mỗi giờ, 40 mỗi ngày, mỗi máy một email mỗi 30 phút; quá thì máy vẫn vào Sheet,
 chỉ không có email (Nhật ký ghi lại). Tối đa 30 máy mới mỗi giờ. Mỗi máy nhập key tối đa 10 lần mỗi giờ (gõ sai dạng không tính); quá thì khách phải chờ
 giờ sau, kể cả khi lần sau gõ đúng.
+
+Skill `Admin` (mục 11.8): mỗi máy tối đa 20 skill (kể cả skill Ẩn), mỗi skill tối đa 40.000 ký tự, tổng các skill của một
+máy tối đa 400 KB (chữ không dấu 1 byte, chữ có dấu 2–3 byte: khoảng mười skill dài nhất bằng chữ không dấu, hoặc ba
+skill dài nhất toàn chữ có dấu). Quá giới hạn thì máy chủ gửi các skill gán trước, skill gán sau ghi "Không gửi: …" ở cột
+Ghi chú. Ba số này là cột "Đề xuất" cậu đã duyệt 09/12/2026 (mục 6 #17–19 của `ke-hoach.md`).
+
+### 11.8. Gán skill cho một máy
+
+1. Trang **Skill**: thêm dòng, gõ Tên, dán Nội dung. Cột Ghi chú phải ra `OK (… KB)`; ra `LỖI: …` thì sửa theo lý do.
+2. Trang **Gán skill**: thêm dòng, dán Mã máy, chọn Tên skill, Hành động **Thêm**. Ghi chú trống là được.
+3. Máy nhận skill ở lần hỏi kế tiếp (khách bấm "Kiểm tra lại", đợi tối đa 60 phút, hoặc mở lại Revit). Khách thấy thẻ
+   "Admin vừa thêm skill", bấm **Xem**, đọc rồi bật.
+4. Sửa skill: sửa ô Nội dung; Phiên bản tự tăng; mọi máy được gán nhận bản mới ở lần hỏi kế tiếp, và khách phải xem lại
+   bản mới trước khi bật lại.
+5. Menu **AIchatREVIT ▸ Kiểm tra trang Skill**: kiểm lại cả hai trang (ghi lại cột Ghi chú), báo số skill dùng được và số
+   dòng lỗi. Chạy sau khi dán nhiều dòng một lúc.
+
+Khách sửa một skill `Admin` trong khung chat rồi lưu thì được một skill `You` mới của riêng khách; bản `Admin` của cậu
+không đổi và tự tắt trên máy đó.
 
 ## 12. Trước khi phát hành (cậu làm hoặc cho phép rõ)
 
@@ -515,7 +588,7 @@ Trước khi phát hành rộng, hỏi người hiểu luật về dữ liệu c
 
 | Chỗ | Dấu hiệu | Cách sửa |
 | --- | --- | --- |
-| Dán cả `MayChu.js` lẫn chín file `src/` | Lưu báo trùng tên hàm (`... has already been declared`) | Giữ một cách: xóa chín file, hoặc xóa `MayChu` |
+| Dán cả `MayChu.js` lẫn mười file `src/` | Lưu báo trùng tên hàm (`... has already been declared`) | Giữ một cách: xóa chín file, hoặc xóa `MayChu` |
 | Chép thiếu một đoạn mã | Lưu báo lỗi cú pháp ở cuối file | Xóa hết chữ trong file, chép lại bằng nút Copy raw file |
 | Tên thuộc tính gõ sai (`Khoa_Rieng_RSA`, có dấu cách) | Kiểm tra máy chủ báo LỖI thiếu thuộc tính | Xóa thuộc tính sai, thêm lại đúng tên mục 5 |
 | Dán khóa công khai vào `KHOA_RIENG_RSA` | Kiểm tra máy chủ báo khóa riêng không ký được | Dán lại từ bản cất khóa riêng (mục 5 bước 3) |
@@ -526,6 +599,11 @@ Trước khi phát hành rộng, hỏi người hiểu luật về dữ liệu c
 | Đổi chữ tiêu đề cột trên trang Thiết bị | Máy chủ không tìm thấy cột, Nhật ký ghi lỗi | Đổi lại đúng chữ mục 10.1, hoặc chạy `dungSheet` để thêm cột thiếu |
 | Đồng hồ máy khách sai nhiều | Khung chat báo "đồng hồ máy đang chậm" | Khách chỉnh giờ Windows tự động theo mạng, rồi bấm Kiểm tra lại |
 | Chạy `rm khoa-rieng.pem` trước khi có bản cất | Không còn khóa riêng ngoài Apps Script | Mục 13.3 ("Mất") |
+| Cập nhật mã máy chủ nhưng chưa chạy lại Kiểm tra máy chủ | Không thấy trang Skill, Gán skill | Chạy **Kiểm tra máy chủ** một lần (tự dựng hai trang) |
+| Dòng `name:` khác cột Tên, thiếu `description:`, quên dòng `---` | Ghi chú trang Skill ghi `LỖI: …`; máy không nhận skill | Sửa đúng mẫu ở mục 10.4 |
+| Gõ tên skill có dấu, chữ hoa, dấu cách (`Nhà phố`) | Ghi chú ghi `LỖI: Tên chỉ được…` | Dùng `nha-pho` (chữ thường không dấu, gạch nối) |
+| Gõ Hành động khác Thêm / Ẩn / Xóa | Ghi chú trang Gán skill ghi `LỖI: Hành động…` | Chọn từ danh sách |
+| Khách không thấy skill dù đã gán | Máy chưa Active, hoặc Ghi chú ghi "Không gửi: …" | Duyệt máy; bớt skill hoặc rút gọn nội dung (mục 11.7) |
 
 ## 16. Không bao giờ làm
 
@@ -536,6 +614,8 @@ Trước khi phát hành rộng, hỏi người hiểu luật về dữ liệu c
 - Không đổi "Thực thi dưới dạng" sang người khác, không đổi "Người có quyền truy cập" sang loại cần đăng nhập.
 - Không bấm "Triển khai mới" khi chỉ cập nhật mã (mục 13.5): link đổi, máy khách mất máy chủ.
 - Không xóa thuộc tính `ID_BANG_TINH`, không sửa chữ tiêu đề cột.
+- Không dán khóa, key, mật khẩu, email hay link tải vào ô Nội dung của trang Skill: khách đọc được và Claude đọc được
+  (khi khách bật).
 - Không dán link web app, mã máy chủ hay khóa công khai vào file cấu hình cạnh add-in trên máy khách: add-in chỉ tin giá
   trị build sẵn.
 - Không tắt xác minh 2 bước của tài khoản Google này.

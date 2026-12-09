@@ -72,6 +72,45 @@ phần A khoảng 15 phút, phần B khoảng 30 phút.
      nhất: chưa gửi lần nào". Bấm "Tôi đồng ý", chờ khoảng 1 phút, mở lại Giới thiệu. Phải thấy: có giờ gửi và dòng dữ liệu.
    - **Máy chủ chậm:** khi đang có mạng, bấm **Kiểm tra lại** trên thẻ; khung chat không bao giờ đứng quá khoảng 15 giây.
 
+## Phần D. Skill `Admin` gán theo máy (bước 17b, cần bản đã nối máy chủ như phần B)
+
+Thời gian khoảng 20 phút. Trước khi thử: dán đè `MayChu.js` mới theo mục 13.5 của hướng dẫn chủ dự án, chạy **Kiểm tra
+máy chủ** một lần. **Phải thấy:** Sheet có thêm hai trang **Skill** và **Gán skill**; menu AIchatREVIT có **Kiểm tra trang
+Skill**.
+
+1. **Thêm skill:** trang Skill, dòng 2: Tên `thu-admin`, Nội dung theo mẫu mục 10.4 của hướng dẫn (description "Dùng khi
+   thử skill Admin.", thân "Khi vẽ tường, luôn dùng loại tường dày nhất có sẵn."). **Phải thấy:** Phiên bản `1`, Ghi chú
+   `OK (… KB)`.
+2. **Gán:** trang Gán skill: Mã máy của máy thử (chép từ trang Thiết bị), Tên skill `thu-admin`, Hành động Thêm. **Phải
+   thấy:** Ghi chú trống.
+3. Trong khung chat bấm **Kiểm tra lại** (trên thẻ, hoặc mở lại Revit). **Phải thấy:** đầu khung chat có thẻ **"Admin vừa
+   thêm skill"** ghi `Skill "thu-admin" chờ bạn xem trước khi bật.`, nút **Xem**. Thẻ màu như bảng Revit, sáng / tối theo
+   Revit.
+4. Gõ "Có skill vẽ nào đang bật không?". **Phải thấy:** Claude **không** nhắc `thu-admin` (chưa xem thì chưa bật).
+5. Bấm **Xem** trên thẻ. **Phải thấy:** mục Skill vẽ mở ra, hộp xem skill hiện đúng nội dung đã dán; bấm nút xem xong / bật.
+   Thẻ ở đầu khung chat biến mất; trong danh sách, `thu-admin` có nhãn `Admin`, đang bật.
+6. Gõ "Vẽ một bức tường dài 3 m ở Level 1". **Phải thấy:** dòng "Đang dùng skill vẽ thu-admin" (hoặc Claude nhắc skill),
+   tường dùng loại dày nhất.
+7. Mở `%AppData%\AIchatREVIT\skills-admin\` (Windows + R, dán, Enter). **Phải thấy:** thư mục `thu-admin` chỉ có một
+   file `SKILL.md`, mở bằng Notepad giống hệt ô Nội dung.
+8. **Sửa tay file trên máy** (thêm một chữ vào `SKILL.md`, lưu), đóng mở lại khung chat / mục Skill vẽ. **Phải thấy:**
+   `thu-admin` không còn trong danh sách. Bấm **Kiểm tra lại** (chờ hơn 1 phút từ lần trước): file trở về đúng bản của
+   Sheet, skill hiện lại.
+9. **Sửa trên Sheet:** đổi chữ "dày nhất" thành "mỏng nhất". **Phải thấy:** Phiên bản thành `2`, Nhật ký có dòng "Sửa nội
+   dung skill". Kiểm tra lại trong khung chat: thẻ "Admin vừa thêm skill" hiện lại, skill bị tắt tới khi xem lại.
+10. **Khách sửa bản Admin:** trong mục Skill vẽ, mở `thu-admin` bằng **Sửa**, đổi một câu, lưu. **Phải thấy:** có skill
+    nhãn `You` mới; bản `Admin` tắt, nội dung bản Admin và file trong `skills-admin` không đổi.
+11. **Ẩn:** đổi Hành động thành **Ẩn**, Kiểm tra lại. **Phải thấy:** `thu-admin` (nhãn Admin) biến khỏi danh sách; thư mục
+    `skills-admin\thu-admin` vẫn còn. Đổi lại **Thêm**: hiện lại, không phải xem lại (nội dung không đổi).
+12. **Xóa:** đổi Hành động thành **Xóa**, Kiểm tra lại. **Phải thấy:** skill biến mất, thư mục `skills-admin\thu-admin`
+    bị xóa. Đổi lại **Thêm**: skill về nhưng phải xem lại trước khi bật.
+13. **File lạ:** chép một thư mục bất kỳ có `SKILL.md` (vd từ `%AppData%\AIchatREVIT\skills\`) vào `skills-admin\`, mở lại
+    Revit. **Phải thấy:** không có skill Admin nào mới; add-in không xóa thư mục lạ đó (tự xóa tay).
+14. **Khóa máy:** Trạng thái máy → Disabled, Kiểm tra lại. **Phải thấy:** thẻ Bị khóa; mục Skill vẽ không còn skill nhãn
+    Admin; thư mục `skills-admin` vẫn còn file. Đặt lại Active: skill Admin trở lại.
+15. **Lỗi trên Sheet:** gõ Tên `Thu Admin` ở dòng mới. **Phải thấy:** Ghi chú `LỖI: Tên chỉ được…`. Chạy menu **Kiểm tra
+    trang Skill**: hộp thoại báo số skill dùng được và số dòng lỗi.
+
 ## Phần C. Ba lệnh thêm của bước test tổng thể, thử trên Revit thật (bước test 17 rà lại)
 
 Mở một dự án mới từ template mặc định, có Level 1 và Level 2.
@@ -90,3 +129,12 @@ Mở một dự án mới từ template mặc định, có Level 1 và Level 2.
 - Gọi máy chủ Google thật (chuyển hướng `script.googleusercontent.com`, thời gian trả lời), email, Sheet.
 - Trang dữ liệu và báo gỡ cài đặt của bộ cài trên Windows thật ngoài CI (CI chỉ thử cài im lặng: trang dữ liệu bị bỏ qua
   khi cài im lặng; gỡ cài đặt với file báo gỡ không hợp lệ).
+
+## Chưa kiểm được ở bước 17b (skill `Admin`)
+
+- Toàn bộ phần D trên Revit thật và máy chủ Google thật (chỉ chạy test tự động: máy chủ bằng Node với bản giả của dịch vụ
+  Google, add-in trên .NET 10 Linux với máy chủ giả ký phong bì).
+- Cỡ ô Sheet: một ô Google Sheet chứa tối đa 50.000 ký tự (số Google công bố; bước này chưa đối chiếu lại tài liệu), nên 40.000 ký tự vừa
+  một ô; chưa thử dán bài 40.000 ký tự thật.
+- Thẻ "Admin vừa thêm skill" ở đầu khung chat: chỉ kiểm biên dịch và view model; chưa xem bằng mắt (bước ảnh giao diện
+  chưa có dữ liệu mẫu cho thẻ này).

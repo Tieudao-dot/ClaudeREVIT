@@ -202,6 +202,19 @@ add-in báo "chưa nối máy chủ" và không khóa ai). Cách dựng máy ch�
 [`docs/ban-giao/qltb-muc-1.md`](docs/ban-giao/qltb-muc-1.md); checklist thử tay `docs/checklist-qltb.md` (build chép thành
 `out/HUONG-DAN-THU-QLTB.md`).
 
+## Skill `Admin` gán theo máy (quản lý thiết bị phần D)
+
+Chủ dự án soạn skill trên trang **Skill** và gán cho từng máy trên trang **Gán skill** của Sheet (Thêm / Ẩn / Xóa). Phong
+bì trạng thái có chữ ký chỉ mang danh sách (`may.skill`: tên, SHA-256, số byte, Ẩn); nội dung `SKILL.md` tải riêng bằng việc
+`goiSkill` có chữ ký, chia gói dưới 256 KB ([`giao-thuc.md`](docs/quan-ly-thiet-bi/giao-thuc.md) mục 2.4, 5.5). Add-in chỉ
+ghi `%AppData%\AIchatREVIT\skills-admin\<tên>\SKILL.md` khi nội dung khớp danh sách có chữ ký của đúng máy, chỉ nạp file có
+byte khớp SHA-256, xoá skill không còn gán, để yên file lạ; skill mới hoặc vừa đổi phải được khách xem rồi mới bật (thẻ
+"Admin vừa thêm skill" ở đầu khung chat). Giới hạn: 20 skill mỗi máy, 40.000 ký tự mỗi skill, 400 KB mỗi máy
+(`DeviceLimits`, `CAU_HINH.skill`). Mã: `src/AIchatREVIT.Device/AdminSkills.cs`, `AdminSkillFolder` trong
+`src/AIchatREVIT.Skills/AdminSkillSource.cs`, `src/AIchatREVIT.Chat.Core/Device/AdminSkillBridge.cs`, máy chủ
+`server/apps-script/src/Skill.js`. Bàn giao: [`docs/ban-giao/qltb-skill-admin.md`](docs/ban-giao/qltb-skill-admin.md);
+thử tay: phần D của `docs/checklist-qltb.md`.
+
 ## CI
 
 Tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa tài liệu). Nút chạy tay (`workflow_dispatch`) chỉ hiện trên tab

@@ -828,6 +828,16 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   khi quá giới hạn hay hết giờ (đóng luồng khi hết giờ); test đường mạng dùng `HttpMessageHandler` giả (hàm dựng `internal`),
   không gọi mạng. Cổng ngưỡng (`SafetyPolicyGate.Review`) xét và cộng trong một khoá. Thử phá ở
   `tests/AIchatREVIT.Tests/Device/DeviceAttackTests.cs`, `Tools/TurnTotalRaceTests.cs`, `Tools/Buoc15RaSoatTests.cs`.
+- Quản lý thiết bị phần D, skill `Admin` (09/12/2026, chi tiết `docs/ban-giao/qltb-skill-admin.md`): giao thức ở
+  `docs/quan-ly-thiet-bi/giao-thuc.md` mục 2.4 (`goiSkill`) và 5.5 (`may.skill`). Máy chủ: `server/apps-script/src/Skill.js`,
+  giới hạn ở `CAU_HINH.skill`. Add-in: `src/AIchatREVIT.Device/AdminSkills.cs` (đọc danh sách, đồng bộ sau mỗi lần hỏi trạng
+  thái; giới hạn ở `DeviceLimits`, trả lời `goiSkill` đọc tới `MaxSkillResponseChars`, việc khác giữ 64 KB); chỉ
+  `AdminSkillFolder` (`src/AIchatREVIT.Skills/AdminSkillSource.cs`) ghi `skills-admin\`, qua hai hàm `internal` của
+  `SkillFileStore` (`SkillStaticRulesTests` vẫn đòi mọi lệnh ghi đĩa của Skill vẽ nằm trong `SkillFileStore.cs`);
+  `VerifiedAdminSkillFolder` so SHA-256 các byte trên đĩa; nối hai bên ở `src/AIchatREVIT.Chat.Core/Device/AdminSkillBridge.cs`,
+  `DeviceHost.AdminSkills`, `SkillHost`. Test ở `tests/AIchatREVIT.Tests/Device/AdminSkillTests.cs` và
+  `server/apps-script/test/skill.test.js`; `AdminSkillTests.Limits_MatchTheServerConfigAndTheSkillLibrary` báo lỗi nếu số giới
+  hạn ở máy chủ và add-in lệch nhau.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 
