@@ -58,18 +58,20 @@ function Find-SignTool {
     throw 'signtool.exe not found. Install the Windows SDK (Signing Tools for Desktop Apps) or set AICHAT_SIGNTOOL.'
 }
 
-$pfx = $env:AICHAT_SIGN_PFX
-$sha1 = $env:AICHAT_SIGN_CERT_SHA1
+# Same reading as Test-SigningConfigured in build.ps1: a value of only spaces counts as empty (otherwise build.ps1 and this
+# script would disagree on which certificate is set). The password is read here once and used in three places only: the
+# argument for signtool.exe, the check below for old PowerShell, and hiding it in what signtool.exe prints.
+$pfx = "$env:AICHAT_SIGN_PFX".Trim()
+$sha1 = "$env:AICHAT_SIGN_CERT_SHA1".Trim()
+$password = "$env:AICHAT_SIGN_PFX_PASSWORD"
 if (-not $pfx -and -not $sha1) {
     throw 'No certificate: set AICHAT_SIGN_PFX (and AICHAT_SIGN_PFX_PASSWORD) or AICHAT_SIGN_CERT_SHA1. Without them build.ps1 does not call this script.'
 }
 if ($pfx -and $sha1) {
     throw 'Set only one of AICHAT_SIGN_PFX and AICHAT_SIGN_CERT_SHA1.'
 }
-if ($PSVersionTable.PSVersion.Major -ge 6 -and -not $IsWindows) {
-    throw 'Signing needs Windows (signtool.exe).'
-}
 
+# Every input is checked before anything else (also on a PC without Windows), so a wrong value gets a clear message.
 $arguments = New-Object System.Collections.Generic.List[string]
 $arguments.Add('sign')
 $arguments.Add('/fd'); $arguments.Add('SHA256')
@@ -78,7 +80,17 @@ $described = New-Object System.Collections.Generic.List[string]
 if ($pfx) {
     if (-not (Test-Path -LiteralPath $pfx -PathType Leaf)) { throw 'AICHAT_SIGN_PFX does not point to a file.' }
     $arguments.Add('/f'); $arguments.Add($pfx)
-    if ($env:AICHAT_SIGN_PFX_PASSWORD) { $arguments.Add('/p'); $arguments.Add($env:AICHAT_SIGN_PFX_PASSWORD) }
+    if ($password) {
+        # Windows PowerShell 5.1 (and PowerShell 7 before 7.3, or with $PSNativeCommandArgumentPassing = 'Legacy') does not
+        # escape a double quote inside an argument of an .exe: signtool.exe would get a broken password, or a password cut
+        # into several arguments. Refuse with a clear message instead of a confusing signtool error.
+        $legacyPassing = ($PSVersionTable.PSVersion.Major -lt 7) -or ($PSVersionTable.PSVersion.Major -eq 7 -and $PSVersionTable.PSVersion.Minor -lt 3) -or
+            ("$(Get-Variable -Name PSNativeCommandArgumentPassing -ValueOnly -ErrorAction SilentlyContinue)" -eq 'Legacy')
+        if ($legacyPassing -and ($password.Contains('"') -or ($password -match '\s' -and $password.EndsWith('\')))) {
+            throw 'This PowerShell cannot pass a .pfx password that has a double quote (or a space and a final backslash) to signtool.exe. Use PowerShell 7.3 or newer (pwsh), or export the .pfx again with another password.'
+        }
+        $arguments.Add('/p'); $arguments.Add($password)
+    }
     $described.Add('certificate: .pfx file from AICHAT_SIGN_PFX')
 }
 else {
@@ -87,7 +99,7 @@ else {
     $described.Add("certificate: Windows store, thumbprint $sha1")
 }
 
-$timestamp = if ($env:AICHAT_SIGN_TIMESTAMP_URL) { $env:AICHAT_SIGN_TIMESTAMP_URL.Trim() } else { $DefaultTimestampUrl }
+$timestamp = if ("$env:AICHAT_SIGN_TIMESTAMP_URL".Trim()) { "$env:AICHAT_SIGN_TIMESTAMP_URL".Trim() } else { $DefaultTimestampUrl }
 if ($timestamp -eq 'none') {
     $described.Add('timestamp: NONE (test only; the signature stops being valid when the certificate expires)')
 }
@@ -98,25 +110,37 @@ else {
     $described.Add("timestamp: $timestamp")
 }
 
+# Only files of this project are signed: never a file of Autodesk (Revit API) or of Claude Code, even if a caller passes
+# one by mistake (build.ps1 passes AIchatREVIT*.dll, Inno Setup passes the installer and the uninstaller).
+$otherVendor = '(?i)^(RevitAPI|RevitAddInUtility|AdWindows|UIFramework|Autodesk|claude)'
 $targets = New-Object System.Collections.Generic.List[string]
 foreach ($file in $Files) {
     if (-not $file) { continue }
     $full = (Resolve-Path -LiteralPath $file).ProviderPath
     if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { throw "Not a file: $file" }
+    if ((Split-Path -Leaf $full) -match $otherVendor) { throw "Refusing to sign a file of another vendor: $(Split-Path -Leaf $full)" }
     $targets.Add($full)
     $arguments.Add($full)
 }
 if ($targets.Count -eq 0) { throw 'No file to sign.' }
 
+if ($PSVersionTable.PSVersion.Major -ge 6 -and -not $IsWindows) {
+    throw 'Signing needs Windows (signtool.exe).'
+}
+
 $signtool = Find-SignTool
 # Only what is safe to show: never the argument list itself (it holds the password).
 Write-Host "   signing $($targets.Count) file(s) with $signtool ($($described -join '; '))"
+# 'Continue' while signtool.exe runs: with 'Stop', Windows PowerShell 5.1 ends this script at the first line signtool.exe
+# writes to stderr (any warning or error), before the exit code is read and before the password is hidden in the text.
+$ErrorActionPreference = 'Continue'
 $output = & $signtool @arguments 2>&1
 $code = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
 foreach ($line in @($output)) {
     $text = "$line"
     if ($text.Trim().Length -eq 0) { continue }
-    if ($env:AICHAT_SIGN_PFX_PASSWORD) { $text = $text.Replace($env:AICHAT_SIGN_PFX_PASSWORD, '***') }
+    if ($password) { $text = $text.Replace($password, '***') }
     Write-Host "   $text"
 }
 if ($code -ne 0) { throw "signtool.exe failed with exit code $code" }

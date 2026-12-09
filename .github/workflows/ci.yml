@@ -234,6 +234,9 @@ jobs:
       # mật khẩu ngẫu nhiên sinh lúc chạy và che trong log, xoá cả hai ở cuối bước. Kiểm: không có secret thì bản build ở trên
       # chưa ký (bỏ qua sạch); build.ps1 -PackageOnly ký đủ DLL bốn đời và file cài bằng đúng chứng thư đó; log không chứa
       # mật khẩu. Không gửi gì ra ngoài: không lấy dấu thời gian (AICHAT_SIGN_TIMESTAMP_URL=none, chỉ dùng để thử).
+      # Thêm (bước test N9): mật khẩu có ký tự lạ (nháy kép, $, ;, &, dấu cách); sai mật khẩu thì sign.ps1 báo lỗi, không ký,
+      # không in mật khẩu; Windows PowerShell 5.1 ký được (mật khẩu không có nháy kép) và từ chối rõ mật khẩu có nháy kép;
+      # file nằm trong thư mục có dấu cách, nháy đơn, $ và ;.
       # Chạy sau cùng, khi file cài và bản build đã lưu: bước này ghi đè out/ bằng bản ký thử.
       - name: Thử bước ký bằng chứng thư tự ký (sinh lúc chạy, không lưu)
         if: success()
@@ -266,14 +269,27 @@ jobs:
 
           $work = Join-Path $env:RUNNER_TEMP ('aichat-signtest-' + [guid]::NewGuid().ToString('N'))
           New-Item -ItemType Directory -Path $work | Out-Null
-          $password = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
-          Write-Host "::add-mask::$password"
+          # Mật khẩu có ký tự lạ để thử đường truyền mật khẩu cho signtool.exe; bản cho Windows PowerShell 5.1 không có nháy kép.
+          $password = 'Aa1 "q" $x;y&z ' + [guid]::NewGuid().ToString('N')
+          $password51 = 'Bb2 $x;y ' + [guid]::NewGuid().ToString('N')
+          $wrongPassword = 'Cc3 wrong ' + [guid]::NewGuid().ToString('N')
+          foreach ($secret in @($password, $password51, $wrongPassword)) { Write-Host "::add-mask::$secret" }
           $cert = $null
           try {
             $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=AIchatREVIT CI self-signed test' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyExportPolicy Exportable -NotAfter (Get-Date).AddDays(1)
             $pfx = Join-Path $work 'test.pfx'
             Export-PfxCertificate -Cert $cert -FilePath $pfx -Password (ConvertTo-SecureString $password -AsPlainText -Force) | Out-Null
+            $pfx51 = Join-Path $work 'test-51.pfx'
+            Export-PfxCertificate -Cert $cert -FilePath $pfx51 -Password (ConvertTo-SecureString $password51 -AsPlainText -Force) | Out-Null
             Remove-Item -LiteralPath ('Cert:\CurrentUser\My\' + $cert.Thumbprint)
+            # Bản sao một DLL chưa ký bằng chứng thư thử, trong thư mục có tên lạ, cho các lần gọi sign.ps1 trực tiếp bên dưới.
+            $odd = Join-Path $work 'thu ky ''a'' $b;c'
+            New-Item -ItemType Directory -Path $odd | Out-Null
+            $source = Join-Path (Resolve-Path -LiteralPath 'out/Revit2024/AIchatREVIT').ProviderPath 'AIchatREVIT.Json.dll'
+            $copyWrong = Join-Path $odd 'AIchatREVIT.sai mat khau.dll'
+            $copy51 = Join-Path $odd 'AIchatREVIT.ps51.dll'
+            Copy-Item -LiteralPath $source -Destination $copyWrong
+            Copy-Item -LiteralPath $source -Destination $copy51
             $env:AICHAT_SIGN_PFX = $pfx
             $env:AICHAT_SIGN_PFX_PASSWORD = $password
             $env:AICHAT_SIGN_CERT_SHA1 = ''
@@ -291,6 +307,35 @@ jobs:
               }
             }
             Write-Host "== SIGNTEST signed with the self-signed test certificate: $($files.Count) files (installer + DLLs), password not in the log"
+
+            # sign.ps1 gọi trực tiếp, đọc lời in ra (stdout và stderr) của từng lần.
+            function Invoke-SignScript([string]$shellPath, [string]$file, [string]$pfxPath, [string]$secret) {
+              $env:AICHAT_SIGN_PFX = $pfxPath
+              $env:AICHAT_SIGN_PFX_PASSWORD = $secret
+              $lines = & $shellPath -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path (Get-Location) 'installer\sign.ps1') $file 2>&1
+              $result = [pscustomobject]@{ Code = $LASTEXITCODE; Text = (@($lines) | ForEach-Object { "$_" }) -join "`n" }
+              foreach ($leaked in @($password, $password51, $wrongPassword)) {
+                if ($result.Text.Contains($leaked)) { throw "sign.ps1 printed a password ($shellPath)" }
+              }
+              return $result
+            }
+            function Get-Thumbprint([string]$file) {
+              $signer = (Get-AuthenticodeSignature -LiteralPath $file).SignerCertificate
+              if ($signer) { return $signer.Thumbprint } else { return '' }
+            }
+            $pwsh = (Get-Process -Id $PID).Path
+            $winps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+
+            $wrong = Invoke-SignScript $pwsh $copyWrong $pfx $wrongPassword
+            if ($wrong.Code -eq 0) { throw 'sign.ps1 with a wrong password exited 0' }
+            if ((Get-Thumbprint $copyWrong) -eq $cert.Thumbprint) { throw 'sign.ps1 with a wrong password signed the file' }
+            $refused = Invoke-SignScript $winps $copy51 $pfx $password
+            # Windows PowerShell 5.1 có thể ngắt dòng câu báo lỗi: so sau khi bỏ mọi khoảng trắng.
+            if ($refused.Code -eq 0 -or -not ($refused.Text -replace '\s', '').Contains('cannotpassa.pfxpasswordthathasadoublequote')) { throw "Windows PowerShell 5.1 did not refuse a password with a double quote: $($refused.Text)" }
+            $signed51 = Invoke-SignScript $winps $copy51 $pfx51 $password51
+            if ($signed51.Code -ne 0) { throw "Windows PowerShell 5.1 could not sign: $($signed51.Text)" }
+            if ((Get-Thumbprint $copy51) -ne $cert.Thumbprint) { throw 'Windows PowerShell 5.1: the file is not signed with the test certificate' }
+            Write-Host "== SIGNTEST edge cases: wrong password refused (exit $($wrong.Code)), Windows PowerShell 5.1 signed (path with space, quote, `$, ;) and refused a password with a double quote, no password in any output"
           }
           finally {
             $env:AICHAT_SIGN_PFX = ''
