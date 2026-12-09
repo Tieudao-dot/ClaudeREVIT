@@ -125,7 +125,7 @@ namespace AIchatREVIT.Tests
             Match match = Regex.Match(build, @"docs/(checklist-gd\d+\.md)");
             Assert.True(match.Success, "build.ps1 phải chép checklist thử tay vào out/");
             Assert.True(File.Exists(RepoLayout.PathOf("docs", match.Groups[1].Value)), "Không có " + match.Groups[1].Value);
-            Assert.Equal("checklist-gd2.md", match.Groups[1].Value);
+            Assert.Equal("checklist-gd3.md", match.Groups[1].Value);
         }
 
         [Fact]

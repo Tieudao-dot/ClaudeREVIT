@@ -1,6 +1,6 @@
 # Tổng quan AIchatREVIT
 
-Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1, giai đoạn 2, bước test giai đoạn 2). Luồng chính giữ bảng tiến độ ở cuối file này.
+Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1, giai đoạn 2, bước test giai đoạn 2, giai đoạn 3). Luồng chính giữ bảng tiến độ ở cuối file này.
 
 ## AIchatREVIT là gì
 
@@ -19,7 +19,8 @@ Revit
      ├─ AIchatREVIT.Agent    chạy claude.exe -p ẩn mỗi tin nhắn, đọc luồng JSON, giữ phiên, Dừng, đăng nhập / đăng xuất
      ├─ AIchatREVIT.Json     đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp
      ├─ AIchatREVIT.Mcp      MCP server HTTP trên 127.0.0.1, cổng ngẫu nhiên, mã Bearer mỗi phiên
-     └─ AIchatREVIT.Tools    13 lệnh Revit API (4 đọc, 9 ghi), chạy trên luồng chính của Revit
+     └─ AIchatREVIT.Tools    phần gọi Revit API của 13 lệnh (4 đọc, 9 ghi), chạy trên luồng chính của Revit
+         └─ AIchatREVIT.Tools.Core  lõi 13 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính (không Revit, test được)
 ```
 
 ## Ba nền build, bốn đời Revit, một bộ mã
@@ -32,7 +33,7 @@ Revit
 | 2027 | .NET 10 | `net10.0-windows` | 2027.0.0 |
 
 - Bảng trên nằm ở một chỗ duy nhất: `build/Revit.props`. Chọn đời bằng `-p:RevitVersion=<đời>`.
-- `Agent`, `Json`, `Mcp` và `Chat.Core` không dính Revit hay WPF: build một lần (`netstandard2.0`) dùng chung cho cả ba nền.
+- `Agent`, `Json`, `Mcp`, `Tools.Core` và `Chat.Core` không dính Revit hay WPF: build một lần (`netstandard2.0`) dùng chung cho cả ba nền.
 - `Chat` (WPF) build ba nền một lần, dùng chung cho các đời cùng nền.
 - `Addin` và `Tools` tham chiếu Revit API nên build riêng cho từng đời.
 - Mỗi đời một bản add-in trong `out/Revit<đời>/`; bộ cài (giai đoạn 6) chép đúng bản vào từng đời Revit trên máy.
@@ -59,7 +60,7 @@ Revit
 | 1 | Khung add-in và khung chat | Đã làm (`rvt/gd1-khung-chat`, xem `docs/ban-giao/gd1.md`); đã test và sửa (`rvt/gd1-test`, xem `docs/ban-giao/gd1-test.md`; CI Windows xanh cả ba nền, lần chạy `48191117464`); chờ chủ dự án thử tay (`docs/checklist-gd1.md`) |
 | — | Đổi tên dự án thành AIchatREVIT trong mã và tài liệu | Đã làm (`rvt/doi-ten`, xem `docs/ban-giao/doi-ten.md`); đã kiểm ở bước test giai đoạn 1 |
 | 2 | Kết nối Claude Code, đăng nhập, đăng xuất | Đã làm (`rvt/gd2-claude-code`, xem `docs/ban-giao/gd2.md`); đã test và sửa (`rvt/gd2-test`, xem `docs/ban-giao/gd2-test.md`; CI Windows xanh cả ba nền, lần chạy `48206909385`; tìm 14 lỗi, sửa 11, bỏ `--restricted` thay bằng `--settings {"disableAllHooks":true}`); chưa chạy với Claude Code thật; chờ chủ dự án thử tay (`docs/checklist-gd2.md`) |
-| 3 | MCP server nhúng và 13 lệnh | Chưa bắt đầu |
+| 3 | MCP server nhúng và 13 lệnh | Đã làm (`rvt/gd3-mcp`, xem `docs/ban-giao/gd3.md`; 13 lệnh đủ, test 549/549 trên net10.0); chưa chạy trên Revit thật và với Claude Code thật; chờ bước test giai đoạn 3 và chủ dự án thử tay (`docs/checklist-gd3.md`) |
 | 4 | An toàn và hoàn tác | Chưa bắt đầu |
 | 5 | Skill vẽ | Chưa bắt đầu |
 | 6 | Bộ cài một file | Chưa bắt đầu |

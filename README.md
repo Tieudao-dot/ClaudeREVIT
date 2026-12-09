@@ -3,14 +3,16 @@
 Add-in cho Autodesk Revit: đưa khung chat vào trong Revit và dùng Claude Code đã đăng nhập trên máy để vẽ, chỉnh mô hình
 theo yêu cầu bằng lời. Hỗ trợ Revit 2024, 2025, 2026, 2027.
 
-**Trạng thái:** giai đoạn 2 (nối Claude Code, đăng nhập và đăng xuất). Tab AIchatREVIT có nút **Chat** bật / tắt một
-khung chat neo bên phải Revit (dockable pane), theo giao diện sáng / tối của Revit. Mỗi tin nhắn, add-in chạy nền
-Claude Code (`claude.exe`) đã cài trên máy, hiện chữ trả lời dần, nhớ cuộc trò chuyện, dừng được ngay; dòng tài khoản có
-nút **Đăng nhập**, **Đăng xuất**, **Kiểm lại**. Chưa vẽ được (MCP server và lệnh vẽ là giai đoạn 3). Giai đoạn 2 đã qua
-bước test và sửa (nhánh `rvt/gd2-test`, bàn giao [`docs/ban-giao/gd2-test.md`](docs/ban-giao/gd2-test.md): bảng đối
-chiếu cờ Claude Code, lỗi tìm được, dòng lệnh mới). Chưa thử trên Revit thật, chưa chạy với Claude Code thật. Kế hoạch: [`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng
-quan: [`docs/tong-quan.md`](docs/tong-quan.md); bàn giao giai đoạn 2: [`docs/ban-giao/gd2.md`](docs/ban-giao/gd2.md)
-(dòng lệnh add-in chạy, quyết định tự chọn, phần chưa kiểm được).
+**Trạng thái:** giai đoạn 3 (MCP server nhúng và 13 lệnh vẽ). Tab AIchatREVIT có nút **Chat** bật / tắt một khung
+chat neo bên phải Revit (dockable pane), theo giao diện sáng / tối của Revit. Mỗi tin nhắn, add-in chạy nền Claude Code
+(`claude.exe`) đã cài trên máy; Claude gọi 13 lệnh Revit qua MCP server nhúng trong Revit (chỉ nghe `127.0.0.1`, mã
+Bearer mỗi phiên): đọc mô hình (`get_model_info`, `list_levels`, `list_types`, `get_selection`) và vẽ / sửa
+(`create_level`, `create_grids`, `create_walls`, `create_floor`, `place_columns`, `place_door_window`,
+`place_family_instance`, `set_parameter`, `delete_elements`). Mỗi lệnh ghi là một bước Ctrl+Z tên
+`AIchatREVIT: <lệnh>`; xoá luôn hỏi người dùng trước. Chưa thử trên Revit thật, chưa chạy với Claude Code thật. Kế
+hoạch: [`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng quan: [`docs/tong-quan.md`](docs/tong-quan.md);
+bàn giao giai đoạn 3: [`docs/ban-giao/gd3.md`](docs/ban-giao/gd3.md) (bảng 13 lệnh, con số chờ duyệt, quyết định tự
+chọn, phần chưa kiểm được).
 
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
@@ -24,8 +26,9 @@ src/AIchatREVIT.Chat/             giao diện WPF: khung chat, cửa sổ, kiể
 src/AIchatREVIT.Chat.Core/        view model, markdown, file theme RevitTheme.cs, chữ giao diện (netstandard2.0, không WPF)
 src/AIchatREVIT.Agent/            chạy claude.exe -p, đọc luồng JSON, phiên, Dừng, tài khoản (netstandard2.0)
 src/AIchatREVIT.Json/             đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0)
-src/AIchatREVIT.Mcp/              MCP server HTTP nhúng (netstandard2.0, dùng chung ba nền)
-src/AIchatREVIT.Tools/            các lệnh Revit API (build riêng cho từng đời Revit)
+src/AIchatREVIT.Mcp/              MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0)
+src/AIchatREVIT.Tools.Core/       lõi 13 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số (netstandard2.0, không Revit)
+src/AIchatREVIT.Tools/            phần gọi Revit API của 13 lệnh (build riêng cho từng đời Revit)
 tests/AIchatREVIT.Tests/          test phần không phụ thuộc Revit
 tests/AIchatREVIT.FakeClaude/     chương trình giả claude.exe cho test (không đóng gói)
 tests/AIchatREVIT.LoopbackProbe/  chương trình thăm dò cổng 127.0.0.1 (giai đoạn 0)
@@ -60,6 +63,11 @@ Cần .NET SDK 10. Đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
   `src/AIchatREVIT.Agent/ClaudeCode/ClaudeCodeLimits.cs`; chữ báo lỗi tiếng Việt ở `AgentTexts.cs` cùng thư mục; dòng
   lệnh ở `ClaudeCommandLine.cs`. Test chạy `tests/AIchatREVIT.FakeClaude` thay cho `claude.exe` thật, không gọi
   Anthropic, không cần đăng nhập.
+- 13 lệnh (giai đoạn 3): mọi con số khách gặp (thời gian chờ "Revit đang bận", chiều cao tường mặc định, số phần tử tối
+  đa mỗi lần…) ở `src/AIchatREVIT.Tools.Core/ToolLimits.cs`; tên lệnh, tên Transaction, tên tiếng Việt ở `ToolNames.cs`
+  cùng thư mục. Test chạy 13 lệnh trên một Revit giả trong bộ nhớ (`tests/AIchatREVIT.Tests/Tools/FakeRevit.cs`) và qua
+  HTTP thật; `StaticRulesTests.cs` báo lỗi nếu có hệ số đơn vị viết tay, Transaction mở ngoài `RevitTransactions.cs`,
+  lệnh ghi không qua cổng an toàn.
 - Trên máy thử, biến môi trường `AIchatREVIT_CLAUDE_PATH` trỏ tới một `claude.exe` cụ thể nếu add-in không tự tìm thấy.
 
 File thư viện Revit lấy từ gói NuGet cộng đồng `Nice3point.Revit.Api.RevitAPI` / `RevitAPIUI`, chỉ dùng lúc build;
@@ -78,5 +86,6 @@ CI của GitHub và khi có cờ `-CreateTemporaryUser`; chạy ở máy khác n
 
 ## Thử trên Revit
 
-Xem [`docs/checklist-gd2.md`](docs/checklist-gd2.md) (bản build cũng có file này, tên `HUONG-DAN-THU.md`). Checklist
-các giai đoạn trước: [`docs/checklist-gd1.md`](docs/checklist-gd1.md), [`docs/checklist-gd0.md`](docs/checklist-gd0.md).
+Xem [`docs/checklist-gd3.md`](docs/checklist-gd3.md) (bản build cũng có file này, tên `HUONG-DAN-THU.md`). Checklist
+các giai đoạn trước: [`docs/checklist-gd2.md`](docs/checklist-gd2.md), [`docs/checklist-gd1.md`](docs/checklist-gd1.md),
+[`docs/checklist-gd0.md`](docs/checklist-gd0.md).

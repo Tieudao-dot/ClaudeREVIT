@@ -29,8 +29,9 @@ src/AIchatREVIT.Chat/       giao diện WPF của khung chat và cửa sổ (net
 src/AIchatREVIT.Chat.Core/  view model, markdown, file theme duy nhất, chữ giao diện (netstandard2.0, không WPF)
 src/AIchatREVIT.Agent/      chạy claude.exe, đọc luồng JSON, quản lý phiên, lớp trung gian IChatBackend (netstandard2.0)
 src/AIchatREVIT.Json/       đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0, không thư viện ngoài)
-src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, danh mục lệnh (netstandard2.0, dùng chung ba nền)
-src/AIchatREVIT.Tools/      các lệnh Revit API (build theo đời Revit)
+src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0, dùng chung ba nền)
+src/AIchatREVIT.Tools.Core/ lõi 13 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính (netstandard2.0, không Revit)
+src/AIchatREVIT.Tools/      phần gọi Revit API của 13 lệnh (build theo đời Revit)
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
 installer/                  script Inno Setup
 tests/                      kiểm thử phần không phụ thuộc Revit (AIchatREVIT.Tests), claude.exe giả cho test
@@ -472,8 +473,8 @@ Các giới hạn dưới đây cài trong mã add-in, không dựa vào việc 
 
 ## Build và test
 
-Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1 và giai đoạn 2 (09/12/2026); chi tiết trong `docs/ban-giao/gd0.md`,
-`docs/ban-giao/gd1.md`, `docs/ban-giao/gd2.md`.
+Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2 và 3 (09/12/2026); chi tiết trong `docs/ban-giao/gd0.md`,
+`docs/ban-giao/gd1.md`, `docs/ban-giao/gd2.md`, `docs/ban-giao/gd3.md`.
 
 - Add-in: build từng đời Revit bằng `-p:RevitVersion` (không dùng `-f`, vì 2025 và 2026 cùng nền nhưng khác gói Revit
   API): `dotnet build src/AIchatREVIT.Addin -c Release -p:RevitVersion=2024` (net48), rồi `2025`, `2026`
@@ -499,6 +500,12 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1 và giai đoạn 2 
   cho giới hạn riêng), số giữ dạng chữ để net48 và net8 / net10 cho cùng kết quả. Không dùng `--restricted` (bỏ qua
   cài đặt user nên mất cách đăng nhập khai ở đó); hook tắt bằng `--settings {"disableAllHooks":true}`
   (`ClaudeCommandLine.SessionSettings`), lý do ở `docs/ban-giao/gd2-test.md`.
+- MCP server và 13 lệnh (giai đoạn 3): con số khách gặp ở `src/AIchatREVIT.Tools.Core/ToolLimits.cs` (`ToolLimits`,
+  `ToolDefaults`); tên lệnh, tên Transaction, tên tiếng Việt ở `ToolNames.cs`. Lớp Revit (`src/AIchatREVIT.Tools`): chỉ
+  `RevitUnitConverter.cs` gọi `UnitUtils`, chỉ `RevitTransactions.cs` mở `Transaction`, khác biệt giữa các đời gom ở
+  `RevitCompat.cs`; mọi lệnh ghi đi qua `ToolContext.Write` (cổng an toàn `ISafetyGate`, chỗ giai đoạn 4 cắm ngưỡng và
+  nhật ký). `tests/AIchatREVIT.Tests/Tools/StaticRulesTests.cs` quét mã và báo lỗi nếu phá các quy tắc này. Test chạy 13
+  lệnh trên Revit giả trong bộ nhớ (`FakeRevit.cs`) và qua HTTP thật trên 127.0.0.1; không cần Revit.
 - `build.ps1` (Windows): kiểm file cấm, build bốn đời, chạy test, kiểm `out/`. Giai đoạn 6 thêm bước gọi `ISCC.exe`.
 - CI: `.github/workflows/ci.yml`, tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`). File có
   khai báo chạy tay (`workflow_dispatch`), nhưng theo tài liệu GitHub ("Manually running a workflow", đọc 09/12/2026)
