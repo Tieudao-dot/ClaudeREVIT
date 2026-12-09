@@ -47,6 +47,7 @@ namespace AIchatREVIT.Addin
         {
             var host = new ChatPaneHost(theme);
             application.RegisterDockablePane(PaneId, ChatTexts.PaneTitle, host);
+            PromptHost.Register(application); // đợt N8: đếm bước Ctrl+Z, tình trạng mô hình cho gợi ý (PromptHost.cs)
             return host;
         }
 
@@ -131,6 +132,7 @@ namespace AIchatREVIT.Addin
 
                 // Thẻ quản lý thiết bị (kích hoạt, thời hạn, thông báo) ghim ở đầu khung chat.
                 viewModel.AttachDevice(DeviceHost.CreateCards(uiDispatcher));
+                PromptHost.Attach(viewModel); // đợt N8: gợi ý câu lệnh, Làm lại câu trước, Đính kèm bảng
 
                 _page = new ChatPane(viewModel, _theme);
                 _firstRun = FirstRunPanel.Attach(_page, new FirstRunViewModel(SafetyServices.FirstRun));

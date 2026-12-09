@@ -21,7 +21,7 @@ namespace AIchatREVIT.Chat.ViewModels
     /// Lời gọi <see cref="IChatBackend.RunTurnAsync"/> không bao giờ chồng nhau: gửi câu mới ngay sau khi Dừng thì lượt
     /// mới chờ lượt cũ trả về hẳn rồi mới gọi bên trả lời (giai đoạn 2: không chạy hai claude.exe cùng một phiên).
     /// </remarks>
-    public sealed class ChatViewModel : ObservableObject, IDisposable, ISkillChatHost
+    public sealed partial class ChatViewModel : ObservableObject, IDisposable, ISkillChatHost
     {
         private readonly IChatBackend _backend;
         private readonly IUiDispatcher _dispatcher;
@@ -62,6 +62,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _account = account;
             _prompts = prompts;
             _accountText = account == null ? string.Empty : AgentTexts.AccountChecking;
+            InitGoiY(); // đợt N8: gợi ý câu lệnh, "Làm lại câu trước", đính kèm bảng (ChatViewModel.GoiY.cs)
 
             _sendCommand = new RelayCommand(Send, () => CanSend);
             _stopCommand = new RelayCommand(Stop, () => IsRunning);
