@@ -39,6 +39,7 @@ tests/                      kiểm thử phần không phụ thuộc Revit (AIch
                             (AIchatREVIT.FakeClaude), chương trình thăm dò cổng
 .github/workflows/          CI trên Windows
 docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
+src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin)
 ```
 
 ## Điểm chủ dự án đã chốt
@@ -612,6 +613,16 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `AdversarialToolTests.ToolCore_HasNoCustomerNumbersOutsideToolLimits` báo lỗi nếu số lọt ra ngoài; MCP server đọc bỏ
   phần yêu cầu chưa đọc trước khi đóng (`McpLimits.CloseLinger`), nếu không Windows gửi RST và máy khách mất câu trả
   lời lỗi; test MCP không đo thời gian (CI Windows nhiễu), kiểm cấu trúc thay thế.
+- An toàn và hoàn tác (giai đoạn 4, `docs/ban-giao/gd4.md`): con số khách gặp ở khối `SafetyLimits` cuối
+  `src/AIchatREVIT.Tools.Core/ToolLimits.cs` (ngưỡng hỏi lại, cỡ và số file nhật ký); cổng `SafetyPolicyGate`
+  (`SafetyPolicy.cs`: xoá luôn hỏi, quá ngưỡng thì hỏi, không có chế độ bỏ qua), nhật ký lệnh `CommandLog.cs`, chữ khách
+  thấy `SafetyTexts.cs` cùng thư mục; màn hình lần chạy đầu ở `src/AIchatREVIT.Chat.Core/Safety/` (đổi lời văn thì tăng
+  `FirstRunTexts.PrivacyVersion`), dựng trong add-in ở `src/AIchatREVIT.Addin/SafetyServices.cs` (phần quản lý thiết bị
+  thêm bước kích hoạt vào danh sách bước ở đây). Phần tử workshared người khác giữ kiểm ở `RevitCompat.cs`. Lệnh ghi mới
+  phải có mẫu trong `WriteToolSamples` (`tests/AIchatREVIT.Tests/Tools/SafetyPolicyTests.cs`), nếu không
+  `SafetyBypassTests` báo lỗi; test đó cũng báo lỗi nếu có tham số kiểu confirm / force / skip, cổng có chỗ tắt, hay
+  đường xoá khác `delete_elements`. Nhật ký và cài đặt của khách nằm ở `%LocalAppData%\AIchatREVIT\logs\` và
+  `settings\`; test không dùng thư mục này.
 - `build.ps1` (Windows): kiểm file cấm, build bốn đời, chạy test, kiểm `out/`. Giai đoạn 6 thêm bước gọi `ISCC.exe`.
 - CI: `.github/workflows/ci.yml`, tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`). File có
   khai báo chạy tay (`workflow_dispatch`), nhưng theo tài liệu GitHub ("Manually running a workflow", đọc 09/12/2026)

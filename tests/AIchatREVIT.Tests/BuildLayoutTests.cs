@@ -125,7 +125,12 @@ namespace AIchatREVIT.Tests
             Match match = Regex.Match(build, @"docs/(checklist-gd\d+\.md)");
             Assert.True(match.Success, "build.ps1 phải chép checklist thử tay vào out/");
             Assert.True(File.Exists(RepoLayout.PathOf("docs", match.Groups[1].Value)), "Không có " + match.Groups[1].Value);
-            Assert.Equal("checklist-gd3.md", match.Groups[1].Value);
+            // Checklist mới nhất (số giai đoạn lớn nhất trong docs/), để giai đoạn nào thêm checklist cũng không phải sửa test.
+            string newest = Directory.GetFiles(RepoLayout.PathOf("docs"), "checklist-gd*.md")
+                .Select(Path.GetFileName)
+                .OrderBy(name => int.Parse(Regex.Match(name!, @"\d+").Value, System.Globalization.CultureInfo.InvariantCulture))
+                .Last()!;
+            Assert.Equal(newest, match.Groups[1].Value);
         }
 
         [Fact]

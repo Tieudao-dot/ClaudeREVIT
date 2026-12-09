@@ -9,7 +9,9 @@ chat neo bên phải Revit (dockable pane), theo giao diện sáng / tối của
 Bearer mỗi phiên): đọc mô hình (`get_model_info`, `list_levels`, `list_types`, `get_selection`) và vẽ / sửa
 (`create_level`, `create_grids`, `create_walls`, `create_floor`, `place_columns`, `place_door_window`,
 `place_family_instance`, `set_parameter`, `delete_elements`). Mỗi lệnh ghi là một bước Ctrl+Z tên
-`AIchatREVIT: <lệnh>`; xoá luôn hỏi người dùng trước. Chưa thử trên Revit thật, chưa chạy với Claude Code thật. Kế
+`AIchatREVIT: <lệnh>`; xoá luôn hỏi người dùng trước. Giai đoạn 4 (an toàn và hoàn tác) thêm: hỏi lại khi một lệnh đổi
+hơn 50 phần tử, từ chối ghi có lý do, nhật ký lệnh, màn hình chào mừng lần đầu, MCP server tự dựng lại cổng nghe. Chưa
+thử trên Revit thật, chưa chạy với Claude Code thật. Kế
 hoạch: [`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng quan: [`docs/tong-quan.md`](docs/tong-quan.md);
 bàn giao giai đoạn 3: [`docs/ban-giao/gd3.md`](docs/ban-giao/gd3.md) (bảng 13 lệnh, con số chờ duyệt, quyết định tự
 chọn, phần chưa kiểm được); bước test giai đoạn 3: [`docs/ban-giao/gd3-test.md`](docs/ban-giao/gd3-test.md) (lỗi tìm
@@ -72,6 +74,13 @@ Cần .NET SDK 10. Đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
   toàn, toạ độ hình học lấy `Level.Elevation` thay cho `ProjectElevation`. `AdversarialToolTests.cs` và
   `tests/AIchatREVIT.Tests/Mcp/McpServerHardeningTests.cs` thử phá lệnh và MCP server (tham số hiểm, mã Bearer gần
   đúng, khung HTTP nói dối, kết nối im lặng, tắt rồi bật lại).
+- An toàn và hoàn tác (giai đoạn 4, bàn giao [`docs/ban-giao/gd4.md`](docs/ban-giao/gd4.md)): xoá luôn hỏi, lệnh đổi
+  hơn 50 phần tử cũng hỏi (nút mặc định "Không"); phần tử workshared người khác giữ, tài liệu chỉ đọc, family editor,
+  Revit đang ở chế độ sửa thì từ chối ghi kèm lý do; mỗi lệnh ghi một dòng vào nhật ký
+  `%LocalAppData%\AIchatREVIT\logs\commands.log` (không ghi nội dung chat, không ghi thông tin đăng nhập); lần đầu mở
+  khung chat có màn hình chào mừng, đồng ý rồi mới gửi được tin. Con số ở khối `SafetyLimits` cuối `ToolLimits.cs`; test
+  ở `tests/AIchatREVIT.Tests/Tools/SafetyPolicyTests.cs`, `SafetyBypassTests.cs` (không nới được giới hạn bằng lời),
+  `CommandLogTests.cs`, `tests/AIchatREVIT.Tests/Chat/FirstRunTests.cs`, `tests/AIchatREVIT.Tests/Mcp/McpServerRecoveryTests.cs`.
 - Trên máy thử, biến môi trường `AIchatREVIT_CLAUDE_PATH` trỏ tới một `claude.exe` cụ thể nếu add-in không tự tìm thấy.
 
 File thư viện Revit lấy từ gói NuGet cộng đồng `Nice3point.Revit.Api.RevitAPI` / `RevitAPIUI`, chỉ dùng lúc build;
@@ -90,6 +99,6 @@ CI của GitHub và khi có cờ `-CreateTemporaryUser`; chạy ở máy khác n
 
 ## Thử trên Revit
 
-Xem [`docs/checklist-gd3.md`](docs/checklist-gd3.md) (bản build cũng có file này, tên `HUONG-DAN-THU.md`). Checklist
-các giai đoạn trước: [`docs/checklist-gd2.md`](docs/checklist-gd2.md), [`docs/checklist-gd1.md`](docs/checklist-gd1.md),
-[`docs/checklist-gd0.md`](docs/checklist-gd0.md).
+Xem [`docs/checklist-gd4.md`](docs/checklist-gd4.md) (bản build cũng có file này, tên `HUONG-DAN-THU.md`). Checklist
+các giai đoạn trước: [`docs/checklist-gd3.md`](docs/checklist-gd3.md), [`docs/checklist-gd2.md`](docs/checklist-gd2.md),
+[`docs/checklist-gd1.md`](docs/checklist-gd1.md), [`docs/checklist-gd0.md`](docs/checklist-gd0.md).
