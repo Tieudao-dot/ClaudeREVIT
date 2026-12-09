@@ -159,7 +159,9 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
-            if (string.Equals(_active.Identity.RuntimeKey, identity.RuntimeKey, StringComparison.Ordinal))
+            // Cuộc trò chuyện đang hiện thuộc file đã đóng (lượt của nó còn chạy) thì tài liệu mới mở, dù Revit cho trùng mã
+            // GetHashCode, là file khác: chờ lượt xong rồi đổi, không gán danh tính mới cho cuộc trò chuyện cũ (bước test N7).
+            if (!_active.Closed && string.Equals(_active.Identity.RuntimeKey, identity.RuntimeKey, StringComparison.Ordinal))
             {
                 _pendingActivation = null;
                 if (!_active.Identity.SameHistoryAs(identity))
@@ -191,7 +193,19 @@ namespace AIchatREVIT.Chat.History
         /// </summary>
         public void DocumentIdentityChanged(ProjectIdentity identity)
         {
-            if (identity == null || !_conversations.TryGetValue(identity.RuntimeKey, out Conversation? conversation))
+            if (identity == null)
+            {
+                return;
+            }
+
+            // File đang chờ khung chat chuyển sang (đổi file khi Claude đang trả lời) vừa được lưu: lượt xong thì chuyển sang danh
+            // tính mới, để file vừa lưu lần đầu được ghi lịch sử (bước test N7).
+            if (_pendingActivation != null && string.Equals(_pendingActivation.RuntimeKey, identity.RuntimeKey, StringComparison.Ordinal))
+            {
+                _pendingActivation = identity;
+            }
+
+            if (!_conversations.TryGetValue(identity.RuntimeKey, out Conversation? conversation) || conversation.Closed)
             {
                 return;
             }
@@ -210,7 +224,7 @@ namespace AIchatREVIT.Chat.History
             }
         }
 
-        /// <summary>Tài liệu sắp đóng (<c>DocumentClosing</c>): ghi lịch sử rồi xoá khỏi bộ nhớ.</summary>
+        /// <summary>Tài liệu đã đóng xong (<c>DocumentClosed</c> báo thành công, nối ở <c>HistoryHost</c>): ghi lịch sử rồi xoá khỏi bộ nhớ.</summary>
         public void CloseDocument(string runtimeKey)
         {
             if (string.IsNullOrEmpty(runtimeKey) || !_conversations.TryGetValue(runtimeKey, out Conversation? conversation))
@@ -269,6 +283,11 @@ namespace AIchatREVIT.Chat.History
 
             Capture(_active);
             Save(_active);
+            if (_active.Closed)
+            {
+                // File đã đóng khi lượt của nó còn chạy: ghi xong thì bỏ khỏi bộ nhớ (kể cả khi đổi file trước lúc AfterTurn chạy).
+                ForgetClosed(_active);
+            }
 
             var top = new List<string>();
             var bottom = new List<string>();
@@ -507,7 +526,7 @@ namespace AIchatREVIT.Chat.History
 
             if (_active.Closed)
             {
-                _conversations.Remove(_active.Identity.RuntimeKey);
+                ForgetClosed(_active);
                 ProjectIdentity next = _pendingActivation ?? ProjectIdentity.None;
                 _pendingActivation = null;
                 SwitchTo(next);
@@ -519,6 +538,15 @@ namespace AIchatREVIT.Chat.History
                 ProjectIdentity pending = _pendingActivation;
                 _pendingActivation = null;
                 ActivateDocument(pending);
+            }
+        }
+
+        /// <summary>Bỏ cuộc trò chuyện của file đã đóng khỏi bộ nhớ (chỉ đúng bản đó, không đụng file khác cùng mã).</summary>
+        private void ForgetClosed(Conversation conversation)
+        {
+            if (_conversations.TryGetValue(conversation.Identity.RuntimeKey, out Conversation? same) && ReferenceEquals(same, conversation))
+            {
+                _conversations.Remove(conversation.Identity.RuntimeKey);
             }
         }
 
