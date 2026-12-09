@@ -3,26 +3,56 @@ using System;
 namespace AIchatREVIT.Tools.Core
 {
     /// <summary>
-    /// Cổng an toàn của giai đoạn 4, gắn cho MỌI lệnh ghi (tạo, đặt, sửa thông số, xoá) qua <see cref="ToolContext.Write{T}"/>:
+    /// Cổng an toàn của giai đoạn 4, gắn cho MỌI lệnh ghi (tạo, đặt, sửa thông số, dời, sao chép, xoá) qua
+    /// <see cref="ToolContext.Write{T}"/>:
     /// <list type="bullet">
     /// <item>lệnh phá (xoá) luôn hỏi người dùng;</item>
     /// <item>lệnh nào thay đổi nhiều hơn <see cref="SafetyLimits.ConfirmAboveElementCount"/> phần tử một lần cũng hỏi;</item>
-    /// <item>người dùng bấm Không (hoặc hộp không hiện được) thì lệnh bị từ chối, mô hình không đổi.</item>
+    /// <item>bước test tổng thể: trong một lượt chat, số phần tử các lệnh ghi đã thay đổi mà khách chưa xác nhận được cộng dồn;
+    /// lệnh làm tổng vượt <see cref="SafetyLimits.ConfirmAboveTurnElementCount"/> cũng hỏi, dù riêng nó ít phần tử. Khách bấm Có
+    /// thì mọi thay đổi tới đó coi như đã xác nhận, đếm lại từ 0; xoá (luôn hỏi riêng) không tính vào tổng;</item>
+    /// <item>người dùng bấm Không (hoặc hộp không hiện được) thì lệnh bị từ chối, mô hình không đổi, tổng giữ nguyên.</item>
     /// </list>
     /// Không có tham số, cờ hay chế độ nào tắt được các luật trên: ngưỡng đọc thẳng từ <see cref="SafetyLimits"/>, không nhận
-    /// từ Claude, lời dặn hay skill (test <c>SafetyPolicyTests</c> kiểm).
+    /// từ Claude, lời dặn hay skill (test <c>SafetyPolicyTests</c> kiểm). Lượt chat bắt đầu do khung chat báo
+    /// (<see cref="BeginTurn"/>); chưa báo lượt nào thì mọi lệnh từ lúc dựng cổng tính là một lượt (chặt hơn, không lỏng hơn).
     /// </summary>
-    public sealed class SafetyPolicyGate : ISafetyGate
+    public sealed class SafetyPolicyGate : ISafetyGate, ITurnAwareGate
     {
         private readonly IUserConfirmation _confirmation;
+        private readonly object _turnSync = new object();
+        private int _unconfirmedInTurn;
 
         public SafetyPolicyGate(IUserConfirmation confirmation)
         {
             _confirmation = confirmation ?? throw new ArgumentNullException(nameof(confirmation));
         }
 
-        /// <summary>Lý do phải hỏi người dùng, hoặc <see cref="ConfirmationReason.None"/>.</summary>
-        public static ConfirmationReason ReasonFor(WriteIntent intent)
+        /// <summary>Số phần tử đã thay đổi trong lượt hiện tại mà khách chưa xác nhận (để test và nhật ký đọc).</summary>
+        public int UnconfirmedInTurn
+        {
+            get
+            {
+                lock (_turnSync)
+                {
+                    return _unconfirmedInTurn;
+                }
+            }
+        }
+
+        public void BeginTurn()
+        {
+            lock (_turnSync)
+            {
+                _unconfirmedInTurn = 0;
+            }
+        }
+
+        /// <summary>Lý do phải hỏi người dùng khi xét riêng lệnh này (không tính cộng dồn), hoặc <see cref="ConfirmationReason.None"/>.</summary>
+        public static ConfirmationReason ReasonFor(WriteIntent intent) => ReasonFor(intent, 0);
+
+        /// <summary>Lý do phải hỏi khi trước lệnh này trong lượt đã có <paramref name="earlierInTurn"/> phần tử chưa xác nhận.</summary>
+        public static ConfirmationReason ReasonFor(WriteIntent intent, int earlierInTurn)
         {
             if (intent == null)
             {
@@ -40,21 +70,28 @@ namespace AIchatREVIT.Tools.Core
                 return ConfirmationReason.ManyElements;
             }
 
+            if ((long)Math.Max(0, earlierInTurn) + intent.ElementCount > SafetyLimits.ConfirmAboveTurnElementCount)
+            {
+                return ConfirmationReason.TurnTotal;
+            }
+
             return ConfirmationReason.None;
         }
 
         public SafetyDecision Review(WriteIntent intent)
         {
-            ConfirmationReason reason = ReasonFor(intent);
+            int earlier = UnconfirmedInTurn;
+            ConfirmationReason reason = ReasonFor(intent, earlier);
             if (reason == ConfirmationReason.None)
             {
+                Add(intent.ElementCount);
                 return SafetyDecision.Allow;
             }
 
             bool agreed;
             try
             {
-                agreed = _confirmation.Confirm(intent);
+                agreed = _confirmation.Confirm(intent.WithEarlierInTurn(reason == ConfirmationReason.Delete ? 0 : earlier));
             }
             catch (Exception)
             {
@@ -64,10 +101,36 @@ namespace AIchatREVIT.Tools.Core
 
             if (agreed)
             {
+                if (reason != ConfirmationReason.Delete)
+                {
+                    // Hộp vừa hỏi nêu cả phần cộng dồn: khách đã xác nhận mọi thay đổi tới đây.
+                    lock (_turnSync)
+                    {
+                        _unconfirmedInTurn = 0;
+                    }
+                }
+
                 return SafetyDecision.Allow;
             }
 
-            return SafetyDecision.Declined(reason == ConfirmationReason.Delete ? ToolErrors.DeleteDeclined : ToolErrors.ManyElementsDeclined(intent.ElementCount));
+            switch (reason)
+            {
+                case ConfirmationReason.Delete:
+                    return SafetyDecision.Declined(ToolErrors.DeleteDeclined);
+                case ConfirmationReason.TurnTotal:
+                    return SafetyDecision.Declined(ToolErrors.TurnTotalDeclined(earlier, intent.ElementCount));
+                default:
+                    return SafetyDecision.Declined(ToolErrors.ManyElementsDeclined(intent.ElementCount));
+            }
+        }
+
+        private void Add(int count)
+        {
+            lock (_turnSync)
+            {
+                long sum = (long)_unconfirmedInTurn + Math.Max(0, count);
+                _unconfirmedInTurn = sum > int.MaxValue ? int.MaxValue : (int)sum;
+            }
         }
     }
 
@@ -81,6 +144,12 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Lệnh thay đổi quá <see cref="SafetyLimits.ConfirmAboveElementCount"/> phần tử một lần.</summary>
         ManyElements,
+
+        /// <summary>
+        /// Bước test tổng thể: riêng lệnh dưới ngưỡng, nhưng cộng với các lệnh trước trong cùng lượt chat thì vượt
+        /// <see cref="SafetyLimits.ConfirmAboveTurnElementCount"/>.
+        /// </summary>
+        TurnTotal,
     }
 
     /// <summary>

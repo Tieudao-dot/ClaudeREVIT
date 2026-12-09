@@ -67,7 +67,8 @@ namespace AIchatREVIT.Agent
             {
                 Directory.CreateDirectory(WorkDirectory);
                 Directory.CreateDirectory(Path.GetDirectoryName(RulesFile)!);
-                if (HasExpectedRules())
+                RulesState state = CheckRules();
+                if (state == RulesState.Same || state == RulesState.Unreadable)
                 {
                     return;
                 }
@@ -82,15 +83,18 @@ namespace AIchatREVIT.Agent
                     {
                         File.Move(temporary, RulesFile);
                     }
-                    else if (!HasExpectedRules())
+                    else if (CheckRules() == RulesState.Different)
                     {
-                        // File có tên này mà nội dung khác: bị sửa tay hay hỏng. Chỉ trường hợp này mới ghi đè.
+                        // File có tên này mà đọc được và nội dung khác: bị sửa tay hay hỏng. Chỉ trường hợp này mới ghi đè.
+                        // Không đọc được (cửa sổ khác hay trình diệt virus đang giữ) thì không ghi đè: tên file đi theo nội
+                        // dung, file đã có gần như chắc chắn đúng (bước test tổng thể: trước đây "không đọc được" bị coi như
+                        // "nội dung khác", ghi đè gặp đúng file đang bị giữ và hỏng cả lượt trên CI Windows).
                         File.Replace(temporary, RulesFile, null);
                     }
                 }
-                catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && HasExpectedRules())
+                catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && File.Exists(RulesFile) && CheckRules() != RulesState.Different)
                 {
-                    // Cửa sổ Revit kia vừa tạo đúng file này.
+                    // Cửa sổ Revit kia vừa tạo đúng file này (hoặc đang giữ nó).
                 }
                 finally
                 {
@@ -101,6 +105,16 @@ namespace AIchatREVIT.Agent
             {
                 throw new ChatBackendException(AgentTexts.WorkspaceFailed(SensitiveText.Shorten(SensitiveText.Redact(ex.Message))), ex);
             }
+        }
+
+        private enum RulesState
+        {
+            Missing,
+            Same,
+            Different,
+
+            /// <summary>File có mà không đọc được dù đã thử lại (đang bị giữ).</summary>
+            Unreadable,
         }
 
         /// <summary>16 chữ số hex (FNV-1a 64 bit) của nội dung. Không dùng SHA: trên .NET Framework, máy bật chế độ FIPS
@@ -119,25 +133,51 @@ namespace AIchatREVIT.Agent
         /// <summary>
         /// File quy tắc đã có và đúng nội dung chưa. Giai đoạn 7 (CI Windows): nhiều cửa sổ Revit mở cùng lúc thì lần đọc có thể
         /// gặp "file đang được dùng" ngay lúc cửa sổ khác đổi tên file tạm thành file này (hay trình diệt virus đang quét file
-        /// mới); trước đây lỗi đó làm hỏng cả lượt. Nay thử lại vài lần; vẫn không đọc được thì coi như chưa có, để bước ghi
-        /// (file tạm rồi đổi tên) xử lý.
+        /// mới); nay thử lại vài lần. Bước test tổng thể: mở để đọc cho phép người khác cùng đọc, ghi, xoá / đổi tên
+        /// (<see cref="FileShare.ReadWrite"/> | <see cref="FileShare.Delete"/>), để chính lần đọc này không chặn cửa sổ khác; vẫn
+        /// không đọc được thì báo <see cref="RulesState.Unreadable"/>, không lẫn với "nội dung khác".
         /// </summary>
-        private bool HasExpectedRules()
+        private RulesState CheckRules()
         {
             for (int attempt = 1; ; attempt++)
             {
                 try
                 {
-                    return File.Exists(RulesFile) && SameBytes(File.ReadAllBytes(RulesFile), _rules);
+                    if (!File.Exists(RulesFile))
+                    {
+                        return RulesState.Missing;
+                    }
+
+                    return SameBytes(ReadShared(RulesFile), _rules) ? RulesState.Same : RulesState.Different;
+                }
+                catch (FileNotFoundException)
+                {
+                    return RulesState.Missing;
                 }
                 catch (IOException) when (attempt < ClaudeCodeLimits.RulesFileReadAttempts)
                 {
                     Thread.Sleep(ClaudeCodeLimits.RulesFileReadRetryDelay);
                 }
-                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                catch (IOException)
                 {
-                    return false;
+                    return RulesState.Unreadable;
                 }
+                catch (UnauthorizedAccessException)
+                {
+                    // Không có quyền đọc: không phải bị giữ tạm thời. Coi như nội dung khác để bước ghi đè thử, không được thì
+                    // báo lỗi rõ cho khách thay vì để Claude Code đọc một file không đọc được.
+                    return RulesState.Different;
+                }
+            }
+        }
+
+        private static byte[] ReadShared(string path)
+        {
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var copy = new MemoryStream())
+            {
+                stream.CopyTo(copy);
+                return copy.ToArray();
             }
         }
 
@@ -191,8 +231,8 @@ namespace AIchatREVIT.Agent
             + "- Units: all lengths you send to or receive from Revit tools are in millimetres (mm); angles in degrees, areas in m², volumes in m³. "
             + "Plan coordinates are in mm from the project's internal origin (X to the right, Y up in a plan view). Say \"mm\" when you report sizes.\n"
             + "- Only the tools whose names start with `mcp__aichatrevit__` can read or change the model: get_model_info, list_levels, list_types, "
-            + "get_selection (read); create_level, create_grids, create_walls, create_floor, place_columns, place_door_window, place_family_instance, "
-            + "set_parameter, delete_elements (change). There are no other tools: you cannot run code, open or save files, load families, or create "
+            + "get_selection, list_elements (read); create_level, create_grids, create_walls, create_floor, place_columns, place_door_window, "
+            + "place_family_instance, set_parameter, move_elements, copy_elements, delete_elements (change). There are no other tools: you cannot run code, open or save files, load families, or create "
             + "views, sheets, dimensions, rooms, roofs or stairs. If the user asks for something these tools cannot do, say so plainly and suggest "
             + "how to do it by hand in Revit. If no `mcp__aichatrevit__` tool is available, tell the user that the connection to Revit is not ready "
             + "yet, and do not pretend that you changed the model.\n"
@@ -201,10 +241,12 @@ namespace AIchatREVIT.Agent
             + "needed is missing, ask the user.\n"
             + "- Each tool call that changes the model is one undo step in Revit (Ctrl+Z). Put many elements in one call (the tools take lists) "
             + "instead of many single calls.\n"
-            + "- delete_elements asks the user to confirm in Revit. If the user declines, do not try again unless they ask.\n"
-            + "- No tool lists every element of a kind. To change or delete elements you did not create in this conversation (for example "
-            + "\"delete all columns\"), do not guess ids: ask the user to select them in Revit (for example select one, right-click, Select All "
-            + "Instances > In Entire Project), then call get_selection and use those ids.\n"
+            + "- delete_elements always asks the user to confirm in Revit. Other changes ask too when one call changes many elements, or when the "
+            + "elements changed during this turn add up to many. If the user declines, do not try again (not in smaller calls either) unless they ask.\n"
+            + "- To change, move, copy or delete elements you did not create in this conversation (for example \"delete all columns\"), never guess "
+            + "ids: call list_elements with the category (filtered by level, name or the user's selection when the user narrows it down) and use "
+            + "the ids it returns. When the user says \"this\" or \"these\", use get_selection, or list_elements limited to the selection. To find an element "
+            + "\"at grid C3\", list the grids and the elements and match their positions.\n"
             + "- If a tool says Revit is busy, tell the user that Revit is busy (a dialog is open or another command is running), ask them to "
             + "finish it, and wait for them before trying again.\n"
             + "- When a tool returns an error, read it, fix the request (for example pick an existing type) and try again; if it still fails, "

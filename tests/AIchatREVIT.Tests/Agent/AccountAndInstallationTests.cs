@@ -404,6 +404,42 @@ namespace AIchatREVIT.Tests.Agent
         }
 
         [Fact]
+        public void Prepare_WhileAnotherWindowHoldsTheRulesFile_UsesItAndDoesNotOverwrite()
+        {
+            // Bước test tổng thể (Prepare_ManyWindowsStartingTogether_AllSucceed chập chờn trên CI Windows): file quy tắc đang bị
+            // giữ (cửa sổ Revit khác, trình diệt virus) thì trước đây "không đọc được" bị coi như "nội dung khác", Prepare ghi đè
+            // đúng file đang bị giữ và hỏng cả lượt. Nay dùng file đã có (tên file đi theo nội dung) và không ghi đè.
+            using (var temp = new TempDirectory())
+            {
+                var first = new ClaudeWorkspace(temp.Path);
+                first.Prepare();
+                var old = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+                File.SetLastWriteTimeUtc(first.RulesFile, old);
+                using (new FileStream(first.RulesFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    new ClaudeWorkspace(temp.Path).Prepare();
+                }
+
+                Assert.Equal(old, File.GetLastWriteTimeUtc(first.RulesFile));
+                Assert.Equal(RevitRules.Text, File.ReadAllText(first.RulesFile));
+                Assert.Single(Directory.GetFiles(Path.GetDirectoryName(first.RulesFile)!));
+            }
+        }
+
+        [Fact]
+        public void Prepare_RulesFileWithOtherContent_IsStillRewritten()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var workspace = new ClaudeWorkspace(temp.Path);
+                workspace.Prepare();
+                File.WriteAllText(workspace.RulesFile, "sửa tay");
+                new ClaudeWorkspace(temp.Path).Prepare();
+                Assert.Equal(RevitRules.Text, File.ReadAllText(workspace.RulesFile));
+            }
+        }
+
+        [Fact]
         public void Prepare_ReportsDiskProblem_InVietnamese()
         {
             using (var temp = new TempDirectory())

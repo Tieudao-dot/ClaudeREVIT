@@ -223,6 +223,11 @@ namespace AIchatREVIT.Tests.Agent
             });
 
             await Assert.ThrowsAsync<ChatBackendException>(() => WithTimeout(Backend(launcher, options).RunTurnAsync(new ChatTurnRequest("x"), new RecordingTurnSink(), CancellationToken.None)));
+
+            // Bước test tổng thể (test này chập chờn trên CI Windows, quá 20 giây): sau khi tắt vì khởi động quá lâu, lượt trước
+            // đây còn chờ thêm ExitAfterResultGrace rồi tắt lần hai và chờ thêm 5 giây (tổng khoảng 15 giây với số của test,
+            // khoảng 80 giây với số thật). Nay chỉ tắt một lần và chờ chung một hạn AfterKillWait.
+            Assert.Equal(1, launcher.Last.KillCount);
             launcher.Last.Exit(0);
         }
 

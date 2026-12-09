@@ -149,7 +149,9 @@ namespace AIchatREVIT.Chat.Safety
     /// Bọc bên trả lời thật (Claude Code) bằng hai luật của giai đoạn 4, không phải sửa khung chat:
     /// <list type="bullet">
     /// <item>người dùng chưa đồng ý màn hình lần chạy đầu thì không lượt nào được chạy (không gì được gửi tới Claude);</item>
-    /// <item>thông báo của phần an toàn ("Revit đang bận", "kết nối với Claude đã dừng") hiện trong khung chat.</item>
+    /// <item>thông báo của phần an toàn ("Revit đang bận", "kết nối với Claude đã dừng") hiện trong khung chat;</item>
+    /// <item>bước test tổng thể: báo cổng an toàn lúc một lượt bắt đầu (<paramref name="turnStarted"/>), để cổng cộng dồn số phần
+    /// tử các lệnh ghi trong một lượt.</item>
     /// </list>
     /// </summary>
     public sealed class GuardedChatBackend : IChatBackend
@@ -157,13 +159,16 @@ namespace AIchatREVIT.Chat.Safety
         private readonly IChatBackend _inner;
         private readonly Func<bool> _accepted;
         private readonly IChatNoticeSource? _notices;
+        private readonly Action? _turnStarted;
 
         /// <param name="accepted">Người dùng đã đồng ý hết các bước của màn hình lần chạy đầu chưa (đọc mỗi lượt).</param>
-        public GuardedChatBackend(IChatBackend inner, Func<bool> accepted, IChatNoticeSource? notices = null)
+        /// <param name="turnStarted">Gọi khi một lượt được phép chạy, trước khi gửi gì tới Claude (add-in: cổng an toàn đếm lại từ 0).</param>
+        public GuardedChatBackend(IChatBackend inner, Func<bool> accepted, IChatNoticeSource? notices = null, Action? turnStarted = null)
         {
             _inner = inner ?? throw new ArgumentNullException(nameof(inner));
             _accepted = accepted ?? throw new ArgumentNullException(nameof(accepted));
             _notices = notices;
+            _turnStarted = turnStarted;
         }
 
         public string ModeDescription => _inner.ModeDescription;
@@ -189,6 +194,10 @@ namespace AIchatREVIT.Chat.Safety
             {
                 throw new ChatBackendException(FirstRunTexts.MustAcceptFirst);
             }
+
+            // Lượt mới: cổng an toàn đếm lại số phần tử cộng dồn. Lỗi ở đây để lọt ra: không chạy lượt khi không chắc cổng đã
+            // biết lượt mới (cổng chưa biết thì vẫn cộng dồn tiếp, tức chặt hơn chứ không lỏng hơn).
+            _turnStarted?.Invoke();
 
             if (_notices == null)
             {

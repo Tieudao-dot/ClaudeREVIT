@@ -127,12 +127,12 @@ namespace AIchatREVIT.Tests.Tools
             List<string> runners = Sources(AllProjects).Where(s => s.Code.Contains("RevitTransactions.Run")).Select(s => Rel(s.Path)).ToList();
             Assert.Equal(new[] { "src/AIchatREVIT.Tools/RevitBackend.cs" }, runners);
 
-            // Lệnh chỉ ghi qua ToolContext.Write (cổng an toàn rồi mới RunWrite); 9 lệnh ghi = 9 lần gọi.
+            // Lệnh chỉ ghi qua ToolContext.Write (cổng an toàn rồi mới RunWrite); 11 lệnh ghi = 11 lần gọi.
             List<(string Path, string Code)> core = Sources("AIchatREVIT.Tools.Core").ToList();
             Assert.Equal(new[] { "src/AIchatREVIT.Tools.Core/ToolContext.cs" },
                 core.Where(s => Regex.IsMatch(s.Code, @"\.RunWrite\s*\(")).Select(s => Rel(s.Path)).ToList());
             int writes = core.Sum(s => Regex.Matches(s.Code, @"context\.Write\s*\(").Count);
-            Assert.Equal(9, writes);
+            Assert.Equal(11, writes);
             string gate = core.Single(s => s.Path.EndsWith("ToolContext.cs", StringComparison.Ordinal)).Code;
             Assert.True(gate.IndexOf("Gate.Review(", StringComparison.Ordinal) < gate.IndexOf("Backend.RunWrite(", StringComparison.Ordinal));
         }

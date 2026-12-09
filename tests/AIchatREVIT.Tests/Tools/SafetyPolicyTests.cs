@@ -372,6 +372,8 @@ namespace AIchatREVIT.Tests.Tools
                 [ToolNames.PlaceDoorWindow] = "{\"kind\":\"door\",\"type\":\"0915 x 2134mm\",\"openings\":[{\"wall_id\":" + wall.Id + ",\"offset_mm\":1500}]}",
                 [ToolNames.PlaceFamilyInstance] = "{\"family_type\":\"M_Table: 1525 x 762mm\",\"level\":\"Level 1\",\"instances\":[{\"x_mm\":1000,\"y_mm\":1000}]}",
                 [ToolNames.SetParameter] = "{\"changes\":[{\"element_id\":" + wall.Id + ",\"parameter\":\"Comments\",\"value\":\"x\"}]}",
+                [ToolNames.MoveElements] = "{\"element_ids\":[" + wall.Id + "],\"dx_mm\":500}",
+                [ToolNames.CopyElements] = "{\"element_ids\":[" + wall.Id + "],\"dy_mm\":6000}",
                 [ToolNames.DeleteElements] = "{\"element_ids\":[" + other.Id + "]}",
             };
         }

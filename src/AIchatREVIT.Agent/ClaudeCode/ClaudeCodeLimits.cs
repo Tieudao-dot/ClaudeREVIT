@@ -28,6 +28,13 @@ namespace AIchatREVIT.Agent
         public static readonly TimeSpan ExitAfterResultGrace = TimeSpan.FromSeconds(10);
 
         /// <summary>
+        /// Số kỹ thuật bên trong (bước test tổng thể): đã ra lệnh tắt Claude Code thì chờ luồng đọc xong và tiến trình thoát
+        /// nhiều nhất ngần này (chung một hạn), rồi thôi chờ và báo lỗi. Trước đây là hai lần chờ 5 giây viết thẳng trong mã,
+        /// cộng thêm một khoảng <see cref="ExitAfterResultGrace"/>.
+        /// </summary>
+        public static readonly TimeSpan AfterKillWait = TimeSpan.FromSeconds(5);
+
+        /// <summary>
         /// Số kỹ thuật bên trong (khách không thấy, giai đoạn 7): đọc file quy tắc mà gặp "file đang được dùng" (cửa sổ Revit
         /// khác đang tạo đúng file đó, hay trình diệt virus đang quét file mới) thì thử lại tối đa ngần này lần, cách nhau
         /// <see cref="RulesFileReadRetryDelay"/>.

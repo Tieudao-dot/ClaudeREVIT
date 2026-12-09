@@ -86,6 +86,21 @@ namespace AIchatREVIT.Tools.Core
                                     affected.Add(dependent);
                                 }
                             }
+
+                            // Bước test tổng thể: phần tử chỉ có ĐỈNH gắn tầng (tường có Top Constraint, cột có Top Level ở tầng này)
+                            // không nằm trong danh sách phụ thuộc của tầng (xoá tầng không xoá chúng) nhưng vẫn đổi chiều cao khi tầng
+                            // đổi cao độ: đếm cả chúng.
+                            var levelSet = new HashSet<long>(movedLevels);
+                            foreach (ElementCategory category in new[] { ElementCategory.Wall, ElementCategory.Column })
+                            {
+                                foreach (ElementSummary element in context.Backend.ListElements(category))
+                                {
+                                    if (element.TopLevelId.HasValue && levelSet.Contains(element.TopLevelId.Value))
+                                    {
+                                        affected.Add(element.Id);
+                                    }
+                                }
+                            }
                         }
 
                         int elementCount = affected.Count;

@@ -166,18 +166,41 @@ namespace AIchatREVIT.Tests.Tools
                 Assert.True(type.IsSealed, type.Name);
                 Assert.DoesNotContain(type.GetProperties(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public), p => p.CanWrite);
                 Assert.Empty(type.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public));
-                Assert.All(type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic), f => Assert.True(f.IsInitOnly, type.Name + "." + f.Name));
+
+                // Bước test tổng thể: trạng thái đổi được duy nhất là bộ đếm cộng dồn trong lượt (cổng tự tăng; chỉ khung chat đặt lại
+                // về 0 lúc khách gửi tin mới, xem Static_OnlyTheChatPanelStartsATurn).
+                Assert.All(type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic).Where(f => f.Name != "_unconfirmedInTurn"),
+                    f => Assert.True(f.IsInitOnly, type.Name + "." + f.Name));
                 Assert.DoesNotContain(type.GetFields(BindingFlags.Static | BindingFlags.NonPublic), f => !f.IsInitOnly && !f.IsLiteral);
                 ConstructorInfo[] constructors = type.GetConstructors();
                 Assert.Single(constructors);
                 Assert.Equal(new[] { typeof(IUserConfirmation) }, constructors[0].GetParameters().Select(p => p.ParameterType).ToArray());
-                string[] methods = type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly).Where(m => !m.IsSpecialName).Select(m => m.Name).ToArray();
-                Assert.Equal(new[] { nameof(ISafetyGate.Review) }, methods);
+                string[] methods = type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly).Where(m => !m.IsSpecialName).Select(m => m.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+                Assert.Equal(new[] { nameof(ITurnAwareGate.BeginTurn), nameof(ISafetyGate.Review) }, methods);
+                Assert.Empty(typeof(ITurnAwareGate).GetMethods().Single().GetParameters());
             }
 
             Assert.Equal(new[] { nameof(ISafetyGate.Review) }, typeof(ISafetyGate).GetMethods().Select(m => m.Name).ToArray());
             Assert.DoesNotContain(typeof(WriteIntent).GetProperties(), p => p.CanWrite);
             Assert.DoesNotContain(typeof(ToolContext).GetProperties(), p => p.SetMethod != null && p.SetMethod.IsPublic);
+        }
+
+        [Fact]
+        public void Static_OnlyTheChatPanelStartsATurn()
+        {
+            // Đặt bộ đếm cộng dồn về 0 là việc duy nhất làm cổng "dễ" hơn: chỉ được làm lúc khách gửi tin mới. Trong mã, chỉ
+            // SafetyServices nối BeginTurn vào lớp chặn của khung chat (GuardedChatBackend gọi khi lượt bắt đầu); không lệnh, MCP
+            // server hay skill nào gọi được.
+            List<(string Rel, string Code)> src = StaticSources.Of(StaticSources.AllProjects).ToList();
+            Assert.Equal(
+                new[] { "src/AIchatREVIT.Addin/SafetyServices.cs", "src/AIchatREVIT.Tools.Core/Safety.cs", "src/AIchatREVIT.Tools.Core/SafetyPolicy.cs" },
+                src.Where(s => s.Code.Contains("BeginTurn")).Select(s => s.Rel).OrderBy(r => r, StringComparer.Ordinal).ToArray());
+            string services = src.Single(s => s.Rel == "src/AIchatREVIT.Addin/SafetyServices.cs").Code;
+            Assert.Contains("new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, gate.BeginTurn)", services);
+            Assert.Single(Regex.Matches(services, @"\bBeginTurn\b").Cast<Match>());
+            string guard = src.Single(s => s.Rel == "src/AIchatREVIT.Chat.Core/Safety/GuardedChatBackend.cs").Code;
+            Assert.True(guard.IndexOf("FirstRunTexts.MustAcceptFirst", StringComparison.Ordinal) < guard.IndexOf("_turnStarted?.Invoke()", StringComparison.Ordinal));
+            Assert.True(guard.IndexOf("_turnStarted?.Invoke()", StringComparison.Ordinal) < guard.IndexOf("_inner.RunTurnAsync", StringComparison.Ordinal));
         }
 
         [Fact]

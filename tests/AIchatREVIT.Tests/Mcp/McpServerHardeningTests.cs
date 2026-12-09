@@ -162,30 +162,41 @@ namespace AIchatREVIT.Tests.Mcp
         {
             // Server từ chối ngay sau header (401) khi thân chưa gửi xong. Đóng thẳng thì hệ điều hành gửi RST vì còn dữ
             // liệu chưa đọc, máy khách mất câu trả lời (gặp trên CI Windows). Server phải đọc bỏ phần còn lại rồi mới đóng.
-            string head = "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:" + Port + "\r\nAuthorization: Bearer wrong"
-                + "\r\nContent-Type: application/json\r\nContent-Length: 60000\r\n\r\n";
-            using (var client = new TcpClient())
+            //
+            // Bước test tổng thể (test này chập chờn trên CI Windows: "connection aborted" ở đợt gửi thứ hai): server chung của
+            // lớp test đặt ReceiveTimeout 1 giây cho các test máy khách chậm, mà thời gian đọc bỏ bị chặn bởi đúng hạn đó; máy
+            // CI bận thì máy khách (chờ bằng Task.Delay trên thread pool đang đầy) gửi chậm quá 1 giây và server đóng giữa
+            // chừng. Test này dùng server riêng với số thật của add-in (ReceiveTimeout, CloseLinger mặc định), và phía máy
+            // khách chờ / gửi bằng lời gọi đồng bộ trên socket, không phụ thuộc thread pool.
+            var server = new McpHttpServer(_tools, McpToken.FromValue(RawHttp.Token), new McpServerOptions { MaxBodyBytes = 64 * 1024 });
+            server.Start();
+            try
             {
-                await client.ConnectAsync("127.0.0.1", Port);
-                NetworkStream stream = client.GetStream();
-                byte[] first = Encoding.ASCII.GetBytes(head + new string(' ', 100));
-                await stream.WriteAsync(first, 0, first.Length);
-                // Chờ tới khi câu trả lời 401 đã tới (server đã trả lời và đang đóng), thay vì chờ cố định: máy CI bận thì một
-                // khoảng chờ cố định có thể quá ngắn (server chưa trả lời) hoặc quá dài.
-                var waited = System.Diagnostics.Stopwatch.StartNew();
-                while (client.Available == 0 && waited.Elapsed < TimeSpan.FromSeconds(5))
+                string head = "POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:" + server.Port + "\r\nAuthorization: Bearer wrong"
+                    + "\r\nContent-Type: application/json\r\nContent-Length: 60000\r\n\r\n";
+                using (var client = new TcpClient())
                 {
-                    await Task.Delay(10);
-                }
+                    await client.ConnectAsync("127.0.0.1", server.Port);
+                    NetworkStream stream = client.GetStream();
+                    byte[] first = Encoding.ASCII.GetBytes(head + new string(' ', 100));
+                    stream.Write(first, 0, first.Length);
 
-                Assert.True(client.Available > 0, "server phải trả lời 401 ngay sau header");
-                // Gửi phần còn lại thành hai đợt: server đã đóng hẳn thì đợt đầu nhận RST, đợt sau ném lỗi (cả trên Linux).
-                byte[] rest = Encoding.ASCII.GetBytes(new string(' ', 30000 - 50));
-                await stream.WriteAsync(rest, 0, rest.Length);
-                await Task.Delay(50);
-                await stream.WriteAsync(rest, 0, rest.Length);
-                HttpReply reply = await RawHttp.ReadReplyAsync(stream, TimeSpan.FromSeconds(5));
-                Assert.Equal(401, reply.Status);
+                    // Chờ tới khi câu trả lời 401 đã tới (server đã trả lời và đang đọc bỏ), chờ ngay trên socket.
+                    Assert.True(client.Client.Poll((int)TimeSpan.FromSeconds(10).TotalMilliseconds * 1000, SelectMode.SelectRead), "server phải trả lời 401 ngay sau header");
+                    Assert.True(client.Available > 0, "server phải trả lời 401 ngay sau header");
+
+                    // Gửi phần còn lại thành hai đợt: server đã đóng hẳn thì đợt đầu nhận RST, đợt sau ném lỗi (cả trên Linux).
+                    byte[] rest = Encoding.ASCII.GetBytes(new string(' ', 30000 - 50));
+                    stream.Write(rest, 0, rest.Length);
+                    Thread.Sleep(50);
+                    stream.Write(rest, 0, rest.Length);
+                    HttpReply reply = await RawHttp.ReadReplyAsync(stream, TimeSpan.FromSeconds(5));
+                    Assert.Equal(401, reply.Status);
+                }
+            }
+            finally
+            {
+                server.Dispose();
             }
 
             Assert.Equal(0, _tools.Calls);

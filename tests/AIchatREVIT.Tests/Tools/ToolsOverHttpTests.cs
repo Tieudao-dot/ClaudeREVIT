@@ -9,7 +9,7 @@ using Xunit;
 
 namespace AIchatREVIT.Tests.Tools
 {
-    /// <summary>Đầu-cuối: HTTP thật trên 127.0.0.1 → MCP server → 13 lệnh → hàng đợi → luồng chính giả → Revit giả.</summary>
+    /// <summary>Đầu-cuối: HTTP thật trên 127.0.0.1 → MCP server → 16 lệnh → hàng đợi → luồng chính giả → Revit giả.</summary>
     public sealed class ToolsOverHttpTests : IDisposable
     {
         private readonly ToolHarness _h = new ToolHarness();
@@ -29,7 +29,7 @@ namespace AIchatREVIT.Tests.Tools
         }
 
         [Fact]
-        public async Task ToolsList_Returns13ToolsWithSchemas()
+        public async Task ToolsList_Returns16ToolsWithSchemas()
         {
             HttpReply reply = await RawHttp.RpcAsync(_server.Port, "tools/list");
             Assert.Equal(200, reply.Status);
@@ -53,6 +53,34 @@ namespace AIchatREVIT.Tests.Tools
             JsonValue body = JsonParser.Parse(result["content"][0]["text"].AsString!);
             Assert.Equal(2, body["created"].AsInt64);
             Assert.Equal(new[] { "AIchatREVIT: create_walls" }, _h.Revit.Committed);
+        }
+
+        [Fact]
+        public async Task ListMoveCopy_OverHttp_FindTheColumn_MoveIt_CopyIt()
+        {
+            // Bước test tổng thể: ba lệnh mới đi đủ đường HTTP thật → hàng đợi → luồng chính giả, như các lệnh khác.
+            _h.Ok(ToolNames.PlaceColumns, "{\"level\":\"Level 1\",\"column_type\":\"300 x 450mm\",\"points\":[{\"x_mm\":12000,\"y_mm\":12000}]}");
+            _h.Revit.Committed.Clear();
+
+            JsonValue listed = await CallAsync(ToolNames.ListElements, "{\"category\":\"column\"}");
+            long id = listed["elements"][0]["id"].AsInt64!.Value;
+            Assert.Equal(12000, listed["elements"][0]["location"]["x_mm"].AsDouble);
+
+            JsonValue moved = await CallAsync(ToolNames.MoveElements, "{\"element_ids\":[" + id + "],\"dx_mm\":500}");
+            Assert.Equal(12500, moved["elements"][0]["location"]["x_mm"].AsDouble);
+
+            JsonValue copied = await CallAsync(ToolNames.CopyElements, "{\"element_ids\":[" + id + "],\"to_level\":\"Level 2\"}");
+            Assert.Equal("Level 2", copied["elements"][0]["level"].AsString);
+            Assert.Equal(new[] { "AIchatREVIT: move_elements", "AIchatREVIT: copy_elements" }, _h.Revit.Committed);
+        }
+
+        private async Task<JsonValue> CallAsync(string tool, string arguments)
+        {
+            HttpReply reply = await RawHttp.RpcAsync(_server.Port, "tools/call", JsonValue.NewObject().Add("name", tool).Add("arguments", JsonParser.Parse(arguments)));
+            Assert.Equal(200, reply.Status);
+            JsonValue result = reply.Json["result"];
+            Assert.True(result["isError"].AsBoolean == false, result["content"][0]["text"].AsString);
+            return JsonParser.Parse(result["content"][0]["text"].AsString!);
         }
 
         [Fact]

@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using Autodesk.Revit.DB;
 
 namespace AIchatREVIT.Tools
@@ -10,6 +12,9 @@ namespace AIchatREVIT.Tools
     /// (kiểm trong RevitAPI.xml của gói Nice3point 2024.0.0, 2025.0.2, 2026.0.4, 2027.0.0, ngày 09/12/2026).</item>
     /// <item>Các hàm tạo phần tử dùng ở đây (Level.Create, Grid.Create, Wall.Create, Floor.Create, NewFamilyInstance,
     /// ViewPlan.Create, UnitUtils với ForgeTypeId) có cùng chữ ký ở cả bốn đời: không cần <c>#if</c>.</item>
+    /// <item>Bước test tổng thể: <c>ElementTransformUtils.MoveElements</c> / <c>CopyElements(Document, ICollection&lt;ElementId&gt;,
+    /// XYZ)</c>, <c>Element.Pinned</c>, thông số <c>WALL_HEIGHT_TYPE</c> / <c>FAMILY_TOP_LEVEL_PARAM</c> có ở cả bốn đời (kiểm
+    /// RevitAPI.xml của gói Nice3point khi build bốn đời, 09/12/2026); gọi qua các hàm dưới đây.</item>
     /// </list>
     /// Đời mới đổi API thì sửa ở đây, không rải <c>#if</c> khắp mã.
     /// </summary>
@@ -40,5 +45,28 @@ namespace AIchatREVIT.Tools
             ModelUpdatesStatus status = WorksharingUtils.GetModelUpdatesStatus(document, id);
             return status == ModelUpdatesStatus.UpdatedInCentral || status == ModelUpdatesStatus.DeletedInCentral;
         }
+
+        /// <summary>Tầng đỉnh gắn với phần tử (Top Constraint của tường, Top Level của cột), hoặc null.</summary>
+        public static ElementId? TopLevelId(Element element)
+        {
+            Parameter? top = element is Wall
+                ? element.get_Parameter(BuiltInParameter.WALL_HEIGHT_TYPE)
+                : element.get_Parameter(BuiltInParameter.FAMILY_TOP_LEVEL_PARAM);
+            if (top == null || top.StorageType != StorageType.ElementId)
+            {
+                return null;
+            }
+
+            ElementId id = top.AsElementId();
+            return id == null || id == ElementId.InvalidElementId ? null : id;
+        }
+
+        /// <summary>Dời các phần tử (Revit dời kèm phần tử gắn với chúng, vd cửa trên tường).</summary>
+        public static void Move(Document document, IReadOnlyList<long> ids, XYZ offset) =>
+            ElementTransformUtils.MoveElements(document, ids.Select(ToId).ToList(), offset);
+
+        /// <summary>Sao chép các phần tử; trả id mới (kể cả phần tử Revit chép kèm).</summary>
+        public static IReadOnlyList<long> Copy(Document document, IReadOnlyList<long> ids, XYZ offset) =>
+            ElementTransformUtils.CopyElements(document, ids.Select(ToId).ToList(), offset).Select(IdValue).ToList();
     }
 }

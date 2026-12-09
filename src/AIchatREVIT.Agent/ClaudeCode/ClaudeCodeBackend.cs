@@ -201,7 +201,7 @@ namespace AIchatREVIT.Agent
                         readerTask = Task.Factory.StartNew(ReadLoop, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
                         _sink.ReportStatus(AgentTexts.StatusWaiting);
 
-                        await WatchAsync(readerTask).ConfigureAwait(false);
+                        bool killed = await WatchAsync(readerTask).ConfigureAwait(false);
                         if (_cancellation.IsCancellationRequested)
                         {
                             disposeNow = false;
@@ -221,11 +221,14 @@ namespace AIchatREVIT.Agent
                             DisposeWhenDone(readerTask);
                         }
 
-                        // Đã hết stdout: chờ tiến trình thoát (thường ngay lập tức).
-                        if (!await WaitAsync(_process.Exited, _options.ExitAfterResultGrace).ConfigureAwait(false))
+                        // Đã hết stdout: chờ tiến trình thoát (thường ngay lập tức). Bước test tổng thể: đã tắt rồi (khởi động quá
+                        // lâu, giữ ống sau khi thoát, có kết quả mà không thoát) thì WatchAsync đã chờ cả luồng đọc lẫn tiến trình
+                        // trong AfterKillWait; không chờ thêm một khoảng ExitAfterResultGrace và một lần tắt nữa (trước đây khởi
+                        // động quá lâu mà tiến trình không chịu thoát thì khách chờ thêm khoảng 20 giây sau hạn).
+                        if (!killed && !await WaitAsync(_process.Exited, _options.ExitAfterResultGrace).ConfigureAwait(false))
                         {
                             _process.KillTree();
-                            await WaitAsync(_process.Exited, TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                            await WaitAsync(_process.Exited, ClaudeCodeLimits.AfterKillWait).ConfigureAwait(false);
                         }
 
                         if (_cancellation.IsCancellationRequested)
@@ -311,7 +314,9 @@ namespace AIchatREVIT.Agent
                     TaskScheduler.Default);
             }
 
-            private async Task WatchAsync(Task readerTask)
+            /// <summary>Canh giờ lượt. Trả về true nếu đã phải tắt tiến trình (và đã chờ nó, cùng luồng đọc, trong
+            /// <see cref="ClaudeCodeLimits.AfterKillWait"/>).</summary>
+            private async Task<bool> WatchAsync(Task readerTask)
             {
                 bool silenceNoticeShown = false;
                 bool killedAfterResult = false;
@@ -320,7 +325,7 @@ namespace AIchatREVIT.Agent
                     await Task.WhenAny(readerTask, Task.Delay(_options.WatchInterval)).ConfigureAwait(false);
                     if (_cancellation.IsCancellationRequested)
                     {
-                        return;
+                        return false;
                     }
 
                     bool sawLine;
@@ -340,9 +345,8 @@ namespace AIchatREVIT.Agent
                             _facts.StartupTimedOut = true;
                         }
 
-                        _process.KillTree();
-                        await WaitAsync(readerTask, TimeSpan.FromSeconds(5)).ConfigureAwait(false);
-                        return;
+                        await KillAndWaitAsync(readerTask).ConfigureAwait(false);
+                        return true;
                     }
 
                     if (_process.Exited.IsCompleted)
@@ -355,9 +359,8 @@ namespace AIchatREVIT.Agent
                         }
                         else if (_sinceExit.Elapsed >= _options.ExitAfterResultGrace)
                         {
-                            _process.KillTree();
-                            await WaitAsync(readerTask, TimeSpan.FromSeconds(5)).ConfigureAwait(false);
-                            return;
+                            await KillAndWaitAsync(readerTask).ConfigureAwait(false);
+                            return true;
                         }
                     }
 
@@ -366,9 +369,8 @@ namespace AIchatREVIT.Agent
                         if (!killedAfterResult && _sinceResult.Elapsed >= _options.ExitAfterResultGrace)
                         {
                             killedAfterResult = true;
-                            _process.KillTree();
-                            await WaitAsync(readerTask, TimeSpan.FromSeconds(5)).ConfigureAwait(false);
-                            return;
+                            await KillAndWaitAsync(readerTask).ConfigureAwait(false);
+                            return true;
                         }
                     }
                     else if (sawLine && !silenceNoticeShown && silent >= _options.SilenceNotice)
@@ -376,6 +378,21 @@ namespace AIchatREVIT.Agent
                         silenceNoticeShown = true;
                         _sink.ReportNotice(AgentTexts.NoticeStillWaiting(silent));
                     }
+                }
+
+                return false;
+            }
+
+            /// <summary>Tắt cả cây tiến trình rồi chờ luồng đọc xong và tiến trình thoát, chung một hạn.</summary>
+            private async Task KillAndWaitAsync(Task readerTask)
+            {
+                _process.KillTree();
+                var waited = Stopwatch.StartNew();
+                await WaitAsync(readerTask, ClaudeCodeLimits.AfterKillWait).ConfigureAwait(false);
+                TimeSpan left = ClaudeCodeLimits.AfterKillWait - waited.Elapsed;
+                if (left > TimeSpan.Zero)
+                {
+                    await WaitAsync(_process.Exited, left).ConfigureAwait(false);
                 }
             }
 

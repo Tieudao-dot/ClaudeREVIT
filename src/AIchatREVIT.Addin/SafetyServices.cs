@@ -23,7 +23,7 @@ namespace AIchatREVIT.Addin
         private const string McpConditionKey = "mcp";
 
         private static readonly object Sync = new object();
-        private static ISafetyGate? _gate;
+        private static SafetyPolicyGate? _gate;
         private static ICommandLog? _log;
         private static FirstRunState? _firstRun;
 
@@ -35,8 +35,11 @@ namespace AIchatREVIT.Addin
 
         public static string LogDirectory => Path.Combine(DataDirectory, LogFolderName);
 
-        /// <summary>Cổng an toàn duy nhất của add-in (McpHost truyền cho ToolService).</summary>
-        public static ISafetyGate Gate
+        /// <summary>
+        /// Cổng an toàn duy nhất của add-in (McpHost truyền cho ToolService; khung chat báo lượt mới qua <see cref="Guard"/> để
+        /// cổng cộng dồn số phần tử trong một lượt).
+        /// </summary>
+        public static SafetyPolicyGate Gate
         {
             get
             {
@@ -113,7 +116,8 @@ namespace AIchatREVIT.Addin
         public static IChatBackend Guard(IChatBackend backend)
         {
             FirstRunState firstRun = FirstRun;
-            return new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices);
+            SafetyPolicyGate gate = Gate;
+            return new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, gate.BeginTurn);
         }
 
         /// <summary>MCP server thôi nhận kết nối (cổng nghe hỏng, dựng lại không được): báo ở đầu mọi lượt.</summary>

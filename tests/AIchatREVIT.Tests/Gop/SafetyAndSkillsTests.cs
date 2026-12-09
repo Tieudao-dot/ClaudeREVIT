@@ -23,7 +23,7 @@ namespace AIchatREVIT.Tests.Gop
 {
     /// <summary>
     /// Bước gộp giai đoạn 4, 5, 6: chỗ giao nhau giữa phần an toàn (giai đoạn 4) và Skill vẽ (giai đoạn 5), chạy cùng nhau như
-    /// trong add-in: cổng an toàn thật (<see cref="SafetyPolicyGate"/>), danh sách lệnh ghép 13 + 2
+    /// trong add-in: cổng an toàn thật (<see cref="SafetyPolicyGate"/>), danh sách lệnh ghép 16 + 2
     /// (<see cref="CompositeToolProvider"/>), nhật ký lệnh, màn hình lần chạy đầu với mục Skill vẽ.
     /// </summary>
     public sealed class SafetyAndSkillsTests

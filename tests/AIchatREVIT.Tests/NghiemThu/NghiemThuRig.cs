@@ -34,7 +34,7 @@ namespace AIchatREVIT.Tests.NghiemThu
     /// </list>
     /// Phần còn lại là mã thật: khung chat (<see cref="ChatViewModel"/>), lớp chặn lần chạy đầu và thông báo
     /// (<see cref="GuardedChatBackend"/>, <see cref="ChatNoticeHub"/>), <see cref="ClaudeCodeBackend"/> và dòng lệnh, MCP server,
-    /// 13 lệnh + 2 lệnh Skill vẽ, hàng đợi sang luồng chính, cổng an toàn thật (<see cref="SafetyPolicyGate"/>), nhật ký lệnh
+    /// 16 lệnh + 2 lệnh Skill vẽ, hàng đợi sang luồng chính, cổng an toàn thật (<see cref="SafetyPolicyGate"/>), nhật ký lệnh
     /// ghi file (<see cref="CommandLogFile"/>), kho Skill vẽ.
     /// </summary>
     internal sealed class NghiemThuRig : IDisposable
@@ -75,9 +75,10 @@ namespace AIchatREVIT.Tests.NghiemThu
             };
             LogDirectory = Path.Combine(DataDirectory, "logs");
             Log = new CommandLogFanOut(new CommandLogFile(LogDirectory, SensitiveText.Redact), events, Recorded);
-            Service = new ToolService(Dispatcher, new SafetyPolicyGate(Confirmation), log: Log);
+            Gate = new SafetyPolicyGate(Confirmation);
+            Service = new ToolService(Dispatcher, Gate, log: Log);
 
-            // Skill vẽ (như SkillHost.WithSkills): 13 lệnh + list_skills / read_skill, lệnh skill cũng vào nhật ký.
+            // Skill vẽ (như SkillHost.WithSkills): 16 lệnh + list_skills / read_skill, lệnh skill cũng vào nhật ký.
             // Skill mẫu (nhãn Default) là đúng các skill đi theo bộ cài, chép từ src/AIchatREVIT.Addin/DefaultSkills.
             Skills = new SkillSandbox();
             foreach (string folder in Directory.GetDirectories(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "DefaultSkills")))
@@ -118,7 +119,8 @@ namespace AIchatREVIT.Tests.NghiemThu
 
             Dialogs = new NghiemThuDialogs();
             Opener = new NghiemThuOpener();
-            Chat = new ChatViewModel(new GuardedChatBackend(Backend, () => FirstRun.IsComplete, Notices), new InlineUiDispatcher());
+            // Như SafetyServices.Guard: lượt mới thì cổng an toàn đếm lại số phần tử cộng dồn (bước test tổng thể).
+            Chat = new ChatViewModel(new GuardedChatBackend(Backend, () => FirstRun.IsComplete, Notices, Gate.BeginTurn), new InlineUiDispatcher());
             Panel = new SkillsPanelViewModel(Library, new InlineUiDispatcher(), Dialogs, Opener, pdf, TimeSpan.FromMilliseconds(300));
             Chat.AttachSkills(Panel);
             SkillTools.SkillUsed += (_, e) => Panel.OnSkillUsed(e.Id); // như SkillHost.CreatePanel
@@ -145,6 +147,9 @@ namespace AIchatREVIT.Tests.NghiemThu
         public ICommandLog Log { get; }
 
         public ToolService Service { get; }
+
+        /// <summary>Cổng an toàn thật (cộng dồn số phần tử trong một lượt chat).</summary>
+        public SafetyPolicyGate Gate { get; }
 
         public SkillSandbox Skills { get; }
 

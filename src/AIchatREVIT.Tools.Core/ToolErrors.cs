@@ -116,6 +116,13 @@ namespace AIchatREVIT.Tools.Core
             + " elements at once, more than " + SafetyLimits.ConfirmAboveElementCount.ToString(CultureInfo.InvariantCulture)
             + "). Nothing was changed. Ask the user what they want instead; do not split the change into smaller calls to avoid the question.";
 
+        /// <summary>Bước test tổng thể: khách bấm Không ở hộp hỏi vì cộng dồn trong lượt vượt ngưỡng.</summary>
+        public static string TurnTotalDeclined(int earlier, int count) =>
+            "The user declined this change in the Revit confirmation dialog: together with the " + earlier.ToString(CultureInfo.InvariantCulture)
+            + " elements already changed in this chat turn it would bring the total to " + ((long)earlier + count).ToString(CultureInfo.InvariantCulture)
+            + ", more than " + SafetyLimits.ConfirmAboveTurnElementCount.ToString(CultureInfo.InvariantCulture)
+            + " per turn. This call changed nothing; the earlier changes stay. Stop and ask the user what they want; do not split the change into smaller calls or wait for a new turn to avoid the question.";
+
         /// <summary>
         /// Revit không cho mở Transaction (đang ở chế độ sửa: sketch, sửa nhóm, sửa tại chỗ…, hoặc đang xử lý lỗi): báo rõ thay
         /// vì để lỗi của Revit lọt ra.

@@ -9,7 +9,10 @@ using AIchatREVIT.Mcp;
 
 namespace AIchatREVIT.Tools.Core
 {
-    /// <summary>Danh mục 13 lệnh theo thứ tự của kế hoạch. Không có lệnh chạy mã tuỳ ý.</summary>
+    /// <summary>
+    /// Danh mục 16 lệnh: 13 lệnh theo thứ tự của kế hoạch, thêm <c>list_elements</c>, <c>move_elements</c>, <c>copy_elements</c>
+    /// (bước test tổng thể). Không có lệnh chạy mã tuỳ ý.
+    /// </summary>
     public static class ToolCatalog
     {
         public static IReadOnlyList<ToolSpec> CreateAll() => new[]
@@ -18,6 +21,7 @@ namespace AIchatREVIT.Tools.Core
             ReadTools.ListLevels(),
             ReadTools.ListTypes(),
             ReadTools.GetSelection(),
+            ElementTools.ListElements(),
             DrawTools.CreateLevel(),
             DrawTools.CreateGrids(),
             DrawTools.CreateWalls(),
@@ -26,6 +30,8 @@ namespace AIchatREVIT.Tools.Core
             PlaceTools.PlaceDoorWindow(),
             PlaceTools.PlaceFamilyInstance(),
             EditTools.SetParameter(),
+            ElementTools.MoveElements(),
+            ElementTools.CopyElements(),
             EditTools.DeleteElements(),
         };
     }

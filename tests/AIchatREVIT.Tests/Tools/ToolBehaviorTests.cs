@@ -429,12 +429,12 @@ namespace AIchatREVIT.Tests.Tools
             _h.Revit.ProblemOnlyForWrite = problem == "read-only";
             foreach (KeyValuePair<string, string> sample in SchemaTests.ValidSamples)
             {
-                if (sample.Key == ToolNames.CreateGrids || sample.Key == ToolNames.CreateWalls || sample.Key == ToolNames.PlaceColumns)
+                if (sample.Key == ToolNames.CreateGrids || sample.Key == ToolNames.CreateWalls || sample.Key == ToolNames.PlaceColumns || sample.Key == ToolNames.CopyElements)
                 {
                     continue; // mẫu có cả hai khoá loại trừ nhau (chỉ để kiểm schema)
                 }
 
-                bool isRead = new[] { ToolNames.GetModelInfo, ToolNames.ListLevels, ToolNames.ListTypes, ToolNames.GetSelection }.Contains(sample.Key);
+                bool isRead = new[] { ToolNames.GetModelInfo, ToolNames.ListLevels, ToolNames.ListTypes, ToolNames.GetSelection, ToolNames.ListElements }.Contains(sample.Key);
                 AIchatREVIT.Mcp.McpToolResult result = _h.Call(sample.Key, sample.Value);
                 if (isRead && problem == "read-only")
                 {

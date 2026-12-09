@@ -39,6 +39,17 @@ namespace AIchatREVIT.Tools.Core
         ParameterInfo DescribeParameter(long elementId, string parameterName);
 
         /// <summary>
+        /// Bước test tổng thể (lệnh <c>list_elements</c>): mọi phần tử đặt trong mô hình (không phải loại) thuộc một nhóm, kèm vị
+        /// trí chính (đơn vị nội bộ). Lớp lệnh lọc theo tầng, theo phần tử đang chọn và cắt số dòng.
+        /// </summary>
+        IReadOnlyList<ElementSummary> ListElements(ElementCategory category);
+
+        /// <summary>
+        /// Mô tả để báo lại (vị trí thực sau khi dời / sao chép) các phần tử theo id; không có thì null ở vị trí đó.
+        /// </summary>
+        IReadOnlyList<ElementSummary?> SummarizeElements(IReadOnlyList<long> ids);
+
+        /// <summary>
         /// Giai đoạn 4: lý do không sửa / xoá được các phần tử đã có này (tài liệu workshared: phần tử đang do người khác giữ,
         /// hoặc đã đổi trên file trung tâm mà máy này chưa Reload Latest), hoặc null nếu được. Gọi trước khi hỏi người dùng
         /// và trước khi mở Transaction (<see cref="ToolContext.Write{T}"/>). Tài liệu không workshared thì luôn null.
@@ -75,6 +86,104 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Xoá; trả tổng số phần tử Revit đã xoá (kể cả phần tử phụ thuộc như cửa trên tường).</summary>
         int Delete(IReadOnlyList<long> ids);
+
+        /// <summary>Bước test tổng thể (<c>move_elements</c>): dời các phần tử theo véc-tơ (đơn vị nội bộ).</summary>
+        void Move(IReadOnlyList<long> ids, Vector3 offset);
+
+        /// <summary>
+        /// Bước test tổng thể (<c>copy_elements</c>): sao chép các phần tử <paramref name="copies"/> lần, bản thứ k dời k ×
+        /// <paramref name="step"/> (đơn vị nội bộ). <paramref name="targetLevelId"/>: đặt bản sao lên tầng này, giữ cách đặt so
+        /// với tầng như bản gốc (chỉ một bản). Trả id mới theo từng bản sao (kể cả phần tử Revit chép kèm, như cửa trên tường).
+        /// </summary>
+        IReadOnlyList<IReadOnlyList<long>> Copy(IReadOnlyList<long> ids, Vector3 step, int copies, long? targetLevelId);
+    }
+
+    /// <summary>Véc-tơ ba chiều (đơn vị tuỳ chỗ dùng: mm ở lớp lệnh, đơn vị nội bộ ở backend).</summary>
+    public struct Vector3
+    {
+        public Vector3(double x, double y, double z)
+        {
+            X = x;
+            Y = y;
+            Z = z;
+        }
+
+        public double X { get; }
+
+        public double Y { get; }
+
+        public double Z { get; }
+
+        public bool IsZero => X == 0 && Y == 0 && Z == 0;
+
+        public Vector3 Times(int factor) => new Vector3(X * factor, Y * factor, Z * factor);
+    }
+
+    /// <summary>Nhóm phần tử lệnh <c>list_elements</c> liệt kê được.</summary>
+    public enum ElementCategory
+    {
+        Wall,
+        Floor,
+
+        /// <summary>Cột kiến trúc và cột kết cấu.</summary>
+        Column,
+        Door,
+        Window,
+        Grid,
+        Level,
+
+        /// <summary>Family nạp được đặt trong mô hình, trừ cửa đi, cửa sổ, cột (đồ đạc, thiết bị…).</summary>
+        Family,
+    }
+
+    /// <summary>Một phần tử trong mô hình, đủ để Claude nhận ra nó (lệnh <c>list_elements</c>). Số đo là đơn vị nội bộ.</summary>
+    public sealed class ElementSummary
+    {
+        public ElementSummary(long id, string category, string name)
+        {
+            Id = id;
+            Category = category;
+            Name = name;
+        }
+
+        public long Id { get; }
+
+        /// <summary>Tên nhóm Revit hiển thị (vd "Structural Columns").</summary>
+        public string Category { get; }
+
+        /// <summary>"Family: Type" của phần tử, hoặc tên (trục, tầng).</summary>
+        public string Name { get; }
+
+        /// <summary>Thông số Mark (nếu có chữ).</summary>
+        public string? Mark { get; set; }
+
+        public long? LevelId { get; set; }
+
+        public string? LevelName { get; set; }
+
+        /// <summary>Tầng đỉnh (tường có Top Constraint, cột có Top Level), hoặc null.</summary>
+        public long? TopLevelId { get; set; }
+
+        public string? TopLevelName { get; set; }
+
+        /// <summary>Điểm đặt (cột, cửa, family).</summary>
+        public XY? Point { get; set; }
+
+        /// <summary>Đầu và cuối đường định vị (tường, trục, cột xiên).</summary>
+        public XY? Start { get; set; }
+
+        public XY? End { get; set; }
+
+        /// <summary>Hộp bao trên mặt bằng (sàn).</summary>
+        public XY? Min { get; set; }
+
+        public XY? Max { get; set; }
+
+        /// <summary>Cao độ (tầng).</summary>
+        public double? Elevation { get; set; }
+
+        /// <summary>Phần tử bị ghim (Pin) trong Revit: không dời được.</summary>
+        public bool IsPinned { get; set; }
     }
 
     /// <summary>Toạ độ mặt bằng (đơn vị tuỳ chỗ dùng: mm ở lớp lệnh, đơn vị nội bộ ở backend).</summary>

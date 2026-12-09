@@ -9,7 +9,7 @@ using Xunit;
 namespace AIchatREVIT.Tests.Tools
 {
     /// <summary>
-    /// Schema của 13 lệnh: JSON hợp lệ, khớp bộ kiểm (cùng một nguồn), và bộ kiểm bắt được mọi kiểu tham số sai: thiếu, sai
+    /// Schema của 16 lệnh: JSON hợp lệ, khớp bộ kiểm (cùng một nguồn), và bộ kiểm bắt được mọi kiểu tham số sai: thiếu, sai
     /// kiểu, ngoài khoảng, danh sách rỗng / quá dài, khoá lạ. Phần "sai" sinh tự động từ chính schema nên thêm tham số mới
     /// là được kiểm luôn.
     /// </summary>
@@ -22,6 +22,7 @@ namespace AIchatREVIT.Tests.Tools
             [ToolNames.ListLevels] = "{}",
             [ToolNames.ListTypes] = "{\"kind\":\"wall\",\"name_contains\":\"Generic\",\"limit\":10}",
             [ToolNames.GetSelection] = "{\"limit\":5}",
+            [ToolNames.ListElements] = "{\"category\":\"column\",\"level\":\"Level 1\",\"selected_only\":false,\"name_contains\":\"300\",\"limit\":10,\"offset\":0}",
             [ToolNames.CreateLevel] = "{\"levels\":[{\"elevation_mm\":8000,\"name\":\"Level 3\"}],\"create_plan_views\":true}",
             [ToolNames.CreateGrids] = "{\"rectangular\":{\"origin\":{\"x_mm\":0,\"y_mm\":0},\"x_spacings_mm\":[6000,6000],\"y_spacings_mm\":[6000],"
                 + "\"first_number\":1,\"first_letter\":\"A\",\"overhang_mm\":1500},"
@@ -37,16 +38,19 @@ namespace AIchatREVIT.Tests.Tools
             [ToolNames.PlaceFamilyInstance] = "{\"family_type\":\"M_Table: 1525 x 762mm\",\"level\":\"Level 1\","
                 + "\"instances\":[{\"x_mm\":1000,\"y_mm\":1000,\"offset_mm\":0,\"rotation_deg\":90}]}",
             [ToolNames.SetParameter] = "{\"changes\":[{\"element_id\":5,\"parameter\":\"Comments\",\"value\":\"x\"}]}",
+            [ToolNames.MoveElements] = "{\"element_ids\":[5],\"dx_mm\":500,\"dy_mm\":0,\"dz_mm\":0}",
+            [ToolNames.CopyElements] = "{\"element_ids\":[5],\"dx_mm\":0,\"dy_mm\":6000,\"dz_mm\":0,\"copies\":2,\"to_level\":\"Level 2\"}",
             [ToolNames.DeleteElements] = "{\"element_ids\":[5]}",
         };
 
         private static IReadOnlyList<ToolSpec> Tools => ToolCatalog.CreateAll();
 
         [Fact]
-        public void Catalog_HasExactlyThe13PlannedTools_InOrder()
+        public void Catalog_HasExactlyThe16Tools_InOrder()
         {
+            // 13 lệnh của kế hoạch + list_elements, move_elements, copy_elements (bước test tổng thể, chủ dự án dặn 09/12/2026).
             Assert.Equal(ToolNames.All, Tools.Select(t => t.Name));
-            Assert.Equal(13, Tools.Count);
+            Assert.Equal(16, Tools.Count);
             Assert.Equal(ToolNames.All.OrderBy(n => n), ValidSamples.Keys.OrderBy(n => n));
             Assert.All(ToolNames.All, name => Assert.True(ToolNames.DisplayNames.ContainsKey(name), name));
         }
@@ -65,12 +69,12 @@ namespace AIchatREVIT.Tests.Tools
         [Fact]
         public void ClaudeRules_ListExactlyTheRealTools()
         {
-            // Quy tắc gửi Claude mỗi lượt khớp đúng 13 lệnh: không hứa lệnh không có.
+            // Quy tắc gửi Claude mỗi lượt khớp đúng 16 lệnh: không hứa lệnh không có.
             string rules = AIchatREVIT.Agent.RevitRules.Text;
             Assert.All(ToolNames.All, name => Assert.Contains(name, rules));
             string[] mentioned = System.Text.RegularExpressions.Regex.Matches(rules, @"\b[a-z]+(?:_[a-z]+)+\b")
                 .Cast<System.Text.RegularExpressions.Match>().Select(m => m.Value).Distinct().ToArray();
-            // Giai đoạn 5: quy tắc nhắc thêm hai lệnh đọc Skill vẽ (do kho skill cung cấp, không thuộc 13 lệnh vẽ).
+            // Giai đoạn 5: quy tắc nhắc thêm hai lệnh đọc Skill vẽ (do kho skill cung cấp, không thuộc 16 lệnh vẽ).
             string[] known = ToolNames.All
                 .Concat(new[] { AIchatREVIT.Skills.SkillToolProvider.ListSkillsName, AIchatREVIT.Skills.SkillToolProvider.ReadSkillName })
                 .ToArray();
@@ -81,7 +85,7 @@ namespace AIchatREVIT.Tests.Tools
         [Fact]
         public void ReadAndWriteFlags_AreCorrect()
         {
-            var reads = new[] { ToolNames.GetModelInfo, ToolNames.ListLevels, ToolNames.ListTypes, ToolNames.GetSelection };
+            var reads = new[] { ToolNames.GetModelInfo, ToolNames.ListLevels, ToolNames.ListTypes, ToolNames.GetSelection, ToolNames.ListElements };
             foreach (ToolSpec tool in Tools)
             {
                 Assert.Equal(!reads.Contains(tool.Name), tool.Writes);
@@ -128,7 +132,7 @@ namespace AIchatREVIT.Tests.Tools
         }
 
         [Fact]
-        public void EveryKindOfInvalidArgument_IsRejected_ForAll13Tools()
+        public void EveryKindOfInvalidArgument_IsRejected_ForAll16Tools()
         {
             int checkedCases = 0;
             foreach (ToolSpec tool in Tools)

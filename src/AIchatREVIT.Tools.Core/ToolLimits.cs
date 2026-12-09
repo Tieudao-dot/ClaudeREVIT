@@ -3,7 +3,7 @@ using System;
 namespace AIchatREVIT.Tools.Core
 {
     /// <summary>
-    /// CHỖ DUY NHẤT ghi các con số của 13 lệnh mà khách sẽ gặp hoặc làm đổi kết quả khách nhận (giai đoạn 3). Mọi số ở đây
+    /// CHỖ DUY NHẤT ghi các con số của 16 lệnh mà khách sẽ gặp hoặc làm đổi kết quả khách nhận (giai đoạn 3). Mọi số ở đây
     /// là số đề xuất, chờ chủ dự án duyệt (bảng "Con số chờ chủ dự án duyệt" trong docs/ban-giao/gd3.md). Đổi số thì đổi ở
     /// đây; mô tả lệnh cho Claude và bộ kiểm tham số đọc từ đây nên tự khớp.
     /// </summary>
@@ -49,6 +49,28 @@ namespace AIchatREVIT.Tools.Core
         public const int MaxInstances = 500;
         public const int MaxParameterChanges = 200;
         public const int MaxDeleteIds = 500;
+
+        // ----- Bước test tổng thể (chủ dự án dặn 09/12/2026): list_elements, move_elements, copy_elements -----
+        // Số đề xuất, chờ chủ dự án duyệt (bảng "Con số chờ chủ dự án duyệt" trong docs/ban-giao/test-tong.md).
+
+        /// <summary>
+        /// Số dòng mặc định và tối đa một lần <c>list_elements</c> trả về. Còn nhiều hơn thì kết quả báo còn bao nhiêu và gợi ý
+        /// lọc thêm hoặc đọc trang sau (<c>offset</c>). Trần giữ kết quả dưới <see cref="MaxResultChars"/>.
+        /// </summary>
+        public const int DefaultListElements = 100;
+        public const int MaxListElements = 200;
+
+        /// <summary>Số phần tử tối đa một lần <c>move_elements</c> (như <see cref="MaxDeleteIds"/>).</summary>
+        public const int MaxMoveIds = 500;
+
+        /// <summary>Số phần tử gốc tối đa một lần <c>copy_elements</c>.</summary>
+        public const int MaxCopyIds = 200;
+
+        /// <summary>Số bản sao tối đa một lần <c>copy_elements</c> (vd chép một tầng lặp 10 lần).</summary>
+        public const int MaxCopies = 20;
+
+        /// <summary>Tổng số phần tử mới tối đa một lần <c>copy_elements</c> (số phần tử gốc × số bản sao).</summary>
+        public const int MaxCopiedElements = 1000;
 
         /// <summary>Số dòng tối đa của <c>list_types</c> và <c>get_selection</c> (mặc định và trần).</summary>
         public const int DefaultListItems = 200;
@@ -97,7 +119,7 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Độ dài tối đa (ký tự) của giá trị chữ khi sửa thông số.</summary>
         public const int MaxTextValueLength = 4000;
 
-        /// <summary>Độ dài tối đa (ký tự) của chữ lọc <c>name_contains</c> trong <c>list_types</c>.</summary>
+        /// <summary>Độ dài tối đa (ký tự) của chữ lọc <c>name_contains</c> trong <c>list_types</c> và <c>list_elements</c>.</summary>
         public const int MaxFilterLength = 100;
     }
 
@@ -144,6 +166,13 @@ namespace AIchatREVIT.Tools.Core
         /// khi làm. Lệnh xoá luôn hỏi, bất kể số lượng. Kế hoạch đề xuất 50.
         /// </summary>
         public const int ConfirmAboveElementCount = 50;
+
+        /// <summary>
+        /// Bước test tổng thể (chủ dự án dặn 09/12/2026): trong MỘT lượt chat (từ lúc khách gửi tin tới khi Claude trả lời xong),
+        /// cổng cộng số phần tử các lệnh ghi đã thay đổi mà khách chưa xác nhận; tổng vượt số này thì lệnh tiếp theo phải hỏi, dù
+        /// riêng lệnh đó dưới <see cref="ConfirmAboveElementCount"/>. Số đề xuất: dùng lại ngưỡng 50 của từng lệnh.
+        /// </summary>
+        public const int ConfirmAboveTurnElementCount = 50;
 
         /// <summary>Cỡ tối đa của file nhật ký đang ghi (byte); vượt thì đổi sang file mới.</summary>
         public const long LogMaxFileBytes = 1024 * 1024;

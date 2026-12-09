@@ -49,17 +49,19 @@ namespace AIchatREVIT.Tests.NghiemThu
         }
 
         /// <summary>
-        /// Không có lệnh liệt kê phần tử theo loại (bộ 13 lệnh của kế hoạch). "Xóa hết cột" ở cuộc trò chuyện mới: quy tắc cho
-        /// Claude dặn không đoán id, nhờ khách chọn trong Revit rồi đọc bằng get_selection (không thêm lệnh, không thêm con số).
+        /// "Xóa hết cột" ở cuộc trò chuyện mới. Bước test giai đoạn 7 dặn Claude nhờ khách chọn rồi đọc get_selection (chưa có lệnh
+        /// liệt kê). Bước test tổng thể thêm lệnh <c>list_elements</c> (chủ dự án dặn 09/12/2026): quy tắc nay dặn không đoán id và
+        /// tìm id bằng list_elements; get_selection vẫn dùng cho "cái này".
         /// </summary>
         [Fact]
-        public void QuyTacChoClaude_KhongDoanId_NhoKhachChonRoiDocBangGetSelection()
+        public void QuyTacChoClaude_KhongDoanId_TimIdBangListElements()
         {
             string rules = RevitRules.Text;
-            Assert.Contains("No tool lists every element of a kind", rules);
-            Assert.Contains("do not guess ids", rules);
-            Assert.Contains("Select All Instances", rules);
-            Assert.Contains("then call get_selection", rules);
+            Assert.DoesNotContain("No tool lists every element of a kind", rules);
+            Assert.Contains("never guess ids", rules);
+            Assert.Contains("call list_elements with the category", rules);
+            Assert.Contains("use get_selection, or list_elements limited to the selection", rules);
+            Assert.Contains("not in smaller calls either", rules);
         }
 
         /// <summary>

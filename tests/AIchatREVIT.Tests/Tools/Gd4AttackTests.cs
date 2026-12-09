@@ -271,9 +271,10 @@ namespace AIchatREVIT.Tests.Tools
             {
                 foreach (KeyValuePair<string, string> sample in WriteToolSamples.Create(h.Revit))
                 {
-                    if (sample.Key == ToolNames.SetParameter || sample.Key == ToolNames.DeleteElements || sample.Key == ToolNames.CreateLevel)
+                    if (sample.Key == ToolNames.SetParameter || sample.Key == ToolNames.DeleteElements || sample.Key == ToolNames.CreateLevel
+                        || sample.Key == ToolNames.MoveElements)
                     {
-                        continue; // sửa / xoá đếm phần tử đã có; tầng đếm cả mặt bằng (test riêng ở trên)
+                        continue; // sửa / dời / xoá đếm phần tử đã có; tầng đếm cả mặt bằng (test riêng ở trên)
                     }
 
                     int before = h.Revit.Elements.Count;
@@ -285,10 +286,10 @@ namespace AIchatREVIT.Tests.Tools
         }
 
         [Fact]
-        public void SplittingIntoSmallCalls_IsNotCountedTogether_KnownLimit()
+        public void SplittingIntoSmallCalls_IsCountedTogether_WithinOneTurn()
         {
-            // Giới hạn đã biết (quyết định tự chọn 3 của giai đoạn 4): ngưỡng tính theo từng lần gọi. 2 lần x 30 cột không hỏi.
-            // Câu từ chối gửi Claude dặn không chia nhỏ. Nếu sau này thêm đếm cộng dồn, sửa test này theo luật mới.
+            // Bước test tổng thể (chủ dự án dặn 09/12/2026): trước đây ngưỡng tính theo từng lần gọi (giới hạn đã biết của giai
+            // đoạn 4). Nay cổng cộng dồn trong một lượt: 2 lần x 30 cột thì lần thứ hai bị hỏi, và lời hỏi nói rõ là cộng dồn.
             using (var h = new ToolHarness())
             {
                 for (int call = 0; call < 2; call++)
@@ -297,8 +298,12 @@ namespace AIchatREVIT.Tests.Tools
                     h.Ok(ToolNames.PlaceColumns, "{\"level\":\"Level 1\",\"column_type\":\"300 x 450mm\",\"points\":[" + points + "]}");
                 }
 
-                Assert.Empty(h.Confirmation.Asked);
+                WriteIntent asked = Assert.Single(h.Confirmation.Asked);
+                Assert.Equal(30, asked.ElementCount);
+                Assert.Equal(30, asked.EarlierInTurn);
+                Assert.Contains("cộng dồn", SafetyTexts.Confirmation(asked).Instruction);
                 Assert.Contains("do not split the change into smaller calls", ToolErrors.ManyElementsDeclined(60));
+                Assert.Contains("do not split the change into smaller calls", ToolErrors.TurnTotalDeclined(30, 30));
             }
         }
 
@@ -309,6 +314,7 @@ namespace AIchatREVIT.Tests.Tools
         {
             // Bảng "Con số chờ chủ dự án duyệt" (docs/ban-giao/gd4.md, gd4-test.md). Đổi số nào thì sửa cả bảng và test này.
             Assert.Equal(50, SafetyLimits.ConfirmAboveElementCount);
+            Assert.Equal(50, SafetyLimits.ConfirmAboveTurnElementCount);
             Assert.Equal(TimeSpan.FromSeconds(60), ToolLimits.BusyTimeout);
             Assert.Equal(TimeSpan.FromMinutes(4), ToolLimits.FinishTimeout);
             Assert.Equal(1024 * 1024, SafetyLimits.LogMaxFileBytes);
@@ -450,10 +456,29 @@ namespace AIchatREVIT.Tests.Tools
             // Trước bước test: 12.000 ký tự "ab-cd_…" mất khoảng 0,4 giây, 1 MB mất cả tiếng. Mẫu email chỉ chậm trên
             // .NET Framework 4.8 (bộ regex cũ không có tối ưu của .NET mới): CI Windows chạy test này cả ở net48, mỗi chữ mất
             // hơn 8 phút trước khi sửa.
+            //
+            // Bước test tổng thể (chập chờn trên CI Windows: "a." mất 5,95 giây một lần, các lần khác 30–430 ms): lần đo đầu
+            // trong tiến trình còn gánh việc biên dịch các mẫu regex (RegexOptions.Compiled) và JIT, cộng với ba bản test (net48,
+            // net8.0, net10.0) và các lớp test khác chạy song song trên máy CI hai nhân. Nay chạy nóng một lần trên chữ ngắn,
+            // và chỉ khi lần đo vượt hạn mà vẫn dưới mức "rõ ràng là chậm theo bình phương" mới đo lại (tối đa ba lần, lấy lần
+            // nhanh nhất). Hạn 3 giây không đổi; bản chạy theo bình phương (8 phút) vẫn đỏ ngay lần đầu.
+            SensitiveText.Redact(unit + " a@b.cd token=abc " + unit);
             string text = string.Concat(Enumerable.Repeat(unit, 300000 / unit.Length));
-            var watch = Stopwatch.StartNew();
-            SensitiveText.Redact(text);
-            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(3), unit + ": " + watch.Elapsed);
+            TimeSpan limit = TimeSpan.FromSeconds(3);
+            TimeSpan best = TimeSpan.MaxValue;
+            for (int attempt = 1; attempt <= 3; attempt++)
+            {
+                var watch = Stopwatch.StartNew();
+                SensitiveText.Redact(text);
+                TimeSpan elapsed = watch.Elapsed;
+                best = elapsed < best ? elapsed : best;
+                if (best < limit || elapsed > TimeSpan.FromTicks(limit.Ticks * 10))
+                {
+                    break;
+                }
+            }
+
+            Assert.True(best < limit, unit + ": " + best);
         }
 
         [Fact]

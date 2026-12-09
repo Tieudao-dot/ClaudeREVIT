@@ -105,7 +105,8 @@ namespace AIchatREVIT.Tests.Tools
             Dispatcher = new MainThreadDispatcher<IRevitBackend>(Main, startTimeout ?? TimeSpan.FromSeconds(20), finishTimeout ?? TimeSpan.FromSeconds(20));
             Main.OnRaise = () => Dispatcher.Drain(Revit);
             Confirmation = new FakeConfirmation();
-            Service = new ToolService(Dispatcher, new ConfirmDestructiveGate(Confirmation), log: Log);
+            Gate = new ConfirmDestructiveGate(Confirmation);
+            Service = new ToolService(Dispatcher, Gate, log: Log);
         }
 
         public FakeMainThread Main { get; }
@@ -117,6 +118,15 @@ namespace AIchatREVIT.Tests.Tools
         public FakeConfirmation Confirmation { get; }
 
         public ToolService Service { get; }
+
+        /// <summary>
+        /// Cổng an toàn (đủ chính sách của SafetyPolicyGate). Bước test tổng thể: cổng cộng dồn số phần tử trong một lượt chat;
+        /// harness không có khung chat nên mọi lệnh từ lúc dựng tính là một lượt, tới khi test gọi <see cref="NewTurn"/>.
+        /// </summary>
+        public ConfirmDestructiveGate Gate { get; }
+
+        /// <summary>Như khách gửi tin mới trong khung chat: cổng đếm lại từ 0.</summary>
+        public void NewTurn() => Gate.BeginTurn();
 
         /// <summary>Nhật ký lệnh (giai đoạn 4), ghi trong bộ nhớ.</summary>
         public RecordingCommandLog Log { get; } = new RecordingCommandLog();

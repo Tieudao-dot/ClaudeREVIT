@@ -57,10 +57,31 @@ namespace AIchatREVIT.Tools.Core
             }
 
             string count = intent.ElementCount.ToString(CultureInfo.InvariantCulture);
+            string summary = string.IsNullOrEmpty(intent.Summary) ? string.Empty : intent.Summary + "\n\n";
+            const string Undo = " Mỗi lệnh là một bước hoàn tác: làm xong vẫn quay lại được bằng Ctrl+Z.\n\n";
+            if (intent.EarlierInTurn > 0)
+            {
+                // Bước test tổng thể: cộng dồn trong một lượt chat. Nói rõ là cộng dồn cả lượt, không phải riêng lệnh này.
+                string earlier = intent.EarlierInTurn.ToString(CultureInfo.InvariantCulture);
+                string total = intent.TurnTotal.ToString(CultureInfo.InvariantCulture);
+                return new ConfirmationText(
+                    DialogTitle,
+                    "Claude muốn thay đổi thêm " + count + " phần tử (lệnh \"" + DisplayName(intent.ToolName) + "\"); cộng dồn cả lượt chat này là "
+                    + total + " phần tử.",
+                    summary
+                    + details
+                    + "Trong lượt chat này (từ tin nhắn bạn gửi tới khi Claude trả lời xong) Claude đã thay đổi " + earlier
+                    + " phần tử mà bạn chưa xác nhận. AIchatREVIT cộng dồn số phần tử của mọi lệnh trong một lượt và hỏi lại khi tổng vượt "
+                    + SafetyLimits.ConfirmAboveTurnElementCount.ToString(CultureInfo.InvariantCulture)
+                    + " phần tử. Bấm Có: làm lệnh này và đếm lại từ đầu. Bấm Không: lệnh này không làm gì, các thay đổi trước vẫn giữ."
+                    + Undo
+                    + "Bạn có đồng ý cho Claude làm tiếp không?");
+            }
+
             return new ConfirmationText(
                 DialogTitle,
                 "Claude muốn thay đổi " + count + " phần tử cùng lúc (lệnh \"" + DisplayName(intent.ToolName) + "\").",
-                (string.IsNullOrEmpty(intent.Summary) ? string.Empty : intent.Summary + "\n\n")
+                summary
                 + details
                 + "Lệnh này thay đổi nhiều hơn " + SafetyLimits.ConfirmAboveElementCount.ToString(CultureInfo.InvariantCulture)
                 + " phần tử nên AIchatREVIT hỏi lại trước khi làm. Cả lệnh là một bước hoàn tác: làm xong vẫn quay lại được bằng Ctrl+Z.\n\n"

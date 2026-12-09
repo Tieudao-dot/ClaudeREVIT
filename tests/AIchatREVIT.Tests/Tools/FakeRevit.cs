@@ -93,6 +93,12 @@ namespace AIchatREVIT.Tests.Tools
 
         public double Value { get; set; }
 
+        /// <summary>Bước test tổng thể: độ dời theo phương đứng (move / copy với dz), đơn vị nội bộ.</summary>
+        public double Z { get; set; }
+
+        /// <summary>Bước test tổng thể: phần tử bị ghim (Pin), không dời được.</summary>
+        public bool Pinned { get; set; }
+
         public List<XY> Boundary { get; set; } = new List<XY>();
 
         public Dictionary<string, FakeParam> Params { get; set; } = new Dictionary<string, FakeParam>(StringComparer.Ordinal);
@@ -107,7 +113,7 @@ namespace AIchatREVIT.Tests.Tools
     }
 
     /// <summary>
-    /// Revit giả trong bộ nhớ: đủ để chạy 13 lệnh, đếm Transaction, giả rollback, giả lỗi giữa chừng, và kiểm mọi lời gọi
+    /// Revit giả trong bộ nhớ: đủ để chạy 16 lệnh, đếm Transaction, giả rollback, giả lỗi giữa chừng, và kiểm mọi lời gọi
     /// "Revit API" diễn ra trên đúng một luồng (luồng chính giả).
     /// </summary>
     internal sealed class FakeRevit : IRevitBackend, IRevitWriter
@@ -258,6 +264,74 @@ namespace AIchatREVIT.Tests.Tools
             return new ParameterInfo(parameterName, param.Kind, param.ReadOnly, param.Display());
         }
 
+        public IReadOnlyList<ElementSummary> ListElements(ElementCategory category)
+        {
+            Touch("ListElements");
+            if (category == ElementCategory.Level)
+            {
+                return Levels.Select(l => new ElementSummary(l.Id, "Levels", l.Name) { Elevation = l.Elevation }).ToList();
+            }
+
+            return _elements.Where(e => !e.IsType && CategoryOf(e) == category).Select(Summarize).ToList();
+        }
+
+        public IReadOnlyList<ElementSummary?> SummarizeElements(IReadOnlyList<long> ids)
+        {
+            Touch("SummarizeElements");
+            return ids.Select(id => Find(id) is FakeElement e ? Summarize(e) : null).ToList();
+        }
+
+        /// <summary>Nhóm của phần tử giả theo tên nhóm (như BuiltInCategory trong Revit).</summary>
+        public static ElementCategory? CategoryOf(FakeElement element)
+        {
+            switch (element.Category)
+            {
+                case "Walls": return ElementCategory.Wall;
+                case "Floors": return ElementCategory.Floor;
+                case "Columns":
+                case "Structural Columns": return ElementCategory.Column;
+                case "Doors": return ElementCategory.Door;
+                case "Windows": return ElementCategory.Window;
+                case "Grids": return ElementCategory.Grid;
+                case "Levels": return null; // tầng liệt kê từ danh sách tầng
+                default: return ElementCategory.Family;
+            }
+        }
+
+        private ElementSummary Summarize(FakeElement e)
+        {
+            var summary = new ElementSummary(e.Id, e.Category, e.Name)
+            {
+                LevelId = e.LevelId,
+                LevelName = e.LevelId.HasValue ? Levels.FirstOrDefault(l => l.Id == e.LevelId.Value)?.Name : null,
+                TopLevelId = e.TopLevelId,
+                TopLevelName = e.TopLevelId.HasValue ? Levels.FirstOrDefault(l => l.Id == e.TopLevelId.Value)?.Name : null,
+                Mark = e.Params.TryGetValue("Mark", out FakeParam? mark) ? mark.Display() : null,
+                IsPinned = e.Pinned,
+            };
+            switch (CategoryOf(e))
+            {
+                case ElementCategory.Wall:
+                case ElementCategory.Grid:
+                    summary.Start = e.Start;
+                    summary.End = e.End;
+                    break;
+                case ElementCategory.Floor:
+                    if (e.Boundary.Count > 0)
+                    {
+                        summary.Min = new XY(e.Boundary.Min(p => p.X), e.Boundary.Min(p => p.Y));
+                        summary.Max = new XY(e.Boundary.Max(p => p.X), e.Boundary.Max(p => p.Y));
+                    }
+
+                    break;
+                default:
+                    summary.Point = e.Start;
+                    break;
+            }
+
+            return summary;
+        }
+
         private readonly Stack<UndoStep> _undo = new Stack<UndoStep>();
 
         /// <summary>Số bước hoàn tác đang có (mỗi Transaction đã commit là một bước, như Ctrl+Z của Revit).</summary>
@@ -290,7 +364,8 @@ namespace AIchatREVIT.Tests.Tools
         /// </remarks>
         public string Fingerprint() => string.Join("\n", _elements.OrderBy(e => e.Id).Select(e =>
                 e.Id + "|" + e.Category + "|" + e.Name + "|" + Exact(e.Start) + "|" + Exact(e.End) + "|" + e.HostId + "|" + e.LevelId + "|" + e.TopLevelId + "|"
-                + e.TypeId + "|" + e.Value.ToString("R", CultureInfo.InvariantCulture) + "|" + string.Join(";", e.Boundary.Select(Exact)) + "|"
+                + e.TypeId + "|" + e.Value.ToString("R", CultureInfo.InvariantCulture) + "|" + e.Z.ToString("R", CultureInfo.InvariantCulture) + "|" + e.Pinned + "|"
+                + string.Join(";", e.Boundary.Select(Exact)) + "|"
                 + string.Join(",", e.Params.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Key + "=" + p.Value.Display()))))
             + "\nlevels:" + string.Join(",", Levels.Select(l => l.Id + ":" + l.Name + "@" + l.Elevation.ToString("R", CultureInfo.InvariantCulture)))
             + "\ngrids:" + string.Join(",", GridNames);
@@ -519,6 +594,81 @@ namespace AIchatREVIT.Tests.Tools
             Levels.RemoveAll(l => doomed.Contains(l.Id));
             int removed = _elements.RemoveAll(e => doomed.Contains(e.Id));
             return removed;
+        }
+
+        public void Move(IReadOnlyList<long> ids, Vector3 offset)
+        {
+            WriteOp();
+            var moving = new HashSet<long>(ids);
+            foreach (FakeElement element in _elements.Where(e => moving.Contains(e.Id) || (e.HostId.HasValue && moving.Contains(e.HostId.Value))).ToList())
+            {
+                if (element.Pinned)
+                {
+                    throw new ToolException("Revit giả: phần tử " + element.Id + " bị ghim.");
+                }
+
+                Shift(element, offset);
+            }
+        }
+
+        public IReadOnlyList<IReadOnlyList<long>> Copy(IReadOnlyList<long> ids, Vector3 step, int copies, long? targetLevelId)
+        {
+            WriteOp();
+            var roots = new HashSet<long>(ids);
+            List<FakeElement> sources = _elements.Where(e => roots.Contains(e.Id)).ToList();
+            List<FakeElement> hosted = _elements.Where(e => e.HostId.HasValue && roots.Contains(e.HostId.Value) && !roots.Contains(e.Id)).ToList();
+            var result = new List<IReadOnlyList<long>>();
+            for (int k = 1; k <= copies; k++)
+            {
+                var map = new Dictionary<long, long>();
+                var created = new List<long>();
+                foreach (FakeElement source in sources.Concat(hosted))
+                {
+                    FakeElement copy = source.Clone();
+                    copy.Id = _nextId++;
+                    copy.Pinned = false;
+                    map[source.Id] = copy.Id;
+                    Shift(copy, step.Times(k));
+                    if (targetLevelId.HasValue && !source.HostId.HasValue)
+                    {
+                        LevelInfo target = Level(targetLevelId.Value);
+                        LevelInfo baseLevel = Level(source.LevelId ?? throw new ToolException("Revit giả: phần tử " + source.Id + " không có tầng."));
+                        double rise = target.Elevation - baseLevel.Elevation;
+                        copy.LevelId = target.Id;
+                        if (source.TopLevelId.HasValue)
+                        {
+                            double topElevation = Level(source.TopLevelId.Value).Elevation + rise;
+                            LevelInfo? newTop = Levels.FirstOrDefault(l => Math.Abs(l.Elevation - topElevation) < Mm(1));
+                            copy.TopLevelId = newTop?.Id; // không có tầng tương ứng: chiều cao cố định, giữ nguyên
+                        }
+                    }
+
+                    _elements.Add(copy);
+                    created.Add(copy.Id);
+                }
+
+                foreach (long id in created)
+                {
+                    FakeElement copy = Find(id)!;
+                    if (copy.HostId.HasValue && map.TryGetValue(copy.HostId.Value, out long newHost))
+                    {
+                        copy.HostId = newHost;
+                        copy.LevelId = Find(newHost)!.LevelId;
+                    }
+                }
+
+                result.Add(created);
+            }
+
+            return result;
+        }
+
+        private static void Shift(FakeElement element, Vector3 offset)
+        {
+            element.Start = new XY(element.Start.X + offset.X, element.Start.Y + offset.Y);
+            element.End = new XY(element.End.X + offset.X, element.End.Y + offset.Y);
+            element.Boundary = element.Boundary.Select(p => new XY(p.X + offset.X, p.Y + offset.Y)).ToList();
+            element.Z += offset.Z;
         }
 
         /// <summary>Như Revit: xoá một phần tử thì xoá theo phần tử nó chứa (cửa trên tường), phần tử trên tầng bị xoá, phần tử của loại bị xoá.</summary>

@@ -7,7 +7,13 @@ namespace AIchatREVIT.Tools.Core
     public sealed class WriteIntent
     {
         public WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details = null, IReadOnlyList<long>? elementIds = null)
+            : this(toolName, elementCount, destructive, summary, details, elementIds, 0)
         {
+        }
+
+        private WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details, IReadOnlyList<long>? elementIds, int earlierInTurn)
+        {
+            EarlierInTurn = earlierInTurn;
             ToolName = toolName;
             ElementCount = elementCount;
             Destructive = destructive;
@@ -36,6 +42,28 @@ namespace AIchatREVIT.Tools.Core
         /// (người khác đang giữ thì từ chối). Lệnh chỉ tạo mới thì rỗng.
         /// </summary>
         public IReadOnlyList<long> ElementIds { get; }
+
+        /// <summary>
+        /// Bước test tổng thể: số phần tử các lệnh ghi TRƯỚC lệnh này trong cùng lượt chat đã thay đổi mà khách chưa xác nhận.
+        /// Chỉ cổng an toàn đặt (bản sao gửi hộp xác nhận, <see cref="WithEarlierInTurn"/>); lệnh không đặt được.
+        /// </summary>
+        public int EarlierInTurn { get; }
+
+        /// <summary>Tổng cộng dồn trong lượt nếu lệnh này chạy: <see cref="EarlierInTurn"/> + <see cref="ElementCount"/>.</summary>
+        public long TurnTotal => (long)EarlierInTurn + Math.Max(0, ElementCount);
+
+        /// <summary>Bản sao kèm số phần tử đã đổi trước đó trong lượt (để hộp xác nhận nói rõ là cộng dồn).</summary>
+        internal WriteIntent WithEarlierInTurn(int earlier) =>
+            new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, Math.Max(0, earlier));
+    }
+
+    /// <summary>
+    /// Bước test tổng thể: cổng an toàn biết lúc một lượt chat bắt đầu (khách bấm Gửi), để cộng dồn số phần tử trong lượt.
+    /// </summary>
+    public interface ITurnAwareGate
+    {
+        /// <summary>Lượt chat mới bắt đầu: số phần tử cộng dồn về 0. Gọi được từ luồng bất kỳ.</summary>
+        void BeginTurn();
     }
 
     public sealed class SafetyDecision
@@ -82,7 +110,7 @@ namespace AIchatREVIT.Tools.Core
     /// của <see cref="SafetyPolicyGate"/> (xoá luôn hỏi; mọi lệnh ghi quá ngưỡng số phần tử cũng hỏi): không còn cổng nào yếu
     /// hơn để lỡ tay dùng nhầm.
     /// </summary>
-    public sealed class ConfirmDestructiveGate : ISafetyGate
+    public sealed class ConfirmDestructiveGate : ISafetyGate, ITurnAwareGate
     {
         private readonly SafetyPolicyGate _policy;
 
@@ -92,5 +120,7 @@ namespace AIchatREVIT.Tools.Core
         }
 
         public SafetyDecision Review(WriteIntent intent) => _policy.Review(intent);
+
+        public void BeginTurn() => _policy.BeginTurn();
     }
 }
