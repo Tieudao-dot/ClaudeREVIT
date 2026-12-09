@@ -15,7 +15,7 @@ liệu từ `origin/rvt/quan-ly-thiet-bi` `9cb5ae8`).
 | `docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md` (phần E) | Xong |
 | README, `docs/tong-quan.md`, khối Cấu trúc `CLAUDE.md` (chỉ thêm dòng) | Xong |
 | `dotnet test` toàn bộ | Xong: 428/428 đạt |
-| Đẩy nhánh, CI | Xem mục "CI" |
+| Đẩy nhánh, CI | Xong: đẩy `752a593`, CI xanh (lần chạy `48213611100`) |
 
 Bị ngắt thì: đọc bảng trên, `git log` nhánh này, làm tiếp mốc dở theo tin giao việc.
 
@@ -25,7 +25,7 @@ Bị ngắt thì: đọc bảng trên, `git log` nhánh này, làm tiếp mốc 
 | --- | --- |
 | `83ec680` | Đổi tên dự án sang AIchatREVIT trong ba file tài liệu nghiên cứu, ghi tình trạng duyệt |
 | `dbcc1d7` | Mã Apps Script và test Node (92 test lúc đó) |
-| commit kế tiếp (ghi ở mục CI) | Giao thức, mẫu thử chéo, hướng dẫn chủ dự án, README máy chủ, dòng thêm ở tài liệu chung, bàn giao này |
+| `752a593` | Giao thức, mẫu thử chéo, hướng dẫn chủ dự án, README máy chủ, dòng thêm ở tài liệu chung, bàn giao này |
 
 ## File
 
@@ -64,7 +64,14 @@ Bị ngắt thì: đọc bảng trên, `git log` nhánh này, làm tiếp mốc 
 ## CI
 
 CI (`.github/workflows/ci.yml`) chỉ build và test C# trên Windows; test Node của máy chủ **chưa** nối vào CI (luồng này
-không được sửa `.github/workflows/`; bước B, C nối). Kết quả lần đẩy: ghi ở cuối file này sau khi đẩy.
+không được sửa `.github/workflows/`; bước B, C nối).
+
+| Lần chạy | Commit | Kết quả |
+| --- | --- | --- |
+| `48213611100` (push) | `752a593` | success: job "Build và test (Windows)" 02:30–02:35 UTC 09/12/2026 |
+
+Một lần chạy, không phải sửa theo CI. Commit chỉ sửa tài liệu sau đó (ghi kết quả CI vào file này) không chạy CI
+(`paths-ignore`). Đọc bằng `gh api repos/Tieudao-dot/ClaudeREVIT/actions/runs?branch=rvt/qltb-may-chu`.
 
 ## Chưa kiểm (cần Google thật hoặc Windows thật)
 
