@@ -17,11 +17,15 @@ cập nhật các file dùng chung chỉ bước gộp được sửa.
 | Gộp N5 `origin/rvt/nc5-kiem-loi` (`08bdf8e`) | `224615a` | `ToolGroups.cs` git tự gộp (dòng N4, N5 ở hai chỗ giữ riêng) |
 | Gộp N6 `origin/rvt/nc6-anh-cad` (`40460a2`) | `ef592e3` | `ToolGroups.cs` git tự gộp; ngay sau gộp: bốn đời build 0 cảnh báo, 0 lỗi; test 1556/1556 (net10.0) |
 | Test chỗ giao nhau, file dùng chung, bàn giao | `ac8e9a8` | 1564/1564 (net10.0); `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
-| Sửa lối xoá dự phòng của `ViewImageTools.DeleteFolder` (không xoá xuyên lối tắt) | commit "G2: dọn ảnh tạm …" (**commit mã cuối**, hash ở mục "Kết quả CI") | 1564/1564 (net10.0); bốn đời build lại 0 cảnh báo; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
+| Sửa lối xoá dự phòng của `ViewImageTools.DeleteFolder` (không xoá xuyên lối tắt) | `80a8628` (**commit mã cuối**) | 1564/1564 (net10.0); bốn đời build lại 0 cảnh báo; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
 | Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Đã kiểm thế nào" rồi làm tiếp từ mốc
 chưa có dấu xong.
+
+### CI
+
+Run `48412949895` trên `80a8628` (commit mã cuối): **xanh**, ba nền 1564/1564. Chi tiết ở mục "Kết quả CI" cuối file.
 
 ## Đã gộp
 
@@ -222,4 +226,17 @@ xác.
 
 ## Kết quả CI
 
-Chờ lần chạy đầu trên commit mã cuối.
+- Run `48412272470` trên `ac8e9a8`: **bị huỷ** bởi luật `concurrency` của CI (`cancel-in-progress`) vì `80a8628` được đẩy
+  ngay sau; không phải lỗi, không tính lượt sửa.
+- Run `48412949895` trên `80a8628` (**commit mã cuối**): **xanh** ngay lần đầu, không dùng lượt sửa theo CI (0/3). Job
+  "Build và test (Windows)" chạy 21:47–21:55 UTC (khoảng 8 phút). Đọc log:
+  - 7 lần build (bốn đời Revit và các bước khác) đều 0 cảnh báo, 0 lỗi;
+  - test net48 1564/1564, net8.0 1564/1564, net10.0 1564/1564; 5 test `NcGop2Tests` đạt ở cả ba nền, kể cả
+    `ViewImageTempCleanup_NeverDeletesThroughALink` (trên Windows dùng junction thật);
+  - thử mở cổng 127.0.0.1 bằng tài khoản thường: net48, net8.0, net10.0 exit code 0;
+  - thử cài, cài đè, gỡ, cài lại, nâng cấp từ bản cũ, tài khoản thường: `RESULT: all checks passed.` (dòng "exit code 1"
+    duy nhất là bước gỡ khi Revit đang chạy bị từ chối, đúng kỳ vọng);
+  - thử tạo PDF của Skill vẽ: net48, net8.0-windows, net10.0-windows exit 0;
+  - chụp ảnh giao diện: `UI snapshot exit=0 images=32`.
+- Lần này **không gặp** lỗi treo net48 ở `SkillHardeningTests` / `Gd4AttackTests`.
+- Commit cuối của nhánh chỉ sửa bàn giao này (`docs/**`, CI bỏ qua).
