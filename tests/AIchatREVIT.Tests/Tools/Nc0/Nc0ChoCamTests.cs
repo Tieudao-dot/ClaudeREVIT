@@ -188,17 +188,20 @@ namespace AIchatREVIT.Tests.Tools.Nc0
         [Fact]
         public void ToolGroupsFile_HasTenPlaceholders_SpacedSoParallelWavesMergeWithoutConflict()
         {
+            // Đợt nâng cấp 2 (M0): thêm năm chỗ giữ "// m1:" … "// m5:" sau "// nc10:", cùng kiểu: mười lăm chỗ giữ theo đúng thứ tự.
             string[] lines = File.ReadAllLines(RepoLayout.PathOf("src", "AIchatREVIT.Tools.Core", "ToolGroups.cs"));
-            var marker = new Regex(@"^\s*// nc(\d+): ");
+            var marker = new Regex(@"^\s*// (nc|m)(\d+): ");
             List<int> markers = Enumerable.Range(0, lines.Length).Where(i => marker.IsMatch(lines[i])).ToList();
-            Assert.Equal(Enumerable.Range(1, 10), markers.Select(i => int.Parse(marker.Match(lines[i]).Groups[1].Value)));
+            Assert.Equal(
+                Enumerable.Range(1, 10).Select(k => "nc" + k).Concat(Enumerable.Range(1, 5).Select(k => "m" + k)),
+                markers.Select(i => marker.Match(lines[i]).Groups[1].Value + int.Parse(marker.Match(lines[i]).Groups[2].Value)));
 
             int core = Array.FindIndex(lines, l => l.Trim() == "CoreTools.Group,");
             Assert.True(core >= 0 && core < markers[0], "nhóm có từ trước phải đứng trước mọi chỗ giữ");
             for (int k = 0; k < markers.Count; k++)
             {
                 // Ngay trước mỗi chỗ giữ là một dòng trống: dòng đợt k thêm dưới chỗ giữ k không kề dòng đợt k + 1 thêm.
-                Assert.True(lines[markers[k] - 1].Trim().Length == 0, "trước // nc" + (k + 1) + " phải có một dòng trống");
+                Assert.True(lines[markers[k] - 1].Trim().Length == 0, "trước " + lines[markers[k]].Trim() + " phải có một dòng trống");
                 int end = k + 1 < markers.Count ? markers[k + 1] - 1 : Array.FindIndex(lines, markers[k], l => l.Trim() == "};");
                 for (int i = markers[k] + 1; i < end; i++)
                 {

@@ -30,12 +30,22 @@ namespace AIchatREVIT.Tests.Tools.Nc0
                 {
                     Dictionary<long, string> before = ElementLines(h.Revit);
                     int checksBefore = h.Revit.OwnershipChecks;
+                    int exportedBefore = h.Revit.ExportedFiles.Count;
                     h.Ok(sample.Key, sample.Value);
                     Dictionary<long, string> after = ElementLines(h.Revit);
 
                     int changed = before.Keys.Union(after.Keys)
                         .Count(id => !before.TryGetValue(id, out string? a) || !after.TryGetValue(id, out string? b) || a != b);
                     int declared = h.Log.Last.ElementCount ?? 0;
+                    if (sample.Key.StartsWith(WriteIntent.ExportToolPrefix, StringComparison.Ordinal))
+                    {
+                        // Đợt nâng cấp 2 (M0): lệnh xuất (tên export_…) ghi file, KHÔNG đổi mô hình và khai 0 phần tử (chặt hơn lệnh ghi).
+                        Assert.True(changed == 0, sample.Key + ": lệnh xuất đổi " + changed + " phần tử trong mô hình giả");
+                        Assert.True(declared == 0, sample.Key + ": lệnh xuất khai " + declared + " phần tử cho cổng (phải là 0)");
+                        Assert.True(h.Revit.ExportedFiles.Count > exportedBefore, sample.Key + ": mẫu xuất không ghi file nào");
+                        continue;
+                    }
+
                     Assert.True(changed >= 1, sample.Key + ": mẫu không đổi gì trong mô hình giả");
                     Assert.True(changed <= declared, sample.Key + " đổi " + changed + " phần tử nhưng chỉ khai " + declared + " cho cổng an toàn");
 
@@ -69,27 +79,28 @@ namespace AIchatREVIT.Tests.Tools.Nc0
         public void EachUpgradeGroup_HasAUniqueName_AndIsRegisteredUnderItsOwnPlaceholder()
         {
             // Hai nhóm cùng tên làm lỗi đăng ký khó đọc; nhóm đăng ký dưới chỗ giữ của đợt khác thì hai đợt song song có thể cùng
-            // thêm dòng vào một chỗ và git gộp chồng. Tên nhóm của đợt N<k> bắt đầu bằng "nc<k>-" và dòng đăng ký nằm dưới "// nc<k>:".
+            // thêm dòng vào một chỗ và git gộp chồng. Tên nhóm của đợt N<k> bắt đầu bằng "nc<k>-" và dòng đăng ký nằm dưới "// nc<k>:";
+            // đợt nâng cấp 2 (M0): tên nhóm của đợt M<k> bắt đầu bằng "m<k>-" và dòng đăng ký nằm dưới "// m<k>:".
             Assert.Equal(ToolGroups.All.Count, ToolGroups.All.Select(g => g.Name).Distinct(StringComparer.Ordinal).Count());
             Assert.Equal(ToolGroups.All.Count, ToolGroups.All.Distinct().Count());
             Assert.Equal("core", ToolGroups.All[0].Name);
 
             string[] lines = File.ReadAllLines(RepoLayout.PathOf("src", "AIchatREVIT.Tools.Core", "ToolGroups.cs"));
-            var marker = new Regex(@"^\s*// nc(\d+): ");
+            var marker = new Regex(@"^\s*// (nc|m)(\d+): ");
             var registration = new Regex(@"^\s*(\w+)\.Group,\s*$");
-            int slot = 0;
+            string? slot = null;
             var registered = new List<string>();
             foreach (string line in lines)
             {
                 Match m = marker.Match(line);
                 if (m.Success)
                 {
-                    slot = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+                    slot = m.Groups[1].Value + int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture).ToString(System.Globalization.CultureInfo.InvariantCulture);
                     continue;
                 }
 
                 Match r = registration.Match(line);
-                if (!r.Success || slot == 0)
+                if (!r.Success || slot == null)
                 {
                     continue;
                 }
@@ -97,7 +108,7 @@ namespace AIchatREVIT.Tests.Tools.Nc0
                 Type? owner = typeof(ToolGroups).Assembly.GetType("AIchatREVIT.Tools.Core." + r.Groups[1].Value);
                 Assert.True(owner != null, r.Groups[1].Value + ": nhóm phải nằm trong namespace AIchatREVIT.Tools.Core");
                 var group = (IToolGroup)owner!.GetField("Group", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
-                Assert.Matches(@"^nc" + slot + @"-[a-z0-9]+(-[a-z0-9]+)*$", group.Name);
+                Assert.Matches(@"^" + slot + @"-[a-z0-9]+(-[a-z0-9]+)*$", group.Name);
                 registered.Add(group.Name);
             }
 

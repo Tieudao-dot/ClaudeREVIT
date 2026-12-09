@@ -17,6 +17,11 @@ namespace AIchatREVIT.Tools
     /// <see cref="RunTransaction{T}"/>). File này không chia <c>partial</c>: chỉ đợt N2 sửa, và test tĩnh đòi mọi chỗ mở bước
     /// hoàn tác nằm ở đây.
     /// </para>
+    /// <para>
+    /// Đợt nâng cấp 2 (M0): hai cách mở của lệnh xuất, không tạo bước Ctrl+Z nào. <see cref="WriteScope.Export"/> đi vào
+    /// <see cref="RunExport{T}"/> (chạy NGOÀI Transaction); <see cref="WriteScope.ExportTemporaryTransaction"/> đi vào
+    /// <see cref="RunTransaction{T}"/> với <c>temporary: true</c> (mở đúng Transaction của lệnh thường, chạy việc, rồi LUÔN huỷ).
+    /// </para>
     /// </summary>
     internal static class RevitTransactions
     {
@@ -31,12 +36,21 @@ namespace AIchatREVIT.Tools
                     return RunTransaction(document, toolName, work);
                 case WriteScope.StairsEdit:
                     return RunStairsScope(document, toolName, work);
+                case WriteScope.Export:
+                    return RunExport(document, toolName, work);
+                case WriteScope.ExportTemporaryTransaction:
+                    return RunTransaction(document, toolName, work, temporary: true);
                 default:
                     throw new ToolException(ToolErrors.Unexpected(toolName, new ArgumentOutOfRangeException(nameof(scope))));
             }
         }
 
-        private static WriteOutcome<T> RunTransaction<T>(Document document, string toolName, Func<T> work)
+        /// <param name="temporary">
+        /// Đợt nâng cấp 2 (M0), lệnh xuất cần Transaction đang mở (IFC: <c>Document.Export(…, IFCExportOptions)</c> "requires that
+        /// document is modifiable, therefore there must be a transaction already open"): chạy việc xong thì LUÔN rollback, kể cả
+        /// khi thành công. Mô hình không đổi, không có bước Ctrl+Z; cảnh báo Revit gom được (nếu có) vẫn trả về.
+        /// </param>
+        private static WriteOutcome<T> RunTransaction<T>(Document document, string toolName, Func<T> work, bool temporary = false)
         {
             var failures = new FailureCollector();
             using (var transaction = new Transaction(document, ToolNames.TransactionName(toolName)))
@@ -68,6 +82,17 @@ namespace AIchatREVIT.Tools
                 try
                 {
                     value = work();
+                    if (temporary)
+                    {
+                        RollBack(transaction);
+                        if (!transaction.HasEnded())
+                        {
+                            throw new ToolException("Internal error: the temporary transaction of " + toolName + " could not be cancelled. Undo the last step in Revit (Ctrl+Z) if the model changed.");
+                        }
+
+                        return new WriteOutcome<T>(value, failures.Warnings.Distinct(StringComparer.Ordinal).Take(MaxWarnings).ToList());
+                    }
+
                     status = transaction.Commit();
                 }
                 catch (ToolException)
@@ -89,6 +114,33 @@ namespace AIchatREVIT.Tools
                 }
 
                 return new WriteOutcome<T>(value, failures.Warnings.Distinct(StringComparer.Ordinal).Take(MaxWarnings).ToList());
+            }
+        }
+
+        /// <summary>
+        /// Đợt nâng cấp 2 (M0), lệnh xuất không cần Transaction (PDF, DWG, Excel): chạy <paramref name="work"/> NGOÀI Transaction.
+        /// Không mở gì nên không có bước Ctrl+Z; mô hình không đổi vì Revit không cho sửa mô hình ngoài Transaction
+        /// (<c>ModificationOutsideTransactionException</c>). Đang có Transaction mở (tài liệu đang "modifiable") thì từ chối trước
+        /// khi chạy. Lỗi thì <see cref="ToolException"/>; file đã ghi dở (nếu có) nằm trong thư mục xuất riêng của lần này.
+        /// </summary>
+        private static WriteOutcome<T> RunExport<T>(Document document, string toolName, Func<T> work)
+        {
+            if (document.IsModifiable)
+            {
+                throw new ToolException(ToolErrors.NotModifiable);
+            }
+
+            try
+            {
+                return new WriteOutcome<T>(work(), new string[0]);
+            }
+            catch (ToolException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                throw new ToolException(ToolErrors.Unexpected(toolName, ex), ex);
             }
         }
 

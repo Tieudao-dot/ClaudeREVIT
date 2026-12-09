@@ -140,6 +140,14 @@ namespace AIchatREVIT.Tools
                         .OfType<ElementType>()
                         .Select(t => Simple(t, kind, "Tags"))
                         .ToList();
+                case TypeKind.CurtainWall:
+                    // Đợt nâng cấp 2 (M0): chỉ loại tường kính; kind=wall vẫn liệt kê cả các loại này như trước.
+                    return new FilteredElementCollector(doc).OfClass(typeof(WallType)).Cast<WallType>()
+                        .Where(t => t.Kind == WallKind.Curtain)
+                        .Select(t => Simple(t, kind, "Walls"))
+                        .ToList();
+                case TypeKind.Mullion:
+                    return TypesOfClass(doc, kind, typeof(MullionType), "Curtain Wall Mullions");
                 default:
                     return new FilteredElementCollector(doc).OfClass(typeof(FamilySymbol)).Cast<FamilySymbol>()
                         .Where(s => KindOf(s) == kind)
@@ -316,6 +324,9 @@ namespace AIchatREVIT.Tools
 
             return hosts;
         }
+
+        /// <summary>Đợt nâng cấp 2 (M0): thư mục Documents của người dùng Windows (gốc của thư mục xuất).</summary>
+        public string ExportBaseFolder => Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
 
         public WriteOutcome<T> RunWrite<T>(string toolName, WriteScope scope, Func<IRevitWriter, T> work)
         {

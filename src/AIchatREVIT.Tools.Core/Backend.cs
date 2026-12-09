@@ -76,9 +76,18 @@ namespace AIchatREVIT.Tools.Core
         /// <paramref name="work"/>, commit; lỗi giữa chừng thì rollback toàn bộ rồi ném <see cref="ToolException"/>. Cảnh báo
         /// của Revit được gom (không hiện hộp thoại) và trả về trong kết quả. <paramref name="scope"/> (đợt nâng cấp N0): cách
         /// mở bước hoàn tác, lấy từ <see cref="WriteIntent.Scope"/>; <see cref="WriteScope.StairsEdit"/> dành cho cầu thang
-        /// (đợt N2), tới lúc đó bản Revit thật báo "chưa hỗ trợ".
+        /// (đợt N2), tới lúc đó bản Revit thật báo "chưa hỗ trợ". Đợt nâng cấp 2 (M0): <see cref="WriteScope.Export"/> chạy việc
+        /// NGOÀI Transaction, <see cref="WriteScope.ExportTemporaryTransaction"/> mở Transaction rồi LUÔN huỷ: lệnh xuất không đổi
+        /// mô hình, không có bước Ctrl+Z.
         /// </summary>
         WriteOutcome<T> RunWrite<T>(string toolName, WriteScope scope, Func<IRevitWriter, T> work);
+
+        /// <summary>
+        /// Đợt nâng cấp 2 (M0): thư mục gốc của thư mục xuất (<see cref="ExportLocations"/> đặt file ở
+        /// <c>&lt;gốc&gt;\AIchatREVIT\Xuat\…</c>). Bản Revit thật: thư mục Documents của người dùng Windows; bản giả trong test:
+        /// một thư mục tạm riêng, để test không bao giờ ghi vào Documents thật. Không phải lời gọi Revit API.
+        /// </summary>
+        string ExportBaseFolder { get; }
     }
 
     /// <summary>
@@ -279,11 +288,21 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Loại tag của cửa đi, cửa sổ, phòng, tường, cột, dầm (đợt N4).</summary>
         Tag,
+
+        /// <summary>
+        /// Đợt nâng cấp 2 (M0, cho M4): loại tường kính (<c>WallType</c> có <c>Kind == WallKind.Curtain</c>). Các loại này vẫn có
+        /// trong <see cref="Wall"/> như trước; danh sách riêng để Claude chọn đúng loại tường kính.
+        /// </summary>
+        CurtainWall,
+
+        /// <summary>Đợt nâng cấp 2 (M0, cho M4): loại đố của tường kính (<c>MullionType</c>).</summary>
+        Mullion,
     }
 
     /// <summary>
-    /// Cách lệnh ghi mở bước hoàn tác (đợt nâng cấp N0, <see cref="WriteIntent.Scope"/>). Cả hai cách đều là đúng MỘT bước
-    /// Ctrl+Z tên "AIchatREVIT: &lt;tên lệnh&gt;" và chỉ mở sau cổng an toàn.
+    /// Cách lệnh ghi mở bước hoàn tác (đợt nâng cấp N0, <see cref="WriteIntent.Scope"/>). <see cref="Normal"/> và
+    /// <see cref="StairsEdit"/> là đúng MỘT bước Ctrl+Z tên "AIchatREVIT: &lt;tên lệnh&gt;"; hai cách của lệnh xuất (đợt nâng cấp
+    /// 2, M0) KHÔNG tạo bước Ctrl+Z nào vì không đổi mô hình. Mọi cách chỉ mở sau cổng an toàn. Thêm giá trị mới thì thêm vào cuối.
     /// </summary>
     public enum WriteScope
     {
@@ -295,6 +314,20 @@ namespace AIchatREVIT.Tools.Core
         /// mở, và gộp các Transaction bên trong thành một bước hoàn tác. N0 chỉ giữ chỗ: bản Revit thật báo "chưa hỗ trợ".
         /// </summary>
         StairsEdit,
+
+        /// <summary>
+        /// Lệnh xuất (đợt nâng cấp 2, M0; PDF, DWG, Excel): chạy việc NGOÀI Transaction (không có Transaction nào đang mở), không
+        /// đổi mô hình, không có bước Ctrl+Z. Chỉ dựng được qua <see cref="WriteIntent.ForExport"/> (0 phần tử, tên lệnh
+        /// <c>export_…</c>); chỉ dùng trong <c>Groups/Export*.cs</c> (test tĩnh).
+        /// </summary>
+        Export,
+
+        /// <summary>
+        /// Lệnh xuất cần Transaction đang mở (IFC: <c>Document.Export(…, IFCExportOptions)</c> "requires that document is
+        /// modifiable"): mở Transaction tên "AIchatREVIT: &lt;lệnh&gt;", chạy việc, rồi LUÔN huỷ (kể cả khi thành công): mô hình
+        /// không đổi, không có bước Ctrl+Z. Cổng an toàn luôn hỏi khách trước. Dựng như <see cref="Export"/>.
+        /// </summary>
+        ExportTemporaryTransaction,
     }
 
     /// <summary>Cách đặt của family (theo <c>FamilyPlacementType</c> của Revit).</summary>

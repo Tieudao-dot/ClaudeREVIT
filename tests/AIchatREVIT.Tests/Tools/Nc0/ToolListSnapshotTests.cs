@@ -30,6 +30,9 @@ namespace AIchatREVIT.Tests.Tools.Nc0
         private static readonly string[] NewKinds =
         {
             "beam", "roof", "stairs", "title_block", "floor_plan_view", "section_view", "view_3d", "dimension", "tag",
+
+            // Đợt nâng cấp 2 (M0): hai giá trị kind mới, kèm một câu mô tả nối thêm.
+            "curtain_wall", "mullion",
         };
 
         [Fact]

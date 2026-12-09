@@ -12,18 +12,21 @@ namespace AIchatREVIT.Tools.Core
         /// </param>
         public WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details = null, IReadOnlyList<long>? elementIds = null,
             WriteScope scope = WriteScope.Normal)
-            : this(toolName, elementCount, destructive, summary, details, elementIds, 0, scope)
+            : this(toolName, elementCount, destructive, summary, details, elementIds, 0, RefuseExportScope(scope), 0, null, null)
         {
         }
 
         private WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details, IReadOnlyList<long>? elementIds, int earlierInTurn,
-            WriteScope scope)
+            WriteScope scope, int exportItems, string? exportFormat, string? exportFolder)
         {
             if (!Enum.IsDefined(typeof(WriteScope), scope))
             {
                 throw new ArgumentOutOfRangeException(nameof(scope));
             }
 
+            ExportItems = exportItems;
+            ExportFormat = exportFormat;
+            ExportFolder = exportFolder;
             Scope = scope;
             EarlierInTurn = earlierInTurn;
             ToolName = toolName;
@@ -69,7 +72,76 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Bản sao kèm số phần tử đã đổi trước đó trong lượt (để hộp xác nhận nói rõ là cộng dồn).</summary>
         internal WriteIntent WithEarlierInTurn(int earlier) =>
-            new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, Math.Max(0, earlier), Scope);
+            new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, Math.Max(0, earlier), Scope, ExportItems, ExportFormat, ExportFolder);
+
+        /// <summary>
+        /// Đợt nâng cấp 2 (M0): lệnh xuất file (<see cref="WriteScope.Export"/> hoặc <see cref="WriteScope.ExportTemporaryTransaction"/>).
+        /// Không đổi mô hình: <see cref="ElementCount"/> luôn 0, không tính vào cộng dồn trong lượt; cổng an toàn xét
+        /// <see cref="ExportItems"/> thay cho số phần tử.
+        /// </summary>
+        public bool IsExport => IsExportScope(Scope);
+
+        /// <summary>Lệnh xuất: số sheet / view / bảng sẽ xuất (cổng hỏi khi quá <see cref="ToolLimits.ConfirmAboveExportItems"/>). Lệnh khác: 0.</summary>
+        public int ExportItems { get; }
+
+        /// <summary>Lệnh xuất: định dạng hiện trong hộp hỏi (vd "PDF", "DWG", "IFC2x3", "Excel"). Lệnh khác: null.</summary>
+        public string? ExportFormat { get; }
+
+        /// <summary>Lệnh xuất: thư mục xuất dạng rút gọn hiện trong hộp hỏi (<c>Files/ExportFolder.DisplayPath</c>). Lệnh khác: null.</summary>
+        public string? ExportFolder { get; }
+
+        /// <summary>
+        /// Đợt nâng cấp 2 (M0): CÁCH DUY NHẤT dựng ý định của một lệnh xuất. Số phần tử luôn 0 (không có tham số nào đặt khác
+        /// được), không phải lệnh phá, không có phần tử đã có bị sửa. Câu tóm tắt tự ghép: "Xuất &lt;what&gt; ra &lt;format&gt;.".
+        /// </summary>
+        /// <param name="toolName">Tên lệnh, phải bắt đầu bằng <c>export_</c>.</param>
+        /// <param name="exportItems">Số sheet / view / bảng sẽ xuất (≥ 1; IFC: 1).</param>
+        /// <param name="what">Chữ tiếng Việt nói xuất gì, kèm số (vd "24 sheet", "mô hình", "3 bảng thống kê").</param>
+        /// <param name="format">Định dạng (vd "PDF").</param>
+        /// <param name="folder">Thư mục xuất dạng rút gọn (<c>Files/ExportFolder.DisplayPath</c>).</param>
+        /// <param name="scope"><see cref="WriteScope.Export"/> (mặc định) hoặc <see cref="WriteScope.ExportTemporaryTransaction"/> (IFC).</param>
+        /// <param name="details">Dòng chi tiết tiếng Việt cho hộp hỏi (vd tên sheet), hoặc null.</param>
+        public static WriteIntent ForExport(string toolName, int exportItems, string what, string format, string folder, WriteScope scope = WriteScope.Export,
+            IReadOnlyList<string>? details = null)
+        {
+            if (toolName == null || !toolName.StartsWith(ExportToolPrefix, StringComparison.Ordinal))
+            {
+                throw new ArgumentException("An export command's name must start with \"" + ExportToolPrefix + "\".", nameof(toolName));
+            }
+
+            if (!IsExportScope(scope))
+            {
+                throw new ArgumentException("An export command must use WriteScope.Export or WriteScope.ExportTemporaryTransaction.", nameof(scope));
+            }
+
+            if (exportItems < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(exportItems));
+            }
+
+            if (string.IsNullOrWhiteSpace(what) || string.IsNullOrWhiteSpace(format) || string.IsNullOrWhiteSpace(folder))
+            {
+                throw new ArgumentException("An export needs what, format and folder for the question shown to the user.");
+            }
+
+            return new WriteIntent(toolName, 0, false, "Xuất " + what.Trim() + " ra " + format.Trim() + ".", details, null, 0, scope, exportItems, format.Trim(), folder.Trim());
+        }
+
+        /// <summary>Tiền tố bắt buộc của tên lệnh xuất.</summary>
+        public const string ExportToolPrefix = "export_";
+
+        private static bool IsExportScope(WriteScope scope) => scope == WriteScope.Export || scope == WriteScope.ExportTemporaryTransaction;
+
+        /// <summary>Hàm dựng thường không nhận cách mở của lệnh xuất: lệnh xuất chỉ dựng qua <see cref="ForExport"/> (số phần tử 0).</summary>
+        private static WriteScope RefuseExportScope(WriteScope scope)
+        {
+            if (IsExportScope(scope))
+            {
+                throw new ArgumentException("Export commands must build their intent with WriteIntent.ForExport.", nameof(scope));
+            }
+
+            return scope;
+        }
     }
 
     /// <summary>

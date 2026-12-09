@@ -142,11 +142,13 @@ namespace AIchatREVIT.Tests.Tools.Nc2
             Assert.DoesNotMatch(new Regex(@"_doc\.(Create|Regenerate|Delete)|\.Set\(|ChangeTypeId|StairsRun\."), before);
             // EditStairs nằm trong câu "return": không còn bước nào chạy sau khi scope đóng.
 
-            // Chỉ phần ghi (RevitWriter*.cs) gọi hai cửa vào của scope cầu thang.
+            // Chỉ phần ghi (RevitWriter*.cs) gọi hai cửa vào của scope cầu thang. Đợt nâng cấp 2 (M0): phần ghi cầu thang xoắn / theo
+            // nét của M3 nằm ở RevitWriter.M3.cs (không sửa RevitTransactions.cs), nên file đó cũng được gọi; không file nào khác.
             List<string> callers = Directory.EnumerateFiles(RepoLayout.PathOf("src"), "*.cs", SearchOption.AllDirectories)
                 .Where(f => Regex.IsMatch(StripComments(File.ReadAllText(f)), @"RevitTransactions\.(StartNewStairs|EditStairs)\b"))
                 .Select(Path.GetFileName).ToList()!;
-            Assert.Equal(new[] { "RevitWriter.Nc2.cs" }, callers);
+            Assert.Contains("RevitWriter.Nc2.cs", callers);
+            Assert.All(callers, c => Assert.Contains(c, new[] { "RevitWriter.Nc2.cs", "RevitWriter.M3.cs" }));
         }
 
         /// <summary>

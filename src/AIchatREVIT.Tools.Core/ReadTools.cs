@@ -61,7 +61,8 @@ namespace AIchatREVIT.Tools.Core
                 .Required("kind", new StringSchema(
                     "What to list: wall, floor, column (architectural and structural), door, window, or family (other loadable families for place_family_instance)."
                     + " Also: beam (structural framing types), roof, stairs, title_block, floor_plan_view, section_view and view_3d (view types),"
-                    + " dimension (linear dimension styles), tag (door, window, room, wall, column and beam tags).",
+                    + " dimension (linear dimension styles), tag (door, window, room, wall, column and beam tags)."
+                    + " Also: curtain_wall (curtain wall types only; wall lists them too), mullion (curtain wall mullion types).",
                     allowed: kinds))
                 .Optional("name_contains", new StringSchema("Only types whose \"Family: Type\" name contains this text (case-insensitive).", 1, ToolLimits.MaxFilterLength))
                 .Optional("limit", new NumberSchema("Maximum number of types to return.", 1, ToolLimits.MaxListItems, integer: true, defaultValue: ToolLimits.DefaultListItems));
@@ -188,7 +189,8 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>
         /// Giá trị <c>kind</c> của <c>list_types</c>, đúng thứ tự trong schema. Sáu giá trị đầu có từ giai đoạn 3; đợt nâng cấp N0
-        /// thêm các giá trị sau (mục 3.5 của <c>docs/nang-cap/ke-hoach.md</c>) để các đợt N2, N3, N4 không phải sửa file này.
+        /// thêm các giá trị sau (mục 3.5 của <c>docs/nang-cap/ke-hoach.md</c>) để các đợt N2, N3, N4 không phải sửa file này. Đợt
+        /// nâng cấp 2 (M0) thêm <c>curtain_wall</c>, <c>mullion</c> ở cuối (mục 3.5 của <c>docs/nang-cap-2/ke-hoach.md</c>, cho M4).
         /// </summary>
         public static readonly IReadOnlyList<KeyValuePair<string, TypeKind>> KindNames = new[]
         {
@@ -207,6 +209,8 @@ namespace AIchatREVIT.Tools.Core
             new KeyValuePair<string, TypeKind>("view_3d", TypeKind.View3D),
             new KeyValuePair<string, TypeKind>("dimension", TypeKind.Dimension),
             new KeyValuePair<string, TypeKind>("tag", TypeKind.Tag),
+            new KeyValuePair<string, TypeKind>("curtain_wall", TypeKind.CurtainWall),
+            new KeyValuePair<string, TypeKind>("mullion", TypeKind.Mullion),
         };
 
         public static TypeKind ParseKind(string kind)
