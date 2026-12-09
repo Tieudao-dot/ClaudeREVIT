@@ -19,26 +19,35 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | 2 | Test giai đoạn 1 | `rvt/gd1-test` | `18761e7` (tip `rvt/doi-ten`) + gộp quy tắc `641c678` = `be3b741` | `56cb18f` (mã: `3bca816`) | 4 đời đạt, 0 cảnh báo | 152/152 (net10.0) | **xanh**, lần chạy `48191117464` trên `3bca816`: net48, net8.0, net10.0 mỗi nền 152/152; kiểm `out/`, thử cổng 127.0.0.1, artifact đều đạt | **Xong** 09/12 00:05 UTC. Bàn giao `docs/ban-giao/gd1-test.md`. Tìm 12 lỗi, sửa 8, để lại 4 có lý do. Việc đổi tên đạt. Chưa chạy trên Revit thật |
 | 3 | Giai đoạn 2: kết nối Claude Code | `rvt/gd2-claude-code` | `5e7c2e4` (tip `rvt/gd1-test`) + gộp quy tắc `c15b87f` = `b225eb4` | `46bb289` (mã: `efde4aa`) | 4 đời đạt, 0 cảnh báo | 369/369 (net10.0) | **xanh**, lần chạy `48200617670` trên `efde4aa`: net48, net8.0, net10.0 mỗi nền 369/369 | **Xong** 09/12 01:05 UTC. Bàn giao `docs/ban-giao/gd2.md`, checklist `docs/checklist-gd2.md`. Thêm project `AIchatREVIT.Json` (tự viết, không thư viện ngoài) và `tests/AIchatREVIT.FakeClaude`. **Chưa chạy với Claude Code thật, chưa chạy trên Revit thật** |
 | 4 | Test giai đoạn 2 | `rvt/gd2-test` | `5586c37` (tip `rvt/gd2-claude-code`) | `bb6e002` (mã: `2951fc3`) | 4 đời đạt, 0 cảnh báo | 428/428 (net10.0) | **xanh**, lần chạy `48206909385` trên `2951fc3`: mỗi nền 428/428 (hai lần đỏ trước đó `48204849003`, `48205827165`: dùng 2 / 3 lượt sửa) | **Xong** 09/12 01:50 UTC. Bàn giao `docs/ban-giao/gd2-test.md`. Tìm 14 lỗi, sửa 11, để lại 3 có lý do. Bỏ cờ `--restricted` (làm mất cách đăng nhập khai trong file cài đặt), tắt hook bằng `--settings`. Chưa chạy với Claude Code thật, chưa chạy trên Revit thật |
-| 5 | Giai đoạn 3: MCP server và 13 lệnh | `rvt/gd3-mcp` | tip `rvt/gd2-test` | đang làm | | | | |
-| 6 | Test giai đoạn 3 | `rvt/gd3-test` | | | | | | |
-| 7 | Giai đoạn 4: an toàn và hoàn tác | `rvt/gd4-an-toan` | | | | | | |
+| 5 | Giai đoạn 3: MCP server và 13 lệnh | `rvt/gd3-mcp` | `0d62f14` (tip `rvt/gd2-test`) | `df783d8` (mã: `554b7f0`) | 4 đời đạt, 0 cảnh báo | 549/549 (net10.0) | **xanh**, lần chạy `48216333018` trên `554b7f0`: net48, net8.0, net10.0 mỗi nền 549/549; thử cổng 127.0.0.1 bằng tài khoản thường đạt | **Xong** 09/12 04:10 UTC (agent dừng 02:55 → 04:09 vì hết hạn mức, làm nốt sau đó). Bàn giao `docs/ban-giao/gd3.md`, checklist `docs/checklist-gd3.md`. Thêm project `AIchatREVIT.Tools.Core`. MCP server tự viết trên `TcpListener`, không thêm thư viện ngoài. **Chưa chạy trên Revit thật, chưa chạy với Claude Code thật** |
+| 6 | Test giai đoạn 3 | `rvt/gd3-test` | tip `rvt/gd3-mcp` + gộp quy tắc `3db7d97` | đang làm | | | | |
+| 7 | Giai đoạn 4: an toàn và hoàn tác | `rvt/gd4-an-toan` | tip `rvt/gd3-test` | | | | | Chạy **cùng lúc** với bước 9, bản clone riêng `/home/user/aichat-gd4` (nhánh quy tắc `3db7d97`) |
 | 8 | Test giai đoạn 4 | `rvt/gd4-test` | | | | | | |
-| 9 | Giai đoạn 5: Skill vẽ | `rvt/gd5-skill-ve` | | | | | | |
-| 10 | Test giai đoạn 5 | `rvt/gd5-test` | | | | | | |
-| 11 | Giai đoạn 6: bộ cài một file | `rvt/gd6-bo-cai` | | | | | | |
-| 12 | Test giai đoạn 6 | `rvt/gd6-test` | | | | | | |
-| 13 | Giai đoạn 7: kiểm thử nghiệm thu | `rvt/gd7-kiem-thu` | | | | | | |
+| 9 | Giai đoạn 5: Skill vẽ | `rvt/gd5-skill-ve` | tip `rvt/gd3-test` | | | | | Chạy **cùng lúc** với bước 7, bản clone riêng `/home/user/aichat-gd5` |
+| 10 | Test giai đoạn 5 | `rvt/gd5-test` | | | | | | Phần "skill không vượt giới hạn giai đoạn 4" chưa kiểm được ở đây thì bước 12b kiểm |
+| 11 | Giai đoạn 6: bộ cài một file | `rvt/gd6-bo-cai` | `origin/rvt/gd2-test` | — | — | — | — | **Chuyển sang luồng bộ cài** (phiên cloud `gd6-bo-cai`), theo nhánh quy tắc `3db7d97`. Tiến độ ở `docs/ban-giao/gd6.md` trên nhánh đó |
+| 12 | Test giai đoạn 6 | `rvt/gd6-test` | | — | — | — | — | **Chuyển sang luồng bộ cài.** Xong khi `docs/ban-giao/gd6-test.md` trên GitHub ghi xong |
+| 12b | Gộp giai đoạn 4, 5, 6 | `rvt/gop-gd4-gd5-gd6` | `rvt/gd4-test` + `rvt/gd5-test` + `rvt/gd6-test` | | | | | Thêm theo nhánh quy tắc `3db7d97`. Chờ đủ ba nhánh; luồng bộ cài chưa xong thì kiểm lại mỗi 15 phút, quá 6 giờ thì `CHUOI DỪNG` |
+| 13 | Giai đoạn 7: kiểm thử nghiệm thu | `rvt/gd7-kiem-thu` | tip `rvt/gop-gd4-gd5-gd6` | | | | | |
 | 14 | Test giai đoạn 7 | `rvt/gd7-test` | | | | | | |
 | 15 | Test tổng thể và sửa một lượt | `rvt/test-tong` | | | | | | |
-| 16 | Quản lý thiết bị mức 1 (phần A, B, C, E) | `rvt/qltb-muc-1` | | | | | | Thêm theo nhánh quy tắc `c15b87f`: chủ dự án duyệt 09/12/2026 "Làm theo đề xuất" |
-| 17 | Test quản lý thiết bị | `rvt/qltb-test` | | | | | | Thêm theo nhánh quy tắc `c15b87f` |
-| 18 | Báo cáo tổng quan `docs/bao-cao-tong-quan.md` | nhánh cuối | | | | | | |
+| 16 | Quản lý thiết bị mức 1, phần B và C (add-in, bộ cài) | `rvt/qltb-muc-1` | tip `rvt/test-tong` + gộp `rvt/qltb-may-chu-test` | | | | | Phần A, E do luồng máy chủ (phiên cloud `qltb-may-chu`) làm song song, nhánh `rvt/qltb-may-chu`, `rvt/qltb-may-chu-test`. Nối test của máy chủ vào CI ở bước này |
+| 17 | Test quản lý thiết bị | `rvt/qltb-test` | | | | | | Chạy lại toàn bộ test và build bốn đời |
+| 18 | Báo cáo tổng quan `docs/bao-cao-tong-quan.md` | nhánh cuối | | | | | | Gom cả ba luồng |
 
 **Phạm vi đổi ngày 09/12/2026:** lúc giao việc, phần "Quản lý thiết bị" không thuộc chuỗi (chờ chủ dự án duyệt). Nhánh
 quy tắc tại `c15b87f` (09/12 06:43 giờ Việt Nam) ghi chủ dự án đã duyệt "Làm theo đề xuất" và dặn chuỗi làm thêm **mức
 1** sau test tổng thể, trước báo cáo tổng quan (bước 16, 17 ở bảng trên; cách làm ở mục "Chạy chuỗi trên cloud" và
 "Quản lý thiết bị" của `CLAUDE.md`). Luồng điều phối chỉ đọc được lời duyệt này qua file quy tắc, đã báo lại trong
 phiên cloud.
+
+**Chạy song song từ 09/12/2026:** nhánh quy tắc tại `3db7d97` (09/12 08:53 giờ Việt Nam) ghi chủ dự án dặn "giai đoạn
+nào không liên quan đến nhau có thể chạy song song thì tách thành các thread riêng để chạy song song". Ba luồng chạy
+cùng lúc, mỗi luồng một phiên cloud: **chuỗi** (file này), **bộ cài** (giai đoạn 6 và test, nhánh `rvt/gd6-bo-cai`,
+`rvt/gd6-test`), **máy chủ quản lý thiết bị** (phần A, E và test, nhánh `rvt/qltb-may-chu`, `rvt/qltb-may-chu-test`).
+Chuỗi bỏ bước 11, 12 khỏi việc của mình, chạy bước 7 và 9 cùng lúc sau bước 6, thêm bước gộp 12b, và ở bước 16 chỉ làm
+phần B, C. Luồng điều phối chỉ đọc được lời dặn này qua file quy tắc, đã báo lại trong phiên cloud lúc 04:10 UTC. Lúc
+đó cả bốn nhánh của hai luồng kia đã có trên GitHub.
 
 ## Tình trạng lúc bắt đầu (08/12/2026, khoảng 23:30 UTC)
 
@@ -55,8 +64,8 @@ phiên cloud.
 
 ## Môi trường máy cloud
 
-- Ubuntu 24.04, 4 nhân, 15 GB RAM. Chỉ có một bản clone tại `/home/user/ClaudeREVIT`; các bước chạy nối tiếp nên không
-  dùng worktree.
+- Ubuntu 24.04, 4 nhân, 15 GB RAM. Bản clone chính tại `/home/user/ClaudeREVIT` cho các bước chạy nối tiếp. Hai bước
+  chạy cùng lúc (giai đoạn 4 và 5) thì mỗi agent một bản clone riêng: `/home/user/aichat-gd4`, `/home/user/aichat-gd5`.
 - **.NET SDK 10.0.405** (runtime 10.0.16), bản do Microsoft build. Trang tải `dot.net` và
   `builds.dotnet.microsoft.com` bị mạng của môi trường chặn; kho gói chính thức `packages.microsoft.com` thì vào được.
   Kho đó chỉ có `dotnet-sdk-10.0` cho Debian 12, gói phụ thuộc của nó đòi thư viện bản Debian nên không cài bằng apt
@@ -121,6 +130,15 @@ phiên cloud.
   `claude.exe -p --output-format stream-json --verbose --include-partial-messages --tools "" --strict-mcp-config
   [--mcp-config <file>] --allowedTools mcp__aichatrevit__* --permission-mode dontAsk --settings {"disableAllHooks":true}
   --disable-slash-commands --append-system-prompt-file <file quy tắc> [--resume <id>]`.
+- 09/12 02:55 UTC: agent giai đoạn 3 dừng vì **hết hạn mức dùng 5 giờ** của tài khoản (báo có lại lúc 04:00 UTC), ngay
+  sau khi đẩy `554b7f0`; phiên cloud cũng bị khởi động lại. 04:09: chủ dự án nhắn "Hãy thử lại", luồng điều phối cho
+  chính agent đó làm nốt (đọc CI, ghi bàn giao). 04:10: báo xong tại `df783d8`. Luồng điều phối đã kiểm: nhánh trên
+  GitHub đúng `df783d8`, thư mục làm việc sạch, `df783d8` chỉ khác commit mã `554b7f0` ở hai file tài liệu, CI
+  `48216333018` xanh mọi bước và log ghi 549/549 cho cả ba nền; 5 commit đều đúng tác giả và dòng ghi công; trong
+  `CLAUDE.md` chỉ khối cấu trúc và mục "Build và test" bị sửa; không có file nhị phân hay file cấm; server chỉ nghe
+  `IPAddress.Loopback`, mã mới không gọi mạng ra ngoài, không chạy tiến trình.
+- 09/12 04:10 UTC: nhánh quy tắc lên `3db7d97` (chạy song song, xem đoạn "Chạy song song" dưới bảng tiến độ). Gộp vào
+  nhánh bước 6; sửa bảng: bước 11, 12 chuyển sang luồng bộ cài, thêm bước 12b, bước 16 chỉ còn phần B, C.
 - Lần đẩy đầu của một nhánh mới luôn kích CI dù chỉ sửa tài liệu (đã thấy ở `52bcd3f`). Để đỡ tốn phút CI, luồng
   điều phối chỉ tạo nhánh trên máy; agent con đẩy nhánh lần đầu cùng với commit mã.
 
@@ -128,5 +146,5 @@ phiên cloud.
 
 - Chủ dự án thử tay trên Revit thật theo `docs/checklist-gd<N>.md` của từng giai đoạn.
 - Chủ dự án duyệt các bảng "Con số chờ chủ dự án duyệt" và "Quyết định tự chọn" (gom ở báo cáo tổng quan).
-- Quản lý thiết bị: mức 1 làm trong chuỗi (bước 16, 17). Việc chỉ chủ dự án làm được (tài khoản Google, tạo Sheet, tạo
+- Quản lý thiết bị: mức 1 phần B, C làm trong chuỗi (bước 16, 17), phần A, E do luồng máy chủ làm. Việc chỉ chủ dự án làm được (tài khoản Google, tạo Sheet, tạo
   và dán khóa, triển khai web app, repo phát hành) và mức 2 để sau.
