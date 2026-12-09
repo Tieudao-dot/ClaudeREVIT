@@ -12,8 +12,9 @@ Việc: làm đúng mục 3.4, 3.5 và phần N0 của `docs/nang-cap/ke-hoach.m
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
 | Nhận việc, gộp kế hoạch nâng cấp, chạy lại test gốc | `346ad3e` | 1112/1112 (net10.0); lưu ảnh chụp `tools/list` trước N0 |
-| Mã N0, test mới, tài liệu | xem `git log` (commit mã cuối ghi ở mục CI) | 1143/1143 (net10.0); bốn đời Revit build 0 cảnh báo; `-p:AllTestFrameworks=true` biên dịch đủ ba nền, 0 cảnh báo |
-| CI Windows | xem mục "CI" | |
+| Mã N0, test mới, tài liệu | `be5b8d3` | 1143/1143 (net10.0); bốn đời Revit build 0 cảnh báo; `-p:AllTestFrameworks=true` biên dịch đủ ba nền, 0 cảnh báo |
+| Sửa test ảnh chụp theo CI (net48) | `2a0db12` | CI xanh, run `48292046228`: ba nền 1143/1143 |
+| Bàn giao (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 ### CI
 
@@ -22,7 +23,10 @@ Việc: làm đúng mục 3.4, 3.5 và phần N0 của `docs/nang-cap/ke-hoach.m
   ảnh chụp lấy trên net10.0, mà net48 in số mũ lớn với nhiều chữ số hơn cho cùng giá trị (`4.611686018427388E+18` so với
   `4.6116860184273879E+18`, trần id của schema, có từ trước N0: `JsonValue.From(double)` dùng `"R"`). Sửa test: đọc lại số
   dạng mũ rồi in bằng nền đang chạy trước khi so; mọi ký tự khác vẫn so nguyên văn. Không đổi mã add-in.
-- Lần 2: chờ kết quả.
+- Lần 2, run `48292046228` trên `2a0db12` (**commit mã cuối**): **xanh**. Đọc log: build bốn đời Revit 0 cảnh báo, 0 lỗi;
+  test net48 1143/1143, net8.0 1143/1143, net10.0 1143/1143; thử mở cổng 127.0.0.1 ba nền exit code 0; thử cài, cài đè,
+  gỡ, cài lại: `RESULT: all checks passed.`; chụp ảnh giao diện exit=0, 32 ảnh.
+- Một lượt sửa theo CI (giới hạn 3). Commit cuối của nhánh là commit bàn giao, chỉ sửa tài liệu (CI bỏ qua).
 
 ## Đã làm
 
@@ -212,5 +216,5 @@ N0 không thêm số khách gặp. Số mới chỉ ở test (khách không th�
 
 ## Thời gian
 
-Khoảng 1,5 giờ (ước lượng, không thấy số token chính xác). Tốn nhất: đọc kế hoạch và mã ba lớp lệnh, viết lại các test
+Khoảng 1,5–2 giờ (ước lượng, không thấy số token chính xác). Tốn nhất: đọc kế hoạch và mã ba lớp lệnh, viết lại các test
 dùng danh sách viết cứng, chạy bộ test và build bốn đời nhiều lượt.
