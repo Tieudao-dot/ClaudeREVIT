@@ -26,7 +26,7 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | 7 | Giai đoạn 4: an toàn và hoàn tác | `rvt/gd4-an-toan` | `76ec088` (commit cuối của bước 6) + gộp quy tắc `46ce925` = `4d3d160` | `0e2fbf0` (mã: `15e2c58`) | 4 đời đạt, 0 cảnh báo | 692/692 (net10.0) | **xanh**, lần chạy `48243058500` trên `15e2c58`: mỗi nền 692/692; không phải sửa lượt nào theo CI | **Xong** 09/12 06:25 UTC (chạy 35 phút), chạy cùng lúc với bước 9 trong bản clone riêng `/home/user/aichat-gd4`. Bàn giao `docs/ban-giao/gd4.md`, checklist `docs/checklist-gd4.md`. Một cổng an toàn chung cho mọi lệnh ghi, nhật ký lệnh, màn hình lần chạy đầu, MCP server tự dựng lại cổng nghe. Chưa chạy trên Revit thật |
 | 8 | Test giai đoạn 4 | `rvt/gd4-test` | `0e2fbf0` (tip `rvt/gd4-an-toan`) | đang làm | | | | |
 | 9 | Giai đoạn 5: Skill vẽ, kèm phần bổ sung 09/12 (ba nhãn `Default` / `You` / `Admin`; mở bằng Word, PDF, Markdown) | `rvt/gd5-skill-ve` | `76ec088` (commit cuối của bước 6) + gộp quy tắc `46ce925` = `4d3d160` | `d492d8c` (mã: `e86edb4`) | 4 đời đạt, 0 cảnh báo | 749/749 (net10.0) | **xanh**, lần chạy `48246703547` trên `e86edb4`: mỗi nền 749/749; bước thăm dò PDF đạt trên cả ba nền (có máy in "Microsoft Print to PDF", file ra có chữ thật) | **Xong** 09/12 06:55 UTC (chạy 64 phút), chạy cùng lúc với bước 7 trong bản clone riêng `/home/user/aichat-gd5`. Bàn giao `docs/ban-giao/gd5.md`, checklist `docs/checklist-gd5.md`, hướng dẫn `docs/viet-skill-ve.md`. Thêm project `AIchatREVIT.Skills` và `tests/AIchatREVIT.PdfProbe`; không thêm thư viện ngoài. Chưa chạy trên Revit thật, chưa thử Word / PDF trên Windows thật |
-| 10 | Test giai đoạn 5 | `rvt/gd5-test` | `d492d8c` (tip `rvt/gd5-skill-ve`) | đang làm | | | | Phần "skill không vượt giới hạn giai đoạn 4" chưa kiểm được ở đây thì bước 12b kiểm |
+| 10 | Test giai đoạn 5 | `rvt/gd5-test` | `d492d8c` (tip `rvt/gd5-skill-ve`) | `1fb89f3` (mã: `b9508b1`) | 4 đời đạt, 0 cảnh báo | 843/843 (net10.0) | **xanh**, lần chạy `48253318487` trên `b9508b1`: net8.0 và net10.0 843/843, net48 841/841 (2 test về lối tắt symlink cần hàm chỉ có từ .NET 6); một lần đỏ trước đó `48252542315` (dùng 2 / 3 lượt sửa); thăm dò PDF đạt cả ba nền | **Xong** 09/12 07:45 UTC (chạy 48 phút). Bàn giao `docs/ban-giao/gd5-test.md`. Tìm 16 lỗi, sửa 15. **Còn 1 lỗi chưa sửa:** tạo PDF chạy trên luồng giao diện, Revit có thể đứng tới 60 giây nếu máy in treo (giao bước gộp 12b sửa). Phần "skill không vượt giới hạn giai đoạn 4" để bước 12b kiểm. Chưa chạy trên Revit thật, chưa thử Word / PDF trên Windows thật |
 | 11 | Giai đoạn 6: bộ cài một file | `rvt/gd6-bo-cai` | `origin/rvt/gd2-test` | — | — | — | — | **Chuyển sang luồng bộ cài** (phiên cloud `gd6-bo-cai`), theo nhánh quy tắc `3db7d97`. Tiến độ ở `docs/ban-giao/gd6.md` trên nhánh đó |
 | 12 | Test giai đoạn 6 | `rvt/gd6-test` | | — | — | — | — | **Chuyển sang luồng bộ cài.** Xong khi `docs/ban-giao/gd6-test.md` trên GitHub ghi xong |
 | 12b | Gộp giai đoạn 4, 5, 6 | `rvt/gop-gd4-gd5-gd6` | `rvt/gd4-test` + `rvt/gd5-test` + `rvt/gd6-test` | | | | | Thêm theo nhánh quy tắc `3db7d97`. Chờ đủ ba nhánh; luồng bộ cài chưa xong thì kiểm lại mỗi 15 phút, quá 6 giờ thì `CHUOI DỪNG` |
@@ -178,6 +178,16 @@ ngay từ đầu (`4d3d160`). Luồng điều phối chỉ đọc được lời
   nằm ở `out/Revit<đời>/AIchatREVIT/skills/` (cạnh file add-in). Giai đoạn này viết nhanh so với khối lượng (64 phút,
   hơn 11 000 dòng): dặn bước test rà sâu, không coi CI xanh là đủ. Mở bước 10 (test giai đoạn 5) trong cùng bản clone,
   agent mới.
+- 09/12 07:46 UTC: bước 10 (test giai đoạn 5) báo xong tại `1fb89f3`. Luồng điều phối đã kiểm: nhánh trên GitHub đúng
+  `1fb89f3`, thư mục làm việc sạch, `1fb89f3` chỉ khác commit mã `b9508b1` ở tài liệu, CI `48253318487` xanh mọi bước;
+  log ghi 843 / 841 / 843 test: hai test chỉ biên dịch cho .NET 6 trở lên vì dùng `File.CreateSymbolicLink` để dựng lối
+  tắt thử (phần chặn lối tắt vì vậy **chưa có test chạy trên net48**, ghi cho bước test tổng thể); bước thăm dò PDF
+  `exit=0` trên cả ba nền; 3 commit đúng tác giả và dòng ghi công; không test nào bị xoá; không gói NuGet mới. Lỗ hổng
+  đáng kể đã sửa: Notepad và hai DLL hệ thống được gọi bằng tên trơn (file lạ trùng tên ở thư mục hiện hành có thể
+  chạy); không chặn symlink / junction nên đọc, ghi được ra ngoài và thêm được skill nằm trong `.claude`; xuất thư mục
+  skill ghi đè không hỏi; chỗ kiểm gói skill `Admin` dùng mã băm giả được (đổi sang SHA-256); file `.md` không phải
+  UTF-8 bị đọc sai. Lỗi còn lại (tạo PDF trên luồng giao diện, có thể làm Revit đứng tới 60 giây) trái quy tắc "Không
+  treo Revit": giao cho bước gộp 12b sửa.
 - Lần đẩy đầu của một nhánh mới luôn kích CI dù chỉ sửa tài liệu (đã thấy ở `52bcd3f`). Để đỡ tốn phút CI, luồng
   điều phối chỉ tạo nhánh trên máy; agent con đẩy nhánh lần đầu cùng với commit mã.
 
