@@ -140,6 +140,48 @@ namespace AIchatREVIT.Chat.ViewModels
         public override string ToString() => Text;
     }
 
+    /// <summary>Một lựa chọn lọc danh sách theo nhãn (Tất cả, Default, You, Admin).</summary>
+    public sealed class SkillLabelFilter : ObservableObject
+    {
+        private readonly Action<SkillLabelFilter> _select;
+        private bool _isSelected;
+
+        internal SkillLabelFilter(SkillLabel? label, string text, Action<SkillLabelFilter> select)
+        {
+            Label = label;
+            Text = text;
+            _select = select;
+        }
+
+        /// <summary>Nhãn được giữ lại; null là tất cả.</summary>
+        public SkillLabel? Label { get; }
+
+        public string Text { get; }
+
+        /// <summary>Đang chọn (nút chọn trong giao diện gắn hai chiều vào đây).</summary>
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set
+            {
+                if (value && !_isSelected)
+                {
+                    _select(this);
+                }
+                else if (!value)
+                {
+                    SetSelected(false);
+                }
+            }
+        }
+
+        public bool Matches(SkillLabel label) => Label == null || Label.Value == label;
+
+        internal void SetSelected(bool selected) => SetProperty(ref _isSelected, selected, nameof(IsSelected));
+
+        public override string ToString() => Text;
+    }
+
     /// <summary>Một gợi ý khi gõ / ở ô nhập.</summary>
     public sealed class SkillSuggestion
     {

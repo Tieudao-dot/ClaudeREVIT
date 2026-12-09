@@ -96,10 +96,40 @@
             </ItemsControl>
         </WrapPanel>
 
+        <!-- Lọc theo nhãn -->
+        <WrapPanel Margin="{DynamicResource CR.BlockMargin}" ToolTip="{x:Static chat:SkillTexts.FilterToolTip}">
+            <TextBlock Text="{x:Static chat:SkillTexts.FilterLabel}"
+                       Foreground="{DynamicResource CR.TextSecondary}"
+                       VerticalAlignment="Center" />
+            <ItemsControl ItemsSource="{Binding LabelFilters}" Focusable="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:SkillLabelFilter}">
+                        <RadioButton GroupName="SkillLabelFilter"
+                                     Content="{Binding Text}"
+                                     IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                     AutomationProperties.Name="{Binding Text}"
+                                     Foreground="{DynamicResource CR.Text}"
+                                     Margin="{DynamicResource CR.ControlGap}"
+                                     VerticalAlignment="Center" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </WrapPanel>
+
         <TextBlock Text="{x:Static chat:SkillTexts.Empty}"
                    Foreground="{DynamicResource CR.TextSecondary}"
                    TextWrapping="Wrap"
                    Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVisibility}}" />
+
+        <TextBlock Text="{x:Static chat:SkillTexts.FilterEmpty}"
+                   Foreground="{DynamicResource CR.TextSecondary}"
+                   TextWrapping="Wrap"
+                   Visibility="{Binding IsFilteredEmpty, Converter={StaticResource BoolToVisibility}}" />
 
         <TextBlock Text="{Binding LoadProblemsText}"
                    Foreground="{DynamicResource CR.TextError}"

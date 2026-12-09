@@ -17,9 +17,6 @@ namespace AIchatREVIT.PdfProbe
     /// </summary>
     internal static class Program
     {
-        // Chữ có dấu phải có trong bảng ToUnicode: ạ ả ấ ầ ẩ ẫ ậ ă đ ơ ư ố ộ ữ ự ể ệ (mã UTF-16).
-        private static readonly int[] VietnameseCodePoints = { 0x1EA1, 0x1EA3, 0x1EA5, 0x1EA7, 0x1EA9, 0x1EAB, 0x1EAD, 0x0103, 0x0111, 0x01A1, 0x01B0, 0x1ED1, 0x1ED9, 0x1EEF, 0x1EF1, 0x1EC3, 0x1EC7 };
-
         [STAThread]
         private static int Main(string[] args)
         {
@@ -65,7 +62,9 @@ namespace AIchatREVIT.PdfProbe
                 "Kiểm tra tiếng Việt: lưới trục, tầng, tường bao.",
                 "# Lưới trục và tầng\n\nDựng **3 tầng** cao 3600 mm; bước trục 6000 mm. Đường định vị ở giữa tường.\n\n"
                 + "## Các bước\n\n1. Đọc mô hình trước.\n2. Hỏi lại những gì còn thiếu.\n\n- Ấn định cao độ; ẩn hiện; dữ liệu\n- Tường bao ngoài, sàn kín, ổn định\n\n"
-                + "```\ncreate_grids x_spacings_mm=[6000, 6000]\n```\n\nCuối lượt: tóm tắt đã tạo những gì; kiểm lại kết quả, ghi rõ chỗ khác (để ý mép trục).\n");
+                + "```\ncreate_grids x_spacings_mm=[6000, 6000]\n```\n\nCuối lượt: tóm tắt đã tạo những gì; kiểm lại kết quả, ghi rõ chỗ khác (để ý mép trục).\n\n"
+                + "Bảng chữ: a à á ả ã ạ ă ằ ắ ẳ ẵ ặ â ầ ấ ẩ ẫ ậ e è é ẻ ẽ ẹ ê ề ế ể ễ ệ i ì í ỉ ĩ ị o ò ó ỏ õ ọ ô ồ ố ổ ỗ ộ ơ ờ ớ ở ỡ ợ "
+                + "u ù ú ủ ũ ụ ư ừ ứ ử ữ ự y ỳ ý ỷ ỹ ỵ đ Đ Ă Â Ê Ô Ơ Ư Ấ Ệ Ở Ự.\n");
 
             string pdf = Path.Combine(outDir, "thu-pdf-" + tag + ".pdf");
             if (File.Exists(pdf))
@@ -110,19 +109,74 @@ namespace AIchatREVIT.PdfProbe
             string cmaps = string.Join("\n", texts.Where(t => t.Contains("beginbfchar") || t.Contains("beginbfrange")));
             report.AppendLine("cmaps=" + (cmaps.Length > 0 ? "yes" : "no"));
 
-            var missing = new List<string>();
-            foreach (int code in VietnameseCodePoints)
+            // Mọi chữ không phải ASCII của bài thử (đủ dấu tiếng Việt) phải có trong bảng ToUnicode (bfchar / bfrange).
+            HashSet<char> mapped = MappedCharacters(cmaps);
+            string expectedText = (document.Name + document.Description + document.Body).Normalize(NormalizationForm.FormC);
+            List<char> expected = expectedText.Where(c => c > 127 && !char.IsWhiteSpace(c)).Distinct().OrderBy(c => c).ToList();
+            List<char> missing = expected.Where(c => !mapped.Contains(c)).ToList();
+            report.AppendLine("mapped=" + mapped.Count);
+            report.AppendLine("vietnamese=" + (missing.Count == 0
+                ? "all " + expected.Count
+                : "missing " + string.Join(" ", missing.Select(c => "U+" + ((int)c).ToString("X4", System.Globalization.CultureInfo.InvariantCulture)))
+                    + " of " + expected.Count));
+            return header && toUnicode && missing.Count == 0 ? 0 : 1;
+        }
+
+        /// <summary>Chữ Unicode mà các bảng ToUnicode ánh xạ tới (đọc beginbfchar và beginbfrange, mã UTF-16BE dạng hex).</summary>
+        private static HashSet<char> MappedCharacters(string cmaps)
+        {
+            var result = new HashSet<char>();
+            foreach (System.Text.RegularExpressions.Match block in System.Text.RegularExpressions.Regex.Matches(cmaps, @"beginbfchar(.*?)endbfchar", System.Text.RegularExpressions.RegexOptions.Singleline))
             {
-                string hex = code.ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
-                if (cmaps.IndexOf("<" + hex + ">", StringComparison.OrdinalIgnoreCase) < 0
-                    && cmaps.IndexOf(hex, StringComparison.OrdinalIgnoreCase) < 0)
+                foreach (System.Text.RegularExpressions.Match pair in System.Text.RegularExpressions.Regex.Matches(block.Groups[1].Value, @"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>"))
                 {
-                    missing.Add("U+" + hex);
+                    AddHex(result, pair.Groups[2].Value, 0);
                 }
             }
 
-            report.AppendLine("vietnamese=" + (missing.Count == 0 ? "all " + VietnameseCodePoints.Length : "missing " + string.Join(" ", missing)));
-            return header && toUnicode && missing.Count == 0 ? 0 : 1;
+            foreach (System.Text.RegularExpressions.Match block in System.Text.RegularExpressions.Regex.Matches(cmaps, @"beginbfrange(.*?)endbfrange", System.Text.RegularExpressions.RegexOptions.Singleline))
+            {
+                foreach (System.Text.RegularExpressions.Match range in System.Text.RegularExpressions.Regex.Matches(block.Groups[1].Value, @"<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(<[0-9A-Fa-f]+>|\[[^\]]*\])"))
+                {
+                    int lo = Convert.ToInt32(range.Groups[1].Value, 16);
+                    int hi = Convert.ToInt32(range.Groups[2].Value, 16);
+                    string target = range.Groups[3].Value;
+                    if (target.StartsWith("<", StringComparison.Ordinal))
+                    {
+                        for (int i = 0; i <= hi - lo && i < 65536; i++)
+                        {
+                            AddHex(result, target.Trim('<', '>'), i);
+                        }
+                    }
+                    else
+                    {
+                        foreach (System.Text.RegularExpressions.Match item in System.Text.RegularExpressions.Regex.Matches(target, @"<([0-9A-Fa-f]+)>"))
+                        {
+                            AddHex(result, item.Groups[1].Value, 0);
+                        }
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>Thêm chữ của một mã UTF-16BE dạng hex (cộng <paramref name="offset"/> vào đơn vị mã cuối, như bfrange).</summary>
+        private static void AddHex(HashSet<char> result, string hex, int offset)
+        {
+            for (int i = 0; i + 4 <= hex.Length; i += 4)
+            {
+                int unit = Convert.ToInt32(hex.Substring(i, 4), 16);
+                if (i + 4 >= hex.Length)
+                {
+                    unit += offset;
+                }
+
+                if (unit >= 0 && unit <= 0xFFFF)
+                {
+                    result.Add((char)unit);
+                }
+            }
         }
 
         /// <summary>Giải nén các stream FlateDecode trong file PDF (bỏ 2 byte đầu của zlib); stream không giải nén được thì bỏ qua.</summary>

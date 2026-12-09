@@ -48,6 +48,35 @@ namespace AIchatREVIT.Tests.Skills
         }
 
         [Fact]
+        public void LabelFilter_ShowsOnlyThatLabel_AndKeepsSummaryOfAll()
+        {
+            using var sandbox = new SkillSandbox();
+            sandbox.AddDefault("luoi-truc", "Dựng lưới trục.", "Bước 1.");
+            SkillLibrary library = sandbox.Library();
+            library.CreateUserSkill(new SkillDocument("luoi-truc", "Bản của tôi.", "Bước 1, sửa."), true);
+            using SkillsPanelViewModel panel = Panel(library, new FakeDialogs());
+
+            Assert.Equal(new[] { SkillTexts.FilterAll, "Default", "You", "Admin" }, panel.LabelFilters.Select(f => f.Text));
+            Assert.True(panel.LabelFilters[0].IsSelected);
+            Assert.Equal(2, panel.Items.Count);
+
+            panel.LabelFilters.Single(f => f.Text == "You").IsSelected = true;
+            Assert.Equal("you/luoi-truc", Assert.Single(panel.Items).IdText);
+            Assert.False(panel.LabelFilters[0].IsSelected);
+            Assert.Equal(SkillTexts.Summary(2, 2), panel.Summary);
+
+            panel.SelectedLabelFilter = panel.LabelFilters.Single(f => f.Text == "Admin");
+            Assert.Empty(panel.Items);
+            Assert.True(panel.IsFilteredEmpty);
+            Assert.False(panel.IsEmpty);
+
+            // Danh sách đổi khi đang lọc: vẫn giữ bộ lọc.
+            panel.SelectedLabelFilter = panel.LabelFilters.Single(f => f.Text == "Default");
+            library.CreateUserSkill(new SkillDocument("moi", "Mới.", "Nội dung."), true);
+            Assert.Equal("default/luoi-truc", Assert.Single(panel.Items).IdText);
+        }
+
+        [Fact]
         public void Create_SavesUserSkill_Enabled_AndRejectsTakenName()
         {
             using var sandbox = new SkillSandbox();

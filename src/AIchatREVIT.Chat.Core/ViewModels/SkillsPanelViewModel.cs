@@ -17,8 +17,6 @@ namespace AIchatREVIT.Chat.ViewModels
     /// </summary>
     public sealed class SkillsPanelViewModel : ObservableObject, IDisposable
     {
-        private const int MaxSuggestions = 8;
-
         private readonly SkillLibrary _library;
         private readonly IUiDispatcher _dispatcher;
         private readonly ISkillDialogs _dialogs;
@@ -33,6 +31,8 @@ namespace AIchatREVIT.Chat.ViewModels
         private string _summary = string.Empty;
         private string _adminCardText = string.Empty;
         private string _loadProblemsText = string.Empty;
+        private SkillLabelFilter _filter;
+        private int _total;
 
         public SkillsPanelViewModel(SkillLibrary library, IUiDispatcher dispatcher, ISkillDialogs dialogs, ISkillFileOpener opener, ISkillPdfRenderer? pdf, TimeSpan? quietTime = null)
         {
@@ -49,6 +49,16 @@ namespace AIchatREVIT.Chat.ViewModels
             AdminViewCommand = new RelayCommand(() => ReviewFirstAdmin(false));
             AdminEnableCommand = new RelayCommand(() => ReviewFirstAdmin(true));
 
+            LabelFilters = new[]
+            {
+                new SkillLabelFilter(null, SkillTexts.FilterAll, SelectFilter),
+                new SkillLabelFilter(SkillLabel.Default, SkillLabels.Text(SkillLabel.Default), SelectFilter),
+                new SkillLabelFilter(SkillLabel.You, SkillLabels.Text(SkillLabel.You), SelectFilter),
+                new SkillLabelFilter(SkillLabel.Admin, SkillLabels.Text(SkillLabel.Admin), SelectFilter),
+            };
+            _filter = LabelFilters[0];
+            _filter.SetSelected(true);
+
             OpenWithOptions = BuildOpenWithOptions();
             _openWith = OpenWithOptions.FirstOrDefault(o => o.Kind == _library.OpenWith) ?? OpenWithOptions[0];
             _library.Changed += OnLibraryChanged;
@@ -62,6 +72,24 @@ namespace AIchatREVIT.Chat.ViewModels
         public bool HasSuggestions => Suggestions.Count > 0;
 
         public IReadOnlyList<SkillOpenWithOption> OpenWithOptions { get; }
+
+        /// <summary>Lọc danh sách theo nhãn (Tất cả / Default / You / Admin).</summary>
+        public IReadOnlyList<SkillLabelFilter> LabelFilters { get; }
+
+        public SkillLabelFilter SelectedLabelFilter
+        {
+            get => _filter;
+            set
+            {
+                if (value != null)
+                {
+                    SelectFilter(value);
+                }
+            }
+        }
+
+        /// <summary>Có skill nhưng không skill nào mang nhãn đang lọc.</summary>
+        public bool IsFilteredEmpty => _total > 0 && Items.Count == 0;
 
         /// <summary>"Mở bằng" đang chọn (lưu vào file cài đặt). Chọn lựa chọn chưa dùng được thì giữ lựa chọn cũ và báo lý do.</summary>
         public SkillOpenWithOption SelectedOpenWith
@@ -97,7 +125,7 @@ namespace AIchatREVIT.Chat.ViewModels
             private set => SetProperty(ref _summary, value);
         }
 
-        public bool IsEmpty => Items.Count == 0;
+        public bool IsEmpty => _total == 0;
 
         public bool HasAdminCard => AdminCardText.Length > 0;
 
@@ -173,7 +201,7 @@ namespace AIchatREVIT.Chat.ViewModels
                         || entry.Description.IndexOf(typed, StringComparison.OrdinalIgnoreCase) >= 0)
                     {
                         next.Add(new SkillSuggestion(id, entry.Description));
-                        if (next.Count >= MaxSuggestions)
+                        if (next.Count >= SkillLimits.MaxSlashSuggestions)
                         {
                             break;
                         }
@@ -669,7 +697,8 @@ namespace AIchatREVIT.Chat.ViewModels
             IReadOnlyList<SkillEntry> skills = SafeSkills();
             HashSet<SkillId> open = new HashSet<SkillId>(_sessions.Values);
             Items.Clear();
-            foreach (SkillEntry entry in skills)
+            _total = skills.Count;
+            foreach (SkillEntry entry in skills.Where(s => _filter.Matches(s.Label)))
             {
                 bool hasPrevious = entry.IsUserOwned && SafeCheck(() => _library.PreviousVersion(entry.Id) != null);
                 Items.Add(new SkillItemViewModel(this, entry, hasPrevious, open.Contains(entry.Id)));
@@ -690,6 +719,29 @@ namespace AIchatREVIT.Chat.ViewModels
 
             LoadProblemsText = problems.Count == 0 ? string.Empty : SkillTexts.LoadProblemsTitle + ":\n" + string.Join("\n", problems.Select(p => "• " + p));
             OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(IsFilteredEmpty));
+        }
+
+        private void SelectFilter(SkillLabelFilter filter)
+        {
+            if (!LabelFilters.Contains(filter))
+            {
+                return;
+            }
+
+            foreach (SkillLabelFilter option in LabelFilters)
+            {
+                option.SetSelected(ReferenceEquals(option, filter));
+            }
+
+            if (ReferenceEquals(filter, _filter))
+            {
+                return;
+            }
+
+            _filter = filter;
+            OnPropertyChanged(nameof(SelectedLabelFilter));
+            Rebuild();
         }
 
         private IReadOnlyList<SkillEntry> SafeSkills()

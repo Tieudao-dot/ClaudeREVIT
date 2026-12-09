@@ -57,5 +57,8 @@ namespace AIchatREVIT.Skills
 
         /// <summary>Chờ máy in PDF của Windows tạo xong file PDF tối đa bấy nhiêu, quá thì huỷ và báo lỗi.</summary>
         public static readonly TimeSpan PdfRenderTimeout = TimeSpan.FromSeconds(60);
+
+        /// <summary>Số skill tối đa hiện trong danh sách gợi ý khi gõ / ở ô nhập.</summary>
+        public const int MaxSlashSuggestions = 8;
     }
 }

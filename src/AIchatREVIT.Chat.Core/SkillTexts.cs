@@ -19,6 +19,10 @@ namespace AIchatREVIT.Chat
         public const string SaveConversation = "Lưu cách vẽ vừa rồi";
         public const string SaveConversationToolTip = "Nhờ Claude viết nháp một skill theo cách vừa vẽ trong cuộc trò chuyện này. Bạn xem, sửa rồi mới lưu.";
         public const string OpenWithLabel = "Mở bằng:";
+        public const string FilterLabel = "Nhãn:";
+        public const string FilterAll = "Tất cả";
+        public const string FilterToolTip = "Chỉ hiện skill có nhãn này. Default: skill mẫu đi kèm add-in; You: skill của bạn; Admin: skill do người quản lý thêm.";
+        public const string FilterEmpty = "Không có skill nào mang nhãn này.";
         public const string OpenWithToolTip = "Ứng dụng dùng khi bấm \"Mở\" trên một skill. File SKILL.md vẫn là bản gốc; bản Word / PDF chỉ là bản chuyển đổi.";
         public const string Empty = "Chưa có skill nào. Bấm \"Tạo mới\" hoặc \"Thêm…\".";
 
