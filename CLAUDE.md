@@ -175,6 +175,32 @@ tests/AIchatREVIT.UiSnapshot/ vẽ ảnh PNG giao diện khung chat ngoài Revit
   thành `Agent-to-revit`. Luồng chính đã chuyển phiên làm việc vào thư mục `Documents/Agent-to-revit` trên máy Mac. Thư
   mục này chỉ để app hiện tên và giữ file của phiên; không chứa mã nguồn, không tạo bản clone repo ở đó. Đây chỉ là
   tên thư mục: tên sản phẩm vẫn là AIchatREVIT, repo trên GitHub vẫn tên `ClaudeREVIT`.
+- **09/12/2026, một luồng chính, mọi việc đi qua luồng chính:** chủ dự án dặn "thêm quy tắc làm việc là việc nào yêu
+  cầu tác vụ gì sẽ chuyển lời đến thread chính để chuyển context về task đó cho thread phù hợp làm việc. Cấp quyền cho
+  thread chính có thể gọi, giao việc hoặc mở thread mới", và chọn "luồng chính trên máy Mac và luồng chính trên cloud
+  gộp làm 1". Từ đây:
+  - chỉ có **một luồng chính**: phiên cloud "AIchatREVIT: chạy hết kế hoạch trên cloud" (`session_01D56HmEwrwTe7Jd9SEzLsum`).
+    Phiên này vừa làm việc của luồng chính (mục "Vai trò luồng chính…") vừa điều phối chuỗi (mục "Chạy chuỗi trên
+    cloud"); nó không tự viết mã, build hay test. Luồng chính cũ trên máy Mac (`local_fd322b33…`) thôi điều phối: chủ dự
+    án mở lại thì nó chỉ đọc, và chuyển yêu cầu sang phiên cloud này (nhắn được thì nhắn, không thì nhờ chủ dự án dán
+    vào đây);
+  - mọi yêu cầu việc của chủ dự án, kể cả gõ ở thread khác, đều chuyển về luồng chính. Luồng chính chọn thread hợp phạm
+    vi, gửi tin `[Giao việc từ luồng chính]` kèm đủ bối cảnh (mẫu ở mục "Vai trò luồng chính…"), hoặc mở thread / agent
+    con mới nếu chưa có thread hợp. Thread khác nhận yêu cầu thẳng từ chủ dự án thì báo về luồng chính trước khi làm,
+    trừ câu hỏi chỉ cần đọc;
+  - luồng chính **được quyền** gọi, nhắn, giao việc cho mọi thread của dự án và mở thread mới (agent con, phiên cloud
+    bằng `create_session`) mà không phải hỏi lại từng lần; ghi thread mới vào danh bạ. Việc phải hỏi trước vẫn giữ
+    nguyên (merge hay đẩy `main`, PR, tag, phát hành, công khai repo, chứng thư ký số, gửi ra ngoài, xóa dữ liệu);
+  - giới hạn kỹ thuật: phiên cloud không nhắn được thread chạy trên app desktop máy Mac (id `local_…`). Thread Mac
+    cần nhận việc thì luồng chính báo chủ dự án chuyển lời, hoặc mở thread cloud thay thế. File quyền
+    (`.claude/settings.json`) vẫn do chủ dự án tự sửa.
+- **09/12/2026, chỉ làm việc trên cloud:** chủ dự án dặn "Đẩy hết các thread ở máy Mac lên cloud đi. Nếu thread nào
+  trùng nội dung thì chỉ giữ 1. Từ giờ chỉ làm việc trên cloud, dọn bỏ thread ở trong máy mac đi". Từ đây mọi thread
+  của dự án chạy trên cloud (danh bạ cuối file); không mở thread mới trên app desktop máy Mac. Luồng chính trên Mac gộp
+  vào luồng chính cloud; QnA mở lại trên cloud; "Lưu trữ bộ cài" gộp vào phiên bộ cài (`gd6-bo-cai`), hai file danh
+  sách và hướng dẫn cài chuyển vào `docs/bo-cai/` trên nhánh `rvt/luu-tru-bo-cai`; "Bảo mật, thiết bị, phiên bản,
+  skill" gộp vào phiên máy chủ quản lý thiết bị (`qltb-may-chu`). Lưu trữ hay xóa các thread trên Mac là việc của chủ
+  dự án trong app (cloud không với tới được).
 - **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
   chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
 - **08/12/2026, tài khoản:** khung chat có nút Đăng nhập và Đăng xuất. Chỉ tài khoản Claude trả phí mới dùng được (chủ
@@ -311,7 +337,8 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   xong thì thread kế tiếp gộp hai nhánh, gỡ chỗ chồng nhau, test xanh rồi mới làm việc của mình. Ngày 09/12/2026 chủ dự
   án cho phép các giai đoạn không phụ thuộc nhau chạy song song: cách chia ở mục "Chạy song song trên cloud".
 - **Model cho từng loại thread:**
-  - luồng chính: Fable. **Chỉ duy nhất luồng chính dùng Fable;**
+  - luồng chính: từ 09/12/2026 là phiên cloud (model theo phiên đó; trước đó luồng chính trên Mac dùng Fable). Chỉ
+    luồng chính được dùng Fable;
   - mọi thread triển khai, sub-thread test và thread test tổng thể: Opus 5.5, mức suy luận (effort) high;
   - agent phụ do các thread đó gọi ra cũng không dùng Fable;
   - thread nào mở thread khác thì đặt đúng model và mức này lúc mở; mở xong kiểm lại, sai thì sửa trước khi giao việc.
@@ -368,8 +395,9 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
 - **Kết thúc:** sau bước test phần D của quản lý thiết bị, viết `docs/bao-cao-tong-quan.md` (đã làm gì, cấu trúc,
   cách cài và dùng, kết quả test từng bước, phần chưa kiểm được, gom mọi bảng "Con số chờ chủ dự án duyệt" và "Quyết định tự chọn",
   checklist thử tay, việc chỉ chủ dự án làm được, việc còn lại), rồi báo tin cuối mở đầu `CHUOI XONG`.
-- **Luồng chính trên máy Mac:** phiên cloud không tự báo về. Khi chủ dự án hỏi tình hình, luồng chính `git fetch` rồi
-  đọc `docs/ban-giao/chuoi-cloud.md` trên nhánh mới nhất; không mở agent con làm trùng bước của cloud.
+- **Luồng chính trên máy Mac (cũ):** từ 09/12/2026 phiên cloud này là luồng chính duy nhất (xem "Điểm chủ dự án đã
+  chốt"). Thread trên Mac chủ dự án mở lại chỉ đọc tiến độ (`git fetch`, `docs/ban-giao/chuoi-cloud.md`), không mở agent
+  con làm trùng bước của cloud.
 
 ## Chạy song song trên cloud (chủ dự án dặn 09/12/2026)
 
@@ -452,6 +480,9 @@ theo CI; không hỏi được chủ dự án; không đụng `main`, PR, tag, p
 
 ## Vai trò luồng chính và giao việc cho sub-thread
 
+- **Một luồng chính (09/12/2026):** phiên cloud `session_01D56HmEwrwTe7Jd9SEzLsum`. Mọi yêu cầu việc chuyển về đây;
+  luồng chính chuyển việc kèm bối cảnh cho thread hợp phạm vi hoặc mở thread mới, có quyền gọi, giao việc, mở thread
+  không phải hỏi lại (chi tiết ở "Điểm chủ dự án đã chốt").
 - **Luồng chính chỉ làm 3 việc:**
   1. nắm tổng quan dự án (giữ file này, tài liệu tổng quan trong `docs/` và danh bạ thread đúng);
   2. trao đổi với chủ dự án: báo trạng thái, hỏi các điểm cần chốt;
@@ -723,17 +754,18 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 
 | Thread | Session id | Phạm vi |
 | --- | --- | --- |
-| Luồng chính | `local_fd322b33-e484-43d3-95e4-d51e59f25ac7` (app desktop, máy Mac của chủ dự án) | Tổng quan, trao đổi với chủ dự án, điều phối sub-thread. Không tự làm việc kỹ thuật. Model: Fable. Mở 08/12/2026: clone repo, soạn file quy tắc này |
+| Luồng chính (từ 09/12/2026) | `session_01D56HmEwrwTe7Jd9SEzLsum` (phiên cloud "AIchatREVIT: chạy hết kế hoạch trên cloud", trước là `chuoi-cloud`) | Luồng chính duy nhất, gộp luồng chính trên Mac và luồng điều phối chuỗi theo lời chủ dự án 09/12/2026: tổng quan, trao đổi với chủ dự án, nhận mọi yêu cầu việc và chuyển cho thread hợp, mở thread / agent con mới, điều phối chuỗi. Không tự làm việc kỹ thuật |
+| Luồng chính cũ trên Mac | `local_fd322b33-e484-43d3-95e4-d51e59f25ac7` (app desktop, máy Mac của chủ dự án) | Luồng chính 08–09/12/2026 (model Fable; clone repo, soạn file quy tắc này). Từ 09/12/2026 thôi điều phối; mở lại thì chỉ đọc và chuyển yêu cầu về luồng chính trên cloud |
 | GĐ0 triển khai (`gd0-nen-mong`) | `local_f1597862-f73b-4c2b-8cf6-a87cdce83d8d` | Giai đoạn 0, nền móng. Nhánh `rvt/gd0-nen-mong`, thư mục `wt/gd0`, tách từ `734dec0`. Model: Opus 5.5, mức high. Mở 08/12/2026. Báo xong 08/12/2026 tại commit `a1b538e` (Mac build bốn đời đạt, test 15/15; chưa xem CI, chưa thử trên Revit thật) |
 | GĐ0 test | agent con của luồng chính (app từ chối mở thread mới ở lượt đó) | Test giai đoạn 0. Nhánh `rvt/gd0-test`, thư mục `wt/gd0-test`, tách từ `a1b538e`, đã gộp quy tắc `021105d`. Model: Opus 5.5, mức high. Mở 08/12/2026. Báo xong 09/12/2026 tại commit `5813fd2` (tìm 9 lỗi, sửa 7; Mac build bốn đời đạt, test 24/24; chưa xem CI, chưa thử trên Revit thật) |
 | GĐ1 triển khai | agent con của luồng chính | Giai đoạn 1, khung add-in và khung chat kiểu Revit. Nhánh `rvt/gd1-khung-chat`, thư mục `wt/gd1`, tách từ `5813fd2`, đã gộp quy tắc `6517bd0`. Model: Opus 5.5, mức high. Mở 09/12/2026. Bị ngắt 00:29 ngày 09/12/2026 ngay sau commit mã `3e1c446` (chưa đẩy, chưa có bàn giao); luồng chính cho làm tiếp lúc 06:15 cùng ngày. Báo xong 09/12/2026 tại commit `c8d6296`, đã đẩy (Mac build bốn đời đạt, test 134/134; chưa xem CI, chưa thử trên Revit thật) |
 | Nghiên cứu quản lý thiết bị (`qltb-nghien-cuu`) | `local_e1dd8ae8-18bf-4705-8447-822a07fd3e67` | Thread riêng do chủ dự án dặn mở 09/12/2026. Chỉ nghiên cứu và viết tài liệu vào `docs/quan-ly-thiet-bi/`, không viết mã. Nhánh `rvt/quan-ly-thiet-bi`, thư mục `wt/qltb`, tách từ `ccd223a`. Model: Opus 5.5, mức high. Báo xong 09/12/2026 tại commit `9cb5ae8`: `spec.md`, `ke-hoach.md` (17 điểm cần chốt, 24 con số chờ duyệt), bàn giao `docs/ban-giao/qltb-nghien-cuu.md`. Chủ dự án chọn 09/12/2026: làm sau cả chuỗi giai đoạn; điểm cần chốt và con số còn chờ duyệt |
-| Chuỗi trên cloud (`chuoi-cloud`) | phiên cloud, luồng chính yêu cầu mở 09/12/2026 (mã yêu cầu `task_39e29573`; id phiên ghi sau khi app tạo xong) | Điều phối phần còn lại của chuỗi trên cloud theo mục "Chạy chuỗi trên cloud": đổi tên (`rvt/doi-ten`), test giai đoạn 1, giai đoạn 2 → 7 kèm test, test tổng thể, báo cáo tổng quan. Xuất phát từ `rvt/gd1-khung-chat` tại `c8d6296`. Mỗi bước một agent con Opus 5.5, mức high. Tiến độ ở `docs/ban-giao/chuoi-cloud.md` |
-| Bộ cài song song (`gd6-bo-cai`) | phiên cloud, luồng chính yêu cầu mở 09/12/2026 (id ghi sau) | Giai đoạn 6 và test giai đoạn 6, chạy song song với chuỗi theo lời dặn 09/12/2026. Nhánh `rvt/gd6-bo-cai`, `rvt/gd6-test`, tách từ `rvt/gd2-test`. Phiên chỉ điều phối; agent con Opus 5.5, mức high |
-| Máy chủ quản lý thiết bị (`qltb-may-chu`) | phiên cloud, luồng chính yêu cầu mở 09/12/2026 (id ghi sau) | Quản lý thiết bị phần A (máy chủ Apps Script và Sheet) và E (hướng dẫn chủ dự án) mức 1, kèm test. Nhánh `rvt/qltb-may-chu`, `rvt/qltb-may-chu-test`, tách từ `rvt/gd2-test`. Phiên chỉ điều phối; agent con Opus 5.5, mức high |
-| QnA (`qna`) | `local_b8177223-5956-4cba-87f6-7621715e1710` (app desktop, máy Mac của chủ dự án) | Thread trao đổi do chủ dự án dặn mở 09/12/2026: hỏi đáp mọi thứ về dự án. Chỉ đọc repo (clone trong scratchpad của phiên), không commit, không sửa quy tắc hay kế hoạch; điều chủ dự án muốn đổi thì ghi dòng "Chuyển luồng chính". Thread cha: luồng chính. Model: Opus 5.5, mức high |
-| Lưu trữ bộ cài (`luu-tru-bo-cai`) | `local_81a5ac81-732b-44e4-a507-8f8b548a6c6e` (app desktop, máy Mac của chủ dự án) | Thread trao đổi do chủ dự án dặn mở 09/12/2026: giữ danh sách các bản bộ cài kèm link lần chạy CI và các bước cài plugin vào Revit. Hai file `DANH-SACH-BO-CAI.md`, `HUONG-DAN-CAI-DAT.md` nằm trong thư mục `bo-cai/` của thư mục phiên trên máy Mac (ngoài repo). Chỉ đọc repo; không tải bộ cài, không tạo release hay tag khi chủ dự án chưa yêu cầu rõ. Thread cha: luồng chính. Model: Opus 5.5, mức high |
-| Bảo mật, thiết bị, phiên bản, skill (`bao-mat-thiet-bi`) | `local_6677ff97-47fc-4a6e-9dcd-aca54aef8a3c` (app desktop, máy Mac của chủ dự án) | Thread trao đổi do chủ dự án dặn mở 09/12/2026: bàn về quản lý thiết bị, bảo mật, cách ra phiên bản của plugin, skill ba nhãn và skill `Admin` gán theo máy. Chỉ đọc repo; điều chủ dự án chốt thì thread ghi khối "Chốt để luồng chính ghi", luồng chính mới ghi vào file này. Không tạo, đọc hay in khóa riêng, bí mật thật. Thread cha: luồng chính. Model: Opus 5.5, mức high |
+| Chuỗi trên cloud (`chuoi-cloud`) | `session_01D56HmEwrwTe7Jd9SEzLsum`; từ 09/12/2026 kiêm luồng chính (dòng đầu bảng) | Điều phối phần còn lại của chuỗi trên cloud theo mục "Chạy chuỗi trên cloud": đổi tên (`rvt/doi-ten`), test giai đoạn 1, giai đoạn 2 → 7 kèm test, test tổng thể, báo cáo tổng quan. Xuất phát từ `rvt/gd1-khung-chat` tại `c8d6296`. Mỗi bước một agent con Opus 5.5, mức high. Tiến độ ở `docs/ban-giao/chuoi-cloud.md` |
+| Bộ cài song song (`gd6-bo-cai`) | `session_01D56HmEyb8JRc1bDRZUsws2` (phiên cloud) | Giai đoạn 6 và test giai đoạn 6, chạy song song với chuỗi theo lời dặn 09/12/2026. Nhánh `rvt/gd6-bo-cai`, `rvt/gd6-test`, tách từ `rvt/gd2-test`. Phiên chỉ điều phối; agent con Opus 5.5, mức high |
+| Máy chủ quản lý thiết bị (`qltb-may-chu`) | `session_01D56HmJFmYg9z9QMjSMstzU` (phiên cloud) | Quản lý thiết bị phần A (máy chủ Apps Script và Sheet) và E (hướng dẫn chủ dự án) mức 1, kèm test. Nhánh `rvt/qltb-may-chu`, `rvt/qltb-may-chu-test`, tách từ `rvt/gd2-test`. Phiên chỉ điều phối; agent con Opus 5.5, mức high |
+| QnA (`qna`) | `session_01D56HmEgcQt8BhJ6diUR2gv` (phiên cloud "AIchatREVIT: QnA", mở 09/12/2026 thay thread `local_b8177223…` trên Mac) | Hỏi đáp mọi thứ về dự án. Chỉ đọc repo, không commit, không sửa quy tắc, kế hoạch hay mã; yêu cầu việc thì chuyển luồng chính bằng tin `[Chuyển luồng chính từ thread QnA]`. Thread cha: luồng chính. Model: Opus 5.5, mức high |
+| Lưu trữ bộ cài (`luu-tru-bo-cai`) | gộp vào `session_01D56HmEyb8JRc1bDRZUsws2` (phiên bộ cài `gd6-bo-cai`) từ 09/12/2026; thread `local_81a5ac81…` trên Mac bỏ | Giữ danh sách các bản bộ cài kèm link lần chạy CI và các bước cài plugin vào Revit, ở `docs/bo-cai/DANH-SACH-BO-CAI.md`, `HUONG-DAN-CAI-DAT.md` trên nhánh `rvt/luu-tru-bo-cai` (chỉ tài liệu, không gộp vào nhánh khác). Không tải bộ cài, không tạo release hay tag khi chủ dự án chưa yêu cầu rõ. Thread cha: luồng chính |
+| Bảo mật, thiết bị, phiên bản, skill (`bao-mat-thiet-bi`) | gộp vào `session_01D56HmJFmYg9z9QMjSMstzU` (phiên `qltb-may-chu`) từ 09/12/2026; thread `local_6677ff97…` trên Mac bỏ | Bàn về quản lý thiết bị, bảo mật, cách ra phiên bản, skill ba nhãn và skill `Admin` gán theo máy; nhận hướng dẫn dựng Sheet / Apps Script khi bước 16 xong. Chỉ đọc repo; điều chủ dự án chốt thì gửi khối "Chốt để luồng chính ghi" về luồng chính. Không tạo, đọc hay in khóa riêng, bí mật thật. Thread cha: luồng chính |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.
