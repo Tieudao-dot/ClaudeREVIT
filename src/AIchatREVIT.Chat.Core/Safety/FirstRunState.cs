@@ -183,6 +183,7 @@ namespace AIchatREVIT.Chat.Safety
     {
         private readonly IFirstRunStore _store;
         private readonly Dictionary<string, int> _accepted;
+        private readonly object _sync = new object();
 
         public FirstRunState(IEnumerable<FirstRunStep> steps, IFirstRunStore store)
         {
@@ -222,8 +223,19 @@ namespace AIchatREVIT.Chat.Safety
         /// Đã đồng ý ĐÚNG phiên bản lời văn đang hiện. Phiên bản ghi trong file lớn hơn bản hiện tại (file bị sửa tay, hoặc cài
         /// lại bản add-in cũ hơn với lời văn khác) cũng hỏi lại: nghiêng về hỏi lại khi không chắc (bước test giai đoạn 4).
         /// </summary>
-        public bool IsAccepted(FirstRunStep step) =>
-            step != null && _accepted.TryGetValue(step.Id, out int version) && version == step.Version;
+        public bool IsAccepted(FirstRunStep step) => step != null && IsAccepted(step.Id, step.Version);
+
+        /// <summary>
+        /// Như trên, theo mã và phiên bản bước; gọi được từ luồng nền (quản lý thiết bị hỏi "khách đã đồng ý gửi dữ liệu chưa"
+        /// trước mỗi lần tự hỏi máy chủ).
+        /// </summary>
+        public bool IsAccepted(string stepId, int version)
+        {
+            lock (_sync)
+            {
+                return stepId != null && _accepted.TryGetValue(stepId, out int accepted) && accepted == version;
+            }
+        }
 
         /// <summary>Người dùng đồng ý một bước. Chỉ nhận đúng bước đang hiện (không nhảy cóc).</summary>
         public void Accept(FirstRunStep step)
@@ -233,10 +245,16 @@ namespace AIchatREVIT.Chat.Safety
                 return;
             }
 
-            _accepted[step.Id] = step.Version;
+            Dictionary<string, int> snapshot;
+            lock (_sync)
+            {
+                _accepted[step.Id] = step.Version;
+                snapshot = new Dictionary<string, int>(_accepted, StringComparer.Ordinal);
+            }
+
             try
             {
-                _store.Save(_accepted);
+                _store.Save(snapshot);
                 LastSaveFailed = false;
             }
             catch (Exception)

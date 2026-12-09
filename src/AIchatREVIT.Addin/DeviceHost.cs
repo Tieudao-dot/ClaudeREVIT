@@ -147,6 +147,7 @@ namespace AIchatREVIT.Addin
             var options = new DeviceServiceOptions(config, store, new HttpDeviceTransport(), machine)
             {
                 ClaudeCodeVersion = ClaudeVersionAsync,
+                MaySendAutomatically = () => SafetyServices.DeviceDataStepAccepted,
                 UninstallReportFolder = folder.Length > 0 ? folder : null,
             };
             return new DeviceService(options);

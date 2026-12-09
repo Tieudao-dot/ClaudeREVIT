@@ -80,12 +80,20 @@ namespace AIchatREVIT.Tools.Core
 
         public SafetyDecision Review(WriteIntent intent)
         {
-            int earlier = UnconfirmedInTurn;
-            ConfirmationReason reason = ReasonFor(intent, earlier);
-            if (reason == ConfirmationReason.None)
+            int earlier;
+            ConfirmationReason reason;
+
+            // Xét và cộng trong cùng một khoá: hai lệnh đến cùng lúc không cùng thấy tổng cũ rồi cùng lọt dưới ngưỡng (bước test
+            // quản lý thiết bị, thử lách bằng lệnh song song).
+            lock (_turnSync)
             {
-                Add(intent.ElementCount);
-                return SafetyDecision.Allow;
+                earlier = _unconfirmedInTurn;
+                reason = ReasonFor(intent, earlier);
+                if (reason == ConfirmationReason.None)
+                {
+                    Add(intent.ElementCount);
+                    return SafetyDecision.Allow;
+                }
             }
 
             bool agreed;

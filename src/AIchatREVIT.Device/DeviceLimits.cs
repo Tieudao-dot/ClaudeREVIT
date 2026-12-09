@@ -67,6 +67,9 @@ namespace AIchatREVIT.Device
         /// <summary>Key khách gõ dài hơn ngần này ký tự thì báo sai dạng ngay, không gửi (máy chủ nhận tối đa 64).</summary>
         public const int MaxKeyInputChars = 64;
 
+        /// <summary>Khách chưa đồng ý gửi dữ liệu ở màn hình lần chạy đầu: lịch hỏi xem lại sau ngần này (không gửi gì).</summary>
+        public static readonly TimeSpan ConsentRecheckInterval = TimeSpan.FromMinutes(1);
+
         /// <summary>Lần hỏi theo lịch bỏ qua nếu một phiên Revit khác trên máy đã hỏi thành công trong khoảng này.</summary>
         public static readonly TimeSpan SharedCheckFreshness = TimeSpan.FromMinutes(30);
     }

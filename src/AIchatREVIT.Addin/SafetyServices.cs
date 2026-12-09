@@ -129,6 +129,12 @@ namespace AIchatREVIT.Addin
         }
 
         /// <summary>
+        /// Khách đã đồng ý bước "Dữ liệu add-in gửi cho chủ plugin" (quản lý thiết bị) chưa: chưa thì add-in không tự hỏi máy chủ
+        /// quản lý. Gọi được từ luồng nền.
+        /// </summary>
+        public static bool DeviceDataStepAccepted => FirstRun.IsAccepted(DeviceTexts.FirstRunStepId, DeviceTexts.FirstRunStepVersion);
+
+        /// <summary>
         /// Bọc bên trả lời của khung chat: chưa đồng ý thì không gửi gì; máy chưa được dùng (quản lý thiết bị) thì lượt mới không
         /// chạy; thông báo an toàn hiện trong khung chat.
         /// </summary>

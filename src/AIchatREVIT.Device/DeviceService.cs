@@ -104,6 +104,13 @@ namespace AIchatREVIT.Device
 
         public Random? Random { get; set; }
 
+        /// <summary>
+        /// Khách đã đồng ý bước "Dữ liệu add-in gửi cho chủ plugin" của màn hình lần chạy đầu chưa. Chưa thì add-in KHÔNG tự hỏi
+        /// máy chủ (lịch hỏi định kỳ, hỏi lại khi bấm Gửi): bước đó nói "đồng ý để add-in gửi", nên không gửi trước khi đồng ý.
+        /// Nút khách tự bấm trên thẻ vẫn gửi. Null: coi như đã đồng ý (test). Hàm ném lỗi: coi như chưa.
+        /// </summary>
+        public Func<bool>? MaySendAutomatically { get; set; }
+
         /// <summary>Thư mục ghi <see cref="UninstallReportFile"/> (null: không ghi).</summary>
         public string? UninstallReportFolder { get; set; }
     }
@@ -281,7 +288,7 @@ namespace AIchatREVIT.Device
                 });
             }
 
-            if (!lastCheck.HasValue || now - lastCheck.Value >= DeviceLimits.RecheckOnSendAfter || now < lastCheck.Value)
+            if ((!lastCheck.HasValue || now - lastCheck.Value >= DeviceLimits.RecheckOnSendAfter || now < lastCheck.Value) && MaySendNow())
             {
                 _ = Task.Run(() => CheckCoreAsync(DeviceRequest.Status, null, _stop.Token));
             }
@@ -470,6 +477,13 @@ namespace AIchatREVIT.Device
                 await _delay(DeviceLimits.FirstCheckDelayMin + TimeSpan.FromMilliseconds(span * pick), token).ConfigureAwait(false);
                 while (!token.IsCancellationRequested)
                 {
+                    if (!MaySendNow())
+                    {
+                        // Khách chưa đồng ý gửi dữ liệu (màn hình lần chạy đầu): chưa hỏi; đồng ý xong thì hỏi trong vòng một phút.
+                        await _delay(DeviceLimits.ConsentRecheckInterval, token).ConfigureAwait(false);
+                        continue;
+                    }
+
                     Reload();
                     if (!CheckedRecentlyByAnotherSession())
                     {
@@ -487,6 +501,24 @@ namespace AIchatREVIT.Device
             {
                 // Không bao giờ ném lỗi ra Revit.
                 RememberProblem(ex.GetType().Name);
+            }
+        }
+
+        private bool MaySendNow()
+        {
+            Func<bool>? consent = _options.MaySendAutomatically;
+            if (consent == null)
+            {
+                return true;
+            }
+
+            try
+            {
+                return consent();
+            }
+            catch (Exception)
+            {
+                return false;
             }
         }
 
@@ -709,6 +741,7 @@ namespace AIchatREVIT.Device
             try
             {
                 updated = _options.Store.Update(change);
+                Volatile.Write(ref _storeBroken, false); // Ghi lại được: đọc lại file như thường (phiên Revit khác có thể ghi).
             }
             catch (Exception ex)
             {

@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Net;
 using System.Net.Http;
 using System.Text;
@@ -42,15 +43,22 @@ namespace AIchatREVIT.Device
     /// Gửi POST bằng <see cref="HttpClient"/>, tự đi theo chuyển hướng của Google (giao-thuc.md mục 3): không để HttpClient tự
     /// đi (mỗi nền đổi POST thành GET khác nhau); chỉ đi tiếp tới <c>https://script.googleusercontent.com</c> hoặc
     /// <c>https://script.google.com</c>, bằng GET không thân, tối đa <see cref="DeviceLimits.MaxRedirects"/> lần. Thân trả lời
-    /// dài quá <see cref="DeviceLimits.MaxResponseChars"/> thì bỏ.
+    /// dài quá <see cref="DeviceLimits.MaxResponseChars"/> thì bỏ, đọc từng khúc nên máy chủ trả rất dài (không báo độ dài) cũng không
+    /// làm đầy bộ nhớ; thời gian chờ tính cả lúc đọc thân (máy chủ gửi nhỏ giọt mãi cũng dừng đúng hạn, kể cả trên .NET Framework
+    /// nơi luồng mạng không nghe lệnh huỷ: hết giờ thì đóng luồng).
     /// </summary>
     public sealed class HttpDeviceTransport : IDeviceTransport, IDisposable
     {
         private readonly HttpClient _client;
 
         public HttpDeviceTransport()
+            : this(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
         {
-            var handler = new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false };
+        }
+
+        /// <summary>Test thay đường mạng bằng bản giả (không gọi mạng thật).</summary>
+        internal HttpDeviceTransport(HttpMessageHandler handler)
+        {
             _client = new HttpClient(handler, true) { Timeout = System.Threading.Timeout.InfiniteTimeSpan };
             _client.DefaultRequestHeaders.UserAgent.ParseAdd("AIchatREVIT");
         }
@@ -77,7 +85,7 @@ namespace AIchatREVIT.Device
                             int code = (int)response.StatusCode;
                             if (code == 200)
                             {
-                                string? body = await ReadBoundedAsync(response).ConfigureAwait(false);
+                                string? body = await ReadBoundedAsync(response, linked.Token).ConfigureAwait(false);
                                 return body == null ? new TransportResult(TransportOutcome.ServerNoAnswer) : new TransportResult(TransportOutcome.Answered, body);
                             }
 
@@ -108,6 +116,12 @@ namespace AIchatREVIT.Device
                 {
                     return new TransportResult(connected ? TransportOutcome.ServerNoAnswer : TransportOutcome.NoNetwork);
                 }
+                catch (Exception ex) when (ex is IOException || ex is ObjectDisposedException)
+                {
+                    // Mất kết nối giữa chừng, hoặc luồng bị đóng vì hết giờ (xem ReadBoundedAsync).
+                    cancellationToken.ThrowIfCancellationRequested();
+                    return new TransportResult(connected ? TransportOutcome.ServerNoAnswer : TransportOutcome.NoNetwork);
+                }
             }
         }
 
@@ -131,22 +145,57 @@ namespace AIchatREVIT.Device
             return host == "script.googleusercontent.com" || host == "script.google.com" ? target : null;
         }
 
-        private static async Task<string?> ReadBoundedAsync(HttpResponseMessage response)
+        private static async Task<string?> ReadBoundedAsync(HttpResponseMessage response, CancellationToken token)
         {
+            const long maxBytes = DeviceLimits.MaxResponseChars * 4L;
             long? length = response.Content.Headers.ContentLength;
-            if (length.HasValue && length.Value > DeviceLimits.MaxResponseChars * 4L)
+            if (length.HasValue && length.Value > maxBytes)
             {
                 return null;
             }
 
-            byte[] bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
-            if (bytes.Length > DeviceLimits.MaxResponseChars * 4L)
+            Stream stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+            using (stream)
+            using (token.Register(() => CloseQuietly(stream, response)))
+            using (var memory = new MemoryStream())
             {
-                return null;
-            }
+                var buffer = new byte[8192];
+                while (true)
+                {
+                    token.ThrowIfCancellationRequested();
+                    int read = await stream.ReadAsync(buffer, 0, buffer.Length, token).ConfigureAwait(false);
+                    if (read <= 0)
+                    {
+                        break;
+                    }
 
-            string text = Encoding.UTF8.GetString(bytes);
-            return text.Length > DeviceLimits.MaxResponseChars ? null : text;
+                    if (memory.Length + read > maxBytes)
+                    {
+                        return null; // Dài quá: dừng đọc ngay, không đọc hết.
+                    }
+
+                    memory.Write(buffer, 0, read);
+                }
+
+                token.ThrowIfCancellationRequested();
+                string text = Encoding.UTF8.GetString(memory.ToArray());
+                return text.Length > DeviceLimits.MaxResponseChars ? null : text;
+            }
         }
+
+        /// <summary>Hết giờ: đóng luồng để lần đọc đang chờ dừng lại (luồng mạng của .NET Framework không nghe lệnh huỷ).</summary>
+        private static void CloseQuietly(Stream stream, HttpResponseMessage response)
+        {
+            try
+            {
+                stream.Dispose();
+                response.Dispose();
+            }
+            catch (Exception)
+            {
+                // Đang đóng: bỏ qua.
+            }
+        }
+
     }
 }
