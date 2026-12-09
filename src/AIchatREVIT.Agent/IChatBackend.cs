@@ -5,8 +5,8 @@ using System.Threading.Tasks;
 namespace AIchatREVIT.Agent
 {
     /// <summary>
-    /// Lớp trung gian giữa khung chat và "bên trả lời". Giai đoạn 1 dùng <see cref="EchoChatBackend"/> (trả lời giả);
-    /// giai đoạn 2 thêm một lớp chạy Claude Code cài đặt interface này, khung chat không phải viết lại.
+    /// Lớp trung gian giữa khung chat và "bên trả lời". Add-in dùng <see cref="ClaudeCodeBackend"/> (chạy Claude Code,
+    /// giai đoạn 2); test dùng <see cref="EchoChatBackend"/> (trả lời giả của giai đoạn 1).
     /// </summary>
     /// <remarks>
     /// Quy ước cho mọi bên trả lời:
@@ -60,6 +60,12 @@ namespace AIchatREVIT.Agent
 
         /// <summary>Thêm một tin hệ thống (vd "Đang thử lại…").</summary>
         void ReportNotice(string text);
+
+        /// <summary>
+        /// Lượt xong bình thường, kèm một tóm tắt ngắn (vd "xong sau 4,2 giây") để khung chat hiện sau chữ "Sẵn sàng" ở dòng
+        /// trạng thái. Không gọi thì dòng trạng thái chỉ ghi "Sẵn sàng".
+        /// </summary>
+        void ReportCompleted(string summary);
     }
 
     /// <summary>Lỗi có câu thông báo cho người dùng (tiếng Việt), hiện nguyên văn trong khung chat.</summary>

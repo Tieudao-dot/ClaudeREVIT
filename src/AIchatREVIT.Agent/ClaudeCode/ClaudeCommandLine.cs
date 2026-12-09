@@ -1,0 +1,122 @@
+using System;
+using System.Collections.Generic;
+
+namespace AIchatREVIT.Agent
+{
+    /// <summary>
+    /// Dòng lệnh add-in dùng để chạy Claude Code. Đối chiếu với <c>claude --help</c> của bản 2.1.340 và tài liệu CLI
+    /// reference, headless, permissions, env-vars (đọc 09/12/2026). Lý do từng cờ ghi trong docs/ban-giao/gd2.md, mục
+    /// "Dòng lệnh add-in chạy". Không bao giờ dùng <c>--bare</c>: cờ đó bỏ đăng nhập bằng gói Claude.
+    /// </summary>
+    public static class ClaudeCommandLine
+    {
+        /// <summary>Mẫu cho phép mọi lệnh của MCP server add-in (tài liệu permissions: <c>mcp__&lt;server&gt;__*</c>).</summary>
+        public static string AllowedToolsPattern(string mcpServerName) => "mcp__" + mcpServerName + "__*";
+
+        /// <summary>
+        /// Tham số cho một lượt chat. Câu hỏi KHÔNG nằm trên dòng lệnh: add-in ghi nó vào stdin (UTF-8) rồi đóng stdin, để
+        /// câu có dấu nháy, xuống dòng, tiếng Việt hay rất dài đều qua nguyên vẹn, và không bị các cờ nhận nhiều giá trị
+        /// (<c>--tools</c>, <c>--allowedTools</c>, <c>--mcp-config</c>) nuốt mất.
+        /// </summary>
+        public static IReadOnlyList<string> ForTurn(string rulesFile, string? mcpConfigPath, string mcpServerName, string? resumeSessionId)
+        {
+            if (string.IsNullOrEmpty(rulesFile))
+            {
+                throw new ArgumentException("Cần file quy tắc.", nameof(rulesFile));
+            }
+
+            var args = new List<string>
+            {
+                "-p",
+                "--output-format", "stream-json",
+                "--verbose",
+                "--include-partial-messages",
+                "--tools", string.Empty,
+                "--strict-mcp-config",
+            };
+
+            if (!string.IsNullOrEmpty(mcpConfigPath))
+            {
+                args.Add("--mcp-config");
+                args.Add(mcpConfigPath!);
+            }
+
+            args.Add("--allowedTools");
+            args.Add(AllowedToolsPattern(mcpServerName));
+            args.Add("--permission-mode");
+            args.Add("dontAsk");
+            args.Add("--restricted");
+            args.Add("--disable-slash-commands");
+            args.Add("--append-system-prompt-file");
+            args.Add(rulesFile);
+
+            if (!string.IsNullOrEmpty(resumeSessionId))
+            {
+                args.Add("--resume");
+                args.Add(resumeSessionId!);
+            }
+
+            return args;
+        }
+
+        public static IReadOnlyList<string> Version { get; } = new[] { "--version" };
+
+        /// <summary>Trạng thái đăng nhập. Mặc định in JSON (claude auth status --help, bản 2.1.340); không thêm --json để bản cũ vẫn chạy.</summary>
+        public static IReadOnlyList<string> AuthStatus { get; } = new[] { "auth", "status" };
+
+        /// <summary>Đăng nhập: lệnh của chính Claude Code, mặc định bằng gói Claude; người dùng tự chọn trong cửa sổ lệnh.</summary>
+        public static IReadOnlyList<string> AuthLogin { get; } = new[] { "auth", "login" };
+
+        public static IReadOnlyList<string> AuthLogout { get; } = new[] { "auth", "logout" };
+
+        /// <summary>
+        /// Biến môi trường đặt cho mọi lần chạy claude (giá trị null là gỡ biến):
+        /// <list type="bullet">
+        /// <item><c>CLAUDE_CODE_SIMPLE</c>: gỡ, vì biến này bật chế độ giống <c>--bare</c> (không dùng đăng nhập gói);</item>
+        /// <item><c>CLAUDECODE</c>: gỡ, để claude không tưởng mình đang chạy lồng trong một phiên Claude Code khác;</item>
+        /// <item><c>CLAUDE_CODE_DISABLE_CLAUDE_MDS=1</c>: không nạp CLAUDE.md của người dùng hay thư mục nào;</item>
+        /// <item><c>CLAUDE_CODE_DISABLE_AUTO_MEMORY=1</c>: không đọc / ghi bộ nhớ tự động;</item>
+        /// <item><c>CLAUDE_CODE_STARTUP_FAILURE_RESULTS=1</c>: lỗi lúc khởi động vẫn trả một dòng kết quả JSON có lý do.</item>
+        /// </list>
+        /// Không đặt <c>CLAUDE_CONFIG_DIR</c> (dùng chung đăng nhập với Claude Code trên máy) và không đụng
+        /// <c>ANTHROPIC_API_KEY</c> (không chặn cách đăng nhập nào).
+        /// </summary>
+        public static IReadOnlyDictionary<string, string?> ChildEnvironment()
+        {
+            return new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["CLAUDE_CODE_SIMPLE"] = null,
+                ["CLAUDECODE"] = null,
+                ["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] = "1",
+                ["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1",
+                ["CLAUDE_CODE_STARTUP_FAILURE_RESULTS"] = "1",
+            };
+        }
+    }
+
+    /// <summary>Cách gọi claude: file chạy và các tham số đứng trước (test dùng "dotnet FakeClaude.dll").</summary>
+    public sealed class ClaudeProgram
+    {
+        public ClaudeProgram(string fileName, IReadOnlyList<string>? prefixArguments = null)
+        {
+            FileName = fileName ?? throw new ArgumentNullException(nameof(fileName));
+            PrefixArguments = prefixArguments ?? Array.Empty<string>();
+        }
+
+        public string FileName { get; }
+
+        public IReadOnlyList<string> PrefixArguments { get; }
+
+        public IReadOnlyList<string> With(IReadOnlyList<string> arguments)
+        {
+            if (PrefixArguments.Count == 0)
+            {
+                return arguments;
+            }
+
+            var all = new List<string>(PrefixArguments);
+            all.AddRange(arguments);
+            return all;
+        }
+    }
+}

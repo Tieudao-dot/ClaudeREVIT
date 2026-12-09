@@ -20,19 +20,21 @@ vào trong Revit và dùng Claude Code đã đăng nhập trên máy để vẽ,
 nền build; chỗ nào khác kế hoạch gốc thì theo bản rà soát). Thread
 không mở được link thì báo luồng chính để nhận nội dung trong tin giao việc.
 
-Cấu trúc (dựng ở giai đoạn 0, 08/12/2026; `AIchatREVIT.Chat.Core` thêm ở giai đoạn 1, 09/12/2026; `installer/` thêm
-ở giai đoạn 6):
+Cấu trúc (dựng ở giai đoạn 0, 08/12/2026; `AIchatREVIT.Chat.Core` thêm ở giai đoạn 1, 09/12/2026; `AIchatREVIT.Json`
+và `AIchatREVIT.FakeClaude` thêm ở giai đoạn 2, 09/12/2026; `installer/` thêm ở giai đoạn 6):
 
 ```
 src/AIchatREVIT.Addin/      điểm vào add-in, ribbon, đăng ký khung chat, đọc theme Revit (build theo đời Revit)
 src/AIchatREVIT.Chat/       giao diện WPF của khung chat và cửa sổ (net48; net8.0-windows; net10.0-windows)
 src/AIchatREVIT.Chat.Core/  view model, markdown, file theme duy nhất, chữ giao diện (netstandard2.0, không WPF)
 src/AIchatREVIT.Agent/      chạy claude.exe, đọc luồng JSON, quản lý phiên, lớp trung gian IChatBackend (netstandard2.0)
+src/AIchatREVIT.Json/       đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0, không thư viện ngoài)
 src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, danh mục lệnh (netstandard2.0, dùng chung ba nền)
 src/AIchatREVIT.Tools/      các lệnh Revit API (build theo đời Revit)
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
 installer/                  script Inno Setup
-tests/                      kiểm thử phần không phụ thuộc Revit (AIchatREVIT.Tests), chương trình thăm dò cổng
+tests/                      kiểm thử phần không phụ thuộc Revit (AIchatREVIT.Tests), claude.exe giả cho test
+                            (AIchatREVIT.FakeClaude), chương trình thăm dò cổng
 .github/workflows/          CI trên Windows
 docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
 ```
@@ -470,8 +472,8 @@ Các giới hạn dưới đây cài trong mã add-in, không dựa vào việc 
 
 ## Build và test
 
-Cập nhật ở giai đoạn 0 (08/12/2026) và giai đoạn 1 (09/12/2026); chi tiết trong `docs/ban-giao/gd0.md`,
-`docs/ban-giao/gd1.md`.
+Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1 và giai đoạn 2 (09/12/2026); chi tiết trong `docs/ban-giao/gd0.md`,
+`docs/ban-giao/gd1.md`, `docs/ban-giao/gd2.md`.
 
 - Add-in: build từng đời Revit bằng `-p:RevitVersion` (không dùng `-f`, vì 2025 và 2026 cùng nền nhưng khác gói Revit
   API): `dotnet build src/AIchatREVIT.Addin -c Release -p:RevitVersion=2024` (net48), rồi `2025`, `2026`
@@ -488,6 +490,12 @@ Cập nhật ở giai đoạn 0 (08/12/2026) và giai đoạn 1 (09/12/2026); ch
 - Tên dự án (bước đổi tên, 09/12/2026): `tests/AIchatREVIT.Tests/ProjectNameTests.cs` quét mọi file git theo dõi, báo
   lỗi nếu tên cũ quay lại ngoài danh sách cho phép (danh sách và lý do nằm trong file test) hoặc tên mới viết sai kiểu
   chữ; chi tiết trong `docs/ban-giao/doi-ten.md`.
+- Phần chạy Claude Code (giai đoạn 2): con số ở `src/AIchatREVIT.Agent/ClaudeCode/ClaudeCodeLimits.cs`, chữ báo lỗi ở
+  `AgentTexts.cs`, dòng lệnh ở `ClaudeCommandLine.cs` cùng thư mục. Test không chạy `claude` thật: dùng
+  `tests/AIchatREVIT.FakeClaude` (chương trình giả đọc kịch bản, in luồng JSON, sinh tiến trình con để thử Dừng). Trên
+  máy build chỉ được chạy `claude --version` và `claude … --help` để đối chiếu cờ; không chạy `claude -p`, `claude auth`
+  hay lệnh nào khác của `claude`, không đọc `~/.claude/`. JSON tự viết ở `src/AIchatREVIT.Json` (Mcp dùng lại ở giai
+  đoạn 3, không tham chiếu Agent).
 - `build.ps1` (Windows): kiểm file cấm, build bốn đời, chạy test, kiểm `out/`. Giai đoạn 6 thêm bước gọi `ISCC.exe`.
 - CI: `.github/workflows/ci.yml`, tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`). File có
   khai báo chạy tay (`workflow_dispatch`), nhưng theo tài liệu GitHub ("Manually running a workflow", đọc 09/12/2026)

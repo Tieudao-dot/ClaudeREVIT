@@ -9,10 +9,12 @@ namespace AIchatREVIT.Chat.ViewModels
 {
     /// <summary>
     /// View model của khung chat: danh sách tin nhắn, ô nhập, nút Gửi / Dừng, dòng trạng thái, chỗ dành cho mục
-    /// "Skill vẽ". Không dính WPF hay Revit. Bên trả lời là <see cref="IChatBackend"/> (giai đoạn 1: trả lời giả).
+    /// "Skill vẽ". Không dính WPF hay Revit. Bên trả lời là <see cref="IChatBackend"/> (add-in: Claude Code; test: trả lời giả).
     /// </summary>
     /// <remarks>
     /// Mọi thuộc tính và danh sách tin nhắn chỉ đổi trên luồng giao diện (qua <see cref="IUiDispatcher"/>).
+    /// Dòng tài khoản (giai đoạn 2): có khi truyền <see cref="IAccountService"/>; kiểm lần đầu khi khung chat hiện lên
+    /// (<see cref="EnsureAccountChecked"/>), không kiểm lúc Revit khởi động. Đăng nhập / đăng xuất bị khoá khi đang trả lời.
     /// Bấm Dừng thì giao diện trở lại sẵn sàng ngay, không chờ bên trả lời; chữ tới muộn của lượt đã dừng bị bỏ qua.
     /// Lời gọi <see cref="IChatBackend.RunTurnAsync"/> không bao giờ chồng nhau: gửi câu mới ngay sau khi Dừng thì lượt
     /// mới chờ lượt cũ trả về hẳn rồi mới gọi bên trả lời (giai đoạn 2: không chạy hai claude.exe cùng một phiên).
@@ -26,6 +28,12 @@ namespace AIchatREVIT.Chat.ViewModels
         private readonly RelayCommand _primaryCommand;
         private readonly RelayCommand _newConversationCommand;
         private readonly RelayCommand _toggleSkillsCommand;
+        private readonly IAccountService? _account;
+        private readonly IChatPrompts? _prompts;
+        private readonly RelayCommand _loginCommand;
+        private readonly RelayCommand _logoutCommand;
+        private readonly RelayCommand _refreshAccountCommand;
+        private readonly CancellationTokenSource _accountCancellation = new CancellationTokenSource();
 
         private TurnSink? _turn;
         private CancellationTokenSource? _cancellation;
@@ -35,11 +43,19 @@ namespace AIchatREVIT.Chat.ViewModels
         private string _statusText = ChatTexts.StatusReady;
         private bool _isSkillsPanelOpen;
         private bool _disposed;
+        private AccountStatus? _accountStatus;
+        private string _accountText = string.Empty;
+        private string? _accountDetail;
+        private bool _isAccountBusy;
+        private bool _accountChecked;
 
-        public ChatViewModel(IChatBackend backend, IUiDispatcher dispatcher)
+        public ChatViewModel(IChatBackend backend, IUiDispatcher dispatcher, IAccountService? account = null, IChatPrompts? prompts = null)
         {
             _backend = backend ?? throw new ArgumentNullException(nameof(backend));
             _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+            _account = account;
+            _prompts = prompts;
+            _accountText = account == null ? string.Empty : AgentTexts.AccountChecking;
 
             _sendCommand = new RelayCommand(Send, () => CanSend);
             _stopCommand = new RelayCommand(Stop, () => IsRunning);
@@ -56,6 +72,9 @@ namespace AIchatREVIT.Chat.ViewModels
             }, () => IsRunning || CanSend);
             _newConversationCommand = new RelayCommand(NewConversation, () => !_disposed);
             _toggleSkillsCommand = new RelayCommand(() => IsSkillsPanelOpen = !IsSkillsPanelOpen);
+            _loginCommand = new RelayCommand(Login, () => CanLogin);
+            _logoutCommand = new RelayCommand(Logout, () => CanLogout);
+            _refreshAccountCommand = new RelayCommand(() => RefreshAccount(true, true), () => CanRefreshAccount);
 
             AddWelcome();
         }
@@ -88,6 +107,7 @@ namespace AIchatREVIT.Chat.ViewModels
                     OnPropertyChanged(nameof(PrimaryActionText));
                     OnPropertyChanged(nameof(PrimaryActionToolTip));
                     RefreshCommands();
+                    RefreshAccountCommands();
                 }
             }
         }
@@ -134,6 +154,131 @@ namespace AIchatREVIT.Chat.ViewModels
 
         /// <summary>Lượt đang chạy (để test chờ cho xong).</summary>
         internal Task CurrentTurn { get; private set; } = Task.CompletedTask;
+
+        /// <summary>Có dòng tài khoản (khi chạy với Claude Code thật).</summary>
+        public bool HasAccount => _account != null;
+
+        /// <summary>Dòng tài khoản (vd "Đã đăng nhập bằng tài khoản Claude · Claude Code 2.1.340").</summary>
+        public string AccountText
+        {
+            get => _accountText;
+            private set
+            {
+                if (SetProperty(ref _accountText, value ?? string.Empty))
+                {
+                    OnPropertyChanged(nameof(AccountToolTip));
+                }
+            }
+        }
+
+        /// <summary>Giải thích thêm cho dòng tài khoản (chú thích khi rê chuột); null nếu không có.</summary>
+        public string? AccountDetail
+        {
+            get => _accountDetail;
+            private set
+            {
+                if (SetProperty(ref _accountDetail, value))
+                {
+                    OnPropertyChanged(nameof(AccountToolTip));
+                }
+            }
+        }
+
+        /// <summary>Chú thích của dòng tài khoản: giải thích thêm nếu có, không thì chính dòng đó (dòng dài bị cắt bớt).</summary>
+        public string AccountToolTip => string.IsNullOrEmpty(AccountDetail) ? AccountText : AccountText + "\n" + AccountDetail;
+
+        /// <summary>Đang kiểm / đăng nhập / đăng xuất.</summary>
+        public bool IsAccountBusy
+        {
+            get => _isAccountBusy;
+            private set
+            {
+                if (SetProperty(ref _isAccountBusy, value))
+                {
+                    RefreshAccountCommands();
+                }
+            }
+        }
+
+        public bool CanLogin => _account != null && !_disposed && !IsAccountBusy && !IsRunning && (_accountStatus?.CanLogin ?? false);
+
+        public bool CanLogout => _account != null && !_disposed && !IsAccountBusy && !IsRunning && (_accountStatus?.CanLogout ?? false);
+
+        public bool CanRefreshAccount => _account != null && !_disposed && !IsAccountBusy;
+
+        public RelayCommand LoginCommand => _loginCommand;
+
+        public RelayCommand LogoutCommand => _logoutCommand;
+
+        public RelayCommand RefreshAccountCommand => _refreshAccountCommand;
+
+        /// <summary>Việc tài khoản đang chạy (để test chờ cho xong).</summary>
+        internal Task CurrentAccountTask { get; private set; } = Task.CompletedTask;
+
+        /// <summary>Khung chat hiện lên lần đầu: kiểm Claude Code và tài khoản một lần.</summary>
+        public void EnsureAccountChecked()
+        {
+            if (_account == null || _accountChecked || _disposed)
+            {
+                return;
+            }
+
+            _accountChecked = true;
+            RefreshAccount(false, true);
+        }
+
+        /// <summary>
+        /// Kiểm lại trạng thái tài khoản. <paramref name="recheckInstallation"/>: tìm lại claude (nút Kiểm lại, sau khi
+        /// cài). <paramref name="announceProblems"/>: chưa cài / lỗi thì thêm tin hệ thống có hướng dẫn.
+        /// </summary>
+        public void RefreshAccount(bool recheckInstallation, bool announceProblems)
+        {
+            IAccountService? account = _account;
+            if (account == null)
+            {
+                return;
+            }
+
+            _accountChecked = true;
+            RunAccountWork(AgentTexts.AccountChecking, async token =>
+            {
+                AccountStatus status = await account.GetStatusAsync(recheckInstallation, token).ConfigureAwait(false);
+                string? message = announceProblems && status.Detail != null
+                    && (status.State == AccountState.NotInstalled || status.State == AccountState.ClaudeCodeProblem)
+                    ? status.Detail
+                    : null;
+                return new AccountActionResult(status, message ?? string.Empty, message == null);
+            });
+        }
+
+        public void Login()
+        {
+            IAccountService? account = _account;
+            if (account == null || !CanLogin)
+            {
+                return;
+            }
+
+            Messages.Add(new ChatMessageViewModel(ChatRole.System, AgentTexts.LoginStarted));
+            RunAccountWork(AgentTexts.AccountLoginWaiting, token => account.LoginAsync(token));
+        }
+
+        public void Logout()
+        {
+            IAccountService? account = _account;
+            if (account == null || !CanLogout)
+            {
+                return;
+            }
+
+            if (_prompts != null
+                && !_prompts.Confirm(ChatTexts.LogoutConfirmTitle, ChatTexts.LogoutConfirmMessage, ChatTexts.LogoutConfirmButton, ChatTexts.CancelButton))
+            {
+                return;
+            }
+
+            RunAccountWork(AgentTexts.AccountLoggingOut, token => account.LogoutAsync(token));
+        }
 
         public void Send()
         {
@@ -216,6 +361,15 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             _disposed = true;
+            try
+            {
+                _accountCancellation.Cancel();
+            }
+            catch (AggregateException)
+            {
+                // Lỗi trong hàm đăng ký huỷ: bỏ qua.
+            }
+
             TurnSink? turn = _turn;
             if (turn != null)
             {
@@ -225,6 +379,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
             OnPropertyChanged(nameof(CanSend));
             RefreshCommands();
+            RefreshAccountCommands();
         }
 
         private async Task RunTurnAsync(TurnSink turn, string text, Task previousBackend, CancellationToken cancellationToken)
@@ -280,7 +435,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
             if (error == null)
             {
-                StatusText = ChatTexts.StatusReady;
+                StatusText = turn.CompletedSummary != null ? ChatTexts.StatusReadyWith(turn.CompletedSummary) : ChatTexts.StatusReady;
                 return;
             }
 
@@ -289,6 +444,86 @@ namespace AIchatREVIT.Chat.ViewModels
                 : ChatTexts.NoticeUnexpectedError + error.GetType().Name + ": " + error.Message;
             Messages.Add(new ChatMessageViewModel(ChatRole.System, message, isError: true));
             StatusText = ChatTexts.StatusError;
+
+            // Lỗi có thể do đăng nhập hết hạn hay Claude Code vừa bị gỡ: cập nhật dòng tài khoản (không thêm tin).
+            if (error is ChatBackendException && CanRefreshAccount)
+            {
+                RefreshAccount(false, false);
+            }
+        }
+
+        private void RunAccountWork(string busyText, Func<CancellationToken, Task<AccountActionResult>> work)
+        {
+            if (_account == null || _disposed || IsAccountBusy)
+            {
+                return;
+            }
+
+            IsAccountBusy = true;
+            AccountText = busyText;
+            AccountDetail = null;
+            CancellationToken token = _accountCancellation.Token;
+            CurrentAccountTask = Task.Run(async () =>
+            {
+                AccountActionResult? result = null;
+                Exception? error = null;
+                try
+                {
+                    result = await work(token).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    error = ex;
+                }
+
+                _dispatcher.Post(() => ApplyAccountResult(result, error));
+            });
+        }
+
+        private void ApplyAccountResult(AccountActionResult? result, Exception? error)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (result != null)
+            {
+                _accountStatus = result.Status;
+                AccountText = result.Status.Text;
+                AccountDetail = result.Status.Detail;
+                if (!string.IsNullOrEmpty(result.Message))
+                {
+                    Messages.Add(new ChatMessageViewModel(ChatRole.System, result.Message, isError: !result.Succeeded));
+                }
+            }
+            else
+            {
+                _accountStatus = null;
+                AccountText = AgentTexts.AccountUnknown;
+                AccountDetail = null;
+                string message = error is ChatBackendException
+                    ? ChatTexts.NoticeErrorPrefix + error.Message
+                    : ChatTexts.NoticeUnexpectedError + (error == null ? string.Empty : error.GetType().Name + ": " + error.Message);
+                Messages.Add(new ChatMessageViewModel(ChatRole.System, message, isError: true));
+            }
+
+            IsAccountBusy = false;
+            RefreshAccountCommands();
+        }
+
+        private void RefreshAccountCommands()
+        {
+            OnPropertyChanged(nameof(CanLogin));
+            OnPropertyChanged(nameof(CanLogout));
+            OnPropertyChanged(nameof(CanRefreshAccount));
+            _loginCommand.RaiseCanExecuteChanged();
+            _logoutCommand.RaiseCanExecuteChanged();
+            _refreshAccountCommand.RaiseCanExecuteChanged();
         }
 
         private void EndTurn(TurnSink turn)
@@ -339,6 +574,9 @@ namespace AIchatREVIT.Chat.ViewModels
 
             public ChatMessageViewModel Answer { get; }
 
+            /// <summary>Tóm tắt khi lượt xong (chỉ đọc / ghi trên luồng giao diện).</summary>
+            public string? CompletedSummary { get; private set; }
+
             public void AppendText(string delta)
             {
                 Post(() => Answer.Append(delta));
@@ -364,6 +602,11 @@ namespace AIchatREVIT.Chat.ViewModels
                         _owner.Messages.Add(notice);
                     }
                 });
+            }
+
+            public void ReportCompleted(string summary)
+            {
+                Post(() => CompletedSummary = summary);
             }
 
             private void Post(Action action)

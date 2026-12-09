@@ -1,0 +1,72 @@
+using System;
+
+namespace AIchatREVIT.Agent
+{
+    /// <summary>
+    /// CHỖ DUY NHẤT ghi các con số của phần nối Claude Code mà khách sẽ gặp (giai đoạn 2). Mọi số ở đây là số đề xuất,
+    /// chờ chủ dự án duyệt (bảng "Con số chờ chủ dự án duyệt" trong docs/ban-giao/gd2.md). Đổi số thì đổi ở đây.
+    /// </summary>
+    public static class ClaudeCodeLimits
+    {
+        /// <summary>Chờ Claude Code khởi động (tới dòng đầu tiên của luồng JSON); quá thì báo lỗi và tắt.</summary>
+        public static readonly TimeSpan StartupTimeout = TimeSpan.FromSeconds(60);
+
+        /// <summary>Đang chạy mà không có đầu ra trong khoảng này thì báo "Claude Code vẫn đang làm…" (không tắt).</summary>
+        public static readonly TimeSpan SilenceNotice = TimeSpan.FromSeconds(120);
+
+        /// <summary>Gom chữ hiện dần: đẩy vào khung chat nhiều nhất một lần mỗi khoảng này (10 lần mỗi giây).</summary>
+        public static readonly TimeSpan TextFlushInterval = TimeSpan.FromMilliseconds(100);
+
+        /// <summary>Độ dài tối đa của một câu hỏi (ký tự). Claude Code nhận tối đa 10 MB qua stdin.</summary>
+        public const int MaxPromptLength = 100000;
+
+        /// <summary>Chờ các lệnh ngắn (claude --version, claude auth status, claude auth logout).</summary>
+        public static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(20);
+
+        /// <summary>Đã có kết quả của lượt mà Claude Code chưa tự thoát sau khoảng này thì tắt hẳn.</summary>
+        public static readonly TimeSpan ExitAfterResultGrace = TimeSpan.FromSeconds(10);
+
+        /// <summary>
+        /// Phiên bản Claude Code tối thiểu: cờ <c>--restricted</c> có từ 2.1.248 (tài liệu CLI reference, đọc 09/12/2026).
+        /// Bản cũ hơn thì khung chat báo cần cập nhật.
+        /// </summary>
+        public static readonly ClaudeVersion MinimumVersion = new ClaudeVersion(2, 1, 248);
+
+        /// <summary>
+        /// Bản đã đối chiếu cờ và định dạng JSON (claude --help của bản này và tài liệu hiện hành, 09/12/2026). Máy khách
+        /// có bản khác số chính hoặc số phụ (vd 2.2.x, 3.x) thì khung chat nhắc: có thể Claude Code đã đổi cách chạy nền.
+        /// </summary>
+        public static readonly ClaudeVersion VerifiedVersion = new ClaudeVersion(2, 1, 340);
+    }
+
+    /// <summary>
+    /// Thiết lập cho một bên trả lời Claude Code. Mặc định lấy từ <see cref="ClaudeCodeLimits"/>; test đổi các khoảng thời
+    /// gian cho nhanh. Giai đoạn 3 truyền <see cref="McpConfigPath"/>.
+    /// </summary>
+    public sealed class ClaudeCodeOptions
+    {
+        public TimeSpan StartupTimeout { get; set; } = ClaudeCodeLimits.StartupTimeout;
+
+        public TimeSpan SilenceNotice { get; set; } = ClaudeCodeLimits.SilenceNotice;
+
+        public TimeSpan TextFlushInterval { get; set; } = ClaudeCodeLimits.TextFlushInterval;
+
+        public int MaxPromptLength { get; set; } = ClaudeCodeLimits.MaxPromptLength;
+
+        public TimeSpan CommandTimeout { get; set; } = ClaudeCodeLimits.CommandTimeout;
+
+        public TimeSpan ExitAfterResultGrace { get; set; } = ClaudeCodeLimits.ExitAfterResultGrace;
+
+        /// <summary>Khoảng kiểm đồng hồ chờ (số kỹ thuật, khách không thấy).</summary>
+        public TimeSpan WatchInterval { get; set; } = TimeSpan.FromMilliseconds(250);
+
+        /// <summary>
+        /// Đường dẫn file cấu hình MCP (giai đoạn 3 truyền vào khi đã có MCP server của add-in). Null: không nạp MCP server
+        /// nào (vẫn có <c>--strict-mcp-config</c>, nên MCP server riêng của người dùng cũng không nạp).
+        /// </summary>
+        public string? McpConfigPath { get; set; }
+
+        /// <summary>Tên MCP server của add-in, để kiểm nó đã nối trong sự kiện mở đầu.</summary>
+        public string McpServerName { get; set; } = "aichatrevit";
+    }
+}

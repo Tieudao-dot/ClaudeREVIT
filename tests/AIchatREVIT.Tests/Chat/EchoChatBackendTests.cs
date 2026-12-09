@@ -82,6 +82,10 @@ namespace AIchatREVIT.Tests.Chat
             }
 
             public void ReportStatus(string status) => Status.Add(status);
+
+            public void ReportCompleted(string summary)
+            {
+            }
         }
     }
 }

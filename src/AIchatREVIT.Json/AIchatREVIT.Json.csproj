@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Bộ đọc / ghi JSON tối giản, tự viết, dùng chung cho Agent (đọc luồng JSON của Claude Code, giai đoạn 2) và Mcp
+    (giao thức MCP, giai đoạn 3). Không thêm gói ngoài: System.Text.Json hay Newtonsoft.Json dễ xung đột với bản mà
+    Revit hoặc add-in khác đã nạp. Không tham chiếu Revit, WPF hay project nào khác.
+    Build một lần (netstandard2.0) dùng chung cho cả ba nền.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>AIchatREVIT.Json</RootNamespace>
+    <AssemblyName>AIchatREVIT.Json</AssemblyName>
+  </PropertyGroup>
+</Project>

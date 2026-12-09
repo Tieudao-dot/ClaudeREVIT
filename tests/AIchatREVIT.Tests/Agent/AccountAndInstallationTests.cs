@@ -1,0 +1,434 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using AIchatREVIT.Agent;
+using Xunit;
+
+namespace AIchatREVIT.Tests.Agent
+{
+    public sealed class AuthStatusParserTests
+    {
+        private static readonly string FakeEmail = "an" + "@" + "example.com";
+
+        [Fact]
+        public void LoggedIn_WithSubscription_ShowsMethodAndVersion_NoAccountDetails()
+        {
+            string output = "{\"loggedIn\":true,\"authMethod\":\"claude.ai\",\"email\":\"" + FakeEmail + "\",\"orgName\":\"Công ty A\",\"subscriptionType\":\"max\"}";
+            AccountStatus status = AuthStatusParser.Parse(0, output, new ClaudeVersion(2, 1, 340));
+
+            Assert.Equal(AccountState.LoggedIn, status.State);
+            Assert.Equal(AgentTexts.MethodClaudeAi + " · Claude Code 2.1.340", status.Text);
+            Assert.True(status.CanLogout);
+            Assert.True(status.CanLogin);
+            Assert.DoesNotContain(FakeEmail, status.Text);
+            Assert.DoesNotContain("Công ty A", status.Text);
+            Assert.Null(status.Detail);
+        }
+
+        [Theory]
+        [InlineData("api_key", AgentTexts.MethodApiKey)]
+        [InlineData("api_key_helper", AgentTexts.MethodApiKeyHelper)]
+        [InlineData("oauth_token", AgentTexts.MethodOAuthToken)]
+        [InlineData("third_party", AgentTexts.MethodThirdParty)]
+        public void OtherLoginMethods_AreNotBlocked_JustDescribed(string method, string expected)
+        {
+            AccountStatus status = AuthStatusParser.Parse(0, "{\"loggedIn\":true,\"authMethod\":\"" + method + "\"}", null);
+            Assert.Equal(AccountState.LoggedIn, status.State);
+            Assert.Equal(expected, status.Text);
+        }
+
+        [Fact]
+        public void UnknownMethod_IsShownOnlyIfPlainWord()
+        {
+            Assert.Equal(AgentTexts.MethodOther("new_method"), AuthStatusParser.Parse(0, "{\"authMethod\":\"new_method\"}", null).Text);
+            Assert.Equal(AgentTexts.MethodOther("khác"), AuthStatusParser.Parse(0, "{\"authMethod\":\"" + FakeEmail + "\"}", null).Text);
+        }
+
+        [Theory]
+        [InlineData(1, "{\"loggedIn\":false,\"authMethod\":\"none\"}")]
+        [InlineData(1, "Not logged in")]
+        [InlineData(0, "{\"loggedIn\":false}")]
+        [InlineData(0, "{\"authMethod\":\"none\"}")]
+        [InlineData(1, "")]
+        public void LoggedOut(int exitCode, string output)
+        {
+            AccountStatus status = AuthStatusParser.Parse(exitCode, output, null);
+            Assert.Equal(AccountState.LoggedOut, status.State);
+            Assert.Equal(AgentTexts.AccountLoggedOut, status.Text);
+            Assert.True(status.CanLogin);
+            Assert.False(status.CanLogout);
+        }
+
+        [Fact]
+        public void ExitCodeOnly_WhenOutputIsText()
+        {
+            Assert.Equal(AccountState.LoggedIn, AuthStatusParser.Parse(0, "Logged in as somebody", null).State);
+            Assert.Equal(AccountState.Unknown, AuthStatusParser.Parse(2, "weird", null).State);
+        }
+    }
+
+    public sealed class ClaudeAccountServiceTests
+    {
+        private static ClaudeCodeOptions Options() => new ClaudeCodeOptions { CommandTimeout = TimeSpan.FromSeconds(5) };
+
+        [Fact]
+        public async Task Status_RunsAuthStatusHidden_AndNeverKeepsRawOutput()
+        {
+            string email = "an" + "@" + "example.com";
+            var launcher = new FakeLauncher(p => Task.Run(() =>
+            {
+                p.WriteLine("{\"loggedIn\":true,\"authMethod\":\"claude.ai\",\"email\":\"" + email + "\"}");
+                p.Exit(0);
+            }));
+            var service = new ClaudeAccountService(new FixedInstallation(new ClaudeVersion(2, 1, 340)), launcher, Options());
+
+            AccountStatus status = await service.GetStatusAsync(false, CancellationToken.None);
+
+            Assert.Equal(AccountState.LoggedIn, status.State);
+            Assert.Equal(new[] { "auth", "status" }, launcher.Last.Spec.Arguments);
+            Assert.False(launcher.Last.Spec.Interactive);
+            Assert.DoesNotContain(email, status.Text + status.Detail);
+            Assert.True(launcher.Last.StdinClosed.IsCompleted);
+        }
+
+        [Fact]
+        public async Task Status_NotInstalled_GivesInstallHint()
+        {
+            var service = new ClaudeAccountService(new FixedInstallation(AgentTexts.NotInstalled), new FakeLauncher(p => { }), Options());
+            AccountStatus status = await service.GetStatusAsync(true, CancellationToken.None);
+            Assert.Equal(AccountState.NotInstalled, status.State);
+            Assert.Equal(AgentTexts.InstallHint, status.Detail);
+            Assert.False(status.CanLogin);
+            Assert.False(status.CanLogout);
+        }
+
+        [Fact]
+        public async Task Status_TooOld_IsClaudeCodeProblem()
+        {
+            string tooOld = AgentTexts.VersionTooOld(new ClaudeVersion(2, 0, 1), ClaudeCodeLimits.MinimumVersion);
+            var service = new ClaudeAccountService(new FixedInstallation(tooOld), new FakeLauncher(p => { }), Options());
+            AccountStatus status = await service.GetStatusAsync(false, CancellationToken.None);
+            Assert.Equal(AccountState.ClaudeCodeProblem, status.State);
+            Assert.Equal(tooOld, status.Detail);
+        }
+
+        [Fact]
+        public async Task Status_Timeout_IsUnknown_AndKills()
+        {
+            var options = new ClaudeCodeOptions { CommandTimeout = TimeSpan.FromMilliseconds(200) };
+            var launcher = new FakeLauncher(p => { });
+            var service = new ClaudeAccountService(new FixedInstallation(new ClaudeVersion(2, 1, 340)), launcher, options);
+
+            AccountStatus status = await service.GetStatusAsync(false, CancellationToken.None);
+
+            Assert.Equal(AccountState.Unknown, status.State);
+            Assert.True(launcher.Last.KillCount >= 1);
+        }
+
+        [Fact]
+        public async Task Login_OpensVisibleWindow_OutsideJob_ThenChecksStatus()
+        {
+            var launcher = new FakeLauncher(p =>
+            {
+                if (p.Spec.Arguments.Contains("login"))
+                {
+                    Task.Run(async () =>
+                    {
+                        await Task.Delay(100);
+                        p.Exit(0);
+                    });
+                }
+                else
+                {
+                    Task.Run(() =>
+                    {
+                        p.WriteLine("{\"loggedIn\":true,\"authMethod\":\"claude.ai\"}");
+                        p.Exit(0);
+                    });
+                }
+            });
+            var service = new ClaudeAccountService(new FixedInstallation(new ClaudeVersion(2, 1, 340)), launcher, Options());
+
+            AccountActionResult result = await service.LoginAsync(CancellationToken.None);
+
+            Assert.True(result.Succeeded);
+            Assert.Equal(AgentTexts.LoginDone, result.Message);
+            FakeChildProcess login = launcher.Started[0];
+            Assert.Equal(new[] { "auth", "login" }, login.Spec.Arguments);
+            Assert.True(login.Spec.Interactive);
+            Assert.False(login.Spec.KillTreeOnClose);
+            Assert.Equal(new[] { "auth", "status" }, launcher.Started[1].Spec.Arguments);
+        }
+
+        [Fact]
+        public async Task Login_ClosedWithoutLoggingIn_SaysSo()
+        {
+            var launcher = new FakeLauncher(p => Task.Run(() =>
+            {
+                if (!p.Spec.Arguments.Contains("login"))
+                {
+                    p.WriteLine("{\"loggedIn\":false,\"authMethod\":\"none\"}");
+                }
+
+                p.Exit(p.Spec.Arguments.Contains("login") ? 1 : 1);
+            }));
+            var service = new ClaudeAccountService(new FixedInstallation(new ClaudeVersion(2, 1, 340)), launcher, Options());
+
+            AccountActionResult result = await service.LoginAsync(CancellationToken.None);
+
+            Assert.False(result.Succeeded);
+            Assert.Equal(AgentTexts.LoginNotDone, result.Message);
+            Assert.Equal(AccountState.LoggedOut, result.Status.State);
+        }
+
+        [Fact]
+        public async Task Login_Cancelled_StopsWaiting_WithoutKillingWindow()
+        {
+            var launcher = new FakeLauncher(p => { });
+            var service = new ClaudeAccountService(new FixedInstallation(new ClaudeVersion(2, 1, 340)), launcher, Options());
+            var cts = new CancellationTokenSource();
+
+            Task<AccountActionResult> login = service.LoginAsync(cts.Token);
+            await Task.Delay(100);
+            cts.Cancel();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => login);
+            Assert.Equal(0, launcher.Last.KillCount);
+        }
+
+        [Fact]
+        public async Task Logout_RunsAuthLogout_ThenStatus()
+        {
+            var launcher = new FakeLauncher(p => Task.Run(() =>
+            {
+                if (p.Spec.Arguments.Contains("status"))
+                {
+                    p.WriteLine("{\"loggedIn\":false,\"authMethod\":\"none\"}");
+                    p.Exit(1);
+                }
+                else
+                {
+                    p.Exit(0);
+                }
+            }));
+            var service = new ClaudeAccountService(new FixedInstallation(new ClaudeVersion(2, 1, 340)), launcher, Options());
+
+            AccountActionResult result = await service.LogoutAsync(CancellationToken.None);
+
+            Assert.True(result.Succeeded);
+            Assert.Equal(AgentTexts.LogoutDone, result.Message);
+            Assert.Equal(AccountState.LoggedOut, result.Status.State);
+            Assert.Equal(new[] { "auth", "logout" }, launcher.Started[0].Spec.Arguments);
+            Assert.False(launcher.Started[0].Spec.Interactive);
+        }
+
+        [Fact]
+        public async Task Logout_Failure_ReportsExitCode()
+        {
+            var launcher = new FakeLauncher(p => Task.Run(() => p.Exit(p.Spec.Arguments.Contains("logout") ? 2 : 0)));
+            var service = new ClaudeAccountService(new FixedInstallation(new ClaudeVersion(2, 1, 340)), launcher, Options());
+
+            AccountActionResult result = await service.LogoutAsync(CancellationToken.None);
+
+            Assert.False(result.Succeeded);
+            Assert.Equal(AgentTexts.LogoutFailed(2), result.Message);
+        }
+    }
+
+    public sealed class ClaudeInstallationProviderTests
+    {
+        private static ClaudeCodeOptions Options() => new ClaudeCodeOptions { CommandTimeout = TimeSpan.FromSeconds(5) };
+
+        private static FakeLauncher VersionLauncher(string output) => new FakeLauncher(p => Task.Run(() =>
+        {
+            p.WriteLine(output);
+            p.Exit(0);
+        }));
+
+        [Fact]
+        public async Task Detects_AndCaches_UntilRefresh()
+        {
+            FakeLauncher launcher = VersionLauncher("2.1.340 (Claude Code)");
+            var provider = new ClaudeInstallationProvider(() => new ClaudeProgram("claude.exe"), launcher, Options());
+
+            ClaudeInstallation first = await provider.GetAsync(false, CancellationToken.None);
+            ClaudeInstallation second = await provider.GetAsync(false, CancellationToken.None);
+            await provider.GetAsync(true, CancellationToken.None);
+
+            Assert.Same(first, second);
+            Assert.Equal(new ClaudeVersion(2, 1, 340), first.Version);
+            Assert.Equal(ClaudeVersionCheck.Verified, first.Check);
+            Assert.Equal(2, launcher.Started.Count);
+            Assert.Equal(new[] { "--version" }, launcher.Last.Spec.Arguments);
+        }
+
+        [Fact]
+        public async Task NotFound_IsNotInstalled_AndNotCached()
+        {
+            ClaudeProgram? program = null;
+            FakeLauncher launcher = VersionLauncher("2.1.340 (Claude Code)");
+            var provider = new ClaudeInstallationProvider(() => program, launcher, Options());
+
+            var error = await Assert.ThrowsAsync<ChatBackendException>(() => provider.GetAsync(false, CancellationToken.None));
+            Assert.Equal(AgentTexts.NotInstalled, error.Message);
+
+            program = new ClaudeProgram("claude.exe");
+            Assert.Equal(new ClaudeVersion(2, 1, 340), (await provider.GetAsync(false, CancellationToken.None)).Version);
+        }
+
+        [Fact]
+        public async Task TooOld_AndUnrecognized_AreReported()
+        {
+            var old = new ClaudeInstallationProvider(() => new ClaudeProgram("claude.exe"), VersionLauncher("2.0.9 (Claude Code)"), Options());
+            var tooOld = await Assert.ThrowsAsync<ChatBackendException>(() => old.GetAsync(false, CancellationToken.None));
+            Assert.Equal(AgentTexts.VersionTooOld(new ClaudeVersion(2, 0, 9), ClaudeCodeLimits.MinimumVersion), tooOld.Message);
+
+            var other = new ClaudeInstallationProvider(() => new ClaudeProgram(@"C:\x\claude.exe"), VersionLauncher("Claude 0.10.1"), Options());
+            var unrecognized = await Assert.ThrowsAsync<ChatBackendException>(() => other.GetAsync(false, CancellationToken.None));
+            Assert.Equal(AgentTexts.VersionUnrecognized(@"C:\x\claude.exe"), unrecognized.Message);
+        }
+
+        [Fact]
+        public async Task Hanging_VersionCommand_TimesOut()
+        {
+            var options = new ClaudeCodeOptions { CommandTimeout = TimeSpan.FromMilliseconds(200) };
+            var launcher = new FakeLauncher(p => { });
+            var provider = new ClaudeInstallationProvider(() => new ClaudeProgram("claude.exe"), launcher, options);
+
+            var error = await Assert.ThrowsAsync<ChatBackendException>(() => provider.GetAsync(false, CancellationToken.None));
+            Assert.StartsWith("Không chạy được Claude Code", error.Message);
+            Assert.True(launcher.Last.KillCount >= 1);
+        }
+
+        [Fact]
+        public async Task StartError_IsCannotRun()
+        {
+            var launcher = new FakeLauncher(p => { }) { StartError = new FileNotFoundException("file missing") };
+            var provider = new ClaudeInstallationProvider(() => new ClaudeProgram("claude.exe"), launcher, Options());
+            var error = await Assert.ThrowsAsync<ChatBackendException>(() => provider.GetAsync(false, CancellationToken.None));
+            Assert.Equal(AgentTexts.CannotRun("file missing"), error.Message);
+        }
+    }
+
+    public sealed class ClaudeWorkspaceTests
+    {
+        [Fact]
+        public void Prepare_CreatesEmptyWorkDir_AndRulesFile_OnlyRewritingWhenChanged()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var workspace = new ClaudeWorkspace(temp.Path);
+                workspace.Prepare();
+
+                Assert.True(Directory.Exists(workspace.WorkDirectory));
+                Assert.Empty(Directory.GetFileSystemEntries(workspace.WorkDirectory));
+                Assert.Equal(RevitRules.Text, File.ReadAllText(workspace.RulesFile));
+
+                File.WriteAllText(workspace.RulesFile, "sửa tay");
+                workspace.Prepare();
+                Assert.Equal(RevitRules.Text, File.ReadAllText(workspace.RulesFile));
+                Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(workspace.RulesFile)!, "*.tmp"));
+
+                DateTime written = File.GetLastWriteTimeUtc(workspace.RulesFile);
+                workspace.Prepare();
+                Assert.Equal(written, File.GetLastWriteTimeUtc(workspace.RulesFile));
+            }
+        }
+
+        [Fact]
+        public void Prepare_ReportsDiskProblem_InVietnamese()
+        {
+            using (var temp = new TempDirectory())
+            {
+                string blocker = Path.Combine(temp.Path, "file-not-dir");
+                File.WriteAllText(blocker, "x");
+                var workspace = new ClaudeWorkspace(blocker);
+
+                var error = Assert.Throws<ChatBackendException>(() => workspace.Prepare());
+                Assert.StartsWith("Không tạo được thư mục làm việc", error.Message);
+            }
+        }
+
+        [Fact]
+        public void Rules_CoverThePlannedPoints()
+        {
+            Assert.Contains("millimetres (mm)", RevitRules.Text);
+            Assert.Contains("list the levels", RevitRules.Text);
+            Assert.Contains("wall types", RevitRules.Text);
+            Assert.Contains("summary", RevitRules.Text);
+            Assert.Contains("same language the user writes in", RevitRules.Text);
+            Assert.Contains("mcp__aichatrevit__", RevitRules.Text);
+        }
+
+        [Fact]
+        public void ForCurrentUser_IsUnderLocalAppData()
+        {
+            var workspace = ClaudeWorkspace.ForCurrentUser();
+            Assert.EndsWith(Path.Combine("AIchatREVIT", "claude-work"), workspace.WorkDirectory);
+        }
+    }
+
+    public sealed class TextBatcherTests
+    {
+        [Fact]
+        public void FirstPieceGoesImmediately_RestIsBatched_InOrder()
+        {
+            var flushed = new System.Collections.Generic.List<string>();
+            using (var batcher = new TextBatcher(t => { lock (flushed) { flushed.Add(t); } }, TimeSpan.FromSeconds(10)))
+            {
+                batcher.Add("a");
+                batcher.Add("b");
+                batcher.Add("c");
+                lock (flushed)
+                {
+                    Assert.Equal(new[] { "a" }, flushed);
+                }
+            }
+
+            Assert.Equal(new[] { "a", "bc" }, flushed);
+        }
+
+        [Fact]
+        public void TimerFlushes_WithoutMoreInput()
+        {
+            var done = new ManualResetEventSlim();
+            var flushed = new System.Collections.Generic.List<string>();
+            using (var batcher = new TextBatcher(
+                t =>
+                {
+                    lock (flushed)
+                    {
+                        flushed.Add(t);
+                        if (flushed.Count == 2)
+                        {
+                            done.Set();
+                        }
+                    }
+                },
+                TimeSpan.FromMilliseconds(50)))
+            {
+                batcher.Add("x");
+                batcher.Add("y");
+                Assert.True(done.Wait(TimeSpan.FromSeconds(5)));
+            }
+
+            Assert.Equal(new[] { "x", "y" }, flushed);
+        }
+
+        [Fact]
+        public void Discard_DropsPending_AndIgnoresLaterText()
+        {
+            var flushed = new System.Collections.Generic.List<string>();
+            var batcher = new TextBatcher(t => flushed.Add(t), TimeSpan.FromSeconds(10));
+            batcher.Add("a");
+            batcher.Add("b");
+            batcher.Discard();
+            batcher.Add("c");
+            batcher.Flush();
+            batcher.Dispose();
+            Assert.Equal(new[] { "a" }, flushed);
+        }
+    }
+}

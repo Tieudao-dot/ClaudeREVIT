@@ -23,6 +23,9 @@
     <ProjectReference Include="..\..\src\AIchatREVIT.Agent\AIchatREVIT.Agent.csproj" />
     <ProjectReference Include="..\..\src\AIchatREVIT.Mcp\AIchatREVIT.Mcp.csproj" />
     <ProjectReference Include="..\..\src\AIchatREVIT.Chat.Core\AIchatREVIT.Chat.Core.csproj" />
+    <ProjectReference Include="..\..\src\AIchatREVIT.Json\AIchatREVIT.Json.csproj" />
+    <!-- Chương trình giả làm claude.exe: chỉ cần build trước (test chạy nó từ thư mục bin của nó), không tham chiếu mã. -->
+    <ProjectReference Include="..\AIchatREVIT.FakeClaude\AIchatREVIT.FakeClaude.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
 
   <ItemGroup>

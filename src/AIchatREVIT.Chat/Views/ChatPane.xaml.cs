@@ -23,6 +23,7 @@ namespace AIchatREVIT.Chat.Views
             InitializeComponent();
             _theme = ThemeResources.Attach(this, themeState);
             DataContext = viewModel;
+            Loaded += OnLoaded;
         }
 
         public ChatViewModel ViewModel { get; }
@@ -35,8 +36,15 @@ namespace AIchatREVIT.Chat.Views
             }
 
             _disposed = true;
+            Loaded -= OnLoaded;
             _theme.Dispose();
             ViewModel.Dispose();
+        }
+
+        private void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            // Khung chat hiện lên lần đầu: kiểm Claude Code và tài khoản (không làm lúc Revit khởi động cho nhanh).
+            ViewModel.EnsureAccountChecked();
         }
 
         private void OnInputPreviewKeyDown(object sender, KeyEventArgs e)

@@ -27,7 +27,9 @@ namespace AIchatREVIT.Tests
         [InlineData("src", "AIchatREVIT.Agent", "AIchatREVIT.Agent.csproj")]
         [InlineData("src", "AIchatREVIT.Mcp", "AIchatREVIT.Mcp.csproj")]
         [InlineData("src", "AIchatREVIT.Tools", "AIchatREVIT.Tools.csproj")]
+        [InlineData("src", "AIchatREVIT.Json", "AIchatREVIT.Json.csproj")]
         [InlineData("tests", "AIchatREVIT.Tests", "AIchatREVIT.Tests.csproj")]
+        [InlineData("tests", "AIchatREVIT.FakeClaude", "AIchatREVIT.FakeClaude.csproj")]
         public void Project_Exists(string folder, string project, string file)
         {
             Assert.True(File.Exists(RepoLayout.PathOf(folder, project, file)), folder + "/" + project + "/" + file);

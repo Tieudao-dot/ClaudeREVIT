@@ -41,6 +41,31 @@ namespace AIchatREVIT.Chat
         public const string SkillsToolTip = "Danh sách skill vẽ (sắp có).";
         public const string SkillsPlaceholder = "Skill vẽ sẽ có ở bản sau: tại đây bạn xem danh sách skill, thêm skill có sẵn hoặc tạo skill mới để Claude vẽ theo.";
 
+        // Dòng tài khoản (giai đoạn 2). Chữ trạng thái tài khoản do phần nối Claude Code gửi lên (AgentTexts).
+        public const string Login = "Đăng nhập";
+        public const string LoginToolTip = "Mở cửa sổ đăng nhập của Claude Code. Cần tài khoản Claude trả phí (Pro, Max…).";
+        public const string Logout = "Đăng xuất";
+        public const string LogoutToolTip = "Đăng xuất Claude Code trên máy này.";
+        public const string RefreshAccount = "Kiểm lại";
+        public const string RefreshAccountToolTip = "Tìm lại Claude Code trên máy và kiểm lại trạng thái đăng nhập.";
+
+        public const string LogoutConfirmTitle = "Đăng xuất Claude Code";
+        public const string LogoutConfirmMessage =
+            "AIchatREVIT dùng chung đăng nhập với Claude Code trên máy này. Đăng xuất ở đây là đăng xuất Claude Code trên cả máy, "
+            + "kể cả khi bạn dùng Claude Code ngoài Revit. Muốn dùng lại, bạn phải đăng nhập lại.\n\nBạn vẫn muốn đăng xuất?";
+        public const string LogoutConfirmButton = "Đăng xuất";
+        public const string CancelButton = "Huỷ";
+
+        public static string StatusReadyWith(string summary) => string.IsNullOrEmpty(summary) ? StatusReady : StatusReady + " · " + summary;
+
+        // Cửa sổ Giới thiệu.
+        public const string AboutDescription =
+            "AIchatREVIT là khung chat trong Revit (nút Chat trên ribbon). Mỗi tin nhắn, AIchatREVIT chạy Claude Code đã cài trên máy này "
+            + "để trả lời; bạn tự đăng nhập Claude Code bằng tài khoản Claude của mình. Bản này mới trả lời bằng chữ, chưa có lệnh vẽ trong Revit. "
+            + "Ô dưới đây là thông tin để kiểm add-in đã nạp đúng đời Revit.";
+        public const string AboutCopy = "Chép thông tin";
+        public const string AboutClose = "Đóng";
+
         public const string PaneLoadFailed = "Khung chat không mở được. Hãy chụp màn hình này gửi người hỗ trợ.";
     }
 }

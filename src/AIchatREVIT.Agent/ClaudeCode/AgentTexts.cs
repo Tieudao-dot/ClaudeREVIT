@@ -1,0 +1,180 @@
+using System;
+using System.Globalization;
+
+namespace AIchatREVIT.Agent
+{
+    /// <summary>
+    /// Mọi chữ tiếng Việt mà phần nối Claude Code gửi lên khung chat (thông báo lỗi, dòng trạng thái, dòng tài khoản).
+    /// Sửa lời văn ở đây. Chữ của chính khung chat nằm ở AIchatREVIT.Chat.Core/ChatTexts.cs.
+    /// Không dùng tên hay logo của Anthropic / Claude Code làm tên sản phẩm: chỉ mô tả "AIchatREVIT chạy Claude Code".
+    /// </summary>
+    public static class AgentTexts
+    {
+        public const string ModeDescription = "AIchatREVIT chạy Claude Code đã cài trên máy này; bạn tự đăng nhập bằng tài khoản Claude của mình";
+
+        public const string InstallHint =
+            "Cài Claude Code bằng trình cài chính thức của Anthropic: mở PowerShell rồi chạy `irm https://claude.ai/install.ps1 | iex` "
+            + "(hướng dẫn đầy đủ: https://code.claude.com/docs/en/setup). Cài xong, bấm **Kiểm lại** ở trên khung chat.";
+
+        public const string UpdateHint = "Mở PowerShell rồi chạy `claude update`, xong bấm **Kiểm lại** ở trên khung chat.";
+
+        // Dòng trạng thái trong lúc chạy.
+        public const string StatusStarting = "Đang mở Claude Code…";
+        public const string StatusWaiting = "Đang chờ Claude trả lời…";
+        public const string StatusAnswering = "Đang trả lời…";
+
+        public static string StatusUsingTool(string toolName) => "Claude đang dùng lệnh " + toolName + "…";
+
+        public static string StatusRetrying(int attempt, int maxRetries) =>
+            "Chưa nối được máy chủ Claude, đang thử lại (lần " + N(attempt) + (maxRetries > 0 ? "/" + N(maxRetries) : string.Empty) + ")…";
+
+        // Tin hệ thống trong lúc chạy.
+        public const string NoticeRetrying =
+            "Claude Code chưa nối được máy chủ Claude (mạng chậm, mất mạng hoặc máy chủ bận) và đang tự thử lại. Bấm Dừng nếu không muốn chờ.";
+
+        public static string NoticeStillWaiting(TimeSpan waited) =>
+            "Claude Code đã " + N((int)Math.Round(waited.TotalMinutes < 1 ? 1 : waited.TotalMinutes)) + " phút chưa gửi gì thêm. Có thể Claude đang nghĩ lâu; bấm Dừng nếu không muốn chờ.";
+
+        public static string NoticeVersionNewer(ClaudeVersion installed, ClaudeVersion verified) =>
+            "Claude Code trên máy là bản " + installed + ", mới hơn bản AIchatREVIT đã đối chiếu (" + verified + "). Bản mới có thể đổi cách "
+            + "chạy nền; nếu khung chat báo lỗi đăng nhập hoặc trả lời lạ, hãy báo người hỗ trợ.";
+
+        public static string NoticeMcpNotConnected(string status) =>
+            "Claude Code chưa nối được với Revit (trạng thái: " + status + "). Claude vẫn trả lời được nhưng chưa thao tác được mô hình.";
+
+        public const string NoticeMcpMissing = "Claude Code không nạp kết nối với Revit. Claude vẫn trả lời được nhưng chưa thao tác được mô hình.";
+
+        public static string Completed(TimeSpan duration, double? costUsd)
+        {
+            string text = "xong sau " + Seconds(duration);
+            if (costUsd.HasValue && costUsd.Value > 0)
+            {
+                text += ", Claude Code ước tính " + costUsd.Value.ToString("0.0000", CultureInfo.InvariantCulture).Replace('.', ',') + " USD theo giá API";
+            }
+
+            return text;
+        }
+
+        // Lỗi (hiện sau chữ "Lỗi: " của khung chat).
+        public const string NotInstalled = "Chưa tìm thấy Claude Code trên máy này. AIchatREVIT cần Claude Code để trả lời. " + InstallHint;
+
+        public static string VersionTooOld(ClaudeVersion installed, ClaudeVersion minimum) =>
+            "Claude Code trên máy là bản " + installed + ", cũ hơn bản tối thiểu AIchatREVIT cần (" + minimum + "). " + UpdateHint;
+
+        public static string VersionUnrecognized(string path) =>
+            "Chương trình tìm thấy ở " + path + " không trả lời như Claude Code (có thể là ứng dụng khác trùng tên, hoặc bản cài bị hỏng). "
+            + "Cài lại Claude Code: " + InstallHint;
+
+        public static string CannotRun(string detail) =>
+            "Không chạy được Claude Code (" + detail + "). Thử cài lại Claude Code; nếu vẫn lỗi, chụp màn hình gửi người hỗ trợ.";
+
+        public const string NotLoggedIn = "Claude Code chưa đăng nhập, hoặc phiên đăng nhập đã hết hạn. Bấm **Đăng nhập** ở trên khung chat rồi gửi lại câu hỏi.";
+
+        public const string NotLoggedInMaybeNewVersion =
+            " Nếu bạn đã đăng nhập mà vẫn gặp lỗi này: bản Claude Code trên máy mới hơn bản AIchatREVIT đã đối chiếu và có thể đã đổi cách "
+            + "chạy nền (không dùng đăng nhập bằng gói nữa). Hãy báo người hỗ trợ.";
+
+        public const string AccountBlocked =
+            "Tài khoản Claude đang bị tạm khoá, hoặc tổ chức của tài khoản không cho dùng Claude Code. Đăng nhập tài khoản khác, hoặc hỏi quản trị của tổ chức.";
+
+        public static string UsageLimit(DateTimeOffset? resetsAt)
+        {
+            string text = "Đã hết hạn mức sử dụng của gói Claude trong lúc này.";
+            if (resetsAt.HasValue)
+            {
+                DateTime local = resetsAt.Value.ToLocalTime().DateTime;
+                text += " Hạn mức làm mới lúc " + local.ToString("HH:mm 'ngày' dd/MM/yyyy", CultureInfo.InvariantCulture) + ".";
+            }
+
+            return text + " Chờ hạn mức làm mới, hoặc nâng gói / mua thêm lượt dùng trên trang tài khoản Claude, rồi gửi lại câu hỏi.";
+        }
+
+        public const string OutOfCredits =
+            "Tài khoản Claude hết tín dụng hoặc có vấn đề thanh toán. Kiểm tra trang thanh toán của tài khoản Claude rồi gửi lại câu hỏi.";
+
+        public const string ServerBusy = "Máy chủ Claude đang quá tải hoặc gặp lỗi. Chờ vài phút rồi gửi lại câu hỏi.";
+
+        public const string Network =
+            "Không nối được máy chủ Claude. Kiểm tra mạng Internet (và proxy hay tường lửa của công ty nếu có) rồi gửi lại câu hỏi.";
+
+        public const string ModelUnavailable = "Mô hình Claude mà Claude Code chọn hiện không dùng được với tài khoản này. Thử lại sau, hoặc báo người hỗ trợ.";
+
+        public const string AnswerTooLong = "Câu trả lời dài quá mức Claude cho phép nên bị cắt. Hãy hỏi gọn hơn hoặc chia nhỏ yêu cầu.";
+
+        public static string StartupTimeout(TimeSpan waited) =>
+            "Claude Code không khởi động được sau " + Seconds(waited) + ". Thử gửi lại; nếu vẫn lỗi, khởi động lại máy hoặc cài lại Claude Code.";
+
+        public static string AbnormalExit(int exitCode, string? detail) =>
+            "Claude Code dừng bất thường (mã thoát " + exitCode.ToString(CultureInfo.InvariantCulture) + ")"
+            + (string.IsNullOrEmpty(detail) ? "." : ": " + detail) + " Thử gửi lại câu hỏi; nếu vẫn lỗi, chụp màn hình gửi người hỗ trợ.";
+
+        public const string NoResult = "Claude Code dừng mà không gửi câu trả lời. Thử gửi lại câu hỏi; nếu vẫn lỗi, chụp màn hình gửi người hỗ trợ.";
+
+        public const string ResumeFailed =
+            " Không mở lại được cuộc trò chuyện trước nên AIchatREVIT đã bắt đầu cuộc trò chuyện mới: gửi lại câu hỏi (Claude không nhớ các tin trước).";
+
+        public static string UnsupportedOption(ClaudeVersion? installed) =>
+            "Claude Code trên máy" + (installed.HasValue ? " (bản " + installed.Value + ")" : string.Empty)
+            + " không nhận một tuỳ chọn mà AIchatREVIT dùng. " + UpdateHint + " Nếu vẫn lỗi, báo người hỗ trợ.";
+
+        public const string ConfigFileInvalid =
+            "File cấu hình của Claude Code trên máy (.claude.json trong thư mục người dùng) bị hỏng. Mở PowerShell, chạy `claude` để Claude Code chỉ cách sửa, rồi gửi lại câu hỏi.";
+
+        public const string CliTooOldForAnthropic = "Anthropic yêu cầu cập nhật Claude Code trên máy này. " + UpdateHint;
+
+        public static string OrganizationPolicy(string reason) =>
+            "Cài đặt quản lý của tổ chức không cho Claude Code chạy lúc này (lý do: " + reason + "). Hỏi quản trị máy hoặc của tổ chức.";
+
+        public static string WorkspaceFailed(string detail) =>
+            "Không tạo được thư mục làm việc của AIchatREVIT (" + detail + "). Kiểm tra ổ đĩa còn chỗ trống rồi thử lại.";
+
+        public static string PromptTooLong(int length, int max) =>
+            "Câu hỏi dài " + N(length) + " ký tự, quá giới hạn " + N(max) + " ký tự. Hãy rút gọn hoặc chia thành nhiều câu.";
+
+        public static string Failed(string detail) =>
+            "Claude Code báo lỗi: " + detail + " Thử gửi lại câu hỏi; nếu vẫn lỗi, chụp màn hình gửi người hỗ trợ.";
+
+        // Dòng tài khoản ở trên khung chat.
+        public const string AccountChecking = "Đang kiểm Claude Code và tài khoản…";
+        public const string AccountNotInstalled = "Chưa cài Claude Code trên máy";
+        public const string AccountLoggedOut = "Chưa đăng nhập Claude Code";
+        public const string AccountLoginWaiting = "Đang chờ đăng nhập trong cửa sổ lệnh…";
+        public const string AccountLoggingOut = "Đang đăng xuất…";
+        public const string AccountUnknown = "Không đọc được trạng thái tài khoản";
+
+        public const string MethodClaudeAi = "Đã đăng nhập bằng tài khoản Claude (gói Pro, Max, Team…)";
+        public const string MethodApiKey = "Đang dùng API key (trả theo lượng dùng)";
+        public const string MethodApiKeyHelper = "Đang dùng API key do cấu hình apiKeyHelper cấp";
+        public const string MethodOAuthToken = "Đang dùng mã đăng nhập dài hạn (biến môi trường)";
+        public const string MethodThirdParty = "Đang dùng Claude qua nhà cung cấp đám mây (Bedrock, Vertex, Foundry…)";
+
+        public static string MethodOther(string method) => "Đã đăng nhập (cách đăng nhập: " + method + ")";
+
+        public static string WithVersion(string text, ClaudeVersion? version) =>
+            version.HasValue ? text + " · Claude Code " + version.Value : text;
+
+        public const string LoginStarted =
+            "Một cửa sổ lệnh màu đen của Claude Code sẽ mở ra và trình duyệt sẽ mở trang đăng nhập Claude. Đăng nhập trên trình duyệt; nếu trang "
+            + "hiện một mã, dán mã đó vào cửa sổ lệnh rồi bấm Enter. Đăng nhập xong, cửa sổ lệnh tự đóng (hoặc bấm Enter để đóng).";
+
+        public const string LoginDone = "Đăng nhập Claude Code xong.";
+        public const string LoginNotDone = "Chưa đăng nhập được: cửa sổ đăng nhập đã đóng mà Claude Code vẫn chưa đăng nhập. Bấm **Đăng nhập** để thử lại.";
+        public const string LogoutDone = "Đã đăng xuất Claude Code trên máy này.";
+
+        public static string LogoutFailed(int exitCode) =>
+            "Lệnh đăng xuất của Claude Code báo lỗi (mã thoát " + exitCode.ToString(CultureInfo.InvariantCulture) + "). Bấm **Kiểm lại** để xem trạng thái.";
+
+        public static string CommandTimedOut(string command, TimeSpan waited) =>
+            "Lệnh " + command + " của Claude Code không trả lời sau " + Seconds(waited) + ".";
+
+        private static string N(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+        private static string Seconds(TimeSpan duration)
+        {
+            double seconds = duration.TotalSeconds;
+            return seconds < 10
+                ? seconds.ToString("0.0", CultureInfo.InvariantCulture).Replace('.', ',') + " giây"
+                : Math.Round(seconds).ToString("0", CultureInfo.InvariantCulture) + " giây";
+        }
+    }
+}

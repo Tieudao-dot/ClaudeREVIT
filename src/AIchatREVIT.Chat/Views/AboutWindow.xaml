@@ -5,6 +5,7 @@
 <Window x:Class="AIchatREVIT.Chat.Views.AboutWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core"
         Title="AIchatREVIT"
         Width="{DynamicResource CR.DialogWidth}"
         SizeToContent="Height"
@@ -25,7 +26,7 @@
         <TextBlock Margin="{DynamicResource CR.DialogParagraphMargin}"
                    TextWrapping="Wrap"
                    Foreground="{DynamicResource CR.TextSecondary}"
-                   Text="Bản giai đoạn 1: có khung chat (nút Chat trên ribbon), trả lời giả, chưa nối Claude. Cửa sổ này hiện thông tin để kiểm add-in đã nạp đúng đời Revit." />
+                   Text="{x:Static chat:ChatTexts.AboutDescription}" />
         <TextBox x:Name="DetailsBox"
                  IsReadOnly="True"
                  TextWrapping="Wrap"
@@ -34,8 +35,8 @@
                  MinHeight="{DynamicResource CR.DialogDetailsMinHeight}"
                  VerticalScrollBarVisibility="Auto" />
         <StackPanel Margin="{DynamicResource CR.DialogButtonsMargin}" HorizontalAlignment="Right" Orientation="Horizontal">
-            <Button Content="Chép thông tin" Click="OnCopyClick" />
-            <Button Margin="{DynamicResource CR.ControlGap}" Content="Đóng" IsDefault="True" IsCancel="True" Click="OnCloseClick" />
+            <Button Content="{x:Static chat:ChatTexts.AboutCopy}" Click="OnCopyClick" />
+            <Button Margin="{DynamicResource CR.ControlGap}" Content="{x:Static chat:ChatTexts.AboutClose}" IsDefault="True" IsCancel="True" Click="OnCloseClick" />
         </StackPanel>
     </StackPanel>
 </Window>

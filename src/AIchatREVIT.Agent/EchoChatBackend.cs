@@ -6,7 +6,8 @@ using System.Threading.Tasks;
 namespace AIchatREVIT.Agent
 {
     /// <summary>
-    /// Bên trả lời giả của giai đoạn 1: lặp lại đúng câu người dùng gõ, hiện dần từng chữ, có độ trễ để thử nút Dừng.
+    /// Bên trả lời giả của giai đoạn 1 (từ giai đoạn 2 chỉ dùng cho test): lặp lại đúng câu người dùng gõ, hiện dần từng
+    /// chữ, có độ trễ để thử nút Dừng.
     /// Giai đoạn 2 thay bằng lớp chạy Claude Code.
     /// </summary>
     public sealed class EchoChatBackend : IChatBackend

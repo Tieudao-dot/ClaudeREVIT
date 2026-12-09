@@ -1,0 +1,252 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using System.Threading;
+
+namespace AIchatREVIT.FakeClaude
+{
+    /// <summary>
+    /// Giả làm claude.exe cho test. Cách gọi: <c>FakeClaude --scenario &lt;file&gt; &lt;tham số như claude&gt;</c>.
+    /// File kịch bản, mỗi dòng một việc:
+    /// <list type="bullet">
+    /// <item>dòng bắt đầu bằng <c>{</c>: in nguyên dòng ra stdout (một dòng của luồng stream-json);</item>
+    /// <item><c>@version-output &lt;chữ&gt;</c>, <c>@auth-output &lt;json&gt;</c>, <c>@auth-exit &lt;mã&gt;</c>,
+    /// <c>@logout-exit &lt;mã&gt;</c>: trả lời cho <c>--version</c>, <c>auth status</c>, <c>auth logout</c>;</item>
+    /// <item><c>@echo-args</c>, <c>@echo-stdin</c>, <c>@echo-env &lt;tên&gt;</c>, <c>@echo-cwd</c>: in một tin assistant chứa
+    /// tham số (mảng JSON), nội dung stdin, giá trị biến môi trường (hoặc &lt;unset&gt;), thư mục làm việc;</item>
+    /// <item><c>@sleep &lt;ms&gt;</c>, <c>@stderr &lt;chữ&gt;</c>, <c>@exit &lt;mã&gt;</c>;</item>
+    /// <item><c>@spawn-child &lt;ms&gt; &lt;file&gt;</c>: chạy một tiến trình con ngủ &lt;ms&gt; (kế thừa stdout), ghi PID của
+    /// nó và của chính mình vào &lt;file&gt;;</item>
+    /// <item><c>@raw-hex &lt;hex&gt;</c>: in các byte thô (không thêm xuống dòng).</item>
+    /// </list>
+    /// </summary>
+    internal static class Program
+    {
+        private static Stream? _stdout;
+
+        private static int Main(string[] argv)
+        {
+            var args = new List<string>(argv);
+            string? scenarioPath = null;
+            if (args.Count >= 2 && args[0] == "--scenario")
+            {
+                scenarioPath = args[1];
+                args.RemoveRange(0, 2);
+            }
+
+            if (args.Count >= 2 && args[0] == "--sleep-child")
+            {
+                Thread.Sleep(int.Parse(args[1], CultureInfo.InvariantCulture));
+                return 0;
+            }
+
+            string[] scenario = scenarioPath != null ? File.ReadAllLines(scenarioPath, new UTF8Encoding(false)) : new string[0];
+            _stdout = Console.OpenStandardOutput();
+
+            if (args.Contains("--version") || args.Contains("-v"))
+            {
+                WriteLine(Directive(scenario, "@version-output") ?? "2.1.340 (Claude Code)");
+                return 0;
+            }
+
+            if (args.Count >= 2 && args[0] == "auth")
+            {
+                switch (args[1])
+                {
+                    case "status":
+                        // Địa chỉ email giả ghép lúc chạy (không để nguyên dạng email trong mã nguồn): test kiểm nó không lọt ra khung chat.
+                        string fakeEmail = "someone" + "@" + "example.com";
+                        WriteLine(Directive(scenario, "@auth-output") ?? "{\"loggedIn\":true,\"authMethod\":\"claude.ai\",\"email\":\"" + fakeEmail + "\"}");
+                        return ParseInt(Directive(scenario, "@auth-exit"), 0);
+                    case "logout":
+                        return ParseInt(Directive(scenario, "@logout-exit"), 0);
+                    default:
+                        return ParseInt(Directive(scenario, "@login-exit"), 0);
+                }
+            }
+
+            string stdin = string.Empty;
+            if (args.Contains("-p"))
+            {
+                using (Stream input = Console.OpenStandardInput())
+                using (var buffer = new MemoryStream())
+                {
+                    input.CopyTo(buffer);
+                    stdin = new UTF8Encoding(false).GetString(buffer.ToArray());
+                }
+            }
+
+            foreach (string raw in scenario)
+            {
+                string line = raw.TrimEnd('\r');
+                if (line.StartsWith("{", StringComparison.Ordinal))
+                {
+                    WriteLine(line);
+                    continue;
+                }
+
+                string command = line;
+                string rest = string.Empty;
+                int space = line.IndexOf(' ');
+                if (space > 0)
+                {
+                    command = line.Substring(0, space);
+                    rest = line.Substring(space + 1);
+                }
+
+                switch (command)
+                {
+                    case "@echo-args":
+                        Assistant(JsonArray(args));
+                        break;
+                    case "@echo-stdin":
+                        Assistant(stdin);
+                        break;
+                    case "@echo-env":
+                        Assistant(Environment.GetEnvironmentVariable(rest) ?? "<unset>");
+                        break;
+                    case "@echo-cwd":
+                        Assistant(Directory.GetCurrentDirectory());
+                        break;
+                    case "@sleep":
+                        Thread.Sleep(int.Parse(rest, CultureInfo.InvariantCulture));
+                        break;
+                    case "@stderr":
+                        byte[] error = new UTF8Encoding(false).GetBytes(rest + "\n");
+                        using (Stream stderr = Console.OpenStandardError())
+                        {
+                            stderr.Write(error, 0, error.Length);
+                        }
+
+                        break;
+                    case "@exit":
+                        _stdout.Flush();
+                        return int.Parse(rest, CultureInfo.InvariantCulture);
+                    case "@spawn-child":
+                        string[] parts = rest.Split(' ');
+                        int childPid = SpawnChild(parts[0]);
+                        File.WriteAllText(parts[1], Process.GetCurrentProcess().Id.ToString(CultureInfo.InvariantCulture) + " " + childPid.ToString(CultureInfo.InvariantCulture));
+                        break;
+                    case "@raw-hex":
+                        byte[] bytes = new byte[rest.Length / 2];
+                        for (int i = 0; i < bytes.Length; i++)
+                        {
+                            bytes[i] = byte.Parse(rest.Substring(i * 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+                        }
+
+                        _stdout.Write(bytes, 0, bytes.Length);
+                        _stdout.Flush();
+                        break;
+                }
+            }
+
+            _stdout.Flush();
+            return 0;
+        }
+
+        private static int SpawnChild(string milliseconds)
+        {
+            string self = Assembly.GetExecutingAssembly().Location;
+            string host = Process.GetCurrentProcess().MainModule!.FileName!;
+            bool viaHost = !string.Equals(Path.GetFileNameWithoutExtension(host), "AIchatREVIT.FakeClaude", StringComparison.OrdinalIgnoreCase);
+            var info = new ProcessStartInfo(host)
+            {
+                Arguments = (viaHost ? "\"" + self + "\" " : string.Empty) + "--sleep-child " + milliseconds,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            };
+            using (Process child = Process.Start(info)!)
+            {
+                return child.Id;
+            }
+        }
+
+        private static string? Directive(string[] scenario, string name)
+        {
+            foreach (string line in scenario)
+            {
+                if (line.StartsWith(name + " ", StringComparison.Ordinal))
+                {
+                    return line.Substring(name.Length + 1).TrimEnd('\r');
+                }
+            }
+
+            return null;
+        }
+
+        private static int ParseInt(string? text, int fallback) =>
+            text != null && int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? value : fallback;
+
+        private static void Assistant(string text)
+        {
+            WriteLine("{\"type\":\"assistant\",\"message\":{\"id\":\"msg_echo_" + Guid.NewGuid().ToString("N") + "\",\"content\":[{\"type\":\"text\",\"text\":"
+                + Quote(text) + "}]},\"parent_tool_use_id\":null,\"session_id\":\"fake-session\"}");
+        }
+
+        private static void WriteLine(string line)
+        {
+            byte[] bytes = new UTF8Encoding(false).GetBytes(line + "\n");
+            _stdout!.Write(bytes, 0, bytes.Length);
+            _stdout.Flush();
+        }
+
+        private static string JsonArray(List<string> values)
+        {
+            var sb = new StringBuilder("[");
+            for (int i = 0; i < values.Count; i++)
+            {
+                if (i > 0)
+                {
+                    sb.Append(',');
+                }
+
+                sb.Append(Quote(values[i]));
+            }
+
+            return sb.Append(']').ToString();
+        }
+
+        private static string Quote(string value)
+        {
+            var sb = new StringBuilder("\"");
+            foreach (char c in value)
+            {
+                switch (c)
+                {
+                    case '"':
+                        sb.Append("\\\"");
+                        break;
+                    case '\\':
+                        sb.Append("\\\\");
+                        break;
+                    case '\n':
+                        sb.Append("\\n");
+                        break;
+                    case '\r':
+                        sb.Append("\\r");
+                        break;
+                    case '\t':
+                        sb.Append("\\t");
+                        break;
+                    default:
+                        if (c < 0x20)
+                        {
+                            sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                        }
+                        else
+                        {
+                            sb.Append(c);
+                        }
+
+                        break;
+                }
+            }
+
+            return sb.Append('"').ToString();
+        }
+    }
+}

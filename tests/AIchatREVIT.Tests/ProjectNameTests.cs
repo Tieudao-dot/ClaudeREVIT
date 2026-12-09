@@ -58,6 +58,8 @@ namespace AIchatREVIT.Tests
         {
             ("docs/checklist-gd1.md", "`" + OldName + ".addin`", "bước 0: gỡ file .addin của bản thử tên cũ trước khi chép bản mới (hai file cùng AddInId thì Revit báo trùng)"),
             ("docs/checklist-gd1.md", "`" + OldName + "`", "bước 0: gỡ thư mục dll của bản thử tên cũ"),
+            ("docs/checklist-gd2.md", "`" + OldName + ".addin`", "bước 0: gỡ file .addin của bản thử tên cũ trước khi chép bản mới (hai file cùng AddInId thì Revit báo trùng)"),
+            ("docs/checklist-gd2.md", "`" + OldName + "`", "bước 0: gỡ thư mục dll của bản thử tên cũ"),
         };
 
         private static readonly string[] SkippedDirectories = { ".git", "bin", "obj", "out", ".vs", ".idea", "TestResults", "node_modules", ".nuget" };
@@ -166,13 +168,15 @@ namespace AIchatREVIT.Tests
             Assert.Contains("src/" + NewName + ".Addin", section);
         }
 
-        [Fact]
-        public void ChecklistStillTellsToRemoveOldInstall()
+        [Theory]
+        [InlineData("checklist-gd1.md")]
+        [InlineData("checklist-gd2.md")]
+        public void ChecklistStillTellsToRemoveOldInstall(string checklist)
         {
             // Máy đã chép bản thử tên cũ: phải gỡ trước, nếu không Revit thấy hai file .addin cùng AddInId.
-            string text = File.ReadAllText(RepoLayout.PathOf("docs", "checklist-gd1.md"), Encoding.UTF8);
+            string text = File.ReadAllText(RepoLayout.PathOf("docs", checklist), Encoding.UTF8);
             int step = text.IndexOf("## Bước 0. Gỡ bản tên cũ", StringComparison.Ordinal);
-            Assert.True(step >= 0, "checklist-gd1.md phải có bước gỡ bản tên cũ");
+            Assert.True(step >= 0, checklist + " phải có bước gỡ bản tên cũ");
             Assert.True(step < text.IndexOf("## Bước 1.", StringComparison.Ordinal), "bước gỡ bản tên cũ phải đứng đầu");
             Assert.Contains("`" + OldName + ".addin`", text);
         }

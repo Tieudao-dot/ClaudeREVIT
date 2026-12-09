@@ -1,0 +1,633 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using AIchatREVIT.Agent.Processes;
+
+namespace AIchatREVIT.Agent
+{
+    /// <summary>
+    /// Bên trả lời thật: mỗi tin nhắn chạy một lần <c>claude -p</c> ẩn cửa sổ (dòng lệnh ở <see cref="ClaudeCommandLine"/>),
+    /// ghi câu hỏi vào stdin, đọc luồng stream-json từ stdout và đẩy chữ, trạng thái, lỗi về khung chat.
+    /// </summary>
+    /// <remarks>
+    /// Cuộc trò chuyện: mã phiên (<c>session_id</c>) đọc từ luồng JSON được nhớ trong bộ nhớ và gửi lại bằng
+    /// <c>--resume</c> ở lượt sau; "Cuộc trò chuyện mới" xoá mã phiên. Mã phiên không lưu ra đĩa: mở lại Revit là cuộc trò
+    /// chuyện mới. Mọi đọc / ghi mã phiên đi qua một khoá và một số thế hệ, để lượt vừa bị Dừng kết thúc muộn không ghi đè
+    /// cuộc trò chuyện mới.
+    /// </remarks>
+    public sealed class ClaudeCodeBackend : IChatBackend
+    {
+        /// <summary>Dòng JSON dài nhất đọc được (số kỹ thuật); dòng dài hơn bị bỏ qua.</summary>
+        public const int MaxLineBytes = 16 * 1024 * 1024;
+
+        private readonly IClaudeInstallationProvider _installation;
+        private readonly IProcessLauncher _launcher;
+        private readonly ClaudeWorkspace _workspace;
+        private readonly ClaudeCodeOptions _options;
+        private readonly object _sessionGate = new object();
+        private string? _sessionId;
+        private long _generation;
+        private int _versionNoticeShown;
+
+        public ClaudeCodeBackend(IClaudeInstallationProvider installation, IProcessLauncher launcher, ClaudeWorkspace workspace, ClaudeCodeOptions options)
+        {
+            _installation = installation ?? throw new ArgumentNullException(nameof(installation));
+            _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
+            _workspace = workspace ?? throw new ArgumentNullException(nameof(workspace));
+            _options = options ?? throw new ArgumentNullException(nameof(options));
+        }
+
+        public string ModeDescription => AgentTexts.ModeDescription;
+
+        /// <summary>Mã phiên đang nhớ (null: lượt sau mở cuộc trò chuyện mới).</summary>
+        public string? CurrentSessionId
+        {
+            get
+            {
+                lock (_sessionGate)
+                {
+                    return _sessionId;
+                }
+            }
+        }
+
+        public void ResetConversation()
+        {
+            lock (_sessionGate)
+            {
+                _sessionId = null;
+                _generation++;
+            }
+        }
+
+        public async Task RunTurnAsync(ChatTurnRequest request, IChatTurnSink sink, CancellationToken cancellationToken)
+        {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            if (sink == null)
+            {
+                throw new ArgumentNullException(nameof(sink));
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (request.Text.Length > _options.MaxPromptLength)
+            {
+                throw new ChatBackendException(AgentTexts.PromptTooLong(request.Text.Length, _options.MaxPromptLength));
+            }
+
+            sink.ReportStatus(AgentTexts.StatusStarting);
+            ClaudeInstallation installation = await _installation.GetAsync(false, cancellationToken).ConfigureAwait(false);
+            if (installation.Check == ClaudeVersionCheck.NewerThanVerified && Interlocked.Exchange(ref _versionNoticeShown, 1) == 0)
+            {
+                sink.ReportNotice(AgentTexts.NoticeVersionNewer(installation.Version, ClaudeCodeLimits.VerifiedVersion));
+            }
+
+            _workspace.Prepare();
+            cancellationToken.ThrowIfCancellationRequested();
+
+            string? resume;
+            long generation;
+            lock (_sessionGate)
+            {
+                resume = _sessionId;
+                generation = _generation;
+            }
+
+            IReadOnlyList<string> arguments = ClaudeCommandLine.ForTurn(_workspace.RulesFile, _options.McpConfigPath, _options.McpServerName, resume);
+            var spec = new ProcessStartSpec(installation.Program.FileName, installation.Program.With(arguments))
+            {
+                WorkingDirectory = _workspace.WorkDirectory,
+                Environment = ClaudeCommandLine.ChildEnvironment(),
+                KillTreeOnClose = true,
+            };
+
+            IChildProcess process;
+            try
+            {
+                process = _launcher.Start(spec);
+            }
+            catch (Exception ex)
+            {
+                throw new ChatBackendException(AgentTexts.CannotRun(SensitiveText.Shorten(SensitiveText.Redact(ex.Message))), ex);
+            }
+
+            var run = new TurnRun(this, process, sink, generation, resume != null, installation.Version, cancellationToken);
+            await run.ExecuteAsync(request.Text).ConfigureAwait(false);
+        }
+
+        private void RememberSession(long generation, string sessionId)
+        {
+            lock (_sessionGate)
+            {
+                if (_generation == generation)
+                {
+                    _sessionId = sessionId;
+                }
+            }
+        }
+
+        private void ForgetSession(long generation)
+        {
+            lock (_sessionGate)
+            {
+                if (_generation == generation)
+                {
+                    _sessionId = null;
+                }
+            }
+        }
+
+        /// <summary>Một lượt đang chạy: đọc luồng JSON trên một luồng riêng, canh giờ trên luồng gọi.</summary>
+        private sealed class TurnRun
+        {
+            private readonly ClaudeCodeBackend _owner;
+            private readonly IChildProcess _process;
+            private readonly IChatTurnSink _sink;
+            private readonly long _generation;
+            private readonly CancellationToken _cancellation;
+            private readonly ClaudeCodeOptions _options;
+            private readonly object _gate = new object();
+            private readonly TurnFacts _facts;
+            private readonly Stopwatch _sinceActivity = new Stopwatch();
+            private readonly Stopwatch _sinceStart = new Stopwatch();
+            private readonly Stopwatch _sinceResult = new Stopwatch();
+            private readonly HashSet<string> _messagesWithDeltas = new HashSet<string>(StringComparer.Ordinal);
+            private readonly TextBatcher _batcher;
+            private string? _currentMessageId;
+            private string? _lastTextMessageId;
+            private bool _anyText;
+            private int _deltasSinceAssistant;
+            private bool _answeringReported;
+            private bool _retryNoticeShown;
+
+            public TurnRun(ClaudeCodeBackend owner, IChildProcess process, IChatTurnSink sink, long generation, bool usedResume, ClaudeVersion installedVersion, CancellationToken cancellation)
+            {
+                _owner = owner;
+                _process = process;
+                _sink = sink;
+                _generation = generation;
+                _cancellation = cancellation;
+                _options = owner._options;
+                _facts = new TurnFacts
+                {
+                    UsedResume = usedResume,
+                    InstalledVersion = installedVersion,
+                    StartupTimeout = _options.StartupTimeout,
+                };
+                _batcher = new TextBatcher(text => _sink.AppendText(text), _options.TextFlushInterval);
+            }
+
+            public async Task ExecuteAsync(string prompt)
+            {
+                bool disposeNow = true;
+                Task readerTask = Task.CompletedTask;
+                try
+                {
+                    // Bấm Dừng: hàm này chạy trên luồng giao diện, chỉ ra lệnh tắt rồi trả về ngay.
+                    using (_cancellation.Register(() => Task.Run(() => _process.KillTree())))
+                    {
+                        _sinceStart.Start();
+                        _sinceActivity.Start();
+                        WritePromptInBackground(prompt);
+                        Task<string> stderrTask = ProcessCapture.ReadTailAsync(_process.StandardError, 8192);
+                        readerTask = Task.Factory.StartNew(ReadLoop, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+                        _sink.ReportStatus(AgentTexts.StatusWaiting);
+
+                        await WatchAsync(readerTask).ConfigureAwait(false);
+                        if (_cancellation.IsCancellationRequested)
+                        {
+                            disposeNow = false;
+                            Abandon(readerTask);
+                            throw new OperationCanceledException(_cancellation);
+                        }
+
+                        if (readerTask.IsCompleted)
+                        {
+                            await readerTask.ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            // Đã tắt tiến trình (khởi động quá lâu, hoặc có kết quả mà không tự thoát) mà ống vẫn chưa đóng:
+                            // không chờ nữa, dọn khi luồng đọc tự xong.
+                            disposeNow = false;
+                            DisposeWhenDone(readerTask);
+                        }
+
+                        // Đã hết stdout: chờ tiến trình thoát (thường ngay lập tức).
+                        if (!await WaitAsync(_process.Exited, _options.ExitAfterResultGrace).ConfigureAwait(false))
+                        {
+                            _process.KillTree();
+                            await WaitAsync(_process.Exited, TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                        }
+
+                        if (_cancellation.IsCancellationRequested)
+                        {
+                            _batcher.Discard();
+                            throw new OperationCanceledException(_cancellation);
+                        }
+
+                        _facts.ExitCode = _process.Exited.IsCompleted ? _process.Exited.Result : (int?)null;
+                        _facts.StandardErrorTail = await WaitAsync(stderrTask, TimeSpan.FromSeconds(2)).ConfigureAwait(false) ? stderrTask.Result : null;
+                        Finish();
+                    }
+                }
+                finally
+                {
+                    if (disposeNow)
+                    {
+                        _batcher.Discard();
+                        _process.Dispose();
+                    }
+                }
+            }
+
+            /// <summary>Kết thúc lượt: đẩy nốt chữ, chọn câu lỗi nếu có.</summary>
+            private void Finish()
+            {
+                ResultEvent? result;
+                lock (_gate)
+                {
+                    result = _facts.Result;
+                    if (result != null && result.IsSuccess && !_anyText && !string.IsNullOrEmpty(result.ResultText))
+                    {
+                        EmitTextLocked(result.ResultText!, null);
+                    }
+                }
+
+                _batcher.Dispose();
+
+                TurnFailure? failure;
+                lock (_gate)
+                {
+                    failure = ClaudeErrorMapper.Map(_facts);
+                }
+
+                if (failure != null)
+                {
+                    if (failure.SessionLost)
+                    {
+                        _owner.ForgetSession(_generation);
+                    }
+
+                    throw new ChatBackendException(failure.Message);
+                }
+
+                TimeSpan duration = result?.DurationMs is long ms ? TimeSpan.FromMilliseconds(ms) : _sinceStart.Elapsed;
+                _sink.ReportCompleted(AgentTexts.Completed(duration, result?.TotalCostUsd));
+            }
+
+            /// <summary>Lượt bị Dừng: bỏ chữ đang gom; tiến trình đã được ra lệnh tắt; dọn khi luồng đọc xong (không chờ).</summary>
+            private void Abandon(Task readerTask)
+            {
+                _batcher.Discard();
+                _process.KillTree();
+                DisposeWhenDone(readerTask);
+            }
+
+            private void DisposeWhenDone(Task readerTask)
+            {
+                readerTask.ContinueWith(
+                    _ =>
+                    {
+                        try
+                        {
+                            _process.Dispose();
+                        }
+                        catch (Exception)
+                        {
+                            // Dọn dẹp sau khi huỷ: không còn ai chờ.
+                        }
+                    },
+                    CancellationToken.None,
+                    TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+            }
+
+            private async Task WatchAsync(Task readerTask)
+            {
+                bool silenceNoticeShown = false;
+                bool killedAfterResult = false;
+                while (!readerTask.IsCompleted)
+                {
+                    await Task.WhenAny(readerTask, Task.Delay(_options.WatchInterval)).ConfigureAwait(false);
+                    if (_cancellation.IsCancellationRequested)
+                    {
+                        return;
+                    }
+
+                    bool sawLine;
+                    TimeSpan silent;
+                    bool resultSeen;
+                    lock (_gate)
+                    {
+                        sawLine = _facts.SawAnyLine;
+                        silent = _sinceActivity.Elapsed;
+                        resultSeen = _facts.Result != null;
+                    }
+
+                    if (!sawLine && _sinceStart.Elapsed >= _options.StartupTimeout)
+                    {
+                        lock (_gate)
+                        {
+                            _facts.StartupTimedOut = true;
+                        }
+
+                        _process.KillTree();
+                        await WaitAsync(readerTask, TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                        return;
+                    }
+
+                    if (resultSeen)
+                    {
+                        if (!killedAfterResult && _sinceResult.Elapsed >= _options.ExitAfterResultGrace)
+                        {
+                            killedAfterResult = true;
+                            _process.KillTree();
+                            await WaitAsync(readerTask, TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                            return;
+                        }
+                    }
+                    else if (sawLine && !silenceNoticeShown && silent >= _options.SilenceNotice)
+                    {
+                        silenceNoticeShown = true;
+                        _sink.ReportNotice(AgentTexts.NoticeStillWaiting(silent));
+                    }
+                }
+            }
+
+            private void WritePromptInBackground(string prompt)
+            {
+                Stream? input = _process.StandardInput;
+                if (input == null)
+                {
+                    return;
+                }
+
+                Task.Run(() =>
+                {
+                    try
+                    {
+                        byte[] bytes = new UTF8Encoding(false).GetBytes(prompt);
+                        input.Write(bytes, 0, bytes.Length);
+                        input.Flush();
+                    }
+                    catch (Exception)
+                    {
+                        // claude thoát trước khi đọc hết (lỗi khởi động, bị Dừng): lỗi thật sẽ đọc từ luồng JSON / mã thoát.
+                    }
+                    finally
+                    {
+                        ProcessCapture.TryClose(input);
+                    }
+                });
+            }
+
+            private void ReadLoop()
+            {
+                Stream? output = _process.StandardOutput;
+                if (output == null)
+                {
+                    return;
+                }
+
+                try
+                {
+                    var reader = new Utf8LineReader(output, MaxLineBytes);
+                    string? line;
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        lock (_gate)
+                        {
+                            _facts.SawAnyLine = true;
+                            _sinceActivity.Restart();
+                        }
+
+                        ClaudeEvent? ev = ClaudeStreamParser.Parse(line);
+                        if (ev != null)
+                        {
+                            Handle(ev);
+                        }
+                    }
+                }
+                catch (Exception ex) when (ex is IOException || ex is ObjectDisposedException || ex is InvalidOperationException)
+                {
+                    // Ống bị đóng khi tiến trình bị tắt: kết thúc đọc.
+                }
+            }
+
+            private void Handle(ClaudeEvent ev)
+            {
+                if (ev.SessionId != null)
+                {
+                    // Nhớ cả khi lượt bị Dừng: cuộc trò chuyện vẫn mở lại được (trừ khi đã bấm Cuộc trò chuyện mới).
+                    _owner.RememberSession(_generation, ev.SessionId);
+                }
+
+                if (_cancellation.IsCancellationRequested)
+                {
+                    return;
+                }
+
+                switch (ev)
+                {
+                    case InitEvent init:
+                        lock (_gate)
+                        {
+                            _facts.SawInit = true;
+                        }
+
+                        CheckMcp(init);
+                        break;
+                    case MessageStartEvent start:
+                        lock (_gate)
+                        {
+                            _currentMessageId = start.MessageId;
+                        }
+
+                        break;
+                    case TextDeltaEvent delta:
+                        ReportAnswering();
+                        lock (_gate)
+                        {
+                            _deltasSinceAssistant++;
+                            if (_currentMessageId != null)
+                            {
+                                _messagesWithDeltas.Add(_currentMessageId);
+                            }
+
+                            EmitTextLocked(delta.Text, _currentMessageId);
+                        }
+
+                        break;
+                    case ToolUseEvent tool:
+                        ReportTool(tool.ToolName);
+                        break;
+                    case AssistantMessageEvent message:
+                        HandleAssistant(message);
+                        break;
+                    case ApiRetryEvent retry:
+                        HandleRetry(retry);
+                        break;
+                    case RateLimitEvent rateLimit:
+                        if (string.Equals(rateLimit.Status, "rejected", StringComparison.Ordinal))
+                        {
+                            lock (_gate)
+                            {
+                                _facts.RejectedRateLimit = rateLimit;
+                            }
+                        }
+
+                        break;
+                    case ResultEvent result:
+                        lock (_gate)
+                        {
+                            _facts.Result = result;
+                            _sinceResult.Restart();
+                        }
+
+                        break;
+                }
+            }
+
+            private void HandleAssistant(AssistantMessageEvent message)
+            {
+                bool hadDeltas;
+                lock (_gate)
+                {
+                    hadDeltas = _deltasSinceAssistant > 0 || (message.MessageId != null && _messagesWithDeltas.Contains(message.MessageId));
+                    _deltasSinceAssistant = 0;
+                    if (message.Error != null)
+                    {
+                        // Tin báo lỗi (vd chưa đăng nhập): không hiện chữ tiếng Anh, cuối lượt đổi thành câu tiếng Việt.
+                        _facts.AssistantError = message.Error;
+                        return;
+                    }
+                }
+
+                if (!hadDeltas && message.Text.Length > 0)
+                {
+                    ReportAnswering();
+                    lock (_gate)
+                    {
+                        EmitTextLocked(message.Text, message.MessageId);
+                    }
+                }
+
+                if (!hadDeltas)
+                {
+                    foreach (string tool in message.ToolNames)
+                    {
+                        ReportTool(tool);
+                    }
+                }
+            }
+
+            private void HandleRetry(ApiRetryEvent retry)
+            {
+                bool showNotice;
+                lock (_gate)
+                {
+                    _facts.LastRetry = retry;
+                    showNotice = !_retryNoticeShown;
+                    _retryNoticeShown = true;
+                    _answeringReported = false;
+                }
+
+                _batcher.Flush();
+                _sink.ReportStatus(AgentTexts.StatusRetrying(retry.Attempt, retry.MaxRetries));
+                if (showNotice)
+                {
+                    _sink.ReportNotice(AgentTexts.NoticeRetrying);
+                }
+            }
+
+            private void CheckMcp(InitEvent init)
+            {
+                if (string.IsNullOrEmpty(_options.McpConfigPath))
+                {
+                    return;
+                }
+
+                if (!init.McpServers.TryGetValue(_options.McpServerName, out string? status))
+                {
+                    _sink.ReportNotice(AgentTexts.NoticeMcpMissing);
+                }
+                else if (!string.Equals(status, "connected", StringComparison.OrdinalIgnoreCase))
+                {
+                    _sink.ReportNotice(AgentTexts.NoticeMcpNotConnected(status));
+                }
+            }
+
+            private void ReportAnswering()
+            {
+                lock (_gate)
+                {
+                    if (_answeringReported)
+                    {
+                        return;
+                    }
+
+                    _answeringReported = true;
+                }
+
+                _sink.ReportStatus(AgentTexts.StatusAnswering);
+            }
+
+            private void ReportTool(string toolName)
+            {
+                lock (_gate)
+                {
+                    _answeringReported = false;
+                }
+
+                _batcher.Flush();
+                _sink.ReportStatus(AgentTexts.StatusUsingTool(DisplayToolName(toolName, _options.McpServerName)));
+            }
+
+            /// <summary>Thêm chữ vào câu trả lời; giữa hai tin khác nhau của Claude chèn một dòng trống.</summary>
+            private void EmitTextLocked(string text, string? messageId)
+            {
+                if (_anyText && messageId != null && !string.Equals(messageId, _lastTextMessageId, StringComparison.Ordinal))
+                {
+                    text = "\n\n" + text;
+                }
+
+                _anyText = true;
+                _lastTextMessageId = messageId ?? _lastTextMessageId;
+                _batcher.Add(text);
+            }
+
+            private async Task<bool> WaitAsync(Task task, TimeSpan timeout)
+            {
+                if (task.IsCompleted)
+                {
+                    return true;
+                }
+
+                using (var stop = CancellationTokenSource.CreateLinkedTokenSource(_cancellation))
+                {
+                    Task delay = Task.Delay(timeout, stop.Token);
+                    Task first = await Task.WhenAny(task, delay).ConfigureAwait(false);
+                    stop.Cancel();
+                    return first == task;
+                }
+            }
+        }
+
+        /// <summary>Tên lệnh hiện ở dòng trạng thái: bỏ tiền tố <c>mcp__aichatrevit__</c>.</summary>
+        public static string DisplayToolName(string toolName, string mcpServerName)
+        {
+            string prefix = "mcp__" + mcpServerName + "__";
+            return toolName.StartsWith(prefix, StringComparison.Ordinal) && toolName.Length > prefix.Length
+                ? toolName.Substring(prefix.Length)
+                : toolName;
+        }
+    }
+}

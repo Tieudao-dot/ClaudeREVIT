@@ -1,7 +1,8 @@
 namespace AIchatREVIT.Agent
 {
     /// <summary>
-    /// Chỗ giữ chỗ của giai đoạn 0. Giai đoạn 2 thêm phần chạy claude.exe và đọc luồng JSON.
+    /// Phần nối Claude Code (giai đoạn 2): tìm và chạy claude.exe (<see cref="ClaudeCodeBackend"/>), đọc luồng JSON
+    /// (<see cref="ClaudeStreamParser"/>), tài khoản (<see cref="ClaudeAccountService"/>). Không tham chiếu WPF hay Revit.
     /// </summary>
     public static class AgentModule
     {

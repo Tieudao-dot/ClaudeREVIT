@@ -1,0 +1,323 @@
+using System;
+using System.Collections.Generic;
+
+namespace AIchatREVIT.Agent
+{
+    /// <summary>Những gì đã biết về một lượt khi nó kết thúc, để chọn câu báo lỗi.</summary>
+    public sealed class TurnFacts
+    {
+        public bool SawAnyLine { get; set; }
+
+        public bool SawInit { get; set; }
+
+        public ResultEvent? Result { get; set; }
+
+        /// <summary>Loại lỗi của tin báo lỗi gần nhất (trường <c>error</c> của tin <c>assistant</c>).</summary>
+        public string? AssistantError { get; set; }
+
+        public ApiRetryEvent? LastRetry { get; set; }
+
+        public RateLimitEvent? RejectedRateLimit { get; set; }
+
+        public int? ExitCode { get; set; }
+
+        /// <summary>Phần cuối stderr (chỉ trong bộ nhớ).</summary>
+        public string? StandardErrorTail { get; set; }
+
+        public bool StartupTimedOut { get; set; }
+
+        public TimeSpan StartupTimeout { get; set; }
+
+        public bool UsedResume { get; set; }
+
+        public ClaudeVersion? InstalledVersion { get; set; }
+
+        public ClaudeVersion VerifiedVersion { get; set; } = ClaudeCodeLimits.VerifiedVersion;
+    }
+
+    /// <summary>Kết luận về một lượt: thành công, hay lỗi kèm câu tiếng Việt.</summary>
+    public sealed class TurnFailure
+    {
+        public TurnFailure(string message, bool sessionLost)
+        {
+            Message = message;
+            SessionLost = sessionLost;
+        }
+
+        /// <summary>Câu báo lỗi cho khách (tiếng Việt, đã che thông tin nhạy cảm).</summary>
+        public string Message { get; }
+
+        /// <summary>true: không mở lại được cuộc trò chuyện cũ; bên trả lời bỏ mã phiên.</summary>
+        public bool SessionLost { get; }
+    }
+
+    /// <summary>
+    /// Đổi tình trạng cuối lượt thành câu tiếng Việt. Thứ tự ưu tiên: lý do lỗi khởi động → loại lỗi API của tin báo lỗi →
+    /// mã HTTP trong kết quả → hạn mức bị từ chối → thử lại vì mất mạng → chữ báo lỗi → stderr / mã thoát.
+    /// </summary>
+    public static class ClaudeErrorMapper
+    {
+        /// <summary>Null nếu lượt thành công.</summary>
+        public static TurnFailure? Map(TurnFacts facts)
+        {
+            if (facts == null)
+            {
+                throw new ArgumentNullException(nameof(facts));
+            }
+
+            ResultEvent? result = facts.Result;
+            if (result != null && result.IsSuccess && facts.AssistantError == null)
+            {
+                return null;
+            }
+
+            if (facts.StartupTimedOut)
+            {
+                return new TurnFailure(AgentTexts.StartupTimeout(facts.StartupTimeout), false);
+            }
+
+            bool sessionLost = facts.UsedResume && (LooksLikeMissingSession(facts) || (!facts.SawInit && result == null && facts.ExitCode != 0));
+            string message = MapMessage(facts);
+            if (sessionLost)
+            {
+                message += AgentTexts.ResumeFailed;
+            }
+
+            return new TurnFailure(message, sessionLost);
+        }
+
+        private static string MapMessage(TurnFacts facts)
+        {
+            ResultEvent? result = facts.Result;
+
+            string? startup = result?.StartupFailureReason;
+            if (startup != null)
+            {
+                string? mapped = MapStartupReason(startup);
+                if (mapped != null)
+                {
+                    return mapped;
+                }
+            }
+
+            string? category = MapCategory(facts.AssistantError, facts);
+            if (category != null)
+            {
+                return category;
+            }
+
+            if (result?.ApiErrorStatus is int status)
+            {
+                string? byStatus = MapHttpStatus(status, facts);
+                if (byStatus != null)
+                {
+                    return byStatus;
+                }
+            }
+
+            if (facts.RejectedRateLimit != null)
+            {
+                return IsCredits(facts.RejectedRateLimit.ErrorCode) ? AgentTexts.OutOfCredits : AgentTexts.UsageLimit(facts.RejectedRateLimit.ResetsAt);
+            }
+
+            if (facts.LastRetry != null && facts.LastRetry.ErrorStatus == null && (result == null || !result.IsSuccess))
+            {
+                return AgentTexts.Network;
+            }
+
+            if (result != null)
+            {
+                var texts = new List<string>(result.Errors);
+                if (!string.IsNullOrEmpty(result.ResultText))
+                {
+                    texts.Add(result.ResultText!);
+                }
+
+                string? byText = MapText(string.Join("\n", texts), facts);
+                if (byText != null)
+                {
+                    return byText;
+                }
+
+                string detail = texts.Count > 0
+                    ? SensitiveText.Shorten(SensitiveText.Redact(texts[0].Trim()))
+                    : startup ?? (string.IsNullOrEmpty(result.Subtype) ? string.Empty : result.Subtype);
+                return AgentTexts.Failed(EndSentence(detail));
+            }
+
+            string? byStderr = MapText(facts.StandardErrorTail, facts);
+            if (byStderr != null)
+            {
+                return byStderr;
+            }
+
+            if (facts.ExitCode.HasValue && facts.ExitCode.Value != 0)
+            {
+                return AgentTexts.AbnormalExit(facts.ExitCode.Value, SensitiveText.LastLine(facts.StandardErrorTail));
+            }
+
+            return AgentTexts.NoResult;
+        }
+
+        private static string? MapStartupReason(string reason)
+        {
+            switch (reason)
+            {
+                case "cli_version_too_old":
+                    return AgentTexts.CliTooOldForAnthropic;
+                case "config_file_invalid":
+                    return AgentTexts.ConfigFileInvalid;
+            }
+
+            if (reason.StartsWith("org_", StringComparison.Ordinal) || reason.IndexOf("policy", StringComparison.OrdinalIgnoreCase) >= 0
+                || reason.IndexOf("managed", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return AgentTexts.OrganizationPolicy(SensitiveText.Shorten(SensitiveText.Redact(reason)));
+            }
+
+            // Lý do khác (vd chưa đăng nhập): xem tiếp các dấu hiệu khác.
+            return null;
+        }
+
+        private static string? MapCategory(string? category, TurnFacts facts)
+        {
+            switch (category)
+            {
+                case null:
+                    return null;
+                case "authentication_failed":
+                    return NotLoggedIn(facts);
+                case "oauth_org_not_allowed":
+                case "account_on_hold":
+                    return AgentTexts.AccountBlocked;
+                case "billing_error":
+                    return AgentTexts.OutOfCredits;
+                case "rate_limit":
+                    return facts.RejectedRateLimit != null && IsCredits(facts.RejectedRateLimit.ErrorCode)
+                        ? AgentTexts.OutOfCredits
+                        : AgentTexts.UsageLimit(facts.RejectedRateLimit?.ResetsAt);
+                case "overloaded":
+                case "server_error":
+                    return AgentTexts.ServerBusy;
+                case "model_not_found":
+                    return AgentTexts.ModelUnavailable;
+                case "max_output_tokens":
+                    return AgentTexts.AnswerTooLong;
+                default:
+                    // invalid_request, cloud_credential_error, unknown, loại mới: xem tiếp các dấu hiệu khác.
+                    return null;
+            }
+        }
+
+        private static string? MapHttpStatus(int status, TurnFacts facts)
+        {
+            if (status == 401 || status == 403)
+            {
+                return NotLoggedIn(facts);
+            }
+
+            if (status == 402)
+            {
+                return AgentTexts.OutOfCredits;
+            }
+
+            if (status == 429)
+            {
+                return AgentTexts.UsageLimit(facts.RejectedRateLimit?.ResetsAt);
+            }
+
+            if (status == 404)
+            {
+                return AgentTexts.ModelUnavailable;
+            }
+
+            if (status >= 500)
+            {
+                return AgentTexts.ServerBusy;
+            }
+
+            return null;
+        }
+
+        /// <summary>Nhận ra lỗi qua chữ tiếng Anh (kết quả hoặc stderr). Chỉ dùng khi không có dấu hiệu rõ hơn.</summary>
+        private static string? MapText(string? text, TurnFacts facts)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return null;
+            }
+
+            string t = text!;
+            if (Has(t, "not logged in") || Has(t, "/login") || Has(t, "invalid api key") || Has(t, "please log in")
+                || Has(t, "oauth token has expired") || Has(t, "authentication_error"))
+            {
+                return NotLoggedIn(facts);
+            }
+
+            if (Has(t, "credit balance") || Has(t, "billing"))
+            {
+                return AgentTexts.OutOfCredits;
+            }
+
+            if (Has(t, "usage limit") || Has(t, "limit reached") || Has(t, "rate_limit") || Has(t, "rate limit"))
+            {
+                return AgentTexts.UsageLimit(facts.RejectedRateLimit?.ResetsAt);
+            }
+
+            if (Has(t, "overloaded"))
+            {
+                return AgentTexts.ServerBusy;
+            }
+
+            if (Has(t, "unknown option") || Has(t, "unknown argument") || Has(t, "unknown command") || Has(t, "error: option")
+                || Has(t, "too many arguments"))
+            {
+                return AgentTexts.UnsupportedOption(facts.InstalledVersion);
+            }
+
+            if (Has(t, "enotfound") || Has(t, "econnrefused") || Has(t, "econnreset") || Has(t, "etimedout") || Has(t, "getaddrinfo")
+                || Has(t, "connection error") || Has(t, "fetch failed") || Has(t, "network error") || Has(t, "unable to connect"))
+            {
+                return AgentTexts.Network;
+            }
+
+            return null;
+        }
+
+        private static string NotLoggedIn(TurnFacts facts)
+        {
+            // Bản trên máy mới hơn bản đã đối chiếu (kể cả chỉ khác số vá): có thể --bare đã thành mặc định của -p, nên
+            // đăng nhập bằng gói không còn được dùng. Nhắc thêm để khách báo người hỗ trợ thay vì đăng nhập lại mãi.
+            if (facts.InstalledVersion.HasValue && facts.InstalledVersion.Value > facts.VerifiedVersion)
+            {
+                return AgentTexts.NotLoggedIn + AgentTexts.NotLoggedInMaybeNewVersion;
+            }
+
+            return AgentTexts.NotLoggedIn;
+        }
+
+        private static bool LooksLikeMissingSession(TurnFacts facts)
+        {
+            string text = (facts.Result?.ResultText ?? string.Empty) + "\n" + string.Join("\n", facts.Result?.Errors ?? Array.Empty<string>())
+                + "\n" + (facts.StandardErrorTail ?? string.Empty);
+            return Has(text, "no conversation found") || Has(text, "session not found") || Has(text, "could not find session");
+        }
+
+        private static bool IsCredits(string? errorCode) =>
+            errorCode != null && errorCode.IndexOf("credit", StringComparison.OrdinalIgnoreCase) >= 0;
+
+        private static bool Has(string text, string fragment) => text.IndexOf(fragment, StringComparison.OrdinalIgnoreCase) >= 0;
+
+        private static string EndSentence(string detail)
+        {
+            detail = detail.TrimEnd();
+            if (detail.Length == 0)
+            {
+                return "(không có chi tiết).";
+            }
+
+            char last = detail[detail.Length - 1];
+            return last == '.' || last == '!' || last == '?' || last == '…' ? detail : detail + ".";
+        }
+    }
+}

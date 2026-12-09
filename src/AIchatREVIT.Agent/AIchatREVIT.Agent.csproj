@@ -1,12 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Chạy claude.exe, đọc luồng JSON, quản lý phiên (giai đoạn 2).
+    Chạy claude.exe, đọc luồng JSON, quản lý phiên, đăng nhập / đăng xuất (giai đoạn 2).
     Không tham chiếu Revit hay WPF. Build một lần (netstandard2.0) dùng chung cho cả ba nền:
     .NET Framework 4.8, .NET 8 và .NET 10 đều nạp được.
+    Chỉ tham chiếu AIchatREVIT.Json (bộ đọc / ghi JSON tự viết, dùng chung với Mcp); không thêm gói ngoài.
   -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>AIchatREVIT.Agent</RootNamespace>
     <AssemblyName>AIchatREVIT.Agent</AssemblyName>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AIchatREVIT.Json\AIchatREVIT.Json.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AIchatREVIT.Tests" />
+  </ItemGroup>
 </Project>

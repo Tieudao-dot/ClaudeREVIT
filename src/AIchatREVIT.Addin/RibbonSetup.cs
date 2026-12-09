@@ -60,7 +60,7 @@ namespace AIchatREVIT.Addin
             {
                 ToolTip = "Mở hoặc đóng khung chat AIchatREVIT.",
                 LongDescription = "Khung chat nằm cạnh các bảng của Revit; kéo tiêu đề khung để neo, thả nổi hoặc gộp tab. "
-                    + "Bản này trả lời giả (lặp lại câu bạn gõ), chưa nối Claude.",
+                    + "Mỗi tin nhắn, AIchatREVIT chạy Claude Code đã cài trên máy này để trả lời; bạn tự đăng nhập bằng tài khoản Claude của mình.",
                 AvailabilityClassName = availability,
             };
             AddButton(panel.AddItem(chatData), RibbonIcons.Chat, theme.Current);

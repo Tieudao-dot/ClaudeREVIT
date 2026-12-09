@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -104,7 +105,15 @@ namespace AIchatREVIT.Addin
         {
             if (_page == null)
             {
-                var viewModel = new ChatViewModel(new EchoChatBackend(), new WpfUiDispatcher(Dispatcher.CurrentDispatcher));
+                // Bên trả lời thật: chạy Claude Code đã cài trên máy (giai đoạn 2). Tìm claude.exe và kiểm phiên bản chỉ làm
+                // khi khung chat hiện lên lần đầu hoặc khi gửi tin, không làm lúc Revit khởi động.
+                ClaudeCodeServices claude = ClaudeCodeServices.CreateDefault();
+                var prompts = new WpfChatPrompts(_theme, () => Process.GetCurrentProcess().MainWindowHandle);
+                var viewModel = new ChatViewModel(
+                    claude.Backend,
+                    new WpfUiDispatcher(Dispatcher.CurrentDispatcher),
+                    claude.Account,
+                    prompts);
                 _page = new ChatPane(viewModel, _theme);
             }
 

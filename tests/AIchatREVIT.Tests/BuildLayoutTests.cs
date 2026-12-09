@@ -29,6 +29,7 @@ namespace AIchatREVIT.Tests
         [Theory]
         [InlineData("AIchatREVIT.Agent")]
         [InlineData("AIchatREVIT.Mcp")]
+        [InlineData("AIchatREVIT.Json")]
         public void SharedProject_IsNetStandard_WithoutRevitOrWpf(string project)
         {
             XDocument csproj = LoadProject(project);
@@ -37,8 +38,22 @@ namespace AIchatREVIT.Tests
             Assert.NotEqual("true", Property(csproj, "UseWPF"));
             Assert.NotEqual("true", Property(csproj, "UseWindowsForms"));
             Assert.Empty(csproj.Descendants("PackageReference"));
-            Assert.Empty(csproj.Descendants("ProjectReference"));
             Assert.Empty(csproj.Descendants("Reference"));
+
+            // Chỉ được dùng bộ đọc JSON tự viết (giai đoạn 2), không thư viện ngoài, không tham chiếu chéo Agent ↔ Mcp.
+            Assert.All(ProjectReferences(project), reference => Assert.Equal("AIchatREVIT.Json", reference));
+        }
+
+        [Fact]
+        public void JsonProject_IsShared_AndMcpDoesNotReferenceAgent()
+        {
+            Assert.Empty(ProjectReferences("AIchatREVIT.Json"));
+            Assert.Equal(new[] { "AIchatREVIT.Json" }, ProjectReferences("AIchatREVIT.Agent"));
+            Assert.DoesNotContain("AIchatREVIT.Agent", ProjectReferences("AIchatREVIT.Mcp"));
+
+            string solution = File.ReadAllText(RepoLayout.PathOf("AIchatREVIT.sln"));
+            Assert.Contains(@"src\AIchatREVIT.Json\AIchatREVIT.Json.csproj", solution);
+            Assert.Contains(@"tests\AIchatREVIT.FakeClaude\AIchatREVIT.FakeClaude.csproj", solution);
         }
 
         [Fact]
@@ -88,7 +103,7 @@ namespace AIchatREVIT.Tests
             Match match = Regex.Match(build, @"docs/(checklist-gd\d+\.md)");
             Assert.True(match.Success, "build.ps1 phải chép checklist thử tay vào out/");
             Assert.True(File.Exists(RepoLayout.PathOf("docs", match.Groups[1].Value)), "Không có " + match.Groups[1].Value);
-            Assert.Equal("checklist-gd1.md", match.Groups[1].Value);
+            Assert.Equal("checklist-gd2.md", match.Groups[1].Value);
         }
 
         [Fact]

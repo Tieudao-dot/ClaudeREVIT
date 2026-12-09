@@ -26,6 +26,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -51,8 +52,48 @@
             </DockPanel>
         </Border>
 
-        <!-- Chỗ dành cho mục "Skill vẽ" (giai đoạn 5 làm tính năng) -->
+        <!-- Dòng tài khoản: trạng thái Claude Code, nút Đăng nhập / Đăng xuất / Kiểm lại -->
         <Border Grid.Row="1"
+                x:Name="AccountBar"
+                Visibility="{Binding HasAccount, Converter={StaticResource BoolToVisibility}}"
+                Background="{DynamicResource CR.ChromeBackground}"
+                BorderBrush="{DynamicResource CR.Border}"
+                BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                Padding="{DynamicResource CR.ToolbarPadding}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="{x:Static chat:ChatTexts.Login}"
+                            ToolTip="{x:Static chat:ChatTexts.LoginToolTip}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.Login}"
+                            Margin="{DynamicResource CR.ControlGap}"
+                            Command="{Binding LoginCommand}" />
+                    <Button Content="{x:Static chat:ChatTexts.Logout}"
+                            ToolTip="{x:Static chat:ChatTexts.LogoutToolTip}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.Logout}"
+                            Margin="{DynamicResource CR.ControlGap}"
+                            Command="{Binding LogoutCommand}" />
+                    <Button Content="{x:Static chat:ChatTexts.RefreshAccount}"
+                            ToolTip="{x:Static chat:ChatTexts.RefreshAccountToolTip}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.RefreshAccount}"
+                            Margin="{DynamicResource CR.ControlGap}"
+                            Command="{Binding RefreshAccountCommand}" />
+                </StackPanel>
+                <TextBlock x:Name="AccountTextBlock"
+                           Text="{Binding AccountText}"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource CR.TextSecondary}"
+                           TextTrimming="CharacterEllipsis">
+                    <TextBlock.ToolTip>
+                        <ToolTip MaxWidth="{DynamicResource CR.DialogWidth}">
+                            <TextBlock TextWrapping="Wrap" Text="{Binding AccountToolTip}" />
+                        </ToolTip>
+                    </TextBlock.ToolTip>
+                </TextBlock>
+            </DockPanel>
+        </Border>
+
+        <!-- Chỗ dành cho mục "Skill vẽ" (giai đoạn 5 làm tính năng) -->
+        <Border Grid.Row="2"
                 x:Name="SkillsPanel"
                 Visibility="{Binding IsSkillsPanelOpen, Converter={StaticResource BoolToVisibility}}"
                 Background="{DynamicResource CR.ChromeBackground}"
@@ -70,7 +111,7 @@
         </Border>
 
         <!-- Danh sách tin nhắn -->
-        <ScrollViewer Grid.Row="2"
+        <ScrollViewer Grid.Row="3"
                       x:Name="MessageScroller"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
@@ -129,7 +170,7 @@
         </ScrollViewer>
 
         <!-- Ô nhập và nút Gửi / Dừng -->
-        <Border Grid.Row="3"
+        <Border Grid.Row="4"
                 Background="{DynamicResource CR.ChromeBackground}"
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.TopBorderThickness}"
@@ -182,7 +223,7 @@
         </Border>
 
         <!-- Dòng trạng thái -->
-        <Border Grid.Row="4"
+        <Border Grid.Row="5"
                 Background="{DynamicResource CR.ChromeBackground}"
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.TopBorderThickness}"

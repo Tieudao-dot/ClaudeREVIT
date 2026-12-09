@@ -1,0 +1,33 @@
+<!--
+  Hộp hỏi xác nhận (vd trước khi đăng xuất Claude Code), cùng kiểu với cửa sổ Giới thiệu. Màu, phông, cỡ chữ, khoảng
+  cách gọi bằng {DynamicResource CR.…} từ file theme (AIchatREVIT.Chat.Core/Theming/RevitTheme.cs); chữ do người gọi
+  truyền vào (AIchatREVIT.Chat.Core/ChatTexts.cs).
+-->
+<Window x:Class="AIchatREVIT.Chat.Views.ConfirmWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="{DynamicResource CR.DialogWidth}"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        FontFamily="{DynamicResource CR.UiFont}"
+        FontSize="{DynamicResource CR.BodyFontSize}"
+        Foreground="{DynamicResource CR.Text}"
+        Background="{DynamicResource CR.ChromeBackground}"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True">
+    <StackPanel Margin="{DynamicResource CR.DialogPadding}">
+        <TextBlock x:Name="HeadingText"
+                   FontSize="{DynamicResource CR.TitleFontSize}"
+                   FontWeight="{DynamicResource CR.StrongFontWeight}"
+                   TextWrapping="Wrap" />
+        <TextBlock x:Name="MessageText"
+                   Margin="{DynamicResource CR.DialogParagraphMargin}"
+                   TextWrapping="Wrap" />
+        <StackPanel Margin="{DynamicResource CR.DialogButtonsMargin}" HorizontalAlignment="Right" Orientation="Horizontal">
+            <Button x:Name="ConfirmButton" Click="OnConfirmClick" />
+            <Button x:Name="CancelButton" Margin="{DynamicResource CR.ControlGap}" IsDefault="True" IsCancel="True" Click="OnCancelClick" />
+        </StackPanel>
+    </StackPanel>
+</Window>

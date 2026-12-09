@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Chương trình giả làm claude.exe cho test (giai đoạn 2), không nằm trong bản add-in. Đọc kịch bản từ file (tham số
+    đầu là "scenario" kèm đường dẫn file) rồi in luồng stream-json, để test chạy tiến trình thật: ghi stdin UTF-8, đặt dấu nháy cho
+    tham số, đọc stdout, tắt cả cây tiến trình khi bấm Dừng, trên cả ba nền.
+    Cùng nền với AIchatREVIT.Tests: trên máy không phải Windows chỉ build net10.0, trừ khi thêm thuộc tính AllTestFrameworks=true.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows')) Or '$(AllTestFrameworks)' == 'true'">net48;net8.0;net10.0</TargetFrameworks>
+    <RootNamespace>AIchatREVIT.FakeClaude</RootNamespace>
+    <AssemblyName>AIchatREVIT.FakeClaude</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>
