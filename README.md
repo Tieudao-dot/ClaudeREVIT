@@ -75,18 +75,21 @@ quyền admin**. Nhánh `rvt/gd6-bo-cai`, bàn giao [`docs/ban-giao/gd6.md`](doc
 
 - Bộ cài dò các đời Revit trên máy, hiện danh sách đã tích sẵn các đời tìm thấy, chép đúng bản vào
   `%AppData%\Autodesk\Revit\Addins\<đời>\` (2024 bản net48, 2025 / 2026 bản net8, 2027 bản net10). Nó đóng gói
-  nguyên các thư mục `out/Revit<đời>/`, không gắn cứng tên file.
+  nguyên các thư mục `out/Revit<đời>/`, không gắn cứng tên file. Đời đã có AIchatREVIT luôn được cập nhật cùng (dòng đó
+  tích sẵn và khoá), để mọi đời chạy cùng một bản.
 - Chưa có Claude Code thì hiện trang hướng dẫn cài bằng trình cài chính thức của Anthropic, cho bỏ qua; bộ cài không
   chứa và không tự tải Claude Code. Revit đang mở thì hỏi khách đóng Revit, không tự đóng.
 - Gỡ cài đặt (Settings → Apps) chỉ xoá file bộ cài đã chép; không đụng Claude Code, skill người dùng tự thêm, dữ liệu
   trong `%LocalAppData%\AIchatREVIT\`. Cài đè cũng vậy.
-- Build: `./build.ps1` (bước 5) kiểm file cấm bằng `installer/check-package.ps1` rồi gọi `ISCC.exe` nếu máy có Inno
+- Build: `./build.ps1` (bước 5) kiểm file cấm và kiểm dll mỗi đời đúng nền bằng `installer/check-package.ps1` rồi gọi `ISCC.exe` nếu máy có Inno
   Setup 6; file ra ở `out/installer/`. Số phiên bản lấy từ `<Version>` trong `Directory.Build.props`. Máy không có
   Inno Setup (Linux, Mac) thì bước này được bỏ qua.
 - Cài im lặng: `AIchatREVIT-Setup-<phiên bản>.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /REVIT=2024,2025`.
 - Chưa ký số (chưa có chứng thư): Windows SmartScreen và Revit sẽ cảnh báo, bấm qua được.
 - CI đóng gói bộ cài, thử cài thật trên máy Windows của GitHub (cả bằng tài khoản thường) và lưu file cài thành
-  artifact `AIchatREVIT-Setup-<commit>`.
+  artifact `AIchatREVIT-Setup-<commit>`. Bước test giai đoạn 6 (`rvt/gd6-test`, bàn giao
+  [`docs/ban-giao/gd6-test.md`](docs/ban-giao/gd6-test.md)) thêm kịch bản: `/REVIT` sai, gỡ khi Revit đang mở, nâng cấp
+  từ bản cũ, không để rác sau khi gỡ, tài khoản thường có tên chứa dấu cách và chữ có dấu.
 
 ## CI
 

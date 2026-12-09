@@ -25,10 +25,10 @@ Thấy gì khác "Phải thấy" thì chụp màn hình và ghi lại. Thời gi
 ## Bước 1. Tải file cài
 
 1. Mở repo `Tieudao-dot/ClaudeREVIT` trên GitHub (tài khoản `Tieudao-dot`), tab **Actions**.
-2. Bấm lần chạy **CI** mới nhất của nhánh **`rvt/gd6-bo-cai`** (hoặc nhánh mới hơn luồng chính báo).
-3. Cuối trang, mục **Artifacts**, tải **`AIchatREVIT-Setup-…`** (file `.zip`). Giải nén: bên trong có một file
-   `AIchatREVIT-Setup-<phiên bản>.exe`.
-4. Chuột phải file `.zip` trước khi giải nén → **Properties** → tích **Unblock** nếu có → **OK**.
+2. Bấm lần chạy **CI** mới nhất của nhánh **`rvt/gd6-test`** (hoặc nhánh mới hơn luồng chính báo).
+3. Cuối trang, mục **Artifacts**, tải **`AIchatREVIT-Setup-…`** (file `.zip`).
+4. **Trước khi giải nén:** chuột phải file `.zip` → **Properties** → tích **Unblock** nếu có → **OK**. Rồi giải nén:
+   bên trong có một file `AIchatREVIT-Setup-<phiên bản>.exe`.
 
 ## Bước 2. Cài lần đầu
 
@@ -83,7 +83,9 @@ Thấy gì khác "Phải thấy" thì chụp màn hình và ghi lại. Thời gi
 1. Tạo thử một "skill của cậu": **Windows + R**, gõ `%AppData%`, Enter; tạo thư mục `AIchatREVIT\skills\thu-cua-toi`
    và trong đó một file chữ `SKILL.md` gõ vài chữ bất kỳ. (Giai đoạn 5 mới có mục Skill vẽ; ở đây chỉ để kiểm bộ cài
    không xoá.)
-2. Đóng Revit, chạy lại file cài, cài như bước 2 (có thể bỏ tích một đời để thử).
+2. Đóng Revit, chạy lại file cài. **Phải thấy:** ở trang **Chọn đời Revit**, các đời đã cài ghi "đã có AIchatREVIT, sẽ
+   cập nhật", đã tích sẵn và **không bỏ tích được** (đời đã cài luôn được cập nhật cùng; muốn bỏ hẳn thì dùng Gỡ cài
+   đặt). Bấm Tiếp, cài như bước 2.
 3. **Phải thấy:** cài xong không báo lỗi; file `SKILL.md` vẫn còn; thư mục `%LocalAppData%\AIchatREVIT` (thư mục làm
    việc của khung chat) vẫn còn; trong **Settings → Apps → Installed apps** chỉ có **một** dòng **AIchatREVIT**.
 4. Mở Revit: add-in vẫn chạy, vẫn đã đăng nhập.
@@ -119,7 +121,8 @@ Mở PowerShell ở thư mục có file cài:
 .\AIchatREVIT-Setup-0.0.1.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /REVIT=2024,2025
 ```
 
-`/REVIT=` chọn đời; bỏ đi thì bộ cài dùng các đời nó tự tìm thấy. Gỡ im lặng:
+`/REVIT=` chọn đời; bỏ đi thì bộ cài dùng các đời nó tự tìm thấy. Đời đã có AIchatREVIT luôn được cập nhật cùng, kể cả
+khi `/REVIT=` không ghi đời đó. `/REVIT=` có đời không hỗ trợ (vd `2023`) thì bộ cài dừng, không cài gì (mã thoát 7). Gỡ im lặng:
 `& "$env:LOCALAPPDATA\Programs\AIchatREVIT\unins000.exe" /VERYSILENT`.
 
 ## Gửi kết quả

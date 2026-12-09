@@ -41,9 +41,10 @@ Revit
 
 Một file `AIchatREVIT-Setup-<phiên bản>.exe` (Inno Setup 6, script ở `installer/`), làm ở giai đoạn 6. Cài theo từng
 người dùng, không cần quyền admin, không ghi HKLM hay Program Files. Dò Revit 2024–2027 trên máy, tích sẵn đời tìm
-thấy, chép nguyên `out/Revit<đời>/` vào `%AppData%\Autodesk\Revit\Addins\<đời>\`. Kiểm Claude Code và chỉ đường cài
+thấy (đời đã có AIchatREVIT luôn được cập nhật cùng), chép nguyên `out/Revit<đời>/` vào
+`%AppData%\Autodesk\Revit\Addins\<đời>\`. Kiểm Claude Code và chỉ đường cài
 bằng trình cài chính thức của Anthropic (không đóng gói, không tự tải). Gỡ cài đặt chỉ xoá file đã chép. Chưa ký số.
-Chi tiết: `docs/ban-giao/gd6.md`.
+Chi tiết: `docs/ban-giao/gd6.md`; kết quả test giai đoạn 6: `docs/ban-giao/gd6-test.md`.
 
 ## Kiểm tra
 
@@ -70,6 +71,6 @@ Chi tiết: `docs/ban-giao/gd6.md`.
 | 3 | MCP server nhúng và 13 lệnh | Chưa bắt đầu |
 | 4 | An toàn và hoàn tác | Chưa bắt đầu |
 | 5 | Skill vẽ | Chưa bắt đầu |
-| 6 | Bộ cài một file | Đã làm (`rvt/gd6-bo-cai`, luồng bộ cài chạy song song, xem `docs/ban-giao/gd6.md`); chờ bước test giai đoạn 6 (`rvt/gd6-test`) và chủ dự án thử tay (`docs/checklist-gd6.md`) |
+| 6 | Bộ cài một file | Đã làm (`rvt/gd6-bo-cai`, luồng bộ cài chạy song song, xem `docs/ban-giao/gd6.md`); test giai đoạn 6 xong (`rvt/gd6-test`, `docs/ban-giao/gd6-test.md`, CI xanh); chờ chủ dự án thử tay (`docs/checklist-gd6.md`) |
 | 7 | Kiểm thử nghiệm thu | Chưa bắt đầu |
 | — | Test tổng thể và sửa một lượt | Chưa bắt đầu |
