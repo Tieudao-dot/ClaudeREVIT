@@ -38,9 +38,19 @@ namespace AIchatREVIT.Tests.Device
 
         public TestKey()
         {
+#if NETFRAMEWORK
+            // .NET Framework: RSA.Create() là RSACryptoServiceProvider, đặt KeySize sau khi tạo vẫn sinh khoá 1024 bit.
+            _rsa = new RSACryptoServiceProvider(2048);
+#else
             _rsa = RSA.Create();
             _rsa.KeySize = 2048;
+#endif
             RSAParameters p = _rsa.ExportParameters(false);
+            if (_rsa.KeySize != 2048)
+            {
+                throw new InvalidOperationException("Khoá thử phải là RSA 2048 bit, được " + _rsa.KeySize);
+            }
+
             PublicKeyJson = JsonValue.NewObject()
                 .Add("Modulus", Convert.ToBase64String(p.Modulus!))
                 .Add("Exponent", Convert.ToBase64String(p.Exponent!))
