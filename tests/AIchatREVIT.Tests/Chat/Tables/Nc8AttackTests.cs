@@ -148,8 +148,13 @@ namespace AIchatREVIT.Tests.Chat.Tables
             Assert.Equal(PromptLimits.MaxTableColumns, Cells(markdown.Split('\n')[2]).Length);
 
             // Chữ dán lớn hơn giới hạn file bảng: không đổi (dán như thường; gửi thì bên Claude Code báo tin quá dài).
-            string huge = "a\tb\n" + new string('x', (int)PromptLimits.MaxTableFileBytes);
-            Assert.False(vm.TryConvertPastedTable(huge, out markdown));
+            var huge = new StringBuilder("X\tY\n");
+            while (huge.Length <= PromptLimits.MaxTableFileBytes)
+            {
+                huge.Append("123456.5\t654321.25\n");
+            }
+
+            Assert.False(vm.TryConvertPastedTable(huge.ToString(), out markdown));
         }
 
         [Fact]
@@ -226,6 +231,7 @@ namespace AIchatREVIT.Tests.Chat.Tables
         [Theory]
         [InlineData("../../worksheets/sheet1.xml")]
         [InlineData("../../../outside.xml")]
+        [InlineData("../../../xl/worksheets/sheet1.xml")] // vượt ra ngoài gói rồi quay lại đúng tên mục có thật
         [InlineData("file:///C:/Windows/win.ini")]
         [InlineData("\\\\server\\share\\sheet.xml")]
         public void Xlsx_RelationshipTargetsOutsideThePackage_AreRefused(string target)
@@ -237,6 +243,51 @@ namespace AIchatREVIT.Tests.Chat.Tables
 
             TableException error = Assert.Throws<TableException>(() => XlsxTableReader.Read(bytes));
             Assert.Equal(ChatTexts.TableXlsxDamaged, error.Message);
+        }
+
+        [Fact]
+        public void Xlsx_ZipThatLiesAboutItsUnpackedSize_IsStoppedByTheRealByteCount()
+        {
+            // Trang tính giải nén ra hơn 20 MB (nén lại rất nhỏ), nhưng file nén khai cỡ giải nén chỉ 100 byte.
+            var sample = new XlsxSample();
+            var rows = new StringBuilder(XlsxSample.Row(1, sample.S("A1", "X")));
+            while (rows.Length <= PromptLimits.MaxXlsxUncompressedBytes)
+            {
+                rows.Append("<row/><row/><row/><row/><row/><row/><row/><row/>");
+            }
+
+            sample.SheetData = rows.ToString();
+            byte[] bytes = sample.Build();
+            Assert.True(bytes.Length < PromptLimits.MaxTableFileBytes);
+            Assert.Equal(2, PatchUnpackedSize(bytes, "xl/worksheets/sheet1.xml", 100)); // đầu mục và danh mục cuối file
+
+            // .NET 10 tự dừng ở cỡ khai (phần còn lại bị cắt, XML hỏng: "file hỏng"); nền khác không chắc làm vậy, khi đó bộ đếm byte
+            // giải nén thật của add-in dừng ở 20 MB. Cách nào cũng không đọc quá 20 MB và báo bằng câu tiếng Việt.
+            TableException error = Assert.Throws<TableException>(() => XlsxTableReader.Read(bytes));
+            Assert.Contains(error.Message, new[] { ChatTexts.TableXlsxTooBigUnpacked, ChatTexts.TableXlsxDamaged });
+        }
+
+        [Fact]
+        public void Static_Nc8UiCode_NeverBlocksTheUiThreadOnATask()
+        {
+            var blocking = new System.Text.RegularExpressions.Regex(@"\.Result\b|\.Wait\(|GetResult\(|\.WaitAll\(|Thread\.Sleep");
+            string[] files =
+            {
+                RepoLayout.PathOf("src", "AIchatREVIT.Chat.Core", "ViewModels", "ChatViewModel.GoiY.cs"),
+                RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "PromptBar.xaml.cs"),
+                RepoLayout.PathOf("src", "AIchatREVIT.Chat", "WpfTablePicker.cs"),
+                RepoLayout.PathOf("src", "AIchatREVIT.Addin", "PromptHost.cs"),
+            };
+            foreach (string file in files)
+            {
+                System.Text.RegularExpressions.Match match = blocking.Match(File.ReadAllText(file));
+                Assert.False(match.Success, Path.GetFileName(file) + ": " + match.Value);
+            }
+
+            // Đọc file bảng (tới 5 MB, .xlsx giải nén tới 20 MB) chỉ chạy ngoài luồng giao diện.
+            string vm = File.ReadAllText(files[0]);
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(vm, @"TableFileReader\.Read\(").Cast<System.Text.RegularExpressions.Match>());
+            Assert.Matches(@"Task\.Run\(\(\) =>\s*\{\s*TableAttachment\? result = null;\s*string\? error = null;\s*try\s*\{\s*result = TableFileReader\.Read\(", vm);
         }
 
         [Fact]
@@ -539,6 +590,31 @@ namespace AIchatREVIT.Tests.Chat.Tables
             }
 
             Assert.Equal(expectedNotes, notes);
+        }
+
+        /// <summary>Sửa cỡ giải nén khai trong file nén (đầu mục và danh mục cuối) của mục <paramref name="name"/>; trả số chỗ đã sửa.</summary>
+        private static int PatchUnpackedSize(byte[] zip, string name, uint size)
+        {
+            byte[] nameBytes = Encoding.UTF8.GetBytes(name);
+            int patched = 0;
+            for (int i = 0; i + 46 < zip.Length; i++)
+            {
+                uint signature = BitConverter.ToUInt32(zip, i);
+                int nameOffset = signature == 0x04034b50 ? 30 : signature == 0x02014b50 ? 46 : -1;
+                int sizeOffset = signature == 0x04034b50 ? 22 : 24;
+                int lengthOffset = signature == 0x04034b50 ? 26 : 28;
+                if (nameOffset < 0 || BitConverter.ToUInt16(zip, i + lengthOffset) != nameBytes.Length
+                    || i + nameOffset + nameBytes.Length > zip.Length
+                    || !zip.Skip(i + nameOffset).Take(nameBytes.Length).SequenceEqual(nameBytes))
+                {
+                    continue;
+                }
+
+                BitConverter.GetBytes(size).CopyTo(zip, i + sizeOffset);
+                patched++;
+            }
+
+            return patched;
         }
 
         private static string Rel(string id, string kind, string target) =>
