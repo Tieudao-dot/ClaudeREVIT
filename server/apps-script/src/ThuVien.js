@@ -20,7 +20,11 @@ function boKyTuLa_(chuoi, giuXuongDong) {
       continue;
     }
     if ((ma >= 0x202a && ma <= 0x202e) || (ma >= 0x2066 && ma <= 0x2069) || ma === 0x200e || ma === 0x200f ||
-        ma === 0xfeff) {
+        ma === 0xfeff || ma === 0x2028 || ma === 0x2029) {
+      continue;
+    }
+    // Nửa cặp UTF-16 lẻ (JSON cho phép "\ud800"): không phải chữ, bỏ.
+    if (ma >= 0xd800 && ma <= 0xdfff) {
       continue;
     }
     ketQua += kyTu;
@@ -344,10 +348,15 @@ function chonThongBaoPhienBan(vao) {
 
   // Máy dưới Phiên bản tối thiểu: luôn báo, kể cả Không báo; nút Tải về chỉ khi kiểu là Báo + nút Tải về.
   if (banToiThieu !== '' && soSanhPhienBan(banDangChay, banToiThieu) === -1) {
+    // So sánh trả null khi một bên sai dạng; null >= 0 là true trong JavaScript nên phải so rõ với 0 và 1.
+    const khongThapHon = function (a, b) {
+      const kq = soSanhPhienBan(a, b);
+      return kq === 0 || kq === 1;
+    };
     let banDich = banToiThieu;
-    if (capNhatLenBan !== '' && soSanhPhienBan(capNhatLenBan, banToiThieu) >= 0) {
+    if (capNhatLenBan !== '' && khongThapHon(capNhatLenBan, banToiThieu)) {
       banDich = capNhatLenBan;
-    } else if (banMoiNhat !== '' && soSanhPhienBan(banMoiNhat, banToiThieu) >= 0) {
+    } else if (banMoiNhat !== '' && khongThapHon(banMoiNhat, banToiThieu)) {
       banDich = banMoiNhat;
     }
     return { ban: banDich, loai: 'canCapNhat', nutTaiVe: kieu === 'baoTaiVe' };
@@ -381,7 +390,8 @@ function kiemYeuCau(tho) {
     return { maLoi: 'YEU_CAU_HONG' };
   }
   const viec = typeof tho.viec === 'string' ? tho.viec : '';
-  if (tho.v !== CAU_HINH.dinhDang && String(tho.v) !== String(CAU_HINH.dinhDang)) {
+  // Chỉ nhận số 1 hoặc chuỗi "1" (không nhận [1], true…: String([1]) cũng là "1").
+  if (tho.v !== CAU_HINH.dinhDang && tho.v !== String(CAU_HINH.dinhDang)) {
     return { maLoi: 'YEU_CAU_HONG', viec: CAC_VIEC.indexOf(viec) >= 0 ? viec : null };
   }
   if (CAC_VIEC.indexOf(viec) < 0) {

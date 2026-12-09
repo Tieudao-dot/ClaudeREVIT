@@ -46,6 +46,11 @@ const CA = [
   ['bản đang chạy không đọc được, có X → vẫn báo X', { banDangChay: '', capNhatLenBan: '0.3.0' },
     { ban: '0.3.0', loai: 'banChoMay', nutTaiVe: true }],
   ['X viết sai dạng → không hiện gì', { capNhatLenBan: 'bản mới' }, null],
+  // Bước test: so sánh với bản sai dạng trả null, và null >= 0 là true trong JavaScript.
+  ['dưới tối thiểu, X viết sai dạng → bỏ X, lên bản mới nhất', { banToiThieu: '0.1.5', capNhatLenBan: 'bản mới' },
+    { ban: '0.2.0', loai: 'canCapNhat', nutTaiVe: true }],
+  ['dưới tối thiểu, X sai dạng, Bản mới nhất sai dạng → lên đúng bản tối thiểu', { banToiThieu: '0.1.5', capNhatLenBan: 'mới',
+    banMoiNhat: 'sắp có' }, { ban: '0.1.5', loai: 'canCapNhat', nutTaiVe: true }],
 ];
 
 for (const [moTa, vao, mongDoi] of CA) {

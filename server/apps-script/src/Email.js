@@ -65,7 +65,14 @@ function guiEmailXinKichHoat_(dong, bayGio) {
     'Key dự phòng của máy này: ' + key,
     'Tên máy và user do máy tự khai. Chỉ gửi key cho đúng người xin, sau khi đã hỏi lại qua kênh liên lạc riêng.',
   ].join('\n');
-  guiEmail_('[AIchatREVIT] Máy mới xin kích hoạt: ' + (ten === '' ? maMay : ten), noiDung);
+  try {
+    guiEmail_('[AIchatREVIT] Máy mới xin kích hoạt: ' + (ten === '' ? maMay : ten), noiDung);
+  } catch (loi) {
+    // Hết hạn mức của Google, lỗi tạm thời…: dòng máy đã có trên Sheet, không biến cả lượt thành lỗi máy chủ.
+    console.error('Không gửi được email xin: ' + loi);
+    ghiNhatKyMotLan('', 'Không gửi được email xin kích hoạt', String(loi && loi.message ? loi.message : loi), 'loiGui');
+    return false;
+  }
   boNho.put(khoaChongTrung, '1', CAU_HINH.email.chongTrungPhut * 60);
   ghiNhatKy(maMay, SU_KIEN_EMAIL_XIN, ten);
   return true;

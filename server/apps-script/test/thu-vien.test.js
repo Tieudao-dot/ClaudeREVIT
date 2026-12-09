@@ -143,7 +143,7 @@ test('kiemYeuCau: trường bắt buộc, mã lỗi, bỏ trường lạ (không
   const j = may.json;
   const dung = { v: 1, viec: 'trangThai', maMay: 'rvt-78ed-5f4c-db8a', nonce: 'abcdefghijklmnop',
     tenMay: ' PC ', userWindows: 'a', phienBan: '0.1.0', doiRevit: ['2026', '2024', '2026', 'abcd', '20277'],
-    doiRevitDangChay: 2026, banClaudeCode: '2.1.340', taiKhoanClaude: 'ai@do.vn', email: 'x@y', goi: 'Max' };
+    doiRevitDangChay: 2026, banClaudeCode: '2.1.340', taiKhoanClaude: 'ai@example.invalid', email: 'x@y', goi: 'Max' };
   const kq = j(g('kiemYeuCau', dung));
   assert.deepEqual(kq.yeuCau, { viec: 'trangThai', maMay: 'RVT-78ED-5F4C-DB8A', nonce: 'abcdefghijklmnop', tenMay: 'PC',
     userWindows: 'a', phienBan: '0.1.0', doiRevit: ['2024', '2026'], doiRevitDangChay: '2026', banClaudeCode: '2.1.340' });

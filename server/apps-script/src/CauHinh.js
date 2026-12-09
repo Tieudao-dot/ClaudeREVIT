@@ -106,7 +106,7 @@ const CAU_HINH = Object.freeze({
   // mục 6 #22: số dòng Nhật ký giữ lại; xóa bớt khi vượt thêm "nhatKyDu" dòng (kỹ thuật, để không xóa mỗi lần ghi).
   soDongNhatKy: 5000,
   nhatKyDu: 200,
-  // mục 6 #23: đọc latest.json tối đa mỗi 6 giờ (bộ hẹn giờ).
+  // mục 6 #23: đọc latest.json tối đa mỗi 6 giờ (bộ hẹn giờ). Apps Script chỉ nhận 1, 2, 4, 6, 8 hoặc 12 (everyHours).
   chuKyDocBanGio: 6,
   // mục 6 #24: mã ngoại tuyến có hiệu lực bằng thời hạn còn lại, tối đa 30 ngày.
   maNgoaiTuyenToiDaNgay: 30,

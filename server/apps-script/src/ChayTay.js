@@ -182,14 +182,15 @@ function taoMaNgoaiTuyen() {
       baoChoChuDuAn_('Tạo mã ngoại tuyến', ['Máy ' + maMay + ' đang Disabled: đổi Trạng thái trước nếu muốn mở lại.']);
       return null;
     }
+    // Kiểm hết hạn trước khi chuyển Chờ duyệt → Active, để lần từ chối không đổi Trạng thái của máy.
+    if (kq.may.daHetHan) {
+      baoChoChuDuAn_('Tạo mã ngoại tuyến', ['Máy ' + maMay + ' đã hết thời hạn: gia hạn (chọn lại ô Thời hạn) trước.']);
+      return null;
+    }
     if (kq.may.trangThai === 'choDuyet') {
       ghiCacO_(bang, kq.chiSo, { trangThai: CAU_HINH.chuTrangThai.active });
       ghiNhatKy(maMay, 'Kích hoạt để tạo mã ngoại tuyến', '');
       kq = tinhChoMay_(bang, cacDong, yeuCauTrong, bayGio, tongQuan);
-    }
-    if (kq.may.daHetHan) {
-      baoChoChuDuAn_('Tạo mã ngoại tuyến', ['Máy ' + maMay + ' đã hết thời hạn: gia hạn (chọn lại ô Thời hạn) trước.']);
-      return null;
     }
     // Lần hỏi qua mạng sẽ không xảy ra: không ghi Lần cuối dùng; tin nhắn và báo bản mới không đi theo mã ngoại tuyến.
     delete kq.ghi.lanCuoiDung;

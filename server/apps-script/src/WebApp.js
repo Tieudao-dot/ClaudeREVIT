@@ -306,7 +306,9 @@ function nhapKey_(yeuCau, bayGio) {
 
 /** Báo đã gỡ cài đặt: chỉ ghi chú vào dòng đã có (không đổi trạng thái, không thêm dòng). Không trả trạng thái máy. */
 function daGo_(yeuCau, bayGio) {
-  if (!lanDauTrongKhoang(CacheService.getScriptCache(), 'daGo:' + yeuCau.maMay, CAU_HINH.daGoChongTrungPhut * 60)) {
+  const boNho = CacheService.getScriptCache();
+  const khoaChongTrung = 'daGo:' + yeuCau.maMay;
+  if (!lanDauTrongKhoang(boNho, khoaChongTrung, CAU_HINH.daGoChongTrungPhut * 60)) {
     return traLoiOk_(yeuCau, bayGio, null);
   }
   if (timCacDongMay_(docTrangThietBi_(), yeuCau.maMay).length === 0) {
@@ -314,6 +316,8 @@ function daGo_(yeuCau, bayGio) {
   }
   const khoa = layKhoa_();
   if (!khoa) {
+    // Chưa ghi được: bỏ dấu chống trùng để lần báo lại (nếu có) không bị bỏ qua.
+    boNho.remove(khoaChongTrung);
     throw loiCoMa_('BAN');
   }
   try {
