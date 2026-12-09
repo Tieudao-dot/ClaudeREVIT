@@ -202,23 +202,32 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 
   Không làm: cơ điện (MEP), quản lý thiết bị mức 2, phát hành, giao diện tiếng Anh, lĩnh vực mới nào khác. Trước mọi
   tính năng của đợt 2 là vòng sửa lỗi theo kết quả chủ dự án thử tay trên Revit thật. Kế hoạch chi tiết do agent con viết
-  ở `docs/nang-cap-2/ke-hoach.md` (nhánh `rvt/nang-cap-2-ke-hoach`); chờ chủ dự án duyệt rồi mới làm.
+  ở `docs/nang-cap-2/ke-hoach.md` (nhánh `rvt/nang-cap-2-ke-hoach`). Cùng ngày chủ dự án dặn "triển khai luôn đi rồi
+  sau đó test lại. ổn thỏa thì mới viết báo cáo tổng thể gửi lại tớ": không chờ duyệt kế hoạch, triển khai ngay khi kế
+  hoạch viết xong (luồng chính kiểm và gửi chủ dự án xem song song). Cách làm như "triển khai hết kế hoạch":
+  - con số dùng cột "Đề xuất" vào bảng "Con số chờ chủ dự án duyệt";
+  - điểm cần chốt làm theo phương án đề xuất, ghi vào "Quyết định tự chọn";
+  - đợt nâng cấp 2 không bỏ qua cách chạy của đợt 1: chỗ cắm, tối đa 3 agent viết cùng lúc, mỗi đợt có agent test khác,
+    gộp, test cuối đợt;
+  - đợt 2 bắt đầu sớm nhất khi không chồng file với đợt 1 và quản lý thiết bị đang chạy, theo thứ tự trong kế hoạch;
+  - vòng sửa theo thử tay (V0) không chặn: chủ dự án gửi lỗi lúc nào thì làm lúc đó.
 - **09/12/2026, xong một lượt mọi kế hoạch thì test lại toàn bộ, rồi báo cáo tổng quan chi tiết:** chủ dự án dặn "làm
   xong hết 1 lượt các plan thì test lại cho tớ. sau đó tổng hợp lại và gửi tớ báo cáo tổng quan chi tiết về add-in:
   tính năng, dùng cho công việc gì, ...". Luồng chính hiểu như sau.
   - **"Một lượt các plan"** gồm các kế hoạch đã duyệt:
     - chuỗi giai đoạn 0 → 7 và test tổng thể (đã xong);
     - quản lý thiết bị tới bước 17c;
-    - đợt nâng cấp 1 tới bước NT.
-
-    Đợt nâng cấp 2 chưa duyệt nên không nằm trong lượt này. Nếu được duyệt, nó chạy sau báo cáo, trừ khi chủ dự án dặn
-    khác.
-  - **Bước test toàn bộ** `rvt/test-toan-bo`: chạy sau khi cả 17c và NT xong. Tách từ commit cuối của NT (đã gộp đủ hai
-    làn và quản lý thiết bị). Làm bằng agent mới, chưa viết hay test phần nào. Việc gồm:
+    - đợt nâng cấp 1 tới bước NT;
+    - đợt nâng cấp 2 tới bước test cuối đợt. Chủ dự án dặn thêm cùng ngày: "triển khai luôn đi rồi sau đó test lại.
+      ổn thỏa thì mới viết báo cáo tổng thể".
+  - **Bước test toàn bộ** `rvt/test-toan-bo`: chạy sau khi cả 17c, NT và bước test cuối đợt nâng cấp 2 xong. Tách từ
+    commit cuối đã gộp đủ cả ba phần: quản lý thiết bị, đợt 1, đợt 2. Làm bằng agent mới, chưa viết hay test phần nào. Việc gồm:
     - rà chỗ giao nhau giữa quản lý thiết bị, skill `Admin`, các lệnh mới, xem trước và lịch sử;
     - chạy mọi kịch bản nghiệm thu, build bốn đời, chạy toàn bộ test, đọc CI, kiểm bộ cài;
     - sửa một lượt, chạy lại đủ test. Lỗi còn lại ghi vào báo cáo.
   - **Báo cáo tổng quan** (bước 18, `docs/bao-cao-tong-quan.md`): viết sau bước test toàn bộ, không viết sớm hơn.
+    Điều kiện "ổn thỏa": CI xanh trên commit cuối, toàn bộ test đạt, bộ cài đạt, không còn lỗi mức cao. Còn lỗi mức cao
+    sau lượt sửa thì làm thêm một lượt sửa và test, rồi mới viết báo cáo; lỗi mức thấp còn lại ghi vào báo cáo.
     Ngoài các mục ở điểm "Kết thúc" của mục "Chạy chuỗi trên cloud", báo cáo có thêm:
     - danh sách đầy đủ tính năng và lệnh, mỗi cái nói bằng lời thường: làm được gì, dùng cho công việc gì;
     - ví dụ câu gõ trong khung chat và kết quả nhận được;
