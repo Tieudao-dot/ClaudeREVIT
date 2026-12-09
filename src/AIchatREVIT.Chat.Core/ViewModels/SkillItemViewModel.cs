@@ -118,9 +118,15 @@ namespace AIchatREVIT.Chat.ViewModels
         public RelayCommand ExportPdfCommand { get; }
     }
 
-    /// <summary>Một lựa chọn trong "Mở bằng".</summary>
-    public sealed class SkillOpenWithOption
+    /// <summary>
+    /// Một lựa chọn trong "Mở bằng". Bước test tổng thể: nút chọn trong giao diện gắn hai chiều vào <see cref="IsSelected"/>
+    /// (như bộ lọc nhãn). Trước đây nút chỉ đọc lựa chọn một lần lúc hiện, mã đổi lựa chọn sau đó (vd đang tạo PDF) thì nút
+    /// vẫn đánh dấu lựa chọn cũ.
+    /// </summary>
+    public sealed class SkillOpenWithOption : ObservableObject
     {
+        private bool _isSelected;
+
         public SkillOpenWithOption(SkillOpenWith kind, string text, bool isAvailable, string toolTip)
         {
             Kind = kind;
@@ -136,6 +142,30 @@ namespace AIchatREVIT.Chat.ViewModels
         public bool IsAvailable { get; }
 
         public string ToolTip { get; }
+
+        /// <summary>Đang chọn. Đặt true là xin chọn lựa chọn này (mục Skill vẽ quyết định); đặt false thì bỏ qua: chỉ chọn lựa
+        /// chọn khác mới bỏ chọn lựa chọn này.</summary>
+        public bool IsSelected
+        {
+            get => _isSelected;
+            set
+            {
+                if (value && !_isSelected)
+                {
+                    Select?.Invoke(this);
+                }
+            }
+        }
+
+        /// <summary>Mục Skill vẽ nhận yêu cầu chọn.</summary>
+        internal Action<SkillOpenWithOption>? Select { get; set; }
+
+        /// <summary>Đặt trạng thái và luôn báo cho giao diện (kể cả khi không đổi), để nút bị bấm mà bị từ chối trở lại đúng.</summary>
+        internal void SetSelected(bool selected)
+        {
+            _isSelected = selected;
+            OnPropertyChanged(nameof(IsSelected));
+        }
 
         public override string ToString() => Text;
     }

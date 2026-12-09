@@ -46,6 +46,16 @@ của Claude Code, thêm câu tiếng Việt khi chưa mở dự án / đang ở
 thông báo, đổi cao độ tầng đếm cả phần tử trên tầng vào ngưỡng hỏi lại. Bàn giao:
 [`docs/ban-giao/gd7.md`](docs/ban-giao/gd7.md); thử tay cả bản: [`docs/checklist-gd7.md`](docs/checklist-gd7.md).
 
+**Bước test tổng thể (nhánh `rvt/test-tong`):** rà lại cả bản, sửa một lượt và thêm ba việc chủ dự án dặn 09/12/2026:
+lệnh đọc `list_elements` (liệt kê phần tử theo loại, tầng, tên hoặc phần tử đang chọn, kèm id và vị trí mm; Claude không
+còn phải đoán id khi được bảo "xoá hết cột"), lệnh ghi `move_elements` / `copy_elements` (dời, sao chép theo véc tơ mm,
+chép nhiều bản, chép lên tầng khác), và ngưỡng hỏi lại cộng dồn trong một lượt chat (nhiều lệnh nhỏ cộng lại quá 50 phần
+tử thì hỏi; không lách được bằng cách chia nhỏ). Nay có 16 lệnh Revit (5 đọc, 11 ghi) cùng 2 lệnh đọc skill. Sửa thêm:
+"Context limit reached" / "Prompt is too long" không còn bị báo nhầm là hết hạn mức, đổi cao độ tầng đếm cả tường, cột có
+đỉnh gắn vào tầng đó, nút "Mở bằng" của Skill vẽ đổi theo lựa chọn, và gốc lỗi của bốn test chập chờn trên CI Windows. Đã
+gộp nhánh ảnh giao diện (`rvt/anh-giao-dien`). Bàn giao: [`docs/ban-giao/test-tong.md`](docs/ban-giao/test-tong.md); thử
+tay: bước 6b của [`docs/checklist-gd7.md`](docs/checklist-gd7.md).
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
@@ -59,8 +69,8 @@ src/AIchatREVIT.Chat.Core/        view model, markdown, file theme RevitTheme.cs
 src/AIchatREVIT.Agent/            chạy claude.exe -p, đọc luồng JSON, phiên, Dừng, tài khoản (netstandard2.0)
 src/AIchatREVIT.Json/             đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0)
 src/AIchatREVIT.Mcp/              MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0)
-src/AIchatREVIT.Tools.Core/       lõi 13 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số (netstandard2.0, không Revit)
-src/AIchatREVIT.Tools/            phần gọi Revit API của 13 lệnh (build riêng cho từng đời Revit)
+src/AIchatREVIT.Tools.Core/       lõi 16 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số (netstandard2.0, không Revit)
+src/AIchatREVIT.Tools/            phần gọi Revit API của 16 lệnh (build riêng cho từng đời Revit)
 src/AIchatREVIT.Skills/           Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0)
 tests/AIchatREVIT.Tests/          test phần không phụ thuộc Revit
 tests/AIchatREVIT.FakeClaude/     chương trình giả claude.exe cho test (không đóng gói)
@@ -127,6 +137,11 @@ Cần .NET SDK 10. Đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
 - Nghiệm thu (giai đoạn 7): `tests/AIchatREVIT.Tests/NghiemThu/` chạy 8 kịch bản, tình huống lỗi và Skill vẽ qua đường
   thật (khung chat → Claude giả → MCP HTTP → hàng đợi → cổng an toàn → nhật ký → Revit giả). Claude giả
   (`tests/AIchatREVIT.FakeClaude`) gọi lệnh MCP thật bằng các dòng `@mcp-call`, `@mcp-list`, `@say-last` trong kịch bản.
+- Bước test tổng thể: `list_elements`, `move_elements`, `copy_elements` ở `src/AIchatREVIT.Tools.Core/ElementTools.cs`
+  (phần Revit: `src/AIchatREVIT.Tools/RevitElementQuery.cs`, `RevitWriter.cs`, khác biệt giữa các đời ở `RevitCompat.cs`);
+  ngưỡng cộng dồn `SafetyLimits.ConfirmAboveTurnElementCount` (50), khung chat báo đầu lượt qua `GuardedChatBackend` →
+  `SafetyPolicyGate.BeginTurn`. Test ở `tests/AIchatREVIT.Tests/Tools/ElementToolsTests.cs`, `TurnTotalTests.cs`,
+  kịch bản nghiệm thu ở `tests/AIchatREVIT.Tests/NghiemThu/BaViecThemTests.cs`.
 - Trên máy thử, biến môi trường `AIchatREVIT_CLAUDE_PATH` trỏ tới một `claude.exe` cụ thể nếu add-in không tự tìm thấy.
 
 File thư viện Revit lấy từ gói NuGet cộng đồng `Nice3point.Revit.Api.RevitAPI` / `RevitAPIUI`, chỉ dùng lúc build;

@@ -371,6 +371,76 @@ namespace AIchatREVIT.Tests.Skills
         }
 
         [Fact]
+        public void OpenWith_ButtonsFollowEveryChange_MadeByCodeOrByTheUser()
+        {
+            // Bước test tổng thể (ảnh giao diện "đang tạo PDF" vẫn đánh dấu Markdown): nút chọn "Mở bằng" gắn hai chiều vào
+            // IsSelected; mã đổi lựa chọn thì mọi nút được báo, bấm nút thì lựa chọn đổi và được lưu.
+            using var sandbox = new SkillSandbox();
+            using SkillsPanelViewModel panel = Panel(sandbox.Library(), new FakeDialogs());
+            SkillOpenWithOption markdown = panel.OpenWithOptions.Single(o => o.Kind == SkillOpenWith.Markdown);
+            SkillOpenWithOption word = panel.OpenWithOptions.Single(o => o.Kind == SkillOpenWith.Word);
+            Assert.Same(markdown, panel.SelectedOpenWith);
+            Assert.Equal(new[] { true }, panel.OpenWithOptions.Where(o => o.IsSelected).Select(o => ReferenceEquals(o, markdown)));
+
+            var changed = new List<SkillOpenWith>();
+            foreach (SkillOpenWithOption option in panel.OpenWithOptions)
+            {
+                option.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(SkillOpenWithOption.IsSelected))
+                    {
+                        changed.Add(option.Kind);
+                    }
+                };
+            }
+
+            panel.SelectedOpenWith = word; // mã đổi
+            Assert.True(word.IsSelected);
+            Assert.False(markdown.IsSelected);
+            Assert.Contains(SkillOpenWith.Word, changed);
+            Assert.Contains(SkillOpenWith.Markdown, changed);
+
+            markdown.IsSelected = true; // người dùng bấm nút
+            Assert.Same(markdown, panel.SelectedOpenWith);
+            Assert.False(word.IsSelected);
+            markdown.IsSelected = false; // giao diện bỏ chọn: không đổi gì
+            Assert.Same(markdown, panel.SelectedOpenWith);
+            Assert.True(markdown.IsSelected);
+        }
+
+        [Fact]
+        public void OpenWith_View_BindsTheButtonsTwoWay_NotOnlyWhenLoaded()
+        {
+            string xaml = System.IO.File.ReadAllText(System.IO.Path.Combine(RepoLayout.Root, "src", "AIchatREVIT.Chat", "Views", "SkillsPanelView.xaml"));
+            int template = xaml.IndexOf("DataType=\"{x:Type vm:SkillOpenWithOption}\"", System.StringComparison.Ordinal);
+            Assert.True(template > 0);
+            string button = xaml.Substring(template, xaml.IndexOf("/>", template, System.StringComparison.Ordinal) - template);
+            Assert.Contains("IsChecked=\"{Binding IsSelected, Mode=TwoWay}\"", button);
+            Assert.DoesNotContain("Loaded=", button);
+            Assert.DoesNotContain("Checked=\"", button.Replace("IsChecked=\"", string.Empty));
+        }
+
+        [Fact]
+        public void OpenWith_RefusedChoice_ButtonGoesBackToTheCurrentOne()
+        {
+            using var sandbox = new SkillSandbox();
+            var dialogs = new FakeDialogs();
+            using SkillsPanelViewModel panel = Panel(sandbox.Library(), dialogs);
+            SkillOpenWithOption pdf = panel.OpenWithOptions.Single(o => o.Kind == SkillOpenWith.Pdf);
+            SkillOpenWithOption before = panel.SelectedOpenWith;
+            bool pdfReported = false;
+            pdf.PropertyChanged += (_, e) => pdfReported |= e.PropertyName == nameof(SkillOpenWithOption.IsSelected);
+
+            pdf.IsSelected = true;
+
+            Assert.Same(before, panel.SelectedOpenWith);
+            Assert.False(pdf.IsSelected);
+            Assert.True(before.IsSelected);
+            Assert.True(pdfReported, "nút PDF phải được báo để bỏ đánh dấu");
+            Assert.Single(dialogs.Messages);
+        }
+
+        [Fact]
         public void OpenWith_Choice_IsSaved()
         {
             using var sandbox = new SkillSandbox();

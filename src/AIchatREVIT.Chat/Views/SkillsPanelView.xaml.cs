@@ -6,34 +6,12 @@ using AIchatREVIT.Chat.ViewModels;
 
 namespace AIchatREVIT.Chat.Views
 {
-    /// <summary>Mục "Skill vẽ" trong khung chat. Việc thật nằm ở <see cref="SkillsPanelViewModel"/>; ở đây chỉ mở / đóng danh sách xuất và chọn "Mở bằng".</summary>
+    /// <summary>Mục "Skill vẽ" trong khung chat. Việc thật nằm ở <see cref="SkillsPanelViewModel"/>; ở đây chỉ mở / đóng danh sách xuất ("Mở bằng" gắn hai chiều vào <see cref="SkillOpenWithOption.IsSelected"/>).</summary>
     public partial class SkillsPanelView : UserControl
     {
         public SkillsPanelView()
         {
             InitializeComponent();
-        }
-
-        private SkillsPanelViewModel? ViewModel => DataContext as SkillsPanelViewModel;
-
-        private void OnOpenWithLoaded(object sender, RoutedEventArgs e)
-        {
-            if (sender is RadioButton radio && radio.DataContext is SkillOpenWithOption option && ViewModel != null)
-            {
-                radio.IsChecked = ReferenceEquals(option, ViewModel.SelectedOpenWith);
-            }
-        }
-
-        private void OnOpenWithChecked(object sender, RoutedEventArgs e)
-        {
-            if (sender is RadioButton radio && radio.DataContext is SkillOpenWithOption option && ViewModel != null)
-            {
-                ViewModel.SelectedOpenWith = option;
-                if (!ReferenceEquals(ViewModel.SelectedOpenWith, option))
-                {
-                    radio.IsChecked = false;
-                }
-            }
         }
 
         private void OnExportClick(object sender, RoutedEventArgs e)

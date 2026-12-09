@@ -169,6 +169,20 @@ namespace AIchatREVIT.Tests.NghiemThu
             Assert.Equal(AgentTexts.UsageLimit(null), ClaudeErrorMapper.Map(facts)!.Message);
         }
 
+        /// <summary>Bước test tổng thể: quá cửa sổ ngữ cảnh không phải hết hạn mức ("Context limit reached" từng bị báo nhầm),
+        /// và "Prompt is too long" không còn ra câu lỗi chung tiếng Anh.</summary>
+        [Theory]
+        [InlineData("Context limit reached · /compact or /clear to continue")]
+        [InlineData("Prompt is too long")]
+        [InlineData("API Error: 400 prompt is too long: 215000 tokens > 200000 maximum")]
+        [InlineData("Conversation too long. Press esc twice to go up a few messages and try again.")]
+        public void QuaDaiNguCanh_KhongPhaiHetHanMuc(string englishMessage)
+        {
+            var facts = new TurnFacts { SawAnyLine = true, SawInit = true, Result = (ResultEvent)ClaudeStreamParser.Parse(Result(englishMessage))!, ExitCode = 1 };
+            Assert.Equal(AgentTexts.ConversationTooLong, ClaudeErrorMapper.Map(facts)!.Message);
+            Assert.Contains(ChatTexts.NewConversation, AgentTexts.ConversationTooLong);
+        }
+
         [Fact]
         public void HetTinDung_BaoTrangThanhToan()
         {

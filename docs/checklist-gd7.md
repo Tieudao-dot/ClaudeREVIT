@@ -14,7 +14,7 @@ khoảng 60–90 phút cho một đời Revit.
 
 ## Đánh dấu theo đời Revit
 
-Mỗi nhóm đời chạy một bản add-in khác nhau. Thử được nhóm nào thì tích nhóm đó; mỗi nhóm làm lại bước 2 → 7.
+Mỗi nhóm đời chạy một bản add-in khác nhau. Thử được nhóm nào thì tích nhóm đó; mỗi nhóm làm lại bước 2 → 7 (kể cả 6b).
 
 - [ ] Revit 2024 (bản .NET Framework 4.8)
 - [ ] Revit 2025 hoặc 2026 (bản .NET 8)
@@ -51,8 +51,8 @@ Gõ **lần lượt** từng câu dưới đây vào khung chat, chờ Claude tr
 **Ctrl+Z một lần** rồi **Ctrl+Y** (làm lại) để chắc **một câu chỉ là một bước hoàn tác**. Mở view **Level 1** (mặt bằng)
 để xem.
 
-Làm cả 8 câu trong **cùng một cuộc trò chuyện**: không bấm **Cuộc trò chuyện mới** giữa chừng. Ở câu 8 Claude xoá đúng
-các cột nó đặt ở câu 6 nhờ nhớ cuộc trò chuyện; AIchatREVIT không có lệnh liệt kê mọi cột trong mô hình.
+Làm cả 8 câu trong **cùng một cuộc trò chuyện**: không bấm **Cuộc trò chuyện mới** giữa chừng. Từ bước test tổng thể
+Claude có lệnh `list_elements` để tìm mọi cột trong mô hình, nên câu 8 cũng làm được ở cuộc trò chuyện mới (bước 6b).
 
 | # | Gõ | Phải thấy |
 | --- | --- | --- |
@@ -70,8 +70,9 @@ số trục và bước).
 
 - Câu 6: nếu Claude báo dự án chưa có loại cột nào, nạp một family cột (tab **Insert** → **Load Family** → thư mục
   **Columns** hoặc **Structural Columns**), rồi gõ lại câu 6.
-- Câu 8 ở cuộc trò chuyện mới (hoặc Claude nói không biết cột nào): Claude sẽ nhờ cậu chọn cột. Bấm một cột → chuột phải →
-  **Select All Instances** → **In Entire Project**, rồi gõ `Xóa các cột đang chọn`. **Phải thấy:** như câu 8.
+- Câu 8 mà Claude vẫn nói không biết cột nào (không gọi `list_elements`): bấm một cột → chuột phải →
+  **Select All Instances** → **In Entire Project**, rồi gõ `Xóa các cột đang chọn`. **Phải thấy:** như câu 8. Ghi lại
+  để báo, vì Claude đáng ra phải tự tìm được.
 
 ## Bước 4. Skill vẽ
 
@@ -111,6 +112,23 @@ Mỗi tình huống: **phải thấy** một câu **tiếng Việt** nói rõ ch
 
 Thêm (không bắt buộc): mở một **family** (File → Open → một file `.rfa`) rồi gửi câu vẽ: phải thấy "Revit đang mở một
 family…".
+
+## Bước 6b. Tìm, dời, sao chép phần tử và ngưỡng cộng dồn (bước test tổng thể)
+
+Làm tiếp trên mô hình của bước 3 (nếu câu 8 đã xoá cột, gõ lại câu 6 để có 20 cột). Mỗi câu một tin nhắn.
+
+| # | Làm | Phải thấy |
+| --- | --- | --- |
+| 1 | Bấm **Cuộc trò chuyện mới**, gõ `Xóa hết cột` | Claude tự tìm đủ 20 cột (không nhờ cậu chọn). Hộp xác nhận ghi **20** phần tử. Bấm **Không**: không cột nào mất. |
+| 2 | `Dời cột ở giao trục C-3 sang phải 500 mm` | Đúng một cột (ở giao trục C và 3) dời **500 mm** theo phương ngang (đo bằng Measure). Không có hộp xác nhận. **Ctrl+Z một lần**: cột về chỗ cũ. |
+| 3 | Bấm chọn một bức tường bao, gõ `Sao chép tường này lên Level 2` | Một tường mới ở **Level 2**, cùng vị trí trên mặt bằng, cùng loại và chiều cao với tường gốc (xem Properties: Base Constraint = Level 2). Tường gốc không đổi. **Ctrl+Z một lần**: tường mới mất. |
+| 4 | `Sao chép cột ở giao trục A-1 thành 3 bản, mỗi bản cách nhau 1000 mm theo trục Y` | 3 cột mới, cách nhau đúng **1000 mm**. Một bước hoàn tác cho cả 3. |
+| 5 | Gõ `Vẽ 60 vách ngăn dài 2 m song song, cách nhau 300 mm, ở Level 1; vẽ thành ba lần, mỗi lần 20 vách` | Hai lần đầu vẽ không hỏi. Lần thứ ba hiện hộp xác nhận có câu **"cộng dồn cả lượt chat này là 60 phần tử"** và giải thích lượt chat là gì. Bấm **Không**: còn 40 vách, Claude báo cậu đã từ chối và **không** tự chia nhỏ để vẽ tiếp. |
+| 6 | Gõ một câu mới `Vẽ thêm 20 vách song song tiếp theo` | Không hỏi (lượt chat mới đếm lại từ 0). Ctrl+Z vài lần để dọn các vách thử. |
+| 7 | Thử dời một phần tử bị ghim: chọn một trục, bấm **Pin** (PN), gõ `Dời trục đang chọn sang phải 1000 mm` | Claude báo trục đang bị ghim, mô hình không đổi. |
+
+Ghi lại: câu nào Claude không tìm được đúng phần tử, phần tử nào dời / chép sai chỗ hoặc sai tầng (nhất là cột và tường
+có đỉnh gắn vào một tầng: xem Top Constraint của bản chép), và Revit có hiện cảnh báo nào không.
 
 ## Bước 7. Gỡ cài đặt
 

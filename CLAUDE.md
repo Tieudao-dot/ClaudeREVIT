@@ -32,8 +32,8 @@ src/AIchatREVIT.Chat.Core/  view model, markdown, file theme duy nhất, chữ g
 src/AIchatREVIT.Agent/      chạy claude.exe, đọc luồng JSON, quản lý phiên, lớp trung gian IChatBackend (netstandard2.0)
 src/AIchatREVIT.Json/       đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0, không thư viện ngoài)
 src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0, dùng chung ba nền)
-src/AIchatREVIT.Tools.Core/ lõi 13 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính (netstandard2.0, không Revit)
-src/AIchatREVIT.Tools/      phần gọi Revit API của 13 lệnh (build theo đời Revit)
+src/AIchatREVIT.Tools.Core/ lõi 16 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính (netstandard2.0, không Revit)
+src/AIchatREVIT.Tools/      phần gọi Revit API của 16 lệnh (build theo đời Revit)
 src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
 installer/                  bộ cài Inno Setup (AIchatREVIT.iss, chữ tiếng Việt Vietnamese.isl, trang hướng dẫn
@@ -701,6 +701,14 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   Bước CI "Chụp ảnh giao diện khung chat" chạy bản net8.0-windows, không làm đỏ CI, lưu artifact `AIchatREVIT-ui-<commit>`;
   `tests/AIchatREVIT.Tests/UiSnapshotTests.cs` kiểm bước đó và giữ chương trình ngoài solution, bộ cài. Không commit ảnh.
   Khoá `x:Key` trong XAML không được trùng khoá theme (từng làm thanh cuộn ném lỗi khi vẽ): `Chat/ThemeKeyCollisionTests.cs`.
+- Bước test tổng thể (09/12/2026, chi tiết `docs/ban-giao/test-tong.md`): 16 lệnh Revit (thêm `list_elements` đọc,
+  `move_elements`, `copy_elements` ghi; mã ở `src/AIchatREVIT.Tools.Core/ElementTools.cs`, phần Revit ở
+  `src/AIchatREVIT.Tools/RevitElementQuery.cs` và `RevitWriter.cs`, khác biệt giữa các đời ở `RevitCompat.cs`); MCP đủ 16 + 2
+  lệnh. Ngưỡng hỏi lại cộng dồn trong một lượt chat `SafetyLimits.ConfirmAboveTurnElementCount`: chỉ khung chat báo đầu lượt
+  (`GuardedChatBackend` → `SafetyPolicyGate.BeginTurn`, nối ở `SafetyServices.Guard`); `SafetyBypassTests` báo lỗi nếu chỗ
+  khác gọi `BeginTurn`. Lệnh ghi mới vẫn phải có mẫu trong `WriteToolSamples`; `StaticRulesTests` đếm số lời gọi
+  `context.Write(`. Kịch bản nghiệm thu của ba việc thêm ở `tests/AIchatREVIT.Tests/NghiemThu/BaViecThemTests.cs`. Chờ
+  sau khi tắt Claude Code gom ở `ClaudeCodeLimits.AfterKillWait`; test đo thời gian chỉ đo lại khi vượt hạn mà chưa quá xa.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

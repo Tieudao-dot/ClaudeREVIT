@@ -103,6 +103,11 @@ namespace AIchatREVIT.Agent
 
         public const string ModelUnavailable = "Mô hình Claude mà Claude Code chọn hiện không dùng được với tài khoản này. Thử lại sau, hoặc báo người hỗ trợ.";
 
+        /// <summary>Bước test tổng thể: cuộc trò chuyện (hoặc một tin nhắn) dài quá cửa sổ ngữ cảnh của Claude. Claude Code báo
+        /// "Context limit reached", "Prompt is too long", "Conversation too long"; lệnh /compact, /clear của nó không dùng được
+        /// trong add-in (đã tắt lệnh gạch chéo).</summary>
+        public const string ConversationTooLong = "Cuộc trò chuyện này đã dài quá mức Claude đọc được trong một lần. Bấm \"Cuộc trò chuyện mới\" rồi gửi lại yêu cầu, nhắc lại các thông tin cần thiết (tầng, loại, kích thước…).";
+
         public const string AnswerTooLong = "Câu trả lời dài quá mức Claude cho phép nên bị cắt. Hãy hỏi gọn hơn hoặc chia nhỏ yêu cầu.";
 
         public static string StartupTimeout(TimeSpan waited) =>

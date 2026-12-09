@@ -104,8 +104,7 @@
                                      Foreground="{DynamicResource CR.Text}"
                                      Margin="{DynamicResource CR.ControlGap}"
                                      VerticalAlignment="Center"
-                                     Checked="OnOpenWithChecked"
-                                     Loaded="OnOpenWithLoaded" />
+                                     IsChecked="{Binding IsSelected, Mode=TwoWay}" />
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

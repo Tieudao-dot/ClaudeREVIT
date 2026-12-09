@@ -19,8 +19,8 @@ Revit
      ├─ AIchatREVIT.Agent    chạy claude.exe -p ẩn mỗi tin nhắn, đọc luồng JSON, giữ phiên, Dừng, đăng nhập / đăng xuất
      ├─ AIchatREVIT.Json     đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp
      ├─ AIchatREVIT.Mcp      MCP server HTTP trên 127.0.0.1, cổng ngẫu nhiên, mã Bearer mỗi phiên
-     └─ AIchatREVIT.Tools    phần gọi Revit API của 13 lệnh (4 đọc, 9 ghi), chạy trên luồng chính của Revit
-         └─ AIchatREVIT.Tools.Core  lõi 13 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính (không Revit, test được)
+     └─ AIchatREVIT.Tools    phần gọi Revit API của 16 lệnh (5 đọc, 11 ghi), chạy trên luồng chính của Revit
+         └─ AIchatREVIT.Tools.Core  lõi 16 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính (không Revit, test được)
      └─ AIchatREVIT.Skills   Skill vẽ: ba nhãn Default / You / Admin, nhập / xuất, Markdown ↔ .docx, lệnh MCP list_skills / read_skill (không Revit, test được)
 ```
 

@@ -462,7 +462,7 @@ namespace AIchatREVIT.Tests.Tools
             // net8.0, net10.0) và các lớp test khác chạy song song trên máy CI hai nhân. Nay chạy nóng một lần trên chữ ngắn,
             // và chỉ khi lần đo vượt hạn mà vẫn dưới mức "rõ ràng là chậm theo bình phương" mới đo lại (tối đa ba lần, lấy lần
             // nhanh nhất). Hạn 3 giây không đổi; bản chạy theo bình phương (8 phút) vẫn đỏ ngay lần đầu.
-            SensitiveText.Redact(unit + " a@b.cd token=abc " + unit);
+            SensitiveText.Redact(unit + " a" + "@" + "b.cd token=abc " + unit);
             string text = string.Concat(Enumerable.Repeat(unit, 300000 / unit.Length));
             TimeSpan limit = TimeSpan.FromSeconds(3);
             TimeSpan best = TimeSpan.MaxValue;

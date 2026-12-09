@@ -8,7 +8,7 @@ using AIchatREVIT.Json;
 namespace AIchatREVIT.Mcp
 {
     /// <summary>
-    /// Gộp nhiều nơi cung cấp lệnh thành một cho MCP server (giai đoạn 5: 13 lệnh Revit + 2 lệnh đọc skill). Tên lệnh không
+    /// Gộp nhiều nơi cung cấp lệnh thành một cho MCP server (giai đoạn 5: 13 lệnh Revit + 2 lệnh đọc skill; từ bước test tổng thể 16 lệnh Revit). Tên lệnh không
     /// được trùng giữa các nơi; lệnh được chuyển cho đúng nơi khai báo nó.
     /// </summary>
     public sealed class CompositeToolProvider : IMcpToolProvider

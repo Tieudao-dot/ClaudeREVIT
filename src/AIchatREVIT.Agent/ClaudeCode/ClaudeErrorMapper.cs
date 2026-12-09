@@ -203,6 +203,8 @@ namespace AIchatREVIT.Agent
                     return AgentTexts.ModelUnavailable;
                 case "max_output_tokens":
                     return AgentTexts.AnswerTooLong;
+                case "prompt_too_long":
+                    return AgentTexts.ConversationTooLong;
                 default:
                     // invalid_request, cloud_credential_error, unknown, loại mới: xem tiếp các dấu hiệu khác.
                     return null;
@@ -257,6 +259,14 @@ namespace AIchatREVIT.Agent
             if (Has(t, "credit balance") || Has(t, "billing"))
             {
                 return AgentTexts.OutOfCredits;
+            }
+
+            // Bước test tổng thể: quá cửa sổ ngữ cảnh. Phải xét trước hạn mức: "Context limit reached" có chữ "limit reached"
+            // và trước đây bị báo nhầm thành hết hạn mức. Chữ đối chiếu trong bản cài Claude Code 2.1.340 (không chạy lệnh):
+            // "Context limit reached", "Prompt is too long", "prompt is too long: N tokens > M maximum", "Conversation too long".
+            if (Has(t, "context limit") || Has(t, "prompt is too long") || Has(t, "prompt too long") || Has(t, "conversation too long"))
+            {
+                return AgentTexts.ConversationTooLong;
             }
 
             // Hạn mức của gói (trang lỗi của Claude Code, đọc 09/12/2026): "You've hit your session limit · resets 3:45pm",

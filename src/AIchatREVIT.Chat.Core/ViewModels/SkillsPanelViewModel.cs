@@ -69,6 +69,12 @@ namespace AIchatREVIT.Chat.ViewModels
 
             OpenWithOptions = BuildOpenWithOptions();
             _openWith = OpenWithOptions.FirstOrDefault(o => o.Kind == _library.OpenWith) ?? OpenWithOptions[0];
+            foreach (SkillOpenWithOption option in OpenWithOptions)
+            {
+                option.Select = chosen => SelectedOpenWith = chosen;
+            }
+
+            MarkOpenWith();
             _library.Changed += OnLibraryChanged;
             Rebuild();
         }
@@ -113,13 +119,23 @@ namespace AIchatREVIT.Chat.ViewModels
                 if (!value.IsAvailable)
                 {
                     _dialogs.ShowMessage(SkillTexts.ErrorTitle, value.ToolTip);
+                    MarkOpenWith();
                     OnPropertyChanged();
                     return;
                 }
 
                 _openWith = value;
                 Safe(() => _library.OpenWith = value.Kind);
+                MarkOpenWith();
                 OnPropertyChanged();
+            }
+        }
+
+        private void MarkOpenWith()
+        {
+            foreach (SkillOpenWithOption option in OpenWithOptions)
+            {
+                option.SetSelected(ReferenceEquals(option, _openWith));
             }
         }
 

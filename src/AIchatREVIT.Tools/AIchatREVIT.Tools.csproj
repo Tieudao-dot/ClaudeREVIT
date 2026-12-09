@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Lớp Revit API mỏng của 13 lệnh (giai đoạn 3): đọc mô hình, mở Transaction, tạo phần tử. Logic lệnh (kiểm tham số,
+    Lớp Revit API mỏng của các lệnh (13 lệnh ở giai đoạn 3, 16 lệnh từ bước test tổng thể): đọc mô hình, mở Transaction, tạo phần tử. Logic lệnh (kiểm tham số,
     tính hình học, dựng kết quả) nằm ở AIchatREVIT.Tools.Core, test được không cần Revit.
     Chỉ tham chiếu RevitAPI (không RevitAPIUI, không WPF). Nền build và gói Revit API chọn theo RevitVersion trong
     build/Revit.props.
