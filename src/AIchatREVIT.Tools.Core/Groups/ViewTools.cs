@@ -111,6 +111,12 @@ namespace AIchatREVIT.Tools.Core
                         {
                             result.Add("note", kindName != null || filter != null ? "No views match these filters." : "The project has no views.");
                         }
+                        else if (items.Count == 0)
+                        {
+                            // Bước test N3: offset đã qua hết danh sách thì nói rõ, không trả mảng rỗng không lời.
+                            result.Add("note", "offset=" + Count(offset) + " is past the end: there are only " + Count(all.Count)
+                                + " matching views. Call list_views with a smaller offset (0 for the first page).");
+                        }
 
                         return result;
                     };

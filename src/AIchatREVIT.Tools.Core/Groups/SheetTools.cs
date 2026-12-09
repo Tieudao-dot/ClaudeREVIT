@@ -25,7 +25,7 @@ namespace AIchatREVIT.Tools.Core
                 .Required("name", Schema.Name("Sheet name, for example Level 1 Plan."))
                 .Optional("title_block", Schema.Name("Title block (\"Family: Type\" from list_types kind title_block). Omit when the project has exactly one."))
                 .Optional("view_ids", new ArraySchema("Ids of views to place on the sheet (from list_views or create_views). Each view can be on one sheet "
-                    + "only; schedules and sheets cannot be placed with this tool.", Schema.ElementId("View id."), 1, ToolLimits.MaxViewsPerSheet));
+                    + "only (legends excepted); schedules and sheets cannot be placed with this tool.", Schema.ElementId("View id."), 1, ToolLimits.MaxViewsPerSheet));
             ObjectSchema schema = new ObjectSchema()
                 .Required("sheets", new ArraySchema("Sheets to create.", sheet, 1, ToolLimits.MaxSheets));
 
@@ -42,7 +42,6 @@ namespace AIchatREVIT.Tools.Core
                 {
                     List<SheetItem> items = args["sheets"].Items.Select((item, i) => ParseItem(item, i)).ToList();
                     var numbers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    var placed = new Dictionary<long, string>();
                     foreach (SheetItem item in items)
                     {
                         CheckText(item.Number, item.Path + ".number");
@@ -52,15 +51,12 @@ namespace AIchatREVIT.Tools.Core
                             throw new ToolException("Invalid arguments: " + item.Path + ".number: the sheet number \"" + item.Number + "\" is used twice in this call. Nothing was changed.");
                         }
 
-                        foreach (long id in item.ViewIds)
+                        // Một view hai lần trên cùng một sheet: không cho, kể cả chú giải. Hai sheet khác nhau thì kiểm lúc chạy (bước
+                        // test N3): chú giải đặt được lên nhiều sheet, view khác thì không, nên phải biết loại view.
+                        List<long> twice = item.ViewIds.GroupBy(id => id).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+                        if (twice.Count > 0)
                         {
-                            if (placed.TryGetValue(id, out string? first))
-                            {
-                                throw new ToolException("Invalid arguments: view " + id + " is listed twice (" + first + " and " + item.Path
-                                    + "); a view can be placed on one sheet only. Nothing was changed.");
-                            }
-
-                            placed[id] = item.Path;
+                            throw new ToolException("Invalid arguments: " + item.Path + ".view_ids: view " + twice[0] + " is listed twice on the same sheet. Nothing was changed.");
                         }
                     }
 
@@ -75,6 +71,7 @@ namespace AIchatREVIT.Tools.Core
             IReadOnlyList<TypeInfo> titleBlocks = context.Backend.GetTypes(TypeKind.TitleBlock);
             var requests = new List<Nc3SheetRequest>();
             var titleNames = new List<string?>();
+            var placed = new Dictionary<long, string>();
             foreach (SheetItem item in items)
             {
                 Nc3ViewInfo? taken = views.FirstOrDefault(v => v.Kind == Nc3ViewKind.Sheet && string.Equals(v.SheetNumber, item.Number, StringComparison.OrdinalIgnoreCase));
@@ -88,6 +85,13 @@ namespace AIchatREVIT.Tools.Core
                 foreach (long id in item.ViewIds)
                 {
                     CheckPlaceable(item, id, byId);
+                    if (placed.TryGetValue(id, out string? first) && byId[id].Kind != Nc3ViewKind.Legend)
+                    {
+                        throw new ToolException("Invalid arguments: view " + id + " is listed twice (" + first + " and " + item.Path
+                            + "); a view can be placed on one sheet only (legends excepted). Nothing was changed.");
+                    }
+
+                    placed[id] = item.Path;
                 }
 
                 titleNames.Add(titleBlock?.FullName);
@@ -105,7 +109,7 @@ namespace AIchatREVIT.Tools.Core
             }
 
             int viewports = items.Sum(i => i.ViewIds.Count);
-            List<long> viewIds = items.SelectMany(i => i.ViewIds).ToList();
+            List<long> viewIds = items.SelectMany(i => i.ViewIds).Distinct().ToList();
             var intent = new WriteIntent(CreateSheets, items.Count + viewports, false,
                 "Tạo " + ViewTools.Count(items.Count) + " sheet" + (viewports > 0 ? ", đặt " + ViewTools.Count(viewports) + " view lên sheet." : "."),
                 details: null, elementIds: viewIds);
