@@ -59,7 +59,11 @@ chưa xong.
 
 - Chính thư mục `tmp\` là lối tắt trỏ ra thư mục ngoài có thư mục `view-…` cũ của người dùng: chụp được, không xoá gì ở đích.
 - Thư mục chụp bị tráo thành lối tắt giữa lúc tạo và lúc đọc (cấy trong lúc Revit giả xuất ảnh): không gửi gì, đích còn nguyên.
-- Lối tắt cấy vào trong thư mục chụp, trỏ tới thư mục có ảnh PNG khác: ảnh gửi đi là ảnh Revit vừa chụp, đích còn nguyên.
+- Lối tắt cấy vào trong thư mục chụp, trỏ tới thư mục có ảnh PNG khác: ảnh gửi đi là ảnh Revit vừa chụp, đích còn nguyên. Trên
+  Windows (CI lượt 1), `Directory.Delete` gặp junction trong thư mục thì gỡ junction nhưng vẫn ném lỗi (bước
+  `DeleteVolumeMountPoint` của .NET), lối dự phòng xoá file, nên còn lại **một thư mục chụp rỗng** (không ảnh, không lối tắt);
+  lần chụp sau dọn nó khi đã cũ hơn 10 phút. Test kiểm đúng như vậy. Không sửa thêm vì phải thêm lời gọi xoá mới (danh sách
+  `SafetyBypassTests` chỉ cho 3 dòng của N6). Bước gộp G2 chưa thấy điều này vì test của G2 gỡ junction ở lần xoá thứ nhất.
 - Hai Revit dùng chung `tmp\`, Revit thứ hai chụp đúng lúc Revit thứ nhất vừa ghi file: cả hai đều có ảnh; thư mục sót cũ vẫn
   bị dọn.
 - Thư mục `settings\` là lối tắt, rồi file `view-images.json` là lối tắt (symlink file; Windows không có quyền tạo thì bỏ qua

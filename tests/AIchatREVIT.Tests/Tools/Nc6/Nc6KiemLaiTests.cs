@@ -96,7 +96,37 @@ namespace AIchatREVIT.Tests.Tools.Nc6
             Assert.True(ViewImageTools.TryReadPngSize(result.Image!.GetBytes(), out int width, out _));
             Assert.Equal(1024, width);
             AssertKept(files);
-            Assert.Empty(_r.TempLeft());
+
+            // Linux / Mac: thư mục chụp bị xoá hết ngay. Windows: Directory.Delete gặp junction thì gỡ junction nhưng vẫn báo lỗi
+            // (DeleteVolumeMountPoint), nên có thể còn lại một thư mục chụp rỗng: không còn ảnh, không còn lối tắt; lần chụp sau dọn nó
+            // khi đã cũ (CI Windows run 48424600784).
+            string[] left = _r.TempLeft();
+            foreach (string entry in left)
+            {
+                Assert.True(Directory.Exists(entry) && !ViewImageTools.IsLink(entry) && Directory.GetFileSystemEntries(entry).Length == 0, Describe(left));
+                Directory.SetLastWriteTimeUtc(entry, DateTime.UtcNow.AddMinutes(-ToolLimits.ViewImageLeftoverMinutes - 1));
+            }
+
+            _r.H.Revit.Nc6OnExport = null;
+            _r.Ok();
+            Assert.True(_r.TempLeft().Length == 0, Describe(_r.TempLeft()));
+        }
+
+        /// <summary>Mô tả thư mục còn sót (để đọc trên log CI Windows): các mục bên trong và thuộc tính.</summary>
+        private static string Describe(string[] left)
+        {
+            var text = new StringBuilder("còn sót trong tmp: ");
+            foreach (string entry in left)
+            {
+                text.Append(entry).Append(" [").Append(File.GetAttributes(entry)).Append("] gồm: ");
+                foreach (string inner in Directory.GetFileSystemEntries(entry))
+                {
+                    text.Append(Path.GetFileName(inner)).Append(" [").Append(File.GetAttributes(inner)).Append("]; ");
+                }
+
+            }
+
+            return text.ToString();
         }
 
         [Fact]
