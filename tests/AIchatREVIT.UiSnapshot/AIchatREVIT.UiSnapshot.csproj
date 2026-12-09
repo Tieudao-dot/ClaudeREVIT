@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Chương trình chụp ảnh giao diện (bước "ảnh giao diện", 09/12/2026), không nằm trong bản add-in và không nằm trong solution.
+    Dựng đúng các control WPF thật của AIchatREVIT.Chat (khung chat, màn hình lần chạy đầu, mục Skill vẽ, cửa sổ xem skill,
+    hộp xác nhận) với dữ liệu mẫu, không chạy Claude, không cần Revit, rồi vẽ ra PNG ở giao diện sáng / tối, cỡ 100% và 150%,
+    kèm index.html để xem nhanh. CI chạy nó ở bước riêng (không chặn CI) và lưu ảnh thành artifact.
+    Chỉ chạy được trên Windows; trên Mac / Linux chỉ kiểm biên dịch.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net48;net8.0-windows;net10.0-windows</TargetFrameworks>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>AIchatREVIT.UiSnapshot</RootNamespace>
+    <AssemblyName>AIchatREVIT.UiSnapshot</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AIchatREVIT.Chat\AIchatREVIT.Chat.csproj" />
+    <ProjectReference Include="..\..\src\AIchatREVIT.Tools.Core\AIchatREVIT.Tools.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Skill mẫu thật (nhãn Default) của add-in, chép cạnh file chạy như trong bộ cài. -->
+    <None Include="..\..\src\AIchatREVIT.Addin\DefaultSkills\**\SKILL.md" Link="skills\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

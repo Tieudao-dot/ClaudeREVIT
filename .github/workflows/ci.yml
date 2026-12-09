@@ -128,3 +128,32 @@ jobs:
           path: out/_kiem-tra/pdf/
           if-no-files-found: ignore
           retention-days: 14
+
+      # Ảnh giao diện: vẽ các control WPF thật của khung chat (dữ liệu mẫu, không Revit, không Claude) ra PNG ở giao diện sáng /
+      # tối, cỡ 100% / 150%, kèm index.html, để chủ dự án xem trước khi thử trên Revit thật. Chỉ để xem, không chặn CI.
+      - name: Chụp ảnh giao diện khung chat
+        if: success()
+        continue-on-error: true
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $outDir = Join-Path $PWD 'out/_kiem-tra/ui'
+          New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+          dotnet build tests/AIchatREVIT.UiSnapshot/AIchatREVIT.UiSnapshot.csproj -c Release -nologo
+          if ($LASTEXITCODE -ne 0) { throw 'UI snapshot build failed' }
+          $exe = Join-Path $PWD 'tests/AIchatREVIT.UiSnapshot/bin/Release/net8.0-windows/AIchatREVIT.UiSnapshot.exe'
+          & $exe --out $outDir
+          $code = $LASTEXITCODE
+          $count = @(Get-ChildItem -Path $outDir -Filter '*.png').Count
+          Write-Host "== UI snapshot exit=$code images=$count"
+          if ($code -ne 0) { throw "UI snapshot failed (exit $code)" }
+
+      - name: Lưu ảnh giao diện
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIchatREVIT-ui-${{ github.sha }}
+          path: out/_kiem-tra/ui/
+          if-no-files-found: ignore
+          retention-days: 14
