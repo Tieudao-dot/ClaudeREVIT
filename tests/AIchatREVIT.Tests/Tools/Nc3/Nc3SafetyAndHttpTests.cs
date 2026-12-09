@@ -218,6 +218,9 @@ namespace AIchatREVIT.Tests.Tools.Nc3
             Assert.Contains("GetBoxOutline", compat);
             Assert.Contains("RevitCompat.SetViewportCenter", writer);
             Assert.Contains("Nc3SheetLayout.Arrange", writer);
+
+            // Hướng nhìn mặt cắt: đọc lại View.ViewDirection sau khi tạo (rủi ro "mặt cắt hướng ngược" của kế hoạch).
+            Assert.Contains("ViewDirection.DotProduct(towardViewer)", writer);
             Assert.DoesNotContain(".Elevation", Regex.Replace(writer, @"//.*|///.*", string.Empty));
         }
 

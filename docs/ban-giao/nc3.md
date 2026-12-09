@@ -61,8 +61,11 @@ Ghi sau khi đọc kết quả (mục này cập nhật bằng commit chỉ sử
   - mặt cắt: `ViewSection.CreateSection(doc, typeId, BoundingBoxXYZ)`. Hộp: gốc ở giữa đường cắt, `BasisX` dọc đường
     start → end, `BasisY` = trục Z, `BasisZ = BasisX × Z` (hướng về người xem); `Min = (-dài/2, cao độ đáy, -depth)`,
     `Max = (dài/2, cao độ đỉnh, 0)`. Revit nhìn theo `-BasisZ`, tức sang **trái** của đường start → end (mô tả lệnh và kết
-    quả `looking_toward` nói rõ). Cao độ = `Level.ProjectElevation` + độ lệch. Kích thước trả về đọc lại từ `CropBox` và
-    `VIEWER_BOUND_OFFSET_FAR`;
+    quả `looking_toward` nói rõ). Tài liệu `CreateSection` không nói rõ hộp nhìn theo +Z hay -Z (câu "left handed"), nên sau
+    khi tạo đọc lại `View.ViewDirection` ("hướng về người xem"): ngược với `BasisX × Z` thì xoá view vừa tạo bằng
+    `RevitWriter.Delete` (cùng Transaction, khách không thấy) và dựng lại với hộp lật (X ngược đường cắt, khối ở Z từ 0 tới
+    depth: cùng khối không gian); vẫn ngược thì lỗi, rollback. Cao độ = `Level.ProjectElevation` + độ lệch. Kích thước trả về
+    đọc lại từ `CropBox` và `VIEWER_BOUND_OFFSET_FAR`;
   - 3D: `View3D.CreateIsometric`; có `level` thì `SetSectionBox` + `IsSectionBoxActive = true`, mặt bằng của hộp = hộp bao
     các phần tử mô hình (tường, sàn, mái, cột, dầm, cầu thang, cửa, trần, mô hình chung, đồ đạc) nới `SectionMarginMm`;
   - sheet: `ViewSheet.Create(doc, titleBlockTypeId hoặc InvalidElementId)`, đặt `SheetNumber`, `Name`;
@@ -186,7 +189,11 @@ Không phải hỏi (số kỹ thuật, khách không thấy): `Nc3Errors.MaxLis
    thông tin: với khung tên có cột thông tin bên phải, view có thể chạm cột đó (checklist bước 4 nhờ cậu xem).
 9. **Số dòng bảng thống kê:** `element_count` = số phần tử bảng liệt kê (`FilteredElementCollector(doc, scheduleId)`);
    `rows` chỉ có khi mỗi phần tử một dòng.
-10. **Revit giả mặc định không có view** (không sửa hàm dựng chung của `FakeRevit`); `create_levels` với
+10. **Mặt cắt tự kiểm hướng nhìn trên Revit thật** (rủi ro "mặt cắt hướng ngược" của kế hoạch): dựng, đọc lại
+    `ViewDirection`, ngược thì xoá đúng view vừa tạo trong cùng Transaction và dựng lại với hộp lật. Đây là chỗ duy nhất
+    ngoài `delete_elements` gọi `RevitWriter.Delete`, chỉ với id view lệnh vừa tạo; không đổi số phần tử khai cho cổng.
+    Bỏ được khi chủ dự án xác nhận quy ước trên Revit thật.
+11. **Revit giả mặc định không có view** (không sửa hàm dựng chung của `FakeRevit`); `create_levels` với
     `create_plan_views` trong Revit giả vẫn không tạo phần tử view (giữ nguyên hành vi giả của giai đoạn 3).
 
 ## Sửa ngoài file của đợt

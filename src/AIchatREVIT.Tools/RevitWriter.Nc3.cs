@@ -50,25 +50,26 @@ namespace AIchatREVIT.Tools
             double top = Nc3Z(request.Top);
             var start = new XYZ(request.Start.X, request.Start.Y, 0);
             var end = new XYZ(request.End.X, request.End.Y, 0);
-            XYZ along = end - start;
-            double length = along.GetLength();
-            XYZ direction = along.Normalize();
+            double length = (end - start).GetLength();
+            XYZ direction = (end - start).Normalize();
 
-            // Hệ toạ độ của hộp: X dọc đường cắt, Y hướng lên, Z = X × Y chỉ về phía người xem; mặt cắt nằm ở Z = 0 và nhìn
-            // theo -Z (sang trái của đường start → end), mặt xa ở Z = -Depth.
-            Transform frame = Transform.Identity;
-            frame.Origin = start + (along * 0.5);
-            frame.BasisX = direction;
-            frame.BasisY = XYZ.BasisZ;
-            frame.BasisZ = direction.CrossProduct(XYZ.BasisZ);
-            var box = new BoundingBoxXYZ
+            // Người xem đứng bên phải đường start → end, nhìn sang trái: View.ViewDirection ("hướng về người xem") phải cùng chiều
+            // với direction × Z. Tài liệu CreateSection không nói rõ hộp nhìn theo +Z hay -Z của hộp, nên dựng theo cách thường
+            // dùng (nhìn theo -Z) rồi đọc lại hướng Revit đã dựng; ngược thì bỏ view vừa tạo (cùng bước ghi, khách không thấy) và
+            // dựng lại với hộp lật. Vẫn ngược thì báo lỗi, cả lệnh rollback.
+            XYZ towardViewer = direction.CrossProduct(XYZ.BasisZ);
+            ViewSection section = Nc3NewSection(request, start, end, direction, length, bottom, top, flipped: false);
+            if (section.ViewDirection.DotProduct(towardViewer) < 0)
             {
-                Transform = frame,
-                Min = new XYZ(-length / 2, bottom, -request.Depth),
-                Max = new XYZ(length / 2, top, 0),
-            };
+                Delete(new[] { RevitCompat.IdValue(section.Id) });
+                section = Nc3NewSection(request, start, end, direction, length, bottom, top, flipped: true);
+                if (section.ViewDirection.DotProduct(towardViewer) < 0)
+                {
+                    throw new ToolException("Revit created the section looking the wrong way. Nothing was changed. Ask the user to draw this section by "
+                        + "hand (View > Section) and report the problem.");
+                }
+            }
 
-            ViewSection section = ViewSection.CreateSection(_doc, RevitCompat.ToId(request.ViewTypeId), box);
             Nc3Rename(section, request.Name);
             _doc.Regenerate();
 
@@ -84,6 +85,31 @@ namespace AIchatREVIT.Tools
                 Height = crop != null ? crop.Max.Y - crop.Min.Y : top - bottom,
                 Depth = far != null && far.HasValue ? far.AsDouble() : request.Depth,
             };
+        }
+
+        /// <summary>
+        /// Một mặt cắt có vùng nhìn là khối nằm bên trái đường start → end, sâu <c>Depth</c>, cao từ <paramref name="bottom"/> tới
+        /// <paramref name="top"/>. Hộp: Y hướng lên; <paramref name="flipped"/> = false: X dọc đường cắt, Z = X × Y chỉ sang phải,
+        /// khối ở Z từ -Depth tới 0; true: X ngược đường cắt, Z chỉ sang trái, khối ở Z từ 0 tới Depth (cùng khối, hướng hộp lật).
+        /// </summary>
+        private ViewSection Nc3NewSection(Nc3SectionRequest request, XYZ start, XYZ end, XYZ direction, double length, double bottom, double top, bool flipped)
+        {
+            XYZ basisX = flipped ? direction.Negate() : direction;
+            Transform frame = Transform.Identity;
+            frame.Origin = (start + end) * 0.5;
+            frame.BasisX = basisX;
+            frame.BasisY = XYZ.BasisZ;
+            frame.BasisZ = basisX.CrossProduct(XYZ.BasisZ);
+            var box = new BoundingBoxXYZ
+            {
+                Transform = frame,
+                Min = new XYZ(-length / 2, bottom, flipped ? 0 : -request.Depth),
+                Max = new XYZ(length / 2, top, flipped ? request.Depth : 0),
+            };
+
+            ViewSection section = ViewSection.CreateSection(_doc, RevitCompat.ToId(request.ViewTypeId), box);
+            _doc.Regenerate();
+            return section;
         }
 
         public Nc3CreatedView CreateNc3View3D(Nc3View3DRequest request)
