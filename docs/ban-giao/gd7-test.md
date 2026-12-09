@@ -10,8 +10,9 @@ Setup, WPF hay Claude Code đăng nhập; phần chỉ chạy trên Windows đ�
 | --- | --- | --- |
 | Chạy lại test trên `acf1edc` | — | 1054/1054 (net10.0) |
 | Cấy 16 lỗi vào mã sản phẩm, rà test nghiệm thu và các lỗi giai đoạn 7 đã sửa | — | Bảng "Kết quả cấy lỗi" |
-| Sửa 8 lỗi, thêm test, sửa checklist, `build.ps1` | commit mã đầu tiên của nhánh | 1062/1062 (net10.0); bốn đời build 0 cảnh báo; `-p:AllTestFrameworks=true` 0 cảnh báo |
-| Đẩy nhánh, CI | xem mục CI | xem mục CI |
+| Sửa 8 lỗi, thêm test, sửa checklist, `build.ps1` | `293c03a` | 1062/1062 (net10.0); bốn đời build 0 cảnh báo; `-p:AllTestFrameworks=true` 0 cảnh báo |
+| Đẩy nhánh, CI lượt 1 | `293c03a` | CI `48277883435` xanh |
+| Ghi kết quả CI | commit chỉ sửa tài liệu này | Xong |
 
 Bị ngắt giữa chừng thì đọc bảng này và `git log`, rồi làm tiếp từ dòng còn trống.
 
@@ -116,7 +117,7 @@ Revit của mỗi nhóm; mọi lỗi tìm thấy đã sửa hoặc được cậ
 | Lỗi tìm thấy đã sửa hoặc được đồng ý để lại | 8 lỗi bước này: sửa cả 8. Lỗi 7 giai đoạn 7 và hai đề xuất: chờ chủ dự án |
 | Bốn đời build 0 cảnh báo | 2024, 2025, 2026, 2027: 0 lỗi, 0 cảnh báo |
 | `dotnet test` xanh; `-p:AllTestFrameworks=true` biên dịch đủ ba nền | 1062/1062 (net10.0); ba nền biên dịch 0 cảnh báo |
-| CI Windows xanh trên commit mã cuối | Xem mục CI |
+| CI Windows xanh trên commit mã cuối | Xanh tại `293c03a` (lần chạy `48277883435`), mọi bước đạt |
 | Số test không giảm so với 1054, không tắt / bỏ qua test nào | 1062 (+8); không test nào bị tắt hay Skip |
 
 ## Lỗi tìm thấy
@@ -182,11 +183,11 @@ Bước này không thêm con số nào khách gặp. Giờ trong thông báo ch
 
 ## CI
 
-Xem bảng dưới (cập nhật sau khi đẩy).
-
 | Lượt | Commit | Lần chạy | Kết quả |
 | --- | --- | --- | --- |
+| 1 | `293c03a` | `48277883435` | **Xanh.** Build bốn đời 0 cảnh báo kèm bộ cài; test net48 1062/1062, net8.0 1062/1062, net10.0 1062/1062 (test junction mới chạy và đạt trên cả ba nền, không bỏ qua); thử cổng 127.0.0.1 bằng tài khoản thường đạt; thử cài "RESULT: all checks passed."; thử PDF `exit=0` cả ba nền |
 
 ## Thời gian
 
-Cập nhật khi xong.
+Khoảng 30 phút thực tế (09:55 → 10:25 UTC, 09/12/2026). Tốn nhất: cấy 18 lỗi (mỗi lượt build lại và chạy test, khoảng 10
+phút cộng dồn) và một lượt CI (khoảng 6 phút). Không xem được số token chính xác.
