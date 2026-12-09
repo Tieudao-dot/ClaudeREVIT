@@ -10,8 +10,8 @@
 | --- | --- | --- |
 | Lấy kế hoạch nâng cấp | `9f9ff8d` | — |
 | Mã + test (Chat.Core/History, thanh "Lịch sử", HistoryHost, nối lại phiên, lời văn lần chạy đầu) | `e364ef5` | .NET 1312/1312 (net10.0; trước khi sửa 1259/1259); build bốn đời Revit đạt, 0 cảnh báo; `AllTestFrameworks` biên dịch đạt |
-| Checklist, bàn giao này | xem `git log` | — |
-| Kết quả CI | xem mục "CI" | — |
+| Checklist, bàn giao này | `da4568d` | — |
+| Kết quả CI | `da4568d` | xanh ngay lượt đầu, lần chạy `48352565437` (xem mục "CI") |
 
 ## Đã làm
 
@@ -159,4 +159,6 @@ Không sửa `README.md`, `docs/tong-quan.md`, `CLAUDE.md`, `docs/ban-giao/chuoi
 
 ## CI
 
-Chờ kết quả (cập nhật ở commit cuối).
+Lần chạy `48352565437` trên commit `da4568d` (commit mã `e364ef5` + tài liệu), job "Build và test (Windows)": **success**, lượt
+đầu, không phải sửa theo CI. Log: `Total tests: 1312`, `Passed: 1312` ở cả ba nền (net48, net8.0, net10.0); `RESULT: all
+checks passed.`; `UI snapshot exit=0 images=32`. Commit cuối này chỉ sửa bàn giao (CI bỏ qua lần đẩy chỉ sửa `*.md`).
