@@ -27,7 +27,7 @@ Bị ngắt thì: đọc bảng trên và `git log` nhánh này, làm tiếp m�
 | Commit | Nội dung |
 | --- | --- |
 | `3de0700` | Sửa 6 lỗi mã máy chủ; thêm `server/apps-script/test/thu-lach.test.js`; 2 ca ở `thong-bao-phien-ban.test.js`; đổi email giả trong `thu-vien.test.js` |
-| commit kế tiếp | Tài liệu: `giao-thuc.md`, `huong-dan-chu-du-an.md`, `server/apps-script/README.md`, `docs/tong-quan.md`, bàn giao này |
+| `56d0124` | Tài liệu: `giao-thuc.md`, `huong-dan-chu-du-an.md`, `server/apps-script/README.md`, `docs/tong-quan.md`, bàn giao này |
 
 Không sửa `src/`, `installer/`, `.github/workflows/`, `tests/`, `docs/ban-giao/chuoi-cloud.md`, `CLAUDE.md`, bàn giao
 `qltb-may-chu.md` (không thấy chỗ nào ghi sai sự thật).
@@ -150,7 +150,7 @@ CI (`.github/workflows/ci.yml`) chỉ build và test C# trên Windows; test Node
 
 | Lần chạy | Commit | Kết quả |
 | --- | --- | --- |
-| (điền sau khi đẩy) | | |
+| 48226261451 | `56d0124` (gồm `3de0700`) | Xanh: job "Build và test (Windows)" đạt (build bốn đời, test C# trên Windows) |
 
 ## Chưa kiểm được (cần Google thật hoặc Windows thật)
 
