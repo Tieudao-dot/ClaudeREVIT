@@ -11,7 +11,7 @@ sung 09/12/2026" (ba nhãn `Default` / `You` / `Admin`, mở bằng Word / PDF /
 | 1 | Project `src/AIchatREVIT.Skills` (lưu trữ, ba nhãn, nhập / xuất, chuyển Markdown ↔ .docx, lệnh MCP `list_skills` / `read_skill`, mở bằng ứng dụng ngoài), `CompositeToolProvider` trong Mcp, test `tests/AIchatREVIT.Tests/Skills/` | xong (`c8cb835`); CI Windows xanh, 712/712 mỗi nền |
 | 2 | Khung chat: view model mục "Skill vẽ" (Chat.Core), giao diện WPF, nối vào add-in và MCP server, luật cho Claude; hai skill mẫu; bộ in PDF `XpsPdfRenderer` | xong (`c016362`) |
 | 3 | Chương trình thăm dò PDF `tests/AIchatREVIT.PdfProbe`, bước CI chạy nó (không chặn CI), build.ps1 kiểm skill mẫu trong out/ và chép checklist / hướng dẫn | xong (`d3d89e2`); CI Windows xanh, 748/748 mỗi nền; PDF tạo được trên cả ba nền |
-| 4 | Lọc theo nhãn, sửa bước kiểm dấu tiếng Việt của chương trình thăm dò, tài liệu (bàn giao, checklist, hướng dẫn viết skill, README, tổng quan, CLAUDE.md) | xem mục "CI" |
+| 4 | Lọc theo nhãn, sửa bước kiểm dấu tiếng Việt của chương trình thăm dò, tài liệu (bàn giao, checklist, hướng dẫn viết skill, README, tổng quan, CLAUDE.md) | xong (`e86edb4`, commit mã cuối); CI Windows xanh, 749/749 mỗi nền; thăm dò PDF đạt cả ba nền |
 
 ## Đã làm
 
@@ -115,6 +115,7 @@ sung 09/12/2026" (ba nhãn `Default` / `You` / `Admin`, mở bằng Word / PDF /
 | `c8cb835` (mốc 1) | `48242657759` | xanh, 712/712 × 3 nền (net48, net8.0, net10.0) |
 | `c016362` (mốc 2) | `48245045755` | huỷ (lần đẩy sau thay) |
 | `d3d89e2` (mốc 3) | `48245381232` | xanh, 748/748 × 3 nền; bước thăm dò PDF tạo được PDF trên cả ba nền, báo "thiếu" 5 chữ do lỗi của chính chương trình thăm dò (xem dưới), đã sửa ở mốc 4 |
+| `e86edb4` (mốc 4, commit mã cuối) | `48246703547` | xanh, 749/749 × 3 nền (net48, net8.0, net10.0); thăm dò PDF đạt cả ba nền (`vietnamese=all 78`) |
 
 ### Kết quả thăm dò PDF
 
@@ -125,6 +126,11 @@ Lần chạy `48245381232` (máy CI `windows-latest` của GitHub), cả net48, 
 chương trình thăm dò: nó đòi một danh sách chữ cố định mà bài thử không có (ấ, ẫ, ậ, ă, ơ). Mốc 4 sửa: bài thử có đủ
 bảng nguyên âm có dấu, chương trình đọc cả `bfchar` và `bfrange` của CMap và đòi đúng các chữ có trong bài. Kết quả lần
 chạy sau ghi ở bảng CI.
+
+Lần chạy `48246703547` (commit `e86edb4`), cả ba nền: `printer=present`, `render=ok` (5,8 / 3,2 / 1,4 giây), file
+khoảng 207 KB, `%PDF`, `tounicode=yes`, bảng ToUnicode ánh xạ 127 chữ, **đủ 78/78 chữ không phải ASCII của bài thử** (mọi
+nguyên âm tiếng Việt với đủ năm dấu, `đ`, `Đ`, chữ hoa có dấu), mã thoát 0. Kết luận: cách in qua "Microsoft Print to PDF"
+dùng được trên máy Windows có máy in đó; không cần PDFsharp-MigraDoc.
 
 ## Con số chờ chủ dự án duyệt
 
@@ -301,4 +307,5 @@ Không thêm. Chuyển .docx tự viết bằng `System.IO.Compression` + `Syste
 
 ## Thời gian
 
-Bắt đầu 05:51 UTC 09/12/2026. Kết thúc: ghi ở commit tài liệu cuối.
+Bắt đầu 05:51 UTC, xong 06:55 UTC ngày 09/12/2026 (khoảng 1 giờ 4 phút, đồng hồ `date -u`). Tốn nhất: mốc 1 (bộ chuyển Markdown ↔ .docx tự viết và test an toàn) và view model mục Skill vẽ; chờ CI ba lần,
+mỗi lần khoảng 6–8 phút. Không xem được số token chính xác.
