@@ -56,6 +56,24 @@ tử thì hỏi; không lách được bằng cách chia nhỏ). Nay có 16 lệ
 gộp nhánh ảnh giao diện (`rvt/anh-giao-dien`). Bàn giao: [`docs/ban-giao/test-tong.md`](docs/ban-giao/test-tong.md); thử
 tay: bước 6b của [`docs/checklist-gd7.md`](docs/checklist-gd7.md).
 
+**Đợt nâng cấp 1, lượt 1 (bước gộp G1, nhánh `rvt/nc-gop-1`):** gộp chỗ cắm N0 (`rvt/nc0-test`: các đợt thêm lệnh ở file
+riêng, đăng ký một dòng trong `ToolGroups.cs`; `list_types` đọc thêm loại dầm, mái, cầu thang, khung tên, loại view, kích
+thước, tag) với ba đợt chạy song song. Thêm 12 lệnh:
+- N1: `rotate_elements` (xoay), `mirror_elements` (lật đối xứng, mặc định giữ bản gốc), `create_openings` (lỗ mở sàn,
+  tường, shaft), `create_rooms` (phòng kèm diện tích; vùng hở thì từ chối cả lệnh), `list_rooms`;
+- N2: `create_beams` (dầm), `create_roof` (mái theo đường bao, độ dốc, đua mái), `create_stairs` (cầu thang thẳng một vế,
+  một bước Ctrl+Z kể cả lan can);
+- N3: `list_views`, `create_views` (mặt bằng, mặt cắt, 3D), `create_sheets` (sheet có khung tên, đặt view),
+  `create_schedule` (bảng thống kê).
+
+Nay có 28 lệnh Revit (7 đọc, 21 ghi) cùng 2 lệnh đọc skill; danh sách lệnh gửi Claude mỗi lượt dài 51 916 ký tự (trần
+80 000). Lệnh ghi mới vẫn qua cổng an toàn, ngưỡng hỏi lại và nhật ký lệnh như lệnh cũ. Chưa thử trên Revit thật. Bàn giao:
+[`docs/ban-giao/nc0.md`](docs/ban-giao/nc0.md), [`nc0-test.md`](docs/ban-giao/nc0-test.md),
+[`nc1.md`](docs/ban-giao/nc1.md), [`nc2.md`](docs/ban-giao/nc2.md), [`nc3.md`](docs/ban-giao/nc3.md),
+[`nc-gop-1.md`](docs/ban-giao/nc-gop-1.md); kế hoạch đợt nâng cấp: [`docs/nang-cap/ke-hoach.md`](docs/nang-cap/ke-hoach.md);
+thử tay: [`docs/checklist-nc1.md`](docs/checklist-nc1.md), [`-nc2.md`](docs/checklist-nc2.md),
+[`-nc3.md`](docs/checklist-nc3.md), [`-nc0.md`](docs/checklist-nc0.md).
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
@@ -69,8 +87,8 @@ src/AIchatREVIT.Chat.Core/        view model, markdown, file theme RevitTheme.cs
 src/AIchatREVIT.Agent/            chạy claude.exe -p, đọc luồng JSON, phiên, Dừng, tài khoản (netstandard2.0)
 src/AIchatREVIT.Json/             đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0)
 src/AIchatREVIT.Mcp/              MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0)
-src/AIchatREVIT.Tools.Core/       lõi 16 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số (netstandard2.0, không Revit)
-src/AIchatREVIT.Tools/            phần gọi Revit API của 16 lệnh (build riêng cho từng đời Revit)
+src/AIchatREVIT.Tools.Core/       lõi 28 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số; nhóm lệnh của đợt nâng cấp ở Groups/ (netstandard2.0, không Revit)
+src/AIchatREVIT.Tools/            phần gọi Revit API của 28 lệnh (build riêng cho từng đời Revit)
 src/AIchatREVIT.Skills/           Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0)
 tests/AIchatREVIT.Tests/          test phần không phụ thuộc Revit
 tests/AIchatREVIT.FakeClaude/     chương trình giả claude.exe cho test (không đóng gói)
@@ -142,6 +160,13 @@ Cần .NET SDK 10. Đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
   ngưỡng cộng dồn `SafetyLimits.ConfirmAboveTurnElementCount` (50), khung chat báo đầu lượt qua `GuardedChatBackend` →
   `SafetyPolicyGate.BeginTurn`. Test ở `tests/AIchatREVIT.Tests/Tools/ElementToolsTests.cs`, `TurnTotalTests.cs`,
   kịch bản nghiệm thu ở `tests/AIchatREVIT.Tests/NghiemThu/BaViecThemTests.cs`.
+- Đợt nâng cấp, lượt 1 (N1, N2, N3): cách thêm lệnh ở [`docs/nang-cap/cho-cam.md`](docs/nang-cap/cho-cam.md). Mỗi đợt
+  một file nhóm `src/AIchatREVIT.Tools.Core/Groups/<Nhóm>Tools.cs` (đăng ký một dòng ở chỗ giữ trong `ToolGroups.cs`), con
+  số khách gặp ở `ToolLimits.Nc1.cs`, `ToolLimits.Nc2.cs`, `ToolLimits.Nc3.cs`, phần Revit ở
+  `src/AIchatREVIT.Tools/Revit*.Nc<N>.cs`, Revit giả ở `tests/AIchatREVIT.Tests/Tools/FakeRevit.Nc<N>.cs`, mẫu lệnh ghi ở
+  `WriteToolSamples.Nc<N>.cs` (thiếu thì `SafetyBypassTests` đỏ), test ở `tests/AIchatREVIT.Tests/Tools/Nc<N>/`. Chỗ giao
+  nhau của ba đợt (thứ tự nhóm, tên trùng, độ dài `tools/list` qua MCP thật) ở
+  `tests/AIchatREVIT.Tests/Gop/NcGop1Tests.cs`.
 - Trên máy thử, biến môi trường `AIchatREVIT_CLAUDE_PATH` trỏ tới một `claude.exe` cụ thể nếu add-in không tự tìm thấy.
 
 File thư viện Revit lấy từ gói NuGet cộng đồng `Nice3point.Revit.Api.RevitAPI` / `RevitAPIUI`, chỉ dùng lúc build;
@@ -199,4 +224,7 @@ an toàn [`docs/checklist-gd4.md`](docs/checklist-gd4.md) (bản build: `HUONG-D
 [`docs/viet-skill-ve.md`](docs/viet-skill-ve.md) (bản build: `VIET-SKILL-VE.md`). Checklist
 các giai đoạn trước: [`docs/checklist-gd3.md`](docs/checklist-gd3.md), [`docs/checklist-gd2.md`](docs/checklist-gd2.md),
 [`docs/checklist-gd1.md`](docs/checklist-gd1.md) (bản build: `HUONG-DAN-THU-GD3.md`, `-GD2.md`, `-GD1.md`, vì checklist
-giai đoạn 7 chỉ sang chúng), [`docs/checklist-gd0.md`](docs/checklist-gd0.md).
+giai đoạn 7 chỉ sang chúng), [`docs/checklist-gd0.md`](docs/checklist-gd0.md). Đợt nâng cấp 1:
+[`docs/checklist-nc0.md`](docs/checklist-nc0.md), [`docs/checklist-nc1.md`](docs/checklist-nc1.md),
+[`docs/checklist-nc2.md`](docs/checklist-nc2.md), [`docs/checklist-nc3.md`](docs/checklist-nc3.md) (bản build:
+`HUONG-DAN-THU-NC0.md` … `-NC3.md`).

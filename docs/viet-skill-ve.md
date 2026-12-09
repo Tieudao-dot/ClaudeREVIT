@@ -54,9 +54,16 @@ bằng nhãn (`default/luoi-truc`, `you/luoi-truc`).
 
 **Nội dung.** Viết như dặn một người vẽ mới vào nghề:
 
-- **Các bước** theo thứ tự, mỗi bước một việc. Nêu tên lệnh nếu cần: đọc mô hình (`get_model_info`, `list_levels`,
-  `list_types`, `get_selection`), vẽ (`create_level`, `create_grids`, `create_walls`, `create_floor`, `place_columns`,
-  `place_door_window`, `place_family_instance`), sửa (`set_parameter`), xoá (`delete_elements`, luôn hỏi bạn).
+- **Các bước** theo thứ tự, mỗi bước một việc. Nêu tên lệnh nếu cần:
+  - đọc mô hình: `get_model_info`, `list_levels`, `list_types`, `get_selection`, `list_elements`, `list_rooms`,
+    `list_views`;
+  - vẽ: `create_level`, `create_grids`, `create_walls`, `create_floor`, `place_columns`, `place_door_window`,
+    `place_family_instance`, `create_beams` (dầm), `create_roof` (mái), `create_stairs` (cầu thang), `create_openings`
+    (lỗ mở), `create_rooms` (phòng);
+  - bản vẽ: `create_views` (mặt bằng, mặt cắt, 3D), `create_sheets` (sheet có khung tên), `create_schedule` (bảng thống
+    kê);
+  - sửa: `set_parameter`, `move_elements`, `copy_elements`, `rotate_elements` (xoay), `mirror_elements` (lật đối xứng);
+  - xoá: `delete_elements` (luôn hỏi bạn).
 - **Số liệu mặc định** của văn phòng: chiều cao tầng, bước trục, loại tường, loại sàn (đúng tên loại có trong mô hình).
 - **Khi thiếu số liệu thì hỏi gì.** Ví dụ: "Chưa có chiều sâu lô đất thì hỏi lại, không đoán."
 - **Kiểm lại cuối lượt:** tóm tắt đã vẽ gì, kích thước thật, chỗ khác yêu cầu.

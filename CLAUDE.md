@@ -821,6 +821,14 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   (`[WriteToolSampleSet]`, `[SchemaSampleSet]`). `WriteIntent.Scope` (`Normal` / `StairsEdit`; `RunStairsScope` còn báo
   "chưa hỗ trợ" tới N2). `list_types` thêm `kind` dầm, mái, cầu thang, khung tên, ba loại khung nhìn, kích thước, tag.
   `tools/list` của 16 lệnh cũ so từng ký tự với `tests/AIchatREVIT.Tests/Tools/Data/tools-list-truoc-nc0.txt`.
+- Đợt nâng cấp 1, lượt 1 (N1, N2, N3, gộp G1 09/12/2026, chi tiết `docs/ban-giao/nc1.md`, `nc2.md`, `nc3.md`,
+  `nc-gop-1.md`): 28 lệnh Revit (7 đọc, 21 ghi) + 2 lệnh skill. N1 `rotate_elements`, `mirror_elements`, `create_openings`,
+  `create_rooms`, `list_rooms`; N2 `create_beams`, `create_roof`, `create_stairs` (bước hoàn tác `StairsEdit` điền ở
+  `RevitTransactions.RunStairsScope`); N3 `list_views`, `create_views`, `create_sheets`, `create_schedule`. Con số khách gặp
+  ở `src/AIchatREVIT.Tools.Core/ToolLimits.Nc1.cs`, `ToolLimits.Nc2.cs`, `ToolLimits.Nc3.cs`; lệnh ở `Groups/`, phần Revit ở
+  `src/AIchatREVIT.Tools/Revit*.Nc<N>.cs`. `tests/AIchatREVIT.Tests/Gop/NcGop1Tests.cs` kiểm thứ tự nhóm, tên lệnh và tên
+  tiếng Việt không trùng giữa các đợt, `tools/list` qua MCP thật (cả lệnh skill) dưới `MaxToolListChars` (80 000; sau G1
+  51 916). `build.ps1` chép thêm `checklist-nc0.md` … `-nc3.md` thành `out/HUONG-DAN-THU-NC<N>.md`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 
