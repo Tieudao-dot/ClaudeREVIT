@@ -13,7 +13,7 @@ Việc: làm đủ mục N6 của `docs/nang-cap/ke-hoach.md` theo `docs/nang-ca
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
 | Nhận việc, đọc kế hoạch, chỗ cắm, brief lượt 2; chạy lại test gốc | `7a0b5e5` | 1422/1422 (net10.0) |
-| Mã N6, test, checklist, bàn giao | commit mã cuối, xem mục CI | 1474/1474 (net10.0); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` biên dịch đủ ba nền, 0 cảnh báo |
+| Mã N6, test, checklist, bàn giao | `6db2f91` (**commit mã cuối**) | 1474/1474 (net10.0); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` biên dịch đủ ba nền, 0 cảnh báo; CI xanh |
 | Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Đã kiểm thế nào" rồi làm tiếp từ mốc
@@ -21,7 +21,9 @@ chưa có dấu xong.
 
 ### CI
 
-Chờ ghi sau lần đẩy.
+- Lần 1, run `48398967074` trên `6db2f91`: **xanh** (job "Build và test (Windows)"). Đọc log: 7 lần build đều 0 cảnh báo,
+  0 lỗi; test net48, net8.0, net10.0 đều 1474/1474; thử cài, cài đè, gỡ, cài lại: `RESULT: all checks passed.`. Không cần
+  lượt sửa nào theo CI.
 
 ## Đã làm
 
