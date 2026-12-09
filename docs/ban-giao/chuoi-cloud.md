@@ -5,6 +5,8 @@ khai cho đến hết plan hiện tại đi"). Agent con của từng bước kh
 mỗi bước.
 
 Luồng chính trên máy Mac muốn biết tình hình: `git fetch`, rồi đọc file này trên nhánh mới nhất trong bảng dưới.
+**Trong lúc giai đoạn 4 và 5 chạy cùng lúc (bước 7 → 10), bản mới nhất của file này nằm trên nhánh `rvt/gd3-test`:**
+hai nhánh giai đoạn 4 và 5 tách từ commit `76ec088` và không mang các lần cập nhật sau đó; bước gộp 12b gộp lại.
 
 Luồng điều phối bị ngắt hoặc bị nén ngữ cảnh: đọc lại file này, làm tiếp từ bước đầu tiên chưa có commit cuối.
 
@@ -20,10 +22,10 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | 3 | Giai đoạn 2: kết nối Claude Code | `rvt/gd2-claude-code` | `5e7c2e4` (tip `rvt/gd1-test`) + gộp quy tắc `c15b87f` = `b225eb4` | `46bb289` (mã: `efde4aa`) | 4 đời đạt, 0 cảnh báo | 369/369 (net10.0) | **xanh**, lần chạy `48200617670` trên `efde4aa`: net48, net8.0, net10.0 mỗi nền 369/369 | **Xong** 09/12 01:05 UTC. Bàn giao `docs/ban-giao/gd2.md`, checklist `docs/checklist-gd2.md`. Thêm project `AIchatREVIT.Json` (tự viết, không thư viện ngoài) và `tests/AIchatREVIT.FakeClaude`. **Chưa chạy với Claude Code thật, chưa chạy trên Revit thật** |
 | 4 | Test giai đoạn 2 | `rvt/gd2-test` | `5586c37` (tip `rvt/gd2-claude-code`) | `bb6e002` (mã: `2951fc3`) | 4 đời đạt, 0 cảnh báo | 428/428 (net10.0) | **xanh**, lần chạy `48206909385` trên `2951fc3`: mỗi nền 428/428 (hai lần đỏ trước đó `48204849003`, `48205827165`: dùng 2 / 3 lượt sửa) | **Xong** 09/12 01:50 UTC. Bàn giao `docs/ban-giao/gd2-test.md`. Tìm 14 lỗi, sửa 11, để lại 3 có lý do. Bỏ cờ `--restricted` (làm mất cách đăng nhập khai trong file cài đặt), tắt hook bằng `--settings`. Chưa chạy với Claude Code thật, chưa chạy trên Revit thật |
 | 5 | Giai đoạn 3: MCP server và 13 lệnh | `rvt/gd3-mcp` | `0d62f14` (tip `rvt/gd2-test`) | `df783d8` (mã: `554b7f0`) | 4 đời đạt, 0 cảnh báo | 549/549 (net10.0) | **xanh**, lần chạy `48216333018` trên `554b7f0`: net48, net8.0, net10.0 mỗi nền 549/549; thử cổng 127.0.0.1 bằng tài khoản thường đạt | **Xong** 09/12 04:10 UTC (agent dừng 02:55 → 04:09 vì hết hạn mức, làm nốt sau đó). Bàn giao `docs/ban-giao/gd3.md`, checklist `docs/checklist-gd3.md`. Thêm project `AIchatREVIT.Tools.Core`. MCP server tự viết trên `TcpListener`, không thêm thư viện ngoài. **Chưa chạy trên Revit thật, chưa chạy với Claude Code thật** |
-| 6 | Test giai đoạn 3 | `rvt/gd3-test` | tip `rvt/gd3-mcp` + gộp quy tắc `3db7d97` | đang làm | | | | |
-| 7 | Giai đoạn 4: an toàn và hoàn tác | `rvt/gd4-an-toan` | tip `rvt/gd3-test` | | | | | Chạy **cùng lúc** với bước 9, bản clone riêng `/home/user/aichat-gd4` (nhánh quy tắc `3db7d97`) |
+| 6 | Test giai đoạn 3 | `rvt/gd3-test` | `18dfcb7` (tip `rvt/gd3-mcp`) + gộp quy tắc `3db7d97` = `3f363ee` | `76ec088` (mã: `496cfd3`) | 4 đời đạt, 0 cảnh báo | 620/620 (net10.0) | **xanh**, lần chạy `48237172548` trên `496cfd3`: mỗi nền 620/620 (hai lần đỏ trước đó `48234924471`, `48236143987`: dùng đủ 3 / 3 lượt sửa) | **Xong** 09/12 05:46 UTC (chạy 94 phút). Bàn giao `docs/ban-giao/gd3-test.md`. Tìm 16 lỗi, sửa 9, để lại 7 mức thấp có lý do. Cố ý làm hỏng mã 32 cách, test bắt 31 (1 cách không đổi hành vi). Chưa chạy trên Revit thật, chưa chạy với Claude Code thật |
+| 7 | Giai đoạn 4: an toàn và hoàn tác | `rvt/gd4-an-toan` | `76ec088` (commit cuối của bước 6) | đang làm | | | | Chạy **cùng lúc** với bước 9, bản clone riêng `/home/user/aichat-gd4` (nhánh quy tắc `3db7d97`) |
 | 8 | Test giai đoạn 4 | `rvt/gd4-test` | | | | | | |
-| 9 | Giai đoạn 5: Skill vẽ | `rvt/gd5-skill-ve` | tip `rvt/gd3-test` | | | | | Chạy **cùng lúc** với bước 7, bản clone riêng `/home/user/aichat-gd5` |
+| 9 | Giai đoạn 5: Skill vẽ | `rvt/gd5-skill-ve` | `76ec088` (commit cuối của bước 6) | đang làm | | | | Chạy **cùng lúc** với bước 7, bản clone riêng `/home/user/aichat-gd5` |
 | 10 | Test giai đoạn 5 | `rvt/gd5-test` | | | | | | Phần "skill không vượt giới hạn giai đoạn 4" chưa kiểm được ở đây thì bước 12b kiểm |
 | 11 | Giai đoạn 6: bộ cài một file | `rvt/gd6-bo-cai` | `origin/rvt/gd2-test` | — | — | — | — | **Chuyển sang luồng bộ cài** (phiên cloud `gd6-bo-cai`), theo nhánh quy tắc `3db7d97`. Tiến độ ở `docs/ban-giao/gd6.md` trên nhánh đó |
 | 12 | Test giai đoạn 6 | `rvt/gd6-test` | | — | — | — | — | **Chuyển sang luồng bộ cài.** Xong khi `docs/ban-giao/gd6-test.md` trên GitHub ghi xong |
@@ -139,6 +141,18 @@ phần B, C. Luồng điều phối chỉ đọc được lời dặn này qua f
   `IPAddress.Loopback`, mã mới không gọi mạng ra ngoài, không chạy tiến trình.
 - 09/12 04:10 UTC: nhánh quy tắc lên `3db7d97` (chạy song song, xem đoạn "Chạy song song" dưới bảng tiến độ). Gộp vào
   nhánh bước 6; sửa bảng: bước 11, 12 chuyển sang luồng bộ cài, thêm bước 12b, bước 16 chỉ còn phần B, C.
+- 09/12 05:46 UTC: bước 6 (test giai đoạn 3) báo xong tại `76ec088`. Luồng điều phối đã kiểm: nhánh trên GitHub đúng
+  `76ec088`, thư mục làm việc sạch, `76ec088` chỉ khác commit mã `496cfd3` ở hai file tài liệu, CI `48237172548` xanh
+  mọi bước và log ghi 620/620 cho cả ba nền; 4 commit đúng tác giả và dòng ghi công; trong `CLAUDE.md` chỉ khối cấu
+  trúc và mục "Build và test" bị sửa; không test nào bị bỏ qua; không file nhị phân, không gọi mạng ra ngoài. Lỗi thật
+  đáng kể đã sửa: hộp xác nhận xoá không đếm phần tử Revit xoá kèm (xoá một tầng kéo theo cả tường, cột); `set_parameter`
+  sửa được loại (đổi mọi phần tử dùng loại đó); cao độ tính sai khi dời gốc dự án; trên Windows câu trả lời lỗi của MCP
+  server bị mất vì đóng kết nối quá gấp. Số đổi chờ duyệt: Claude Code chờ một lệnh 5 phút 30 giây (trước 5 phút).
+- 09/12 05:50 UTC: mở bước 7 và bước 9 cùng lúc, mỗi agent một bản clone riêng (`/home/user/aichat-gd4`,
+  `/home/user/aichat-gd5`), hai nhánh cùng tách từ `76ec088`. Luồng bộ cài đã có `docs/ban-giao/gd6-test.md` trên
+  `rvt/gd6-test` (tip `9868581`, ghi xong, CI xanh ở `49895cf`); luồng máy chủ quản lý thiết bị đang ở bước test
+  (`rvt/qltb-may-chu-test`). Trong lúc hai bước chạy cùng lúc, luồng điều phối cập nhật file này trên `rvt/gd3-test`
+  (chỉ sửa tài liệu, không kích CI).
 - Lần đẩy đầu của một nhánh mới luôn kích CI dù chỉ sửa tài liệu (đã thấy ở `52bcd3f`). Để đỡ tốn phút CI, luồng
   điều phối chỉ tạo nhánh trên máy; agent con đẩy nhánh lần đầu cùng với commit mã.
 
