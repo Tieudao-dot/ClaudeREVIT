@@ -76,6 +76,19 @@ Trước bước này: `Thêm Level 3 ở cao độ 8000 mm` và `Vẽ sàn 9 m 
 | 1 | `Vẽ 60 vách ngăn ngắn dài 1 m song song, cách nhau 500 mm, ở chỗ trống` rồi `Xoay cả 60 vách đó 90 độ` | Có hộp xác nhận của AIchatREVIT ghi 60 phần tử và chữ "Xoay phần tử". Bấm **Không**: Claude báo người dùng từ chối, các vách không xoay. |
 | 2 | Gõ lại `Xoay cả 60 vách đó 90 độ`, lần này bấm **Có** | Các vách xoay; Ctrl+Z một lần thì cả 60 về như cũ. |
 
+## Bước 7. Các mục bước test N1 thêm (09/12/2026)
+
+Bước test N1 (một agent khác, chưa viết N1) sửa ba chỗ; các chỗ này chỉ xem được trên Revit thật.
+
+| # | Gõ / làm | Phải thấy |
+| --- | --- | --- |
+| 1 | Bấm chọn **riêng cái cửa** trên vách ngăn x = 3000 (không chọn vách). Gõ `Lật đối xứng cửa đang chọn qua trục B, không giữ bản gốc` | Hoặc cửa lật tại chỗ trên vách, **không có cửa thứ hai** xuất hiện; hoặc Claude báo Revit không lật được và mô hình không đổi. Nếu thấy hai cửa (một cửa cũ, một cửa lật) thì ghi lại: đó là lỗi tớ đã chặn trong mã, không được xảy ra. Ctrl+Z một lần nếu có đổi. |
+| 2 | Chọn riêng cái cửa đó. Gõ `Xoay cửa đang chọn 90 độ` | Revit thường không cho xoay cửa ra khỏi tường: Claude báo lỗi rõ ràng, mô hình không đổi. Nếu Revit xoay được thì cửa vẫn nằm trong vách và Ctrl+Z một lần về như cũ. |
+| 3 | `Lật đối xứng 60 cột` (vẽ thêm cột cho đủ 60 nếu cần) `qua trục 3, giữ bản gốc` | Hộp xác nhận ghi đúng 60 phần tử. Bấm **Có**: Claude báo đã tạo 60 phần tử (`created`), đúng bằng số trong hộp xác nhận. Nếu Claude báo nhiều hơn số trong hộp thì ghi lại cả hai số. Ctrl+Z một lần. |
+| 4 | Lật vách ngăn có cửa, giữ bản gốc (bước 3 mục 1). Đếm số phần tử mới trong mô hình (chọn vùng bản sao, xem số ở góc dưới phải màn hình) | Số phần tử mới bằng số Claude báo "Tạo mới …" (vách và cửa). Ghi lại nếu khác. |
+| 5 | Chỉ khi có sẵn một file trung tâm (worksharing) và một tài khoản Revit thứ hai: người thứ hai mượn (borrow) một bức tường có cửa. Ở máy cậu, chọn **riêng cái cửa** trên tường đó, gõ `Xoay cửa đang chọn 90 độ` rồi `Lật đối xứng cửa đang chọn qua trục 2` | Claude báo tường đang do người khác giữ, **không hỏi xác nhận**, mô hình không đổi. Không có file trung tâm thì bỏ qua mục này. |
+| 6 | Cũng với file trung tâm: người thứ hai mượn một sàn. Ở máy cậu gõ `Mở lỗ thang máy 2 x 2 m xuyên từ Level 1 tới Level 3` ở chỗ có sàn đó | Ghi lại Revit làm gì: tạo được shaft cắt sàn người khác giữ, hay báo lỗi. Lệnh shaft chưa kiểm workshared các sàn bị cắt (chưa biết trước sàn nào bị cắt); kết quả mục này quyết định có cần thêm kiểm tra không. |
+
 ## Ghi lại khi thấy khác
 
 Ghi số bước, số mục, câu đã gõ, câu Claude trả lời và ảnh chụp màn hình. Đặc biệt cần biết:
@@ -83,4 +96,6 @@ Ghi số bước, số mục, câu đã gõ, câu Claude trả lời và ảnh c
 - diện tích Claude báo có khớp ô Area trong Properties không (bước 5 mục 1, 2);
 - mirror tường có cửa: cửa có đi theo đúng vách bản sao không (bước 3 mục 1);
 - lỗ mở tường: lỗ có nằm đúng chỗ (tâm lỗ cách đầu tường đúng khoảng đã nói) và đúng cao độ bậu không (bước 4 mục 3);
-- phòng tạo ra có ở đúng phase của khung nhìn đang mở không.
+- phòng tạo ra có ở đúng phase của khung nhìn đang mở không;
+- lật tại chỗ (không giữ bản gốc) có bao giờ để lại hai bản (bước 7 mục 1);
+- số Claude báo "Tạo mới" khi lật giữ bản gốc có bằng số phần tử thật Revit tạo không (bước 7 mục 3, 4).

@@ -10,7 +10,7 @@ namespace AIchatREVIT.Tools
     /// Đợt nâng cấp N1 (xoay, mirror, lỗ mở, phòng): phần đọc Revit (lớp <see cref="RevitBackend"/> chia nhiều file, xem
     /// RevitBackend.cs). Chỉ đọc, chỉ trên luồng chính. Tên hàm Revit API dùng ở đây (<c>Document.GetRoomAtPoint(XYZ)</c>,
     /// <c>SpatialElement.Area</c> / <c>Perimeter</c> / <c>Number</c>, <c>ElementTransformUtils.CanMirrorElements</c>,
-    /// <c>Grid.IsCurved</c>, <c>Wall.IsStackedWall</c>) có cùng chữ ký ở cả bốn đời 2024–2027 (RevitAPI.xml của gói Nice3point
+    /// <c>Grid.IsCurved</c>, <c>Wall.IsStackedWall</c>, <c>FamilyInstance.Host</c>, <c>Opening.Host</c>, <c>HostObject</c>) có cùng chữ ký ở cả bốn đời 2024–2027 (RevitAPI.xml của gói Nice3point
     /// 2024.0.0, 2025.0.2, 2026.0.4, 2027.0.0, đối chiếu 09/12/2026): không cần <c>RevitCompat.Nc1.cs</c>.
     /// </summary>
     public sealed partial class RevitBackend
@@ -136,6 +136,30 @@ namespace AIchatREVIT.Tools
                 : RevitCompat.IsCategory(element.Category, BuiltInCategory.OST_Ceilings) ? Nc1HostKind.Ceiling
                 : Nc1HostKind.Other;
             return new Nc1OpeningHost(info.Id, kind, info.Category, info.Name);
+        }
+
+        public IReadOnlyList<long> Nc1HostsOf(IReadOnlyList<long> ids)
+        {
+            Document doc = Doc;
+            var given = new HashSet<long>(ids);
+            var hosts = new List<long>();
+            foreach (long id in ids)
+            {
+                Element? element = doc.GetElement(RevitCompat.ToId(id));
+                Element? host = element is FamilyInstance instance ? instance.Host : element is Opening opening ? opening.Host : null;
+
+                // Chỉ tường, sàn, mái, trần: FamilyInstance.Host của phần tử đặt theo tầng là chính tầng đó, không bị sửa khi xoay.
+                if (host is HostObject)
+                {
+                    long hostId = RevitCompat.IdValue(host.Id);
+                    if (!given.Contains(hostId) && !hosts.Contains(hostId))
+                    {
+                        hosts.Add(hostId);
+                    }
+                }
+            }
+
+            return hosts;
         }
 
         /// <summary>Phòng (giai đoạn cuối của dự án) chứa điểm trên tầng, hoặc null. Dùng chung cho đọc và ghi (RevitWriter.Nc1.cs).</summary>
