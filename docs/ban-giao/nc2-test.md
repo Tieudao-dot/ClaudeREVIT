@@ -14,11 +14,15 @@ Việc: test độc lập ba lệnh `create_beams`, `create_roof`, `create_stair
 | --- | --- | --- |
 | Nhận việc, chạy lại test gốc trên `cb2fdcd` | `cb2fdcd` | 1274/1274 (net10.0) |
 | Rà mã, đối chiếu API, thử lách, cấy lỗi 31 kiểu (lượt 1: 7 kiểu lọt), thêm test | — | Lượt 2: cả 31 kiểu đều bị bắt |
-| Test mới, checklist, bàn giao; build bốn đời, toàn bộ test | commit mã cuối của nhánh (xem "CI") | 1316/1316 (net10.0); bốn đời 0 cảnh báo, 0 lỗi; `AllTestFrameworks` 0 cảnh báo, 0 lỗi |
+| Test mới, checklist, bàn giao; build bốn đời, toàn bộ test | `475467d` (**commit mã cuối**) | 1316/1316 (net10.0); bốn đời 0 cảnh báo, 0 lỗi; `AllTestFrameworks` 0 cảnh báo, 0 lỗi |
 
 ### CI
 
-Xem mục "Kết quả CI" cuối file (ghi sau khi CI chạy xong).
+- Lần 1, run `48345682187` trên `475467d` (**commit mã cuối**), job "Build và test (Windows)" 16:10–16:17 UTC: **xanh**.
+  Đọc log: build bốn đời Revit 0 cảnh báo, 0 lỗi; test net48 1316/1316, net8.0 1316/1316, net10.0 1316/1316; thử mở cổng
+  127.0.0.1 ba nền exit code 0; thử cài, cài đè, gỡ, cài lại: `RESULT: all checks passed.`; chụp ảnh giao diện exit=0, 32 ảnh.
+- Không gặp lỗi treo net48 ở nhóm test Skill vẽ / `Gd4AttackTests` (run `48326421684` cũ). Không cần lượt sửa theo CI (0/3).
+- Commit cuối của nhánh chỉ sửa bàn giao (`docs/**`), CI bỏ qua.
 
 ## Đã kiểm
 
