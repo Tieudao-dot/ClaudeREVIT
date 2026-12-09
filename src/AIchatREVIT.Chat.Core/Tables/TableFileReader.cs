@@ -8,12 +8,13 @@ namespace AIchatREVIT.Chat.Tables
     {
         public TableAttachment(string sourceName, TableData table)
         {
-            SourceName = sourceName ?? string.Empty;
+            // Tên file vào dòng giới thiệu và tiêu đề xem trước: một dòng, không ký tự vô hình, không quá dài (bước test N8).
+            SourceName = TableBuilder.Short(sourceName, PromptLimits.MaxTableCellChars);
             Table = table ?? throw new ArgumentNullException(nameof(table));
-            Markdown = TableMarkdown.Write(table, sourceName ?? string.Empty);
+            Markdown = TableMarkdown.Write(table, SourceName);
         }
 
-        /// <summary>Tên file (không có thư mục), hoặc trống với bảng dán từ Excel.</summary>
+        /// <summary>Tên file (không có thư mục, đã làm sạch và cắt ngắn), hoặc trống với bảng dán từ Excel.</summary>
         public string SourceName { get; }
 
         public TableData Table { get; }

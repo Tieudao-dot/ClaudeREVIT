@@ -72,10 +72,30 @@ namespace AIchatREVIT.Chat.Tables
         /// <summary>Thêm một dòng (ô theo thứ tự cột). Dòng toàn ô trống bị bỏ.</summary>
         public void AddRow(IEnumerable<string?> cells)
         {
+            if (IsFull)
+            {
+                // Đã đủ dòng: chỉ đếm dòng có chữ để báo, không làm sạch từng ô (bảng dán rất dài chạy trên luồng giao diện).
+                if (cells.Any(HasVisible))
+                {
+                    _droppedRows++;
+                }
+
+                return;
+            }
+
+            // Chỉ làm sạch và giữ các cột trong giới hạn; cột xa hơn chỉ cần biết có chữ hay không (để báo "đã bỏ các cột bên
+            // phải"). Bảng dán rộng hàng triệu ô không bị làm sạch từng ô trên luồng giao diện (bước test N8).
             var row = new List<string>();
             int lastFilled = -1;
+            bool beyond = false;
             foreach (string? raw in cells)
             {
+                if (row.Count >= PromptLimits.MaxTableColumns)
+                {
+                    beyond = beyond || HasVisible(raw);
+                    continue;
+                }
+
                 string cell = Clean(raw);
                 row.Add(cell);
                 if (cell.Length > 0)
@@ -84,20 +104,42 @@ namespace AIchatREVIT.Chat.Tables
                 }
             }
 
-            if (lastFilled < 0)
+            if (lastFilled < 0 && !beyond)
             {
                 return;
             }
 
-            row.RemoveRange(lastFilled + 1, row.Count - lastFilled - 1);
-            if (IsFull)
+            if (beyond)
             {
-                _droppedRows++;
-                return;
+                _widest = Math.Max(_widest, PromptLimits.MaxTableColumns + 1);
+            }
+            else
+            {
+                row.RemoveRange(lastFilled + 1, row.Count - lastFilled - 1);
+                _widest = Math.Max(_widest, row.Count);
             }
 
-            _widest = Math.Max(_widest, row.Count);
             _rows.Add(row);
+        }
+
+        /// <summary>Ô có chữ nhìn thấy được không (như <see cref="Clean"/> không ra chuỗi rỗng), không cấp phát chuỗi mới.</summary>
+        internal static bool HasVisible(string? raw)
+        {
+            if (string.IsNullOrEmpty(raw))
+            {
+                return false;
+            }
+
+            foreach (char c in raw!)
+            {
+                if (!char.IsWhiteSpace(c) && !char.IsControl(c) && c != '\u2028' && c != '\u2029'
+                    && char.GetUnicodeCategory(c) != UnicodeCategory.Format)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         public TableData Build()
@@ -185,7 +227,29 @@ namespace AIchatREVIT.Chat.Tables
             return cell.Substring(0, length) + "…";
         }
 
-        /// <summary>Ô thành một dòng: ký tự điều khiển (cả xuống dòng, tab) thành dấu cách, gộp dấu cách, NFC.</summary>
+        /// <summary>
+        /// Tên (tên file, tên trang tính) đưa vào dòng giới thiệu / lưu ý: làm sạch như ô và cắt còn tối đa
+        /// <paramref name="maxChars"/> ký tự (thêm "…"). Tên trang tính trong file .xlsx do người khác gửi có thể chứa xuống dòng
+        /// (<c>&amp;#10;</c>) và rất dài: không được thành dòng chữ riêng trong tin nhắn (bước test N8).
+        /// </summary>
+        internal static string Short(string? raw, int maxChars)
+        {
+            string text = Clean(raw);
+            if (text.Length <= maxChars)
+            {
+                return text;
+            }
+
+            int length = maxChars - 1;
+            if (char.IsHighSurrogate(text[length - 1]))
+            {
+                length--;
+            }
+
+            return text.Substring(0, length) + "…";
+        }
+
+        /// <summary>Ô thành một dòng: ký tự điều khiển (cả xuống dòng, tab) thành dấu cách, ký tự định dạng vô hình bị bỏ, gộp dấu cách, NFC.</summary>
         internal static string Clean(string? raw)
         {
             if (string.IsNullOrEmpty(raw))
@@ -197,7 +261,14 @@ namespace AIchatREVIT.Chat.Tables
             bool space = false;
             foreach (char c in raw)
             {
-                bool isSpace = char.IsWhiteSpace(c) || char.IsControl(c) || c == '\u2028' || c == '\u2029' || c == '\uFEFF';
+                if (char.GetUnicodeCategory(c) == UnicodeCategory.Format)
+                {
+                    // Ký tự định dạng vô hình (đảo chiều chữ U+202E, U+2066…, khoảng trắng rộng 0, BOM U+FEFF, gạch nối mềm): bỏ hẳn,
+                    // để chữ trong khung xem trước đúng là chữ gửi Claude, không bị đảo hay giấu (bước test N8).
+                    continue;
+                }
+
+                bool isSpace = char.IsWhiteSpace(c) || char.IsControl(c) || c == '\u2028' || c == '\u2029';
                 if (isSpace)
                 {
                     space = sb.Length > 0;
