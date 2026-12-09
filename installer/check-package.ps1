@@ -14,6 +14,9 @@
   It also checks that each version folder has the layout Revit expects (AIchatREVIT.addin + AIchatREVIT/AIchatREVIT.Addin.dll)
   and that AIchatREVIT.Addin.dll of each version was built for the framework build/Revit.props gives that version
   (2024 net48, 2025 and 2026 net8.0, 2027 net10.0): a wrong build in a version folder would not load in that Revit.
+  Each version folder must also carry the sample drawing skills (label Default, stage 5) in AIchatREVIT/skills/: exactly
+  the skill folders of src/AIchatREVIT.Addin/DefaultSkills, each SKILL.md byte-identical to its source (a stale, missing
+  or edited sample skill would be installed and then replace the customer's copy on every reinstall).
   Folders other than out/Revit<version>/ (for example out/_kiem-tra) are not packed and not checked.
   Exit code 0 = OK, 1 = problem (the reason is printed). Messages are ASCII (Windows PowerShell 5.1 reads files without BOM as ANSI).
 
@@ -23,7 +26,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$OutRoot,
-    [string[]]$RevitVersions = @('2024', '2025', '2026', '2027')
+    [string[]]$RevitVersions = @('2024', '2025', '2026', '2027'),
+    [string]$DefaultSkillsRoot = (Join-Path (Split-Path -Parent $PSScriptRoot) 'src/AIchatREVIT.Addin/DefaultSkills')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -75,6 +79,21 @@ if (-not (Test-Path -LiteralPath $OutRoot -PathType Container)) {
 }
 $root = (Resolve-Path -LiteralPath $OutRoot).Path
 
+# Sample skills (label Default): folder name -> SKILL.md hash, read from the source folder the add-in build copies.
+if (-not (Test-Path -LiteralPath $DefaultSkillsRoot -PathType Container)) {
+    Write-Host "check-package: sample skills folder not found: $DefaultSkillsRoot"
+    exit 1
+}
+$sampleSkills = @{}
+foreach ($folder in Get-ChildItem -LiteralPath $DefaultSkillsRoot -Directory) {
+    $skillFile = Join-Path $folder.FullName 'SKILL.md'
+    if (Test-Path -LiteralPath $skillFile -PathType Leaf) { $sampleSkills[$folder.Name] = (Get-FileHash -LiteralPath $skillFile -Algorithm SHA256).Hash }
+}
+if ($sampleSkills.Count -eq 0) {
+    Write-Host "check-package: no sample skill (<name>/SKILL.md) in $DefaultSkillsRoot"
+    exit 1
+}
+
 $total = 0
 foreach ($version in $RevitVersions) {
     $dir = Join-Path $root "Revit$version"
@@ -104,6 +123,29 @@ foreach ($version in $RevitVersions) {
         }
     }
 
+    # Sample skills: same folders as the source, each SKILL.md identical.
+    $skillsDir = Join-Path (Join-Path $dir 'AIchatREVIT') 'skills'
+    if (-not (Test-Path -LiteralPath $skillsDir -PathType Container)) {
+        $problems.Add("Revit${version}: AIchatREVIT/skills missing (sample skills)")
+    }
+    else {
+        $present = @(Get-ChildItem -LiteralPath $skillsDir -Directory | ForEach-Object { $_.Name })
+        foreach ($name in $sampleSkills.Keys) {
+            $packed = Join-Path (Join-Path $skillsDir $name) 'SKILL.md'
+            if (-not (Test-Path -LiteralPath $packed -PathType Leaf)) {
+                $problems.Add("Revit${version}: sample skill missing: AIchatREVIT/skills/$name/SKILL.md")
+            }
+            elseif ((Get-FileHash -LiteralPath $packed -Algorithm SHA256).Hash -ne $sampleSkills[$name]) {
+                $problems.Add("Revit${version}: AIchatREVIT/skills/$name/SKILL.md differs from src/AIchatREVIT.Addin/DefaultSkills (rebuild)")
+            }
+        }
+        foreach ($name in $present) {
+            if (-not $sampleSkills.ContainsKey($name)) {
+                $problems.Add("Revit${version}: AIchatREVIT/skills/$name is not a sample skill in src/AIchatREVIT.Addin/DefaultSkills (stale build?)")
+            }
+        }
+    }
+
     $base = (Resolve-Path -LiteralPath $dir).Path.TrimEnd('\', '/')
     foreach ($item in Get-ChildItem -LiteralPath $dir -Recurse -Force) {
         $relative = $item.FullName.Substring($base.Length + 1).Replace('\', '/')
@@ -123,5 +165,5 @@ if ($problems.Count -gt 0) {
     exit 1
 }
 
-Write-Host "check-package: OK, $total files in $($RevitVersions.Count) Revit version folders, none forbidden."
+Write-Host "check-package: OK, $total files in $($RevitVersions.Count) Revit version folders, none forbidden, $($sampleSkills.Count) sample skills in each."
 exit 0

@@ -18,11 +18,16 @@
     3. fake Revit 2026 in Program Files -> only 2026 installed, files identical to out/Revit2026; uninstall entry in
        HKCU with the right name, version, publisher and uninstaller path;
     4. /REVIT=2024,2025 (over 3)        -> 2024 and 2025 identical to out/, 2026 (already there) updated too;
+    4. also: the sample drawing skills (label Default, stage 5) are installed in every chosen version, in
+       Addins\<version>\AIchatREVIT\skills\<name>\SKILL.md, identical to out/;
     5. user files (skills, data, other add-ins, a fake Claude Code) + damaged dll + old-name manifest, reinstall ->
-       user files kept, dll repaired, old manifest of this add-in removed, manifest of another add-in kept;
+       user files kept, dll repaired, old manifest of this add-in removed, manifest of another add-in kept. The data
+       of stages 4 and 5 is kept too: You skills (%AppData%\AIchatREVIT\skills), Admin skills (skills-admin), the
+       skill settings and backups, the first-run answer (%LocalAppData%\AIchatREVIT\settings\first-run.json) and the
+       command log (logs\commands.log). A sample skill edited or deleted in the add-in folder is put back;
     5b. uninstall while "Revit" runs    -> uninstall refused, nothing removed;
-    6. uninstall                        -> every installed file gone, user files kept, no leftover file or empty folder,
-       uninstall entry gone;
+    6. uninstall                        -> every installed file gone (sample skills too), user files and the data of
+       stages 4 and 5 kept, no leftover file or empty folder, uninstall entry gone;
     7. reinstall /REVIT=2027, uninstall -> works again after an uninstall;
     8. (-StandardUser) the same install / uninstall as a temporary local user who is NOT an administrator (checked on
        the user's own token), whose name has a space and a Vietnamese letter (profile path not ASCII);
@@ -243,6 +248,24 @@ function Invoke-Uninstall([hashtable]$areas, [string]$label) {
     Test-That (Wait-Gone $uninstaller 180) "$label uninstaller finished (unins000.exe removed)"
 }
 
+# Sample skills (label Default) the build put in out/Revit<version>/AIchatREVIT/skills: folder names.
+function Get-SampleSkills([string]$version) {
+    $dir = Join-Path $PackageRoot "Revit$version\AIchatREVIT\skills"
+    if (-not (Test-Path -LiteralPath $dir)) { return @() }
+    return @(Get-ChildItem -LiteralPath $dir -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'SKILL.md') } | ForEach-Object { $_.Name })
+}
+
+function Test-SampleSkills([hashtable]$areas, [string]$version, [string]$label) {
+    $names = Get-SampleSkills $version
+    $same = 0
+    foreach ($name in $names) {
+        $source = Join-Path $PackageRoot "Revit$version\AIchatREVIT\skills\$name\SKILL.md"
+        $target = Join-Path $areas.Addins "$version\AIchatREVIT\skills\$name\SKILL.md"
+        if ((Test-Path -LiteralPath $target) -and ((Get-FileHash -LiteralPath $source).Hash -eq (Get-FileHash -LiteralPath $target).Hash)) { $same++ }
+    }
+    Test-That (($names.Count -gt 0) -and ($same -eq $names.Count)) "$label Revit ${version}: $($names.Count) sample skills (label Default) installed and identical ($same ok)"
+}
+
 function New-TextFile([string]$path, [string]$text) {
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
     Set-Content -LiteralPath $path -Value $text -Encoding utf8
@@ -314,6 +337,7 @@ try {
     Test-Installed $me '2024' '[4]'
     Test-Installed $me '2025' '[4]'
     Test-Installed $me '2026' '[4] (already installed in 3, so updated too)'
+    foreach ($version in @('2024', '2025', '2026')) { Test-SampleSkills $me $version '[4]' }
     Test-NotInstalled $me '2027' '[4]'
     Test-NoMachineWideTrace '[4]'
 
@@ -341,9 +365,35 @@ try {
     New-TextFile $oldOwnManifest "<RevitAddIns><AddIn Type=`"Application`"><AddInId>$addInId</AddInId></AddIn></RevitAddIns>"
     $damaged = Join-Path $me.Addins '2025\AIchatREVIT\AIchatREVIT.Addin.dll'
     [System.IO.File]::WriteAllBytes($damaged, [byte[]](1, 2, 3))
+    # Data of stages 4 and 5 (the add-in writes these; the installer must never touch them): You and Admin skills,
+    # skill settings and backups, the first-run answer, the command log. Byte content is checked after each step.
+    $dataFiles = @(
+        (Join-Path $env:APPDATA 'AIchatREVIT\skills\cach-ve-cua-toi\SKILL.md'),
+        (Join-Path $env:APPDATA 'AIchatREVIT\skills-admin\skill-admin-gan\SKILL.md'),
+        (Join-Path $env:APPDATA 'AIchatREVIT\skills-settings.json'),
+        (Join-Path $env:APPDATA 'AIchatREVIT\skills-backup\cach-ve-cua-toi\SKILL.md'),
+        (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\settings\first-run.json'),
+        (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\logs\commands.log')
+    )
+    $dataHashes = @{}
+    foreach ($file in $dataFiles) {
+        New-TextFile $file ('data of the add-in - must survive reinstall and uninstall: ' + (Split-Path -Leaf $file))
+        $dataHashes[$file] = (Get-FileHash -LiteralPath $file).Hash
+    }
+    $userFiles += $dataFiles
+    # A sample skill edited in place and another deleted: reinstall puts the shipped version back.
+    $sampleNames = Get-SampleSkills '2024'
+    Test-That ($sampleNames.Count -gt 0) "[5] out/Revit2024 has sample skills ($($sampleNames -join ', '))"
+    if ($sampleNames.Count -gt 0) {
+        Add-Content -LiteralPath (Join-Path $me.Addins "2024\AIchatREVIT\skills\$($sampleNames[0])\SKILL.md") -Value 'edited in place' -Encoding ascii
+        Remove-Item -LiteralPath (Join-Path $me.Addins "2025\AIchatREVIT\skills\$($sampleNames[-1])") -Recurse -Force
+    }
     $code = Invoke-Setup @('/REVIT=2024,2025') '[5]'
     Test-That ($code -eq 0) '[5] setup exit code 0'
     foreach ($file in $userFiles) { Test-That (Test-Path -LiteralPath $file) "[5] kept: $file" }
+    foreach ($file in $dataFiles) { Test-That ((Test-Path -LiteralPath $file) -and ((Get-FileHash -LiteralPath $file).Hash -eq $dataHashes[$file])) "[5] unchanged: $file" }
+    Test-SampleSkills $me '2024' '[5] (edited sample skill put back)'
+    Test-SampleSkills $me '2025' '[5] (deleted sample skill put back)'
     Test-That (-not (Test-Path -LiteralPath $oldOwnManifest)) '[5] old-name manifest with this AddInId removed'
     Test-Installed $me '2024' '[5]'
     Test-Installed $me '2025' '[5] (damaged dll replaced)'
@@ -376,6 +426,10 @@ try {
     }
     Test-That ($left.Count -eq 0) "[6] every installed file removed (left: $($left -join ', '))"
     foreach ($file in $userFiles) { Test-That (Test-Path -LiteralPath $file) "[6] kept: $file" }
+    foreach ($file in $dataFiles) { Test-That ((Test-Path -LiteralPath $file) -and ((Get-FileHash -LiteralPath $file).Hash -eq $dataHashes[$file])) "[6] unchanged: $file" }
+    foreach ($version in @('2024', '2026')) {
+        Test-That (-not (Test-Path -LiteralPath (Join-Path $me.Addins "$version\AIchatREVIT\skills"))) "[6] Revit ${version}: sample skills removed with the add-in"
+    }
     Test-That (-not (Test-Path $hkcuKey)) '[6] uninstall entry removed'
     Test-NoMachineWideTrace '[6]'
     Test-NoLeftovers $me $userFiles '[6]'
@@ -384,11 +438,13 @@ try {
     $code = Invoke-Setup @('/REVIT=2027') '[7]'
     Test-That ($code -eq 0) '[7] setup exit code 0'
     Test-Installed $me '2027' '[7]'
+    Test-SampleSkills $me '2027' '[7]'
     Test-That (Test-Path $hkcuKey) '[7] uninstall entry in HKCU'
     Invoke-Uninstall $me '[7]'
     Test-NotInstalled $me '2027' '[7]'
     Test-That (-not (Test-Path $hkcuKey)) '[7] uninstall entry removed'
     foreach ($file in $userFiles) { Test-That (Test-Path -LiteralPath $file) "[7] kept: $file" }
+    foreach ($file in $dataFiles) { Test-That ((Get-FileHash -LiteralPath $file).Hash -eq $dataHashes[$file]) "[7] unchanged: $file" }
     Test-NoLeftovers $me $userFiles '[7]'
 
     Write-Log '== 9. Upgrade from an older build: old 0.0.0 for 2024 + 2025, then this installer with /REVIT=2025 only'
@@ -553,6 +609,7 @@ if ($StandardUser) {
 
             $areas = Get-Areas (Join-Path $profilePath 'AppData\Roaming') (Join-Path $profilePath 'AppData\Local')
             Test-Installed $areas '2025' '[8]'
+            Test-SampleSkills $areas '2025' '[8]'
             Test-That (Test-Path (Join-Path $areas.App 'unins000.exe')) '[8] uninstaller in the user''s %LocalAppData%\Programs\AIchatREVIT'
             Test-NoMachineWideTrace '[8]'
 

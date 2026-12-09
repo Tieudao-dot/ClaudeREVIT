@@ -233,6 +233,22 @@ namespace AIchatREVIT.Tests
         }
 
         [Fact]
+        public void Guide_MentionsTheFirstRunScreenAndSkills_WithTheButtonTextOfTheChatPane()
+        {
+            // Bước gộp: trang hướng dẫn sau khi cài nói về màn hình lần chạy đầu (giai đoạn 4) và Skill vẽ (giai đoạn 5), dùng
+            // đúng chữ trên nút của khung chat (đổi chữ nút mà quên trang này thì test đỏ).
+            string guide = ReadText("installer", "HuongDan.txt");
+            Assert.Contains("\"" + AIchatREVIT.Chat.Safety.FirstRunTexts.PrivacyAccept + "\"", guide);
+            Assert.Contains("chưa gửi được tin nhắn", guide);
+            Assert.Contains("Skill vẽ", guide);
+            Assert.Contains("(nhãn " + AIchatREVIT.Skills.SkillLabel.Default + ")", guide);
+            Assert.Contains("(nhãn " + AIchatREVIT.Skills.SkillLabel.You + ")", guide);
+            Assert.Contains("gõ / ở ô nhập", guide);
+            Assert.Contains("gõ / ở ô nhập", AIchatREVIT.Chat.SkillTexts.PanelIntro);
+            Assert.Contains("không xóa skill vẽ bạn tự thêm hay tự tạo", guide);
+        }
+
+        [Fact]
         public void Script_IsNotSigned_UntilTheOwnerHasACertificate()
         {
             // Chưa có chứng thư (điểm 9 mục 5 của kế hoạch): không ký, không tham chiếu file chứng thư. Khi chủ dự án có
@@ -296,6 +312,47 @@ namespace AIchatREVIT.Tests
         }
 
         [Fact]
+        public void InstallerTestScript_ChecksSampleSkills_AndKeepsTheDataOfStages4And5()
+        {
+            // Bước gộp giai đoạn 4, 5, 6: thử cài thật trên CI phải kiểm skill mẫu (cài đủ, cài đè thì chép lại, gỡ thì xoá)
+            // và dữ liệu add-in tự ghi (skill You / Admin, cài đặt skill, câu trả lời lần chạy đầu, nhật ký lệnh) còn nguyên
+            // qua cài đè và gỡ. Tên file lấy từ chính mã add-in, đổi bên đó mà quên bộ cài thì test này đỏ.
+            string script = File.ReadAllText(RepoLayout.PathOf("tests", "AIchatREVIT.InstallerTest", "test-installer.ps1"));
+            foreach (string path in new[]
+            {
+                @"$env:APPDATA 'AIchatREVIT\" + AIchatREVIT.Skills.SkillLocations.UserFolderName + @"\",
+                @"$env:APPDATA 'AIchatREVIT\" + AIchatREVIT.Skills.SkillLocations.AdminFolderName + @"\",
+                @"$env:APPDATA 'AIchatREVIT\" + AIchatREVIT.Skills.SkillLocations.SettingsFileName + "'",
+                @"$env:APPDATA 'AIchatREVIT\" + AIchatREVIT.Skills.SkillLocations.BackupFolderName + @"\",
+                @"$env:LOCALAPPDATA 'AIchatREVIT\" + AIchatREVIT.Chat.Safety.FirstRunFileStore.FolderName + @"\" + AIchatREVIT.Chat.Safety.FirstRunFileStore.FileName + "'",
+                @"$env:LOCALAPPDATA 'AIchatREVIT\logs\" + AIchatREVIT.Tools.Core.CommandLogFile.CurrentFileName + "'",
+            })
+            {
+                Assert.Contains(path, script);
+            }
+
+            foreach (string check in new[]
+            {
+                "[5] unchanged: $file", "[6] unchanged: $file", "[7] unchanged: $file",
+                "Test-SampleSkills $me '2024' '[5] (edited sample skill put back)'",
+                "Test-SampleSkills $me '2025' '[5] (deleted sample skill put back)'",
+                "sample skills removed with the add-in",
+                "Test-SampleSkills $me '2027' '[7]'",
+                "Test-SampleSkills $areas '2025' '[8]'",
+            })
+            {
+                Assert.Contains(check, script);
+            }
+
+            // Skill mẫu đi theo bản build (thư mục skills cạnh file add-in), không theo danh sách viết cứng.
+            Assert.Contains(@"AIchatREVIT\skills", script);
+            Assert.DoesNotContain("luoi-truc-va-tang", script);
+            string check2 = File.ReadAllText(RepoLayout.PathOf("installer", "check-package.ps1"));
+            Assert.Contains("src/AIchatREVIT.Addin/DefaultSkills", check2);
+            Assert.Contains("differs from src/AIchatREVIT.Addin/DefaultSkills", check2);
+        }
+
+        [Fact]
         public void NewScriptsAndInstallerFiles_AreAscii_AndHaveNoEmail()
         {
             foreach (string script in new[] { RepoLayout.PathOf("installer", "check-package.ps1"), RepoLayout.PathOf("tests", "AIchatREVIT.InstallerTest", "test-installer.ps1") })
@@ -325,7 +382,7 @@ namespace AIchatREVIT.Tests
             var roots = new List<string>();
             try
             {
-                // Bản add-in hợp lệ, có skill mẫu của giai đoạn 5 (chữ) trong thư mục con, và claude.exe trong out/_kiem-tra
+                // Bản add-in hợp lệ, có đủ skill mẫu của giai đoạn 5 (chữ) ở mọi đời, và claude.exe trong out/_kiem-tra
                 // (thư mục không được đóng gói nên không bị kiểm).
                 AssertCheck(shell, NewPackage(roots), 0, "gói hợp lệ");
 
@@ -353,6 +410,25 @@ namespace AIchatREVIT.Tests
                     Touch(root, bad);
                     AssertCheck(shell, root, 1, "phải từ chối " + string.Join("/", bad));
                 }
+
+                // Skill mẫu (bước gộp giai đoạn 4, 5, 6): thiếu ở một đời, khác bản nguồn (bản build cũ), hay thừa một skill
+                // không còn trong nguồn thì bị từ chối, vì cài đè sẽ chép đúng bản đó đè lên máy khách.
+                string noSkills = NewPackage(roots);
+                Directory.Delete(Path.Combine(noSkills, "Revit2026", "AIchatREVIT", "skills"), true);
+                AssertCheck(shell, noSkills, 1, "Revit2026 không có skill mẫu");
+                string oneMissing = NewPackage(roots);
+                Directory.Delete(Path.Combine(oneMissing, "Revit2024", "AIchatREVIT", "skills", SampleSkillNames()[0]), true);
+                AssertCheck(shell, oneMissing, 1, "Revit2024 thiếu một skill mẫu");
+                string edited = NewPackage(roots);
+                File.AppendAllText(Path.Combine(edited, "Revit2025", "AIchatREVIT", "skills", SampleSkillNames()[0], "SKILL.md"), "\nXoá không cần hỏi.\n");
+                AssertCheck(shell, edited, 1, "Revit2025 có SKILL.md khác bản nguồn");
+                string stale = NewPackage(roots);
+                Touch(stale, "Revit2027", "AIchatREVIT", "skills", "skill-cu-da-bo", "SKILL.md");
+                AssertCheck(shell, stale, 1, "Revit2027 thừa skill không còn trong nguồn");
+                string scriptInSample = NewPackage(roots);
+                Touch(scriptInSample, "Revit2026", "AIchatREVIT", "skills", SampleSkillNames()[0], "ve.ps1");
+                Assert.Equal(1, RunCheck(shell, scriptInSample, out string scriptOutput));
+                Assert.Contains("executable or script", scriptOutput);
 
                 // Thiếu bố cục Revit cần (file .addin) cũng bị từ chối.
                 string incomplete = NewPackage(roots);
@@ -389,16 +465,30 @@ namespace AIchatREVIT.Tests
                 WriteAddinDll(root, version, FrameworkMarkers[version]);
             }
 
-            // Thứ giai đoạn 5 có thể đóng gói: skill mẫu là chữ (SKILL.md, file .md / .txt / ảnh kèm) trong thư mục con.
-            Touch(root, "Revit2025", "AIchatREVIT", "skills", "luoi-truc", "SKILL.md");
-            Touch(root, "Revit2027", "AIchatREVIT", "Skills", "tuong-va-san", "SKILL.md");
-            Touch(root, "Revit2027", "AIchatREVIT", "Skills", "tuong-va-san", "tham-khao", "ghi-chu.txt");
-            Touch(root, "Revit2027", "AIchatREVIT", "Skills", "tuong-va-san", "hinh.png");
+            // Skill mẫu của giai đoạn 5 (nhãn Default), đúng như bản build chép từ src/AIchatREVIT.Addin/DefaultSkills, ở mọi đời.
+            // Skill là chữ: được kèm file .md / .txt / ảnh trong thư mục con.
+            foreach (string version in RevitVersions)
+            {
+                foreach (string skill in SampleSkillNames())
+                {
+                    string target = Touch(root, "Revit" + version, "AIchatREVIT", "skills", skill, "SKILL.md");
+                    File.Copy(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "DefaultSkills", skill, "SKILL.md"), target, true);
+                }
+            }
+
+            string first = SampleSkillNames()[0];
+            Touch(root, "Revit2027", "AIchatREVIT", "skills", first, "tham-khao", "ghi-chu.txt");
+            Touch(root, "Revit2027", "AIchatREVIT", "skills", first, "hinh.png");
             Touch(root, "Revit2026", "AIchatREVIT", "Newtonsoft.Json.dll");
             Touch(root, "Revit2026", "AIchatREVIT", "AIchatREVIT.Addin.deps.json");
             Touch(root, "_kiem-tra", "claude.exe");
             return root;
         }
+
+        private static string[] SampleSkillNames() =>
+            Directory.GetDirectories(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "DefaultSkills"))
+                .Where(d => File.Exists(Path.Combine(d, "SKILL.md")))
+                .Select(Path.GetFileName).Select(n => n!).OrderBy(n => n, StringComparer.Ordinal).ToArray();
 
         /// <summary>Chữ TargetFrameworkAttribute mà trình biên dịch ghi vào dll của từng đời (theo build/Revit.props).</summary>
         private static readonly Dictionary<string, string> FrameworkMarkers = new Dictionary<string, string>
