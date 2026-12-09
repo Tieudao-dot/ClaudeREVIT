@@ -236,6 +236,16 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     - so sánh với cách làm tay trong Revit.
 
     Viết cho người không biết code. Luồng chính kiểm lại rồi gửi chủ dự án bằng file.
+- **09/12/2026, bộ cài thử gửi vào thread bộ cài:** luồng chính hỏi có muốn gộp tạm hai làn để có bộ cài thử sớm, chủ
+  dự án chọn "Chờ bản đầy đủ" và dặn "cứ để hoàn thiện gửi tớ báo cáo tổng quan và bộ cài thử đi. Nhớ gửi bộ cài kèm
+  cách cài vào đúng thread nhé". Từ đây:
+  - không dựng bộ cài gộp tạm; bộ cài thử gửi ở hai mốc: khi bước NT của đợt nâng cấp 1 xong (bản đã gộp hai làn), và
+    khi bước test toàn bộ xong (bản cuối, đi cùng báo cáo tổng quan);
+  - "đúng thread" là phiên bộ cài `gd6-bo-cai` (`session_01D56HmEyb8JRc1bDRZUsws2`), đang giữ thread "Lưu trữ bộ cài":
+    luồng chính gửi tin cho phiên đó (nhánh, commit, lần chạy CI, tên artifact, số test, những gì có trong bản, việc
+    cần thử tay); phiên đó thêm dòng vào `docs/bo-cai/DANH-SACH-BO-CAI.md`, cập nhật `HUONG-DAN-CAI-DAT.md` trên nhánh
+    `rvt/luu-tru-bo-cai` và báo chủ dự án ở thread đó;
+  - luồng chính kiểm lại link và artifact trước khi gửi; báo chủ dự án một dòng ở thread chính là đã gửi.
 - **08/12/2026, tự làm tiếp khi hết hạn mức:** thread nào dừng vì hết hạn mức token thì khi có lại hạn mức, luồng
   chính cho làm tiếp từ đúng chỗ dừng, không hỏi lại. Luồng chính đặt lịch tự kiểm định kỳ cho việc này.
 - **09/12/2026, gần chạm hạn mức thì tạm ngưng, có lại thì chạy tiếp:** chủ dự án dặn "khi gần chạm ngưỡng giới hạn
