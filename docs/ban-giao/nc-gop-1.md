@@ -15,7 +15,7 @@ gỡ chỗ chồng, build bốn đời, chạy toàn bộ test, đọc CI, cập
 | Gộp N1 `origin/rvt/nc1-xoay-phong-lo-mo` (`53cc272`) | `f66d00e` | Không chồng |
 | Gộp N2 `origin/rvt/nc2-dam-mai-cau-thang` (`2397eec`) | `d0498c8` | `ToolGroups.cs` git tự gộp (dòng N1, N2 ở hai chỗ giữ riêng) |
 | Gộp N3 `origin/rvt/nc3-view-sheet-schedule` (`0a02c65`) | `d7f9d25` | `ToolGroups.cs` git tự gộp; ngay sau gộp: bốn đời build 0 cảnh báo, test 1267/1267 (net10.0) |
-| Test chỗ giao nhau, file dùng chung, bàn giao | commit "G1: …" (xem `git log`) | 1274/1274 (net10.0); `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
+| Test chỗ giao nhau, file dùng chung, bàn giao | `1f6052e` (**commit mã cuối**) | 1274/1274 (net10.0); `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
 | Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Đã kiểm thế nào" rồi làm tiếp từ mốc
@@ -23,7 +23,7 @@ chưa có dấu xong.
 
 ### CI
 
-Xem mục "Kết quả CI" cuối file (ghi ở commit cuối, chỉ tài liệu).
+Run `48338144570` trên `1f6052e` (commit mã cuối): **xanh** lần đầu, ba nền 1274/1274. Chi tiết ở mục "Kết quả CI" cuối file.
 
 ## Đã gộp
 
@@ -177,4 +177,16 @@ chính xác.
 
 ## Kết quả CI
 
-Chờ lần chạy CI của commit mã cuối (ghi ở commit sau).
+- Lần 1, run `48338144570` trên `1f6052e` (**commit mã cuối**, commit "G1: …"): **xanh** ngay lần đầu, không dùng lượt sửa
+  theo CI (0/3). Job "Build và test (Windows)" chạy 15:35–15:41 UTC (khoảng 6,5 phút). Đọc log:
+  - build bốn đời Revit 0 cảnh báo, 0 lỗi;
+  - test net48 1274/1274, net8.0 1274/1274, net10.0 1274/1274 (bốn dòng checklist mới của `BuildLayoutTests` đạt ở cả ba
+    nền);
+  - thử mở cổng 127.0.0.1 bằng tài khoản thường: net48, net8.0, net10.0 exit code 0;
+  - thử cài, cài đè, gỡ, cài lại, nâng cấp từ bản cũ, tài khoản thường: `RESULT: all checks passed.` (dòng "exit code 1"
+    ở bước 5b là gỡ cài đặt bị từ chối khi Revit đang chạy, đúng kỳ vọng);
+  - thử tạo PDF của Skill vẽ: net48, net8.0-windows, net10.0-windows exit 0;
+  - chụp ảnh giao diện: `UI snapshot exit=0 images=32` (blank=0, failed=0).
+- Lần này **không gặp** lỗi treo net48 ở nhóm test Skill vẽ / `Gd4AttackTests` mà N3 báo; cả job xong trong khoảng 6,5
+  phút. Bước test vẫn nên để ý nếu gặp lại (bằng chứng cũ: run `48326421684` của N3).
+- Commit cuối của nhánh chỉ sửa bàn giao này (`docs/**`, CI bỏ qua).
