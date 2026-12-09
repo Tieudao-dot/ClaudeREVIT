@@ -1,0 +1,217 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text;
+using AIchatREVIT.Chat.Skills;
+using AIchatREVIT.Skills;
+
+namespace AIchatREVIT.PdfProbe
+{
+    /// <summary>
+    /// Thăm dò bộ in PDF của Skill vẽ (giai đoạn 5) trên Windows. Tham số: --out &lt;thư mục&gt; (ghi pdf-probe-&lt;nền&gt;.txt và file
+    /// PDF vừa tạo). Kiểm: máy có máy in "Microsoft Print to PDF"; tạo được file; file bắt đầu bằng %PDF; có bảng ToUnicode (chữ
+    /// thật, chọn / tìm được); bảng đó có các chữ tiếng Việt có dấu của bài thử. Mã thoát 0 khi đạt hết, 2 khi máy không có máy in
+    /// PDF, 1 khi có lỗi khác. Chữ in ra là ASCII để log CI đọc được.
+    /// </summary>
+    internal static class Program
+    {
+        // Chữ có dấu phải có trong bảng ToUnicode: ạ ả ấ ầ ẩ ẫ ậ ă đ ơ ư ố ộ ữ ự ể ệ (mã UTF-16).
+        private static readonly int[] VietnameseCodePoints = { 0x1EA1, 0x1EA3, 0x1EA5, 0x1EA7, 0x1EA9, 0x1EAB, 0x1EAD, 0x0103, 0x0111, 0x01A1, 0x01B0, 0x1ED1, 0x1ED9, 0x1EEF, 0x1EF1, 0x1EC3, 0x1EC7 };
+
+        [STAThread]
+        private static int Main(string[] args)
+        {
+            string outDir = Path.Combine(Path.GetTempPath(), "aichatrevit-pdf-probe-" + Guid.NewGuid().ToString("N"));
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (args[i] == "--out")
+                {
+                    outDir = args[i + 1];
+                }
+            }
+
+            Directory.CreateDirectory(outDir);
+            string framework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription;
+            string tag = Environment.Version.Major >= 5 ? "net" + Environment.Version.Major : "net48";
+            var report = new StringBuilder();
+            report.AppendLine("AIchatREVIT PDF probe");
+            report.AppendLine("utc=" + DateTime.UtcNow.ToString("o"));
+            report.AppendLine("framework=" + framework);
+            report.AppendLine("os=" + Environment.OSVersion.VersionString);
+            int exit = Run(outDir, tag, report);
+            report.AppendLine("exit=" + exit);
+
+            string text = report.ToString();
+            Console.Write(text);
+            File.WriteAllText(Path.Combine(outDir, "pdf-probe-" + tag + ".txt"), text, new UTF8Encoding(false));
+            return exit;
+        }
+
+        private static int Run(string outDir, string tag, StringBuilder report)
+        {
+            var renderer = new XpsPdfRenderer();
+            if (!renderer.IsAvailable(out string reason))
+            {
+                report.AppendLine("printer=missing");
+                report.AppendLine("reason=" + Ascii(reason));
+                return 2;
+            }
+
+            report.AppendLine("printer=present");
+            var document = new SkillDocument(
+                "thu-pdf",
+                "Kiểm tra tiếng Việt: lưới trục, tầng, tường bao.",
+                "# Lưới trục và tầng\n\nDựng **3 tầng** cao 3600 mm; bước trục 6000 mm. Đường định vị ở giữa tường.\n\n"
+                + "## Các bước\n\n1. Đọc mô hình trước.\n2. Hỏi lại những gì còn thiếu.\n\n- Ấn định cao độ; ẩn hiện; dữ liệu\n- Tường bao ngoài, sàn kín, ổn định\n\n"
+                + "```\ncreate_grids x_spacings_mm=[6000, 6000]\n```\n\nCuối lượt: tóm tắt đã tạo những gì; kiểm lại kết quả, ghi rõ chỗ khác (để ý mép trục).\n");
+
+            string pdf = Path.Combine(outDir, "thu-pdf-" + tag + ".pdf");
+            if (File.Exists(pdf))
+            {
+                File.Delete(pdf);
+            }
+
+            DateTime started = DateTime.UtcNow;
+            try
+            {
+                renderer.Render(document, pdf);
+            }
+            catch (Exception ex)
+            {
+                report.AppendLine("render=failed");
+                report.AppendLine("error=" + ex.GetType().Name + ": " + Ascii(ex.Message));
+                if (ex.InnerException != null)
+                {
+                    report.AppendLine("inner=" + ex.InnerException.GetType().Name + ": " + Ascii(ex.InnerException.Message));
+                }
+
+                return 1;
+            }
+
+            report.AppendLine("render=ok seconds=" + (DateTime.UtcNow - started).TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+            if (!File.Exists(pdf))
+            {
+                report.AppendLine("file=missing");
+                return 1;
+            }
+
+            byte[] bytes = File.ReadAllBytes(pdf);
+            report.AppendLine("file=ok bytes=" + bytes.Length);
+            bool header = bytes.Length > 4 && Encoding.ASCII.GetString(bytes, 0, 4) == "%PDF";
+            report.AppendLine("header=" + (header ? "%PDF" : "bad"));
+
+            List<string> texts = new List<string> { Encoding.GetEncoding("ISO-8859-1").GetString(bytes) };
+            texts.AddRange(InflatedStreams(bytes));
+            report.AppendLine("streams=" + (texts.Count - 1));
+            bool toUnicode = texts.Any(t => t.Contains("/ToUnicode"));
+            report.AppendLine("tounicode=" + (toUnicode ? "yes" : "no"));
+            string cmaps = string.Join("\n", texts.Where(t => t.Contains("beginbfchar") || t.Contains("beginbfrange")));
+            report.AppendLine("cmaps=" + (cmaps.Length > 0 ? "yes" : "no"));
+
+            var missing = new List<string>();
+            foreach (int code in VietnameseCodePoints)
+            {
+                string hex = code.ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
+                if (cmaps.IndexOf("<" + hex + ">", StringComparison.OrdinalIgnoreCase) < 0
+                    && cmaps.IndexOf(hex, StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    missing.Add("U+" + hex);
+                }
+            }
+
+            report.AppendLine("vietnamese=" + (missing.Count == 0 ? "all " + VietnameseCodePoints.Length : "missing " + string.Join(" ", missing)));
+            return header && toUnicode && missing.Count == 0 ? 0 : 1;
+        }
+
+        /// <summary>Giải nén các stream FlateDecode trong file PDF (bỏ 2 byte đầu của zlib); stream không giải nén được thì bỏ qua.</summary>
+        private static IEnumerable<string> InflatedStreams(byte[] pdf)
+        {
+            string raw = Encoding.GetEncoding("ISO-8859-1").GetString(pdf);
+            int index = 0;
+            while (true)
+            {
+                int start = raw.IndexOf("stream", index, StringComparison.Ordinal);
+                if (start < 0)
+                {
+                    yield break;
+                }
+
+                int dataStart = start + "stream".Length;
+                if (dataStart < raw.Length && raw[dataStart] == '\r')
+                {
+                    dataStart++;
+                }
+
+                if (dataStart < raw.Length && raw[dataStart] == '\n')
+                {
+                    dataStart++;
+                }
+
+                int end = raw.IndexOf("endstream", dataStart, StringComparison.Ordinal);
+                if (end < 0)
+                {
+                    yield break;
+                }
+
+                index = end + "endstream".Length;
+                if (start >= 3 && raw.Substring(start - 3, 3) == "end")
+                {
+                    continue;
+                }
+
+                string? inflated = TryInflate(pdf, dataStart, end - dataStart);
+                if (inflated != null)
+                {
+                    yield return inflated;
+                }
+            }
+        }
+
+        private static string? TryInflate(byte[] pdf, int offset, int length)
+        {
+            if (length <= 2)
+            {
+                return null;
+            }
+
+            try
+            {
+                using (var input = new MemoryStream(pdf, offset + 2, length - 2))
+                using (var deflate = new DeflateStream(input, CompressionMode.Decompress))
+                using (var output = new MemoryStream())
+                {
+                    deflate.CopyTo(output);
+                    return Encoding.GetEncoding("ISO-8859-1").GetString(output.ToArray());
+                }
+            }
+            catch (InvalidDataException)
+            {
+                return null;
+            }
+            catch (IOException)
+            {
+                return null;
+            }
+        }
+
+        private static string Ascii(string text)
+        {
+            var builder = new StringBuilder();
+            foreach (char c in text.Normalize(NormalizationForm.FormD))
+            {
+                if (c < 128)
+                {
+                    builder.Append(c);
+                }
+                else if (c == 'đ' || c == 'Đ')
+                {
+                    builder.Append('d');
+                }
+            }
+
+            return builder.ToString();
+        }
+    }
+}
