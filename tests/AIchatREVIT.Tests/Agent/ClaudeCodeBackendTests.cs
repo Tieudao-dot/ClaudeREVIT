@@ -89,8 +89,10 @@ namespace AIchatREVIT.Tests.Agent
             Assert.False(process.Spec.Interactive);
             Assert.Equal(Path.Combine(_temp.Path, "claude-work"), process.Spec.WorkingDirectory);
             Assert.True(Directory.Exists(process.Spec.WorkingDirectory));
-            Assert.Equal(RevitRules.Text, File.ReadAllText(Path.Combine(_temp.Path, "claude", "revit-rules.md")));
-            Assert.Equal(Path.Combine(_temp.Path, "claude", "revit-rules.md"), process.Spec.Arguments[process.Spec.Arguments.ToList().IndexOf("--append-system-prompt-file") + 1]);
+            string rulesFile = process.Spec.Arguments[process.Spec.Arguments.ToList().IndexOf("--append-system-prompt-file") + 1];
+            Assert.Equal(Path.Combine(_temp.Path, "claude"), Path.GetDirectoryName(rulesFile));
+            Assert.StartsWith(ClaudeWorkspace.RulesFilePrefix, Path.GetFileName(rulesFile));
+            Assert.Equal(RevitRules.Text, File.ReadAllText(rulesFile));
             Assert.Null(process.Spec.Environment["CLAUDE_CODE_SIMPLE"]);
             Assert.True(process.Disposed);
         }

@@ -10,8 +10,8 @@ chưa chạy với Claude Code thật.**
 - [x] Chạy bộ test gốc 5 lần liên tiếp: 369/369 cả 5 lần.
 - [x] Sửa: JSON (khoá trùng, số tràn, nửa cặp UTF-16, giới hạn độ dài), bỏ `--restricted`, che chữ nhạy cảm, file quy
   tắc, lượt treo khi ống còn mở, dòng tài khoản.
-- [x] Cố ý làm hỏng mã 13 chỗ: test mới bắt cả 13.
-- [x] Build sạch bốn đời 0 cảnh báo; build test đủ ba nền; `.ps1` qua bộ phân tích cú pháp; test 427/427 chạy 5 lần.
+- [x] Cố ý làm hỏng mã 14 chỗ: test mới bắt cả 14.
+- [x] Build sạch bốn đời 0 cảnh báo; build test đủ ba nền; `.ps1` qua bộ phân tích cú pháp; test chạy 5 lần đạt cả 5 (427/427, rồi 428/428 sau lượt sửa theo CI).
 - [x] Viết đủ bàn giao, checklist, README, tổng quan.
 - [x] Đẩy, chờ CI (kết quả ở mục "CI" cuối file).
 
@@ -23,7 +23,7 @@ chưa chạy với Claude Code thật.**
 2. **Lộ thông tin đăng nhập (A2).** Rà mọi chỗ ghi nhật ký, ghi file hay hiện chữ lấy từ ngoài (stderr của claude,
    `auth status`, lỗi không mong muốn, lỗi thư mục làm việc). Thử thêm mẫu: tên kiểu JSON (`"api_key": "…"`), tên ghép
    (`ANTHROPIC_AUTH_TOKEN=…`, `x-api-key: …`), `Authorization: Basic …`, cookie, mật khẩu trong chuỗi kết nối. Add-in
-   không ghi file nào chứa mã đăng nhập; `revit-rules.md` chỉ có quy tắc vẽ; `auth status` chỉ đọc trường, không hiện
+   không ghi file nào chứa mã đăng nhập; file quy tắc chỉ có quy tắc vẽ; `auth status` chỉ đọc trường, không hiện
    nguyên văn.
 3. **Cờ và biến môi trường (A3).** Đối chiếu độc lập từng cờ, từng biến với tài liệu Claude Code hiện hành
    (cli-reference, headless, settings, settings-reference, permissions, env-vars, authentication, hooks-guide,
@@ -33,7 +33,7 @@ chưa chạy với Claude Code thật.**
    `MZ`), stdin UTF-8 trên net48, Job Object "kill on close", luồng và "thế hệ" lượt, Dừng rồi Mới, quá giờ khởi động /
    im lặng / đã có kết quả mà không thoát / đã thoát mà ống còn mở, bộ tìm `claude.exe` (PATH, `%VAR%`, WindowsApps,
    shim npm, WinGet), đọc và so phiên bản, ánh xạ lỗi, đăng nhập / đăng xuất, khung chat (theme, độ rộng 240 px), ba
-   nền, không thêm thư viện ngoài (thư mục add-in vẫn 7 dll `AIchatREVIT.*`), nội dung `revit-rules.md`, test chập
+   nền, không thêm thư viện ngoài (thư mục add-in vẫn 7 dll `AIchatREVIT.*`), nội dung file quy tắc, test chập
    chờn (bộ gốc và bộ mới mỗi bộ chạy 5 lần trên Linux, không lần nào lệch; CI Windows net48 lộ một test chập chờn
    có từ giai đoạn 2, xem lỗi 14).
 5. **Đối chiếu kế hoạch (C).** Điều kiện xong của giai đoạn 2 trong `docs/ke-hoach-trien-khai.md`, `docs/checklist-gd2.md`
@@ -80,11 +80,11 @@ Dòng lệnh mỗi lượt chat **sau bước test** (một dòng; xuống dòng
 claude.exe -p --output-format stream-json --verbose --include-partial-messages --tools "" --strict-mcp-config
   [--mcp-config <file>] --allowedTools mcp__aichatrevit__* --permission-mode dontAsk
   --settings {"disableAllHooks":true} --disable-slash-commands
-  --append-system-prompt-file %LocalAppData%\AIchatREVIT\claude\revit-rules.md [--resume <session_id>]
+  --append-system-prompt-file %LocalAppData%\AIchatREVIT\claude\revit-rules-<mã nội dung>.md [--resume <session_id>]
 ```
 
 Trên dòng lệnh Windows đối số JSON được ghép thành `"{\"disableAllHooks\":true}"` (test ghép rồi tách lại theo quy tắc
-CRT). Biến môi trường và các lệnh khác (`--version`, `auth status`, `auth login`, `auth logout`) giữ nguyên.
+CRT). `<mã nội dung>` là 16 chữ số hex tính từ nội dung quy tắc (lỗi 7). Biến môi trường và các lệnh khác (`--version`, `auth status`, `auth login`, `auth logout`) giữ nguyên.
 
 ## Lỗi tìm được
 
@@ -96,7 +96,7 @@ CRT). Biến môi trường và các lệnh khác (`--version`, `auth status`, `
 | 4 | Nhẹ | Bộ ghi JSON để nguyên nửa cặp UTF-16 trần, ra UTF-8 không hợp lệ (giai đoạn 3 gửi cho MCP) | Ghi dạng `\uXXXX`; cặp đủ giữ nguyên | `LoneSurrogateEscapes_AreRead_AndWrittenBackAsEscapes` |
 | 5 | Vừa | Che chữ nhạy cảm còn sót: tên kiểu JSON (`"api_key": "…"`), tên ghép (`ANTHROPIC_AUTH_TOKEN=`, `x-api-key:`), `Authorization: Basic …`, `cookie`, `credentials` | Viết lại mẫu `KeyValue`; thêm mẫu `Basic` chỉ sau chữ "authorization"; chữ thường như `output_tokens: 512` vẫn giữ | 14 dòng mới trong `SensitiveTextTests` |
 | 6 | Nhẹ | Claude Code thoát mà chưa có `result` trong khi tiến trình cháu còn giữ ống ra: lượt treo mãi "Đang trả lời…" | Đồng hồ `_sinceExit`: đã thoát quá `ExitAfterResultGrace` (10 giây) thì tắt cả cây, kết thúc lượt bằng lỗi thoát bất thường | `ExitWithoutResult_WhilePipeHeldOpen_DoesNotHang` |
-| 7 | Nhẹ | Viết lại `revit-rules.md` bằng xoá rồi chuyển: có lúc không có file; Claude Code đọc đúng lúc đó thì lượt lỗi | Đổi tên đè một bước: Windows dùng `MoveFileEx` với `MOVEFILE_REPLACE_EXISTING`, nơi khác `rename`; file tạm luôn được xoá. Lần CI đầu (`48204849003`) cho thấy `File.Replace` trên Windows vẫn có khoảng file vắng mặt (nó đổi tên file cũ đi trước), nên đổi sang `MoveFileEx` | `Prepare_RewritingRules_NeverLeavesTheFileMissing` (luồng đọc song song; chạy trên CI Windows cả ba nền) |
+| 7 | Nhẹ | File quy tắc dùng chung một tên `revit-rules.md` và được ghi lại bằng xoá rồi chuyển: hai cửa sổ Revit chạy hai bản add-in khác quy tắc ghi đè lẫn nhau; claude.exe khởi động đúng lúc đó thấy file vắng mặt (lượt lỗi) hoặc quy tắc của bản kia | **Tên file đi theo nội dung**: `revit-rules-<16 chữ số hex FNV-1a>.md`. Bình thường chỉ tạo mới (ghi file tạm rồi đổi tên, không đè); chỉ ghi đè khi file cùng tên bị sửa tay. Hai lần thử trước đều hỏng trên CI Windows: `File.Replace` vẫn có khoảng file vắng mặt (lần chạy `48204849003`), `MoveFileEx` đè thì báo "Access is denied" khi có người đang đọc (lần chạy `48205827165`) | `Prepare_TwoAddinVersions_NeverOverwriteEachOthersRules` (hai bản ghi song song, luồng đọc kiểm file luôn có, đúng nội dung), `Prepare_ManyWindowsStartingTogether_AllSucceed` (8 cửa sổ cùng lúc) |
 | 8 | Nhẹ | Lỗi không mong muốn (lượt chat, tài khoản) hiện nguyên `Exception.Message`, có thể chứa đường dẫn kèm mã; lỗi thư mục làm việc cũng vậy | `DescribeUnexpected` che rồi cắt ngắn; `WorkspaceFailed` che chi tiết | `UnexpectedError_Details_AreRedacted_AndShortened`, `AccountFailure_Details_AreRedacted` |
 | 9 | Nhẹ / vừa | Dòng tài khoản ở độ rộng 240 px: ba nút (~230 px) chiếm gần hết hàng, chữ trạng thái gần như không còn chỗ | Chữ trạng thái một hàng, ba nút hàng dưới (`WrapPanel`, canh phải, tự xuống hàng) | `UiHygieneTests.AccountRow_KeepsStatusTextOnItsOwnLine` |
 | 10 | Nhẹ | Bộ đọc JSON không giới hạn độ dài chữ đầu vào (giai đoạn 3 đọc JSON-RPC từ HTTP) | `JsonParser.DefaultMaxLength` 16 triệu ký tự; hàm nhận giới hạn riêng | `LengthLimit_IsEnforced` |
@@ -106,14 +106,14 @@ CRT). Biến môi trường và các lệnh khác (`--version`, `auth status`, `
 | 14 | Nhẹ (test) | `ChatViewModelAccountTests.Login_ExplainsWindow_ThenReportsResult` chập chờn (có từ giai đoạn 2): duyệt danh sách tin trong khi việc đăng nhập trên luồng nền thêm tin, CI net48 báo "Collection was modified". Chỉ là lỗi của test: trong Revit, tin được thêm qua luồng giao diện | Đọc danh sách sau khi việc đăng nhập xong, kiểm thứ tự "đang mở cửa sổ" trước "xong" | Chính test đó |
 
 Tổng: **tìm 14, sửa 11** (1–10 và 14); 11 chỉ ghi lại; 12, 13 để mở có lý do. Các phần còn lại của B (ghép dòng lệnh, `.cmd`,
-luồng, quá giờ, bộ tìm, phiên bản, ánh xạ lỗi, đăng nhập / đăng xuất, theme, ba nền, thư viện, `revit-rules.md`) rà
+luồng, quá giờ, bộ tìm, phiên bản, ánh xạ lỗi, đăng nhập / đăng xuất, theme, ba nền, thư viện, file quy tắc) rà
 không thấy lỗi.
 
 ## Đã kiểm thế nào
 
 ### Test tự động
 
-- `dotnet test tests/AIchatREVIT.Tests -c Release` trên Linux: **427/427 đạt** (net10.0; trước bước test 369, thêm 58).
+- `dotnet test tests/AIchatREVIT.Tests -c Release` trên Linux: **428/428 đạt** (net10.0; trước bước test 369, thêm 59).
   Chạy 5 lần liên tiếp trên mã cuối: đạt cả 5.
 - `dotnet build tests/AIchatREVIT.Tests -c Release -p:AllTestFrameworks=true`: biên dịch đủ net48, net8.0, net10.0, 0
   cảnh báo.
@@ -124,10 +124,10 @@ không thấy lỗi.
 
 ### Cố ý làm hỏng mã để xem test có bắt
 
-Script tạm (không commit) sửa từng chỗ, chạy nhóm test liên quan, trả lại bằng `git checkout`. **13/13 lần bị bắt:**
+Script tạm (không commit) sửa từng chỗ, chạy nhóm test liên quan, trả lại bằng `git checkout`. **14/14 lần bị bắt:**
 khoá trùng dò lại danh sách; `AsDouble` nhận vô cực; ghi nửa cặp UTF-16 trần; bỏ giới hạn độ dài; nới giới hạn độ sâu;
 thêm lại `--restricted`; cài đặt phiên có thêm khoá ảnh hưởng đăng nhập; mẫu che chữ cũ; bỏ che `Basic`; lỗi không
-mong muốn không che; file quy tắc xoá rồi chuyển; bỏ canh "đã thoát mà ống còn mở"; dòng tài khoản trở lại một hàng.
+mong muốn không che; file quy tắc xoá rồi chuyển; bỏ canh "đã thoát mà ống còn mở"; dòng tài khoản trở lại một hàng; file quy tắc trở lại một tên chung `revit-rules.md`.
 Riêng việc đưa lại `double.TryParse` lúc đọc số chỉ lộ trên net48 (CI chạy test net48 nên có test bắt).
 
 ### Build
@@ -138,74 +138,10 @@ Riêng việc đưa lại `double.TryParse` lúc đọc số chỉ lộ trên ne
 
 ### CI
 
-Xem mục "CI" cuối file.
+Tối đa 3 lượt sửa theo CI.
 
-## Con số chờ chủ dự án duyệt
-
-Bước test **không đổi con số nào khách thấy**; bảng của giai đoạn 2 (`gd2.md`) vẫn nguyên. Riêng 2.1.248 (bản Claude
-Code tối thiểu) đổi lý do, xem "Quyết định tự chọn" mục 2.
-
-Số kỹ thuật mới (khách không thấy, không phải duyệt): `JsonParser.DefaultMaxLength` = 16 777 216 ký tự (bằng giới hạn
-một dòng JSON đã có); giới hạn độ sâu vẫn 128; đồng hồ "đã thoát mà ống còn mở" dùng lại 10 giây `ExitAfterResultGrace`
-và chờ đọc nốt 5 giây sau khi tắt. Trong test: 60 000 khoá trùng phải xong dưới 10 giây; lồng 200 000 tầng; luồng thử
-stack 256 KB.
-
-## Quyết định tự chọn
-
-1. **Bỏ `--restricted`, thêm `--settings {"disableAllHooks":true}`** (JSON viết thẳng trên dòng lệnh, không file): giữ
-   mọi cách đăng nhập (quyết định 5 của giai đoạn 2) mà vẫn tắt hook, status line, lệnh gợi ý riêng của người dùng. Viết
-   thẳng thay vì file: không phải ghi, dọn hay lo quyền file; tài liệu cho phép cả hai. Phần cách ly khác vẫn nguyên,
-   mỗi thứ một cờ / biến riêng: công cụ (`--tools ""`), MCP (`--strict-mcp-config`), quyền (`dontAsk` + `--allowedTools`),
-   skill / lệnh `/` (`--disable-slash-commands`), CLAUDE.md và bộ nhớ (hai biến môi trường). Cái mất so với
-   `--restricted`: cài đặt khác của user (vd `model`, `env` không liên quan đăng nhập) giờ có tác dụng; chấp nhận được vì
-   đó là lựa chọn của chính người dùng và không nới được công cụ nào. Đổi lại được bằng một cờ.
-2. **Giữ bản tối thiểu 2.1.248.** Lý do cũ ("bản đầu tiên có `--restricted`") không còn. Hạ số là đổi điều khách thấy và
-   cần lý do mới, mà tài liệu không ghi bản đầu tiên của `--disable-slash-commands`, `--settings` dạng JSON hay
-   `--append-system-prompt-file`. Giữ là an toàn (mọi cờ đã đối chiếu ở 2.1.340); chủ dự án duyệt số này cùng bảng giai
-   đoạn 2.
-3. **Dòng tài khoản hai hàng** (chữ trạng thái trên, ba nút dưới, canh phải): chỉ sửa đủ để không vỡ ở 240 px; không
-   đổi màu, phông, nút.
-4. **Bộ đọc JSON giữ số dạng chữ**, chỉ đổi khi gọi `AsDouble` / `AsInt64`: hai nhóm nền cho cùng kết quả, giai đoạn 3
-   đọc được số lớn chính xác.
-5. **Khoá trùng: vị trí đầu, giá trị sau** (giống `JSON.parse` của trình duyệt và giống cách làm cũ, chỉ nhanh hơn).
-
-## Chưa kiểm được
-
-**Chưa chạy trên Revit thật, chưa chạy với Claude Code thật.** Theo giới hạn của bước test chỉ chạy `claude --version`
-và `claude --help` / `claude auth --help`. Cần thử thật (đã đưa vào `docs/checklist-gd2.md`):
-
-- Claude Code thật nhận `--settings {"disableAllHooks":true}` khi ghép kiểu Windows (test tiến trình thật đã kiểm đối số
-  tới nguyên vẹn, nhưng không có `claude.exe` thật).
-- `--append-system-prompt-file` được nhận (không có dòng riêng trong `--help`; tài liệu ghi rõ).
-- Đăng nhập kiểu khác gói Claude (API key qua `apiKeyHelper` hay `env` trong cài đặt user, Bedrock / Vertex): chat chạy
-  được (lý do bỏ `--restricted`).
-- Hook riêng của người dùng thật sự bị tắt.
-- BOM ở đầu stdin trên Revit 2024 khi Windows bật UTF-8 hệ thống (lỗi 12).
-- Mọi mục "Chưa kiểm được" của `gd2.md` vẫn còn: `--resume`, đăng nhập / đăng xuất thật, mất mạng, hết hạn mức, Job
-  Object trên Windows thật, giao diện sáng / tối.
-
-## Ghi chú cho giai đoạn 3
-
-- **`--bare` sẽ thành mặc định của `-p`** (tài liệu headless, 09/12/2026), chưa có cờ tắt. Khi Claude Code đổi, khung
-  chat sẽ báo "chưa đăng nhập" với khách dùng gói Claude. Lớp phòng hiện có: nhắc phiên bản khi khác số chính / phụ, và
-  câu "có thể do Claude Code đổi cách chạy" khi báo chưa đăng nhập. Mỗi giai đoạn sau nên đọc lại trang headless.
-- **JSON-RPC:** gọi `JsonParser.Parse(text, maxLength)` với giới hạn hợp với HTTP body (mặc định 16 triệu ký tự). Số giữ
-  dạng chữ: đọc tham số bằng `AsDouble` / `AsInt64` và báo lỗi khi `null` (số tràn hay không phải số). Khoá trùng lấy
-  giá trị sau. `JsonWriter` ghi nửa cặp UTF-16 dạng `\uXXXX`, chuỗi gửi đi luôn là UTF-8 hợp lệ.
-- **Mọi chuỗi lấy từ ngoài** đưa vào nhật ký hay khung chat: dùng `SensitiveText.Redact` (đã nhận tên kiểu JSON và
-  `Basic`). File cấu hình MCP có mã Bearer: khoá `Authorization` lỡ lọt vào lỗi cũng được che.
-- **Cách ly:** không đưa lại `--restricted`. Cần tắt thêm cài đặt nào thì thêm khoá vào
-  `ClaudeCommandLine.SessionSettings`, không thêm khoá liên quan đăng nhập; test `ForTurn_SessionSettings_OnlyDisableHooks`
-  phải sửa theo (chủ ý).
-- Lỗi 13 (khoảng hở trước khi gắn Job Object): nếu sau này có lý do khác để tự gọi `CreateProcess`, làm luôn
-  `CREATE_SUSPENDED`.
-
-## Thời gian
-
-Theo đồng hồ máy cloud: bắt đầu khoảng 01:04 UTC 09/12/2026, viết bàn giao lúc 01:30 UTC, cộng thời gian chờ CI; phiên
-bị nén ngữ cảnh một lần nên số đo gần đúng. Tốn nhất: đọc tài liệu Claude Code để đối chiếu cờ, rồi chạy lại bộ test
-nhiều lần (5 lần gốc, 5 lần cuối, 13 lượt làm hỏng mã). Không xem được số token chính xác.
-
-## CI
-
-Lần chạy `48204849003` trên commit mã `5b8da35`: đang chạy (cập nhật khi xong).
+| Lần chạy | Commit | Kết quả | Việc làm tiếp |
+| --- | --- | --- | --- |
+| `48204849003` | `5b8da35` | Đỏ: `Prepare_RewritingRules_NeverLeavesTheFileMissing` cả ba nền (`File.Replace` trên Windows có khoảng file vắng mặt); `Login_ExplainsWindow_ThenReportsResult` một lần trên net48 (test chập chờn, lỗi 14) | Lượt sửa 1: `MoveFileEx`; sửa test đăng nhập |
+| `48205827165` | `a167958` | Đỏ: cùng test file quy tắc, cả ba nền, `MoveFileEx` báo "Access is denied" khi có người đang đọc. Test đăng nhập đạt | Lượt sửa 2: tên file theo nội dung, không ghi đè |
+| (cập nhật) | (cập nhật) | Đang chạy | — |

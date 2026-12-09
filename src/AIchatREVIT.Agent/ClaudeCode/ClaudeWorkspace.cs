@@ -1,7 +1,5 @@
 using System;
-using System.ComponentModel;
 using System.IO;
-using System.Runtime.InteropServices;
 using System.Text;
 
 namespace AIchatREVIT.Agent
@@ -10,17 +8,25 @@ namespace AIchatREVIT.Agent
     /// Thư mục riêng của add-in cho Claude Code, trong <c>%LocalAppData%\AIchatREVIT\</c>:
     /// <list type="bullet">
     /// <item><c>claude-work\</c>: thư mục làm việc trống của mọi lượt (không bao giờ là thư mục dự án của người dùng);</item>
-    /// <item><c>claude\revit-rules.md</c>: quy tắc vẽ gửi kèm mỗi lượt bằng <c>--append-system-prompt-file</c>. Add-in ghi
-    /// lại file này mỗi lượt từ nội dung có sẵn trong mã (<see cref="RevitRules.Text"/>), nên sửa tay file không có tác dụng.</item>
+    /// <item><c>claude\revit-rules-&lt;mã&gt;.md</c>: quy tắc vẽ gửi kèm mỗi lượt bằng <c>--append-system-prompt-file</c>.
+    /// Nội dung lấy từ mã (<see cref="RevitRules.Text"/>); mỗi lượt add-in kiểm lại và ghi lại nếu khác, nên sửa tay file
+    /// không có tác dụng. <c>&lt;mã&gt;</c> tính từ nội dung: hai cửa sổ Revit chạy hai bản add-in khác quy tắc dùng hai file
+    /// khác nhau, không bao giờ ghi đè file mà claude.exe của cửa sổ kia đang đọc (lỗi 7 của bước test giai đoạn 2).</item>
     /// </list>
     /// </summary>
     public sealed class ClaudeWorkspace
     {
         public const string WorkFolderName = "claude-work";
         public const string RulesFolderName = "claude";
-        public const string RulesFileName = "revit-rules.md";
+        public const string RulesFilePrefix = "revit-rules-";
 
         public ClaudeWorkspace(string addinDataDirectory)
+            : this(addinDataDirectory, RevitRules.Text)
+        {
+        }
+
+        /// <summary>Dùng nội dung quy tắc khác <see cref="RevitRules.Text"/> (test: hai bản add-in khác quy tắc).</summary>
+        public ClaudeWorkspace(string addinDataDirectory, string rulesText)
         {
             if (string.IsNullOrEmpty(addinDataDirectory))
             {
@@ -29,8 +35,11 @@ namespace AIchatREVIT.Agent
 
             DataDirectory = addinDataDirectory;
             WorkDirectory = Path.Combine(addinDataDirectory, WorkFolderName);
-            RulesFile = Path.Combine(Path.Combine(addinDataDirectory, RulesFolderName), RulesFileName);
+            _rules = new UTF8Encoding(false).GetBytes(rulesText ?? throw new ArgumentNullException(nameof(rulesText)));
+            RulesFile = Path.Combine(Path.Combine(addinDataDirectory, RulesFolderName), RulesFilePrefix + ContentCode(_rules) + ".md");
         }
+
+        private readonly byte[] _rules;
 
         /// <summary><c>%LocalAppData%\AIchatREVIT</c> trên máy thật.</summary>
         public static ClaudeWorkspace ForCurrentUser()
@@ -57,26 +66,35 @@ namespace AIchatREVIT.Agent
             {
                 Directory.CreateDirectory(WorkDirectory);
                 Directory.CreateDirectory(Path.GetDirectoryName(RulesFile)!);
-                byte[] content = new UTF8Encoding(false).GetBytes(RevitRules.Text);
-                if (!File.Exists(RulesFile) || !SameBytes(File.ReadAllBytes(RulesFile), content))
+                if (File.Exists(RulesFile) && SameBytes(File.ReadAllBytes(RulesFile), _rules))
                 {
-                    // Hai cửa sổ Revit có thể ghi cùng lúc: ghi ra file tạm riêng rồi thay; thay lỗi mà file đã đúng thì bỏ qua.
-                    string temporary = RulesFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
-                    File.WriteAllBytes(temporary, content);
-                    try
+                    return;
+                }
+
+                // Ghi ra file tạm riêng rồi đổi tên. Tên file quy tắc đi theo nội dung, nên bình thường chỉ có "tạo mới", không
+                // ghi đè: cửa sổ Revit khác cùng bản add-in mà vừa tạo trước thì file của nó đã đúng nội dung, dùng luôn.
+                string temporary = RulesFile + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                File.WriteAllBytes(temporary, _rules);
+                try
+                {
+                    if (!File.Exists(RulesFile))
                     {
-                        // Thay một bước, không xoá rồi mới chuyển: claude.exe của cửa sổ Revit kia đang khởi động không bao giờ
-                        // thấy lúc file vắng mặt (lỗi 7 của bước test giai đoạn 2).
-                        ReplaceInOneStep(temporary, RulesFile);
+                        File.Move(temporary, RulesFile);
                     }
-                    catch (IOException) when (File.Exists(RulesFile) && SameBytes(File.ReadAllBytes(RulesFile), content))
+                    else if (!SameBytes(File.ReadAllBytes(RulesFile), _rules))
                     {
-                        // Cửa sổ Revit kia vừa ghi đúng nội dung này: dùng file của nó.
+                        // File có tên này mà nội dung khác: bị sửa tay hay hỏng. Chỉ trường hợp này mới ghi đè.
+                        File.Replace(temporary, RulesFile, null);
                     }
-                    finally
-                    {
-                        TryDelete(temporary);
-                    }
+                }
+                catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException)
+                    && File.Exists(RulesFile) && SameBytes(File.ReadAllBytes(RulesFile), _rules))
+                {
+                    // Cửa sổ Revit kia vừa tạo đúng file này.
+                }
+                finally
+                {
+                    TryDelete(temporary);
                 }
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
@@ -85,38 +103,18 @@ namespace AIchatREVIT.Agent
             }
         }
 
-        /// <summary>
-        /// Đổi tên <paramref name="source"/> thành <paramref name="destination"/>, đè file cũ nếu có, trong một bước của hệ
-        /// file. Windows: <c>MoveFileEx</c> với <c>MOVEFILE_REPLACE_EXISTING</c> (<see cref="File.Replace(string, string, string)"/>
-        /// trên Windows đổi tên file cũ đi trước rồi mới đưa file mới vào, có khoảng file vắng mặt; CI Windows bắt được).
-        /// Nơi khác: <c>rename</c>, vốn một bước.
-        /// </summary>
-        private static void ReplaceInOneStep(string source, string destination)
+        /// <summary>16 chữ số hex (FNV-1a 64 bit) của nội dung. Không dùng SHA: trên .NET Framework, máy bật chế độ FIPS
+        /// từ chối <c>SHA256Managed</c>. Trùng mã chỉ dẫn tới nhánh "nội dung khác thì ghi đè", vẫn đúng.</summary>
+        internal static string ContentCode(byte[] content)
         {
-            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            ulong hash = 14695981039346656037UL;
+            foreach (byte b in content)
             {
-                if (!MoveFileEx(source, destination, MoveFileReplaceExisting | MoveFileWriteThrough))
-                {
-                    int error = Marshal.GetLastWin32Error();
-                    throw new IOException(new Win32Exception(error).Message, unchecked((int)0x80070000) | error);
-                }
+                hash = unchecked((hash ^ b) * 1099511628211UL);
             }
-            else if (File.Exists(destination))
-            {
-                File.Replace(source, destination, null);
-            }
-            else
-            {
-                File.Move(source, destination);
-            }
+
+            return hash.ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
         }
-
-        private const int MoveFileReplaceExisting = 0x1;
-        private const int MoveFileWriteThrough = 0x8;
-
-        [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool MoveFileEx(string lpExistingFileName, string lpNewFileName, int dwFlags);
 
         private static void TryDelete(string path)
         {

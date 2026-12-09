@@ -338,41 +338,68 @@ namespace AIchatREVIT.Tests.Agent
         }
 
         [Fact]
-        public async Task Prepare_RewritingRules_NeverLeavesTheFileMissing()
+        public async Task Prepare_TwoAddinVersions_NeverOverwriteEachOthersRules()
         {
-            // Lỗi 7 của bước test giai đoạn 2: trước đây ghi lại file quy tắc bằng "xoá rồi chuyển", nên claude.exe của cửa sổ
-            // Revit kia khởi động đúng lúc đó không thấy file. Nay thay một bước: người đọc lúc nào cũng thấy file.
+            // Lỗi 7 của bước test giai đoạn 2: hai cửa sổ Revit chạy hai bản add-in có quy tắc khác nhau từng ghi đè lẫn nhau
+            // cùng một file, nên claude.exe của cửa sổ kia khởi động đúng lúc đó có thể thấy file vắng mặt hoặc quy tắc của
+            // bản kia. Trên Windows không có cách ghi đè một bước khi có người đang đọc (CI Windows bắt được cả File.Replace
+            // lẫn MoveFileEx), nên tên file đi theo nội dung: mỗi bản một file, không ai ghi đè file của ai.
             using (var temp = new TempDirectory())
             {
-                var workspace = new ClaudeWorkspace(temp.Path);
-                workspace.Prepare();
-                int missing = 0;
+                var first = new ClaudeWorkspace(temp.Path, "quy tắc bản 1");
+                var second = new ClaudeWorkspace(temp.Path, "quy tắc bản 2");
+                Assert.NotEqual(first.RulesFile, second.RulesFile);
+                Assert.Equal(first.RulesFile, new ClaudeWorkspace(temp.Path, "quy tắc bản 1").RulesFile);
+                first.Prepare();
+                second.Prepare();
+
+                int wrong = 0;
                 using (var stop = new CancellationTokenSource())
                 {
                     Task watcher = Task.Run(() =>
                     {
                         while (!stop.IsCancellationRequested)
                         {
-                            if (!File.Exists(workspace.RulesFile))
+                            if (!File.Exists(first.RulesFile) || File.ReadAllText(first.RulesFile) != "quy tắc bản 1")
                             {
-                                Interlocked.Increment(ref missing);
+                                Interlocked.Increment(ref wrong);
                             }
                         }
                     });
 
-                    for (int i = 0; i < 300; i++)
-                    {
-                        File.WriteAllText(workspace.RulesFile, "bản khác " + i);
-                        workspace.Prepare();
-                    }
+                    await Task.WhenAll(
+                        Task.Run(() => { for (int i = 0; i < 300; i++) first.Prepare(); }),
+                        Task.Run(() => { for (int i = 0; i < 300; i++) second.Prepare(); }));
 
                     stop.Cancel();
                     Assert.Same(watcher, await Task.WhenAny(watcher, Task.Delay(TimeSpan.FromSeconds(10))));
                 }
 
-                Assert.Equal(0, Volatile.Read(ref missing));
+                Assert.Equal(0, Volatile.Read(ref wrong));
+                Assert.Equal("quy tắc bản 2", File.ReadAllText(second.RulesFile));
+                Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(first.RulesFile)!, "*.tmp"));
+            }
+        }
+
+        [Fact]
+        public async Task Prepare_ManyWindowsStartingTogether_AllSucceed()
+        {
+            using (var temp = new TempDirectory())
+            {
+                using (var start = new ManualResetEventSlim(false))
+                {
+                    Task[] windows = Enumerable.Range(0, 8).Select(_ => Task.Run(() =>
+                    {
+                        start.Wait();
+                        new ClaudeWorkspace(temp.Path).Prepare();
+                    })).ToArray();
+                    start.Set();
+                    await Task.WhenAll(windows);
+                }
+
+                var workspace = new ClaudeWorkspace(temp.Path);
                 Assert.Equal(RevitRules.Text, File.ReadAllText(workspace.RulesFile));
-                Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(workspace.RulesFile)!, "*.tmp"));
+                Assert.Single(Directory.GetFiles(Path.GetDirectoryName(workspace.RulesFile)!));
             }
         }
 

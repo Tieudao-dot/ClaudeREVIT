@@ -162,7 +162,9 @@ mức sử dụng của gói Claude trong lúc này. Hạn mức làm mới lúc
 ## Bước 10. Thư mục làm việc và giao diện
 
 1. **Windows + R**, gõ `%LocalAppData%\AIchatREVIT`, Enter. **Phải thấy:** thư mục `claude-work` (trống hoặc gần
-   trống) và thư mục `claude` có file `revit-rules.md` (quy tắc vẽ gửi kèm mỗi tin, chữ tiếng Anh). Không có file nào
+   trống) và thư mục `claude` có file `revit-rules-….md` (quy tắc vẽ gửi kèm mỗi tin, chữ tiếng Anh; phần `…` là một
+   dãy chữ số và chữ a–f, đổi khi bản add-in có quy tắc mới. Máy đã thử bản trước bước test có thể còn file cũ
+   `revit-rules.md`: xoá được, không ảnh hưởng gì). Không có file nào
    chứa mật khẩu hay mã đăng nhập.
 2. Đổi giao diện Revit sang **Dark** (File → Options → Colors → UI active theme). **Phải thấy:** dòng tài khoản, ba
    nút mới và hộp hỏi Đăng xuất (bấm Đăng xuất rồi Huỷ) đều theo nền tối. Chụp một ảnh khung chat cạnh Properties.
