@@ -13,7 +13,7 @@ Việc: làm đủ mục N4 của `docs/nang-cap/ke-hoach.md` theo `docs/nang-ca
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
 | Nhận việc, đọc kế hoạch, chỗ cắm, bàn giao N3, K1; chạy lại test gốc | `7a0b5e5` | 1422/1422 (net10.0) |
-| Mã N4, test, checklist, bàn giao | commit mã (ghi ở mục CI) | 1457/1457 (net10.0); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` biên dịch đủ ba nền, 0 cảnh báo |
+| Mã N4, test, checklist, bàn giao | `510a4b5` (**commit mã cuối**) | 1457/1457 (net10.0); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` biên dịch đủ ba nền, 0 cảnh báo |
 | Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Đã kiểm thế nào" rồi làm tiếp từ mốc
@@ -21,7 +21,11 @@ chưa có dấu xong.
 
 ### CI
 
-Chờ chạy (ghi sau khi đẩy).
+- Lần 1, run `48399627344` trên `510a4b5`: **xanh** (job "Build và test (Windows)" success). Đọc log: build bốn đời Revit 0
+  cảnh báo, 0 lỗi; test net48, net8.0, net10.0 đều 1457/1457; thử mở cổng 127.0.0.1 ba nền exit 0; thử cài, cài đè, gỡ, cài
+  lại: `RESULT: all checks passed.` (dòng `exit code 1` duy nhất là bước 5b "gỡ khi Revit đang chạy: bị từ chối", đúng ý);
+  bước chụp ảnh giao diện chạy xong.
+- Dùng 0 trong 3 lượt sửa theo CI.
 
 ## Đã làm
 
@@ -135,7 +139,7 @@ Trên máy Linux (cloud), sau lần sửa cuối:
   2025, 2026, 2027: 0 cảnh báo, 0 lỗi mỗi đời.
 - `dotnet test tests/AIchatREVIT.Tests -c Release`: **1457/1457** (net10.0; 1422 test cũ không đổi + 35 test N4).
 - `dotnet build tests/AIchatREVIT.Tests -c Release -p:AllTestFrameworks=true`: biên dịch đủ net48, net8.0, net10.0, 0 cảnh báo.
-- CI Windows: xem mục "CI" ở trên.
+- CI Windows: run `48399627344` trên `510a4b5`, xanh (mục "CI" ở trên).
 
 ## Con số chờ chủ dự án duyệt
 
