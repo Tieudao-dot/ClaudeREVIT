@@ -8,7 +8,7 @@ này **chưa chạy trên Revit thật** (tớ chỉ thử được bằng Revit
 Chỗ đáng ngờ nhất là kích thước theo **tim tường** (bước 3, mục 2): nếu Revit không cho, lệnh phải báo lỗi rõ và không vẽ
 gì, chứ không được vẽ sai.
 
-Thời gian: khoảng 30 phút.
+Thời gian: khoảng 40 phút (thêm khoảng 10 phút cho các mục bước test N4 thêm; bước 6 chỉ khi có file làm việc nhóm).
 
 ## Bước 1. Tải bản build, chuẩn bị dự án thử
 
@@ -42,6 +42,8 @@ Thời gian: khoảng 30 phút.
 | 4 | `Ghi kích thước tường trục A với tường trục 1` | Claude báo hai tường không song song, không vẽ gì. |
 | 5 | Mở view 3D `{3D}`, gõ `Ghi kích thước trục 1–5 ở view đang mở` | Claude báo đây là view 3D, chỉ làm được ở mặt bằng, gợi ý chọn mặt bằng. Mô hình không đổi. |
 | 6 | Mở một mặt cắt (nếu có, hoặc tạo bằng `Cắt một mặt cắt dọc qua trục 2`), gõ `Ghi kích thước trục ở mặt cắt này` | Claude báo lệnh chỉ làm ở mặt bằng; trong mặt cắt cậu tự ghi bằng tay (tab Annotate). Không vẽ gì. |
+| 7 | (Thêm ở bước test N4) Mở một **sheet** (nếu chưa có, gõ `Tạo sheet A101`), gõ `Ghi kích thước trục 1–5 ở view đang mở`, rồi `Tag mọi cửa ở view đang mở` | Cả hai lần Claude báo đây là sheet, không phải mặt bằng, gợi ý chọn mặt bằng (hoặc tự chọn mặt bằng Level 1 nếu cậu đồng ý). Sheet không có kích thước, tag nào. |
+| 8 | (Thêm ở bước test N4) Mở Project Browser, chuột phải mặt bằng Level 1 > **Create View Template From View**, đặt tên `Mau mat bang`. Gõ `Ghi kích thước trục 1–5 ở view Mau mat bang` | Claude báo không có view tên đó, nói rõ view template không phải view nên không ghi kích thước được, gợi ý xem danh sách view. Không vẽ gì. |
 
 ## Bước 4. Gắn tag
 
@@ -61,6 +63,16 @@ Mở lại mặt bằng Level 1 trước khi làm bước này.
 | # | Làm | Phải thấy |
 | --- | --- | --- |
 | 1 | Gõ `Đặt 60 cửa đi dọc tường trục E, cách nhau 280 mm` (hoặc chép nhiều cửa bằng tay) rồi `Tag mọi cửa ở mặt bằng tầng 1` | Hộp xác nhận của AIchatREVIT hiện trong Revit, ghi "Gắn tag cho … phần tử ở view "Level 1": … cửa đi." Bấm **Không**: không có tag nào mới, Claude báo cậu đã từ chối. Gõ lại và bấm **Có**: tag được tạo, một bước hoàn tác. |
+| 2 | (Thêm ở bước test N4) Xoá hết tag vừa tạo (chọn tag, Delete). Trong **một** tin nhắn gõ `Tag mọi cửa sổ, rồi tag mọi phòng, rồi tag mọi cửa ở mặt bằng tầng 1` (mỗi nhóm dưới 50 nhưng cộng lại quá 50) | Claude gắn tag từng nhóm; tới nhóm làm tổng trong lượt vượt 50 thì hộp xác nhận hiện, ghi cả số phần tử đã làm trước đó trong lượt. Bấm **Không**: nhóm đó không có tag, các nhóm trước vẫn còn. |
+| 3 | (Thêm ở bước test N4) Gõ lại `Tag mọi cửa` sau khi một nửa số cửa đã có tag | Hộp xác nhận (nếu hiện) chỉ đếm số cửa **chưa** có tag, không đếm cửa đã có tag. |
+
+## Bước 6. Làm việc nhóm (thêm ở bước test N4, chỉ khi cậu có sẵn một file trung tâm thử)
+
+Bỏ qua bước này nếu không có file làm việc nhóm (workshared) để thử; ghi "chưa thử".
+
+| # | Làm | Phải thấy |
+| --- | --- | --- |
+| 1 | Trên máy thứ hai (hoặc tài khoản Revit thứ hai) mở bản local của cùng file trung tâm, **mượn** (Make Element Editable) một bức tường và một cửa, chưa đồng bộ. Ở máy thứ nhất gõ `Ghi kích thước mặt tường của tường đó với tường song song` và `Tag cửa đó` | Kích thước và tag được tạo (Revit không đòi mượn phần tử được đo / gắn tag). Nếu Revit hiện lỗi đòi mượn phần tử hay view: ghi lại nguyên văn, chụp màn hình; lệnh phải không để lại gì (một bước hoàn tác hoặc không có gì). |
 
 ## Ghi lại kết quả
 
