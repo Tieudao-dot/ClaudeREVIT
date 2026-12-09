@@ -41,12 +41,69 @@ namespace AIchatREVIT.Chat.Tables
                 throw new ArgumentNullException(nameof(text));
             }
 
-            char chosen = delimiter ?? Guess(text);
+            return Build(text, delimiter ?? Guess(text), false)!;
+        }
+
+        /// <summary>
+        /// Chữ vừa dán có phải bảng chép từ Excel không: có tab, ít nhất 2 dòng, mọi dòng cùng số cột (ít nhất 2). Không phải
+        /// thì trả false (khung chat dán nguyên chữ như thường).
+        /// </summary>
+        public static bool TryParsePasted(string? text, out TableData? table)
+        {
+            table = null;
+            if (string.IsNullOrEmpty(text) || text!.IndexOf('\t') < 0 || text.Length > PromptLimits.MaxTableFileBytes)
+            {
+                return false;
+            }
+
+            try
+            {
+                table = Build(text, '\t', true);
+                return table != null;
+            }
+            catch (TableException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Một lượt duyệt chữ: tách bản ghi, đổi dấu phẩy thập phân, gom bảng. <paramref name="pasted"/>: chữ dán, phải là bảng
+        /// (mọi dòng có chữ cùng số cột, ít nhất 2 cột, ít nhất 2 dòng); lệch thì trả null ngay. Chữ dán xử lý trên luồng giao
+        /// diện, nên chỉ duyệt một lần và không làm sạch các dòng sau giới hạn (bước test N8: dán 5 MB từng mất hơn 1 giây).
+        /// </summary>
+        private static TableData? Build(string text, char chosen, bool pasted)
+        {
             var builder = new TableBuilder();
             bool convertedDecimal = false;
+            int columns = -1;
+            int rows = 0;
             foreach (List<string> record in Records(text, chosen))
             {
-                if (chosen != ',')
+                if (pasted)
+                {
+                    if (!record.Any(c => c.Trim().Length > 0))
+                    {
+                        continue;
+                    }
+
+                    if (columns < 0)
+                    {
+                        columns = record.Count;
+                        if (columns < 2)
+                        {
+                            return null;
+                        }
+                    }
+                    else if (record.Count != columns)
+                    {
+                        return null;
+                    }
+
+                    rows++;
+                }
+
+                if (chosen != ',' && !builder.IsFull)
                 {
                     for (int i = 0; i < record.Count; i++)
                     {
@@ -62,47 +119,17 @@ namespace AIchatREVIT.Chat.Tables
                 builder.AddRow(record);
             }
 
+            if (pasted && rows < 2)
+            {
+                return null;
+            }
+
             if (convertedDecimal)
             {
                 builder.AddNote(ChatTexts.TableNoteDecimalComma);
             }
 
             return builder.Build();
-        }
-
-        /// <summary>
-        /// Chữ vừa dán có phải bảng chép từ Excel không: có tab, ít nhất 2 dòng, mọi dòng cùng số cột (ít nhất 2). Không phải
-        /// thì trả false (khung chat dán nguyên chữ như thường).
-        /// </summary>
-        public static bool TryParsePasted(string? text, out TableData? table)
-        {
-            table = null;
-            if (string.IsNullOrEmpty(text) || text!.IndexOf('\t') < 0 || text.Length > PromptLimits.MaxTableFileBytes)
-            {
-                return false;
-            }
-
-            List<List<string>> records = Records(text, '\t').Where(r => r.Any(c => c.Trim().Length > 0)).Take(3).ToList();
-            if (records.Count < 2)
-            {
-                return false;
-            }
-
-            int columns = records[0].Count;
-            if (columns < 2 || Records(text, '\t').Where(r => r.Any(c => c.Trim().Length > 0)).Any(r => r.Count != columns))
-            {
-                return false;
-            }
-
-            try
-            {
-                table = Parse(text, '\t');
-                return true;
-            }
-            catch (TableException)
-            {
-                return false;
-            }
         }
 
         /// <summary>UTF-8 (có / không BOM) hoặc UTF-16 có BOM; byte không hợp lệ thì báo lưu lại bằng "CSV UTF-8".</summary>

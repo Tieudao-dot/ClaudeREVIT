@@ -128,7 +128,11 @@ namespace AIchatREVIT.Chat.Tables
             Dictionary<string, Relationship> workbookRels = Relationships(entries, relsPart, folder, budget).ToDictionary(r => r.Id, StringComparer.Ordinal);
 
             List<SheetRef> sheets = ReadSheets(Bytes(entries, workbookPart, budget));
-            SheetRef? first = sheets.FirstOrDefault(s => s.Visible) ?? sheets.FirstOrDefault();
+
+            // Trang đầu khách thấy là trang bảng tính (worksheet) hiện đầu tiên; trang biểu đồ (chartsheet) đứng đầu thì bỏ qua,
+            // không báo "bảng không có dữ liệu" oan (bước test N8). Không có trang bảng tính nào thì lấy trang hiện đầu tiên như cũ.
+            SheetRef? first = sheets.FirstOrDefault(s => s.Visible && IsWorksheet(workbookRels, s))
+                ?? sheets.FirstOrDefault(s => s.Visible) ?? sheets.FirstOrDefault();
             if (first == null || !workbookRels.TryGetValue(first.RelationshipId, out Relationship? sheetRel) || !entries.ContainsKey(sheetRel.Target))
             {
                 throw new TableException(ChatTexts.TableXlsxDamaged);
@@ -136,7 +140,8 @@ namespace AIchatREVIT.Chat.Tables
 
             if (sheets.Count > 1)
             {
-                builder.AddNote(ChatTexts.TableNoteFirstSheetOnly(first.Name, sheets.Count));
+                // Tên trang do file đặt: một dòng, cắt ngắn (có thể chứa xuống dòng &#10; và rất dài).
+                builder.AddNote(ChatTexts.TableNoteFirstSheetOnly(TableBuilder.Short(first.Name, PromptLimits.MaxTableCellChars), sheets.Count));
             }
 
             List<string> sharedStrings = new List<string>();
@@ -192,6 +197,9 @@ namespace AIchatREVIT.Chat.Tables
 
             public bool Visible { get; }
         }
+
+        private static bool IsWorksheet(Dictionary<string, Relationship> workbookRels, SheetRef sheet) =>
+            workbookRels.TryGetValue(sheet.RelationshipId, out Relationship? rel) && rel.Type.EndsWith("/worksheet", StringComparison.Ordinal);
 
         /// <summary>Quan hệ trong gói; đích ở ngoài (TargetMode="External", có "://") bị bỏ qua, không bao giờ mở.</summary>
         private static List<Relationship> Relationships(Dictionary<string, ZipArchiveEntry> entries, string part, string folder, ReadBudget budget)

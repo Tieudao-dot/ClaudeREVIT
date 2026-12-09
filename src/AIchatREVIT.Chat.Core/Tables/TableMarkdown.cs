@@ -71,7 +71,42 @@ namespace AIchatREVIT.Chat.Tables
             return sb.ToString();
         }
 
-        /// <summary>Ô đã là một dòng (TableBuilder) và luôn có dấu cách hai bên; chỉ cần thoát dấu <c>|</c>.</summary>
-        private static string Escape(string cell) => cell.Replace("|", "\\|");
+        /// <summary>
+        /// Ô đã là một dòng (TableBuilder) và luôn có dấu cách hai bên; chỉ cần thoát dấu <c>|</c>. Dấu <c>\</c> đứng ngay trước
+        /// <c>|</c> được nhân đôi trước, nếu không ô <c>x\|y</c> thành <c>x\\|y</c> và dấu <c>|</c> lại thành ranh giới cột (bước
+        /// test N8). Dấu <c>\</c> ở chỗ khác giữ nguyên (đường dẫn Windows đọc như cũ).
+        /// </summary>
+        private static string Escape(string cell)
+        {
+            if (cell.IndexOf('|') < 0)
+            {
+                return cell;
+            }
+
+            var sb = new StringBuilder(cell.Length + 8);
+            int backslashes = 0;
+            foreach (char c in cell)
+            {
+                if (c == '\\')
+                {
+                    backslashes++;
+                    sb.Append(c);
+                    continue;
+                }
+
+                if (c == '|')
+                {
+                    sb.Append('\\', backslashes).Append("\\|");
+                }
+                else
+                {
+                    sb.Append(c);
+                }
+
+                backslashes = 0;
+            }
+
+            return sb.ToString();
+        }
     }
 }
