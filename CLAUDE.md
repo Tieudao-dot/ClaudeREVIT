@@ -11,7 +11,8 @@ vào trong Revit và dùng Claude Code đã đăng nhập trên máy để vẽ,
 - Add-in C# chạy trong Revit: khung chat WPF (dockable pane) + MCP server nhúng (HTTP trên `127.0.0.1`) cung cấp các
   lệnh Revit API. Khung chat trông như một bảng có sẵn của Revit, theo giao diện sáng / tối của Revit.
 - Skill vẽ: người dùng thêm skill có sẵn hoặc tự tạo skill (bài hướng dẫn vẽ có tên, file `SKILL.md`) để Claude vẽ
-  theo. Add-in tự giữ thư mục skill của mình.
+  theo. Add-in tự giữ thư mục skill của mình. Skill chia ba nhãn: `Default` (đi theo bộ cài), `You` (của người
+  dùng), `Admin` (chủ dự án gán theo máy); mở được bằng Word, PDF hoặc Markdown.
 - Claude Code (`claude.exe`) chạy nền cho mỗi tin nhắn; add-in đọc luồng JSON từ stdout. Chỉ Claude Code nói chuyện với
   Anthropic.
 - Bộ cài Inno Setup: một file `AIchatREVIT-Setup.exe`, cài theo từng người dùng, không cần quyền admin.
@@ -104,7 +105,8 @@ docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist
   - 24 con số ở mục 6 dùng cột "Đề xuất"; vẫn để ở một chỗ dễ đổi trong mã.
   - Phạm vi lần này là **mức 1** (Đ3 làm dần): phần A máy chủ Apps Script và Sheet, B phần trong add-in, C phần trong bộ
     cài, E hướng dẫn chủ dự án dựng Sheet. Mức 2 (phần D skill đẩy từ Sheet, email tuần, thống kê, bản thử theo máy,
-    hỏi Claude về bản mới) làm ở bản sau.
+    hỏi Claude về bản mới) làm ở bản sau. (Phần D đã đưa lên bản này cùng ngày, xem điểm "nhãn skill và cách mở
+    file".)
   - Quản lý thiết bị thành một phần của "hết plan": báo cáo tổng quan viết sau khi phần này xong và test xong. Cách
     chạy ở mục "Chạy chuỗi trên cloud", quy tắc riêng ở mục "Quản lý thiết bị".
 - **09/12/2026, chạy song song:** chủ dự án dặn "giai đoạn nào không liên quan đến nhau có thể chạy song song thì tách
@@ -117,6 +119,22 @@ docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist
     test tổng thể, quản lý thiết bị phần B, C, báo cáo tổng quan.
   Không tách thêm được: giai đoạn 4 và 5 đều cần MCP server và 13 lệnh của giai đoạn 3; giai đoạn 7 và test tổng thể cần
   mọi phần; phần B, C của quản lý thiết bị sửa vào khung chat, màn hình lần chạy đầu và bộ cài.
+- **09/12/2026, nhãn skill và cách mở file:** chủ dự án dặn "về skill tớ muốn chia các label: Default, You, Admin.
+  Default là các skill thêm từ bạn đầu. You là các skill user tự tạo mới hoặc thêm vào. Admin là các skill admin thêm
+  cho từng user theo device. Skill có label "Default" và "Admin" thì user có thể sửa và lưu lại sẽ tạo file skill mới
+  với label "You". File skill có thể chọn cách mở file bằng word, pdf hoặc file markdown. nghiên cứu và lên plan ý này
+  cho tớ". Luồng chính cho agent con tra cứu, gửi kế hoạch; chủ dự án chọn "Làm theo đề xuất". Từ đây (chi tiết ở mục
+  2.7 và phần "Bổ sung 09/12/2026" của giai đoạn 5 trong `docs/ke-hoach-trien-khai.md`):
+  - ba nhãn hiện nguyên chữ `Default`, `You`, `Admin`, thay cho tên Đi kèm / Của tôi / Chủ plugin trong
+    `docs/quan-ly-thiet-bi/`; thư mục `skills-admin\` thay cho `skills-chu-plugin\`;
+  - sửa skill `Default` hoặc `Admin` rồi lưu thì tạo skill `You` mới; bản gốc giữ nguyên và tự tắt, bật lại được;
+  - mỗi skill có "Mở bằng" Word, PDF, Markdown. File gốc là `SKILL.md`; Word sửa được và chuyển ngược về Markdown,
+    người dùng xem lại rồi mới ghi; PDF chỉ để xem. Thêm skill từ `.docx` có làm, từ PDF chưa làm;
+  - chuyển đổi Markdown ↔ `.docx` tự viết, không thêm thư viện; PDF in qua máy in "Microsoft Print to PDF" của Windows,
+    dự phòng PDFsharp-MigraDoc 6.2.4 (giấy phép MIT; các bản từ 6.5.0 là AGPL, không dùng);
+  - phần D của quản lý thiết bị (skill `Admin` gán theo máy) đưa từ mức 2 lên bản này: hai bước cuối chuỗi, sau phần
+    B, C (mục "Chạy chuỗi trên cloud");
+  - các phần còn lại làm trong giai đoạn 5.
 - **09/12/2026, tên dự án AIchatREVIT:** chủ dự án dặn "Đổi tên dự án thành AIchatREVIT". Từ đây tên sản phẩm là
   AIchatREVIT (viết đúng kiểu chữ này) ở mọi chỗ khách thấy và trong mã: tab ribbon, tiêu đề khung chat, tên solution,
   project, namespace, assembly, file `.addin`, thư mục dữ liệu, tên MCP server (`aichatrevit`), tên `Transaction`, tên
@@ -170,7 +188,8 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   giữ phiên riêng (khách đăng nhập thêm một lần). Hỏi khi tới giai đoạn 2.
 - Skill vẽ: cách hiểu chung đã được xác nhận 08/12/2026. Giao diện kiểu Revit: chi tiết ở mục 2.5 của
   `docs/ke-hoach-trien-khai.md` do luồng chính diễn giải, chờ chủ dự án xem trên Revit thật. Còn mở: danh sách skill mẫu, giới hạn số skill và độ dài skill, có làm skill đi kèm từng
-  file dự án Revit không (đề xuất: chưa làm ở bản này).
+  file dự án Revit không (đề xuất: chưa làm ở bản này). Nhãn skill và mở bằng Word, PDF (dặn 09/12/2026): chờ chủ dự
+  án thử trên Windows thật, có và không có Word.
 - Tài khoản công ty (Team, Enterprise) và tài khoản trả theo lượng dùng (API key): cho dùng hay chặn.
 - Chính sách của Anthropic với sản phẩm chạy Claude Code (điều kiện và hệ quả ở mục 2.2 của
   `docs/ke-hoach-trien-khai.md`): có chặn đăng nhập bằng API key không; đồng ý Điều khoản thương mại và hỏi Anthropic
@@ -328,8 +347,18 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
     của máy chủ vào CI.
   - **Test** bằng agent khác trên nhánh `rvt/qltb-test`: ngoài phần quản lý thiết bị, chạy lại toàn bộ test và build
     bốn đời để chắc phần mới không làm hỏng phần cũ.
-- **Kết thúc:** sau bước test quản lý thiết bị, viết `docs/bao-cao-tong-quan.md` (đã làm gì, cấu trúc, cách cài và dùng,
-  kết quả test từng bước, phần chưa kiểm được, gom mọi bảng "Con số chờ chủ dự án duyệt" và "Quyết định tự chọn",
+- **Quản lý thiết bị phần D, skill `Admin` (thêm 09/12/2026, chủ dự án duyệt):** sau bước test quản lý thiết bị
+  (`rvt/qltb-test`), trước báo cáo tổng quan, chuỗi làm thêm hai bước, thêm vào bảng tiến độ:
+  - **Triển khai** trên nhánh `rvt/qltb-skill-admin`, tách từ commit cuối của `rvt/qltb-test`. Viết phần gói skill vào
+    `docs/quan-ly-thiet-bi/giao-thuc.md` trước (trường `may.skill`), rồi làm máy chủ (trang "Skill", "Gán skill", gói
+    skill trong phong bì có chữ ký; `server/apps-script/`) và add-in (nhận gói, kiểm, ghi vào `skills-admin\`, thẻ
+    "Admin vừa thêm skill", ẩn / xóa theo Sheet) theo mục 7 của `spec.md` và phần D của `ke-hoach.md`, dùng tên nhãn và
+    tên thư mục mới ở mục "Quản lý thiết bị" bên dưới. Hai phần không chung file nên giao được cho hai agent con chạy
+    cùng lúc, mỗi agent một bản clone. Cập nhật hướng dẫn chủ dự án dựng Sheet cho hai trang mới.
+  - **Test** bằng agent khác trên nhánh `rvt/qltb-skill-admin-test`: các test tự động ở phần D của `ke-hoach.md`, chạy
+    lại toàn bộ test và build bốn đời.
+- **Kết thúc:** sau bước test phần D của quản lý thiết bị, viết `docs/bao-cao-tong-quan.md` (đã làm gì, cấu trúc,
+  cách cài và dùng, kết quả test từng bước, phần chưa kiểm được, gom mọi bảng "Con số chờ chủ dự án duyệt" và "Quyết định tự chọn",
   checklist thử tay, việc chỉ chủ dự án làm được, việc còn lại), rồi báo tin cuối mở đầu `CHUOI XONG`.
 - **Luồng chính trên máy Mac:** phiên cloud không tự báo về. Khi chủ dự án hỏi tình hình, luồng chính `git fetch` rồi
   đọc `docs/ban-giao/chuoi-cloud.md` trên nhánh mới nhất; không mở agent con làm trùng bước của cloud.
@@ -343,7 +372,7 @@ theo CI; không hỏi được chủ dự án; không đụng `main`, PR, tag, p
 
 | Luồng | Phiên | Việc | Nhánh |
 | --- | --- | --- | --- |
-| Chuỗi | `chuoi-cloud` | GĐ3 → test; GĐ4 và GĐ5 cùng lúc, mỗi cái kèm test; gộp; GĐ7 → test; test tổng thể; quản lý thiết bị B, C → test; báo cáo tổng quan | như bảng tiến độ, thêm `rvt/gop-gd4-gd5-gd6` |
+| Chuỗi | `chuoi-cloud` | GĐ3 → test; GĐ4 và GĐ5 cùng lúc, mỗi cái kèm test; gộp; GĐ7 → test; test tổng thể; quản lý thiết bị B, C → test; phần D (skill `Admin`) → test; báo cáo tổng quan | như bảng tiến độ, thêm `rvt/gop-gd4-gd5-gd6`, `rvt/qltb-skill-admin`, `rvt/qltb-skill-admin-test` |
 | Bộ cài | `gd6-bo-cai` | GĐ6 → test GĐ6 | `rvt/gd6-bo-cai`, `rvt/gd6-test` |
 | Máy chủ quản lý thiết bị | `qltb-may-chu` | Quản lý thiết bị phần A, E → test | `rvt/qltb-may-chu`, `rvt/qltb-may-chu-test` |
 
@@ -352,10 +381,14 @@ theo CI; không hỏi được chủ dự án; không đụng `main`, PR, tag, p
   - sau test giai đoạn 3, giao giai đoạn 4 và giai đoạn 5 cho hai agent con chạy cùng lúc, mỗi agent một bản clone
     riêng, hai nhánh cùng tách từ commit cuối của test giai đoạn 3; mỗi giai đoạn xong thì test bằng agent khác. Phần
     "skill không vượt giới hạn giai đoạn 4" chưa kiểm được ở test giai đoạn 5 thì để bước gộp kiểm;
+  - giai đoạn 5 làm cả phần "Bổ sung 09/12/2026" trong kế hoạch (ba nhãn skill, mở bằng Word, PDF, Markdown); tin
+    giao việc cho agent giai đoạn 5 và agent test giai đoạn 5 ghi rõ điều này. Giai đoạn 5 đã bắt đầu trước khi có
+    phần bổ sung thì agent đang làm đọc lại kế hoạch và làm tiếp cho đủ, không mở giai đoạn mới;
   - **bước gộp** (nhánh `rvt/gop-gd4-gd5-gd6`, agent mới): chờ đủ `rvt/gd4-test`, `rvt/gd5-test` và `rvt/gd6-test`
     báo xong (luồng bộ cài xong khi `docs/ban-giao/gd6-test.md` trên GitHub ghi xong; chưa xong thì kiểm lại mỗi 15
     phút; quá 6 giờ thì ghi vào bảng tiến độ và dừng với `CHUOI DỪNG`). Gộp ba nhánh, gỡ chỗ chồng nhau, build bốn đời,
-    chạy toàn bộ test, đọc CI. Kiểm chỗ giao nhau: skill mẫu giai đoạn 5 có trong bộ cài; skill không nới được giới
+    chạy toàn bộ test, đọc CI. Kiểm chỗ giao nhau: skill mẫu giai đoạn 5 có trong bộ cài, nằm ở thư mục `skills\`
+    cạnh file add-in (nhãn `Default`), cài đè và gỡ cài đặt không đụng skill `You` và `Admin`; skill không nới được giới
     hạn giai đoạn 4; màn hình lần chạy đầu và mục Skill vẽ cùng nằm đúng trong khung chat. Xong mới tới giai đoạn 7;
   - bước quản lý thiết bị B, C gộp `rvt/qltb-may-chu-test` trước (luồng máy chủ chưa xong thì chờ như trên).
 - **Luồng bộ cài:** hai nhánh tách từ `origin/rvt/gd2-test` lúc bắt đầu, gộp `origin/rvt/quy-tac-lam-viec`, ghi hash
@@ -395,7 +428,14 @@ theo CI; không hỏi được chủ dự án; không đụng `main`, PR, tag, p
   cho lượt đang chạy xong rồi mới khóa (Đ10); máy mới chưa đặt hạn dùng vĩnh viễn (Đ12); máy bị khóa vẫn Đăng xuất
   Claude được (Đ16); gửi yêu cầu kích hoạt và nhập key trong khung chat, bộ cài chỉ có trang báo dữ liệu kèm ô "Tôi
   đồng ý" và báo gỡ cài đặt (Đ7, Đ17); tên tài khoản Windows ghi nguyên văn và báo rõ cho khách (Đ7); skill do chủ dự án
-  đẩy xuống phải để khách xem rồi mới bật (Đ9, mức 2).
+  đẩy xuống phải để khách xem rồi mới bật (Đ9; phần D).
+- **Skill `Admin` (phần D, đưa lên bản này 09/12/2026):** tên nhãn là `Default` / `You` / `Admin` (thay Đi kèm / Của
+  tôi / Chủ plugin trong `spec.md` và `ke-hoach.md`); thư mục `%AppData%\AIchatREVIT\skills-admin\` (thay
+  `skills-chu-plugin\`), chỉ add-in ghi. Gói skill đi trong phong bì có chữ ký, chỉ chứa `SKILL.md` dạng chữ; add-in
+  chỉ nạp skill `Admin` khớp gói có chữ ký của đúng mã máy, file lạ trong thư mục đó thì bỏ qua. Chữ ký chỉ chứng minh
+  nguồn, không cho thêm quyền. Nội dung skill `Admin` là chữ từ máy chủ duy nhất được đưa tới Claude, và chỉ sau khi
+  khách đã xem và bật (Đ9); tin nhắn và thông báo vẫn không bao giờ đưa vào lời gửi Claude. Giới hạn dùng cột "Đề
+  xuất": 20 skill mỗi máy, 40.000 ký tự mỗi skill, cả gói khoảng 400 KB.
 - **Tải bản cài:** chưa có repo phát hành công khai thì không hiện nút Tải về, chỉ báo có bản mới; chủ dự án tự gửi
   file (Đ2). Repo phát hành tạo sau khi chốt tên (Đ15), do chủ dự án làm.
 - **Không làm thay chủ dự án:** tài khoản Google, tạo Sheet, tạo và dán khóa, triển khai web app, repo phát hành, token
@@ -522,6 +562,11 @@ Các giới hạn dưới đây cài trong mã add-in, không dựa vào việc 
   nào ở mục này (xác nhận trước khi xóa, ngưỡng số phần tử, từ chối ghi…), vì các giới hạn đó nằm trong mã. Skill thêm
   từ ngoài vào thì người dùng được xem nội dung trước khi bật. Skill của add-in để ở thư mục riêng của add-in, không
   đọc, không ghi vào thư mục skill riêng của Claude Code trên máy khách.
+- **Nhãn skill (chủ dự án dặn 09/12/2026):** nhãn `Default`, `You`, `Admin` tính theo nơi lưu, không theo chữ trong
+  file. Thao tác của người dùng không bao giờ ghi đè hay xóa skill `Default` và `Admin`: sửa rồi lưu luôn tạo skill
+  `You` mới. File Word đưa vào chỉ lấy phần chữ: không chạy macro, không mở liên kết hay nội dung nhúng, tắt DTD khi
+  đọc XML, giới hạn kích thước trước và sau giải nén. Bản Word và PDF của skill chỉ là bản chuyển đổi; Claude chỉ đọc
+  `SKILL.md`.
 - **Thử trên Revit thật:** chỉ làm được trên Windows có Revit. Thread không có Revit phải ghi rõ "chưa chạy trên Revit
   thật" trong báo cáo, và viết checklist thử tay cho cậu vào `docs/checklist-gd<N>.md` (bấm gì, gõ gì, phải thấy gì).
 

@@ -16,6 +16,8 @@ Autodesk đọc ngày 08/12/2026. Chỗ nào tớ chưa kiểm được thì ghi
   test riêng (mục 3 và 4).
 - Bổ sung 08/12/2026 theo lời cậu (mục 2.5): tính năng thêm / tạo **Skill vẽ** (giai đoạn 5, mới) và khung chat **theo
   kiểu giao diện của Revit** (giai đoạn 1). Bộ cài lùi thành giai đoạn 6, kiểm thử nghiệm thu thành giai đoạn 7.
+- Bổ sung 09/12/2026 theo lời cậu (mục 2.7): skill chia ba nhãn **Default / You / Admin**; mở skill bằng Word, PDF
+  hoặc Markdown; phần cậu gán skill theo máy đưa từ mức 2 của quản lý thiết bị lên bản này.
 - Hỗ trợ Revit 2024 đến 2027 (chốt 08/12/2026); cậu có máy Windows cài Revit để thử tay.
 - Có 12 việc cần cậu quyết hoặc chuẩn bị (mục 5). Trong 5 việc phải có trước giai đoạn 0, đã chốt 4 và repo đã
   chuyển riêng tư; bước đăng nhập `gh` bằng `Tieudao-dot` cậu chọn tạm bỏ qua (08/12/2026), nên kết quả
@@ -131,6 +133,31 @@ Cậu dặn 09/12/2026: "Đổi tên dự án thành AIchatREVIT". Tên cũ là 
   link đẩy mã. Không đổi cũng không ảnh hưởng tới add-in.
 - Cách làm: một bước riêng ngay sau giai đoạn 1, trước bước test giai đoạn 1, bằng một agent riêng; bước test giai
   đoạn 1 kiểm luôn việc đổi tên. Các giai đoạn sau viết thẳng theo tên mới.
+
+### 2.7. Nhãn skill và cách mở file skill (09/12/2026)
+
+Cậu dặn 09/12/2026: "về skill tớ muốn chia các label: Default, You, Admin. Default là các skill thêm từ bạn đầu. You là
+các skill user tự tạo mới hoặc thêm vào. Admin là các skill admin thêm cho từng user theo device. Skill có label
+"Default" và "Admin" thì user có thể sửa và lưu lại sẽ tạo file skill mới với label "You". File skill có thể chọn cách
+mở file bằng word, pdf hoặc file markdown". Tớ tra cứu, gửi cách hiểu dưới đây và cậu chọn "Làm theo đề xuất" cùng
+ngày. Việc phải làm ghi ở phần "Bổ sung 09/12/2026" của giai đoạn 5.
+
+- **Ba nhãn**, hiện nguyên chữ cạnh tên skill:
+  - `Default`: skill có sẵn theo bộ cài. Xem, bật / tắt, xuất được; không sửa đè, không xóa.
+  - `You`: skill người dùng tự tạo, tự thêm, hoặc bản sửa từ hai nhãn kia. Người dùng toàn quyền.
+  - `Admin`: skill cậu gán từ Google Sheet cho từng máy. Người dùng xem rồi mới bật, tắt được; không sửa đè, không xóa.
+- **Sửa skill `Default` hoặc `Admin`:** bấm Lưu thì add-in tạo file skill mới nhãn `You`; bản gốc giữ nguyên và tự tắt
+  (bật lại được) để không có hai skill giống nhau cùng bật. Bản gốc đổi về sau thì bản `You` không đổi theo, khung chat
+  báo "bản gốc đã có bản mới".
+- **Mở bằng Word, PDF hoặc Markdown:** mỗi skill có nút "Mở bằng" với ba lựa chọn, kèm một lựa chọn mặc định. File gốc
+  luôn là `SKILL.md` vì Claude chỉ đọc bản này. Word: sửa được; lưu trong Word thì add-in chuyển ngược về Markdown và
+  cho xem lại trước khi ghi. PDF: chỉ để đọc, in, gửi. Xuất skill ra được cả ba dạng; thêm skill từ file `.md` và
+  `.docx` (chưa làm thêm từ PDF).
+- **Admin gán skill theo máy:** là phần D của quản lý thiết bị, trước xếp ở mức 2, nay làm ở bản này sau phần B, C.
+- Thiết kế ba nhãn đã có trong `docs/quan-ly-thiet-bi/spec.md` mục 7 với tên Đi kèm / Của tôi / Chủ plugin; nay đổi
+  thành Default / You / Admin, thư mục `skills-chu-plugin\` đổi thành `skills-admin\`.
+- Chưa kiểm được: cách xuất PDF (qua máy in "Microsoft Print to PDF" có sẵn của Windows) trên Windows thật; mở bằng
+  Word trên máy có và không có Word. Cậu thử sau giai đoạn 5.
 
 ## 3. Cách triển khai
 
@@ -339,6 +366,80 @@ có đường dẫn thoát ra ngoài thư mục); script kèm skill không bao g
 Phải chốt trước (chạy liền cả chuỗi thì dùng đề xuất, cậu duyệt sau): cách hiểu ở mục 2.5; danh sách skill mẫu; giới
 hạn số skill và độ dài một skill; có làm skill đi kèm từng file dự án Revit không (đề xuất: chưa làm ở bản này).
 
+#### Bổ sung 09/12/2026: ba nhãn skill và mở bằng Word, PDF, Markdown
+
+Cậu dặn và duyệt "Làm theo đề xuất" ngày 09/12/2026 (mục 2.7). Phần này làm ngay trong giai đoạn 5, cùng các việc trên.
+
+| Nhãn | Nguồn | Nơi lưu | Người dùng làm được |
+| --- | --- | --- | --- |
+| `Default` | Skill mẫu đi theo bộ cài | Thư mục `skills\` cạnh file add-in của từng đời Revit; chỉ đọc; đổi theo phiên bản add-in | Xem, bật / tắt, mở bằng, xuất. Sửa rồi lưu thì thành skill `You` |
+| `You` | Người dùng tạo, thêm từ file, hoặc bản sửa từ hai nhãn kia | `%AppData%\AIchatREVIT\skills\` | Toàn quyền: sửa, đổi tên, xóa, bật / tắt, mở bằng, xuất |
+| `Admin` | Cậu gán từ Sheet theo mã máy (phần D quản lý thiết bị) | `%AppData%\AIchatREVIT\skills-admin\`, chỉ add-in ghi | Xem rồi mới bật, tắt được, mở bằng, xuất. Sửa rồi lưu thì thành skill `You`. Không xóa được |
+
+- **Nhãn** hiện nguyên chữ `Default`, `You`, `Admin` cạnh tên skill; danh sách lọc được theo nhãn. Nhãn tính theo nơi
+  lưu, không theo chữ trong file. Trạng thái bật / tắt của cả ba nhãn lưu ở một file cài đặt trong
+  `%AppData%\AIchatREVIT\`, không ghi vào thư mục của `Default` hay `Admin`.
+- **Sửa skill `Default` hoặc `Admin`:** mở bản nháp; bấm Lưu thì tạo skill mới nhãn `You`, bản gốc không đổi. Bản `You`
+  ghi nó dựa trên skill nào, phiên bản nào. Bản gốc tự tắt khi bản `You` được tạo, người dùng bật lại được. Bản gốc đổi
+  về sau (add-in lên bản mới, cậu sửa trên Sheet) thì bản `You` giữ nguyên; khung chat báo "bản gốc đã có bản mới" kèm
+  nút Xem.
+- **Trùng tên giữa các nhãn:** được phép. Claude nhận danh sách kèm nhãn (vd `default/luoi-truc`, `you/luoi-truc`,
+  `admin/nha-pho`); khung chat hiện nhãn cạnh tên.
+- **Nhãn `Admin` ở giai đoạn 5:** làm chỗ lưu, hiển thị, thẻ "Admin vừa thêm skill" (Xem / Bật), sửa thành bản `You`;
+  thử bằng nguồn giả trong test. Việc nhận gói skill từ máy chủ làm ở phần D quản lý thiết bị, cuối chuỗi. Skill trong
+  `skills-admin\` chỉ được nạp khi khớp gói có chữ ký của máy chủ; trước khi có phần D, bản chạy thật không nạp thư mục
+  này.
+- **Mở bằng:** mỗi skill có nút "Mở bằng" với ba lựa chọn Word, PDF, Markdown; một lựa chọn mặc định trong cài đặt của
+  mục Skill vẽ. File gốc luôn là `SKILL.md`; Claude chỉ đọc bản Markdown.
+  - **Markdown:** ô sửa trong khung chat, hoặc mở file `.md` bằng ứng dụng mặc định của máy. Với skill `Default` và
+    `Admin`, mở bằng ứng dụng ngoài dùng bản sao tạm, không mở file gốc.
+  - **Word:** add-in tạo bản `.docx` trong thư mục tạm của add-in rồi mở bằng ứng dụng mặc định của `.docx`. Người dùng
+    lưu trong Word thì add-in chuyển ngược về Markdown, hiện nội dung cho người dùng xem rồi mới ghi: skill `You` thì
+    ghi đè và giữ bản trước để hoàn lại; skill `Default` / `Admin` thì thành skill `You` mới. Có nút "Lấy lại từ Word"
+    để làm tay khi add-in không bắt được lần lưu. Giữ được: tiêu đề, đoạn văn, danh sách chấm và danh sách số, chữ đậm,
+    chữ nghiêng, mã trong dòng, khối mã, bảng đơn giản. Không giữ: ảnh, màu, phông chữ, ghi chú; có báo cho người dùng.
+    File có ghi thay đổi (track changes): lấy phần thêm, bỏ phần xóa. Máy không có ứng dụng mở `.docx` thì lựa chọn
+    Word mờ đi kèm lời giải thích.
+  - **PDF:** bản chỉ đọc để xem, in, gửi; không sửa, không chuyển ngược.
+- **Xuất:** ra `.md` (hoặc thư mục, file nén như trước), `.docx`, `.pdf`.
+- **Thêm từ file:** nhận thêm `.docx`: chuyển sang Markdown, người dùng xem rồi lưu thành skill `You`, mặc định tắt.
+  Chưa làm thêm từ PDF (cần thư viện ngoài, dễ sai dấu tiếng Việt).
+- **Cách làm kỹ thuật** (theo tra cứu 09/12/2026, nguồn ở mục 8; thread kiểm lại và ghi nguồn vào bàn giao):
+  - Markdown ↔ `.docx`: tự viết bằng `System.IO.Compression` và XML, không thêm thư viện (DocumentFormat.OpenXml và
+    Markdig dễ xung đột assembly trong Revit). Bộ đọc phải chịu được file Word đã lưu lại: chữ bị tách thành nhiều
+    `w:r`, chữ nằm trong `w:hyperlink` và `w:sdt`, danh sách qua `w:numPr`, tiêu đề nhận theo mã kiểu (style ID). Chuẩn
+    hóa dấu tiếng Việt về NFC.
+  - PDF: dựng tài liệu bằng WPF, ghi XPS rồi in qua máy in "Microsoft Print to PDF" có sẵn của Windows ra đúng file đã
+    chọn (hàm `StartXpsPrintJob` của `XpsPrint.dll`), không hiện hộp Save As. **Chưa kiểm trên Windows thật:** thread
+    thử trên CI Windows (máy in có không, file ra có chữ chọn được không, đủ dấu tiếng Việt không). Máy không có máy in
+    này thì lựa chọn PDF mờ đi kèm lời giải thích. Cách này không chạy được thì dùng phương án dự phòng
+    PDFsharp-MigraDoc **6.2.4** (bản cuối giấy phép MIT; từ 6.5.0 là AGPL, không dùng), với điều kiện build đủ ba nền
+    và không thấy xung đột assembly; ghi lý do vào bàn giao và bảng "Quyết định tự chọn". Cả hai cách đều không được
+    thì để lựa chọn PDF ở trạng thái chưa dùng được, ghi rõ vào bàn giao cho cậu quyết.
+  - Mở file bằng ứng dụng mặc định: `Process.Start` với `UseShellExecute = true` (giá trị mặc định khác nhau giữa .NET
+    Framework và .NET 8 / 10). Bắt lần lưu của Word: theo dõi cả thư mục (Created, Changed, Renamed) vì Word ghi file
+    tạm rồi đổi tên; chờ yên rồi mở chỉ đọc, so mã băm, khác mới chuyển.
+  - Phần chuyển đổi nằm ở project không tham chiếu WPF hay Revit để unit test chạy được; riêng bước in PDF cần WPF.
+- **An toàn:** file `.docx` đưa vào chỉ lấy phần chữ: không chạy macro, không mở liên kết, không nạp nội dung nhúng;
+  tắt DTD khi đọc XML; giới hạn kích thước file và kích thước sau giải nén; không ghi ra ngoài thư mục tạm của add-in;
+  thư mục tạm dọn khi đóng Revit. Nội dung chuyển về vẫn qua bộ kiểm tên và nội dung của skill. Skill nhãn nào cũng chỉ
+  là chữ và không nới được giới hạn giai đoạn 4.
+
+Điều kiện xong (thêm): skill mẫu hiện nhãn `Default`, không sửa đè được, sửa rồi lưu thì ra skill `You` và bản gốc tự
+tắt; skill từ nguồn giả hiện nhãn `Admin`, phải xem rồi mới bật được; mở một skill bằng Word, sửa một dòng, lưu, add-in
+hiện bản xem lại và ghi đúng; mở bằng PDF ra file đọc được, đủ dấu tiếng Việt; trên mỗi nhóm Revit.
+
+Sub-thread test kiểm (thêm): Markdown → `.docx` → Markdown giữ nguyên nội dung với bộ mẫu có đủ các thành phần được giữ
+và có tiếng Việt; đọc được `.docx` mẫu kiểu Word đã lưu lại (chữ tách nhiều đoạn, có ghi thay đổi); `.docx` hỏng, quá
+lớn, có đường dẫn lạ trong file nén, có macro thì bị từ chối hoặc chỉ lấy chữ; không file nào trong thư mục `Default`
+và `skills-admin\` bị ghi khi người dùng sửa; không đổi được nhãn bằng cách sửa chữ trong `SKILL.md`; bản chạy thật
+không nạp `skills-admin\` khi chưa có gói có chữ ký.
+
+Chỉ cậu kiểm được: mở bằng Word và PDF trên máy Windows thật, có và không có Word.
+
+Con số mới (đề xuất, vào bảng "Con số chờ chủ dự án duyệt"): file `.docx` đưa vào tối đa 5 MB; chờ 2 giây sau lần lưu
+cuối của Word rồi mới đọc; giữ 1 bản trước của skill `You` để hoàn lại.
+
 ### Giai đoạn 6: Bộ cài một file
 
 Mục tiêu: một file `AIchatREVIT-Setup.exe` cài được trên máy chỉ có Revit.
@@ -347,7 +448,9 @@ Mục tiêu: một file `AIchatREVIT-Setup.exe` cài được trên máy chỉ c
 - Bộ cài dò các đời Revit trên máy, hiện danh sách đã tích sẵn, chép đúng bản vào thư mục add-in của từng đời.
 - Kiểm Claude Code; chưa có thì hiện trang đề nghị cài bằng trình cài chính thức của Anthropic, cho bỏ qua.
 - Gỡ cài đặt chỉ xóa file của add-in, không đụng Claude Code.
-- Cài kèm các skill mẫu của giai đoạn 5. Cài đè và gỡ cài đặt không xóa skill người dùng tự thêm hoặc tự tạo (đề xuất).
+- Cài kèm các skill mẫu của giai đoạn 5 vào thư mục `skills\` cạnh file add-in của từng đời Revit (nhãn `Default`;
+  cài đè thì thay bằng bản mới). Cài đè và gỡ cài đặt không xóa skill người dùng tự thêm hoặc tự tạo (nhãn `You`) và
+  skill cậu gán theo máy (nhãn `Admin`).
 - Ký số file `.dll` và file cài (cần chứng thư, xem mục 5).
 - Trang hướng dẫn một màn hình cho người dùng cuối; câu mô tả "chạy Claude Code" viết đúng quy định về tên.
 
@@ -363,7 +466,9 @@ Mục tiêu: 8 kịch bản của kế hoạch gốc đạt trên máy sạch, v
 thêm kịch bản cho Skill vẽ và cho giao diện theo kiểu Revit.
 
 - Checklist nghiệm thu đầy đủ cho cậu: 8 kịch bản, kèm kết quả phải thấy.
-- Kịch bản Skill vẽ: tạo, thêm từ file, dùng, tắt, xóa; skill dặn làm việc nguy hiểm vẫn bị chặn.
+- Kịch bản Skill vẽ: tạo, thêm từ file, dùng, tắt, xóa; skill dặn làm việc nguy hiểm vẫn bị chặn. Thêm 09/12/2026:
+  sửa một skill `Default` rồi lưu ra skill `You`; mở bằng Word (sửa, lưu, xem lại, ghi), PDF, Markdown; thêm skill
+  từ file `.docx`.
 - Kịch bản giao diện: so khung chat và mục Skill vẽ với bảng Properties ở giao diện sáng và tối, ở mức phóng to 100% và
   150%.
 - Thử các tình huống lỗi: chưa cài Claude Code, chưa đăng nhập, mất mạng giữa chừng, hết hạn mức, Revit đang mở hộp
@@ -399,6 +504,12 @@ Sheet và Apps Script của cậu làm máy chủ kích hoạt; add-in chỉ tin
 - Cách chia việc dự kiến (theo kế hoạch của thread nghiên cứu): máy chủ Apps Script và Sheet; phần trong add-in; phần
   trong bộ cài; hướng dẫn cho cậu dựng Sheet; phần skill đẩy từ Sheet làm ở mức sau. Mỗi phần vẫn theo trình tự triển
   khai rồi test bằng agent riêng.
+- **Cập nhật 09/12/2026 (nhãn skill, mục 2.7):** cậu duyệt "Làm theo đề xuất": phần D (skill cậu gán từ Sheet theo
+  mã máy, nhãn `Admin`) đưa từ mức 2 lên bản này. Làm sau phần B, C và test của nó, thành hai bước cuối chuỗi (triển
+  khai rồi test), trước báo cáo tổng quan. Gồm: trang "Skill" và "Gán skill" trên Sheet, gói skill có chữ ký trong
+  trả lời của máy chủ, add-in nhận gói và ghi vào `skills-admin\`, thẻ "Admin vừa thêm skill", cập nhật hướng dẫn
+  dựng Sheet. Tên nhãn Đi kèm / Của tôi / Chủ plugin trong `docs/quan-ly-thiet-bi/` đổi thành Default / You / Admin.
+  Mức 2 còn lại cho bản sau: email tuần, thống kê, bản thử theo máy, hỏi Claude về bản mới.
 
 ## 5. Việc cần cậu
 
@@ -417,6 +528,7 @@ Sheet và Apps Script của cậu làm máy chủ kích hoạt; add-in chỉ tin
 | 11 | Có cho giai đoạn 6 (bộ cài) chạy song song không. **Đã cho 09/12/2026** (cùng 4 và 5, phần máy chủ quản lý thiết bị) | Sau giai đoạn 1 | Rút ngắn thời gian; đổi lại phải gộp hai nhánh |
 | 12 | Xác nhận cách tớ hiểu "Skill vẽ" và "kiểu Revit" (mục 2.5). **Skill vẽ: đã xác nhận 08/12/2026.** Còn lại: duyệt skill mẫu; xem khung chat trên Revit thật ở giao diện sáng và tối rồi báo chỗ lạc kiểu | Giai đoạn 1 (giao diện), giai đoạn 5 (skill) | Hai yêu cầu này cậu dặn 08/12/2026, tớ tự diễn giải chi tiết; riêng giao diện thì chỉ cậu kiểm được bằng mắt |
 | 13 | Duyệt 17 điểm cần chốt và 24 con số của phần quản lý thiết bị (`docs/quan-ly-thiet-bi/ke-hoach.md` mục 6, 7, nhánh `rvt/quan-ly-thiet-bi`). **Đã duyệt 09/12/2026: làm theo đề xuất.** Còn lại các việc chỉ cậu làm được ở mục 4 của tài liệu đó (tài khoản Google, Sheet, khóa, triển khai web app, repo phát hành) | Trước bước quản lý thiết bị, tức sau test tổng thể | Cậu chọn 09/12/2026 làm phần này sau cả chuỗi |
+| 14 | Thử mở skill bằng Word và PDF trên máy Windows thật (có và không có Word); xem ba nhãn Default / You / Admin và lời văn các thẻ; duyệt 3 con số mới của phần này | Sau giai đoạn 5 | Cậu dặn 09/12/2026 và duyệt theo đề xuất; cách xuất PDF qua máy in có sẵn của Windows chưa kiểm được ngoài CI |
 
 ## 6. Thời gian
 
@@ -443,3 +555,30 @@ giai đoạn, và chốt các điểm ở mục 5.
   qua kết quả tìm kiếm)
 - Gói ModelContextProtocol trên NuGet: <https://www.nuget.org/packages/ModelContextProtocol> (chỉ đọc qua kết quả tìm
   kiếm)
+
+## 8. Nguồn đọc ngày 09/12/2026 (nhãn skill, Word, PDF)
+
+Do agent tra cứu đọc ngày 09/12/2026; thread giai đoạn 5 kiểm lại trước khi dùng.
+
+- Cấu trúc file WordprocessingML, Microsoft Learn:
+  <https://learn.microsoft.com/en-us/office/open-xml/word/structure-of-a-wordprocessingml-document>
+- Word tách chữ thành nhiều đoạn `w:r`, blog Eric White trên Microsoft Learn:
+  <https://learn.microsoft.com/en-us/archive/blogs/ericwhite/splitting-runs-in-open-xml-word-processing-document-paragraphs>
+- In XPS ra "Microsoft Print to PDF" không hiện hộp Save As (`StartXpsPrintJob`), Microsoft Q&A:
+  <https://learn.microsoft.com/en-us/answers/a/291579> (câu trả lời năm 2021, người hỏi xác nhận chạy được; chưa kiểm
+  trên các bản Windows mới)
+- Gói DocumentFormat.OpenXml trên NuGet: <https://www.nuget.org/packages/DocumentFormat.OpenXml> (không dùng; lý do là
+  rủi ro xung đột assembly trong Revit, chưa kiểm Revit có kèm sẵn file này không)
+- Gói Markdig trên NuGet: <https://www.nuget.org/packages/Markdig> (không dùng; trên .NET Framework kéo theo
+  System.Memory)
+- PDFsharp-MigraDoc-WPF trên NuGet và trang giấy phép: <https://www.nuget.org/packages/PDFsharp-MigraDoc-WPF/6.2.4>,
+  <https://docs.pdfsharp.net/General/License/License-FAQ.html> (6.2.4 là bản MIT cuối; 6.5.0 ghi AGPL-3.0)
+- Giá và giấy phép QuestPDF: <https://www.questpdf.com/pricing.html> (không dùng)
+- Lỗi WebView2 trong Revit, diễn đàn Autodesk:
+  <https://forums.autodesk.com/t5/revit-api-forum/webview2-throws-system-runtime-interopservices-comexception-the/m-p/13300944>
+  (không dùng WebView2 để in PDF)
+- Có gì mới trong Revit API 2026 (cô lập thư viện của add-in bằng `ManifestSettings`): <https://rvtdocs.com/2026/whats-new/>
+- WordPad bị gỡ khỏi Windows 11 24H2:
+  <https://www.tomshardware.com/software/windows/microsoft-retires-wordpad-after-28-years-app-no-longer-available-as-of-windows-11-24h2>
+- Google Docs xuất Markdown: <https://workspaceupdates.googleblog.com/2024/07/import-and-export-markdown-in-google-docs.html>
+  (chưa dùng ở bản này; trang "Skill" trên Sheet vẫn chứa thẳng nội dung `SKILL.md`)
