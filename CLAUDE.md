@@ -100,6 +100,16 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     hỏi Claude về bản mới) làm ở bản sau.
   - Quản lý thiết bị thành một phần của "hết plan": báo cáo tổng quan viết sau khi phần này xong và test xong. Cách
     chạy ở mục "Chạy chuỗi trên cloud", quy tắc riêng ở mục "Quản lý thiết bị".
+- **09/12/2026, chạy song song:** chủ dự án dặn "giai đoạn nào không liên quan đến nhau có thể chạy song song thì tách
+  thành các thread riêng để chạy song song đi cho tớ". Luồng chính xét phụ thuộc và chia ba luồng chạy cùng lúc trên
+  cloud (cách làm ở mục "Chạy song song trên cloud"):
+  - giai đoạn 6 (bộ cài) kèm test: phiên cloud riêng, làm ngay (chỉ cần bản build, không cần giai đoạn 3–5);
+  - quản lý thiết bị phần A (máy chủ Apps Script và Sheet) và E (hướng dẫn chủ dự án): phiên cloud riêng, làm ngay
+    (không đụng mã add-in). Phần B, C vẫn làm sau test tổng thể như đã chốt;
+  - chuỗi cloud: giai đoạn 3; rồi giai đoạn 4 và 5 chạy cùng lúc bằng hai agent con; rồi gộp với bộ cài; giai đoạn 7,
+    test tổng thể, quản lý thiết bị phần B, C, báo cáo tổng quan.
+  Không tách thêm được: giai đoạn 4 và 5 đều cần MCP server và 13 lệnh của giai đoạn 3; giai đoạn 7 và test tổng thể cần
+  mọi phần; phần B, C của quản lý thiết bị sửa vào khung chat, màn hình lần chạy đầu và bộ cài.
 - **09/12/2026, tên dự án AIchatREVIT:** chủ dự án dặn "Đổi tên dự án thành AIchatREVIT". Từ đây tên sản phẩm là
   AIchatREVIT (viết đúng kiểu chữ này) ở mọi chỗ khách thấy và trong mã: tab ribbon, tiêu đề khung chat, tên solution,
   project, namespace, assembly, file `.addin`, thư mục dữ liệu, tên MCP server (`aichatrevit`), tên `Transaction`, tên
@@ -161,7 +171,6 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
 - Máy Windows của chủ dự án đang cài những đời Revit nào (để biết thử tay được nền nào).
 - Các con số trong kế hoạch mà khách sẽ gặp (ngưỡng 50 phần tử phải xác nhận, chờ 60 giây thì báo "Revit đang bận"…):
   coi là số đề xuất, phải được duyệt theo quy tắc "Con số" bên dưới trước khi đưa vào code.
-- Chạy song song hai giai đoạn: chưa có lần cho phép nào ở dự án này.
 - Quản lý thiết bị: các việc chỉ chủ dự án làm được (mục 4 của `docs/quan-ly-thiet-bi/ke-hoach.md`), hỏi Anthropic
   trước khi bán theo thời hạn, hỏi người hiểu luật về dữ liệu cá nhân trước khi phát hành rộng.
 - Tên nhánh làm việc `rvt/<việc>`: luồng chính tự chọn 08/12/2026, đổi được.
@@ -265,7 +274,8 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
 - Kế hoạch đổi hoặc có kế hoạch mới thì lặp lại đúng trình tự này.
 - **Chạy song song:** chỉ khi cậu đồng ý cho đúng cặp giai đoạn đó. Kế hoạch ghi giai đoạn 6 (bộ cài) có thể làm song
   song sau giai đoạn 1; về kỹ thuật được, vẫn phải hỏi cậu. Hai thread song song sửa file dùng chung càng ít càng tốt;
-  xong thì thread kế tiếp gộp hai nhánh, gỡ chỗ chồng nhau, test xanh rồi mới làm việc của mình.
+  xong thì thread kế tiếp gộp hai nhánh, gỡ chỗ chồng nhau, test xanh rồi mới làm việc của mình. Ngày 09/12/2026 chủ dự
+  án cho phép các giai đoạn không phụ thuộc nhau chạy song song: cách chia ở mục "Chạy song song trên cloud".
 - **Model cho từng loại thread:**
   - luồng chính: Fable. **Chỉ duy nhất luồng chính dùng Fable;**
   - mọi thread triển khai, sub-thread test và thread test tổng thể: Opus 5.5, mức suy luận (effort) high;
@@ -279,7 +289,7 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
 - **Phiên cloud là luồng điều phối chuỗi.** Nó đọc file này và `docs/ke-hoach-trien-khai.md`, không tự viết mã, build
   hay test. Mỗi bước (đổi tên, từng giai đoạn, từng bước test, test tổng thể) giao cho một agent con mới bằng công cụ
   Agent, model `opus` (Opus 5.5), effort `high`; agent test luôn là agent chưa viết phần được test. Các bước chạy nối
-  tiếp, không song song. Không agent nào dùng Fable.
+  tiếp, trừ chỗ mục "Chạy song song trên cloud" cho phép. Không agent nào dùng Fable.
 - **Không hỏi được chủ dự án:** làm theo cách "triển khai hết kế hoạch" (con số đề xuất vào bảng "Con số chờ chủ dự án
   duyệt", điểm phân vân vào "Quyết định tự chọn"). Việc phải hỏi trước (merge hay đẩy `main`, PR, tag, phát hành, đổi
   repo sang công khai, chứng thư ký số, gửi gì ra ngoài) thì không làm, ghi vào báo cáo.
@@ -288,7 +298,8 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   lách; làm mọi bước nối tiếp trên nhánh đó, mỗi bước kết thúc bằng một commit bàn giao có hash ghi trong bảng tiến
   độ, và thêm mẫu nhánh đó vào `on.push.branches` của CI để CI vẫn chạy.
 - **Thư mục làm việc:** trên cloud chỉ có một bản clone và các bước chạy nối tiếp, nên không cần worktree; quy tắc
-  "mỗi thread một thư mục làm việc riêng" chỉ áp dụng trên máy Mac.
+  "mỗi thread một thư mục làm việc riêng" chỉ áp dụng trên máy Mac. Hai agent con chạy cùng lúc trong một phiên thì
+  mỗi agent một bản clone riêng (ví dụ `/home/user/aichat-gd4`, `/home/user/aichat-gd5`), không dùng chung thư mục.
 - **Môi trường:** máy cloud là Linux, không phải máy Mac ở mục "Build và test". Chưa có .NET SDK thì cài đúng bản
   trong `global.json` từ nguồn chính thức của Microsoft; build đủ bốn đời Revit với `-p:EnableWindowsTargeting=true`.
   Không cài được SDK hoặc không tải được gói NuGet vì mạng bị chặn thì dừng chuỗi, báo rõ lý do (tin cuối mở đầu
@@ -302,12 +313,12 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   giữa chừng thì mở agent mới cho đúng bước đó, dặn đọc mục "Tiến độ" trong bàn giao của bước.
 - **Quản lý thiết bị mức 1 (thêm 09/12/2026, chủ dự án duyệt):** sau bước test tổng thể và sửa một lượt, trước báo cáo
   tổng quan, chuỗi làm thêm hai bước, thêm vào bảng tiến độ:
-  - **Triển khai** trên nhánh `rvt/qltb-muc-1`, tách từ commit cuối của test tổng thể. Lấy tài liệu bằng
-    `git checkout origin/rvt/quan-ly-thiet-bi -- docs/quan-ly-thiet-bi docs/ban-giao/qltb-nghien-cuu.md` (không merge
-    cả nhánh đó: nó tách từ bản quy tắc cũ). Làm phần A, B, C, E của `docs/quan-ly-thiet-bi/ke-hoach.md` theo các chốt
+  - **Triển khai** trên nhánh `rvt/qltb-muc-1`, tách từ commit cuối của test tổng thể. Từ 09/12/2026 phần A và E do
+    luồng máy chủ làm song song (mục "Chạy song song trên cloud"): gộp nhánh `rvt/qltb-may-chu-test` của luồng đó vào
+    trước, rồi làm phần B, C; không lấy lại tài liệu từ `rvt/quan-ly-thiet-bi`. Làm theo các chốt
     ở điểm "09/12/2026, duyệt quản lý thiết bị theo đề xuất" và mục "Quản lý thiết bị" bên dưới; sửa các chỗ đã làm ở
-    giai đoạn trước theo bảng "Phần phải sửa ở các giai đoạn đang có" (mục 3 của bản kế hoạch, phần mức 1); đổi tên
-    ClaudeREVIT sang AIchatREVIT trong hai tài liệu lấy về và thêm chúng vào danh sách kiểm của test chặn tên cũ.
+    giai đoạn trước theo bảng "Phần phải sửa ở các giai đoạn đang có" (mục 3 của bản kế hoạch, phần mức 1); nối test
+    của máy chủ vào CI.
   - **Test** bằng agent khác trên nhánh `rvt/qltb-test`: ngoài phần quản lý thiết bị, chạy lại toàn bộ test và build
     bốn đời để chắc phần mới không làm hỏng phần cũ.
 - **Kết thúc:** sau bước test quản lý thiết bị, viết `docs/bao-cao-tong-quan.md` (đã làm gì, cấu trúc, cách cài và dùng,
@@ -315,6 +326,49 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   checklist thử tay, việc chỉ chủ dự án làm được, việc còn lại), rồi báo tin cuối mở đầu `CHUOI XONG`.
 - **Luồng chính trên máy Mac:** phiên cloud không tự báo về. Khi chủ dự án hỏi tình hình, luồng chính `git fetch` rồi
   đọc `docs/ban-giao/chuoi-cloud.md` trên nhánh mới nhất; không mở agent con làm trùng bước của cloud.
+
+## Chạy song song trên cloud (chủ dự án dặn 09/12/2026)
+
+Ba luồng chạy cùng lúc, mỗi luồng một phiên cloud. Mọi quy tắc của mục "Chạy chuỗi trên cloud" áp dụng cho cả ba
+(phiên chỉ điều phối; agent con Opus 5.5 effort high; agent test khác agent viết; danh tính commit; tối đa 3 lượt sửa
+theo CI; không hỏi được chủ dự án; không đụng `main`, PR, tag, phát hành; môi trường và cách cài .NET SDK ghi ở
+`docs/ban-giao/chuoi-cloud.md`).
+
+| Luồng | Phiên | Việc | Nhánh |
+| --- | --- | --- | --- |
+| Chuỗi | `chuoi-cloud` | GĐ3 → test; GĐ4 và GĐ5 cùng lúc, mỗi cái kèm test; gộp; GĐ7 → test; test tổng thể; quản lý thiết bị B, C → test; báo cáo tổng quan | như bảng tiến độ, thêm `rvt/gop-gd4-gd5-gd6` |
+| Bộ cài | `gd6-bo-cai` | GĐ6 → test GĐ6 | `rvt/gd6-bo-cai`, `rvt/gd6-test` |
+| Máy chủ quản lý thiết bị | `qltb-may-chu` | Quản lý thiết bị phần A, E → test | `rvt/qltb-may-chu`, `rvt/qltb-may-chu-test` |
+
+- **Luồng chuỗi:**
+  - bỏ giai đoạn 6 và test giai đoạn 6 khỏi việc của mình (ghi "chuyển sang luồng bộ cài" trong bảng tiến độ);
+  - sau test giai đoạn 3, giao giai đoạn 4 và giai đoạn 5 cho hai agent con chạy cùng lúc, mỗi agent một bản clone
+    riêng, hai nhánh cùng tách từ commit cuối của test giai đoạn 3; mỗi giai đoạn xong thì test bằng agent khác. Phần
+    "skill không vượt giới hạn giai đoạn 4" chưa kiểm được ở test giai đoạn 5 thì để bước gộp kiểm;
+  - **bước gộp** (nhánh `rvt/gop-gd4-gd5-gd6`, agent mới): chờ đủ `rvt/gd4-test`, `rvt/gd5-test` và `rvt/gd6-test`
+    báo xong (luồng bộ cài xong khi `docs/ban-giao/gd6-test.md` trên GitHub ghi xong; chưa xong thì kiểm lại mỗi 15
+    phút; quá 6 giờ thì ghi vào bảng tiến độ và dừng với `CHUOI DỪNG`). Gộp ba nhánh, gỡ chỗ chồng nhau, build bốn đời,
+    chạy toàn bộ test, đọc CI. Kiểm chỗ giao nhau: skill mẫu giai đoạn 5 có trong bộ cài; skill không nới được giới
+    hạn giai đoạn 4; màn hình lần chạy đầu và mục Skill vẽ cùng nằm đúng trong khung chat. Xong mới tới giai đoạn 7;
+  - bước quản lý thiết bị B, C gộp `rvt/qltb-may-chu-test` trước (luồng máy chủ chưa xong thì chờ như trên).
+- **Luồng bộ cài:** hai nhánh tách từ `origin/rvt/gd2-test` lúc bắt đầu, gộp `origin/rvt/quy-tac-lam-viec`, ghi hash
+  vào bàn giao. Làm giai đoạn 6 theo `docs/ke-hoach-trien-khai.md`. Bộ cài đóng gói mọi thứ build ra trong
+  `out/Revit<đời>/`, không gắn cứng tên file của giai đoạn chưa làm; skill mẫu của giai đoạn 5 đi theo đường đó, bước
+  gộp kiểm lại. Không có chứng thư thì không ký, ghi vào bàn giao. Sửa `src/` càng ít càng tốt.
+- **Luồng máy chủ quản lý thiết bị:** hai nhánh tách từ `origin/rvt/gd2-test` lúc bắt đầu, gộp quy tắc như trên. Lấy
+  tài liệu bằng `git checkout origin/rvt/quan-ly-thiet-bi -- docs/quan-ly-thiet-bi docs/ban-giao/qltb-nghien-cuu.md`
+  (không merge cả nhánh đó: nó tách từ bản quy tắc cũ), đổi tên ClaudeREVIT sang AIchatREVIT trong các file đó cho test
+  chặn tên cũ đạt. Làm phần A (`server/apps-script/`) và E (hướng dẫn chủ dự án dựng Sheet) mức 1 theo mục "Quản lý
+  thiết bị". Ghi rõ định dạng dữ liệu ký số và cách tính mã máy trong `docs/quan-ly-thiet-bi/` để phần B làm theo. Không
+  sửa `src/`, thư mục bộ cài, `.github/workflows/`; test của máy chủ chạy trên máy cloud, cách chạy ghi trong bàn giao
+  (bước B, C nối vào CI).
+- **File dùng chung:** `README.md`, `docs/tong-quan.md`, khối "Cấu trúc thư mục" của file này: luồng nào chỉ thêm dòng
+  của mình, không viết lại đoạn của luồng khác. Luồng bộ cài và luồng máy chủ không sửa `docs/ban-giao/chuoi-cloud.md`;
+  tiến độ của họ nằm trong bàn giao từng bước (`docs/ban-giao/gd6.md`, `gd6-test.md`, `qltb-may-chu.md`,
+  `qltb-may-chu-test.md`).
+- **Kết thúc luồng bộ cài và luồng máy chủ:** đẩy nhánh test cuối, tin cuối mở đầu `NHANH XONG` (hoặc `NHANH DỪNG` kèm
+  lý do).
+- **Luồng chính:** đọc tiến độ cả ba luồng trên GitHub; báo cáo tổng quan cuối cùng do luồng chuỗi viết, gom cả ba.
 
 ## Quản lý thiết bị (chủ dự án duyệt 09/12/2026)
 
@@ -494,6 +548,8 @@ Repo chưa có mã; các lệnh dưới là dự kiến, thread dựng solution 
 | GĐ1 triển khai | agent con của luồng chính | Giai đoạn 1, khung add-in và khung chat kiểu Revit. Nhánh `rvt/gd1-khung-chat`, thư mục `wt/gd1`, tách từ `5813fd2`, đã gộp quy tắc `6517bd0`. Model: Opus 5.5, mức high. Mở 09/12/2026. Bị ngắt 00:29 ngày 09/12/2026 ngay sau commit mã `3e1c446` (chưa đẩy, chưa có bàn giao); luồng chính cho làm tiếp lúc 06:15 cùng ngày. Báo xong 09/12/2026 tại commit `c8d6296`, đã đẩy (Mac build bốn đời đạt, test 134/134; chưa xem CI, chưa thử trên Revit thật) |
 | Nghiên cứu quản lý thiết bị (`qltb-nghien-cuu`) | `local_e1dd8ae8-18bf-4705-8447-822a07fd3e67` | Thread riêng do chủ dự án dặn mở 09/12/2026. Chỉ nghiên cứu và viết tài liệu vào `docs/quan-ly-thiet-bi/`, không viết mã. Nhánh `rvt/quan-ly-thiet-bi`, thư mục `wt/qltb`, tách từ `ccd223a`. Model: Opus 5.5, mức high. Báo xong 09/12/2026 tại commit `9cb5ae8`: `spec.md`, `ke-hoach.md` (17 điểm cần chốt, 24 con số chờ duyệt), bàn giao `docs/ban-giao/qltb-nghien-cuu.md`. Chủ dự án chọn 09/12/2026: làm sau cả chuỗi giai đoạn; điểm cần chốt và con số còn chờ duyệt |
 | Chuỗi trên cloud (`chuoi-cloud`) | phiên cloud, luồng chính yêu cầu mở 09/12/2026 (mã yêu cầu `task_39e29573`; id phiên ghi sau khi app tạo xong) | Điều phối phần còn lại của chuỗi trên cloud theo mục "Chạy chuỗi trên cloud": đổi tên (`rvt/doi-ten`), test giai đoạn 1, giai đoạn 2 → 7 kèm test, test tổng thể, báo cáo tổng quan. Xuất phát từ `rvt/gd1-khung-chat` tại `c8d6296`. Mỗi bước một agent con Opus 5.5, mức high. Tiến độ ở `docs/ban-giao/chuoi-cloud.md` |
+| Bộ cài song song (`gd6-bo-cai`) | phiên cloud, luồng chính yêu cầu mở 09/12/2026 (id ghi sau) | Giai đoạn 6 và test giai đoạn 6, chạy song song với chuỗi theo lời dặn 09/12/2026. Nhánh `rvt/gd6-bo-cai`, `rvt/gd6-test`, tách từ `rvt/gd2-test`. Phiên chỉ điều phối; agent con Opus 5.5, mức high |
+| Máy chủ quản lý thiết bị (`qltb-may-chu`) | phiên cloud, luồng chính yêu cầu mở 09/12/2026 (id ghi sau) | Quản lý thiết bị phần A (máy chủ Apps Script và Sheet) và E (hướng dẫn chủ dự án) mức 1, kèm test. Nhánh `rvt/qltb-may-chu`, `rvt/qltb-may-chu-test`, tách từ `rvt/gd2-test`. Phiên chỉ điều phối; agent con Opus 5.5, mức high |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.
