@@ -640,6 +640,11 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `--disable-slash-commands`). Chỉ `ExternalEditing.cs` được gọi `Process.Start` (test tĩnh `SkillStaticRulesTests`).
   Test ở `tests/AIchatREVIT.Tests/Skills/` dùng thư mục tạm ngẫu nhiên. PDF (XPS → "Microsoft Print to PDF") chỉ thử được
   trên Windows: `tests/AIchatREVIT.PdfProbe` (ngoài solution) chạy ở bước CI riêng, không làm đỏ CI; đọc log bước đó.
+  Bước test giai đoạn 5 (chi tiết `docs/ban-giao/gd5-test.md`): test thử phá ở `SkillHardeningTests.cs` (file độc dựng lúc
+  chạy); `SkillStaticRulesTests` quét mọi file trong `src/`: `ProcessStartInfo` chỉ ở `ExternalEditing.cs` và
+  `SystemProcessLauncher.cs`, cấm bí danh `Process` và P/Invoke mở tiến trình, DllImport chỉ `kernel32` / `shlwapi` /
+  `XpsPrint` (mã Skill vẽ khoá System32): thêm P/Invoke mới thì sửa danh sách đó kèm lý do. Mọi ghi / đọc của Skill vẽ
+  không đi qua symlink / junction (`SkillFileStore.PassesThroughLink`).
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

@@ -1,6 +1,6 @@
 # Tổng quan AIchatREVIT
 
-Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1, giai đoạn 2, bước test giai đoạn 2, giai đoạn 3, bước test giai đoạn 3, giai đoạn 5). Luồng chính giữ bảng tiến độ ở cuối file này.
+Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1, giai đoạn 2, bước test giai đoạn 2, giai đoạn 3, bước test giai đoạn 3, giai đoạn 5, bước test giai đoạn 5). Luồng chính giữ bảng tiến độ ở cuối file này.
 
 ## AIchatREVIT là gì
 
@@ -63,7 +63,7 @@ Revit
 | 2 | Kết nối Claude Code, đăng nhập, đăng xuất | Đã làm (`rvt/gd2-claude-code`, xem `docs/ban-giao/gd2.md`); đã test và sửa (`rvt/gd2-test`, xem `docs/ban-giao/gd2-test.md`; CI Windows xanh cả ba nền, lần chạy `48206909385`; tìm 14 lỗi, sửa 11, bỏ `--restricted` thay bằng `--settings {"disableAllHooks":true}`); chưa chạy với Claude Code thật; chờ chủ dự án thử tay (`docs/checklist-gd2.md`) |
 | 3 | MCP server nhúng và 13 lệnh | Đã làm (`rvt/gd3-mcp`, xem `docs/ban-giao/gd3.md`; 13 lệnh đủ; CI Windows xanh cả ba nền, 549/549 mỗi nền, lần chạy `48216333018`); đã test và sửa (`rvt/gd3-test`, xem `docs/ban-giao/gd3-test.md`; tìm 16 lỗi, sửa 9: xoá đếm cả phần tử Revit xoá kèm, không sửa thông số của loại, cao độ theo `ProjectElevation`, Claude Code chờ lâu hơn add-in, câu trả lời lỗi không bị mất trên Windows; CI Windows xanh cả ba nền, 620/620 mỗi nền, lần chạy `48237172548`); chưa chạy trên Revit thật và với Claude Code thật; chờ chủ dự án thử tay (`docs/checklist-gd3.md`, thêm bước 10–13) |
 | 4 | An toàn và hoàn tác | Chưa bắt đầu |
-| 5 | Skill vẽ | Đã làm (`rvt/gd5-skill-ve`, xem `docs/ban-giao/gd5.md`): mục Skill vẽ trong khung chat, ba nhãn, tạo / thêm / sửa / xuất, gợi ý `/`, mở bằng Markdown / Word / PDF, hai skill mẫu, lệnh MCP `list_skills` / `read_skill`; CI Windows xanh 749/749 mỗi nền, lần chạy `48246703547`; PDF tạo được, đủ dấu tiếng Việt trên máy CI cả ba nền; chưa thử trên Revit thật và với Claude Code thật; chờ bước test giai đoạn 5 và chủ dự án thử tay (`docs/checklist-gd5.md`) |
+| 5 | Skill vẽ | Đã làm (`rvt/gd5-skill-ve`, xem `docs/ban-giao/gd5.md`): mục Skill vẽ trong khung chat, ba nhãn, tạo / thêm / sửa / xuất, gợi ý `/`, mở bằng Markdown / Word / PDF, hai skill mẫu, lệnh MCP `list_skills` / `read_skill`; CI Windows xanh 749/749 mỗi nền, lần chạy `48246703547`; PDF tạo được, đủ dấu tiếng Việt trên máy CI cả ba nền; đã test và sửa (`rvt/gd5-test`, xem `docs/ban-giao/gd5-test.md`; tìm 16 lỗi, sửa 15: Notepad gọi bằng đường dẫn đầy đủ, không đi theo symlink / junction, xuất thư mục hỏi trước khi ghi đè, bảng mã, gói Admin dùng SHA-256; CI Windows xanh 843/843 (net48 841/841), lần chạy `48253318487`); chưa thử trên Revit thật và với Claude Code thật; chờ chủ dự án thử tay (`docs/checklist-gd5.md`, thêm bước 12) |
 | 6 | Bộ cài một file | Chưa bắt đầu |
 | 7 | Kiểm thử nghiệm thu | Chưa bắt đầu |
 | — | Test tổng thể và sửa một lượt | Chưa bắt đầu |

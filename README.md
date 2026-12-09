@@ -20,7 +20,10 @@ vẽ theo, ba nhãn `Default` (skill mẫu đi kèm), `You` (của người dùn
 `.docx`, "Lưu cách vẽ vừa rồi" (Claude viết nháp), sửa, xoá, xuất; gõ `/` để gọi đích danh; mở bằng Markdown, Word, PDF.
 Claude đọc skill qua hai lệnh MCP chỉ đọc `list_skills`, `read_skill`. Bàn giao:
 [`docs/ban-giao/gd5.md`](docs/ban-giao/gd5.md); hướng dẫn người dùng: [`docs/viet-skill-ve.md`](docs/viet-skill-ve.md);
-thử tay: [`docs/checklist-gd5.md`](docs/checklist-gd5.md). Chưa thử trên Revit thật.
+thử tay: [`docs/checklist-gd5.md`](docs/checklist-gd5.md). Chưa thử trên Revit thật. Bước test giai đoạn 5 (nhánh
+`rvt/gd5-test`): [`docs/ban-giao/gd5-test.md`](docs/ban-giao/gd5-test.md) (tìm 16 lỗi, sửa 15: Notepad gọi bằng đường dẫn
+đầy đủ, không đi theo symlink / junction, xuất thư mục hỏi trước khi ghi đè, bảng mã, gói Admin dùng SHA-256…; thử làm hỏng
+mã 12 điểm).
 
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
