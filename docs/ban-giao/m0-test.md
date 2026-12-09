@@ -13,12 +13,19 @@ nhóm `m1-thu` / `m9-thu` trong bản clone tạm; thử phá thư mục xuất,
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
 | Nhận việc, chạy lại test gốc trên `54d0a22` | `54d0a22` | 1508/1508 (net10.0) |
-| Rà mã, thử trong bản clone tạm, sửa lỗi, test mới | commit mã của nhánh | 1547/1547 (net10.0); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` biên dịch đủ ba nền |
+| Rà mã, thử trong bản clone tạm, sửa lỗi, test mới | `3bf8f47` | 1547/1547 (net10.0); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` biên dịch đủ ba nền |
 | Bàn giao kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 ### CI
 
-Chờ CI của commit mã (ghi ở commit bàn giao cuối).
+- Lần 1, run `48412926225` trên `3bf8f47` (**commit mã cuối**): **xanh**. Đọc log (job "Build và test (Windows)"): build bốn
+  đời Revit 0 cảnh báo, 0 lỗi; test net48 1547/1547, net8.0 1547/1547, net10.0 1547/1547 (các test lối tắt mới của bước này chạy
+  trên Windows ba nền, net48 bằng junction); thử mở cổng 127.0.0.1 ba nền exit code 0; thử cài, cài đè, gỡ, cài lại:
+  `RESULT: all checks passed.`; chụp ảnh giao diện `UI snapshot exit=0 images=32`; PDF probe net48, net8.0-windows,
+  net10.0-windows exit 0.
+- Không có lượt sửa theo CI (giới hạn 3). Không gặp treo ở net48. Commit cuối của nhánh là commit bàn giao này, chỉ sửa tài liệu
+  (CI bỏ qua).
+- Commit cuối của nhánh là **KM0**.
 
 ## Đã kiểm
 
@@ -145,8 +152,8 @@ Tổng: 1508 → 1547 test (net10.0).
 
 | Điều kiện | Kết quả |
 | --- | --- |
-| Build bốn đời 0 cảnh báo | Đạt (máy cloud, CI) |
-| Toàn bộ test xanh máy cloud và CI ba nền | Máy cloud đạt; CI xem mục CI |
+| Build bốn đời 0 cảnh báo | Đạt (máy cloud, CI run `48412926225`) |
+| Toàn bộ test xanh máy cloud và CI ba nền | Đạt: máy cloud 1547/1547 (net10.0); CI net48, net8.0, net10.0 đều 1547/1547 |
 | `tools/list` của mọi lệnh cũ giống hệt trước M0 trừ câu `kind` mới | Đạt (mục 1) |
 | `cho-cam-m.md` đủ để làm theo | Đạt (thử `m1-thu`, `m2-thu-export`); thêm hai ghi chú cho M2 và chữ số mũ cho M5 |
 | Bàn giao M0 có bảng con số | Đạt |
@@ -194,6 +201,6 @@ Không có số mới. Bước này không đổi số nào của M0 (bảng ở
 
 ## Thời gian
 
-Theo đồng hồ máy cloud: clone 21:26, xong mã và test 21:46 ngày 09/12/2026. Phần tốn nhất: thử nhóm `m1-thu` /
+Theo đồng hồ máy cloud: clone 21:26, xong mã và test 21:46, đẩy 21:46, CI xong 21:56 ngày 09/12/2026. Phần tốn nhất: thử nhóm `m1-thu` /
 `m2-thu-export` / `m9-thu` (mỗi lần chạy toàn bộ test khoảng 20–40 giây, 9 lần) và đọc mã cổng an toàn, `ExportLocations`. Không
 xem được số token chính xác.
