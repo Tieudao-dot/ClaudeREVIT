@@ -54,6 +54,8 @@ Chi tiết: `docs/ban-giao/gd6.md`; kết quả test giai đoạn 6: `docs/ban-g
 2. CI trên Windows (GitHub Actions): build bốn đời, chạy test, lưu bản build làm artifact. Chủ dự án xem kết quả trên
    tab Actions và báo lại.
 3. Thử tay trên Revit thật: chủ dự án làm theo `docs/checklist-gd<N>.md`.
+4. Ảnh giao diện (xem trước, chưa phải Revit thật): CI vẽ khung chat ra PNG, artifact `AIchatREVIT-ui-<commit>`
+   (`tests/AIchatREVIT.UiSnapshot`, bàn giao `docs/ban-giao/anh-giao-dien.md`).
 
 ## Tài liệu
 
