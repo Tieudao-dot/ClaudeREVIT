@@ -13,7 +13,7 @@ N4 và N6 làm song song ở nhánh khác; N5 chỉ sửa file của mình và �
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
 | Nhận việc, gộp quy tắc, chạy lại test gốc | `4902a3a` | 1422/1422 (net10.0) |
-| Mã N5, test, checklist, bàn giao | xem `git log` (commit mã cuối ghi ở mục CI) | 1469/1469 (net10.0); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` biên dịch đủ ba nền, 0 cảnh báo |
+| Mã N5, test, checklist, bàn giao | `f1fbf48` (**commit mã cuối**) | 1469/1469 (net10.0); bốn đời Revit build 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` biên dịch đủ ba nền, 0 cảnh báo; CI xanh (lần chạy lại) |
 | Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Đã kiểm thế nào" rồi làm tiếp từ mốc
@@ -21,7 +21,14 @@ chưa có dấu xong.
 
 ### CI
 
-- Chờ kết quả (ghi sau khi đẩy).
+- Run `48400890267` trên `f1fbf48`, lượt 1: **bị huỷ** vì quá 40 phút của job. Đọc log: build bốn đời Revit 0 cảnh báo,
+  0 lỗi; net8.0 xong 1469/1469; bản net48 treo ở nhóm `Skills.SkillHardeningTests` (lớp test duy nhất chưa xong; có từ
+  trước, không đụng mã N5; đã ghi ở bàn giao N3).
+- Chạy lại job một lần (`rerun-failed-jobs`, tính là một lượt sửa theo CI), lượt 2: **xanh**. Build bốn đời 0 cảnh báo,
+  0 lỗi; test net48, net8.0, net10.0 đều **1469/1469**; thử mở cổng 127.0.0.1 ba nền exit 0; thử cài, cài đè, gỡ, cài lại:
+  `RESULT: all checks passed.`; chụp ảnh giao diện exit 0, 32 ảnh.
+- Dùng 1 trong 3 lượt sửa theo CI (lượt chạy lại). Bước gộp và test nên để ý: net48 có lúc treo ở test Skill vẽ (không
+  thuộc N5).
 
 ## Đã làm
 
@@ -113,7 +120,7 @@ Trên commit mã cuối, máy Linux:
 - `dotnet build src/AIchatREVIT.Addin -c Release -p:RevitVersion=<đời>` cho 2024, 2025, 2026, 2027: 0 cảnh báo, 0 lỗi.
 - `dotnet build tests/AIchatREVIT.Tests -c Release -p:AllTestFrameworks=true`: 0 cảnh báo, 0 lỗi (net48, net8.0, net10.0).
 - `git diff --stat 4902a3a`: chỉ file N5 mới và một dòng trong `ToolGroups.cs`.
-- CI Windows: mục "CI" ở trên.
+- CI Windows: run `48400890267` lượt 2 xanh trên `f1fbf48` (mục "CI").
 
 ## Con số chờ chủ dự án duyệt
 
@@ -163,7 +170,7 @@ Không có. Chỉ một dòng `CheckTools.Group,` dưới `// nc5:` trong `src/A
 - Cách Revit đặt cảnh báo `DuplicateInstances` và `RoomNotEnclosed` (id phần tử nào được kèm) chỉ đối chiếu theo tài liệu API.
 - Trong Revit, xoá tường chủ thì cửa bị xoá theo, nên "cửa không trên tường" khó tạo bằng cách xoá tường; checklist dùng cách
   khác (họ cửa không cần chủ, cửa sổ trên mái).
-- CI Windows: xem mục "CI".
+- CI Windows đã xanh (lượt chạy lại); lượt đầu bị huỷ vì test Skill vẽ net48 treo, không thuộc N5.
 
 ## Ghi chú cho bước gộp G2 và test
 
