@@ -54,5 +54,8 @@ namespace AIchatREVIT.Skills
 
         /// <summary>Thư mục tạm của Revit đã đóng mà còn sót lại lâu hơn số giờ này thì dọn lúc Revit khởi động.</summary>
         public static readonly TimeSpan StaleTempAge = TimeSpan.FromHours(24);
+
+        /// <summary>Chờ máy in PDF của Windows tạo xong file PDF tối đa bấy nhiêu, quá thì huỷ và báo lỗi.</summary>
+        public static readonly TimeSpan PdfRenderTimeout = TimeSpan.FromSeconds(60);
     }
 }

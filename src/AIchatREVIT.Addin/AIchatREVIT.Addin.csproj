@@ -17,6 +17,15 @@
     <ProjectReference Include="..\AIchatREVIT.Mcp\AIchatREVIT.Mcp.csproj" />
     <ProjectReference Include="..\AIchatREVIT.Tools\AIchatREVIT.Tools.csproj" />
     <ProjectReference Include="..\AIchatREVIT.Tools.Core\AIchatREVIT.Tools.Core.csproj" />
+    <ProjectReference Include="..\AIchatREVIT.Skills\AIchatREVIT.Skills.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Skill vẽ có sẵn (nhãn Default, giai đoạn 5): chép vào thư mục skills\ cạnh AIchatREVIT.Addin.dll, nên bản xếp sẵn có
+      out/Revit<đời>/AIchatREVIT/skills/<tên>/SKILL.md. Chỉ chép SKILL.md (skill chỉ là chữ).
+    -->
+    <None Include="DefaultSkills\**\SKILL.md" Link="skills\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

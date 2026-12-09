@@ -61,7 +61,7 @@ namespace AIchatREVIT.Addin
                     ServerVersion = typeof(McpHost).Assembly.GetName().Version?.ToString() ?? "0.0.0",
                 };
                 McpToken token = McpToken.Generate();
-                server = new McpHttpServer(tools, token, options);
+                server = new McpHttpServer(SkillHost.WithSkills(tools), token, options); // + lệnh đọc Skill vẽ (giai đoạn 5)
                 server.Start();
                 McpClientConfigFile config = McpClientConfigFile.Write(ClaudeWorkspace.ForCurrentUser().DataDirectory, server.Url, token, ToolLimits.ClaudeToolTimeout);
                 return new McpHost(dispatcher, externalEvent, server, config);

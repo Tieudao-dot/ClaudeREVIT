@@ -110,11 +110,20 @@ namespace AIchatREVIT.Addin
                 // của add-in (giai đoạn 3) qua file cấu hình McpHost đã ghi.
                 ClaudeCodeServices claude = ClaudeCodeServices.CreateDefault(McpHost.CreateClaudeOptions(AddinServices.Mcp, AddinServices.McpStartError));
                 var prompts = new WpfChatPrompts(_theme, () => Process.GetCurrentProcess().MainWindowHandle);
+                var uiDispatcher = new WpfUiDispatcher(Dispatcher.CurrentDispatcher);
                 var viewModel = new ChatViewModel(
                     claude.Backend,
-                    new WpfUiDispatcher(Dispatcher.CurrentDispatcher),
+                    uiDispatcher,
                     claude.Account,
                     prompts);
+
+                // Mục "Skill vẽ" (giai đoạn 5); kho skill lỗi thì khung chat vẫn chạy, chỉ không có mục này.
+                SkillsPanelViewModel? skills = SkillHost.CreatePanel(uiDispatcher, _theme, () => Process.GetCurrentProcess().MainWindowHandle);
+                if (skills != null)
+                {
+                    viewModel.AttachSkills(skills);
+                }
+
                 _page = new ChatPane(viewModel, _theme);
             }
 

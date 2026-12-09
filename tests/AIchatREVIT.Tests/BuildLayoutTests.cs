@@ -89,6 +89,21 @@ namespace AIchatREVIT.Tests
         }
 
         [Fact]
+        public void SkillsProject_IsNetStandard_WithoutRevitOrWpf_AndInSolution()
+        {
+            // Giai đoạn 5: kho Skill vẽ chỉ dựa vào Json và Mcp (lệnh MCP đọc skill), không Agent, không khung chat, không Revit.
+            XDocument csproj = LoadProject("AIchatREVIT.Skills");
+            Assert.Equal("netstandard2.0", Property(csproj, "TargetFramework"));
+            Assert.Null(Property(csproj, "TargetFrameworks"));
+            Assert.NotEqual("true", Property(csproj, "UseWPF"));
+            Assert.Empty(csproj.Descendants("PackageReference"));
+            Assert.Empty(csproj.Descendants("Reference"));
+            Assert.Equal(new[] { "AIchatREVIT.Json", "AIchatREVIT.Mcp" }, ProjectReferences("AIchatREVIT.Skills").OrderBy(r => r, StringComparer.Ordinal));
+            Assert.Contains(@"src\AIchatREVIT.Skills\AIchatREVIT.Skills.csproj", File.ReadAllText(RepoLayout.PathOf("AIchatREVIT.sln")));
+            Assert.DoesNotContain("AIchatREVIT.Skills", File.ReadAllText(RepoLayout.PathOf("Directory.Build.props")));
+        }
+
+        [Fact]
         public void ChatProject_TargetsThreeFrameworks_WithoutRevit()
         {
             XDocument csproj = LoadProject("AIchatREVIT.Chat");
@@ -107,7 +122,8 @@ namespace AIchatREVIT.Tests
             // Giai đoạn 1: Chat (WPF) → Chat.Core (netstandard2.0) → Agent. Không tầng nào của khung chat dính Revit;
             // chỉ Addin nối khung chat với Revit.
             Assert.Equal(new[] { "AIchatREVIT.Chat.Core" }, ProjectReferences("AIchatREVIT.Chat"));
-            Assert.Equal(new[] { "AIchatREVIT.Agent" }, ProjectReferences("AIchatREVIT.Chat.Core"));
+            // Giai đoạn 5: Chat.Core dùng thêm kho Skill vẽ (cũng netstandard2.0, không WPF / Revit).
+            Assert.Equal(new[] { "AIchatREVIT.Agent", "AIchatREVIT.Skills" }, ProjectReferences("AIchatREVIT.Chat.Core").OrderBy(r => r, StringComparer.Ordinal));
             Assert.Contains("AIchatREVIT.Chat", ProjectReferences("AIchatREVIT.Addin"));
             Assert.Contains("AIchatREVIT.Chat.Core", ProjectReferences("AIchatREVIT.Addin"));
 

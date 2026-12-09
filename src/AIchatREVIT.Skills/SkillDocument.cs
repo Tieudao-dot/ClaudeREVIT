@@ -316,7 +316,7 @@ namespace AIchatREVIT.Skills
             return builder.Append('"').ToString();
         }
 
-        internal static string NormalizeNewlines(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
+        public static string NormalizeNewlines(string text) => text.Replace("\r\n", "\n").Replace('\r', '\n');
 
         /// <summary>Chuẩn hoá chữ: dấu tiếng Việt dạng dựng sẵn (NFC), bỏ khoảng trắng hai đầu.</summary>
         internal static string Clean(string text) => text.Normalize(NormalizationForm.FormC).Trim();

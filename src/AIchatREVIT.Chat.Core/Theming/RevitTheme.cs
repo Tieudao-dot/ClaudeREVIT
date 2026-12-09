@@ -94,6 +94,12 @@ namespace AIchatREVIT.Chat.Theming
             (ThemeKeys.DialogPadding, 16, 16, 16, 16),
             (ThemeKeys.DialogParagraphMargin, 0, 4, 0, 12),
             (ThemeKeys.DialogButtonsMargin, 0, 12, 0, 0),
+
+            // Skill vẽ (giai đoạn 5)
+            (ThemeKeys.SkillItemPadding, 0, 4, 0, 4),
+            (ThemeKeys.SkillBadgePadding, 4, 0, 4, 0),
+            (ThemeKeys.SkillCardPadding, 6, 4, 6, 4),
+            (ThemeKeys.SkillFieldMargin, 0, 8, 0, 2),
         };
 
         private static readonly (string Key, double Value)[] Numbers =
@@ -112,6 +118,13 @@ namespace AIchatREVIT.Chat.Theming
             (ThemeKeys.ListMarkerWidth, ListMarkerWidth),
             (ThemeKeys.DialogDetailsMinHeight, 140),
             (ThemeKeys.DialogWidth, 520),
+
+            // Skill vẽ (giai đoạn 5)
+            (ThemeKeys.SkillListMaxHeight, 260),
+            (ThemeKeys.SkillSuggestionMaxHeight, 200),
+            (ThemeKeys.SkillEditorWidth, 640),
+            (ThemeKeys.SkillEditorHeight, 600),
+            (ThemeKeys.SkillEditorBodyMinHeight, 200),
         };
 
         private static readonly (string Key, string Value)[] Fonts =

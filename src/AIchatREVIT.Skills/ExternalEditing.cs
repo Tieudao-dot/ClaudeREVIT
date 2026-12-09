@@ -45,8 +45,9 @@ namespace AIchatREVIT.Skills
         public bool CanOpen(string extension, out string reason)
         {
             reason = string.Empty;
-            if (_probe == null || _probe.HasDefaultApp(extension))
+            if (_probe == null || extension == ".md" || _probe.HasDefaultApp(extension))
             {
+                // .md chưa gắn ứng dụng nào (thường gặp trên Windows) thì mở bằng Notepad.
                 return true;
             }
 
@@ -65,7 +66,11 @@ namespace AIchatREVIT.Skills
 
             try
             {
-                var start = new ProcessStartInfo(Path.GetFullPath(path)) { UseShellExecute = true };
+                string full = Path.GetFullPath(path);
+                bool notepad = _probe != null && string.Equals(Path.GetExtension(full), ".md", StringComparison.OrdinalIgnoreCase) && !_probe.HasDefaultApp(".md");
+                ProcessStartInfo start = notepad
+                    ? new ProcessStartInfo("notepad.exe", "\"" + full + "\"") { UseShellExecute = true }
+                    : new ProcessStartInfo(full) { UseShellExecute = true };
                 using (Process.Start(start))
                 {
                 }

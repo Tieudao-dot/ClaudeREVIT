@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,7 +20,7 @@ namespace AIchatREVIT.Chat.ViewModels
     /// Lời gọi <see cref="IChatBackend.RunTurnAsync"/> không bao giờ chồng nhau: gửi câu mới ngay sau khi Dừng thì lượt
     /// mới chờ lượt cũ trả về hẳn rồi mới gọi bên trả lời (giai đoạn 2: không chạy hai claude.exe cùng một phiên).
     /// </remarks>
-    public sealed class ChatViewModel : ObservableObject, IDisposable
+    public sealed class ChatViewModel : ObservableObject, IDisposable, ISkillChatHost
     {
         private readonly IChatBackend _backend;
         private readonly IUiDispatcher _dispatcher;
@@ -48,6 +49,8 @@ namespace AIchatREVIT.Chat.ViewModels
         private string? _accountDetail;
         private bool _isAccountBusy;
         private bool _accountChecked;
+        private SkillsPanelViewModel? _skills;
+        private readonly HashSet<string> _skillsUsedThisTurn = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public ChatViewModel(IChatBackend backend, IUiDispatcher dispatcher, IAccountService? account = null, IChatPrompts? prompts = null)
         {
@@ -91,6 +94,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 {
                     OnPropertyChanged(nameof(CanSend));
                     RefreshCommands();
+                    _skills?.UpdateSuggestions(_inputText);
                 }
             }
         }
@@ -290,19 +294,70 @@ namespace AIchatREVIT.Chat.ViewModels
             string text = InputText.Trim();
             InputText = string.Empty;
 
+            // "/mã-skill …": khung chat hiện đúng câu đã gõ, Claude nhận thêm lời dặn đọc skill đó (giai đoạn 5).
+            StartTurn(text, _skills?.PrepareMessage(text) ?? text, null);
+        }
+
+        /// <summary>Mục "Skill vẽ" (giai đoạn 5); null nếu không có.</summary>
+        public SkillsPanelViewModel? Skills => _skills;
+
+        /// <summary>Gắn mục "Skill vẽ". Khung chat đóng thì mục này đóng theo.</summary>
+        public void AttachSkills(SkillsPanelViewModel skills)
+        {
+            _skills = skills ?? throw new ArgumentNullException(nameof(skills));
+            skills.Attach(this);
+            OnPropertyChanged(nameof(Skills));
+        }
+
+        /// <summary>Nút "Lưu cách vẽ vừa rồi": gửi lời nhờ Claude viết nháp skill. False nếu đang bận.</summary>
+        public bool SendSkillDraftRequest(string shownText, string prompt, Action<string> onAnswer)
+        {
+            if (_disposed || IsRunning)
+            {
+                return false;
+            }
+
+            StartTurn(shownText, prompt, onAnswer);
+            return true;
+        }
+
+        /// <summary>Claude vừa đọc một skill: hiện "Đang dùng skill vẽ …" một lần mỗi lượt.</summary>
+        public void ReportSkillUsed(string skillId)
+        {
+            TurnSink? turn = _turn;
+            if (turn == null || !_skillsUsedThisTurn.Add(skillId))
+            {
+                return;
+            }
+
+            var notice = new ChatMessageViewModel(ChatRole.System, SkillTexts.UsingSkill(skillId));
+            int index = Messages.IndexOf(turn.Answer);
+            if (index >= 0 && turn.Answer.Text.Length == 0)
+            {
+                Messages.Insert(index, notice);
+            }
+            else
+            {
+                Messages.Add(notice);
+            }
+        }
+
+        private void StartTurn(string text, string sent, Action<string>? onAnswer)
+        {
+            _skillsUsedThisTurn.Clear();
             Messages.Add(new ChatMessageViewModel(ChatRole.User, text));
             var answer = new ChatMessageViewModel(ChatRole.Assistant, string.Empty) { IsStreaming = true };
             Messages.Add(answer);
 
             var cancellation = new CancellationTokenSource();
-            var turn = new TurnSink(this, answer);
+            var turn = new TurnSink(this, answer) { OnAnswer = onAnswer };
             _cancellation = cancellation;
             _turn = turn;
             StatusText = ChatTexts.StatusRunning;
             IsRunning = true;
 
             Task previousBackend = _backendIdle;
-            CurrentTurn = RunTurnAsync(turn, text, previousBackend, cancellation.Token);
+            CurrentTurn = RunTurnAsync(turn, sent, previousBackend, cancellation.Token);
 
             // Lượt sau chờ cả lượt này lẫn mọi lượt trước (lượt này có thể bị Dừng khi còn đang chờ lượt trước).
             // Lượt trước đã xong thì không giữ lại, để chuỗi chờ không dài ra theo số lượt.
@@ -380,6 +435,7 @@ namespace AIchatREVIT.Chat.ViewModels
             OnPropertyChanged(nameof(CanSend));
             RefreshCommands();
             RefreshAccountCommands();
+            _skills?.Dispose();
         }
 
         private async Task RunTurnAsync(TurnSink turn, string text, Task previousBackend, CancellationToken cancellationToken)
@@ -436,6 +492,11 @@ namespace AIchatREVIT.Chat.ViewModels
             if (error == null)
             {
                 StatusText = turn.CompletedSummary != null ? ChatTexts.StatusReadyWith(turn.CompletedSummary) : ChatTexts.StatusReady;
+                if (turn.OnAnswer != null && turn.Answer.Text.Length > 0)
+                {
+                    turn.OnAnswer(turn.Answer.Text);
+                }
+
                 return;
             }
 
@@ -580,6 +641,9 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             public ChatMessageViewModel Answer { get; }
+
+            /// <summary>Lượt nhờ viết nháp skill: nhận câu trả lời đầy đủ khi xong (luồng giao diện).</summary>
+            public Action<string>? OnAnswer { get; set; }
 
             /// <summary>Tóm tắt khi lượt xong (chỉ đọc / ghi trên luồng giao diện).</summary>
             public string? CompletedSummary { get; private set; }

@@ -76,6 +76,7 @@ namespace AIchatREVIT.Addin
             TryRun(() => AddinServices.ChatPane?.Dispose());
             TryRun(() => AddinServices.Mcp?.Dispose());
             TryRun(() => _theme?.Dispose());
+            TryRun(SkillHost.Shutdown);
             _ribbon = null;
             _theme = null;
             AddinServices.ChatPane = null;
