@@ -84,7 +84,7 @@ namespace AIchatREVIT.Tools.Core
                         var intent = new WriteIntent(RotateElements, affected.Count, false,
                             "Xoay " + Count(ids.Count) + " phần tử " + ToolContext.Text(angleDeg) + "° quanh điểm (" + ToolContext.Text(context.Mm(center.X)) + ", "
                             + ToolContext.Text(context.Mm(center.Y)) + ") mm." + AlongText(along, "xoay"),
-                            CountByCategory(elements), affected);
+                            CountByCategory(elements), WithHosts(context, ids, affected));
                         WriteOutcome<bool> outcome = context.Write(intent, writer =>
                         {
                             writer.Nc1Rotate(ids, center, angle);
@@ -176,15 +176,31 @@ namespace AIchatREVIT.Tools.Core
                         }
 
                         List<long> affected = Affected(ids, elements, out int along);
+
+                        // Giữ bản gốc: bản gốc không đổi, nhưng bản sao của một cửa đặt lên tường chủ của nó (sửa tường đó), nên vẫn kiểm
+                        // workshared các tường chủ. Không giữ: kiểm mọi phần tử bị lật và tường chủ (bước test N1).
                         WriteIntent intent = keep
                             ? new WriteIntent(MirrorElements, affected.Count, false,
                                 "Lật đối xứng " + Count(ids.Count) + " phần tử qua " + axisText + ", giữ bản gốc. Tạo mới " + Count(affected.Count) + " phần tử"
                                 + (along > 0 ? " (kể cả phần tử gắn với chúng, vd cửa trên tường)." : "."),
-                                CountByCategory(elements))
+                                CountByCategory(elements), context.Backend.Nc1HostsOf(ids))
                             : new WriteIntent(MirrorElements, affected.Count, false,
                                 "Lật đối xứng " + Count(ids.Count) + " phần tử qua " + axisText + ", không giữ bản gốc." + AlongText(along, "lật"),
-                                CountByCategory(elements), affected);
-                        WriteOutcome<IReadOnlyList<long>> outcome = context.Write(intent, writer => writer.Nc1Mirror(ids, axisStart, axisEnd, keep));
+                                CountByCategory(elements), WithHosts(context, ids, affected));
+                        WriteOutcome<IReadOnlyList<long>> outcome = context.Write(intent, writer =>
+                        {
+                            IReadOnlyList<long> created = writer.Nc1Mirror(ids, axisStart, axisEnd, keep);
+                            if (!keep && created.Count > 0)
+                            {
+                                // Lật tại chỗ mà Revit lại tạo phần tử mới: khách không xin bản sao, cổng cũng chưa đếm chúng. Ném lỗi
+                                // trong Transaction để rollback cả lệnh.
+                                throw new ToolException("Revit made " + Count(created.Count) + " mirrored copies instead of flipping the elements in place "
+                                    + "(keep_original=false). The whole command was rolled back; nothing was changed. To get mirrored copies, call again "
+                                    + "with keep_original=true.");
+                            }
+
+                            return created;
+                        });
 
                         List<long> resultIds = keep ? outcome.Value.ToList() : ids;
                         List<ElementSummary> after = context.Backend.SummarizeElements(resultIds).Where(s => s != null).Select(s => s!).ToList();
@@ -282,6 +298,13 @@ namespace AIchatREVIT.Tools.Core
             along = affected.Count - ids.Count;
             return affected;
         }
+
+        /// <summary>
+        /// Phần tử phải kiểm workshared khi xoay / lật tại chỗ: phần tử bị đổi (kể cả phần tử đi theo) cộng tường / sàn chủ của
+        /// phần tử gắn chủ được chọn riêng (xoay một cửa thì Revit sửa lỗ cắt trên tường chủ). Tường chủ không đếm vào số phần tử.
+        /// </summary>
+        private static List<long> WithHosts(ToolContext context, List<long> ids, List<long> affected) =>
+            affected.Concat(context.Backend.Nc1HostsOf(ids)).Distinct().ToList();
 
         private static string AlongText(int along, string verb) =>
             along > 0 ? " Revit " + verb + " theo " + Count(along) + " phần tử gắn với chúng (vd cửa trên tường)." : string.Empty;

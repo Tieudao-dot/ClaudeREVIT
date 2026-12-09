@@ -109,8 +109,20 @@ namespace AIchatREVIT.Tools.Core
 
                         var intent = new WriteIntent(CreateRooms, requests.Count, false,
                             "Tạo " + DrawTools.Count(requests.Count) + " phòng trên tầng " + level.Name + ".");
-                        WriteOutcome<List<Nc1CreatedRoom>> outcome = context.Write(intent, writer =>
-                            requests.Select((r, i) => writer.Nc1CreateRoom(level.Id, r.Point, r.Name, r.Number, i)).ToList());
+                        WriteOutcome<List<Nc1CreatedRoom>> outcome = context.Write(intent, writer => requests.Select((r, i) =>
+                        {
+                            Nc1CreatedRoom created = writer.Nc1CreateRoom(level.Id, r.Point, r.Name, r.Number, i);
+
+                            // Điểm Đ7 giữ ở cả lớp lệnh (không chỉ dựa vào lớp Revit): phòng diện tích 0 là vùng hở, rollback cả lệnh.
+                            if (created.Area <= 0)
+                            {
+                                throw new ToolException(Args.Path("rooms", i) + ".point " + PointText(r.PointMm) + " is not inside an area fully enclosed by "
+                                    + "room-bounding walls (Revit made a room with area 0 there). The whole command was rolled back; nothing was changed. Close "
+                                    + "the gaps between the walls around that area, or pick a point inside a closed area.");
+                            }
+
+                            return created;
+                        }).ToList());
 
                         JsonValue rooms = JsonValue.NewArray();
                         double totalArea = 0;

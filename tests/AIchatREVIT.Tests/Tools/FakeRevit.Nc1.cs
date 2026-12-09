@@ -18,7 +18,8 @@ namespace AIchatREVIT.Tests.Tools
     /// </para>
     /// <para>
     /// Cờ cho test (đặt trong <see cref="FakeElement.Extra"/> trước khi gọi lệnh): <c>nc1.curved</c> (tường / trục cong),
-    /// <c>nc1.stacked</c> (tường xếp chồng), <c>nc1.viewSpecific</c> (ghi chú của một view), <c>nc1.cannotMirror</c>.
+    /// <c>nc1.stacked</c> (tường xếp chồng), <c>nc1.viewSpecific</c> (ghi chú của một view), <c>nc1.cannotMirror</c>,
+    /// <c>nc1.mirrorCopiesAnyway</c> (lật tại chỗ mà Revit lại tạo bản sao; bước test N1).
     /// </para>
     /// </summary>
     internal sealed partial class FakeRevit
@@ -98,6 +99,19 @@ namespace AIchatREVIT.Tests.Tools
             return host;
         }
 
+        public IReadOnlyList<long> Nc1HostsOf(IReadOnlyList<long> ids)
+        {
+            Touch("Nc1HostsOf");
+            var given = new HashSet<long>(ids);
+            return ids.Select(Find)
+                .Where(e => e != null && e.HostId.HasValue && !given.Contains(e.HostId.Value))
+                .Select(e => Find(e!.HostId!.Value))
+                .Where(h => h != null && (h.Category == "Walls" || h.Category == "Floors" || h.Category == "Roofs" || h.Category == "Ceilings"))
+                .Select(h => h!.Id)
+                .Distinct()
+                .ToList();
+        }
+
         public void Nc1Rotate(IReadOnlyList<long> ids, XY center, double angle)
         {
             WriteOp();
@@ -118,7 +132,10 @@ namespace AIchatREVIT.Tests.Tools
         {
             WriteOp();
             List<FakeElement> sources = Nc1WithHosted(ids);
-            if (!keepOriginal)
+
+            // Cờ thử của bước test N1: Revit "lật tại chỗ" mà lại tạo bản sao (giữ bản gốc) — lớp lệnh phải rollback.
+            bool copiesAnyway = sources.Any(e => Nc1Flag(e, "nc1.mirrorCopiesAnyway"));
+            if (!keepOriginal && !copiesAnyway)
             {
                 foreach (FakeElement element in sources)
                 {
@@ -202,6 +219,12 @@ namespace AIchatREVIT.Tests.Tools
             };
         }
 
+        /// <summary>
+        /// Bước test N1: true thì Revit giả tạo phòng ở vùng hở với diện tích 0 (không ném lỗi), như <c>NewRoom</c> của Revit thật có
+        /// thể làm; lớp lệnh phải tự bắt và rollback.
+        /// </summary>
+        public bool Nc1SilentOpenRooms { get; set; }
+
         public Nc1CreatedRoom Nc1CreateRoom(long levelId, XY point, string? name, string? number, int index)
         {
             WriteOp();
@@ -213,6 +236,11 @@ namespace AIchatREVIT.Tests.Tools
             }
 
             List<XY>? region = Nc1EnclosedRegion(level.Id, point);
+            if (region == null && Nc1SilentOpenRooms)
+            {
+                region = new List<XY>(); // như Revit thật: tạo phòng "không kín" diện tích 0 mà không báo lỗi
+            }
+
             if (region == null)
             {
                 throw new ToolException(where + " is not inside an area fully enclosed by room-bounding walls (Revit would make a room with area 0 there). "

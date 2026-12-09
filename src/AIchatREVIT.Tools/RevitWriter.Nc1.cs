@@ -52,7 +52,19 @@ namespace AIchatREVIT.Tools
             }
 
             _doc.Regenerate();
-            return keepOriginal ? (created ?? new List<ElementId>()).Select(RevitCompat.IdValue).ToList() : new List<long>();
+            if (!keepOriginal)
+            {
+                // Lật tại chỗ phải giữ nguyên các phần tử gốc (cùng id). Revit thay bằng phần tử mới thì không còn là "lật", mà là
+                // xoá rồi tạo: rollback cả lệnh (bước test N1). Bản sao ngoài ý (danh sách trả về khác rỗng) lớp lệnh tự bắt.
+                List<long> gone = ids.Where(id => _doc.GetElement(RevitCompat.ToId(id)) == null).ToList();
+                if (gone.Count > 0)
+                {
+                    throw new ToolException("Revit replaced elements " + string.Join(", ", gone.Take(20).Select(RevitBackend.Id)) + " with new ones instead of "
+                        + "flipping them. The whole command was rolled back; nothing was changed. Use keep_original=true to make mirrored copies instead.");
+                }
+            }
+
+            return (created ?? new List<ElementId>()).Select(RevitCompat.IdValue).ToList();
         }
 
         public Nc1CreatedOpening Nc1CreateOpening(Nc1OpeningRequest request)
