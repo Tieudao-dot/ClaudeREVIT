@@ -39,6 +39,15 @@ Revit
 - `Addin` và `Tools` tham chiếu Revit API nên build riêng cho từng đời.
 - Mỗi đời một bản add-in trong `out/Revit<đời>/`; bộ cài (giai đoạn 6) chép đúng bản vào từng đời Revit trên máy.
 
+## Bộ cài
+
+Một file `AIchatREVIT-Setup-<phiên bản>.exe` (Inno Setup 6, script ở `installer/`), làm ở giai đoạn 6. Cài theo từng
+người dùng, không cần quyền admin, không ghi HKLM hay Program Files. Dò Revit 2024–2027 trên máy, tích sẵn đời tìm
+thấy (đời đã có AIchatREVIT luôn được cập nhật cùng), chép nguyên `out/Revit<đời>/` vào
+`%AppData%\Autodesk\Revit\Addins\<đời>\`. Kiểm Claude Code và chỉ đường cài
+bằng trình cài chính thức của Anthropic (không đóng gói, không tự tải). Gỡ cài đặt chỉ xoá file đã chép. Chưa ký số.
+Chi tiết: `docs/ban-giao/gd6.md`; kết quả test giai đoạn 6: `docs/ban-giao/gd6-test.md`.
+
 ## Kiểm tra
 
 1. Test tự động (`tests/AIchatREVIT.Tests`): phần không dính Revit; trên Windows chạy trên cả net48, net8.0, net10.0.
@@ -64,6 +73,6 @@ Revit
 | 3 | MCP server nhúng và 13 lệnh | Đã làm (`rvt/gd3-mcp`, xem `docs/ban-giao/gd3.md`; 13 lệnh đủ; CI Windows xanh cả ba nền, 549/549 mỗi nền, lần chạy `48216333018`); đã test và sửa (`rvt/gd3-test`, xem `docs/ban-giao/gd3-test.md`; tìm 16 lỗi, sửa 9: xoá đếm cả phần tử Revit xoá kèm, không sửa thông số của loại, cao độ theo `ProjectElevation`, Claude Code chờ lâu hơn add-in, câu trả lời lỗi không bị mất trên Windows; CI Windows xanh cả ba nền, 620/620 mỗi nền, lần chạy `48237172548`); chưa chạy trên Revit thật và với Claude Code thật; chờ chủ dự án thử tay (`docs/checklist-gd3.md`, thêm bước 10–13) |
 | 4 | An toàn và hoàn tác | Đã làm (`rvt/gd4-an-toan`, xem `docs/ban-giao/gd4.md`): hỏi lại khi xoá hoặc đổi hơn 50 phần tử, từ chối ghi có lý do (workshared, chỉ đọc, family editor, chế độ sửa), nhật ký lệnh, màn hình lần chạy đầu, MCP tự dựng lại; đã test và sửa (`rvt/gd4-test`, xem `docs/ban-giao/gd4-test.md`; tìm 10 lỗi, sửa 10: bộ che chữ nhạy cảm treo với tham số dài (cả mẫu email chỉ chậm trên net48), hai Revit ghi nhật ký mất dòng, xoay file xoá nhầm file mới, nhật ký lộ tên tài khoản Windows, file cài đặt sửa tay được coi là đã đồng ý, `create_level` không đếm mặt bằng, lệnh khai sai cờ lách được cổng; CI Windows xanh cả ba nền, 754/754 mỗi nền, lần chạy `48253614891`); chưa chạy trên Revit thật; chờ chủ dự án thử tay (`docs/checklist-gd4.md`, thêm bước 2.5, 9.5, 9.6, 10.4) |
 | 5 | Skill vẽ | Đã làm (`rvt/gd5-skill-ve`, xem `docs/ban-giao/gd5.md`): mục Skill vẽ trong khung chat, ba nhãn, tạo / thêm / sửa / xuất, gợi ý `/`, mở bằng Markdown / Word / PDF, hai skill mẫu, lệnh MCP `list_skills` / `read_skill`; CI Windows xanh 749/749 mỗi nền, lần chạy `48246703547`; PDF tạo được, đủ dấu tiếng Việt trên máy CI cả ba nền; đã test và sửa (`rvt/gd5-test`, xem `docs/ban-giao/gd5-test.md`; tìm 16 lỗi, sửa 15: Notepad gọi bằng đường dẫn đầy đủ, không đi theo symlink / junction, xuất thư mục hỏi trước khi ghi đè, bảng mã, gói Admin dùng SHA-256; CI Windows xanh 843/843 (net48 841/841), lần chạy `48253318487`); chưa thử trên Revit thật và với Claude Code thật; chờ chủ dự án thử tay (`docs/checklist-gd5.md`, thêm bước 12) |
-| 6 | Bộ cài một file | Chưa bắt đầu |
+| 6 | Bộ cài một file | Đã làm (`rvt/gd6-bo-cai`, luồng bộ cài chạy song song, xem `docs/ban-giao/gd6.md`); test giai đoạn 6 xong (`rvt/gd6-test`, `docs/ban-giao/gd6-test.md`, CI xanh); chờ chủ dự án thử tay (`docs/checklist-gd6.md`) |
 | 7 | Kiểm thử nghiệm thu | Chưa bắt đầu |
 | — | Test tổng thể và sửa một lượt | Chưa bắt đầu |

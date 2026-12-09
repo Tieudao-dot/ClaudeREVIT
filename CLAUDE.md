@@ -35,7 +35,9 @@ src/AIchatREVIT.Tools.Core/ lõi 13 lệnh: schema, kiểm tham số, hình họ
 src/AIchatREVIT.Tools/      phần gọi Revit API của 13 lệnh (build theo đời Revit)
 src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
-installer/                  script Inno Setup
+installer/                  bộ cài Inno Setup (AIchatREVIT.iss, chữ tiếng Việt Vietnamese.isl, trang hướng dẫn
+                            HuongDan.txt, check-package.ps1 kiểm file cấm); CI thử cài thật bằng
+                            tests/AIchatREVIT.InstallerTest/test-installer.ps1
 tests/                      kiểm thử phần không phụ thuộc Revit (AIchatREVIT.Tests), claude.exe giả cho test
                             (AIchatREVIT.FakeClaude), chương trình thăm dò cổng
 .github/workflows/          CI trên Windows
@@ -629,6 +631,10 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   nhật dấu vân tay trong test khi tăng bản); thử lách ở `tests/AIchatREVIT.Tests/Tools/Gd4AttackTests.cs` và
   `tests/AIchatREVIT.Tests/Mcp/McpRecoveryAttackTests.cs`.
 - `build.ps1` (Windows): kiểm file cấm, build bốn đời, chạy test, kiểm `out/`. Giai đoạn 6 thêm bước gọi `ISCC.exe`.
+- Bộ cài: `./build.ps1` (bước 5) chạy `installer/check-package.ps1` rồi, nếu có Inno Setup 6 (`ISCC.exe`), đóng gói
+  `out/installer/AIchatREVIT-Setup-<phiên bản>.exe`; số phiên bản chỉ ghi ở `<Version>` của `Directory.Build.props`. Không
+  có ISCC (Linux, Mac) thì bỏ qua bước này; `-RequireInstaller` (CI) thì báo lỗi. Cài theo từng người dùng, không cần
+  admin; `/REVIT=2024,2025` chọn đời khi cài im lặng. Chi tiết, cách thử cài: `docs/ban-giao/gd6.md`.
 - CI: `.github/workflows/ci.yml`, tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`). File có
   khai báo chạy tay (`workflow_dispatch`), nhưng theo tài liệu GitHub ("Manually running a workflow", đọc 09/12/2026)
   nút chạy tay chỉ dùng được khi file workflow nằm trên nhánh mặc định; nhánh mặc định hiện là `rvt/quy-tac-lam-viec`,

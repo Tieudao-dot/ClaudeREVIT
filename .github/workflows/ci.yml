@@ -1,4 +1,5 @@
-# CI của AIchatREVIT: build add-in cho Revit 2024-2027 (ba nền), chạy test, lưu bản build để tải về.
+# CI của AIchatREVIT: build add-in cho Revit 2024-2027 (ba nền), chạy test, đóng gói bộ cài một file (giai đoạn 6),
+# thử cài / cài đè / gỡ / cài lại bộ cài thật, lưu bản build và file cài để tải về.
 # Không có chế độ phát hành. Repo riêng tư nên số phút CI có hạn: một job, chỉ chạy khi đẩy nhánh rvt/*
 # (bỏ qua lần đẩy chỉ sửa tài liệu) hoặc khi bấm chạy tay; lần đẩy mới huỷ lần chạy cũ cùng nhánh.
 name: CI
@@ -23,7 +24,7 @@ jobs:
   build:
     name: Build và test (Windows)
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
       DOTNET_NOLOGO: '1'
@@ -48,9 +49,22 @@ jobs:
           restore-keys: |
             nuget-${{ runner.os }}-
 
-      - name: Build bốn đời Revit và chạy test
+      # Ảnh windows-latest có sẵn Inno Setup 6 (danh sách phần mềm của ảnh, 29/11/2026: InnoSetup 6.7.1). Thiếu thì cài
+      # đúng bản đó bằng Chocolatey (có sẵn trên ảnh) để kết quả không đổi theo ngày.
+      - name: Kiểm Inno Setup 6
         shell: pwsh
-        run: ./build.ps1 -Configuration Release
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --version=6.7.1 -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "choco install innosetup failed ($LASTEXITCODE)" }
+          }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found at $iscc" }
+          Write-Host "ISCC: $iscc, version $((Get-Item $iscc).VersionInfo.ProductVersion)"
+
+      - name: Build bốn đời Revit, chạy test, đóng gói bộ cài
+        shell: pwsh
+        run: ./build.ps1 -Configuration Release -RequireInstaller
 
       # Script tạo rồi xoá một tài khoản Windows tạm; nó chỉ chạy trên máy CI của GitHub và khi có cờ -CreateTemporaryUser.
       - name: Thử mở cổng 127.0.0.1 bằng tài khoản thường (câu hỏi kỹ thuật a)
@@ -58,6 +72,22 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: ./tests/AIchatREVIT.LoopbackProbe/run-as-standard-user.ps1 -Configuration Release -OutDir out/_kiem-tra/loopback -CreateTemporaryUser
+
+      # Script chỉ chạy trên máy CI của GitHub và khi có cờ -RunOnGitHubRunner: nó cài thật cho người dùng hiện tại, tạo
+      # tạm một Revit giả trong Program Files và (với -StandardUser) một tài khoản Windows thường, rồi xoá đúng những gì đã tạo.
+      - name: Thử cài, cài đè, gỡ, cài lại bộ cài (kể cả bằng tài khoản thường)
+        if: success()
+        shell: pwsh
+        run: ./tests/AIchatREVIT.InstallerTest/test-installer.ps1 -Setup 'out/installer/AIchatREVIT-Setup-*.exe' -OutDir out/_kiem-tra/installer -RunOnGitHubRunner -StandardUser
+
+      - name: Lưu file cài để tải về
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIchatREVIT-Setup-${{ github.sha }}
+          path: out/installer/*.exe
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Lưu bản build để tải về
         if: always()

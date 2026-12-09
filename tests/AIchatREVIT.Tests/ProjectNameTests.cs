@@ -60,6 +60,8 @@ namespace AIchatREVIT.Tests
             ("docs/checklist-gd1.md", "`" + OldName + "`", "bước 0: gỡ thư mục dll của bản thử tên cũ"),
             ("docs/checklist-gd2.md", "`" + OldName + ".addin`", "bước 0: gỡ file .addin của bản thử tên cũ trước khi chép bản mới (hai file cùng AddInId thì Revit báo trùng)"),
             ("docs/checklist-gd2.md", "`" + OldName + "`", "bước 0: gỡ thư mục dll của bản thử tên cũ"),
+            ("installer/AIchatREVIT.iss", OldName + ".addin", "giai đoạn 6: bộ cài xoá file .addin của bản thử tên cũ nếu file đó có AddInId của add-in này (cạnh bản mới thì Revit báo trùng)"),
+            ("tests/AIchatREVIT.InstallerTest/test-installer.ps1", OldName + ".addin", "giai đoạn 6: CI thử việc bộ cài xoá file .addin tên cũ của add-in này và giữ file .addin tên cũ của add-in khác"),
         };
 
         private static readonly string[] SkippedDirectories = { ".git", "bin", "obj", "out", ".vs", ".idea", "TestResults", "node_modules", ".nuget" };
