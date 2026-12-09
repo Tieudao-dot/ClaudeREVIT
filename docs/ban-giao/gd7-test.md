@@ -189,5 +189,5 @@ Bước này không thêm con số nào khách gặp. Giờ trong thông báo ch
 
 ## Thời gian
 
-Khoảng 30 phút thực tế (09:55 → 10:25 UTC, 09/12/2026). Tốn nhất: cấy 18 lỗi (mỗi lượt build lại và chạy test, khoảng 10
+Khoảng 20 phút thực tế (09:55 → 10:15 UTC, 09/12/2026). Tốn nhất: cấy 18 lỗi (mỗi lượt build lại và chạy test, khoảng 10
 phút cộng dồn) và một lượt CI (khoảng 6 phút). Không xem được số token chính xác.
