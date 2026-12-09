@@ -15,11 +15,15 @@ thật trên máy Windows của GitHub (CI, xem mục "CI").
 - [x] Build bốn đời trên máy cloud, chạy toàn bộ test, kiểm biên dịch ba nền; chạy `build.ps1` trên Linux (bỏ qua bước
   ISCC đúng như thiết kế); làm hỏng mã 5 chỗ để xem test bắt.
 - [x] Đẩy commit mã `938bf82`, chờ CI.
-- [ ] (điền ở mục CI) Kết quả CI, lượt sửa nếu có.
+- [x] CI: lần đầu đỏ ở đúng một bước (cài bằng tài khoản thường); sửa 2 lượt trong script thử cài, lần chạy
+  `48214249929` trên `afb15aa` xanh cả 10 bước. Bộ cài không phải sửa.
 - [x] Viết bàn giao, checklist `docs/checklist-gd6.md`, thêm đoạn bộ cài vào README, tổng quan, CLAUDE.md.
 
 Bị ngắt thì: đọc mục "CI" để biết lần chạy cuối, `git log origin/rvt/gd6-bo-cai` để biết commit cuối; còn lượt sửa
-theo CI thì sửa tiếp (tối đa 3 lượt tính từ `938bf82`).
+theo CI thì sửa tiếp (tối đa 3 lượt tính từ `938bf82`; đã dùng 2).
+
+Commit của bước này: `938bf82` (mã), `9fe5d0a` (sửa script thử cài lượt 1, thêm tài liệu), `afb15aa` (sửa script thử
+cài lượt 2, commit mã cuối), rồi commit bàn giao này.
 
 ## Đã làm gì
 
@@ -162,7 +166,7 @@ Bằng tay: `docs/checklist-gd6.md`.
 Cố ý làm hỏng 5 chỗ, test bắt cả 5: `PrivilegesRequired=admin`; thêm dòng `[Files]` có tên dll; thêm `[UninstallDelete]`;
 bỏ mẫu `claude.exe` khỏi `check-package.ps1`; đổi một đời trong `[Code]`.
 
-## Kết quả build và test (máy cloud, commit mã `938bf82`)
+## Kết quả build và test (máy cloud, commit mã `938bf82`; `afb15aa` chạy lại test: 443/443)
 
 - `dotnet build src/AIchatREVIT.Addin -c Release -p:RevitVersion=<đời>` cho 2024, 2025, 2026, 2027: **0 cảnh báo, 0 lỗi**
   cả bốn. Thư mục add-in mỗi đời vẫn 7 dll `AIchatREVIT.*` (+ pdb; 2025–2027 thêm `AIchatREVIT.Addin.deps.json`).
@@ -174,7 +178,29 @@ bỏ mẫu `claude.exe` khỏi `check-package.ps1`; đổi một đời trong `[
 
 ## CI
 
-(điền sau khi CI chạy xong)
+Đọc bằng `gh api` (job ubuntu không có; CI chỉ có một job `windows-latest`).
+
+| Lần chạy | Commit | Kết quả | Ghi chú |
+| --- | --- | --- | --- |
+| `48211632895` | `938bf82` | đỏ ở bước 8 | Bước 1–7, 9, 10 xanh: có sẵn Inno Setup, build bốn đời, test ba nền, ISCC dịch xong, hai artifact. Bước 8 kịch bản 0–7 đạt cả; kịch bản 8 (tài khoản thường) Setup trả mã 1 |
+| `48212721287` | `9fe5d0a` | đỏ ở bước 8 | Lượt sửa 1: cho tài khoản thử TEMP riêng. Log Setup cho thấy tạo được thư mục tạm, rồi `Failed to expand shell folder constant "userappdata"` (`SHGetFolderPath` lỗi 0x80070005): tiến trình con vẫn mang `USERPROFILE` của tài khoản runner |
+| `48214249929` | `afb15aa` | **xanh cả 10 bước** | Lượt sửa 2: tạo hồ sơ tài khoản thử trước bằng một lần chạy `cmd`, đặt `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `TEMP`, `TMP` của tài khoản đó cho riêng tiến trình con |
+
+Lần chạy xanh `48214249929`:
+
+- Build bốn đời 0 cảnh báo, 0 lỗi; test net48, net8.0, net10.0 đều **443/443**; `check-package: OK, 63 files in 4
+  Revit version folders`; ISCC dịch ra `AIchatREVIT-Setup-0.0.1.exe` (2,1 MB).
+- Bước thử cài: kịch bản 0–8 đạt hết, `RESULT: all checks passed`. Kịch bản 8: tài khoản thường mới tạo (không thuộc
+  nhóm Administrators) cài `/REVIT=2025` mã 0, 16 file đúng từng byte, trình gỡ nằm trong
+  `%LocalAppData%\Programs\AIchatREVIT` của tài khoản đó, không có gì trong HKLM hay Program Files; gỡ mã 0, sạch.
+- Artifact: `AIchatREVIT-Setup-afb15aaa644a5e5a415c0c76f5d8bb3110114e5f` (file cài) và
+  `AIchatREVIT-addin-afb15aaa644a5e5a415c0c76f5d8bb3110114e5f` (bản build kèm `_kiem-tra/`), giữ 14 ngày.
+- Bước "Kiểm Inno Setup 6" in `version 0.0.0.0` vì `ISCC.exe` không ghi số phiên bản trong file; phiên bản thật 6.7.1
+  thấy ở log Setup (`Inno Setup version 6.7.1`), không phải cài qua choco. Chỉ là dòng in, không sửa để khỏi tốn thêm
+  một lượt CI.
+- Sửa của hai lượt chỉ nằm ở `tests/AIchatREVIT.InstallerTest/test-installer.ps1` (cách CI chạy Setup dưới tài khoản
+  khác); `installer/` và `build.ps1` không đổi so với `938bf82`. Khách bấm đúp file cài từ Explorer thì đã có môi
+  trường của chính mình, không gặp lỗi này.
 
 ## Chỗ dựa vào trí nhớ hoặc chưa tra được
 
@@ -275,4 +301,6 @@ secret); (4) sửa test `Script_IsNotSigned_UntilTheOwnerHasACertificate`. Khôn
 
 ## Thời gian
 
-(điền khi xong)
+Khoảng 01:55 → 02:45 UTC 09/12/2026 (giờ bắt đầu ước theo giờ tạo file trên máy cloud), tính cả ba lần CI (mỗi lần
+khoảng 5–7 phút). Tốn nhất: tra tài liệu Inno Setup 6.7.1 và viết, dịch `Vietnamese.isl`; rồi tới script thử cài trên
+CI và hai lượt sửa phần tài khoản thường. Không thấy số token chính xác.
