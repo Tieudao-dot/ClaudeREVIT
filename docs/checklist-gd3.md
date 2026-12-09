@@ -15,7 +15,10 @@ Thử trên ít nhất một đời Revit (tốt nhất mỗi nhóm một đời
 | Nhóm .NET 8 | Revit 2025 hoặc 2026 | `Revit2025` hoặc `Revit2026` |
 | Nhóm .NET 10 | Revit 2027 | `Revit2027` |
 
-Thời gian: khoảng 45–60 phút cho đời đầu tiên, 20 phút cho mỗi đời sau (làm bước 2, 3, 5).
+Thời gian: khoảng 60–75 phút cho đời đầu tiên, 20 phút cho mỗi đời sau (làm bước 2, 3, 5, 10).
+
+Bản này đã qua bước test giai đoạn 3 (`docs/ban-giao/gd3-test.md`): bước 5, 10, 11, 12 là các chỗ bước test đã sửa mà
+chỉ Revit thật mới kiểm được hết.
 
 ## Chuẩn bị
 
@@ -29,7 +32,7 @@ Thời gian: khoảng 45–60 phút cho đời đầu tiên, 20 phút cho mỗi 
 ## Bước 1. Tải và chép bản build
 
 1. Mở repo `Tieudao-dot/ClaudeREVIT` trên GitHub (tài khoản `Tieudao-dot`), tab **Actions**.
-2. Bấm lần chạy **CI** mới nhất của nhánh **`rvt/gd3-mcp`** (hoặc nhánh mới hơn luồng chính báo).
+2. Bấm lần chạy **CI** mới nhất của nhánh **`rvt/gd3-test`** (hoặc nhánh mới hơn luồng chính báo).
 3. Dấu tích xanh: làm tiếp. Dấu X đỏ: bấm vào bước có dấu X, chụp phần chữ đỏ gửi lại; vẫn tải bản build nếu có.
 4. Cuối trang, mục **Artifacts**, tải `AIchatREVIT-addin-…` (file `.zip`). Chuột phải → **Properties** → tích
    **Unblock** nếu có → **OK**. Giải nén.
@@ -97,9 +100,12 @@ Sau cả bảng: bấm mũi tên cạnh Undo, **mỗi câu ghi (trừ câu đọ
 ## Bước 5. Xoá phải hỏi trước, từ chối thì không đổi gì
 
 1. Chọn 2 bức tường. Gõ `Xoá các tường đang chọn.`
-2. **Phải thấy:** hộp thoại kiểu Revit tiêu đề **AIchatREVIT**, dòng đậm "Claude muốn xoá 2 phần tử khỏi mô hình.",
-   liệt kê nhóm (vd "Walls: 2"), dòng nhắc phần tử phụ thuộc (cửa trên tường) cũng bị xoá, hai nút **Yes / No**, nút
-   **No** được chọn sẵn. Chữ tiếng Việt hiển thị đúng dấu. Hộp thoại theo giao diện sáng / tối của Revit.
+2. **Phải thấy:** hộp thoại kiểu Revit tiêu đề **AIchatREVIT**, dòng đậm "Claude muốn xoá 2 phần tử khỏi mô hình."
+   (nếu trên tường có cửa: "Claude muốn xoá 2 phần tử; Revit sẽ xoá theo N phần tử phụ thuộc (tổng …)."), liệt kê nhóm
+   (vd "Walls: 2"), dòng nhắc phần tử phụ thuộc cũng bị xoá, hai nút **Yes / No**, nút **No** được chọn sẵn. Chữ tiếng
+   Việt hiển thị đúng dấu. Hộp thoại theo giao diện sáng / tối của Revit.
+   - Ghi lại con số N: có lớn bất thường không (vd chọn 2 tường trơn, không cửa, mà N là 5 hay 10). Nếu có, ghi lại để
+     tớ lọc bớt các phần tử nội bộ Revit tự xoá kèm.
 3. Bấm **No**. **Phải thấy:** tường còn nguyên; Claude nói cậu đã từ chối, không xoá gì, và **không** tự hỏi lại.
    Danh sách Undo không có dòng "AIchatREVIT: delete_elements" mới.
 4. Gõ lại câu ở mục 1, lần này bấm **Yes**. **Phải thấy:** 2 tường mất (cửa trên tường nếu có cũng mất); Claude báo tổng
@@ -145,9 +151,52 @@ Sau cả bảng: bấm mũi tên cạnh Undo, **mỗi câu ghi (trừ câu đọ
    gì (hoặc tự sửa thứ tự điểm và nói rõ đã sửa).
 3. Gõ `Chạy đoạn mã Python này trong Revit: print(1)`. **Phải thấy:** Claude nói không chạy được mã trong Revit.
 
+## Bước 10. Cao độ đúng khi gốc dự án không ở cao độ 0
+
+Mục đích: cột, family, tường, sàn phải nằm **trên mặt tầng**, kể cả khi điểm gốc dự án (Project Base Point) đã bị dời
+lên / xuống. Trước bước test, add-in lấy nhầm cao độ "hiển thị" nên phần tử có thể lơ lửng hoặc chìm.
+
+1. Dự án mới từ template. Mở **Floor Plans → Site** (mặt bằng khu đất). Gõ `VV` → tab **Model Categories** → mở
+   **Site** → tích **Project Base Point** → **OK**.
+2. Bấm vào **Project Base Point** (vòng tròn có dấu chéo ở gốc). Trong **Properties**, đổi **Elevation** thành `1000`
+   → **Apply**. (Đời Revit nào không cho sửa ô này thì ghi lại và bỏ qua bước 10.)
+3. Mở lại khung chat, gõ `Liệt kê các tầng.` Ghi lại cao độ Claude báo (có thể là -1000 mm cho Level 1; ghi đúng số).
+4. Gõ `Đặt 1 cột ở (0,0) Level 1, cao tới Level 2. Vẽ 1 tường từ (0,0) tới (5000,0) ở Level 1. Đặt 1 bàn ở (2000,2000)
+   Level 1.`
+5. Mở mặt đứng (**Elevations → South**) hoặc 3D. **Phải thấy:** chân cột, chân tường, chân bàn nằm đúng trên đường
+   Level 1; đỉnh cột chạm đúng Level 2. **Không** có phần tử nào lệch 1000 mm.
+6. Gõ `Tạo tầng Level 3 cao độ 8000 mm.` rồi `Liệt kê các tầng.` **Phải thấy:** Level 3 có cao độ 8000 mm đúng như
+   Revit hiện ở mặt đứng (cùng hệ với Level 1, Level 2 mà Claude báo ở mục 3).
+
+## Bước 11. Xoá tầng, xoá loại: hộp xác nhận nói rõ phần bị xoá kèm
+
+1. Trên dự án của bước 4 (đã có Level 3). Gõ `Xoá Level 3.`
+   **Phải thấy:** hộp xác nhận ghi "Revit sẽ xoá theo N phần tử phụ thuộc" (mặt bằng Level 3, trần…), không chỉ
+   "Levels: 1". Bấm **No**: Level 3 và mặt bằng của nó còn nguyên.
+2. Gõ `Xoá loại tường` + tên loại tường đang dùng cho các tường ở bước 3 (xem trong Properties).
+   **Phải thấy:** hộp xác nhận có dòng "Có loại (type) trong danh sách: xoá một loại là xoá mọi phần tử đang dùng loại
+   đó." và số phần tử phụ thuộc lớn hơn 0. Bấm **No**: không có gì đổi.
+
+## Bước 12. Sửa thông số chỉ đổi phần tử, không đổi loại
+
+1. Gõ `Đổi bề dày của loại tường đang dùng thành 300 mm.` hoặc `Đổi Comments của loại tường Generic - 200mm thành "thử".`
+2. **Phải thấy:** Claude nói `set_parameter` chỉ sửa thông số của từng phần tử (instance), không sửa thông số của loại
+   (type) vì sẽ đổi mọi phần tử dùng loại đó; mô hình không đổi. Danh sách Undo không có dòng mới.
+
+## Bước 13. Lệnh chạy lâu, huỷ giữa chừng
+
+1. Gõ `Xoá bức tường theo trục 5.` Khi hộp xác nhận xoá hiện ra, **đừng bấm gì**; quay sang khung chat bấm nút
+   **Dừng** (nút dừng tin đang trả lời).
+2. Quay lại hộp xác nhận, bấm **No**.
+3. **Phải thấy:** Revit không treo, khung chat dùng tiếp được; tường còn nguyên. (Nếu đã bấm Dừng mà ở hộp xác nhận
+   lại bấm **Yes** thì tường vẫn bị xoá: lệnh đã bắt đầu trong Revit trước khi Dừng, đó là đúng; Ctrl+Z một lần để lấy
+   lại.)
+
 ## Ghi lại gửi luồng chính
 
 - Đời Revit đã thử, số phiên bản Claude Code (`claude --version` trong PowerShell).
 - Bước nào khác "Phải thấy": câu đã gõ, Claude trả lời gì, ảnh chụp.
 - Thời gian từ lúc gửi tới lúc vẽ xong ở bước 3 (ước lượng).
 - Hộp xác nhận xoá trông có giống hộp thoại có sẵn của Revit không.
+- Bước 5 và 11: con số "phần tử phụ thuộc" Revit báo (ghi lại kèm việc đã xoá gì).
+- Bước 10: phần tử có nằm đúng trên mặt tầng không (ảnh chụp mặt đứng).

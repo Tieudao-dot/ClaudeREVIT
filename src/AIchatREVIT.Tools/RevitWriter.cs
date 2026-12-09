@@ -26,6 +26,13 @@ namespace AIchatREVIT.Tools
         public CreatedLevel CreateLevel(double elevation, string? name, bool createPlanView)
         {
             Level level = Level.Create(_doc, elevation);
+
+            // list_levels báo Level.Elevation (theo "Elevation Base" của loại tầng); đặt lại đúng thước đo đó để tầng mới khớp số
+            // Claude đã đọc, kể cả khi Project Base Point / Survey Point không nằm ở cao độ gốc nội bộ.
+            if (level.Elevation != elevation)
+            {
+                level.Elevation = elevation;
+            }
             if (!string.IsNullOrEmpty(name))
             {
                 level.Name = name!;
@@ -60,7 +67,8 @@ namespace AIchatREVIT.Tools
         public CreatedWall CreateWall(WallRequest request)
         {
             Level level = GetLevel(request.LevelId);
-            Line line = Line.CreateBound(new XYZ(request.Start.X, request.Start.Y, level.Elevation), new XYZ(request.End.X, request.End.Y, level.Elevation));
+            double z = BaseZ(level);
+            Line line = Line.CreateBound(new XYZ(request.Start.X, request.Start.Y, z), new XYZ(request.End.X, request.End.Y, z));
             Wall wall = Wall.Create(_doc, line, RevitCompat.ToId(request.TypeId), level.Id, request.Height, request.BaseOffset, false, request.Structural);
             if (request.TopLevelId.HasValue)
             {
@@ -83,12 +91,13 @@ namespace AIchatREVIT.Tools
         {
             Level level = GetLevel(request.LevelId);
             var loop = new CurveLoop();
+            double z = BaseZ(level);
             IReadOnlyList<XY> points = request.Boundary;
             for (int i = 0; i < points.Count; i++)
             {
                 XY a = points[i];
                 XY b = points[(i + 1) % points.Count];
-                loop.Append(Line.CreateBound(new XYZ(a.X, a.Y, level.Elevation), new XYZ(b.X, b.Y, level.Elevation)));
+                loop.Append(Line.CreateBound(new XYZ(a.X, a.Y, z), new XYZ(b.X, b.Y, z)));
             }
 
             Floor floor = Floor.Create(_doc, new List<CurveLoop> { loop }, RevitCompat.ToId(request.TypeId), level.Id);
@@ -113,7 +122,7 @@ namespace AIchatREVIT.Tools
             Level baseLevel = GetLevel(request.BaseLevelId);
             Level topLevel = GetLevel(request.TopLevelId);
             StructuralType structural = RevitCompat.IsCategory(symbol.Category, BuiltInCategory.OST_StructuralColumns) ? StructuralType.Column : StructuralType.NonStructural;
-            var point = new XYZ(request.Point.X, request.Point.Y, baseLevel.Elevation);
+            var point = new XYZ(request.Point.X, request.Point.Y, BaseZ(baseLevel));
             FamilyInstance column = _doc.Create.NewFamilyInstance(point, symbol, baseLevel, structural);
 
             // Thứ tự đặt tham số để chiều cao không lúc nào âm / bằng 0 giữa chừng (Revit báo lỗi).
@@ -138,7 +147,7 @@ namespace AIchatREVIT.Tools
             Parameter? baseOffset = column.get_Parameter(BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM);
             if (top != null && topOffset != null && baseOffset != null && _doc.GetElement(top.AsElementId()) is Level actualTop)
             {
-                height = actualTop.Elevation + topOffset.AsDouble() - (baseLevel.Elevation + baseOffset.AsDouble());
+                height = BaseZ(actualTop) + topOffset.AsDouble() - (BaseZ(baseLevel) + baseOffset.AsDouble());
             }
 
             return new CreatedInstance { Id = RevitCompat.IdValue(column.Id), Location = LocationOf(column, request.Point), Height = height };
@@ -190,7 +199,7 @@ namespace AIchatREVIT.Tools
         {
             FamilySymbol symbol = GetSymbol(request.TypeId);
             Level level = GetLevel(request.LevelId);
-            var point = new XYZ(request.Point.X, request.Point.Y, level.Elevation);
+            var point = new XYZ(request.Point.X, request.Point.Y, BaseZ(level));
             FamilyInstance instance = _doc.Create.NewFamilyInstance(point, symbol, level, StructuralType.NonStructural);
             if (request.Offset != 0)
             {
@@ -210,6 +219,11 @@ namespace AIchatREVIT.Tools
         public string SetParameter(long elementId, string parameterName, ParameterSetting value)
         {
             Element element = RevitBackend.FindElement(_doc, elementId);
+            if (element is ElementType)
+            {
+                throw new ToolException("Element " + RevitBackend.Id(elementId) + " is a type; set_parameter only changes instance parameters. Nothing was changed.");
+            }
+
             Parameter? parameter = element.LookupParameter(parameterName);
             if (parameter == null || parameter.IsReadOnly)
             {
@@ -264,6 +278,12 @@ namespace AIchatREVIT.Tools
             ICollection<ElementId> deleted = _doc.Delete(ids.Select(RevitCompat.ToId).ToList());
             return deleted?.Count ?? 0;
         }
+
+        /// <summary>
+        /// Cao độ của tầng trong hệ toạ độ hình học của Revit (gốc nội bộ). <c>Level.Elevation</c> đo theo "Elevation Base" của
+        /// loại tầng (có thể là Survey Point), nên không dùng làm toạ độ Z của đường tường, biên sàn hay điểm đặt family.
+        /// </summary>
+        private static double BaseZ(Level level) => level.ProjectElevation;
 
         private Level GetLevel(long id) => _doc.GetElement(RevitCompat.ToId(id)) as Level
             ?? throw new ToolException("Level " + RevitBackend.Id(id) + " no longer exists. Call list_levels. Nothing was changed.");

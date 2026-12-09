@@ -60,6 +60,68 @@ namespace AIchatREVIT.Tests.Tools
         }
 
         [Fact]
+        public void TransactionTypes_AreNamedOnlyInRevitTransactions()
+        {
+            // Bắt cả cách lách mẫu "new Transaction(": tên đầy đủ (new Autodesk.Revit.DB.Transaction(...)), khai báo kiểu rồi
+            // "new(...)", bí danh using, SubTransaction, TransactionGroup. Thuộc tính [Transaction(TransactionMode...)] của lệnh
+            // ribbon không phải mở Transaction nên được bỏ qua.
+            var typeName = new Regex(@"(?<!\[)\b(?:Sub)?Transaction(?:Group)?\b");
+            List<string> places = Sources(AllProjects).Where(s => typeName.IsMatch(s.Code)).Select(s => Rel(s.Path)).ToList();
+            Assert.Equal(new[] { "src/AIchatREVIT.Tools/RevitTransactions.cs" }, places);
+        }
+
+        [Fact]
+        public void EveryTransaction_HasTheFailurePreprocessor_SetBeforeStart()
+        {
+            string code = Sources("AIchatREVIT.Tools").Single(s => s.Path.EndsWith("RevitTransactions.cs", StringComparison.Ordinal)).Code;
+            int preprocessor = code.IndexOf("options.SetFailuresPreprocessor(failures)", StringComparison.Ordinal);
+            int apply = code.IndexOf("transaction.SetFailureHandlingOptions(options)", StringComparison.Ordinal);
+            int start = code.IndexOf("transaction.Start()", StringComparison.Ordinal);
+            Assert.True(preprocessor > 0 && apply > preprocessor && start > apply, "IFailuresPreprocessor phải gắn trước Start()");
+            Assert.Contains("options.SetClearAfterRollback(true)", code);
+            Assert.Contains("FailureProcessingResult.ProceedWithRollBack", code);
+            Assert.Contains("DeleteWarning(", code);
+
+            // Lỗi giữa chừng: mọi nhánh catch đều rollback trước khi ném tiếp.
+            MatchCollection catches = Regex.Matches(code, @"catch \((?:ToolException|Exception ex)\)\s*\{\s*RollBack\(transaction\);");
+            Assert.Equal(2, catches.Count);
+        }
+
+        [Fact]
+        public void UnitConversionCalls_OnlyInTheConverter_AndBackendOnlyCreatedByTheHost()
+        {
+            var convert = new Regex(@"\bConvert(?:To|From)InternalUnits\b|\bUnitTypeId\.|\bDisplayUnitType\.");
+            Assert.Equal(new[] { "src/AIchatREVIT.Tools/RevitUnitConverter.cs" },
+                Sources(AllProjects).Where(s => convert.IsMatch(s.Code)).Select(s => Rel(s.Path)).ToList());
+
+            // RevitBackend gọi Revit API: chỉ McpHost tạo, và chỉ trong hàm chạy trên luồng chính (Execute → Drain).
+            Assert.Equal(new[] { "src/AIchatREVIT.Addin/McpHost.cs" },
+                Sources(AllProjects).Where(s => s.Code.Contains("new RevitBackend(")).Select(s => Rel(s.Path)).ToList());
+        }
+
+        [Fact]
+        public void Geometry_UsesProjectElevation_NotLevelElevation()
+        {
+            // Level.Elevation đo từ gốc cao độ của loại tầng (có thể là Survey Point); toạ độ hình học phải dùng
+            // ProjectElevation, nếu không phần tử bị đặt lệch cao độ khi gốc dự án khác gốc khảo sát.
+            string writer = Sources("AIchatREVIT.Tools").Single(s => s.Path.EndsWith("RevitWriter.cs", StringComparison.Ordinal)).Code;
+            Assert.DoesNotMatch(new Regex(@"new XYZ\([^;]*\.Elevation\b"), writer);
+            Assert.Contains("level.ProjectElevation", writer);
+        }
+
+        [Fact]
+        public void DeleteConfirmation_CountsWhatRevitDeletesAlong_AndSetParameterRefusesTypes()
+        {
+            // Hộp xác nhận xoá phải đếm phần tử Revit xoá kèm (cửa trên tường, mặt bằng của tầng, phần tử dùng loại…);
+            // Revit giả trong test không biết hết quan hệ này nên kiểm thêm ở đây rằng lớp Revit hỏi đúng API.
+            string backend = Sources("AIchatREVIT.Tools").Single(s => s.Path.EndsWith("RevitBackend.cs", StringComparison.Ordinal)).Code;
+            Assert.Contains("GetDependentElements(", backend);
+            Assert.Contains("IsType = element is ElementType", backend);
+            string writer = Sources("AIchatREVIT.Tools").Single(s => s.Path.EndsWith("RevitWriter.cs", StringComparison.Ordinal)).Code;
+            Assert.Contains("element is ElementType", writer);
+        }
+
+        [Fact]
         public void RevitTransactions_RunOnlyFromBackendRunWrite_AndToolsWriteOnlyThroughTheSafetyGate()
         {
             List<string> runners = Sources(AllProjects).Where(s => s.Code.Contains("RevitTransactions.Run")).Select(s => Rel(s.Path)).ToList();

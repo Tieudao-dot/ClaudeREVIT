@@ -29,8 +29,11 @@ namespace AIchatREVIT.Tools.Core
 
         IReadOnlyList<ElementInfo> GetSelection(int limit, out int total);
 
-        /// <summary>Mô tả các phần tử theo id; phần tử không có trong mô hình thì trả null ở vị trí đó.</summary>
-        IReadOnlyList<ElementInfo?> DescribeElements(IReadOnlyList<long> ids);
+        /// <summary>
+        /// Mô tả các phần tử theo id; phần tử không có trong mô hình thì trả null ở vị trí đó. <paramref name="withDependents"/>:
+        /// điền thêm <see cref="ElementInfo.DependentIds"/> (dùng trước khi xoá, để hộp xác nhận nói đúng số phần tử mất đi).
+        /// </summary>
+        IReadOnlyList<ElementInfo?> DescribeElements(IReadOnlyList<long> ids, bool withDependents = false);
 
         /// <summary>Tham số kiểu instance của phần tử. Không có phần tử / tham số thì ném <see cref="ToolException"/> kèm gợi ý.</summary>
         ParameterInfo DescribeParameter(long elementId, string parameterName);
@@ -208,6 +211,18 @@ namespace AIchatREVIT.Tools.Core
         public string Name { get; }
 
         public string? LevelName { get; set; }
+
+        /// <summary>
+        /// Phần tử là một loại (type: loại tường, loại cửa…), không phải phần tử đặt trong mô hình. Sửa thông số hay xoá một
+        /// loại ảnh hưởng mọi phần tử dùng loại đó.
+        /// </summary>
+        public bool IsType { get; set; }
+
+        /// <summary>
+        /// Các phần tử Revit sẽ xoá theo nếu xoá phần tử này (cửa trên tường, view của tầng, mọi phần tử của một loại…),
+        /// không kể chính nó. Chỉ có khi đọc để xoá (<see cref="IRevitBackend.DescribeElements"/>); rỗng nếu không biết.
+        /// </summary>
+        public IReadOnlyList<long> DependentIds { get; set; } = new long[0];
     }
 
     public enum ParameterKind

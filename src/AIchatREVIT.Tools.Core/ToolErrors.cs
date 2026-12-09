@@ -43,6 +43,10 @@ namespace AIchatREVIT.Tools.Core
 
         public const string Cancelled = "The request was cancelled before Revit started it; nothing was changed.";
 
+        public const string CancelledWhileRunning =
+            "The request was cancelled after Revit had already started the command, so it could not be stopped. Its outcome is unknown: "
+            + "read the model again (get_model_info, get_selection, list_levels) before trying again.";
+
         public static string StillRunning(TimeSpan waited) =>
             "Revit started the command but it has not finished after " + Seconds(waited) + " seconds (for example a confirmation dialog is "
             + "still waiting for the user). Its outcome is unknown: read the model again (get_model_info, get_selection, list_levels) before "

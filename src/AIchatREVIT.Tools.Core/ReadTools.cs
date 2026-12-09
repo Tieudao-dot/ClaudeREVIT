@@ -61,7 +61,7 @@ namespace AIchatREVIT.Tools.Core
                 .Required("kind", new StringSchema(
                     "What to list: wall, floor, column (architectural and structural), door, window, or family (other loadable families for place_family_instance).",
                     allowed: kinds))
-                .Optional("name_contains", new StringSchema("Only types whose \"Family: Type\" name contains this text (case-insensitive).", 1, 100))
+                .Optional("name_contains", new StringSchema("Only types whose \"Family: Type\" name contains this text (case-insensitive).", 1, ToolLimits.MaxFilterLength))
                 .Optional("limit", new NumberSchema("Maximum number of types to return.", 1, ToolLimits.MaxListItems, integer: true, defaultValue: ToolLimits.DefaultListItems));
 
             return new ToolSpec(

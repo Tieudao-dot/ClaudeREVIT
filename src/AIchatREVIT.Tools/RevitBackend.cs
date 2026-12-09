@@ -148,13 +148,31 @@ namespace AIchatREVIT.Tools
             return ids.Take(limit).Select(id => doc.GetElement(id)).Where(e => e != null).Select(e => Describe(doc, e)).ToList();
         }
 
-        public IReadOnlyList<ElementInfo?> DescribeElements(IReadOnlyList<long> ids)
+        public IReadOnlyList<ElementInfo?> DescribeElements(IReadOnlyList<long> ids, bool withDependents = false)
         {
             Document doc = Doc;
             return ids.Select(id =>
             {
                 Element? element = doc.GetElement(RevitCompat.ToId(id));
-                return element == null ? null : Describe(doc, element);
+                if (element == null)
+                {
+                    return null;
+                }
+
+                ElementInfo info = Describe(doc, element);
+                if (withDependents)
+                {
+                    // Element.GetDependentElements (Revit 2018.1+): các phần tử "sẽ bị xoá nếu xoá phần tử này".
+                    // Bỏ phần nội bộ của chính phần tử (sketch, mặt phẳng sketch, nét sketch, phần tử không có nhóm): người
+                    // dùng không thấy chúng như phần tử riêng, đếm vào chỉ làm con số trong hộp xác nhận khó hiểu.
+                    info.DependentIds = element.GetDependentElements(null)
+                        .Where(dependentId => IsUserVisibleDependent(doc.GetElement(dependentId)))
+                        .Select(RevitCompat.IdValue)
+                        .Where(dependent => dependent != id)
+                        .ToList();
+                }
+
+                return info;
             }).ToList();
         }
 
@@ -331,6 +349,16 @@ namespace AIchatREVIT.Tools
             }
         }
 
+        private static bool IsUserVisibleDependent(Element? dependent)
+        {
+            if (dependent == null || dependent.Category == null || dependent is Sketch || dependent is SketchPlane)
+            {
+                return false;
+            }
+
+            return dependent.Category.BuiltInCategory != BuiltInCategory.OST_SketchLines;
+        }
+
         private static ElementInfo Describe(Document doc, Element element)
         {
             string name;
@@ -354,6 +382,7 @@ namespace AIchatREVIT.Tools
             return new ElementInfo(RevitCompat.IdValue(element.Id), element.Category?.Name ?? "(no category)", name)
             {
                 LevelName = (doc.GetElement(element.LevelId) as Level)?.Name,
+                IsType = element is ElementType,
             };
         }
     }

@@ -32,11 +32,26 @@ namespace AIchatREVIT.Tools.Core
                     List<JsonValue> changes = args["changes"].Items.ToList();
                     return context =>
                     {
+                        // Không sửa thông số của loại (type): đổi một loại là đổi mọi phần tử dùng loại đó. Chặn cả khi Claude đưa
+                        // thẳng id của loại (không chỉ khi tên tham số là tham số loại của một phần tử).
+                        List<long> ids = changes.Select(c => c["element_id"].AsInt64 ?? 0).ToList();
+                        IReadOnlyList<ElementInfo?> elements = context.Backend.DescribeElements(ids);
+                        for (int i = 0; i < ids.Count; i++)
+                        {
+                            ElementInfo? element = i < elements.Count ? elements[i] : null;
+                            if (element != null && element.IsType)
+                            {
+                                throw new ToolException(Args.Path("changes", i) + ".element_id: " + ids[i].ToString(CultureInfo.InvariantCulture) + " is a type (\""
+                                    + element.Name + "\", " + element.Category + "), not an element placed in the model. set_parameter only changes instance "
+                                    + "parameters, because changing a type changes every element of that type. Nothing was changed.");
+                            }
+                        }
+
                         var planned = new List<PlannedChange>();
                         for (int i = 0; i < changes.Count; i++)
                         {
                             string path = Args.Path("changes", i);
-                            long id = changes[i]["element_id"].AsInt64 ?? 0;
+                            long id = ids[i];
                             string name = Args.Str(changes[i], "parameter")!;
                             ParameterInfo info = context.Backend.DescribeParameter(id, name);
                             if (info.IsReadOnly)
@@ -97,7 +112,7 @@ namespace AIchatREVIT.Tools.Core
 
                     return context =>
                     {
-                        IReadOnlyList<ElementInfo?> found = context.Backend.DescribeElements(ids);
+                        IReadOnlyList<ElementInfo?> found = context.Backend.DescribeElements(ids, withDependents: true);
                         List<long> missing = ids.Where((id, i) => i >= found.Count || found[i] == null).ToList();
                         if (missing.Count > 0)
                         {
@@ -107,24 +122,45 @@ namespace AIchatREVIT.Tools.Core
                         }
 
                         List<ElementInfo> elements = found.Select(e => e!).ToList();
-                        List<string> details = elements.GroupBy(e => e.Category, StringComparer.Ordinal)
-                            .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
-                            .Select(g => g.Key + ": " + g.Count().ToString(CultureInfo.InvariantCulture))
-                            .ToList();
-                        var intent = new WriteIntent(ToolNames.DeleteElements, ids.Count, true,
-                            "Claude muốn xoá " + DrawTools.Count(ids.Count) + " phần tử khỏi mô hình.", details);
+                        List<string> categories = CountByCategory(elements, " (type)");
+                        List<string> details = CountByCategory(elements, " (loại)");
+
+                        // Hộp xác nhận phải nói đúng số phần tử sẽ mất: xoá một tầng xoá cả tường, view trên tầng đó; xoá một loại xoá mọi
+                        // phần tử dùng loại đó. Revit cho biết trước danh sách phần tử phụ thuộc (không kể các id đã yêu cầu).
+                        var requested = new HashSet<long>(ids);
+                        int dependents = elements.SelectMany(e => e.DependentIds).Where(d => !requested.Contains(d)).Distinct().Count();
+                        string summary = "Claude muốn xoá " + DrawTools.Count(ids.Count) + " phần tử khỏi mô hình.";
+                        if (dependents > 0)
+                        {
+                            summary = "Claude muốn xoá " + DrawTools.Count(ids.Count) + " phần tử; Revit sẽ xoá theo " + DrawTools.Count(dependents)
+                                + " phần tử phụ thuộc (tổng " + DrawTools.Count(ids.Count + dependents) + ").";
+                        }
+
+                        if (elements.Any(e => e.IsType))
+                        {
+                            details.Add("Có loại (type) trong danh sách: xoá một loại là xoá mọi phần tử đang dùng loại đó.");
+                        }
+
+                        var intent = new WriteIntent(ToolNames.DeleteElements, ids.Count + dependents, true, summary, details);
                         WriteOutcome<int> outcome = context.Write(intent, writer => writer.Delete(ids));
 
                         return DrawTools.Result(ToolNames.DeleteElements, outcome.Warnings, JsonValue.NewObject()
                             .Add("requested", ids.Count)
                             .Add("deleted_total", outcome.Value)
-                            .Add("deleted", JsonValue.ArrayOf(details))
+                            .Add("deleted", JsonValue.ArrayOf(categories))
                             .Add("note", outcome.Value > ids.Count
                                 ? "Revit also deleted dependent elements (for example doors, windows or tags hosted by the deleted elements)."
                                 : "Only the requested elements were deleted."));
                     };
                 });
         }
+
+        /// <summary>"Walls: 3", "Doors (type): 1"… theo số lượng giảm dần.</summary>
+        private static List<string> CountByCategory(IEnumerable<ElementInfo> elements, string typeSuffix) => elements
+            .GroupBy(e => e.Category + (e.IsType ? typeSuffix : string.Empty), StringComparer.Ordinal)
+            .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => g.Key + ": " + g.Count().ToString(CultureInfo.InvariantCulture))
+            .ToList();
 
         private sealed class PlannedChange
         {

@@ -1,6 +1,6 @@
 # Tổng quan AIchatREVIT
 
-Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1, giai đoạn 2, bước test giai đoạn 2, giai đoạn 3). Luồng chính giữ bảng tiến độ ở cuối file này.
+Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1, giai đoạn 2, bước test giai đoạn 2, giai đoạn 3, bước test giai đoạn 3). Luồng chính giữ bảng tiến độ ở cuối file này.
 
 ## AIchatREVIT là gì
 
@@ -60,7 +60,7 @@ Revit
 | 1 | Khung add-in và khung chat | Đã làm (`rvt/gd1-khung-chat`, xem `docs/ban-giao/gd1.md`); đã test và sửa (`rvt/gd1-test`, xem `docs/ban-giao/gd1-test.md`; CI Windows xanh cả ba nền, lần chạy `48191117464`); chờ chủ dự án thử tay (`docs/checklist-gd1.md`) |
 | — | Đổi tên dự án thành AIchatREVIT trong mã và tài liệu | Đã làm (`rvt/doi-ten`, xem `docs/ban-giao/doi-ten.md`); đã kiểm ở bước test giai đoạn 1 |
 | 2 | Kết nối Claude Code, đăng nhập, đăng xuất | Đã làm (`rvt/gd2-claude-code`, xem `docs/ban-giao/gd2.md`); đã test và sửa (`rvt/gd2-test`, xem `docs/ban-giao/gd2-test.md`; CI Windows xanh cả ba nền, lần chạy `48206909385`; tìm 14 lỗi, sửa 11, bỏ `--restricted` thay bằng `--settings {"disableAllHooks":true}`); chưa chạy với Claude Code thật; chờ chủ dự án thử tay (`docs/checklist-gd2.md`) |
-| 3 | MCP server nhúng và 13 lệnh | Đã làm (`rvt/gd3-mcp`, xem `docs/ban-giao/gd3.md`; 13 lệnh đủ; CI Windows xanh cả ba nền, 549/549 mỗi nền, lần chạy `48216333018`); chưa chạy trên Revit thật và với Claude Code thật; chờ bước test giai đoạn 3 và chủ dự án thử tay (`docs/checklist-gd3.md`) |
+| 3 | MCP server nhúng và 13 lệnh | Đã làm (`rvt/gd3-mcp`, xem `docs/ban-giao/gd3.md`; 13 lệnh đủ; CI Windows xanh cả ba nền, 549/549 mỗi nền, lần chạy `48216333018`); đã test và sửa (`rvt/gd3-test`, xem `docs/ban-giao/gd3-test.md`; tìm 15 lỗi, sửa 8: xoá đếm cả phần tử Revit xoá kèm, không sửa thông số của loại, cao độ theo `ProjectElevation`, Claude Code chờ lâu hơn add-in; CI: đang chờ); chưa chạy trên Revit thật và với Claude Code thật; chờ chủ dự án thử tay (`docs/checklist-gd3.md`, thêm bước 10–13) |
 | 4 | An toàn và hoàn tác | Chưa bắt đầu |
 | 5 | Skill vẽ | Chưa bắt đầu |
 | 6 | Bộ cài một file | Chưa bắt đầu |

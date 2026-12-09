@@ -24,10 +24,19 @@ namespace AIchatREVIT.Tools.Core
         public static readonly TimeSpan FinishTimeout = TimeSpan.FromMinutes(4);
 
         /// <summary>
-        /// Thời gian tối đa Claude Code chờ một lệnh (trường <c>timeout</c> của server trong file cấu hình MCP). Mặc định
-        /// của Claude Code cho server HTTP là 60 giây mỗi yêu cầu, không đủ cho lúc người dùng đọc hộp xác nhận.
+        /// Khoảng dư giữa lúc MCP server tự trả lời muộn nhất (<see cref="BusyTimeout"/> + <see cref="FinishTimeout"/>) và lúc
+        /// Claude Code thôi chờ (<see cref="ClaudeToolTimeout"/>), để Claude luôn nhận câu báo rõ ràng của add-in ("Revit đang
+        /// bận" / "chưa rõ kết quả") thay vì lỗi hết giờ chung chung của Claude Code (số kỹ thuật, khách không thấy).
         /// </summary>
-        public static readonly TimeSpan ClaudeToolTimeout = TimeSpan.FromMinutes(5);
+        public static readonly TimeSpan ClaudeTimeoutMargin = TimeSpan.FromSeconds(30);
+
+        /// <summary>
+        /// Thời gian tối đa Claude Code chờ một lệnh (trường <c>timeout</c> của server trong file cấu hình MCP). Mặc định
+        /// của Claude Code cho server HTTP là 60 giây mỗi yêu cầu, không đủ cho lúc người dùng đọc hộp xác nhận. Tính từ hai
+        /// số trên cộng khoảng dư (5 phút 30 giây), để một lệnh chờ Revit gần hết <see cref="BusyTimeout"/> rồi chạy gần hết
+        /// <see cref="FinishTimeout"/> vẫn được add-in trả lời trước khi Claude Code bỏ cuộc.
+        /// </summary>
+        public static readonly TimeSpan ClaudeToolTimeout = BusyTimeout + FinishTimeout + ClaudeTimeoutMargin;
 
         // ----- Số phần tử mỗi lần gọi -----
 
@@ -67,6 +76,29 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Hai điểm cách nhau dưới khoảng này (mm) coi là trùng.</summary>
         public const double PointToleranceMm = 1;
+
+        /// <summary>Đoạn dư lớn nhất của trục ngoài trục biên khi dựng lưới chữ nhật (mm).</summary>
+        public const double MaxGridOverhangMm = 1000000;
+
+        /// <summary>Số lớn nhất của trục đầu tiên khi dựng lưới chữ nhật (<c>first_number</c>).</summary>
+        public const int MaxGridFirstNumber = 100000;
+
+        /// <summary>Số chữ cái tối đa của tên trục chữ đầu tiên (<c>first_letter</c>, vd "AA").</summary>
+        public const int MaxGridLetterLength = 4;
+
+        /// <summary>Góc xoay lớn nhất (độ, cả hai chiều) của cột và family.</summary>
+        public const double MaxRotationDeg = 360;
+
+        // ----- Chữ -----
+
+        /// <summary>Độ dài tối đa (ký tự) của tên tầng, trục, loại, tham số Claude gửi tới.</summary>
+        public const int MaxNameLength = 200;
+
+        /// <summary>Độ dài tối đa (ký tự) của giá trị chữ khi sửa thông số.</summary>
+        public const int MaxTextValueLength = 4000;
+
+        /// <summary>Độ dài tối đa (ký tự) của chữ lọc <c>name_contains</c> trong <c>list_types</c>.</summary>
+        public const int MaxFilterLength = 100;
     }
 
     /// <summary>

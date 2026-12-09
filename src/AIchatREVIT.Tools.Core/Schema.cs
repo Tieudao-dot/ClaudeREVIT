@@ -258,9 +258,9 @@ namespace AIchatREVIT.Tools.Core
 
             if (value.Kind == JsonKind.String)
             {
-                if (value.AsString!.Length > 4000)
+                if (value.AsString!.Length > ToolLimits.MaxTextValueLength)
                 {
-                    errors.Add(path + ": the text is longer than 4000 characters.");
+                    errors.Add(path + ": the text is longer than " + ToolLimits.MaxTextValueLength.ToString(CultureInfo.InvariantCulture) + " characters.");
                 }
 
                 return;
@@ -447,7 +447,7 @@ namespace AIchatREVIT.Tools.Core
         public static NumberSchema Offset(string description) =>
             new NumberSchema(description, -ToolLimits.MaxHeightMm, ToolLimits.MaxHeightMm, defaultValue: 0);
 
-        public static StringSchema Name(string description) => new StringSchema(description, 1, 200);
+        public static StringSchema Name(string description) => new StringSchema(description, 1, ToolLimits.MaxNameLength);
 
         public static NumberSchema ElementId(string description) => new NumberSchema(description, 1, long.MaxValue / 2, integer: true);
 

@@ -158,6 +158,8 @@ namespace AIchatREVIT.Tests.Tools
             Task<int> call = dispatcher.InvokeAsync(ctx => Interlocked.Increment(ref ran), CancellationToken.None);
             clock.WaitForTimers();
             dispatcher.Shutdown();
+            // Đồng hồ giả không tự chạy: nếu Shutdown quên huỷ việc đang chờ, lời gọi treo mãi. Báo đỏ thay vì treo.
+            Assert.True(await Task.WhenAny(call, Task.Delay(TimeSpan.FromSeconds(10))) == call, "Shutdown không huỷ việc đang chờ");
             ToolException error = await Assert.ThrowsAsync<ToolException>(() => call);
             Assert.Equal(ToolErrors.Closing, error.Message);
             await Assert.ThrowsAsync<ToolException>(() => dispatcher.InvokeAsync(ctx => 1, CancellationToken.None));

@@ -527,8 +527,9 @@ Các giới hạn dưới đây cài trong mã add-in, không dựa vào việc 
 
 ## Build và test
 
-Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2 và 3 (09/12/2026); chi tiết trong `docs/ban-giao/gd0.md`,
-`docs/ban-giao/gd1.md`, `docs/ban-giao/gd2.md`, `docs/ban-giao/gd3.md`.
+Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước test giai đoạn 3 (09/12/2026); chi tiết trong
+`docs/ban-giao/gd0.md`, `docs/ban-giao/gd1.md`, `docs/ban-giao/gd2.md`, `docs/ban-giao/gd3.md`,
+`docs/ban-giao/gd3-test.md`.
 
 - Add-in: build từng đời Revit bằng `-p:RevitVersion` (không dùng `-f`, vì 2025 và 2026 cùng nền nhưng khác gói Revit
   API): `dotnet build src/AIchatREVIT.Addin -c Release -p:RevitVersion=2024` (net48), rồi `2025`, `2026`
@@ -559,7 +560,11 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2 và 3 (09/12/202
   `RevitUnitConverter.cs` gọi `UnitUtils`, chỉ `RevitTransactions.cs` mở `Transaction`, khác biệt giữa các đời gom ở
   `RevitCompat.cs`; mọi lệnh ghi đi qua `ToolContext.Write` (cổng an toàn `ISafetyGate`, chỗ giai đoạn 4 cắm ngưỡng và
   nhật ký). `tests/AIchatREVIT.Tests/Tools/StaticRulesTests.cs` quét mã và báo lỗi nếu phá các quy tắc này. Test chạy 13
-  lệnh trên Revit giả trong bộ nhớ (`FakeRevit.cs`) và qua HTTP thật trên 127.0.0.1; không cần Revit.
+  lệnh trên Revit giả trong bộ nhớ (`FakeRevit.cs`) và qua HTTP thật trên 127.0.0.1; không cần Revit. Bước test giai
+  đoạn 3 (`docs/ban-giao/gd3-test.md`): toạ độ hình học dùng `Level.ProjectElevation` (không dùng `Level.Elevation`);
+  thời gian Claude Code chờ một lệnh (`ToolLimits.ClaudeToolTimeout`) tính từ `BusyTimeout + FinishTimeout` cộng biên,
+  không viết số riêng; mọi giới hạn khách gặp (kể cả độ dài tên, chữ, bộ lọc, góc xoay) nằm trong `ToolLimits` và
+  `AdversarialToolTests.ToolCore_HasNoCustomerNumbersOutsideToolLimits` báo lỗi nếu số lọt ra ngoài.
 - `build.ps1` (Windows): kiểm file cấm, build bốn đời, chạy test, kiểm `out/`. Giai đoạn 6 thêm bước gọi `ISCC.exe`.
 - CI: `.github/workflows/ci.yml`, tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`). File có
   khai báo chạy tay (`workflow_dispatch`), nhưng theo tài liệu GitHub ("Manually running a workflow", đọc 09/12/2026)

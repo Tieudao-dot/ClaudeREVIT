@@ -81,6 +81,12 @@ namespace AIchatREVIT.Tests.Tools
 
         public long? TopLevelId { get; set; }
 
+        /// <summary>Phần tử là một loại (type), như WallType trong Revit.</summary>
+        public bool IsType { get; set; }
+
+        /// <summary>Id loại của phần tử (xoá loại thì xoá theo mọi phần tử dùng nó).</summary>
+        public long? TypeId { get; set; }
+
         public XY Start { get; set; }
 
         public XY End { get; set; }
@@ -217,10 +223,24 @@ namespace AIchatREVIT.Tests.Tools
             return Selection.Take(limit).Select(id => Describe(Find(id)!)).ToList();
         }
 
-        public IReadOnlyList<ElementInfo?> DescribeElements(IReadOnlyList<long> ids)
+        public IReadOnlyList<ElementInfo?> DescribeElements(IReadOnlyList<long> ids, bool withDependents = false)
         {
             Touch("DescribeElements");
-            return ids.Select(id => Find(id) is FakeElement e ? Describe(e) : null).ToList();
+            return ids.Select(id =>
+            {
+                if (!(Find(id) is FakeElement e))
+                {
+                    return null;
+                }
+
+                ElementInfo info = Describe(e);
+                if (withDependents)
+                {
+                    info.DependentIds = Dependents(new HashSet<long> { id }).Where(d => d != id).ToList();
+                }
+
+                return info;
+            }).ToList();
         }
 
         public ParameterInfo DescribeParameter(long elementId, string parameterName)
@@ -397,17 +417,48 @@ namespace AIchatREVIT.Tests.Tools
         public int Delete(IReadOnlyList<long> ids)
         {
             WriteOp();
-            var doomed = new HashSet<long>(ids);
-            foreach (FakeElement element in _elements)
+            HashSet<long> doomed = Dependents(new HashSet<long>(ids));
+            Levels.RemoveAll(l => doomed.Contains(l.Id));
+            int removed = _elements.RemoveAll(e => doomed.Contains(e.Id));
+            return removed;
+        }
+
+        /// <summary>Như Revit: xoá một phần tử thì xoá theo phần tử nó chứa (cửa trên tường), phần tử trên tầng bị xoá, phần tử của loại bị xoá.</summary>
+        private HashSet<long> Dependents(HashSet<long> roots)
+        {
+            var doomed = new HashSet<long>(roots);
+            bool grew = true;
+            while (grew)
             {
-                if (element.HostId.HasValue && doomed.Contains(element.HostId.Value))
+                grew = false;
+                foreach (FakeElement element in _elements)
                 {
-                    doomed.Add(element.Id);
+                    if (doomed.Contains(element.Id))
+                    {
+                        continue;
+                    }
+
+                    if ((element.HostId.HasValue && doomed.Contains(element.HostId.Value))
+                        || (element.LevelId.HasValue && doomed.Contains(element.LevelId.Value))
+                        || (element.TypeId.HasValue && doomed.Contains(element.TypeId.Value)))
+                    {
+                        doomed.Add(element.Id);
+                        grew = true;
+                    }
                 }
             }
 
-            int removed = _elements.RemoveAll(e => doomed.Contains(e.Id));
-            return removed;
+            return doomed;
+        }
+
+        /// <summary>Thêm một loại (type) như phần tử của mô hình, kèm một thông số loại.</summary>
+        public FakeElement AddTypeElement(string category, string name)
+        {
+            var type = new FakeElement { Id = _nextId++, Category = category, Name = name, IsType = true };
+            type.Params["Comments"] = new FakeParam(ParameterKind.Text, false, null);
+            type.Params["Width"] = new FakeParam(ParameterKind.Length, false, Mm(200));
+            Add(type);
+            return type;
         }
 
         public FakeElement AddWall(XY startMm, XY endMm)
@@ -434,6 +485,7 @@ namespace AIchatREVIT.Tests.Tools
         private ElementInfo Describe(FakeElement element) => new ElementInfo(element.Id, element.Category, element.Name)
         {
             LevelName = element.LevelId.HasValue ? Levels.FirstOrDefault(l => l.Id == element.LevelId.Value)?.Name : null,
+            IsType = element.IsType,
         };
 
         private LevelInfo Level(long id) => Levels.FirstOrDefault(l => l.Id == id) ?? throw new InvalidOperationException("Không có tầng " + id);

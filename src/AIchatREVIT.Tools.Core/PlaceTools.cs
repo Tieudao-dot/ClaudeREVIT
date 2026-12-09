@@ -13,7 +13,7 @@ namespace AIchatREVIT.Tools.Core
             ObjectSchema point = new ObjectSchema("Column position.")
                 .Required("x_mm", Schema.Coordinate("X coordinate in mm from the project's internal origin."))
                 .Required("y_mm", Schema.Coordinate("Y coordinate in mm from the project's internal origin."))
-                .Optional("rotation_deg", new NumberSchema("Rotation around the vertical axis in degrees, counter-clockwise.", -360, 360, defaultValue: 0));
+                .Optional("rotation_deg", new NumberSchema("Rotation around the vertical axis in degrees, counter-clockwise.", -ToolLimits.MaxRotationDeg, ToolLimits.MaxRotationDeg, defaultValue: 0));
             ObjectSchema schema = new ObjectSchema()
                 .Required("level", Schema.Name("Base level name (exact, from list_levels)."))
                 .Required("column_type", Schema.Name("Column type, \"Family: Type\" or the type name (from list_types kind=column)."))
@@ -121,7 +121,7 @@ namespace AIchatREVIT.Tools.Core
                 .Required("x_mm", Schema.Coordinate("X coordinate in mm from the project's internal origin."))
                 .Required("y_mm", Schema.Coordinate("Y coordinate in mm from the project's internal origin."))
                 .Optional("offset_mm", Schema.Offset("Height offset from the level, in mm."))
-                .Optional("rotation_deg", new NumberSchema("Rotation around the vertical axis in degrees, counter-clockwise.", -360, 360, defaultValue: 0));
+                .Optional("rotation_deg", new NumberSchema("Rotation around the vertical axis in degrees, counter-clockwise.", -ToolLimits.MaxRotationDeg, ToolLimits.MaxRotationDeg, defaultValue: 0));
             ObjectSchema schema = new ObjectSchema()
                 .Required("family_type", Schema.Name("Family type, \"Family: Type\" or the type name (from list_types kind=family; must be placeable)."))
                 .Required("level", Schema.Name("Level name (exact, from list_levels)."))

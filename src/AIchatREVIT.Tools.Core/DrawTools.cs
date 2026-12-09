@@ -95,9 +95,9 @@ namespace AIchatREVIT.Tools.Core
                     + "N spacings make N+1 lines.", spacing, 1, ToolLimits.MaxGridLines - 2))
                 .Required("y_spacings_mm", new ArraySchema("Spacings in mm between consecutive lettered (horizontal) lines, bottom to top. "
                     + "N spacings make N+1 lines.", spacing, 1, ToolLimits.MaxGridLines - 2))
-                .Optional("first_number", new NumberSchema("Name of the first numbered line.", 0, 100000, integer: true, defaultValue: ToolDefaults.FirstGridNumber))
-                .Optional("first_letter", new StringSchema("Name of the first lettered line (A–Z without I and O, or AA, AB…).", 1, 4, defaultValue: ToolDefaults.FirstGridLetter))
-                .Optional("overhang_mm", new NumberSchema("How far each line extends beyond the outermost crossing lines, in mm.", 0, 1000000, defaultValue: ToolDefaults.GridOverhangMm));
+                .Optional("first_number", new NumberSchema("Name of the first numbered line.", 0, ToolLimits.MaxGridFirstNumber, integer: true, defaultValue: ToolDefaults.FirstGridNumber))
+                .Optional("first_letter", new StringSchema("Name of the first lettered line (A–Z without I and O, or AA, AB…).", 1, ToolLimits.MaxGridLetterLength, defaultValue: ToolDefaults.FirstGridLetter))
+                .Optional("overhang_mm", new NumberSchema("How far each line extends beyond the outermost crossing lines, in mm.", 0, ToolLimits.MaxGridOverhangMm, defaultValue: ToolDefaults.GridOverhangMm));
             ObjectSchema schema = new ObjectSchema()
                 .Optional("lines", new ArraySchema("Individual straight grid lines.", line, 1, ToolLimits.MaxGridLines))
                 .Optional("rectangular", rectangular);

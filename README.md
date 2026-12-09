@@ -12,7 +12,8 @@ Bearer mỗi phiên): đọc mô hình (`get_model_info`, `list_levels`, `list_t
 `AIchatREVIT: <lệnh>`; xoá luôn hỏi người dùng trước. Chưa thử trên Revit thật, chưa chạy với Claude Code thật. Kế
 hoạch: [`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng quan: [`docs/tong-quan.md`](docs/tong-quan.md);
 bàn giao giai đoạn 3: [`docs/ban-giao/gd3.md`](docs/ban-giao/gd3.md) (bảng 13 lệnh, con số chờ duyệt, quyết định tự
-chọn, phần chưa kiểm được).
+chọn, phần chưa kiểm được); bước test giai đoạn 3: [`docs/ban-giao/gd3-test.md`](docs/ban-giao/gd3-test.md) (lỗi tìm
+được và đã sửa, kết luận từng điểm kiểm, ghi chú cho giai đoạn 4 và 5).
 
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
@@ -66,8 +67,11 @@ Cần .NET SDK 10. Đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
 - 13 lệnh (giai đoạn 3): mọi con số khách gặp (thời gian chờ "Revit đang bận", chiều cao tường mặc định, số phần tử tối
   đa mỗi lần…) ở `src/AIchatREVIT.Tools.Core/ToolLimits.cs`; tên lệnh, tên Transaction, tên tiếng Việt ở `ToolNames.cs`
   cùng thư mục. Test chạy 13 lệnh trên một Revit giả trong bộ nhớ (`tests/AIchatREVIT.Tests/Tools/FakeRevit.cs`) và qua
-  HTTP thật; `StaticRulesTests.cs` báo lỗi nếu có hệ số đơn vị viết tay, Transaction mở ngoài `RevitTransactions.cs`,
-  lệnh ghi không qua cổng an toàn.
+  HTTP thật; `StaticRulesTests.cs` báo lỗi nếu có hệ số đơn vị viết tay, kiểu Transaction xuất hiện ngoài
+  `RevitTransactions.cs` (kể cả tên đầy đủ, bí danh `using`), thiếu `IFailuresPreprocessor`, lệnh ghi không qua cổng an
+  toàn, toạ độ hình học lấy `Level.Elevation` thay cho `ProjectElevation`. `AdversarialToolTests.cs` và
+  `tests/AIchatREVIT.Tests/Mcp/McpServerHardeningTests.cs` thử phá lệnh và MCP server (tham số hiểm, mã Bearer gần
+  đúng, khung HTTP nói dối, kết nối im lặng, tắt rồi bật lại).
 - Trên máy thử, biến môi trường `AIchatREVIT_CLAUDE_PATH` trỏ tới một `claude.exe` cụ thể nếu add-in không tự tìm thấy.
 
 File thư viện Revit lấy từ gói NuGet cộng đồng `Nice3point.Revit.Api.RevitAPI` / `RevitAPIUI`, chỉ dùng lúc build;

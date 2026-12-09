@@ -175,7 +175,7 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Vị trí của nhãn chữ, hoặc -1 nếu nhãn không hợp lệ.</summary>
         public static int LetterIndex(string label)
         {
-            if (string.IsNullOrEmpty(label) || label.Length > 4)
+            if (string.IsNullOrEmpty(label) || label.Length > ToolLimits.MaxGridLetterLength)
             {
                 return -1;
             }

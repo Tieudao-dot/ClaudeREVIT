@@ -157,8 +157,15 @@ namespace AIchatREVIT.Tools.Core
                 Task timer = _delay(FinishTimeout, finishCancel.Token);
                 Task first = await Task.WhenAny(item.Completion, timer).ConfigureAwait(false);
                 finishCancel.Cancel();
-                if (first != item.Completion)
+                if (first != item.Completion && !item.Completion.IsCompleted)
                 {
+                    if (cancellation.IsCancellationRequested && item.HasStarted)
+                    {
+                        // Revit đã bắt đầu chạy (vd hộp xác nhận xoá đang mở) thì không huỷ được nữa: không được báo "chưa chạy,
+                        // không đổi gì" như khi huỷ trước lúc chạy.
+                        throw new ToolException(ToolErrors.CancelledWhileRunning);
+                    }
+
                     cancellation.ThrowIfCancellationRequested();
                     throw new ToolException(ToolErrors.StillRunning(FinishTimeout));
                 }
