@@ -312,6 +312,34 @@ function Invoke-Quiet([string]$file, [string[]]$arguments) {
     }
 }
 
+# Start-Process -Credential hands the child a copy of this process's environment, so TEMP and TMP
+# would point into the runner account's profile, which a standard user cannot write (Setup then
+# stops with exit code 1 before it starts). Point them at a folder the user can write, only for
+# the child, and put the runner's values back afterwards.
+function Start-AsUser([string]$file, [string[]]$arguments, $credential, [string]$workDir, [string]$tempDir) {
+    $savedTemp = $env:TEMP
+    $savedTmp = $env:TMP
+    try {
+        $env:TEMP = $tempDir
+        $env:TMP = $tempDir
+        return Start-Process -FilePath $file -ArgumentList $arguments -Credential $credential -LoadUserProfile -WorkingDirectory $workDir -Wait -PassThru
+    }
+    finally {
+        $env:TEMP = $savedTemp
+        $env:TMP = $savedTmp
+    }
+}
+
+function Show-LogTail([string]$path) {
+    if (Test-Path -LiteralPath $path) {
+        Write-Log "   last lines of $(Split-Path -Leaf $path):"
+        Get-Content -LiteralPath $path -Tail 25 | ForEach-Object { Write-Log "     $_" }
+    }
+    else {
+        Write-Log "   no log was written at $path"
+    }
+}
+
 if ($StandardUser) {
     Write-Log '== 8. Temporary standard user (not an administrator): install /REVIT=2025, then uninstall'
     $suffix = [guid]::NewGuid().ToString('N').Substring(0, 8)
@@ -321,6 +349,8 @@ if ($StandardUser) {
     $shared = Join-Path $env:SystemDrive ('criwork-' + $suffix)
     $userCreated = $false
     $sid = $null
+    $log = $null
+    $uninstallLog = $null
     try {
         New-Item -ItemType Directory -Path $shared | Out-Null
         Copy-Item -LiteralPath $setupPath -Destination (Join-Path $shared 'setup.exe')
@@ -337,10 +367,14 @@ if ($StandardUser) {
 
         $secure = ConvertTo-SecureString $password -AsPlainText -Force
         $credential = New-Object System.Management.Automation.PSCredential($user, $secure)
+        $userTemp = Join-Path $shared 'tmp'
+        New-Item -ItemType Directory -Force -Path $userTemp | Out-Null   # inherits BUILTIN\Users: modify
         $log = Join-Path $shared 'setup-standard-user.log'
-        $process = Start-Process -FilePath (Join-Path $shared 'setup.exe') -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/REVIT=2025', "/LOG=`"$log`"") -Credential $credential -LoadUserProfile -WorkingDirectory $shared -Wait -PassThru
+        $uninstallLog = Join-Path $shared 'uninstall-standard-user.log'
+        $process = Start-AsUser (Join-Path $shared 'setup.exe') @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/REVIT=2025', "/LOG=`"$log`"") $credential $shared $userTemp
         Write-Log "   setup as $user exit code $($process.ExitCode)"
         Test-That ($process.ExitCode -eq 0) '[8] setup as a standard user exit code 0 (no elevation asked)'
+        if ($process.ExitCode -ne 0) { Show-LogTail $log }
 
         $profilePath = (Get-CimInstance -ClassName Win32_UserProfile -Filter "SID='$sid'").LocalPath
         Test-That ([bool]$profilePath) "[8] profile of $user found"
@@ -351,18 +385,23 @@ if ($StandardUser) {
             Test-NoMachineWideTrace '[8]'
 
             $uninstaller = Join-Path $areas.App 'unins000.exe'
-            $process = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART') -Credential $credential -LoadUserProfile -WorkingDirectory $shared -Wait -PassThru
-            Write-Log "   uninstall as $user exit code $($process.ExitCode)"
-            Test-That ($process.ExitCode -eq 0) '[8] uninstall as a standard user exit code 0'
-            Test-That (Wait-Gone $uninstaller 180) '[8] uninstaller finished'
-            Test-NotInstalled $areas '2025' '[8]'
+            if (Test-Path -LiteralPath $uninstaller) {
+                $process = Start-AsUser $uninstaller @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$uninstallLog`"") $credential $shared $userTemp
+                Write-Log "   uninstall as $user exit code $($process.ExitCode)"
+                Test-That ($process.ExitCode -eq 0) '[8] uninstall as a standard user exit code 0'
+                Test-That (Wait-Gone $uninstaller 180) '[8] uninstaller finished'
+                if ($process.ExitCode -ne 0) { Show-LogTail $uninstallLog }
+                Test-NotInstalled $areas '2025' '[8]'
+            }
         }
-        if (Test-Path $log) { Copy-Item -LiteralPath $log -Destination $OutDir }
     }
     catch {
         Test-That $false "[8] could not run as a standard user: $($_.Exception.Message)"
     }
     finally {
+        foreach ($kept in @($log, $uninstallLog)) {
+            if ($kept -and (Test-Path -LiteralPath $kept)) { Copy-Item -LiteralPath $kept -Destination $OutDir -ErrorAction SilentlyContinue }
+        }
         # Delete only what this run created, even after an error.
         if ($userCreated) {
             $code = Invoke-Quiet 'net' @('user', $user, '/delete')

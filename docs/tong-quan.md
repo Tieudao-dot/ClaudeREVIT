@@ -37,6 +37,14 @@ Revit
 - `Addin` và `Tools` tham chiếu Revit API nên build riêng cho từng đời.
 - Mỗi đời một bản add-in trong `out/Revit<đời>/`; bộ cài (giai đoạn 6) chép đúng bản vào từng đời Revit trên máy.
 
+## Bộ cài
+
+Một file `AIchatREVIT-Setup-<phiên bản>.exe` (Inno Setup 6, script ở `installer/`), làm ở giai đoạn 6. Cài theo từng
+người dùng, không cần quyền admin, không ghi HKLM hay Program Files. Dò Revit 2024–2027 trên máy, tích sẵn đời tìm
+thấy, chép nguyên `out/Revit<đời>/` vào `%AppData%\Autodesk\Revit\Addins\<đời>\`. Kiểm Claude Code và chỉ đường cài
+bằng trình cài chính thức của Anthropic (không đóng gói, không tự tải). Gỡ cài đặt chỉ xoá file đã chép. Chưa ký số.
+Chi tiết: `docs/ban-giao/gd6.md`.
+
 ## Kiểm tra
 
 1. Test tự động (`tests/AIchatREVIT.Tests`): phần không dính Revit; trên Windows chạy trên cả net48, net8.0, net10.0.
@@ -62,6 +70,6 @@ Revit
 | 3 | MCP server nhúng và 13 lệnh | Chưa bắt đầu |
 | 4 | An toàn và hoàn tác | Chưa bắt đầu |
 | 5 | Skill vẽ | Chưa bắt đầu |
-| 6 | Bộ cài một file | Chưa bắt đầu |
+| 6 | Bộ cài một file | Đã làm (`rvt/gd6-bo-cai`, luồng bộ cài chạy song song, xem `docs/ban-giao/gd6.md`); chờ bước test giai đoạn 6 (`rvt/gd6-test`) và chủ dự án thử tay (`docs/checklist-gd6.md`) |
 | 7 | Kiểm thử nghiệm thu | Chưa bắt đầu |
 | — | Test tổng thể và sửa một lượt | Chưa bắt đầu |

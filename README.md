@@ -31,6 +31,8 @@ tests/AIchatREVIT.FakeClaude/     chương trình giả claude.exe cho test (kh�
 tests/AIchatREVIT.LoopbackProbe/  chương trình thăm dò cổng 127.0.0.1 (giai đoạn 0)
 build/Revit.props, Revit.targets  đời Revit → nền build → phiên bản gói Revit API (một chỗ duy nhất)
 build.ps1                         build bốn đời + test + xếp bản add-in vào out/ (Windows)
+installer/                        bộ cài Inno Setup (giai đoạn 6): AIchatREVIT.iss, Vietnamese.isl, HuongDan.txt, check-package.ps1
+tests/AIchatREVIT.InstallerTest/  thử cài / cài đè / gỡ / cài lại bộ cài thật, chỉ chạy trên CI
 .github/workflows/ci.yml          CI trên Windows
 docs/                             tài liệu, bàn giao (docs/ban-giao/), checklist thử tay
 ```
@@ -64,6 +66,27 @@ Cần .NET SDK 10. Đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
 
 File thư viện Revit lấy từ gói NuGet cộng đồng `Nice3point.Revit.Api.RevitAPI` / `RevitAPIUI`, chỉ dùng lúc build;
 không có trong repo, không có trong thư mục build (build sẽ báo lỗi nếu lọt vào).
+
+## Bộ cài (giai đoạn 6)
+
+Một file `AIchatREVIT-Setup-<phiên bản>.exe` (Inno Setup 6), cài cho Revit 2024–2027 **theo từng người dùng, không cần
+quyền admin**. Nhánh `rvt/gd6-bo-cai`, bàn giao [`docs/ban-giao/gd6.md`](docs/ban-giao/gd6.md), checklist thử tay
+[`docs/checklist-gd6.md`](docs/checklist-gd6.md).
+
+- Bộ cài dò các đời Revit trên máy, hiện danh sách đã tích sẵn các đời tìm thấy, chép đúng bản vào
+  `%AppData%\Autodesk\Revit\Addins\<đời>\` (2024 bản net48, 2025 / 2026 bản net8, 2027 bản net10). Nó đóng gói
+  nguyên các thư mục `out/Revit<đời>/`, không gắn cứng tên file.
+- Chưa có Claude Code thì hiện trang hướng dẫn cài bằng trình cài chính thức của Anthropic, cho bỏ qua; bộ cài không
+  chứa và không tự tải Claude Code. Revit đang mở thì hỏi khách đóng Revit, không tự đóng.
+- Gỡ cài đặt (Settings → Apps) chỉ xoá file bộ cài đã chép; không đụng Claude Code, skill người dùng tự thêm, dữ liệu
+  trong `%LocalAppData%\AIchatREVIT\`. Cài đè cũng vậy.
+- Build: `./build.ps1` (bước 5) kiểm file cấm bằng `installer/check-package.ps1` rồi gọi `ISCC.exe` nếu máy có Inno
+  Setup 6; file ra ở `out/installer/`. Số phiên bản lấy từ `<Version>` trong `Directory.Build.props`. Máy không có
+  Inno Setup (Linux, Mac) thì bước này được bỏ qua.
+- Cài im lặng: `AIchatREVIT-Setup-<phiên bản>.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /REVIT=2024,2025`.
+- Chưa ký số (chưa có chứng thư): Windows SmartScreen và Revit sẽ cảnh báo, bấm qua được.
+- CI đóng gói bộ cài, thử cài thật trên máy Windows của GitHub (cả bằng tài khoản thường) và lưu file cài thành
+  artifact `AIchatREVIT-Setup-<commit>`.
 
 ## CI
 
