@@ -30,6 +30,7 @@ namespace AIchatREVIT.Tests
         [InlineData("AIchatREVIT.Agent")]
         [InlineData("AIchatREVIT.Mcp")]
         [InlineData("AIchatREVIT.Json")]
+        [InlineData("AIchatREVIT.Device")]
         public void SharedProject_IsNetStandard_WithoutRevitOrWpf(string project)
         {
             XDocument csproj = LoadProject(project);
@@ -122,8 +123,8 @@ namespace AIchatREVIT.Tests
             // Giai đoạn 1: Chat (WPF) → Chat.Core (netstandard2.0) → Agent. Không tầng nào của khung chat dính Revit;
             // chỉ Addin nối khung chat với Revit.
             Assert.Equal(new[] { "AIchatREVIT.Chat.Core" }, ProjectReferences("AIchatREVIT.Chat"));
-            // Giai đoạn 5: Chat.Core dùng thêm kho Skill vẽ (cũng netstandard2.0, không WPF / Revit).
-            Assert.Equal(new[] { "AIchatREVIT.Agent", "AIchatREVIT.Skills" }, ProjectReferences("AIchatREVIT.Chat.Core").OrderBy(r => r, StringComparer.Ordinal));
+            // Giai đoạn 5: Chat.Core dùng thêm kho Skill vẽ; quản lý thiết bị mức 1: thêm Device (cũng netstandard2.0, không WPF / Revit).
+            Assert.Equal(new[] { "AIchatREVIT.Agent", "AIchatREVIT.Device", "AIchatREVIT.Skills" }, ProjectReferences("AIchatREVIT.Chat.Core").OrderBy(r => r, StringComparer.Ordinal));
             Assert.Contains("AIchatREVIT.Chat", ProjectReferences("AIchatREVIT.Addin"));
             Assert.Contains("AIchatREVIT.Chat.Core", ProjectReferences("AIchatREVIT.Addin"));
 

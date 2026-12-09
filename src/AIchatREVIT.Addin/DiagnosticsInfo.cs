@@ -23,6 +23,15 @@ namespace AIchatREVIT.Addin
             sb.AppendLine(".NET: " + RuntimeInformation.FrameworkDescription);
             sb.AppendLine("Hệ điều hành: " + RuntimeInformation.OSDescription);
             sb.AppendLine("Thư mục add-in: " + Path.GetDirectoryName(assembly.Location));
+            try
+            {
+                sb.AppendLine();
+                sb.AppendLine(DeviceHost.Describe());
+            }
+            catch (Exception ex)
+            {
+                sb.AppendLine("Quản lý thiết bị: " + ex.GetType().Name);
+            }
 
             if (!string.Equals(builtFor, running, StringComparison.Ordinal))
             {

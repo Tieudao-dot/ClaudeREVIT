@@ -23,6 +23,12 @@ một phạm vi cho mọi file, nên các file chỉ khai báo hàm và hằng, 
 | `ChayTay.js` | menu AIchatREVIT và hàm chủ dự án chạy tay: `kiemTraMayChu`, `taoMaNgoaiTuyen`, `dungSheet` |
 | `appsscript.json` | tệp kê khai (múi giờ, V8, web app chạy dưới tài khoản chủ dự án, ai cũng gọi được) |
 
+## `mot-file/MayChu.js`: bản gộp một file
+
+Chín file `src/*.js` nối lại theo thứ tự chữ cái, để chủ dự án dán **một** file `MayChu` thay cho chín file (hướng dẫn
+mục 3.1). Sinh bằng `node server/apps-script/test/tao-mot-file.js` sau mỗi lần sửa `src/`; `test/mot-file.test.js` báo
+lỗi nếu bản gộp cũ hơn `src/`, và chạy bản gộp như bản nhiều file (dựng Sheet, Kiểm tra máy chủ, phong bì có chữ ký).
+
 Bí mật (khóa riêng RSA `KHOA_RIENG_RSA`, chuỗi bí mật của key `BI_MAT_KEY`) chỉ nằm trong Script Properties; không có
 trong repo.
 

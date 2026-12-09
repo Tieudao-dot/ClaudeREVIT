@@ -35,6 +35,7 @@ src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, file cấu hình MCP cho Cla
 src/AIchatREVIT.Tools.Core/ lõi 16 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính (netstandard2.0, không Revit)
 src/AIchatREVIT.Tools/      phần gọi Revit API của 16 lệnh (build theo đời Revit)
 src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
+src/AIchatREVIT.Device/     quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0, quản lý thiết bị mức 1)
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
 installer/                  bộ cài Inno Setup (AIchatREVIT.iss, chữ tiếng Việt Vietnamese.isl, trang hướng dẫn
                             HuongDan.txt, check-package.ps1 kiểm file cấm); CI thử cài thật bằng
@@ -710,6 +711,14 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   khác gọi `BeginTurn`. Lệnh ghi mới vẫn phải có mẫu trong `WriteToolSamples`; `StaticRulesTests` đếm số lời gọi
   `context.Write(`. Kịch bản nghiệm thu của ba việc thêm ở `tests/AIchatREVIT.Tests/NghiemThu/BaViecThemTests.cs`. Chờ
   sau khi tắt Claude Code gom ở `ClaudeCodeLimits.AfterKillWait`; test đo thời gian chỉ đo lại khi vượt hạn mà chưa quá xa.
+- Quản lý thiết bị mức 1, phần B, C (09/12/2026, chi tiết `docs/ban-giao/qltb-muc-1.md`): mã ở `src/AIchatREVIT.Device/`
+  (con số khách gặp ở `DeviceLimits.cs`; link web app và khoá công khai chỉ ở `DeviceServerSettings.cs`, để trống trong
+  repo = "chưa nối", đổi thì build lại); chữ và thẻ khung chat ở `src/AIchatREVIT.Chat.Core/Device/`, nối add-in ở
+  `src/AIchatREVIT.Addin/DeviceHost.cs`. Chặn lượt bằng `DeviceGuardedChatBackend` bọc bên trong `SafetyServices.Guard` (không
+  gọi `BeginTurn`); chữ từ máy chủ không vào `ChatTurnRequest`. Test ở `tests/AIchatREVIT.Tests/Device/` dùng khoá RSA thử sinh
+  lúc chạy và máy chủ giả; `DeviceOwnerSetupTests` chạy lệnh tạo khoá của hướng dẫn chủ dự án (Linux / Mac có openssl).
+  Test máy chủ Node chạy trong CI (`node --test "server/apps-script/test/*.test.js"`); sửa `server/apps-script/src/` thì chạy
+  `node server/apps-script/test/tao-mot-file.js` để sinh lại bản gộp `server/apps-script/mot-file/MayChu.js`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

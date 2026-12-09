@@ -14,6 +14,8 @@
     <ProjectReference Include="..\AIchatREVIT.Agent\AIchatREVIT.Agent.csproj" />
     <!-- Skill vẽ (giai đoạn 5): mục "Skill vẽ" dùng kho skill; Skills cũng là netstandard2.0, không WPF / Revit. -->
     <ProjectReference Include="..\AIchatREVIT.Skills\AIchatREVIT.Skills.csproj" />
+    <!-- Quản lý thiết bị mức 1: thẻ kích hoạt / thời hạn / thông báo ở đầu khung chat; Device cũng là netstandard2.0, không WPF / Revit. -->
+    <ProjectReference Include="..\AIchatREVIT.Device\AIchatREVIT.Device.csproj" />
   </ItemGroup>
 
   <ItemGroup>

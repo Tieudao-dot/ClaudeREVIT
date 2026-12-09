@@ -15,8 +15,12 @@ chèn). Ảnh chụp không được lộ khóa riêng hay chuỗi bí mật.
 - Khoảng 45 phút cho lần đầu. Sau đó mỗi lần có mã máy chủ mới chỉ mất 5 phút (mục 13.5).
 - Máy chủ chạy miễn phí trên tài khoản Google của cậu. Không có máy chủ nào khác.
 
-Tóm tắt các bước: bật xác minh 2 bước → tạo Sheet → dán mã → tạo cặp khóa và chuỗi bí mật trên Mac → dán vào Thuộc tính
-tập lệnh → chạy Kiểm tra máy chủ → triển khai web app → thử → gửi tớ link web app và khóa công khai.
+Tóm tắt các bước: bật xác minh 2 bước → tạo Sheet → dán mã (một file) → tạo cặp khóa và chuỗi bí mật trên Mac → dán
+vào Thuộc tính tập lệnh → chạy Kiểm tra máy chủ (tự dựng các trang Sheet) → triển khai web app → thử bằng trình duyệt →
+gửi link web app và khóa công khai để điền vào add-in (mục 8) → cài bản add-in mới và thử nhanh từ khung chat (mục 9.4).
+
+*Bổ sung 09/12/2026 (bước phần B, C):* mục 3 có thêm cách dán **một file** (nhanh hơn, ít sai hơn chín file); mục 8 ghi
+chỗ điền trong add-in; mục 9.4 thử nhanh từ khung chat; mục 15 các chỗ dễ sai; mục 16 các việc không bao giờ làm.
 
 ## 1. Bật xác minh 2 bước cho tài khoản Google
 
@@ -33,8 +37,30 @@ Tài khoản này là chìa khóa của cả hệ thống: ai vào được tài
 
 ## 3. Dán mã Apps Script
 
-1. Trong Sheet: **Tiện ích mở rộng ▸ Apps Script**. Một tab mới mở trình sửa mã.
+Mở trình sửa:
+
+1. Trong Sheet: **Tiện ích mở rộng ▸ Apps Script**. Một tab mới mở trình sửa mã. (Không thấy menu Tiện ích mở rộng: Sheet
+   đang mở bằng tài khoản khác. Bấm ảnh đại diện góc trên phải, chọn đúng tài khoản Google ở mục 1.)
 2. Đặt tên dự án (chữ "Dự án không có tiêu đề" ở góc trên trái) là `AIchatREVIT máy chủ`.
+
+Có hai cách dán mã; chọn **một** cách, không làm cả hai (trùng tên hàm thì Apps Script báo lỗi).
+
+### 3.1. Cách nhanh (đề xuất): một file
+
+1. Có sẵn file `Mã.gs` (hoặc `Code.gs`). Bấm dấu ba chấm cạnh tên file ▸ **Đổi tên** ▸ gõ `MayChu`.
+2. Bấm vào trong file, Cmd+A rồi Delete: file trống hẳn.
+3. Mở repo trên GitHub (trình duyệt, đã đăng nhập `Tieudao-dot`), chọn nhánh mới nhất (`rvt/…`) ở nút chọn nhánh, mở file
+   `server/apps-script/mot-file/MayChu.js`. Bấm nút **Copy raw file** (biểu tượng hai tờ giấy chồng nhau, góc trên phải
+   khung mã). Phải thấy chữ "Copied!".
+4. Quay lại trình sửa Apps Script, bấm vào file `MayChu`, Cmd+V. Dòng đầu phải là `/**`, gần dòng 2 có chữ `BẢN GỘP MỘT
+   FILE`; cuộn xuống cuối phải thấy hàm `doGet` hoặc `onOpen` (khoảng 2.200 dòng).
+5. Làm tiếp bước 5, 6 bên dưới (file `appsscript.json`, Lưu).
+
+File `MayChu.js` do tớ sinh tự động từ chín file ở `server/apps-script/src/`, nội dung y hệt (test kiểm điều này). Khi
+có mã máy chủ mới (mục 13.5), chỉ cần dán đè lại một file này.
+
+### 3.2. Cách chín file (giữ để đối chiếu)
+
 3. Có sẵn file `Mã.gs` (hoặc `Code.gs`): xóa toàn bộ chữ trong file, rồi đổi tên file thành `CauHinh` (bấm dấu ba chấm
    cạnh tên file ▸ Đổi tên).
 4. Tạo thêm các file bằng nút **+ ▸ Tập lệnh**, đặt tên đúng như bảng (trình sửa tự thêm đuôi `.gs`). Với mỗi file: mở
@@ -57,9 +83,12 @@ Tài khoản này là chìa khóa của cả hệ thống: ai vào được tài
    `server/apps-script/src/appsscript.json`.
 6. Bấm **Lưu** (biểu tượng đĩa, hoặc Cmd+S). Không có dòng đỏ báo lỗi là được.
 
-Chỉ dán thư mục `src/`. Thư mục `server/apps-script/test/` là test của tớ, không dán.
+Chỉ dán `mot-file/MayChu.js` (cách 3.1) hoặc thư mục `src/` (cách 3.2). Thư mục `server/apps-script/test/` là test của
+tớ, không dán.
 
-**[Hình 2: trình sửa Apps Script có đủ 9 file và appsscript.json, hình do chủ dự án chụp khi làm lần đầu]**
+Bước 5, 6 ở trên áp dụng cho cả hai cách. Xong, trình sửa có `MayChu.gs` (hoặc chín file) và `appsscript.json`.
+
+**[Hình 2: trình sửa Apps Script có file MayChu (hoặc đủ 9 file) và appsscript.json, hình do chủ dự án chụp khi làm lần đầu]**
 
 ## 4. Tạo cặp khóa trên máy Mac
 
@@ -165,11 +194,19 @@ nhớ dán như bước 6 ở trên (`rm khoa-rieng.pem khoa-rieng-pkcs1.pem`). 
 
 ## 6. Chạy Kiểm tra máy chủ
 
-1. Trong trình sửa, mở file `ChayTay`. Trên thanh trên cùng, chọn hàm **`kiemTraMayChu`**, bấm **Chạy**.
+1. Trong trình sửa, mở file `ChayTay` (cách một file: mở `MayChu`). Trên thanh trên cùng, ô chọn hàm (cạnh nút **Gỡ
+   lỗi**): chọn **`kiemTraMayChu`**, bấm **Chạy**. Hàm này cũng **dựng các trang Sheet** (Thiết bị, Nhật ký, Phiên bản,
+   Tổng quan, cột, danh sách chọn, tô màu) và cài hai bộ hẹn giờ; không cần chạy hàm nào khác. (Muốn dựng lại riêng các
+   trang: chọn hàm `dungSheet`, bấm Chạy; dữ liệu giữ nguyên.)
 2. Lần đầu Google hỏi quyền: **Xem xét quyền ▸** chọn tài khoản. Thấy "Google chưa xác minh ứng dụng này" thì bấm
    **Nâng cao ▸ Đi tới AIchatREVIT máy chủ (không an toàn)**: đây là script của chính cậu nên bình thường. Bấm **Cho
    phép**. Script xin quyền: sửa Sheet này, gửi email từ tài khoản cậu, đọc link bên ngoài (latest.json), chạy theo
    hẹn giờ.
+
+   Quyền nên chọn: chọn **đúng tài khoản Google** sở hữu Sheet; nếu Google cho tích từng quyền thì tích **đủ** các quyền
+   trên (thiếu quyền email thì không nhận email "Có máy mới"; thiếu quyền hẹn giờ thì Sheet không tự xử lý khi cậu sửa
+   ô). Script không xin quyền đọc Drive, Gmail hay danh bạ của cậu; thấy hộp xin quyền nào khác các quyền trên thì dừng,
+   bấm Hủy và báo tớ.
 3. Xem **Nhật ký thực thi** ở dưới (hoặc hộp thoại trong Sheet). Mỗi dòng mở đầu:
    - `ĐẠT`: tốt;
    - `LỖI`: phải sửa theo chữ trong dòng, rồi chạy lại;
@@ -194,15 +231,43 @@ Link này không phải bí mật tuyệt đối (nằm trong add-in) nhưng đ�
 
 **[Hình 5: hộp thoại Triển khai mới với hai lựa chọn trên, hình do chủ dự án chụp khi làm lần đầu]**
 
-## 8. Gửi tớ
+## 8. Điền vào add-in
 
-Gửi tớ (qua luồng chính) ba thứ, đều không bí mật:
+Add-in cần ba thứ, đều **không bí mật**: URL ứng dụng web (đuôi `/exec`, mục 7), dòng `{"Modulus":"…","Exponent":"AQAB"}`
+(mục 4.2) và dấu vân tay `XXXX-XXXX-XXXX-XXXX` (để đối chiếu). Chỉ có **một chỗ** điền trong mã add-in:
+`src/AIchatREVIT.Device/DeviceServerSettings.cs`, hai dòng `WebAppUrl` và `PublicKeyJson`.
 
-1. URL ứng dụng web (đuôi `/exec`);
-2. dòng `{"Modulus":"…","Exponent":"AQAB"}`;
-3. dấu vân tay `XXXX-XXXX-XXXX-XXXX`.
+Hai giá trị này được **viết vào add-in lúc build**, nên đổi xong phải build lại và cài bản mới (CI tự build khi đẩy
+nhánh). Cố ý không dùng file cấu hình cạnh add-in: khách sửa được file đó thì tự thay khóa công khai và tự "kích hoạt".
+Chưa điền thì add-in báo "Bản này chưa nối máy chủ quản lý thiết bị" và không khóa ai.
 
-Tớ viết chúng vào add-in (phần B). Chưa có ba thứ này, add-in báo "chưa nối máy chủ quản lý" và không khóa ai.
+### 8.1. Cách ít bước nhất (đề xuất): gửi luồng chính
+
+1. Nhắn luồng chính ba thứ trên (chép, dán; không gửi khóa riêng hay chuỗi bí mật).
+2. Luồng chính giao một agent điền hai dòng, chạy test, đẩy nhánh; CI build bộ cài.
+3. Cậu tải bộ cài ở trang Actions (artifact `AIchatREVIT-addin-<commit>`, thư mục `installer`), cài, rồi làm mục 9.4.
+
+### 8.2. Tự điền trên GitHub (khi muốn tự làm)
+
+1. Mở repo trên GitHub, chọn nhánh mới nhất, mở `src/AIchatREVIT.Device/DeviceServerSettings.cs`, bấm biểu tượng bút chì
+   (**Edit this file**).
+2. Dòng `public const string WebAppUrl = "";`: đặt con trỏ **giữa** hai dấu nháy, dán URL. Thành
+   `public const string WebAppUrl = "https://script.google.com/macros/s/…/exec";`
+3. Dòng `public const string PublicKeyJson = """ """;`: xóa **dấu cách** giữa hai cụm ba dấu nháy, dán nguyên dòng khóa
+   công khai vào đó. Thành `public const string PublicKeyJson = """{"Modulus":"…","Exponent":"AQAB"}""";`. Không thêm,
+   bớt dấu nháy hay dấu `\` nào; không xuống dòng.
+4. **Commit changes** ▸ chọn **Commit directly to the `rvt/…` branch** (không chọn `main`, không tạo pull request) ▸
+   Commit.
+5. Chờ CI xanh trên trang Actions, tải bộ cài như 8.1 bước 3.
+
+Không sửa dòng nào khác trong file. Điền sai dạng (thiếu một trong hai, link không đúng dạng `/exec`, khóa sai) thì add-in
+coi như chưa nối, không khóa ai; cửa sổ **Giới thiệu** (tab AIchatREVIT trên ribbon ▸ mũi tên nhỏ của nhóm ▸ Giới
+thiệu) ghi "Cấu hình máy chủ: BadWebAppUrl" hoặc "BadPublicKey".
+
+### 8.3. Kiểm sau khi cài bản mới
+
+Mở Revit ▸ tab AIchatREVIT ▸ **Giới thiệu**. Phần "Quản lý thiết bị" phải ghi "Khoá công khai: XXXX-XXXX-XXXX-XXXX"
+**trùng** dấu vân tay mục 4.2. Khác số: dán nhầm khóa, sửa lại mục 8.
 
 ## 9. Thử bằng lệnh
 
@@ -238,6 +303,40 @@ rm nd.txt ck.bin tra-loi.json
 
 Phải in `Verified OK` (khóa riêng trên máy chủ khớp khóa công khai gửi tớ). In `Verification Failure` thì dán nhầm khóa:
 dán lại `KHOA_RIENG_RSA` từ bản cất, hoặc tạo lại cặp khóa từ đầu (mục 4) nếu add-in chưa phát hành.
+
+### 9.4. Thử nhanh từ khung chat
+
+Làm trên máy Windows có Revit, sau khi cài bản add-in đã điền (mục 8). Mỗi bước: làm gì → phải thấy gì.
+
+1. Mở Revit, mở khung chat (tab AIchatREVIT ▸ **Chat**). Lần đầu có màn hình lần chạy đầu, trong đó bước "Quản lý thiết
+   bị" ghi tên máy và tên đăng nhập Windows nguyên văn; bấm đồng ý.
+   → Đầu khung chat có thẻ **"Máy này chưa được kích hoạt"**, có mã máy `RVT-…`; ô nhập bị khóa, dưới ô ghi "Chưa chat
+   được: …". Đăng xuất Claude vẫn bấm được.
+2. Bấm **Gửi yêu cầu kích hoạt**.
+   → Thẻ báo đã gửi; hộp thư cậu nhận email "Có máy mới xin kích hoạt" (có key dự phòng); trang **Thiết bị** có dòng mới:
+   cùng mã máy, Tên máy, User Windows, Trạng thái **Chờ duyệt**.
+3. Cấp quyền, chọn một trong hai:
+   - Sheet: ô Trạng thái của dòng đó chọn **Active**, rồi trong khung chat bấm **Kiểm tra lại**;
+   - key: trong khung chat bấm **Nhập key**, dán key trong email, bấm Kích hoạt.
+   → Thẻ biến mất, ô nhập mở, gõ "xin chào" gửi được. Trang Nhật ký có dòng tương ứng.
+   Máy đã Active thì khung chat không có nút hỏi lại máy chủ. Add-in tự hỏi: 5–60 giây sau khi mở Revit, rồi mỗi 60
+   phút, và lúc khách bấm Gửi nếu lần hỏi trước đã quá 15 phút. Cách nhanh nhất để thấy thay đổi ở các bước 4, 5 dưới
+   đây: **đóng Revit, mở lại, mở khung chat, chờ khoảng 1 phút**.
+4. Đặt hạn: ô **Thời hạn** chọn **7 ngày**, rồi đóng mở lại Revit như trên.
+   → Thẻ **"Sắp hết thời hạn sử dụng"** (còn 7 ngày) hiện một lần; bấm **Đã hiểu** thì ẩn.
+5. Tin nhắn: gõ vào ô **Thông báo** của dòng đó, rồi đóng mở lại Revit.
+   → Thẻ **"Tin nhắn từ chủ plugin"** hiện đúng chữ; bấm **Đã đọc** thì ẩn. Chữ này không bao giờ được gửi cho Claude.
+6. Khóa giữa lượt: Trạng thái chọn **Disabled**. Chờ ít nhất 15 phút kể từ lần hỏi được gần nhất (cửa sổ Giới thiệu ghi
+   giờ), rồi gửi một câu dài trong khung chat: add-in hỏi lại máy chủ ngay lúc gửi, ở luồng nền.
+   → Lượt vừa gửi vẫn chạy và trả lời xong (không bị cắt); thẻ **"Máy này đang bị tạm khoá"** hiện, ô nhập khóa cho lượt
+   sau. Đăng xuất Claude vẫn bấm được.
+7. Mở lại: Trạng thái chọn **Active**, bấm **Kiểm tra lại** → chat lại được.
+8. Mất mạng: tắt Wi-Fi, đóng mở lại Revit, gửi "xin chào" → khung chat vẫn dùng được (máy Active được dùng 7 ngày kể
+   từ lần hỏi được cuối; Claude cần mạng nên câu trả lời báo lỗi mạng, đó là bình thường). Bật lại Wi-Fi.
+9. Cửa sổ **Giới thiệu** ghi lần hỏi được máy chủ gần nhất và đúng dòng dữ liệu đã gửi (không có key, không có gì về tài
+   khoản Claude ngoài số phiên bản Claude Code).
+
+Thấy khác những gì ghi sau dấu → thì chụp màn hình (che mã máy nếu muốn) và cửa sổ Giới thiệu, gửi luồng chính.
 
 ## 10. Đọc Sheet
 
@@ -408,4 +507,36 @@ Trước khi phát hành rộng, hỏi người hiểu luật về dữ liệu c
 - [ ] `?action=ping` có `"ready":true`.
 - [ ] Kiểm tay cặp khóa in `Verified OK` (mục 9.3).
 - [ ] Bản cất khóa riêng và chuỗi bí mật nằm ngoài máy, đã xóa file khóa riêng trên máy.
-- [ ] Đã gửi tớ: link web app, dòng khóa công khai, dấu vân tay.
+- [ ] Đã điền link web app và dòng khóa công khai vào add-in (mục 8), cài bản mới; cửa sổ Giới thiệu ghi đúng dấu vân
+      tay.
+- [ ] Thử nhanh từ khung chat (mục 9.4) đúng từng bước.
+
+## 15. Chỗ dễ sai
+
+| Chỗ | Dấu hiệu | Cách sửa |
+| --- | --- | --- |
+| Dán cả `MayChu.js` lẫn chín file `src/` | Lưu báo trùng tên hàm (`... has already been declared`) | Giữ một cách: xóa chín file, hoặc xóa `MayChu` |
+| Chép thiếu một đoạn mã | Lưu báo lỗi cú pháp ở cuối file | Xóa hết chữ trong file, chép lại bằng nút Copy raw file |
+| Tên thuộc tính gõ sai (`Khoa_Rieng_RSA`, có dấu cách) | Kiểm tra máy chủ báo LỖI thiếu thuộc tính | Xóa thuộc tính sai, thêm lại đúng tên mục 5 |
+| Dán khóa công khai vào `KHOA_RIENG_RSA` | Kiểm tra máy chủ báo khóa riêng không ký được | Dán lại từ bản cất khóa riêng (mục 5 bước 3) |
+| Người có quyền truy cập: "Bất kỳ ai có tài khoản Google" | `?action=ping` ra trang đăng nhập Google; khung chat báo máy chủ chưa sẵn sàng | Quản lý triển khai ▸ bút chì ▸ chọn **Bất kỳ ai** ▸ Triển khai |
+| Bấm "Triển khai mới" khi cập nhật mã | Link web app đổi; mọi máy báo không hỏi được máy chủ | Dùng lại link cũ: Quản lý triển khai ▸ bút chì ▸ Phiên bản mới (mục 13.5); triển khai thừa thì Lưu trữ |
+| Dán link Sheet (`docs.google.com/…`) thay link web app | Add-in ghi "Cấu hình máy chủ: BadWebAppUrl" | Link phải là `https://script.google.com/macros/s/…/exec` |
+| Thêm dấu `\` hoặc xuống dòng khi dán khóa vào add-in | Giới thiệu ghi "BadPublicKey", hoặc CI báo lỗi build | Làm lại mục 8.2 bước 3, dán nguyên một dòng |
+| Đổi chữ tiêu đề cột trên trang Thiết bị | Máy chủ không tìm thấy cột, Nhật ký ghi lỗi | Đổi lại đúng chữ mục 10.1, hoặc chạy `dungSheet` để thêm cột thiếu |
+| Đồng hồ máy khách sai nhiều | Khung chat báo "đồng hồ máy đang chậm" | Khách chỉnh giờ Windows tự động theo mạng, rồi bấm Kiểm tra lại |
+| Chạy `rm khoa-rieng.pem` trước khi có bản cất | Không còn khóa riêng ngoài Apps Script | Mục 13.3 ("Mất") |
+
+## 16. Không bao giờ làm
+
+- Không gửi khóa riêng (`KHOA_RIENG_RSA`, file `khoa-rieng.pem`) hay chuỗi bí mật (`BI_MAT_KEY`) cho bất kỳ ai, kể cả
+  tớ và luồng chính; không dán vào chat, email, Sheet, repo, ảnh chụp màn hình.
+- Không commit khóa riêng, chuỗi bí mật hay file `.pem` vào repo nào.
+- Không chia sẻ Sheet (có tên máy, tên người dùng Windows của khách) và không chia sẻ dự án Apps Script.
+- Không đổi "Thực thi dưới dạng" sang người khác, không đổi "Người có quyền truy cập" sang loại cần đăng nhập.
+- Không bấm "Triển khai mới" khi chỉ cập nhật mã (mục 13.5): link đổi, máy khách mất máy chủ.
+- Không xóa thuộc tính `ID_BANG_TINH`, không sửa chữ tiêu đề cột.
+- Không dán link web app, mã máy chủ hay khóa công khai vào file cấu hình cạnh add-in trên máy khách: add-in chỉ tin giá
+  trị build sẵn.
+- Không tắt xác minh 2 bước của tài khoản Google này.
+- Không mở file khóa riêng bằng `cat`, Quick Look hay trình soạn thảo trên máy dùng chung.

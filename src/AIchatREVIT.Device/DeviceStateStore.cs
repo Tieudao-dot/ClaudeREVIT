@@ -1,0 +1,302 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using AIchatREVIT.Json;
+
+namespace AIchatREVIT.Device
+{
+    /// <summary>
+    /// Những gì add-in nhớ về thiết bị (một file chung cho mọi phiên Revit của người dùng Windows). Phong bì lưu NGUYÊN (chuỗi
+    /// <c>noiDung</c> và <c>chuKy</c>), mỗi lần đọc kiểm lại chữ ký: sửa file không có tác dụng. Các mốc khác (giờ lớn nhất
+    /// từng thấy, mã tin nhắn đã hiện…) không ký; sửa chúng chỉ đổi được việc hiện thẻ, không mở khoá được máy.
+    /// </summary>
+    public sealed class DeviceState
+    {
+        /// <summary>Chuỗi <c>noiDung</c> của phong bì đã lưu (null = chưa có trạng thái nào).</summary>
+        public string? EnvelopeContent { get; set; }
+
+        public string? EnvelopeSignature { get; set; }
+
+        /// <summary>Giờ lớn nhất từng thấy (giờ máy chủ có chữ ký, và giờ máy lúc dùng), UTC.</summary>
+        public DateTime? MaxSeenUtc { get; set; }
+
+        /// <summary>Giờ máy (UTC) của lần hỏi máy chủ thành công gần nhất, của bất kỳ phiên Revit nào trên máy.</summary>
+        public DateTime? LastCheckUtc { get; set; }
+
+        /// <summary>Mã các tin nhắn đã hiện (bấm Đã đọc).</summary>
+        public List<string> ShownMessages { get; set; } = new List<string>();
+
+        /// <summary>Các mốc báo sắp hết hạn đã hiện (bấm Đã hiểu), dạng "&lt;hết hạn&gt;|&lt;số ngày&gt;".</summary>
+        public List<string> ShownWarnings { get; set; } = new List<string>();
+
+        /// <summary>Dữ liệu gửi cho chủ plugin lần gần nhất (JSON, không có nonce, không có key), để khách xem lại.</summary>
+        public string? LastSentJson { get; set; }
+
+        public DateTime? LastSentUtc { get; set; }
+
+        public DeviceState Clone() => new DeviceState
+        {
+            EnvelopeContent = EnvelopeContent,
+            EnvelopeSignature = EnvelopeSignature,
+            MaxSeenUtc = MaxSeenUtc,
+            LastCheckUtc = LastCheckUtc,
+            ShownMessages = new List<string>(ShownMessages),
+            ShownWarnings = new List<string>(ShownWarnings),
+            LastSentJson = LastSentJson,
+            LastSentUtc = LastSentUtc,
+        };
+
+        internal static void Remember(List<string> list, string id)
+        {
+            if (!list.Contains(id))
+            {
+                list.Add(id);
+                while (list.Count > DeviceLimits.MaxRememberedIds)
+                {
+                    list.RemoveAt(0);
+                }
+            }
+        }
+
+        internal string ToJson()
+        {
+            JsonValue root = JsonValue.NewObject()
+                .Add("v", 1)
+                .Add("noiDung", EnvelopeContent)
+                .Add("chuKy", EnvelopeSignature)
+                .Add("lonNhatTungThay", Format(MaxSeenUtc))
+                .Add("lanHoiCuoi", Format(LastCheckUtc))
+                .Add("tinDaHien", JsonValue.ArrayOf(ShownMessages))
+                .Add("baoHanDaHien", JsonValue.ArrayOf(ShownWarnings))
+                .Add("duLieuGuiGanNhat", LastSentJson)
+                .Add("guiGanNhatLuc", Format(LastSentUtc));
+            return root.ToJson();
+        }
+
+        internal static DeviceState FromJson(string? text)
+        {
+            var state = new DeviceState();
+            if (text == null || !JsonParser.TryParse(text, DeviceLimits.MaxStateFileChars, out JsonValue root) || root.Kind != JsonKind.Object || root["v"].AsInt64 != 1)
+            {
+                return state;
+            }
+
+            state.EnvelopeContent = root["noiDung"].AsString;
+            state.EnvelopeSignature = root["chuKy"].AsString;
+            state.MaxSeenUtc = DeviceReply.ParseTime(root["lonNhatTungThay"]);
+            state.LastCheckUtc = DeviceReply.ParseTime(root["lanHoiCuoi"]);
+            state.ShownMessages = root["tinDaHien"].Items.Select(i => i.AsString).Where(s => s != null).Select(s => s!).Take(DeviceLimits.MaxRememberedIds).ToList();
+            state.ShownWarnings = root["baoHanDaHien"].Items.Select(i => i.AsString).Where(s => s != null).Select(s => s!).Take(DeviceLimits.MaxRememberedIds).ToList();
+            state.LastSentJson = root["duLieuGuiGanNhat"].AsString;
+            state.LastSentUtc = DeviceReply.ParseTime(root["guiGanNhatLuc"]);
+            return state;
+        }
+
+        internal static string? Format(DateTime? utc) =>
+            utc?.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Nơi nhớ <see cref="DeviceState"/>.</summary>
+    public interface IDeviceStateStore
+    {
+        /// <summary>Đọc bản mới nhất (phiên Revit khác có thể vừa ghi). Lỗi thì trả trạng thái rỗng.</summary>
+        DeviceState Read();
+
+        /// <summary>Đọc – sửa – ghi trong khoá (hai phiên Revit không ghi đè nhau). Trả bản sau khi sửa.</summary>
+        DeviceState Update(Action<DeviceState> change);
+    }
+
+    /// <summary>Nhớ trong bộ nhớ (test, hoặc khi thư mục không dùng được).</summary>
+    public sealed class MemoryDeviceStateStore : IDeviceStateStore
+    {
+        private readonly object _gate = new object();
+        private DeviceState _state = new DeviceState();
+
+        public int Writes { get; private set; }
+
+        public DeviceState Read()
+        {
+            lock (_gate)
+            {
+                return _state.Clone();
+            }
+        }
+
+        public DeviceState Update(Action<DeviceState> change)
+        {
+            lock (_gate)
+            {
+                DeviceState copy = _state.Clone();
+                change(copy);
+                _state = copy;
+                Writes++;
+                return copy.Clone();
+            }
+        }
+    }
+
+    /// <summary>
+    /// File <c>%LocalAppData%\AIchatREVIT\thiet-bi\trang-thai.json</c>. Hai phiên Revit (hai đời, hai cửa sổ) cùng ghi: mỗi lần
+    /// ghi giữ file khoá <c>trang-thai.lock</c> (mở độc quyền, chờ tối đa <see cref="DeviceLimits.StateLockWait"/>), ghi ra
+    /// file tạm rồi đổi tên nên không bao giờ để lại file dở. File hỏng thì coi như chưa có trạng thái (Chờ duyệt).
+    /// </summary>
+    public sealed class DeviceStateFile : IDeviceStateStore
+    {
+        public const string FolderName = "thiet-bi";
+        public const string FileName = "trang-thai.json";
+        public const string LockFileName = "trang-thai.lock";
+
+        public DeviceStateFile(string addinDataDirectory)
+        {
+            if (string.IsNullOrEmpty(addinDataDirectory))
+            {
+                throw new ArgumentException("Cần thư mục dữ liệu của add-in.", nameof(addinDataDirectory));
+            }
+
+            Folder = System.IO.Path.Combine(addinDataDirectory, FolderName);
+            Path = System.IO.Path.Combine(Folder, FileName);
+        }
+
+        public string Folder { get; }
+
+        public string Path { get; }
+
+        public DeviceState Read()
+        {
+            try
+            {
+                return File.Exists(Path) ? DeviceState.FromJson(ReadText()) : new DeviceState();
+            }
+            catch (Exception)
+            {
+                return new DeviceState();
+            }
+        }
+
+        public DeviceState Update(Action<DeviceState> change)
+        {
+            if (change == null)
+            {
+                throw new ArgumentNullException(nameof(change));
+            }
+
+            Directory.CreateDirectory(Folder);
+            using (FileStream? held = AcquireLock())
+            {
+                DeviceState state = Read();
+                change(state);
+                if (held == null)
+                {
+                    // Không giành được khoá (phiên khác treo giữ khoá): không ghi để khỏi đè dữ liệu của phiên đó.
+                    return state;
+                }
+
+                Write(state.ToJson());
+                return state;
+            }
+        }
+
+        private string? ReadText()
+        {
+            using (var stream = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                if (stream.Length > DeviceLimits.MaxStateFileChars * 4L)
+                {
+                    return null;
+                }
+
+                using (var reader = new StreamReader(stream, Encoding.UTF8))
+                {
+                    return reader.ReadToEnd();
+                }
+            }
+        }
+
+        private FileStream? AcquireLock()
+        {
+            string lockPath = System.IO.Path.Combine(Folder, LockFileName);
+            DateTime deadline = DateTime.UtcNow + DeviceLimits.StateLockWait;
+            while (true)
+            {
+                try
+                {
+                    return new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                }
+                catch (IOException)
+                {
+                    if (DateTime.UtcNow >= deadline)
+                    {
+                        return null;
+                    }
+
+                    Thread.Sleep(20);
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    return null;
+                }
+            }
+        }
+
+        private void Write(string json)
+        {
+            string temporary = Path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temporary, json, new UTF8Encoding(false));
+                if (File.Exists(Path))
+                {
+                    File.Replace(temporary, Path, null);
+                }
+                else
+                {
+                    File.Move(temporary, Path);
+                }
+            }
+            finally
+            {
+                if (File.Exists(temporary))
+                {
+                    File.Delete(temporary);
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// File nhỏ cho bộ cài báo "đã gỡ" (installer/AIchatREVIT.iss đọc lúc gỡ): <c>thiet-bi\bao-go.txt</c>, mỗi dòng
+    /// <c>khoá=giá trị</c>, chữ ASCII. Chỉ ghi khi đã nối máy chủ. Bộ cài kiểm dạng mã máy và link trước khi dùng.
+    /// </summary>
+    public static class UninstallReportFile
+    {
+        public const string FileName = "bao-go.txt";
+
+        public static string Compose(string machineCode, Uri webApp, string addinVersion) =>
+            "maMay=" + machineCode + "\r\nlink=" + webApp.AbsoluteUri + "\r\nphienBan=" + (DeviceVersion.IsValid(addinVersion) ? addinVersion : string.Empty) + "\r\n";
+
+        /// <summary>Ghi (chỉ khi nội dung khác). Lỗi thì bỏ qua: bộ cài không báo được "đã gỡ" là chuyện nhỏ.</summary>
+        public static void Write(string folder, string machineCode, Uri webApp, string addinVersion)
+        {
+            try
+            {
+                Directory.CreateDirectory(folder);
+                string path = System.IO.Path.Combine(folder, FileName);
+                string text = Compose(machineCode, webApp, addinVersion);
+                if (File.Exists(path) && File.ReadAllText(path, Encoding.ASCII) == text)
+                {
+                    return;
+                }
+
+                File.WriteAllText(path, text, Encoding.ASCII);
+            }
+            catch (Exception)
+            {
+                // Không ghi được: bỏ qua.
+            }
+        }
+    }
+}

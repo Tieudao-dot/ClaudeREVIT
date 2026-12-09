@@ -430,6 +430,14 @@ namespace AIchatREVIT.Tests
                 Assert.Equal(1, RunCheck(shell, scriptInSample, out string scriptOutput));
                 Assert.Contains("executable or script", scriptOutput);
 
+                // Quản lý thiết bị: khoá riêng hay link Sheet lọt vào gói (vd file ghi chú, bản cấu hình) thì từ chối, kể cả UTF-16.
+                string privateKey = NewPackage(roots);
+                File.WriteAllText(Touch(privateKey, "Revit2025", "AIchatREVIT", "ghi-chu.txt"), "-----BEGIN " + "PRIVATE KEY-----\nabc\n");
+                AssertCheck(shell, privateKey, 1, "có khoá riêng");
+                string sheetLink = NewPackage(roots);
+                File.WriteAllText(Touch(sheetLink, "Revit2027", "AIchatREVIT", "cau-hinh.json"), "{\"sheet\":\"https://docs.google." + "com/spreadsheets/d/abc\"}", Encoding.Unicode);
+                AssertCheck(shell, sheetLink, 1, "có link Sheet (UTF-16)");
+
                 // Thiếu bố cục Revit cần (file .addin) cũng bị từ chối.
                 string incomplete = NewPackage(roots);
                 File.Delete(Path.Combine(incomplete, "Revit2026", "AIchatREVIT.addin"));
@@ -453,6 +461,48 @@ namespace AIchatREVIT.Tests
                     Directory.Delete(root, true);
                 }
             }
+        }
+
+        [Fact]
+        public void DevicePages_DataNoticeNeedsConsent_AndUninstallReportIsBounded()
+        {
+            string code = StripComments(Section(Iss, "Code"));
+
+            // Trang báo dữ liệu kèm ô "Tôi đồng ý" (Đ7, Đ17): tên máy và tài khoản Windows ghi nguyên văn.
+            Assert.Contains("CreateOutputMsgMemoPage", code);
+            Assert.Contains("GetUserNameString", code);
+            Assert.Contains("GetComputerNameString", code);
+            Assert.Contains("DataAgreeRequired", code);
+            Dictionary<string, string> messages = IslSection("CustomMessages");
+            foreach (string name in new[] { "DataPageCaption", "DataPageDescription", "DataPageSubCaption", "DataPageText", "DataAgree", "DataAgreeRequired" })
+            {
+                Assert.True(messages.ContainsKey(name), "Thiếu chữ " + name);
+            }
+
+            Assert.Contains("%1", messages["DataPageText"]);
+            Assert.Contains("%2", messages["DataPageText"]);
+            Assert.Contains("Tôi đồng ý", messages["DataAgree"]);
+
+            // Báo gỡ cài đặt: chỉ một lời gọi GET, chờ đúng số giây của add-in, chỉ tới link web app của Apps Script,
+            // không làm hỏng việc gỡ khi lỗi.
+            Assert.Single(Regex.Matches(code, "WinHttp\\.WinHttpRequest").Cast<Match>());
+            Assert.Contains("'GET'", code);
+            Assert.DoesNotContain("'POST'", code);
+            Assert.Contains("WaitForResponse(UninstallReportSeconds)", code);
+            Assert.Contains("WebAppPrefix = 'https://script.google.com/macros/s/'", code);
+            Assert.Matches(@"UninstallReportSeconds = " + AIchatREVIT.Device.DeviceLimits.UninstallReportTimeoutSeconds + ";", code);
+            Assert.Contains(@"thiet-bi\bao-go.txt", code);
+            Assert.Contains("usUninstall", code);
+
+            // Thử cài thật trên CI: gỡ cài đặt giữ trạng thái thiết bị của khách, và không gọi mạng (không có bao-go.txt hợp lệ).
+            string installerTest = ReadText("tests", "AIchatREVIT.InstallerTest", "test-installer.ps1");
+            Assert.Contains(@"thiet-bi\trang-thai.json", installerTest);
+            Assert.Contains("Uninstall report skipped", installerTest);
+
+            // Bản tin phiên bản mới nhất cho máy chủ (latest.json) chỉ là file build ra, không đăng đi đâu.
+            string build = ReadText("build.ps1");
+            Assert.Contains("latest.json", build);
+            Assert.DoesNotContain("gh release", build);
         }
 
         private static string NewPackage(List<string> roots)

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Quản lý thiết bị mức 1, phần trong add-in (docs/quan-ly-thiet-bi/ke-hoach.md phần B, giao-thuc.md): mã máy, gọi máy chủ
+    quản lý (Google Apps Script của chủ dự án), kiểm phong bì có chữ ký RSA-SHA256, file trạng thái, tính khoá / mở theo
+    đồng hồ, lịch hỏi. Không tham chiếu Revit hay WPF; build một lần (netstandard2.0) dùng chung ba nền.
+    Chỉ tham chiếu AIchatREVIT.Json; RSA, SHA-256, HttpClient lấy từ thư viện có sẵn của .NET (không gói ngoài).
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>AIchatREVIT.Device</RootNamespace>
+    <AssemblyName>AIchatREVIT.Device</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AIchatREVIT.Json\AIchatREVIT.Json.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AIchatREVIT.Tests" />
+  </ItemGroup>
+</Project>

@@ -41,6 +41,17 @@ jobs:
             8.0.x
             10.0.x
 
+      # Quản lý thiết bị mức 1: test máy chủ Apps Script (server/apps-script/test) chạy bằng Node, không cần Google; khoá thử
+      # sinh lúc chạy, không lưu. Node 22 cố định để mẫu đường dẫn trong ngoặc kép (Node tự mở rộng *) chạy giống máy cloud.
+      - name: Cài Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test máy chủ quản lý thiết bị (Apps Script, Node)
+        shell: pwsh
+        run: node --test "server/apps-script/test/*.test.js"
+
       - name: Bộ nhớ đệm gói NuGet
         uses: actions/cache@v4
         with:

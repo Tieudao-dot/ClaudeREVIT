@@ -13,6 +13,8 @@
      is found, compile installer/AIchatREVIT.iss into out/installer/AIchatREVIT-Setup-<version>.exe. The version comes
      from <Version> in Directory.Build.props (the only place it is written). Without ISCC (Linux, Mac, a PC without
      Inno Setup) the step says so and is skipped, unless -RequireInstaller is given (CI).
+     Next to the installer it writes out/installer/latest.json ({"v":1,"phienBan":...,"ngayPhatHanh":...,"tenFile":...}),
+     the file a public release repo would carry for the device management server (nothing is published by this script).
   Messages are ASCII on purpose so Windows PowerShell 5.1 reads this file correctly without a BOM.
 
 .EXAMPLE
@@ -136,12 +138,13 @@ foreach ($version in $RevitVersions) {
 
 # Manual test lists for the owner, at the top of out/ (never packed by the installer, which only takes out/Revit<version>/).
 # HUONG-DAN-THU.md is the newest stage checklist (BuildLayoutTests checks it); the earlier checklists it points to
-# (HUONG-DAN-THU-GD<n>.md, KiemLaiGd7Tests checks every one is copied) and the skill-writing guide sit next to it.
+# (HUONG-DAN-THU-GD<n>.md, KiemLaiGd7Tests checks every one is copied), the device-management checklist
+# (HUONG-DAN-THU-QLTB.md) and the skill-writing guide sit next to it.
 $readme = Join-Path $root 'docs/checklist-gd7.md'
 if (Test-Path $readme) {
     Copy-Item $readme (Join-Path $out 'HUONG-DAN-THU.md')
 }
-foreach ($doc in @(@('docs/checklist-gd1.md', 'HUONG-DAN-THU-GD1.md'), @('docs/checklist-gd2.md', 'HUONG-DAN-THU-GD2.md'), @('docs/checklist-gd3.md', 'HUONG-DAN-THU-GD3.md'), @('docs/checklist-gd4.md', 'HUONG-DAN-THU-GD4.md'), @('docs/checklist-gd5.md', 'HUONG-DAN-THU-GD5.md'), @('docs/checklist-gd6.md', 'HUONG-DAN-THU-GD6.md'), @('docs/viet-skill-ve.md', 'VIET-SKILL-VE.md'))) {
+foreach ($doc in @(@('docs/checklist-gd1.md', 'HUONG-DAN-THU-GD1.md'), @('docs/checklist-gd2.md', 'HUONG-DAN-THU-GD2.md'), @('docs/checklist-gd3.md', 'HUONG-DAN-THU-GD3.md'), @('docs/checklist-gd4.md', 'HUONG-DAN-THU-GD4.md'), @('docs/checklist-gd5.md', 'HUONG-DAN-THU-GD5.md'), @('docs/checklist-gd6.md', 'HUONG-DAN-THU-GD6.md'), @('docs/viet-skill-ve.md', 'VIET-SKILL-VE.md'), @('docs/checklist-qltb.md', 'HUONG-DAN-THU-QLTB.md'))) {
     $source = Join-Path $root $doc[0]
     if (Test-Path $source) {
         Copy-Item $source (Join-Path $out $doc[1])
@@ -194,6 +197,14 @@ else {
         $setup = Join-Path $installerOut "AIchatREVIT-Setup-$version.exe"
         if (-not (Test-Path -LiteralPath $setup)) { throw "Installer not found after ISCC: $setup" }
         Write-Host "   OK: $setup ($([math]::Round((Get-Item -LiteralPath $setup).Length / 1MB, 1)) MB)"
+
+        # Device management (docs/quan-ly-thiet-bi/giao-thuc.md section 9): latest.json goes with each release on the public
+        # release repo (when the owner creates it and agrees to publish; nothing is published from here). The owner's server
+        # reads only "phienBan" from it.
+        $latest = Join-Path $installerOut 'latest.json'
+        $latestJson = '{"v":1,"phienBan":"' + $version + '","ngayPhatHanh":"' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') + '","tenFile":"AIchatREVIT-Setup-' + $version + '.exe"}'
+        [System.IO.File]::WriteAllText($latest, $latestJson, (New-Object System.Text.UTF8Encoding($false)))
+        Write-Host "   OK: $latest"
     }
 }
 

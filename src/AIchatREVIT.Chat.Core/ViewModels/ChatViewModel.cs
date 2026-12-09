@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
 using AIchatREVIT.Agent;
+using AIchatREVIT.Chat.Device;
 using AIchatREVIT.Chat.Mvvm;
 
 namespace AIchatREVIT.Chat.ViewModels
@@ -50,6 +51,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private bool _isAccountBusy;
         private bool _accountChecked;
         private SkillsPanelViewModel? _skills;
+        private DeviceCardsViewModel? _device;
         private readonly HashSet<string> _skillsUsedThisTurn = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public ChatViewModel(IChatBackend backend, IUiDispatcher dispatcher, IAccountService? account = null, IChatPrompts? prompts = null)
@@ -116,7 +118,42 @@ namespace AIchatREVIT.Chat.ViewModels
             }
         }
 
-        public bool CanSend => !_disposed && !IsRunning && !string.IsNullOrWhiteSpace(InputText);
+        public bool CanSend => !_disposed && !IsRunning && !IsInputLocked && !string.IsNullOrWhiteSpace(InputText);
+
+        /// <summary>Vùng thẻ quản lý thiết bị (kích hoạt, thời hạn, thông báo); null khi không gắn.</summary>
+        public DeviceCardsViewModel? Device => _device;
+
+        public bool HasDevice => _device != null;
+
+        /// <summary>Ô nhập bị khoá vì máy chưa được dùng (quản lý thiết bị). Đăng nhập / Đăng xuất Claude không bị khoá (Đ16).</summary>
+        public bool IsInputLocked => _device?.IsInputLocked ?? false;
+
+        public string? InputLockText => _device?.InputLockText;
+
+        /// <summary>Gắn vùng thẻ quản lý thiết bị. Khung chat đóng thì vùng này thôi nghe dịch vụ.</summary>
+        public void AttachDevice(DeviceCardsViewModel device)
+        {
+            _device = device ?? throw new ArgumentNullException(nameof(device));
+            device.LockChanged += (s, e) => OnInputLockChanged();
+            device.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(DeviceCardsViewModel.InputLockText))
+                {
+                    OnPropertyChanged(nameof(InputLockText));
+                }
+            };
+            OnPropertyChanged(nameof(Device));
+            OnPropertyChanged(nameof(HasDevice));
+            OnInputLockChanged();
+        }
+
+        private void OnInputLockChanged()
+        {
+            OnPropertyChanged(nameof(IsInputLocked));
+            OnPropertyChanged(nameof(InputLockText));
+            OnPropertyChanged(nameof(CanSend));
+            RefreshCommands();
+        }
 
         /// <summary>Chữ trên nút chính: "Gửi", hoặc "Dừng" khi đang chạy.</summary>
         public string PrimaryActionText => IsRunning ? ChatTexts.Stop : ChatTexts.Send;
@@ -321,7 +358,7 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Nút "Lưu cách vẽ vừa rồi": gửi lời nhờ Claude viết nháp skill. False nếu đang bận.</summary>
         public bool SendSkillDraftRequest(string shownText, string prompt, Action<string> onAnswer)
         {
-            if (_disposed || IsRunning)
+            if (_disposed || IsRunning || IsInputLocked)
             {
                 return false;
             }
@@ -445,6 +482,7 @@ namespace AIchatREVIT.Chat.ViewModels
             RefreshCommands();
             RefreshAccountCommands();
             _skills?.Dispose();
+            _device?.Dispose();
         }
 
         private async Task RunTurnAsync(TurnSink turn, string text, Task previousBackend, CancellationToken cancellationToken)
@@ -609,6 +647,9 @@ namespace AIchatREVIT.Chat.ViewModels
             _turn = null;
             _cancellation = null;
             IsRunning = false;
+
+            // Lượt vừa xong: tính lại thẻ thiết bị (hạn có thể vừa tới, lần hỏi nền có thể vừa đổi trạng thái; Đ10).
+            _device?.Refresh();
         }
 
         private void CancelBackend()

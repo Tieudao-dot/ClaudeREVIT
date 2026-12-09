@@ -113,6 +113,7 @@ namespace AIchatREVIT.Addin
                 // khi khung chat hiện lên lần đầu hoặc khi gửi tin, không làm lúc Revit khởi động. Claude Code nạp MCP server
                 // của add-in (giai đoạn 3) qua file cấu hình McpHost đã ghi.
                 ClaudeCodeServices claude = ClaudeCodeServices.CreateDefault(McpHost.CreateClaudeOptions(AddinServices.Mcp, AddinServices.McpStartError));
+                DeviceHost.UseClaudeInstallation(claude.Installation);
                 var prompts = new WpfChatPrompts(_theme, () => Process.GetCurrentProcess().MainWindowHandle);
                 var uiDispatcher = new WpfUiDispatcher(Dispatcher.CurrentDispatcher);
                 var viewModel = new ChatViewModel(
@@ -127,6 +128,9 @@ namespace AIchatREVIT.Addin
                 {
                     viewModel.AttachSkills(skills);
                 }
+
+                // Thẻ quản lý thiết bị (kích hoạt, thời hạn, thông báo) ghim ở đầu khung chat.
+                viewModel.AttachDevice(DeviceHost.CreateCards(uiDispatcher));
 
                 _page = new ChatPane(viewModel, _theme);
                 _firstRun = FirstRunPanel.Attach(_page, new FirstRunViewModel(SafetyServices.FirstRun));

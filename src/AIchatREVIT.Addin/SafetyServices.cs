@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using AIchatREVIT.Agent;
+using AIchatREVIT.Chat.Device;
 using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Tools.Core;
 
@@ -103,8 +105,22 @@ namespace AIchatREVIT.Addin
                             FirstRunTexts.PrivacyAccept,
                             FirstRunTexts.PrivacyAcceptToolTip);
 
-                        // Phần quản lý thiết bị thêm bước kích hoạt vào danh sách này.
-                        _firstRun = new FirstRunState(new[] { privacy }, store);
+                        // Quản lý thiết bị mức 1: bước "dữ liệu gửi cho chủ plugin" (spec.md mục 12), chỉ khi bản add-in đã nối
+                        // máy chủ quản lý. Bản chưa nối không gửi gì nên không hỏi.
+                        var steps = new List<FirstRunStep> { privacy };
+                        if (DeviceHost.Service.Config.IsConnected)
+                        {
+                            DeviceHost.Service.Load();
+                            steps.Add(new FirstRunStep(
+                                DeviceTexts.FirstRunStepId,
+                                DeviceTexts.FirstRunStepVersion,
+                                DeviceTexts.FirstRunTitle,
+                                DeviceTexts.FirstRunParagraphs(DeviceHost.Service.Machine.MachineName, DeviceHost.Service.Machine.WindowsUser),
+                                DeviceTexts.FirstRunAccept,
+                                DeviceTexts.FirstRunAcceptToolTip));
+                        }
+
+                        _firstRun = new FirstRunState(steps, store);
                     }
 
                     return _firstRun;
@@ -112,11 +128,15 @@ namespace AIchatREVIT.Addin
             }
         }
 
-        /// <summary>Bọc bên trả lời của khung chat: chưa đồng ý thì không gửi gì; thông báo an toàn hiện trong khung chat.</summary>
+        /// <summary>
+        /// Bọc bên trả lời của khung chat: chưa đồng ý thì không gửi gì; máy chưa được dùng (quản lý thiết bị) thì lượt mới không
+        /// chạy; thông báo an toàn hiện trong khung chat.
+        /// </summary>
         public static IChatBackend Guard(IChatBackend backend)
         {
             FirstRunState firstRun = FirstRun;
             SafetyPolicyGate gate = Gate;
+            backend = DeviceHost.Guard(backend);
             return new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, gate.BeginTurn);
         }
 

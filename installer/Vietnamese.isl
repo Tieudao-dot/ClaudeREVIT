@@ -414,3 +414,11 @@ ClaudeOpenGuideButton=Mở trang hướng dẫn cài Claude Code
 ClaudeRecheckButton=Kiểm lại
 ClaudeStatusFound=Đã thấy Claude Code trên máy. Bấm Tiếp.
 ClaudeStatusMissing=Vẫn chưa thấy Claude Code. Cài xong thì bấm Kiểm lại, hoặc bấm Tiếp để bỏ qua.
+
+; Trang dữ liệu gửi cho chủ plugin (quản lý thiết bị, docs/quan-ly-thiet-bi/spec.md mục 12). %1 là tên máy, %2 là tên tài khoản Windows.
+DataPageCaption=Dữ liệu add-in gửi cho chủ plugin
+DataPageDescription=Đọc rồi tích "Tôi đồng ý" để cài tiếp
+DataPageSubCaption=AIchatREVIT cần được chủ plugin kích hoạt cho từng máy. Khi đó add-in gửi một ít thông tin máy lên Google Sheet riêng của chủ plugin:
+DataPageText=Thông tin được gửi:%n- mã máy (chuỗi băm từ mã Windows, không đọc ngược ra được);%n- tên máy: %1;%n- tên tài khoản Windows, ghi nguyên văn: %2;%n- các đời Revit có add-in, phiên bản add-in, số phiên bản Claude Code.%nTên máy và tên tài khoản Windows thường có họ tên của bạn.%n%nKhông gửi: nội dung chat, tài khoản, email hay gói Claude, tên file hay đường dẫn dự án Revit, dữ liệu mô hình. Nội dung chat chỉ đi tới Anthropic qua Claude Code.%n%nGửi lúc nào: khi mở Revit, mỗi giờ khi Revit đang mở, khi bạn bấm các nút kích hoạt trong khung chat, và một lần khi gỡ cài đặt (báo "đã gỡ"). Để làm gì: kích hoạt máy, thời hạn sử dụng, báo có phiên bản mới. Ai xem: chỉ chủ plugin. Muốn xoá dữ liệu này, hãy nhắn chủ plugin kèm mã máy (xem trong khung chat hoặc cửa sổ Giới thiệu).%n%nBản add-in chưa nối máy chủ quản lý thì không gửi gì.
+DataAgree=Tôi đồng ý
+DataAgreeRequired=Hãy đọc trang này và tích "Tôi đồng ý" để cài tiếp. Không đồng ý thì bấm Hủy.

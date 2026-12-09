@@ -367,13 +367,18 @@ try {
     [System.IO.File]::WriteAllBytes($damaged, [byte[]](1, 2, 3))
     # Data of stages 4 and 5 (the add-in writes these; the installer must never touch them): You and Admin skills,
     # skill settings and backups, the first-run answer, the command log. Byte content is checked after each step.
+    # Device management (level 1): the signed device state (reinstall must not ask for activation again) and the small
+    # file the uninstaller reads to report "uninstalled". Here bao-go.txt has no valid machine code / link, so the
+    # uninstaller must skip the report (no network call from CI) and say so in its log.
     $dataFiles = @(
         (Join-Path $env:APPDATA 'AIchatREVIT\skills\cach-ve-cua-toi\SKILL.md'),
         (Join-Path $env:APPDATA 'AIchatREVIT\skills-admin\skill-admin-gan\SKILL.md'),
         (Join-Path $env:APPDATA 'AIchatREVIT\skills-settings.json'),
         (Join-Path $env:APPDATA 'AIchatREVIT\skills-backup\cach-ve-cua-toi\SKILL.md'),
         (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\settings\first-run.json'),
-        (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\logs\commands.log')
+        (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\logs\commands.log'),
+        (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\thiet-bi\trang-thai.json'),
+        (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\thiet-bi\bao-go.txt')
     )
     $dataHashes = @{}
     foreach ($file in $dataFiles) {
@@ -416,6 +421,8 @@ try {
 
     Write-Log '== 6. Uninstall'
     Invoke-Uninstall $me '[6]'
+    $uninstallLog = Join-Path $OutDir ("uninstall-{0:00}.log" -f $script:runNumber)
+    Test-That ((Test-Path -LiteralPath $uninstallLog) -and ((Get-Content -LiteralPath $uninstallLog -Raw) -match 'Uninstall report skipped')) '[6] uninstall report skipped for an invalid bao-go.txt (no network call)'
     foreach ($version in $versions) { Test-NotInstalled $me $version '[6]' }
     $left = @()
     foreach ($version in @('2024', '2025', '2026')) {

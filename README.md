@@ -72,6 +72,7 @@ src/AIchatREVIT.Mcp/              MCP server HTTP nhúng, file cấu hình MCP c
 src/AIchatREVIT.Tools.Core/       lõi 16 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số (netstandard2.0, không Revit)
 src/AIchatREVIT.Tools/            phần gọi Revit API của 16 lệnh (build riêng cho từng đời Revit)
 src/AIchatREVIT.Skills/           Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0)
+src/AIchatREVIT.Device/           quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0)
 tests/AIchatREVIT.Tests/          test phần không phụ thuộc Revit
 tests/AIchatREVIT.FakeClaude/     chương trình giả claude.exe cho test (không đóng gói)
 tests/AIchatREVIT.LoopbackProbe/  chương trình thăm dò cổng 127.0.0.1 (giai đoạn 0)
@@ -182,6 +183,23 @@ Mã Google Apps Script ở `server/apps-script/src/` (chủ dự án dán vào A
 [`docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md`](docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md)); định dạng trao đổi với
 add-in ở [`docs/quan-ly-thiet-bi/giao-thuc.md`](docs/quan-ly-thiet-bi/giao-thuc.md). Test chạy bằng Node 18 trở lên, không
 cần gói npm, không gọi mạng: `node --test "server/apps-script/test/*.test.js"` (xem [`server/apps-script/README.md`](server/apps-script/README.md)).
+
+## Quản lý thiết bị trong add-in và bộ cài (mức 1, phần B, C)
+
+Phần add-in ở `src/AIchatREVIT.Device/` (không WPF, không Revit): mã máy `RVT-XXXX-XXXX-XXXX` từ `MachineGuid` của
+Windows, đọc phong bì có chữ ký RSA của máy chủ (chỉ tin chữ ký đúng khóa công khai build sẵn), hỏi máy chủ ở luồng nền
+(lần đầu 5–60 giây sau khi mở Revit, rồi mỗi 60 phút, không chặn Revit khởi động), trạng thái lưu ở
+`%LocalAppData%\AIchatREVIT\thiet-bi\trang-thai.json`. Khung chat có thẻ ở đầu (chưa kích hoạt / bị khóa / hết hạn / sắp hết
+hạn / tin nhắn / phiên bản mới / chưa nối máy chủ), gửi yêu cầu kích hoạt, nhập key, dán mã ngoại tuyến; máy chưa được
+dùng thì ô nhập khóa, lượt đang chạy vẫn làm xong (Đ10), Đăng xuất vẫn dùng được (Đ16). Chữ từ máy chủ không bao giờ vào
+lời gửi Claude. Bộ cài có trang "Dữ liệu add-in gửi cho chủ plugin" với ô **Tôi đồng ý**, và lúc gỡ báo "đã gỡ" một lần
+(chờ tối đa 5 giây).
+
+Link web app và khóa công khai điền ở **một chỗ**: `src/AIchatREVIT.Device/DeviceServerSettings.cs` (để trống trong repo:
+add-in báo "chưa nối máy chủ" và không khóa ai). Cách dựng máy chủ và điền:
+[`docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md`](docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md). Bàn giao:
+[`docs/ban-giao/qltb-muc-1.md`](docs/ban-giao/qltb-muc-1.md); checklist thử tay `docs/checklist-qltb.md` (build chép thành
+`out/HUONG-DAN-THU-QLTB.md`).
 
 ## CI
 

@@ -17,7 +17,8 @@ function cacFileMa() {
 }
 
 /**
- * Tạo bộ giả và nạp mã. tuyChon: như taoGiaLap, thêm thuTu (mảng tên file) để thử thứ tự nạp khác.
+ * Tạo bộ giả và nạp mã. tuyChon: như taoGiaLap, thêm thuTu (mảng tên file) để thử thứ tự nạp khác, hoặc maGop (chữ
+ * của bản gộp một file) để nạp bản gộp thay cho các file src/.
  * Trả { ctx, tt, goi(tenHam, ...thamSo), lay(bieuThuc), json(x) }.
  */
 function napMaMayChu(tuyChon) {
@@ -25,9 +26,14 @@ function napMaMayChu(tuyChon) {
   const { sandbox, trangThai } = taoGiaLap(tc);
   const ctx = vm.createContext(sandbox);
   vm.runInContext('Date.now = function () { return __gioGia(); };', ctx);
-  (tc.thuTu || cacFileMa()).forEach((ten) => {
-    vm.runInContext(fs.readFileSync(path.join(THU_MUC_MA, ten), 'utf8'), ctx, { filename: ten });
-  });
+  if (typeof tc.maGop === 'string') {
+    // Bản gộp một file (mot-file/MayChu.js): nạp đúng chữ chủ dự án dán.
+    vm.runInContext(tc.maGop, ctx, { filename: 'MayChu.js' });
+  } else {
+    (tc.thuTu || cacFileMa()).forEach((ten) => {
+      vm.runInContext(fs.readFileSync(path.join(THU_MUC_MA, ten), 'utf8'), ctx, { filename: ten });
+    });
+  }
   return {
     ctx,
     tt: trangThai,

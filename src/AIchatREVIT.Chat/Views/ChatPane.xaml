@@ -28,6 +28,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -118,8 +119,22 @@
             </DockPanel>
         </Border>
 
+        <!--
+          Thẻ quản lý thiết bị (kích hoạt, thời hạn, phiên bản mới, tin nhắn từ chủ plugin): ghim ở đầu danh sách tin nhắn, nằm
+          ngoài danh sách nên không bao giờ thành một phần cuộc trò chuyện gửi tới Claude. Views/DeviceCardsView.xaml
+        -->
+        <Border Grid.Row="3"
+                x:Name="DeviceArea"
+                Visibility="{Binding Device.HasCards, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+                Background="{DynamicResource CR.ChromeBackground}"
+                BorderBrush="{DynamicResource CR.Border}"
+                BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                Padding="{DynamicResource CR.SkillsPanelPadding}">
+            <views:DeviceCardsView x:Name="DeviceCards" DataContext="{Binding Device}" />
+        </Border>
+
         <!-- Danh sách tin nhắn -->
-        <ScrollViewer Grid.Row="3"
+        <ScrollViewer Grid.Row="4"
                       x:Name="MessageScroller"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
@@ -178,95 +193,105 @@
         </ScrollViewer>
 
         <!-- Ô nhập và nút Gửi / Dừng -->
-        <Border Grid.Row="4"
+        <Border Grid.Row="5"
                 Background="{DynamicResource CR.ChromeBackground}"
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.TopBorderThickness}"
                 Padding="{DynamicResource CR.InputAreaPadding}">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <TextBox x:Name="InputBox"
-                         Grid.Column="0"
-                         Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                         AcceptsReturn="True"
-                         AcceptsTab="False"
-                         TextWrapping="Wrap"
-                         VerticalScrollBarVisibility="Auto"
-                         MinHeight="{DynamicResource CR.InputMinHeight}"
-                         MaxHeight="{DynamicResource CR.InputMaxHeight}"
-                         SpellCheck.IsEnabled="False"
-                         AutomationProperties.Name="{x:Static chat:ChatTexts.InputPlaceholder}"
-                         PreviewKeyDown="OnInputPreviewKeyDown"
-                         GotKeyboardFocus="OnInputFocusChanged"
-                         LostKeyboardFocus="OnInputFocusChanged" />
-
-                <!-- Gõ / ở đầu ô nhập: gợi ý skill đang bật (giai đoạn 5). Bấm một dòng (hoặc Tab) để chèn mã skill. -->
-                <Popup x:Name="SkillSuggestionPopup"
-                       Grid.Column="0"
-                       PlacementTarget="{Binding ElementName=InputBox}"
-                       Placement="Top"
-                       StaysOpen="True"
-                       Focusable="False">
-                    <Border Background="{DynamicResource CR.PanelBackground}"
-                            BorderBrush="{DynamicResource CR.Border}"
-                            BorderThickness="{DynamicResource CR.BorderThickness}"
-                            Padding="{DynamicResource CR.SkillCardPadding}"
-                            MaxWidth="{DynamicResource CR.DialogWidth}">
-                        <ScrollViewer MaxHeight="{DynamicResource CR.SkillSuggestionMaxHeight}" VerticalScrollBarVisibility="Auto" Focusable="False">
-                            <ItemsControl ItemsSource="{Binding Skills.Suggestions}" Focusable="False">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="{x:Type vm:SkillSuggestion}">
-                                        <Button Style="{DynamicResource CR.TextButton}"
-                                                Focusable="False"
-                                                HorizontalContentAlignment="Left"
-                                                ToolTip="{Binding Description}"
-                                                Click="OnSuggestionClick">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Id}" FontWeight="{DynamicResource CR.StrongFontWeight}" Foreground="{DynamicResource CR.Text}" />
-                                                <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </ScrollViewer>
-                    </Border>
-                </Popup>
-                <TextBlock Grid.Column="0"
-                           Text="{x:Static chat:ChatTexts.InputPlaceholder}"
+            <DockPanel>
+                <!-- Ô nhập bị khoá (quản lý thiết bị): lý do ngắn; chi tiết và nút ở thẻ đầu khung chat. -->
+                <TextBlock DockPanel.Dock="Top"
+                           x:Name="InputLockLabel"
+                           Text="{Binding InputLockText}"
                            Foreground="{DynamicResource CR.TextSecondary}"
-                           Margin="{DynamicResource CR.InputPlaceholderMargin}"
+                           Margin="{DynamicResource CR.BlockMargin}"
                            TextWrapping="Wrap"
-                           IsHitTestVisible="False">
-                    <TextBlock.Style>
-                        <Style TargetType="{x:Type TextBlock}">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Text, ElementName=InputBox}" Value="">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
+                           Visibility="{Binding IsInputLocked, Converter={StaticResource BoolToVisibility}}" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                <Button x:Name="PrimaryButton"
-                        Grid.Column="1"
-                        VerticalAlignment="Bottom"
-                        Margin="{DynamicResource CR.ControlGap}"
-                        Content="{Binding PrimaryActionText}"
-                        ToolTip="{Binding PrimaryActionToolTip}"
-                        AutomationProperties.Name="{Binding PrimaryActionText}"
-                        Command="{Binding PrimaryCommand}" />
-            </Grid>
+                    <TextBox x:Name="InputBox"
+                             Grid.Column="0"
+                             Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             AcceptsReturn="True"
+                             AcceptsTab="False"
+                             TextWrapping="Wrap"
+                             VerticalScrollBarVisibility="Auto"
+                             MinHeight="{DynamicResource CR.InputMinHeight}"
+                             MaxHeight="{DynamicResource CR.InputMaxHeight}"
+                             SpellCheck.IsEnabled="False"
+                             AutomationProperties.Name="{x:Static chat:ChatTexts.InputPlaceholder}"
+                             PreviewKeyDown="OnInputPreviewKeyDown"
+                             GotKeyboardFocus="OnInputFocusChanged"
+                             LostKeyboardFocus="OnInputFocusChanged" />
+
+                    <!-- Gõ / ở đầu ô nhập: gợi ý skill đang bật (giai đoạn 5). Bấm một dòng (hoặc Tab) để chèn mã skill. -->
+                    <Popup x:Name="SkillSuggestionPopup"
+                           Grid.Column="0"
+                           PlacementTarget="{Binding ElementName=InputBox}"
+                           Placement="Top"
+                           StaysOpen="True"
+                           Focusable="False">
+                        <Border Background="{DynamicResource CR.PanelBackground}"
+                                BorderBrush="{DynamicResource CR.Border}"
+                                BorderThickness="{DynamicResource CR.BorderThickness}"
+                                Padding="{DynamicResource CR.SkillCardPadding}"
+                                MaxWidth="{DynamicResource CR.DialogWidth}">
+                            <ScrollViewer MaxHeight="{DynamicResource CR.SkillSuggestionMaxHeight}" VerticalScrollBarVisibility="Auto" Focusable="False">
+                                <ItemsControl ItemsSource="{Binding Skills.Suggestions}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:SkillSuggestion}">
+                                            <Button Style="{DynamicResource CR.TextButton}"
+                                                    Focusable="False"
+                                                    HorizontalContentAlignment="Left"
+                                                    ToolTip="{Binding Description}"
+                                                    Click="OnSuggestionClick">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding Id}" FontWeight="{DynamicResource CR.StrongFontWeight}" Foreground="{DynamicResource CR.Text}" />
+                                                    <TextBlock Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Border>
+                    </Popup>
+                    <TextBlock Grid.Column="0"
+                               Text="{x:Static chat:ChatTexts.InputPlaceholder}"
+                               Foreground="{DynamicResource CR.TextSecondary}"
+                               Margin="{DynamicResource CR.InputPlaceholderMargin}"
+                               TextWrapping="Wrap"
+                               IsHitTestVisible="False">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=InputBox}" Value="">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <Button x:Name="PrimaryButton"
+                            Grid.Column="1"
+                            VerticalAlignment="Bottom"
+                            Margin="{DynamicResource CR.ControlGap}"
+                            Content="{Binding PrimaryActionText}"
+                            ToolTip="{Binding PrimaryActionToolTip}"
+                            AutomationProperties.Name="{Binding PrimaryActionText}"
+                            Command="{Binding PrimaryCommand}" />
+                </Grid>
+            </DockPanel>
         </Border>
 
         <!-- Dòng trạng thái -->
-        <Border Grid.Row="5"
+        <Border Grid.Row="6"
                 Background="{DynamicResource CR.ChromeBackground}"
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.TopBorderThickness}"
