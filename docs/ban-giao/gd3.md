@@ -19,7 +19,9 @@ Cập nhật sau mỗi mốc (agent có thể bị nén ngữ cảnh: đọc m�
   Mốc 2–5 cùng một commit (`6f7c66f`): build bốn đời đạt, test 546/546 trên net10.0.
 - [x] Mốc 6: test tĩnh (đơn vị, Transaction, luồng), cố ý làm hỏng mã 16 cách (commit `184bcf9`); tài liệu, checklist
   `docs/checklist-gd3.md`, `build.ps1` chép checklist mới.
-- [ ] Mốc 7: đẩy, CI Windows.
+- [x] Mốc 7: đẩy `rvt/gd3-mcp` (commit mã cuối `554b7f0`); CI Windows lần chạy `48216333018` xanh: build bốn đời,
+  test net48 549/549, net8.0 549/549, net10.0 549/549, thử cổng 127.0.0.1 bằng tài khoản thường đạt. Trên máy build
+  (Linux) build sạch bốn đời 0 cảnh báo, test net10.0 549/549, `AllTestFrameworks=true` biên dịch đủ ba nền.
 
 ## Đã làm
 
@@ -144,7 +146,9 @@ của phần tử (instance), không sửa thông số của loại (type).
   304.8 viết tay; bỏ kiểm tài liệu; không đảo chiều đa giác; không báo bận; quên tầng trên của tường; xoá không đánh dấu
   là lệnh phá; cổng an toàn bỏ qua câu trả lời "Không"; lệnh đọc mở Transaction.
 - `build.ps1` và `run-as-standard-user.ps1` qua bộ phân tích cú pháp PowerShell (pwsh trên Linux).
-- CI Windows: xem mục "Tiến độ" (Mốc 7).
+- CI Windows (GitHub Actions, lần chạy `48216333018` trên `554b7f0`): xanh; `build.ps1` build bốn đời, test net48
+  549/549, net8.0 549/549, net10.0 549/549; bước thử mở cổng 127.0.0.1 bằng tài khoản thường đạt; artifact
+  `AIchatREVIT-addin-554b7f0` có bản add-in bốn đời.
 
 ## Con số chờ chủ dự án duyệt
 
