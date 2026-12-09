@@ -44,8 +44,8 @@ namespace AIchatREVIT.UiSnapshot
     /// </summary>
     internal static class Renderer
     {
-        /// <summary>Dưới số màu này coi là ảnh trơn.</summary>
-        public const int MinColors = 16;
+        /// <summary>Dưới số màu này coi là ảnh trơn (hộp xác nhận nhỏ ở 100% chỉ có khoảng 14 màu).</summary>
+        public const int MinColors = 8;
 
         private const int WsPopup = unchecked((int)0x80000000);
         private const double OffScreen = -20000;
@@ -147,6 +147,49 @@ namespace AIchatREVIT.UiSnapshot
             }
         }
 
+        /// <summary>
+        /// Thay cho mắt người trên máy không xem được ảnh: ghi vào log mọi dòng chữ một dòng (TextBlock không xuống dòng) đang bị
+        /// cắt bớt hay tràn khỏi chỗ của nó, kèm phần đầu của chữ (ASCII).
+        /// </summary>
+        private static void ReportTrimmedText(Visual root, string file)
+        {
+            var pending = new Stack<DependencyObject>();
+            pending.Push(root);
+            int count = 0;
+            while (pending.Count > 0)
+            {
+                DependencyObject node = pending.Pop();
+                for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+                {
+                    pending.Push(VisualTreeHelper.GetChild(node, i));
+                }
+
+                if (!(node is TextBlock text) || !text.IsVisible || text.TextWrapping != TextWrapping.NoWrap || string.IsNullOrEmpty(text.Text))
+                {
+                    continue;
+                }
+
+                var formatted = new FormattedText(
+                    text.Text,
+                    System.Globalization.CultureInfo.CurrentUICulture,
+                    text.FlowDirection,
+                    new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch),
+                    text.FontSize,
+                    Brushes.Black,
+                    VisualTreeHelper.GetDpi(text).PixelsPerDip);
+                double needed = formatted.WidthIncludingTrailingWhitespace + text.Padding.Left + text.Padding.Right;
+                if (needed > text.ActualWidth + 1)
+                {
+                    count++;
+                    string shown = text.Text.Length > 60 ? text.Text.Substring(0, 60) + "..." : text.Text;
+                    Program.Log("trimmed=" + file + " need=" + Math.Ceiling(needed) + " have=" + Math.Floor(text.ActualWidth)
+                        + " text=\"" + Program.Ascii(shown.Replace("\n", " ")) + "\"");
+                }
+            }
+
+            Program.Log("trimmed-count=" + file + " " + count);
+        }
+
         /// <summary>Đặt DPI cho gốc cây giao diện (chữ và làm tròn bố cục theo đúng tỉ lệ), nếu nền cho phép.</summary>
         private static void TrySetDpi(Visual root, double scale)
         {
@@ -167,6 +210,8 @@ namespace AIchatREVIT.UiSnapshot
 
         private static Shot Save(Visual visual, double width, double height, double scale, string file)
         {
+            ReportTrimmedText(visual, Path.GetFileName(file));
+
             int pixelWidth = Math.Max(1, (int)Math.Ceiling(width * scale));
             int pixelHeight = Math.Max(1, (int)Math.Ceiling(height * scale));
             var bitmap = new RenderTargetBitmap(pixelWidth, pixelHeight, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
