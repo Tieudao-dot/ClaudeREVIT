@@ -38,6 +38,7 @@ namespace AIchatREVIT.Tools.Core
             AnnotationTools.Group,
 
             // nc5: N5 (kiểm lỗi mô hình) thêm dòng đăng ký ngay dưới dòng này.
+            CheckTools.Group,
 
             // nc6: N6 (ảnh view, đường nét CAD) thêm dòng đăng ký ngay dưới dòng này.
 
