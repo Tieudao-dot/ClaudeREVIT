@@ -12,7 +12,8 @@
 | Máy chủ + giao thức (`giao-thuc.md` mục 2.4, 5.5) | `059c71e` | Node 136/136 |
 | Add-in (Device, Skills, Chat.Core, Addin) + test | `c69ad3e` | .NET 1243/1243 (net10.0); build bốn đời Revit đạt; `AllTestFrameworks` biên dịch đạt |
 | Tài liệu (hướng dẫn chủ dự án, checklist, README, tổng quan, CLAUDE.md, bàn giao này) | xem `git log` | — |
-| Kết quả CI | xem mục "CI" | — |
+| Sửa hai test đo thời gian đỏ oan trên CI (lượt sửa 1, 2 theo CI) | `5cc6fea`, `9628777` | .NET 1243/1243 (net10.0) |
+| Kết quả CI | `9628777` | xanh, lần chạy `48336113789` (xem mục "CI") |
 
 ## Đã làm
 
@@ -113,7 +114,16 @@ Máy cloud: .NET SDK 10.0.405, Node 22; test net48 và net8.0 chỉ biên dịch
 
 ## CI
 
-Chờ điền ở commit cuối.
+Đọc bằng `gh api` (không đăng nhập thêm). Ba lần chạy, hai lượt sửa theo CI (giới hạn 3):
+
+| Lần chạy | Commit | Kết quả | Ghi chú |
+| --- | --- | --- | --- |
+| `48332797356` | `c69ad3e` | đỏ | net8.0: 1242/1243, `ClaudeCodeBackendTests.LongSilence_ShowsStillWaitingNotice` (thông báo "vẫn đang chờ" chưa kịp hiện trong 600 ms cố định khi máy CI bận). Không liên quan phần D. Sửa ở `5cc6fea`: Claude giả im lặng tới khi thông báo hiện (tối đa 10 giây), không hiện thì test vẫn đỏ |
+| `48334627400` | `5cc6fea` | đỏ | net8.0: 1242/1243, `McpServerHardeningTests.IdleConnections_AreCut_AndTheServerRecovers` (server chưa nhận xong hai kết nối im lặng sau 200 ms nên trả 200 thay vì 503). Không liên quan phần D. Sửa ở `9628777`: dò bằng `ping` (không chạy lệnh) tới khi thấy 503, hạn nhận trong test nới 1 → 3 giây |
+| `48336113789` | `9628777` | **xanh** | Node 136/136; .NET net48 1242/1242, net8.0 1243/1243, net10.0 1243/1243; build bốn đời; bộ cài `AIchatREVIT-Setup-0.0.1.exe` đóng gói được; thử cài / cài đè / gỡ / cài lại đạt; thử cổng 127.0.0.1, thử PDF, chụp ảnh giao diện đều đạt |
+
+Hai test đỏ oan đã có từ trước bước này (chờ một khoảng thời gian cố định); sửa chỉ trong `tests/`, không đổi mã add-in.
+Commit bàn giao này chỉ sửa tài liệu nên CI không chạy lại (`paths-ignore`); kết quả trên là của commit mã cuối `9628777`.
 
 ## Con số chờ chủ dự án duyệt
 
