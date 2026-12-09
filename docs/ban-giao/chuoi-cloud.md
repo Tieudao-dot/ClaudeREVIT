@@ -25,8 +25,8 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | 6 | Test giai đoạn 3 | `rvt/gd3-test` | `18dfcb7` (tip `rvt/gd3-mcp`) + gộp quy tắc `3db7d97` = `3f363ee` | `76ec088` (mã: `496cfd3`) | 4 đời đạt, 0 cảnh báo | 620/620 (net10.0) | **xanh**, lần chạy `48237172548` trên `496cfd3`: mỗi nền 620/620 (hai lần đỏ trước đó `48234924471`, `48236143987`: dùng đủ 3 / 3 lượt sửa) | **Xong** 09/12 05:46 UTC (chạy 94 phút). Bàn giao `docs/ban-giao/gd3-test.md`. Tìm 16 lỗi, sửa 9, để lại 7 mức thấp có lý do. Cố ý làm hỏng mã 32 cách, test bắt 31 (1 cách không đổi hành vi). Chưa chạy trên Revit thật, chưa chạy với Claude Code thật |
 | 7 | Giai đoạn 4: an toàn và hoàn tác | `rvt/gd4-an-toan` | `76ec088` (commit cuối của bước 6) + gộp quy tắc `46ce925` = `4d3d160` | `0e2fbf0` (mã: `15e2c58`) | 4 đời đạt, 0 cảnh báo | 692/692 (net10.0) | **xanh**, lần chạy `48243058500` trên `15e2c58`: mỗi nền 692/692; không phải sửa lượt nào theo CI | **Xong** 09/12 06:25 UTC (chạy 35 phút), chạy cùng lúc với bước 9 trong bản clone riêng `/home/user/aichat-gd4`. Bàn giao `docs/ban-giao/gd4.md`, checklist `docs/checklist-gd4.md`. Một cổng an toàn chung cho mọi lệnh ghi, nhật ký lệnh, màn hình lần chạy đầu, MCP server tự dựng lại cổng nghe. Chưa chạy trên Revit thật |
 | 8 | Test giai đoạn 4 | `rvt/gd4-test` | `0e2fbf0` (tip `rvt/gd4-an-toan`) | đang làm | | | | |
-| 9 | Giai đoạn 5: Skill vẽ, kèm phần bổ sung 09/12 (ba nhãn `Default` / `You` / `Admin`; mở bằng Word, PDF, Markdown) | `rvt/gd5-skill-ve` | `76ec088` (commit cuối của bước 6) + gộp quy tắc `46ce925` = `4d3d160` | đang làm | | | | Chạy **cùng lúc** với bước 7, bản clone riêng `/home/user/aichat-gd5` |
-| 10 | Test giai đoạn 5 | `rvt/gd5-test` | | | | | | Phần "skill không vượt giới hạn giai đoạn 4" chưa kiểm được ở đây thì bước 12b kiểm |
+| 9 | Giai đoạn 5: Skill vẽ, kèm phần bổ sung 09/12 (ba nhãn `Default` / `You` / `Admin`; mở bằng Word, PDF, Markdown) | `rvt/gd5-skill-ve` | `76ec088` (commit cuối của bước 6) + gộp quy tắc `46ce925` = `4d3d160` | `d492d8c` (mã: `e86edb4`) | 4 đời đạt, 0 cảnh báo | 749/749 (net10.0) | **xanh**, lần chạy `48246703547` trên `e86edb4`: mỗi nền 749/749; bước thăm dò PDF đạt trên cả ba nền (có máy in "Microsoft Print to PDF", file ra có chữ thật) | **Xong** 09/12 06:55 UTC (chạy 64 phút), chạy cùng lúc với bước 7 trong bản clone riêng `/home/user/aichat-gd5`. Bàn giao `docs/ban-giao/gd5.md`, checklist `docs/checklist-gd5.md`, hướng dẫn `docs/viet-skill-ve.md`. Thêm project `AIchatREVIT.Skills` và `tests/AIchatREVIT.PdfProbe`; không thêm thư viện ngoài. Chưa chạy trên Revit thật, chưa thử Word / PDF trên Windows thật |
+| 10 | Test giai đoạn 5 | `rvt/gd5-test` | `d492d8c` (tip `rvt/gd5-skill-ve`) | đang làm | | | | Phần "skill không vượt giới hạn giai đoạn 4" chưa kiểm được ở đây thì bước 12b kiểm |
 | 11 | Giai đoạn 6: bộ cài một file | `rvt/gd6-bo-cai` | `origin/rvt/gd2-test` | — | — | — | — | **Chuyển sang luồng bộ cài** (phiên cloud `gd6-bo-cai`), theo nhánh quy tắc `3db7d97`. Tiến độ ở `docs/ban-giao/gd6.md` trên nhánh đó |
 | 12 | Test giai đoạn 6 | `rvt/gd6-test` | | — | — | — | — | **Chuyển sang luồng bộ cài.** Xong khi `docs/ban-giao/gd6-test.md` trên GitHub ghi xong |
 | 12b | Gộp giai đoạn 4, 5, 6 | `rvt/gop-gd4-gd5-gd6` | `rvt/gd4-test` + `rvt/gd5-test` + `rvt/gd6-test` | | | | | Thêm theo nhánh quy tắc `3db7d97`. Chờ đủ ba nhánh; luồng bộ cài chưa xong thì kiểm lại mỗi 15 phút, quá 6 giờ thì `CHUOI DỪNG` |
@@ -168,6 +168,16 @@ ngay từ đầu (`4d3d160`). Luồng điều phối chỉ đọc được lời
   dùng registry. Con số chờ duyệt: hỏi xác nhận khi một lệnh đổi hơn 50 phần tử; Revit bận 60 giây (giữ nguyên); nhật
   ký mỗi file 1 MiB, giữ 10 file, cắt tham số ở 2000 và kết quả ở 500 ký tự; hạn ghi câu trả lời MCP 30 giây. Mở bước 8
   (test giai đoạn 4) trong cùng bản clone, agent mới.
+- 09/12 06:56 UTC: bước 9 (giai đoạn 5) báo xong tại `d492d8c`. Luồng điều phối đã kiểm: nhánh trên GitHub đúng
+  `d492d8c`, thư mục làm việc sạch, `d492d8c` chỉ khác commit mã `e86edb4` ở hai file tài liệu, CI `48246703547` xanh
+  mọi bước và log ghi 749/749 cho cả ba nền; bước thăm dò PDF trong log ghi `header=%PDF`, `tounicode=yes` ở cả ba nền;
+  5 commit đúng tác giả và dòng ghi công; trong `CLAUDE.md` chỉ khối cấu trúc và mục "Build và test" bị sửa; không test
+  nào bị xoá hay bỏ qua; không gói NuGet mới, không file nhị phân. Chỗ chạy tiến trình mới: chỉ
+  `src/AIchatREVIT.Skills/ExternalEditing.cs` (mở file skill bằng ứng dụng mặc định, hoặc Notepad); gọi hàm hệ thống
+  mới: `XpsPrint.dll` (in PDF) và `shlwapi.dll` (hỏi máy có ứng dụng mở `.docx` không): giao bước test rà kỹ. Skill mẫu
+  nằm ở `out/Revit<đời>/AIchatREVIT/skills/` (cạnh file add-in). Giai đoạn này viết nhanh so với khối lượng (64 phút,
+  hơn 11 000 dòng): dặn bước test rà sâu, không coi CI xanh là đủ. Mở bước 10 (test giai đoạn 5) trong cùng bản clone,
+  agent mới.
 - Lần đẩy đầu của một nhánh mới luôn kích CI dù chỉ sửa tài liệu (đã thấy ở `52bcd3f`). Để đỡ tốn phút CI, luồng
   điều phối chỉ tạo nhánh trên máy; agent con đẩy nhánh lần đầu cùng với commit mã.
 
