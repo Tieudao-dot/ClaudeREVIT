@@ -369,8 +369,43 @@ end;
 
 { Tên tài khoản Windows và tên máy hiện nguyên văn: đó đúng là chữ add-in gửi đi (Đ7). }
 function DataPageText: String;
+var
+  Template: String;
 begin
-  Result := FmtMessage(CustomMessage('DataPageText'), [GetComputerNameString, GetUserNameString]);
+  { %n là xuống dòng; đổi trước khi chèn tên, để tên máy hay tên tài khoản có chữ "%n" vẫn hiện nguyên văn. }
+  Template := CustomMessage('DataPageText');
+  StringChangeEx(Template, '%n', #13#10, True);
+  Result := FmtMessage(Template, [GetComputerNameString, GetUserNameString]);
+end;
+
+{ Ô chữ của trang nhận chữ dạng AnsiString: chữ có dấu phải đi dưới dạng RTF với mã \uN, nếu không sẽ thành dấu "?". }
+function ToRtf(const Text: String): AnsiString;
+var
+  I, Code: Integer;
+  C: Char;
+  Plain: String;
+begin
+  Plain := Text;
+  StringChangeEx(Plain, #13#10, #10, True);
+  Result := '{\rtf1\ansi\deff0\uc1{\fonttbl{\f0\fnil Segoe UI;}}\f0\fs18 ';
+  for I := 1 to Length(Plain) do
+  begin
+    C := Plain[I];
+    Code := Ord(C);
+    if (C = #13) or (C = #10) then
+      Result := Result + '\par '
+    else if (C = '\') or (C = '{') or (C = '}') then
+      Result := Result + '\' + C
+    else if Code > 126 then
+    begin
+      if Code > 32767 then
+        Code := Code - 65536;
+      Result := Result + '\u' + IntToStr(Code) + '?';
+    end
+    else
+      Result := Result + C;
+  end;
+  Result := Result + '}';
 end;
 
 procedure DataAgreeClick(Sender: TObject);
@@ -381,7 +416,7 @@ end;
 procedure CreateDataPage;
 begin
   DataPage := CreateOutputMsgMemoPage(ClaudePage.ID, CustomMessage('DataPageCaption'), CustomMessage('DataPageDescription'),
-    CustomMessage('DataPageSubCaption'), DataPageText);
+    CustomMessage('DataPageSubCaption'), ToRtf(DataPageText));
   DataPage.RichEditViewer.Height := DataPage.SurfaceHeight - ScaleY(32);
   DataAgreeCheck := TNewCheckBox.Create(DataPage);
   DataAgreeCheck.Parent := DataPage.Surface;
@@ -459,6 +494,9 @@ begin
   Result := False;
   if (ClaudePage <> nil) and (PageID = ClaudePage.ID) then
     Result := ClaudeCodeFound;
+  { Cài im lặng không hiện trang nào: bỏ qua trang dữ liệu, nếu không nút Tiếp bị khoá làm bộ cài dừng (mã thoát 1). }
+  if (DataPage <> nil) and (PageID = DataPage.ID) then
+    Result := WizardSilent;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
@@ -466,7 +504,7 @@ begin
   if (ClaudePage <> nil) and (CurPageID = ClaudePage.ID) then
     UpdateClaudeStatus;
   { Chưa tích "Tôi đồng ý" thì chưa bấm Tiếp được. }
-  if (DataPage <> nil) and (CurPageID = DataPage.ID) then
+  if (DataPage <> nil) and (CurPageID = DataPage.ID) and not WizardSilent then
     WizardForm.NextButton.Enabled := DataAgreeCheck.Checked;
 end;
 

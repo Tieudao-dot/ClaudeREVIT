@@ -483,6 +483,13 @@ namespace AIchatREVIT.Tests
             Assert.Contains("%2", messages["DataPageText"]);
             Assert.Contains("Tôi đồng ý", messages["DataAgree"]);
 
+            // Cài im lặng không có ai tích ô: trang dữ liệu phải được bỏ qua và nút Tiếp chỉ bị khoá khi có người xem, nếu
+            // không bộ cài dừng ở trang này với mã thoát 1 (CI lần chạy 48295037974). Chữ có dấu đi qua RTF (\uN), vì ô
+            // chữ của trang nhận AnsiString.
+            Assert.Matches(@"PageID = DataPage\.ID\) then\s+Result := WizardSilent;", code);
+            Assert.Matches(@"CurPageID = DataPage\.ID\) and not WizardSilent then\s+WizardForm\.NextButton\.Enabled := DataAgreeCheck\.Checked;", code);
+            Assert.Contains("ToRtf(DataPageText)", code);
+
             // Báo gỡ cài đặt: chỉ một lời gọi GET, chờ đúng số giây của add-in, chỉ tới link web app của Apps Script,
             // không làm hỏng việc gỡ khi lỗi.
             Assert.Single(Regex.Matches(code, "WinHttp\\.WinHttpRequest").Cast<Match>());
