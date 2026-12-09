@@ -5,6 +5,8 @@ khai cho đến hết plan hiện tại đi"). Agent con của từng bước kh
 mỗi bước.
 
 Luồng chính trên máy Mac muốn biết tình hình: `git fetch`, rồi đọc file này trên nhánh mới nhất trong bảng dưới.
+Trong lúc giai đoạn 4 và 5 chạy cùng lúc (bước 7 → 10), file này được cập nhật trên nhánh `rvt/gd3-test`; từ bước gộp
+12b trở đi bản mới nhất lại nằm trên nhánh của bước mới nhất trong bảng (`rvt/gop-gd4-gd5-gd6` rồi các nhánh sau).
 
 Luồng điều phối bị ngắt hoặc bị nén ngữ cảnh: đọc lại file này, làm tiếp từ bước đầu tiên chưa có commit cuối.
 
@@ -20,19 +22,21 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | 3 | Giai đoạn 2: kết nối Claude Code | `rvt/gd2-claude-code` | `5e7c2e4` (tip `rvt/gd1-test`) + gộp quy tắc `c15b87f` = `b225eb4` | `46bb289` (mã: `efde4aa`) | 4 đời đạt, 0 cảnh báo | 369/369 (net10.0) | **xanh**, lần chạy `48200617670` trên `efde4aa`: net48, net8.0, net10.0 mỗi nền 369/369 | **Xong** 09/12 01:05 UTC. Bàn giao `docs/ban-giao/gd2.md`, checklist `docs/checklist-gd2.md`. Thêm project `AIchatREVIT.Json` (tự viết, không thư viện ngoài) và `tests/AIchatREVIT.FakeClaude`. **Chưa chạy với Claude Code thật, chưa chạy trên Revit thật** |
 | 4 | Test giai đoạn 2 | `rvt/gd2-test` | `5586c37` (tip `rvt/gd2-claude-code`) | `bb6e002` (mã: `2951fc3`) | 4 đời đạt, 0 cảnh báo | 428/428 (net10.0) | **xanh**, lần chạy `48206909385` trên `2951fc3`: mỗi nền 428/428 (hai lần đỏ trước đó `48204849003`, `48205827165`: dùng 2 / 3 lượt sửa) | **Xong** 09/12 01:50 UTC. Bàn giao `docs/ban-giao/gd2-test.md`. Tìm 14 lỗi, sửa 11, để lại 3 có lý do. Bỏ cờ `--restricted` (làm mất cách đăng nhập khai trong file cài đặt), tắt hook bằng `--settings`. Chưa chạy với Claude Code thật, chưa chạy trên Revit thật |
 | 5 | Giai đoạn 3: MCP server và 13 lệnh | `rvt/gd3-mcp` | `0d62f14` (tip `rvt/gd2-test`) | `df783d8` (mã: `554b7f0`) | 4 đời đạt, 0 cảnh báo | 549/549 (net10.0) | **xanh**, lần chạy `48216333018` trên `554b7f0`: net48, net8.0, net10.0 mỗi nền 549/549; thử cổng 127.0.0.1 bằng tài khoản thường đạt | **Xong** 09/12 04:10 UTC (agent dừng 02:55 → 04:09 vì hết hạn mức, làm nốt sau đó). Bàn giao `docs/ban-giao/gd3.md`, checklist `docs/checklist-gd3.md`. Thêm project `AIchatREVIT.Tools.Core`. MCP server tự viết trên `TcpListener`, không thêm thư viện ngoài. **Chưa chạy trên Revit thật, chưa chạy với Claude Code thật** |
-| 6 | Test giai đoạn 3 | `rvt/gd3-test` | tip `rvt/gd3-mcp` + gộp quy tắc `3db7d97` | đang làm | | | | |
-| 7 | Giai đoạn 4: an toàn và hoàn tác | `rvt/gd4-an-toan` | tip `rvt/gd3-test` | | | | | Chạy **cùng lúc** với bước 9, bản clone riêng `/home/user/aichat-gd4` (nhánh quy tắc `3db7d97`) |
-| 8 | Test giai đoạn 4 | `rvt/gd4-test` | | | | | | |
-| 9 | Giai đoạn 5: Skill vẽ | `rvt/gd5-skill-ve` | tip `rvt/gd3-test` | | | | | Chạy **cùng lúc** với bước 7, bản clone riêng `/home/user/aichat-gd5` |
-| 10 | Test giai đoạn 5 | `rvt/gd5-test` | | | | | | Phần "skill không vượt giới hạn giai đoạn 4" chưa kiểm được ở đây thì bước 12b kiểm |
+| 6 | Test giai đoạn 3 | `rvt/gd3-test` | `18dfcb7` (tip `rvt/gd3-mcp`) + gộp quy tắc `3db7d97` = `3f363ee` | `76ec088` (mã: `496cfd3`) | 4 đời đạt, 0 cảnh báo | 620/620 (net10.0) | **xanh**, lần chạy `48237172548` trên `496cfd3`: mỗi nền 620/620 (hai lần đỏ trước đó `48234924471`, `48236143987`: dùng đủ 3 / 3 lượt sửa) | **Xong** 09/12 05:46 UTC (chạy 94 phút). Bàn giao `docs/ban-giao/gd3-test.md`. Tìm 16 lỗi, sửa 9, để lại 7 mức thấp có lý do. Cố ý làm hỏng mã 32 cách, test bắt 31 (1 cách không đổi hành vi). Chưa chạy trên Revit thật, chưa chạy với Claude Code thật |
+| 7 | Giai đoạn 4: an toàn và hoàn tác | `rvt/gd4-an-toan` | `76ec088` (commit cuối của bước 6) + gộp quy tắc `46ce925` = `4d3d160` | `0e2fbf0` (mã: `15e2c58`) | 4 đời đạt, 0 cảnh báo | 692/692 (net10.0) | **xanh**, lần chạy `48243058500` trên `15e2c58`: mỗi nền 692/692; không phải sửa lượt nào theo CI | **Xong** 09/12 06:25 UTC (chạy 35 phút), chạy cùng lúc với bước 9 trong bản clone riêng `/home/user/aichat-gd4`. Bàn giao `docs/ban-giao/gd4.md`, checklist `docs/checklist-gd4.md`. Một cổng an toàn chung cho mọi lệnh ghi, nhật ký lệnh, màn hình lần chạy đầu, MCP server tự dựng lại cổng nghe. Chưa chạy trên Revit thật |
+| 8 | Test giai đoạn 4 | `rvt/gd4-test` | `0e2fbf0` (tip `rvt/gd4-an-toan`) | `5ea5202` (mã: `298dd9a`) | 4 đời đạt, 0 cảnh báo | 754/754 (net10.0) | **xanh**, lần chạy `48253614891` trên `298dd9a`: mỗi nền 754/754; một lần đỏ trước đó `48248824953` (dùng 2 / 3 lượt sửa) | **Xong** 09/12 07:45 UTC (chạy 76 phút). Bàn giao `docs/ban-giao/gd4-test.md`. Tìm 10 lỗi, sửa cả 10. Cố ý làm hỏng mã 20 cách, test bắt cả 20. Giới hạn đã biết: chia việc thành nhiều lần gọi dưới 50 phần tử thì không bị cộng dồn. Chưa chạy trên Revit thật |
+| 9 | Giai đoạn 5: Skill vẽ, kèm phần bổ sung 09/12 (ba nhãn `Default` / `You` / `Admin`; mở bằng Word, PDF, Markdown) | `rvt/gd5-skill-ve` | `76ec088` (commit cuối của bước 6) + gộp quy tắc `46ce925` = `4d3d160` | `d492d8c` (mã: `e86edb4`) | 4 đời đạt, 0 cảnh báo | 749/749 (net10.0) | **xanh**, lần chạy `48246703547` trên `e86edb4`: mỗi nền 749/749; bước thăm dò PDF đạt trên cả ba nền (có máy in "Microsoft Print to PDF", file ra có chữ thật) | **Xong** 09/12 06:55 UTC (chạy 64 phút), chạy cùng lúc với bước 7 trong bản clone riêng `/home/user/aichat-gd5`. Bàn giao `docs/ban-giao/gd5.md`, checklist `docs/checklist-gd5.md`, hướng dẫn `docs/viet-skill-ve.md`. Thêm project `AIchatREVIT.Skills` và `tests/AIchatREVIT.PdfProbe`; không thêm thư viện ngoài. Chưa chạy trên Revit thật, chưa thử Word / PDF trên Windows thật |
+| 10 | Test giai đoạn 5 | `rvt/gd5-test` | `d492d8c` (tip `rvt/gd5-skill-ve`) | `1fb89f3` (mã: `b9508b1`) | 4 đời đạt, 0 cảnh báo | 843/843 (net10.0) | **xanh**, lần chạy `48253318487` trên `b9508b1`: net8.0 và net10.0 843/843, net48 841/841 (2 test về lối tắt symlink cần hàm chỉ có từ .NET 6); một lần đỏ trước đó `48252542315` (dùng 2 / 3 lượt sửa); thăm dò PDF đạt cả ba nền | **Xong** 09/12 07:45 UTC (chạy 48 phút). Bàn giao `docs/ban-giao/gd5-test.md`. Tìm 16 lỗi, sửa 15. **Còn 1 lỗi chưa sửa:** tạo PDF chạy trên luồng giao diện, Revit có thể đứng tới 60 giây nếu máy in treo (giao bước gộp 12b sửa). Phần "skill không vượt giới hạn giai đoạn 4" để bước 12b kiểm. Chưa chạy trên Revit thật, chưa thử Word / PDF trên Windows thật |
 | 11 | Giai đoạn 6: bộ cài một file | `rvt/gd6-bo-cai` | `origin/rvt/gd2-test` | — | — | — | — | **Chuyển sang luồng bộ cài** (phiên cloud `gd6-bo-cai`), theo nhánh quy tắc `3db7d97`. Tiến độ ở `docs/ban-giao/gd6.md` trên nhánh đó |
-| 12 | Test giai đoạn 6 | `rvt/gd6-test` | | — | — | — | — | **Chuyển sang luồng bộ cài.** Xong khi `docs/ban-giao/gd6-test.md` trên GitHub ghi xong |
-| 12b | Gộp giai đoạn 4, 5, 6 | `rvt/gop-gd4-gd5-gd6` | `rvt/gd4-test` + `rvt/gd5-test` + `rvt/gd6-test` | | | | | Thêm theo nhánh quy tắc `3db7d97`. Chờ đủ ba nhánh; luồng bộ cài chưa xong thì kiểm lại mỗi 15 phút, quá 6 giờ thì `CHUOI DỪNG` |
+| 12 | Test giai đoạn 6 | `rvt/gd6-test` | `0a64c41` | `9868581` (mã: `49895cf`), theo bàn giao của luồng bộ cài | — | — | theo bàn giao của luồng bộ cài: xanh, lần chạy `48225540719` | **Luồng bộ cài làm, đã xong** (`docs/ban-giao/gd6-test.md` ghi "Trạng thái: xong", 09/12 04:11 UTC). Luồng điều phối chuỗi chưa tự kiểm lại; bước gộp 12b kiểm. Nhánh này mới gộp quy tắc tới `3db7d97`, chưa có phần nhãn skill của `46ce925` |
+| 12b | Gộp giai đoạn 4, 5, 6 | `rvt/gop-gd4-gd5-gd6` | `5ea5202` (`rvt/gd4-test`) + bảng tiến độ của `rvt/gd3-test`; agent gộp thêm `1fb89f3` (`rvt/gd5-test`) và `9868581` (`rvt/gd6-test`) | đang làm | | | | Thêm theo nhánh quy tắc `3db7d97`. Chờ đủ ba nhánh; luồng bộ cài chưa xong thì kiểm lại mỗi 15 phút, quá 6 giờ thì `CHUOI DỪNG` |
 | 13 | Giai đoạn 7: kiểm thử nghiệm thu | `rvt/gd7-kiem-thu` | tip `rvt/gop-gd4-gd5-gd6` | | | | | |
 | 14 | Test giai đoạn 7 | `rvt/gd7-test` | | | | | | |
 | 15 | Test tổng thể và sửa một lượt | `rvt/test-tong` | | | | | | |
 | 16 | Quản lý thiết bị mức 1, phần B và C (add-in, bộ cài) | `rvt/qltb-muc-1` | tip `rvt/test-tong` + gộp `rvt/qltb-may-chu-test` | | | | | Phần A, E do luồng máy chủ (phiên cloud `qltb-may-chu`) làm song song, nhánh `rvt/qltb-may-chu`, `rvt/qltb-may-chu-test`. Nối test của máy chủ vào CI ở bước này |
 | 17 | Test quản lý thiết bị | `rvt/qltb-test` | | | | | | Chạy lại toàn bộ test và build bốn đời |
+| 17b | Quản lý thiết bị phần D: skill `Admin` gán theo máy (máy chủ và add-in) | `rvt/qltb-skill-admin` | tip `rvt/qltb-test` | | | | | Thêm theo nhánh quy tắc `46ce925`: chủ dự án đưa phần D từ mức 2 lên bản này. Máy chủ và add-in không chung file, giao được cho hai agent cùng lúc |
+| 17c | Test phần D | `rvt/qltb-skill-admin-test` | | | | | | Chạy lại toàn bộ test và build bốn đời |
 | 18 | Báo cáo tổng quan `docs/bao-cao-tong-quan.md` | nhánh cuối | | | | | | Gom cả ba luồng |
 
 **Phạm vi đổi ngày 09/12/2026:** lúc giao việc, phần "Quản lý thiết bị" không thuộc chuỗi (chờ chủ dự án duyệt). Nhánh
@@ -48,6 +52,12 @@ cùng lúc, mỗi luồng một phiên cloud: **chuỗi** (file này), **bộ c�
 Chuỗi bỏ bước 11, 12 khỏi việc của mình, chạy bước 7 và 9 cùng lúc sau bước 6, thêm bước gộp 12b, và ở bước 16 chỉ làm
 phần B, C. Luồng điều phối chỉ đọc được lời dặn này qua file quy tắc, đã báo lại trong phiên cloud lúc 04:10 UTC. Lúc
 đó cả bốn nhánh của hai luồng kia đã có trên GitHub.
+
+**Phạm vi thêm lúc 05:50 UTC ngày 09/12/2026:** nhánh quy tắc tại `46ce925` (09/12 11:50 giờ Việt Nam) ghi chủ dự án
+dặn chia skill thành ba nhãn `Default` / `You` / `Admin`, mở skill bằng Word, PDF hoặc Markdown, và đã chọn "Làm theo đề
+xuất". Giai đoạn 5 làm thêm phần "Bổ sung 09/12/2026" trong kế hoạch (mục 2.7); phần D của quản lý thiết bị (skill
+`Admin` gán theo máy) thành bước 17b, 17c. Bản quy tắc này tới đúng lúc mở giai đoạn 4 và 5 nên cả hai nhánh đã gộp nó
+ngay từ đầu (`4d3d160`). Luồng điều phối chỉ đọc được lời dặn này qua file quy tắc, đã báo lại trong phiên cloud.
 
 ## Tình trạng lúc bắt đầu (08/12/2026, khoảng 23:30 UTC)
 
@@ -139,6 +149,56 @@ phần B, C. Luồng điều phối chỉ đọc được lời dặn này qua f
   `IPAddress.Loopback`, mã mới không gọi mạng ra ngoài, không chạy tiến trình.
 - 09/12 04:10 UTC: nhánh quy tắc lên `3db7d97` (chạy song song, xem đoạn "Chạy song song" dưới bảng tiến độ). Gộp vào
   nhánh bước 6; sửa bảng: bước 11, 12 chuyển sang luồng bộ cài, thêm bước 12b, bước 16 chỉ còn phần B, C.
+- 09/12 05:46 UTC: bước 6 (test giai đoạn 3) báo xong tại `76ec088`. Luồng điều phối đã kiểm: nhánh trên GitHub đúng
+  `76ec088`, thư mục làm việc sạch, `76ec088` chỉ khác commit mã `496cfd3` ở hai file tài liệu, CI `48237172548` xanh
+  mọi bước và log ghi 620/620 cho cả ba nền; 4 commit đúng tác giả và dòng ghi công; trong `CLAUDE.md` chỉ khối cấu
+  trúc và mục "Build và test" bị sửa; không test nào bị bỏ qua; không file nhị phân, không gọi mạng ra ngoài. Lỗi thật
+  đáng kể đã sửa: hộp xác nhận xoá không đếm phần tử Revit xoá kèm (xoá một tầng kéo theo cả tường, cột); `set_parameter`
+  sửa được loại (đổi mọi phần tử dùng loại đó); cao độ tính sai khi dời gốc dự án; trên Windows câu trả lời lỗi của MCP
+  server bị mất vì đóng kết nối quá gấp. Số đổi chờ duyệt: Claude Code chờ một lệnh 5 phút 30 giây (trước 5 phút).
+- 09/12 05:50 UTC: mở bước 7 và bước 9 cùng lúc, mỗi agent một bản clone riêng (`/home/user/aichat-gd4`,
+  `/home/user/aichat-gd5`), hai nhánh cùng tách từ `76ec088`. Luồng bộ cài đã có `docs/ban-giao/gd6-test.md` trên
+  `rvt/gd6-test` (tip `9868581`, ghi xong, CI xanh ở `49895cf`); luồng máy chủ quản lý thiết bị đang ở bước test
+  (`rvt/qltb-may-chu-test`). Trong lúc hai bước chạy cùng lúc, luồng điều phối cập nhật file này trên `rvt/gd3-test`
+  (chỉ sửa tài liệu, không kích CI).
+- 09/12 06:26 UTC: bước 7 (giai đoạn 4) báo xong tại `0e2fbf0`. Luồng điều phối đã kiểm: nhánh trên GitHub đúng
+  `0e2fbf0`, thư mục làm việc sạch, `0e2fbf0` chỉ khác commit mã `15e2c58` ở file bàn giao, CI `48243058500` xanh mọi
+  bước và log ghi 692/692 cho cả ba nền; 4 commit đúng tác giả và dòng ghi công; trong `CLAUDE.md` chỉ khối cấu trúc và
+  mục "Build và test" bị sửa; không test nào bị xoá hay bỏ qua; không file nhị phân, không gọi mạng ra ngoài, không
+  dùng registry. Con số chờ duyệt: hỏi xác nhận khi một lệnh đổi hơn 50 phần tử; Revit bận 60 giây (giữ nguyên); nhật
+  ký mỗi file 1 MiB, giữ 10 file, cắt tham số ở 2000 và kết quả ở 500 ký tự; hạn ghi câu trả lời MCP 30 giây. Mở bước 8
+  (test giai đoạn 4) trong cùng bản clone, agent mới.
+- 09/12 06:56 UTC: bước 9 (giai đoạn 5) báo xong tại `d492d8c`. Luồng điều phối đã kiểm: nhánh trên GitHub đúng
+  `d492d8c`, thư mục làm việc sạch, `d492d8c` chỉ khác commit mã `e86edb4` ở hai file tài liệu, CI `48246703547` xanh
+  mọi bước và log ghi 749/749 cho cả ba nền; bước thăm dò PDF trong log ghi `header=%PDF`, `tounicode=yes` ở cả ba nền;
+  5 commit đúng tác giả và dòng ghi công; trong `CLAUDE.md` chỉ khối cấu trúc và mục "Build và test" bị sửa; không test
+  nào bị xoá hay bỏ qua; không gói NuGet mới, không file nhị phân. Chỗ chạy tiến trình mới: chỉ
+  `src/AIchatREVIT.Skills/ExternalEditing.cs` (mở file skill bằng ứng dụng mặc định, hoặc Notepad); gọi hàm hệ thống
+  mới: `XpsPrint.dll` (in PDF) và `shlwapi.dll` (hỏi máy có ứng dụng mở `.docx` không): giao bước test rà kỹ. Skill mẫu
+  nằm ở `out/Revit<đời>/AIchatREVIT/skills/` (cạnh file add-in). Giai đoạn này viết nhanh so với khối lượng (64 phút,
+  hơn 11 000 dòng): dặn bước test rà sâu, không coi CI xanh là đủ. Mở bước 10 (test giai đoạn 5) trong cùng bản clone,
+  agent mới.
+- 09/12 07:46 UTC: bước 10 (test giai đoạn 5) báo xong tại `1fb89f3`. Luồng điều phối đã kiểm: nhánh trên GitHub đúng
+  `1fb89f3`, thư mục làm việc sạch, `1fb89f3` chỉ khác commit mã `b9508b1` ở tài liệu, CI `48253318487` xanh mọi bước;
+  log ghi 843 / 841 / 843 test: hai test chỉ biên dịch cho .NET 6 trở lên vì dùng `File.CreateSymbolicLink` để dựng lối
+  tắt thử (phần chặn lối tắt vì vậy **chưa có test chạy trên net48**, ghi cho bước test tổng thể); bước thăm dò PDF
+  `exit=0` trên cả ba nền; 3 commit đúng tác giả và dòng ghi công; không test nào bị xoá; không gói NuGet mới. Lỗ hổng
+  đáng kể đã sửa: Notepad và hai DLL hệ thống được gọi bằng tên trơn (file lạ trùng tên ở thư mục hiện hành có thể
+  chạy); không chặn symlink / junction nên đọc, ghi được ra ngoài và thêm được skill nằm trong `.claude`; xuất thư mục
+  skill ghi đè không hỏi; chỗ kiểm gói skill `Admin` dùng mã băm giả được (đổi sang SHA-256); file `.md` không phải
+  UTF-8 bị đọc sai. Lỗi còn lại (tạo PDF trên luồng giao diện, có thể làm Revit đứng tới 60 giây) trái quy tắc "Không
+  treo Revit": giao cho bước gộp 12b sửa.
+- 09/12 07:50 UTC: bước 8 (test giai đoạn 4) báo xong tại `5ea5202`. Luồng điều phối đã kiểm: nhánh trên GitHub đúng
+  `5ea5202`, thư mục làm việc sạch, `5ea5202` chỉ khác commit mã `298dd9a` ở tài liệu, CI `48253614891` xanh mọi bước và
+  log ghi 754/754 cho cả ba nền; 3 commit đúng tác giả và dòng ghi công; không test nào bị xoá hay bỏ qua; không gói
+  NuGet mới. Lỗi đáng kể đã sửa: bộ che chữ nhạy cảm chạy chậm theo bình phương độ dài (chuỗi 1 MB làm treo gần một
+  giờ; trên net48 nặng hơn); hai Revit cùng ghi một file nhật ký thì mất dòng; xoay file nhật ký xoá nhầm file mới
+  nhất; tên tài khoản Windows lộ trong nhật ký; `first-run.json` ghi phiên bản lời văn lớn hơn bản hiện tại vẫn được
+  coi là đã đồng ý; `create_level` không đếm mặt bằng tạo kèm.
+- 09/12 07:52 UTC: cả ba nhánh cần cho bước gộp đã có: `rvt/gd4-test` (`5ea5202`), `rvt/gd5-test` (`1fb89f3`),
+  `rvt/gd6-test` (`9868581`, bàn giao ghi "Trạng thái: xong"). Luồng máy chủ quản lý thiết bị cũng đã đẩy bàn giao test
+  (`rvt/qltb-may-chu-test` tại `2a837c4`). Mở bước 12b trong bản clone chính; hai bản clone phụ giữ lại tới khi gộp
+  xong.
 - Lần đẩy đầu của một nhánh mới luôn kích CI dù chỉ sửa tài liệu (đã thấy ở `52bcd3f`). Để đỡ tốn phút CI, luồng
   điều phối chỉ tạo nhánh trên máy; agent con đẩy nhánh lần đầu cùng với commit mã.
 
