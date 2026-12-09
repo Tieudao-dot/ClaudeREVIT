@@ -45,7 +45,8 @@ namespace AIchatREVIT.Agent
             args.Add(AllowedToolsPattern(mcpServerName));
             args.Add("--permission-mode");
             args.Add("dontAsk");
-            args.Add("--restricted");
+            args.Add("--settings");
+            args.Add(SessionSettings);
             args.Add("--disable-slash-commands");
             args.Add("--append-system-prompt-file");
             args.Add(rulesFile);
@@ -58,6 +59,15 @@ namespace AIchatREVIT.Agent
 
             return args;
         }
+
+        /// <summary>
+        /// Cài đặt thêm cho lượt chat, truyền thẳng bằng <c>--settings</c> (tài liệu CLI reference: "Path to a settings JSON
+        /// file or an inline JSON string"): tắt hook của người dùng, của dự án và của plugin (<c>disableAllHooks</c>, tài liệu
+        /// settings-reference). Không dùng <c>--restricted</c>: cờ đó bỏ qua cả file cài đặt của người dùng, nên cách đăng
+        /// nhập cấu hình trong đó (apiKeyHelper, biến <c>env</c> cho Bedrock / Vertex / Foundry, proxy công ty) không còn
+        /// tác dụng trong khung chat, trái quy tắc "không hạn chế cách đăng nhập nào" (bước test giai đoạn 2).
+        /// </summary>
+        public const string SessionSettings = "{\"disableAllHooks\":true}";
 
         public static IReadOnlyList<string> Version { get; } = new[] { "--version" };
 

@@ -63,22 +63,45 @@ namespace AIchatREVIT.Agent
                     File.WriteAllBytes(temporary, content);
                     try
                     {
+                        // Thay một bước (File.Replace), không xoá rồi mới chuyển: claude.exe của cửa sổ Revit kia đang khởi động
+                        // không bao giờ thấy lúc file vắng mặt (lỗi 7 của bước test giai đoạn 2).
                         if (File.Exists(RulesFile))
                         {
-                            File.Delete(RulesFile);
+                            File.Replace(temporary, RulesFile, null);
                         }
-
-                        File.Move(temporary, RulesFile);
+                        else
+                        {
+                            File.Move(temporary, RulesFile);
+                        }
                     }
                     catch (IOException) when (File.Exists(RulesFile) && SameBytes(File.ReadAllBytes(RulesFile), content))
                     {
-                        File.Delete(temporary);
+                        // Cửa sổ Revit kia vừa ghi đúng nội dung này: dùng file của nó.
+                    }
+                    finally
+                    {
+                        TryDelete(temporary);
                     }
                 }
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
             {
-                throw new ChatBackendException(AgentTexts.WorkspaceFailed(SensitiveText.Shorten(ex.Message)), ex);
+                throw new ChatBackendException(AgentTexts.WorkspaceFailed(SensitiveText.Shorten(SensitiveText.Redact(ex.Message))), ex);
+            }
+        }
+
+        private static void TryDelete(string path)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // File tạm còn sót không ảnh hưởng gì; lần sau ghi file tạm tên khác.
             }
         }
 

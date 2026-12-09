@@ -183,6 +183,12 @@ namespace AIchatREVIT.Tests.Agent
             _exited.TrySetResult(code);
         }
 
+        /// <summary>Thoát với mã <paramref name="code"/> nhưng stdout vẫn mở (giả một tiến trình cháu còn giữ ống).</summary>
+        public void ExitKeepingOutputOpen(int code)
+        {
+            _exited.TrySetResult(code);
+        }
+
         public void KillTree()
         {
             Interlocked.Increment(ref _killCount);

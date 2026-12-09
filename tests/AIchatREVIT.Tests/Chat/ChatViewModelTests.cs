@@ -230,6 +230,24 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
+        public async Task UnexpectedError_Details_AreRedacted_AndShortened()
+        {
+            // Bước test giai đoạn 2: câu báo của lỗi không mong muốn có thể chứa chữ lấy từ bên ngoài; phải che như mọi chi
+            // tiết lỗi khác.
+            string secretMessage = "boom token=abc123 for an" + "@" + "example.com " + new string('z', 1000);
+            var vm = new ChatViewModel(new ThrowingBackend(new InvalidOperationException(secretMessage)), new InlineUiDispatcher());
+            vm.InputText = "x";
+            vm.Send();
+            await WaitAsync(vm.CurrentTurn);
+
+            string text = vm.Messages.Last().Text;
+            Assert.Contains("InvalidOperationException: boom token=[mã] for [email]", text);
+            Assert.DoesNotContain("abc123", text);
+            Assert.DoesNotContain("@", text);
+            Assert.True(text.Length < ChatTexts.NoticeUnexpectedError.Length + 400);
+        }
+
+        [Fact]
         public async Task StatusAndNotices_FromBackend_AreShown()
         {
             var backend = new ControlledBackend();

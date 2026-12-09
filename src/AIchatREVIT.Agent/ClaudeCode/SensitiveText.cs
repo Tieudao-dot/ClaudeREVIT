@@ -21,8 +21,18 @@ namespace AIchatREVIT.Agent
             @"(?i)\b(bearer)\s+[A-Za-z0-9._\-+/=]+",
             RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+        /// <summary>
+        /// "tên = giá trị" với tên là token, mật khẩu, khoá…: kể cả tên ghép (<c>ANTHROPIC_AUTH_TOKEN</c>, <c>access_token</c>,
+        /// <c>client_secret</c>, <c>x-api-key</c>) và tên trong dấu nháy kiểu JSON (<c>"password":"…"</c>). Giá trị kiểu
+        /// "Bearer …" / "Basic …" để hai mẫu dưới che.
+        /// </summary>
         private static readonly Regex KeyValue = new Regex(
-            @"(?i)\b(token|authorization|api[_-]?key|password|secret)(\s*[:=]\s*)(?!bearer\b)(?!\[)[""']?[^\s""',;]+",
+            @"(?i)(?<![A-Za-z0-9])((?:[A-Za-z0-9]+[_-])*(?:token|authorization|api[_-]?key|password|passwd|secret|cookie|credentials?))"
+            + @"([""']?\s*[:=]\s*)([""']?)(?!bearer\b|basic\b)(?!\[)[^\s""',;}]+",
+            RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+        private static readonly Regex BasicCredentials = new Regex(
+            @"(?i)\b(basic)\s+[A-Za-z0-9+/]{4,}={0,2}(?=$|[\s""',;}])",
             RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
         private static readonly Regex LongToken = new Regex(
@@ -41,10 +51,23 @@ namespace AIchatREVIT.Agent
 
             string result = ApiKey.Replace(text!, "[khoá]");
             result = BearerToken.Replace(result, m => m.Groups[1].Value + " [mã]");
-            result = KeyValue.Replace(result, m => m.Groups[1].Value + m.Groups[2].Value + "[mã]");
+            result = KeyValue.Replace(result, m => m.Groups[1].Value + m.Groups[2].Value + m.Groups[3].Value + "[mã]");
+            result = AfterAuthorization(result);
             result = Email.Replace(result, "[email]");
             result = LongToken.Replace(result, "[mã]");
             return result;
+        }
+
+        /// <summary>"Authorization: Basic xxx": chỉ che khi đứng sau chữ Authorization, để câu thường có chữ "basic" không bị che.</summary>
+        private static string AfterAuthorization(string text)
+        {
+            int index = text.IndexOf("authorization", StringComparison.OrdinalIgnoreCase);
+            if (index < 0)
+            {
+                return text;
+            }
+
+            return text.Substring(0, index) + BasicCredentials.Replace(text.Substring(index), m => m.Groups[1].Value + " [mã]");
         }
 
         /// <summary>Dòng cuối có chữ của một đoạn (vd stderr), đã che và cắt ngắn; dùng làm chi tiết lỗi.</summary>

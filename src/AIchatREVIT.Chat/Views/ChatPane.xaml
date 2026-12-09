@@ -52,7 +52,11 @@
             </DockPanel>
         </Border>
 
-        <!-- Dòng tài khoản: trạng thái Claude Code, nút Đăng nhập / Đăng xuất / Kiểm lại -->
+        <!--
+          Dòng tài khoản: trạng thái Claude Code ở trên, nút Đăng nhập / Đăng xuất / Kiểm lại ở dưới (canh phải, xuống dòng
+          khi khung hẹp). Bước test giai đoạn 2: để chung một hàng thì ở bề rộng tối thiểu 240 px ba nút chiếm hết chỗ, chữ
+          trạng thái bị cắt còn "…" và nút cuối bị che.
+        -->
         <Border Grid.Row="1"
                 x:Name="AccountBar"
                 Visibility="{Binding HasAccount, Converter={StaticResource BoolToVisibility}}"
@@ -60,8 +64,19 @@
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.BottomBorderThickness}"
                 Padding="{DynamicResource CR.ToolbarPadding}">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <StackPanel>
+                <TextBlock x:Name="AccountTextBlock"
+                           Text="{Binding AccountText}"
+                           Margin="{DynamicResource CR.BlockMargin}"
+                           Foreground="{DynamicResource CR.TextSecondary}"
+                           TextTrimming="CharacterEllipsis">
+                    <TextBlock.ToolTip>
+                        <ToolTip MaxWidth="{DynamicResource CR.DialogWidth}">
+                            <TextBlock TextWrapping="Wrap" Text="{Binding AccountToolTip}" />
+                        </ToolTip>
+                    </TextBlock.ToolTip>
+                </TextBlock>
+                <WrapPanel x:Name="AccountButtons" HorizontalAlignment="Right" Orientation="Horizontal">
                     <Button Content="{x:Static chat:ChatTexts.Login}"
                             ToolTip="{x:Static chat:ChatTexts.LoginToolTip}"
                             AutomationProperties.Name="{x:Static chat:ChatTexts.Login}"
@@ -77,19 +92,8 @@
                             AutomationProperties.Name="{x:Static chat:ChatTexts.RefreshAccount}"
                             Margin="{DynamicResource CR.ControlGap}"
                             Command="{Binding RefreshAccountCommand}" />
-                </StackPanel>
-                <TextBlock x:Name="AccountTextBlock"
-                           Text="{Binding AccountText}"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource CR.TextSecondary}"
-                           TextTrimming="CharacterEllipsis">
-                    <TextBlock.ToolTip>
-                        <ToolTip MaxWidth="{DynamicResource CR.DialogWidth}">
-                            <TextBlock TextWrapping="Wrap" Text="{Binding AccountToolTip}" />
-                        </ToolTip>
-                    </TextBlock.ToolTip>
-                </TextBlock>
-            </DockPanel>
+                </WrapPanel>
+            </StackPanel>
         </Border>
 
         <!-- Chỗ dành cho mục "Skill vẽ" (giai đoạn 5 làm tính năng) -->

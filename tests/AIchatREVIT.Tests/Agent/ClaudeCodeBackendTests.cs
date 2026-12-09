@@ -225,6 +225,27 @@ namespace AIchatREVIT.Tests.Agent
         }
 
         [Fact]
+        public async Task ExitWithoutResult_WhilePipeHeldOpen_DoesNotHang()
+        {
+            // Lỗi 6 của bước test giai đoạn 2: claude.exe thoát (không có kết quả) mà một tiến trình cháu còn giữ stdout, trước
+            // đây lượt chờ mãi. Nay sau khoảng chờ thì tắt cả cây (ống đóng theo) và báo lỗi.
+            ClaudeCodeOptions options = FastOptions();
+            options.ExitAfterResultGrace = TimeSpan.FromMilliseconds(200);
+            var launcher = new FakeLauncher(p => Task.Run(() =>
+            {
+                p.WriteLine(StreamSamples.Init);
+                p.WriteLine(StreamSamples.TextDelta("Đang"));
+                p.ExitKeepingOutputOpen(1);
+            }));
+            var sink = new RecordingTurnSink();
+
+            var error = await Assert.ThrowsAsync<ChatBackendException>(() => WithTimeout(Backend(launcher, options).RunTurnAsync(new ChatTurnRequest("x"), sink, CancellationToken.None)));
+
+            Assert.True(launcher.Last.KillCount >= 1);
+            Assert.Contains("mã thoát 1", error.Message);
+        }
+
+        [Fact]
         public async Task ResultWithoutExit_IsKilledAfterGrace_AndStillSucceeds()
         {
             ClaudeCodeOptions options = FastOptions();

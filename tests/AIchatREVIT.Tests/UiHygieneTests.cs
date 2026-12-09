@@ -74,6 +74,25 @@ namespace AIchatREVIT.Tests
         }
 
         [Fact]
+        public void AccountRow_KeepsStatusTextOnItsOwnLine()
+        {
+            // Bước test giai đoạn 2: chữ trạng thái tài khoản và ba nút từng nằm chung một hàng; ở bề rộng tối thiểu của khung
+            // (RevitTheme.PaneMinWidth = 240) ba nút chiếm hết chỗ, chữ còn "…" và nút cuối bị che. Nay chữ một hàng riêng, nút
+            // ở hàng dưới trong WrapPanel (xuống dòng khi hẹp).
+            XDocument doc = XDocument.Load(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "ChatPane.xaml"));
+            XElement bar = doc.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "AccountBar");
+            XElement text = bar.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "AccountTextBlock");
+            XElement buttons = bar.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "AccountButtons");
+
+            Assert.Equal("StackPanel", text.Parent!.Name.LocalName);
+            Assert.Null((string?)text.Parent.Attribute("Orientation"));
+            Assert.Same(text.Parent, buttons.Parent);
+            Assert.Equal("WrapPanel", buttons.Name.LocalName);
+            Assert.Equal(3, buttons.Elements().Count(e => e.Name.LocalName == "Button"));
+            Assert.DoesNotContain(bar.Descendants(), e => e.Name.LocalName == "DockPanel");
+        }
+
+        [Fact]
         public void EveryThemeKeyUsed_Exists()
         {
             var known = new HashSet<string>(RevitTheme.Resources(ThemeKind.Light).Keys, StringComparer.Ordinal);

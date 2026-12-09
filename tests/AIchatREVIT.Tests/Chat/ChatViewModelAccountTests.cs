@@ -195,6 +195,22 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
+        public async Task AccountFailure_Details_AreRedacted()
+        {
+            var account = new FakeAccount { Error = new InvalidOperationException("auth status said " + "an" + "@" + "example.com sk-ant-oat01-abcdef") };
+            var vm = new ChatViewModel(new EchoChatBackend(EchoChatBackendOptions.Immediate), new InlineUiDispatcher(), account);
+
+            vm.EnsureAccountChecked();
+            await WaitAsync(vm.CurrentAccountTask);
+
+            string text = vm.Messages.Last().Text;
+            Assert.Contains("[email]", text);
+            Assert.Contains("[khoá]", text);
+            Assert.DoesNotContain("@", text);
+            Assert.DoesNotContain("sk-ant", text);
+        }
+
+        [Fact]
         public async Task Dispose_CancelsAccountWork_AndIgnoresLateResult()
         {
             var account = new FakeAccount { Status = LoggedIn, Hang = true };

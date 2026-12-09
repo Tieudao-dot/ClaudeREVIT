@@ -338,6 +338,45 @@ namespace AIchatREVIT.Tests.Agent
         }
 
         [Fact]
+        public async Task Prepare_RewritingRules_NeverLeavesTheFileMissing()
+        {
+            // Lỗi 7 của bước test giai đoạn 2: trước đây ghi lại file quy tắc bằng "xoá rồi chuyển", nên claude.exe của cửa sổ
+            // Revit kia khởi động đúng lúc đó không thấy file. Nay thay một bước: người đọc lúc nào cũng thấy file.
+            using (var temp = new TempDirectory())
+            {
+                var workspace = new ClaudeWorkspace(temp.Path);
+                workspace.Prepare();
+                int missing = 0;
+                using (var stop = new CancellationTokenSource())
+                {
+                    Task watcher = Task.Run(() =>
+                    {
+                        while (!stop.IsCancellationRequested)
+                        {
+                            if (!File.Exists(workspace.RulesFile))
+                            {
+                                Interlocked.Increment(ref missing);
+                            }
+                        }
+                    });
+
+                    for (int i = 0; i < 300; i++)
+                    {
+                        File.WriteAllText(workspace.RulesFile, "bản khác " + i);
+                        workspace.Prepare();
+                    }
+
+                    stop.Cancel();
+                    Assert.Same(watcher, await Task.WhenAny(watcher, Task.Delay(TimeSpan.FromSeconds(10))));
+                }
+
+                Assert.Equal(0, Volatile.Read(ref missing));
+                Assert.Equal(RevitRules.Text, File.ReadAllText(workspace.RulesFile));
+                Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(workspace.RulesFile)!, "*.tmp"));
+            }
+        }
+
+        [Fact]
         public void Prepare_ReportsDiskProblem_InVietnamese()
         {
             using (var temp = new TempDirectory())

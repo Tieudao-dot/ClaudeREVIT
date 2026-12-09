@@ -1,23 +1,39 @@
 using System.Collections.Generic;
-using System.Globalization;
 using System.Text;
 
 namespace AIchatREVIT.Json
 {
     /// <summary>
     /// Đọc JSON theo RFC 8259, chặt: không chú thích, không dấu phẩy thừa, không ký tự điều khiển trần trong chuỗi.
-    /// Giới hạn độ sâu lồng nhau để dữ liệu xấu không làm tràn ngăn xếp. Bỏ qua BOM ở đầu.
+    /// Chạy trong tiến trình Revit nên có giới hạn: độ sâu lồng nhau (tràn ngăn xếp là sập Revit, không bắt được bằng
+    /// try/catch) và độ dài chữ đưa vào. Thời gian chạy tỉ lệ thuận với độ dài (kể cả khi object có nhiều khoá trùng).
+    /// Bỏ qua BOM ở đầu.
     /// </summary>
     public static class JsonParser
     {
         /// <summary>Độ sâu lồng nhau tối đa (số kỹ thuật, khách không thấy).</summary>
         public const int MaxDepth = 128;
 
-        public static JsonValue Parse(string text)
+        /// <summary>
+        /// Độ dài tối đa (ký tự) mặc định của chữ đưa vào <see cref="Parse(string)"/> (số kỹ thuật, khách không thấy): bằng
+        /// giới hạn một dòng của luồng JSON Claude Code. Nơi nhận dữ liệu từ ngoài (MCP server, giai đoạn 3) nên truyền giới
+        /// hạn nhỏ hơn bằng <see cref="Parse(string, int)"/>.
+        /// </summary>
+        public const int DefaultMaxLength = 16 * 1024 * 1024;
+
+        public static JsonValue Parse(string text) => Parse(text, DefaultMaxLength);
+
+        /// <summary>Đọc JSON; chữ dài quá <paramref name="maxLength"/> ký tự thì báo lỗi, không đọc.</summary>
+        public static JsonValue Parse(string text, int maxLength)
         {
             if (text == null)
             {
                 throw new JsonParseException("Không có chữ để đọc", 0);
+            }
+
+            if (text.Length > maxLength)
+            {
+                throw new JsonParseException("Chữ JSON dài quá giới hạn", 0);
             }
 
             var reader = new Reader(text);
@@ -34,7 +50,10 @@ namespace AIchatREVIT.Json
         }
 
         /// <summary>Đọc thử; chữ hỏng thì trả false, không ném lỗi.</summary>
-        public static bool TryParse(string? text, out JsonValue value)
+        public static bool TryParse(string? text, out JsonValue value) => TryParse(text, DefaultMaxLength, out value);
+
+        /// <summary>Đọc thử với giới hạn độ dài; chữ hỏng hoặc quá dài thì trả false, không ném lỗi.</summary>
+        public static bool TryParse(string? text, int maxLength, out JsonValue value)
         {
             if (text == null)
             {
@@ -44,7 +63,7 @@ namespace AIchatREVIT.Json
 
             try
             {
-                value = Parse(text);
+                value = Parse(text, maxLength);
                 return true;
             }
             catch (JsonParseException)
@@ -378,13 +397,10 @@ namespace AIchatREVIT.Json
                     }
                 }
 
-                string text = _text.Substring(start, _pos - start);
-                if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out _))
-                {
-                    throw Error("Số không đọc được");
-                }
-
-                return JsonValue.NumberFromText(text);
+                // Ngữ pháp đã kiểm ở trên. Không đổi sang double ở đây: .NET Framework 4.8 từ chối số tràn (vd 1e400) còn
+                // .NET 8 / 10 nhận thành vô cực, nên cả dòng JSON bị bỏ hay không sẽ khác nhau giữa các đời Revit. Số giữ
+                // nguyên chữ; AsDouble / AsInt64 trả null khi không đổi được.
+                return JsonValue.NumberFromText(_text.Substring(start, _pos - start));
             }
 
             private void ExpectWord(string word)

@@ -327,6 +327,22 @@ namespace AIchatREVIT.Tests.Agent
         [InlineData(@"C:\Users\An\AppData\Local\AIchatREVIT\claude-work", @"C:\Users\An\AppData\Local\AIchatREVIT\claude-work")]
         [InlineData("Not logged in · Please run /login", "Not logged in · Please run /login")]
         [InlineData("max_output_tokens exceeded", "max_output_tokens exceeded")]
+
+        // Bước test giai đoạn 2 (lỗi 5): tên kiểu JSON, tên ghép có gạch dưới, Basic, cookie.
+        [InlineData("{\"password\":\"hunter2\"}", "{\"password\":\"[mã]\"}")]
+        [InlineData("{\"apiKey\": \"abc123\", \"ok\": 1}", "{\"apiKey\": \"[mã]\", \"ok\": 1}")]
+        [InlineData("ANTHROPIC_AUTH_TOKEN=abc123 claude", "ANTHROPIC_AUTH_TOKEN=[mã] claude")]
+        [InlineData("ANTHROPIC_API_KEY='xyz789'", "ANTHROPIC_API_KEY='[mã]'")]
+        [InlineData("access_token=aaa&refresh_token=bbb", "access_token=[mã]")]
+        [InlineData("client_secret: s3cr3t", "client_secret: [mã]")]
+        [InlineData("x-api-key: k-123", "x-api-key: [mã]")]
+        [InlineData("Authorization: Basic dXNlcjpwYXNz", "Authorization: Basic [mã]")]
+        [InlineData("'Authorization': 'Basic dXNlcjpwYXNz'", "'Authorization': 'Basic [mã]'")]
+        [InlineData("Cookie: sessionKey=abc", "Cookie: [mã]")]
+        [InlineData("passwd=p@ss", "passwd=[mã]")]
+        [InlineData("This is a basic example of a token limit", "This is a basic example of a token limit")]
+        [InlineData("output_tokens: 512", "output_tokens: 512")]
+        [InlineData("Lỗi: không đọc được file C:\\Users\\Nguyễn Văn A\\x.txt", "Lỗi: không đọc được file C:\\Users\\Nguyễn Văn A\\x.txt")]
         public void Redact_HidesSecrets_KeepsOrdinaryText(string input, string expected)
         {
             Assert.Equal(expected, SensitiveText.Redact(input));

@@ -158,6 +158,7 @@ namespace AIchatREVIT.Agent
             private readonly Stopwatch _sinceActivity = new Stopwatch();
             private readonly Stopwatch _sinceStart = new Stopwatch();
             private readonly Stopwatch _sinceResult = new Stopwatch();
+            private readonly Stopwatch _sinceExit = new Stopwatch();
             private readonly HashSet<string> _messagesWithDeltas = new HashSet<string>(StringComparer.Ordinal);
             private readonly TextBatcher _batcher;
             private string? _currentMessageId;
@@ -342,6 +343,22 @@ namespace AIchatREVIT.Agent
                         _process.KillTree();
                         await WaitAsync(readerTask, TimeSpan.FromSeconds(5)).ConfigureAwait(false);
                         return;
+                    }
+
+                    if (_process.Exited.IsCompleted)
+                    {
+                        // claude.exe đã thoát mà ống stdout vẫn chưa đóng: một tiến trình cháu còn giữ ống. Chờ thêm một khoảng
+                        // cho phần đầu ra còn lại, rồi tắt cả cây và thôi chờ (không treo lượt mãi; lỗi 6 của bước test GĐ2).
+                        if (!_sinceExit.IsRunning)
+                        {
+                            _sinceExit.Start();
+                        }
+                        else if (_sinceExit.Elapsed >= _options.ExitAfterResultGrace)
+                        {
+                            _process.KillTree();
+                            await WaitAsync(readerTask, TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                            return;
+                        }
                     }
 
                     if (resultSeen)

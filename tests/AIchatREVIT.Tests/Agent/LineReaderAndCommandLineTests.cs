@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using AIchatREVIT.Agent;
 using AIchatREVIT.Agent.Processes;
+using AIchatREVIT.Json;
 using Xunit;
 
 namespace AIchatREVIT.Tests.Agent
@@ -137,8 +138,8 @@ namespace AIchatREVIT.Tests.Agent
                 new[]
                 {
                     "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--tools", string.Empty,
-                    "--strict-mcp-config", "--allowedTools", "mcp__aichatrevit__*", "--permission-mode", "dontAsk", "--restricted",
-                    "--disable-slash-commands", "--append-system-prompt-file", Rules,
+                    "--strict-mcp-config", "--allowedTools", "mcp__aichatrevit__*", "--permission-mode", "dontAsk",
+                    "--settings", "{\"disableAllHooks\":true}", "--disable-slash-commands", "--append-system-prompt-file", Rules,
                 },
                 args);
         }
@@ -151,7 +152,11 @@ namespace AIchatREVIT.Tests.Agent
             Assert.DoesNotContain("--bare", args);
             Assert.DoesNotContain(args, a => a.StartsWith("--dangerously", StringComparison.Ordinal));
             Assert.DoesNotContain("bypassPermissions", args);
-            Assert.DoesNotContain("--settings", args);
+
+            // --restricted bỏ qua file cài đặt của người dùng, làm hỏng cách đăng nhập cấu hình trong đó (apiKeyHelper, env
+            // cho Bedrock / Vertex / Foundry, proxy): không dùng (lỗi 1 của bước test giai đoạn 2).
+            Assert.DoesNotContain("--restricted", args);
+            Assert.Equal(1, args.Count(a => a == "--settings"));
 
             // Câu hỏi không bao giờ nằm trên dòng lệnh: mọi tham số không phải cờ phải là giá trị của cờ đứng trước.
             for (int i = 0; i < args.Count; i++)
@@ -161,6 +166,23 @@ namespace AIchatREVIT.Tests.Agent
                     Assert.True(i > 0 && args[i - 1].StartsWith("--", StringComparison.Ordinal), "Tham số lạc: " + args[i]);
                 }
             }
+        }
+
+        [Fact]
+        public void ForTurn_SessionSettings_OnlyDisableHooks()
+        {
+            List<string> args = ClaudeCommandLine.ForTurn(Rules, null, "aichatrevit", null).ToList();
+            string settings = args[args.IndexOf("--settings") + 1];
+
+            // JSON viết thẳng trên dòng lệnh: phải là object JSON hợp lệ, chỉ có đúng một khoá tắt hook. Không được thêm khoá
+            // nào chạm tới đăng nhập (apiKeyHelper, env, forceLoginMethod…) hay quyền (permissions).
+            JsonValue json = JsonParser.Parse(settings);
+            Assert.Equal(JsonKind.Object, json.Kind);
+            Assert.Equal(1, json.Count);
+            Assert.True(json["disableAllHooks"].AsBoolean);
+
+            // Qua quy tắc trích dẫn của Windows vẫn nguyên vẹn (dấu nháy kép trong JSON).
+            Assert.Equal(args, WindowsCommandLine.Split(WindowsCommandLine.Join(args)));
         }
 
         [Fact]

@@ -441,7 +441,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
             string message = error is ChatBackendException
                 ? ChatTexts.NoticeErrorPrefix + error.Message
-                : ChatTexts.NoticeUnexpectedError + error.GetType().Name + ": " + error.Message;
+                : ChatTexts.NoticeUnexpectedError + DescribeUnexpected(error);
             Messages.Add(new ChatMessageViewModel(ChatRole.System, message, isError: true));
             StatusText = ChatTexts.StatusError;
 
@@ -508,13 +508,20 @@ namespace AIchatREVIT.Chat.ViewModels
                 AccountDetail = null;
                 string message = error is ChatBackendException
                     ? ChatTexts.NoticeErrorPrefix + error.Message
-                    : ChatTexts.NoticeUnexpectedError + (error == null ? string.Empty : error.GetType().Name + ": " + error.Message);
+                    : ChatTexts.NoticeUnexpectedError + (error == null ? string.Empty : DescribeUnexpected(error));
                 Messages.Add(new ChatMessageViewModel(ChatRole.System, message, isError: true));
             }
 
             IsAccountBusy = false;
             RefreshAccountCommands();
         }
+
+        /// <summary>
+        /// Lỗi không mong muốn: tên loại lỗi và câu báo, đã che thông tin nhạy cảm và cắt ngắn (câu báo có thể chứa chữ lấy
+        /// từ bên ngoài, vd đầu ra của Claude Code).
+        /// </summary>
+        private static string DescribeUnexpected(Exception error) =>
+            error.GetType().Name + ": " + SensitiveText.Shorten(SensitiveText.Redact(error.Message));
 
         private void RefreshAccountCommands()
         {

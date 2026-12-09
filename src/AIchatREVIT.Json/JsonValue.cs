@@ -33,7 +33,7 @@ namespace AIchatREVIT.Json
         private string? _text; // chuỗi, hoặc số ở dạng gốc
         private List<JsonValue>? _items;
         private List<KeyValuePair<string, JsonValue>>? _properties;
-        private Dictionary<string, JsonValue>? _index;
+        private Dictionary<string, int>? _positions; // khoá → vị trí trong _properties (đọc và thay khoá trùng không phải quét)
 
         private JsonValue(JsonKind kind)
         {
@@ -54,9 +54,9 @@ namespace AIchatREVIT.Json
         {
             get
             {
-                if (_index != null && key != null && _index.TryGetValue(key, out JsonValue? value))
+                if (_positions != null && key != null && _positions.TryGetValue(key, out int position))
                 {
-                    return value;
+                    return _properties![position].Value;
                 }
 
                 return Missing;
@@ -72,12 +72,16 @@ namespace AIchatREVIT.Json
         /// <summary>Đúng / sai; null nếu không phải kiểu boolean.</summary>
         public bool? AsBoolean => Kind == JsonKind.Boolean ? _bool : (bool?)null;
 
-        /// <summary>Số thực; null nếu không phải số.</summary>
+        /// <summary>Số thực; null nếu không phải số hoặc số quá lớn để thành số thực hữu hạn.</summary>
         public double? AsDouble
         {
             get
             {
-                if (Kind == JsonKind.Number && double.TryParse(_text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
+                // Số tràn (vd 1e400): .NET Framework trả false, .NET 8 / 10 trả vô cực; cả hai đều thành null cho giống nhau.
+                if (Kind == JsonKind.Number
+                    && double.TryParse(_text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
+                    && !double.IsInfinity(value)
+                    && !double.IsNaN(value))
                 {
                     return value;
                 }
@@ -111,9 +115,9 @@ namespace AIchatREVIT.Json
             (IEnumerable<KeyValuePair<string, JsonValue>>?)_properties ?? new KeyValuePair<string, JsonValue>[0];
 
         /// <summary>Số khoá (object) hoặc số phần tử (mảng).</summary>
-        public int Count => _items?.Count ?? _index?.Count ?? 0;
+        public int Count => _items?.Count ?? _positions?.Count ?? 0;
 
-        public bool ContainsKey(string key) => _index != null && _index.ContainsKey(key);
+        public bool ContainsKey(string key) => _positions != null && key != null && _positions.ContainsKey(key);
 
         public static JsonValue From(string? value)
         {
@@ -143,7 +147,7 @@ namespace AIchatREVIT.Json
         public static JsonValue NewObject() => new JsonValue(JsonKind.Object)
         {
             _properties = new List<KeyValuePair<string, JsonValue>>(),
-            _index = new Dictionary<string, JsonValue>(StringComparer.Ordinal),
+            _positions = new Dictionary<string, int>(StringComparer.Ordinal),
         };
 
         /// <summary>Tạo mảng rỗng để thêm phần tử bằng <see cref="Append"/>.</summary>
@@ -173,18 +177,7 @@ namespace AIchatREVIT.Json
                 throw new ArgumentNullException(nameof(key));
             }
 
-            value = value ?? Null;
-            if (_index!.ContainsKey(key))
-            {
-                int position = _properties!.FindIndex(p => p.Key == key);
-                _properties[position] = new KeyValuePair<string, JsonValue>(key, value);
-            }
-            else
-            {
-                _properties!.Add(new KeyValuePair<string, JsonValue>(key, value));
-            }
-
-            _index[key] = value;
+            Put(_properties!, _positions!, key, value ?? Null);
             return this;
         }
 
@@ -215,24 +208,28 @@ namespace AIchatREVIT.Json
 
         internal static JsonValue ObjectFrom(List<KeyValuePair<string, JsonValue>> properties)
         {
-            var index = new Dictionary<string, JsonValue>(StringComparer.Ordinal);
+            var positions = new Dictionary<string, int>(properties.Count, StringComparer.Ordinal);
             var unique = new List<KeyValuePair<string, JsonValue>>(properties.Count);
             foreach (KeyValuePair<string, JsonValue> property in properties)
             {
-                if (index.ContainsKey(property.Key))
-                {
-                    int position = unique.FindIndex(p => p.Key == property.Key);
-                    unique[position] = property;
-                }
-                else
-                {
-                    unique.Add(property);
-                }
-
-                index[property.Key] = property.Value;
+                Put(unique, positions, property.Key, property.Value);
             }
 
-            return new JsonValue(JsonKind.Object) { _properties = unique, _index = index };
+            return new JsonValue(JsonKind.Object) { _properties = unique, _positions = positions };
+        }
+
+        /// <summary>Thêm khoá, hoặc thay giá trị tại chỗ nếu khoá đã có (khoá trùng: giữ thứ tự lần đầu, giá trị sau cùng).</summary>
+        private static void Put(List<KeyValuePair<string, JsonValue>> properties, Dictionary<string, int> positions, string key, JsonValue value)
+        {
+            if (positions.TryGetValue(key, out int position))
+            {
+                properties[position] = new KeyValuePair<string, JsonValue>(key, value);
+            }
+            else
+            {
+                positions[key] = properties.Count;
+                properties.Add(new KeyValuePair<string, JsonValue>(key, value));
+            }
         }
 
         internal static JsonValue ArrayFrom(List<JsonValue> items) => new JsonValue(JsonKind.Array) { _items = items };

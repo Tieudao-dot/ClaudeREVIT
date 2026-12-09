@@ -6,7 +6,7 @@ namespace AIchatREVIT.Json
 {
     /// <summary>
     /// Ghi <see cref="JsonValue"/> ra JSON một dòng. Ký tự ngoài ASCII (tiếng Việt có dấu) giữ nguyên, ký tự điều khiển,
-    /// dấu nháy kép, gạch chéo ngược và hai ký tự xuống dòng U+2028 / U+2029 được thoát.
+    /// dấu nháy kép, gạch chéo ngược, hai ký tự xuống dòng U+2028 / U+2029 và nửa cặp UTF-16 đứng lẻ được thoát.
     /// </summary>
     public static class JsonWriter
     {
@@ -85,8 +85,26 @@ namespace AIchatREVIT.Json
         private static void WriteString(StringBuilder sb, string value)
         {
             sb.Append('"');
-            foreach (char c in value)
+            for (int i = 0; i < value.Length; i++)
             {
+                char c = value[i];
+                if (char.IsSurrogate(c))
+                {
+                    // Cặp UTF-16 đủ đôi: giữ nguyên. Nửa lẻ (chuỗi hỏng): ghi \uXXXX, vì đổi sang UTF-8 sẽ thành ký tự lỗi
+                    // hoặc dấu '?', làm hỏng dữ liệu gửi đi (MCP, giai đoạn 3).
+                    if (char.IsHighSurrogate(c) && i + 1 < value.Length && char.IsLowSurrogate(value[i + 1]))
+                    {
+                        sb.Append(c).Append(value[i + 1]);
+                        i++;
+                    }
+                    else
+                    {
+                        sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                    }
+
+                    continue;
+                }
+
                 switch (c)
                 {
                     case '"':
