@@ -1,6 +1,6 @@
 # Tổng quan AIchatREVIT
 
-Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1, giai đoạn 2, bước test giai đoạn 2, giai đoạn 3, bước test giai đoạn 3). Luồng chính giữ bảng tiến độ ở cuối file này.
+Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1, giai đoạn 2, bước test giai đoạn 2, giai đoạn 3, bước test giai đoạn 3, bước test giai đoạn 4). Luồng chính giữ bảng tiến độ ở cuối file này.
 
 ## AIchatREVIT là gì
 
@@ -61,7 +61,7 @@ Revit
 | — | Đổi tên dự án thành AIchatREVIT trong mã và tài liệu | Đã làm (`rvt/doi-ten`, xem `docs/ban-giao/doi-ten.md`); đã kiểm ở bước test giai đoạn 1 |
 | 2 | Kết nối Claude Code, đăng nhập, đăng xuất | Đã làm (`rvt/gd2-claude-code`, xem `docs/ban-giao/gd2.md`); đã test và sửa (`rvt/gd2-test`, xem `docs/ban-giao/gd2-test.md`; CI Windows xanh cả ba nền, lần chạy `48206909385`; tìm 14 lỗi, sửa 11, bỏ `--restricted` thay bằng `--settings {"disableAllHooks":true}`); chưa chạy với Claude Code thật; chờ chủ dự án thử tay (`docs/checklist-gd2.md`) |
 | 3 | MCP server nhúng và 13 lệnh | Đã làm (`rvt/gd3-mcp`, xem `docs/ban-giao/gd3.md`; 13 lệnh đủ; CI Windows xanh cả ba nền, 549/549 mỗi nền, lần chạy `48216333018`); đã test và sửa (`rvt/gd3-test`, xem `docs/ban-giao/gd3-test.md`; tìm 16 lỗi, sửa 9: xoá đếm cả phần tử Revit xoá kèm, không sửa thông số của loại, cao độ theo `ProjectElevation`, Claude Code chờ lâu hơn add-in, câu trả lời lỗi không bị mất trên Windows; CI Windows xanh cả ba nền, 620/620 mỗi nền, lần chạy `48237172548`); chưa chạy trên Revit thật và với Claude Code thật; chờ chủ dự án thử tay (`docs/checklist-gd3.md`, thêm bước 10–13) |
-| 4 | An toàn và hoàn tác | Đã làm (`rvt/gd4-an-toan`, xem `docs/ban-giao/gd4.md`): hỏi lại khi xoá hoặc đổi hơn 50 phần tử, từ chối ghi có lý do (workshared, chỉ đọc, family editor, chế độ sửa), nhật ký lệnh, màn hình lần chạy đầu, MCP tự dựng lại; chưa chạy trên Revit thật; chờ bước test giai đoạn 4 và chủ dự án thử tay (`docs/checklist-gd4.md`) |
+| 4 | An toàn và hoàn tác | Đã làm (`rvt/gd4-an-toan`, xem `docs/ban-giao/gd4.md`): hỏi lại khi xoá hoặc đổi hơn 50 phần tử, từ chối ghi có lý do (workshared, chỉ đọc, family editor, chế độ sửa), nhật ký lệnh, màn hình lần chạy đầu, MCP tự dựng lại; đã test và sửa (`rvt/gd4-test`, xem `docs/ban-giao/gd4-test.md`; tìm 10 lỗi, sửa 10: bộ che chữ nhạy cảm treo với tham số dài (cả mẫu email chỉ chậm trên net48), hai Revit ghi nhật ký mất dòng, xoay file xoá nhầm file mới, nhật ký lộ tên tài khoản Windows, file cài đặt sửa tay được coi là đã đồng ý, `create_level` không đếm mặt bằng, lệnh khai sai cờ lách được cổng; CI Windows xanh cả ba nền, 754/754 mỗi nền, lần chạy `48253614891`); chưa chạy trên Revit thật; chờ chủ dự án thử tay (`docs/checklist-gd4.md`, thêm bước 2.5, 9.5, 9.6, 10.4) |
 | 5 | Skill vẽ | Chưa bắt đầu |
 | 6 | Bộ cài một file | Chưa bắt đầu |
 | 7 | Kiểm thử nghiệm thu | Chưa bắt đầu |

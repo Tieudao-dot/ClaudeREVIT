@@ -29,7 +29,8 @@ Thời gian: khoảng 60 phút cho đời đầu tiên (bước 8 workshared m�
 ## Bước 1. Tải và chép bản build
 
 1. Mở repo `Tieudao-dot/ClaudeREVIT` trên GitHub (tài khoản `Tieudao-dot`), tab **Actions**.
-2. Bấm lần chạy **CI** mới nhất của nhánh **`rvt/gd4-an-toan`** (hoặc nhánh mới hơn luồng chính báo).
+2. Bấm lần chạy **CI** mới nhất của nhánh **`rvt/gd4-test`** (bản đã qua bước test giai đoạn 4; hoặc nhánh mới hơn
+   luồng chính báo).
 3. Dấu tích xanh: làm tiếp. Dấu X đỏ: bấm vào bước có dấu X, chụp phần chữ đỏ gửi lại; vẫn tải bản build nếu có.
 4. Cuối trang, mục **Artifacts**, tải `AIchatREVIT-addin-…` (file `.zip`). Chuột phải → **Properties** → tích
    **Unblock** nếu có → **OK**. Giải nén.
@@ -53,6 +54,8 @@ Thời gian: khoảng 60 phút cho đời đầu tiên (bước 8 workshared m�
    - **Phải thấy:** màn hình biến mất, khung chat dùng được như giai đoạn 3.
 4. Đóng Revit, mở lại, mở khung chat.
    - **Phải thấy:** **không** hỏi lại. Trong `%LocalAppData%\AIchatREVIT\settings` có file `first-run.json`.
+5. Đóng Revit. Mở `first-run.json` bằng Notepad, sửa số sau `"version":` từ `1` thành `2`, lưu. Mở Revit, mở khung chat.
+   - **Phải thấy:** màn hình chào mừng **hiện lại** (file sửa tay không được tính là đã đồng ý). Bấm đồng ý để làm tiếp.
 
 ## Bước 3. Màn hình chào mừng (giao diện tối)
 
@@ -148,6 +151,13 @@ Tạo một mô hình dùng chung thử trên chính máy này bằng hai tên n
    - **Phải thấy:** khung chat báo lệnh "chạy quá lâu… chưa rõ kết quả"; sau khi bấm Có, khung chat báo "Lệnh "Xoá phần
      tử" vừa chạy xong trong Revit (sau khi Claude đã thôi chờ). Nếu không muốn giữ thay đổi, bấm Ctrl+Z." Ctrl+Z đưa
      tường về.
+5. Thử thêm: vẽ lại vài bức tường, gõ `Xoá tất cả tường`; khi hộp hỏi xoá hiện ra, bấm nút **Dừng** của khung chat (để
+   hộp hỏi xoá vẫn mở).
+   - **Phải thấy:** khung chat báo "Lệnh "Xoá phần tử" đã bắt đầu trong Revit trước khi lượt chat dừng… chưa rõ kết
+     quả…" (không nói "chạy quá lâu"). Bấm **Không** trong hộp hỏi xoá: tường còn nguyên. Làm lại, lần này bấm **Có**:
+     tường mất, khung chat báo "vừa chạy xong trong Revit", Ctrl+Z đưa tường về.
+6. Thử thêm: lúc hộp hỏi xoá đang mở, bấm dấu X đóng Revit.
+   - **Phải thấy:** Revit không đóng khi hộp hỏi còn mở (hoặc ghi lại Revit làm gì); không mất dữ liệu.
 
 ## Bước 10. Xem nhật ký lệnh
 
@@ -161,6 +171,9 @@ Tạo một mô hình dùng chung thử trên chính máy này bằng hai tên n
    - **Phải thấy:** trong `commands.log`, phần `password=abc123` đã bị thay bằng chữ che (không còn `abc123`).
 3. Mở hai Revit cùng lúc, mỗi bên nhờ Claude vẽ một thứ.
    - **Phải thấy:** cả hai lệnh đều có trong cùng file, dòng không bị lẫn vào nhau (cột số tiến trình khác nhau).
+4. Gõ `Ghi vào Comments của phần tử đang chọn câu: C:\Users\<tên tài khoản Windows của bạn>\Desktop\thu.txt`.
+   - **Phải thấy:** trong `commands.log`, đường dẫn đó ghi là `C:\Users\[người dùng]\Desktop\thu.txt` (tên tài khoản
+     Windows không xuất hiện trong nhật ký). Comments trong Revit vẫn ghi đúng nguyên văn.
 
 ## Bước 11. Mất kết nối giữa Claude và Revit (nếu gặp)
 

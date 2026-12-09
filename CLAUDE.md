@@ -622,7 +622,11 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   phải có mẫu trong `WriteToolSamples` (`tests/AIchatREVIT.Tests/Tools/SafetyPolicyTests.cs`), nếu không
   `SafetyBypassTests` báo lỗi; test đó cũng báo lỗi nếu có tham số kiểu confirm / force / skip, cổng có chỗ tắt, hay
   đường xoá khác `delete_elements`. Nhật ký và cài đặt của khách nằm ở `%LocalAppData%\AIchatREVIT\logs\` và
-  `settings\`; test không dùng thư mục này.
+  `settings\`; test không dùng thư mục này. Bước test giai đoạn 4 (`docs/ban-giao/gd4-test.md`): `ToolContext.Write`
+  ném lỗi nếu lệnh khai sai cờ `Writes` / `Destructive`, ghi hai lần, hay ý định mang tên lệnh khác; đổi lời màn hình
+  lần chạy đầu mà không tăng `PrivacyVersion` thì `FirstRunTests.PrivacyWording_ChangesOnlyWithANewVersionNumber` đỏ (cập
+  nhật dấu vân tay trong test khi tăng bản); thử lách ở `tests/AIchatREVIT.Tests/Tools/Gd4AttackTests.cs` và
+  `tests/AIchatREVIT.Tests/Mcp/McpRecoveryAttackTests.cs`.
 - `build.ps1` (Windows): kiểm file cấm, build bốn đời, chạy test, kiểm `out/`. Giai đoạn 6 thêm bước gọi `ISCC.exe`.
 - CI: `.github/workflows/ci.yml`, tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`). File có
   khai báo chạy tay (`workflow_dispatch`), nhưng theo tài liệu GitHub ("Manually running a workflow", đọc 09/12/2026)

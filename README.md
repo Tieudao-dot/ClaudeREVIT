@@ -15,7 +15,9 @@ thử trên Revit thật, chưa chạy với Claude Code thật. Kế
 hoạch: [`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng quan: [`docs/tong-quan.md`](docs/tong-quan.md);
 bàn giao giai đoạn 3: [`docs/ban-giao/gd3.md`](docs/ban-giao/gd3.md) (bảng 13 lệnh, con số chờ duyệt, quyết định tự
 chọn, phần chưa kiểm được); bước test giai đoạn 3: [`docs/ban-giao/gd3-test.md`](docs/ban-giao/gd3-test.md) (lỗi tìm
-được và đã sửa, kết luận từng điểm kiểm, ghi chú cho giai đoạn 4 và 5).
+được và đã sửa, kết luận từng điểm kiểm, ghi chú cho giai đoạn 4 và 5); bước test giai đoạn 4:
+[`docs/ban-giao/gd4-test.md`](docs/ban-giao/gd4-test.md) (thử lách từng giới hạn an toàn, lỗi tìm được và đã sửa, kết quả
+cố ý làm hỏng mã, ghi chú cho bước gộp với giai đoạn 5).
 
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
@@ -81,6 +83,10 @@ Cần .NET SDK 10. Đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
   khung chat có màn hình chào mừng, đồng ý rồi mới gửi được tin. Con số ở khối `SafetyLimits` cuối `ToolLimits.cs`; test
   ở `tests/AIchatREVIT.Tests/Tools/SafetyPolicyTests.cs`, `SafetyBypassTests.cs` (không nới được giới hạn bằng lời),
   `CommandLogTests.cs`, `tests/AIchatREVIT.Tests/Chat/FirstRunTests.cs`, `tests/AIchatREVIT.Tests/Mcp/McpServerRecoveryTests.cs`.
+  Bước test giai đoạn 4 thêm `tests/AIchatREVIT.Tests/Tools/Gd4AttackTests.cs` và
+  `tests/AIchatREVIT.Tests/Mcp/McpRecoveryAttackTests.cs` (thử lách: thứ tự kiểm → hỏi → ghi, lệnh khai sai cờ, ngưỡng
+  50 / 51 của từng lệnh, nhật ký bị chèn dòng / lộ tên tài khoản / hai Revit ghi cùng lúc, MCP sau khi dựng lại cổng
+  nghe). Nhật ký ẩn tên tài khoản Windows trong đường dẫn thành `[người dùng]`.
 - Trên máy thử, biến môi trường `AIchatREVIT_CLAUDE_PATH` trỏ tới một `claude.exe` cụ thể nếu add-in không tự tìm thấy.
 
 File thư viện Revit lấy từ gói NuGet cộng đồng `Nice3point.Revit.Api.RevitAPI` / `RevitAPIUI`, chỉ dùng lúc build;
