@@ -390,10 +390,10 @@ AddonHostProgramNotFound=Không tìm thấy %1 trong thư mục bạn chọn.%n%
 ; Trang chọn đời Revit.
 RevitPageCaption=Chọn đời Revit
 RevitPageDescription=Cài AIchatREVIT vào những đời Revit nào?
-RevitPageSubCaption=Bộ cài đã dò các đời Revit trên máy và tích sẵn các đời tìm thấy. Mỗi đời nhận đúng bản add-in của nó. Bỏ tích đời bạn không muốn cài; tích thêm nếu Revit cài ở chỗ lạ mà bộ cài không thấy.
+RevitPageSubCaption=Bộ cài đã dò các đời Revit trên máy và tích sẵn các đời tìm thấy. Mỗi đời nhận đúng bản add-in của nó. Bỏ tích đời bạn không muốn cài; tích thêm nếu Revit cài ở chỗ lạ mà bộ cài không thấy. Đời đã có AIchatREVIT luôn được cập nhật cùng.
 RevitPageNoneFound=Bộ cài không tìm thấy Revit 2024, 2025, 2026 hay 2027 trên máy này. AIchatREVIT chỉ chạy trên các đời đó (không hỗ trợ Revit 2023 trở về trước). Nếu Revit cài ở chỗ lạ, hãy tự tích đời Revit của bạn; nếu chưa cài Revit, bấm Hủy và cài Revit trước.
 RevitFound=đã tìm thấy
-RevitPreviouslyInstalled=đã có AIchatREVIT
+RevitPreviouslyInstalled=đã có AIchatREVIT, sẽ cập nhật
 RevitNotFound=không thấy trên máy
 RevitNoneSelected=Hãy tích ít nhất một đời Revit để cài AIchatREVIT.
 RevitNoneFoundSilent=Không tìm thấy Revit 2024, 2025, 2026 hay 2027 trên máy này, nên không cài gì. Cài Revit trước, hoặc chạy lại bộ cài và tự tích đời Revit của bạn.

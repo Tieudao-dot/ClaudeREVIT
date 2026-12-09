@@ -12,15 +12,23 @@
   Nothing in the installer behaves differently on CI: no test-only switch, no fake registry key.
 
   Scenarios (current user, then optionally a temporary standard user):
-    1. no Revit found, no /REVIT        -> setup fails, nothing written;
-    2. "Revit" running                  -> setup fails, nothing written;
-    3. fake Revit 2026 in Program Files -> only 2026 installed, files identical to out/Revit2026;
-    4. /REVIT=2024,2025 (over 3)        -> 2024 and 2025 identical to out/, 2026 kept;
-    5. user files + damaged dll + old-name manifest, reinstall -> user files kept, dll repaired, old manifest of this
-       add-in removed, manifest of another add-in kept;
-    6. uninstall                        -> every installed file gone, user files kept, uninstall entry gone;
+    1. no Revit found, no /REVIT        -> setup stops (exit code 7), nothing written;
+    1b. /REVIT with an unsupported version (2023) -> setup stops (exit code 7), nothing written;
+    2. "Revit" running                  -> setup stops (exit code 7), nothing written;
+    3. fake Revit 2026 in Program Files -> only 2026 installed, files identical to out/Revit2026; uninstall entry in
+       HKCU with the right name, version, publisher and uninstaller path;
+    4. /REVIT=2024,2025 (over 3)        -> 2024 and 2025 identical to out/, 2026 (already there) updated too;
+    5. user files (skills, data, other add-ins, a fake Claude Code) + damaged dll + old-name manifest, reinstall ->
+       user files kept, dll repaired, old manifest of this add-in removed, manifest of another add-in kept;
+    5b. uninstall while "Revit" runs    -> uninstall refused, nothing removed;
+    6. uninstall                        -> every installed file gone, user files kept, no leftover file or empty folder,
+       uninstall entry gone;
     7. reinstall /REVIT=2027, uninstall -> works again after an uninstall;
-    8. (-StandardUser) the same install / uninstall as a temporary local user who is NOT an administrator.
+    8. (-StandardUser) the same install / uninstall as a temporary local user who is NOT an administrator (checked on
+       the user's own token), whose name has a space and a Vietnamese letter (profile path not ASCII);
+    9. upgrade: an older build (same .iss compiled with AppVersion 0.0.0, an extra file, other dll bytes) installed for
+       2024 and 2025, then this installer with /REVIT=2025 only -> both versions updated, one uninstall entry with the
+       new version; uninstall removes everything, the old-only file too.
   Everywhere: no uninstall entry in HKLM, nothing in Program Files.
 
   SAFETY. The script installs software for the current user, writes into Program Files and (with -StandardUser)
@@ -37,7 +45,8 @@ param(
     [Parameter(Mandatory = $true)][string]$OutDir,
     [string]$PackageRoot = 'out',
     [switch]$RunOnGitHubRunner,
-    [switch]$StandardUser
+    [switch]$StandardUser,
+    [string]$Iscc = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -97,7 +106,9 @@ $addInId = [regex]::Match($iss, '#define AddInId "([0-9A-F-]+)"').Groups[1].Valu
 if (-not $appGuid -or -not $addInId) { throw 'Could not read AppGuid / AddInId from installer/AIchatREVIT.iss' }
 $versions = @('2024', '2025', '2026', '2027')
 $uninstallKeyName = '{' + $appGuid + '}_is1'
-Write-Log "Installer: $setupPath"
+[xml]$buildProps = Get-Content -Raw -LiteralPath (Join-Path $repo 'Directory.Build.props')
+$appVersion = $buildProps.SelectSingleNode('/Project/PropertyGroup/Version').InnerText.Trim()
+Write-Log "Installer: $setupPath (version $appVersion)"
 
 # --- Helpers ---
 function Get-Areas([string]$appData, [string]$localAppData) {
@@ -139,6 +150,63 @@ function Test-NoMachineWideTrace([string]$label) {
     Test-That (-not ($hklm | Where-Object { Test-Path $_ })) "$label no uninstall entry in HKLM"
     $pf = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:ProgramW6432) | Where-Object { $_ } | ForEach-Object { Join-Path $_ 'AIchatREVIT' }
     Test-That (-not ($pf | Where-Object { Test-Path $_ })) "$label nothing in Program Files"
+}
+
+# Nothing at all written by a setup that had to stop.
+function Test-NothingWritten([string]$label) {
+    foreach ($version in $versions) { Test-NotInstalled $me $version $label }
+    Test-That (-not (Test-Path $hkcuKey)) "$label no uninstall entry"
+    Test-That (-not (Test-Path -LiteralPath $me.App)) "$label no %LocalAppData%\Programs\AIchatREVIT folder"
+}
+
+# The entry of this user's Apps & features: name, version, publisher, and an uninstaller inside the user's own profile.
+function Test-UninstallEntry([hashtable]$areas, [string]$version, [string]$label) {
+    $entry = Get-ItemProperty -Path $hkcuKey -ErrorAction SilentlyContinue
+    if ($null -eq $entry) { Test-That $false "$label uninstall entry readable"; return }
+    Write-Log "   entry: DisplayName='$($entry.DisplayName)', DisplayVersion='$($entry.DisplayVersion)', Publisher='$($entry.Publisher)', UninstallString=$($entry.UninstallString)"
+    Test-That ($entry.DisplayName -like 'AIchatREVIT*') "$label entry name starts with AIchatREVIT"
+    Test-That ($entry.DisplayVersion -eq $version) "$label entry version is $version"
+    Test-That ($entry.Publisher -eq 'AIchatREVIT') "$label entry publisher is AIchatREVIT"
+    Test-That (($entry.UninstallString -as [string]).Contains($areas.App)) "$label entry uninstaller is in %LocalAppData%\Programs\AIchatREVIT"
+}
+
+# Inno Setup writes its install mode at the top of the log: it must never be the administrative (all users) mode.
+function Test-LogNotAdmin([string]$log, [string]$label) {
+    if (-not (Test-Path -LiteralPath $log)) { Test-That $false "$label setup log exists ($log)"; return }
+    $lines = @(Get-Content -LiteralPath $log | Where-Object { $_ -match '(?i)privileges|install mode' })
+    $lines | ForEach-Object { Write-Log "   log: $_" }
+    Test-That (-not ($lines | Where-Object { $_ -match '(?i)administrative install mode:\s*yes' })) "$label setup log: not in administrative install mode"
+}
+
+# After an uninstall nothing of the add-in may stay: every file left under Addins is a user file, every folder left
+# leads to a user file (no empty folder), and the installer's own folder is gone.
+function Test-NoLeftovers([hashtable]$areas, [string[]]$keep, [string]$label) {
+    $kept = @($keep | Where-Object { $_.StartsWith($areas.Addins + '\', [System.StringComparison]::OrdinalIgnoreCase) })
+    $files = @()
+    $dirs = @()
+    if (Test-Path -LiteralPath $areas.Addins) {
+        $files = @(Get-ChildItem -LiteralPath $areas.Addins -Recurse -File -Force | ForEach-Object { $_.FullName } | Where-Object { $kept -notcontains $_ })
+        $dirs = @(Get-ChildItem -LiteralPath $areas.Addins -Recurse -Directory -Force | ForEach-Object { $_.FullName } | Where-Object {
+                $dir = $_ + '\'
+                -not ($kept | Where-Object { $_.StartsWith($dir, [System.StringComparison]::OrdinalIgnoreCase) })
+            })
+    }
+    Test-That ($files.Count -eq 0) "$label no leftover file under Addins (left: $($files -join ', '))"
+    Test-That ($dirs.Count -eq 0) "$label no leftover empty folder under Addins (left: $($dirs -join ', '))"
+    # The uninstaller removes its own folder last, right after its own exe: give it a moment.
+    $deadline = (Get-Date).AddSeconds(30)
+    while ((Test-Path -LiteralPath $areas.App) -and (Get-Date) -lt $deadline) { Start-Sleep -Seconds 2 }
+    Test-That (-not (Test-Path -LiteralPath $areas.App)) "$label %LocalAppData%\Programs\AIchatREVIT removed"
+}
+
+# Wait until no second-phase uninstaller (a copy named _iu*.tmp in TEMP) is running any more.
+function Wait-UninstallerDone([int]$seconds) {
+    $deadline = (Get-Date).AddSeconds($seconds)
+    do {
+        Start-Sleep -Seconds 2
+        $running = @(Get-CimInstance -ClassName Win32_Process -Filter "Name LIKE '[_]iu%'" -ErrorAction SilentlyContinue)
+    } while ($running.Count -gt 0 -and (Get-Date) -lt $deadline)
+    Start-Sleep -Seconds 2
 }
 
 $script:runNumber = 0
@@ -187,6 +255,8 @@ New-Item -ItemType Directory -Path $work | Out-Null
 $ping = Join-Path $env:SystemRoot 'System32\PING.EXE'
 
 $fakeRevitDir = Join-Path $env:ProgramFiles 'Autodesk\Revit 2026'
+$fakeRunning = Join-Path $work 'running\Revit.exe'
+$createdClaudeFiles = New-Object System.Collections.Generic.List[string]
 $autodeskDirExisted = Test-Path (Join-Path $env:ProgramFiles 'Autodesk')
 $createdFakeRevit = $false
 $fakeProcess = $null
@@ -199,21 +269,23 @@ try {
 
     Write-Log '== 1. No Revit found and no /REVIT: setup must stop without writing anything'
     $code = Invoke-Setup @() '[1]'
-    Test-That ($code -ne 0) '[1] setup exit code is not 0'
-    foreach ($version in $versions) { Test-NotInstalled $me $version '[1]' }
-    Test-That (-not (Test-Path $hkcuKey)) '[1] no uninstall entry'
-    Test-That (-not (Test-Path (Join-Path $me.App 'unins000.exe'))) '[1] no uninstaller'
+    Test-That ($code -eq 7) '[1] setup exit code 7 (stopped at "Preparing to install", not a crash)'
+    Test-NothingWritten '[1]'
+
+    Write-Log '== 1b. /REVIT with a version this add-in does not support: setup must stop without writing anything'
+    $code = Invoke-Setup @('/REVIT=2023,2025') '[1b]'
+    Test-That ($code -eq 7) '[1b] setup exit code 7 for /REVIT=2023,2025'
+    Test-NothingWritten '[1b]'
 
     Write-Log '== 2. Revit is running: setup must stop without writing anything'
-    $fakeRunning = Join-Path $work 'running\Revit.exe'
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $fakeRunning) | Out-Null
     Copy-Item -LiteralPath $ping -Destination $fakeRunning
     $fakeProcess = Start-Process -FilePath $fakeRunning -ArgumentList @('-n', '300', '127.0.0.1') -WindowStyle Hidden -PassThru
     Start-Sleep -Seconds 2
     Test-That (@(Get-Process -Name 'Revit' -ErrorAction SilentlyContinue).Count -gt 0) '[2] a process named Revit.exe is running'
     $code = Invoke-Setup @('/REVIT=2025') '[2]'
-    Test-That ($code -ne 0) '[2] setup exit code is not 0 while Revit.exe runs'
-    Test-NotInstalled $me '2025' '[2]'
+    Test-That ($code -eq 7) '[2] setup exit code 7 while Revit.exe runs'
+    Test-NothingWritten '[2]'
     Stop-Process -Id $fakeProcess.Id -Force -ErrorAction SilentlyContinue
     $fakeProcess = $null
     Start-Sleep -Seconds 1
@@ -227,6 +299,8 @@ try {
     Test-Installed $me '2026' '[3]'
     foreach ($version in @('2024', '2025', '2027')) { Test-NotInstalled $me $version '[3]' }
     Test-That (Test-Path $hkcuKey) '[3] uninstall entry in HKCU (Apps & features of this user)'
+    Test-UninstallEntry $me $appVersion '[3]'
+    Test-LogNotAdmin (Join-Path $OutDir ('setup-{0:00}.log' -f $script:runNumber)) '[3]'
     Test-That (Test-Path (Join-Path $me.App 'unins000.exe')) '[3] uninstaller in %LocalAppData%\Programs\AIchatREVIT'
     Test-That (Test-Path (Join-Path $me.App 'HuongDan.txt')) '[3] user guide in %LocalAppData%\Programs\AIchatREVIT'
     Test-NoMachineWideTrace '[3]'
@@ -239,7 +313,7 @@ try {
     Test-That ($code -eq 0) '[4] setup exit code 0'
     Test-Installed $me '2024' '[4]'
     Test-Installed $me '2025' '[4]'
-    Test-Installed $me '2026' '[4] (kept from 3)'
+    Test-Installed $me '2026' '[4] (already installed in 3, so updated too)'
     Test-NotInstalled $me '2027' '[4]'
     Test-NoMachineWideTrace '[4]'
 
@@ -252,6 +326,14 @@ try {
         (Join-Path $me.Addins '2024\ClaudeREVIT.addin')
     )
     foreach ($file in $userFiles[0..3]) { New-TextFile $file 'user file - must survive reinstall and uninstall' }
+    # A stand-in for Claude Code and its settings (only where nothing exists yet; deleted again at the end).
+    foreach ($file in @((Join-Path $env:USERPROFILE '.local\bin\claude.exe'), (Join-Path $env:USERPROFILE '.claude\settings.json'))) {
+        if (-not (Test-Path -LiteralPath $file)) {
+            New-TextFile $file 'stand-in for Claude Code - the installer must never touch it'
+            $createdClaudeFiles.Add($file)
+            $userFiles += $file
+        }
+    }
     # Old test build of this add-in with another manifest name but a different AddInId: not ours, must be kept.
     New-TextFile $userFiles[4] '<RevitAddIns><AddIn Type="Application"><AddInId>11111111-2222-3333-4444-555555555555</AddInId></AddIn></RevitAddIns>'
     # Old test build of THIS add-in (same AddInId) under the old name: Revit would report a duplicate, setup removes it.
@@ -265,6 +347,22 @@ try {
     Test-That (-not (Test-Path -LiteralPath $oldOwnManifest)) '[5] old-name manifest with this AddInId removed'
     Test-Installed $me '2024' '[5]'
     Test-Installed $me '2025' '[5] (damaged dll replaced)'
+
+    Write-Log '== 5b. Uninstall while Revit is running: refused, nothing removed'
+    $fakeProcess = Start-Process -FilePath $fakeRunning -ArgumentList @('-n', '300', '127.0.0.1') -WindowStyle Hidden -PassThru
+    Start-Sleep -Seconds 2
+    $script:runNumber++
+    $refusedLog = Join-Path $OutDir ("uninstall-{0:00}.log" -f $script:runNumber)
+    $process = Start-Process -FilePath (Join-Path $me.App 'unins000.exe') -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$refusedLog`"") -Wait -PassThru
+    Write-Log "   exit code $($process.ExitCode)"
+    Wait-UninstallerDone 120
+    Test-That (Test-Path -LiteralPath (Join-Path $me.App 'unins000.exe')) '[5b] uninstaller still there'
+    Test-That (Test-Path $hkcuKey) '[5b] uninstall entry still there'
+    Test-Installed $me '2024' '[5b]'
+    Test-Installed $me '2025' '[5b]'
+    Stop-Process -Id $fakeProcess.Id -Force -ErrorAction SilentlyContinue
+    $fakeProcess = $null
+    Start-Sleep -Seconds 1
 
     Write-Log '== 6. Uninstall'
     Invoke-Uninstall $me '[6]'
@@ -280,6 +378,7 @@ try {
     foreach ($file in $userFiles) { Test-That (Test-Path -LiteralPath $file) "[6] kept: $file" }
     Test-That (-not (Test-Path $hkcuKey)) '[6] uninstall entry removed'
     Test-NoMachineWideTrace '[6]'
+    Test-NoLeftovers $me $userFiles '[6]'
 
     Write-Log '== 7. Install again after uninstall (/REVIT=2027), then uninstall'
     $code = Invoke-Setup @('/REVIT=2027') '[7]'
@@ -290,9 +389,58 @@ try {
     Test-NotInstalled $me '2027' '[7]'
     Test-That (-not (Test-Path $hkcuKey)) '[7] uninstall entry removed'
     foreach ($file in $userFiles) { Test-That (Test-Path -LiteralPath $file) "[7] kept: $file" }
+    Test-NoLeftovers $me $userFiles '[7]'
+
+    Write-Log '== 9. Upgrade from an older build: old 0.0.0 for 2024 + 2025, then this installer with /REVIT=2025 only'
+    $isccPath = if ($Iscc) { $Iscc } else { Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
+    Test-That (Test-Path -LiteralPath $isccPath) "[9] ISCC.exe found ($isccPath)"
+    if (Test-Path -LiteralPath $isccPath) {
+        $oldOut = Join-Path $work 'out-old'
+        foreach ($version in $versions) { Copy-Item -LiteralPath (Join-Path $PackageRoot "Revit$version") -Destination (Join-Path $oldOut "Revit$version") -Recurse }
+        # The old build had a file the new one dropped, and other bytes in the add-in dll.
+        $oldOnly = Join-Path $me.Addins '2025\AIchatREVIT\ChiCoOBanCu.dll'
+        New-TextFile (Join-Path $oldOut 'Revit2025\AIchatREVIT\ChiCoOBanCu.dll') 'file of the old build only'
+        foreach ($version in @('2024', '2025')) {
+            Add-Content -LiteralPath (Join-Path $oldOut "Revit$version\AIchatREVIT\AIchatREVIT.Addin.dll") -Value 'old build' -Encoding ascii
+        }
+        $oldDir = Join-Path $work 'setup-old'
+        $isccOutput = & $isccPath '/Qp' '/DAppVersion=0.0.0' "/DOutRoot=$oldOut" "/O$oldDir" (Join-Path $repo 'installer/AIchatREVIT.iss') 2>&1
+        $isccCode = $LASTEXITCODE
+        Test-That ($isccCode -eq 0) "[9] older installer compiled (ISCC exit code $isccCode)"
+        if ($isccCode -ne 0) { $isccOutput | Select-Object -Last 20 | ForEach-Object { Write-Log "     $_" } }
+        $oldSetup = Join-Path $oldDir 'AIchatREVIT-Setup-0.0.0.exe'
+        if (Test-Path -LiteralPath $oldSetup) {
+            $script:runNumber++
+            $log = Join-Path $OutDir ("setup-{0:00}.log" -f $script:runNumber)
+            $process = Start-Process -FilePath $oldSetup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"", '/REVIT=2024,2025') -Wait -PassThru
+            Write-Log ">> old setup /REVIT=2024,2025 exit code $($process.ExitCode)"
+            Test-That ($process.ExitCode -eq 0) '[9] old setup exit code 0'
+            Test-That ((Get-ItemProperty -Path $hkcuKey -ErrorAction SilentlyContinue).DisplayVersion -eq '0.0.0') '[9] Apps & features shows 0.0.0 after the old setup'
+            Test-That (Test-Path -LiteralPath $oldOnly) '[9] old-only file installed by the old setup'
+
+            $code = Invoke-Setup @('/REVIT=2025') '[9]'
+            Test-That ($code -eq 0) '[9] new setup exit code 0'
+            Test-Installed $me '2025' '[9]'
+            Test-Installed $me '2024' '[9] (not in /REVIT but already installed, so updated too)'
+            Test-NotInstalled $me '2026' '[9]'
+            Test-NotInstalled $me '2027' '[9]'
+            Test-UninstallEntry $me $appVersion '[9]'
+            $entries = @(Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Where-Object { ($_.GetValue('DisplayName') -as [string]) -like 'AIchatREVIT*' })
+            Test-That ($entries.Count -eq 1) "[9] exactly one AIchatREVIT entry in Apps & features (found $($entries.Count))"
+            Write-Log "   note: old-only file still present after the upgrade: $(Test-Path -LiteralPath $oldOnly) (removed at uninstall)"
+
+            Invoke-Uninstall $me '[9]'
+            foreach ($version in $versions) { Test-NotInstalled $me $version '[9]' }
+            Test-That (-not (Test-Path -LiteralPath $oldOnly)) '[9] old-only file removed by the uninstall'
+            Test-That (-not (Test-Path $hkcuKey)) '[9] uninstall entry removed'
+            foreach ($file in $userFiles) { Test-That (Test-Path -LiteralPath $file) "[9] kept: $file" }
+            Test-NoLeftovers $me $userFiles '[9]'
+        }
+    }
 }
 finally {
     if ($null -ne $fakeProcess) { Stop-Process -Id $fakeProcess.Id -Force -ErrorAction SilentlyContinue }
+    foreach ($file in $createdClaudeFiles) { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue }
     if ($createdFakeRevit) {
         Remove-Item -LiteralPath $fakeRevitDir -Recurse -Force -ErrorAction SilentlyContinue
         if (-not $autodeskDirExisted) { Remove-Item -LiteralPath (Join-Path $env:ProgramFiles 'Autodesk') -Recurse -Force -ErrorAction SilentlyContinue }
@@ -354,7 +502,10 @@ function Show-LogTail([string]$path) {
 if ($StandardUser) {
     Write-Log '== 8. Temporary standard user (not an administrator): install /REVIT=2025, then uninstall'
     $suffix = [guid]::NewGuid().ToString('N').Substring(0, 8)
-    $user = 'cri' + $suffix                     # 11 chars, random: never an existing account
+    # 'cri <a with circumflex and grave><6 hex>': 11 chars, random, so never an existing account. The space and the
+    # Vietnamese letter (written as a code point: this file stays ASCII) put both into the profile path, as for many
+    # customers whose Windows account is their own name.
+    $user = 'cri ' + [string][char]0x1EA7 + $suffix.Substring(0, 6)
     $password = 'Aa1!' + ([guid]::NewGuid().ToString('N').Substring(0, 10))
     Write-Host "::add-mask::$password"
     $shared = Join-Path $env:SystemDrive ('criwork-' + $suffix)
@@ -372,9 +523,6 @@ if ($StandardUser) {
         if ($code -ne 0) { throw "net user /add failed ($code)" }
         $userCreated = $true
         $sid = (New-Object System.Security.Principal.NTAccount($user)).Translate([System.Security.Principal.SecurityIdentifier]).Value
-        $admins = (New-Object System.Security.Principal.SecurityIdentifier('S-1-5-32-544')).Translate([System.Security.Principal.NTAccount]).Value.Split('\')[-1]
-        $adminMembers = (& net localgroup $admins) -join "`n"
-        Test-That (-not ($adminMembers -match "(?im)^$user$")) "[8] $user is not in the Administrators group"
 
         $secure = ConvertTo-SecureString $password -AsPlainText -Force
         $credential = New-Object System.Management.Automation.PSCredential($user, $secure)
@@ -386,12 +534,22 @@ if ($StandardUser) {
         $cmd = Join-Path $env:SystemRoot 'System32\cmd.exe'
         $null = Start-AsUser $cmd @('/c', 'exit 0') $credential $shared $userTemp ''
         $profilePath = (Get-CimInstance -ClassName Win32_UserProfile -Filter "SID='$sid'").LocalPath
-        Test-That ([bool]$profilePath) "[8] profile of $user found"
+        Test-That ([bool]$profilePath) "[8] profile of the temporary user found"
         if ($profilePath) {
+            Write-Log "   profile path has a space: $($profilePath.Contains(' ')); has a non-ASCII letter: $($profilePath -match '[^\x00-\x7F]')"
+            # The groups of the user's own token (SIDs are ASCII, so the console code page does not matter): no
+            # Administrators group at all, medium integrity level. This is what Setup runs with.
+            $groupsFile = Join-Path $shared 'groups.csv'
+            $null = Start-AsUser $cmd @('/c', "whoami /groups /fo csv > `"$groupsFile`"") $credential $shared $userTemp $profilePath
+            $groups = if (Test-Path -LiteralPath $groupsFile) { Get-Content -Raw -LiteralPath $groupsFile } else { '' }
+            Test-That ($groups.Contains('S-1-5-32-545')) '[8] token read (has the Users group S-1-5-32-545)'
+            Test-That (-not $groups.Contains('S-1-5-32-544')) '[8] token has no Administrators group (S-1-5-32-544): a standard user'
+            Test-That ($groups.Contains('S-1-16-8192')) '[8] token integrity level is medium (S-1-16-8192), not high'
             $process = Start-AsUser (Join-Path $shared 'setup.exe') @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/REVIT=2025', "/LOG=`"$log`"") $credential $shared $userTemp $profilePath
             Write-Log "   setup as $user exit code $($process.ExitCode)"
             Test-That ($process.ExitCode -eq 0) '[8] setup as a standard user exit code 0 (no elevation asked)'
             if ($process.ExitCode -ne 0) { Show-LogTail $log }
+            Test-LogNotAdmin $log '[8]'
 
             $areas = Get-Areas (Join-Path $profilePath 'AppData\Roaming') (Join-Path $profilePath 'AppData\Local')
             Test-Installed $areas '2025' '[8]'
@@ -406,6 +564,7 @@ if ($StandardUser) {
                 Test-That (Wait-Gone $uninstaller 180) '[8] uninstaller finished'
                 if ($process.ExitCode -ne 0) { Show-LogTail $uninstallLog }
                 Test-NotInstalled $areas '2025' '[8]'
+                Test-NoLeftovers $areas @() '[8]'
             }
         }
     }

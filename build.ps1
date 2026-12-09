@@ -39,17 +39,19 @@ $forbiddenPattern = '(?i)(^|[\\/])(RevitAPI[^\\/]*\.dll|RevitAPIUI[^\\/]*\.dll|A
 
 $allRevitVersions = @('2024', '2025', '2026', '2027')
 
-# Path of ISCC.exe (Inno Setup 6 compiler), or $null. Order: -Iscc, env ISCC, PATH, usual install folders.
+# Path of ISCC.exe (Inno Setup 6 compiler), or $null. Order: -Iscc, env ISCC, usual install folders, PATH.
+# The install folders come before PATH: on PATH there may be only a Chocolatey shim (C:\ProgramData\chocolatey\bin\ISCC.exe,
+# as on the GitHub Windows image), which has no Default.isl next to it, so the Vietnamese messages could not be compared.
 function Find-Iscc {
     $candidates = New-Object System.Collections.Generic.List[string]
     if ($Iscc) { $candidates.Add($Iscc) }
     if ($env:ISCC) { $candidates.Add($env:ISCC) }
-    $command = Get-Command 'ISCC.exe' -ErrorAction SilentlyContinue
-    if ($command) { $candidates.Add($command.Source) }
     $localPrograms = if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'Programs' } else { $null }
     foreach ($base in @(${env:ProgramFiles(x86)}, $env:ProgramFiles, $localPrograms)) {
         if ($base) { $candidates.Add((Join-Path (Join-Path $base 'Inno Setup 6') 'ISCC.exe')) }
     }
+    $command = Get-Command 'ISCC.exe' -ErrorAction SilentlyContinue
+    if ($command) { $candidates.Add($command.Source) }
     foreach ($candidate in $candidates) {
         if ($candidate -and (Test-Path -LiteralPath $candidate -PathType Leaf)) { return $candidate }
     }
@@ -153,6 +155,9 @@ else {
                 throw "installer/Vietnamese.isl lacks these messages of $defaultIsl : $($missingKeys -join ', ')"
             }
             Write-Host "   OK: Vietnamese.isl covers every message of $defaultIsl"
+        }
+        elseif ($RequireInstaller) {
+            throw "$defaultIsl not found, so installer/Vietnamese.isl cannot be compared with it. Pass -Iscc <ISCC.exe in the Inno Setup 6 folder>."
         }
         else {
             Write-Host "   WARNING: $defaultIsl not found; Vietnamese messages not compared."

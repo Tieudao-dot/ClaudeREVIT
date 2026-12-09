@@ -372,6 +372,10 @@ begin
       + ', AIchatREVIT already installed=' + IntToStr(Ord(RevitPreviouslyInstalled[I])));
   end;
   ReadRevitParam;
+  { Đời đã có AIchatREVIT luôn được cập nhật cùng (kể cả khi /REVIT không ghi đời đó): mọi đời trên máy chạy cùng một
+    bản, khớp số phiên bản trong Apps & features. Không để bản cũ nằm lại lặng lẽ ở một đời. }
+  for I := 0 to RevitCount - 1 do
+    RevitWanted[I] := RevitWanted[I] or RevitPreviouslyInstalled[I];
   Result := True;
 end;
 
@@ -385,17 +389,26 @@ begin
   for I := 0 to RevitCount - 1 do
   begin
     Index := RevitPage.Add('Revit ' + RevitVersions[I]);
-    if RevitDetected[I] then
-      Note := CustomMessage('RevitFound')
-    else if RevitPreviouslyInstalled[I] then
+    if RevitPreviouslyInstalled[I] then
       Note := CustomMessage('RevitPreviouslyInstalled')
+    else if RevitDetected[I] then
+      Note := CustomMessage('RevitFound')
     else
       Note := CustomMessage('RevitNotFound');
     RevitPage.CheckListBox.ItemSubItem[Index] := Note;
     RevitPage.Values[Index] := RevitWanted[I];
+    { Đời đã có AIchatREVIT: tích sẵn và khoá (luôn cập nhật cùng; muốn bỏ hẳn thì dùng Gỡ cài đặt). }
+    if RevitPreviouslyInstalled[I] then
+      RevitPage.CheckListBox.ItemEnabled[Index] := False;
   end;
   if not AnyRevitWanted then
+  begin
+    { Câu này dài hơn câu lúc tạo trang: đo lại chiều cao rồi đẩy danh sách xuống để chữ không đè lên danh sách. }
     RevitPage.SubCaptionLabel.Caption := CustomMessage('RevitPageNoneFound');
+    RevitPage.SubCaptionLabel.AdjustHeight;
+    RevitPage.CheckListBox.Top := RevitPage.SubCaptionLabel.Top + RevitPage.SubCaptionLabel.Height + ScaleY(8);
+    RevitPage.CheckListBox.Height := RevitPage.SurfaceHeight - RevitPage.CheckListBox.Top;
+  end;
 
   CreateClaudePage;
 end;
@@ -422,7 +435,7 @@ begin
   if (RevitPage <> nil) and (CurPageID = RevitPage.ID) and not WizardSilent then
   begin
     for I := 0 to RevitCount - 1 do
-      RevitWanted[I] := RevitPage.Values[I];
+      RevitWanted[I] := RevitPage.Values[I] or RevitPreviouslyInstalled[I];
     if not AnyRevitWanted then
     begin
       MsgBox(CustomMessage('RevitNoneSelected'), mbError, MB_OK);

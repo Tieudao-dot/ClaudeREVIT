@@ -68,6 +68,19 @@ namespace AIchatREVIT.Tests
         }
 
         [Fact]
+        public void PreviouslyInstalledVersions_AreAlwaysUpdated()
+        {
+            // Đời đã có AIchatREVIT luôn được cập nhật cùng (lỗi tìm ở bước test giai đoạn 6: bỏ tích một đời đã cài thì bản
+            // cũ nằm lại lặng lẽ ở đời đó, trong khi Apps & features ghi bản mới). Cả cài im lặng (/REVIT) lẫn có giao diện.
+            string code = StripComments(Section(Iss, "Code"));
+            Assert.Contains("RevitWanted[I] := RevitWanted[I] or RevitPreviouslyInstalled[I];", code);
+            Assert.Contains("RevitWanted[I] := RevitPage.Values[I] or RevitPreviouslyInstalled[I];", code);
+            Assert.Contains("RevitPage.CheckListBox.ItemEnabled[Index] := False;", code);
+            Assert.True(code.IndexOf("ReadRevitParam;", StringComparison.Ordinal) < code.IndexOf("RevitWanted[I] := RevitWanted[I] or RevitPreviouslyInstalled[I];", StringComparison.Ordinal),
+                "đời đã cài phải được cộng vào SAU khi đọc /REVIT");
+        }
+
+        [Fact]
         public void Script_HasOnlyTheExpectedSections()
         {
             // Không [Registry], [Run], [Icons], [Dirs], [INI]; đặc biệt không [InstallDelete] / [UninstallDelete]:
@@ -242,6 +255,15 @@ namespace AIchatREVIT.Tests
             Assert.Contains("'Inno Setup 6'", build);
             Assert.Contains("Default.isl", build);
 
+            // Thư mục cài của Inno Setup được tìm trước PATH: trên PATH có thể chỉ có bản chuyển tiếp của Chocolatey (như máy
+            // CI), cạnh đó không có Default.isl nên bước so chữ tiếng Việt bị bỏ qua mà không ai biết (lỗi tìm ở bước test
+            // giai đoạn 6). Trên CI (-RequireInstaller) thiếu Default.isl là lỗi, không chỉ cảnh báo.
+            string find = build.Substring(build.IndexOf("function Find-Iscc", StringComparison.Ordinal));
+            find = find.Substring(0, find.IndexOf("\n}", StringComparison.Ordinal));
+            Assert.True(find.IndexOf("'Inno Setup 6'", StringComparison.Ordinal) < find.IndexOf("Get-Command 'ISCC.exe'", StringComparison.Ordinal),
+                "Find-Iscc phải xét thư mục cài của Inno Setup trước PATH");
+            Assert.Matches(@"elseif \(\$RequireInstaller\) \{\s*throw ""\$defaultIsl not found", build);
+
             string workflow = File.ReadAllText(RepoLayout.PathOf(".github", "workflows", "ci.yml"));
             Assert.Contains("./build.ps1 -Configuration Release -RequireInstaller", workflow);
             Assert.Contains("name: AIchatREVIT-Setup-${{ github.sha }}", workflow);
@@ -320,6 +342,11 @@ namespace AIchatREVIT.Tests
                     new[] { "Revit2024", "AIchatREVIT", "helper.exe" },
                     new[] { "Revit2026", "AIchatREVIT", "ky-so.pfx" },
                     new[] { "Revit2026", "AIchatREVIT", "mau.rfa" },
+                    new[] { "Revit2025", "AIchatREVIT", "RevitAddInUtility.dll" },
+                    new[] { "Revit2026", "AIchatREVIT", "Autodesk.Revit.Something.dll" },
+                    new[] { "Revit2027", "AIchatREVIT", "Skills", "nha-pho", "scripts", "ve.py" },
+                    new[] { "Revit2024", "AIchatREVIT", "Skills", "nha-pho", "chay.sh" },
+                    new[] { "Revit2025", "AIchatREVIT", "Skills", "nha-pho", "mo.lnk" },
                 })
                 {
                     string root = NewPackage(roots);
@@ -331,6 +358,17 @@ namespace AIchatREVIT.Tests
                 string incomplete = NewPackage(roots);
                 File.Delete(Path.Combine(incomplete, "Revit2026", "AIchatREVIT.addin"));
                 AssertCheck(shell, incomplete, 1, "thiếu AIchatREVIT.addin");
+
+                // Bản build sai nền nằm nhầm thư mục đời (vd bản .NET 8 trong Revit2024) không nạp được trong Revit đó: từ chối.
+                string wrongFramework = NewPackage(roots);
+                WriteAddinDll(wrongFramework, "2024", FrameworkMarkers["2025"]);
+                AssertCheck(shell, wrongFramework, 1, "Revit2024 chứa bản .NET 8");
+                string net10In2026 = NewPackage(roots);
+                WriteAddinDll(net10In2026, "2026", FrameworkMarkers["2027"]);
+                AssertCheck(shell, net10In2026, 1, "Revit2026 chứa bản .NET 10");
+                string noFramework = NewPackage(roots);
+                WriteAddinDll(noFramework, "2027", "khong-co-thong-tin-nen");
+                AssertCheck(shell, noFramework, 1, "Revit2027 có dll không rõ nền");
             }
             finally
             {
@@ -348,12 +386,34 @@ namespace AIchatREVIT.Tests
             foreach (string version in RevitVersions)
             {
                 Touch(root, "Revit" + version, "AIchatREVIT.addin");
-                Touch(root, "Revit" + version, "AIchatREVIT", "AIchatREVIT.Addin.dll");
+                WriteAddinDll(root, version, FrameworkMarkers[version]);
             }
 
+            // Thứ giai đoạn 5 có thể đóng gói: skill mẫu là chữ (SKILL.md, file .md / .txt / ảnh kèm) trong thư mục con.
             Touch(root, "Revit2025", "AIchatREVIT", "skills", "luoi-truc", "SKILL.md");
+            Touch(root, "Revit2027", "AIchatREVIT", "Skills", "tuong-va-san", "SKILL.md");
+            Touch(root, "Revit2027", "AIchatREVIT", "Skills", "tuong-va-san", "tham-khao", "ghi-chu.txt");
+            Touch(root, "Revit2027", "AIchatREVIT", "Skills", "tuong-va-san", "hinh.png");
+            Touch(root, "Revit2026", "AIchatREVIT", "Newtonsoft.Json.dll");
+            Touch(root, "Revit2026", "AIchatREVIT", "AIchatREVIT.Addin.deps.json");
             Touch(root, "_kiem-tra", "claude.exe");
             return root;
+        }
+
+        /// <summary>Chữ TargetFrameworkAttribute mà trình biên dịch ghi vào dll của từng đời (theo build/Revit.props).</summary>
+        private static readonly Dictionary<string, string> FrameworkMarkers = new Dictionary<string, string>
+        {
+            ["2024"] = ".NETFramework,Version=v4.8",
+            ["2025"] = ".NETCoreApp,Version=v8.0",
+            ["2026"] = ".NETCoreApp,Version=v8.0",
+            ["2027"] = ".NETCoreApp,Version=v10.0",
+        };
+
+        /// <summary>Dll giả của add-in: chỉ có đoạn chữ cho biết nền build (check-package.ps1 đọc đoạn này).</summary>
+        private static void WriteAddinDll(string root, string version, string frameworkMarker)
+        {
+            string path = Touch(root, "Revit" + version, "AIchatREVIT", "AIchatREVIT.Addin.dll");
+            File.WriteAllBytes(path, Encoding.UTF8.GetBytes("MZ\0\u0001" + frameworkMarker + "\0"));
         }
 
         private static void AssertCheck(string shell, string root, int expectedExitCode, string what)
