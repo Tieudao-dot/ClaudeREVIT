@@ -12,7 +12,9 @@ song" ngày 09/12/2026: xem được giao diện AIchatREVIT trên điện tho�
 | Bước chụp ảnh chạy cả khi test đỏ | `440616a` | CI `48277009316` xanh. Chụp được 16/32 ảnh; cảnh 05, 06 lộ lỗi thanh cuộn (mục "Lỗi tìm được") |
 | Sửa lỗi thanh cuộn, test chặn khoá trùng | `c6c7e43` | Test 1029/1029. Bốn đời build 0 cảnh báo. CI `48278265856` xanh, đủ 32/32 ảnh |
 | Log báo chữ bị cắt, hạ ngưỡng "ảnh trơn" | `769e30d` | Test 1029/1029 (Linux). CI `48279675202`: bước chụp ảnh đạt hai lần (32/32 ảnh, `exit=0`); bước build và test đỏ cả hai lần vì test có sẵn chập chờn (mục CI) |
-| Bàn giao | commit chỉ sửa tài liệu | Xong |
+| Bàn giao | `eb11285` | Xong lượt đầu (chưa nhìn được ảnh) |
+| In ảnh 100% ra log CI (lượt thêm để lấy ảnh, luồng điều phối giao) | `2a69642` | Test 1029/1029 (Linux). CI `48281872849` **xanh toàn bộ** (build, test ba nền, bộ cài, thử cài, PDF, ảnh 32/32); 17 file lấy từ log, đúng số byte và sha256 |
+| Xem ảnh, cập nhật bàn giao | commit chỉ sửa tài liệu này | Xong |
 
 ## Đã làm gì
 
@@ -35,6 +37,7 @@ song" ngày 09/12/2026: xem được giao diện AIchatREVIT trên điện tho�
   560–1100 px.
 - Mỗi ảnh ghi vào log: cỡ, số màu (ít quá thì báo `BLANK`), tỉ lệ điểm trong suốt; từ `769e30d` thêm danh sách dòng chữ bị
   cắt (`trimmed=`), thay cho việc nhìn ảnh khi không tải được ảnh về.
+- Bước CI còn in ảnh 100% và `index.html` ra log dạng base64 (mục "Tải ảnh").
 - `index.html` ghép mọi ảnh theo cảnh, xem được trên điện thoại (ảnh 150% hiện bằng cỡ logic, bấm vào để xem cỡ thật).
 - CI (`.github/workflows/ci.yml`): bước "Chụp ảnh giao diện khung chat" chạy sau bước thử PDF, `continue-on-error: true`,
   `if: ${{ !cancelled() }}` (ảnh chỉ cần build được; một test chập chờn không làm mất ảnh), in `== UI snapshot exit=…
@@ -100,42 +103,52 @@ tin để danh sách tin nhắn có thanh cuộn, và mở "Xem" một skill.
 
 ## Thấy khi xem ảnh
 
-Máy làm việc **không tải được ảnh về** (xem mục "Tải ảnh"), nên chưa nhìn tận mắt ảnh nào. Thay vào đó, log của CI
-(`ui-snapshot-net8.txt`, lần chạy `48279675202`) cho:
+Xem tận mắt 16 ảnh 100% (sáng và tối) lấy từ log CI lần chạy `48281872849` (commit `2a69642`, cách lấy ở mục "Tải ảnh"); ảnh
+150% chỉ có trong artifact, kiểm qua log (đủ 16, không trơn).
 
-- Đủ 32/32 ảnh, không ảnh nào trơn (số màu: ảnh khung chat 27–134 màu ở 100%, 337–1551 màu ở 150%; hộp xác nhận nhỏ 14 màu
-  ở 100%). Không ảnh nào có điểm trong suốt đáng kể (≤ 0,1%: góc của ô nhập bo tròn). Ảnh sáng và tối có số màu khác nhau
-  ở mọi cảnh, đúng là hai bộ màu khác nhau; màu cụ thể chưa nhìn được.
-- Cỡ ảnh (100%): khung chat 380 × 560–708 px; cửa sổ xem skill 624 × 561 (phần trong của cửa sổ 640 × 600); hộp xác nhận
-  504 × 116 (xoá skill) và 504 × 176 (đăng xuất).
-- Dòng chữ bị cắt (`trimmed=`):
-  1. **Dòng tài khoản bị cắt bằng "…" ở bề rộng 380 px**: "Đã đăng nhập bằng tài khoản Claude (gói Pro, Max, Team…) · Claude
-     Code 2.1.340" cần khoảng 435 px, chỉ có 368 px, nên phần số phiên bản Claude Code bị che (cả nội dung vẫn có ở chú
-     thích khi rê chuột). Đây là thiết kế của giai đoạn 2 (`TextTrimming="CharacterEllipsis"` kèm chú thích), không phải lỗi
-     vẽ; nếu muốn khách thấy đủ ở bề rộng thường dùng thì phải đổi chữ hoặc cho xuống dòng: việc của chủ dự án quyết, bước
-     này không đổi.
-  2. Các chỗ thiếu 2–3 px (nút "Đăng xuất" 55 / 53 px, mã skill "default/…" trong danh sách, dòng "6 skill · 4 đang bật")
-     **nhiều khả năng là báo nhầm**: chương trình đo chữ bằng `FormattedText` kiểu "Ideal", còn giao diện vẽ chữ kiểu
-     "Display" (làm tròn theo điểm ảnh), lệch khoảng 2%. Cần nhìn ảnh để chắc; nếu nút "Đăng xuất" thật sự mất nét cuối thì
-     ghi lại khi thử trên Revit. Lần sửa sau của chương trình nên đo theo `TextOptions.TextFormattingMode` của chính chữ đó
-     (đã hết 3 lượt sửa theo CI của bước này nên chưa sửa).
-- Lỗi thanh cuộn ở mục trên là lỗi duy nhất làm hỏng việc vẽ; sau khi sửa, cảnh 05 (danh sách skill có thanh cuộn) và 06
-  (cửa sổ xem skill) vẽ được.
+- **Chữ tiếng Việt hiện đúng** ở mọi ảnh, kể cả chữ có dấu trong phông mã (Consolas) ở đoạn mã của câu trả lời và ô nội
+  dung của cửa sổ xem skill. Không thấy ô vuông hay dấu rời.
+- **Sáng / tối khác nhau rõ** ở mọi cảnh: sáng nền trắng, khung xám nhạt; tối nền xám xanh đậm, chữ sáng. Dòng lỗi đỏ, tin
+  người dùng có nền riêng, viền xanh ở thẻ "Admin vừa thêm skill" và ở nút đang nhận focus, đều đổi theo bộ màu.
+- Không ảnh nào trơn, lệch hay bị cắt nửa. Thanh cuộn hiện đúng ở danh sách skill (ảnh 05) và ô nội dung skill (ảnh 06):
+  xác nhận lỗi thanh cuộn đã sửa.
+- Markdown trong khung chat hiện đủ: tiêu đề "Kết quả", danh sách chấm, chữ đậm, chữ nghiêng (*Ctrl+Z*), mã trong dòng và
+  khối mã có nền riêng.
+- Ảnh 02 (đang chạy): nút chính là "Dừng", Đăng nhập / Đăng xuất bị mờ trong lúc chạy, dòng trạng thái "Claude đang dùng
+  lệnh Tạo tầng…", dấu "…" của câu trả lời đang hiện dần nằm dòng riêng.
+- Ảnh 03 (chưa đăng nhập): nút Đăng xuất mờ, Đăng nhập và Kiểm lại dùng được.
+- Ảnh 04 (lần chạy đầu): che kín khung chat, nội dung đọc được, đường dẫn nhật ký hiện nguyên, nút "Tôi đã hiểu và đồng ý"
+  có viền focus.
 
-Phần cần mắt người: màu sáng / tối so với Revit, khoảng cách, chữ tiếng Việt có dấu hiện đúng (phông Segoe UI có đủ dấu,
-nhưng chưa nhìn), các đường kẻ chia dòng.
+Điểm cần chủ dự án để ý (không sửa ở bước này):
+
+1. **Dòng tài khoản bị cắt** ở bề rộng 380 px: "Đã đăng nhập bằng tài khoản Claude (gói Pro, Max, Team…) · Claud…", mất số
+   phiên bản Claude Code (vẫn có ở chú thích khi rê chuột). Thiết kế của giai đoạn 2; muốn hiện đủ thì phải đổi chữ hoặc cho
+   xuống dòng, việc của chủ dự án quyết.
+2. **"Mở bằng" ở ảnh 05 đánh dấu Markdown trong khi dòng "Đang tạo PDF…" đang chạy.** Do cách dựng cảnh: chương trình chọn
+   PDF sau khi danh sách nút đã hiện, mà nút "Mở bằng" chỉ đọc lựa chọn lúc vừa hiện (sự kiện `Loaded` trong
+   `SkillsPanelView.xaml.cs`), không gắn hai chiều với view model. Khi người dùng tự bấm thì không lệch; chỉ lệch nếu sau
+   này mã tự đổi lựa chọn. Ghi lại cho giai đoạn 7, không sửa.
+3. Các chỗ log báo thiếu 2–3 px (nút "Đăng xuất", mã skill, dòng "6 skill · 4 đang bật") là **báo nhầm**: trong ảnh các chữ
+   này hiện đủ. Nguyên nhân: chương trình đo bằng `FormattedText` kiểu "Ideal", giao diện vẽ kiểu "Display".
+4. Ô nhập: chữ gợi ý "Nhập yêu cầu… (Enter để gửi, Shift+Enter để xuống dòng)" xuống hai dòng ở bề rộng 380 px; đọc được.
+5. Hộp xác nhận (ảnh 07, 08) không có thanh tiêu đề trong ảnh (Windows vẽ phần đó); trong Revit sẽ có thêm thanh tiêu đề
+   cùng chữ.
 
 ## Tải ảnh
 
-Artifact `AIchatREVIT-ui-769e30d3e475ad93bb61b4472425bba43d7abc5e` (khoảng 1,8 MB, giữ 14 ngày) nằm ở lần chạy CI
-`48279675202`. Máy cloud của bước này **không tải được**: `gh api …/artifacts/<id>/zip` chuyển hướng sang máy lưu trữ của
-GitHub (`productionresultssa31.blob.core.windows.net`), proxy mạng của phiên từ chối máy này (HTTP 403, "no rule or
-network setting allows this host"). Theo quy tắc của proxy, bước này không tìm đường khác. Cách lấy ảnh:
+Artifact `AIchatREVIT-ui-<commit>` (cả 32 ảnh, khoảng 1,8 MB, giữ 14 ngày) tải được từ tab Actions. Máy cloud của bước này
+**không tải được artifact**: `gh api …/artifacts/<id>/zip` chuyển hướng sang máy lưu trữ của GitHub
+(`productionresultssa<số>.blob.core.windows.net`, số đổi mỗi lần chạy: đã gặp `sa31`, `sa17`), proxy mạng của phiên từ chối
+(HTTP 403). Luồng điều phối quyết định (09/12/2026) lấy ảnh qua log CI, vì log tải được bằng
+`gh api repos/Tieudao-dot/ClaudeREVIT/actions/jobs/<id>/logs`:
 
-- chủ dự án mở tab Actions của repo trên điện thoại / máy tính, chọn lần chạy mới nhất của nhánh `rvt/anh-giao-dien`, tải
-  artifact `AIchatREVIT-ui-<commit>`, giải nén, mở `index.html`; hoặc
-- luồng điều phối xin chủ dự án cho phiên cloud đi tới máy lưu trữ artifact của GitHub (số `sa31` có thể khác giữa các lần
-  chạy), rồi tải bằng `gh api` như kế hoạch.
+- bước CI in mọi ảnh 100% (16 ảnh) và `index.html` ra log dạng base64: dòng mở `=====UIFILE <tên> <số byte> <sha256>=====`,
+  base64 chia dòng 4000 ký tự, dòng đóng `=====UIEND <tên>=====`. Tổng base64 quá 6 MB thì chỉ giữ ảnh 01, 03, 04, 05 và
+  ghi tên ảnh bị bỏ (lần chạy `48281872849`: khoảng 497 KB base64, không bỏ ảnh nào; log cả job khoảng 1,1 MB);
+- trên máy cloud: `tach_anh.py` (đặt ngoài repo, ở `/home/user/aichat-ui-anh/tach/`) bỏ tiền tố giờ đầu mỗi dòng log, ghép
+  base64, kiểm số byte và sha256, ghi file. Lần chạy `48281872849`: 17/17 file đúng.
+- `index.html` lấy qua log vẫn liệt kê ảnh 150%; các ô đó trống vì ảnh 150% chỉ có trong artifact.
 
 ## Cách tự chạy lại
 
@@ -166,12 +179,13 @@ lần bấm chạy lại không đổi mã.
 | `48278265856` | `c6c7e43` | **Xanh** (1027 / 1029 / 1029 test) | **Xanh** (PDF ba nền `exit 0`) | **32/32 ảnh**; 4 ảnh bị báo "trơn" nhầm (ngưỡng 16 màu quá cao cho hộp nhỏ) |
 | `48279675202` lần 1 | `769e30d` | Đỏ: `ClaudeWorkspaceTests.Prepare_ManyWindowsStartingTogether_AllSucceed` (IOException "file already exists") | Bỏ qua | **32/32 ảnh, `exit=0`**, artifact `AIchatREVIT-ui-769e30d…` |
 | `48279675202` lần 2 | `769e30d` | Đỏ: `ClaudeCodeBackendTests.StartupTimeout_DoesNotHang_WhenPipeStaysOpen` (sai loại lỗi) | Bỏ qua | 32/32 ảnh, `exit=0` |
+| `48281872849` | `2a69642` | **Xanh** | **Xanh** | **32/32 ảnh, `exit=0`**; 16 ảnh 100% và `index.html` in ra log (17 file) |
 
 Bốn test đỏ là test có sẵn của các giai đoạn trước, mỗi lần một test khác, đều xanh ở lần chạy khác và xanh trên Linux;
 bước này không sửa gì ở phần đó (chỉ đổi một khoá kiểu trong RevitStyles.xaml, thêm test và chương trình chụp ảnh). Có vẻ
 máy CI Windows chậm / chập chờn: ba test phụ thuộc thời gian và một test chạy song song (`ClaudeWorkspace.Prepare` khi nhiều
-Revit mở cùng lúc: có thể là lỗi tranh chấp thật, nên xem). **Chuyển cho bước test tổng thể / giai đoạn 7.** Lần chạy gần
-nhất xanh trọn vẹn là `48278265856` (`c6c7e43`); `769e30d` chỉ đổi chương trình chụp ảnh (ngoài solution, không vào test).
+Revit mở cùng lúc: có thể là lỗi tranh chấp thật, nên xem). **Chuyển cho bước test tổng thể / giai đoạn 7.** Sau đó lần chạy
+`48281872849` (`2a69642`, thêm phần in ảnh ra log) xanh trọn vẹn.
 
 ## Quyết định tự chọn
 
