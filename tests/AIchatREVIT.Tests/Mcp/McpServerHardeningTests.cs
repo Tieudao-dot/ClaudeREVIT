@@ -171,7 +171,10 @@ namespace AIchatREVIT.Tests.Mcp
                 byte[] first = Encoding.ASCII.GetBytes(head + new string(' ', 100));
                 await stream.WriteAsync(first, 0, first.Length);
                 await Task.Delay(200); // server đã trả 401 và đang đóng
-                byte[] rest = Encoding.ASCII.GetBytes(new string(' ', 60000 - 100));
+                // Gửi phần còn lại thành hai đợt: server đã đóng hẳn thì đợt đầu nhận RST, đợt sau ném lỗi (cả trên Linux).
+                byte[] rest = Encoding.ASCII.GetBytes(new string(' ', 30000 - 50));
+                await stream.WriteAsync(rest, 0, rest.Length);
+                await Task.Delay(50);
                 await stream.WriteAsync(rest, 0, rest.Length);
                 HttpReply reply = await RawHttp.ReadReplyAsync(stream, TimeSpan.FromSeconds(5));
                 Assert.Equal(401, reply.Status);

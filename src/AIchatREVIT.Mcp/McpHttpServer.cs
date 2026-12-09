@@ -523,8 +523,9 @@ namespace AIchatREVIT.Mcp
                     return;
                 }
 
-                socket.Shutdown(SocketShutdown.Send);
+                // Lấy stream trước: sau Shutdown, TcpClient coi như đã ngắt và GetStream() ném lỗi.
                 NetworkStream stream = client.GetStream();
+                socket.Shutdown(SocketShutdown.Send);
                 byte[] buffer = new byte[8192];
                 DateTime deadline = DateTime.UtcNow + linger;
                 int total = 0;

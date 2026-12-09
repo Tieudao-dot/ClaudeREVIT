@@ -17,7 +17,11 @@ Cập nhật sau mỗi mốc (bị ngắt thì agent sau đọc mục này rồi
 - [x] CI lượt 1 (`48234924471`) đỏ: test có sẵn `TooManyConnections_Get503` (lỗi 16) và hai test mới chập chờn (lỗi 8).
   Sửa: đóng êm trong `McpHttpServer`, bỏ test đo thời gian. Sau sửa: build bốn đời 0 cảnh báo, test net10.0 620/620 ba
   lần liền, `AllTestFrameworks=true` biên dịch đủ net48, net8.0, net10.0.
-- [ ] CI lượt 2 (kết quả ghi ở mục "CI").
+- [x] CI lượt 2 (`48236143987`) đỏ: vẫn mất câu trả lời 503 / 401 trên Windows. Nguyên nhân: sau `Shutdown(Send)`,
+  `TcpClient.GetStream()` ném lỗi nên server không đọc bỏ gì mà đóng luôn. Sửa: lấy stream trước khi `Shutdown`; test
+  `EarlyRefusal_…` gửi thân hai đợt nên nay bắt được lỗi này cả trên Linux (đã thử: đỏ với thứ tự cũ, xanh với thứ tự
+  mới). Build bốn đời 0 cảnh báo, test net10.0 620/620 ba lần liền, `AllTestFrameworks=true` biên dịch đủ ba nền.
+- [ ] CI lượt 3 (kết quả ghi ở mục "CI").
 
 ## Đã kiểm gì
 
