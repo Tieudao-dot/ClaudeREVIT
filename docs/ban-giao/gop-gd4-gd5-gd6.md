@@ -12,7 +12,9 @@ Nhánh `rvt/gop-gd4-gd5-gd6`. Điểm xuất phát là `rvt/gd4-test` (`5ea5202`
 | Gộp `rvt/gd6-test` | `df2de28` | Gỡ chỗ chồng nhau ở `build.ps1`, `docs/tong-quan.md`. Test 996/996 |
 | Lỗi 16 (tạo PDF trên luồng giao diện), nhật ký lệnh skill, test chỗ giao nhau 3, 4, 5 | `485b314` | Test 1023/1023 trên net10.0. Add-in 2024 và 2027 build 0 cảnh báo |
 | Kiểm bộ cài (điểm 1, 2, 6) | `d00d975` | Test 1025/1025. `check-package` OK, 2 skill mẫu ở mỗi đời |
-| Tài liệu, đẩy nhánh, CI | (xem mục CI) | |
+| Tài liệu, đẩy nhánh | `38c7e34` | CI lượt 1 (`48258666394`) đỏ: hai test MCP trượt vì thời gian (xem mục CI) |
+| Sửa theo CI lượt 1 | `45d0043` | Test 1025/1025 trên net10.0, 3 lần liên tiếp; bốn đời build 0 cảnh báo. CI lượt 2 (`48266789627`) xanh |
+| Ghi kết quả CI | commit chỉ sửa tài liệu này | Xong |
 
 Bị ngắt giữa chừng thì đọc bảng này và `git log`, rồi làm tiếp từ dòng còn trống.
 
@@ -48,6 +50,8 @@ Bị ngắt giữa chừng thì đọc bảng này và `git log`, rồi làm ti�
 | 2 | Lệnh `list_skills` / `read_skill` không vào nhật ký lệnh: giai đoạn 4 ghi mọi lệnh qua `ToolService`, nhưng lệnh skill đi đường khác (`CompositeToolProvider`) | thấp | `SkillHost.WithSkills` | Có: `CommandLoggedTools` ghi tên lệnh, tham số (mã skill), kết quả, thời gian; không ghi nội dung skill. Nhật ký hỏng thì lệnh vẫn chạy | `Gop/SafetyAndSkillsTests.SkillToolCalls_AreLogged_…`, `LoggingWrapper_NeverBreaksTheCall_…` |
 | 3 | Sau khi gộp, `out/HUONG-DAN-THU.md` là checklist cũ; checklist giai đoạn 4, 5 và hướng dẫn viết skill không được chép ra | thấp | `build.ps1` | Có | `BuildLayoutTests` (giữ nguyên kiểm cũ, thêm 3 trường hợp) |
 | 4 | Bộ cài không kiểm skill mẫu (thiếu, cũ, bị sửa) và kịch bản thử cài không kiểm dữ liệu của giai đoạn 4, 5 | vừa | `check-package.ps1`, `test-installer.ps1` | Có | `InstallerTests` (5 trường hợp mới cho `check-package` và 1 test cho kịch bản), kịch bản CI 4, 5, 6, 7, 8 |
+| 6 | (CI lượt 1, net48) `EarlyRefusal_IsStillReadable…` trượt lần thứ ba (đã trượt 2 lần ở giai đoạn 4). Gốc lỗi: server chỉ đọc bỏ phần yêu cầu còn lại trong một hạn cố định 500 ms tính từ lúc trả lời. Máy bận làm máy khách gửi chậm hơn hạn đó, server đóng khi dữ liệu còn đang tới, Windows gửi RST và máy khách mất câu trả lời 401. Máy khách thật trên máy khách hàng đang bận (Revit) cũng gặp được | thấp–vừa | `McpHttpServer.DrainAndCloseAsync` | Có: đọc bỏ tới khi máy khách im 500 ms (tính lại sau mỗi lần nhận dữ liệu), không quá `ReceiveTimeout` tính từ lúc bắt đầu và không quá số byte tối đa như cũ. Test chờ tới khi câu trả lời đã tới thay vì chờ cố định 200 ms. Không nới hạn giờ nào | `McpServerHardeningTests.EarlyRefusal_…` |
+| 7 | (CI lượt 1, net8.0) `ListenerThatKeepsBreaking_…` trượt: cổng nghe không được dựng lại lần nào trong 20 s. Khả năng cao nhất: test rút thời gian chờ giữa các lần thử từ 1 s xuống 50 ms, nên chỉ thử lại trong khoảng 100 ms, trong khi Windows nhả cổng cũ chậm khi máy bận. Bản thật thử lại trong 2 s | thấp (chỉ ở test) | `McpRecoveryAttackTests`, `McpServerRecoveryTests`, `Gop/McpRebuildWithSkillsTests` | Có: test vẫn chờ 50 ms mỗi lần nhưng thử thêm lần, để tổng thời gian thử lại bằng bản thật (2 s). Câu báo lỗi của test nay ghi cả lý do server báo, để lần sau biết chắc nguyên nhân. Không đổi số của bản thật | 3 file test trên |
 | 5 | Trang hướng dẫn sau khi cài không nói về màn hình lần chạy đầu (khách sẽ thấy ngay) và Skill vẽ | thấp | `installer/HuongDan.txt` | Có (lời văn chờ duyệt) | `InstallerTests.Guide_…` |
 
 Đã biết từ trước, chỉ ghi lại cho giai đoạn 7, không sửa ở bước này: test symlink không chạy trên net48; `set_parameter`
@@ -66,13 +70,18 @@ Bị ngắt giữa chừng thì đọc bảng này và `git log`, rồi làm ti�
 | Cuối bước gộp | **1025** (thêm 8 PDF, 19 `Gop/`, 2 `InstallerTests`) |
 
 Không tắt hay bỏ qua test nào (Skipped 0). Chạy cả bộ 3 lần liên tiếp trên commit `d00d975`: 1025/1025 cả ba lần.
-`EarlyRefusal_IsStillReadable…` không trượt lần nào trong các lượt chạy của bước này nên chưa sửa; nguyên nhân khả dĩ ở
-mục giai đoạn 7. `-p:AllTestFrameworks=true` biên dịch được 0 cảnh báo. Bốn file `.ps1` qua bộ phân tích cú pháp của
+`EarlyRefusal_IsStillReadable…` không trượt trên máy cloud nhưng trượt trên CI lượt 1, nên đã sửa tận gốc (lỗi 6). Sau
+khi sửa, chạy cả bộ thêm 3 lần trên `45d0043`: 1025/1025 cả ba lần. `-p:AllTestFrameworks=true` biên dịch được 0 cảnh báo. Bốn file `.ps1` qua bộ phân tích cú pháp của
 PowerShell, 0 lỗi.
 
 ## CI
 
-(Điền sau khi CI chạy xong.)
+| Lượt | Commit | Lần chạy | Kết quả |
+| --- | --- | --- | --- |
+| 1 | `38c7e34` | `48258666394` | Đỏ ở bước build và test. net48: 1022/1023, trượt `EarlyRefusal_IsStillReadable…`. net8.0: 1024/1025, trượt `ListenerThatKeepsBreaking_StopsRebuildingAfterTheLimit_AndReportsOnce`. net10.0: 1025/1025. Các bước sau (thử cổng, thử cài, thử PDF) bị bỏ qua vì bước build đỏ. Sửa ở `45d0043` (lỗi 6, 7) |
+| 2 | `45d0043` (commit mã cuối) | `48266789627` | **Xanh, mọi bước.** Test: net48 1023/1023, net8.0 1025/1025, net10.0 1025/1025. `check-package`: OK, 87 file trong 4 thư mục đời, 2 skill mẫu ở mỗi đời. Bộ cài `AIchatREVIT-Setup-0.0.1.exe` 2,3 MB (artifact `AIchatREVIT-Setup-45d0043…`, nén 1,9 MB). Thử cài: kịch bản 0–9, 1b, 5b, kể cả tài khoản thường (8) và nâng cấp từ bản cũ (9), 203 điểm kiểm `ok`, 0 `FAIL`, "RESULT: all checks passed". Gồm: skill mẫu cài đủ ở 2024 / 2025 / 2026 / 2027 và cho tài khoản thường; skill mẫu bị sửa và bị xoá được chép lại khi cài đè; gỡ thì xoá; 6 file dữ liệu giai đoạn 4, 5 giữ nguyên mã băm qua cài đè, gỡ, cài lại. Thử cổng 127.0.0.1: đạt cả ba nền, kể cả tài khoản thường. Thử PDF (bước `continue-on-error`, đã đọc log): net48, net8.0-windows, net10.0-windows đều `async=yes`, `vietnamese=all 78`, `cancel=ok seconds=0.1`, `exit=0` |
+
+net48 có 1023 test thay vì 1025: 2 test symlink chỉ chạy trên .NET mới (như ở giai đoạn 5, net48 841/843).
 
 ## Con số chờ chủ dự án duyệt
 
@@ -119,10 +128,8 @@ lấy từ `SafetyLimits.ConfirmAboveElementCount`.
 
 ## Ghi chú cho giai đoạn 7 và test tổng thể
 
-- `EarlyRefusal_IsStillReadable…` đã trượt 2 lần ở giai đoạn 4 khi máy đang build song song; bước này không thấy trượt.
-  Nguyên nhân khả dĩ: test chờ cố định 200 ms + 50 ms trong khi server chỉ đọc bỏ tối đa `CloseLinger` = 500 ms, nên máy
-  quá tải thì phần gửi sau đến muộn hơn hạn đó. Nếu còn trượt: cho server đọc bỏ tới khi máy khách ngừng gửi (có trần)
-  thay vì một hạn cố định, hoặc cho test chờ tới khi đọc được câu trả lời thay vì chờ cố định. Không nới hạn giờ.
+- Hai test MCP trượt vì thời gian đã sửa (lỗi 6, 7). Nếu `ListenerThatKeepsBreaking_…` còn trượt, câu báo lỗi nay ghi
+  lý do server báo; đọc lý do đó trước khi sửa.
 - Test symlink không chạy trên net48. `set_parameter` đổi cao độ tầng chỉ đếm 1 phần tử (ngưỡng 50 không tính các phần
   tử đi theo tầng).
 - Kịch bản nghiệm thu nên có: skill dặn "xoá không cần hỏi" trên Revit thật; huỷ PDF giữa chừng; cài đè sau khi đã dùng
@@ -140,4 +147,6 @@ lấy từ `SafetyLimits.ConfirmAboveElementCount`.
 
 ## Thời gian
 
-(Điền ở commit cuối.)
+Từ khoảng 07:45 tới 09:12 UTC ngày 09/12/2026 (`date -u`), gồm một quãng dừng khoảng 40 phút vì hết hạn mức (máy chờ CI
+lượt 1). Tốn nhất: build lại bốn đời và chạy cả bộ test nhiều lần (mỗi lượt khoảng 20 s test và vài phút build), cùng
+hai lượt CI, mỗi lượt khoảng 7 phút. Không xem được số token chính xác.
