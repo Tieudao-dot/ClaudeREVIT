@@ -1,0 +1,263 @@
+{
+  "canhBao": "KHÓA THỬ, KHÔNG PHẢI KHÓA THẬT. Cặp khóa sinh ngẫu nhiên lúc chạy tao-mau.js; khóa riêng không được lưu ở đâu. Chỉ dùng cho test. Add-in bản phát hành chỉ nhúng khóa công khai thật của chủ dự án và phải từ chối khóa này.",
+  "taoBoi": "node server/apps-script/test/tao-mau.js",
+  "dinhDang": "docs/quan-ly-thiet-bi/giao-thuc.md",
+  "khoaCongKhaiThu": {
+    "Modulus": "q6rIPIBjX8VSy7/L6Dpwt/AErF2tTgatFRoxI/icb9Gtfky8mAoTNt7qwkrH50aoEr3k1TojA04AMpAQrP435vKDQR3ylkFc84VRkx1axGwiMwFOfVfUToH3mNO27CKpu6pDyLqLp9Onvdh4294IichrLAlpWZaJfndWQ4QnLRs4D2z1rWOwSx4r2G/wWNl6wszordezTB5xFcrOZ4IKCXqR/68DbW8GfJZpff2SU5xsd1XzIyg4A69A37DfSnlKiVR9Jh4ifnU48ZQ7VoDL8Erb+UU/q6kURo66wUBkLHlk1zW7DAji6UqN6EjamaQpOdTxohZnw9jQGCGajXUHzQ==",
+    "Exponent": "AQAB"
+  },
+  "dauVanTayKhoaThu": "7AC2-C0E6-1137-8311",
+  "maMay": {
+    "machineGuid": "3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+    "chuoiBam": "AIchatREVIT/ma-may/v1|3f2504e0-4f89-11d3-9a0c-0305e82c3301",
+    "sha256Hex": "78ed5f4cdb8ae6ea0f567ae45b1ec72c59190f89945c574ca1cd978c6593c941",
+    "maMay": "RVT-78ED-5F4C-DB8A"
+  },
+  "key": {
+    "biMatThu": "chuoi-bi-mat-THU-khong-dung-that-0123456789",
+    "maMay": "RVT-78ED-5F4C-DB8A",
+    "hmacSha256Hex": "149f72cb3cccb23c76d6b6c2d6a60518857c3e8fb817ca37dbc727223562be0d",
+    "key": "4LHR-7LTW-TLT5-SXQQ"
+  },
+  "nonceDaGui": "mau-nonce-0123456789abcdef",
+  "phongBi": [
+    {
+      "moTa": "Máy chưa có dòng hỏi trạng thái: Chờ duyệt",
+      "phongBi": {
+        "v": 1,
+        "noiDung": "eyJ2IjoxLCJsb2FpIjoidHJhbmdUaGFpIiwia2V0UXVhIjoib2siLCJtYUxvaSI6bnVsbCwibWFNYXkiOiJSVlQtNzhFRC01RjRDLURCOEEiLCJub25jZSI6Im1hdS1ub25jZS0wMTIzNDU2Nzg5YWJjZGVmIiwibHVjTWF5Q2h1IjoiMjAyNi0xMi0wOVQwMzowMDowMFoiLCJtYXkiOnsidHJhbmdUaGFpIjoiY2hvRHV5ZXQiLCJkYVhpbkx1YyI6bnVsbCwia2ljaEhvYXRMdWMiOm51bGwsImhldEhhbiI6bnVsbCwidGhvaUhhbk5nYXkiOm51bGwsImJhb1RydW9jTmdheSI6W10sImRhSGV0SGFuIjpmYWxzZSwiZHVvY0R1bmciOmZhbHNlLCJjYXBOaGF0IjpudWxsLCJ0aW5OaGFuIjpudWxsLCJza2lsbCI6bnVsbH19",
+        "chuKy": "NPYlzFtl2KSKYpO03SpnjOeh+Fjdm/ZrHvbB7518N5ftU5g+e3t85NuKF1TZgVLSSsYPnhh+wUPV0Za7rAG4o1CadtfXWp2ulbHWlwmzsObiCREJRpvpZiPo0kS1SAJHJsoyInXn8U3bht5c5RYDtiq4jnbaAfKH3p82p44QJjTkbSqyS70jQoL+Ce07+Giy4JDv6aT95jlKqKqMPIEmrJP9loyZNv4Wl/BCdvSEYVIEiO9f05+N19SuJJIQSZj3rClpyhCkptOtc4/HLluJPsJH+0fmkY/+n1PmlxMRm94jFDS3HRMtmgb1IsHucCo2P4elbvGT5esreZCaXcmusw=="
+      },
+      "noiDungGiai": {
+        "v": 1,
+        "loai": "trangThai",
+        "ketQua": "ok",
+        "maLoi": null,
+        "maMay": "RVT-78ED-5F4C-DB8A",
+        "nonce": "mau-nonce-0123456789abcdef",
+        "lucMayChu": "2026-12-09T03:00:00Z",
+        "may": {
+          "trangThai": "choDuyet",
+          "daXinLuc": null,
+          "kichHoatLuc": null,
+          "hetHan": null,
+          "thoiHanNgay": null,
+          "baoTruocNgay": [],
+          "daHetHan": false,
+          "duocDung": false,
+          "capNhat": null,
+          "tinNhan": null,
+          "skill": null
+        }
+      }
+    },
+    {
+      "moTa": "Gửi yêu cầu kích hoạt: đã thêm dòng Chờ duyệt, đã gửi email",
+      "phongBi": {
+        "v": 1,
+        "noiDung": "eyJ2IjoxLCJsb2FpIjoieGluS2ljaEhvYXQiLCJrZXRRdWEiOiJvayIsIm1hTG9pIjpudWxsLCJtYU1heSI6IlJWVC03OEVELTVGNEMtREI4QSIsIm5vbmNlIjoibWF1LW5vbmNlLTAxMjM0NTY3ODlhYmNkZWYiLCJsdWNNYXlDaHUiOiIyMDI2LTEyLTA5VDAzOjAwOjAwWiIsIm1heSI6eyJ0cmFuZ1RoYWkiOiJjaG9EdXlldCIsImRhWGluTHVjIjoiMjAyNi0xMi0wOVQwMzowMDowMFoiLCJraWNoSG9hdEx1YyI6bnVsbCwiaGV0SGFuIjpudWxsLCJ0aG9pSGFuTmdheSI6bnVsbCwiYmFvVHJ1b2NOZ2F5IjpbXSwiZGFIZXRIYW4iOmZhbHNlLCJkdW9jRHVuZyI6ZmFsc2UsImNhcE5oYXQiOm51bGwsInRpbk5oYW4iOm51bGwsInNraWxsIjpudWxsfSwiZGFHdWlFbWFpbCI6dHJ1ZX0=",
+        "chuKy": "btGFjdkc1o5hpXizxeXo3Zrm3uDWxxRMheI019q6bsiKTloTa2I3hG39Ue8ro1s8TqDXeSjw8E93sQReAFfJNiwKDbNEN9PKU/JSL8g60nc0Vl1/NPtXbWsnaq5sS9dbNp5CJ1gjvvpIRZw6BFXWaozdwHuB7zPXndQVbwosCmE42Tz2dib+LRQCThX2EuFdBVWHkJ87oM/CwfzAE4sm0TlS62wYnITLS0g8kGOGVI0Sg8pTG4fk8RZ04qfEooLqhoM4XKb6orNk1PcuovawMn6sY096XjQF4MxEA0SVxpF7CJbVFn+ojjvhNwo0eqp0gpnfRFIjL0t4bfWWc+42LA=="
+      },
+      "noiDungGiai": {
+        "v": 1,
+        "loai": "xinKichHoat",
+        "ketQua": "ok",
+        "maLoi": null,
+        "maMay": "RVT-78ED-5F4C-DB8A",
+        "nonce": "mau-nonce-0123456789abcdef",
+        "lucMayChu": "2026-12-09T03:00:00Z",
+        "may": {
+          "trangThai": "choDuyet",
+          "daXinLuc": "2026-12-09T03:00:00Z",
+          "kichHoatLuc": null,
+          "hetHan": null,
+          "thoiHanNgay": null,
+          "baoTruocNgay": [],
+          "daHetHan": false,
+          "duocDung": false,
+          "capNhat": null,
+          "tinNhan": null,
+          "skill": null
+        },
+        "daGuiEmail": true
+      }
+    },
+    {
+      "moTa": "Active, thời hạn 30 ngày, có tin nhắn, có bản mới (Báo + nút Tải về)",
+      "phongBi": {
+        "v": 1,
+        "noiDung": "eyJ2IjoxLCJsb2FpIjoidHJhbmdUaGFpIiwia2V0UXVhIjoib2siLCJtYUxvaSI6bnVsbCwibWFNYXkiOiJSVlQtNzhFRC01RjRDLURCOEEiLCJub25jZSI6Im1hdS1ub25jZS0wMTIzNDU2Nzg5YWJjZGVmIiwibHVjTWF5Q2h1IjoiMjAyNi0xMi0wOVQwMzowMTowMFoiLCJtYXkiOnsidHJhbmdUaGFpIjoiYWN0aXZlIiwiZGFYaW5MdWMiOiIyMDI2LTEyLTA5VDAzOjAwOjAwWiIsImtpY2hIb2F0THVjIjoiMjAyNi0xMi0wOVQwMzowMDowMFoiLCJoZXRIYW4iOiIyMDI3LTAxLTA4VDAzOjAwOjAwWiIsInRob2lIYW5OZ2F5IjozMCwiYmFvVHJ1b2NOZ2F5IjpbNywzLDFdLCJkYUhldEhhbiI6ZmFsc2UsImR1b2NEdW5nIjp0cnVlLCJjYXBOaGF0Ijp7ImJhbiI6IjAuMi4wIiwibG9haSI6ImJhbk1vaSIsIm51dFRhaVZlIjp0cnVlfSwidGluTmhhbiI6eyJtYSI6ImZjMDFhNDRkYmY2NTliY2UiLCJub2lEdW5nIjoiQ2jDoG8gY+G6rXUsIGLhuqNuIDAuMi4wIHPhu61hIGzhu5dpIHbhur0gdMaw4budbmcuXG5MacOqbiBo4buHIGNo4bunIHBsdWdpbiBu4bq/dSBj4bqnbi4ifSwic2tpbGwiOm51bGx9fQ==",
+        "chuKy": "CxvuF/OK2YRj93VmBahsw9yQM2P3aUhN65/Nis0nrAjyKtJNp83MOwxyIYpirgr+j99FynzfwpU6RpQu5icBe5wV2vj6Rb2Xf1IQZDErNzDPbbJi8h9QBY8J96pQDsTGDjwgLrF7ZK1HbBKSFb7dYjVmJ8LK9IEaL0myY1qdeibZqLii6JY5yNZrABL7o5yVuE7DaS0aNLMl6uUy5OW22mU4ce0jpk/QWpNVKWSw6nkGDNQ3NK1io4yIyVo0UnNbZ1kZvTc5joEYnp2kE+PPMnLqKe3zDQLTdxKuNGtlPhCP2Gh5nn75v57QI7OoL6+u0FfhsJZXgYNNikRS93V2Ug=="
+      },
+      "noiDungGiai": {
+        "v": 1,
+        "loai": "trangThai",
+        "ketQua": "ok",
+        "maLoi": null,
+        "maMay": "RVT-78ED-5F4C-DB8A",
+        "nonce": "mau-nonce-0123456789abcdef",
+        "lucMayChu": "2026-12-09T03:01:00Z",
+        "may": {
+          "trangThai": "active",
+          "daXinLuc": "2026-12-09T03:00:00Z",
+          "kichHoatLuc": "2026-12-09T03:00:00Z",
+          "hetHan": "2027-01-08T03:00:00Z",
+          "thoiHanNgay": 30,
+          "baoTruocNgay": [
+            7,
+            3,
+            1
+          ],
+          "daHetHan": false,
+          "duocDung": true,
+          "capNhat": {
+            "ban": "0.2.0",
+            "loai": "banMoi",
+            "nutTaiVe": true
+          },
+          "tinNhan": {
+            "ma": "fc01a44dbf659bce",
+            "noiDung": "Chào cậu, bản 0.2.0 sửa lỗi vẽ tường.\nLiên hệ chủ plugin nếu cần."
+          },
+          "skill": null
+        }
+      }
+    },
+    {
+      "moTa": "Nhập key sai: ketQua \"loi\", maLoi KEY_SAI, may null",
+      "phongBi": {
+        "v": 1,
+        "noiDung": "eyJ2IjoxLCJsb2FpIjoibmhhcEtleSIsImtldFF1YSI6ImxvaSIsIm1hTG9pIjoiS0VZX1NBSSIsIm1hTWF5IjoiUlZULTc4RUQtNUY0Qy1EQjhBIiwibm9uY2UiOiJtYXUtbm9uY2UtMDEyMzQ1Njc4OWFiY2RlZiIsImx1Y01heUNodSI6IjIwMjYtMTItMDlUMDM6MDE6MDBaIiwibWF5IjpudWxsfQ==",
+        "chuKy": "cU/fMX2q9jiDamYwU5Oa2yj50sflXMLma5Cp7pJuRAf3TS6LPobS3kUrnPRxQNCjTESO6VbHSxiVCgxXNbIuE2Im9o8iYuLmk7LX/qrOreaJ8BO4jyRaDLoPJg2dSm4J881YdpSs17OeWHswfQxXIGSLpA2n57WhORW14N2g1/9mQu717QRvLgBiHPanA8m8dGLT18UY/0i88bMvGoJzzTsEvc5vjAphzefFGao9N8eU93B5epzieYuzr35MZmLmHbn/TatQ0reHg941NDtVQnMsHEd46x+LpbKHMK+73CPuJFPrNYkMlMK2IN4gZqVRQ0S8bgAF2Tt1KPGmQHK+lg=="
+      },
+      "noiDungGiai": {
+        "v": 1,
+        "loai": "nhapKey",
+        "ketQua": "loi",
+        "maLoi": "KEY_SAI",
+        "maMay": "RVT-78ED-5F4C-DB8A",
+        "nonce": "mau-nonce-0123456789abcdef",
+        "lucMayChu": "2026-12-09T03:01:00Z",
+        "may": null
+      }
+    },
+    {
+      "moTa": "Disabled",
+      "phongBi": {
+        "v": 1,
+        "noiDung": "eyJ2IjoxLCJsb2FpIjoidHJhbmdUaGFpIiwia2V0UXVhIjoib2siLCJtYUxvaSI6bnVsbCwibWFNYXkiOiJSVlQtNzhFRC01RjRDLURCOEEiLCJub25jZSI6Im1hdS1ub25jZS0wMTIzNDU2Nzg5YWJjZGVmIiwibHVjTWF5Q2h1IjoiMjAyNi0xMi0wOVQwMzowMTowMFoiLCJtYXkiOnsidHJhbmdUaGFpIjoiZGlzYWJsZWQiLCJkYVhpbkx1YyI6IjIwMjYtMTItMDlUMDM6MDA6MDBaIiwia2ljaEhvYXRMdWMiOiIyMDI2LTEyLTA5VDAzOjAwOjAwWiIsImhldEhhbiI6IjIwMjctMDEtMDhUMDM6MDA6MDBaIiwidGhvaUhhbk5nYXkiOjMwLCJiYW9UcnVvY05nYXkiOls3LDMsMV0sImRhSGV0SGFuIjpmYWxzZSwiZHVvY0R1bmciOmZhbHNlLCJjYXBOaGF0IjpudWxsLCJ0aW5OaGFuIjpudWxsLCJza2lsbCI6bnVsbH19",
+        "chuKy": "ECFkJAvUbN0gS/X38/f8mRHLI4zBnqrtcLxdGioCoDIoxxtOa6rV1NXHXhhZbE0lzlid+3DccF0/DKZwkCi/VkRap/r7Fiy5Gvjg5mD+EqJpzN2dLz7Hsq4u4Xf/z6VPlcB14PmHyH7ekdWxweaPPEkBPMVf3TZV04gpLEynh9QDyYVfh3qqR4odfJdhx1VbbteJUhQdygsyEmmiYP8U6hWXQrCM8Sn8b7zSO2Nl8GSQu/A7MJPMawd2zrUPbEDeNyrvQewa8bP4JV/tDExJDAXeKk3xUIZV+G60BMfsTV4aH6D5eTVe36UkHzvF/4anEULCgCAOCMFQ4P+HBUC9yA=="
+      },
+      "noiDungGiai": {
+        "v": 1,
+        "loai": "trangThai",
+        "ketQua": "ok",
+        "maLoi": null,
+        "maMay": "RVT-78ED-5F4C-DB8A",
+        "nonce": "mau-nonce-0123456789abcdef",
+        "lucMayChu": "2026-12-09T03:01:00Z",
+        "may": {
+          "trangThai": "disabled",
+          "daXinLuc": "2026-12-09T03:00:00Z",
+          "kichHoatLuc": "2026-12-09T03:00:00Z",
+          "hetHan": "2027-01-08T03:00:00Z",
+          "thoiHanNgay": 30,
+          "baoTruocNgay": [
+            7,
+            3,
+            1
+          ],
+          "daHetHan": false,
+          "duocDung": false,
+          "capNhat": null,
+          "tinNhan": null,
+          "skill": null
+        }
+      }
+    },
+    {
+      "moTa": "Yêu cầu hỏng (không đọc được JSON): lỗi có ký, loai / maMay / nonce null",
+      "phongBi": {
+        "v": 1,
+        "noiDung": "eyJ2IjoxLCJsb2FpIjpudWxsLCJrZXRRdWEiOiJsb2kiLCJtYUxvaSI6IllFVV9DQVVfSE9ORyIsIm1hTWF5IjpudWxsLCJub25jZSI6bnVsbCwibHVjTWF5Q2h1IjoiMjAyNi0xMi0wOVQwMzowMTowMFoiLCJtYXkiOm51bGx9",
+        "chuKy": "dzJkCJIUy/L1tmcvPN2dPK31F3lxxhZL34Dj9scUBw3AVKDnF7dbfwN5l/RJ3Imb2kD/K7O1SiVvTnQnTTeiENq8r5dbvgzcC1wy557zikfHz+tTtK7yUqZ05olhtb515vsnY0t8+6Tg5/NzSpafPIcHRbf8bjSVAmuoTl6EYS0gf+Z73sYHxYzWu8Q/DViStfVFLpHz7XQ+sby+CmNxqbqnAV0ULw8+b4cYUbKr5Tg5OPgO9GSqYIoehdQklzAp5DDdnbQU6t3WXHL4AMiqQF7S2wuYn3XqCup+zXJmipx/KoMkWSXQVRcIGiAJF4eijlhG7Qmz78yHrO27wA949Q=="
+      },
+      "noiDungGiai": {
+        "v": 1,
+        "loai": null,
+        "ketQua": "loi",
+        "maLoi": "YEU_CAU_HONG",
+        "maMay": null,
+        "nonce": null,
+        "lucMayChu": "2026-12-09T03:01:00Z",
+        "may": null
+      }
+    }
+  ],
+  "phongBiPhaiTuChoi": [
+    {
+      "moTa": "Sửa một byte của nội dung (chữ ký không còn khớp)",
+      "phongBi": {
+        "v": 1,
+        "noiDung": "eyJ2IjoxLCJsb2FpIjoidHJhbmdVaGFpIiwia2V0UXVhIjoib2siLCJtYUxvaSI6bnVsbCwibWFNYXkiOiJSVlQtNzhFRC01RjRDLURCOEEiLCJub25jZSI6Im1hdS1ub25jZS0wMTIzNDU2Nzg5YWJjZGVmIiwibHVjTWF5Q2h1IjoiMjAyNi0xMi0wOVQwMzowMTowMFoiLCJtYXkiOnsidHJhbmdUaGFpIjoiYWN0aXZlIiwiZGFYaW5MdWMiOiIyMDI2LTEyLTA5VDAzOjAwOjAwWiIsImtpY2hIb2F0THVjIjoiMjAyNi0xMi0wOVQwMzowMDowMFoiLCJoZXRIYW4iOiIyMDI3LTAxLTA4VDAzOjAwOjAwWiIsInRob2lIYW5OZ2F5IjozMCwiYmFvVHJ1b2NOZ2F5IjpbNywzLDFdLCJkYUhldEhhbiI6ZmFsc2UsImR1b2NEdW5nIjp0cnVlLCJjYXBOaGF0Ijp7ImJhbiI6IjAuMi4wIiwibG9haSI6ImJhbk1vaSIsIm51dFRhaVZlIjp0cnVlfSwidGluTmhhbiI6eyJtYSI6ImZjMDFhNDRkYmY2NTliY2UiLCJub2lEdW5nIjoiQ2jDoG8gY+G6rXUsIGLhuqNuIDAuMi4wIHPhu61hIGzhu5dpIHbhur0gdMaw4budbmcuXG5MacOqbiBo4buHIGNo4bunIHBsdWdpbiBu4bq/dSBj4bqnbi4ifSwic2tpbGwiOm51bGx9fQ==",
+        "chuKy": "CxvuF/OK2YRj93VmBahsw9yQM2P3aUhN65/Nis0nrAjyKtJNp83MOwxyIYpirgr+j99FynzfwpU6RpQu5icBe5wV2vj6Rb2Xf1IQZDErNzDPbbJi8h9QBY8J96pQDsTGDjwgLrF7ZK1HbBKSFb7dYjVmJ8LK9IEaL0myY1qdeibZqLii6JY5yNZrABL7o5yVuE7DaS0aNLMl6uUy5OW22mU4ce0jpk/QWpNVKWSw6nkGDNQ3NK1io4yIyVo0UnNbZ1kZvTc5joEYnp2kE+PPMnLqKe3zDQLTdxKuNGtlPhCP2Gh5nn75v57QI7OoL6+u0FfhsJZXgYNNikRS93V2Ug=="
+      }
+    },
+    {
+      "moTa": "Ghép nội dung phong bì này với chữ ký của phong bì khác",
+      "phongBi": {
+        "v": 1,
+        "noiDung": "eyJ2IjoxLCJsb2FpIjoidHJhbmdUaGFpIiwia2V0UXVhIjoib2siLCJtYUxvaSI6bnVsbCwibWFNYXkiOiJSVlQtNzhFRC01RjRDLURCOEEiLCJub25jZSI6Im1hdS1ub25jZS0wMTIzNDU2Nzg5YWJjZGVmIiwibHVjTWF5Q2h1IjoiMjAyNi0xMi0wOVQwMzowMTowMFoiLCJtYXkiOnsidHJhbmdUaGFpIjoiYWN0aXZlIiwiZGFYaW5MdWMiOiIyMDI2LTEyLTA5VDAzOjAwOjAwWiIsImtpY2hIb2F0THVjIjoiMjAyNi0xMi0wOVQwMzowMDowMFoiLCJoZXRIYW4iOiIyMDI3LTAxLTA4VDAzOjAwOjAwWiIsInRob2lIYW5OZ2F5IjozMCwiYmFvVHJ1b2NOZ2F5IjpbNywzLDFdLCJkYUhldEhhbiI6ZmFsc2UsImR1b2NEdW5nIjp0cnVlLCJjYXBOaGF0Ijp7ImJhbiI6IjAuMi4wIiwibG9haSI6ImJhbk1vaSIsIm51dFRhaVZlIjp0cnVlfSwidGluTmhhbiI6eyJtYSI6ImZjMDFhNDRkYmY2NTliY2UiLCJub2lEdW5nIjoiQ2jDoG8gY+G6rXUsIGLhuqNuIDAuMi4wIHPhu61hIGzhu5dpIHbhur0gdMaw4budbmcuXG5MacOqbiBo4buHIGNo4bunIHBsdWdpbiBu4bq/dSBj4bqnbi4ifSwic2tpbGwiOm51bGx9fQ==",
+        "chuKy": "NPYlzFtl2KSKYpO03SpnjOeh+Fjdm/ZrHvbB7518N5ftU5g+e3t85NuKF1TZgVLSSsYPnhh+wUPV0Za7rAG4o1CadtfXWp2ulbHWlwmzsObiCREJRpvpZiPo0kS1SAJHJsoyInXn8U3bht5c5RYDtiq4jnbaAfKH3p82p44QJjTkbSqyS70jQoL+Ce07+Giy4JDv6aT95jlKqKqMPIEmrJP9loyZNv4Wl/BCdvSEYVIEiO9f05+N19SuJJIQSZj3rClpyhCkptOtc4/HLluJPsJH+0fmkY/+n1PmlxMRm94jFDS3HRMtmgb1IsHucCo2P4elbvGT5esreZCaXcmusw=="
+      }
+    },
+    {
+      "moTa": "Chữ ký đúng nhưng của khóa khác",
+      "phongBi": {
+        "v": 1,
+        "noiDung": "eyJ2IjoxLCJsb2FpIjoidHJhbmdUaGFpIiwia2V0UXVhIjoib2siLCJtYUxvaSI6bnVsbCwibWFNYXkiOiJSVlQtNzhFRC01RjRDLURCOEEiLCJub25jZSI6Im1hdS1ub25jZS0wMTIzNDU2Nzg5YWJjZGVmIiwibHVjTWF5Q2h1IjoiMjAyNi0xMi0wOVQwMzowMTowMFoiLCJtYXkiOnsidHJhbmdUaGFpIjoiYWN0aXZlIiwiZGFYaW5MdWMiOiIyMDI2LTEyLTA5VDAzOjAwOjAwWiIsImtpY2hIb2F0THVjIjoiMjAyNi0xMi0wOVQwMzowMDowMFoiLCJoZXRIYW4iOiIyMDI3LTAxLTA4VDAzOjAwOjAwWiIsInRob2lIYW5OZ2F5IjozMCwiYmFvVHJ1b2NOZ2F5IjpbNywzLDFdLCJkYUhldEhhbiI6ZmFsc2UsImR1b2NEdW5nIjp0cnVlLCJjYXBOaGF0Ijp7ImJhbiI6IjAuMi4wIiwibG9haSI6ImJhbk1vaSIsIm51dFRhaVZlIjp0cnVlfSwidGluTmhhbiI6eyJtYSI6ImZjMDFhNDRkYmY2NTliY2UiLCJub2lEdW5nIjoiQ2jDoG8gY+G6rXUsIGLhuqNuIDAuMi4wIHPhu61hIGzhu5dpIHbhur0gdMaw4budbmcuXG5MacOqbiBo4buHIGNo4bunIHBsdWdpbiBu4bq/dSBj4bqnbi4ifSwic2tpbGwiOm51bGx9fQ==",
+        "chuKy": "KtoSLVHuoO3rfaPi7C4dT6HurNIpeEX4d8E281FSFAebpTwoDdXKfvuXjW3WLrXqQHNUIJcoXDC4HJhpYemdbI2Ct3+hFwlRTbnNANla5fkRuYK8bR6zdrFYo6/LNTtu07X4/ykMPpopFZ0w+JMvq4BuGPuX1DLfOkCiqdg0e5pq0yi5A6K7+1U00LSBSMlO8VPlq7Ji5nf7LsVLUqDzDhq7IHkyfSOeEp+qGPRGMTcSAdIErpcwXnjhXlXIdiYNK3n+NTmMkA16RBtSvg+1H87mu8m/n8kvjVQsUzfbjLx5u6hNdW3F3/IKeuqpP0oBkr5j80+kb8JnNaLcRVQwhg=="
+      }
+    }
+  ],
+  "loiKhongKy": {
+    "moTa": "Máy chủ thiếu khóa riêng: lỗi không ký, không có noiDung / chuKy",
+    "traLoi": {
+      "v": 1,
+      "loi": {
+        "maLoi": "CHUA_CAU_HINH",
+        "lucMayChu": "2026-12-09T03:00:00Z"
+      }
+    }
+  },
+  "maNgoaiTuyen": {
+    "ma": "AICR1.eyJ2IjoxLCJsb2FpIjoibmdvYWlUdXllbiIsImtldFF1YSI6Im9rIiwibWFMb2kiOm51bGwsIm1hTWF5IjoiUlZULTc4RUQtNUY0Qy1EQjhBIiwibm9uY2UiOm51bGwsImx1Y01heUNodSI6IjIwMjYtMTItMDlUMDM6MDE6MDBaIiwibWF5Ijp7InRyYW5nVGhhaSI6ImFjdGl2ZSIsImRhWGluTHVjIjoiMjAyNi0xMi0wOVQwMzowMDowMFoiLCJraWNoSG9hdEx1YyI6IjIwMjYtMTItMDlUMDM6MDA6MDBaIiwiaGV0SGFuIjoiMjAyNy0wMS0wOFQwMzowMDowMFoiLCJ0aG9pSGFuTmdheSI6MzAsImJhb1RydW9jTmdheSI6WzcsMywxXSwiZGFIZXRIYW4iOmZhbHNlLCJkdW9jRHVuZyI6dHJ1ZSwiY2FwTmhhdCI6bnVsbCwidGluTmhhbiI6bnVsbCwic2tpbGwiOm51bGx9LCJoaWV1THVjRGVuIjoiMjAyNy0wMS0wOFQwMzowMDowMFoifQ==.IigD4vuG43GUUkYJYaJrLNl217NB1gk5OAFVEfcOvOn3Jhx6sUA/f2hnRY0lUfYOaMNt0ulbCY9t/kXSM2cWmDLH09/Of4/aLcy6czJA56sjK03/Gtn9IbVGS7dZUyBEAdawRy8e7CqP3MgSbUh+vD8A6oqBwgfsAtj8PYi2hRIYCUGbKnmgqQxVjGtQmBx2fDqpUc/pZx0xX5SnODetoz9d+WE+3Ujr+C/BkZvkDOvp4+G4/IztHnt2T5HnLK1IIuwvzLSP5xkGcUjgWo35mNTgECiVZ7iIKqY/nTSbwowgir0SwAAmyxdv2sNcmwuEWnOv3woLtJ8ZvqezsA6qhw==",
+    "noiDungGiai": {
+      "v": 1,
+      "loai": "ngoaiTuyen",
+      "ketQua": "ok",
+      "maLoi": null,
+      "maMay": "RVT-78ED-5F4C-DB8A",
+      "nonce": null,
+      "lucMayChu": "2026-12-09T03:01:00Z",
+      "may": {
+        "trangThai": "active",
+        "daXinLuc": "2026-12-09T03:00:00Z",
+        "kichHoatLuc": "2026-12-09T03:00:00Z",
+        "hetHan": "2027-01-08T03:00:00Z",
+        "thoiHanNgay": 30,
+        "baoTruocNgay": [
+          7,
+          3,
+          1
+        ],
+        "daHetHan": false,
+        "duocDung": true,
+        "capNhat": null,
+        "tinNhan": null,
+        "skill": null
+      },
+      "hieuLucDen": "2027-01-08T03:00:00Z"
+    }
+  }
+}

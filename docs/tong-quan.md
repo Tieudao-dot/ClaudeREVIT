@@ -43,6 +43,8 @@ Revit
 2. CI trên Windows (GitHub Actions): build bốn đời, chạy test, lưu bản build làm artifact. Chủ dự án xem kết quả trên
    tab Actions và báo lại.
 3. Thử tay trên Revit thật: chủ dự án làm theo `docs/checklist-gd<N>.md`.
+4. Máy chủ quản lý thiết bị (`server/apps-script/`): test Node `node --test "server/apps-script/test/*.test.js"` chạy mã máy chủ
+   với bản giả của dịch vụ Google.
 
 ## Tài liệu
 
@@ -50,6 +52,7 @@ Revit
 - Kế hoạch triển khai: `docs/ke-hoach-trien-khai.md`
 - Bàn giao từng giai đoạn: `docs/ban-giao/gd<N>.md`
 - Checklist thử tay: `docs/checklist-gd<N>.md`
+- Quản lý thiết bị: `docs/quan-ly-thiet-bi/` (`spec.md`, `ke-hoach.md`, `giao-thuc.md`, `huong-dan-chu-du-an.md`)
 
 ## Tiến độ
 
@@ -65,3 +68,4 @@ Revit
 | 6 | Bộ cài một file | Chưa bắt đầu |
 | 7 | Kiểm thử nghiệm thu | Chưa bắt đầu |
 | — | Test tổng thể và sửa một lượt | Chưa bắt đầu |
+| — | Quản lý thiết bị phần A (máy chủ Apps Script, Sheet) và E (hướng dẫn chủ dự án), mức 1 | Đã làm (`rvt/qltb-may-chu`, xem `docs/ban-giao/qltb-may-chu.md`); chờ test (`rvt/qltb-may-chu-test`); chưa chạy trên Google thật |

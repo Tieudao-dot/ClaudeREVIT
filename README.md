@@ -32,6 +32,7 @@ tests/AIchatREVIT.LoopbackProbe/  chương trình thăm dò cổng 127.0.0.1 (gi
 build/Revit.props, Revit.targets  đời Revit → nền build → phiên bản gói Revit API (một chỗ duy nhất)
 build.ps1                         build bốn đời + test + xếp bản add-in vào out/ (Windows)
 .github/workflows/ci.yml          CI trên Windows
+server/apps-script/               máy chủ quản lý thiết bị (Google Apps Script, Sheet); test bằng Node, không thuộc bộ cài
 docs/                             tài liệu, bàn giao (docs/ban-giao/), checklist thử tay
 ```
 
@@ -64,6 +65,13 @@ Cần .NET SDK 10. Đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
 
 File thư viện Revit lấy từ gói NuGet cộng đồng `Nice3point.Revit.Api.RevitAPI` / `RevitAPIUI`, chỉ dùng lúc build;
 không có trong repo, không có trong thư mục build (build sẽ báo lỗi nếu lọt vào).
+
+## Máy chủ quản lý thiết bị
+
+Mã Google Apps Script ở `server/apps-script/src/` (chủ dự án dán vào Apps Script theo
+[`docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md`](docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md)); định dạng trao đổi với
+add-in ở [`docs/quan-ly-thiet-bi/giao-thuc.md`](docs/quan-ly-thiet-bi/giao-thuc.md). Test chạy bằng Node 18 trở lên, không
+cần gói npm, không gọi mạng: `node --test "server/apps-script/test/*.test.js"` (xem [`server/apps-script/README.md`](server/apps-script/README.md)).
 
 ## CI
 
