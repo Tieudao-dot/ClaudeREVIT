@@ -53,6 +53,8 @@ một thư mục thử (không dùng file dự án thật của khách). Thư m�
 | 5.2 | Lưu file đó thành `Thu-C.rvt` | Có file `.json` mới trong `history\` chứa câu vừa chat |
 | 5.3 | Mở `Thu-A.rvt`, File › Save As › `Thu-A2.rvt` | Khung chat giữ nguyên cuộc trò chuyện; đóng Revit, mở `Thu-A2.rvt` thấy lịch sử đó |
 | 5.4 | Đóng `Thu-C.rvt` (đóng hết view của nó) | Không báo lỗi; mở lại `Thu-C.rvt` thấy lịch sử |
+| 5.5 | (Thêm ở bước test N7) Mở `Thu-A.rvt`, chat một câu, sửa mô hình một chút (vd vẽ thêm một tường tay) cho có thay đổi chưa lưu; bấm đóng file (File › Close); ở hộp "lưu thay đổi?" bấm **Cancel** | File vẫn mở và khung chat **vẫn hiện đúng cuộc trò chuyện** của `Thu-A` (không trống, không có dòng "Chưa mở file dự án nào"); chat tiếp được; câu mới vẫn vào lịch sử của `Thu-A` |
+| 5.6 | (Thêm ở bước test N7) Trong lúc Claude đang trả lời một câu dài ở `Thu-A`, đóng `Thu-A` (chọn không lưu), rồi mở ngay `Thu-B.rvt` | Claude trả lời xong thì khung chat chuyển sang đúng lịch sử của `Thu-B`; đóng Revit, mở lại `Thu-A` thấy cả câu trả lời vừa rồi; lịch sử của `Thu-B` không lẫn tin của `Thu-A` |
 
 ## 6. Làm việc nhóm và cloud (nếu có điều kiện)
 

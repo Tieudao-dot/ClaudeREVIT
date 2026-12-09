@@ -91,7 +91,9 @@ namespace AIchatREVIT.Chat.History
         {
             try
             {
+                // Đo cỡ file trước khi đọc: file cài đặt bị thay bằng file rất lớn thì không nạp cả file vào bộ nhớ (bước test N7).
                 if (File.Exists(Path) && !ChatHistoryStore.PassesThroughLink(DataDirectory, Path)
+                    && new FileInfo(Path).Length <= HistoryLimits.MaxSettingsChars * 4L
                     && JsonParser.TryParse(File.ReadAllText(Path, Encoding.UTF8), HistoryLimits.MaxSettingsChars, out JsonValue root)
                     && root["enabled"].AsBoolean is bool value)
                 {

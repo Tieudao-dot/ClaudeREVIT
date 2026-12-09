@@ -99,7 +99,7 @@ namespace AIchatREVIT.Chat.History
             {
                 CreationGuid = root["creationGuid"].AsString,
                 LastOpened = lastOpened.Value,
-                SessionId = root["sessionId"].AsString,
+                SessionId = IsSessionId(root["sessionId"].AsString) ? root["sessionId"].AsString : null,
                 SessionCode = root["sessionCode"].AsString,
                 SessionAt = ParseStamp(root["sessionAt"].AsString),
             };
@@ -118,6 +118,35 @@ namespace AIchatREVIT.Chat.History
 
             return record;
         }
+
+        /// <summary>
+        /// Mã phiên đọc từ file có dùng được cho <c>--resume &lt;mã&gt;</c> không: 1–128 ký tự chữ cái Latin, chữ số, <c>-</c>,
+        /// <c>_</c>, <c>.</c>, không bắt đầu bằng <c>-</c>. Claude Code dùng mã dạng UUID. File lịch sử nằm ngoài add-in (người
+        /// khác hay phần mềm khác sửa được): mã lạ như <c>--settings=…</c> mà đưa nguyên vào dòng lệnh thì Claude Code (giá trị của
+        /// <c>--resume</c> là tuỳ chọn) sẽ hiểu thành một cờ riêng. Mã không hợp lệ thì bỏ mã phiên (Claude bắt đầu phiên mới), vẫn
+        /// hiện các tin (bước test N7).
+        /// </summary>
+        internal static bool IsSessionId(string? value)
+        {
+            if (string.IsNullOrEmpty(value) || value!.Length > MaxSessionIdChars || value[0] == '-' || value[0] == '.')
+            {
+                return false;
+            }
+
+            foreach (char c in value)
+            {
+                bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
+                if (!ok)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Độ dài tối đa của mã phiên đọc từ file (số kỹ thuật; mã UUID dài 36 ký tự).</summary>
+        internal const int MaxSessionIdChars = 128;
 
         internal static string RoleName(HistoryRole role)
         {
