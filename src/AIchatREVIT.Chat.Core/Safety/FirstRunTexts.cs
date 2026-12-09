@@ -14,8 +14,12 @@ namespace AIchatREVIT.Chat.Safety
         /// <summary>Mã bước "dữ liệu và an toàn" (ghi trong file cài đặt; không đổi).</summary>
         public const string PrivacyStepId = "du-lieu-va-an-toan";
 
-        /// <summary>Phiên bản lời văn của bước "dữ liệu và an toàn". Đổi lời văn thì tăng số này.</summary>
-        public const int PrivacyVersion = 1;
+        /// <summary>
+        /// Phiên bản lời văn của bước "dữ liệu và an toàn". Đổi lời văn thì tăng số này. Bản 2 (đợt nâng cấp N7, 09/12/2026): thêm
+        /// hai câu "lịch sử trò chuyện lưu trên máy" và "ảnh chụp view gửi tới Anthropic khi bạn cho phép" (đợt N6), tăng một lần
+        /// cho cả hai câu để khách chỉ phải đồng ý lại một lần.
+        /// </summary>
+        public const int PrivacyVersion = 2;
 
         public const string ScreenTitle = "Chào mừng bạn đến với AIchatREVIT";
 
@@ -59,6 +63,11 @@ namespace AIchatREVIT.Chat.Safety
                 "AIchatREVIT không giữ tài khoản, mật khẩu hay mã đăng nhập Claude của bạn: đăng nhập và đăng xuất đều do chính Claude Code làm.",
                 "Mỗi lệnh Claude chạy trong Revit được ghi vào nhật ký trên máy này, trong thư mục:\n" + logDirectory + "\nNhật ký ghi thời "
                 + "điểm, tên lệnh, tham số và kết quả; không ghi nội dung chat hay thông tin đăng nhập.",
+                "Cuộc trò chuyện của từng file dự án được lưu trên máy này, trong thư mục dữ liệu của AIchatREVIT (cạnh thư mục nhật ký ở "
+                + "trên), để lần sau mở lại file vẫn thấy và Claude nhớ tiếp. Lịch sử này không gửi đi đâu và không mã hoá; bạn tắt hoặc "
+                + "xoá được trong menu \"" + ChatTexts.HistoryMenu + "\" của khung chat.",
+                "Khi Claude cần xem ảnh chụp view đang mở để tự kiểm bản vẽ, AIchatREVIT hỏi bạn trước. Chỉ khi bạn cho phép thì ảnh đó "
+                + "mới được gửi tới Anthropic qua Claude Code.",
                 "Mỗi lần Claude thay đổi mô hình là đúng một bước hoàn tác: bấm Ctrl+Z là mô hình quay lại như trước lệnh đó.",
                 "Trước khi xoá, và trước khi một lệnh thay đổi nhiều hơn " + confirmAbove.ToString(CultureInfo.InvariantCulture)
                 + " phần tử cùng lúc, Revit hiện hộp hỏi lại. Bạn chọn Không thì mô hình không đổi.",

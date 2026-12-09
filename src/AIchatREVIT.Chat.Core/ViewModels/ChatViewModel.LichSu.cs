@@ -1,0 +1,93 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using AIchatREVIT.Chat.History;
+
+namespace AIchatREVIT.Chat.ViewModels
+{
+    /// <summary>
+    /// Phần lịch sử trò chuyện theo từng file dự án của khung chat (đợt N7; lõi ở <see cref="ChatHistoryController"/>). Tách file
+    /// để đợt N8 sửa song song phần khác của khung chat mà không chồng nhau.
+    /// </summary>
+    public sealed partial class ChatViewModel
+    {
+        private ChatHistoryController? _history;
+
+        /// <summary>Lịch sử trò chuyện (DataContext của thanh "Lịch sử"); null khi không gắn.</summary>
+        public ChatHistoryController? History => _history;
+
+        public bool HasHistory => _history != null;
+
+        /// <summary>Gắn lịch sử trò chuyện. Gắn một lần.</summary>
+        public void AttachHistory(ChatHistoryController history)
+        {
+            if (history == null)
+            {
+                throw new ArgumentNullException(nameof(history));
+            }
+
+            if (_history != null)
+            {
+                throw new InvalidOperationException("Khung chat đã có lịch sử.");
+            }
+
+            _history = history;
+            history.Attach(new HistorySurface(this));
+            OnPropertyChanged(nameof(History));
+            OnPropertyChanged(nameof(HasHistory));
+        }
+
+        /// <summary>Phần khung chat mà lịch sử dùng: tin nhắn, trạng thái chạy, thay cuộc trò chuyện đang hiện.</summary>
+        private sealed class HistorySurface : IHistoryChatSurface
+        {
+            private readonly ChatViewModel _owner;
+
+            public HistorySurface(ChatViewModel owner)
+            {
+                _owner = owner;
+                owner.PropertyChanged += OnOwnerPropertyChanged;
+            }
+
+            public event EventHandler? RunningChanged;
+
+            public ObservableCollection<ChatMessageViewModel> Messages => _owner.Messages;
+
+            public bool IsRunning => _owner.IsRunning;
+
+            public string WelcomeText => _owner._backend.ModeDescription + ".";
+
+            public void ShowConversation(IReadOnlyList<ChatMessageViewModel> messages)
+            {
+                if (_owner._disposed)
+                {
+                    return; // Khung chat đã đóng. (Lịch sử chỉ gọi hàm này khi không có lượt đang chạy.)
+                }
+
+                _owner.Messages.Clear();
+                _owner.AddWelcome();
+                foreach (ChatMessageViewModel message in messages)
+                {
+                    _owner.Messages.Add(message);
+                }
+
+                _owner.StatusText = ChatTexts.StatusReady;
+            }
+
+            public void NewConversation() => _owner.NewConversation();
+
+            public bool Confirm(string title, string message, string confirmText, string cancelText) =>
+                _owner._prompts == null || _owner._prompts.Confirm(title, message, confirmText, cancelText);
+
+            public void Post(Action action) => _owner._dispatcher.Post(action);
+
+            private void OnOwnerPropertyChanged(object? sender, PropertyChangedEventArgs e)
+            {
+                if (e.PropertyName == nameof(IsRunning))
+                {
+                    RunningChanged?.Invoke(this, EventArgs.Empty);
+                }
+            }
+        }
+    }
+}

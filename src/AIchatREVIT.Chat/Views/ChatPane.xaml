@@ -51,6 +51,7 @@
                         ToolTip="{x:Static chat:ChatTexts.NewConversationToolTip}"
                         AutomationProperties.Name="{x:Static chat:ChatTexts.NewConversation}"
                         Command="{Binding NewConversationCommand}" />
+                <views:HistoryBar DockPanel.Dock="Right" DataContext="{Binding History}" />
             </DockPanel>
         </Border>
 

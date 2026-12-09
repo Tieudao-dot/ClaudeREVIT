@@ -1,4 +1,7 @@
 using System;
+using System.Globalization;
+using AIchatREVIT.Chat.History;
+using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Events;
 using Microsoft.Win32;
@@ -19,6 +22,15 @@ namespace AIchatREVIT.Addin
     /// <item><c>UIThemeManager.DefaultTheme</c> chỉ có ở 2024: không dùng.</item>
     /// </list>
     /// Đời Revit sau đổi API thì sửa ở file này (dùng hằng số REVIT2024…REVIT2027 đặt trong build/Revit.props).
+    /// <para>
+    /// Danh tính file dự án cho lịch sử trò chuyện (đợt N7, <see cref="ReadDocumentFacts"/>): đã đối chiếu 09/12/2026 trong
+    /// RevitAPI.xml của gói Nice3point.Revit.Api.RevitAPI 2024.0.0, 2025.0.2, 2026.0.4, 2027.0.0 — <c>Document.IsModelInCloud</c>,
+    /// <c>Document.GetCloudModelPath</c>, <c>ModelPath.GetModelGUID</c>, <c>Document.IsWorkshared</c>,
+    /// <c>Document.GetWorksharingCentralModelPath</c>, <c>ModelPathUtils.ConvertModelPathToUserVisiblePath</c>,
+    /// <c>Document.PathName</c>, <c>Document.Title</c>, <c>Document.CreationGUID</c>, <c>Document.GetHashCode</c> (giống nhau cho
+    /// mọi bản thể của cùng một tài liệu đang mở trong phiên) có ở cả bốn đời, cùng chữ ký: một mã cho cả bốn đời, không #if.
+    /// Mỗi trường đọc trong try riêng: đọc lỗi thì để trống, danh tính lùi về bước sau (file trung tâm → đường dẫn → chưa lưu).
+    /// </para>
     /// </remarks>
     internal static class RevitUiCompat
     {
@@ -66,6 +78,39 @@ namespace AIchatREVIT.Addin
             }
         }
 
+        /// <summary>Đọc danh tính một file dự án (gọi trên luồng chính của Revit, trong sự kiện của Revit).</summary>
+        public static DocumentFacts ReadDocumentFacts(Document document)
+        {
+            var facts = new DocumentFacts
+            {
+                RuntimeKey = DocumentKey(document),
+                Title = Try(() => document.Title),
+                PathName = Try(() => document.PathName),
+                CreationGuid = Try(() => document.CreationGUID.ToString("D")),
+                IsCloud = Try(() => document.IsModelInCloud),
+                IsWorkshared = Try(() => document.IsWorkshared),
+            };
+
+            if (facts.IsCloud)
+            {
+                facts.CloudModelGuid = Try(() => document.GetCloudModelPath().GetModelGUID().ToString("D"));
+            }
+
+            if (facts.IsWorkshared)
+            {
+                facts.CentralPath = Try(() =>
+                {
+                    ModelPath central = document.GetWorksharingCentralModelPath();
+                    return central == null ? null : ModelPathUtils.ConvertModelPathToUserVisiblePath(central);
+                });
+            }
+
+            return facts;
+        }
+
+        /// <summary>Mã của tài liệu trong phiên Revit này (<c>Document.GetHashCode()</c>: giống nhau cho mọi bản thể của cùng tài liệu).</summary>
+        public static string DocumentKey(Document document) => "doc:" + document.GetHashCode().ToString(CultureInfo.InvariantCulture);
+
         public static void SubscribeThemeChanged(UIControlledApplication application, EventHandler<ThemeChangedEventArgs> handler)
         {
             application.ThemeChanged += handler;
@@ -74,6 +119,18 @@ namespace AIchatREVIT.Addin
         public static void UnsubscribeThemeChanged(UIControlledApplication application, EventHandler<ThemeChangedEventArgs> handler)
         {
             application.ThemeChanged -= handler;
+        }
+
+        private static T Try<T>(Func<T> read)
+        {
+            try
+            {
+                return read();
+            }
+            catch (Exception)
+            {
+                return default!;
+            }
         }
     }
 }
