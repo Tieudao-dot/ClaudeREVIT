@@ -15,7 +15,7 @@ chủ) đã gộp; rà độc lập ba việc thêm của bước 15 (`list_elem
 | Cấy lỗi: 39 lỗi, chạy toàn bộ test mỗi lỗi; 1 lỗi sống sót → thêm test, chạy lại: 39/39 bị bắt | Xong |
 | Rà ba việc bước 15, thêm test (`Buoc15RaSoatTests`) | Xong |
 | Build bốn đời (0 cảnh báo), `AllTestFrameworks` (0 cảnh báo), test 1209/1209, Node 122/122 | Xong |
-| Đẩy nhánh, CI Windows | Xem mục "CI" (cập nhật khi có kết quả) |
+| Đẩy nhánh, CI Windows | Xong: xanh, run 48326105470 trên commit mã `77823d5` |
 
 Bị ngắt thì: đọc bảng trên, `git status` / `git log` nhánh này, làm tiếp mốc dở. Nếu đang chờ CI: đọc lần chạy mới nhất
 của nhánh bằng `gh api 'repos/<chủ>/<repo>/actions/runs?branch=rvt/qltb-test&per_page=5'`.
@@ -195,7 +195,9 @@ tối đa 256 KB (giới hạn cũ `MaxResponseChars × 4` byte). Các số củ
 
 ## CI
 
-(cập nhật sau khi đẩy)
+Run `48326105470` trên commit `77823d5` (commit cuối có mã / test): **xanh**, lượt đầu, không cần lượt sửa theo CI.
+Build bốn đời 0 cảnh báo; `dotnet test` net48, net8.0, net10.0 mỗi nền 1209/1209; Node 122/122; bước thử cài in
+`RESULT: all checks passed.` Commit sau đó chỉ sửa bàn giao (`docs/**`, CI bỏ qua).
 
 ## Thời gian
 
