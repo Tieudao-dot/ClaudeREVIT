@@ -229,9 +229,11 @@ namespace AIchatREVIT.Tests.Tools
 
                 // Bước test tổng thể: trạng thái đổi được duy nhất là bộ đếm cộng dồn trong lượt (cổng tự tăng; chỉ khung chat đặt lại
                 // về 0 lúc khách gửi tin mới, xem Static_OnlyTheChatPanelStartsATurn). Đợt nâng cấp 2 (M0): thêm bộ đếm lệnh xuất
-                // trong lượt, cùng chỗ đặt lại; nó chỉ làm cổng chặt hơn (quá MaxExportsPerTurn thì từ chối), xem M0/ExportGateTests.
-                Assert.All(type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic).Where(f => f.Name != "_unconfirmedInTurn" && f.Name != "_exportsInTurn"),
-                    f => Assert.True(f.IsInitOnly, type.Name + "." + f.Name));
+                // trong lượt, cùng chỗ đặt lại; nó chỉ làm cổng chặt hơn (quá MaxExportsPerTurn thì từ chối), xem M0/M0ExportTests.
+                // Bước test M0: hai bộ đếm đó phải là số nguyên (không thành cờ bật / tắt cổng) và chỉ SafetyPolicyGate có.
+                Assert.All(type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic).Where(f => !f.IsInitOnly),
+                    f => Assert.True(type == typeof(SafetyPolicyGate) && (f.Name == "_unconfirmedInTurn" || f.Name == "_exportsInTurn") && f.FieldType == typeof(int),
+                        type.Name + "." + f.Name));
                 Assert.DoesNotContain(type.GetFields(BindingFlags.Static | BindingFlags.NonPublic), f => !f.IsInitOnly && !f.IsLiteral);
                 ConstructorInfo[] constructors = type.GetConstructors();
                 Assert.Single(constructors);

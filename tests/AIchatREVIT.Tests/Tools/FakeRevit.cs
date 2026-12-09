@@ -223,10 +223,13 @@ namespace AIchatREVIT.Tests.Tools
             return ProblemOnlyForWrite && !forWrite ? null : Problem;
         }
 
+        /// <summary>Bước test M0: tên dự án Revit giả trả trong <see cref="GetModelInfo"/> (test thư mục xuất đặt tên độc).</summary>
+        public string ModelTitle { get; set; } = "Project1";
+
         public ModelInfo GetModelInfo()
         {
             Touch("GetModelInfo");
-            var info = new ModelInfo { Title = "Project1", RevitVersion = "2025", ActiveViewName = "Level 1", ActiveViewType = "FloorPlan", ActiveViewLevel = "Level 1" };
+            var info = new ModelInfo { Title = ModelTitle, RevitVersion = "2025", ActiveViewName = "Level 1", ActiveViewType = "FloorPlan", ActiveViewLevel = "Level 1" };
             info.Counts["walls"] = _elements.Count(e => e.Category == "Walls");
             info.Counts["levels"] = Levels.Count;
             return info;

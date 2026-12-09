@@ -200,7 +200,7 @@ hiện có `ToolListSnapshotTests.MaxToolListChars` = 80 000. Đợt 2 thêm 15 
 
 ### 3.7. Brief giao việc (luồng chính chép thẳng vào tin giao việc)
 
-Phần chung cho mọi agent của đợt 2: model Opus 5.5, effort high (không Fable); bản clone riêng `/home/user/aichat-<bước>`;
+Phần chung cho mọi agent của đợt 2: model và mức suy luận theo mục "Triển khai theo giai đoạn" của CLAUDE.md; bản clone riêng `/home/user/aichat-<bước>`;
 danh tính commit như `CLAUDE.md` (`git config --local`); gộp `origin/rvt/quy-tac-lam-viec` trước khi làm; đọc mục 4 (quy ước
 chung + mục của đợt mình), mục 5 (file được sửa), mục 6, 7 của tài liệu này và `docs/nang-cap-2/cho-cam-m.md` (từ M1);
 không hỏi được chủ dự án: số dùng cột "Đề xuất", điểm phân vân theo đề xuất ở mục 7, ghi vào "Quyết định tự chọn"; build

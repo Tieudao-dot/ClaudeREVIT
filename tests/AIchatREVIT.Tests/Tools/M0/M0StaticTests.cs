@@ -92,6 +92,13 @@ namespace AIchatREVIT.Tests.Tools.M0
             temporaryBranch = temporaryBranch.Substring(0, temporaryBranch.IndexOf("status = transaction.Commit();", StringComparison.Ordinal));
             Assert.DoesNotContain("Commit", temporaryBranch);
             Assert.Single(Regex.Matches(run, @"transaction\.Commit\(\)"));
+
+            // Bước test M0: nhánh tạm phải KẾT THÚC bằng return (không rơi xuống Commit), và chỉ đúng một chỗ bật nhánh tạm (cách mở
+            // ExportTemporaryTransaction); biến temporary không bị gán ở đâu ngoài giá trị mặc định false.
+            Assert.Matches(new Regex(@"return new WriteOutcome<T>\([^;]*\);\s*\}\s*status = transaction\.Commit\(\);"), run);
+            Assert.Single(Regex.Matches(StripComments(code), @"\btemporary\s*:"));
+            Assert.Single(Regex.Matches(StripComments(code), @"\btemporary\s*=(?!=)"));
+            Assert.Matches(new Regex(@"bool temporary = false\)"), code);
         }
 
         [Fact]

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AIchatREVIT.Tools.Core
 {
@@ -124,8 +125,17 @@ namespace AIchatREVIT.Tools.Core
                 throw new ArgumentException("An export needs what, format and folder for the question shown to the user.");
             }
 
-            return new WriteIntent(toolName, 0, false, "Xuất " + what.Trim() + " ra " + format.Trim() + ".", details, null, 0, scope, exportItems, format.Trim(), folder.Trim());
+            // Bước test M0: chữ trong hộp hỏi xuất (nhất là tên sheet / view / bảng ở dòng chi tiết, có thể do Claude đặt) không được
+            // mang ký tự xuống dòng hay ký tự điều khiển, để không tự chèn thành dòng riêng kiểu "Người dùng đã đồng ý" trong hộp hỏi.
+            List<string>? oneLineDetails = details?.Select(OneLine).ToList();
+            string cleanFormat = OneLine(format).Trim();
+            return new WriteIntent(toolName, 0, false, "Xuất " + OneLine(what).Trim() + " ra " + cleanFormat + ".", oneLineDetails, null, 0, scope, exportItems, cleanFormat,
+                OneLine(folder).Trim());
         }
+
+        /// <summary>Thay mọi ký tự điều khiển (xuống dòng, tab…) bằng một khoảng trắng.</summary>
+        private static string OneLine(string? text) =>
+            new string((text ?? string.Empty).Select(c => char.IsControl(c) || c == '\u2028' || c == '\u2029' ? ' ' : c).ToArray());
 
         /// <summary>Tiền tố bắt buộc của tên lệnh xuất.</summary>
         public const string ExportToolPrefix = "export_";

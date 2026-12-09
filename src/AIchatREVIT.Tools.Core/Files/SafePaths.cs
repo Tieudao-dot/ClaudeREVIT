@@ -22,7 +22,11 @@ namespace AIchatREVIT.Tools.Core
         private static readonly HashSet<string> DeviceNames = new HashSet<string>(
             new[] { "CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$", "CLOCK$" }
                 .Concat(Enumerable.Range(0, 10).Select(i => "COM" + i))
-                .Concat(Enumerable.Range(0, 10).Select(i => "LPT" + i)),
+                .Concat(Enumerable.Range(0, 10).Select(i => "LPT" + i))
+
+                // Bước test M0: Windows coi cả chữ số mũ ¹ ² ³ (ISO 8859-1) là chữ số của COM# / LPT# (tài liệu "Naming Files, Paths,
+                // and Namespaces" của Microsoft): "COM¹" cũng là thiết bị.
+                .Concat(new[] { "¹", "²", "³" }.SelectMany(d => new[] { "COM" + d, "LPT" + d })),
             StringComparer.OrdinalIgnoreCase);
 
         /// <summary>

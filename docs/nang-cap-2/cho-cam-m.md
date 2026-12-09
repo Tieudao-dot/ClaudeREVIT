@@ -83,6 +83,10 @@ prepare: args =>
   khoảng trắng cuối, cắt `MaxExportFileNameChars` (80), tên thiết bị (`CON`…) thêm `_` phía trước, rỗng thì `AIchatREVIT`.
   `FilePath` dùng hàm này; muốn tên file khác (vd "A101 - Mặt bằng") thì truyền tên gốc, đừng tự làm sạch.
 - Đuôi file do mã truyền (`".pdf"`, `".dwg"`, `".ifc"`, `".xlsx"`): đúng dạng `^\.[A-Za-z0-9]{1,8}$`.
+- `FilePath` kiểm lối tắt trên mọi chặng từ `Documents\AIchatREVIT` tới file (bước test M0): gọi nó **ngay trước mỗi lần** Revit
+  ghi một file, đừng đặt tên trước cả loạt rồi mới xuất.
+- Dòng chi tiết, chữ "xuất gì", định dạng, thư mục truyền vào `ForExport` được làm thành một dòng (ký tự xuống dòng / điều khiển
+  thành khoảng trắng, bước test M0): tên sheet do Claude đặt không chèn được dòng riêng vào hộp hỏi.
 - `Document.Export(…)` của Revit chỉ được gọi trong `T/RevitWriter*.cs` / `T/RevitCompat*.cs`
   (`M0StaticTests.RevitExportCalls_AreOnlyInTheWriterLayer`). Revit ghi thẳng vào thư mục đã tạo; tên file Revit tự đặt (PDF,
   DWG) thì đặt qua tuỳ chọn của Revit bằng tên lấy từ `FilePath`.
@@ -116,7 +120,7 @@ prepare: args =>
 `SafePaths.Problem(gốc, đườngDẫn, out full)` trả lý do (tiếng Anh, một câu, ghép được vào lỗi cho Claude) hoặc `null`.
 Đường dẫn tương đối (trong gốc) hoặc tuyệt đối (phải nằm trong gốc). Từ chối: `..` (hay chặng chỉ toàn dấu chấm), đường mạng
 / thiết bị (`\\server`, `//server`, `\\?\`, `\\.\`), ngoài gốc (so theo thư mục: `C:\Xuat2` không nằm trong `C:\Xuat`),
-chặng có `:`, tên thiết bị Windows, chặng có dấu chấm / khoảng trắng cuối, ký tự điều khiển, và đi qua junction / symbolic
+chặng có `:`, tên thiết bị Windows (kể cả `COM¹`…`LPT³` với chữ số mũ), chặng có dấu chấm / khoảng trắng cuối, ký tự điều khiển, và đi qua junction / symbolic
 link ở bất kỳ chặng nào đã có trên đĩa (kể cả gốc, trừ khi `checkRootForLink: false`). M5 dùng cho thư mục thư viện family:
 `SafePaths.Problem(thưMụcThưViện, fileRfa, out string full)` trước khi đọc; thư mục thư viện là đường mạng thì
 `SafePaths.IsNetworkPath` đã báo. Hàm phụ dùng riêng được: `IsInside`, `IsNetworkPath`, `HasParentSegment`,

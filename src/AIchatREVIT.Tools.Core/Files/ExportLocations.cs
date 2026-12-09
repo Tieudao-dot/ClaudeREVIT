@@ -272,7 +272,7 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>
         /// Đường dẫn đầy đủ cho một file mới trong thư mục này (thư mục phải đã tạo): tên làm sạch bằng
         /// <see cref="ExportLocations.CleanName"/>, đuôi do mã truyền (vd ".pdf"); trùng file đã có thì thêm <c>_2</c>, <c>_3</c>…
-        /// Không tạo file.
+        /// Không tạo file. Kiểm lối tắt trên MỌI chặng từ thư mục con của Documents tới file, nên gọi ngay trước mỗi lần ghi file.
         /// </summary>
         public string FilePath(string? name, string extension)
         {
@@ -286,7 +286,10 @@ namespace AIchatREVIT.Tools.Core
             for (int i = 1; i <= ExportLocations.NameAttempts; i++)
             {
                 string file = (i == 1 ? stem : stem + "_" + i.ToString(CultureInfo.InvariantCulture)) + extension;
-                string? problem = SafePaths.Problem(FullPath, file, out string full);
+
+                // Kiểm lại từ gốc Documents, không chỉ từ thư mục của lần xuất (bước test M0): giữa Create() và lúc đặt tên file
+                // (Revit đang ghi file trước), một chặng phía trên (AIchatREVIT, Xuat, thư mục dự án) có thể bị đổi thành lối tắt.
+                string? problem = SafePaths.Problem(_locations.BaseFolder, Path.Combine(Relative(), file), out string full, checkRootForLink: false);
                 if (problem != null)
                 {
                     throw new ToolException(ExportErrors.UnsafeExportPath(problem));
