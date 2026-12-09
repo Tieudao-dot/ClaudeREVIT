@@ -9,9 +9,10 @@
    **Phải thấy** dòng `NOT SIGNED (chua ky): no certificate configured …` ở mục `== 4b. Code signing (optional)` và dòng
    `NOT SIGNED (chua ky): the installer has no digital signature.` ở mục `== 5. Installer`.
 2. Bước **Chuẩn bị chứng thư ký số (chỉ khi có secret)**: **phải thấy** `No signing secret … NOT SIGNED (chua ky).`
-3. Bước cuối **Thử bước ký bằng chứng thư tự ký**: **phải thấy** ba dòng `== SIGNTEST no secret: …`,
-   `== SIGNTEST signed with the self-signed test certificate: …` và `== SIGNTEST cleanup: test certificate removed: True`.
-   Không được thấy mật khẩu nào trong log (GitHub che bằng `***`).
+3. Bước cuối **Thử bước ký bằng chứng thư tự ký**: **phải thấy** bốn dòng `== SIGNTEST no secret: …`,
+   `== SIGNTEST signed with the self-signed test certificate: …`, `== SIGNTEST edge cases: wrong password refused …`
+   (thêm ở bước test N9: sai mật khẩu, Windows PowerShell 5.1, thư mục tên lạ) và
+   `== SIGNTEST cleanup: test certificate removed: True`. Không được thấy mật khẩu nào trong log (GitHub che bằng `***`).
 4. Tải artifact `AIchatREVIT-Setup-<commit>`, chuột phải file cài → **Properties**: **không có** thẻ Digital
    Signatures (chưa ký). Cài như các lần trước (SmartScreen vẫn cảnh báo, Revit vẫn hỏi "Unsigned Add-In"): mọi thứ khác
    phải y như trước N9.
@@ -19,6 +20,9 @@
 ## Phần B — khi đã có chứng thư (sau khi mua)
 
 Làm theo cách A (USB token, máy Windows của cậu) hoặc cách B (secret trong repo) ở mục 5 của `docs/nang-cap/ky-so.md`.
+Cách A chạy bằng `powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -PackageOnly -RequireInstaller` (gõ
+thẳng `./build.ps1` thì Windows thường chặn). Cách A với Windows PowerShell 5.1 chỉ thử được trên CI bằng chứng thư tự ký
+`.pfx`; ký bằng USB token qua dấu vân tay (`AICHAT_SIGN_CERT_SHA1`) **chưa thử**, ghi lại token có hỏi PIN mấy lần.
 
 1. Log của `build.ps1` có dòng `signed: AIchatREVIT.Addin.dll (status Valid)` (cùng các DLL khác) cho mỗi đời, và dòng
    `SIGNED: …AIchatREVIT-Setup-<phiên bản>.exe (status Valid, signer CN=<tên của cậu> …)`.

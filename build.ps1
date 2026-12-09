@@ -232,8 +232,10 @@ else {
             # Inno Setup signs Setup.exe and the uninstaller with this command; $q is a quote and $f the quoted file name
             # (Inno Setup SignTool syntax, single quotes so PowerShell leaves them alone). Only paths, never the password:
             # installer/sign.ps1 reads the certificate from the environment that ISCC inherits from this script.
-            $shell = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
-            $signCommand = '$q' + $shell + '$q -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $q' + (Join-Path $root 'installer\sign.ps1') + '$q $f'
+            # A $ inside a path would start such a sequence: Inno Setup reads $$ as one $.
+            $shell = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName.Replace('$', '$$')
+            $signScriptPath = (Join-Path $root 'installer\sign.ps1').Replace('$', '$$')
+            $signCommand = '$q' + $shell + '$q -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $q' + $signScriptPath + '$q $f'
             $isccArguments.Add('/DSignToolName=aichatrevit')
             $isccArguments.Add('/Saichatrevit=' + $signCommand)
         }

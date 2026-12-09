@@ -28,7 +28,9 @@ Bản AIchatREVIT hiện **chưa ký**. Add-in vẫn chạy bình thường, nh�
   trang Actions là bản đã ký. Không có secret thì CI build như cũ và vẫn xanh. File chứng thư chỉ nằm tạm trên máy CI
   trong lúc build rồi bị xoá ngay sau đó.
 - Mỗi lần CI chạy, một bước thử ký bằng **chứng thư tự ký** (do máy CI tự sinh lúc chạy, Windows không tin, không lưu lại,
-  xoá ở cuối bước) để chắc đường ký hoạt động và mật khẩu không lọt vào nhật ký. Bước này không gửi gì ra ngoài.
+  xoá ở cuối bước) để chắc đường ký hoạt động và mật khẩu không lọt vào nhật ký. Bước này không gửi gì ra ngoài. Từ bước
+  test N9 nó thử thêm: mật khẩu có ký tự lạ, sai mật khẩu (phải báo lỗi, không ký), Windows PowerShell 5.1 (bản có sẵn
+  trong Windows, cách A có thể dùng) và thư mục có tên lạ.
 - Không có bước phát hành, không tạo tag hay release.
 
 ## 3. Chọn loại chứng thư
@@ -83,9 +85,13 @@ PowerShell. Không cần build lại: lấy bản build từ CI.
 4. Trong PowerShell, ở gốc bản clone:
    ```
    $env:AICHAT_SIGN_CERT_SHA1 = '<dấu vân tay 40 ký tự>'
-   ./build.ps1 -PackageOnly -RequireInstaller
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -PackageOnly -RequireInstaller
    ```
    `-PackageOnly` nghĩa là không build lại, chỉ ký và đóng gói lại bộ cài. Token có thể hỏi PIN vài lần (mỗi lần ký).
+   Dòng thứ hai gọi `powershell … -ExecutionPolicy Bypass` vì Windows mặc định chặn chạy file `.ps1` (gõ thẳng
+   `./build.ps1` thường báo "running scripts is disabled on this system"); cờ này chỉ có hiệu lực cho lần chạy đó. Máy có
+   PowerShell 7 thì dùng `pwsh` thay cho `powershell` cũng được. Máy cần có `git` (bước 1 của `build.ps1` kiểm file trong
+   repo) và Inno Setup 6.
 5. Phải thấy các dòng `signed: AIchatREVIT.Addin.dll …` cho bốn đời và dòng
    `SIGNED: …\out\installer\AIchatREVIT-Setup-<phiên bản>.exe (status Valid, …)`. File cài đã ký nằm ở `out\installer\`.
 
@@ -107,9 +113,13 @@ PowerShell. Không cần build lại: lấy bản build từ CI.
 | --- | --- | --- |
 | `AICHAT_SIGN_CERT_SHA1` | Cách A | Dấu vân tay chứng thư trong kho "Personal" của người dùng hiện tại |
 | `AICHAT_SIGN_PFX` | Cách B (CI tự đặt) | Đường dẫn file `.pfx`. Chỉ đặt một trong hai biến này |
-| `AICHAT_SIGN_PFX_PASSWORD` | Cách B | Mật khẩu `.pfx`; chỉ `installer/sign.ps1` đọc, không in ra |
+| `AICHAT_SIGN_PFX_PASSWORD` | Cách B | Mật khẩu `.pfx`; chỉ `installer/sign.ps1` đọc, không in ra. Mật khẩu có dấu nháy kép (`"`) chỉ dùng được với PowerShell 7.3 trở lên (CI dùng bản này); Windows PowerShell 5.1 không truyền đúng dấu này cho `signtool.exe` nên `sign.ps1` dừng và báo rõ |
 | `AICHAT_SIGN_TIMESTAMP_URL` | Tuỳ chọn | Máy chủ dấu thời gian; mặc định `http://timestamp.digicert.com` (dùng được với chứng thư của nhà cấp bất kỳ). Nhà cấp cho địa chỉ riêng thì đặt vào đây. `none` = không lấy dấu thời gian, chỉ để thử |
 | `AICHAT_SIGNTOOL` | Tuỳ chọn | Đường dẫn `signtool.exe` nếu không tự tìm được trong Windows SDK |
+
+Dấu cách thừa ở hai đầu giá trị (khi dán) được bỏ qua. `sign.ps1` kiểm mọi giá trị (file `.pfx` có thật, dấu vân tay đủ
+40 ký tự, địa chỉ dấu thời gian) trước khi ký, và không bao giờ ký file của bên khác (Revit API, Autodesk, Claude Code) dù
+được truyền nhầm.
 
 Lúc ký, `signtool.exe` gửi **mã băm** của file (không phải nội dung file) tới máy chủ dấu thời gian. Đó là thứ duy nhất
 bước ký gửi ra ngoài.
@@ -125,6 +135,10 @@ trình gỡ cài đặt và một file `.dll` của add-in sau khi cài, rồi m
 - Mất USB token, lộ mật khẩu `.pfx`: báo ngay nhà cấp để **thu hồi** chứng thư; gỡ secret trong repo (cách B).
 - Chứng thư hết hạn: bản đã ký trước đó vẫn hợp lệ nhờ dấu thời gian; bản mới phải ký bằng chứng thư đã gia hạn.
 - `build.ps1` báo `signtool.exe not found`: cài Windows SDK (mục "Signing Tools for Desktop Apps") hoặc đặt `AICHAT_SIGNTOOL`.
+- Báo `signtool.exe failed with exit code 1` kèm dòng "The specified PFX password is not correct": sai mật khẩu `.pfx`
+  (cách B: sửa secret `AICHAT_SIGN_PFX_PASSWORD`). Không file nào được ký, bộ cài không được đóng gói.
+- Báo `cannot pass a .pfx password that has a double quote`: chạy bằng `pwsh` (PowerShell 7) thay cho `powershell`, hoặc
+  xuất lại file `.pfx` với mật khẩu không có dấu `"`.
 - Đổi tên người phát hành (ví dụ chuyển từ tên cá nhân sang công ty) cần chứng thư mới; SmartScreen tính lại uy tín từ đầu.
 
 ## 8. Phần chưa kiểm được
