@@ -7,7 +7,7 @@ cách tường khác từ trên 1 mm tới 100 mm), phần tử trùng (cùng lo
 không kín hoặc chưa đặt. Lệnh này **chưa chạy trên Revit thật** (tớ chỉ thử được bằng Revit giả trên máy Linux), nên mọi
 bước dưới đây đều cần cậu xem.
 
-Thời gian: khoảng 30 phút.
+Thời gian: khoảng 45 phút (bước 8 do bước test N5 thêm).
 
 ## Bước 1. Tải bản build, chuẩn bị dự án thử
 
@@ -71,6 +71,23 @@ sau; cách nào không làm được thì ghi lại và bỏ qua.
 | 2 | Gõ `Chỉ kiểm tường hở thôi` | Claude chỉ nói về tường hở, không kể phần tử trùng hay phòng. |
 | 3 | Sau mọi bước trên, xem menu **Undo** (mũi tên cạnh nút hoàn tác) | Không có mục "AIchatREVIT: check_model" nào: lệnh kiểm lỗi không ghi gì vào mô hình. |
 | 4 | Mở một dự án mẫu lớn hơn (nếu có, không dùng dự án thật của khách), gõ `Kiểm lỗi mô hình` rồi `Kiểm lỗi mô hình tầng <tên tầng>` | Ghi lại **thời gian** Claude chạy lệnh (từ lúc dòng trạng thái hiện tới lúc xong) và Revit có bị đứng lâu không. Lọc theo tầng phải nhanh hơn. Kết quả báo tổng số lỗi mỗi loại; nhiều hơn 100 thì nói còn bao nhiêu chưa liệt kê. |
+
+## Bước 8. Các trường hợp bước test N5 thêm (09/12/2026)
+
+Bước test N5 sửa vài chỗ báo nhầm trên Revit giả; các chỗ dưới đây chỉ Revit thật mới xác nhận được.
+
+| # | Làm | Phải thấy |
+| --- | --- | --- |
+| 1 | Vẽ tường ốp mỏng (vd loại tường 20 mm) chạy dọc sát mặt một tường của nhà ở bước 2, hai đầu không chạm tường nào khác. Gõ `Kiểm lỗi mô hình` | **Không** báo tường hở ở hai đầu tường ốp. |
+| 2 | Vẽ một tường cong (Wall → Arc) dừng cách mặt một tường thẳng khoảng 40 mm. Gõ `Kiểm lỗi mô hình` | Báo một chỗ hở khoảng 40 mm ở đầu tường cong. Claude **không** đề nghị xoá rồi vẽ lại tường cong bằng tường thẳng; chỉ đề nghị cậu kéo đầu tường trong Revit. |
+| 3 | Vẽ một tường xiên (khoảng 45°) dừng cách mặt một tường thẳng khoảng 50 mm, nhờ Claude sửa | Tường vẽ lại vẫn giữ đúng hướng xiên, đầu tường chạm tường kia. |
+| 4 | Đặt hai phòng trong cùng một vùng kín (lệnh Room của Revit, bấm hai lần trong một ô). Revit báo "Multiple Rooms are in the same enclosed region". Gõ `Kiểm lỗi mô hình` | Phòng thứ hai được báo là **dư thừa** (redundant), gợi ý xoá; **không** nói tường quanh nó bị hở. |
+| 5 | Tường cao hai tầng có hai cửa sổ cùng loại, một ở tầng dưới, một ngay phía trên (cùng vị trí mặt bằng). Gõ `Có phần tử nào bị trùng không?` | **Không** báo hai cửa sổ đó trùng. |
+| 6 | Trong hai view mặt bằng khác nhau, đặt cùng một Detail Component ở cùng toạ độ. Gõ `Kiểm lỗi mô hình` | **Không** báo trùng. |
+| 7 | (Nếu dự án mẫu có Design Options) Hai phương án khác nhau mỗi phương án có một cột cùng loại ở cùng chỗ | **Không** báo trùng. Cột ở phương án đặt chồng lên cột của mô hình chính thì có báo. |
+| 8 | Tường kính (Curtain Wall) có một tấm đổi thành cửa đi (Door). Gõ `Kiểm lỗi mô hình` | **Không** báo cửa đó "không trên tường". |
+| 9 | Một tường xếp chồng (Stacked Wall) có đầu hở 20 mm tới tường khác | Báo một chỗ hở (không báo hai lần cho các lớp tường con). Nếu lệnh lỗi hoặc báo lạ, ghi lại câu Claude nói. |
+| 10 | Đặt một cột 300 × 300 trên một tường chạy liền qua cột; vẽ một tường vuông góc dừng ở mặt cột (không chạm tường kia). Gõ `Kiểm lỗi mô hình` | Bản này **có thể** báo "tường hở" khoảng 50 mm ở đó (lệnh chưa biết cột lấp chỗ hở), Claude phải nói "có thể cố ý". Ghi lại có báo không; nếu khung bê tông của cậu hay vẽ kiểu này thì báo luồng chính để bản sau xét. |
 
 ## Báo lại
 

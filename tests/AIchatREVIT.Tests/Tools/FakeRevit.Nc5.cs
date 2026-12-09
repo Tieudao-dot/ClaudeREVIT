@@ -27,9 +27,15 @@ namespace AIchatREVIT.Tests.Tools
         /// <summary>Cảnh báo Revit giả mà <c>Document.GetWarnings</c> sẽ trả (test thêm).</summary>
         public List<Nc5Warning> Nc5Warnings { get; } = new List<Nc5Warning>();
 
+        /// <summary>
+        /// Bước test N5: backend giả bỏ qua tầng được hỏi (trả mọi tầng), để thử lớp kiểm tự lọc lại theo tầng chứ không chỉ tin backend.
+        /// </summary>
+        public bool Nc5IgnoreLevelFilter { get; set; }
+
         public IReadOnlyList<Nc5Wall> Nc5ListWalls(long? levelId)
         {
             Touch("Nc5ListWalls");
+            levelId = Nc5IgnoreLevelFilter ? null : levelId;
             List<FakeElement> walls = Nc5Walls(levelId).ToList();
             double eps = Mm(ToolLimits.PointToleranceMm);
             return walls.Select(w =>
@@ -46,6 +52,7 @@ namespace AIchatREVIT.Tests.Tools
         public IReadOnlyList<Nc5Placed> Nc5ListPlaced(long? levelId)
         {
             Touch("Nc5ListPlaced");
+            levelId = Nc5IgnoreLevelFilter ? null : levelId;
             return _elements
                 .Where(e => !e.IsType && e.InListElements && e.Boundary.Count == 0 && (!levelId.HasValue || e.LevelId == levelId))
                 .Where(e => CategoryOf(e) is ElementCategory c && c != ElementCategory.Floor && c != ElementCategory.Grid)
@@ -70,6 +77,7 @@ namespace AIchatREVIT.Tests.Tools
         public IReadOnlyList<Nc5DoorWindow> Nc5ListDoorsAndWindows(long? levelId)
         {
             Touch("Nc5ListDoorsAndWindows");
+            levelId = Nc5IgnoreLevelFilter ? null : levelId;
             return _elements
                 .Where(e => !e.IsType && (e.Category == "Doors" || e.Category == "Windows") && (!levelId.HasValue || e.LevelId == levelId))
                 .Select(e =>
@@ -89,6 +97,7 @@ namespace AIchatREVIT.Tests.Tools
         public IReadOnlyList<Nc5Room> Nc5ListRooms(long? levelId)
         {
             Touch("Nc5ListRooms");
+            levelId = Nc5IgnoreLevelFilter ? null : levelId;
             return ElementsOf("Rooms")
                 .Where(r => !levelId.HasValue || r.LevelId == levelId)
                 .Select(r =>

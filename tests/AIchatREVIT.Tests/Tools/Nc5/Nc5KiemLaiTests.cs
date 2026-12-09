@@ -303,6 +303,35 @@ namespace AIchatREVIT.Tests.Tools.Nc5
             Assert.Equal(0, _h.Ok(CheckTools.CheckModel, DuplicatesOnly)[CheckTools.Duplicates]["total"].AsInt64);
         }
 
+        [Fact]
+        public void LevelFilter_IsAppliedAgain_EvenIfTheBackendReturnsEveryLevel()
+        {
+            BuildMessyModel();
+            R.Nc5IgnoreLevelFilter = true;
+            JsonValue two = _h.Ok(CheckTools.CheckModel, "{\"level\":\"Level 2\"}");
+            Assert.Equal(1, two["total_findings"].AsInt64);
+            Assert.Equal(1, two[CheckTools.WallGaps]["total"].AsInt64);
+            Assert.Equal(2, two["checked"]["walls"].AsInt64);
+            Assert.Equal(0, two["checked"]["rooms"].AsInt64);
+            Assert.Equal(0, two["checked"]["doors_and_windows"].AsInt64);
+        }
+
+        [Fact]
+        public void RevitDuplicateWarnings_OnAnotherLevel_AreLeftOut_WhenALevelIsAsked()
+        {
+            // Cảnh báo Revit về hai phần tử ở Level 1 (khác loại nên phần tự kiểm không thấy); một cảnh báo khác có một phần tử ở Level 2.
+            long a = R.Nc5AddPoint("Furniture", "T: 1", new XY(0, 0), 6002).Id;
+            long b = R.Nc5AddPoint("Furniture", "T: 2", new XY(0, 0), 6003).Id;
+            long c = R.Nc5AddPoint("Furniture", "T: 1", new XY(0, 0), 6002, levelId: 2).Id;
+            long d = R.Nc5AddPoint("Furniture", "T: 2", new XY(0, 0), 6003, levelId: 2).Id;
+            R.Nc5Warnings.Add(new Nc5Warning(Nc5WarningKind.DuplicateInstances, new[] { a, b }, "identical"));
+            R.Nc5Warnings.Add(new Nc5Warning(Nc5WarningKind.DuplicateInstances, new[] { c, d }, "identical"));
+
+            JsonValue two = _h.Ok(CheckTools.CheckModel, "{\"checks\":[\"duplicates\"],\"level\":\"Level 2\"}")[CheckTools.Duplicates];
+            Assert.Equal(new[] { c, d }, two["findings"].Items.Single()["element_ids"].Items.Select(i => i.AsInt64!.Value));
+            Assert.Equal(2, _h.Ok(CheckTools.CheckModel, DuplicatesOnly)[CheckTools.Duplicates]["total"].AsInt64);
+        }
+
         // ================= Cửa không trên tường =================
 
         [Fact]
@@ -368,10 +397,13 @@ namespace AIchatREVIT.Tests.Tools.Nc5
             McpToolResult call = _h.Call(CheckTools.CheckModel, "{}");
             Assert.False(call.IsError, call.Text);
             JsonValue result = JsonParser.Parse(call.Text);
+#if !NETFRAMEWORK
+            // Bộ đọc JSON chặt của .NET (net48 không có sẵn; CI chạy phần này ở net8.0 và net10.0).
             using (System.Text.Json.JsonDocument strict = System.Text.Json.JsonDocument.Parse(call.Text))
             {
                 Assert.Equal(System.Text.Json.JsonValueKind.Object, strict.RootElement.ValueKind);
             }
+#endif
 
             // Lời giả dặn chỉ nằm trong giá trị chữ: không thành khoá mới ở gốc kết quả.
             Assert.StartsWith("Read-only", result["note"].AsString);
