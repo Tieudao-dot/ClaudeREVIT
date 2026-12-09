@@ -21,7 +21,7 @@ Cập nhật sau mỗi mốc (bị ngắt thì agent sau đọc mục này rồi
   `TcpClient.GetStream()` ném lỗi nên server không đọc bỏ gì mà đóng luôn. Sửa: lấy stream trước khi `Shutdown`; test
   `EarlyRefusal_…` gửi thân hai đợt nên nay bắt được lỗi này cả trên Linux (đã thử: đỏ với thứ tự cũ, xanh với thứ tự
   mới). Build bốn đời 0 cảnh báo, test net10.0 620/620 ba lần liền, `AllTestFrameworks=true` biên dịch đủ ba nền.
-- [ ] CI lượt 3 (kết quả ghi ở mục "CI").
+- [x] CI lượt 3 (`48237172548`) xanh trên commit mã cuối `496cfd3`. Commit này chỉ ghi kết quả vào tài liệu.
 
 ## Đã kiểm gì
 
@@ -231,10 +231,19 @@ Giai đoạn 4 và 5 chạy song song từ commit cuối của nhánh này. Đ�
 
 ## CI
 
-Đang chờ lần chạy CI đầu tiên của nhánh (ghi lại sau khi đẩy).
+Đọc bằng `gh api` (chỉ đọc). Ba lượt, đúng giới hạn 3 lượt sửa theo CI:
+
+| Lượt | Commit | Lần chạy | Kết quả |
+| --- | --- | --- | --- |
+| 1 | `e596562` | `48234924471` | Đỏ: `TooManyConnections_Get503` (test có sẵn, net48 và net8.0) mất câu trả lời 503 trên Windows (lỗi 16); test mới đo thời gian so mã và test kết nối im lặng chập chờn (lỗi 8) |
+| 2 | `d816cd7` | `48236143987` | Đỏ: cách đóng êm chưa chạy (`GetStream()` sau `Shutdown` ném lỗi), vẫn mất 503 / 401 |
+| 3 | `496cfd3` | `48237172548` | **Xanh**: build bốn đời Revit, test net48 620/620, net8.0 620/620, net10.0 620/620, thử mở cổng 127.0.0.1 bằng tài khoản thường đạt, lưu artifact `AIchatREVIT-addin-496cfd3…` |
+
+Trên máy build (Linux) sau lần sửa cuối: build bốn đời 0 cảnh báo, test net10.0 620/620 ba lần liền,
+`AllTestFrameworks=true` biên dịch đủ ba nền. Không sửa file `.ps1` nào.
 
 ## Thời gian
 
-Khoảng 5 giờ thực tế (09/12/2026), có một lần nén ngữ cảnh. Tốn nhất: chạy 32 đột biến (mỗi lần build + cả bộ test,
-gần một giờ máy, một lần treo 23 phút vì lỗi 8), đối chiếu Revit API bốn đời, viết hai bộ test thử phá. Không xem được
-số token chính xác.
+Khoảng 5 giờ 30 phút thực tế (09/12/2026), có một lần nén ngữ cảnh. Tốn nhất: chạy 32 đột biến (mỗi lần build + cả bộ
+test, gần một giờ máy, một lần treo 23 phút vì lỗi 8), đối chiếu Revit API bốn đời, viết hai bộ test thử phá, ba lượt CI
+cho lỗi 16. Không xem được số token chính xác.
