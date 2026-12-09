@@ -24,6 +24,9 @@ namespace AIchatREVIT.Tools.Core
             // nc2: N2 (dầm, mái, cầu thang) thêm dòng đăng ký ngay dưới dòng này.
 
             // nc3: N3 (view, sheet, bảng thống kê) thêm dòng đăng ký ngay dưới dòng này.
+            ViewTools.Group,
+            SheetTools.Group,
+            ScheduleTools.Group,
 
             // nc4: N4 (kích thước, tag) thêm dòng đăng ký ngay dưới dòng này.
 
