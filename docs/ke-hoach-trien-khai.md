@@ -174,7 +174,9 @@ Ba tầng kiểm tra, vì máy Mac không chạy được Revit:
    giai đoạn kế tiếp.
 
 Thứ tự: 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7 → test tổng thể. Kế hoạch gốc cho bộ cài (nay là giai đoạn 6) chạy song song sau giai đoạn
-1; theo quy tắc thì phải có cậu đồng ý, nên mặc định làm tuần tự.
+1; theo quy tắc thì phải có cậu đồng ý, nên mặc định làm tuần tự. **Cập nhật 09/12/2026:** cậu cho chạy song song các
+giai đoạn không phụ thuộc nhau. Bộ cài (6) và phần máy chủ quản lý thiết bị chạy riêng ngay; 4 và 5 chạy cùng lúc sau
+3; một bước gộp trước 7. Cách chia ở mục "Chạy song song trên cloud" của `CLAUDE.md`.
 
 **Chạy trên cloud (cậu dặn 09/12/2026):** phần còn lại của chuỗi, từ bước đổi tên tới test tổng thể và báo cáo tổng
 quan, chạy trong một phiên cloud làm luồng điều phối; mỗi bước vẫn là một agent riêng, bước test vẫn là agent chưa
@@ -412,7 +414,7 @@ Sheet và Apps Script của cậu làm máy chủ kích hoạt; add-in chỉ tin
 | 8 | Duyệt các con số khách sẽ gặp | Giai đoạn 3, 4 và 5 | Quy tắc "Con số" trong `CLAUDE.md` |
 | 9 | Chứng thư ký số | Giai đoạn 6 | Không ký thì Windows và Revit hiện cảnh báo khi cài và khi nạp. Mua chứng thư cần thời gian chờ |
 | 10 | Tên khi phát hành (**cậu đặt AIchatREVIT ngày 09/12/2026**; còn chữ "REVIT" của Autodesk cần xem lại), đồng ý Điều khoản thương mại, hỏi Anthropic | Trước khi phát hành công khai | Mục 2.2 |
-| 11 | Có cho giai đoạn 6 (bộ cài) chạy song song không | Sau giai đoạn 1 | Rút ngắn thời gian; đổi lại phải gộp hai nhánh |
+| 11 | Có cho giai đoạn 6 (bộ cài) chạy song song không. **Đã cho 09/12/2026** (cùng 4 và 5, phần máy chủ quản lý thiết bị) | Sau giai đoạn 1 | Rút ngắn thời gian; đổi lại phải gộp hai nhánh |
 | 12 | Xác nhận cách tớ hiểu "Skill vẽ" và "kiểu Revit" (mục 2.5). **Skill vẽ: đã xác nhận 08/12/2026.** Còn lại: duyệt skill mẫu; xem khung chat trên Revit thật ở giao diện sáng và tối rồi báo chỗ lạc kiểu | Giai đoạn 1 (giao diện), giai đoạn 5 (skill) | Hai yêu cầu này cậu dặn 08/12/2026, tớ tự diễn giải chi tiết; riêng giao diện thì chỉ cậu kiểm được bằng mắt |
 | 13 | Duyệt 17 điểm cần chốt và 24 con số của phần quản lý thiết bị (`docs/quan-ly-thiet-bi/ke-hoach.md` mục 6, 7, nhánh `rvt/quan-ly-thiet-bi`). **Đã duyệt 09/12/2026: làm theo đề xuất.** Còn lại các việc chỉ cậu làm được ở mục 4 của tài liệu đó (tài khoản Google, Sheet, khóa, triển khai web app, repo phát hành) | Trước bước quản lý thiết bị, tức sau test tổng thể | Cậu chọn 09/12/2026 làm phần này sau cả chuỗi |
 
