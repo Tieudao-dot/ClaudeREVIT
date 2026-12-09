@@ -17,8 +17,8 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Đổi tên thành AIchatREVIT | `rvt/doi-ten` | `c8d6296` (gd1) + gộp quy tắc `4f2efdd` = `52bcd3f` | `b146b14` (mã: `a37afe1`) | 4 đời đạt, 0 cảnh báo | 141/141 (net10.0) | lần chạy `48187663408` trên `a37afe1`: build 4 đời đạt; net8.0 và net10.0 141/141; net48 138/141, trượt đúng 3 test đã biết | **Xong** 08/12 23:50 UTC. Bàn giao `docs/ban-giao/doi-ten.md`. Thêm 7 test chặn tên cũ (`ProjectNameTests`). Chưa chạy trên Revit thật |
 | 2 | Test giai đoạn 1 | `rvt/gd1-test` | `18761e7` (tip `rvt/doi-ten`) + gộp quy tắc `641c678` = `be3b741` | `56cb18f` (mã: `3bca816`) | 4 đời đạt, 0 cảnh báo | 152/152 (net10.0) | **xanh**, lần chạy `48191117464` trên `3bca816`: net48, net8.0, net10.0 mỗi nền 152/152; kiểm `out/`, thử cổng 127.0.0.1, artifact đều đạt | **Xong** 09/12 00:05 UTC. Bàn giao `docs/ban-giao/gd1-test.md`. Tìm 12 lỗi, sửa 8, để lại 4 có lý do. Việc đổi tên đạt. Chưa chạy trên Revit thật |
-| 3 | Giai đoạn 2: kết nối Claude Code | `rvt/gd2-claude-code` | tip `rvt/gd1-test` | đang làm | | | | |
-| 4 | Test giai đoạn 2 | `rvt/gd2-test` | | | | | | |
+| 3 | Giai đoạn 2: kết nối Claude Code | `rvt/gd2-claude-code` | `5e7c2e4` (tip `rvt/gd1-test`) + gộp quy tắc `c15b87f` = `b225eb4` | `46bb289` (mã: `efde4aa`) | 4 đời đạt, 0 cảnh báo | 369/369 (net10.0) | **xanh**, lần chạy `48200617670` trên `efde4aa`: net48, net8.0, net10.0 mỗi nền 369/369 | **Xong** 09/12 01:05 UTC. Bàn giao `docs/ban-giao/gd2.md`, checklist `docs/checklist-gd2.md`. Thêm project `AIchatREVIT.Json` (tự viết, không thư viện ngoài) và `tests/AIchatREVIT.FakeClaude`. **Chưa chạy với Claude Code thật, chưa chạy trên Revit thật** |
+| 4 | Test giai đoạn 2 | `rvt/gd2-test` | tip `rvt/gd2-claude-code` | đang làm | | | | |
 | 5 | Giai đoạn 3: MCP server và 13 lệnh | `rvt/gd3-mcp` | | | | | | |
 | 6 | Test giai đoạn 3 | `rvt/gd3-test` | | | | | | |
 | 7 | Giai đoạn 4: an toàn và hoàn tác | `rvt/gd4-an-toan` | | | | | | |
@@ -30,9 +30,15 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | 13 | Giai đoạn 7: kiểm thử nghiệm thu | `rvt/gd7-kiem-thu` | | | | | | |
 | 14 | Test giai đoạn 7 | `rvt/gd7-test` | | | | | | |
 | 15 | Test tổng thể và sửa một lượt | `rvt/test-tong` | | | | | | |
-| 16 | Báo cáo tổng quan `docs/bao-cao-tong-quan.md` | nhánh cuối | | | | | | |
+| 16 | Quản lý thiết bị mức 1 (phần A, B, C, E) | `rvt/qltb-muc-1` | | | | | | Thêm theo nhánh quy tắc `c15b87f`: chủ dự án duyệt 09/12/2026 "Làm theo đề xuất" |
+| 17 | Test quản lý thiết bị | `rvt/qltb-test` | | | | | | Thêm theo nhánh quy tắc `c15b87f` |
+| 18 | Báo cáo tổng quan `docs/bao-cao-tong-quan.md` | nhánh cuối | | | | | | |
 
-Phần "Sau chuỗi: Quản lý thiết bị" không thuộc chuỗi này: chờ chủ dự án duyệt.
+**Phạm vi đổi ngày 09/12/2026:** lúc giao việc, phần "Quản lý thiết bị" không thuộc chuỗi (chờ chủ dự án duyệt). Nhánh
+quy tắc tại `c15b87f` (09/12 06:43 giờ Việt Nam) ghi chủ dự án đã duyệt "Làm theo đề xuất" và dặn chuỗi làm thêm **mức
+1** sau test tổng thể, trước báo cáo tổng quan (bước 16, 17 ở bảng trên; cách làm ở mục "Chạy chuỗi trên cloud" và
+"Quản lý thiết bị" của `CLAUDE.md`). Luồng điều phối chỉ đọc được lời duyệt này qua file quy tắc, đã báo lại trong
+phiên cloud.
 
 ## Tình trạng lúc bắt đầu (08/12/2026, khoảng 23:30 UTC)
 
@@ -101,6 +107,14 @@ Phần "Sau chuỗi: Quản lý thiết bị" không thuộc chuỗi này: chờ
   `claude auth …` lồng trong phiên này** (có thể chen vào chính phiên điều phối, và `auth status` in ra email). Giai
   đoạn 2 chỉ được dùng `claude --version`, `claude --help`; định dạng JSON và các cờ lấy từ tài liệu Claude Code hiện
   hành; phần phải thử thật ghi vào checklist cho chủ dự án.
+- 09/12 00:03 UTC: nhánh quy tắc lên `c15b87f` (duyệt quản lý thiết bị mức 1); gộp vào nhánh giai đoạn 2, thêm bước
+  16, 17 vào bảng.
+- 09/12 01:05 UTC: bước 3 (giai đoạn 2) báo xong tại `46bb289`. Luồng điều phối đã kiểm: nhánh trên GitHub đúng
+  `46bb289`, thư mục làm việc sạch, `46bb289` chỉ khác commit mã `efde4aa` ở tài liệu, CI `48200617670` xanh mọi bước.
+  Đối chiếu nhanh với `claude --help` bản 2.1.340: các cờ `--restricted`, `--disable-slash-commands`,
+  `--strict-mcp-config`, `--allowedTools`, `--tools`, `--permission-mode`, `--include-partial-messages`, `--resume` đều
+  có; **`--append-system-prompt-file` không hiện trong `--help`** (chỉ có `--append-system-prompt`): giao bước test giai
+  đoạn 2 đối chiếu tài liệu và chọn cách chắc chắn hơn.
 - Lần đẩy đầu của một nhánh mới luôn kích CI dù chỉ sửa tài liệu (đã thấy ở `52bcd3f`). Để đỡ tốn phút CI, luồng
   điều phối chỉ tạo nhánh trên máy; agent con đẩy nhánh lần đầu cùng với commit mã.
 
@@ -108,5 +122,5 @@ Phần "Sau chuỗi: Quản lý thiết bị" không thuộc chuỗi này: chờ
 
 - Chủ dự án thử tay trên Revit thật theo `docs/checklist-gd<N>.md` của từng giai đoạn.
 - Chủ dự án duyệt các bảng "Con số chờ chủ dự án duyệt" và "Quyết định tự chọn" (gom ở báo cáo tổng quan).
-- Quản lý thiết bị: chờ chủ dự án duyệt 17 điểm và 24 con số ở `docs/quan-ly-thiet-bi/ke-hoach.md` (nhánh
-  `rvt/quan-ly-thiet-bi`).
+- Quản lý thiết bị: mức 1 làm trong chuỗi (bước 16, 17). Việc chỉ chủ dự án làm được (tài khoản Google, tạo Sheet, tạo
+  và dán khóa, triển khai web app, repo phát hành) và mức 2 để sau.
