@@ -7,6 +7,7 @@ using AIchatREVIT.Chat.Theming;
 using AIchatREVIT.Chat.ViewModels;
 using AIchatREVIT.Mcp;
 using AIchatREVIT.Skills;
+using AIchatREVIT.Tools.Core;
 
 namespace AIchatREVIT.Addin
 {
@@ -26,11 +27,15 @@ namespace AIchatREVIT.Addin
         /// <summary>Lý do Skill vẽ không dùng được (nếu có).</summary>
         public static string? StartError { get; private set; }
 
-        /// <summary>Gắn lệnh đọc skill vào bộ lệnh của MCP server. Kho skill lỗi thì trả bộ lệnh cũ (Claude vẫn vẽ được, chỉ không có skill).</summary>
-        public static IMcpToolProvider WithSkills(IMcpToolProvider tools)
+        /// <summary>
+        /// Gắn lệnh đọc skill vào bộ lệnh của MCP server. Kho skill lỗi thì trả bộ lệnh cũ (Claude vẫn vẽ được, chỉ không có skill).
+        /// Lệnh skill ghi nhật ký lệnh của giai đoạn 4 như lệnh Revit (tên lệnh, tên skill, kết quả; không ghi nội dung skill), không
+        /// đi qua cổng an toàn vì chỉ đọc chữ, không đụng mô hình (bước gộp giai đoạn 4, 5, 6).
+        /// </summary>
+        public static IMcpToolProvider WithSkills(IMcpToolProvider tools, ICommandLog? log)
         {
             SkillToolProvider? provider = EnsureStarted();
-            return provider == null ? tools : new CompositeToolProvider(tools, provider);
+            return provider == null ? tools : new CompositeToolProvider(tools, new CommandLoggedTools(provider, log));
         }
 
         /// <summary>Mục "Skill vẽ" cho khung chat; null nếu kho skill lỗi.</summary>

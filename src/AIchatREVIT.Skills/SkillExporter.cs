@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.IO.Compression;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using AIchatREVIT.Skills.Docx;
 
 namespace AIchatREVIT.Skills
@@ -30,8 +32,14 @@ namespace AIchatREVIT.Skills
         /// <summary>Máy này dựng PDF được không; không được thì <paramref name="reason"/> là lời giải thích tiếng Việt.</summary>
         bool IsAvailable(out string reason);
 
-        /// <summary>Ghi PDF của skill ra <paramref name="pdfPath"/> (file do add-in đặt tên trong thư mục tạm). Lỗi thì ném <see cref="SkillException"/>.</summary>
-        void Render(SkillDocument document, string pdfPath);
+        /// <summary>
+        /// Ghi PDF của skill ra <paramref name="pdfPath"/> (file do add-in đặt tên trong thư mục tạm), <b>không</b> chạy trên luồng
+        /// gọi: luồng giao diện của Revit không bao giờ phải chờ máy in (bước gộp giai đoạn 4, 5, 6 sửa lỗi 16 của bước test giai
+        /// đoạn 5). Task xong khi file đã ghi. Lỗi: <see cref="SkillException"/>. Huỷ (<paramref name="cancellation"/>) hay quá
+        /// <see cref="SkillLimits.PdfRenderTimeout"/>: lệnh in bị huỷ ở máy in; huỷ thì ném <see cref="OperationCanceledException"/>,
+        /// quá hạn thì ném <see cref="SkillException"/>.
+        /// </summary>
+        Task RenderAsync(SkillDocument document, string pdfPath, CancellationToken cancellation);
     }
 
     /// <summary>Xuất skill ra file người dùng chọn. Ghi qua <see cref="SkillFileStore"/> (không ghi vào thư mục của add-in).</summary>
@@ -84,13 +92,46 @@ namespace AIchatREVIT.Skills
                         throw new SkillException(SkillErrors.WriteFailed("máy này chưa tạo được PDF."));
                     }
 
-                    // Dựng PDF trong thư mục tạm của add-in rồi chép ra nơi người dùng chọn.
-                    string temporary = store.WriteTemp(store.NewTempFolder(document.Name), document.Name + ".pdf", Array.Empty<byte>());
-                    pdf.Render(document, temporary);
-                    store.WriteExport(path, SkillFileStore.ReadBytes(temporary, long.MaxValue));
-                    return path;
+                    // PDF không xuất đồng bộ: tạo PDF có thể chờ máy in lâu, phải đi qua ExportPdfAsync để không chặn luồng gọi.
+                    throw new InvalidOperationException("PDF: dùng SkillExporter.ExportPdfAsync.");
                 default:
                     throw new ArgumentOutOfRangeException(nameof(format));
+            }
+        }
+
+        /// <summary>
+        /// Xuất PDF: dựng trong thư mục tạm của add-in (ngoài luồng gọi, xem <see cref="ISkillPdfRenderer.RenderAsync"/>) rồi chép ra
+        /// nơi người dùng chọn. Huỷ hay lỗi thì không ghi gì ra nơi đó, thư mục tạm của lần này bị xoá.
+        /// </summary>
+        public static async Task<string> ExportPdfAsync(SkillDocument document, string path, SkillFileStore store, ISkillPdfRenderer? pdf, CancellationToken cancellation)
+        {
+            if (document == null)
+            {
+                throw new ArgumentNullException(nameof(document));
+            }
+
+            if (store == null)
+            {
+                throw new ArgumentNullException(nameof(store));
+            }
+
+            if (pdf == null || !pdf.IsAvailable(out _))
+            {
+                throw new SkillException(SkillErrors.WriteFailed("máy này chưa tạo được PDF."));
+            }
+
+            string folder = store.NewTempFolder(document.Name);
+            try
+            {
+                string temporary = store.WriteTemp(folder, document.Name + ".pdf", Array.Empty<byte>());
+                await pdf.RenderAsync(document, temporary, cancellation).ConfigureAwait(false);
+                cancellation.ThrowIfCancellationRequested();
+                store.WriteExport(path, SkillFileStore.ReadBytes(temporary, long.MaxValue));
+                return path;
+            }
+            finally
+            {
+                store.DiscardTempFolder(folder);
             }
         }
 

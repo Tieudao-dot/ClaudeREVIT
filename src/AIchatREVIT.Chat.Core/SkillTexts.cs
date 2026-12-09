@@ -110,6 +110,12 @@ namespace AIchatREVIT.Chat
         public const string LoadProblemsTitle = "Có skill không đọc được";
 
         public const string PdfUnavailable = "Máy này chưa tạo được PDF (cần máy in \"Microsoft Print to PDF\" của Windows).";
+
+        // Tạo PDF chạy ngoài luồng giao diện (bước gộp giai đoạn 4, 5, 6): dòng báo đang làm, nút Huỷ, câu báo khi đang bận / quá hạn.
+        public static string PdfInProgress(string name) => "Đang tạo PDF của skill \"" + name + "\"… Revit vẫn dùng được trong lúc chờ.";
+        public const string PdfCancelToolTip = "Dừng tạo PDF. Không file nào được mở hay ghi ra.";
+        public const string PdfBusy = "Đang tạo một file PDF khác. Chờ xong hoặc bấm Huỷ rồi thử lại.";
+        public const string PdfTimedOut = "Không tạo được PDF: máy in PDF của Windows không trả lời kịp nên đã huỷ. Hãy thử lại, hoặc mở bằng Markdown hay Word.";
         public const string UnexpectedError = "Có lỗi không mong muốn. Chi tiết: ";
 
         /// <summary>Tên gợi ý cho nháp skill do Claude viết khi nháp không có tên hợp lệ.</summary>

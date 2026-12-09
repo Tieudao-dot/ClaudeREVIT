@@ -27,6 +27,21 @@
                    TextWrapping="Wrap"
                    Margin="{DynamicResource CR.BlockMargin}" />
 
+        <!-- Đang tạo PDF: chạy ngoài luồng giao diện, Revit vẫn dùng được; nút Huỷ dừng lệnh in (bước gộp giai đoạn 4, 5, 6) -->
+        <DockPanel Visibility="{Binding IsMakingPdf, Converter={StaticResource BoolToVisibility}}"
+                   Margin="{DynamicResource CR.BlockMargin}">
+            <Button DockPanel.Dock="Right"
+                    Content="{x:Static chat:SkillTexts.Cancel}"
+                    ToolTip="{x:Static chat:SkillTexts.PdfCancelToolTip}"
+                    AutomationProperties.Name="{x:Static chat:SkillTexts.Cancel}"
+                    Command="{Binding CancelPdfCommand}"
+                    Margin="{DynamicResource CR.ControlGap}" />
+            <TextBlock Text="{Binding PdfProgressText}"
+                       Foreground="{DynamicResource CR.TextSecondary}"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center" />
+        </DockPanel>
+
         <!-- Thẻ "Admin vừa thêm skill" -->
         <Border Visibility="{Binding HasAdminCard, Converter={StaticResource BoolToVisibility}}"
                 Background="{DynamicResource CR.UserMessageBackground}"

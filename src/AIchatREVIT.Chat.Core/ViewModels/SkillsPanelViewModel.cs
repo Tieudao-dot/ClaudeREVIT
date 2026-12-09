@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using AIchatREVIT.Chat.Mvvm;
 using AIchatREVIT.Skills;
 
@@ -33,8 +35,12 @@ namespace AIchatREVIT.Chat.ViewModels
         private string _loadProblemsText = string.Empty;
         private SkillLabelFilter _filter;
         private int _total;
+        private readonly TimeSpan _pdfTimeout;
+        private CancellationTokenSource? _pdfCancel;
+        private string _pdfProgressText = string.Empty;
 
-        public SkillsPanelViewModel(SkillLibrary library, IUiDispatcher dispatcher, ISkillDialogs dialogs, ISkillFileOpener opener, ISkillPdfRenderer? pdf, TimeSpan? quietTime = null)
+        /// <param name="pdfTimeout">Hạn chờ tạo PDF (mặc định <see cref="SkillLimits.PdfRenderTimeout"/>; test truyền số nhỏ).</param>
+        public SkillsPanelViewModel(SkillLibrary library, IUiDispatcher dispatcher, ISkillDialogs dialogs, ISkillFileOpener opener, ISkillPdfRenderer? pdf, TimeSpan? quietTime = null, TimeSpan? pdfTimeout = null)
         {
             _library = library ?? throw new ArgumentNullException(nameof(library));
             _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
@@ -42,6 +48,8 @@ namespace AIchatREVIT.Chat.ViewModels
             _opener = opener ?? throw new ArgumentNullException(nameof(opener));
             _pdf = pdf;
             _quietTime = quietTime ?? SkillLimits.WordSaveQuietTime;
+            _pdfTimeout = pdfTimeout ?? SkillLimits.PdfRenderTimeout;
+            CancelPdfCommand = new RelayCommand(CancelPdf, () => IsMakingPdf);
 
             AddCommand = new RelayCommand(Add);
             CreateCommand = new RelayCommand(Create);
@@ -116,6 +124,19 @@ namespace AIchatREVIT.Chat.ViewModels
         }
 
         public bool CanMakePdf => OpenWithOptions.Any(o => o.Kind == SkillOpenWith.Pdf && o.IsAvailable);
+
+        /// <summary>Đang tạo một file PDF (ngoài luồng giao diện): mục Skill vẽ hiện dòng báo và nút Huỷ.</summary>
+        public bool IsMakingPdf => _pdfCancel != null;
+
+        /// <summary>Dòng báo "Đang tạo PDF…" (rỗng khi không tạo).</summary>
+        public string PdfProgressText
+        {
+            get => _pdfProgressText;
+            private set => SetProperty(ref _pdfProgressText, value);
+        }
+
+        /// <summary>Huỷ việc tạo PDF đang chạy: lệnh in bị huỷ, không mở hay ghi file nào.</summary>
+        public RelayCommand CancelPdfCommand { get; }
 
         public string Intro => SkillTexts.PanelIntro;
 
@@ -266,6 +287,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
             _disposed = true;
             _library.Changed -= OnLibraryChanged;
+            CancelPdf();
             foreach (ExternalEditSession session in _sessions.Keys.ToList())
             {
                 session.Saved -= OnExternalSaved;
@@ -330,10 +352,28 @@ namespace AIchatREVIT.Chat.ViewModels
             {
                 if (option.Kind == SkillOpenWith.Pdf)
                 {
+                    if (IsMakingPdf)
+                    {
+                        _dialogs.ShowMessage(SkillTexts.ErrorTitle, SkillTexts.PdfBusy);
+                        return;
+                    }
+
+                    // Dựng PDF ngoài luồng giao diện; xong mới mở. Huỷ, lỗi hay quá hạn thì xoá thư mục tạm của lần này.
                     string folder = _library.Store.NewTempFolder(item.Name);
                     string pdf = _library.Store.WriteTemp(folder, item.Name + ".pdf", Array.Empty<byte>());
-                    _pdf!.Render(item.Entry.Document, pdf);
-                    _opener.Open(pdf);
+                    SkillDocument document = item.Entry.Document;
+                    ISkillPdfRenderer renderer = _pdf!;
+                    StartPdf(
+                        item.Name,
+                        token => renderer.RenderAsync(document, pdf, token),
+                        () => Safe(() => _opener.Open(pdf)),
+                        succeeded =>
+                        {
+                            if (!succeeded)
+                            {
+                                _library.Store.DiscardTempFolder(folder);
+                            }
+                        });
                     return;
                 }
 
@@ -449,11 +489,146 @@ namespace AIchatREVIT.Chat.ViewModels
                 }
             }
 
+            if (format == SkillExportFormat.Pdf)
+            {
+                if (IsMakingPdf)
+                {
+                    _dialogs.ShowMessage(SkillTexts.ErrorTitle, SkillTexts.PdfBusy);
+                    return;
+                }
+
+                // Xuất PDF ngoài luồng giao diện; huỷ / lỗi / quá hạn thì không ghi gì ra nơi đã chọn.
+                SkillDocument document = item.Entry.Document;
+                ISkillPdfRenderer? renderer = _pdf;
+                SkillFileStore store = _library.Store;
+                StartPdf(
+                    item.Name,
+                    token => SkillExporter.ExportPdfAsync(document, target, store, renderer, token),
+                    () => _dialogs.ShowMessage(SkillTexts.ErrorTitle, SkillTexts.ExportDone + target),
+                    null);
+                return;
+            }
+
             Safe(() =>
             {
                 string written = SkillExporter.Export(item.Entry.Document, format, target, _library.Store, _pdf);
                 _dialogs.ShowMessage(SkillTexts.ErrorTitle, SkillTexts.ExportDone + written);
             });
+        }
+
+        /// <summary>
+        /// Chạy một việc tạo PDF mà không giữ luồng giao diện (lỗi 16 của bước test giai đoạn 5: trước đây Revit đứng tới 60 giây
+        /// khi máy in treo). Trong lúc chạy: dòng "Đang tạo PDF…" và nút Huỷ. Xong thì <paramref name="onSuccess"/> chạy trên luồng
+        /// giao diện; lỗi thì hiện hộp báo; huỷ thì im lặng; quá <see cref="_pdfTimeout"/> thì huỷ việc, báo, và bỏ kết quả về muộn.
+        /// <paramref name="cleanup"/> luôn chạy (đúng một lần, khi việc thật sự kết thúc) với cờ thành công.
+        /// </summary>
+        private void StartPdf(string name, Func<CancellationToken, Task> work, Action onSuccess, Action<bool>? cleanup)
+        {
+            var cts = new CancellationTokenSource();
+            _pdfCancel = cts;
+            PdfProgressText = SkillTexts.PdfInProgress(name);
+            OnPropertyChanged(nameof(IsMakingPdf));
+            CancelPdfCommand.RaiseCanExecuteChanged();
+
+            Task task;
+            try
+            {
+                task = work(cts.Token) ?? Task.FromException(new InvalidOperationException("PDF"));
+            }
+            catch (Exception ex)
+            {
+                task = Task.FromException(ex);
+            }
+
+            // Việc kết thúc (kể cả về muộn sau khi đã quá hạn hay bị huỷ): dọn rồi mới báo, trên luồng giao diện.
+            task.ContinueWith(
+                finished => _dispatcher.Post(() =>
+                {
+                    bool current = ReferenceEquals(_pdfCancel, cts);
+                    bool succeeded = finished.Status == TaskStatus.RanToCompletion && current && !cts.IsCancellationRequested && !_disposed;
+                    try
+                    {
+                        cleanup?.Invoke(succeeded);
+                    }
+                    catch (Exception)
+                    {
+                        // Dọn file tạm lỗi: Revit đóng hay lần khởi động sau dọn.
+                    }
+
+                    if (!current)
+                    {
+                        return; // đã huỷ, quá hạn hay khung chat đã đóng: bỏ kết quả
+                    }
+
+                    EndPdf(cts);
+                    if (succeeded)
+                    {
+                        onSuccess();
+                    }
+                    else if (finished.IsFaulted)
+                    {
+                        Exception error = finished.Exception?.GetBaseException() ?? new InvalidOperationException("PDF");
+                        _dialogs.ShowMessage(SkillTexts.ErrorTitle, error is SkillException
+                            ? error.Message
+                            : SkillTexts.UnexpectedError + error.GetType().Name + ": " + error.Message);
+                    }
+                }),
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+
+            // Hạn chờ: bên tạo PDF tự huỷ khi quá hạn, đây là lưới cuối để khung chat không bao giờ kẹt ở "Đang tạo PDF…".
+            Task.Delay(_pdfTimeout, cts.Token).ContinueWith(
+                delay =>
+                {
+                    if (delay.Status != TaskStatus.RanToCompletion)
+                    {
+                        return;
+                    }
+
+                    _dispatcher.Post(() =>
+                    {
+                        if (!ReferenceEquals(_pdfCancel, cts))
+                        {
+                            return;
+                        }
+
+                        EndPdf(cts);
+                        _dialogs.ShowMessage(SkillTexts.ErrorTitle, SkillTexts.PdfTimedOut);
+                    });
+                },
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
+        }
+
+        /// <summary>Người dùng bấm Huỷ (hay khung chat đóng): huỷ việc tạo PDF, khung chat trở lại ngay.</summary>
+        private void CancelPdf()
+        {
+            CancellationTokenSource? cts = _pdfCancel;
+            if (cts != null)
+            {
+                EndPdf(cts);
+            }
+        }
+
+        private void EndPdf(CancellationTokenSource cts)
+        {
+            if (ReferenceEquals(_pdfCancel, cts))
+            {
+                _pdfCancel = null;
+                PdfProgressText = string.Empty;
+                OnPropertyChanged(nameof(IsMakingPdf));
+                CancelPdfCommand.RaiseCanExecuteChanged();
+            }
+
+            try
+            {
+                cts.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+            }
         }
 
         private void Add()

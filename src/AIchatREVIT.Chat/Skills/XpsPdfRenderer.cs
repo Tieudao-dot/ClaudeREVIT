@@ -5,8 +5,10 @@ using System.Linq;
 using System.IO.Packaging;
 using System.Runtime.InteropServices;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Documents;
+using System.Windows.Threading;
 using System.Windows.Xps.Packaging;
 using AIchatREVIT.Chat.Markdown;
 using AIchatREVIT.Chat.Theming;
@@ -19,7 +21,13 @@ namespace AIchatREVIT.Chat.Skills
     /// Dựng PDF chỉ để xem / gửi người khác, không thư viện ngoài: skill → FlowDocument (WPF) → gói XPS trong bộ nhớ → máy in
     /// "Microsoft Print to PDF" của Windows qua <c>StartXpsPrintJob</c> (XpsPrint.dll) với tên file ra cho sẵn, nên không hiện
     /// hộp "Lưu thành". Chữ trong PDF là chữ thật (chọn, tìm được). Máy không có máy in này thì <see cref="IsAvailable"/> trả
-    /// false kèm lý do, và lựa chọn PDF bị làm mờ. Phải gọi trên luồng giao diện (STA).
+    /// false kèm lý do, và lựa chọn PDF bị làm mờ.
+    /// <para>
+    /// Luồng: WPF và XPS cần luồng STA, nhưng chờ máy in trên luồng giao diện làm Revit đứng tới
+    /// <see cref="SkillLimits.PdfRenderTimeout"/> nếu máy in treo (lỗi 16 của bước test giai đoạn 5). Nên mỗi lần tạo PDF chạy
+    /// trên một luồng STA riêng (luồng nền, Revit đóng thì luồng tắt theo); luồng giao diện chỉ nhận Task. Huỷ hay quá hạn thì
+    /// huỷ lệnh in ở máy in rồi trả lời ngay; phần file dở do bên gọi xoá (thư mục tạm của lần đó).
+    /// </para>
     /// </summary>
     public sealed class XpsPdfRenderer : ISkillPdfRenderer
     {
@@ -63,16 +71,73 @@ namespace AIchatREVIT.Chat.Skills
             }
         }
 
-        public void Render(SkillDocument document, string pdfPath)
+        public Task RenderAsync(SkillDocument document, string pdfPath, CancellationToken cancellation)
         {
             if (document == null)
             {
                 throw new ArgumentNullException(nameof(document));
             }
 
+            string target = Path.GetFullPath(pdfPath);
+            var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (cancellation.IsCancellationRequested)
+            {
+                done.TrySetCanceled();
+                return done.Task;
+            }
+
+            var worker = new Thread(() =>
+            {
+                try
+                {
+                    RenderOnThisThread(document, target, cancellation);
+                    done.TrySetResult(true);
+                }
+                catch (OperationCanceledException)
+                {
+                    done.TrySetCanceled();
+                }
+                catch (Exception ex)
+                {
+                    done.TrySetException(ex);
+                }
+                finally
+                {
+                    // Trả tài nguyên WPF của luồng này (Dispatcher được tạo ngầm khi dựng FlowDocument).
+                    try
+                    {
+                        Dispatcher.FromThread(Thread.CurrentThread)?.InvokeShutdown();
+                    }
+                    catch (Exception)
+                    {
+                        // Luồng sắp tắt: bỏ qua.
+                    }
+                }
+            })
+            {
+                IsBackground = true,
+                Name = "AIchatREVIT: PDF",
+            };
+            worker.SetApartmentState(ApartmentState.STA);
+            worker.Start();
+            return done.Task;
+        }
+
+        /// <summary>Dựng và in trên luồng STA hiện tại (luồng riêng của <see cref="RenderAsync"/>), trong hạn <see cref="SkillLimits.PdfRenderTimeout"/>.</summary>
+        private static void RenderOnThisThread(SkillDocument document, string pdfPath, CancellationToken cancellation)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            cancellation.ThrowIfCancellationRequested();
             byte[] xps = BuildXps(document);
+            cancellation.ThrowIfCancellationRequested();
             string printer = FindPrinter() ?? throw new SkillException(SkillErrors.WriteFailed("máy này không có máy in \"" + PrinterName + "\"."));
-            Print(xps, Path.GetFullPath(pdfPath), document.Name, printer);
+            TimeSpan remaining = SkillLimits.PdfRenderTimeout - clock.Elapsed;
+            if (remaining <= TimeSpan.Zero)
+            {
+                throw new SkillException(SkillErrors.WriteFailed("tạo PDF quá lâu, đã huỷ."));
+            }
+
+            Print(xps, pdfPath, document.Name, printer, remaining, cancellation);
         }
 
         /// <summary>
@@ -231,8 +296,8 @@ namespace AIchatREVIT.Chat.Skills
             }
         }
 
-        /// <summary>Gửi gói XPS cho máy in PDF, ra đúng file <paramref name="pdfPath"/>, chờ in xong.</summary>
-        private static void Print(byte[] xps, string pdfPath, string jobName, string printer)
+        /// <summary>Gửi gói XPS cho máy in PDF, ra đúng file <paramref name="pdfPath"/>, chờ in xong (tối đa <paramref name="timeout"/>, huỷ được).</summary>
+        private static void Print(byte[] xps, string pdfPath, string jobName, string printer, TimeSpan timeout, CancellationToken cancellation)
         {
             using (var completed = new EventWaitHandle(false, EventResetMode.ManualReset))
             {
@@ -263,9 +328,16 @@ namespace AIchatREVIT.Chat.Skills
                     }
 
                     stream.Close();
-                    if (!completed.WaitOne(SkillLimits.PdfRenderTimeout))
+                    int signaled = WaitHandle.WaitAny(new[] { completed, cancellation.WaitHandle }, timeout);
+                    if (signaled != 0)
                     {
+                        // Huỷ (người dùng bấm Huỷ, khung chat đóng) hay quá hạn: huỷ lệnh in ở máy in, không chờ thêm.
                         job.Cancel();
+                        if (signaled == 1)
+                        {
+                            throw new OperationCanceledException(cancellation);
+                        }
+
                         throw new SkillException(SkillErrors.WriteFailed("tạo PDF quá lâu, đã huỷ."));
                     }
 

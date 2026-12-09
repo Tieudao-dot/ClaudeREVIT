@@ -258,6 +258,36 @@ namespace AIchatREVIT.Skills
             return path;
         }
 
+        /// <summary>
+        /// Xoá một thư mục tạm do <see cref="NewTempFolder"/> tạo (PDF bị huỷ, quá hạn hay đã chép xong). Chỉ nhận thư mục nằm trong
+        /// thư mục tạm của phiên này; file còn đang mở thì để lại, Revit đóng hay lần khởi động sau dọn.
+        /// </summary>
+        public void DiscardTempFolder(string folder)
+        {
+            if (string.IsNullOrEmpty(folder))
+            {
+                return;
+            }
+
+            string session = SessionTempDirectory;
+            try
+            {
+                Guard(folder, session);
+            }
+            catch (SkillException)
+            {
+                return; // ngoài thư mục tạm của phiên, hay đi qua lối tắt: không xoá gì
+            }
+
+            if (string.Equals(Path.GetFullPath(folder).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar),
+                    Path.GetFullPath(session).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+            {
+                return; // cả thư mục tạm của phiên chỉ xoá khi Revit đóng
+            }
+
+            TryDeleteTree(folder);
+        }
+
         /// <summary>Revit đóng: xoá thư mục tạm của phiên này (file đang mở trong Word thì để lại, lần sau dọn).</summary>
         public void CleanSessionTemp()
         {

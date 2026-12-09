@@ -73,9 +73,14 @@ namespace AIchatREVIT.PdfProbe
             }
 
             DateTime started = DateTime.UtcNow;
+            bool ranAsync;
             try
             {
-                renderer.Render(document, pdf);
+                // Bước gộp giai đoạn 4, 5, 6: tạo PDF chạy trên luồng STA riêng, luồng gọi (luồng giao diện của Revit) không phải chờ.
+                System.Threading.Tasks.Task render = renderer.RenderAsync(document, pdf, System.Threading.CancellationToken.None);
+                ranAsync = !render.IsCompleted;
+                report.AppendLine("async=" + (ranAsync ? "yes" : "no"));
+                render.GetAwaiter().GetResult();
             }
             catch (Exception ex)
             {
@@ -119,7 +124,36 @@ namespace AIchatREVIT.PdfProbe
                 ? "all " + expected.Count
                 : "missing " + string.Join(" ", missing.Select(c => "U+" + ((int)c).ToString("X4", System.Globalization.CultureInfo.InvariantCulture)))
                     + " of " + expected.Count));
-            return header && toUnicode && missing.Count == 0 ? 0 : 1;
+            bool cancelled = ProbeCancel(renderer, document, outDir, tag, report);
+            return header && toUnicode && missing.Count == 0 && ranAsync && cancelled ? 0 : 1;
+        }
+
+        /// <summary>Huỷ ngay sau khi bắt đầu: phải kết thúc bằng huỷ (không treo, không báo xong), trong hạn ngắn.</summary>
+        private static bool ProbeCancel(XpsPdfRenderer renderer, SkillDocument document, string outDir, string tag, StringBuilder report)
+        {
+            string pdf = Path.Combine(outDir, "huy-pdf-" + tag + ".pdf");
+            using (var cancel = new System.Threading.CancellationTokenSource())
+            {
+                DateTime started = DateTime.UtcNow;
+                System.Threading.Tasks.Task render = renderer.RenderAsync(document, pdf, cancel.Token);
+                cancel.Cancel();
+                try
+                {
+                    bool finished = render.Wait(TimeSpan.FromSeconds(30));
+                    report.AppendLine("cancel=" + (finished ? "not-cancelled" : "hung"));
+                    return false;
+                }
+                catch (AggregateException ex) when (ex.InnerException is OperationCanceledException)
+                {
+                    report.AppendLine("cancel=ok seconds=" + (DateTime.UtcNow - started).TotalSeconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+                    return true;
+                }
+                catch (AggregateException ex)
+                {
+                    report.AppendLine("cancel=failed error=" + ex.InnerException?.GetType().Name + ": " + Ascii(ex.InnerException?.Message ?? string.Empty));
+                    return false;
+                }
+            }
         }
 
         /// <summary>Chữ Unicode mà các bảng ToUnicode ánh xạ tới (đọc beginbfchar và beginbfrange, mã UTF-16BE dạng hex).</summary>
