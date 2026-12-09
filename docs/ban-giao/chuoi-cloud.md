@@ -32,8 +32,8 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | 12b | Gộp giai đoạn 4, 5, 6 | `rvt/gop-gd4-gd5-gd6` | `5ea5202` (`rvt/gd4-test`) + bảng tiến độ của `rvt/gd3-test`; gộp thêm `1fb89f3` (`rvt/gd5-test`) và `9868581` (`rvt/gd6-test`) | xong | `0233c90` (mã `45d0043`) | bốn đời đạt | 1025/1025 (net48 1023) | CI xanh `48266789627` sau 1 lượt sửa; bộ cài 203 điểm ok, 0 FAIL; PDF probe `exit=0` ba nền. Tìm 7 lỗi, sửa 7 (gồm lỗi 16 PDF khỏi luồng giao diện). Sáu điểm giao nhau đạt, có test trong `tests/AIchatREVIT.Tests/Gop/`. Bàn giao `docs/ban-giao/gop-gd4-gd5-gd6.md` |
 | 13 | Giai đoạn 7: kiểm thử nghiệm thu | `rvt/gd7-kiem-thu` | `81562c5` (tip `rvt/gop-gd4-gd5-gd6`) + quy tắc `c5b0e35` = `3bb9233` | xong | `9433246` (mã `ad97f94`) | bốn đời đạt | 1054/1054 (cả ba nền) | CI xanh `48273538502` sau 1 lượt sửa; bộ cài all checks passed; PDF probe exit 0 ba nền. 8 kịch bản gốc, 6 tình huống lỗi, kịch bản Skill vẽ tự động trong `tests/AIchatREVIT.Tests/NghiemThu/`. Tìm 8 lỗi, sửa 7. Checklist `docs/checklist-gd7.md`. Bàn giao `docs/ban-giao/gd7.md` |
 | 13b | Ảnh giao diện (thêm theo lời chủ dự án 09/12 ~09:50 UTC) | `rvt/anh-giao-dien` | `81562c5` + quy tắc `c5b0e35` = `4acd137` | đang làm | | | | Chạy song song với 13–14, bản clone `/home/user/aichat-ui`. Bước CI trên Windows vẽ khung chat, mục Skill vẽ, màn hình lần chạy đầu ra PNG (sáng / tối, 100% / 150%) cho chủ dự án xem trên điện thoại. Bước 15 gộp nhánh này |
-| 14 | Test giai đoạn 7 | `rvt/gd7-test` | | | | | | |
-| 15 | Test tổng thể và sửa một lượt | `rvt/test-tong` | | | | | | |
+| 14 | Test giai đoạn 7 | `rvt/gd7-test` | `acf1edc` (tip `rvt/gd7-kiem-thu`) | xong | `93129d7` (mã `293c03a`) | bốn đời đạt | 1062/1062 (cả ba nền) | CI xanh `48277883435`; bộ cài all checks passed; PDF probe exit 0 ba nền. Cấy 16 lỗi, bộ test bắt 15 (lỗi còn lại không đổi hành vi). Tìm 8 lỗi, sửa 8 (4 lỗi về test, 3 lỗi mã, 1 lỗi tài liệu). Bàn giao `docs/ban-giao/gd7-test.md` |
+| 15 | Test tổng thể và sửa một lượt | `rvt/test-tong` | | | | | | Theo lời chủ dự án 09/12 ~10:05 UTC làm thêm 3 việc: lệnh liệt kê phần tử theo loại, cộng dồn ngưỡng xác nhận trong một lượt chat, lệnh di chuyển / sao chép phần tử. Gộp `rvt/anh-giao-dien` (bước 13b) |
 | 16 | Quản lý thiết bị mức 1, phần B và C (add-in, bộ cài) | `rvt/qltb-muc-1` | tip `rvt/test-tong` + gộp `rvt/qltb-may-chu-test` | | | | | Phần A, E do luồng máy chủ (phiên cloud `qltb-may-chu`) làm song song, nhánh `rvt/qltb-may-chu`, `rvt/qltb-may-chu-test`. Nối test của máy chủ vào CI ở bước này |
 | 17 | Test quản lý thiết bị | `rvt/qltb-test` | | | | | | Chạy lại toàn bộ test và build bốn đời |
 | 17b | Quản lý thiết bị phần D: skill `Admin` gán theo máy (máy chủ và add-in) | `rvt/qltb-skill-admin` | tip `rvt/qltb-test` | | | | | Thêm theo nhánh quy tắc `46ce925`: chủ dự án đưa phần D từ mức 2 lên bản này. Máy chủ và add-in không chung file, giao được cho hai agent cùng lúc |
@@ -228,6 +228,18 @@ ngay từ đầu (`4d3d160`). Luồng điều phối chỉ đọc được lời
   dự án chọn "Làm ngay, song song": mở bước 13b ảnh giao diện (agent riêng, bản clone `/home/user/aichat-ui`). Chủ dự
   án dặn gửi thông báo tới điện thoại khi có ảnh và khi giai đoạn 7 xong. Thread QnA, Lưu trữ bộ cài và luồng chính là
   phiên trên máy Mac, phiên cloud không nhắn tới được.
+
+- 09/12 09:55–10:15 UTC, bước 14 (test giai đoạn 7): báo `GD7-TEST XONG` tại `93129d7`. Luồng điều phối đã kiểm: nhánh
+  trên GitHub trùng commit báo, thư mục sạch; `93129d7` chỉ khác `293c03a` ở bàn giao; CI `48277883435` trên `293c03a`
+  xanh mọi bước, log ghi 1062/1062 cả ba nền, bộ cài "all checks passed", PDF probe exit 0 ba nền; 3 commit đều của
+  `Tieudao-dot`, đủ dòng ghi công, không tên model; không file nhị phân, gói mới, test bị bỏ qua hay bị xoá; `CLAUDE.md`
+  chỉ thêm ở "Build và test". Chuyển cho test tổng thể: "Context limit reached" đang bị hiểu là hết hạn mức; "Prompt is
+  too long" ra câu lỗi chung tiếng Anh (lỗi cũ từ giai đoạn 2); đổi cao độ tầng chưa đếm phần tử có đỉnh gắn tầng.
+- 09/12 ~10:05 UTC: chủ dự án hỏi plugin còn gì cải thiện được; luồng điều phối đề xuất ba việc ưu tiên, chủ dự án dặn
+  "Nhét 3 việc ưu tiên vào bước test tổng thể đi". Bước 15 làm thêm: (1) lệnh chỉ đọc liệt kê phần tử theo loại; (2)
+  cộng dồn ngưỡng xác nhận trong một lượt chat (đề xuất dùng lại ngưỡng 50 cho tổng một lượt, vào bảng con số chờ
+  duyệt); (3) lệnh di chuyển / sao chép phần tử. Vì agent test tổng thể tự viết ba việc này, bước 17 (test quản lý thiết
+  bị) phải rà độc lập ba việc đó.
 
 ## Việc còn lại sau chuỗi (ghi dần)
 
