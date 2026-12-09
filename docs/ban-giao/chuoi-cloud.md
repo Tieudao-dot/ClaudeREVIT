@@ -30,7 +30,8 @@ Giờ ghi theo UTC. "Build" là build add-in cho bốn đời Revit 2024, 2025, 
 | 11 | Giai đoạn 6: bộ cài một file | `rvt/gd6-bo-cai` | `origin/rvt/gd2-test` | — | — | — | — | **Chuyển sang luồng bộ cài** (phiên cloud `gd6-bo-cai`), theo nhánh quy tắc `3db7d97`. Tiến độ ở `docs/ban-giao/gd6.md` trên nhánh đó |
 | 12 | Test giai đoạn 6 | `rvt/gd6-test` | `0a64c41` | `9868581` (mã: `49895cf`), theo bàn giao của luồng bộ cài | — | — | theo bàn giao của luồng bộ cài: xanh, lần chạy `48225540719` | **Luồng bộ cài làm, đã xong** (`docs/ban-giao/gd6-test.md` ghi "Trạng thái: xong", 09/12 04:11 UTC). Luồng điều phối chuỗi chưa tự kiểm lại; bước gộp 12b kiểm. Nhánh này mới gộp quy tắc tới `3db7d97`, chưa có phần nhãn skill của `46ce925` |
 | 12b | Gộp giai đoạn 4, 5, 6 | `rvt/gop-gd4-gd5-gd6` | `5ea5202` (`rvt/gd4-test`) + bảng tiến độ của `rvt/gd3-test`; gộp thêm `1fb89f3` (`rvt/gd5-test`) và `9868581` (`rvt/gd6-test`) | xong | `0233c90` (mã `45d0043`) | bốn đời đạt | 1025/1025 (net48 1023) | CI xanh `48266789627` sau 1 lượt sửa; bộ cài 203 điểm ok, 0 FAIL; PDF probe `exit=0` ba nền. Tìm 7 lỗi, sửa 7 (gồm lỗi 16 PDF khỏi luồng giao diện). Sáu điểm giao nhau đạt, có test trong `tests/AIchatREVIT.Tests/Gop/`. Bàn giao `docs/ban-giao/gop-gd4-gd5-gd6.md` |
-| 13 | Giai đoạn 7: kiểm thử nghiệm thu | `rvt/gd7-kiem-thu` | tip `rvt/gop-gd4-gd5-gd6` | | | | | |
+| 13 | Giai đoạn 7: kiểm thử nghiệm thu | `rvt/gd7-kiem-thu` | `81562c5` (tip `rvt/gop-gd4-gd5-gd6`) + quy tắc `c5b0e35` = `3bb9233` | xong | `9433246` (mã `ad97f94`) | bốn đời đạt | 1054/1054 (cả ba nền) | CI xanh `48273538502` sau 1 lượt sửa; bộ cài all checks passed; PDF probe exit 0 ba nền. 8 kịch bản gốc, 6 tình huống lỗi, kịch bản Skill vẽ tự động trong `tests/AIchatREVIT.Tests/NghiemThu/`. Tìm 8 lỗi, sửa 7. Checklist `docs/checklist-gd7.md`. Bàn giao `docs/ban-giao/gd7.md` |
+| 13b | Ảnh giao diện (thêm theo lời chủ dự án 09/12 ~09:50 UTC) | `rvt/anh-giao-dien` | `81562c5` + quy tắc `c5b0e35` = `4acd137` | đang làm | | | | Chạy song song với 13–14, bản clone `/home/user/aichat-ui`. Bước CI trên Windows vẽ khung chat, mục Skill vẽ, màn hình lần chạy đầu ra PNG (sáng / tối, 100% / 150%) cho chủ dự án xem trên điện thoại. Bước 15 gộp nhánh này |
 | 14 | Test giai đoạn 7 | `rvt/gd7-test` | | | | | | |
 | 15 | Test tổng thể và sửa một lượt | `rvt/test-tong` | | | | | | |
 | 16 | Quản lý thiết bị mức 1, phần B và C (add-in, bộ cài) | `rvt/qltb-muc-1` | tip `rvt/test-tong` + gộp `rvt/qltb-may-chu-test` | | | | | Phần A, E do luồng máy chủ (phiên cloud `qltb-may-chu`) làm song song, nhánh `rvt/qltb-may-chu`, `rvt/qltb-may-chu-test`. Nối test của máy chủ vào CI ở bước này |
@@ -213,6 +214,20 @@ ngay từ đầu (`4d3d160`). Luồng điều phối chỉ đọc được lời
 - Còn mở chuyển sang giai đoạn 7 và test tổng thể: test symlink không chạy trên net48; `set_parameter` đổi cao độ tầng
   chỉ đếm 1 phần tử; chia việc thành nhiều lần dưới 50 phần tử không cộng dồn; lời văn mới chờ duyệt (4 câu PDF trong
   `SkillTexts`, câu thêm vào `HuongDan.txt`); chưa chạy trên Revit thật, Claude Code thật, Word / PDF trên Windows thật.
+
+- 09/12 09:12–09:55 UTC, bước 13 (giai đoạn 7): báo `GD7 XONG` tại `9433246`. Luồng điều phối đã kiểm: nhánh trên
+  GitHub trùng commit báo, thư mục sạch; `9433246` chỉ khác `ad97f94` ở hai file tài liệu; CI `48273538502` trên
+  `ad97f94` xanh mọi bước, log ghi 1054/1054 ở cả ba nền, bộ cài "all checks passed", PDF probe exit 0 ba nền; 3 commit
+  đều của `Tieudao-dot`, đủ dòng ghi công, không tên model; không file nhị phân, gói mới hay test bị bỏ qua; `CLAUDE.md`
+  chỉ khác ở khối "Cấu trúc" và "Build và test". Lỗi sửa đáng chú ý: nhận ra câu mất mạng và hết hạn mức kiểu mới của
+  Claude Code; `set_parameter` đổi cao độ tầng nay đếm cả phần tử gắn tầng (chặt hơn); test lối tắt chạy cả net48;
+  đọc file quy tắc khi nhiều cửa sổ Revit mở. Còn mở: nhiều lệnh dưới 50 phần tử không cộng dồn (cần số mới chủ dự án
+  duyệt); chưa có lệnh liệt kê phần tử theo loại ("Xóa hết cột" ở cuộc trò chuyện mới cần id); 3 câu tiếng Việt mới
+  chờ duyệt.
+- 09/12 ~09:50 UTC: chủ dự án (đang dùng điện thoại) hỏi xem được giao diện khung chat chưa; luồng điều phối hỏi và chủ
+  dự án chọn "Làm ngay, song song": mở bước 13b ảnh giao diện (agent riêng, bản clone `/home/user/aichat-ui`). Chủ dự
+  án dặn gửi thông báo tới điện thoại khi có ảnh và khi giai đoạn 7 xong. Thread QnA, Lưu trữ bộ cài và luồng chính là
+  phiên trên máy Mac, phiên cloud không nhắn tới được.
 
 ## Việc còn lại sau chuỗi (ghi dần)
 
