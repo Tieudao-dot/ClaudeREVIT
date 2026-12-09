@@ -311,6 +311,41 @@ namespace AIchatREVIT.Tests.Agent
         }
 
         [Fact]
+        public async Task ToolUse_ShowsVietnameseToolName_WhenGiven()
+        {
+            // Giai đoạn 3: add-in truyền tên tiếng Việt của 13 lệnh; dòng trạng thái hiện "Claude đang dùng lệnh Xem danh sách tầng…".
+            ClaudeCodeOptions options = FastOptions();
+            options.ToolDisplayNames = AIchatREVIT.Tools.Core.ToolNames.DisplayNames;
+            var launcher = new FakeLauncher(p => Normal(p, StreamSamples.Init, StreamSamples.MessageStart, StreamSamples.ToolBlockStart, StreamSamples.AssistantToolUse, StreamSamples.UserToolResult, StreamSamples.ResultSuccess));
+            var sink = new RecordingTurnSink();
+
+            await WithTimeout(Backend(launcher, options).RunTurnAsync(new ChatTurnRequest("x"), sink, CancellationToken.None));
+
+            Assert.Contains(AgentTexts.StatusUsingTool("Xem danh sách tầng"), sink.Statuses);
+            Assert.DoesNotContain(AgentTexts.StatusUsingTool("list_levels"), sink.Statuses);
+        }
+
+        [Fact]
+        public async Task McpServerFailedToStart_IsNoticedEveryTurn()
+        {
+            ClaudeCodeOptions options = FastOptions();
+            options.McpUnavailableReason = "SocketException: cổng bị chặn";
+            var launcher = new FakeLauncher(p => Normal(p, StreamSamples.Init, StreamSamples.ResultSuccess));
+            ClaudeCodeBackend backend = Backend(launcher, options);
+            var first = new RecordingTurnSink();
+            var second = new RecordingTurnSink();
+
+            await WithTimeout(backend.RunTurnAsync(new ChatTurnRequest("1"), first, CancellationToken.None));
+            await WithTimeout(backend.RunTurnAsync(new ChatTurnRequest("2"), second, CancellationToken.None));
+
+            string notice = AgentTexts.NoticeMcpStartFailed("SocketException: cổng bị chặn");
+            Assert.Equal(new[] { notice }, first.Notices);
+            Assert.Equal(new[] { notice }, second.Notices);
+            Assert.Contains("chưa thao tác được mô hình", notice);
+            Assert.DoesNotContain("--mcp-config", launcher.Last.Spec.Arguments);
+        }
+
+        [Fact]
         public async Task TwoMessages_AreSeparatedByBlankLine()
         {
             var launcher = new FakeLauncher(p => Normal(

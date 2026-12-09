@@ -63,6 +63,18 @@ namespace AIchatREVIT.Tests.Tools
         }
 
         [Fact]
+        public void ClaudeRules_ListExactlyTheRealTools()
+        {
+            // Quy tắc gửi Claude mỗi lượt khớp đúng 13 lệnh: không hứa lệnh không có.
+            string rules = AIchatREVIT.Agent.RevitRules.Text;
+            Assert.All(ToolNames.All, name => Assert.Contains(name, rules));
+            string[] mentioned = System.Text.RegularExpressions.Regex.Matches(rules, @"\b[a-z]+(?:_[a-z]+)+\b")
+                .Cast<System.Text.RegularExpressions.Match>().Select(m => m.Value).Distinct().ToArray();
+            Assert.All(mentioned, word => Assert.Contains(word, ToolNames.All));
+            Assert.Equal(McpServerDefaults.ServerName, new AIchatREVIT.Agent.ClaudeCodeOptions().McpServerName);
+        }
+
+        [Fact]
         public void ReadAndWriteFlags_AreCorrect()
         {
             var reads = new[] { ToolNames.GetModelInfo, ToolNames.ListLevels, ToolNames.ListTypes, ToolNames.GetSelection };

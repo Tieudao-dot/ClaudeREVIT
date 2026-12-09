@@ -137,16 +137,11 @@ namespace AIchatREVIT.Tests.Tools
                 }, CancellationToken.None);
                 SpinWait.SpinUntil(() => dispatcher.PendingCount == 1, 5000);
                 Task drain = Task.Run(() => dispatcher.Drain(0));
-                started.Wait(TimeSpan.FromSeconds(5));
 
-                // Bên chờ chuyển sang chờ xong (đồng hồ 240 giây); lần đẩy đồng hồ đầu có thể chỉ trúng đồng hồ bước chờ nhận việc.
-                for (int i = 0; i < 5 && !call.IsCompleted; i++)
-                {
-                    clock.WaitForTimers();
-                    clock.Advance(Finish);
-                    SpinWait.SpinUntil(() => call.IsCompleted, 200);
-                }
-
+                // Bên chờ chuyển sang chờ xong (đồng hồ 240 giây) rồi mới đẩy đồng hồ.
+                Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
+                clock.WaitForTimerDueAfter(Finish);
+                clock.Advance(Finish);
                 ToolException error = await Assert.ThrowsAsync<ToolException>(() => call);
                 Assert.Contains("outcome is unknown", error.Message);
                 release.Set();

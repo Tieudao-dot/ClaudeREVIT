@@ -79,6 +79,8 @@ namespace AIchatREVIT.Tests.Tools
 
         public long? HostId { get; set; }
 
+        public long? TopLevelId { get; set; }
+
         public XY Start { get; set; }
 
         public XY End { get; set; }
@@ -309,6 +311,7 @@ namespace AIchatREVIT.Tests.Tools
                 Category = "Walls",
                 Name = type.FullName,
                 LevelId = level.Id,
+                TopLevelId = request.TopLevelId,
                 Start = request.Start,
                 End = request.End,
                 Value = height,
@@ -338,7 +341,7 @@ namespace AIchatREVIT.Tests.Tools
             WriteOp();
             TypeInfo type = Type(request.TypeId, TypeKind.Column);
             double height = Level(request.TopLevelId).Elevation + request.TopOffset - (Level(request.BaseLevelId).Elevation + request.BaseOffset);
-            var column = new FakeElement { Id = _nextId++, Category = type.Category, Name = type.FullName, LevelId = request.BaseLevelId, Start = request.Point, Value = height };
+            var column = new FakeElement { Id = _nextId++, Category = type.Category, Name = type.FullName, LevelId = request.BaseLevelId, TopLevelId = request.TopLevelId, Start = request.Point, Value = height };
             column.Params["Rotation"] = new FakeParam(ParameterKind.Angle, true, request.Rotation);
             Add(column);
             return new CreatedInstance { Id = column.Id, Location = request.Point, Height = height };

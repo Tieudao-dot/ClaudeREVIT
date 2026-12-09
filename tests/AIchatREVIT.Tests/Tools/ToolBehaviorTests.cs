@@ -155,6 +155,7 @@ namespace AIchatREVIT.Tests.Tools
             Assert.Equal("Basic Wall: Generic - 200mm", result["wall_type"].AsString);
             Assert.Equal(new[] { "AIchatREVIT: create_walls" }, _h.Revit.Committed);
 
+            Assert.All(_h.Revit.Elements, w => Assert.Equal(2, w.TopLevelId)); // gắn đỉnh vào Level 2 (Top Constraint)
             FakeElement last = _h.Revit.Elements.Last(e => e.Category == "Walls");
             Assert.Equal(new XY(0, 18000 * K), last.Start);
             Assert.Equal(new XY(0, 0), last.End);
@@ -169,6 +170,7 @@ namespace AIchatREVIT.Tests.Tools
             Assert.Equal(100, fixedHeight["base_offset_mm"].AsDouble);
             Assert.Equal(300, fixedHeight["walls"][0]["thickness_mm"].AsDouble);
             FakeElement wall = _h.Revit.Elements.Single(e => e.Category == "Walls");
+            Assert.Null(wall.TopLevelId);
             Assert.Equal(2700 * K, wall.Value, 9);
             Assert.Equal(100 * K, (double)wall.Params["Base Offset"].Value!, 9);
 

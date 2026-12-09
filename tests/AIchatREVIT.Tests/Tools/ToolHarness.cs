@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using AIchatREVIT.Json;
@@ -213,6 +214,29 @@ namespace AIchatREVIT.Tests.Tools
             foreach (TaskCompletionSource<bool> timer in due)
             {
                 timer.TrySetResult(true);
+            }
+        }
+
+        /// <summary>Chờ tới khi có một đồng hồ hết hạn từ <paramref name="minimumFromNow"/> trở lên (vd đồng hồ chờ xong 240 giây).</summary>
+        public void WaitForTimerDueAfter(TimeSpan minimumFromNow)
+        {
+            DateTime limit = DateTime.UtcNow + TimeSpan.FromSeconds(20);
+            while (true)
+            {
+                lock (_gate)
+                {
+                    if (_timers.Any(t => t.Due >= Now + minimumFromNow))
+                    {
+                        return;
+                    }
+                }
+
+                if (DateTime.UtcNow > limit)
+                {
+                    throw new TimeoutException("Không có đồng hồ đủ dài đang chờ.");
+                }
+
+                Thread.Sleep(2);
             }
         }
 
