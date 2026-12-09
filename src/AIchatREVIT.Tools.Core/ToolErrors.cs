@@ -31,6 +31,18 @@ namespace AIchatREVIT.Tools.Core
         }
     }
 
+    /// <summary>
+    /// Bên chờ đã thôi chờ trong khi Revit có thể vẫn đang chạy lệnh (quá <see cref="ToolLimits.FinishTimeout"/>, hoặc Claude
+    /// Code huỷ sau khi Revit đã bắt đầu): kết quả chưa rõ. Nhật ký ghi "chưa rõ kết quả" (giai đoạn 4).
+    /// </summary>
+    public sealed class OutcomeUnknownException : ToolException
+    {
+        public OutcomeUnknownException(string message)
+            : base(message)
+        {
+        }
+    }
+
     /// <summary>Câu lỗi gửi Claude (tiếng Anh). Gom một chỗ để lời văn thống nhất.</summary>
     public static class ToolErrors
     {
@@ -96,6 +108,46 @@ namespace AIchatREVIT.Tools.Core
 
             return text;
         }
+
+        // ----- Giai đoạn 4: an toàn -----
+
+        public static string ManyElementsDeclined(int count) =>
+            "The user declined this change in the Revit confirmation dialog (it would change " + count.ToString(CultureInfo.InvariantCulture)
+            + " elements at once, more than " + SafetyLimits.ConfirmAboveElementCount.ToString(CultureInfo.InvariantCulture)
+            + "). Nothing was changed. Ask the user what they want instead; do not split the change into smaller calls to avoid the question.";
+
+        /// <summary>
+        /// Revit không cho mở Transaction (đang ở chế độ sửa: sketch, sửa nhóm, sửa tại chỗ…, hoặc đang xử lý lỗi): báo rõ thay
+        /// vì để lỗi của Revit lọt ra.
+        /// </summary>
+        public const string EditModeActive =
+            "Revit cannot start a change right now: the user is probably in an edit mode (editing a sketch, a group, an in-place family "
+            + "or a boundary) or Revit is still handling a previous error. Nothing was changed. Ask the user to finish or cancel that "
+            + "mode (Finish / Cancel on the ribbon, or Esc), then try again.";
+
+        /// <summary>Phần tử trong tài liệu workshared đang do người khác giữ, hoặc đã đổi trên file trung tâm.</summary>
+        public static string ElementsNotEditable(IReadOnlyList<string> problems, int total)
+        {
+            string list = string.Join("; ", problems.Take(20));
+            if (total > 20)
+            {
+                list += "; and " + (total - 20).ToString(CultureInfo.InvariantCulture) + " more";
+            }
+
+            return "This is a workshared model and some elements cannot be edited by this user right now: " + list + ". Nothing was "
+                + "changed. Ask the user to request the elements from their owner (or wait until the owner synchronizes and relinquishes "
+                + "them), or to Reload Latest for elements changed in the central model, then try again; or leave those elements out.";
+        }
+
+        /// <summary>Một dòng mô tả phần tử người khác giữ (dùng cho <see cref="ElementsNotEditable"/>).</summary>
+        public static string OwnedBy(long id, string? name, string? owner) =>
+            "element " + id.ToString(CultureInfo.InvariantCulture) + (string.IsNullOrEmpty(name) ? string.Empty : " (\"" + name + "\")")
+            + " is borrowed by " + (string.IsNullOrEmpty(owner) ? "another user" : "\"" + owner + "\"");
+
+        /// <summary>Một dòng mô tả phần tử đã đổi trên file trung tâm, phải Reload Latest trước khi sửa.</summary>
+        public static string ChangedInCentral(long id, string? name) =>
+            "element " + id.ToString(CultureInfo.InvariantCulture) + (string.IsNullOrEmpty(name) ? string.Empty : " (\"" + name + "\")")
+            + " was changed or deleted in the central model (Reload Latest first)";
 
         private static string Seconds(TimeSpan span) => Math.Round(span.TotalSeconds).ToString(CultureInfo.InvariantCulture);
     }

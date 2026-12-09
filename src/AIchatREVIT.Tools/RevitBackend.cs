@@ -202,6 +202,39 @@ namespace AIchatREVIT.Tools
             return new ParameterInfo(parameter.Definition.Name, KindOf(parameter), parameter.IsReadOnly, DisplayValue(parameter));
         }
 
+        public string? ElementsProblem(IReadOnlyList<long> elementIds)
+        {
+            Document doc = Doc;
+            if (elementIds == null || elementIds.Count == 0 || !doc.IsWorkshared)
+            {
+                return null;
+            }
+
+            var problems = new List<string>();
+            foreach (long id in elementIds.Distinct())
+            {
+                ElementId elementId = RevitCompat.ToId(id);
+                Element? element = doc.GetElement(elementId);
+                if (element == null)
+                {
+                    continue; // lệnh tự báo phần tử không có
+                }
+
+                string? name = Describe(doc, element).Name;
+                string? owner = RevitCompat.OtherOwner(doc, elementId);
+                if (owner != null)
+                {
+                    problems.Add(ToolErrors.OwnedBy(id, name, owner));
+                }
+                else if (RevitCompat.ChangedInCentral(doc, elementId))
+                {
+                    problems.Add(ToolErrors.ChangedInCentral(id, name));
+                }
+            }
+
+            return problems.Count == 0 ? null : ToolErrors.ElementsNotEditable(problems, problems.Count);
+        }
+
         public WriteOutcome<T> RunWrite<T>(string toolName, Func<IRevitWriter, T> work)
         {
             Document doc = Doc;

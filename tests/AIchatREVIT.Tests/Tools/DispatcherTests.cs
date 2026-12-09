@@ -142,7 +142,7 @@ namespace AIchatREVIT.Tests.Tools
                 Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
                 clock.WaitForTimerDueAfter(Finish);
                 clock.Advance(Finish);
-                ToolException error = await Assert.ThrowsAsync<ToolException>(() => call);
+                ToolException error = await Assert.ThrowsAsync<OutcomeUnknownException>(() => call);
                 Assert.Contains("outcome is unknown", error.Message);
                 release.Set();
                 await drain;

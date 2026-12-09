@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using Autodesk.Revit.UI;
 using AIchatREVIT.Agent;
 using AIchatREVIT.Chat;
+using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Chat.Theming;
 using AIchatREVIT.Chat.ViewModels;
 using AIchatREVIT.Chat.Views;
@@ -29,6 +30,7 @@ namespace AIchatREVIT.Addin
 
         private readonly ThemeState _theme;
         private ChatPane? _page;
+        private FirstRunPanel? _firstRun;
         private bool _disposed;
 
         private ChatPaneHost(ThemeState theme)
@@ -97,6 +99,8 @@ namespace AIchatREVIT.Addin
             }
 
             _disposed = true;
+            _firstRun?.Dispose();
+            _firstRun = null;
             _page?.Dispose();
             _page = null;
         }
@@ -111,11 +115,12 @@ namespace AIchatREVIT.Addin
                 ClaudeCodeServices claude = ClaudeCodeServices.CreateDefault(McpHost.CreateClaudeOptions(AddinServices.Mcp, AddinServices.McpStartError));
                 var prompts = new WpfChatPrompts(_theme, () => Process.GetCurrentProcess().MainWindowHandle);
                 var viewModel = new ChatViewModel(
-                    claude.Backend,
+                    SafetyServices.Guard(claude.Backend),
                     new WpfUiDispatcher(Dispatcher.CurrentDispatcher),
                     claude.Account,
                     prompts);
                 _page = new ChatPane(viewModel, _theme);
+                _firstRun = FirstRunPanel.Attach(_page, new FirstRunViewModel(SafetyServices.FirstRun));
             }
 
             return _page;

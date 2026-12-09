@@ -128,3 +128,33 @@ namespace AIchatREVIT.Tools.Core
         public const bool CreatePlanViews = true;
     }
 }
+
+namespace AIchatREVIT.Tools.Core
+{
+    // ===================================================================================================================
+    // GIAI ĐOẠN 4 (an toàn và hoàn tác). Số đề xuất, chờ chủ dự án duyệt (bảng "Con số chờ chủ dự án duyệt" trong
+    // docs/ban-giao/gd4.md). Thời gian chờ "Revit đang bận" vẫn là ToolLimits.BusyTimeout ở trên.
+    // ===================================================================================================================
+
+    /// <summary>Các con số của giới hạn an toàn và nhật ký lệnh (giai đoạn 4). Đổi số thì đổi ở đây.</summary>
+    public static class SafetyLimits
+    {
+        /// <summary>
+        /// Một lệnh ghi thay đổi NHIỀU HƠN số phần tử này một lần (tạo, đặt, sửa thông số) thì Revit hiện hộp xác nhận trước
+        /// khi làm. Lệnh xoá luôn hỏi, bất kể số lượng. Kế hoạch đề xuất 50.
+        /// </summary>
+        public const int ConfirmAboveElementCount = 50;
+
+        /// <summary>Cỡ tối đa của file nhật ký đang ghi (byte); vượt thì đổi sang file mới.</summary>
+        public const long LogMaxFileBytes = 1024 * 1024;
+
+        /// <summary>Số file nhật ký giữ lại (kể cả file đang ghi); file cũ hơn bị xoá.</summary>
+        public const int LogMaxFiles = 10;
+
+        /// <summary>Tham số của một lệnh dài hơn số ký tự này thì nhật ký cắt bớt.</summary>
+        public const int LogMaxArgumentChars = 2000;
+
+        /// <summary>Câu kết quả / câu lỗi dài hơn số ký tự này thì nhật ký cắt bớt.</summary>
+        public const int LogMaxMessageChars = 500;
+    }
+}

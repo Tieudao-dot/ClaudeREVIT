@@ -1,0 +1,88 @@
+<!--
+  Màn hình lần chạy đầu (giai đoạn 4): che cả khung chat tới khi người dùng đồng ý hết các bước. Bố cục theo kiểu bảng
+  Properties / Project Browser như khung chat: dải tiêu đề trên cùng, nội dung cuộn được, dải nút dưới cùng.
+  Màu, phông, cỡ chữ, khoảng cách gọi bằng {DynamicResource CR.…} (file theme: AIchatREVIT.Chat.Core/Theming/RevitTheme.cs);
+  chữ lấy từ AIchatREVIT.Chat.Core/Safety/FirstRunTexts.cs qua FirstRunViewModel.
+-->
+<UserControl x:Class="AIchatREVIT.Chat.Views.FirstRunPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             FontFamily="{DynamicResource CR.UiFont}"
+             FontSize="{DynamicResource CR.BodyFontSize}"
+             Foreground="{DynamicResource CR.Text}"
+             Background="{DynamicResource CR.PanelBackground}"
+             TextOptions.TextFormattingMode="Display"
+             UseLayoutRounding="True"
+             SnapsToDevicePixels="True">
+    <DockPanel>
+        <!-- Dải tiêu đề -->
+        <Border DockPanel.Dock="Top"
+                Background="{DynamicResource CR.ChromeBackground}"
+                BorderBrush="{DynamicResource CR.Border}"
+                BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                Padding="{DynamicResource CR.ToolbarPadding}">
+            <TextBlock x:Name="ScreenTitleText"
+                       Text="{Binding ScreenTitle}"
+                       FontWeight="{DynamicResource CR.StrongFontWeight}"
+                       TextWrapping="Wrap" />
+        </Border>
+
+        <!-- Dải nút: nút Đồng ý canh phải, câu nhắc và thông báo lỗi lưu ở trên -->
+        <Border DockPanel.Dock="Bottom"
+                Background="{DynamicResource CR.ChromeBackground}"
+                BorderBrush="{DynamicResource CR.Border}"
+                BorderThickness="{DynamicResource CR.TopBorderThickness}"
+                Padding="{DynamicResource CR.InputAreaPadding}">
+            <StackPanel>
+                <TextBlock x:Name="NoticeText"
+                           Text="{Binding Notice}"
+                           Foreground="{DynamicResource CR.TextError}"
+                           Margin="{DynamicResource CR.BlockMargin}"
+                           TextWrapping="Wrap">
+                    <TextBlock.Style>
+                        <Style TargetType="{x:Type TextBlock}">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Notice}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <TextBlock Text="{Binding Footer}"
+                           Foreground="{DynamicResource CR.TextSecondary}"
+                           Margin="{DynamicResource CR.BlockMargin}"
+                           TextWrapping="Wrap" />
+                <Button x:Name="AcceptButton"
+                        HorizontalAlignment="Right"
+                        Content="{Binding AcceptText}"
+                        ToolTip="{Binding AcceptToolTip}"
+                        AutomationProperties.Name="{Binding AcceptText}"
+                        Command="{Binding AcceptCommand}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Nội dung bước hiện tại -->
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <StackPanel Margin="{DynamicResource CR.DialogPadding}">
+                <TextBlock Text="{Binding StepCounter}"
+                           Foreground="{DynamicResource CR.TextSecondary}"
+                           Margin="{DynamicResource CR.BlockMargin}" />
+                <TextBlock x:Name="StepTitleText"
+                           Text="{Binding Title}"
+                           FontSize="{DynamicResource CR.TitleFontSize}"
+                           FontWeight="{DynamicResource CR.StrongFontWeight}"
+                           TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding Paragraphs}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}"
+                                       Margin="{DynamicResource CR.DialogParagraphMargin}"
+                                       TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

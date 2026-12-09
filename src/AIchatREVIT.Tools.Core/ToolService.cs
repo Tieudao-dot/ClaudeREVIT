@@ -38,13 +38,16 @@ namespace AIchatREVIT.Tools.Core
     {
         private readonly MainThreadDispatcher<IRevitBackend> _dispatcher;
         private readonly ISafetyGate _gate;
+        private readonly ICommandLog? _log;
         private readonly IReadOnlyList<ToolSpec> _tools;
         private readonly IReadOnlyList<McpToolDefinition> _definitions;
 
-        public ToolService(MainThreadDispatcher<IRevitBackend> dispatcher, ISafetyGate gate, IReadOnlyList<ToolSpec>? tools = null)
+        /// <param name="log">Nhật ký lệnh (giai đoạn 4): mỗi lệnh một dòng, kể cả lệnh lỗi, bị từ chối, quá hạn.</param>
+        public ToolService(MainThreadDispatcher<IRevitBackend> dispatcher, ISafetyGate gate, IReadOnlyList<ToolSpec>? tools = null, ICommandLog? log = null)
         {
             _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
             _gate = gate ?? throw new ArgumentNullException(nameof(gate));
+            _log = log;
             _tools = tools ?? ToolCatalog.CreateAll();
             _definitions = _tools.Select(t => t.ToDefinition()).ToList();
         }
@@ -55,40 +58,78 @@ namespace AIchatREVIT.Tools.Core
 
         public async Task<McpToolResult> CallToolAsync(string name, JsonValue arguments, CancellationToken cancellation)
         {
+            JsonValue args = arguments ?? JsonValue.NewObject();
+            var call = new CallRecord(name, args, _log);
             ToolSpec? spec = _tools.FirstOrDefault(t => t.Name == name);
             if (spec == null)
             {
-                return McpToolResult.Error("Unknown tool \"" + name + "\". Available tools: " + string.Join(", ", _tools.Select(t => t.Name)) + ".");
+                string unknown = "Unknown tool \"" + name + "\". Available tools: " + string.Join(", ", _tools.Select(t => t.Name)) + ".";
+                call.Complete(CommandOutcome.Error, unknown);
+                return McpToolResult.Error(unknown);
             }
 
             try
             {
-                Schema.Check(spec.Schema, arguments ?? JsonValue.NewObject());
-                Func<ToolContext, JsonValue> work = spec.Prepare(arguments ?? JsonValue.NewObject());
+                Schema.Check(spec.Schema, args);
+                Func<ToolContext, JsonValue> work = spec.Prepare(args);
                 JsonValue result = await _dispatcher.InvokeAsync(backend =>
                 {
-                    string? problem = backend.DocumentProblem(spec.Writes);
-                    if (problem != null)
+                    try
                     {
-                        throw new ToolException(problem);
-                    }
+                        string? problem = backend.DocumentProblem(spec.Writes);
+                        if (problem != null)
+                        {
+                            // Lệnh ghi bị chặn vì tài liệu (không có, family editor, chỉ đọc, đang có Transaction khác): từ chối ghi.
+                            throw spec.Writes ? new SafetyRefusalException(problem, declinedByUser: false) : new ToolException(problem);
+                        }
 
-                    return work(new ToolContext(backend, _gate));
+                        var context = new ToolContext(backend, _gate);
+                        call.Context = context;
+                        JsonValue value = work(context);
+                        call.FinishedInRevit(null);
+                        return value;
+                    }
+                    catch (Exception ex)
+                    {
+                        call.FinishedInRevit(ex);
+                        throw;
+                    }
                 }, cancellation).ConfigureAwait(false);
 
-                return McpToolResult.Success(Limit(spec, result.ToJson()));
+                McpToolResult success = McpToolResult.Success(Limit(spec, result.ToJson()));
+                call.Complete(CommandOutcome.Success, null);
+                return success;
+            }
+            catch (SafetyRefusalException ex)
+            {
+                call.Complete(ex.DeclinedByUser ? CommandOutcome.DeclinedByUser : CommandOutcome.Refused, ex.Message);
+                return McpToolResult.Error(ex.Message);
+            }
+            catch (RevitBusyException ex)
+            {
+                call.Complete(CommandOutcome.Busy, ex.Message);
+                return McpToolResult.Error(ex.Message);
+            }
+            catch (OutcomeUnknownException ex)
+            {
+                call.Complete(CommandOutcome.Unknown, ex.Message);
+                return McpToolResult.Error(ex.Message);
             }
             catch (ToolException ex)
             {
+                call.Complete(CommandOutcome.Error, ex.Message);
                 return McpToolResult.Error(ex.Message);
             }
             catch (OperationCanceledException)
             {
+                call.Complete(CommandOutcome.Cancelled, ToolErrors.Cancelled);
                 return McpToolResult.Error(ToolErrors.Cancelled);
             }
             catch (Exception ex)
             {
-                return McpToolResult.Error(ToolErrors.Unexpected(spec.Name, ex));
+                string message = ToolErrors.Unexpected(spec.Name, ex);
+                call.Complete(CommandOutcome.Error, message);
+                return McpToolResult.Error(message);
             }
         }
 
@@ -107,6 +148,107 @@ namespace AIchatREVIT.Tools.Core
 
             return text.Substring(0, ToolLimits.MaxResultChars) + "… [result cut at " + ToolLimits.MaxResultChars.ToString(CultureInfo.InvariantCulture)
                 + " characters; the command itself completed successfully]";
+        }
+    }
+
+    /// <summary>
+    /// Ghi nhật ký cho một lần gọi lệnh (giai đoạn 4). Thường chỉ một dòng, lúc Claude nhận câu trả lời. Riêng khi bên chờ
+    /// thôi chờ mà Revit vẫn đang chạy lệnh ("chưa rõ kết quả"), lúc lệnh thật sự xong trong Revit ghi thêm một dòng
+    /// "chạy xong muộn" để người đọc nhật ký biết mô hình có đổi hay không. Ghi nhật ký lỗi không bao giờ làm hỏng lệnh.
+    /// </summary>
+    internal sealed class CallRecord
+    {
+        private readonly object _gate = new object();
+        private readonly string _tool;
+        private readonly JsonValue _arguments;
+        private readonly ICommandLog? _log;
+        private readonly System.Diagnostics.Stopwatch _clock = System.Diagnostics.Stopwatch.StartNew();
+        private ToolContext? _context;
+        private bool _finishedInRevit;
+        private Exception? _revitError;
+        private bool _waiterGaveUp;
+        private bool _lateLogged;
+
+        public CallRecord(string tool, JsonValue arguments, ICommandLog? log)
+        {
+            _tool = tool ?? string.Empty;
+            _arguments = arguments;
+            _log = log;
+        }
+
+        /// <summary>Ngữ cảnh lệnh (gán trên luồng chính), để lấy số phần tử của lệnh ghi.</summary>
+        public ToolContext? Context
+        {
+            get => Volatile.Read(ref _context);
+            set => Volatile.Write(ref _context, value);
+        }
+
+        /// <summary>Lệnh kết thúc trong Revit (luồng chính), thành công (<paramref name="error"/> null) hay lỗi.</summary>
+        public void FinishedInRevit(Exception? error)
+        {
+            bool logLate;
+            lock (_gate)
+            {
+                _finishedInRevit = true;
+                _revitError = error;
+                logLate = _waiterGaveUp && !_lateLogged;
+                _lateLogged |= logLate;
+            }
+
+            if (logLate)
+            {
+                WriteLate();
+            }
+        }
+
+        /// <summary>Claude nhận câu trả lời.</summary>
+        public void Complete(CommandOutcome outcome, string? message)
+        {
+            bool logLate = false;
+            lock (_gate)
+            {
+                if (outcome == CommandOutcome.Unknown)
+                {
+                    _waiterGaveUp = true;
+                    logLate = _finishedInRevit && !_lateLogged;
+                    _lateLogged |= logLate;
+                }
+            }
+
+            Write(outcome, message);
+            if (logLate)
+            {
+                WriteLate();
+            }
+        }
+
+        private void WriteLate()
+        {
+            Exception? error;
+            lock (_gate)
+            {
+                error = _revitError;
+            }
+
+            Write(error == null ? CommandOutcome.FinishedLateSuccess : CommandOutcome.FinishedLateError, error?.Message);
+        }
+
+        private void Write(CommandOutcome outcome, string? message)
+        {
+            if (_log == null)
+            {
+                return;
+            }
+
+            try
+            {
+                int? count = Context?.LastIntent?.ElementCount;
+                _log.Record(new CommandLogEntry(DateTimeOffset.Now, _tool, _arguments.ToJson(), outcome, count, message, _clock.Elapsed));
+            }
+            catch (Exception)
+            {
+                // Nhật ký không bao giờ làm hỏng lệnh.
+            }
         }
     }
 }

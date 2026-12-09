@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -35,6 +36,8 @@ namespace AIchatREVIT.Mcp
         private Task? _acceptLoop;
         private int _active;
         private bool _disposed;
+        private string? _faultReason;
+        private int _restarts;
 
         public McpHttpServer(IMcpToolProvider tools, McpToken token, McpServerOptions? options = null)
         {
@@ -49,7 +52,21 @@ namespace AIchatREVIT.Mcp
         /// <summary>Địa chỉ cho Claude Code, vd <c>http://127.0.0.1:52344/mcp</c>.</summary>
         public string Url => "http://127.0.0.1:" + Port.ToString(CultureInfo.InvariantCulture) + McpServerDefaults.EndpointPath;
 
-        public bool IsRunning => _listener != null && !_stop.IsCancellationRequested;
+        public bool IsRunning => _listener != null && !_stop.IsCancellationRequested && Volatile.Read(ref _faultReason) == null;
+
+        /// <summary>
+        /// Giai đoạn 4: lý do server đã thôi nhận kết nối dù chưa ai tắt (cổng nghe hỏng và dựng lại không được), hoặc null.
+        /// </summary>
+        public string? FaultReason => Volatile.Read(ref _faultReason);
+
+        /// <summary>Số lần đã dựng lại cổng nghe (cùng số cổng, nên file cấu hình MCP của Claude Code vẫn đúng).</summary>
+        public int ListenerRestarts => Volatile.Read(ref _restarts);
+
+        /// <summary>
+        /// Giai đoạn 4: server thôi nhận kết nối mà không phải do <see cref="Stop"/> (lỗi 10 của bước test giai đoạn 3: trước đây
+        /// vòng nhận dừng im lặng). Gọi một lần, trên luồng nền, kèm lý do kỹ thuật ngắn. Add-in báo người dùng trong khung chat.
+        /// </summary>
+        public event Action<string>? Faulted;
 
         /// <summary>Mở cổng trống trên 127.0.0.1 và bắt đầu nhận kết nối. Lỗi mở cổng ném <see cref="SocketException"/>.</summary>
         public void Start()
@@ -81,17 +98,18 @@ namespace AIchatREVIT.Mcp
             }
 
             _stop.Cancel();
-            try
-            {
-                _listener?.Stop();
-            }
-            catch (SocketException)
-            {
-                // Đang đóng: bỏ qua.
-            }
-
             lock (_gate)
             {
+                // Trong khoá: vòng nhận đang dựng lại cổng nghe (cũng trong khoá) thì không mở lại sau khi đã tắt.
+                try
+                {
+                    _listener?.Stop();
+                }
+                catch (SocketException)
+                {
+                    // Đang đóng: bỏ qua.
+                }
+
                 foreach (TcpClient client in _clients)
                 {
                     TryClose(client);
@@ -124,27 +142,148 @@ namespace AIchatREVIT.Mcp
 
         private async Task AcceptLoopAsync()
         {
-            TcpListener listener = _listener!;
+            int transientErrors = 0;
             while (!_stop.IsCancellationRequested)
             {
+                TcpListener listener;
+                lock (_gate)
+                {
+                    listener = _listener!;
+                }
+
                 TcpClient client;
                 try
                 {
                     client = await listener.AcceptTcpClientAsync().ConfigureAwait(false);
+                    transientErrors = 0;
                 }
                 catch (Exception) when (_stop.IsCancellationRequested)
                 {
                     return;
                 }
-                catch (SocketException)
+                catch (SocketException) when (++transientErrors <= MaxTransientAcceptErrors)
                 {
                     // Lỗi một kết nối (vd bị huỷ giữa chừng): nhận tiếp.
+                    continue;
+                }
+                catch (Exception ex)
+                {
+                    // Cổng nghe hỏng (bị đóng ngoài ý muốn, lỗi lặp lại liên tục…): trước giai đoạn 4 vòng này dừng im lặng và Claude
+                    // mất kết nối tới khi khởi động lại Revit. Nay dựng lại cổng nghe cùng số cổng; không được thì báo ra ngoài.
+                    transientErrors = 0;
+                    if (ListenerRestarts >= McpLimits.MaxListenerRestarts || !await TryRestartListenerAsync().ConfigureAwait(false))
+                    {
+                        if (!_stop.IsCancellationRequested)
+                        {
+                            ReportFault(ex.GetType().Name + ": " + ex.Message);
+                        }
+
+                        return;
+                    }
+
                     continue;
                 }
 
                 _ = Task.Run(() => ServeClientAsync(client));
             }
         }
+
+        private int MaxTransientAcceptErrors => McpLimits.MaxTransientAcceptErrors;
+
+        /// <summary>Dựng lại cổng nghe trên đúng số cổng cũ, thử vài lần. Trả false nếu không được hoặc server đang tắt.</summary>
+        private async Task<bool> TryRestartListenerAsync()
+        {
+            for (int attempt = 1; attempt <= Math.Max(1, _options.ListenerRestartAttempts); attempt++)
+            {
+                if (attempt > 1)
+                {
+                    try
+                    {
+                        await Task.Delay(_options.ListenerRestartDelay, _stop.Token).ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        return false;
+                    }
+                }
+
+                lock (_gate)
+                {
+                    if (_stop.IsCancellationRequested)
+                    {
+                        return false;
+                    }
+
+                    try
+                    {
+                        _listener?.Stop();
+                    }
+                    catch (Exception)
+                    {
+                        // Cổng cũ đã hỏng: bỏ qua.
+                    }
+
+                    try
+                    {
+                        if (FailListenerRestartsForTest)
+                        {
+                            throw new SocketException((int)SocketError.AddressAlreadyInUse);
+                        }
+
+                        var listener = new TcpListener(McpServerDefaults.BindAddress, Port);
+                        listener.ExclusiveAddressUse = true;
+                        listener.Start();
+                        _listener = listener;
+                        Interlocked.Increment(ref _restarts);
+                        return true;
+                    }
+                    catch (Exception)
+                    {
+                        // Cổng đang bị chương trình khác giữ…: thử lại sau.
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        private void ReportFault(string reason)
+        {
+            if (Interlocked.CompareExchange(ref _faultReason, reason, null) != null)
+            {
+                return;
+            }
+
+            Action<string>? handlers = Faulted;
+            if (handlers == null)
+            {
+                return;
+            }
+
+            foreach (Action<string> handler in handlers.GetInvocationList().Cast<Action<string>>())
+            {
+                try
+                {
+                    handler(reason);
+                }
+                catch (Exception)
+                {
+                    // Bên nghe lỗi không làm hỏng server.
+                }
+            }
+        }
+
+        /// <summary>Test: đóng cổng nghe như khi nó hỏng ngoài ý muốn (không qua <see cref="Stop"/>).</summary>
+        internal void BreakListenerForTest()
+        {
+            lock (_gate)
+            {
+                _listener?.Stop();
+            }
+        }
+
+        /// <summary>Test: mọi lần dựng lại cổng nghe đều thất bại.</summary>
+        internal bool FailListenerRestartsForTest { get; set; }
 
         private async Task ServeClientAsync(TcpClient client)
         {
@@ -171,7 +310,7 @@ namespace AIchatREVIT.Mcp
                 if (Interlocked.Increment(ref _active) > _options.MaxConcurrentConnections)
                 {
                     counted = true;
-                    await WriteAsync(stream, 503, McpProtocol.ErrorJson(null, McpProtocol.InternalError, "Too many concurrent requests; retry shortly.", null), null).ConfigureAwait(false);
+                    await WriteWithTimeoutAsync(client, stream, 503, McpProtocol.ErrorJson(null, McpProtocol.InternalError, "Too many concurrent requests; retry shortly.", null)).ConfigureAwait(false);
                     return;
                 }
 
@@ -289,7 +428,7 @@ namespace AIchatREVIT.Mcp
                 }
 
                 McpResponse response = await handling.ConfigureAwait(false);
-                await WriteAsync(stream, response.Status, response.Body, null).ConfigureAwait(false);
+                await WriteWithTimeoutAsync(client, stream, response.Status, response.Body).ConfigureAwait(false);
             }
         }
 
@@ -457,6 +596,22 @@ namespace AIchatREVIT.Mcp
             }
 
             return -1;
+        }
+
+        /// <summary>
+        /// Ghi câu trả lời có hạn giờ (<see cref="McpServerOptions.SendTimeout"/>): bên nhận không đọc thì đóng kết nối, không
+        /// giữ một chỗ kết nối mãi (lỗi 11 của bước test giai đoạn 3).
+        /// </summary>
+        private async Task WriteWithTimeoutAsync(TcpClient client, NetworkStream stream, int status, string? body)
+        {
+            using (var send = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token))
+            {
+                send.CancelAfter(_options.SendTimeout);
+                using (send.Token.Register(() => TryClose(client)))
+                {
+                    await WriteAsync(stream, status, body, null).ConfigureAwait(false);
+                }
+            }
         }
 
         private static Task WriteErrorAsync(NetworkStream stream, int status, string message, string? extraHeader = null)

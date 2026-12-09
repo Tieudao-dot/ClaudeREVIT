@@ -92,7 +92,8 @@ namespace AIchatREVIT.Tools.Core
                     {
                         TypeInfo type = context.FindType(kind, Args.Str(args, "type"), "type", "Call list_types with kind=" + Args.Str(args, "kind") + ".");
                         var intent = new WriteIntent(ToolNames.PlaceDoorWindow, openings.Count, false,
-                            "Đặt " + DrawTools.Count(openings.Count) + (kind == TypeKind.Door ? " cửa đi." : " cửa sổ."));
+                            "Đặt " + DrawTools.Count(openings.Count) + (kind == TypeKind.Door ? " cửa đi." : " cửa sổ."),
+                            elementIds: openings.Select(o => o["wall_id"].AsInt64 ?? 0).Distinct().ToList());
                         WriteOutcome<List<CreatedInstance>> outcome = context.Write(intent, writer => openings.Select(o => writer.PlaceOpening(new OpeningRequest
                         {
                             WallId = o["wall_id"].AsInt64 ?? 0,

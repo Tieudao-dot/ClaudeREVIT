@@ -54,7 +54,7 @@ namespace AIchatREVIT.Addin
             McpHttpServer? server = null;
             try
             {
-                var tools = new ToolService(dispatcher, new ConfirmDestructiveGate(new RevitConfirmation()));
+                var tools = new ToolService(dispatcher, SafetyServices.Gate, log: SafetyServices.Log);
                 var options = new McpServerOptions
                 {
                     Instructions = ServerInstructions,
@@ -62,6 +62,7 @@ namespace AIchatREVIT.Addin
                 };
                 McpToken token = McpToken.Generate();
                 server = new McpHttpServer(tools, token, options);
+                server.Faulted += SafetyServices.OnMcpFaulted;
                 server.Start();
                 McpClientConfigFile config = McpClientConfigFile.Write(ClaudeWorkspace.ForCurrentUser().DataDirectory, server.Url, token, ToolLimits.ClaudeToolTimeout);
                 return new McpHost(dispatcher, externalEvent, server, config);

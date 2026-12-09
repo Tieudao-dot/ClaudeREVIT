@@ -302,7 +302,7 @@ namespace AIchatREVIT.Tests.Tools
                 Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
 
                 cancel.Cancel();
-                ToolException error = await Assert.ThrowsAsync<ToolException>(() => call);
+                ToolException error = await Assert.ThrowsAsync<OutcomeUnknownException>(() => call);
                 Assert.Equal(ToolErrors.CancelledWhileRunning, error.Message);
                 Assert.DoesNotContain("nothing was changed", error.Message, StringComparison.OrdinalIgnoreCase);
                 release.Set();

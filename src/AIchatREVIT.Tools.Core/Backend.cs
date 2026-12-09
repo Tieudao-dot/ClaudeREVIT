@@ -39,6 +39,13 @@ namespace AIchatREVIT.Tools.Core
         ParameterInfo DescribeParameter(long elementId, string parameterName);
 
         /// <summary>
+        /// Giai đoạn 4: lý do không sửa / xoá được các phần tử đã có này (tài liệu workshared: phần tử đang do người khác giữ,
+        /// hoặc đã đổi trên file trung tâm mà máy này chưa Reload Latest), hoặc null nếu được. Gọi trước khi hỏi người dùng
+        /// và trước khi mở Transaction (<see cref="ToolContext.Write{T}"/>). Tài liệu không workshared thì luôn null.
+        /// </summary>
+        string? ElementsProblem(IReadOnlyList<long> elementIds);
+
+        /// <summary>
         /// CHỖ DUY NHẤT mở Transaction: mở đúng một Transaction tên <see cref="ToolNames.TransactionName"/>(toolName), chạy
         /// <paramref name="work"/>, commit; lỗi giữa chừng thì rollback toàn bộ rồi ném <see cref="ToolException"/>. Cảnh báo
         /// của Revit được gom (không hiện hộp thoại) và trả về trong kết quả.

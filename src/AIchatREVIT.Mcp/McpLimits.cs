@@ -28,6 +28,26 @@ namespace AIchatREVIT.Mcp
         /// trên Windows).
         /// </summary>
         public static readonly TimeSpan CloseLinger = TimeSpan.FromMilliseconds(500);
+
+        // ----- Giai đoạn 4 (số kỹ thuật, khách không thấy) -----
+
+        /// <summary>
+        /// Thời gian tối đa ghi xong một câu trả lời. Bên nhận không đọc (tiến trình treo) thì đóng kết nối, không để nó giữ
+        /// một chỗ kết nối mãi (lỗi 11 của bước test giai đoạn 3).
+        /// </summary>
+        public static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(30);
+
+        /// <summary>Số lần liên tiếp nhận kết nối lỗi mà vẫn coi là lỗi lẻ (nhận tiếp); quá thì dựng lại cổng nghe.</summary>
+        public const int MaxTransientAcceptErrors = 10;
+
+        /// <summary>Số lần thử dựng lại cổng nghe (cùng số cổng) khi vòng nhận kết nối hỏng; hết lượt thì báo "kết nối đã dừng".</summary>
+        public const int ListenerRestartAttempts = 3;
+
+        /// <summary>Tổng số lần dựng lại cổng nghe trong một phiên Revit; quá thì coi là hỏng hẳn (chặn vòng lặp vô tận).</summary>
+        public const int MaxListenerRestarts = 20;
+
+        /// <summary>Chờ giữa hai lần thử dựng lại cổng nghe.</summary>
+        public static readonly TimeSpan ListenerRestartDelay = TimeSpan.FromSeconds(1);
     }
 
     /// <summary>Thiết lập của một MCP server; mặc định lấy từ <see cref="McpLimits"/>.</summary>
@@ -44,6 +64,12 @@ namespace AIchatREVIT.Mcp
         public TimeSpan DisconnectPollInterval { get; set; } = McpLimits.DisconnectPollInterval;
 
         public TimeSpan CloseLinger { get; set; } = McpLimits.CloseLinger;
+
+        public TimeSpan SendTimeout { get; set; } = McpLimits.SendTimeout;
+
+        public int ListenerRestartAttempts { get; set; } = McpLimits.ListenerRestartAttempts;
+
+        public TimeSpan ListenerRestartDelay { get; set; } = McpLimits.ListenerRestartDelay;
 
         /// <summary>Lời dặn ngắn (tiếng Anh) gửi kèm kết quả bắt tay để Claude biết cách dùng server.</summary>
         public string? Instructions { get; set; }

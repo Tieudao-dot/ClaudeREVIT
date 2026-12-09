@@ -163,11 +163,11 @@ namespace AIchatREVIT.Tools.Core
                     {
                         // Revit đã bắt đầu chạy (vd hộp xác nhận xoá đang mở) thì không huỷ được nữa: không được báo "chưa chạy,
                         // không đổi gì" như khi huỷ trước lúc chạy.
-                        throw new ToolException(ToolErrors.CancelledWhileRunning);
+                        throw new OutcomeUnknownException(ToolErrors.CancelledWhileRunning);
                     }
 
                     cancellation.ThrowIfCancellationRequested();
-                    throw new ToolException(ToolErrors.StillRunning(FinishTimeout));
+                    throw new OutcomeUnknownException(ToolErrors.StillRunning(FinishTimeout));
                 }
             }
 

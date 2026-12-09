@@ -6,13 +6,14 @@ namespace AIchatREVIT.Tools.Core
     /// <summary>Một lệnh ghi sắp chạy, mô tả cho cổng an toàn.</summary>
     public sealed class WriteIntent
     {
-        public WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details = null)
+        public WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details = null, IReadOnlyList<long>? elementIds = null)
         {
             ToolName = toolName;
             ElementCount = elementCount;
             Destructive = destructive;
             Summary = summary;
             Details = details ?? new string[0];
+            ElementIds = elementIds ?? new long[0];
         }
 
         public string ToolName { get; }
@@ -28,6 +29,13 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Các dòng chi tiết tiếng Việt (vd "2 Walls", "1 Doors").</summary>
         public IReadOnlyList<string> Details { get; }
+
+        /// <summary>
+        /// Id các phần tử ĐÃ CÓ mà lệnh sẽ sửa hoặc xoá (kể cả phần tử Revit xoá kèm, tường nhận cửa). Giai đoạn 4: trước khi
+        /// hỏi và trước khi mở Transaction, <see cref="ToolContext.Write{T}"/> kiểm các phần tử này trong tài liệu workshared
+        /// (người khác đang giữ thì từ chối). Lệnh chỉ tạo mới thì rỗng.
+        /// </summary>
+        public IReadOnlyList<long> ElementIds { get; }
     }
 
     public sealed class SafetyDecision
@@ -46,6 +54,11 @@ namespace AIchatREVIT.Tools.Core
         public string? Reason { get; }
 
         public static SafetyDecision Refuse(string reason) => new SafetyDecision(false, reason);
+
+        /// <summary>Người dùng bấm Không ở hộp xác nhận (khác với bị luật từ chối): nhật ký ghi "người dùng từ chối".</summary>
+        public bool DeclinedByUser { get; private set; }
+
+        public static SafetyDecision Declined(string reason) => new SafetyDecision(false, reason) { DeclinedByUser = true };
     }
 
     /// <summary>
@@ -64,29 +77,20 @@ namespace AIchatREVIT.Tools.Core
         bool Confirm(WriteIntent intent);
     }
 
-    /// <summary>Cổng giai đoạn 3: lệnh phá thì hỏi; người dùng từ chối thì lệnh trả lỗi và mô hình không đổi.</summary>
+    /// <summary>
+    /// Tên cũ của cổng (giai đoạn 3), giữ để mã và test viết theo tên này vẫn chạy. Từ giai đoạn 4 nó áp dụng ĐỦ chính sách
+    /// của <see cref="SafetyPolicyGate"/> (xoá luôn hỏi; mọi lệnh ghi quá ngưỡng số phần tử cũng hỏi): không còn cổng nào yếu
+    /// hơn để lỡ tay dùng nhầm.
+    /// </summary>
     public sealed class ConfirmDestructiveGate : ISafetyGate
     {
-        private readonly IUserConfirmation _confirmation;
+        private readonly SafetyPolicyGate _policy;
 
         public ConfirmDestructiveGate(IUserConfirmation confirmation)
         {
-            _confirmation = confirmation ?? throw new ArgumentNullException(nameof(confirmation));
+            _policy = new SafetyPolicyGate(confirmation);
         }
 
-        public SafetyDecision Review(WriteIntent intent)
-        {
-            if (intent == null)
-            {
-                throw new ArgumentNullException(nameof(intent));
-            }
-
-            if (!intent.Destructive)
-            {
-                return SafetyDecision.Allow;
-            }
-
-            return _confirmation.Confirm(intent) ? SafetyDecision.Allow : SafetyDecision.Refuse(ToolErrors.DeleteDeclined);
-        }
+        public SafetyDecision Review(WriteIntent intent) => _policy.Review(intent);
     }
 }

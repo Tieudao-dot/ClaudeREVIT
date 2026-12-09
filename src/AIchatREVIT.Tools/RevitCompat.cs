@@ -21,5 +21,24 @@ namespace AIchatREVIT.Tools
 
         public static bool IsCategory(Category? category, BuiltInCategory builtIn) =>
             category != null && category.Id.Value == (long)builtIn;
+
+        /// <summary>
+        /// Giai đoạn 4, tài liệu workshared: phần tử đang do người khác giữ thì trả tên người giữ (chuỗi rỗng nếu Revit không
+        /// cho biết), không thì null. Dùng <c>WorksharingUtils.GetCheckoutStatus(Document, ElementId, out string)</c>, có ở cả
+        /// bốn đời 2024–2027 (kiểm RevitAPI.xml của gói Nice3point, 09/12/2026). Giá trị lấy từ bộ nhớ đệm của Revit nên chỉ là
+        /// kiểm sớm để báo rõ; lúc commit Revit vẫn tự kiểm lần nữa (lỗi thì Transaction rollback).
+        /// </summary>
+        public static string? OtherOwner(Document document, ElementId id)
+        {
+            CheckoutStatus status = WorksharingUtils.GetCheckoutStatus(document, id, out string owner);
+            return status == CheckoutStatus.OwnedByOtherUser ? (owner ?? string.Empty) : null;
+        }
+
+        /// <summary>Phần tử đã đổi hoặc đã xoá trên file trung tâm (máy này phải Reload Latest trước khi sửa).</summary>
+        public static bool ChangedInCentral(Document document, ElementId id)
+        {
+            ModelUpdatesStatus status = WorksharingUtils.GetModelUpdatesStatus(document, id);
+            return status == ModelUpdatesStatus.UpdatedInCentral || status == ModelUpdatesStatus.DeletedInCentral;
+        }
     }
 }

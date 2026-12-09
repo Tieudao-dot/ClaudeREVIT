@@ -255,6 +255,36 @@ namespace AIchatREVIT.Tests.Tools
             return new ParameterInfo(parameterName, param.Kind, param.ReadOnly, param.Display());
         }
 
+        /// <summary>Giai đoạn 4: phần tử đang do người khác giữ (id → tên người giữ; chuỗi rỗng = Revit không cho biết tên).</summary>
+        public Dictionary<long, string> OwnedByOthers { get; } = new Dictionary<long, string>();
+
+        /// <summary>Giai đoạn 4: phần tử đã đổi trên file trung tâm (phải Reload Latest).</summary>
+        public HashSet<long> ChangedInCentral { get; } = new HashSet<long>();
+
+        /// <summary>Số lần lệnh hỏi quyền sửa phần tử (giai đoạn 4).</summary>
+        public int OwnershipChecks { get; private set; }
+
+        public string? ElementsProblem(IReadOnlyList<long> elementIds)
+        {
+            Touch("ElementsProblem");
+            OwnershipChecks++;
+            var problems = new List<string>();
+            foreach (long id in elementIds.Distinct())
+            {
+                string? name = Find(id)?.Name;
+                if (OwnedByOthers.TryGetValue(id, out string? owner))
+                {
+                    problems.Add(ToolErrors.OwnedBy(id, name, owner));
+                }
+                else if (ChangedInCentral.Contains(id))
+                {
+                    problems.Add(ToolErrors.ChangedInCentral(id, name));
+                }
+            }
+
+            return problems.Count == 0 ? null : ToolErrors.ElementsNotEditable(problems, problems.Count);
+        }
+
         public WriteOutcome<T> RunWrite<T>(string toolName, Func<IRevitWriter, T> work)
         {
             Touch("RunWrite");

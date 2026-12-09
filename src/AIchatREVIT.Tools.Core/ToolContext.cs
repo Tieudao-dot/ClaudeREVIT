@@ -25,16 +25,36 @@ namespace AIchatREVIT.Tools.Core
 
         public IReadOnlyList<LevelInfo> Levels => _levels ?? (_levels = Backend.GetLevels().OrderBy(l => l.Elevation).ToList());
 
+        /// <summary>Lệnh ghi gần nhất của ngữ cảnh này (để nhật ký ghi số phần tử), hoặc null nếu lệnh chưa ghi gì.</summary>
+        public WriteIntent? LastIntent { get; private set; }
+
         /// <summary>
-        /// Đường ghi duy nhất của các lệnh: hỏi cổng an toàn, rồi chạy trong một Transaction (tên theo lệnh). Bị từ chối thì
-        /// ném <see cref="ToolException"/>, mô hình không đổi.
+        /// Đường ghi duy nhất của các lệnh, theo thứ tự: (1) phần tử đã có mà lệnh sửa / xoá phải sửa được (workshared: không
+        /// do người khác giữ); (2) hỏi cổng an toàn (xoá, quá ngưỡng số phần tử thì người dùng xác nhận); (3) chạy trong đúng một
+        /// Transaction tên theo lệnh. Bị chặn ở (1) hoặc (2) thì ném <see cref="SafetyRefusalException"/> trước khi mở
+        /// Transaction: mô hình không đổi.
         /// </summary>
         public WriteOutcome<T> Write<T>(WriteIntent intent, Func<IRevitWriter, T> work)
         {
+            if (intent == null)
+            {
+                throw new ArgumentNullException(nameof(intent));
+            }
+
+            LastIntent = intent;
+            if (intent.ElementIds.Count > 0)
+            {
+                string? problem = Backend.ElementsProblem(intent.ElementIds);
+                if (problem != null)
+                {
+                    throw new SafetyRefusalException(problem, declinedByUser: false);
+                }
+            }
+
             SafetyDecision decision = Gate.Review(intent);
             if (!decision.Allowed)
             {
-                throw new ToolException(decision.Reason ?? ToolErrors.WriteRefused);
+                throw new SafetyRefusalException(decision.Reason ?? ToolErrors.WriteRefused, decision.DeclinedByUser);
             }
 
             return Backend.RunWrite(intent.ToolName, work);

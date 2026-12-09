@@ -26,7 +26,19 @@ namespace AIchatREVIT.Tools
                 options.SetClearAfterRollback(true);
                 transaction.SetFailureHandlingOptions(options);
 
-                if (transaction.Start() != TransactionStatus.Started)
+                // Revit đang ở chế độ sửa (sketch, sửa nhóm, sửa tại chỗ…) hoặc đang xử lý lỗi thì Start() NÉM lỗi chứ không trả
+                // Failed (lỗi 15 của bước test giai đoạn 3): báo rõ cho Claude, mô hình không đổi.
+                TransactionStatus started;
+                try
+                {
+                    started = transaction.Start();
+                }
+                catch (Exception ex) when (!(ex is ToolException))
+                {
+                    throw new ToolException(ToolErrors.EditModeActive, ex);
+                }
+
+                if (started != TransactionStatus.Started)
                 {
                     throw new ToolException(ToolErrors.NotModifiable);
                 }

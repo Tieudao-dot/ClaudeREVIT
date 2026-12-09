@@ -65,8 +65,11 @@ namespace AIchatREVIT.Tools.Core
                         }
 
                         int elementCount = planned.Select(p => p.ElementId).Distinct().Count();
+                        // Ngưỡng hỏi lại (giai đoạn 4) đếm số PHẦN TỬ khác nhau bị sửa, không đếm số thông số: sửa 3 thông số của
+                        // một bức tường vẫn là 1 phần tử.
                         var intent = new WriteIntent(ToolNames.SetParameter, elementCount, false,
-                            "Sửa " + DrawTools.Count(planned.Count) + " thông số của " + DrawTools.Count(elementCount) + " phần tử.");
+                            "Sửa " + DrawTools.Count(planned.Count) + " thông số của " + DrawTools.Count(elementCount) + " phần tử.",
+                            elementIds: planned.Select(p => p.ElementId).Distinct().ToList());
                         WriteOutcome<List<string>> outcome = context.Write(intent, writer =>
                             planned.Select(p => writer.SetParameter(p.ElementId, p.Info.Name, p.Value)).ToList());
 
@@ -141,7 +144,9 @@ namespace AIchatREVIT.Tools.Core
                             details.Add("Có loại (type) trong danh sách: xoá một loại là xoá mọi phần tử đang dùng loại đó.");
                         }
 
-                        var intent = new WriteIntent(ToolNames.DeleteElements, ids.Count + dependents, true, summary, details);
+                        // Kiểm quyền sửa (workshared) cả phần tử phụ thuộc: Revit xoá chúng theo, người khác giữ thì không xoá được.
+                        List<long> affected = ids.Concat(elements.SelectMany(e => e.DependentIds)).Distinct().ToList();
+                        var intent = new WriteIntent(ToolNames.DeleteElements, ids.Count + dependents, true, summary, details, affected);
                         WriteOutcome<int> outcome = context.Write(intent, writer => writer.Delete(ids));
 
                         return DrawTools.Result(ToolNames.DeleteElements, outcome.Warnings, JsonValue.NewObject()
