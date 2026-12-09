@@ -144,7 +144,18 @@ namespace AIchatREVIT.Tools.Core
 
 (Ví dụ rút gọn để thấy khung; hàm phụ `Args.*` nằm cuối `TC/ToolSpec.cs`, `ToolLimits.MaxRotationDeg` đã có. Xem các lệnh
 cũ ở `DrawTools.cs`, `ElementTools.cs` (`MoveElements`: lọc id trùng, kiểm phần tử có thật, phần tử bị ghim, phần tử đi
-kèm) để làm đủ và trả vị trí thật sau khi sửa.)
+kèm) để làm đủ và trả vị trí thật sau khi sửa. Các hàm phụ đó là `private` trong `ElementTools.cs` (file không được sửa):
+viết lại trong file nhóm của mình.)
+
+Trả số trong kết quả: `JsonValue.Add` chỉ nhận chữ, `bool`, `long` (và `int`); số thực thì `.Add("slope_deg", JsonValue.From(x))`,
+chiều dài đơn vị nội bộ thì `.Add("length_mm", context.MmJson(x))`, điểm thì `Args.PointJson(context, p)` (bước test N0 thử
+viết nhóm thứ hai và vấp chỗ này).
+
+Lệnh ghi khai cho cổng số phần tử **không nhỏ hơn** số phần tử thật sự bị đổi (thêm, xoá, sửa; kể cả phần tử đi kèm). Lệnh
+sửa / xoá phần tử đã có (không tạo phần tử mới) phải truyền `elementIds` để kiểm phần tử workshared. Test chung
+`Nc0KiemLaiTests.EveryWriteTool_DeclaresAtLeastTheElementsItChanges_…` chạy mẫu của mọi lệnh ghi và đỏ nếu sai một trong hai
+điều này (trước bước test N0, lệnh khai ở `CountsExistingElements` khai 0 phần tử mà sửa 500 phần tử thì không test nào bắt
+và cổng không hỏi).
 
 ### 3.4. `TC/ToolGroups.cs`: đúng một dòng
 
@@ -158,7 +169,9 @@ kèm) để làm đủ và trả vị trí thật sau khi sửa.)
 ```
 
 Không để dòng trống giữa các dòng của mình (test `Nc0ChoCamTests.ToolGroupsFile_HasTenPlaceholders_…` đòi giữa hai chỗ
-giữ chỉ có dòng dạng `Xxx.Group,`). Tên tiếng Việt khai trong `ToolEntry` tự vào `ToolNames.DisplayNames` (dòng trạng thái
+giữ chỉ có dòng dạng `Xxx.Group,`). Tên nhóm (tham số đầu của `ToolGroup`) bắt đầu bằng `nc<N>-` của chính đợt, không trùng
+nhóm khác, lớp nhóm nằm trong namespace `AIchatREVIT.Tools.Core`, và dòng đăng ký nằm dưới `// nc<N>:` của đợt đó (test
+`Nc0KiemLaiTests.EachUpgradeGroup_HasAUniqueName_AndIsRegisteredUnderItsOwnPlaceholder`). Tên tiếng Việt khai trong `ToolEntry` tự vào `ToolNames.DisplayNames` (dòng trạng thái
 "Claude đang dùng lệnh …" và nhật ký); tên lệnh tự vào `ToolNames.All` và `tools/list`.
 
 ### 3.5. `T/RevitWriter.Nc1.cs`, `T/RevitBackend.Nc1.cs`
@@ -204,9 +217,19 @@ namespace AIchatREVIT.Tests.Tools
                 element.Extra["nc1.rotation"] = angleRadians;
             }
         }
+
+        // Phần đọc giả (phương thức đợt khai trong IRevitBackend): gọi Touch("<tên>") đầu tiên, như mọi hàm đọc của
+        // FakeRevit.cs, để test bắt được lời gọi "Revit API" ngoài luồng chính giả (WrongThreadCalls).
+        public IReadOnlyList<ElementSummary> ListNc1Rooms()
+        {
+            Touch("ListNc1Rooms");
+            return ElementsOf("Rooms").Select(e => new ElementSummary(e.Id, e.Category, e.Name)).ToList();
+        }
     }
 }
 ```
+
+(Hàm đọc `ListNc1Rooms` chỉ để minh hoạ: phải khai tương ứng trong `IRevitBackend` ở `Backend.Nc1.cs` và cài ở `RevitBackend.Nc1.cs`; cần thêm `using System.Linq;`.)
 
 ## 4. `list_types` và `TypeKind` đã có sẵn
 
@@ -243,8 +266,12 @@ Lỗi tự nêu đúng tên loại ("roof type", "beam type", "tag type"…). C�
 | `FakeElement.InListElements` | `false` cho phần tử không phải mô hình (view, sheet, tag, chú thích): `list_elements` bỏ qua |
 | `CommittedScopes` | Cách mở bước hoàn tác của từng lệnh đã commit (`WriteScope`) |
 
-Thao tác ghi giả nào cũng gọi `WriteOp()` đầu tiên. Hàm phụ riêng của đợt đặt tên có tiền tố đợt nếu dễ trùng
-(`Nc2Slope`, không `Slope`).
+Thao tác ghi giả nào cũng gọi `WriteOp()` đầu tiên; thao tác đọc giả gọi `Touch("<tên>")` đầu tiên. Hàm phụ riêng của đợt
+đặt tên có tiền tố đợt nếu dễ trùng (`Nc2Slope`, `Nc3AddView`, không `Slope`, `AddView`).
+
+Hoàn tác và rollback giả chỉ chụp lại phần tử (`_elements`), tầng, tên trục và bộ đếm id; danh sách loại (`Types`,
+`DefaultTypes`) **không** được chụp. Thao tác ghi giả không thêm / sửa loại; đợt nào thật sự cần tạo loại mới trong một lệnh
+ghi (ví dụ nhân bản loại view) thì dựng loại đó như một `FakeElement` có `IsType = true`, hoặc báo luồng điều phối.
 
 ## 6. Mẫu test gom bằng reflection
 
@@ -337,7 +364,11 @@ Không sửa test chung để đợt mình xanh; thấy test chung chặn sai th
   Đợt nào làm vượt thì rút gọn mô tả, không nâng số.
 - Chỉ `delete_elements` là lệnh phá; lệnh mới luôn `destructive: false`.
 - Lệnh cầu thang (N2) khai `new WriteIntent(…, scope: WriteScope.StairsEdit)`; mọi lệnh khác để mặc định
-  `WriteScope.Normal`. Trước khi N2 điền `RunStairsScope`, lệnh dùng `StairsEdit` trên Revit thật trả lỗi "chưa hỗ trợ"
+  `WriteScope.Normal`. Chữ `StairsEdit` (và ép kiểu `(WriteScope)…`) chỉ được có trong `TC/Groups/Stairs*.cs`, `TC/Backend.cs`,
+  `T/RevitTransactions.cs` (`Nc0KiemLaiTests.StairsEditScope_IsUsedOnlyByTheStairsGroup`).
+- `partial class ToolLimits` / `ToolDefaults` chỉ khai trong file `ToolLimits*.cs`; `partial interface IRevitBackend` /
+  `IRevitWriter` chỉ khai trong file `Backend*.cs` (`Nc0KiemLaiTests.LimitClassesAndBackendInterfaces_…`). Số trong
+  `new XxxSchema(…)` được kiểm cả khi tham số xuống dòng. Trước khi N2 điền `RunStairsScope`, lệnh dùng `StairsEdit` trên Revit thật trả lỗi "chưa hỗ trợ"
   (`ToolErrors.StairsScopeNotSupported`) và không đổi mô hình; Revit giả coi như một bước hoàn tác.
 - Lời dặn Claude (`ClaudeWorkspace.cs`, `RevitRules`) không còn danh sách lệnh: Claude thấy lệnh qua `tools/list`. Hướng
   dẫn riêng của lệnh viết trong mô tả lệnh.

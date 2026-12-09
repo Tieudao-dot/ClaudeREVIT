@@ -374,7 +374,41 @@ namespace AIchatREVIT.Tests.Tools
                         Assert.True(double.Parse(match.Value, CultureInfo.InvariantCulture) <= 3, Path.GetFileName(file) + ": " + line.Trim());
                     }
                 }
+
+                // Bước test N0: đọc thêm trọn lời gọi "new XxxSchema(…)" khi tham số xuống dòng (vòng trên chỉ đọc dòng có chữ
+                // "new XxxSchema(", nên số ở dòng tiếp theo lọt qua: cấy lỗi M05 trong docs/ban-giao/nc0-test.md).
+                string text = string.Join("\n", File.ReadAllLines(file).Select(l => l.TrimStart().StartsWith("//", StringComparison.Ordinal) ? string.Empty : l));
+                text = Regex.Replace(text, "\"(\\\\.|[^\"\\\\])*\"", "\"\"");
+                text = Regex.Replace(Regex.Replace(text, @"'(\\.|[^'\\\n])'", "' '"), @"//[^\n]*", string.Empty);
+                foreach (Match call in Regex.Matches(text, @"new (Number|String|Array|Boolean)Schema\("))
+                {
+                    string code = SchemaCallArguments(text, call.Index + call.Length);
+                    foreach (Match match in literal.Matches(code))
+                    {
+                        Assert.True(double.Parse(match.Value, CultureInfo.InvariantCulture) <= 3,
+                            Path.GetFileName(file) + ": " + Regex.Replace(call.Value + code + ")", @"\s+", " "));
+                    }
+                }
             }
+        }
+
+        /// <summary>Tham số của lời gọi bắt đầu ngay sau dấu "(" ở <paramref name="start"/> (chuỗi trong mã đã làm rỗng).</summary>
+        private static string SchemaCallArguments(string text, int start)
+        {
+            int depth = 1;
+            for (int i = start; i < text.Length; i++)
+            {
+                if (text[i] == '(')
+                {
+                    depth++;
+                }
+                else if (text[i] == ')' && --depth == 0)
+                {
+                    return text.Substring(start, i - start);
+                }
+            }
+
+            throw new InvalidOperationException("Không tìm thấy dấu đóng ngoặc của lời gọi schema.");
         }
 
         [Fact]
