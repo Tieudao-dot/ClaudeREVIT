@@ -148,6 +148,27 @@ jobs:
           $code = $LASTEXITCODE
           $count = @(Get-ChildItem -Path $outDir -Filter '*.png').Count
           Write-Host "== UI snapshot exit=$code images=$count"
+          # In ảnh 100% và index.html ra log dạng base64 (máy lưu artifact không tới được từ phiên cloud, log thì đọc được):
+          # mỗi file mở bằng =====UIFILE <tên> <số byte> <sha256>=====, base64 chia dòng 4000 ký tự, đóng bằng =====UIEND <tên>=====.
+          $files = @(Get-ChildItem -Path $outDir -Filter '*-100.png' | Sort-Object Name)
+          $index = Join-Path $outDir 'index.html'
+          if (Test-Path $index) { $files += Get-Item $index }
+          $base64Bytes = [long](($files | Measure-Object -Property Length -Sum).Sum * 4 / 3)
+          if ($base64Bytes -gt 6MB) {
+            $kept = @($files | Where-Object { $_.Extension -ne '.png' -or $_.Name -match '^(01|03|04|05)-' })
+            $dropped = @($files | Where-Object { $kept -notcontains $_ } | ForEach-Object { $_.Name })
+            Write-Host "== UI log export: base64 $base64Bytes bytes > 6 MB, dropped: $($dropped -join ', ')"
+            $files = $kept
+          }
+          foreach ($file in $files) {
+            $bytes = [System.IO.File]::ReadAllBytes($file.FullName)
+            $sha = (Get-FileHash -Path $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            $text = [System.Convert]::ToBase64String($bytes)
+            Write-Host "=====UIFILE $($file.Name) $($bytes.Length) $sha====="
+            for ($i = 0; $i -lt $text.Length; $i += 4000) { Write-Host $text.Substring($i, [Math]::Min(4000, $text.Length - $i)) }
+            Write-Host "=====UIEND $($file.Name)====="
+          }
+          Write-Host "== UI log export: files=$($files.Count)"
           if ($code -ne 0) { throw "UI snapshot failed (exit $code)" }
 
       - name: Lưu ảnh giao diện

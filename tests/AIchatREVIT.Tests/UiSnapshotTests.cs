@@ -30,6 +30,12 @@ namespace AIchatREVIT.Tests
             Assert.Contains("--out $outDir", step);
             Assert.Contains("exit=$code images=$count", step);
 
+            // Ảnh 100% và index.html còn được in ra log dạng base64 (phiên cloud không tới được máy lưu artifact), có giới hạn cỡ.
+            Assert.Contains("'*-100.png'", step);
+            Assert.Contains("=====UIFILE $($file.Name) $($bytes.Length) $sha=====", step);
+            Assert.Contains("=====UIEND $($file.Name)=====", step);
+            Assert.Contains("-gt 6MB", step);
+
             // Ảnh lưu ở artifact riêng, sau bước lưu bản build (out/), để không lẫn vào bản add-in.
             Assert.Contains("name: AIchatREVIT-ui-${{ github.sha }}", workflow);
             Assert.Contains("path: out/_kiem-tra/ui/", workflow);
