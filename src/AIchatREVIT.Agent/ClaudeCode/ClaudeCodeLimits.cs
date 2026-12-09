@@ -28,6 +28,15 @@ namespace AIchatREVIT.Agent
         public static readonly TimeSpan ExitAfterResultGrace = TimeSpan.FromSeconds(10);
 
         /// <summary>
+        /// Số kỹ thuật bên trong (khách không thấy, giai đoạn 7): đọc file quy tắc mà gặp "file đang được dùng" (cửa sổ Revit
+        /// khác đang tạo đúng file đó, hay trình diệt virus đang quét file mới) thì thử lại tối đa ngần này lần, cách nhau
+        /// <see cref="RulesFileReadRetryDelay"/>.
+        /// </summary>
+        public const int RulesFileReadAttempts = 20;
+
+        public static readonly TimeSpan RulesFileReadRetryDelay = TimeSpan.FromMilliseconds(25);
+
+        /// <summary>
         /// Phiên bản Claude Code tối thiểu. Giai đoạn 2 chọn 2.1.248 vì cờ <c>--restricted</c> có từ bản này; bước test giai
         /// đoạn 2 bỏ cờ đó nhưng giữ mức này (các cờ còn dùng đều có trước bản này; hạ mức cần đối chiếu thêm và chủ dự án
         /// duyệt). Bản cũ hơn thì khung chat báo cần cập nhật.

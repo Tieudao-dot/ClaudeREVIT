@@ -10,7 +10,8 @@ Nhánh `rvt/gd7-kiem-thu`, tách từ `rvt/gop-gd4-gd5-gd6` (`81562c5`) cộng q
 | --- | --- | --- |
 | Claude giả gọi lệnh MCP thật; khung test nghiệm thu `NghiemThuRig` | (commit mã) | 8 kịch bản, tình huống lỗi, Skill vẽ: 27 test xanh trên net10.0 |
 | Sửa lỗi 1–6, checklist `checklist-gd7.md`, `build.ps1` | (commit mã) | Test 1054/1054 trên net10.0, chạy 4 lần liền và 4 bộ song song; bốn đời build 0 cảnh báo; `-p:AllTestFrameworks=true` biên dịch đủ ba nền |
-| Đẩy nhánh, đọc CI | xem mục "Đã kiểm thế nào" | |
+| Đẩy nhánh, CI lượt 1 | `aeb8cba` | CI `48272458830` đỏ: net48 1054/1054, net8.0 1054/1054, net10.0 1053/1054 (trượt `ClaudeWorkspaceTests.Prepare_ManyWindowsStartingTogether_AllSucceed`, lỗi 8); các bước sau bị bỏ qua |
+| Sửa lỗi 8 | (commit sửa) | Test 1054/1054 trên net10.0; bốn đời build 0 cảnh báo |
 
 Bị ngắt giữa chừng thì đọc bảng này và `git log`, rồi làm tiếp từ dòng còn trống.
 
@@ -71,7 +72,7 @@ Bị ngắt giữa chừng thì đọc bảng này và `git log`, rồi làm ti�
 | --- | --- |
 | Test mục 1–3 (8 kịch bản, lỗi, skill) xanh trên ba nền | net10.0 xanh trên máy cloud; net48, net8.0 xem mục CI |
 | Checklist đủ | `docs/checklist-gd7.md` |
-| Lỗi tìm được đã sửa hoặc ghi rõ | 7 lỗi, sửa 6, 1 ghi lại (bảng dưới) |
+| Lỗi tìm được đã sửa hoặc ghi rõ | 8 lỗi, sửa 7, 1 ghi lại (bảng dưới) |
 | Bốn đời build 0 cảnh báo | 2024, 2025, 2026, 2027: 0 lỗi, 0 cảnh báo |
 | `dotnet test tests/AIchatREVIT.Tests -c Release` xanh | 1054/1054 (net10.0) |
 | `-p:AllTestFrameworks=true` biên dịch đủ ba nền | Đạt, 0 cảnh báo |
@@ -95,7 +96,9 @@ Bị ngắt giữa chừng thì đọc bảng này và `git log`, rồi làm ti�
 
 ### CI
 
-Chờ lượt chạy đầu (ghi ở commit tài liệu sau khi đọc log).
+| Lượt | Commit | Lần chạy | Kết quả |
+| --- | --- | --- | --- |
+| 1 | `aeb8cba` | `48272458830` | Đỏ ở bước build và test. net48 1054/1054 (hai test lối tắt nay chạy trên net48 và đạt), net8.0 1054/1054, net10.0 1053/1054: trượt `Prepare_ManyWindowsStartingTogether_AllSucceed` (lỗi 8, có từ giai đoạn 2, không do giai đoạn này). Bước thử cổng, thử cài, thử PDF bị bỏ qua vì bước build đỏ |
 
 ## Lỗi tìm thấy
 
@@ -107,6 +110,7 @@ Chờ lượt chạy đầu (ghi ở commit tài liệu sau khi đọc log).
 | 4 | Một lượt Claude gọi nhiều lệnh cùng gặp một lỗi (vd không có tài liệu) thì khung chat hiện cùng một thông báo nhiều lần | thấp | `GuardedChatBackend.RunTurnAsync` | Có: trong một lượt, thông báo giống hệt chỉ hiện một lần (thông báo khác nhau vẫn hiện đủ) | `TinhHuongLoiTests.RevitDangBan_*`, `KhongCoTaiLieuNaoMo_*` |
 | 5 | (Điểm còn mở của bước gộp) `set_parameter` đổi cao độ tầng chỉ đếm 1 phần tử, dù mọi phần tử gắn với tầng đều dời theo: đổi cao độ một tầng có 60 tường không bị hỏi lại | vừa | `EditTools.SetParameter` | Có: thông số chiều dài của tầng (`ElementInfo.IsLevel`) thì đếm thêm các phần tử phụ thuộc tầng (`GetDependentElements`, như khi xoá). Hộp xác nhận ghi thêm "Đổi cao độ tầng làm dời theo N phần tử gắn với tầng đó." Chỉ làm ngưỡng chặt hơn | `SafetyPolicyTests.SetParameter_LevelElevation_CountsElementsOnThatLevel` |
 | 6 | (Điểm còn mở của bước gộp) Hai test lối tắt (symlink / junction) của Skill vẽ chỉ chạy trên .NET 6+, nên bản Revit 2024 (net48) không được kiểm | vừa (thiếu kiểm) | `SkillHardeningTests` | Có: net48 tạo junction bằng `mklink /J` (không cần quyền admin), lối tắt file bằng `mklink` (máy không cho thì bỏ qua như cũ) | chính hai test đó, chạy trên net48 ở CI |
+| 8 | (CI lượt 1, net10.0) Nhiều cửa sổ Revit mở cùng lúc: đọc file quy tắc của Claude Code đúng lúc cửa sổ khác vừa đổi tên file tạm thành file đó (hay trình diệt virus đang quét file mới) thì gặp "file đang được dùng", cả lượt chat báo lỗi "Không tạo được thư mục làm việc". Lần đọc đầu nằm ngoài chỗ bắt lỗi | thấp–vừa | `ClaudeWorkspace.Prepare` | Có: đọc file quy tắc thử lại tối đa 20 lần cách 25 ms (số kỹ thuật bên trong, `ClaudeCodeLimits.RulesFileReadAttempts`); vẫn không đọc được thì coi như chưa có và đi tiếp bước ghi file tạm rồi đổi tên như cũ | `ClaudeWorkspaceTests.Prepare_ManyWindowsStartingTogether_AllSucceed` |
 | 7 | (Điểm còn mở) Chia một việc lớn thành nhiều lệnh, mỗi lệnh ≤ 50 phần tử, thì không lần nào bị hỏi | thấp | cổng an toàn | Không sửa, xem "Quyết định tự chọn" | — |
 
 Ngoài ra: `build.ps1` còn chép `checklist-gd6.md` làm checklist mới nhất; nay chép `checklist-gd7.md` (việc của giai
@@ -126,6 +130,8 @@ Ngoài ra: `build.ps1` còn chép `checklist-gd6.md` làm checklist mới nhất
 
 Giai đoạn này không thêm con số nào khách gặp. Ngưỡng hỏi lại 50 phần tử giữ nguyên (`SafetyLimits.ConfirmAboveElementCount`);
 lỗi 5 chỉ đếm đúng hơn số phần tử bị đổi.
+
+Số kỹ thuật bên trong mới (không phải hỏi): đọc lại file quy tắc tối đa 20 lần, cách 25 ms (`ClaudeCodeLimits`, lỗi 8).
 
 Số chỉ dùng trong test (không phải hỏi): chờ một lượt chat tối đa 90 giây (`NghiemThuRig.TurnTimeout`, rộng cho CI
 Windows chậm), Claude giả khởi động tối đa 60 giây, test "Revit đang bận" dùng hạn chờ 300 ms thay cho 60 giây.

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Threading;
 
 namespace AIchatREVIT.Agent
 {
@@ -66,7 +67,7 @@ namespace AIchatREVIT.Agent
             {
                 Directory.CreateDirectory(WorkDirectory);
                 Directory.CreateDirectory(Path.GetDirectoryName(RulesFile)!);
-                if (File.Exists(RulesFile) && SameBytes(File.ReadAllBytes(RulesFile), _rules))
+                if (HasExpectedRules())
                 {
                     return;
                 }
@@ -81,14 +82,13 @@ namespace AIchatREVIT.Agent
                     {
                         File.Move(temporary, RulesFile);
                     }
-                    else if (!SameBytes(File.ReadAllBytes(RulesFile), _rules))
+                    else if (!HasExpectedRules())
                     {
                         // File có tên này mà nội dung khác: bị sửa tay hay hỏng. Chỉ trường hợp này mới ghi đè.
                         File.Replace(temporary, RulesFile, null);
                     }
                 }
-                catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException)
-                    && File.Exists(RulesFile) && SameBytes(File.ReadAllBytes(RulesFile), _rules))
+                catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && HasExpectedRules())
                 {
                     // Cửa sổ Revit kia vừa tạo đúng file này.
                 }
@@ -114,6 +114,31 @@ namespace AIchatREVIT.Agent
             }
 
             return hash.ToString("x16", System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>
+        /// File quy tắc đã có và đúng nội dung chưa. Giai đoạn 7 (CI Windows): nhiều cửa sổ Revit mở cùng lúc thì lần đọc có thể
+        /// gặp "file đang được dùng" ngay lúc cửa sổ khác đổi tên file tạm thành file này (hay trình diệt virus đang quét file
+        /// mới); trước đây lỗi đó làm hỏng cả lượt. Nay thử lại vài lần; vẫn không đọc được thì coi như chưa có, để bước ghi
+        /// (file tạm rồi đổi tên) xử lý.
+        /// </summary>
+        private bool HasExpectedRules()
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    return File.Exists(RulesFile) && SameBytes(File.ReadAllBytes(RulesFile), _rules);
+                }
+                catch (IOException) when (attempt < ClaudeCodeLimits.RulesFileReadAttempts)
+                {
+                    Thread.Sleep(ClaudeCodeLimits.RulesFileReadRetryDelay);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    return false;
+                }
+            }
         }
 
         private static void TryDelete(string path)
