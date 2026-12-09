@@ -1,10 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Các lệnh Revit API (giai đoạn 3). Chỉ tham chiếu RevitAPI (không RevitAPIUI, không WPF).
-    Nền build và gói Revit API chọn theo RevitVersion trong build/Revit.props.
+    Lớp Revit API mỏng của 13 lệnh (giai đoạn 3): đọc mô hình, mở Transaction, tạo phần tử. Logic lệnh (kiểm tham số,
+    tính hình học, dựng kết quả) nằm ở AIchatREVIT.Tools.Core, test được không cần Revit.
+    Chỉ tham chiếu RevitAPI (không RevitAPIUI, không WPF). Nền build và gói Revit API chọn theo RevitVersion trong
+    build/Revit.props.
   -->
   <PropertyGroup>
     <RootNamespace>AIchatREVIT.Tools</RootNamespace>
     <AssemblyName>AIchatREVIT.Tools</AssemblyName>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AIchatREVIT.Tools.Core\AIchatREVIT.Tools.Core.csproj" />
+  </ItemGroup>
 </Project>

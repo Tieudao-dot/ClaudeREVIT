@@ -1,0 +1,481 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading;
+using AIchatREVIT.Tools.Core;
+
+namespace AIchatREVIT.Tests.Tools
+{
+    /// <summary>
+    /// Bộ đổi đơn vị giả với hệ số lạ (1 mm = 0,004 đơn vị nội bộ…): số nào không đi qua bộ đổi thì test thấy ngay vì sai
+    /// hẳn. Hệ số thật (feet) chỉ Revit biết; mã không được tự viết.
+    /// </summary>
+    internal sealed class FakeUnits : IUnitConverter
+    {
+        public const double Length = 0.004;
+        public const double Angle = 0.02;
+        /// <summary>Như Revit: đơn vị diện tích nội bộ = (đơn vị dài nội bộ)², nên 1 m² = 10⁶ mm² × 0,004² = 16.</summary>
+        public const double Area = 16;
+
+        /// <summary>1 m³ = 10⁹ mm³ × 0,004³ = 64.</summary>
+        public const double Volume = 64;
+
+        public int Calls { get; private set; }
+
+        public double ToInternal(double value, Quantity quantity)
+        {
+            Calls++;
+            return value * Factor(quantity);
+        }
+
+        public double FromInternal(double value, Quantity quantity)
+        {
+            Calls++;
+            return value / Factor(quantity);
+        }
+
+        private static double Factor(Quantity quantity)
+        {
+            switch (quantity)
+            {
+                case Quantity.Length: return Length;
+                case Quantity.Angle: return Angle;
+                case Quantity.Area: return Area;
+                default: return Volume;
+            }
+        }
+    }
+
+    internal sealed class FakeParam
+    {
+        public FakeParam(ParameterKind kind, bool readOnly, object? value)
+        {
+            Kind = kind;
+            ReadOnly = readOnly;
+            Value = value;
+        }
+
+        public ParameterKind Kind { get; }
+
+        public bool ReadOnly { get; }
+
+        public object? Value { get; set; }
+
+        public FakeParam Clone() => new FakeParam(Kind, ReadOnly, Value);
+
+        public string? Display() => Value == null ? null : Convert.ToString(Value, CultureInfo.InvariantCulture);
+    }
+
+    internal sealed class FakeElement
+    {
+        public long Id { get; set; }
+
+        public string Category { get; set; } = string.Empty;
+
+        public string Name { get; set; } = string.Empty;
+
+        public long? LevelId { get; set; }
+
+        public long? HostId { get; set; }
+
+        public XY Start { get; set; }
+
+        public XY End { get; set; }
+
+        public double Value { get; set; }
+
+        public List<XY> Boundary { get; set; } = new List<XY>();
+
+        public Dictionary<string, FakeParam> Params { get; set; } = new Dictionary<string, FakeParam>(StringComparer.Ordinal);
+
+        public FakeElement Clone()
+        {
+            var copy = (FakeElement)MemberwiseClone();
+            copy.Boundary = new List<XY>(Boundary);
+            copy.Params = Params.ToDictionary(p => p.Key, p => p.Value.Clone(), StringComparer.Ordinal);
+            return copy;
+        }
+    }
+
+    /// <summary>
+    /// Revit giả trong bộ nhớ: đủ để chạy 13 lệnh, đếm Transaction, giả rollback, giả lỗi giữa chừng, và kiểm mọi lời gọi
+    /// "Revit API" diễn ra trên đúng một luồng (luồng chính giả).
+    /// </summary>
+    internal sealed class FakeRevit : IRevitBackend, IRevitWriter
+    {
+        private readonly List<FakeElement> _elements = new List<FakeElement>();
+        private long _nextId = 100000;
+        private int _writeOps;
+        private bool _inTransaction;
+
+        public FakeRevit()
+        {
+            Levels.Add(new LevelInfo(1, "Level 1", 0));
+            Levels.Add(new LevelInfo(2, "Level 2", Units.ToInternal(4000, Quantity.Length)));
+            Types.Add(new TypeInfo(1001, TypeKind.Wall, "Basic Wall", "Generic - 200mm", "Walls") { Thickness = Mm(200) });
+            Types.Add(new TypeInfo(1002, TypeKind.Wall, "Basic Wall", "Exterior - Brick", "Walls") { Thickness = Mm(300) });
+            Types.Add(new TypeInfo(1003, TypeKind.Wall, "Curtain Wall", "Generic - 200mm", "Walls"));
+            Types.Add(new TypeInfo(2001, TypeKind.Floor, "Floor", "Generic 150mm", "Floors") { Thickness = Mm(150) });
+            Types.Add(new TypeInfo(3001, TypeKind.Column, "M_Concrete-Rectangular-Column", "300 x 450mm", "Structural Columns") { IsStructural = true, Placement = PlacementKind.TwoLevels });
+            Types.Add(new TypeInfo(3002, TypeKind.Column, "M_Rectangular Column", "457 x 457mm", "Columns") { Placement = PlacementKind.TwoLevels });
+            Types.Add(new TypeInfo(4001, TypeKind.Door, "M_Single-Flush", "0915 x 2134mm", "Doors") { Placement = PlacementKind.Hosted });
+            Types.Add(new TypeInfo(5001, TypeKind.Window, "M_Fixed", "0915 x 1220mm", "Windows") { Placement = PlacementKind.Hosted });
+            Types.Add(new TypeInfo(6001, TypeKind.Family, "M_Table", "1525 x 762mm", "Furniture") { Placement = PlacementKind.OneLevel });
+            Types.Add(new TypeInfo(6002, TypeKind.Family, "M_Wall Lamp", "Standard", "Lighting Fixtures") { Placement = PlacementKind.Hosted });
+            DefaultTypes[TypeKind.Wall] = 1001;
+            DefaultTypes[TypeKind.Floor] = 2001;
+        }
+
+        public FakeUnits FakeUnits { get; } = new FakeUnits();
+
+        public IUnitConverter Units => FakeUnits;
+
+        public List<LevelInfo> Levels { get; } = new List<LevelInfo>();
+
+        public List<string> GridNames { get; } = new List<string>();
+
+        public List<TypeInfo> Types { get; } = new List<TypeInfo>();
+
+        public Dictionary<TypeKind, long> DefaultTypes { get; } = new Dictionary<TypeKind, long>();
+
+        public List<long> Selection { get; } = new List<long>();
+
+        public IReadOnlyList<FakeElement> Elements => _elements;
+
+        /// <summary>Lý do không làm được (NoDocument…); null = tài liệu bình thường.</summary>
+        public string? Problem { get; set; }
+
+        public bool ProblemOnlyForWrite { get; set; }
+
+        /// <summary>Tên các Transaction đã commit.</summary>
+        public List<string> Committed { get; } = new List<string>();
+
+        public List<string> RolledBack { get; } = new List<string>();
+
+        /// <summary>Thao tác ghi thứ mấy (đếm từ 1, trong một Transaction) thì ném lỗi Revit giả.</summary>
+        public int? FailAtWrite { get; set; }
+
+        public bool FailWithUnexpected { get; set; }
+
+        public List<string> WarningsToReport { get; } = new List<string>();
+
+        /// <summary>Luồng chính giả: mọi lời gọi phải ở luồng này (null = không kiểm).</summary>
+        public Thread? MainThread { get; set; }
+
+        public List<string> WrongThreadCalls { get; } = new List<string>();
+
+        public int Reads { get; private set; }
+
+        public double Mm(double mm) => Units.ToInternal(mm, Quantity.Length);
+
+        public string? DocumentProblem(bool forWrite)
+        {
+            Touch("DocumentProblem");
+            return ProblemOnlyForWrite && !forWrite ? null : Problem;
+        }
+
+        public ModelInfo GetModelInfo()
+        {
+            Touch("GetModelInfo");
+            var info = new ModelInfo { Title = "Project1", RevitVersion = "2025", ActiveViewName = "Level 1", ActiveViewType = "FloorPlan", ActiveViewLevel = "Level 1" };
+            info.Counts["walls"] = _elements.Count(e => e.Category == "Walls");
+            info.Counts["levels"] = Levels.Count;
+            return info;
+        }
+
+        public IReadOnlyList<LevelInfo> GetLevels()
+        {
+            Touch("GetLevels");
+            return Levels.ToList();
+        }
+
+        public IReadOnlyList<string> GetGridNames()
+        {
+            Touch("GetGridNames");
+            return GridNames.ToList();
+        }
+
+        public IReadOnlyList<TypeInfo> GetTypes(TypeKind kind)
+        {
+            Touch("GetTypes");
+            return Types.Where(t => t.Kind == kind).ToList();
+        }
+
+        public long? GetDefaultTypeId(TypeKind kind)
+        {
+            Touch("GetDefaultTypeId");
+            return DefaultTypes.TryGetValue(kind, out long id) ? id : (long?)null;
+        }
+
+        public IReadOnlyList<ElementInfo> GetSelection(int limit, out int total)
+        {
+            Touch("GetSelection");
+            total = Selection.Count;
+            return Selection.Take(limit).Select(id => Describe(Find(id)!)).ToList();
+        }
+
+        public IReadOnlyList<ElementInfo?> DescribeElements(IReadOnlyList<long> ids)
+        {
+            Touch("DescribeElements");
+            return ids.Select(id => Find(id) is FakeElement e ? Describe(e) : null).ToList();
+        }
+
+        public ParameterInfo DescribeParameter(long elementId, string parameterName)
+        {
+            Touch("DescribeParameter");
+            FakeElement element = Find(elementId) ?? throw new ToolException("Element " + elementId + " does not exist in the model.");
+            if (!element.Params.TryGetValue(parameterName, out FakeParam? param))
+            {
+                throw new ToolException(ToolErrors.NotFound("editable instance parameter", parameterName, element.Params.Keys));
+            }
+
+            return new ParameterInfo(parameterName, param.Kind, param.ReadOnly, param.Display());
+        }
+
+        public WriteOutcome<T> RunWrite<T>(string toolName, Func<IRevitWriter, T> work)
+        {
+            Touch("RunWrite");
+            if (_inTransaction)
+            {
+                throw new InvalidOperationException("Transaction lồng nhau");
+            }
+
+            string name = ToolNames.TransactionName(toolName);
+            List<FakeElement> snapshot = _elements.Select(e => e.Clone()).ToList();
+            List<LevelInfo> levels = Levels.ToList();
+            List<string> grids = GridNames.ToList();
+            long nextId = _nextId;
+            _inTransaction = true;
+            _writeOps = 0;
+            try
+            {
+                T value = work(this);
+                Committed.Add(name);
+                return new WriteOutcome<T>(value, WarningsToReport.ToList());
+            }
+            catch (Exception ex)
+            {
+                _elements.Clear();
+                _elements.AddRange(snapshot);
+                Levels.Clear();
+                Levels.AddRange(levels);
+                GridNames.Clear();
+                GridNames.AddRange(grids);
+                _nextId = nextId;
+                RolledBack.Add(name);
+                if (ex is ToolException)
+                {
+                    throw;
+                }
+
+                throw new ToolException(ToolErrors.Unexpected(toolName, ex), ex);
+            }
+            finally
+            {
+                _inTransaction = false;
+            }
+        }
+
+        public CreatedLevel CreateLevel(double elevation, string? name, bool createPlanView)
+        {
+            WriteOp();
+            long id = _nextId++;
+            string actual = name ?? "Level " + (Levels.Count + 1).ToString(CultureInfo.InvariantCulture);
+            Levels.Add(new LevelInfo(id, actual, elevation));
+            Add(new FakeElement { Id = id, Category = "Levels", Name = actual, Value = elevation });
+            return new CreatedLevel { Id = id, Name = actual, Elevation = elevation, PlanViewName = createPlanView ? actual : null };
+        }
+
+        public CreatedGrid CreateGrid(XY start, XY end, string? name)
+        {
+            WriteOp();
+            long id = _nextId++;
+            string actual = name ?? "G" + (GridNames.Count + 1).ToString(CultureInfo.InvariantCulture);
+            GridNames.Add(actual);
+            Add(new FakeElement { Id = id, Category = "Grids", Name = actual, Start = start, End = end });
+            return new CreatedGrid { Id = id, Name = actual, Length = start.DistanceTo(end) };
+        }
+
+        public CreatedWall CreateWall(WallRequest request)
+        {
+            WriteOp();
+            LevelInfo level = Level(request.LevelId);
+            TypeInfo type = Type(request.TypeId, TypeKind.Wall);
+            double height = request.TopLevelId.HasValue ? Level(request.TopLevelId.Value).Elevation - (level.Elevation + request.BaseOffset) : request.Height;
+            var wall = new FakeElement
+            {
+                Id = _nextId++,
+                Category = "Walls",
+                Name = type.FullName,
+                LevelId = level.Id,
+                Start = request.Start,
+                End = request.End,
+                Value = height,
+            };
+            wall.Params["Comments"] = new FakeParam(ParameterKind.Text, false, null);
+            wall.Params["Unconnected Height"] = new FakeParam(ParameterKind.Length, request.TopLevelId.HasValue, height);
+            wall.Params["Area"] = new FakeParam(ParameterKind.Area, true, 0.0);
+            wall.Params["Room Bounding"] = new FakeParam(ParameterKind.YesNo, false, 1L);
+            wall.Params["Structural"] = new FakeParam(ParameterKind.YesNo, false, request.Structural ? 1L : 0L);
+            wall.Params["Base Offset"] = new FakeParam(ParameterKind.Length, false, request.BaseOffset);
+            Add(wall);
+            return new CreatedWall { Id = wall.Id, Length = request.Start.DistanceTo(request.End), Height = height, Thickness = type.Thickness };
+        }
+
+        public CreatedFloor CreateFloor(FloorRequest request)
+        {
+            WriteOp();
+            Type(request.TypeId, TypeKind.Floor);
+            var floor = new FakeElement { Id = _nextId++, Category = "Floors", Name = "Floor", LevelId = Level(request.LevelId).Id, Boundary = request.Boundary.ToList(), Value = request.Offset };
+            Add(floor);
+            double area = Math.Abs(PlanGeometry.SignedArea(request.Boundary));
+            return new CreatedFloor { Id = floor.Id, Area = area, Thickness = Mm(150) };
+        }
+
+        public CreatedInstance PlaceColumn(ColumnRequest request)
+        {
+            WriteOp();
+            TypeInfo type = Type(request.TypeId, TypeKind.Column);
+            double height = Level(request.TopLevelId).Elevation + request.TopOffset - (Level(request.BaseLevelId).Elevation + request.BaseOffset);
+            var column = new FakeElement { Id = _nextId++, Category = type.Category, Name = type.FullName, LevelId = request.BaseLevelId, Start = request.Point, Value = height };
+            column.Params["Rotation"] = new FakeParam(ParameterKind.Angle, true, request.Rotation);
+            Add(column);
+            return new CreatedInstance { Id = column.Id, Location = request.Point, Height = height };
+        }
+
+        public CreatedInstance PlaceOpening(OpeningRequest request)
+        {
+            WriteOp();
+            FakeElement wall = Find(request.WallId) ?? throw new ToolException("Element " + request.WallId + " does not exist in the model.");
+            if (wall.Category != "Walls")
+            {
+                throw new ToolException("Element " + request.WallId + " is not a wall.");
+            }
+
+            double length = wall.Start.DistanceTo(wall.End);
+            if (request.OffsetAlongWall > length)
+            {
+                throw new ToolException("offset is beyond the end of the wall.");
+            }
+
+            TypeInfo type = Types.First(t => t.Id == request.TypeId);
+            double t = request.OffsetAlongWall / length;
+            var point = new XY(wall.Start.X + ((wall.End.X - wall.Start.X) * t), wall.Start.Y + ((wall.End.Y - wall.Start.Y) * t));
+            double sill = request.SillHeight ?? Mm(type.Kind == TypeKind.Window ? 900 : 0);
+            var opening = new FakeElement { Id = _nextId++, Category = type.Category, Name = type.FullName, LevelId = wall.LevelId, HostId = wall.Id, Start = point, Value = sill };
+            Add(opening);
+            return new CreatedInstance { Id = opening.Id, Location = point, SillHeight = sill, HostName = "wall " + wall.Id };
+        }
+
+        public CreatedInstance PlaceInstance(InstanceRequest request)
+        {
+            WriteOp();
+            TypeInfo type = Type(request.TypeId, TypeKind.Family);
+            var instance = new FakeElement { Id = _nextId++, Category = type.Category, Name = type.FullName, LevelId = request.LevelId, Start = request.Point, Value = request.Offset };
+            instance.Params["Rotation"] = new FakeParam(ParameterKind.Angle, true, request.Rotation);
+            Add(instance);
+            return new CreatedInstance { Id = instance.Id, Location = request.Point };
+        }
+
+        public string SetParameter(long elementId, string parameterName, ParameterSetting value)
+        {
+            WriteOp();
+            FakeParam param = Find(elementId)!.Params[parameterName];
+            if (param.ReadOnly)
+            {
+                throw new ToolException("read-only");
+            }
+
+            param.Value = value.Number ?? (object?)value.Integer ?? value.Text;
+            return param.Display() ?? string.Empty;
+        }
+
+        public int Delete(IReadOnlyList<long> ids)
+        {
+            WriteOp();
+            var doomed = new HashSet<long>(ids);
+            foreach (FakeElement element in _elements)
+            {
+                if (element.HostId.HasValue && doomed.Contains(element.HostId.Value))
+                {
+                    doomed.Add(element.Id);
+                }
+            }
+
+            int removed = _elements.RemoveAll(e => doomed.Contains(e.Id));
+            return removed;
+        }
+
+        public FakeElement AddWall(XY startMm, XY endMm)
+        {
+            var wall = new FakeElement
+            {
+                Id = _nextId++,
+                Category = "Walls",
+                Name = "Basic Wall: Generic - 200mm",
+                LevelId = 1,
+                Start = new XY(Mm(startMm.X), Mm(startMm.Y)),
+                End = new XY(Mm(endMm.X), Mm(endMm.Y)),
+            };
+            wall.Params["Comments"] = new FakeParam(ParameterKind.Text, false, null);
+            wall.Params["Unconnected Height"] = new FakeParam(ParameterKind.Length, false, Mm(3000));
+            Add(wall);
+            return wall;
+        }
+
+        public FakeElement? Find(long id) => _elements.FirstOrDefault(e => e.Id == id);
+
+        private void Add(FakeElement element) => _elements.Add(element);
+
+        private ElementInfo Describe(FakeElement element) => new ElementInfo(element.Id, element.Category, element.Name)
+        {
+            LevelName = element.LevelId.HasValue ? Levels.FirstOrDefault(l => l.Id == element.LevelId.Value)?.Name : null,
+        };
+
+        private LevelInfo Level(long id) => Levels.FirstOrDefault(l => l.Id == id) ?? throw new InvalidOperationException("Không có tầng " + id);
+
+        private TypeInfo Type(long id, TypeKind kind)
+        {
+            TypeInfo type = Types.FirstOrDefault(t => t.Id == id) ?? throw new InvalidOperationException("Không có loại " + id);
+            if (type.Kind != kind)
+            {
+                throw new InvalidOperationException("Sai loại " + id);
+            }
+
+            return type;
+        }
+
+        private void WriteOp()
+        {
+            Touch("write");
+            if (!_inTransaction)
+            {
+                throw new InvalidOperationException("Ghi ngoài Transaction");
+            }
+
+            _writeOps++;
+            if (FailAtWrite.HasValue && _writeOps == FailAtWrite.Value)
+            {
+                if (FailWithUnexpected)
+                {
+                    throw new InvalidOperationException("Revit giả hỏng giữa chừng");
+                }
+
+                throw new ToolException("Revit giả từ chối phần tử thứ " + _writeOps + ".");
+            }
+        }
+
+        private void Touch(string call)
+        {
+            Reads++;
+            if (MainThread != null && Thread.CurrentThread != MainThread)
+            {
+                lock (WrongThreadCalls)
+                {
+                    WrongThreadCalls.Add(call);
+                }
+            }
+        }
+    }
+}

@@ -63,7 +63,29 @@ namespace AIchatREVIT.Tests
             Assert.NotEqual("true", Property(csproj, "UseRevitApiUI"));
             Assert.NotEqual("true", Property(csproj, "UseWPF"));
             Assert.NotEqual("true", Property(csproj, "UseWindowsForms"));
-            Assert.Empty(csproj.Descendants("ProjectReference"));
+
+            // Giai đoạn 3: lớp Revit API mỏng chỉ dựa vào lõi lệnh (không Revit), không dính khung chat hay Claude Code.
+            Assert.Equal(new[] { "AIchatREVIT.Tools.Core" }, ProjectReferences("AIchatREVIT.Tools"));
+        }
+
+        [Fact]
+        public void ToolsCoreProject_IsNetStandard_WithoutRevit()
+        {
+            // Lõi 13 lệnh: netstandard2.0, không Revit, không WPF, không thư viện ngoài; chỉ dựa vào Json và Mcp, không Agent.
+            XDocument csproj = LoadProject("AIchatREVIT.Tools.Core");
+            Assert.Equal("netstandard2.0", Property(csproj, "TargetFramework"));
+            Assert.Null(Property(csproj, "TargetFrameworks"));
+            Assert.NotEqual("true", Property(csproj, "UseWPF"));
+            Assert.NotEqual("true", Property(csproj, "UseRevitApiUI"));
+            Assert.Empty(csproj.Descendants("PackageReference"));
+            Assert.Empty(csproj.Descendants("Reference"));
+            Assert.Equal(new[] { "AIchatREVIT.Json", "AIchatREVIT.Mcp" }, ProjectReferences("AIchatREVIT.Tools.Core").OrderBy(r => r, StringComparer.Ordinal));
+
+            string directoryProps = File.ReadAllText(RepoLayout.PathOf("Directory.Build.props"));
+            Assert.DoesNotContain("AIchatREVIT.Tools.Core", directoryProps);
+            string solution = File.ReadAllText(RepoLayout.PathOf("AIchatREVIT.sln"));
+            Assert.Contains(@"src\AIchatREVIT.Tools.Core\AIchatREVIT.Tools.Core.csproj", solution);
+            Assert.Contains("AIchatREVIT.Tools.Core", ProjectReferences("AIchatREVIT.Addin"));
         }
 
         [Fact]

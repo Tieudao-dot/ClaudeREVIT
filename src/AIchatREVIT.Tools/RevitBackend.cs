@@ -1,0 +1,360 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using AIchatREVIT.Tools.Core;
+using Autodesk.Revit.DB;
+
+namespace AIchatREVIT.Tools
+{
+    /// <summary>
+    /// <see cref="IRevitBackend"/> thật trên một tài liệu Revit. Add-in tạo mới mỗi lần Revit gọi ExternalEvent (trên luồng
+    /// chính), với tài liệu đang mở và cách đọc phần tử đang chọn (Selection thuộc RevitAPIUI nên add-in truyền vào).
+    /// </summary>
+    public sealed class RevitBackend : IRevitBackend
+    {
+        private readonly Document? _document;
+        private readonly Func<ICollection<ElementId>>? _selection;
+
+        public RevitBackend(Document? document, Func<ICollection<ElementId>>? selection)
+        {
+            _document = document;
+            _selection = selection;
+        }
+
+        public IUnitConverter Units => RevitUnitConverter.Instance;
+
+        private Document Doc => _document ?? throw new ToolException(ToolErrors.NoDocument);
+
+        public string? DocumentProblem(bool forWrite)
+        {
+            if (_document == null || !_document.IsValidObject)
+            {
+                return ToolErrors.NoDocument;
+            }
+
+            if (_document.IsFamilyDocument)
+            {
+                return ToolErrors.FamilyDocument;
+            }
+
+            if (forWrite && _document.IsReadOnly)
+            {
+                return ToolErrors.ReadOnlyDocument;
+            }
+
+            if (forWrite && _document.IsModifiable)
+            {
+                // Đã có Transaction khác đang mở: không lồng thêm.
+                return ToolErrors.NotModifiable;
+            }
+
+            return null;
+        }
+
+        public ModelInfo GetModelInfo()
+        {
+            Document doc = Doc;
+            var info = new ModelInfo
+            {
+                Title = doc.Title,
+                RevitVersion = doc.Application.VersionNumber,
+                IsWorkshared = doc.IsWorkshared,
+                IsReadOnly = doc.IsReadOnly,
+            };
+            View? view = doc.ActiveView;
+            if (view != null)
+            {
+                info.ActiveViewName = view.Name;
+                info.ActiveViewType = view.ViewType.ToString();
+                info.ActiveViewLevel = view.GenLevel?.Name;
+            }
+
+            info.Counts["walls"] = Count(doc, BuiltInCategory.OST_Walls);
+            info.Counts["floors"] = Count(doc, BuiltInCategory.OST_Floors);
+            info.Counts["columns"] = Count(doc, BuiltInCategory.OST_Columns) + Count(doc, BuiltInCategory.OST_StructuralColumns);
+            info.Counts["doors"] = Count(doc, BuiltInCategory.OST_Doors);
+            info.Counts["windows"] = Count(doc, BuiltInCategory.OST_Windows);
+            info.Counts["grids"] = new FilteredElementCollector(doc).OfClass(typeof(Grid)).GetElementCount();
+            info.Counts["levels"] = new FilteredElementCollector(doc).OfClass(typeof(Level)).GetElementCount();
+            return info;
+        }
+
+        public IReadOnlyList<LevelInfo> GetLevels() => new FilteredElementCollector(Doc)
+            .OfClass(typeof(Level))
+            .Cast<Level>()
+            .Select(l => new LevelInfo(RevitCompat.IdValue(l.Id), l.Name, l.Elevation))
+            .ToList();
+
+        public IReadOnlyList<string> GetGridNames() => new FilteredElementCollector(Doc)
+            .OfClass(typeof(Grid))
+            .Cast<Grid>()
+            .Select(g => g.Name)
+            .ToList();
+
+        public IReadOnlyList<TypeInfo> GetTypes(TypeKind kind)
+        {
+            Document doc = Doc;
+            switch (kind)
+            {
+                case TypeKind.Wall:
+                    return new FilteredElementCollector(doc).OfClass(typeof(WallType)).Cast<WallType>()
+                        .Select(t => new TypeInfo(RevitCompat.IdValue(t.Id), kind, t.FamilyName, t.Name, t.Category?.Name ?? "Walls") { Thickness = t.Width })
+                        .ToList();
+                case TypeKind.Floor:
+                    return new FilteredElementCollector(doc).OfClass(typeof(FloorType)).Cast<FloorType>()
+                        .Where(t => !t.IsFoundationSlab)
+                        .Select(t => new TypeInfo(RevitCompat.IdValue(t.Id), kind, t.FamilyName, t.Name, t.Category?.Name ?? "Floors")
+                        {
+                            Thickness = t.GetCompoundStructure()?.GetWidth(),
+                        })
+                        .ToList();
+                default:
+                    return new FilteredElementCollector(doc).OfClass(typeof(FamilySymbol)).Cast<FamilySymbol>()
+                        .Where(s => KindOf(s) == kind)
+                        .Select(s => new TypeInfo(RevitCompat.IdValue(s.Id), kind, s.FamilyName, s.Name, s.Category?.Name ?? string.Empty)
+                        {
+                            Placement = PlacementOf(s),
+                            IsStructural = RevitCompat.IsCategory(s.Category, BuiltInCategory.OST_StructuralColumns),
+                        })
+                        .ToList();
+            }
+        }
+
+        public long? GetDefaultTypeId(TypeKind kind)
+        {
+            ElementTypeGroup group;
+            switch (kind)
+            {
+                case TypeKind.Wall:
+                    group = ElementTypeGroup.WallType;
+                    break;
+                case TypeKind.Floor:
+                    group = ElementTypeGroup.FloorType;
+                    break;
+                default:
+                    return null;
+            }
+
+            ElementId id = Doc.GetDefaultElementTypeId(group);
+            return id == null || id == ElementId.InvalidElementId ? (long?)null : RevitCompat.IdValue(id);
+        }
+
+        public IReadOnlyList<ElementInfo> GetSelection(int limit, out int total)
+        {
+            Document doc = Doc;
+            ICollection<ElementId> ids = _selection?.Invoke() ?? new List<ElementId>();
+            total = ids.Count;
+            return ids.Take(limit).Select(id => doc.GetElement(id)).Where(e => e != null).Select(e => Describe(doc, e)).ToList();
+        }
+
+        public IReadOnlyList<ElementInfo?> DescribeElements(IReadOnlyList<long> ids)
+        {
+            Document doc = Doc;
+            return ids.Select(id =>
+            {
+                Element? element = doc.GetElement(RevitCompat.ToId(id));
+                return element == null ? null : Describe(doc, element);
+            }).ToList();
+        }
+
+        public ParameterInfo DescribeParameter(long elementId, string parameterName)
+        {
+            Document doc = Doc;
+            Element element = FindElement(doc, elementId);
+            Parameter? parameter = element.LookupParameter(parameterName);
+            if (parameter == null)
+            {
+                Element? type = doc.GetElement(element.GetTypeId());
+                if (type?.LookupParameter(parameterName) != null)
+                {
+                    throw new ToolException("\"" + parameterName + "\" is a type parameter of element " + Id(elementId) + " (type \"" + type.Name + "\"). "
+                        + "set_parameter only changes instance parameters, because a type change would affect every element of that type. Nothing was changed.");
+                }
+
+                List<string> names = element.Parameters.Cast<Parameter>()
+                    .Where(p => p.Definition != null && !p.IsReadOnly)
+                    .Select(p => p.Definition.Name)
+                    .Distinct(StringComparer.Ordinal)
+                    .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                throw new ToolException(ToolErrors.NotFound("editable instance parameter", parameterName, names) + " (element " + Id(elementId) + ") Nothing was changed.");
+            }
+
+            return new ParameterInfo(parameter.Definition.Name, KindOf(parameter), parameter.IsReadOnly, DisplayValue(parameter));
+        }
+
+        public WriteOutcome<T> RunWrite<T>(string toolName, Func<IRevitWriter, T> work)
+        {
+            Document doc = Doc;
+            var writer = new RevitWriter(doc);
+            return RevitTransactions.Run(doc, toolName, () => work(writer));
+        }
+
+        internal static Element FindElement(Document doc, long elementId)
+        {
+            Element? element = doc.GetElement(RevitCompat.ToId(elementId));
+            if (element == null)
+            {
+                throw new ToolException("Element " + Id(elementId) + " does not exist in the model. Check the id with get_selection. Nothing was changed.");
+            }
+
+            return element;
+        }
+
+        internal static string? DisplayValue(Parameter parameter)
+        {
+            if (!parameter.HasValue)
+            {
+                return null;
+            }
+
+            switch (parameter.StorageType)
+            {
+                case StorageType.String:
+                    return parameter.AsString();
+                case StorageType.ElementId:
+                    return parameter.AsValueString() ?? RevitCompat.IdValue(parameter.AsElementId()).ToString(CultureInfo.InvariantCulture);
+                default:
+                    return parameter.AsValueString();
+            }
+        }
+
+        internal static string Id(long id) => id.ToString(CultureInfo.InvariantCulture);
+
+        private static ParameterKind KindOf(Parameter parameter)
+        {
+            switch (parameter.StorageType)
+            {
+                case StorageType.Double:
+                    ForgeTypeId spec = parameter.Definition.GetDataType();
+                    if (SameSpec(spec, SpecTypeId.Length))
+                    {
+                        return ParameterKind.Length;
+                    }
+
+                    if (SameSpec(spec, SpecTypeId.Angle))
+                    {
+                        return ParameterKind.Angle;
+                    }
+
+                    if (SameSpec(spec, SpecTypeId.Area))
+                    {
+                        return ParameterKind.Area;
+                    }
+
+                    if (SameSpec(spec, SpecTypeId.Volume))
+                    {
+                        return ParameterKind.Volume;
+                    }
+
+                    return SameSpec(spec, SpecTypeId.Number) ? ParameterKind.Number : ParameterKind.OtherDouble;
+                case StorageType.Integer:
+                    return SameSpec(parameter.Definition.GetDataType(), SpecTypeId.Boolean.YesNo) ? ParameterKind.YesNo : ParameterKind.Integer;
+                case StorageType.String:
+                    return ParameterKind.Text;
+                case StorageType.ElementId:
+                    return ParameterKind.ElementId;
+                default:
+                    return ParameterKind.Unsupported;
+            }
+        }
+
+        /// <summary>So mã loại số đo, bỏ phần phiên bản ("…:length-2.0.0" và "…:length-1.0.0" là một).</summary>
+        private static bool SameSpec(ForgeTypeId? a, ForgeTypeId b)
+        {
+            if (a == null || string.IsNullOrEmpty(a.TypeId))
+            {
+                return false;
+            }
+
+            return string.Equals(Unversioned(a.TypeId), Unversioned(b.TypeId), StringComparison.Ordinal);
+        }
+
+        private static string Unversioned(string typeId)
+        {
+            int dash = typeId.LastIndexOf('-');
+            return dash > 0 ? typeId.Substring(0, dash) : typeId;
+        }
+
+        private static int Count(Document doc, BuiltInCategory category) =>
+            new FilteredElementCollector(doc).OfCategory(category).WhereElementIsNotElementType().GetElementCount();
+
+        private static TypeKind? KindOf(FamilySymbol symbol)
+        {
+            Category? category = symbol.Category;
+            if (category == null)
+            {
+                return null;
+            }
+
+            if (RevitCompat.IsCategory(category, BuiltInCategory.OST_Doors))
+            {
+                return TypeKind.Door;
+            }
+
+            if (RevitCompat.IsCategory(category, BuiltInCategory.OST_Windows))
+            {
+                return TypeKind.Window;
+            }
+
+            if (RevitCompat.IsCategory(category, BuiltInCategory.OST_Columns) || RevitCompat.IsCategory(category, BuiltInCategory.OST_StructuralColumns))
+            {
+                return TypeKind.Column;
+            }
+
+            if (category.CategoryType != CategoryType.Model)
+            {
+                return null; // ký hiệu, khung tên, nhãn…: không đặt bằng lệnh này
+            }
+
+            Family? family = symbol.Family;
+            return family == null || family.IsInPlace ? (TypeKind?)null : TypeKind.Family;
+        }
+
+        private static PlacementKind PlacementOf(FamilySymbol symbol)
+        {
+            switch (symbol.Family?.FamilyPlacementType)
+            {
+                case FamilyPlacementType.OneLevelBased:
+                    return PlacementKind.OneLevel;
+                case FamilyPlacementType.TwoLevelsBased:
+                    return PlacementKind.TwoLevels;
+                case FamilyPlacementType.OneLevelBasedHosted:
+                    return PlacementKind.Hosted;
+                case FamilyPlacementType.WorkPlaneBased:
+                    return PlacementKind.WorkPlane;
+                case FamilyPlacementType.ViewBased:
+                    return PlacementKind.ViewBased;
+                default:
+                    return PlacementKind.Other;
+            }
+        }
+
+        private static ElementInfo Describe(Document doc, Element element)
+        {
+            string name;
+            if (element is FamilyInstance instance && instance.Symbol != null)
+            {
+                name = instance.Symbol.FamilyName + ": " + instance.Symbol.Name;
+            }
+            else if (doc.GetElement(element.GetTypeId()) is ElementType type)
+            {
+                name = type.FamilyName + ": " + type.Name;
+                if (!string.IsNullOrEmpty(element.Name) && element.Name != type.Name)
+                {
+                    name = element.Name + " (" + name + ")";
+                }
+            }
+            else
+            {
+                name = element.Name;
+            }
+
+            return new ElementInfo(RevitCompat.IdValue(element.Id), element.Category?.Name ?? "(no category)", name)
+            {
+                LevelName = (doc.GetElement(element.LevelId) as Level)?.Name,
+            };
+        }
+    }
+}

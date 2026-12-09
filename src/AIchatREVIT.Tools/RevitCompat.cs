@@ -1,0 +1,25 @@
+using Autodesk.Revit.DB;
+
+namespace AIchatREVIT.Tools
+{
+    /// <summary>
+    /// CHỖ DUY NHẤT gom khác biệt Revit API giữa các đời (2024–2027) mà các lệnh dùng.
+    /// <list type="bullet">
+    /// <item><c>ElementId</c>: Revit 2024 có cả số 32 bit (<c>ElementId(int)</c>, <c>IntegerValue</c>) và 64 bit
+    /// (<c>ElementId(long)</c>, <c>Value</c>); Revit 2026 và 2027 bỏ hẳn bản 32 bit. Dùng bản 64 bit cho cả bốn đời
+    /// (kiểm trong RevitAPI.xml của gói Nice3point 2024.0.0, 2025.0.2, 2026.0.4, 2027.0.0, ngày 09/12/2026).</item>
+    /// <item>Các hàm tạo phần tử dùng ở đây (Level.Create, Grid.Create, Wall.Create, Floor.Create, NewFamilyInstance,
+    /// ViewPlan.Create, UnitUtils với ForgeTypeId) có cùng chữ ký ở cả bốn đời: không cần <c>#if</c>.</item>
+    /// </list>
+    /// Đời mới đổi API thì sửa ở đây, không rải <c>#if</c> khắp mã.
+    /// </summary>
+    internal static class RevitCompat
+    {
+        public static ElementId ToId(long value) => new ElementId(value);
+
+        public static long IdValue(ElementId id) => id.Value;
+
+        public static bool IsCategory(Category? category, BuiltInCategory builtIn) =>
+            category != null && category.Id.Value == (long)builtIn;
+    }
+}

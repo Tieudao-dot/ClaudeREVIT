@@ -1,0 +1,329 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AIchatREVIT.Tools.Core;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.Structure;
+
+namespace AIchatREVIT.Tools
+{
+    /// <summary>
+    /// Thao tác ghi bằng Revit API. Chỉ dùng bên trong <see cref="RevitTransactions.Run{T}"/> (Transaction đã mở), trên
+    /// luồng chính. Số đo vào là đơn vị nội bộ (lớp lệnh đã đổi qua <see cref="RevitUnitConverter"/>). Lỗi có lời giải
+    /// thích thì ném <see cref="ToolException"/>; Transaction rollback toàn bộ.
+    /// </summary>
+    internal sealed class RevitWriter : IRevitWriter
+    {
+        private readonly Document _doc;
+
+        public RevitWriter(Document document)
+        {
+            _doc = document;
+        }
+
+        private static IUnitConverter Units => RevitUnitConverter.Instance;
+
+        public CreatedLevel CreateLevel(double elevation, string? name, bool createPlanView)
+        {
+            Level level = Level.Create(_doc, elevation);
+            if (!string.IsNullOrEmpty(name))
+            {
+                level.Name = name!;
+            }
+
+            string? planName = null;
+            if (createPlanView)
+            {
+                ViewFamilyType? planType = new FilteredElementCollector(_doc).OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>()
+                    .FirstOrDefault(t => t.ViewFamily == ViewFamily.FloorPlan);
+                if (planType != null)
+                {
+                    planName = ViewPlan.Create(_doc, planType.Id, level.Id).Name;
+                }
+            }
+
+            return new CreatedLevel { Id = RevitCompat.IdValue(level.Id), Name = level.Name, Elevation = level.Elevation, PlanViewName = planName };
+        }
+
+        public CreatedGrid CreateGrid(XY start, XY end, string? name)
+        {
+            Line line = Line.CreateBound(new XYZ(start.X, start.Y, 0), new XYZ(end.X, end.Y, 0));
+            Grid grid = Grid.Create(_doc, line);
+            if (!string.IsNullOrEmpty(name))
+            {
+                grid.Name = name!;
+            }
+
+            return new CreatedGrid { Id = RevitCompat.IdValue(grid.Id), Name = grid.Name, Length = line.Length };
+        }
+
+        public CreatedWall CreateWall(WallRequest request)
+        {
+            Level level = GetLevel(request.LevelId);
+            Line line = Line.CreateBound(new XYZ(request.Start.X, request.Start.Y, level.Elevation), new XYZ(request.End.X, request.End.Y, level.Elevation));
+            Wall wall = Wall.Create(_doc, line, RevitCompat.ToId(request.TypeId), level.Id, request.Height, request.BaseOffset, false, request.Structural);
+            if (request.TopLevelId.HasValue)
+            {
+                SetId(wall, BuiltInParameter.WALL_HEIGHT_TYPE, RevitCompat.ToId(request.TopLevelId.Value), "Top Constraint");
+                SetDouble(wall, BuiltInParameter.WALL_TOP_OFFSET, 0, "Top Offset");
+            }
+
+            _doc.Regenerate();
+            double length = (wall.Location as LocationCurve)?.Curve?.Length ?? line.Length;
+            return new CreatedWall
+            {
+                Id = RevitCompat.IdValue(wall.Id),
+                Length = length,
+                Height = HeightOf(wall) ?? request.Height,
+                Thickness = wall.Width,
+            };
+        }
+
+        public CreatedFloor CreateFloor(FloorRequest request)
+        {
+            Level level = GetLevel(request.LevelId);
+            var loop = new CurveLoop();
+            IReadOnlyList<XY> points = request.Boundary;
+            for (int i = 0; i < points.Count; i++)
+            {
+                XY a = points[i];
+                XY b = points[(i + 1) % points.Count];
+                loop.Append(Line.CreateBound(new XYZ(a.X, a.Y, level.Elevation), new XYZ(b.X, b.Y, level.Elevation)));
+            }
+
+            Floor floor = Floor.Create(_doc, new List<CurveLoop> { loop }, RevitCompat.ToId(request.TypeId), level.Id);
+            if (request.Offset != 0)
+            {
+                SetDouble(floor, BuiltInParameter.FLOOR_HEIGHTABOVELEVEL_PARAM, request.Offset, "Height Offset From Level");
+            }
+
+            _doc.Regenerate();
+            Parameter? area = floor.get_Parameter(BuiltInParameter.HOST_AREA_COMPUTED);
+            return new CreatedFloor
+            {
+                Id = RevitCompat.IdValue(floor.Id),
+                Area = area != null && area.HasValue ? area.AsDouble() : (double?)null,
+                Thickness = (_doc.GetElement(floor.GetTypeId()) as FloorType)?.GetCompoundStructure()?.GetWidth(),
+            };
+        }
+
+        public CreatedInstance PlaceColumn(ColumnRequest request)
+        {
+            FamilySymbol symbol = GetSymbol(request.TypeId);
+            Level baseLevel = GetLevel(request.BaseLevelId);
+            Level topLevel = GetLevel(request.TopLevelId);
+            StructuralType structural = RevitCompat.IsCategory(symbol.Category, BuiltInCategory.OST_StructuralColumns) ? StructuralType.Column : StructuralType.NonStructural;
+            var point = new XYZ(request.Point.X, request.Point.Y, baseLevel.Elevation);
+            FamilyInstance column = _doc.Create.NewFamilyInstance(point, symbol, baseLevel, structural);
+
+            // Thứ tự đặt tham số để chiều cao không lúc nào âm / bằng 0 giữa chừng (Revit báo lỗi).
+            if (request.TopLevelId == request.BaseLevelId)
+            {
+                SetDouble(column, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM, request.TopOffset, "Top Offset");
+                SetId(column, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM, topLevel.Id, "Top Level");
+            }
+            else
+            {
+                SetId(column, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM, topLevel.Id, "Top Level");
+                SetDouble(column, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM, request.TopOffset, "Top Offset");
+            }
+
+            SetDouble(column, BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM, request.BaseOffset, "Base Offset");
+            Rotate(column, point, request.Rotation);
+            _doc.Regenerate();
+
+            double? height = null;
+            Parameter? top = column.get_Parameter(BuiltInParameter.FAMILY_TOP_LEVEL_PARAM);
+            Parameter? topOffset = column.get_Parameter(BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM);
+            Parameter? baseOffset = column.get_Parameter(BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM);
+            if (top != null && topOffset != null && baseOffset != null && _doc.GetElement(top.AsElementId()) is Level actualTop)
+            {
+                height = actualTop.Elevation + topOffset.AsDouble() - (baseLevel.Elevation + baseOffset.AsDouble());
+            }
+
+            return new CreatedInstance { Id = RevitCompat.IdValue(column.Id), Location = LocationOf(column, request.Point), Height = height };
+        }
+
+        public CreatedInstance PlaceOpening(OpeningRequest request)
+        {
+            Element element = RevitBackend.FindElement(_doc, request.WallId);
+            if (!(element is Wall wall))
+            {
+                throw new ToolException("Element " + RevitBackend.Id(request.WallId) + " is a " + (element.Category?.Name ?? "element")
+                    + ", not a wall. Doors and windows need a host wall id. Nothing was changed.");
+            }
+
+            Curve? curve = (wall.Location as LocationCurve)?.Curve;
+            if (curve == null)
+            {
+                throw new ToolException("Wall " + RevitBackend.Id(request.WallId) + " has no location line (for example a wall made from a face). Nothing was changed.");
+            }
+
+            double length = curve.Length;
+            if (request.OffsetAlongWall > length)
+            {
+                throw new ToolException("offset_mm " + Mm(request.OffsetAlongWall) + " is beyond the end of wall " + RevitBackend.Id(request.WallId)
+                    + ", which is " + Mm(length) + " mm long. Nothing was changed.");
+            }
+
+            FamilySymbol symbol = GetSymbol(request.TypeId);
+            Level level = GetLevel(RevitCompat.IdValue(wall.LevelId));
+            XYZ point = curve.Evaluate(request.OffsetAlongWall / length, true);
+            FamilyInstance opening = _doc.Create.NewFamilyInstance(point, symbol, wall, level, StructuralType.NonStructural);
+            if (request.SillHeight.HasValue)
+            {
+                SetDouble(opening, BuiltInParameter.INSTANCE_SILL_HEIGHT_PARAM, request.SillHeight.Value, "Sill Height");
+            }
+
+            _doc.Regenerate();
+            Parameter? sill = opening.get_Parameter(BuiltInParameter.INSTANCE_SILL_HEIGHT_PARAM);
+            return new CreatedInstance
+            {
+                Id = RevitCompat.IdValue(opening.Id),
+                Location = LocationOf(opening, new XY(point.X, point.Y)),
+                SillHeight = sill != null && sill.HasValue ? sill.AsDouble() : (double?)null,
+                HostName = "wall " + RevitBackend.Id(request.WallId),
+            };
+        }
+
+        public CreatedInstance PlaceInstance(InstanceRequest request)
+        {
+            FamilySymbol symbol = GetSymbol(request.TypeId);
+            Level level = GetLevel(request.LevelId);
+            var point = new XYZ(request.Point.X, request.Point.Y, level.Elevation);
+            FamilyInstance instance = _doc.Create.NewFamilyInstance(point, symbol, level, StructuralType.NonStructural);
+            if (request.Offset != 0)
+            {
+                Parameter? offset = Writable(instance, BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM) ?? Writable(instance, BuiltInParameter.INSTANCE_ELEVATION_PARAM);
+                if (offset == null || !offset.Set(request.Offset))
+                {
+                    throw new ToolException("Family type \"" + symbol.FamilyName + ": " + symbol.Name + "\" has no editable offset from its level. "
+                        + "Place it without offset_mm. Nothing was changed.");
+                }
+            }
+
+            Rotate(instance, point, request.Rotation);
+            _doc.Regenerate();
+            return new CreatedInstance { Id = RevitCompat.IdValue(instance.Id), Location = LocationOf(instance, request.Point) };
+        }
+
+        public string SetParameter(long elementId, string parameterName, ParameterSetting value)
+        {
+            Element element = RevitBackend.FindElement(_doc, elementId);
+            Parameter? parameter = element.LookupParameter(parameterName);
+            if (parameter == null || parameter.IsReadOnly)
+            {
+                throw new ToolException("Parameter \"" + parameterName + "\" of element " + RevitBackend.Id(elementId) + " cannot be changed. Nothing was changed.");
+            }
+
+            bool ok;
+            switch (value.Kind)
+            {
+                case ParameterKind.Length:
+                case ParameterKind.Angle:
+                case ParameterKind.Area:
+                case ParameterKind.Volume:
+                case ParameterKind.Number:
+                    ok = parameter.Set(value.Number ?? 0);
+                    break;
+                case ParameterKind.OtherDouble:
+                    ok = parameter.SetValueString(value.Text ?? string.Empty);
+                    break;
+                case ParameterKind.YesNo:
+                case ParameterKind.Integer:
+                    long number = value.Integer ?? 0;
+                    if (number < int.MinValue || number > int.MaxValue)
+                    {
+                        throw new ToolException("The value for \"" + parameterName + "\" is out of range. Nothing was changed.");
+                    }
+
+                    ok = parameter.Set((int)number);
+                    break;
+                case ParameterKind.ElementId:
+                    ok = parameter.Set(RevitCompat.ToId(value.Integer ?? 0));
+                    break;
+                case ParameterKind.Text:
+                    ok = parameter.Set(value.Text ?? string.Empty);
+                    break;
+                default:
+                    ok = false;
+                    break;
+            }
+
+            if (!ok)
+            {
+                throw new ToolException("Revit refused the new value for \"" + parameterName + "\" of element " + RevitBackend.Id(elementId)
+                    + " (it may be outside the allowed range). The whole command was rolled back; nothing was changed.");
+            }
+
+            return RevitBackend.DisplayValue(parameter) ?? string.Empty;
+        }
+
+        public int Delete(IReadOnlyList<long> ids)
+        {
+            ICollection<ElementId> deleted = _doc.Delete(ids.Select(RevitCompat.ToId).ToList());
+            return deleted?.Count ?? 0;
+        }
+
+        private Level GetLevel(long id) => _doc.GetElement(RevitCompat.ToId(id)) as Level
+            ?? throw new ToolException("Level " + RevitBackend.Id(id) + " no longer exists. Call list_levels. Nothing was changed.");
+
+        private FamilySymbol GetSymbol(long id)
+        {
+            FamilySymbol symbol = _doc.GetElement(RevitCompat.ToId(id)) as FamilySymbol
+                ?? throw new ToolException("Family type " + RevitBackend.Id(id) + " no longer exists. Call list_types. Nothing was changed.");
+            if (!symbol.IsActive)
+            {
+                symbol.Activate();
+                _doc.Regenerate();
+            }
+
+            return symbol;
+        }
+
+        private static Parameter? Writable(Element element, BuiltInParameter id)
+        {
+            Parameter? parameter = element.get_Parameter(id);
+            return parameter != null && !parameter.IsReadOnly ? parameter : null;
+        }
+
+        private static void SetDouble(Element element, BuiltInParameter id, double value, string label)
+        {
+            Parameter? parameter = Writable(element, id);
+            if (parameter == null || !parameter.Set(value))
+            {
+                throw new ToolException("Revit did not accept \"" + label + "\" for the new " + (element.Category?.Name ?? "element")
+                    + ". The whole command was rolled back; nothing was changed.");
+            }
+        }
+
+        private static void SetId(Element element, BuiltInParameter id, ElementId value, string label)
+        {
+            Parameter? parameter = Writable(element, id);
+            if (parameter == null || !parameter.Set(value))
+            {
+                throw new ToolException("Revit did not accept \"" + label + "\" for the new " + (element.Category?.Name ?? "element")
+                    + ". The whole command was rolled back; nothing was changed.");
+            }
+        }
+
+        private void Rotate(Element element, XYZ point, double angle)
+        {
+            if (angle != 0)
+            {
+                ElementTransformUtils.RotateElement(_doc, element.Id, Line.CreateBound(point, point + XYZ.BasisZ), angle);
+            }
+        }
+
+        private static double? HeightOf(Element element)
+        {
+            BoundingBoxXYZ? box = element.get_BoundingBox(null);
+            return box == null ? (double?)null : box.Max.Z - box.Min.Z;
+        }
+
+        private static XY LocationOf(Element element, XY fallback) =>
+            element.Location is LocationPoint location ? new XY(location.Point.X, location.Point.Y) : fallback;
+
+        private static string Mm(double internalValue) => ToolContext.Text(Units.ToMm(internalValue));
+    }
+}

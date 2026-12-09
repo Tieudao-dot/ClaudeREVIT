@@ -1,0 +1,428 @@
+using System;
+using System.Collections.Generic;
+
+namespace AIchatREVIT.Tools.Core
+{
+    /// <summary>
+    /// Mọi thứ lệnh cần từ Revit. Bản thật: <c>AIchatREVIT.Tools.RevitBackend</c> (Revit API); test: bản giả trong bộ nhớ.
+    /// Mọi phương thức chỉ được gọi trên luồng chính của Revit (bên trong <see cref="MainThreadDispatcher{TContext}"/>).
+    /// Số đo vào / ra ở đây là đơn vị nội bộ của Revit; lớp lệnh đổi qua <see cref="Units"/>.
+    /// Lỗi có lời giải thích cho Claude thì ném <see cref="ToolException"/>.
+    /// </summary>
+    public interface IRevitBackend
+    {
+        IUnitConverter Units { get; }
+
+        /// <summary>Lý do không làm được (không có dự án, family editor, chỉ đọc…), hoặc null nếu được.</summary>
+        string? DocumentProblem(bool forWrite);
+
+        ModelInfo GetModelInfo();
+
+        IReadOnlyList<LevelInfo> GetLevels();
+
+        IReadOnlyList<string> GetGridNames();
+
+        IReadOnlyList<TypeInfo> GetTypes(TypeKind kind);
+
+        /// <summary>Loại mặc định của dự án (tường, sàn), hoặc null.</summary>
+        long? GetDefaultTypeId(TypeKind kind);
+
+        IReadOnlyList<ElementInfo> GetSelection(int limit, out int total);
+
+        /// <summary>Mô tả các phần tử theo id; phần tử không có trong mô hình thì trả null ở vị trí đó.</summary>
+        IReadOnlyList<ElementInfo?> DescribeElements(IReadOnlyList<long> ids);
+
+        /// <summary>Tham số kiểu instance của phần tử. Không có phần tử / tham số thì ném <see cref="ToolException"/> kèm gợi ý.</summary>
+        ParameterInfo DescribeParameter(long elementId, string parameterName);
+
+        /// <summary>
+        /// CHỖ DUY NHẤT mở Transaction: mở đúng một Transaction tên <see cref="ToolNames.TransactionName"/>(toolName), chạy
+        /// <paramref name="work"/>, commit; lỗi giữa chừng thì rollback toàn bộ rồi ném <see cref="ToolException"/>. Cảnh báo
+        /// của Revit được gom (không hiện hộp thoại) và trả về trong kết quả.
+        /// </summary>
+        WriteOutcome<T> RunWrite<T>(string toolName, Func<IRevitWriter, T> work);
+    }
+
+    /// <summary>Các thao tác ghi; chỉ dùng được bên trong <see cref="IRevitBackend.RunWrite{T}"/>.</summary>
+    public interface IRevitWriter
+    {
+        CreatedLevel CreateLevel(double elevation, string? name, bool createPlanView);
+
+        CreatedGrid CreateGrid(XY start, XY end, string? name);
+
+        CreatedWall CreateWall(WallRequest request);
+
+        CreatedFloor CreateFloor(FloorRequest request);
+
+        CreatedInstance PlaceColumn(ColumnRequest request);
+
+        CreatedInstance PlaceOpening(OpeningRequest request);
+
+        CreatedInstance PlaceInstance(InstanceRequest request);
+
+        /// <summary>Đặt giá trị; trả giá trị sau khi đặt, dạng chữ Revit hiển thị.</summary>
+        string SetParameter(long elementId, string parameterName, ParameterSetting value);
+
+        /// <summary>Xoá; trả tổng số phần tử Revit đã xoá (kể cả phần tử phụ thuộc như cửa trên tường).</summary>
+        int Delete(IReadOnlyList<long> ids);
+    }
+
+    /// <summary>Toạ độ mặt bằng (đơn vị tuỳ chỗ dùng: mm ở lớp lệnh, đơn vị nội bộ ở backend).</summary>
+    public struct XY : IEquatable<XY>
+    {
+        public XY(double x, double y)
+        {
+            X = x;
+            Y = y;
+        }
+
+        public double X { get; }
+
+        public double Y { get; }
+
+        public double DistanceTo(XY other)
+        {
+            double dx = other.X - X;
+            double dy = other.Y - Y;
+            return Math.Sqrt((dx * dx) + (dy * dy));
+        }
+
+        public bool Equals(XY other) => X.Equals(other.X) && Y.Equals(other.Y);
+
+        public override bool Equals(object? obj) => obj is XY other && Equals(other);
+
+        public override int GetHashCode() => (X.GetHashCode() * 397) ^ Y.GetHashCode();
+
+        public override string ToString() => "(" + X.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + ", "
+            + Y.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + ")";
+    }
+
+    public enum TypeKind
+    {
+        Wall,
+        Floor,
+        Column,
+        Door,
+        Window,
+
+        /// <summary>Mọi family nạp được (loadable family) khác cửa đi, cửa sổ, cột.</summary>
+        Family,
+    }
+
+    /// <summary>Cách đặt của family (theo <c>FamilyPlacementType</c> của Revit).</summary>
+    public enum PlacementKind
+    {
+        Other,
+        OneLevel,
+        TwoLevels,
+        Hosted,
+        WorkPlane,
+        ViewBased,
+    }
+
+    public sealed class ModelInfo
+    {
+        public string Title { get; set; } = string.Empty;
+
+        public string RevitVersion { get; set; } = string.Empty;
+
+        public bool IsWorkshared { get; set; }
+
+        public bool IsReadOnly { get; set; }
+
+        public string? ActiveViewName { get; set; }
+
+        public string? ActiveViewType { get; set; }
+
+        /// <summary>Tên tầng của mặt bằng đang mở (nếu có).</summary>
+        public string? ActiveViewLevel { get; set; }
+
+        /// <summary>Số phần tử theo nhóm (tường, sàn, cột, cửa đi, cửa sổ, trục, tầng), khoá tiếng Anh.</summary>
+        public IDictionary<string, int> Counts { get; } = new SortedDictionary<string, int>(StringComparer.Ordinal);
+    }
+
+    public sealed class LevelInfo
+    {
+        public LevelInfo(long id, string name, double elevation)
+        {
+            Id = id;
+            Name = name;
+            Elevation = elevation;
+        }
+
+        public long Id { get; }
+
+        public string Name { get; }
+
+        /// <summary>Cao độ, đơn vị nội bộ.</summary>
+        public double Elevation { get; }
+    }
+
+    public sealed class TypeInfo
+    {
+        public TypeInfo(long id, TypeKind kind, string familyName, string typeName, string category)
+        {
+            Id = id;
+            Kind = kind;
+            FamilyName = familyName;
+            TypeName = typeName;
+            Category = category;
+        }
+
+        public long Id { get; }
+
+        public TypeKind Kind { get; }
+
+        public string FamilyName { get; }
+
+        public string TypeName { get; }
+
+        public string Category { get; }
+
+        /// <summary>"Family: Type" — tên đầy đủ lệnh nhận.</summary>
+        public string FullName => FamilyName + ": " + TypeName;
+
+        /// <summary>Bề dày (tường, sàn), đơn vị nội bộ.</summary>
+        public double? Thickness { get; set; }
+
+        public PlacementKind Placement { get; set; } = PlacementKind.Other;
+
+        /// <summary>Loại cột kết cấu (đặt bằng StructuralType.Column) hay cột kiến trúc.</summary>
+        public bool IsStructural { get; set; }
+    }
+
+    public sealed class ElementInfo
+    {
+        public ElementInfo(long id, string category, string name)
+        {
+            Id = id;
+            Category = category;
+            Name = name;
+        }
+
+        public long Id { get; }
+
+        public string Category { get; }
+
+        /// <summary>Tên family / loại hoặc tên phần tử.</summary>
+        public string Name { get; }
+
+        public string? LevelName { get; set; }
+    }
+
+    public enum ParameterKind
+    {
+        Length,
+        Angle,
+        Area,
+        Volume,
+
+        /// <summary>Số thực không đơn vị.</summary>
+        Number,
+
+        /// <summary>Số thực có đơn vị khác (độ dốc, tiền…): chỉ nhận chữ, Revit tự đọc theo đơn vị hiển thị của dự án.</summary>
+        OtherDouble,
+        YesNo,
+        Integer,
+        Text,
+        ElementId,
+        Unsupported,
+    }
+
+    public sealed class ParameterInfo
+    {
+        public ParameterInfo(string name, ParameterKind kind, bool isReadOnly, string? currentValue)
+        {
+            Name = name;
+            Kind = kind;
+            IsReadOnly = isReadOnly;
+            CurrentValue = currentValue;
+        }
+
+        public string Name { get; }
+
+        public ParameterKind Kind { get; }
+
+        public bool IsReadOnly { get; }
+
+        public string? CurrentValue { get; }
+    }
+
+    /// <summary>Giá trị đã đổi sang đơn vị nội bộ, sẵn để đặt.</summary>
+    public sealed class ParameterSetting
+    {
+        private ParameterSetting(ParameterKind kind, double? number, long? integer, string? text)
+        {
+            Kind = kind;
+            Number = number;
+            Integer = integer;
+            Text = text;
+        }
+
+        public ParameterKind Kind { get; }
+
+        public double? Number { get; }
+
+        public long? Integer { get; }
+
+        public string? Text { get; }
+
+        public static ParameterSetting ForDouble(ParameterKind kind, double value) => new ParameterSetting(kind, value, null, null);
+
+        public static ParameterSetting ForInteger(ParameterKind kind, long value) => new ParameterSetting(kind, null, value, null);
+
+        public static ParameterSetting ForText(ParameterKind kind, string value) => new ParameterSetting(kind, null, null, value);
+    }
+
+    public sealed class WallRequest
+    {
+        public XY Start { get; set; }
+
+        public XY End { get; set; }
+
+        public long TypeId { get; set; }
+
+        public long LevelId { get; set; }
+
+        /// <summary>Tường lên tới tầng này (Top Constraint), hoặc null để dùng <see cref="Height"/>.</summary>
+        public long? TopLevelId { get; set; }
+
+        /// <summary>Chiều cao không nối tầng (Unconnected Height), đơn vị nội bộ; dùng khi <see cref="TopLevelId"/> null.</summary>
+        public double Height { get; set; }
+
+        public double BaseOffset { get; set; }
+
+        public bool Structural { get; set; }
+    }
+
+    public sealed class FloorRequest
+    {
+        /// <summary>Đa giác biên, ngược chiều kim đồng hồ, không lặp điểm đầu ở cuối.</summary>
+        public IReadOnlyList<XY> Boundary { get; set; } = new XY[0];
+
+        public long TypeId { get; set; }
+
+        public long LevelId { get; set; }
+
+        public double Offset { get; set; }
+    }
+
+    public sealed class ColumnRequest
+    {
+        public XY Point { get; set; }
+
+        /// <summary>Góc xoay quanh trục đứng, đơn vị nội bộ (radian).</summary>
+        public double Rotation { get; set; }
+
+        public long TypeId { get; set; }
+
+        public long BaseLevelId { get; set; }
+
+        public double BaseOffset { get; set; }
+
+        /// <summary>Tầng đỉnh cột (Top Level).</summary>
+        public long TopLevelId { get; set; }
+
+        /// <summary>Độ lệch đỉnh so với tầng đỉnh (Top Offset), đơn vị nội bộ.</summary>
+        public double TopOffset { get; set; }
+    }
+
+    public sealed class OpeningRequest
+    {
+        public long WallId { get; set; }
+
+        /// <summary>Khoảng cách từ đầu tường (điểm Start của đường định vị) tới tâm cửa, đơn vị nội bộ.</summary>
+        public double OffsetAlongWall { get; set; }
+
+        /// <summary>Cao độ bậu cửa (Sill Height), hoặc null để giữ mặc định của loại.</summary>
+        public double? SillHeight { get; set; }
+
+        public long TypeId { get; set; }
+    }
+
+    public sealed class InstanceRequest
+    {
+        public XY Point { get; set; }
+
+        public double Rotation { get; set; }
+
+        public long TypeId { get; set; }
+
+        public long LevelId { get; set; }
+
+        /// <summary>Độ lệch so với tầng, đơn vị nội bộ.</summary>
+        public double Offset { get; set; }
+    }
+
+    public sealed class CreatedLevel
+    {
+        public long Id { get; set; }
+
+        public string Name { get; set; } = string.Empty;
+
+        public double Elevation { get; set; }
+
+        public string? PlanViewName { get; set; }
+    }
+
+    public sealed class CreatedGrid
+    {
+        public long Id { get; set; }
+
+        public string Name { get; set; } = string.Empty;
+
+        public double Length { get; set; }
+    }
+
+    public sealed class CreatedWall
+    {
+        public long Id { get; set; }
+
+        public double Length { get; set; }
+
+        /// <summary>Chiều cao thực đã tạo (đơn vị nội bộ).</summary>
+        public double Height { get; set; }
+
+        public double? Thickness { get; set; }
+    }
+
+    public sealed class CreatedFloor
+    {
+        public long Id { get; set; }
+
+        /// <summary>Diện tích Revit tính (đơn vị nội bộ), nếu đọc được.</summary>
+        public double? Area { get; set; }
+
+        public double? Thickness { get; set; }
+    }
+
+    public sealed class CreatedInstance
+    {
+        public long Id { get; set; }
+
+        /// <summary>Vị trí thực (đơn vị nội bộ).</summary>
+        public XY Location { get; set; }
+
+        /// <summary>Chiều cao thực (cột), đơn vị nội bộ.</summary>
+        public double? Height { get; set; }
+
+        /// <summary>Cao độ bậu thực (cửa sổ, cửa đi), đơn vị nội bộ.</summary>
+        public double? SillHeight { get; set; }
+
+        public string? HostName { get; set; }
+    }
+
+    /// <summary>Kết quả một lần ghi kèm cảnh báo Revit đã gom.</summary>
+    public sealed class WriteOutcome<T>
+    {
+        public WriteOutcome(T value, IReadOnlyList<string> warnings)
+        {
+            Value = value;
+            Warnings = warnings ?? new string[0];
+        }
+
+        public T Value { get; }
+
+        public IReadOnlyList<string> Warnings { get; }
+    }
+}

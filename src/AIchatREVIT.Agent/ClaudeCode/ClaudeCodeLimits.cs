@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace AIchatREVIT.Agent
 {
@@ -69,5 +70,14 @@ namespace AIchatREVIT.Agent
 
         /// <summary>Tên MCP server của add-in, để kiểm nó đã nối trong sự kiện mở đầu.</summary>
         public string McpServerName { get; set; } = "aichatrevit";
+
+        /// <summary>
+        /// Lý do MCP server của add-in không mở được (Revit khởi động lỗi phần này), hoặc null. Có lý do thì mỗi lượt khung
+        /// chat nhắc khách rằng Claude chưa thao tác được mô hình.
+        /// </summary>
+        public string? McpUnavailableReason { get; set; }
+
+        /// <summary>Tên tiếng Việt của các lệnh (khoá: tên lệnh không có tiền tố) cho dòng trạng thái; null thì hiện tên gốc.</summary>
+        public IReadOnlyDictionary<string, string>? ToolDisplayNames { get; set; }
     }
 }

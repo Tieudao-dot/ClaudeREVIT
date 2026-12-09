@@ -42,6 +42,10 @@ namespace AIchatREVIT.Agent
         public static string NoticeMcpNotConnected(string status) =>
             "Claude Code chưa nối được với Revit (trạng thái: " + status + "). Claude vẫn trả lời được nhưng chưa thao tác được mô hình.";
 
+        public static string NoticeMcpStartFailed(string reason) =>
+            "AIchatREVIT chưa mở được kết nối giữa Claude và Revit (" + reason + "). Claude vẫn trả lời được nhưng chưa thao tác được mô hình. "
+            + "Hãy đóng rồi mở lại Revit; nếu vẫn báo lỗi này, hãy báo người hỗ trợ.";
+
         public const string NoticeMcpMissing = "Claude Code không nạp kết nối với Revit. Claude vẫn trả lời được nhưng chưa thao tác được mô hình.";
 
         public static string Completed(TimeSpan duration, double? costUsd)

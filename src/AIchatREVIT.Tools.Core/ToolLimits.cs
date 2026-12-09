@@ -1,0 +1,98 @@
+using System;
+
+namespace AIchatREVIT.Tools.Core
+{
+    /// <summary>
+    /// CHỖ DUY NHẤT ghi các con số của 13 lệnh mà khách sẽ gặp hoặc làm đổi kết quả khách nhận (giai đoạn 3). Mọi số ở đây
+    /// là số đề xuất, chờ chủ dự án duyệt (bảng "Con số chờ chủ dự án duyệt" trong docs/ban-giao/gd3.md). Đổi số thì đổi ở
+    /// đây; mô tả lệnh cho Claude và bộ kiểm tham số đọc từ đây nên tự khớp.
+    /// </summary>
+    public static class ToolLimits
+    {
+        // ----- Thời gian -----
+
+        /// <summary>
+        /// Chờ Revit nhận lệnh (rảnh để chạy ExternalEvent). Quá thì lệnh bị huỷ hẳn (không chạy muộn) và Claude nhận lỗi
+        /// "Revit đang bận". Kế hoạch đề xuất 60 giây; giai đoạn 4 hoàn thiện.
+        /// </summary>
+        public static readonly TimeSpan BusyTimeout = TimeSpan.FromSeconds(60);
+
+        /// <summary>
+        /// Lệnh đã bắt đầu chạy trong Revit (kể cả lúc chờ người dùng bấm hộp xác nhận xoá) mà quá khoảng này chưa xong thì
+        /// MCP server thôi chờ và báo Claude "chưa rõ kết quả, hãy đọc lại mô hình". Phải nhỏ hơn <see cref="ClaudeToolTimeout"/>.
+        /// </summary>
+        public static readonly TimeSpan FinishTimeout = TimeSpan.FromMinutes(4);
+
+        /// <summary>
+        /// Thời gian tối đa Claude Code chờ một lệnh (trường <c>timeout</c> của server trong file cấu hình MCP). Mặc định
+        /// của Claude Code cho server HTTP là 60 giây mỗi yêu cầu, không đủ cho lúc người dùng đọc hộp xác nhận.
+        /// </summary>
+        public static readonly TimeSpan ClaudeToolTimeout = TimeSpan.FromMinutes(5);
+
+        // ----- Số phần tử mỗi lần gọi -----
+
+        public const int MaxLevels = 50;
+        public const int MaxGridLines = 100;
+        public const int MaxWalls = 200;
+        public const int MaxFloorPoints = 200;
+        public const int MaxColumns = 500;
+        public const int MaxOpenings = 200;
+        public const int MaxInstances = 500;
+        public const int MaxParameterChanges = 200;
+        public const int MaxDeleteIds = 500;
+
+        /// <summary>Số dòng tối đa của <c>list_types</c> và <c>get_selection</c> (mặc định và trần).</summary>
+        public const int DefaultListItems = 200;
+        public const int MaxListItems = 1000;
+
+        /// <summary>
+        /// Độ dài tối đa (ký tự) của kết quả một lệnh gửi cho Claude. Claude Code tự lưu kết quả dài hơn 50 000 ký tự ra file
+        /// (trang MCP của Claude Code), mà Claude trong khung chat không có công cụ đọc file: giữ dưới mức đó.
+        /// </summary>
+        public const int MaxResultChars = 40000;
+
+        // ----- Kích thước -----
+
+        /// <summary>Toạ độ tuyệt đối lớn nhất nhận được (mm) theo mỗi trục: 1 000 km, đủ cho mọi công trình; chặn số vô lý.</summary>
+        public const double MaxCoordinateMm = 1000000000;
+
+        /// <summary>Đoạn tường / trục ngắn nhất (mm). Revit từ chối đường quá ngắn; báo sớm, rõ hơn.</summary>
+        public const double MinSegmentMm = 10;
+
+        /// <summary>Chiều cao tường / cột lớn nhất nhận được (mm).</summary>
+        public const double MaxHeightMm = 1000000;
+
+        /// <summary>Diện tích sàn nhỏ nhất (mm²) = 0,01 m².</summary>
+        public const double MinFloorAreaMm2 = 10000;
+
+        /// <summary>Hai điểm cách nhau dưới khoảng này (mm) coi là trùng.</summary>
+        public const double PointToleranceMm = 1;
+    }
+
+    /// <summary>
+    /// Giá trị mặc định khi người dùng không nói (chờ duyệt như <see cref="ToolLimits"/>). Nguyên tắc: không có mặc định
+    /// ngầm nào làm sai mô hình; mặc định nào được dùng thì kết quả lệnh ghi rõ để Claude báo lại người dùng.
+    /// </summary>
+    public static class ToolDefaults
+    {
+        /// <summary>
+        /// Chiều cao tường / cột khi không nói chiều cao và không nói tầng trên, và tầng đặt không có tầng nào cao hơn. Có tầng
+        /// cao hơn thì tường / cột lên tới tầng đó (giống cách vẽ thường gặp trong Revit), không dùng số này.
+        /// </summary>
+        public const double WallHeightMm = 3000;
+
+        /// <summary>Trục vẽ dư ra ngoài trục biên mỗi đầu (mm) khi dựng lưới trục chữ nhật.</summary>
+        public const double GridOverhangMm = 1500;
+
+        /// <summary>Chữ bỏ qua khi đặt tên trục bằng chữ (dễ nhầm với số 1 và 0).</summary>
+        public const string SkippedGridLetters = "IO";
+
+        /// <summary>Số đầu tiên của trục đánh số và chữ đầu tiên của trục đánh chữ.</summary>
+        public const int FirstGridNumber = 1;
+
+        public const string FirstGridLetter = "A";
+
+        /// <summary>Tạo mặt bằng (floor plan) cho tầng mới, như khi vẽ tầng trong Revit.</summary>
+        public const bool CreatePlanViews = true;
+    }
+}

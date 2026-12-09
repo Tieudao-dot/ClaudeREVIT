@@ -16,6 +16,7 @@
     <ProjectReference Include="..\AIchatREVIT.Agent\AIchatREVIT.Agent.csproj" />
     <ProjectReference Include="..\AIchatREVIT.Mcp\AIchatREVIT.Mcp.csproj" />
     <ProjectReference Include="..\AIchatREVIT.Tools\AIchatREVIT.Tools.csproj" />
+    <ProjectReference Include="..\AIchatREVIT.Tools.Core\AIchatREVIT.Tools.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,160 @@
+using System;
+using System.Collections.Generic;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.UI;
+using AIchatREVIT.Agent;
+using AIchatREVIT.Mcp;
+using AIchatREVIT.Tools;
+using AIchatREVIT.Tools.Core;
+
+namespace AIchatREVIT.Addin
+{
+    /// <summary>
+    /// MCP server của add-in trong một phiên Revit: mở lúc Revit khởi động, đóng lúc Revit đóng.
+    /// <list type="number">
+    /// <item>Tạo hàng đợi chuyển lệnh (<see cref="MainThreadDispatcher{TContext}"/>) và một <see cref="ExternalEvent"/> để
+    /// Revit chạy lệnh trên luồng chính khi rảnh.</item>
+    /// <item>Sinh mã Bearer mới, mở server HTTP trên 127.0.0.1 cổng ngẫu nhiên.</item>
+    /// <item>Ghi file cấu hình MCP (tên server "aichatrevit", kèm mã) vào %LocalAppData%\AIchatREVIT\mcp\ — mỗi Revit một
+    /// file riêng nên hai Revit cùng mở không đè nhau. Đường dẫn file đưa cho Claude Code qua <c>--mcp-config</c>.</item>
+    /// </list>
+    /// Mã Bearer không ghi vào nhật ký, không hiện ra giao diện; file cấu hình bị xoá khi Revit đóng.
+    /// </summary>
+    internal sealed class McpHost : IDisposable
+    {
+        private const string ServerInstructions =
+            "Tools for the Autodesk Revit model that is open in AIchatREVIT. All lengths are millimetres. Read levels and types first "
+            + "(get_model_info, list_levels, list_types), then draw with lists of elements; each change is one undo step in Revit.";
+
+        private readonly MainThreadDispatcher<IRevitBackend> _dispatcher;
+        private readonly ExternalEvent _event;
+        private readonly McpHttpServer _server;
+        private readonly McpClientConfigFile _configFile;
+        private bool _disposed;
+
+        private McpHost(MainThreadDispatcher<IRevitBackend> dispatcher, ExternalEvent externalEvent, McpHttpServer server, McpClientConfigFile configFile)
+        {
+            _dispatcher = dispatcher;
+            _event = externalEvent;
+            _server = server;
+            _configFile = configFile;
+        }
+
+        /// <summary>Đường dẫn file cấu hình MCP cho Claude Code.</summary>
+        public string ConfigPath => _configFile.Path;
+
+        /// <summary>Gọi trong OnStartup (ngữ cảnh Revit API hợp lệ để tạo ExternalEvent). Lỗi thì ném; App bắt và báo trong khung chat.</summary>
+        public static McpHost Start()
+        {
+            var signal = new ExternalEventSignal();
+            var dispatcher = new MainThreadDispatcher<IRevitBackend>(signal, ToolLimits.BusyTimeout, ToolLimits.FinishTimeout);
+            ExternalEvent externalEvent = ExternalEvent.Create(new DispatcherEventHandler(dispatcher));
+            signal.Event = externalEvent;
+
+            McpHttpServer? server = null;
+            try
+            {
+                var tools = new ToolService(dispatcher, new ConfirmDestructiveGate(new RevitConfirmation()));
+                var options = new McpServerOptions
+                {
+                    Instructions = ServerInstructions,
+                    ServerVersion = typeof(McpHost).Assembly.GetName().Version?.ToString() ?? "0.0.0",
+                };
+                McpToken token = McpToken.Generate();
+                server = new McpHttpServer(tools, token, options);
+                server.Start();
+                McpClientConfigFile config = McpClientConfigFile.Write(ClaudeWorkspace.ForCurrentUser().DataDirectory, server.Url, token, ToolLimits.ClaudeToolTimeout);
+                return new McpHost(dispatcher, externalEvent, server, config);
+            }
+            catch
+            {
+                dispatcher.Shutdown();
+                server?.Dispose();
+                externalEvent.Dispose();
+                throw;
+            }
+        }
+
+        /// <summary>Thiết lập cho Claude Code: file cấu hình MCP và tên tiếng Việt của lệnh.</summary>
+        public static ClaudeCodeOptions CreateClaudeOptions(McpHost? host, string? startError)
+        {
+            return new ClaudeCodeOptions
+            {
+                McpConfigPath = host?.ConfigPath,
+                McpServerName = McpServerDefaults.ServerName,
+                McpUnavailableReason = host == null ? (startError ?? "không rõ lý do") : null,
+                ToolDisplayNames = ToolNames.DisplayNames,
+            };
+        }
+
+        /// <summary>Revit đóng: không nhận lệnh mới, lệnh đang chờ nhận lỗi, server tắt, file cấu hình bị xoá.</summary>
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            TryRun(_dispatcher.Shutdown);
+            TryRun(_server.Dispose);
+            TryRun(_configFile.Dispose);
+            TryRun(_event.Dispose);
+        }
+
+        private static void TryRun(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception)
+            {
+                // Revit đang đóng: bỏ qua.
+            }
+        }
+
+        /// <summary>Đánh thức luồng chính: <c>ExternalEvent.Raise()</c>.</summary>
+        private sealed class ExternalEventSignal : IMainThreadSignal
+        {
+            public ExternalEvent? Event { get; set; }
+
+            public void Raise() => Event?.Raise();
+        }
+
+        /// <summary>Revit gọi trên luồng chính khi rảnh: chạy mọi lệnh đang chờ. Không ném exception ra Revit.</summary>
+        private sealed class DispatcherEventHandler : IExternalEventHandler
+        {
+            private readonly MainThreadDispatcher<IRevitBackend> _dispatcher;
+
+            public DispatcherEventHandler(MainThreadDispatcher<IRevitBackend> dispatcher)
+            {
+                _dispatcher = dispatcher;
+            }
+
+            public void Execute(UIApplication app)
+            {
+                try
+                {
+                    UIDocument? active = app.ActiveUIDocument;
+                    var backend = new RevitBackend(active?.Document, active == null ? null : new Func<ICollection<ElementId>>(() => active.Selection.GetElementIds()));
+                    _dispatcher.Drain(backend);
+                }
+                catch (Exception)
+                {
+                    // Drain đã tự bắt lỗi từng lệnh; đây là lưới an toàn cuối cùng.
+                    try
+                    {
+                        _dispatcher.Drain(new RevitBackend(null, null));
+                    }
+                    catch (Exception)
+                    {
+                        // Bỏ qua: không ném gì ra Revit.
+                    }
+                }
+            }
+
+            public string GetName() => "AIchatREVIT: MCP";
+        }
+    }
+}

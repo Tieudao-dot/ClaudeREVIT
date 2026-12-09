@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Lõi của 13 lệnh (giai đoạn 3), không tham chiếu Revit hay WPF: danh mục lệnh, JSON Schema và bộ kiểm tham số (một
+    nguồn cho cả hai), tính hình học (lưới trục, đoạn tường, đa giác sàn), đặt tên trục, dựng kết quả, lời lỗi, bộ chuyển
+    lệnh sang luồng chính của Revit (hàng đợi + thời gian chờ), cửa an toàn. Phần gọi Revit API mỏng nằm ở
+    AIchatREVIT.Tools và chỉ được gọi trên luồng chính qua IRevitBackend.
+    Build một lần (netstandard2.0) dùng chung cho cả ba nền; test chạy được trên mọi máy.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>AIchatREVIT.Tools.Core</RootNamespace>
+    <AssemblyName>AIchatREVIT.Tools.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AIchatREVIT.Json\AIchatREVIT.Json.csproj" />
+    <ProjectReference Include="..\AIchatREVIT.Mcp\AIchatREVIT.Mcp.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AIchatREVIT.Tests" />
+  </ItemGroup>
+</Project>

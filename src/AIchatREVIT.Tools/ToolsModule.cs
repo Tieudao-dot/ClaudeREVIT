@@ -3,8 +3,8 @@ using System;
 namespace AIchatREVIT.Tools
 {
     /// <summary>
-    /// Chỗ giữ chỗ của giai đoạn 0. Giai đoạn 3 thêm 13 lệnh Revit API.
-    /// Chỗ Revit API khác nhau giữa các đời sẽ gom về một file trong project này.
+    /// Lớp Revit API của 13 lệnh (giai đoạn 3): RevitBackend (đọc), RevitWriter (ghi), RevitTransactions (chỗ duy nhất mở
+    /// Transaction), RevitUnitConverter (chỗ duy nhất gọi UnitUtils). Khác biệt API giữa các đời gom ở RevitCompat.
     /// </summary>
     public static class ToolsModule
     {

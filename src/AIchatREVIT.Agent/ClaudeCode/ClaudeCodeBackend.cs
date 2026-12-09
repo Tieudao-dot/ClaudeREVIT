@@ -569,6 +569,11 @@ namespace AIchatREVIT.Agent
             {
                 if (string.IsNullOrEmpty(_options.McpConfigPath))
                 {
+                    if (!string.IsNullOrEmpty(_options.McpUnavailableReason))
+                    {
+                        _sink.ReportNotice(AgentTexts.NoticeMcpStartFailed(_options.McpUnavailableReason!));
+                    }
+
                     return;
                 }
 
@@ -605,7 +610,13 @@ namespace AIchatREVIT.Agent
                 }
 
                 _batcher.Flush();
-                _sink.ReportStatus(AgentTexts.StatusUsingTool(DisplayToolName(toolName, _options.McpServerName)));
+                string shown = DisplayToolName(toolName, _options.McpServerName);
+                if (_options.ToolDisplayNames != null && _options.ToolDisplayNames.TryGetValue(shown, out string? vietnamese) && !string.IsNullOrEmpty(vietnamese))
+                {
+                    shown = vietnamese;
+                }
+
+                _sink.ReportStatus(AgentTexts.StatusUsingTool(shown));
             }
 
             /// <summary>Thêm chữ vào câu trả lời; giữa hai tin khác nhau của Claude chèn một dòng trống.</summary>

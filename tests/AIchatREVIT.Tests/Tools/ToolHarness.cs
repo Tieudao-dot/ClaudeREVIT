@@ -1,0 +1,234 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using AIchatREVIT.Json;
+using AIchatREVIT.Mcp;
+using AIchatREVIT.Tools.Core;
+
+namespace AIchatREVIT.Tests.Tools
+{
+    /// <summary>
+    /// Luồng chính giả của Revit: một luồng riêng chạy <see cref="MainThreadDispatcher{TContext}.Drain"/> mỗi khi được
+    /// đánh thức (như ExternalEvent). <see cref="Busy"/> = true giả cảnh Revit đang mở hộp thoại: Raise được ghi nhận nhưng
+    /// không chạy gì.
+    /// </summary>
+    internal sealed class FakeMainThread : IMainThreadSignal, IDisposable
+    {
+        private readonly BlockingCollection<Action> _work = new BlockingCollection<Action>();
+        private readonly Thread _thread;
+        private int _raises;
+
+        public FakeMainThread()
+        {
+            _thread = new Thread(Loop) { IsBackground = true, Name = "Revit giả" };
+            _thread.Start();
+        }
+
+        public Thread Thread => _thread;
+
+        public volatile bool Busy;
+
+        public Action? OnRaise { get; set; }
+
+        public int Raises => Volatile.Read(ref _raises);
+
+        public void Raise()
+        {
+            Interlocked.Increment(ref _raises);
+            if (!Busy && OnRaise != null)
+            {
+                Action action = OnRaise;
+                _work.Add(action);
+            }
+        }
+
+        /// <summary>Chạy một việc trên luồng chính giả và chờ xong.</summary>
+        public void RunAndWait(Action action)
+        {
+            using (var done = new ManualResetEventSlim())
+            {
+                _work.Add(() =>
+                {
+                    try
+                    {
+                        action();
+                    }
+                    finally
+                    {
+                        done.Set();
+                    }
+                });
+                done.Wait(TimeSpan.FromSeconds(20));
+            }
+        }
+
+        public void Dispose()
+        {
+            _work.CompleteAdding();
+            _thread.Join(TimeSpan.FromSeconds(5));
+            _work.Dispose();
+        }
+
+        private void Loop()
+        {
+            foreach (Action action in _work.GetConsumingEnumerable())
+            {
+                action();
+            }
+        }
+    }
+
+    /// <summary>Hộp xác nhận giả: trả lời theo <see cref="Answer"/> và ghi lại câu hỏi.</summary>
+    internal sealed class FakeConfirmation : IUserConfirmation
+    {
+        public bool Answer { get; set; } = true;
+
+        public List<WriteIntent> Asked { get; } = new List<WriteIntent>();
+
+        public bool Confirm(WriteIntent intent)
+        {
+            Asked.Add(intent);
+            return Answer;
+        }
+    }
+
+    /// <summary>Ráp đủ: Revit giả + luồng chính giả + hàng đợi + ToolService.</summary>
+    internal sealed class ToolHarness : IDisposable
+    {
+        public ToolHarness(TimeSpan? startTimeout = null, TimeSpan? finishTimeout = null)
+        {
+            Main = new FakeMainThread();
+            Revit = new FakeRevit { MainThread = Main.Thread };
+            Dispatcher = new MainThreadDispatcher<IRevitBackend>(Main, startTimeout ?? TimeSpan.FromSeconds(20), finishTimeout ?? TimeSpan.FromSeconds(20));
+            Main.OnRaise = () => Dispatcher.Drain(Revit);
+            Confirmation = new FakeConfirmation();
+            Service = new ToolService(Dispatcher, new ConfirmDestructiveGate(Confirmation));
+        }
+
+        public FakeMainThread Main { get; }
+
+        public FakeRevit Revit { get; }
+
+        public MainThreadDispatcher<IRevitBackend> Dispatcher { get; }
+
+        public FakeConfirmation Confirmation { get; }
+
+        public ToolService Service { get; }
+
+        public McpToolResult Call(string tool, string argumentsJson)
+        {
+            JsonValue arguments = JsonParser.Parse(argumentsJson);
+            return Service.CallToolAsync(tool, arguments, CancellationToken.None).GetAwaiter().GetResult();
+        }
+
+        /// <summary>Gọi lệnh, đòi thành công, trả JSON kết quả.</summary>
+        public JsonValue Ok(string tool, string argumentsJson)
+        {
+            McpToolResult result = Call(tool, argumentsJson);
+            if (result.IsError)
+            {
+                throw new Xunit.Sdk.XunitException(tool + " lỗi: " + result.Text);
+            }
+
+            return JsonParser.Parse(result.Text);
+        }
+
+        /// <summary>Gọi lệnh, đòi lỗi, trả câu lỗi.</summary>
+        public string Fail(string tool, string argumentsJson)
+        {
+            McpToolResult result = Call(tool, argumentsJson);
+            if (!result.IsError)
+            {
+                throw new Xunit.Sdk.XunitException(tool + " lẽ ra phải lỗi, nhưng trả: " + result.Text);
+            }
+
+            return result.Text;
+        }
+
+        public void Dispose()
+        {
+            Dispatcher.Shutdown();
+            Main.Dispose();
+        }
+    }
+
+    /// <summary>Đồng hồ giả cho hàng đợi: Delay chỉ xong khi test gọi <see cref="Advance"/>.</summary>
+    internal sealed class FakeClock
+    {
+        private readonly object _gate = new object();
+        private readonly List<(TimeSpan Due, TaskCompletionSource<bool> Done)> _timers = new List<(TimeSpan, TaskCompletionSource<bool>)>();
+
+        public TimeSpan Now { get; private set; }
+
+        public int PendingTimers
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _timers.Count;
+                }
+            }
+        }
+
+        public Task Delay(TimeSpan span, CancellationToken cancellation)
+        {
+            var done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_gate)
+            {
+                _timers.Add((Now + span, done));
+            }
+
+            cancellation.Register(() =>
+            {
+                lock (_gate)
+                {
+                    _timers.RemoveAll(t => t.Done == done);
+                }
+
+                done.TrySetCanceled();
+            });
+            return done.Task;
+        }
+
+        public void Advance(TimeSpan span)
+        {
+            List<TaskCompletionSource<bool>> due;
+            lock (_gate)
+            {
+                Now += span;
+                due = new List<TaskCompletionSource<bool>>();
+                for (int i = _timers.Count - 1; i >= 0; i--)
+                {
+                    if (_timers[i].Due <= Now)
+                    {
+                        due.Add(_timers[i].Done);
+                        _timers.RemoveAt(i);
+                    }
+                }
+            }
+
+            foreach (TaskCompletionSource<bool> timer in due)
+            {
+                timer.TrySetResult(true);
+            }
+        }
+
+        /// <summary>Chờ tới khi có ít nhất <paramref name="count"/> đồng hồ đang chạy (bên chờ đã tới bước Delay).</summary>
+        public void WaitForTimers(int count = 1)
+        {
+            DateTime limit = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+            while (PendingTimers < count)
+            {
+                if (DateTime.UtcNow > limit)
+                {
+                    throw new TimeoutException("Không có đồng hồ nào đang chờ.");
+                }
+
+                Thread.Sleep(2);
+            }
+        }
+    }
+}

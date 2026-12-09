@@ -6,7 +6,7 @@ namespace AIchatREVIT.Addin
 {
     /// <summary>
     /// Điểm vào của add-in: Revit gọi OnStartup khi khởi động (khai báo trong AIchatREVIT.addin).
-    /// Tạo bộ màu theo giao diện Revit, đăng ký khung chat (dockable pane) và các nút trên ribbon.
+    /// Tạo bộ màu theo giao diện Revit, mở MCP server của add-in, đăng ký khung chat (dockable pane) và các nút trên ribbon.
     /// Mỗi phần có try/catch riêng: một phần hỏng không làm hỏng phần khác, không exception nào ném ra Revit.
     /// </summary>
     public sealed class App : IExternalApplication
@@ -27,6 +27,17 @@ namespace AIchatREVIT.Addin
             {
                 // Không đọc được giao diện Revit: dùng bộ màu sáng mặc định, mọi thứ khác vẫn chạy.
                 problems.Add("Bộ màu sáng / tối: " + ex.GetType().Name + ": " + ex.Message);
+            }
+
+            try
+            {
+                // MCP server cho Claude Code (giai đoạn 3). Lỗi thì không hiện hộp thoại: khung chat nhắc ở mỗi lượt, Claude vẫn
+                // trả lời được nhưng chưa thao tác được mô hình.
+                AddinServices.Mcp = McpHost.Start();
+            }
+            catch (Exception ex)
+            {
+                AddinServices.McpStartError = ex.GetType().Name + ": " + ex.Message;
             }
 
             try
@@ -63,10 +74,12 @@ namespace AIchatREVIT.Addin
             // Gỡ mọi đăng ký sự kiện và huỷ câu trả lời đang chạy.
             TryRun(() => _ribbon?.Dispose());
             TryRun(() => AddinServices.ChatPane?.Dispose());
+            TryRun(() => AddinServices.Mcp?.Dispose());
             TryRun(() => _theme?.Dispose());
             _ribbon = null;
             _theme = null;
             AddinServices.ChatPane = null;
+            AddinServices.Mcp = null;
             return Result.Succeeded;
         }
 

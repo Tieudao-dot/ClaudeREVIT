@@ -106,8 +106,9 @@ namespace AIchatREVIT.Addin
             if (_page == null)
             {
                 // Bên trả lời thật: chạy Claude Code đã cài trên máy (giai đoạn 2). Tìm claude.exe và kiểm phiên bản chỉ làm
-                // khi khung chat hiện lên lần đầu hoặc khi gửi tin, không làm lúc Revit khởi động.
-                ClaudeCodeServices claude = ClaudeCodeServices.CreateDefault();
+                // khi khung chat hiện lên lần đầu hoặc khi gửi tin, không làm lúc Revit khởi động. Claude Code nạp MCP server
+                // của add-in (giai đoạn 3) qua file cấu hình McpHost đã ghi.
+                ClaudeCodeServices claude = ClaudeCodeServices.CreateDefault(McpHost.CreateClaudeOptions(AddinServices.Mcp, AddinServices.McpStartError));
                 var prompts = new WpfChatPrompts(_theme, () => Process.GetCurrentProcess().MainWindowHandle);
                 var viewModel = new ChatViewModel(
                     claude.Backend,

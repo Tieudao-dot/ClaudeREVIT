@@ -17,5 +17,11 @@ namespace AIchatREVIT.Addin
 
         /// <summary>Lỗi khi đăng ký khung chat lúc khởi động (nếu có).</summary>
         public static Exception? ChatPaneError { get; set; }
+
+        /// <summary>MCP server của phiên Revit này; null nếu mở lỗi.</summary>
+        public static McpHost? Mcp { get; set; }
+
+        /// <summary>Lý do MCP server không mở được (khung chat nhắc mỗi lượt), hoặc null.</summary>
+        public static string? McpStartError { get; set; }
     }
 }
