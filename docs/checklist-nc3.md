@@ -49,6 +49,7 @@ Ghi lại nếu: mặt cắt nhìn ngược với câu Claude nói ("nhìn về 
 | 3 | `Đặt mặt bằng tầng 1 lên sheet A103` | Claude báo mặt bằng đó đã nằm trên A101 và gợi ý Duplicate View. Không có sheet A103 mới. |
 | 4 | `Tạo sheet A101 khác` | Claude báo số sheet A101 đã có. |
 | 5 | Bấm **Ctrl+Z** một lần | Sheet A102 và ba khung view trên đó mất cùng lúc; các view vẫn còn trong Project Browser. Ctrl+Y để lấy lại. |
+| 6 | (Chỉ khi dự án có sẵn một chú giải, Project Browser → Legends; không có thì bỏ qua) `Tạo hai sheet L101 và L102, đặt chú giải lên cả hai` | Hai sheet mới, mỗi sheet có chú giải đó (chú giải được nằm trên nhiều sheet). Revit không báo lỗi. |
 
 Ghi lại nếu: view nằm đè lên phần ghi chữ của khung tên (lề trong khung tên hiện là 20 mm, có thể cần lớn hơn với khung tên
 có cột thông tin bên phải), hoặc view nằm ngoài khung.
