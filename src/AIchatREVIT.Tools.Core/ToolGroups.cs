@@ -53,6 +53,8 @@ namespace AIchatREVIT.Tools.Core
             // nc10: N10 (gộp hai làn, xem trước; dự kiến không có lệnh) thêm dòng đăng ký ngay dưới dòng này nếu có.
 
             // m1: M1 của đợt nâng cấp 2 (sửa hàng loạt, tự đánh số) thêm dòng đăng ký ngay dưới dòng này.
+            BulkTools.Group,
+            NumberingTools.Group,
 
             // m2: M2 của đợt nâng cấp 2 (xuất PDF, DWG, IFC, Excel) thêm dòng đăng ký ngay dưới dòng này.
 
