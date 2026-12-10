@@ -55,7 +55,8 @@ namespace AIchatREVIT.Tools
                 return false;
             }
 
-            return !RevitCompat.IsCategory(category, BuiltInCategory.OST_Doors)
+            return !RevitCompat.IsCurtainWallPart(category)
+                && !RevitCompat.IsCategory(category, BuiltInCategory.OST_Doors)
                 && !RevitCompat.IsCategory(category, BuiltInCategory.OST_Windows)
                 && !RevitCompat.IsCategory(category, BuiltInCategory.OST_Columns)
                 && !RevitCompat.IsCategory(category, BuiltInCategory.OST_StructuralColumns);

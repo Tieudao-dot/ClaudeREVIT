@@ -32,8 +32,10 @@ src/AIchatREVIT.Chat.Core/  view model, markdown, file theme duy nhất, chữ g
 src/AIchatREVIT.Agent/      chạy claude.exe, đọc luồng JSON, quản lý phiên, lớp trung gian IChatBackend (netstandard2.0)
 src/AIchatREVIT.Json/       đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0, không thư viện ngoài)
 src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0, dùng chung ba nền)
-src/AIchatREVIT.Tools.Core/ lõi 33 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/ (netstandard2.0, không Revit)
-src/AIchatREVIT.Tools/      phần gọi Revit API của 33 lệnh (build theo đời Revit)
+src/AIchatREVIT.Tools.Core/ lõi 48 lệnh (12 đọc, 36 ghi / xuất): schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
+                            thư mục con đợt nâng cấp 2: Files/ (thư mục xuất, đường dẫn an toàn), Export/ (xuất PDF, DWG, IFC, Excel), Bulk/ (sửa hàng loạt,
+                            đánh số), Stairs/ (cầu thang xoắn, theo nét), Roofs/ (mái đùn), Library/ (thư viện family) (netstandard2.0, không Revit)
+src/AIchatREVIT.Tools/      phần gọi Revit API của 48 lệnh (build theo đời Revit)
 src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
 src/AIchatREVIT.Device/     quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0, quản lý thiết bị mức 1)
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
@@ -47,7 +49,8 @@ server/apps-script/          máy chủ quản lý thiết bị (Google Apps Scr
 docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
 src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin);
                             cổng "Xem trước" (Tools.Core/SafetyPreview.cs, Chat.Core/Safety/PreviewChatBackend.cs, đợt N10)
-tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6; gộp G1, G2 của đợt nâng cấp)
+tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6; gộp G1, G2 của đợt nâng cấp 1; đợt nâng cấp 2:
+                            `MGopATests.cs`, `MGopBTests.cs`, `Dot2Tests.cs` (gộp hai đợt), `MtTests.cs` (test cuối đợt 2))
 tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch bản, tình huống lỗi, Skill vẽ qua đường thật
 tests/AIchatREVIT.UiSnapshot/ vẽ ảnh PNG giao diện khung chat ngoài Revit (bước ảnh giao diện, chỉ CI chạy)
 src/AIchatREVIT.Chat.Core/History/ lịch sử trò chuyện theo từng file dự án (đợt nâng cấp N7, gộp G3)
@@ -927,6 +930,30 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `StartChatTurn`, không dùng chữ `BeginTurn`). Con số ở `PreviewLimits` (`Chat.Core/Safety/PreviewChatBackend.cs`), chữ ở
   `ChatTexts.XemTruoc.cs`, view model `ChatViewModel.XemTruoc.cs`, giao diện `Views/PreviewCard.xaml`. `SafetyBypassTests`
   kiểm cổng chỉ chặt hơn; `Tools/PreviewGateTests.cs` chạy mọi mẫu `WriteToolSamples`; nghiệm thu `NghiemThu/Nc10Tests.cs`.
+- Đợt nâng cấp 2 (M0 → MT, 09 – 10/12/2026; chi tiết `docs/ban-giao/m0.md` … `m5.md`, `m-khep-a.md`, `m-khep-b.md`,
+  `m-gop-cuoi.md`, `m-test-tong.md`, báo cáo `docs/nang-cap-2/bao-cao.md`): 48 lệnh Revit (12 đọc, 36 ghi / xuất) + 2 lệnh skill,
+  `tools/list` 50 lệnh, 77 776 / 80 000 ký tự (trần không nới). M0 và lượt A (GA): chỗ cắm `docs/nang-cap-2/cho-cam-m.md` (năm
+  chỗ giữ `// m1:` … `// m5:`, tên nhóm `m<k>-`, file phụ `X.M<k>.cs`); lệnh xuất tên `export_…` khai `WriteIntent.ForExport`
+  (0 phần tử, `WriteScope.Export` / `ExportTemporaryTransaction`, chỉ trong `Groups/Export*.cs`, `Backend.cs`,
+  `RevitTransactions.cs`, và `Safety*.cs`), không nhận đường dẫn, ghi vào `Documents\AIchatREVIT\Xuat\<dự án>\<ngày_giờ>`
+  (`Files/ExportLocations.cs`, `Files/SafePaths.cs`: không `..`, không đường mạng, không luồng `:`, không tên thiết bị, không
+  lối tắt), hỏi khi quá `ToolLimits.ConfirmAboveExportItems` hoặc IFC (luôn hỏi), tối đa `ToolLimits.MaxExportsPerTurn` mỗi
+  lượt, không cộng vào ngưỡng phần tử cộng dồn và không đặt lại nó; ngân sách `tools/list` từng bước ở `M0StaticTests.Budget`;
+  `RevitTransactions.RunTransaction` một hàm đủ thân và hai hàm chuyển tiếp; kết quả lệnh xuất dùng `DrawTools.AddWarnings`,
+  không có câu hoàn tác. Lượt B (GB): M4 ba lệnh nhóm `m4-curtain-roof-room` (`Groups/CurtainWallTools.cs`,
+  `ExtrusionRoofTools.cs`, `RoomSeparationTools.cs`, `Roofs/ProfileGeometry.cs`; phần Revit `RevitWriter.M4.cs`; đoạn / điểm viết
+  `[[x, y], [x, y]]`); M5 ba lệnh nhóm `m5-family` (thư viện chỉ từ `GetLibraryPaths`, `load_family` chỉ nạp file
+  `find_library_families` đã trả trong phiên, không ghi đè `NoOverwriteFamilyLoadOptions`, số lần nạp mỗi lượt ở
+  `FamilyLibrarySession`, đặt lại ở `SafetyServices.Guard` cùng `gate.BeginTurn()`; chỉ chỗ đó gọi `NewChatMessage`); Revit giả
+  giữ `Types` trong ảnh chụp hoàn tác.
+- Bước MG và MT (đợt nâng cấp 2 gộp đợt 1, 10/12/2026; chi tiết `docs/ban-giao/m-gop-cuoi.md`, `m-test-tong.md`): chữ một dòng
+  đưa vào hộp hỏi hay nhật ký chỉ qua `OneLineText.Flatten` (`WriteIntent.ForExport`, `BulkText`, `CommandLog` đều gọi hàm đó);
+  nhật ký lệnh xuất ghi "xuất N file vào <thư mục rút gọn>" (`ToolService.ExportLogNote`); `test-installer.ps1` kiểm
+  `Documents\AIchatREVIT\Xuat` còn nguyên khi cài đè và gỡ; test chỗ giao nhau của hai đợt ở `Gop/Dot2Tests.cs`, của toàn đợt
+  2 ở `Gop/MtTests.cs` (skill "không cần hỏi" gặp lệnh M4 / M5 và trần xuất / nạp, tên dự án và đường dẫn thư viện độc). Nhóm
+  `family` của `find_elements` và `list_elements` không gồm tấm kính và đố của tường kính (`RevitCompat.IsCurtainWallPart`). Cấy
+  lỗi bước MT: chạy trong thư mục tạm riêng, phục hồi mã sau mỗi lỗi.
+- `build.ps1` chép checklist `docs/checklist-m0.md` … `-m5.md` thành `out/HUONG-DAN-THU-M<k>.md`, cạnh `-NC0` … `-NC10`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

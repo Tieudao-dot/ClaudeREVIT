@@ -194,6 +194,12 @@ Documents\AIchatREVIT\Xuat\…" cho lệnh xuất (không ghi tên file, nội d
 Excel xuất ra bằng bộ đọc bảng, lịch sử không lưu nội dung file xuất, Xem trước chặn cả 36 lệnh ghi / xuất, skill không nới
 ngưỡng, cộng dồn qua lệnh của cả hai đợt). Chưa thử trên Revit thật.
 
+**Test cuối đợt nâng cấp 2, bước MT (nhánh `rvt/m-test-tong`, bàn giao
+[`docs/ban-giao/m-test-tong.md`](docs/ban-giao/m-test-tong.md), báo cáo cho chủ dự án
+[`docs/nang-cap-2/bao-cao.md`](docs/nang-cap-2/bao-cao.md)):** thử phá chỗ giao nhau của cả đợt (skill, xuất, thư viện family, đường
+dẫn độc, Xem trước) bằng `tests/AIchatREVIT.Tests/Gop/MtTests.cs`, cấy 46 lỗi, sửa nhóm `family` của `find_elements` và
+`list_elements` không còn gồm tấm kính và đố của tường kính. Danh sách lệnh vẫn 77 776 / 80 000 ký tự. Chưa thử trên Revit thật.
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.

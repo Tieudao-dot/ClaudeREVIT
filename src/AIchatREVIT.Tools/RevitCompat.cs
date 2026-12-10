@@ -33,6 +33,15 @@ namespace AIchatREVIT.Tools
             category != null && category.Id.Value == (long)builtIn;
 
         /// <summary>
+        /// Bước MT (đợt nâng cấp 2): tấm kính (Curtain Panels) và đố (Mullions) của tường kính là <c>FamilyInstance</c> thuộc nhóm
+        /// mô hình, nhưng không phải "family đặt thêm": một mặt tiền kính có hàng trăm cái làm nhóm <c>family</c> của
+        /// <c>find_elements</c> và <c>list_elements</c> phình ra. Cả hai lệnh bỏ chúng khỏi nhóm <c>family</c> bằng hàm này (số tấm và
+        /// số đố đã có trong kết quả <c>create_curtain_walls</c>).
+        /// </summary>
+        public static bool IsCurtainWallPart(Category? category) =>
+            IsCategory(category, BuiltInCategory.OST_CurtainWallPanels) || IsCategory(category, BuiltInCategory.OST_CurtainWallMullions);
+
+        /// <summary>
         /// Giai đoạn 4, tài liệu workshared: phần tử đang do người khác giữ thì trả tên người giữ (chuỗi rỗng nếu Revit không
         /// cho biết), không thì null. Dùng <c>WorksharingUtils.GetCheckoutStatus(Document, ElementId, out string)</c>, có ở cả
         /// bốn đời 2024–2027 (kiểm RevitAPI.xml của gói Nice3point, 09/12/2026). Giá trị lấy từ bộ nhớ đệm của Revit nên chỉ là

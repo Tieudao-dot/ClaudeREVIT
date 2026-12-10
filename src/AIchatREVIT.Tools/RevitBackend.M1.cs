@@ -163,7 +163,7 @@ namespace AIchatREVIT.Tools
                 }
             }
 
-            return element is FamilyInstance && category.CategoryType == CategoryType.Model ? M1Category.Family : (M1Category?)null;
+            return element is FamilyInstance && category.CategoryType == CategoryType.Model && !RevitCompat.IsCurtainWallPart(category) ? M1Category.Family : (M1Category?)null;
         }
 
         private static M1Element M1Read(Document doc, Element element, IReadOnlyList<string> parameterNames)
