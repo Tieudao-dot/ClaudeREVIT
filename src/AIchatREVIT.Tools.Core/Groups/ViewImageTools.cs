@@ -128,19 +128,20 @@ namespace AIchatREVIT.Tools.Core
             IReadOnlyList<Nc3ViewInfo> views = context.Backend.GetNc3Views();
             if (id.HasValue)
             {
-                return views.FirstOrDefault(v => v.Id == id.Value)
+                return ViewLookup.WithId(views, id.Value)
                     ?? throw new ToolException("view_id: no view, sheet or 3D view has the id " + id.Value.ToString(CultureInfo.InvariantCulture)
                         + ". Call list_views to see the view ids.");
             }
 
             if (name == null)
             {
-                return views.FirstOrDefault(v => v.IsActive)
+                return ViewLookup.Active(views)
                     ?? throw new ToolException("No view is open in Revit. Give view or view_id (call list_views to see the views).");
             }
 
             string wanted = name.Trim();
-            List<Nc3ViewInfo> matches = views.Where(v => string.Equals(v.Name, wanted, StringComparison.OrdinalIgnoreCase))
+            // Phần tra dùng chung ViewLookup với create_dimensions / tag_elements (bước khép K2); lọc theo kind là của lệnh này.
+            List<Nc3ViewInfo> matches = ViewLookup.Named(views, wanted)
                 .Where(v => kind == null || v.Kind == kind.Value)
                 .ToList();
             if (matches.Count == 1)

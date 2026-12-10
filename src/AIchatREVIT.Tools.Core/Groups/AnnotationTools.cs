@@ -644,7 +644,10 @@ namespace AIchatREVIT.Tools.Core
             .Optional("view", Schema.Name("Plan view name (from list_views). Default: the active view."))
             .Optional("view_id", Schema.ElementId("Plan view id (from list_views), instead of view."));
 
-        /// <summary>View mặt bằng theo <c>view_id</c>, <c>view</c> (tên) hoặc view đang mở; loại view khác thì lỗi kèm gợi ý.</summary>
+        /// <summary>
+        /// View mặt bằng theo <c>view_id</c>, <c>view</c> (tên) hoặc view đang mở; loại view khác thì lỗi kèm gợi ý. Phần tra dùng chung
+        /// <see cref="ViewLookup"/> với <c>get_view_image</c> (bước khép K2); câu lỗi và luật trùng tên (ưu tiên mặt bằng sàn) là của lệnh này.
+        /// </summary>
         private static Nc3ViewInfo ResolvePlanView(ToolContext context, JsonValue args)
         {
             IReadOnlyList<Nc3ViewInfo> views = context.Backend.GetNc3Views();
@@ -652,14 +655,14 @@ namespace AIchatREVIT.Tools.Core
             if (Args.Has(args, "view_id"))
             {
                 long id = args["view_id"].AsInt64!.Value;
-                view = views.FirstOrDefault(v => v.Id == id)
+                view = ViewLookup.WithId(views, id)
                     ?? throw new ToolException("view_id: no view has id " + id + " (view templates are not views and cannot be annotated). Call list_views with "
                         + "kind=floor_plan. Nothing was changed.");
             }
             else if (Args.Has(args, "view"))
             {
                 string name = Args.Str(args, "view")!;
-                List<Nc3ViewInfo> named = views.Where(v => string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase)).ToList();
+                List<Nc3ViewInfo> named = ViewLookup.Named(views, name);
                 if (named.Count == 0)
                 {
                     throw new ToolException("view: " + ToolErrors.NotFound("view", name, views.Where(v => IsPlan(v.Kind)).Select(v => v.Name))
@@ -683,7 +686,7 @@ namespace AIchatREVIT.Tools.Core
             }
             else
             {
-                view = views.FirstOrDefault(v => v.IsActive)
+                view = ViewLookup.Active(views)
                     ?? throw new ToolException("No view is open in Revit. Give view or view_id (call list_views with kind=floor_plan). Nothing was changed.");
             }
 

@@ -62,7 +62,8 @@ namespace AIchatREVIT.Tools.Core
 
         public const string TurnOffCheckBox = "Tắt hẳn: từ nay không cho Claude xem ảnh view và không hỏi lại";
 
-        public static string Instruction(string viewName) => "Claude muốn xem ảnh chụp view \u201C" + viewName + "\u201D.";
+        /// <remarks>Bước khép K2: tên view giữ đúng một dòng (<see cref="OneLineText"/>), như dòng chi tiết của hộp xác nhận ghi.</remarks>
+        public static string Instruction(string viewName) => "Claude muốn xem ảnh chụp view \u201C" + OneLineText.Flatten(viewName) + "\u201D.";
 
         public static string Content(int pixelSize) =>
             "Ảnh (cạnh dài " + pixelSize.ToString(System.Globalization.CultureInfo.InvariantCulture) + " điểm ảnh) sẽ được gửi tới Anthropic qua "
@@ -299,8 +300,19 @@ namespace AIchatREVIT.Tools.Core
                     return;
                 }
 
-                string text = JsonValue.NewObject().Add(AllowKey, false).ToJson();
-                File.WriteAllText(SettingsFile, text, Utf8);
+                // Bước khép K2: chỉ tạo file mới (CreateNew), không ghi đè file đã có. File đã có có thể là liên kết cứng (hard link)
+                // tới một file khác của người dùng mà .NET không nhận ra; ghi đè tại chỗ sẽ sửa file đó. File đã có mà chưa "tắt"
+                // (sửa tay, hỏng) thì chỉ tắt trong phiên này: lần sau vẫn hỏi, mặc định Không.
+                if (File.Exists(SettingsFile))
+                {
+                    return;
+                }
+
+                byte[] text = Utf8.GetBytes(JsonValue.NewObject().Add(AllowKey, false).ToJson());
+                using (var stream = new FileStream(SettingsFile, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    stream.Write(text, 0, text.Length);
+                }
             }
             catch (Exception)
             {

@@ -95,6 +95,13 @@ nhật ký lệnh không ghi dữ liệu ảnh. Chưa thử trên Revit thật. 
 [`nc5.md`](docs/ban-giao/nc5.md), [`nc6.md`](docs/ban-giao/nc6.md), [`nc-gop-2.md`](docs/ban-giao/nc-gop-2.md); thử tay:
 [`docs/checklist-nc4.md`](docs/checklist-nc4.md), [`-nc5.md`](docs/checklist-nc5.md), [`-nc6.md`](docs/checklist-nc6.md).
 
+**Khép lượt 2 (bước K2, nhánh `rvt/nc-khep-2`):** gộp ba bước test N4, N5, N6; kết quả lệnh ghi quá dài nay được thu gọn mà
+vẫn là JSON hợp lệ (cắt danh sách, kèm tổng số và ghi chú; cảnh báo Revit có trần), thay vì bị cắt giữa chừng; tên do Claude
+đặt không chèn được dòng giả vào hộp hỏi trong Revit; số nguyên viết `100.0` hay `1e2` được nhận như `100`; file công tắc
+ảnh view không ghi đè file đã có (kể cả liên kết cứng). Số lệnh không đổi (33 + 2). Bàn giao:
+[`nc4-test.md`](docs/ban-giao/nc4-test.md), [`nc5-test.md`](docs/ban-giao/nc5-test.md),
+[`nc6-test.md`](docs/ban-giao/nc6-test.md), [`nc-khep-2.md`](docs/ban-giao/nc-khep-2.md).
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.

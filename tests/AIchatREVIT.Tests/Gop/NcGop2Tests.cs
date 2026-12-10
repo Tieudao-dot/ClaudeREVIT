@@ -235,13 +235,39 @@ namespace AIchatREVIT.Tests.Gop
                 File.WriteAllText(victimDeep, "không được xoá");
 
                 // (1) Thư mục "sót lại" trong tmp\ thực ra là lối tắt trỏ ra ngoài: lần chụp sau dọn đồ sót.
+                // Bước khép K2: từ bước test N6 chỉ thư mục sót cũ hơn ViewImageLeftoverMinutes mới bị dọn, nên lùi giờ cho cũ để test
+                // đi đúng đường dọn (trước đó lối tắt còn mới nên được bỏ qua và test đạt mà không dọn gì).
                 string tmp = lot.Policy.TempDirectory;
                 Directory.CreateDirectory(tmp);
+                DateTime old = DateTime.UtcNow.AddMinutes(-(ToolLimits.ViewImageLeftoverMinutes + 60));
                 string leftoverLink = Path.Combine(tmp, ViewImageTools.CaptureFolderPrefix + "loi-tat");
                 Assert.True(DirectoryLink(leftoverLink, victim), "phải tạo được lối tắt thư mục để kiểm");
+                Directory.SetLastWriteTimeUtc(leftoverLink, old);
+                bool linkLooksOld = Directory.GetLastWriteTimeUtc(leftoverLink) <= DateTime.UtcNow.AddMinutes(-ToolLimits.ViewImageLeftoverMinutes);
+
+                // (1b) Thư mục sót thật, đã cũ, bên trong có lối tắt ra ngoài: chạy chắc chắn đường dọn trên mọi hệ điều hành (giờ của
+                // một junction trên Windows không lùi được bằng .NET: đặt giờ đi xuyên tới thư mục đích).
+                string leftoverReal = Path.Combine(tmp, ViewImageTools.CaptureFolderPrefix + "cu-that");
+                Directory.CreateDirectory(leftoverReal);
+                string innerLink = Path.Combine(leftoverReal, "b-loi-tat");
+                Assert.True(DirectoryLink(innerLink, victim), "phải tạo được lối tắt thư mục để kiểm");
+                File.WriteAllText(Path.Combine(leftoverReal, "view - cu.png"), "ảnh cũ");
+                Directory.SetLastWriteTimeUtc(leftoverReal, old);
+                Assert.True(Directory.GetLastWriteTimeUtc(leftoverReal) <= DateTime.UtcNow.AddMinutes(-ToolLimits.ViewImageLeftoverMinutes));
+
                 lot.Ok(ViewImageTools.GetViewImage, "{\"view_id\":" + lot.Model.Plan1.Id.ToString(CultureInfo.InvariantCulture) + "}");
                 Assert.True(File.Exists(victimFile), "dọn thư mục tạm đã xoá file xuyên lối tắt");
                 Assert.True(File.Exists(victimDeep), "dọn thư mục tạm đã xoá file xuyên lối tắt");
+
+                // Đường dọn đã chạy: thư mục sót thật không còn ảnh cũ, không còn lối tắt (Windows có thể để lại thư mục rỗng, xem
+                // docs/ban-giao/nc6-test.md); lối tắt sót đã cũ thì bị gỡ.
+                Assert.True(!Directory.Exists(leftoverReal) || Directory.GetFileSystemEntries(leftoverReal).Length == 0, "thư mục sót cũ chưa được dọn");
+                if (linkLooksOld)
+                {
+                    Assert.False(IsLinkPresent(leftoverLink), "lối tắt sót đã cũ chưa được gỡ");
+                }
+
+                RemoveLinkIfAny(innerLink);
 
                 // (2) Trong thư mục chụp có lối tắt (kèm một file đang bị giữ, để trên Windows lối xoá dự phòng cũng chạy).
                 string capture = Path.Combine(tmp, ViewImageTools.CaptureFolderPrefix + "thu");
@@ -293,6 +319,18 @@ namespace AIchatREVIT.Tests.Gop
 #else
             return false;
 #endif
+        }
+
+        private static bool IsLinkPresent(string link)
+        {
+            try
+            {
+                return (File.GetAttributes(link) & FileAttributes.ReparsePoint) != 0;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return false;
+            }
         }
 
         private static void RemoveLinkIfAny(string link)

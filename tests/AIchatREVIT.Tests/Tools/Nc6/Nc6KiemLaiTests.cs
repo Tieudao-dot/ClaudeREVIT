@@ -381,9 +381,12 @@ namespace AIchatREVIT.Tests.Tools.Nc6
                 }
             }
 
-            // File duy nhất N6 ghi ra đĩa là công tắc tắt hẳn.
+            // File duy nhất N6 ghi ra đĩa là công tắc tắt hẳn. Bước khép K2: ghi bằng FileStream chỉ tạo mới (CreateNew), không
+            // ghi đè file đã có (liên kết cứng); vẫn đúng một chỗ ghi.
             string policy = Src("src/AIchatREVIT.Tools.Core/IImageConsent.cs");
-            Assert.Single(System.Text.RegularExpressions.Regex.Matches(policy, @"File\.Write\w*\("));
+            Assert.Empty(System.Text.RegularExpressions.Regex.Matches(policy, @"File\.(Write|Append|Create|Open)\w*\("));
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(policy, @"new FileStream\("));
+            Assert.Single(System.Text.RegularExpressions.Regex.Matches(policy, @"new FileStream\(SettingsFile, FileMode\.CreateNew,"));
             Assert.Empty(System.Text.RegularExpressions.Regex.Matches(Src("src/AIchatREVIT.Tools.Core/Groups/ViewImageTools.cs"), @"File\.(Write|Append|Create|Open)\w*\("));
         }
 

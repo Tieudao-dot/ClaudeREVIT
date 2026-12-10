@@ -853,6 +853,13 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   (`CommandLogFile.WithoutImageData`); ba chỗ xoá file tạm / công tắc của N6 nằm trong danh sách của `SafetyBypassTests`.
   `tests/AIchatREVIT.Tests/Gop/NcGop2Tests.cs` kiểm chỗ giao nhau của lượt 2 và `tools/list` qua MCP thật (sau G2 60 584 /
   80 000). `build.ps1` chép thêm `checklist-nc4.md` … `-nc6.md`.
+- Khép lượt 2 (K2, 10/12/2026, chi tiết `docs/ban-giao/nc-khep-2.md`): kết quả lệnh gửi Claude luôn là JSON hợp lệ dưới
+  `ToolLimits.MaxResultChars`: lệnh đọc quá trần báo lỗi để gọi lại trang nhỏ hơn, lệnh ghi quá trần thu gọn bằng
+  `ResultFit` (cắt danh sách dài nhất, khoá `result_cut` ghi đã hiện / tổng); cảnh báo Revit có trần ở `DrawTools.Result`. Lệnh
+  mới vẫn nên tự cắt danh sách của mình (kèm tổng số) như N4. Chữ do Claude đặt đưa vào hộp hỏi trong Revit đi qua
+  `OneLineText.Flatten` (ký tự điều khiển, U+2028 / U+2029, ký tự định dạng thành dấu cách). `JsonValue.AsInt64` nhận số
+  nguyên viết `100.0` / `1e2` (tính từng chữ số, không qua double). Tra view theo id / tên / view đang mở dùng chung
+  `Groups/ViewLookup.cs`. Test ở `tests/AIchatREVIT.Tests/Tools/NcKhep2Tests.cs`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

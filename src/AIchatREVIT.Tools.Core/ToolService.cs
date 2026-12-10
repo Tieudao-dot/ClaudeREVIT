@@ -134,7 +134,7 @@ namespace AIchatREVIT.Tools.Core
                 // dữ liệu ảnh.
                 ToolContext? finished = call.Context;
                 ToolImage? image = finished != null && !spec.Writes ? ToolCallExtras.TakeImage(finished) : null;
-                string text = Limit(spec, result.ToJson());
+                string text = Limit(spec, result);
                 McpToolResult success = image == null
                     ? McpToolResult.Success(text)
                     : McpToolResult.Success(text, new McpToolImage(image.Data, image.MimeType));
@@ -174,8 +174,14 @@ namespace AIchatREVIT.Tools.Core
             }
         }
 
-        private static string Limit(ToolSpec spec, string text)
+        /// <summary>
+        /// Kết quả gửi Claude luôn là JSON hợp lệ dưới <see cref="ToolLimits.MaxResultChars"/>. Lệnh đọc quá trần: báo lỗi để Claude gọi
+        /// lại với bộ lọc / trang nhỏ hơn (chưa đổi gì nên gọi lại an toàn). Lệnh ghi quá trần (đã chạy xong, không gọi lại được):
+        /// bước khép K2 thu gọn bằng <see cref="ResultFit"/> (cắt danh sách, kèm tổng số và ghi chú) thay vì cắt chuỗi JSON giữa chừng.
+        /// </summary>
+        private static string Limit(ToolSpec spec, JsonValue result)
         {
+            string text = result.ToJson();
             if (text.Length <= ToolLimits.MaxResultChars)
             {
                 return text;
@@ -187,8 +193,7 @@ namespace AIchatREVIT.Tools.Core
                     + spec.Name + " again with a smaller limit or a filter.");
             }
 
-            return text.Substring(0, ToolLimits.MaxResultChars) + "… [result cut at " + ToolLimits.MaxResultChars.ToString(CultureInfo.InvariantCulture)
-                + " characters; the command itself completed successfully]";
+            return ResultFit.Fit(result, ToolLimits.MaxResultChars).ToJson();
         }
     }
 
