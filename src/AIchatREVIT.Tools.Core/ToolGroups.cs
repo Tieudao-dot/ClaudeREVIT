@@ -57,6 +57,7 @@ namespace AIchatREVIT.Tools.Core
             // m2: M2 của đợt nâng cấp 2 (xuất PDF, DWG, IFC, Excel) thêm dòng đăng ký ngay dưới dòng này.
 
             // m3: M3 của đợt nâng cấp 2 (cầu thang xoắn, cầu thang theo nét) thêm dòng đăng ký ngay dưới dòng này.
+            StairsSketchTools.Group,
 
             // m4: M4 của đợt nâng cấp 2 (tường kính, mái đùn, đường phân phòng) thêm dòng đăng ký ngay dưới dòng này.
 
