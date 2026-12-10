@@ -104,8 +104,8 @@ chỉ thấy dòng 1 và dòng "Phiên bản đang cài".)
 4. Bấm **Xuất gói báo lỗi**. **Phải thấy:** hộp lưu file của Windows, mặc định thư mục Desktop, tên `AIchatREVIT-bao-loi-<ngày>-<giờ>.zip`. Bấm **Huỷ**: không có file nào,
    không có dòng báo lỗi. Bấm lại, **Lưu**: dòng "Đã lưu gói báo lỗi: <tên file> (trong thư mục Desktop). Hãy gửi file này cho người hỗ trợ; AIchatREVIT không tự gửi đi đâu."
 5. Mở file .zip: **Phải thấy** đúng bốn file `doc-toi.txt`, `kiem-tra-he-thong.txt`, `phien-ban.txt`, `nhat-ky-lenh.txt`. Đọc cả bốn bằng Notepad: **không** có email, tên đăng nhập
-   Windows, tên máy, tên file `.rvt`, tên dự án, đường dẫn `C:\Users\<tên>\…` (chỉ có `%USERPROFILE%`), mã đăng nhập, nội dung chat. Nhật ký lệnh chỉ là tên lệnh và tham số
-   (tên tầng, loại tường…); file nhỏ (vài trăm KB nhiều nhất). Mở Revit không có dự án nào, bấm Xuất: vẫn tạo được gói.
+   Windows, tên máy, tên file `.rvt`, tên dự án, đường dẫn `C:\Users\<tên>\…` (chỉ có `%USERPROFILE%`), mã đăng nhập, nội dung chat. Nhật ký lệnh chỉ còn sáu cột (giờ, tiến trình,
+   tên lệnh, kết quả, số phần tử, thời gian chạy), **không** có cột tham số và chi tiết (không tên tầng, loại tường, giá trị thông số); file nhỏ. Mở Revit không có dự án nào, bấm Xuất: vẫn tạo được gói.
 6. Kiểm tra mạng: trong lúc bấm Kiểm tra và Xuất gói, theo dõi (Resource Monitor hoặc tường lửa) rằng add-in không gửi gì ra ngoài ngoài việc hỏi trạng thái Claude Code đã có từ trước.
 
 ## Phần H. Nhắc sắp hết hạn mức (bước 3, nhóm C)

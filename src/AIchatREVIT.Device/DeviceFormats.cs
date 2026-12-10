@@ -12,7 +12,7 @@ namespace AIchatREVIT.Device
         /// <summary>Tiền tố cố định của chuỗi băm. Đổi là đổi mã của mọi máy (coi như đổi bản giao thức).</summary>
         public const string HashPrefix = "AIchatREVIT/ma-may/v1|";
 
-        private static readonly Regex Pattern = new Regex(@"^RVT-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$", RegexOptions.CultureInvariant);
+        private static readonly Regex Pattern = new Regex(@"^RVT-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\z", RegexOptions.CultureInvariant);
 
         /// <summary>Tính mã từ <c>MachineGuid</c> của Windows. Rỗng sau chuẩn hoá thì trả null (không cho mọi máy lỗi chung một mã).</summary>
         public static string? FromMachineGuid(string? machineGuid)
@@ -91,7 +91,7 @@ namespace AIchatREVIT.Device
     /// <summary>Số phiên bản của add-in (giao-thuc.md mục 5.2): tối đa 4 số cách nhau bằng dấu chấm, có thể có hậu tố <c>-…</c>.</summary>
     public static class DeviceVersion
     {
-        private static readonly Regex Pattern = new Regex(@"^\d{1,6}(\.\d{1,6}){0,3}(-[0-9A-Za-z.]{1,20})?$", RegexOptions.CultureInvariant);
+        private static readonly Regex Pattern = new Regex(@"^[0-9]{1,6}(\.[0-9]{1,6}){0,3}(-[0-9A-Za-z.]{1,20})?\z", RegexOptions.CultureInvariant);
 
         public static bool IsValid(string? version) => version != null && version.Length <= 32 && Pattern.IsMatch(version);
 

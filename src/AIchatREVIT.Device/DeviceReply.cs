@@ -131,7 +131,7 @@ namespace AIchatREVIT.Device
         /// <summary>Chỉ trả lời <c>goiSkill</c>: tên còn lại, xin tiếp bằng lời gọi mới.</summary>
         public IReadOnlyList<string> RemainingSkills { get; internal set; } = new string[0];
 
-        private static readonly Regex MessageId = new Regex("^[0-9a-f]{16}$", RegexOptions.CultureInvariant);
+        private static readonly Regex MessageId = new Regex("^[0-9a-f]{16}\\z", RegexOptions.CultureInvariant);
 
         /// <summary>Đọc JSON nội dung. Sai kiểu ở trường bắt buộc thì trả null; trường lạ bỏ qua.</summary>
         internal static DeviceReply? Parse(JsonValue root)

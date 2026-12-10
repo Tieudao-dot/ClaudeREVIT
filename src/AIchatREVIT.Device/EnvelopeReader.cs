@@ -76,7 +76,7 @@ namespace AIchatREVIT.Device
     {
         public const string OfflinePrefix = "AICR1";
 
-        private static readonly Regex Base64 = new Regex("^[A-Za-z0-9+/]*={0,2}$", RegexOptions.CultureInvariant);
+        private static readonly Regex Base64 = new Regex("^[A-Za-z0-9+/]*={0,2}\\z", RegexOptions.CultureInvariant);
 
         /// <summary>Trả lời của máy chủ cho lời gọi <paramref name="viec"/> với <paramref name="nonce"/> vừa gửi.</summary>
         public static EnvelopeCheck ReadResponse(string? body, DevicePublicKey key, string machineCode, string nonce, string viec)

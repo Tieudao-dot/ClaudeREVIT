@@ -134,7 +134,7 @@ namespace AIchatREVIT.Chat
             "Tạo một file nén chứa kết quả kiểm tra, nhật ký lệnh và số phiên bản để gửi cho người hỗ trợ. Không có dữ liệu dự án, tên file dự án, nội dung chat, email hay mã đăng nhập.";
 
         public const string BundleIntro =
-            "Gói báo lỗi gồm: kết quả kiểm tra, nhật ký lệnh (tên lệnh và tham số Claude đã dùng, vd tên tầng, loại tường), số phiên bản. Không có dữ liệu dự án, tên file dự án, nội dung chat, email hay mã đăng nhập. "
+            "Gói báo lỗi gồm: kết quả kiểm tra, nhật ký lệnh (chỉ giờ, tên lệnh, kết quả, số phần tử, thời gian chạy; không có tham số hay chi tiết), số phiên bản. Không có dữ liệu dự án, tên file dự án, nội dung chat, email hay mã đăng nhập. "
             + "AIchatREVIT không tự gửi file này đi đâu: bạn tự gửi cho người hỗ trợ.";
 
         public const string BundleWorking = "Đang tạo gói báo lỗi…";
@@ -159,11 +159,11 @@ namespace AIchatREVIT.Chat
         public const string BundleReadme =
             "Gói báo lỗi AIchatREVIT.\r\n"
             + "\r\n"
-            + "Gồm: kết quả kiểm tra hệ thống, phần cuối nhật ký lệnh (chỉ tên lệnh và tham số, đã che thông tin riêng), số phiên bản.\r\n"
+            + "Gồm: kết quả kiểm tra hệ thống, phần cuối nhật ký lệnh (chỉ giờ, tên lệnh, kết quả, số phần tử, thời gian chạy; không có tham số hay chi tiết lệnh), số phiên bản.\r\n"
             + "Không gồm: dữ liệu dự án, tên file dự án, nội dung chat hay lịch sử chat, email, mã đăng nhập, đường dẫn thư mục người dùng (đã thay bằng %USERPROFILE%).\r\n"
             + "AIchatREVIT không tự gửi file này đi đâu: người dùng tự gửi cho người hỗ trợ.";
 
         public const string BundleLogMissing = "(Chưa có nhật ký lệnh.)";
-        public const string BundleLogHeader = "# Phần cuối nhật ký lệnh, đã che thông tin riêng (email, mã đăng nhập, đường dẫn, tên file dự án).";
+        public const string BundleLogHeader = "# Phần cuối nhật ký lệnh: giờ | tiến trình | lệnh | kết quả | số phần tử | thời gian chạy. Không có tham số và chi tiết của lệnh.";
     }
 }

@@ -257,6 +257,10 @@ namespace AIchatREVIT.Tools.Core
         private static void Entry(ZipArchive zip, string name, Action<XmlWriter> write)
         {
             ZipArchiveEntry entry = zip.CreateEntry(name, CompressionLevel.Optimal);
+
+            // Giờ ghi cố định (như DocxWriter): cùng bảng cho cùng file, byte nào cũng giống nhau; trước đây giờ ghi lấy theo đồng hồ nên hai
+            // lần ghi cách nhau vài giây cho hai file khác byte (làm test KhepAExportTests chập chờn) và file lộ giờ máy.
+            entry.LastWriteTime = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
             using (Stream stream = entry.Open())
             using (XmlWriter writer = XmlWriter.Create(stream, new XmlWriterSettings { Encoding = new UTF8Encoding(false), CloseOutput = false }))
             {

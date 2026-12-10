@@ -97,7 +97,7 @@ namespace AIchatREVIT.Device
     /// <summary>Kết quả so phiên bản cho lời chào ("Phiên bản đang cài … · Phiên bản mới nhất …").</summary>
     public sealed class VersionComparison
     {
-        private static readonly Regex StrictVersion = new Regex(@"^\d{1,6}\.\d{1,6}\.\d{1,6}$", RegexOptions.CultureInvariant);
+        private static readonly Regex StrictVersion = new Regex(@"^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}\z", RegexOptions.CultureInvariant);
 
         private VersionComparison(string installed, string? latest, VersionState state)
         {

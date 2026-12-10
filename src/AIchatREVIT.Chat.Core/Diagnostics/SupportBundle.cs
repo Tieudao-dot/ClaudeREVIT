@@ -233,6 +233,42 @@ namespace AIchatREVIT.Chat.Diagnostics
         }
     }
 
+    /// <summary>
+    /// Rút gọn nhật ký lệnh trước khi vào gói (bước test UX): nhật ký có cột "tham số" và "chi tiết" chứa chữ Claude đã dùng và chữ Revit báo
+    /// (tên tầng, loại tường, tên view, giá trị thông số, có thể là tên dự án hay khách hàng). Bộ che đường dẫn / email không bắt được những
+    /// chữ đó, nên gói chỉ giữ sáu cột đầu: thời điểm, tiến trình, tên lệnh, kết quả, số phần tử, thời gian chạy. Dòng không đúng dạng
+    /// thì bỏ (không đoán).
+    /// </summary>
+    public static class SupportBundleLogFilter
+    {
+        private const int KeptColumns = 6;
+
+        private static readonly Regex Timestamp = new Regex(@"^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}", RegexOptions.CultureInvariant);
+
+        public static string Reduce(string? tail)
+        {
+            if (string.IsNullOrEmpty(tail))
+            {
+                return string.Empty;
+            }
+
+            var lines = new List<string>();
+            foreach (string raw in tail!.Split('\n'))
+            {
+                string line = raw.TrimEnd('\r');
+                string[] parts = line.Split(new[] { " | " }, StringSplitOptions.None);
+                if (parts.Length < KeptColumns + 1 || !Timestamp.IsMatch(parts[0]))
+                {
+                    continue;
+                }
+
+                lines.Add(string.Join(" | ", parts.Take(KeptColumns)));
+            }
+
+            return string.Join("\r\n", lines);
+        }
+    }
+
     /// <summary>Dựng file .zip của gói báo lỗi. Add-in KHÔNG tự gửi gói đi đâu.</summary>
     public static class SupportBundleBuilder
     {
@@ -273,7 +309,7 @@ namespace AIchatREVIT.Chat.Diagnostics
 
             string log = string.IsNullOrEmpty(tail)
                 ? ChatTexts.BundleLogMissing
-                : ChatTexts.BundleLogHeader + "\r\n" + SupportBundleSanitizer.Clean(tail, privacy);
+                : ChatTexts.BundleLogHeader + "\r\n" + SupportBundleSanitizer.Clean(SupportBundleLogFilter.Reduce(tail!), privacy);
 
             string versions = VersionsText(info);
             using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))

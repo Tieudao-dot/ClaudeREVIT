@@ -64,16 +64,118 @@ namespace AIchatREVIT.Agent
     {
         public const string RequiredPublisher = "Anthropic, PBC";
 
-        // Chủ thể X.500 như "CN=Anthropic, PBC, O=Anthropic, PBC, L=San Francisco, S=California, C=US" hoặc có ngoặc kép quanh
-        // giá trị chứa dấu phẩy (CN="Anthropic, PBC"). Chỉ nhận khi CN hoặc O đúng bằng tên nhà phát hành.
-        private static readonly Regex PublisherRdn = new Regex(
-            "(?:^|,\\s*)(?:CN|O)=\"?Anthropic, PBC\"?(?=,\\s*[A-Za-z]+=|$)",
-            RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
-
         public static bool IsTrusted(string? status, string? subject) =>
             string.Equals(status?.Trim(), "Valid", StringComparison.OrdinalIgnoreCase) && IsAnthropicSubject(subject);
 
-        public static bool IsAnthropicSubject(string? subject) => !string.IsNullOrEmpty(subject) && PublisherRdn.IsMatch(subject!.Trim());
+        /// <summary>
+        /// Chủ thể X.500 như <c>CN=Anthropic, PBC, O=Anthropic, PBC, L=San Francisco, S=California, C=US</c> hoặc có ngoặc kép quanh giá
+        /// trị chứa dấu phẩy (<c>CN="Anthropic, PBC"</c>). Tách thành từng cặp <c>kiểu=giá trị</c> (tôn trọng ngoặc kép và dấu
+        /// gạch chéo ngược) rồi mới so: chỉ nhận khi giá trị của <c>CN</c> hoặc <c>O</c> đúng bằng tên nhà phát hành. Không dò chữ
+        /// "O=Anthropic, PBC" nằm lọt trong giá trị của một thuộc tính khác (vd <c>CN="Evil, O=Anthropic, PBC"</c>) (bước test UX).
+        /// </summary>
+        public static bool IsAnthropicSubject(string? subject)
+        {
+            if (string.IsNullOrWhiteSpace(subject))
+            {
+                return false;
+            }
+
+            foreach (KeyValuePair<string, string> pair in ParseSubject(subject!))
+            {
+                if ((string.Equals(pair.Key, "CN", StringComparison.OrdinalIgnoreCase) || string.Equals(pair.Key, "O", StringComparison.OrdinalIgnoreCase))
+                    && string.Equals(pair.Value, RequiredPublisher, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static readonly Regex TypePrefix = new Regex(@"^\s*([A-Za-z][A-Za-z0-9.]*)\s*=(.*)$", RegexOptions.CultureInvariant | RegexOptions.Singleline);
+
+        /// <summary>Các cặp kiểu / giá trị của chủ thể, theo thứ tự. Đoạn không có dạng <c>kiểu=</c> là phần sau dấu phẩy của giá trị chưa đặt ngoặc ("Anthropic, PBC").</summary>
+        internal static List<KeyValuePair<string, string>> ParseSubject(string subject)
+        {
+            var segments = new List<string>();
+            var current = new StringBuilder();
+            bool quoted = false;
+            for (int i = 0; i < subject.Length; i++)
+            {
+                char c = subject[i];
+                if (c == '\\' && i + 1 < subject.Length)
+                {
+                    current.Append(c).Append(subject[++i]);
+                    continue;
+                }
+
+                if (c == '"')
+                {
+                    quoted = !quoted;
+                    current.Append(c);
+                    continue;
+                }
+
+                if (c == ',' && !quoted)
+                {
+                    segments.Add(current.ToString());
+                    current.Clear();
+                    continue;
+                }
+
+                current.Append(c);
+            }
+
+            segments.Add(current.ToString());
+
+            var result = new List<KeyValuePair<string, string>>();
+            foreach (string segment in segments)
+            {
+                Match match = TypePrefix.Match(segment);
+                if (match.Success)
+                {
+                    result.Add(new KeyValuePair<string, string>(match.Groups[1].Value, Unquote(match.Groups[2].Value)));
+                }
+                else if (result.Count > 0)
+                {
+                    KeyValuePair<string, string> last = result[result.Count - 1];
+                    result[result.Count - 1] = new KeyValuePair<string, string>(last.Key, last.Value + ", " + Unquote(segment));
+                }
+            }
+
+            return result;
+        }
+
+        private static string Unquote(string raw)
+        {
+            string text = raw.Trim();
+            bool wrapped = text.Length >= 2 && text[0] == '"' && text[text.Length - 1] == '"';
+            if (wrapped)
+            {
+                text = text.Substring(1, text.Length - 2);
+            }
+
+            var sb = new StringBuilder(text.Length);
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == '\\' && i + 1 < text.Length)
+                {
+                    sb.Append(text[++i]);
+                }
+                else if (c == '"' && wrapped && i + 1 < text.Length && text[i + 1] == '"')
+                {
+                    sb.Append('"');
+                    i++;
+                }
+                else
+                {
+                    sb.Append(c);
+                }
+            }
+
+            return sb.ToString().Trim();
+        }
     }
 
     /// <summary>
