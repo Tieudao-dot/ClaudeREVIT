@@ -98,11 +98,6 @@ namespace AIchatREVIT.Tests.NghiemThu
                 Assert.Equal(ToolNames.TransactionName(ToolNames.PlaceFamilyInstance), rig.Undo());
                 Assert.Equal(ToolNames.TransactionName(LibraryFamilyTools.LoadFamily), rig.Undo());
                 Assert.Equal(before, rig.OnMain(r => r.Fingerprint()));
-                rig.OnMain(r =>
-                {
-                    r.M5SyncTypes();
-                    return 0;
-                });
                 Assert.DoesNotContain(rig.OnMain(r => r.Types.ToList()), t => t.FamilyName == "M_Table-Dining Round w Chairs");
                 Assert.Empty(rig.Revit.WrongThreadCalls);
             }

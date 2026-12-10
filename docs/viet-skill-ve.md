@@ -63,7 +63,17 @@ bằng nhãn (`default/luoi-truc`, `you/luoi-truc`).
     `place_family_instance`, `create_beams` (dầm), `create_roof` (mái), `create_stairs` (cầu thang), `create_openings`
     (lỗ mở), `create_rooms` (phòng), `create_spiral_stairs` (cầu thang xoắn: chỉ cần tâm, bán kính, góc đầu; số bậc và góc
     quay add-in tự tính theo loại thang), `create_sketched_stairs` (cầu thang theo nét: đường đi giữa vế; chữ L thì hai vế
-    chung điểm góc, chữ U thì vế sau đặt cạnh vế trước; mỗi lệnh một cầu thang);
+    chung điểm góc, chữ U thì vế sau đặt cạnh vế trước; mỗi lệnh một cầu thang), `create_curtain_walls` (tường kính: nêu
+    loại tường kính lấy từ `list_types` loại `curtain_wall`, khoảng chia ô đứng / ngang và loại đố nếu muốn; đoạn tường
+    viết `[[x, y], [x, y]]` mm), `create_extrusion_roof` (mái đùn, ví dụ mái vòm hiên: đường đặt biên dạng trên mặt bằng
+    `plane`, biên dạng hở `shape` theo u dọc đường đó và z cao hơn tầng, chiều dài đùn; add-in tạo kèm mặt phẳng tham chiếu
+    "AIchatREVIT roof N", dặn đừng xoá), `create_room_separation_lines` (đường phân phòng chia một phòng lớn, cần mặt bằng của
+    tầng; xong thì `create_rooms` cho vùng kín mới);
+  - đặt và nạp family: `place_hosted_families` (family gắn chủ như tủ treo, đèn tường trên tường theo khoảng cách từ đầu
+    tường và cao độ từ chân tường, mặt trong / ngoài; đèn trần dưới trần; đồ trên sàn); family chưa có trong dự án thì
+    `find_library_families` (tìm theo tên file trong thư viện Revit trên máy, tên thường bằng tiếng Anh, ví dụ "Table",
+    "Cabinet") rồi `load_family` (chỉ nạp file vừa tìm thấy, nêu loại cần dùng; family cùng tên đã có thì dùng bản đã có,
+    không ghi đè; tối đa 10 lần nạp mỗi tin nhắn);
   - bản vẽ: `create_views` (mặt bằng, mặt cắt, 3D), `create_sheets` (sheet có khung tên), `create_schedule` (bảng thống
     kê), `create_dimensions` (kích thước theo trục hoặc tường), `tag_elements` (gắn tag cửa, phòng…);
   - kiểm lỗi: `check_model` (tường hở, phần tử trùng, cửa không trên tường, phòng không kín; chỉ báo, không sửa). Hợp với

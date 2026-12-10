@@ -368,6 +368,12 @@ namespace AIchatREVIT.Tests.Tools
 
         private readonly Stack<UndoStep> _undo = new Stack<UndoStep>();
 
+        /// <summary>
+        /// Bước gộp GB: id Revit giả sẽ cấp cho phần tử tạo tiếp theo (id cấp tăng dần, không dùng lại). Để kịch bản Claude giả nhắc
+        /// tới phần tử mà một lệnh trước đó trong cùng lượt sẽ tạo (vd đặt family lên tường kính vừa vẽ).
+        /// </summary>
+        public long NextElementId => _nextId;
+
         /// <summary>Số bước hoàn tác đang có (mỗi Transaction đã commit là một bước, như Ctrl+Z của Revit).</summary>
         public int UndoSteps => _undo.Count;
 
@@ -386,6 +392,8 @@ namespace AIchatREVIT.Tests.Tools
             Levels.AddRange(step.Levels);
             GridNames.Clear();
             GridNames.AddRange(step.Grids);
+            Types.Clear();
+            Types.AddRange(step.Types); // bước gộp GB: loại của family nạp bằng load_family (M5) mất theo Ctrl+Z, như Revit
             _nextId = step.NextId;
             return step.Name;
         }
@@ -414,12 +422,13 @@ namespace AIchatREVIT.Tests.Tools
 
         private sealed class UndoStep
         {
-            public UndoStep(string name, List<FakeElement> elements, List<LevelInfo> levels, List<string> grids, long nextId)
+            public UndoStep(string name, List<FakeElement> elements, List<LevelInfo> levels, List<string> grids, List<TypeInfo> types, long nextId)
             {
                 Name = name;
                 Elements = elements;
                 Levels = levels;
                 Grids = grids;
+                Types = types;
                 NextId = nextId;
             }
 
@@ -430,6 +439,8 @@ namespace AIchatREVIT.Tests.Tools
             public List<LevelInfo> Levels { get; }
 
             public List<string> Grids { get; }
+
+            public List<TypeInfo> Types { get; }
 
             public long NextId { get; }
         }
@@ -505,6 +516,7 @@ namespace AIchatREVIT.Tests.Tools
             List<FakeElement> snapshot = _elements.Select(e => e.Clone()).ToList();
             List<LevelInfo> levels = Levels.ToList();
             List<string> grids = GridNames.ToList();
+            List<TypeInfo> types = Types.ToList();
             long nextId = _nextId;
             _inTransaction = true;
             _writeOps = 0;
@@ -513,7 +525,7 @@ namespace AIchatREVIT.Tests.Tools
                 T value = work(this);
                 Committed.Add(name);
                 CommittedScopes.Add(scope);
-                _undo.Push(new UndoStep(name, snapshot, levels, grids, nextId));
+                _undo.Push(new UndoStep(name, snapshot, levels, grids, types, nextId));
                 return new WriteOutcome<T>(value, WarningsToReport.ToList());
             }
             catch (Exception ex)
@@ -524,6 +536,8 @@ namespace AIchatREVIT.Tests.Tools
                 Levels.AddRange(levels);
                 GridNames.Clear();
                 GridNames.AddRange(grids);
+                Types.Clear();
+                Types.AddRange(types);
                 _nextId = nextId;
                 RolledBack.Add(name);
                 if (ex is ToolException)

@@ -309,7 +309,8 @@ namespace AIchatREVIT.Tests.Tools
                 new[] { "src/AIchatREVIT.Addin/SafetyServices.cs", "src/AIchatREVIT.Tools.Core/Safety.cs", "src/AIchatREVIT.Tools.Core/SafetyPolicy.cs" },
                 src.Where(s => s.Code.Contains("BeginTurn")).Select(s => s.Rel).OrderBy(r => r, StringComparer.Ordinal).ToArray());
             string services = src.Single(s => s.Rel == "src/AIchatREVIT.Addin/SafetyServices.cs").Code;
-            Assert.Contains("new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, gate.BeginTurn)", services);
+            // Bước gộp GB (đợt nâng cấp 2): cùng lúc báo lượt mới cho cổng, số lần nạp family (M5) cũng đếm lại; vẫn một chỗ BeginTurn.
+            Assert.Contains("new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, () => { gate.BeginTurn(); FamilyLibrarySession.Shared.NewChatMessage(); })", Regex.Replace(services, @"\s+", " "));
             Assert.Single(Regex.Matches(services, @"\bBeginTurn\b").Cast<Match>());
             string guard = src.Single(s => s.Rel == "src/AIchatREVIT.Chat.Core/Safety/GuardedChatBackend.cs").Code;
             Assert.True(guard.IndexOf("FirstRunTexts.MustAcceptFirst", StringComparison.Ordinal) < guard.IndexOf("_turnStarted?.Invoke()", StringComparison.Ordinal));

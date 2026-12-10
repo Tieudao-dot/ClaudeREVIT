@@ -17,15 +17,13 @@ namespace AIchatREVIT.Tests.Tools
     /// </para>
     /// <para>
     /// Nạp family tạo một phần tử "family" (loại, không hiện trong list_elements) và một phần tử cho mỗi loại, rồi thêm loại vào
-    /// <see cref="Types"/>. <see cref="Types"/> không nằm trong ảnh chụp hoàn tác của Revit giả (file chung), nên sau Ctrl+Z test gọi
-    /// <see cref="M5SyncTypes"/> (các hàm đọc của M5 tự gọi) để bỏ loại của family đã mất.
+    /// <see cref="Types"/>. Từ bước gộp GB, <see cref="Types"/> nằm trong ảnh chụp hoàn tác của Revit giả: Ctrl+Z hay rollback bỏ
+    /// luôn loại của family vừa nạp (trước đó M5 dùng tạm hàm <c>M5SyncTypes</c>).
     /// </para>
     /// </summary>
     internal sealed partial class FakeRevit
     {
         private readonly FamilyLibrarySession _m5Library = new FamilyLibrarySession();
-
-        private readonly HashSet<long> _m5LoadedTypeIds = new HashSet<long>();
 
         /// <summary>Thư mục thư viện Revit giả khai trên máy (Options › File Locations › Places).</summary>
         public List<LibraryRoot> M5LibraryRoots { get; } = new List<LibraryRoot>();
@@ -57,7 +55,6 @@ namespace AIchatREVIT.Tests.Tools
         public IReadOnlyList<string> GetLoadedFamilyNames()
         {
             Touch("GetLoadedFamilyNames");
-            M5SyncTypes();
             return Types.Where(t => t.Kind == TypeKind.Family || t.Kind == TypeKind.Door || t.Kind == TypeKind.Window || t.Kind == TypeKind.Column)
                 .Select(t => t.FamilyName)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -146,10 +143,6 @@ namespace AIchatREVIT.Tests.Tools
 
             // Thêm loại sau cùng: lỗi giữa chừng đã ném ở trên, nên Types không giữ loại của lần nạp bị rollback.
             Types.AddRange(added);
-            foreach (TypeInfo type in added)
-            {
-                _m5LoadedTypeIds.Add(type.Id);
-            }
 
             M5LoadedFiles.Add(request.FullPath);
             return new LoadedFamily
@@ -160,19 +153,6 @@ namespace AIchatREVIT.Tests.Tools
                 Placement = placement,
                 TypeNames = wanted.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList(),
             };
-        }
-
-        /// <summary>Bỏ khỏi <see cref="Types"/> loại của family đã nạp mà phần tử loại không còn (sau Ctrl+Z, rollback).</summary>
-        public void M5SyncTypes()
-        {
-            foreach (long id in _m5LoadedTypeIds.ToList())
-            {
-                if (Find(id) == null)
-                {
-                    Types.RemoveAll(t => t.Id == id);
-                    _m5LoadedTypeIds.Remove(id);
-                }
-            }
         }
 
         /// <summary>Thêm sàn (Floors) hay trần (Ceilings) giả có biên (mm) trên tầng 1, cao độ mặt đặt so với tầng (mm).</summary>

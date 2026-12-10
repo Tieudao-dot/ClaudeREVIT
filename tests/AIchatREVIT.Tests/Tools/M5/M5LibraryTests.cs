@@ -205,7 +205,6 @@ namespace AIchatREVIT.Tests.Tools.M5
             _h.Revit.Undo();
 
             Assert.Equal(ToolNames.TransactionName(LibraryFamilyTools.LoadFamily), _h.Revit.Undo());
-            _h.Revit.M5SyncTypes();
             Assert.DoesNotContain(_h.Revit.Types, t => t.FamilyName == "M_Wall Sconce");
             Assert.DoesNotContain(_h.Revit.Elements, e => e.Name.StartsWith("M_Wall Sconce", StringComparison.Ordinal));
             Assert.Equal(before, _h.Revit.Fingerprint());

@@ -1,6 +1,6 @@
 # Tổng quan AIchatREVIT
 
-Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1, giai đoạn 2, bước test giai đoạn 2, giai đoạn 3, bước test giai đoạn 3, giai đoạn 4, bước test giai đoạn 4, giai đoạn 5, bước test giai đoạn 5, bước gộp giai đoạn 4, 5, 6; đợt nâng cấp 1, lượt 1: N0, N1, N2, N3, bước gộp G1, bước test N1, N2, N3 và bước khép K1; lượt 2: N4, N5, N6, bước gộp G2, bước test N4, N5, N6 và bước khép K2; lượt 3: N7, N8, N9, bước gộp G3, ba bước test và bước khép K3), 10/12/2026 (N10: gộp hai làn, xem trước trước khi chạy; đợt nâng cấp 2: M0 chỗ cắm và đường lệnh xuất, bước test M0, lượt A: M1, M2, M3 và bước gộp GA). Luồng chính giữ bảng tiến độ ở cuối file này.
+Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1, giai đoạn 2, bước test giai đoạn 2, giai đoạn 3, bước test giai đoạn 3, giai đoạn 4, bước test giai đoạn 4, giai đoạn 5, bước test giai đoạn 5, bước gộp giai đoạn 4, 5, 6; đợt nâng cấp 1, lượt 1: N0, N1, N2, N3, bước gộp G1, bước test N1, N2, N3 và bước khép K1; lượt 2: N4, N5, N6, bước gộp G2, bước test N4, N5, N6 và bước khép K2; lượt 3: N7, N8, N9, bước gộp G3, ba bước test và bước khép K3), 10/12/2026 (N10: gộp hai làn, xem trước trước khi chạy; đợt nâng cấp 2: M0 chỗ cắm và đường lệnh xuất, bước test M0, lượt A: M1, M2, M3 và bước gộp GA; lượt B: M4, M5 và bước gộp GB). Luồng chính giữ bảng tiến độ ở cuối file này.
 
 ## AIchatREVIT là gì
 
@@ -20,8 +20,8 @@ Revit
      ├─ AIchatREVIT.Agent    chạy claude.exe -p ẩn mỗi tin nhắn, đọc luồng JSON, giữ phiên, Dừng, đăng nhập / đăng xuất
      ├─ AIchatREVIT.Json     đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp
      ├─ AIchatREVIT.Mcp      MCP server HTTP trên 127.0.0.1, cổng ngẫu nhiên, mã Bearer mỗi phiên
-     └─ AIchatREVIT.Tools    phần gọi Revit API của 42 lệnh (11 đọc, 31 ghi / xuất), chạy trên luồng chính của Revit
-         └─ AIchatREVIT.Tools.Core  lõi 42 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
+     └─ AIchatREVIT.Tools    phần gọi Revit API của 48 lệnh (12 đọc, 36 ghi / xuất), chạy trên luồng chính của Revit
+         └─ AIchatREVIT.Tools.Core  lõi 48 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
                                     cổng an toàn và cổng "Xem trước" bọc ngoài (SafetyPreview.cs, N10) (không Revit, test được)
      └─ AIchatREVIT.Skills   Skill vẽ: ba nhãn Default / You / Admin, nhập / xuất, Markdown ↔ .docx, lệnh MCP list_skills / read_skill (không Revit, test được)
      └─ AIchatREVIT.Device   quản lý thiết bị: mã máy, phong bì có chữ ký của máy chủ Sheet, hỏi máy chủ ở luồng nền, trạng thái (không Revit, test được)
@@ -79,7 +79,7 @@ Chi tiết: `docs/ban-giao/gd6.md`; kết quả test giai đoạn 6: `docs/ban-g
   `docs/ban-giao/nc<N>.md`, `nc-gop-<k>.md`, `nc-khep-<k>.md`; ký số `docs/nang-cap/ky-so.md`; ghi chú MCP server của
   Autodesk `docs/nang-cap/mcp-autodesk.md`
 - Đợt nâng cấp 2: kế hoạch `docs/nang-cap-2/ke-hoach.md`, chỗ cắm `docs/nang-cap-2/cho-cam-m.md`, bàn giao
-  `docs/ban-giao/m<k>.md`, `m<k>-test.md`, `m-gop-a.md`; checklist `docs/checklist-m<k>.md`
+  `docs/ban-giao/m<k>.md`, `m<k>-test.md`, `m-gop-a.md`, `m-khep-a.md`, `m-gop-b.md`; checklist `docs/checklist-m<k>.md`
 
 ## Tiến độ
 
@@ -105,3 +105,4 @@ Chi tiết: `docs/ban-giao/gd6.md`; kết quả test giai đoạn 6: `docs/ban-g
 | — | Đợt nâng cấp 1, N10: gộp hai làn (K2 + K3) và "Xem trước" trước khi chạy | Đang làm (`rvt/nc10-xem-truoc`, xem `docs/ban-giao/nc10.md`): phần gộp (chỗ chồng ở `SafetyServices.Guard`, `build.ps1`, README…; Transaction bên trong của lệnh cầu thang không mang tiền tố để câu nhắc Ctrl+Z đếm một bước; test chỗ giao nhau `Gop/NcGop4Tests.cs`; 35 lệnh MCP) CI xanh; phần xem trước: nút "Xem trước" cạnh nút Gửi (mặc định tắt), cổng `PreviewGate` bọc ngoài cổng an toàn chặn mọi lệnh ghi và ghi lại ý định, thẻ "Sẽ làm" với Làm thật / Thôi; chưa thử trên Revit thật, chưa thử Claude Code thật (`docs/checklist-nc10.md`) |
 | — | Đợt nâng cấp 2, M0: chỗ cắm và đường lệnh xuất | Đã làm (`rvt/m0-cho-cam`, xem `docs/ban-giao/m0.md`): năm chỗ giữ `// m1:` … `// m5:`, hai cách mở bước của lệnh xuất (`Export`, `ExportTemporaryTransaction`), thư mục xuất `Documents\AIchatREVIT\Xuat`, hỏi trước khi xuất lớn, `list_types` đọc tường kính / đố; đã test (`rvt/m0-test`, xem `docs/ban-giao/m0-test.md`, commit cuối là KM0); chưa thử trên Revit thật (`docs/checklist-m0.md`) |
 | — | Đợt nâng cấp 2, lượt A (M1 sửa hàng loạt / đánh số, M2 xuất PDF / DWG / IFC / Excel, M3 cầu thang xoắn / theo nét) | M1, M2, M3 làm song song từ KM0 (`rvt/m1-sua-hang-loat`, `rvt/m2-xuat-ban`, `rvt/m3-cau-thang`, mỗi đợt CI xanh); gộp GA (`rvt/m-gop-a`, xem `docs/ban-giao/m-gop-a.md`): gộp thêm N10 của đợt 1, 42 lệnh Revit (11 đọc, 31 ghi / xuất) + 2 lệnh skill, `tools/list` 70 977 / 80 000 ký tự, nút "Thư mục xuất", test chỗ giao nhau `Gop/MGopATests.cs`; chờ test M1, M2, M3 và khép KA; chưa thử trên Revit thật (`docs/checklist-m1.md`, `-m2.md`, `-m3.md`) |
+| — | Đợt nâng cấp 2, lượt B (M4 tường kính / mái đùn / đường phân phòng, M5 đặt family gắn chủ / tìm và nạp family từ thư viện) | M4, M5 làm song song từ KA (`rvt/m4-tuong-kinh-mai-phong`, `rvt/m5-dat-family`, mỗi đợt CI xanh); gộp GB (`rvt/m-gop-b`, xem `docs/ban-giao/m-gop-b.md`): 48 lệnh Revit (12 đọc, 36 ghi / xuất) + 2 lệnh skill, `tools/list` 77 776 / 80 000 ký tự, số lần nạp family đếm lại mỗi tin nhắn, test chỗ giao nhau `Gop/MGopBTests.cs`; chờ test M4, M5 và khép KB; chưa thử trên Revit thật (`docs/checklist-m4.md`, `-m5.md`) |

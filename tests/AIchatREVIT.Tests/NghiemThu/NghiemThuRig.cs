@@ -132,6 +132,7 @@ namespace AIchatREVIT.Tests.NghiemThu
             {
                 Images.NewChatTurn();
                 Gate.BeginTurn();
+                Revit.FamilyLibrary.NewChatMessage(); // bước gộp GB: như SafetyServices.Guard, số lần nạp family (M5) đếm theo lượt chat
             }), new InlineUiDispatcher());
             Panel = new SkillsPanelViewModel(Library, new InlineUiDispatcher(), Dialogs, Opener, pdf, TimeSpan.FromMilliseconds(300));
             Chat.AttachSkills(Panel);

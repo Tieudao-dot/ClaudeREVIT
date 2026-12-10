@@ -62,7 +62,8 @@ namespace AIchatREVIT.Tools.Core
                     "What to list: wall, floor, column (architectural and structural), door, window, or family (other loadable families for place_family_instance)."
                     + " Also: beam (structural framing types), roof, stairs, title_block, floor_plan_view, section_view and view_3d (view types),"
                     + " dimension (linear dimension styles), tag (door, window, room, wall, column and beam tags)."
-                    + " Also: curtain_wall (curtain wall types only; wall lists them too), mullion (curtain wall mullion types).",
+                    + " Also: curtain_wall (curtain wall types only; wall lists them too), mullion (curtain wall mullion types)."
+                    + " Family types placed hosted or work_plane: use place_hosted_families.",
                     allowed: kinds))
                 .Optional("name_contains", new StringSchema("Only types whose \"Family: Type\" name contains this text (case-insensitive).", 1, ToolLimits.MaxFilterLength))
                 .Optional("limit", new NumberSchema("Maximum number of types to return.", 1, ToolLimits.MaxListItems, integer: true, defaultValue: ToolLimits.DefaultListItems));
