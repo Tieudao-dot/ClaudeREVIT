@@ -70,6 +70,7 @@ namespace AIchatREVIT.Tools.Core
             CurtainWallTools.Group,
 
             // m5: M5 của đợt nâng cấp 2 (đặt family gắn chủ, thư viện family) thêm dòng đăng ký ngay dưới dòng này.
+            HostedFamilyTools.Group,
         };
     }
 }

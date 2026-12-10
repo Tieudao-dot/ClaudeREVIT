@@ -73,11 +73,15 @@ namespace AIchatREVIT.Tests.Gop
                     List<string> registered = ToolGroups.All.SelectMany(g => g.Tools).Select(t => t.Name).ToList();
                     Assert.Equal(registered.Concat(new[] { SkillToolProvider.ListSkillsName, SkillToolProvider.ReadSkillName }), names);
                     Assert.Equal(names.Count, names.Distinct(StringComparer.Ordinal).Count());
-                    Assert.Equal(LuotA, registered.SkipWhile(n => n != LuotA[0]).Take(LuotA.Length)); // lượt B (M4, M5) đăng ký sau lượt A
+                    // Lượt B (M4, M5, nhóm "m4-…", "m5-…") đăng ký sau lượt A: 9 lệnh lượt A nằm cuối phần trước lượt B.
+                    List<string> luotB = ToolGroups.All.Where(g => IsLuotB(g.Name)).SelectMany(g => g.Tools).Select(t => t.Name).ToList();
+                    List<string> beforeB = registered.Take(registered.Count - luotB.Count).ToList();
+                    Assert.Equal(luotB, registered.Skip(beforeB.Count));
+                    Assert.Equal(LuotA, beforeB.Skip(beforeB.Count - LuotA.Length));
 
                     // Nhóm của đợt 2 tên "m<k>-…", đăng ký sau mọi nhóm đợt 1.
                     List<string> groups = ToolGroups.All.Select(g => g.Name).ToList();
-                    Assert.Equal(new[] { "m1-bulk", "m1-numbering", "m2-export", "m3-stairs" }, groups.Where(IsDot2).Take(4).ToArray());
+                    Assert.Equal(new[] { "m1-bulk", "m1-numbering", "m2-export", "m3-stairs" }, groups.Where(g => IsDot2(g) && !IsLuotB(g)).ToArray());
                     Assert.True(groups.FindLastIndex(g => !IsDot2(g)) < groups.FindIndex(IsDot2));
 
                     // Đợt 1 còn đủ (một mẫu mỗi đợt có lệnh): không lệnh nào mất khi gộp.
@@ -104,7 +108,10 @@ namespace AIchatREVIT.Tests.Gop
                     _output.WriteLine("tools/list sau GA: " + names.Count + " lệnh (" + catalog.Count + " lệnh Revit: " + (catalog.Count - writes) + " đọc, "
                         + writes + " ghi / xuất; + 2 lệnh skill), " + length + " ký tự (trần " + ToolListSnapshotTests.MaxToolListChars
                         + ", còn " + (ToolListSnapshotTests.MaxToolListChars - length) + "); 9 lệnh lượt A: " + dot2 + " ký tự.");
-                    Assert.True(names.Count >= 44, names.Count + " lệnh"); // 44 sau GA; lượt B (M4, M5) thêm lệnh, bước GB chốt lại số đúng
+                    // Bước GB chốt: 44 lệnh sau lượt A (42 Revit + 2 skill), lượt B thêm đúng 6 (M4 3, M5 3) = 50.
+                    Assert.Equal(6, luotB.Count);
+                    Assert.Equal(44, names.Count - luotB.Count);
+                    Assert.Equal(50, names.Count);
                     Assert.True(length < ToolListSnapshotTests.MaxToolListChars,
                         "tools/list qua MCP dài " + length + " ký tự, trần " + ToolListSnapshotTests.MaxToolListChars + ": rút gọn mô tả lệnh mới");
                 }
@@ -317,6 +324,9 @@ namespace AIchatREVIT.Tests.Gop
         }
 
         private static bool IsDot2(string group) => group.Length > 2 && group[0] == 'm' && char.IsDigit(group[1]);
+
+        /// <summary>Bước M5: nhóm của lượt B (M4, M5) đăng ký sau lượt A; test này chỉ kiểm phần lượt A.</summary>
+        private static bool IsLuotB(string group) => group.StartsWith("m4-", StringComparison.Ordinal) || group.StartsWith("m5-", StringComparison.Ordinal);
 
         private static string Walls(int count, int y0 = 0) =>
             "{\"level\":\"Level 1\",\"height_mm\":3000,\"segments\":["
