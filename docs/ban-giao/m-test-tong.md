@@ -57,7 +57,10 @@ dẫn và thư viện family, Xem trước, nhật ký, lệnh M1–M5, các con
 
 ## CI
 
-MT_CI
+Lần chạy `48514483674` trên commit mã `c3f7d59`: **xanh** (lượt đầu, không phải rerun, không sửa theo CI). Đọc từ log: `Total tests: 2811`
+(ba lần: net48, net8.0, net10.0), Node `# pass 139`, `RESULT: all checks passed.`, `UI snapshot exit=0`, bước ký thử `SIGNTEST` đạt
+(41 file, chứng thư thử đã xoá), thử cài thật đạt: `Documents\AIchatREVIT\Xuat` (file đã xuất và ghi chú của khách) còn nguyên sau gỡ
+cài đặt và cài đè. Đọc bằng `gh api repos/Tieudao-dot/ClaudeREVIT/actions/runs?branch=rvt/m-test-tong`.
 
 ## Con số chờ chủ dự án duyệt
 
@@ -79,4 +82,4 @@ mái, cầu thang, nạp family thật, tốc độ quét thư viện, IFC works
 
 ## Lỗi còn lại
 
-MT_LOI_CON_LAI
+Không còn lỗi hành vi đã biết sau lượt sửa. Còn mở: các việc cần Revit thật (mục "Chưa kiểm được") và số ngưỡng bậc sâu cầu thang chờ duyệt.

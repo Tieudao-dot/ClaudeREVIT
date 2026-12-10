@@ -48,7 +48,7 @@ lỗi" là cố ý chèn lỗi vào mã để xem test có đỏ không.
 | GB (gộp lượt B) | `rvt/m-gop-b` | 2612 | xanh (`48495992928`, `81a228d`) | — |
 | KB (khép lượt B) | `rvt/m-khep-b` | 2730 | xanh (`48501953473`, `eb61f38`) | — |
 | MG (gộp hai đợt) | `rvt/m-gop-cuoi` | 2760 | xanh (`48504269198`, `c1ad785`) | sửa 2 test hỏng do gộp; thêm 7 test chỗ giao nhau |
-| **MT** | `rvt/m-test-tong` | **2811/2811** | **MT_CI** | **MT_LOI** |
+| **MT** | `rvt/m-test-tong` | **2811/2811** | xanh (`48514483674`, `c3f7d59`) | 2 lỗ hổng test vá, 1 lỗi nhóm family sửa; cấy 46 lỗi (41 bắt ngay) |
 
 ### Bước MT (test cuối đợt 2) làm gì
 
@@ -232,4 +232,4 @@ hoặc 2026; 2027). Các rủi ro cần xem kỹ vì Revit giả không bắt đ
 - Bước test toàn bộ `rvt/test-toan-bo` (khi 17c, NT và MT cùng xong) rồi báo cáo tổng quan dự án.
 - Đợi cậu duyệt số MT-a để thêm lời nhắc bậc sâu cho cầu thang theo nét.
 - Sửa theo kết quả thử tay trên Revit thật (vòng V0 của kế hoạch khi cậu gửi lỗi).
-- Lỗi còn lại sau lượt sửa của MT: MT_LOI_CON_LAI
+- Lỗi còn lại sau lượt sửa của MT: không còn lỗi hành vi đã biết; còn lại là các việc cần Revit thật (mục 3).
