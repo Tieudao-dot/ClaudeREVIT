@@ -21,7 +21,12 @@ Thấy gì khác "Phải thấy" thì chụp màn hình khung chat và gửi lu�
 2. Bấm **Xem trước**. **Phải thấy:** nút ở trạng thái bật; ngay trên ô nhập có dòng nhắc "Đang bật Xem trước: Claude chỉ
    liệt kê việc sẽ làm, mô hình không đổi…". Bấm lần nữa: dòng nhắc biến mất. Bật lại để làm tiếp.
 3. Đổi Revit sang giao diện tối (**File ▸ Options ▸ Colors ▸ UI Theme: Dark**). **Phải thấy:** nút, dòng nhắc và thẻ ở
-   phần sau đổi màu theo, chữ đọc rõ.
+   phần sau đổi màu theo, chữ đọc rõ; nhìn kỹ nút **Xem trước** lúc bật và lúc tắt trong giao diện tối: phải phân biệt
+   được ngay hai trạng thái (bước test N10 chưa xem được ảnh giao diện, xem mục "Phần chưa kiểm được" của
+   `docs/ban-giao/nc10-test.md`).
+4. (Bước test N10.) Tắt **Xem trước**, gửi một câu dài (ví dụ `Vẽ 20 trục rồi kể tên từng trục.`). Trong lúc Claude đang
+   trả lời, **phải thấy:** nút **Xem trước** mờ, bấm không đổi; xong lượt (hoặc bấm **Dừng**) thì bấm lại được. Lý do: chế độ
+   chọn lúc bấm Gửi, đổi giữa lượt không đổi gì lượt đang chạy.
 
 ## 2. Xem trước "vẽ 4 tường bao"
 
@@ -60,6 +65,14 @@ Thấy gì khác "Phải thấy" thì chụp màn hình khung chat và gửi lu�
    không định thay đổi gì trong mô hình ở lượt này.", chỉ có nút **Thôi**.
 3. Đang bật, gửi `Đặt cột ở 60 vị trí khác nhau, mỗi lần một cột.` (hoặc một yêu cầu Claude phải gọi lệnh vẽ rất nhiều lần).
    **Phải thấy:** thẻ hiện tối đa 50 dòng, dòng cuối "… và N bước nữa."; không có hộp hỏi "quá 50 phần tử" nào.
+
+## 5b. Dừng giữa lượt xem trước (bước test N10)
+
+1. Bật **Xem trước**, gửi `Vẽ 4 tường bao 10 × 8 m ở Level 1, rồi vẽ thêm lưới trục 4 × 3.` và bấm **Dừng** ngay khi
+   Claude bắt đầu trả lời. **Phải thấy:** không có thẻ "Sẽ làm"; mô hình không đổi.
+2. Tắt **Xem trước**, gửi ngay `Vẽ 1 tường dài 5 m ở Level 1.` **Phải thấy:** chỉ 1 tường mới được vẽ (không có 4 tường bao
+   hay lưới trục của lượt bị Dừng); không có thẻ "Sẽ làm".
+3. **Ctrl+Z** bỏ tường vừa vẽ.
 
 ## 6. Chưa đồng ý lần chạy đầu
 
