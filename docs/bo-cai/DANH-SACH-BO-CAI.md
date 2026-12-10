@@ -11,29 +11,32 @@ link, tên artifact, kết quả test, ngày.
   định tự chọn của luồng chính; chủ dự án đổi được.
 - **Cách tải và cài:** xem `docs/bo-cai/HUONG-DAN-CAI-DAT.md`.
 
-Cập nhật lần cuối: 10/12/2026, 13:00 UTC.
+Cập nhật lần cuối: 10/12/2026, 17:40 UTC.
 
 ## Bản nên dùng
 
-**Bản mới nhất: dòng số 10, bản thử cuối chuỗi** (nhánh `rvt/test-toan-bo`, commit mã `55194ef`, ngày 10/12/2026).
+**Bản mới nhất: dòng số 11** (nhánh `rvt/bc-fix-trang-du-lieu`, commit mã `8d55fbf`, ngày 10/12/2026), thay cho bản
+`55194ef`. Lần chạy CI [48603528115](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48603528115) xanh: 3176 test mỗi nền, thử cài cả hai bản đạt (505 điểm kiểm, 0 lỗi). Hai
+artifact (đăng nhập GitHub `Tieudao-dot` mới tải được; hết hạn 24/12/2026):
 
-- Đã qua bước test toàn bộ cuối chuỗi (giai đoạn 0 → 7, quản lý thiết bị, hai đợt nâng cấp lệnh Revit, đợt cải thiện UX).
-- Link CI: <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48548016174>
-- Link tải thẳng (file `.zip` chứa file cài; phải đăng nhập GitHub `Tieudao-dot`; hết hạn 24/12/2026):
-  <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48548016174/artifacts/16407802939>
-- Artifact `AIchatREVIT-Setup-55194ef160bf5d5714c3b0637236a3de2c4910b3` (2 301 579 byte): chỉ có
-  `AIchatREVIT-Setup-0.0.1.exe` (2,7 MB, chưa ký số).
-- Báo cáo tổng quan: `docs/bao-cao-tong-quan.md` trên nhánh `rvt/bao-cao-tong-quan` (commit `6562769`).
-- Có gì mới so với bản `d5d8791`: nút **Cài đặt** trong khung chat (đăng nhập, đăng xuất, chọn model, mức suy nghĩ),
-  nút Đăng nhập tự cài Claude Code giúp, kiểm tra hệ thống, gói báo lỗi, lịch sử trò chuyện; thêm các lệnh Revit của hai
-  đợt nâng cấp; quản lý thiết bị và skill `Admin`.
+1. **Bản THỬ, cài trước:** `AIchatREVIT-SetupThu-8d55fbfa38484f4b5197dadb7ca329b3f8a9a191` (2 302 506 byte), file
+   `AIchatREVIT-Setup-0.0.1-thu.exe`. Không có quản lý thiết bị: không trang dữ liệu, không kích hoạt, không kiểm khóa
+   hay hạn dùng. **Chỉ để thử, không phát hành.**
+   Link tải thẳng: <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48603528115/artifacts/16433247931>
+2. **Bản đầy đủ:** `AIchatREVIT-Setup-8d55fbfa38484f4b5197dadb7ca329b3f8a9a191` (2 302 513 byte), file
+   `AIchatREVIT-Setup-0.0.1.exe`. Có quản lý thiết bị; đã sửa bố cục trang "Dữ liệu add-in gửi cho chủ plugin": ô
+   "Tôi đồng ý" luôn thấy.
+   Link tải thẳng: <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48603528115/artifacts/16433802043>
 
-Chưa bản nào được thử trên Revit thật. Bản cũ `d5d8791` (dòng 9) vẫn tải được tới 23/12/2026 nhưng không còn nên dùng.
+**Nên cài bản thử trước** để thử khung chat và lệnh vẽ mà không vướng bước kích hoạt thiết bị; thử bản đầy đủ sau.
+Hai bản cùng cài vào một chỗ nên bản sau cài đè bản trước (xem hướng dẫn cài, mục "Cài đè").
+
+Chưa bản nào được thử trên Revit thật. Bản `55194ef` (dòng 10) vẫn tải được tới 24/12/2026 nhưng không còn nên dùng.
 
 ## Bảng các bản
 
 Giờ ghi theo UTC (giờ Việt Nam cộng 7 tiếng). Artifact của GitHub tự xoá sau 14 ngày (các bản dòng 1–9 hết hạn ngày
-**23/12/2026**, dòng 10 hết hạn **24/12/2026**). Hết hạn thì xem mục "Artifact hết hạn" trong hướng dẫn cài.
+**23/12/2026**, dòng 10, 11 hết hạn **24/12/2026**). Hết hạn thì xem mục "Artifact hết hạn" trong hướng dẫn cài.
 
 Cột **Test**: số test tự động đạt / tổng số, trên ba nền: net48 (Revit 2024), net8 (Revit 2025, 2026), net10 (Revit
 2027). Mọi bản trong bảng đều 0 test hỏng. Số test ở dòng 10 nhiều hơn hẳn vì có thêm các đợt nâng cấp.
@@ -52,7 +55,8 @@ GitHub, có cả tài khoản Windows thường; Revit ở đó là giả, khôn
 | 7 | 09/12/2026 10:09 | `rvt/anh-giao-dien` | `c6c7e43` | 0.0.1 | [48278265856](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48278265856) | `AIchatREVIT-Setup-c6c7e43db6adeccf53742181ead7d6921a594f4a` | 1027 / 1029 / 1029 | 203 đạt, 0 lỗi | Nhánh chụp ảnh giao diện: sửa lỗi thanh cuộn làm khung chat lỗi khi vẽ. Bước chụp ảnh còn 4 ảnh trắng (CI vẫn xanh) |
 | 8 | 09/12/2026 10:30 | `rvt/anh-giao-dien` | `2a69642` | 0.0.1 | [48281872849](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48281872849) | `AIchatREVIT-Setup-2a696426e995da652212b9ab5c8d6273214a1d75` | 1027 / 1029 / 1029 | 203 đạt, 0 lỗi | Nhánh chụp ảnh giao diện, bản cuối (32 ảnh giao diện sáng / tối) |
 | 9 | 09/12/2026 10:45 | `rvt/test-tong` | `d5d8791` | 0.0.1 | [48284364637](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48284364637) | `AIchatREVIT-Setup-d5d87916800beb0602ba09d5ce9dc966b25441ad` | 1112 / 1112 / 1112 | 203 đạt, 0 lỗi | Đã qua test tổng thể (gộp giai đoạn 7 và nhánh ảnh giao diện) |
-| 10 | 10/12/2026 12:40 | `rvt/test-toan-bo` | `55194ef` | 0.0.1 | [48548016174](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48548016174) | `AIchatREVIT-Setup-55194ef160bf5d5714c3b0637236a3de2c4910b3` | 3172 / 3172 / 3172 | 261 đạt, 0 lỗi | **Bản nên dùng.** Bản thử cuối chuỗi, đã qua test toàn bộ. Hết hạn 24/12/2026 |
+| 10 | 10/12/2026 12:40 | `rvt/test-toan-bo` | `55194ef` | 0.0.1 | [48548016174](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48548016174) | `AIchatREVIT-Setup-55194ef160bf5d5714c3b0637236a3de2c4910b3` | 3172 / 3172 / 3172 | 261 đạt, 0 lỗi | Bản thử cuối chuỗi, đã qua test toàn bộ. Hết hạn 24/12/2026 |
+| 11 | 10/12/2026 17:23 | `rvt/bc-fix-trang-du-lieu` | `8d55fbf` | 0.0.1 | [48603528115](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48603528115) | đầy đủ `AIchatREVIT-Setup-8d55fbfa38484f4b5197dadb7ca329b3f8a9a191`; thử `AIchatREVIT-SetupThu-8d55fbfa38484f4b5197dadb7ca329b3f8a9a191` | 3176 / 3176 / 3176 | 505 đạt, 0 lỗi (cả hai bản) | **Bản nên dùng.** Sửa trang dữ liệu; thêm bản THỬ không quản lý thiết bị (cài trước). Hết hạn 24/12/2026 |
 
 ## Ghi chú
 

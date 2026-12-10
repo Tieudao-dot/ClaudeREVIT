@@ -22,16 +22,22 @@ Danh sách các bản bộ cài và bản nên dùng: `docs/bo-cai/DANH-SACH-BO-
 
 ## 1. Tải file cài
 
+**Có hai bản (từ 10/12/2026): cài bản THỬ trước.** Bản thử (`AIchatREVIT-SetupThu-…`, file
+`AIchatREVIT-Setup-0.0.1-thu.exe`) không có quản lý thiết bị: không trang dữ liệu, không kích hoạt, không kiểm khóa hay
+hạn dùng. Chỉ để thử, không phát hành. Bản đầy đủ (`AIchatREVIT-Setup-…`) có quản lý thiết bị; thử sau. Ở bước 4 dưới
+đây tải artifact tương ứng; link tải thẳng của cả hai nằm trong danh sách. Bản đầy đủ có thêm trang **Dữ liệu add-in gửi
+cho chủ plugin** khi cài: đọc, tích ô **Tôi đồng ý** rồi bấm Tiếp. Bản thử không có trang này.
+
 1. Mở `docs/bo-cai/DANH-SACH-BO-CAI.md`, mục "Bản nên dùng". Có sẵn **link tải thẳng**: bấm là tải về file `.zip`, bỏ qua
    các bước 2–4 dưới đây. Muốn đi đường dài thì bấm link lần chạy CI (dạng
    `https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/<số>`).
 2. Nếu GitHub đòi đăng nhập thì đăng nhập tài khoản `Tieudao-dot`.
 3. Trang hiện ra là một lần chạy CI có dấu tích xanh. Cuộn xuống cuối trang, tới mục **Artifacts**.
-4. Bấm tên **`AIchatREVIT-Setup-<một dãy chữ số>`**. Trình duyệt tải về một file `.zip`.
+4. Bấm tên **`AIchatREVIT-SetupThu-<dãy chữ số>`** (bản thử) hoặc **`AIchatREVIT-Setup-<dãy chữ số>`** (bản đầy đủ). Trình duyệt tải về một file `.zip`.
    - Artifact `AIchatREVIT-addin-…` cũng có file cài, ở thư mục `installer` bên trong, nhưng file nặng hơn. Không cần tải
      các artifact `…-pdf-probe-…`, `…-ui-…`.
 5. Mở thư mục Downloads, bấm chuột phải vào file `.zip`, chọn **Extract All…** (Giải nén tất cả), rồi bấm **Extract**.
-   Trong thư mục vừa giải nén có file **`AIchatREVIT-Setup-0.0.1.exe`**.
+   Trong thư mục vừa giải nén có file `AIchatREVIT-Setup-0.0.1-thu.exe` (bản thử) hoặc `AIchatREVIT-Setup-0.0.1.exe` (bản đầy đủ).
 6. Trình duyệt có thể cảnh báo file "không thường được tải". Chọn **Keep** (Giữ lại). Lý do: file cài chưa ký số.
 
 Mọi bản hiện đều tên `AIchatREVIT-Setup-0.0.1.exe`. Muốn biết file mình đang giữ là bản nào, xem dãy chữ số ở cuối tên
@@ -50,7 +56,7 @@ Hoặc nhờ luồng chính cho chạy lại.
 ## 2. Cài lần đầu
 
 1. **Đóng mọi cửa sổ Revit** (nhớ lưu việc đang làm).
-2. Nháy đúp file `AIchatREVIT-Setup-0.0.1.exe`.
+2. Nháy đúp file cài vừa giải nén (bản thử trước).
 3. **Cảnh báo của Windows (SmartScreen).** Có thể hiện hộp xanh "Windows protected your PC". Bấm **More info** (Thông
    tin thêm), rồi **Run anyway** (Vẫn chạy).
    - Lý do: file cài chưa ký số. Việc mua chứng thư ký số còn chờ chủ dự án quyết.
