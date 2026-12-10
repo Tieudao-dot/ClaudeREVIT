@@ -131,12 +131,31 @@ namespace AIchatREVIT.Tools.Core
                 return "the folder does not exist on this computer.";
             }
 
+            if (IsMappedNetworkDrive(fullRoot))
+            {
+                return "it is on a mapped network drive; only folders on this computer are searched.";
+            }
+
             if (SafePaths.PassesThroughLink(fullRoot, fullRoot, includeRoot: true))
             {
                 return "the folder is a junction or symbolic link.";
             }
 
             return null;
+        }
+
+        /// <summary>Ổ đĩa ánh xạ từ máy khác (vd Z: trỏ tới \\server\share): không phải thư mục trên máy này. Không đọc được loại ổ thì coi là ổ máy.</summary>
+        private static bool IsMappedNetworkDrive(string fullRoot)
+        {
+            try
+            {
+                string? driveRoot = Path.GetPathRoot(fullRoot);
+                return !string.IsNullOrEmpty(driveRoot) && new DriveInfo(driveRoot).DriveType == DriveType.Network;
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException)
+            {
+                return false;
+            }
         }
 
         /// <summary>Đường dẫn tương đối dạng thống nhất: dấu <c>/</c>, bỏ dấu phân cách đầu / cuối và khoảng trắng hai đầu.</summary>

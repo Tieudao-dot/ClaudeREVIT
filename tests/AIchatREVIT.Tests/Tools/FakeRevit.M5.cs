@@ -181,6 +181,8 @@ namespace AIchatREVIT.Tests.Tools
                         End = element.End,
                         Length = element.Start.DistanceTo(element.End),
                         IsCurved = element.Extra.ContainsKey("m5.curved"),
+                        IsCurtain = element.Extra.ContainsKey("m4.curtain"),
+                        IsStacked = Nc1Flag(element, "nc1.stacked"),
                         Height = height,
                         BaseZ = M5LevelZ(element) + baseOffset,
                     };

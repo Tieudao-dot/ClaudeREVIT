@@ -116,6 +116,12 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Tường: đường định vị không thẳng (tường cong): không đặt được.</summary>
         public bool IsCurved { get; set; }
 
+        /// <summary>Tường kính (curtain wall): không có mặt tường để gắn family; lệnh từ chối kèm gợi ý.</summary>
+        public bool IsCurtain { get; set; }
+
+        /// <summary>Tường xếp chồng (stacked wall): không đặt được; lệnh từ chối kèm gợi ý.</summary>
+        public bool IsStacked { get; set; }
+
         /// <summary>Tường: chiều cao thực.</summary>
         public double Height { get; set; }
 
