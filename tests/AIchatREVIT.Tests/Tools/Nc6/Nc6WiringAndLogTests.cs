@@ -21,7 +21,7 @@ namespace AIchatREVIT.Tests.Tools.Nc6
             Assert.Contains("images: RevitImageConsent.Session", host);
 
             string services = Source("src", "AIchatREVIT.Addin", "SafetyServices.cs");
-            Assert.Contains("RevitImageConsent.CountImageTurns(new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, gate.BeginTurn))", services);
+            Assert.Contains("RevitImageConsent.CountImageTurns(new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, () => { gate.BeginTurn(); FamilyLibrarySession.Shared.NewChatMessage(); }))", Regex.Replace(services, @"\s+", " ")); // lượt mới (GB thêm đếm lại số lần nạp family)
 
             string consent = Source("src", "AIchatREVIT.Addin", "RevitImageConsent.cs");
             Assert.Contains("new ViewImagePolicy(new RevitImageConsent(), SafetyServices.DataDirectory)", consent);

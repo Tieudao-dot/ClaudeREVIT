@@ -266,7 +266,7 @@ namespace AIchatREVIT.Tests.Tools
         {
             double eps = Mm(ToolLimits.PointToleranceMm);
             List<(XY A, XY B)> segments = _elements
-                .Where(e => !e.IsType && e.Category == "Walls" && e.LevelId == levelId && e.Start.DistanceTo(e.End) > eps)
+                .Where(e => !e.IsType && (e.Category == "Walls" || e.Category == M4RoomSeparationCategory) && e.LevelId == levelId && e.Start.DistanceTo(e.End) > eps)
                 .Select(e => (e.Start, e.End))
                 .ToList();
 

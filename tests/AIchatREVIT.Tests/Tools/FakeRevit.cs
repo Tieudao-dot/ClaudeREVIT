@@ -145,6 +145,11 @@ namespace AIchatREVIT.Tests.Tools
         private int _writeOps;
         private bool _inTransaction;
 
+        /// <summary>Đợt nâng cấp 2 (M0): lệnh xuất đang chạy theo cách mở này (null = không có lệnh xuất nào đang chạy).</summary>
+        private WriteScope? _exportScope;
+
+        private string? _exportBaseFolder;
+
         /// <summary>Bước test giai đoạn 4: đang có Transaction mở (để kiểm cổng được hỏi TRƯỚC khi mở Transaction).</summary>
         public bool InTransaction => _inTransaction;
 
@@ -218,10 +223,13 @@ namespace AIchatREVIT.Tests.Tools
             return ProblemOnlyForWrite && !forWrite ? null : Problem;
         }
 
+        /// <summary>Bước test M0: tên dự án Revit giả trả trong <see cref="GetModelInfo"/> (test thư mục xuất đặt tên độc).</summary>
+        public string ModelTitle { get; set; } = "Project1";
+
         public ModelInfo GetModelInfo()
         {
             Touch("GetModelInfo");
-            var info = new ModelInfo { Title = "Project1", RevitVersion = "2025", ActiveViewName = "Level 1", ActiveViewType = "FloorPlan", ActiveViewLevel = "Level 1" };
+            var info = new ModelInfo { Title = ModelTitle, RevitVersion = "2025", ActiveViewName = "Level 1", ActiveViewType = "FloorPlan", ActiveViewLevel = "Level 1" };
             info.Counts["walls"] = _elements.Count(e => e.Category == "Walls");
             info.Counts["levels"] = Levels.Count;
             return info;
@@ -360,6 +368,12 @@ namespace AIchatREVIT.Tests.Tools
 
         private readonly Stack<UndoStep> _undo = new Stack<UndoStep>();
 
+        /// <summary>
+        /// Bước gộp GB: id Revit giả sẽ cấp cho phần tử tạo tiếp theo (id cấp tăng dần, không dùng lại). Để kịch bản Claude giả nhắc
+        /// tới phần tử mà một lệnh trước đó trong cùng lượt sẽ tạo (vd đặt family lên tường kính vừa vẽ).
+        /// </summary>
+        public long NextElementId => _nextId;
+
         /// <summary>Số bước hoàn tác đang có (mỗi Transaction đã commit là một bước, như Ctrl+Z của Revit).</summary>
         public int UndoSteps => _undo.Count;
 
@@ -378,6 +392,8 @@ namespace AIchatREVIT.Tests.Tools
             Levels.AddRange(step.Levels);
             GridNames.Clear();
             GridNames.AddRange(step.Grids);
+            Types.Clear();
+            Types.AddRange(step.Types); // bước gộp GB: loại của family nạp bằng load_family (M5) mất theo Ctrl+Z, như Revit
             _nextId = step.NextId;
             return step.Name;
         }
@@ -406,12 +422,13 @@ namespace AIchatREVIT.Tests.Tools
 
         private sealed class UndoStep
         {
-            public UndoStep(string name, List<FakeElement> elements, List<LevelInfo> levels, List<string> grids, long nextId)
+            public UndoStep(string name, List<FakeElement> elements, List<LevelInfo> levels, List<string> grids, List<TypeInfo> types, long nextId)
             {
                 Name = name;
                 Elements = elements;
                 Levels = levels;
                 Grids = grids;
+                Types = types;
                 NextId = nextId;
             }
 
@@ -422,6 +439,8 @@ namespace AIchatREVIT.Tests.Tools
             public List<LevelInfo> Levels { get; }
 
             public List<string> Grids { get; }
+
+            public List<TypeInfo> Types { get; }
 
             public long NextId { get; }
         }
@@ -483,15 +502,21 @@ namespace AIchatREVIT.Tests.Tools
                 throw new ArgumentOutOfRangeException(nameof(scope));
             }
 
-            if (_inTransaction)
+            if (_inTransaction || _exportScope != null)
             {
                 throw new InvalidOperationException("Transaction lồng nhau");
+            }
+
+            if (scope == WriteScope.Export || scope == WriteScope.ExportTemporaryTransaction)
+            {
+                return RunExport(toolName, scope, work);
             }
 
             string name = ToolNames.TransactionName(toolName);
             List<FakeElement> snapshot = _elements.Select(e => e.Clone()).ToList();
             List<LevelInfo> levels = Levels.ToList();
             List<string> grids = GridNames.ToList();
+            List<TypeInfo> types = Types.ToList();
             long nextId = _nextId;
             _inTransaction = true;
             _writeOps = 0;
@@ -500,7 +525,7 @@ namespace AIchatREVIT.Tests.Tools
                 T value = work(this);
                 Committed.Add(name);
                 CommittedScopes.Add(scope);
-                _undo.Push(new UndoStep(name, snapshot, levels, grids, nextId));
+                _undo.Push(new UndoStep(name, snapshot, levels, grids, types, nextId));
                 return new WriteOutcome<T>(value, WarningsToReport.ToList());
             }
             catch (Exception ex)
@@ -511,6 +536,8 @@ namespace AIchatREVIT.Tests.Tools
                 Levels.AddRange(levels);
                 GridNames.Clear();
                 GridNames.AddRange(grids);
+                Types.Clear();
+                Types.AddRange(types);
                 _nextId = nextId;
                 RolledBack.Add(name);
                 if (ex is ToolException)
@@ -806,9 +833,122 @@ namespace AIchatREVIT.Tests.Tools
             return type;
         }
 
+        /// <summary>
+        /// Đợt nâng cấp 2 (M0): như Revit thật cho lệnh xuất. <see cref="WriteScope.Export"/>: chạy việc KHÔNG có Transaction;
+        /// <see cref="WriteScope.ExportTemporaryTransaction"/>: có Transaction (tạm) rồi luôn huỷ. Cả hai: thao tác ghi mô hình
+        /// (<see cref="WriteOp"/>) ném lỗi; thao tác xuất giả gọi <see cref="ExportOp"/>. Xong thì ghi tên lệnh vào
+        /// <see cref="Committed"/> và cách mở vào <see cref="CommittedScopes"/> (lệnh đã chạy xong) nhưng KHÔNG thêm bước hoàn tác
+        /// (<see cref="UndoSteps"/> không đổi) và mô hình trả về đúng như trước; lỗi thì ghi <see cref="RolledBack"/> như lệnh ghi.
+        /// </summary>
+        private WriteOutcome<T> RunExport<T>(string toolName, WriteScope scope, Func<IRevitWriter, T> work)
+        {
+            string name = ToolNames.TransactionName(toolName);
+            List<FakeElement> snapshot = _elements.Select(e => e.Clone()).ToList();
+            List<LevelInfo> levels = Levels.ToList();
+            List<string> grids = GridNames.ToList();
+            long nextId = _nextId;
+            string before = Fingerprint();
+            _exportScope = scope;
+            _inTransaction = scope == WriteScope.ExportTemporaryTransaction;
+            _writeOps = 0;
+            try
+            {
+                T value = work(this);
+                if (Fingerprint() != before)
+                {
+                    throw new InvalidOperationException("Lệnh xuất đã đổi mô hình");
+                }
+
+                Committed.Add(name);
+                CommittedScopes.Add(scope);
+                return new WriteOutcome<T>(value, WarningsToReport.ToList());
+            }
+            catch (Exception ex)
+            {
+                RolledBack.Add(name);
+                if (ex is ToolException)
+                {
+                    throw;
+                }
+
+                throw new ToolException(ToolErrors.Unexpected(toolName, ex), ex);
+            }
+            finally
+            {
+                // Transaction tạm luôn huỷ; lệnh xuất không đổi mô hình: trả lại đúng trạng thái trước.
+                _elements.Clear();
+                _elements.AddRange(snapshot);
+                Levels.Clear();
+                Levels.AddRange(levels);
+                GridNames.Clear();
+                GridNames.AddRange(grids);
+                _nextId = nextId;
+                _exportScope = null;
+                _inTransaction = false;
+            }
+        }
+
+        /// <summary>
+        /// Đợt nâng cấp 2 (M0): thư mục gốc của thư mục xuất (như Documents của Revit thật): một thư mục tạm riêng cho mỗi Revit
+        /// giả, chỉ tạo khi có lệnh xuất ghi file. Test đặt lại được; test dùng xong thì xoá (<see cref="DeleteExportBaseFolder"/>).
+        /// </summary>
+        public string ExportBaseFolder
+        {
+            get => _exportBaseFolder ?? (_exportBaseFolder = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "AIchatREVIT-tests", "documents-" + Guid.NewGuid().ToString("N")));
+            set => _exportBaseFolder = value;
+        }
+
+        /// <summary>Đợt nâng cấp 2 (M0): xoá thư mục xuất tạm của Revit giả (nếu đã tạo).</summary>
+        public void DeleteExportBaseFolder()
+        {
+            if (_exportBaseFolder != null && System.IO.Directory.Exists(_exportBaseFolder))
+            {
+                System.IO.Directory.Delete(_exportBaseFolder, recursive: true);
+            }
+        }
+
+        /// <summary>File các thao tác xuất giả đã ghi (đường dẫn đầy đủ), theo thứ tự.</summary>
+        public List<string> ExportedFiles { get; } = new List<string>();
+
+        /// <summary>
+        /// Đợt nâng cấp 2 (M0): thao tác xuất giả gọi đầu tiên (như <see cref="WriteOp"/> của thao tác ghi). Kiểm đang trong lệnh
+        /// xuất đúng cách mở <paramref name="expected"/> (IFC: <see cref="WriteScope.ExportTemporaryTransaction"/>, còn lại:
+        /// <see cref="WriteScope.Export"/>), giả lỗi giữa chừng theo <see cref="FailAtWrite"/>, rồi ghi một file giả nhỏ vào
+        /// <paramref name="path"/> (thư mục phải có sẵn, như Revit: "The folder must exist"). Trả đường dẫn đã ghi.
+        /// </summary>
+        private string ExportOp(WriteScope expected, string path)
+        {
+            Touch("export");
+            if (_exportScope != expected)
+            {
+                throw new InvalidOperationException("Xuất ngoài lệnh xuất (" + (_exportScope?.ToString() ?? "không có") + ", cần " + expected + ")");
+            }
+
+            _writeOps++;
+            if (FailAtWrite.HasValue && _writeOps == FailAtWrite.Value)
+            {
+                throw new ToolException("Revit giả xuất hỏng ở file thứ " + _writeOps + ".");
+            }
+
+            string? folder = System.IO.Path.GetDirectoryName(path);
+            if (folder == null || !System.IO.Directory.Exists(folder))
+            {
+                throw new InvalidOperationException("Thư mục xuất chưa có: " + folder);
+            }
+
+            System.IO.File.WriteAllText(path, "AIchatREVIT fake export " + expected);
+            ExportedFiles.Add(path);
+            return path;
+        }
+
         private void WriteOp()
         {
             Touch("write");
+            if (_exportScope != null)
+            {
+                throw new InvalidOperationException("Ghi mô hình trong lệnh xuất");
+            }
+
             if (!_inTransaction)
             {
                 throw new InvalidOperationException("Ghi ngoài Transaction");

@@ -91,6 +91,11 @@ namespace AIchatREVIT.Tests.Tools
             AddType(TypeKind.Tag, "M_Door Tag", "Standard", "Door Tags");
             AddType(TypeKind.Tag, "M_Window Tag", "Standard", "Window Tags");
             AddType(TypeKind.Tag, "M_Room Tag", "Room Tag", "Room Tags");
+
+            // Đợt nâng cấp 2 (M0, cho M4): một loại tường kính, một loại đố, như template kiến trúc hệ mét. Không có loại mặc định
+            // (Revit thật cũng không hỏi Document.GetDefaultElementTypeId cho hai nhóm này).
+            AddType(TypeKind.CurtainWall, "Curtain Wall", "Storefront", "Walls");
+            AddType(TypeKind.Mullion, "Rectangular Mullion", "50 x 150mm", "Curtain Wall Mullions");
         }
     }
 }

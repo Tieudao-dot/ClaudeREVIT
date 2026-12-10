@@ -140,6 +140,51 @@ skill không nới cổng an toàn, Xem trước cùng lịch sử, đổi file,
 đếm đủ bước khi quá 1 000 lệnh ghi, "Lưu cách vẽ vừa rồi" khi bật Xem trước không hiện thẻ rỗng). Test 2146/2146. Báo cáo
 gom 59 con số, 8 nhóm lời văn, 197 quyết định tự chọn chờ chủ dự án xem, và checklist thử tay gộp.
 
+**Đợt nâng cấp 2, lượt A (bước gộp GA, nhánh `rvt/m-gop-a`, bàn giao
+[`docs/ban-giao/m-gop-a.md`](docs/ban-giao/m-gop-a.md)):** gộp chỗ cắm M0 (`rvt/m0-test`: đường đi chung của lệnh xuất file,
+thư mục xuất `Documents\AIchatREVIT\Xuat\<dự án>\<ngày_giờ>`, hỏi trước khi xuất lớn, `list_types` đọc thêm loại tường kính
+và đố) với ba đợt chạy song song và với N10 của đợt 1. Thêm 9 lệnh:
+
+| Lệnh | Tên tiếng Việt | Đọc / ghi | Đợt |
+| --- | --- | --- | --- |
+| `find_elements` | Tìm phần tử | đọc | M1 |
+| `change_types` | Đổi loại hàng loạt | ghi | M1 |
+| `set_parameters_by_filter` | Đổi thông số hàng loạt | ghi | M1 |
+| `renumber_elements` | Đánh số lại (phòng, cửa đi, cửa sổ) | ghi | M1 |
+| `export_sheets` | Xuất sheet ra PDF / DWG | xuất | M2 |
+| `export_ifc` | Xuất IFC (luôn hỏi trước) | xuất | M2 |
+| `export_schedules` | Xuất bảng thống kê ra Excel | xuất | M2 |
+| `create_spiral_stairs` | Vẽ cầu thang xoắn | ghi | M3 |
+| `create_sketched_stairs` | Vẽ cầu thang theo nét (chữ L, chữ U, cong) | ghi | M3 |
+
+Lệnh "xuất" không đổi mô hình, không tạo bước Ctrl+Z, không tính vào ngưỡng hỏi lại cộng dồn; chỉ ghi vào thư mục xuất do
+add-in dựng (Claude không đưa được đường dẫn), quá 20 mục hoặc IFC thì hỏi, tối đa 10 lệnh xuất mỗi lượt. Nút **Thư mục
+xuất** trên tab AIchatREVIT mở thư mục đó. Lệnh ghi và xuất mới đều bị chặn khi đang bật **Xem trước**. Nay có 42 lệnh Revit
+(11 đọc, 31 ghi / xuất) cùng 2 lệnh đọc skill; danh sách lệnh gửi Claude mỗi lượt dài 70 977 ký tự (trần 80 000). Chưa thử
+trên Revit thật. Bàn giao: [`m0.md`](docs/ban-giao/m0.md), [`m0-test.md`](docs/ban-giao/m0-test.md),
+[`m1.md`](docs/ban-giao/m1.md), [`m2.md`](docs/ban-giao/m2.md), [`m3.md`](docs/ban-giao/m3.md); kế hoạch đợt nâng cấp 2:
+[`docs/nang-cap-2/ke-hoach.md`](docs/nang-cap-2/ke-hoach.md); thử tay: [`docs/checklist-m0.md`](docs/checklist-m0.md),
+[`-m1.md`](docs/checklist-m1.md), [`-m2.md`](docs/checklist-m2.md), [`-m3.md`](docs/checklist-m3.md).
+
+**Đợt nâng cấp 2, lượt B (bước gộp GB, nhánh `rvt/m-gop-b`, bàn giao
+[`docs/ban-giao/m-gop-b.md`](docs/ban-giao/m-gop-b.md)):** gộp hai đợt chạy song song từ bước khép lượt A (KA). Thêm 6 lệnh:
+
+| Lệnh | Tên tiếng Việt | Đọc / ghi | Đợt |
+| --- | --- | --- | --- |
+| `create_curtain_walls` | Vẽ tường kính (lưới chia ô, đố) | ghi | M4 |
+| `create_extrusion_roof` | Vẽ mái đùn (biên dạng hở, có thể có cung) | ghi | M4 |
+| `create_room_separation_lines` | Vẽ đường phân phòng | ghi | M4 |
+| `place_hosted_families` | Đặt family gắn chủ (tường, sàn, trần) | ghi | M5 |
+| `find_library_families` | Tìm family trong thư viện Revit trên máy | đọc | M5 |
+| `load_family` | Nạp family từ thư viện (không ghi đè family đã có) | ghi | M5 |
+
+Mái đùn tạo kèm một mặt phẳng tham chiếu "AIchatREVIT roof N" (đừng xoá). `load_family` chỉ nạp file mà
+`find_library_families` đã trả trong phiên, từ thư viện Revit khai trên máy, tối đa 10 lần mỗi tin nhắn (đếm lại khi khách gửi
+tin mới). Lệnh ghi mới đều qua cổng an toàn, ngưỡng hỏi lại cộng dồn và bị chặn khi bật **Xem trước**. Nay có 48 lệnh Revit
+(12 đọc, 36 ghi / xuất) cùng 2 lệnh đọc skill; danh sách lệnh gửi Claude mỗi lượt dài 77 776 ký tự (trần 80 000). Chưa thử
+trên Revit thật. Bàn giao: [`m4.md`](docs/ban-giao/m4.md), [`m5.md`](docs/ban-giao/m5.md); thử tay:
+[`docs/checklist-m4.md`](docs/checklist-m4.md), [`-m5.md`](docs/checklist-m5.md).
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
@@ -153,8 +198,8 @@ src/AIchatREVIT.Chat.Core/        view model, markdown, file theme RevitTheme.cs
 src/AIchatREVIT.Agent/            chạy claude.exe -p, đọc luồng JSON, phiên, Dừng, tài khoản (netstandard2.0)
 src/AIchatREVIT.Json/             đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0)
 src/AIchatREVIT.Mcp/              MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0)
-src/AIchatREVIT.Tools.Core/       lõi 33 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số; nhóm lệnh của đợt nâng cấp ở Groups/ (netstandard2.0, không Revit)
-src/AIchatREVIT.Tools/            phần gọi Revit API của 33 lệnh (build riêng cho từng đời Revit)
+src/AIchatREVIT.Tools.Core/       lõi 48 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số; nhóm lệnh của đợt nâng cấp ở Groups/ (netstandard2.0, không Revit)
+src/AIchatREVIT.Tools/            phần gọi Revit API của 48 lệnh (build riêng cho từng đời Revit)
 src/AIchatREVIT.Skills/           Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0)
 src/AIchatREVIT.Device/           quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0)
 tests/AIchatREVIT.Tests/          test phần không phụ thuộc Revit
@@ -355,4 +400,8 @@ giai đoạn 7 chỉ sang chúng), [`docs/checklist-gd0.md`](docs/checklist-gd0.
 [`docs/checklist-nc6.md`](docs/checklist-nc6.md); làn khung chat: lịch sử trò chuyện
 [`docs/checklist-nc7.md`](docs/checklist-nc7.md), gợi ý / làm lại / kèm bảng [`docs/checklist-nc8.md`](docs/checklist-nc8.md),
 ký số [`docs/checklist-nc9.md`](docs/checklist-nc9.md); gộp hai làn và Xem trước
-[`docs/checklist-nc10.md`](docs/checklist-nc10.md) (bản build: `HUONG-DAN-THU-NC0.md` … `-NC10.md`).
+[`docs/checklist-nc10.md`](docs/checklist-nc10.md) (bản build: `HUONG-DAN-THU-NC0.md` … `-NC10.md`). Đợt nâng cấp 2, lượt A: chỗ cắm và lệnh xuất [`docs/checklist-m0.md`](docs/checklist-m0.md), sửa hàng loạt và
+đánh số [`docs/checklist-m1.md`](docs/checklist-m1.md), xuất PDF / DWG / IFC / Excel [`docs/checklist-m2.md`](docs/checklist-m2.md),
+cầu thang xoắn và theo nét [`docs/checklist-m3.md`](docs/checklist-m3.md) (bản build: `HUONG-DAN-THU-M0.md` … `-M3.md`).
+Lượt B: tường kính, mái đùn, đường phân phòng [`docs/checklist-m4.md`](docs/checklist-m4.md), đặt family gắn chủ và nạp family
+từ thư viện [`docs/checklist-m5.md`](docs/checklist-m5.md) (bản build: `HUONG-DAN-THU-M4.md`, `-M5.md`).

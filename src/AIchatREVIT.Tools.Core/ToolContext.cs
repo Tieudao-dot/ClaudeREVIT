@@ -13,6 +13,8 @@ namespace AIchatREVIT.Tools.Core
 
         private readonly ToolSpec? _spec;
 
+        private ExportLocations? _exports;
+
         public ToolContext(IRevitBackend backend, ISafetyGate gate)
             : this(backend, gate, null)
         {
@@ -35,6 +37,12 @@ namespace AIchatREVIT.Tools.Core
         public ISafetyGate Gate { get; }
 
         public IUnitConverter Units => Backend.Units;
+
+        /// <summary>
+        /// Đợt nâng cấp 2 (M0): nơi lệnh xuất ghi file (<c>Documents\AIchatREVIT\Xuat\…</c>; trong test là thư mục tạm của Revit giả).
+        /// Lệnh xuất không bao giờ nhận đường dẫn từ Claude: thư mục, tên file đều qua đây.
+        /// </summary>
+        public ExportLocations Exports => _exports ?? (_exports = new ExportLocations(Backend.ExportBaseFolder));
 
         public IReadOnlyList<LevelInfo> Levels => _levels ?? (_levels = Backend.GetLevels().OrderBy(l => l.Elevation).ToList());
 
@@ -174,6 +182,8 @@ namespace AIchatREVIT.Tools.Core
                 case TypeKind.View3D: return "3D view type";
                 case TypeKind.Dimension: return "dimension type";
                 case TypeKind.Tag: return "tag type";
+                case TypeKind.CurtainWall: return "curtain wall type";
+                case TypeKind.Mullion: return "mullion type";
                 default: return "family type";
             }
         }

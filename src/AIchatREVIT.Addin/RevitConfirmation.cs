@@ -5,7 +5,8 @@ using AIchatREVIT.Tools.Core;
 namespace AIchatREVIT.Addin
 {
     /// <summary>
-    /// Hộp xác nhận trước lệnh phá (xoá) và trước lệnh thay đổi quá nhiều phần tử một lần (giai đoạn 4): dùng TaskDialog của
+    /// Hộp xác nhận trước lệnh phá (xoá), trước lệnh thay đổi quá nhiều phần tử một lần (giai đoạn 4), và trước lệnh xuất lớn
+    /// hay xuất IFC (đợt nâng cấp 2, M0: lời văn riêng nói rõ xuất không đổi mô hình, file đi đâu): dùng TaskDialog của
     /// chính Revit nên trông như hộp thoại có sẵn của Revit và theo giao diện sáng / tối của Revit. Mặc định là "Không" để lỡ
     /// tay Enter cũng không làm. Lời văn ở <see cref="SafetyTexts.Confirmation"/>. Gọi trên luồng chính.
     /// </summary>

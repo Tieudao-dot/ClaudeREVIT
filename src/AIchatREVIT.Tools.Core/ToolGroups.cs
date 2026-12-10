@@ -11,6 +11,10 @@ namespace AIchatREVIT.Tools.Core
     /// chỉ thêm dòng dạng <c>XxxTools.Group,</c>; không xoá, không đổi chỗ dòng chú thích, không sửa dòng của đợt khác.
     /// Cách làm đủ ở <c>docs/nang-cap/cho-cam.md</c>.
     /// </para>
+    /// <para>
+    /// Đợt nâng cấp 2 (bước M0): năm chỗ giữ <c>// m1</c> … <c>// m5</c> đặt sau <c>// nc10</c>, cùng kiểu. Tên nhóm của đợt M&lt;k&gt;
+    /// bắt đầu bằng <c>m&lt;k&gt;-</c>. Phần khác của đợt 2 ở <c>docs/nang-cap-2/cho-cam-m.md</c>.
+    /// </para>
     /// </summary>
     public static class ToolGroups
     {
@@ -51,6 +55,22 @@ namespace AIchatREVIT.Tools.Core
             // nc9: N9 (ký số, ghi chú MCP Autodesk; dự kiến không có lệnh) thêm dòng đăng ký ngay dưới dòng này nếu có.
 
             // nc10: N10 (gộp hai làn, xem trước; dự kiến không có lệnh) thêm dòng đăng ký ngay dưới dòng này nếu có.
+
+            // m1: M1 của đợt nâng cấp 2 (sửa hàng loạt, tự đánh số) thêm dòng đăng ký ngay dưới dòng này.
+            BulkTools.Group,
+            NumberingTools.Group,
+
+            // m2: M2 của đợt nâng cấp 2 (xuất PDF, DWG, IFC, Excel) thêm dòng đăng ký ngay dưới dòng này.
+            ExportSheetTools.Group,
+
+            // m3: M3 của đợt nâng cấp 2 (cầu thang xoắn, cầu thang theo nét) thêm dòng đăng ký ngay dưới dòng này.
+            StairsSketchTools.Group,
+
+            // m4: M4 của đợt nâng cấp 2 (tường kính, mái đùn, đường phân phòng) thêm dòng đăng ký ngay dưới dòng này.
+            CurtainWallTools.Group,
+
+            // m5: M5 của đợt nâng cấp 2 (đặt family gắn chủ, thư viện family) thêm dòng đăng ký ngay dưới dòng này.
+            HostedFamilyTools.Group,
         };
     }
 }

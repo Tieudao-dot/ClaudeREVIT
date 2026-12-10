@@ -344,9 +344,9 @@ namespace AIchatREVIT.Tests.Device
 
             int guard = safety.IndexOf("public static IChatBackend Guard(IChatBackend backend)", StringComparison.Ordinal);
             Assert.True(guard > 0);
-            string body = safety.Substring(guard, safety.IndexOf("\n        }", guard, StringComparison.Ordinal) - guard);
+            string body = System.Text.RegularExpressions.Regex.Replace(safety.Substring(guard, safety.IndexOf("\n        }", guard, StringComparison.Ordinal) - guard), @"\s+", " ");
             int deviceWrap = body.IndexOf("backend = DeviceHost.Guard(backend);", StringComparison.Ordinal);
-            int outerWrap = body.IndexOf("new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, gate.BeginTurn)", StringComparison.Ordinal);
+            int outerWrap = body.IndexOf("new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, () => { gate.BeginTurn(); FamilyLibrarySession.Shared.NewChatMessage(); })", StringComparison.Ordinal);
             Assert.True(deviceWrap > 0 && outerWrap > deviceWrap, "Cổng thiết bị phải nằm bên trong cổng lần chạy đầu / BeginTurn.");
 
             Assert.Contains("SafetyServices.Guard(claude.Backend)", pane);

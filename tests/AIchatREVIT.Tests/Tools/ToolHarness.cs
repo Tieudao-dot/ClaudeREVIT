@@ -166,6 +166,7 @@ namespace AIchatREVIT.Tests.Tools
         {
             Dispatcher.Shutdown();
             Main.Dispose();
+            Revit.DeleteExportBaseFolder(); // đợt nâng cấp 2 (M0): thư mục xuất tạm của Revit giả, nếu có lệnh xuất đã ghi
         }
     }
 

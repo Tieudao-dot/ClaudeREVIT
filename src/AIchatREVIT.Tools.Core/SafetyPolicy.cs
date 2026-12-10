@@ -11,7 +11,11 @@ namespace AIchatREVIT.Tools.Core
     /// <item>bước test tổng thể: trong một lượt chat, số phần tử các lệnh ghi đã thay đổi mà khách chưa xác nhận được cộng dồn;
     /// lệnh làm tổng vượt <see cref="SafetyLimits.ConfirmAboveTurnElementCount"/> cũng hỏi, dù riêng nó ít phần tử. Khách bấm Có
     /// thì mọi thay đổi tới đó coi như đã xác nhận, đếm lại từ 0; xoá (luôn hỏi riêng) không tính vào tổng;</item>
-    /// <item>người dùng bấm Không (hoặc hộp không hiện được) thì lệnh bị từ chối, mô hình không đổi, tổng giữ nguyên.</item>
+    /// <item>người dùng bấm Không (hoặc hộp không hiện được) thì lệnh bị từ chối, mô hình không đổi, tổng giữ nguyên;</item>
+    /// <item>đợt nâng cấp 2 (M0), lệnh xuất (<see cref="WriteIntent.IsExport"/>): không đổi mô hình nên không tính vào cộng dồn và
+    /// không đặt lại cộng dồn; xuất quá <see cref="ToolLimits.ConfirmAboveExportItems"/> sheet / view / bảng thì hỏi, xuất IFC
+    /// (<see cref="WriteScope.ExportTemporaryTransaction"/>) luôn hỏi; mỗi lượt chat chạy tối đa
+    /// <see cref="ToolLimits.MaxExportsPerTurn"/> lệnh xuất, quá thì từ chối không hỏi.</item>
     /// </list>
     /// Không có tham số, cờ hay chế độ nào tắt được các luật trên: ngưỡng đọc thẳng từ <see cref="SafetyLimits"/>, không nhận
     /// từ Claude, lời dặn hay skill (test <c>SafetyPolicyTests</c> kiểm). Lượt chat bắt đầu do khung chat báo
@@ -22,6 +26,7 @@ namespace AIchatREVIT.Tools.Core
         private readonly IUserConfirmation _confirmation;
         private readonly object _turnSync = new object();
         private int _unconfirmedInTurn;
+        private int _exportsInTurn;
 
         public SafetyPolicyGate(IUserConfirmation confirmation)
         {
@@ -45,6 +50,19 @@ namespace AIchatREVIT.Tools.Core
             lock (_turnSync)
             {
                 _unconfirmedInTurn = 0;
+                _exportsInTurn = 0;
+            }
+        }
+
+        /// <summary>Đợt nâng cấp 2 (M0): số lệnh xuất cổng đã cho chạy trong lượt hiện tại (để test đọc).</summary>
+        public int ExportsInTurn
+        {
+            get
+            {
+                lock (_turnSync)
+                {
+                    return _exportsInTurn;
+                }
             }
         }
 
@@ -64,6 +82,15 @@ namespace AIchatREVIT.Tools.Core
                 return ConfirmationReason.Delete;
             }
 
+            if (intent.IsExport)
+            {
+                // Xuất không đổi mô hình (0 phần tử): chỉ hỏi khi xuất lớn hoặc IFC (luôn hỏi). Số âm cũng hỏi cho chắc.
+                bool large = intent.Scope == WriteScope.ExportTemporaryTransaction
+                    || intent.ExportItems > ToolLimits.ConfirmAboveExportItems
+                    || intent.ExportItems < 0;
+                return large ? ConfirmationReason.LargeExport : ConfirmationReason.None;
+            }
+
             // Số âm (lệnh đếm sai) cũng coi là "không biết bao nhiêu": hỏi cho chắc.
             if (intent.ElementCount > SafetyLimits.ConfirmAboveElementCount || intent.ElementCount < 0)
             {
@@ -80,6 +107,16 @@ namespace AIchatREVIT.Tools.Core
 
         public SafetyDecision Review(WriteIntent intent)
         {
+            if (intent == null)
+            {
+                throw new ArgumentNullException(nameof(intent));
+            }
+
+            if (intent.IsExport)
+            {
+                return ReviewExport(intent);
+            }
+
             int earlier;
             ConfirmationReason reason;
 
@@ -132,6 +169,56 @@ namespace AIchatREVIT.Tools.Core
             }
         }
 
+        /// <summary>
+        /// Đợt nâng cấp 2 (M0): lệnh xuất. Quá số lệnh xuất mỗi lượt thì từ chối (không hỏi: khách gửi tin mới để xuất tiếp); xuất
+        /// lớn / IFC thì hỏi; được chạy thì đếm một lệnh xuất. Không chạm bộ đếm phần tử cộng dồn.
+        /// </summary>
+        private SafetyDecision ReviewExport(WriteIntent intent)
+        {
+            // Bước test M2: xét và giữ chỗ trong CÙNG một khoá (như phần đếm phần tử ở Review). Trước đây xét ở một khoá, cộng ở khoá
+            // khác: hai lệnh xuất đến cùng lúc (một lệnh đang chờ hộp hỏi) cùng thấy 9 rồi cùng chạy, thành 11 lệnh trong một lượt.
+            // Chỗ được giữ ngay; khách bấm Không hoặc hộp hỏi lỗi thì trả chỗ lại (lần bị Không vẫn không bị đếm).
+            lock (_turnSync)
+            {
+                if (_exportsInTurn >= ToolLimits.MaxExportsPerTurn)
+                {
+                    return SafetyDecision.Refuse(ExportErrors.TooManyExportsInTurn);
+                }
+
+                _exportsInTurn++;
+            }
+
+            if (ReasonFor(intent) != ConfirmationReason.None)
+            {
+                bool agreed;
+                try
+                {
+                    agreed = _confirmation.Confirm(intent);
+                }
+                catch (Exception)
+                {
+                    // Không hỏi được: coi như không đồng ý.
+                    agreed = false;
+                }
+
+                if (!agreed)
+                {
+                    lock (_turnSync)
+                    {
+                        // Lượt mới (BeginTurn) có thể đã đặt bộ đếm về 0 trong lúc chờ hộp hỏi: không để số âm.
+                        if (_exportsInTurn > 0)
+                        {
+                            _exportsInTurn--;
+                        }
+                    }
+
+                    return SafetyDecision.Declined(ExportErrors.ExportDeclined);
+                }
+            }
+
+            return SafetyDecision.Allow;
+        }
+
         private void Add(int count)
         {
             lock (_turnSync)
@@ -158,6 +245,12 @@ namespace AIchatREVIT.Tools.Core
         /// <see cref="SafetyLimits.ConfirmAboveTurnElementCount"/>.
         /// </summary>
         TurnTotal,
+
+        /// <summary>
+        /// Đợt nâng cấp 2 (M0): lệnh xuất quá <see cref="ToolLimits.ConfirmAboveExportItems"/> sheet / view / bảng, hoặc xuất IFC
+        /// (luôn hỏi). Không đổi mô hình, chỉ ghi file và làm Revit bận.
+        /// </summary>
+        LargeExport,
     }
 
     /// <summary>

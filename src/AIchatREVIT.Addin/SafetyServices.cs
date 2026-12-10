@@ -174,7 +174,14 @@ namespace AIchatREVIT.Addin
             SafetyPolicyGate gate = Gate;
             backend = DeviceHost.Guard(backend);
             backend = new PreviewChatBackend(backend, Preview); // N10: báo cổng xem trước khi lượt bắt đầu (sau màn hình lần chạy đầu)
-            return RevitImageConsent.CountImageTurns(new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, gate.BeginTurn)); // N6: số ảnh mỗi lượt
+
+            // Lượt mới: cổng an toàn đếm lại số phần tử cộng dồn; đợt nâng cấp 2 (M5, nối ở bước gộp GB): số lần nạp family của
+            // load_family cũng đếm theo lượt chat (không theo cả phiên Revit).
+            return RevitImageConsent.CountImageTurns(new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, () =>
+            {
+                gate.BeginTurn();
+                FamilyLibrarySession.Shared.NewChatMessage();
+            })); // N6: số ảnh mỗi lượt
         }
 
         /// <summary>MCP server thôi nhận kết nối (cổng nghe hỏng, dựng lại không được): báo ở đầu mọi lượt.</summary>

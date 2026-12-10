@@ -234,9 +234,12 @@ namespace AIchatREVIT.Tests.Tools
                 Assert.Empty(type.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public));
 
                 // Bước test tổng thể: trạng thái đổi được duy nhất là bộ đếm cộng dồn trong lượt (cổng tự tăng; chỉ khung chat đặt lại
-                // về 0 lúc khách gửi tin mới, xem Static_OnlyTheChatPanelStartsATurn).
-                Assert.All(type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic).Where(f => f.Name != "_unconfirmedInTurn"),
-                    f => Assert.True(f.IsInitOnly, type.Name + "." + f.Name));
+                // về 0 lúc khách gửi tin mới, xem Static_OnlyTheChatPanelStartsATurn). Đợt nâng cấp 2 (M0): thêm bộ đếm lệnh xuất
+                // trong lượt, cùng chỗ đặt lại; nó chỉ làm cổng chặt hơn (quá MaxExportsPerTurn thì từ chối), xem M0/M0ExportTests.
+                // Bước test M0: hai bộ đếm đó phải là số nguyên (không thành cờ bật / tắt cổng) và chỉ SafetyPolicyGate có.
+                Assert.All(type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic).Where(f => !f.IsInitOnly),
+                    f => Assert.True(type == typeof(SafetyPolicyGate) && (f.Name == "_unconfirmedInTurn" || f.Name == "_exportsInTurn") && f.FieldType == typeof(int),
+                        type.Name + "." + f.Name));
                 Assert.DoesNotContain(type.GetFields(BindingFlags.Static | BindingFlags.NonPublic), f => !f.IsInitOnly && !f.IsLiteral);
                 ConstructorInfo[] constructors = type.GetConstructors();
                 Assert.Single(constructors);
@@ -307,7 +310,8 @@ namespace AIchatREVIT.Tests.Tools
                 new[] { "src/AIchatREVIT.Addin/SafetyServices.cs", "src/AIchatREVIT.Tools.Core/Safety.cs", "src/AIchatREVIT.Tools.Core/SafetyPolicy.cs" },
                 src.Where(s => s.Code.Contains("BeginTurn")).Select(s => s.Rel).OrderBy(r => r, StringComparer.Ordinal).ToArray());
             string services = src.Single(s => s.Rel == "src/AIchatREVIT.Addin/SafetyServices.cs").Code;
-            Assert.Contains("new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, gate.BeginTurn)", services);
+            // Bước gộp GB (đợt nâng cấp 2): cùng lúc báo lượt mới cho cổng, số lần nạp family (M5) cũng đếm lại; vẫn một chỗ BeginTurn.
+            Assert.Contains("new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, () => { gate.BeginTurn(); FamilyLibrarySession.Shared.NewChatMessage(); })", Regex.Replace(services, @"\s+", " "));
             Assert.Single(Regex.Matches(services, @"\bBeginTurn\b").Cast<Match>());
             string guard = src.Single(s => s.Rel == "src/AIchatREVIT.Chat.Core/Safety/GuardedChatBackend.cs").Code;
             Assert.True(guard.IndexOf("FirstRunTexts.MustAcceptFirst", StringComparison.Ordinal) < guard.IndexOf("_turnStarted?.Invoke()", StringComparison.Ordinal));

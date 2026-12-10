@@ -47,6 +47,11 @@ namespace AIchatREVIT.Tools.Core
 
             // Bước khép K2: câu tóm tắt và dòng chi tiết có thể chứa tên do Claude đặt; mỗi cái giữ đúng một dòng (OneLineText).
             string details = DetailLines(intent.Details);
+            if (intent.IsExport)
+            {
+                return ExportConfirmation(intent, details);
+            }
+
             string flatSummary = OneLineText.Flatten(intent.Summary);
             if (intent.Destructive)
             {
@@ -88,6 +93,28 @@ namespace AIchatREVIT.Tools.Core
                 + "Lệnh này thay đổi nhiều hơn " + SafetyLimits.ConfirmAboveElementCount.ToString(CultureInfo.InvariantCulture)
                 + " phần tử nên AIchatREVIT hỏi lại trước khi làm. Cả lệnh là một bước hoàn tác: làm xong vẫn quay lại được bằng Ctrl+Z.\n\n"
                 + "Bạn có đồng ý cho Claude làm không?");
+        }
+
+        /// <summary>
+        /// Đợt nâng cấp 2 (M0, Đ1): hộp hỏi trước khi xuất lớn (quá <see cref="ToolLimits.ConfirmAboveExportItems"/> mục) hoặc xuất
+        /// IFC (luôn hỏi). Nói rõ xuất KHÔNG đổi mô hình (khác hộp hỏi của lệnh ghi), file đi đâu, Revit sẽ bận. Mặc định "Không".
+        /// Lời văn chờ chủ dự án duyệt (bảng "Lời văn chờ duyệt" trong docs/ban-giao/m0.md).
+        /// </summary>
+        private static ConfirmationText ExportConfirmation(WriteIntent intent, string details)
+        {
+            string summary = (intent.Summary ?? string.Empty).TrimEnd('.');
+            string what = summary.StartsWith("Xuất ", StringComparison.Ordinal) ? "xuất " + summary.Substring("Xuất ".Length) : summary;
+            string why = intent.Scope == WriteScope.ExportTemporaryTransaction
+                ? "Xuất IFC đọc toàn bộ mô hình nên thường lâu nhất; AIchatREVIT luôn hỏi trước khi xuất IFC."
+                : "Lần này xuất nhiều hơn " + ToolLimits.ConfirmAboveExportItems.ToString(CultureInfo.InvariantCulture)
+                    + " mục nên AIchatREVIT hỏi lại trước khi làm.";
+            return new ConfirmationText(
+                DialogTitle,
+                "Claude muốn " + what + " vào thư mục " + intent.ExportFolder + ".",
+                details
+                + "Revit sẽ bận trong lúc xuất (có thể vài phút). " + why + "\n\n"
+                + "Xuất file không thay đổi mô hình và không tạo bước hoàn tác. Mỗi lần xuất là một thư mục mới, không ghi đè file nào.\n\n"
+                + "Xuất không?");
         }
 
         /// <summary>Nhãn kết quả trong file nhật ký.</summary>

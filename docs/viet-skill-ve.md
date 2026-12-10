@@ -57,15 +57,38 @@ bằng nhãn (`default/luoi-truc`, `you/luoi-truc`).
 - **Các bước** theo thứ tự, mỗi bước một việc. Nêu tên lệnh nếu cần:
   - đọc mô hình: `get_model_info`, `list_levels`, `list_types`, `get_selection`, `list_elements`, `list_rooms`,
     `list_views`, `read_cad_lines` (đường nét file CAD đã link, theo lớp), `get_view_image` (Claude xem ảnh một view; add-in
-    luôn hỏi bạn trước khi gửi ảnh);
+    luôn hỏi bạn trước khi gửi ảnh), `find_elements` (tìm phần tử theo nhóm, tầng, loại và điều kiện thông số, trả mọi id
+    khớp);
   - vẽ: `create_level`, `create_grids`, `create_walls`, `create_floor`, `place_columns`, `place_door_window`,
     `place_family_instance`, `create_beams` (dầm), `create_roof` (mái), `create_stairs` (cầu thang), `create_openings`
-    (lỗ mở), `create_rooms` (phòng);
+    (lỗ mở), `create_rooms` (phòng), `create_spiral_stairs` (cầu thang xoắn: chỉ cần tâm, bán kính, góc đầu; số bậc và góc
+    quay add-in tự tính theo loại thang), `create_sketched_stairs` (cầu thang theo nét: đường đi giữa vế; chữ L thì hai vế
+    chung điểm góc, chữ U thì vế sau đặt cạnh vế trước; mỗi lệnh một cầu thang), `create_curtain_walls` (tường kính: nêu
+    loại tường kính lấy từ `list_types` loại `curtain_wall`, khoảng chia ô đứng / ngang và loại đố nếu muốn; đoạn tường
+    viết `[[x, y], [x, y]]` mm), `create_extrusion_roof` (mái đùn, ví dụ mái vòm hiên: đường đặt biên dạng trên mặt bằng
+    `plane`, biên dạng hở `shape` theo u dọc đường đó và z cao hơn tầng, chiều dài đùn; add-in tạo kèm mặt phẳng tham chiếu
+    "AIchatREVIT roof N", dặn đừng xoá), `create_room_separation_lines` (đường phân phòng chia một phòng lớn, cần mặt bằng của
+    tầng; xong thì `create_rooms` cho vùng kín mới);
+  - đặt và nạp family: `place_hosted_families` (family gắn chủ như tủ treo, đèn tường trên tường theo khoảng cách từ đầu
+    tường và cao độ từ chân tường, mặt trong / ngoài; đèn trần dưới trần; đồ trên sàn); family chưa có trong dự án thì
+    `find_library_families` (tìm theo tên file trong thư viện Revit trên máy, tên thường bằng tiếng Anh, ví dụ "Table",
+    "Cabinet") rồi `load_family` (chỉ nạp file vừa tìm thấy, nêu loại cần dùng; family cùng tên đã có thì dùng bản đã có,
+    không ghi đè; tối đa 10 lần nạp mỗi tin nhắn);
   - bản vẽ: `create_views` (mặt bằng, mặt cắt, 3D), `create_sheets` (sheet có khung tên), `create_schedule` (bảng thống
     kê), `create_dimensions` (kích thước theo trục hoặc tường), `tag_elements` (gắn tag cửa, phòng…);
   - kiểm lỗi: `check_model` (tường hở, phần tử trùng, cửa không trên tường, phòng không kín; chỉ báo, không sửa). Hợp với
     bước "kiểm lại cuối lượt";
   - sửa: `set_parameter`, `move_elements`, `copy_elements`, `rotate_elements` (xoay), `mirror_elements` (lật đối xứng);
+  - sửa hàng loạt: luôn tìm trước bằng `find_elements`, rồi đưa đúng các id đó cho `change_types` (đổi loại) hoặc
+    `set_parameters_by_filter` (đổi thông số). Tên thông số viết theo ngôn ngữ Revit của bạn (Revit tiếng Anh: "Sill
+    Height"); sai tên thì Claude nhận lại tên thật và tự sửa. Quá 50 phần tử thì add-in vẫn hỏi bạn;
+  - đánh số: `renumber_elements` cho phòng, cửa đi hoặc cửa sổ (một nhóm mỗi lần). Với cửa phải nói rõ kiểu đánh số (theo
+    hàng, theo cột, theo thứ tự liệt kê hay theo số phòng: 101A, 101B…); số mới trùng phần tử ngoài danh sách thì add-in từ
+    chối cả lệnh;
+  - xuất bản vẽ: `export_sheets` (sheet / view ra PDF hoặc DWG), `export_ifc` (luôn hỏi bạn trước), `export_schedules`
+    (bảng thống kê ra một file Excel). Hợp với bước cuối "xuất PDF sau khi vẽ". File luôn vào thư mục
+    `Documents\AIchatREVIT\Xuat\<dự án>\<ngày_giờ>` (nút **Thư mục xuất** trên tab AIchatREVIT mở thư mục này); skill không
+    đặt được đường dẫn khác. Xuất không đổi mô hình và không có bước Ctrl+Z;
   - xoá: `delete_elements` (luôn hỏi bạn).
 - **Số liệu mặc định** của văn phòng: chiều cao tầng, bước trục, loại tường, loại sàn (đúng tên loại có trong mô hình).
 - **Khi thiếu số liệu thì hỏi gì.** Ví dụ: "Chưa có chiều sâu lô đất thì hỏi lại, không đoán."

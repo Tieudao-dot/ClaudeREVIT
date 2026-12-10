@@ -309,6 +309,17 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Thêm cảnh báo và câu hoàn tác vào kết quả lệnh ghi.</summary>
         public static JsonValue Result(string toolName, IReadOnlyList<string> warnings, JsonValue body)
         {
+            AddWarnings(body, warnings);
+            body.Add("undo", "One Ctrl+Z in Revit undoes this whole command (transaction \"" + ToolNames.TransactionName(toolName) + "\").");
+            return body;
+        }
+
+        /// <summary>
+        /// Thêm cảnh báo Revit vào kết quả, có trần (bước khép K2). Bước gộp GA (đợt nâng cấp 2): lệnh xuất (M2) dùng chung hàm này
+        /// (không có câu hoàn tác vì xuất không tạo bước Ctrl+Z), để mọi lệnh ghi / xuất cùng một luật cảnh báo.
+        /// </summary>
+        internal static JsonValue AddWarnings(JsonValue body, IReadOnlyList<string> warnings)
+        {
             // Bước khép K2: cảnh báo Revit có trần (mỗi câu tối đa một phần bốn mươi, cả danh sách tối đa một phần tư
             // MaxResultChars), kèm tổng số và ghi chú khi bị cắt; trước đây hàng nghìn cảnh báo làm kết quả quá trần.
             warnings = warnings ?? Array.Empty<string>();
@@ -341,7 +352,7 @@ namespace AIchatREVIT.Tools.Core
                 body.Add("warnings_note", "Only the first " + Count(list.Count) + " of " + Count(warnings.Count)
                     + " Revit warnings are listed; the command itself completed. The full list is in Revit (Manage > Warnings).");
             }
-            body.Add("undo", "One Ctrl+Z in Revit undoes this whole command (transaction \"" + ToolNames.TransactionName(toolName) + "\").");
+
             return body;
         }
 

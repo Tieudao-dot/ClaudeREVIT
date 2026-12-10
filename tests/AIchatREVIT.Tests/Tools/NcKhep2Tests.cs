@@ -68,11 +68,13 @@ namespace AIchatREVIT.Tests.Tools
                         Assert.Equal(count, json["warnings_count"].AsInt64);
                         Assert.Contains("of 5000 Revit warnings", json["warnings_note"].AsString);
                         Assert.StartsWith("Cảnh báo 1:", json["warnings"][0].AsString);
-                        Assert.True(json["undo"].HasValue, sample.Key + ": mất câu hoàn tác");
+                        // Bước gộp GA: lệnh xuất (đợt nâng cấp 2) không tạo bước Ctrl+Z nên không có câu hoàn tác; lệnh ghi thì phải có.
+                        bool export = sample.Key.StartsWith(WriteIntent.ExportToolPrefix, StringComparison.Ordinal);
+                        Assert.True(json["undo"].HasValue != export, sample.Key + (export ? ": lệnh xuất không được nói tới hoàn tác" : ": mất câu hoàn tác"));
                     }
                 }
 
-                // Mọi lệnh ghi đều báo cảnh báo Revit qua DrawTools.Result.
+                // Mọi lệnh ghi đều báo cảnh báo Revit qua DrawTools.Result (lệnh xuất: DrawTools.AddWarnings).
                 Assert.Equal(samples.Count, withWarnings);
             }
         }
