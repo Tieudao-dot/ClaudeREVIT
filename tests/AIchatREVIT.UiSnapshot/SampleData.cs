@@ -6,7 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using AIchatREVIT.Agent;
 using AIchatREVIT.Chat;
+using AIchatREVIT.Chat.Diagnostics;
 using AIchatREVIT.Chat.Mvvm;
+using AIchatREVIT.Chat.Progress;
 using AIchatREVIT.Chat.ViewModels;
 using AIchatREVIT.Skills;
 using AIchatREVIT.Tools.Core;
@@ -274,5 +276,56 @@ namespace AIchatREVIT.UiSnapshot
                 // File tạm còn bị giữ: hệ điều hành tự dọn thư mục Temp.
             }
         }
+    }
+}
+
+namespace AIchatREVIT.UiSnapshot
+{
+    /// <summary>Nguồn "Kiểm tra hệ thống" giả cho ảnh (đợt cải thiện UX, nhóm B): bốn mục Đạt, hai mục Lỗi để thấy cách sửa.</summary>
+    internal sealed class SampleCheckHost : AIchatREVIT.Chat.ViewModels.ISupportBundleHost, ISystemCheckSource
+    {
+        private readonly string _dataDirectory;
+
+        public SampleCheckHost(string dataDirectory)
+        {
+            _dataDirectory = dataDirectory;
+        }
+
+        public ISystemCheckSource CheckSource => this;
+
+        public ISupportBundleLogSource? Logs => null;
+
+        public SupportBundlePrivacy Privacy => new SupportBundlePrivacy(null, null, null);
+
+        public string? DesktopFolder => null;
+
+        public string? DataDirectory => _dataDirectory;
+
+        public System.Threading.Tasks.Task<SupportBundleInfo> GetInfoAsync(CancellationToken cancellationToken) =>
+            System.Threading.Tasks.Task.FromResult(new SupportBundleInfo());
+
+        public string? ChooseSavePath(string suggestedFileName) => null;
+
+        public System.Threading.Tasks.Task<ClaudeProbe> ProbeClaudeAsync(CancellationToken cancellationToken) =>
+            System.Threading.Tasks.Task.FromResult(new ClaudeProbe { Found = true, Version = new ClaudeVersion(2, 1, 340), Check = ClaudeVersionCheck.Verified });
+
+        public System.Threading.Tasks.Task<AccountStatus?> ProbeAccountAsync(CancellationToken cancellationToken) =>
+            System.Threading.Tasks.Task.FromResult<AccountStatus?>(new AccountStatus(AccountState.LoggedIn, "Đã đăng nhập", plan: AccountPlan.Pro));
+
+        public McpProbe ProbeMcp() => new McpProbe { Listening = false, Problem = "Cổng nội bộ bị phần mềm khác chiếm." };
+
+        public RevitProbe ProbeRevit() => new RevitProbe { RunningVersion = "2026", BuiltForVersion = "2025", Framework = ".NET 8.0" };
+
+        public DeviceProbe ProbeDevice() => new DeviceProbe { State = DeviceProbeState.NotConnected };
+    }
+
+    /// <summary>Nguồn tiến độ lệnh giả cho ảnh (đợt cải thiện UX, nhóm D).</summary>
+    internal sealed class SampleProgressFeed : IToolProgressFeed
+    {
+        public event Action<ToolProgressSnapshot?>? Changed;
+
+        public bool RequestCancel() => false;
+
+        public void Raise(ToolProgressSnapshot? snapshot) => Changed?.Invoke(snapshot);
     }
 }

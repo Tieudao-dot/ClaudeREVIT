@@ -66,6 +66,18 @@ namespace AIchatREVIT.Addin
             }
         }
 
+        /// <summary>Đời Revit đang chạy (số, vd "2025"), nhớ từ <see cref="Start"/>; null nếu chưa biết (đợt UX nhóm B: Kiểm tra hệ thống).</summary>
+        public static string? RunningRevitVersion
+        {
+            get
+            {
+                lock (Sync)
+                {
+                    return _runningRevit;
+                }
+            }
+        }
+
         /// <summary>Gọi trong OnStartup: nhớ đời Revit đang chạy, bắt đầu lịch hỏi máy chủ ở luồng nền.</summary>
         public static void Start(string? runningRevitVersion)
         {

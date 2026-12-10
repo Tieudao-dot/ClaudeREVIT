@@ -73,7 +73,7 @@ namespace AIchatREVIT.Tools.Core
 
                         var intent = new WriteIntent(PlaceHostedFamilies, requests.Count, false,
                             "Đặt " + DrawTools.Count(requests.Count) + " family " + OneLineText.Flatten(type.FullName) + " gắn vào " + HostSummary(requests) + ".");
-                        WriteOutcome<List<CreatedHostedInstance>> outcome = context.Write(intent, writer => requests.Select(writer.PlaceHostedInstance).ToList());
+                        WriteOutcome<List<CreatedHostedInstance>> outcome = context.Write(intent, writer => context.Steps(requests, r => writer.PlaceHostedInstance(r)));
 
                         JsonValue list = JsonValue.NewArray();
                         for (int i = 0; i < outcome.Value.Count; i++)

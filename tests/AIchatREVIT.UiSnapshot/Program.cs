@@ -12,6 +12,7 @@ using AIchatREVIT.Agent;
 using AIchatREVIT.Chat;
 using AIchatREVIT.Chat.History;
 using AIchatREVIT.Chat.Mvvm;
+using AIchatREVIT.Chat.Progress;
 using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Chat.Settings;
 using AIchatREVIT.Chat.Theming;
@@ -65,7 +66,7 @@ namespace AIchatREVIT.UiSnapshot
             StartWatchdog();
 
             var results = new List<(Scene Scene, ThemeKind Theme, double Scale, Shot? Shot, string? Error)>();
-            foreach (Scene scene in Scenes())
+            foreach (Scene scene in Scenes().Concat(UxProgressScenes()))
             {
                 foreach (ThemeKind theme in new[] { ThemeKind.Light, ThemeKind.Dark })
                 {
@@ -409,6 +410,84 @@ namespace AIchatREVIT.UiSnapshot
                     {
                         chat.WaitAccount();
                         Require(chat.ViewModel.ShowAccountNag, "plan nag not shown");
+                    });
+                }
+            });
+        }
+
+        /// <summary>Hàm dựng cảnh bảng Cài đặt có kết quả "Kiểm tra hệ thống" (đợt cải thiện UX, bước 3, nhóm B).</summary>
+        private static IEnumerable<Scene> UxProgressScenes()
+        {
+            yield return new Scene("16-kiem-tra-he-thong", "Bảng Cài đặt sau khi bấm Kiểm tra hệ thống: 4 mục Đạt, 2 mục Lỗi kèm cách sửa; nút Xuất gói báo lỗi", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false, withRound3: true, plan: AccountPlan.Pro))
+                {
+                    chat.ViewModel.EnsureAccountChecked();
+                    chat.WaitAccount();
+                    chat.ViewModel.AttachSettings(new MemoryChatPreferencesStore(new ChatPreferences("sonnet", ClaudeEffort.Medium)), p => { });
+                    string data = Path.Combine(Path.GetTempPath(), "aichatrevit-snapshot-" + Guid.NewGuid().ToString("N"));
+                    try
+                    {
+                        chat.ViewModel.AttachDiagnostics(new SampleCheckHost(data));
+                        SettingsViewModel settings = chat.ViewModel.Settings;
+                        settings.RunCheckCommand.Execute(null);
+                        Require(Renderer.PumpUntil(() => settings.CheckItems.Count == 6, StepTimeout), "system check did not finish");
+                        var panel = new SettingsPanel { DataContext = settings };
+                        var window = new Window
+                        {
+                            Content = panel,
+                            SizeToContent = SizeToContent.WidthAndHeight,
+                            WindowStyle = WindowStyle.None,
+                            ResizeMode = ResizeMode.NoResize,
+                        };
+                        window.SetResourceReference(Control.ForegroundProperty, "CR.Text");
+                        window.SetResourceReference(Control.BackgroundProperty, "CR.PanelBackground");
+                        window.SetResourceReference(Control.FontFamilyProperty, "CR.UiFont");
+                        window.SetResourceReference(Control.FontSizeProperty, "CR.BodyFontSize");
+                        settings.Open(SettingsSection.Diagnostics);
+                        using (ThemeResources.Attach(window, new ThemeState(theme)))
+                        {
+                            return Renderer.RenderWindow(window, scale, file);
+                        }
+                    }
+                    finally
+                    {
+                        try
+                        {
+                            Directory.Delete(data, true);
+                        }
+                        catch (Exception)
+                        {
+                            // Thư mục thử không có thì bỏ qua.
+                        }
+                    }
+                }
+            });
+
+            yield return new Scene("17-tien-do-lenh-dai", "Lệnh hàng loạt đang chạy: dòng nhắc sắp hết hạn mức (kèm phần trăm và giờ làm mới), dòng trạng thái có \"Đang làm 12/40\" và nút Dừng", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
+                {
+                    var feed = new SampleProgressFeed();
+                    chat.ViewModel.AttachToolProgress(feed);
+                    chat.Backend.Enqueue(async (sink, token) =>
+                    {
+                        if (sink is IUsageWarningSink warnings)
+                        {
+                            warnings.ReportUsageWarning(new UsageWarning(85, new DateTimeOffset(2026, 12, 10, 18, 0, 0, TimeSpan.FromHours(7)), string.Empty));
+                        }
+
+                        sink.ReportStatus(AgentTexts.StatusUsingTool(SampleText.ToolName(ToolNames.CreateWalls)));
+                        await System.Threading.Tasks.Task.Delay(Timeout.Infinite, token).ConfigureAwait(false);
+                    });
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        chat.ViewModel.InputText = SampleText.AskWalls;
+                        chat.ViewModel.Send();
+                        Require(Renderer.PumpUntil(() => chat.ViewModel.IsRunning, StepTimeout), "turn did not start");
+                        feed.Raise(new ToolProgressSnapshot(12, 40));
+                        Require(Renderer.PumpUntil(() => chat.ViewModel.HasToolProgress && chat.ViewModel.Messages.Any(m => m.Text.StartsWith("Gói của bạn sắp hết")), StepTimeout), "progress or usage warning not shown");
                     });
                 }
             });

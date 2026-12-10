@@ -56,6 +56,9 @@ namespace AIchatREVIT.Chat.Views
                     case SettingsSection.Options:
                         target = OptionsHeader;
                         break;
+                    case SettingsSection.Diagnostics:
+                        target = DiagnosticsHeader;
+                        break;
                     default:
                         target = AccountHeader;
                         break;

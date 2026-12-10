@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
 using AIchatREVIT.Agent;
+using AIchatREVIT.Chat.Progress;
 using AIchatREVIT.Chat.Device;
 using AIchatREVIT.Chat.Mvvm;
 
@@ -173,6 +174,73 @@ namespace AIchatREVIT.Chat.ViewModels
             get => _statusText;
             private set => SetProperty(ref _statusText, value ?? string.Empty);
         }
+
+        /// <summary>Đợt UX nhóm D: "Đang làm 12/40" khi lệnh hàng loạt đủ lớn đang chạy; null khi không có.</summary>
+        public string? ToolProgressText
+        {
+            get => _toolProgressText;
+            private set
+            {
+                if (SetProperty(ref _toolProgressText, value))
+                {
+                    OnPropertyChanged(nameof(HasToolProgress));
+                }
+            }
+        }
+
+        public bool HasToolProgress => _toolProgressText != null;
+
+        /// <summary>
+        /// Đợt UX nhóm D: nối nguồn tiến độ lệnh (add-in). Mỗi lần tiến độ đổi, khung chat chỉ cập nhật một lần trên luồng giao diện
+        /// (gộp các lần đổi dồn dập). Bấm Dừng báo huỷ lệnh đang chạy qua <see cref="IToolProgressFeed.RequestCancel"/>.
+        /// </summary>
+        public void AttachToolProgress(IToolProgressFeed feed)
+        {
+            if (feed == null)
+            {
+                throw new ArgumentNullException(nameof(feed));
+            }
+
+            _toolProgress = feed;
+            feed.Changed += snapshot =>
+            {
+                lock (_toolProgressGate)
+                {
+                    _latestToolProgress = snapshot;
+                    if (_toolProgressPosted)
+                    {
+                        return;
+                    }
+
+                    _toolProgressPosted = true;
+                }
+
+                _dispatcher.Post(ApplyToolProgress);
+            };
+        }
+
+        private void ApplyToolProgress()
+        {
+            ToolProgressSnapshot? snapshot;
+            lock (_toolProgressGate)
+            {
+                snapshot = _latestToolProgress;
+                _toolProgressPosted = false;
+            }
+
+            if (_disposed)
+            {
+                return;
+            }
+
+            ToolProgressText = snapshot != null && IsRunning ? ChatTexts.ToolProgress(snapshot.Done, snapshot.Total) : null;
+        }
+
+        private IToolProgressFeed? _toolProgress;
+        private readonly object _toolProgressGate = new object();
+        private ToolProgressSnapshot? _latestToolProgress;
+        private bool _toolProgressPosted;
+        private string? _toolProgressText;
 
         /// <summary>Mô tả chế độ đang dùng (vd "Chế độ thử: …").</summary>
         public string ModeText => _backend.ModeDescription;
@@ -481,17 +549,29 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
+            // Đang trong lệnh hàng loạt: báo lệnh dừng ở điểm an toàn kế tiếp và hoàn tác nguyên lệnh (đợt UX nhóm D).
+            bool cancelledTool = false;
+            try
+            {
+                cancelledTool = _toolProgress?.RequestCancel() ?? false;
+            }
+            catch (Exception)
+            {
+                // Nguồn tiến độ hỏng không được làm Dừng hỏng.
+            }
+
             CancelBackend();
             EndTurn(turn);
+            ToolProgressText = null;
 
             if (turn.Answer.Text.Length == 0)
             {
                 Messages.Remove(turn.Answer);
-                Messages.Add(new ChatMessageViewModel(ChatRole.System, ChatTexts.NoticeStoppedEmpty));
+                Messages.Add(new ChatMessageViewModel(ChatRole.System, cancelledTool ? ChatTexts.NoticeStoppedToolCancelled : ChatTexts.NoticeStoppedEmpty));
             }
             else
             {
-                Messages.Add(new ChatMessageViewModel(ChatRole.System, ChatTexts.NoticeStopped));
+                Messages.Add(new ChatMessageViewModel(ChatRole.System, cancelledTool ? ChatTexts.NoticeStoppedToolCancelled : ChatTexts.NoticeStopped));
             }
 
             StatusText = ChatTexts.StatusStopped;
@@ -724,6 +804,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _turn = null;
             _cancellation = null;
             IsRunning = false;
+            ToolProgressText = null;
 
             // Lượt vừa xong: tính lại thẻ thiết bị (hạn có thể vừa tới, lần hỏi nền có thể vừa đổi trạng thái; Đ10).
             _device?.Refresh();
@@ -758,7 +839,7 @@ namespace AIchatREVIT.Chat.ViewModels
         }
 
         /// <summary>Nhận kết quả của một lượt từ bên trả lời (luồng bất kỳ) và chuyển về luồng giao diện.</summary>
-        private sealed class TurnSink : IChatTurnSink
+        private sealed class TurnSink : IChatTurnSink, IUsageWarningSink
         {
             private readonly ChatViewModel _owner;
 
@@ -810,6 +891,28 @@ namespace AIchatREVIT.Chat.ViewModels
             {
                 Post(() => CompletedSummary = summary);
             }
+
+            /// <summary>Đợt UX nhóm C: Claude Code báo sắp hết hạn mức: một dòng thông báo hệ thống (bên trả lời báo nhiều nhất một lần mỗi lượt).</summary>
+            public void ReportUsageWarning(UsageWarning warning)
+            {
+                if (warning == null)
+                {
+                    return;
+                }
+
+                Post(() =>
+                {
+                    if (_usageWarningShown)
+                    {
+                        return;
+                    }
+
+                    _usageWarningShown = true;
+                    ReportNotice(ChatTexts.UsageWarning(warning.UsedPercent, warning.ResetsAt));
+                });
+            }
+
+            private bool _usageWarningShown;
 
             private void Post(Action action)
             {

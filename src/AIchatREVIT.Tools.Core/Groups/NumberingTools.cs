@@ -158,7 +158,7 @@ namespace AIchatREVIT.Tools.Core
                                 "Đánh số lại " + BulkText.Count(changes.Count) + " " + category.Vietnamese + ": " + range + ".",
                                 null,
                                 changes.Select(c => c.Key.Id).ToList());
-                            outcome = context.Write(intent, writer => changes.Select(c => writer.M1SetNumber(c.Key.Id, c.Value)).ToList());
+                            outcome = context.Write(intent, writer => context.Steps(changes, c => writer.M1SetNumber(c.Key.Id, c.Value)));
                         }
 
                         JsonValue table = JsonValue.NewArray();

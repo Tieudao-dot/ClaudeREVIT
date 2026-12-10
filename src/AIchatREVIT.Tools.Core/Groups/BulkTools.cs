@@ -243,7 +243,7 @@ namespace AIchatREVIT.Tools.Core
                             details,
                             edited.Concat(context.Backend.HostObjectsOf(edited)).Distinct().ToList());
                         WriteOutcome<List<string>> outcome = context.Write(intent, writer =>
-                            planned.SelectMany(p => p.Value.Select(s => writer.SetParameter(p.Key, s.Key, s.Value))).ToList());
+                            context.Steps(planned.SelectMany(p => p.Value.Select(s => (Id: p.Key, Item: s))).ToList(), x => writer.SetParameter(x.Id, x.Item.Key, x.Item.Value)));
 
                         // Giá trị Revit hiển thị sau khi đặt, gom theo thông số (thường mỗi thông số một giá trị).
                         JsonValue result = JsonValue.NewArray();

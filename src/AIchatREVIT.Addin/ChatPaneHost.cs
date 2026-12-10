@@ -157,6 +157,11 @@ namespace AIchatREVIT.Addin
                         claudeOptions.RunPreferences = run;
                     }
                 });
+                viewModel.AttachToolProgress(new ToolProgressFeed(AddinServices.ToolProgress)); // đợt UX nhóm D: tiến độ lệnh dài và nút Dừng
+                // Đợt UX nhóm B: Kiểm tra hệ thống và Xuất gói báo lỗi (hộp chọn nơi lưu mặc định Desktop).
+                var checkHost = new SystemCheckHost(claude.Installation, claude.Account,
+                    name => WpfSupportBundleDialog.ChooseSavePath(name, Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)));
+                viewModel.AttachDiagnostics(checkHost);
                 viewModel.AttachPreview(SafetyServices.Preview); // đợt N10: nút Xem trước, thẻ Sẽ làm
                 PromptHost.Attach(viewModel); // đợt N8: gợi ý câu lệnh, Làm lại câu trước, Đính kèm bảng
 

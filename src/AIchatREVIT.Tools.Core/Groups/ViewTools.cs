@@ -182,8 +182,11 @@ namespace AIchatREVIT.Tools.Core
             WriteOutcome<List<Nc3CreatedView>> outcome = context.Write(intent, writer =>
             {
                 var created = new List<Nc3CreatedView>();
+                context.Progress.Begin(plans.Count);
+                int viewIndex = 0;
                 foreach (ViewPlanItem plan in plans)
                 {
+                    context.Progress.Checkpoint(viewIndex++);
                     switch (plan.Item.Kind)
                     {
                         case Nc3ViewKind.FloorPlan:

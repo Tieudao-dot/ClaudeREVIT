@@ -109,7 +109,7 @@ namespace AIchatREVIT.Tools.Core
 
                         var intent = new WriteIntent(CreateRooms, requests.Count, false,
                             "Tạo " + DrawTools.Count(requests.Count) + " phòng trên tầng " + level.Name + ".");
-                        WriteOutcome<List<Nc1CreatedRoom>> outcome = context.Write(intent, writer => requests.Select((r, i) =>
+                        WriteOutcome<List<Nc1CreatedRoom>> outcome = context.Write(intent, writer => context.Steps(requests, (r, i) =>
                         {
                             Nc1CreatedRoom created = writer.Nc1CreateRoom(level.Id, r.Point, r.Name, r.Number, i);
 
@@ -122,7 +122,7 @@ namespace AIchatREVIT.Tools.Core
                             }
 
                             return created;
-                        }).ToList());
+                        }));
 
                         JsonValue rooms = JsonValue.NewArray();
                         double totalArea = 0;

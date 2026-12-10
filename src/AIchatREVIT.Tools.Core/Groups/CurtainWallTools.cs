@@ -146,7 +146,7 @@ namespace AIchatREVIT.Tools.Core
                         var intent = new WriteIntent(CreateCurtainWalls, count, false,
                             "Vẽ " + I(plans.Count) + " tường kính" + (lines > 0 ? ", " + I(lines) + " đường lưới" : string.Empty)
                             + (mullionCount > 0 ? ", " + I(mullionCount) + " đố" : string.Empty) + ".");
-                        WriteOutcome<List<CreatedCurtainWall>> outcome = context.Write(intent, writer => plans.Select(p => writer.CreateCurtainWall(new CurtainWallRequest
+                        WriteOutcome<List<CreatedCurtainWall>> outcome = context.Write(intent, writer => context.Steps(plans, p => writer.CreateCurtainWall(new CurtainWallRequest
                         {
                             Wall = new WallRequest
                             {
@@ -162,7 +162,7 @@ namespace AIchatREVIT.Tools.Core
                             HorizontalLines = p.Horizontals.Select(d => context.Units.Mm(d)).ToList(),
                             MullionTypeId = mullion?.Id,
                             MaxMullions = p.Mullions,
-                        })).ToList());
+                        })));
 
                         JsonValue walls = JsonValue.NewArray();
                         for (int i = 0; i < outcome.Value.Count; i++)

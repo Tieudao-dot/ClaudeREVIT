@@ -111,7 +111,7 @@ namespace AIchatREVIT.Tools.Core
                                 : string.Empty),
                             elementIds: planned.Select(p => p.ElementId).Distinct().ToList());
                         WriteOutcome<List<string>> outcome = context.Write(intent, writer =>
-                            planned.Select(p => writer.SetParameter(p.ElementId, p.Info.Name, p.Value)).ToList());
+                            context.Steps(planned, p => writer.SetParameter(p.ElementId, p.Info.Name, p.Value)));
 
                         JsonValue list = JsonValue.NewArray();
                         for (int i = 0; i < planned.Count; i++)

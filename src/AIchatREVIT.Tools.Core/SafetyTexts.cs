@@ -131,6 +131,7 @@ namespace AIchatREVIT.Tools.Core
                 case CommandOutcome.Unknown: return "Chưa rõ kết quả";
                 case CommandOutcome.FinishedLateSuccess: return "Chạy xong muộn (thành công)";
                 case CommandOutcome.FinishedLateError: return "Chạy xong muộn (lỗi, không đổi gì)";
+                case CommandOutcome.CancelledByUser: return "Người dùng huỷ giữa chừng (đã hoàn tác)";
                 default: return outcome.ToString();
             }
         }
@@ -153,6 +154,8 @@ namespace AIchatREVIT.Tools.Core
                     return "Revit đang bận nên chưa làm lệnh \"" + name + "\": có thể đang mở một hộp thoại, đang ở giữa một lệnh khác "
                         + "hoặc hộp xác nhận của AIchatREVIT đang chờ. Mô hình không đổi. Hãy đóng hộp thoại hoặc bấm Esc để thoát lệnh "
                         + "đang làm, rồi nhờ Claude thử lại.";
+                case CommandOutcome.CancelledByUser:
+                    return "Đã dừng lệnh \"" + name + "\" theo ý bạn. Mô hình đã trở về như trước lệnh này (không có phần tử nào được giữ lại).";
                 case CommandOutcome.Unknown when entry.Message == ToolErrors.CancelledWhileRunning:
                     // Người dùng bấm Dừng (hoặc Claude Code thôi chờ) khi lệnh đã bắt đầu trong Revit, vd hộp xác nhận đang mở: không
                     // phải "chạy quá lâu", và Claude đã dừng nên không tự đọc lại mô hình (bước test giai đoạn 4).

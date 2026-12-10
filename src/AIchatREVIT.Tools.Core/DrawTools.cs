@@ -135,9 +135,7 @@ namespace AIchatREVIT.Tools.Core
                         }
 
                         var intent = new WriteIntent(ToolNames.CreateGrids, planned.Count, false, "Vẽ " + Count(planned.Count) + " trục.");
-                        WriteOutcome<List<CreatedGrid>> outcome = context.Write(intent, writer => planned
-                            .Select(p => writer.CreateGrid(ToInternal(context, p.Start), ToInternal(context, p.End), p.Name))
-                            .ToList());
+                        WriteOutcome<List<CreatedGrid>> outcome = context.Write(intent, writer => context.Steps(planned, p => writer.CreateGrid(ToInternal(context, p.Start), ToInternal(context, p.End), p.Name)));
 
                         JsonValue list = JsonValue.NewArray();
                         for (int i = 0; i < outcome.Value.Count; i++)
@@ -205,7 +203,7 @@ namespace AIchatREVIT.Tools.Core
                         VerticalExtent extent = ResolveExtent(context, args, level, baseOffset, "top_level");
                         var intent = new WriteIntent(ToolNames.CreateWalls, segments.Count, false, "Vẽ " + Count(segments.Count) + " tường.");
                         bool structural = Args.Bool(args, "structural", false);
-                        WriteOutcome<List<CreatedWall>> outcome = context.Write(intent, writer => segments.Select(s => writer.CreateWall(new WallRequest
+                        WriteOutcome<List<CreatedWall>> outcome = context.Write(intent, writer => context.Steps(segments, s => writer.CreateWall(new WallRequest
                         {
                             Start = ToInternal(context, s.Start),
                             End = ToInternal(context, s.End),
@@ -215,7 +213,7 @@ namespace AIchatREVIT.Tools.Core
                             Height = extent.Height,
                             BaseOffset = baseOffset,
                             Structural = structural,
-                        })).ToList());
+                        })));
 
                         JsonValue list = JsonValue.NewArray();
                         for (int i = 0; i < outcome.Value.Count; i++)

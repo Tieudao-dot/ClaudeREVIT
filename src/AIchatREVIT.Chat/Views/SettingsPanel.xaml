@@ -10,6 +10,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core"
              xmlns:vm="clr-namespace:AIchatREVIT.Chat.ViewModels;assembly=AIchatREVIT.Chat.Core"
+             xmlns:diag="clr-namespace:AIchatREVIT.Chat.Diagnostics;assembly=AIchatREVIT.Chat.Core"
              Background="{DynamicResource CR.PanelBackground}"
              Width="{DynamicResource CR.SettingsPopupWidth}">
     <UserControl.Resources>
@@ -154,6 +155,73 @@
                                        TextWrapping="Wrap" />
                         </StackPanel>
                     </ToggleButton>
+                </StackPanel>
+
+                <!-- Kiểm tra hệ thống và gói báo lỗi (đợt cải thiện UX, nhóm B) -->
+                <StackPanel x:Name="DiagnosticsSection" Visibility="{Binding HasDiagnostics, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock x:Name="DiagnosticsHeader"
+                               Text="{x:Static chat:ChatTexts.SettingsDiagnosticsHeader}"
+                               FontWeight="{DynamicResource CR.StrongFontWeight}"
+                               Margin="{DynamicResource CR.SkillFieldMargin}" />
+                    <TextBlock Text="{x:Static chat:ChatTexts.SettingsDiagnosticsIntro}"
+                               Foreground="{DynamicResource CR.TextSecondary}"
+                               TextWrapping="Wrap"
+                               Margin="{DynamicResource CR.BlockMargin}" />
+                    <WrapPanel HorizontalAlignment="Right">
+                        <Button Content="{x:Static chat:ChatTexts.CheckRunButton}"
+                                ToolTip="{x:Static chat:ChatTexts.CheckRunButtonToolTip}"
+                                AutomationProperties.Name="{x:Static chat:ChatTexts.CheckRunButton}"
+                                Margin="{DynamicResource CR.ControlGap}"
+                                Command="{Binding RunCheckCommand}" />
+                        <Button Content="{x:Static chat:ChatTexts.BundleButton}"
+                                ToolTip="{x:Static chat:ChatTexts.BundleButtonToolTip}"
+                                AutomationProperties.Name="{x:Static chat:ChatTexts.BundleButton}"
+                                Margin="{DynamicResource CR.ControlGap}"
+                                Command="{Binding ExportBundleCommand}" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding CheckSummary}" TextWrapping="Wrap" Margin="{DynamicResource CR.BlockMargin}" />
+                    <ItemsControl ItemsSource="{Binding CheckItems}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type diag:SystemCheckItem}">
+                                <StackPanel Margin="{DynamicResource CR.BlockMargin}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="StateText"
+                                                   Grid.Column="0"
+                                                   Text="{Binding StateText}"
+                                                   FontWeight="{DynamicResource CR.StrongFontWeight}"
+                                                   Foreground="{DynamicResource CR.TextSecondary}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Title}"
+                                                   FontWeight="{DynamicResource CR.StrongFontWeight}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="{DynamicResource CR.ControlGap}" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Fix}"
+                                               Foreground="{DynamicResource CR.TextError}"
+                                               TextWrapping="Wrap"
+                                               Visibility="{Binding HasFix, Converter={StaticResource BoolToVisibility}}" />
+                                </StackPanel>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding Passed}" Value="False">
+                                        <Setter TargetName="StateText" Property="Foreground" Value="{DynamicResource CR.TextError}" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding BundleIntroText}"
+                               Foreground="{DynamicResource CR.TextSecondary}"
+                               TextWrapping="Wrap"
+                               Margin="{DynamicResource CR.BlockMargin}" />
+                    <TextBlock Text="{Binding BundleFeedback}"
+                               TextWrapping="Wrap"
+                               Margin="{DynamicResource CR.BlockMargin}"
+                               Visibility="{Binding HasBundleFeedback, Converter={StaticResource BoolToVisibility}}" />
                 </StackPanel>
 
                 <WrapPanel HorizontalAlignment="Right" Margin="{DynamicResource CR.SkillFieldMargin}">

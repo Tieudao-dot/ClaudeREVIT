@@ -83,7 +83,7 @@ namespace AIchatREVIT.Tools.Core
                             "Tạo " + DrawTools.Count(requests.Count) + " lỗ mở" + (hostIds.Count > 0 ? ", cắt " + DrawTools.Count(hostIds.Count) + " phần tử có sẵn." : "."),
                             details.GroupBy(d => d, StringComparer.Ordinal).Select(g => g.Key + ": " + DrawTools.Count(g.Count())).ToList(),
                             hostIds);
-                        WriteOutcome<List<Nc1CreatedOpening>> outcome = context.Write(intent, writer => requests.Select(writer.Nc1CreateOpening).ToList());
+                        WriteOutcome<List<Nc1CreatedOpening>> outcome = context.Write(intent, writer => context.Steps(requests, r => writer.Nc1CreateOpening(r)));
 
                         JsonValue list = JsonValue.NewArray();
                         for (int i = 0; i < outcome.Value.Count; i++)

@@ -1,9 +1,9 @@
-# Checklist thử tay: Cài đặt, đăng nhập, lời chào, báo hết thời hạn (đợt cải thiện UX, bước 2)
+# Checklist thử tay: Cài đặt, đăng nhập, lời chào, báo hết thời hạn, kiểm tra hệ thống, hạn mức, tiến độ lệnh (đợt cải thiện UX, bước 2 và 3)
 
 Dành cho chủ dự án, làm trên máy Windows có Revit. Không cần biết lập trình. Bước này (nhánh `rvt/ux-giao-dien`) **chưa chạy trên
 Revit thật** và **chưa thử đăng nhập, cài Claude Code, mở trình duyệt trên Windows thật**: mọi thứ dưới đây mới được kiểm bằng test
 tự động (bên trả lời giả, tài khoản giả). Thấy gì khác "Phải thấy" thì chụp màn hình khung chat (và bảng Cài đặt) gửi luồng chính.
-Thời gian: khoảng 40 phút cho cả sáu phần; mỗi phần làm riêng được.
+Thời gian: khoảng 40 phút cho sáu phần A–F, thêm khoảng 25 phút cho ba phần G–I (bước 3, nhánh `rvt/ux-tien-do`, cũng chưa chạy trên Revit thật); mỗi phần làm riêng được.
 
 ## Chuẩn bị
 
@@ -90,6 +90,43 @@ chỉ thấy dòng 1 và dòng "Phiên bản đang cài".)
 2. Đổi Revit sang giao diện tối (**File ▸ Options ▸ User Interface ▸ Theme**). **Phải thấy:** bảng Cài đặt, dòng nhắc, thẻ chào, thẻ hết hạn đổi màu theo ngay; không
    có màu lạ, không có khung Windows trắng; chữ rõ; các dòng chọn có viền nổi khi đang chọn.
 3. Thu khung chat hẹp nhất (240 px): bảng Cài đặt vẫn đọc được (có thanh cuộn dọc), không bị cắt chữ ngang.
+
+## Phần G. Kiểm tra hệ thống và gói báo lỗi (bước 3, nhóm B)
+
+1. Mở **Cài đặt**, cuộn xuống phần **Kiểm tra hệ thống**. **Phải thấy:** dòng "Chưa kiểm tra lần nào trong lần mở Revit này.", hai nút **Kiểm tra hệ thống** và
+   **Xuất gói báo lỗi**, một đoạn giải thích gói báo lỗi gồm gì và không gồm gì.
+2. Bấm **Kiểm tra hệ thống**. **Phải thấy:** dòng "Đang kiểm tra…" rồi sáu mục, mỗi mục một chữ **Đạt** hoặc **Lỗi** kèm một hai câu: Claude Code (bản nào), Tài khoản
+   Claude (gói), Kết nối chương trình trả lời với Revit (số lệnh, khoảng 35), Đời Revit và bản add-in (hai số cùng đời), Thư mục dữ liệu của add-in (ghi được),
+   Máy chủ quản lý thiết bị ("chưa nối" cũng là Đạt). Mọi mục Đạt thì dòng tóm tắt "Mọi mục đều Đạt."; mục Lỗi thì chữ đỏ "Cách sửa" hiểu được không cần biết lập trình.
+3. Thử gây lỗi rồi bấm lại: (a) **Đăng xuất** trong phần Tài khoản: mục Tài khoản thành Lỗi, cách sửa nói bấm Đăng nhập. (b) Đổi tên tạm thư mục `claude` hoặc
+   gỡ Claude Code: mục Claude Code Lỗi, cách sửa nói bấm Đăng nhập để cài. (c) Đặt thư mục `%LocalAppData%\AIchatREVIT` chỉ đọc (thuộc tính Read-only trên
+   thư mục con `logs` không đủ, cần chặn quyền ghi cả thư mục): mục Thư mục dữ liệu Lỗi. Trả mọi thứ về như cũ sau khi thử.
+4. Bấm **Xuất gói báo lỗi**. **Phải thấy:** hộp lưu file của Windows, mặc định thư mục Desktop, tên `AIchatREVIT-bao-loi-<ngày>-<giờ>.zip`. Bấm **Huỷ**: không có file nào,
+   không có dòng báo lỗi. Bấm lại, **Lưu**: dòng "Đã lưu gói báo lỗi: <tên file> (trong thư mục Desktop). Hãy gửi file này cho người hỗ trợ; AIchatREVIT không tự gửi đi đâu."
+5. Mở file .zip: **Phải thấy** đúng bốn file `doc-toi.txt`, `kiem-tra-he-thong.txt`, `phien-ban.txt`, `nhat-ky-lenh.txt`. Đọc cả bốn bằng Notepad: **không** có email, tên đăng nhập
+   Windows, tên máy, tên file `.rvt`, tên dự án, đường dẫn `C:\Users\<tên>\…` (chỉ có `%USERPROFILE%`), mã đăng nhập, nội dung chat. Nhật ký lệnh chỉ là tên lệnh và tham số
+   (tên tầng, loại tường…); file nhỏ (vài trăm KB nhiều nhất). Mở Revit không có dự án nào, bấm Xuất: vẫn tạo được gói.
+6. Kiểm tra mạng: trong lúc bấm Kiểm tra và Xuất gói, theo dõi (Resource Monitor hoặc tường lửa) rằng add-in không gửi gì ra ngoài ngoài việc hỏi trạng thái Claude Code đã có từ trước.
+
+## Phần H. Nhắc sắp hết hạn mức (bước 3, nhóm C)
+
+(Chỉ thấy khi Claude Code của tài khoản thật báo sắp hết hạn mức: dùng nhiều trong một khoảng thời gian, gói Pro dễ gặp hơn Max.)
+
+1. Dùng liên tục tới khi Claude Code báo sắp hết hạn mức. **Phải thấy:** một dòng thông báo hệ thống trong khung chat, đúng dạng "Gói của bạn sắp hết hạn mức sử dụng (đã dùng khoảng N%).
+   Hạn mức làm mới lúc HH:mm dd/MM/yyyy." (phần trăm và giờ chỉ có khi Claude Code báo; không có thì câu ngắn hơn). Mỗi lượt chat tối đa một dòng.
+2. Khi hết hạn mức hẳn: câu báo "hết hạn mức" như trước đây (không đổi), không có dòng nhắc trùng.
+
+## Phần I. Tiến độ và nút Dừng cho lệnh dài (bước 3, nhóm D)
+
+Dùng một dự án thử mới tạo từ template mặc định.
+
+1. Nhờ Claude: "Vẽ 30 tường song song, mỗi tường dài 4 m, cách nhau 1 m ở Level 1". **Phải thấy:** trong lúc chạy, dòng trạng thái dưới cùng có "Đang làm 12/30" (số chạy tăng dần)
+   và nút **Dừng** nhỏ cạnh đó; xong thì biến mất. Lệnh dưới 10 phần tử không hiện "Đang làm" (nhờ 5 tường: không hiện).
+2. Lặp lại, bấm **Dừng** (nút cạnh trạng thái hoặc nút Dừng chính) khi thấy khoảng "Đang làm 10/30". **Phải thấy:** khung chat báo "Đã dừng…" kèm câu nói lệnh đang chạy sẽ hoàn tác
+   nguyên lệnh; trong Revit **không có bức tường nào mới** (mô hình về như trước lệnh) và **Edit ▸ Undo** không có bước "AIchatREVIT: …" mới của lệnh đó. Revit không bị treo, không hộp thoại lạ.
+3. Gõ tiếp một câu bình thường (vd "Vẽ 3 tường"). **Phải thấy:** chạy bình thường (yêu cầu dừng không "để dành" sang lệnh sau); Ctrl+Z gỡ đúng một bước.
+4. Thử thêm: đặt 15 cột; đánh số lại 20 phần tử; đặt 12 cửa: cùng cách làm, cùng kết quả (hoàn tác nguyên lệnh khi Dừng). Các lệnh một lần gọi (dời, sao chép, xoá, xoay) **không** có
+   "Đang làm": bình thường. Xoá nhiều phần tử vẫn hỏi xác nhận như cũ.
 
 ## Ghi lại
 

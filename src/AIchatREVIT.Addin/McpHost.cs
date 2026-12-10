@@ -30,15 +30,26 @@ namespace AIchatREVIT.Addin
         private readonly ExternalEvent _event;
         private readonly McpHttpServer _server;
         private readonly McpClientConfigFile _configFile;
+        private readonly int _toolCount;
         private bool _disposed;
 
-        private McpHost(MainThreadDispatcher<IRevitBackend> dispatcher, ExternalEvent externalEvent, McpHttpServer server, McpClientConfigFile configFile)
+        private McpHost(MainThreadDispatcher<IRevitBackend> dispatcher, ExternalEvent externalEvent, McpHttpServer server, McpClientConfigFile configFile, int toolCount)
         {
+            _toolCount = toolCount;
             _dispatcher = dispatcher;
             _event = externalEvent;
             _server = server;
             _configFile = configFile;
         }
+
+        /// <summary>Server đang nghe và chưa gặp lỗi (đợt UX nhóm B: Kiểm tra hệ thống).</summary>
+        public bool IsListening => !_disposed && _server.IsRunning;
+
+        /// <summary>Lý do server dừng giữa chừng (nếu có).</summary>
+        public string? FaultReason => _server.FaultReason;
+
+        /// <summary>Số lệnh server đưa cho Claude (lệnh Revit và lệnh Skill vẽ).</summary>
+        public int ToolCount => _toolCount;
 
         /// <summary>Đường dẫn file cấu hình MCP cho Claude Code.</summary>
         public string ConfigPath => _configFile.Path;
@@ -54,18 +65,20 @@ namespace AIchatREVIT.Addin
             McpHttpServer? server = null;
             try
             {
-                var tools = new ToolService(dispatcher, SafetyServices.ToolGate, log: SafetyServices.Log, images: RevitImageConsent.Session); // + hỏi trước khi gửi ảnh view (đợt N6); cổng Xem trước bọc cổng an toàn (đợt N10)
+                var tools = new ToolService(dispatcher, SafetyServices.ToolGate, log: SafetyServices.Log, images: RevitImageConsent.Session, progress: AddinServices.ToolProgress); // + hỏi trước khi gửi ảnh view (đợt N6); cổng Xem trước bọc cổng an toàn (đợt N10)
                 var options = new McpServerOptions
                 {
                     Instructions = ServerInstructions,
                     ServerVersion = typeof(McpHost).Assembly.GetName().Version?.ToString() ?? "0.0.0",
                 };
                 McpToken token = McpToken.Generate();
-                server = new McpHttpServer(SkillHost.WithSkills(tools, SafetyServices.Log), token, options); // + lệnh đọc Skill vẽ (giai đoạn 5)
+                IMcpToolProvider provider = SkillHost.WithSkills(tools, SafetyServices.Log); // + lệnh đọc Skill vẽ (giai đoạn 5)
+                int toolCount = provider.ListTools().Count;
+                server = new McpHttpServer(provider, token, options);
                 server.Faulted += SafetyServices.OnMcpFaulted;
                 server.Start();
                 McpClientConfigFile config = McpClientConfigFile.Write(ClaudeWorkspace.ForCurrentUser().DataDirectory, server.Url, token, ToolLimits.ClaudeToolTimeout);
-                return new McpHost(dispatcher, externalEvent, server, config);
+                return new McpHost(dispatcher, externalEvent, server, config, toolCount);
             }
             catch
             {

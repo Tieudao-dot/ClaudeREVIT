@@ -49,14 +49,14 @@ namespace AIchatREVIT.Tools.Core
                         TypeInfo type = context.FindType(TypeKind.Beam, Args.Str(args, "beam_type"), "beam_type", "Call list_types with kind=beam.");
                         double offset = context.Units.Mm(Args.Num(args, "z_offset_mm"));
                         var intent = new WriteIntent(CreateBeams, segments.Count, false, "Vẽ " + DrawTools.Count(segments.Count) + " dầm.");
-                        WriteOutcome<List<CreatedBeam>> outcome = context.Write(intent, writer => segments.Select(s => writer.CreateBeam(new BeamRequest
+                        WriteOutcome<List<CreatedBeam>> outcome = context.Write(intent, writer => context.Steps(segments, s => writer.CreateBeam(new BeamRequest
                         {
                             Start = DrawTools.ToInternal(context, s.Start),
                             End = DrawTools.ToInternal(context, s.End),
                             TypeId = type.Id,
                             LevelId = level.Id,
                             LevelOffset = offset,
-                        })).ToList());
+                        })));
 
                         JsonValue list = JsonValue.NewArray();
                         for (int i = 0; i < outcome.Value.Count; i++)

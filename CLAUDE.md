@@ -55,6 +55,7 @@ tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch b�
 tests/AIchatREVIT.UiSnapshot/ vẽ ảnh PNG giao diện khung chat ngoài Revit (bước ảnh giao diện, chỉ CI chạy)
 src/AIchatREVIT.Chat.Core/History/ lịch sử trò chuyện theo từng file dự án (đợt nâng cấp N7, gộp G3)
 src/AIchatREVIT.Chat.Core/Tables/  đọc bảng CSV / .xlsx tự viết cho tin nhắn, gợi ý câu lệnh (đợt nâng cấp N8, gộp G3)
+src/AIchatREVIT.Chat.Core/Diagnostics/ Kiểm tra hệ thống và gói báo lỗi (đợt cải thiện UX, bước 3); Progress/ nguồn tiến độ lệnh dài (cùng đợt)
 src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của bảng Cài đặt, file `settings\chat-preferences.json` (đợt cải thiện UX, bước 2)
 ```
 
@@ -971,6 +972,25 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `DeviceCardsViewModel` dùng `ChatTexts.ExpiredBlocked(contact)` (bỏ câu liên hệ khi chưa có liên hệ, không tự đặt số); hành vi
   chặn lượt (`DeviceGuardedChatBackend`, Đ10) và Đăng xuất (Đ16) không đổi. Test: `tests/AIchatREVIT.Tests/Chat/SettingsTests.cs`,
   `GreetingAndExpiryTests.cs`; checklist thử tay `docs/checklist-cai-dat.md` (`build.ps1` chép thành `out/HUONG-DAN-THU-CAI-DAT.md`).
+- Đợt cải thiện UX, bước 3 (10/12/2026, nhóm B, C, D, chi tiết `docs/ban-giao/ux-tien-do.md`): **Kiểm tra hệ thống** và **Xuất gói
+  báo lỗi** trong bảng Cài đặt. Lõi ở `Chat.Core/Diagnostics/` (`SystemCheck.cs`: sáu mục Claude Code, Tài khoản, MCP, Revit, thư mục
+  dữ liệu, máy chủ quản lý thiết bị; mỗi mục tự bắt lỗi; nguồn đưa vào qua `ISystemCheckSource`, chỉ ĐỌC trạng thái; `SupportBundle.cs`: con
+  số ở `SupportBundleLimits` (log lấy 256 KB cuối), `SupportBundleSanitizer` che email, mã, `%USERPROFILE%`, tên tài khoản và tên máy, tên
+  file tài liệu, đường dẫn tuyệt đối còn sót; `SupportBundleBuilder` ghi bốn file vào .zip bằng `System.IO.Compression`, không thư viện
+  ngoài). Gói **không bao giờ tự gửi đi**: test tĩnh (`UxTienDoTests`) cấm HttpClient / Socket / Process trong thư mục `Diagnostics`.
+  View model `SettingsViewModel.KiemTra.cs`, nối add-in ở `Addin/SystemCheckHost.cs` (hộp lưu file `Chat/WpfSupportBundleDialog.cs`,
+  mặc định Desktop), chữ ở `ChatTexts.KiemTra.cs`. Nhóm C: `ChatViewModel.TurnSink` cài thêm `IUsageWarningSink`, hiện một dòng
+  `ChatTexts.UsageWarning(...)` mỗi lượt khi Claude Code báo `allowed_warning`; không tự đặt ngưỡng. Nhóm D: lệnh ghi hàng loạt đi qua
+  `ToolContext.Steps(...)` (thay `Select(...).ToList()` trong `context.Write`), báo tiến độ và kiểm cờ huỷ TRƯỚC mỗi phần tử qua
+  `IToolProgress` (`Tools.Core/ToolProgress.cs`); `ToolProgressHub` (một cái cho cả phiên, `AddinServices.ToolProgress`, truyền cho
+  `ToolService` qua `progress:`) gom tiến độ và nhận `RequestCancel()` từ nút Dừng của khung chat (`ChatViewModel.AttachToolProgress`,
+  `Addin/ToolProgressFeed.cs`). Huỷ ném `ToolCancelledException : ToolException`, nên `RevitTransactions` rollback nguyên Transaction
+  của lệnh; Claude nhận "người dùng đã huỷ … after N of M elements", nhật ký ghi `CommandOutcome.CancelledByUser` (cuối enum).
+  Chỉ hiện "Đang làm N/M" khi M ≥ `ToolLimits.ProgressMinElements` (`ToolLimits.Ux.cs`, 10). Không thêm tham số nào cho Claude, không
+  đường nào lách `SafetyPolicyGate`, xác nhận, xem trước. Lệnh có báo tiến độ nằm trong `ToolProgressTests.ReportingTools` (test so với mọi
+  mẫu `WriteToolSamples`: lệnh ghi mới có vòng lặp theo phần tử thì dùng `Steps` rồi thêm tên vào danh sách đó). Test:
+  `tests/AIchatREVIT.Tests/Chat/UxTienDoTests.cs`, `Tools/ToolProgressTests.cs`; ảnh `16-kiem-tra-he-thong`, `17-tien-do-lenh-dai`;
+  checklist phần G, H, I trong `docs/checklist-cai-dat.md`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

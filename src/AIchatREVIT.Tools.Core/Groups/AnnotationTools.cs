@@ -107,12 +107,12 @@ namespace AIchatREVIT.Tools.Core
 
             var intent = new WriteIntent(CreateDimensions, plans.Count, false,
                 "Ghi " + DrawTools.Count(plans.Count) + " đường kích thước ở view \"" + view.Name + "\".");
-            WriteOutcome<List<Nc4CreatedDimension>> outcome = context.Write(intent, writer => plans.Select(plan =>
+            WriteOutcome<List<Nc4CreatedDimension>> outcome = context.Write(intent, writer => context.Steps(plans, plan =>
             {
                 Nc4CreatedDimension created = writer.Nc4CreateDimension(plan.Request);
                 Verify(context, plan, created, tolerance);
                 return created;
-            }).ToList());
+            }));
 
             JsonValue list = JsonValue.NewArray();
             int length = 0;
@@ -479,7 +479,7 @@ namespace AIchatREVIT.Tools.Core
             string breakdown = string.Join(", ", selected.GroupBy(t => VietnameseWord(t.Target)).Select(g => DrawTools.Count(g.Count()) + " " + g.Key));
             var intent = new WriteIntent(TagElements, selected.Count, false,
                 "Gắn tag cho " + DrawTools.Count(selected.Count) + " phần tử ở view \"" + view.Name + "\": " + breakdown + ".");
-            WriteOutcome<List<Nc4CreatedTag>> outcome = context.Write(intent, writer => selected.Select(t => writer.Nc4CreateTag(new Nc4TagRequest
+            WriteOutcome<List<Nc4CreatedTag>> outcome = context.Write(intent, writer => context.Steps(selected, t => writer.Nc4CreateTag(new Nc4TagRequest
             {
                 ViewId = view.Id,
                 ElementId = t.Id,
@@ -487,7 +487,7 @@ namespace AIchatREVIT.Tools.Core
                 TypeId = tagTypes[t.Target].Id,
                 Leader = leader,
                 Point = t.Point,
-            })).ToList());
+            })));
 
             JsonValue list = JsonValue.NewArray();
             int length = 0;

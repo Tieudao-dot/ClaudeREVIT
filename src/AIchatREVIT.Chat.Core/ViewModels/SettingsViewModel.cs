@@ -17,6 +17,7 @@ namespace AIchatREVIT.Chat.ViewModels
         Model,
         Effort,
         Options,
+        Diagnostics,
     }
 
     /// <summary>Một dòng chọn trong Cài đặt (model hoặc mức suy nghĩ): tên, một câu giải thích, đang chọn hay không.</summary>
@@ -74,7 +75,7 @@ namespace AIchatREVIT.Chat.ViewModels
     /// khoản dùng chung việc đăng nhập / đăng xuất của <see cref="ChatViewModel"/>; model và mức suy nghĩ lưu qua
     /// <see cref="IChatPreferencesStore"/> và đặt vào <see cref="ClaudeCodeOptions.RunPreferences"/> cho lượt sau.
     /// </summary>
-    public sealed class SettingsViewModel : ObservableObject
+    public sealed partial class SettingsViewModel : ObservableObject
     {
         private readonly ChatViewModel _owner;
         private readonly RelayCommand _copyCommand;
@@ -94,6 +95,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _owner = owner;
             _copyCommand = new RelayCommand(Copy, () => _owner.CopyableCommand != null);
             _closeCommand = new RelayCommand(() => IsOpen = false);
+            InitDiagnostics();
             BuildModels();
             BuildEfforts();
         }

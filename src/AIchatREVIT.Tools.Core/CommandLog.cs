@@ -36,6 +36,9 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Dòng ghi thêm: lệnh đã "chưa rõ kết quả" nay kết thúc trong Revit với lỗi (mô hình không đổi).</summary>
         FinishedLateError,
+
+        /// <summary>Đợt UX nhóm D: người dùng bấm Dừng khi lệnh hàng loạt đang chạy; lệnh đã rollback nguyên, mô hình không đổi.</summary>
+        CancelledByUser,
     }
 
     /// <summary>Một dòng nhật ký lệnh. Không có nội dung chat, thông tin đăng nhập hay mã Bearer.</summary>

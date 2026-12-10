@@ -177,7 +177,8 @@ namespace AIchatREVIT.Tests.Gop
             string host = File.ReadAllText(Path.Combine(src, "AIchatREVIT.Addin", "McpHost.cs"));
             // Đợt N6 thêm luật ảnh view (hộp hỏi trước khi gửi ảnh) vào cùng lời gọi; cổng an toàn và nhật ký giữ nguyên.
             // Đợt N10: cổng truyền cho ToolService là cổng Xem trước bọc ngoài cổng an toàn (SafetyServices.ToolGate = new PreviewGate(Gate)).
-            Assert.Contains("new ToolService(dispatcher, SafetyServices.ToolGate, log: SafetyServices.Log, images: RevitImageConsent.Session)", host);
+            // Đợt UX nhóm D: thêm nơi báo tiến độ / nhận yêu cầu huỷ (progress:), cổng và nhật ký không đổi.
+            Assert.Contains("new ToolService(dispatcher, SafetyServices.ToolGate, log: SafetyServices.Log, images: RevitImageConsent.Session, progress: AddinServices.ToolProgress)", host);
             Assert.Contains("SkillHost.WithSkills(tools, SafetyServices.Log)", host);
             string skillHost = File.ReadAllText(Path.Combine(src, "AIchatREVIT.Addin", "SkillHost.cs"));
             Assert.Contains("new CompositeToolProvider(tools, new CommandLoggedTools(provider, log))", skillHost);

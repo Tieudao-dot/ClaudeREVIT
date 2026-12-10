@@ -99,7 +99,7 @@ namespace AIchatREVIT.Tests.Tools
     internal sealed class ToolHarness : IDisposable
     {
         /// <param name="tools">Danh mục lệnh (đợt nâng cấp N0: test thêm nhóm lệnh thử); null = danh mục thật.</param>
-        public ToolHarness(TimeSpan? startTimeout = null, TimeSpan? finishTimeout = null, IReadOnlyList<ToolSpec>? tools = null)
+        public ToolHarness(TimeSpan? startTimeout = null, TimeSpan? finishTimeout = null, IReadOnlyList<ToolSpec>? tools = null, ToolProgressHub? progress = null)
         {
             Main = new FakeMainThread();
             Revit = new FakeRevit { MainThread = Main.Thread };
@@ -107,7 +107,8 @@ namespace AIchatREVIT.Tests.Tools
             Main.OnRaise = () => Dispatcher.Drain(Revit);
             Confirmation = new FakeConfirmation();
             Gate = new ConfirmDestructiveGate(Confirmation);
-            Service = new ToolService(Dispatcher, Gate, tools, log: Log);
+            Progress = progress;
+            Service = new ToolService(Dispatcher, Gate, tools, log: Log, progress: progress);
         }
 
         public FakeMainThread Main { get; }
@@ -119,6 +120,9 @@ namespace AIchatREVIT.Tests.Tools
         public FakeConfirmation Confirmation { get; }
 
         public ToolService Service { get; }
+
+        /// <summary>Đợt UX nhóm D: nơi gom tiến độ và yêu cầu huỷ (null nếu test không dùng).</summary>
+        public ToolProgressHub? Progress { get; }
 
         /// <summary>
         /// Cổng an toàn (đủ chính sách của SafetyPolicyGate). Bước test tổng thể: cổng cộng dồn số phần tử trong một lượt chat;

@@ -355,10 +355,26 @@
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.TopBorderThickness}"
                 Padding="{DynamicResource CR.StatusPadding}">
-            <TextBlock Text="{Binding StatusText}"
-                       ToolTip="{Binding ModeText}"
-                       Foreground="{DynamicResource CR.TextSecondary}"
-                       TextTrimming="CharacterEllipsis" />
+            <DockPanel LastChildFill="True">
+                <!-- Đợt cải thiện UX, nhóm D: lệnh hàng loạt đang chạy hiện "Đang làm 12/40" và nút Dừng cạnh ô trạng thái. -->
+                <Button DockPanel.Dock="Right"
+                        Content="{x:Static chat:ChatTexts.Stop}"
+                        ToolTip="{x:Static chat:ChatTexts.ToolProgressStopToolTip}"
+                        AutomationProperties.Name="{x:Static chat:ChatTexts.Stop}"
+                        Margin="{DynamicResource CR.ControlGap}"
+                        Command="{Binding StopCommand}"
+                        Visibility="{Binding HasToolProgress, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock Text="{Binding ToolProgressText}"
+                           DockPanel.Dock="Right"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource CR.Text}"
+                           Visibility="{Binding HasToolProgress, Converter={StaticResource BoolToVisibility}}" />
+                <TextBlock Text="{Binding StatusText}"
+                           ToolTip="{Binding ModeText}"
+                           VerticalAlignment="Center"
+                           Foreground="{DynamicResource CR.TextSecondary}"
+                           TextTrimming="CharacterEllipsis" />
+            </DockPanel>
         </Border>
     </Grid>
 </Page>

@@ -21,6 +21,11 @@ namespace AIchatREVIT.Addin
         /// <summary>MCP server của phiên Revit này; null nếu mở lỗi.</summary>
         public static McpHost? Mcp { get; set; }
 
+        /// <summary>
+        /// Đợt cải thiện UX nhóm D: tiến độ lệnh hàng loạt và đường huỷ (nối ToolService của MCP với khung chat). Một cái cho cả phiên Revit.
+        /// </summary>
+        public static AIchatREVIT.Tools.Core.ToolProgressHub ToolProgress { get; } = new AIchatREVIT.Tools.Core.ToolProgressHub();
+
         /// <summary>Lý do MCP server không mở được (khung chat nhắc mỗi lượt), hoặc null.</summary>
         public static string? McpStartError { get; set; }
     }

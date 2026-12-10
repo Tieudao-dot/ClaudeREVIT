@@ -66,6 +66,7 @@ namespace AIchatREVIT.Tools.Core
         private readonly ISafetyGate _gate;
         private readonly ICommandLog? _log;
         private readonly ViewImagePolicy? _images;
+        private readonly ToolProgressHub? _progress;
         private readonly IReadOnlyList<ToolSpec> _tools;
         private readonly IReadOnlyList<McpToolDefinition> _definitions;
 
@@ -74,9 +75,13 @@ namespace AIchatREVIT.Tools.Core
         /// Đợt nâng cấp N6: luật cho ảnh view (hỏi người dùng, công tắc tắt hẳn, số ảnh mỗi lượt). Null = không hỏi được, nên
         /// <c>get_view_image</c> luôn bị từ chối.
         /// </param>
+        /// <param name="progress">
+        /// Đợt cải thiện UX, nhóm D: nơi gom tiến độ và nhận yêu cầu huỷ của lệnh ghi hàng loạt. Null = không báo tiến độ, không huỷ được.
+        /// </param>
         public ToolService(MainThreadDispatcher<IRevitBackend> dispatcher, ISafetyGate gate, IReadOnlyList<ToolSpec>? tools = null, ICommandLog? log = null,
-            ViewImagePolicy? images = null)
+            ViewImagePolicy? images = null, ToolProgressHub? progress = null)
         {
+            _progress = progress;
             _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
             _gate = gate ?? throw new ArgumentNullException(nameof(gate));
             _log = log;
@@ -134,9 +139,17 @@ namespace AIchatREVIT.Tools.Core
                         var context = new ToolContext(backend, _gate, spec);
                         ToolCallExtras.Bind(context, _images);
                         call.Context = context;
-                        JsonValue value = work(context);
-                        call.FinishedInRevit(null);
-                        return value;
+                        using (ToolProgressHub.ToolProgressScope? scope = _progress?.BeginCall(spec.Name))
+                        {
+                            if (scope != null)
+                            {
+                                context.Progress = scope.Call;
+                            }
+
+                            JsonValue value = work(context);
+                            call.FinishedInRevit(null);
+                            return value;
+                        }
                     }
                     catch (Exception ex)
                     {
@@ -169,6 +182,11 @@ namespace AIchatREVIT.Tools.Core
             catch (OutcomeUnknownException ex)
             {
                 call.Complete(CommandOutcome.Unknown, ex.Message);
+                return McpToolResult.Error(ex.Message);
+            }
+            catch (ToolCancelledException ex)
+            {
+                call.Complete(CommandOutcome.CancelledByUser, ex.Message);
                 return McpToolResult.Error(ex.Message);
             }
             catch (ToolException ex)

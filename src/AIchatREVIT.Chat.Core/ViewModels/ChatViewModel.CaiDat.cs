@@ -132,6 +132,9 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Gắn nơi nhớ lựa chọn model / mức suy nghĩ và nơi áp vào lượt chạy sau; đọc lựa chọn đã lưu và áp ngay.</summary>
         public void AttachSettings(IChatPreferencesStore store, Action<ClaudeRunPreferences> apply) => _settingsPanel.AttachPreferences(store, apply);
 
+        /// <summary>Đợt UX nhóm B: nối nguồn "Kiểm tra hệ thống" và "Xuất gói báo lỗi" (add-in) vào bảng Cài đặt.</summary>
+        public void AttachDiagnostics(ISupportBundleHost host) => _settingsPanel.AttachDiagnostics(host);
+
         /// <summary>Gắn thẻ lời chào. Khung chat đóng thì thẻ thôi nghe dịch vụ thiết bị.</summary>
         public void AttachGreeting(GreetingViewModel greeting)
         {

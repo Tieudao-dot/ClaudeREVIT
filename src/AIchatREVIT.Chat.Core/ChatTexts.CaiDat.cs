@@ -8,6 +8,33 @@ namespace AIchatREVIT.Chat
     /// </summary>
     public static partial class ChatTexts
     {
+        /// <summary>Đợt UX nhóm C: dòng nhắc sắp hết hạn mức. Không tự đặt ngưỡng: chỉ hiện khi Claude Code báo.</summary>
+        public static string UsageWarning(int? usedPercent, System.DateTimeOffset? resetsAt)
+        {
+            string text = "Gói của bạn sắp hết hạn mức sử dụng";
+            if (usedPercent.HasValue)
+            {
+                text += " (đã dùng khoảng " + usedPercent.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "%)";
+            }
+
+            text += ".";
+            if (resetsAt.HasValue)
+            {
+                text += " Hạn mức làm mới lúc " + resetsAt.Value.ToLocalTime().DateTime.ToString("HH:mm dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture) + ".";
+            }
+
+            return text;
+        }
+
+        /// <summary>Đợt UX nhóm D: tiến độ lệnh hàng loạt đang chạy.</summary>
+        public static string ToolProgress(int done, int total) =>
+            "Đang làm " + done.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + total.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        public const string ToolProgressStopToolTip = "Dừng lệnh đang chạy: Revit hoàn tác nguyên lệnh này, không giữ lại phần tử nào đã làm dở.";
+
+        /// <summary>Tin khi khách bấm Dừng đúng lúc một lệnh hàng loạt đang chạy trong Revit.</summary>
+        public const string NoticeStoppedToolCancelled = "Đã dừng. Lệnh đang chạy trong Revit sẽ dừng ở điểm an toàn kế tiếp và được hoàn tác nguyên lệnh: mô hình trở về như trước lệnh đó.";
+
         public const string SettingsButton = "Cài đặt";
         public const string SettingsButtonToolTip = "Mở Cài đặt: tài khoản, model, mức suy nghĩ, lưu lịch sử.";
 

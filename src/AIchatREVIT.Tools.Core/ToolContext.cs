@@ -34,6 +34,48 @@ namespace AIchatREVIT.Tools.Core
 
         public IRevitBackend Backend { get; }
 
+        /// <summary>
+        /// Đợt UX nhóm D: nơi lệnh báo tiến độ và nhận yêu cầu huỷ của người dùng (ToolService gắn khi chạy lệnh trên luồng chính;
+        /// chạy ngoài ToolService thì không báo, không huỷ).
+        /// </summary>
+        public IToolProgress Progress { get; internal set; } = NoToolProgress.Instance;
+
+        /// <summary>
+        /// Làm từng phần tử của lệnh ghi hàng loạt, báo tiến độ và kiểm cờ huỷ TRƯỚC mỗi phần tử (điểm an toàn: chưa làm dở phần tử
+        /// nào). Người dùng đã bấm Dừng thì ném <see cref="ToolCancelledException"/>: gọi trong <see cref="Write{T}"/> thì Transaction
+        /// của lệnh được rollback nguyên, mô hình về như trước lệnh. Không thêm đường nào qua cổng an toàn: chỉ dùng bên trong
+        /// <see cref="Write{T}"/>.
+        /// </summary>
+        public List<TResult> Steps<TItem, TResult>(IEnumerable<TItem> items, Func<TItem, TResult> step)
+        {
+            return Steps(items, (item, index) => step(item));
+        }
+
+        /// <inheritdoc cref="Steps{TItem,TResult}(IEnumerable{TItem},Func{TItem,TResult})"/>
+        public List<TResult> Steps<TItem, TResult>(IEnumerable<TItem> items, Func<TItem, int, TResult> step)
+        {
+            if (items == null)
+            {
+                throw new ArgumentNullException(nameof(items));
+            }
+
+            if (step == null)
+            {
+                throw new ArgumentNullException(nameof(step));
+            }
+
+            List<TItem> list = items as List<TItem> ?? items.ToList();
+            var results = new List<TResult>(list.Count);
+            Progress.Begin(list.Count);
+            for (int i = 0; i < list.Count; i++)
+            {
+                Progress.Checkpoint(i);
+                results.Add(step(list[i], i));
+            }
+
+            return results;
+        }
+
         public ISafetyGate Gate { get; }
 
         public IUnitConverter Units => Backend.Units;

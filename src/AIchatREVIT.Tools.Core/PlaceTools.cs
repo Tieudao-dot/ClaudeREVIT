@@ -44,7 +44,7 @@ namespace AIchatREVIT.Tools.Core
                         LevelInfo topLevel = extent.TopLevel ?? level;
                         double topOffset = extent.TopLevel != null ? 0 : baseOffset + extent.Height;
                         var intent = new WriteIntent(ToolNames.PlaceColumns, points.Count, false, "Đặt " + DrawTools.Count(points.Count) + " cột.");
-                        WriteOutcome<List<CreatedInstance>> outcome = context.Write(intent, writer => points.Select(p => writer.PlaceColumn(new ColumnRequest
+                        WriteOutcome<List<CreatedInstance>> outcome = context.Write(intent, writer => context.Steps(points, p => writer.PlaceColumn(new ColumnRequest
                         {
                             Point = DrawTools.ToInternal(context, Args.PointMm(p)),
                             Rotation = context.Units.ToInternal(Args.Num(p, "rotation_deg"), Quantity.Angle),
@@ -53,7 +53,7 @@ namespace AIchatREVIT.Tools.Core
                             BaseOffset = baseOffset,
                             TopLevelId = topLevel.Id,
                             TopOffset = topOffset,
-                        })).ToList());
+                        })));
 
                         return DrawTools.Result(ToolNames.PlaceColumns, outcome.Warnings, JsonValue.NewObject()
                             .Add("created", outcome.Value.Count)
@@ -94,13 +94,13 @@ namespace AIchatREVIT.Tools.Core
                         var intent = new WriteIntent(ToolNames.PlaceDoorWindow, openings.Count, false,
                             "Đặt " + DrawTools.Count(openings.Count) + (kind == TypeKind.Door ? " cửa đi." : " cửa sổ."),
                             elementIds: openings.Select(o => o["wall_id"].AsInt64 ?? 0).Distinct().ToList());
-                        WriteOutcome<List<CreatedInstance>> outcome = context.Write(intent, writer => openings.Select(o => writer.PlaceOpening(new OpeningRequest
+                        WriteOutcome<List<CreatedInstance>> outcome = context.Write(intent, writer => context.Steps(openings, o => writer.PlaceOpening(new OpeningRequest
                         {
                             WallId = o["wall_id"].AsInt64 ?? 0,
                             OffsetAlongWall = context.Units.Mm(Args.Num(o, "offset_mm")),
                             SillHeight = Args.OptNum(o, "sill_height_mm").HasValue ? context.Units.Mm(Args.OptNum(o, "sill_height_mm")!.Value) : (double?)null,
                             TypeId = type.Id,
-                        })).ToList());
+                        })));
 
                         JsonValue list = InstancesJson(context, outcome.Value);
                         for (int i = 0; i < openings.Count; i++)
@@ -152,14 +152,14 @@ namespace AIchatREVIT.Tools.Core
 
                         LevelInfo level = context.FindLevel(Args.Str(args, "level")!, "level");
                         var intent = new WriteIntent(ToolNames.PlaceFamilyInstance, instances.Count, false, "Đặt " + DrawTools.Count(instances.Count) + " family " + type.FullName + ".");
-                        WriteOutcome<List<CreatedInstance>> outcome = context.Write(intent, writer => instances.Select(i => writer.PlaceInstance(new InstanceRequest
+                        WriteOutcome<List<CreatedInstance>> outcome = context.Write(intent, writer => context.Steps(instances, i => writer.PlaceInstance(new InstanceRequest
                         {
                             Point = DrawTools.ToInternal(context, Args.PointMm(i)),
                             Rotation = context.Units.ToInternal(Args.Num(i, "rotation_deg"), Quantity.Angle),
                             TypeId = type.Id,
                             LevelId = level.Id,
                             Offset = context.Units.Mm(Args.Num(i, "offset_mm")),
-                        })).ToList());
+                        })));
 
                         return DrawTools.Result(ToolNames.PlaceFamilyInstance, outcome.Warnings, JsonValue.NewObject()
                             .Add("created", outcome.Value.Count)

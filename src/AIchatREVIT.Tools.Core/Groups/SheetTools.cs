@@ -113,7 +113,7 @@ namespace AIchatREVIT.Tools.Core
             var intent = new WriteIntent(CreateSheets, items.Count + viewports, false,
                 "Tạo " + ViewTools.Count(items.Count) + " sheet" + (viewports > 0 ? ", đặt " + ViewTools.Count(viewports) + " view lên sheet." : "."),
                 details: null, elementIds: viewIds);
-            WriteOutcome<List<Nc3CreatedSheet>> outcome = context.Write(intent, writer => requests.Select(writer.CreateNc3Sheet).ToList());
+            WriteOutcome<List<Nc3CreatedSheet>> outcome = context.Write(intent, writer => context.Steps(requests, r => writer.CreateNc3Sheet(r)));
 
             JsonValue list = JsonValue.NewArray();
             bool allFit = true;
