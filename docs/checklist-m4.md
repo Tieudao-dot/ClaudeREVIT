@@ -69,6 +69,23 @@ Mỗi dòng một tin nhắn, cùng một cuộc trò chuyện.
 - [ ] Nếu ở bước nào Revit từ chối (Claude báo "Revit could not…", "Revit created … more than …", "Revit placed a curtain grid
   line…"): chép nguyên văn câu Claude báo, chụp màn hình, ghi loại đang dùng. Mô hình phải không đổi gì.
 
+## Bước 6b. Bổ sung của bước test (chỉ kiểm được trên Revit thật)
+
+Các chỗ này Revit giả không bắt được; tớ rà mã và tài liệu `RevitAPI.xml` bốn đời nhưng chưa chạy trên Revit thật.
+
+- [ ] **Dự án đổi gốc toạ độ** (Manage › Position › Relocate Project hoặc Shared Coordinates, Elevation Base = Shared): lặp
+  bước 3 dòng 1, bước 4 dòng 1 và bước 5 dòng 2. Tường kính, mái, mặt phẳng tham chiếu và đường phân phòng phải nằm đúng tầng
+  (lệnh dùng cao độ tầng theo gốc dự án). Nếu đường phân phòng báo lỗi "curve must lie in the sketch plane" thì chép nguyên câu.
+- [ ] **Hai mặt bằng cùng tầng** (một mặt bằng tên khác, ví dụ "Level 1 - copy"): mở mặt bằng thứ hai rồi gõ bước 5 dòng 2.
+  Đường phân phòng phải thuộc mặt bằng **đang mở** (Claude báo tên mặt bằng ở trường `view`).
+- [ ] **Mở 3D rồi vẽ mái đùn** (đang không ở mặt bằng): mặt phẳng tham chiếu vẫn tạo được, hoặc Claude báo lỗi rõ; mô hình không
+  đổi khi lỗi.
+- [ ] **Vùng kín mới** (bước 5 dòng 2): danh sách `new_areas_without_room` không có vùng ngoài công trình hay vùng 0 m²; điểm
+  Claude báo nằm trong đúng vùng (thử bằng cách tạo phòng tại điểm đó).
+- [ ] **Số đố** (bước 3 dòng 1): đếm đố bằng Schedule hoặc chọn hết đố (Select All Instances): đúng 52 đố cộng đố viền của loại
+  (nếu loại có đố viền, không tính trong 52). Nếu Revit tạo khác 52 thì lệnh báo "Revit created … mullions" và không vẽ gì.
+- [ ] **Tường kính nhiều đoạn** (một lần gọi 3–4 tường): mỗi tường có lưới riêng, Ctrl+Z một lần bỏ hết.
+
 ## Bước 7. Ghi kết quả
 
 - [ ] Ghi đời Revit đã thử (2024 / 2025 / 2026 / 2027).
