@@ -14,7 +14,8 @@ lớn, tên lớp lạ); cấy lỗi; sửa lỗi trong file của N6; build b�
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
 | Nhận việc, chạy lại test gốc trên `a8fcecf` | `a8fcecf` | 1564/1564 (net10.0) |
-| Test thử lách, sửa lỗi trong file N6, cấy lỗi, checklist, bàn giao | (**commit mã cuối**, xem mục "Kết quả CI") | xem "Đã kiểm thế nào" |
+| Test thử lách, sửa 9 lỗi trong file N6, cấy lỗi, checklist, bàn giao | `a9eb7ea` | 1613/1613 (net10.0); bốn đời 0 cảnh báo; CI đỏ 1 test trên Windows |
+| Sửa test lối tắt trong thư mục chụp theo cách Windows xoá junction (CI lượt 1) | `0c23c24` (**commit mã cuối**) | 1613/1613 (net10.0); CI xanh |
 | Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Đã kiểm thế nào" rồi làm tiếp từ mốc
@@ -225,6 +226,21 @@ Số của N6 (25–31 và 4 số mới) giữ nguyên như `docs/ban-giao/nc6.m
   phần (1) giờ đạt vì thư mục lối tắt "sót lại" còn mới nên không bị dọn (trước đây đạt vì `Directory.Delete` chỉ gỡ lối tắt).
   Test vẫn đúng ý (file ngoài còn nguyên); K2 có thể cho thư mục đó cũ hơn 10 phút để kiểm đúng đường dọn.
 
+## Kết quả CI
+
+- Run `48424600784` trên `a9eb7ea`: **đỏ**, một test `Nc6KiemLaiAnhTests.LinkPlantedInsideTheCaptureFolder_IsNeitherReadNorFollowed` ở cả
+  net48, net8.0, net10.0 (1612/1613): trên Windows còn lại thư mục chụp (lý do ở mục "Thử lách": `Directory.Delete` gỡ junction
+  nhưng vẫn ném lỗi). Ảnh gửi đi đúng, file ngoài còn nguyên; chỉ kỳ vọng của test quá chặt. Lượt sửa 1/3: test kiểm thư mục
+  còn lại rỗng, không còn lối tắt, lần chụp sau dọn nó.
+- Run `48426080151` trên `0c23c24` (**commit mã cuối**): **xanh**. Job "Build và test (Windows)" 23:00–23:08 UTC. Đọc log:
+  - các lần build đều 0 cảnh báo, 0 lỗi;
+  - test net48 1613/1613, net8.0 1613/1613, net10.0 1613/1613; mọi test `Nc6KiemLai*` đạt ở cả ba nền (junction thật);
+  - thử mở cổng 127.0.0.1 bằng tài khoản thường: net48, net8.0, net10.0 exit code 0;
+  - thử cài, cài đè, gỡ, cài lại, nâng cấp từ bản cũ, tài khoản thường: `RESULT: all checks passed.`;
+  - chụp ảnh giao diện: `UI snapshot exit=0 images=32`.
+- Không gặp lỗi treo net48 ở `SkillHardeningTests` / `Gd4AttackTests`. Dùng 1/3 lượt sửa theo CI.
+- Commit cuối của nhánh chỉ sửa bàn giao này.
+
 ## Thời gian
 
-Khoảng 2 giờ (chưa tính chờ CI). Tốn nhất: cấy 30 lỗi (mỗi lần build lại và chạy nhóm test, khoảng 1,5 phút), viết test lối tắt. Không thấy số token chính xác.
+Khoảng 2,5 giờ, cộng khoảng 20 phút chờ hai lần CI (bị ngắt một lần vì hết hạn mức, làm tiếp từ đúng chỗ dừng). Tốn nhất: cấy 30 lỗi (mỗi lần build lại và chạy nhóm test, khoảng 1,5 phút), viết test lối tắt. Không thấy số token chính xác.
