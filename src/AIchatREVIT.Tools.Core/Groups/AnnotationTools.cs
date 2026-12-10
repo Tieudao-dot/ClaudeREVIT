@@ -115,6 +115,8 @@ namespace AIchatREVIT.Tools.Core
             }).ToList());
 
             JsonValue list = JsonValue.NewArray();
+            int length = 0;
+            int shown = 0;
             for (int i = 0; i < plans.Count; i++)
             {
                 DimensionPlan plan = plans[i];
@@ -142,14 +144,30 @@ namespace AIchatREVIT.Tools.Core
                     .Add("line", JsonValue.NewObject()
                         .Add("start", Args.PointJson(context, plan.Request.LineStart))
                         .Add("end", Args.PointJson(context, plan.Request.LineEnd)));
+
+                // Bước test N4: 50 đường × 99 khoảng (đo mặt 50 tường) từng cho kết quả khoảng 100 000 ký tự, bị cắt giữa chừng thành
+                // JSON hỏng. Liệt kê trong nửa trần như danh sách tag, kèm ghi chú.
+                length += entry.ToJson().Length + 1;
+                if (length > ToolLimits.MaxResultChars / 2)
+                {
+                    break;
+                }
+
                 list.Append(entry);
+                shown++;
             }
 
-            return DrawTools.Result(CreateDimensions, outcome.Warnings, JsonValue.NewObject()
+            JsonValue body = JsonValue.NewObject()
                 .Add("created", outcome.Value.Count)
                 .Add("view", ViewRef(view))
                 .Add("dimension_type", typeName)
-                .Add("dimensions", list));
+                .Add("dimensions", list);
+            if (shown < outcome.Value.Count)
+            {
+                body.Add("note", "Only the first " + DrawTools.Count(shown) + " of " + DrawTools.Count(outcome.Value.Count) + " dimensions are listed; all were created.");
+            }
+
+            return DrawTools.Result(CreateDimensions, outcome.Warnings, body);
         }
 
         private static List<DimensionItem> ParseDimensionItems(JsonValue array)
@@ -445,13 +463,15 @@ namespace AIchatREVIT.Tools.Core
             }
 
             JsonValue body = JsonValue.NewObject().Add("view", ViewRef(view));
+            var notes = new List<string>();
             if (selected.Count == 0)
             {
-                return body.Add("created", 0L)
-                    .Add("already_tagged", Args.Ids(already.Select(t => t.Id)))
-                    .Add("note", already.Count > 0
-                        ? "Every chosen element already has a tag in this view; nothing was created. Set only_untagged=false to tag them again."
-                        : "No element of these categories is visible in this view; nothing was created.");
+                notes.Add(already.Count > 0
+                    ? "Every chosen element already has a tag in this view; nothing was created. Set only_untagged=false to tag them again."
+                    : "No element of these categories is visible in this view; nothing was created.");
+                body.Add("created", 0L);
+                AddAlreadyTagged(body, already, notes);
+                return body.Add("note", string.Join(" ", notes));
             }
 
             Dictionary<Nc4TagTarget, Nc4TagType> tagTypes = ChooseTagTypes(context, Args.Str(args, "tag_type"), selected.Select(t => t.Target).Distinct().ToList());
@@ -494,14 +514,49 @@ namespace AIchatREVIT.Tools.Core
             body.Add("created", outcome.Value.Count)
                 .Add("tag_types", JsonValue.ArrayOf(tagTypes.Values.Select(t => t.FullName).Distinct()))
                 .Add("leader", leader)
-                .Add("tags", list)
-                .Add("already_tagged", Args.Ids(already.Select(t => t.Id)));
+                .Add("tags", list);
             if (shown < outcome.Value.Count)
             {
-                body.Add("note", "Only the first " + DrawTools.Count(shown) + " of " + DrawTools.Count(outcome.Value.Count) + " tags are listed; all were created.");
+                notes.Add("Only the first " + DrawTools.Count(shown) + " of " + DrawTools.Count(outcome.Value.Count) + " tags are listed; all were created.");
+            }
+
+            AddAlreadyTagged(body, already, notes);
+            if (notes.Count > 0)
+            {
+                body.Add("note", string.Join(" ", notes));
             }
 
             return DrawTools.Result(TagElements, outcome.Warnings, body);
+        }
+
+        /// <summary>
+        /// Id các phần tử bỏ qua vì đã có tag. Bước test N4: danh sách này từng không có trần (gắn theo nhóm trên mô hình lớn có thể
+        /// trả hàng nghìn id), làm kết quả vượt <see cref="ToolLimits.MaxResultChars"/> và bị cắt giữa chừng thành JSON hỏng. Nay chỉ liệt
+        /// kê trong một phần tư trần, kèm tổng số và ghi chú.
+        /// </summary>
+        private static void AddAlreadyTagged(JsonValue body, List<Nc4Taggable> already, List<string> notes)
+        {
+            JsonValue ids = JsonValue.NewArray();
+            int length = 0;
+            int listed = 0;
+            foreach (Nc4Taggable item in already)
+            {
+                length += item.Id.ToString(CultureInfo.InvariantCulture).Length + 1;
+                if (length > ToolLimits.MaxResultChars / 4)
+                {
+                    break;
+                }
+
+                ids.Append(JsonValue.From(item.Id));
+                listed++;
+            }
+
+            body.Add("already_tagged", ids);
+            if (listed < already.Count)
+            {
+                body.Add("already_tagged_count", already.Count);
+                notes.Add("Only the first " + DrawTools.Count(listed) + " of " + DrawTools.Count(already.Count) + " already-tagged element ids are listed.");
+            }
         }
 
         private static List<Nc4Taggable> PickById(ToolContext context, List<long> ids, IReadOnlyList<Nc4Taggable> inView, Nc3ViewInfo view)
@@ -598,7 +653,8 @@ namespace AIchatREVIT.Tools.Core
             {
                 long id = args["view_id"].AsInt64!.Value;
                 view = views.FirstOrDefault(v => v.Id == id)
-                    ?? throw new ToolException("view_id: no view has id " + id + ". Call list_views with kind=floor_plan. Nothing was changed.");
+                    ?? throw new ToolException("view_id: no view has id " + id + " (view templates are not views and cannot be annotated). Call list_views with "
+                        + "kind=floor_plan. Nothing was changed.");
             }
             else if (Args.Has(args, "view"))
             {
@@ -607,7 +663,7 @@ namespace AIchatREVIT.Tools.Core
                 if (named.Count == 0)
                 {
                     throw new ToolException("view: " + ToolErrors.NotFound("view", name, views.Where(v => IsPlan(v.Kind)).Select(v => v.Name))
-                        + " Call list_views with kind=floor_plan. Nothing was changed.");
+                        + " View templates are not views and cannot be annotated. Call list_views with kind=floor_plan. Nothing was changed.");
                 }
 
                 List<Nc3ViewInfo> plans = named.Where(v => v.Kind == Nc3ViewKind.FloorPlan).ToList();
