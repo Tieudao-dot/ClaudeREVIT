@@ -11,14 +11,14 @@ sẵn, không đổi gì). Agent làm bước này là agent mới, chưa viết
 | Chạy lại toàn bộ test trên `7352564` trước khi sửa | — | 2123/2123 (net10.0) |
 | Sửa nút "Xem trước" khi đang chạy, test thử phá, test nối add-in | `96abb8b` | 2134/2134 (net10.0) |
 | Cấy lỗi (26 lỗi, mỗi lỗi chạy toàn bộ test) | — | 25 bị bắt, 1 lỗi tương đương (mục "Cấy lỗi") |
-| Checklist, bàn giao (**commit mã cuối** là commit này: checklist và bàn giao, mã như `96abb8b`) | commit kế `96abb8b` | bốn đời 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi; `tests/AIchatREVIT.UiSnapshot` build được; test **2134/2134** (net10.0); Node **139/139** |
+| Checklist, bàn giao (**commit mã cuối**: mã như `96abb8b`) | `1392f99` | bốn đời 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi; `tests/AIchatREVIT.UiSnapshot` build được; test **2134/2134** (net10.0); Node **139/139** |
 | Ghi kết quả CI (chỉ bàn giao) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Build và test" rồi làm tiếp từ mốc dở.
 
 ### CI
 
-Xem mục "Kết quả CI" cuối file (ghi sau khi CI của commit mã cuối chạy xong).
+**Xanh**, run `48469588727` trên `1392f99`; chi tiết ở mục "Kết quả CI" cuối file.
 
 ## Đã kiểm gì
 
@@ -174,4 +174,10 @@ Không có số mới. Số 42 (mặc định tắt), 43 (50 dòng) giữ như b
 
 ## Kết quả CI
 
-(ghi sau)
+Run `48469588727` trên `1392f99` (**commit mã cuối**: mã như `96abb8b`, thêm checklist và bàn giao), job "Build và test
+(Windows)" `148890125337`, 10 phút 50 giây: **xanh** ngay lần đầu, không chạy lại (0/3 lượt sửa theo CI). Test **2134/2134** ở cả
+ba nền (net48, net8.0, net10.0: `Total tests: 2134`, `Passed: 2134`); máy chủ Node `# pass 139`, `# fail 0`; bộ cài
+`RESULT: all checks passed.`; `UI snapshot exit=0 images=48`; SIGNTEST đủ bốn bước (không secret thì không ký 41 file, ký thử bằng
+chứng thư tự tạo 41 file, ca biên, dọn chứng thư: `True`); `NOT SIGNED (chua ky)` vì chưa có chứng thư. Không treo ở net48,
+không đỏ ở test đo thời gian. Ảnh giao diện của lần chạy này (artifact `AIchatREVIT-ui-1392f99…`) cũng không tải được về máy
+cloud (mục "Phần chưa kiểm được").
