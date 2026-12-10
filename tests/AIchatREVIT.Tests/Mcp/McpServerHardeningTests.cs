@@ -262,7 +262,10 @@ namespace AIchatREVIT.Tests.Mcp
             using (var server = new McpHttpServer(_tools, McpToken.FromValue(RawHttp.Token), new McpServerOptions
             {
                 MaxConcurrentConnections = 2,
-                ReceiveTimeout = TimeSpan.FromSeconds(3),
+                // 8 giây (không phải 3): kiểm "đầy chỗ thì 503" xảy ra sau khi dò thấy 503, máy CI Windows bận có lúc chậm quá hạn
+                // nhận nên hai kết nối im lặng bị cắt giữa hai lần kiểm và yêu cầu lại được phục vụ (CI 10/12/2026). Vẫn kiểm đủ
+                // việc cắt kết nối im lặng sau hạn này.
+                ReceiveTimeout = TimeSpan.FromSeconds(8),
             }))
             {
                 server.Start();
@@ -280,7 +283,7 @@ namespace AIchatREVIT.Tests.Mcp
                     // Chờ server nhận đủ hai kết nối im lặng (dò bằng ping, không chạy lệnh), không chờ một khoảng cố định:
                     // máy CI bận có lúc server chưa nhận xong sau 200 ms nên yêu cầu được phục vụ (CI 09/12/2026, net8.0).
                     int probe = 0;
-                    while (probe != 503 && sinceConnect.Elapsed < TimeSpan.FromSeconds(2.5))
+                    while (probe != 503 && sinceConnect.Elapsed < TimeSpan.FromSeconds(6))
                     {
                         await Task.Delay(50);
                         probe = (await RawHttp.RpcAsync(server.Port, "ping")).Status;

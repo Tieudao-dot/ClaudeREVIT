@@ -278,10 +278,17 @@ namespace AIchatREVIT.Tests.Mcp
         [Fact]
         public async Task InvalidUtf8Body_Is400()
         {
-            byte[] head = Encoding.ASCII.GetBytes("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:" + Port + "\r\nAuthorization: Bearer " + RawHttp.Token
-                + "\r\nContent-Type: application/json\r\nContent-Length: 4\r\n\r\n");
-            byte[] request = head.Concat(new byte[] { 0x22, 0xC3, 0x28, 0x22 }).ToArray();
-            Assert.Equal(400, (await RawHttp.SendAsync(Port, request)).Status);
+            // Server riêng với hạn nhận mặc định: server dùng chung của lớp này chỉ cho 2 giây (để thử SlowClient), máy CI Windows
+            // bận có lúc chưa kịp đọc yêu cầu trong 2 giây nên server cắt kết nối và máy khách nhận 0 thay vì 400 (CI 10/12/2026).
+            // Điều được kiểm vẫn như cũ: thân không phải UTF-8 hợp lệ thì trả 400.
+            using (var own = new McpHttpServer(_tools, McpToken.FromValue(RawHttp.Token), new McpServerOptions { MaxBodyBytes = 64 * 1024 }))
+            {
+                own.Start();
+                byte[] head = Encoding.ASCII.GetBytes("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:" + own.Port + "\r\nAuthorization: Bearer " + RawHttp.Token
+                    + "\r\nContent-Type: application/json\r\nContent-Length: 4\r\n\r\n");
+                byte[] request = head.Concat(new byte[] { 0x22, 0xC3, 0x28, 0x22 }).ToArray();
+                Assert.Equal(400, (await RawHttp.SendAsync(own.Port, request)).Status);
+            }
         }
 
         [Fact]

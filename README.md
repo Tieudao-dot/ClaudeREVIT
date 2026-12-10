@@ -401,6 +401,14 @@ liệu mẫu, không Revit, không Claude) ra PNG, sáng / tối, 100% / 150%, k
 
 ## Thử trên Revit
 
+**Đợt cải thiện UX (nhánh `rvt/ux-khep`, báo cáo cho chủ dự án [`docs/ban-giao/ux-bao-cao.md`](docs/ban-giao/ux-bao-cao.md), thử tay
+[`docs/checklist-cai-dat.md`](docs/checklist-cai-dat.md)):** nút **Cài đặt** trong khung chat gom tài khoản (Đăng nhập, Đăng xuất,
+tên gói), model và mức suy nghĩ (Thấp / Vừa / Cao), **Kiểm tra hệ thống** (sáu mục, mỗi mục có cách sửa) và **Xuất gói báo
+lỗi** (.zip chỉ có thời điểm, tên lệnh, kết quả, số phần tử; đã che đường dẫn, email, tên tài khoản Windows). Máy chưa có Claude Code
+thì bấm Đăng nhập là add-in cài giúp (chạy ẩn, kiểm chữ ký số của Anthropic) rồi đăng nhập ẩn. Khung chat chào theo file Revit
+đang mở, báo sắp hết hạn mức, báo máy hết thời hạn kèm liên hệ do chủ dự án điền trên Sheet (hai ô mới), nhắc có bản mới. Lệnh từ 10
+phần tử hiện "Đang làm 12/40" và nút **Dừng** huỷ nguyên lệnh (rollback). Chưa thử trên Revit và Windows thật.
+
 Xem [`docs/checklist-gd7.md`](docs/checklist-gd7.md) (thử cả bản, từ cài đặt tới gỡ; bản build cũng có file này, tên
 `HUONG-DAN-THU.md`). Checklist bộ cài [`docs/checklist-gd6.md`](docs/checklist-gd6.md) (bản build: `HUONG-DAN-THU-GD6.md`),
 an toàn [`docs/checklist-gd4.md`](docs/checklist-gd4.md) (bản build: `HUONG-DAN-THU-GD4.md`). Skill vẽ:

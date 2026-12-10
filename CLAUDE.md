@@ -991,6 +991,14 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   mẫu `WriteToolSamples`: lệnh ghi mới có vòng lặp theo phần tử thì dùng `Steps` rồi thêm tên vào danh sách đó). Test:
   `tests/AIchatREVIT.Tests/Chat/UxTienDoTests.cs`, `Tools/ToolProgressTests.cs`; ảnh `16-kiem-tra-he-thong`, `17-tien-do-lenh-dai`;
   checklist phần G, H, I trong `docs/checklist-cai-dat.md`.
+- Đợt cải thiện UX, bước 1a, 1b, test và khép (10/12/2026, chi tiết `docs/ban-giao/ux-may-chu.md`, `ux-agent.md`, `ux-test.md`,
+  `ux-bao-cao.md`): máy chủ thêm `lienHe` và `phienBanMoiNhat` vào `may` (`DeviceContact.cs`, mọi con số ở `DeviceLimits`); phần
+  Agent: `ClaudeRunPreferences` (`--model`, `--effort`, tên model chỉ chữ cái ASCII, số, `-._[]`), `IAccountSetupService`
+  (đăng nhập ẩn báo giai đoạn), `PowerShellClaudeInstaller` + `ClaudeSignaturePolicy` (cài ngầm, kiểm chữ ký "Anthropic, PBC" từng cặp
+  `kiểu=giá trị`, không bằng biểu thức trên cả chuỗi), `IUsageWarningSink`. Gói báo lỗi chỉ giữ sáu cột đầu của nhật ký lệnh
+  (`SupportBundleLogFilter`, không giữ tham số và chi tiết). Biểu thức kiểm số / mã nhận từ máy chủ dùng `[0-9]` và `\z`, không `\d` và `$`.
+  Test MCP qua HTTP thật không dựa vào hạn nhận quá ngắn (server dùng chung của `McpServerTests` có hạn 2 giây chỉ để thử
+  SlowClient; test cần server không bị cắt oan thì dựng server riêng).
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 
