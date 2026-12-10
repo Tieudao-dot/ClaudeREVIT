@@ -35,7 +35,10 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Đường đi giữa vế của từng vế, từ dưới lên.</summary>
         public IReadOnlyList<IReadOnlyList<PlanCurve>> Runs { get; }
 
-        /// <summary>Đa giác chiếu nghỉ giữa vế i và vế i+1 (ngược chiều kim đồng hồ, không lặp điểm đầu).</summary>
+        /// <summary>
+        /// Đa giác chiếu nghỉ dự phòng giữa vế i và vế i+1 (ngược chiều kim đồng hồ, không lặp điểm đầu); rỗng khi kiểu nối này không
+        /// có đa giác nào tránh được cả hai thân vế (khi đó chỉ dựng được nếu Revit tự dựng chiếu nghỉ).
+        /// </summary>
         public IReadOnlyList<IReadOnlyList<XY>> Landings { get; }
 
         /// <summary>true: vế sau bắt đầu đúng điểm cuối vế trước (chiếu nghỉ góc, hai vế đã bị cắt bớt nửa bề rộng).</summary>
@@ -163,7 +166,7 @@ namespace AIchatREVIT.Tools.Core
             var landings = new List<IReadOnlyList<XY>>();
             for (int i = 0; i + 1 < paths.Count; i++)
             {
-                landings.Add(Landing(paths[i], paths[i + 1], widthMm));
+                landings.Add(Landing(paths[i], paths[i + 1], widthMm, corners[i]));
             }
 
             return new SketchedLayout(paths.Select(p => (IReadOnlyList<PlanCurve>)p).ToList(), landings, corners);
@@ -383,29 +386,81 @@ namespace AIchatREVIT.Tools.Core
         }
 
         /// <summary>
-        /// Chiếu nghỉ dự phòng: bao lồi của đường bậc cuối vế dưới, đường bậc đầu vế trên, và hai đường đó đẩy thêm một bề rộng
-        /// (vế dưới đẩy về phía trước, vế trên đẩy về phía sau). Chữ L (vế đã cắt nửa bề rộng ở góc): ô vuông cạnh bằng bề rộng tâm
-        /// ở góc; chữ U: hình chữ nhật phủ hai đầu vế.
+        /// Lỗi khi Revit không tự dựng được chiếu nghỉ giữa vế <paramref name="index"/> và vế sau, mà kiểu nối này không có chiếu nghỉ
+        /// dự phòng an toàn (<see cref="SketchedLayout.Landings"/> rỗng). Dùng chung cho phần ghi Revit thật và Revit giả.
         /// </summary>
-        private static List<XY> Landing(IReadOnlyList<PlanCurve> lower, IReadOnlyList<PlanCurve> upper, double width)
+        public static ToolException NoLanding(int index) => new ToolException(
+            "Revit could not build the landing between " + Run(index) + " and " + Run(index + 1) + " by itself, and for this joint the add-in has no landing "
+            + "outline that stays clear of both runs. Start the next run at the previous end (L turn), beside it and going back (U turn), or straight ahead. Nothing was changed.");
+
+        /// <summary>
+        /// Chiếu nghỉ dự phòng (khi Revit không tự dựng được): bao lồi của đường bậc cuối vế dưới và đường bậc đầu vế trên, thêm
+        /// <list type="bullet">
+        /// <item>chiếu nghỉ góc (chữ L, vế đã cắt nửa bề rộng): chỗ gặp nhau của hai biên cùng phía kéo dài (ô vuông bề rộng × bề
+        /// rộng ở góc 90°; góc nhọn hơn vẫn không lấn vào thân vế);</item>
+        /// <item>vế trên quay ngược lại (chữ U): hai đường bậc đẩy thêm một bề rộng (vế dưới về phía trước, vế trên về phía sau);</item>
+        /// <item>vế trên đi tiếp về phía trước (chiếu nghỉ thẳng): chỉ phần giữa hai đường bậc.</item>
+        /// </list>
+        /// Đa giác lấn vào thân vế dưới hay vế trên (co vào <see cref="ToolLimits.PointToleranceMm"/>, chạm mép thì được) hoặc không có
+        /// diện tích thì trả danh sách rỗng: không có chiếu nghỉ dự phòng, phần ghi báo <see cref="NoLanding"/> nếu Revit cũng không tự dựng được.
+        /// </summary>
+        private static List<XY> Landing(IReadOnlyList<PlanCurve> lower, IReadOnlyList<PlanCurve> upper, double width, bool corner)
         {
             double half = width / 2;
             XY end = lower[lower.Count - 1].End;
             XY d1 = EndTangent(lower);
             XY start = upper[0].Start;
             XY d2 = upper[0].TangentAt(0);
+            bool turnsBack = (d1.X * d2.X) + (d1.Y * d2.Y) < 0;
             var points = new List<XY>();
             foreach (double side in new[] { -half, half })
             {
                 XY a = new XY(end.X - (d1.Y * side), end.Y + (d1.X * side));
                 XY b = new XY(start.X - (d2.Y * side), start.Y + (d2.X * side));
                 points.Add(a);
-                points.Add(new XY(a.X + (d1.X * width), a.Y + (d1.Y * width)));
                 points.Add(b);
-                points.Add(new XY(b.X - (d2.X * width), b.Y - (d2.Y * width)));
+                if (corner)
+                {
+                    // Biên vế dưới kéo về phía trước (a + t·d1) gặp biên cùng phía của vế trên kéo về phía sau (b − u·d2).
+                    // t·d1 + u·d2 = b − a (Cramer).
+                    double det = (d1.X * d2.Y) - (d1.Y * d2.X);
+                    if (Math.Abs(det) > 1e-9)
+                    {
+                        double t = (((b.X - a.X) * d2.Y) - ((b.Y - a.Y) * d2.X)) / det;
+                        double u = ((d1.X * (b.Y - a.Y)) - (d1.Y * (b.X - a.X))) / det;
+                        if (t >= 0 && u >= 0 && t <= 2 * width && u <= 2 * width)
+                        {
+                            points.Add(new XY(a.X + (d1.X * t), a.Y + (d1.Y * t)));
+                        }
+                    }
+                }
+                else if (turnsBack)
+                {
+                    points.Add(new XY(a.X + (d1.X * width), a.Y + (d1.Y * width)));
+                    points.Add(new XY(b.X - (d2.X * width), b.Y - (d2.Y * width)));
+                }
             }
 
-            return ConvexHull(points);
+            List<XY> hull = ConvexHull(points);
+            double inset = half - ToolLimits.PointToleranceMm;
+            if (hull.Count < 3 || PlanGeometry.SignedArea(hull) < width * ToolLimits.PointToleranceMm
+                || Overlaps(hull, Body(Shortened(lower, ToolLimits.PointToleranceMm), inset))
+                || Overlaps(hull, Body(Shortened(upper, ToolLimits.PointToleranceMm), inset)))
+            {
+                return new List<XY>();
+            }
+
+            return hull;
+        }
+
+        /// <summary>Đường đi bớt <paramref name="by"/> ở hai đầu (để chiếu nghỉ chạm đường bậc đầu / cuối vế không tính là chồng).</summary>
+        private static List<PlanCurve> Shortened(IReadOnlyList<PlanCurve> path, double by)
+        {
+            var result = new List<PlanCurve>(path);
+            result[0] = result[0].Part(by, result[0].Length);
+            PlanCurve last = result[result.Count - 1];
+            result[result.Count - 1] = last.Part(0, last.Length - by);
+            return result;
         }
 
         /// <summary>Bao lồi (Andrew), ngược chiều kim đồng hồ, bỏ điểm thẳng hàng và điểm trùng.</summary>

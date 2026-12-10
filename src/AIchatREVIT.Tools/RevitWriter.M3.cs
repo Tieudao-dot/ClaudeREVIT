@@ -31,6 +31,11 @@ namespace AIchatREVIT.Tools
             {
                 Stairs stairs = M3Stairs(stairsId, request.TypeId);
                 int needed = stairs.DesiredRisersNumber;
+                if (needed < 2)
+                {
+                    throw SpiralRunGeometry.TooFewRisers(needed, stairs.Height, Units);
+                }
+
                 double going = stairs.ActualTreadDepth;
                 double radius = request.Radius;
                 double included = SpiralRunGeometry.IncludedAngle(needed, going, radius);
@@ -243,6 +248,12 @@ namespace AIchatREVIT.Tools
             catch (Autodesk.Revit.Exceptions.ApplicationException)
             {
                 // Tài liệu API: vế cong hay vế không thẳng hàng thì Revit có thể không tự dựng được; dựng theo đa giác bên dưới.
+            }
+
+            if (polygon.Count < 3)
+            {
+                // Kiểu nối này không có đa giác dự phòng tránh được cả hai thân vế (SketchedRunGeometry.Landing).
+                throw SketchedRunGeometry.NoLanding(index);
             }
 
             var loop = new CurveLoop();
