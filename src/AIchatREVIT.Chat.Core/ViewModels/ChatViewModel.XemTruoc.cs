@@ -146,8 +146,13 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Lượt sắp gửi có chạy ở chế độ xem trước không.</summary>
         private bool PreviewThisTurn() => IsPreviewMode;
 
-        /// <summary>Lượt vừa xong (luồng giao diện): lượt xem trước thì lấy kế hoạch và hiện thẻ (lượt lỗi thì bỏ kế hoạch).</summary>
-        private void OnPreviewTurnFinished(bool preview, bool success)
+        /// <summary>
+        /// Lượt vừa xong (luồng giao diện): lượt xem trước thì lấy kế hoạch và hiện thẻ (lượt lỗi thì bỏ kế hoạch).
+        /// <paramref name="skillDraft"/>: lượt "Lưu cách vẽ vừa rồi" (nhờ Claude viết nháp skill, không phải yêu cầu vẽ). Lượt đó vẫn
+        /// chạy ở chế độ xem trước nếu khách đang bật (chặt hơn: lệnh ghi lỡ gọi vẫn bị chặn), nhưng không có bước nào thì không hiện
+        /// thẻ "Claude không định thay đổi gì…" (bước NT).
+        /// </summary>
+        private void OnPreviewTurnFinished(bool preview, bool success, bool skillDraft)
         {
             IChatPreviewSession? session = _preview;
             if (!preview || session == null)
@@ -165,7 +170,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 lines = new string[0];
             }
 
-            if (!success)
+            if (!success || (skillDraft && !lines.Any(l => !string.IsNullOrWhiteSpace(l))))
             {
                 return;
             }

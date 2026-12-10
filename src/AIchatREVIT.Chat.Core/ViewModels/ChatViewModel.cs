@@ -583,7 +583,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 Messages.Remove(turn.Answer);
             }
 
-            OnPreviewTurnFinished(turn.Preview, error == null); // đợt N10: lượt xem trước xong thì hiện thẻ "Sẽ làm"
+            OnPreviewTurnFinished(turn.Preview, error == null, turn.OnAnswer != null); // đợt N10: lượt xem trước xong thì hiện thẻ "Sẽ làm"
             if (error == null)
             {
                 StatusText = turn.CompletedSummary != null ? ChatTexts.StatusReadyWith(turn.CompletedSummary) : ChatTexts.StatusReady;

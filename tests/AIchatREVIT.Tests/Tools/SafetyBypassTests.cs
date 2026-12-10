@@ -266,8 +266,9 @@ namespace AIchatREVIT.Tests.Tools
             string[] methods = type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly).Where(m => !m.IsSpecialName).Select(m => m.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
             Assert.Equal(new[] { nameof(ISafetyGate.Review), nameof(PreviewGate.StartChatTurn), nameof(PreviewGate.TakeIntents), nameof(PreviewGate.TakePlanLines) }, methods);
             Assert.Equal(new[] { typeof(bool) }, type.GetMethod(nameof(PreviewGate.StartChatTurn))!.GetParameters().Select(p => p.ParameterType).ToArray());
-            // Trạng thái đổi được: chỉ cờ xem trước và bộ đếm bước bị chặn; cổng bên trong đặt một lần.
-            Assert.All(type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic).Where(f => f.Name != "_previewing" && f.Name != "_blocked"),
+            // Trạng thái đổi được: chỉ cờ xem trước và hai bộ đếm bước bị chặn (bước NT thêm _unrecorded: số bước quá
+            // MaxRecordedIntents chỉ để đếm dòng của thẻ, không dính tới cho qua / từ chối); cổng bên trong đặt một lần.
+            Assert.All(type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic).Where(f => f.Name != "_previewing" && f.Name != "_blocked" && f.Name != "_unrecorded"),
                 f => Assert.True(f.IsInitOnly, "PreviewGate." + f.Name));
             Assert.True(type.GetField("_inner", BindingFlags.Instance | BindingFlags.NonPublic)!.IsInitOnly);
 

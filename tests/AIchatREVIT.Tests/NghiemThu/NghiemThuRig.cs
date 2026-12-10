@@ -50,8 +50,9 @@ namespace AIchatREVIT.Tests.NghiemThu
 
         /// <param name="imageConsent">Đợt N6: hộp hỏi xem ảnh view giả; null = không hỏi được (như ToolService không có luật ảnh).</param>
         /// <param name="extraTools">Bước gộp N10: lệnh thử thêm vào sau danh mục thật (null = chỉ danh mục thật).</param>
+        /// <param name="rulesText">Bước NT: quy tắc gửi Claude khác <see cref="RevitRules.Text"/> (như bản add-in đổi quy tắc); null = quy tắc thật.</param>
         public NghiemThuRig(TimeSpan? busyTimeout = null, bool acceptFirstRun = true, Func<ClaudeProgram?>? locateClaude = null, ISkillPdfRenderer? pdf = null,
-            IImageConsent? imageConsent = null, IReadOnlyList<ToolSpec>? extraTools = null)
+            IImageConsent? imageConsent = null, IReadOnlyList<ToolSpec>? extraTools = null, string? rulesText = null)
         {
             DataDirectory = Path.Combine(_temp.Path, "LocalAppData", "AIchatREVIT");
             Directory.CreateDirectory(DataDirectory);
@@ -114,7 +115,7 @@ namespace AIchatREVIT.Tests.NghiemThu
             };
             var launcher = new SystemProcessLauncher();
             var installation = new ClaudeInstallationProvider(locateClaude ?? (() => FakeClaudeProgram(_scenarioFile)), launcher, options);
-            Backend = new ClaudeCodeBackend(installation, launcher, new ClaudeWorkspace(DataDirectory), options);
+            Backend = new ClaudeCodeBackend(installation, launcher, new ClaudeWorkspace(DataDirectory, rulesText ?? RevitRules.Text), options);
 
             // Màn hình lần chạy đầu thật (đúng bước của SafetyServices.FirstRun), nhớ trong thư mục dữ liệu tạm.
             FirstRun = new FirstRunState(new[] { PrivacyStep(LogDirectory) }, new FirstRunFileStore(DataDirectory));

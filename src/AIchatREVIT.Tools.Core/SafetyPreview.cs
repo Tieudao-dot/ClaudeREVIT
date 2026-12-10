@@ -33,6 +33,7 @@ namespace AIchatREVIT.Tools.Core
         private readonly List<WriteIntent> _intents = new List<WriteIntent>();
         private bool _previewing;
         private int _blocked;
+        private int _unrecorded;
 
         public PreviewGate(ISafetyGate inner)
         {
@@ -62,6 +63,7 @@ namespace AIchatREVIT.Tools.Core
                 _previewing = preview;
                 _intents.Clear();
                 _blocked = 0;
+                _unrecorded = 0;
             }
         }
 
@@ -87,6 +89,10 @@ namespace AIchatREVIT.Tools.Core
                     {
                         _intents.Add(intent);
                     }
+                    else if (_unrecorded < int.MaxValue)
+                    {
+                        _unrecorded++; // bước NT: không giữ chi tiết nữa nhưng vẫn đếm, để thẻ "Sẽ làm" báo đủ số bước
+                    }
                 }
             }
 
@@ -94,19 +100,46 @@ namespace AIchatREVIT.Tools.Core
             return step == 0 ? _inner.Review(intent) : SafetyDecision.Refuse(PreviewTexts.Refusal(intent, step));
         }
 
-        /// <summary>Lấy (và xoá) các ý định đã chặn của lượt xem trước, theo thứ tự Claude gọi.</summary>
+        /// <summary>
+        /// Lấy (và xoá) các ý định đã chặn của lượt xem trước, theo thứ tự Claude gọi (chỉ <see cref="MaxRecordedIntents"/> ý định
+        /// đầu; số bước bị chặn sau đó chỉ được đếm, xem <see cref="TakePlanLines"/>).
+        /// </summary>
         public IReadOnlyList<WriteIntent> TakeIntents()
         {
             lock (_sync)
             {
                 List<WriteIntent> taken = _intents.ToList();
                 _intents.Clear();
+                _unrecorded = 0;
                 return taken;
             }
         }
 
-        /// <summary>Các dòng của thẻ "Sẽ làm" (mỗi ý định một dòng, đã làm phẳng), rồi xoá ý định đã lấy.</summary>
-        public IReadOnlyList<string> TakePlanLines() => PreviewTexts.PlanLines(TakeIntents());
+        /// <summary>
+        /// Các dòng của thẻ "Sẽ làm" (mỗi ý định một dòng, đã làm phẳng), rồi xoá ý định đã lấy. Quá <see cref="MaxRecordedIntents"/>
+        /// bước thì mỗi bước không giữ chi tiết có một dòng ngắn (<see cref="PreviewTexts.UnrecordedLine"/>), để khung chat đếm đủ số bước
+        /// ("… và N bước nữa"); thẻ chỉ hiện vài chục dòng đầu nên các dòng ngắn đó không hiện ra (bước NT).
+        /// </summary>
+        public IReadOnlyList<string> TakePlanLines()
+        {
+            List<WriteIntent> taken;
+            int unrecorded;
+            lock (_sync)
+            {
+                taken = _intents.ToList();
+                unrecorded = _unrecorded;
+                _intents.Clear();
+                _unrecorded = 0;
+            }
+
+            var lines = new List<string>(PreviewTexts.PlanLines(taken));
+            for (int i = 0; i < unrecorded; i++)
+            {
+                lines.Add(PreviewTexts.UnrecordedLine(taken.Count + i + 1));
+            }
+
+            return lines;
+        }
     }
 
     /// <summary>
@@ -167,6 +200,9 @@ namespace AIchatREVIT.Tools.Core
 
             return lines;
         }
+
+        /// <summary>Dòng của một bước bị chặn mà cổng không giữ chi tiết (sau <see cref="PreviewGate.MaxRecordedIntents"/> bước).</summary>
+        public static string UnrecordedLine(int step) => step.ToString(CultureInfo.InvariantCulture) + ". …";
 
         private static string Cut(string text) =>
             text.Length <= MaxSummaryChars ? text : text.Substring(0, MaxSummaryChars) + "…";

@@ -87,3 +87,11 @@ Thấy gì khác "Phải thấy" thì chụp màn hình khung chat và gửi lu�
 2. Đóng file dự án rồi mở lại: lịch sử trò chuyện (N7) còn; gửi tiếp một câu vẽ dầm (N2) chạy bình thường.
 3. Gỡ cài đặt AIchatREVIT rồi cài lại: lịch sử, công tắc lịch sử và công tắc ảnh view (`settings\view-images.json`) còn
    nguyên.
+
+## 8. Xem trước khi đổi file và khi lưu cách vẽ (bước NT)
+
+1. Mở hai file dự án A và B. Ở file A bật **Xem trước**, gửi `Vẽ 4 tường bao 10 × 8 m ở Level 1.` **Phải thấy:** thẻ "Sẽ làm".
+2. Bấm sang một view của file B. **Phải thấy:** thẻ "Sẽ làm" đóng (không còn nút **Làm thật**); khung chat hiện lịch sử của
+   file B; nút **Xem trước** vẫn đang bật. Quay lại file A: không còn thẻ, mô hình A không đổi (muốn làm thì xem trước lại).
+3. Vẫn bật **Xem trước**, mở mục Skill vẽ, bấm **Lưu cách vẽ vừa rồi**. **Phải thấy:** cửa sổ xem lại nháp skill hiện ra như
+   thường; khung chat **không** hiện thẻ "Claude không định thay đổi gì…".
