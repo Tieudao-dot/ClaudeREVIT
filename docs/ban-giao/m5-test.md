@@ -64,4 +64,7 @@ Không thêm số mới.
 
 ## Kết quả CI
 
-(ghi sau khi CI chạy)
+Run `48499036464` trên `dad2c7c` (**commit mã cuối**): **xanh**. Đọc log job "Build và test (Windows)": 7 lần build, 0 cảnh báo, 0 lỗi;
+test net48, net8.0, net10.0 đều `Total tests: 2664` (3 lần, 0 lỗi); Node `# pass 139`, `# fail 0`; thử cài, cài đè, gỡ, cài lại:
+`RESULT: all checks passed.`; chụp ảnh giao diện `UI snapshot exit=0 images=48`; SIGNTEST đạt (không secret: bỏ ký sạch 41 file;
+chứng thư thử: ký 41 file, mật khẩu không lọt log, chứng thư thử đã xoá). Không có lượt sửa theo CI; không gặp treo net48.
