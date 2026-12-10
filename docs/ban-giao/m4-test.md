@@ -9,7 +9,7 @@ file của M5.
 
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
-| Test thêm, checklist, bàn giao | commit mã cuối của nhánh | 2678/2678 (net10.0); bốn đời 0 cảnh báo; Node 139/139 |
+| Test thêm, checklist, bàn giao (commit mã cuối) | `2abb5ee` | 2678/2678 (net10.0); bốn đời 0 cảnh báo; Node 139/139; CI xanh (run `48499739031`) |
 | Bàn giao kết quả CI (chỉ tài liệu) | commit cuối của nhánh | không đổi mã |
 
 ## Đã kiểm gì
@@ -109,7 +109,15 @@ Trên máy cloud, commit mã cuối: bốn đời Revit 0 cảnh báo, 0 lỗi; 
 
 ### CI
 
-(ghi sau khi CI chạy xong; xem commit cuối của nhánh)
+Run `48499739031` trên commit mã `2abb5ee` (lần đẩy đầu của nhánh), job "Build và test (Windows)" (`148990786018`): **xanh** lượt
+đầu, không có lượt sửa theo CI, không chạy lại, không gặp treo net48 hay lỗi đo thời gian đã biết.
+
+- Build: 7 lần `0 Warning(s)`, không lỗi.
+- Test: net48, net8.0, net10.0 mỗi nền `Total tests: 2678`, `Passed: 2678`.
+- Máy chủ quản lý thiết bị: Node `# pass 139`, `# fail 0`.
+- Thử bộ cài: `RESULT: all checks passed.`
+- Ảnh giao diện: `UI snapshot exit=0 images=48`.
+- SIGNTEST đủ bốn dòng (không secret thì không ký 41 file; ký thử bằng chứng thư tự tạo 41 file; ca biên; dọn chứng thư).
 
 ## Con số chờ chủ dự án duyệt
 
