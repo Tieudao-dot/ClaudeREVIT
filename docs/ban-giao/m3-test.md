@@ -12,7 +12,7 @@ xong" của M3 và quy ước chung (mục 4 của `docs/nang-cap-2/ke-hoach.md`
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
 | Sửa chiếu nghỉ dự phòng, thang xoắn tầng quá gần, test thử phá | `332e6d1` | M3 51/51 |
-| Test chia bậc vế ngắn (sau cấy lỗi), checklist, bàn giao | commit mã cuối (xem mục CI) | xem "Kết quả kiểm" |
+| Test chia bậc vế ngắn (sau cấy lỗi), checklist, bàn giao | `af11d68` (commit mã cuối) | 2428/2428; bốn đời 0 cảnh báo; CI xanh |
 | Bàn giao kết quả CI (chỉ tài liệu) | commit cuối của nhánh | không đổi mã |
 
 ## Đã kiểm
@@ -140,7 +140,12 @@ Cả hai lỗi chỉ ảnh hưởng hình học / thông báo, không ảnh hư�
 
 ## CI
 
-Chờ lần chạy CI của commit mã cuối (điền ở commit bàn giao cuối).
+- Lần 1, run `48470878089` trên `af11d68` (**commit mã cuối**): **xanh**. Đọc log (job "Build và test (Windows)"): build 0 cảnh
+  báo, 0 lỗi (7 lần build); test net48, net8.0, net10.0 mỗi nền `Total tests: 2428`, `Passed: 2428`; thử cài, cài đè, gỡ, cài
+  lại: `RESULT: all checks passed.`; chụp ảnh giao diện `UI snapshot exit=0 images=48`; máy chủ `# pass 139`, `# fail 0`; ký số
+  thử: `SIGNTEST` không secret thì bỏ qua sạch (41 file), ký bằng chứng thư tự ký 41 file, mật khẩu không vào log.
+- Không có lượt sửa theo CI (giới hạn 3). Không gặp treo net48 hay test đo thời gian đỏ. Commit cuối của nhánh là commit bàn
+  giao này, chỉ sửa tài liệu (CI bỏ qua).
 
 ## Con số chờ chủ dự án duyệt
 
@@ -178,4 +183,5 @@ Không tìm thấy lỗi ở file chung hay file của đợt khác. Ghi chú th
 
 ## Thời gian
 
-Ghi ở cuối, sau khi có CI.
+Khoảng 2 giờ 30 phút. Tốn nhất: tìm và sửa cách dựng chiếu nghỉ dự phòng (hình học nhiều kiểu nối) và chạy 30 lần cấy lỗi
+(mỗi lần khoảng 1 phút build và test). CI chạy khoảng 11 phút. Không xem được số token chính xác.
