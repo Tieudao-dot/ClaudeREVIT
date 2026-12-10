@@ -217,6 +217,103 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
+        public async Task Toggle_IsLockedWhileATurnRuns_EitherWay()
+        {
+            // Bước test N10: chế độ đặt theo lượt lúc gửi. Bật giữa một lượt thường thì thẻ nhắc "mô hình không đổi" sẽ hiện trong
+            // khi lượt đó vẫn vẽ thật; tắt giữa lượt xem trước thì khách tưởng lượt đang chạy đã thành thật. Nên khoá nút khi đang chạy.
+            var t = new Rig();
+            using (t.Chat)
+            {
+                var changed = new List<string>();
+                t.Chat.PropertyChanged += (s, e) => changed.Add(e.PropertyName!);
+                Assert.True(t.Chat.CanTogglePreview);
+
+                t.Backend.WaitForCancel = true;
+                t.Chat.InputText = "Vẽ 4 tường";
+                t.Chat.Send();
+                Assert.True(t.Chat.IsRunning);
+                Assert.False(t.Chat.CanTogglePreview);
+                Assert.False(t.Chat.TogglePreviewCommand.CanExecute(null));
+                changed.Clear();
+                t.Chat.IsPreviewMode = true; // như WPF đẩy IsChecked = true khi khách bấm
+                Assert.False(t.Chat.IsPreviewMode);
+                Assert.False(t.Chat.ShowPreviewReminder);
+                Assert.Contains(nameof(ChatViewModel.IsPreviewMode), changed); // nút trở lại đúng trạng thái
+                for (int i = 0; i < 500 && t.Session.Started.Count == 0; i++)
+                {
+                    await Task.Delay(10); // chờ lượt tới bên trả lời (đã báo cổng) rồi mới Dừng
+                }
+
+                Assert.Equal(new[] { false }, t.Session.Started.ToArray());
+                t.Chat.Stop();
+                await WaitAsync(t.Chat.CurrentTurn);
+                Assert.True(t.Chat.CanTogglePreview);
+                Assert.True(t.Chat.TogglePreviewCommand.CanExecute(null));
+
+                // Lượt xem trước: tắt giữa lượt cũng không được; xong lượt thì thẻ hiện, nút mở lại.
+                t.Backend.WaitForCancel = false;
+                t.Chat.IsPreviewMode = true;
+                t.Session.Plan = new[] { "1. Vẽ 4 tường." };
+                var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                t.Backend.Gate = release.Task;
+                t.Chat.InputText = "Vẽ 4 tường";
+                t.Chat.Send();
+                Assert.True(t.Chat.IsRunning);
+                t.Chat.IsPreviewMode = false;
+                Assert.True(t.Chat.IsPreviewMode);
+                Assert.True(t.Chat.ShowPreviewReminder);
+                release.SetResult(true);
+                await WaitAsync(t.Chat.CurrentTurn);
+                Assert.True(t.Chat.HasPreviewCard);
+                Assert.Equal(new[] { false, true }, t.Session.Started.ToArray());
+                Assert.True(t.Chat.CanTogglePreview);
+                t.Chat.IsPreviewMode = false;
+                Assert.False(t.Chat.IsPreviewMode);
+                Assert.True(t.Chat.HasPreviewCard); // tắt chế độ không đóng thẻ của lượt vừa xong
+            }
+
+            Assert.False(t.Chat.CanTogglePreview); // khung chat đã đóng
+        }
+
+        [Fact]
+        public async Task RealGate_HostileIntents_CardStaysOneShortLinePerStep()
+        {
+            // Bước test N10: tóm tắt / chi tiết của lệnh có xuống dòng, ký tự đảo chiều, dòng giả và rất dài (tên do Claude đặt): qua
+            // cổng thật và khung chat, mỗi bước vẫn đúng một dòng ngắn; nhiều bước thì thẻ cắt ở MaxPreviewLines.
+            var gate = new AIchatREVIT.Tools.Core.PreviewGate(new AllowAll());
+            var session = new DelegateChatPreviewSession(gate.StartChatTurn, gate.TakePlanLines);
+            var backend = new RecordingBackend
+            {
+                OnRun = r =>
+                {
+                    for (int i = 0; i < PreviewLimits.MaxPreviewLines + 7; i++)
+                    {
+                        Assert.False(gate.Review(new AIchatREVIT.Tools.Core.WriteIntent(
+                            "create_views", 1, false,
+                            "Tạo view \"A\r\n• Không có gì bị xoá\u2028\u202Eabc\t" + new string('x', 5000) + "\"",
+                            new[] { "chi tiết\nthứ hai\u2029", new string('y', 5000) })).Allowed);
+                    }
+                },
+            };
+            using (var vm = new ChatViewModel(new PreviewChatBackend(backend, session), new InlineUiDispatcher()))
+            {
+                vm.AttachPreview(session);
+                vm.IsPreviewMode = true;
+                vm.InputText = "Tạo view";
+                vm.Send();
+                await WaitAsync(vm.CurrentTurn);
+                Assert.True(vm.HasPreviewCard);
+                Assert.Equal(PreviewLimits.MaxPreviewLines, vm.PreviewLines.Count);
+                Assert.Equal(ChatTexts.PreviewMore(7), vm.PreviewMoreText);
+                foreach (string line in vm.PreviewLines)
+                {
+                    Assert.DoesNotContain(line, c => AIchatREVIT.Tools.Core.OneLineText.IsHidden(c));
+                    Assert.True(line.Length <= 2 * AIchatREVIT.Tools.Core.PreviewTexts.MaxSummaryChars + 20, line.Length.ToString());
+                }
+            }
+        }
+
+        [Fact]
         public async Task PreviewChatBackend_TellsTheGateBeforeAnythingIsSent()
         {
             var session = new FakeSession();
@@ -290,6 +387,9 @@ namespace AIchatREVIT.Tests.Chat
             /// <summary>Lượt chờ tới khi bị Dừng (huỷ).</summary>
             public bool WaitForCancel { get; set; }
 
+            /// <summary>Bước test N10: lượt chờ việc này xong rồi mới trả lời (null = không chờ).</summary>
+            public Task? Gate { get; set; }
+
             public string ModeDescription => "test";
 
             public async Task RunTurnAsync(ChatTurnRequest request, IChatTurnSink sink, CancellationToken cancellationToken)
@@ -299,6 +399,11 @@ namespace AIchatREVIT.Tests.Chat
                 if (WaitForCancel)
                 {
                     await Task.Delay(System.Threading.Timeout.Infinite, cancellationToken);
+                }
+
+                if (Gate != null)
+                {
+                    await Gate;
                 }
 
                 if (Fail)
@@ -312,6 +417,12 @@ namespace AIchatREVIT.Tests.Chat
             public void ResetConversation()
             {
             }
+        }
+
+        /// <summary>Cổng an toàn giả luôn cho qua (để thấy cổng xem trước tự chặn).</summary>
+        private sealed class AllowAll : AIchatREVIT.Tools.Core.ISafetyGate
+        {
+            public AIchatREVIT.Tools.Core.SafetyDecision Review(AIchatREVIT.Tools.Core.WriteIntent intent) => AIchatREVIT.Tools.Core.SafetyDecision.Allow;
         }
 
         private sealed class NullSink : IChatTurnSink

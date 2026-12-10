@@ -308,7 +308,7 @@
                         </TextBlock.Style>
                     </TextBlock>
 
-                    <!-- Nút "Xem trước" (đợt N10, mặc định tắt) xếp trên nút Gửi / Dừng; chỉ hiện khi add-in đã gắn cổng xem trước. -->
+                    <!-- Nút "Xem trước" (đợt N10, mặc định tắt) xếp trên nút Gửi / Dừng; chỉ hiện khi add-in đã gắn cổng xem trước; khoá khi đang chạy một lượt. -->
                     <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
                         <ToggleButton x:Name="PreviewToggle"
                                       Margin="{DynamicResource CR.ControlGap}"
@@ -316,6 +316,7 @@
                                       ToolTip="{x:Static chat:ChatTexts.PreviewToggleToolTip}"
                                       AutomationProperties.Name="{x:Static chat:ChatTexts.PreviewToggle}"
                                       IsChecked="{Binding IsPreviewMode, Mode=TwoWay}"
+                                      IsEnabled="{Binding CanTogglePreview}"
                                       Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibility}}" />
                         <Button x:Name="PrimaryButton"
                                 Margin="{DynamicResource CR.ControlGap}"

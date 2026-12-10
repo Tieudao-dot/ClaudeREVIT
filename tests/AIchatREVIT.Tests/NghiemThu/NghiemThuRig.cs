@@ -240,6 +240,23 @@ namespace AIchatREVIT.Tests.NghiemThu
             Assert.False(ReferenceEquals(before, Chat.CurrentTurn), "Bấm nút mà khung chat không gửi lượt mới: " + Chat.StatusText);
         }, claudeScript, true);
 
+        /// <summary>
+        /// Bước test N10: người dùng gõ <paramref name="userText"/> rồi bấm Gửi, KHÔNG chờ lượt xong (để test bấm Dừng giữa lượt).
+        /// Kết quả lệnh của lượt này không ghi vào trí nhớ của Claude giả (lượt bị Dừng thì tiến trình bị tắt giữa chừng); test
+        /// theo dõi bằng nhật ký lệnh (<see cref="Recorded"/>). Trả về lượt đang chạy.
+        /// </summary>
+        public Task BeginSay(string userText, params string[] claudeScript)
+        {
+            var lines = new List<string> { StreamSamples.Init };
+            lines.AddRange(claudeScript);
+            lines.Add(StreamSamples.ResultSuccess);
+            File.WriteAllText(_scenarioFile, string.Join("\n", lines) + "\n", new UTF8Encoding(false));
+            Chat.InputText = userText;
+            Assert.True(Chat.CanSend, "Khung chat không cho gửi: " + Chat.StatusText);
+            Chat.Send();
+            return Chat.CurrentTurn;
+        }
+
         private async Task<Turn> RunTurnAsync(Action start, IEnumerable<string> claudeScript, bool wrap)
         {
             var lines = new List<string>();

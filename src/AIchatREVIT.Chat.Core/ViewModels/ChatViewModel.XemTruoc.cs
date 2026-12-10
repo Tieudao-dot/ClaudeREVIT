@@ -34,12 +34,22 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Đã gắn cổng xem trước (add-in, test): nút "Xem trước" hiện và dùng được.</summary>
         public bool HasPreview => _preview != null;
 
-        /// <summary>Nút "Xem trước" đang bật. Không có cổng xem trước thì luôn tắt.</summary>
+        /// <summary>
+        /// Nút "Xem trước" đang bật. Không có cổng xem trước thì luôn tắt. Đang chạy một lượt thì không đổi được (bước test N10):
+        /// chế độ đặt theo lượt lúc gửi, đổi giữa lượt không đổi gì lượt đang chạy, nên bật giữa một lượt thường sẽ hiện thẻ nhắc
+        /// "mô hình không đổi" trong khi lượt đó vẫn đang vẽ thật.
+        /// </summary>
         public bool IsPreviewMode
         {
             get => _isPreviewMode && HasPreview;
             set
             {
+                if (IsRunning && value != _isPreviewMode)
+                {
+                    OnPropertyChanged(nameof(IsPreviewMode)); // nút bật / tắt trở lại đúng trạng thái của lượt đang chạy
+                    return;
+                }
+
                 bool wanted = value && HasPreview && !_disposed;
                 if (SetProperty(ref _isPreviewMode, wanted))
                 {
@@ -47,6 +57,9 @@ namespace AIchatREVIT.Chat.ViewModels
                 }
             }
         }
+
+        /// <summary>Nút "Xem trước" bấm được: đã gắn cổng, khung chat chưa đóng, không có lượt nào đang chạy.</summary>
+        public bool CanTogglePreview => HasPreview && !_disposed && !IsRunning;
 
         /// <summary>Thẻ nhắc "Đang bật Xem trước" (khách không quên tắt).</summary>
         public bool ShowPreviewReminder => IsPreviewMode;
@@ -125,7 +138,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private void InitXemTruoc()
         {
             _isPreviewMode = PreviewLimits.PreviewEnabledByDefault;
-            _togglePreviewCommand = new RelayCommand(() => IsPreviewMode = !IsPreviewMode, () => HasPreview && !_disposed);
+            _togglePreviewCommand = new RelayCommand(() => IsPreviewMode = !IsPreviewMode, () => CanTogglePreview);
             _runPreviewCommand = new RelayCommand(RunPreview, () => CanRunPreview);
             _dismissPreviewCommand = new RelayCommand(ClosePreviewCard, () => HasPreviewCard);
         }
@@ -196,6 +209,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _runPreviewCommand?.RaiseCanExecuteChanged();
             _dismissPreviewCommand?.RaiseCanExecuteChanged();
             OnPropertyChanged(nameof(CanRunPreview));
+            OnPropertyChanged(nameof(CanTogglePreview));
         }
     }
 }
