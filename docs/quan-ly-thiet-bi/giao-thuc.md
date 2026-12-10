@@ -252,7 +252,9 @@ như "máy chủ quản lý chưa sẵn sàng", **không** đổi trạng thái 
     "duocDung": true,
     "capNhat": { "ban": "0.2.0", "loai": "banMoi", "nutTaiVe": true },
     "tinNhan": { "ma": "fc01a44dbf659bce", "noiDung": "Chào cậu, bản 0.2.0 sửa lỗi vẽ tường.\nLiên hệ chủ plugin nếu cần." },
-    "skill": null
+    "skill": null,
+    "lienHe": { "ten": "Tên Giả", "so": "0900000000" },
+    "phienBanMoiNhat": "0.2.0"
   }
 }
 ```
@@ -290,6 +292,20 @@ trạng thái để lần mở Revit sau kiểm lại chữ ký; không lưu b�
 | `capNhat` | đối tượng / null | thẻ phiên bản (5.2); chỉ có khi `active` |
 | `tinNhan` | đối tượng / null | `{ "ma": 16 hex chữ thường, "noiDung": chuỗi ≤ 500 ký tự (đếm theo điểm mã Unicode: một biểu tượng cảm xúc là 2 `char` của C#), xuống dòng là `\n` }`; chỉ có khi `active` |
 | `skill` | mảng / null | danh sách skill `Admin` gán cho máy (mục 5.5); `null` khi máy không Active |
+| `lienHe` | đối tượng / null | `{ "ten": chuỗi, "so": chuỗi }` từ hai ô Tên liên hệ và Zalo / số điện thoại của trang Tổng quan; mỗi chuỗi một dòng, tối đa 60 điểm mã, `""` khi ô đó trống; `null` khi cả hai trống. **Có ở mọi trạng thái** (máy chờ duyệt, bị khóa, hết hạn cũng cần biết liên hệ). Xem "Chữ để hiện" dưới đây |
+| `phienBanMoiNhat` | chuỗi / null | ô Bản mới nhất của trang Tổng quan, bỏ chữ `v` đầu, **chỉ đúng dạng `x.y.z`** (ba số 0–999999); ô trống hoặc khác dạng thì `null`. Có ở mọi trạng thái. Add-in so với bản đang cài để hiện "bản mới nhất / có bản mới / chưa biết" ở lời chào; khác với `capNhat` (thẻ báo riêng, theo máy và Kiểu thông báo) |
+
+Chữ để hiện (`lienHe`, `tinNhan`, `capNhat.ban`, nội dung skill `Admin` đã được khách bật):
+
+- `lienHe` và `phienBanMoiNhat` chỉ để hiện trên giao diện (thẻ chào, thẻ hết thời hạn). **Không bao giờ đưa vào lời gửi
+  Claude**, không vào ngữ cảnh cuộc trò chuyện, không làm link bấm được, không chạy markdown. Add-in kiểm lại độ dài và
+  bỏ ký tự điều khiển, ký tự đảo chiều chữ khi nhận; trường sai kiểu thì coi như máy chủ không báo (không làm hỏng phong bì, giữ bản nhớ lần trước).
+- Chủ dự án sửa hai ô trên Sheet là máy thấy ở lần hỏi sau; không phải phát hành lại. Giá trị thật nằm trên Sheet, không
+  nằm trong mã hay tài liệu của repo.
+- Mất mạng hoặc chưa nối máy chủ: add-in dùng `lienHe` và `phienBanMoiNhat` của lần máy chủ báo gần nhất. Add-in nhớ riêng
+  hai giá trị này (đã làm sạch, ngoài phần ký) mỗi khi nhận phong bì hoặc mã ngoại tuyến **có trường đó** (kể cả `null`:
+  chủ dự án xoá ô thì máy xoá theo); phong bì hoặc mã ngoại tuyến cũ **không có trường** thì giữ bản nhớ. Chưa từng nhận thì không có dòng liên hệ. Máy mới chưa hỏi được lần nào: không có liên hệ, không có phiên bản
+  mới nhất.
 
 Tin nhắn:
 
@@ -462,7 +478,7 @@ cho khách; khách dán vào khung chat.
 
 - Dạng: `AICR1.` + `noiDung` + `.` + `chuKy` — `noiDung`, `chuKy` y hệt phong bì (mục 4). Dài khoảng 900 ký tự, thêm
   khoảng 150 ký tự cho mỗi skill `Admin` gán cho máy.
-- Nội dung: như mục 5 với `loai: "ngoaiTuyen"`, `nonce: null`, `capNhat: null`, `tinNhan: null`, `skill` là danh sách
+- Nội dung: như mục 5 với `loai: "ngoaiTuyen"`, `nonce: null`, `capNhat: null`, `tinNhan: null` (`lienHe` và `phienBanMoiNhat` có như thường), `skill` là danh sách
   skill `Admin` của máy (mục 5.5; máy offline giữ được skill đã tải, không tải thêm), và thêm `hieuLucDen`
   (UTC) = sớm hơn giữa `may.hetHan` và lúc tạo + **30 ngày** (mục 6 #24).
 - Máy chủ chỉ tạo khi máy Active (máy chưa có dòng thì thêm dòng Active; Chờ duyệt thì chuyển Active), từ chối khi

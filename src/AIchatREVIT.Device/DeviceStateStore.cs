@@ -38,6 +38,30 @@ namespace AIchatREVIT.Device
 
         public DateTime? LastSentUtc { get; set; }
 
+        /// <summary>Tên liên hệ của chủ plugin lần gần nhất máy chủ báo (đã làm sạch), để hiện khi mất mạng hay mã ngoại tuyến cũ không có. Không ký; chỉ là chữ hiện.</summary>
+        public string? LastContactName { get; set; }
+
+        /// <summary>Zalo / số điện thoại lần gần nhất máy chủ báo (đã làm sạch).</summary>
+        public string? LastContactPhone { get; set; }
+
+        /// <summary>Bản mới nhất lần gần nhất máy chủ báo (đúng dạng x.y.z).</summary>
+        public string? LastLatestVersion { get; set; }
+
+        /// <summary>Nhớ liên hệ và bản mới nhất từ một trạng thái máy đã kiểm chữ ký. Trường máy chủ không gửi (bản cũ) thì giữ nguyên bản nhớ.</summary>
+        internal void RememberServerInfo(MachineRecord machine)
+        {
+            if (machine.ContactReported)
+            {
+                LastContactName = machine.Contact?.Name;
+                LastContactPhone = machine.Contact?.Phone;
+            }
+
+            if (machine.LatestVersionReported)
+            {
+                LastLatestVersion = machine.LatestVersion;
+            }
+        }
+
         public DeviceState Clone() => new DeviceState
         {
             EnvelopeContent = EnvelopeContent,
@@ -48,6 +72,9 @@ namespace AIchatREVIT.Device
             ShownWarnings = new List<string>(ShownWarnings),
             LastSentJson = LastSentJson,
             LastSentUtc = LastSentUtc,
+            LastContactName = LastContactName,
+            LastContactPhone = LastContactPhone,
+            LastLatestVersion = LastLatestVersion,
         };
 
         internal static void Remember(List<string> list, string id)
@@ -73,7 +100,10 @@ namespace AIchatREVIT.Device
                 .Add("tinDaHien", JsonValue.ArrayOf(ShownMessages))
                 .Add("baoHanDaHien", JsonValue.ArrayOf(ShownWarnings))
                 .Add("duLieuGuiGanNhat", LastSentJson)
-                .Add("guiGanNhatLuc", Format(LastSentUtc));
+                .Add("guiGanNhatLuc", Format(LastSentUtc))
+                .Add("lienHeTen", LastContactName)
+                .Add("lienHeSo", LastContactPhone)
+                .Add("banMoiNhatLanTruoc", LastLatestVersion);
             return root.ToJson();
         }
 
@@ -93,6 +123,13 @@ namespace AIchatREVIT.Device
             state.ShownWarnings = root["baoHanDaHien"].Items.Select(i => i.AsString).Where(s => s != null).Select(s => s!).Take(DeviceLimits.MaxRememberedIds).ToList();
             state.LastSentJson = root["duLieuGuiGanNhat"].AsString;
             state.LastSentUtc = DeviceReply.ParseTime(root["guiGanNhatLuc"]);
+
+            // Chữ không ký: đọc lại qua cùng bộ làm sạch và giới hạn như chữ từ máy chủ (sửa file không đưa được chữ dài hay ký tự lạ lên giao diện).
+            DeviceContactInfo? contact = DeviceContactInfo.Create(root["lienHeTen"].AsString, root["lienHeSo"].AsString);
+            state.LastContactName = contact?.Name;
+            state.LastContactPhone = contact?.Phone;
+            string? latest = root["banMoiNhatLanTruoc"].AsString;
+            state.LastLatestVersion = VersionComparison.IsValidLatest(latest) ? latest : null;
             return state;
         }
 
