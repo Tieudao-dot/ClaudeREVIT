@@ -28,6 +28,9 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Khoảng chữ dành cho phần đầu / cuối của kết quả (số kỹ thuật).</summary>
         private const int ResultReserveChars = 2000;
 
+        /// <summary>Chỗ cho phần khung của một lớp trong kết quả (<c>{"name":…,"lines":[],"arcs":[],"circles":[]}</c>; số kỹ thuật).</summary>
+        private const int LayerOverheadChars = 50;
+
         /// <summary>Độ dài nhỏ nhất của một đoạn (mm) để kể (đoạn ngắn hơn là điểm trùng của đường gấp khúc; số kỹ thuật).</summary>
         private const double MinSegmentMm = 0.05;
 
@@ -80,15 +83,29 @@ namespace AIchatREVIT.Tools.Core
             List<Nc6CadImport> imports = Sorted(context.Backend.GetNc6CadImports());
             JsonValue files = JsonValue.NewArray();
             int layersLeft = ToolLimits.MaxCadLayersListed;
+            int layerCharsLeft = (ToolLimits.MaxResultChars - (2 * ResultReserveChars)) / 2; // tên lớp rất dài cũng không đẩy file ra ngoài
             bool layersCut = false;
             foreach (Nc6CadImport import in imports)
             {
                 JsonValue item = Header(context, import, level);
                 List<string> layers = import.Layers.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+                var shown = new List<string>();
+                foreach (string layer in layers)
+                {
+                    int length = JsonLength(layer) + 1;
+                    if (layersLeft == 0 || length > layerCharsLeft)
+                    {
+                        break;
+                    }
+
+                    shown.Add(layer);
+                    layersLeft--;
+                    layerCharsLeft -= length;
+                }
+
                 item.Add("layer_count", layers.Count);
-                item.Add("layers", JsonValue.ArrayOf(layers.Take(layersLeft)));
-                layersCut |= layers.Count > layersLeft;
-                layersLeft = Math.Max(0, layersLeft - layers.Count);
+                item.Add("layers", JsonValue.ArrayOf(shown));
+                layersCut |= shown.Count < layers.Count;
                 files.Append(item);
             }
 
@@ -99,8 +116,8 @@ namespace AIchatREVIT.Tools.Core
             }
             else if (layersCut)
             {
-                result.Add("note", "Only " + Count(ToolLimits.MaxCadLayersListed) + " layer names are listed in total. Call read_cad_lines with cad (or "
-                    + "cad_id) to see every layer of one file with its number of segments.");
+                result.Add("note", "Only " + Count(ToolLimits.MaxCadLayersListed) + " layer names are listed in total (fewer when names are very "
+                    + "long). Call read_cad_lines with cad (or cad_id) to see the layers of one file with their number of segments.");
             }
 
             return Fit(result, "cad_files");
@@ -112,7 +129,8 @@ namespace AIchatREVIT.Tools.Core
         {
             LevelInfo? level = levelName != null ? context.FindLevel(levelName, "level") : null;
             Nc6CadGeometry geometry = context.Backend.ReadNc6CadGeometry(import.Id, ToolLimits.MaxCadCurvesRead);
-            List<Item> all = Flatten(context, geometry);
+            List<Item> all = Flatten(context, geometry, out int invalid, out bool cut);
+            bool truncated = geometry.Truncated || cut;
             var counts = all.GroupBy(i => i.Layer, StringComparer.OrdinalIgnoreCase)
                 .Select(g => new KeyValuePair<string, int>(g.First().Layer, g.Count()))
                 .OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase)
@@ -137,20 +155,48 @@ namespace AIchatREVIT.Tools.Core
                 .Add("total", chosen.Count)
                 .Add("offset", offset);
 
-            // Nét của trang, gom theo lớp; dừng sớm nếu kết quả sắp quá MaxResultChars.
+            // Chỗ cho cả trang: trừ phần đầu, danh sách số đoạn từng lớp (tối đa nửa chỗ) và tên lớp đã thoát ký tự JSON (bước test N6:
+            // trước đây không tính tên lớp, tên dài hay nhiều lớp làm kết quả quá MaxResultChars và lệnh báo lỗi).
+            int budget = ToolLimits.MaxResultChars - ResultReserveChars - result.ToJson().Length;
+            JsonValue? countJson = null;
+            int countsShown = 0;
+            if (offset == 0)
+            {
+                countJson = JsonValue.NewArray();
+                int countsLength = 0;
+                foreach (KeyValuePair<string, int> count in counts.Take(ToolLimits.MaxCadLayersListed))
+                {
+                    JsonValue entry = JsonValue.NewObject().Add("name", count.Key).Add("segments", count.Value);
+                    int entryLength = entry.ToJson().Length + 1;
+                    if (countsLength + entryLength > budget / 2)
+                    {
+                        break;
+                    }
+
+                    countJson.Append(entry);
+                    countsLength += entryLength;
+                    countsShown++;
+                }
+
+                budget -= countsLength + LayerOverheadChars;
+            }
+
+            // Nét của trang, gom theo lớp; dừng sớm nếu kết quả sắp quá MaxResultChars (luôn trả ít nhất một nét để trang sau đi tiếp).
             var groups = new List<KeyValuePair<string, LayerJson>>();
             int length = 0;
             int returned = 0;
             foreach (Item item in chosen.Skip(offset).Take(limit))
             {
-                length += item.Json.ToJson().Length + 1;
-                if (length > ToolLimits.MaxResultChars - ResultReserveChars - (offset == 0 ? CountsLength(counts) : 0))
+                bool newGroup = groups.Count == 0 || !string.Equals(groups[groups.Count - 1].Key, item.Layer, StringComparison.OrdinalIgnoreCase);
+                int cost = item.Json.ToJson().Length + 1 + (newGroup ? JsonLength(item.Layer) + LayerOverheadChars : 0);
+                if (returned > 0 && length + cost > budget)
                 {
                     break;
                 }
 
+                length += cost;
                 LayerJson layer;
-                if (groups.Count == 0 || !string.Equals(groups[groups.Count - 1].Key, item.Layer, StringComparison.OrdinalIgnoreCase))
+                if (newGroup)
                 {
                     layer = new LayerJson(item.Layer);
                     groups.Add(new KeyValuePair<string, LayerJson>(item.Layer, layer));
@@ -171,14 +217,8 @@ namespace AIchatREVIT.Tools.Core
             }
 
             result.Add("returned", returned).Add("layers", layersJson);
-            if (offset == 0)
+            if (countJson != null)
             {
-                JsonValue countJson = JsonValue.NewArray();
-                foreach (KeyValuePair<string, int> count in counts.Take(ToolLimits.MaxCadLayersListed))
-                {
-                    countJson.Append(JsonValue.NewObject().Add("name", count.Key).Add("segments", count.Value));
-                }
-
                 result.Add("layer_counts", countJson);
             }
 
@@ -209,7 +249,17 @@ namespace AIchatREVIT.Tools.Core
                 notes.Add(Count(approximated) + " segments approximate polylines or curves (splines, ellipses).");
             }
 
-            if (geometry.Truncated)
+            if (countJson != null && countsShown < counts.Count)
+            {
+                notes.Add("layer_counts shows " + Count(countsShown) + " of " + Count(counts.Count) + " layers; use layers to read the others.");
+            }
+
+            if (invalid > 0)
+            {
+                notes.Add(Count(invalid) + " curves with broken geometry (missing points, invalid or out-of-range coordinates) were skipped.");
+            }
+
+            if (truncated)
             {
                 notes.Add("The file has more than " + Count(ToolLimits.MaxCadCurvesRead) + " curves; only the first " + Count(ToolLimits.MaxCadCurvesRead)
                     + " were read. Ask the user to link a smaller drawing or only the needed layers.");
@@ -285,56 +335,107 @@ namespace AIchatREVIT.Tools.Core
 
         // ---------------- Đổi nét ra toạ độ dự án (hàm thuần) ----------------
 
-        /// <summary>Mọi nét của file, toạ độ dự án (mm), sắp theo lớp rồi theo thứ tự trong file.</summary>
-        private static List<Item> Flatten(ToolContext context, Nc6CadGeometry geometry)
+        /// <summary>
+        /// Mọi nét của file, toạ độ dự án (mm), sắp theo lớp rồi theo thứ tự trong file. Tối đa <see cref="ToolLimits.MaxCadCurvesRead"/>
+        /// đoạn (một polyline rất dài cũng tính từng đoạn; quá thì <paramref name="cut"/>); nét hỏng (thiếu điểm, toạ độ NaN, vô cực
+        /// hay quá lớn) bỏ qua và đếm ở <paramref name="invalid"/> (bước test N6: trước đây làm lệnh lỗi).
+        /// </summary>
+        private static List<Item> Flatten(ToolContext context, Nc6CadGeometry geometry, out int invalid, out bool cut)
         {
             var items = new List<Item>();
             int order = 0;
+            invalid = 0;
+            cut = false;
             foreach (Nc6CadPart part in geometry.Parts)
             {
                 foreach (Nc6CadCurve curve in part.Curves)
                 {
-                    foreach (Item item in ToItems(context, part.Transform, curve))
+                    List<Item>? made = ToItems(context, part.Transform, curve);
+                    if (made == null)
                     {
+                        invalid++;
+                        continue;
+                    }
+
+                    foreach (Item item in made)
+                    {
+                        if (items.Count >= ToolLimits.MaxCadCurvesRead)
+                        {
+                            cut = true;
+                            break;
+                        }
+
                         item.Order = order++;
                         items.Add(item);
                     }
+
+                    if (cut)
+                    {
+                        break;
+                    }
+                }
+
+                if (cut)
+                {
+                    break;
                 }
             }
 
             return items.OrderBy(i => i.Layer, StringComparer.OrdinalIgnoreCase).ThenBy(i => i.Order).ToList();
         }
 
-        private static IEnumerable<Item> ToItems(ToolContext context, Nc6Transform transform, Nc6CadCurve curve)
+        /// <summary>Các đoạn của một nét; null nếu nét hỏng (thiếu điểm, toạ độ không hữu hạn sau khi đổi ra mm).</summary>
+        private static List<Item>? ToItems(ToolContext context, Nc6Transform transform, Nc6CadCurve curve)
         {
             List<double[]> points = curve.Points.Select(p => Mm(context, transform.Apply(p))).ToList();
+            if (points.Any(p => !Finite(p[0]) || !Finite(p[1])))
+            {
+                return null;
+            }
+
+            var items = new List<Item>();
             switch (curve.Kind)
             {
                 case Nc6CurveKind.Circle when points.Count >= 1:
-                    yield return new Item(curve.Layer, ItemKind.Circle, new[] { points[0][0], points[0][1], Round(context.Mm(curve.Radius * transform.PlanScale)) }, false);
+                    double radius = Round(context.Mm(curve.Radius * transform.PlanScale));
+                    if (!Finite(radius) || radius <= 0)
+                    {
+                        return null;
+                    }
+
+                    items.Add(new Item(curve.Layer, ItemKind.Circle, new[] { points[0][0], points[0][1], radius }, false));
                     break;
                 case Nc6CurveKind.Arc when points.Count >= 3:
-                    yield return new Item(curve.Layer, ItemKind.Arc, new[] { points[0][0], points[0][1], points[1][0], points[1][1], points[2][0], points[2][1] }, false);
+                    items.Add(new Item(curve.Layer, ItemKind.Arc, new[] { points[0][0], points[0][1], points[1][0], points[1][1], points[2][0], points[2][1] }, false));
                     break;
                 case Nc6CurveKind.Line when points.Count >= 2:
                     if (Long(points[0], points[1]))
                     {
-                        yield return Line(curve.Layer, points[0], points[1], false);
+                        items.Add(Line(curve.Layer, points[0], points[1], false));
                     }
 
                     break;
-                case Nc6CurveKind.Polyline:
+                case Nc6CurveKind.Polyline when points.Count >= 2:
                     for (int i = 1; i < points.Count; i++)
                     {
                         if (Long(points[i - 1], points[i]))
                         {
-                            yield return Line(curve.Layer, points[i - 1], points[i], curve.Approximated);
+                            items.Add(Line(curve.Layer, points[i - 1], points[i], curve.Approximated));
                         }
                     }
 
                     break;
+                default:
+                    return null; // thiếu điểm
             }
+
+            return items;
         }
+
+        private static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
+
+        /// <summary>Độ dài chuỗi khi ghi JSON (đã thoát ký tự: ngoặc kép, ký tự điều khiển thành \u00XX…).</summary>
+        private static int JsonLength(string text) => JsonValue.From(text).ToJson().Length;
 
         private static Item Line(string layer, double[] a, double[] b, bool approximated) =>
             new Item(layer, ItemKind.Line, new[] { a[0], a[1], b[0], b[1] }, approximated);
@@ -355,9 +456,6 @@ namespace AIchatREVIT.Tools.Core
             int dot = name.LastIndexOf('.');
             return dot > 0 ? name.Substring(0, dot) : name;
         }
-
-        private static int CountsLength(List<KeyValuePair<string, int>> counts) =>
-            counts.Take(ToolLimits.MaxCadLayersListed).Sum(c => c.Key.Length + 30);
 
         private static string Count(int value) => value.ToString(CultureInfo.InvariantCulture);
 

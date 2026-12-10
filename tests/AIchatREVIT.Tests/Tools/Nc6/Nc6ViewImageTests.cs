@@ -409,6 +409,9 @@ namespace AIchatREVIT.Tests.Tools.Nc6
             string leftover = Path.Combine(tmp, ViewImageTools.CaptureFolderPrefix + "cu");
             Directory.CreateDirectory(leftover);
             File.WriteAllBytes(Path.Combine(leftover, "view - Floor Plan - Level 1.png"), FakeRevit.Nc6Png(10, 10));
+            Directory.SetLastWriteTimeUtc(leftover, DateTime.UtcNow.AddMinutes(-ToolLimits.ViewImageLeftoverMinutes - 1)); // sót từ lần trước
+            string fresh = Path.Combine(tmp, ViewImageTools.CaptureFolderPrefix + "dang-chup"); // lần chụp đang chạy của một Revit khác
+            Directory.CreateDirectory(fresh);
             string other = Path.Combine(tmp, "khac.txt");
             File.WriteAllText(other, "không phải ảnh của N6");
 
@@ -416,7 +419,7 @@ namespace AIchatREVIT.Tests.Tools.Nc6
 
             Assert.False(Directory.Exists(leftover));
             Assert.True(File.Exists(other));
-            Assert.Equal(new[] { other }, _r.TempLeft());
+            Assert.Equal(new[] { fresh, other }.OrderBy(p => p, StringComparer.Ordinal), _r.TempLeft().OrderBy(p => p, StringComparer.Ordinal));
         }
 
         [Fact]

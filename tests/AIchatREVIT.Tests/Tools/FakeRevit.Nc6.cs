@@ -28,6 +28,12 @@ namespace AIchatREVIT.Tests.Tools
         /// <summary>Chụp mà không ghi file nào.</summary>
         public bool Nc6ExportWritesNothing { get; set; }
 
+        /// <summary>
+        /// Gọi sau khi chụp giả đã ghi file, trước khi trả về (bước test N6: tráo thư mục chụp thành lối tắt, cấy lối tắt vào thư
+        /// mục chụp, cho một Revit khác chụp cùng lúc).
+        /// </summary>
+        public Action<string>? Nc6OnExport { get; set; }
+
         /// <summary>Tỉ lệ cao / rộng của ảnh giả.</summary>
         public double Nc6AspectRatio { get; set; } = 0.75;
 
@@ -52,9 +58,13 @@ namespace AIchatREVIT.Tests.Tools
                 return;
             }
 
-            string file = Path.Combine(folder, "view - " + view.Category + " - " + view.Name + ".png");
+            // Revit ghép tên view vào tên file; ký tự không hợp lệ trong tên file thay bằng "_" (bước test N6: tên view có ký tự lạ).
+            string fileName = "view - " + view.Category + " - " + view.Name + ".png";
+            fileName = new string(fileName.Select(c => Array.IndexOf(Path.GetInvalidFileNameChars(), c) >= 0 ? '_' : c).ToArray());
+            string file = Path.Combine(folder, fileName);
             int height = Math.Max(1, (int)Math.Round(pixelSize * Nc6AspectRatio));
             File.WriteAllBytes(file, Nc6ExportBytes ?? Nc6Png(pixelSize, height));
+            Nc6OnExport?.Invoke(folder);
             if (Nc6ExportError != null)
             {
                 throw new ToolException(Nc6ExportError);

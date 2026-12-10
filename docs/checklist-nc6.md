@@ -68,6 +68,18 @@ Thời gian: khoảng 30 phút.
 | 6 | **Insert › Import CAD** cùng file, đặt ở Level 2, gõ `Đọc nét lớp A-DOOR của file CAD ở Level 2` | Claude phân biệt được hai lần đặt (link và import), hỏi hoặc chọn theo mã; kể được các cung cửa. |
 | 7 | Nếu có một bản vẽ CAD lớn (nhiều nghìn nét, không phải bản vẽ của khách): link vào, gõ `Đọc hết nét của file đó` | Claude đọc từng trang (500 nét mỗi lần), không treo Revit. Ghi lại thời gian. |
 
+## Bước 6. Bổ sung của bước test N6 (chỉ kiểm được trên Revit thật)
+
+Bước test N6 (`docs/ban-giao/nc6-test.md`) đã thử các trường hợp dưới đây bằng Revit giả; trên Revit thật cần xem lại:
+
+| # | Làm | Phải thấy |
+| --- | --- | --- |
+| 1 | Đổi tên view Level 1 thành `Mặt bằng "A" & B` (có ngoặc kép, dấu &), gõ `Nhìn view hiện tại`, cho xem lần này | Hộp hỏi ghi đúng tên view. Claude xem được ảnh. Nếu Revit báo lỗi tên file, ghi lại nguyên văn câu báo của Claude. |
+| 2 | Mở **hai** cửa sổ Revit (hai phiên Revit, cùng máy), mỗi bên một dự án thử. Ở cả hai, gõ `Nhìn view hiện tại` gần như cùng lúc, cho xem lần này | Cả hai bên đều nhận ảnh, không bên nào báo "Revit did not produce a picture". Sau đó thư mục `%LocalAppData%\AIchatREVIT\tmp\` không còn thư mục `view-…` nào. |
+| 3 | Gõ `Nhìn view hiện tại`, khi hộp hỏi hiện thì **chờ hơn 4 phút** rồi mới bấm **Cho xem lần này** | Claude đã báo không rõ kết quả (hết giờ chờ) trước khi cậu bấm; ảnh chụp sau đó **không** được gửi, thư mục `tmp\` không còn file ảnh. Gõ lại câu thì hộp hỏi lại hiện. |
+| 4 | Thử chụp một bảng thống kê (schedule) hoặc legend: gõ `Nhìn bảng thống kê cửa` (nếu có) | Claude nhận lỗi rõ ("Revit could not take a picture…" hoặc không có view đó), Revit không hiện hộp lỗi, không treo. |
+| 5 | Link một file DWG có polyline rất dài (vài nghìn đỉnh) hoặc nhiều lớp tên dài (hơn 60 ký tự), gõ `Đọc nét của file CAD đó` | Claude đọc từng trang, không có câu "The result is too large". |
+
 ## Kết quả cần báo lại luồng chính
 
 - Hộp hỏi có đúng kiểu Revit, nút mặc định có đúng là **Không**, lời văn có dễ hiểu không (bảng "Lời văn chờ duyệt" trong

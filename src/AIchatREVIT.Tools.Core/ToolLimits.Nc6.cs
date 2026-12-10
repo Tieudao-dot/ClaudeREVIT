@@ -42,5 +42,11 @@ namespace AIchatREVIT.Tools.Core
         /// Revit và thời gian đọc trong mức chịu được.
         /// </summary>
         public const int MaxCadCurvesRead = 100000;
+
+        /// <summary>
+        /// Thư mục chụp ảnh sót lại (Revit sập giữa lúc chụp) chỉ bị dọn khi cũ hơn chừng này phút (số kỹ thuật, bước test N6; khách
+        /// không thấy): hai Revit trên cùng máy dùng chung thư mục tạm, thư mục mới hơn có thể là lần chụp đang chạy của Revit kia.
+        /// </summary>
+        public const int ViewImageLeftoverMinutes = 10;
     }
 }

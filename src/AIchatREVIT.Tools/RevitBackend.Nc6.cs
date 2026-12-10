@@ -27,20 +27,20 @@ namespace AIchatREVIT.Tools
                 throw new ToolException("No view has the id " + viewId + ". Call list_views to see the views.");
             }
 
-            var options = new ImageExportOptions
-            {
-                ExportRange = ExportRange.SetOfViews,
-                ZoomType = ZoomFitType.FitToPage,
-                PixelSize = pixelSize,
-                FitDirection = Nc6FitDirection(view),
-                HLRandWFViewsFileType = ImageFileType.PNG,
-                ShadowViewsFileType = ImageFileType.PNG,
-                FilePath = Path.Combine(folder, "view"),
-            };
-            options.SetViewsAndSheets(new List<ElementId> { view.Id });
-
             try
             {
+                // Dựng tuỳ chọn cũng trong try (bước test N6): đặt PixelSize, FilePath, danh sách view có thể ném lỗi của Revit.
+                var options = new ImageExportOptions
+                {
+                    ExportRange = ExportRange.SetOfViews,
+                    ZoomType = ZoomFitType.FitToPage,
+                    PixelSize = pixelSize,
+                    FitDirection = Nc6FitDirection(view),
+                    HLRandWFViewsFileType = ImageFileType.PNG,
+                    ShadowViewsFileType = ImageFileType.PNG,
+                    FilePath = Path.Combine(folder, "view"),
+                };
+                options.SetViewsAndSheets(new List<ElementId> { view.Id });
                 doc.ExportImage(options);
             }
             catch (Autodesk.Revit.Exceptions.ApplicationException ex)
@@ -184,7 +184,7 @@ namespace AIchatREVIT.Tools
             }
 
             curves.Add(curve);
-            total++;
+            total += curve.Kind == Nc6CurveKind.Polyline ? Math.Max(1, curve.Points.Count - 1) : 1; // polyline tính từng đoạn (bước test N6)
             return false;
         }
 

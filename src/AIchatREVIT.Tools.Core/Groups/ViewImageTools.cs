@@ -167,13 +167,27 @@ namespace AIchatREVIT.Tools.Core
         public static ToolImage Capture(ToolContext context, string tempRoot, Nc3ViewInfo view, int size)
         {
             Directory.CreateDirectory(tempRoot);
-            DeleteLeftovers(tempRoot);
+            if (!IsLink(tempRoot))
+            {
+                // Chính thư mục tmp\ là lối tắt: không dọn gì ở đích của nó (bước test N6), chỉ dùng và xoá thư mục chụp của mình.
+                DeleteLeftovers(tempRoot);
+            }
+
             string folder = Path.Combine(tempRoot, CaptureFolderPrefix + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(folder);
             try
             {
                 context.Backend.ExportNc6ViewImage(view.Id, size, folder);
-                string? file = Directory.GetFiles(folder, "*.png", SearchOption.AllDirectories)
+                if (IsLink(folder))
+                {
+                    // Thư mục chụp bị tráo thành lối tắt giữa lúc tạo và lúc đọc (bước test N6): không đọc gì ở đích của nó.
+                    throw new ToolException("The temporary folder for the picture of view \"" + view.Name + "\" was replaced while Revit was "
+                        + "saving it, so the picture was not sent. Try again once; if it happens again, work from model data.");
+                }
+
+                // Revit ghi file ngay trong thư mục chụp: không tìm trong thư mục con, bỏ qua file là lối tắt (bước test N6).
+                string? file = Directory.GetFiles(folder, "*.png", SearchOption.TopDirectoryOnly)
+                    .Where(f => !IsLink(f))
                     .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
                     .FirstOrDefault();
                 if (file == null)
@@ -225,13 +239,23 @@ namespace AIchatREVIT.Tools.Core
 
         private static string Kb(long bytes) => Math.Max(1, (bytes + 512) / 1024).ToString(CultureInfo.InvariantCulture);
 
-        /// <summary>Xoá thư mục con còn sót của các lần chụp trước (Revit sập, file bị khoá lúc xoá).</summary>
+        /// <summary>
+        /// Xoá thư mục con còn sót của các lần chụp trước (Revit sập, file bị khoá lúc xoá). Chỉ xoá thư mục cũ hơn
+        /// <see cref="ToolLimits.ViewImageLeftoverMinutes"/> phút: hai Revit trên cùng máy dùng chung <c>tmp\</c>, thư mục vừa tạo
+        /// có thể là lần chụp đang chạy của Revit kia (bước test N6).
+        /// </summary>
         private static void DeleteLeftovers(string tempRoot)
         {
             try
             {
+                DateTime before = DateTime.UtcNow.AddMinutes(-ToolLimits.ViewImageLeftoverMinutes);
                 foreach (string old in Directory.GetDirectories(tempRoot, CaptureFolderPrefix + "*"))
                 {
+                    if (Directory.GetLastWriteTimeUtc(old) > before)
+                    {
+                        continue;
+                    }
+
                     DeleteFolder(old);
                 }
             }
@@ -293,6 +317,17 @@ namespace AIchatREVIT.Tools.Core
             }
         }
 
-        private static bool IsLink(string path) => (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+        /// <summary>Đường dẫn là lối tắt (junction, symlink; cả lối tắt hỏng). Không có hay không đọc được thì false.</summary>
+        public static bool IsLink(string path)
+        {
+            try
+            {
+                return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+            {
+                return false;
+            }
+        }
     }
 }
