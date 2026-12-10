@@ -32,8 +32,8 @@ src/AIchatREVIT.Chat.Core/  view model, markdown, file theme duy nhất, chữ g
 src/AIchatREVIT.Agent/      chạy claude.exe, đọc luồng JSON, quản lý phiên, lớp trung gian IChatBackend (netstandard2.0)
 src/AIchatREVIT.Json/       đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0, không thư viện ngoài)
 src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0, dùng chung ba nền)
-src/AIchatREVIT.Tools.Core/ lõi 16 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính (netstandard2.0, không Revit)
-src/AIchatREVIT.Tools/      phần gọi Revit API của 16 lệnh (build theo đời Revit)
+src/AIchatREVIT.Tools.Core/ lõi 33 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/ (netstandard2.0, không Revit)
+src/AIchatREVIT.Tools/      phần gọi Revit API của 33 lệnh (build theo đời Revit)
 src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
 src/AIchatREVIT.Device/     quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0, quản lý thiết bị mức 1)
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
@@ -46,7 +46,7 @@ tests/                      kiểm thử phần không phụ thuộc Revit (AIch
 server/apps-script/          máy chủ quản lý thiết bị (Google Apps Script): src/ dán vào Apps Script, test/ chạy bằng Node
 docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
 src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin)
-tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6)
+tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6; gộp G1, G2 của đợt nâng cấp)
 tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch bản, tình huống lỗi, Skill vẽ qua đường thật
 tests/AIchatREVIT.UiSnapshot/ vẽ ảnh PNG giao diện khung chat ngoài Revit (bước ảnh giao diện, chỉ CI chạy)
 src/AIchatREVIT.Chat.Core/History/ lịch sử trò chuyện theo từng file dự án (đợt nâng cấp N7, gộp G3)
@@ -871,6 +871,47 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `ChatHistoryRecord.IsSessionId` cùng gọi; `ClaudeSessionIdTests` báo lỗi nếu có luật thứ hai). Sự kiện đóng file của Revit
   chỉ `HistoryHost` và `PromptHost` nghe, khớp `DocumentClosing` / `DocumentClosed` bằng `DocumentId` qua
   `Chat.Core/History/DocumentCloseTracker.cs`, chỉ coi là đóng khi `Status` là `Succeeded` (`DocumentCloseTrackerTests`).
+- Chỗ cắm cho đợt nâng cấp (N0, 09/12/2026, chi tiết `docs/nang-cap/cho-cam.md` và `docs/ban-giao/nc0.md`): lệnh đăng ký
+  theo nhóm (`IToolGroup`) ở `src/AIchatREVIT.Tools.Core/ToolGroups.cs`, mỗi đợt thêm dòng dưới chỗ giữ `// nc<N>:` của
+  mình; nhóm 16 lệnh cũ ở `Groups/CoreTools.cs`; `ToolNames.All`, `DisplayNames` tính từ nhóm. `ToolLimits`, `ToolDefaults`,
+  `IRevitBackend`, `IRevitWriter`, `RevitBackend`, `RevitWriter`, `RevitCompat`, `FakeRevit`, `WriteToolSamples`,
+  `SchemaSamples` là `partial`: đợt N viết ở file `X.Nc<N>.cs`; test tĩnh nhận `X*.cs` nhưng file phụ chỉ được khai đúng
+  lớp đó, `#if` chỉ ở `RevitCompat*.cs`, không có `RevitTransactions.Nc<N>.cs`. Mẫu test gom bằng reflection
+  (`[WriteToolSampleSet]`, `[SchemaSampleSet]`). `WriteIntent.Scope` (`Normal` / `StairsEdit`; `RunStairsScope` còn báo
+  "chưa hỗ trợ" tới N2). `list_types` thêm `kind` dầm, mái, cầu thang, khung tên, ba loại khung nhìn, kích thước, tag.
+  `tools/list` của 16 lệnh cũ so từng ký tự với `tests/AIchatREVIT.Tests/Tools/Data/tools-list-truoc-nc0.txt`.
+- Đợt nâng cấp 1, lượt 1 (N1, N2, N3, gộp G1 09/12/2026, chi tiết `docs/ban-giao/nc1.md`, `nc2.md`, `nc3.md`,
+  `nc-gop-1.md`): 28 lệnh Revit (7 đọc, 21 ghi) + 2 lệnh skill. N1 `rotate_elements`, `mirror_elements`, `create_openings`,
+  `create_rooms`, `list_rooms`; N2 `create_beams`, `create_roof`, `create_stairs` (bước hoàn tác `StairsEdit` điền ở
+  `RevitTransactions.RunStairsScope`); N3 `list_views`, `create_views`, `create_sheets`, `create_schedule`. Con số khách gặp
+  ở `src/AIchatREVIT.Tools.Core/ToolLimits.Nc1.cs`, `ToolLimits.Nc2.cs`, `ToolLimits.Nc3.cs`; lệnh ở `Groups/`, phần Revit ở
+  `src/AIchatREVIT.Tools/Revit*.Nc<N>.cs`. `tests/AIchatREVIT.Tests/Gop/NcGop1Tests.cs` kiểm thứ tự nhóm, tên lệnh và tên
+  tiếng Việt không trùng giữa các đợt, `tools/list` qua MCP thật (cả lệnh skill) dưới `MaxToolListChars` (80 000; sau G1
+  51 916). `build.ps1` chép thêm `checklist-nc0.md` … `-nc3.md` thành `out/HUONG-DAN-THU-NC<N>.md`.
+- Khép lượt 1 (K1, 09/12/2026, chi tiết `docs/ban-giao/nc-khep-1.md`): lệnh dời, sao chép, xoá, xoay, lật đưa tường / sàn /
+  mái / trần chủ của phần tử gắn chủ (cửa chọn riêng) vào `WriteIntent.ElementIds` qua hàm chung
+  `IRevitBackend.HostObjectsOf` (chỉ kiểm workshared, không cộng vào số phần tử hỏi lại); lệnh mới sửa / xoá phần tử gắn chủ
+  cũng làm vậy. `SafetyBypassTests.EveryDeleteInTheRevitLayer_IsAKnownOne_IncludingWriterPartialFiles` quét mọi chữ `Delete`
+  ở `src/AIchatREVIT.Tools` (kể cả `RevitWriter.Nc<N>.cs`) và `Addin`, mọi lời gọi `Delete(` ở `Tools.Core`, so với danh sách
+  đã biết: thêm chỗ xoá mới thì phải xét rồi thêm vào danh sách kèm lý do.
+- Đợt nâng cấp 1, lượt 2 (N4, N5, N6, gộp G2 09/12/2026, chi tiết `docs/ban-giao/nc4.md`, `nc5.md`, `nc6.md`,
+  `nc-gop-2.md`): 33 lệnh Revit (10 đọc, 23 ghi) + 2 lệnh skill. N4 `create_dimensions`, `tag_elements`; N5 `check_model`
+  (chỉ đọc); N6 `get_view_image`, `read_cad_lines` (chỉ đọc). Con số ở `ToolLimits.Nc4.cs`, `Nc5.cs`, `Nc6.cs`. Ảnh view:
+  luật `ViewImagePolicy` và hộp hỏi `IImageConsent` (`Tools.Core/IImageConsent.cs`, hộp Revit
+  `Addin/RevitImageConsent.cs`), kết quả MCP có khối ảnh (`McpToolResult.Image`), nhật ký không ghi dữ liệu ảnh
+  (`CommandLogFile.WithoutImageData`); ba chỗ xoá file tạm / công tắc của N6 nằm trong danh sách của `SafetyBypassTests`.
+  `tests/AIchatREVIT.Tests/Gop/NcGop2Tests.cs` kiểm chỗ giao nhau của lượt 2 và `tools/list` qua MCP thật (sau G2 60 584 /
+  80 000). `build.ps1` chép thêm `checklist-nc4.md` … `-nc6.md`.
+- Khép lượt 2 (K2, 10/12/2026, chi tiết `docs/ban-giao/nc-khep-2.md`): kết quả lệnh gửi Claude luôn là JSON hợp lệ dưới
+  `ToolLimits.MaxResultChars`: lệnh đọc quá trần báo lỗi để gọi lại trang nhỏ hơn, lệnh ghi quá trần thu gọn bằng
+  `ResultFit` (cắt danh sách dài nhất, khoá `result_cut` ghi đã hiện / tổng); cảnh báo Revit có trần ở `DrawTools.Result`. Lệnh
+  mới vẫn nên tự cắt danh sách của mình (kèm tổng số) như N4. Chữ do Claude đặt đưa vào hộp hỏi trong Revit đi qua
+  `OneLineText.Flatten` (ký tự điều khiển, U+2028 / U+2029, ký tự định dạng thành dấu cách). `JsonValue.AsInt64` nhận số
+  nguyên viết `100.0` / `1e2` (tính từng chữ số, không qua double). Tra view theo id / tên / view đang mở dùng chung
+  `Groups/ViewLookup.cs`. Test ở `tests/AIchatREVIT.Tests/Tools/NcKhep2Tests.cs`.
+- Gộp hai làn (N10, 10/12/2026, chi tiết `docs/ban-giao/nc10.md`): chỗ giao nhau ở `tests/AIchatREVIT.Tests/Gop/NcGop4Tests.cs`.
+  Transaction bên trong `StairsEditScope` tên `ToolNames.InnerTransactionName` (không có tiền tố `AIchatREVIT: `), để câu nhắc
+  Ctrl+Z của khung chat đếm một bước cho một lệnh cầu thang.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

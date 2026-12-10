@@ -56,10 +56,12 @@ namespace AIchatREVIT.Tools.Core
 
         public static ToolSpec ListTypes()
         {
-            string[] kinds = { "wall", "floor", "column", "door", "window", "family" };
+            string[] kinds = KindNames.Select(k => k.Key).ToArray();
             ObjectSchema schema = new ObjectSchema()
                 .Required("kind", new StringSchema(
-                    "What to list: wall, floor, column (architectural and structural), door, window, or family (other loadable families for place_family_instance).",
+                    "What to list: wall, floor, column (architectural and structural), door, window, or family (other loadable families for place_family_instance)."
+                    + " Also: beam (structural framing types), roof, stairs, title_block, floor_plan_view, section_view and view_3d (view types),"
+                    + " dimension (linear dimension styles), tag (door, window, room, wall, column and beam tags).",
                     allowed: kinds))
                 .Optional("name_contains", new StringSchema("Only types whose \"Family: Type\" name contains this text (case-insensitive).", 1, ToolLimits.MaxFilterLength))
                 .Optional("limit", new NumberSchema("Maximum number of types to return.", 1, ToolLimits.MaxListItems, integer: true, defaultValue: ToolLimits.DefaultListItems));
@@ -184,18 +186,40 @@ namespace AIchatREVIT.Tools.Core
             return levels;
         }
 
+        /// <summary>
+        /// Giá trị <c>kind</c> của <c>list_types</c>, đúng thứ tự trong schema. Sáu giá trị đầu có từ giai đoạn 3; đợt nâng cấp N0
+        /// thêm các giá trị sau (mục 3.5 của <c>docs/nang-cap/ke-hoach.md</c>) để các đợt N2, N3, N4 không phải sửa file này.
+        /// </summary>
+        public static readonly IReadOnlyList<KeyValuePair<string, TypeKind>> KindNames = new[]
+        {
+            new KeyValuePair<string, TypeKind>("wall", TypeKind.Wall),
+            new KeyValuePair<string, TypeKind>("floor", TypeKind.Floor),
+            new KeyValuePair<string, TypeKind>("column", TypeKind.Column),
+            new KeyValuePair<string, TypeKind>("door", TypeKind.Door),
+            new KeyValuePair<string, TypeKind>("window", TypeKind.Window),
+            new KeyValuePair<string, TypeKind>("family", TypeKind.Family),
+            new KeyValuePair<string, TypeKind>("beam", TypeKind.Beam),
+            new KeyValuePair<string, TypeKind>("roof", TypeKind.Roof),
+            new KeyValuePair<string, TypeKind>("stairs", TypeKind.Stairs),
+            new KeyValuePair<string, TypeKind>("title_block", TypeKind.TitleBlock),
+            new KeyValuePair<string, TypeKind>("floor_plan_view", TypeKind.FloorPlanView),
+            new KeyValuePair<string, TypeKind>("section_view", TypeKind.SectionView),
+            new KeyValuePair<string, TypeKind>("view_3d", TypeKind.View3D),
+            new KeyValuePair<string, TypeKind>("dimension", TypeKind.Dimension),
+            new KeyValuePair<string, TypeKind>("tag", TypeKind.Tag),
+        };
+
         public static TypeKind ParseKind(string kind)
         {
-            switch (kind)
+            foreach (KeyValuePair<string, TypeKind> pair in KindNames)
             {
-                case "wall": return TypeKind.Wall;
-                case "floor": return TypeKind.Floor;
-                case "column": return TypeKind.Column;
-                case "door": return TypeKind.Door;
-                case "window": return TypeKind.Window;
-                case "family": return TypeKind.Family;
-                default: throw new ToolException("Unknown kind \"" + kind + "\".");
+                if (string.Equals(pair.Key, kind, StringComparison.Ordinal))
+                {
+                    return pair.Value;
+                }
             }
+
+            throw new ToolException("Unknown kind \"" + kind + "\".");
         }
 
         public static string PlacementName(PlacementKind placement)

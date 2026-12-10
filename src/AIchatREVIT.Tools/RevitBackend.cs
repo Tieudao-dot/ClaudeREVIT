@@ -10,8 +10,15 @@ namespace AIchatREVIT.Tools
     /// <summary>
     /// <see cref="IRevitBackend"/> thật trên một tài liệu Revit. Add-in tạo mới mỗi lần Revit gọi ExternalEvent (trên luồng
     /// chính), với tài liệu đang mở và cách đọc phần tử đang chọn (Selection thuộc RevitAPIUI nên add-in truyền vào).
+    /// <para>
+    /// Đợt nâng cấp N0: lớp chia nhiều file (<c>partial</c>). File này giữ phần có từ trước (kể cả đọc mọi <see cref="TypeKind"/>
+    /// cho <c>list_types</c> và <see cref="RunWrite{T}"/>); đợt nâng cấp N&lt;N&gt; cài phần đọc mới của mình ở
+    /// <c>RevitBackend.Nc&lt;N&gt;.cs</c>. Quy tắc giữ nguyên cho mọi file: chỉ gọi trên luồng chính, không mở Transaction (chỉ
+    /// <see cref="RevitTransactions"/>), không gọi <c>UnitUtils</c> (chỉ <see cref="RevitUnitConverter"/>), khác biệt giữa các
+    /// đời gọi qua <see cref="RevitCompat"/>.
+    /// </para>
     /// </summary>
-    public sealed class RevitBackend : IRevitBackend
+    public sealed partial class RevitBackend : IRevitBackend
     {
         private readonly Document? _document;
         private readonly Func<ICollection<ElementId>>? _selection;
@@ -109,6 +116,30 @@ namespace AIchatREVIT.Tools
                             Thickness = t.GetCompoundStructure()?.GetWidth(),
                         })
                         .ToList();
+                case TypeKind.Beam:
+                    return SymbolsOf(doc, kind, BuiltInCategory.OST_StructuralFraming);
+                case TypeKind.TitleBlock:
+                    return SymbolsOf(doc, kind, BuiltInCategory.OST_TitleBlocks);
+                case TypeKind.Roof:
+                    return TypesOfClass(doc, kind, typeof(RoofType), "Roofs");
+                case TypeKind.Stairs:
+                    return TypesOfClass(doc, kind, typeof(Autodesk.Revit.DB.Architecture.StairsType), "Stairs");
+                case TypeKind.FloorPlanView:
+                    return ViewTypes(doc, kind, ViewFamily.FloorPlan);
+                case TypeKind.SectionView:
+                    return ViewTypes(doc, kind, ViewFamily.Section);
+                case TypeKind.View3D:
+                    return ViewTypes(doc, kind, ViewFamily.ThreeDimensional);
+                case TypeKind.Dimension:
+                    return new FilteredElementCollector(doc).OfClass(typeof(DimensionType)).Cast<DimensionType>()
+                        .Where(t => t.StyleType == DimensionStyleType.Linear)
+                        .Select(t => Simple(t, kind, "Dimensions"))
+                        .ToList();
+                case TypeKind.Tag:
+                    return new FilteredElementCollector(doc).WherePasses(new ElementMulticategoryFilter(TagCategories)).WhereElementIsElementType()
+                        .OfType<ElementType>()
+                        .Select(t => Simple(t, kind, "Tags"))
+                        .ToList();
                 default:
                     return new FilteredElementCollector(doc).OfClass(typeof(FamilySymbol)).Cast<FamilySymbol>()
                         .Where(s => KindOf(s) == kind)
@@ -132,8 +163,26 @@ namespace AIchatREVIT.Tools
                 case TypeKind.Floor:
                     group = ElementTypeGroup.FloorType;
                     break;
+                case TypeKind.Roof:
+                    group = ElementTypeGroup.RoofType;
+                    break;
+                case TypeKind.Stairs:
+                    group = ElementTypeGroup.StairsType;
+                    break;
+                case TypeKind.FloorPlanView:
+                    group = ElementTypeGroup.ViewTypeFloorPlan;
+                    break;
+                case TypeKind.SectionView:
+                    group = ElementTypeGroup.ViewTypeSection;
+                    break;
+                case TypeKind.View3D:
+                    group = ElementTypeGroup.ViewType3D;
+                    break;
+                case TypeKind.Dimension:
+                    group = ElementTypeGroup.LinearDimensionType;
+                    break;
                 default:
-                    return null;
+                    return null; // dầm, khung tên, tag, family: Revit không có "loại mặc định" chung cho các nhóm này
             }
 
             ElementId id = Doc.GetDefaultElementTypeId(group);
@@ -243,11 +292,36 @@ namespace AIchatREVIT.Tools
             return problems.Count == 0 ? null : ToolErrors.ElementsNotEditable(problems, problems.Count);
         }
 
-        public WriteOutcome<T> RunWrite<T>(string toolName, Func<IRevitWriter, T> work)
+        public IReadOnlyList<long> HostObjectsOf(IReadOnlyList<long> ids)
+        {
+            Document doc = Doc;
+            var given = new HashSet<long>(ids);
+            var hosts = new List<long>();
+            foreach (long id in ids)
+            {
+                Element? element = doc.GetElement(RevitCompat.ToId(id));
+                Element? host = element is FamilyInstance instance ? instance.Host : element is Opening opening ? opening.Host : null;
+
+                // Chỉ tường, sàn, mái, trần: FamilyInstance.Host của phần tử đặt theo tầng là chính tầng đó, không bị sửa khi dời,
+                // xoay hay xoá phần tử.
+                if (host is HostObject)
+                {
+                    long hostId = RevitCompat.IdValue(host.Id);
+                    if (!given.Contains(hostId) && !hosts.Contains(hostId))
+                    {
+                        hosts.Add(hostId);
+                    }
+                }
+            }
+
+            return hosts;
+        }
+
+        public WriteOutcome<T> RunWrite<T>(string toolName, WriteScope scope, Func<IRevitWriter, T> work)
         {
             Document doc = Doc;
             var writer = new RevitWriter(doc);
-            return RevitTransactions.Run(doc, toolName, () => work(writer));
+            return RevitTransactions.Run(doc, toolName, scope, () => work(writer));
         }
 
         internal static Element FindElement(Document doc, long elementId)
@@ -335,6 +409,39 @@ namespace AIchatREVIT.Tools
             int dash = typeId.LastIndexOf('-');
             return dash > 0 ? typeId.Substring(0, dash) : typeId;
         }
+
+        /// <summary>Nhóm tag <c>list_types kind=tag</c> liệt kê (đợt nâng cấp N0, cho đợt N4).</summary>
+        private static readonly ICollection<BuiltInCategory> TagCategories = new[]
+        {
+            BuiltInCategory.OST_DoorTags,
+            BuiltInCategory.OST_WindowTags,
+            BuiltInCategory.OST_RoomTags,
+            BuiltInCategory.OST_WallTags,
+            BuiltInCategory.OST_ColumnTags,
+            BuiltInCategory.OST_StructuralColumnTags,
+            BuiltInCategory.OST_StructuralFramingTags,
+        };
+
+        /// <summary>Loại family (FamilySymbol) của đúng một nhóm Revit (dầm, khung tên).</summary>
+        private static IReadOnlyList<TypeInfo> SymbolsOf(Document doc, TypeKind kind, BuiltInCategory category) =>
+            new FilteredElementCollector(doc).OfCategory(category).WhereElementIsElementType().OfType<FamilySymbol>()
+                .Select(s => new TypeInfo(RevitCompat.IdValue(s.Id), kind, s.FamilyName, s.Name, s.Category?.Name ?? string.Empty)
+                {
+                    Placement = PlacementOf(s),
+                })
+                .ToList();
+
+        private static IReadOnlyList<TypeInfo> TypesOfClass(Document doc, TypeKind kind, Type typeClass, string fallbackCategory) =>
+            new FilteredElementCollector(doc).OfClass(typeClass).OfType<ElementType>().Select(t => Simple(t, kind, fallbackCategory)).ToList();
+
+        private static IReadOnlyList<TypeInfo> ViewTypes(Document doc, TypeKind kind, ViewFamily family) =>
+            new FilteredElementCollector(doc).OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>()
+                .Where(t => t.ViewFamily == family)
+                .Select(t => Simple(t, kind, "Views"))
+                .ToList();
+
+        private static TypeInfo Simple(ElementType type, TypeKind kind, string fallbackCategory) =>
+            new TypeInfo(RevitCompat.IdValue(type.Id), kind, type.FamilyName, type.Name, type.Category?.Name ?? fallbackCategory);
 
         private static int Count(Document doc, BuiltInCategory category) =>
             new FilteredElementCollector(doc).OfCategory(category).WhereElementIsNotElementType().GetElementCount();

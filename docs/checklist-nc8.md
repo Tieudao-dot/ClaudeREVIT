@@ -64,6 +64,9 @@ Thấy gì khác "Phải thấy" thì chụp màn hình khung chat và gửi lu�
    thang thẳng từ Level 1 lên Level 2.", chờ xong, bấm **Làm lại câu trước**. **Phải thấy:** nhắc "… 1 bước … Ctrl+Z 1
    lần"; bấm Ctrl+Z một lần thì cầu thang mất hết. Nếu nhắc 2 bước trở lên hoặc Ctrl+Z một lần chưa mất hết thì chụp màn
    hình và cửa sổ Undo của Revit gửi luồng chính (cầu thang ghi bằng chế độ sửa cầu thang, chưa thử trên Revit thật).
+   *(Bước gộp N10: Transaction bên trong chế độ sửa cầu thang nay mang tên `AIchatREVIT (bên trong) create_stairs`, không
+   có tiền tố `AIchatREVIT: `, nên câu nhắc chỉ đếm bước "AIchatREVIT: create_stairs" của chế độ sửa. Cửa sổ Undo của Revit
+   phải chỉ có một dòng "AIchatREVIT: create_stairs"; thấy dòng "AIchatREVIT (bên trong) …" thì cũng chụp gửi luồng chính.)*
 
 ## 3. Dán bảng từ Excel
 

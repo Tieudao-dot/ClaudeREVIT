@@ -17,8 +17,13 @@ namespace AIchatREVIT.Tools
     /// RevitAPI.xml của gói Nice3point khi build bốn đời, 09/12/2026); gọi qua các hàm dưới đây.</item>
     /// </list>
     /// Đời mới đổi API thì sửa ở đây, không rải <c>#if</c> khắp mã.
+    /// <para>
+    /// Đợt nâng cấp N0: lớp chia nhiều file (<c>partial</c>). "Một nơi" vẫn là lớp này: khác biệt giữa các đời mà đợt nâng cấp
+    /// N&lt;N&gt; gặp ghi ở <c>RevitCompat.Nc&lt;N&gt;.cs</c> (cùng lớp). <c>#if</c> theo đời Revit chỉ được có trong các file
+    /// <c>RevitCompat*.cs</c> (test tĩnh <c>StaticRulesTests</c> kiểm).
+    /// </para>
     /// </summary>
-    internal static class RevitCompat
+    internal static partial class RevitCompat
     {
         public static ElementId ToId(long value) => new ElementId(value);
 

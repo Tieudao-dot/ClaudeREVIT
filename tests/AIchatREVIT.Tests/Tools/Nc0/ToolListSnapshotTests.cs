@@ -1,0 +1,136 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using AIchatREVIT.Json;
+using AIchatREVIT.Tools.Core;
+using Xunit;
+
+namespace AIchatREVIT.Tests.Tools.Nc0
+{
+    /// <summary>
+    /// Đợt nâng cấp N0 không đổi hành vi lệnh nào: danh sách lệnh gửi Claude (<c>tools/list</c>: tên, thứ tự, tên tiếng Việt, mô
+    /// tả, schema, cờ) giống từng ký tự ảnh chụp lấy trước N0 (<c>Data/tools-list-truoc-nc0.txt</c>, mỗi dòng một lệnh), trừ
+    /// <c>list_types</c> có thêm giá trị <c>kind</c> và câu mô tả các giá trị đó. Các đợt N1–N10 thêm lệnh vào cuối danh sách:
+    /// 16 lệnh có từ trước vẫn phải giống ảnh chụp.
+    /// </summary>
+    public sealed class ToolListSnapshotTests
+    {
+        /// <summary>
+        /// Trần độ dài <c>tools/list</c> (số 45 ở mục 6 của <c>docs/nang-cap/ke-hoach.md</c>; số trong test, khách không thấy): danh
+        /// sách lệnh gửi Claude mỗi lượt, thêm lệnh thì tốn thêm hạn mức. Đợt nào làm vượt thì rút gọn mô tả, không nâng số này.
+        /// </summary>
+        public const int MaxToolListChars = 80000;
+
+        private static readonly string[] OldKinds = { "wall", "floor", "column", "door", "window", "family" };
+
+        private static readonly string[] NewKinds =
+        {
+            "beam", "roof", "stairs", "title_block", "floor_plan_view", "section_view", "view_3d", "dimension", "tag",
+        };
+
+        [Fact]
+        public void ToolsList_IsTheSameAsBeforeNc0_ExceptTheNewListTypesKinds()
+        {
+            string[] before = Snapshot();
+            Assert.Equal(16, before.Length);
+            List<string> now = ToolCatalog.CreateAll().Select(t => t.ToDefinition().ToJson().ToJson()).ToList();
+            Assert.True(now.Count >= before.Length);
+
+            for (int i = 0; i < before.Length; i++)
+            {
+                string name = JsonParser.Parse(before[i])["name"].AsString!;
+                if (name == ToolNames.ListTypes)
+                {
+                    Assert.Equal(SameNumberText(ExpectedListTypesNow(before[i])), SameNumberText(now[i]));
+                }
+                else
+                {
+                    Assert.Equal(SameNumberText(before[i]), SameNumberText(now[i]));
+                }
+            }
+        }
+
+        [Fact]
+        public void ListTypes_KindEnum_IsTheOldSixThenTheNewKinds_AndTheOldDescriptionIsKept()
+        {
+            JsonValue old = JsonParser.Parse(Snapshot().Single(l => JsonParser.Parse(l)["name"].AsString == ToolNames.ListTypes));
+            JsonValue now = ToolCatalog.CreateAll().Single(t => t.Name == ToolNames.ListTypes).ToDefinition().ToJson();
+            JsonValue oldKind = old["inputSchema"]["properties"]["kind"];
+            JsonValue newKind = now["inputSchema"]["properties"]["kind"];
+
+            Assert.Equal(OldKinds, oldKind["enum"].Items.Select(v => v.AsString));
+            Assert.Equal(OldKinds.Concat(NewKinds), newKind["enum"].Items.Select(v => v.AsString));
+            Assert.StartsWith(oldKind["description"].AsString + " ", newKind["description"].AsString);
+            foreach (string kind in NewKinds)
+            {
+                Assert.Contains(kind, newKind["description"].AsString);
+            }
+
+            Assert.Equal(old["description"].AsString, now["description"].AsString);
+        }
+
+        [Fact]
+        public void ToolsList_StaysUnderTheLengthCeiling()
+        {
+            int length = JsonValue.NewArray().Also(a =>
+            {
+                foreach (ToolSpec tool in ToolCatalog.CreateAll())
+                {
+                    a.Append(tool.ToDefinition().ToJson());
+                }
+            }).ToJson().Length;
+            Assert.True(length < MaxToolListChars, "tools/list dài " + length + " ký tự, trần " + MaxToolListChars + ": rút gọn mô tả lệnh");
+        }
+
+        private static string ExpectedListTypesNow(string before)
+        {
+            JsonValue oldKind = JsonParser.Parse(before)["inputSchema"]["properties"]["kind"];
+            JsonValue newKind = ToolCatalog.CreateAll().Single(t => t.Name == ToolNames.ListTypes).ToDefinition().ToJson()["inputSchema"]["properties"]["kind"];
+            string oldDescription = JsonValue.From(oldKind["description"].AsString).ToJson();
+            string newDescription = JsonValue.From(newKind["description"].AsString).ToJson();
+            string oldEnum = oldKind["enum"].ToJson();
+            string newEnum = newKind["enum"].ToJson();
+            Assert.Equal(1, Occurrences(before, oldDescription));
+            Assert.Equal(1, Occurrences(before, oldEnum));
+            return before.Replace(oldDescription, newDescription).Replace(oldEnum, newEnum);
+        }
+
+        /// <summary>
+        /// Ảnh chụp lấy trên net10.0. Số mũ lớn (vd trần id <c>4.611686018427388E+18</c>) net48 in thêm chữ số
+        /// (<c>4.6116860184273879E+18</c>) cho cùng một giá trị, từ trước N0. Đọc lại các số dạng mũ rồi in bằng nền đang chạy
+        /// để so cùng giá trị; mọi ký tự khác vẫn so nguyên văn.
+        /// </summary>
+        private static string SameNumberText(string json) =>
+            Regex.Replace(json, @"(?<![\w.])-?\d+(\.\d+)?[eE][+-]?\d+(?![\w.])",
+                m => double.Parse(m.Value, CultureInfo.InvariantCulture).ToString("R", CultureInfo.InvariantCulture));
+
+        private static int Occurrences(string text, string part)
+        {
+            int count = 0;
+            for (int at = text.IndexOf(part, StringComparison.Ordinal); at >= 0; at = text.IndexOf(part, at + part.Length, StringComparison.Ordinal))
+            {
+                count++;
+            }
+
+            return count;
+        }
+
+        private static string[] Snapshot() =>
+            File.ReadAllLines(RepoLayout.PathOf("tests", "AIchatREVIT.Tests", "Tools", "Data", "tools-list-truoc-nc0.txt"), Encoding.UTF8)
+                .Where(l => l.Length > 0)
+                .ToArray();
+    }
+
+    internal static class JsonValueTestExtensions
+    {
+        public static JsonValue Also(this JsonValue value, Action<JsonValue> fill)
+        {
+            fill(value);
+            return value;
+        }
+    }
+}

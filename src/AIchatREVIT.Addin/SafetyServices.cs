@@ -143,7 +143,7 @@ namespace AIchatREVIT.Addin
             FirstRunState firstRun = FirstRun;
             SafetyPolicyGate gate = Gate;
             backend = DeviceHost.Guard(backend);
-            return new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, gate.BeginTurn);
+            return RevitImageConsent.CountImageTurns(new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, gate.BeginTurn)); // N6: số ảnh mỗi lượt
         }
 
         /// <summary>MCP server thôi nhận kết nối (cổng nghe hỏng, dựng lại không được): báo ở đầu mọi lượt.</summary>

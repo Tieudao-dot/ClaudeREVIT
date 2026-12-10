@@ -9,50 +9,46 @@ using Xunit;
 namespace AIchatREVIT.Tests.Tools
 {
     /// <summary>
-    /// Schema của 16 lệnh: JSON hợp lệ, khớp bộ kiểm (cùng một nguồn), và bộ kiểm bắt được mọi kiểu tham số sai: thiếu, sai
+    /// Schema của mọi lệnh (16 lệnh có từ trước và lệnh của các đợt nâng cấp): JSON hợp lệ, khớp bộ kiểm (cùng một nguồn), và bộ kiểm bắt được mọi kiểu tham số sai: thiếu, sai
     /// kiểu, ngoài khoảng, danh sách rỗng / quá dài, khoá lạ. Phần "sai" sinh tự động từ chính schema nên thêm tham số mới
     /// là được kiểm luôn.
     /// </summary>
     public class SchemaTests
     {
-        /// <summary>Một bộ tham số hợp lệ cho mỗi lệnh (đủ mọi khoá tuỳ chọn để kiểm được hết).</summary>
-        public static readonly Dictionary<string, string> ValidSamples = new Dictionary<string, string>
-        {
-            [ToolNames.GetModelInfo] = "{}",
-            [ToolNames.ListLevels] = "{}",
-            [ToolNames.ListTypes] = "{\"kind\":\"wall\",\"name_contains\":\"Generic\",\"limit\":10}",
-            [ToolNames.GetSelection] = "{\"limit\":5}",
-            [ToolNames.ListElements] = "{\"category\":\"column\",\"level\":\"Level 1\",\"selected_only\":false,\"name_contains\":\"300\",\"limit\":10,\"offset\":0}",
-            [ToolNames.CreateLevel] = "{\"levels\":[{\"elevation_mm\":8000,\"name\":\"Level 3\"}],\"create_plan_views\":true}",
-            [ToolNames.CreateGrids] = "{\"rectangular\":{\"origin\":{\"x_mm\":0,\"y_mm\":0},\"x_spacings_mm\":[6000,6000],\"y_spacings_mm\":[6000],"
-                + "\"first_number\":1,\"first_letter\":\"A\",\"overhang_mm\":1500},"
-                + "\"lines\":[{\"start\":{\"x_mm\":0,\"y_mm\":0},\"end\":{\"x_mm\":0,\"y_mm\":9000},\"name\":\"X1\"}]}",
-            [ToolNames.CreateWalls] = "{\"level\":\"Level 1\",\"wall_type\":\"Basic Wall: Generic - 200mm\",\"height_mm\":3000,\"top_level\":\"Level 2\","
-                + "\"base_offset_mm\":0,\"structural\":false,\"segments\":[{\"start\":{\"x_mm\":0,\"y_mm\":0},\"end\":{\"x_mm\":6000,\"y_mm\":0}}],"
-                + "\"polyline\":{\"points\":[{\"x_mm\":0,\"y_mm\":0},{\"x_mm\":6000,\"y_mm\":0}],\"closed\":false}}",
-            [ToolNames.CreateFloor] = "{\"level\":\"Level 1\",\"floor_type\":\"Generic 150mm\",\"boundary\":[{\"x_mm\":0,\"y_mm\":0},{\"x_mm\":6000,\"y_mm\":0},"
-                + "{\"x_mm\":6000,\"y_mm\":4000}],\"offset_mm\":0}",
-            [ToolNames.PlaceColumns] = "{\"level\":\"Level 1\",\"column_type\":\"300 x 450mm\",\"height_mm\":3000,\"top_level\":\"Level 2\",\"base_offset_mm\":0,"
-                + "\"points\":[{\"x_mm\":0,\"y_mm\":0,\"rotation_deg\":0}]}",
-            [ToolNames.PlaceDoorWindow] = "{\"kind\":\"door\",\"type\":\"0915 x 2134mm\",\"openings\":[{\"wall_id\":123,\"offset_mm\":1000,\"sill_height_mm\":0}]}",
-            [ToolNames.PlaceFamilyInstance] = "{\"family_type\":\"M_Table: 1525 x 762mm\",\"level\":\"Level 1\","
-                + "\"instances\":[{\"x_mm\":1000,\"y_mm\":1000,\"offset_mm\":0,\"rotation_deg\":90}]}",
-            [ToolNames.SetParameter] = "{\"changes\":[{\"element_id\":5,\"parameter\":\"Comments\",\"value\":\"x\"}]}",
-            [ToolNames.MoveElements] = "{\"element_ids\":[5],\"dx_mm\":500,\"dy_mm\":0,\"dz_mm\":0}",
-            [ToolNames.CopyElements] = "{\"element_ids\":[5],\"dx_mm\":0,\"dy_mm\":6000,\"dz_mm\":0,\"copies\":2,\"to_level\":\"Level 2\"}",
-            [ToolNames.DeleteElements] = "{\"element_ids\":[5]}",
-        };
+        /// <summary>
+        /// Một bộ tham số hợp lệ cho mỗi lệnh của danh mục (đủ mọi khoá tuỳ chọn để kiểm được hết). Đợt nâng cấp N0: gom từ mọi
+        /// hàm mang <see cref="SchemaSampleSetAttribute"/> (<see cref="SchemaSamples"/>), giữ mẫu của lệnh có trong danh mục thật.
+        /// </summary>
+        public static readonly Dictionary<string, string> ValidSamples = SchemaSamples.For(ToolCatalog.CreateAll());
 
         private static IReadOnlyList<ToolSpec> Tools => ToolCatalog.CreateAll();
 
-        [Fact]
-        public void Catalog_HasExactlyThe16Tools_InOrder()
+        /// <summary>16 lệnh có từ trước đợt nâng cấp, đúng thứ tự (13 lệnh của kế hoạch + list_elements, move_elements, copy_elements).</summary>
+        internal static readonly string[] CoreToolNames =
         {
-            // 13 lệnh của kế hoạch + list_elements, move_elements, copy_elements (bước test tổng thể, chủ dự án dặn 09/12/2026).
+            ToolNames.GetModelInfo, ToolNames.ListLevels, ToolNames.ListTypes, ToolNames.GetSelection, ToolNames.ListElements,
+            ToolNames.CreateLevel, ToolNames.CreateGrids, ToolNames.CreateWalls, ToolNames.CreateFloor, ToolNames.PlaceColumns, ToolNames.PlaceDoorWindow,
+            ToolNames.PlaceFamilyInstance, ToolNames.SetParameter, ToolNames.MoveElements, ToolNames.CopyElements, ToolNames.DeleteElements,
+        };
+
+        [Fact]
+        public void Catalog_HasEveryRegisteredTool_InOrder_WithNameTitleSchemaAndSample()
+        {
+            // Đợt nâng cấp N0: số lệnh đếm theo danh mục (các nhóm đăng ký ở ToolGroups), không viết cứng. Trước N0 test này là
+            // "đúng 16 lệnh"; 16 lệnh đó vẫn phải đứng đầu, đúng thứ tự cũ.
+            int registered = ToolGroups.All.Sum(g => g.Tools.Count);
+            Assert.Equal(registered, Tools.Count);
             Assert.Equal(ToolNames.All, Tools.Select(t => t.Name));
-            Assert.Equal(16, Tools.Count);
-            Assert.Equal(ToolNames.All.OrderBy(n => n), ValidSamples.Keys.OrderBy(n => n));
+            Assert.Equal(CoreToolNames, Tools.Take(CoreToolNames.Length).Select(t => t.Name));
+            Assert.Equal(Tools.Count, Tools.Select(t => t.Name).Distinct(StringComparer.Ordinal).Count());
+            Assert.Equal(ToolNames.All.OrderBy(n => n, StringComparer.Ordinal), ValidSamples.Keys.OrderBy(n => n, StringComparer.Ordinal));
             Assert.All(ToolNames.All, name => Assert.True(ToolNames.DisplayNames.ContainsKey(name), name));
+            foreach (ToolSpec tool in Tools)
+            {
+                Assert.Equal(ToolNames.DisplayNames[tool.Name], tool.Title);
+                Assert.NotEqual(tool.Name, tool.Title);
+                Assert.Equal("object", tool.Schema.ToJson()["type"].AsString);
+            }
         }
 
         [Fact]
@@ -67,11 +63,16 @@ namespace AIchatREVIT.Tests.Tools
         }
 
         [Fact]
-        public void ClaudeRules_ListExactlyTheRealTools()
+        public void ClaudeRules_MentionOnlyRealTools_AndHaveNoHardCodedToolList()
         {
-            // Quy tắc gửi Claude mỗi lượt khớp đúng 16 lệnh: không hứa lệnh không có.
+            // Quy tắc gửi Claude mỗi lượt không hứa lệnh không có. Đợt nâng cấp N0 bỏ danh sách lệnh viết cứng (Claude thấy danh
+            // sách lệnh qua tools/list) và câu "không tạo được view, sheet, kích thước, phòng, mái, cầu thang": thêm lệnh mới không
+            // phải sửa quy tắc, và quy tắc không mâu thuẫn với lệnh mới. Lệnh nào được nhắc tên vẫn phải là lệnh có thật.
             string rules = AIchatREVIT.Agent.RevitRules.Text;
-            Assert.All(ToolNames.All, name => Assert.Contains(name, rules));
+            Assert.DoesNotContain("views, sheets, dimensions", rules);
+            Assert.DoesNotContain("place_family_instance, set_parameter", rules);
+            Assert.Contains("If no tool does what the user asks, say so plainly and suggest how to do it by hand in Revit.", rules);
+            Assert.Contains("you cannot run code", rules);
             string[] mentioned = System.Text.RegularExpressions.Regex.Matches(rules, @"\b[a-z]+(?:_[a-z]+)+\b")
                 .Cast<System.Text.RegularExpressions.Match>().Select(m => m.Value).Distinct().ToArray();
             // Giai đoạn 5: quy tắc nhắc thêm hai lệnh đọc Skill vẽ (do kho skill cung cấp, không thuộc 16 lệnh vẽ).
@@ -85,10 +86,16 @@ namespace AIchatREVIT.Tests.Tools
         [Fact]
         public void ReadAndWriteFlags_AreCorrect()
         {
+            // 16 lệnh có từ trước: cờ đọc / ghi đúng như trước. Đợt nâng cấp N0: lệnh của đợt khác kiểm cờ của mình trong test riêng
+            // của đợt; ở đây mọi lệnh vẫn phải có chú thích MCP khớp cờ, và chỉ delete_elements là lệnh phá (SafetyBypassTests).
             var reads = new[] { ToolNames.GetModelInfo, ToolNames.ListLevels, ToolNames.ListTypes, ToolNames.GetSelection, ToolNames.ListElements };
             foreach (ToolSpec tool in Tools)
             {
-                Assert.Equal(!reads.Contains(tool.Name), tool.Writes);
+                if (CoreToolNames.Contains(tool.Name))
+                {
+                    Assert.Equal(!reads.Contains(tool.Name), tool.Writes);
+                }
+
                 Assert.Equal(tool.Name == ToolNames.DeleteElements, tool.Destructive);
                 McpToolDefinition definition = tool.ToDefinition();
                 Assert.Equal(!tool.Writes, definition.ReadOnly);

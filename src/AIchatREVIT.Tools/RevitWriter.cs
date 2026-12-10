@@ -11,8 +11,14 @@ namespace AIchatREVIT.Tools
     /// Thao tác ghi bằng Revit API. Chỉ dùng bên trong <see cref="RevitTransactions.Run{T}"/> (Transaction đã mở), trên
     /// luồng chính. Số đo vào là đơn vị nội bộ (lớp lệnh đã đổi qua <see cref="RevitUnitConverter"/>). Lỗi có lời giải
     /// thích thì ném <see cref="ToolException"/>; Transaction rollback toàn bộ.
+    /// <para>
+    /// Đợt nâng cấp N0: lớp chia nhiều file (<c>partial</c>). File này giữ thao tác ghi có từ trước; đợt nâng cấp N&lt;N&gt; cài
+    /// thao tác ghi mới ở <c>RevitWriter.Nc&lt;N&gt;.cs</c>. Quy tắc cho mọi file: toạ độ hình học dùng
+    /// <c>Level.ProjectElevation</c> (không dùng <c>Level.Elevation</c>), không mở Transaction, không gọi <c>UnitUtils</c>, chỉ
+    /// <see cref="RevitBackend.RunWrite{T}"/> tạo lớp này.
+    /// </para>
     /// </summary>
-    internal sealed class RevitWriter : IRevitWriter
+    internal sealed partial class RevitWriter : IRevitWriter
     {
         private readonly Document _doc;
 

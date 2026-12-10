@@ -10,30 +10,50 @@ using AIchatREVIT.Mcp;
 namespace AIchatREVIT.Tools.Core
 {
     /// <summary>
-    /// Danh mục 16 lệnh: 13 lệnh theo thứ tự của kế hoạch, thêm <c>list_elements</c>, <c>move_elements</c>, <c>copy_elements</c>
-    /// (bước test tổng thể). Không có lệnh chạy mã tuỳ ý.
+    /// Danh mục lệnh, dựng từ các nhóm đã đăng ký ở <see cref="ToolGroups"/> (đợt nâng cấp N0): 16 lệnh có từ trước (13 lệnh
+    /// theo thứ tự của kế hoạch, thêm <c>list_elements</c>, <c>move_elements</c>, <c>copy_elements</c> của bước test tổng thể),
+    /// rồi lệnh của các đợt nâng cấp. Không có lệnh chạy mã tuỳ ý.
     /// </summary>
     public static class ToolCatalog
     {
-        public static IReadOnlyList<ToolSpec> CreateAll() => new[]
+        public static IReadOnlyList<ToolSpec> CreateAll() => Create(ToolGroups.All);
+
+        /// <summary>
+        /// Dựng danh mục từ các nhóm cho trước, theo thứ tự nhóm rồi thứ tự lệnh trong nhóm. Tên tiếng Việt lấy từ nhóm. Lỗi
+        /// đăng ký (tên lệnh trùng, lệnh dựng ra mang tên khác tên khai trong nhóm) ném <see cref="InvalidOperationException"/>:
+        /// lỗi của người viết lệnh, test bắt ngay, không để tới tay khách.
+        /// </summary>
+        public static IReadOnlyList<ToolSpec> Create(IEnumerable<IToolGroup> groups)
         {
-            ReadTools.GetModelInfo(),
-            ReadTools.ListLevels(),
-            ReadTools.ListTypes(),
-            ReadTools.GetSelection(),
-            ElementTools.ListElements(),
-            DrawTools.CreateLevel(),
-            DrawTools.CreateGrids(),
-            DrawTools.CreateWalls(),
-            DrawTools.CreateFloor(),
-            PlaceTools.PlaceColumns(),
-            PlaceTools.PlaceDoorWindow(),
-            PlaceTools.PlaceFamilyInstance(),
-            EditTools.SetParameter(),
-            ElementTools.MoveElements(),
-            ElementTools.CopyElements(),
-            EditTools.DeleteElements(),
-        };
+            if (groups == null)
+            {
+                throw new ArgumentNullException(nameof(groups));
+            }
+
+            var tools = new List<ToolSpec>();
+            var seen = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (IToolGroup group in groups)
+            {
+                foreach (ToolEntry entry in group.Tools)
+                {
+                    if (seen.TryGetValue(entry.Name, out string? owner))
+                    {
+                        throw new InvalidOperationException("Lệnh " + entry.Name + " của nhóm " + group.Name + " trùng tên với lệnh của nhóm " + owner + ".");
+                    }
+
+                    seen[entry.Name] = group.Name;
+                    ToolSpec spec = entry.Create() ?? throw new InvalidOperationException("Nhóm " + group.Name + ": lệnh " + entry.Name + " không dựng được.");
+                    if (!string.Equals(spec.Name, entry.Name, StringComparison.Ordinal))
+                    {
+                        throw new InvalidOperationException("Nhóm " + group.Name + " khai lệnh " + entry.Name + " nhưng dựng ra lệnh " + spec.Name + ".");
+                    }
+
+                    tools.Add(spec.WithTitle(entry.DisplayName));
+                }
+            }
+
+            return tools;
+        }
     }
 
     /// <summary>
@@ -45,15 +65,22 @@ namespace AIchatREVIT.Tools.Core
         private readonly MainThreadDispatcher<IRevitBackend> _dispatcher;
         private readonly ISafetyGate _gate;
         private readonly ICommandLog? _log;
+        private readonly ViewImagePolicy? _images;
         private readonly IReadOnlyList<ToolSpec> _tools;
         private readonly IReadOnlyList<McpToolDefinition> _definitions;
 
         /// <param name="log">Nhật ký lệnh (giai đoạn 4): mỗi lệnh một dòng, kể cả lệnh lỗi, bị từ chối, quá hạn.</param>
-        public ToolService(MainThreadDispatcher<IRevitBackend> dispatcher, ISafetyGate gate, IReadOnlyList<ToolSpec>? tools = null, ICommandLog? log = null)
+        /// <param name="images">
+        /// Đợt nâng cấp N6: luật cho ảnh view (hỏi người dùng, công tắc tắt hẳn, số ảnh mỗi lượt). Null = không hỏi được, nên
+        /// <c>get_view_image</c> luôn bị từ chối.
+        /// </param>
+        public ToolService(MainThreadDispatcher<IRevitBackend> dispatcher, ISafetyGate gate, IReadOnlyList<ToolSpec>? tools = null, ICommandLog? log = null,
+            ViewImagePolicy? images = null)
         {
             _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
             _gate = gate ?? throw new ArgumentNullException(nameof(gate));
             _log = log;
+            _images = images;
             _tools = tools ?? ToolCatalog.CreateAll();
             _definitions = _tools.Select(t => t.ToDefinition()).ToList();
         }
@@ -90,6 +117,7 @@ namespace AIchatREVIT.Tools.Core
                         }
 
                         var context = new ToolContext(backend, _gate, spec);
+                        ToolCallExtras.Bind(context, _images);
                         call.Context = context;
                         JsonValue value = work(context);
                         call.FinishedInRevit(null);
@@ -102,8 +130,15 @@ namespace AIchatREVIT.Tools.Core
                     }
                 }, cancellation).ConfigureAwait(false);
 
-                McpToolResult success = McpToolResult.Success(Limit(spec, result.ToJson()));
-                call.Complete(CommandOutcome.Success, null);
+                // Đợt nâng cấp N6: lệnh đọc có thể kèm một ảnh (get_view_image). Nhật ký chỉ ghi "ảnh PNG W×H, N KB", không ghi
+                // dữ liệu ảnh.
+                ToolContext? finished = call.Context;
+                ToolImage? image = finished != null && !spec.Writes ? ToolCallExtras.TakeImage(finished) : null;
+                string text = Limit(spec, result);
+                McpToolResult success = image == null
+                    ? McpToolResult.Success(text)
+                    : McpToolResult.Success(text, new McpToolImage(image.Data, image.MimeType));
+                call.Complete(CommandOutcome.Success, image?.LogText);
                 return success;
             }
             catch (SafetyRefusalException ex)
@@ -139,8 +174,14 @@ namespace AIchatREVIT.Tools.Core
             }
         }
 
-        private static string Limit(ToolSpec spec, string text)
+        /// <summary>
+        /// Kết quả gửi Claude luôn là JSON hợp lệ dưới <see cref="ToolLimits.MaxResultChars"/>. Lệnh đọc quá trần: báo lỗi để Claude gọi
+        /// lại với bộ lọc / trang nhỏ hơn (chưa đổi gì nên gọi lại an toàn). Lệnh ghi quá trần (đã chạy xong, không gọi lại được):
+        /// bước khép K2 thu gọn bằng <see cref="ResultFit"/> (cắt danh sách, kèm tổng số và ghi chú) thay vì cắt chuỗi JSON giữa chừng.
+        /// </summary>
+        private static string Limit(ToolSpec spec, JsonValue result)
         {
+            string text = result.ToJson();
             if (text.Length <= ToolLimits.MaxResultChars)
             {
                 return text;
@@ -152,8 +193,92 @@ namespace AIchatREVIT.Tools.Core
                     + spec.Name + " again with a smaller limit or a filter.");
             }
 
-            return text.Substring(0, ToolLimits.MaxResultChars) + "… [result cut at " + ToolLimits.MaxResultChars.ToString(CultureInfo.InvariantCulture)
-                + " characters; the command itself completed successfully]";
+            return ResultFit.Fit(result, ToolLimits.MaxResultChars).ToJson();
+        }
+    }
+
+    /// <summary>Đợt nâng cấp N6: một ảnh lệnh gửi kèm kết quả (PNG đã đọc vào bộ nhớ; file tạm đã xoá).</summary>
+    public sealed class ToolImage
+    {
+        public ToolImage(byte[] data, string mimeType, int width, int height)
+        {
+            Data = data ?? throw new ArgumentNullException(nameof(data));
+            MimeType = mimeType ?? throw new ArgumentNullException(nameof(mimeType));
+            Width = width;
+            Height = height;
+        }
+
+        public byte[] Data { get; }
+
+        public string MimeType { get; }
+
+        public int Width { get; }
+
+        public int Height { get; }
+
+        /// <summary>Dòng nhật ký lệnh thay cho dữ liệu ảnh: "ảnh PNG 1024×768, 85 KB".</summary>
+        public string LogText => "ảnh " + (MimeType == "image/png" ? "PNG" : MimeType) + " "
+            + Width.ToString(CultureInfo.InvariantCulture) + "×" + Height.ToString(CultureInfo.InvariantCulture) + ", "
+            + Math.Max(1, (Data.Length + 512) / 1024).ToString(CultureInfo.InvariantCulture) + " KB";
+    }
+
+    /// <summary>
+    /// Đợt nâng cấp N6: phần đi kèm một lần gọi lệnh mà <see cref="ToolContext"/> không chứa (file chung, các đợt không sửa):
+    /// luật ảnh view của phiên Revit và ảnh lệnh muốn gửi kèm kết quả. Chỉ <see cref="ToolService"/> gắn (mỗi lần gọi một ngữ
+    /// cảnh mới) và lấy ảnh ra; ngữ cảnh bị thu dọn thì phần đi kèm mất theo.
+    /// </summary>
+    internal static class ToolCallExtras
+    {
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ToolContext, Extras> Table =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<ToolContext, Extras>();
+
+        public static void Bind(ToolContext context, ViewImagePolicy? images)
+        {
+            Table.Remove(context);
+            Table.Add(context, new Extras(images));
+        }
+
+        /// <summary>Luật ảnh view của lần gọi này, hoặc null (không hỏi được người dùng).</summary>
+        public static ViewImagePolicy? Images(ToolContext context) => Table.TryGetValue(context, out Extras? extras) ? extras.Images : null;
+
+        /// <summary>Gắn ảnh gửi kèm kết quả (mỗi lần gọi tối đa một ảnh).</summary>
+        public static void AttachImage(ToolContext context, ToolImage image)
+        {
+            if (!Table.TryGetValue(context, out Extras? extras))
+            {
+                throw new InvalidOperationException("The image can only be attached to a command run by ToolService.");
+            }
+
+            if (extras.Image != null)
+            {
+                throw new InvalidOperationException("A command may return only one image.");
+            }
+
+            extras.Image = image ?? throw new ArgumentNullException(nameof(image));
+        }
+
+        public static ToolImage? TakeImage(ToolContext context)
+        {
+            if (!Table.TryGetValue(context, out Extras? extras))
+            {
+                return null;
+            }
+
+            ToolImage? image = extras.Image;
+            extras.Image = null;
+            return image;
+        }
+
+        private sealed class Extras
+        {
+            public Extras(ViewImagePolicy? images)
+            {
+                Images = images;
+            }
+
+            public ViewImagePolicy? Images { get; }
+
+            public ToolImage? Image { get; set; }
         }
     }
 

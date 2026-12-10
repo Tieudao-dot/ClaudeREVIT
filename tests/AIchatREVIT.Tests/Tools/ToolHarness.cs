@@ -98,7 +98,8 @@ namespace AIchatREVIT.Tests.Tools
     /// <summary>Ráp đủ: Revit giả + luồng chính giả + hàng đợi + ToolService.</summary>
     internal sealed class ToolHarness : IDisposable
     {
-        public ToolHarness(TimeSpan? startTimeout = null, TimeSpan? finishTimeout = null)
+        /// <param name="tools">Danh mục lệnh (đợt nâng cấp N0: test thêm nhóm lệnh thử); null = danh mục thật.</param>
+        public ToolHarness(TimeSpan? startTimeout = null, TimeSpan? finishTimeout = null, IReadOnlyList<ToolSpec>? tools = null)
         {
             Main = new FakeMainThread();
             Revit = new FakeRevit { MainThread = Main.Thread };
@@ -106,7 +107,7 @@ namespace AIchatREVIT.Tests.Tools
             Main.OnRaise = () => Dispatcher.Drain(Revit);
             Confirmation = new FakeConfirmation();
             Gate = new ConfirmDestructiveGate(Confirmation);
-            Service = new ToolService(Dispatcher, Gate, log: Log);
+            Service = new ToolService(Dispatcher, Gate, tools, log: Log);
         }
 
         public FakeMainThread Main { get; }

@@ -56,6 +56,51 @@ tử thì hỏi; không lách được bằng cách chia nhỏ). Nay có 16 lệ
 gộp nhánh ảnh giao diện (`rvt/anh-giao-dien`). Bàn giao: [`docs/ban-giao/test-tong.md`](docs/ban-giao/test-tong.md); thử
 tay: bước 6b của [`docs/checklist-gd7.md`](docs/checklist-gd7.md).
 
+**Đợt nâng cấp 1, lượt 1 (bước gộp G1, nhánh `rvt/nc-gop-1`):** gộp chỗ cắm N0 (`rvt/nc0-test`: các đợt thêm lệnh ở file
+riêng, đăng ký một dòng trong `ToolGroups.cs`; `list_types` đọc thêm loại dầm, mái, cầu thang, khung tên, loại view, kích
+thước, tag) với ba đợt chạy song song. Thêm 12 lệnh:
+- N1: `rotate_elements` (xoay), `mirror_elements` (lật đối xứng, mặc định giữ bản gốc), `create_openings` (lỗ mở sàn,
+  tường, shaft), `create_rooms` (phòng kèm diện tích; vùng hở thì từ chối cả lệnh), `list_rooms`;
+- N2: `create_beams` (dầm), `create_roof` (mái theo đường bao, độ dốc, đua mái), `create_stairs` (cầu thang thẳng một vế,
+  một bước Ctrl+Z kể cả lan can);
+- N3: `list_views`, `create_views` (mặt bằng, mặt cắt, 3D), `create_sheets` (sheet có khung tên, đặt view),
+  `create_schedule` (bảng thống kê).
+
+Nay có 28 lệnh Revit (7 đọc, 21 ghi) cùng 2 lệnh đọc skill; danh sách lệnh gửi Claude mỗi lượt dài 51 916 ký tự (trần
+80 000). Lệnh ghi mới vẫn qua cổng an toàn, ngưỡng hỏi lại và nhật ký lệnh như lệnh cũ. Chưa thử trên Revit thật. Bàn giao:
+[`docs/ban-giao/nc0.md`](docs/ban-giao/nc0.md), [`nc0-test.md`](docs/ban-giao/nc0-test.md),
+[`nc1.md`](docs/ban-giao/nc1.md), [`nc2.md`](docs/ban-giao/nc2.md), [`nc3.md`](docs/ban-giao/nc3.md),
+[`nc-gop-1.md`](docs/ban-giao/nc-gop-1.md); kế hoạch đợt nâng cấp: [`docs/nang-cap/ke-hoach.md`](docs/nang-cap/ke-hoach.md);
+thử tay: [`docs/checklist-nc1.md`](docs/checklist-nc1.md), [`-nc2.md`](docs/checklist-nc2.md),
+[`-nc3.md`](docs/checklist-nc3.md), [`-nc0.md`](docs/checklist-nc0.md).
+
+**Khép lượt 1 (bước K1, nhánh `rvt/nc-khep-1`):** gộp ba bước test N1, N2, N3; dời, sao chép, xoá riêng một cửa nay kiểm
+cả tường chủ trong file làm việc nhóm (như xoay, lật); test chung chặn mọi chỗ xoá mới ở phần Revit. Số lệnh không đổi (28 +
+2). Bàn giao: [`nc1-test.md`](docs/ban-giao/nc1-test.md), [`nc2-test.md`](docs/ban-giao/nc2-test.md),
+[`nc3-test.md`](docs/ban-giao/nc3-test.md), [`nc-khep-1.md`](docs/ban-giao/nc-khep-1.md).
+
+**Đợt nâng cấp 1, lượt 2 (bước gộp G2, nhánh `rvt/nc-gop-2`):** gộp ba đợt chạy song song từ cuối K1. Thêm 5 lệnh:
+- N4: `create_dimensions` (ghi kích thước nối tiếp giữa các trục hoặc tường song song ở view mặt bằng; số Revit đo khác
+  hình học thì rollback cả lệnh), `tag_elements` (gắn tag cửa đi, cửa sổ, phòng, tường, cột, dầm theo id hoặc theo nhóm
+  trong view; mặc định bỏ phần tử đã có tag);
+- N5: `check_model` (chỉ đọc: tường hở, phần tử trùng chỗ, cửa không nằm trên tường, phòng không kín / chưa đặt; chỉ báo
+  kèm gợi ý sửa, không tự sửa);
+- N6: `get_view_image` (Claude xem ảnh chụp một view; hỏi khách trước khi gửi ảnh, mặc định Không, tối đa 5 ảnh mỗi lượt,
+  có công tắc tắt hẳn; file ảnh tạm bị xoá ngay), `read_cad_lines` (đọc đường nét file CAD đã link / nhập theo lớp, toạ độ
+  dự án mm, để dựng tường theo nét CAD).
+
+Nay có 33 lệnh Revit (10 đọc, 23 ghi) cùng 2 lệnh đọc skill; danh sách lệnh gửi Claude mỗi lượt dài 60 584 ký tự (trần
+80 000). Hai lệnh ghi của N4 qua cổng an toàn và ngưỡng hỏi lại cộng dồn như lệnh cũ; ảnh view chỉ gửi khi khách cho xem,
+nhật ký lệnh không ghi dữ liệu ảnh. Chưa thử trên Revit thật. Bàn giao: [`nc4.md`](docs/ban-giao/nc4.md),
+[`nc5.md`](docs/ban-giao/nc5.md), [`nc6.md`](docs/ban-giao/nc6.md), [`nc-gop-2.md`](docs/ban-giao/nc-gop-2.md); thử tay:
+[`docs/checklist-nc4.md`](docs/checklist-nc4.md), [`-nc5.md`](docs/checklist-nc5.md), [`-nc6.md`](docs/checklist-nc6.md).
+
+**Khép lượt 2 (bước K2, nhánh `rvt/nc-khep-2`):** gộp ba bước test N4, N5, N6; kết quả lệnh ghi quá dài nay được thu gọn mà
+vẫn là JSON hợp lệ (cắt danh sách, kèm tổng số và ghi chú; cảnh báo Revit có trần), thay vì bị cắt giữa chừng; tên do Claude
+đặt không chèn được dòng giả vào hộp hỏi trong Revit; số nguyên viết `100.0` hay `1e2` được nhận như `100`; file công tắc
+ảnh view không ghi đè file đã có (kể cả liên kết cứng). Số lệnh không đổi (33 + 2). Bàn giao:
+[`nc4-test.md`](docs/ban-giao/nc4-test.md), [`nc5-test.md`](docs/ban-giao/nc5-test.md),
+[`nc6-test.md`](docs/ban-giao/nc6-test.md), [`nc-khep-2.md`](docs/ban-giao/nc-khep-2.md).
 **Đợt nâng cấp 1, lượt 3 — làn khung chat (bước gộp G3, nhánh `rvt/nc-gop-3`):** gộp ba đợt chạy song song.
 - N7, lịch sử trò chuyện theo từng file dự án: khung chat theo file của view đang mở, mỗi file một cuộc trò chuyện riêng
   lưu ở `%LocalAppData%\AIchatREVIT\history\<mã>.json` (tên file là mã băm, không lộ tên dự án); mở lại Revit thì tin cũ hiện
@@ -92,8 +137,8 @@ src/AIchatREVIT.Chat.Core/        view model, markdown, file theme RevitTheme.cs
 src/AIchatREVIT.Agent/            chạy claude.exe -p, đọc luồng JSON, phiên, Dừng, tài khoản (netstandard2.0)
 src/AIchatREVIT.Json/             đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0)
 src/AIchatREVIT.Mcp/              MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0)
-src/AIchatREVIT.Tools.Core/       lõi 16 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số (netstandard2.0, không Revit)
-src/AIchatREVIT.Tools/            phần gọi Revit API của 16 lệnh (build riêng cho từng đời Revit)
+src/AIchatREVIT.Tools.Core/       lõi 33 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số; nhóm lệnh của đợt nâng cấp ở Groups/ (netstandard2.0, không Revit)
+src/AIchatREVIT.Tools/            phần gọi Revit API của 33 lệnh (build riêng cho từng đời Revit)
 src/AIchatREVIT.Skills/           Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0)
 src/AIchatREVIT.Device/           quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0)
 tests/AIchatREVIT.Tests/          test phần không phụ thuộc Revit
@@ -167,6 +212,18 @@ Cần .NET SDK 10. Đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
   ngưỡng cộng dồn `SafetyLimits.ConfirmAboveTurnElementCount` (50), khung chat báo đầu lượt qua `GuardedChatBackend` →
   `SafetyPolicyGate.BeginTurn`. Test ở `tests/AIchatREVIT.Tests/Tools/ElementToolsTests.cs`, `TurnTotalTests.cs`,
   kịch bản nghiệm thu ở `tests/AIchatREVIT.Tests/NghiemThu/BaViecThemTests.cs`.
+- Đợt nâng cấp, lượt 1 (N1, N2, N3): cách thêm lệnh ở [`docs/nang-cap/cho-cam.md`](docs/nang-cap/cho-cam.md). Mỗi đợt
+  một file nhóm `src/AIchatREVIT.Tools.Core/Groups/<Nhóm>Tools.cs` (đăng ký một dòng ở chỗ giữ trong `ToolGroups.cs`), con
+  số khách gặp ở `ToolLimits.Nc1.cs`, `ToolLimits.Nc2.cs`, `ToolLimits.Nc3.cs`, phần Revit ở
+  `src/AIchatREVIT.Tools/Revit*.Nc<N>.cs`, Revit giả ở `tests/AIchatREVIT.Tests/Tools/FakeRevit.Nc<N>.cs`, mẫu lệnh ghi ở
+  `WriteToolSamples.Nc<N>.cs` (thiếu thì `SafetyBypassTests` đỏ), test ở `tests/AIchatREVIT.Tests/Tools/Nc<N>/`. Chỗ giao
+  nhau của ba đợt (thứ tự nhóm, tên trùng, độ dài `tools/list` qua MCP thật) ở
+  `tests/AIchatREVIT.Tests/Gop/NcGop1Tests.cs`.
+- Đợt nâng cấp, lượt 2 (N4, N5, N6): cùng cách làm, con số ở `ToolLimits.Nc4.cs`, `ToolLimits.Nc5.cs`, `ToolLimits.Nc6.cs`.
+  N6 thêm kết quả có ảnh (`McpToolResult.Image`, khối `image` trong MCP), luật ảnh view `ViewImagePolicy` và hộp hỏi
+  `IImageConsent` (`src/AIchatREVIT.Tools.Core/IImageConsent.cs`, hộp Revit ở `src/AIchatREVIT.Addin/RevitImageConsent.cs`).
+  Chỗ giao nhau của lượt 2 (ngưỡng cộng dồn khi lệnh ghi N4 xen lệnh đọc N6, `check_model` không coi tag / kích thước là
+  lỗi, `tools/list` qua MCP thật, dọn ảnh tạm không xoá xuyên lối tắt) ở `tests/AIchatREVIT.Tests/Gop/NcGop2Tests.cs`.
 - Đợt nâng cấp, lượt 3 (N7, N8, N9): lịch sử trò chuyện ở `src/AIchatREVIT.Chat.Core/History/` (con số ở
   `HistoryLimits.cs`, chữ ở `ChatTexts.LichSu.cs`), nối vào add-in ở `src/AIchatREVIT.Addin/HistoryHost.cs`; gợi ý, làm lại,
   đính kèm bảng ở `src/AIchatREVIT.Chat.Core/Tables/` (con số ở `PromptLimits.cs`, chữ ở `ChatTexts.GoiY.cs`), Revit chỉ đọc
@@ -275,6 +332,10 @@ an toàn [`docs/checklist-gd4.md`](docs/checklist-gd4.md) (bản build: `HUONG-D
 [`docs/viet-skill-ve.md`](docs/viet-skill-ve.md) (bản build: `VIET-SKILL-VE.md`). Checklist
 các giai đoạn trước: [`docs/checklist-gd3.md`](docs/checklist-gd3.md), [`docs/checklist-gd2.md`](docs/checklist-gd2.md),
 [`docs/checklist-gd1.md`](docs/checklist-gd1.md) (bản build: `HUONG-DAN-THU-GD3.md`, `-GD2.md`, `-GD1.md`, vì checklist
-giai đoạn 7 chỉ sang chúng), [`docs/checklist-gd0.md`](docs/checklist-gd0.md). Đợt nâng cấp, lượt 3: lịch sử trò chuyện [`docs/checklist-nc7.md`](docs/checklist-nc7.md), gợi ý / làm lại / đính
-kèm bảng [`docs/checklist-nc8.md`](docs/checklist-nc8.md), ký số [`docs/checklist-nc9.md`](docs/checklist-nc9.md) (bản build:
-`HUONG-DAN-THU-NC7.md`, `-NC8.md`, `-NC9.md`).
+giai đoạn 7 chỉ sang chúng), [`docs/checklist-gd0.md`](docs/checklist-gd0.md). Đợt nâng cấp 1, làn lệnh Revit:
+[`docs/checklist-nc0.md`](docs/checklist-nc0.md), [`docs/checklist-nc1.md`](docs/checklist-nc1.md),
+[`docs/checklist-nc2.md`](docs/checklist-nc2.md), [`docs/checklist-nc3.md`](docs/checklist-nc3.md),
+[`docs/checklist-nc4.md`](docs/checklist-nc4.md), [`docs/checklist-nc5.md`](docs/checklist-nc5.md),
+[`docs/checklist-nc6.md`](docs/checklist-nc6.md); làn khung chat: lịch sử trò chuyện
+[`docs/checklist-nc7.md`](docs/checklist-nc7.md), gợi ý / làm lại / kèm bảng [`docs/checklist-nc8.md`](docs/checklist-nc8.md),
+ký số [`docs/checklist-nc9.md`](docs/checklist-nc9.md) (bản build: `HUONG-DAN-THU-NC0.md` … `-NC9.md`).

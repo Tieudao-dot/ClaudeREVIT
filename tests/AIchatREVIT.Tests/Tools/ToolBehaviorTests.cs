@@ -427,14 +427,19 @@ namespace AIchatREVIT.Tests.Tools
         {
             _h.Revit.Problem = problem == "no-document" ? ToolErrors.NoDocument : problem == "family" ? ToolErrors.FamilyDocument : ToolErrors.ReadOnlyDocument;
             _h.Revit.ProblemOnlyForWrite = problem == "read-only";
+            // Đợt nâng cấp N0: mẫu nào chỉ để kiểm schema (có cả hai khoá loại trừ nhau, lệnh tự từ chối trước khi tới Revit) thì
+            // bỏ qua theo chính lệnh, thay cho danh sách viết cứng; với 16 lệnh có từ trước, đúng bốn mẫu đó như trước.
+            var skipped = new List<string>();
             foreach (KeyValuePair<string, string> sample in SchemaTests.ValidSamples)
             {
-                if (sample.Key == ToolNames.CreateGrids || sample.Key == ToolNames.CreateWalls || sample.Key == ToolNames.PlaceColumns || sample.Key == ToolNames.CopyElements)
+                ToolSpec spec = ToolCatalog.CreateAll().Single(t => t.Name == sample.Key);
+                if (RefusedBeforeRevit(spec, sample.Value))
                 {
+                    skipped.Add(sample.Key);
                     continue; // mẫu có cả hai khoá loại trừ nhau (chỉ để kiểm schema)
                 }
 
-                bool isRead = new[] { ToolNames.GetModelInfo, ToolNames.ListLevels, ToolNames.ListTypes, ToolNames.GetSelection, ToolNames.ListElements }.Contains(sample.Key);
+                bool isRead = !spec.Writes;
                 AIchatREVIT.Mcp.McpToolResult result = _h.Call(sample.Key, sample.Value);
                 if (isRead && problem == "read-only")
                 {
@@ -446,6 +451,9 @@ namespace AIchatREVIT.Tests.Tools
                     Assert.Equal(_h.Revit.Problem, result.Text);
                 }
             }
+
+            Assert.Equal(new[] { ToolNames.CreateGrids, ToolNames.CreateWalls, ToolNames.PlaceColumns, ToolNames.CopyElements },
+                skipped.Where(name => SchemaTests.CoreToolNames.Contains(name)).ToArray());
 
             Assert.Empty(_h.Revit.Committed);
             Assert.Empty(_h.Confirmation.Asked);
@@ -485,6 +493,20 @@ namespace AIchatREVIT.Tests.Tools
             Assert.Equal(new XY(4000 * K, 6000 * K), wall.End);
             Assert.Equal(2500 * K, wall.Value, 9);
             Assert.True(_h.Revit.FakeUnits.Calls > 5);
+        }
+
+        /// <summary>Lệnh tự từ chối mẫu này lúc đọc tham số (trên luồng nền, trước khi tới Revit).</summary>
+        private static bool RefusedBeforeRevit(ToolSpec spec, string json)
+        {
+            try
+            {
+                spec.Prepare(AIchatREVIT.Json.JsonParser.Parse(json));
+                return false;
+            }
+            catch (ToolException)
+            {
+                return true;
+            }
         }
     }
 }

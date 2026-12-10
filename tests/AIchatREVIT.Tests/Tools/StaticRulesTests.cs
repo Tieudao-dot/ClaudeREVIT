@@ -38,8 +38,11 @@ namespace AIchatREVIT.Tests.Tools
         [Fact]
         public void UnitUtils_OnlyInTheConverter()
         {
+            // Đợt nâng cấp N0: "chỉ RevitUnitConverter" nghĩa là các file RevitUnitConverter*.cs của chính lớp đó
+            // (PartialClassFiles_DeclareOnlyTheirOwnClass giữ các file đó không chứa lớp khác).
             List<string> users = Sources(AllProjects).Where(s => s.Code.Contains("UnitUtils")).Select(s => Rel(s.Path)).ToList();
-            Assert.Equal(new[] { "src/AIchatREVIT.Tools/RevitUnitConverter.cs" }, users);
+            Assert.Contains("src/AIchatREVIT.Tools/RevitUnitConverter.cs", users);
+            Assert.All(users, user => Assert.True(IsFileOf(user, "RevitUnitConverter"), user));
         }
 
         [Fact]
@@ -51,7 +54,12 @@ namespace AIchatREVIT.Tests.Tools
 
             string code = Sources("AIchatREVIT.Tools").Single(s => s.Path.EndsWith("RevitTransactions.cs", StringComparison.Ordinal)).Code;
             Assert.Single(opens.Matches(code).Cast<Match>());
-            Assert.Contains("new Transaction(document, ToolNames.TransactionName(toolName))", code);
+            Assert.Contains("new Transaction(document, transactionName)", code);
+            // Bước gộp N10: tên Transaction chỉ lấy từ ToolNames — bước Ctrl+Z của lệnh (TransactionName) hoặc Transaction bên trong
+            // chế độ sửa cầu thang (InnerTransactionName); không có tên tự ghép.
+            Assert.Contains("RunTransaction(document, toolName, ToolNames.TransactionName(toolName), work)", code);
+            List<string> namedRuns = Regex.Matches(code, @"\bRunTransaction\(document, [^,()]+, ([^,]+), \w+\)").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+            Assert.Equal(new[] { "ToolNames.TransactionName(toolName)", "ToolNames.InnerTransactionName(session.ToolName)" }, namedRuns);
 
             // Không ai tự viết tên Transaction: chữ "AIchatREVIT: " chỉ có ở ToolNames.TransactionPrefix.
             var literal = new Regex("\"AIchatREVIT: ");
@@ -88,11 +96,33 @@ namespace AIchatREVIT.Tests.Tools
         }
 
         [Fact]
+        public void StairsEditScope_OnlyInRevitTransactions_OpenedOnceInRunStairsScope()
+        {
+            // Đợt nâng cấp N2: cầu thang dùng StairsEditScope (một bước hoàn tác, mở khi không có Transaction nào đang mở). Như
+            // Transaction, mọi chế độ sửa (StairsEditScope, SketchEditScope… lớp *EditScope) chỉ được nhắc tới trong
+            // RevitTransactions.cs, chỉ tạo đúng một chỗ, trong RunStairsScope, tên theo ToolNames; Transaction bên trong mở bằng
+            // chỗ duy nhất có sẵn (OneTransactionPlace_NamedByToolNames vẫn đếm một "new Transaction("). Chi tiết thứ tự (cổng
+            // trước, huỷ khi lỗi): Nc2/Nc2StaticTests.RunStairsScope_….
+            var editScope = new Regex(@"\b\w*EditScope\b");
+            List<string> places = Sources(AllProjects).Where(s => editScope.IsMatch(s.Code)).Select(s => Rel(s.Path)).ToList();
+            Assert.Equal(new[] { "src/AIchatREVIT.Tools/RevitTransactions.cs" }, places);
+
+            string code = Sources("AIchatREVIT.Tools").Single(s => s.Path.EndsWith("RevitTransactions.cs", StringComparison.Ordinal)).Code;
+            Match opened = Assert.Single(Regex.Matches(code, @"new\s+\w*EditScope\s*\(").Cast<Match>());
+            Assert.Equal(opened.Index, code.IndexOf("new StairsEditScope(document, ToolNames.TransactionName(toolName))", StringComparison.Ordinal));
+            int runStairs = code.IndexOf("private static WriteOutcome<T> RunStairsScope<T>(", StringComparison.Ordinal);
+            int next = code.IndexOf("internal static ElementId StartNewStairs(", StringComparison.Ordinal);
+            Assert.True(runStairs > 0 && opened.Index > runStairs && opened.Index < next, "StairsEditScope chỉ được tạo trong RunStairsScope");
+            Assert.DoesNotContain("ToolErrors.StairsScopeNotSupported", code);
+        }
+
+        [Fact]
         public void UnitConversionCalls_OnlyInTheConverter_AndBackendOnlyCreatedByTheHost()
         {
             var convert = new Regex(@"\bConvert(?:To|From)InternalUnits\b|\bUnitTypeId\.|\bDisplayUnitType\.");
-            Assert.Equal(new[] { "src/AIchatREVIT.Tools/RevitUnitConverter.cs" },
-                Sources(AllProjects).Where(s => convert.IsMatch(s.Code)).Select(s => Rel(s.Path)).ToList());
+            List<string> converters = Sources(AllProjects).Where(s => convert.IsMatch(s.Code)).Select(s => Rel(s.Path)).ToList();
+            Assert.Contains("src/AIchatREVIT.Tools/RevitUnitConverter.cs", converters);
+            Assert.All(converters, file => Assert.True(IsFileOf(file, "RevitUnitConverter"), file));
 
             // RevitBackend gọi Revit API: chỉ McpHost tạo, và chỉ trong hàm chạy trên luồng chính (Execute → Drain).
             Assert.Equal(new[] { "src/AIchatREVIT.Addin/McpHost.cs" },
@@ -104,8 +134,16 @@ namespace AIchatREVIT.Tests.Tools
         {
             // Level.Elevation đo từ gốc cao độ của loại tầng (có thể là Survey Point); toạ độ hình học phải dùng
             // ProjectElevation, nếu không phần tử bị đặt lệch cao độ khi gốc dự án khác gốc khảo sát.
-            string writer = Sources("AIchatREVIT.Tools").Single(s => s.Path.EndsWith("RevitWriter.cs", StringComparison.Ordinal)).Code;
-            Assert.DoesNotMatch(new Regex(@"new XYZ\([^;]*\.Elevation\b"), writer);
+            // Đợt nâng cấp N0: mọi file RevitWriter*.cs (và RevitBackend*.cs, nơi các đợt có thể dựng toạ độ để đọc) đều theo luật này.
+            List<(string Path, string Code)> geometry = Sources("AIchatREVIT.Tools")
+                .Where(s => IsFileOf(Rel(s.Path), "RevitWriter") || IsFileOf(Rel(s.Path), "RevitBackend")).ToList();
+            Assert.Contains(geometry, s => Rel(s.Path) == "src/AIchatREVIT.Tools/RevitWriter.cs");
+            foreach ((string path, string code) in geometry)
+            {
+                Assert.DoesNotMatch(new Regex(@"new XYZ\([^;]*\.Elevation\b"), code);
+            }
+
+            string writer = geometry.Single(s => Rel(s.Path) == "src/AIchatREVIT.Tools/RevitWriter.cs").Code;
             Assert.Contains("level.ProjectElevation", writer);
         }
 
@@ -114,10 +152,10 @@ namespace AIchatREVIT.Tests.Tools
         {
             // Hộp xác nhận xoá phải đếm phần tử Revit xoá kèm (cửa trên tường, mặt bằng của tầng, phần tử dùng loại…);
             // Revit giả trong test không biết hết quan hệ này nên kiểm thêm ở đây rằng lớp Revit hỏi đúng API.
-            string backend = Sources("AIchatREVIT.Tools").Single(s => s.Path.EndsWith("RevitBackend.cs", StringComparison.Ordinal)).Code;
+            string backend = Sources("AIchatREVIT.Tools").Single(s => Rel(s.Path) == "src/AIchatREVIT.Tools/RevitBackend.cs").Code;
             Assert.Contains("GetDependentElements(", backend);
             Assert.Contains("IsType = element is ElementType", backend);
-            string writer = Sources("AIchatREVIT.Tools").Single(s => s.Path.EndsWith("RevitWriter.cs", StringComparison.Ordinal)).Code;
+            string writer = Sources("AIchatREVIT.Tools").Single(s => Rel(s.Path) == "src/AIchatREVIT.Tools/RevitWriter.cs").Code;
             Assert.Contains("element is ElementType", writer);
         }
 
@@ -127,12 +165,14 @@ namespace AIchatREVIT.Tests.Tools
             List<string> runners = Sources(AllProjects).Where(s => s.Code.Contains("RevitTransactions.Run")).Select(s => Rel(s.Path)).ToList();
             Assert.Equal(new[] { "src/AIchatREVIT.Tools/RevitBackend.cs" }, runners);
 
-            // Lệnh chỉ ghi qua ToolContext.Write (cổng an toàn rồi mới RunWrite); 11 lệnh ghi = 11 lần gọi.
+            // Lệnh chỉ ghi qua ToolContext.Write (cổng an toàn rồi mới RunWrite); mỗi lệnh ghi đúng một lần gọi. Đợt nâng cấp N0:
+            // số lệnh ghi đếm theo danh mục (trước N0 viết cứng 11), quét cả thư mục Groups/ của các đợt.
             List<(string Path, string Code)> core = Sources("AIchatREVIT.Tools.Core").ToList();
             Assert.Equal(new[] { "src/AIchatREVIT.Tools.Core/ToolContext.cs" },
                 core.Where(s => Regex.IsMatch(s.Code, @"\.RunWrite\s*\(")).Select(s => Rel(s.Path)).ToList());
             int writes = core.Sum(s => Regex.Matches(s.Code, @"context\.Write\s*\(").Count);
-            Assert.Equal(11, writes);
+            Assert.Equal(AIchatREVIT.Tools.Core.ToolCatalog.CreateAll().Count(t => t.Writes), writes);
+            Assert.True(writes >= 11);
             string gate = core.Single(s => s.Path.EndsWith("ToolContext.cs", StringComparison.Ordinal)).Code;
             Assert.True(gate.IndexOf("Gate.Review(", StringComparison.Ordinal) < gate.IndexOf("Backend.RunWrite(", StringComparison.Ordinal));
         }
@@ -183,6 +223,51 @@ namespace AIchatREVIT.Tests.Tools
             string pane = File.ReadAllText(Path.Combine(Src, "AIchatREVIT.Addin", "ChatPaneHost.cs"));
             Assert.Contains("McpHost.CreateClaudeOptions(", pane);
         }
+
+        [Fact]
+        public void VersionDifferences_IfDirectives_OnlyInRevitCompat()
+        {
+            // Quy tắc "khác biệt giữa các đời gom về một nơi": trong lớp lệnh, #if chỉ được có trong các file RevitCompat*.cs
+            // (đợt nâng cấp N0 chia RevitCompat thành nhiều file; "một nơi" vẫn là lớp RevitCompat).
+            var directive = new Regex(@"^\s*#\s*(if|elif)\b", RegexOptions.Multiline);
+            foreach ((string path, string code) in Sources("AIchatREVIT.Tools", "AIchatREVIT.Tools.Core"))
+            {
+                Assert.False(directive.IsMatch(code) && !IsFileOf(Rel(path), "RevitCompat"), Rel(path) + ": #if chỉ được có trong RevitCompat*.cs");
+            }
+        }
+
+        [Fact]
+        public void PartialClassFiles_DeclareOnlyTheirOwnClass()
+        {
+            // Đợt nâng cấp N0: các test tĩnh nhận "file X*.cs" thay cho "đúng file X.cs". Để miễn trừ đó không thành kẽ hở, mỗi file
+            // X.<phần>.cs chỉ được khai đúng lớp X (partial), không lớp nào khác, và lớp X vẫn còn file gốc X.cs.
+            string[] families = { "RevitBackend", "RevitWriter", "RevitCompat", "RevitUnitConverter", "RevitTransactions" };
+            var declaration = new Regex(@"\b(class|struct|interface|enum|record)\s+(\w+)");
+            foreach ((string path, string code) in Sources("AIchatREVIT.Tools"))
+            {
+                string rel = Rel(path);
+                string? family = families.FirstOrDefault(f => IsFileOf(rel, f));
+                if (family == null || rel == "src/AIchatREVIT.Tools/" + family + ".cs")
+                {
+                    continue;
+                }
+
+                Assert.NotEqual("RevitTransactions", family); // chỗ mở bước hoàn tác chỉ có một file (đợt N2 sửa chính file đó)
+                List<Match> declared = declaration.Matches(code).Cast<Match>().ToList();
+                Assert.True(declared.Count == 1 && declared[0].Groups[2].Value == family, rel + ": chỉ được khai lớp " + family);
+                Assert.Matches(@"\bpartial\s+class\s+" + family + @"\b", code);
+            }
+
+            foreach (string family in new[] { "RevitBackend", "RevitWriter", "RevitCompat" })
+            {
+                string root = Sources("AIchatREVIT.Tools").Single(s => Rel(s.Path) == "src/AIchatREVIT.Tools/" + family + ".cs").Code;
+                Assert.Matches(@"\bpartial\s+class\s+" + family + @"\b", root);
+            }
+        }
+
+        /// <summary>Đường dẫn là file X.cs hoặc X.&lt;phần&gt;.cs của lớp X trong project Tools (đợt nâng cấp N0).</summary>
+        private static bool IsFileOf(string rel, string type) =>
+            Regex.IsMatch(rel, "^src/AIchatREVIT\\.Tools/" + type + @"(\.[A-Za-z0-9]+)*\.cs$");
 
         private static string Rel(string path) => path.Substring(RepoLayout.PathOf().Length).TrimStart(Path.DirectorySeparatorChar).Replace(Path.DirectorySeparatorChar, '/');
 

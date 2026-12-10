@@ -13,9 +13,14 @@ namespace AIchatREVIT.Tools.Core
     public sealed class ToolSpec
     {
         public ToolSpec(string name, string description, ObjectSchema schema, bool writes, bool destructive, Func<JsonValue, Func<ToolContext, JsonValue>> prepare)
+            : this(name, ToolNames.DisplayNames.TryGetValue(name, out string? title) ? title : name, description, schema, writes, destructive, prepare)
+        {
+        }
+
+        private ToolSpec(string name, string title, string description, ObjectSchema schema, bool writes, bool destructive, Func<JsonValue, Func<ToolContext, JsonValue>> prepare)
         {
             Name = name;
-            Title = ToolNames.DisplayNames.TryGetValue(name, out string? title) ? title : name;
+            Title = title;
             Description = description;
             Schema = schema;
             Writes = writes;
@@ -37,6 +42,13 @@ namespace AIchatREVIT.Tools.Core
         public bool Destructive { get; }
 
         public Func<JsonValue, Func<ToolContext, JsonValue>> Prepare { get; }
+
+        /// <summary>
+        /// Bản sao mang tên tiếng Việt khác (đợt nâng cấp N0): <see cref="ToolCatalog"/> lấy tên tiếng Việt từ nhóm lệnh, kể cả
+        /// nhóm không đăng ký ở <see cref="ToolGroups"/> (nhóm thử trong test).
+        /// </summary>
+        public ToolSpec WithTitle(string title) =>
+            string.Equals(title, Title, StringComparison.Ordinal) ? this : new ToolSpec(Name, title, Description, Schema, Writes, Destructive, Prepare);
 
         public McpToolDefinition ToDefinition() => new McpToolDefinition(Name, Title, Description, Schema.ToJson(), !Writes, Destructive);
     }

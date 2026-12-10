@@ -309,7 +309,38 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Thêm cảnh báo và câu hoàn tác vào kết quả lệnh ghi.</summary>
         public static JsonValue Result(string toolName, IReadOnlyList<string> warnings, JsonValue body)
         {
-            body.Add("warnings", JsonValue.ArrayOf(warnings));
+            // Bước khép K2: cảnh báo Revit có trần (mỗi câu tối đa một phần bốn mươi, cả danh sách tối đa một phần tư
+            // MaxResultChars), kèm tổng số và ghi chú khi bị cắt; trước đây hàng nghìn cảnh báo làm kết quả quá trần.
+            warnings = warnings ?? Array.Empty<string>();
+            int eachMax = ToolLimits.MaxResultChars / 40;
+            int budget = ToolLimits.MaxResultChars / 4;
+            JsonValue list = JsonValue.NewArray();
+            int length = 0;
+            foreach (string warning in warnings)
+            {
+                string text = warning ?? string.Empty;
+                if (text.Length > eachMax)
+                {
+                    text = text.Substring(0, eachMax) + "… [shortened]";
+                }
+
+                JsonValue item = JsonValue.From(text);
+                length += item.ToJson().Length + 1;
+                if (length > budget)
+                {
+                    break;
+                }
+
+                list.Append(item);
+            }
+
+            body.Add("warnings", list);
+            if (list.Count < warnings.Count)
+            {
+                body.Add("warnings_count", warnings.Count);
+                body.Add("warnings_note", "Only the first " + Count(list.Count) + " of " + Count(warnings.Count)
+                    + " Revit warnings are listed; the command itself completed. The full list is in Revit (Manage > Warnings).");
+            }
             body.Add("undo", "One Ctrl+Z in Revit undoes this whole command (transaction \"" + ToolNames.TransactionName(toolName) + "\").");
             return body;
         }

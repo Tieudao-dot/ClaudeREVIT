@@ -269,10 +269,12 @@ namespace AIchatREVIT.Tests.Tools
             // "Báo ít mà làm nhiều": số phần tử lệnh khai cho cổng phải bằng số phần tử Revit giả thật sự thêm vào.
             using (var h = new ToolHarness())
             {
+                // Đợt nâng cấp N0: danh sách lệnh bỏ qua lấy từ khai báo của bộ mẫu (WriteToolSampleSet.CountsExistingElements),
+                // thay cho danh sách viết cứng; với 11 lệnh ghi có từ trước vẫn đúng bốn lệnh như trước.
+                IReadOnlyCollection<string> countsExisting = WriteToolSamples.CountingExistingElements();
                 foreach (KeyValuePair<string, string> sample in WriteToolSamples.Create(h.Revit))
                 {
-                    if (sample.Key == ToolNames.SetParameter || sample.Key == ToolNames.DeleteElements || sample.Key == ToolNames.CreateLevel
-                        || sample.Key == ToolNames.MoveElements)
+                    if (countsExisting.Contains(sample.Key))
                     {
                         continue; // sửa / dời / xoá đếm phần tử đã có; tầng đếm cả mặt bằng (test riêng ở trên)
                     }
