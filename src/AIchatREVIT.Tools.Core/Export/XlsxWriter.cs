@@ -59,7 +59,9 @@ namespace AIchatREVIT.Tools.Core
         private const string PackageRelNs = "http://schemas.openxmlformats.org/package/2006/relationships";
         private const string ContentTypesNs = "http://schemas.openxmlformats.org/package/2006/content-types";
 
-        private static readonly Regex NumberPattern = new Regex(@"^-?(0|[1-9][0-9]*)(\.[0-9]+)?$");
+        // Bước test M2: neo cuối bằng \z, không dùng $ (trong .NET, $ khớp cả trước dấu xuống dòng cuối: "12\n" từng bị ghi thành ô số
+        // "<v>12\n</v>", Excel báo file hỏng hoặc đọc sai).
+        private static readonly Regex NumberPattern = new Regex(@"^-?(0|[1-9][0-9]*)(\.[0-9]+)?\z");
 
         /// <summary>
         /// Ghi file <paramref name="path"/> (chưa có; thư mục phải có sẵn). Dựng cả gói trong bộ nhớ trước, rồi mới tạo file

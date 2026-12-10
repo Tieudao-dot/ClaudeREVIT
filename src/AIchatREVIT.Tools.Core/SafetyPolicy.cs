@@ -175,9 +175,17 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         private SafetyDecision ReviewExport(WriteIntent intent)
         {
-            if (ExportsInTurn >= ToolLimits.MaxExportsPerTurn)
+            // Bước test M2: xét và giữ chỗ trong CÙNG một khoá (như phần đếm phần tử ở Review). Trước đây xét ở một khoá, cộng ở khoá
+            // khác: hai lệnh xuất đến cùng lúc (một lệnh đang chờ hộp hỏi) cùng thấy 9 rồi cùng chạy, thành 11 lệnh trong một lượt.
+            // Chỗ được giữ ngay; khách bấm Không hoặc hộp hỏi lỗi thì trả chỗ lại (lần bị Không vẫn không bị đếm).
+            lock (_turnSync)
             {
-                return SafetyDecision.Refuse(ExportErrors.TooManyExportsInTurn);
+                if (_exportsInTurn >= ToolLimits.MaxExportsPerTurn)
+                {
+                    return SafetyDecision.Refuse(ExportErrors.TooManyExportsInTurn);
+                }
+
+                _exportsInTurn++;
             }
 
             if (ReasonFor(intent) != ConfirmationReason.None)
@@ -195,13 +203,17 @@ namespace AIchatREVIT.Tools.Core
 
                 if (!agreed)
                 {
+                    lock (_turnSync)
+                    {
+                        // Lượt mới (BeginTurn) có thể đã đặt bộ đếm về 0 trong lúc chờ hộp hỏi: không để số âm.
+                        if (_exportsInTurn > 0)
+                        {
+                            _exportsInTurn--;
+                        }
+                    }
+
                     return SafetyDecision.Declined(ExportErrors.ExportDeclined);
                 }
-            }
-
-            lock (_turnSync)
-            {
-                _exportsInTurn++;
             }
 
             return SafetyDecision.Allow;
