@@ -64,6 +64,7 @@ namespace AIchatREVIT.Addin
                 AvailabilityClassName = availability,
             };
             AddButton(panel.AddItem(chatData), RibbonIcons.Chat, theme.Current);
+            AddButton(panel.AddItem(new PushButtonData("AIchatREVIT.ExportFolder", "Thư mục xuất", assemblyPath, typeof(OpenExportFolderCommand).FullName) { ToolTip = "Mở thư mục Documents\\AIchatREVIT\\Xuat, nơi AIchatREVIT để file PDF, DWG, IFC, Excel đã xuất.", AvailabilityClassName = availability }), RibbonIcons.About, theme.Current); // M2
 
             panel.AddSlideOut();
 

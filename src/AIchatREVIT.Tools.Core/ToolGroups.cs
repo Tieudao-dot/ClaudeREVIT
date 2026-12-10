@@ -55,6 +55,7 @@ namespace AIchatREVIT.Tools.Core
             // m1: M1 của đợt nâng cấp 2 (sửa hàng loạt, tự đánh số) thêm dòng đăng ký ngay dưới dòng này.
 
             // m2: M2 của đợt nâng cấp 2 (xuất PDF, DWG, IFC, Excel) thêm dòng đăng ký ngay dưới dòng này.
+            ExportSheetTools.Group,
 
             // m3: M3 của đợt nâng cấp 2 (cầu thang xoắn, cầu thang theo nét) thêm dòng đăng ký ngay dưới dòng này.
 
