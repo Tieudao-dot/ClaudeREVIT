@@ -2,8 +2,9 @@
 
 Hướng dẫn này dành cho người không biết code. Có ba việc: tải file cài từ GitHub, cài vào Revit, gỡ cài đặt.
 
-Viết ngày 09/12/2026 theo bàn giao giai đoạn 6 (`docs/ban-giao/gd6.md`) và trang hướng dẫn đi kèm bộ cài
-(`installer/HuongDan.txt`), bản trên nhánh `rvt/test-tong`. Chưa ai làm theo hướng dẫn này trên máy có Revit thật.
+Viết ngày 09/12/2026, cập nhật 10/12/2026 cho bản thử cuối chuỗi (`rvt/test-toan-bo`, `55194ef`), theo bàn giao giai
+đoạn 6 (`docs/ban-giao/gd6.md`), báo cáo tổng quan (`docs/bao-cao-tong-quan.md` trên nhánh `rvt/bao-cao-tong-quan`) và
+trang hướng dẫn đi kèm bộ cài (`installer/HuongDan.txt`). Chưa ai làm theo hướng dẫn này trên máy có Revit thật.
 Chữ trên màn hình bộ cài cũng chưa ai xem bằng mắt, nên chữ thật có thể khác một chút so với chữ trích ở đây.
 
 Danh sách các bản bộ cài và bản nên dùng: `docs/bo-cai/DANH-SACH-BO-CAI.md`.
@@ -15,14 +16,15 @@ Danh sách các bản bộ cài và bản nên dùng: `docs/bo-cai/DANH-SACH-BO-
   add-in).
 - Tài khoản GitHub `Tieudao-dot`. Repo đang ở chế độ riêng tư, nên phải đăng nhập đúng tài khoản này mới tải được file cài.
 - Tài khoản Claude trả phí (Pro, Max…), để đăng nhập trong khung chat sau khi cài.
-- Claude Code trên máy: chưa có cũng cài được. Bộ cài chỉ cách cài ở bước 3, phần e.
+- Claude Code trên máy: chưa có cũng được. Bản mới có nút **Đăng nhập** trong khung chat tự cài giúp (bước 3, phần e).
 - **Không cần quyền admin.** Bộ cài chỉ cài cho tài khoản Windows đang đăng nhập. Ai dùng tài khoản Windows khác thì phải
   cài lại cho tài khoản đó.
 
 ## 1. Tải file cài
 
-1. Mở `docs/bo-cai/DANH-SACH-BO-CAI.md`, mục "Bản nên dùng", bấm link lần chạy CI. Link có dạng
-   `https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/<số>`.
+1. Mở `docs/bo-cai/DANH-SACH-BO-CAI.md`, mục "Bản nên dùng". Có sẵn **link tải thẳng**: bấm là tải về file `.zip`, bỏ qua
+   các bước 2–4 dưới đây. Muốn đi đường dài thì bấm link lần chạy CI (dạng
+   `https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/<số>`).
 2. Nếu GitHub đòi đăng nhập thì đăng nhập tài khoản `Tieudao-dot`.
 3. Trang hiện ra là một lần chạy CI có dấu tích xanh. Cuộn xuống cuối trang, tới mục **Artifacts**.
 4. Bấm tên **`AIchatREVIT-Setup-<một dãy chữ số>`**. Trình duyệt tải về một file `.zip`.
@@ -37,7 +39,7 @@ artifact đã tải.
 
 ### Artifact hết hạn
 
-GitHub tự xoá artifact sau 14 ngày; các bản hiện có hết hạn ngày 23/12/2026. Mục Artifacts trống hoặc ghi "expired"
+GitHub tự xoá artifact sau 14 ngày; bản mới nhất hết hạn ngày 24/12/2026. Mục Artifacts trống hoặc ghi "expired"
 nghĩa là đã hết hạn. Khi đó:
 
 1. Trên trang lần chạy CI đó, bấm **Re-run jobs** (góc trên bên phải), rồi chọn **Re-run all jobs**.
@@ -66,7 +68,7 @@ Hoặc nhờ luồng chính cho chạy lại.
 7. Trang **Cài Claude Code**: chỉ hiện khi bộ cài không tìm thấy Claude Code trên máy.
    - Cách cài Claude Code ở bước 3, phần e. Cài xong thì bấm **Kiểm lại**: dòng chữ đổi thành "Đã thấy Claude Code trên
      máy".
-   - Muốn cài Claude Code sau cũng được: bấm **Tiếp >** để bỏ qua.
+   - Bấm **Tiếp >** để bỏ qua: bản này tự cài giúp khi bạn bấm Đăng nhập trong khung chat.
 8. Trang **Sẵn sàng cài**: liệt kê các đời Revit và thư mục sẽ chép vào. Bấm **Cài đặt**.
    - Nếu hiện "Revit đang mở. Hãy lưu công việc và đóng mọi cửa sổ Revit, rồi bấm Thử lại.": đóng Revit rồi bấm **Thử
      lại**.
@@ -89,10 +91,11 @@ c. Trên thanh ribbon, mở tab **AIchatREVIT**, bấm nút **Chat**. Khung chat
 d. Lần mở đầu tiên, khung chat hiện màn hình giới thiệu: add-in ghi gì trên máy, khi nào phải hỏi lại bạn. Đọc rồi bấm
 **Tôi đã hiểu và đồng ý**. Chưa đồng ý thì chưa gửi được tin nhắn.
 
-e. **Chưa có Claude Code?**
+e. **Chưa có Claude Code?** Bản này không cần cài tay: bấm **Đăng nhập** ở phần f, add-in tải trình cài chính thức của
+Anthropic, kiểm chữ ký số "Anthropic, PBC" rồi cài giúp. Nếu lỗi, khung chat hiện lệnh để bạn tự chép. Cài tay:
    1. Bấm Start, gõ `PowerShell`, Enter.
-   2. Dán lệnh sau rồi Enter. Đây là trình cài chính thức của Anthropic, không cần quyền admin; hướng dẫn gốc ở
-      <https://code.claude.com/docs/en/setup>.
+   2. Dán lệnh sau rồi Enter (trình cài chính thức của Anthropic, không cần quyền admin; hướng dẫn gốc ở
+      <https://code.claude.com/docs/en/setup>):
 
       ```
       irm https://claude.ai/install.ps1 | iex
@@ -100,10 +103,17 @@ e. **Chưa có Claude Code?**
 
    3. Cài xong, bấm **Kiểm lại** trong khung chat.
 
-f. Bấm **Đăng nhập** trong khung chat. Cửa sổ đăng nhập của Claude Code mở ra. Đăng nhập bằng tài khoản Claude trả phí.
-Mỗi máy chỉ cần làm một lần.
+f. Bấm **Đăng nhập** trong khung chat (hoặc nút **Cài đặt** → tài khoản). Cửa sổ đăng nhập của Claude Code mở ra; đăng
+nhập bằng tài khoản Claude trả phí. Mỗi máy chỉ cần một lần. Đăng nhập chạy ẩn; quá khoảng một phút chưa xong thì hiện
+cửa sổ lệnh có chỗ dán mã.
 
-g. Gõ yêu cầu vào ô dưới cùng của khung chat, ví dụ "Vẽ lưới trục 5 x 4, bước 6 m", rồi bấm **Gửi** (hoặc Enter).
+g. Gõ yêu cầu vào ô dưới cùng của khung chat, ví dụ "Vẽ lưới trục 5 x 4, bước 6 m", rồi bấm **Gửi** (hoặc Enter). Mỗi
+thay đổi hoàn tác được bằng Ctrl+Z.
+
+h. **Nút Cài đặt** (đợt cải thiện UX): hiện tài khoản và gói, nút Đăng nhập / Đăng xuất, chọn model (mặc định "Theo Claude
+Code"), mức suy nghĩ (Thấp, Vừa, Cao), tuỳ chọn lưu lịch sử trò chuyện. Có thêm **Kiểm tra hệ thống** (sáu mục, mục lỗi có
+"cách sửa") và **gói báo lỗi** `.zip` đã che đường dẫn, email, tên Windows; gói này không tự gửi đi đâu. Đăng xuất xoá đăng
+nhập trên máy.
 
 Máy có hai đời Revit (ví dụ 2024 và 2025): mở từng đời và làm lại các bước a → c. Mỗi đời nhận đúng bản add-in của nó.
 Đăng nhập Claude chỉ cần một lần cho cả máy.
@@ -115,7 +125,7 @@ Máy có hai đời Revit (ví dụ 2024 và 2025): mở từng đời và làm 
    - Ở trang Chọn đời Revit, đời đã có AIchatREVIT ghi "đã có AIchatREVIT, sẽ cập nhật". Dòng đó luôn được tích và không
      bỏ tích được: mọi đời trên máy luôn chạy cùng một bản.
    - Muốn bỏ hẳn một đời thì dùng Gỡ cài đặt (bước 5), rồi cài lại cho các đời còn muốn dùng.
-3. Cài đè **không xoá** skill vẽ bạn tự thêm hay tự tạo (nhãn You), cài đặt và nhật ký của add-in. Skill mẫu đi kèm bộ
+3. Cài đè **không xoá** skill vẽ bạn tự thêm hay tự tạo (nhãn You, Admin), cài đặt, nhật ký và lịch sử trò chuyện của add-in. Skill mẫu đi kèm bộ
    cài (nhãn Default) được thay bằng bản mới.
 
 ## 5. Gỡ cài đặt
@@ -129,8 +139,8 @@ Gỡ cài đặt **chỉ xoá file của add-in** mà bộ cài đã chép: file
 mục add-in của từng đời, cùng `%LocalAppData%\Programs\AIchatREVIT\`. Gỡ cài đặt **không xoá**:
 
 - Claude Code và phiên đăng nhập Claude trên máy;
-- skill vẽ bạn tự thêm hay tự tạo;
-- cài đặt và nhật ký lệnh của add-in trong `%LocalAppData%\AIchatREVIT\`;
+- skill vẽ bạn tự thêm hay tự tạo (nhãn You, Admin);
+- cài đặt, nhật ký lệnh và lịch sử trò chuyện của add-in trong `%LocalAppData%\AIchatREVIT\`;
 - mô hình Revit của bạn.
 
 Muốn cài lại thì chạy lại file cài như bước 2.
@@ -145,7 +155,7 @@ Muốn cài lại thì chạy lại file cài như bước 2.
 | "Revit đang mở…" khi cài hoặc gỡ | Lưu việc, đóng mọi cửa sổ Revit, bấm Thử lại. |
 | Trang Chọn đời Revit không tích sẵn đời mình có | Tự tích đời đó. Ghi lại đời Revit và nơi cài để báo luồng chính. |
 | Mở Revit không thấy tab AIchatREVIT | Kiểm lại đã cài đúng đời Revit đang mở. Nếu từng bấm "Do Not Load" ở hộp Unsigned Add-In thì đóng Revit, mở lại, chọn Always Load. |
-| Khung chat báo chưa có Claude Code | Cài theo bước 3, phần e, rồi bấm Kiểm lại. |
+| Khung chat báo chưa có Claude Code | Bấm Đăng nhập để add-in tự cài; lỗi thì cài tay theo bước 3, phần e, rồi bấm Kiểm lại. |
 | Đăng nhập báo tài khoản không dùng được | Cần tài khoản Claude trả phí (Pro, Max…). Gói Free không dùng được Claude Code. |
 
 Lỗi khác: chụp màn hình hoặc ghi lại chữ báo lỗi, gửi về luồng chính. Không gửi file mô hình `.rvt` thật.
