@@ -73,11 +73,11 @@ namespace AIchatREVIT.Tests.Gop
                     List<string> registered = ToolGroups.All.SelectMany(g => g.Tools).Select(t => t.Name).ToList();
                     Assert.Equal(registered.Concat(new[] { SkillToolProvider.ListSkillsName, SkillToolProvider.ReadSkillName }), names);
                     Assert.Equal(names.Count, names.Distinct(StringComparer.Ordinal).Count());
-                    Assert.Equal(LuotA, registered.Skip(registered.Count - LuotA.Length));
+                    Assert.Equal(LuotA, registered.SkipWhile(n => n != LuotA[0]).Take(LuotA.Length)); // lượt B (M4, M5) đăng ký sau lượt A
 
                     // Nhóm của đợt 2 tên "m<k>-…", đăng ký sau mọi nhóm đợt 1.
                     List<string> groups = ToolGroups.All.Select(g => g.Name).ToList();
-                    Assert.Equal(new[] { "m1-bulk", "m1-numbering", "m2-export", "m3-stairs" }, groups.Where(IsDot2).ToArray());
+                    Assert.Equal(new[] { "m1-bulk", "m1-numbering", "m2-export", "m3-stairs" }, groups.Where(IsDot2).Take(4).ToArray());
                     Assert.True(groups.FindLastIndex(g => !IsDot2(g)) < groups.FindIndex(IsDot2));
 
                     // Đợt 1 còn đủ (một mẫu mỗi đợt có lệnh): không lệnh nào mất khi gộp.
@@ -104,7 +104,7 @@ namespace AIchatREVIT.Tests.Gop
                     _output.WriteLine("tools/list sau GA: " + names.Count + " lệnh (" + catalog.Count + " lệnh Revit: " + (catalog.Count - writes) + " đọc, "
                         + writes + " ghi / xuất; + 2 lệnh skill), " + length + " ký tự (trần " + ToolListSnapshotTests.MaxToolListChars
                         + ", còn " + (ToolListSnapshotTests.MaxToolListChars - length) + "); 9 lệnh lượt A: " + dot2 + " ký tự.");
-                    Assert.Equal(44, names.Count);
+                    Assert.True(names.Count >= 44, names.Count + " lệnh"); // 44 sau GA; lượt B (M4, M5) thêm lệnh, bước GB chốt lại số đúng
                     Assert.True(length < ToolListSnapshotTests.MaxToolListChars,
                         "tools/list qua MCP dài " + length + " ký tự, trần " + ToolListSnapshotTests.MaxToolListChars + ": rút gọn mô tả lệnh mới");
                 }
