@@ -901,6 +901,7 @@ namespace AIchatREVIT.Tests
             Assert.Contains("name: AIchatREVIT-Setup-${{ github.sha }}", ci);
             Assert.Contains("name: AIchatREVIT-SetupThu-${{ github.sha }}", ci);
             Assert.Contains("path: out/installer-thu/*.exe", ci);
+            Assert.Contains("-RunOnGitHubRunner -NoDevice", ci);
             Assert.Contains("./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller", ci);
         }
 

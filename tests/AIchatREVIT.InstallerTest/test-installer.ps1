@@ -53,6 +53,7 @@ param(
     [string]$PackageRoot = 'out',
     [switch]$RunOnGitHubRunner,
     [switch]$StandardUser,
+    [switch]$NoDevice,
     [string]$Iscc = ''
 )
 
@@ -435,7 +436,13 @@ try {
     Write-Log '== 6. Uninstall'
     Invoke-Uninstall $me '[6]'
     $uninstallLog = Join-Path $OutDir ("uninstall-{0:00}.log" -f $script:runNumber)
-    Test-That ((Test-Path -LiteralPath $uninstallLog) -and ((Get-Content -LiteralPath $uninstallLog -Raw) -match 'Uninstall report skipped')) '[6] uninstall report skipped for an invalid bao-go.txt (no network call)'
+    if ($NoDevice) {
+        # Trial installer (compiled with /DNoDevice=1): the uninstaller must not even try to report to the management server.
+        Test-That (-not ((Test-Path -LiteralPath $uninstallLog) -and ((Get-Content -LiteralPath $uninstallLog -Raw) -match 'Uninstall report'))) '[6] trial installer: no uninstall report step at all'
+    }
+    else {
+        Test-That ((Test-Path -LiteralPath $uninstallLog) -and ((Get-Content -LiteralPath $uninstallLog -Raw) -match 'Uninstall report skipped')) '[6] uninstall report skipped for an invalid bao-go.txt (no network call)'
+    }
     foreach ($version in $versions) { Test-NotInstalled $me $version '[6]' }
     $left = @()
     foreach ($version in @('2024', '2025', '2026')) {

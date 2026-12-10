@@ -135,7 +135,7 @@ jobs:
       - name: Thử cài bản cài thử (không quản lý thiết bị)
         if: success()
         shell: pwsh
-        run: ./tests/AIchatREVIT.InstallerTest/test-installer.ps1 -Setup 'out/installer-thu/AIchatREVIT-Setup-*-thu.exe' -OutDir out/_kiem-tra/installer-thu -RunOnGitHubRunner
+        run: ./tests/AIchatREVIT.InstallerTest/test-installer.ps1 -Setup 'out/installer-thu/AIchatREVIT-Setup-*-thu.exe' -OutDir out/_kiem-tra/installer-thu -RunOnGitHubRunner -NoDevice
 
       - name: Lưu file cài thử để tải về
         if: always()

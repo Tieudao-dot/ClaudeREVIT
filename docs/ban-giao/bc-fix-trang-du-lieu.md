@@ -52,7 +52,7 @@ Chỉ để thử, không phát hành. Chọn cách rẻ, đổi lại được:
   vẫn chỉ thấy bản chính thức. Báo lỗi và dừng nếu `DeviceServerSettings.cs` đã điền link hay khoá (bản thử phải là bản chưa
   nối). Không ghi `latest.json` cho bản thử.
 - `.github/workflows/ci.yml` (chỉ ba chỗ): bước build thêm `-TrialInstaller`; thêm bước "Thử cài bản cài thử" (cài im lặng,
-  cài đè, gỡ, cài lại, như bản đầy đủ nhưng không có tài khoản thường); thêm artifact riêng `AIchatREVIT-SetupThu-<commit>`
+  cài đè, gỡ, cài lại, như bản đầy đủ nhưng không có tài khoản thường; `test-installer.ps1 -NoDevice` đòi trình gỡ KHÔNG có bước báo "đã gỡ" thay cho đòi nó bỏ qua file lỗi như bản đầy đủ); thêm artifact riêng `AIchatREVIT-SetupThu-<commit>`
   (`out/installer-thu/*.exe`) bên cạnh `AIchatREVIT-Setup-<commit>`. Các bước và test của bản chính thức giữ nguyên.
 - Tắt / bật: bỏ `-TrialInstaller` (và hai bước CI trên) là không còn bản thử; bản chính thức không bị ảnh hưởng. Muốn quay về
   bản đầy đủ khi thử xong: cài lại bằng `AIchatREVIT-Setup-<ver>.exe` (cùng mã ứng dụng nên cài đè được, không mất skill `You`).
