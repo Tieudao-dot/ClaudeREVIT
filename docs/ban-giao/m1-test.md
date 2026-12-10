@@ -13,7 +13,7 @@ M1.
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
 | Nhận việc, chạy test gốc trên `af107c1` | `af107c1` | 2408/2408 (net10.0) |
-| Rà mã, thử phá, cấy lỗi, sửa 3 lỗi, 32 test mới, checklist | COMMIT_MA | 2440/2440 (net10.0); bốn đời 0 cảnh báo; Node 139/139 |
+| Rà mã, thử phá, cấy lỗi, sửa 3 lỗi, 32 test mới, checklist | `d549c8b` (commit mã cuối) | 2440/2440 (net10.0); bốn đời 0 cảnh báo; Node 139/139 |
 | Bàn giao kết quả CI (chỉ tài liệu) | commit cuối của nhánh | không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Build và test".
@@ -112,7 +112,19 @@ mới, không test nào bị bỏ, tắt hay nới); `-p:AllTestFrameworks=true`
 
 ### CI
 
-KET_QUA_CI
+Run `48474200109` trên commit mã `d549c8b`, job "Build và test (Windows)" (`148905641597`, khoảng 10 phút): **xanh** (success), lượt
+đầu, không có lượt sửa theo CI, không chạy lại.
+
+- Build bốn đời Revit và các bước build khác: `0 Warning(s)`, `0 Error(s)`.
+- Test: net48, net8.0, net10.0 mỗi nền `Total tests: 2440`, `Passed: 2440`.
+- Máy chủ quản lý thiết bị: Node `# pass 139`, `# fail 0`.
+- Thử bộ cài: `RESULT: all checks passed.`
+- PDF probe: net48, net8.0-windows, net10.0-windows đều exit 0.
+- Ảnh giao diện: `UI snapshot exit=0 images=48`.
+- SIGNTEST đủ bốn bước (không secret thì không ký 41 file; ký thử bằng chứng thư tự tạo 41 file, mật khẩu không vào log; ca biên;
+  dọn chứng thư); `NOT SIGNED (chua ky)` vì chưa có chứng thư.
+- Không gặp các lỗi chập chờn đã biết (treo net48 ở `SkillHardeningTests` / `Gd4AttackTests`, `StopWithIdleConnectionsOpen_IsQuick`).
+- Commit cuối của nhánh chỉ sửa bàn giao này (CI bỏ qua lần đẩy chỉ sửa `docs/**`).
 
 ## Chưa kiểm được
 
@@ -126,4 +138,5 @@ KET_QUA_CI
 
 ## Thời gian
 
-THOI_GIAN
+Khoảng 1 giờ 45 phút (từ khoảng 03:05 tới 04:55 UTC ngày 10/12/2026). Phần tốn nhất: chạy 32 lỗi cấy (mỗi lần build lại và chạy
+nhóm test, khoảng 40 phút chạy nền) và chờ CI (10 phút). Không xem được số token chính xác.
