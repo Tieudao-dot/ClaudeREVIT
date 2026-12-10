@@ -40,7 +40,7 @@ test('dungSheet: đủ sáu trang (bốn trang mức 1, Skill, Gán skill), 21 c
   assert.match(quyTac[2][0][1][0], />30,FALSE\)\)$/, 'đỏ nhạt sau 30 ngày (mục 6 #13)');
   assert.match(quyTac[3][0][1][0], />7,FALSE\)\)$/, 'vàng sau 7 ngày (mục 6 #13)');
   const tq = bt.getSheetByName('Tổng quan').giaTri().map((d) => d[0]);
-  for (const nhan of ['Phiên bản tối thiểu', 'Bản mới nhất', 'Link latest.json', 'Mã máy cần mã ngoại tuyến']) {
+  for (const nhan of ['Phiên bản tối thiểu', 'Bản mới nhất', 'Link latest.json', 'Mã máy cần mã ngoại tuyến', 'Tên liên hệ', 'Zalo / số điện thoại']) {
     assert.ok(tq.includes(nhan), nhan);
   }
   assert.deepEqual(bt.getSheetByName('Nhật ký').giaTri()[0], ['Lúc', 'Mã máy', 'Sự kiện', 'Chi tiết']);

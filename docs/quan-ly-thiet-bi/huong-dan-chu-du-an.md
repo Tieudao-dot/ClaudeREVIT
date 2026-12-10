@@ -384,9 +384,16 @@ Một máy hiện hai dòng (vd cậu chép dòng): máy chủ dùng dòng trên
 | Ô | Cậu làm gì |
 | --- | --- |
 | Phiên bản tối thiểu | gõ số bản (vd `0.2.0`); máy chạy bản thấp hơn luôn được nhắc "cần cập nhật". Trống = tắt |
-| Bản mới nhất | máy chủ tự điền từ latest.json; chưa có link thì cậu tự gõ khi phát hành bản mới |
+| Bản mới nhất | máy chủ tự điền từ latest.json; chưa có link thì cậu tự gõ khi phát hành bản mới, dạng `x.y.z` (vd `0.2.0`). Khung chat hiện số này ở lời chào ("Phiên bản mới nhất") và so với bản khách đang cài; gõ sai dạng thì khung chat bỏ dòng này |
+| Tên liên hệ | cậu gõ tên hiện cho khách ở lời chào và thông báo hết thời hạn (tối đa 60 ký tự). Trống = không hiện tên |
+| Zalo / số điện thoại | cậu gõ Zalo hoặc số điện thoại hiện cho khách (tối đa 60 ký tự). Đổi ở ô này thì máy thấy ngay ở lần hỏi sau, không phải phát hành lại |
 | Link latest.json | để trống tới khi có repo phát hành công khai (mục 12) |
 | Mã máy cần mã ngoại tuyến | gõ mã máy rồi chạy menu Tạo mã ngoại tuyến (mục 11.6) |
+
+Ba ô liên hệ và phiên bản mới nhất là chữ chỉ để hiện cho khách; máy chủ không gửi chúng cho Claude. **Cập nhật mã máy
+chủ lần này:** dán mã mới (mục 13.5), chạy **Kiểm tra máy chủ** một lần để Sheet tự thêm hai ô Tên liên hệ và Zalo / số
+điện thoại vào trang Tổng quan (ô đã có thì giữ nguyên), điền hai ô đó, rồi **Triển khai ▸ Quản lý triển khai ▸ Phiên
+bản mới** (không bấm "Triển khai mới"). Trống thì khung chat chỉ không hiện dòng liên hệ.
 
 ### 10.3. Trang Nhật ký, Phiên bản
 

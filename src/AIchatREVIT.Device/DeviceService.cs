@@ -250,7 +250,7 @@ namespace AIchatREVIT.Device
 
                 lock (_gate)
                 {
-                    return DeviceEvaluator.Evaluate(_saved, _savedInvalid, now, _state);
+                    return DeviceEvaluator.Evaluate(_saved, _savedInvalid, now, _state, _options.Machine.AddinVersion);
                 }
             }
         }
@@ -403,6 +403,7 @@ namespace AIchatREVIT.Device
             {
                 s.EnvelopeContent = check.Content;
                 s.EnvelopeSignature = check.Signature;
+                s.RememberServerInfo(reply.Machine!);
                 if (!s.MaxSeenUtc.HasValue || reply.ServerTimeUtc > s.MaxSeenUtc.Value)
                 {
                     s.MaxSeenUtc = reply.ServerTimeUtc;
@@ -672,6 +673,7 @@ namespace AIchatREVIT.Device
                 {
                     s.EnvelopeContent = check.Content;
                     s.EnvelopeSignature = check.Signature;
+                    s.RememberServerInfo(reply.Machine);
                 }
 
                 // Giờ máy chủ có chữ ký là chuẩn: đặt lại mốc lớn nhất từng thấy (spec.md mục 9.2).

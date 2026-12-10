@@ -54,6 +54,12 @@ namespace AIchatREVIT.Device
         /// <summary>Tên skill dài tối đa (khớp <c>SkillLimits.MaxNameLength</c> và <c>CAU_HINH.skill.doDaiTenSkill</c>).</summary>
         public const int AdminSkillNameMaxLength = 64;
 
+        /// <summary>Độ dài tối đa (điểm mã) của tên liên hệ chủ plugin hiện ở lời chào và thẻ hết thời hạn. Khớp <c>CAU_HINH.lienHe.doDaiTen</c> của máy chủ. Chờ duyệt.</summary>
+        public const int ContactNameMaxCodePoints = 60;
+
+        /// <summary>Độ dài tối đa (điểm mã) của dòng Zalo / số điện thoại. Khớp <c>CAU_HINH.lienHe.doDaiSo</c> của máy chủ. Chờ duyệt.</summary>
+        public const int ContactPhoneMaxCodePoints = 60;
+
         // ---- Số kỹ thuật (khách không thấy) ----
 
         /// <summary>Trả lời của máy chủ dài hơn ngần này ký tự thì bỏ (phong bì bản 1 khoảng 2 KB).</summary>
