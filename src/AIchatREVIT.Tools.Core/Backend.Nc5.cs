@@ -30,7 +30,8 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>
         /// Cảnh báo của chính Revit (<c>Document.GetWarnings</c>) thuộc hai loại kiểm: phần tử trùng
-        /// (<c>BuiltInFailures.OverlapFailures.DuplicateInstances</c>) và phòng không kín (<c>RoomFailures.RoomNotEnclosed</c>).
+        /// (<c>BuiltInFailures.OverlapFailures.DuplicateInstances</c>), phòng không kín (<c>RoomFailures.RoomNotEnclosed</c>) và phòng
+        /// dư thừa (<c>RoomFailures.RoomsInSameRegion</c>). Id gồm cả phần tử lỗi và phần tử kèm theo của cảnh báo.
         /// </summary>
         IReadOnlyList<Nc5Warning> Nc5GetWarnings();
     }
@@ -97,6 +98,18 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Điểm giữa đường định vị (phân biệt hai đường cong cùng hai đầu), hoặc null.</summary>
         public XY? Mid { get; set; }
+
+        /// <summary>
+        /// Cao độ đáy của phần tử (đáy khung bao, đơn vị nội bộ), hoặc null nếu Revit không cho khung bao. Hai phần tử cùng toạ độ mặt
+        /// bằng mà khác cao độ (cửa sổ chồng nhau trên một tường cao nhiều tầng, tường nằm trên tường) không phải phần tử trùng.
+        /// </summary>
+        public double? Z { get; set; }
+
+        /// <summary>
+        /// Phương án thiết kế (Design Option) chứa phần tử, hoặc null nếu thuộc mô hình chính. Hai phần tử ở hai phương án khác nhau
+        /// không cùng hiện một lúc nên không phải phần tử trùng; phần tử ở phương án và phần tử ở mô hình chính vẫn có thể trùng.
+        /// </summary>
+        public long? DesignOptionId { get; set; }
     }
 
     /// <summary>Một cửa đi / cửa sổ và phần tử chủ của nó (đơn vị nội bộ).</summary>
@@ -165,6 +178,12 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>"Room is not in a properly enclosed region."</summary>
         RoomNotEnclosed,
+
+        /// <summary>
+        /// "Multiple Rooms are in the same enclosed region" (<c>RoomFailures.RoomsInSameRegion</c> / <c>RoomsInSameRegionRooms</c>):
+        /// các phòng sau phòng đầu thành "Redundant Room", diện tích 0 (bước test N5).
+        /// </summary>
+        RoomsInSameRegion,
     }
 
     /// <summary>Một cảnh báo của Revit: loại, các phần tử liên quan, câu Revit hiện.</summary>

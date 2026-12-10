@@ -17,21 +17,31 @@ namespace AIchatREVIT.Tests.Tools
     /// hàm của N1. Cảnh báo Revit giả: test thêm vào <see cref="Nc5Warnings"/>; phần tử đã bị xoá thì cảnh báo tự bỏ id đó (Revit thật
     /// cũng tự cập nhật danh sách cảnh báo).
     /// </para>
+    /// <para>
+    /// Bước test N5 thêm: <c>Extra["nc5.path"]</c> (tường cong, mảng điểm mm), <c>Extra["nc5.mid"]</c> (điểm giữa mm khác trung điểm hai
+    /// đầu), <c>Extra["nc5.designOption"]</c> (id phương án, kiểu long); cao độ đáy lấy theo <see cref="FakeElement.Z"/>.
+    /// </para>
     /// </summary>
     internal sealed partial class FakeRevit
     {
         /// <summary>Cảnh báo Revit giả mà <c>Document.GetWarnings</c> sẽ trả (test thêm).</summary>
         public List<Nc5Warning> Nc5Warnings { get; } = new List<Nc5Warning>();
 
+        /// <summary>
+        /// Bước test N5: backend giả bỏ qua tầng được hỏi (trả mọi tầng), để thử lớp kiểm tự lọc lại theo tầng chứ không chỉ tin backend.
+        /// </summary>
+        public bool Nc5IgnoreLevelFilter { get; set; }
+
         public IReadOnlyList<Nc5Wall> Nc5ListWalls(long? levelId)
         {
             Touch("Nc5ListWalls");
+            levelId = Nc5IgnoreLevelFilter ? null : levelId;
             List<FakeElement> walls = Nc5Walls(levelId).ToList();
             double eps = Mm(ToolLimits.PointToleranceMm);
             return walls.Select(w =>
             {
                 bool disallowed = w.Extra.TryGetValue("nc5.joinDisallowed", out object? flag) && flag is bool b && b;
-                return new Nc5Wall(w.Id, w.LevelId, new[] { w.Start, w.End }, Nc5Width(w))
+                return new Nc5Wall(w.Id, w.LevelId, Nc5PathOf(w), Nc5Width(w))
                 {
                     JoinedAtStart = !disallowed && walls.Any(o => o.Id != w.Id && o.LevelId == w.LevelId && Nc5DistanceToSegment(w.Start, o.Start, o.End) <= eps),
                     JoinedAtEnd = !disallowed && walls.Any(o => o.Id != w.Id && o.LevelId == w.LevelId && Nc5DistanceToSegment(w.End, o.Start, o.End) <= eps),
@@ -42,6 +52,7 @@ namespace AIchatREVIT.Tests.Tools
         public IReadOnlyList<Nc5Placed> Nc5ListPlaced(long? levelId)
         {
             Touch("Nc5ListPlaced");
+            levelId = Nc5IgnoreLevelFilter ? null : levelId;
             return _elements
                 .Where(e => !e.IsType && e.InListElements && e.Boundary.Count == 0 && (!levelId.HasValue || e.LevelId == levelId))
                 .Where(e => CategoryOf(e) is ElementCategory c && c != ElementCategory.Floor && c != ElementCategory.Grid)
@@ -51,9 +62,13 @@ namespace AIchatREVIT.Tests.Tools
                     if (e.Category == "Walls" || e.Category == "Structural Framing")
                     {
                         placed.End = e.End;
-                        placed.Mid = new XY((e.Start.X + e.End.X) / 2, (e.Start.Y + e.End.Y) / 2);
+                        IReadOnlyList<XY> path = Nc5PathOf(e);
+                        placed.Mid = e.Extra.TryGetValue("nc5.mid", out object? mid) && mid is XY m ? new XY(Mm(m.X), Mm(m.Y))
+                            : path.Count > 2 ? path[path.Count / 2] : new XY((e.Start.X + e.End.X) / 2, (e.Start.Y + e.End.Y) / 2);
                     }
 
+                    placed.Z = e.Z;
+                    placed.DesignOptionId = e.Extra.TryGetValue("nc5.designOption", out object? option) && option is long o ? o : (long?)null;
                     return placed;
                 })
                 .ToList();
@@ -62,6 +77,7 @@ namespace AIchatREVIT.Tests.Tools
         public IReadOnlyList<Nc5DoorWindow> Nc5ListDoorsAndWindows(long? levelId)
         {
             Touch("Nc5ListDoorsAndWindows");
+            levelId = Nc5IgnoreLevelFilter ? null : levelId;
             return _elements
                 .Where(e => !e.IsType && (e.Category == "Doors" || e.Category == "Windows") && (!levelId.HasValue || e.LevelId == levelId))
                 .Select(e =>
@@ -81,6 +97,7 @@ namespace AIchatREVIT.Tests.Tools
         public IReadOnlyList<Nc5Room> Nc5ListRooms(long? levelId)
         {
             Touch("Nc5ListRooms");
+            levelId = Nc5IgnoreLevelFilter ? null : levelId;
             return ElementsOf("Rooms")
                 .Where(r => !levelId.HasValue || r.LevelId == levelId)
                 .Select(r =>
@@ -118,6 +135,15 @@ namespace AIchatREVIT.Tests.Tools
         {
             return AddElement(category, name, levelId, new XY(Mm(pointMm.X), Mm(pointMm.Y)), hostId: hostId, typeId: typeId);
         }
+
+        /// <summary>
+        /// Đường định vị của tường giả: hai đầu, hoặc các điểm của <c>Extra["nc5.path"]</c> (mảng <see cref="XY"/> theo mm, giả tường cong
+        /// Revit chia đoạn bằng <c>Tessellate</c>; bước test N5).
+        /// </summary>
+        private IReadOnlyList<XY> Nc5PathOf(FakeElement wall) =>
+            wall.Extra.TryGetValue("nc5.path", out object? path) && path is XY[] points && points.Length >= 2
+                ? points.Select(p => new XY(Mm(p.X), Mm(p.Y))).ToArray()
+                : new[] { wall.Start, wall.End };
 
         private IEnumerable<FakeElement> Nc5Walls(long? levelId) =>
             _elements.Where(e => !e.IsType && e.Category == "Walls" && (!levelId.HasValue || e.LevelId == levelId));
