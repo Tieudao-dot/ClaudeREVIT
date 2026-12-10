@@ -405,8 +405,13 @@ namespace AIchatREVIT.Tools.Core
         private static string ValueText(JsonValue value) =>
             (value.AsString ?? value.NumberText ?? (value.AsBoolean == true ? "true" : value.AsBoolean == false ? "false" : string.Empty)).Trim();
 
+        /// <summary>
+        /// Chữ là một số hữu hạn. "NaN", "Infinity" (double.TryParse nhận được) không phải số: so với NaN mọi phần tử đều "lớn hơn"
+        /// (bước test M1).
+        /// </summary>
         private static bool TryNumber(string? text, out double number) =>
-            double.TryParse((text ?? string.Empty).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out number);
+            double.TryParse((text ?? string.Empty).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out number)
+            && !double.IsNaN(number) && !double.IsInfinity(number);
 
         public static bool SameText(string? a, string? b) => a != null && b != null && string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
