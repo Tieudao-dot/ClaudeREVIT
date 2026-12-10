@@ -110,3 +110,9 @@ khi hiện cửa sổ lệnh. Câu chào và câu hết thời hạn dùng đún
 - Đăng nhập ẩn, cài ngầm, kiểm chữ ký, đọc gói và danh sách model qua giao thức điều khiển, mở trang Claude khi đăng xuất: mọi thứ thuộc
   bước 1b vẫn chưa thử trên Windows thật (xem `ux-agent.md`).
 - Chưa nối máy chủ quản lý thật: lời chào đầy đủ và thẻ hết thời hạn chỉ thấy sau khi chủ dự án dựng Sheet và điền hai ô liên hệ.
+
+## CI
+
+Lần chạy CI `48525093902` trên commit `d92c6f3` (nhánh `rvt/ux-giao-dien`): **thành công** (job "Build và test (Windows)", không có bước đỏ), đọc bằng
+`gh api` 10/12/2026. Không phải sửa lượt nào theo CI. Ảnh giao diện CI chụp (artifact `AIchatREVIT-ui-d92c6f3`) chưa ai xem; chủ dự án xem giúp các
+cảnh `13-cai-dat`, `14-loi-chao`, `15-goi-free`, `03-chua-dang-nhap`.
