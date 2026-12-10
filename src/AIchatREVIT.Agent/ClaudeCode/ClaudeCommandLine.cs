@@ -18,7 +18,7 @@ namespace AIchatREVIT.Agent
         /// câu có dấu nháy, xuống dòng, tiếng Việt hay rất dài đều qua nguyên vẹn, và không bị các cờ nhận nhiều giá trị
         /// (<c>--tools</c>, <c>--allowedTools</c>, <c>--mcp-config</c>) nuốt mất.
         /// </summary>
-        public static IReadOnlyList<string> ForTurn(string rulesFile, string? mcpConfigPath, string mcpServerName, string? resumeSessionId)
+        public static IReadOnlyList<string> ForTurn(string rulesFile, string? mcpConfigPath, string mcpServerName, string? resumeSessionId, ClaudeRunPreferences? preferences = null)
         {
             if (string.IsNullOrEmpty(rulesFile))
             {
@@ -50,6 +50,19 @@ namespace AIchatREVIT.Agent
             args.Add("--disable-slash-commands");
             args.Add("--append-system-prompt-file");
             args.Add(rulesFile);
+
+            // Đợt UX: chỉ thêm khi khách chọn khác "Theo Claude Code". Tên model đã kiểm lúc dựng ClaudeRunPreferences.
+            if (preferences?.Model != null)
+            {
+                args.Add("--model");
+                args.Add(preferences.Model);
+            }
+
+            if (preferences?.EffortFlagValue != null)
+            {
+                args.Add("--effort");
+                args.Add(preferences.EffortFlagValue);
+            }
 
             // Chỉ mã qua quy tắc chung (ClaudeSessionId); mã lạ thì bỏ, lượt này mở phiên Claude mới (bước khép K3).
             if (ClaudeSessionId.IsValid(resumeSessionId))
@@ -92,9 +105,14 @@ namespace AIchatREVIT.Agent
         /// Không đặt <c>CLAUDE_CONFIG_DIR</c> (dùng chung đăng nhập với Claude Code trên máy) và không đụng
         /// <c>ANTHROPIC_API_KEY</c> (không chặn cách đăng nhập nào).
         /// </summary>
-        public static IReadOnlyDictionary<string, string?> ChildEnvironment()
+        /// <remarks>
+        /// Đợt UX: khi khách đã chọn mức suy nghĩ thì gỡ <c>CLAUDE_CODE_EFFORT_LEVEL</c> (biến trên máy được ưu tiên hơn
+        /// <c>--effort</c>, tài liệu model-config đọc 10/12/2026), khi đã chọn model thì gỡ <c>ANTHROPIC_MODEL</c>; để lựa chọn
+        /// trong Cài đặt có tác dụng. Chọn "Theo Claude Code" thì không đụng hai biến này.
+        /// </remarks>
+        public static IReadOnlyDictionary<string, string?> ChildEnvironment(ClaudeRunPreferences? preferences = null)
         {
-            return new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+            var environment = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
             {
                 ["CLAUDE_CODE_SIMPLE"] = null,
                 ["CLAUDECODE"] = null,
@@ -102,6 +120,18 @@ namespace AIchatREVIT.Agent
                 ["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1",
                 ["CLAUDE_CODE_STARTUP_FAILURE_RESULTS"] = "1",
             };
+
+            if (preferences != null && preferences.Effort != ClaudeEffort.Default)
+            {
+                environment["CLAUDE_CODE_EFFORT_LEVEL"] = null;
+            }
+
+            if (preferences?.Model != null)
+            {
+                environment["ANTHROPIC_MODEL"] = null;
+            }
+
+            return environment;
         }
     }
 

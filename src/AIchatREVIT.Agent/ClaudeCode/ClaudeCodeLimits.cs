@@ -55,6 +55,33 @@ namespace AIchatREVIT.Agent
         /// có bản khác số chính hoặc số phụ (vd 2.2.x, 3.x) thì khung chat nhắc: có thể Claude Code đã đổi cách chạy nền.
         /// </summary>
         public static readonly ClaudeVersion VerifiedVersion = new ClaudeVersion(2, 1, 340);
+
+        // Đợt cải thiện UX (nhóm A, 10/12/2026): số khách gặp ở đăng nhập và cài Claude Code. Số đề xuất, chờ chủ dự án duyệt
+        // (bảng "Con số chờ chủ dự án duyệt" trong docs/ban-giao/ux-agent.md).
+
+        /// <summary>Chờ khách đăng nhập tối đa ngần này (tính từ lúc bấm Đăng nhập); quá thì báo chưa xong, bấm lại được.</summary>
+        public static readonly TimeSpan LoginTimeout = TimeSpan.FromMinutes(5);
+
+        /// <summary>Trong lúc chờ đăng nhập, hỏi lại <c>claude auth status</c> mỗi khoảng này.</summary>
+        public static readonly TimeSpan LoginPollInterval = TimeSpan.FromSeconds(3);
+
+        /// <summary>Đăng nhập ẩn quá khoảng này mà chưa xong thì hiện cửa sổ lệnh (có chỗ dán mã).</summary>
+        public static readonly TimeSpan LoginWindowRevealAfter = TimeSpan.FromSeconds(60);
+
+        /// <summary>Chờ trình cài Claude Code tối đa ngần này; quá thì báo lỗi kèm cách tự cài.</summary>
+        public static readonly TimeSpan InstallTimeout = TimeSpan.FromMinutes(10);
+
+        /// <summary>Số kỹ thuật bên trong: chờ Claude Code trả lời câu hỏi gói tài khoản và danh sách model.</summary>
+        public static readonly TimeSpan AccountInfoTimeout = TimeSpan.FromSeconds(15);
+
+        /// <summary>Số kỹ thuật bên trong: tên model dài nhất nhận vào <c>--model</c>.</summary>
+        public const int MaxModelNameLength = 64;
+
+        /// <summary>Số kỹ thuật bên trong: số model tối đa nhận từ Claude Code vào danh sách chọn.</summary>
+        public const int MaxModelChoices = 24;
+
+        /// <summary>Số kỹ thuật bên trong: đầu ra tối đa đọc của lệnh kiểm chữ ký số (PowerShell).</summary>
+        public const int MaxSignatureOutputBytes = 8 * 1024;
     }
 
     /// <summary>
@@ -74,6 +101,33 @@ namespace AIchatREVIT.Agent
         public TimeSpan CommandTimeout { get; set; } = ClaudeCodeLimits.CommandTimeout;
 
         public TimeSpan ExitAfterResultGrace { get; set; } = ClaudeCodeLimits.ExitAfterResultGrace;
+
+        /// <summary>Đợt UX: tổng thời gian chờ đăng nhập.</summary>
+        public TimeSpan LoginTimeout { get; set; } = ClaudeCodeLimits.LoginTimeout;
+
+        /// <summary>Đợt UX: chu kỳ hỏi lại trạng thái đăng nhập.</summary>
+        public TimeSpan LoginPollInterval { get; set; } = ClaudeCodeLimits.LoginPollInterval;
+
+        /// <summary>Đợt UX: sau ngần này mà chưa đăng nhập xong thì hiện cửa sổ lệnh.</summary>
+        public TimeSpan LoginWindowRevealAfter { get; set; } = ClaudeCodeLimits.LoginWindowRevealAfter;
+
+        /// <summary>Đợt UX: hạn chờ cài Claude Code.</summary>
+        public TimeSpan InstallTimeout { get; set; } = ClaudeCodeLimits.InstallTimeout;
+
+        /// <summary>Đợt UX: hạn chờ hỏi Claude Code về gói tài khoản và danh sách model.</summary>
+        public TimeSpan AccountInfoTimeout { get; set; } = ClaudeCodeLimits.AccountInfoTimeout;
+
+        private ClaudeRunPreferences _runPreferences = ClaudeRunPreferences.Default;
+
+        /// <summary>
+        /// Đợt UX: model và mức suy nghĩ khách chọn trong Cài đặt. Đổi lúc nào cũng được (thay nguyên cả đối tượng bất biến);
+        /// mỗi lượt chat đọc giá trị hiện tại khi bắt đầu. Mặc định "Theo Claude Code".
+        /// </summary>
+        public ClaudeRunPreferences RunPreferences
+        {
+            get => System.Threading.Volatile.Read(ref _runPreferences);
+            set => System.Threading.Volatile.Write(ref _runPreferences, value ?? ClaudeRunPreferences.Default);
+        }
 
         /// <summary>Khoảng kiểm đồng hồ chờ (số kỹ thuật, khách không thấy).</summary>
         public TimeSpan WatchInterval { get; set; } = TimeSpan.FromMilliseconds(250);

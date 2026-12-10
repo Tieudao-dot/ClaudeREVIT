@@ -178,6 +178,7 @@ namespace AIchatREVIT.Agent
                 Status = NonEmpty(info["status"].AsString),
                 ResetsAt = ToTime(info["resetsAt"]),
                 ErrorCode = NonEmpty(info["errorCode"].AsString),
+                Utilization = info["utilization"].AsDouble,
             };
         }
 

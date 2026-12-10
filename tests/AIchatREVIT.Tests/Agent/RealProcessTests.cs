@@ -73,6 +73,26 @@ namespace AIchatREVIT.Tests.Agent
         }
 
         [Fact]
+        public async Task AccountInfo_IsAskedThroughTheControlProtocol_OfTheRealProcess()
+        {
+            // Đợt UX: chương trình giả đọc đúng một dòng yêu cầu điều khiển từ stdin (stdin vẫn mở, như SDK) rồi trả control_response.
+            ClaudeProgram program = FakeClaude(Scenario(
+                StreamSamples.Init,
+                "@control-response {\"account\":{\"email\":\"an" + "@" + "example.invalid\",\"subscriptionType\":\"max\"},\"models\":[{\"value\":\"sonnet\",\"displayName\":\"Sonnet\"}]}"));
+            var options = new ClaudeCodeOptions { AccountInfoTimeout = TimeSpan.FromSeconds(30) };
+            var installation = new ClaudeInstallation(program, new ClaudeVersion(2, 1, 340), ClaudeVersionCheck.Verified);
+            var source = new ControlProtocolAccountInfoSource(new SystemProcessLauncher(), options);
+
+            Task<ClaudeAccountInfo?> task = source.GetAsync(installation, CancellationToken.None);
+            Assert.Same(task, await Task.WhenAny(task, Task.Delay(TestTimeout)));
+            ClaudeAccountInfo? info = await task;
+
+            Assert.NotNull(info);
+            Assert.Equal(AccountPlan.Max, info!.Plan);
+            Assert.Equal("sonnet", Assert.Single(info.Models).Id);
+        }
+
+        [Fact]
         public async Task Arguments_ArriveExactly_AsBuilt()
         {
             ClaudeProgram program = FakeClaude(Scenario("@echo-args", StreamSamples.ResultSuccess));

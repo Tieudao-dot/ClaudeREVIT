@@ -19,11 +19,16 @@ namespace AIchatREVIT.Agent
     /// <summary>Dòng tài khoản hiện trên khung chat. Không chứa email, tên tổ chức hay mã nào của tài khoản.</summary>
     public sealed class AccountStatus
     {
-        public AccountStatus(AccountState state, string text, string? detail = null)
+        private readonly bool? _canLogin;
+
+        public AccountStatus(AccountState state, string text, string? detail = null, AccountPlan plan = AccountPlan.Unknown, string? authMethod = null, bool? canLogin = null)
         {
             State = state;
             Text = text ?? throw new ArgumentNullException(nameof(text));
             Detail = detail;
+            Plan = plan;
+            AuthMethod = authMethod;
+            _canLogin = canLogin;
         }
 
         public AccountState State { get; }
@@ -34,21 +39,44 @@ namespace AIchatREVIT.Agent
         /// <summary>Giải thích thêm khi có vấn đề (vd cách cài Claude Code); null nếu không có.</summary>
         public string? Detail { get; }
 
-        /// <summary>Có nên mở nút Đăng nhập (Claude Code đã cài và chạy được).</summary>
-        public bool CanLogin => State == AccountState.LoggedOut || State == AccountState.LoggedIn || State == AccountState.Unknown;
+        /// <summary>Gói tài khoản (đợt UX); <see cref="AccountPlan.Unknown"/> khi chưa biết hoặc chưa đăng nhập.</summary>
+        public AccountPlan Plan { get; }
+
+        /// <summary>Cách đăng nhập Claude Code báo (<c>claude.ai</c>, <c>api_key</c>…); chỉ loại cách, không có thông tin tài khoản.</summary>
+        public string? AuthMethod { get; }
+
+        /// <summary>Đã đăng nhập nhưng gói không dùng được Claude Code (gói Free): khung chat chặn gửi và gợi ý Đăng xuất.</summary>
+        public bool PlanNotUsable => State == AccountState.LoggedIn && !AccountPlanParser.IsUsable(Plan);
+
+        /// <summary>
+        /// Có nên mở nút Đăng nhập: Claude Code đã cài và chạy được, hoặc chưa cài mà add-in có trình cài (bấm Đăng nhập = đồng
+        /// ý cài, đợt UX).
+        /// </summary>
+        public bool CanLogin => _canLogin ?? (State == AccountState.LoggedOut || State == AccountState.LoggedIn || State == AccountState.Unknown);
 
         public bool CanLogout => State == AccountState.LoggedIn;
+
+        /// <summary>Bản sao có gói và dòng chữ theo gói.</summary>
+        public AccountStatus WithPlan(AccountPlan plan, string? text = null) =>
+            new AccountStatus(State, text ?? Text, Detail, plan, AuthMethod, _canLogin);
     }
 
     /// <summary>Kết quả của nút Đăng nhập / Đăng xuất: trạng thái mới và một câu báo cho khung chat.</summary>
     public sealed class AccountActionResult
     {
-        public AccountActionResult(AccountStatus status, string message, bool succeeded)
+        public AccountActionResult(AccountStatus status, string message, bool succeeded, string? copyableCommand = null)
         {
             Status = status;
             Message = message;
             Succeeded = succeeded;
+            CopyableCommand = copyableCommand;
         }
+
+        /// <summary>
+        /// Có thì khung chat hiện nút "Chép lệnh" cho lệnh này (khi cài ngầm không được: <see cref="AgentTexts.InstallCommand"/>);
+        /// null nếu không có.
+        /// </summary>
+        public string? CopyableCommand { get; }
 
         public AccountStatus Status { get; }
 
@@ -68,6 +96,42 @@ namespace AIchatREVIT.Agent
 
         /// <summary>Chạy <c>claude auth logout</c> ẩn cửa sổ (đăng xuất Claude Code trên cả máy) rồi kiểm lại trạng thái.</summary>
         Task<AccountActionResult> LogoutAsync(CancellationToken cancellationToken);
+    }
+
+    /// <summary>Giai đoạn của việc đăng nhập, để khung chat báo cho khách (đợt UX).</summary>
+    public enum AccountPhase
+    {
+        None = 0,
+
+        /// <summary>Đang cài Claude Code (máy chưa có).</summary>
+        Preparing,
+
+        /// <summary>Claude Code đã mở trình duyệt; chờ khách đăng nhập ở đó.</summary>
+        WaitingForBrowser,
+
+        /// <summary>Đã hiện cửa sổ lệnh vì trang đăng nhập có thể cần dán mã.</summary>
+        NeedsCodePaste,
+    }
+
+    /// <summary>
+    /// Phần mở rộng của <see cref="IAccountService"/> (đợt UX, nhóm A): đăng nhập báo giai đoạn, danh sách model, nhận ra gói
+    /// Free lúc gửi tin. Là giao diện riêng để không làm hỏng các bên cài đặt <see cref="IAccountService"/> có sẵn.
+    /// </summary>
+    public interface IAccountSetupService : IAccountService
+    {
+        /// <summary>
+        /// Như <see cref="IAccountService.LoginAsync"/> nhưng báo giai đoạn qua <paramref name="progress"/>. Máy chưa có Claude Code
+        /// thì cài trước (bấm Đăng nhập = đồng ý cài). Chạy ẩn; sau <see cref="ClaudeCodeLimits.LoginWindowRevealAfter"/> chưa xong thì
+        /// hiện cửa sổ lệnh. Hỏi lại trạng thái mỗi <see cref="ClaudeCodeLimits.LoginPollInterval"/>, tối đa
+        /// <see cref="ClaudeCodeLimits.LoginTimeout"/>. Hủy được bằng <paramref name="cancellationToken"/>.
+        /// </summary>
+        Task<AccountActionResult> LoginAsync(IProgress<AccountPhase>? progress, CancellationToken cancellationToken);
+
+        /// <summary>Danh sách model để chọn: do Claude Code báo nếu hỏi được, không thì danh sách cố định. Không bao giờ rỗng.</summary>
+        Task<System.Collections.Generic.IReadOnlyList<ModelChoice>> GetModelChoicesAsync(CancellationToken cancellationToken);
+
+        /// <summary>Claude Code từ chối vì gói (<see cref="ChatFailureKind.PlanNotUsable"/>): từ nay báo gói Free cho tới khi đăng nhập lại.</summary>
+        void NotePlanNotUsable();
     }
 
     /// <summary>Đọc đầu ra của <c>claude auth status</c>. Chỉ lấy "đã đăng nhập chưa" và "đăng nhập bằng cách nào".</summary>
@@ -99,7 +163,7 @@ namespace AIchatREVIT.Agent
 
             if (loggedIn == true)
             {
-                return new AccountStatus(AccountState.LoggedIn, AgentTexts.WithVersion(DescribeMethod(method), version));
+                return new AccountStatus(AccountState.LoggedIn, AgentTexts.WithVersion(DescribeMethod(method), version), null, AccountPlan.Unknown, SafeMethod(method));
             }
 
             if (loggedIn == false)
@@ -109,6 +173,8 @@ namespace AIchatREVIT.Agent
 
             return new AccountStatus(AccountState.Unknown, AgentTexts.WithVersion(AgentTexts.AccountUnknown, version));
         }
+
+        private static string? SafeMethod(string? method) => string.IsNullOrEmpty(method) ? "claude.ai" : method!.Length <= 24 && IsPlainWord(method) ? method : "other";
 
         public static string DescribeMethod(string? method)
         {
@@ -150,21 +216,49 @@ namespace AIchatREVIT.Agent
     /// Bản thật của <see cref="IAccountService"/>. Đầu ra của các lệnh tài khoản chỉ đọc trong bộ nhớ để lấy trạng thái,
     /// không ghi ra nhật ký hay file, không hiện nguyên văn.
     /// </summary>
-    public sealed class ClaudeAccountService : IAccountService
+    /// <remarks>
+    /// Đợt UX (nhóm A): các phần phụ đều tuỳ chọn. Không có <see cref="IClaudeInstaller"/> thì máy chưa có Claude Code chỉ báo
+    /// hướng dẫn cài như trước; không có <see cref="IAccountInfoSource"/> thì không biết gói (dùng danh sách model cố định);
+    /// không có <see cref="IBrowserOpener"/> thì Đăng xuất không mở trang Claude.
+    /// </remarks>
+    public sealed class ClaudeAccountService : IAccountSetupService
     {
         private readonly IClaudeInstallationProvider _installation;
         private readonly IProcessLauncher _launcher;
         private readonly ClaudeCodeOptions _options;
+        private readonly IClaudeInstaller? _installer;
+        private readonly IAccountInfoSource? _infoSource;
+        private readonly IBrowserOpener? _browser;
+        private readonly IAsyncClock _clock;
+        private readonly object _infoGate = new object();
+        private ClaudeAccountInfo? _info;
+        private bool _infoTried;
 
-        public ClaudeAccountService(IClaudeInstallationProvider installation, IProcessLauncher launcher, ClaudeCodeOptions options)
+        public ClaudeAccountService(
+            IClaudeInstallationProvider installation,
+            IProcessLauncher launcher,
+            ClaudeCodeOptions options,
+            IClaudeInstaller? installer = null,
+            IAccountInfoSource? infoSource = null,
+            IBrowserOpener? browser = null,
+            IAsyncClock? clock = null)
         {
             _installation = installation ?? throw new ArgumentNullException(nameof(installation));
             _launcher = launcher ?? throw new ArgumentNullException(nameof(launcher));
             _options = options ?? throw new ArgumentNullException(nameof(options));
+            _installer = installer;
+            _infoSource = infoSource;
+            _browser = browser;
+            _clock = clock ?? SystemAsyncClock.Instance;
         }
 
         public async Task<AccountStatus> GetStatusAsync(bool recheckInstallation, CancellationToken cancellationToken)
         {
+            if (recheckInstallation)
+            {
+                ForgetInfo();
+            }
+
             ClaudeInstallation installation;
             try
             {
@@ -172,35 +266,35 @@ namespace AIchatREVIT.Agent
             }
             catch (ChatBackendException ex)
             {
-                return ex.Message == AgentTexts.NotInstalled
-                    ? new AccountStatus(AccountState.NotInstalled, AgentTexts.AccountNotInstalled, AgentTexts.InstallHint)
-                    : new AccountStatus(AccountState.ClaudeCodeProblem, AgentTexts.AccountUnknown, ex.Message);
+                if (ex.Message == AgentTexts.NotInstalled)
+                {
+                    return _installer != null
+                        ? new AccountStatus(AccountState.NotInstalled, AgentTexts.AccountNotInstalledWillInstall, AgentTexts.InstallHint, canLogin: true)
+                        : new AccountStatus(AccountState.NotInstalled, AgentTexts.AccountNotInstalled, AgentTexts.InstallHint);
+                }
+
+                return new AccountStatus(AccountState.ClaudeCodeProblem, AgentTexts.AccountUnknown, ex.Message);
             }
 
-            CapturedOutput output;
-            try
+            AccountStatus status = await ReadAuthStatusAsync(installation, cancellationToken).ConfigureAwait(false);
+            if (status.State == AccountState.LoggedIn)
             {
-                output = await RunHiddenAsync(installation, ClaudeCommandLine.AuthStatus, cancellationToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                return new AccountStatus(AccountState.ClaudeCodeProblem, AgentTexts.AccountUnknown, AgentTexts.CannotRun(SensitiveText.Shorten(SensitiveText.Redact(ex.Message))));
+                return await ApplyPlanAsync(status, installation, cancellationToken).ConfigureAwait(false);
             }
 
-            if (output.TimedOut)
+            if (status.State == AccountState.LoggedOut)
             {
-                return new AccountStatus(AccountState.Unknown, AgentTexts.WithVersion(AgentTexts.AccountUnknown, installation.Version), AgentTexts.CommandTimedOut("claude auth status", _options.CommandTimeout));
+                ForgetInfo();
             }
 
-            return AuthStatusParser.Parse(output.ExitCode, output.StandardOutput, installation.Version);
+            return status;
         }
 
-        public async Task<AccountActionResult> LoginAsync(CancellationToken cancellationToken)
+        public Task<AccountActionResult> LoginAsync(CancellationToken cancellationToken) => LoginAsync(null, cancellationToken);
+
+        public async Task<AccountActionResult> LoginAsync(IProgress<AccountPhase>? progress, CancellationToken cancellationToken)
         {
+            ForgetInfo();
             ClaudeInstallation installation;
             try
             {
@@ -208,50 +302,167 @@ namespace AIchatREVIT.Agent
             }
             catch (ChatBackendException ex)
             {
-                AccountStatus status = await GetStatusAsync(false, cancellationToken).ConfigureAwait(false);
-                return new AccountActionResult(status, ex.Message, false);
+                if (ex.Message != AgentTexts.NotInstalled)
+                {
+                    AccountStatus problem = await GetStatusAsync(false, cancellationToken).ConfigureAwait(false);
+                    return new AccountActionResult(problem, ex.Message, false);
+                }
+
+                if (_installer == null)
+                {
+                    AccountStatus missing = await GetStatusAsync(false, cancellationToken).ConfigureAwait(false);
+                    return new AccountActionResult(missing, ex.Message, false, AgentTexts.InstallCommand);
+                }
+
+                // Bấm Đăng nhập khi máy chưa có Claude Code = đồng ý cài.
+                progress?.Report(AccountPhase.Preparing);
+                ClaudeInstallResult install = await _installer.InstallAsync(cancellationToken).ConfigureAwait(false);
+                if (!install.Succeeded)
+                {
+                    AccountStatus notInstalled = await GetStatusAsync(true, cancellationToken).ConfigureAwait(false);
+                    return new AccountActionResult(notInstalled, install.Message, false, install.OfferManualCommand ? AgentTexts.InstallCommand : null);
+                }
+
+                try
+                {
+                    installation = await _installation.GetAsync(true, cancellationToken).ConfigureAwait(false);
+                }
+                catch (ChatBackendException after)
+                {
+                    AccountStatus problem = await GetStatusAsync(false, cancellationToken).ConfigureAwait(false);
+                    return new AccountActionResult(problem, after.Message, false, AgentTexts.InstallCommand);
+                }
             }
 
-            // Cửa sổ lệnh thật để người dùng thấy hướng dẫn và dán mã nếu cần. Không gom vào Job Object: trình duyệt mà
-            // Claude Code mở có thể là tiến trình con và bị tắt theo.
+            return await RunLoginAsync(installation, progress, cancellationToken).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Chạy <c>claude auth login</c> ẩn để chính Claude Code mở trình duyệt; hỏi lại <c>claude auth status</c> theo chu kỳ.
+        /// Quá <see cref="ClaudeCodeOptions.LoginWindowRevealAfter"/> mà chưa xong (hoặc tiến trình ẩn thoát sớm) thì tắt bản ẩn
+        /// và mở cửa sổ lệnh như bản trước (khách dán mã). Tới <see cref="ClaudeCodeOptions.LoginTimeout"/> thì thôi chờ.
+        /// </summary>
+        private async Task<AccountActionResult> RunLoginAsync(ClaudeInstallation installation, IProgress<AccountPhase>? progress, CancellationToken cancellationToken)
+        {
+            DateTimeOffset started = _clock.UtcNow;
+            IChildProcess? process = null;
+            bool windowMode = false;
+            try
+            {
+                process = TryStartLogin(installation, interactive: false);
+                if (process == null)
+                {
+                    process = TryStartLogin(installation, interactive: true);
+                    windowMode = true;
+                    if (process == null)
+                    {
+                        AccountStatus current = await GetStatusAsync(false, cancellationToken).ConfigureAwait(false);
+                        return new AccountActionResult(current, AgentTexts.CannotRun(AgentTexts.LoginStartFailed), false);
+                    }
+                }
+
+                progress?.Report(windowMode ? AccountPhase.NeedsCodePaste : AccountPhase.WaitingForBrowser);
+
+                while (true)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    TimeSpan remaining = _options.LoginTimeout - (_clock.UtcNow - started);
+                    if (remaining <= TimeSpan.Zero)
+                    {
+                        AccountStatus current = await GetStatusAsync(false, cancellationToken).ConfigureAwait(false);
+                        return new AccountActionResult(current, AgentTexts.LoginTimedOut(_options.LoginTimeout), false);
+                    }
+
+                    TimeSpan wait = remaining < _options.LoginPollInterval ? remaining : _options.LoginPollInterval;
+                    await _clock.DelayAsync(wait, cancellationToken).ConfigureAwait(false);
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    bool exited = process.Exited.IsCompleted;
+                    AccountStatus polled = await ReadAuthStatusAsync(installation, cancellationToken).ConfigureAwait(false);
+                    if (polled.State == AccountState.LoggedIn)
+                    {
+                        process.KillTree();
+                        AccountStatus after = await GetStatusAsync(false, cancellationToken).ConfigureAwait(false);
+                        if (after.PlanNotUsable)
+                        {
+                            return new AccountActionResult(after, AgentTexts.LoginPlanNotUsable, false);
+                        }
+
+                        return new AccountActionResult(after, AgentTexts.LoginDone, true);
+                    }
+
+                    if (windowMode)
+                    {
+                        if (exited)
+                        {
+                            return new AccountActionResult(polled, AgentTexts.LoginNotDone, false);
+                        }
+
+                        continue;
+                    }
+
+                    if (exited || _clock.UtcNow - started >= _options.LoginWindowRevealAfter)
+                    {
+                        // Trang đăng nhập có thể hiện mã phải dán: tắt bản ẩn, mở cửa sổ lệnh như bản trước.
+                        process.KillTree();
+                        process.Dispose();
+                        process = TryStartLogin(installation, interactive: true);
+                        if (process == null)
+                        {
+                            return new AccountActionResult(polled, AgentTexts.CannotRun(AgentTexts.LoginStartFailed), false);
+                        }
+
+                        windowMode = true;
+                        progress?.Report(AccountPhase.NeedsCodePaste);
+                    }
+                }
+            }
+            finally
+            {
+                if (process != null)
+                {
+                    if (!windowMode)
+                    {
+                        // Bản ẩn là của add-in: huỷ hay xong đều dọn. Cửa sổ lệnh của khách thì để yên (không tắt trình duyệt đang mở).
+                        process.KillTree();
+                    }
+
+                    process.Dispose();
+                }
+            }
+        }
+
+        private IChildProcess? TryStartLogin(ClaudeInstallation installation, bool interactive)
+        {
+            // Không gom vào Job Object: trình duyệt mà Claude Code mở có thể là tiến trình con và bị tắt theo.
             var spec = new ProcessStartSpec(installation.Program.FileName, installation.Program.With(ClaudeCommandLine.AuthLogin))
             {
                 Environment = ClaudeCommandLine.ChildEnvironment(),
-                Interactive = true,
+                Interactive = interactive,
                 KillTreeOnClose = false,
             };
 
             try
             {
-                using (IChildProcess process = _launcher.Start(spec))
+                IChildProcess process = _launcher.Start(spec);
+                if (!interactive)
                 {
-                    var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-                    using (cancellationToken.Register(() => cancelled.TrySetResult(true)))
-                    {
-                        // Chờ người dùng đóng cửa sổ hoặc đăng nhập xong; khung chat đóng thì thôi chờ (không tắt cửa sổ).
-                        await Task.WhenAny(process.Exited, cancelled.Task).ConfigureAwait(false);
-                    }
-
-                    cancellationToken.ThrowIfCancellationRequested();
+                    // Đầu ra (có thể chứa địa chỉ đăng nhập) chỉ đọc bỏ để ống không đầy; không giữ lại.
+                    _ = ProcessCapture.ReadTailAsync(process.StandardOutput, 16);
+                    _ = ProcessCapture.ReadTailAsync(process.StandardError, 16);
                 }
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                AccountStatus current = await GetStatusAsync(false, cancellationToken).ConfigureAwait(false);
-                return new AccountActionResult(current, AgentTexts.CannotRun(SensitiveText.Shorten(SensitiveText.Redact(ex.Message))), false);
-            }
 
-            AccountStatus after = await GetStatusAsync(false, cancellationToken).ConfigureAwait(false);
-            bool ok = after.State == AccountState.LoggedIn;
-            return new AccountActionResult(after, ok ? AgentTexts.LoginDone : AgentTexts.LoginNotDone, ok);
+                return process;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         public async Task<AccountActionResult> LogoutAsync(CancellationToken cancellationToken)
         {
+            ForgetInfo();
             ClaudeInstallation installation;
             try
             {
@@ -283,8 +494,122 @@ namespace AIchatREVIT.Agent
                 message = AgentTexts.CannotRun(SensitiveText.Shorten(SensitiveText.Redact(ex.Message)));
             }
 
+            if (ok && _browser != null)
+            {
+                // Đăng xuất Claude Code chỉ xoá đăng nhập trên máy; phiên trên trình duyệt thì add-in không điều khiển được:
+                // mở trang Claude và nhắc khách bấm Đăng xuất ở đó (tài liệu không có địa chỉ đăng xuất trực tiếp).
+                message += " " + (_browser.TryOpen(SystemBrowserOpener.ClaudeHomeUrl) ? AgentTexts.LogoutBrowserHint : AgentTexts.LogoutBrowserFailed);
+            }
+
             AccountStatus after = await GetStatusAsync(false, cancellationToken).ConfigureAwait(false);
             return new AccountActionResult(after, message, ok);
+        }
+
+        public async Task<System.Collections.Generic.IReadOnlyList<ModelChoice>> GetModelChoicesAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                ClaudeInstallation installation = await _installation.GetAsync(false, cancellationToken).ConfigureAwait(false);
+                ClaudeAccountInfo? info = await EnsureInfoAsync(installation, cancellationToken).ConfigureAwait(false);
+                if (info != null && info.Models.Count > 0)
+                {
+                    return info.Models;
+                }
+            }
+            catch (ChatBackendException)
+            {
+                // Chưa có Claude Code: dùng danh sách cố định.
+            }
+
+            return ClaudeModelCatalog.Fallback;
+        }
+
+        public void NotePlanNotUsable()
+        {
+            lock (_infoGate)
+            {
+                _info = new ClaudeAccountInfo(AccountPlan.Free, _info?.Models ?? Array.Empty<ModelChoice>());
+                _infoTried = true;
+            }
+        }
+
+        private void ForgetInfo()
+        {
+            lock (_infoGate)
+            {
+                _info = null;
+                _infoTried = false;
+            }
+        }
+
+        private async Task<ClaudeAccountInfo?> EnsureInfoAsync(ClaudeInstallation installation, CancellationToken cancellationToken)
+        {
+            lock (_infoGate)
+            {
+                if (_info != null || _infoTried || _infoSource == null)
+                {
+                    return _info;
+                }
+
+                _infoTried = true;
+            }
+
+            ClaudeAccountInfo? info = await _infoSource.GetAsync(installation, cancellationToken).ConfigureAwait(false);
+            lock (_infoGate)
+            {
+                if (info != null)
+                {
+                    _info = info;
+                }
+
+                return _info;
+            }
+        }
+
+        private async Task<AccountStatus> ApplyPlanAsync(AccountStatus status, ClaudeInstallation installation, CancellationToken cancellationToken)
+        {
+            switch (status.AuthMethod)
+            {
+                case "api_key":
+                case "api_key_helper":
+                    return status.WithPlan(AccountPlan.Console);
+                case "third_party":
+                    return status.WithPlan(AccountPlan.Other);
+            }
+
+            ClaudeAccountInfo? info = await EnsureInfoAsync(installation, cancellationToken).ConfigureAwait(false);
+            AccountPlan plan = info?.Plan ?? AccountPlan.Unknown;
+            if (plan == AccountPlan.Unknown || plan == AccountPlan.Console)
+            {
+                return status.WithPlan(plan);
+            }
+
+            return status.WithPlan(plan, AgentTexts.WithVersion(AgentTexts.LoggedInWithPlan(plan), installation.Version));
+        }
+
+        /// <summary>Chạy <c>claude auth status</c> ẩn và đọc kết quả (chưa hỏi gói).</summary>
+        private async Task<AccountStatus> ReadAuthStatusAsync(ClaudeInstallation installation, CancellationToken cancellationToken)
+        {
+            CapturedOutput output;
+            try
+            {
+                output = await RunHiddenAsync(installation, ClaudeCommandLine.AuthStatus, cancellationToken).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                return new AccountStatus(AccountState.ClaudeCodeProblem, AgentTexts.AccountUnknown, AgentTexts.CannotRun(SensitiveText.Shorten(SensitiveText.Redact(ex.Message))));
+            }
+
+            if (output.TimedOut)
+            {
+                return new AccountStatus(AccountState.Unknown, AgentTexts.WithVersion(AgentTexts.AccountUnknown, installation.Version), AgentTexts.CommandTimedOut("claude auth status", _options.CommandTimeout));
+            }
+
+            return AuthStatusParser.Parse(output.ExitCode, output.StandardOutput, installation.Version);
         }
 
         private Task<CapturedOutput> RunHiddenAsync(ClaudeInstallation installation, System.Collections.Generic.IReadOnlyList<string> arguments, CancellationToken cancellationToken)

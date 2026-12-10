@@ -76,6 +76,20 @@ namespace AIchatREVIT.Agent
         void ReportCompleted(string summary);
     }
 
+    /// <summary>
+    /// Loại lỗi mà khung chat có thể xử lý riêng (đợt UX): ngoài câu báo, khung chat có thể mở thẳng phần Cài đặt tương ứng.
+    /// </summary>
+    public enum ChatFailureKind
+    {
+        Other = 0,
+
+        /// <summary>Gói tài khoản Claude không dùng được Claude Code (vd gói Free).</summary>
+        PlanNotUsable,
+
+        /// <summary>Model khách chọn trong Cài đặt (hoặc model mặc định) không dùng được với tài khoản này.</summary>
+        ModelUnavailable,
+    }
+
     /// <summary>Lỗi có câu thông báo cho người dùng (tiếng Việt), hiện nguyên văn trong khung chat.</summary>
     public sealed class ChatBackendException : Exception
     {
@@ -88,5 +102,46 @@ namespace AIchatREVIT.Agent
             : base(userMessage, innerException)
         {
         }
+
+        public ChatBackendException(string userMessage, ChatFailureKind kind)
+            : base(userMessage)
+        {
+            Kind = kind;
+        }
+
+        /// <summary>Loại lỗi (mặc định <see cref="ChatFailureKind.Other"/>).</summary>
+        public ChatFailureKind Kind { get; }
+    }
+
+    /// <summary>
+    /// Cảnh báo sắp hết hạn mức (đợt UX, nhóm C): Claude Code gửi sự kiện <c>rate_limit_event</c> với trạng thái
+    /// <c>allowed_warning</c> trong luồng JSON. Add-in không tự đặt ngưỡng nào: Claude Code quyết định khi nào cảnh báo.
+    /// </summary>
+    public sealed class UsageWarning
+    {
+        public UsageWarning(int? usedPercent, DateTimeOffset? resetsAt, string message)
+        {
+            UsedPercent = usedPercent;
+            ResetsAt = resetsAt;
+            Message = message ?? throw new ArgumentNullException(nameof(message));
+        }
+
+        /// <summary>Đã dùng khoảng bao nhiêu phần trăm (0 đến 100), nếu Claude Code có báo.</summary>
+        public int? UsedPercent { get; }
+
+        /// <summary>Giờ hạn mức làm mới, nếu Claude Code có báo.</summary>
+        public DateTimeOffset? ResetsAt { get; }
+
+        /// <summary>Câu nhắc tiếng Việt, sẵn để hiện.</summary>
+        public string Message { get; }
+    }
+
+    /// <summary>
+    /// Nơi nhận cảnh báo hạn mức. Bên nhận <see cref="IChatTurnSink"/> cài thêm giao diện này nếu muốn nhận cảnh báo (bên không
+    /// cài thì bỏ qua): giữ <see cref="IChatTurnSink"/> nguyên để không làm hỏng các bên cài đặt có sẵn. Mỗi lượt báo nhiều nhất một lần.
+    /// </summary>
+    public interface IUsageWarningSink
+    {
+        void ReportUsageWarning(UsageWarning warning);
     }
 }

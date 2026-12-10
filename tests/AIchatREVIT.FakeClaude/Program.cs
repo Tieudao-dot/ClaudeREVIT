@@ -21,6 +21,8 @@ namespace AIchatREVIT.FakeClaude
     /// <item><c>@sleep &lt;ms&gt;</c>, <c>@stderr &lt;chữ&gt;</c>, <c>@exit &lt;mã&gt;</c>;</item>
     /// <item><c>@spawn-child &lt;ms&gt; &lt;file&gt;</c>: chạy một tiến trình con ngủ &lt;ms&gt; (kế thừa stdout), ghi PID của
     /// nó và của chính mình vào &lt;file&gt;;</item>
+    /// <item>Đợt UX: <c>@control-response &lt;json&gt;</c> trả lời yêu cầu <c>initialize</c> (kiểu SDK, <c>--input-format
+    /// stream-json</c>) bằng <c>control_response</c> thành công mang đối tượng &lt;json&gt; (tài khoản, danh sách model).</item>
     /// <item><c>@raw-hex &lt;hex&gt;</c>: in các byte thô (không thêm xuống dòng).</item>
     /// <item>Giai đoạn 7 (test nghiệm thu), gọi lệnh MCP thật qua HTTP theo file <c>--mcp-config</c> add-in đưa:
     /// <c>@mcp-call &lt;lệnh&gt; &lt;json tham số&gt;</c> in tin <c>tool_use</c> rồi tin <c>tool_result</c> như Claude Code;
@@ -79,7 +81,13 @@ namespace AIchatREVIT.FakeClaude
             }
 
             string stdin = string.Empty;
-            if (args.Contains("-p"))
+            if (args.Contains("-p") && args.Contains("--input-format"))
+            {
+                // Đợt UX: kiểu SDK (--input-format stream-json): bên chạy giữ stdin mở sau khi gửi yêu cầu điều khiển, nên chỉ đọc
+                // dòng đầu (không chờ hết luồng như lượt chat thường).
+                stdin = ReadFirstLine(Console.OpenStandardInput());
+            }
+            else if (args.Contains("-p"))
             {
                 using (Stream input = Console.OpenStandardInput())
                 using (var buffer = new MemoryStream())
@@ -117,6 +125,12 @@ namespace AIchatREVIT.FakeClaude
                         break;
                     case "@echo-env":
                         Assistant(Environment.GetEnvironmentVariable(rest) ?? "<unset>");
+                        break;
+                    case "@control-response":
+                        // Đợt UX: trả lời yêu cầu điều khiển đầu tiên trên stdin bằng control_response thành công; phần sau lệnh là
+                        // đối tượng JSON của "response" (account, models…).
+                        WriteLine("{\"type\":\"control_response\",\"response\":{\"subtype\":\"success\",\"request_id\":" + Quote(RequestIdOf(stdin))
+                            + ",\"response\":" + rest + "}}");
                         break;
                     case "@echo-cwd":
                         Assistant(Directory.GetCurrentDirectory());
@@ -170,6 +184,24 @@ namespace AIchatREVIT.FakeClaude
 
             _stdout.Flush();
             return 0;
+        }
+
+        private static string ReadFirstLine(Stream input)
+        {
+            var bytes = new List<byte>();
+            int b;
+            while ((b = input.ReadByte()) >= 0 && b != '\n')
+            {
+                bytes.Add((byte)b);
+            }
+
+            return new UTF8Encoding(false).GetString(bytes.ToArray());
+        }
+
+        private static string RequestIdOf(string stdin)
+        {
+            System.Text.RegularExpressions.Match match = System.Text.RegularExpressions.Regex.Match(stdin, "\"request_id\"\\s*:\\s*\"([^\"]*)\"");
+            return match.Success ? match.Groups[1].Value : string.Empty;
         }
 
         private static McpClient Mcp(List<string> args) => _mcp ?? (_mcp = McpClient.FromArguments(args, "aichatrevit"));

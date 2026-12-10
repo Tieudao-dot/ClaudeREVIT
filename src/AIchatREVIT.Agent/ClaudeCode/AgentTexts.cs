@@ -103,6 +103,16 @@ namespace AIchatREVIT.Agent
 
         public const string ModelUnavailable = "Mô hình Claude mà Claude Code chọn hiện không dùng được với tài khoản này. Thử lại sau, hoặc báo người hỗ trợ.";
 
+        /// <summary>Đợt UX: khách đã chọn một model riêng trong Cài đặt mà Claude Code không dùng được.</summary>
+        public const string ModelUnavailableChosen =
+            "Mô hình bạn chọn trong Cài đặt không dùng được với tài khoản này (có thể tên không đúng hoặc gói của bạn chưa có mô hình đó). "
+            + "Mở Cài đặt, đổi Mô hình về \"Theo Claude Code\" rồi gửi lại câu hỏi.";
+
+        /// <summary>Đợt UX: gói tài khoản không dùng được Claude Code (vd gói Free).</summary>
+        public const string PlanNotUsable =
+            "Gói tài khoản Claude này không dùng được Claude Code. AIchatREVIT cần gói Pro, Max hoặc Ultra. "
+            + "Bấm Đăng xuất trong Cài đặt để đổi sang tài khoản có gói phù hợp, hoặc nâng gói trên trang tài khoản Claude.";
+
         /// <summary>Bước test tổng thể: cuộc trò chuyện (hoặc một tin nhắn) dài quá cửa sổ ngữ cảnh của Claude. Claude Code báo
         /// "Context limit reached", "Prompt is too long", "Conversation too long"; lệnh /compact, /clear của nó không dùng được
         /// trong add-in (đã tắt lệnh gạch chéo).</summary>
@@ -146,6 +156,8 @@ namespace AIchatREVIT.Agent
         // Dòng tài khoản ở trên khung chat.
         public const string AccountChecking = "Đang kiểm Claude Code và tài khoản…";
         public const string AccountNotInstalled = "Chưa cài Claude Code trên máy";
+        public const string AccountNotInstalledWillInstall = "Chưa cài Claude Code trên máy (bấm Đăng nhập để AIchatREVIT cài giúp)";
+        public const string LoginStartFailed = "không mở được lệnh đăng nhập của Claude Code";
         public const string AccountLoggedOut = "Chưa đăng nhập Claude Code";
         public const string AccountLoginWaiting = "Đang chờ đăng nhập trong cửa sổ lệnh…";
         public const string AccountLoggingOut = "Đang đăng xuất…";
@@ -172,6 +184,111 @@ namespace AIchatREVIT.Agent
 
         public static string LogoutFailed(int exitCode) =>
             "Lệnh đăng xuất của Claude Code báo lỗi (mã thoát " + exitCode.ToString(CultureInfo.InvariantCulture) + "). Bấm **Kiểm lại** để xem trạng thái.";
+
+        // Đợt UX (nhóm A): gói tài khoản, đăng nhập ẩn, cài Claude Code, đăng xuất kèm mở trình duyệt.
+        public static string PlanName(AccountPlan plan)
+        {
+            switch (plan)
+            {
+                case AccountPlan.Free:
+                    return "Free";
+                case AccountPlan.Pro:
+                    return "Pro";
+                case AccountPlan.Max:
+                    return "Max";
+                case AccountPlan.Ultra:
+                    return "Ultra";
+                case AccountPlan.Team:
+                    return "Team";
+                case AccountPlan.Enterprise:
+                    return "Enterprise";
+                case AccountPlan.Console:
+                    return "API (Console)";
+                case AccountPlan.Other:
+                    return "khác";
+                default:
+                    return string.Empty;
+            }
+        }
+
+        public static string LoggedInWithPlan(AccountPlan plan) =>
+            plan == AccountPlan.Free
+                ? "Đã đăng nhập · gói Free (không dùng được Claude Code)"
+                : "Đã đăng nhập · gói " + PlanName(plan);
+
+        public const string StatusPreparing = "Đang chuẩn bị (tải Claude Code từ Anthropic)…";
+        public const string StatusLoginBrowser = "Đang chờ bạn đăng nhập trên trình duyệt…";
+        public const string StatusLoginPasteCode = "Đang chờ đăng nhập trong cửa sổ lệnh (dán mã nếu trang đăng nhập hiện mã)…";
+
+        public static string PhaseText(AccountPhase phase)
+        {
+            switch (phase)
+            {
+                case AccountPhase.Preparing:
+                    return StatusPreparing;
+                case AccountPhase.WaitingForBrowser:
+                    return StatusLoginBrowser;
+                case AccountPhase.NeedsCodePaste:
+                    return StatusLoginPasteCode;
+                default:
+                    return string.Empty;
+            }
+        }
+
+        public const string LoginPlanNotUsable =
+            "Đăng nhập xong, nhưng gói tài khoản này là gói Free và không dùng được Claude Code. AIchatREVIT cần gói Pro, Max hoặc Ultra. "
+            + "Bấm Đăng xuất để đổi sang tài khoản khác.";
+
+        public static string LoginTimedOut(TimeSpan waited) =>
+            "Chưa đăng nhập xong sau " + Math.Round(waited.TotalMinutes).ToString("0", CultureInfo.InvariantCulture)
+            + " phút nên AIchatREVIT thôi chờ. Bấm **Đăng nhập** để thử lại.";
+
+        public const string InstallCommand = "irm https://claude.ai/install.ps1 | iex";
+
+        public const string InstallFailedHint =
+            "Bạn có thể tự cài: mở PowerShell, chạy lệnh ở dưới (nút Chép lệnh), rồi bấm Đăng nhập lại.";
+
+        public const string InstallBlocked =
+            "Không chạy được trình cài Claude Code. Máy này có thể đang chặn PowerShell hoặc chặn tải từ claude.ai (phần mềm diệt virus, "
+            + "chính sách công ty, mạng). " + InstallFailedHint;
+
+        public static string InstallExited(int exitCode) =>
+            "Trình cài Claude Code báo lỗi (mã thoát " + exitCode.ToString(CultureInfo.InvariantCulture) + "). " + InstallFailedHint;
+
+        public static string InstallTimedOut(TimeSpan waited) =>
+            "Cài Claude Code chưa xong sau " + Math.Round(waited.TotalMinutes).ToString("0", CultureInfo.InvariantCulture) + " phút nên AIchatREVIT thôi chờ. " + InstallFailedHint;
+
+        public const string InstallNotFoundAfter =
+            "Trình cài đã chạy xong nhưng AIchatREVIT vẫn chưa thấy Claude Code trên máy. " + InstallFailedHint;
+
+        public const string InstallWindowsOnly = "Cài Claude Code tự động chỉ làm được trên Windows. " + InstallFailedHint;
+
+        public const string InstallSignatureBad =
+            "Claude Code vừa cài nhưng chữ ký số của file không phải của Anthropic, PBC (hoặc không kiểm được), nên AIchatREVIT không dùng file này để bảo đảm an toàn. "
+            + "Hãy tự cài Claude Code theo hướng dẫn chính thức rồi bấm Đăng nhập lại.";
+
+        public const string InstallDone = "Đã cài xong Claude Code.";
+
+        public const string LogoutBrowserHint = "Để đổi tài khoản, bấm Đăng xuất ở trang Claude vừa mở trên trình duyệt, rồi bấm Đăng nhập trong Cài đặt.";
+
+        public const string LogoutBrowserFailed = "Không mở được trình duyệt. Mở https://claude.ai, bấm Đăng xuất ở đó nếu muốn đổi tài khoản.";
+
+        public static string UsageWarning(int? usedPercent, DateTimeOffset? resetsAt)
+        {
+            string text = "Sắp hết hạn mức sử dụng của gói Claude";
+            if (usedPercent.HasValue)
+            {
+                text += " (đã dùng khoảng " + usedPercent.Value.ToString(CultureInfo.InvariantCulture) + "%)";
+            }
+
+            text += ".";
+            if (resetsAt.HasValue)
+            {
+                text += " Hạn mức làm mới lúc " + resetsAt.Value.ToLocalTime().DateTime.ToString("HH:mm 'ngày' dd/MM/yyyy", CultureInfo.InvariantCulture) + ".";
+            }
+
+            return text;
+        }
 
         public static string CommandTimedOut(string command, TimeSpan waited) =>
             "Lệnh " + command + " của Claude Code không trả lời sau " + Seconds(waited) + ".";

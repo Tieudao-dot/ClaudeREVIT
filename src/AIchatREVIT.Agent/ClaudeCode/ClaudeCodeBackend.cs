@@ -130,11 +130,13 @@ namespace AIchatREVIT.Agent
                 generation = _generation;
             }
 
-            IReadOnlyList<string> arguments = ClaudeCommandLine.ForTurn(_workspace.RulesFile, _options.McpConfigPath, _options.McpServerName, resume);
+            // Đợt UX: model và mức suy nghĩ khách chọn trong Cài đặt, đọc một lần cho cả lượt.
+            ClaudeRunPreferences preferences = _options.RunPreferences;
+            IReadOnlyList<string> arguments = ClaudeCommandLine.ForTurn(_workspace.RulesFile, _options.McpConfigPath, _options.McpServerName, resume, preferences);
             var spec = new ProcessStartSpec(installation.Program.FileName, installation.Program.With(arguments))
             {
                 WorkingDirectory = _workspace.WorkDirectory,
-                Environment = ClaudeCommandLine.ChildEnvironment(),
+                Environment = ClaudeCommandLine.ChildEnvironment(preferences),
                 KillTreeOnClose = true,
             };
 
@@ -148,7 +150,7 @@ namespace AIchatREVIT.Agent
                 throw new ChatBackendException(AgentTexts.CannotRun(SensitiveText.Shorten(SensitiveText.Redact(ex.Message))), ex);
             }
 
-            var run = new TurnRun(this, process, sink, generation, resume != null, installation.Version, cancellationToken);
+            var run = new TurnRun(this, process, sink, generation, resume != null, installation.Version, preferences.Model != null, cancellationToken);
             await run.ExecuteAsync(request.Text).ConfigureAwait(false);
         }
 
@@ -197,8 +199,9 @@ namespace AIchatREVIT.Agent
             private int _deltasSinceAssistant;
             private bool _answeringReported;
             private bool _retryNoticeShown;
+            private bool _usageWarningShown;
 
-            public TurnRun(ClaudeCodeBackend owner, IChildProcess process, IChatTurnSink sink, long generation, bool usedResume, ClaudeVersion installedVersion, CancellationToken cancellation)
+            public TurnRun(ClaudeCodeBackend owner, IChildProcess process, IChatTurnSink sink, long generation, bool usedResume, ClaudeVersion installedVersion, bool usedChosenModel, CancellationToken cancellation)
             {
                 _owner = owner;
                 _process = process;
@@ -209,6 +212,7 @@ namespace AIchatREVIT.Agent
                 _facts = new TurnFacts
                 {
                     UsedResume = usedResume,
+                    UsedChosenModel = usedChosenModel,
                     InstalledVersion = installedVersion,
                     StartupTimeout = _options.StartupTimeout,
                 };
@@ -310,7 +314,7 @@ namespace AIchatREVIT.Agent
                         _owner.ForgetSession(_generation);
                     }
 
-                    throw new ChatBackendException(failure.Message);
+                    throw new ChatBackendException(failure.Message, failure.Kind);
                 }
 
                 TimeSpan duration = result?.DurationMs is long ms ? TimeSpan.FromMilliseconds(ms) : _sinceStart.Elapsed;
@@ -547,6 +551,10 @@ namespace AIchatREVIT.Agent
                                 _facts.RejectedRateLimit = rateLimit;
                             }
                         }
+                        else if (string.Equals(rateLimit.Status, "allowed_warning", StringComparison.Ordinal))
+                        {
+                            ReportUsageWarning(rateLimit);
+                        }
 
                         break;
                     case ResultEvent result:
@@ -558,6 +566,27 @@ namespace AIchatREVIT.Agent
 
                         break;
                 }
+            }
+
+            /// <summary>Đợt UX (nhóm C): Claude Code báo sắp hết hạn mức. Mỗi lượt báo một lần; bên nhận không cài giao diện thì bỏ qua.</summary>
+            private void ReportUsageWarning(RateLimitEvent rateLimit)
+            {
+                if (!(_sink is IUsageWarningSink warningSink))
+                {
+                    return;
+                }
+
+                lock (_gate)
+                {
+                    if (_usageWarningShown)
+                    {
+                        return;
+                    }
+
+                    _usageWarningShown = true;
+                }
+
+                warningSink.ReportUsageWarning(new UsageWarning(rateLimit.UsedPercent, rateLimit.ResetsAt, AgentTexts.UsageWarning(rateLimit.UsedPercent, rateLimit.ResetsAt)));
             }
 
             private void HandleAssistant(AssistantMessageEvent message)

@@ -128,19 +128,11 @@ namespace AIchatREVIT.Tests.Agent
         }
 
         [Fact]
-        public async Task Login_OpensVisibleWindow_OutsideJob_ThenChecksStatus()
+        public async Task Login_RunsHidden_OutsideJob_AndEndsOnceStatusShowsLoggedIn()
         {
             var launcher = new FakeLauncher(p =>
             {
-                if (p.Spec.Arguments.Contains("login"))
-                {
-                    Task.Run(async () =>
-                    {
-                        await Task.Delay(100);
-                        p.Exit(0);
-                    });
-                }
-                else
+                if (!p.Spec.Arguments.Contains("login"))
                 {
                     Task.Run(() =>
                     {
@@ -149,7 +141,7 @@ namespace AIchatREVIT.Tests.Agent
                     });
                 }
             });
-            var service = new ClaudeAccountService(new FixedInstallation(new ClaudeVersion(2, 1, 340)), launcher, Options());
+            var service = new ClaudeAccountService(new FixedInstallation(new ClaudeVersion(2, 1, 340)), launcher, Options(), clock: new FakeClock());
 
             AccountActionResult result = await service.LoginAsync(CancellationToken.None);
 
@@ -157,8 +149,9 @@ namespace AIchatREVIT.Tests.Agent
             Assert.Equal(AgentTexts.LoginDone, result.Message);
             FakeChildProcess login = launcher.Started[0];
             Assert.Equal(new[] { "auth", "login" }, login.Spec.Arguments);
-            Assert.True(login.Spec.Interactive);
+            Assert.False(login.Spec.Interactive);
             Assert.False(login.Spec.KillTreeOnClose);
+            Assert.True(login.KillCount >= 1);
             Assert.Equal(new[] { "auth", "status" }, launcher.Started[1].Spec.Arguments);
         }
 
@@ -172,22 +165,25 @@ namespace AIchatREVIT.Tests.Agent
                     p.WriteLine("{\"loggedIn\":false,\"authMethod\":\"none\"}");
                 }
 
-                p.Exit(p.Spec.Arguments.Contains("login") ? 1 : 1);
+                p.Exit(1);
             }));
-            var service = new ClaudeAccountService(new FixedInstallation(new ClaudeVersion(2, 1, 340)), launcher, Options());
+            var service = new ClaudeAccountService(new FixedInstallation(new ClaudeVersion(2, 1, 340)), launcher, Options(), clock: new FakeClock());
 
             AccountActionResult result = await service.LoginAsync(CancellationToken.None);
 
             Assert.False(result.Succeeded);
             Assert.Equal(AgentTexts.LoginNotDone, result.Message);
             Assert.Equal(AccountState.LoggedOut, result.Status.State);
+            // Bản ẩn thoát mà chưa đăng nhập: chuyển sang cửa sổ lệnh (rồi cửa sổ đóng mà vẫn chưa đăng nhập).
+            Assert.Contains(launcher.Started, p => p.Spec.Arguments.Contains("login") && p.Spec.Interactive);
         }
 
         [Fact]
-        public async Task Login_Cancelled_StopsWaiting_WithoutKillingWindow()
+        public async Task Login_Cancelled_StopsWaiting_AndKillsTheHiddenLogin()
         {
             var launcher = new FakeLauncher(p => { });
-            var service = new ClaudeAccountService(new FixedInstallation(new ClaudeVersion(2, 1, 340)), launcher, Options());
+            var clock = new FakeClock { Hold = true };
+            var service = new ClaudeAccountService(new FixedInstallation(new ClaudeVersion(2, 1, 340)), launcher, Options(), clock: clock);
             var cts = new CancellationTokenSource();
 
             Task<AccountActionResult> login = service.LoginAsync(cts.Token);
@@ -195,7 +191,7 @@ namespace AIchatREVIT.Tests.Agent
             cts.Cancel();
 
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => login);
-            Assert.Equal(0, launcher.Last.KillCount);
+            Assert.True(launcher.Started[0].KillCount >= 1);
         }
 
         [Fact]

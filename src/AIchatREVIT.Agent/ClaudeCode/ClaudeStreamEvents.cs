@@ -85,6 +85,27 @@ namespace AIchatREVIT.Agent
         public DateTimeOffset? ResetsAt { get; internal set; }
 
         public string? ErrorCode { get; internal set; }
+
+        /// <summary>Số thô <c>utilization</c> Claude Code gửi (tài liệu SDK ghi kiểu number, không ghi thang đo); null nếu không có.</summary>
+        public double? Utilization { get; internal set; }
+
+        /// <summary>
+        /// Phần trăm đã dùng (0 đến 100) suy ra từ <see cref="Utilization"/>: số từ 0 đến 1 coi là tỉ lệ (0,8 = 80%), số lớn hơn 1
+        /// coi là đã tính phần trăm. Tài liệu không nói rõ thang đo: chưa kiểm với Claude Code thật.
+        /// </summary>
+        public int? UsedPercent
+        {
+            get
+            {
+                if (!Utilization.HasValue || double.IsNaN(Utilization.Value) || Utilization.Value < 0)
+                {
+                    return null;
+                }
+
+                double percent = Utilization.Value <= 1.0 ? Utilization.Value * 100.0 : Utilization.Value;
+                return (int)Math.Min(100, Math.Round(percent));
+            }
+        }
     }
 
     /// <summary>Tin báo Claude Code còn sống (<c>tool_progress</c>, <c>system/status</c>…): chỉ dùng để biết đang chạy.</summary>

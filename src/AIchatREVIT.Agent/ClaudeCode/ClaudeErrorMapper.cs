@@ -30,6 +30,9 @@ namespace AIchatREVIT.Agent
 
         public bool UsedResume { get; set; }
 
+        /// <summary>Đợt UX: lượt này chạy với model do khách chọn trong Cài đặt (có <c>--model</c>).</summary>
+        public bool UsedChosenModel { get; set; }
+
         public ClaudeVersion? InstalledVersion { get; set; }
 
         public ClaudeVersion VerifiedVersion { get; set; } = ClaudeCodeLimits.VerifiedVersion;
@@ -39,10 +42,19 @@ namespace AIchatREVIT.Agent
     public sealed class TurnFailure
     {
         public TurnFailure(string message, bool sessionLost)
+            : this(message, sessionLost, ChatFailureKind.Other)
+        {
+        }
+
+        public TurnFailure(string message, bool sessionLost, ChatFailureKind kind)
         {
             Message = message;
             SessionLost = sessionLost;
+            Kind = kind;
         }
+
+        /// <summary>Loại lỗi để khung chat mở đúng phần Cài đặt (gói tài khoản, model).</summary>
+        public ChatFailureKind Kind { get; }
 
         /// <summary>Câu báo lỗi cho khách (tiếng Việt, đã che thông tin nhạy cảm).</summary>
         public string Message { get; }
@@ -83,7 +95,17 @@ namespace AIchatREVIT.Agent
                 message += AgentTexts.ResumeFailed;
             }
 
-            return new TurnFailure(message, sessionLost);
+            ChatFailureKind kind = ChatFailureKind.Other;
+            if (message == AgentTexts.PlanNotUsable)
+            {
+                kind = ChatFailureKind.PlanNotUsable;
+            }
+            else if (message == AgentTexts.ModelUnavailable || message == AgentTexts.ModelUnavailableChosen)
+            {
+                kind = ChatFailureKind.ModelUnavailable;
+            }
+
+            return new TurnFailure(message, sessionLost, kind);
         }
 
         private static string MapMessage(TurnFacts facts)
@@ -200,7 +222,7 @@ namespace AIchatREVIT.Agent
                 case "server_error":
                     return AgentTexts.ServerBusy;
                 case "model_not_found":
-                    return AgentTexts.ModelUnavailable;
+                    return ModelUnavailable(facts);
                 case "max_output_tokens":
                     return AgentTexts.AnswerTooLong;
                 case "prompt_too_long":
@@ -230,7 +252,7 @@ namespace AIchatREVIT.Agent
 
             if (status == 404)
             {
-                return AgentTexts.ModelUnavailable;
+                return ModelUnavailable(facts);
             }
 
             if (status >= 500)
@@ -250,6 +272,22 @@ namespace AIchatREVIT.Agent
             }
 
             string t = text!;
+
+            // Đợt UX: tên model sai / không có quyền dùng. Claude Code báo "There's an issue with the selected model (<tên>). It may
+            // not exist or you may not have access to it. Run --model to pick a different model." (tài liệu model-config, đọc 10/12/2026).
+            if (Has(t, "issue with the selected model") || Has(t, "selected model") || Has(t, "model_not_found")
+                || Has(t, "may not exist or you may not have access") || Has(t, "invalid model") || Has(t, "unknown model"))
+            {
+                return ModelUnavailable(facts);
+            }
+
+            // Đợt UX: gói không dùng được Claude Code (vd gói Free). Chữ đối chiếu: "Claude Code requires a Pro, Max, Ultra, Team,
+            // Enterprise, or Console account. The free claude.ai plan does not include Claude Code access." (tài liệu authentication).
+            if (Has(t, "does not include claude code") || Has(t, "free claude.ai plan") || Has(t, "requires a pro, max"))
+            {
+                return AgentTexts.PlanNotUsable;
+            }
+
             if (Has(t, "not logged in") || Has(t, "/login") || Has(t, "invalid api key") || Has(t, "please log in")
                 || Has(t, "oauth token has expired") || Has(t, "authentication_error"))
             {
@@ -307,6 +345,9 @@ namespace AIchatREVIT.Agent
 
             return null;
         }
+
+        private static string ModelUnavailable(TurnFacts facts) =>
+            facts.UsedChosenModel ? AgentTexts.ModelUnavailableChosen : AgentTexts.ModelUnavailable;
 
         private static string NotLoggedIn(TurnFacts facts)
         {
