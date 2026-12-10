@@ -14,8 +14,9 @@ N10 và NT (`rvt/nc-test-tong`) vào ở bước gộp cuối MG.
 | Gộp `origin/rvt/m4-tuong-kinh-mai-phong` (`099543e`) | `3361e35` | không chồng (M4 tách thẳng từ KA; cây giống hệt tip M4, 2574/2574 trên nhánh M4) |
 | Gộp `origin/rvt/m5-dat-family` (`3458d4c`) | `eef4175` | chồng 1 file (bảng dưới); 2604/2604 (net10.0) |
 | Gộp `origin/rvt/quy-tac-lam-viec` (`a1f86d1`) | — | "Already up to date" (đã nằm trong KA), không có commit gộp |
-| Việc gom, test chỗ giao nhau, bàn giao | commit mã cuối (xem mục CI) | 2612/2612 (net10.0); bốn đời 0 cảnh báo; Node 139/139 |
-| CI của commit mã cuối | xem mục CI | chờ |
+| Việc gom, test chỗ giao nhau, bàn giao | `81a228d` (commit mã cuối) | 2612/2612 (net10.0); bốn đời 0 cảnh báo; Node 139/139 |
+| CI của `81a228d` | run `48495992928` | **xanh** lượt đầu (mục CI) |
+| Bàn giao kết quả CI (chỉ tài liệu) | commit cuối của nhánh | không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log --first-parent` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Build và test".
 
@@ -95,7 +96,21 @@ báo, 0 lỗi; Node **139/139**. Không test nào bị bỏ.
 
 ### CI
 
-Chờ (ghi ở commit bàn giao kế tiếp).
+Run `48495992928` trên commit mã `81a228d` (lần đẩy đầu của nhánh), job "Build và test (Windows)" (`148978301033`, khoảng 7,5 phút,
+07:28–07:36 UTC): **xanh** (success), lượt đầu, không có lượt sửa theo CI, không chạy lại.
+
+- Build bốn đời Revit và các bước build khác: 7 lần `0 Warning(s)`, `0 Error(s)`.
+- Test: net48, net8.0, net10.0 mỗi nền `Total tests: 2612`, `Passed: 2612` (có hai dòng `BuildLayoutTests` mới cho `HUONG-DAN-THU-M4.md`,
+  `-M5.md`).
+- Máy chủ quản lý thiết bị: Node `# pass 139`, `# fail 0`.
+- Thử bộ cài: `RESULT: all checks passed.` (dòng `exit code 1` là bước 5b: gỡ cài đặt khi Revit đang chạy bị từ chối, đúng ý test;
+  các dòng `exit code 7` là ca từ chối đúng ý).
+- PDF probe: net48, net8.0, net10.0 đều exit 0.
+- Ảnh giao diện: `UI snapshot exit=0 images=48`.
+- SIGNTEST đủ bốn bước (không secret thì không ký 41 file; ký thử bằng chứng thư tự tạo 41 file, mật khẩu không vào log; ca biên;
+  dọn chứng thư); `NOT SIGNED (chua ky)` vì chưa có chứng thư.
+- Không gặp các lỗi chập chờn đã biết (treo net48 ở `SkillHardeningTests` / `Gd4AttackTests`, `StopWithIdleConnectionsOpen_IsQuick`).
+- Commit cuối của nhánh chỉ sửa bàn giao này (CI bỏ qua lần đẩy chỉ sửa `docs/**`).
 
 ## Quyết định tự chọn
 
@@ -173,5 +188,5 @@ Chép tiếp từ `m-gop-a.md` và `m-khep-a.md`, cộng phần của GB:
 
 ## Thời gian
 
-Khoảng 1 giờ trên máy cloud tới lúc đẩy commit mã. Phần tốn nhất: gỡ chồng `MGopATests` và chốt số, nối "lượt mới" cho số lần nạp mà
+Khoảng 1 giờ 15 phút (từ khoảng 06:20 tới 07:40 UTC ngày 10/12/2026), gồm chờ CI khoảng 8 phút. Phần tốn nhất: gỡ chồng `MGopATests` và chốt số, nối "lượt mới" cho số lần nạp mà
 giữ các test tĩnh, viết `MGopBTests`. Không xem được số token chính xác.
