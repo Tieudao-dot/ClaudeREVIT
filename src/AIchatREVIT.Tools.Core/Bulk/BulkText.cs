@@ -15,18 +15,25 @@ namespace AIchatREVIT.Tools.Core
     /// </summary>
     internal static class BulkText
     {
-        /// <summary>Một dòng (ký tự điều khiển, U+2028 / U+2029 thành khoảng trắng), cắt ở <see cref="ToolLimits.MaxValueCharsInQuestion"/> ký tự.</summary>
+        /// <summary>
+        /// Một dòng (ký tự điều khiển, xuống dòng Unicode, ký tự định dạng vô hình thành khoảng trắng), cắt ở
+        /// <see cref="ToolLimits.MaxValueCharsInQuestion"/> ký tự.
+        /// </summary>
         public static string ForQuestion(string? text)
         {
             string line = OneLine(text).Trim();
             return line.Length <= ToolLimits.MaxValueCharsInQuestion ? line : line.Substring(0, ToolLimits.MaxValueCharsInQuestion) + "…";
         }
 
-        /// <summary>Thay mọi ký tự điều khiển (xuống dòng, tab…) và U+2028 / U+2029 bằng một khoảng trắng.</summary>
+        /// <summary>
+        /// Thay mọi ký tự điều khiển (xuống dòng, tab…), xuống dòng Unicode (U+2028 / U+2029) và ký tự định dạng vô hình (đảo chiều
+        /// chữ U+202E, khoảng trắng không rộng U+200B…) bằng một khoảng trắng. Cùng luật với <see cref="OneLineText.IsHidden"/> của
+        /// hộp hỏi (bước test M1).
+        /// </summary>
         public static string OneLine(string? text) =>
             new string((text ?? string.Empty).Select(c => IsLineBreaking(c) ? ' ' : c).ToArray());
 
-        /// <summary>Chữ có ký tự điều khiển hay ký tự xuống dòng Unicode.</summary>
+        /// <summary>Chữ có ký tự điều khiển, ký tự xuống dòng Unicode hay ký tự định dạng vô hình.</summary>
         public static bool HasControl(string? text) => text != null && text.Any(IsLineBreaking);
 
         public static string Count(int count) => count.ToString(CultureInfo.InvariantCulture);
@@ -59,6 +66,6 @@ namespace AIchatREVIT.Tools.Core
             return "\"" + (line.Length <= ToolLimits.MaxValueCharsInQuestion ? line : line.Substring(0, ToolLimits.MaxValueCharsInQuestion) + "…") + "\"";
         }
 
-        private static bool IsLineBreaking(char c) => char.IsControl(c) || c == '\u2028' || c == '\u2029' || c == '\u0085';
+        private static bool IsLineBreaking(char c) => OneLineText.IsHidden(c);
     }
 }

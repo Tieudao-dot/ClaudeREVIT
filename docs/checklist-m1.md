@@ -9,7 +9,7 @@ cậu xem.
 Cách Claude làm: trước khi sửa, Claude gọi **Tìm phần tử** để đếm và lấy danh sách phần tử, nói với cậu "sẽ đổi N cửa", rồi
 mới sửa đúng các phần tử đó. Cậu sẽ thấy hai dòng lệnh trong khung chat cho mỗi yêu cầu sửa.
 
-Thời gian: khoảng 45 phút.
+Thời gian: khoảng 55 phút (bước test M1 thêm dòng 6a, 20, 21).
 
 ## Bước 1. Tải bản build và chuẩn bị dự án thử
 
@@ -40,6 +40,7 @@ Sau mỗi dòng có chữ "Ctrl+Z", bấm Ctrl+Z **một lần** trong Revit r�
 | 4 | `Đổi tất cả cửa sổ tầng 1 thành loại D2` | Claude báo D2 không dùng được cho cửa sổ và liệt kê các loại cửa sổ có sẵn. Mô hình không đổi |
 | 5 | Trong Revit, gom 2 cửa ở Level 1 thành một Group (chọn, Create Group). Rồi gõ `Đổi tất cả cửa tầng 1 thành loại D2` | Claude báo có cửa nằm trong group, không đổi gì (hoặc hỏi cậu có bỏ các cửa đó ra không). Mô hình không đổi |
 | 6 | (Nếu có thời gian) chép dãy cửa để Level 2 có hơn 50 cửa, gõ `Đổi tất cả cửa tầng 2 thành loại D2` | Có hộp hỏi "Claude muốn thay đổi … phần tử cùng lúc" với dòng "Đổi loại … cửa đi sang …" và dòng "Loại cũ …". Bấm **Không**: mô hình không đổi, Claude báo cậu từ chối |
+| 6a | (Bước test M1 thêm, nếu có thời gian) Vẽ một tường kính có ô lưới (Curtain Wall có Grid), gõ `Đổi 2 tấm kính đầu tiên của tường kính thành tường Generic - 200mm` | Hai ô thành tường thường; Claude báo Revit đã thay phần tử bằng phần tử mới (có id mới). Bấm Ctrl+Z **một lần**: hai ô về tấm kính như cũ. Nếu Claude báo không đổi được thì ghi lại câu báo |
 
 ## Bước 3. Đổi thông số hàng loạt
 
@@ -63,6 +64,8 @@ Sau mỗi dòng có chữ "Ctrl+Z", bấm Ctrl+Z **một lần** trong Revit r�
 | 17 | `Đánh số cửa sổ tầng 1 kiểu W01, W02 theo hàng` | Cửa sổ Level 1 có Mark W01 → W04 từ trái sang phải |
 | 18 | Tạo một phòng ở Level 2 và đặt số **102** bằng tay trong Revit. Rồi gõ `Đánh số lại phòng tầng 1 từ 101` (khi số đang khác) | Claude báo số 102 đã có ở phòng khác (Level 2), không đổi gì. Mô hình không đổi |
 | 19 | Đổi tay số hai phòng Level 1 cho nhau (vd 101 ↔ 102) rồi gõ `Đánh số lại phòng tầng 1 từ 101 theo hàng` | Đánh số xong đúng thứ tự, không báo trùng số. Ghi lại nếu Revit hiện cảnh báo "trùng số" nào (Claude sẽ nói lại cảnh báo) |
+| 20 | (Bước test M1 thêm) Đặt tay Mark ba cửa sổ Level 1 thành `W2`, `W3`, `W1` (xoay vòng), rồi gõ `Đánh số cửa sổ tầng 1 kiểu W1, W2 theo hàng` | Mark ra W1 → W4 từ trái sang, không có hộp hỏi lỗi; bấm Ctrl+Z một lần thì về W2, W3, W1 như trước. Ghi lại nếu Revit hiện cảnh báo "Elements have duplicate 'Mark' values" |
+| 21 | (Bước test M1 thêm) Đặt một cửa đi trên tường ngoài (một phía là phòng, phía kia là ngoài nhà) rồi gõ `Đánh số cửa đi tầng 1 theo phòng` | Cửa ra ngoài vẫn lấy số của phòng phía trong (From Room / To Room), không bị bỏ qua. Nếu cửa bị bỏ qua thì ghi lại cửa nào và phòng hai phía của nó trong Properties |
 
 ## Bước 5. Ghi lại
 

@@ -117,6 +117,17 @@ namespace AIchatREVIT.Tools.Core
                                 + " characters. Use a shorter prefix or suffix, or fewer digits. Nothing was changed.");
                         }
 
+                        // Hai phần tử trong tập cùng một số mới (chỉ gặp với by_room, vd phòng "1" có 27 cửa và phòng "1A": cả hai ra
+                        // "1AA"): từ chối như Đ7, không tạo số trùng (bước test M1).
+                        List<KeyValuePair<string, long>> twice = Numbering.Repeated(numbers, ordered);
+                        if (twice.Count > 0)
+                        {
+                            throw new ToolException("These new numbers would be given to more than one " + category.Name + ": "
+                                + string.Join(", ", twice.Take(ToolLimits.MaxIdsInBulkError).Select(c => BulkText.Quote(c.Key) + " (id " + Id(c.Value) + ")"))
+                                + (twice.Count > ToolLimits.MaxIdsInBulkError ? " and " + BulkText.Count(twice.Count - ToolLimits.MaxIdsInBulkError) + " more" : string.Empty)
+                                + ". Nothing was changed. Use mode \"sequence\", or ask the user to renumber those rooms first.");
+                        }
+
                         // Đ7: số mới trùng số đang có của phần tử cùng nhóm không được đánh lại lần này (kể cả phần tử bị bỏ) thì từ chối.
                         var numbered = new HashSet<long>(ordered.Select(e => e.Id));
                         List<M1Element> others = context.Backend.M1ListElements(category.Category, none).Where(e => !numbered.Contains(e.Id)).ToList();
@@ -204,7 +215,10 @@ namespace AIchatREVIT.Tools.Core
                 + "\"sequence\" (for example D01, D02...) or \"by_room\" (for example 101A, 101B). Nothing was changed.");
         }
 
-        /// <summary>Tiền tố / hậu tố: không được có ký tự xuống dòng hay ký tự điều khiển (Mark và số phòng là một dòng).</summary>
+        /// <summary>
+        /// Tiền tố / hậu tố: không được có ký tự xuống dòng, ký tự điều khiển hay ký tự định dạng vô hình (Mark và số phòng là một dòng;
+        /// ký tự đảo chiều chữ làm "D01" hiện thành "10D" trên bản vẽ).
+        /// </summary>
         private static string Affix(JsonValue args, string key)
         {
             string? text = args[key].AsString;
@@ -215,7 +229,8 @@ namespace AIchatREVIT.Tools.Core
 
             if (BulkText.HasControl(text))
             {
-                throw new ToolException("Invalid arguments: " + key + " must not contain line breaks or control characters. Nothing was changed.");
+                throw new ToolException("Invalid arguments: " + key + " must not contain line breaks, control characters or invisible formatting characters "
+                    + "(such as U+202E or U+200B). Nothing was changed.");
             }
 
             return text;

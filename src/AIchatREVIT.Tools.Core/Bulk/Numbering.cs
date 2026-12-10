@@ -112,6 +112,26 @@ namespace AIchatREVIT.Tools.Core
             value.ToString(CultureInfo.InvariantCulture).PadLeft(Math.Max(1, digits), '0');
 
         /// <summary>
+        /// Số mới lặp lại trong chính tập được đánh (so như <see cref="Conflicts"/>: không phân biệt hoa thường, bỏ khoảng trắng hai
+        /// đầu). Trả các cặp (số lặp, id phần tử thứ hai trở đi nhận số đó), theo thứ tự đánh.
+        /// </summary>
+        public static List<KeyValuePair<string, long>> Repeated(IReadOnlyList<string> newNumbers, IReadOnlyList<M1Element> ordered)
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var repeated = new List<KeyValuePair<string, long>>();
+            for (int i = 0; i < newNumbers.Count; i++)
+            {
+                string number = newNumbers[i].Trim();
+                if (!seen.Add(number))
+                {
+                    repeated.Add(new KeyValuePair<string, long>(number, ordered[i].Id));
+                }
+            }
+
+            return repeated;
+        }
+
+        /// <summary>
         /// Số mới trùng số hiện có của phần tử cùng nhóm KHÔNG được đánh lại lần này (Đ7): từ chối cả lệnh. So không phân biệt hoa
         /// thường, bỏ khoảng trắng hai đầu; số trống không tính. Trả các cặp (số trùng, id phần tử đang giữ số đó).
         /// </summary>
