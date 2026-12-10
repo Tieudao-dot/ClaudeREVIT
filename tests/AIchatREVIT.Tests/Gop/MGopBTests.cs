@@ -192,7 +192,7 @@ namespace AIchatREVIT.Tests.Gop
         }
 
         [Fact]
-        public async Task TuongKinhM4_RoiNapVaDatFamilyM5LenTuongDo_MotLuot_MoiLenhMotBuocHoanTac()
+        public async Task TuongKinhM4_RoiNapFamilyM5_DatLenTuongKinhBiTuChoi_DatLenTuongThuongDuoc_MoiLenhMotBuocHoanTac()
         {
             using (var library = new M5Library())
             using (var rig = new NghiemThuRig())
@@ -201,13 +201,16 @@ namespace AIchatREVIT.Tests.Gop
                 library.Add(Rfa, category: "Lighting Fixtures", placement: "hosted", types: "60W|100W");
                 rig.OnMain(r => library.On(r));
                 string curtain = rig.OnMain(r => WriteToolSamples.Create(r)[CurtainWallTools.CreateCurtainWalls]); // tường 6 m × 3 m
+                long basicWall = rig.OnMain(r => r.AddWall(new XY(0, -5000), new XY(6000, -5000)).Id); // tường thường để đặt đèn
                 string before = rig.OnMain(r => r.Fingerprint());
                 int undo = rig.OnMain(r => r.UndoSteps);
                 int types = rig.OnMain(r => r.Types.Count);
                 long wallId = rig.OnMain(r => r.NextElementId); // tường kính là phần tử đầu tiên lệnh M4 tạo
+                string lampsOnGlass = "{\"family_type\":\"M_Wall Sconce GB: 60W\",\"instances\":["
+                    + "{\"host_id\":" + Id(wallId) + ",\"along_mm\":1000,\"elevation_mm\":2000,\"side\":\"interior\"}]}";
                 string lamps = "{\"family_type\":\"M_Wall Sconce GB: 60W\",\"instances\":["
-                    + "{\"host_id\":" + Id(wallId) + ",\"along_mm\":1000,\"elevation_mm\":2000,\"side\":\"interior\"},"
-                    + "{\"host_id\":" + Id(wallId) + ",\"along_mm\":5000,\"elevation_mm\":2000,\"side\":\"interior\"}]}";
+                    + "{\"host_id\":" + Id(basicWall) + ",\"along_mm\":1000,\"elevation_mm\":2000,\"side\":\"interior\"},"
+                    + "{\"host_id\":" + Id(basicWall) + ",\"along_mm\":5000,\"elevation_mm\":2000,\"side\":\"interior\"}]}";
                 string[] order = { CurtainWallTools.CreateCurtainWalls, LibraryFamilyTools.LoadFamily, HostedFamilyTools.PlaceHostedFamilies };
 
                 Turn turn = await rig.SayAsync(
@@ -215,27 +218,33 @@ namespace AIchatREVIT.Tests.Gop
                     NghiemThuRig.Call(CurtainWallTools.CreateCurtainWalls, curtain),
                     NghiemThuRig.Call(LibraryFamilyTools.FindLibraryFamilies, "{\"name_contains\":\"Sconce GB\"}"),
                     NghiemThuRig.Call(LibraryFamilyTools.LoadFamily, "{\"library\":\"" + library.Name + "\",\"rfa\":\"" + Rfa + "\",\"types\":[\"60W\"]}"),
+                    NghiemThuRig.Call(HostedFamilyTools.PlaceHostedFamilies, lampsOnGlass),
                     NghiemThuRig.Call(HostedFamilyTools.PlaceHostedFamilies, lamps),
                     "@say Xong.");
-                Assert.All(turn.Tools, t => Assert.False(t.IsError, t.ToString()));
+
+                // Tường kính không có mặt tường đặc để gắn family: bị từ chối kèm gợi ý, mô hình không đổi.
+                Assert.True(turn.Tools[3].IsError, turn.Tools[3].ToString());
+                Assert.Contains("curtain wall", turn.Tools[3].Text);
+                Assert.Contains("Nothing was changed", turn.Tools[3].Text);
+                Assert.All(turn.Tools.Where((t, i) => i != 3), t => Assert.False(t.IsError, t.ToString()));
                 Assert.Empty(turn.Asked); // 15 + 2 + 2 phần tử: dưới ngưỡng cộng dồn
                 Assert.Equal(19, rig.Gate.UnconfirmedInTurn);
                 Assert.Equal(1, rig.Revit.FamilyLibrary.LoadsInTurn);
 
                 JsonValue walls = turn.Tool(CurtainWallTools.CreateCurtainWalls).Json;
                 Assert.Equal(wallId, Assert.Single(walls["walls"].Items)["id"].AsInt64);
-                JsonValue placed = turn.Tool(HostedFamilyTools.PlaceHostedFamilies).Json;
+                JsonValue placed = turn.Tools[4].Json;
                 Assert.Equal(2, placed["created"].AsInt64);
-                Assert.All(placed["instances"].Items, i => Assert.Equal(wallId, i["host_id"].AsInt64));
-                Assert.Equal(2, rig.OnMain(r => r.Elements.Count(e => !e.IsType && e.HostId == wallId && e.Name == "M_Wall Sconce GB: 60W")));
+                Assert.All(placed["instances"].Items, i => Assert.Equal(basicWall, i["host_id"].AsInt64));
+                Assert.Equal(2, rig.OnMain(r => r.Elements.Count(e => !e.IsType && e.HostId == basicWall && e.Name == "M_Wall Sconce GB: 60W")));
+                Assert.Empty(rig.OnMain(r => r.Elements.Where(e => !e.IsType && e.HostId == wallId && e.Name == "M_Wall Sconce GB: 60W").ToList()));
 
                 // Ba lệnh ghi, ba bước Ctrl+Z mang tên lệnh (lệnh tìm không có bước); mỗi lệnh ghi có câu nhắc hoàn tác của chính nó.
                 Assert.Equal(order.Select(ToolNames.TransactionName), turn.Committed);
                 Assert.Equal(undo + order.Length, rig.OnMain(r => r.UndoSteps));
-                foreach (string tool in order)
-                {
-                    Assert.Contains(ToolNames.TransactionName(tool), turn.Tool(tool).Json["undo"].AsString);
-                }
+                Assert.Contains(ToolNames.TransactionName(order[0]), turn.Tools[0].Json["undo"].AsString);
+                Assert.Contains(ToolNames.TransactionName(order[1]), turn.Tools[2].Json["undo"].AsString);
+                Assert.Contains(ToolNames.TransactionName(order[2]), turn.Tools[4].Json["undo"].AsString);
 
                 // Ba Ctrl+Z theo thứ tự ngược: đèn, family vừa nạp (cả loại của nó), tường kính; mô hình về như trước lượt.
                 Assert.Equal(ToolNames.TransactionName(HostedFamilyTools.PlaceHostedFamilies), rig.Undo());

@@ -78,6 +78,8 @@ namespace AIchatREVIT.Tools
                 host.End = new XY(end.X, end.Y);
                 host.Length = curve.Length;
                 host.IsCurved = !(curve is Line);
+                host.IsCurtain = wall.WallType?.Kind == WallKind.Curtain;
+                host.IsStacked = wall.WallType?.Kind == WallKind.Stacked;
                 host.BaseZ = WallBaseZ(doc, wall);
                 BoundingBoxXYZ? box = wall.get_BoundingBox(null);
                 host.Height = box == null ? 0 : Math.Max(0, box.Max.Z - host.BaseZ);

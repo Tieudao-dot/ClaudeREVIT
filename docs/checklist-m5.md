@@ -36,6 +36,8 @@ Casework) hoặc tự Load Family.
 | 3 | `Đặt tủ cách đầu tường 9000` | Claude báo vị trí vượt quá chiều dài tường (nêu chiều dài thật). **Không có gì được vẽ.** |
 | 4 | Bấm **Ctrl+Z** một lần (sau dòng 1) | Cả ba tủ mất cùng lúc. Menu Undo ghi **AIchatREVIT: place_hosted_families**. Tường không đổi. |
 | 5 | `Đặt bàn M_Table gắn vào tường <id tường>` | Claude được báo bàn là family theo tầng, dùng lệnh đặt family thường. |
+| 6 | (Bước test M5) Tường có **Location Line** khác "Wall Centerline" (ví dụ "Finish Face: Exterior"): lặp dòng 1 và 2 trên tường đó | Tủ vẫn nằm **sát mặt tường** đúng phía, không lún vào tường, không lơ lửng cách tường. Ghi lại nếu lệch (add-in dời điểm đặt nửa bề dày tường tính từ đường định vị). |
+| 7 | (Bước test M5) Dựng một tường kính (lệnh vẽ tường kính hoặc tay), gõ `Đặt tủ treo vào tường kính <id>` | Claude báo tường kính / tường xếp chồng không gắn được family gắn chủ, gợi ý đặt lên tường thường, sàn hoặc trần. **Không có gì được vẽ**, không hộp thoại Revit. Làm tương tự với một tường xếp chồng (Stacked Wall) nếu có. |
 
 ## Bước 4. Đặt family trên sàn, dưới trần
 
@@ -62,6 +64,9 @@ Casework) hoặc tự Load Family.
   viện`: Claude báo thư viện mạng bị bỏ qua, các thư viện khác vẫn tìm được. Xoá thư viện tạm sau khi thử.
 - [ ] Đổi tên thư mục thư viện chuẩn tạm thời (hoặc thêm một thư viện trỏ vào thư mục không có): Claude báo thư viện đó
   không có, không lỗi Revit.
+
+- [ ] (Bước test M5) Nếu máy có ổ đĩa ánh xạ (ví dụ `Z:` trỏ tới máy khác) chứa thư viện: thêm vào Places, gõ `Tìm family cửa trong thư
+  viện`: Claude báo thư viện đó nằm trên ổ mạng ánh xạ nên bị bỏ qua. Xoá thư viện tạm sau khi thử.
 
 ## Bước 7. An toàn
 

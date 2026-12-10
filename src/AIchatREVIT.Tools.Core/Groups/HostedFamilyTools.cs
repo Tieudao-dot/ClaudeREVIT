@@ -54,7 +54,7 @@ namespace AIchatREVIT.Tools.Core
                     List<JsonValue> items = args["instances"].Items.ToList();
                     for (int i = 0; i < items.Count; i++)
                     {
-                        if (items[i]["x_mm"].IsMissing != items[i]["y_mm"].IsMissing)
+                        if (items[i]["x_mm"].HasValue != items[i]["y_mm"].HasValue)
                         {
                             throw new ToolException(Args.Path("instances", i) + ": give both x_mm and y_mm. Nothing was changed.");
                         }
@@ -156,9 +156,19 @@ namespace AIchatREVIT.Tools.Core
             {
                 case PlacementHostKind.Wall:
                     Forbid(item, path, "x_mm", "y_mm", "rotation_deg");
-                    if (item["along_mm"].IsMissing)
+                    if (!item["along_mm"].HasValue)
                     {
                         throw new ToolException(path + ": along_mm is required for a wall (distance in mm from the wall's start). Nothing was changed.");
+                    }
+
+                    if (host.IsCurtain || host.IsStacked)
+                    {
+                        throw new ToolException(path + ".host_id: wall " + hostId + " is a " + (host.IsCurtain ? "curtain" : "stacked")
+                            + " wall; hosted families cannot be placed on it (it has no solid wall face). "
+                            + (host.IsCurtain
+                                ? "Ask the user to replace a glass panel with a door or window family by hand, or place the family on a basic wall, floor or ceiling instead."
+                                : "Place the family on one of its basic wall members, or ask the user to do it by hand.")
+                            + " Nothing was changed.");
                     }
 
                     if (host.IsCurved)
@@ -187,7 +197,7 @@ namespace AIchatREVIT.Tools.Core
                 case PlacementHostKind.Floor:
                 case PlacementHostKind.Ceiling:
                     Forbid(item, path, "along_mm", "elevation_mm", "side");
-                    if (item["x_mm"].IsMissing)
+                    if (!item["x_mm"].HasValue)
                     {
                         throw new ToolException(path + ": x_mm and y_mm are required for a " + HostName(host.Kind) + ". Nothing was changed.");
                     }
@@ -212,7 +222,7 @@ namespace AIchatREVIT.Tools.Core
         {
             foreach (string key in keys)
             {
-                if (!item[key].IsMissing)
+                if (item[key].HasValue)
                 {
                     throw new ToolException(path + "." + key + " does not apply to this host (walls: along_mm, elevation_mm, side; floors and ceilings: "
                         + "x_mm, y_mm, rotation_deg). Nothing was changed.");
