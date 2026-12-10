@@ -40,4 +40,7 @@ Rà mã đối chiếu kế hoạch và `CLAUDE.md`, rồi thử phá bằng `te
 - Cài ngầm bằng PowerShell, đăng nhập ẩn rồi hiện cửa sổ lệnh sau 60 giây, hộp lưu file, tạo .zip trên net48, bấm Dừng lệnh thật trên Revit: chưa thử (không có Windows / Revit).
 
 ## CI
-Xem mục này sau khi CI chạy (cập nhật bên dưới).
+Lần chạy CI `48534355392` trên commit `88219e1` (nhánh `rvt/ux-test`): lượt đầu **đỏ** vì hai test MCP qua HTTP thật trên Windows, không liên quan tới phần đã sửa
+(`McpServerTests.InvalidUtf8Body_Is400` nhận 0 thay vì 400, `McpServerHardeningTests.IdleConnections_AreCut_AndTheServerRecovers` nhận 200 thay vì 503: test dựa vào thời gian
+và kết nối cục bộ trên máy CI; các test này đạt ở lượt đo trước của đợt UX và đạt trên máy cloud). Bấm **Re-run failed jobs**: lượt thứ hai **thành công** (job "Build và test (Windows)", mọi bước
+xanh). Đọc bằng `gh api` 10/12/2026. Không phải sửa lượt nào theo CI. Hai test chập chờn này còn lại, nên xem riêng ở một bước khác (đo thời gian trên CI Windows).
