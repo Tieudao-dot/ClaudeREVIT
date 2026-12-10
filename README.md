@@ -124,6 +124,15 @@ test N7, N8, N9; mã phiên Claude đưa vào `--resume` qua một quy tắc duy
 lại phiên từ lịch sử; gợi ý câu lệnh chỉ quên tình trạng mô hình khi Revit đóng file xong thật (bấm Cancel ở hộp "lưu thay
 đổi?" thì giữ nguyên), cùng cách với lịch sử trò chuyện.
 
+**Đợt nâng cấp 1, N10 — gộp hai làn và "Xem trước" (nhánh `rvt/nc10-xem-truoc`, bàn giao
+[`docs/ban-giao/nc10.md`](docs/ban-giao/nc10.md), thử tay [`docs/checklist-nc10.md`](docs/checklist-nc10.md)):** gộp làn lệnh
+Revit (K2) và làn khung chat (K3) vào một nhánh (35 lệnh MCP: 33 lệnh Revit + 2 lệnh skill). Nút **Xem trước** cạnh nút Gửi
+(mặc định tắt): đang bật thì mọi lệnh ghi, kể cả xoá, bị chặn trước khi hỏi khách và trước khi mở Transaction (mô hình
+không đổi, không cộng vào ngưỡng hỏi lại của lượt); Claude chỉ liệt kê các bước; thẻ **Sẽ làm** hiện các lệnh ghi Claude
+định chạy (tối đa 50 dòng) với **Làm thật** (tắt Xem trước và nhờ Claude làm đúng các bước đó, mọi lệnh vẫn qua cổng an
+toàn) và **Thôi**. Bước cần kết quả của bước trước (vd cửa đặt vào tường vừa vẽ) chỉ được mô tả bằng lời. Chưa thử trên
+Revit thật, chưa thử với Claude Code thật.
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
@@ -338,4 +347,5 @@ giai đoạn 7 chỉ sang chúng), [`docs/checklist-gd0.md`](docs/checklist-gd0.
 [`docs/checklist-nc4.md`](docs/checklist-nc4.md), [`docs/checklist-nc5.md`](docs/checklist-nc5.md),
 [`docs/checklist-nc6.md`](docs/checklist-nc6.md); làn khung chat: lịch sử trò chuyện
 [`docs/checklist-nc7.md`](docs/checklist-nc7.md), gợi ý / làm lại / kèm bảng [`docs/checklist-nc8.md`](docs/checklist-nc8.md),
-ký số [`docs/checklist-nc9.md`](docs/checklist-nc9.md) (bản build: `HUONG-DAN-THU-NC0.md` … `-NC9.md`).
+ký số [`docs/checklist-nc9.md`](docs/checklist-nc9.md); gộp hai làn và Xem trước
+[`docs/checklist-nc10.md`](docs/checklist-nc10.md) (bản build: `HUONG-DAN-THU-NC0.md` … `-NC10.md`).

@@ -79,8 +79,10 @@ namespace AIchatREVIT.Tests.NghiemThu
             LogDirectory = Path.Combine(DataDirectory, "logs");
             Log = new CommandLogFanOut(new CommandLogFile(LogDirectory, SensitiveText.Redact), events, Recorded);
             Gate = new SafetyPolicyGate(Confirmation);
+            ToolGate = new PreviewGate(Gate); // đợt N10, như SafetyServices.ToolGate: cổng Xem trước bọc ngoài cổng an toàn
+            PreviewSession = new DelegateChatPreviewSession(ToolGate.StartChatTurn, ToolGate.TakePlanLines); // như SafetyServices.Preview
             Images = new ViewImagePolicy(imageConsent, DataDirectory); // đợt N6, như RevitImageConsent.Session
-            Service = new ToolService(Dispatcher, Gate, extraTools == null ? null : ToolCatalog.CreateAll().Concat(extraTools).ToList(), log: Log, images: Images);
+            Service = new ToolService(Dispatcher, ToolGate, extraTools == null ? null : ToolCatalog.CreateAll().Concat(extraTools).ToList(), log: Log, images: Images);
 
             // Skill vẽ (như SkillHost.WithSkills): 16 lệnh + list_skills / read_skill, lệnh skill cũng vào nhật ký.
             // Skill mẫu (nhãn Default) là đúng các skill đi theo bộ cài, chép từ src/AIchatREVIT.Addin/DefaultSkills.
@@ -125,13 +127,15 @@ namespace AIchatREVIT.Tests.NghiemThu
             Opener = new NghiemThuOpener();
             // Như SafetyServices.Guard: lượt mới thì cổng an toàn đếm lại số phần tử cộng dồn (bước test tổng thể).
             // Đợt N6: lượt mới thì số ảnh view cũng đếm lại (add-in: RevitImageConsent.CountImageTurns bọc ngoài GuardedChatBackend).
-            Chat = new ChatViewModel(new GuardedChatBackend(Backend, () => FirstRun.IsComplete, Notices, () =>
+            // Đợt N10: lớp báo cổng Xem trước nằm BÊN TRONG lớp chặn lần chạy đầu (như SafetyServices.Guard).
+            Chat = new ChatViewModel(new GuardedChatBackend(new PreviewChatBackend(Backend, PreviewSession), () => FirstRun.IsComplete, Notices, () =>
             {
                 Images.NewChatTurn();
                 Gate.BeginTurn();
             }), new InlineUiDispatcher());
             Panel = new SkillsPanelViewModel(Library, new InlineUiDispatcher(), Dialogs, Opener, pdf, TimeSpan.FromMilliseconds(300));
             Chat.AttachSkills(Panel);
+            Chat.AttachPreview(PreviewSession); // đợt N10, như ChatPaneHost
             SkillTools.SkillUsed += (_, e) => Panel.OnSkillUsed(e.Id); // như SkillHost.CreatePanel
         }
 
@@ -159,6 +163,12 @@ namespace AIchatREVIT.Tests.NghiemThu
         public ICommandLog Log { get; }
 
         public ToolService Service { get; }
+
+        /// <summary>Đợt N10: cổng Xem trước (bọc <see cref="Gate"/>), cổng ToolService dùng.</summary>
+        public PreviewGate ToolGate { get; }
+
+        /// <summary>Đợt N10: phía khung chat của <see cref="ToolGate"/>.</summary>
+        public IChatPreviewSession PreviewSession { get; }
 
         /// <summary>Cổng an toàn thật (cộng dồn số phần tử trong một lượt chat).</summary>
         public SafetyPolicyGate Gate { get; }
@@ -212,7 +222,25 @@ namespace AIchatREVIT.Tests.NghiemThu
         /// Người dùng gõ <paramref name="userText"/> rồi bấm Gửi; Claude giả làm theo <paramref name="claudeScript"/> (dòng
         /// stream-json hoặc lệnh <c>@mcp-call</c>, <c>@say</c>…). Mặc định thêm dòng init đầu và dòng result thành công cuối.
         /// </summary>
-        public async Task<Turn> SayAsync(string userText, IEnumerable<string> claudeScript, bool wrap = true)
+        public Task<Turn> SayAsync(string userText, IEnumerable<string> claudeScript, bool wrap = true) => RunTurnAsync(() =>
+        {
+            Chat.InputText = userText;
+            Assert.True(Chat.CanSend, "Khung chat không cho gửi: " + Chat.StatusText);
+            Chat.Send();
+        }, claudeScript, wrap);
+
+        /// <summary>
+        /// Đợt N10: khách bấm một nút gửi lượt mới (vd "Làm thật" của thẻ "Sẽ làm"); Claude giả làm theo <paramref name="claudeScript"/>
+        /// như <see cref="SayAsync(string, IEnumerable{string}, bool)"/>.
+        /// </summary>
+        public Task<Turn> PressAsync(Action press, params string[] claudeScript) => RunTurnAsync(() =>
+        {
+            Task before = Chat.CurrentTurn;
+            press();
+            Assert.False(ReferenceEquals(before, Chat.CurrentTurn), "Bấm nút mà khung chat không gửi lượt mới: " + Chat.StatusText);
+        }, claudeScript, true);
+
+        private async Task<Turn> RunTurnAsync(Action start, IEnumerable<string> claudeScript, bool wrap)
         {
             var lines = new List<string>();
             if (wrap)
@@ -235,9 +263,7 @@ namespace AIchatREVIT.Tests.NghiemThu
             int askedBefore = Confirmation.Asked.Count;
             int logBefore = Recorded.Entries.Count;
 
-            Chat.InputText = userText;
-            Assert.True(Chat.CanSend, "Khung chat không cho gửi: " + Chat.StatusText);
-            Chat.Send();
+            start();
             Task turn = Chat.CurrentTurn;
             Task finished = await Task.WhenAny(turn, Task.Delay(TurnTimeout)).ConfigureAwait(false);
             Assert.True(ReferenceEquals(turn, finished), "Lượt chat không xong sau " + TurnTimeout + " (khung chat bị treo).");

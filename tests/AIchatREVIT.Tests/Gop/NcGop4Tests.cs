@@ -217,7 +217,7 @@ namespace AIchatREVIT.Tests.Gop
         public void Static_BuildCopiesTheChecklistsOfBothLanes_AndTheInstallerTestKeepsTheirData()
         {
             string build = File.ReadAllText(RepoLayout.PathOf("build.ps1"));
-            for (int n = 0; n <= 9; n++)
+            for (int n = 0; n <= 10; n++) // NC0–NC6 làn lệnh, NC7–NC9 làn khung chat, NC10 bước gộp (xem trước)
             {
                 Assert.Contains("@('docs/checklist-nc" + n + ".md', 'HUONG-DAN-THU-NC" + n + ".md')", build);
                 Assert.True(File.Exists(RepoLayout.PathOf("docs", "checklist-nc" + n + ".md")), "thiếu docs/checklist-nc" + n + ".md");

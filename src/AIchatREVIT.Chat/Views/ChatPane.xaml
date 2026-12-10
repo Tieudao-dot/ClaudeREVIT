@@ -227,6 +227,7 @@
                 BorderThickness="{DynamicResource CR.TopBorderThickness}"
                 Padding="{DynamicResource CR.InputAreaPadding}">
             <DockPanel>
+                <views:PreviewCard DockPanel.Dock="Top" x:Name="PreviewTools" /> <!-- đợt N10: thẻ nhắc Xem trước, thẻ "Sẽ làm" (Views/PreviewCard.xaml) -->
                 <views:PromptBar DockPanel.Dock="Top" x:Name="PromptTools" /> <!-- đợt N8: gợi ý câu lệnh, Làm lại câu trước, Đính kèm bảng (Views/PromptBar.xaml) -->
                 <!-- Ô nhập bị khoá (quản lý thiết bị): lý do ngắn; chi tiết và nút ở thẻ đầu khung chat. -->
                 <TextBlock DockPanel.Dock="Top"
@@ -307,14 +308,22 @@
                         </TextBlock.Style>
                     </TextBlock>
 
-                    <Button x:Name="PrimaryButton"
-                            Grid.Column="1"
-                            VerticalAlignment="Bottom"
-                            Margin="{DynamicResource CR.ControlGap}"
-                            Content="{Binding PrimaryActionText}"
-                            ToolTip="{Binding PrimaryActionToolTip}"
-                            AutomationProperties.Name="{Binding PrimaryActionText}"
-                            Command="{Binding PrimaryCommand}" />
+                    <!-- Nút "Xem trước" (đợt N10, mặc định tắt) xếp trên nút Gửi / Dừng; chỉ hiện khi add-in đã gắn cổng xem trước. -->
+                    <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
+                        <ToggleButton x:Name="PreviewToggle"
+                                      Margin="{DynamicResource CR.ControlGap}"
+                                      Content="{x:Static chat:ChatTexts.PreviewToggle}"
+                                      ToolTip="{x:Static chat:ChatTexts.PreviewToggleToolTip}"
+                                      AutomationProperties.Name="{x:Static chat:ChatTexts.PreviewToggle}"
+                                      IsChecked="{Binding IsPreviewMode, Mode=TwoWay}"
+                                      Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibility}}" />
+                        <Button x:Name="PrimaryButton"
+                                Margin="{DynamicResource CR.ControlGap}"
+                                Content="{Binding PrimaryActionText}"
+                                ToolTip="{Binding PrimaryActionToolTip}"
+                                AutomationProperties.Name="{Binding PrimaryActionText}"
+                                Command="{Binding PrimaryCommand}" />
+                    </StackPanel>
                 </Grid>
             </DockPanel>
         </Border>

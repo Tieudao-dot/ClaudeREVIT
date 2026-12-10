@@ -63,6 +63,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _prompts = prompts;
             _accountText = account == null ? string.Empty : AgentTexts.AccountChecking;
             InitGoiY(); // đợt N8: gợi ý câu lệnh, "Làm lại câu trước", đính kèm bảng (ChatViewModel.GoiY.cs)
+            InitXemTruoc(); // đợt N10: nút "Xem trước", thẻ "Sẽ làm" (ChatViewModel.XemTruoc.cs)
 
             _sendCommand = new RelayCommand(Send, () => CanSend);
             _stopCommand = new RelayCommand(Stop, () => IsRunning);
@@ -440,7 +441,8 @@ namespace AIchatREVIT.Chat.ViewModels
             Messages.Add(answer);
 
             var cancellation = new CancellationTokenSource();
-            var turn = new TurnSink(this, answer) { OnAnswer = onAnswer };
+            var turn = new TurnSink(this, answer) { OnAnswer = onAnswer, Preview = PreviewThisTurn() };
+            ClosePreviewCard(); // đợt N10: thẻ "Sẽ làm" của lượt trước hết nghĩa khi khách gửi câu mới
             _cancellation = cancellation;
             _turn = turn;
             StatusText = ChatTexts.StatusRunning;
@@ -492,6 +494,7 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             Messages.Clear();
+            ClosePreviewCard(); // đợt N10
             _backend.ResetConversation();
             AddWelcome();
             StatusText = ChatTexts.StatusReady;
@@ -551,7 +554,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 }
 
                 // Chạy ngoài luồng giao diện: bên trả lời (giai đoạn 2: chạy claude.exe) không được làm đơ Revit.
-                await Task.Run(() => _backend.RunTurnAsync(new ChatTurnRequest(text), turn, cancellationToken), cancellationToken)
+                await Task.Run(() => _backend.RunTurnAsync(new ChatTurnRequest(text, turn.Preview), turn, cancellationToken), cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -580,6 +583,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 Messages.Remove(turn.Answer);
             }
 
+            OnPreviewTurnFinished(turn.Preview, error == null); // đợt N10: lượt xem trước xong thì hiện thẻ "Sẽ làm"
             if (error == null)
             {
                 StatusText = turn.CompletedSummary != null ? ChatTexts.StatusReadyWith(turn.CompletedSummary) : ChatTexts.StatusReady;
@@ -721,6 +725,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _stopCommand.RaiseCanExecuteChanged();
             _primaryCommand.RaiseCanExecuteChanged();
             _newConversationCommand.RaiseCanExecuteChanged();
+            RefreshPreviewCommands(); // đợt N10
         }
 
         /// <summary>Nhận kết quả của một lượt từ bên trả lời (luồng bất kỳ) và chuyển về luồng giao diện.</summary>
@@ -738,6 +743,9 @@ namespace AIchatREVIT.Chat.ViewModels
 
             /// <summary>Lượt nhờ viết nháp skill: nhận câu trả lời đầy đủ khi xong (luồng giao diện).</summary>
             public Action<string>? OnAnswer { get; set; }
+
+            /// <summary>Đợt N10: lượt chạy với chế độ "Xem trước" (đặt khi gửi, không đổi trong lượt).</summary>
+            public bool Preview { get; set; }
 
             /// <summary>Tóm tắt khi lượt xong (chỉ đọc / ghi trên luồng giao diện).</summary>
             public string? CompletedSummary { get; private set; }

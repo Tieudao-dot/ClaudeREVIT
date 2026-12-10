@@ -45,7 +45,8 @@ tests/                      kiểm thử phần không phụ thuộc Revit (AIch
 .github/workflows/          CI trên Windows
 server/apps-script/          máy chủ quản lý thiết bị (Google Apps Script): src/ dán vào Apps Script, test/ chạy bằng Node
 docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
-src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin)
+src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin);
+                            cổng "Xem trước" (Tools.Core/SafetyPreview.cs, Chat.Core/Safety/PreviewChatBackend.cs, đợt N10)
 tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6; gộp G1, G2 của đợt nâng cấp)
 tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch bản, tình huống lỗi, Skill vẽ qua đường thật
 tests/AIchatREVIT.UiSnapshot/ vẽ ảnh PNG giao diện khung chat ngoài Revit (bước ảnh giao diện, chỉ CI chạy)
@@ -911,7 +912,13 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `Groups/ViewLookup.cs`. Test ở `tests/AIchatREVIT.Tests/Tools/NcKhep2Tests.cs`.
 - Gộp hai làn (N10, 10/12/2026, chi tiết `docs/ban-giao/nc10.md`): chỗ giao nhau ở `tests/AIchatREVIT.Tests/Gop/NcGop4Tests.cs`.
   Transaction bên trong `StairsEditScope` tên `ToolNames.InnerTransactionName` (không có tiền tố `AIchatREVIT: `), để câu nhắc
-  Ctrl+Z của khung chat đếm một bước cho một lệnh cầu thang.
+  Ctrl+Z của khung chat đếm một bước cho một lệnh cầu thang. Xem trước: `PreviewGate` (`src/AIchatREVIT.Tools.Core/SafetyPreview.cs`)
+  bọc ngoài cổng an toàn (`SafetyServices.ToolGate`, McpHost truyền cho ToolService); đang xem trước thì mọi lệnh ghi bị
+  từ chối trước khi hỏi và trước Transaction, không gọi cổng bên trong (không cộng ngưỡng), ý định ghi lại cho thẻ "Sẽ làm".
+  Lượt báo chế độ qua `ChatTurnRequest.Preview` → `PreviewChatBackend` (bên trong `GuardedChatBackend`, hàm tên
+  `StartChatTurn`, không dùng chữ `BeginTurn`). Con số ở `PreviewLimits` (`Chat.Core/Safety/PreviewChatBackend.cs`), chữ ở
+  `ChatTexts.XemTruoc.cs`, view model `ChatViewModel.XemTruoc.cs`, giao diện `Views/PreviewCard.xaml`. `SafetyBypassTests`
+  kiểm cổng chỉ chặt hơn; `Tools/PreviewGateTests.cs` chạy mọi mẫu `WriteToolSamples`; nghiệm thu `NghiemThu/Nc10Tests.cs`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

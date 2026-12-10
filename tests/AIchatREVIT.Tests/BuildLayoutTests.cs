@@ -167,6 +167,7 @@ namespace AIchatREVIT.Tests
         [InlineData("docs/checklist-nc7.md", "HUONG-DAN-THU-NC7.md")]
         [InlineData("docs/checklist-nc8.md", "HUONG-DAN-THU-NC8.md")]
         [InlineData("docs/checklist-nc9.md", "HUONG-DAN-THU-NC9.md")]
+        [InlineData("docs/checklist-nc10.md", "HUONG-DAN-THU-NC10.md")]
         [InlineData("docs/viet-skill-ve.md", "VIET-SKILL-VE.md")]
         public void BuildScript_AlsoCopiesEarlierChecklistsAndTheSkillGuide(string source, string target)
         {

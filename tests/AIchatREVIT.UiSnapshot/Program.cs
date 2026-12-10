@@ -335,6 +335,43 @@ namespace AIchatREVIT.UiSnapshot
                     });
                 }
             });
+            yield return new Scene("12-xem-truoc-se-lam", "Bật Xem trước rồi nhờ vẽ: thẻ nhắc đang bật, thẻ Sẽ làm (các lệnh ghi đã bị chặn) với Làm thật / Thôi", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
+                {
+                    // Như add-in (đợt N10): dòng của thẻ do cổng xem trước dựng từ ý định của lệnh ghi (PreviewTexts.PlanLines).
+                    chat.ViewModel.AttachPreview(new SamplePreviewSession(PreviewTexts.PlanLines(new[]
+                    {
+                        new WriteIntent(ToolNames.CreateWalls, 4, false, "Vẽ 4 tường Generic - 200mm ở Level 1, cao 3000 mm.", new[] { "Tường bao 10 000 × 8 000 mm" }),
+                        new WriteIntent(ToolNames.PlaceDoorWindow, 1, false, "Đặt 1 cửa đi Single-Flush 900 × 2100 mm."),
+                    })));
+                    chat.Backend.Enqueue(ScriptedBackend.PreviewTurn);
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        chat.ViewModel.TogglePreviewCommand.Execute(null);
+                        chat.SendAndWait(SampleText.AskWalls);
+                        Require(chat.ViewModel.HasPreviewCard && chat.ViewModel.ShowPreviewReminder, "preview card not shown");
+                    });
+                }
+            });
+        }
+
+        /// <summary>Phía khung chat của cổng xem trước (đợt N10), trả sẵn các dòng "Sẽ làm".</summary>
+        private sealed class SamplePreviewSession : IChatPreviewSession
+        {
+            private readonly IReadOnlyList<string> _lines;
+
+            public SamplePreviewSession(IReadOnlyList<string> lines)
+            {
+                _lines = lines;
+            }
+
+            public void StartChatTurn(bool preview)
+            {
+            }
+
+            public IReadOnlyList<string> TakePlanLines() => _lines;
         }
 
         private static SkillsPanelViewModel NewSkillsPanel(SkillSandbox sandbox, CapturingSkillDialogs dialogs) =>

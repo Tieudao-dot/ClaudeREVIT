@@ -32,6 +32,15 @@ namespace AIchatREVIT.UiSnapshot
             + "```\ncreate_grids rectangular\n  x_spacings_mm = [6000, 6000, 6000, 6000]\n  y_spacings_mm = [6000, 6000, 6000]\n```\n\n"
             + "Muốn bỏ cả lưới thì bấm *Ctrl+Z* một lần.";
 
+        /// <summary>Câu nhờ vẽ ở cảnh "Xem trước" (đợt N10).</summary>
+        public const string AskWalls = "Vẽ 4 tường bao 10 × 8 m ở Level 1 và một cửa đi";
+
+        public const string AnswerPreview =
+            "Đang bật **Xem trước** nên mô hình chưa thay đổi gì. Các bước sẽ làm:\n\n"
+            + "1. Vẽ 4 tường bao 10.000 × 8.000 mm ở Level 1, cao 3.000 mm.\n"
+            + "2. Đặt 1 cửa đi 900 × 2.100 mm vào tường phía nam (vị trí chỉ mô tả bằng lời, vì tường chưa có thật).\n\n"
+            + "Bấm **Làm thật** để vẽ đúng các bước này.";
+
         public const string AskRename = "Đổi tên trục chữ thành A1, B1, C1, D1";
 
         public const string AskLevel = "Thêm Tầng 2 cao 3.600 mm";
@@ -63,6 +72,14 @@ namespace AIchatREVIT.UiSnapshot
 
         public void ResetConversation()
         {
+        }
+
+        /// <summary>Lượt xem trước (đợt N10): Claude chỉ liệt kê các bước, xong.</summary>
+        public static Task PreviewTurn(IChatTurnSink sink, CancellationToken token)
+        {
+            sink.AppendText(SampleText.AnswerPreview);
+            sink.ReportCompleted("xong sau 2,1 giây");
+            return Task.CompletedTask;
         }
 
         /// <summary>Lượt vẽ lưới trục: báo đang dùng skill, đang dùng lệnh, trả lời có markdown, xong.</summary>

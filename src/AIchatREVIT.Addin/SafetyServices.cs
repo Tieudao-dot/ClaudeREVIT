@@ -26,6 +26,8 @@ namespace AIchatREVIT.Addin
 
         private static readonly object Sync = new object();
         private static SafetyPolicyGate? _gate;
+        private static PreviewGate? _toolGate;
+        private static IChatPreviewSession? _preview;
         private static ICommandLog? _log;
         private static FirstRunState? _firstRun;
 
@@ -48,6 +50,34 @@ namespace AIchatREVIT.Addin
                 lock (Sync)
                 {
                     return _gate ?? (_gate = new SafetyPolicyGate(new RevitConfirmation()));
+                }
+            }
+        }
+
+        /// <summary>
+        /// Đợt N10: cổng McpHost truyền cho ToolService — cổng "Xem trước" bọc NGOÀI <see cref="Gate"/>. Tắt xem trước (mặc định)
+        /// thì mọi lệnh ghi đi thẳng vào cổng an toàn; bật thì mọi lệnh ghi bị chặn trước khi hỏi khách và trước khi mở Transaction.
+        /// </summary>
+        public static PreviewGate ToolGate
+        {
+            get
+            {
+                lock (Sync)
+                {
+                    return _toolGate ?? (_toolGate = new PreviewGate(Gate));
+                }
+            }
+        }
+
+        /// <summary>Đợt N10: phía khung chat của <see cref="ToolGate"/> (nút "Xem trước", thẻ "Sẽ làm"; <see cref="Guard"/> báo lượt mới).</summary>
+        public static IChatPreviewSession Preview
+        {
+            get
+            {
+                lock (Sync)
+                {
+                    PreviewGate toolGate = ToolGate;
+                    return _preview ?? (_preview = new DelegateChatPreviewSession(toolGate.StartChatTurn, toolGate.TakePlanLines));
                 }
             }
         }
@@ -143,6 +173,7 @@ namespace AIchatREVIT.Addin
             FirstRunState firstRun = FirstRun;
             SafetyPolicyGate gate = Gate;
             backend = DeviceHost.Guard(backend);
+            backend = new PreviewChatBackend(backend, Preview); // N10: báo cổng xem trước khi lượt bắt đầu (sau màn hình lần chạy đầu)
             return RevitImageConsent.CountImageTurns(new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, gate.BeginTurn)); // N6: số ảnh mỗi lượt
         }
 
