@@ -116,17 +116,19 @@ namespace AIchatREVIT.Tools.Core
                         WriteIntent intent = WriteIntent.ForExport(ExportSheets, items.Count, what, format, folder.DisplayPath, WriteScope.Export,
                             details: items.Select(i => i.Label).ToList());
 
-                        var clock = Stopwatch.StartNew();
+                        var clock = new Stopwatch(); // bước test M2: chỉ tính lúc Revit xuất, không tính lúc khách đọc hộp hỏi
                         var files = new List<string>();
                         var failed = new List<string>();
+                        var incomplete = new List<string>();
                         WriteOutcome<bool> outcome = context.Write(intent, writer =>
                         {
+                            clock.Start();
                             folder.Create();
                             if (combine)
                             {
                                 string stem = M2Files.Stem(folder, name ?? (items.Count == 1 ? items[0].Label : project), extension);
                                 ExportOne(folder, stem, extension, files, failed, string.Join(", ", items.Select(i => i.Label)),
-                                    fileName => writer.ExportM2Pdf(items.Select(i => i.Id).ToList(), folder.FullPath, fileName));
+                                    fileName => writer.ExportM2Pdf(items.Select(i => i.Id).ToList(), folder.FullPath, fileName), incomplete);
                                 return true;
                             }
 
@@ -135,7 +137,7 @@ namespace AIchatREVIT.Tools.Core
                                 string stem = M2Files.Stem(folder, name == null ? item.Label : name + " - " + item.Label, extension);
                                 ExportOne(folder, stem, extension, files, failed, item.Label, fileName => pdf
                                     ? writer.ExportM2Pdf(new[] { item.Id }, folder.FullPath, fileName)
-                                    : writer.ExportM2Dwg(item.Id, folder.FullPath, fileName, setupName));
+                                    : writer.ExportM2Dwg(item.Id, folder.FullPath, fileName, setupName), incomplete);
                             }
 
                             return true;
@@ -153,7 +155,7 @@ namespace AIchatREVIT.Tools.Core
                             skippedJson.Append(JsonValue.NewObject().Add("item", item.Label).Add("reason", "Revit cannot print this view."));
                         }
 
-                        return ExportResult(folder, format, files, failed, outcome.Warnings, clock.Elapsed).Add("skipped", skippedJson);
+                        return ExportResult(folder, format, files, failed, outcome.Warnings, clock.Elapsed, incomplete).Add("skipped", skippedJson);
                     };
                 });
         }
@@ -163,15 +165,22 @@ namespace AIchatREVIT.Tools.Core
         /// danh sách file trước, gọi Revit, rồi lấy file mới (phải nằm trong thư mục của lần xuất). Revit không ghi gì thì ghi vào
         /// <paramref name="failed"/>.
         /// </summary>
-        internal static void ExportOne(ExportFolder folder, string stem, string extension, List<string> files, List<string> failed, string label, Func<string, bool> export)
+        internal static void ExportOne(ExportFolder folder, string stem, string extension, List<string> files, List<string> failed, string label, Func<string, bool> export,
+            List<string>? incomplete = null)
         {
             string path = folder.FilePath(stem, extension);
             HashSet<string> before = M2Files.Snapshot(folder);
-            export(Path.GetFileNameWithoutExtension(path));
+            bool complete = export(Path.GetFileNameWithoutExtension(path));
             List<string> added = M2Files.NewFiles(folder, before);
             if (added.Count == 0)
             {
                 failed.Add(label);
+            }
+            else if (!complete)
+            {
+                // Bước test M2: Revit trả false (có view xuất lỗi) nhưng vẫn ghi file (StopOnError = false): file có thể thiếu trang.
+                // Trước đây lặng lẽ coi là đạt; nay báo Claude để khách kiểm file đó.
+                incomplete?.Add(label);
             }
 
             files.AddRange(added);
@@ -179,7 +188,7 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Kết quả chung của lệnh xuất: thư mục rút gọn, file (tên, KB), mục lỗi, cảnh báo, thời gian.</summary>
         internal static JsonValue ExportResult(ExportFolder folder, string format, IReadOnlyList<string> files, IReadOnlyList<string> failed,
-            IReadOnlyList<string> warnings, TimeSpan elapsed)
+            IReadOnlyList<string> warnings, TimeSpan elapsed, IReadOnlyList<string>? incomplete = null)
         {
             JsonValue list = JsonValue.NewArray();
             foreach (string file in files)
@@ -192,8 +201,14 @@ namespace AIchatREVIT.Tools.Core
                 .Add("folder", folder.DisplayPath)
                 .Add("format", format)
                 .Add("files", list)
-                .Add("failed", JsonValue.ArrayOf(failed))
-                .Add("seconds", JsonValue.From(M2Files.Seconds(elapsed)));
+                .Add("failed", JsonValue.ArrayOf(failed));
+            if (incomplete != null && incomplete.Count > 0)
+            {
+                body.Add("incomplete", JsonValue.ArrayOf(incomplete))
+                    .Add("incomplete_note", "Revit reported an error for part of these items but still wrote a file; some pages or views may be missing. Tell the user to check them.");
+            }
+
+            body.Add("seconds", JsonValue.From(M2Files.Seconds(elapsed)));
             return DrawTools.AddWarnings(body, warnings)
                 .Add("note", "Tell the user the folder (ribbon AIchatREVIT > Thu muc xuat opens it). The model was not changed; there is no undo step.");
         }

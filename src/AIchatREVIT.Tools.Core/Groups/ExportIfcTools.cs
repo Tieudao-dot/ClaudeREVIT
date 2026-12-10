@@ -61,15 +61,17 @@ namespace AIchatREVIT.Tools.Core
                         WriteIntent intent = WriteIntent.ForExport(ExportIfc, 1, what, "IFC (" + Display(version) + ")", folder.DisplayPath,
                             WriteScope.ExportTemporaryTransaction);
 
-                        var clock = Stopwatch.StartNew();
+                        var clock = new Stopwatch(); // bước test M2: chỉ tính lúc Revit xuất, không tính lúc khách đọc hộp hỏi
                         var files = new List<string>();
                         var failed = new List<string>();
+                        var incomplete = new List<string>();
                         WriteOutcome<bool> outcome = context.Write(intent, writer =>
                         {
+                            clock.Start();
                             folder.Create();
                             string stem = M2Files.Stem(folder, name ?? project, ".ifc");
                             ExportSheetTools.ExportOne(folder, stem, ".ifc", files, failed, view?.Label ?? project,
-                                fileName => writer.ExportM2Ifc(folder.FullPath, fileName, version, view?.Id));
+                                fileName => writer.ExportM2Ifc(folder.FullPath, fileName, version, view?.Id), incomplete);
                             return true;
                         });
 
@@ -79,7 +81,7 @@ namespace AIchatREVIT.Tools.Core
                                 + "File > Export > IFC by hand to see Revit's message.");
                         }
 
-                        return ExportSheetTools.ExportResult(folder, "IFC", files, failed, outcome.Warnings, clock.Elapsed).Add("version", versionName);
+                        return ExportSheetTools.ExportResult(folder, "IFC", files, failed, outcome.Warnings, clock.Elapsed, incomplete).Add("version", versionName);
                     };
                 });
         }

@@ -20,7 +20,7 @@ Thời gian: khoảng 30 phút.
 
 ## Bước 1. Tải bản build và chuẩn bị dự án thử
 
-- [ ] Làm như bước 1 của `docs/checklist-gd3.md`, nhưng chọn lần chạy CI mới nhất của nhánh **`rvt/m2-xuat-ban`** (hoặc nhánh
+- [ ] Làm như bước 1 của `docs/checklist-gd3.md`, nhưng chọn lần chạy CI mới nhất của nhánh **`rvt/m2-test`** (hoặc nhánh
   mới hơn luồng chính báo).
 - [ ] Tạo dự án mới từ template kiến trúc hệ mét của Revit (không dùng dự án thật). Lưu với tên `ThuM2.rvt`.
 - [ ] Nhờ Claude dựng mẫu (hoặc tự làm): "vẽ 4 tường bao 12 x 8 m, đặt 3 cửa đi, tạo 5 sheet A101 đến A105 đặt mặt bằng
@@ -30,7 +30,7 @@ Thời gian: khoảng 30 phút.
 
 | # | Làm | Phải thấy |
 | --- | --- | --- |
-| 2.1 | Mở tab **AIchatREVIT** trên ribbon | Có nút **Thư mục xuất** cạnh nút **Chat** (biểu tượng tạm dùng chung với "Giới thiệu") |
+| 2.1 | Mở tab **AIchatREVIT** trên ribbon | Có nút **Thư mục xuất** cạnh nút **Chat**, biểu tượng hình thư mục (bước gộp GA vẽ riêng), rõ nét ở cỡ lớn và cỡ nhỏ |
 | 2.2 | Rê chuột lên nút | Chữ gợi ý: "Mở thư mục Documents\AIchatREVIT\Xuat, nơi AIchatREVIT để file PDF, DWG, IFC, Excel đã xuất." |
 | 2.3 | Bấm nút (khi chưa xuất gì) | Explorer mở thư mục `Documents\AIchatREVIT\Xuat` (trống). Revit không đứng |
 | 2.4 | Đổi giao diện Revit sang tối | Biểu tượng nút đổi theo như các nút khác |
@@ -46,8 +46,9 @@ Mỗi câu một tin nhắn trong khung chat.
 | 3.3 | Gõ lại câu 3.1 | Thư mục mới khác thư mục lần 3.1; file lần trước còn nguyên |
 | 3.4 | Bấm **Ctrl+Z** | Không có bước nào tên "export_sheets" (hoàn tác thứ khác trước đó, hoặc không có gì) |
 | 3.5 | Tạo thêm sheet cho đủ 25 (nhờ Claude), rồi gõ `in tất cả sheet ra PDF` | Revit hiện hộp hỏi "Xuất 25 sheet ra PDF." kèm danh sách sheet và thư mục. Bấm **Không**: Claude báo không xuất; thư mục Xuat **không** có thư mục mới |
-| 3.6 | Gõ lại 3.5, bấm **Có** | Một file PDF 25 trang; ghi lại thời gian Claude báo (`seconds`) |
+| 3.6 | Gõ lại 3.5, bấm **Có** | Một file PDF 25 trang; ghi lại thời gian Claude báo (`seconds`). Thời gian này chỉ tính lúc Revit xuất, **không** gồm lúc cậu đọc hộp hỏi (để hộp hỏi mở khoảng 10 giây rồi mới bấm Có: số Claude báo không cộng thêm 10 giây) |
 | 3.7 | `in view chú giải ra PDF` (nếu dự án có Legend) hoặc một bảng thống kê | Claude báo view đó không in được (bị bỏ), không có file rỗng |
+| 3.8 | Nếu Revit báo lỗi một sheet khi in gộp (vd sheet có view hỏng) mà vẫn ra file | Claude nói file có thể thiếu trang và nhờ cậu kiểm file đó (không báo "xong hết"). Không tạo được tình huống này thì bỏ qua mục này |
 
 ## Bước 4. DWG
 
@@ -75,6 +76,9 @@ Mỗi câu một tin nhắn trong khung chat.
 | 6.2 | Trong Excel, xem trang bảng cửa | Dòng đầu là tên bảng, dòng hai là tên cột (in đậm), các dòng sau giống bảng trong Revit; cột số (vd Width, Count) **cộng được** bằng `=SUM(...)` |
 | 6.3 | Đặt Comments của một cửa là `=1+1`, xuất lại | Ô đó hiện đúng chữ `=1+1`, không thành số 2 |
 | 6.4 | `xuất mọi bảng thống kê ra Excel` | Một file, mỗi bảng một trang; bảng revision của khung tên không có |
+| 6.5 | Trong bảng thống kê cửa, ẩn một cột (Hide Column / Hidden field), xuất lại | Ghi lại cột ẩn có xuất hiện trong Excel không (tớ chưa kiểm được trên Revit thật) |
+| 6.6 | Tạo bảng có tiêu đề nhóm cột (Group headers: hai tầng tên cột), xuất ra Excel | Ghi lại: dòng tên cột in đậm có đủ hai tầng không, dữ liệu có lệch cột không |
+| 6.7 | Đặt Comments của một cửa là `12` rồi xuống dòng (Shift+Enter trong ô nếu Revit cho) và xuất lại | Excel mở không báo sửa file; ô đó hiện đúng chữ, không thành số |
 
 ## Bước 7. Giới hạn và gỡ cài đặt
 

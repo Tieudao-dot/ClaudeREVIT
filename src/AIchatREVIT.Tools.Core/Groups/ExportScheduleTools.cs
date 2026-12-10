@@ -67,13 +67,14 @@ namespace AIchatREVIT.Tools.Core
                         WriteIntent intent = WriteIntent.ForExport(ExportSchedules, items.Count, M2Lookup.CountText(items.Count, 0, "bảng thống kê", string.Empty),
                             "Excel", folder.DisplayPath, WriteScope.Export, details: items.Select(i => i.Label).ToList());
 
-                        var clock = Stopwatch.StartNew();
+                        var clock = new Stopwatch(); // bước test M2: chỉ tính lúc Revit xuất, không tính lúc khách đọc hộp hỏi
                         var files = new List<string>();
                         var failed = new List<string>();
                         var tables = new List<M2ScheduleTable>();
                         var skipped = new List<KeyValuePair<string, string>>();
                         WriteOutcome<bool> outcome = context.Write(intent, writer =>
                         {
+                            clock.Start();
                             folder.Create();
                             foreach (M2Item item in items)
                             {
