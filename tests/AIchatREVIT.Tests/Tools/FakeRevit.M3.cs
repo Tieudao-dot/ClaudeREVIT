@@ -26,6 +26,11 @@ namespace AIchatREVIT.Tests.Tools
             WriteOp();
             (TypeInfo type, LevelInfo bottom, LevelInfo top, int risers, double going, double width) = M3Start(request.TypeId, request.BaseLevelId, request.TopLevelId);
             double radius = request.Radius;
+            if (risers < 2)
+            {
+                throw SpiralRunGeometry.TooFewRisers(risers, top.Elevation - bottom.Elevation, Units);
+            }
+
             double included = SpiralRunGeometry.IncludedAngle(risers, going, radius);
             if (included > request.MaxIncludedAngle)
             {
@@ -103,6 +108,11 @@ namespace AIchatREVIT.Tests.Tools
             for (int i = 0; i + 1 < count; i++)
             {
                 WriteOp();
+                if (M3NoAutomaticLanding && layout.Landings[i].Count < 3)
+                {
+                    throw SketchedRunGeometry.NoLanding(i);
+                }
+
                 landings.Add(M3NoAutomaticLanding ? "sketched" : "automatic");
             }
 

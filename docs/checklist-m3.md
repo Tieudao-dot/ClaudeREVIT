@@ -58,9 +58,23 @@ Tạo dự án mới cho bước này cũng được.
 | 1 | `Vẽ cầu thang cong theo cung từ (0,0) qua (2000,2000) tới (4000,0), rộng 1000` | Một vế cong nửa vòng tròn, biên trong và biên ngoài là hai cung đồng tâm, các đường bậc hướng về tâm cung. Số bậc khớp Properties. |
 | 2 | Mở 3D | Mặt bậc phẳng, không xoắn vặn bất thường. |
 
+## Bước 6b. Kiểu nối khác và tầng quá gần (thêm ở bước test M3)
+
+Bước test M3 sửa cách dựng **chiếu nghỉ dự phòng** (chiếu nghỉ add-in tự vẽ khi Revit không tự dựng được): trước đây ở góc
+nghiêng (không vuông) và ở chiếu nghỉ thẳng ngắn, chiếu nghỉ dự phòng lấn lên mấy bậc cuối của vế dưới. Revit giả không cho
+biết Revit thật có tự dựng được chiếu nghỉ hay không, nên cần cậu xem. Với mỗi dòng, ghi lại Claude báo chiếu nghỉ là
+`automatic` (Revit tự dựng) hay `sketched` (add-in vẽ).
+
+| # | Gõ | Phải thấy |
+| --- | --- | --- |
+| 1 | `Cầu thang hai vế rộng 1100: vế 1 từ (0,0) lên (0,3000), vế 2 từ (0,3000) đi chéo tới (2000,5000)` | Hai vế gặp nhau ở góc 45°, chiếu nghỉ ở góc nối liền hai vế. Nhìn 3D: chiếu nghỉ **không** đè lên các bậc cuối của vế 1, không hở. |
+| 2 | `Cầu thang thẳng rộng 1100 có chiếu nghỉ: vế 1 từ (0,0) lên (0,3000), vế 2 từ (0,3800) lên (0,6000)` | Chiếu nghỉ dài đúng 800 mm nằm giữa hai vế, không đè lên bậc nào. |
+| 3 | `Cầu thang chữ U rộng 1100: vế 1 từ (0,0) lên (0,3000), vế 2 từ (1300,3400) xuống (1300,400)` | Hoặc Revit tự dựng chiếu nghỉ (`automatic`) và thang liền, hoặc Claude báo lỗi "Revit could not build the landing between runs[0] and runs[1] by itself…" và **không có gì được vẽ**. Ghi lại là trường hợp nào. |
+| 4 | Tạo thêm một tầng `Lửng` cao hơn Level 1 khoảng 150 mm. Gõ `Đặt cầu thang xoắn bán kính 1000 tâm (5000, 5000) từ Level 1 lên Lửng` | Claude báo tầng quá gần (loại thang chỉ có 1 bậc, thang xoắn cần ít nhất 2), không có gì được vẽ. |
+
 ## Bước 7. Một bước hoàn tác và lỗi giữa chừng
 
-- [ ] Sau mỗi lệnh ở bước 3–6, **Ctrl+Z một lần** bỏ hết cầu thang đó (vế, chiếu nghỉ, lan can). Không còn phần tử lẻ nào
+- [ ] Sau mỗi lệnh ở bước 3–6b, **Ctrl+Z một lần** bỏ hết cầu thang đó (vế, chiếu nghỉ, lan can). Không còn phần tử lẻ nào
   (xem Project Browser và 3D).
 - [ ] Ghi lại: menu Undo có **một** dòng cho mỗi cầu thang hay hai dòng. Nếu hai dòng, ghi đúng chữ của hai dòng (để luồng
   chính chuyển cho bước sửa tên bước hoàn tác).

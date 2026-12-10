@@ -33,6 +33,14 @@ namespace AIchatREVIT.Tools.Core
             + N(UnitConverterExtensions.Round(units.FromInternal(IncludedAngle(risers, going, radius), Quantity.Angle), 1)) + "°, more than "
             + N(ToolLimits.MaxSpiralAngleDeg) + "°. Use a radius of at least " + N(Math.Ceiling(units.ToMm(MinRadius(risers, going, maxAngle)))) + " mm. Nothing was changed.");
 
+        /// <summary>
+        /// Lỗi khi giữa hai tầng chỉ có chưa tới 2 bậc theo loại thang (tầng quá gần): vế xoắn cần ít nhất một mặt bậc, góc quay 0 thì
+        /// Revit từ chối (<c>includedAngle</c> phải dương). Kiểm trước khi gọi <c>CreateSpiralRun</c>.
+        /// </summary>
+        public static ToolException TooFewRisers(int risers, double height, IUnitConverter units) => new ToolException(
+            "This stairs type fits only " + N(risers) + " riser" + (risers == 1 ? string.Empty : "s") + " between the levels (" + N(Math.Round(units.ToMm(height)))
+            + " mm apart); a spiral stair needs at least 2. Choose a top_level further above base_level. Nothing was changed.");
+
         private static string N(double value) => value.ToString("0.#", CultureInfo.InvariantCulture);
     }
 }
