@@ -12,12 +12,25 @@ chú cho test M1 / M2 / M3" của `docs/ban-giao/m-gop-a.md`.
 | Mốc | Commit | Kết quả |
 | --- | --- | --- |
 | Nhận việc, chạy lại test gốc trên `af107c1` | `af107c1` | 2408/2408 (net10.0) |
-| Rà mã, thử phá, cấy lỗi, sửa lỗi, test mới, checklist, bàn giao | commit mã (xem mục CI) | 2467/2467 (net10.0); bốn đời 0 cảnh báo |
+| Rà mã, thử phá, cấy lỗi, sửa lỗi, test mới, checklist, bàn giao | `5ba214f` (commit mã cuối) | 2467/2467 (net10.0); bốn đời 0 cảnh báo; Node 139/139 |
+| CI của `5ba214f` | run `48471179931` | **xanh** lượt đầu |
 | Bàn giao kết quả CI (chỉ tài liệu) | commit cuối của nhánh | không đổi mã |
 
 ### CI
 
-Chờ CI của commit mã (ghi ở commit bàn giao kế tiếp).
+Run `48471179931` trên commit mã `5ba214f` (**commit mã cuối**), job "Build và test (Windows)" (`148895495902`, khoảng 9 phút):
+**xanh** (success), lượt đầu, không có lượt sửa theo CI, không chạy lại.
+
+- Build bốn đời Revit và các bước build khác: `0 Warning(s)`, `0 Error(s)`.
+- Test: net48, net8.0, net10.0 mỗi nền `Total tests: 2467`, `Passed: 2467` (gồm test lối tắt mới chạy trên Windows).
+- Máy chủ quản lý thiết bị: Node `# pass 139`, `# fail 0`.
+- Thử bộ cài: `RESULT: all checks passed.`
+- PDF probe net48, net8.0-windows, net10.0-windows: exit 0.
+- Ảnh giao diện: `UI snapshot exit=0 images=48`.
+- SIGNTEST đủ bốn bước (không secret: 41 file không ký; ký thử bằng chứng thư tự tạo 41 file, mật khẩu không vào log; ca biên;
+  dọn chứng thư); `NOT SIGNED (chua ky)` vì chưa có chứng thư.
+- Không gặp các lỗi chập chờn đã biết (treo net48 ở `SkillHardeningTests` / `Gd4AttackTests`,
+  `StopWithIdleConnectionsOpen_IsQuick`).
 
 ## Đã kiểm
 
