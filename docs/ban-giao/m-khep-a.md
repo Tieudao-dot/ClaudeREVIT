@@ -106,7 +106,21 @@ Máy cloud, .NET SDK 10.0.405 (`global.json`: 10.0.100, `latestMajor`), commit m
 
 ### CI
 
-Chờ kết quả (ghi ở commit bàn giao cuối).
+Run `48476992077` trên `3924620` (commit bàn giao, gồm commit mã `808ed07`; lần đẩy đầu của nhánh nên CI chạy), job "Build và
+test (Windows)" (`148914884242`, khoảng 11 phút, 05:06–05:18 UTC): **xanh** (success), lượt đầu, không có lượt sửa theo CI,
+không chạy lại.
+
+- Build bốn đời Revit và các bước build khác: `0 Warning(s)`, `0 Error(s)`.
+- Test: net48, net8.0, net10.0 mỗi nền `Total tests: 2526`, `Passed: 2526`.
+- Máy chủ quản lý thiết bị: Node `# pass 139`, `# fail 0`.
+- Thử bộ cài: `RESULT: all checks passed.` (dòng `exit code 1` trong log là bước 5b: gỡ cài đặt khi Revit đang chạy bị từ chối,
+  đúng ý test).
+- PDF probe: net48, net8.0-windows, net10.0-windows đều exit 0.
+- Ảnh giao diện: `UI snapshot exit=0 images=48`.
+- SIGNTEST đủ bốn bước (không secret thì không ký 41 file; ký thử bằng chứng thư tự tạo 41 file, mật khẩu không vào log; ca biên;
+  dọn chứng thư); `NOT SIGNED (chua ky)` vì chưa có chứng thư.
+- Không gặp các lỗi chập chờn đã biết (treo net48 ở `SkillHardeningTests` / `Gd4AttackTests`, `StopWithIdleConnectionsOpen_IsQuick`).
+- Commit cuối của nhánh chỉ sửa bàn giao này (CI bỏ qua lần đẩy chỉ sửa `docs/**`).
 
 ## Con số chờ chủ dự án duyệt
 
@@ -158,4 +172,5 @@ tên file dở (lớp lõi vẫn không xoá file)."
 
 ## Thời gian
 
-Từ khoảng 04:50 tới 05:10 UTC (trước CI). Phần tốn nhất: sửa và test thư mục xuất. Không xem được số token chính xác.
+Khoảng 35 phút (từ khoảng 04:50 tới 05:25 UTC ngày 10/12/2026). Phần tốn nhất: sửa và test thư mục xuất, chờ CI (khoảng 12 phút).
+Không xem được số token chính xác.
