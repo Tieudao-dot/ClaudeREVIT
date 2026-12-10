@@ -133,6 +133,13 @@ không đổi, không cộng vào ngưỡng hỏi lại của lượt); Claude c
 toàn) và **Thôi**. Bước cần kết quả của bước trước (vd cửa đặt vào tường vừa vẽ) chỉ được mô tả bằng lời. Chưa thử trên
 Revit thật, chưa thử với Claude Code thật.
 
+**Đợt nâng cấp 1, test tổng thể NT (nhánh `rvt/nc-test-tong`, bàn giao
+[`docs/ban-giao/nc-test-tong.md`](docs/ban-giao/nc-test-tong.md), báo cáo đợt
+[`docs/nang-cap/bao-cao.md`](docs/nang-cap/bao-cao.md)):** 12 test chỗ giao nhau giữa các đợt (ngưỡng cộng dồn với lệnh mới,
+skill không nới cổng an toàn, Xem trước cùng lịch sử, đổi file, mở lại Revit); sửa 3 lỗi (thẻ "Sẽ làm" đóng khi đổi file,
+đếm đủ bước khi quá 1 000 lệnh ghi, "Lưu cách vẽ vừa rồi" khi bật Xem trước không hiện thẻ rỗng). Test 2146/2146. Báo cáo
+gom 59 con số, 8 nhóm lời văn, 197 quyết định tự chọn chờ chủ dự án xem, và checklist thử tay gộp.
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
