@@ -69,6 +69,7 @@ namespace AIchatREVIT.Tools.Core
             // m4: M4 của đợt nâng cấp 2 (tường kính, mái đùn, đường phân phòng) thêm dòng đăng ký ngay dưới dòng này.
 
             // m5: M5 của đợt nâng cấp 2 (đặt family gắn chủ, thư viện family) thêm dòng đăng ký ngay dưới dòng này.
+            HostedFamilyTools.Group,
         };
     }
 }
