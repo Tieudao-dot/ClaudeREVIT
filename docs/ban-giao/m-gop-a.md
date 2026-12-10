@@ -13,7 +13,8 @@ Windows, không có Revit, không chạy Claude Code thật.
 | Gộp `origin/rvt/m1-sua-hang-loat` (`5d705ba`) | `e3abe6c` | không chồng; 1698/1698 (net10.0) |
 | Gộp `origin/rvt/nc10-xem-truoc` (`7352564`, đã chứa K2 `b1dd684`, K3 `451024d`) | `0ed9406` | chồng 3 file (bảng dưới); 2399/2399 |
 | Gộp `origin/rvt/quy-tac-lam-viec` (`a1f86d1`) | — | "Already up to date", không có commit gộp |
-| Việc gom, test chỗ giao nhau, bàn giao | commit mã cuối (mục CI) | 2408/2408 (net10.0); bốn đời 0 cảnh báo; Node 139/139 |
+| Việc gom, test chỗ giao nhau, bàn giao | `7997786` (commit mã cuối) | 2408/2408 (net10.0); bốn đời 0 cảnh báo; Node 139/139 |
+| CI của `7997786` | run `48467393230` | **xanh** lượt đầu (bảng CI dưới) |
 | Bàn giao kết quả CI (chỉ tài liệu) | commit cuối của nhánh | không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log --first-parent` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Build và test".
@@ -104,7 +105,19 @@ Trên máy cloud, commit mã cuối: bốn đời Revit 0 cảnh báo, 0 lỗi; 
 
 ### CI
 
-(Điền ở commit bàn giao cuối.)
+Run `48467393230` trên commit mã `7997786`, job "Build và test (Windows)" (`148882784278`, khoảng 7 phút): **xanh** (success),
+lượt đầu, không có lượt sửa theo CI, không chạy lại.
+
+- Build bốn đời Revit và các bước build khác: `0 Warning(s)`, `0 Error(s)`.
+- Test: net48, net8.0, net10.0 mỗi nền `Total tests: 2408`, `Passed: 2408`.
+- Máy chủ quản lý thiết bị: Node `# pass 139`, `# fail 0`.
+- Thử bộ cài: `RESULT: all checks passed.`
+- PDF probe: net48, net8.0-windows, net10.0-windows đều exit 0.
+- Ảnh giao diện: `UI snapshot exit=0 images=48`.
+- SIGNTEST đủ bốn bước (không secret thì không ký 41 file; ký thử bằng chứng thư tự tạo 41 file, mật khẩu không vào log; ca biên;
+  dọn chứng thư); `NOT SIGNED (chua ky)` vì chưa có chứng thư.
+- Không gặp các lỗi chập chờn đã biết (treo net48 ở `SkillHardeningTests` / `Gd4AttackTests`,
+  `StopWithIdleConnectionsOpen_IsQuick`).
 
 ## Quyết định tự chọn
 
@@ -176,4 +189,6 @@ Trần cảnh báo của lệnh xuất là trần sẵn có của K2 (số kỹ 
 
 ## Thời gian
 
-(Điền ở commit bàn giao cuối.)
+Khoảng 1 giờ (clone, gộp, gỡ chồng và build / test trên máy cloud khoảng 45 phút; CI 7 phút). Phần tốn nhất: gỡ chồng
+`RevitTransactions.cs` sao cho giữ đủ luật tĩnh của M0 và N10, tìm gốc test K2 đỏ với lệnh xuất, viết `MGopATests`. Không xem
+được số token chính xác.
