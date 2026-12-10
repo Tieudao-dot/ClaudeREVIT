@@ -50,7 +50,7 @@ docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist
 src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin);
                             cổng "Xem trước" (Tools.Core/SafetyPreview.cs, Chat.Core/Safety/PreviewChatBackend.cs, đợt N10)
 tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6; gộp G1, G2 của đợt nâng cấp 1; đợt nâng cấp 2:
-                            `MGopATests.cs`, `MGopBTests.cs`, `Dot2Tests.cs` (gộp hai đợt), `MtTests.cs` (test cuối đợt 2))
+                            `MGopATests.cs`, `MGopBTests.cs`, `Dot2Tests.cs` (gộp hai đợt), `MtTests.cs` (test cuối đợt 2), `TtbTests.cs` (test toàn bộ cuối chuỗi))
 tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch bản, tình huống lỗi, Skill vẽ qua đường thật
 tests/AIchatREVIT.UiSnapshot/ vẽ ảnh PNG giao diện khung chat ngoài Revit (bước ảnh giao diện, chỉ CI chạy)
 src/AIchatREVIT.Chat.Core/History/ lịch sử trò chuyện theo từng file dự án (đợt nâng cấp N7, gộp G3)
@@ -999,6 +999,11 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   (`SupportBundleLogFilter`, không giữ tham số và chi tiết). Biểu thức kiểm số / mã nhận từ máy chủ dùng `[0-9]` và `\z`, không `\d` và `$`.
   Test MCP qua HTTP thật không dựa vào hạn nhận quá ngắn (server dùng chung của `McpServerTests` có hạn 2 giây chỉ để thử
   SlowClient; test cần server không bị cắt oan thì dựng server riêng).
+- Bước test toàn bộ cuối chuỗi (10/12/2026, chi tiết `docs/ban-giao/test-toan-bo.md`): `tests/AIchatREVIT.Tests/Gop/TtbTests.cs` quét mọi file
+  chữ của repo tìm khoá riêng và token dịch vụ (không in nội dung ra log), giữ kiểu mạng (`HttpClient`, `Socket`, `TcpClient`…) chỉ ở
+  `McpHttpServer.cs` và `DeviceTransport.cs`, đối chiếu số lệnh trong `docs/tong-quan.md`, `CLAUDE.md`, `README.md` với danh mục lệnh thật,
+  bắt đoạn "Trạng thái" đầu `README.md` kẹt ở giai đoạn cũ, đòi mọi `docs/checklist-*.md` (trừ giai đoạn 0) có trong `build.ps1`, và thử bộ che chữ
+  của gói báo lỗi (`SupportBundleSanitizer.Clean`) riêng, không nhờ bộ lọc nhật ký.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

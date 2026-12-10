@@ -3,21 +3,19 @@
 Add-in cho Autodesk Revit: đưa khung chat vào trong Revit và dùng Claude Code đã đăng nhập trên máy để vẽ, chỉnh mô hình
 theo yêu cầu bằng lời. Hỗ trợ Revit 2024, 2025, 2026, 2027.
 
-**Trạng thái:** giai đoạn 3 (MCP server nhúng và 13 lệnh vẽ). Tab AIchatREVIT có nút **Chat** bật / tắt một khung
-chat neo bên phải Revit (dockable pane), theo giao diện sáng / tối của Revit. Mỗi tin nhắn, add-in chạy nền Claude Code
-(`claude.exe`) đã cài trên máy; Claude gọi 13 lệnh Revit qua MCP server nhúng trong Revit (chỉ nghe `127.0.0.1`, mã
-Bearer mỗi phiên): đọc mô hình (`get_model_info`, `list_levels`, `list_types`, `get_selection`) và vẽ / sửa
-(`create_level`, `create_grids`, `create_walls`, `create_floor`, `place_columns`, `place_door_window`,
-`place_family_instance`, `set_parameter`, `delete_elements`). Mỗi lệnh ghi là một bước Ctrl+Z tên
-`AIchatREVIT: <lệnh>`; xoá luôn hỏi người dùng trước. Giai đoạn 4 (an toàn và hoàn tác) thêm: hỏi lại khi một lệnh đổi
-hơn 50 phần tử, từ chối ghi có lý do, nhật ký lệnh, màn hình chào mừng lần đầu, MCP server tự dựng lại cổng nghe. Chưa
-thử trên Revit thật, chưa chạy với Claude Code thật. Kế
-hoạch: [`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng quan: [`docs/tong-quan.md`](docs/tong-quan.md);
-bàn giao giai đoạn 3: [`docs/ban-giao/gd3.md`](docs/ban-giao/gd3.md) (bảng 13 lệnh, con số chờ duyệt, quyết định tự
-chọn, phần chưa kiểm được); bước test giai đoạn 3: [`docs/ban-giao/gd3-test.md`](docs/ban-giao/gd3-test.md) (lỗi tìm
-được và đã sửa, kết luận từng điểm kiểm, ghi chú cho giai đoạn 4 và 5); bước test giai đoạn 4:
-[`docs/ban-giao/gd4-test.md`](docs/ban-giao/gd4-test.md) (thử lách từng giới hạn an toàn, lỗi tìm được và đã sửa, kết quả
-cố ý làm hỏng mã, ghi chú cho bước gộp với giai đoạn 5).
+**Trạng thái:** đã làm xong chuỗi giai đoạn 0 → 7, quản lý thiết bị (mức 1 và skill `Admin`), hai đợt nâng cấp lệnh Revit và đợt cải
+thiện UX (nút Cài đặt, đăng nhập và cài Claude Code ngầm, kiểm tra hệ thống, gói báo lỗi, tiến độ và nút Dừng, lời chào, báo hết
+hạn); chi tiết từng đợt ở các đoạn bên dưới. Tab AIchatREVIT có nút **Chat** bật / tắt một khung chat neo bên phải Revit (dockable
+pane), theo giao diện sáng / tối của Revit. Mỗi tin nhắn, add-in chạy nền Claude Code (`claude.exe`) đã cài trên máy; Claude gọi
+48 lệnh Revit (12 đọc, 36 ghi / xuất) cùng 2 lệnh đọc skill qua MCP server nhúng trong Revit (chỉ nghe `127.0.0.1`, mã Bearer mỗi
+phiên). Mỗi lệnh ghi là một bước Ctrl+Z tên `AIchatREVIT: <lệnh>`; xoá luôn hỏi người dùng trước, lệnh đổi quá 50 phần tử (cộng dồn
+trong một lượt chat) thì hỏi lại, nút **Xem trước** chặn mọi lệnh ghi và xuất. Skill vẽ có ba nhãn `Default`, `You`, `Admin`, mở
+bằng Markdown, Word hoặc PDF. Một file cài `AIchatREVIT-Setup-<phiên bản>.exe` cho bốn đời Revit 2024 đến 2027. **Chưa thử trên
+Revit thật, chưa chạy với Claude Code thật.** Kế hoạch: [`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng quan:
+[`docs/tong-quan.md`](docs/tong-quan.md); báo cáo các đợt: [`docs/nang-cap/bao-cao.md`](docs/nang-cap/bao-cao.md),
+[`docs/nang-cap-2/bao-cao.md`](docs/nang-cap-2/bao-cao.md), [`docs/ban-giao/ux-bao-cao.md`](docs/ban-giao/ux-bao-cao.md); thử tay trên
+Windows: [`docs/checklist-cai-dat.md`](docs/checklist-cai-dat.md). Các đoạn dưới đây giữ nguyên lời của từng bước làm (theo thứ tự
+thời gian), kể cả chỗ ghi "bản sau" của lúc đó.
 
 **Giai đoạn 5 (Skill vẽ, nhánh `rvt/gd5-skill-ve`):** mục **Skill vẽ** trong khung chat: bài hướng dẫn có tên để Claude
 vẽ theo, ba nhãn `Default` (skill mẫu đi kèm), `You` (của người dùng), `Admin` (bản sau); tạo, thêm từ `.md` / `.zip` /
