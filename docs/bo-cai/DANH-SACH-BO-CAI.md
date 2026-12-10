@@ -21,6 +21,9 @@ Cập nhật lần cuối: 09/12/2026, 11:20 UTC.
 - Link CI: <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48284364637>
 - Tải artifact `AIchatREVIT-Setup-d5d87916800beb0602ba09d5ce9dc966b25441ad`: trong đó chỉ có file cài
   `AIchatREVIT-Setup-0.0.1.exe`.
+- **Link tải thẳng** (bấm là tải về file nén `.zip` chứa file cài; phải đăng nhập GitHub `Tieudao-dot`; hết hạn
+  23/12/2026): <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48284364637/artifacts/16271839912>. Mở file nén,
+  nháy đúp `AIchatREVIT-Setup-0.0.1.exe`; Windows hỏi thì bấm **Run** (Chạy).
 
 Chưa bản nào được thử trên Revit thật.
 
