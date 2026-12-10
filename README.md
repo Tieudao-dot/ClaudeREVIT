@@ -198,6 +198,11 @@ ngưỡng, cộng dồn qua lệnh của cả hai đợt). Chưa thử trên Rev
 dẫn độc, Xem trước) bằng `tests/AIchatREVIT.Tests/Gop/MtTests.cs`, cấy 46 lỗi, sửa nhóm `family` của `find_elements` và
 `list_elements` không còn gồm tấm kính và đố của tường kính. Danh sách lệnh vẫn 77 776 / 80 000 ký tự. Chưa thử trên Revit thật.
 
+**Test toàn bộ cuối chuỗi (nhánh `rvt/test-toan-bo`, bàn giao [`docs/ban-giao/test-toan-bo.md`](docs/ban-giao/test-toan-bo.md)):** chạy lại cả chuỗi
+trên bản đã gộp mọi đợt (build bốn đời 0 cảnh báo, 3172 test mỗi nền, Node 146, danh sách lệnh 50 lệnh 77 776 / 80 000 ký tự), cấy 43 lỗi, thêm
+`tests/AIchatREVIT.Tests/Gop/TtbTests.cs` (quét bí mật và kiểu mạng toàn repo, số lệnh trong tài liệu, checklist trong `build.ps1`, bộ che chữ gói
+báo lỗi, khoá thiết bị khi không đọc được trạng thái). Không còn lỗi nặng. Chưa thử trên Revit thật, chưa thử Claude Code thật.
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
