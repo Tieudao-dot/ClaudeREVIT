@@ -16,7 +16,7 @@ cuối của nhánh này là điểm xuất phát của làn lệnh cho N10.**
 | Gộp test N4 `origin/rvt/nc4-test` (`20a28fe`) | `e1a6da6` | Không chồng |
 | Gộp test N5 `origin/rvt/nc5-test` (`f054843`) | `f26280c` | Không chồng |
 | Gộp test N6 `origin/rvt/nc6-test` (`ba3d668`) | `126d8d1` | Không chồng; ngay sau gộp: test 1676/1676 (net10.0) |
-| Sửa lỗi để lại cho K2, test mới, tài liệu dùng chung, bàn giao | commit mã cuối (xem mục "Kết quả CI") | 1739/1739 (net10.0); bốn đời 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
+| Sửa lỗi để lại cho K2, test mới, tài liệu dùng chung, bàn giao | `5180af6` (**commit mã cuối**) | 1739/1739 (net10.0); bốn đời 0 cảnh báo, 0 lỗi; `-p:AllTestFrameworks=true` 0 cảnh báo, 0 lỗi |
 | Ghi kết quả CI (chỉ tài liệu) | commit cuối của nhánh | Không đổi mã |
 
 Bị ngắt giữa chừng thì: `git log` trên nhánh, đọc bảng này, chạy lại các lệnh ở mục "Build và test" rồi làm tiếp từ mốc dở.
@@ -208,4 +208,15 @@ lệnh, cấy lỗi, build bốn đời và chạy toàn bộ test hai lượt.
 
 ## Kết quả CI
 
-(Ghi sau khi CI chạy.)
+Run `48459313926` trên `5180af6` (**commit mã cuối**), job "Build và test (Windows)" 02:47–02:53 UTC ngày 10/12/2026: **xanh** ngay
+lần đầu, 0/3 lượt sửa theo CI. Đọc log bằng `gh api`:
+
+- 7 lần build (bốn đời Revit và các bước khác) đều 0 cảnh báo, 0 lỗi;
+- test net48, net8.0, net10.0: mỗi nền `Total tests: 1739`, `Passed: 1739`; 63 test `NcKhep2Tests` đạt ở cả ba nền, kể cả liên
+  kết cứng tạo bằng `mklink /H` và `NcGop2Tests.ViewImageTempCleanup_NeverDeletesThroughALink` với junction thật;
+- thử mở cổng 127.0.0.1 bằng tài khoản thường: net48, net8.0, net10.0 exit code 0;
+- thử cài, cài đè, gỡ, cài lại, nâng cấp từ bản cũ, tài khoản thường: `RESULT: all checks passed.` (các dòng `exit code 7` /
+  `exit code 1` là bước cố ý bị từ chối, đều ghi "ok");
+- chụp ảnh giao diện: `UI snapshot exit=0 images=32`.
+- Không gặp treo net48 ở `SkillHardeningTests` / `Gd4AttackTests`, không đỏ ở `McpServerHardeningTests.StopWithIdleConnectionsOpen_IsQuick`.
+- Commit cuối của nhánh chỉ sửa bàn giao này (`docs/**`, CI bỏ qua).
