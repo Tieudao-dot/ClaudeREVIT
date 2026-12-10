@@ -55,7 +55,8 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **08/12/2026, dự án riêng biệt:** không đụng, không học theo repo nào khác (xem mục "Dự án riêng biệt").
 - **08/12/2026, cách triển khai:** mỗi giai đoạn một thread riêng; xong giai đoạn nào thì sub-thread dùng agent riêng
   test lại giai đoạn đó; xong hết một lượt kế hoạch thì test tổng thể và sửa một lượt. Thread triển khai và thread test
-  dùng Opus 5.5 mức high; chỉ luồng chính dùng Fable (xem mục "Triển khai theo giai đoạn").
+  dùng Opus 5.5 mức high; chỉ luồng chính dùng Fable (xem mục "Triển khai theo giai đoạn"). Từ 10/12/2026 đổi
+  sang Sonnet mức medium cho mọi thread (xem điểm "10/12/2026, model mặc định").
 - **08/12/2026, Skill vẽ:** chủ dự án dặn "thêm tính năng cho plugin là có thể thêm / tạo Skill vẽ". Chủ dự án đã
   xác nhận cách hiểu sau (trả lời "Đúng rồi" cùng ngày; chi tiết ở mục 2.5 của `docs/ke-hoach-trien-khai.md`): skill vẽ là một bài
   hướng dẫn có tên, viết bằng lời, dặn Claude cách vẽ một loại việc; lưu thành thư mục có file `SKILL.md`. Người dùng
@@ -273,6 +274,14 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   dự án nêu Pro / Max / Ultra; trang giá của Claude có đủ ba gói này và ghi gói Free không dùng được Claude
   Code, kiểm 08/12/2026).
 
+- **10/12/2026, model mặc định Sonnet, mức medium:** chủ dự án dặn "thay đổi quy tắc toàn bộ. Dùng model Sonnet và mức
+  độ suy nghĩ dùng medium cho trạng thái mặc định của toàn bộ thread". Từ đây model mặc định của mọi thread, sub-thread,
+  agent con và agent phụ là Sonnet (công cụ Agent: `model: "sonnet"`, `effort: "medium"`; `create_session`: `model:
+  "sonnet"`, `effort: "medium"`), kể cả luồng chính. Thay cho các chỗ ghi Opus 5.5 mức high và Fable trong file này
+  (các dòng ghi model trong danh bạ và bàn giao cũ là lịch sử, giữ nguyên). Agent đã mở trước lời dặn này chạy nốt bằng
+  model cũ. Phiên đang chạy không tự đổi được model của chính nó: chủ dự án đổi trong app (chọn model của phiên).
+  Muốn dùng model hay mức khác cho một việc cụ thể thì chủ dự án dặn riêng.
+
 ## Điểm còn chờ chủ dự án chốt
 
 Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, báo luồng chính; không tự chốt.
@@ -403,10 +412,9 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   xong thì thread kế tiếp gộp hai nhánh, gỡ chỗ chồng nhau, test xanh rồi mới làm việc của mình. Ngày 09/12/2026 chủ dự
   án cho phép các giai đoạn không phụ thuộc nhau chạy song song: cách chia ở mục "Chạy song song trên cloud".
 - **Model cho từng loại thread:**
-  - luồng chính: từ 09/12/2026 là phiên cloud (model theo phiên đó; trước đó luồng chính trên Mac dùng Fable). Chỉ
-    luồng chính được dùng Fable;
-  - mọi thread triển khai, sub-thread test và thread test tổng thể: Opus 5.5, mức suy luận (effort) high;
-  - agent phụ do các thread đó gọi ra cũng không dùng Fable;
+  - từ 10/12/2026 (chủ dự án dặn): mặc định **Sonnet, mức suy luận (effort) medium** cho mọi thread: luồng chính,
+    thread triển khai, sub-thread test, thread test tổng thể, thread trao đổi và agent phụ do các thread đó gọi ra.
+    Trước đó: luồng chính dùng Fable, các thread khác dùng Opus 5.5 mức high. Không dùng Fable;
   - thread nào mở thread khác thì đặt đúng model và mức này lúc mở; mở xong kiểm lại, sai thì sửa trước khi giao việc.
     Tin giao việc và prompt mở thread ghi sẵn dòng này;
   - thread thấy mình đang chạy sai model hoặc sai mức thì dừng, báo luồng chính, không làm tiếp.
@@ -415,7 +423,7 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
 
 - **Phiên cloud là luồng điều phối chuỗi.** Nó đọc file này và `docs/ke-hoach-trien-khai.md`, không tự viết mã, build
   hay test. Mỗi bước (đổi tên, từng giai đoạn, từng bước test, test tổng thể) giao cho một agent con mới bằng công cụ
-  Agent, model `opus` (Opus 5.5), effort `high`; agent test luôn là agent chưa viết phần được test. Các bước chạy nối
+  Agent, model `sonnet`, effort `medium` (từ 10/12/2026; trước đó `opus` mức `high`); agent test luôn là agent chưa viết phần được test. Các bước chạy nối
   tiếp, trừ chỗ mục "Chạy song song trên cloud" cho phép. Không agent nào dùng Fable.
 - **Không hỏi được chủ dự án:** làm theo cách "triển khai hết kế hoạch" (con số đề xuất vào bảng "Con số chờ chủ dự án
   duyệt", điểm phân vân vào "Quyết định tự chọn"). Việc phải hỏi trước (merge hay đẩy `main`, PR, tag, phát hành, đổi
@@ -469,7 +477,7 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
 ## Chạy song song trên cloud (chủ dự án dặn 09/12/2026)
 
 Ba luồng chạy cùng lúc, mỗi luồng một phiên cloud. Mọi quy tắc của mục "Chạy chuỗi trên cloud" áp dụng cho cả ba
-(phiên chỉ điều phối; agent con Opus 5.5 effort high; agent test khác agent viết; danh tính commit; tối đa 3 lượt sửa
+(phiên chỉ điều phối; agent con Sonnet effort medium từ 10/12/2026; agent test khác agent viết; danh tính commit; tối đa 3 lượt sửa
 theo CI; không hỏi được chủ dự án; không đụng `main`, PR, tag, phát hành; môi trường và cách cài .NET SDK ghi ở
 `docs/ban-giao/chuoi-cloud.md`).
 
@@ -712,6 +720,8 @@ Repo chưa có mã; các lệnh dưới là dự kiến, thread dựng solution 
 | QnA (`qna`) | `session_01D56HmEgcQt8BhJ6diUR2gv` (phiên cloud "AIchatREVIT: QnA", mở 09/12/2026 thay thread `local_b8177223…` trên Mac) | Hỏi đáp mọi thứ về dự án. Chỉ đọc repo, không commit, không sửa quy tắc, kế hoạch hay mã; yêu cầu việc thì chuyển luồng chính bằng tin `[Chuyển luồng chính từ thread QnA]`. Sub-thread ngang hàng thread bộ cài và thread quản lý thiết bị (cha: luồng chính). Model: Opus 5.5, mức high |
 | Lưu trữ bộ cài (`luu-tru-bo-cai`) | gộp vào `session_01D56HmEyb8JRc1bDRZUsws2` (phiên bộ cài `gd6-bo-cai`) từ 09/12/2026; thread `local_81a5ac81…` trên Mac bỏ | Giữ danh sách các bản bộ cài kèm link lần chạy CI và các bước cài plugin vào Revit, ở `docs/bo-cai/DANH-SACH-BO-CAI.md`, `HUONG-DAN-CAI-DAT.md` trên nhánh `rvt/luu-tru-bo-cai` (chỉ tài liệu, không gộp vào nhánh khác). Không tải bộ cài, không tạo release hay tag khi chủ dự án chưa yêu cầu rõ. Thread cha: luồng chính |
 | Bảo mật, thiết bị, phiên bản, skill (`bao-mat-thiet-bi`) | gộp vào `session_01D56HmJFmYg9z9QMjSMstzU` (phiên `qltb-may-chu`) từ 09/12/2026; thread `local_6677ff97…` trên Mac bỏ | Bàn về quản lý thiết bị, bảo mật, cách ra phiên bản, skill ba nhãn và skill `Admin` gán theo máy; nhận hướng dẫn dựng Sheet / Apps Script khi bước 16 xong. Chỉ đọc repo; điều chủ dự án chốt thì gửi khối "Chốt để luồng chính ghi" về luồng chính. Không tạo, đọc hay in khóa riêng, bí mật thật. Thread cha: luồng chính |
+
+| Cải thiện UX add-in | `session_01D56HmJ7UUKzGTib1JBXwbM` (phiên cloud, mở 10/12/2026, tên cũ "Cài đặt và đăng nhập (chờ lệnh)") | Nút Cài đặt (tài khoản, model, mức suy nghĩ, các công tắc), tự cài Claude Code, đăng nhập qua trình duyệt, kiểm gói Pro / Max / Ultra. Đã soạn kế hoạch; chưa viết mã. Không chạy song song với đợt nâng cấp 2; chỉ triển khai khi chủ dự án đồng ý rõ. Nhánh sau này `rvt/cai-dat-dang-nhap`. Cha: luồng chính. Model khi mở: Opus mức high; từ 10/12/2026 mặc định Sonnet mức medium |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.
