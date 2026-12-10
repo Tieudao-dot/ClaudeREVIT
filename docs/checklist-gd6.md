@@ -157,3 +157,12 @@ Kèm ảnh ở các bước có chụp. Ghi rõ phiên bản Windows và các đ
 File cài và các file `.dll` **chưa ký số** (chưa có chứng thư ký số). Hệ quả khách sẽ thấy: SmartScreen "Windows protected
 your PC" khi chạy file cài, và hộp "Security - Unsigned Add-In" của Revit lần đầu mở. Cả hai bấm qua được. Mua hay dùng
 chứng thư là việc cậu quyết (xem `docs/ban-giao/gd6.md`, mục "Ký số").
+
+## Bổ sung 10/12/2026. Trang "Dữ liệu add-in gửi cho chủ plugin" và bản cài thử
+
+Chi tiết ở `docs/ban-giao/bc-fix-trang-du-lieu.md`.
+
+- Ở Bước 2, trang "Dữ liệu add-in gửi cho chủ plugin": khung chữ có thanh cuộn, ô "Tôi đồng ý" thấy ngay dưới khung, trong cửa
+  sổ, bấm được; Tiếp mờ tới khi tích. Thử ở Windows 100%, 125%, 150%, 200% và cỡ chữ lớn.
+- Bản thử `AIchatREVIT-Setup-<phiên bản>-thu.exe` (artifact `AIchatREVIT-SetupThu-<commit>`, không có quản lý thiết bị): không có
+  trang dữ liệu; cài, mở Revit, khung chat báo chưa nối máy chủ quản lý; gỡ cài đặt bình thường.

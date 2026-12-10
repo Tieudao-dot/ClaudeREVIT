@@ -26,6 +26,7 @@
   ./build.ps1
   ./build.ps1 -RevitVersions 2025 -SkipTests
   ./build.ps1 -RequireInstaller
+  ./build.ps1 -RequireInstaller -TrialInstaller   (also builds the trial installer WITHOUT device management, see below)
   ./build.ps1 -Iscc 'D:\Tools\Inno Setup 6\ISCC.exe'
   ./build.ps1 -PackageOnly    (out/Revit<version>/ already built: only sign, if configured, and pack the installer again)
 #>
@@ -36,6 +37,7 @@ param(
     [switch]$SkipTests,
     [switch]$SkipInstaller,
     [switch]$RequireInstaller,
+    [switch]$TrialInstaller,
     [switch]$PackageOnly,
     [string]$Iscc = ''
 )
@@ -263,6 +265,32 @@ else {
         $latestJson = '{"v":1,"phienBan":"' + $version + '","ngayPhatHanh":"' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') + '","tenFile":"AIchatREVIT-Setup-' + $version + '.exe"}'
         [System.IO.File]::WriteAllText($latest, $latestJson, (New-Object System.Text.UTF8Encoding($false)))
         Write-Host "   OK: $latest"
+
+        # Trial installer WITHOUT device management (owner's request 10/12/2026; for trying only, never published). Off unless
+        # -TrialInstaller is given, so the official installer above is unchanged. Same files, same signing; the .iss is compiled
+        # again with /DNoDevice=1 (no data page / "Toi dong y" box, no uninstall report) into out/installer-thu/ (a separate folder,
+        # so the steps that look for out/installer/AIchatREVIT-Setup-*.exe still find exactly the official one).
+        if ($TrialInstaller) {
+            # The add-in itself must be "not connected to the management server" (empty link and public key in
+            # DeviceServerSettings.cs): then it asks the server nothing, locks nobody, and has no activation step.
+            $settingsText = Get-Content -LiteralPath (Join-Path $root 'src/AIchatREVIT.Device/DeviceServerSettings.cs') -Raw
+            if ($settingsText -notmatch 'WebAppUrl\s*=\s*"";' -or $settingsText -notmatch 'PublicKeyJson\s*=\s*\"\"\"\s*\"\"\";') {
+                throw 'Trial installer: DeviceServerSettings.cs has a web app link or public key filled in, so the add-in would connect to the management server. Empty them or drop -TrialInstaller.'
+            }
+            $trialOut = Join-Path $out 'installer-thu'
+            $trialArguments = New-Object System.Collections.Generic.List[string]
+            foreach ($argument in $isccArguments) {
+                if ($argument -like '/O*') { $trialArguments.Add("/O$trialOut") }
+                elseif ($argument -like '*AIchatREVIT.iss') { $trialArguments.Add('/DNoDevice=1'); $trialArguments.Add($argument) }
+                else { $trialArguments.Add($argument) }
+            }
+            Write-Host ">> $isccPath (TRIAL, no device management, version $version)"
+            & $isccPath @trialArguments
+            if ($LASTEXITCODE -ne 0) { throw "ISCC (trial installer) failed with exit code $LASTEXITCODE" }
+            $trialSetup = Join-Path $trialOut "AIchatREVIT-Setup-$version-thu.exe"
+            if (-not (Test-Path -LiteralPath $trialSetup)) { throw "Trial installer not found after ISCC: $trialSetup" }
+            Write-Host "   OK: $trialSetup ($([math]::Round((Get-Item -LiteralPath $trialSetup).Length / 1MB, 1)) MB)"
+        }
     }
 }
 

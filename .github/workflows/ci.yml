@@ -100,7 +100,7 @@ jobs:
         shell: pwsh
         env:
           AICHAT_SIGN_PFX_PASSWORD: ${{ secrets.AICHAT_SIGN_PFX_PASSWORD }}
-        run: ./build.ps1 -Configuration Release -RequireInstaller
+        run: ./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller
 
       - name: Xoá chứng thư ký số tạm
         if: always()
@@ -129,6 +129,22 @@ jobs:
         if: success()
         shell: pwsh
         run: ./tests/AIchatREVIT.InstallerTest/test-installer.ps1 -Setup 'out/installer/AIchatREVIT-Setup-*.exe' -OutDir out/_kiem-tra/installer -RunOnGitHubRunner -StandardUser
+
+      # Bản cài THỬ không có quản lý thiết bị (chỉ để chủ dự án thử, không phát hành; build.ps1 -TrialInstaller, thư mục
+      # out/installer-thu/). Cài im lặng, gỡ, cài lại như bản đầy đủ; artifact riêng, bên cạnh bản đầy đủ.
+      - name: Thử cài bản cài thử (không quản lý thiết bị)
+        if: success()
+        shell: pwsh
+        run: ./tests/AIchatREVIT.InstallerTest/test-installer.ps1 -Setup 'out/installer-thu/AIchatREVIT-Setup-*-thu.exe' -OutDir out/_kiem-tra/installer-thu -RunOnGitHubRunner
+
+      - name: Lưu file cài thử để tải về
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIchatREVIT-SetupThu-${{ github.sha }}
+          path: out/installer-thu/*.exe
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Lưu file cài để tải về
         if: always()

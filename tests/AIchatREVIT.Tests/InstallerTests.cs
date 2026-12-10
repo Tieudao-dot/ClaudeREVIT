@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -816,6 +816,92 @@ namespace AIchatREVIT.Tests
                     Directory.Delete(root, true);
                 }
             }
+        }
+
+        [Fact]
+        public void CustomPages_UseNoHardPixelSizes_ThatBreakAtLargeWindowsScaling()
+        {
+            // Lỗi thử tay 10/12/2026: ô tích "Tôi đồng ý" nằm ngoài cửa sổ khi Windows phóng to (125% trở lên) vì
+            // chiều cao ô chữ tính bằng số cứng. Mọi toạ độ / kích thước gán cho control trong [Code] phải đi qua
+            // ScaleX / ScaleY (hoặc từ control khác); số 0 thì được.
+            string code = StripComments(Section(Iss, "Code"));
+            var assignment = new Regex(@"\.(Top|Left|Width|Height|ClientWidth|ClientHeight)\s*:=\s*([^;\r\n]+);");
+            int checkedLines = 0;
+            foreach (Match match in assignment.Matches(code))
+            {
+                checkedLines++;
+                string withoutScale = Regex.Replace(match.Groups[2].Value, @"Scale[XY]\([^)]*\)", string.Empty);
+                Assert.False(Regex.IsMatch(withoutScale, @"(?<![\w.])[1-9]\d*(?![\w.])"),
+                    "Số pixel cứng, không qua ScaleX/ScaleY: " + match.Value);
+            }
+
+            Assert.True(checkedLines >= 10, "Test không tìm thấy các dòng gán kích thước: kiểm lại biểu thức.");
+        }
+
+        [Fact]
+        public void DataPage_AgreeCheckBoxIsPinnedToThePageBottom_AndTheTextBoxEndsAboveIt()
+        {
+            string code = StripComments(Section(Iss, "Code"));
+            int start = code.IndexOf("procedure CreateDataPage;", StringComparison.Ordinal);
+            Assert.True(start >= 0);
+            int end = code.IndexOf("\nend;", start, StringComparison.Ordinal);
+            string body = code.Substring(start, end - start);
+
+            // Ô tích sát đáy vùng nội dung của trang (nằm trong vùng hiện, không tụt xuống dưới).
+            Assert.Matches(@"DataAgreeCheck\.Top\s*:=\s*DataPage\.SurfaceHeight\s*-\s*DataAgreeCheck\.Height", body);
+            Assert.Contains("DataAgreeCheck.Anchors := [akLeft, akRight, akBottom]", body);
+            // Ô chữ kết thúc phía trên ô tích, tính từ Top thật của nó (dưới dòng giới thiệu nhiều dòng).
+            Assert.Matches(@"RichEditViewer\.Height\s*:=\s*DataAgreeCheck\.Top\s*-\s*ScaleY\(\d+\)\s*-\s*DataPage\.RichEditViewer\.Top", body);
+            // Không quay lại cách cũ: chiều cao ô chữ = SurfaceHeight trừ số cứng, bỏ qua Top.
+            Assert.DoesNotMatch(@"RichEditViewer\.Height\s*:=\s*DataPage\.SurfaceHeight", body);
+            // Ô tích phải được tạo trước khi tính chiều cao ô chữ.
+            Assert.True(body.IndexOf("DataAgreeCheck := TNewCheckBox.Create", StringComparison.Ordinal)
+                < body.IndexOf("RichEditViewer.Height :=", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void TrialInstaller_NoDeviceFlag_IsOffByDefault_AndOnlyRemovesTheDevicePieces()
+        {
+            // Bản cài thử không có quản lý thiết bị (chủ dự án dặn 10/12/2026): cờ /DNoDevice, mặc định TẮT.
+            Assert.DoesNotContain("#define NoDevice", Iss);
+            Assert.Contains("#ifdef NoDevice", Iss);
+            Assert.Contains("#define OutSuffix \"-thu\"", Iss);
+            Assert.Contains("#define OutSuffix \"\"", Iss);
+
+            // Cờ chỉ bỏ đúng hai thứ: tạo trang dữ liệu (ô "Tôi đồng ý") và báo "đã gỡ" cho máy chủ quản lý.
+            Assert.Matches(@"#ifndef NoDevice\s+CreateDataPage;\s+#endif", Iss);
+            Assert.Matches(@"#ifndef NoDevice\s+if CurUninstallStep = usUninstall then\s+ReportUninstall;\s+#endif", Iss);
+            // Ngoài các khối cờ và khai báo đầu file, [Setup] / [Files] / [Run]... không nhắc tới NoDevice.
+            string afterSetup = Iss.Substring(Iss.IndexOf("[Setup]", StringComparison.Ordinal));
+            Assert.DoesNotContain("NoDevice", Regex.Replace(afterSetup, @"#ifndef NoDevice.*?#endif", string.Empty, RegexOptions.Singleline));
+        }
+
+        [Fact]
+        public void TrialInstaller_BuildAndCi_KeepTheOfficialInstallerAndChecksIntact()
+        {
+            string build = ReadText("build.ps1");
+            string ci = ReadText(".github", "workflows", "ci.yml");
+
+            // build.ps1: bản thử chỉ khi có -TrialInstaller, sau bản chính thức, vào thư mục riêng, có tên khác.
+            Assert.Contains("[switch]$TrialInstaller", build);
+            Assert.Contains("/DNoDevice=1", build);
+            Assert.Contains("installer-thu", build);
+            Assert.Contains("AIchatREVIT-Setup-$version-thu.exe", build);
+            Assert.True(build.IndexOf("check-package.ps1", StringComparison.Ordinal) < build.IndexOf("/DNoDevice=1", StringComparison.Ordinal),
+                "Kiểm file cấm phải chạy trước khi dựng bản thử.");
+            Assert.Contains("if ($TrialInstaller)", build);
+            // Bản thử đòi add-in chưa nối máy chủ quản lý (link và khoá công khai để trống).
+            Assert.Contains("DeviceServerSettings.cs", build);
+            // Bản chính thức vẫn đủ: tên file, latest.json.
+            Assert.Contains("AIchatREVIT-Setup-$version.exe", build);
+            Assert.Contains("latest.json", build);
+
+            // CI: bản chính thức vẫn được thử cài và lưu như cũ; bản thử là artifact riêng.
+            Assert.Contains("-Setup 'out/installer/AIchatREVIT-Setup-*.exe'", ci);
+            Assert.Contains("name: AIchatREVIT-Setup-${{ github.sha }}", ci);
+            Assert.Contains("name: AIchatREVIT-SetupThu-${{ github.sha }}", ci);
+            Assert.Contains("path: out/installer-thu/*.exe", ci);
+            Assert.Contains("./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller", ci);
         }
 
         [Fact]

@@ -35,6 +35,15 @@
 ; AddInId của add-in (src/AIchatREVIT.Addin/AIchatREVIT.addin): dùng để nhận file .addin của bản thử tên cũ.
 #define AddInId "A0F15A4B-7FD3-47E8-B558-3B3B2B8569ED"
 
+; BẢN THỬ KHÔNG CÓ QUẢN LÝ THIẾT BỊ (chỉ để chủ dự án thử, không phát hành): build.ps1 -TrialInstaller gọi ISCC thêm một lần
+; với /DNoDevice=1. Bản đó không có trang "Dữ liệu add-in gửi cho chủ plugin" (ô "Tôi đồng ý") và không báo "đã gỡ" cho
+; máy chủ quản lý; tên file thêm hậu tố "-thu". Mặc định TẮT: không có /DNoDevice thì bộ cài đầy đủ như cũ.
+#ifdef NoDevice
+  #define OutSuffix "-thu"
+#else
+  #define OutSuffix ""
+#endif
+
 [Setup]
 AppId={{{#AppGuid}}
 AppName=AIchatREVIT
@@ -64,7 +73,7 @@ RestartApplications=no
 WizardStyle=modern
 ShowLanguageDialog=no
 InfoAfterFile=HuongDan.txt
-OutputBaseFilename=AIchatREVIT-Setup-{#AppVersion}
+OutputBaseFilename=AIchatREVIT-Setup-{#AppVersion}{#OutSuffix}
 Compression=lzma2
 SolidCompression=yes
 SetupLogging=yes
@@ -425,12 +434,17 @@ procedure CreateDataPage;
 begin
   DataPage := CreateOutputMsgMemoPage(ClaudePage.ID, CustomMessage('DataPageCaption'), CustomMessage('DataPageDescription'),
     CustomMessage('DataPageSubCaption'), ToRtf(DataPageText));
-  DataPage.RichEditViewer.Height := DataPage.SurfaceHeight - ScaleY(32);
+  { Ô tích đặt SÁT ĐÁY vùng nội dung của trang, ô chữ chiếm phần còn lại (có thanh cuộn). Không tính từ
+    "SurfaceHeight - số cứng": ô chữ bắt đầu dưới dòng giới thiệu (nhiều dòng khi tỷ lệ Windows lớn), nên chiều cao
+    cũ làm ô chữ tràn quá đáy và đẩy ô tích ra ngoài cửa sổ (lỗi thử tay 10/12/2026). }
   DataAgreeCheck := TNewCheckBox.Create(DataPage);
   DataAgreeCheck.Parent := DataPage.Surface;
-  DataAgreeCheck.Top := DataPage.RichEditViewer.Top + DataPage.RichEditViewer.Height + ScaleY(8);
-  DataAgreeCheck.Width := DataPage.SurfaceWidth;
   DataAgreeCheck.Height := ScaleY(20);
+  DataAgreeCheck.Top := DataPage.SurfaceHeight - DataAgreeCheck.Height;
+  DataAgreeCheck.Left := 0;
+  DataAgreeCheck.Width := DataPage.SurfaceWidth;
+  DataAgreeCheck.Anchors := [akLeft, akRight, akBottom];
+  DataPage.RichEditViewer.Height := DataAgreeCheck.Top - ScaleY(8) - DataPage.RichEditViewer.Top;
   DataAgreeCheck.Caption := CustomMessage('DataAgree');
   DataAgreeCheck.Checked := False;
   DataAgreeCheck.OnClick := @DataAgreeClick;
@@ -494,7 +508,9 @@ begin
   end;
 
   CreateClaudePage;
+#ifndef NoDevice
   CreateDataPage;
+#endif
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -715,6 +731,8 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
+#ifndef NoDevice
   if CurUninstallStep = usUninstall then
     ReportUninstall;
+#endif
 end;
