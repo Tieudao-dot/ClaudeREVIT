@@ -30,8 +30,25 @@ namespace AIchatREVIT.Tools.Core
             + ToolLimits.ExportMinFreeDiskMb.ToString(CultureInfo.InvariantCulture)
             + " MB. Nothing was exported. Ask the user to free some disk space, then try again.";
 
+        /// <summary>Bước khép lượt A: ổ không đủ chỗ cho một file sắp ghi (kiểm trước khi tạo file, nên không có file dở).</summary>
+        public static string NotEnoughDiskSpaceForFile(string file, long neededBytes, long freeBytes) =>
+            "Not enough free disk space to write \"" + file + "\": it needs " + Kb(neededBytes) + " KB and the drive of the "
+            + "Documents\\AIchatREVIT\\Xuat folder has " + Kb(freeBytes) + " KB free. The file was not created. Ask the user to free some "
+            + "disk space, then try again.";
+
+        /// <summary>
+        /// Bước khép lượt A: lỗi đĩa giữa lúc ghi một file (thường là ổ đầy). Lớp lõi không xoá file, nên nêu đúng tên file có thể dở để
+        /// khách tự xoá. Không kèm câu lỗi gốc của hệ điều hành (có thể chứa đường dẫn đầy đủ, tên tài khoản Windows).
+        /// </summary>
+        public static string IncompleteFile(string file, string? exportFolder) =>
+            "Writing \"" + file + "\" failed part way with a disk error (the disk may be full). AIchatREVIT does not remove files, so an "
+            + "incomplete \"" + file + "\" may remain in the export folder" + (string.IsNullOrEmpty(exportFolder) ? string.Empty : " \"" + exportFolder + "\"")
+            + " under Documents\\AIchatREVIT\\Xuat. Tell the user to delete that file and free some disk space, then export again.";
+
         /// <summary>Không tạo được thư mục xuất mới (trùng tên quá nhiều lần, lỗi đĩa…).</summary>
         public static string CannotCreateFolder(string reason) =>
             "AIchatREVIT could not create a new export folder: " + reason + " Nothing was exported. Try again in a moment.";
+
+        private static string Kb(long bytes) => ((bytes + 1023) / 1024).ToString(CultureInfo.InvariantCulture);
     }
 }

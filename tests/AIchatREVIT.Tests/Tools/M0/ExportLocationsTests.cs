@@ -110,7 +110,9 @@ namespace AIchatREVIT.Tests.Tools.M0
                 var locations = new ExportLocations(temp.Path, () => Noon, _ => null);
                 ExportFolder first = locations.Plan("P");
                 ExportFolder second = locations.Plan("P");
-                Assert.Equal(first.FullPath, second.FullPath); // chọn cùng lúc, chưa ai tạo
+                // Bước khép lượt A: chọn cùng lúc, chưa ai tạo, nhưng tên đã chọn cho hộp hỏi được giữ: lần sau lấy _2 ngay từ lúc chọn.
+                Assert.Equal("2026-12-09_101010", first.Name);
+                Assert.Equal("2026-12-09_101010_2", second.Name);
 
                 first.Create();
                 second.Create();

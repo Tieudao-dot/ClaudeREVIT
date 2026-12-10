@@ -66,8 +66,16 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>
         /// Ghi file <paramref name="path"/> (chưa có; thư mục phải có sẵn). Dựng cả gói trong bộ nhớ trước, rồi mới tạo file
         /// (<see cref="FileMode.CreateNew"/>: không ghi đè) và ghi một lần, để lỗi khi dựng gói không để lại file dở.
+        /// <para>
+        /// Bước khép lượt A: ổ không đủ chỗ cho cả gói thì báo lỗi TRƯỚC khi tạo file (không có file dở). Đĩa vẫn lỗi giữa lúc ghi (ổ
+        /// đầy vì chương trình khác ghi cùng lúc) thì lớp lõi không tự xoá file (luật <c>SafetyBypassTests</c>): câu lỗi gửi Claude
+        /// nêu đúng tên file có thể dở để khách tự xoá.
+        /// </para>
         /// </summary>
-        public static void Write(string path, IReadOnlyList<XlsxSheet> sheets)
+        public static void Write(string path, IReadOnlyList<XlsxSheet> sheets) => Write(path, sheets, ExportLocations.FreeBytesOf, null);
+
+        /// <summary>Cho test: dung lượng ổ giả, và luồng ghi giả (đĩa đầy giữa chừng). <paramref name="wrap"/> null = ghi thẳng.</summary>
+        internal static void Write(string path, IReadOnlyList<XlsxSheet> sheets, Func<string, long?> freeBytes, Func<Stream, Stream>? wrap)
         {
             if (path == null)
             {
@@ -79,13 +87,40 @@ namespace AIchatREVIT.Tools.Core
                 throw new ArgumentException("A workbook needs at least one sheet.", nameof(sheets));
             }
 
+            if (freeBytes == null)
+            {
+                throw new ArgumentNullException(nameof(freeBytes));
+            }
+
             using (var buffer = new MemoryStream())
             {
                 WriteTo(buffer, sheets);
-                using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write))
+
+                string file = Path.GetFileName(path);
+                string? folder = Path.GetDirectoryName(path);
+                long? free = freeBytes(string.IsNullOrEmpty(folder) ? path : folder!);
+                if (free.HasValue && free.Value < buffer.Length)
                 {
-                    buffer.Position = 0;
-                    buffer.CopyTo(stream);
+                    throw new ToolException(ExportErrors.NotEnoughDiskSpaceForFile(file, buffer.Length, free.Value));
+                }
+
+                // Không đệm trong FileStream (bufferSize 1): gói đã nằm trọn trong bộ nhớ; lỗi đĩa ném ngay trong try bên dưới, lúc đóng
+                // file không còn gì để ghi nên không ném lỗi thứ hai che mất câu báo file dở.
+                using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 1))
+                {
+                    // File đã tạo: từ đây lỗi đĩa có thể để lại file dở. Lỗi trước dòng này (file đã có…) vẫn ném nguyên như cũ.
+                    try
+                    {
+                        Stream target = wrap == null ? stream : wrap(stream);
+                        buffer.Position = 0;
+                        buffer.CopyTo(target);
+                        target.Flush();
+                        stream.Flush(true);
+                    }
+                    catch (IOException ex)
+                    {
+                        throw new ToolException(ExportErrors.IncompleteFile(file, string.IsNullOrEmpty(folder) ? null : Path.GetFileName(folder)), ex);
+                    }
                 }
             }
         }

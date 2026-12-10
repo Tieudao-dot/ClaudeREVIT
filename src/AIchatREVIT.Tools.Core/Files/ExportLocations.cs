@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -45,6 +46,12 @@ namespace AIchatREVIT.Tools.Core
 
         private static readonly Regex ExtensionPattern = new Regex(@"^\.[A-Za-z0-9]{1,8}$");
 
+        // Bước khép lượt A: tên thư mục đã chọn cho hộp hỏi nhưng chưa tạo, giữ chung cho mọi lần xuất trong Revit này (mỗi lệnh có
+        // ToolContext, ExportLocations riêng). Khoá: thư mục dự án; chỉ giữ tên của đúng một dấu ngày giờ (dấu mới thì bỏ dấu cũ: lần
+        // chọn sau không bao giờ ra tên của giây cũ), nên không phình ra. Xem ExportFolder.PickFreeName.
+        private static readonly object ReservationLock = new object();
+        private static readonly Dictionary<string, Reservation> Reservations = new Dictionary<string, Reservation>(StringComparer.OrdinalIgnoreCase);
+
         private readonly Func<DateTime> _now;
         private readonly Func<string, long?> _freeBytes;
 
@@ -83,7 +90,7 @@ namespace AIchatREVIT.Tools.Core
             string project = CleanName(WithoutRevitExtension(projectTitle));
             string stamp = _now().ToString(StampFormat, CultureInfo.InvariantCulture);
             ExportFolder folder = new ExportFolder(this, project, stamp);
-            folder.PickFreeName();
+            folder.PickFreeName(planning: true);
 
             long? free = _freeBytes(BaseFolder);
             if (free.HasValue && free.Value < ToolLimits.ExportMinFreeDiskMb * 1024 * 1024)
@@ -156,7 +163,54 @@ namespace AIchatREVIT.Tools.Core
 
         internal static int NameAttempts => MaxNameAttempts;
 
+        internal static object ReservationGate => ReservationLock;
+
+        /// <summary>
+        /// Giữ tên <paramref name="fullPath"/> cho <paramref name="folder"/> (gọi trong <see cref="ReservationGate"/>). false = tên đang do
+        /// một lần xuất khác giữ (đã chọn cho hộp hỏi của nó, chưa tạo). <paramref name="planning"/>: lần chọn cho hộp hỏi (dấu ngày giờ
+        /// mới nhất của thư mục dự án); lúc tạo của một dấu cũ hơn thì chỉ tránh tên đang giữ của đúng dấu đó, không xoá chỗ giữ mới.
+        /// </summary>
+        internal static bool TryReserve(ExportFolder folder, string fullPath, bool planning)
+        {
+            string key = Path.GetDirectoryName(fullPath) ?? fullPath;
+            if (!Reservations.TryGetValue(key, out Reservation? reservation) || (planning && reservation.Stamp != folder.Stamp))
+            {
+                if (!planning)
+                {
+                    return true;
+                }
+
+                reservation = new Reservation(folder.Stamp);
+                Reservations[key] = reservation;
+            }
+
+            if (reservation.Stamp != folder.Stamp)
+            {
+                return true;
+            }
+
+            if (reservation.Owners.TryGetValue(fullPath, out ExportFolder? owner) && !ReferenceEquals(owner, folder))
+            {
+                return false;
+            }
+
+            reservation.Owners[fullPath] = folder;
+            return true;
+        }
+
         private static string TrimName(string name) => name.Trim().TrimEnd('.', ' ');
+
+        private sealed class Reservation
+        {
+            public Reservation(string stamp)
+            {
+                Stamp = stamp;
+            }
+
+            public string Stamp { get; }
+
+            public Dictionary<string, ExportFolder> Owners { get; } = new Dictionary<string, ExportFolder>(StringComparer.OrdinalIgnoreCase);
+        }
 
         private static string? WithoutRevitExtension(string? title)
         {
@@ -178,7 +232,8 @@ namespace AIchatREVIT.Tools.Core
             return builder.ToString().Normalize(NormalizationForm.FormC);
         }
 
-        private static long? FreeBytesOf(string path)
+        /// <summary>Dung lượng trống của ổ chứa <paramref name="path"/> (byte); null = không đọc được.</summary>
+        internal static long? FreeBytesOf(string path)
         {
             try
             {
@@ -242,7 +297,7 @@ namespace AIchatREVIT.Tools.Core
             {
                 for (int i = 0; i < ExportLocations.NameAttempts; i++)
                 {
-                    PickFreeName();
+                    PickFreeName(planning: false);
                     Directory.CreateDirectory(FullPath);
 
                     // Kiểm lại sau khi tạo: giữa lúc kiểm và lúc tạo có thể có lối tắt chen vào, hay một lần xuất khác đã ghi vào.
@@ -304,24 +359,32 @@ namespace AIchatREVIT.Tools.Core
             throw new ToolException(ExportErrors.CannotCreateFolder("too many files with the same name."));
         }
 
-        /// <summary>Chọn tên chưa có trên đĩa, bắt đầu từ lần thử hiện tại; kiểm đường dẫn an toàn.</summary>
-        internal void PickFreeName()
+        /// <summary>
+        /// Chọn tên chưa có trên đĩa và chưa do lần xuất khác giữ, bắt đầu từ lần thử hiện tại; kiểm đường dẫn an toàn. Bước khép lượt A:
+        /// tên chọn lúc <see cref="ExportLocations.Plan"/> (hiện trong hộp hỏi) được giữ tới lúc <see cref="Create"/>, nên hai lần xuất
+        /// trong cùng giây không còn lấy cùng một tên rồi một bên phải sang <c>_2</c> khác chữ trong hộp hỏi. Chỉ khi một chương trình
+        /// khác tạo đúng thư mục đó trên đĩa thì <see cref="Create"/> mới phải chọn tên sau (kết quả gửi Claude vẫn ghi thư mục thật).
+        /// </summary>
+        internal void PickFreeName(bool planning)
         {
-            for (int i = 0; i < ExportLocations.NameAttempts; i++)
+            lock (ExportLocations.ReservationGate)
             {
-                string? problem = SafePaths.Problem(_locations.BaseFolder, Relative(), out string full, checkRootForLink: false);
-                if (problem != null)
+                for (int i = 0; i < ExportLocations.NameAttempts; i++)
                 {
-                    throw new ToolException(ExportErrors.UnsafeExportPath(problem));
-                }
+                    string? problem = SafePaths.Problem(_locations.BaseFolder, Relative(), out string full, checkRootForLink: false);
+                    if (problem != null)
+                    {
+                        throw new ToolException(ExportErrors.UnsafeExportPath(problem));
+                    }
 
-                FullPath = full;
-                if (!Directory.Exists(full) && !File.Exists(full))
-                {
-                    return;
-                }
+                    FullPath = full;
+                    if (!Directory.Exists(full) && !File.Exists(full) && ExportLocations.TryReserve(this, full, planning))
+                    {
+                        return;
+                    }
 
-                _attempt++;
+                    _attempt++;
+                }
             }
 
             throw new ToolException(ExportErrors.CannotCreateFolder("too many export folders with the same time stamp."));
