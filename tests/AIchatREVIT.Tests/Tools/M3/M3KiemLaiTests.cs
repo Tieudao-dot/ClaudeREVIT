@@ -197,6 +197,20 @@ namespace AIchatREVIT.Tests.Tools.M3
             Assert.EndsWith("Nothing was changed.", error);
         }
 
+        /// <summary>
+        /// Vế rất ngắn cạnh vế rất dài: phần chia theo tỉ lệ dưới một mặt bậc vẫn phải được làm tròn lên một mặt bậc (ít nhất 2 bậc
+        /// mỗi vế), tổng vẫn đúng số bậc (cấy lỗi "cho vế 0 mặt bậc" ở bước test M3 không test nào bắt).
+        /// </summary>
+        [Fact]
+        public void AShortRunBesideAVeryLongOne_StillGetsTwoRisers()
+        {
+            int[] risers = SketchedRunGeometry.AllocateRisers(new[] { 600.0, 30000.0 }, 22, 250, Units);
+            Assert.Equal(new[] { 2, 20 }, risers);
+            risers = SketchedRunGeometry.AllocateRisers(new[] { 30000.0, 550.0, 30000.0 }, 22, 250, Units);
+            Assert.All(risers, r => Assert.True(r >= 2));
+            Assert.Equal(22, risers.Sum());
+        }
+
         /// <summary>Bốn vế, mỗi vế 50 điểm có cung: hình học vẫn tính được (không treo vì kiểm chồng nhau).</summary>
         [Fact]
         public void FourRunsOfFiftyPoints_WithArcs_AreLaidOut()
