@@ -129,12 +129,13 @@ namespace AIchatREVIT.UiSnapshot
     {
         private readonly AccountStatus _status;
 
-        public SampleAccount(bool loggedIn)
+        public SampleAccount(bool loggedIn, AccountPlan plan = AccountPlan.Unknown)
         {
-            _status = AuthStatusParser.Parse(
+            AccountStatus parsed = AuthStatusParser.Parse(
                 loggedIn ? 0 : 1,
                 loggedIn ? "{\"loggedIn\":true,\"authMethod\":\"claude.ai\"}" : "{\"loggedIn\":false,\"authMethod\":\"none\"}",
                 ClaudeCodeLimits.VerifiedVersion);
+            _status = loggedIn && plan != AccountPlan.Unknown ? parsed.WithPlan(plan, AgentTexts.LoggedInWithPlan(plan)) : parsed;
         }
 
         public Task<AccountStatus> GetStatusAsync(bool recheckInstallation, CancellationToken cancellationToken) => Task.FromResult(_status);

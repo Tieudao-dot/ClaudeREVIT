@@ -253,7 +253,8 @@ namespace AIchatREVIT.Chat.Device
                     break;
                 case DeviceStatusKind.Expired:
                     title = DeviceTexts.ExpiredTitle;
-                    text = DeviceTexts.ExpiredText(status.Machine!.ExpiresAtUtc!.Value);
+                    // Thẻ chặn rõ: chữ cố định của add-in, tên và số liên hệ lấy từ Sheet (đã làm sạch; không có thì bỏ câu liên hệ).
+                    text = ChatTexts.ExpiredBlocked(status.Contact);
                     canOffline = true;
                     break;
                 case DeviceStatusKind.ClockBehind:
@@ -297,6 +298,11 @@ namespace AIchatREVIT.Chat.Device
 
             var card = new DeviceCardViewModel(DeviceCardKind.Lock, title, text, true);
             var details = new List<string> { DeviceTexts.MachineCodeLine(_service.MachineCode) };
+            if (status.Kind == DeviceStatusKind.Expired && status.ExpiredAtUtc.HasValue)
+            {
+                details.Insert(0, ChatTexts.ExpiredSince(status.ExpiredAtUtc.Value));
+            }
+
             if (canActivate && status.Machine?.RequestedAtUtc != null)
             {
                 details.Add(DeviceTexts.RequestedAt(status.Machine.RequestedAtUtc.Value));

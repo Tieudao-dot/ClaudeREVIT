@@ -1,0 +1,29 @@
+<!--
+  Nút "Cài đặt" trên thanh công cụ của khung chat (đợt cải thiện UX). Bấm thì mở bảng Cài đặt (SettingsPanel.xaml). Không dùng
+  ContextMenu của Windows (không theo bộ màu Revit): bảng là Popup có nền, viền, khoảng cách lấy từ file theme
+  ({DynamicResource CR.…}, AIchatREVIT.Chat.Core/Theming/RevitTheme.cs). DataContext là SettingsViewModel. Cùng cách làm với
+  HistoryBar.xaml.
+-->
+<UserControl x:Class="AIchatREVIT.Chat.Views.SettingsBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core"
+             xmlns:views="clr-namespace:AIchatREVIT.Chat.Views">
+    <Grid>
+        <ToggleButton x:Name="SettingsButton"
+                      Content="{x:Static chat:ChatTexts.SettingsButton}"
+                      ToolTip="{x:Static chat:ChatTexts.SettingsButtonToolTip}"
+                      AutomationProperties.Name="{x:Static chat:ChatTexts.SettingsButton}"
+                      Margin="{DynamicResource CR.ControlGap}"
+                      IsChecked="{Binding IsOpen, Mode=TwoWay}" />
+        <Popup x:Name="SettingsPopup"
+               PlacementTarget="{Binding ElementName=SettingsButton}"
+               Placement="Bottom"
+               StaysOpen="False"
+               IsOpen="{Binding IsOpen, Mode=TwoWay}"
+               Opened="OnPopupOpened"
+               Closed="OnPopupClosed">
+            <views:SettingsPanel x:Name="Panel" />
+        </Popup>
+    </Grid>
+</UserControl>

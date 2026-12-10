@@ -60,8 +60,10 @@ namespace AIchatREVIT.Chat.ViewModels
             _backend = backend ?? throw new ArgumentNullException(nameof(backend));
             _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
             _account = account;
+            _setupService = account as IAccountSetupService;
             _prompts = prompts;
             _accountText = account == null ? string.Empty : AgentTexts.AccountChecking;
+            _settingsPanel = new SettingsViewModel(this); // đợt cải thiện UX: bảng Cài đặt (ChatViewModel.CaiDat.cs)
             InitGoiY(); // đợt N8: gợi ý câu lệnh, "Làm lại câu trước", đính kèm bảng (ChatViewModel.GoiY.cs)
             InitXemTruoc(); // đợt N10: nút "Xem trước", thẻ "Sẽ làm" (ChatViewModel.XemTruoc.cs)
 
@@ -84,6 +86,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _loginCommand = new RelayCommand(Login, () => CanLogin);
             _logoutCommand = new RelayCommand(Logout, () => CanLogout);
             _refreshAccountCommand = new RelayCommand(() => RefreshAccount(true, true), () => CanRefreshAccount);
+            _openAccountSettingsCommand = new RelayCommand(OpenAccountSettings);
 
             AddWelcome();
         }
@@ -236,6 +239,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 if (SetProperty(ref _accountText, value ?? string.Empty))
                 {
                     OnPropertyChanged(nameof(AccountToolTip));
+                    NotifyAccountChanged();
                 }
             }
         }
@@ -249,6 +253,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 if (SetProperty(ref _accountDetail, value))
                 {
                     OnPropertyChanged(nameof(AccountToolTip));
+                    NotifyAccountChanged();
                 }
             }
         }
@@ -328,8 +333,19 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
-            Messages.Add(new ChatMessageViewModel(ChatRole.System, AgentTexts.LoginStarted));
-            RunAccountWork(AgentTexts.AccountLoginWaiting, token => account.LoginAsync(token));
+            IAccountSetupService? setup = _setupService;
+            if (setup == null)
+            {
+                // Bản dịch vụ cũ: đăng nhập bằng cửa sổ lệnh, báo như trước.
+                Messages.Add(new ChatMessageViewModel(ChatRole.System, AgentTexts.LoginStarted));
+                RunAccountWork(AgentTexts.AccountLoginWaiting, token => account.LoginAsync(token));
+                return;
+            }
+
+            // Đăng nhập ẩn (đợt cải thiện UX): Claude Code tự mở trình duyệt; chưa cài thì cài ngầm trước. Tiến trình hiện ở dòng nhắc.
+            _loginInProgress = true;
+            var progress = new PhaseProgress(this);
+            RunAccountWork(AgentTexts.AccountLoginWaiting, token => setup.LoginAsync(progress, token));
         }
 
         public void Logout()
@@ -436,6 +452,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private void StartTurn(string text, string sent, Action<string>? onAnswer)
         {
             _skillsUsedThisTurn.Clear();
+            _greeting?.ChatStarted(CurrentDocumentKey); // thôi chào ở file này
             Messages.Add(new ChatMessageViewModel(ChatRole.User, text));
             var answer = new ChatMessageViewModel(ChatRole.Assistant, string.Empty) { IsStreaming = true };
             Messages.Add(answer);
@@ -530,6 +547,7 @@ namespace AIchatREVIT.Chat.ViewModels
             RefreshAccountCommands();
             _skills?.Dispose();
             _device?.Dispose();
+            _greeting?.Dispose();
         }
 
         private async Task RunTurnAsync(TurnSink turn, string text, Task previousBackend, CancellationToken cancellationToken)
@@ -601,6 +619,12 @@ namespace AIchatREVIT.Chat.ViewModels
             Messages.Add(new ChatMessageViewModel(ChatRole.System, message, isError: true));
             StatusText = ChatTexts.StatusError;
 
+            // Lỗi do gói hoặc model: ghi nhớ gói Free và mở đúng phần Cài đặt (đợt cải thiện UX).
+            if (error is ChatBackendException failure)
+            {
+                HandleFailureKind(failure.Kind);
+            }
+
             // Lỗi có thể do đăng nhập hết hạn hay Claude Code vừa bị gỡ: cập nhật dòng tài khoản (không thêm tin).
             if (error is ChatBackendException && CanRefreshAccount)
             {
@@ -615,6 +639,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
+            _copyableCommand = null;
             IsAccountBusy = true;
             AccountText = busyText;
             AccountDetail = null;
@@ -647,9 +672,11 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
+            _loginInProgress = false;
             if (result != null)
             {
                 _accountStatus = result.Status;
+                _copyableCommand = result.CopyableCommand;
                 AccountText = result.Status.Text;
                 AccountDetail = result.Status.Detail;
                 if (!string.IsNullOrEmpty(result.Message))
@@ -670,6 +697,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
             IsAccountBusy = false;
             RefreshAccountCommands();
+            NotifyAccountChanged(listMayDiffer: true);
         }
 
         /// <summary>
@@ -687,6 +715,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _loginCommand.RaiseCanExecuteChanged();
             _logoutCommand.RaiseCanExecuteChanged();
             _refreshAccountCommand.RaiseCanExecuteChanged();
+            NotifyAccountChanged();
         }
 
         private void EndTurn(TurnSink turn)

@@ -43,7 +43,7 @@ namespace AIchatREVIT.Chat.Device
         public const string PendingText = "Gửi yêu cầu kích hoạt cho chủ plugin, hoặc nhập key chủ plugin đã gửi bạn.";
         public const string InvalidDataText = "Dữ liệu kích hoạt trên máy này không hợp lệ (có thể bị sửa hoặc chép từ máy khác) nên cần kích hoạt lại.";
         public const string DisabledTitle = "Máy này đang bị tạm khoá";
-        public const string DisabledText = "Liên hệ chủ plugin. Bạn vẫn đăng xuất Claude được bằng nút Đăng xuất ở trên.";
+        public const string DisabledText = "Liên hệ chủ plugin. Bạn vẫn đăng xuất Claude được trong Cài đặt.";
         public const string ExpiredTitle = "Hết thời hạn sử dụng";
         public const string ClockBehindTitle = "Đồng hồ máy đang chậm hơn lần dùng trước";
         public const string ClockBehindText = "Chỉnh lại ngày giờ của Windows cho đúng rồi bấm Kiểm tra lại.";
@@ -85,8 +85,6 @@ namespace AIchatREVIT.Chat.Device
         public static string MachineCodeLine(string? code) => "Mã máy: " + (code ?? "?");
 
         public static string RequestedAt(DateTime utc) => "Đã gửi yêu cầu lúc " + Local(utc) + ", chờ chủ plugin duyệt.";
-
-        public static string ExpiredText(DateTime expiresUtc) => "Hết thời hạn sử dụng từ " + Local(expiresUtc) + ". Liên hệ chủ plugin để gia hạn.";
 
         public static string ExpiringText(int daysLeft, DateTime expiresUtc) =>
             "Còn " + daysLeft.ToString(CultureInfo.InvariantCulture) + " ngày sử dụng (hết hạn " + Local(expiresUtc) + ").";

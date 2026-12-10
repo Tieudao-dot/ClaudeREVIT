@@ -40,61 +40,48 @@
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.BottomBorderThickness}"
                 Padding="{DynamicResource CR.ToolbarPadding}">
-            <DockPanel LastChildFill="False">
-                <ToggleButton DockPanel.Dock="Left"
-                              Content="{x:Static chat:ChatTexts.SkillsHeader}"
+            <!-- Bốn nút xuống dòng khi khung hẹp (bề rộng tối thiểu 240 px không đủ chỗ cho cả bốn trên một hàng). -->
+            <WrapPanel Orientation="Horizontal">
+                <ToggleButton Content="{x:Static chat:ChatTexts.SkillsHeader}"
                               ToolTip="{x:Static chat:ChatTexts.SkillsToolTip}"
                               AutomationProperties.Name="{x:Static chat:ChatTexts.SkillsHeader}"
                               IsChecked="{Binding IsSkillsPanelOpen, Mode=TwoWay}" />
-                <Button DockPanel.Dock="Right"
-                        Content="{x:Static chat:ChatTexts.NewConversation}"
+                <views:SettingsBar DataContext="{Binding Settings}" /> <!-- đợt cải thiện UX: Cài đặt (Views/SettingsBar.xaml) -->
+                <views:HistoryBar DataContext="{Binding History}" />
+                <Button Content="{x:Static chat:ChatTexts.NewConversation}"
                         ToolTip="{x:Static chat:ChatTexts.NewConversationToolTip}"
                         AutomationProperties.Name="{x:Static chat:ChatTexts.NewConversation}"
+                        Margin="{DynamicResource CR.ControlGap}"
                         Command="{Binding NewConversationCommand}" />
-                <views:HistoryBar DockPanel.Dock="Right" DataContext="{Binding History}" />
-            </DockPanel>
+            </WrapPanel>
         </Border>
 
         <!--
-          Dòng tài khoản: trạng thái Claude Code ở trên, nút Đăng nhập / Đăng xuất / Kiểm lại ở dưới (canh phải, xuống dòng
-          khi khung hẹp). Bước test giai đoạn 2: để chung một hàng thì ở bề rộng tối thiểu 240 px ba nút chiếm hết chỗ, chữ
-          trạng thái bị cắt còn "…" và nút cuối bị che.
+          Dòng nhắc đăng nhập (đợt cải thiện UX): hiện khi chưa cài Claude Code, chưa đăng nhập, gói tài khoản không dùng được, hoặc
+          đang đăng nhập / chuẩn bị (khi đó chỉ có chữ tiến trình). Chữ một hàng riêng, nút ở hàng dưới (xuống dòng khi khung hẹp). Nút
+          mở bảng Cài đặt ở phần Tài khoản; Đăng nhập, Đăng xuất, Kiểm lại nằm trong bảng đó (Views/SettingsBar.xaml).
         -->
         <Border Grid.Row="1"
-                x:Name="AccountBar"
-                Visibility="{Binding HasAccount, Converter={StaticResource BoolToVisibility}}"
+                x:Name="AccountNag"
+                Visibility="{Binding ShowAccountNag, Converter={StaticResource BoolToVisibility}}"
                 Background="{DynamicResource CR.ChromeBackground}"
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.BottomBorderThickness}"
                 Padding="{DynamicResource CR.ToolbarPadding}">
             <StackPanel>
-                <TextBlock x:Name="AccountTextBlock"
-                           Text="{Binding AccountText}"
+                <TextBlock x:Name="AccountNagTextBlock"
+                           Text="{Binding AccountNagText}"
                            Margin="{DynamicResource CR.BlockMargin}"
-                           Foreground="{DynamicResource CR.TextSecondary}"
-                           TextTrimming="CharacterEllipsis">
-                    <TextBlock.ToolTip>
-                        <ToolTip MaxWidth="{DynamicResource CR.DialogWidth}">
-                            <TextBlock TextWrapping="Wrap" Text="{Binding AccountToolTip}" />
-                        </ToolTip>
-                    </TextBlock.ToolTip>
-                </TextBlock>
-                <WrapPanel x:Name="AccountButtons" HorizontalAlignment="Right" Orientation="Horizontal">
-                    <Button Content="{x:Static chat:ChatTexts.Login}"
-                            ToolTip="{x:Static chat:ChatTexts.LoginToolTip}"
-                            AutomationProperties.Name="{x:Static chat:ChatTexts.Login}"
+                           TextWrapping="Wrap" />
+                <WrapPanel x:Name="AccountNagButtons"
+                           HorizontalAlignment="Right"
+                           Orientation="Horizontal"
+                           Visibility="{Binding ShowAccountNagButton, Converter={StaticResource BoolToVisibility}}">
+                    <Button Content="{Binding AccountNagButtonText}"
+                            ToolTip="{Binding AccountNagButtonToolTip}"
+                            AutomationProperties.Name="{Binding AccountNagButtonText}"
                             Margin="{DynamicResource CR.ControlGap}"
-                            Command="{Binding LoginCommand}" />
-                    <Button Content="{x:Static chat:ChatTexts.Logout}"
-                            ToolTip="{x:Static chat:ChatTexts.LogoutToolTip}"
-                            AutomationProperties.Name="{x:Static chat:ChatTexts.Logout}"
-                            Margin="{DynamicResource CR.ControlGap}"
-                            Command="{Binding LogoutCommand}" />
-                    <Button Content="{x:Static chat:ChatTexts.RefreshAccount}"
-                            ToolTip="{x:Static chat:ChatTexts.RefreshAccountToolTip}"
-                            AutomationProperties.Name="{x:Static chat:ChatTexts.RefreshAccount}"
-                            Margin="{DynamicResource CR.ControlGap}"
-                            Command="{Binding RefreshAccountCommand}" />
+                            Command="{Binding OpenAccountSettingsCommand}" />
                 </WrapPanel>
             </StackPanel>
         </Border>
@@ -125,6 +112,39 @@
           ngoài danh sách nên không bao giờ thành một phần cuộc trò chuyện gửi tới Claude. Views/DeviceCardsView.xaml
         -->
         <StackPanel Grid.Row="3">
+            <!--
+              Lời chào ở file chưa có chat (đợt cải thiện UX, nhóm E): thẻ ghim như các thẻ thiết bị, ngoài danh sách tin nhắn nên không
+              vào lời gửi Claude và không vào lịch sử. Nút Đóng ẩn thẻ ở file này.
+            -->
+            <Border x:Name="GreetingArea"
+                    Visibility="{Binding Greeting.IsVisible, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+                    Background="{DynamicResource CR.ChromeBackground}"
+                    BorderBrush="{DynamicResource CR.Border}"
+                    BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                    Padding="{DynamicResource CR.SkillsPanelPadding}">
+                <Border Background="{DynamicResource CR.PanelBackground}"
+                        BorderBrush="{DynamicResource CR.Border}"
+                        BorderThickness="{DynamicResource CR.BorderThickness}"
+                        Padding="{DynamicResource CR.SkillCardPadding}">
+                    <DockPanel DataContext="{Binding Greeting}">
+                        <Button DockPanel.Dock="Right"
+                                VerticalAlignment="Top"
+                                Style="{DynamicResource CR.TextButton}"
+                                Content="{Binding CloseText}"
+                                ToolTip="{Binding CloseToolTip}"
+                                AutomationProperties.Name="{Binding CloseText}"
+                                Command="{Binding CloseCommand}" />
+                        <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="{DynamicResource CR.BlockMargin}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </DockPanel>
+                </Border>
+            </Border>
+
             <Border x:Name="DeviceArea"
                     Visibility="{Binding Device.HasCards, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
                     Background="{DynamicResource CR.ChromeBackground}"

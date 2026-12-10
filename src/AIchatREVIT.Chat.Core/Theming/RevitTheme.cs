@@ -125,6 +125,10 @@ namespace AIchatREVIT.Chat.Theming
             (ThemeKeys.SkillEditorWidth, 640),
             (ThemeKeys.SkillEditorHeight, 600),
             (ThemeKeys.SkillEditorBodyMinHeight, 200),
+
+            // Cài đặt (đợt cải thiện UX)
+            (ThemeKeys.SettingsPopupWidth, 340),
+            (ThemeKeys.SettingsPopupMaxHeight, 480),
         };
 
         private static readonly (string Key, string Value)[] Fonts =

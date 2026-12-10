@@ -1,0 +1,189 @@
+using System;
+using System.IO;
+using System.Text;
+using AIchatREVIT.Agent;
+using AIchatREVIT.Chat.History;
+using AIchatREVIT.Json;
+
+namespace AIchatREVIT.Chat.Settings
+{
+    /// <summary>
+    /// Lựa chọn model và mức suy nghĩ của khách trong Cài đặt (đợt cải thiện UX, nhóm A). Mặc định (không model, mức
+    /// <see cref="ClaudeEffort.Default"/>) là "Theo Claude Code". Chỉ chứa tên model đã kiểm và mức suy nghĩ, không có tài khoản.
+    /// </summary>
+    public sealed class ChatPreferences
+    {
+        public static readonly ChatPreferences Default = new ChatPreferences(null, ClaudeEffort.Default);
+
+        public ChatPreferences(string? model, ClaudeEffort effort)
+        {
+            Model = ClaudeRunPreferences.IsValidModelName(model) ? model : null;
+            Effort = Enum.IsDefined(typeof(ClaudeEffort), effort) ? effort : ClaudeEffort.Default;
+        }
+
+        /// <summary>Tên model đã kiểm (<see cref="ClaudeRunPreferences.IsValidModelName"/>); null là "Theo Claude Code".</summary>
+        public string? Model { get; }
+
+        public ClaudeEffort Effort { get; }
+
+        public ClaudeRunPreferences ToRunPreferences() => ClaudeRunPreferences.FromSaved(Model, Effort);
+    }
+
+    /// <summary>Nơi nhớ lựa chọn của Cài đặt.</summary>
+    public interface IChatPreferencesStore
+    {
+        /// <summary>Đọc lựa chọn; không có hoặc hỏng thì <see cref="ChatPreferences.Default"/>. Không ném lỗi.</summary>
+        ChatPreferences Load();
+
+        /// <summary>Ghi lựa chọn; không ghi được thì ném <see cref="IOException"/> hoặc <see cref="UnauthorizedAccessException"/>.</summary>
+        void Save(ChatPreferences preferences);
+    }
+
+    /// <summary>Nhớ trong bộ nhớ (test).</summary>
+    public sealed class MemoryChatPreferencesStore : IChatPreferencesStore
+    {
+        public MemoryChatPreferencesStore(ChatPreferences? initial = null)
+        {
+            Current = initial ?? ChatPreferences.Default;
+        }
+
+        public ChatPreferences Current { get; private set; }
+
+        /// <summary>Đặt để thử lỗi ghi.</summary>
+        public bool FailOnSave { get; set; }
+
+        public ChatPreferences Load() => Current;
+
+        public void Save(ChatPreferences preferences)
+        {
+            if (FailOnSave)
+            {
+                throw new IOException("Không ghi được.");
+            }
+
+            Current = preferences;
+        }
+    }
+
+    /// <summary>
+    /// File <c>%LocalAppData%\AIchatREVIT\settings\chat-preferences.json</c>: <c>{"model":"sonnet","effort":"medium"}</c>. Chỉ hai trường
+    /// này; trường lạ bị bỏ khi đọc và không bao giờ ghi lại. Tên model lạ hay mức suy nghĩ lạ thì dùng mặc định. Ghi ra file tạm
+    /// rồi đổi tên; thư mục là lối tắt (symlink / junction) thì không đọc, không ghi (như <see cref="ChatHistorySettingsFile"/>).
+    /// </summary>
+    public sealed class ChatPreferencesFile : IChatPreferencesStore
+    {
+        public const string FileName = "chat-preferences.json";
+
+        /// <summary>File lớn hơn thế này (ký tự) là không phải file của add-in: bỏ qua.</summary>
+        public const int MaxChars = 2048;
+
+        public ChatPreferencesFile(string addinDataDirectory)
+        {
+            if (string.IsNullOrEmpty(addinDataDirectory))
+            {
+                throw new ArgumentException("Cần thư mục dữ liệu của add-in.", nameof(addinDataDirectory));
+            }
+
+            DataDirectory = addinDataDirectory;
+            Path = System.IO.Path.Combine(System.IO.Path.Combine(addinDataDirectory, ChatHistorySettingsFile.FolderName), FileName);
+        }
+
+        public string DataDirectory { get; }
+
+        public string Path { get; }
+
+        public ChatPreferences Load()
+        {
+            try
+            {
+                if (File.Exists(Path) && !ChatHistoryStore.PassesThroughLink(DataDirectory, Path)
+                    && new FileInfo(Path).Length <= MaxChars * 4L
+                    && JsonParser.TryParse(File.ReadAllText(Path, Encoding.UTF8), MaxChars, out JsonValue root)
+                    && root.Kind == JsonKind.Object)
+                {
+                    return new ChatPreferences(root["model"].AsString, ParseEffort(root["effort"].AsString));
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // Không đọc được: theo Claude Code.
+            }
+
+            return ChatPreferences.Default;
+        }
+
+        public void Save(ChatPreferences preferences)
+        {
+            if (preferences == null)
+            {
+                throw new ArgumentNullException(nameof(preferences));
+            }
+
+            string folder = System.IO.Path.GetDirectoryName(Path)!;
+            Directory.CreateDirectory(folder);
+            if (ChatHistoryStore.PassesThroughLink(DataDirectory, Path))
+            {
+                throw new IOException("Thư mục cài đặt là lối tắt (symlink / junction): không ghi.");
+            }
+
+            JsonValue json = JsonValue.NewObject();
+            if (preferences.Model != null)
+            {
+                json.Add("model", preferences.Model);
+            }
+
+            json.Add("effort", EffortName(preferences.Effort));
+
+            string temporary = Path + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp";
+            try
+            {
+                File.WriteAllText(temporary, json.ToJson(), new UTF8Encoding(false));
+                if (File.Exists(Path))
+                {
+                    File.Replace(temporary, Path, null);
+                }
+                else
+                {
+                    File.Move(temporary, Path);
+                }
+            }
+            finally
+            {
+                if (File.Exists(temporary))
+                {
+                    File.Delete(temporary);
+                }
+            }
+        }
+
+        internal static string EffortName(ClaudeEffort effort)
+        {
+            switch (effort)
+            {
+                case ClaudeEffort.Low:
+                    return "low";
+                case ClaudeEffort.Medium:
+                    return "medium";
+                case ClaudeEffort.High:
+                    return "high";
+                default:
+                    return "default";
+            }
+        }
+
+        internal static ClaudeEffort ParseEffort(string? name)
+        {
+            switch (name)
+            {
+                case "low":
+                    return ClaudeEffort.Low;
+                case "medium":
+                    return ClaudeEffort.Medium;
+                case "high":
+                    return ClaudeEffort.High;
+                default:
+                    return ClaudeEffort.Default;
+            }
+        }
+    }
+}

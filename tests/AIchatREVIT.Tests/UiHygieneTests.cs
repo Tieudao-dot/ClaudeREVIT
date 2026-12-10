@@ -74,22 +74,55 @@ namespace AIchatREVIT.Tests
         }
 
         [Fact]
-        public void AccountRow_KeepsStatusTextOnItsOwnLine()
+        public void AccountNag_KeepsItsTextOnItsOwnLine_AndTheAccountBarIsGone()
         {
-            // Bước test giai đoạn 2: chữ trạng thái tài khoản và ba nút từng nằm chung một hàng; ở bề rộng tối thiểu của khung
-            // (RevitTheme.PaneMinWidth = 240) ba nút chiếm hết chỗ, chữ còn "…" và nút cuối bị che. Nay chữ một hàng riêng, nút
-            // ở hàng dưới trong WrapPanel (xuống dòng khi hẹp).
+            // Đợt cải thiện UX: khối tài khoản ở đầu khung chat (ba nút Đăng nhập / Đăng xuất / Kiểm lại) đã chuyển vào Cài đặt. Còn
+            // lại một dòng nhắc khi chưa đăng nhập: chữ một hàng riêng, một nút ở hàng dưới trong WrapPanel (xuống dòng khi khung hẹp,
+            // bước test giai đoạn 2: bề rộng tối thiểu RevitTheme.PaneMinWidth = 240).
             XDocument doc = XDocument.Load(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "ChatPane.xaml"));
-            XElement bar = doc.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "AccountBar");
-            XElement text = bar.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "AccountTextBlock");
-            XElement buttons = bar.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "AccountButtons");
+            Assert.DoesNotContain(doc.Descendants(), e => (string?)e.Attribute(Xaml + "Name") == "AccountBar");
+            XElement bar = doc.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "AccountNag");
+            XElement text = bar.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "AccountNagTextBlock");
+            XElement buttons = bar.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "AccountNagButtons");
 
             Assert.Equal("StackPanel", text.Parent!.Name.LocalName);
             Assert.Null((string?)text.Parent.Attribute("Orientation"));
             Assert.Same(text.Parent, buttons.Parent);
             Assert.Equal("WrapPanel", buttons.Name.LocalName);
-            Assert.Equal(3, buttons.Elements().Count(e => e.Name.LocalName == "Button"));
+            Assert.Single(buttons.Elements(), e => e.Name.LocalName == "Button");
             Assert.DoesNotContain(bar.Descendants(), e => e.Name.LocalName == "DockPanel");
+        }
+
+        [Fact]
+        public void Toolbar_WrapsItsButtons_SoFourOfThemFitTheMinimumWidth()
+        {
+            XDocument doc = XDocument.Load(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "ChatPane.xaml"));
+            XElement toolbar = doc.Descendants().First(e => e.Name.LocalName == "Border" && (string?)e.Attribute("Padding") == "{DynamicResource CR.ToolbarPadding}");
+            XElement panel = Assert.Single(toolbar.Elements());
+            Assert.Equal("WrapPanel", panel.Name.LocalName);
+            Assert.Contains(panel.Elements(), e => e.Name.LocalName == "SettingsBar");
+            Assert.Contains(panel.Elements(), e => e.Name.LocalName == "HistoryBar");
+        }
+
+        [Fact]
+        public void SettingsPanel_IsAThemedPopup_NotAWindowsContextMenu_AndHasTheFourSections()
+        {
+            string bar = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "SettingsBar.xaml"));
+            Assert.Contains("<Popup", bar);
+            Assert.Contains("SettingsPanel", bar);
+            string xaml = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "SettingsPanel.xaml"));
+            foreach (string text in new[] { bar, xaml })
+            {
+                Assert.DoesNotContain("<ContextMenu", text);
+                Assert.DoesNotContain(".ContextMenu", text);
+                Assert.DoesNotContain("<RadioButton", text);
+                Assert.DoesNotContain("<CheckBox", text);
+            }
+
+            foreach (string header in new[] { "SettingsAccountHeader", "SettingsModelHeader", "SettingsEffortHeader", "SettingsOptionsHeader" })
+            {
+                Assert.Contains(header, xaml);
+            }
         }
 
         [Fact]

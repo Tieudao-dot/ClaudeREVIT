@@ -96,6 +96,51 @@
         </Setter>
     </Style>
 
+    <!-- Dòng chọn trong Cài đặt (model, mức suy nghĩ, công tắc): nút bật / tắt căn trái, dòng đang chọn có viền nổi và nền đậm hơn -->
+    <Style x:Key="CR.ChoiceButton" TargetType="{x:Type ToggleButton}">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CR.Border}" />
+        <Setter Property="BorderThickness" Value="{DynamicResource CR.BorderThickness}" />
+        <Setter Property="Foreground" Value="{DynamicResource CR.Text}" />
+        <Setter Property="Padding" Value="{DynamicResource CR.SkillCardPadding}" />
+        <Setter Property="Margin" Value="{DynamicResource CR.BlockMargin}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ToggleButton}">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter Margin="{TemplateBinding Padding}"
+                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="Center"
+                                          RecognizesAccessKey="True" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CR.ButtonHoverBackground}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CR.ButtonPressedBackground}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource CR.FocusBorder}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource CR.FocusBorder}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Foreground" Value="{DynamicResource CR.TextDisabled}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- Nút chữ nhỏ không viền (vd "Chép" trên mỗi tin nhắn) -->
     <Style x:Key="CR.TextButton" TargetType="{x:Type Button}">
         <Setter Property="OverridesDefaultStyle" Value="True" />

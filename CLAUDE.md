@@ -55,6 +55,7 @@ tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch b�
 tests/AIchatREVIT.UiSnapshot/ vẽ ảnh PNG giao diện khung chat ngoài Revit (bước ảnh giao diện, chỉ CI chạy)
 src/AIchatREVIT.Chat.Core/History/ lịch sử trò chuyện theo từng file dự án (đợt nâng cấp N7, gộp G3)
 src/AIchatREVIT.Chat.Core/Tables/  đọc bảng CSV / .xlsx tự viết cho tin nhắn, gợi ý câu lệnh (đợt nâng cấp N8, gộp G3)
+src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của bảng Cài đặt, file `settings\chat-preferences.json` (đợt cải thiện UX, bước 2)
 ```
 
 ## Điểm chủ dự án đã chốt
@@ -954,6 +955,22 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `family` của `find_elements` và `list_elements` không gồm tấm kính và đố của tường kính (`RevitCompat.IsCurtainWallPart`). Cấy
   lỗi bước MT: chạy trong thư mục tạm riêng, phục hồi mã sau mỗi lỗi.
 - `build.ps1` chép checklist `docs/checklist-m0.md` … `-m5.md` thành `out/HUONG-DAN-THU-M<k>.md`, cạnh `-NC0` … `-NC10`.
+- Đợt cải thiện UX, bước 2 (10/12/2026, nhóm A giao diện và nhóm E, chi tiết `docs/ban-giao/ux-giao-dien.md`): bảng **Cài đặt**
+  thay hàng tài khoản ở đầu khung chat. Giao diện: nút ở `Views/SettingsBar.xaml` (Popup), nội dung ở `Views/SettingsPanel.xaml`
+  (tách riêng để `tests/AIchatREVIT.UiSnapshot` vẽ được); view model `Chat.Core/ViewModels/SettingsViewModel.cs` (bốn phần Tài khoản,
+  Model, Mức suy nghĩ, Tuỳ chọn; không dính WPF), phần hiện ra cho khách của tài khoản ở `ChatViewModel.CaiDat.cs` (dòng nhắc đăng
+  nhập `ShowAccountNag`, giai đoạn đăng nhập ẩn `AccountPhase`, `CopyableCommand` cho nút "Chép lệnh cài", lỗi `PlanNotUsable` /
+  `ModelUnavailable` từ lượt chat mở đúng phần Cài đặt); chữ ở `ChatTexts.CaiDat.cs`, kiểu `CR.ChoiceButton` và hai khoá
+  `CR.SettingsPopup*` ở file theme. Model và mức suy nghĩ lưu ở `Chat.Core/Settings/ChatPreferences.cs` (file
+  `%LocalAppData%\AIchatREVIT\settings\chat-preferences.json`, chỉ hai trường, không qua lối tắt, ghi qua file tạm), đặt vào
+  `ClaudeCodeOptions.RunPreferences` ở `ChatPaneHost` cho lượt sau. Công tắc "Lưu lịch sử trò chuyện" là cùng công tắc với menu Lịch
+  sử (menu giữ nguyên làm lối tắt). Chưa chặn Gửi theo gói đọc được (chỉ nhắc; Claude Code từ chối mới mở Cài đặt). Lời chào
+  (`ViewModels/GreetingViewModel.cs`, chữ ở `ChatTexts.ChaoHoi.cs`) là thẻ ngoài danh sách tin, hiện ở file chưa có chat, nguồn là
+  `DeviceStatus.Contact` / `Version` đã làm sạch; chữ lời chào không có "Claude" hay "Revit" ngoài tên sản phẩm
+  (`GreetingAndExpiryTests`); chữ từ máy chủ chỉ để hiện, không vào `ChatTurnRequest`. Hết thời hạn dùng: thẻ khoá của
+  `DeviceCardsViewModel` dùng `ChatTexts.ExpiredBlocked(contact)` (bỏ câu liên hệ khi chưa có liên hệ, không tự đặt số); hành vi
+  chặn lượt (`DeviceGuardedChatBackend`, Đ10) và Đăng xuất (Đ16) không đổi. Test: `tests/AIchatREVIT.Tests/Chat/SettingsTests.cs`,
+  `GreetingAndExpiryTests.cs`; checklist thử tay `docs/checklist-cai-dat.md` (`build.ps1` chép thành `out/HUONG-DAN-THU-CAI-DAT.md`).
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

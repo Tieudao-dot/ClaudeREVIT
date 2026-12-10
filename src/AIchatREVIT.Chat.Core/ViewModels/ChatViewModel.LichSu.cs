@@ -33,9 +33,12 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             _history = history;
+            history.PropertyChanged += OnHistoryPropertyChanged; // đợt cải thiện UX: đổi file thì tính lại lời chào
+            _settingsPanel.HistoryAttached(history);
             history.Attach(new HistorySurface(this));
             OnPropertyChanged(nameof(History));
             OnPropertyChanged(nameof(HasHistory));
+            RefreshGreetingContext();
         }
 
         /// <summary>Phần khung chat mà lịch sử dùng: tin nhắn, trạng thái chạy, thay cuộc trò chuyện đang hiện.</summary>

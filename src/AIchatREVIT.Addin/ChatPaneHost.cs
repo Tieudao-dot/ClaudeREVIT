@@ -7,6 +7,7 @@ using Autodesk.Revit.UI;
 using AIchatREVIT.Agent;
 using AIchatREVIT.Chat;
 using AIchatREVIT.Chat.Safety;
+using AIchatREVIT.Chat.Settings;
 using AIchatREVIT.Chat.Theming;
 using AIchatREVIT.Chat.ViewModels;
 using AIchatREVIT.Chat.Views;
@@ -135,6 +136,27 @@ namespace AIchatREVIT.Addin
 
                 // Thẻ quản lý thiết bị (kích hoạt, thời hạn, thông báo) ghim ở đầu khung chat.
                 viewModel.AttachDevice(DeviceHost.CreateCards(uiDispatcher));
+                viewModel.AttachGreeting(new GreetingViewModel(DeviceHost.Service, uiDispatcher)); // lời chào ở file chưa có chat (đợt cải thiện UX)
+
+                // Cài đặt: model và mức suy nghĩ khách chọn đặt vào lượt chạy sau; lưu ở %LocalAppData%\AIchatREVIT\settings\.
+                IChatPreferencesStore preferences;
+                try
+                {
+                    preferences = new ChatPreferencesFile(SafetyServices.DataDirectory);
+                }
+                catch (Exception)
+                {
+                    preferences = new MemoryChatPreferencesStore(); // Không có thư mục dữ liệu: lựa chọn chỉ giữ tới khi đóng Revit.
+                }
+
+                ClaudeCodeOptions? claudeOptions = claude.Options;
+                viewModel.AttachSettings(preferences, run =>
+                {
+                    if (claudeOptions != null)
+                    {
+                        claudeOptions.RunPreferences = run;
+                    }
+                });
                 viewModel.AttachPreview(SafetyServices.Preview); // đợt N10: nút Xem trước, thẻ Sẽ làm
                 PromptHost.Attach(viewModel); // đợt N8: gợi ý câu lệnh, Làm lại câu trước, Đính kèm bảng
 

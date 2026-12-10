@@ -24,6 +24,7 @@ namespace AIchatREVIT.Chat.Views
             InitializeComponent();
             _theme = ThemeResources.Attach(this, themeState);
             DataContext = viewModel;
+            viewModel.ClipboardWriter = text => Clipboard.SetText(text); // "Chép lệnh cài" trong Cài đặt
             Loaded += OnLoaded;
             if (viewModel.Skills != null)
             {
@@ -48,6 +49,7 @@ namespace AIchatREVIT.Chat.Views
             }
 
             SkillSuggestionPopup.IsOpen = false;
+            ViewModel.ClipboardWriter = null;
             _theme.Dispose();
             ViewModel.Dispose();
         }

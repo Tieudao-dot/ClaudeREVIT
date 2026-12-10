@@ -86,5 +86,9 @@ namespace AIchatREVIT.Chat.Theming
         public const string SkillEditorWidth = "CR.SkillEditorWidth";
         public const string SkillEditorHeight = "CR.SkillEditorHeight";
         public const string SkillEditorBodyMinHeight = "CR.SkillEditorBodyMinHeight";
+
+        // Cài đặt (đợt cải thiện UX): bảng mở ra từ nút Cài đặt
+        public const string SettingsPopupWidth = "CR.SettingsPopupWidth";
+        public const string SettingsPopupMaxHeight = "CR.SettingsPopupMaxHeight";
     }
 }

@@ -6,14 +6,18 @@ using System.Linq;
 using System.Net;
 using System.Text;
 using System.Threading;
+using System.Windows;
+using System.Windows.Controls;
 using AIchatREVIT.Agent;
 using AIchatREVIT.Chat;
 using AIchatREVIT.Chat.History;
 using AIchatREVIT.Chat.Mvvm;
 using AIchatREVIT.Chat.Safety;
+using AIchatREVIT.Chat.Settings;
 using AIchatREVIT.Chat.Theming;
 using AIchatREVIT.Chat.ViewModels;
 using AIchatREVIT.Chat.Views;
+using AIchatREVIT.Device;
 using AIchatREVIT.Skills;
 using AIchatREVIT.Tools.Core;
 
@@ -206,7 +210,7 @@ namespace AIchatREVIT.UiSnapshot
                 }
             });
 
-            yield return new Scene("03-chua-dang-nhap", "Khung chat trống, Claude Code chưa đăng nhập: dòng tài khoản và nút Đăng nhập / Đăng xuất", (theme, scale, file) =>
+            yield return new Scene("03-chua-dang-nhap", "Khung chat trống, Claude Code chưa đăng nhập: dòng nhắc kèm nút Đăng nhập (mở Cài đặt, phần Tài khoản)", (theme, scale, file) =>
             {
                 using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: false, withSkills: false))
                 {
@@ -355,6 +359,59 @@ namespace AIchatREVIT.UiSnapshot
                     });
                 }
             });
+
+            // Đợt cải thiện UX (bước 2): bảng Cài đặt (Popup là cửa sổ riêng nên vẽ nội dung SettingsPanel trong một cửa sổ), lời chào ở
+            // file chưa có chat, dòng nhắc khi gói Free. Thẻ hết thời hạn dùng chung DeviceCardsView với các thẻ thiết bị nên chỉ có
+            // unit test (GreetingAndExpiryTests), chưa có ảnh.
+            yield return new Scene("13-cai-dat", "Bảng Cài đặt: Tài khoản (gói Pro), Model đang chọn Sonnet, Mức suy nghĩ Vừa, Tuỳ chọn lưu lịch sử", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false, withRound3: true, plan: AccountPlan.Pro))
+                {
+                    chat.ViewModel.EnsureAccountChecked();
+                    chat.WaitAccount();
+                    chat.ViewModel.AttachSettings(new MemoryChatPreferencesStore(new ChatPreferences("sonnet", ClaudeEffort.Medium)), p => { });
+                    var panel = new SettingsPanel { DataContext = chat.ViewModel.Settings };
+                    var window = new Window
+                    {
+                        Content = panel,
+                        SizeToContent = SizeToContent.WidthAndHeight,
+                        WindowStyle = WindowStyle.None,
+                        ResizeMode = ResizeMode.NoResize,
+                    };
+                    window.SetResourceReference(Control.ForegroundProperty, "CR.Text");
+                    window.SetResourceReference(Control.BackgroundProperty, "CR.PanelBackground");
+                    window.SetResourceReference(Control.FontFamilyProperty, "CR.UiFont");
+                    window.SetResourceReference(Control.FontSizeProperty, "CR.BodyFontSize");
+                    using (ThemeResources.Attach(window, new ThemeState(theme)))
+                    {
+                        return Renderer.RenderWindow(window, scale, file);
+                    }
+                }
+            });
+
+            yield return new Scene("14-loi-chao", "Khung chat ở file chưa có chat: thẻ lời chào (liên hệ, bản đang cài, có bản mới) kèm nút Đóng", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false, withGreeting: true, plan: AccountPlan.Pro))
+                {
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        Require(chat.ViewModel.Greeting!.IsVisible, "greeting not shown");
+                    });
+                }
+            });
+
+            yield return new Scene("15-goi-free", "Đã đăng nhập nhưng gói Free: dòng nhắc cần gói Pro, Max hoặc Ultra kèm nút Mở Cài đặt", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false, plan: AccountPlan.Free))
+                {
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        Require(chat.ViewModel.ShowAccountNag, "plan nag not shown");
+                    });
+                }
+            });
         }
 
         /// <summary>Phía khung chat của cổng xem trước (đợt N10), trả sẵn các dòng "Sẽ làm".</summary>
@@ -416,12 +473,20 @@ namespace AIchatREVIT.UiSnapshot
 
             public CapturingSkillDialogs Dialogs { get; }
 
-            public static ChatSetup Create(ThemeKind theme, bool loggedIn, bool withSkills, bool withRound3 = false)
+            public static ChatSetup Create(ThemeKind theme, bool loggedIn, bool withSkills, bool withRound3 = false, bool withGreeting = false, AccountPlan plan = AccountPlan.Unknown)
             {
                 var backend = new ScriptedBackend();
                 var prompts = new CapturingPrompts();
                 var dialogs = new CapturingSkillDialogs();
-                var viewModel = new ChatViewModel(backend, new WpfUiDispatcher(System.Windows.Threading.Dispatcher.CurrentDispatcher), new SampleAccount(loggedIn), prompts);
+                var viewModel = new ChatViewModel(backend, new WpfUiDispatcher(System.Windows.Threading.Dispatcher.CurrentDispatcher), new SampleAccount(loggedIn, plan), prompts);
+                if (withGreeting)
+                {
+                    // Dữ liệu mẫu (tên và số giả): như thẻ chào thật nhưng không cần máy chủ quản lý thiết bị.
+                    viewModel.AttachGreeting(new GreetingViewModel(
+                        () => new GreetingViewModel.GreetingSource(DeviceContactInfo.Create("Nguyễn Văn A", "0900000000"), "0.1.0", "0.2.0"),
+                        new WpfUiDispatcher(System.Windows.Threading.Dispatcher.CurrentDispatcher)));
+                }
+
                 SkillSandbox? sandbox = null;
                 if (withSkills)
                 {
