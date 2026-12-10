@@ -87,6 +87,21 @@ namespace AIchatREVIT.Tools.Core
 
         public IReadOnlyList<ToolSpec> Tools => _tools;
 
+        /// <summary>
+        /// Bước MG (đợt nâng cấp 2, M2 Quyết định tự chọn 10): lệnh xuất ghi vào nhật ký số file đã ghi và thư mục rút gọn
+        /// (<c>Documents\AIchatREVIT\Xuat\…</c>, không phải đường dẫn đầy đủ). Không ghi tên file hay nội dung file.
+        /// </summary>
+        internal static string? ExportLogNote(WriteIntent? intent, JsonValue result)
+        {
+            if (intent == null || !intent.IsExport)
+            {
+                return null;
+            }
+
+            int files = result["files"].HasValue ? result["files"].Items.Count() : 0;
+            return "xuất " + files.ToString(System.Globalization.CultureInfo.InvariantCulture) + " file vào " + (intent.ExportFolder ?? "-");
+        }
+
         public IReadOnlyList<McpToolDefinition> ListTools() => _definitions;
 
         public async Task<McpToolResult> CallToolAsync(string name, JsonValue arguments, CancellationToken cancellation)
@@ -138,7 +153,7 @@ namespace AIchatREVIT.Tools.Core
                 McpToolResult success = image == null
                     ? McpToolResult.Success(text)
                     : McpToolResult.Success(text, new McpToolImage(image.Data, image.MimeType));
-                call.Complete(CommandOutcome.Success, image?.LogText);
+                call.Complete(CommandOutcome.Success, image?.LogText ?? ExportLogNote(finished?.LastIntent, result));
                 return success;
             }
             catch (SafetyRefusalException ex)

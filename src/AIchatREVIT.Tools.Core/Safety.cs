@@ -133,9 +133,8 @@ namespace AIchatREVIT.Tools.Core
                 OneLine(folder).Trim());
         }
 
-        /// <summary>Thay mọi ký tự điều khiển (xuống dòng, tab…) bằng một khoảng trắng.</summary>
-        private static string OneLine(string? text) =>
-            new string((text ?? string.Empty).Select(c => char.IsControl(c) || c == '\u2028' || c == '\u2029' ? ' ' : c).ToArray());
+        /// <summary>Một dòng: dùng chung <see cref="OneLineText.Flatten"/> (ký tự điều khiển, xuống dòng Unicode, ký tự định dạng vô hình; bước MG gom về một hàm).</summary>
+        private static string OneLine(string? text) => OneLineText.Flatten(text);
 
         /// <summary>Tiền tố bắt buộc của tên lệnh xuất.</summary>
         public const string ExportToolPrefix = "export_";

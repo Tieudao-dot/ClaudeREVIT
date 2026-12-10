@@ -30,11 +30,10 @@ namespace AIchatREVIT.Tools.Core
         /// chữ U+202E, khoảng trắng không rộng U+200B…) bằng một khoảng trắng. Cùng luật với <see cref="OneLineText.IsHidden"/> của
         /// hộp hỏi (bước test M1).
         /// </summary>
-        public static string OneLine(string? text) =>
-            new string((text ?? string.Empty).Select(c => IsLineBreaking(c) ? ' ' : c).ToArray());
+        public static string OneLine(string? text) => OneLineText.Flatten(text);
 
         /// <summary>Chữ có ký tự điều khiển, ký tự xuống dòng Unicode hay ký tự định dạng vô hình.</summary>
-        public static bool HasControl(string? text) => text != null && text.Any(IsLineBreaking);
+        public static bool HasControl(string? text) => text != null && text.Any(OneLineText.IsHidden);
 
         public static string Count(int count) => count.ToString(CultureInfo.InvariantCulture);
 
@@ -65,7 +64,5 @@ namespace AIchatREVIT.Tools.Core
             string line = OneLine(text);
             return "\"" + (line.Length <= ToolLimits.MaxValueCharsInQuestion ? line : line.Substring(0, ToolLimits.MaxValueCharsInQuestion) + "…") + "\"";
         }
-
-        private static bool IsLineBreaking(char c) => OneLineText.IsHidden(c);
     }
 }

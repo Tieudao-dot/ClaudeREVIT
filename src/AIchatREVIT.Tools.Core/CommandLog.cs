@@ -367,21 +367,8 @@ namespace AIchatREVIT.Tools.Core
 
         private static string OneLine(string text, int max, int? originalLength = null)
         {
-            var builder = new StringBuilder(text.Length);
-            foreach (char c in text)
-            {
-                // Ký tự điều khiển, ký tự xuống dòng Unicode (U+2028, U+2029) và ký tự định dạng vô hình (đảo chiều chữ U+202E…)
-                // thành dấu cách: tham số hay câu lỗi không chèn được dòng giả, không đảo được chữ trong nhật ký (bước test giai
-                // đoạn 4).
-                UnicodeCategory category = CharUnicodeInfo.GetUnicodeCategory(c);
-                bool hidden = char.IsControl(c)
-                    || category == UnicodeCategory.LineSeparator
-                    || category == UnicodeCategory.ParagraphSeparator
-                    || category == UnicodeCategory.Format;
-                builder.Append(hidden ? ' ' : c);
-            }
-
-            string flat = builder.ToString().Replace(" | ", " / ");
+            // Ký tự điều khiển, xuống dòng Unicode và ký tự định dạng vô hình thành dấu cách (hàm chung OneLineText, bước MG).
+            string flat = OneLineText.Flatten(text).Replace(" | ", " / ");
             int shownLength = originalLength ?? flat.Length;
             return flat.Length <= max && originalLength == null
                 ? flat

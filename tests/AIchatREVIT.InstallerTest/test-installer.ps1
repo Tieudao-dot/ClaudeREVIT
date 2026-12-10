@@ -25,7 +25,8 @@
        of stages 4 and 5 is kept too: You skills (%AppData%\AIchatREVIT\skills), Admin skills (skills-admin), the
        skill settings and backups, the first-run answer (%LocalAppData%\AIchatREVIT\settings\first-run.json) and the
        command log (logs\commands.log), the chat history (history\, settings\chat-history.json) and the view-image
-       consent (settings\view-images.json). A sample skill edited or deleted in the add-in folder is put back;
+       consent (settings\view-images.json), and the exported files of M2 (Documents\AIchatREVIT\Xuat\..., also a
+       file the customer put there by hand). A sample skill edited or deleted in the add-in folder is put back;
     5b. uninstall while "Revit" runs    -> uninstall refused, nothing removed;
     6. uninstall                        -> every installed file gone (sample skills too), user files and the data of
        stages 4 and 5 kept, no leftover file or empty folder, uninstall entry gone;
@@ -373,6 +374,8 @@ try {
     # uninstaller must skip the report (no network call from CI) and say so in its log.
     # Upgrade round 3 (merge step G3): the chat history per project file (history\<code>.json) and its on/off switch
     # (settings\chat-history.json) of N7, and the view-image consent (settings\view-images.json) of N6, are kept too.
+    $xuatRoot = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'AIchatREVIT\Xuat'
+    $xuatExisted = Test-Path -LiteralPath $xuatRoot
     $dataFiles = @(
         (Join-Path $env:APPDATA 'AIchatREVIT\skills\cach-ve-cua-toi\SKILL.md'),
         (Join-Path $env:APPDATA 'AIchatREVIT\skills-admin\skill-admin-gan\SKILL.md'),
@@ -384,7 +387,11 @@ try {
         (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\thiet-bi\bao-go.txt'),
         (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\history\0123456789abcdef0123456789abcdef.json'),
         (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\settings\chat-history.json'),
-        (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\settings\view-images.json')
+        (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\settings\view-images.json'),
+        # Upgrade round 2 (merge step MG): exported files (M2) and a customer's own file in the export folder: never removed.
+        (Join-Path $xuatRoot 'Du-an-thu\2026-12-10_080000\ban-ve.pdf'),
+        (Join-Path $xuatRoot 'Du-an-thu\2026-12-10_080000\bang-thong-ke.xlsx'),
+        (Join-Path $xuatRoot 'ghi-chu-cua-khach.txt')
     )
     $dataHashes = @{}
     foreach ($file in $dataFiles) {
@@ -440,6 +447,7 @@ try {
     Test-That ($left.Count -eq 0) "[6] every installed file removed (left: $($left -join ', '))"
     foreach ($file in $userFiles) { Test-That (Test-Path -LiteralPath $file) "[6] kept: $file" }
     foreach ($file in $dataFiles) { Test-That ((Test-Path -LiteralPath $file) -and ((Get-FileHash -LiteralPath $file).Hash -eq $dataHashes[$file])) "[6] unchanged: $file" }
+    Test-That ((Test-Path -LiteralPath (Join-Path $xuatRoot 'Du-an-thu\2026-12-10_080000')) -and (Test-Path -LiteralPath (Join-Path $xuatRoot 'ghi-chu-cua-khach.txt'))) '[6] Documents\AIchatREVIT\Xuat and the customer file in it kept'
     foreach ($version in @('2024', '2026')) {
         Test-That (-not (Test-Path -LiteralPath (Join-Path $me.Addins "$version\AIchatREVIT\skills"))) "[6] Revit ${version}: sample skills removed with the add-in"
     }
@@ -510,6 +518,7 @@ try {
 finally {
     if ($null -ne $fakeProcess) { Stop-Process -Id $fakeProcess.Id -Force -ErrorAction SilentlyContinue }
     foreach ($file in $createdClaudeFiles) { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue }
+    if ($xuatRoot -and -not $xuatExisted) { Remove-Item -LiteralPath $xuatRoot -Recurse -Force -ErrorAction SilentlyContinue }
     if ($createdFakeRevit) {
         Remove-Item -LiteralPath $fakeRevitDir -Recurse -Force -ErrorAction SilentlyContinue
         if (-not $autodeskDirExisted) { Remove-Item -LiteralPath (Join-Path $env:ProgramFiles 'Autodesk') -Recurse -Force -ErrorAction SilentlyContinue }

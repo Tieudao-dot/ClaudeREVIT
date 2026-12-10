@@ -36,8 +36,14 @@ namespace AIchatREVIT.Tests.Tools
             string body = services.Substring(guard, services.IndexOf("\n        }", guard, StringComparison.Ordinal) - guard);
             int device = body.IndexOf("backend = DeviceHost.Guard(backend);", StringComparison.Ordinal);
             int preview = body.IndexOf("backend = new PreviewChatBackend(backend, Preview);", StringComparison.Ordinal);
-            int firstRun = body.IndexOf("new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, gate.BeginTurn)", StringComparison.Ordinal);
+            // Sau bước gộp đợt 2 (MG): cùng một hàm báo lượt mới gọi gate.BeginTurn() rồi FamilyLibrarySession.Shared.NewChatMessage()
+            // (M5: số lần nạp family đếm theo lượt chat); hai lời gọi nằm trong cùng lớp chặn lần chạy đầu.
+            int firstRun = body.IndexOf("new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, () =>", StringComparison.Ordinal);
             Assert.True(device > 0 && preview > device && firstRun > preview, "Thứ tự trong SafetyServices.Guard: thiết bị → báo cổng xem trước → lần chạy đầu.");
+            int beginTurn = body.IndexOf("gate.BeginTurn();", firstRun, StringComparison.Ordinal);
+            int newMessage = body.IndexOf("FamilyLibrarySession.Shared.NewChatMessage();", firstRun, StringComparison.Ordinal);
+            Assert.True(beginTurn > firstRun && newMessage > beginTurn, "Lượt mới: gate.BeginTurn() rồi FamilyLibrarySession.Shared.NewChatMessage(), cùng trong lớp chặn lần chạy đầu.");
+            Assert.Single(Regex.Matches(body, @"gate\.BeginTurn\(").Cast<Match>());
             Assert.Single(Regex.Matches(body, @"PreviewChatBackend\(").Cast<Match>());
 
             // Khung chat gắn đúng phía khung chat đó (một lần, chỉ ở ChatPaneHost), và gửi cờ của lượt cho bên trả lời.

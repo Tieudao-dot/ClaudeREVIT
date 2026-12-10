@@ -185,6 +185,15 @@ tin mới). Lệnh ghi mới đều qua cổng an toàn, ngưỡng hỏi lại c
 trên Revit thật. Bàn giao: [`m4.md`](docs/ban-giao/m4.md), [`m5.md`](docs/ban-giao/m5.md); thử tay:
 [`docs/checklist-m4.md`](docs/checklist-m4.md), [`-m5.md`](docs/checklist-m5.md).
 
+**Hai đợt nâng cấp gộp làm một, bước MG (nhánh `rvt/m-gop-cuoi`, bàn giao
+[`docs/ban-giao/m-gop-cuoi.md`](docs/ban-giao/m-gop-cuoi.md)):** gộp đợt nâng cấp 1 (bước NT) với đợt nâng cấp 2 (bước KB) thành một
+nhánh: 48 lệnh Revit (12 đọc, 36 ghi / xuất) cùng 2 lệnh đọc skill, danh sách lệnh gửi Claude mỗi lượt dài 77 776 ký tự (trần
+80 000). Việc thêm khi gộp: ba chỗ làm sạch chữ trong hộp hỏi gom về một hàm; nhật ký lệnh ghi thêm "xuất N file vào
+Documents\AIchatREVIT\Xuat\…" cho lệnh xuất (không ghi tên file, nội dung file hay tên tài khoản Windows); thử cài thật kiểm gỡ cài
+đặt và cài đè không đụng file đã xuất; test chỗ giao nhau của hai đợt ở `tests/AIchatREVIT.Tests/Gop/Dot2Tests.cs` (đọc lại file
+Excel xuất ra bằng bộ đọc bảng, lịch sử không lưu nội dung file xuất, Xem trước chặn cả 36 lệnh ghi / xuất, skill không nới
+ngưỡng, cộng dồn qua lệnh của cả hai đợt). Chưa thử trên Revit thật.
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.

@@ -554,9 +554,9 @@ namespace AIchatREVIT.Tests.NghiemThu
 
         // ---------------- 5. Số lệnh và tổng độ dài tools/list ----------------
 
-        /// <summary>Số lệnh và tổng độ dài <c>tools/list</c> qua MCP thật cuối đợt 1 (ghi số vào nhật ký test và báo cáo NT).</summary>
+        /// <summary>Số lệnh và tổng độ dài <c>tools/list</c> qua MCP thật sau khi gộp đợt 1 và đợt 2 (bước MG; trước gộp đợt 1 có 35 lệnh: 10 đọc, 23 ghi).</summary>
         [Fact]
-        public async Task ToolsList_CuoiDot1_35Lenh_DuoiTranDoDai()
+        public async Task ToolsList_SauGopHaiDot_50Lenh_DuoiTranDoDai()
         {
             using (var box = new SkillSandbox())
             using (var h = new ToolHarness())
@@ -570,11 +570,11 @@ namespace AIchatREVIT.Tests.NghiemThu
                     JsonValue list = reply.Json["result"]["tools"];
                     List<ToolSpec> catalog = ToolCatalog.CreateAll().ToList();
                     int length = list.ToJson().Length;
-                    _output.WriteLine("NT tools/list: " + list.Items.Count() + " lệnh (" + catalog.Count + " lệnh Revit: " + catalog.Count(t => !t.Writes)
+                    _output.WriteLine("MG tools/list: " + list.Items.Count() + " lệnh (" + catalog.Count + " lệnh Revit: " + catalog.Count(t => !t.Writes)
                         + " đọc, " + catalog.Count(t => t.Writes) + " ghi; + 2 lệnh skill), " + length + " / " + ToolListSnapshotTests.MaxToolListChars + " ký tự.");
-                    Assert.Equal(35, list.Items.Count());
-                    Assert.Equal(10, catalog.Count(t => !t.Writes));
-                    Assert.Equal(23, catalog.Count(t => t.Writes));
+                    Assert.Equal(50, list.Items.Count());
+                    Assert.Equal(12, catalog.Count(t => !t.Writes));
+                    Assert.Equal(36, catalog.Count(t => t.Writes));
                     Assert.True(length < ToolListSnapshotTests.MaxToolListChars, length.ToString(CultureInfo.InvariantCulture));
                 }
             }
