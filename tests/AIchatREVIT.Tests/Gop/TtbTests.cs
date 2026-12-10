@@ -5,6 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using AIchatREVIT.Agent;
+using AIchatREVIT.Chat.Device;
 using AIchatREVIT.Tests.Tools;
 using AIchatREVIT.Tools.Core;
 using Xunit;
@@ -131,6 +135,72 @@ namespace AIchatREVIT.Tests.Gop
             var privacy = new AIchatREVIT.Chat.Diagnostics.SupportBundlePrivacy(@"C:\Users\nguyenvana", "nguyenvana", "MAY-VANA-01");
             string cleaned = AIchatREVIT.Chat.Diagnostics.SupportBundleSanitizer.Clean(text, privacy);
             Assert.DoesNotContain(secret, cleaned);
+        }
+
+        // ---------------- 1d. Thiết bị: không đọc được trạng thái thì không chạy ----------------
+
+        /// <summary>
+        /// Cấy lỗi TTB-30 (nhánh "không đọc được trạng thái máy" của <c>DeviceGuardedChatBackend</c> cho lượt chạy tiếp) không test nào bắt:
+        /// các test hiện có chỉ thử trạng thái đọc được. Quy tắc đã chốt là chặt hơn chứ không lỏng hơn: hàm hỏi trạng thái ném lỗi thì
+        /// lượt bị chặn với câu báo tiếng Việt và Claude không được gọi.
+        /// </summary>
+        [Fact]
+        public async Task DeviceGuard_WhenTheStateCannotBeRead_BlocksTheTurn_AndNeverReachesClaude()
+        {
+            var inner = new CountingBackend();
+            var guarded = new DeviceGuardedChatBackend(inner, () => throw new InvalidOperationException("state file is broken"));
+            ChatBackendException blocked = await Assert.ThrowsAsync<ChatBackendException>(
+                () => guarded.RunTurnAsync(new ChatTurnRequest("vẽ một bức tường"), new SilentSink(), CancellationToken.None));
+            Assert.Equal(0, inner.Turns);
+            Assert.StartsWith(DeviceTexts.InputLockedPrefix, blocked.Message);
+            Assert.DoesNotContain("state file is broken", blocked.Message); // chữ lỗi thô không đưa ra khách
+
+            // Đọc được và không bị khoá thì lượt đi qua (hàm chặn chạy đúng một lần mỗi lượt).
+            int asked = 0;
+            var open = new DeviceGuardedChatBackend(inner, () =>
+            {
+                asked++;
+                return null;
+            });
+            await open.RunTurnAsync(new ChatTurnRequest("xin chào"), new SilentSink(), CancellationToken.None);
+            Assert.Equal(1, inner.Turns);
+            Assert.Equal(1, asked);
+        }
+
+        private sealed class CountingBackend : IChatBackend
+        {
+            public int Turns { get; private set; }
+
+            public string ModeDescription => "test";
+
+            public Task RunTurnAsync(ChatTurnRequest request, IChatTurnSink sink, CancellationToken cancellationToken)
+            {
+                Turns++;
+                return Task.CompletedTask;
+            }
+
+            public void ResetConversation()
+            {
+            }
+        }
+
+        private sealed class SilentSink : IChatTurnSink
+        {
+            public void AppendText(string delta)
+            {
+            }
+
+            public void ReportStatus(string status)
+            {
+            }
+
+            public void ReportNotice(string text)
+            {
+            }
+
+            public void ReportCompleted(string summary)
+            {
+            }
         }
 
         // ---------------- 2. Tài liệu khớp với mã ----------------
