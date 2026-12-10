@@ -68,6 +68,34 @@ namespace AIchatREVIT.Chat.Icons
             });
         }
 
+        // Bước gộp GA (đợt nâng cấp 2): thư mục có tai, cho nút "Thư mục xuất" của M2.
+        private const string Folder32 = "M 2.5,7.5 H 12.5 L 15.5,10.5 H 29.5 V 26.5 H 2.5 Z";
+        private const string Folder16 = "M 1.5,3.5 H 6.5 L 8.5,5.5 H 14.5 V 13.5 H 1.5 Z";
+
+        /// <summary>Nút "Thư mục xuất" (đợt nâng cấp 2, M2): thư mục, có vạch trong lòng như tờ giấy đã xuất.</summary>
+        public static BitmapSource ExportFolder(int size, ThemeKind kind)
+        {
+            return Render(size, dc =>
+            {
+                Pen stroke = MakePen(kind);
+                Brush fill = MakeBrush(kind, ThemeKeys.IconFill);
+                Brush detail = MakeBrush(kind, ThemeKeys.IconDetail);
+
+                if (size >= LargeSize)
+                {
+                    dc.DrawGeometry(fill, stroke, Geometry.Parse(Folder32));
+                    dc.DrawRectangle(detail, null, new Rect(7, 15, 18, 2));
+                    dc.DrawRectangle(detail, null, new Rect(7, 19, 12, 2));
+                }
+                else
+                {
+                    dc.DrawGeometry(fill, stroke, Geometry.Parse(Folder16));
+                    dc.DrawRectangle(detail, null, new Rect(4, 8, 8, 1));
+                    dc.DrawRectangle(detail, null, new Rect(4, 10, 5, 1));
+                }
+            });
+        }
+
         private delegate void DrawAction(DrawingContext dc);
 
         private static BitmapSource Render(int size, DrawAction draw)
