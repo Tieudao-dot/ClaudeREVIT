@@ -68,4 +68,7 @@ Chép từ `m-gop-b.md`:
 
 ## Kết quả CI
 
-(ghi sau khi CI chạy xong)
+CI xanh, run `48501953473` (job "Build và test (Windows)": success), commit mã cuối `eb61f38` (trước commit này chỉ sửa bàn giao).
+Đọc từ log: `Total tests: 2730` ba lần (net48, net8.0, net10.0), Node `# pass 139`, `RESULT: all checks passed.`,
+`UI snapshot exit=0 images=48`, bốn dòng `SIGNTEST` đều đạt. Không có lượt sửa theo CI, không chạy lại, không gặp treo net48 hay lỗi đo
+thời gian đã biết.
