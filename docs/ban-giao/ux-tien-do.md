@@ -103,3 +103,11 @@ mức sử dụng…", "Đang làm N/M", tin "Đã dừng. Lệnh đang chạy t
 - Tạo .zip trên .NET Framework 4.8 (Revit 2024) và mở file gói bằng Windows Explorer: chỉ kiểm biên dịch net48; chạy thật ở CI Windows (`UxTienDoTests` chạy trên net48 ở CI).
 - Dừng giữa chừng một lệnh thật trên Revit (rollback `Transaction` thật, bước Ctrl+Z, thời gian dừng với lệnh lớn): chỉ thử trên Revit giả.
 - Dòng nhắc hạn mức với Claude Code thật (cần dùng tới ngưỡng báo của tài khoản).
+
+## CI
+
+Lần chạy CI `48529630585` trên commit `a91f4ce` (nhánh `rvt/ux-tien-do`): lượt chạy đầu **đỏ** vì một test không liên quan tới bước này,
+`KhepAExportTests.Excel_NotEnoughSpaceForTheWholeFile_FailsBeforeTheFileIsCreated` (so hai file .xlsx ghi cách nhau một khoảng ngắn; trường giờ trong file nén có độ chia
+2 giây nên đôi khi lệch một đơn vị: test chập chờn, có từ trước, không đụng tới mã đã sửa). Bấm **Re-run failed jobs**: lượt chạy thứ hai **thành công** (job "Build và
+test (Windows)", mọi bước xanh). Đọc bằng `gh api` 10/12/2026. Không phải sửa lượt nào theo CI. Nên sửa test chập chờn đó ở một bước riêng (so nội dung đã giải nén thay vì
+so byte file nén); chưa làm ở đây vì ngoài phạm vi. Ảnh giao diện CI chụp (artifact `AIchatREVIT-ui-a91f4ce`, cảnh `16`, `17`) chưa ai xem.
