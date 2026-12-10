@@ -18,6 +18,10 @@ namespace AIchatREVIT.UiSnapshot
     {
         public const string AskGrid = "Vẽ lưới trục 5 x 4, bước 6 m";
 
+        /// <summary>Bảng toạ độ cột kiểu Việt Nam (chấm phẩy, dấu phẩy thập phân) cho cảnh "xem trước bảng" (lượt 3, N8).</summary>
+        public const string ColumnTableCsv =
+            "Tên;X (mm);Y (mm)\r\nC1;0;0\r\nC2;6000;0\r\nC3;12000;0\r\nC4;0;6000\r\nC5;6000;6000\r\nC6;12000;6000,5\r\n";
+
         public const string AnswerGrid =
             "Đã vẽ xong lưới trục **5 x 4**, bước **6.000 mm** theo cả hai phương.\n\n"
             + "## Kết quả\n\n"
@@ -27,6 +31,15 @@ namespace AIchatREVIT.UiSnapshot
             + "Lệnh đã gọi (`create_grids`):\n\n"
             + "```\ncreate_grids rectangular\n  x_spacings_mm = [6000, 6000, 6000, 6000]\n  y_spacings_mm = [6000, 6000, 6000]\n```\n\n"
             + "Muốn bỏ cả lưới thì bấm *Ctrl+Z* một lần.";
+
+        /// <summary>Câu nhờ vẽ ở cảnh "Xem trước" (đợt N10).</summary>
+        public const string AskWalls = "Vẽ 4 tường bao 10 × 8 m ở Level 1 và một cửa đi";
+
+        public const string AnswerPreview =
+            "Đang bật **Xem trước** nên mô hình chưa thay đổi gì. Các bước sẽ làm:\n\n"
+            + "1. Vẽ 4 tường bao 10.000 × 8.000 mm ở Level 1, cao 3.000 mm.\n"
+            + "2. Đặt 1 cửa đi 900 × 2.100 mm vào tường phía nam (vị trí chỉ mô tả bằng lời, vì tường chưa có thật).\n\n"
+            + "Bấm **Làm thật** để vẽ đúng các bước này.";
 
         public const string AskRename = "Đổi tên trục chữ thành A1, B1, C1, D1";
 
@@ -61,6 +74,14 @@ namespace AIchatREVIT.UiSnapshot
         {
         }
 
+        /// <summary>Lượt xem trước (đợt N10): Claude chỉ liệt kê các bước, xong.</summary>
+        public static Task PreviewTurn(IChatTurnSink sink, CancellationToken token)
+        {
+            sink.AppendText(SampleText.AnswerPreview);
+            sink.ReportCompleted("xong sau 2,1 giây");
+            return Task.CompletedTask;
+        }
+
         /// <summary>Lượt vẽ lưới trục: báo đang dùng skill, đang dùng lệnh, trả lời có markdown, xong.</summary>
         public static Task GridTurn(IChatTurnSink sink, CancellationToken token)
         {
@@ -91,6 +112,19 @@ namespace AIchatREVIT.UiSnapshot
     }
 
     /// <summary>Tài khoản giả: trả đúng dòng trạng thái mà bộ đọc <c>claude auth status</c> của add-in tạo ra.</summary>
+    /// <summary>Hộp chọn file bảng giả: luôn trả file CSV mẫu (không mở hộp thoại của Windows).</summary>
+    internal sealed class SampleTablePicker : ITablePicker
+    {
+        private readonly string _path;
+
+        public SampleTablePicker(string path)
+        {
+            _path = path;
+        }
+
+        public string? PickTableFile() => _path;
+    }
+
     internal sealed class SampleAccount : IAccountService
     {
         private readonly AccountStatus _status;

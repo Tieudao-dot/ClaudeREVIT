@@ -1,6 +1,6 @@
 # Tổng quan AIchatREVIT
 
-Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1, giai đoạn 2, bước test giai đoạn 2, giai đoạn 3, bước test giai đoạn 3, giai đoạn 4, bước test giai đoạn 4, giai đoạn 5, bước test giai đoạn 5, bước gộp giai đoạn 4, 5, 6; đợt nâng cấp 1, lượt 1: N0, N1, N2, N3, bước gộp G1, bước test N1, N2, N3 và bước khép K1). Luồng chính giữ bảng tiến độ ở cuối file này.
+Cập nhật 08/12/2026 (giai đoạn 0), 09/12/2026 (giai đoạn 1, bước đổi tên dự án thành AIchatREVIT, bước test giai đoạn 1, giai đoạn 2, bước test giai đoạn 2, giai đoạn 3, bước test giai đoạn 3, giai đoạn 4, bước test giai đoạn 4, giai đoạn 5, bước test giai đoạn 5, bước gộp giai đoạn 4, 5, 6; đợt nâng cấp 1, lượt 1: N0, N1, N2, N3, bước gộp G1, bước test N1, N2, N3 và bước khép K1; lượt 2: N4, N5, N6, bước gộp G2, bước test N4, N5, N6 và bước khép K2; lượt 3: N7, N8, N9, bước gộp G3, ba bước test và bước khép K3), 10/12/2026 (N10: gộp hai làn, xem trước trước khi chạy). Luồng chính giữ bảng tiến độ ở cuối file này.
 
 ## AIchatREVIT là gì
 
@@ -15,13 +15,16 @@ tài khoản hay mật khẩu.
 Revit
  └─ AIchatREVIT.Addin        điểm vào, ribbon, đăng ký khung chat, đọc theme sáng / tối của Revit
      ├─ AIchatREVIT.Chat     khung chat WPF (dockable pane), cửa sổ, kiểu nút / ô nhập
-     │   └─ AIchatREVIT.Chat.Core   view model, markdown, file theme, chữ giao diện (không WPF, test được)
+     │   └─ AIchatREVIT.Chat.Core   view model, markdown, file theme, chữ giao diện, lịch sử trò chuyện theo file (History/),
+     │                              đọc bảng CSV / .xlsx cho tin nhắn (Tables/) (không WPF, test được)
      ├─ AIchatREVIT.Agent    chạy claude.exe -p ẩn mỗi tin nhắn, đọc luồng JSON, giữ phiên, Dừng, đăng nhập / đăng xuất
      ├─ AIchatREVIT.Json     đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp
      ├─ AIchatREVIT.Mcp      MCP server HTTP trên 127.0.0.1, cổng ngẫu nhiên, mã Bearer mỗi phiên
-     └─ AIchatREVIT.Tools    phần gọi Revit API của 28 lệnh (7 đọc, 21 ghi), chạy trên luồng chính của Revit
-         └─ AIchatREVIT.Tools.Core  lõi 28 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/ (không Revit, test được)
+     └─ AIchatREVIT.Tools    phần gọi Revit API của 33 lệnh (10 đọc, 23 ghi), chạy trên luồng chính của Revit
+         └─ AIchatREVIT.Tools.Core  lõi 33 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
+                                    cổng an toàn và cổng "Xem trước" bọc ngoài (SafetyPreview.cs, N10) (không Revit, test được)
      └─ AIchatREVIT.Skills   Skill vẽ: ba nhãn Default / You / Admin, nhập / xuất, Markdown ↔ .docx, lệnh MCP list_skills / read_skill (không Revit, test được)
+     └─ AIchatREVIT.Device   quản lý thiết bị: mã máy, phong bì có chữ ký của máy chủ Sheet, hỏi máy chủ ở luồng nền, trạng thái (không Revit, test được)
 ```
 
 ## Ba nền build, bốn đời Revit, một bộ mã
@@ -45,7 +48,10 @@ Một file `AIchatREVIT-Setup-<phiên bản>.exe` (Inno Setup 6, script ở `ins
 người dùng, không cần quyền admin, không ghi HKLM hay Program Files. Dò Revit 2024–2027 trên máy, tích sẵn đời tìm
 thấy (đời đã có AIchatREVIT luôn được cập nhật cùng), chép nguyên `out/Revit<đời>/` vào
 `%AppData%\Autodesk\Revit\Addins\<đời>\`. Kiểm Claude Code và chỉ đường cài
-bằng trình cài chính thức của Anthropic (không đóng gói, không tự tải). Gỡ cài đặt chỉ xoá file đã chép. Chưa ký số.
+bằng trình cài chính thức của Anthropic (không đóng gói, không tự tải). Gỡ cài đặt chỉ xoá file đã chép (giữ skill,
+cài đặt, nhật ký, lịch sử trò chuyện của khách). Chưa ký số; chỗ ký đã chuẩn bị (`docs/nang-cap/ky-so.md`, đợt N9): có
+chứng thư thì `build.ps1` ký DLL của dự án, file cài và trình gỡ cài đặt; chạy được bằng Windows PowerShell 5.1 và PowerShell
+7 (mật khẩu có dấu `"` thì dùng PowerShell 7).
 Chi tiết: `docs/ban-giao/gd6.md`; kết quả test giai đoạn 6: `docs/ban-giao/gd6-test.md`.
 
 ## Kiểm tra
@@ -59,6 +65,8 @@ Chi tiết: `docs/ban-giao/gd6.md`; kết quả test giai đoạn 6: `docs/ban-g
    Skill vẽ chạy qua đường thật, chỉ Revit và Claude là bản giả.
 5. Ảnh giao diện (xem trước, chưa phải Revit thật): CI vẽ khung chat ra PNG, artifact `AIchatREVIT-ui-<commit>`
    (`tests/AIchatREVIT.UiSnapshot`, bàn giao `docs/ban-giao/anh-giao-dien.md`).
+6. Máy chủ quản lý thiết bị (`server/apps-script/`): test Node `node --test "server/apps-script/test/*.test.js"` chạy mã máy chủ
+   với bản giả của dịch vụ Google.
 
 ## Tài liệu
 
@@ -66,7 +74,10 @@ Chi tiết: `docs/ban-giao/gd6.md`; kết quả test giai đoạn 6: `docs/ban-g
 - Kế hoạch triển khai: `docs/ke-hoach-trien-khai.md`
 - Bàn giao từng giai đoạn: `docs/ban-giao/gd<N>.md`
 - Checklist thử tay: `docs/checklist-gd<N>.md`; đợt nâng cấp: `docs/checklist-nc<N>.md`
-- Đợt nâng cấp: kế hoạch `docs/nang-cap/ke-hoach.md`, cách thêm lệnh `docs/nang-cap/cho-cam.md`, bàn giao `docs/ban-giao/nc<N>.md`, `nc-gop-<k>.md`
+- Quản lý thiết bị: `docs/quan-ly-thiet-bi/` (`spec.md`, `ke-hoach.md`, `giao-thuc.md`, `huong-dan-chu-du-an.md`)
+- Đợt nâng cấp: kế hoạch `docs/nang-cap/ke-hoach.md`, cách thêm lệnh `docs/nang-cap/cho-cam.md`, bàn giao
+  `docs/ban-giao/nc<N>.md`, `nc-gop-<k>.md`, `nc-khep-<k>.md`; ký số `docs/nang-cap/ky-so.md`; ghi chú MCP server của
+  Autodesk `docs/nang-cap/mcp-autodesk.md`
 
 ## Tiến độ
 
@@ -83,4 +94,10 @@ Chi tiết: `docs/ban-giao/gd6.md`; kết quả test giai đoạn 6: `docs/ban-g
 | — | Gộp giai đoạn 4, 5, 6 | Đã làm (`rvt/gop-gd4-gd5-gd6`, xem `docs/ban-giao/gop-gd4-gd5-gd6.md`): gộp ba nhánh, test chỗ giao nhau (skill không nới an toàn, màn hình lần chạy đầu chặn cả lời gửi từ skill, MCP dựng lại đủ 13 + 2 lệnh, skill mẫu trong bộ cài, cài đè / gỡ giữ dữ liệu), PDF của skill chạy nền có nút Huỷ (lỗi 16 của bước test giai đoạn 5); tìm 7 lỗi, sửa 7; CI Windows xanh tại `45d0043` (lần chạy `48266789627`: net48 1023/1023, net8.0 và net10.0 1025/1025, thử cài đạt, PDF đạt cả ba nền); chưa thử trên Revit thật |
 | 7 | Kiểm thử nghiệm thu | Đã làm (`rvt/gd7-kiem-thu`, xem `docs/ban-giao/gd7.md`): test tự động qua đường thật (Claude giả → MCP HTTP → cổng an toàn → nhật ký → Revit giả) cho 8 kịch bản, sáu tình huống lỗi, Skill vẽ; checklist thử cả bản `docs/checklist-gd7.md`; tìm 8 lỗi, sửa 7; CI Windows xanh tại `ad97f94` (lần chạy `48273538502`: 1054/1054 mỗi nền, thử cài đạt, PDF đạt cả ba nền); chưa thử trên Revit thật và với Claude Code thật. Bước test giai đoạn 7 (`rvt/gd7-test`, `docs/ban-giao/gd7-test.md`): cấy 16 lỗi vào mã sản phẩm: cả bộ test bắt 15 (lỗi còn lại không đổi hành vi), riêng test nghiệm thu bắt 12, nay 13 (thêm "lệnh chạy muộn khi Revit rảnh"); tìm và sửa 8 lỗi (xem bàn giao) |
 | — | Test tổng thể và sửa một lượt | Đã làm (`rvt/test-tong`, xem `docs/ban-giao/test-tong.md`): bảng Điều kiện xong giai đoạn 0–7; tìm 11 lỗi, sửa 11 (quá ngữ cảnh báo nhầm hết hạn mức, đổi cao độ tầng bỏ sót phần tử có đỉnh gắn tầng, file quy tắc bị giữ, chờ thừa sau khi tắt Claude Code, nút Mở bằng, gốc 4 test chập chờn…); thêm `list_elements`, `move_elements`, `copy_elements` (16 lệnh) và ngưỡng cộng dồn 50 phần tử mỗi lượt chat; đã gộp `rvt/anh-giao-dien`; CI Windows xanh tại `d5d8791` (lần chạy `48284364637`: 1112/1112 mỗi nền, thử cài đạt, PDF đạt cả ba nền, 32 ảnh giao diện); chưa thử trên Revit thật (bước 6b `checklist-gd7.md`) |
+| — | Quản lý thiết bị phần A (máy chủ Apps Script, Sheet) và E (hướng dẫn chủ dự án), mức 1 | Đã làm (`rvt/qltb-may-chu`, xem `docs/ban-giao/qltb-may-chu.md`); đã test (`rvt/qltb-may-chu-test`, xem `docs/ban-giao/qltb-may-chu-test.md`); chưa chạy trên Google thật |
+| — | Quản lý thiết bị phần B (add-in) và C (bộ cài), mức 1 | Đã làm (`rvt/qltb-muc-1`, xem `docs/ban-giao/qltb-muc-1.md`): project `AIchatREVIT.Device`, thẻ và khoá ô nhập trong khung chat, bước lần chạy đầu, trang dữ liệu và báo gỡ trong bộ cài, test máy chủ trong CI, bản Apps Script gộp một file và hướng dẫn chủ dự án mở rộng; link web app và khoá công khai chưa điền (việc của chủ dự án); chưa chạy trên Revit thật và Google thật; đã test ở bước 17 (`rvt/qltb-test`, xem `docs/ban-giao/qltb-test.md`): sửa 4 lỗi, cấy 39 lỗi đều bị test bắt |
+| — | Quản lý thiết bị phần D: skill `Admin` gán theo máy | Đã làm (`rvt/qltb-skill-admin`, xem `docs/ban-giao/qltb-skill-admin.md`): trang Skill, Gán skill và việc `goiSkill` trên máy chủ; add-in nhận danh sách có chữ ký, tải và ghi `skills-admin\`, chỉ nạp file khớp SHA-256, thẻ "Admin vừa thêm skill", khách xem rồi mới bật; chưa chạy trên Revit thật và Google thật; chờ bước test `rvt/qltb-skill-admin-test` |
 | — | Đợt nâng cấp 1, lượt 1 (N0 chỗ cắm, N1 xoay / lật / phòng / lỗ mở, N2 dầm / mái / cầu thang, N3 view / sheet / bảng thống kê) | N0 đã làm và test (`rvt/nc0-cho-cam`, `rvt/nc0-test`); N1, N2, N3 làm song song (`rvt/nc1-xoay-phong-lo-mo`, `rvt/nc2-dam-mai-cau-thang`, `rvt/nc3-view-sheet-schedule`, mỗi đợt CI xanh); gộp G1 (`rvt/nc-gop-1`, xem `docs/ban-giao/nc-gop-1.md`): 28 lệnh Revit (7 đọc, 21 ghi) + 2 lệnh skill, `tools/list` 51 916 / 80 000 ký tự; test N1, N2, N3 (`rvt/nc1-test`, `rvt/nc2-test`, `rvt/nc3-test`, mỗi bước CI xanh) và khép K1 (`rvt/nc-khep-1`, xem `docs/ban-giao/nc-khep-1.md`: dời / sao chép / xoá một cửa kiểm cả tường chủ, test chung chặn chỗ xoá mới); chưa thử trên Revit thật (`docs/checklist-nc1.md`, `-nc2.md`, `-nc3.md`) |
+| — | Đợt nâng cấp 1, lượt 2 (N4 kích thước / tag, N5 kiểm lỗi mô hình, N6 ảnh view / đường nét CAD) | N4, N5, N6 làm song song từ cuối K1 (`rvt/nc4-kich-thuoc-tag`, `rvt/nc5-kiem-loi`, `rvt/nc6-anh-cad`, mỗi đợt CI xanh); gộp G2 (`rvt/nc-gop-2`, xem `docs/ban-giao/nc-gop-2.md`): 33 lệnh Revit (10 đọc, 23 ghi) + 2 lệnh skill, `tools/list` 60 584 / 80 000 ký tự; test chỗ giao nhau ở `tests/AIchatREVIT.Tests/Gop/NcGop2Tests.cs`; test N4, N5, N6 (`rvt/nc4-test`, `rvt/nc5-test`, `rvt/nc6-test`, mỗi bước CI xanh) và khép K2 (`rvt/nc-khep-2`, xem `docs/ban-giao/nc-khep-2.md`: kết quả lệnh luôn là JSON hợp lệ khi quá trần, hộp hỏi giữ tên trên một dòng, nhận số nguyên `100.0` / `1e2`); chưa thử trên Revit thật (`docs/checklist-nc4.md`, `-nc5.md`, `-nc6.md`) |
+| — | Đợt nâng cấp 1, lượt 3, làn khung chat (N7 lịch sử trò chuyện theo từng file, N8 gợi ý câu lệnh / Làm lại câu trước / đính kèm bảng, N9 chuẩn bị ký số và ghi chú MCP Autodesk) | N7, N8, N9 làm song song từ cuối 17c (`rvt/nc7-lich-su`, `rvt/nc8-goi-y-lam-lai-bang`, `rvt/nc9-ky-so`, mỗi đợt CI xanh); gộp G3 (`rvt/nc-gop-3`, xem `docs/ban-giao/nc-gop-3.md`): test chỗ giao nhau `Gop/NcGop3Tests.cs`, lời văn lần chạy đầu bản 2 (chỉ N7 tăng), gỡ cài đặt giữ lịch sử; ba bước test (`rvt/nc7-test`, `rvt/nc8-test`, `rvt/nc9-test`) và khép K3 (`rvt/nc-khep-3`, `docs/ban-giao/nc-khep-3.md`: mã phiên `--resume` một quy tắc chung `ClaudeSessionId`, gợi ý câu lệnh nghe đóng file theo `DocumentClosed` như lịch sử); việc còn lại cho N10 ghi trong bàn giao K3; chưa thử trên Revit thật (`docs/checklist-nc7.md`, `-nc8.md`, `-nc9.md`) |
+| — | Đợt nâng cấp 1, N10: gộp hai làn (K2 + K3) và "Xem trước" trước khi chạy | Đang làm (`rvt/nc10-xem-truoc`, xem `docs/ban-giao/nc10.md`): phần gộp (chỗ chồng ở `SafetyServices.Guard`, `build.ps1`, README…; Transaction bên trong của lệnh cầu thang không mang tiền tố để câu nhắc Ctrl+Z đếm một bước; test chỗ giao nhau `Gop/NcGop4Tests.cs`; 35 lệnh MCP) CI xanh; phần xem trước: nút "Xem trước" cạnh nút Gửi (mặc định tắt), cổng `PreviewGate` bọc ngoài cổng an toàn chặn mọi lệnh ghi và ghi lại ý định, thẻ "Sẽ làm" với Làm thật / Thôi; chưa thử trên Revit thật, chưa thử Claude Code thật (`docs/checklist-nc10.md`) |

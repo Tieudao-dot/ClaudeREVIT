@@ -17,6 +17,9 @@
   Each version folder must also carry the sample drawing skills (label Default, stage 5) in AIchatREVIT/skills/: exactly
   the skill folders of src/AIchatREVIT.Addin/DefaultSkills, each SKILL.md byte-identical to its source (a stale, missing
   or edited sample skill would be installed and then replace the customer's copy on every reinstall).
+  Device management (level 1): no packed file may contain a private key or a Google Sheet link (checked as ASCII and
+  UTF-16 text, so string constants inside DLLs are seen too). The web app link and the public key in the add-in DLL are
+  there on purpose (docs/quan-ly-thiet-bi/giao-thuc.md section 4.2).
   Folders other than out/Revit<version>/ (for example out/_kiem-tra) are not packed and not checked.
   Exit code 0 = OK, 1 = problem (the reason is printed). Messages are ASCII (Windows PowerShell 5.1 reads files without BOM as ANSI).
 
@@ -32,6 +35,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
+
+# Text that must never be inside a packed file (device management: private key, Sheet link).
+$secretMarkers = @('PRIVATE KEY', 'docs.google.com/spreadsheets')
 
 # Matched against the path relative to out/Revit<version>/, with '/' as separator.
 $forbiddenPatterns = @(
@@ -142,6 +148,20 @@ foreach ($version in $RevitVersions) {
         foreach ($name in $present) {
             if (-not $sampleSkills.ContainsKey($name)) {
                 $problems.Add("Revit${version}: AIchatREVIT/skills/$name is not a sample skill in src/AIchatREVIT.Addin/DefaultSkills (stale build?)")
+            }
+        }
+    }
+
+    # Device management: private keys and Sheet links must never ship (only the owner's Apps Script holds them).
+    foreach ($file in Get-ChildItem -LiteralPath $dir -Recurse -File -Force) {
+        $bytes = [System.IO.File]::ReadAllBytes($file.FullName)
+        $texts = @([System.Text.Encoding]::ASCII.GetString($bytes), [System.Text.Encoding]::Unicode.GetString($bytes))
+        foreach ($marker in $secretMarkers) {
+            foreach ($text in $texts) {
+                if ($text.IndexOf($marker, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) {
+                    $problems.Add("Revit${version}: $($file.Name) contains '$marker' (private key or Sheet link must never be packed)")
+                    break
+                }
             }
         }
     }

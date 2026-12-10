@@ -40,13 +40,21 @@ namespace AIchatREVIT.Agent
     /// <summary>Nội dung một lượt gửi đi.</summary>
     public sealed class ChatTurnRequest
     {
-        public ChatTurnRequest(string text)
+        /// <param name="preview">
+        /// Đợt nâng cấp N10: khách đang bật "Xem trước" — lượt này mọi lệnh ghi bị chặn và chỉ được ghi lại (cổng
+        /// <c>PreviewGate</c>, do <c>PreviewChatBackend</c> báo khi lượt bắt đầu). Bên trả lời không đổi gì theo cờ này.
+        /// </param>
+        public ChatTurnRequest(string text, bool preview = false)
         {
             Text = text ?? throw new ArgumentNullException(nameof(text));
+            Preview = preview;
         }
 
         /// <summary>Đúng câu người dùng gõ (giữ nguyên xuống dòng).</summary>
         public string Text { get; }
+
+        /// <summary>Đợt nâng cấp N10: lượt xem trước (mặc định không).</summary>
+        public bool Preview { get; }
     }
 
     /// <summary>Nơi bên trả lời đẩy kết quả về khung chat.</summary>

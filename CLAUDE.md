@@ -32,9 +32,10 @@ src/AIchatREVIT.Chat.Core/  view model, markdown, file theme duy nhất, chữ g
 src/AIchatREVIT.Agent/      chạy claude.exe, đọc luồng JSON, quản lý phiên, lớp trung gian IChatBackend (netstandard2.0)
 src/AIchatREVIT.Json/       đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0, không thư viện ngoài)
 src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0, dùng chung ba nền)
-src/AIchatREVIT.Tools.Core/ lõi 16 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính (netstandard2.0, không Revit)
-src/AIchatREVIT.Tools/      phần gọi Revit API của 16 lệnh (build theo đời Revit)
+src/AIchatREVIT.Tools.Core/ lõi 33 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/ (netstandard2.0, không Revit)
+src/AIchatREVIT.Tools/      phần gọi Revit API của 33 lệnh (build theo đời Revit)
 src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
+src/AIchatREVIT.Device/     quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0, quản lý thiết bị mức 1)
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
 installer/                  bộ cài Inno Setup (AIchatREVIT.iss, chữ tiếng Việt Vietnamese.isl, trang hướng dẫn
                             HuongDan.txt, check-package.ps1 kiểm file cấm); CI thử cài thật bằng
@@ -42,11 +43,15 @@ installer/                  bộ cài Inno Setup (AIchatREVIT.iss, chữ tiếng
 tests/                      kiểm thử phần không phụ thuộc Revit (AIchatREVIT.Tests), claude.exe giả cho test
                             (AIchatREVIT.FakeClaude), chương trình thăm dò cổng
 .github/workflows/          CI trên Windows
+server/apps-script/          máy chủ quản lý thiết bị (Google Apps Script): src/ dán vào Apps Script, test/ chạy bằng Node
 docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
-src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin)
-tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6)
+src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin);
+                            cổng "Xem trước" (Tools.Core/SafetyPreview.cs, Chat.Core/Safety/PreviewChatBackend.cs, đợt N10)
+tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6; gộp G1, G2 của đợt nâng cấp)
 tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch bản, tình huống lỗi, Skill vẽ qua đường thật
 tests/AIchatREVIT.UiSnapshot/ vẽ ảnh PNG giao diện khung chat ngoài Revit (bước ảnh giao diện, chỉ CI chạy)
+src/AIchatREVIT.Chat.Core/History/ lịch sử trò chuyện theo từng file dự án (đợt nâng cấp N7, gộp G3)
+src/AIchatREVIT.Chat.Core/Tables/  đọc bảng CSV / .xlsx tự viết cho tin nhắn, gợi ý câu lệnh (đợt nâng cấp N8, gộp G3)
 ```
 
 ## Điểm chủ dự án đã chốt
@@ -822,6 +827,51 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   khác gọi `BeginTurn`. Lệnh ghi mới vẫn phải có mẫu trong `WriteToolSamples`; `StaticRulesTests` đếm số lời gọi
   `context.Write(`. Kịch bản nghiệm thu của ba việc thêm ở `tests/AIchatREVIT.Tests/NghiemThu/BaViecThemTests.cs`. Chờ
   sau khi tắt Claude Code gom ở `ClaudeCodeLimits.AfterKillWait`; test đo thời gian chỉ đo lại khi vượt hạn mà chưa quá xa.
+- Quản lý thiết bị mức 1, phần B, C (09/12/2026, chi tiết `docs/ban-giao/qltb-muc-1.md`): mã ở `src/AIchatREVIT.Device/`
+  (con số khách gặp ở `DeviceLimits.cs`; link web app và khoá công khai chỉ ở `DeviceServerSettings.cs`, để trống trong
+  repo = "chưa nối", đổi thì build lại); chữ và thẻ khung chat ở `src/AIchatREVIT.Chat.Core/Device/`, nối add-in ở
+  `src/AIchatREVIT.Addin/DeviceHost.cs`. Chặn lượt bằng `DeviceGuardedChatBackend` bọc bên trong `SafetyServices.Guard` (không
+  gọi `BeginTurn`); chữ từ máy chủ không vào `ChatTurnRequest`. Test ở `tests/AIchatREVIT.Tests/Device/` dùng khoá RSA thử sinh
+  lúc chạy và máy chủ giả; `DeviceOwnerSetupTests` chạy lệnh tạo khoá của hướng dẫn chủ dự án (Linux / Mac có openssl).
+  Test máy chủ Node chạy trong CI (`node --test "server/apps-script/test/*.test.js"`); sửa `server/apps-script/src/` thì chạy
+  `node server/apps-script/test/tao-mot-file.js` để sinh lại bản gộp `server/apps-script/mot-file/MayChu.js`.
+- Bước test quản lý thiết bị (09/12/2026, chi tiết `docs/ban-giao/qltb-test.md`): add-in chỉ tự hỏi máy chủ (lịch hỏi, hỏi
+  lại khi bấm Gửi) sau khi khách đồng ý bước "Dữ liệu add-in gửi cho chủ plugin" (`DeviceServiceOptions.MaySendAutomatically`
+  ← `SafetyServices.DeviceDataStepAccepted`); nút khách bấm vẫn gửi. `HttpDeviceTransport` đọc thân trả lời từng khúc, dừng
+  khi quá giới hạn hay hết giờ (đóng luồng khi hết giờ); test đường mạng dùng `HttpMessageHandler` giả (hàm dựng `internal`),
+  không gọi mạng. Cổng ngưỡng (`SafetyPolicyGate.Review`) xét và cộng trong một khoá. Thử phá ở
+  `tests/AIchatREVIT.Tests/Device/DeviceAttackTests.cs`, `Tools/TurnTotalRaceTests.cs`, `Tools/Buoc15RaSoatTests.cs`.
+- Quản lý thiết bị phần D, skill `Admin` (09/12/2026, chi tiết `docs/ban-giao/qltb-skill-admin.md`): giao thức ở
+  `docs/quan-ly-thiet-bi/giao-thuc.md` mục 2.4 (`goiSkill`) và 5.5 (`may.skill`). Máy chủ: `server/apps-script/src/Skill.js`,
+  giới hạn ở `CAU_HINH.skill`. Add-in: `src/AIchatREVIT.Device/AdminSkills.cs` (đọc danh sách, đồng bộ sau mỗi lần hỏi trạng
+  thái; giới hạn ở `DeviceLimits`, trả lời `goiSkill` đọc tới `MaxSkillResponseChars`, việc khác giữ 64 KB); chỉ
+  `AdminSkillFolder` (`src/AIchatREVIT.Skills/AdminSkillSource.cs`) ghi `skills-admin\`, qua hai hàm `internal` của
+  `SkillFileStore` (`SkillStaticRulesTests` vẫn đòi mọi lệnh ghi đĩa của Skill vẽ nằm trong `SkillFileStore.cs`);
+  `VerifiedAdminSkillFolder` so SHA-256 các byte trên đĩa; nối hai bên ở `src/AIchatREVIT.Chat.Core/Device/AdminSkillBridge.cs`,
+  `DeviceHost.AdminSkills`, `SkillHost`. Test ở `tests/AIchatREVIT.Tests/Device/AdminSkillTests.cs` và
+  `server/apps-script/test/skill.test.js`; `AdminSkillTests.Limits_MatchTheServerConfigAndTheSkillLibrary` báo lỗi nếu số giới
+  hạn ở máy chủ và add-in lệch nhau. Bước test phần D (`docs/ban-giao/qltb-skill-admin-test.md`): kho Skill vẽ nối với quản lý
+  thiết bị chỉ qua `AdminSkillBridge.Attach` (quên "đã xem / bật" của skill `Admin` không còn trong danh sách có chữ ký, kể cả
+  skill xoá lúc kho chưa mở); luật tên và mã băm dùng `\z`, không dùng `$`; thử phá ở `Device/AdminSkillAttackTests.cs`; test lối
+  tắt của `skills-admin\` chạy cả ba nền (Windows bắt buộc junction `mklink /J`).
+- Đợt nâng cấp 1, lượt 3 (N7, N8, N9, gộp G3 09/12/2026, chi tiết `docs/ban-giao/nc7.md`, `nc8.md`, `nc9.md`, `nc-gop-3.md`):
+  lịch sử trò chuyện ở `src/AIchatREVIT.Chat.Core/History/` (con số ở `HistoryLimits.cs`, chữ ở `ChatTexts.LichSu.cs`), nối
+  vào add-in ở `src/AIchatREVIT.Addin/HistoryHost.cs`, danh tính file ở `RevitUiCompat.cs`; file `history\<mã băm>.json`
+  không chứa đường dẫn / tên file dự án, không đọc / ghi qua junction; nối lại phiên Claude chỉ khi
+  `ClaudeCodeBackend.ResumeCode` khớp. N8: con số ở `Chat.Core/Tables/PromptLimits.cs`, chữ ở `ChatTexts.GoiY.cs`; bộ đọc
+  `.xlsx` không thêm thư viện, cấm DTD (`PromptToolsStaticTests`); Revit chỉ đọc qua `Addin/PromptHost.cs`. Ký số (N9, hướng
+  dẫn chủ dự án `docs/nang-cap/ky-so.md`): tuỳ chọn, chỉ khi có `AICHAT_SIGN_PFX` (+ `AICHAT_SIGN_PFX_PASSWORD`) hoặc
+  `AICHAT_SIGN_CERT_SHA1`; chỉ `installer/sign.ps1` gọi signtool và đọc mật khẩu; không có thì in `NOT SIGNED (chua ky)`;
+  `build.ps1 -PackageOnly` ký và đóng gói lại `out/` sẵn có; CI chỉ được đọc hai secret `AICHAT_SIGN_PFX_BASE64` /
+  `AICHAT_SIGN_PFX_PASSWORD`, bước cuối thử ký bằng chứng thư tự ký sinh lúc chạy. Chỗ giao nhau ở
+  `tests/AIchatREVIT.Tests/Gop/NcGop3Tests.cs`. Phần lịch sử ghi đĩa và thêm tin qua `IUiDispatcher.Post` sau sự kiện
+  `CollectionChanged`: test nào để lịch sử báo lỗi ghi thì dùng `QueuedUiDispatcher` (như WPF), không dùng
+  `InlineUiDispatcher` (danh sách tin có hai nơi nghe, sửa ngay trong sự kiện thì `ObservableCollection` ném lỗi).
+- Khép lượt 3 (K3, 09/12/2026, chi tiết `docs/ban-giao/nc-khep-3.md`): mã phiên Claude cho `--resume` chỉ kiểm ở
+  `src/AIchatREVIT.Agent/ClaudeCode/ClaudeSessionId.cs` (`RestoreConversation`, `ClaudeCommandLine.ForTurn`,
+  `ChatHistoryRecord.IsSessionId` cùng gọi; `ClaudeSessionIdTests` báo lỗi nếu có luật thứ hai). Sự kiện đóng file của Revit
+  chỉ `HistoryHost` và `PromptHost` nghe, khớp `DocumentClosing` / `DocumentClosed` bằng `DocumentId` qua
+  `Chat.Core/History/DocumentCloseTracker.cs`, chỉ coi là đóng khi `Status` là `Succeeded` (`DocumentCloseTrackerTests`).
 - Chỗ cắm cho đợt nâng cấp (N0, 09/12/2026, chi tiết `docs/nang-cap/cho-cam.md` và `docs/ban-giao/nc0.md`): lệnh đăng ký
   theo nhóm (`IToolGroup`) ở `src/AIchatREVIT.Tools.Core/ToolGroups.cs`, mỗi đợt thêm dòng dưới chỗ giữ `// nc<N>:` của
   mình; nhóm 16 lệnh cũ ở `Groups/CoreTools.cs`; `ToolNames.All`, `DisplayNames` tính từ nhóm. `ToolLimits`, `ToolDefaults`,
@@ -845,6 +895,30 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   cũng làm vậy. `SafetyBypassTests.EveryDeleteInTheRevitLayer_IsAKnownOne_IncludingWriterPartialFiles` quét mọi chữ `Delete`
   ở `src/AIchatREVIT.Tools` (kể cả `RevitWriter.Nc<N>.cs`) và `Addin`, mọi lời gọi `Delete(` ở `Tools.Core`, so với danh sách
   đã biết: thêm chỗ xoá mới thì phải xét rồi thêm vào danh sách kèm lý do.
+- Đợt nâng cấp 1, lượt 2 (N4, N5, N6, gộp G2 09/12/2026, chi tiết `docs/ban-giao/nc4.md`, `nc5.md`, `nc6.md`,
+  `nc-gop-2.md`): 33 lệnh Revit (10 đọc, 23 ghi) + 2 lệnh skill. N4 `create_dimensions`, `tag_elements`; N5 `check_model`
+  (chỉ đọc); N6 `get_view_image`, `read_cad_lines` (chỉ đọc). Con số ở `ToolLimits.Nc4.cs`, `Nc5.cs`, `Nc6.cs`. Ảnh view:
+  luật `ViewImagePolicy` và hộp hỏi `IImageConsent` (`Tools.Core/IImageConsent.cs`, hộp Revit
+  `Addin/RevitImageConsent.cs`), kết quả MCP có khối ảnh (`McpToolResult.Image`), nhật ký không ghi dữ liệu ảnh
+  (`CommandLogFile.WithoutImageData`); ba chỗ xoá file tạm / công tắc của N6 nằm trong danh sách của `SafetyBypassTests`.
+  `tests/AIchatREVIT.Tests/Gop/NcGop2Tests.cs` kiểm chỗ giao nhau của lượt 2 và `tools/list` qua MCP thật (sau G2 60 584 /
+  80 000). `build.ps1` chép thêm `checklist-nc4.md` … `-nc6.md`.
+- Khép lượt 2 (K2, 10/12/2026, chi tiết `docs/ban-giao/nc-khep-2.md`): kết quả lệnh gửi Claude luôn là JSON hợp lệ dưới
+  `ToolLimits.MaxResultChars`: lệnh đọc quá trần báo lỗi để gọi lại trang nhỏ hơn, lệnh ghi quá trần thu gọn bằng
+  `ResultFit` (cắt danh sách dài nhất, khoá `result_cut` ghi đã hiện / tổng); cảnh báo Revit có trần ở `DrawTools.Result`. Lệnh
+  mới vẫn nên tự cắt danh sách của mình (kèm tổng số) như N4. Chữ do Claude đặt đưa vào hộp hỏi trong Revit đi qua
+  `OneLineText.Flatten` (ký tự điều khiển, U+2028 / U+2029, ký tự định dạng thành dấu cách). `JsonValue.AsInt64` nhận số
+  nguyên viết `100.0` / `1e2` (tính từng chữ số, không qua double). Tra view theo id / tên / view đang mở dùng chung
+  `Groups/ViewLookup.cs`. Test ở `tests/AIchatREVIT.Tests/Tools/NcKhep2Tests.cs`.
+- Gộp hai làn (N10, 10/12/2026, chi tiết `docs/ban-giao/nc10.md`): chỗ giao nhau ở `tests/AIchatREVIT.Tests/Gop/NcGop4Tests.cs`.
+  Transaction bên trong `StairsEditScope` tên `ToolNames.InnerTransactionName` (không có tiền tố `AIchatREVIT: `), để câu nhắc
+  Ctrl+Z của khung chat đếm một bước cho một lệnh cầu thang. Xem trước: `PreviewGate` (`src/AIchatREVIT.Tools.Core/SafetyPreview.cs`)
+  bọc ngoài cổng an toàn (`SafetyServices.ToolGate`, McpHost truyền cho ToolService); đang xem trước thì mọi lệnh ghi bị
+  từ chối trước khi hỏi và trước Transaction, không gọi cổng bên trong (không cộng ngưỡng), ý định ghi lại cho thẻ "Sẽ làm".
+  Lượt báo chế độ qua `ChatTurnRequest.Preview` → `PreviewChatBackend` (bên trong `GuardedChatBackend`, hàm tên
+  `StartChatTurn`, không dùng chữ `BeginTurn`). Con số ở `PreviewLimits` (`Chat.Core/Safety/PreviewChatBackend.cs`), chữ ở
+  `ChatTexts.XemTruoc.cs`, view model `ChatViewModel.XemTruoc.cs`, giao diện `Views/PreviewCard.xaml`. `SafetyBypassTests`
+  kiểm cổng chỉ chặt hơn; `Tools/PreviewGateTests.cs` chạy mọi mẫu `WriteToolSamples`; nghiệm thu `NghiemThu/Nc10Tests.cs`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

@@ -3,7 +3,7 @@ namespace AIchatREVIT.Chat
     /// <summary>
     /// Mọi chữ tiếng Việt khung chat hiện cho người dùng (trừ chữ do bên trả lời gửi về). Sửa lời văn ở đây.
     /// </summary>
-    public static class ChatTexts
+    public static partial class ChatTexts
     {
         public const string PaneTitle = "AIchatREVIT";
 

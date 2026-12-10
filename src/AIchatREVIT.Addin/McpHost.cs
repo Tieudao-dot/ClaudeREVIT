@@ -54,7 +54,7 @@ namespace AIchatREVIT.Addin
             McpHttpServer? server = null;
             try
             {
-                var tools = new ToolService(dispatcher, SafetyServices.Gate, log: SafetyServices.Log);
+                var tools = new ToolService(dispatcher, SafetyServices.ToolGate, log: SafetyServices.Log, images: RevitImageConsent.Session); // + hỏi trước khi gửi ảnh view (đợt N6); cổng Xem trước bọc cổng an toàn (đợt N10)
                 var options = new McpServerOptions
                 {
                     Instructions = ServerInstructions,

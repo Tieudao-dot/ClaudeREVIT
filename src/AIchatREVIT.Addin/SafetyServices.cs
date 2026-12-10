@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using AIchatREVIT.Agent;
+using AIchatREVIT.Chat.Device;
 using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Tools.Core;
 
@@ -24,6 +26,8 @@ namespace AIchatREVIT.Addin
 
         private static readonly object Sync = new object();
         private static SafetyPolicyGate? _gate;
+        private static PreviewGate? _toolGate;
+        private static IChatPreviewSession? _preview;
         private static ICommandLog? _log;
         private static FirstRunState? _firstRun;
 
@@ -46,6 +50,34 @@ namespace AIchatREVIT.Addin
                 lock (Sync)
                 {
                     return _gate ?? (_gate = new SafetyPolicyGate(new RevitConfirmation()));
+                }
+            }
+        }
+
+        /// <summary>
+        /// Đợt N10: cổng McpHost truyền cho ToolService — cổng "Xem trước" bọc NGOÀI <see cref="Gate"/>. Tắt xem trước (mặc định)
+        /// thì mọi lệnh ghi đi thẳng vào cổng an toàn; bật thì mọi lệnh ghi bị chặn trước khi hỏi khách và trước khi mở Transaction.
+        /// </summary>
+        public static PreviewGate ToolGate
+        {
+            get
+            {
+                lock (Sync)
+                {
+                    return _toolGate ?? (_toolGate = new PreviewGate(Gate));
+                }
+            }
+        }
+
+        /// <summary>Đợt N10: phía khung chat của <see cref="ToolGate"/> (nút "Xem trước", thẻ "Sẽ làm"; <see cref="Guard"/> báo lượt mới).</summary>
+        public static IChatPreviewSession Preview
+        {
+            get
+            {
+                lock (Sync)
+                {
+                    PreviewGate toolGate = ToolGate;
+                    return _preview ?? (_preview = new DelegateChatPreviewSession(toolGate.StartChatTurn, toolGate.TakePlanLines));
                 }
             }
         }
@@ -103,8 +135,22 @@ namespace AIchatREVIT.Addin
                             FirstRunTexts.PrivacyAccept,
                             FirstRunTexts.PrivacyAcceptToolTip);
 
-                        // Phần quản lý thiết bị thêm bước kích hoạt vào danh sách này.
-                        _firstRun = new FirstRunState(new[] { privacy }, store);
+                        // Quản lý thiết bị mức 1: bước "dữ liệu gửi cho chủ plugin" (spec.md mục 12), chỉ khi bản add-in đã nối
+                        // máy chủ quản lý. Bản chưa nối không gửi gì nên không hỏi.
+                        var steps = new List<FirstRunStep> { privacy };
+                        if (DeviceHost.Service.Config.IsConnected)
+                        {
+                            DeviceHost.Service.Load();
+                            steps.Add(new FirstRunStep(
+                                DeviceTexts.FirstRunStepId,
+                                DeviceTexts.FirstRunStepVersion,
+                                DeviceTexts.FirstRunTitle,
+                                DeviceTexts.FirstRunParagraphs(DeviceHost.Service.Machine.MachineName, DeviceHost.Service.Machine.WindowsUser),
+                                DeviceTexts.FirstRunAccept,
+                                DeviceTexts.FirstRunAcceptToolTip));
+                        }
+
+                        _firstRun = new FirstRunState(steps, store);
                     }
 
                     return _firstRun;
@@ -112,12 +158,23 @@ namespace AIchatREVIT.Addin
             }
         }
 
-        /// <summary>Bọc bên trả lời của khung chat: chưa đồng ý thì không gửi gì; thông báo an toàn hiện trong khung chat.</summary>
+        /// <summary>
+        /// Khách đã đồng ý bước "Dữ liệu add-in gửi cho chủ plugin" (quản lý thiết bị) chưa: chưa thì add-in không tự hỏi máy chủ
+        /// quản lý. Gọi được từ luồng nền.
+        /// </summary>
+        public static bool DeviceDataStepAccepted => FirstRun.IsAccepted(DeviceTexts.FirstRunStepId, DeviceTexts.FirstRunStepVersion);
+
+        /// <summary>
+        /// Bọc bên trả lời của khung chat: chưa đồng ý thì không gửi gì; máy chưa được dùng (quản lý thiết bị) thì lượt mới không
+        /// chạy; thông báo an toàn hiện trong khung chat.
+        /// </summary>
         public static IChatBackend Guard(IChatBackend backend)
         {
             FirstRunState firstRun = FirstRun;
             SafetyPolicyGate gate = Gate;
-            return new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, gate.BeginTurn);
+            backend = DeviceHost.Guard(backend);
+            backend = new PreviewChatBackend(backend, Preview); // N10: báo cổng xem trước khi lượt bắt đầu (sau màn hình lần chạy đầu)
+            return RevitImageConsent.CountImageTurns(new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, gate.BeginTurn)); // N6: số ảnh mỗi lượt
         }
 
         /// <summary>MCP server thôi nhận kết nối (cổng nghe hỏng, dựng lại không được): báo ở đầu mọi lượt.</summary>

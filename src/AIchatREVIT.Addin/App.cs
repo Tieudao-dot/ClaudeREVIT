@@ -42,6 +42,16 @@ namespace AIchatREVIT.Addin
 
             try
             {
+                // Quản lý thiết bị: chỉ đọc registry và đường dẫn ở đây; hỏi máy chủ chạy ở luồng nền sau trễ ngẫu nhiên.
+                DeviceHost.Start(application.ControlledApplication.VersionNumber);
+            }
+            catch (Exception ex)
+            {
+                problems.Add("Quản lý thiết bị: " + ex.GetType().Name + ": " + ex.Message);
+            }
+
+            try
+            {
                 AddinServices.ChatPane = ChatPaneHost.Register(application, AddinServices.Theme);
             }
             catch (Exception ex)
@@ -77,6 +87,7 @@ namespace AIchatREVIT.Addin
             TryRun(() => AddinServices.Mcp?.Dispose());
             TryRun(() => _theme?.Dispose());
             TryRun(SkillHost.Shutdown);
+            TryRun(DeviceHost.Shutdown);
             _ribbon = null;
             _theme = null;
             AddinServices.ChatPane = null;

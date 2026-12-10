@@ -76,27 +76,74 @@ namespace AIchatREVIT.Mcp
         }
     }
 
-    /// <summary>Kết quả một lệnh: một khối chữ (thường là JSON) và cờ lỗi.</summary>
+    /// <summary>
+    /// Kết quả một lệnh: một khối chữ (thường là JSON) và cờ lỗi; đợt nâng cấp N6: có thể kèm một ảnh (khối
+    /// <c>{"type":"image","data":&lt;base64&gt;,"mimeType":…}</c> sau khối chữ, theo mục "Images in tool results" của tài liệu MCP
+    /// của Claude Code). Kết quả lỗi không bao giờ có ảnh.
+    /// </summary>
     public sealed class McpToolResult
     {
-        private McpToolResult(string text, bool isError)
+        private McpToolResult(string text, bool isError, McpToolImage? image)
         {
             Text = text ?? string.Empty;
             IsError = isError;
+            Image = image;
         }
 
         public string Text { get; }
 
         public bool IsError { get; }
 
-        public static McpToolResult Success(string text) => new McpToolResult(text, false);
+        /// <summary>Ảnh đi kèm (chỉ với kết quả thành công), hoặc null.</summary>
+        public McpToolImage? Image { get; }
 
-        public static McpToolResult Error(string text) => new McpToolResult(text, true);
+        public static McpToolResult Success(string text) => new McpToolResult(text, false, null);
+
+        /// <summary>Kết quả thành công có một dòng chữ và một ảnh.</summary>
+        public static McpToolResult Success(string text, McpToolImage image) =>
+            new McpToolResult(text, false, image ?? throw new ArgumentNullException(nameof(image)));
+
+        public static McpToolResult Error(string text) => new McpToolResult(text, true, null);
 
         public JsonValue ToJson()
         {
             JsonValue content = JsonValue.NewArray().Append(JsonValue.NewObject().Add("type", "text").Add("text", Text));
+            if (Image != null)
+            {
+                content.Append(JsonValue.NewObject().Add("type", "image").Add("data", Image.Base64()).Add("mimeType", Image.MimeType));
+            }
+
             return JsonValue.NewObject().Add("content", content).Add("isError", IsError);
         }
+    }
+
+    /// <summary>Một ảnh trong kết quả lệnh (đợt nâng cấp N6). Giữ byte gốc; chỉ đổi sang base64 lúc gửi.</summary>
+    public sealed class McpToolImage
+    {
+        public McpToolImage(byte[] data, string mimeType)
+        {
+            if (data == null || data.Length == 0)
+            {
+                throw new ArgumentException("Ảnh rỗng.", nameof(data));
+            }
+
+            if (string.IsNullOrEmpty(mimeType))
+            {
+                throw new ArgumentException("Cần kiểu ảnh.", nameof(mimeType));
+            }
+
+            _data = (byte[])data.Clone();
+            MimeType = mimeType;
+        }
+
+        private readonly byte[] _data;
+
+        public string MimeType { get; }
+
+        public int Length => _data.Length;
+
+        public byte[] GetBytes() => (byte[])_data.Clone();
+
+        public string Base64() => Convert.ToBase64String(_data);
     }
 }

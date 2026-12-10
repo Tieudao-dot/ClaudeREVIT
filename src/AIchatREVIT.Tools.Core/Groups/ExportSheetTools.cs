@@ -187,13 +187,14 @@ namespace AIchatREVIT.Tools.Core
                 list.Append(M2Files.FileJson(folder, file));
             }
 
-            return JsonValue.NewObject()
+            // Bước gộp GA: cảnh báo Revit theo cùng trần của lệnh ghi (DrawTools.AddWarnings, bước khép K2 của đợt 1).
+            JsonValue body = JsonValue.NewObject()
                 .Add("folder", folder.DisplayPath)
                 .Add("format", format)
                 .Add("files", list)
                 .Add("failed", JsonValue.ArrayOf(failed))
-                .Add("seconds", JsonValue.From(M2Files.Seconds(elapsed)))
-                .Add("warnings", JsonValue.ArrayOf(warnings))
+                .Add("seconds", JsonValue.From(M2Files.Seconds(elapsed)));
+            return DrawTools.AddWarnings(body, warnings)
                 .Add("note", "Tell the user the folder (ribbon AIchatREVIT > Thu muc xuat opens it). The model was not changed; there is no undo step.");
         }
 

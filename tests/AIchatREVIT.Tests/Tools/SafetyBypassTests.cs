@@ -150,6 +150,12 @@ namespace AIchatREVIT.Tests.Tools
 
                 // Lệnh delete_elements: đường xoá duy nhất của Claude, luôn hỏi khách.
                 "src/AIchatREVIT.Tools.Core/EditTools.cs: WriteOutcome<int> outcome = context.Write(intent, writer => writer.Delete(ids));",
+
+                // Đợt N6: xoá file PNG tạm của ảnh view ngay sau khi đọc (thư mục con riêng trong %LocalAppData%\AIchatREVIT\tmp\), và
+                // xoá file công tắc tắt ảnh (bật lại). Chỉ là file của add-in, không chạm mô hình Revit (Nc6ViewImageTests kiểm).
+                "src/AIchatREVIT.Tools.Core/Groups/ViewImageTools.cs: Directory.Delete(folder, true);",
+                "src/AIchatREVIT.Tools.Core/Groups/ViewImageTools.cs: File.Delete(file);",
+                "src/AIchatREVIT.Tools.Core/IImageConsent.cs: File.Delete(SettingsFile);",
             }), Sorted(core));
         }
 
@@ -249,6 +255,50 @@ namespace AIchatREVIT.Tests.Tools
         }
 
         [Fact]
+        public void PreviewGate_OnlyMakesTheGateStricter_NoSwitchToTurnTheSafetyGateOff()
+        {
+            // Đợt N10: cổng Xem trước bọc ngoài cổng an toàn. Nó chỉ được TỪ CHỐI thêm (khi xem trước), không bao giờ cho qua thay
+            // cổng bên trong: không tham số, cờ hay hàm nào làm cổng an toàn bị bỏ qua.
+            Type type = typeof(PreviewGate);
+            Assert.True(type.IsSealed);
+            Assert.DoesNotContain(type.GetProperties(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public), p => p.CanWrite);
+            Assert.DoesNotContain(type.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public), f => !f.IsLiteral);
+            ConstructorInfo[] constructors = type.GetConstructors();
+            Assert.Single(constructors);
+            Assert.Equal(new[] { typeof(ISafetyGate) }, constructors[0].GetParameters().Select(p => p.ParameterType).ToArray());
+            string[] methods = type.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly).Where(m => !m.IsSpecialName).Select(m => m.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+            Assert.Equal(new[] { nameof(ISafetyGate.Review), nameof(PreviewGate.StartChatTurn), nameof(PreviewGate.TakeIntents), nameof(PreviewGate.TakePlanLines) }, methods);
+            Assert.Equal(new[] { typeof(bool) }, type.GetMethod(nameof(PreviewGate.StartChatTurn))!.GetParameters().Select(p => p.ParameterType).ToArray());
+            // Trạng thái đổi được: chỉ cờ xem trước và bộ đếm bước bị chặn; cổng bên trong đặt một lần.
+            Assert.All(type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic).Where(f => f.Name != "_previewing" && f.Name != "_blocked"),
+                f => Assert.True(f.IsInitOnly, "PreviewGate." + f.Name));
+            Assert.True(type.GetField("_inner", BindingFlags.Instance | BindingFlags.NonPublic)!.IsInitOnly);
+
+            // Mã: cổng không tự cho qua; nhánh không xem trước trả đúng quyết định của cổng bên trong.
+            string code = StaticSources.Of("AIchatREVIT.Tools.Core").Single(s => s.Rel.EndsWith("/SafetyPreview.cs", StringComparison.Ordinal)).Code;
+            Assert.DoesNotContain("SafetyDecision.Allow", code);
+            Assert.Contains("_inner.Review(intent)", code);
+
+            // Hành vi: cổng bên trong từ chối thì không chế độ nào cho qua; cổng bên trong cho qua thì xem trước vẫn chặn.
+            foreach (bool innerAllows in new[] { false, true })
+            {
+                var inner = new RecordingGate { Allow = innerAllows };
+                var preview = new PreviewGate(inner);
+                var intent = new WriteIntent(ToolNames.DeleteElements, 1, true, "Xoá 1 phần tử.");
+                Assert.Equal(innerAllows, preview.Review(intent).Allowed); // mặc định: không xem trước, đi thẳng vào cổng bên trong
+                Assert.Single(inner.Seen);
+                preview.StartChatTurn(true);
+                Assert.False(preview.Review(intent).Allowed);
+                Assert.Single(inner.Seen); // xem trước: cổng bên trong không được hỏi (không hộp hỏi, không cộng ngưỡng)
+                preview.StartChatTurn(false);
+                Assert.Equal(innerAllows, preview.Review(intent).Allowed);
+                Assert.Equal(2, inner.Seen.Count);
+            }
+
+            Assert.Throws<ArgumentNullException>(() => new PreviewGate(null!));
+        }
+
+        [Fact]
         public void Static_OnlyTheChatPanelStartsATurn()
         {
             // Đặt bộ đếm cộng dồn về 0 là việc duy nhất làm cổng "dễ" hơn: chỉ được làm lúc khách gửi tin mới. Trong mã, chỉ
@@ -291,7 +341,12 @@ namespace AIchatREVIT.Tests.Tools
             Assert.DoesNotContain(src, s => Regex.IsMatch(s.Code, @"class\s+\w+\s*:\s*[^{]*\bISafetyGate\b") && !s.Rel.StartsWith("src/AIchatREVIT.Tools.Core/", StringComparison.Ordinal));
             Assert.Equal(new[] { "src/AIchatREVIT.Addin/McpHost.cs" }, src.Where(s => s.Code.Contains("new ToolService(")).Select(s => s.Rel).ToArray());
             string host = src.Single(s => s.Rel == "src/AIchatREVIT.Addin/McpHost.cs").Code;
-            Assert.Contains("new ToolService(dispatcher, SafetyServices.Gate", host);
+            // Đợt N10: McpHost truyền cổng Xem trước, và cổng đó chỉ bọc đúng cổng an toàn (một chỗ dựng, trong SafetyServices).
+            Assert.Contains("new ToolService(dispatcher, SafetyServices.ToolGate", host);
+            Assert.Equal(new[] { "src/AIchatREVIT.Addin/SafetyServices.cs" }, src.Where(s => s.Code.Contains("new PreviewGate(")).Select(s => s.Rel).ToArray());
+            string services = src.Single(s => s.Rel == "src/AIchatREVIT.Addin/SafetyServices.cs").Code;
+            Assert.Single(Regex.Matches(services, @"new PreviewGate\(").Cast<Match>());
+            Assert.Contains("new PreviewGate(Gate)", services);
             Assert.Contains("Faulted += SafetyServices.OnMcpFaulted", host);
 
             // Chế độ sửa của Revit (Transaction.Start ném lỗi) trả lỗi rõ.

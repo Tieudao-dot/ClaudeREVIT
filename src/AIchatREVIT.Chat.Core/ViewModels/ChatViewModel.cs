@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
 using AIchatREVIT.Agent;
+using AIchatREVIT.Chat.Device;
 using AIchatREVIT.Chat.Mvvm;
 
 namespace AIchatREVIT.Chat.ViewModels
@@ -20,7 +21,7 @@ namespace AIchatREVIT.Chat.ViewModels
     /// Lời gọi <see cref="IChatBackend.RunTurnAsync"/> không bao giờ chồng nhau: gửi câu mới ngay sau khi Dừng thì lượt
     /// mới chờ lượt cũ trả về hẳn rồi mới gọi bên trả lời (giai đoạn 2: không chạy hai claude.exe cùng một phiên).
     /// </remarks>
-    public sealed class ChatViewModel : ObservableObject, IDisposable, ISkillChatHost
+    public sealed partial class ChatViewModel : ObservableObject, IDisposable, ISkillChatHost
     {
         private readonly IChatBackend _backend;
         private readonly IUiDispatcher _dispatcher;
@@ -29,6 +30,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private readonly RelayCommand _primaryCommand;
         private readonly RelayCommand _newConversationCommand;
         private readonly RelayCommand _toggleSkillsCommand;
+        private readonly RelayCommand _openAdminSkillsCommand;
         private readonly IAccountService? _account;
         private readonly IChatPrompts? _prompts;
         private readonly RelayCommand _loginCommand;
@@ -50,6 +52,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private bool _isAccountBusy;
         private bool _accountChecked;
         private SkillsPanelViewModel? _skills;
+        private DeviceCardsViewModel? _device;
         private readonly HashSet<string> _skillsUsedThisTurn = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         public ChatViewModel(IChatBackend backend, IUiDispatcher dispatcher, IAccountService? account = null, IChatPrompts? prompts = null)
@@ -59,6 +62,8 @@ namespace AIchatREVIT.Chat.ViewModels
             _account = account;
             _prompts = prompts;
             _accountText = account == null ? string.Empty : AgentTexts.AccountChecking;
+            InitGoiY(); // đợt N8: gợi ý câu lệnh, "Làm lại câu trước", đính kèm bảng (ChatViewModel.GoiY.cs)
+            InitXemTruoc(); // đợt N10: nút "Xem trước", thẻ "Sẽ làm" (ChatViewModel.XemTruoc.cs)
 
             _sendCommand = new RelayCommand(Send, () => CanSend);
             _stopCommand = new RelayCommand(Stop, () => IsRunning);
@@ -75,6 +80,7 @@ namespace AIchatREVIT.Chat.ViewModels
             }, () => IsRunning || CanSend);
             _newConversationCommand = new RelayCommand(NewConversation, () => !_disposed);
             _toggleSkillsCommand = new RelayCommand(() => IsSkillsPanelOpen = !IsSkillsPanelOpen);
+            _openAdminSkillsCommand = new RelayCommand(OpenAdminSkills);
             _loginCommand = new RelayCommand(Login, () => CanLogin);
             _logoutCommand = new RelayCommand(Logout, () => CanLogout);
             _refreshAccountCommand = new RelayCommand(() => RefreshAccount(true, true), () => CanRefreshAccount);
@@ -116,7 +122,42 @@ namespace AIchatREVIT.Chat.ViewModels
             }
         }
 
-        public bool CanSend => !_disposed && !IsRunning && !string.IsNullOrWhiteSpace(InputText);
+        public bool CanSend => !_disposed && !IsRunning && !IsInputLocked && !string.IsNullOrWhiteSpace(InputText);
+
+        /// <summary>Vùng thẻ quản lý thiết bị (kích hoạt, thời hạn, thông báo); null khi không gắn.</summary>
+        public DeviceCardsViewModel? Device => _device;
+
+        public bool HasDevice => _device != null;
+
+        /// <summary>Ô nhập bị khoá vì máy chưa được dùng (quản lý thiết bị). Đăng nhập / Đăng xuất Claude không bị khoá (Đ16).</summary>
+        public bool IsInputLocked => _device?.IsInputLocked ?? false;
+
+        public string? InputLockText => _device?.InputLockText;
+
+        /// <summary>Gắn vùng thẻ quản lý thiết bị. Khung chat đóng thì vùng này thôi nghe dịch vụ.</summary>
+        public void AttachDevice(DeviceCardsViewModel device)
+        {
+            _device = device ?? throw new ArgumentNullException(nameof(device));
+            device.LockChanged += (s, e) => OnInputLockChanged();
+            device.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(DeviceCardsViewModel.InputLockText))
+                {
+                    OnPropertyChanged(nameof(InputLockText));
+                }
+            };
+            OnPropertyChanged(nameof(Device));
+            OnPropertyChanged(nameof(HasDevice));
+            OnInputLockChanged();
+        }
+
+        private void OnInputLockChanged()
+        {
+            OnPropertyChanged(nameof(IsInputLocked));
+            OnPropertyChanged(nameof(InputLockText));
+            OnPropertyChanged(nameof(CanSend));
+            RefreshCommands();
+        }
 
         /// <summary>Chữ trên nút chính: "Gửi", hoặc "Dừng" khi đang chạy.</summary>
         public string PrimaryActionText => IsRunning ? ChatTexts.Stop : ChatTexts.Send;
@@ -137,8 +178,25 @@ namespace AIchatREVIT.Chat.ViewModels
         public bool IsSkillsPanelOpen
         {
             get => _isSkillsPanelOpen;
-            set => SetProperty(ref _isSkillsPanelOpen, value);
+            set
+            {
+                if (SetProperty(ref _isSkillsPanelOpen, value))
+                {
+                    OnPropertyChanged(nameof(ShowAdminSkillCard));
+                }
+            }
         }
+
+        /// <summary>
+        /// Thẻ "Admin vừa thêm skill" ở đầu khung chat (phần D quản lý thiết bị): có skill Admin mới / vừa đổi chờ khách xem, và mục
+        /// Skill vẽ đang đóng (mở rồi thì thẻ trong mục đó thay chỗ). Chỉ hiện tên skill; nội dung chỉ xem trong hộp xem skill.
+        /// </summary>
+        public bool ShowAdminSkillCard => !_isSkillsPanelOpen && (_skills?.HasAdminCard ?? false);
+
+        public string AdminSkillCardText => _skills?.AdminCardText ?? string.Empty;
+
+        /// <summary>Nút "Xem" trên thẻ: mở mục Skill vẽ và hộp xem skill Admin đầu tiên chờ xem.</summary>
+        public RelayCommand OpenAdminSkillsCommand => _openAdminSkillsCommand;
 
         public string SkillsHeader => ChatTexts.SkillsHeader;
 
@@ -313,15 +371,39 @@ namespace AIchatREVIT.Chat.ViewModels
         {
             _skills = skills ?? throw new ArgumentNullException(nameof(skills));
             skills.Attach(this);
+            skills.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(SkillsPanelViewModel.AdminCardText) || e.PropertyName == nameof(SkillsPanelViewModel.HasAdminCard))
+                {
+                    OnPropertyChanged(nameof(ShowAdminSkillCard));
+                    OnPropertyChanged(nameof(AdminSkillCardText));
+                }
+            };
+            OnPropertyChanged(nameof(ShowAdminSkillCard));
+            OnPropertyChanged(nameof(AdminSkillCardText));
             OnPropertyChanged(nameof(Skills));
             OnPropertyChanged(nameof(HasSkills));
             OnPropertyChanged(nameof(IsSkillsUnavailable));
         }
 
+        private void OpenAdminSkills()
+        {
+            if (_skills == null)
+            {
+                return;
+            }
+
+            IsSkillsPanelOpen = true;
+            if (_skills.AdminViewCommand.CanExecute(null))
+            {
+                _skills.AdminViewCommand.Execute(null);
+            }
+        }
+
         /// <summary>Nút "Lưu cách vẽ vừa rồi": gửi lời nhờ Claude viết nháp skill. False nếu đang bận.</summary>
         public bool SendSkillDraftRequest(string shownText, string prompt, Action<string> onAnswer)
         {
-            if (_disposed || IsRunning)
+            if (_disposed || IsRunning || IsInputLocked)
             {
                 return false;
             }
@@ -359,7 +441,8 @@ namespace AIchatREVIT.Chat.ViewModels
             Messages.Add(answer);
 
             var cancellation = new CancellationTokenSource();
-            var turn = new TurnSink(this, answer) { OnAnswer = onAnswer };
+            var turn = new TurnSink(this, answer) { OnAnswer = onAnswer, Preview = PreviewThisTurn() };
+            ClosePreviewCard(); // đợt N10: thẻ "Sẽ làm" của lượt trước hết nghĩa khi khách gửi câu mới
             _cancellation = cancellation;
             _turn = turn;
             StatusText = ChatTexts.StatusRunning;
@@ -411,6 +494,7 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             Messages.Clear();
+            ClosePreviewCard(); // đợt N10
             _backend.ResetConversation();
             AddWelcome();
             StatusText = ChatTexts.StatusReady;
@@ -445,6 +529,7 @@ namespace AIchatREVIT.Chat.ViewModels
             RefreshCommands();
             RefreshAccountCommands();
             _skills?.Dispose();
+            _device?.Dispose();
         }
 
         private async Task RunTurnAsync(TurnSink turn, string text, Task previousBackend, CancellationToken cancellationToken)
@@ -469,7 +554,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 }
 
                 // Chạy ngoài luồng giao diện: bên trả lời (giai đoạn 2: chạy claude.exe) không được làm đơ Revit.
-                await Task.Run(() => _backend.RunTurnAsync(new ChatTurnRequest(text), turn, cancellationToken), cancellationToken)
+                await Task.Run(() => _backend.RunTurnAsync(new ChatTurnRequest(text, turn.Preview), turn, cancellationToken), cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -498,6 +583,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 Messages.Remove(turn.Answer);
             }
 
+            OnPreviewTurnFinished(turn.Preview, error == null); // đợt N10: lượt xem trước xong thì hiện thẻ "Sẽ làm"
             if (error == null)
             {
                 StatusText = turn.CompletedSummary != null ? ChatTexts.StatusReadyWith(turn.CompletedSummary) : ChatTexts.StatusReady;
@@ -609,6 +695,9 @@ namespace AIchatREVIT.Chat.ViewModels
             _turn = null;
             _cancellation = null;
             IsRunning = false;
+
+            // Lượt vừa xong: tính lại thẻ thiết bị (hạn có thể vừa tới, lần hỏi nền có thể vừa đổi trạng thái; Đ10).
+            _device?.Refresh();
         }
 
         private void CancelBackend()
@@ -636,6 +725,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _stopCommand.RaiseCanExecuteChanged();
             _primaryCommand.RaiseCanExecuteChanged();
             _newConversationCommand.RaiseCanExecuteChanged();
+            RefreshPreviewCommands(); // đợt N10
         }
 
         /// <summary>Nhận kết quả của một lượt từ bên trả lời (luồng bất kỳ) và chuyển về luồng giao diện.</summary>
@@ -653,6 +743,9 @@ namespace AIchatREVIT.Chat.ViewModels
 
             /// <summary>Lượt nhờ viết nháp skill: nhận câu trả lời đầy đủ khi xong (luồng giao diện).</summary>
             public Action<string>? OnAnswer { get; set; }
+
+            /// <summary>Đợt N10: lượt chạy với chế độ "Xem trước" (đặt khi gửi, không đổi trong lượt).</summary>
+            public bool Preview { get; set; }
 
             /// <summary>Tóm tắt khi lượt xong (chỉ đọc / ghi trên luồng giao diện).</summary>
             public string? CompletedSummary { get; private set; }

@@ -539,14 +539,21 @@ namespace AIchatREVIT.Tests.Agent
         {
             ClaudeCodeOptions options = FastOptions();
             options.SilenceNotice = TimeSpan.FromMilliseconds(200);
+            var sink = new RecordingTurnSink();
             var launcher = new FakeLauncher(p => Task.Run(async () =>
             {
                 p.WriteLine(StreamSamples.Init);
-                await Task.Delay(600);
+                // Im lặng cho tới khi thông báo hiện (tối đa 10 giây), không chờ một khoảng cố định: máy CI bận có lúc chạy
+                // vòng theo dõi chậm hơn 600 ms và test đỏ oan (CI 09/12/2026, net8.0). Không hiện thì test vẫn đỏ.
+                var waited = System.Diagnostics.Stopwatch.StartNew();
+                while (sink.Notices.Count == 0 && waited.Elapsed < TimeSpan.FromSeconds(10))
+                {
+                    await Task.Delay(50);
+                }
+
                 p.WriteLine(StreamSamples.ResultSuccess);
                 p.Exit(0);
             }));
-            var sink = new RecordingTurnSink();
 
             await WithTimeout(Backend(launcher, options).RunTurnAsync(new ChatTurnRequest("x"), sink, CancellationToken.None));
 

@@ -15,9 +15,10 @@ namespace AIchatREVIT.Agent
     /// </summary>
     /// <remarks>
     /// Cuộc trò chuyện: mã phiên (<c>session_id</c>) đọc từ luồng JSON được nhớ trong bộ nhớ và gửi lại bằng
-    /// <c>--resume</c> ở lượt sau; "Cuộc trò chuyện mới" xoá mã phiên. Mã phiên không lưu ra đĩa: mở lại Revit là cuộc trò
-    /// chuyện mới. Mọi đọc / ghi mã phiên đi qua một khoá và một số thế hệ, để lượt vừa bị Dừng kết thúc muộn không ghi đè
-    /// cuộc trò chuyện mới.
+    /// <c>--resume</c> ở lượt sau; "Cuộc trò chuyện mới" xoá mã phiên. Lớp này không ghi mã phiên ra đĩa; lịch sử trò chuyện
+    /// theo từng file dự án (đợt N7, <c>AIchatREVIT.Chat.History</c>) lưu mã phiên cùng <see cref="ResumeCode"/> và trả lại bằng
+    /// <see cref="RestoreConversation"/> khi mở lại file đó. Mọi đọc / ghi mã phiên đi qua một khoá và một số thế hệ, để lượt
+    /// vừa bị Dừng kết thúc muộn không ghi đè cuộc trò chuyện mới (hay cuộc trò chuyện của file dự án khác).
     /// </remarks>
     public sealed class ClaudeCodeBackend : IChatBackend
     {
@@ -32,6 +33,7 @@ namespace AIchatREVIT.Agent
         private string? _sessionId;
         private long _generation;
         private int _versionNoticeShown;
+        private string? _resumeCode;
 
         public ClaudeCodeBackend(IClaudeInstallationProvider installation, IProcessLauncher launcher, ClaudeWorkspace workspace, ClaudeCodeOptions options)
         {
@@ -57,11 +59,39 @@ namespace AIchatREVIT.Agent
 
         public void ResetConversation()
         {
+            RestoreConversation(null);
+        }
+
+        /// <summary>
+        /// Mã "nối lại được" (đợt N7): đổi khi bản add-in đổi, hay quy tắc gửi Claude (<c>--append-system-prompt-file</c>, tên
+        /// MCP server) đổi. Claude Code giữ lời dặn hệ thống của lượt đầu suốt phiên, nên mã phiên lưu kèm mã này chỉ được nối lại
+        /// (<c>--resume</c>) khi mã còn giống hệt; khác thì bắt đầu phiên Claude mới.
+        /// </summary>
+        public string ResumeCode => _resumeCode ?? (_resumeCode = ComputeResumeCode());
+
+        /// <summary>
+        /// Đặt mã phiên cho lượt sau (đợt N7: mở lại / đổi sang một file dự án có lịch sử); null như "Cuộc trò chuyện mới". Mã
+        /// không qua <see cref="ClaudeSessionId.IsValid"/> (vd <c>--settings=…</c> từ file lịch sử bị sửa) cũng như null: lượt sau
+        /// mở phiên Claude mới, không đưa mã đó vào <c>--resume</c> (bước khép K3). Tăng số thế hệ: lượt cũ kết thúc muộn không ghi
+        /// đè mã phiên vừa đặt.
+        /// </summary>
+        public void RestoreConversation(string? sessionId)
+        {
             lock (_sessionGate)
             {
-                _sessionId = null;
+                _sessionId = ClaudeSessionId.IsValid(sessionId) ? sessionId : null;
                 _generation++;
             }
+        }
+
+        private string ComputeResumeCode()
+        {
+            System.Reflection.Assembly assembly = typeof(ClaudeCodeBackend).Assembly;
+            var informational = (System.Reflection.AssemblyInformationalVersionAttribute?)Attribute.GetCustomAttribute(
+                assembly, typeof(System.Reflection.AssemblyInformationalVersionAttribute));
+            string text = "aichatrevit-resume\n" + assembly.GetName().Version + "\n" + (informational?.InformationalVersion ?? string.Empty)
+                + "\n" + Path.GetFileName(_workspace.RulesFile) + "\n" + _options.McpServerName;
+            return ClaudeWorkspace.ContentCode(new UTF8Encoding(false).GetBytes(text));
         }
 
         public async Task RunTurnAsync(ChatTurnRequest request, IChatTurnSink sink, CancellationToken cancellationToken)

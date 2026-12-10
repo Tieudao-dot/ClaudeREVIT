@@ -69,5 +69,24 @@ namespace AIchatREVIT.Tools.Core
 
             return TransactionPrefix + toolName;
         }
+
+        /// <summary>Tiền tố tên Transaction mở BÊN TRONG một chế độ sửa (cầu thang, N2). Không bắt đầu bằng <see cref="TransactionPrefix"/>.</summary>
+        public const string InnerTransactionPrefix = "AIchatREVIT (bên trong) ";
+
+        /// <summary>
+        /// Bước gộp N10: tên Transaction bên trong <c>StairsEditScope</c>. Revit gộp nó vào bước hoàn tác của scope (tên
+        /// <see cref="TransactionName"/>), nên khách không thấy tên này; nó không mang <see cref="TransactionPrefix"/> để phần đếm
+        /// bước Ctrl+Z của khung chat (<c>PromptModelTracker</c>, chỉ đếm tên có tiền tố đó) tính MỘT bước cho một lệnh cầu thang,
+        /// dù Revit báo cả tên của Transaction bên trong (cùng sự kiện hay sự kiện riêng).
+        /// </summary>
+        public static string InnerTransactionName(string toolName)
+        {
+            if (string.IsNullOrEmpty(toolName))
+            {
+                throw new ArgumentException("Thiếu tên lệnh.", nameof(toolName));
+            }
+
+            return InnerTransactionPrefix + toolName;
+        }
     }
 }

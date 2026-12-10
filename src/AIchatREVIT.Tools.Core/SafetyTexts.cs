@@ -45,24 +45,26 @@ namespace AIchatREVIT.Tools.Core
                 throw new ArgumentNullException(nameof(intent));
             }
 
+            // Bước khép K2: câu tóm tắt và dòng chi tiết có thể chứa tên do Claude đặt; mỗi cái giữ đúng một dòng (OneLineText).
             string details = DetailLines(intent.Details);
             if (intent.IsExport)
             {
                 return ExportConfirmation(intent, details);
             }
 
+            string flatSummary = OneLineText.Flatten(intent.Summary);
             if (intent.Destructive)
             {
                 return new ConfirmationText(
                     DialogTitle,
-                    intent.Summary,
+                    flatSummary,
                     details
                     + "Các phần tử phụ thuộc (vd cửa nằm trên tường bị xoá) cũng bị xoá theo. Xoá xong vẫn hoàn tác được bằng Ctrl+Z.\n\n"
                     + "Bạn có đồng ý xoá không?");
             }
 
             string count = intent.ElementCount.ToString(CultureInfo.InvariantCulture);
-            string summary = string.IsNullOrEmpty(intent.Summary) ? string.Empty : intent.Summary + "\n\n";
+            string summary = string.IsNullOrEmpty(flatSummary) ? string.Empty : flatSummary + "\n\n";
             const string Undo = " Mỗi lệnh là một bước hoàn tác: làm xong vẫn quay lại được bằng Ctrl+Z.\n\n";
             if (intent.EarlierInTurn > 0)
             {
@@ -210,7 +212,8 @@ namespace AIchatREVIT.Tools.Core
                 return string.Empty;
             }
 
-            IEnumerable<string> shown = details.Take(MaxDetailLines).Select(d => "• " + d);
+            // Bước khép K2: tên do Claude đặt (tường, view, sheet…) có ký tự xuống dòng thì không chèn được dòng "•" giả vào hộp hỏi.
+            IEnumerable<string> shown = details.Take(MaxDetailLines).Select(d => "• " + OneLineText.Flatten(d));
             string text = string.Join("\n", shown);
             if (details.Count > MaxDetailLines)
             {

@@ -18,6 +18,7 @@
     <ProjectReference Include="..\AIchatREVIT.Tools\AIchatREVIT.Tools.csproj" />
     <ProjectReference Include="..\AIchatREVIT.Tools.Core\AIchatREVIT.Tools.Core.csproj" />
     <ProjectReference Include="..\AIchatREVIT.Skills\AIchatREVIT.Skills.csproj" />
+    <ProjectReference Include="..\AIchatREVIT.Device\AIchatREVIT.Device.csproj" />
   </ItemGroup>
 
   <ItemGroup>

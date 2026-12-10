@@ -109,16 +109,17 @@ namespace AIchatREVIT.Tests.Chat
         [Fact]
         public void PrivacyWording_ChangesOnlyWithANewVersionNumber()
         {
-            // "Đổi lời văn (kể cả con số trong đó) thì tăng PrivacyVersion": test này giữ dấu vân tay của lời văn bản 1. Lời văn
-            // (hay ngưỡng hỏi lại hiện trong lời văn) đổi mà quên tăng số phiên bản thì đỏ: người đã đồng ý bản cũ sẽ không được
+            // "Đổi lời văn (kể cả con số trong đó) thì tăng PrivacyVersion": test này giữ dấu vân tay của lời văn bản hiện tại. Lời
+            // văn (hay ngưỡng hỏi lại hiện trong lời văn) đổi mà quên tăng số phiên bản thì đỏ: người đã đồng ý bản cũ sẽ không được
             // hỏi lại. Đổi lời văn có chủ ý thì tăng PrivacyVersion và cập nhật cả hai số dưới đây.
+            // Bản 1: CD09279744BFFBC2 (giai đoạn 4). Bản 2 (đợt N7): thêm câu lịch sử trò chuyện lưu trên máy và câu ảnh chụp view.
             string text = string.Join("\n", new[] { FirstRunTexts.ScreenTitle, FirstRunTexts.PrivacyTitle, FirstRunTexts.PrivacyAccept }
                 .Concat(FirstRunTexts.PrivacyParagraphs("<logs>", AIchatREVIT.Tools.Core.SafetyLimits.ConfirmAboveElementCount)));
-            Assert.Equal(1, FirstRunTexts.PrivacyVersion);
-            Assert.Equal(PrivacyFingerprintV1, Fingerprint(text));
+            Assert.Equal(2, FirstRunTexts.PrivacyVersion);
+            Assert.Equal(PrivacyFingerprintV2, Fingerprint(text));
         }
 
-        private const string PrivacyFingerprintV1 = "CD09279744BFFBC2";
+        private const string PrivacyFingerprintV2 = "B35F8C95447E6C23";
 
         private static string Fingerprint(string text)
         {
@@ -169,7 +170,7 @@ namespace AIchatREVIT.Tests.Chat
 
             string json = File.ReadAllText(store.Path);
             Assert.Contains("\"" + FirstRunTexts.PrivacyStepId + "\"", json);
-            Assert.Contains("\"version\":1", json);
+            Assert.Contains("\"version\":" + FirstRunTexts.PrivacyVersion.ToString(System.Globalization.CultureInfo.InvariantCulture), json);
             Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(store.Path)!, "*.tmp"));
 
             // Lưu lần nữa (ghi đè) vẫn sạch.

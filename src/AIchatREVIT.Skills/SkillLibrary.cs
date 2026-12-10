@@ -201,6 +201,68 @@ namespace AIchatREVIT.Skills
             RaiseChanged();
         }
 
+        /// <summary>
+        /// Skill Admin đã bị chủ dự án xoá khỏi máy (phần D): quên "đã xem" và "bật" của chúng, để nếu được gán lại thì người dùng
+        /// phải xem lại trước khi bật (Đ9). Không nạp lại; người gọi nạp lại sau.
+        /// </summary>
+        public void ForgetAdmin(IEnumerable<string> names)
+        {
+            lock (_lock)
+            {
+                bool changed = false;
+                foreach (string name in names ?? Array.Empty<string>())
+                {
+                    string key;
+                    try
+                    {
+                        key = new SkillId(SkillLabel.Admin, name).ToString();
+                    }
+                    catch (Exception ex) when (ex is ArgumentException || ex is SkillException)
+                    {
+                        continue;
+                    }
+
+                    changed |= _settings.ReviewedAdmin.Remove(key);
+                    changed |= _settings.Enabled.Remove(key);
+                }
+
+                if (changed)
+                {
+                    SaveSettings();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Quên "đã xem" và "bật" của mọi skill Admin KHÔNG có trong <paramref name="assigned"/> (danh sách có chữ ký của máy, kể cả
+        /// skill Ẩn). Cần vì skill có thể bị xoá khỏi máy lúc kho chưa mở (lần hỏi máy chủ lúc khởi động Revit chạy trước khi mở
+        /// khung chat), hay thư mục chỉ xoá được nửa chừng: khi đó không ai nhận tin "đã xoá", và nếu chủ dự án gán lại thì skill
+        /// tự bật lại mà khách chưa xem lại (Đ9). Chỉ gọi khi có danh sách (máy Active); không có thông tin thì không gọi.
+        /// Không nạp lại; người gọi nạp lại sau.
+        /// </summary>
+        public void ForgetAdminExcept(IEnumerable<string> assigned)
+        {
+            var keep = new HashSet<string>(assigned ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+            lock (_lock)
+            {
+                List<string> stale = _settings.ReviewedAdmin.Keys.Concat(_settings.Enabled.Keys)
+                    .Where(key => SkillId.TryParse(key, out SkillId id) && id.Label == SkillLabel.Admin && !keep.Contains(id.Name))
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+                bool changed = false;
+                foreach (string key in stale)
+                {
+                    changed |= _settings.ReviewedAdmin.Remove(key);
+                    changed |= _settings.Enabled.Remove(key);
+                }
+
+                if (changed)
+                {
+                    SaveSettings();
+                }
+            }
+        }
+
         /// <summary>Người dùng đã xem nội dung skill Admin (phiên bản hiện tại). Chưa bật: người dùng bấm Bật sau.</summary>
         public void MarkReviewed(SkillId id)
         {

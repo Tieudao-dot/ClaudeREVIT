@@ -54,7 +54,12 @@ namespace AIchatREVIT.Tests.Tools
 
             string code = Sources("AIchatREVIT.Tools").Single(s => s.Path.EndsWith("RevitTransactions.cs", StringComparison.Ordinal)).Code;
             Assert.Single(opens.Matches(code).Cast<Match>());
-            Assert.Contains("new Transaction(document, ToolNames.TransactionName(toolName))", code);
+            Assert.Contains("new Transaction(document, transactionName)", code);
+            // Bước gộp N10: tên Transaction chỉ lấy từ ToolNames — bước Ctrl+Z của lệnh (TransactionName) hoặc Transaction bên trong
+            // chế độ sửa cầu thang (InnerTransactionName); không có tên tự ghép.
+            Assert.Contains("RunTransaction(document, toolName, ToolNames.TransactionName(toolName), work)", code);
+            List<string> namedRuns = Regex.Matches(code, @"\bRunTransaction\(document, [^,()]+, ([^,]+), \w+\)").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+            Assert.Equal(new[] { "ToolNames.TransactionName(toolName)", "ToolNames.InnerTransactionName(session.ToolName)" }, namedRuns);
 
             // Không ai tự viết tên Transaction: chữ "AIchatREVIT: " chỉ có ở ToolNames.TransactionPrefix.
             var literal = new Regex("\"AIchatREVIT: ");

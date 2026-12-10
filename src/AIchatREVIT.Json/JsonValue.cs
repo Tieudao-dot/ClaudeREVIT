@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 
 namespace AIchatREVIT.Json
 {
@@ -90,18 +91,126 @@ namespace AIchatREVIT.Json
             }
         }
 
-        /// <summary>Số nguyên 64 bit; null nếu không phải số nguyên vừa long.</summary>
+        /// <summary>
+        /// Số nguyên 64 bit; null nếu không phải số nguyên vừa long. Bước khép K2: số nguyên viết dạng thập phân hay mũ
+        /// (<c>100.0</c>, <c>1e2</c>, <c>1.5e1</c>) cũng là số nguyên, như cách hiểu JSON thường; tính đúng từng chữ số (không qua
+        /// double), nên <c>100.0000000000000000001</c> vẫn không phải số nguyên.
+        /// </summary>
         public long? AsInt64
         {
             get
             {
-                if (Kind == JsonKind.Number && long.TryParse(_text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long value))
+                if (Kind != JsonKind.Number || _text == null)
+                {
+                    return null;
+                }
+
+                if (long.TryParse(_text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long value))
                 {
                     return value;
                 }
 
+                return WholeNumber(_text);
+            }
+        }
+
+        /// <summary>Số nguyên viết dạng thập phân / mũ (cú pháp số JSON) → long; null nếu có phần lẻ khác 0 hoặc tràn.</summary>
+        private static long? WholeNumber(string text)
+        {
+            int i = 0;
+            bool negative = i < text.Length && text[i] == '-';
+            if (negative)
+            {
+                i++;
+            }
+
+            var digits = new StringBuilder();
+            int integerDigits = 0;
+            while (i < text.Length && text[i] >= '0' && text[i] <= '9')
+            {
+                digits.Append(text[i++]);
+                integerDigits++;
+            }
+
+            if (i < text.Length && text[i] == '.')
+            {
+                i++;
+                while (i < text.Length && text[i] >= '0' && text[i] <= '9')
+                {
+                    digits.Append(text[i++]);
+                }
+            }
+
+            long exponent = 0;
+            if (i < text.Length && (text[i] == 'e' || text[i] == 'E'))
+            {
+                i++;
+                bool negativeExponent = i < text.Length && text[i] == '-';
+                if (i < text.Length && (text[i] == '-' || text[i] == '+'))
+                {
+                    i++;
+                }
+
+                int exponentDigits = 0;
+                while (i < text.Length && text[i] >= '0' && text[i] <= '9')
+                {
+                    // Mũ rất lớn: chỉ cần biết là lớn (chặn ở 1 000 000, xa hơn mọi long).
+                    exponent = Math.Min(1000000, (exponent * 10) + (text[i++] - '0'));
+                    exponentDigits++;
+                }
+
+                if (exponentDigits == 0)
+                {
+                    return null;
+                }
+
+                exponent = negativeExponent ? -exponent : exponent;
+            }
+
+            if (i != text.Length || digits.Length == 0)
+            {
                 return null;
             }
+
+            // Bỏ số 0 đứng đầu; dấu thập phân sau mũ nằm ở vị trí point (tính từ chữ số đầu tiên khác 0).
+            string all = digits.ToString();
+            int leading = 0;
+            while (leading < all.Length && all[leading] == '0')
+            {
+                leading++;
+            }
+
+            if (leading == all.Length)
+            {
+                return 0;
+            }
+
+            string significant = all.Substring(leading);
+            long point = integerDigits - leading + exponent;
+            if (point < significant.Length)
+            {
+                // Có chữ số sau dấu thập phân: phải toàn số 0 (đã bỏ đi thì không còn chữ số khác 0 nào ở đó).
+                int keep = (int)Math.Max(0, point);
+                if (significant.Substring(keep).TrimEnd('0').Length > 0 || keep == 0)
+                {
+                    return null;
+                }
+
+                significant = significant.Substring(0, keep);
+            }
+            else
+            {
+                if (point > 19)
+                {
+                    return null;
+                }
+
+                significant += new string('0', (int)(point - significant.Length));
+            }
+
+            return long.TryParse((negative ? "-" : string.Empty) + significant, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out long whole)
+                ? whole
+                : (long?)null;
         }
 
         /// <summary>Số ở dạng chữ gốc (giữ nguyên khi ghi lại).</summary>

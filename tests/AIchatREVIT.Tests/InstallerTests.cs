@@ -249,14 +249,369 @@ namespace AIchatREVIT.Tests
         }
 
         [Fact]
-        public void Script_IsNotSigned_UntilTheOwnerHasACertificate()
+        public void Installer_IsSignedOnlyWhenBuildScriptPassesASignTool()
         {
-            // Chưa có chứng thư (điểm 9 mục 5 của kế hoạch): không ký, không tham chiếu file chứng thư. Khi chủ dự án có
-            // chứng thư, thêm SignTool theo docs/ban-giao/gd6.md và sửa test này.
-            Assert.DoesNotContain("SignTool", StripComments(Iss));
+            // Đợt nâng cấp N9: ký số tuỳ chọn. SignTool chỉ có trong khối #ifdef SignToolName (build.ps1 định nghĩa khi có
+            // chứng thư); không có thì ISCC biên dịch như cũ, chưa ký. File .iss không bao giờ chứa đường dẫn, mật khẩu hay
+            // lệnh signtool của chứng thư.
+            string code = StripComments(Iss);
+            Assert.Contains("#ifdef SignToolName\nSignTool={#SignToolName}\nSignedUninstaller=yes\n#endif", code);
+            Assert.Single(Regex.Matches(code, @"^SignTool=", RegexOptions.Multiline));
             Assert.DoesNotContain(".pfx", Iss, StringComparison.OrdinalIgnoreCase);
-            string build = File.ReadAllText(RepoLayout.PathOf("build.ps1"));
-            Assert.DoesNotContain("signtool", build, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("signtool.exe", Iss, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("AICHAT_SIGN", Iss, StringComparison.Ordinal);
+            Assert.DoesNotContain("/p ", code, StringComparison.Ordinal);
+            Assert.Contains("#ifdef SignToolName", Section(Iss, "Setup"));
+        }
+
+        [Fact]
+        public void BuildScript_SignsOnlyWithACertificate_AndOtherwiseSaysNotSigned()
+        {
+            string build = File.ReadAllText(RepoLayout.PathOf("build.ps1")).Replace("\r\n", "\n");
+
+            // Có chứng thư hay không chỉ xét bằng biến môi trường; không có thì in "NOT SIGNED" và chạy như cũ.
+            Assert.Contains("function Test-SigningConfigured", build);
+            Assert.Contains("$env:AICHAT_SIGN_PFX", build);
+            Assert.Contains("$env:AICHAT_SIGN_CERT_SHA1", build);
+            Assert.Contains("NOT SIGNED (chua ky): no certificate configured", build);
+            Assert.Contains("NOT SIGNED (chua ky): the installer has no digital signature.", build);
+
+            // build.ps1 không bao giờ cầm mật khẩu, không tự gọi signtool.exe: chỉ installer/sign.ps1 làm việc đó.
+            Assert.DoesNotContain("$env:AICHAT_SIGN_PFX_PASSWORD", build, StringComparison.Ordinal);
+            Assert.DoesNotContain("signtool.exe", build, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("/p ", build, StringComparison.Ordinal);
+
+            // Thứ tự: kiểm out/ → ký DLL của add-in (chỉ khi có chứng thư) → kiểm gói → ISCC (truyền SignTool chỉ khi có).
+            int checkOut = build.IndexOf("Write-Host '== 4. Check out/ for Autodesk files'", StringComparison.Ordinal);
+            int signStep = build.IndexOf("Write-Host '== 4b. Code signing (optional)'", StringComparison.Ordinal);
+            int signDlls = build.IndexOf("& $signScript @dlls", StringComparison.Ordinal);
+            int checkPackage = build.IndexOf("& (Join-Path $root 'installer/check-package.ps1')", StringComparison.Ordinal);
+            int compile = build.IndexOf("& $isccPath @isccArguments", StringComparison.Ordinal);
+            Assert.True(checkOut > 0 && signStep > checkOut && signDlls > signStep && checkPackage > signDlls && compile > checkPackage,
+                "thứ tự phải là: kiểm out/, ký DLL, kiểm gói, ISCC");
+            Assert.Contains("-Filter 'AIchatREVIT*.dll'", build); // chỉ ký file của chính dự án, không ký thư viện của bên khác
+
+            string signBranch = build.Substring(build.IndexOf("        if ($signing) {\n            # Inno Setup signs", StringComparison.Ordinal));
+            signBranch = signBranch.Substring(0, signBranch.IndexOf("\n        }\n", StringComparison.Ordinal));
+            Assert.Contains("$isccArguments.Add('/DSignToolName=aichatrevit')", signBranch);
+            Assert.Contains("$isccArguments.Add('/Saichatrevit=' + $signCommand)", signBranch);
+            Assert.Single(Regex.Matches(build, "/DSignToolName="));
+            Assert.Single(Regex.Matches(build, "/Saichatrevit="));
+            // $q và $f là chữ của Inno Setup: phải nằm trong nháy đơn để PowerShell không thay.
+            Assert.Contains("$signCommand = '$q' + $shell + '$q -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $q' + $signScriptPath + '$q $f'", build);
+            // Dấu $ trong đường dẫn (thư mục repo, PowerShell) phải viết $$, nếu không Inno Setup đọc nhầm thành $q / $f / $p.
+            Assert.Contains("$shell = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName.Replace('$', '$$')", signBranch);
+            Assert.Contains("$signScriptPath = (Join-Path $root 'installer\\sign.ps1').Replace('$', '$$')", signBranch);
+
+            // Có chứng thư mà file cài ra không có chữ ký thì báo lỗi, không lặng lẽ cho qua.
+            Assert.Contains("The installer is not signed although a certificate is configured", build);
+            // Đóng gói lại không build (chủ dự án cắm USB token rồi chỉ ký và đóng gói lại; CI thử ký bằng chứng thư tự ký).
+            Assert.Contains("[switch]$PackageOnly", build);
+            Assert.Contains("if (-not $SkipTests -and -not $PackageOnly)", build);
+        }
+
+        [Fact]
+        public void SignScript_ReadsTheCertificateOnlyFromTheEnvironment_AndNeverPrintsThePassword()
+        {
+            string sign = File.ReadAllText(RepoLayout.PathOf("installer", "sign.ps1")).Replace("\r\n", "\n");
+            string body = sign.Substring(sign.IndexOf("#>", StringComparison.Ordinal));
+
+            // Tham số duy nhất là danh sách file; chứng thư và mật khẩu chỉ đến từ biến môi trường.
+            string param = body.Substring(body.IndexOf("param(", StringComparison.Ordinal));
+            param = param.Substring(0, param.IndexOf("\n)", StringComparison.Ordinal));
+            Assert.Single(Regex.Matches(param, @"\$\w+").Cast<Match>().Select(m => m.Value).Where(v => v != "$true").Distinct());
+            Assert.Contains("[string[]]$Files", param);
+
+            // Mật khẩu chỉ được đọc một lần vào $password, rồi chỉ dùng ở: điều kiện, kiểm PowerShell cũ, đưa cho signtool, và
+            // che chữ trong lời signtool in ra (bước test N9).
+            string[] code = body.Split('\n').Where(l => !l.TrimStart().StartsWith("#", StringComparison.Ordinal)).ToArray();
+            Assert.Equal(new[] { "$password = \"$env:AICHAT_SIGN_PFX_PASSWORD\"" },
+                code.Where(l => l.Contains("AICHAT_SIGN_PFX_PASSWORD") && !l.Contains("throw '")).Select(l => l.Trim()).ToArray());
+            Assert.Equal(new[]
+            {
+                "$password = \"$env:AICHAT_SIGN_PFX_PASSWORD\"",
+                "if ($password) {",
+                "if ($legacyPassing -and ($password.Contains('\"') -or ($password -match '\\s' -and $password.EndsWith('\\')))) {",
+                "$arguments.Add('/p'); $arguments.Add($password)",
+                "if ($password) { $text = $text.Replace($password, '***') }",
+            }, code.Where(l => l.Contains("$password")).Select(l => l.Trim()).ToArray());
+            foreach (string line in body.Split('\n').Where(l => l.Contains("Write-Host") || l.Contains("Write-Output") || l.Contains("Out-File") || l.Contains("Set-Content") || l.Contains("throw")))
+            {
+                Assert.DoesNotContain("$arguments", line);
+                Assert.DoesNotContain("$password", line);
+                Assert.DoesNotContain("$env:AICHAT_SIGN_PFX_PASSWORD", line);
+            }
+
+            // Windows PowerShell 5.1 dừng script ở dòng stderr đầu tiên của signtool khi ErrorActionPreference là Stop (trước khi
+            // che mật khẩu, trước khi đọc mã thoát): lúc gọi signtool phải là Continue, rồi trả lại Stop.
+            int call = body.IndexOf("$output = & $signtool @arguments 2>&1", StringComparison.Ordinal);
+            Assert.True(call > 0, "thiếu lời gọi signtool");
+            Assert.EndsWith("$ErrorActionPreference = 'Continue'\n", body.Substring(0, call));
+            Assert.StartsWith("$output = & $signtool @arguments 2>&1\n$code = $LASTEXITCODE\n$ErrorActionPreference = 'Stop'\n", body.Substring(call));
+
+            Assert.DoesNotContain("Write-Output", body);
+            Assert.DoesNotContain("Set-PSDebug", body);
+            Assert.DoesNotContain("Start-Transcript", body);
+
+            // SHA-256 và dấu thời gian RFC 3161 (chữ ký còn giá trị sau khi chứng thư hết hạn); "none" chỉ để thử.
+            foreach (string expected in new[] { "$arguments.Add('/fd'); $arguments.Add('SHA256')", "$arguments.Add('/tr'); $arguments.Add($timestamp)", "$arguments.Add('/td'); $arguments.Add('SHA256')", "$timestamp -eq 'none'", "Windows Kits\\10\\bin", "Get-AuthenticodeSignature", "exit 0" })
+            {
+                Assert.Contains(expected, body);
+            }
+
+            Assert.Contains("Set only one of AICHAT_SIGN_PFX and AICHAT_SIGN_CERT_SHA1.", body);
+            Assert.Contains("$sha1 -notmatch '^[0-9A-Fa-f]{40}$'", body);
+        }
+
+        [Fact]
+        public void SignScript_ChecksEveryInputBeforeSigning_AndNeverPrintsThePassword()
+        {
+            // Bước test N9: chạy thật installer/sign.ps1 (không cần chứng thư, không ký gì). Mọi giá trị sai phải được báo rõ
+            // trước khi tìm signtool.exe; giá trị đúng thì đi tới bước cuối: "Signing needs Windows" (Linux, Mac) hoặc
+            // AICHAT_SIGNTOOL trỏ tới file không có (Windows, test đặt cố ý để không bao giờ gọi signtool.exe thật).
+            string? shell = FindPowerShell();
+            if (shell == null)
+            {
+                return; // máy không có PowerShell (vd máy Mac); CI Windows và máy cloud Linux chạy phần này
+            }
+
+            const string Password = "Mk1 $x;y&z 'p' secret-n9-test";
+            string root = Path.Combine(Path.GetTempPath(), "aichat-sign-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            try
+            {
+                string odd = Path.Combine(root, "thu ky 'a' $b;c");
+                string file = Touch(odd, "AIchatREVIT.Addin.dll");
+                string pfx = Touch(odd, "chung thu.pfx");
+                string sha1 = new string('A', 40);
+                const string Valid = "<valid>";
+
+                var cases = new List<(string What, Dictionary<string, string> Env, string[] Files, string Expected)>
+                {
+                    ("không có chứng thư", new Dictionary<string, string>(), new[] { file }, "No certificate"),
+                    ("chỉ có mật khẩu", new Dictionary<string, string> { ["AICHAT_SIGN_PFX_PASSWORD"] = Password }, new[] { file }, "No certificate"),
+                    ("cả hai cách", new Dictionary<string, string> { ["AICHAT_SIGN_PFX"] = pfx, ["AICHAT_SIGN_CERT_SHA1"] = sha1 }, new[] { file }, "Set only one"),
+                    ("đường dẫn .pfx chỉ có dấu cách coi như trống, giống build.ps1", new Dictionary<string, string> { ["AICHAT_SIGN_PFX"] = "   ", ["AICHAT_SIGN_CERT_SHA1"] = sha1 }, new[] { file }, Valid),
+                    ("dấu vân tay có dấu cách ở hai đầu", new Dictionary<string, string> { ["AICHAT_SIGN_CERT_SHA1"] = " " + sha1 + " " }, new[] { file }, Valid),
+                    (".pfx không có", new Dictionary<string, string> { ["AICHAT_SIGN_PFX"] = Path.Combine(odd, "khong-co.pfx"), ["AICHAT_SIGN_PFX_PASSWORD"] = Password }, new[] { file }, "AICHAT_SIGN_PFX does not point to a file."),
+                    ("dấu vân tay có dấu cách ở giữa", new Dictionary<string, string> { ["AICHAT_SIGN_CERT_SHA1"] = "AA BB" + new string('A', 36) }, new[] { file }, "must be 40 hexadecimal"),
+                    ("dấu vân tay ngắn", new Dictionary<string, string> { ["AICHAT_SIGN_CERT_SHA1"] = "ABC" }, new[] { file }, "must be 40 hexadecimal"),
+                    ("URL dấu thời gian có dấu cách", new Dictionary<string, string> { ["AICHAT_SIGN_PFX"] = pfx, ["AICHAT_SIGN_PFX_PASSWORD"] = Password, ["AICHAT_SIGN_TIMESTAMP_URL"] = "http://a b" }, new[] { file }, "must be an http(s) URL or none"),
+                    ("URL dấu thời gian có nháy kép", new Dictionary<string, string> { ["AICHAT_SIGN_PFX"] = pfx, ["AICHAT_SIGN_TIMESTAMP_URL"] = "http://a\"/p" }, new[] { file }, "must be an http(s) URL or none"),
+                    ("URL dấu thời gian không phải http", new Dictionary<string, string> { ["AICHAT_SIGN_PFX"] = pfx, ["AICHAT_SIGN_TIMESTAMP_URL"] = "ftp://ts.example" }, new[] { file }, "must be an http(s) URL or none"),
+                    ("file cần ký không có", new Dictionary<string, string> { ["AICHAT_SIGN_PFX"] = pfx, ["AICHAT_SIGN_PFX_PASSWORD"] = Password }, new[] { Path.Combine(odd, "khong-co.dll") }, "khong-co.dll"),
+                    ("file Revit API", new Dictionary<string, string> { ["AICHAT_SIGN_PFX"] = pfx }, new[] { file, Touch(odd, "RevitAPI.dll") }, "Refusing to sign a file of another vendor: RevitAPI.dll"),
+                    ("file Autodesk", new Dictionary<string, string> { ["AICHAT_SIGN_PFX"] = pfx }, new[] { Touch(odd, "AdWindows.dll") }, "Refusing to sign a file of another vendor"),
+                    ("file Claude Code", new Dictionary<string, string> { ["AICHAT_SIGN_CERT_SHA1"] = sha1 }, new[] { Touch(odd, "claude.exe") }, "Refusing to sign a file of another vendor: claude.exe"),
+                    (".pfx và mật khẩu có ký tự lạ, thư mục có dấu cách, nháy đơn, $ và ;", new Dictionary<string, string> { ["AICHAT_SIGN_PFX"] = pfx, ["AICHAT_SIGN_PFX_PASSWORD"] = Password }, new[] { file }, Valid),
+                    ("không lấy dấu thời gian (chỉ để thử)", new Dictionary<string, string> { ["AICHAT_SIGN_PFX"] = pfx, ["AICHAT_SIGN_PFX_PASSWORD"] = Password, ["AICHAT_SIGN_TIMESTAMP_URL"] = "none" }, new[] { file }, Valid),
+                };
+
+                foreach (var c in cases)
+                {
+                    c.Env["AICHAT_SIGNTOOL"] = Path.Combine(root, "khong-co-signtool.exe");
+                    int exitCode = RunSignScript(shell, c.Env, c.Files, out string output);
+                    string flat = Regex.Replace(output, @"\s+", " ");
+                    Assert.True(exitCode != 0, "sign.ps1 (" + c.What + ") phải dừng với lỗi\n" + output);
+                    Assert.DoesNotContain(Password, output, StringComparison.Ordinal);
+                    Assert.DoesNotContain("secret-n9-test", output, StringComparison.Ordinal);
+                    if (c.Expected == Valid)
+                    {
+                        Assert.True(flat.Contains("Signing needs Windows") || flat.Contains("AICHAT_SIGNTOOL does not point to a file"),
+                            "sign.ps1 (" + c.What + ") phải nhận các giá trị này và chỉ dừng ở bước tìm signtool\n" + output);
+                    }
+                    else
+                    {
+                        Assert.True(flat.Contains(c.Expected), "sign.ps1 (" + c.What + ") phải báo \"" + c.Expected + "\"\n" + output);
+                        Assert.DoesNotContain("Signing needs Windows", flat);
+                        Assert.DoesNotContain("AICHAT_SIGNTOOL does not point", flat);
+                    }
+                }
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        [Fact]
+        public void BuildScript_SigningIsOnOnlyWhenACertificateVariableHasAValue()
+        {
+            // Bước test N9: chạy thật hàm Test-SigningConfigured của build.ps1. Biến trống hay chỉ có dấu cách, hay chỉ có mật
+            // khẩu: không ký ("NOT SIGNED", build như cũ). Có đường dẫn .pfx hoặc dấu vân tay: ký.
+            string? shell = FindPowerShell();
+            if (shell == null)
+            {
+                return;
+            }
+
+            string build = File.ReadAllText(RepoLayout.PathOf("build.ps1")).Replace("\r\n", "\n");
+            Match function = Regex.Match(build, @"^function Test-SigningConfigured \{\n.*?\n\}\n", RegexOptions.Multiline | RegexOptions.Singleline);
+            Assert.True(function.Success, "build.ps1 thiếu hàm Test-SigningConfigured");
+            string root = Path.Combine(Path.GetTempPath(), "aichat-signcfg-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            try
+            {
+                string script = Path.Combine(root, "kiem.ps1");
+                Directory.CreateDirectory(root);
+                File.WriteAllText(script, "$ErrorActionPreference = 'Stop'\nSet-StrictMode -Version Latest\n" + function.Value + "Write-Host \"configured=$(Test-SigningConfigured)\"\n");
+                foreach ((Dictionary<string, string> env, bool expected) in new[]
+                {
+                    (new Dictionary<string, string>(), false),
+                    (new Dictionary<string, string> { ["AICHAT_SIGN_PFX"] = "  ", ["AICHAT_SIGN_CERT_SHA1"] = " " }, false),
+                    (new Dictionary<string, string> { ["AICHAT_SIGN_PFX_PASSWORD"] = "mat khau" }, false),
+                    (new Dictionary<string, string> { ["AICHAT_SIGN_TIMESTAMP_URL"] = "http://ts.example", ["AICHAT_SIGNTOOL"] = "x" }, false),
+                    (new Dictionary<string, string> { ["AICHAT_SIGN_PFX"] = "C:\\x\\a.pfx" }, true),
+                    (new Dictionary<string, string> { ["AICHAT_SIGN_CERT_SHA1"] = new string('A', 40) }, true),
+                })
+                {
+                    int exitCode = RunPowerShellFile(shell, script, new string[0], env, out string output);
+                    Assert.True(exitCode == 0, output);
+                    Assert.Contains("configured=" + (expected ? "True" : "False"), output);
+                }
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static int RunSignScript(string shell, Dictionary<string, string> environment, string[] files, out string output) =>
+            RunPowerShellFile(shell, RepoLayout.PathOf("installer", "sign.ps1"), files, environment, out output);
+
+        private static int RunPowerShellFile(string shell, string script, string[] files, Dictionary<string, string> environment, out string output)
+        {
+            // Đường dẫn trong test không có nháy kép hay dấu \ ở cuối, nên chỉ cần bọc nháy kép (net48 không có ArgumentList).
+            string arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "
+                + string.Join(" ", new[] { script }.Concat(files).Select(a => "\"" + a + "\""));
+            var start = new ProcessStartInfo(shell, arguments)
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                CreateNoWindow = true,
+            };
+
+            // Không lấy gì của môi trường đang chạy test (CI có thể có biến ký số thật), chỉ các biến của từng trường hợp.
+            foreach (string name in start.Environment.Keys.Where(k => k.StartsWith("AICHAT_", StringComparison.OrdinalIgnoreCase)).ToArray())
+            {
+                start.Environment.Remove(name);
+            }
+
+            foreach (KeyValuePair<string, string> pair in environment)
+            {
+                start.Environment[pair.Key] = pair.Value;
+            }
+
+            using (Process process = Process.Start(start)!)
+            {
+                System.Threading.Tasks.Task<string> error = process.StandardError.ReadToEndAsync();
+                output = process.StandardOutput.ReadToEnd() + error.Result;
+                Assert.True(process.WaitForExit(120000), Path.GetFileName(script) + " chạy quá lâu");
+                return process.ExitCode;
+            }
+        }
+
+        [Fact]
+        public void Ci_SignsOnlyWithTheRepoSecret_AndDeletesTheTemporaryCertificate()
+        {
+            string workflow = File.ReadAllText(RepoLayout.PathOf(".github", "workflows", "ci.yml")).Replace("\r\n", "\n");
+
+            // Secret chỉ được đọc qua biến môi trường của bước, không bao giờ viết thẳng vào lệnh.
+            string[] secretLines = workflow.Split('\n').Where(l => l.Contains("secrets.")).Select(l => l.Trim()).ToArray();
+            Assert.Equal(new[]
+            {
+                "SIGN_PFX_BASE64: ${{ secrets.AICHAT_SIGN_PFX_BASE64 }}",
+                "AICHAT_SIGN_PFX_PASSWORD: ${{ secrets.AICHAT_SIGN_PFX_PASSWORD }}",
+                "SIGN_SECRET_SET: ${{ secrets.AICHAT_SIGN_PFX_BASE64 != '' }}",
+            }, secretLines);
+
+            string prepare = Step(workflow, "Chuẩn bị chứng thư ký số (chỉ khi có secret)");
+            Assert.Contains("if (-not $env:SIGN_PFX_BASE64) {", prepare);
+            Assert.Contains("NOT SIGNED (chua ky)", prepare);
+            Assert.Contains("exit 0", prepare);
+            Assert.Contains("Join-Path $env:RUNNER_TEMP", prepare);
+            Assert.Contains("\"AICHAT_SIGN_PFX=$pfx\" | Out-File -FilePath $env:GITHUB_ENV", prepare);
+            foreach (string line in prepare.Split('\n').Where(l => l.Contains("Write-Host") || l.Contains("throw")))
+            {
+                Assert.DoesNotContain("$env:SIGN_PFX_BASE64", line);
+                Assert.DoesNotContain("$bytes", line);
+            }
+
+            string build = Step(workflow, "Build bốn đời Revit, chạy test, đóng gói bộ cài");
+            Assert.Contains("AICHAT_SIGN_PFX_PASSWORD: ${{ secrets.AICHAT_SIGN_PFX_PASSWORD }}", build);
+            Assert.Contains("run: ./build.ps1 -Configuration Release -RequireInstaller", build);
+
+            // Xoá file .pfx tạm ngay sau bước build, kể cả khi build lỗi.
+            string cleanup = Step(workflow, "Xoá chứng thư ký số tạm");
+            Assert.Contains("if: always()", cleanup);
+            Assert.Contains("Remove-Item -LiteralPath (Split-Path -Parent $env:AICHAT_SIGN_PFX) -Recurse -Force", cleanup);
+            Assert.Contains("'AICHAT_SIGN_PFX=' | Out-File -FilePath $env:GITHUB_ENV", cleanup);
+            int order0 = workflow.IndexOf("- name: Chuẩn bị chứng thư ký số", StringComparison.Ordinal);
+            int order1 = workflow.IndexOf("- name: Build bốn đời Revit", StringComparison.Ordinal);
+            int order2 = workflow.IndexOf("- name: Xoá chứng thư ký số tạm", StringComparison.Ordinal);
+            int order3 = workflow.IndexOf("- name: Thử mở cổng 127.0.0.1", StringComparison.Ordinal);
+            Assert.True(order0 < order1 && order1 < order2 && order2 < order3, "chuẩn bị → build → xoá ngay, trước các bước khác");
+
+            // Thử ký bằng chứng thư tự ký sinh lúc chạy: bước cuối (sau khi đã lưu file cài và bản build), không gửi gì ra
+            // ngoài (không lấy dấu thời gian), che mật khẩu, kiểm log không lộ mật khẩu, xoá chứng thư.
+            string test = Step(workflow, "Thử bước ký bằng chứng thư tự ký (sinh lúc chạy, không lưu)");
+            Assert.True(workflow.IndexOf("- name: Thử bước ký bằng chứng thư tự ký", StringComparison.Ordinal) > workflow.LastIndexOf("uses: actions/upload-artifact@v4", StringComparison.Ordinal),
+                "bước thử ký phải nằm sau mọi bước lưu artifact (nó ghi đè out/ bằng bản ký thử)");
+            foreach (string expected in new[]
+            {
+                "if: success()", "New-SelfSignedCertificate -Type CodeSigningCert", "foreach ($secret in @($password, $password51, $wrongPassword)) { Write-Host \"::add-mask::$secret\" }",
+                "$env:AICHAT_SIGN_TIMESTAMP_URL = 'none'", "./build.ps1 -Configuration Release -PackageOnly -RequireInstaller",
+                "if ($text.Contains($password)) { throw", "if ($env:SIGN_SECRET_SET -ne 'true') {", "'NotSigned'",
+                "Remove-Item -LiteralPath ('Cert:\\CurrentUser\\My\\' + $cert.Thumbprint)", "Remove-Item -LiteralPath $work -Recurse -Force", "finally {",
+            })
+            {
+                Assert.Contains(expected, test);
+            }
+
+            // Bước test N9: mật khẩu có ký tự lạ; sai mật khẩu thì không ký; Windows PowerShell 5.1 ký được và từ chối rõ mật khẩu
+            // có nháy kép; mọi lời in ra của sign.ps1 không chứa mật khẩu nào; thư mục có tên lạ.
+            foreach (string expected in new[]
+            {
+                "$password = 'Aa1 \"q\" $x;y&z ' + [guid]::NewGuid().ToString('N')",
+                "if ($result.Text.Contains($leaked)) { throw",
+                "if ($wrong.Code -eq 0) { throw",
+                "if ((Get-Thumbprint $copyWrong) -eq $cert.Thumbprint) { throw",
+                "$winps = Join-Path $env:SystemRoot 'System32\\WindowsPowerShell\\v1.0\\powershell.exe'",
+                "$signed51 = Invoke-SignScript $winps $copy51 $pfx51 $password51",
+                "if ((Get-Thumbprint $copy51) -ne $cert.Thumbprint) { throw",
+                "$odd = Join-Path $work 'thu ky ''a'' $b;c'",
+                "== SIGNTEST edge cases:",
+            })
+            {
+                Assert.Contains(expected, test);
+            }
+
+            Assert.DoesNotContain("continue-on-error", test);
+            // Liệt kê DLL theo từng đời: Get-ChildItem với ký tự đại diện ở thư mục giữa kèm -Filter không trả file nào
+            // trên Windows (lần chạy CI đầu của N9), làm phần kiểm "chưa ký" qua mà không kiểm gì.
+            Assert.DoesNotContain("out/Revit*/", test);
+            Assert.Contains("if ($dlls.Count -lt 1) { throw", test);
+
+            // Không có bước phát hành; các bước thử cài giữ nguyên.
+            foreach (string forbidden in new[] { "gh release", "action-gh-release", "create-release", "softprops", "release:", "tags:" })
+            {
+                Assert.DoesNotContain(forbidden, workflow, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        /// <summary>Nội dung một bước của ci.yml (từ dòng <c>- name:</c> tới bước kế tiếp).</summary>
+        private static string Step(string workflow, string name)
+        {
+            string marker = "- name: " + name + "\n";
+            int start = workflow.IndexOf(marker, StringComparison.Ordinal);
+            Assert.True(start > 0, "ci.yml thiếu bước " + name);
+            int next = workflow.IndexOf("\n      - name:", start + marker.Length, StringComparison.Ordinal);
+            return next > 0 ? workflow.Substring(start, next - start) : workflow.Substring(start);
         }
 
         [Fact]
@@ -355,7 +710,7 @@ namespace AIchatREVIT.Tests
         [Fact]
         public void NewScriptsAndInstallerFiles_AreAscii_AndHaveNoEmail()
         {
-            foreach (string script in new[] { RepoLayout.PathOf("installer", "check-package.ps1"), RepoLayout.PathOf("tests", "AIchatREVIT.InstallerTest", "test-installer.ps1") })
+            foreach (string script in new[] { RepoLayout.PathOf("installer", "check-package.ps1"), RepoLayout.PathOf("installer", "sign.ps1"), RepoLayout.PathOf("tests", "AIchatREVIT.InstallerTest", "test-installer.ps1") })
             {
                 byte[] bytes = File.ReadAllBytes(script);
                 int index = Array.FindIndex(bytes, b => b > 0x7F);
@@ -430,6 +785,14 @@ namespace AIchatREVIT.Tests
                 Assert.Equal(1, RunCheck(shell, scriptInSample, out string scriptOutput));
                 Assert.Contains("executable or script", scriptOutput);
 
+                // Quản lý thiết bị: khoá riêng hay link Sheet lọt vào gói (vd file ghi chú, bản cấu hình) thì từ chối, kể cả UTF-16.
+                string privateKey = NewPackage(roots);
+                File.WriteAllText(Touch(privateKey, "Revit2025", "AIchatREVIT", "ghi-chu.txt"), "-----BEGIN " + "PRIVATE KEY-----\nabc\n");
+                AssertCheck(shell, privateKey, 1, "có khoá riêng");
+                string sheetLink = NewPackage(roots);
+                File.WriteAllText(Touch(sheetLink, "Revit2027", "AIchatREVIT", "cau-hinh.json"), "{\"sheet\":\"https://docs.google." + "com/spreadsheets/d/abc\"}", Encoding.Unicode);
+                AssertCheck(shell, sheetLink, 1, "có link Sheet (UTF-16)");
+
                 // Thiếu bố cục Revit cần (file .addin) cũng bị từ chối.
                 string incomplete = NewPackage(roots);
                 File.Delete(Path.Combine(incomplete, "Revit2026", "AIchatREVIT.addin"));
@@ -453,6 +816,55 @@ namespace AIchatREVIT.Tests
                     Directory.Delete(root, true);
                 }
             }
+        }
+
+        [Fact]
+        public void DevicePages_DataNoticeNeedsConsent_AndUninstallReportIsBounded()
+        {
+            string code = StripComments(Section(Iss, "Code"));
+
+            // Trang báo dữ liệu kèm ô "Tôi đồng ý" (Đ7, Đ17): tên máy và tài khoản Windows ghi nguyên văn.
+            Assert.Contains("CreateOutputMsgMemoPage", code);
+            Assert.Contains("GetUserNameString", code);
+            Assert.Contains("GetComputerNameString", code);
+            Assert.Contains("DataAgreeRequired", code);
+            Dictionary<string, string> messages = IslSection("CustomMessages");
+            foreach (string name in new[] { "DataPageCaption", "DataPageDescription", "DataPageSubCaption", "DataPageText", "DataAgree", "DataAgreeRequired" })
+            {
+                Assert.True(messages.ContainsKey(name), "Thiếu chữ " + name);
+            }
+
+            Assert.Contains("%1", messages["DataPageText"]);
+            Assert.Contains("%2", messages["DataPageText"]);
+            Assert.Contains("Tôi đồng ý", messages["DataAgree"]);
+
+            // Cài im lặng không có ai tích ô: trang dữ liệu phải được bỏ qua và nút Tiếp chỉ bị khoá khi có người xem, nếu
+            // không bộ cài dừng ở trang này với mã thoát 1 (CI lần chạy 48295037974). Chữ có dấu đi qua RTF (\uN), vì ô
+            // chữ của trang nhận AnsiString.
+            Assert.Matches(@"PageID = DataPage\.ID\) then\s+Result := WizardSilent;", code);
+            Assert.Matches(@"CurPageID = DataPage\.ID\) and not WizardSilent then\s+WizardForm\.NextButton\.Enabled := DataAgreeCheck\.Checked;", code);
+            Assert.Contains("ToRtf(DataPageText)", code);
+
+            // Báo gỡ cài đặt: chỉ một lời gọi GET, chờ đúng số giây của add-in, chỉ tới link web app của Apps Script,
+            // không làm hỏng việc gỡ khi lỗi.
+            Assert.Single(Regex.Matches(code, "WinHttp\\.WinHttpRequest").Cast<Match>());
+            Assert.Contains("'GET'", code);
+            Assert.DoesNotContain("'POST'", code);
+            Assert.Contains("WaitForResponse(UninstallReportSeconds)", code);
+            Assert.Contains("WebAppPrefix = 'https://script.google.com/macros/s/'", code);
+            Assert.Matches(@"UninstallReportSeconds = " + AIchatREVIT.Device.DeviceLimits.UninstallReportTimeoutSeconds + ";", code);
+            Assert.Contains(@"thiet-bi\bao-go.txt", code);
+            Assert.Contains("usUninstall", code);
+
+            // Thử cài thật trên CI: gỡ cài đặt giữ trạng thái thiết bị của khách, và không gọi mạng (không có bao-go.txt hợp lệ).
+            string installerTest = ReadText("tests", "AIchatREVIT.InstallerTest", "test-installer.ps1");
+            Assert.Contains(@"thiet-bi\trang-thai.json", installerTest);
+            Assert.Contains("Uninstall report skipped", installerTest);
+
+            // Bản tin phiên bản mới nhất cho máy chủ (latest.json) chỉ là file build ra, không đăng đi đâu.
+            string build = ReadText("build.ps1");
+            Assert.Contains("latest.json", build);
+            Assert.DoesNotContain("gh release", build);
         }
 
         private static string NewPackage(List<string> roots)

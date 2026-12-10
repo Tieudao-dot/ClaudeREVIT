@@ -118,7 +118,7 @@ namespace AIchatREVIT.Tests.Tools.Nc2
             string edit = Body(code, "internal static T EditStairs<T>(");
             Assert.Contains("Session(document)", edit);
             Assert.Contains("if (!session.Scope.IsActive)", edit);
-            Assert.Contains("RunTransaction(document, session.ToolName, edit)", edit);
+            Assert.Contains("RunTransaction(document, session.ToolName, ToolNames.InnerTransactionName(session.ToolName), edit)", edit);
 
             // Bắt đầu scope chỉ ở StartNewStairs, một lần mỗi lệnh, chỉ khi có phiên của đúng tài liệu.
             string start = Body(code, "internal static ElementId StartNewStairs(");

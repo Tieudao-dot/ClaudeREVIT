@@ -9,10 +9,17 @@
   3. Run tests/AIchatREVIT.Tests (net48, net8.0, net10.0 on Windows) and save .trx files to out/_kiem-tra/test.
   4. Check out/ again for Autodesk files; check that the sample drawing skills (phase 5) are next to each add-in; copy the
      manual test lists (HUONG-DAN-THU*.md) and the skill-writing guide to the top of out/.
+  4b. Code signing (optional, upgrade N9): only when the owner has a certificate, given by environment variables
+     (AICHAT_SIGN_PFX + AICHAT_SIGN_PFX_PASSWORD, or AICHAT_SIGN_CERT_SHA1; see installer/sign.ps1 and
+     docs/nang-cap/ky-so.md). Then the add-in DLLs (out/Revit<version>/AIchatREVIT/AIchatREVIT*.dll) are signed here, and
+     ISCC signs the installer and the uninstaller through installer/sign.ps1 (step 5). Without a certificate the step
+     prints "NOT SIGNED" and everything else runs as before. The password is never printed.
   5. Installer (phase 6): check what will be packed (installer/check-package.ps1), then, if Inno Setup 6 (ISCC.exe)
      is found, compile installer/AIchatREVIT.iss into out/installer/AIchatREVIT-Setup-<version>.exe. The version comes
      from <Version> in Directory.Build.props (the only place it is written). Without ISCC (Linux, Mac, a PC without
      Inno Setup) the step says so and is skipped, unless -RequireInstaller is given (CI).
+     Next to the installer it writes out/installer/latest.json ({"v":1,"phienBan":...,"ngayPhatHanh":...,"tenFile":...}),
+     the file a public release repo would carry for the device management server (nothing is published by this script).
   Messages are ASCII on purpose so Windows PowerShell 5.1 reads this file correctly without a BOM.
 
 .EXAMPLE
@@ -20,6 +27,7 @@
   ./build.ps1 -RevitVersions 2025 -SkipTests
   ./build.ps1 -RequireInstaller
   ./build.ps1 -Iscc 'D:\Tools\Inno Setup 6\ISCC.exe'
+  ./build.ps1 -PackageOnly    (out/Revit<version>/ already built: only sign, if configured, and pack the installer again)
 #>
 [CmdletBinding()]
 param(
@@ -28,6 +36,7 @@ param(
     [switch]$SkipTests,
     [switch]$SkipInstaller,
     [switch]$RequireInstaller,
+    [switch]$PackageOnly,
     [string]$Iscc = ''
 )
 
@@ -78,6 +87,12 @@ function Skip-Installer([string]$reason) {
     Write-Host "   SKIPPED: $reason"
 }
 
+# Code signing is on only when one of these environment variables has a value (installer/sign.ps1 reads them itself;
+# nothing about the certificate goes through parameters or command lines that could be printed).
+function Test-SigningConfigured {
+    return [bool](("$env:AICHAT_SIGN_PFX").Trim() -or ("$env:AICHAT_SIGN_CERT_SHA1").Trim())
+}
+
 function Invoke-Dotnet {
     param([Parameter(Mandatory = $true)][string[]]$Arguments)
     Write-Host ">> dotnet $($Arguments -join ' ')"
@@ -99,13 +114,18 @@ if ($bad.Count -gt 0) {
 }
 Write-Host "   OK: $($tracked.Count) tracked files, none forbidden."
 
-if (Test-Path $out) {
+if ($PackageOnly) {
+    Write-Host '== 2. Build skipped (-PackageOnly): using the add-in already in out/'
+}
+elseif (Test-Path $out) {
     Remove-Item $out -Recurse -Force
 }
 
-Write-Host '== 2. Build the add-in for each Revit version'
+if (-not $PackageOnly) { Write-Host '== 2. Build the add-in for each Revit version' }
 foreach ($version in $RevitVersions) {
-    Invoke-Dotnet @('build', (Join-Path $root 'src/AIchatREVIT.Addin/AIchatREVIT.Addin.csproj'), '-c', $Configuration, "-p:RevitVersion=$version", '-nologo')
+    if (-not $PackageOnly) {
+        Invoke-Dotnet @('build', (Join-Path $root 'src/AIchatREVIT.Addin/AIchatREVIT.Addin.csproj'), '-c', $Configuration, "-p:RevitVersion=$version", '-nologo')
+    }
     $manifest = Join-Path $out "Revit$version/AIchatREVIT.addin"
     $dll = Join-Path $out "Revit$version/AIchatREVIT/AIchatREVIT.Addin.dll"
     if (-not (Test-Path $manifest) -or -not (Test-Path $dll)) {
@@ -113,7 +133,7 @@ foreach ($version in $RevitVersions) {
     }
 }
 
-if (-not $SkipTests) {
+if (-not $SkipTests -and -not $PackageOnly) {
     Write-Host '== 3. Run tests'
     $results = Join-Path $out '_kiem-tra/test'
     Invoke-Dotnet @('test', (Join-Path $root 'tests/AIchatREVIT.Tests/AIchatREVIT.Tests.csproj'), '-c', $Configuration, '-nologo', '--logger', 'trx;LogFilePrefix=AIchatREVIT.Tests', '--logger', 'console;verbosity=detailed', '--results-directory', $results)
@@ -136,16 +156,33 @@ foreach ($version in $RevitVersions) {
 
 # Manual test lists for the owner, at the top of out/ (never packed by the installer, which only takes out/Revit<version>/).
 # HUONG-DAN-THU.md is the newest stage checklist (BuildLayoutTests checks it); the earlier checklists it points to
-# (HUONG-DAN-THU-GD<n>.md, KiemLaiGd7Tests checks every one is copied), the upgrade-batch checklists
-# (HUONG-DAN-THU-NC<n>.md, added by each merge step G<k>) and the skill-writing guide sit next to it.
+# (HUONG-DAN-THU-GD<n>.md, KiemLaiGd7Tests checks every one is copied), the upgrade checklists of both lanes
+# (HUONG-DAN-THU-NC<n>.md, NC0-NC6 from the Revit-command lane, NC7-NC9 from the chat lane, NC10 from the merge step), the
+# device-management checklist (HUONG-DAN-THU-QLTB.md) and the skill-writing guide sit next to it.
 $readme = Join-Path $root 'docs/checklist-gd7.md'
 if (Test-Path $readme) {
     Copy-Item $readme (Join-Path $out 'HUONG-DAN-THU.md')
 }
-foreach ($doc in @(@('docs/checklist-gd1.md', 'HUONG-DAN-THU-GD1.md'), @('docs/checklist-gd2.md', 'HUONG-DAN-THU-GD2.md'), @('docs/checklist-gd3.md', 'HUONG-DAN-THU-GD3.md'), @('docs/checklist-gd4.md', 'HUONG-DAN-THU-GD4.md'), @('docs/checklist-gd5.md', 'HUONG-DAN-THU-GD5.md'), @('docs/checklist-gd6.md', 'HUONG-DAN-THU-GD6.md'), @('docs/checklist-nc0.md', 'HUONG-DAN-THU-NC0.md'), @('docs/checklist-nc1.md', 'HUONG-DAN-THU-NC1.md'), @('docs/checklist-nc2.md', 'HUONG-DAN-THU-NC2.md'), @('docs/checklist-nc3.md', 'HUONG-DAN-THU-NC3.md'), @('docs/viet-skill-ve.md', 'VIET-SKILL-VE.md'))) {
+foreach ($doc in @(@('docs/checklist-gd1.md', 'HUONG-DAN-THU-GD1.md'), @('docs/checklist-gd2.md', 'HUONG-DAN-THU-GD2.md'), @('docs/checklist-gd3.md', 'HUONG-DAN-THU-GD3.md'), @('docs/checklist-gd4.md', 'HUONG-DAN-THU-GD4.md'), @('docs/checklist-gd5.md', 'HUONG-DAN-THU-GD5.md'), @('docs/checklist-gd6.md', 'HUONG-DAN-THU-GD6.md'), @('docs/checklist-nc0.md', 'HUONG-DAN-THU-NC0.md'), @('docs/checklist-nc1.md', 'HUONG-DAN-THU-NC1.md'), @('docs/checklist-nc2.md', 'HUONG-DAN-THU-NC2.md'), @('docs/checklist-nc3.md', 'HUONG-DAN-THU-NC3.md'), @('docs/checklist-nc4.md', 'HUONG-DAN-THU-NC4.md'), @('docs/checklist-nc5.md', 'HUONG-DAN-THU-NC5.md'), @('docs/checklist-nc6.md', 'HUONG-DAN-THU-NC6.md'), @('docs/checklist-nc7.md', 'HUONG-DAN-THU-NC7.md'), @('docs/checklist-nc8.md', 'HUONG-DAN-THU-NC8.md'), @('docs/checklist-nc9.md', 'HUONG-DAN-THU-NC9.md'), @('docs/checklist-nc10.md', 'HUONG-DAN-THU-NC10.md'), @('docs/viet-skill-ve.md', 'VIET-SKILL-VE.md'), @('docs/checklist-qltb.md', 'HUONG-DAN-THU-QLTB.md'))) {
     $source = Join-Path $root $doc[0]
     if (Test-Path $source) {
         Copy-Item $source (Join-Path $out $doc[1])
+    }
+}
+
+Write-Host '== 4b. Code signing (optional)'
+$signing = Test-SigningConfigured
+if (-not $signing) {
+    Write-Host '   NOT SIGNED (chua ky): no certificate configured (AICHAT_SIGN_PFX or AICHAT_SIGN_CERT_SHA1 is empty).'
+    Write-Host '   The add-in and the installer work the same; Windows SmartScreen and Revit warn about an unknown publisher.'
+}
+else {
+    $signScript = Join-Path $root 'installer/sign.ps1'
+    foreach ($version in $RevitVersions) {
+        $dlls = @(Get-ChildItem -LiteralPath (Join-Path $out "Revit$version/AIchatREVIT") -File -Filter 'AIchatREVIT*.dll' | ForEach-Object { $_.FullName })
+        if ($dlls.Count -lt 1) { throw "No AIchatREVIT*.dll to sign in out/Revit$version/AIchatREVIT" }
+        Write-Host "   Revit ${version}:"
+        & $signScript @dlls
     }
 }
 
@@ -189,12 +226,42 @@ else {
         }
 
         $installerOut = Join-Path $out 'installer'
-        Write-Host ">> $isccPath (version $version)"
-        & $isccPath '/Qp' "/DAppVersion=$version" "/DOutRoot=$out" "/O$installerOut" (Join-Path $root 'installer/AIchatREVIT.iss')
+        $isccArguments = New-Object System.Collections.Generic.List[string]
+        foreach ($argument in @('/Qp', "/DAppVersion=$version", "/DOutRoot=$out", "/O$installerOut")) { $isccArguments.Add($argument) }
+        if ($signing) {
+            # Inno Setup signs Setup.exe and the uninstaller with this command; $q is a quote and $f the quoted file name
+            # (Inno Setup SignTool syntax, single quotes so PowerShell leaves them alone). Only paths, never the password:
+            # installer/sign.ps1 reads the certificate from the environment that ISCC inherits from this script.
+            # A $ inside a path would start such a sequence: Inno Setup reads $$ as one $.
+            $shell = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName.Replace('$', '$$')
+            $signScriptPath = (Join-Path $root 'installer\sign.ps1').Replace('$', '$$')
+            $signCommand = '$q' + $shell + '$q -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $q' + $signScriptPath + '$q $f'
+            $isccArguments.Add('/DSignToolName=aichatrevit')
+            $isccArguments.Add('/Saichatrevit=' + $signCommand)
+        }
+        $isccArguments.Add((Join-Path $root 'installer/AIchatREVIT.iss'))
+        Write-Host ">> $isccPath (version $version, signed: $signing)"
+        & $isccPath @isccArguments
         if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
         $setup = Join-Path $installerOut "AIchatREVIT-Setup-$version.exe"
         if (-not (Test-Path -LiteralPath $setup)) { throw "Installer not found after ISCC: $setup" }
         Write-Host "   OK: $setup ($([math]::Round((Get-Item -LiteralPath $setup).Length / 1MB, 1)) MB)"
+        if ($signing) {
+            $signature = Get-AuthenticodeSignature -LiteralPath $setup
+            if ($null -eq $signature.SignerCertificate) { throw "The installer is not signed although a certificate is configured: $setup" }
+            Write-Host "   SIGNED: $setup (status $($signature.Status), signer $($signature.SignerCertificate.Subject))"
+        }
+        else {
+            Write-Host '   NOT SIGNED (chua ky): the installer has no digital signature.'
+        }
+
+        # Device management (docs/quan-ly-thiet-bi/giao-thuc.md section 9): latest.json goes with each release on the public
+        # release repo (when the owner creates it and agrees to publish; nothing is published from here). The owner's server
+        # reads only "phienBan" from it.
+        $latest = Join-Path $installerOut 'latest.json'
+        $latestJson = '{"v":1,"phienBan":"' + $version + '","ngayPhatHanh":"' + (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd') + '","tenFile":"AIchatREVIT-Setup-' + $version + '.exe"}'
+        [System.IO.File]::WriteAllText($latest, $latestJson, (New-Object System.Text.UTF8Encoding($false)))
+        Write-Host "   OK: $latest"
     }
 }
 

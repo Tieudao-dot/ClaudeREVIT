@@ -51,7 +51,8 @@ namespace AIchatREVIT.Agent
             args.Add("--append-system-prompt-file");
             args.Add(rulesFile);
 
-            if (!string.IsNullOrEmpty(resumeSessionId))
+            // Chỉ mã qua quy tắc chung (ClaudeSessionId); mã lạ thì bỏ, lượt này mở phiên Claude mới (bước khép K3).
+            if (ClaudeSessionId.IsValid(resumeSessionId))
             {
                 args.Add("--resume");
                 args.Add(resumeSessionId!);

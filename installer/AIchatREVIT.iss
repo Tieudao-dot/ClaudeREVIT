@@ -12,7 +12,14 @@
 ; - Không có file nào của Autodesk hay của Claude Code: build.ps1 (installer\check-package.ps1) kiểm trước khi gọi ISCC.
 ; - Gỡ cài đặt chỉ xoá file bộ cài đã chép. Không có [UninstallDelete], [InstallDelete] hay [Registry]: skill người
 ;   dùng tự thêm và dữ liệu trong %LocalAppData%\AIchatREVIT\ không bao giờ bị đụng.
-; - Không ký số (chưa có chứng thư). Khi có: thêm SignTool ở [Setup] (xem docs/ban-giao/gd6.md).
+; - Ký số tuỳ chọn (đợt nâng cấp N9, docs/nang-cap/ky-so.md): chỉ khi build.ps1 truyền /DSignToolName (lúc có chứng thư
+;   trong biến môi trường) thì có SignTool, Inno Setup ký file cài và trình gỡ cài đặt qua installer\sign.ps1. Không có
+;   chứng thư thì không có SignTool, bộ cài build như cũ và chưa ký. File này không bao giờ chứa đường dẫn hay mật khẩu
+;   của chứng thư.
+; - Quản lý thiết bị mức 1 (Đ7, Đ17; docs/quan-ly-thiet-bi/spec.md mục 12, 13.4): trang "Dữ liệu add-in gửi cho chủ plugin"
+;   có ô "Tôi đồng ý" trước khi cài; lúc gỡ báo "đã gỡ" cho máy chủ quản lý một lần (chờ tối đa UninstallReportSeconds giây,
+;   lỗi thì bỏ qua), chỉ khi add-in đã ghi %LocalAppData%\AIchatREVIT\thiet-bi\bao-go.txt (bản add-in đã nối máy chủ). File
+;   trạng thái thiết bị không bị xoá khi gỡ: cài lại không phải xin kích hoạt lại.
 ; File này lưu UTF-8 có BOM để Inno Setup đọc đúng chữ có dấu.
 
 #ifndef AppVersion
@@ -61,6 +68,11 @@ OutputBaseFilename=AIchatREVIT-Setup-{#AppVersion}
 Compression=lzma2
 SolidCompression=yes
 SetupLogging=yes
+; Ký số: chỉ có khi build.ps1 định nghĩa SignToolName (kèm /S<tên>=<lệnh> trỏ tới installer\sign.ps1).
+#ifdef SignToolName
+SignTool={#SignToolName}
+SignedUninstaller=yes
+#endif
 
 [Languages]
 ; Default.isl của Inno Setup đọc trước, file tiếng Việt tự viết trong repo đè lên mọi câu (build.ps1 kiểm đủ câu).
@@ -79,6 +91,10 @@ Source: "HuongDan.txt"; DestDir: "{app}"; Flags: ignoreversion
 [Code]
 const
   RevitCount = 4;
+  { Chờ máy chủ quản lý trả lời khi báo "đã gỡ" (giây). Bằng DeviceLimits.UninstallReportTimeoutSeconds của add-in. }
+  UninstallReportSeconds = 5;
+  { Link web app của chủ dự án luôn có dạng này (giao-thuc.md mục 2); link khác trong bao-go.txt thì không gọi. }
+  WebAppPrefix = 'https://script.google.com/macros/s/';
 
 var
   RevitVersions: array[0..3] of String;
@@ -89,6 +105,8 @@ var
   RevitPage: TInputOptionWizardPage;
   ClaudePage: TOutputMsgWizardPage;
   ClaudeStatusLabel: TNewStaticText;
+  DataPage: TOutputMsgMemoWizardPage;
+  DataAgreeCheck: TNewCheckBox;
 
 { ---------- Tìm Revit ---------- }
 
@@ -355,6 +373,71 @@ begin
   ClaudeStatusLabel.Caption := CustomMessage('ClaudeStatusMissing');
 end;
 
+{ ---------- Trang "Dữ liệu add-in gửi cho chủ plugin" (spec.md mục 12, Đ7, Đ17) ---------- }
+
+{ Tên tài khoản Windows và tên máy hiện nguyên văn: đó đúng là chữ add-in gửi đi (Đ7). }
+function DataPageText: String;
+var
+  Template: String;
+begin
+  { %n là xuống dòng; đổi trước khi chèn tên, để tên máy hay tên tài khoản có chữ "%n" vẫn hiện nguyên văn. }
+  Template := CustomMessage('DataPageText');
+  StringChangeEx(Template, '%n', #13#10, True);
+  Result := FmtMessage(Template, [GetComputerNameString, GetUserNameString]);
+end;
+
+{ Ô chữ của trang nhận chữ dạng AnsiString: chữ có dấu phải đi dưới dạng RTF với mã \uN, nếu không sẽ thành dấu "?". }
+function ToRtf(const Text: String): AnsiString;
+var
+  I, Code: Integer;
+  C: Char;
+  Plain: String;
+begin
+  Plain := Text;
+  StringChangeEx(Plain, #13#10, #10, True);
+  Result := '{\rtf1\ansi\deff0\uc1{\fonttbl{\f0\fnil Segoe UI;}}\f0\fs18 ';
+  for I := 1 to Length(Plain) do
+  begin
+    C := Plain[I];
+    Code := Ord(C);
+    if (C = #13) or (C = #10) then
+      Result := Result + '\par '
+    else if (C = '\') or (C = '{') or (C = '}') then
+      Result := Result + '\' + C
+    else if Code > 126 then
+    begin
+      if Code > 32767 then
+        Code := Code - 65536;
+      Result := Result + '\u' + IntToStr(Code) + '?';
+    end
+    else
+      Result := Result + C;
+  end;
+  Result := Result + '}';
+end;
+
+procedure DataAgreeClick(Sender: TObject);
+begin
+  WizardForm.NextButton.Enabled := DataAgreeCheck.Checked;
+end;
+
+procedure CreateDataPage;
+begin
+  DataPage := CreateOutputMsgMemoPage(ClaudePage.ID, CustomMessage('DataPageCaption'), CustomMessage('DataPageDescription'),
+    CustomMessage('DataPageSubCaption'), ToRtf(DataPageText));
+  DataPage.RichEditViewer.Height := DataPage.SurfaceHeight - ScaleY(32);
+  DataAgreeCheck := TNewCheckBox.Create(DataPage);
+  DataAgreeCheck.Parent := DataPage.Surface;
+  DataAgreeCheck.Top := DataPage.RichEditViewer.Top + DataPage.RichEditViewer.Height + ScaleY(8);
+  DataAgreeCheck.Width := DataPage.SurfaceWidth;
+  DataAgreeCheck.Height := ScaleY(20);
+  DataAgreeCheck.Caption := CustomMessage('DataAgree');
+  DataAgreeCheck.Checked := False;
+  DataAgreeCheck.OnClick := @DataAgreeClick;
+end;
+
+{ ---------- Khởi động bộ cài ---------- }
+
 function InitializeSetup: Boolean;
 var
   I: Integer;
@@ -411,6 +494,7 @@ begin
   end;
 
   CreateClaudePage;
+  CreateDataPage;
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -418,12 +502,18 @@ begin
   Result := False;
   if (ClaudePage <> nil) and (PageID = ClaudePage.ID) then
     Result := ClaudeCodeFound;
+  { Cài im lặng không hiện trang nào: bỏ qua trang dữ liệu, nếu không nút Tiếp bị khoá làm bộ cài dừng (mã thoát 1). }
+  if (DataPage <> nil) and (PageID = DataPage.ID) then
+    Result := WizardSilent;
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
 begin
   if (ClaudePage <> nil) and (CurPageID = ClaudePage.ID) then
     UpdateClaudeStatus;
+  { Chưa tích "Tôi đồng ý" thì chưa bấm Tiếp được. }
+  if (DataPage <> nil) and (CurPageID = DataPage.ID) and not WizardSilent then
+    WizardForm.NextButton.Enabled := DataAgreeCheck.Checked;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -441,6 +531,13 @@ begin
       MsgBox(CustomMessage('RevitNoneSelected'), mbError, MB_OK);
       Result := False;
     end;
+  end;
+  { Cài im lặng (/SILENT, /VERYSILENT) không hiện trang nên không có ô để tích: người chạy lệnh cài im lặng (quản trị
+    máy) chịu trách nhiệm báo cho người dùng; add-in vẫn hỏi lại trong màn hình lần chạy đầu. }
+  if (DataPage <> nil) and (CurPageID = DataPage.ID) and not WizardSilent and not DataAgreeCheck.Checked then
+  begin
+    MsgBox(CustomMessage('DataAgreeRequired'), mbError, MB_OK);
+    Result := False;
   end;
 end;
 
@@ -525,4 +622,99 @@ begin
       Exit;
     end;
   end;
+end;
+
+{ ---------- Báo "đã gỡ" cho máy chủ quản lý (giao-thuc.md mục 2.2) ---------- }
+
+function IsHexUpper(const C: Char): Boolean;
+begin
+  Result := ((C >= '0') and (C <= '9')) or ((C >= 'A') and (C <= 'F'));
+end;
+
+{ RVT-XXXX-XXXX-XXXX, X là chữ số hex viết hoa. }
+function IsMachineCode(const Value: String): Boolean;
+var
+  I: Integer;
+begin
+  Result := (Length(Value) = 18) and (Copy(Value, 1, 4) = 'RVT-') and (Value[9] = '-') and (Value[14] = '-');
+  if Result then
+    for I := 5 to 18 do
+      if (I <> 9) and (I <> 14) and not IsHexUpper(Value[I]) then
+        Result := False;
+end;
+
+{ Chỉ chữ, số và - _ . (mã web app, số phiên bản): không có ký tự nào đổi được ý nghĩa của link. }
+function IsSafeToken(const Value: String; const MaxLength: Integer): Boolean;
+var
+  I: Integer;
+  C: Char;
+begin
+  Result := (Length(Value) > 0) and (Length(Value) <= MaxLength);
+  if Result then
+    for I := 1 to Length(Value) do
+    begin
+      C := Value[I];
+      if not (((C >= '0') and (C <= '9')) or ((C >= 'A') and (C <= 'Z')) or ((C >= 'a') and (C <= 'z')) or (C = '-') or (C = '_') or (C = '.')) then
+        Result := False;
+    end;
+end;
+
+function ReportValue(const Lines: TArrayOfString; const Key: String): String;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 0 to GetArrayLength(Lines) - 1 do
+    if Pos(Key + '=', Lines[I]) = 1 then
+      Result := Trim(Copy(Lines[I], Length(Key) + 2, Length(Lines[I])));
+end;
+
+{ Đọc bao-go.txt add-in ghi (chỉ có khi bản add-in đã nối máy chủ), kiểm dạng từng giá trị, gửi một GET, chờ tối đa
+  UninstallReportSeconds giây. Mọi lỗi (không có file, không có mạng, máy chủ hỏng) đều bỏ qua: gỡ cài đặt vẫn xong. }
+procedure ReportUninstall;
+var
+  FileName, MachineCode, Link, AppId, Version, Url: String;
+  Lines: TArrayOfString;
+  Http: Variant;
+  Answered: Boolean;
+begin
+  FileName := ExpandConstant('{localappdata}\AIchatREVIT\thiet-bi\bao-go.txt');
+  if not FileExists(FileName) or not LoadStringsFromFile(FileName, Lines) then
+    Exit;
+  MachineCode := ReportValue(Lines, 'maMay');
+  Link := ReportValue(Lines, 'link');
+  Version := ReportValue(Lines, 'phienBan');
+  if not IsMachineCode(MachineCode) or (Pos(WebAppPrefix, Link) <> 1) or (Copy(Link, Length(Link) - 4, 5) <> '/exec') then
+  begin
+    Log('Uninstall report skipped: bao-go.txt is not valid');
+    Exit;
+  end;
+  AppId := Copy(Link, Length(WebAppPrefix) + 1, Length(Link) - Length(WebAppPrefix) - 5);
+  if not IsSafeToken(AppId, 200) then
+  begin
+    Log('Uninstall report skipped: web app link is not valid');
+    Exit;
+  end;
+  Url := WebAppPrefix + AppId + '/exec?viec=daGo&maMay=' + MachineCode;
+  if IsSafeToken(Version, 32) then
+    Url := Url + '&phienBan=' + Version;
+  try
+    Http := CreateOleObject('WinHttp.WinHttpRequest.5.1');
+    Http.SetTimeouts(UninstallReportSeconds * 1000, UninstallReportSeconds * 1000, UninstallReportSeconds * 1000, UninstallReportSeconds * 1000);
+    Http.Open('GET', Url, True);
+    Http.Send('');
+    Answered := Http.WaitForResponse(UninstallReportSeconds);
+    if Answered then
+      Log('Uninstall report sent')
+    else
+      Log('Uninstall report: no answer in time');
+  except
+    Log('Uninstall report not sent: ' + GetExceptionMessage);
+  end;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+    ReportUninstall;
 end;

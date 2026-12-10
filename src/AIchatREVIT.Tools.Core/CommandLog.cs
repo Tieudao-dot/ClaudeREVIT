@@ -326,9 +326,27 @@ namespace AIchatREVIT.Tools.Core
             text = text ?? string.Empty;
             int length = text.Length;
             string window = length > max + RedactMargin ? text.Substring(0, max + RedactMargin) : text;
-            string redacted = redact(window) ?? string.Empty;
+            string redacted = redact(WithoutImageData(window)) ?? string.Empty;
             return OneLine(HideUserNames(redacted), max, length > window.Length ? length : (int?)null);
         }
+
+        /// <summary>
+        /// Đợt nâng cấp N6: dữ liệu ảnh dạng base64 (PNG, JPEG, GIF, WebP; có hay không có tiền tố <c>data:image/…;base64,</c>)
+        /// thay bằng "[dữ liệu ảnh đã bỏ, N ký tự]". Kết quả có ảnh của <c>get_view_image</c> vốn không vào nhật ký (chỉ dòng "ảnh
+        /// PNG W×H, N KB"); đây là lưới an toàn cuối cho tham số hay câu lỗi lỡ chứa ảnh: nhật ký không bao giờ giữ nội dung ảnh
+        /// view (có thể có tên dự án, ghi chú riêng).
+        /// </summary>
+        public static string WithoutImageData(string text)
+        {
+            return string.IsNullOrEmpty(text)
+                ? string.Empty
+                : ImageData.Replace(text, m => "[dữ liệu ảnh đã bỏ, " + m.Length.ToString(CultureInfo.InvariantCulture) + " ký tự]");
+        }
+
+        /// <summary>Đầu base64 của PNG (iVBORw0KGgo), JPEG (/9j/), GIF (R0lGOD), WebP (UklGR), theo sau ít nhất 32 ký tự base64.</summary>
+        private static readonly System.Text.RegularExpressions.Regex ImageData = new System.Text.RegularExpressions.Regex(
+            @"(?:data:image/[A-Za-z0-9.+-]{1,20};base64,)?(?:iVBORw0KGgo|/9j/|R0lGOD|UklGR)(?:\\/|[A-Za-z0-9+/=]){32,}",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
         /// <summary>
         /// Tên tài khoản trong đường dẫn (<c>C:\Users\&lt;tên&gt;\…</c>, cả dạng JSON <c>C:\\Users\\…</c>, <c>/Users/&lt;tên&gt;</c>,

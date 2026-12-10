@@ -309,8 +309,50 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Thêm cảnh báo và câu hoàn tác vào kết quả lệnh ghi.</summary>
         public static JsonValue Result(string toolName, IReadOnlyList<string> warnings, JsonValue body)
         {
-            body.Add("warnings", JsonValue.ArrayOf(warnings));
+            AddWarnings(body, warnings);
             body.Add("undo", "One Ctrl+Z in Revit undoes this whole command (transaction \"" + ToolNames.TransactionName(toolName) + "\").");
+            return body;
+        }
+
+        /// <summary>
+        /// Thêm cảnh báo Revit vào kết quả, có trần (bước khép K2). Bước gộp GA (đợt nâng cấp 2): lệnh xuất (M2) dùng chung hàm này
+        /// (không có câu hoàn tác vì xuất không tạo bước Ctrl+Z), để mọi lệnh ghi / xuất cùng một luật cảnh báo.
+        /// </summary>
+        internal static JsonValue AddWarnings(JsonValue body, IReadOnlyList<string> warnings)
+        {
+            // Bước khép K2: cảnh báo Revit có trần (mỗi câu tối đa một phần bốn mươi, cả danh sách tối đa một phần tư
+            // MaxResultChars), kèm tổng số và ghi chú khi bị cắt; trước đây hàng nghìn cảnh báo làm kết quả quá trần.
+            warnings = warnings ?? Array.Empty<string>();
+            int eachMax = ToolLimits.MaxResultChars / 40;
+            int budget = ToolLimits.MaxResultChars / 4;
+            JsonValue list = JsonValue.NewArray();
+            int length = 0;
+            foreach (string warning in warnings)
+            {
+                string text = warning ?? string.Empty;
+                if (text.Length > eachMax)
+                {
+                    text = text.Substring(0, eachMax) + "… [shortened]";
+                }
+
+                JsonValue item = JsonValue.From(text);
+                length += item.ToJson().Length + 1;
+                if (length > budget)
+                {
+                    break;
+                }
+
+                list.Append(item);
+            }
+
+            body.Add("warnings", list);
+            if (list.Count < warnings.Count)
+            {
+                body.Add("warnings_count", warnings.Count);
+                body.Add("warnings_note", "Only the first " + Count(list.Count) + " of " + Count(warnings.Count)
+                    + " Revit warnings are listed; the command itself completed. The full list is in Revit (Manage > Warnings).");
+            }
+
             return body;
         }
 

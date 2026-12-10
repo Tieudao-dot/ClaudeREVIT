@@ -45,15 +45,20 @@ namespace AIchatREVIT.Tools
             }
         }
 
+        /// <summary>
+        /// Mở Transaction tên <paramref name="transactionName"/>: lệnh thường dùng <see cref="ToolNames.TransactionName"/> (bước Ctrl+Z
+        /// khách thấy); Transaction bên trong chế độ sửa cầu thang dùng <see cref="ToolNames.InnerTransactionName"/> (bước gộp N10:
+        /// không mang tiền tố "AIchatREVIT: " nên câu nhắc Ctrl+Z của khung chat chỉ đếm bước của scope, một bước cho một lệnh).
+        /// </summary>
         /// <param name="temporary">
         /// Đợt nâng cấp 2 (M0), lệnh xuất cần Transaction đang mở (IFC: <c>Document.Export(…, IFCExportOptions)</c> "requires that
         /// document is modifiable, therefore there must be a transaction already open"): chạy việc xong thì LUÔN rollback, kể cả
         /// khi thành công. Mô hình không đổi, không có bước Ctrl+Z; cảnh báo Revit gom được (nếu có) vẫn trả về.
         /// </param>
-        private static WriteOutcome<T> RunTransaction<T>(Document document, string toolName, Func<T> work, bool temporary = false)
+        private static WriteOutcome<T> RunTransaction<T>(Document document, string toolName, string transactionName, Func<T> work, bool temporary = false)
         {
             var failures = new FailureCollector();
-            using (var transaction = new Transaction(document, ToolNames.TransactionName(toolName)))
+            using (var transaction = new Transaction(document, transactionName))
             {
                 FailureHandlingOptions options = transaction.GetFailureHandlingOptions();
                 options.SetFailuresPreprocessor(failures);
@@ -116,6 +121,17 @@ namespace AIchatREVIT.Tools
                 return new WriteOutcome<T>(value, failures.Warnings.Distinct(StringComparer.Ordinal).Take(MaxWarnings).ToList());
             }
         }
+
+        /// <summary>Lệnh thường: một Transaction mang tên bước Ctrl+Z của lệnh (<see cref="ToolNames.TransactionName"/>).</summary>
+        private static WriteOutcome<T> RunTransaction<T>(Document document, string toolName, Func<T> work)
+            => RunTransaction(document, toolName, ToolNames.TransactionName(toolName), work);
+
+        /// <summary>
+        /// Bước gộp GA (đợt nâng cấp 2): Transaction tạm của lệnh xuất (M0) mang cùng tên với lệnh thường; tên Transaction vẫn chỉ
+        /// lấy từ <see cref="ToolNames"/> (N10).
+        /// </summary>
+        private static WriteOutcome<T> RunTransaction<T>(Document document, string toolName, Func<T> work, bool temporary)
+            => RunTransaction(document, toolName, ToolNames.TransactionName(toolName), work, temporary);
 
         /// <summary>
         /// Đợt nâng cấp 2 (M0), lệnh xuất không cần Transaction (PDF, DWG, Excel): chạy <paramref name="work"/> NGOÀI Transaction.
@@ -255,7 +271,7 @@ namespace AIchatREVIT.Tools
                 throw new ToolException("Internal error: the staircase edit mode was not started. Nothing was changed.");
             }
 
-            WriteOutcome<T> outcome = RunTransaction(document, session.ToolName, edit);
+            WriteOutcome<T> outcome = RunTransaction(document, session.ToolName, ToolNames.InnerTransactionName(session.ToolName), edit);
             session.Warnings.AddRange(outcome.Warnings);
             return outcome.Value;
         }
