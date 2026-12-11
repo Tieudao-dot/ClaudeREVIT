@@ -4,6 +4,19 @@
 
 > **Bổ sung 11/12/2026: lệnh vẽ 3D.** Cậu dặn thêm: "bổ sung thêm nâng cấp cải thiện chính vào tool vẽ 3D" và "tổng hợp plan về việc nâng cấp tool trước cho tớ". Đã thêm: (1) bảng **"Tất cả nâng cấp theo đợt"** ngay sau phần tóm tắt, đọc một mình là đủ; (2) mục **3A "Nâng cấp chính cho lệnh vẽ 3D"** (8 mặt: chiều cao Z, hình khối khó, khối tự do, vật liệu, nhân bản, nhìn và tự soát 3D, kiểm lỗi 3D, đọc ngữ cảnh 3D) với **12 lệnh mới** và 1 lệnh cũ nâng cấp thêm; (3) **lộ trình đổi thứ tự: 3D đi trước, bản vẽ 2D lùi xuống đợt 3**; (4) số liệu, bảng Revit không cho làm, bảng số chờ duyệt, câu hỏi (Q7 đổi, thêm Q8, Q9) đã cập nhật. Kỹ thuật chi tiết: phụ lục mục F.
 
+## Chốt 11/12/2026
+
+Chủ dự án chưa trả lời riêng Q1 đến Q9 và bảng số mục 7, và dặn triển khai. Nên:
+
+- **Phương án và số:** dùng phương án "Đề xuất" của từng câu và cột "Đề xuất" của bảng số mục 7. Mỗi đợt lập bảng "Con số chờ chủ dự án duyệt" và "Quyết định tự chọn" trong bàn giao để cậu duyệt lại một lần ở cuối.
+- **`run_steps` ở ĐỢT 1** (lựa chọn c của Q7, đã chọn): nhóm mới "Gộp bước" của đợt 1; đợt 3 không còn nó. Đợt 1 thêm khoảng 2 lượt (16 thành 18), đợt 3 bớt 2 (11 thành 9); tổng vẫn 54 lượt. `run_steps` vẫn là một trong mười lệnh lõi.
+- **Ngưỡng hỏi lại 50 giữ nguyên** (Q2 chưa đổi). Chỉ làm phần hiển thị: hộp hỏi của `run_steps` / lệnh gộp hiện danh sách kế hoạch ("sẽ tạo 24 tường, 3 sàn, 9 cửa"); số phần tử vẫn cộng dồn vào ngưỡng 50 như cũ, không đổi cổng an toàn.
+- **Bước 0 (nạp theo nhu cầu) không thử được trên cloud** (không có Claude Code đăng nhập thật). Dựng sau MỘT công tắc, **mặc định giữ cách nạp cũ** (nạp hết, `alwaysLoad`). Cậu bật thử trên máy thật bằng công tắc thử nghiệm trong Cài đặt; bàn giao và checklist đợt 1 ghi cách thử và cách báo kết quả. Chưa bật thì chưa tính là "xong" phần giảm chữ mỗi lượt, và test tổng 180 000 chỉ là trần kho lệnh.
+- **Trần `tools/list`:** đổi thành hai trần theo mục 4.1 (lệnh nạp sẵn ≤ 24 000; tổng ≤ 180 000; mỗi mô tả ≤ 4 096), thay trần 80 000. Khi công tắc còn tắt (nạp hết), tổng chữ gửi đi mỗi lượt phải vẫn nằm trong sức chứa của cách nạp cũ: đợt nào làm tổng vượt 80 000 thì chỉ được bật nạp hết nếu cậu đã thử công tắc thành công; nếu chưa, đợt đó không thêm lệnh vượt trần cũ (ghi vào bàn giao).
+- **Đã đọc lại mục 8, 9** và các chỗ nhắc `run_steps`, số lượt, trần chữ; chỗ lệch đã sửa theo các điểm trên (mục 1, bảng "Tất cả nâng cấp theo đợt", mục 3, 4.2, 5, Q7). Không bịa số mới.
+
+---
+
 **Cách tớ kiểm Revit API:** cài gói tham chiếu `Nice3point.Revit.Api.*` của cả bốn đời (2024, 2025, 2026, 2027) rồi viết chương trình nháp ngoài repo, đọc từng lớp / hàm trong file `RevitAPI.dll` của từng đời (khoảng 270 truy vấn, kể cả đợt bổ sung 3D). Hàm nào ghi "có" nghĩa là tớ đã thấy chữ ký hàm trong gói của đời đó. Chưa chạy trên Revit thật, nên hành vi (hình học đúng hay không) phần lớn vẫn "chưa xác minh" (mục 9).
 
 ---
@@ -21,7 +34,7 @@
 2. **Loại tường / sàn theo nghề** (tạo loại 220 / 110 nhiều lớp ngay trong dự án), **vật liệu cho mặt**, và **hình khối khó** (đầu hồi, tường cong, nghiêng, gờ, diềm, khối tự do).
 3. **Tự nhìn và tự soát 3D**: Claude xem ảnh 3D nhiều góc, cắt hộp nhìn vào trong, soát va chạm / hở / lơ lửng; và **gộp bước** `run_steps`: cả nhà một bước Ctrl+Z (3 đến 5 bước), lỗi thì huỷ cả nhóm.
 
-**Mấy đợt (3D đi trước):** 4 đợt, khoảng **54 lượt agent**: đợt 1 nền + lõi 3D nhà phố; đợt 2 3D đầy đủ; đợt 3 bản vẽ 2D; đợt 4 tương tác và nghiệm thu. Điện nước, điều hoà để bản sau.
+**Mấy đợt (3D đi trước):** 4 đợt, khoảng **54 lượt agent**: đợt 1 nền + lõi 3D nhà phố + gộp bước `run_steps`; đợt 2 3D đầy đủ; đợt 3 bản vẽ 2D; đợt 4 tương tác và nghiệm thu. Điện nước, điều hoà để bản sau.
 
 **Cần cậu làm:** trả lời 9 câu ở mục 8; duyệt bảng số mục 7; thử trên Revit thật sau mỗi đợt (checklist tớ sẽ viết); thử một lần Claude Code thật với cờ nạp theo nhu cầu (việc đầu tiên); nếu có, gửi tiêu chuẩn kích thước của công ty.
 
@@ -31,16 +44,17 @@ Một dòng mỗi nhóm; "mới" = lệnh mới, "nâng" = lệnh cũ nâng cấ
 
 | Đợt | Nhóm | Lệnh (mới / nâng) và để làm gì |
 | --- | --- | --- |
-| **1. Nền + lõi 3D nhà phố** (16 lượt) | Nền | Nạp lệnh theo nhu cầu, nén chữ (nền); nâng `get_model_info` (đủ ngữ cảnh một lần); mới `create_type` (loại tường 220 / 110 nhiều lớp), `create_material` (màu, kính trong) |
+| **1. Nền + lõi 3D nhà phố + gộp bước** (18 lượt) | Nền | Nạp lệnh theo nhu cầu, nén chữ (nền); nâng `get_model_info` (đủ ngữ cảnh một lần); mới `create_type` (loại tường 220 / 110 nhiều lớp), `create_material` (màu, kính trong) |
 | | Chiều cao Z | Nâng `create_walls` (tới tầng trên, lệch đỉnh, cao tự do, tường theo mép), `create_floor` (lỗ, dốc, lệch cao hoàn thiện), `place_columns`, `create_beams` (cao độ hai đầu), `create_stairs` (nhiều tầng, tự lan can, khoét sàn), `create_openings` (giếng xuyên tầng), `list_elements` / `find_elements` (trả hộp bao Z, tầng gốc, lệch cao) |
 | | Thông minh | Mới `create_room_layout` (tường từ danh sách phòng), `place_openings_by_room` (cửa theo "giữa A và B"), `resolve_points` ("A/1" thành toạ độ), `create_ceiling` (trần); nâng `place_door_window` (chiều mở), `list_rooms` (biên, phòng kề), `create_rooms` (tự đặt cho cả tầng) |
+| | Gộp bước | Mới `run_steps` (cả nhà một bước Ctrl+Z, lỗi thì huỷ cả nhóm; hộp hỏi hiện danh sách kế hoạch) |
 | | Nhìn 3D | Mới `set_view_3d` (4 góc trục đo, từ trên, phối cảnh, hộp cắt theo tầng, ẩn mái / trần), `inspect_element` (tóm tắt hình học một phần tử); nâng `get_view_image` (nhiều góc 3D một lần), `create_views` (3D đặt sẵn) |
 | **2. 3D đầy đủ, đúng Z, tự soát** (18 lượt) | Hình khối khó | Mới `create_profile_walls` (đầu hồi, đỉnh dốc), `create_wall_sweeps` (gờ, phào, chỉ), `create_roof_trim` (diềm, máng, gờ sàn), `create_trusses` (vì kèo), `create_railing`, `create_foundation`, `create_balcony`, `create_ramp`, `create_steps`, `create_site`; nâng `create_roof` (kiểu hip / gable / shed, gộp mái đùn), `create_curtain_walls` (thêm cửa), tường cong / nghiêng trong `create_walls` |
 | | Khối tự do và vật liệu | Mới `create_solid_shapes` (khối từ tham số cho chi tiết không có lệnh riêng), `paint_elements` (gán vật liệu lên mặt), `create_family_from_shapes` (thử nghiệm); mới `place_in_room`, `modify_walls`, `modify_openings`, `join_elements`, `align_elements`, `replace_boundary`, `set_level`, `pin_elements` (chỉnh sửa chính xác) |
 | | Soát, nhân bản, trình bày | Mới `check_3d` (va chạm, hở, lơ lửng, thông thuỷ), `explode_view` (tách lớp), `export_view_images` (ảnh 3D ra file), `manage_groups`; mới `measure_elements` (khoảng hở đứng, thể tích, đo trong 3D); nâng `check_model`, `copy_elements` (nhiều tầng, vòng tròn), `mirror_elements` (đối xứng cả nhà) |
-| **3. Bản vẽ 2D** (11 lượt) | View, ghi chú, sheet | Mới `set_view_settings`, `manage_view_templates`, `set_view_visibility`, `create_text_notes`, `create_spot_elevations`, `auto_dimension_plan`, `apply_room_color_scheme`, `create_detail_items`, `create_revisions`, `run_steps` (gộp bước); nâng `create_views` (mặt đứng, callout, tỷ lệ), `create_dimensions`, `tag_elements`, `create_sheets`, `create_schedule` |
+| **3. Bản vẽ 2D** (9 lượt) | View, ghi chú, sheet | Mới `set_view_settings`, `manage_view_templates`, `set_view_visibility`, `create_text_notes`, `create_spot_elevations`, `auto_dimension_plan`, `apply_room_color_scheme`, `create_detail_items`, `create_revisions`; nâng `create_views` (mặt đứng, callout, tỷ lệ), `create_dimensions`, `tag_elements`, `create_sheets`, `create_schedule` |
 | **4. Tương tác + nghiệm thu** (9 lượt) | Hỏi đáp, soát hồ sơ | Mới `ask_user` (nút trả lời nhanh), `focus_elements`, `open_view`, `summarize_model` (so với đề); skill "bộ hồ sơ nhà ở"; đề chuẩn 13 |
-| **Tổng** | | **30 lệnh nâng cấp, 48 lệnh mới, 3 lệnh gộp, 17 giữ nguyên (95 lệnh sau cùng); khoảng 54 lượt agent** (16 + 18 + 11 + 9). **Cậu cần:** trả lời Q1 đến Q9, duyệt bảng số mục 7, thử Claude Code thật (việc đầu), thử Revit thật sau mỗi đợt, tự làm khung tên và vài family nếu chọn Q4b, gộp `main` / phát hành khi muốn |
+| **Tổng** | | **30 lệnh nâng cấp, 48 lệnh mới, 3 lệnh gộp, 17 giữ nguyên (95 lệnh sau cùng); khoảng 54 lượt agent** (18 + 18 + 9 + 9). **Cậu cần:** trả lời Q1 đến Q9, duyệt bảng số mục 7, thử Claude Code thật (việc đầu), thử Revit thật sau mỗi đợt, tự làm khung tên và vài family nếu chọn Q4b, gộp `main` / phát hành khi muốn |
 
 ---
 
@@ -142,7 +156,7 @@ Tra Revit API (bốn đời):
 
 **Cách làm được thật (đề xuất):**
 1. **Lệnh gộp** (`create_room_layout`, `create_balcony`...): một lệnh dựng nhiều phần tử trong một Transaction: một bước Ctrl+Z.
-2. **`run_steps`** (đợt 2): một lệnh MCP chứa 2 đến 40 bước (mỗi bước là một lệnh có sẵn kèm tham số), chạy trong **một `TransactionGroup` rồi `Assimilate`**: cả ngôi nhà một bước Ctrl+Z, bước nào lỗi thì cả nhóm `RollBack` (không để mô hình dở dang). Bước sau dùng được id bước trước. Mỗi bước vẫn qua `ToolContext.Write` và cổng an toàn (xem 4.4).
+2. **`run_steps`** (đợt 1, chốt 11/12/2026): một lệnh MCP chứa 2 đến 40 bước (mỗi bước là một lệnh có sẵn kèm tham số), chạy trong **một `TransactionGroup` rồi `Assimilate`**: cả ngôi nhà một bước Ctrl+Z, bước nào lỗi thì cả nhóm `RollBack` (không để mô hình dở dang). Bước sau dùng được id bước trước. Mỗi bước vẫn qua `ToolContext.Write` và cổng an toàn (xem 4.4).
 3. Thử thêm (không dựa vào): nhóm mở xuyên lệnh bằng một add-in nháp 20 dòng trên Revit thật; nếu được thì bật thành tuỳ chọn.
 4. Nút "Hoàn tác cả lượt" trong khung chat (UX-4): chỉ hướng dẫn "Ctrl+Z N lần", không tự hoàn tác.
 
@@ -191,13 +205,14 @@ Quy ước: mỗi luồng một nhánh `rvt/lv<đợt>-<luồng>`, một agent v
 
 **Thứ tự mới (11/12/2026): 3D đi trước, bản vẽ 2D lùi xuống đợt 3.** Lý do: cậu nhấn vào 3D; bản vẽ 2D (kích thước, ghi chú, sheet) chỉ đẹp khi khối 3D đã đúng cao độ và hình khối; và mô hình sai thì bản vẽ sai theo.
 
-### Đợt 1: nền + lõi 3D nhà phố (16 lượt)
+### Đợt 1: nền + lõi 3D nhà phố + gộp bước (18 lượt)
 - **Bước 0 (2 lượt: 1 + 1 test):** nạp theo nhu cầu (mục 4.1: bỏ `alwaysLoad` server, `_meta` cho lệnh lõi, `--tools ToolSearch`, lời dặn server theo nhóm), nén toạ độ, đổi trần test thành hai trần, hàm dùng chung `Point` và **bộ tham số Z dùng chung** (`base_level`, `base_offset_mm`, `top_level`, `top_offset_mm`, `height_mm`). **Cậu thử một lần Claude Code thật** trước khi luồng khác phụ thuộc; nếu không chạy thì chuyển sang phương án B.
 - **Luồng L1 "Z và loại" (4 lượt):** `create_type`, `create_material`; `create_walls` (Z đủ, theo mép, cung), `create_floor` (lỗ, dốc, lệch cao), `place_columns`, `create_beams` (hai đầu cao độ), `create_stairs` (nhiều tầng, lan can, khoét sàn), `create_openings` (sửa mô tả, giếng nhiều tầng), `list_types`, `get_model_info`, `list_elements` / `find_elements` (hộp bao Z).
 - **Luồng L2 "Thông minh" (4 lượt):** `create_room_layout`, `place_openings_by_room`, `resolve_points`, `create_ceiling`, `place_door_window` (chiều mở), `list_rooms`, `create_rooms` tự động.
 - **Luồng L3 "Nhìn 3D" (3 lượt):** `set_view_3d`, `get_view_image` nhiều góc, `create_views` 3D đặt sẵn, `inspect_element`.
+- **Luồng L4 "Gộp bước" (2 lượt: 1 viết + 1 test):** `run_steps` (một `TransactionGroup` rồi `Assimilate`, tối đa 40 bước, hạn 8 phút, bước sau dùng id bước trước, báo tiến độ "bước N/M", hộp hỏi hiện danh sách kế hoạch, mỗi bước vẫn qua `ToolContext.Write` và cổng an toàn). Làm sau khi có các lệnh của L1, L2 để gộp thử được; chạy cùng L3 được.
 - Gộp (1) → test tổng (1) → sửa (1). **Bản cài thử đợt 1.**
-- **Cậu thử:** nhà phố 5 × 20 m 3 tầng: tường đúng chiều cao, thang qua 3 tầng, nhìn 4 góc 3D, số bước Ctrl+Z, chiều mở cửa.
+- **Cậu thử:** nhà phố 5 × 20 m 3 tầng: tường đúng chiều cao, thang qua 3 tầng, nhìn 4 góc 3D, số bước Ctrl+Z (cả nhà bằng `run_steps`: 3 đến 5 bước), chiều mở cửa; bật công tắc thử nghiệm nạp theo nhu cầu và báo kết quả.
 
 ### Đợt 2: 3D đầy đủ, đúng Z, tự soát (18 lượt)
 - **H1 "Hình khối khó" (5 lượt):** `create_profile_walls`, `create_wall_sweeps`, `create_roof_trim`, `create_trusses`, `create_roof` (kiểu mái, gộp mái đùn), tường nghiêng, `create_curtain_walls` thêm cửa, `create_railing`, `create_foundation`, `create_balcony`, `create_ramp`, `create_steps`, `create_site`.
@@ -205,17 +220,17 @@ Quy ước: mỗi luồng một nhánh `rvt/lv<đợt>-<luồng>`, một agent v
 - **H3 "Soát, nhân bản, trình bày 3D" (5 lượt):** `check_3d`, `check_model` mạnh hơn, `measure_elements`, `copy_elements` (nhiều tầng, vòng tròn), `mirror_elements` (cả nhà), `manage_groups`, `explode_view`, `export_view_images`.
 - Gộp, test tổng, sửa (3). **Bản cài thử.** **Cậu thử:** một đề biệt thự có mái hiên, đầu hồi, diềm, ban công; xem ảnh 3D nhiều góc Claude tự soát; xuất ảnh phối cảnh.
 
-### Đợt 3: bản vẽ 2D + gộp bước (11 lượt)
+### Đợt 3: bản vẽ 2D (9 lượt)
 - **V1 "View" (3):** mặt đứng 4 hướng (`ElevationMarker`, dự phòng mặt cắt đặt tên), callout, mặt bằng trần, `set_view_settings`, `manage_view_templates`, `set_view_visibility`.
 - **V2 "Ghi chú" (3):** `auto_dimension_plan`, `create_dimensions`, `create_text_notes`, `create_spot_elevations`, `tag_elements`, `create_detail_items`, `apply_room_color_scheme`.
-- **V3 "Gộp bước và sheet" (3):** `run_steps`, `create_sheets`, `create_schedule`, `create_revisions`.
+- **V3 "Sheet" (1 lượt, bớt 2 so với trước vì `run_steps` đã lên đợt 1):** `create_sheets`, `create_schedule`, `create_revisions` (`run_steps` đã làm ở đợt 1).
 - Gộp, test tổng, sửa (2: gộp có thể làm cùng test tổng). **Cậu thử:** "xuất bản vẽ tầng 1 ra PDF có 3 lớp kích thước, tên phòng, khung tên".
 
 ### Đợt 4: tương tác, nghiệm thu bộ hồ sơ (9 lượt)
 - **K1:** `summarize_model` (so với đề). **K2:** `ask_user`, `focus_elements`, `open_view`. **K3:** lời dặn hệ thống, skill "bộ hồ sơ nhà ở" và "dựng khối 3D", đề chuẩn 13, chấm tự động từ nhật ký lệnh.
 - Gộp, test tổng, sửa (3). **Bản cài thử cuối.**
 
-**Tổng khoảng 54 lượt agent** (16 + 18 + 11 + 9). `run_steps` ở đợt 3 vì nhà phố 3 tầng vẫn dựng được ở đợt 1, 2 bằng lệnh gộp (`create_room_layout`) với vài bước Ctrl+Z; nếu cậu muốn hoàn tác một bước sớm hơn, kéo `run_steps` lên đợt 1 (Q7). Đợt 5 (bản sau): điện nước, điều hoà, kết cấu chi tiết, sửa biên dạng tường bằng đồ hoạ phác thảo, độ dốc sàn bằng điểm cao độ, khối khái niệm.
+**Tổng khoảng 54 lượt agent** (18 + 18 + 9 + 9). `run_steps` đã kéo từ đợt 3 lên đợt 1 theo lựa chọn (c) của Q7 (chốt 11/12/2026), để cậu thử hoàn tác cả nhà một bước ngay từ bản cài thử đầu. Đợt 5 (bản sau): điện nước, điều hoà, kết cấu chi tiết, sửa biên dạng tường bằng đồ hoạ phác thảo, độ dốc sàn bằng điểm cao độ, khối khái niệm.
 
 ---
 
@@ -304,10 +319,10 @@ Lời văn mới (câu hỏi `ask_user`, thông báo lỗi tiếng Việt cho l�
 **Q6. Hoàn tác cả lượt.** Chấp nhận mức "3 đến 5 bước Ctrl+Z cho cả nhà bằng `run_steps`" (chắc chắn), và thử thêm nhóm xuyên lệnh (không chắc, ngoài kế hoạch chính)? **Đề xuất: đồng ý**; không hứa "một bước".
 
 **Q7. Thứ tự đợt (đã đổi vì cậu nhấn vào 3D).**
-- (a) **3D trước:** đợt 1 nền + lõi 3D nhà phố + lệnh thông minh; đợt 2 3D đầy đủ, đúng Z, tự soát; đợt 3 bản vẽ 2D; đợt 4 tương tác và nghiệm thu (54 lượt).
+- (a) **3D trước:** đợt 1 nền + lõi 3D nhà phố + lệnh thông minh (+ `run_steps` nếu chọn c); đợt 2 3D đầy đủ, đúng Z, tự soát; đợt 3 bản vẽ 2D; đợt 4 tương tác và nghiệm thu (54 lượt).
 - (b) Giữ thứ tự cũ: mô hình, bản vẽ, rồi mới 3D chi tiết. Bản vẽ sớm hơn nhưng 3D đẹp chậm hơn.
 - (c) Kéo `run_steps` (hoàn tác cả nhà một bước) lên đợt 1 trong (a): tiện hơn cho cậu thử, thêm khoảng 2 lượt.
-- **Đề xuất (a)**; (c) nếu cậu muốn thử hoàn tác sớm.
+- **Đề xuất (a)**; (c) nếu cậu muốn thử hoàn tác sớm. **Đã chọn (a) kèm (c) (chốt 11/12/2026):** `run_steps` ở đợt 1; số lượt 18 + 18 + 9 + 9 = 54.
 
 **Q8. Khối tự do (DirectShape) và tạo family.**
 - (a) Làm `create_solid_shapes` có ràng buộc (từ chối khi đã có lệnh riêng; ghi rõ "khối tự do"); `create_family_from_shapes` chỉ thử nghiệm, bỏ nếu không ổn.
