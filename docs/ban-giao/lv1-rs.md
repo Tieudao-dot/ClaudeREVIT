@@ -134,5 +134,19 @@ cấu hình MCP mỗi phiên (`McpClientConfigFile.Write(…, ToolLimits.ClaudeT
 `dotnet build src/AIchatREVIT.Addin -c Release -p:RevitVersion=2024` (rồi 2025, 2026, 2027).
 
 ## Tiến độ
-- Mã: commit `5bada52` (run_steps, hạn thẻ, đối chiếu theo id) và các commit test / tài liệu sau đó trên nhánh `rvt/lv1-rs-run-steps` (nền gộp: `8465705`, `07b89d0`).
-- CI: xem mục "CI" ở cuối file (ghi sau khi đọc kết quả).
+- Mã: commit `5bada52` (run_steps, hạn thẻ, đối chiếu theo id); `e0d0aac` (test, bàn giao, checklist, tài liệu); `38dd982` (test hạn thẻ không đo thời gian); `b637339` (khoá danh sách câu hỏi của `FakeConfirmation`);
+  nền gộp: `8465705` (L1 test), `07b89d0` (L3 test). Commit cuối của nhánh: xem `git log` (commit tài liệu cuối chỉ sửa `docs/`).
+- Local (Linux, net10.0): **3697 đạt**, 0 lỗi; build add-in bốn đời 0 lỗi 0 cảnh báo; biên dịch test ba nền (`-p:AllTestFrameworks=true`) 0 lỗi; `tests/AIchatREVIT.UiSnapshot` build được.
+- **CI: CHƯA XANH TRÊN COMMIT CUỐI VÌ GITHUB ACTIONS KHÔNG CHẠY ĐƯỢC NỮA (xem mục "CI"): cậu cần xem Billing của tài khoản `Tieudao-dot`.**
+
+## CI
+Ba lượt sửa theo CI đã dùng hết (cộng hai lượt chạy lại vì test chập chờn có sẵn). Từng lượt (đọc bằng `gh api`, repo `Tieudao-dot/ClaudeREVIT`):
+| Run | Commit | Kết quả |
+| --- | --- | --- |
+| `48736027201` lần 1 | `e0d0aac` | net48 3697 / 3697, net8.0 3696 / 3697 (lỗi chập chờn có sẵn `McpServerHardeningTests.IdleConnections_AreCut_AndTheServerRecovers`, nhận 200 thay vì 503, không liên quan thay đổi này), net10.0 3697 / 3697. Chạy lại job. |
+| `48736027201` lần 2 | `e0d0aac` | Test của chính luồng này chập chờn: `ApprovalPauseTests.WaitingForTheCustomerBeyondTheBudget_…` (đo thời gian 1863 ms > 1500 ms trên máy CI bận). **Sửa (lượt 1):** viết lại các test hạn thẻ để không đo thời gian (bật cờ sau khi bên chờ trả lời), `38dd982`. |
+| `48739290109` | `38dd982` | net48 và net10.0 3697 / 3697; net8.0 3696 / 3697: `CreationPlanGateTests.ConcurrentPlans_EachGetItsOwnCard` (của LV1-AT): `FakeConfirmation.Asked` là `List` không khoá, tám luồng cùng thêm làm mất một câu hỏi (7 thay vì 8). **Sửa (lượt 2):** khoá `FakeConfirmation.Confirm`, `b637339`. |
+| `48740268785` lần 1 | `b637339` | net48 3697 / 3697, net8.0 3697 / 3697, net10.0 3696 / 3697: `DeviceServiceTests.TwoRevitSessions_ShareOneStateFile` (có sẵn, hai luồng ghi chung file trạng thái, 39 thay vì 40 dòng; không liên quan thay đổi này). |
+| `48740268785` lần 2 và 3 (chạy lại) | `b637339` | **Không chạy được:** "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings" (annotation của check-run `149835059885`; job kết thúc sau 4 giây, không có runner). |
+Kết luận: trên commit mã cuối `b637339` cả ba nền đều chạy đủ 3697 test ở lần chạy đầu và chỉ một test chập chờn có sẵn đỏ (khác nhau mỗi lượt); **chưa có lượt xanh trọn vẹn** và các bước sau test (thử cài, ảnh giao diện, Node) không đọc lại được vì Actions ngừng. Việc cần cậu: mở Settings › Billing của `Tieudao-dot`
+(giới hạn chi tiêu / thanh toán), rồi bấm Re-run jobs trên run `48740268785`. Hai test chập chờn có sẵn (`McpServerHardeningTests.IdleConnections_AreCut_…`, `DeviceServiceTests.TwoRevitSessions_ShareOneStateFile`) chưa được sửa gốc (ngoài phạm vi), nên một lượt đỏ oan vẫn có thể xảy ra.
