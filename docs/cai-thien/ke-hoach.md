@@ -1,3 +1,5 @@
+> Kế hoạch nâng cấp tối đa bộ lệnh vẽ (11/12/2026): xem `docs/cai-thien/ke-hoach-lenh-ve.md`.
+
 # Kế hoạch cải thiện add-in: chất lượng bản vẽ và cách dùng
 
 *10/12/2026. Viết cho cậu, đọc được trên điện thoại. Chi tiết và bằng chứng: `docs/cai-thien/khao-sat.md`. Việc nào ghi "mục K" là xem mục đó ở file khảo sát.*
