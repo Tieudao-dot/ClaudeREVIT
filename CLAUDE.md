@@ -351,6 +351,12 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   báo khi khung chat chưa mở được); cửa sổ Giới thiệu "Bỏ cửa sổ, nút mở Cài đặt": nút Giới thiệu trên ribbon mở khung
   chat ở mục Cài đặt > Kiểm tra hệ thống, mục này có đủ số phiên bản add-in và nút Chép; khung chat không mở được thì
   dùng thông báo dự phòng, không dựng lại cửa sổ. Làm trong bước gộp đợt 1.
+- **11/12/2026, CI ngừng vì thanh toán GitHub:** GitHub Actions không nhận job ("recent account payments have failed or
+  your spending limit needs to be increased"). Luồng chính hỏi, chủ dự án chọn: "Tạm chạy local, chủ dự án xem Billing
+  sau" và "Chỉ chạy CI ở nhánh test và bước gộp". Từ đây: thread test trên máy cloud (build bốn đời, test net10.0, biên
+  dịch ba nền) và báo "ĐẠT phần local, chờ CI"; không bấm re-run lặp, không lách. `ci.yml` chỉ tự chạy khi đẩy nhánh
+  test (`rvt/…-test`) và nhánh gộp; không bỏ test nào. Khi Billing xong, luồng chính cho chạy lại CI trên tip các nhánh
+  test và gộp còn thiếu kết quả.
 - **11/12/2026, chủ dự án trả lời các câu hỏi của kế hoạch lệnh vẽ** (hỏi bằng nút bấm, 8 câu; thay cho "dùng Đề
   xuất" ở điểm trên với các câu này):
   - Điện nước, điều hoà: để bản sau.
