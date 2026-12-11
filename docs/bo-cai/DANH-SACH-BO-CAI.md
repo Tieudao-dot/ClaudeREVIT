@@ -20,12 +20,13 @@ Cập nhật lần cuối: 11/12/2026 (dòng 12 theo số liệu luồng chính 
 dấu cách ở README và 1 dòng ghi chú trong `ci.yml`), vì CI của `Tieudao-dot` đang bị chặn do thanh toán (chủ dự án cho
 dùng tài khoản này). Lần chạy CI [48778603591](https://github.com/truongbk/AIchatREVIT-build/actions/runs/48778603591)
 (lần chạy 2) xanh; lần chạy 1 hỏng một test chập chờn trên net48 (`DeviceServiceTests.TwoRevitSessions_ShareOneStateFile`).
-Chủ dự án đã nhận hai file cài từ luồng chính (không phải tải từ GitHub):
+Từ 11/12/2026 chủ dự án dặn: "bộ cài thử" chỉ là bản không quản lý thiết bị (`-thu`), không cần tạo thêm bản có
+quản lý. Chủ dự án đã nhận file từ luồng chính (không phải tải từ GitHub):
 
-1. **Bản THỬ, cài trước** (không có quản lý thiết bị; bản gửi khách dùng thử): `AIchatREVIT-Setup-0.0.1-thu.exe`,
+1. **Bản nên dùng: bản THỬ** (không có quản lý thiết bị; bản gửi khách dùng thử): `AIchatREVIT-Setup-0.0.1-thu.exe`,
    2 976 504 byte, sha256 `40133c64a03ae8ca7cacd0f0b6bb9c761317056bea1bdb21733bdd5047b35612`.
-2. **Bản đầy đủ** (có quản lý thiết bị, chưa nối máy chủ): `AIchatREVIT-Setup-0.0.1.exe`, 2 976 522 byte, sha256
-   `c975fbf9c6b5e382e2d323e4acfe4e597c079553efe7081aa842b0b1dfee893c`.
+2. Bản có quản lý thiết bị (chưa nối máy chủ), **không phát cho khách**: `AIchatREVIT-Setup-0.0.1.exe`, 2 976 522 byte,
+   sha256 `c975fbf9c6b5e382e2d323e4acfe4e597c079553efe7081aa842b0b1dfee893c`.
 
 Dùng sha256 để kiểm file nhận được đúng bản (PowerShell: `Get-FileHash <file>`). Đã chạy `test-installer` trên Windows
 của CI (cài, cài đè, gỡ, cài lại, cả bản thử). Chưa ký số (SmartScreen cảnh báo: bấm More info → Run anyway). Chưa thử
@@ -59,7 +60,7 @@ GitHub, có cả tài khoản Windows thường; Revit ở đó là giả, khôn
 | 9 | 09/12/2026 10:45 | `rvt/test-tong` | `d5d8791` | 0.0.1 | [48284364637](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48284364637) | `AIchatREVIT-Setup-d5d87916800beb0602ba09d5ce9dc966b25441ad` | 1112 / 1112 / 1112 | 203 đạt, 0 lỗi | Đã qua test tổng thể (gộp giai đoạn 7 và nhánh ảnh giao diện) |
 | 10 | 10/12/2026 12:40 | `rvt/test-toan-bo` | `55194ef` | 0.0.1 | [48548016174](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48548016174) | `AIchatREVIT-Setup-55194ef160bf5d5714c3b0637236a3de2c4910b3` | 3172 / 3172 / 3172 | 261 đạt, 0 lỗi | Bản thử cuối chuỗi, đã qua test toàn bộ. Hết hạn 24/12/2026 |
 | 11 | 10/12/2026 17:23 | `rvt/bc-fix-trang-du-lieu` | `8d55fbf` | 0.0.1 | [48603528115](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48603528115) | đầy đủ `AIchatREVIT-Setup-8d55fbfa38484f4b5197dadb7ca329b3f8a9a191`; thử `AIchatREVIT-SetupThu-8d55fbfa38484f4b5197dadb7ca329b3f8a9a191` | 3176 / 3176 / 3176 | 505 đạt, 0 lỗi (cả hai bản) | Sửa trang dữ liệu; thêm bản THỬ không quản lý thiết bị (cài trước). Hết hạn 24/12/2026 |
-| 12 | 11/12/2026 12:25 | `rvt/lv1-sau-test` (build ở repo `truongbk/AIchatREVIT-build`, commit `5ba3461`) | `ff1cc5a` | 0.0.1 | [48778603591](https://github.com/truongbk/AIchatREVIT-build/actions/runs/48778603591) (lần chạy 2) | đầy đủ `AIchatREVIT-Setup-5ba3461d20851eabb2ba181b7b8b93c76801da57` (id 16521597424); thử `AIchatREVIT-SetupThu-5ba3461d20851eabb2ba181b7b8b93c76801da57` (id 16522181214) | 4020 / 4020 / 4020 | bước thử cài (kể cả tài khoản thường) và thử cài bản thử đều đạt; chưa đếm từng điểm | **Bản nên dùng.** Đợt 1 nâng cấp lệnh vẽ. Dựng ở repo riêng tư khác vì CI của `Tieudao-dot` bị chặn thanh toán; lần chạy 1 hỏng 1 test chập chờn net48, lần 2 xanh. Artifact ở repo `truongbk`, hết hạn 25/12/2026. Chủ dự án đã nhận file .exe trực tiếp |
+| 12 | 11/12/2026 12:25 | `rvt/lv1-sau-test` (build ở repo `truongbk/AIchatREVIT-build`, commit `5ba3461`) | `ff1cc5a` | 0.0.1 | [48778603591](https://github.com/truongbk/AIchatREVIT-build/actions/runs/48778603591) (lần chạy 2) | đầy đủ `AIchatREVIT-Setup-5ba3461d20851eabb2ba181b7b8b93c76801da57` (id 16521597424); thử `AIchatREVIT-SetupThu-5ba3461d20851eabb2ba181b7b8b93c76801da57` (id 16522181214) | 4020 / 4020 / 4020 | bước thử cài (kể cả tài khoản thường) và thử cài bản thử đều đạt; chưa đếm từng điểm | **Bản nên dùng: chỉ bản `-thu` (không quản lý thiết bị).** Đợt 1 nâng cấp lệnh vẽ. Dựng ở repo riêng tư khác vì CI của `Tieudao-dot` bị chặn thanh toán; lần chạy 1 hỏng 1 test chập chờn net48, lần 2 xanh. Artifact ở repo `truongbk`, hết hạn 25/12/2026. Chủ dự án đã nhận file .exe trực tiếp |
 
 
 ## Ghi chú
