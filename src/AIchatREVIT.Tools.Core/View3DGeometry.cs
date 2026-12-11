@@ -170,7 +170,13 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Máy ảnh từ mắt tới đích (cùng đơn vị). Mắt trùng đích thì ném <see cref="ToolException"/> (không có hướng nhìn).</summary>
         public static View3DOrientation FromEyeAndTarget(Vec3 eye, Vec3 target)
         {
-            Vec3 forward = (target - eye).Normalized();
+            Vec3 diff = target - eye;
+            if (!IsFinite(eye) || !IsFinite(target) || !IsFinite(diff) || double.IsInfinity(diff.Length))
+            {
+                throw new ToolException("perspective: eye and target must be ordinary finite numbers. Give two different points.");
+            }
+
+            Vec3 forward = diff.Normalized();
             if (forward.Length < 0.5)
             {
                 throw new ToolException("perspective: eye and target are the same point, so there is no direction to look in. Give two different points.");
@@ -178,6 +184,8 @@ namespace AIchatREVIT.Tools.Core
 
             return new View3DOrientation(eye, UpFor(forward), forward);
         }
+
+        private static bool IsFinite(Vec3 v) => !double.IsNaN(v.X + v.Y + v.Z) && !double.IsInfinity(v.X + v.Y + v.Z);
 
         /// <summary>Hướng nhìn (vectơ đơn vị) của góc nhìn: trục đo nghiêng đều ba trục (như Revit "Isometric").</summary>
         public static Vec3 ForwardOf(View3DAngle angle)
