@@ -23,6 +23,9 @@ namespace AIchatREVIT.Tests.Tools
         /// <summary>true: phòng của <c>Lv1L2CreateRoomsAuto</c> có thêm một phòng ma diện tích 0 (Revit thật có thể làm vậy ở vùng hở).</summary>
         public bool Lv1L2AutoMakesOpenRoom { get; set; }
 
+        /// <summary>true: <c>Nc1CreateRoom</c> trả phòng diện tích 0 (vùng hở) dù có vùng kín: giả cảnh Revit tạo phòng không kín trong một lệnh gộp.</summary>
+        public bool Lv1L2ForceOpenRoomResult { get; set; }
+
         public IReadOnlyList<Lv1L2RoomBoundary> Lv1L2RoomBoundaries(long? levelId)
         {
             Touch("Lv1L2RoomBoundaries");

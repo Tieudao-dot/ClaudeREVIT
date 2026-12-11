@@ -22,17 +22,15 @@ namespace AIchatREVIT.Tools.Core
         public static ToolSpec Create()
         {
             ObjectSchema schema = new ObjectSchema()
-                .Required("refs", new ArraySchema("References to turn into points, for example \"A/1\" (grid A crossing grid 1), \"grid:A∩2\", \"room:Kitchen:corner:SW\" "
-                    + "(SW, SE, NW, NE corner of the room's bounding box, inside the walls), \"room:Kitchen\" or \"room:Kitchen:center\" (centre of its bounding box), "
-                    + "\"between:Kitchen:Hall\" (middle of the wall the two rooms share, on the wall's centre line), \"wall:123:start\" / \"end\" / \"mid\". "
-                    + "Any reference may end with @dx,dy: an offset in mm (for example \"A/1@500,-300\").", new StringSchema("One reference.", 1, ToolLimits.MaxNameLength), 1, ToolLimits.MaxResolveRefs))
-                .Optional("level", Schema.Name("Level (exact name) the rooms are on, for room: and between: references. Default: all levels (an ambiguous room name is then reported)."));
+                .Required("refs", new ArraySchema("References: \"A/1\" (grid A crosses grid 1), \"room:Kitchen\" (centre of its bounding box), \"room:Kitchen:corner:SW\" (SW|SE|NW|NE, inside the walls), "
+                    + "\"between:Kitchen:Hall\" (middle of their shared wall), \"wall:123:start|end|mid\". Any may end with @dx,dy, an offset in mm (\"A/1@500,-300\").",
+                    new StringSchema("One reference.", 1, ToolLimits.MaxNameLength), 1, ToolLimits.MaxResolveRefs))
+                .Optional("level", Schema.Name("Level the rooms are on (room: and between: references). Default: all levels."));
 
             return new ToolSpec(
                 ResolvePoints,
-                "Turn grid and room references into coordinates in mm so they can be used by other tools: grid intersections (\"A/1\"), room corners and centres, "
-                + "the middle of the wall shared by two rooms, wall ends, each with an optional offset. Read-only. Returns one entry per reference: x_mm and y_mm, "
-                + "or an error text for that reference (the others are still resolved).",
+                "Turn grid and room references into coordinates in mm for other tools: grid crossings, room corners and centres, the middle of a shared wall, wall ends, "
+                + "with optional offset. Read-only. Returns x_mm, y_mm per reference, or an error for that reference (the others still resolve).",
                 schema,
                 writes: false,
                 destructive: false,

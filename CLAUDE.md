@@ -34,7 +34,8 @@ src/AIchatREVIT.Json/       đọc / ghi JSON tự viết, dùng chung cho Agent
 src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0, dùng chung ba nền)
 src/AIchatREVIT.Tools.Core/ lõi 56 lệnh (14 đọc, 42 ghi / xuất): schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
                             thư mục con đợt nâng cấp 2: Files/ (thư mục xuất, đường dẫn an toàn), Export/ (xuất PDF, DWG, IFC, Excel), Bulk/ (sửa hàng loạt,
-                            đánh số), Stairs/ (cầu thang xoắn, theo nét), Roofs/ (mái đùn), Library/ (thư viện family) (netstandard2.0, không Revit)
+                            đánh số), Stairs/ (cầu thang xoắn, theo nét), Roofs/ (mái đùn), Library/ (thư viện family);
+                            đợt LV1 luồng L2: Layout/ (hình học thuần của lệnh theo phòng: gộp tường chung, biên phòng, giao điểm lưới) (netstandard2.0, không Revit)
 src/AIchatREVIT.Tools/      phần gọi Revit API của 56 lệnh (build theo đời Revit)
 src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
 src/AIchatREVIT.Device/     quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0, quản lý thiết bị mức 1)
@@ -1134,6 +1135,20 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   ảnh KHÔNG đổi: hỏi một lần cho cả lệnh, tối đa 5 ảnh mỗi lượt, mỗi góc đếm một ảnh, xin quá số còn lại thì báo lỗi trước khi hỏi); mỗi góc dựng view 3D tạm trong Transaction tạm luôn huỷ
   (`RevitBackend.Lv1L3.cs` là file thứ sáu được dùng `WriteScope.ExportTemporaryTransaction`, `M0StaticTests` có tên nó). Kết quả MCP nhiều ảnh: `McpToolResult.Images`, `ToolCallExtras.AttachImages / TakeImages`.
   `create_views` 3D nhận `angle`. Con số ở `ToolLimits.Lv1L3.cs`. Số ký tự `tools/list` 52 lệnh: nạp hết 84 083; bật công tắc: tổng 78 041, nạp sẵn 12 166. Nắng và bóng chưa làm.
+- Đợt nâng cấp lệnh vẽ, luồng L2 "Thông minh" (LV1-L2, 11/12/2026, chi tiết `docs/ban-giao/lv1-l2.md`, checklist phần "Luồng L2" của `docs/checklist-lv1.md`): nhóm `lv1-l2-thong-minh`
+  (chỗ giữ `// lv1-l2:` ở `ToolGroups.cs`, `Groups/Lv1L2Tools.cs`). Bốn lệnh: `create_room_layout` (ghi, `Groups/RoomLayoutTools.cs`: tường, sàn, phòng từ danh sách phòng chữ nhật, gộp tường
+  chung, `size_basis` clear / axis; khai cho cổng bằng `WriteIntent.ForCreationPlan` do mã dựng: một thẻ "N tường, N sàn, N phòng" khi quá 50, đối chiếu số phần tử thật sau khi chạy),
+  `place_openings_by_room` (ghi, `OpeningsByRoomTools.cs`: cửa "giữa A và B" / ngoài / hướng la bàn, giữa hoặc cách góc, chiều mở), `resolve_points` (đọc, `ResolvePointsTools.cs`: lưới
+  "A/1", góc / tâm phòng, giữa tường chung, đầu tường, kèm `@dx,dy`), `create_ceiling` (ghi, `CeilingTools.cs`: một trần mỗi phòng hoặc theo đường bao, cao mặc định = cao tầng − 500, không dưới
+  2 600). Hình học thuần (không Revit, test thuộc tính ngẫu nhiên) ở `Tools.Core/Layout/`: `RoomLayoutGeometry` (gộp tường chung, dung sai 5 mm, tường ngoài vẽ để nhà nằm bên phải chiều
+  vẽ) và `RoomSideGeometry` (đoạn biên phòng trên tường, đoạn chung giữa hai phòng, giao điểm lưới). Nâng cấp lệnh cũ: `place_door_window` (`from` start / end / center, `at_point`, `flip_hand`,
+  `flip_facing`, `swing_toward_room`, kết quả `facing` / `hand`), `list_rooms` (`with_boundary`: biên, id tường, phòng kề), `create_rooms` (`auto`: `NewRooms2`, khai như kế hoạch tạo mới). Phần
+  Revit: `RevitBackend.Lv1L2.cs` (biên phòng theo mép trong tường, đếm vùng kín chưa có phòng), `RevitWriter.Lv1L2.cs` (trần, phòng tự động, lật cửa; quy ước chiều mở "cánh mở ngược mặt
+  trước" là MỘT hằng số `DoorSwingsAgainstFacing`, chưa xác minh trên Revit thật), giao diện ở `Backend.Lv1L2.cs`; hàm Revit dùng đều có ở cả bốn đời nên không cần `#if`. Số Z báo cho Claude
+  (`base_z_mm`, `top_z_mm`, `start_z_mm`, `z_mm` của trần, hộp cắt 3D) tính từ `LevelInfo.ProjectElevation` (cùng hệ với hộp bao `z_min_mm`); `list_levels` thêm `project_elevation_mm`
+  khi gốc cao độ lệch gốc nội bộ; `LevelInfo.Elevation` vẫn là số Revit hiển thị (so tầng, khách đọc, `create_level`). `create_stairs` với `cut_floor_above` cộng các sàn của tầng đỉnh vào số khai
+  cho cổng và danh sách kiểm workshared (sửa sàn có sẵn). Con số ở `ToolLimits.Lv1L2.cs`. Test: `Tools/Lv1/Lv1L2GeometryTests.cs`, `Lv1L2Tests.cs`, `Lv1L2NghiemThuTests.cs`, `Lv1L2StaticTests.cs`;
+  Revit giả `FakeRevit.Lv1L2.cs`; mẫu `WriteToolSamples.Lv1L2.cs`, `SchemaSamples.Lv1L2.cs`. Số ký tự `tools/list` 56 lệnh Revit: nạp hết 104 282 (trần 110 000), bật công tắc: tổng 96 344, nạp sẵn 15 990.
 - Đợt cải thiện UX, bước 1a, 1b, test và khép (10/12/2026, chi tiết `docs/ban-giao/ux-may-chu.md`, `ux-agent.md`, `ux-test.md`,
   `ux-bao-cao.md`): máy chủ thêm `lienHe` và `phienBanMoiNhat` vào `may` (`DeviceContact.cs`, mọi con số ở `DeviceLimits`); phần
   Agent: `ClaudeRunPreferences` (`--model`, `--effort`, tên model chỉ chữ cái ASCII, số, `-._[]`), `IAccountSetupService`

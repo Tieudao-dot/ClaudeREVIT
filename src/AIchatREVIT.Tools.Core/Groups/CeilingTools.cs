@@ -17,21 +17,17 @@ namespace AIchatREVIT.Tools.Core
         public static ToolSpec Create()
         {
             ObjectSchema schema = new ObjectSchema()
-                .Required("level", Schema.Name("Level name (exact, from list_levels): the ceiling hangs below the level above, and its height is measured from this level."))
-                .Optional("ceiling_type", Schema.Name("Ceiling type, \"Family: Type\" or the type name (from list_types kind=ceiling). Default: the project's default ceiling type."))
-                .Optional("rooms", new ArraySchema("One ceiling per room: room names (or numbers, ids) of enclosed rooms on this level (create_room_layout / create_rooms).",
-                    Schema.Name("Room name."), 1, ToolLimits.MaxCeilings))
-                .Optional("boundary", new ArraySchema("Alternative to rooms: corner points in mm of one ceiling outline, in order around it. Do not repeat the first point.",
-                    Schema.Point("Corner point."), 3, ToolLimits.MaxFloorPoints))
-                .Optional("height_mm", Schema.PositiveLength("Height of the ceiling's underside above the level, in mm (at least " + ToolContext.Text(ToolLimits.MinCeilingHeightMm)
-                    + "). Default: storey height minus " + ToolContext.Text(ToolLimits.CeilingBelowStoreyMm) + " mm, never below " + ToolContext.Text(ToolLimits.MinDefaultCeilingHeightMm) + " mm.", ToolLimits.MaxHeightMm));
+                .Required("level", Schema.Name("Level name (from list_levels); the height is measured from it."))
+                .Optional("ceiling_type", Schema.Name("Ceiling type, \"Family: Type\" (list_types kind=ceiling). Default: project default."))
+                .Optional("rooms", new ArraySchema("One ceiling per room: names (or numbers, ids) of enclosed rooms on this level.", Schema.Name("Room name."), 1, ToolLimits.MaxCeilings))
+                .Optional("boundary", new ArraySchema("Instead of rooms: one outline, corner points in mm in order, first point not repeated.", Schema.Point("Corner point."), 3, ToolLimits.MaxFloorPoints))
+                .Optional("height_mm", Schema.PositiveLength("Underside height above the level, mm (at least " + ToolContext.Text(ToolLimits.MinCeilingHeightMm)
+                    + "). Default: storey height minus " + ToolContext.Text(ToolLimits.CeilingBelowStoreyMm) + ", not below " + ToolContext.Text(ToolLimits.MinDefaultCeilingHeightMm) + ".", ToolLimits.MaxHeightMm));
 
             return new ToolSpec(
                 CreateCeiling,
-                "Create ceilings in one undo step: one per room (give rooms) or one from an outline (give boundary). The height above the level defaults to "
-                + "the storey height minus " + ToolContext.Text(ToolLimits.CeilingBelowStoreyMm) + " mm (not below " + ToolContext.Text(ToolLimits.MinDefaultCeilingHeightMm)
-                + " mm). Room ceilings follow the room's inner boundary. Needs a ceiling type in the project (list_types kind=ceiling; create_type can make one). "
-                + "Returns each ceiling's id, area in m2 and actual height.",
+                "Create ceilings in one undo step: one per room (rooms) following its inner boundary, or one from an outline (boundary). Needs a ceiling type "
+                + "(list_types kind=ceiling; create_type can make one). Returns id, area in m2 and actual height of each.",
                 schema,
                 writes: true,
                 destructive: false,

@@ -102,25 +102,23 @@ namespace AIchatREVIT.Tools.Core
         {
             ObjectSchema item = new ObjectSchema("One door or window.")
                 .Required("kind", new StringSchema("door or window.", allowed: new[] { "door", "window" }))
-                .Required("type", Schema.Name("Door or window type, \"Family: Type\" or the type name (list_types kind=door / window)."))
-                .Required("room", Schema.Name("Room name (or number, or id) the opening belongs to."))
-                .Required("wall", new StringSchema("Which wall of the room: between:<other room> (the wall the two rooms share), exterior (the longest wall that touches no other room), "
-                    + "exterior:N / E / S / W (the longest such wall facing that compass side; N is +Y), side:N / E / S / W (the longest wall of the room facing that side, shared or not).", 1, ToolLimits.MaxNameLength))
-                .Optional("at", new StringSchema("Where along that wall: center (default), left:<mm> or right:<mm> = distance in mm from the left / right end of that wall span to the opening's centre, "
-                    + "seen from inside the room.", 1, ToolLimits.MaxNameLength))
-                .Optional("swing_into", new StringSchema("Doors only: a room name the door opens into (room or the other room of between:), or inside / outside (relative to room). Default: Revit's default.", 1, ToolLimits.MaxNameLength))
-                .Optional("sill_height_mm", new NumberSchema("Sill height in mm above the level. Default: the type's own value.", -ToolLimits.MaxHeightMm, ToolLimits.MaxHeightMm))
-                .Optional("flip_hand", new BooleanSchema("Mirror the door's hinge side after placing (default false).", false));
+                .Required("type", Schema.Name("Type, \"Family: Type\" (list_types kind=door / window)."))
+                .Required("room", Schema.Name("Room name (or number, or id)."))
+                .Required("wall", new StringSchema("between:<other room> (their shared wall), exterior (longest wall touching no other room), exterior:N|E|S|W (same, facing that "
+                    + "side; N is +Y), side:N|E|S|W (longest wall facing that side, shared or not).", 1, ToolLimits.MaxNameLength))
+                .Optional("at", new StringSchema("center (default), left:<mm> or right:<mm>: distance from the left / right end of that wall span to the opening centre, seen from inside the room.", 1, ToolLimits.MaxNameLength))
+                .Optional("swing_into", new StringSchema("Doors: room name the door opens into, or inside / outside (relative to room). Default: Revit's.", 1, ToolLimits.MaxNameLength))
+                .Optional("sill_height_mm", new NumberSchema("Sill height above the level, mm. Default: the type's.", -ToolLimits.MaxHeightMm, ToolLimits.MaxHeightMm))
+                .Optional("flip_hand", new BooleanSchema("Mirror the hinge side after placing (default false).", false));
             ObjectSchema schema = new ObjectSchema()
-                .Required("level", Schema.Name("Level name (exact, from list_levels) the rooms are on."))
-                .Required("items", new ArraySchema("Openings to place.", item, 1, ToolLimits.MaxRoomOpenings));
+                .Required("level", Schema.Name("Level name (from list_levels) the rooms are on."))
+                .Required("items", new ArraySchema("Openings.", item, 1, ToolLimits.MaxRoomOpenings));
 
             return new ToolSpec(
                 PlaceOpeningsByRoom,
-                "Prefer this over place_door_window when the user describes doors and windows by rooms (\"a door between the kitchen and the living room\", "
-                + "\"a window on the north wall of the bedroom\"). The rooms must already exist as enclosed Revit rooms (create_room_layout or create_rooms). "
-                + "Finds the wall, places each opening centred or at a distance from a corner, and can choose which room a door opens into, all in one undo "
-                + "step. Returns each opening's id, wall id, offset along the wall, position and facing.",
+                "Prefer this over place_door_window when doors and windows are described by rooms (\"door between kitchen and hall\", \"window on the north "
+                + "wall of the bedroom\"). The rooms must exist as enclosed Revit rooms (create_room_layout / create_rooms). Finds the wall, centres the opening or "
+                + "offsets it from a corner, and can pick the room a door opens into, in one undo step. Returns id, wall id, offset, position, facing.",
                 schema,
                 writes: true,
                 destructive: false,
@@ -184,7 +182,9 @@ namespace AIchatREVIT.Tools.Core
                             OpeningSite site;
                             try
                             {
-                                site = RoomSideGeometry.Site(run, from, to, plan.FromLeft, plan.FromRight, clearance, text);
+                                site = RoomSideGeometry.Site(run, from, to,
+                                    plan.FromLeft.HasValue ? context.Units.Mm(plan.FromLeft.Value) : (double?)null,
+                                    plan.FromRight.HasValue ? context.Units.Mm(plan.FromRight.Value) : (double?)null, clearance, text);
                             }
                             catch (ToolException e)
                             {

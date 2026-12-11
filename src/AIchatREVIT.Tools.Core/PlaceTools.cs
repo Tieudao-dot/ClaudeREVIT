@@ -70,13 +70,13 @@ namespace AIchatREVIT.Tools.Core
         {
             ObjectSchema opening = new ObjectSchema("One door or window.")
                 .Required("wall_id", Schema.ElementId("Id of the host wall (from create_walls or get_selection)."))
-                .Optional("offset_mm", new NumberSchema("Distance in mm along the wall from the wall's start point (see from) to the centre of the opening. Give this or at_point.", 0, ToolLimits.MaxCoordinateMm))
-                .Optional("from", new StringSchema("Where offset_mm is measured from: start (default), end (from the wall's end point, towards the start) or center (from the wall's midpoint, towards the end; offset_mm 0 = centred).", allowed: new[] { "start", "end", "center" }))
-                .Optional("at_point", Schema.Point("Alternative to offset_mm: a point in mm near the wall; the opening goes at the closest spot on the wall."))
+                .Optional("offset_mm", new NumberSchema("Distance in mm along the wall from its start point (see from) to the opening centre. Give this or at_point.", 0, ToolLimits.MaxCoordinateMm))
+                .Optional("from", new StringSchema("offset_mm is measured from: start (default), end (towards the start) or center (the midpoint, towards the end; 0 = centred).", allowed: new[] { "start", "end", "center" }))
+                .Optional("at_point", Schema.Point("Instead of offset_mm: a point in mm; the opening goes at the closest spot on the wall."))
                 .Optional("sill_height_mm", new NumberSchema("Sill height in mm above the wall's base level. Default: the type's own value.", -ToolLimits.MaxHeightMm, ToolLimits.MaxHeightMm))
                 .Optional("flip_hand", new BooleanSchema("Mirror the hinge side after placing (default false).", false))
-                .Optional("flip_facing", new BooleanSchema("Turn the opening's front face to the other side of the wall after placing, so a door swings the other way (default false).", false))
-                .Optional("swing_toward_room", Schema.Name("Doors: name (or number, or id) of a room; the door opens towards the side of the wall where that room lies. Applied before flip_facing."));
+                .Optional("flip_facing", new BooleanSchema("Turn the front face to the other side of the wall, so a door swings the other way (default false).", false))
+                .Optional("swing_toward_room", Schema.Name("Doors: room name (or number, id); the door opens towards the wall side where that room lies. Applied before flip_facing."));
             ObjectSchema schema = new ObjectSchema()
                 .Required("kind", new StringSchema("door or window.", allowed: new[] { "door", "window" }))
                 .Required("type", Schema.Name("Door or window type, \"Family: Type\" or the type name (from list_types kind=door / kind=window)."))
@@ -85,9 +85,8 @@ namespace AIchatREVIT.Tools.Core
             return new ToolSpec(
                 ToolNames.PlaceDoorWindow,
                 "Place doors or windows into existing straight or curved walls, in one undo step. Each opening is positioned by the "
-                + "host wall id and the distance in mm from the wall's start point to the opening centre (or from the end, or at a point), and a door "
-                + "can be turned to open towards a room. To place by rooms (\"between the kitchen and the hall\") use place_openings_by_room. "
-                + "Returns each opening's id, actual position, sill height in mm, and facing / hand (unit vectors on the plan).",
+                + "host wall id and the distance in mm from the wall's start (or end, or a point); a door can be turned to open towards a room. For openings "
+                + "described by rooms use place_openings_by_room. Returns id, position, sill height in mm, facing / hand (unit vectors).",
                 schema,
                 writes: true,
                 destructive: false,

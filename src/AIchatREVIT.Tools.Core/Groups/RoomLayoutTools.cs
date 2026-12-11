@@ -20,30 +20,29 @@ namespace AIchatREVIT.Tools.Core
         public static ToolSpec Create()
         {
             ObjectSchema room = new ObjectSchema("One rectangular room.")
-                .Required("name", Schema.Name("Room name, unique in this call (other commands find rooms by name), for example \"Living room\"."))
-                .Required("x_mm", Schema.Coordinate("X of the room's lower-left corner, in mm (see size_basis)."))
-                .Required("y_mm", Schema.Coordinate("Y of the room's lower-left corner, in mm."))
-                .Required("w_mm", Schema.PositiveLength("Room width along X, in mm.", ToolLimits.MaxCoordinateMm))
-                .Required("h_mm", Schema.PositiveLength("Room depth along Y, in mm.", ToolLimits.MaxCoordinateMm));
+                .Required("name", Schema.Name("Unique room name; other commands find the room by it."))
+                .Required("x_mm", Schema.Coordinate("Lower-left corner X, mm."))
+                .Required("y_mm", Schema.Coordinate("Lower-left corner Y, mm."))
+                .Required("w_mm", Schema.PositiveLength("Width along X, mm.", ToolLimits.MaxCoordinateMm))
+                .Required("h_mm", Schema.PositiveLength("Depth along Y, mm.", ToolLimits.MaxCoordinateMm));
             ObjectSchema schema = new ObjectSchema()
-                .Optional("level", Schema.Name("Base level name (exact, from list_levels). Same as base_level; give one of them."))
-                .Required("rooms", new ArraySchema("Rooms to build, rectangles in mm.", room, 1, ToolLimits.MaxLayoutRooms))
-                .Optional("size_basis", new StringSchema("How the rectangles are measured: clear (default) = the empty space INSIDE the walls (net size); neighbouring rooms must then be "
-                    + "one interior wall thickness apart. axis = wall centre lines; neighbouring rooms touch edge to edge.", allowed: BasisNames))
-                .Optional("exterior_type", Schema.Name("Wall type for outer walls, \"Family: Type\" or type name (list_types kind=wall). Default: the project's default wall type."))
-                .Optional("interior_type", Schema.Name("Wall type for walls between rooms. Default: same as exterior_type."))
-                .Optional("floors", new BooleanSchema("Also create one floor per room (default false).", false))
-                .Optional("floor_type", Schema.Name("Floor type (list_types kind=floor). Default: the project's default floor type."))
-                .Optional("create_rooms", new BooleanSchema("Also place a Revit room in each rectangle (default true). Needed by place_openings_by_room and create_ceiling.", true));
+                .Optional("level", Schema.Name("Base level name (from list_levels); same as base_level."))
+                .Required("rooms", new ArraySchema("Rooms, rectangles in mm.", room, 1, ToolLimits.MaxLayoutRooms))
+                .Optional("size_basis", new StringSchema("clear (default): rectangles are the net space inside the walls, so neighbours must be one interior wall thickness apart. "
+                    + "axis: wall centre lines, neighbours touch.", allowed: BasisNames))
+                .Optional("exterior_type", Schema.Name("Outer wall type, \"Family: Type\" (list_types kind=wall). Default: project default."))
+                .Optional("interior_type", Schema.Name("Wall type between rooms. Default: exterior_type."))
+                .Optional("floors", new BooleanSchema("Also make one floor per room (default false).", false))
+                .Optional("floor_type", Schema.Name("Floor type (list_types kind=floor). Default: project default."))
+                .Optional("create_rooms", new BooleanSchema("Also place a Revit room per rectangle (default true; place_openings_by_room and create_ceiling need them).", true));
             ZParameters.AddTo(schema);
 
             return new ToolSpec(
                 CreateRoomLayout,
-                "Prefer this over create_walls when you have a list of rooms. Builds the walls of a floor plan from rectangular rooms in one undo step: "
-                + "a wall shared by two rooms is drawn once, outer walls and inner walls use their own types, collinear outer walls are merged, and with "
-                + "size_basis=clear every room gets exactly the asked net size. Optionally adds a floor and a Revit room per room. Up to "
-                + ToolContext.Text(ToolLimits.MaxLayoutRooms) + " rooms. The user is shown the planned counts and asked once. Returns every wall "
-                + "(id, ends, kind, rooms) and the rooms; use the room names with place_openings_by_room and create_ceiling.",
+                "Prefer this over create_walls when you have a room list. Builds a floor plan from rectangular rooms in one undo step: a shared wall is "
+                + "drawn once, outer and inner walls use their own types, collinear outer walls merge, and size_basis=clear gives each room its exact net "
+                + "size. Optionally floors and Revit rooms too. Up to " + ToolContext.Text(ToolLimits.MaxLayoutRooms) + " rooms; the user confirms the "
+                + "planned counts once. Returns walls (id, ends, kind, rooms) and rooms; use the names with place_openings_by_room and create_ceiling.",
                 schema,
                 writes: true,
                 destructive: false,

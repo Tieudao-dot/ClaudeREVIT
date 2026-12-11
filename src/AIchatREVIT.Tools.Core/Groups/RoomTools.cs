@@ -42,11 +42,11 @@ namespace AIchatREVIT.Tools.Core
             ObjectSchema schema = new ObjectSchema()
                 .Required("level", Schema.Name("Level name (exact, from list_levels)."))
                 .Optional("rooms", new ArraySchema("Rooms to place, one point each (each in a different enclosed area). Give this or auto.", room, 1, ToolLimits.MaxRooms))
-                .Optional("auto", new BooleanSchema("true: place a room in EVERY enclosed area of the level that has none (instead of listing points). Rooms get Revit's default names; rename them with set_parameter.", false));
+                .Optional("auto", new BooleanSchema("true: a room in EVERY enclosed area of the level that has none (default names) instead of listing points.", false));
 
             return new ToolSpec(
                 CreateRooms,
-                "Place rooms on a level at points in mm, or with auto=true in every enclosed area that has none, all in one undo step. Each point must lie inside an area fully enclosed by "
+                "Place rooms on a level at points in mm (or auto=true: every enclosed area without a room), in one undo step. Each point must lie inside an area fully enclosed by "
                 + "room-bounding walls; if any point is in an open area, or in an area that already has a room, the whole command is refused "
                 + "and nothing changes (the error names the point). Returns each room's id, name, number, area in m2 and perimeter in mm as "
                 + "computed by Revit.",
@@ -212,7 +212,7 @@ namespace AIchatREVIT.Tools.Core
                 .Optional("level", Schema.Name("Only rooms on this level (exact name from list_levels)."))
                 .Optional("limit", new NumberSchema("Maximum number of rooms to return.", 1, ToolLimits.MaxListElements, integer: true, defaultValue: ToolLimits.DefaultListElements))
                 .Optional("offset", new NumberSchema("Skip this many rooms first (to read the next page; the list is ordered by id).", 0, int.MaxValue / 2, integer: true, defaultValue: 0))
-                .Optional("with_boundary", new BooleanSchema("Also give each enclosed room's boundary polygon in mm (inner faces of the walls), the ids of the walls around it and the names of the rooms next to it (default false: the answer is much longer).", false));
+                .Optional("with_boundary", new BooleanSchema("Also give boundary polygon in mm (inner wall faces), surrounding wall ids and neighbouring room names (default false; much longer).", false));
 
             return new ToolSpec(
                 ListRooms,

@@ -224,11 +224,17 @@ namespace AIchatREVIT.Tools.Core
             return best;
         }
 
-        /// <summary>Các đoạn của phòng không chung tường với phòng nào khác (nhìn ra ngoài, hoặc ra vùng không có phòng), dài nhất trước.</summary>
+        /// <summary>
+        /// Các đoạn của phòng không chung tường với phòng nào khác (nhìn ra ngoài, hoặc ra vùng không có phòng), dài nhất trước. Một tường có thể
+        /// gộp nhiều phòng nối thẳng hàng (tường ngoài), nên "chung" tính theo đoạn chồng nhau trên cùng một tường, không theo id tường.
+        /// </summary>
         public static List<RoomWallRun> ExteriorRuns(IReadOnlyList<RoomWallRun> room, IEnumerable<IReadOnlyList<RoomWallRun>> others, PlanCompass? facing)
         {
-            var otherWalls = new HashSet<long>(others.SelectMany(o => o.Select(r => r.WallId)));
-            return room.Where(r => !otherWalls.Contains(r.WallId) && (!facing.HasValue || r.Facing == facing.Value)).OrderByDescending(r => r.Length).ToList();
+            List<RoomWallRun> otherRuns = others.SelectMany(o => o).ToList();
+            return room
+                .Where(r => (!facing.HasValue || r.Facing == facing.Value)
+                    && !otherRuns.Any(o => o.WallId == r.WallId && Math.Min(o.To, r.To) - Math.Max(o.From, r.From) > 1e-6))
+                .OrderByDescending(r => r.Length).ToList();
         }
 
         /// <summary>
@@ -251,7 +257,7 @@ namespace AIchatREVIT.Tools.Core
             }
             else
             {
-                // Nhìn vào tường theo hướng -Outward (vào tường): bên trái là xoay +90° của hướng nhìn.
+                // Đứng trong phòng nhìn ra tường (hướng nhìn = Outward): bên trái là hướng nhìn xoay +90°.
                 XY look = new XY(run.Outward.X, run.Outward.Y);
                 XY left = new XY(-look.Y, look.X);
                 bool leftIsHigh = ((run.Direction.X * left.X) + (run.Direction.Y * left.Y)) > 0;

@@ -140,8 +140,8 @@ namespace AIchatREVIT.Tests.Tools.Lv1
                     new[] { "AIchatREVIT: create_walls", "AIchatREVIT: create_floor", "AIchatREVIT: create_walls", "AIchatREVIT: create_stairs", "AIchatREVIT: create_walls" },
                     turn.Committed);
                 Assert.Equal(new[] { WriteScope.Normal, WriteScope.Normal, WriteScope.Normal, WriteScope.StairsEdit, WriteScope.Normal }, rig.OnMain(r => r.CommittedScopes.ToList()));
-                Assert.Empty(turn.Asked); // 4 + 1 + 4 + 2 + 1 = 12 phần tử
-                Assert.Equal(2, turn.Log.Single(e => e.Tool == StairsTools.CreateStairs).ElementCount); // cầu thang hai tầng đếm hai
+                Assert.Empty(turn.Asked); // 4 + 1 + 4 + 3 + 1 = 13 phần tử
+                Assert.Equal(3, turn.Log.Single(e => e.Tool == StairsTools.CreateStairs).ElementCount); // cầu thang hai tầng đếm hai, cộng một sàn tầng 2 có thể bị khoét (sửa phần tử có sẵn, LV1-L2)
 
                 // Cầu thang một bước Ctrl+Z (kể cả phần nối tầng); các bước còn lại lần lượt.
                 Assert.Equal("AIchatREVIT: create_walls", rig.Undo());

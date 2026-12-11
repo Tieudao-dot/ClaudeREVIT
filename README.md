@@ -224,6 +224,13 @@ lệnh ghi view mới `set_view_3d` (tạo hoặc chỉnh view 3D: bốn góc tr
 vẫn hỏi người dùng trước, vẫn tối đa 5 ảnh mỗi lượt, mỗi góc một ảnh); `create_views` loại 3D nhận `angle`. Nay có 50 lệnh Revit (13 đọc, 37 ghi / xuất); danh sách lệnh 84 083 ký tự khi nạp hết.
 Chưa chạy trên Revit thật.
 
+**Đợt nâng cấp lệnh vẽ, luồng L2 "Thông minh" (nhánh `rvt/lv1-l2-thong-minh`, bàn giao [`docs/ban-giao/lv1-l2.md`](docs/ban-giao/lv1-l2.md), checklist phần "Luồng L2" của [`docs/checklist-lv1.md`](docs/checklist-lv1.md)):**
+bốn lệnh mới: `create_room_layout` (dựng tường, sàn, phòng từ DANH SÁCH PHÒNG chữ nhật: tường chung gộp một lần, kích thước thông thuỷ đúng bằng phòng, một thẻ kế hoạch trong khung chat,
+một bước Ctrl+Z), `place_openings_by_room` (cửa "giữa A và B", tường ngoài, phía bắc / nam…, chiều mở), `resolve_points` (đổi "A/1", góc phòng, giữa tường chung thành toạ độ mm) và
+`create_ceiling` (trần cho từng phòng, mặc định cao tầng − 500 mm, không dưới 2 600). Nâng cấp lệnh cũ: `place_door_window` (tính từ cuối tường, theo điểm, lật tay nắm / mặt trước, mở về phía phòng),
+`list_rooms` (biên, phòng kề), `create_rooms` (tự đặt phòng cho mọi vùng kín). Số Z (`base_z_mm`, `top_z_mm`…) nay tính từ cao độ hình học thật của tầng khi gốc cao độ dự án lệch; khoét sàn của cầu thang
+tính là sửa sàn có sẵn (hỏi lại khi quá ngưỡng). Danh sách lệnh 104 282 ký tự khi nạp hết (trần 110 000). Chưa chạy trên Revit thật.
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.

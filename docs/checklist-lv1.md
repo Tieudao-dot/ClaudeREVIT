@@ -243,3 +243,56 @@ tầng) và L1.9 (khoét sàn) thử thêm ở **Revit 2024** nếu có, vì Rev
 ### L3.6 Báo kết quả
 
 - [ ] Đạt: báo luồng chính "L3 chạy tốt" kèm đời Revit. Không đạt: gửi câu đã gõ, câu Claude trả lời, đời Revit, và (nếu có) ảnh chụp màn hình lỗi.
+
+---
+
+## Luồng L2. Thông minh (dựng mặt bằng theo danh sách phòng, cửa theo phòng, trần, tham chiếu lưới)
+
+*Làm trên Revit thật, dự án mới tạo từ template mặc định (có Level 1, Level 2), có sẵn một loại cửa đi và cửa sổ, một loại trần (nếu thiếu loại trần, gõ `Tạo loại trần mới` trước). Chưa chạy trên Revit thật: mọi mục dưới đây là lần đầu. Đời Revit cần thử: ít nhất 2024 (.NET Framework) và một trong 2025 / 2026 / 2027.*
+
+### L2.1 Dựng mặt bằng nhà phố theo danh sách phòng
+
+- [ ] Gõ `Dựng mặt bằng nhà phố rộng 5 m sâu 20 m tầng 1: gara 4,6 x 5 m, phòng khách 4,6 x 4 m, bếp 2,8 x 4 m cạnh WC 1,6 x 4 m, lô gia 4,6 x 2 m. Làm cả sàn và phòng`. Claude gọi `create_room_layout`.
+  Phải thấy: một **thẻ trong khung chat** liệt kê kế hoạch (vd "10 tường, 5 sàn, 5 phòng") nếu quá 50 phần tử, hoặc chạy luôn nếu ít hơn; tường chung giữa hai phòng chỉ có **một** tường, không tường đôi; tường ngoài nối thành đoạn dài.
+  **Ctrl+Z một lần** xoá cả tường, sàn, phòng (bước "AIchatREVIT: create_room_layout").
+- [ ] Kích thước thông thuỷ: đo trong Revit bằng Aligned Dimension giữa hai mặt trong của tường quanh phòng khách → đúng 4 600 x 4 000 mm (tường 200). **Báo lại số đo thật** nếu lệch.
+- [ ] Góc tường và chữ T: zoom vào các chỗ tường trong gặp tường ngoài và hai tường trong gặp nhau: Revit có nối góc đẹp (không có khe, không có đầu thừa) không? Báo lại ảnh chụp nếu xấu.
+- [ ] Mỗi phòng có **tên đúng** và có **diện tích** trong Room Schedule hoặc tag phòng; không có phòng "Not Enclosed" hay "Redundant Room".
+- [ ] Gõ lại đúng câu đó khi hai phòng chồng nhau (cố tình sửa số) → Claude báo lỗi "overlap" kèm tên hai phòng, mô hình không đổi.
+
+### L2.2 Cửa theo phòng
+
+- [ ] Gõ `Đặt cửa đi giữa gara và phòng khách, mở vào phòng khách; cửa đi chính ở mặt trước của gara mở vào trong; cửa sổ phía tây phòng bếp`. Claude gọi `place_openings_by_room`.
+  Phải thấy: cửa nằm **giữa đoạn tường chung**, đúng tường; **chiều mở đúng** (cánh cửa quay về phía phòng đã nói). **Báo lại nếu cánh mở ngược**: đây là điểm chưa xác minh trên Revit thật (quy ước "cánh mở ngược hướng mặt trước" nằm ở một hằng số), tớ đổi một chỗ.
+- [ ] Gõ `Đặt cửa ở phòng khách cách góc tây 600 mm trên tường chung với bếp` (khoảng cách tính từ đầu trái nhìn từ trong phòng) → đúng vị trí.
+- [ ] Hỏi một việc không làm được: `Cửa giữa gara và phòng ngủ` (hai phòng không chung tường) → Claude báo "không chung tường" kèm danh sách phòng kề.
+- [ ] **Ctrl+Z một lần** xoá cả các cửa vừa đặt (một bước "AIchatREVIT: place_openings_by_room").
+
+### L2.3 Cửa cũ có chiều mở, tính từ cuối tường, theo điểm
+
+- [ ] Chọn một tường, gõ `Đặt cửa đi cách cuối tường 900 mm, mở sang phía bên kia` → cửa tính từ đầu cuối, `flip_facing` làm cánh mở ngược lại. Gõ `lật tay nắm` → bản lề đổi bên.
+- [ ] Gõ `Đặt cửa tại điểm (2500, 0) trên tường id …` → cửa ở điểm gần nhất trên tường.
+- [ ] `place_door_window` với `swing_toward_room`: cánh cửa mở về phía phòng đã nói.
+
+### L2.4 Trần
+
+- [ ] Gõ `Làm trần cho phòng khách và bếp` → mỗi phòng một trần theo mép trong tường, cao = chiều cao tầng − 500 mm (vd tầng 4 000 → trần 3 500; tầng thấp thì không dưới 2 600). Phải thấy trần trong view 3D / mặt cắt, đúng cao độ. **Báo lại** nếu trần nằm sai cao độ, lệch ra ngoài tường, hoặc Revit báo thiếu loại trần.
+- [ ] Gõ `Làm trần cao 2 700` → đúng 2 700; gõ `Làm trần cao 1 500` → Claude báo "quá thấp (nghi nhầm đơn vị)", mô hình không đổi.
+
+### L2.5 Đổi tham chiếu thành toạ độ, đọc phòng
+
+- [ ] Có lưới A, B (ngang), 1, 2, 3 (dọc). Gõ `Cho tớ toạ độ giao điểm A/2 và điểm giữa tường chung giữa gara và phòng khách` → Claude gọi `resolve_points`, trả toạ độ mm đúng (kiểm bằng cách vẽ thử điểm đó). Lưới xiên hoặc lưới cong: báo "không giao được" kèm lý do.
+- [ ] Gõ `Liệt kê các phòng tầng 1 kèm biên và phòng kề` → mỗi phòng có biên (mm), id tường bao quanh và tên phòng kề đúng.
+- [ ] Gõ `Đặt phòng cho tất cả vùng kín chưa có phòng ở tầng 1` (`create_rooms` tự động) → mỗi vùng kín có một phòng; chạy lại câu đó → "không còn vùng nào". **Báo lại** nếu số phòng tạo ra khác số vùng kín (Revit có thể đếm vùng khác tớ).
+
+### L2.6 Gốc cao độ khác 0
+
+- [ ] Đổi Project Base Point / Survey Point cho Elevation Base của loại tầng lệch (vd dời Survey Point lên 1 500 mm, đặt Elevation Base của loại tầng là Survey Point). Gõ `Liệt kê các tầng` → mỗi tầng có thêm `project_elevation_mm` khác `elevation_mm`. Dựng tường rồi gõ `Cho tớ cao độ chân và đỉnh tường` → `base_z_mm`, `top_z_mm` **cùng hệ với `list_elements` (z_min_mm, z_max_mm)**.
+
+### L2.7 Cầu thang khoét sàn sửa sàn có sẵn
+
+- [ ] Có nhiều sàn ở tầng trên (vd hơn 50 sàn nhỏ, hoặc dự án chia sẻ, sàn do người khác giữ). Gõ `Đặt cầu thang lên tầng 2 và khoét sàn` → với nhiều sàn: hộp xác nhận hỏi (số phần tử gồm cả sàn có thể bị khoét); sàn do người khác giữ: Claude báo lỗi, mô hình không đổi.
+
+### L2.8 Báo kết quả
+
+Báo lại cho tớ theo từng mục: đời Revit, làm được / không, ảnh chụp nếu không đúng. Những mục **in đậm** là điểm tớ chưa biết Revit thật làm gì.

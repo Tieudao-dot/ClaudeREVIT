@@ -239,7 +239,7 @@ namespace AIchatREVIT.Tests.Tools
             room.Boundary = region;
             room.Extra["nc1.number"] = string.IsNullOrEmpty(number) ? Nc1NextNumber() : number;
             Nc1RoomInfo info = Nc1RoomInfoOf(room);
-            return new Nc1CreatedRoom { Id = room.Id, Name = info.Name, Number = info.Number, Area = info.Area, Perimeter = info.Perimeter, Location = point };
+            return new Nc1CreatedRoom { Id = room.Id, Name = info.Name, Number = info.Number, Area = Lv1L2ForceOpenRoomResult ? 0 : info.Area, Perimeter = info.Perimeter, Location = point };
         }
 
         /// <summary>Test dựng sẵn một phòng giả (kín nếu điểm nằm trong vùng kín, không kín nếu không; <paramref name="placed"/> = false: chưa đặt).</summary>
