@@ -298,6 +298,16 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   cần chốt về luồng chính; chủ dự án nhắn thẳng trong thread đó thì thread vẫn trả lời. Luồng chính đã nhắn cả ba. Vị
   trí hiển thị ở thanh bên của app: luồng chính không có công cụ đổi thread cha của phiên đã tạo (hai phiên Lưu trữ bộ
   cài và Quản lý thiết bị do app desktop tạo), nên chỉ đổi được về cách làm việc.
+- **11/12/2026, nút Hoàn tác và thông báo trong khung chat:** sau bản khảo sát `docs/cai-thien/hoan-tac-khao-sat.md`
+  (nhánh `rvt/lv1-ht-ks`, `df5b200`), chủ dự án chốt: nút Hoàn tác gọi lệnh Undo / Redo của chính Revit; bấm một lần lùi
+  hết cả việc; phần khách tự sửa (nguyên văn) "không lùi phần sửa tay của khách. Nếu khách muốn thì hiện checkbox tick
+  chọn vào mới sửa cả phần của khách"; và (nguyên văn) "tất cả các thông báo từ add-in phải thực hiện trong khung chat.
+  không hiển thị ra ngoài. nếu khách chat gì thì phải yêu cầu khách hoàn thành xác nhận trước rồi mới thực hiện tác vụ
+  khác". Phạm vi chủ dự án chọn: "Tất cả những gì chuyển được", gồm cả hộp xác nhận lệnh xoá / sửa nhiều / xuất file và
+  hộp hỏi xem ảnh view (trước đây là hộp thoại của Revit); được giữ ngoài khung chat: hộp chọn / lưu file của Windows và
+  thông báo khi khung chat chưa mở được. Xác nhận vẫn do mã add-in hỏi và chờ người dùng bấm; Claude và skill không tự
+  bấm được; khung chat đóng thì không tự đồng ý. Chưa trả lời, đang dùng đề xuất: lượt sau báo Claude là đã hoàn tác;
+  chờ 20 giây mỗi bước, tối đa 60 bước.
 - **11/12/2026, chủ dự án trả lời các câu hỏi của kế hoạch lệnh vẽ** (hỏi bằng nút bấm, 8 câu; thay cho "dùng Đề
   xuất" ở điểm trên với các câu này):
   - Điện nước, điều hoà: để bản sau.
@@ -725,7 +735,8 @@ Các giới hạn dưới đây cài trong mã add-in, không dựa vào việc 
 - **Không treo Revit:** cảnh báo của Revit xử lý bằng `IFailuresPreprocessor`, không để hộp thoại chặn luồng; nội dung
   cảnh báo gửi về cho Claude. Lệnh chờ quá hạn (Revit đang mở hộp thoại, người dùng đang trong lệnh khác) thì trả lỗi
   "Revit đang bận", không chờ vô hạn.
-- **Xác nhận trước khi phá:** lệnh xóa và lệnh sửa nhiều phần tử một lần hiện hộp xác nhận trong Revit; người dùng từ
+- **Xác nhận trước khi phá:** lệnh xóa và lệnh sửa nhiều phần tử một lần hiện xác nhận (từ 11/12/2026: thẻ trong khung
+  chat thay cho hộp thoại của Revit, xem "Điểm chủ dự án đã chốt"); người dùng từ
   chối thì lệnh trả lỗi về cho Claude và mô hình không đổi.
 - **Từ chối ghi và nêu lý do** khi tài liệu chỉ đọc, đang ở family editor, hoặc phần tử trong tài liệu workshared đang
   do người khác giữ. Không có tài liệu nào mở thì lệnh trả lỗi rõ, không ném exception ra Revit.
