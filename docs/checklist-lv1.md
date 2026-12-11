@@ -20,6 +20,9 @@ mỗi phần ghi đời Revit cần thử. Không có bản cài từ CI (CI ch�
 
 Phần nào thấy lỗi thì dừng và báo luồng chính, không cần thử hết rồi mới báo.
 
+**Thử tổng đợt 1 (bước test gộp LV1, 11/12/2026): bài "nhà phố 5 × 20 m, 3 tầng".** Sau khi từng phần đạt, làm MỘT bài liền như kế hoạch đợt 1
+(`docs/cai-thien/ke-hoach-lenh-ve.md`, mục "Cậu thử") để thấy cả đợt chạy chung: mục **G.10** bên dưới là bài này viết thành bước.
+
 ## Bước 0. Nạp lệnh theo nhu cầu (công tắc thử nghiệm)
 
 **Việc này là gì.** Mỗi tin cậu gõ, Claude phải đọc lời mô tả của mọi lệnh vẽ (khoảng 78 000 chữ, tốn hạn mức). Ở bước 0, tớ thêm một
@@ -527,3 +530,18 @@ Làm sau khi phần của từng luồng ở trên đã đạt. Đời Revit: gh
 ### G.9 `run_steps` và lệnh thông minh
 - [ ] Gõ `Dựng nhà 2 phòng 4 x 5 m và 3 x 5 m, có cửa giữa hai phòng, rồi đặt trần cho cả hai phòng`. **Phải thấy**: Claude gom việc (thường là một lệnh `create_room_layout`, hoặc một lệnh `run_steps` gồm dựng phòng, cửa, trần); toàn bộ một bước **Ctrl+Z**.
 - [ ] Gõ `Dựng nhà như trên nhưng làm bằng nhiều bước nhỏ` (cố ý): nếu Claude dùng `run_steps` thì lệnh vẫn chạy được với bước `create_room_layout`, `place_openings_by_room`, `create_ceiling`; một thẻ kế hoạch cho cả nhóm.
+
+### G.10 Bài tổng đợt 1: nhà phố 5 × 20 m, 3 tầng (bước test gộp LV1; đời 2024 và 2026, công tắc Hoàn tác và công tắc nạp theo nhu cầu để mặc định TẮT lúc đầu)
+Dự án mới từ template mặc định. Gõ từng câu, đợi Claude xong rồi mới gõ câu sau.
+- [ ] `Dựng nhà phố rộng 5 m sâu 20 m, 3 tầng, mỗi tầng cao 3,3 m, tường ngoài 220, tường trong 110, có cầu thang lên cả 3 tầng, cửa chính ở tầng 1 và cửa sổ mỗi tầng`.
+  **Phải thấy**: một thẻ kế hoạch tạo mới nêu số phần tử theo loại (nếu quá 50); xong thì **Ctrl+Z** lùi từng bước (tối đa 3 đến 5 bước cho cả nhà nếu Claude dùng `run_steps`, không phải hàng chục bước).
+- [ ] **Chiều cao đúng:** chọn một tường tầng 2 rồi xem Properties: chân tường ở cao độ tầng 2, đỉnh ở tầng 3 (chiều cao khoảng 3 300 mm). Cầu thang đi qua đủ 3 tầng và có lan can.
+- [ ] `Chụp 4 góc nhìn 3D của căn nhà` → thẻ hỏi nêu **4 ảnh**; bấm Đồng ý thì Claude mô tả đúng nhà vừa dựng.
+- [ ] **Esc / Enter (xem G.3):** trong lúc thẻ hỏi đang hiện, bấm **Esc** = Không; **Enter** không bao giờ là Đồng ý.
+- [ ] **Nút Giới thiệu trên ribbon:** mở **Cài đặt › Kiểm tra hệ thống** có khối Thông tin phiên bản (G.6); không còn cửa sổ Giới thiệu riêng.
+- [ ] Bật **Hoàn tác** (Cài đặt › Thử nghiệm), bấm Hoàn tác lượt dựng nhà → mô hình về như trước; gõ tin kế: Claude biết đã hoàn tác (G.7).
+- [ ] Bật **nạp lệnh theo nhu cầu**, mở trò chuyện mới, lặp lại một yêu cầu vẽ nhỏ (Bước 0.2).
+
+### G.11 Bổ sung của bước test gộp LV1 (cậu tự thử, ghi rõ "Bước test gộp LV1")
+- [ ] **Câu lỗi thứ tự tầng:** dự án có hai loại tầng khác gốc đo (như G.8); bảo Claude dựng cầu thang từ tầng cao xuống tầng thấp hơn **về hình học**. Câu báo lỗi ghi hai con số theo **cao độ thật** (cùng số với `base_z_mm` / `project_elevation_mm`), không phải hai số "Elevation" mâu thuẫn nhau.
+- [ ] **Bấm Dừng ngay sau khi gửi tin** (trong một tích tắc, lúc có việc hoàn tác chờ báo): tin kế tiếp vẫn nhắc Claude là đã hoàn tác. (Khó làm được bằng tay: nếu không thấy được thì bỏ qua, phần này kiểm bằng đọc mã.)
