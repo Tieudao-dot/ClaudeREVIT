@@ -40,7 +40,7 @@ Lỗi còn lại sau bước này: **không có lỗi mức cao hay vừa**; hai
 `StaticRulesTests` (hai chỗ: tên Transaction qua `StepTransactionName`, đếm `Assimilate` = 2 với một chỗ cho cầu thang), `Nc2StaticTests` (`NewGroup`), `LvL1TestTests`, `WriteScopeTests` (thêm hai giá trị cuối), `SchemaTests` (object tự do có mô tả, thêm cách làm hỏng), `ToolProgressTests` (thêm `run_steps`), bốn test đếm dòng thẻ "Sẽ làm" (`PreviewGate`, `Dot2`, `Mt`, `Nc10KiemLai`: `PreviewLineCount`, mỗi bước một dòng; các kiểm chữ tiếng Việt, không trống, không ký tự điều khiển giữ nguyên), `ApprovalStaticTests`/`CreationPlanGateTests` (`ModelElementIds`), `MGopBTests` (`LvCounts.Writes`), `NghiemThuRig` (tham số `progress`), `FakeConfirmation` (khoá). Kết luận: **không cái nào yếu đi**; mỗi chỗ vẫn khẳng định cùng điều với cùng độ chặt hoặc chặt hơn. (Test cũ `Lv10NenTests` ngoại lệ `run_steps`: xem mục 4.)
 
 ## 6. CI
-Đẩy nhánh rồi kiểm một lần (không bấm chạy lại): xem mục "CI" ở cuối file (cập nhật sau khi đẩy).
+Xem mục "CI" ở cuối file.
 
 ## 7. Cấy lỗi (bản sao `/tmp/.../lvrs-cay`, phục hồi sau mỗi lỗi): 26/26 bị bắt
 | # | Lỗi cấy | Kết quả |
@@ -81,4 +81,4 @@ Chưa chạy trên Revit thật, chưa thử Claude Code thật: `TransactionGro
 - Con số (2–40 bước, 8 phút, 630 giây, 20 phút, 300, 50, 210 giây) giữ nguyên; test `TheNumbersTheCustomerMeets_ArePinned…` ghim chúng: đổi số thì phải sửa test, tức là có người duyệt.
 
 ## CI
-(điền sau khi đẩy)
+Đẩy commit mã `7144480`; kiểm CI một lần (run `48746506093`): job "Build và test (Windows)" **không khởi động** (0 bước, kết thúc sau 3 giây), annotation: "The job was not started because recent account payments have failed or your spending limit needs to be increased". Không bấm chạy lại, không tìm cách lách. **Chưa có kết quả CI**: chờ chủ dự án xử lý Billing của tài khoản `Tieudao-dot` rồi bấm Re-run jobs trên run đó và báo kết quả.
