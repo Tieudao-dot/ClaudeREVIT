@@ -72,6 +72,7 @@ namespace AIchatREVIT.Tests.Gop
                     // Đúng thứ tự đăng ký: lệnh đợt 1 (core, nc1…nc6), rồi lượt A của đợt 2, rồi hai lệnh skill.
                     List<string> registered = ToolGroups.All.SelectMany(g => g.Tools).Select(t => t.Name).ToList();
                     Assert.Equal(registered.Concat(new[] { SkillToolProvider.ListSkillsName, SkillToolProvider.ReadSkillName }), names);
+                    registered = Tools.Lv1.Lv1Registry.RegisteredBeforeLv1(); // đợt LV1 đăng ký sau cả hai lượt của đợt 2
                     Assert.Equal(names.Count, names.Distinct(StringComparer.Ordinal).Count());
                     // Lượt B (M4, M5, nhóm "m4-…", "m5-…") đăng ký sau lượt A: 9 lệnh lượt A nằm cuối phần trước lượt B.
                     List<string> luotB = ToolGroups.All.Where(g => IsLuotB(g.Name)).SelectMany(g => g.Tools).Select(t => t.Name).ToList();
@@ -80,7 +81,7 @@ namespace AIchatREVIT.Tests.Gop
                     Assert.Equal(LuotA, beforeB.Skip(beforeB.Count - LuotA.Length));
 
                     // Nhóm của đợt 2 tên "m<k>-…", đăng ký sau mọi nhóm đợt 1.
-                    List<string> groups = ToolGroups.All.Select(g => g.Name).ToList();
+                    List<string> groups = ToolGroups.All.Select(g => g.Name).Where(g => !Tools.Lv1.Lv1Registry.IsLv1(g)).ToList(); // đợt LV1 đăng ký sau đợt 2
                     Assert.Equal(new[] { "m1-bulk", "m1-numbering", "m2-export", "m3-stairs" }, groups.Where(g => IsDot2(g) && !IsLuotB(g)).ToArray());
                     Assert.True(groups.FindLastIndex(g => !IsDot2(g)) < groups.FindIndex(IsDot2));
 
@@ -110,8 +111,8 @@ namespace AIchatREVIT.Tests.Gop
                         + ", còn " + (ToolListSnapshotTests.MaxToolListChars - length) + "); 9 lệnh lượt A: " + dot2 + " ký tự.");
                     // Bước GB chốt: 44 lệnh sau lượt A (42 Revit + 2 skill), lượt B thêm đúng 6 (M4 3, M5 3) = 50.
                     Assert.Equal(6, luotB.Count);
-                    Assert.Equal(44, names.Count - luotB.Count);
-                    Assert.Equal(50, names.Count);
+                    Assert.Equal(44, names.Count - luotB.Count - Tools.Lv1.Lv1Registry.Count);
+                    Assert.Equal(50 + Tools.Lv1.Lv1Registry.Count, names.Count);
                     Assert.True(length < ToolListSnapshotTests.MaxToolListChars,
                         "tools/list qua MCP dài " + length + " ký tự, trần " + ToolListSnapshotTests.MaxToolListChars + ": rút gọn mô tả lệnh mới");
                 }

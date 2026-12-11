@@ -63,11 +63,12 @@ namespace AIchatREVIT.Tests.Gop
                     // Đúng thứ tự đăng ký; lượt B nằm cuối các lệnh Revit (trước hai lệnh skill), đúng tên, không trùng.
                     List<string> registered = ToolGroups.All.SelectMany(g => g.Tools).Select(t => t.Name).ToList();
                     Assert.Equal(registered.Concat(new[] { SkillToolProvider.ListSkillsName, SkillToolProvider.ReadSkillName }), names);
+                    registered = Tools.Lv1.Lv1Registry.RegisteredBeforeLv1(); // đợt LV1 đăng ký sau cả hai lượt của đợt 2
                     Assert.Equal(names.Count, names.Distinct(StringComparer.Ordinal).Count());
                     Assert.Equal(LuotB, registered.Skip(registered.Count - LuotB.Length));
 
                     // Nhóm của lượt B: đúng hai nhóm, M4 rồi M5, sau mọi nhóm khác (đợt 1 và lượt A).
-                    List<string> groups = ToolGroups.All.Select(g => g.Name).ToList();
+                    List<string> groups = ToolGroups.All.Select(g => g.Name).Where(g => !Tools.Lv1.Lv1Registry.IsLv1(g)).ToList();
                     Assert.Equal(new[] { "m4-curtain-roof-room", "m5-family" }, groups.Skip(groups.Count - 2));
                     Assert.Equal(new[] { "m1-bulk", "m1-numbering", "m2-export", "m3-stairs", "m4-curtain-roof-room", "m5-family" },
                         groups.Where(g => Regex.IsMatch(g, @"^m\d+-")).ToArray());
@@ -90,9 +91,9 @@ namespace AIchatREVIT.Tests.Gop
                         + writes + " ghi / xuất; + 2 lệnh skill), " + length + " ký tự (trần " + ToolListSnapshotTests.MaxToolListChars
                         + ", còn " + (ToolListSnapshotTests.MaxToolListChars - length) + "); M4: " + m4 + ", M5: " + m5 + " ký tự.");
 
-                    Assert.Equal(48, catalog.Count);
-                    Assert.Equal(36, writes);
-                    Assert.Equal(50, names.Count);
+                    Assert.Equal(48 + Tools.Lv1.Lv1Registry.Count, catalog.Count);
+                    Assert.Equal(36 + Tools.Lv1.Lv1Registry.Writes, writes);
+                    Assert.Equal(50 + Tools.Lv1.Lv1Registry.Count, names.Count);
                     Assert.True(m4 <= M0StaticTests.Budget[4], "M4 dùng " + m4);
                     Assert.True(m5 <= M0StaticTests.Budget[5], "M5 dùng " + m5);
                     Assert.True(length < ToolListSnapshotTests.MaxToolListChars,

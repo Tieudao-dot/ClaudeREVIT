@@ -572,9 +572,9 @@ namespace AIchatREVIT.Tests.NghiemThu
                     int length = list.ToJson().Length;
                     _output.WriteLine("MG tools/list: " + list.Items.Count() + " lệnh (" + catalog.Count + " lệnh Revit: " + catalog.Count(t => !t.Writes)
                         + " đọc, " + catalog.Count(t => t.Writes) + " ghi; + 2 lệnh skill), " + length + " / " + ToolListSnapshotTests.MaxToolListChars + " ký tự.");
-                    Assert.Equal(50, list.Items.Count());
-                    Assert.Equal(12, catalog.Count(t => !t.Writes));
-                    Assert.Equal(36, catalog.Count(t => t.Writes));
+                    Assert.Equal(50 + Tools.Lv1.Lv1Registry.Count, list.Items.Count()); // đợt LV1 thêm lệnh ở các nhóm "lv1-…"
+                    Assert.Equal(12 + Tools.Lv1.Lv1Registry.Reads, catalog.Count(t => !t.Writes));
+                    Assert.Equal(36 + Tools.Lv1.Lv1Registry.Writes, catalog.Count(t => t.Writes));
                     Assert.True(length < ToolListSnapshotTests.MaxToolListChars, length.ToString(CultureInfo.InvariantCulture));
                 }
             }

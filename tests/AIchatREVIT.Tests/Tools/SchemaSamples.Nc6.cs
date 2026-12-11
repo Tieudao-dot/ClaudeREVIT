@@ -14,7 +14,7 @@ namespace AIchatREVIT.Tests.Tools
         [SchemaSampleSet]
         internal static Dictionary<string, string> Nc6() => new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [ViewImageTools.GetViewImage] = "{\"view\":\"Level 1\",\"kind\":\"floor_plan\",\"view_id\":100001,\"max_size_px\":800}",
+            [ViewImageTools.GetViewImage] = "{\"view\":\"Level 1\",\"kind\":\"floor_plan\",\"view_id\":100001,\"max_size_px\":800,\"angles\":[\"iso_ne\",\"top\"],\"level\":\"Level 1\",\"hide\":[\"roofs\"]}",
             [CadTools.ReadCadLines] = "{\"cad\":\"plan.dwg\",\"cad_id\":100001,\"layers\":[\"A-WALL\"],\"level\":\"Level 1\",\"limit\":100,\"offset\":0}",
         };
     }

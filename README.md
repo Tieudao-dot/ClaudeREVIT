@@ -7,7 +7,7 @@ theo yêu cầu bằng lời. Hỗ trợ Revit 2024, 2025, 2026, 2027.
 thiện UX (nút Cài đặt, đăng nhập và cài Claude Code ngầm, kiểm tra hệ thống, gói báo lỗi, tiến độ và nút Dừng, lời chào, báo hết
 hạn); chi tiết từng đợt ở các đoạn bên dưới. Tab AIchatREVIT có nút **Chat** bật / tắt một khung chat neo bên phải Revit (dockable
 pane), theo giao diện sáng / tối của Revit. Mỗi tin nhắn, add-in chạy nền Claude Code (`claude.exe`) đã cài trên máy; Claude gọi
-48 lệnh Revit (12 đọc, 36 ghi / xuất) cùng 2 lệnh đọc skill qua MCP server nhúng trong Revit (chỉ nghe `127.0.0.1`, mã Bearer mỗi
+50 lệnh Revit (13 đọc, 37 ghi / xuất) cùng 2 lệnh đọc skill qua MCP server nhúng trong Revit (chỉ nghe `127.0.0.1`, mã Bearer mỗi
 phiên). Mỗi lệnh ghi là một bước Ctrl+Z tên `AIchatREVIT: <lệnh>`; xoá luôn hỏi người dùng trước, lệnh đổi quá 50 phần tử (cộng dồn
 trong một lượt chat) thì hỏi lại, nút **Xem trước** chặn mọi lệnh ghi và xuất. Skill vẽ có ba nhãn `Default`, `You`, `Admin`, mở
 bằng Markdown, Word hoặc PDF. Một file cài `AIchatREVIT-Setup-<phiên bản>.exe` cho bốn đời Revit 2024 đến 2027. **Chưa thử trên
@@ -208,6 +208,12 @@ công tắc thử nghiệm "nạp lệnh theo nhu cầu" trong Cài đặt (mặ
 mặt bằng nhận thêm dạng `[x, y]`, hàm đọc điểm và bộ tham số chiều cao Z dùng chung, ba trần chữ cho danh sách lệnh (nạp hết 110 000, nạp sẵn 24 000, kho 180 000). Danh sách
 lệnh 50 lệnh: 77 825 ký tự khi nạp hết. Chưa thử trên Revit thật, chưa thử Claude Code thật.
 
+**Đợt nâng cấp lệnh vẽ, luồng L3 "Nhìn 3D" (nhánh `rvt/lv1-l3-nhin-3d`, bàn giao [`docs/ban-giao/lv1-l3.md`](docs/ban-giao/lv1-l3.md), checklist phần "Luồng L3" của [`docs/checklist-lv1.md`](docs/checklist-lv1.md)):**
+lệnh ghi view mới `set_view_3d` (tạo hoặc chỉnh view 3D: bốn góc trục đo, từ trên, mặt trước / sau / trái / phải, phối cảnh theo mắt và đích, hộp cắt theo tầng, theo phần tử hoặc theo hai góc,
+ẩn mái / trần…, kiểu hiển thị) và lệnh đọc `inspect_element` (hộp bao có cao độ, thể tích, mặt lớn nhất, nối với ai, cắt ai); `get_view_image` nhận `angles` (tối đa 4 góc 3D một lệnh,
+vẫn hỏi người dùng trước, vẫn tối đa 5 ảnh mỗi lượt, mỗi góc một ảnh); `create_views` loại 3D nhận `angle`. Nay có 50 lệnh Revit (13 đọc, 37 ghi / xuất); danh sách lệnh 84 083 ký tự khi nạp hết.
+Chưa chạy trên Revit thật.
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
@@ -221,8 +227,8 @@ src/AIchatREVIT.Chat.Core/        view model, markdown, file theme RevitTheme.cs
 src/AIchatREVIT.Agent/            chạy claude.exe -p, đọc luồng JSON, phiên, Dừng, tài khoản (netstandard2.0)
 src/AIchatREVIT.Json/             đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0)
 src/AIchatREVIT.Mcp/              MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0)
-src/AIchatREVIT.Tools.Core/       lõi 48 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số; nhóm lệnh của đợt nâng cấp ở Groups/ (netstandard2.0, không Revit)
-src/AIchatREVIT.Tools/            phần gọi Revit API của 48 lệnh (build riêng cho từng đời Revit)
+src/AIchatREVIT.Tools.Core/       lõi 50 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số; nhóm lệnh của đợt nâng cấp ở Groups/ (netstandard2.0, không Revit)
+src/AIchatREVIT.Tools/            phần gọi Revit API của 50 lệnh (build riêng cho từng đời Revit)
 src/AIchatREVIT.Skills/           Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0)
 src/AIchatREVIT.Device/           quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0)
 tests/AIchatREVIT.Tests/          test phần không phụ thuộc Revit

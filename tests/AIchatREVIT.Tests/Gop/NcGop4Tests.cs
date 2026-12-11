@@ -208,7 +208,7 @@ namespace AIchatREVIT.Tests.Gop
                         + writes + " ghi; + 2 lệnh skill), " + length + " ký tự (trần " + ToolListSnapshotTests.MaxToolListChars + ").");
                     // Bước gộp GA (đợt nâng cấp 2): nhánh này đã có thêm lệnh của đợt 2 (nhóm "m<k>-…"); 35 vẫn là số lệnh của hai làn đợt 1
                     // (kể cả 2 lệnh skill). Tổng của cả hai đợt kiểm ở Gop/MGopATests.
-                    int dot2 = ToolGroups.All.Where(g => g.Name.Length > 2 && g.Name[0] == 'm' && char.IsDigit(g.Name[1])).Sum(g => g.Tools.Count);
+                    int dot2 = ToolGroups.All.Where(g => (g.Name.Length > 2 && g.Name[0] == 'm' && char.IsDigit(g.Name[1])) || Tools.Lv1.Lv1Registry.IsLv1(g.Name)).Sum(g => g.Tools.Count); // đợt 2 và đợt LV1 đều ngoài hai làn của đợt 1
                     Assert.Equal(35, names.Count - dot2);
                     Assert.True(length < ToolListSnapshotTests.MaxToolListChars,
                         "tools/list qua MCP dài " + length + " ký tự, trần " + ToolListSnapshotTests.MaxToolListChars + ": rút gọn mô tả lệnh");

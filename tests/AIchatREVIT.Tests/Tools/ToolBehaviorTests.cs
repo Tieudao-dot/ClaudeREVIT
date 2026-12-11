@@ -441,7 +441,14 @@ namespace AIchatREVIT.Tests.Tools
 
                 bool isRead = !spec.Writes;
                 AIchatREVIT.Mcp.McpToolResult result = _h.Call(sample.Key, sample.Value);
-                if (isRead && problem == "read-only")
+                if (isRead && problem == "read-only" && sample.Key == InspectTools.InspectElement)
+                {
+                    // Đợt LV1 (luồng L3): mẫu của inspect_element nêu một phần tử mà mô hình trống này không có: lệnh đọc vẫn tới Revit
+                    // (tài liệu chỉ đọc không chặn lệnh đọc) và Revit trả "không có phần tử".
+                    Assert.True(result.IsError);
+                    Assert.Contains("does not exist", result.Text);
+                }
+                else if (isRead && problem == "read-only")
                 {
                     Assert.False(result.IsError, sample.Key + ": " + result.Text);
                 }

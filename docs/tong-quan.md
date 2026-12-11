@@ -20,8 +20,8 @@ Revit
      ├─ AIchatREVIT.Agent    chạy claude.exe -p ẩn mỗi tin nhắn, đọc luồng JSON, giữ phiên, Dừng, đăng nhập / đăng xuất
      ├─ AIchatREVIT.Json     đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp
      ├─ AIchatREVIT.Mcp      MCP server HTTP trên 127.0.0.1, cổng ngẫu nhiên, mã Bearer mỗi phiên
-     └─ AIchatREVIT.Tools    phần gọi Revit API của 48 lệnh (12 đọc, 36 ghi / xuất), chạy trên luồng chính của Revit
-         └─ AIchatREVIT.Tools.Core  lõi 48 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
+     └─ AIchatREVIT.Tools    phần gọi Revit API của 50 lệnh (13 đọc, 37 ghi / xuất), chạy trên luồng chính của Revit
+         └─ AIchatREVIT.Tools.Core  lõi 50 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
                                     cổng an toàn và cổng "Xem trước" bọc ngoài (SafetyPreview.cs, N10) (không Revit, test được)
      └─ AIchatREVIT.Skills   Skill vẽ: ba nhãn Default / You / Admin, nhập / xuất, Markdown ↔ .docx, lệnh MCP list_skills / read_skill (không Revit, test được)
      └─ AIchatREVIT.Device   quản lý thiết bị: mã máy, phong bì có chữ ký của máy chủ Sheet, hỏi máy chủ ở luồng nền, trạng thái (không Revit, test được)
@@ -111,3 +111,4 @@ Chi tiết: `docs/ban-giao/gd6.md`; kết quả test giai đoạn 6: `docs/ban-g
 | — | Test cuối đợt nâng cấp 2 (MT) | Đã làm (`rvt/m-test-tong`, xem `docs/ban-giao/m-test-tong.md` và `docs/nang-cap-2/bao-cao.md`): thử phá chỗ giao nhau `Gop/MtTests.cs`; cấy 46 lỗi (41 bắt ngay, 2 lỗ hổng test đã vá); nhóm `family` bỏ tấm kính và đố; `tools/list` 77 776 / 80 000; chưa chạy trên Revit thật |
 | — | Đợt cải thiện UX (nhóm A–E: Cài đặt, đăng nhập / cài ngầm / đăng xuất, model và mức suy nghĩ, kiểm tra hệ thống và gói báo lỗi, lời chào, thẻ hết hạn, nhắc hạn mức, tiến độ và nút Dừng) | Đã làm và test (`rvt/ux-may-chu`, `rvt/ux-agent`, `rvt/ux-giao-dien`, `rvt/ux-tien-do`, `rvt/ux-test`, khép `rvt/ux-khep`; xem `docs/ban-giao/ux-*.md` và báo cáo `docs/ban-giao/ux-bao-cao.md`); chưa thử trên Windows / Revit thật (`docs/checklist-cai-dat.md`) |
 | — | Test toàn bộ cuối chuỗi (TTB) | Đã làm (`rvt/test-toan-bo`, xem `docs/ban-giao/test-toan-bo.md`): chạy lại cả chuỗi trên `rvt/ux-khep` (build bốn đời 0 cảnh báo, 3172 test mỗi nền, Node 146, `tools/list` 50 lệnh 77 776 / 80 000); cấy 43 lỗi (31 bị bắt ngay, 2 lỗ hổng test đã vá, 1 tương đương, 9 lỗi tài liệu / bí mật / mạng bị test mới bắt); sửa đoạn Trạng thái README; thêm `Gop/TtbTests.cs`; CI `48548016174` xanh lượt đầu, bộ cài `AIchatREVIT-Setup-0.0.1.exe` 2,7 MB (chưa ký); không còn lỗi nặng; chưa chạy trên Revit thật, chưa thử Claude Code thật |
+| — | Đợt nâng cấp lệnh vẽ, luồng L3 "Nhìn 3D" (LV1-L3) | Đã làm (`rvt/lv1-l3-nhin-3d`, xem `docs/ban-giao/lv1-l3.md`): `set_view_3d` (ghi view), `inspect_element` (đọc), `get_view_image` nhiều góc (`angles`), `create_views` 3D đặt sẵn (`angle`); 50 lệnh Revit (13 đọc, 37 ghi / xuất) + 2 lệnh skill, `tools/list` 84 083 ký tự khi nạp hết; chưa chạy trên Revit thật (`docs/checklist-lv1.md`, phần Luồng L3) |

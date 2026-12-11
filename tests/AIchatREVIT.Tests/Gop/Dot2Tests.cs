@@ -238,7 +238,7 @@ namespace AIchatREVIT.Tests.Gop
                 rig.Revit.ExportBaseFolder = temp.Sub("Documents");
                 Dictionary<string, string> samples = rig.OnMain(r => WriteToolSamples.Create(r));
                 List<string> writes = ToolCatalog.CreateAll().Where(t => t.Writes).Select(t => t.Name).ToList();
-                Assert.Equal(36, writes.Count);
+                Assert.Equal(36 + Tools.Lv1.Lv1Registry.Writes, writes.Count); // đợt LV1 thêm lệnh ghi ở các nhóm "lv1-…"
                 Assert.All(writes, w => Assert.True(samples.ContainsKey(w), "thiếu mẫu cho lệnh ghi " + w));
                 Assert.Contains(writes, w => w.StartsWith(WriteIntent.ExportToolPrefix, StringComparison.Ordinal));
                 string before = rig.OnMain(r => r.Fingerprint());

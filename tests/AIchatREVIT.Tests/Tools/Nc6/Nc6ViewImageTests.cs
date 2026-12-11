@@ -111,7 +111,7 @@ namespace AIchatREVIT.Tests.Tools.Nc6
             Assert.False(spec.Writes);
             Assert.False(spec.Destructive);
             JsonValue schema = spec.ToDefinition().ToJson()["inputSchema"];
-            Assert.Equal(new[] { "view", "kind", "view_id", "max_size_px" }, schema["properties"].Properties.Select(p => p.Key));
+            Assert.Equal(new[] { "view", "kind", "view_id", "max_size_px", "angles", "level", "hide" }, schema["properties"].Properties.Select(p => p.Key)); // angles, level, hide: đợt LV1, luồng L3
             Assert.False(schema["required"].HasValue && schema["required"].Items.Any());
             JsonValue size = schema["properties"]["max_size_px"];
             Assert.Equal(ToolLimits.ViewImageMinPx, size["minimum"].AsDouble);

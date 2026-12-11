@@ -32,10 +32,10 @@ src/AIchatREVIT.Chat.Core/  view model, markdown, file theme duy nhất, chữ g
 src/AIchatREVIT.Agent/      chạy claude.exe, đọc luồng JSON, quản lý phiên, lớp trung gian IChatBackend (netstandard2.0)
 src/AIchatREVIT.Json/       đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0, không thư viện ngoài)
 src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0, dùng chung ba nền)
-src/AIchatREVIT.Tools.Core/ lõi 48 lệnh (12 đọc, 36 ghi / xuất): schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
+src/AIchatREVIT.Tools.Core/ lõi 50 lệnh (13 đọc, 37 ghi / xuất): schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
                             thư mục con đợt nâng cấp 2: Files/ (thư mục xuất, đường dẫn an toàn), Export/ (xuất PDF, DWG, IFC, Excel), Bulk/ (sửa hàng loạt,
                             đánh số), Stairs/ (cầu thang xoắn, theo nét), Roofs/ (mái đùn), Library/ (thư viện family) (netstandard2.0, không Revit)
-src/AIchatREVIT.Tools/      phần gọi Revit API của 48 lệnh (build theo đời Revit)
+src/AIchatREVIT.Tools/      phần gọi Revit API của 50 lệnh (build theo đời Revit)
 src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
 src/AIchatREVIT.Device/     quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0, quản lý thiết bị mức 1)
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
@@ -1098,6 +1098,15 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `PointForms` đọc dùng chung). Bộ tham số Z dùng chung ở `ZParameters` (chưa áp vào lệnh). Ba trần chữ `tools/list` ở `ToolListBudget` (test): nạp hết 110 000, nạp sẵn 24 000,
   kho 180 000, mô tả 4 096 (thay trần 80 000; `MaxToolListChars` giữ làm bí danh trần nạp hết). Số ký tự đo 50 lệnh: nạp hết 77 825; bật: tổng 71 787, nạp sẵn 12 166.
   Chưa thử với Claude Code thật.
+- Đợt nâng cấp lệnh vẽ, luồng L3 "Nhìn 3D" (LV1-L3, 11/12/2026, chi tiết `docs/ban-giao/lv1-l3.md`, checklist phần "Luồng L3" của `docs/checklist-lv1.md`): nhóm `lv1-l3-nhin-3d`
+  (chỗ giữ `// lv1-l3:` ở `ToolGroups.cs`; test `Nc0ChoCamTests`, `Nc0KiemLaiTests` nhận chỗ giữ `// lv1-<luồng>:` và tên nhóm `lv1-<luồng>-…`; các test đếm lệnh cũ cộng thêm
+  `Lv1Registry` ở `tests/AIchatREVIT.Tests/Tools/Lv1/` thay vì viết cứng). `set_view_3d` (ghi, `Groups/View3DTools.cs`: tạo / chỉnh view 3D, góc, phối cảnh, hộp cắt, ẩn nhóm,
+  kiểu hiển thị; qua `ToolContext.Write`, một phần tử, không có đường lách cổng) và `inspect_element` (đọc, `Groups/InspectTools.cs`, danh sách cắt có tổng số). Hình học máy ảnh
+  thuần ở `View3DGeometry.cs` (`View3DAngles`, `ViewBox3`, `Vec3`; test không Revit). Phần Revit: `RevitWriter.Lv1L3.cs` (`SetLv1L3View3D`, chụp góc tạm), `RevitBackend.Lv1L3.cs` (hộp bao, `InspectLv1L3Element`,
+  `ExportLv1L3Angle`), giao diện ở `Backend.Lv1L3.cs`; các hàm Revit dùng đều có ở cả bốn đời nên không cần `#if`. `get_view_image` nhận `angles` (tối đa `ToolLimits.MaxAnglesPerImageCall` = 4, luật
+  ảnh KHÔNG đổi: hỏi một lần cho cả lệnh, tối đa 5 ảnh mỗi lượt, mỗi góc đếm một ảnh, xin quá số còn lại thì báo lỗi trước khi hỏi); mỗi góc dựng view 3D tạm trong Transaction tạm luôn huỷ
+  (`RevitBackend.Lv1L3.cs` là file thứ sáu được dùng `WriteScope.ExportTemporaryTransaction`, `M0StaticTests` có tên nó). Kết quả MCP nhiều ảnh: `McpToolResult.Images`, `ToolCallExtras.AttachImages / TakeImages`.
+  `create_views` 3D nhận `angle`. Con số ở `ToolLimits.Lv1L3.cs`. Số ký tự `tools/list` 52 lệnh: nạp hết 84 083; bật công tắc: tổng 78 041, nạp sẵn 12 166. Nắng và bóng chưa làm.
 - Đợt cải thiện UX, bước 1a, 1b, test và khép (10/12/2026, chi tiết `docs/ban-giao/ux-may-chu.md`, `ux-agent.md`, `ux-test.md`,
   `ux-bao-cao.md`): máy chủ thêm `lienHe` và `phienBanMoiNhat` vào `may` (`DeviceContact.cs`, mọi con số ở `DeviceLimits`); phần
   Agent: `ClaudeRunPreferences` (`--model`, `--effort`, tên model chỉ chữ cái ASCII, số, `-._[]`), `IAccountSetupService`
