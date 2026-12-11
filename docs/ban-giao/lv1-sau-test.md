@@ -14,7 +14,7 @@ Nhánh `rvt/lv1-sau-test`, tách từ `rvt/lv1-sau` (5b2e756). Agent test, chưa
 Không tìm thấy lỗi; không sửa mã.
 
 ## CI
-Xem mục Tiến độ.
+Đẩy 03e79ed, kiểm một lần: 0 lần chạy (Actions đang ngừng vì thanh toán). Kết luận: ĐẠT local, chờ CI.
 
 ## Chưa kiểm được
 Máy đã cài bản cũ trên Revit thật: màn hình lần đầu hiện lại một lần (mục G.12 trong `docs/checklist-lv1.md`).
