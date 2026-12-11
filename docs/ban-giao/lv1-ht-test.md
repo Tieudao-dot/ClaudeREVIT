@@ -61,4 +61,4 @@ Chưa chạy trên Revit thật, chưa thử Claude Code thật: `PostCommand` U
 Công tắc nên giữ TẮT cho tới khi HT.7 đạt. Có muốn công tắc TẮT cũng không đăng ký `DocumentChanged` không (khi đó dòng hướng dẫn mất con số N)? Đề xuất: giữ như hiện tại.
 
 ## Trạng thái CI
-(ghi sau khi đẩy)
+Đã đẩy `4fb0e04` rồi commit bàn giao; CI tự chạy một lần (lần 48748049645): job **không khởi động** vì thanh toán ("recent account payments have failed or your spending limit needs to be increased"), không phải lỗi mã. Không re-run, không lách. Chờ chủ dự án xử lý Billing rồi bấm Re-run jobs.
