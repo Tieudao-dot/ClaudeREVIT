@@ -1098,6 +1098,16 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `PointForms` đọc dùng chung). Bộ tham số Z dùng chung ở `ZParameters` (chưa áp vào lệnh). Ba trần chữ `tools/list` ở `ToolListBudget` (test): nạp hết 110 000, nạp sẵn 24 000,
   kho 180 000, mô tả 4 096 (thay trần 80 000; `MaxToolListChars` giữ làm bí danh trần nạp hết). Số ký tự đo 50 lệnh: nạp hết 77 825; bật: tổng 71 787, nạp sẵn 12 166.
   Chưa thử với Claude Code thật.
+- Đợt nâng cấp lệnh vẽ, luồng L1 "Z và loại" (LV1-L1, 11/12/2026, chi tiết `docs/ban-giao/lv1-l1.md`, checklist phần L1 của `docs/checklist-lv1.md`): nhóm lệnh `lv1-l1-type`
+  (`Groups/TypeMaterialTools.cs`: `create_material`, `create_type`; tên loại và vật liệu luôn có tiền tố `ToolDefaults.CreatedNamePrefix`, tên đã có thì lỗi, mẫu `wall_220` / `wall_110` tạo
+  vật liệu vữa tô và gạch nếu thiếu, cùng một bước Ctrl+Z); số ở `ToolLimits.Lv1L1.cs`; yêu cầu / kết quả ở `Backend.Lv1L1.cs`, phần Revit ở `Tools/RevitWriter.Lv1L1.cs`, `RevitBackend.Lv1L1.cs`.
+  Z: `create_walls` (`DrawTools.ResolveExtent` nhận `top_offset_mm`; `level` ≡ `base_level` qua `DrawTools.BaseLevelName`; tường cong `arc_through`; `location_line`), `create_floor` (`holes`,
+  `slope`; kiểm hình học ở `DrawTools.Lv1L1.cs` / `Lv1L1Geometry`; góc dốc đổi qua bộ đổi đơn vị trong lệnh, không trong `prepare`), `place_columns`, `create_beams` (lệch riêng từng đầu),
+  `create_stairs` (`through_levels`, `railings`, `railing_type`, `cut_floor_above`: việc sau cầu thang chạy qua `RevitTransactions.AfterStairsScope`, bọc `TransactionGroup` chỉ khi
+  có nối tầng hoặc khoét sàn, xem `BeginStairsGroup`), kết quả có `base_z_mm`, `top_z_mm`; `list_elements` / `find_elements` thêm `z_min_mm`, `z_max_mm`, lệch chân / đỉnh;
+  `get_model_info` thêm view, loại mặc định, thông tin dự án; `list_types` thêm `layers`, kind `ceiling`, `railing`, `material`. `McpClientConfigFile.Write`: ghi file thứ hai (nạp theo
+  nhu cầu) lỗi thì `OnDemandPath = null`, MCP vẫn chạy. Test đếm lệnh của hai đợt trước cộng `Tools/Lv1/LvCounts.cs` (số lệnh nhóm "lv…-"); `ToolListSnapshotTests` đòi các lệnh
+  đã nâng cấp (`UpgradedByLv1`) tương thích ngược thay vì giống từng ký tự. Test: `tests/AIchatREVIT.Tests/Tools/Lv1/Lv1L1Tests.cs`, `Lv1L1NghiemThuTests.cs`, `Lv1L1McpConfigTests.cs`. Chưa chạy trên Revit thật.
 - Đợt cải thiện UX, bước 1a, 1b, test và khép (10/12/2026, chi tiết `docs/ban-giao/ux-may-chu.md`, `ux-agent.md`, `ux-test.md`,
   `ux-bao-cao.md`): máy chủ thêm `lienHe` và `phienBanMoiNhat` vào `may` (`DeviceContact.cs`, mọi con số ở `DeviceLimits`); phần
   Agent: `ClaudeRunPreferences` (`--model`, `--effort`, tên model chỉ chữ cái ASCII, số, `-._[]`), `IAccountSetupService`

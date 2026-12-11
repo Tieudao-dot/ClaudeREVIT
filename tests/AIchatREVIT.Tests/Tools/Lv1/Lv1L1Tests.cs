@@ -407,6 +407,36 @@ namespace AIchatREVIT.Tests.Tools.Lv1
         }
 
         [Fact]
+        public void Walls_ClosedOutlineWithAFaceLine_IsDrawnClockwise_SoTheExteriorFacesOutward()
+        {
+            using (var h = new ToolHarness())
+            {
+                const string ccw = "[[0,0],[10000,0],[10000,8000],[0,8000]]";
+                const string cw = "[[0,0],[0,8000],[10000,8000],[10000,0]]";
+                JsonValue turned = h.Ok(ToolNames.CreateWalls, "{\"level\":\"Level 1\",\"height_mm\":3000,\"location_line\":\"finish_exterior\",\"polyline\":{\"points\":" + ccw + ",\"closed\":true}}");
+                Assert.True(turned["drawn_clockwise"].AsBoolean);
+                // Sau khi đảo: mỗi tường đi theo chiều kim đồng hồ (diện tích có dấu âm), phía trái (ngoài) quay ra ngoài.
+                var corners = turned["walls"].Items.Select(w => new XY(w["start"]["x_mm"].AsDouble!.Value, w["start"]["y_mm"].AsDouble!.Value)).ToList();
+                Assert.True(PlanGeometry.SignedArea(corners) < 0);
+                Assert.Equal(4, corners.Count);
+
+                JsonValue alreadyCw = h.Ok(ToolNames.CreateWalls, "{\"level\":\"Level 1\",\"height_mm\":3000,\"location_line\":\"finish_interior\",\"polyline\":{\"points\":" + cw + ",\"closed\":true}}");
+                Assert.False(alreadyCw["drawn_clockwise"].HasValue);
+                Assert.Equal(0, alreadyCw["walls"][0]["start"]["x_mm"].AsDouble);
+                Assert.Equal(8000, alreadyCw["walls"][0]["end"]["y_mm"].AsDouble);
+
+                // Vẽ theo tim hoặc không chọn mép: giữ nguyên thứ tự khách đưa. Đường hở: không đảo.
+                JsonValue centre = h.Ok(ToolNames.CreateWalls, "{\"level\":\"Level 1\",\"height_mm\":3000,\"location_line\":\"center\",\"polyline\":{\"points\":" + ccw + ",\"closed\":true}}");
+                Assert.False(centre["drawn_clockwise"].HasValue);
+                Assert.Equal(10000, centre["walls"][0]["end"]["x_mm"].AsDouble);
+                JsonValue open = h.Ok(ToolNames.CreateWalls, "{\"level\":\"Level 1\",\"height_mm\":3000,\"location_line\":\"finish_exterior\",\"polyline\":{\"points\":" + ccw + "}}");
+                Assert.False(open["drawn_clockwise"].HasValue);
+                Assert.Equal(3, open["walls"].Items.Count());
+                Assert.Equal(10000, open["walls"][0]["end"]["x_mm"].AsDouble);
+            }
+        }
+
+        [Fact]
         public void Walls_UnknownLocationLine_IsRejected_AndNotGivenMeansRevitsDefault()
         {
             using (var h = new ToolHarness())
@@ -466,7 +496,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1
                 Assert.Equal(5, result["slope_applied_deg"].AsDouble);
                 Assert.Equal(3950, result["top_z_mm"].AsDouble);
                 Assert.Equal(-50, result["offset_mm"].AsDouble);
-                double tan = (double)h.Revit.Elements.Single(e => e.Id == result["id"].AsInt64).Extra["lv1l1.slopeTan"];
+                double tan = Convert.ToDouble(h.Revit.Elements.Single(e => e.Id == result["id"].AsInt64).Extra["lv1l1.slopeTan"], System.Globalization.CultureInfo.InvariantCulture);
                 Assert.Equal(Math.Tan(5 * FakeUnits.Angle), tan, 12); // hệ số góc của Revit giả: không tự nhân π/180
             }
         }

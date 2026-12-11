@@ -208,6 +208,13 @@ công tắc thử nghiệm "nạp lệnh theo nhu cầu" trong Cài đặt (mặ
 mặt bằng nhận thêm dạng `[x, y]`, hàm đọc điểm và bộ tham số chiều cao Z dùng chung, ba trần chữ cho danh sách lệnh (nạp hết 110 000, nạp sẵn 24 000, kho 180 000). Danh sách
 lệnh 50 lệnh: 77 825 ký tự khi nạp hết. Chưa thử trên Revit thật, chưa thử Claude Code thật.
 
+**Đợt nâng cấp lệnh vẽ, luồng L1 "Z và loại" (nhánh `rvt/lv1-l1-z-loai`, bàn giao [`docs/ban-giao/lv1-l1.md`](docs/ban-giao/lv1-l1.md), checklist phần L1 của
+[`docs/checklist-lv1.md`](docs/checklist-lv1.md)):** hai lệnh mới `create_type` (tạo loại tường / sàn / mái / trần có lớp cấu tạo và vật liệu, có mẫu Tường 220 =
+tô 15 + gạch 190 + tô 15 và Tường 110) và `create_material`; mọi lệnh dựng khối nhận chiều cao Z đầy đủ (tầng chân / đỉnh, lệch chân / đỉnh, cao tự do, tường cao nhiều tầng,
+tường cong, vẽ theo mép ngoài), sàn có lỗ và có dốc, dầm dốc, cầu thang nhiều tầng có lan can và khoét sàn; `list_types`, `get_model_info`, `list_elements` cho Claude đọc
+lớp cấu tạo, loại mặc định, thông tin dự án và cao độ Z. Sửa lỗi nhẹ: ghi file cấu hình MCP thứ hai thất bại không còn làm MCP chết khi công tắc tắt. Lệnh cũ chạy y như
+cũ. Danh sách lệnh nạp hết: 87 449 ký tự (trần 110 000); công tắc bật: nạp sẵn 14 876 (trần 24 000). Chưa thử trên Revit thật.
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.

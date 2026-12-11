@@ -169,7 +169,7 @@ namespace AIchatREVIT.Tools.Core
                 .Optional("level", Schema.Name("Base level name (exact, from list_levels). Same as base_level; give one of them."))
                 .Optional("wall_type", Schema.Name("Wall type, \"Family: Type\" or the type name (from list_types kind=wall). Default: the project's default wall type."))
                 .Optional("location_line", new StringSchema("Which line of the wall the points are: center (default), core_center, finish_exterior, finish_interior, core_exterior, core_interior. "
-                    + "Use finish_exterior to draw a house by its outer faces.", allowed: LocationLineNames))
+                    + "The exterior side is on the LEFT of start → end; a closed polyline with a face line is drawn clockwise (exterior outward). Use finish_exterior to draw a house by its outer faces.", allowed: LocationLineNames))
                 .Optional("structural", new BooleanSchema("Create structural walls.", false))
                 .Optional("segments", new ArraySchema("Separate straight walls (or curved, with arc_through).", segment, 1, ToolLimits.MaxWalls))
                 .Optional("polyline", polyline);
@@ -192,7 +192,12 @@ namespace AIchatREVIT.Tools.Core
                     ZParameters.Read(args);
                     string baseLevelName = BaseLevelName(args);
                     Lv1L1LocationLine? locationLine = ParseLocationLine(Args.Str(args, "location_line"));
-                    List<PlannedSegment> segments = Args.Has(args, "segments") ? PlanSegments(args["segments"]) : PlanPolyline(args["polyline"]);
+                    // Mép tường chỉ có nghĩa khi biết phía ngoài: Revit tính phía ngoài ở bên TRÁI chiều vẽ (đầu → cuối), nên đường bao khép kín
+                    // vẽ theo chiều kim đồng hồ thì phía ngoài quay ra ngoài nhà. Có chọn mép (không phải tim) thì đường bao kín được đảo sang
+                    // chiều kim đồng hồ nếu khách liệt kê ngược chiều.
+                    bool edgeLine = locationLine.HasValue && locationLine != Lv1L1LocationLine.Center && locationLine != Lv1L1LocationLine.CoreCenter;
+                    bool reordered = false;
+                    List<PlannedSegment> segments = Args.Has(args, "segments") ? PlanSegments(args["segments"]) : PlanPolyline(args["polyline"], edgeLine, out reordered);
                     if (segments.Count > ToolLimits.MaxWalls)
                     {
                         throw new ToolException("Invalid arguments: this would create " + segments.Count.ToString(CultureInfo.InvariantCulture) + " walls; at most "
@@ -255,6 +260,12 @@ namespace AIchatREVIT.Tools.Core
                         if (locationLine.HasValue)
                         {
                             body.Add("location_line", Args.Str(args, "location_line"));
+                        }
+
+                        if (reordered)
+                        {
+                            body.Add("drawn_clockwise", true)
+                                .Add("drawn_clockwise_note", "The closed outline was listed counter-clockwise; the walls were drawn clockwise (start and end swapped) so the exterior side faces outward.");
                         }
 
                         return Result(ToolNames.CreateWalls, outcome.Warnings, body.Add("walls", list));
@@ -553,8 +564,9 @@ namespace AIchatREVIT.Tools.Core
             return planned;
         }
 
-        private static List<PlannedSegment> PlanPolyline(JsonValue polyline)
+        private static List<PlannedSegment> PlanPolyline(JsonValue polyline, bool clockwiseWhenClosed, out bool reordered)
         {
+            reordered = false;
             List<XY> points = polyline["points"].Items.Select(Args.PointMm).ToList();
             bool closed = Args.Bool(polyline, "closed", false);
             if (closed && points.Count > 2 && points[0].DistanceTo(points[points.Count - 1]) < ToolLimits.PointToleranceMm)
@@ -565,6 +577,12 @@ namespace AIchatREVIT.Tools.Core
             if (closed && points.Count < 3)
             {
                 throw new ToolException("Invalid arguments: polyline.points: a closed outline needs at least 3 distinct points. Nothing was changed.");
+            }
+
+            if (closed && clockwiseWhenClosed && PlanGeometry.SignedArea(points) > 0)
+            {
+                points.Reverse();
+                reordered = true;
             }
 
             var planned = new List<PlannedSegment>();
