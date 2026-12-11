@@ -109,5 +109,5 @@ Phần L3 thêm khoảng 6 250 ký tự, dưới mức ước 8 000. Nếu bư�
 
 ## Tiến độ
 - [x] Mã, test net10.0 (3 330 đạt), biên dịch net48 / net8.0, build bốn đời.
-- [x] Commit mã `2a76e31` (mã), commit tiếp theo (test, tài liệu, bàn giao) ghi ở báo cáo cuối của luồng.
-- [ ] CI: xem dưới.
+- [x] Commit mã `2a76e31`; commit test, tài liệu, bàn giao `766c95d`.
+- [x] CI run `48715847790` trên `766c95d`: **thành công** (job Build và test Windows; lần chạy `48714290574` trên `2a76e31` đỏ vì chưa có test cập nhật, đã sửa ở `766c95d`). Không phải chạy lại job.
