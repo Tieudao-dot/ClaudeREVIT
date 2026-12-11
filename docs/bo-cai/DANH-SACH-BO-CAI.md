@@ -11,7 +11,7 @@ link, tên artifact, kết quả test, ngày.
   định tự chọn của luồng chính; chủ dự án đổi được.
 - **Cách tải và cài:** xem `docs/bo-cai/HUONG-DAN-CAI-DAT.md`.
 
-Cập nhật lần cuối: 11/12/2026 (theo tin luồng chính; số test và artifact chưa tự kiểm được, xem dòng 12).
+Cập nhật lần cuối: 11/12/2026 (dòng 12 theo số liệu luồng chính đã kiểm trên lần chạy CI).
 
 ## Bản nên dùng
 
@@ -38,7 +38,7 @@ nhận file trực tiếp, các bước cài và cài đè không đổi.
 ## Bảng các bản
 
 Giờ ghi theo UTC (giờ Việt Nam cộng 7 tiếng). Artifact của GitHub tự xoá sau 14 ngày (các bản dòng 1–9 hết hạn ngày
-**23/12/2026**, dòng 10, 11 hết hạn **24/12/2026**; dòng 12 chưa rõ, chưa đọc được repo dựng). Hết hạn thì xem mục "Artifact hết hạn" trong hướng dẫn cài.
+**23/12/2026**, dòng 10, 11 hết hạn **24/12/2026**; dòng 12 hết hạn **25/12/2026** 12:25 UTC). Hết hạn thì xem mục "Artifact hết hạn" trong hướng dẫn cài.
 
 Cột **Test**: số test tự động đạt / tổng số, trên ba nền: net48 (Revit 2024), net8 (Revit 2025, 2026), net10 (Revit
 2027). Mọi bản trong bảng đều 0 test hỏng. Số test ở dòng 10 nhiều hơn hẳn vì có thêm các đợt nâng cấp.
@@ -59,7 +59,7 @@ GitHub, có cả tài khoản Windows thường; Revit ở đó là giả, khôn
 | 9 | 09/12/2026 10:45 | `rvt/test-tong` | `d5d8791` | 0.0.1 | [48284364637](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48284364637) | `AIchatREVIT-Setup-d5d87916800beb0602ba09d5ce9dc966b25441ad` | 1112 / 1112 / 1112 | 203 đạt, 0 lỗi | Đã qua test tổng thể (gộp giai đoạn 7 và nhánh ảnh giao diện) |
 | 10 | 10/12/2026 12:40 | `rvt/test-toan-bo` | `55194ef` | 0.0.1 | [48548016174](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48548016174) | `AIchatREVIT-Setup-55194ef160bf5d5714c3b0637236a3de2c4910b3` | 3172 / 3172 / 3172 | 261 đạt, 0 lỗi | Bản thử cuối chuỗi, đã qua test toàn bộ. Hết hạn 24/12/2026 |
 | 11 | 10/12/2026 17:23 | `rvt/bc-fix-trang-du-lieu` | `8d55fbf` | 0.0.1 | [48603528115](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48603528115) | đầy đủ `AIchatREVIT-Setup-8d55fbfa38484f4b5197dadb7ca329b3f8a9a191`; thử `AIchatREVIT-SetupThu-8d55fbfa38484f4b5197dadb7ca329b3f8a9a191` | 3176 / 3176 / 3176 | 505 đạt, 0 lỗi (cả hai bản) | Sửa trang dữ liệu; thêm bản THỬ không quản lý thiết bị (cài trước). Hết hạn 24/12/2026 |
-| 12 | 11/12/2026 | `rvt/lv1-sau-test` (build ở repo `truongbk/AIchatREVIT-build`, commit `5ba3461`) | `ff1cc5a` | 0.0.1 | [48778603591](https://github.com/truongbk/AIchatREVIT-build/actions/runs/48778603591) | chưa ghi tên artifact (chủ dự án nhận file trực tiếp); sha256 ở mục "Bản nên dùng" | chưa kiểm (luồng chính không gửi số) | thử cài xanh theo luồng chính; chưa đọc nhật ký | **Bản nên dùng.** Đợt 1 nâng cấp lệnh vẽ. Dựng ở repo riêng tư khác vì CI của `Tieudao-dot` bị chặn thanh toán; lần chạy 1 hỏng 1 test chập chờn net48, lần 2 xanh |
+| 12 | 11/12/2026 12:25 | `rvt/lv1-sau-test` (build ở repo `truongbk/AIchatREVIT-build`, commit `5ba3461`) | `ff1cc5a` | 0.0.1 | [48778603591](https://github.com/truongbk/AIchatREVIT-build/actions/runs/48778603591) (lần chạy 2) | đầy đủ `AIchatREVIT-Setup-5ba3461d20851eabb2ba181b7b8b93c76801da57` (id 16521597424); thử `AIchatREVIT-SetupThu-5ba3461d20851eabb2ba181b7b8b93c76801da57` (id 16522181214) | 4020 / 4020 / 4020 | bước thử cài (kể cả tài khoản thường) và thử cài bản thử đều đạt; chưa đếm từng điểm | **Bản nên dùng.** Đợt 1 nâng cấp lệnh vẽ. Dựng ở repo riêng tư khác vì CI của `Tieudao-dot` bị chặn thanh toán; lần chạy 1 hỏng 1 test chập chờn net48, lần 2 xanh. Artifact ở repo `truongbk`, hết hạn 25/12/2026. Chủ dự án đã nhận file .exe trực tiếp |
 
 
 ## Ghi chú
