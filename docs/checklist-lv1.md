@@ -70,6 +70,8 @@ tầng) và L1.9 (khoét sàn) thử thêm ở **Revit 2024** nếu có, vì Rev
 - [ ] Gõ `Tạo vật liệu "Sơn xanh" màu xanh dương nhạt` → Claude gọi `create_material`. Trong Revit: **Manage > Materials**, thấy
   vật liệu **"AIchatREVIT – Sơn xanh"** có màu xanh. Bấm **Ctrl+Z một lần** → vật liệu biến mất.
 - [ ] Gõ lại đúng câu đó → Claude báo vật liệu đã có (không tạo trùng, không ghi đè).
+- [ ] (Bước test LV1-L1 thêm) Gõ `Tạo vật liệu tên "sơn xanh"` (chữ thường, khác hoa / thường so với lần trước) → Claude báo đã có (Revit coi hai tên này là một);
+  vật liệu cũ giữ nguyên màu. Gõ `Tạo vật liệu có tên "A:B"` (dấu hai chấm) → Claude báo tên không hợp lệ hoặc Revit từ chối; không tạo gì, Ctrl+Z không mất gì.
 
 ### L1.2 Loại tường 220 và 110
 
@@ -79,6 +81,8 @@ tầng) và L1.9 (khoét sàn) thử thêm ở **Revit 2024** nếu có, vì Rev
   tạo kèm. Ctrl+Z **một lần** bỏ cả loại lẫn hai vật liệu.
 - [ ] Gõ `Tạo loại tường 110` → loại **"AIchatREVIT – Tường 110"** gồm tô 10 + gạch 90 + tô 10 = 110, **dùng lại** hai vật liệu đã có
   (không tạo thêm).
+- [ ] (Bước test LV1-L1 thêm) Sau khi tạo "Tường 220", mở **Manage > Materials / Wall types có sẵn** (vd "Generic - 200mm"): các loại có sẵn của dự án
+  **không đổi** (lớp, bề dày, vật liệu vẫn như trước khi tạo).
 - [ ] Gõ `Liệt kê các loại tường` → Claude đọc được các lớp ("tô 15 + gạch 190 + tô 15") của hai loại mới.
 - [ ] Gõ `Vẽ tường dài 5 m ở Level 1 bằng loại Tường 220` → tường dày đúng 220.
 - [ ] Gõ `Tạo loại sàn "Sàn gạch" gồm gạch men 10 và bê tông 140` → loại sàn mới có hai lớp 10 + 140 (bê tông là lớp kết cấu).
@@ -96,6 +100,9 @@ tầng) và L1.9 (khoét sàn) thử thêm ở **Revit 2024** nếu có, vì Rev
   vẽ đường bao kín theo **chiều kim đồng hồ** khi chọn mép (Revit tính phía ngoài ở bên trái chiều vẽ). Nếu mặt ngoài của tường bị lệch **vào
   trong** nhà một bề dày tường (tức Revit coi phía ngoài là phía kia), báo lại ngay: đó là chỗ tớ chưa kiểm được.
 - [ ] Gõ `Vẽ tường cong từ (0,0) tới (4000,0) đi qua (2000,1000)` → tường hình cung, dài khoảng 4 636 mm.
+- [ ] (Bước test LV1-L1 thêm) **Cao độ khi điểm gốc dự án không ở cao độ 0** (rủi ro lệch `Level.Elevation` / `Level.ProjectElevation`, có từ trước LV1): trong dự án có
+  **Project Base Point** đặt cao độ khác 0 (vd 1 500 mm), gõ `Liệt kê tầng` rồi `Vẽ tường 5 m ở Level 1 cao 3 m, liệt kê tường kèm cao độ chân và đỉnh`
+  → so `base_z_mm` / `z_min_mm` Claude nêu với chân tường thật trong Properties / mặt cắt. Báo lại nếu lệch đúng bằng cao độ điểm gốc.
 - [ ] Sai cố ý: `Vẽ tường cao tới Level 1 từ Level 2` → Claude báo lỗi rõ, **không** có tường nào mới, Ctrl+Z không mất gì.
 
 ### L1.4 Sàn có lỗ, dốc, hạ cốt
@@ -128,12 +135,16 @@ tầng) và L1.9 (khoét sàn) thử thêm ở **Revit 2024** nếu có, vì Rev
 
 - [ ] Gõ `Đặt cầu thang thẳng từ Level 1 lên Level 2 rồi nối tiếp lên Level 3` → cầu thang lặp lại giữa Level 2 và Level 3.
   Báo lại: có tạo đúng không, lan can có ở cả hai tầng không, **Ctrl+Z bao nhiêu lần** (mong đợi 1), có hiện lỗi gì không.
+- [ ] (Bước test LV1-L1 thêm) **Lỗi giữa chừng không để dở dang:** thử một loại cầu thang Revit không cho nối nhiều tầng (vd loại đúc tại chỗ "Monolithic", nếu có) và gõ cùng
+  câu trên → Claude báo lỗi "không nối tầng được… đã hoàn tác cả lệnh", **không còn cầu thang nào** ở Level 1 – Level 2 (mô hình y như trước). Nếu cầu thang một tầng
+  vẫn còn lại kèm lời cảnh báo (nghĩa là Revit không cho cầu thang chạy trong nhóm giao dịch), báo lại: tớ cần đổi cách.
 
 ### L1.9 Cầu thang: khoét sàn (**chỉ Revit thật mới biết**)
 
 - [ ] Có sàn ở Level 2 phủ chỗ cầu thang, gõ `Đặt cầu thang từ Level 1 lên Level 2 và khoét sàn tầng 2` → sàn Level 2 có lỗ chữ nhật đúng
   chỗ cầu thang. Báo lại nếu lỗ lệch hoặc không có.
 - [ ] Không có sàn nào phủ chỗ cầu thang → Claude nói không khoét gì và gợi ý dùng lệnh lỗ mở.
+- [ ] (Bước test LV1-L1 thêm) Khoét sàn khi sàn Level 2 **do người khác giữ** (dự án chia sẻ, Worksharing) hoặc đang ghim (Pin): Claude báo lỗi, cầu thang không còn (đã hoàn tác cả lệnh).
 
 ### L1.10 Chạy cùng công tắc nạp theo nhu cầu
 

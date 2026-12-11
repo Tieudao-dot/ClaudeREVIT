@@ -43,6 +43,7 @@ quyền, bất kỳ). Hai điểm nhẹ còn lại của bản test LV1-0 (dòng
 khi khách xin nối tầng hoặc khoét sàn**; kiểm lại `scope.IsPermitted` sau khi mở group, không được thì bỏ group), `AfterStairsScope` (xếp việc), `RunStairsFollowUp` (mỗi việc một
 Transaction riêng, lỗi thì thành cảnh báo cho Claude, cầu thang giữ nguyên), `FinishStairsGroup` (`Assimilate`: cả lệnh một bước Ctrl+Z). Lệnh cầu thang thường (không nối tầng, không
 khoét sàn) giữ cấu trúc cũ: chỉ scope; lan can bù (nếu Revit không tự dựng) là một Transaction riêng sau scope nên có thể cần Ctrl+Z hai lần: kết quả có `railings_added` kèm ghi chú.
+**Cập nhật bước test LV1-L1 (`lv1-l1-test.md`, lỗi 2):** hai việc khách xin rõ (nối tầng, khoét sàn) mà lỗi khi đã có nhóm thì huỷ cả lệnh (không còn cầu thang); chỉ lan can bù vẫn là cảnh báo.
 Chưa biết Revit thật có cho `StairsEditScope` chạy trong `TransactionGroup` hay không; nếu không, `BeginStairsGroup` bỏ group và nối tầng / khoét sàn thành bước hoàn tác riêng.
 
 ### 5. Trần chữ (ba trần của LV1-0 giữ nguyên, không nới)
