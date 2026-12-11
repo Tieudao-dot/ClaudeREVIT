@@ -658,6 +658,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private async Task RunTurnAsync(TurnSink turn, string text, Task previousBackend, CancellationToken cancellationToken)
         {
             Exception? error = null;
+            bool backendCalled = false;
             try
             {
                 if (!previousBackend.IsCompleted)
@@ -678,12 +679,22 @@ namespace AIchatREVIT.Chat.ViewModels
                 }
 
                 // Chạy ngoài luồng giao diện: bên trả lời (giai đoạn 2: chạy claude.exe) không được làm đơ Revit.
-                await Task.Run(() => _backend.RunTurnAsync(new ChatTurnRequest(text, turn.Preview), turn, cancellationToken), cancellationToken)
+                await Task.Run(() =>
+                    {
+                        backendCalled = true;
+                        return _backend.RunTurnAsync(new ChatTurnRequest(text, turn.Preview), turn, cancellationToken);
+                    }, cancellationToken)
                     .ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
-                // Người dùng bấm Dừng: Stop() đã cập nhật giao diện.
+                // Người dùng bấm Dừng: Stop() đã cập nhật giao diện. Dừng trước khi bên trả lời kịp được gọi (Task.Run bỏ việc chưa chạy): chưa gửi gì
+                // cho Claude, trả câu báo hoàn tác lại (bước test gộp LV1).
+                if (!backendCalled)
+                {
+                    RestoreUndoNote(turn);
+                }
+
                 return;
             }
             catch (Exception ex)

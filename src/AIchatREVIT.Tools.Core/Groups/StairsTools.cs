@@ -66,8 +66,8 @@ namespace AIchatREVIT.Tools.Core
                         LevelInfo topLevel = context.FindLevel(Args.Str(args, "top_level")!, "top_level");
                         if (topLevel.ProjectElevation <= baseLevel.ProjectElevation + context.Units.Mm(ToolLimits.PointToleranceMm))
                         {
-                            throw new ToolException("top_level: level \"" + topLevel.Name + "\" (" + ToolContext.Text(context.Mm(topLevel.Elevation)) + " mm) is not above base_level \""
-                                + baseLevel.Name + "\" (" + ToolContext.Text(context.Mm(baseLevel.Elevation)) + " mm). Stairs go up: swap the levels or choose a higher top_level. Nothing was changed.");
+                            throw new ToolException("top_level: level \"" + topLevel.Name + "\" (" + ToolContext.Text(context.Mm(topLevel.ProjectElevation)) + " mm) is not above base_level \""
+                                + baseLevel.Name + "\" (" + ToolContext.Text(context.Mm(baseLevel.ProjectElevation)) + " mm). Stairs go up: swap the levels or choose a higher top_level. Nothing was changed.");
                         }
 
                         TypeInfo type = context.FindType(TypeKind.Stairs, Args.Str(args, "stairs_type"), "stairs_type", "Call list_types with kind=stairs.");
@@ -189,8 +189,8 @@ namespace AIchatREVIT.Tools.Core
                 LevelInfo level = context.FindLevel(names[i].AsString!, Args.Path("through_levels", i));
                 if (level.ProjectElevation <= topLevel.ProjectElevation + context.Units.Mm(ToolLimits.PointToleranceMm))
                 {
-                    throw new ToolException(Args.Path("through_levels", i) + ": level \"" + level.Name + "\" (" + ToolContext.Text(context.Mm(level.Elevation))
-                        + " mm) must be above top_level \"" + topLevel.Name + "\" (" + ToolContext.Text(context.Mm(topLevel.Elevation)) + " mm). Nothing was changed.");
+                    throw new ToolException(Args.Path("through_levels", i) + ": level \"" + level.Name + "\" (" + ToolContext.Text(context.Mm(level.ProjectElevation))
+                        + " mm) must be above top_level \"" + topLevel.Name + "\" (" + ToolContext.Text(context.Mm(topLevel.ProjectElevation)) + " mm). Nothing was changed.");
                 }
 
                 if (levels.Any(l => l.Id == level.Id))
