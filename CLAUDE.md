@@ -303,6 +303,8 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   cài" (`session_01D56HmGiCiKvqsZKRgp8DRA`) và "AIchatREVIT: Quản lý thiết bị" (`session_01D56HmH8ziLaw6HwAJ9z4gW`); QnA
   vốn do luồng chính tạo nên giữ nguyên. Hai thread cũ (`…Eyb8JRc1bDRZUsws2`, `…JFmYg9z9QMjSMstzU`) được lưu trữ sau khi
   thread mới báo sẵn sàng; từ đây mọi chỗ trong file này nhắc hai id cũ hiểu là hai id mới.
+  Sau đó chủ dự án dặn "lồng sub-thread QnA vào thread này": mở lại "AIchatREVIT: QnA"
+  (`session_01D56HmGRj2LqYHYVgHY4sB4`) theo cùng cách, thay cho `…EgcQt8BhJ6diUR2gv`.
 - **11/12/2026, nút Hoàn tác và thông báo trong khung chat:** sau bản khảo sát `docs/cai-thien/hoan-tac-khao-sat.md`
   (nhánh `rvt/lv1-ht-ks`, `df5b200`), chủ dự án chốt: nút Hoàn tác gọi lệnh Undo / Redo của chính Revit; bấm một lần lùi
   hết cả việc; phần khách tự sửa (nguyên văn) "không lùi phần sửa tay của khách. Nếu khách muốn thì hiện checkbox tick
