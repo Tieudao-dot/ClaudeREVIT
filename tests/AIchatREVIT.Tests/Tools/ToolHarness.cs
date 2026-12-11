@@ -90,7 +90,13 @@ namespace AIchatREVIT.Tests.Tools
 
         public bool Confirm(WriteIntent intent)
         {
-            Asked.Add(intent);
+            // Nhiều luồng có thể hỏi cùng lúc (ConcurrentPlans_EachGetItsOwnCard): List không an toàn khi nhiều luồng cùng thêm, từng làm mất một câu hỏi
+            // trên CI (bước LV1-RS). Khoá ghi; test đọc sau khi các luồng đã xong.
+            lock (Asked)
+            {
+                Asked.Add(intent);
+            }
+
             return Answer;
         }
     }
