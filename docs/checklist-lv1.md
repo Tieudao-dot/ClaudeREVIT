@@ -99,6 +99,16 @@ công tắc không có tác dụng và khung chat báo một dòng "cần Claude
 - [ ] Hỏi về một mái, một sàn, một cột → trả lời có hộp bao và thể tích; hỏi về một **view** hoặc một **Level** → Claude báo "không phải phần tử có hình".
 - [ ] Phần tử nối hình học với rất nhiều phần tử (nếu có): chỉ 30 phần tử đầu được liệt kê, có "joined_total" cho tổng.
 
+### L3.5b Bước test LV1-L3 thêm (cậu tự thử, ghi rõ "Bước test LV1-L3 thêm")
+
+- [ ] **Ảnh một view rồi nhiều góc trong cùng một lượt:** gõ `Chụp mặt bằng tầng 1, rồi chụp tiếp 4 góc 3D` (cùng một câu). Phải thấy: ảnh thứ nhất (mặt bằng) tính một ảnh; xin 4 góc thì Claude chỉ được tối đa 4 ảnh (tổng 5). Nếu Claude xin 5 góc cùng lúc sau khi đã chụp mặt bằng, câu báo lỗi nói "chỉ còn N ảnh" **trước khi** hiện hộp hỏi.
+- [ ] **"Cho xem tới khi đóng Revit" không bỏ trần:** ở hộp hỏi chọn "tới khi đóng Revit", rồi nhờ chụp 4 góc, và chụp thêm 2 góc nữa trong cùng lượt → góc thứ 6 bị từ chối dù không còn hỏi. Gửi tin mới (lượt mới) → chụp lại được.
+- [ ] **View 3D do người khác giữ (dự án workshared):** nhờ đồng nghiệp mở view 3D chung để chỉnh, rồi gõ `Đổi view 3D đó sang nhìn từ trên xuống` → Claude báo view đang do người đó giữ, view không đổi.
+- [ ] **Tài liệu chỉ đọc (mở ở chế độ Read-only, hoặc file liên kết):** gõ `Chụp 2 góc 3D`. Có thể hộp hỏi hiện ra rồi Claude báo không chụp được (việc chụp cần Revit cho phép tạm sửa tài liệu); ghi lại đúng chữ báo và xem có ảnh nào bị tính vào "5 ảnh mỗi lượt" không (phải không).
+- [ ] **Chế độ Xem trước:** bật "Xem trước" rồi gõ `Tạo view 3D từ trên xuống` → `set_view_3d` bị chặn, hiện trong thẻ "Sẽ làm", không view nào được tạo. Hỏi `Chụp 2 góc 3D` trong lúc đang xem trước: ghi lại xem có chụp được không (lệnh chụp là lệnh đọc, không đi qua cổng ghi; mô hình không đổi).
+- [ ] **Phối cảnh nhìn thẳng xuống:** gõ `Tạo view phối cảnh từ độ cao 30 m ngay trên tâm nhà nhìn thẳng xuống` → ảnh / view không bị lật hay xoay lạ (hướng "lên" của ảnh là hướng Bắc).
+- [ ] **Hộp cắt đảo góc:** gõ `Tạo view 3D có hộp cắt từ điểm (9000, 8000, 3500) đến (1000, 2000, 0)` → vẫn ra hộp cắt đúng (hai góc được tự xếp lại).
+
 ### L3.6 Báo kết quả
 
 - [ ] Đạt: báo luồng chính "L3 chạy tốt" kèm đời Revit. Không đạt: gửi câu đã gõ, câu Claude trả lời, đời Revit, và (nếu có) ảnh chụp màn hình lỗi.
