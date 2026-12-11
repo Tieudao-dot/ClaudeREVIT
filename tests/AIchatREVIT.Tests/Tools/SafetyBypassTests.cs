@@ -159,6 +159,28 @@ namespace AIchatREVIT.Tests.Tools
             }), Sorted(core));
         }
 
+        [Fact]
+        public void PostCommand_IsCalledByExactlyOnePlace_TheUndoButtonHost()
+        {
+            // Đợt LV1-HT (nút Hoàn tác, chủ dự án chốt 11/12/2026): hoàn tác KHÔNG phải lệnh của Claude. Chỗ duy nhất trong mã gọi PostCommand (gửi Undo / Redo cho
+            // Revit) là UndoHost, chạy khi khách bấm nút Hoàn tác / Hủy hoàn tác trên khung chat (UndoController): không qua ToolContext.Write, không lệnh MCP,
+            // không tham số nào cho Claude hay skill bấm hộ. Danh sách cho phép (thêm chỗ khác thì phải xét kỹ rồi thêm vào đây kèm lý do):
+            var hits = new List<string>();
+            foreach ((string rel, string code) in StaticSources.Of(StaticSources.AllProjects))
+            {
+                hits.AddRange(LinesWith(rel, code, @"\bPostCommand\b|\bPostableCommand\b|\bLookupPostableCommandId\b"));
+            }
+
+            Assert.Equal(Sorted(new[]
+            {
+                // Tra mã lệnh Undo hoặc Redo của Revit (không có lệnh nào khác được tra).
+                "src/AIchatREVIT.Addin/UndoHost.cs: RevitCommandId command = RevitCommandId.LookupPostableCommandId(kind == UndoStepKind.Undo ? PostableCommand.Undo : PostableCommand.Redo);",
+
+                // Gửi đúng MỘT lệnh Undo / Redo, sau khi kiểm tài liệu đang xem và CanPostCommand.
+                "src/AIchatREVIT.Addin/UndoHost.cs: app.PostCommand(command); // CHỖ DUY NHẤT gọi PostCommand của add-in",
+            }), Sorted(hits.Distinct()));
+        }
+
         private static string[] Sorted(IEnumerable<string> lines) => lines.OrderBy(l => l, StringComparer.Ordinal).ToArray();
 
         private static IEnumerable<string> LinesWith(string rel, string code, string pattern)

@@ -208,9 +208,11 @@ namespace AIchatREVIT.Tests.Tools
                 Assert.DoesNotContain("Autodesk.", code);
             }
 
-            // Trong add-in, chỉ McpHost tạo ExternalEvent và gọi Drain.
+            // Trong add-in, chỉ McpHost gọi Drain (hàng đợi lệnh của Claude). ExternalEvent.Create có đúng hai nơi: McpHost (lệnh MCP) và UndoHost (đợt LV1-HT:
+            // ExternalEvent riêng của nút Hoàn tác để có UIApplication hợp lệ khi gửi Undo / Redo; không chạy lệnh nào của Claude, không gọi Drain).
             List<(string Path, string Code)> addin = Sources("AIchatREVIT.Addin").ToList();
-            Assert.Equal(new[] { "src/AIchatREVIT.Addin/McpHost.cs" }, addin.Where(s => s.Code.Contains("ExternalEvent.Create")).Select(s => Rel(s.Path)).ToList());
+            Assert.Equal(new[] { "src/AIchatREVIT.Addin/McpHost.cs", "src/AIchatREVIT.Addin/UndoHost.cs" },
+                addin.Where(s => s.Code.Contains("ExternalEvent.Create")).Select(s => Rel(s.Path)).OrderBy(p => p, StringComparer.Ordinal).ToList());
             Assert.Equal(new[] { "src/AIchatREVIT.Addin/McpHost.cs" }, addin.Where(s => s.Code.Contains(".Drain(")).Select(s => Rel(s.Path)).ToList());
         }
 

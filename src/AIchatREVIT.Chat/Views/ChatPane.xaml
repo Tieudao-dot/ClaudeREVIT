@@ -247,6 +247,7 @@
                 BorderThickness="{DynamicResource CR.TopBorderThickness}"
                 Padding="{DynamicResource CR.InputAreaPadding}">
             <DockPanel>
+                <views:UndoBar DockPanel.Dock="Top" x:Name="UndoTools" DataContext="{Binding Undo}" /> <!-- đợt LV1-HT: nút Hoàn tác (Views/UndoBar.xaml) -->
                 <views:ApprovalCard DockPanel.Dock="Top" x:Name="ApprovalTools" DataContext="{Binding Approval}" /> <!-- đợt LV1: thẻ xác nhận của cổng an toàn (Views/ApprovalCard.xaml) -->
                 <views:PreviewCard DockPanel.Dock="Top" x:Name="PreviewTools" /> <!-- đợt N10: thẻ nhắc Xem trước, thẻ "Sẽ làm" (Views/PreviewCard.xaml) -->
                 <views:PromptBar DockPanel.Dock="Top" x:Name="PromptTools" /> <!-- đợt N8: gợi ý câu lệnh, Làm lại câu trước, Đính kèm bảng (Views/PromptBar.xaml) -->

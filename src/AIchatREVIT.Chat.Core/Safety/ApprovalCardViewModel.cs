@@ -51,6 +51,7 @@ namespace AIchatREVIT.Chat.Safety
         private IReadOnlyList<string> _lines = new string[0];
         private IReadOnlyList<ApprovalChoiceViewModel> _choices = new ApprovalChoiceViewModel[0];
         private string? _checkBoxText;
+        private string _hint = ChatTexts.ApprovalHint;
         private bool _isChecked;
         private bool _showReminder;
         private int _morePending;
@@ -138,6 +139,13 @@ namespace AIchatREVIT.Chat.Safety
         }
 
         public bool HasCheckBox => _checkBoxText != null;
+
+        /// <summary>Dòng nhắc dưới các nút (mặc định <see cref="ChatTexts.ApprovalHint"/>; thẻ hoàn tác có dòng riêng).</summary>
+        public string Hint
+        {
+            get => _hint;
+            private set => SetProperty(ref _hint, value);
+        }
 
         public bool IsChecked
         {
@@ -367,6 +375,7 @@ namespace AIchatREVIT.Chat.Safety
             Content = r.Content;
             Lines = r.Lines.ToList();
             CheckBoxText = r.CheckBoxText;
+            Hint = r.Hint ?? ChatTexts.ApprovalHint;
             IsChecked = false;
             ShowReminder = false;
             var choices = new List<ApprovalChoiceViewModel>();
@@ -389,6 +398,7 @@ namespace AIchatREVIT.Chat.Safety
             Lines = new string[0];
             Choices = new ApprovalChoiceViewModel[0];
             CheckBoxText = null;
+            Hint = ChatTexts.ApprovalHint;
             Title = string.Empty;
             Instruction = string.Empty;
             Content = string.Empty;

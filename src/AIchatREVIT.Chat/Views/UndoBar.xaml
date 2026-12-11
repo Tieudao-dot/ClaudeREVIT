@@ -1,0 +1,43 @@
+<!--
+  Đợt LV1-HT: thanh nút Hoàn tác ngay trên ô nhập (dưới thẻ xác nhận). Chỉ hiện khi việc Claude vừa làm xong đã ghi vào mô hình (và khung chat không
+  đang chạy lượt mới). Nút Hoàn tác, ô tích "Lùi cả phần tôi tự sửa sau đó" (chỉ hiện khi bạn đã tự sửa Revit sau việc đó), dòng lý do khi nút tắt hoặc
+  hướng dẫn Ctrl+Z khi tính năng tắt. Thẻ "Đồng ý / Hủy hoàn tác" là thẻ xác nhận chung của khung chat (Views/ApprovalCard.xaml).
+  DataContext là UndoController (AIchatREVIT.Chat.Core/Undo/UndoController.cs; ChatPane gán DataContext="{Binding Undo}"). Màu, phông, khoảng cách gọi bằng
+  {DynamicResource CR.…} (file theme RevitTheme.cs); chữ ở AIchatREVIT.Chat.Core/ChatTexts.HoanTac.cs.
+-->
+<UserControl x:Class="AIchatREVIT.Chat.Views.UndoBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <StackPanel x:Name="Bar"
+                Visibility="{Binding IsVisible, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+                AutomationProperties.Name="{x:Static chat:ChatTexts.UndoBarName}">
+        <WrapPanel Orientation="Horizontal">
+            <Button x:Name="UndoButton"
+                    Style="{DynamicResource CR.TextButton}"
+                    Content="{Binding ButtonText}"
+                    ToolTip="{x:Static chat:ChatTexts.UndoButtonToolTip}"
+                    AutomationProperties.Name="{Binding ButtonText}"
+                    Margin="{DynamicResource CR.ControlGap}"
+                    IsEnabled="{Binding CanUndo}"
+                    Command="{Binding UndoCommand}" />
+            <CheckBox x:Name="IncludeManualBox"
+                      Content="{Binding IncludeManualText}"
+                      ToolTip="{x:Static chat:ChatTexts.UndoIncludeManualToolTip}"
+                      IsChecked="{Binding IncludeManual, Mode=TwoWay}"
+                      Margin="{DynamicResource CR.ControlGap}"
+                      VerticalAlignment="Center"
+                      Visibility="{Binding ShowIncludeManual, Converter={StaticResource BoolToVisibility}}" />
+        </WrapPanel>
+        <TextBlock x:Name="ReasonLine"
+                   Text="{Binding ReasonText}"
+                   Foreground="{DynamicResource CR.TextSecondary}"
+                   TextWrapping="Wrap"
+                   Margin="{DynamicResource CR.BlockMargin}"
+                   Visibility="{Binding HasReason, Converter={StaticResource BoolToVisibility}}" />
+    </StackPanel>
+</UserControl>

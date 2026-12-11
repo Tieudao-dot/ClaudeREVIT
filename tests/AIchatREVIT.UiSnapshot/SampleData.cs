@@ -9,6 +9,7 @@ using AIchatREVIT.Chat;
 using AIchatREVIT.Chat.Diagnostics;
 using AIchatREVIT.Chat.Mvvm;
 using AIchatREVIT.Chat.Progress;
+using AIchatREVIT.Chat.Undo;
 using AIchatREVIT.Chat.ViewModels;
 using AIchatREVIT.Skills;
 using AIchatREVIT.Tools.Core;
@@ -327,5 +328,15 @@ namespace AIchatREVIT.UiSnapshot
         public bool RequestCancel() => false;
 
         public void Raise(ToolProgressSnapshot? snapshot) => Changed?.Invoke(snapshot);
+    }
+
+    /// <summary>Revit giả cho ảnh nút Hoàn tác: không gửi gì (ảnh chỉ vẽ giao diện).</summary>
+    internal sealed class SampleUndoEnvironment : IUndoEnvironment
+    {
+        public string? ActiveDocumentKey => "doc:1";
+
+        public Task<UndoPostResult> PostAsync(UndoStepKind kind, string expectedDocumentKey) => Task.FromResult(UndoPostResult.Busy);
+
+        public Task<int?> CountExistingAsync(string documentKey, IReadOnlyList<long> ids) => Task.FromResult<int?>(null);
     }
 }

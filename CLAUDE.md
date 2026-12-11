@@ -53,6 +53,8 @@ src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh
                             thẻ xác nhận trong khung chat (Tools.Core/ApprovalBroker.cs, CreationPlan.cs; Chat.Core/Safety/ApprovalCardViewModel.cs;
                             Chat/Views/ApprovalCard.xaml; Addin/ApprovalHost.cs, đợt LV1-AT; thông báo và xác nhận khác của add-in cũng là thẻ:
                             Chat.Core/Safety/CardPrompts.cs, Addin/ChatNotice.cs, đợt LV1-TB)
+src/AIchatREVIT.Chat.Core/Undo/ nút Hoàn tác trong khung chat (đợt LV1-HT): sổ bước UndoLedger, bộ điều khiển UndoController, giao diện nối Revit IUndoEnvironment;
+                            phần Revit ở Addin/UndoHost.cs (CHỖ DUY NHẤT gọi PostCommand), thanh nút Chat/Views/UndoBar.xaml, chữ ChatTexts.HoanTac.cs
 tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6; gộp G1, G2 của đợt nâng cấp 1; đợt nâng cấp 2:
                             `MGopATests.cs`, `MGopBTests.cs`, `Dot2Tests.cs` (gộp hai đợt), `MtTests.cs` (test cuối đợt 2), `TtbTests.cs` (test toàn bộ cuối chuỗi))
 tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch bản, tình huống lỗi, Skill vẽ qua đường thật
@@ -1166,6 +1168,17 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   mở được" của `ChatToggleCommand`; `.ShowDialog(` chỉ còn hộp mở / lưu file của Windows, `SkillEditorWindow` và `AboutWindow` (lý do ở bàn giao); `LvTbStaticTests` và `LvAtTestTests` giữ danh sách đóng đó.
   Chống bấm đúp: mọi thẻ mới bỏ qua cú bấm trong `SafetyLimits.ApprovalIgnoreClicksFor` (0,5 giây) đầu (`ApprovalCardViewModel(dispatcher, ignoreClicksFor, clock)`; test truyền `TimeSpan.Zero` hay đồng hồ giả,
   `ChatPaneHost` dùng mặc định và `LvTbStaticTests` giữ điều đó). Test: `tests/AIchatREVIT.Tests/Tools/Lv1Tb/`; ảnh `19-the-thong-bao`. Thẻ hỏi ảnh nhiều góc nêu số ảnh làm ở bước gộp với nhánh L3.
+- Nút Hoàn tác trong khung chat (đợt LV1-HT, 11/12/2026, chi tiết `docs/ban-giao/lv1-ht.md`, khảo sát `docs/cai-thien/hoan-tac-khao-sat.md`, checklist `docs/checklist-lv1.md` mục "Nút Hoàn tác trong khung chat"): Undo / Redo THẬT của
+  Revit (`PostCommand`) kèm "sổ bước" `UndoLedger` dựng từ `DocumentChanged` (mục nào do lượt chat nào ghi, tên Transaction có tiền tố add-in; Transaction bên trong nhóm không phải một bước). Hoàn tác KHÔNG phải lệnh của
+  Claude: không qua `ToolContext.Write`, không lệnh MCP, không tham số, không `tools/list` mới; chỉ `UndoController.RequestUndo` (nút do khách bấm, ô nhận lệnh `UndoCommand`) chạy, qua `IUndoEnvironment`; chỗ gọi `PostCommand` là MỘT nơi
+  (`Addin/UndoHost.cs`, trong `ExternalEvent` riêng, kiểm tài liệu đang xem + `CanPostCommand`; `SafetyBypassTests.PostCommand_IsCalledByExactlyOnePlace_TheUndoButtonHost` giữ danh sách cho phép). Bấm Hoàn tác một lần lùi hết các bước của lượt chat vừa
+  xong (tối đa `ToolLimits.UndoMaxSteps` = 60, chờ mỗi bước `ToolLimits.UndoStepTimeout` = 20 giây, ở `ToolLimits.Lv1Ht.cs`); hàng rào: mỗi bước phải đúng mục đã định (cùng mục sổ, cùng loại add-in / khách tự làm), sai thì Redo
+  ngay bước vừa lùi nhầm và dừng. Mặc định KHÔNG lùi phần khách tự sửa sau đó: có phần đó thì nút tắt kèm ô tích "Lùi cả phần tôi tự sửa sau đó"; tích thì lùi hết (xoá bù chưa làm). Sau khi lùi, thẻ hai nút nằm trong khung chat (dùng lại
+  `ApprovalCardViewModel`, thêm `ApprovalRequest.Hint`): **Đồng ý** (giữ, nút tắt, lượt kế báo Claude một câu CỐ ĐỊNH `ChatTexts.UndoNoteForClaude`) hoặc **Hủy hoàn tác** (Redo, nút dùng lại được); đóng thẻ không chọn
+  (Dừng, cuộc trò chuyện mới) = Hủy hoàn tác; thẻ không có hạn giờ; khách sửa Revit lúc thẻ mở (Revit bỏ ngăn Redo) thì thẻ đổi thành một nút Đồng ý. Tin khách gõ lúc thẻ mở / đang hoàn tác không gửi Claude (cơ chế thẻ của AT / TB);
+  đang hoàn tác thì Gửi và Cuộc trò chuyện mới chờ. Công tắc ở Cài đặt > Thử nghiệm (`ChatPreferences.AutoUndo`, file ghi `"autoUndo":true` chỉ khi bật), MẶC ĐỊNH TẮT cho tới khi chủ dự án thử trên Revit thật: tắt thì nút chỉ hướng
+  dẫn bấm Ctrl+Z N lần. Nhật ký lệnh ghi `user_undo` / `user_redo` (số bước, không tham số, không tên phần tử). Test: `tests/AIchatREVIT.Tests/Chat/Undo/` (`FakeRevitUndo` là Revit giả có ngăn xếp Undo / Redo giả); ảnh `20-nut-hoan-tac`,
+  `21-the-hoan-tac`. Chưa chạy trên Revit thật (năm điều chưa xác minh ở mục HT.7 của checklist).
 - Đợt cải thiện UX, bước 1a, 1b, test và khép (10/12/2026, chi tiết `docs/ban-giao/ux-may-chu.md`, `ux-agent.md`, `ux-test.md`,
   `ux-bao-cao.md`): máy chủ thêm `lienHe` và `phienBanMoiNhat` vào `may` (`DeviceContact.cs`, mọi con số ở `DeviceLimits`); phần
   Agent: `ClaudeRunPreferences` (`--model`, `--effort`, tên model chỉ chữ cái ASCII, số, `-._[]`), `IAccountSetupService`
