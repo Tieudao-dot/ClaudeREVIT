@@ -326,6 +326,14 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   dịch ba nền) và báo "ĐẠT phần local, chờ CI"; không bấm re-run lặp, không lách. `ci.yml` chỉ tự chạy khi đẩy nhánh
   test (`rvt/…-test`) và nhánh gộp; không bỏ test nào. Khi Billing xong, luồng chính cho chạy lại CI trên tip các nhánh
   test và gộp còn thiếu kết quả.
+- **11/12/2026, duyệt cuối đợt 1 lệnh vẽ** (hỏi bằng nút bấm, 8 câu, chủ dự án chọn cả 8 phương án đề xuất; nhánh cuối
+  `rvt/lv1-gop-test` @ `4ecd157`): cầu thang tự thêm lan can (mặc định BẬT); `run_steps` quá 8 phút thì huỷ và hoàn
+  tác cả nhóm; hộp cắt hai góc ngược thì báo lỗi; thẻ thông báo giữ tới khi bấm Đóng; lời màn hình lần chạy đầu đổi
+  "Revit hiện hộp hỏi lại" thành "khung chat hiện thẻ hỏi lại" (tăng `PrivacyVersion`); các con số mục 5 của
+  `docs/ban-giao/lv1-gop.md` dùng số đề xuất (300 phần tử mỗi kế hoạch, thẻ hết giờ 210 giây, chống bấm đúp 0,5 giây,
+  tạo thừa 0, 60 phòng, trần = cao tầng − 500 không dưới 2 600, 4 góc mỗi lần chụp, tường 220 / 110 mm, 2–40 bước,
+  8 phút, 630 giây, hoàn tác 20 giây mỗi bước, tối đa 60 bước). Hai công tắc (Hoàn tác, nạp lệnh khi cần) vẫn mặc định
+  TẮT tới khi chủ dự án thử đạt.
 - **11/12/2026, chủ dự án trả lời các câu hỏi của kế hoạch lệnh vẽ** (hỏi bằng nút bấm, 8 câu; thay cho "dùng Đề
   xuất" ở điểm trên với các câu này):
   - Điện nước, điều hoà: để bản sau.
