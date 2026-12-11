@@ -116,3 +116,12 @@ một đời 2025 đến 2027, với một dự án đang mở.
   Thẻ nút nào cũng vậy; bấm chậm hơn nửa giây thì nhận bình thường. Ghi lại nếu nửa giây quá ngắn / quá dài so với cảm giác.
 - [ ] Việc thử bấm đúp ở A.5 (thẻ kế hoạch liền sau thẻ xoá) làm được khi có lệnh gộp.
 
+### B.4 Bổ sung của bước test LV1-TB (việc chỉ Revit thật kiểm được)
+- [ ] **Mở Revit, mở một dự án, KHÔNG mở khung chat lần nào**, tạo tình huống lỗi của nút **Thư mục xuất** (như B.1) rồi bấm. Khung chat chưa dựng thì thẻ không hiện được và Revit hiện hộp thoại
+  dự phòng; khung chat tự mở và hiện thẻ thì cũng đạt. Ghi lại thấy cái nào (cả hai đều chấp nhận được, chỉ cần biết).
+- [ ] **Bấm xoá một skill `You` rồi để thẻ đó mở**, trong lúc đó nhờ Claude vẽ một thứ cần xác nhận (hoặc bấm một lệnh có sẵn của Revit). Phải thấy: giao diện không đứng hình, thẻ xoá skill vẫn
+  bấm được; thẻ của Claude (nếu có) hiện SAU khi cậu trả lời thẻ xoá skill, không chen ngang. Bấm Huỷ ở thẻ xoá skill: skill còn.
+- [ ] **Đóng khung chat (nút X của bảng) khi thẻ xoá skill / đăng xuất đang mở**, rồi mở lại: không có gì bị xoá, vẫn đăng nhập; không có thẻ cũ còn sót.
+- [ ] **Để thẻ xoá skill đứng yên hơn 3 phút rưỡi** rồi nhìn: thẻ tự biến mất, skill còn; bấm nút của thẻ đã biến mất (nếu còn thấy) không làm gì.
+- [ ] **Bấm Enter / Esc khi thẻ xác nhận đang mở**: không được xoá / đăng xuất. Các nút của thẻ không gắn phím Enter / Esc (đọc XAML), nên phím chỉ có tác dụng khi nút đang được chọn bằng Tab; ghi lại nếu Enter lúc vừa hiện thẻ lại bấm được nút "Đồng ý" (nhất là sau khi cậu vừa gõ Enter gửi tin).
+- [ ] **Nhiều thông báo liền nhau** (vd thêm hai file skill lỗi liên tiếp): hiện lần lượt từng thẻ, không mất thẻ nào, không che thẻ xác nhận đang chờ.
