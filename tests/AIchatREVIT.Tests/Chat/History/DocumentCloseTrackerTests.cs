@@ -91,7 +91,7 @@ namespace AIchatREVIT.Tests.Chat.History
         public void Static_BothHosts_MatchTheCloseEventsTheSameWay()
         {
             // Một cách khớp cặp sự kiện cho cả hai nơi nghe; không tự giữ bảng DocumentId riêng.
-            foreach (string name in new[] { "HistoryHost.cs", "PromptHost.cs" })
+            foreach (string name in new[] { "HistoryHost.cs", "PromptHost.cs", "UndoHost.cs" })
             {
                 string host = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Addin", name));
                 Assert.Contains("private static readonly DocumentCloseTracker Closing = new DocumentCloseTracker();", host);
@@ -99,11 +99,11 @@ namespace AIchatREVIT.Tests.Chat.History
                 Assert.Contains("Closing.Clear();", host);
             }
 
-            // Ngoài hai nơi này, add-in không nghe sự kiện đóng file.
+            // Ngoài ba nơi này (lịch sử, gợi ý, sổ bước hoàn tác của đợt LV1-HT), add-in không nghe sự kiện đóng file.
             foreach (string file in Directory.GetFiles(RepoLayout.PathOf("src", "AIchatREVIT.Addin"), "*.cs", SearchOption.AllDirectories))
             {
                 string name = Path.GetFileName(file);
-                if (name == "HistoryHost.cs" || name == "PromptHost.cs" || file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
+                if (name == "HistoryHost.cs" || name == "PromptHost.cs" || name == "UndoHost.cs" || file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
                 {
                     continue;
                 }

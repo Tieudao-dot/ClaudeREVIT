@@ -27,7 +27,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
         [Fact]
         public void ALateClickOnAnOldCardsButton_NeverAnswersTheNewCard()
         {
-            var card = new ApprovalCardViewModel(new InlineUiDispatcher());
+            var card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero);
             using (var cancelA = new CancellationTokenSource())
             {
                 Task<ApprovalResponse> a = card.Present(Card("A?"), cancelA.Token)!;
@@ -50,7 +50,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
         [Fact]
         public void ALateClickAfterTheCardWasDeclinedByStop_DoesNothing()
         {
-            var card = new ApprovalCardViewModel(new InlineUiDispatcher());
+            var card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero);
             Task<ApprovalResponse> a = card.Present(Card("A?"), CancellationToken.None)!;
             ApprovalChoiceViewModel yes = card.Choices[0];
             card.DeclineAll();
@@ -282,6 +282,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
         {
             Assert.Equal(300, SafetyLimits.MaxPlanElements);
             Assert.Equal(TimeSpan.FromSeconds(210), SafetyLimits.ApprovalAnswerTimeout);
+            Assert.Equal(TimeSpan.FromMilliseconds(500), SafetyLimits.ApprovalIgnoreClicksFor); // đợt LV1-TB, bảng ở lv1-tb.md
             Assert.Equal(0, SafetyLimits.PlanOvershootAllowed);
             Assert.Equal(50, SafetyLimits.ConfirmAboveElementCount);
             Assert.Equal(50, SafetyLimits.ConfirmAboveTurnElementCount);
@@ -314,10 +315,11 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
         {
             string[] allowed =
             {
+                // Đợt LV1-TB: chỉ còn chỗ "khung chat chưa mở được" (khởi động lỗi, chưa đăng ký được khung, chưa mở dự án) và hàm dự phòng
+                // ChatNotice.Show của các nút ribbon; xem LvTbStaticTests.
                 "src/AIchatREVIT.Addin/App.cs",
-                "src/AIchatREVIT.Addin/Commands/AboutCommand.cs",
+                "src/AIchatREVIT.Addin/ChatNotice.cs",
                 "src/AIchatREVIT.Addin/Commands/ChatToggleCommand.cs",
-                "src/AIchatREVIT.Addin/Commands/OpenExportFolderCommand.cs",
             };
             var users = StaticSources.Of(StaticSources.AllProjects)
                 .Where(s => System.Text.RegularExpressions.Regex.IsMatch(s.Code, @"\bTaskDialog\b\s*(\.Show|\()|new\s+TaskDialog|\bMessageBox\s*\.Show|\bTaskDialog\s+\w+\s*=")

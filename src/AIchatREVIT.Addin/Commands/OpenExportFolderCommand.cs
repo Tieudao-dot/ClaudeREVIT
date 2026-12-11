@@ -17,7 +17,7 @@ namespace AIchatREVIT.Addin.Commands
     [Transaction(TransactionMode.ReadOnly)]
     public sealed class OpenExportFolderCommand : IExternalCommand
     {
-        private const string Title = "AIchatREVIT";
+        private const string Heading = "Thư mục xuất";
 
         /// <summary>Chữ khách thấy khi thư mục xuất không dùng được (cùng các trường hợp lệnh xuất từ chối).</summary>
         private const string UnsafeFolder = "Không mở được thư mục xuất: không tìm thấy thư mục Documents, Documents nằm trên ổ mạng, "
@@ -32,7 +32,7 @@ namespace AIchatREVIT.Addin.Commands
                 if (string.IsNullOrWhiteSpace(locations.BaseFolder)
                     || SafePaths.Problem(locations.BaseFolder, locations.Root, out string _, checkRootForLink: false) != null)
                 {
-                    TaskDialog.Show(Title, UnsafeFolder);
+                    ChatNotice.Show(commandData.Application, Heading, UnsafeFolder); // thẻ trong khung chat (đợt LV1-TB)
                     return Result.Succeeded;
                 }
 
@@ -45,7 +45,7 @@ namespace AIchatREVIT.Addin.Commands
             }
             catch (Exception ex)
             {
-                TaskDialog.Show(Title, "Không mở được thư mục xuất: " + ex.GetType().Name + ": " + ex.Message);
+                ChatNotice.Show(commandData.Application, Heading, "Không mở được thư mục xuất: " + ex.GetType().Name + ": " + ex.Message);
             }
 
             return Result.Succeeded;

@@ -376,3 +376,101 @@ template kiến trúc mặc định** (có Level 1, Level 2, loại cửa "M_Sin
 ### L2.10 Báo kết quả
 
 Báo lại cho tớ theo từng mục: đời Revit, làm được / không, ảnh chụp nếu không đúng. Những mục **in đậm** là điểm tớ chưa biết Revit thật làm gì.
+## Thông báo và xác nhận khác nằm trong khung chat (LV1-TB)
+
+Chủ dự án (11/12/2026): "tất cả các thông báo từ add-in phải thực hiện trong khung chat, không hiển thị ra ngoài". **Chưa chạy trên Revit thật**; thử ít nhất Revit 2024 và
+một đời 2025 đến 2027, với một dự án đang mở.
+
+### B.1 Thẻ thông báo (nút ribbon)
+- [ ] Tạm đổi tên thư mục `Documents\AIchatREVIT` thành một **lối tắt** (hoặc cho `Documents` nằm trên ổ mạng) để thư mục xuất bị coi là không an toàn, rồi bấm nút **Thư mục xuất**.
+  **Phải thấy**: MỘT thẻ một nút **Đóng** ngay trong khung chat (tiêu đề "Thư mục xuất"), không có hộp thoại của Revit. Khung chat đang đóng thì tự mở ra.
+- [ ] Thẻ còn mở: gõ chữ rồi Enter. **Phải thấy**: tin không gửi, ô nhập giữ chữ, thẻ nhắc "bấm một nút ở thẻ phía trên trước". Bấm **Đóng**: thẻ biến mất, gửi được.
+- [ ] Bấm **Giới thiệu**: vẫn mở cửa sổ chẩn đoán (có nút Chép); đây là cửa sổ được giữ lại (xem bàn giao).
+- [ ] Đóng hết dự án (không còn tài liệu mở) rồi bấm **Chat**: vẫn là hộp thoại của Revit giải thích cần mở dự án (khung chat chưa mở được nên không có thẻ).
+
+### B.2 Thẻ xác nhận của skill, đăng xuất, lịch sử
+- [ ] Mục **Skill vẽ**: bấm xoá một skill `You`. **Phải thấy** một thẻ hai nút (Xoá / Huỷ, Huỷ là nút mặc định) trong khung chat, không có cửa sổ nào khác. Bấm Huỷ: skill còn; làm lại, bấm Xoá: skill mất.
+- [ ] Khôi phục bản trước, ghi đè khi xuất, **Đăng xuất** trong Cài đặt, xoá lịch sử: đều ra thẻ trong khung chat.
+- [ ] Báo lỗi của Skill vẽ (vd thêm file lỗi, xuất xong): ra thẻ một nút **Đóng**, không có hộp nhỏ nào.
+- [ ] Đang có một thẻ (vd thẻ xoá lệnh của Claude) mà bấm xoá skill: thẻ cũ hiện dòng nhắc, việc xoá skill chưa làm; hộp mở / lưu file và cửa sổ sửa skill cũng không mở lúc đó.
+- [ ] Hộp **mở / lưu file** (thêm skill từ file, xuất skill, đính kèm bảng, xuất gói báo lỗi) vẫn là hộp của Windows (được giữ ngoài khung chat); cửa sổ **soạn skill** vẫn là cửa sổ riêng.
+
+### B.3 Bấm đúp
+- [ ] Mỗi thẻ vừa hiện ra bỏ qua cú bấm trong nửa giây đầu: bấm đúp thật nhanh **Đồng ý** ở thẻ xoá skill hay thẻ của Claude: chỉ thẻ đầu được trả lời, thẻ kế tiếp (nếu có) vẫn đợi.
+  Thẻ nút nào cũng vậy; bấm chậm hơn nửa giây thì nhận bình thường. Ghi lại nếu nửa giây quá ngắn / quá dài so với cảm giác.
+- [ ] Việc thử bấm đúp ở A.5 (thẻ kế hoạch liền sau thẻ xoá) làm được khi có lệnh gộp.
+
+### B.4 Bổ sung của bước test LV1-TB (việc chỉ Revit thật kiểm được)
+- [ ] **Mở Revit, mở một dự án, KHÔNG mở khung chat lần nào**, tạo tình huống lỗi của nút **Thư mục xuất** (như B.1) rồi bấm. Khung chat chưa dựng thì thẻ không hiện được và Revit hiện hộp thoại
+  dự phòng; khung chat tự mở và hiện thẻ thì cũng đạt. Ghi lại thấy cái nào (cả hai đều chấp nhận được, chỉ cần biết).
+- [ ] **Bấm xoá một skill `You` rồi để thẻ đó mở**, trong lúc đó nhờ Claude vẽ một thứ cần xác nhận (hoặc bấm một lệnh có sẵn của Revit). Phải thấy: giao diện không đứng hình, thẻ xoá skill vẫn
+  bấm được; thẻ của Claude (nếu có) hiện SAU khi cậu trả lời thẻ xoá skill, không chen ngang. Bấm Huỷ ở thẻ xoá skill: skill còn.
+- [ ] **Đóng khung chat (nút X của bảng) khi thẻ xoá skill / đăng xuất đang mở**, rồi mở lại: không có gì bị xoá, vẫn đăng nhập; không có thẻ cũ còn sót.
+- [ ] **Để thẻ xoá skill đứng yên hơn 3 phút rưỡi** rồi nhìn: thẻ tự biến mất, skill còn; bấm nút của thẻ đã biến mất (nếu còn thấy) không làm gì.
+- [ ] **Bấm Enter / Esc khi thẻ xác nhận đang mở**: không được xoá / đăng xuất. Các nút của thẻ không gắn phím Enter / Esc (đọc XAML), nên phím chỉ có tác dụng khi nút đang được chọn bằng Tab; ghi lại nếu Enter lúc vừa hiện thẻ lại bấm được nút "Đồng ý" (nhất là sau khi cậu vừa gõ Enter gửi tin).
+- [ ] **Nhiều thông báo liền nhau** (vd thêm hai file skill lỗi liên tiếp): hiện lần lượt từng thẻ, không mất thẻ nào, không che thẻ xác nhận đang chờ.
+
+---
+
+## Nút Hoàn tác trong khung chat (LV1-HT)
+
+**Chưa chạy trên Revit thật** (cloud không có Revit). Tính năng này gửi lệnh Undo / Redo giả cho Revit nên **mặc định TẮT**; cậu thử xong thấy ổn thì bật hẳn. Đời Revit cần thử:
+2024 (net48) và một trong 2025, 2026, 2027.
+
+Chuẩn bị: file mới từ mẫu mặc định, có hai tầng. Một lượt chat Claude có thể ghi nhiều bước Ctrl+Z, nên nhìn nút **Undo** của Revit (mũi tên quay lại trên thanh công cụ nhanh, bấm mũi tên nhỏ bên cạnh để xem danh sách
+các bước, tên bước bắt đầu bằng "AIchatREVIT:").
+
+### HT.0 Công tắc (bật / tắt)
+- [ ] Mở khung chat, bấm **Cài đặt**, kéo xuống mục **Thử nghiệm**: có dòng **Nút Hoàn tác tự động (thử nghiệm)**, đang **Tắt**. Bấm để **Bật** (đổi ngay, không cần đóng Revit); bấm lại để Tắt. Đóng và mở lại Revit: vẫn nhớ lựa chọn.
+- [ ] Công tắc **Tắt** (mặc định): nhờ Claude "vẽ 4 tường quanh một phòng 5x4 m". Xong lượt, ngay trên ô nhập hiện nút **Hoàn tác**. Bấm: **chỉ** hiện một dòng hướng dẫn "Hoàn tác tự động đang tắt… bấm Ctrl+Z trong Revit N lần". Không có gì đổi trong Revit; không có thẻ nào hiện. Ghi N, so với số bước "AIchatREVIT: …" trong danh sách Undo của Revit (phải bằng nhau).
+
+### HT.1 Hoàn tác một lượt (bật công tắc)
+- [ ] Bật công tắc. Gõ "vẽ 4 tường quanh một phòng 5x4 m". Nhìn Undo của Revit: ghi lại **mấy mục "AIchatREVIT: …"** (để so với sổ). Xong lượt, nút **Hoàn tác** hiện ngay trên ô nhập, **bấm được**.
+- [ ] Bấm **Hoàn tác**. Phải thấy: thanh "Đang hoàn tác 1/N…", bốn tường **biến mất**, rồi **một thẻ ngay trong khung chat** ("Đã đưa mô hình về trước việc vừa rồi (N bước). Giữ trạng thái này?") có hai nút **Đồng ý** và **Hủy hoàn tác**. Danh sách Undo của Revit không còn mục "AIchatREVIT" của việc đó.
+- [ ] Bấm **Hủy hoàn tác**. Phải thấy: bốn tường **quay lại đúng chỗ**; bấm vào một tường, xem **Element ID** (Properties > Edit Type > hoặc dùng Manage > Inquire > Select by ID): **cùng số** với trước khi hoàn tác (ghi lại số trước và sau). Nút **Hoàn tác bật lại**.
+- [ ] Bấm **Hoàn tác** lần nữa, rồi **Đồng ý**. Phải thấy: tường vẫn mất; nút **Hoàn tác tắt** (chữ đổi thành "Đã hoàn tác"); có một tin "Đã hoàn tác việc vừa rồi…" trong khung chat.
+- [ ] Gõ tin tiếp theo ("vẽ lại tường cao 3 m"). Claude trả lời bình thường và **không** dùng mã tường cũ (hỏi lại Claude "tường nào vừa bị hoàn tác" cũng được: nó phải biết mô hình đã hoàn tác và đọc lại mô hình). Tin của cậu hiện đúng câu cậu gõ (không có chữ lạ).
+
+### HT.2 Việc nhiều bước và lệnh gộp
+- [ ] Gõ việc khiến Claude gọi vài lệnh (tường, sàn, cửa). Ghi số mục "AIchatREVIT" trong Undo của Revit là N. Bấm **Hoàn tác**: mọi thứ biến mất, thanh tiến độ chạy đúng N bước (hoặc ít hơn nếu Claude dùng lệnh gộp `run_steps`: khi đó **một** bước).
+- [ ] Việc có **cầu thang** (`create_stairs`) và việc gộp (`run_steps`): bấm Hoàn tác, mọi thứ biến mất. Ghi số mục Undo của Revit cho mỗi việc (câu hỏi kỹ thuật: gộp thành mấy bước thật?). Hủy hoàn tác: cầu thang trở lại đủ.
+
+### HT.3 Khách đã tự sửa Revit sau việc của Claude
+- [ ] Sau một việc của Claude, **tự kéo một đầu tường** trong Revit. Phải thấy: nút **Hoàn tác tắt**, kèm dòng lý do "Sau việc này bạn đã tự sửa mô hình (1 bước)…" và **ô tích "Lùi cả phần tôi tự sửa sau đó"**. Ctrl+Z của Revit vẫn hoàn tác đúng việc của cậu.
+- [ ] **Không tích** ô: bấm nút Hoàn tác (đang tắt) không làm gì; việc của cậu và của Claude còn nguyên.
+- [ ] **Tích** ô: nút bật. Bấm **Hoàn tác**: lùi cả việc cậu sửa lẫn việc của Claude (số bước = Claude + 1). Thẻ hiện, **Hủy hoàn tác** trả lại cả hai (đúng như trước khi bấm).
+- [ ] Ghi chú: **chưa làm** cách "xoá bù" riêng việc Claude khi cậu đã sửa (xem "Quyết định tự chọn" trong bàn giao). Muốn có thì báo.
+
+### HT.4 Cậu sửa trong lúc thẻ đang mở
+- [ ] Hoàn tác (thẻ hiện), rồi **tự vẽ một đoạn tường** trong Revit (không bấm gì ở thẻ). Phải thấy: thẻ đổi thành "Bạn vừa sửa mô hình nên không trả lại kết quả cũ được" chỉ còn nút **Đồng ý**. (Revit bỏ kết quả cũ khi có thay đổi mới.)
+- [ ] Hoàn tác (thẻ hiện), gõ một tin trong khung chat và bấm Gửi: tin **không** được gửi, ô nhập giữ nguyên, thẻ hiện dòng "Tin của bạn chưa được gửi…". Bấm một nút ở thẻ rồi gửi lại được.
+- [ ] Hoàn tác (thẻ hiện), bấm **Cuộc trò chuyện mới**: thẻ biến mất và việc được **trả lại** (như bấm Hủy hoàn tác). Ghi lại nếu thấy khác.
+
+### HT.5 Khi nút phải tắt hoặc ẩn
+- [ ] Lượt đang chạy: nút **ẩn**. Lượt hỏi đáp (không ghi gì) hay Xem trước: nút **ẩn** (không có gì để hoàn tác).
+- [ ] Mở **hai file**. Sau một việc ở file A, chuyển sang file B: nút **tắt** kèm "Bạn đang xem file khác…". Quay về A: bật lại. (Không được hoàn tác nhầm vào file B.)
+- [ ] Bấm **Dừng** giữa một việc dài rồi **Hoàn tác**: phần đã làm xong biến mất, phần đang làm dở không để lại gì.
+- [ ] **Đóng rồi mở lại file**: nút không còn (ngăn xếp hoàn tác của Revit đã mất). **Đồng bộ với file trung tâm** (nếu có file làm việc nhóm): nhìn nút Hoàn tác, ghi tắt hay còn, và Ctrl+Z của Revit còn hay mất mục.
+- [ ] Mở một hộp thoại của Revit (vd Properties của một phần tử đang sửa) rồi bấm Hoàn tác: phải ra "Revit đang bận… thoát chế độ đó rồi bấm lại", mô hình không đổi.
+
+### HT.6 Hàng rào
+- [ ] Rất khó cố tình gây ra, ghi lại nếu gặp: nếu một lúc nào đó nút Hoàn tác lùi nhầm việc **của cậu**, add-in phải tự **làm lại ngay** bước đó và báo "bước kế tiếp không phải việc của add-in…". Kiểm bằng cách: sau một việc của Claude, dùng Ctrl+Z của Revit lùi hết việc đó rồi vẽ tay một đường (sổ lệch), bấm Hoàn tác: phải không mất đường của cậu.
+
+### HT.7 Năm điều chỉ Revit thật mới trả lời được (xin cậu để ý và ghi lại)
+1. `PostCommand(Undo)` gửi từ add-in có **chạy đúng một bước mỗi lần** không (HT.1: số bước thanh tiến độ = số mục "AIchatREVIT" ở Undo)?
+2. Một lệnh gộp (`run_steps`, cầu thang nhiều tầng, khoét sàn) thành **mấy mục** trên ngăn xếp (HT.2)?
+3. Có **sự kiện thừa** khi Revit gộp nhóm (khiến số bước add-in đếm lệch)? Triệu chứng: nút báo "chỉ hoàn tác được k/N bước" dù không ai chen vào.
+4. **Đồng bộ trung tâm / tải lại bản mới nhất** có xoá ngăn xếp Undo của Revit không (HT.5)?
+5. **Redo** có trả lại đúng mã phần tử (HT.1, bước Hủy hoàn tác)? Và ngăn xếp Undo là **chung** hay **riêng** từng file khi mở hai file?
+
+Bổ sung của bước test (xin cậu tự thử thêm, chỉ Revit thật trả lời được):
+- [ ] **Công tắc TẮT thật sự không gửi gì**: tắt công tắc, nhờ Claude vẽ vài bước, bấm Hoàn tác: chỉ hiện dòng "bấm Ctrl+Z N lần" (N đúng số bước), mô hình không đổi, Revit không tự lùi. (Lưu ý: add-in vẫn nghe sự kiện "tài liệu vừa đổi" để đếm N, chỉ đọc tên bước; không gửi lệnh nào.)
+- [ ] **Khách tự Ctrl+Z tay một phần rồi bấm nút**: Claude vẽ 3 bước, cậu bấm Ctrl+Z trong Revit 1 lần, bấm Hoàn tác: chỉ lùi 2 bước còn lại, KHÔNG lùi thêm việc cậu làm trước đó.
+- [ ] **Hủy hoàn tác khi thẻ mở rồi Revit bỏ ngăn Redo**: bấm Hoàn tác, KHÔNG bấm gì ở thẻ, vẽ tay một đường trong Revit: thẻ phải còn mỗi nút "Đồng ý" (không thể trả lại). Thử thêm: đóng thẻ bằng Dừng / Cuộc trò chuyện mới khi chưa vẽ tay: phải coi là Hủy hoàn tác (Redo trả lại đủ) và Revit phải còn trả lại được; nếu Revit đã bỏ ngăn Redo (ví dụ vừa đồng bộ) mà vẫn Redo thì ghi lại.
+- [ ] **Hai file**: mở hai file, Claude vẽ ở file A, chuyển sang file B, bấm Hoàn tác: nút phải tắt (hoặc báo "đã đổi sang file khác"), file A không bị đụng.
+- [ ] **Nút tên Transaction lạ**: một add-in khác (nếu có) ghi vào mô hình sau việc của Claude: nút coi là "phần cậu tự làm", không lùi nếu cậu không tích ô.
+
+Nếu có điều nào không đạt (nhất là 1 hoặc 5): **tắt công tắc** (HT.0) và báo lại, nút sẽ chỉ còn là hướng dẫn Ctrl+Z.
+
+### HT.8 Báo kết quả
+Ghi cho mỗi mục: đời Revit, đạt / không đạt, và các số ghi ở HT.1, HT.2, HT.7.

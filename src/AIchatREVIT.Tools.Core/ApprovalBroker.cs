@@ -9,7 +9,7 @@ namespace AIchatREVIT.Tools.Core
     public sealed class ApprovalRequest
     {
         public ApprovalRequest(string title, string instruction, string content, IReadOnlyList<string> lines, IReadOnlyList<string> choices, int declineIndex,
-            string? checkBoxText = null)
+            string? checkBoxText = null, string? hint = null)
         {
             if (choices == null || choices.Count == 0)
             {
@@ -28,6 +28,7 @@ namespace AIchatREVIT.Tools.Core
             Choices = choices;
             DeclineIndex = declineIndex;
             CheckBoxText = checkBoxText;
+            Hint = hint;
         }
 
         public string Title { get; }
@@ -47,6 +48,9 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Chữ của ô tích kèm theo (vd "Tắt hẳn"), hoặc null.</summary>
         public string? CheckBoxText { get; }
+
+        /// <summary>Dòng nhắc dưới các nút của thẻ (đợt LV1-HT: thẻ hoàn tác nhắc khác thẻ của cổng); null thì dùng dòng nhắc mặc định của khung chat.</summary>
+        public string? Hint { get; }
     }
 
     /// <summary>Câu trả lời của khách trên thẻ. <see cref="Choice"/> = -1 khi không có lựa chọn (hết giờ, huỷ, khung chat đóng).</summary>

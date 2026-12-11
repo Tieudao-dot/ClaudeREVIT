@@ -66,7 +66,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Text="{x:Static chat:ChatTexts.ApprovalHint}"
+            <TextBlock Text="{Binding Hint}"
                        Foreground="{DynamicResource CR.TextSecondary}"
                        TextWrapping="Wrap" />
             <!-- Khách thử gửi tin lúc thẻ còn mở: tin chưa được gửi, nhắc hoàn thành thẻ trước. -->

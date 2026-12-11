@@ -239,7 +239,12 @@ namespace AIchatREVIT.Tests
             }
 
             Assert.Contains("./build.ps1", workflow);
-            Assert.Contains("'rvt/**'", workflow);
+            // Chủ dự án chốt 11/12/2026: CI tự chạy chỉ ở nhánh test và nhánh gộp của đợt; vẫn bấm chạy tay được, vẫn bỏ qua docs.
+            Assert.Contains("'rvt/**-test'", workflow);
+            Assert.Contains("'rvt/lv1-gop*'", workflow);
+            Assert.DoesNotContain("'rvt/**'", workflow);
+            Assert.Contains("workflow_dispatch:", workflow);
+            Assert.Contains("paths-ignore:", workflow);
             Assert.Contains("path: out/", workflow);
             Assert.DoesNotContain("release:", workflow);
             Assert.DoesNotContain("tags:", workflow);

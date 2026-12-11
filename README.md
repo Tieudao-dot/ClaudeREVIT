@@ -236,6 +236,13 @@ một bước Ctrl+Z), `place_openings_by_room` (cửa "giữa A và B", tườn
 `create_ceiling` (trần cho từng phòng, mặc định cao tầng − 500 mm, không dưới 2 600). Nâng cấp lệnh cũ: `place_door_window` (tính từ cuối tường, theo điểm, lật tay nắm / mặt trước, mở về phía phòng),
 `list_rooms` (biên, phòng kề), `create_rooms` (tự đặt phòng cho mọi vùng kín). Số Z (`base_z_mm`, `top_z_mm`…) nay tính từ cao độ hình học thật của tầng khi gốc cao độ dự án lệch; khoét sàn của cầu thang
 tính là sửa sàn có sẵn (hỏi lại khi quá ngưỡng). Danh sách lệnh 104 282 ký tự khi nạp hết (trần 110 000). Chưa chạy trên Revit thật.
+**Đợt nâng cấp lệnh vẽ, thông báo và xác nhận khác vào khung chat (nhánh `rvt/lv1-tb-thong-bao`, bàn giao [`docs/ban-giao/lv1-tb.md`](docs/ban-giao/lv1-tb.md), checklist [`docs/checklist-lv1.md`](docs/checklist-lv1.md) mục "Thông báo và xác nhận khác nằm trong khung chat"):**
+thông báo của các nút ribbon (Thư mục xuất…) và các hỏi xác nhận của skill, đăng xuất, lịch sử hiện thành thẻ ngay trong khung chat, không còn cửa sổ riêng; còn thẻ thì tin mới chưa gửi được.
+Thẻ mới bỏ qua cú bấm trong nửa giây đầu (chống bấm đúp). Còn ngoài khung chat: hộp mở / lưu file của Windows, cửa sổ soạn skill, cửa sổ Giới thiệu, và thông báo lúc khung chat chưa mở được. Chưa chạy trên Revit thật.
+
+**Đợt nâng cấp lệnh vẽ, nút Hoàn tác trong khung chat (nhánh `rvt/lv1-ht-hoan-tac`, bàn giao [`docs/ban-giao/lv1-ht.md`](docs/ban-giao/lv1-ht.md), khảo sát [`docs/cai-thien/hoan-tac-khao-sat.md`](docs/cai-thien/hoan-tac-khao-sat.md), checklist [`docs/checklist-lv1.md`](docs/checklist-lv1.md) mục "Nút Hoàn tác trong khung chat"):**
+sau một việc Claude vừa làm xong, nút **Hoàn tác** ngay trên ô nhập lùi hết các bước của việc đó (bằng Undo của Revit), rồi thẻ trong khung chat hỏi **Đồng ý** (giữ, nút tắt) hay **Hủy hoàn tác** (trả lại đúng như cũ bằng Redo).
+Không bao giờ lùi phần bạn tự sửa trừ khi bạn tích ô "Lùi cả phần tôi tự sửa sau đó". Hoàn tác không phải lệnh của Claude. Công tắc ở Cài đặt, mục Thử nghiệm, **mặc định tắt** (khi tắt nút chỉ hướng dẫn bấm Ctrl+Z mấy lần). Chưa chạy trên Revit thật.
 
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong

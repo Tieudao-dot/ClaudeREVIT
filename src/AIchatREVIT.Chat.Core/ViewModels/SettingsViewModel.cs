@@ -228,6 +228,26 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public string OnDemandToolsStateText => _current.OnDemandTools ? ChatTexts.SettingsHistoryOn : ChatTexts.SettingsHistoryOff;
 
+        /// <summary>
+        /// Công tắc thử nghiệm "nút Hoàn tác tự động" (đợt LV1-HT, mặc định TẮT cho tới khi chủ dự án thử thành công trên Revit thật): bật thì nút
+        /// Hoàn tác tự bấm Undo / Redo của Revit; tắt thì nút chỉ hướng dẫn Ctrl+Z. Có hiệu lực ngay, bật tắt tuỳ ý.
+        /// </summary>
+        public bool AutoUndoEnabled
+        {
+            get => _current.AutoUndo;
+            set
+            {
+                if (value != _current.AutoUndo)
+                {
+                    Commit(_current.WithAutoUndo(value));
+                    OnPropertyChanged(nameof(AutoUndoEnabled));
+                    OnPropertyChanged(nameof(AutoUndoStateText));
+                }
+            }
+        }
+
+        public string AutoUndoStateText => _current.AutoUndo ? ChatTexts.SettingsHistoryOn : ChatTexts.SettingsHistoryOff;
+
         // ---- Tuỳ chọn ----
         public bool HasHistoryToggle => _owner.History != null;
 
@@ -262,6 +282,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _store = store ?? throw new ArgumentNullException(nameof(store));
             _apply = apply ?? throw new ArgumentNullException(nameof(apply));
             _current = store.Load();
+            _owner.SyncUndoFeature(_current.AutoUndo);
             _apply(_current.ToRunPreferences());
             BuildModels();
             BuildEfforts();
@@ -269,6 +290,8 @@ namespace AIchatREVIT.Chat.ViewModels
             OnPropertyChanged(nameof(SelectedEffort));
             OnPropertyChanged(nameof(OnDemandToolsEnabled));
             OnPropertyChanged(nameof(OnDemandToolsStateText));
+            OnPropertyChanged(nameof(AutoUndoEnabled));
+            OnPropertyChanged(nameof(AutoUndoStateText));
         }
 
         /// <summary>Lịch sử trò chuyện vừa được gắn: nghe đổi của công tắc.</summary>
@@ -380,7 +403,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 other.SetSelected(ReferenceEquals(other, choice));
             }
 
-            Commit(new ChatPreferences(choice.Key, _current.Effort, _current.OnDemandTools));
+            Commit(new ChatPreferences(choice.Key, _current.Effort, _current.OnDemandTools, _current.AutoUndo));
         }
 
         private void SelectEffort(SettingsChoiceViewModel choice)
@@ -390,12 +413,13 @@ namespace AIchatREVIT.Chat.ViewModels
                 other.SetSelected(ReferenceEquals(other, choice));
             }
 
-            Commit(new ChatPreferences(_current.Model, ChatPreferencesFile.ParseEffort(choice.Key), _current.OnDemandTools));
+            Commit(new ChatPreferences(_current.Model, ChatPreferencesFile.ParseEffort(choice.Key), _current.OnDemandTools, _current.AutoUndo));
         }
 
         private void Commit(ChatPreferences next)
         {
             _current = next;
+            _owner.SyncUndoFeature(next.AutoUndo);
             _apply?.Invoke(next.ToRunPreferences());
             OnPropertyChanged(nameof(SelectedModel));
             OnPropertyChanged(nameof(SelectedEffort));

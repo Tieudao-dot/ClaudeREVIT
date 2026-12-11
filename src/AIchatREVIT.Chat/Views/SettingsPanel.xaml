@@ -179,6 +179,23 @@
                                        TextWrapping="Wrap" />
                         </StackPanel>
                     </ToggleButton>
+                    <!-- Nút Hoàn tác tự động (đợt LV1-HT, mặc định tắt): bật thì nút Hoàn tác tự bấm Undo / Redo của Revit. -->
+                    <ToggleButton Style="{DynamicResource CR.ChoiceButton}"
+                                  IsChecked="{Binding AutoUndoEnabled, Mode=TwoWay}"
+                                  ToolTip="{x:Static chat:ChatTexts.SettingsAutoUndoToggleToolTip}"
+                                  AutomationProperties.Name="{x:Static chat:ChatTexts.SettingsAutoUndoToggle}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static chat:ChatTexts.SettingsAutoUndoToggle}"
+                                       FontWeight="{DynamicResource CR.StrongFontWeight}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding AutoUndoStateText}"
+                                       Foreground="{DynamicResource CR.TextSecondary}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Static chat:ChatTexts.SettingsAutoUndoHint}"
+                                       Foreground="{DynamicResource CR.TextSecondary}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ToggleButton>
                 </StackPanel>
 
                 <!-- Kiểm tra hệ thống và gói báo lỗi (đợt cải thiện UX, nhóm B) -->

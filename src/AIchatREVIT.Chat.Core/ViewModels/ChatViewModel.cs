@@ -81,7 +81,7 @@ namespace AIchatREVIT.Chat.ViewModels
                     Send();
                 }
             }, () => IsRunning || CanSend);
-            _newConversationCommand = new RelayCommand(NewConversation, () => !_disposed);
+            _newConversationCommand = new RelayCommand(NewConversation, () => !_disposed && !IsUndoWorking);
             _toggleSkillsCommand = new RelayCommand(() => IsSkillsPanelOpen = !IsSkillsPanelOpen);
             _openAdminSkillsCommand = new RelayCommand(OpenAdminSkills);
             _loginCommand = new RelayCommand(Login, () => CanLogin);
@@ -120,13 +120,14 @@ namespace AIchatREVIT.Chat.ViewModels
                     OnPropertyChanged(nameof(CanSend));
                     OnPropertyChanged(nameof(PrimaryActionText));
                     OnPropertyChanged(nameof(PrimaryActionToolTip));
+                    _undo?.SetChatBusy(value); // đợt LV1-HT: nút Hoàn tác ẩn khi đang chạy lượt
                     RefreshCommands();
                     RefreshAccountCommands();
                 }
             }
         }
 
-        public bool CanSend => !_disposed && !IsRunning && !IsInputLocked && !IsApprovalPending && !string.IsNullOrWhiteSpace(InputText);
+        public bool CanSend => !_disposed && !IsRunning && !IsInputLocked && !IsApprovalPending && !IsUndoWorking && !string.IsNullOrWhiteSpace(InputText);
 
         /// <summary>Vùng thẻ quản lý thiết bị (kích hoạt, thời hạn, thông báo); null khi không gắn.</summary>
         public DeviceCardsViewModel? Device => _device;
@@ -442,6 +443,11 @@ namespace AIchatREVIT.Chat.ViewModels
                 return; // đợt LV1: còn thẻ xác nhận đang mở, tin chưa gửi (ô nhập giữ nguyên)
             }
 
+            if (!_disposed && !string.IsNullOrWhiteSpace(InputText) && BlockedByUndo())
+            {
+                return; // đợt LV1-HT: đang hoàn tác, tin chưa gửi (ô nhập giữ nguyên)
+            }
+
             if (!CanSend)
             {
                 return;
@@ -494,7 +500,7 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Nút "Lưu cách vẽ vừa rồi": gửi lời nhờ Claude viết nháp skill. False nếu đang bận.</summary>
         public bool SendSkillDraftRequest(string shownText, string prompt, Action<string> onAnswer)
         {
-            if (_disposed || IsRunning || IsInputLocked || BlockedByApproval())
+            if (_disposed || IsRunning || IsInputLocked || BlockedByApproval() || BlockedByUndo())
             {
                 return false;
             }
@@ -526,10 +532,12 @@ namespace AIchatREVIT.Chat.ViewModels
 
         private void StartTurn(string text, string sent, Action<string>? onAnswer)
         {
-            if (BlockedByApproval())
+            if (BlockedByApproval() || BlockedByUndo())
             {
-                return; // đợt LV1: không có lượt nào bắt đầu khi thẻ xác nhận còn mở, dù đường nào dẫn tới đây
+                return; // đợt LV1: không có lượt nào bắt đầu khi thẻ xác nhận còn mở (hay đang hoàn tác), dù đường nào dẫn tới đây
             }
+
+            sent = UndoMarkTurnStart(sent); // đợt LV1-HT: sổ bước ghi nhận lượt mới; sau khi khách Đồng ý hoàn tác, thêm câu cố định báo Claude
 
             _skillsUsedThisTurn.Clear();
             _greeting?.ChatStarted(CurrentDocumentKey); // thôi chào ở file này
@@ -592,9 +600,9 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public void NewConversation()
         {
-            if (_disposed)
+            if (_disposed || IsUndoWorking)
             {
-                return;
+                return; // đang hoàn tác từng bước: chờ xong (đổi cuộc trò chuyện giữa chừng làm mất thẻ xác nhận)
             }
 
             if (_turn != null)
@@ -620,6 +628,7 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             _disposed = true;
+            _undo?.Dispose(); // đợt LV1-HT: trước thẻ, để thẻ bị đóng không kéo theo Redo khi Revit đang đóng
             _approval?.Dispose(); // đợt LV1: khung chat đóng thì mọi thẻ coi như "Không"
             try
             {

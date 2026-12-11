@@ -86,7 +86,7 @@ namespace AIchatREVIT.Tests.NghiemThu
             Log = new CommandLogFanOut(new CommandLogFile(LogDirectory, SensitiveText.Redact), events, Recorded);
             if (chatCards)
             {
-                Card = new ApprovalCardViewModel(new InlineUiDispatcher());
+                Card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero);
                 Approvals = new ApprovalBroker(approvalTimeout ?? TimeSpan.FromSeconds(30));
                 Approvals.Attach(Card, () => PaneShown);
                 imageConsent = imageConsent ?? Approvals;

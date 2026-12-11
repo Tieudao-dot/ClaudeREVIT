@@ -52,7 +52,10 @@ docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist
 src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin);
                             cổng "Xem trước" (Tools.Core/SafetyPreview.cs, Chat.Core/Safety/PreviewChatBackend.cs, đợt N10);
                             thẻ xác nhận trong khung chat (Tools.Core/ApprovalBroker.cs, CreationPlan.cs; Chat.Core/Safety/ApprovalCardViewModel.cs;
-                            Chat/Views/ApprovalCard.xaml; Addin/ApprovalHost.cs, đợt LV1-AT)
+                            Chat/Views/ApprovalCard.xaml; Addin/ApprovalHost.cs, đợt LV1-AT; thông báo và xác nhận khác của add-in cũng là thẻ:
+                            Chat.Core/Safety/CardPrompts.cs, Addin/ChatNotice.cs, đợt LV1-TB)
+src/AIchatREVIT.Chat.Core/Undo/ nút Hoàn tác trong khung chat (đợt LV1-HT): sổ bước UndoLedger, bộ điều khiển UndoController, giao diện nối Revit IUndoEnvironment;
+                            phần Revit ở Addin/UndoHost.cs (CHỖ DUY NHẤT gọi PostCommand), thanh nút Chat/Views/UndoBar.xaml, chữ ChatTexts.HoanTac.cs
 tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6; gộp G1, G2 của đợt nâng cấp 1; đợt nâng cấp 2:
                             `MGopATests.cs`, `MGopBTests.cs`, `Dot2Tests.cs` (gộp hai đợt), `MtTests.cs` (test cuối đợt 2), `TtbTests.cs` (test toàn bộ cuối chuỗi))
 tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch bản, tình huống lỗi, Skill vẽ qua đường thật
@@ -344,6 +347,17 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   thông báo khi khung chat chưa mở được. Xác nhận vẫn do mã add-in hỏi và chờ người dùng bấm; Claude và skill không tự
   bấm được; khung chat đóng thì không tự đồng ý. Chưa trả lời, đang dùng đề xuất: lượt sau báo Claude là đã hoàn tác;
   chờ 20 giây mỗi bước, tối đa 60 bước.
+- **11/12/2026, cửa sổ soạn skill và cửa sổ Giới thiệu:** sau bước LV1-TB, luồng chính hỏi, chủ dự án chọn: cửa sổ
+  soạn skill "Giữ cửa sổ riêng" (ngoại lệ thứ ba được ở ngoài khung chat, cùng hộp chọn / lưu file của Windows và thông
+  báo khi khung chat chưa mở được); cửa sổ Giới thiệu "Bỏ cửa sổ, nút mở Cài đặt": nút Giới thiệu trên ribbon mở khung
+  chat ở mục Cài đặt > Kiểm tra hệ thống, mục này có đủ số phiên bản add-in và nút Chép; khung chat không mở được thì
+  dùng thông báo dự phòng, không dựng lại cửa sổ. Làm trong bước gộp đợt 1.
+- **11/12/2026, CI ngừng vì thanh toán GitHub:** GitHub Actions không nhận job ("recent account payments have failed or
+  your spending limit needs to be increased"). Luồng chính hỏi, chủ dự án chọn: "Tạm chạy local, chủ dự án xem Billing
+  sau" và "Chỉ chạy CI ở nhánh test và bước gộp". Từ đây: thread test trên máy cloud (build bốn đời, test net10.0, biên
+  dịch ba nền) và báo "ĐẠT phần local, chờ CI"; không bấm re-run lặp, không lách. `ci.yml` chỉ tự chạy khi đẩy nhánh
+  test (`rvt/…-test`) và nhánh gộp; không bỏ test nào. Khi Billing xong, luồng chính cho chạy lại CI trên tip các nhánh
+  test và gộp còn thiếu kết quả.
 - **11/12/2026, chủ dự án trả lời các câu hỏi của kế hoạch lệnh vẽ** (hỏi bằng nút bấm, 8 câu; thay cho "dùng Đề
   xuất" ở điểm trên với các câu này):
   - Điện nước, điều hoà: để bản sau.
@@ -874,7 +888,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `out/installer/AIchatREVIT-Setup-<phiên bản>.exe`; số phiên bản chỉ ghi ở `<Version>` của `Directory.Build.props`. Không
   có ISCC (Linux, Mac) thì bỏ qua bước này; `-RequireInstaller` (CI) thì báo lỗi. Cài theo từng người dùng, không cần
   admin; `/REVIT=2024,2025` chọn đời khi cài im lặng. Chi tiết, cách thử cài: `docs/ban-giao/gd6.md`.
-- CI: `.github/workflows/ci.yml`, tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`). File có
+- CI: `.github/workflows/ci.yml`, (từ 11/12/2026, nhánh LV1-HT) tự chạy chỉ khi đẩy nhánh `rvt/**-test` và `rvt/lv1-gop*`; trước đó tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`). File có
   khai báo chạy tay (`workflow_dispatch`), nhưng theo tài liệu GitHub ("Manually running a workflow", đọc 09/12/2026)
   nút chạy tay chỉ dùng được khi file workflow nằm trên nhánh mặc định; nhánh mặc định hiện là `rvt/quy-tac-lam-viec`,
   chưa có `ci.yml` (kiểm 09/12/2026), nên muốn chạy lại thì bấm **Re-run jobs** trên một lần chạy cũ; không có chế độ
@@ -1167,6 +1181,25 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   khi gốc cao độ lệch gốc nội bộ; `LevelInfo.Elevation` vẫn là số Revit hiển thị (so tầng, khách đọc, `create_level`). `create_stairs` với `cut_floor_above` cộng các sàn của tầng đỉnh vào số khai
   cho cổng và danh sách kiểm workshared (sửa sàn có sẵn). Con số ở `ToolLimits.Lv1L2.cs`. Test: `Tools/Lv1/Lv1L2GeometryTests.cs`, `Lv1L2Tests.cs`, `Lv1L2NghiemThuTests.cs`, `Lv1L2StaticTests.cs`;
   Revit giả `FakeRevit.Lv1L2.cs`; mẫu `WriteToolSamples.Lv1L2.cs`, `SchemaSamples.Lv1L2.cs`. Số ký tự `tools/list` 56 lệnh Revit: nạp hết 104 282 (trần 110 000), bật công tắc: tổng 96 344, nạp sẵn 15 990.
+- Đợt nâng cấp lệnh vẽ, thông báo và xác nhận khác vào khung chat (LV1-TB, 11/12/2026, chi tiết `docs/ban-giao/lv1-tb.md`, checklist `docs/checklist-lv1.md` mục "Thông báo và xác nhận
+  khác nằm trong khung chat"): chủ dự án dặn mọi thông báo của add-in nằm trong khung chat. `CardPrompts` (`Chat.Core/Safety/CardPrompts.cs`, cài `IChatPrompts`, thay `WpfChatPrompts` và
+  `ConfirmWindow`) hiện xác nhận của skill / đăng xuất / lịch sử thành thẻ hai nút (`Confirm`, chờ bằng `IApprovalWaiter`) và mọi báo lỗi của Skill vẽ thành thẻ một nút "Đóng" (`Notify`, không chờ),
+  qua cùng `ApprovalCardViewModel` và hàng đợi của thẻ cổng an toàn. Còn thẻ khác đang mở thì `Confirm` mới là "Không" kèm nhắc, và hộp mở / lưu file và cửa sổ soạn skill không mở. Nút ribbon báo qua
+  `Addin/ChatNotice.cs` (`Show`: thẻ trong khung chat, khung chat chưa mở được thì hộp của Revit). `TaskDialog` chỉ còn ở `App.cs` (lỗi khởi động), `ChatNotice.cs` (dự phòng) và hai chỗ "khung chat chưa
+  mở được" của `ChatToggleCommand`; `.ShowDialog(` chỉ còn hộp mở / lưu file của Windows, `SkillEditorWindow` và `AboutWindow` (lý do ở bàn giao); `LvTbStaticTests` và `LvAtTestTests` giữ danh sách đóng đó.
+  Chống bấm đúp: mọi thẻ mới bỏ qua cú bấm trong `SafetyLimits.ApprovalIgnoreClicksFor` (0,5 giây) đầu (`ApprovalCardViewModel(dispatcher, ignoreClicksFor, clock)`; test truyền `TimeSpan.Zero` hay đồng hồ giả,
+  `ChatPaneHost` dùng mặc định và `LvTbStaticTests` giữ điều đó). Test: `tests/AIchatREVIT.Tests/Tools/Lv1Tb/`; ảnh `19-the-thong-bao`. Thẻ hỏi ảnh nhiều góc nêu số ảnh làm ở bước gộp với nhánh L3.
+- Nút Hoàn tác trong khung chat (đợt LV1-HT, 11/12/2026, chi tiết `docs/ban-giao/lv1-ht.md`, khảo sát `docs/cai-thien/hoan-tac-khao-sat.md`, checklist `docs/checklist-lv1.md` mục "Nút Hoàn tác trong khung chat"): Undo / Redo THẬT của
+  Revit (`PostCommand`) kèm "sổ bước" `UndoLedger` dựng từ `DocumentChanged` (mục nào do lượt chat nào ghi, tên Transaction có tiền tố add-in; Transaction bên trong nhóm không phải một bước). Hoàn tác KHÔNG phải lệnh của
+  Claude: không qua `ToolContext.Write`, không lệnh MCP, không tham số, không `tools/list` mới; chỉ `UndoController.RequestUndo` (nút do khách bấm, ô nhận lệnh `UndoCommand`) chạy, qua `IUndoEnvironment`; chỗ gọi `PostCommand` là MỘT nơi
+  (`Addin/UndoHost.cs`, trong `ExternalEvent` riêng, kiểm tài liệu đang xem + `CanPostCommand`; `SafetyBypassTests.PostCommand_IsCalledByExactlyOnePlace_TheUndoButtonHost` giữ danh sách cho phép). Bấm Hoàn tác một lần lùi hết các bước của lượt chat vừa
+  xong (tối đa `ToolLimits.UndoMaxSteps` = 60, chờ mỗi bước `ToolLimits.UndoStepTimeout` = 20 giây, ở `ToolLimits.Lv1Ht.cs`); hàng rào: mỗi bước phải đúng mục đã định (cùng mục sổ, cùng loại add-in / khách tự làm), sai thì Redo
+  ngay bước vừa lùi nhầm và dừng. Mặc định KHÔNG lùi phần khách tự sửa sau đó: có phần đó thì nút tắt kèm ô tích "Lùi cả phần tôi tự sửa sau đó"; tích thì lùi hết (xoá bù chưa làm). Sau khi lùi, thẻ hai nút nằm trong khung chat (dùng lại
+  `ApprovalCardViewModel`, thêm `ApprovalRequest.Hint`): **Đồng ý** (giữ, nút tắt, lượt kế báo Claude một câu CỐ ĐỊNH `ChatTexts.UndoNoteForClaude`) hoặc **Hủy hoàn tác** (Redo, nút dùng lại được); đóng thẻ không chọn
+  (Dừng, cuộc trò chuyện mới) = Hủy hoàn tác; thẻ không có hạn giờ; khách sửa Revit lúc thẻ mở (Revit bỏ ngăn Redo) thì thẻ đổi thành một nút Đồng ý. Tin khách gõ lúc thẻ mở / đang hoàn tác không gửi Claude (cơ chế thẻ của AT / TB);
+  đang hoàn tác thì Gửi và Cuộc trò chuyện mới chờ. Công tắc ở Cài đặt > Thử nghiệm (`ChatPreferences.AutoUndo`, file ghi `"autoUndo":true` chỉ khi bật), MẶC ĐỊNH TẮT cho tới khi chủ dự án thử trên Revit thật: tắt thì nút chỉ hướng
+  dẫn bấm Ctrl+Z N lần. Nhật ký lệnh ghi `user_undo` / `user_redo` (số bước, không tham số, không tên phần tử). Test: `tests/AIchatREVIT.Tests/Chat/Undo/` (`FakeRevitUndo` là Revit giả có ngăn xếp Undo / Redo giả); ảnh `20-nut-hoan-tac`,
+  `21-the-hoan-tac`. Chưa chạy trên Revit thật (năm điều chưa xác minh ở mục HT.7 của checklist).
 - Đợt cải thiện UX, bước 1a, 1b, test và khép (10/12/2026, chi tiết `docs/ban-giao/ux-may-chu.md`, `ux-agent.md`, `ux-test.md`,
   `ux-bao-cao.md`): máy chủ thêm `lienHe` và `phienBanMoiNhat` vào `may` (`DeviceContact.cs`, mọi con số ở `DeviceLimits`); phần
   Agent: `ClaudeRunPreferences` (`--model`, `--effort`, tên model chỉ chữ cái ASCII, số, `-._[]`), `IAccountSetupService`
