@@ -64,4 +64,6 @@ Còn thẻ chưa trả lời trong khung chat thì: hộp mở / lưu file và c
 
 ## Tiến độ
 - Mã, test, tài liệu xong. Build add-in bốn đời 0 lỗi / 0 cảnh báo; `dotnet test` net10.0 3355 đạt, 0 lỗi (3336 + 19 test mới); build test ba nền 0 lỗi; build UiSnapshot 0 lỗi.
-- CI: xem cuối file khi có kết quả.
+- Commit mã `84543c5`, đã đẩy lên `origin/rvt/lv1-tb-thong-bao`. CI run `48732352725` (job `149804483196`) trên `84543c5`: **thành công ngay lượt đầu**, không dùng lượt sửa theo CI nào.
+  Test: net48 3355 / 3355, net8.0 3355 / 3355, net10.0 3355 / 3355 (0 lỗi); Node `# pass 146`, `# fail 0`; `RESULT: all checks passed.`; thử cài / cài đè / gỡ / PDF / bước ký thành công;
+  ảnh giao diện `exit=0 images=76` (có cảnh `07`, `08` mới và `19-the-thong-bao`).
