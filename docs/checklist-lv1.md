@@ -293,6 +293,14 @@ tầng) và L1.9 (khoét sàn) thử thêm ở **Revit 2024** nếu có, vì Rev
 
 - [ ] Có nhiều sàn ở tầng trên (vd hơn 50 sàn nhỏ, hoặc dự án chia sẻ, sàn do người khác giữ). Gõ `Đặt cầu thang lên tầng 2 và khoét sàn` → với nhiều sàn: hộp xác nhận hỏi (số phần tử gồm cả sàn có thể bị khoét); sàn do người khác giữ: Claude báo lỗi, mô hình không đổi.
 
-### L2.8 Báo kết quả
+### L2.8 Bổ sung của bước test L2 (điểm chỉ Revit thật mới biết)
+
+- [ ] **Cửa rộng hơn đoạn tường:** `place_openings_by_room` chỉ giữ tâm cửa cách hai đầu đoạn tường ít nhất 100 mm, không đọc bề rộng cửa. Đặt cửa đi giữa hai phòng có đoạn tường chung ngắn (vd 600 mm) → xem Revit có cảnh báo / cắt vào tường vuông góc không. **Báo lại.**
+- [ ] **Hai cửa chồng nhau / chồng cửa có sẵn:** gọi hai lần cùng một yêu cầu (cùng phòng, cùng tường, `center`) → lệnh không chặn; xem Revit báo gì (cảnh báo chồng phần tử?). **Báo lại.**
+- [ ] **Phòng hình chữ L, `swing_toward_room` của `place_door_window`:** hướng mở tính theo trung bình các đỉnh biên phòng, với phòng không lồi có thể ra phía sai. Thử cửa trên tường trong của phòng chữ L, mở về phòng chữ L → xem cánh mở đúng phía chưa.
+- [ ] **Dựng lại mặt bằng chồng lên cái có sẵn:** chạy `create_room_layout` hai lần cùng chỗ → tường cũ không bị đổi nhưng có tường trùng; phòng thứ hai báo lỗi và hoàn tác cả lệnh (Revit tạo phòng thừa / "Redundant Room"?). **Báo lại** hành vi thật.
+- [ ] **Hai loại tầng khác "Elevation Base":** `create_ceiling` không nhập `height_mm` nay tính chiều cao tầng theo cao độ hình học (ProjectElevation). Kiểm trần mặc định cao = (cao tầng thật) − 500.
+
+### L2.10 Báo kết quả
 
 Báo lại cho tớ theo từng mục: đời Revit, làm được / không, ảnh chụp nếu không đúng. Những mục **in đậm** là điểm tớ chưa biết Revit thật làm gì.

@@ -103,7 +103,8 @@ namespace AIchatREVIT.Tools.Core
         internal static double Height(ToolContext context, JsonValue args, LevelInfo level)
         {
             LevelInfo? above = context.LevelAbove(level);
-            double storeyMm = above != null ? context.Mm(above.Elevation - level.Elevation) : ToolDefaults.WallHeightMm;
+            // Chiều cao tầng tính theo cao độ hình học (ProjectElevation): hai tầng thuộc loại tầng có gốc đo khác nhau thì hiệu Level.Elevation không phải chiều cao thật.
+            double storeyMm = above != null ? context.Mm(above.ProjectElevation - level.ProjectElevation) : ToolDefaults.WallHeightMm;
             double? asked = Args.OptNum(args, "height_mm");
             if (asked.HasValue)
             {
