@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AIchatREVIT.Json;
 using AIchatREVIT.Tools.Core;
+using AIchatREVIT.Tests.Tools.Nc0;
 using Xunit;
 
 namespace AIchatREVIT.Tests.Tools.Lv1Gop
@@ -80,6 +81,34 @@ namespace AIchatREVIT.Tests.Tools.Lv1Gop
                 Assert.Contains("\"B\" (9000 mm)", shaft);
                 Assert.DoesNotContain("(3000 mm)", shaft);
             }
+        }
+
+        /// <summary>
+        /// Ba trần ký tự của <c>tools/list</c> và trần mô tả (chủ dự án chốt 11/12/2026; không nâng): nâng một hằng số trong
+        /// <see cref="ToolListBudget"/> làm test đo vẫn xanh, nên phải ghim số ở đây. Nâng trần là việc phải hỏi chủ dự án, kèm sửa số này.
+        /// </summary>
+        [Fact]
+        public void TheThreeToolListBudgets_ArePinned_RaisingOneNeedsTheOwnersApproval()
+        {
+            Assert.Equal(110000, ToolListBudget.EagerAllMax);
+            Assert.Equal(24000, ToolListBudget.OnDemandEagerMax);
+            Assert.Equal(180000, ToolListBudget.AllToolsMax);
+            Assert.Equal(4096, ToolListBudget.DescriptionMax);
+        }
+
+        /// <summary>
+        /// Phím Enter trên khung chat khi có thẻ hỏi: nuốt Enter ở mọi nút khác "Không" (Enter không bao giờ là Đồng ý). WPF không chạy được trên
+        /// Linux, nên ghim đúng dạng câu lệnh: điều kiện không được bị vô hiệu hoá hay bỏ bớt một vế.
+        /// </summary>
+        [Fact]
+        public void ThePaneSwallowsEnterOnEveryButtonThatIsNotDecline_AndEscapeDismissesTheCard()
+        {
+            string pane = System.IO.File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "ChatPane.xaml.cs"));
+            Assert.Matches(new System.Text.RegularExpressions.Regex(
+                @"if\s*\(e\.Key == Key\.Enter\s*&&\s*e\.OriginalSource is FrameworkElement source\s*&&\s*source\.DataContext is [\w.]*ApprovalChoiceViewModel choice\s*&&\s*!choice\.IsDecline\)\s*\{\s*e\.Handled = true;"), pane);
+            Assert.Matches(new System.Text.RegularExpressions.Regex(
+                @"if\s*\(e\.Key == Key\.Escape && !SkillSuggestionPopup\.IsOpen\)\s*\{\s*if \(ViewModel\.Approval\?\.Dismiss\(\) == true\)\s*\{\s*e\.Handled = true;"), pane);
+            Assert.Matches(new System.Text.RegularExpressions.Regex(@"if \(!ViewModel\.IsApprovalPending\)\s*\{\s*return;"), pane);
         }
 
         private static string Trim(string text) => text.Length > 200 ? text.Substring(0, 200) : text;
