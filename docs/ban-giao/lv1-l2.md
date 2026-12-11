@@ -55,7 +55,7 @@ Test: `FakeRevit.cs` (`PlaceOpening` giả có hướng cửa), `FakeRevit.Nc1.c
 - Build add-in bốn đời (`-p:RevitVersion=2024` … `2027`): 0 lỗi, 0 cảnh báo. `-p:AllTestFrameworks=true`: 0 lỗi.
 - `dotnet test tests/AIchatREVIT.Tests -c Release` (net10.0, cloud): **3 696 đạt / 0 lỗi** (nền 3 630: thêm 66). Test mới: `Tools/Lv1/Lv1L2GeometryTests.cs` (12), `Lv1L2Tests.cs` (lệnh, nâng cấp, Z, khoét sàn), `Lv1L2NghiemThuTests.cs` (3), `Lv1L2StaticTests.cs` (5).
 - Nghiệm thu qua đường thật (khung chat + Claude giả + MCP HTTP 127.0.0.1 có Bearer + cổng an toàn có thẻ + nhật ký + Revit giả): nhà phố 5 × 20 m, 14 phòng (thẻ kế hoạch "23 tường, 14 sàn, 14 phòng" đúng một lần) → cửa giữa hai phòng / cửa chính / cửa sổ tường tây → trần ba phòng → `list_rooms` có biên và phòng kề; ba lệnh ghi là ba bước Ctrl+Z, hoàn tác hết thì mô hình y như trước; khách từ chối thẻ thì không dựng gì; gốc cao độ lệch 1 500 / 2 000 mm.
-- CI: xem mục "Tiến độ".
+- CI: run `48739268312` trên commit mã `f133e86`: **thành công**, `Total tests: 3696 / Passed: 3696` ở cả ba nền (net48, net8.0, net10.0); Node `# pass 146`, `# fail 0`; `RESULT: all checks passed.` (kiểm gói và thử cài); ảnh giao diện `images=72 blank=0 failed=0`. Run trước `48737571851` (commit `7abb28c`) hỏng một test chạy theo giờ `M2AttackTests.Seconds_CountOnlyTheExport_NotTheTimeTheUserSpendsOnTheQuestion` (chập chờn đã biết, không đụng tới phần L2; không chạy lại vì commit sau đã đẩy và đạt).
 
 ## Con số chờ chủ dự án duyệt
 | Số | Dùng ở | Khách thấy | Đề xuất / lý do |
@@ -91,5 +91,5 @@ Test: `FakeRevit.cs` (`PlaceOpening` giả có hướng cửa), `FakeRevit.Nc1.c
 ## Tiến độ
 - [x] Mã, test net10.0 (3 696 đạt), build bốn đời 0 cảnh báo, biên dịch net48 / net8.0: commit mã `7abb28c` và `f133e86` đã đẩy lên `origin/rvt/lv1-l2-thong-minh`.
 - [x] Tài liệu: bàn giao này, checklist phần "Luồng L2" (`docs/checklist-lv1.md`), `CLAUDE.md`, `README.md`, `docs/tong-quan.md`.
-- [ ] CI: xem ghi chú cuối file (cập nhật sau khi CI xong).
+- [x] CI xanh trên `f133e86` (run `48739268312`); các commit sau chỉ sửa tài liệu nên CI bỏ qua.
 - [ ] Việc chỉ chủ dự án làm được: thử tay phần L2 trên Revit thật, nhất là chiều mở cửa (L2.2), trần (L2.4), phòng tự động (L2.5), gốc cao độ lệch (L2.6).
