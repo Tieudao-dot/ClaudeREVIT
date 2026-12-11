@@ -92,7 +92,9 @@ tầng) và L1.9 (khoét sàn) thử thêm ở **Revit 2024** nếu có, vì Rev
 - [ ] Gõ `Vẽ tường 5 m ở Level 1 cao suốt hai tầng lên Level 3` → *Top Constraint* = Level 3, tường cao qua cả Level 2.
 - [ ] Gõ `Vẽ tường 5 m ở Level 1, nâng chân 300, cao 2500` → *Base Offset* = 300, *Unconnected Height* = 2 500.
 - [ ] Gõ `Vẽ hình chữ nhật 10 x 8 m tường 220 theo mép ngoài` → mở **Properties** một tường: *Location Line* = **Finish Face: Exterior**,
-  và mặt ngoài tường nằm đúng trên đường chữ nhật 10 x 8 (đo bằng **Measure** giữa hai mặt ngoài đối diện: đúng 10 000 và 8 000).
+  và mặt ngoài tường nằm đúng trên đường chữ nhật 10 x 8 (đo bằng **Measure** giữa hai mặt ngoài đối diện: đúng 10 000 và 8 000). Add-in tự
+  vẽ đường bao kín theo **chiều kim đồng hồ** khi chọn mép (Revit tính phía ngoài ở bên trái chiều vẽ). Nếu mặt ngoài của tường bị lệch **vào
+  trong** nhà một bề dày tường (tức Revit coi phía ngoài là phía kia), báo lại ngay: đó là chỗ tớ chưa kiểm được.
 - [ ] Gõ `Vẽ tường cong từ (0,0) tới (4000,0) đi qua (2000,1000)` → tường hình cung, dài khoảng 4 636 mm.
 - [ ] Sai cố ý: `Vẽ tường cao tới Level 1 từ Level 2` → Claude báo lỗi rõ, **không** có tường nào mới, Ctrl+Z không mất gì.
 
