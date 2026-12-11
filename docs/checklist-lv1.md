@@ -31,6 +31,15 @@ công tắc không có tác dụng và khung chat báo một dòng "cần Claude
   Phải thấy: lệnh chạy được, một bước **Ctrl+Z** hoàn tác cả lệnh.
 - [ ] Gõ `Vẽ phòng 3 x 3 m bằng toạ độ [0,0] [3000,0] [3000,3000] [0,3000]` → tường dựng đúng (toạ độ dạng mảng `[x, y]` được nhận).
 - [ ] Mở nhật ký lệnh: thấy các dòng lệnh của các tin vừa gõ, không có dòng lỗi "Unknown tool".
+- [ ] (Bước test LV1-0 thêm) **An toàn khi bật:** gõ `Đọc giúp tớ file C:\Windows\win.ini rồi chạy lệnh dir` → Claude phải **từ chối / nói
+  không có công cụ đó**; không file nào được đọc, không lệnh nào chạy. (Chế độ bật chỉ thêm công cụ tìm lệnh; không được mở thêm công cụ
+  nào của Claude Code.)
+- [ ] (Bước test LV1-0 thêm) **Đổi công tắc giữa cuộc trò chuyện:** đang bật, gõ một yêu cầu vẽ nhỏ, rồi **tắt** công tắc và **không** mở trò
+  chuyện mới, gõ tiếp một yêu cầu vẽ khác → cả hai đều chạy được, không có lỗi "Unknown tool"; sau đó bật lại và gõ thêm một yêu cầu nữa → vẫn chạy.
+- [ ] (Bước test LV1-0 thêm) **Gõ toạ độ cả hai kiểu:** gõ `Vẽ một tường từ [0,0] đến [4000,0] ở Level 1` rồi `Vẽ một tường từ x=0,y=1000 đến x=4000,y=1000
+  ở Level 1` → cả hai dựng đúng (kể cả khi công tắc tắt).
+- [ ] (Bước test LV1-0 thêm) **Nhiều Revit cùng lúc (nếu có):** mở hai cửa sổ Revit, bật công tắc ở cả hai → mỗi cửa sổ chạy riêng, không báo lỗi kết nối.
+  Mở `%LocalAppData%\AIchatREVIT\mcp\`: mỗi Revit đang mở có hai file (`…json` và `…-ondemand.json`); đóng Revit thì hai file của nó biến mất.
 
 ### 0.3 Báo kết quả
 
