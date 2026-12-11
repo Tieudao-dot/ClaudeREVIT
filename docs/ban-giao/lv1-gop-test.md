@@ -149,4 +149,4 @@ Bàn giao gộp (`lv1-gop.md` mục 5 và 6) đã gom đủ các con số và qu
 
 - Xong: kiểm đủ 10 điểm, sửa 2 lỗi nhẹ, thêm 4 test, cấy 21 lỗi, build bốn đời, test 4 009 / 4 009 (net10), node 146 / 146.
 - Mã cuối: `cf60484` (mã và test). Commit cuối chỉ sửa bàn giao và checklist.
-- CI: xem kết quả kiểm một lần ngay dưới (cập nhật sau khi đẩy).
+- CI: đã đẩy `rvt/lv1-gop-test`; kiểm đúng một lần bằng `gh run list --branch rvt/lv1-gop-test`: **không có lần chạy nào** (job không khởi động, khớp việc GitHub Actions ngừng nhận job vì thanh toán). Không re-run, không lách. Kết luận: ĐẠT phần local, chờ CI.
