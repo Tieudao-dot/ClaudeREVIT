@@ -398,6 +398,13 @@ các bước, tên bước bắt đầu bằng "AIchatREVIT:").
 4. **Đồng bộ trung tâm / tải lại bản mới nhất** có xoá ngăn xếp Undo của Revit không (HT.5)?
 5. **Redo** có trả lại đúng mã phần tử (HT.1, bước Hủy hoàn tác)? Và ngăn xếp Undo là **chung** hay **riêng** từng file khi mở hai file?
 
+Bổ sung của bước test (xin cậu tự thử thêm, chỉ Revit thật trả lời được):
+- [ ] **Công tắc TẮT thật sự không gửi gì**: tắt công tắc, nhờ Claude vẽ vài bước, bấm Hoàn tác: chỉ hiện dòng "bấm Ctrl+Z N lần" (N đúng số bước), mô hình không đổi, Revit không tự lùi. (Lưu ý: add-in vẫn nghe sự kiện "tài liệu vừa đổi" để đếm N, chỉ đọc tên bước; không gửi lệnh nào.)
+- [ ] **Khách tự Ctrl+Z tay một phần rồi bấm nút**: Claude vẽ 3 bước, cậu bấm Ctrl+Z trong Revit 1 lần, bấm Hoàn tác: chỉ lùi 2 bước còn lại, KHÔNG lùi thêm việc cậu làm trước đó.
+- [ ] **Hủy hoàn tác khi thẻ mở rồi Revit bỏ ngăn Redo**: bấm Hoàn tác, KHÔNG bấm gì ở thẻ, vẽ tay một đường trong Revit: thẻ phải còn mỗi nút "Đồng ý" (không thể trả lại). Thử thêm: đóng thẻ bằng Dừng / Cuộc trò chuyện mới khi chưa vẽ tay: phải coi là Hủy hoàn tác (Redo trả lại đủ) và Revit phải còn trả lại được; nếu Revit đã bỏ ngăn Redo (ví dụ vừa đồng bộ) mà vẫn Redo thì ghi lại.
+- [ ] **Hai file**: mở hai file, Claude vẽ ở file A, chuyển sang file B, bấm Hoàn tác: nút phải tắt (hoặc báo "đã đổi sang file khác"), file A không bị đụng.
+- [ ] **Nút tên Transaction lạ**: một add-in khác (nếu có) ghi vào mô hình sau việc của Claude: nút coi là "phần cậu tự làm", không lùi nếu cậu không tích ô.
+
 Nếu có điều nào không đạt (nhất là 1 hoặc 5): **tắt công tắc** (HT.0) và báo lại, nút sẽ chỉ còn là hướng dẫn Ctrl+Z.
 
 ### HT.8 Báo kết quả
