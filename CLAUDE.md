@@ -361,6 +361,15 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
     dự án (thử tay trên Revit…) là task riêng;
   - sub-thread cũng hiện tác vụ của mình ở thanh bên phải của thread đó, kể cả tác vụ chạy nền (chờ CI).
 - Push noti khi xong một việc hoặc phải dừng chờ cậu quyết; không push cho từng bước nhỏ.
+- **File báo cáo, tổng quan mở xem được ngay (chủ dự án dặn 11/12/2026):** file báo cáo, tổng quan, kế hoạch gửi cậu
+  phải bấm vào là mở xem trực tiếp (preview) trong app, không bắt cậu tải về rồi mở bằng phần mềm khác:
+  - gửi bằng công cụ gửi file của phiên ở chế độ hiện ngay (`SendUserFile` với `display: "render"`); không dùng chế độ
+    chỉ đính kèm cho loại file này;
+  - bản gốc vẫn là Markdown trong repo. Bản gửi cậu là một file HTML tự chứa dựng từ đúng nội dung đó: một file, chữ dễ
+    đọc trên điện thoại, bảng rộng cuộn ngang được, theo giao diện sáng / tối, không tải gì từ mạng; đặt trong thư mục
+    làm việc hoặc scratchpad của phiên, không commit bản HTML;
+  - thread không có công cụ gửi file thì ghi đường dẫn đầy đủ của file ở chỗ app mở được, để cậu bấm vào xem;
+  - file không phải để đọc (bộ cài, file nén, mã nguồn) vẫn gửi dạng đính kèm.
 - **Kiểm tra trước khi báo hoàn thành:**
   - mỗi giai đoạn có thread triển khai và một sub-thread test dùng agent riêng; cuối một lượt kế hoạch có test tổng
     thể và sửa một lượt (xem mục "Triển khai theo giai đoạn");
