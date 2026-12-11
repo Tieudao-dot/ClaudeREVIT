@@ -58,13 +58,14 @@ namespace AIchatREVIT.Chat
 
         public static string StatusReadyWith(string summary) => string.IsNullOrEmpty(summary) ? StatusReady : StatusReady + " · " + summary;
 
-        // Cửa sổ Giới thiệu.
-        public const string AboutDescription =
-            "AIchatREVIT là khung chat trong Revit (nút Chat trên ribbon). Mỗi tin nhắn, AIchatREVIT chạy Claude Code đã cài trên máy này "
-            + "để trả lời; bạn tự đăng nhập Claude Code bằng tài khoản Claude của mình. Bản này mới trả lời bằng chữ, chưa có lệnh vẽ trong Revit. "
-            + "Ô dưới đây là thông tin để kiểm add-in đã nạp đúng đời Revit.";
+        // Thông tin phiên bản (cửa sổ Giới thiệu cũ đã bỏ; nay nằm trong Cài đặt > Kiểm tra hệ thống, bước gộp LV1).
+        public const string AboutHeader = "Thông tin phiên bản";
+        public const string AboutIntro =
+            "Số phiên bản add-in, đời Revit, thư mục add-in và tình trạng quản lý thiết bị, để kiểm add-in đã nạp đúng đời Revit. "
+            + "Bôi đen được; bấm Chép thông tin rồi gửi cho người hỗ trợ khi cần.";
         public const string AboutCopy = "Chép thông tin";
-        public const string AboutClose = "Đóng";
+        public const string AboutCopied = "Đã chép thông tin.";
+        public const string AboutUnavailable = "Không đọc được thông tin phiên bản.";
 
         public const string PaneLoadFailed = "Khung chat không mở được. Hãy chụp màn hình này gửi người hỗ trợ.";
     }

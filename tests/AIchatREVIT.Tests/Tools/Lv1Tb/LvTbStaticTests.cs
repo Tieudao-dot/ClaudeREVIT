@@ -50,7 +50,6 @@ namespace AIchatREVIT.Tests.Tools.Lv1Tb
         {
             string[] allowed =
             {
-                "src/AIchatREVIT.Addin/Commands/AboutCommand.cs",       // bảng chẩn đoán nhiều dòng, bôi đen được, nút Chép không đóng
                 "src/AIchatREVIT.Chat/WpfSkillDialogs.cs",              // hộp mở / lưu file của Windows và trình soạn skill
                 "src/AIchatREVIT.Chat/WpfSupportBundleDialog.cs",       // hộp lưu file của Windows
                 "src/AIchatREVIT.Chat/WpfTablePicker.cs",               // hộp mở file của Windows

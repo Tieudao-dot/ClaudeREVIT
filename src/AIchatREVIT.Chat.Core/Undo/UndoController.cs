@@ -235,6 +235,18 @@ namespace AIchatREVIT.Chat.Undo
             }
         }
 
+        /// <summary>
+        /// Trả lại câu báo Claude đã lấy ra (<see cref="TakeNoteForClaude"/>) nhưng lượt chưa thật sự được gửi (lớp quản lý thiết bị chặn lượt, Dừng
+        /// trước khi gửi, lỗi): lượt kế tiếp vẫn báo. Gửi trùng một câu cố định là vô hại; để mất câu thì Claude dùng mã phần tử cũ.
+        /// </summary>
+        public void RestoreNoteForClaude()
+        {
+            lock (_sync)
+            {
+                _noteForClaude = true;
+            }
+        }
+
         // ---- Revit báo (luồng của Revit; đúng thứ tự sự kiện) ----
 
         /// <summary>Một Transaction vừa ghi / hoàn tác / làm lại ở tài liệu <paramref name="documentKey"/>.</summary>

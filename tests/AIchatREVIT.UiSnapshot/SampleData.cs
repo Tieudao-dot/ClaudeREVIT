@@ -294,6 +294,10 @@ namespace AIchatREVIT.UiSnapshot
 
         public ISystemCheckSource CheckSource => this;
 
+        public string DescribeInstallation() =>
+            "Phiên bản add-in: 0.0.1\nBản build cho Revit: 2025\nRevit đang chạy: Autodesk Revit 2025 (2025.2, build 25.2.0.51)\n.NET: .NET 8.0.8\n"
+            + "Hệ điều hành: Microsoft Windows 10.0.22631\nThư mục add-in: C:\\Users\\<tên>\\AppData\\Roaming\\Autodesk\\Revit\\Addins\\2025\\AIchatREVIT";
+
         public ISupportBundleLogSource? Logs => null;
 
         public SupportBundlePrivacy Privacy => new SupportBundlePrivacy(null, null, null);

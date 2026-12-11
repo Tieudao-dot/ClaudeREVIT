@@ -208,6 +208,34 @@
                                Foreground="{DynamicResource CR.TextSecondary}"
                                TextWrapping="Wrap"
                                Margin="{DynamicResource CR.BlockMargin}" />
+                    <!-- Thông tin phiên bản (thay cửa sổ Giới thiệu cũ): bôi đen được, có nút Chép. -->
+                    <TextBlock x:Name="AboutHeader"
+                               Text="{x:Static chat:ChatTexts.AboutHeader}"
+                               FontWeight="{DynamicResource CR.StrongFontWeight}"
+                               Margin="{DynamicResource CR.SkillFieldMargin}" />
+                    <TextBlock Text="{x:Static chat:ChatTexts.AboutIntro}"
+                               Foreground="{DynamicResource CR.TextSecondary}"
+                               TextWrapping="Wrap"
+                               Margin="{DynamicResource CR.BlockMargin}" />
+                    <TextBox x:Name="AboutBox"
+                             Text="{Binding AboutText, Mode=OneWay}"
+                             IsReadOnly="True"
+                             TextWrapping="Wrap"
+                             FontFamily="{DynamicResource CR.CodeFont}"
+                             FontSize="{DynamicResource CR.CodeFontSize}"
+                             VerticalScrollBarVisibility="Auto"
+                             MaxHeight="{DynamicResource CR.SkillListMaxHeight}"
+                             AutomationProperties.Name="{x:Static chat:ChatTexts.AboutHeader}" />
+                    <WrapPanel HorizontalAlignment="Right">
+                        <Button Content="{x:Static chat:ChatTexts.AboutCopy}"
+                                AutomationProperties.Name="{x:Static chat:ChatTexts.AboutCopy}"
+                                Margin="{DynamicResource CR.ControlGap}"
+                                Command="{Binding CopyAboutCommand}" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding AboutFeedback}"
+                               Foreground="{DynamicResource CR.TextSecondary}"
+                               TextWrapping="Wrap"
+                               Visibility="{Binding HasAboutFeedback, Converter={StaticResource BoolToVisibility}}" />
                     <WrapPanel HorizontalAlignment="Right">
                         <Button Content="{x:Static chat:ChatTexts.CheckRunButton}"
                                 ToolTip="{x:Static chat:ChatTexts.CheckRunButtonToolTip}"

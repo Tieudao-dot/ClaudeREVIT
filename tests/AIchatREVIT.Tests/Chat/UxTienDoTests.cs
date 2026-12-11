@@ -364,6 +364,10 @@ namespace AIchatREVIT.Tests.Chat
 
             public ISystemCheckSource CheckSource { get; }
 
+            public string About { get; set; } = "Phiên bản add-in: 0.0.1\nBản build cho Revit: 2025";
+
+            public string DescribeInstallation() => About;
+
             public ISupportBundleLogSource? Logs { get; set; } = new FakeLogs(DirtyLog());
 
             public SupportBundlePrivacy Privacy => UxTienDoTests.Privacy;

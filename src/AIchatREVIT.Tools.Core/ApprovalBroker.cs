@@ -9,7 +9,7 @@ namespace AIchatREVIT.Tools.Core
     public sealed class ApprovalRequest
     {
         public ApprovalRequest(string title, string instruction, string content, IReadOnlyList<string> lines, IReadOnlyList<string> choices, int declineIndex,
-            string? checkBoxText = null, string? hint = null)
+            string? checkBoxText = null, string? hint = null, bool isNotice = false)
         {
             if (choices == null || choices.Count == 0)
             {
@@ -29,7 +29,14 @@ namespace AIchatREVIT.Tools.Core
             DeclineIndex = declineIndex;
             CheckBoxText = checkBoxText;
             Hint = hint;
+            IsNotice = isNotice;
         }
+
+        /// <summary>
+        /// Thẻ chỉ báo tin (một nút "Đóng", không chờ ai). Thẻ hỏi (của lệnh Claude, của cổng, hoàn tác…) luôn đứng trước thẻ báo tin trong hàng
+        /// đợi và chen lên thẻ báo tin đang hiện (thẻ báo tin hiện lại sau), vì thẻ báo tin không có hạn giờ còn thẻ hỏi thì có (bước gộp LV1).
+        /// </summary>
+        public bool IsNotice { get; }
 
         public string Title { get; }
 
@@ -185,8 +192,8 @@ namespace AIchatREVIT.Tools.Core
 
             var card = new ApprovalRequest(
                 ImageConsentTexts.Title,
-                ImageConsentTexts.Instruction(request.ViewName),
-                ImageConsentTexts.Content(request.PixelSize),
+                ImageConsentTexts.Instruction(request.ViewName, request.ImageCount),
+                ImageConsentTexts.Content(request.PixelSize, request.ImageCount),
                 new string[0],
                 new[] { ImageConsentTexts.AllowThisTime, ImageConsentTexts.AllowUntilRevitCloses, ImageConsentTexts.Decline },
                 declineIndex: 2,

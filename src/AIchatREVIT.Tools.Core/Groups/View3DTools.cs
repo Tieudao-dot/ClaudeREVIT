@@ -94,7 +94,7 @@ namespace AIchatREVIT.Tools.Core
         public static ViewBox3 LevelsBox(ToolContext context, IReadOnlyList<string> levelNames, double marginMm, string path)
         {
             List<LevelInfo> levels = levelNames.Select((n, i) => context.FindLevel(n, path + "[" + i.ToString(CultureInfo.InvariantCulture) + "]"))
-                .GroupBy(l => l.Id).Select(g => g.First()).OrderBy(l => l.Elevation).ToList();
+                .GroupBy(l => l.Id).Select(g => g.First()).OrderBy(l => l.ProjectElevation).ToList();
             double bottom = levels[0].ProjectElevation;
             double top;
             if (levels.Count > 1)
@@ -140,7 +140,16 @@ namespace AIchatREVIT.Tools.Core
                     throw new ToolException("Invalid arguments: " + path + ": min and max must be given together. Nothing was changed.");
                 }
 
-                result = new ViewBox3(ReadPoint3(context, box["min"]), ReadPoint3(context, box["max"]));
+                Vec3 lower = ReadPoint3(context, box["min"]);
+                Vec3 upper = ReadPoint3(context, box["max"]);
+                if (lower.X > upper.X || lower.Y > upper.Y || lower.Z > upper.Z)
+                {
+                    // Hai góc đảo: từ chối thay vì tự xếp lại (bước gộp LV1: đoán ý Claude có thể ra hộp khác ý khách).
+                    throw new ToolException("Invalid arguments: " + path + ": min must be the lower corner and max the upper corner (min x, y, z must not be greater than max x, y, z). "
+                        + "Swap the corners or fix the values. Nothing was changed.");
+                }
+
+                result = new ViewBox3(lower, upper);
             }
 
             double smallest = context.Units.Mm(ToolLimits.MinSegmentMm);

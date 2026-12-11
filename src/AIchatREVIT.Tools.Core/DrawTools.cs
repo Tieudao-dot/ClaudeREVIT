@@ -444,7 +444,7 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         public static VerticalExtent ResolveExtent(ToolContext context, JsonValue args, LevelInfo level, double baseOffset, string topLevelKey)
         {
-            double baseElevation = level.Elevation + baseOffset;
+            double baseElevation = level.ProjectElevation + baseOffset;
             if (Args.Has(args, "height_mm"))
             {
                 double height = context.Units.Mm(Args.Num(args, "height_mm"));
@@ -456,10 +456,10 @@ namespace AIchatREVIT.Tools.Core
             LevelInfo? top = topName != null ? context.FindLevel(topName, topLevelKey) : context.LevelAbove(level);
             if (top != null)
             {
-                double topZ = top.Elevation + topOffset;
+                double topZ = top.ProjectElevation + topOffset;
                 if (topZ <= baseElevation)
                 {
-                    throw new ToolException(topLevelKey + ": the top (level \"" + top.Name + "\" " + ToolContext.Text(context.Mm(top.Elevation)) + " mm"
+                    throw new ToolException(topLevelKey + ": the top (level \"" + top.Name + "\" " + ToolContext.Text(context.Mm(top.ProjectElevation)) + " mm"
                         + (topOffset != 0 ? " + top_offset_mm " + ToolContext.Text(context.Mm(topOffset)) : string.Empty) + ") is not above the base ("
                         + ToolContext.Text(context.Mm(baseElevation)) + " mm). Choose a higher level, a larger top_offset_mm, or give height_mm. Nothing was changed.");
                 }

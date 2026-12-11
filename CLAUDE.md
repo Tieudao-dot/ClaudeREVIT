@@ -1186,7 +1186,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `ConfirmWindow`) hiện xác nhận của skill / đăng xuất / lịch sử thành thẻ hai nút (`Confirm`, chờ bằng `IApprovalWaiter`) và mọi báo lỗi của Skill vẽ thành thẻ một nút "Đóng" (`Notify`, không chờ),
   qua cùng `ApprovalCardViewModel` và hàng đợi của thẻ cổng an toàn. Còn thẻ khác đang mở thì `Confirm` mới là "Không" kèm nhắc, và hộp mở / lưu file và cửa sổ soạn skill không mở. Nút ribbon báo qua
   `Addin/ChatNotice.cs` (`Show`: thẻ trong khung chat, khung chat chưa mở được thì hộp của Revit). `TaskDialog` chỉ còn ở `App.cs` (lỗi khởi động), `ChatNotice.cs` (dự phòng) và hai chỗ "khung chat chưa
-  mở được" của `ChatToggleCommand`; `.ShowDialog(` chỉ còn hộp mở / lưu file của Windows, `SkillEditorWindow` và `AboutWindow` (lý do ở bàn giao); `LvTbStaticTests` và `LvAtTestTests` giữ danh sách đóng đó.
+  mở được" của `ChatToggleCommand`; `.ShowDialog(` chỉ còn hộp mở / lưu file của Windows và `SkillEditorWindow` (cửa sổ Giới thiệu `AboutWindow` đã bỏ ở bước gộp LV1: nút Giới thiệu mở Cài đặt > Kiểm tra hệ thống, `ChatPaneHost.OpenDiagnostics`, `SettingsViewModel.AboutText`); `LvTbStaticTests` và `LvAtTestTests` giữ danh sách đóng đó.
   Chống bấm đúp: mọi thẻ mới bỏ qua cú bấm trong `SafetyLimits.ApprovalIgnoreClicksFor` (0,5 giây) đầu (`ApprovalCardViewModel(dispatcher, ignoreClicksFor, clock)`; test truyền `TimeSpan.Zero` hay đồng hồ giả,
   `ChatPaneHost` dùng mặc định và `LvTbStaticTests` giữ điều đó). Test: `tests/AIchatREVIT.Tests/Tools/Lv1Tb/`; ảnh `19-the-thong-bao`. Thẻ hỏi ảnh nhiều góc nêu số ảnh làm ở bước gộp với nhánh L3.
 - Nút Hoàn tác trong khung chat (đợt LV1-HT, 11/12/2026, chi tiết `docs/ban-giao/lv1-ht.md`, khảo sát `docs/cai-thien/hoan-tac-khao-sat.md`, checklist `docs/checklist-lv1.md` mục "Nút Hoàn tác trong khung chat"): Undo / Redo THẬT của
@@ -1200,6 +1200,15 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   đang hoàn tác thì Gửi và Cuộc trò chuyện mới chờ. Công tắc ở Cài đặt > Thử nghiệm (`ChatPreferences.AutoUndo`, file ghi `"autoUndo":true` chỉ khi bật), MẶC ĐỊNH TẮT cho tới khi chủ dự án thử trên Revit thật: tắt thì nút chỉ hướng
   dẫn bấm Ctrl+Z N lần. Nhật ký lệnh ghi `user_undo` / `user_redo` (số bước, không tham số, không tên phần tử). Test: `tests/AIchatREVIT.Tests/Chat/Undo/` (`FakeRevitUndo` là Revit giả có ngăn xếp Undo / Redo giả); ảnh `20-nut-hoan-tac`,
   `21-the-hoan-tac`. Chưa chạy trên Revit thật (năm điều chưa xác minh ở mục HT.7 của checklist).
+- Bước gộp đợt LV1 (LV1-GOP, 11/12/2026, chi tiết `docs/ban-giao/lv1-gop.md`, checklist gộp `docs/checklist-lv1.md`): gộp mọi nhánh test của đợt 1 (nền, AT, L1, L3, TB, L2, RS, HT), 57 lệnh Revit
+  (14 đọc, 43 ghi / xuất) + 2 lệnh skill. Việc nối: thẻ hỏi ảnh nhiều góc nêu số ảnh (`ImageConsentRequest.ImageCount`), `get_view_image angles` kiểm tài liệu chỉ đọc TRƯỚC khi hỏi, hộp cắt `min > max` bị
+  từ chối (`View3DTools.ReadSectionBox`); thẻ: `ApprovalRequest.IsNotice` (thẻ thông báo luôn đứng sau thẻ hỏi, thẻ hỏi chen lên thẻ thông báo đang hiện, `ApprovalCardViewModel.InsertByPriority` / `AdvanceCore`),
+  `ApprovalCardViewModel.Dismiss` (Esc = nút "Không" / "Đóng", không tính ô tích; `ChatPane.OnPanePreviewKeyDown`, Enter trên nút khác "Không" không làm gì, thẻ không có nút mặc định), `ChatViewModel` không có
+  `IChatPrompts` thì đăng xuất và xoá lịch sử từ chối; bỏ cửa sổ Giới thiệu (`AboutCommand` gọi `ChatPaneHost.OpenDiagnostics`, thông tin phiên bản ở `SettingsViewModel.AboutText`, `ISupportBundleHost.DescribeInstallation`,
+  `DiagnosticsInfo.RememberRevit`); số liệu tầng: mọi so sánh / sắp xếp / hiệu giữa các tầng dùng `LevelInfo.ProjectElevation` (`Level.Elevation` chỉ để hiện và để tạo tầng; `LvGopTests.NoToolCoreCodeComparesLevelElevations_OnlyDisplaysThem`
+  giữ điều đó); `RevitRules.Text` có một câu về `run_steps`; `run_steps` nhận thêm `create_room_layout`, `place_openings_by_room`, `create_ceiling` (loại tạo mới); câu báo Claude "đã hoàn tác" được trả lại
+  (`UndoController.RestoreNoteForClaude`) khi lượt không gửi được. Test: `tests/AIchatREVIT.Tests/Tools/Lv1/LvGopTests.cs`, `Chat/LvGopChatTests.cs`. `tools/list` 59 lệnh: nạp hết 106 878 (trần 110 000), công tắc bật: tổng 98 976,
+  nạp sẵn 18 622 (trần 24 000). Chưa chạy trên Revit thật.
 - Đợt cải thiện UX, bước 1a, 1b, test và khép (10/12/2026, chi tiết `docs/ban-giao/ux-may-chu.md`, `ux-agent.md`, `ux-test.md`,
   `ux-bao-cao.md`): máy chủ thêm `lienHe` và `phienBanMoiNhat` vào `may` (`DeviceContact.cs`, mọi con số ở `DeviceLimits`); phần
   Agent: `ClaudeRunPreferences` (`--model`, `--effort`, tên model chỉ chữ cái ASCII, số, `-._[]`), `IAccountSetupService`

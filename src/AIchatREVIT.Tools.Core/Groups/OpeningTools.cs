@@ -171,7 +171,7 @@ namespace AIchatREVIT.Tools.Core
                 {
                     LevelInfo bottom = context.FindLevel(item.BaseLevel!, item.Path + ".base_level");
                     LevelInfo top = context.FindLevel(item.TopLevel!, item.Path + ".top_level");
-                    if (top.Elevation <= bottom.Elevation + context.Units.Mm(ToolLimits.PointToleranceMm))
+                    if (top.ProjectElevation <= bottom.ProjectElevation + context.Units.Mm(ToolLimits.PointToleranceMm))
                     {
                         throw new ToolException(item.Path + ": top_level \"" + top.Name + "\" (" + ToolContext.Text(context.Mm(top.Elevation)) + " mm) must be above base_level \""
                             + bottom.Name + "\" (" + ToolContext.Text(context.Mm(bottom.Elevation)) + " mm). Call list_levels. Nothing was changed.");

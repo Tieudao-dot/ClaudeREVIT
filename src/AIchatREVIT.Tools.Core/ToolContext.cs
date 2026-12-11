@@ -86,7 +86,7 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         public ExportLocations Exports => _exports ?? (_exports = new ExportLocations(Backend.ExportBaseFolder));
 
-        public IReadOnlyList<LevelInfo> Levels => _levels ?? (_levels = Backend.GetLevels().OrderBy(l => l.Elevation).ToList());
+        public IReadOnlyList<LevelInfo> Levels => _levels ?? (_levels = Backend.GetLevels().OrderBy(l => l.ProjectElevation).ToList());
 
         /// <summary>Lệnh ghi gần nhất của ngữ cảnh này (để nhật ký ghi số phần tử), hoặc null nếu lệnh chưa ghi gì.</summary>
         public WriteIntent? LastIntent { get; private set; }
@@ -225,9 +225,9 @@ namespace AIchatREVIT.Tools.Core
             return level;
         }
 
-        /// <summary>Tầng ngay trên <paramref name="level"/> (cao độ lớn hơn), hoặc null.</summary>
+        /// <summary>Tầng ngay trên <paramref name="level"/> (cao độ hình học <c>ProjectElevation</c> lớn hơn), hoặc null.</summary>
         public LevelInfo? LevelAbove(LevelInfo level) =>
-            Levels.Where(l => l.Elevation > level.Elevation + Units.Mm(ToolLimits.PointToleranceMm)).OrderBy(l => l.Elevation).FirstOrDefault();
+            Levels.Where(l => l.ProjectElevation > level.ProjectElevation + Units.Mm(ToolLimits.PointToleranceMm)).OrderBy(l => l.ProjectElevation).FirstOrDefault();
 
         /// <summary>
         /// Tìm loại theo tên: đúng "Family: Type", hoặc đúng tên loại nếu chỉ một loại mang tên đó (không phân biệt hoa thường).

@@ -238,11 +238,16 @@ một bước Ctrl+Z), `place_openings_by_room` (cửa "giữa A và B", tườn
 tính là sửa sàn có sẵn (hỏi lại khi quá ngưỡng). Danh sách lệnh 104 282 ký tự khi nạp hết (trần 110 000). Chưa chạy trên Revit thật.
 **Đợt nâng cấp lệnh vẽ, thông báo và xác nhận khác vào khung chat (nhánh `rvt/lv1-tb-thong-bao`, bàn giao [`docs/ban-giao/lv1-tb.md`](docs/ban-giao/lv1-tb.md), checklist [`docs/checklist-lv1.md`](docs/checklist-lv1.md) mục "Thông báo và xác nhận khác nằm trong khung chat"):**
 thông báo của các nút ribbon (Thư mục xuất…) và các hỏi xác nhận của skill, đăng xuất, lịch sử hiện thành thẻ ngay trong khung chat, không còn cửa sổ riêng; còn thẻ thì tin mới chưa gửi được.
-Thẻ mới bỏ qua cú bấm trong nửa giây đầu (chống bấm đúp). Còn ngoài khung chat: hộp mở / lưu file của Windows, cửa sổ soạn skill, cửa sổ Giới thiệu, và thông báo lúc khung chat chưa mở được. Chưa chạy trên Revit thật.
+Thẻ mới bỏ qua cú bấm trong nửa giây đầu (chống bấm đúp). Còn ngoài khung chat: hộp mở / lưu file của Windows, cửa sổ soạn skill, và thông báo lúc khung chat chưa mở được (cửa sổ Giới thiệu đã bỏ ở bước gộp: nút Giới thiệu mở Cài đặt > Kiểm tra hệ thống). Chưa chạy trên Revit thật.
 
 **Đợt nâng cấp lệnh vẽ, nút Hoàn tác trong khung chat (nhánh `rvt/lv1-ht-hoan-tac`, bàn giao [`docs/ban-giao/lv1-ht.md`](docs/ban-giao/lv1-ht.md), khảo sát [`docs/cai-thien/hoan-tac-khao-sat.md`](docs/cai-thien/hoan-tac-khao-sat.md), checklist [`docs/checklist-lv1.md`](docs/checklist-lv1.md) mục "Nút Hoàn tác trong khung chat"):**
 sau một việc Claude vừa làm xong, nút **Hoàn tác** ngay trên ô nhập lùi hết các bước của việc đó (bằng Undo của Revit), rồi thẻ trong khung chat hỏi **Đồng ý** (giữ, nút tắt) hay **Hủy hoàn tác** (trả lại đúng như cũ bằng Redo).
 Không bao giờ lùi phần bạn tự sửa trừ khi bạn tích ô "Lùi cả phần tôi tự sửa sau đó". Hoàn tác không phải lệnh của Claude. Công tắc ở Cài đặt, mục Thử nghiệm, **mặc định tắt** (khi tắt nút chỉ hướng dẫn bấm Ctrl+Z mấy lần). Chưa chạy trên Revit thật.
+
+**Đợt nâng cấp lệnh vẽ, bước gộp (nhánh `rvt/lv1-gop`, bàn giao [`docs/ban-giao/lv1-gop.md`](docs/ban-giao/lv1-gop.md), checklist gộp [`docs/checklist-lv1.md`](docs/checklist-lv1.md)):**
+gộp mọi luồng của đợt 1 (cổng an toàn và thông báo trong khung chat, loại và cao độ, lệnh thông minh theo phòng, nhìn 3D, gộp bước, hoàn tác). Nối giữa các luồng: thẻ hỏi ảnh nêu số ảnh; ảnh nhiều góc trên tài liệu chỉ đọc báo lỗi trước khi hỏi;
+Esc là "Không" trên mọi thẻ, Enter không bao giờ là "Đồng ý"; thẻ hỏi của Claude chen lên trước thẻ thông báo; không có nơi hỏi thì không đăng xuất / xoá lịch sử; bỏ cửa sổ Giới thiệu (nút mở Cài đặt > Kiểm tra hệ thống);
+mọi so sánh giữa các tầng dùng cao độ hình học thật; `run_steps` nhận thêm ba lệnh thông minh. 57 lệnh Revit (14 đọc, 43 ghi / xuất) + 2 lệnh skill; danh sách lệnh nạp hết 106 878 ký tự (trần 110 000). Chưa chạy trên Revit thật, chưa thử Claude Code thật.
 
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong

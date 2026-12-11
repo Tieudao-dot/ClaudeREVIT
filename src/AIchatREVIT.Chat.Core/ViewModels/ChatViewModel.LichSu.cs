@@ -83,7 +83,7 @@ namespace AIchatREVIT.Chat.ViewModels
             public void NewConversation() => _owner.NewConversation();
 
             public bool Confirm(string title, string message, string confirmText, string cancelText) =>
-                _owner._prompts == null || _owner._prompts.Confirm(title, message, confirmText, cancelText);
+                _owner._prompts != null && _owner._prompts.Confirm(title, message, confirmText, cancelText); // không hỏi được thì không làm (bước gộp LV1)
 
             public void Post(Action action) => _owner._dispatcher.Post(action);
 

@@ -553,7 +553,7 @@ namespace AIchatREVIT.Tools.Core
         }
 
         /// <summary>Cao độ (đơn vị nội bộ, cùng thước đo với list_levels) của một <see cref="Nc3Height"/>.</summary>
-        private static double Elevation(ToolContext context, Nc3Height height) => context.Levels.First(l => l.Id == height.LevelId).Elevation + height.Offset;
+        private static double Elevation(ToolContext context, Nc3Height height) => context.Levels.First(l => l.Id == height.LevelId).ProjectElevation + height.Offset;
 
         private static int Order(Nc3ViewKind kind)
         {

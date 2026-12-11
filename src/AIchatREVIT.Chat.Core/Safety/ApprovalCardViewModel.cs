@@ -205,7 +205,7 @@ namespace AIchatREVIT.Chat.Safety
                     return null;
                 }
 
-                _queue.Add(pending);
+                InsertByPriority(pending);
             }
 
             if (cancel.CanBeCanceled)
@@ -215,6 +215,51 @@ namespace AIchatREVIT.Chat.Safety
 
             _dispatcher.Post(Advance);
             return pending.Completion.Task;
+        }
+
+        /// <summary>
+        /// Thẻ hỏi đứng trước mọi thẻ báo tin trong hàng đợi (giữ thứ tự đến trước đi trước trong từng loại): thẻ báo tin không có hạn giờ nên
+        /// không được để thẻ hỏi (có hạn giờ) nằm sau nó. Gọi trong <c>_gate</c>.
+        /// </summary>
+        private void InsertByPriority(Pending pending)
+        {
+            if (pending.Request.IsNotice)
+            {
+                _queue.Add(pending);
+                return;
+            }
+
+            int at = _queue.FindIndex(p => p.Request.IsNotice && !p.Done);
+            if (at < 0)
+            {
+                _queue.Add(pending);
+            }
+            else
+            {
+                _queue.Insert(at, pending);
+            }
+        }
+
+        /// <summary>
+        /// Phím Esc trên khung chat: chọn nút "Không" / "Đóng" của thẻ đang hiện (không tính ô tích). Không bao giờ là "Đồng ý". Không có thẻ thì
+        /// không làm gì. Không bị chặn bởi khoảng bỏ qua cú bấm (bấm Esc là từ chối, luôn an toàn).
+        /// </summary>
+        public bool Dismiss()
+        {
+            Pending? active;
+            lock (_gate)
+            {
+                active = _active;
+            }
+
+            if (active == null || active.Done)
+            {
+                return false;
+            }
+
+            Resolve(active, new ApprovalResponse(active.Request.DeclineIndex, false), afterResolve: false);
+            Advance();
+            return true;
         }
 
         /// <summary>Khách bấm nút số <paramref name="index"/> của thẻ đang hiện (luồng giao diện).</summary>
@@ -340,6 +385,14 @@ namespace AIchatREVIT.Chat.Safety
                 }
 
                 _queue.RemoveAll(p => p.Done);
+                if (_active != null && _active.Request.IsNotice && _queue.Count > 0 && !_queue[0].Request.IsNotice)
+                {
+                    // Thẻ hỏi chen lên thẻ báo tin đang hiện: thẻ báo tin về đầu các thẻ báo tin trong hàng, hiện lại sau.
+                    int firstNotice = _queue.FindIndex(p => p.Request.IsNotice);
+                    _queue.Insert(firstNotice < 0 ? _queue.Count : firstNotice, _active);
+                    _active = null;
+                }
+
                 if (_active == null && _queue.Count > 0)
                 {
                     next = _queue[0];

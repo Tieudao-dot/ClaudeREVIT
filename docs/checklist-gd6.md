@@ -1,5 +1,7 @@
 # Checklist thử tay giai đoạn 6 (bộ cài một file)
 
+> Cập nhật 11/12/2026 (bước gộp đợt LV1): cửa sổ **Giới thiệu** đã bỏ. Nút **Giới thiệu** trên ribbon nay mở khung chat ở **Cài đặt > Kiểm tra hệ thống**, khối "Thông tin phiên bản" có đủ các dòng cũ và nút **Chép thông tin**. Chỗ nào bên dưới nói "cửa sổ Giới thiệu" thì đọc là khối đó.
+
 Dành cho chủ dự án, làm trên máy Windows có cài Revit. Không cần biết lập trình. Mục đích: xem file cài
 `AIchatREVIT-Setup-<phiên bản>.exe` **cài được mà không cần quyền admin**, tự tìm đúng các đời Revit trên máy, chép đúng
 bản add-in vào từng đời, và **cài đè, gỡ, cài lại** đều sạch, không đụng Claude Code hay skill của cậu.

@@ -47,10 +47,8 @@ namespace AIchatREVIT.Tools.Core
             + "Structure and families: place_columns, create_beams, place_door_window, place_family_instance, place_hosted_families, "
             + "load_family.\n"
             + "Rooms and layout: create_room_layout (walls, floors, rooms from a room list), place_openings_by_room, create_rooms, create_room_separation_lines, "
-            + "create_ceiling.
-"
-            + "Several steps in one undo step: run_steps (create_* / place_* / edit / delete commands as steps; rolled back as a whole).
-"
+            + "create_ceiling.\n"
+            + "Several steps in one undo step: run_steps (create_* / place_* / edit / delete commands as steps; rolled back as a whole).\n"
             + "Edit: set_parameter, set_parameters_by_filter, renumber_elements, move_elements, copy_elements, rotate_elements, "
             + "mirror_elements, change_types, delete_elements.\n"
             + "Views and documentation: create_views, set_view_3d, create_sheets, create_schedule, create_dimensions, tag_elements.\n"

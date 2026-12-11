@@ -58,7 +58,7 @@ namespace AIchatREVIT.Tools.Core
         {
             LevelInfo baseLevel = context.FindLevel(Args.Str(args, "base_level")!, "base_level");
             LevelInfo topLevel = context.FindLevel(Args.Str(args, "top_level")!, "top_level");
-            if (topLevel.Elevation <= baseLevel.Elevation + context.Units.Mm(ToolLimits.PointToleranceMm))
+            if (topLevel.ProjectElevation <= baseLevel.ProjectElevation + context.Units.Mm(ToolLimits.PointToleranceMm))
             {
                 throw new ToolException("top_level: level \"" + topLevel.Name + "\" (" + ToolContext.Text(context.Mm(topLevel.Elevation)) + " mm) is not above base_level \""
                     + baseLevel.Name + "\" (" + ToolContext.Text(context.Mm(baseLevel.Elevation)) + " mm). Stairs go up: swap the levels or choose a higher top_level. Nothing was changed.");

@@ -64,7 +64,7 @@ namespace AIchatREVIT.Tools.Core
                     {
                         LevelInfo baseLevel = context.FindLevel(Args.Str(args, "base_level")!, "base_level");
                         LevelInfo topLevel = context.FindLevel(Args.Str(args, "top_level")!, "top_level");
-                        if (topLevel.Elevation <= baseLevel.Elevation + context.Units.Mm(ToolLimits.PointToleranceMm))
+                        if (topLevel.ProjectElevation <= baseLevel.ProjectElevation + context.Units.Mm(ToolLimits.PointToleranceMm))
                         {
                             throw new ToolException("top_level: level \"" + topLevel.Name + "\" (" + ToolContext.Text(context.Mm(topLevel.Elevation)) + " mm) is not above base_level \""
                                 + baseLevel.Name + "\" (" + ToolContext.Text(context.Mm(baseLevel.Elevation)) + " mm). Stairs go up: swap the levels or choose a higher top_level. Nothing was changed.");
@@ -187,7 +187,7 @@ namespace AIchatREVIT.Tools.Core
             for (int i = 0; i < names.Count; i++)
             {
                 LevelInfo level = context.FindLevel(names[i].AsString!, Args.Path("through_levels", i));
-                if (level.Elevation <= topLevel.Elevation + context.Units.Mm(ToolLimits.PointToleranceMm))
+                if (level.ProjectElevation <= topLevel.ProjectElevation + context.Units.Mm(ToolLimits.PointToleranceMm))
                 {
                     throw new ToolException(Args.Path("through_levels", i) + ": level \"" + level.Name + "\" (" + ToolContext.Text(context.Mm(level.Elevation))
                         + " mm) must be above top_level \"" + topLevel.Name + "\" (" + ToolContext.Text(context.Mm(topLevel.Elevation)) + " mm). Nothing was changed.");
@@ -201,7 +201,7 @@ namespace AIchatREVIT.Tools.Core
                 levels.Add(level);
             }
 
-            return levels.OrderBy(l => l.Elevation).ToList();
+            return levels.OrderBy(l => l.ProjectElevation).ToList();
         }
 
         /// <summary>Loại lan can dùng khi tự dựng lan can: loại khách chọn, hoặc loại mặc định, hoặc loại đầu tiên; null nếu không cần hay dự án không có.</summary>

@@ -427,8 +427,9 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
-            if (_prompts != null
-                && !_prompts.Confirm(ChatTexts.LogoutConfirmTitle, ChatTexts.LogoutConfirmMessage, ChatTexts.LogoutConfirmButton, ChatTexts.CancelButton))
+            // Không có nơi hỏi (chưa gắn IChatPrompts) thì không đăng xuất: việc không hỏi được là việc không làm (bước gộp LV1).
+            if (_prompts == null
+                || !_prompts.Confirm(ChatTexts.LogoutConfirmTitle, ChatTexts.LogoutConfirmMessage, ChatTexts.LogoutConfirmButton, ChatTexts.CancelButton))
             {
                 return;
             }
@@ -537,7 +538,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 return; // đợt LV1: không có lượt nào bắt đầu khi thẻ xác nhận còn mở (hay đang hoàn tác), dù đường nào dẫn tới đây
             }
 
-            sent = UndoMarkTurnStart(sent); // đợt LV1-HT: sổ bước ghi nhận lượt mới; sau khi khách Đồng ý hoàn tác, thêm câu cố định báo Claude
+            sent = UndoMarkTurnStart(sent, out bool undoNoteTaken); // đợt LV1-HT: sổ bước ghi nhận lượt mới; sau khi khách Đồng ý hoàn tác, thêm câu cố định báo Claude
 
             _skillsUsedThisTurn.Clear();
             _greeting?.ChatStarted(CurrentDocumentKey); // thôi chào ở file này
@@ -546,7 +547,7 @@ namespace AIchatREVIT.Chat.ViewModels
             Messages.Add(answer);
 
             var cancellation = new CancellationTokenSource();
-            var turn = new TurnSink(this, answer) { OnAnswer = onAnswer, Preview = PreviewThisTurn() };
+            var turn = new TurnSink(this, answer) { OnAnswer = onAnswer, Preview = PreviewThisTurn(), UndoNoteTaken = undoNoteTaken };
             ClosePreviewCard(); // đợt N10: thẻ "Sẽ làm" của lượt trước hết nghĩa khi khách gửi câu mới
             _cancellation = cancellation;
             _turn = turn;
@@ -671,6 +672,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
                     if (cancellationToken.IsCancellationRequested)
                     {
+                        RestoreUndoNote(turn); // chưa gọi bên trả lời: chưa gửi gì cho Claude
                         return;
                     }
                 }
@@ -687,6 +689,7 @@ namespace AIchatREVIT.Chat.ViewModels
             catch (Exception ex)
             {
                 error = ex;
+                RestoreUndoNote(turn); // lượt lỗi hay bị chặn (vd lớp quản lý thiết bị): câu báo hoàn tác chưa tới Claude, để lượt sau
             }
 
             _dispatcher.Post(() => FinishTurn(turn, error));
@@ -874,6 +877,9 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             public ChatMessageViewModel Answer { get; }
+
+            /// <summary>Lượt này đã lấy câu báo hoàn tác (đợt LV1-HT) và chưa chắc đã gửi được; bước gộp LV1 trả lại khi lượt không gửi.</summary>
+            public bool UndoNoteTaken { get; set; }
 
             /// <summary>Lượt nhờ viết nháp skill: nhận câu trả lời đầy đủ khi xong (luồng giao diện).</summary>
             public Action<string>? OnAnswer { get; set; }

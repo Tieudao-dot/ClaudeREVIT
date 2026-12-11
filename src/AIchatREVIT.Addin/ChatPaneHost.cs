@@ -84,6 +84,34 @@ namespace AIchatREVIT.Addin
             }
         }
 
+        /// <summary>
+        /// Nút Giới thiệu: hiện khung chat (nếu đang ẩn) rồi mở Cài đặt tới phần Kiểm tra hệ thống. False nếu khung chat chưa dựng / chưa hiện
+        /// được (chưa mở dự án nên Revit không hiện bảng, lỗi dựng khung): nơi gọi đi đường thông báo dự phòng.
+        /// </summary>
+        public static bool OpenDiagnostics(UIApplication uiApplication)
+        {
+            ChatPaneHost? host = AddinServices.ChatPane;
+            if (host == null)
+            {
+                return false;
+            }
+
+            DockablePane pane = uiApplication.GetDockablePane(PaneId);
+            if (!pane.IsShown())
+            {
+                pane.Show();
+            }
+
+            ChatPane? page = host._page;
+            if (!pane.IsShown() || page == null)
+            {
+                return false;
+            }
+
+            page.ViewModel.Settings.Open(SettingsSection.Diagnostics);
+            return true;
+        }
+
         /// <summary>Bấm nút Chat: đang hiện thì ẩn, đang ẩn thì hiện. Trả false nếu bấm hiện mà khung không hiện.</summary>
         public static bool Toggle(UIApplication uiApplication)
         {

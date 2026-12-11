@@ -265,7 +265,7 @@ namespace AIchatREVIT.Tools.Core
 
                 if (i + 1 < sorted.Count)
                 {
-                    item.Add("height_to_next_mm", context.MmJson(sorted[i + 1].Elevation - level.Elevation));
+                    item.Add("height_to_next_mm", context.MmJson(sorted[i + 1].ProjectElevation - level.ProjectElevation));
                 }
 
                 levels.Append(item);

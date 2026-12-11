@@ -184,7 +184,7 @@ namespace AIchatREVIT.Chat.Safety
             }
 
             var request = new ApprovalRequest(string.Empty, title ?? string.Empty, message ?? string.Empty, new string[0],
-                new[] { ChatTexts.NoticeClose }, declineIndex: 0);
+                new[] { ChatTexts.NoticeClose }, declineIndex: 0, isNotice: true);
             try
             {
                 return card.Present(request, CancellationToken.None) != null;

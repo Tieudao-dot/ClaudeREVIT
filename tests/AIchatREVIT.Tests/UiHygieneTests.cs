@@ -261,8 +261,8 @@ namespace AIchatREVIT.Tests
             Assert.Contains("_theme.Dispose()", pane);
             Assert.Contains("ViewModel.Dispose()", pane);
 
-            string about = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "AboutWindow.xaml.cs"));
-            Assert.Contains("_theme.Dispose()", about);
+            // Cửa sổ Giới thiệu đã bỏ (bước gộp LV1): nút ribbon mở Cài đặt > Kiểm tra hệ thống trong khung chat.
+            Assert.False(File.Exists(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "AboutWindow.xaml.cs")));
         }
 
         [Fact]

@@ -1,5 +1,7 @@
 # Checklist thử tay giai đoạn 2 (nối Claude Code, đăng nhập và đăng xuất)
 
+> Cập nhật 11/12/2026 (bước gộp đợt LV1): cửa sổ **Giới thiệu** đã bỏ. Nút **Giới thiệu** trên ribbon nay mở khung chat ở **Cài đặt > Kiểm tra hệ thống**, khối "Thông tin phiên bản" có đủ các dòng cũ và nút **Chép thông tin**. Chỗ nào bên dưới nói "cửa sổ Giới thiệu" thì đọc là khối đó.
+
 Dành cho chủ dự án, làm trên máy Windows có cài Revit. Không cần biết lập trình. Mục đích: xem khung chat AIchatREVIT
 **trả lời thật** bằng Claude Code đã cài trên máy, nhớ cuộc trò chuyện, dừng được ngay, báo lỗi dễ hiểu, và nút
 **Đăng nhập** / **Đăng xuất** chạy đúng. Bản này **chưa vẽ được** trong Revit (giai đoạn 3 mới có lệnh vẽ): hỏi về mô

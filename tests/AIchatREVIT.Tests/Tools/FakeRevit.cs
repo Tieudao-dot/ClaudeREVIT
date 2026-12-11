@@ -600,7 +600,7 @@ namespace AIchatREVIT.Tests.Tools
             WriteOp();
             LevelInfo level = Level(request.LevelId);
             TypeInfo type = Type(request.TypeId, TypeKind.Wall);
-            double height = request.TopLevelId.HasValue ? Level(request.TopLevelId.Value).Elevation + request.TopOffset - (level.Elevation + request.BaseOffset) : request.Height;
+            double height = request.TopLevelId.HasValue ? Level(request.TopLevelId.Value).ProjectElevation + request.TopOffset - (level.ProjectElevation + request.BaseOffset) : request.Height;
             var wall = new FakeElement
             {
                 Id = _nextId++,
@@ -665,7 +665,7 @@ namespace AIchatREVIT.Tests.Tools
         {
             WriteOp();
             TypeInfo type = Type(request.TypeId, TypeKind.Column);
-            double height = Level(request.TopLevelId).Elevation + request.TopOffset - (Level(request.BaseLevelId).Elevation + request.BaseOffset);
+            double height = Level(request.TopLevelId).ProjectElevation + request.TopOffset - (Level(request.BaseLevelId).ProjectElevation + request.BaseOffset);
             var column = new FakeElement { Id = _nextId++, Category = type.Category, Name = type.FullName, LevelId = request.BaseLevelId, TopLevelId = request.TopLevelId, Start = request.Point, Value = height };
             column.Params["Rotation"] = new FakeParam(ParameterKind.Angle, true, request.Rotation);
             column.Extra["lv1l1.baseOffset"] = request.BaseOffset;

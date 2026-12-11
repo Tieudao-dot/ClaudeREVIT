@@ -243,15 +243,14 @@ namespace AIchatREVIT.Tests.Tools.Lv1
         // ---------------------------------------------------------------- hộp cắt và ẩn nhóm
 
         [Fact]
-        public void SectionBox_InvertedCorners_ComeOutAsTheSameBox_ZeroVolumeAndHugeMarginsAreRefused()
+        public void SectionBox_InvertedCorners_AreRefused_ZeroVolumeAndHugeMarginsAreRefused()
         {
-            Set("{\"create\":true,\"name\":\"Nguoc\",\"section_box\":{\"min\":[9000,8000,3500],\"max\":[1000,2000,0]}}");
-            ViewBox3 box = H.Revit.Lv1L3SectionBox(View("Nguoc"))!;
-            Assert.True(box.Min.X < box.Max.X && box.Min.Y < box.Max.Y && box.Min.Z < box.Max.Z);
-            Assert.Equal(1000 * K, box.Min.X, 9);
-            Assert.Equal(3500 * K, box.Max.Z, 9);
-
+            // Bước gộp LV1: hai góc đảo (min > max) bị từ chối, không tự xếp lại.
             string before = H.Revit.Fingerprint();
+            Assert.Contains("lower corner", SetFail("{\"create\":true,\"name\":\"Nguoc\",\"section_box\":{\"min\":[9000,8000,3500],\"max\":[1000,2000,0]}}"));
+            Assert.Contains("lower corner", SetFail("{\"create\":true,\"section_box\":{\"min\":[0,0,0],\"max\":[5000,5000,-1]}}")); // chỉ một trục đảo
+            Assert.Equal(before, H.Revit.Fingerprint());
+
             Assert.Contains("flat", SetFail("{\"create\":true,\"section_box\":{\"min\":[0,0,0],\"max\":[0,0,0]}}"));
             Assert.Contains("flat", SetFail("{\"create\":true,\"section_box\":{\"min\":[0,0,0],\"max\":[5000,0.5,5000]}}"));
             Assert.Contains("Invalid arguments", SetFail("{\"create\":true,\"section_box\":{\"levels\":[\"Level 1\"],\"margin_mm\":-1}}"));

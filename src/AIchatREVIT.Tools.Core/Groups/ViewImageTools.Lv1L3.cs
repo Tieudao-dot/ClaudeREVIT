@@ -56,6 +56,13 @@ namespace AIchatREVIT.Tools.Core
 
         private static JsonValue RunAngles(ToolContext context, AnglesPlan plan, int size)
         {
+            // Tài liệu chỉ đọc (hay đang có Transaction khác): mỗi góc cần Transaction tạm, nên báo lỗi TRƯỚC khi hỏi người dùng.
+            string? documentProblem = context.Backend.DocumentProblem(true);
+            if (documentProblem != null)
+            {
+                throw new ToolException(documentProblem + " Pictures from several angles need a temporary view, so they cannot be taken now. Nothing was sent.");
+            }
+
             string label = "3D: " + string.Join(", ", plan.Angles.Select(View3DAngles.NameOf));
             ViewImagePolicy? policy = ToolCallExtras.Images(context);
             int left = policy == null ? ToolLimits.MaxImagesPerTurn : ToolLimits.MaxImagesPerTurn - policy.ImagesThisTurn;
@@ -77,7 +84,7 @@ namespace AIchatREVIT.Tools.Core
                 Hide = plan.Hide,
             }).ToList();
 
-            ImageDecision decision = policy == null ? ImageDecision.CannotAsk : policy.Decide(new ImageConsentRequest(label, size));
+            ImageDecision decision = policy == null ? ImageDecision.CannotAsk : policy.Decide(new ImageConsentRequest(label, size, plan.Angles.Count));
             if (decision != ImageDecision.Allowed)
             {
                 throw new SafetyRefusalException(Refusal(decision, label),

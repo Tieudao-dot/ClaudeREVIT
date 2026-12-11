@@ -183,6 +183,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
             }
 
             Assert.True(SpinWait.SpinUntil(() => surface.PresentCalls >= 2, TimeSpan.FromSeconds(30))); // máy tải nặng (CI) có thể chậm hơn 5 giây
+            Assert.True(SpinWait.SpinUntil(() => { lock (releases) { return releases.Count >= 2; } }, TimeSpan.FromSeconds(30))); // PresentCalls tăng trước khi OnPresent ghi thẻ vào danh sách
             lock (releases)
             {
                 releases[1].SetResult(new ApprovalResponse(1, false));

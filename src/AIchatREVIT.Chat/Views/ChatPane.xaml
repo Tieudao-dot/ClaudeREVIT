@@ -18,7 +18,8 @@
       Background="{DynamicResource CR.PanelBackground}"
       TextOptions.TextFormattingMode="Display"
       UseLayoutRounding="True"
-      SnapsToDevicePixels="True">
+      SnapsToDevicePixels="True"
+      PreviewKeyDown="OnPanePreviewKeyDown">
     <Page.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </Page.Resources>

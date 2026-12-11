@@ -80,6 +80,7 @@ namespace AIchatREVIT.Tools.Core
 
             // lv1-rs: luồng "Gộp bước" của đợt LV1 (run_steps) thêm dòng đăng ký ngay dưới dòng này.
             RunStepsTools.Group,
+
             // lv1-l2: luồng L2 "Thông minh" của đợt LV1 (create_room_layout, place_openings_by_room, resolve_points, create_ceiling) thêm dòng đăng ký ngay dưới dòng này.
             Lv1L2Tools.Group,
         };

@@ -32,6 +32,18 @@ namespace AIchatREVIT.Addin
 
         public ISystemCheckSource CheckSource => this;
 
+        public string DescribeInstallation()
+        {
+            try
+            {
+                return DiagnosticsInfo.BuildRemembered();
+            }
+            catch (Exception ex)
+            {
+                return "Không đọc được thông tin chẩn đoán: " + ex.GetType().Name + ": " + ex.Message;
+            }
+        }
+
         public ISupportBundleLogSource? Logs => this;
 
         public SupportBundlePrivacy Privacy => SupportBundlePrivacy.ForCurrentUser();

@@ -1,7 +1,24 @@
 # Checklist thử tay đợt nâng cấp lệnh vẽ, đợt 1 (LV1)
 
-Dành cho chủ dự án, làm trên máy Windows có cài Revit và Claude Code đã đăng nhập. Không cần biết lập trình. Các phần khác của đợt
-1 (lệnh mới, 3D, gộp bước) sẽ thêm vào file này khi luồng tương ứng xong.
+Dành cho chủ dự án, làm trên máy Windows có cài Revit và Claude Code đã đăng nhập. Không cần biết lập trình. Đây là bản GỘP đầy đủ của
+đợt 1 (bước gộp LV1, 11/12/2026): mọi phần đều **chưa chạy trên Revit thật, chưa thử Claude Code thật**. Cậu thử theo thứ tự dưới đây;
+mỗi phần ghi đời Revit cần thử. Không có bản cài từ CI (CI chưa chạy được vì thanh toán GitHub): cần bản build thì xem `docs/ban-giao/lv1-gop.md`.
+
+**Thứ tự thử gộp (đề xuất; tổng khoảng 3 đến 4 giờ):**
+
+| Thứ tự | Phần | Vì sao ở vị trí này | Đời Revit cần thử |
+| --- | --- | --- | --- |
+| 1 | **A. Cổng an toàn trong khung chat** | mọi phần sau đều dựa vào thẻ xác nhận; hỏng thì dừng ở đây | 2024 và một đời 2025 đến 2027 |
+| 2 | **B. Thông báo và xác nhận khác nằm trong khung chat** (kèm mục G.3 đến G.5 của bước gộp) | cùng cơ chế thẻ | 2024 và một đời 2025 đến 2027 |
+| 3 | **L1. Z và loại** | các lệnh dựng cơ bản (tường, sàn, cột, dầm, cầu thang) | 2024, 2026 |
+| 4 | **L2. Thông minh** (dựng mặt bằng theo danh sách phòng, cửa, trần) | dùng loại tường của L1 | 2025 hoặc 2026 |
+| 5 | **L3. Nhìn 3D** (kèm mục G.1, G.2) | cần có nhà đã dựng ở bước 3, 4 | 2024 và 2026 |
+| 6 | **RS. Gộp bước (`run_steps`)** (kèm mục G.7) | gộp các lệnh ở bước 3, 4 | 2024 và 2026 (cầu thang trong nhóm: cả hai nền) |
+| 7 | **HT. Nút Hoàn tác** (kèm mục G.6) | hoàn tác việc của các lượt trên; công tắc mặc định tắt | 2024 và 2026 |
+| 8 | **Bước 0. Nạp lệnh theo nhu cầu** | thử sau cùng vì đổi cách Claude đọc lệnh (công tắc mặc định tắt) | một đời .NET Framework (2024) và một đời .NET 8 / 10 |
+| 9 | **G.8. Cao độ lệch gốc** (kèm L2 nếu có dự án như vậy) | chỉ khi có dự án dùng hai loại tầng khác gốc đo | bất kỳ |
+
+Phần nào thấy lỗi thì dừng và báo luồng chính, không cần thử hết rồi mới báo.
 
 ## Bước 0. Nạp lệnh theo nhu cầu (công tắc thử nghiệm)
 
@@ -238,7 +255,7 @@ tầng) và L1.9 (khoét sàn) thử thêm ở **Revit 2024** nếu có, vì Rev
 - [ ] **Tài liệu chỉ đọc (mở ở chế độ Read-only, hoặc file liên kết):** gõ `Chụp 2 góc 3D`. Có thể hộp hỏi hiện ra rồi Claude báo không chụp được (việc chụp cần Revit cho phép tạm sửa tài liệu); ghi lại đúng chữ báo và xem có ảnh nào bị tính vào "5 ảnh mỗi lượt" không (phải không).
 - [ ] **Chế độ Xem trước:** bật "Xem trước" rồi gõ `Tạo view 3D từ trên xuống` → `set_view_3d` bị chặn, hiện trong thẻ "Sẽ làm", không view nào được tạo. Hỏi `Chụp 2 góc 3D` trong lúc đang xem trước: ghi lại xem có chụp được không (lệnh chụp là lệnh đọc, không đi qua cổng ghi; mô hình không đổi).
 - [ ] **Phối cảnh nhìn thẳng xuống:** gõ `Tạo view phối cảnh từ độ cao 30 m ngay trên tâm nhà nhìn thẳng xuống` → ảnh / view không bị lật hay xoay lạ (hướng "lên" của ảnh là hướng Bắc).
-- [ ] **Hộp cắt đảo góc:** gõ `Tạo view 3D có hộp cắt từ điểm (9000, 8000, 3500) đến (1000, 2000, 0)` → vẫn ra hộp cắt đúng (hai góc được tự xếp lại).
+- [ ] **Hộp cắt đảo góc:** gõ `Tạo view 3D có hộp cắt từ điểm (9000, 8000, 3500) đến (1000, 2000, 0)` → Claude báo hộp cắt bị từ chối vì góc dưới (min) lớn hơn góc trên (max) và tự gọi lại với hai góc đúng thứ tự; không view nào bị tạo từ lần sai (bước gộp: trước đây hai góc được tự xếp lại).
 
 ### L3.6 Báo kết quả
 
@@ -385,7 +402,7 @@ một đời 2025 đến 2027, với một dự án đang mở.
 - [ ] Tạm đổi tên thư mục `Documents\AIchatREVIT` thành một **lối tắt** (hoặc cho `Documents` nằm trên ổ mạng) để thư mục xuất bị coi là không an toàn, rồi bấm nút **Thư mục xuất**.
   **Phải thấy**: MỘT thẻ một nút **Đóng** ngay trong khung chat (tiêu đề "Thư mục xuất"), không có hộp thoại của Revit. Khung chat đang đóng thì tự mở ra.
 - [ ] Thẻ còn mở: gõ chữ rồi Enter. **Phải thấy**: tin không gửi, ô nhập giữ chữ, thẻ nhắc "bấm một nút ở thẻ phía trên trước". Bấm **Đóng**: thẻ biến mất, gửi được.
-- [ ] Bấm **Giới thiệu**: vẫn mở cửa sổ chẩn đoán (có nút Chép); đây là cửa sổ được giữ lại (xem bàn giao).
+- [ ] Bấm **Giới thiệu** trên ribbon (cả khi khung chat đang đóng): khung chat mở ra ở **Cài đặt > Kiểm tra hệ thống**, khối "Thông tin phiên bản" có số phiên bản add-in, đời Revit build / đang chạy, .NET, hệ điều hành, thư mục add-in, quản lý thiết bị; bấm **Chép thông tin** rồi dán thử vào Notepad. Không có cửa sổ riêng nào hiện ra (cửa sổ Giới thiệu đã bỏ ở bước gộp).
 - [ ] Đóng hết dự án (không còn tài liệu mở) rồi bấm **Chat**: vẫn là hộp thoại của Revit giải thích cần mở dự án (khung chat chưa mở được nên không có thẻ).
 
 ### B.2 Thẻ xác nhận của skill, đăng xuất, lịch sử
@@ -474,3 +491,39 @@ Nếu có điều nào không đạt (nhất là 1 hoặc 5): **tắt công tắ
 
 ### HT.8 Báo kết quả
 Ghi cho mỗi mục: đời Revit, đạt / không đạt, và các số ghi ở HT.1, HT.2, HT.7.
+
+## Bước gộp (LV1-GOP): các việc nối giữa các luồng
+
+Làm sau khi phần của từng luồng ở trên đã đạt. Đời Revit: ghi trong từng mục.
+
+### G.1 Hỏi xem ảnh nhiều góc nêu số ảnh (đời 2024 và 2026)
+- [ ] Dựng một căn nhà nhỏ (L2 hoặc RS), gõ `Chụp cho tớ 4 góc nhìn 3D của căn nhà`. **Phải thấy**: thẻ hỏi trong khung chat có câu "Claude muốn xem **4 ảnh** chụp view …" và nội dung nêu "4 ảnh (mỗi ảnh cạnh dài … điểm ảnh)"; bấm Không thì không ảnh nào được gửi.
+- [ ] Gõ `Cho tớ xem ảnh mặt bằng tầng 1` (một view): thẻ hỏi vẫn là câu cũ "Claude muốn xem ảnh chụp view …" (không nói "1 ảnh").
+- [ ] Mở một dự án **chỉ đọc** (hoặc đặt file ở nơi Revit mở chỉ đọc), gõ `Chụp 4 góc nhìn 3D`. **Phải thấy**: Claude báo ngay rằng tài liệu chỉ đọc nên không chụp nhiều góc được, **không có thẻ hỏi nào hiện ra trước**; chụp ảnh một view vẫn hỏi và chạy bình thường.
+
+### G.2 Hộp cắt hai góc đảo
+- [ ] Đã ghi ở L3.5b (mục "Hộp cắt đảo góc"): hộp cắt có góc min lớn hơn max thì bị từ chối, không view nào được tạo từ lần sai.
+
+### G.3 Esc và Enter trên thẻ (đời 2024 và một đời 2025 đến 2027)
+- [ ] Làm hiện một thẻ hai nút (vd bảo Claude `Xoá hết cột`). Bấm **Esc** (con trỏ ở đâu trong khung chat cũng được): thẻ đóng như bấm **Không**, không xoá gì.
+- [ ] Làm hiện thẻ lần nữa; con trỏ ở ô nhập, bấm **Enter**: không gì được đồng ý (tin không gửi, thẻ nhắc hoàn thành trước). Dùng Tab dời tiêu điểm tới nút **Đồng ý** rồi bấm **Enter**: không có tác dụng; bấm chuột (hoặc Space) mới đồng ý.
+- [ ] Thẻ thông báo một nút (vd nút **Thư mục xuất** khi thư mục bị coi là không an toàn): **Esc** đóng thẻ. Thẻ **Hoàn tác** (mục HT): **Esc** coi như **Hủy hoàn tác** (trả lại như cũ).
+
+### G.4 Thẻ hỏi của Claude chen lên trước thẻ thông báo
+- [ ] Làm hiện một thẻ thông báo (nút **Thư mục xuất** như B.1), **không bấm Đóng**; rồi gõ yêu cầu để Claude xoá một phần tử. **Phải thấy**: thẻ hỏi xoá hiện **ngay**, thẻ thông báo hiện lại sau khi trả lời thẻ hỏi (không phải chờ 3 phút rồi lệnh bị từ chối).
+
+### G.5 Đăng xuất và xoá lịch sử vẫn hỏi (đời bất kỳ)
+- [ ] Cài đặt › Đăng xuất: vẫn hiện thẻ hỏi; Xoá lịch sử (menu Lịch sử): vẫn hiện thẻ hỏi. (Phần "không có nơi hỏi thì không làm" chỉ là rào kỹ thuật, kiểm bằng test; khách thường không gặp.)
+
+### G.6 Nút Giới thiệu mở Cài đặt (đã có ở B.1; thêm)
+- [ ] Đóng khung chat, bấm **Giới thiệu** trên ribbon: khung chat tự mở và cuộn tới **Kiểm tra hệ thống** với khối **Thông tin phiên bản**; **Chép thông tin** chép được. Chưa mở dự án nào (Revit không hiện bảng): hiện thông tin bằng hộp dự phòng của Revit, không có cửa sổ riêng.
+
+### G.7 Câu báo "đã hoàn tác" không mất khi lượt bị chặn (đời 2024 và 2026, cần bật công tắc Hoàn tác)
+- [ ] Bật công tắc Hoàn tác (Cài đặt › Thử nghiệm). Cho Claude vẽ vài thứ, bấm **Hoàn tác** rồi **Đồng ý**. Làm máy bị khoá (cho Sheet đặt trạng thái khoá, hoặc đặt giờ hết hạn đã qua) rồi gõ tin: bị chặn như thường. Mở khoá, gõ tin kế: Claude vẫn **biết đã hoàn tác** (không dùng lại mã phần tử cũ).
+
+### G.8 Cao độ lệch gốc (chỉ khi có dự án phù hợp; đời bất kỳ)
+- [ ] Dự án có hai loại tầng khác "Elevation Base" (một đo từ Project Base Point, một từ Survey Point). Gõ `Cho biết các tầng` rồi `Vẽ tường ở tầng 1 lên tới tầng 2`: chiều cao tường bằng **khoảng cách thật** giữa hai tầng (xem hộp bao của tường), không bằng hiệu hai số "Elevation"; `list_levels` báo thêm `project_elevation_mm` khi hai số khác nhau; cầu thang nối hai tầng đó và lỗ mở xuyên tầng cho kết quả đúng thứ tự tầng.
+
+### G.9 `run_steps` và lệnh thông minh
+- [ ] Gõ `Dựng nhà 2 phòng 4 x 5 m và 3 x 5 m, có cửa giữa hai phòng, rồi đặt trần cho cả hai phòng`. **Phải thấy**: Claude gom việc (thường là một lệnh `create_room_layout`, hoặc một lệnh `run_steps` gồm dựng phòng, cửa, trần); toàn bộ một bước **Ctrl+Z**.
+- [ ] Gõ `Dựng nhà như trên nhưng làm bằng nhiều bước nhỏ` (cố ý): nếu Claude dùng `run_steps` thì lệnh vẫn chạy được với bước `create_room_layout`, `place_openings_by_room`, `create_ceiling`; một thẻ kế hoạch cho cả nhóm.

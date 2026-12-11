@@ -43,6 +43,7 @@ namespace AIchatREVIT.Addin
             try
             {
                 // Quản lý thiết bị: chỉ đọc registry và đường dẫn ở đây; hỏi máy chủ chạy ở luồng nền sau trễ ngẫu nhiên.
+                DiagnosticsInfo.RememberRevit(application.ControlledApplication);
                 DeviceHost.Start(application.ControlledApplication.VersionNumber);
             }
             catch (Exception ex)

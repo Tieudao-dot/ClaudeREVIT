@@ -92,8 +92,9 @@ namespace AIchatREVIT.Chat.ViewModels
         /// Đầu <see cref="StartTurn"/>: báo bộ điều khiển một lượt mới, và nếu khách vừa bấm Đồng ý ở thẻ hoàn tác thì thêm câu cố định báo cho Claude
         /// biết (mã phần tử cũ không còn đúng). Trả lời gửi Claude (đã có hoặc chưa có câu báo).
         /// </summary>
-        private string UndoMarkTurnStart(string sent)
+        private string UndoMarkTurnStart(string sent, out bool noteTaken)
         {
+            noteTaken = false;
             UndoController? undo = _undo;
             if (undo == null)
             {
@@ -102,7 +103,18 @@ namespace AIchatREVIT.Chat.ViewModels
 
             string? note = undo.TakeNoteForClaude();
             undo.MarkTurnStart();
+            noteTaken = note != null;
             return note == null ? sent : note + "\n\n" + sent;
+        }
+
+        /// <summary>Lượt đã lấy câu báo hoàn tác nhưng không được gửi (bị chặn, Dừng sớm, lỗi): trả câu đó lại cho lượt kế tiếp (bước gộp LV1).</summary>
+        private void RestoreUndoNote(TurnSink turn)
+        {
+            if (turn.UndoNoteTaken)
+            {
+                turn.UndoNoteTaken = false;
+                _undo?.RestoreNoteForClaude();
+            }
         }
 
         /// <summary>Khung chat đang hoàn tác: chưa nhận tin mới (nội dung ô nhập giữ nguyên). True nếu tin bị chặn.</summary>

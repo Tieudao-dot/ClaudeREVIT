@@ -60,6 +60,37 @@ namespace AIchatREVIT.Chat.Views
             ViewModel.EnsureAccountChecked();
         }
 
+        /// <summary>
+        /// Bàn phím và thẻ xác nhận (bước gộp LV1): Esc = "Không" / "Đóng" của thẻ đang mở (ở đâu trong khung chat cũng được, trừ lúc Esc đang
+        /// đóng gợi ý skill); Enter KHÔNG BAO GIỜ là "Đồng ý": thẻ không có nút mặc định, và Enter trên một nút khác "Không" không làm gì
+        /// (muốn đồng ý thì bấm chuột hoặc Space vào đúng nút).
+        /// </summary>
+        private void OnPanePreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (!ViewModel.IsApprovalPending)
+            {
+                return;
+            }
+
+            if (e.Key == Key.Escape && !SkillSuggestionPopup.IsOpen)
+            {
+                if (ViewModel.Approval?.Dismiss() == true)
+                {
+                    e.Handled = true;
+                }
+
+                return;
+            }
+
+            if (e.Key == Key.Enter
+                && e.OriginalSource is FrameworkElement source
+                && source.DataContext is AIchatREVIT.Chat.Safety.ApprovalChoiceViewModel choice
+                && !choice.IsDecline)
+            {
+                e.Handled = true;
+            }
+        }
+
         private void OnInputPreviewKeyDown(object sender, KeyEventArgs e)
         {
             // Tab khi đang có gợi ý skill: chèn gợi ý đầu tiên.

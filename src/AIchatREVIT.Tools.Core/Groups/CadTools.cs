@@ -292,7 +292,7 @@ namespace AIchatREVIT.Tools.Core
             }
 
             return item
-                .Add("elevation_mm", JsonValue.From(Round(context.Mm(import.Elevation - (reference?.Elevation ?? 0)))))
+                .Add("elevation_mm", JsonValue.From(Round(context.Mm(import.Elevation - (reference?.ProjectElevation ?? 0)))))
                 .Add("elevation_from", reference != null ? "level " + reference.Name : "internal origin");
         }
 

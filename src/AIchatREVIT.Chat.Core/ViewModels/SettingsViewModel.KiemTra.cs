@@ -13,6 +13,12 @@ namespace AIchatREVIT.Chat.ViewModels
     {
         ISystemCheckSource CheckSource { get; }
 
+        /// <summary>
+        /// Thông tin phiên bản và máy (số phiên bản add-in, đời Revit build / đang chạy, .NET, hệ điều hành, thư mục add-in, quản lý thiết bị, cảnh
+        /// báo lệch đời): nội dung của cửa sổ "Giới thiệu" cũ, nay nằm trong bảng Kiểm tra hệ thống. Chỉ ĐỌC; không ném lỗi.
+        /// </summary>
+        string DescribeInstallation();
+
         /// <summary>Nơi đọc nhật ký lệnh; null nếu không có.</summary>
         ISupportBundleLogSource? Logs { get; }
 
@@ -42,6 +48,72 @@ namespace AIchatREVIT.Chat.ViewModels
         private bool _bundleFeedbackIsError;
         private RelayCommand _runCheckCommand = null!;
         private RelayCommand _exportBundleCommand = null!;
+
+        private string _aboutText = string.Empty;
+        private string? _aboutFeedback;
+        private RelayCommand _copyAboutCommand = null!;
+
+        /// <summary>Thông tin phiên bản và máy (bôi đen được), thay cửa sổ Giới thiệu cũ.</summary>
+        public string AboutText
+        {
+            get => _aboutText;
+            private set => SetProperty(ref _aboutText, value);
+        }
+
+        public RelayCommand CopyAboutCommand => _copyAboutCommand;
+
+        /// <summary>"Đã chép thông tin." sau khi bấm Chép; null nếu chưa chép.</summary>
+        public string? AboutFeedback
+        {
+            get => _aboutFeedback;
+            private set
+            {
+                if (SetProperty(ref _aboutFeedback, value))
+                {
+                    OnPropertyChanged(nameof(HasAboutFeedback));
+                }
+            }
+        }
+
+        public bool HasAboutFeedback => !string.IsNullOrEmpty(_aboutFeedback);
+
+        /// <summary>Đọc lại thông tin phiên bản từ add-in (mở bảng, bấm Kiểm tra).</summary>
+        public void RefreshAbout()
+        {
+            ISupportBundleHost? host = _supportHost;
+            if (host == null)
+            {
+                return;
+            }
+
+            try
+            {
+                AboutText = host.DescribeInstallation() ?? string.Empty;
+            }
+            catch (Exception)
+            {
+                AboutText = ChatTexts.AboutUnavailable;
+            }
+        }
+
+        private void CopyAbout()
+        {
+            Action<string>? writer = _owner.ClipboardWriter;
+            if (writer == null || _aboutText.Length == 0)
+            {
+                return;
+            }
+
+            try
+            {
+                writer(_aboutText);
+                AboutFeedback = ChatTexts.AboutCopied;
+            }
+            catch (Exception)
+            {
+                AboutFeedback = null; // Bộ nhớ tạm đang bị chương trình khác giữ: bấm lại được.
+            }
+        }
 
         public ObservableCollection<SystemCheckItem> CheckItems { get; } = new ObservableCollection<SystemCheckItem>();
 
@@ -117,11 +189,13 @@ namespace AIchatREVIT.Chat.ViewModels
         {
             _runCheckCommand = new RelayCommand(RunCheck, () => _supportHost != null && !_isChecking && !_isExporting);
             _exportBundleCommand = new RelayCommand(ExportBundle, () => _supportHost != null && !_isChecking && !_isExporting);
+            _copyAboutCommand = new RelayCommand(CopyAbout, () => _aboutText.Length > 0);
         }
 
         internal void AttachDiagnostics(ISupportBundleHost host)
         {
             _supportHost = host ?? throw new ArgumentNullException(nameof(host));
+            RefreshAbout();
             OnPropertyChanged(nameof(HasDiagnostics));
             RefreshDiagnosticsCommands();
         }
@@ -130,6 +204,7 @@ namespace AIchatREVIT.Chat.ViewModels
         {
             _runCheckCommand.RaiseCanExecuteChanged();
             _exportBundleCommand.RaiseCanExecuteChanged();
+            _copyAboutCommand.RaiseCanExecuteChanged();
         }
 
         private void RunCheck()
@@ -141,6 +216,7 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             BundleFeedback = null;
+            RefreshAbout();
             IsChecking = true;
             CheckSummary = ChatTexts.CheckRunning;
             DiagnosticsTask = Task.Run(async () =>

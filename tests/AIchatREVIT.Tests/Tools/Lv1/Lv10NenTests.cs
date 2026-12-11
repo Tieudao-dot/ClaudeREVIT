@@ -247,7 +247,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1
 
                 foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(OnDemandTools.Instructions, @"\b[a-z]+(?:_[a-z]+)+\b"))
                 {
-                    Assert.True(names.Contains(m.Value) || m.Value == "run_steps", "lời dặn nhắc lệnh không có: " + m.Value);
+                    Assert.True(names.Contains(m.Value), "lời dặn nhắc lệnh không có: " + m.Value);
                 }
             }
         }

@@ -1,5 +1,7 @@
 # Checklist thử tay quản lý thiết bị (mức 1: phần trong add-in và bộ cài)
 
+> Cập nhật 11/12/2026 (bước gộp đợt LV1): cửa sổ **Giới thiệu** đã bỏ. Nút **Giới thiệu** trên ribbon nay mở khung chat ở **Cài đặt > Kiểm tra hệ thống**, khối "Thông tin phiên bản" có đủ các dòng cũ và nút **Chép thông tin**. Chỗ nào bên dưới nói "cửa sổ Giới thiệu" thì đọc là khối đó.
+
 Dành cho chủ dự án, làm trên máy Windows có Revit. Không cần biết lập trình. Bước 16 của chuỗi (nhánh `rvt/qltb-muc-1`)
 **chưa chạy trên Revit thật** và **chưa nối máy chủ thật**: link web app và khóa công khai trong add-in còn để trống (chỉ
 cậu tạo được, theo `docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md`). Vì vậy checklist có hai phần: phần A thử ngay với

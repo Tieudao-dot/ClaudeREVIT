@@ -24,11 +24,15 @@ namespace AIchatREVIT.Tools.Core
     /// <summary>Điều hộp hỏi cần nói cho người dùng.</summary>
     public sealed class ImageConsentRequest
     {
-        public ImageConsentRequest(string viewName, int pixelSize)
+        public ImageConsentRequest(string viewName, int pixelSize, int imageCount = 1)
         {
             ViewName = viewName ?? string.Empty;
             PixelSize = pixelSize;
+            ImageCount = imageCount < 1 ? 1 : imageCount;
         }
+
+        /// <summary>Số ảnh lệnh này sẽ chụp và gửi (<c>get_view_image</c> nhiều góc: số góc; còn lại 1). Thẻ hỏi nêu số này (bước gộp LV1).</summary>
+        public int ImageCount { get; }
 
         /// <summary>Tên view Claude muốn xem (như Project Browser).</summary>
         public string ViewName { get; }
@@ -63,10 +67,15 @@ namespace AIchatREVIT.Tools.Core
         public const string TurnOffCheckBox = "Tắt hẳn: từ nay không cho Claude xem ảnh view và không hỏi lại";
 
         /// <remarks>Bước khép K2: tên view giữ đúng một dòng (<see cref="OneLineText"/>), như dòng chi tiết của hộp xác nhận ghi.</remarks>
-        public static string Instruction(string viewName) => "Claude muốn xem ảnh chụp view \u201C" + OneLineText.Flatten(viewName) + "\u201D.";
+        public static string Instruction(string viewName, int imageCount = 1) =>
+            imageCount > 1
+                ? "Claude muốn xem " + imageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ảnh chụp view \u201C" + OneLineText.Flatten(viewName) + "\u201D."
+                : "Claude muốn xem ảnh chụp view \u201C" + OneLineText.Flatten(viewName) + "\u201D.";
 
-        public static string Content(int pixelSize) =>
-            "Ảnh (cạnh dài " + pixelSize.ToString(System.Globalization.CultureInfo.InvariantCulture) + " điểm ảnh) sẽ được gửi tới Anthropic qua "
+        public static string Content(int pixelSize, int imageCount = 1) =>
+            (imageCount > 1
+                ? imageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ảnh (mỗi ảnh cạnh dài "
+                : "Ảnh (cạnh dài ") + pixelSize.ToString(System.Globalization.CultureInfo.InvariantCulture) + " điểm ảnh) sẽ được gửi tới Anthropic qua "
             + "Claude Code, và Claude Code lưu một bản trên máy này tới khi nó tự dọn (mặc định 30 ngày). Ảnh có thể chứa tên dự án, "
             + "ghi chú hay thông tin riêng trên view. Chọn \u201CKhông\u201D thì không có gì được gửi.";
     }

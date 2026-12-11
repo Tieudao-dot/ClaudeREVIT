@@ -1,22 +1,32 @@
 using System;
-using System.Windows.Interop;
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
-using AIchatREVIT.Chat.Views;
 
 namespace AIchatREVIT.Addin.Commands
 {
     /// <summary>
-    /// Nút "Giới thiệu": hiện thông tin chẩn đoán trong một cửa sổ WPF (từ project Chat), theo bộ màu của Revit.
-    /// Cửa sổ WPF lỗi thì hiện cùng nội dung bằng thẻ trong khung chat, kèm lỗi (đợt LV1-TB). Cửa sổ này giữ lại vì là bảng chẩn đoán nhiều dòng,
-    /// bôi đen được, có nút Chép (không đóng khi chép): không hợp với thẻ chặn khung chat (lý do ở <c>docs/ban-giao/lv1-tb.md</c>).
+    /// Nút "Giới thiệu" trên ribbon: mở khung chat ở Cài đặt &gt; Kiểm tra hệ thống, nơi có thông tin phiên bản, đời Revit, thư mục add-in và nút
+    /// Chép thông tin (chủ dự án dặn 11/12/2026: bỏ cửa sổ Giới thiệu, mọi thông báo nằm trong khung chat). Khung chat chưa mở được thì đi đường thông
+    /// báo dự phòng <see cref="ChatNotice"/> với cùng nội dung (thẻ trong khung chat nếu hiện được, không thì hộp của Revit); không dựng lại cửa sổ.
     /// </summary>
     [Transaction(TransactionMode.ReadOnly)]
     public sealed class AboutCommand : IExternalCommand
     {
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {
+            try
+            {
+                if (ChatPaneHost.OpenDiagnostics(commandData.Application))
+                {
+                    return Result.Succeeded;
+                }
+            }
+            catch (Exception)
+            {
+                // Rơi xuống đường thông báo dự phòng bên dưới.
+            }
+
             string details;
             try
             {
@@ -27,21 +37,7 @@ namespace AIchatREVIT.Addin.Commands
                 details = "Không đọc được thông tin chẩn đoán: " + ex.GetType().Name + ": " + ex.Message;
             }
 
-            try
-            {
-                var window = new AboutWindow("AIchatREVIT", details, AddinServices.Theme);
-                new WindowInteropHelper(window).Owner = commandData.Application.MainWindowHandle;
-                window.ShowDialog();
-            }
-            catch (Exception ex)
-            {
-                // Cửa sổ lỗi: báo bằng thẻ trong khung chat (hộp của Revit chỉ khi khung chat chưa mở được).
-                ChatNotice.Show(
-                    commandData.Application,
-                    "AIchatREVIT",
-                    details + "\n\nKhông mở được cửa sổ Giới thiệu: " + ex.GetType().Name + ": " + ex.Message);
-            }
-
+            ChatNotice.Show(commandData.Application, "AIchatREVIT", details);
             return Result.Succeeded;
         }
     }

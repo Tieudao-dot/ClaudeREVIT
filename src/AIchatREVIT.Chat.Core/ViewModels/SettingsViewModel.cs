@@ -116,6 +116,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 if (SetProperty(ref _isOpen, value) && value)
                 {
                     EnsureModelsLoaded();
+                    RefreshAbout();
                 }
             }
         }
