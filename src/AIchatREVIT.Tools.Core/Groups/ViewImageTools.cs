@@ -18,7 +18,7 @@ namespace AIchatREVIT.Tools.Core
     /// ghi "ảnh PNG W×H, N KB". View chọn theo hợp đồng <c>list_views</c> của đợt N3 (tên, id; không đổi hợp đồng đó).
     /// </para>
     /// </summary>
-    internal static class ViewImageTools
+    internal static partial class ViewImageTools
     {
         public const string GetViewImage = "get_view_image";
 
@@ -41,19 +41,33 @@ namespace AIchatREVIT.Tools.Core
                     allowed: ViewTools.KindNames.Select(k => k.Key).ToArray()))
                 .Optional("view_id", Schema.ElementId("View id from list_views."))
                 .Optional("max_size_px", new NumberSchema("Longest side of the picture in pixels.", ToolLimits.ViewImageMinPx, ToolLimits.ViewImageMaxPx,
-                    integer: true, defaultValue: ToolLimits.ViewImageDefaultPx));
+                    integer: true, defaultValue: ToolLimits.ViewImageDefaultPx))
+                .Optional("angles", new ArraySchema("Instead of view: one 3D picture of the whole model per angle (iso_ne, iso_se, iso_sw, iso_nw, top, front, back, left, right); "
+                    + "each counts as one picture of the turn. Temporary views are made and removed.",
+                    new StringSchema(null, allowed: View3DAngles.Names.ToArray()), 1, ToolLimits.MaxAnglesPerImageCall))
+                .Optional("level", Schema.Name("angles only: show only this level's storey (section box)."))
+                .Optional("hide", View3DTools.CategoriesSchema("angles only: hide these groups (roofs, ceilings… to look inside)."));
 
             return new ToolSpec(
                 GetViewImage,
                 "Look at a PNG picture of a view, sheet or 3D view, e.g. to check that walls close or a layout looks right. The user must allow "
                 + "it in Revit first because the picture is sent to Anthropic; if they decline, do not ask again this turn and work from model "
-                + "data. At most " + ToolLimits.MaxImagesPerTurn.ToString(CultureInfo.InvariantCulture) + " pictures per chat turn. Read-only.",
+                + "data. At most " + ToolLimits.MaxImagesPerTurn.ToString(CultureInfo.InvariantCulture) + " pictures per chat turn. Read-only. "
+                + "angles takes up to " + ToolLimits.MaxAnglesPerImageCall.ToString(CultureInfo.InvariantCulture) + " 3D angles at once.",
                 schema,
                 writes: false,
                 destructive: false,
                 prepare: args =>
                 {
                     Args.NotBoth(args, "view", "view_id");
+                    if (Args.Has(args, "angles"))
+                    {
+                        AnglesPlan angles = ParseAngles(args);
+                        int anglesSize = Args.Int(args, "max_size_px", ToolLimits.ViewImageDefaultPx);
+                        return context => RunAngles(context, angles, anglesSize);
+                    }
+
+                    AnglesOnlyCheck(args);
                     string? name = Args.Str(args, "view");
                     long? id = args["view_id"].AsInt64;
                     string? kindName = Args.Str(args, "kind");
@@ -165,7 +179,14 @@ namespace AIchatREVIT.Tools.Core
         /// Chụp view vào một thư mục con mới của <paramref name="tempRoot"/>, đọc file PNG vào bộ nhớ, xoá thư mục con (kể cả khi
         /// lỗi). Trả ảnh đã kiểm (đúng PNG, không quá <see cref="ToolLimits.ViewImageMaxBytes"/>).
         /// </summary>
-        public static ToolImage Capture(ToolContext context, string tempRoot, Nc3ViewInfo view, int size)
+        public static ToolImage Capture(ToolContext context, string tempRoot, Nc3ViewInfo view, int size) =>
+            Capture(context, tempRoot, view.Name, size, folder => context.Backend.ExportNc6ViewImage(view.Id, size, folder));
+
+        /// <summary>
+        /// Như <see cref="Capture(ToolContext, string, Nc3ViewInfo, int)"/> nhưng việc chụp do <paramref name="export"/> làm (đợt LV1:
+        /// chụp góc 3D tạm); <paramref name="label"/> là tên hiện trong câu báo lỗi.
+        /// </summary>
+        public static ToolImage Capture(ToolContext context, string tempRoot, string label, int size, Action<string> export)
         {
             Directory.CreateDirectory(tempRoot);
             if (!IsLink(tempRoot))
@@ -178,11 +199,11 @@ namespace AIchatREVIT.Tools.Core
             Directory.CreateDirectory(folder);
             try
             {
-                context.Backend.ExportNc6ViewImage(view.Id, size, folder);
+                export(folder);
                 if (IsLink(folder))
                 {
                     // Thư mục chụp bị tráo thành lối tắt giữa lúc tạo và lúc đọc (bước test N6): không đọc gì ở đích của nó.
-                    throw new ToolException("The temporary folder for the picture of view \"" + view.Name + "\" was replaced while Revit was "
+                    throw new ToolException("The temporary folder for the picture of view \"" + label + "\" was replaced while Revit was "
                         + "saving it, so the picture was not sent. Try again once; if it happens again, work from model data.");
                 }
 
@@ -193,21 +214,21 @@ namespace AIchatREVIT.Tools.Core
                     .FirstOrDefault();
                 if (file == null)
                 {
-                    throw new ToolException("Revit did not produce a picture of view \"" + view.Name + "\". Try another view, or ask the user to "
+                    throw new ToolException("Revit did not produce a picture of view \"" + label + "\". Try another view, or ask the user to "
                         + "open this view once in Revit and try again.");
                 }
 
                 long length = new FileInfo(file).Length;
                 if (length > ToolLimits.ViewImageMaxBytes)
                 {
-                    throw new ToolException("The picture of view \"" + view.Name + "\" is too large (" + Kb(length) + " KB, limit "
+                    throw new ToolException("The picture of view \"" + label + "\" is too large (" + Kb(length) + " KB, limit "
                         + Kb(ToolLimits.ViewImageMaxBytes) + " KB). Call get_view_image again with a smaller max_size_px. It was not sent.");
                 }
 
                 byte[] data = File.ReadAllBytes(file);
                 if (!TryReadPngSize(data, out int width, out int height))
                 {
-                    throw new ToolException("Revit produced a file for view \"" + view.Name + "\" that is not a PNG picture. It was not sent.");
+                    throw new ToolException("Revit produced a file for view \"" + label + "\" that is not a PNG picture. It was not sent.");
                 }
 
                 return new ToolImage(data, PngMimeType, width, height);

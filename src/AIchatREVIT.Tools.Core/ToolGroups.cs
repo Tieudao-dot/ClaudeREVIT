@@ -74,6 +74,9 @@ namespace AIchatREVIT.Tools.Core
 
             // lv1-l1: LV1 luồng L1 (loại, vật liệu) thêm dòng đăng ký ngay dưới dòng này.
             TypeMaterialTools.Group,
+
+            // lv1-l3: luồng L3 "Nhìn 3D" của đợt LV1 (set_view_3d, inspect_element) thêm dòng đăng ký ngay dưới dòng này.
+            Lv1L3Tools.Group,
         };
     }
 }

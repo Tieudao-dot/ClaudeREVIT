@@ -106,34 +106,41 @@ namespace AIchatREVIT.Mcp
     /// </summary>
     public sealed class McpToolResult
     {
-        private McpToolResult(string text, bool isError, McpToolImage? image)
+        private McpToolResult(string text, bool isError, IReadOnlyList<McpToolImage>? images)
         {
             Text = text ?? string.Empty;
             IsError = isError;
-            Image = image;
+            Images = images ?? new McpToolImage[0];
         }
 
         public string Text { get; }
 
         public bool IsError { get; }
 
-        /// <summary>Ảnh đi kèm (chỉ với kết quả thành công), hoặc null.</summary>
-        public McpToolImage? Image { get; }
+        /// <summary>Ảnh đầu tiên đi kèm (chỉ với kết quả thành công), hoặc null.</summary>
+        public McpToolImage? Image => Images.Count > 0 ? Images[0] : null;
+
+        /// <summary>Mọi ảnh đi kèm, theo thứ tự (đợt LV1: <c>get_view_image</c> với nhiều góc trả nhiều ảnh); rỗng nếu không có.</summary>
+        public IReadOnlyList<McpToolImage> Images { get; }
 
         public static McpToolResult Success(string text) => new McpToolResult(text, false, null);
 
         /// <summary>Kết quả thành công có một dòng chữ và một ảnh.</summary>
         public static McpToolResult Success(string text, McpToolImage image) =>
-            new McpToolResult(text, false, image ?? throw new ArgumentNullException(nameof(image)));
+            new McpToolResult(text, false, new[] { image ?? throw new ArgumentNullException(nameof(image)) });
+
+        /// <summary>Kết quả thành công có một dòng chữ và nhiều ảnh (mỗi ảnh một khối ảnh sau khối chữ).</summary>
+        public static McpToolResult Success(string text, IReadOnlyList<McpToolImage> images) =>
+            new McpToolResult(text, false, images ?? throw new ArgumentNullException(nameof(images)));
 
         public static McpToolResult Error(string text) => new McpToolResult(text, true, null);
 
         public JsonValue ToJson()
         {
             JsonValue content = JsonValue.NewArray().Append(JsonValue.NewObject().Add("type", "text").Add("text", Text));
-            if (Image != null)
+            foreach (McpToolImage image in Images)
             {
-                content.Append(JsonValue.NewObject().Add("type", "image").Add("data", Image.Base64()).Add("mimeType", Image.MimeType));
+                content.Append(JsonValue.NewObject().Add("type", "image").Add("data", image.Base64()).Add("mimeType", image.MimeType));
             }
 
             return JsonValue.NewObject().Add("content", content).Add("isError", IsError);

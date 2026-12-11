@@ -130,6 +130,8 @@ namespace AIchatREVIT.Tools.Core
                 .Optional("name", Schema.Name("View name. Must not be used by another view of the same kind. Omit to let Revit name it."))
                 .Optional("view_type", Schema.Name("View type (\"Family: Type\" from list_types kind floor_plan_view, section_view or view_3d). Omit for the project default."))
                 .Optional("level", Schema.Name("floor_plan: the level (required). 3d: crop the 3D view to this storey with a section box (optional)."))
+                .Optional("angle", new StringSchema("3d: camera angle (iso_ne, iso_se, iso_sw, iso_nw, top, front, back, left, right). Omit for Revit's default isometric.",
+                    allowed: View3DAngles.Names.ToArray()))
                 .Optional("start", Schema.Point("section: start of the cut line in mm (required)."))
                 .Optional("end", Schema.Point("section: end of the cut line in mm (required). The section looks to the left of the line from start to end."))
                 .Optional("depth_mm", new NumberSchema("section: how far the section looks beyond the cut line, in mm.", 0, ToolLimits.MaxSectionDepthMm,
@@ -142,7 +144,7 @@ namespace AIchatREVIT.Tools.Core
 
             return new ToolSpec(
                 CreateViews,
-                "Create floor plan, section or isometric 3D views, all in one undo step. A section cuts along the line from start to end (mm) "
+                "Create floor plan, section or isometric 3D views (3d: with a set angle), all in one undo step. A section cuts along the line from start to end (mm) "
                 + "and looks to the left of that line (stand at start facing end: you look to your left); swap start and end to look the other "
                 + "way. Without bottom_level / top_level / height_mm it spans from " + Mm(ToolDefaults.SectionMarginMm) + " mm below the lowest level to "
                 + Mm(ToolDefaults.SectionMarginMm) + " mm above the highest. New views are not opened; tell the user their names. Returns ids, names and "
@@ -196,8 +198,17 @@ namespace AIchatREVIT.Tools.Core
                             created.Add(writer.CreateNc3Section(plan.Section!));
                             break;
                         default:
-                            created.Add(writer.CreateNc3View3D(plan.View3D!));
+                        {
+                            Nc3CreatedView made = writer.CreateNc3View3D(plan.View3D!);
+                            if (plan.Orientation != null)
+                            {
+                                // Đợt LV1 (luồng L3): góc nhìn đặt sẵn, cùng bước ghi (một Ctrl+Z).
+                                writer.SetLv1L3View3D(new Lv1L3ViewSetup { ViewId = made.Id, Orientation = plan.Orientation });
+                            }
+
+                            created.Add(made);
                             break;
+                        }
                     }
                 }
 
@@ -288,7 +299,10 @@ namespace AIchatREVIT.Tools.Core
                         request.BoxTop = above != null ? new Nc3Height(above.Id, 0) : new Nc3Height(level.Id, context.Units.Mm(ToolDefaults.WallHeightMm));
                     }
 
-                    return new ViewPlanItem(item, type) { View3D = request, Level = level };
+                    View3DOrientation? orientation = item.Angle.HasValue
+                        ? View3DAngles.FromAngle(item.Angle.Value, View3DTools.ModelBox(context, item.Path + ".angle"))
+                        : null;
+                    return new ViewPlanItem(item, type) { View3D = request, Level = level, Orientation = orientation };
                 }
             }
         }
@@ -340,6 +354,11 @@ namespace AIchatREVIT.Tools.Core
 
             if (plan.View3D != null)
             {
+                if (plan.Item.Angle.HasValue)
+                {
+                    item.Add("angle", View3DAngles.NameOf(plan.Item.Angle.Value));
+                }
+
                 item.Add("section_box", created.SectionBox);
                 if (plan.Level != null)
                 {
@@ -375,13 +394,14 @@ namespace AIchatREVIT.Tools.Core
                 DepthMm = Args.Num(item, "depth_mm", ToolDefaults.SectionDepthMm),
                 Start = Args.Has(item, "start") ? Args.PointMm(item["start"]) : (XY?)null,
                 End = Args.Has(item, "end") ? Args.PointMm(item["end"]) : (XY?)null,
+                Angle = Args.Has(item, "angle") ? View3DAngles.Parse(Args.Str(item, "angle")!) : (View3DAngle?)null,
             };
 
             string[] sectionOnly = { "start", "end", "depth_mm", "bottom_level", "top_level", "height_mm" };
             switch (kind)
             {
                 case Nc3ViewKind.FloorPlan:
-                    NotAllowed(item, path, kindName, sectionOnly);
+                    NotAllowed(item, path, kindName, sectionOnly.Concat(new[] { "angle" }));
                     if (parsed.Level == null)
                     {
                         throw new ToolException("Invalid arguments: " + path + ".level: is required for a floor_plan (exact level name from list_levels). Nothing was changed.");
@@ -389,7 +409,7 @@ namespace AIchatREVIT.Tools.Core
 
                     break;
                 case Nc3ViewKind.Section:
-                    NotAllowed(item, path, kindName, new[] { "level" });
+                    NotAllowed(item, path, kindName, new[] { "level", "angle" });
                     if (!parsed.Start.HasValue || !parsed.End.HasValue)
                     {
                         throw new ToolException("Invalid arguments: " + path + ": a section needs start and end (the cut line in mm). Nothing was changed.");
@@ -585,6 +605,8 @@ namespace AIchatREVIT.Tools.Core
             public XY? Start { get; set; }
 
             public XY? End { get; set; }
+
+            public View3DAngle? Angle { get; set; }
         }
 
         private sealed class ViewPlanItem
@@ -606,6 +628,8 @@ namespace AIchatREVIT.Tools.Core
             public Nc3SectionRequest? Section { get; set; }
 
             public Nc3View3DRequest? View3D { get; set; }
+
+            public View3DOrientation? Orientation { get; set; }
 
             public double BottomElevation { get; set; }
 

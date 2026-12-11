@@ -163,12 +163,13 @@ namespace AIchatREVIT.Tools.Core
                 // Đợt nâng cấp N6: lệnh đọc có thể kèm một ảnh (get_view_image). Nhật ký chỉ ghi "ảnh PNG W×H, N KB", không ghi
                 // dữ liệu ảnh.
                 ToolContext? finished = call.Context;
-                ToolImage? image = finished != null && !spec.Writes ? ToolCallExtras.TakeImage(finished) : null;
+                // Đợt LV1 (luồng L3): một lệnh đọc có thể kèm nhiều ảnh (get_view_image với angles), mỗi ảnh một khối ảnh.
+                IReadOnlyList<ToolImage> images = finished != null && !spec.Writes ? ToolCallExtras.TakeImages(finished) : new ToolImage[0];
                 string text = Limit(spec, result);
-                McpToolResult success = image == null
+                McpToolResult success = images.Count == 0
                     ? McpToolResult.Success(text)
-                    : McpToolResult.Success(text, new McpToolImage(image.Data, image.MimeType));
-                call.Complete(CommandOutcome.Success, image?.LogText ?? ExportLogNote(finished?.LastIntent, result));
+                    : McpToolResult.Success(text, images.Select(i => new McpToolImage(i.Data, i.MimeType)).ToList());
+                call.Complete(CommandOutcome.Success, images.Count > 0 ? string.Join("; ", images.Select(i => i.LogText)) : ExportLogNote(finished?.LastIntent, result));
                 return success;
             }
             catch (SafetyRefusalException ex)
@@ -304,6 +305,54 @@ namespace AIchatREVIT.Tools.Core
             return image;
         }
 
+        /// <summary>
+        /// Đợt LV1 (luồng L3): gắn nhiều ảnh gửi kèm kết quả (<c>get_view_image</c> với <c>angles</c>). Chỉ dùng khi lệnh chưa gắn ảnh nào
+        /// bằng <see cref="AttachImage"/>; số ảnh tối đa <see cref="ToolLimits.MaxAnglesPerImageCall"/>.
+        /// </summary>
+        public static void AttachImages(ToolContext context, IReadOnlyList<ToolImage> images)
+        {
+            if (images == null || images.Count == 0 || images.Count > ToolLimits.MaxAnglesPerImageCall)
+            {
+                throw new ArgumentException("One call returns between 1 and " + ToolLimits.MaxAnglesPerImageCall.ToString(CultureInfo.InvariantCulture) + " pictures.", nameof(images));
+            }
+
+            if (!Table.TryGetValue(context, out Extras? extras))
+            {
+                throw new InvalidOperationException("The images can only be attached to a command run by ToolService.");
+            }
+
+            if (extras.Image != null || extras.Pictures != null)
+            {
+                throw new InvalidOperationException("A command may attach its pictures only once.");
+            }
+
+            extras.Pictures = images.ToList();
+        }
+
+        /// <summary>Mọi ảnh lệnh đã gắn (một ảnh của <see cref="AttachImage"/> hoặc nhiều ảnh của <see cref="AttachImages"/>); lấy xong thì xoá khỏi ngữ cảnh.</summary>
+        public static IReadOnlyList<ToolImage> TakeImages(ToolContext context)
+        {
+            if (!Table.TryGetValue(context, out Extras? extras))
+            {
+                return new ToolImage[0];
+            }
+
+            var all = new List<ToolImage>();
+            if (extras.Image != null)
+            {
+                all.Add(extras.Image);
+            }
+
+            if (extras.Pictures != null)
+            {
+                all.AddRange(extras.Pictures);
+            }
+
+            extras.Image = null;
+            extras.Pictures = null;
+            return all;
+        }
+
         private sealed class Extras
         {
             public Extras(ViewImagePolicy? images)
@@ -314,6 +363,8 @@ namespace AIchatREVIT.Tools.Core
             public ViewImagePolicy? Images { get; }
 
             public ToolImage? Image { get; set; }
+
+            public List<ToolImage>? Pictures { get; set; }
         }
     }
 

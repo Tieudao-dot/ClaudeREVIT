@@ -28,6 +28,8 @@ namespace AIchatREVIT.Tests.Tools.M0
                 "src/AIchatREVIT.Tools.Core/SafetyPolicy.cs",
                 "src/AIchatREVIT.Tools.Core/SafetyTexts.cs",
                 "src/AIchatREVIT.Tools/RevitTransactions.cs",
+                // Đợt LV1 (luồng L3): chụp góc 3D tạm của get_view_image angles dùng Transaction tạm luôn huỷ (cùng cách IFC), chỉ ở file này.
+                "src/AIchatREVIT.Tools/RevitBackend.Lv1L3.cs",
             };
             var offenders = new List<string>();
             foreach ((string path, string code) in Sources())

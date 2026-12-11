@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using AIchatREVIT.Tools.Core;
 
@@ -13,6 +14,10 @@ namespace AIchatREVIT.Tests.Tools.Lv1
     {
         private static bool IsLv(IToolGroup group) =>
             group.Name.StartsWith("lv", StringComparison.Ordinal) && group.Name.Length > 2 && char.IsDigit(group.Name[2]);
+
+        /// <summary>Tên lệnh Revit của các nhóm LV1, theo thứ tự đăng ký.</summary>
+        public static System.Collections.Generic.IReadOnlyList<string> Names =>
+            ToolGroups.All.Where(IsLv).SelectMany(g => g.Tools).Select(t => t.Name).ToList();
 
         /// <summary>Lệnh Revit của đợt LV1 (đọc + ghi).</summary>
         public static int Tools => ToolGroups.All.Where(IsLv).Sum(g => g.Tools.Count);
