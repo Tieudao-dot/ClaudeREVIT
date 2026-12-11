@@ -25,6 +25,7 @@ quản lý. Chủ dự án đã nhận file từ luồng chính (không phải t
 
 1. **Bản nên dùng: bản THỬ** (không có quản lý thiết bị; bản gửi khách dùng thử): `AIchatREVIT-Setup-0.0.1-thu.exe`,
    2 976 504 byte, sha256 `40133c64a03ae8ca7cacd0f0b6bb9c761317056bea1bdb21733bdd5047b35612`.
+   Đã tải về và kiểm lại ngày 11/12/2026: đúng cỡ và đúng sha256. Bản lưu nằm ngoài repo (không commit file `.exe`).
 2. Bản có quản lý thiết bị (chưa nối máy chủ), **không phát cho khách**: `AIchatREVIT-Setup-0.0.1.exe`, 2 976 522 byte,
    sha256 `c975fbf9c6b5e382e2d323e4acfe4e597c079553efe7081aa842b0b1dfee893c`.
 
