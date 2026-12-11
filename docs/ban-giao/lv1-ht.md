@@ -50,6 +50,8 @@ Gộp `lv1-tb-thong-bao-test`: xung đột ở `CLAUDE.md` và `docs/checklist-l
 - Số ký tự `tools/list`: không đổi so với nhánh nền (không thêm lệnh nào).
 
 ## CI
+Theo chốt 11/12/2026 (quy tắc `e8bb812`): `.github/workflows/ci.yml` chỉ tự chạy khi đẩy nhánh `rvt/**-test` và `rvt/lv1-gop*` (giữ `workflow_dispatch`, `paths-ignore` docs và `*.md`; không bỏ bước hay test nào); `BuildLayoutTests` cập nhật theo. Nhánh này không tự chạy CI: báo cáo là "test local đạt, CI chạy ở bước test".
+
 CI đang bị chặn vì thanh toán (Billing): KHÔNG bấm Re-run, không tìm cách lách. Đã đẩy nhánh thì ghi dưới đây; "chờ Billing / chờ chủ dự án xem CI".
 
 ## Con số chờ chủ dự án duyệt

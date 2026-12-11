@@ -8,7 +8,9 @@ name: CI
 on:
   push:
     branches:
-      - 'rvt/**'
+      # Chủ dự án chốt 11/12/2026: chạy local tạm, CI tự chạy chỉ ở nhánh test và nhánh gộp của đợt (bấm chạy tay vẫn được).
+      - 'rvt/**-test'
+      - 'rvt/lv1-gop*'
     paths-ignore:
       - 'docs/**'
       - '**/*.md'

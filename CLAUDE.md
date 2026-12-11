@@ -887,7 +887,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `out/installer/AIchatREVIT-Setup-<phiên bản>.exe`; số phiên bản chỉ ghi ở `<Version>` của `Directory.Build.props`. Không
   có ISCC (Linux, Mac) thì bỏ qua bước này; `-RequireInstaller` (CI) thì báo lỗi. Cài theo từng người dùng, không cần
   admin; `/REVIT=2024,2025` chọn đời khi cài im lặng. Chi tiết, cách thử cài: `docs/ban-giao/gd6.md`.
-- CI: `.github/workflows/ci.yml`, tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`). File có
+- CI: `.github/workflows/ci.yml`, (từ 11/12/2026, nhánh LV1-HT) tự chạy chỉ khi đẩy nhánh `rvt/**-test` và `rvt/lv1-gop*`; trước đó tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`). File có
   khai báo chạy tay (`workflow_dispatch`), nhưng theo tài liệu GitHub ("Manually running a workflow", đọc 09/12/2026)
   nút chạy tay chỉ dùng được khi file workflow nằm trên nhánh mặc định; nhánh mặc định hiện là `rvt/quy-tac-lam-viec`,
   chưa có `ci.yml` (kiểm 09/12/2026), nên muốn chạy lại thì bấm **Re-run jobs** trên một lần chạy cũ; không có chế độ
