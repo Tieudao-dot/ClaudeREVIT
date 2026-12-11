@@ -290,9 +290,14 @@ namespace AIchatREVIT.Tests.Tools.Lv1Tb
         public void TheRealClock_AlsoIgnoresAnImmediateClick()
         {
             var card = new ApprovalCardViewModel(new InlineUiDispatcher()); // mặc định như add-in dùng
+            var watch = System.Diagnostics.Stopwatch.StartNew();
             Task<ApprovalResponse> t = card.Present(YesNo("x"), CancellationToken.None)!;
             card.Choose(0);
-            Assert.False(t.IsCompleted);
+            if (watch.Elapsed < TimeSpan.FromMilliseconds(200)) // máy CI đứng hình gần nửa giây giữa hai dòng thì không khẳng định (tránh chập chờn)
+            {
+                Assert.False(t.IsCompleted);
+            }
+
             card.DeclineAll();
             Assert.True(t.IsCompleted);
         }
