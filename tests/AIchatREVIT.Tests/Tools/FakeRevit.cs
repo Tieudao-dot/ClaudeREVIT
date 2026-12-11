@@ -695,7 +695,8 @@ namespace AIchatREVIT.Tests.Tools
             double sill = request.SillHeight ?? Mm(type.Kind == TypeKind.Window ? 900 : 0);
             var opening = new FakeElement { Id = _nextId++, Category = type.Category, Name = type.FullName, LevelId = wall.LevelId, HostId = wall.Id, Start = point, Value = sill };
             Add(opening);
-            return new CreatedInstance { Id = opening.Id, Location = point, SillHeight = sill, HostName = "wall " + wall.Id };
+            Lv1L2Orient(opening, wall, request, out XY facing, out XY hand);
+            return new CreatedInstance { Id = opening.Id, Location = point, SillHeight = sill, HostName = "wall " + wall.Id, Facing = facing, Hand = hand };
         }
 
         public CreatedInstance PlaceInstance(InstanceRequest request)

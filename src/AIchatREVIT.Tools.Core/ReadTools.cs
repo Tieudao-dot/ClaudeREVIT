@@ -257,6 +257,12 @@ namespace AIchatREVIT.Tools.Core
                     .Add("id", level.Id)
                     .Add("name", level.Name)
                     .Add("elevation_mm", context.MmJson(level.Elevation));
+                if (Math.Abs(level.ProjectElevation - level.Elevation) > context.Units.Mm(ToolLimits.PointToleranceMm))
+                {
+                    // Gốc cao độ của dự án lệch gốc nội bộ: số Z của các lệnh khác (z_min_mm, base_z_mm…) tính từ số này.
+                    item.Add("project_elevation_mm", context.MmJson(level.ProjectElevation));
+                }
+
                 if (i + 1 < sorted.Count)
                 {
                     item.Add("height_to_next_mm", context.MmJson(sorted[i + 1].Elevation - level.Elevation));

@@ -397,14 +397,25 @@ namespace AIchatREVIT.Tools.Core
             Id = id;
             Name = name;
             Elevation = elevation;
+            ProjectElevation = elevation;
         }
 
         public long Id { get; }
 
         public string Name { get; }
 
-        /// <summary>Cao độ, đơn vị nội bộ.</summary>
+        /// <summary>
+        /// Cao độ như Revit hiển thị trong Properties và <c>list_levels</c> (Revit: <c>Level.Elevation</c>, đo từ "Elevation Base" của loại tầng),
+        /// đơn vị nội bộ. Dùng để so tầng với nhau và để khách đọc.
+        /// </summary>
         public double Elevation { get; }
+
+        /// <summary>
+        /// Đợt LV1 (L2, bước sửa test L1): cao độ trong hệ toạ độ hình học của Revit (gốc nội bộ; Revit: <c>Level.ProjectElevation</c>). Bằng
+        /// <see cref="Elevation"/> khi gốc cao độ của dự án trùng gốc nội bộ. Mọi số Z báo cho Claude để so với hộp bao phần tử
+        /// (<c>z_min_mm</c>, <c>z_max_mm</c>) và với phần tử đã vẽ phải tính từ số này.
+        /// </summary>
+        public double ProjectElevation { get; set; }
     }
 
     public sealed class TypeInfo
@@ -633,6 +644,18 @@ namespace AIchatREVIT.Tools.Core
         public double? SillHeight { get; set; }
 
         public long TypeId { get; set; }
+
+        /// <summary>Đợt LV1 (L2): lật tay nắm (bản lề bên kia) sau khi đặt.</summary>
+        public bool FlipHand { get; set; }
+
+        /// <summary>Đợt LV1 (L2): lật mặt trước của cửa (đổi phía cửa mở ra) sau khi đặt.</summary>
+        public bool FlipFacing { get; set; }
+
+        /// <summary>
+        /// Đợt LV1 (L2): hướng (véc-tơ đơn vị trên mặt bằng) mà cánh cửa phải mở về phía đó; null = giữ mặc định của Revit. Lớp thật tự
+        /// lật mặt trước cho đúng hướng; <see cref="FlipFacing"/> áp thêm sau đó nếu khách khai.
+        /// </summary>
+        public XY? SwingToward { get; set; }
     }
 
     public sealed class InstanceRequest
@@ -708,6 +731,12 @@ namespace AIchatREVIT.Tools.Core
         public double? SillHeight { get; set; }
 
         public string? HostName { get; set; }
+
+        /// <summary>Đợt LV1 (L2): hướng mặt trước (<c>FacingOrientation</c>) trên mặt bằng, véc-tơ đơn vị; null nếu không đọc được hoặc không phải cửa.</summary>
+        public XY? Facing { get; set; }
+
+        /// <summary>Đợt LV1 (L2): hướng tay nắm (<c>HandOrientation</c>) trên mặt bằng, véc-tơ đơn vị; null nếu không đọc được hoặc không phải cửa.</summary>
+        public XY? Hand { get; set; }
     }
 
     /// <summary>Kết quả một lần ghi kèm cảnh báo Revit đã gom.</summary>

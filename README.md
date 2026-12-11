@@ -7,7 +7,7 @@ theo yêu cầu bằng lời. Hỗ trợ Revit 2024, 2025, 2026, 2027.
 thiện UX (nút Cài đặt, đăng nhập và cài Claude Code ngầm, kiểm tra hệ thống, gói báo lỗi, tiến độ và nút Dừng, lời chào, báo hết
 hạn); chi tiết từng đợt ở các đoạn bên dưới. Tab AIchatREVIT có nút **Chat** bật / tắt một khung chat neo bên phải Revit (dockable
 pane), theo giao diện sáng / tối của Revit. Mỗi tin nhắn, add-in chạy nền Claude Code (`claude.exe`) đã cài trên máy; Claude gọi
-53 lệnh Revit (13 đọc, 40 ghi / xuất) cùng 2 lệnh đọc skill qua MCP server nhúng trong Revit (chỉ nghe `127.0.0.1`, mã Bearer mỗi
+57 lệnh Revit (14 đọc, 43 ghi / xuất) cùng 2 lệnh đọc skill qua MCP server nhúng trong Revit (chỉ nghe `127.0.0.1`, mã Bearer mỗi
 phiên). Mỗi lệnh ghi là một bước Ctrl+Z tên `AIchatREVIT: <lệnh>`; xoá luôn hỏi người dùng trước, lệnh đổi quá 50 phần tử (cộng dồn
 trong một lượt chat) thì hỏi lại, nút **Xem trước** chặn mọi lệnh ghi và xuất. Skill vẽ có ba nhãn `Default`, `You`, `Admin`, mở
 bằng Markdown, Word hoặc PDF. Một file cài `AIchatREVIT-Setup-<phiên bản>.exe` cho bốn đời Revit 2024 đến 2027. **Chưa thử trên
@@ -230,6 +230,13 @@ bước sau dùng được kết quả bước trước; phần tạo mới củ
 còn tính vào hạn chờ lệnh (Claude không còn nhận "chưa rõ kết quả" chỉ vì khách đọc thẻ lâu); đối chiếu "tạo thừa so với kế hoạch" đếm phần tử mới theo id. Sau khi gộp các luồng L1, L3 và gộp bước: 53 lệnh
 Revit (13 đọc, 40 ghi / xuất) + 2 lệnh skill; danh sách lệnh nạp hết 96 363 ký tự (trần 110 000). Chưa chạy trên Revit thật, chưa thử Claude Code thật.
 
+**Đợt nâng cấp lệnh vẽ, luồng L2 "Thông minh" (nhánh `rvt/lv1-l2-thong-minh`, bàn giao [`docs/ban-giao/lv1-l2.md`](docs/ban-giao/lv1-l2.md), checklist phần "Luồng L2" của [`docs/checklist-lv1.md`](docs/checklist-lv1.md)):**
+bốn lệnh mới: `create_room_layout` (dựng tường, sàn, phòng từ DANH SÁCH PHÒNG chữ nhật: tường chung gộp một lần, kích thước thông thuỷ đúng bằng phòng, một thẻ kế hoạch trong khung chat,
+một bước Ctrl+Z), `place_openings_by_room` (cửa "giữa A và B", tường ngoài, phía bắc / nam…, chiều mở), `resolve_points` (đổi "A/1", góc phòng, giữa tường chung thành toạ độ mm) và
+`create_ceiling` (trần cho từng phòng, mặc định cao tầng − 500 mm, không dưới 2 600). Nâng cấp lệnh cũ: `place_door_window` (tính từ cuối tường, theo điểm, lật tay nắm / mặt trước, mở về phía phòng),
+`list_rooms` (biên, phòng kề), `create_rooms` (tự đặt phòng cho mọi vùng kín). Số Z (`base_z_mm`, `top_z_mm`…) nay tính từ cao độ hình học thật của tầng khi gốc cao độ dự án lệch; khoét sàn của cầu thang
+tính là sửa sàn có sẵn (hỏi lại khi quá ngưỡng). Danh sách lệnh 104 282 ký tự khi nạp hết (trần 110 000). Chưa chạy trên Revit thật.
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
@@ -243,8 +250,8 @@ src/AIchatREVIT.Chat.Core/        view model, markdown, file theme RevitTheme.cs
 src/AIchatREVIT.Agent/            chạy claude.exe -p, đọc luồng JSON, phiên, Dừng, tài khoản (netstandard2.0)
 src/AIchatREVIT.Json/             đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0)
 src/AIchatREVIT.Mcp/              MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0)
-src/AIchatREVIT.Tools.Core/       lõi 53 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số; nhóm lệnh của đợt nâng cấp ở Groups/ (netstandard2.0, không Revit)
-src/AIchatREVIT.Tools/            phần gọi Revit API của 53 lệnh (build riêng cho từng đời Revit)
+src/AIchatREVIT.Tools.Core/       lõi 57 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính, con số; nhóm lệnh của đợt nâng cấp ở Groups/ (netstandard2.0, không Revit)
+src/AIchatREVIT.Tools/            phần gọi Revit API của 57 lệnh (build riêng cho từng đời Revit)
 src/AIchatREVIT.Skills/           Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0)
 src/AIchatREVIT.Device/           quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0)
 tests/AIchatREVIT.Tests/          test phần không phụ thuộc Revit

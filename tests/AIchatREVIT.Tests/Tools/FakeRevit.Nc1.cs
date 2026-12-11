@@ -239,7 +239,7 @@ namespace AIchatREVIT.Tests.Tools
             room.Boundary = region;
             room.Extra["nc1.number"] = string.IsNullOrEmpty(number) ? Nc1NextNumber() : number;
             Nc1RoomInfo info = Nc1RoomInfoOf(room);
-            return new Nc1CreatedRoom { Id = room.Id, Name = info.Name, Number = info.Number, Area = info.Area, Perimeter = info.Perimeter, Location = point };
+            return new Nc1CreatedRoom { Id = room.Id, Name = info.Name, Number = info.Number, Area = Lv1L2ForceOpenRoomResult ? 0 : info.Area, Perimeter = info.Perimeter, Location = point };
         }
 
         /// <summary>Test dựng sẵn một phòng giả (kín nếu điểm nằm trong vùng kín, không kín nếu không; <paramref name="placed"/> = false: chưa đặt).</summary>
@@ -262,7 +262,7 @@ namespace AIchatREVIT.Tests.Tools
         }
 
         /// <summary>Vùng kín (đa giác, đơn vị nội bộ, ngược chiều kim đồng hồ) nhỏ nhất chứa điểm, dựng từ tường cùng tầng; null nếu hở.</summary>
-        public List<XY>? Nc1EnclosedRegion(long levelId, XY point)
+        public List<XY>? Nc1EnclosedRegion(long levelId, XY point, List<List<XY>>? allFaces = null)
         {
             double eps = Mm(ToolLimits.PointToleranceMm);
             List<(XY A, XY B)> segments = _elements
@@ -380,6 +380,23 @@ namespace AIchatREVIT.Tests.Tools
                     }
 
                     double area = PlanGeometry.SignedArea(face);
+                    if (area > eps * eps)
+                    {
+                        // Đợt LV1 (L2): đỉnh đầu tiên là đỉnh thấp nhất bên trái, để cùng một vùng luôn có cùng thứ tự đỉnh (số thứ tự đỉnh
+                        // trong đồ thị đổi khi có thêm tường ở nơi khác, và đổi thứ tự biên làm "Fingerprint" của phòng đổi oan).
+                        int first = 0;
+                        for (int k = 1; k < face.Count; k++)
+                        {
+                            if (face[k].X < face[first].X || (face[k].X == face[first].X && face[k].Y < face[first].Y))
+                            {
+                                first = k;
+                            }
+                        }
+
+                        face = face.Skip(first).Concat(face.Take(first)).ToList();
+                        allFaces?.Add(face);
+                    }
+
                     if (area > eps * eps && area < bestArea && Nc1Inside(face, point))
                     {
                         best = face;

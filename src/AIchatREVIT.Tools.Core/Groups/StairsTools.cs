@@ -90,12 +90,18 @@ namespace AIchatREVIT.Tools.Core
 
                         if (cut)
                         {
-                            details.Add("Khoét lỗ trên sàn tầng " + topLevel.Name);
+                            details.Add("Khoét lỗ trên sàn có sẵn của tầng " + topLevel.Name);
                         }
 
-                        // Mỗi tầng nối thêm thêm một cầu thang của tầng đó vào mô hình, nên cổng an toàn đếm 1 + số tầng nối thêm.
-                        var intent = new WriteIntent(CreateStairs, 1 + through.Count, false, "Vẽ 1 cầu thang từ " + baseLevel.Name + " lên " + (through.Count > 0 ? through[through.Count - 1].Name : topLevel.Name) + ".",
-                            details, scope: WriteScope.StairsEdit);
+                        // Khoét sàn SỬA sàn có sẵn của tầng đỉnh (bước test LV1-L1, lỗi giao cho L2): các sàn đó tính là phần tử có sẵn bị sửa, nên cộng vào số
+                        // khai cho cổng (hỏi lại khi quá ngưỡng 50 / cộng dồn trong lượt, như mọi lệnh sửa) và vào danh sách kiểm workshared. Chưa biết sàn nào
+                        // chồng lên cầu thang trước khi chạy, nên đếm cận trên: mọi sàn của tầng đỉnh. Không nằm trong "kế hoạch tạo mới".
+                        List<long> floorsToCut = cut
+                            ? context.Backend.ListElements(ElementCategory.Floor).Where(f => f.LevelId == topLevel.Id).Select(f => f.Id).Distinct().ToList()
+                            : new List<long>();
+                        // Mỗi tầng nối thêm thêm một cầu thang của tầng đó vào mô hình, nên cổng an toàn đếm 1 + số tầng nối thêm (cộng sàn có thể bị khoét).
+                        var intent = new WriteIntent(CreateStairs, 1 + through.Count + floorsToCut.Count, false, "Vẽ 1 cầu thang từ " + baseLevel.Name + " lên " + (through.Count > 0 ? through[through.Count - 1].Name : topLevel.Name) + ".",
+                            details, floorsToCut.Count > 0 ? floorsToCut : null, scope: WriteScope.StairsEdit);
                         WriteOutcome<CreatedStairs> outcome = context.Write(intent, writer => writer.CreateStraightStairs(new StairsRequest
                         {
                             BaseLevelId = baseLevel.Id,

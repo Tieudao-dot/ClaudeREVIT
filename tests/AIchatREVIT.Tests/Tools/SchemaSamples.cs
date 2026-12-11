@@ -110,7 +110,8 @@ namespace AIchatREVIT.Tests.Tools
                 + "{\"x_mm\":6000,\"y_mm\":4000}],\"offset_mm\":0}",
             [ToolNames.PlaceColumns] = "{\"level\":\"Level 1\",\"column_type\":\"300 x 450mm\",\"height_mm\":3000,\"top_level\":\"Level 2\",\"base_offset_mm\":0,"
                 + "\"points\":[{\"x_mm\":0,\"y_mm\":0,\"rotation_deg\":0}]}",
-            [ToolNames.PlaceDoorWindow] = "{\"kind\":\"door\",\"type\":\"0915 x 2134mm\",\"openings\":[{\"wall_id\":123,\"offset_mm\":1000,\"sill_height_mm\":0}]}",
+            [ToolNames.PlaceDoorWindow] = "{\"kind\":\"door\",\"type\":\"0915 x 2134mm\",\"openings\":[{\"wall_id\":123,\"offset_mm\":1000,\"from\":\"end\",\"sill_height_mm\":0,"
+                + "\"flip_hand\":false,\"flip_facing\":false,\"swing_toward_room\":\"A\"}]}",
             [ToolNames.PlaceFamilyInstance] = "{\"family_type\":\"M_Table: 1525 x 762mm\",\"level\":\"Level 1\","
                 + "\"instances\":[{\"x_mm\":1000,\"y_mm\":1000,\"offset_mm\":0,\"rotation_deg\":90}]}",
             [ToolNames.SetParameter] = "{\"changes\":[{\"element_id\":5,\"parameter\":\"Comments\",\"value\":\"x\"}]}",

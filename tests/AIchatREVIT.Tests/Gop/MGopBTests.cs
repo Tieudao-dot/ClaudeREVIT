@@ -14,6 +14,7 @@ using AIchatREVIT.Tests.Skills;
 using AIchatREVIT.Tests.Tools;
 using AIchatREVIT.Tests.Tools.M0;
 using AIchatREVIT.Tests.Tools.Nc0;
+using AIchatREVIT.Tests.Tools.Lv1;
 using AIchatREVIT.Tools.Core;
 using Xunit;
 using Xunit.Abstractions;
@@ -64,12 +65,16 @@ namespace AIchatREVIT.Tests.Gop
                     List<string> registered = ToolGroups.All.SelectMany(g => g.Tools).Select(t => t.Name).ToList();
                     Assert.Equal(registered.Concat(new[] { SkillToolProvider.ListSkillsName, SkillToolProvider.ReadSkillName }), names);
                     Assert.Equal(names.Count, names.Distinct(StringComparer.Ordinal).Count());
-                    int lvTools = ToolGroups.All.Where(g => g.Name.StartsWith("lv", StringComparison.Ordinal)).Sum(g => g.Tools.Count); // đợt LV1 đăng ký sau cùng
+                    // Đợt LV1 (nhóm "lv<số>-…") đăng ký sau cùng: lượt B nằm ngay trước chúng, theo tổng thật của đợt LV1 (LvCounts), không viết cứng.
+                    int lvTools = LvCounts.Tools;
                     Assert.Equal(LuotB, registered.Skip(registered.Count - lvTools - LuotB.Length).Take(LuotB.Length));
 
                     // Nhóm của lượt B: đúng hai nhóm, M4 rồi M5, sau mọi nhóm khác (đợt 1 và lượt A).
                     List<string> groups = ToolGroups.All.Select(g => g.Name).ToList();
-                    Assert.Equal(new[] { "m4-curtain-roof-room", "m5-family" }, groups.Where(g => Regex.IsMatch(g, @"^m[45]-")));
+                    // Chặt: hai nhóm M4, M5 là hai nhóm ngay trước các nhóm LV1, và sau chúng chỉ có nhóm LV1.
+                    int lvGroups = groups.Count(g => Regex.IsMatch(g, @"^lv[0-9]"));
+                    Assert.Equal(new[] { "m4-curtain-roof-room", "m5-family" }, groups.Skip(groups.Count - lvGroups - 2).Take(2));
+                    Assert.All(groups.Skip(groups.Count - lvGroups), g => Assert.Matches(@"^lv[0-9]", g));
                     Assert.Equal(new[] { "m1-bulk", "m1-numbering", "m2-export", "m3-stairs", "m4-curtain-roof-room", "m5-family" },
                         groups.Where(g => Regex.IsMatch(g, @"^m\d+-")).ToArray());
 

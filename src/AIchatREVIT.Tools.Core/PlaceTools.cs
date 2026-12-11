@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using AIchatREVIT.Json;
 
@@ -69,8 +70,13 @@ namespace AIchatREVIT.Tools.Core
         {
             ObjectSchema opening = new ObjectSchema("One door or window.")
                 .Required("wall_id", Schema.ElementId("Id of the host wall (from create_walls or get_selection)."))
-                .Required("offset_mm", new NumberSchema("Distance in mm along the wall from the wall's start point to the centre of the opening.", 0, ToolLimits.MaxCoordinateMm))
-                .Optional("sill_height_mm", new NumberSchema("Sill height in mm above the wall's base level. Default: the type's own value.", -ToolLimits.MaxHeightMm, ToolLimits.MaxHeightMm));
+                .Optional("offset_mm", new NumberSchema("Distance in mm along the wall from its start point (see from) to the opening centre. Give this or at_point.", 0, ToolLimits.MaxCoordinateMm))
+                .Optional("from", new StringSchema("offset_mm is measured from: start (default), end (towards the start) or center (the midpoint, towards the end; 0 = centred).", allowed: new[] { "start", "end", "center" }))
+                .Optional("at_point", Schema.Point("Instead of offset_mm: a point in mm; the opening goes at the closest spot on the wall."))
+                .Optional("sill_height_mm", new NumberSchema("Sill height in mm above the wall's base level. Default: the type's own value.", -ToolLimits.MaxHeightMm, ToolLimits.MaxHeightMm))
+                .Optional("flip_hand", new BooleanSchema("Mirror the hinge side after placing (default false).", false))
+                .Optional("flip_facing", new BooleanSchema("Turn the front face to the other side of the wall, so a door swings the other way (default false).", false))
+                .Optional("swing_toward_room", Schema.Name("Doors: room name (or number, id); the door opens towards the wall side where that room lies. Applied before flip_facing."));
             ObjectSchema schema = new ObjectSchema()
                 .Required("kind", new StringSchema("door or window.", allowed: new[] { "door", "window" }))
                 .Required("type", Schema.Name("Door or window type, \"Family: Type\" or the type name (from list_types kind=door / kind=window)."))
@@ -79,8 +85,8 @@ namespace AIchatREVIT.Tools.Core
             return new ToolSpec(
                 ToolNames.PlaceDoorWindow,
                 "Place doors or windows into existing straight or curved walls, in one undo step. Each opening is positioned by the "
-                + "host wall id and the distance in mm from the wall's start point to the opening centre. Returns each opening's id, "
-                + "actual position and sill height in mm.",
+                + "host wall id and the distance in mm from the wall's start (or end, or a point); a door can be turned to open towards a room. For openings "
+                + "described by rooms use place_openings_by_room. Returns id, position, sill height in mm, facing / hand (unit vectors).",
                 schema,
                 writes: true,
                 destructive: false,
@@ -88,24 +94,110 @@ namespace AIchatREVIT.Tools.Core
                 {
                     TypeKind kind = Args.Str(args, "kind") == "door" ? TypeKind.Door : TypeKind.Window;
                     List<JsonValue> openings = args["openings"].Items.ToList();
+                    for (int i = 0; i < openings.Count; i++)
+                    {
+                        Args.ExactlyOne(openings[i], "offset_mm", "at_point");
+                        if (kind == TypeKind.Window && (Args.Has(openings[i], "swing_toward_room") || Args.Bool(openings[i], "flip_hand", false)))
+                        {
+                            throw new ToolException("Invalid arguments: " + Args.Path("openings", i) + ": swing_toward_room and flip_hand are for doors only. Nothing was changed.");
+                        }
+                    }
+
                     return context =>
                     {
                         TypeInfo type = context.FindType(kind, Args.Str(args, "type"), "type", "Call list_types with kind=" + Args.Str(args, "kind") + ".");
+                        IReadOnlyList<Lv1L2RoomBoundary>? rooms = null;
+                        var requests = new List<OpeningRequest>();
+                        var offsetsEcho = new List<JsonValue>();
+                        for (int i = 0; i < openings.Count; i++)
+                        {
+                            JsonValue o = openings[i];
+                            string path = Args.Path("openings", i);
+                            long wallId = o["wall_id"].AsInt64 ?? 0;
+                            Nc1OpeningHost? host = null;
+                            string from = Args.Str(o, "from") ?? "start";
+                            bool needsLine = Args.Has(o, "at_point") || from != "start" || Args.Has(o, "swing_toward_room");
+                            if (needsLine)
+                            {
+                                host = context.Backend.Nc1DescribeHost(wallId);
+                                if (host == null || host.Kind != Nc1HostKind.Wall || !host.IsStraightWall)
+                                {
+                                    throw new ToolException(path + ": from end / center, at_point and swing_toward_room need a straight wall, and " + (host == null ? "no wall " : "element ") + wallId.ToString(CultureInfo.InvariantCulture)
+                                        + (host == null ? " exists" : " is not a straight wall") + ". Use offset_mm from the start, or check the id with get_selection. Nothing was changed.");
+                                }
+                            }
+
+                            double offset;
+                            if (Args.Has(o, "at_point"))
+                            {
+                                XY point = DrawTools.ToInternal(context, Args.PointMm(o["at_point"]));
+                                double length = host!.Start.DistanceTo(host.End);
+                                double dx = (host.End.X - host.Start.X) / length;
+                                double dy = (host.End.Y - host.Start.Y) / length;
+                                offset = ((point.X - host.Start.X) * dx) + ((point.Y - host.Start.Y) * dy);
+                                if (offset < 0 || offset > length)
+                                {
+                                    throw new ToolException(path + ".at_point is " + ToolContext.Text(context.Mm(offset < 0 ? -offset : offset - length)) + " mm beyond the "
+                                        + (offset < 0 ? "start" : "end") + " of wall " + wallId.ToString(CultureInfo.InvariantCulture) + " (" + ToolContext.Text(context.Mm(length))
+                                        + " mm long). Choose a point alongside the wall. Nothing was changed.");
+                                }
+                            }
+                            else
+                            {
+                                offset = context.Units.Mm(Args.Num(o, "offset_mm"));
+                                if (from != "start")
+                                {
+                                    double length = host!.Start.DistanceTo(host.End);
+                                    offset = from == "end" ? length - offset : (length / 2) + offset;
+                                    if (offset < 0 || offset > length)
+                                    {
+                                        throw new ToolException(path + ".offset_mm: measured from the " + from + " it lands outside wall " + wallId.ToString(CultureInfo.InvariantCulture) + " ("
+                                            + ToolContext.Text(context.Mm(length)) + " mm long). Nothing was changed.");
+                                    }
+                                }
+                            }
+
+                            XY? swing = null;
+                            if (Args.Has(o, "swing_toward_room"))
+                            {
+                                rooms = rooms ?? context.Backend.Lv1L2RoomBoundaries(null);
+                                Lv1L2RoomBoundary room = Lv1L2Support.FindRoom(rooms, Args.Str(o, "swing_toward_room")!, path + ".swing_toward_room");
+                                XY centre = Centroid(room.OuterPoints);
+                                double length = host!.Start.DistanceTo(host.End);
+                                double nx = -(host.End.Y - host.Start.Y) / length;
+                                double ny = (host.End.X - host.Start.X) / length;
+                                double side = ((centre.X - host.Start.X) * nx) + ((centre.Y - host.Start.Y) * ny);
+                                if (Math.Abs(side) < context.Units.Mm(ToolLimits.PointToleranceMm))
+                                {
+                                    throw new ToolException(path + ".swing_toward_room: room \"" + room.Name + "\" lies on the wall line, so there is no side to open towards. Nothing was changed.");
+                                }
+
+                                swing = new XY(side > 0 ? nx : -nx, side > 0 ? ny : -ny);
+                            }
+
+                            offsetsEcho.Add(Args.Has(o, "offset_mm") && from == "start" ? o["offset_mm"] : JsonValue.From(UnitConverterExtensions.Round(context.Mm(offset), 1)));
+                            requests.Add(new OpeningRequest
+                            {
+                                WallId = wallId,
+                                OffsetAlongWall = offset,
+                                SillHeight = Args.OptNum(o, "sill_height_mm").HasValue ? context.Units.Mm(Args.OptNum(o, "sill_height_mm")!.Value) : (double?)null,
+                                TypeId = type.Id,
+                                FlipHand = Args.Bool(o, "flip_hand", false),
+                                FlipFacing = Args.Bool(o, "flip_facing", false),
+                                SwingToward = swing,
+                            });
+                        }
+
                         var intent = new WriteIntent(ToolNames.PlaceDoorWindow, openings.Count, false,
                             "Đặt " + DrawTools.Count(openings.Count) + (kind == TypeKind.Door ? " cửa đi." : " cửa sổ."),
                             elementIds: openings.Select(o => o["wall_id"].AsInt64 ?? 0).Distinct().ToList());
-                        WriteOutcome<List<CreatedInstance>> outcome = context.Write(intent, writer => context.Steps(openings, o => writer.PlaceOpening(new OpeningRequest
-                        {
-                            WallId = o["wall_id"].AsInt64 ?? 0,
-                            OffsetAlongWall = context.Units.Mm(Args.Num(o, "offset_mm")),
-                            SillHeight = Args.OptNum(o, "sill_height_mm").HasValue ? context.Units.Mm(Args.OptNum(o, "sill_height_mm")!.Value) : (double?)null,
-                            TypeId = type.Id,
-                        })));
+                        WriteOutcome<List<CreatedInstance>> outcome = context.Write(intent, writer => context.Steps(requests, r => writer.PlaceOpening(r)));
 
                         JsonValue list = InstancesJson(context, outcome.Value);
                         for (int i = 0; i < openings.Count; i++)
                         {
-                            list[i].Add("wall_id", openings[i]["wall_id"]).Add("offset_mm", openings[i]["offset_mm"]);
+                            list[i].Add("wall_id", openings[i]["wall_id"]).Add("offset_mm", offsetsEcho[i]);
+                            AddOrientation(list[i], outcome.Value[i]);
                         }
 
                         return DrawTools.Result(ToolNames.PlaceDoorWindow, outcome.Warnings, JsonValue.NewObject()
@@ -114,6 +206,37 @@ namespace AIchatREVIT.Tools.Core
                             .Add(kind == TypeKind.Door ? "doors" : "windows", list));
                     };
                 });
+        }
+
+        /// <summary>Đợt LV1 (L2): hướng mặt trước và tay nắm của cửa vừa đặt (véc-tơ đơn vị trên mặt bằng), nếu Revit đọc được.</summary>
+        internal static void AddOrientation(JsonValue entry, CreatedInstance made)
+        {
+            if (made.Facing.HasValue)
+            {
+                entry.Add("facing", UnitVector(made.Facing.Value));
+            }
+
+            if (made.Hand.HasValue)
+            {
+                entry.Add("hand", UnitVector(made.Hand.Value));
+            }
+        }
+
+        private static JsonValue UnitVector(XY v) => JsonValue.NewObject()
+            .Add("x", JsonValue.From(UnitConverterExtensions.Round(v.X, 3)))
+            .Add("y", JsonValue.From(UnitConverterExtensions.Round(v.Y, 3)));
+
+        private static XY Centroid(IReadOnlyList<XY> points)
+        {
+            double x = 0;
+            double y = 0;
+            foreach (XY p in points)
+            {
+                x += p.X;
+                y += p.Y;
+            }
+
+            return points.Count == 0 ? new XY(0, 0) : new XY(x / points.Count, y / points.Count);
         }
 
         public static ToolSpec PlaceFamilyInstance()

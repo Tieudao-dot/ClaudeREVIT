@@ -78,13 +78,13 @@ namespace AIchatREVIT.Tools.Core
                             if (beam.StartOffset.HasValue)
                             {
                                 item.Add("start_level_offset_mm", context.MmJson(beam.StartOffset.Value))
-                                    .Add("start_z_mm", context.MmJson(level.Elevation + beam.StartOffset.Value));
+                                    .Add("start_z_mm", context.MmJson(level.ProjectElevation + beam.StartOffset.Value));
                             }
 
                             if (beam.EndOffset.HasValue)
                             {
                                 item.Add("end_level_offset_mm", context.MmJson(beam.EndOffset.Value))
-                                    .Add("end_z_mm", context.MmJson(level.Elevation + beam.EndOffset.Value));
+                                    .Add("end_z_mm", context.MmJson(level.ProjectElevation + beam.EndOffset.Value));
                             }
 
                             list.Append(item);

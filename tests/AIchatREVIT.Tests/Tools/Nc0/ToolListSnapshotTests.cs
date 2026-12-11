@@ -47,7 +47,7 @@ namespace AIchatREVIT.Tests.Tools.Nc0
         /// </summary>
         private static readonly string[] UpgradedByLv1 =
         {
-            ToolNames.GetModelInfo, ToolNames.ListElements, ToolNames.CreateWalls, ToolNames.CreateFloor, ToolNames.PlaceColumns,
+            ToolNames.GetModelInfo, ToolNames.ListElements, ToolNames.CreateWalls, ToolNames.CreateFloor, ToolNames.PlaceColumns, ToolNames.PlaceDoorWindow,
         };
 
         [Fact]
