@@ -291,6 +291,29 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   đề xuất). Việc phải hỏi trước (merge hay đẩy `main`, phát hành, công khai repo, chứng thư, gửi gì ra ngoài) giữ
   nguyên. Kế hoạch cải thiện chung `docs/cai-thien/ke-hoach.md` (lời dặn Claude, khung chat, chặng cài đặt) chưa được
   dặn triển khai.
+- **11/12/2026, chủ dự án trả lời các câu hỏi của kế hoạch lệnh vẽ** (hỏi bằng nút bấm, 8 câu; thay cho "dùng Đề
+  xuất" ở điểm trên với các câu này):
+  - Điện nước, điều hoà: để bản sau.
+  - Hộp hỏi khi dựng cả tầng / cả nhà: hiện danh sách kế hoạch, khách đồng ý một lần cho phần tạo mới; xoá và sửa cái có
+    sẵn vẫn hỏi như cũ.
+  - Khung tên, family (chủ dự án tự gõ): "Add-in đưa đề xuất, nếu có file mẫu client đã chia sẻ thì dùng của client chia
+    sẻ, sau đó đưa ra plan và hiển thị chi tiết để client confirm sau đó đồng ý mới triển khai". Luồng chính hiểu: có
+    file mẫu của khách thì ưu tiên dùng, không có thì add-in đề xuất (tự tạo loại, thư viện Revit trên máy); cả hai
+    trường hợp Claude trình kế hoạch chi tiết, khách đồng ý rồi mới làm.
+  - Mặt đứng (chủ dự án tự gõ): "chưa rõ thì đưa phương án confirm với client họ xác nhận đồng ý rồi mới làm". Luồng
+    chính hiểu: không tự rơi sang cách dự phòng; khi cách chuẩn không chắc hoặc lỗi thì hỏi khách chọn rồi mới làm.
+  - Hoàn tác (chủ dự án tự gõ): "hoàn tác trong khung chat chỉ thực hiện với việc vừa làm xong task. Client nhấn hoàn
+    tác sẽ quay lại trạng thái trước khi làm task đó. Sau đó khung chat hiển thị xác nhận trở lại hiện trạng trước khi
+    hoàn tác, có button "đồng ý" và "hủy hoàn tác". Nếu nhấn "hủy hoàn tác" thì sau đó button "hoàn tác" vẫn thực hiện
+    được. Nhấn "đồng ý" thì trở lại hiện trạng cũ và disable button "hoàn tác"". Đây là yêu cầu mới (nút Hoàn tác trong
+    khung chat cho việc vừa xong). Revit API không có lệnh hoàn tác cho add-in gọi: thread làm phải khảo sát cách làm
+    được và báo trước khi viết mã.
+  - Khối hình tự do: làm, thử thêm tạo family, không ổn thì bỏ phần family.
+  - Tường đầu hồi bám mái: làm cả bốn đời (2024, 2025 đúng hình nhưng không tự đổi khi sửa mái).
+  - Con số mặc định (chủ dự án tự gõ): "các con số ấy mặc định trên plan. khác nhắn thay đổi thì nhận thông tin rồi list
+    lại các thông tin mới theo thay đổi của khác rồi khách xác nhận mới update ngược lại plan". Luồng chính hiểu: các số
+    đề xuất là mặc định và hiện trong kế hoạch Claude trình khách; khách nhắn đổi thì Claude liệt kê lại phần đổi, khách
+    xác nhận rồi mới cập nhật kế hoạch và làm.
 - **11/12/2026, thread làm và sub-thread test tách riêng:** cùng lời dặn trên, chủ dự án dặn "Tạo thêm 1 sub-thread với
   agent riêng biệt để test lại các task đã làm. Sau khi sub-thread làm task xong báo cáo lại với thread chính chuyển việc
   test lại task cho sub-thread làm đúng nhiệm vụ. Thêm quy tắc này vào để làm việc cho dự án". Từ đây việc triển khai
@@ -343,7 +366,13 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
 
 - Trả lời tiếng Việt, gọi người dùng là "cậu", xưng "tớ". Ngắn gọn, đi thẳng vào kết quả; nội dung dài
   (báo cáo, hướng dẫn) viết thành file.
-- Việc cần xác nhận: hỏi bằng AskUserQuestion có lựa chọn, tách khỏi phần báo trạng thái, mỗi lần một câu.
+- Việc cần xác nhận: hỏi bằng AskUserQuestion có lựa chọn, tách khỏi phần báo trạng thái.
+- **Nhiều ý cần xác nhận thì hỏi cả danh sách bằng nút bấm (chủ dự án dặn 11/12/2026):** không gửi danh sách câu hỏi
+  dạng chữ để cậu gõ trả lời. Mỗi ý là một câu AskUserQuestion kèm các phương án (phương án đề xuất đứng đầu, ghi rõ hệ
+  quả); xếp hết danh sách thành chuỗi câu đánh số "Câu N/tổng" (công cụ nhận tối đa 4 câu mỗi lần gọi thì gọi nối tiếp),
+  cậu bấm chọn xong câu này thì sang câu kế, tới câu cuối mới gửi về. Luồng chính nhận đủ câu trả lời rồi mới xử lý một
+  lượt: ghi chốt vào file này, chuyển xuống thread. Câu trả lời cậu tự gõ (không bấm phương án) thì ghi nguyên văn và
+  nêu cách hiểu khi báo lại.
 - **Kiểm kỹ câu hỏi trước khi gửi cậu quyết định:**
   - nói bằng ngôn ngữ thông thường, ít thuật ngữ kỹ thuật. Thuật ngữ nào buộc phải dùng thì giải thích ngắn bằng ví dụ
     thực tế: cậu hoặc khách sẽ thấy gì, phải làm gì;
