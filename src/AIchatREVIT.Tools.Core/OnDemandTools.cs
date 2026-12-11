@@ -13,8 +13,7 @@ namespace AIchatREVIT.Tools.Core
     public static class OnDemandTools
     {
         /// <summary>
-        /// Mười lệnh lõi nạp sẵn. <c>run_steps</c> do luồng khác làm (nhóm "Gộp bước" của đợt 1): lệnh chưa có thì tên này bị bỏ qua
-        /// (không lệnh nào mang tên đó để đánh dấu), có rồi thì tự được đánh dấu nạp sẵn.
+        /// Mười lệnh lõi nạp sẵn. <c>run_steps</c> (nhóm "Gộp bước" của đợt 1, luồng LV1-RS) đã có: được đánh dấu nạp sẵn như các lệnh lõi khác.
         /// </summary>
         public static readonly IReadOnlyList<string> CoreToolNames = new[]
         {
@@ -27,7 +26,7 @@ namespace AIchatREVIT.Tools.Core
             ToolNames.PlaceDoorWindow,
             ToolNames.SetParameter,
             ToolNames.DeleteElements,
-            "run_steps",
+            RunStepsTools.RunSteps,
         };
 
         /// <summary>
@@ -48,6 +47,7 @@ namespace AIchatREVIT.Tools.Core
             + "Structure and families: place_columns, create_beams, place_door_window, place_family_instance, place_hosted_families, "
             + "load_family.\n"
             + "Rooms: create_rooms, create_room_separation_lines.\n"
+            + "Several steps in one undo step: run_steps (create_* / place_* / edit / delete commands as steps; rolled back as a whole).\n"
             + "Edit: set_parameter, set_parameters_by_filter, renumber_elements, move_elements, copy_elements, rotate_elements, "
             + "mirror_elements, change_types, delete_elements.\n"
             + "Views and documentation: create_views, set_view_3d, create_sheets, create_schedule, create_dimensions, tag_elements.\n"

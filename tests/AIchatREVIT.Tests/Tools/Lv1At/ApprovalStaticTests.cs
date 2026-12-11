@@ -67,7 +67,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
             string write = context.Substring(writeStart, context.IndexOf("public LevelInfo FindLevel", writeStart, StringComparison.Ordinal) - writeStart);
             Assert.DoesNotContain("JsonValue", write);
             // Đối chiếu sau khi chạy nằm trước khi Transaction kết thúc (trong lời gọi RunWrite).
-            Assert.Contains("CountModelElements()", context);
+            Assert.Contains("ModelElementIds()", context);
             Assert.Contains("ToolErrors.PlanExceeded", context);
         }
 

@@ -141,29 +141,75 @@ namespace AIchatREVIT.Tools.Core
 
             if (intent.Plan == null)
             {
-                return Backend.RunWrite(intent.ToolName, intent.Scope, work);
+                WriteOutcome<T> plain = Backend.RunWrite(intent.ToolName, intent.Scope, work);
+                LastWriteWarnings = plain.Warnings;
+                return plain;
             }
 
-            // Đợt LV1: lệnh có kế hoạch tạo mới đã được khách đồng ý theo ĐÚNG danh sách đó. Đếm phần tử mô hình trước và sau khi làm,
-            // bên trong Transaction: tạo nhiều hơn kế hoạch (cộng phần sửa cái có sẵn, không tạo mới) thì ném lỗi, cả lệnh bị hoàn
-            // tác. Bộ đếm không có (null) thì lệnh chạy theo kế hoạch đã khai (Revit giả của test luôn đếm được).
+            // Đợt LV1: lệnh có kế hoạch tạo mới đã được khách đồng ý theo ĐÚNG danh sách đó. Lấy tập id phần tử mô hình trước và sau khi làm,
+            // bên trong Transaction (hoặc nhóm Transaction của run_steps): số phần tử MỚI (id có sau mà trước không có) nhiều hơn kế hoạch
+            // thì ném lỗi, cả lệnh bị hoàn tác. Đếm theo id (bước LV1-RS), không theo hiệu số: lệnh vừa xoá vừa tạo không lấy phần xoá bù
+            // cho phần tạo thừa. Bộ liệt kê không có (null) thì lệnh chạy theo kế hoạch đã khai (Revit giả của test luôn liệt kê được).
             int declared = intent.Plan.Total;
-            return Backend.RunWrite(intent.ToolName, intent.Scope, writer =>
+            WriteOutcome<T> planned = Backend.RunWrite(intent.ToolName, intent.Scope, writer =>
             {
-                int? before = Backend.CountModelElements();
+                IReadOnlyCollection<long>? before = Backend.ModelElementIds();
                 T result = work(writer);
-                int? after = Backend.CountModelElements();
-                if (before.HasValue && after.HasValue)
+                int? created = NewElementCount(before, Backend.ModelElementIds());
+                if (created.HasValue && created.Value > (long)declared + SafetyLimits.PlanOvershootAllowed)
                 {
-                    long created = (long)after.Value - before.Value;
-                    if (created > (long)declared + SafetyLimits.PlanOvershootAllowed)
-                    {
-                        throw new ToolException(ToolErrors.PlanExceeded(declared, created > int.MaxValue ? int.MaxValue : (int)created));
-                    }
+                    throw new ToolException(ToolErrors.PlanExceeded(declared, created.Value));
                 }
 
                 return result;
             });
+            LastWriteWarnings = planned.Warnings;
+            return planned;
+        }
+
+        /// <summary>
+        /// Cảnh báo Revit (đầy đủ, chưa cắt) của lần ghi vừa xong của ngữ cảnh này; rỗng nếu chưa ghi. Đợt LV1 (gộp bước): <c>run_steps</c> gom cảnh báo
+        /// của mọi bước thành một danh sách có trần cho cả lệnh.
+        /// </summary>
+        internal IReadOnlyList<string> LastWriteWarnings { get; private set; } = new string[0];
+
+        /// <summary>
+        /// Số phần tử MỚI giữa hai lần liệt kê id (có ở <paramref name="after"/> mà không có ở <paramref name="before"/>); null nếu một trong hai
+        /// lần không liệt kê được. Phần tử bị xoá không được trừ vào.
+        /// </summary>
+        internal static int? NewElementCount(IReadOnlyCollection<long>? before, IReadOnlyCollection<long>? after)
+        {
+            if (before == null || after == null)
+            {
+                return null;
+            }
+
+            var known = new HashSet<long>(before);
+            int created = 0;
+            foreach (long id in after)
+            {
+                if (!known.Contains(id))
+                {
+                    created++;
+                }
+            }
+
+            return created;
+        }
+
+        /// <summary>
+        /// Đợt LV1 (gộp bước): chạy <paramref name="work"/> trong nhóm Transaction tạm của <c>run_steps</c> (<see cref="WriteScope.GroupTemporary"/>):
+        /// luôn hoàn tác, mô hình không đổi, không có bước Ctrl+Z. Chỉ <c>run_steps</c> được gọi; việc bên trong là các lệnh TẠO MỚI đi qua cổng
+        /// của lượt chạy thử (<c>RunStepsGate</c>: chỉ ghi lại, không cho xoá hay sửa phần tử có sẵn).
+        /// </summary>
+        internal T RunGroupTemporary<T>(Func<T> work)
+        {
+            if (_spec == null || !_spec.Writes || !string.Equals(_spec.Name, RunStepsTools.RunSteps, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException("Only run_steps may run its steps in a temporary group.");
+            }
+
+            return Backend.RunWrite(_spec.Name, WriteScope.GroupTemporary, writer => work()).Value;
         }
 
         public LevelInfo FindLevel(string name, string path)

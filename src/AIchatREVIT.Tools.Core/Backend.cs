@@ -343,6 +343,19 @@ namespace AIchatREVIT.Tools.Core
         /// không đổi, không có bước Ctrl+Z. Cổng an toàn luôn hỏi khách trước. Dựng như <see cref="Export"/>.
         /// </summary>
         ExportTemporaryTransaction,
+
+        /// <summary>
+        /// Đợt LV1 (gộp bước), chỉ <c>run_steps</c>: mở MỘT <c>TransactionGroup</c> tên "AIchatREVIT: run_steps", chạy việc (mỗi bước là một
+        /// lệnh có sẵn, tự mở Transaction của nó bên trong nhóm), rồi <c>Assimilate</c>: cả lượt là MỘT bước Ctrl+Z. Lỗi giữa chừng thì
+        /// <c>RollBack</c> cả nhóm (mô hình về như trước lệnh). Chỉ dùng trong <c>Groups/RunStepsTools.cs</c> và <c>RunSteps/</c> (test tĩnh).
+        /// </summary>
+        Group,
+
+        /// <summary>
+        /// Đợt LV1 (gộp bước): như <see cref="Group"/> nhưng LUÔN <c>RollBack</c> (kể cả khi thành công): lượt chạy thử của <c>run_steps</c>
+        /// để biết mỗi bước thật sự tạo bao nhiêu phần tử trước khi hỏi khách. Mô hình không đổi, không có bước Ctrl+Z.
+        /// </summary>
+        GroupTemporary,
     }
 
     /// <summary>Cách đặt của family (theo <c>FamilyPlacementType</c> của Revit).</summary>

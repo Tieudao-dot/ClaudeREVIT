@@ -36,9 +36,11 @@ namespace AIchatREVIT.Tools.Core
         private readonly IMainThreadSignal _signal;
         private readonly Func<TimeSpan, CancellationToken, Task> _delay;
         private readonly ThreadLocal<bool> _draining = new ThreadLocal<bool>();
+        private readonly TimeSpan _approvalPauseBudget;
         private bool _closed;
 
-        public MainThreadDispatcher(IMainThreadSignal signal, TimeSpan startTimeout, TimeSpan finishTimeout, Func<TimeSpan, CancellationToken, Task>? delay = null)
+        public MainThreadDispatcher(IMainThreadSignal signal, TimeSpan startTimeout, TimeSpan finishTimeout, Func<TimeSpan, CancellationToken, Task>? delay = null,
+            TimeSpan? approvalPauseBudget = null)
         {
             _signal = signal ?? throw new ArgumentNullException(nameof(signal));
             if (startTimeout <= TimeSpan.Zero || finishTimeout <= TimeSpan.Zero)
@@ -49,6 +51,7 @@ namespace AIchatREVIT.Tools.Core
             StartTimeout = startTimeout;
             FinishTimeout = finishTimeout;
             _delay = delay ?? Task.Delay;
+            _approvalPauseBudget = approvalPauseBudget ?? ToolLimits.ApprovalPauseBudget;
         }
 
         public TimeSpan StartTimeout { get; }
@@ -78,15 +81,25 @@ namespace AIchatREVIT.Tools.Core
             }
         }
 
-        /// <summary>Xếp một việc cho luồng chính và chờ kết quả. Lỗi trả về luôn là <see cref="ToolException"/> (hoặc huỷ).</summary>
-        public async Task<T> InvokeAsync<T>(Func<TContext, T> work, CancellationToken cancellation)
+        /// <summary>
+        /// Xếp một việc cho luồng chính và chờ kết quả. Lỗi trả về luôn là <see cref="ToolException"/> (hoặc huỷ).
+        /// <paramref name="finishTimeout"/> (đợt LV1, gộp bước): hạn chạy riêng của việc này thay cho <see cref="FinishTimeout"/> (lệnh dài như
+        /// <c>run_steps</c>). Thời gian khách đọc thẻ xác nhận (<see cref="CallWaitClock"/>) không tính vào hạn, tới mức tối đa ghi ở đồng hồ.
+        /// </summary>
+        public async Task<T> InvokeAsync<T>(Func<TContext, T> work, CancellationToken cancellation, TimeSpan? finishTimeout = null)
         {
             if (work == null)
             {
                 throw new ArgumentNullException(nameof(work));
             }
 
-            var item = new WorkItem<T>(work);
+            TimeSpan finish = finishTimeout ?? FinishTimeout;
+            if (finish <= TimeSpan.Zero)
+            {
+                throw new ArgumentOutOfRangeException(nameof(finishTimeout));
+            }
+
+            var item = new WorkItem<T>(work, _approvalPauseBudget);
             lock (_gate)
             {
                 if (_closed)
@@ -155,8 +168,29 @@ namespace AIchatREVIT.Tools.Core
             // 2. Việc đã chạy (hoặc đã bị bỏ vì Revit đóng): chờ xong.
             using (var finishCancel = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
             {
-                Task timer = _delay(FinishTimeout, finishCancel.Token);
+                Task timer = _delay(finish, finishCancel.Token);
                 Task first = await Task.WhenAny(item.Completion, timer).ConfigureAwait(false);
+
+                // Đợt LV1 (gộp bước): lệnh từng chờ khách đọc thẻ thì thời gian đó không tính vào hạn. Hết hạn mà còn đang chờ khách, hoặc đã
+                // chờ khách một lúc, thì tính lại hạn còn lại theo đồng hồ của lệnh. Lệnh chưa từng chờ khách: không đổi gì so với trước.
+                while (first != item.Completion && !item.Completion.IsCompleted && item.Clock.EverPaused && !cancellation.IsCancellationRequested)
+                {
+                    TimeSpan left = finish - item.Clock.ActiveElapsed;
+                    if (left <= TimeSpan.Zero)
+                    {
+                        // Hết hạn, kể cả khi còn thẻ đang mở: thời gian đọc thẻ chỉ được trừ tới ApprovalPauseBudget.
+                        break;
+                    }
+
+                    TimeSpan slice = left > RaiseRetryInterval ? RaiseRetryInterval : left;
+                    using (var sliceCancel = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
+                    {
+                        Task sliceTimer = _delay(slice, sliceCancel.Token);
+                        first = await Task.WhenAny(item.Completion, sliceTimer).ConfigureAwait(false);
+                        sliceCancel.Cancel();
+                    }
+                }
+
                 finishCancel.Cancel();
                 if (first != item.Completion && !item.Completion.IsCompleted)
                 {
@@ -168,7 +202,7 @@ namespace AIchatREVIT.Tools.Core
                     }
 
                     cancellation.ThrowIfCancellationRequested();
-                    throw new OutcomeUnknownException(ToolErrors.StillRunning(FinishTimeout));
+                    throw new OutcomeUnknownException(ToolErrors.StillRunning(finish));
                 }
             }
 
@@ -277,6 +311,9 @@ namespace AIchatREVIT.Tools.Core
 
             public string? ClosedReason { get; private set; }
 
+            /// <summary>Đồng hồ của lệnh: thời gian khách đọc thẻ không tính vào hạn chạy.</summary>
+            public abstract CallWaitClock Clock { get; }
+
             public abstract Task Completion { get; }
 
             /// <summary>Luồng chính giành quyền chạy. Thành công đúng một lần, và chỉ khi việc chưa bị bỏ.</summary>
@@ -312,11 +349,15 @@ namespace AIchatREVIT.Tools.Core
         {
             private readonly Func<TContext, T> _work;
             private readonly TaskCompletionSource<T> _done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+            private readonly CallWaitClock _clock;
 
-            public WorkItem(Func<TContext, T> work)
+            public WorkItem(Func<TContext, T> work, TimeSpan approvalPauseBudget)
             {
                 _work = work;
+                _clock = new CallWaitClock(approvalPauseBudget);
             }
+
+            public override CallWaitClock Clock => _clock;
 
             public override Task Completion => _done.Task;
 
@@ -326,7 +367,10 @@ namespace AIchatREVIT.Tools.Core
             {
                 try
                 {
-                    _done.TrySetResult(_work(context));
+                    using (CallWaitClock.Enter(_clock))
+                    {
+                        _done.TrySetResult(_work(context));
+                    }
                 }
                 catch (Exception ex)
                 {

@@ -30,7 +30,7 @@ namespace AIchatREVIT.Addin
                 return;
             }
 
-            handler(info != null && info.IsLong ? new ToolProgressSnapshot(info.Done, info.Total) : null);
+            handler(info != null && info.IsLong ? new ToolProgressSnapshot(info.Done, info.Total, info.Label, info.CountsSteps) : null);
         }
     }
 }

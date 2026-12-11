@@ -330,12 +330,12 @@ namespace AIchatREVIT.Tests.Gop
                 await rig.SayAsync("Làm hết", script, true);
 
                 IReadOnlyList<string> lines = rig.Chat.PreviewLines;
-                Assert.Equal(writes.Count, lines.Count);
+                Assert.Equal(WriteToolSamples.PreviewLineCount(samples), lines.Count);
                 var vietnamese = new Regex("[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]", RegexOptions.IgnoreCase);
                 for (int i = 0; i < lines.Count; i++)
                 {
-                    Assert.False(string.IsNullOrWhiteSpace(lines[i]), "dòng trống cho " + writes[i]);
-                    Assert.True(vietnamese.IsMatch(lines[i]), "dòng không có chữ tiếng Việt cho " + writes[i] + ": " + lines[i]);
+                    Assert.False(string.IsNullOrWhiteSpace(lines[i]), "dòng trống: " + lines[i]);
+                    Assert.True(vietnamese.IsMatch(lines[i]), "dòng không có chữ tiếng Việt: " + lines[i]);
                     Assert.DoesNotContain(lines[i], c => char.IsControl(c));
                 }
             }

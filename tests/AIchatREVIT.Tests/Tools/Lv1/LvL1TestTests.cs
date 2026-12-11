@@ -613,8 +613,10 @@ namespace AIchatREVIT.Tests.Tools.Lv1
         public void StairsGroup_EveryErrorPathRollsTheGroupBack_AndAssimilateIsCalledOnce()
         {
             string code = File.ReadAllText(Path.Combine(Repo(), "src", "AIchatREVIT.Tools", "RevitTransactions.cs"));
-            Assert.Single(Regex.Matches(code, @"\.Assimilate\(\)").Cast<Match>());
+            // Đợt LV1 (gộp bước): hai nơi đóng nhóm thành công: nhóm cầu thang (FinishStairsGroup) và nhóm của run_steps (RunGroup); một chỗ tạo nhóm.
+            Assert.Equal(2, Regex.Matches(code, @"\.Assimilate\(\)").Count);
             Assert.Single(Regex.Matches(code, @"new\s+TransactionGroup\s*\(").Cast<Match>());
+            Assert.Single(Regex.Matches(Regex.Match(code, @"private static void FinishStairsGroup[\s\S]*?\n        \}").Value, @"\.Assimilate\(\)").Cast<Match>());
             // Cả hai nhánh catch của RunStairsScope: huỷ scope rồi huỷ nhóm.
             Assert.Equal(2, Regex.Matches(code, @"CancelScope\(scope\);\s*RollBackStairsGroup\(session\);").Count);
             // Không còn lời gọi Commit của nhóm (Assimilate là đường duy nhất để đóng nhóm thành công).

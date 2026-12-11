@@ -32,10 +32,10 @@ src/AIchatREVIT.Chat.Core/  view model, markdown, file theme duy nhất, chữ g
 src/AIchatREVIT.Agent/      chạy claude.exe, đọc luồng JSON, quản lý phiên, lớp trung gian IChatBackend (netstandard2.0)
 src/AIchatREVIT.Json/       đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0, không thư viện ngoài)
 src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0, dùng chung ba nền)
-src/AIchatREVIT.Tools.Core/ lõi 52 lệnh (13 đọc, 39 ghi / xuất): schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
+src/AIchatREVIT.Tools.Core/ lõi 53 lệnh (13 đọc, 40 ghi / xuất): schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
                             thư mục con đợt nâng cấp 2: Files/ (thư mục xuất, đường dẫn an toàn), Export/ (xuất PDF, DWG, IFC, Excel), Bulk/ (sửa hàng loạt,
                             đánh số), Stairs/ (cầu thang xoắn, theo nét), Roofs/ (mái đùn), Library/ (thư viện family) (netstandard2.0, không Revit)
-src/AIchatREVIT.Tools/      phần gọi Revit API của 52 lệnh (build theo đời Revit)
+src/AIchatREVIT.Tools/      phần gọi Revit API của 53 lệnh (build theo đời Revit)
 src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
 src/AIchatREVIT.Device/     quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0, quản lý thiết bị mức 1)
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API

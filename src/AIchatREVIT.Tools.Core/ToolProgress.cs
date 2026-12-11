@@ -25,11 +25,33 @@ namespace AIchatREVIT.Tools.Core
         void Checkpoint(int done);
     }
 
+    /// <summary>
+    /// Đợt LV1 (gộp bước): phần mở rộng của <see cref="IToolProgress"/> cho lệnh gộp nhiều bước (<c>run_steps</c>): đơn vị đếm ("steps" thay cho
+    /// "elements" trong câu báo huỷ) và nhãn bước đang chạy ("tường tầng 2") để khung chat hiện "bước 3/12: tường tầng 2". Chỉ bản
+    /// <see cref="ToolProgressHub"/> cài; lệnh nào cũng hỏi <c>Progress as IToolProgressDetail</c> trước khi dùng.
+    /// </summary>
+    public interface IToolProgressDetail : IToolProgress
+    {
+        /// <summary>Đổi đơn vị đếm của lệnh ("steps"); mặc định "elements".</summary>
+        void CountUnit(string unit);
+
+        /// <summary>Nhãn của việc đang làm (một dòng, đã làm phẳng); null = không nhãn. Hiện ở lần báo tiến độ kế tiếp.</summary>
+        void SetLabel(string? label);
+
+        /// <summary>Kiểm cờ huỷ mà KHÔNG báo tiến độ mới (dùng trong vòng lặp phần tử của một bước con): ném <see cref="ToolCancelledException"/> nếu đã Dừng.</summary>
+        void ThrowIfCancelled(int done);
+    }
+
     /// <summary>Lệnh bị người dùng huỷ giữa chừng. Là <see cref="ToolException"/> nên Transaction của lệnh được rollback.</summary>
     public sealed class ToolCancelledException : ToolException
     {
         public ToolCancelledException(string toolName, int done, int total)
-            : base(ToolErrors.CancelledByUser(toolName, done, total))
+            : this(toolName, done, total, "elements")
+        {
+        }
+
+        public ToolCancelledException(string toolName, int done, int total, string unit)
+            : base(ToolErrors.CancelledByUser(toolName, done, total, unit))
         {
             Done = done;
             Total = total;
@@ -44,12 +66,20 @@ namespace AIchatREVIT.Tools.Core
     /// <summary>Tiến độ của lệnh đang chạy, cho giao diện.</summary>
     public sealed class ToolProgressInfo
     {
-        public ToolProgressInfo(string tool, int done, int total)
+        public ToolProgressInfo(string tool, int done, int total, string? label = null, bool countsSteps = false)
         {
             Tool = tool;
             Done = done;
             Total = total;
+            Label = label;
+            CountsSteps = countsSteps;
         }
+
+        /// <summary>Nhãn việc đang làm (vd tên bước của <c>run_steps</c>), hoặc null.</summary>
+        public string? Label { get; }
+
+        /// <summary>Đếm theo bước (<c>run_steps</c>) chứ không theo phần tử: giao diện nói "bước 3/12".</summary>
+        public bool CountsSteps { get; }
 
         public string Tool { get; }
 
@@ -58,7 +88,7 @@ namespace AIchatREVIT.Tools.Core
         public int Total { get; }
 
         /// <summary>Đủ lớn để hiện "Đang làm 12/40" (từ <see cref="ToolLimits.ProgressMinElements"/> phần tử).</summary>
-        public bool IsLong => Total >= ToolLimits.ProgressMinElements;
+        public bool IsLong => Total >= ToolLimits.ProgressMinElements || CountsSteps;
     }
 
     /// <summary>
@@ -161,11 +191,13 @@ namespace AIchatREVIT.Tools.Core
             public void Dispose() => _hub.EndCall(Call);
         }
 
-        internal sealed class CallProgress : IToolProgress
+        internal sealed class CallProgress : IToolProgressDetail
         {
             private readonly ToolProgressHub _hub;
             private readonly string _tool;
             private int _total;
+            private string _unit = "elements";
+            private string? _label;
             private volatile bool _cancelRequested;
 
             public CallProgress(ToolProgressHub hub, string tool)
@@ -178,11 +210,15 @@ namespace AIchatREVIT.Tools.Core
 
             public void Cancel() => _cancelRequested = true;
 
+            public void CountUnit(string unit) => _unit = string.IsNullOrWhiteSpace(unit) ? "elements" : unit;
+
+            public void SetLabel(string? label) => _label = label;
+
             public void Begin(int total)
             {
                 _total = Math.Max(0, total);
                 Reported = true;
-                _hub.Raise(new ToolProgressInfo(_tool, 0, _total));
+                _hub.Raise(Info(0));
             }
 
             public void Checkpoint(int done)
@@ -190,14 +226,21 @@ namespace AIchatREVIT.Tools.Core
                 // Báo trước rồi mới kiểm cờ huỷ: người dùng bấm Dừng khi thấy "12/40" thì lệnh dừng đúng ở 12.
                 if (Reported)
                 {
-                    _hub.Raise(new ToolProgressInfo(_tool, done, _total));
+                    _hub.Raise(Info(done));
                 }
 
+                ThrowIfCancelled(done);
+            }
+
+            public void ThrowIfCancelled(int done)
+            {
                 if (_cancelRequested)
                 {
-                    throw new ToolCancelledException(_tool, done, _total);
+                    throw new ToolCancelledException(_tool, done, _total, _unit);
                 }
             }
+
+            private ToolProgressInfo Info(int done) => new ToolProgressInfo(_tool, done, _total, _label, string.Equals(_unit, "steps", StringComparison.Ordinal));
         }
     }
 

@@ -504,6 +504,11 @@ namespace AIchatREVIT.Tests.Tools
                 throw new ArgumentOutOfRangeException(nameof(scope));
             }
 
+            if (scope == WriteScope.Group || scope == WriteScope.GroupTemporary)
+            {
+                return RunGroup(toolName, scope, work);
+            }
+
             if (_inTransaction || _exportScope != null)
             {
                 throw new InvalidOperationException("Transaction lồng nhau");
@@ -514,7 +519,8 @@ namespace AIchatREVIT.Tests.Tools
                 return RunExport(toolName, scope, work);
             }
 
-            string name = ToolNames.TransactionName(toolName);
+            // Đợt LV1 (gộp bước): trong nhóm của run_steps, Transaction của từng bước mang tên bên trong (không tiền tố), như Revit thật.
+            string name = _inGroup ? ToolNames.InnerTransactionName(toolName) : ToolNames.TransactionName(toolName);
             List<FakeElement> snapshot = _elements.Select(e => e.Clone()).ToList();
             List<LevelInfo> levels = Levels.ToList();
             List<string> grids = GridNames.ToList();
@@ -525,8 +531,16 @@ namespace AIchatREVIT.Tests.Tools
             try
             {
                 T value = work(this);
-                Committed.Add(name);
-                CommittedScopes.Add(scope);
+                if (_inGroup)
+                {
+                    GroupInnerCommitted.Add(name);
+                }
+                else
+                {
+                    Committed.Add(name);
+                    CommittedScopes.Add(scope);
+                }
+
                 _undo.Push(new UndoStep(name, snapshot, levels, grids, types, nextId));
                 return new WriteOutcome<T>(value, WarningsToReport.ToList());
             }
@@ -541,7 +555,11 @@ namespace AIchatREVIT.Tests.Tools
                 Types.Clear();
                 Types.AddRange(types);
                 _nextId = nextId;
-                RolledBack.Add(name);
+                if (!_inGroup)
+                {
+                    RolledBack.Add(name);
+                }
+
                 if (ex is ToolException)
                 {
                     throw;
@@ -619,6 +637,7 @@ namespace AIchatREVIT.Tests.Tools
             }
 
             Add(wall);
+            AddLv1RsExtraElements(wall);
             return new CreatedWall { Id = wall.Id, Length = length, Height = height, Thickness = type.Thickness };
         }
 

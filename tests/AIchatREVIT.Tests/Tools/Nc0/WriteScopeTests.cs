@@ -22,7 +22,8 @@ namespace AIchatREVIT.Tests.Tools.Nc0
             Assert.Throws<ArgumentOutOfRangeException>(() => new WriteIntent("x", 1, false, "x", scope: (WriteScope)7));
             Assert.Null(typeof(WriteIntent).GetProperty(nameof(WriteIntent.Scope))!.SetMethod);
             // Đợt nâng cấp 2 (M0): hai cách mở của lệnh xuất thêm vào cuối (giá trị cũ giữ nguyên số).
-            Assert.Equal(new[] { "Normal", "StairsEdit", "Export", "ExportTemporaryTransaction" }, Enum.GetNames(typeof(WriteScope)));
+            // Đợt LV1 (gộp bước): hai cách mở của run_steps thêm vào cuối (Group: nhóm Transaction gộp một bước Ctrl+Z; GroupTemporary: lượt chạy thử luôn hoàn tác).
+            Assert.Equal(new[] { "Normal", "StairsEdit", "Export", "ExportTemporaryTransaction", "Group", "GroupTemporary" }, Enum.GetNames(typeof(WriteScope)));
             Assert.Equal(0, (int)WriteScope.Normal);
         }
 

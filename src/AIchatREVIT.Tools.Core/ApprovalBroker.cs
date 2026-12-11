@@ -209,7 +209,10 @@ namespace AIchatREVIT.Tools.Core
             }
         }
 
-        /// <summary>Hiện thẻ và chờ. Mọi chuyện bất thường trả <see cref="ApprovalResponse.None"/> (= Không).</summary>
+        /// <summary>
+        /// Hiện thẻ và chờ. Mọi chuyện bất thường trả <see cref="ApprovalResponse.None"/> (= Không). Đợt LV1 (gộp bước): thời gian chờ khách
+        /// (kể cả lúc xếp hàng sau thẻ khác) không tính vào hạn chờ lệnh (<see cref="CallWaitClock"/>, tối đa <see cref="ToolLimits.ApprovalPauseBudget"/>).
+        /// </summary>
         public ApprovalResponse Ask(ApprovalRequest request)
         {
             if (request == null)
@@ -217,6 +220,14 @@ namespace AIchatREVIT.Tools.Core
                 throw new ArgumentNullException(nameof(request));
             }
 
+            using (CallWaitClock.Pause())
+            {
+                return AskCore(request);
+            }
+        }
+
+        private ApprovalResponse AskCore(ApprovalRequest request)
+        {
             IApprovalSurface? surface;
             Func<bool>? ensureVisible;
             IApprovalWaiter waiter;

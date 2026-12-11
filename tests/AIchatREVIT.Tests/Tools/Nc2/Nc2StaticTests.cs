@@ -95,7 +95,7 @@ namespace AIchatREVIT.Tests.Tools.Nc2
             // Không lồng: phiên cầu thang khác đang chạy thì từ chối; scope không được phép (đang có Transaction, chế độ sửa khác,
             // tài liệu chỉ đọc) thì báo trước khi chạy việc ghi.
             int nested = scope.IndexOf("if (_stairs != null)", StringComparison.Ordinal);
-            int created = scope.IndexOf("new StairsEditScope(document, ToolNames.TransactionName(toolName))", StringComparison.Ordinal);
+            int created = scope.IndexOf("new StairsEditScope(document, StepTransactionName(toolName))", StringComparison.Ordinal);
             int permitted = scope.IndexOf("if (!scope.IsPermitted)", StringComparison.Ordinal);
             int session = scope.IndexOf("_stairs = session;", StringComparison.Ordinal);
             int work = scope.IndexOf("value = work();", StringComparison.Ordinal);
@@ -120,7 +120,7 @@ namespace AIchatREVIT.Tests.Tools.Nc2
             Assert.DoesNotMatch(new Regex(@"new\s+\w*Transaction\w*\s*\("), scope);
             // Đợt LV1 (L1): TransactionGroup chỉ được mở ở BeginStairsGroup (trước khi scope bắt đầu), không ở nơi khác.
             Assert.Single(Regex.Matches(StripComments(code), @"new\s+TransactionGroup\s*\(").Cast<Match>());
-            Assert.Contains("new TransactionGroup(", Body(code, "internal static void BeginStairsGroup("));
+            Assert.Contains("NewGroup(document, ToolNames.TransactionName(session.ToolName))", Body(code, "internal static void BeginStairsGroup(")); // đợt LV1-RS: qua hàm NewGroup duy nhất
             string edit = Body(code, "internal static T EditStairs<T>(");
             Assert.Contains("Session(document)", edit);
             Assert.Contains("if (!session.Scope.IsActive)", edit);

@@ -233,7 +233,9 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
-            ToolProgressText = snapshot != null && IsRunning ? ChatTexts.ToolProgress(snapshot.Done, snapshot.Total) : null;
+            ToolProgressText = snapshot == null || !IsRunning
+                ? null
+                : snapshot.CountsSteps ? ChatTexts.ToolProgressSteps(snapshot.Done, snapshot.Total, snapshot.Label) : ChatTexts.ToolProgress(snapshot.Done, snapshot.Total);
         }
 
         private IToolProgressFeed? _toolProgress;

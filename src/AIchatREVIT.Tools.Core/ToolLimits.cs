@@ -42,7 +42,15 @@ namespace AIchatREVIT.Tools.Core
         /// số trên cộng khoảng dư (5 phút 30 giây), để một lệnh chờ Revit gần hết <see cref="BusyTimeout"/> rồi chạy gần hết
         /// <see cref="FinishTimeout"/> vẫn được add-in trả lời trước khi Claude Code bỏ cuộc.
         /// </summary>
-        public static readonly TimeSpan ClaudeToolTimeout = BusyTimeout + FinishTimeout + ClaudeTimeoutMargin;
+        /// <remarks>
+        /// Đợt LV1 (gộp bước): cộng thêm hạn dài nhất của một lệnh (<see cref="FinishTimeout"/> hoặc <see cref="RunStepsTimeout"/> của
+        /// <c>run_steps</c>) và thời gian khách đọc thẻ không tính vào hạn (<see cref="ApprovalPauseBudget"/>): tổng thời gian tường của
+        /// lệnh dài nhất vẫn nhỏ hơn hạn Claude Code chờ (trường <c>timeout</c> của server trong file cấu hình MCP; tài liệu Claude Code
+        /// đọc 11/12/2026: <c>timeout</c> cấp server chặn cả cuộc gọi, ghi đè <c>MCP_TOOL_TIMEOUT</c>, và cũng nới hạn "không có tin" của
+        /// cuộc gọi HTTP, mặc định 5 phút). Tính lúc đọc (thuộc tính) để không phụ thuộc thứ tự khởi tạo giữa các file của lớp.
+        /// </remarks>
+        public static TimeSpan ClaudeToolTimeout =>
+            BusyTimeout + (FinishTimeout > RunStepsTimeout ? FinishTimeout : RunStepsTimeout) + ApprovalPauseBudget + ClaudeTimeoutMargin;
 
         // ----- Số phần tử mỗi lần gọi -----
 

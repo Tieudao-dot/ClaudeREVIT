@@ -147,7 +147,7 @@ namespace AIchatREVIT.Tests.NghiemThu
                 Assert.Equal(before, rig.OnMain(r => r.Fingerprint()));
                 Assert.Empty(preview.Errors);
                 Assert.True(rig.Chat.HasPreviewCard);
-                Assert.Equal(samples.Count, rig.Chat.PreviewLines.Count);
+                Assert.Equal(WriteToolSamples.PreviewLineCount(samples), rig.Chat.PreviewLines.Count);
                 for (int i = 0; i < rig.Chat.PreviewLines.Count; i++)
                 {
                     string line = rig.Chat.PreviewLines[i];

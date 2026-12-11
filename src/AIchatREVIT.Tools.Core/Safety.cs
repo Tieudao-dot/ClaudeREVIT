@@ -18,8 +18,9 @@ namespace AIchatREVIT.Tools.Core
         }
 
         private WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details, IReadOnlyList<long>? elementIds, int earlierInTurn,
-            WriteScope scope, int exportItems, string? exportFormat, string? exportFolder, CreationPlan? plan)
+            WriteScope scope, int exportItems, string? exportFormat, string? exportFolder, CreationPlan? plan, IReadOnlyList<string>? stepLines = null)
         {
+            StepLines = stepLines ?? new string[0];
             if (!Enum.IsDefined(typeof(WriteScope), scope))
             {
                 throw new ArgumentOutOfRangeException(nameof(scope));
@@ -40,6 +41,17 @@ namespace AIchatREVIT.Tools.Core
         }
 
         public string ToolName { get; }
+
+        /// <summary>
+        /// Đợt LV1 (gộp bước): mỗi bước của một <c>run_steps</c> một dòng ("Bước 3/12: Vẽ tường — tường tầng 2"), chỉ để thẻ "Sẽ làm" của chế độ
+        /// Xem trước hiện từng bước. Lệnh thường: rỗng. Không ảnh hưởng gì tới việc cổng cho qua hay hỏi.
+        /// </summary>
+        public IReadOnlyList<string> StepLines { get; }
+
+        /// <summary>Bản sao kèm các dòng từng bước (<see cref="StepLines"/>); chỉ để hiện trong thẻ "Sẽ làm".</summary>
+        public WriteIntent WithStepLines(IReadOnlyList<string> lines) =>
+            new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, EarlierInTurn, Scope, ExportItems, ExportFormat, ExportFolder, Plan,
+                lines ?? throw new ArgumentNullException(nameof(lines)));
 
         /// <summary>Số phần tử lệnh định tạo / sửa / xoá.</summary>
         public int ElementCount { get; }

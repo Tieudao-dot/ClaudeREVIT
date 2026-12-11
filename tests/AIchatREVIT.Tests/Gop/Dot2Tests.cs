@@ -275,7 +275,7 @@ namespace AIchatREVIT.Tests.Gop
                 Assert.Empty(M2TestModel.AllFiles(rig.Revit));
                 Assert.Equal(0, rig.Revit.FamilyLibrary.LoadsInTurn);
                 Assert.Empty(rig.Revit.M5LoadedFiles);
-                Assert.Equal(writes.Count, rig.Chat.PreviewLines.Count);
+                Assert.Equal(WriteToolSamples.PreviewLineCount(samples), rig.Chat.PreviewLines.Count);
 
                 rig.Chat.TogglePreviewCommand.Execute(null);
                 Assert.False(rig.Chat.IsPreviewMode);

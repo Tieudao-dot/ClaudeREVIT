@@ -158,7 +158,7 @@ namespace AIchatREVIT.Tools.Core
                         call.FinishedInRevit(ex);
                         throw;
                     }
-                }, cancellation).ConfigureAwait(false);
+                }, cancellation, FinishFor(spec)).ConfigureAwait(false);
 
                 // Đợt nâng cấp N6: lệnh đọc có thể kèm một ảnh (get_view_image). Nhật ký chỉ ghi "ảnh PNG W×H, N KB", không ghi
                 // dữ liệu ảnh.
@@ -209,6 +209,15 @@ namespace AIchatREVIT.Tools.Core
                 return McpToolResult.Error(message);
             }
         }
+
+        /// <summary>
+        /// Đợt LV1 (gộp bước): hạn chạy riêng của lệnh dài (<c>run_steps</c>: <see cref="ToolLimits.RunStepsTimeout"/>), hoặc null = hạn chung của
+        /// hàng đợi. Chỉ nâng hạn, không bao giờ hạ thấp hơn hạn chung.
+        /// </summary>
+        private TimeSpan? FinishFor(ToolSpec spec) =>
+            string.Equals(spec.Name, RunStepsTools.RunSteps, StringComparison.Ordinal) && ToolLimits.RunStepsTimeout > _dispatcher.FinishTimeout
+                ? ToolLimits.RunStepsTimeout
+                : (TimeSpan?)null;
 
         /// <summary>
         /// Kết quả gửi Claude luôn là JSON hợp lệ dưới <see cref="ToolLimits.MaxResultChars"/>. Lệnh đọc quá trần: báo lỗi để Claude gọi

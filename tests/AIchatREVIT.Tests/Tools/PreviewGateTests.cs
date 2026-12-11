@@ -87,7 +87,7 @@ namespace AIchatREVIT.Tests.Tools
             }
 
             IReadOnlyList<string> lines = Preview.TakePlanLines();
-            Assert.Equal(samples.Count, lines.Count);
+            Assert.Equal(WriteToolSamples.PreviewLineCount(samples), lines.Count); // run_steps: mỗi bước một dòng
             for (int i = 0; i < lines.Count; i++)
             {
                 Assert.StartsWith((i + 1) + ". ", lines[i]);

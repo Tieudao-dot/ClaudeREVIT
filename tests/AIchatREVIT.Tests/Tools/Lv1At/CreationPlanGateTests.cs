@@ -290,7 +290,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
             ToolSpec t = ProbeTool(Name, () => WriteIntent.ForCreationPlan(Name, Plan(5), 0, false, "x"), r => { Walls(r, 8); return 8; });
             using (var h = new ProbeHarness(new FakeConfirmation(), t))
             {
-                h.Revit.CountModelElementsReturnsNull = true;
+                h.Revit.ModelElementIdsReturnsNull = true;
                 Assert.Equal(8, (int)h.Ok(Name)["created"].AsInt64!);
             }
         }

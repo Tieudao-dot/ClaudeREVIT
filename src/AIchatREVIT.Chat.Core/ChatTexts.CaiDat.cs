@@ -1,3 +1,4 @@
+using System;
 using AIchatREVIT.Agent;
 
 namespace AIchatREVIT.Chat
@@ -29,6 +30,18 @@ namespace AIchatREVIT.Chat
         /// <summary>Đợt UX nhóm D: tiến độ lệnh hàng loạt đang chạy.</summary>
         public static string ToolProgress(int done, int total) =>
             "Đang làm " + done.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/" + total.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Đợt LV1 (gộp bước): tiến độ của <c>run_steps</c>: "Đang chạy bước 3/12: tường tầng 2". <paramref name="done"/> là số bước đã xong (bước
+        /// đang chạy là bước <c>done + 1</c>); nhãn do Claude đặt, đã làm phẳng thành một dòng.
+        /// </summary>
+        public static string ToolProgressSteps(int done, int total, string? label)
+        {
+            int current = Math.Min(Math.Max(done, 0) + 1, Math.Max(total, 1));
+            string text = "Đang chạy bước " + current.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/"
+                + total.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return string.IsNullOrWhiteSpace(label) ? text : text + ": " + label!.Trim();
+        }
 
         public const string ToolProgressStopToolTip = "Dừng lệnh đang chạy: Revit hoàn tác nguyên lệnh này, không giữ lại phần tử nào đã làm dở.";
 

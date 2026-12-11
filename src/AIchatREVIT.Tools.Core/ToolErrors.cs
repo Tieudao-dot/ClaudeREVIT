@@ -59,9 +59,9 @@ namespace AIchatREVIT.Tools.Core
         /// Đợt UX nhóm D: người dùng bấm Dừng khi lệnh ghi hàng loạt đang chạy. Lệnh đã rollback nguyên Transaction (mô hình về như
         /// trước lệnh); <paramref name="done"/> là số phần tử đã làm tới lúc huỷ (đã hoàn tác theo, không được lưu).
         /// </summary>
-        public static string CancelledByUser(string toolName, int done, int total) =>
+        public static string CancelledByUser(string toolName, int done, int total, string unit = "elements") =>
             "The user cancelled " + toolName + " (người dùng đã huỷ) after " + done.ToString(CultureInfo.InvariantCulture) + " of "
-            + total.ToString(CultureInfo.InvariantCulture) + " elements. The whole command was rolled back: nothing was changed and nothing was saved. "
+            + total.ToString(CultureInfo.InvariantCulture) + " " + unit + ". The whole command was rolled back: nothing was changed and nothing was saved. "
             + "Do not retry unless the user asks.";
 
         public const string CancelledWhileRunning =

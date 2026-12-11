@@ -58,12 +58,19 @@ namespace AIchatREVIT.Tests.Tools
             List<string> openedTypes = opens.Matches(code).Cast<Match>().Select(m => m.Groups[1].Value).ToList();
             Assert.Equal(new[] { "Transaction", "TransactionGroup" }, openedTypes);
             Assert.Contains("new Transaction(document, transactionName)", code);
-            Assert.Contains("new TransactionGroup(document, ToolNames.TransactionName(session.ToolName))", code);
+            // Đợt LV1 (gộp bước): chỉ MỘT chỗ tạo nhóm (NewGroup), dùng cho nhóm cầu thang nhiều tầng (tên bước Ctrl+Z của lệnh) và nhóm của
+            // run_steps (RunGroup, cũng tên bước Ctrl+Z của lệnh); không có tên tự ghép.
+            Assert.Contains("new TransactionGroup(document, groupName)", code);
+            Assert.Contains("NewGroup(document, ToolNames.TransactionName(session.ToolName))", code);
+            Assert.Contains("NewGroup(document, ToolNames.TransactionName(toolName))", code);
             // Bước gộp N10: tên Transaction chỉ lấy từ ToolNames — bước Ctrl+Z của lệnh (TransactionName) hoặc Transaction bên trong
             // chế độ sửa cầu thang (InnerTransactionName); không có tên tự ghép.
-            Assert.Contains("RunTransaction(document, toolName, ToolNames.TransactionName(toolName), work)", code);
+            // Đợt LV1 (gộp bước): lệnh thường lấy tên qua StepTransactionName (= ToolNames.TransactionName, hoặc InnerTransactionName khi đang
+            // là một bước trong nhóm của run_steps, để khung chat đếm MỘT bước Ctrl+Z cho cả nhóm). Hàm đó cũng chỉ lấy tên từ ToolNames.
+            Assert.Contains("RunTransaction(document, toolName, StepTransactionName(toolName), work)", code);
+            Assert.Contains("_runGroup != null ? ToolNames.InnerTransactionName(toolName) : ToolNames.TransactionName(toolName)", code);
             List<string> namedRuns = Regex.Matches(code, @"\bRunTransaction\(document, [^,()]+, ([^,]+), \w+\)").Cast<Match>().Select(m => m.Groups[1].Value).ToList();
-            Assert.Equal(new[] { "ToolNames.TransactionName(toolName)", "ToolNames.InnerTransactionName(session.ToolName)" }, namedRuns);
+            Assert.Equal(new[] { "StepTransactionName(toolName)", "ToolNames.InnerTransactionName(session.ToolName)" }, namedRuns);
 
             // Không ai tự viết tên Transaction: chữ "AIchatREVIT: " chỉ có ở ToolNames.TransactionPrefix.
             var literal = new Regex("\"AIchatREVIT: ");
@@ -113,7 +120,8 @@ namespace AIchatREVIT.Tests.Tools
 
             string code = Sources("AIchatREVIT.Tools").Single(s => s.Path.EndsWith("RevitTransactions.cs", StringComparison.Ordinal)).Code;
             Match opened = Assert.Single(Regex.Matches(code, @"new\s+\w*EditScope\s*\(").Cast<Match>());
-            Assert.Equal(opened.Index, code.IndexOf("new StairsEditScope(document, ToolNames.TransactionName(toolName))", StringComparison.Ordinal));
+            // Đợt LV1 (gộp bước): tên chế độ sửa là StepTransactionName (bước Ctrl+Z của lệnh, hoặc tên bên trong khi lệnh là một bước của run_steps).
+            Assert.Equal(opened.Index, code.IndexOf("new StairsEditScope(document, StepTransactionName(toolName))", StringComparison.Ordinal));
             int runStairs = code.IndexOf("private static WriteOutcome<T> RunStairsScope<T>(", StringComparison.Ordinal);
             int next = code.IndexOf("internal static ElementId StartNewStairs(", StringComparison.Ordinal);
             Assert.True(runStairs > 0 && opened.Index > runStairs && opened.Index < next, "StairsEditScope chỉ được tạo trong RunStairsScope");

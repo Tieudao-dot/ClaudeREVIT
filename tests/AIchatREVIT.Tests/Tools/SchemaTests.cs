@@ -198,6 +198,13 @@ namespace AIchatREVIT.Tests.Tools
             switch (type.AsString)
             {
                 case "object":
+                    if (node["additionalProperties"].AsBoolean == true)
+                    {
+                        // Đợt LV1 (gộp bước): object tự do (FreeObjectSchema), tham số của một bước run_steps do lược đồ của lệnh con kiểm.
+                        Assert.False(string.IsNullOrWhiteSpace(node["description"].AsString), path + ": thiếu mô tả");
+                        break;
+                    }
+
                     Assert.Equal(JsonKind.Object, node["properties"].Kind);
                     Assert.True(node["additionalProperties"].AsBoolean == false, path + ": thiếu additionalProperties false");
                     foreach (JsonValue required in node["required"].Items)
@@ -333,6 +340,10 @@ namespace AIchatREVIT.Tests.Tools
                 case BooleanSchema _:
                     yield return new Mutation(path, JsonValue.From("true"));
                     yield return new Mutation(path, JsonValue.From(1));
+                    break;
+                case FreeObjectSchema _:
+                    yield return new Mutation(path, JsonValue.From(42));
+                    yield return new Mutation(path, JsonValue.NewArray());
                     break;
                 case ScalarSchema _:
                     yield return new Mutation(path, JsonValue.NewArray());

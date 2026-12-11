@@ -40,6 +40,10 @@ namespace AIchatREVIT.Tools
                     return RunExport(document, toolName, work);
                 case WriteScope.ExportTemporaryTransaction:
                     return RunTransaction(document, toolName, work, temporary: true);
+                case WriteScope.Group:
+                    return RunGroup(document, toolName, work, alwaysRollBack: false);
+                case WriteScope.GroupTemporary:
+                    return RunGroup(document, toolName, work, alwaysRollBack: true);
                 default:
                     throw new ToolException(ToolErrors.Unexpected(toolName, new ArgumentOutOfRangeException(nameof(scope))));
             }
@@ -122,9 +126,20 @@ namespace AIchatREVIT.Tools
             }
         }
 
-        /// <summary>Lệnh thường: một Transaction mang tên bước Ctrl+Z của lệnh (<see cref="ToolNames.TransactionName"/>).</summary>
+        /// <summary>
+        /// Lệnh thường: một Transaction mang tên bước Ctrl+Z của lệnh (<see cref="ToolNames.TransactionName"/>). Đang trong nhóm của
+        /// <c>run_steps</c> thì tên không mang tiền tố (xem <see cref="StepTransactionName"/>): nhóm mới là bước Ctrl+Z.
+        /// </summary>
         private static WriteOutcome<T> RunTransaction<T>(Document document, string toolName, Func<T> work)
-            => RunTransaction(document, toolName, ToolNames.TransactionName(toolName), work);
+            => RunTransaction(document, toolName, StepTransactionName(toolName), work);
+
+        /// <summary>
+        /// Tên Transaction (hoặc chế độ sửa) của một lệnh: bước Ctrl+Z của lệnh (<see cref="ToolNames.TransactionName"/>); nếu lệnh chạy làm một
+        /// bước của <c>run_steps</c> (<see cref="_runGroup"/> đang mở) thì <see cref="ToolNames.InnerTransactionName"/>, để khung chat đếm đúng MỘT
+        /// bước Ctrl+Z cho cả nhóm (tên nhóm mang tiền tố của add-in; tên bên trong thì không), như Transaction bên trong chế độ sửa cầu thang.
+        /// </summary>
+        private static string StepTransactionName(string toolName) =>
+            _runGroup != null ? ToolNames.InnerTransactionName(toolName) : ToolNames.TransactionName(toolName);
 
         /// <summary>
         /// Bước gộp GA (đợt nâng cấp 2): Transaction tạm của lệnh xuất (M0) mang cùng tên với lệnh thường; tên Transaction vẫn chỉ
@@ -161,6 +176,107 @@ namespace AIchatREVIT.Tools
         }
 
         /// <summary>
+        /// Nhóm Transaction đang mở của <c>run_steps</c> (null nếu không có). Chỉ luồng chính của Revit chạm tới (như <see cref="_stairs"/>).
+        /// </summary>
+        private static TransactionGroup? _runGroup;
+
+        /// <summary>
+        /// Đợt LV1 (gộp bước): chạy <paramref name="work"/> trong MỘT <c>TransactionGroup</c> tên <see cref="ToolNames.TransactionName"/>(toolName). Việc bên
+        /// trong là các lệnh có sẵn, mỗi lệnh tự mở Transaction của nó (tên <see cref="ToolNames.InnerTransactionName"/>) hoặc chế độ sửa cầu thang.
+        /// <list type="bullet">
+        /// <item><paramref name="alwaysRollBack"/> = false (<see cref="WriteScope.Group"/>): xong thì <c>Assimilate</c> (cả nhóm gộp thành MỘT bước Ctrl+Z).
+        /// Lỗi bất kỳ (kể cả khách bấm Không / Dừng, ném <see cref="ToolException"/>) thì <c>RollBack</c> cả nhóm: mô hình về như trước lệnh.</item>
+        /// <item><paramref name="alwaysRollBack"/> = true (<see cref="WriteScope.GroupTemporary"/>): xong thì LUÔN <c>RollBack</c>, kể cả khi thành công
+        /// (lượt chạy thử để đếm phần tử thật); không để lại bước Ctrl+Z nào.</item>
+        /// </list>
+        /// Không lồng nhóm trong nhóm và không mở khi chế độ sửa cầu thang đang chạy (lỗi "Revit đang bận sửa"). Cầu thang trong nhóm: chế độ sửa
+        /// cầu thang mở bên trong nhóm này (không mở thêm nhóm con, xem <see cref="BeginStairsGroup"/>); nếu Revit không cho (chưa kiểm trên Revit thật)
+        /// thì lệnh cầu thang báo lỗi và cả nhóm hoàn tác.
+        /// </summary>
+        private static WriteOutcome<T> RunGroup<T>(Document document, string toolName, Func<T> work, bool alwaysRollBack)
+        {
+            if (_runGroup != null || _stairs != null)
+            {
+                throw new ToolException(ToolErrors.NotModifiable);
+            }
+
+            using (TransactionGroup group = NewGroup(document, ToolNames.TransactionName(toolName)))
+            {
+                TransactionStatus started;
+                try
+                {
+                    started = group.Start();
+                }
+                catch (Exception ex) when (!(ex is ToolException))
+                {
+                    throw new ToolException(ToolErrors.EditModeActive, ex);
+                }
+
+                if (started != TransactionStatus.Started)
+                {
+                    throw new ToolException(ToolErrors.NotModifiable);
+                }
+
+                _runGroup = group;
+                T value;
+                try
+                {
+                    value = work();
+                    if (alwaysRollBack)
+                    {
+                        RollBackGroup(group);
+                        if (!group.HasEnded())
+                        {
+                            throw new ToolException("Internal error: the temporary group of " + toolName + " could not be cancelled. Undo the last step in Revit (Ctrl+Z) if the model changed.");
+                        }
+                    }
+                    else
+                    {
+                        TransactionStatus status = group.Assimilate();
+                        if (status != TransactionStatus.Committed)
+                        {
+                            throw new ToolException("Revit could not finish " + toolName + " (" + status + "). The whole command was rolled back; nothing was changed.");
+                        }
+                    }
+                }
+                catch (ToolException)
+                {
+                    RollBackGroup(group);
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    RollBackGroup(group);
+                    throw new ToolException(ToolErrors.Unexpected(toolName, ex), ex);
+                }
+                finally
+                {
+                    _runGroup = null;
+                }
+
+                return new WriteOutcome<T>(value, new string[0]);
+            }
+        }
+
+        /// <summary>Cách duy nhất tạo <c>TransactionGroup</c> (cả hai nơi: nhóm của cầu thang nhiều tầng và nhóm của <c>run_steps</c>).</summary>
+        private static TransactionGroup NewGroup(Document document, string groupName) => new TransactionGroup(document, groupName);
+
+        private static void RollBackGroup(TransactionGroup group)
+        {
+            try
+            {
+                if (group.HasStarted() && !group.HasEnded())
+                {
+                    group.RollBack();
+                }
+            }
+            catch (Exception)
+            {
+                // Dispose của nhóm cũng huỷ.
+            }
+        }
+
+        /// <summary>
         /// Đợt N2 (cầu thang): bước hoàn tác là một <c>StairsEditScope</c> tên <see cref="ToolNames.TransactionName"/>(toolName)
         /// thay cho Transaction thường. Tài liệu Revit API: scope chỉ bắt đầu được khi KHÔNG có Transaction nào đang mở; mọi
         /// Transaction commit bên trong được gộp thành MỘT bước hoàn tác mang tên của scope. Cách chạy:
@@ -183,7 +299,7 @@ namespace AIchatREVIT.Tools
             }
 
             var failures = new FailureCollector();
-            using (var scope = new StairsEditScope(document, ToolNames.TransactionName(toolName)))
+            using (var scope = new StairsEditScope(document, StepTransactionName(toolName)))
             {
                 if (!scope.IsPermitted)
                 {
@@ -291,15 +407,16 @@ namespace AIchatREVIT.Tools
         internal static void BeginStairsGroup(Document document)
         {
             StairsSession session = Session(document);
-            if (session.Group != null || session.Scope.IsActive)
+            if (session.Group != null || session.Scope.IsActive || _runGroup != null)
             {
+                // Đang trong nhóm của run_steps: nhóm đó đã gộp mọi việc thành một bước hoàn tác, không mở nhóm con.
                 return;
             }
 
             TransactionGroup? group = null;
             try
             {
-                group = new TransactionGroup(document, ToolNames.TransactionName(session.ToolName));
+                group = NewGroup(document, ToolNames.TransactionName(session.ToolName));
                 if (group.Start() == TransactionStatus.Started && session.Scope.IsPermitted)
                 {
                     session.Group = group;
@@ -350,7 +467,7 @@ namespace AIchatREVIT.Tools
         {
             // Có group thì tên Transaction bên trong không mang tiền tố (nhóm đã mang tên bước Ctrl+Z); không có thì mang tên lệnh, để
             // khung chat đếm đúng số bước Ctrl+Z thật.
-            string name = session.Group != null ? ToolNames.InnerTransactionName(toolName) : ToolNames.TransactionName(toolName);
+            string name = session.Group != null || _runGroup != null ? ToolNames.InnerTransactionName(toolName) : ToolNames.TransactionName(toolName);
             foreach (KeyValuePair<string, Action> post in session.PostActions)
             {
                 try
@@ -364,7 +481,7 @@ namespace AIchatREVIT.Tools
                 }
                 catch (ToolException ex)
                 {
-                    if (session.Group != null && session.EssentialSteps.Contains(post.Key))
+                    if ((session.Group != null || _runGroup != null) && session.EssentialSteps.Contains(post.Key))
                     {
                         // RunStairsScope bắt lỗi này và huỷ cả nhóm: cầu thang vừa tạo cũng không còn.
                         throw new ToolException("Could not " + post.Key + ": " + ex.Message + " The whole command was rolled back; nothing was changed.", ex);

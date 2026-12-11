@@ -135,7 +135,7 @@ namespace AIchatREVIT.Tools.Core
             var lines = new List<string>(PreviewTexts.PlanLines(taken));
             for (int i = 0; i < unrecorded; i++)
             {
-                lines.Add(PreviewTexts.UnrecordedLine(taken.Count + i + 1));
+                lines.Add(PreviewTexts.UnrecordedLine(lines.Count + 1));
             }
 
             return lines;
@@ -187,7 +187,18 @@ namespace AIchatREVIT.Tools.Core
             for (int i = 0; i < intents.Count; i++)
             {
                 WriteIntent intent = intents[i];
-                string line = (i + 1).ToString(CultureInfo.InvariantCulture) + ". " + Cut(OneLineText.Flatten(intent.Summary));
+                if (intent.StepLines.Count > 0)
+                {
+                    // Đợt LV1 (gộp bước): một run_steps hiện từng bước một dòng, đánh số nối tiếp các ý định trước đó.
+                    foreach (string stepLine in intent.StepLines)
+                    {
+                        lines.Add((lines.Count + 1).ToString(CultureInfo.InvariantCulture) + ". " + Cut(OneLineText.Flatten(stepLine)));
+                    }
+
+                    continue;
+                }
+
+                string line = (lines.Count + 1).ToString(CultureInfo.InvariantCulture) + ". " + Cut(OneLineText.Flatten(intent.Summary));
                 List<string> details = intent.Details.Where(d => !string.IsNullOrWhiteSpace(d)).ToList();
                 if (details.Count > 0)
                 {

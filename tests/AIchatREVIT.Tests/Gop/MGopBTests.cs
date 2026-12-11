@@ -92,7 +92,7 @@ namespace AIchatREVIT.Tests.Gop
                         + ", còn " + (ToolListSnapshotTests.MaxToolListChars - length) + "); M4: " + m4 + ", M5: " + m5 + " ký tự.");
 
                     Assert.Equal(48, catalog.Count - lvTools);
-                    Assert.Equal(36, writes - lvTools); // hai lệnh LV1 luồng L1 đều là lệnh ghi
+                    Assert.Equal(36, writes - AIchatREVIT.Tests.Tools.Lv1.LvCounts.Writes); // lệnh ghi của đợt LV1 không tính vào 36
                     Assert.Equal(50, names.Count - lvTools);
                     Assert.True(m4 <= M0StaticTests.Budget[4], "M4 dùng " + m4);
                     Assert.True(m5 <= M0StaticTests.Budget[5], "M5 dùng " + m5);
