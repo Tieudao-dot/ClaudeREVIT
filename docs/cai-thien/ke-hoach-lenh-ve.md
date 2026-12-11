@@ -6,13 +6,26 @@
 
 ## Chốt 11/12/2026
 
-Chủ dự án chưa trả lời riêng Q1 đến Q9 và bảng số mục 7, và dặn triển khai. Nên:
+Chủ dự án đã trả lời các câu hỏi của kế hoạch (hỏi bằng nút bấm, 11/12/2026; xem mục "Câu trả lời của chủ dự án 11/12/2026" ngay dưới) và dặn triển khai. Câu nào không có trong các câu trả lời đó thì dùng phương án "Đề xuất":
 
 - **Phương án và số:** dùng phương án "Đề xuất" của từng câu và cột "Đề xuất" của bảng số mục 7. Mỗi đợt lập bảng "Con số chờ chủ dự án duyệt" và "Quyết định tự chọn" trong bàn giao để cậu duyệt lại một lần ở cuối.
 - **`run_steps` ở ĐỢT 1** (lựa chọn c của Q7, đã chọn): nhóm mới "Gộp bước" của đợt 1; đợt 3 không còn nó. Đợt 1 thêm khoảng 2 lượt (16 thành 18), đợt 3 bớt 2 (11 thành 9); tổng vẫn 54 lượt. `run_steps` vẫn là một trong mười lệnh lõi.
-- **Ngưỡng hỏi lại 50 giữ nguyên** (Q2 chưa đổi). Chỉ làm phần hiển thị: hộp hỏi của `run_steps` / lệnh gộp hiện danh sách kế hoạch ("sẽ tạo 24 tường, 3 sàn, 9 cửa"); số phần tử vẫn cộng dồn vào ngưỡng 50 như cũ, không đổi cổng an toàn.
+- **Hộp hỏi cho lệnh gộp / `run_steps` (Q2, chủ dự án chọn phương án b, 11/12/2026):** hộp hỏi hiện danh sách kế hoạch ("sẽ tạo 24 tường, 3 sàn, 9 cửa"); khách đồng ý MỘT lần cho phần **tạo mới** của lệnh gộp / `run_steps`; xoá và sửa cái có sẵn vẫn hỏi như cũ. Đây là đổi cổng an toàn do chủ dự án chốt (thay dòng "ngưỡng 50 giữ nguyên, chỉ làm phần hiển thị" cũ): làm trong `SafetyPolicyGate` ở task riêng sau, **không** trong LV1-0, không thêm tham số kiểu confirm / force / skip; đến khi task đó xong, ngưỡng 50 cộng dồn vẫn như hiện tại.
 - **Bước 0 (nạp theo nhu cầu) không thử được trên cloud** (không có Claude Code đăng nhập thật). Dựng sau MỘT công tắc, **mặc định giữ cách nạp cũ** (nạp hết, `alwaysLoad`). Cậu bật thử trên máy thật bằng công tắc thử nghiệm trong Cài đặt; bàn giao và checklist đợt 1 ghi cách thử và cách báo kết quả. Chưa bật thì chưa tính là "xong" phần giảm chữ mỗi lượt, và test tổng 180 000 chỉ là trần kho lệnh.
 - **Trần `tools/list` (điều chỉnh 11/12/2026, ba trần thay hai):** (1) chế độ nạp hết (công tắc TẮT, mặc định): tổng chữ ≤ **110 000** ký tự trong đợt 1 (hiện 77 776; trần tạm riêng, một hằng có tên trong test, dễ đổi; 80 000 chỉ là ngân sách test tự đặt, không phải sức chứa cứng của Claude Code); (2) công tắc BẬT: phần nạp sẵn ≤ 24 000; (3) kho lệnh tổng ≤ 180 000; mỗi mô tả ≤ 4 096. Công tắc vẫn mặc định TẮT tới khi chủ dự án thử thành công trên Claude Code thật; đợt 1 cần hơn 110 000 ở chế độ nạp hết thì báo luồng điều phối trước khi nới.
+### Câu trả lời của chủ dự án 11/12/2026 (ghi trong `CLAUDE.md`, commit `4dc6ac7` của `rvt/quy-tac-lam-viec`)
+
+Ý chung: việc lớn hoặc chưa rõ thì Claude **trình kế hoạch kèm số mặc định, khách xác nhận rồi mới vẽ**.
+
+- **Q1 điện nước, điều hoà:** để bản sau.
+- **Q2 hộp hỏi:** phương án (b), xem điểm trên.
+- **Q4 file mẫu, khung tên, family:** ưu tiên file mẫu của khách (`Documents\AIchatREVIT\Mau\`); không có thì add-in đề xuất (tự tạo loại, thư viện Revit trên máy, vẽ khung bằng nét); cả hai trường hợp Claude trình kế hoạch chi tiết, khách đồng ý rồi mới làm.
+- **Q5 mặt đứng:** không tự rơi sang cách dự phòng; khi `ElevationMarker` không chắc hoặc lỗi thì hỏi khách (`ask_user`) chọn, rồi mới làm bằng mặt cắt đặt tên.
+- **Q6 hoàn tác:** yêu cầu mới: nút **Hoàn tác** trong khung chat, chỉ cho việc vừa làm xong; bấm thì mô hình quay về trước task đó, khung chat hỏi xác nhận có hai nút **Đồng ý** / **Hủy hoàn tác** (hủy thì nút Hoàn tác vẫn dùng được; đồng ý thì giữ hiện trạng cũ và nút Hoàn tác bị vô hiệu). Revit API không có hàm hoàn tác cho add-in: đang khảo sát ở task LV1-HT-KS, chưa viết mã. Thay Q6 cũ (không hứa "một bước").
+- **Q8 khối tự do:** làm, thử thêm tạo family; không ổn thì bỏ phần family.
+- **Q9 tường bám mái:** làm cả bốn đời (2024, 2025 đúng hình nhưng không tự đổi khi sửa mái).
+- **Con số mục 7:** là mặc định hiện trong kế hoạch Claude trình khách; khách nhắn đổi thì Claude liệt kê lại phần đổi, khách xác nhận rồi mới cập nhật kế hoạch và làm.
+
 - **Đã đọc lại mục 8, 9** và các chỗ nhắc `run_steps`, số lượt, trần chữ; chỗ lệch đã sửa theo các điểm trên (mục 1, bảng "Tất cả nâng cấp theo đợt", mục 3, 4.2, 5, Q7). Không bịa số mới.
 
 ---
@@ -291,11 +304,13 @@ Lời văn mới (câu hỏi `ask_user`, thông báo lỗi tiếng Việt cho l�
 ## 8. Câu hỏi chờ cậu quyết
 
 **Q1. MEP (điện nước, điều hoà) có làm ngay không?**
+- **Chủ dự án đã trả lời 11/12/2026:** (a) để bản sau.
 - (a) Để bản sau, tập trung kiến trúc + kết cấu cơ bản. Nhanh, chắc, bộ hồ sơ kiến trúc xong sớm.
 - (b) Làm luôn: thêm khoảng 15 lượt agent và cần file mẫu có hệ thống MEP; nhiều lệnh mới, chữ lệnh còn nặng thêm.
 - **Đề xuất (a).**
 
 **Q2. Hộp hỏi khi dựng cả tầng / cả nhà** (liên quan Q2 của `ke-hoach.md`; hai câu nên chọn cùng nhau).
+- **Chủ dự án đã trả lời 11/12/2026:** phương án (b); làm trong `SafetyPolicyGate` ở task riêng sau LV1-0, không có tham số confirm / force / skip.
 - (a) Giữ ngưỡng 50 cộng dồn: an toàn nhất, nhưng `create_room_layout` một tầng gần như luôn bị hỏi giữa chừng.
 - (b) Lệnh gộp / `run_steps` hiện một danh sách kế hoạch, cậu bấm đồng ý một lần cho **phần tử tạo mới**; xoá và sửa cái có sẵn vẫn hỏi như cũ.
 - (c) Bỏ hỏi cho phần tử mới: nhanh nhất, rủi ro cao hơn.
@@ -307,16 +322,19 @@ Lời văn mới (câu hỏi `ask_user`, thông báo lỗi tiếng Việt cho l�
 - **Đề xuất (a)**; việc thử Claude Code thật (bước 0 đợt 1) quyết định.
 
 **Q4. File mẫu, khung tên, family.**
+- **Chủ dự án đã trả lời 11/12/2026:** ưu tiên file mẫu của khách, không có thì add-in đề xuất; cả hai đều trình kế hoạch chi tiết, khách đồng ý rồi mới làm.
 - (a) Chỉ tự tạo loại + dùng thư viện Revit trên máy + vẽ khung bằng nét khi thiếu khung tên.
 - (b) Cậu tự làm bộ file mẫu riêng (khung tên A1 / A3, cột, WC, bàn ghế) để vào `Documents\AIchatREVIT\Mau\`, tớ lo phần nạp.
 - **Đề xuất cả (a) và (b)**; tớ không tạo được file `.rfa` (không có Revit), dự án không đóng gói file Autodesk.
 
 **Q5. Mặt đứng.**
+- **Chủ dự án đã trả lời 11/12/2026:** không tự rơi sang dự phòng: hỏi khách (`ask_user`) rồi mới làm bằng mặt cắt đặt tên.
 - (a) Thử `ElevationMarker` (đúng chuẩn Revit; chưa xác minh hướng nhìn ngoài nhà); nếu lỗi thì rơi về mặt cắt đặt tên "Mặt đứng hướng Bắc".
 - (b) Làm ngay bằng mặt cắt đặt tên: chắc hơn, nhưng ký hiệu là ký hiệu mặt cắt.
 - **Đề xuất (a)**, có (b) làm dự phòng.
 
 **Q6. Hoàn tác cả lượt.** Chấp nhận mức "3 đến 5 bước Ctrl+Z cho cả nhà bằng `run_steps`" (chắc chắn), và thử thêm nhóm xuyên lệnh (không chắc, ngoài kế hoạch chính)? **Đề xuất: đồng ý**; không hứa "một bước".
+- **Chủ dự án đã trả lời 11/12/2026:** thay bằng yêu cầu nút Hoàn tác trong khung chat cho việc vừa xong (xác nhận Đồng ý / Hủy hoàn tác), đang khảo sát ở LV1-HT-KS.
 
 **Q7. Thứ tự đợt (đã đổi vì cậu nhấn vào 3D).**
 - (a) **3D trước:** đợt 1 nền + lõi 3D nhà phố + lệnh thông minh (+ `run_steps` nếu chọn c); đợt 2 3D đầy đủ, đúng Z, tự soát; đợt 3 bản vẽ 2D; đợt 4 tương tác và nghiệm thu (54 lượt).
@@ -325,12 +343,14 @@ Lời văn mới (câu hỏi `ask_user`, thông báo lỗi tiếng Việt cho l�
 - **Đề xuất (a)**; (c) nếu cậu muốn thử hoàn tác sớm. **Đã chọn (a) kèm (c) (chốt 11/12/2026):** `run_steps` ở đợt 1; số lượt 18 + 18 + 9 + 9 = 54.
 
 **Q8. Khối tự do (DirectShape) và tạo family.**
+- **Chủ dự án đã trả lời 11/12/2026:** (a): làm, thử thêm family, không ổn thì bỏ phần family.
 - (a) Làm `create_solid_shapes` có ràng buộc (từ chối khi đã có lệnh riêng; ghi rõ "khối tự do"); `create_family_from_shapes` chỉ thử nghiệm, bỏ nếu không ổn.
 - (b) Chỉ làm `create_solid_shapes`, không thử family.
 - (c) Không làm khối tự do: khách phải tự thêm chi tiết lạ.
 - **Đề xuất (a).** Rủi ro: phần tử khối tự do không sửa bằng kéo thả và không thống kê theo loại (mục 3A).
 
 **Q9. Tường bám mái trên Revit 2024 và 2025.**
+- **Chủ dự án đã trả lời 11/12/2026:** (a), làm cả bốn đời.
 - (a) Chấp nhận: 2026, 2027 tường gắn đỉnh vào mái đúng chuẩn; 2024, 2025 dựng tường đầu hồi bằng biên dạng (đúng hình nhưng không tự đổi khi cậu sửa mái).
 - (b) Chỉ cam kết 3D bám mái cho 2026, 2027, báo rõ cho khách đời cũ.
 - **Đề xuất (a).**
