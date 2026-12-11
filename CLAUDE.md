@@ -334,6 +334,11 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   tạo thừa 0, 60 phòng, trần = cao tầng − 500 không dưới 2 600, 4 góc mỗi lần chụp, tường 220 / 110 mm, 2–40 bước,
   8 phút, 630 giây, hoàn tác 20 giây mỗi bước, tối đa 60 bước). Hai công tắc (Hoàn tác, nạp lệnh khi cần) vẫn mặc định
   TẮT tới khi chủ dự án thử đạt.
+- **11/12/2026, build trên tài khoản `truongbk`** (chủ dự án dặn, vì CI của `Tieudao-dot` bị chặn do thanh toán): chủ dự
+  án tạo repo riêng tư `truongbk/AIchatREVIT-build`, cho phiên luồng chính đẩy nhánh lên đó để chạy CI và lấy bộ cài.
+  Repo đó **chỉ để build**: không làm việc, không sửa mã ở đó; mã gốc vẫn ở `Tieudao-dot/ClaudeREVIT`. Repo đó phải giữ
+  riêng tư. Lần đầu: run `48778603591` (commit `5ba3461` = mã `ff1cc5a` + 1 dấu cách README + 1 dòng ghi chú `ci.yml`)
+  xanh ở lần chạy 2; lần 1 hỏng test chập chờn `DeviceServiceTests.TwoRevitSessions_ShareOneStateFile` (net48), cần sửa.
 - **11/12/2026, chủ dự án trả lời các câu hỏi của kế hoạch lệnh vẽ** (hỏi bằng nút bấm, 8 câu; thay cho "dùng Đề
   xuất" ở điểm trên với các câu này):
   - Điện nước, điều hoà: để bản sau.
