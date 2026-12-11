@@ -206,6 +206,28 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public string SaveFailedText => ChatTexts.SettingsSaveFailed;
 
+        // ---- Thử nghiệm ----
+
+        /// <summary>
+        /// Công tắc thử nghiệm "nạp lệnh theo nhu cầu" (mặc định tắt). Có hiệu lực từ lượt chat sau, không cần đóng Revit; không
+        /// hỏi lại, bật tắt tuỳ ý.
+        /// </summary>
+        public bool OnDemandToolsEnabled
+        {
+            get => _current.OnDemandTools;
+            set
+            {
+                if (value != _current.OnDemandTools)
+                {
+                    Commit(_current.WithOnDemandTools(value));
+                    OnPropertyChanged(nameof(OnDemandToolsEnabled));
+                    OnPropertyChanged(nameof(OnDemandToolsStateText));
+                }
+            }
+        }
+
+        public string OnDemandToolsStateText => _current.OnDemandTools ? ChatTexts.SettingsHistoryOn : ChatTexts.SettingsHistoryOff;
+
         // ---- Tuỳ chọn ----
         public bool HasHistoryToggle => _owner.History != null;
 
@@ -245,6 +267,8 @@ namespace AIchatREVIT.Chat.ViewModels
             BuildEfforts();
             OnPropertyChanged(nameof(SelectedModel));
             OnPropertyChanged(nameof(SelectedEffort));
+            OnPropertyChanged(nameof(OnDemandToolsEnabled));
+            OnPropertyChanged(nameof(OnDemandToolsStateText));
         }
 
         /// <summary>Lịch sử trò chuyện vừa được gắn: nghe đổi của công tắc.</summary>
@@ -356,7 +380,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 other.SetSelected(ReferenceEquals(other, choice));
             }
 
-            Commit(new ChatPreferences(choice.Key, _current.Effort));
+            Commit(new ChatPreferences(choice.Key, _current.Effort, _current.OnDemandTools));
         }
 
         private void SelectEffort(SettingsChoiceViewModel choice)
@@ -366,7 +390,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 other.SetSelected(ReferenceEquals(other, choice));
             }
 
-            Commit(new ChatPreferences(_current.Model, ChatPreferencesFile.ParseEffort(choice.Key)));
+            Commit(new ChatPreferences(_current.Model, ChatPreferencesFile.ParseEffort(choice.Key), _current.OnDemandTools));
         }
 
         private void Commit(ChatPreferences next)

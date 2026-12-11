@@ -52,6 +52,15 @@ namespace AIchatREVIT.Mcp
         /// <summary>Địa chỉ cho Claude Code, vd <c>http://127.0.0.1:52344/mcp</c>.</summary>
         public string Url => "http://127.0.0.1:" + Port.ToString(CultureInfo.InvariantCulture) + McpServerDefaults.EndpointPath;
 
+        /// <summary>URL cho chế độ nạp lệnh theo nhu cầu (cùng cổng, cùng mã Bearer, thêm truy vấn <see cref="McpServerDefaults.OnDemandQuery"/>).</summary>
+        public string OnDemandUrl => Url + "?" + McpServerDefaults.OnDemandQuery;
+
+        private static bool IsOnDemandTarget(string target)
+        {
+            int query = target.IndexOf('?');
+            return query >= 0 && string.Equals(target.Substring(query + 1), McpServerDefaults.OnDemandQuery, StringComparison.Ordinal);
+        }
+
         public bool IsRunning => _listener != null && !_stop.IsCancellationRequested && Volatile.Read(ref _faultReason) == null;
 
         /// <summary>
@@ -411,7 +420,7 @@ namespace AIchatREVIT.Mcp
             using (var closed = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token))
             {
                 Task<McpResponse> handling = _protocol.HandleAsync(
-                    new McpRequest(bodyText, head.Get("MCP-Protocol-Version"), head.Get("Mcp-Method"), head.Get("Mcp-Name")),
+                    new McpRequest(bodyText, head.Get("MCP-Protocol-Version"), head.Get("Mcp-Method"), head.Get("Mcp-Name"), IsOnDemandTarget(head.Target)),
                     closed.Token);
                 while (!handling.IsCompleted)
                 {

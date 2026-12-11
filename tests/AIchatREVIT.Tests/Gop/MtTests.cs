@@ -391,7 +391,7 @@ namespace AIchatREVIT.Tests.Gop
                     int length = list.ToJson().Length;
                     _output.WriteLine("MT tools/list: " + list.Items.Count() + " lệnh, " + length + " / " + ToolListSnapshotTests.MaxToolListChars + " ký tự, còn " + (ToolListSnapshotTests.MaxToolListChars - length));
                     Assert.Equal(50, list.Items.Count());
-                    Assert.Equal(80000, ToolListSnapshotTests.MaxToolListChars); // không nới trần
+                    Assert.Equal(ToolListBudget.EagerAllMax, ToolListSnapshotTests.MaxToolListChars); // trần nạp hết của đợt 1 (LV1-0)
                     Assert.True(length < ToolListSnapshotTests.MaxToolListChars, "tools/list dài " + length);
                 }
             }

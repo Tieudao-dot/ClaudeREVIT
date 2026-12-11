@@ -25,6 +25,13 @@ namespace AIchatREVIT.Mcp
         public const string EndpointPath = "/mcp";
 
         /// <summary>
+        /// Phần truy vấn của URL cho chế độ nạp lệnh theo nhu cầu: file cấu hình MCP "nạp theo nhu cầu" trỏ tới
+        /// <c>/mcp?load=ondemand</c>. Đường dẫn vẫn là <see cref="EndpointPath"/> (server bỏ phần sau dấu <c>?</c> khi so đường
+        /// dẫn); không có truy vấn này thì server trả lời y như cũ.
+        /// </summary>
+        public const string OnDemandQuery = "load=ondemand";
+
+        /// <summary>
         /// Phiên bản giao thức kiểu mới (không bắt tay, mỗi yêu cầu mang phiên bản trong <c>_meta</c>), đặc tả 2026-07-28.
         /// Claude Code chạy "v2 runtime" (MCP TypeScript SDK 2.0) hỏi phiên bản này trước.
         /// </summary>

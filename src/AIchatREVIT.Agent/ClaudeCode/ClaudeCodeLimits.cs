@@ -56,6 +56,12 @@ namespace AIchatREVIT.Agent
         /// </summary>
         public static readonly ClaudeVersion VerifiedVersion = new ClaudeVersion(2, 1, 340);
 
+        /// <summary>
+        /// Bản Claude Code đầu tiên hiểu <c>_meta["anthropic/alwaysLoad"]</c> của lệnh MCP (tài liệu MCP của Claude Code, đọc
+        /// 11/12/2026). Bản cũ hơn thì chế độ nạp theo nhu cầu tự tắt cho lượt đó (nạp hết như cũ).
+        /// </summary>
+        public static readonly ClaudeVersion OnDemandToolsMinimumVersion = new ClaudeVersion(2, 1, 285);
+
         // Đợt cải thiện UX (nhóm A, 10/12/2026): số khách gặp ở đăng nhập và cài Claude Code. Số đề xuất, chờ chủ dự án duyệt
         // (bảng "Con số chờ chủ dự án duyệt" trong docs/ban-giao/ux-agent.md).
 
@@ -137,6 +143,12 @@ namespace AIchatREVIT.Agent
         /// nào (vẫn có <c>--strict-mcp-config</c>, nên MCP server riêng của người dùng cũng không nạp).
         /// </summary>
         public string? McpConfigPath { get; set; }
+
+        /// <summary>
+        /// File cấu hình MCP cho chế độ nạp lệnh theo nhu cầu (thử nghiệm): cùng server, URL có truy vấn riêng, không
+        /// <c>alwaysLoad</c> ở cấp server. Null: chế độ đó không dùng được, lượt chat luôn dùng <see cref="McpConfigPath"/>.
+        /// </summary>
+        public string? McpOnDemandConfigPath { get; set; }
 
         /// <summary>Tên MCP server của add-in, để kiểm nó đã nối trong sự kiện mở đầu.</summary>
         public string McpServerName { get; set; } = "aichatrevit";

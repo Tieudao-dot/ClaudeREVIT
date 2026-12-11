@@ -157,6 +157,30 @@
                     </ToggleButton>
                 </StackPanel>
 
+                <!-- Thử nghiệm: nạp lệnh theo nhu cầu (bước 0 của đợt nâng cấp lệnh vẽ) -->
+                <StackPanel x:Name="ExperimentalSection">
+                    <TextBlock x:Name="ExperimentalHeader"
+                               Text="{x:Static chat:ChatTexts.SettingsExperimentalHeader}"
+                               FontWeight="{DynamicResource CR.StrongFontWeight}"
+                               Margin="{DynamicResource CR.SkillFieldMargin}" />
+                    <ToggleButton Style="{DynamicResource CR.ChoiceButton}"
+                                  IsChecked="{Binding OnDemandToolsEnabled, Mode=TwoWay}"
+                                  ToolTip="{x:Static chat:ChatTexts.SettingsOnDemandToolsToggleToolTip}"
+                                  AutomationProperties.Name="{x:Static chat:ChatTexts.SettingsOnDemandToolsToggle}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static chat:ChatTexts.SettingsOnDemandToolsToggle}"
+                                       FontWeight="{DynamicResource CR.StrongFontWeight}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding OnDemandToolsStateText}"
+                                       Foreground="{DynamicResource CR.TextSecondary}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Static chat:ChatTexts.SettingsOnDemandToolsHint}"
+                                       Foreground="{DynamicResource CR.TextSecondary}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ToggleButton>
+                </StackPanel>
+
                 <!-- Kiểm tra hệ thống và gói báo lỗi (đợt cải thiện UX, nhóm B) -->
                 <StackPanel x:Name="DiagnosticsSection" Visibility="{Binding HasDiagnostics, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock x:Name="DiagnosticsHeader"

@@ -54,6 +54,9 @@ namespace AIchatREVIT.Addin
         /// <summary>Đường dẫn file cấu hình MCP cho Claude Code.</summary>
         public string ConfigPath => _configFile.Path;
 
+        /// <summary>File cấu hình cho thử nghiệm "nạp lệnh theo nhu cầu".</summary>
+        public string? OnDemandConfigPath => _configFile.OnDemandPath;
+
         /// <summary>Gọi trong OnStartup (ngữ cảnh Revit API hợp lệ để tạo ExternalEvent). Lỗi thì ném; App bắt và báo trong khung chat.</summary>
         public static McpHost Start()
         {
@@ -69,6 +72,8 @@ namespace AIchatREVIT.Addin
                 var options = new McpServerOptions
                 {
                     Instructions = ServerInstructions,
+                    OnDemandInstructions = OnDemandTools.Instructions, // chỉ dùng khi khách bật thử nghiệm "nạp lệnh theo nhu cầu"
+                    AlwaysLoadTools = OnDemandTools.CoreSet,
                     ServerVersion = typeof(McpHost).Assembly.GetName().Version?.ToString() ?? "0.0.0",
                 };
                 McpToken token = McpToken.Generate();
@@ -77,7 +82,7 @@ namespace AIchatREVIT.Addin
                 server = new McpHttpServer(provider, token, options);
                 server.Faulted += SafetyServices.OnMcpFaulted;
                 server.Start();
-                McpClientConfigFile config = McpClientConfigFile.Write(ClaudeWorkspace.ForCurrentUser().DataDirectory, server.Url, token, ToolLimits.ClaudeToolTimeout);
+                McpClientConfigFile config = McpClientConfigFile.Write(ClaudeWorkspace.ForCurrentUser().DataDirectory, server.Url, server.OnDemandUrl, token, ToolLimits.ClaudeToolTimeout);
                 return new McpHost(dispatcher, externalEvent, server, config, toolCount);
             }
             catch
@@ -95,6 +100,7 @@ namespace AIchatREVIT.Addin
             return new ClaudeCodeOptions
             {
                 McpConfigPath = host?.ConfigPath,
+                McpOnDemandConfigPath = host?.OnDemandConfigPath,
                 McpServerName = McpServerDefaults.ServerName,
                 McpUnavailableReason = host == null ? (startError ?? "không rõ lý do") : null,
                 ToolDisplayNames = ToolNames.DisplayNames,

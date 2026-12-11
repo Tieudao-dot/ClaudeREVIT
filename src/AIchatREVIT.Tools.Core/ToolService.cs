@@ -123,8 +123,10 @@ namespace AIchatREVIT.Tools.Core
 
             try
             {
-                Schema.Check(spec.Schema, args);
-                Func<ToolContext, JsonValue> work = spec.Prepare(args);
+                // Điểm viết [x, y] (dạng gọn của chế độ nạp theo nhu cầu) đổi về {x_mm, y_mm} trước khi kiểm và chạy; nhật ký giữ nguyên bản Claude gửi.
+                JsonValue checkedArgs = spec.Schema.Normalize(args);
+                Schema.Check(spec.Schema, checkedArgs);
+                Func<ToolContext, JsonValue> work = spec.Prepare(checkedArgs);
                 JsonValue result = await _dispatcher.InvokeAsync(backend =>
                 {
                     try

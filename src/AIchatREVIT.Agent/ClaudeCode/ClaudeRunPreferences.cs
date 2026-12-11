@@ -21,10 +21,15 @@ namespace AIchatREVIT.Agent
         /// <summary>"Theo Claude Code".</summary>
         public static readonly ClaudeRunPreferences Default = new ClaudeRunPreferences(null, ClaudeEffort.Default);
 
+        /// <param name="onDemandTools">
+        /// Thử nghiệm (bước 0 của đợt nâng cấp lệnh vẽ): nạp lệnh theo nhu cầu (<c>--tools "ToolSearch"</c>, lệnh lõi tự đánh dấu nạp
+        /// sẵn). Mặc định tắt: giữ cách nạp hết như từ trước.
+        /// </param>
         /// <param name="model">Tên model (vd <c>sonnet</c>, <c>claude-sonnet-5-5</c>, <c>opus[1m]</c>); null hoặc rỗng: theo Claude Code.</param>
         /// <exception cref="ArgumentException">Tên model có ký tự lạ hoặc quá dài (<see cref="IsValidModelName"/>).</exception>
-        public ClaudeRunPreferences(string? model, ClaudeEffort effort)
+        public ClaudeRunPreferences(string? model, ClaudeEffort effort, bool onDemandTools = false)
         {
+            OnDemandTools = onDemandTools;
             string? trimmed = string.IsNullOrWhiteSpace(model) ? null : model!.Trim();
             if (trimmed != null && !IsValidModelName(trimmed))
             {
@@ -45,12 +50,15 @@ namespace AIchatREVIT.Agent
 
         public ClaudeEffort Effort { get; }
 
-        public bool IsDefault => Model == null && Effort == ClaudeEffort.Default;
+        /// <summary>Công tắc thử nghiệm "nạp lệnh theo nhu cầu" (mặc định tắt).</summary>
+        public bool OnDemandTools { get; }
+
+        public bool IsDefault => Model == null && Effort == ClaudeEffort.Default && !OnDemandTools;
 
         /// <summary>Như hàm dựng nhưng không ném lỗi: tên model lạ (vd file cài đặt bị sửa tay) thì bỏ phần model, giữ mức suy nghĩ.</summary>
-        public static ClaudeRunPreferences FromSaved(string? model, ClaudeEffort effort)
+        public static ClaudeRunPreferences FromSaved(string? model, ClaudeEffort effort, bool onDemandTools = false)
         {
-            return IsValidModelName(model) ? new ClaudeRunPreferences(model, effort) : new ClaudeRunPreferences(null, effort);
+            return IsValidModelName(model) ? new ClaudeRunPreferences(model, effort, onDemandTools) : new ClaudeRunPreferences(null, effort, onDemandTools);
         }
 
         /// <summary>

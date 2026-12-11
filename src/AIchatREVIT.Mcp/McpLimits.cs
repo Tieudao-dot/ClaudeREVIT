@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace AIchatREVIT.Mcp
 {
@@ -30,6 +31,12 @@ namespace AIchatREVIT.Mcp
         /// phần gửi sau tới muộn hơn hạn và câu trả lời lỗi vẫn mất).
         /// </summary>
         public static readonly TimeSpan CloseLinger = TimeSpan.FromMilliseconds(500);
+
+        /// <summary>
+        /// Lời dặn của server và mô tả lệnh nạp sẵn dài tối đa ngần này; Claude Code cắt phần dài hơn (tài liệu MCP của Claude Code,
+        /// đọc 11/12/2026). Số kỹ thuật bên ngoài, khách không thấy.
+        /// </summary>
+        public const int MaxInstructionsChars = 4096;
 
         // ----- Giai đoạn 4 (số kỹ thuật, khách không thấy) -----
 
@@ -75,6 +82,16 @@ namespace AIchatREVIT.Mcp
 
         /// <summary>Lời dặn ngắn (tiếng Anh) gửi kèm kết quả bắt tay để Claude biết cách dùng server.</summary>
         public string? Instructions { get; set; }
+
+        /// <summary>
+        /// Lời dặn dùng cho chế độ nạp lệnh theo nhu cầu (đường dẫn <see cref="McpServerDefaults.OnDemandQuery"/>): liệt kê tên lệnh
+        /// theo nhóm việc để Claude tìm đúng lệnh. Null / rỗng thì dùng <see cref="Instructions"/>. Claude Code cắt lời dặn dài hơn
+        /// 4 096 ký tự (<see cref="McpLimits.MaxInstructionsChars"/>).
+        /// </summary>
+        public string? OnDemandInstructions { get; set; }
+
+        /// <summary>Tên các lệnh lõi: ở chế độ nạp theo nhu cầu được đánh dấu <c>_meta["anthropic/alwaysLoad"]</c> để nạp sẵn.</summary>
+        public IReadOnlyCollection<string> AlwaysLoadTools { get; set; } = Array.Empty<string>();
 
         /// <summary>Phiên bản add-in ghi trong <c>serverInfo</c>.</summary>
         public string ServerVersion { get; set; } = "0.0.0";

@@ -11,8 +11,9 @@ namespace AIchatREVIT.Mcp
     /// <summary>Một yêu cầu HTTP đã qua lớp kiểm của <see cref="McpHttpServer"/> (mã Bearer, Host, Origin, cỡ thân).</summary>
     public sealed class McpRequest
     {
-        public McpRequest(string body, string? protocolVersionHeader = null, string? methodHeader = null, string? nameHeader = null)
+        public McpRequest(string body, string? protocolVersionHeader = null, string? methodHeader = null, string? nameHeader = null, bool onDemand = false)
         {
+            OnDemand = onDemand;
             Body = body ?? string.Empty;
             ProtocolVersionHeader = protocolVersionHeader;
             MethodHeader = methodHeader;
@@ -20,6 +21,12 @@ namespace AIchatREVIT.Mcp
         }
 
         public string Body { get; }
+
+        /// <summary>
+        /// Yêu cầu tới đường dẫn nạp theo nhu cầu (<see cref="McpServerDefaults.OnDemandQuery"/>): <c>tools/list</c> đánh dấu lệnh lõi
+        /// nạp sẵn và dùng schema gọn, lời dặn server là bản liệt kê lệnh theo nhóm việc. Không có thì mọi thứ như cũ.
+        /// </summary>
+        public bool OnDemand { get; }
 
         /// <summary>Header <c>MCP-Protocol-Version</c> (null nếu không có).</summary>
         public string? ProtocolVersionHeader { get; }
@@ -194,13 +201,13 @@ namespace AIchatREVIT.Mcp
             switch (method)
             {
                 case "initialize":
-                    return Ok(id, Initialize(parameters));
+                    return Ok(id, Initialize(parameters, request.OnDemand));
                 case "ping":
                     return Ok(id, JsonValue.NewObject());
                 case "server/discover":
-                    return Ok(id, Discover(), modern);
+                    return Ok(id, Discover(request.OnDemand), modern);
                 case "tools/list":
-                    return Ok(id, ListTools(modern), modern);
+                    return Ok(id, ListTools(modern, request.OnDemand), modern);
                 case "tools/call":
                     return await CallToolAsync(id, parameters, modern, connectionClosed).ConfigureAwait(false);
                 default:
@@ -209,7 +216,7 @@ namespace AIchatREVIT.Mcp
             }
         }
 
-        private JsonValue Initialize(JsonValue parameters)
+        private JsonValue Initialize(JsonValue parameters, bool onDemand)
         {
             string? requested = parameters["protocolVersion"].AsString;
             string version = requested != null && McpServerDefaults.LegacyVersions.Contains(requested)
@@ -220,34 +227,39 @@ namespace AIchatREVIT.Mcp
                 .Add("protocolVersion", version)
                 .Add("capabilities", Capabilities())
                 .Add("serverInfo", ServerInfo());
-            if (!string.IsNullOrEmpty(_options.Instructions))
+            string? instructions = InstructionsFor(onDemand);
+            if (!string.IsNullOrEmpty(instructions))
             {
-                result.Add("instructions", _options.Instructions);
+                result.Add("instructions", instructions);
             }
 
             return result;
         }
 
-        private JsonValue Discover()
+        private JsonValue Discover(bool onDemand)
         {
             JsonValue result = JsonValue.NewObject()
                 .Add("supportedVersions", JsonValue.ArrayOf(SupportedVersions))
                 .Add("capabilities", Capabilities());
-            if (!string.IsNullOrEmpty(_options.Instructions))
+            string? instructions = InstructionsFor(onDemand);
+            if (!string.IsNullOrEmpty(instructions))
             {
-                result.Add("instructions", _options.Instructions);
+                result.Add("instructions", instructions);
             }
 
             AddCacheHints(result);
             return result;
         }
 
-        private JsonValue ListTools(bool modern)
+        private string? InstructionsFor(bool onDemand) =>
+            onDemand && !string.IsNullOrEmpty(_options.OnDemandInstructions) ? _options.OnDemandInstructions : _options.Instructions;
+
+        private JsonValue ListTools(bool modern, bool onDemand)
         {
             JsonValue tools = JsonValue.NewArray();
             foreach (McpToolDefinition tool in _tools.ListTools())
             {
-                tools.Append(tool.ToJson());
+                tools.Append(onDemand ? tool.ToJson(true, _options.AlwaysLoadTools.Contains(tool.Name)) : tool.ToJson());
             }
 
             JsonValue result = JsonValue.NewObject().Add("tools", tools);

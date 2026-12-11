@@ -15,8 +15,9 @@ namespace AIchatREVIT.Chat.Settings
     {
         public static readonly ChatPreferences Default = new ChatPreferences(null, ClaudeEffort.Default);
 
-        public ChatPreferences(string? model, ClaudeEffort effort)
+        public ChatPreferences(string? model, ClaudeEffort effort, bool onDemandTools = false)
         {
+            OnDemandTools = onDemandTools;
             Model = ClaudeRunPreferences.IsValidModelName(model) ? model : null;
             Effort = Enum.IsDefined(typeof(ClaudeEffort), effort) ? effort : ClaudeEffort.Default;
         }
@@ -26,7 +27,12 @@ namespace AIchatREVIT.Chat.Settings
 
         public ClaudeEffort Effort { get; }
 
-        public ClaudeRunPreferences ToRunPreferences() => ClaudeRunPreferences.FromSaved(Model, Effort);
+        /// <summary>Thử nghiệm: nạp lệnh theo nhu cầu (mặc định tắt).</summary>
+        public bool OnDemandTools { get; }
+
+        public ChatPreferences WithOnDemandTools(bool value) => new ChatPreferences(Model, Effort, value);
+
+        public ClaudeRunPreferences ToRunPreferences() => ClaudeRunPreferences.FromSaved(Model, Effort, OnDemandTools);
     }
 
     /// <summary>Nơi nhớ lựa chọn của Cài đặt.</summary>
@@ -66,7 +72,7 @@ namespace AIchatREVIT.Chat.Settings
     }
 
     /// <summary>
-    /// File <c>%LocalAppData%\AIchatREVIT\settings\chat-preferences.json</c>: <c>{"model":"sonnet","effort":"medium"}</c>. Chỉ hai trường
+    /// File <c>%LocalAppData%\AIchatREVIT\settings\chat-preferences.json</c>: <c>{"model":"sonnet","effort":"medium"}</c> (thêm <c>"onDemandTools":true</c> khi khách bật thử nghiệm nạp lệnh theo nhu cầu). Chỉ ba trường
     /// này; trường lạ bị bỏ khi đọc và không bao giờ ghi lại. Tên model lạ hay mức suy nghĩ lạ thì dùng mặc định. Ghi ra file tạm
     /// rồi đổi tên; thư mục là lối tắt (symlink / junction) thì không đọc, không ghi (như <see cref="ChatHistorySettingsFile"/>).
     /// </summary>
@@ -101,7 +107,7 @@ namespace AIchatREVIT.Chat.Settings
                     && JsonParser.TryParse(File.ReadAllText(Path, Encoding.UTF8), MaxChars, out JsonValue root)
                     && root.Kind == JsonKind.Object)
                 {
-                    return new ChatPreferences(root["model"].AsString, ParseEffort(root["effort"].AsString));
+                    return new ChatPreferences(root["model"].AsString, ParseEffort(root["effort"].AsString), root["onDemandTools"].AsBoolean == true);
                 }
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -133,6 +139,10 @@ namespace AIchatREVIT.Chat.Settings
             }
 
             json.Add("effort", EffortName(preferences.Effort));
+            if (preferences.OnDemandTools)
+            {
+                json.Add("onDemandTools", true); // Chỉ ghi khi bật: file của khách không bật vẫn như cũ.
+            }
 
             string temporary = Path + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp";
             try

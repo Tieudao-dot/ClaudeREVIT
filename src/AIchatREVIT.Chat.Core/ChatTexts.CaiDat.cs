@@ -59,6 +59,11 @@ namespace AIchatREVIT.Chat
         public const string EffortHighName = "Cao";
         public const string EffortHighDescription = "Cân nhắc kỹ hơn, hợp yêu cầu nhiều bước; chậm hơn và tốn hạn mức hơn.";
 
+        public const string SettingsExperimentalHeader = "Thử nghiệm";
+        public const string SettingsOnDemandToolsToggle = "Nạp lệnh theo nhu cầu (thử nghiệm)";
+        public const string SettingsOnDemandToolsToggleToolTip = "Claude chỉ nạp sẵn các lệnh vẽ thường dùng, lệnh khác tự tìm khi cần: mỗi tin nhắn tốn ít hạn mức hơn. Có hiệu lực từ tin nhắn kế tiếp. Nếu thấy Claude không gọi được lệnh, tắt tuỳ chọn này.";
+        public const string SettingsOnDemandToolsHint = "Chỉ bật để thử; tắt thì chạy như bình thường. Cần Claude Code bản 2.1.285 trở lên.";
+
         public const string SettingsHistoryToggle = "Lưu lịch sử trò chuyện";
         public const string SettingsHistoryToggleToolTip = "Ghi cuộc trò chuyện của từng file dự án vào máy này, để mở lại Revit vẫn thấy và Claude nhớ tiếp.";
         public const string SettingsHistoryOn = "Đang bật";

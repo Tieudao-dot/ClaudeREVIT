@@ -50,7 +50,14 @@ namespace AIchatREVIT.Tools.Core
         public ToolSpec WithTitle(string title) =>
             string.Equals(title, Title, StringComparison.Ordinal) ? this : new ToolSpec(Name, title, Description, Schema, Writes, Destructive, Prepare);
 
-        public McpToolDefinition ToDefinition() => new McpToolDefinition(Name, Title, Description, Schema.ToJson(), !Writes, Destructive);
+        public McpToolDefinition ToDefinition()
+        {
+            JsonValue full = Schema.ToJson();
+            JsonValue compact = Schema.ToJson(true);
+
+            // Chỉ giữ bản gọn khi nó khác bản đầy đủ (lệnh có điểm mặt bằng); chế độ nạp theo nhu cầu dùng bản này.
+            return new McpToolDefinition(Name, Title, Description, full, !Writes, Destructive, full.ToJson() == compact.ToJson() ? null : compact);
+        }
     }
 
     /// <summary>Đọc tham số đã qua kiểm schema.</summary>
@@ -72,8 +79,8 @@ namespace AIchatREVIT.Tools.Core
 
         public static bool Has(JsonValue obj, string key) => obj[key].HasValue;
 
-        /// <summary>Điểm mặt bằng tính bằng mm.</summary>
-        public static XY PointMm(JsonValue point) => new XY(point["x_mm"].AsDouble ?? 0, point["y_mm"].AsDouble ?? 0);
+        /// <summary>Điểm mặt bằng tính bằng mm; nhận cả <c>{x_mm, y_mm}</c> lẫn <c>[x, y]</c> (<see cref="PointForms"/>).</summary>
+        public static XY PointMm(JsonValue point) => PointForms.Read(point);
 
         public static string Path(string array, int index) => array + "[" + index.ToString(CultureInfo.InvariantCulture) + "]";
 

@@ -33,6 +33,7 @@ namespace AIchatREVIT.Agent
         private string? _sessionId;
         private long _generation;
         private int _versionNoticeShown;
+        private int _onDemandNoticeShown;
         private string? _resumeCode;
 
         public ClaudeCodeBackend(IClaudeInstallationProvider installation, IProcessLauncher launcher, ClaudeWorkspace workspace, ClaudeCodeOptions options)
@@ -132,7 +133,17 @@ namespace AIchatREVIT.Agent
 
             // Đợt UX: model và mức suy nghĩ khách chọn trong Cài đặt, đọc một lần cho cả lượt.
             ClaudeRunPreferences preferences = _options.RunPreferences;
-            IReadOnlyList<string> arguments = ClaudeCommandLine.ForTurn(_workspace.RulesFile, _options.McpConfigPath, _options.McpServerName, resume, preferences);
+            // Thử nghiệm "nạp lệnh theo nhu cầu": chỉ khi khách bật, có file cấu hình riêng và Claude Code đủ mới; không thì nạp hết như cũ.
+            bool onDemand = preferences.OnDemandTools
+                && !string.IsNullOrEmpty(_options.McpOnDemandConfigPath)
+                && installation.Version.CompareTo(ClaudeCodeLimits.OnDemandToolsMinimumVersion) >= 0;
+            if (preferences.OnDemandTools && !onDemand && Interlocked.Exchange(ref _onDemandNoticeShown, 1) == 0)
+            {
+                sink.ReportNotice(AgentTexts.NoticeOnDemandToolsUnavailable(ClaudeCodeLimits.OnDemandToolsMinimumVersion));
+            }
+
+            IReadOnlyList<string> arguments = ClaudeCommandLine.ForTurn(_workspace.RulesFile,
+                onDemand ? _options.McpOnDemandConfigPath : _options.McpConfigPath, _options.McpServerName, resume, preferences, onDemand);
             var spec = new ProcessStartSpec(installation.Program.FileName, installation.Program.With(arguments))
             {
                 WorkingDirectory = _workspace.WorkDirectory,

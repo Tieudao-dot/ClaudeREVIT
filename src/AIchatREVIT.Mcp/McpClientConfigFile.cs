@@ -23,22 +23,41 @@ namespace AIchatREVIT.Mcp
         public const string FolderName = "mcp";
         public const string FilePrefix = "mcp-";
 
-        private McpClientConfigFile(string path)
+        private McpClientConfigFile(string path, string? onDemandPath = null)
         {
             Path = path;
+            OnDemandPath = onDemandPath;
         }
 
         public string Path { get; }
 
+        /// <summary>
+        /// File cấu hình cho chế độ "nạp lệnh theo nhu cầu" (thử nghiệm, bước 0 của đợt nâng cấp lệnh vẽ): cùng server, cùng mã
+        /// Bearer, URL thêm <see cref="McpServerDefaults.OnDemandQuery"/> và không có <c>alwaysLoad</c> ở cấp server (cờ đó ép nạp hết
+        /// lệnh). Null khi không ghi file này. Mặc định Claude Code vẫn dùng <see cref="Path"/>.
+        /// </summary>
+        public string? OnDemandPath { get; }
+
         /// <summary>Nội dung JSON của file (dùng cho test; đừng ghi ra nhật ký vì có mã).</summary>
-        public static string BuildJson(string url, McpToken token, TimeSpan toolTimeout)
+        public static string BuildJson(string url, McpToken token, TimeSpan toolTimeout) => BuildJson(url, token, toolTimeout, false);
+
+        /// <summary>
+        /// <paramref name="onDemand"/> = false: như từ trước (<c>alwaysLoad: true</c> ở cấp server, nạp hết). true: bỏ khoá đó để
+        /// Claude Code chỉ nạp sẵn lệnh nào tự đánh dấu <c>_meta["anthropic/alwaysLoad"]</c>, còn lại tìm khi cần (tài liệu MCP của
+        /// Claude Code, đọc 11/12/2026).
+        /// </summary>
+        public static string BuildJson(string url, McpToken token, TimeSpan toolTimeout, bool onDemand)
         {
             JsonValue server = JsonValue.NewObject()
                 .Add("type", "http")
                 .Add("url", url)
                 .Add("headers", JsonValue.NewObject().Add("Authorization", "Bearer " + token.Value))
-                .Add("timeout", (long)toolTimeout.TotalMilliseconds)
-                .Add("alwaysLoad", true);
+                .Add("timeout", (long)toolTimeout.TotalMilliseconds);
+            if (!onDemand)
+            {
+                server.Add("alwaysLoad", true);
+            }
+
             return JsonValue.NewObject()
                 .Add("mcpServers", JsonValue.NewObject().Add(McpServerDefaults.ServerName, server))
                 .ToJson();
@@ -48,34 +67,61 @@ namespace AIchatREVIT.Mcp
         /// Ghi file mới trong <c>&lt;dataDirectory&gt;\mcp\</c> (ghi file tạm rồi đổi tên, không bao giờ ghi đè file khác), sau khi
         /// dọn file của các Revit đã tắt.
         /// </summary>
-        public static McpClientConfigFile Write(string dataDirectory, string url, McpToken token, TimeSpan toolTimeout)
+        public static McpClientConfigFile Write(string dataDirectory, string url, McpToken token, TimeSpan toolTimeout) =>
+            Write(dataDirectory, url, null, token, toolTimeout);
+
+        /// <summary>Như trên, kèm file thứ hai cho chế độ nạp theo nhu cầu khi <paramref name="onDemandUrl"/> khác null.</summary>
+        public static McpClientConfigFile Write(string dataDirectory, string url, string? onDemandUrl, McpToken token, TimeSpan toolTimeout)
         {
             string folder = System.IO.Path.Combine(dataDirectory, FolderName);
             Directory.CreateDirectory(folder);
             CleanupStale(folder);
 
             int pid = Process.GetCurrentProcess().Id;
-            string name = FilePrefix + pid.ToString(CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N").Substring(0, 12) + ".json";
-            string path = System.IO.Path.Combine(folder, name);
+            string stem = FilePrefix + pid.ToString(CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N").Substring(0, 12);
+            string path = System.IO.Path.Combine(folder, stem + ".json");
+            WriteAtomically(path, BuildJson(url, token, toolTimeout, false));
+            string? onDemandPath = null;
+            if (onDemandUrl != null)
+            {
+                onDemandPath = System.IO.Path.Combine(folder, stem + "-ondemand.json");
+                try
+                {
+                    WriteAtomically(onDemandPath, BuildJson(onDemandUrl, token, toolTimeout, true));
+                }
+                catch
+                {
+                    File.Delete(path);
+                    throw;
+                }
+            }
+
+            return new McpClientConfigFile(path, onDemandPath);
+        }
+
+        private static void WriteAtomically(string path, string content)
+        {
             string temporary = path + ".tmp";
-            File.WriteAllText(temporary, BuildJson(url, token, toolTimeout), new UTF8Encoding(false));
+            File.WriteAllText(temporary, content, new UTF8Encoding(false));
             File.Move(temporary, path);
-            return new McpClientConfigFile(path);
         }
 
         /// <summary>Xoá file (Revit đóng). Lỗi xoá bỏ qua: lần khởi động sau dọn.</summary>
         public void Dispose()
         {
-            try
+            foreach (string? file in new[] { Path, OnDemandPath })
             {
-                if (File.Exists(Path))
+                try
                 {
-                    File.Delete(Path);
+                    if (file != null && File.Exists(file))
+                    {
+                        File.Delete(file);
+                    }
                 }
-            }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
-            {
-                // Bỏ qua.
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    // Bỏ qua.
+                }
             }
         }
 

@@ -10,6 +10,14 @@ namespace AIchatREVIT.Agent
     /// </summary>
     public static class ClaudeCommandLine
     {
+        /// <summary>
+        /// Giá trị <c>--tools</c> ở chế độ nạp lệnh theo nhu cầu: chỉ công cụ tìm lệnh của Claude Code. Tài liệu MCP của Claude Code
+        /// (đọc 11/12/2026): bỏ <c>ToolSearch</c> khỏi <c>--tools</c> thì lệnh MCP nạp hết. CHƯA kiểm với Claude Code thật rằng tên này
+        /// hợp lệ trong <c>--tools</c> khi chạy <c>-p</c> cùng <c>dontAsk</c> (cloud cấm chạy <c>claude -p</c>); chủ dự án thử theo
+        /// <c>docs/checklist-lv1.md</c>.
+        /// </summary>
+        public const string OnDemandToolsValue = "ToolSearch";
+
         /// <summary>Mẫu cho phép mọi lệnh của MCP server add-in (tài liệu permissions: <c>mcp__&lt;server&gt;__*</c>).</summary>
         public static string AllowedToolsPattern(string mcpServerName) => "mcp__" + mcpServerName + "__*";
 
@@ -18,7 +26,8 @@ namespace AIchatREVIT.Agent
         /// câu có dấu nháy, xuống dòng, tiếng Việt hay rất dài đều qua nguyên vẹn, và không bị các cờ nhận nhiều giá trị
         /// (<c>--tools</c>, <c>--allowedTools</c>, <c>--mcp-config</c>) nuốt mất.
         /// </summary>
-        public static IReadOnlyList<string> ForTurn(string rulesFile, string? mcpConfigPath, string mcpServerName, string? resumeSessionId, ClaudeRunPreferences? preferences = null)
+        public static IReadOnlyList<string> ForTurn(string rulesFile, string? mcpConfigPath, string mcpServerName, string? resumeSessionId, ClaudeRunPreferences? preferences = null,
+            bool onDemandTools = false)
         {
             if (string.IsNullOrEmpty(rulesFile))
             {
@@ -31,7 +40,7 @@ namespace AIchatREVIT.Agent
                 "--output-format", "stream-json",
                 "--verbose",
                 "--include-partial-messages",
-                "--tools", string.Empty,
+                "--tools", onDemandTools ? OnDemandToolsValue : string.Empty,
                 "--strict-mcp-config",
             };
 
@@ -42,7 +51,7 @@ namespace AIchatREVIT.Agent
             }
 
             args.Add("--allowedTools");
-            args.Add(AllowedToolsPattern(mcpServerName));
+            args.Add(onDemandTools ? AllowedToolsPattern(mcpServerName) + "," + OnDemandToolsValue : AllowedToolsPattern(mcpServerName));
             args.Add("--permission-mode");
             args.Add("dontAsk");
             args.Add("--settings");

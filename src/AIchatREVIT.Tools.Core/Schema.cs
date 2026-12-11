@@ -21,18 +21,59 @@ namespace AIchatREVIT.Tools.Core
 
         public string? Description { get; }
 
-        public JsonValue ToJson()
+        public JsonValue ToJson() => ToJson(false);
+
+        /// <summary>
+        /// Ghi ra JSON Schema. <paramref name="compactPoints"/> = true (bước 0 của đợt nâng cấp lệnh vẽ, chế độ nạp lệnh theo nhu
+        /// cầu): điểm mặt bằng (<see cref="ObjectSchema.IsPoint"/>) quảng cáo dạng mảng <c>[x, y]</c> thay cho
+        /// <c>{x_mm, y_mm}</c>, ngắn hơn khoảng một nửa. Bộ kiểm vẫn nhận cả hai dạng.
+        /// </summary>
+        public JsonValue ToJson(bool compactPoints)
         {
             JsonValue json = JsonValue.NewObject();
+            if (compactPoints && IsCompactPoint)
+            {
+                WriteCompactPoint(json);
+                return json;
+            }
+
             WriteType(json);
             if (!string.IsNullOrEmpty(Description))
             {
                 json.Add("description", Description);
             }
 
-            WriteKeywords(json);
+            if (compactPoints)
+            {
+                WriteCompactKeywords(json);
+            }
+            else
+            {
+                WriteKeywords(json);
+            }
+
             return json;
         }
+
+        /// <summary>Điểm mặt bằng quảng cáo gọn được (chỉ <see cref="ObjectSchema"/> đánh dấu <see cref="ObjectSchema.IsPoint"/>).</summary>
+        internal virtual bool IsCompactPoint => false;
+
+        private void WriteCompactPoint(JsonValue json)
+        {
+            string description = string.IsNullOrEmpty(Description) ? "Point" : Description!.TrimEnd();
+            json.Add("type", "array")
+                .Add("description", description + (description.EndsWith(".", StringComparison.Ordinal) ? " " : ". ") + "[x, y] in mm.")
+                .Add("items", JsonValue.NewObject().Add("type", "number"))
+                .Add("minItems", 2)
+                .Add("maxItems", 2);
+        }
+
+        /// <summary>
+        /// Đổi các điểm viết dạng mảng <c>[x, y]</c> thành <c>{x_mm, y_mm}</c> (dạng các lệnh đọc), theo đúng chỗ schema khai là điểm.
+        /// Giá trị nào không phải điểm hợp lệ thì giữ nguyên để <see cref="Validate"/> báo lỗi. Trả chính <paramref name="value"/>
+        /// nếu không có gì để đổi.
+        /// </summary>
+        public virtual JsonValue Normalize(JsonValue value) => value;
 
         /// <summary>Kiểm một giá trị; ghi lỗi (đường dẫn + lý do, tiếng Anh) vào <paramref name="errors"/>.</summary>
         public abstract void Validate(JsonValue value, string path, List<string> errors);
@@ -42,6 +83,8 @@ namespace AIchatREVIT.Tools.Core
         protected virtual void WriteKeywords(JsonValue json)
         {
         }
+
+        protected virtual void WriteCompactKeywords(JsonValue json) => WriteKeywords(json);
 
         protected static string Describe(JsonValue value)
         {
@@ -325,6 +368,38 @@ namespace AIchatREVIT.Tools.Core
         {
             json.Add("items", Items.ToJson()).Add("minItems", MinItems).Add("maxItems", MaxItems);
         }
+
+        protected override void WriteCompactKeywords(JsonValue json)
+        {
+            json.Add("items", Items.ToJson(true)).Add("minItems", MinItems).Add("maxItems", MaxItems);
+        }
+
+        public override JsonValue Normalize(JsonValue value)
+        {
+            if (value.Kind != JsonKind.Array)
+            {
+                return value;
+            }
+
+            JsonValue? result = null;
+            for (int i = 0; i < value.Count; i++)
+            {
+                JsonValue item = value[i];
+                JsonValue changed = Items.Normalize(item);
+                if (result == null && !ReferenceEquals(changed, item))
+                {
+                    result = JsonValue.NewArray();
+                    for (int j = 0; j < i; j++)
+                    {
+                        result.Append(value[j]);
+                    }
+                }
+
+                result?.Append(changed);
+            }
+
+            return result ?? value;
+        }
     }
 
     /// <summary>Object với các khoá khai trước; khoá lạ bị từ chối (dễ bắt lỗi gõ sai tên như "heigth_mm").</summary>
@@ -339,15 +414,35 @@ namespace AIchatREVIT.Tools.Core
 
         public IReadOnlyList<Property> Properties => _properties;
 
+        /// <summary>
+        /// Đây là điểm mặt bằng (<see cref="Schema.Point"/>): ngoài <c>{x_mm, y_mm}</c> còn nhận mảng <c>[x, y]</c> (mm), và có thể
+        /// quảng cáo gọn dạng mảng (<see cref="SchemaNode.ToJson(bool)"/>).
+        /// </summary>
+        public bool IsPoint { get; private set; }
+
+        internal override bool IsCompactPoint => IsPoint;
+
+        internal ObjectSchema AsPoint()
+        {
+            IsPoint = true;
+            return this;
+        }
+
         public ObjectSchema Required(string name, SchemaNode schema) => AddProperty(name, schema, true);
 
         public ObjectSchema Optional(string name, SchemaNode schema) => AddProperty(name, schema, false);
 
         public override void Validate(JsonValue value, string path, List<string> errors)
         {
+            if (IsPoint && value.Kind == JsonKind.Array)
+            {
+                ValidatePointArray(value, path, errors);
+                return;
+            }
+
             if (value.Kind != JsonKind.Object)
             {
-                errors.Add(path + ": expected an object, got " + Describe(value) + ".");
+                errors.Add(path + ": expected " + (IsPoint ? "a point [x, y] (mm) or {x_mm, y_mm}" : "an object") + ", got " + Describe(value) + ".");
                 return;
             }
 
@@ -377,14 +472,100 @@ namespace AIchatREVIT.Tools.Core
             }
         }
 
+        private static void ValidatePointArray(JsonValue value, string path, List<string> errors)
+        {
+            if (value.Count != 2)
+            {
+                errors.Add(path + ": a point is [x, y] in mm (exactly 2 numbers), got " + value.Count.ToString(CultureInfo.InvariantCulture) + " item(s).");
+                return;
+            }
+
+            string[] names = { "x", "y" };
+            for (int i = 0; i < 2; i++)
+            {
+                JsonValue item = value[i];
+                string itemPath = path + "[" + i.ToString(CultureInfo.InvariantCulture) + "]";
+                if (item.Kind != JsonKind.Number)
+                {
+                    errors.Add(itemPath + ": expected a number (" + names[i] + " in mm), got " + Describe(item) + ".");
+                }
+                else
+                {
+                    Schema.Coordinate(names[i] + " coordinate in mm").Validate(item, itemPath, errors);
+                }
+            }
+        }
+
+        /// <summary>Mảng <c>[x, y]</c> hợp lệ (hai số) thành <c>{x_mm, y_mm}</c>; điểm sai dạng giữ nguyên để <see cref="Validate"/> báo lỗi.</summary>
+        public override JsonValue Normalize(JsonValue value)
+        {
+            if (IsPoint)
+            {
+                if (value.Kind == JsonKind.Array && value.Count == 2 && value[0].Kind == JsonKind.Number && value[1].Kind == JsonKind.Number)
+                {
+                    return JsonValue.NewObject().Add("x_mm", value[0]).Add("y_mm", value[1]);
+                }
+
+                return value;
+            }
+
+            if (value.Kind != JsonKind.Object)
+            {
+                return value;
+            }
+
+            List<KeyValuePair<string, JsonValue>>? changedProperties = null;
+            foreach (Property property in _properties)
+            {
+                JsonValue item = value[property.Name];
+                if (item.IsMissing || item.IsNull)
+                {
+                    continue;
+                }
+
+                JsonValue changed = property.Schema.Normalize(item);
+                if (!ReferenceEquals(changed, item))
+                {
+                    changedProperties ??= new List<KeyValuePair<string, JsonValue>>();
+                    changedProperties.Add(new KeyValuePair<string, JsonValue>(property.Name, changed));
+                }
+            }
+
+            if (changedProperties == null)
+            {
+                return value;
+            }
+
+            JsonValue result = JsonValue.NewObject();
+            foreach (KeyValuePair<string, JsonValue> pair in value.Properties)
+            {
+                JsonValue replaced = pair.Value;
+                foreach (KeyValuePair<string, JsonValue> change in changedProperties)
+                {
+                    if (change.Key == pair.Key)
+                    {
+                        replaced = change.Value;
+                    }
+                }
+
+                result.Add(pair.Key, replaced);
+            }
+
+            return result;
+        }
+
         protected override void WriteType(JsonValue json) => json.Add("type", "object");
 
-        protected override void WriteKeywords(JsonValue json)
+        protected override void WriteKeywords(JsonValue json) => WriteObjectKeywords(json, false);
+
+        protected override void WriteCompactKeywords(JsonValue json) => WriteObjectKeywords(json, true);
+
+        private void WriteObjectKeywords(JsonValue json, bool compactPoints)
         {
             JsonValue properties = JsonValue.NewObject();
             foreach (Property property in _properties)
             {
-                properties.Add(property.Name, property.Schema.ToJson());
+                properties.Add(property.Name, property.Schema.ToJson(compactPoints));
             }
 
             json.Add("properties", properties);
@@ -436,10 +617,14 @@ namespace AIchatREVIT.Tools.Core
         public static NumberSchema Coordinate(string description) =>
             new NumberSchema(description, -ToolLimits.MaxCoordinateMm, ToolLimits.MaxCoordinateMm);
 
-        /// <summary>Điểm trên mặt bằng {x_mm, y_mm} theo gốc toạ độ nội bộ của dự án.</summary>
+        /// <summary>
+        /// Điểm trên mặt bằng {x_mm, y_mm} theo gốc toạ độ nội bộ của dự án. Từ bước 0 của đợt nâng cấp lệnh vẽ còn nhận mảng
+        /// <c>[x, y]</c> (<see cref="SchemaNode.Normalize"/> đổi về dạng object trước khi lệnh đọc).
+        /// </summary>
         public static ObjectSchema Point(string description) => new ObjectSchema(description)
             .Required("x_mm", Coordinate("X coordinate in millimetres (mm), from the project's internal origin."))
-            .Required("y_mm", Coordinate("Y coordinate in millimetres (mm), from the project's internal origin."));
+            .Required("y_mm", Coordinate("Y coordinate in millimetres (mm), from the project's internal origin."))
+            .AsPoint();
 
         public static NumberSchema PositiveLength(string description, double maximum) =>
             new NumberSchema(description, 0, maximum, exclusiveMinimum: true);

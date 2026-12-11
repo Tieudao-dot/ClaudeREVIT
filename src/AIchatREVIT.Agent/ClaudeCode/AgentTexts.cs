@@ -39,6 +39,9 @@ namespace AIchatREVIT.Agent
             "Claude Code trên máy là bản " + installed + ", mới hơn bản AIchatREVIT đã đối chiếu (" + verified + "). Bản mới có thể đổi cách "
             + "chạy nền; nếu khung chat báo lỗi đăng nhập hoặc trả lời lạ, hãy báo người hỗ trợ.";
 
+        public static string NoticeOnDemandToolsUnavailable(ClaudeVersion minimum) =>
+            "Tuỳ chọn thử nghiệm \"nạp lệnh theo nhu cầu\" cần Claude Code từ bản " + minimum + " trở lên; bản trên máy cũ hơn nên lượt này vẫn nạp đủ lệnh như thường.";
+
         public static string NoticeMcpNotConnected(string status) =>
             "Claude Code chưa nối được với Revit (trạng thái: " + status + "). Claude vẫn trả lời được nhưng chưa thao tác được mô hình.";
 

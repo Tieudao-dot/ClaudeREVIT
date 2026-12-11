@@ -19,11 +19,13 @@ namespace AIchatREVIT.Tests.Tools.Nc0
     /// </summary>
     public sealed class ToolListSnapshotTests
     {
+        // Bước 0 của đợt nâng cấp lệnh vẽ (LV1-0): trần 80 000 duy nhất được thay bằng ba trần ở ToolListBudget; tên cũ giữ làm bí danh
+        // của trần "nạp hết" để các test đợt trước không phải đổi.
         /// <summary>
         /// Trần độ dài <c>tools/list</c> (số 45 ở mục 6 của <c>docs/nang-cap/ke-hoach.md</c>; số trong test, khách không thấy): danh
         /// sách lệnh gửi Claude mỗi lượt, thêm lệnh thì tốn thêm hạn mức. Đợt nào làm vượt thì rút gọn mô tả, không nâng số này.
         /// </summary>
-        public const int MaxToolListChars = 80000;
+        public const int MaxToolListChars = ToolListBudget.EagerAllMax;
 
         private static readonly string[] OldKinds = { "wall", "floor", "column", "door", "window", "family" };
 
@@ -135,5 +137,30 @@ namespace AIchatREVIT.Tests.Tools.Nc0
             fill(value);
             return value;
         }
+    }
+}
+
+namespace AIchatREVIT.Tests.Tools.Nc0
+{
+    /// <summary>
+    /// Các trần chữ của <c>tools/list</c> (số trong test, khách không thấy). Thay trần 80 000 duy nhất bằng ba trần
+    /// (điều chỉnh 11/12/2026 của luồng điều phối, <c>docs/cai-thien/ke-hoach-lenh-ve.md</c> mục "Chốt 11/12/2026").
+    /// </summary>
+    public static class ToolListBudget
+    {
+        /// <summary>
+        /// Trần tổng chữ ở chế độ NẠP HẾT (công tắc tắt, mặc định) trong đợt 1. Hiện khoảng 78 000. 80 000 cũ là ngân sách test tự đặt,
+        /// không phải sức chứa cứng của Claude Code. Đợt 1 cần hơn thì báo luồng điều phối trước khi nới số này.
+        /// </summary>
+        public const int EagerAllMax = 110000;
+
+        /// <summary>Trần phần nạp sẵn khi công tắc BẬT (các lệnh lõi đánh dấu <c>alwaysLoad</c>).</summary>
+        public const int OnDemandEagerMax = 24000;
+
+        /// <summary>Trần cả kho lệnh (mọi lệnh cộng lại).</summary>
+        public const int AllToolsMax = 180000;
+
+        /// <summary>Mô tả một lệnh và lời dặn server tối đa (Claude Code cắt phần dài hơn).</summary>
+        public const int DescriptionMax = 4096;
     }
 }

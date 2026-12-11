@@ -26,7 +26,7 @@ namespace AIchatREVIT.Mcp
     /// <summary>Mô tả một lệnh trong <c>tools/list</c>.</summary>
     public sealed class McpToolDefinition
     {
-        public McpToolDefinition(string name, string title, string description, JsonValue inputSchema, bool readOnly, bool destructive)
+        public McpToolDefinition(string name, string title, string description, JsonValue inputSchema, bool readOnly, bool destructive, JsonValue? compactInputSchema = null)
         {
             if (string.IsNullOrEmpty(name))
             {
@@ -39,6 +39,7 @@ namespace AIchatREVIT.Mcp
             InputSchema = inputSchema ?? throw new ArgumentNullException(nameof(inputSchema));
             ReadOnly = readOnly;
             Destructive = destructive;
+            CompactInputSchema = compactInputSchema;
         }
 
         public string Name { get; }
@@ -57,8 +58,21 @@ namespace AIchatREVIT.Mcp
         /// <summary>Có thể xoá / phá (gợi ý <c>destructiveHint</c>).</summary>
         public bool Destructive { get; }
 
-        /// <summary>Mục trong kết quả <c>tools/list</c>.</summary>
-        public JsonValue ToJson()
+        /// <summary>
+        /// Schema gọn (điểm mặt bằng viết <c>[x, y]</c>) dùng trong chế độ nạp lệnh theo nhu cầu; null nếu không khác
+        /// <see cref="InputSchema"/>. Bộ kiểm tham số nhận cả hai dạng.
+        /// </summary>
+        public JsonValue? CompactInputSchema { get; }
+
+        /// <summary>Mục trong kết quả <c>tools/list</c> (chế độ nạp hết, như từ trước đến nay).</summary>
+        public JsonValue ToJson() => ToJson(false, false);
+
+        /// <summary>
+        /// Mục trong <c>tools/list</c>. <paramref name="onDemand"/>: chế độ nạp theo nhu cầu (dùng schema gọn);
+        /// <paramref name="alwaysLoad"/>: đánh dấu <c>_meta["anthropic/alwaysLoad"] = true</c> để Claude Code nạp sẵn lệnh này.
+        /// Hai cờ cùng false thì kết quả giống từng ký tự <see cref="ToJson()"/> cũ.
+        /// </summary>
+        public JsonValue ToJson(bool onDemand, bool alwaysLoad)
         {
             JsonValue annotations = JsonValue.NewObject()
                 .Add("title", Title)
@@ -67,13 +81,22 @@ namespace AIchatREVIT.Mcp
                 .Add("idempotentHint", ReadOnly)
                 .Add("openWorldHint", false);
 
-            return JsonValue.NewObject()
+            JsonValue result = JsonValue.NewObject()
                 .Add("name", Name)
                 .Add("title", Title)
                 .Add("description", Description)
-                .Add("inputSchema", InputSchema)
+                .Add("inputSchema", onDemand && CompactInputSchema != null ? CompactInputSchema : InputSchema)
                 .Add("annotations", annotations);
+            if (alwaysLoad)
+            {
+                result.Add("_meta", JsonValue.NewObject().Add(AlwaysLoadMetaKey, true));
+            }
+
+            return result;
         }
+
+        /// <summary>Khoá trong <c>_meta</c> của lệnh (tài liệu MCP của Claude Code, đọc 11/12/2026, cần Claude Code 2.1.285 trở lên).</summary>
+        public const string AlwaysLoadMetaKey = "anthropic/alwaysLoad";
     }
 
     /// <summary>
