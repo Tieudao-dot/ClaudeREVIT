@@ -298,6 +298,11 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   cần chốt về luồng chính; chủ dự án nhắn thẳng trong thread đó thì thread vẫn trả lời. Luồng chính đã nhắn cả ba. Vị
   trí hiển thị ở thanh bên của app: luồng chính không có công cụ đổi thread cha của phiên đã tạo (hai phiên Lưu trữ bộ
   cài và Quản lý thiết bị do app desktop tạo), nên chỉ đổi được về cách làm việc.
+  Cùng ngày chủ dự án dặn "mở 3 thread mới lồng dưới thread chính đi rồi chuyển nội dung sang. Tên giữ như tên tớ đã
+  đổi. Sau đó xong thì xóa các thread cũ đi": luồng chính nhận bàn giao từ hai thread cũ rồi mở "AIchatREVIT: Lưu trữ bộ
+  cài" (`session_01D56HmGiCiKvqsZKRgp8DRA`) và "AIchatREVIT: Quản lý thiết bị" (`session_01D56HmH8ziLaw6HwAJ9z4gW`); QnA
+  vốn do luồng chính tạo nên giữ nguyên. Hai thread cũ (`…Eyb8JRc1bDRZUsws2`, `…JFmYg9z9QMjSMstzU`) được lưu trữ sau khi
+  thread mới báo sẵn sàng; từ đây mọi chỗ trong file này nhắc hai id cũ hiểu là hai id mới.
 - **11/12/2026, nút Hoàn tác và thông báo trong khung chat:** sau bản khảo sát `docs/cai-thien/hoan-tac-khao-sat.md`
   (nhánh `rvt/lv1-ht-ks`, `df5b200`), chủ dự án chốt: nút Hoàn tác gọi lệnh Undo / Redo của chính Revit; bấm một lần lùi
   hết cả việc; phần khách tự sửa (nguyên văn) "không lùi phần sửa tay của khách. Nếu khách muốn thì hiện checkbox tick
