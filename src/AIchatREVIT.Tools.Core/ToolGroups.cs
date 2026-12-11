@@ -77,6 +77,9 @@ namespace AIchatREVIT.Tools.Core
 
             // lv1-l3: luồng L3 "Nhìn 3D" của đợt LV1 (set_view_3d, inspect_element) thêm dòng đăng ký ngay dưới dòng này.
             Lv1L3Tools.Group,
+
+            // lv1-l2: luồng L2 "Thông minh" của đợt LV1 (create_room_layout, place_openings_by_room, resolve_points, create_ceiling) thêm dòng đăng ký ngay dưới dòng này.
+            Lv1L2Tools.Group,
         };
     }
 }

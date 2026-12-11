@@ -330,7 +330,7 @@ namespace AIchatREVIT.Tools.Core
                             .Add("level", level.Name)
                             .Add("floor_type", type.FullName)
                             .Add("offset_mm", context.MmJson(offset))
-                            .Add("top_z_mm", context.MmJson(level.Elevation + offset))
+                            .Add("top_z_mm", context.MmJson(level.ProjectElevation + offset))
                             .Add("corners", boundary.Count)
                             .Add("outline_area_m2", JsonValue.From(UnitConverterExtensions.Round(outlineArea, 3)))
                             .Add("perimeter_mm", JsonValue.From(UnitConverterExtensions.Round(PlanGeometry.Perimeter(boundary), 1)));

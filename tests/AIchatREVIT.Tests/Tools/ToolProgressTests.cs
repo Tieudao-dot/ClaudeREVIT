@@ -25,6 +25,7 @@ namespace AIchatREVIT.Tests.Tools
             ToolNames.CreateGrids, ToolNames.CreateWalls, ToolNames.PlaceColumns, ToolNames.PlaceDoorWindow, ToolNames.PlaceFamilyInstance,
             ToolNames.SetParameter, "create_curtain_walls", "create_dimensions", "tag_elements", "create_rooms", "create_openings", "create_sheets",
             "place_hosted_families", "create_beams", "renumber_elements", "set_parameters_by_filter", "create_views",
+            "create_room_layout", "place_openings_by_room", "create_ceiling",
         };
 
         private readonly ToolProgressHub _hub = new ToolProgressHub();

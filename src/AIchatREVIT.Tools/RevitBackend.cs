@@ -95,7 +95,7 @@ namespace AIchatREVIT.Tools
         public IReadOnlyList<LevelInfo> GetLevels() => new FilteredElementCollector(Doc)
             .OfClass(typeof(Level))
             .Cast<Level>()
-            .Select(l => new LevelInfo(RevitCompat.IdValue(l.Id), l.Name, l.Elevation))
+            .Select(l => new LevelInfo(RevitCompat.IdValue(l.Id), l.Name, l.Elevation) { ProjectElevation = l.ProjectElevation })
             .ToList();
 
         public IReadOnlyList<string> GetGridNames() => new FilteredElementCollector(Doc)

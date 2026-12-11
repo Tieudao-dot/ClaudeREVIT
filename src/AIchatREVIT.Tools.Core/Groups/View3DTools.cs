@@ -95,16 +95,16 @@ namespace AIchatREVIT.Tools.Core
         {
             List<LevelInfo> levels = levelNames.Select((n, i) => context.FindLevel(n, path + "[" + i.ToString(CultureInfo.InvariantCulture) + "]"))
                 .GroupBy(l => l.Id).Select(g => g.First()).OrderBy(l => l.Elevation).ToList();
-            double bottom = levels[0].Elevation;
+            double bottom = levels[0].ProjectElevation;
             double top;
             if (levels.Count > 1)
             {
-                top = levels[levels.Count - 1].Elevation;
+                top = levels[levels.Count - 1].ProjectElevation;
             }
             else
             {
                 LevelInfo? above = context.LevelAbove(levels[0]);
-                top = above != null ? above.Elevation : bottom + context.Units.Mm(ToolDefaults.WallHeightMm);
+                top = above != null ? above.ProjectElevation : bottom + context.Units.Mm(ToolDefaults.WallHeightMm);
             }
 
             ViewBox3 model = ModelBox(context, path);

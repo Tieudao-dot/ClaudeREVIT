@@ -228,6 +228,7 @@ namespace AIchatREVIT.Tools
             }
 
             _doc.Regenerate();
+            Lv1L2OrientOpening(opening, request, out XY? facing, out XY? hand);
             Parameter? sill = opening.get_Parameter(BuiltInParameter.INSTANCE_SILL_HEIGHT_PARAM);
             return new CreatedInstance
             {
@@ -235,6 +236,8 @@ namespace AIchatREVIT.Tools
                 Location = LocationOf(opening, new XY(point.X, point.Y)),
                 SillHeight = sill != null && sill.HasValue ? sill.AsDouble() : (double?)null,
                 HostName = "wall " + RevitBackend.Id(request.WallId),
+                Facing = facing,
+                Hand = hand,
             };
         }
 

@@ -69,7 +69,7 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Thêm cao độ chân / đỉnh vào kết quả: <c>base_z_mm</c>, <c>top_z_mm</c>, <c>base_level</c>, <c>top_level</c>, <c>top_offset_mm</c>.</summary>
         internal static void AddZ(ToolContext context, JsonValue body, LevelInfo baseLevel, double baseOffset, double height, VerticalExtent extent)
         {
-            double baseZ = baseLevel.Elevation + baseOffset;
+            double baseZ = baseLevel.ProjectElevation + baseOffset;
             body.Add("base_level", baseLevel.Name)
                 .Add("base_z_mm", context.MmJson(baseZ))
                 .Add("top_z_mm", context.MmJson(baseZ + height));

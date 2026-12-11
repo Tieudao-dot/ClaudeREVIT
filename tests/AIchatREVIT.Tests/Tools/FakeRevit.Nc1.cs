@@ -262,7 +262,7 @@ namespace AIchatREVIT.Tests.Tools
         }
 
         /// <summary>Vùng kín (đa giác, đơn vị nội bộ, ngược chiều kim đồng hồ) nhỏ nhất chứa điểm, dựng từ tường cùng tầng; null nếu hở.</summary>
-        public List<XY>? Nc1EnclosedRegion(long levelId, XY point)
+        public List<XY>? Nc1EnclosedRegion(long levelId, XY point, List<List<XY>>? allFaces = null)
         {
             double eps = Mm(ToolLimits.PointToleranceMm);
             List<(XY A, XY B)> segments = _elements
@@ -380,6 +380,23 @@ namespace AIchatREVIT.Tests.Tools
                     }
 
                     double area = PlanGeometry.SignedArea(face);
+                    if (area > eps * eps)
+                    {
+                        // Đợt LV1 (L2): đỉnh đầu tiên là đỉnh thấp nhất bên trái, để cùng một vùng luôn có cùng thứ tự đỉnh (số thứ tự đỉnh
+                        // trong đồ thị đổi khi có thêm tường ở nơi khác, và đổi thứ tự biên làm "Fingerprint" của phòng đổi oan).
+                        int first = 0;
+                        for (int k = 1; k < face.Count; k++)
+                        {
+                            if (face[k].X < face[first].X || (face[k].X == face[first].X && face[k].Y < face[first].Y))
+                            {
+                                first = k;
+                            }
+                        }
+
+                        face = face.Skip(first).Concat(face.Take(first)).ToList();
+                        allFaces?.Add(face);
+                    }
+
                     if (area > eps * eps && area < bestArea && Nc1Inside(face, point))
                     {
                         best = face;
