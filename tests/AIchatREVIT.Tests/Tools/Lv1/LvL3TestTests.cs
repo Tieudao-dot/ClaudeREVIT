@@ -364,6 +364,61 @@ namespace AIchatREVIT.Tests.Tools.Lv1
             Assert.Equal(expected, volume, 1);
         }
 
+
+        [Fact]
+        public void Inspect_EveryListIsCutAtItsLimit_WithTheTotalNamed()
+        {
+            FakeElement wall = H.Revit.Elements.First(e => e.Category == "Walls");
+            for (int i = 0; i < ToolLimits.MaxInspectCuts + 10; i++)
+            {
+                FakeElement other = H.Revit.AddElement("Floors", "Nối " + i, levelId: H.Revit.Levels[0].Id, start: new XY(0, 0), end: new XY(1000 * K, 1000 * K));
+                H.Revit.Lv1L3Join(wall, other, firstCutsSecond: true);
+            }
+
+            wall.Extra["lv1l3.materials"] = string.Join("|", Enumerable.Range(1, ToolLimits.MaxInspectMaterials + 3).Select(i => "Vat lieu " + i));
+            JsonValue json = H.Ok(InspectTools.InspectElement, "{\"element_id\":" + wall.Id + "}");
+            int total = ToolLimits.MaxInspectCuts + 10;
+            Assert.Equal(ToolLimits.MaxInspectJoined, json["joined_with"].Items.Count());
+            Assert.Equal(total, json["joined_total"].AsInt64);
+            Assert.Equal(ToolLimits.MaxInspectCuts, json["cuts"].Items.Count());
+            Assert.Equal(total, json["cuts_total"].AsInt64);
+            Assert.Equal(ToolLimits.MaxInspectMaterials, json["materials"].Items.Count());
+            Assert.True(json.ToJson().Length < ToolLimits.MaxResultChars);
+        }
+
+        [Fact]
+        public void TheRealRevitLayer_TakesAngleShotsOnlyInsideTheAlwaysCancelledTransaction_AndNeverDeletesOrCommitsThere()
+        {
+            string backend = System.IO.File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Tools", "RevitBackend.Lv1L3.cs"));
+            int start = backend.IndexOf("public void ExportLv1L3Angle", StringComparison.Ordinal);
+            Assert.True(start >= 0);
+            int end = backend.IndexOf("public Lv1L3Inspection InspectLv1L3Element", start, StringComparison.Ordinal);
+            string method = backend.Substring(start, end - start);
+            Assert.Contains("WriteScope.ExportTemporaryTransaction", method);
+            Assert.DoesNotContain("WriteScope.Normal", method);
+            Assert.DoesNotContain("WriteScope.Export,", method);
+            Assert.Contains("ExportLv1L3AngleImage(", method);
+
+            // Chỉ một chỗ gọi hàm chụp, và nó nằm trong hàm trên.
+            foreach (string file in System.IO.Directory.GetFiles(RepoLayout.PathOf("src"), "*.cs", System.IO.SearchOption.AllDirectories)
+                .Where(f => !f.Contains(System.IO.Path.DirectorySeparatorChar + "obj" + System.IO.Path.DirectorySeparatorChar)))
+            {
+                string text = System.IO.File.ReadAllText(file);
+                int calls = System.Text.RegularExpressions.Regex.Matches(text, @"\.ExportLv1L3AngleImage\(").Count;
+                Assert.True(calls == 0 || file.EndsWith("RevitBackend.Lv1L3.cs", StringComparison.Ordinal) && calls == 1, file + ": " + calls);
+            }
+
+            // Phần ghi view của luồng L3 chỉ đổi view: không xoá, không mở Transaction riêng, không tạo phần tử mô hình.
+            string writer = System.IO.File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Tools", "RevitWriter.Lv1L3.cs"));
+            Assert.DoesNotContain(".Delete(", writer);
+            Assert.DoesNotContain("new Transaction", writer);
+            Assert.DoesNotContain(".Commit(", writer);
+            Assert.DoesNotContain("UnitUtils", writer);
+            Assert.DoesNotContain("UnitUtils", backend);
+            Assert.DoesNotContain("#if", writer);
+            Assert.DoesNotContain("#if", backend);
+        }
+
         // ---------------------------------------------------------------- sổ lệnh, chữ lời dặn
 
         [Fact]
