@@ -262,3 +262,159 @@ Chỉ dùng `claude --version` / `--help` / chạy thật lượt chat; không d
 3. **Mô tả lệnh dài làm Claude phân tán.** Giữ mô tả ngắn, mở đầu "Prefer this over", chỉ dẫn nằm ở skill / lời dặn.
 4. **Cổng an toàn và `run_steps`.** Phải kiểm bằng test tĩnh rằng không có đường nào tạo / sửa mà bỏ qua cổng, kể cả qua `run_steps` lồng nhau; `SafetyBypassTests` mở rộng.
 5. **Đổi tên lệnh cũ (gộp).** Skill và nhật ký cũ gọi tên cũ: giữ bí danh một bản.
+
+---
+
+## F. Bổ sung 11/12/2026: nâng cấp chính cho lệnh vẽ 3D
+
+Đợt kiểm bổ sung: thêm khoảng 120 truy vấn vào bốn gói tham chiếu (2024.0.0, 2025.0.2, 2026.0.4, 2027.0.0). Hiện trạng lấy từ schema các lệnh đang chạy (dựng `ToolCatalog.CreateAll()` ngoài repo), chưa đọc lại từng dòng mã `Revit*.cs`. "Cả bốn" = thấy chữ ký hàm trong cả bốn gói; đây vẫn chỉ là kiểm chữ ký, không phải kiểm hành vi.
+
+### F.1 Mặt 1: chiều cao Z
+
+Hiện trạng: `create_walls` có `height_mm`, `top_level`, `base_offset_mm` (không có lệch đỉnh, không bám mái); `place_columns` có `height_mm`, `top_level`, `base_offset_mm`; `create_beams` chỉ `z_offset_mm` (chung hai đầu); `create_floor` có `offset_mm`; `create_roof` có `base_offset_mm`; `create_stairs` một vế thẳng giữa hai tầng; `create_openings` kiểu `shaft` có `base_level` / `top_level`.
+
+**Bộ tham số Z dùng chung** (đặt tên và kiểm một chỗ ở `Tools.Core`, mọi lệnh nhận): `base_level`, `base_offset_mm`, `top_level`, `top_offset_mm`, `height_mm`; ràng buộc đúng một trong: (`top_level` [+ `top_offset_mm`]) hoặc `height_mm` (cao tự do); thiếu thì "tầng kế trên, không có thì 3 000 mm" như hiện nay. Kết quả luôn trả `base_z_mm`, `top_z_mm`, `base_level`, `top_level`.
+
+| Nhu cầu | Cách làm | API | Đời | Cỡ, ký tự | Ghi chú |
+| --- | --- | --- | --- | --- | --- |
+| Chân / đỉnh tường: tới tầng trên, lệch đỉnh, cao tự do | `WALL_BASE_CONSTRAINT`, `WALL_BASE_OFFSET`, `WALL_HEIGHT_TYPE` (tầng đỉnh), `WALL_TOP_OFFSET`, `WALL_USER_HEIGHT_PARAM` | tham số | cả bốn | vừa; +350 | `Wall.Create(doc, curve, typeId, levelId, height, offset, flip, structural)` cho tạo, tham số cho sửa |
+| Tường xuyên nhiều tầng | `top_level` là tầng cao hơn tầng kế | như trên | cả bốn | nhỏ; +0 | Tường dựng bằng một lệnh, không cần tách từng tầng |
+| Đỉnh / chân tường bám mái, sàn, trần | `Wall.AddAttachment(targetId, AttachmentLocation.Top / Base)`; kiểm `IsValidTargetAttachment` | tường | **chỉ 2026, 2027** (`AttachmentLocation` không có ở 2024, 2025) | vừa; +250 | 2024, 2025: tường biên dạng (F.2) hoặc `top_level` + lệch; tham số chỉ-đọc `WALL_TOP_IS_ATTACHED` có cả bốn để kiểm |
+| Lệch cao độ sàn (hoàn thiện / kết cấu) | `FLOOR_HEIGHTABOVELEVEL_PARAM`; tạo sàn thứ hai mỏng cho lớp hoàn thiện nếu cần; `FLOOR_PARAM_IS_STRUCTURAL` | sàn | cả bốn | nhỏ; +200 | `create_floor` thêm `finish_thickness_mm` (đề xuất; chờ duyệt) |
+| Chân / đỉnh cột | `FAMILY_BASE_LEVEL_PARAM`, `FAMILY_TOP_LEVEL_PARAM`, `FAMILY_BASE_LEVEL_OFFSET_PARAM`, `FAMILY_TOP_LEVEL_OFFSET_PARAM` | cột | cả bốn | nhỏ; +250 | thêm `top_offset_mm` |
+| Cột xiên | `SLANTED_COLUMN_TYPE_PARAM` đặt kiểu "theo điểm"; `FamilyInstance.IsSlantedColumn` (đọc) | cột | cả bốn (hành vi chưa xác minh) | vừa; +300 | `top_point{x,y,z}`; góc xiên tối đa 45° (số chờ duyệt) |
+| Cao độ dầm hai đầu | `START_Z_OFFSET_VALUE`, `END_Z_OFFSET_VALUE`, `Z_JUSTIFICATION`; tạo bằng `NewFamilyInstance(Curve, FamilySymbol, Level, StructuralType.Beam)` với đường cong 3D | dầm | cả bốn | vừa; +300 | `segments[].start/end` nhận `z_mm` (dầm dốc) |
+| Thang nhiều tầng | `MultistoryStairs.Create(stairs)`, `ConnectLevels(set)`, `IsAcceptableForMultistoryStairs`, `CanConnectLevel`; `Stairs.MultistoryStairsId` | thang | cả bốn | lớn; +350 | `create_stairs` thêm `through_levels:[...]`; thang hai tầng đầu dựng như hiện nay rồi nối thêm tầng |
+| Giếng xuyên nhiều tầng | `Document.Create.NewOpening(bottomLevel, topLevel, CurveArray)` | lỗ | cả bốn | nhỏ; +0 | Đã có ở `create_openings`; chỉ sửa mô tả sai |
+| Biên sàn bám mép / lõi tường | lấy `BoundarySegment` hoặc đường định vị tường + bù nửa bề dày; `WALL_ATTR_ROOM_BOUNDING` | sàn, tường | cả bốn | vừa; +150 | `boundary_from:{walls,side:"core|finish|centre"}` |
+| Điểm 3D cho dầm / cột xiên | toạ độ `[x,y,z]` | — | — | — | `Point3` dùng chung (ngoài `Point` 2D) |
+
+### F.2 Mặt 2: hình khối khó
+
+| Nhu cầu | Lệnh | API | Đời | Cỡ, ký tự | Rủi ro |
+| --- | --- | --- | --- | --- | --- |
+| Tường cong | `create_walls` thêm `arc_through` (cung qua 3 điểm) | `Wall.Create(doc, Curve, ...)` nhận `Arc` | cả bốn | nhỏ; +150 | nối góc tường cong chưa xác minh |
+| Tường nghiêng, thu nhỏ dần | `create_walls`: `cross_section:"vertical|slanted|tapered"`, `slant_deg`, `width_top_mm` | `Wall.CrossSection`, `WallCrossSection {Vertical, SingleSlanted, Tapered}`, `WALL_SINGLE_SLANT_ANGLE_FROM_VERTICAL`, `WALL_TAPERED_*`; `IsWallCrossSectionValid` | cả bốn | vừa; +300 | loại tường nhiều lớp hạn chế (kiểm `IsWallCrossSectionValid`) |
+| Tường biên dạng (đầu hồi, đỉnh dốc, cửa tròn) | **mới `create_profile_walls`**: `profile:[[s,z]...]` trong mặt đứng, `shape:"gable|shed|polygon"`, `openings:[...]` | `Wall.Create(doc, IList<Curve> profile, typeId, levelId, structural[, normal])` | cả bốn | vừa; 1 900 | biên dạng phải đóng, phẳng, nằm trong một mặt đứng |
+| Sửa biên dạng tường có sẵn | không làm lệnh riêng; tạo mới + xoá | `CreateProfileSketch`, `SketchEditScope` (soạn phác thảo) | cả bốn | — | nhiều bước, chưa xác minh |
+| Gờ, phào, chỉ tường | **mới `create_wall_sweeps`**: `walls`, `kind:"sweep|reveal"`, `height_mm`, `profile`, `side`, `offset` | `WallSweep.Create(wall, wallSweepTypeId, WallSweepInfo)`, `WallSweepType {Sweep, Reveal}` | cả bốn | vừa; 1 500 | cần loại gờ và biên dạng (profile family) có trong dự án; `list_types` thêm kind `wall_sweep` |
+| Mái theo biên, dốc từng cạnh | đã có `edge_slopes_deg`; thêm `style:"hip|gable|shed|flat"` (sinh dốc từng cạnh ở `Tools.Core`) | `FootPrintRoof.SlopeAngle`, `DefinesSlope`, `Overhang` (và hàm theo từng đường cong) | cả bốn | lớn; +500 | hàm đặt dốc từng cạnh qua `ModelCurve` là hàm truy cập đặc biệt: **chưa xác minh bằng thăm dò** (lệnh hiện có đã dùng nó) |
+| Mái nhiều lớp / giật cấp | gọi `create_roof` nhiều lần, mỗi lần `base_offset_mm` khác; hoặc trong `run_steps` | như trên | cả bốn | — | không thêm lệnh |
+| Cửa mái (dormer) | ghép: lỗ mái + `create_profile_walls` + `create_roof` nhỏ | `Document.Create.NewOpening(roof, profile, perpendicular)` | cả bốn | — | không có lớp Dormer; skill "dựng khối 3D" hướng dẫn |
+| Diềm mái, máng nước, gờ sàn | **mới `create_roof_trim`**: `target:{roof_id|floor_id}`, `kind:"fascia|gutter|slab_edge"`, `edges:"all|[...]"`, `type` | `Document.Create.NewFascia / NewGutter / NewSlabEdge(type, Reference | ReferenceArray)`; lấy `Edge.Reference` từ hình học (`Options.ComputeReferences`) | cả bốn | vừa; 1 600 | cần `Reference` cạnh đúng: chưa xác minh; loại trong mẫu |
+| Ốp trần mái (soffit) | không có API; dùng `create_ceiling` hoặc sàn mỏng | — | **không có** | — | ghi ở mục 6 |
+| Sàn dốc | `create_floor.slope{arrow_start,arrow_end,deg}` | `Floor.Create(..., Line slopeArrow, double slope)` | cả bốn | đã tính | điểm cao độ (`SlabShapeEditor`) để bản sau |
+| Tường kính, đố, cửa | `create_curtain_walls` thêm `door_panels`; `CurtainGrid.AddGridLine`, `GetPanelIds`, `GetMullionIds` | `Element.ChangeTypeId` đổi panel | cả bốn | vừa; +200 | |
+| Thang L / U / xoắn, chiếu nghỉ, lan can | `create_stairs.kind` (gộp), `landing:true` | `StairsRun.CreateStraightRun / CreateSpiralRun / CreateSketchedRun`, `StairsLanding.CreateAutomaticLanding / CreateSketchedLanding`, `Stairs.GetAssociatedRailings`, `StairsEditScope` | cả bốn | lớn | đã tính ở bảng A |
+| Hệ dầm | `create_beams.grid:{x_spacings,y_spacings}` sinh nhiều dầm; hoặc `between_grids` | như trên | cả bốn | nhỏ; +150 | |
+| Vì kèo | **mới `create_trusses`**: `span:[[x,y,z],[x,y,z]]`, `type`, `count`, `spacing_mm`, `attach_to_roof` | `Truss.Create(doc, trussTypeId, sketchPlaneId, Curve)`, `Truss.AttachChord(element, TrussChordLocation, forceRemoveSketch)`, `TrussType` | cả bốn | vừa; 1 500 | cần họ vì kèo (`TrussType`) trong dự án; thường không có trong mẫu: lệnh báo rõ và gợi ý `load_family` |
+
+### F.3 Mặt 3: khối tự do
+
+**Mới `create_solid_shapes`** (3 200 ký tự, cỡ lớn).
+- Tham số: `shapes:[{name, op:"extrude|revolve|sweep|loft|box|cylinder|cone", profile:[[x,y]...] hoặc primitive, plane, height_mm hoặc axis+angle_deg hoặc path, boolean:{subtract:[shape...], union:[...]}, material, category:"generic|furniture|planting|site"}]`, `level`, `at:[x,y,z]`, `rotation_deg`.
+- Trả về: id, tên, thể tích m³, hộp bao.
+- Loại: ghi, không phá huỷ (tạo mới). Qua `ToolContext.Write`, mẫu trong `WriteToolSamples`, tính vào ngưỡng phần tử.
+- API: `GeometryCreationUtilities.CreateExtrusionGeometry / CreateRevolvedGeometry / CreateSweptGeometry / CreateLoftGeometry / CreateBlendGeometry`, `BooleanOperationsUtils.ExecuteBooleanOperation (Union / Difference / Intersect)`, `SolidUtils.CreateTransformed / SplitVolumes`, `DirectShape.CreateElement(doc, categoryId)`, `DirectShape.SetShape`, `DirectShape.IsValidCategoryId`, `DirectShapeType.Create`, `DirectShape.SetName`, `ApplicationId`, `Category.Material`: **cả bốn**.
+- Vật liệu: DirectShape có hình khối; vật liệu qua `GeometryCreationUtilities` + `SolidOptions(materialId, graphicsStyleId)` (kiểm lại lớp `SolidOptions`: có thể cần; **chưa xác minh bằng thăm dò**) hoặc `Document.Paint` lên mặt.
+- Rủi ro: phần tử khối tự do không sửa được như phần tử Revit thường (không tham số loại, lớp cấu tạo, không kéo thả đổi hình, không nối hình học), không thống kê theo họ / loại thật; hình không hợp lệ bị từ chối (kiểm `IsValidGeometry`); số khối / số điểm giới hạn (số chờ duyệt). **Không nên dùng** cho tường, sàn, mái, cột, dầm, cửa, thang, lan can, móng: lệnh từ chối kèm tên lệnh đúng. Mọi khối đặt nhóm Generic Models theo mặc định, ghi tên "AIchatREVIT – khối tự do – <tên>".
+- Khối khái niệm (mass) → tường / sàn theo mặt: `FaceWall.Create(doc, wallTypeId, WallLocationLine, faceReference)` có cả bốn, `MassInstanceUtils` có cả bốn; nhưng khối khái niệm chỉ tạo trong trình sửa family khái niệm (không có hàm tạo trong dự án, không có hàm sàn theo mặt `NewFloor`/`CreateViaFace`): **không làm đợt này**.
+
+**Mới `create_family_from_shapes` (thử nghiệm, 2 500 ký tự, cỡ lớn).**
+- Cách làm: `Application.NewFamilyDocument(templatePath)` với file mẫu `.rft` có trên máy (`Application.FamilyTemplatePath`); dựng bằng `FamilyItemFactory.NewExtrusion / NewBlend / NewRevolution / NewSweep` (cả bốn); `Document.SaveAs(tempPath)`; `Document.LoadFamily(projectDoc)` (hoặc nạp từ file); đóng tài liệu family `Close(false)`; sau đó đặt bằng `place_family_instance`.
+- Khả thi tới đâu: chữ ký có cả bốn đời. Rủi ro: file mẫu `.rft` có thể không có hoặc khác tên theo bản cài / ngôn ngữ; mở thêm tài liệu trong lúc đang có tài liệu chính; nhiều bước phụ (tham số, nhóm tham số, danh mục family, vật liệu theo tham số, lưu tạm rồi dọn); lỗi giữa chừng để lại tài liệu mở; ngoài `ToolContext.Write` nên cần phần mở rộng an toàn riêng (không chạm tài liệu chính).
+- Đề xuất: thử một lượt trên một máy; chỉ giữ nếu chạy ổn trên cả 4 đời, nếu không thì bỏ; không lấy làm đường chính (đã có DirectShape).
+
+### F.4 Mặt 4: vật liệu và hình thức
+
+| Nhu cầu | Cách | API | Đời | Ký tự |
+| --- | --- | --- | --- | --- |
+| Vật liệu mới (màu, độ trong, mẫu tô) | `create_material` | `Material.Create(doc, name)` trả `ElementId`; `Color`, `Transparency`, `SurfaceForegroundPatternId`, `CutForegroundPatternId` | cả bốn | 1 200 (đã tính) |
+| Vật liệu từng lớp của loại | `create_type.layers[].material` | `CompoundStructureLayer`, `SetCompoundStructure` | cả bốn | đã tính |
+| Sơn một mặt | **mới `paint_elements`**: `elements`, `face:"top|bottom|side:N|all"`, `material` | `Document.Paint(elementId, Face, materialId)`, `IsPainted`, `GetPaintedMaterial`, `RemovePaint`; lấy `Face` từ `Element.get_Geometry(Options)`; `HostObjectUtils.GetTopFaces / GetBottomFaces / GetSideFaces` | cả bốn | 1 500 |
+| Đọc vật liệu của phần tử | `inspect_element` | `Element.GetMaterialIds(returnPaintMaterials)`, `GetMaterialArea`, `GetMaterialVolume` | cả bốn | đã tính |
+| Kính trong trong 3D | độ trong vật liệu + `OverrideGraphicSettings.SetSurfaceTransparency` theo loại / view; kiểu hiển thị | `View.SetCategoryOverrides`, `OverrideGraphicSettings` | cả bốn | trong `set_view_3d` |
+
+Rủi ro: `Document.Paint` gắn với mặt cụ thể của hình học hiện tại; sửa phần tử làm mặt đổi và sơn mất; lệnh ghi rõ "sơn theo mặt hiện tại".
+
+### F.5 Mặt 5: nhân bản trong không gian
+
+| Nhu cầu | Cách | API | Đời | Ký tự |
+| --- | --- | --- | --- | --- |
+| Nhân tầng điển hình lên nhiều tầng | `copy_elements.to_levels:[...]`, cộng `include:"hosted"` | `ElementTransformUtils.CopyElements(doc, ids, translation)` mỗi tầng; chênh cao từ `Level.ProjectElevation` | cả bốn | +180 |
+| Vòng tròn / mảng | `copy_elements.radial{center,angle_deg,count}`; `linear` | `RadialArray.Create`, `LinearArray.Create`, `ArrayElementWithoutAssociation` | cả bốn (kiểm số phần tử khác nhau theo đời: F.8) | +180 |
+| Đối xứng cả nhà | `mirror_elements.axis:{grid|line}`, `copy:true` | `ElementTransformUtils.MirrorElements(doc, ids, plane, mirrorCopies)`, `CanMirrorElements` | cả bốn | +120 |
+| Nhóm, lắp ghép | `manage_groups` | `NewGroup`, `PlaceGroup`, `UngroupMembers` | cả bốn | đã tính |
+
+### F.6 Mặt 6: nhìn và tự soát 3D
+
+**Mới `set_view_3d` (2 800 ký tự, cỡ lớn).** Tham số: `view` (tên / id, hoặc `create:true` tạo view 3D mới), `preset:"iso_ne|iso_nw|iso_se|iso_sw|top|front|back|left|right"`, `perspective:{eye:[x,y,z], target:[x,y,z]}`, `section_box:{levels:[a,b] | element_ids | box:[[x,y,z],[x,y,z]], margin_mm}`, `hide:{categories:[...], temporary:true}`, `isolate_ids`, `style:"wireframe|hidden|shaded|realistic"`, `sun:{azimuth_deg, altitude_deg, shadows:true}`.
+- API: `View3D.CreateIsometric(doc, viewFamilyTypeId)`, `View3D.CreatePerspective`, `View3D.SetOrientation(new ViewOrientation3D(eye, up, forward))`, `View3D.SetSectionBox(BoundingBoxXYZ)`, `IsSectionBoxActive`, `View.DisplayStyle`, `View.SetCategoryHidden`, `View.HideElementsTemporary / IsolateElementsTemporary`, `View.SunAndShadowSettings` (`Azimuth`, `Altitude`, `SunAndShadowType`), tham số `GRAPHIC_DISPLAY_OPTIONS_SHADOWS`: **cả bốn** (`ScalePerspectiveCropBox` từ 2025). Nắng và bóng: **chưa xác minh hành vi** (kiểu nắng phải là "Still").
+- Tất cả `preset` tính từ hộp bao tổng của mô hình (4 góc, từ trên).
+
+**Nâng cấp `get_view_image`** (+400): `angles:["iso_ne","iso_sw","top",...]` (tối đa 4 góc một lệnh + 1 ảnh khác), `section_box` tuỳ chọn; vẫn hỏi cậu cho phép trước khi gửi ảnh đến Anthropic; **giữ 5 ảnh mỗi lượt** (4 góc + 1 sau khi sửa vừa đủ, không đề xuất đổi số). Cách làm: tạo view 3D tạm trong giao dịch tạm (`WriteScope.ExportTemporaryTransaction` đã có), chụp bằng `Document.ExportImage(ImageExportOptions)`, huỷ giao dịch để không để lại view.
+
+**Mới `explode_view` (1 300).** `levels:[...]` hoặc `element_ids`, `by:"level"`, `offset_mm`; `DisplacementElement.Create(doc, elementsToDisplace, displacement, ownerView, parent)`, `DisplacementPath.Create`: **cả bốn**. Chỉ trong view 3D; không đổi mô hình.
+
+**Mới `export_view_images` (1 200).** Xuất ảnh view (3D nhiều góc, mặt bằng) vào `Documents\AIchatREVIT\Xuat\`, không ghi đè: `ImageExportOptions`, `Document.ExportImage` (`FilePath`, `PixelSize`, `ExportRange`, `ZoomType`, `ImageResolution`, `HLRandWFViewsFileType`): **cả bốn**.
+
+### F.7 Mặt 7: kiểm lỗi 3D
+
+**Mới `check_3d` (2 400 ký tự, cỡ lớn, chỉ đọc).** Tham số: `level`, `categories`, `checks:["clash","floating","wall_top_gap","floor_wall_gap","door_beam","stair_headroom","out_of_level"]`, `limit`. Trả về danh sách lỗi `{kind,ids,where_mm,detail,fix}`, `fix` ghi đúng tên lệnh (ví dụ `modify_walls kind=extend_to`, `set_level`).
+| Kiểm | Cách | API (cả bốn) |
+| --- | --- | --- |
+| Va chạm / chồng khối | lọc nhanh bằng hộp bao, rồi kiểm khối | `BoundingBoxIntersectsFilter`, `ElementIntersectsElementFilter(element)`, `ElementIntersectsSolidFilter(solid)`, `Solid.Volume` |
+| Phần tử lơ lửng | đáy hộp bao không chạm tầng hoặc vật đỡ (đỉnh phần tử khác) quá ngưỡng (số chờ duyệt: 50 mm) | `Element.BoundingBox`, `FilteredElementCollector` |
+| Hở đỉnh tường – mái | bắn tia lên từ đỉnh tường vào mái | `ReferenceIntersector(filter, FindReferenceTarget.Element, view3D)`, `FindNearest`, `ReferenceWithContext.Proximity` (cần view 3D, dùng view tạm) |
+| Sàn không chạm tường | so hộp bao hai phần tử | như trên |
+| Cửa cắt dầm | giao hộp bao cửa với dầm cùng tầng | `ElementIntersectsElementFilter` |
+| Thông thuỷ thang | bắn tia lên từ mặt bậc, đo `Proximity` | `ReferenceIntersector` (ngưỡng 2 000 mm, số chờ duyệt) |
+| Ngoài khoảng tầng | tầng gốc / tầng đỉnh, `BoundingBox.Max.Z` so với tầng trên | `FAMILY_BASE_LEVEL_PARAM`, `Level.ProjectElevation` |
+
+**Nâng cấp `measure_elements`** (+400, thuộc 36 lệnh chung): `what` thêm `vertical_clearance`, `volume`, `bbox`: `Solid.Volume`, `ReferenceIntersector`, `BoundingBoxXYZ`: cả bốn.
+
+### F.8 Mặt 8: đọc ngữ cảnh 3D
+
+- `list_elements`, `find_elements` trả thêm `bbox:{min:[x,y,z],max:[x,y,z]}` (từ `Element.BoundingBox`), `base_offset_mm`, `top_offset_mm` (từ tham số tường / cột), `host_id`. Thêm `include:[...]` để Claude xin đúng trường (tiết kiệm token).
+- **Mới `inspect_element` (1 300, đọc):** `id` → loại, tầng gốc / đỉnh và lệch, hộp bao Z, thể tích, diện tích mặt chính, `joined_with` (`JoinGeometryUtils.GetJoinedElements`), `intersects` (phần tử đang giao), vật liệu (`GetMaterialIds`), đường định vị. API cả bốn.
+
+### F.9 Ký tự thêm cho đợt 3D
+
+| Hạng mục | Ký tự |
+| --- | --- |
+| 12 lệnh 3D mới: `create_profile_walls` 1 900; `create_wall_sweeps` 1 500; `create_roof_trim` 1 600; `create_trusses` 1 500; `create_solid_shapes` 3 200; `create_family_from_shapes` 2 500; `paint_elements` 1 500; `set_view_3d` 2 800; `explode_view` 1 300; `export_view_images` 1 200; `check_3d` 2 400; `inspect_element` 1 300 | 22 700 |
+| Nâng cấp 3D: bảng Z 1 650 (`create_walls`, `place_columns`, `create_beams`, `create_stairs`, `create_floor`, `list_elements`…) + tường biên / nghiêng / cong 200 + `create_roof` style 500 + `copy_elements` / `mirror_elements` 400 + `get_view_image` 400 + `measure_elements` 400 | khoảng 3 500 |
+| **Cộng thêm so với bản trước** | **khoảng 26 200** |
+| Tổng bộ 95 lệnh nạp hết | khoảng 160 000 (bản trước 134 000) |
+| Gửi mỗi lượt khi nạp theo nhu cầu | khoảng 25 000 đến 27 000 (thêm `set_view_3d`, `get_view_image` làm lệnh lõi: +5 000 nếu bước 0 cho phép) |
+
+Quy đổi token: 3,9 ký tự một token; 160 000 ký tự ≈ 41 000 token nếu nạp hết, ≈ 7 000 token theo nhu cầu.
+
+### F.10 Bảng khả thi bổ sung theo đời (đợt kiểm 3D)
+
+| Nhu cầu | Hàm | 2024 | 2025 | 2026 | 2027 | Ghi chú |
+| --- | --- | --- | --- | --- | --- | --- |
+| Gắn tường vào mái / sàn | `Wall.AddAttachment`, `GetAttachmentIds`, `IsValidTargetAttachment`, `AttachmentLocation` | không | không | có | có | |
+| Hình tường nghiêng | `Wall.CrossSection`, `WallCrossSection`, `IsWallCrossSectionValid` | có | có | có | có | |
+| Tường bao quanh (wrapping) | `Wall.AllowWrappingAtLocation` … | không | có | có | có | không dùng |
+| Gờ, phào tường | `WallSweep.Create`, `WallSweepInfo`, `WallSweepType` | có | có | có | có | |
+| Diềm, máng, gờ sàn | `NewFascia`, `NewGutter`, `NewSlabEdge` (nhận `Reference` / `ReferenceArray`) | có | có | có | có | |
+| Vì kèo | `Truss.Create`, `AttachChord`, `TrussType` | có | có | có | có | |
+| Thang nhiều tầng | `MultistoryStairs.Create / ConnectLevels / GetStairsOnLevel` | có | có | có | có | |
+| Chiếu nghỉ tự động | `StairsLanding.CreateAutomaticLanding / CreateSketchedLanding` | có | có | có | có | |
+| Khối tự do | `DirectShape.CreateElement / SetShape`, `DirectShapeType.Create`, `DirectShapeLibrary` | có | có | có | có | `DirectShapeType` nhiều hàm hơn từ 2025 (tuỳ chọn, không cần) |
+| Dựng khối | `GeometryCreationUtilities.Create*Geometry`, `BooleanOperationsUtils`, `SolidUtils.CreateTransformed` | có | có | có | có | |
+| Gán vật liệu mặt | `Document.Paint / IsPainted / GetPaintedMaterial / RemovePaint` | có | có | có | có | |
+| Tách lớp | `DisplacementElement.Create`, `DisplacementPath.Create` | có | có | có | có | |
+| Nắng / bóng | `SunAndShadowSettings` (Azimuth, Altitude, `SunAndShadowType`, `Visible`) | có | có | có | có | bật bóng qua `GRAPHIC_DISPLAY_OPTIONS_SHADOWS` |
+| Hướng nhìn 3D | `ViewOrientation3D(eye, up, forward)`, `View3D.SetOrientation`, `SetSectionBox` | có | có | có | có | |
+| Ẩn / cô lập tạm | `View.HideElementsTemporary`, `IsolateElementsTemporary`, `ConvertTemporaryHideIsolateToPermanent` | có | có | có | có | |
+| Xuất ảnh | `ImageExportOptions`, `Document.ExportImage` | có | có | có | có | |
+| Bắn tia 3D | `ReferenceIntersector`, `ReferenceWithContext.Proximity` | có | có | có | có | cần `View3D` |
+| Lọc giao | `ElementIntersectsElementFilter`, `ElementIntersectsSolidFilter`, `BoundingBoxIntersectsFilter` | có | có | có | có | |
+| Tạo family | `Application.NewFamilyDocument`, `FamilyItemFactory.NewExtrusion / NewBlend / NewRevolution / NewSweep`, `Document.LoadFamily / EditFamily / SaveAs / Close` | có | có | có | có | thử nghiệm |
+| Khối theo mặt | `FaceWall.Create`, `MassInstanceUtils`, `MassSurfaceData` | có | có | có (`MassSurfaceData` có tới 2026) | có (không có `MassSurfaceData`) | không làm đợt này |
+| Dầm, cột: tham số Z | `START_Z_OFFSET_VALUE`, `END_Z_OFFSET_VALUE`, `Z_JUSTIFICATION`, `SLANTED_COLUMN_*`, `FAMILY_*_LEVEL_*` | có | có | có | có | |
+| Soffit, ramp, dormer | không có | — | — | — | — | mục 6 |
+
+Chưa xác minh bằng thăm dò: hàm đặt dốc từng cạnh mái qua `ModelCurve` (hàm truy cập đặc biệt nên thăm dò không liệt kê); lớp `SolidOptions` (vật liệu cho khối); hành vi hình học của mọi hàm trên.
