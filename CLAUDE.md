@@ -32,10 +32,10 @@ src/AIchatREVIT.Chat.Core/  view model, markdown, file theme duy nhất, chữ g
 src/AIchatREVIT.Agent/      chạy claude.exe, đọc luồng JSON, quản lý phiên, lớp trung gian IChatBackend (netstandard2.0)
 src/AIchatREVIT.Json/       đọc / ghi JSON tự viết, dùng chung cho Agent và Mcp (netstandard2.0, không thư viện ngoài)
 src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0, dùng chung ba nền)
-src/AIchatREVIT.Tools.Core/ lõi 48 lệnh (12 đọc, 36 ghi / xuất): schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
+src/AIchatREVIT.Tools.Core/ lõi 50 lệnh (12 đọc, 38 ghi / xuất): schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
                             thư mục con đợt nâng cấp 2: Files/ (thư mục xuất, đường dẫn an toàn), Export/ (xuất PDF, DWG, IFC, Excel), Bulk/ (sửa hàng loạt,
                             đánh số), Stairs/ (cầu thang xoắn, theo nét), Roofs/ (mái đùn), Library/ (thư viện family) (netstandard2.0, không Revit)
-src/AIchatREVIT.Tools/      phần gọi Revit API của 48 lệnh (build theo đời Revit)
+src/AIchatREVIT.Tools/      phần gọi Revit API của 50 lệnh (build theo đời Revit)
 src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
 src/AIchatREVIT.Device/     quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0, quản lý thiết bị mức 1)
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
@@ -1115,6 +1115,16 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   phần tử mô hình trước / sau (`IRevitBackend.CountModelElements`, Revit thật `RevitBackend.Lv1At.cs` chưa thử) và hoàn tác cả lệnh nếu tạo nhiều hơn kế hoạch
   (`SafetyLimits.PlanOvershootAllowed` = 0). Lệnh gộp mới dùng `ForCreationPlan`; test: `tests/AIchatREVIT.Tests/Tools/Lv1At/`; rig nghiệm thu `NghiemThuRig(chatCards: true)`;
   ảnh `18-the-xac-nhan`. Lời văn màn hình lần chạy đầu còn nói "Revit hiện hộp hỏi" (chưa đổi vì đổi thì phải tăng `PrivacyVersion`).
+- Đợt nâng cấp lệnh vẽ, luồng L1 "Z và loại" (LV1-L1, 11/12/2026, chi tiết `docs/ban-giao/lv1-l1.md`, checklist phần L1 của `docs/checklist-lv1.md`): nhóm lệnh `lv1-l1-type`
+  (`Groups/TypeMaterialTools.cs`: `create_material`, `create_type`; tên loại và vật liệu luôn có tiền tố `ToolDefaults.CreatedNamePrefix`, tên đã có thì lỗi, mẫu `wall_220` / `wall_110` tạo
+  vật liệu vữa tô và gạch nếu thiếu, cùng một bước Ctrl+Z); số ở `ToolLimits.Lv1L1.cs`; yêu cầu / kết quả ở `Backend.Lv1L1.cs`, phần Revit ở `Tools/RevitWriter.Lv1L1.cs`, `RevitBackend.Lv1L1.cs`.
+  Z: `create_walls` (`DrawTools.ResolveExtent` nhận `top_offset_mm`; `level` ≡ `base_level` qua `DrawTools.BaseLevelName`; tường cong `arc_through`; `location_line`), `create_floor` (`holes`,
+  `slope`; kiểm hình học ở `DrawTools.Lv1L1.cs` / `Lv1L1Geometry`; góc dốc đổi qua bộ đổi đơn vị trong lệnh, không trong `prepare`), `place_columns`, `create_beams` (lệch riêng từng đầu),
+  `create_stairs` (`through_levels`, `railings`, `railing_type`, `cut_floor_above`: việc sau cầu thang chạy qua `RevitTransactions.AfterStairsScope`, bọc `TransactionGroup` chỉ khi
+  có nối tầng hoặc khoét sàn, xem `BeginStairsGroup`), kết quả có `base_z_mm`, `top_z_mm`; `list_elements` / `find_elements` thêm `z_min_mm`, `z_max_mm`, lệch chân / đỉnh;
+  `get_model_info` thêm view, loại mặc định, thông tin dự án; `list_types` thêm `layers`, kind `ceiling`, `railing`, `material`. `McpClientConfigFile.Write`: ghi file thứ hai (nạp theo
+  nhu cầu) lỗi thì `OnDemandPath = null`, MCP vẫn chạy. Test đếm lệnh của hai đợt trước cộng `Tools/Lv1/LvCounts.cs` (số lệnh nhóm "lv…-"); `ToolListSnapshotTests` đòi các lệnh
+  đã nâng cấp (`UpgradedByLv1`) tương thích ngược thay vì giống từng ký tự. Test: `tests/AIchatREVIT.Tests/Tools/Lv1/Lv1L1Tests.cs`, `Lv1L1NghiemThuTests.cs`, `Lv1L1McpConfigTests.cs`. Chưa chạy trên Revit thật.
 - Đợt cải thiện UX, bước 1a, 1b, test và khép (10/12/2026, chi tiết `docs/ban-giao/ux-may-chu.md`, `ux-agent.md`, `ux-test.md`,
   `ux-bao-cao.md`): máy chủ thêm `lienHe` và `phienBanMoiNhat` vào `may` (`DeviceContact.cs`, mọi con số ở `DeviceLimits`); phần
   Agent: `ClaudeRunPreferences` (`--model`, `--effort`, tên model chỉ chữ cái ASCII, số, `-._[]`), `IAccountSetupService`

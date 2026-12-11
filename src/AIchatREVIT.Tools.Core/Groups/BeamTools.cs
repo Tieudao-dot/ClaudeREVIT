@@ -19,9 +19,12 @@ namespace AIchatREVIT.Tools.Core
         {
             ObjectSchema segment = new ObjectSchema("One beam.")
                 .Required("start", Schema.Point("Start of the beam's location line."))
-                .Required("end", Schema.Point("End of the beam's location line."));
+                .Required("end", Schema.Point("End of the beam's location line."))
+                .Optional("start_offset_mm", Schema.Offset("Height of this beam's start end relative to the level, in mm. Default: z_offset_mm. Different start and end heights make a sloping beam."))
+                .Optional("end_offset_mm", Schema.Offset("Height of this beam's end relative to the level, in mm. Default: z_offset_mm."));
             ObjectSchema schema = new ObjectSchema()
-                .Required("level", Schema.Name("Reference level name (exact, from list_levels)."))
+                .Optional("level", Schema.Name("Reference level name (exact, from list_levels). Same as base_level; give one of them."))
+                .Optional("base_level", Schema.Name("Same as level."))
                 .Optional("beam_type", Schema.Name("Beam type, \"Family: Type\" or the type name (from list_types kind=beam). Default: the project's default beam type, if any."))
                 .Required("segments", new ArraySchema("Beams to create, one per segment.", segment, 1, ToolLimits.MaxBeams))
                 .Optional("z_offset_mm", Schema.Offset("Height of both beam ends relative to the level, in mm (Start / End Level Offset). Default 0: the beam top is at the level."));
@@ -30,16 +33,19 @@ namespace AIchatREVIT.Tools.Core
                 CreateBeams,
                 "Create straight beams (Structural Framing family) between two points on a level, in one undo step. Coordinates in mm "
                 + "from the project's internal origin. Beams need a Structural Framing family loaded in the project (list_types kind=beam). "
-                + "Returns each beam's id, actual length and level offsets in mm.",
+                + "Both ends sit at z_offset_mm above the level, or each end at its own start_offset_mm / end_offset_mm (a sloping beam). "
+                + "Returns each beam's id, actual length, level offsets and start_z_mm / end_z_mm in mm.",
                 schema,
                 writes: true,
                 destructive: false,
                 prepare: args =>
                 {
+                    string baseLevelName = DrawTools.BaseLevelName(args);
                     List<(XY Start, XY End)> segments = PlanSegments(args["segments"]);
+                    List<JsonValue> items = args["segments"].Items.ToList();
                     return context =>
                     {
-                        LevelInfo level = context.FindLevel(Args.Str(args, "level")!, "level");
+                        LevelInfo level = context.FindLevel(baseLevelName, "level");
                         if (context.Backend.GetTypes(TypeKind.Beam).Count == 0)
                         {
                             throw new ToolException("beam_type: the project has no beam type loaded (no Structural Framing family). Ask the user to load one "
@@ -49,13 +55,15 @@ namespace AIchatREVIT.Tools.Core
                         TypeInfo type = context.FindType(TypeKind.Beam, Args.Str(args, "beam_type"), "beam_type", "Call list_types with kind=beam.");
                         double offset = context.Units.Mm(Args.Num(args, "z_offset_mm"));
                         var intent = new WriteIntent(CreateBeams, segments.Count, false, "Vẽ " + DrawTools.Count(segments.Count) + " dầm.");
-                        WriteOutcome<List<CreatedBeam>> outcome = context.Write(intent, writer => context.Steps(segments, s => writer.CreateBeam(new BeamRequest
+                        WriteOutcome<List<CreatedBeam>> outcome = context.Write(intent, writer => context.Steps(segments, (s, index) => writer.CreateBeam(new BeamRequest
                         {
                             Start = DrawTools.ToInternal(context, s.Start),
                             End = DrawTools.ToInternal(context, s.End),
                             TypeId = type.Id,
                             LevelId = level.Id,
                             LevelOffset = offset,
+                            StartOffset = Args.Has(items[index], "start_offset_mm") ? context.Units.Mm(Args.Num(items[index], "start_offset_mm")) : (double?)null,
+                            EndOffset = Args.Has(items[index], "end_offset_mm") ? context.Units.Mm(Args.Num(items[index], "end_offset_mm")) : (double?)null,
                         })));
 
                         JsonValue list = JsonValue.NewArray();
@@ -69,12 +77,14 @@ namespace AIchatREVIT.Tools.Core
                                 .Add("length_mm", context.MmJson(beam.Length));
                             if (beam.StartOffset.HasValue)
                             {
-                                item.Add("start_level_offset_mm", context.MmJson(beam.StartOffset.Value));
+                                item.Add("start_level_offset_mm", context.MmJson(beam.StartOffset.Value))
+                                    .Add("start_z_mm", context.MmJson(level.Elevation + beam.StartOffset.Value));
                             }
 
                             if (beam.EndOffset.HasValue)
                             {
-                                item.Add("end_level_offset_mm", context.MmJson(beam.EndOffset.Value));
+                                item.Add("end_level_offset_mm", context.MmJson(beam.EndOffset.Value))
+                                    .Add("end_z_mm", context.MmJson(level.Elevation + beam.EndOffset.Value));
                             }
 
                             list.Append(item);

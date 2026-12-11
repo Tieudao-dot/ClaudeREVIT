@@ -12,8 +12,9 @@ namespace AIchatREVIT.Tools.Core
 
         public static ToolSpec GetModelInfo() => new ToolSpec(
             ToolNames.GetModelInfo,
-            "Summary of the open Revit project: document title, Revit version, active view, levels with elevations (mm) and how many "
-            + "walls, floors, columns, doors, windows and grids it has. Call this first in a conversation. Read-only.",
+            "Summary of the open Revit project: document title, Revit version, active view (id, scale), levels with elevations (mm), "
+            + "counts of elements, the project's default types (wall, floor, roof, stairs, ceiling, railing), the number of selected "
+            + "elements and the project information. Call this first in a conversation. Read-only.",
             new ObjectSchema(),
             writes: false,
             destructive: false,
@@ -26,12 +27,22 @@ namespace AIchatREVIT.Tools.Core
                     counts.Add(pair.Key, pair.Value);
                 }
 
+                ModelContext more = context.Backend.Lv1L1GetModelContext();
                 JsonValue view = JsonValue.NewObject()
                     .Add("name", info.ActiveViewName)
                     .Add("type", info.ActiveViewType)
                     .Add("level", info.ActiveViewLevel);
+                if (more.ActiveViewId.HasValue)
+                {
+                    view.Add("id", more.ActiveViewId.Value);
+                }
 
-                return JsonValue.NewObject()
+                if (more.ActiveViewScale.HasValue)
+                {
+                    view.Add("scale", more.ActiveViewScale.Value);
+                }
+
+                JsonValue result = JsonValue.NewObject()
                     .Add("document", info.Title)
                     .Add("revit_version", info.RevitVersion)
                     .Add("workshared", info.IsWorkshared)
@@ -39,8 +50,52 @@ namespace AIchatREVIT.Tools.Core
                     .Add("active_view", view)
                     .Add("levels", LevelsJson(context))
                     .Add("counts", counts)
-                    .Add("units", UnitsNote);
+                    .Add("default_types", DefaultTypesJson(context))
+                    .Add("selection_count", more.SelectionCount);
+                JsonValue project = JsonValue.NewObject();
+                AddIfText(project, "name", more.ProjectName);
+                AddIfText(project, "number", more.ProjectNumber);
+                AddIfText(project, "address", more.ProjectAddress);
+                AddIfText(project, "client", more.ProjectClient);
+                AddIfText(project, "status", more.ProjectStatus);
+                if (project.Count > 0)
+                {
+                    result.Add("project_info", project);
+                }
+
+                result.Add("has_title_block_type", more.HasTitleBlockType);
+                if (more.WarningCount.HasValue)
+                {
+                    result.Add("warning_count", more.WarningCount.Value);
+                }
+
+                return result.Add("units", UnitsNote);
             });
+
+        /// <summary>Loại mặc định của dự án theo từng nhóm (chỉ nhóm có loại mặc định), để Claude không phải hỏi lại.</summary>
+        private static JsonValue DefaultTypesJson(ToolContext context)
+        {
+            JsonValue result = JsonValue.NewObject();
+            foreach (TypeKind kind in new[] { TypeKind.Wall, TypeKind.Floor, TypeKind.Roof, TypeKind.Stairs, TypeKind.Ceiling, TypeKind.Railing })
+            {
+                long? id = context.Backend.GetDefaultTypeId(kind);
+                TypeInfo? type = id.HasValue ? context.Backend.GetTypes(kind).FirstOrDefault(t => t.Id == id.Value) : null;
+                if (type != null)
+                {
+                    result.Add(KindNames.First(k => k.Value == kind).Key, type.FullName);
+                }
+            }
+
+            return result;
+        }
+
+        private static void AddIfText(JsonValue target, string key, string? text)
+        {
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                target.Add(key, OneLineText.Flatten(text!));
+            }
+        }
 
         public static ToolSpec ListLevels() => new ToolSpec(
             ToolNames.ListLevels,
@@ -63,6 +118,7 @@ namespace AIchatREVIT.Tools.Core
                     + " Also: beam (structural framing types), roof, stairs, title_block, floor_plan_view, section_view and view_3d (view types),"
                     + " dimension (linear dimension styles), tag (door, window, room, wall, column and beam tags)."
                     + " Also: curtain_wall (curtain wall types only; wall lists them too), mullion (curtain wall mullion types)."
+                    + " Also: ceiling, railing (stairs railings) and material (for create_type layers). Wall, floor, roof and ceiling types list their layers."
                     + " Family types placed hosted or work_plane: use place_hosted_families.",
                     allowed: kinds))
                 .Optional("name_contains", new StringSchema("Only types whose \"Family: Type\" name contains this text (case-insensitive).", 1, ToolLimits.MaxFilterLength))
@@ -91,11 +147,35 @@ namespace AIchatREVIT.Tools.Core
                         {
                             JsonValue item = JsonValue.NewObject()
                                 .Add("id", type.Id)
-                                .Add("name", type.FullName)
+                                .Add("name", kind == TypeKind.Material ? type.TypeName : type.FullName)
                                 .Add("category", type.Category);
                             if (type.Thickness.HasValue)
                             {
                                 item.Add("thickness_mm", context.MmJson(type.Thickness.Value));
+                            }
+
+                            if (type.Layers.Count > 0)
+                            {
+                                JsonValue layers = JsonValue.NewArray();
+                                foreach (LayerInfo layer in type.Layers)
+                                {
+                                    layers.Append(JsonValue.NewObject()
+                                        .Add("material", layer.Material)
+                                        .Add("thickness_mm", context.MmJson(layer.Thickness))
+                                        .Add("function", layer.Function));
+                                }
+
+                                item.Add("layers", layers);
+                            }
+
+                            if (type.ColorHex != null)
+                            {
+                                item.Add("color", type.ColorHex);
+                            }
+
+                            if (type.TransparencyPercent.HasValue)
+                            {
+                                item.Add("transparency_percent", type.TransparencyPercent.Value);
                             }
 
                             if (kind == TypeKind.Column)
@@ -212,6 +292,9 @@ namespace AIchatREVIT.Tools.Core
             new KeyValuePair<string, TypeKind>("tag", TypeKind.Tag),
             new KeyValuePair<string, TypeKind>("curtain_wall", TypeKind.CurtainWall),
             new KeyValuePair<string, TypeKind>("mullion", TypeKind.Mullion),
+            new KeyValuePair<string, TypeKind>("ceiling", TypeKind.Ceiling),
+            new KeyValuePair<string, TypeKind>("railing", TypeKind.Railing),
+            new KeyValuePair<string, TypeKind>("material", TypeKind.Material),
         };
 
         public static TypeKind ParseKind(string kind)

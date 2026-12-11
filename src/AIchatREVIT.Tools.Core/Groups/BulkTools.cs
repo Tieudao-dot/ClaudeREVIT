@@ -361,6 +361,7 @@ namespace AIchatREVIT.Tools.Core
                 item.Add("in_group", true);
             }
 
+            ElementTools.AddZ(context, item, element.Z);
             if (names.Count > 0)
             {
                 JsonValue values = JsonValue.NewObject();

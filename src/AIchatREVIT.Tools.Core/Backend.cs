@@ -213,6 +213,9 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Phần tử bị ghim (Pin) trong Revit: không dời được.</summary>
         public bool IsPinned { get; set; }
+
+        /// <summary>Đợt LV1 (L1): hộp bao Z và độ lệch chân / đỉnh so với tầng, nếu đọc được.</summary>
+        public ZExtent? Z { get; set; }
     }
 
     /// <summary>Toạ độ mặt bằng (đơn vị tuỳ chỗ dùng: mm ở lớp lệnh, đơn vị nội bộ ở backend).</summary>
@@ -297,6 +300,18 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Đợt nâng cấp 2 (M0, cho M4): loại đố của tường kính (<c>MullionType</c>).</summary>
         Mullion,
+
+        /// <summary>Đợt LV1, luồng L1: loại trần (<c>CeilingType</c>); <c>create_type</c> nhân bản từ loại này.</summary>
+        Ceiling,
+
+        /// <summary>Đợt LV1, luồng L1: loại lan can (<c>RailingType</c>); <c>create_stairs</c> dùng để tự dựng lan can.</summary>
+        Railing,
+
+        /// <summary>
+        /// Đợt LV1, luồng L1: vật liệu (<c>Material</c>), để <c>create_type</c> đặt vật liệu cho từng lớp. <see cref="TypeInfo.FamilyName"/> là
+        /// "Material", <see cref="TypeInfo.TypeName"/> là tên vật liệu.
+        /// </summary>
+        Material,
     }
 
     /// <summary>
@@ -410,6 +425,15 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Loại cột kết cấu (đặt bằng StructuralType.Column) hay cột kiến trúc.</summary>
         public bool IsStructural { get; set; }
+
+        /// <summary>Đợt LV1 (L1): các lớp cấu tạo của loại tường / sàn / mái / trần, từ ngoài (trên) vào trong (dưới); rỗng nếu không có.</summary>
+        public IReadOnlyList<LayerInfo> Layers { get; set; } = new LayerInfo[0];
+
+        /// <summary>Đợt LV1 (L1): màu của vật liệu "#RRGGBB" (chỉ <see cref="TypeKind.Material"/>), hoặc null.</summary>
+        public string? ColorHex { get; set; }
+
+        /// <summary>Đợt LV1 (L1): độ trong của vật liệu 0–100 (chỉ <see cref="TypeKind.Material"/>), hoặc null.</summary>
+        public int? TransparencyPercent { get; set; }
     }
 
     public sealed class ElementInfo
@@ -532,6 +556,15 @@ namespace AIchatREVIT.Tools.Core
         public double BaseOffset { get; set; }
 
         public bool Structural { get; set; }
+
+        /// <summary>Đợt LV1 (L1): lệch đỉnh so với <see cref="TopLevelId"/> (Top Offset), đơn vị nội bộ; chỉ có nghĩa khi có tầng đỉnh.</summary>
+        public double TopOffset { get; set; }
+
+        /// <summary>Đợt LV1 (L1): tường cong, điểm thứ ba trên cung đi qua <see cref="Start"/>, điểm này và <see cref="End"/>; null = tường thẳng.</summary>
+        public XY? ArcThrough { get; set; }
+
+        /// <summary>Đợt LV1 (L1): đường định vị (tim, mép ngoài hoàn thiện…); null = để mặc định của Revit (tim tường).</summary>
+        public Lv1L1LocationLine? LocationLine { get; set; }
     }
 
     public sealed class FloorRequest
@@ -544,6 +577,16 @@ namespace AIchatREVIT.Tools.Core
         public long LevelId { get; set; }
 
         public double Offset { get; set; }
+
+        /// <summary>Đợt LV1 (L1): các lỗ trong sàn (mỗi lỗ một đa giác, không lặp điểm đầu); rỗng = sàn đặc.</summary>
+        public IReadOnlyList<IReadOnlyList<XY>> Holes { get; set; } = new IReadOnlyList<XY>[0];
+
+        /// <summary>Đợt LV1 (L1): sàn dốc theo mũi tên từ <see cref="SlopeStart"/> (thấp) tới <see cref="SlopeEnd"/> (cao), độ dốc = tan góc.</summary>
+        public XY? SlopeStart { get; set; }
+
+        public XY? SlopeEnd { get; set; }
+
+        public double SlopeTan { get; set; }
     }
 
     public sealed class ColumnRequest
@@ -633,6 +676,9 @@ namespace AIchatREVIT.Tools.Core
         public double? Area { get; set; }
 
         public double? Thickness { get; set; }
+
+        /// <summary>Đợt LV1 (L1): độ dốc thực (tan góc) đọc lại từ Revit, nếu sàn dốc.</summary>
+        public double? Slope { get; set; }
     }
 
     public sealed class CreatedInstance

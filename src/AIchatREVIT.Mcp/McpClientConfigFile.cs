@@ -70,8 +70,16 @@ namespace AIchatREVIT.Mcp
         public static McpClientConfigFile Write(string dataDirectory, string url, McpToken token, TimeSpan toolTimeout) =>
             Write(dataDirectory, url, null, token, toolTimeout);
 
-        /// <summary>Như trên, kèm file thứ hai cho chế độ nạp theo nhu cầu khi <paramref name="onDemandUrl"/> khác null.</summary>
-        public static McpClientConfigFile Write(string dataDirectory, string url, string? onDemandUrl, McpToken token, TimeSpan toolTimeout)
+        /// <summary>
+        /// Như trên, kèm file thứ hai cho chế độ nạp theo nhu cầu khi <paramref name="onDemandUrl"/> khác null. File thứ hai chỉ phục vụ
+        /// tính năng thử nghiệm: ghi nó thất bại (đĩa đầy, bị khoá, phần mềm diệt vi-rút…) thì <see cref="OnDemandPath"/> là null (khách
+        /// nạp hết như khi công tắc tắt) và MCP vẫn chạy bình thường bằng file thứ nhất (lỗi nhẹ để lại từ bước test LV1-0).
+        /// </summary>
+        public static McpClientConfigFile Write(string dataDirectory, string url, string? onDemandUrl, McpToken token, TimeSpan toolTimeout) =>
+            Write(dataDirectory, url, onDemandUrl, token, toolTimeout, WriteAtomically);
+
+        /// <summary>Như trên; <paramref name="writeFile"/> (đường dẫn, nội dung) cho test dựng lỗi ghi file.</summary>
+        internal static McpClientConfigFile Write(string dataDirectory, string url, string? onDemandUrl, McpToken token, TimeSpan toolTimeout, Action<string, string> writeFile)
         {
             string folder = System.IO.Path.Combine(dataDirectory, FolderName);
             Directory.CreateDirectory(folder);
@@ -80,23 +88,40 @@ namespace AIchatREVIT.Mcp
             int pid = Process.GetCurrentProcess().Id;
             string stem = FilePrefix + pid.ToString(CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N").Substring(0, 12);
             string path = System.IO.Path.Combine(folder, stem + ".json");
-            WriteAtomically(path, BuildJson(url, token, toolTimeout, false));
+            writeFile(path, BuildJson(url, token, toolTimeout, false));
             string? onDemandPath = null;
             if (onDemandUrl != null)
             {
-                onDemandPath = System.IO.Path.Combine(folder, stem + "-ondemand.json");
+                string candidate = System.IO.Path.Combine(folder, stem + "-ondemand.json");
                 try
                 {
-                    WriteAtomically(onDemandPath, BuildJson(onDemandUrl, token, toolTimeout, true));
+                    writeFile(candidate, BuildJson(onDemandUrl, token, toolTimeout, true));
+                    onDemandPath = candidate;
                 }
-                catch
+                catch (Exception)
                 {
-                    File.Delete(path);
-                    throw;
+                    // Không có file thứ hai thì coi như nạp hết (OnDemandPath = null); dọn mọi mảnh còn sót, không ném lỗi.
+                    TryDelete(candidate);
+                    TryDelete(candidate + ".tmp");
                 }
             }
 
             return new McpClientConfigFile(path, onDemandPath);
+        }
+
+        private static void TryDelete(string file)
+        {
+            try
+            {
+                if (File.Exists(file))
+                {
+                    File.Delete(file);
+                }
+            }
+            catch (Exception)
+            {
+                // Bỏ qua: lần khởi động sau dọn.
+            }
         }
 
         private static void WriteAtomically(string path, string content)

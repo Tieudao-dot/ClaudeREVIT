@@ -71,6 +71,9 @@ namespace AIchatREVIT.Tools.Core
 
             // m5: M5 của đợt nâng cấp 2 (đặt family gắn chủ, thư viện family) thêm dòng đăng ký ngay dưới dòng này.
             HostedFamilyTools.Group,
+
+            // lv1-l1: LV1 luồng L1 (loại, vật liệu) thêm dòng đăng ký ngay dưới dòng này.
+            TypeMaterialTools.Group,
         };
     }
 }

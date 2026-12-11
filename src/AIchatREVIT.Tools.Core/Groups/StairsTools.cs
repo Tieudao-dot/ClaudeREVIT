@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using AIchatREVIT.Json;
 
 namespace AIchatREVIT.Tools.Core
@@ -32,13 +34,19 @@ namespace AIchatREVIT.Tools.Core
                     -ToolLimits.MaxRotationDeg, ToolLimits.MaxRotationDeg))
                 .Optional("end", Schema.Point("End of the walking line. Its length must match the risers the stairs type needs between the two levels. Do not combine with direction_deg."))
                 .Optional("width_mm", new NumberSchema("Run width in mm. Default: the stairs type's width.", ToolLimits.MinStairsWidthMm, ToolLimits.MaxStairsWidthMm))
-                .Optional("stairs_type", Schema.Name("Stairs type, \"Family: Type\" or the type name (from list_types kind=stairs). Default: the project's default stairs type."));
+                .Optional("stairs_type", Schema.Name("Stairs type, \"Family: Type\" or the type name (from list_types kind=stairs). Default: the project's default stairs type."))
+                .Optional("through_levels", new ArraySchema("More levels above top_level to continue the same stairs to (a multistory stair: base_level to top_level is repeated on each storey).",
+                    Schema.Name("Level name."), 1, ToolLimits.MaxStairsThroughLevels))
+                .Optional("railings", new BooleanSchema("Make sure the stairs have railings: if Revit made none, add them (default true). false = no railings.", ToolDefaults.StairsAutoRailing))
+                .Optional("railing_type", Schema.Name("Railing type, \"Family: Type\" or the type name (from list_types kind=railing). Default: the project's default railing type."))
+                .Optional("cut_floor_above", new BooleanSchema("Cut a hole in the floor at top_level where the stairs go through (default false). That changes the existing floor.", false));
 
             return new ToolSpec(
                 CreateStairs,
                 "Create ONE straight single-run stair from base_level up to top_level, as one undo step (call again for more stairs). Points in mm "
                 + "from the project's internal origin. Give direction_deg (recommended) or end. Riser count and heights follow the stairs type. "
-                + "Returns the stairs id, actual risers, riser height, tread depth, run width and walking line in mm, and the railings found.",
+                + "through_levels continues the stairs up several storeys. Returns the stairs id, actual risers, riser height, tread depth, "
+                + "run width and walking line in mm, and the railings found.",
                 schema,
                 writes: true,
                 destructive: false,
@@ -71,7 +79,23 @@ namespace AIchatREVIT.Tools.Core
                         }
 
                         double? width = Args.OptNum(args, "width_mm");
-                        var intent = new WriteIntent(CreateStairs, 1, false, "Vẽ 1 cầu thang từ " + baseLevel.Name + " lên " + topLevel.Name + ".", scope: WriteScope.StairsEdit);
+                        List<LevelInfo> through = ThroughLevels(context, args, baseLevel, topLevel);
+                        TypeInfo? railing = RailingType(context, args);
+                        bool cut = Args.Bool(args, "cut_floor_above", false);
+                        var details = new List<string>();
+                        if (through.Count > 0)
+                        {
+                            details.Add("Nối tiếp lên " + DrawTools.Count(through.Count) + " tầng nữa: " + string.Join(", ", through.Select(l => l.Name)));
+                        }
+
+                        if (cut)
+                        {
+                            details.Add("Khoét lỗ trên sàn tầng " + topLevel.Name);
+                        }
+
+                        // Mỗi tầng nối thêm thêm một cầu thang của tầng đó vào mô hình, nên cổng an toàn đếm 1 + số tầng nối thêm.
+                        var intent = new WriteIntent(CreateStairs, 1 + through.Count, false, "Vẽ 1 cầu thang từ " + baseLevel.Name + " lên " + (through.Count > 0 ? through[through.Count - 1].Name : topLevel.Name) + ".",
+                            details, scope: WriteScope.StairsEdit);
                         WriteOutcome<CreatedStairs> outcome = context.Write(intent, writer => writer.CreateStraightStairs(new StairsRequest
                         {
                             BaseLevelId = baseLevel.Id,
@@ -81,6 +105,9 @@ namespace AIchatREVIT.Tools.Core
                             End = end.HasValue ? DrawTools.ToInternal(context, end.Value) : (XY?)null,
                             Direction = direction,
                             Width = width.HasValue ? context.Units.Mm(width.Value) : (double?)null,
+                            ThroughLevelIds = through.Select(l => l.Id).ToList(),
+                            RailingTypeId = railing?.Id,
+                            CutFloorLevelId = cut ? topLevel.Id : (long?)null,
                         }));
 
                         // Đọc sau khi bước hoàn tác đã đóng: Revit dựng lan can khi kết thúc chế độ sửa cầu thang.
@@ -109,13 +136,84 @@ namespace AIchatREVIT.Tools.Core
                             body.Add("railings", railings.Value);
                             if (railings.Value == 0)
                             {
-                                body.Add("railings_note", "Revit created no railings. If the user wants them: Architecture > Railing > Place on Stair/Ramp.");
+                                body.Add("railings_note", Args.Bool(args, "railings", ToolDefaults.StairsAutoRailing) && railing == null
+                                    ? "The project has no railing type loaded, so no railing was added. Load one (Insert > Load Family > Architecture > Railing) and use Architecture > Railing > Place on Stair/Ramp."
+                                    : "No railings were created. If the user wants them: Architecture > Railing > Place on Stair/Ramp.");
+                            }
+                        }
+
+                        if (stairs.RailingsAdded > 0)
+                        {
+                            body.Add("railings_added", stairs.RailingsAdded)
+                                .Add("railings_added_note", "Revit made no railings, so " + DrawTools.Count(stairs.RailingsAdded) + " were added afterwards; Ctrl+Z may take two presses to undo the stairs and their railings.");
+                        }
+
+                        if (through.Count > 0)
+                        {
+                            body.Add("through_levels", JsonValue.ArrayOf(through.Select(l => l.Name).ToList()))
+                                .Add("levels_connected", stairs.ConnectedLevels);
+                        }
+
+                        if (cut)
+                        {
+                            body.Add("floors_cut", stairs.FloorsCut);
+                            if (stairs.FloorsCut == 0)
+                            {
+                                body.Add("floors_cut_note", "No floor at " + topLevel.Name + " lies over the stairs, so nothing was cut. Use create_openings if a hole is still needed.");
                             }
                         }
 
                         return DrawTools.Result(CreateStairs, outcome.Warnings, body);
                     };
                 });
+        }
+
+        /// <summary>Các tầng nối thêm của cầu thang nhiều tầng: phải cao hơn tầng đỉnh, không trùng nhau; trả theo thứ tự từ thấp lên cao.</summary>
+        private static List<LevelInfo> ThroughLevels(ToolContext context, JsonValue args, LevelInfo baseLevel, LevelInfo topLevel)
+        {
+            var levels = new List<LevelInfo>();
+            if (!Args.Has(args, "through_levels"))
+            {
+                return levels;
+            }
+
+            JsonValue names = args["through_levels"];
+            for (int i = 0; i < names.Count; i++)
+            {
+                LevelInfo level = context.FindLevel(names[i].AsString!, Args.Path("through_levels", i));
+                if (level.Elevation <= topLevel.Elevation + context.Units.Mm(ToolLimits.PointToleranceMm))
+                {
+                    throw new ToolException(Args.Path("through_levels", i) + ": level \"" + level.Name + "\" (" + ToolContext.Text(context.Mm(level.Elevation))
+                        + " mm) must be above top_level \"" + topLevel.Name + "\" (" + ToolContext.Text(context.Mm(topLevel.Elevation)) + " mm). Nothing was changed.");
+                }
+
+                if (levels.Any(l => l.Id == level.Id))
+                {
+                    throw new ToolException(Args.Path("through_levels", i) + ": level \"" + level.Name + "\" is listed twice. Nothing was changed.");
+                }
+
+                levels.Add(level);
+            }
+
+            return levels.OrderBy(l => l.Elevation).ToList();
+        }
+
+        /// <summary>Loại lan can dùng khi tự dựng lan can: loại khách chọn, hoặc loại mặc định, hoặc loại đầu tiên; null nếu không cần hay dự án không có.</summary>
+        private static TypeInfo? RailingType(ToolContext context, JsonValue args)
+        {
+            if (!Args.Bool(args, "railings", ToolDefaults.StairsAutoRailing))
+            {
+                return null;
+            }
+
+            if (Args.Str(args, "railing_type") != null)
+            {
+                return context.FindType(TypeKind.Railing, Args.Str(args, "railing_type"), "railing_type", "Call list_types with kind=railing.");
+            }
+
+            IReadOnlyList<TypeInfo> all = context.Backend.GetTypes(TypeKind.Railing);
+            long? defaultId = context.Backend.GetDefaultTypeId(TypeKind.Railing);
+            return all.FirstOrDefault(t => defaultId.HasValue && t.Id == defaultId.Value) ?? all.OrderBy(t => t.FullName, StringComparer.OrdinalIgnoreCase).FirstOrDefault();
         }
     }
 }

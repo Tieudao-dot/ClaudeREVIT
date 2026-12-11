@@ -15,34 +15,33 @@ namespace AIchatREVIT.Tools.Core
                 .Required("y_mm", Schema.Coordinate("Y coordinate in mm from the project's internal origin."))
                 .Optional("rotation_deg", new NumberSchema("Rotation around the vertical axis in degrees, counter-clockwise.", -ToolLimits.MaxRotationDeg, ToolLimits.MaxRotationDeg, defaultValue: 0));
             ObjectSchema schema = new ObjectSchema()
-                .Required("level", Schema.Name("Base level name (exact, from list_levels)."))
+                .Optional("level", Schema.Name("Base level name (exact, from list_levels). Same as base_level; give one of them."))
                 .Required("column_type", Schema.Name("Column type, \"Family: Type\" or the type name (from list_types kind=column)."))
-                .Optional("height_mm", Schema.PositiveLength("Column height in mm. Do not combine with top_level.", ToolLimits.MaxHeightMm))
-                .Optional("top_level", Schema.Name("Level the column top is attached to. Do not combine with height_mm."))
-                .Optional("base_offset_mm", Schema.Offset("Offset of the column base from the base level, in mm."))
                 .Required("points", new ArraySchema("Column positions.", point, 1, ToolLimits.MaxColumns));
+            ZParameters.AddTo(schema);
 
             return new ToolSpec(
                 ToolNames.PlaceColumns,
                 "Place vertical columns (architectural or structural, depending on the type) at points on a level, in one undo step. "
-                + "Coordinates in mm from the project's internal origin. Height: height_mm, or top_level; if neither is given the columns "
-                + "go up to the next level above, or " + ToolContext.Text(ToolDefaults.WallHeightMm) + " mm if there is none. "
-                + "Returns each column's id, actual position and height in mm.",
+                + "Coordinates in mm from the project's internal origin. Height: height_mm, or top_level with optional top_offset_mm (base_offset_mm "
+                + "lifts the base); if none is given the columns go up to the next level above, or " + ToolContext.Text(ToolDefaults.WallHeightMm)
+                + " mm if there is none. Returns each column's id, actual position and height in mm, and base_z_mm / top_z_mm.",
                 schema,
                 writes: true,
                 destructive: false,
                 prepare: args =>
                 {
-                    Args.NotBoth(args, "height_mm", "top_level");
+                    ZParameters.Read(args);
+                    string baseLevelName = DrawTools.BaseLevelName(args);
                     List<JsonValue> points = args["points"].Items.ToList();
                     return context =>
                     {
-                        LevelInfo level = context.FindLevel(Args.Str(args, "level")!, "level");
+                        LevelInfo level = context.FindLevel(baseLevelName, "level");
                         TypeInfo type = context.FindType(TypeKind.Column, Args.Str(args, "column_type"), "column_type", "Call list_types with kind=column.");
                         double baseOffset = context.Units.Mm(Args.Num(args, "base_offset_mm"));
                         DrawTools.VerticalExtent extent = DrawTools.ResolveExtent(context, args, level, baseOffset, "top_level");
                         LevelInfo topLevel = extent.TopLevel ?? level;
-                        double topOffset = extent.TopLevel != null ? 0 : baseOffset + extent.Height;
+                        double topOffset = extent.TopLevel != null ? extent.TopOffset : baseOffset + extent.Height;
                         var intent = new WriteIntent(ToolNames.PlaceColumns, points.Count, false, "Đặt " + DrawTools.Count(points.Count) + " cột.");
                         WriteOutcome<List<CreatedInstance>> outcome = context.Write(intent, writer => context.Steps(points, p => writer.PlaceColumn(new ColumnRequest
                         {
@@ -55,12 +54,13 @@ namespace AIchatREVIT.Tools.Core
                             TopOffset = topOffset,
                         })));
 
-                        return DrawTools.Result(ToolNames.PlaceColumns, outcome.Warnings, JsonValue.NewObject()
+                        JsonValue body = JsonValue.NewObject()
                             .Add("created", outcome.Value.Count)
                             .Add("level", level.Name)
                             .Add("column_type", type.FullName)
-                            .Add("height_source", extent.Source)
-                            .Add("columns", InstancesJson(context, outcome.Value)));
+                            .Add("height_source", extent.Source);
+                        DrawTools.AddZ(context, body, level, baseOffset, outcome.Value.Count > 0 && outcome.Value[0].Height.HasValue ? outcome.Value[0].Height!.Value : extent.Height, extent);
+                        return DrawTools.Result(ToolNames.PlaceColumns, outcome.Warnings, body.Add("columns", InstancesJson(context, outcome.Value)));
                     };
                 });
         }

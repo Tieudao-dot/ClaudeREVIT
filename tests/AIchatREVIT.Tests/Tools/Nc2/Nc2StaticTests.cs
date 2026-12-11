@@ -110,11 +110,17 @@ namespace AIchatREVIT.Tests.Tools.Nc2
             // Mọi lỗi (của Tool hay của Revit) đều huỷ scope trước khi ném tiếp; phiên luôn được dọn.
             Assert.Equal(2, Regex.Matches(scope, @"catch \((?:ToolException|Exception ex)\)\s*\{\s*CancelScope\(scope\);").Count);
             Assert.Matches(new Regex(@"finally\s*\{\s*_stairs = null;\s*\}"), scope);
+            // Đợt LV1 (L1): mọi lỗi cũng huỷ TransactionGroup (nếu có) trước khi ném tiếp; việc sau scope chạy sau khi commit.
+            Assert.Equal(2, Regex.Matches(scope, @"CancelScope\(scope\);\s*RollBackStairsGroup\(session\);").Count);
+            int followUp = scope.IndexOf("RunStairsFollowUp(document, toolName, session);", StringComparison.Ordinal);
+            Assert.True(followUp > commit && scope.IndexOf("FinishStairsGroup(session);", StringComparison.Ordinal) > followUp, "việc sau scope phải chạy sau khi scope commit");
             Assert.Contains("scope.Cancel();", Body(code, "private static void CancelScope("));
 
             // Không có Transaction hay TransactionGroup riêng trong scope: Transaction bên trong mở bằng đúng RunTransaction.
             Assert.DoesNotMatch(new Regex(@"new\s+\w*Transaction\w*\s*\("), scope);
-            Assert.DoesNotContain("TransactionGroup", StripComments(code));
+            // Đợt LV1 (L1): TransactionGroup chỉ được mở ở BeginStairsGroup (trước khi scope bắt đầu), không ở nơi khác.
+            Assert.Single(Regex.Matches(StripComments(code), @"new\s+TransactionGroup\s*\(").Cast<Match>());
+            Assert.Contains("new TransactionGroup(", Body(code, "internal static void BeginStairsGroup("));
             string edit = Body(code, "internal static T EditStairs<T>(");
             Assert.Contains("Session(document)", edit);
             Assert.Contains("if (!session.Scope.IsActive)", edit);
@@ -136,7 +142,7 @@ namespace AIchatREVIT.Tests.Tools.Nc2
             string writer = Code("src", "AIchatREVIT.Tools", "RevitWriter.Nc2.cs");
             string stairs = Body(writer, "public CreatedStairs CreateStraightStairs(");
             int start = stairs.IndexOf("RevitTransactions.StartNewStairs(_doc, baseLevel.Id, topLevel.Id)", StringComparison.Ordinal);
-            int edit = stairs.IndexOf("return RevitTransactions.EditStairs(_doc, () =>", StringComparison.Ordinal);
+            int edit = stairs.IndexOf("CreatedStairs result = RevitTransactions.EditStairs(_doc, () =>", StringComparison.Ordinal);
             Assert.True(start > 0 && edit > start);
             string before = stairs.Substring(0, start);
             Assert.DoesNotMatch(new Regex(@"_doc\.(Create|Regenerate|Delete)|\.Set\(|ChangeTypeId|StairsRun\."), before);
@@ -163,8 +169,11 @@ namespace AIchatREVIT.Tests.Tools.Nc2
             string writer = Code("src", "AIchatREVIT.Tools", "RevitWriter.Nc2.cs");
 
             string beam = Body(writer, "public CreatedBeam CreateBeam(");
-            Assert.Contains("SetDouble(beam, BuiltInParameter.STRUCTURAL_BEAM_END0_ELEVATION, request.LevelOffset,", beam);
-            Assert.Contains("SetDouble(beam, BuiltInParameter.STRUCTURAL_BEAM_END1_ELEVATION, request.LevelOffset,", beam);
+            // Đợt LV1 (L1): mỗi đầu có độ lệch riêng (dầm dốc); không khai thì lấy độ lệch chung LevelOffset.
+            Assert.Contains("double startOffset = request.StartOffset ?? request.LevelOffset;", beam);
+            Assert.Contains("double endOffset = request.EndOffset ?? request.LevelOffset;", beam);
+            Assert.Contains("SetDouble(beam, BuiltInParameter.STRUCTURAL_BEAM_END0_ELEVATION, startOffset,", beam);
+            Assert.Contains("SetDouble(beam, BuiltInParameter.STRUCTURAL_BEAM_END1_ELEVATION, endOffset,", beam);
             Assert.Contains("NewFamilyInstance(line, symbol, level, StructuralType.Beam)", beam);
 
             string roof = Body(writer, "public CreatedRoof CreateFootPrintRoof(");

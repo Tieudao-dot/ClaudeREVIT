@@ -170,6 +170,7 @@ namespace AIchatREVIT.Tests.Tools
             DefaultTypes[TypeKind.Wall] = 1001;
             DefaultTypes[TypeKind.Floor] = 2001;
             AddUpgradeTypes();
+            AddLv1L1Types();
         }
 
         public FakeUnits FakeUnits { get; } = new FakeUnits();
@@ -342,6 +343,7 @@ namespace AIchatREVIT.Tests.Tools
                 TopLevelName = e.TopLevelId.HasValue ? Levels.FirstOrDefault(l => l.Id == e.TopLevelId.Value)?.Name : null,
                 Mark = e.Params.TryGetValue("Mark", out FakeParam? mark) ? mark.Display() : null,
                 IsPinned = e.Pinned,
+                Z = Lv1L1ZOf(e),
             };
             switch (CategoryOf(e))
             {
@@ -580,7 +582,7 @@ namespace AIchatREVIT.Tests.Tools
             WriteOp();
             LevelInfo level = Level(request.LevelId);
             TypeInfo type = Type(request.TypeId, TypeKind.Wall);
-            double height = request.TopLevelId.HasValue ? Level(request.TopLevelId.Value).Elevation - (level.Elevation + request.BaseOffset) : request.Height;
+            double height = request.TopLevelId.HasValue ? Level(request.TopLevelId.Value).Elevation + request.TopOffset - (level.Elevation + request.BaseOffset) : request.Height;
             var wall = new FakeElement
             {
                 Id = _nextId++,
@@ -598,8 +600,26 @@ namespace AIchatREVIT.Tests.Tools
             wall.Params["Room Bounding"] = new FakeParam(ParameterKind.YesNo, false, 1L);
             wall.Params["Structural"] = new FakeParam(ParameterKind.YesNo, false, request.Structural ? 1L : 0L);
             wall.Params["Base Offset"] = new FakeParam(ParameterKind.Length, false, request.BaseOffset);
+            wall.Extra["lv1l1.baseOffset"] = request.BaseOffset;
+            if (request.TopLevelId.HasValue)
+            {
+                wall.Extra["lv1l1.topOffset"] = request.TopOffset;
+            }
+
+            double length = request.Start.DistanceTo(request.End);
+            if (request.ArcThrough.HasValue)
+            {
+                wall.Extra["lv1l1.arc"] = request.ArcThrough.Value;
+                length = Lv1L1Geometry.ArcLength(request.Start, request.End, request.ArcThrough.Value);
+            }
+
+            if (request.LocationLine.HasValue)
+            {
+                wall.Extra["lv1l1.locationLine"] = (int)request.LocationLine.Value;
+            }
+
             Add(wall);
-            return new CreatedWall { Id = wall.Id, Length = request.Start.DistanceTo(request.End), Height = height, Thickness = type.Thickness };
+            return new CreatedWall { Id = wall.Id, Length = length, Height = height, Thickness = type.Thickness };
         }
 
         public CreatedFloor CreateFloor(FloorRequest request)
@@ -607,9 +627,19 @@ namespace AIchatREVIT.Tests.Tools
             WriteOp();
             Type(request.TypeId, TypeKind.Floor);
             var floor = new FakeElement { Id = _nextId++, Category = "Floors", Name = "Floor", LevelId = Level(request.LevelId).Id, Boundary = request.Boundary.ToList(), Value = request.Offset };
+            if (request.Holes.Count > 0)
+            {
+                floor.Extra["lv1l1.holes"] = request.Holes.Count;
+            }
+
+            if (request.SlopeStart.HasValue)
+            {
+                floor.Extra["lv1l1.slopeTan"] = request.SlopeTan;
+            }
+
             Add(floor);
-            double area = Math.Abs(PlanGeometry.SignedArea(request.Boundary));
-            return new CreatedFloor { Id = floor.Id, Area = area, Thickness = Mm(150) };
+            double area = Math.Abs(PlanGeometry.SignedArea(request.Boundary)) - request.Holes.Sum(h => Math.Abs(PlanGeometry.SignedArea(h.ToList())));
+            return new CreatedFloor { Id = floor.Id, Area = area, Thickness = Mm(150), Slope = request.SlopeStart.HasValue ? request.SlopeTan : (double?)null };
         }
 
         public CreatedInstance PlaceColumn(ColumnRequest request)
@@ -619,6 +649,8 @@ namespace AIchatREVIT.Tests.Tools
             double height = Level(request.TopLevelId).Elevation + request.TopOffset - (Level(request.BaseLevelId).Elevation + request.BaseOffset);
             var column = new FakeElement { Id = _nextId++, Category = type.Category, Name = type.FullName, LevelId = request.BaseLevelId, TopLevelId = request.TopLevelId, Start = request.Point, Value = height };
             column.Params["Rotation"] = new FakeParam(ParameterKind.Angle, true, request.Rotation);
+            column.Extra["lv1l1.baseOffset"] = request.BaseOffset;
+            column.Extra["lv1l1.topOffset"] = request.TopOffset;
             Add(column);
             return new CreatedInstance { Id = column.Id, Location = request.Point, Height = height };
         }

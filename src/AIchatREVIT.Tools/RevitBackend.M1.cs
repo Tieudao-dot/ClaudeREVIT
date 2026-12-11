@@ -186,6 +186,7 @@ namespace AIchatREVIT.Tools
             }
 
             result.Point = M1PointOf(element);
+            result.Z = ZOf(element);
             if (element is SpatialElement spatial)
             {
                 result.Number = M1Text(spatial.Number);

@@ -42,6 +42,7 @@ namespace AIchatREVIT.Tools.Core
             + "Read: get_model_info, get_selection, list_levels, list_types, list_elements, find_elements, list_rooms, list_views, "
             + "check_model, get_view_image, read_cad_lines, find_library_families.\n"
             + "Levels and grids: create_level, create_grids.\n"
+            + "Types and materials: create_type (wall, floor, roof, ceiling layers), create_material.\n"
             + "Walls, floors, roofs, stairs, openings: create_walls, create_curtain_walls, create_floor, create_roof, create_extrusion_roof, "
             + "create_stairs, create_spiral_stairs, create_sketched_stairs, create_openings.\n"
             + "Structure and families: place_columns, create_beams, place_door_window, place_family_instance, place_hosted_families, "

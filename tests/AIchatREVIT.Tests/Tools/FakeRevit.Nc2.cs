@@ -37,7 +37,15 @@ namespace AIchatREVIT.Tests.Tools
             FakeElement beam = AddElement(type.Category, type.FullName, request.LevelId, request.Start, request.End, typeId: type.Id);
             beam.Value = request.Start.DistanceTo(request.End);
             beam.Extra["nc2.levelOffset"] = request.LevelOffset;
-            return new CreatedBeam { Id = beam.Id, Length = beam.Value, StartOffset = request.LevelOffset, EndOffset = request.LevelOffset };
+            double startOffset = request.StartOffset ?? request.LevelOffset;
+            double endOffset = request.EndOffset ?? request.LevelOffset;
+            if (request.StartOffset.HasValue || request.EndOffset.HasValue)
+            {
+                beam.Extra["lv1l1.startOffset"] = startOffset;
+                beam.Extra["lv1l1.endOffset"] = endOffset;
+            }
+
+            return new CreatedBeam { Id = beam.Id, Length = beam.Value, StartOffset = startOffset, EndOffset = endOffset };
         }
 
         public CreatedRoof CreateFootPrintRoof(RoofRequest request)
@@ -111,7 +119,7 @@ namespace AIchatREVIT.Tests.Tools
                 throw new ToolException("Revit rejected the stairs. Revit said: fake failure. The whole command was rolled back; nothing was changed.");
             }
 
-            return new CreatedStairs
+            var result = new CreatedStairs
             {
                 Id = stairs.Id,
                 Start = request.Start,
@@ -122,6 +130,8 @@ namespace AIchatREVIT.Tests.Tools
                 Width = width,
                 Height = height,
             };
+            Lv1L1StairsFollowUp(stairs, request, result);
+            return result;
         }
 
         public int? CountStairsRailings(long stairsId)

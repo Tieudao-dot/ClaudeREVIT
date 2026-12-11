@@ -160,6 +160,9 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Điểm để xếp thứ tự trên mặt bằng (điểm đặt; tường: giữa đường định vị), hoặc null (phòng chưa đặt).</summary>
         public XY? Point { get; set; }
 
+        /// <summary>Đợt LV1 (L1): hộp bao Z của phần tử (đơn vị nội bộ), nếu đọc được.</summary>
+        public ZExtent? Z { get; set; }
+
         /// <summary>Phần tử nằm trong một nhóm (group) của Revit.</summary>
         public bool InGroup { get; set; }
 

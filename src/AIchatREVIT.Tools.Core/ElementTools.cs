@@ -50,7 +50,8 @@ namespace AIchatREVIT.Tools.Core
             return new ToolSpec(
                 ToolNames.ListElements,
                 "List the elements placed in the model for one category, ordered by id: id, category, \"Family: Type\" name, Mark, base "
-                + "level, top level, and main position in mm (point, or start and end, or plan bounding box; elevation for levels). Use it to "
+                + "level, top level, main position in mm (point, or start and end, or plan bounding box; elevation for levels), and the height "
+                + "range z_min_mm / z_max_mm with base and top offsets where known. Use it to "
                 + "find the ids of existing elements (for example \"delete all columns\" or \"move column C3\") instead of guessing ids. "
                 + "Filter by level, by the user's selection or by name. Read-only.",
                 schema,
@@ -365,12 +366,33 @@ namespace AIchatREVIT.Tools.Core
                 item.Add("elevation_mm", context.MmJson(element.Elevation.Value));
             }
 
+            AddZ(context, item, element.Z);
             if (element.IsPinned)
             {
                 item.Add("pinned", true);
             }
 
             return item;
+        }
+
+        /// <summary>Đợt LV1 (L1): cao độ thấp nhất / cao nhất của phần tử (hộp bao Z) và độ lệch chân / đỉnh so với tầng, nếu biết.</summary>
+        internal static void AddZ(ToolContext context, JsonValue item, ZExtent? z)
+        {
+            if (z == null)
+            {
+                return;
+            }
+
+            item.Add("z_min_mm", context.MmJson(z.MinZ)).Add("z_max_mm", context.MmJson(z.MaxZ));
+            if (z.BaseOffset.HasValue)
+            {
+                item.Add("base_offset_mm", context.MmJson(z.BaseOffset.Value));
+            }
+
+            if (z.TopOffset.HasValue)
+            {
+                item.Add("top_offset_mm", context.MmJson(z.TopOffset.Value));
+            }
         }
 
         private static JsonValue SummariesJson(ToolContext context, IReadOnlyList<ElementSummary> elements, out int notShown)
