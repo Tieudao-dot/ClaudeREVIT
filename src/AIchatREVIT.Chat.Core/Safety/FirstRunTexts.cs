@@ -17,9 +17,10 @@ namespace AIchatREVIT.Chat.Safety
         /// <summary>
         /// Phiên bản lời văn của bước "dữ liệu và an toàn". Đổi lời văn thì tăng số này. Bản 2 (đợt nâng cấp N7, 09/12/2026): thêm
         /// hai câu "lịch sử trò chuyện lưu trên máy" và "ảnh chụp view gửi tới Anthropic khi bạn cho phép" (đợt N6), tăng một lần
-        /// cho cả hai câu để khách chỉ phải đồng ý lại một lần.
+        /// cho cả hai câu để khách chỉ phải đồng ý lại một lần. Bản 3 (đợt lệnh vẽ LV1, 11/12/2026): câu cuối đổi "Revit hiện hộp hỏi lại" thành
+        /// "khung chat hiện thẻ hỏi lại" (thẻ xác nhận nay nằm trong khung chat); mọi ý khác giữ nguyên.
         /// </summary>
-        public const int PrivacyVersion = 2;
+        public const int PrivacyVersion = 3;
 
         public const string ScreenTitle = "Chào mừng bạn đến với AIchatREVIT";
 
@@ -70,7 +71,7 @@ namespace AIchatREVIT.Chat.Safety
                 + "mới được gửi tới Anthropic qua Claude Code.",
                 "Mỗi lần Claude thay đổi mô hình là đúng một bước hoàn tác: bấm Ctrl+Z là mô hình quay lại như trước lệnh đó.",
                 "Trước khi xoá, và trước khi một lệnh thay đổi nhiều hơn " + confirmAbove.ToString(CultureInfo.InvariantCulture)
-                + " phần tử cùng lúc, Revit hiện hộp hỏi lại. Bạn chọn Không thì mô hình không đổi.",
+                + " phần tử cùng lúc, khung chat hiện thẻ hỏi lại. Bạn chọn Không thì mô hình không đổi.",
             };
         }
     }

@@ -59,7 +59,7 @@ rồi mới thực hiện tác vụ khác". Phạm vi task này: hộp xác nh�
 ## Phần chưa kiểm được
 - Chưa chạy trên Revit thật: `DispatcherFrame` trong ExternalEvent (thẻ có vẽ và bấm được, Revit có xử lý sự kiện khác chen vào không), mở lại khung chat từ `ExternalEvent`, `RevitBackend.CountModelElements` (bản sàn / mái có thể sinh thêm phần tử phụ), giao diện thẻ sáng / tối.
 - Khi một thẻ đang mở, Revit vẫn nhận thao tác khác của khách (không khoá cửa sổ): khách có thể sửa mô hình tay trong lúc chờ; kết quả lệnh vẫn đúng vì lệnh chạy sau khi bấm.
-- Lời văn màn hình lần chạy đầu (`FirstRunTexts`) còn nói "Revit hiện hộp hỏi lại": chưa đổi vì đổi lời văn phải tăng `PrivacyVersion` (khách phải đồng ý lại). Chờ cậu duyệt cùng lúc với lời văn thẻ.
+- Lời văn màn hình lần chạy đầu (`FirstRunTexts`) còn nói "Revit hiện hộp hỏi lại": chưa đổi vì đổi lời văn phải tăng `PrivacyVersion` (khách phải đồng ý lại). Đã duyệt và đổi 11/12/2026 (bước LV1-SAU, `PrivacyVersion` 3).
 - CI: xem "Tiến độ".
 
 ## Con số chờ chủ dự án duyệt

@@ -67,6 +67,8 @@ So với nền RS (96 363 nạp hết, 55 lệnh): L2 thêm 4 lệnh và nâng c
 
 ## 5. Gom "Con số chờ chủ dự án duyệt" của đợt 1 (chi tiết từng luồng ở `docs/ban-giao/lv1-<luồng>.md`)
 
+**Đã duyệt 11/12/2026:** chủ dự án chọn giữ nguyên MỌI số đề xuất trong bảng dưới (8 câu hỏi bằng nút bấm, chọn cả 8 phương án đề xuất). Không còn số nào chờ duyệt ở đợt 1.
+
 | Luồng | Số (đề xuất) | Khách thấy |
 | --- | --- | --- |
 | 0 (nền, nạp theo nhu cầu) | 10 lệnh lõi nạp sẵn; trần 110 000 / 24 000 / 180 000 / 4 096; lệch chân / đỉnh mặc định 0; Claude Code tối thiểu 2.1.285 cho công tắc | tốc độ, hạn mức khi bật công tắc; dòng báo khi bản Claude Code cũ |
@@ -102,6 +104,8 @@ So với nền RS (96 363 nạp hết, 55 lệnh): L2 thêm 4 lệnh và nâng c
 
 ## 7. Điểm chủ dự án cần xem cuối đợt
 
+**Đã duyệt 11/12/2026** (ghi chi tiết ở `docs/ban-giao/lv1-sau.md`): điểm 1 giữ BẬT; điểm 2 giữ 8 phút; điểm 3 hai công tắc vẫn TẮT; điểm 4 hộp cắt ngược báo lỗi; điểm 6 thẻ thông báo giữ tới khi Đóng; điểm 8 đã đổi lời; điểm 10 giữ số đề xuất. Điểm 5, 7, 9, 11 vẫn mở (thử trên Revit thật, việc sau).
+
 1. **Lan can dựng bù mặc định BẬT** (L1): lệnh `create_stairs` cũ nay tạo thêm lan can nếu dự án có loại lan can; đổi hành vi lệnh cũ, tắt bằng `railings:false`. Có giữ mặc định này không.
 2. **`run_steps` quá 8 phút bị huỷ và hoàn tác cả nhóm** (RS): thay vì để chạy tiếp sau lưng Claude. Có chấp nhận con số 8 phút không (dựng nhà lớn, thử trên Revit thật).
 3. **Công tắc Hoàn tác và công tắc nạp theo nhu cầu đều mặc định TẮT** (HT, 0): chỉ bật mặc định sau khi cậu thử đạt.
@@ -109,7 +113,7 @@ So với nền RS (96 363 nạp hết, 55 lệnh): L2 thêm 4 lệnh và nâng c
 5. **Esc / Enter trên thẻ** (mục 6.2): thử trên WPF thật (tiêu điểm bàn phím trong khung dockable của Revit có thể làm Esc không tới khung chat).
 6. **Thẻ thông báo không có hạn giờ**, thẻ hỏi chen lên trước: có cần hạn giờ cho thẻ thông báo không.
 7. **Quy ước hướng ba chiều và chiều mở cửa** (`DoorSwingsAgainstFacing`, góc nhìn `iso_ne`…): xác nhận trên Revit thật.
-8. **Lời văn `FirstRunTexts`** còn nói "Revit hiện hộp hỏi lại": chưa đổi (đổi lời văn phải tăng `PrivacyVersion`, chờ cậu duyệt).
+8. **Lời văn `FirstRunTexts`** nói "Revit hiện hộp hỏi lại": **đã duyệt và đổi 11/12/2026** thành "khung chat hiện thẻ hỏi lại", `PrivacyVersion` 2 → 3 (xem `docs/ban-giao/lv1-sau.md`).
 9. **Skill vẽ mẫu** chưa cập nhật lời dặn cho các lệnh mới (`create_type`, `create_room_layout`, `run_steps`…). **Nắng và bóng** chưa làm; **xoá bù** của Hoàn tác chưa làm.
 10. **Các con số mục 5**, đặc biệt: 300 phần tử mỗi kế hoạch, 210 giây hết hạn thẻ, 0,5 giây chống bấm đúp, 60 phòng, trần mặc định cao tầng − 500, 4 góc mỗi lần chụp.
 11. Đổi tên repo trên GitHub (chưa đổi) và việc bật CI trở lại (Billing).

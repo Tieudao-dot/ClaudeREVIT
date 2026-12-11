@@ -1138,7 +1138,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   đường cũ (hỏi riêng), phần tạo mới quá ngưỡng thì MỘT thẻ danh sách "24 tường, 3 sàn…", đồng ý xong không bị hỏi lại ngưỡng 50; `ToolContext.Write` đếm
   phần tử mô hình trước / sau (`IRevitBackend.CountModelElements`, Revit thật `RevitBackend.Lv1At.cs` chưa thử) và hoàn tác cả lệnh nếu tạo nhiều hơn kế hoạch
   (`SafetyLimits.PlanOvershootAllowed` = 0). Lệnh gộp mới dùng `ForCreationPlan`; test: `tests/AIchatREVIT.Tests/Tools/Lv1At/`; rig nghiệm thu `NghiemThuRig(chatCards: true)`;
-  ảnh `18-the-xac-nhan`. Lời văn màn hình lần chạy đầu còn nói "Revit hiện hộp hỏi" (chưa đổi vì đổi thì phải tăng `PrivacyVersion`).
+  ảnh `18-the-xac-nhan`. Lời văn màn hình lần chạy đầu đã đổi thành "khung chat hiện thẻ hỏi lại" ở bước LV1-SAU (11/12/2026): `PrivacyVersion` 2 → 3, dấu vân tay mới `63430E8A5EF2F885` trong `FirstRunTests.PrivacyWording_ChangesOnlyWithANewVersionNumber`.
 - Đợt nâng cấp lệnh vẽ, luồng L1 "Z và loại" (LV1-L1, 11/12/2026, chi tiết `docs/ban-giao/lv1-l1.md`, checklist phần L1 của `docs/checklist-lv1.md`): nhóm lệnh `lv1-l1-type`
   (`Groups/TypeMaterialTools.cs`: `create_material`, `create_type`; tên loại và vật liệu luôn có tiền tố `ToolDefaults.CreatedNamePrefix`, tên đã có thì lỗi, mẫu `wall_220` / `wall_110` tạo
   vật liệu vữa tô và gạch nếu thiếu, cùng một bước Ctrl+Z); số ở `ToolLimits.Lv1L1.cs`; yêu cầu / kết quả ở `Backend.Lv1L1.cs`, phần Revit ở `Tools/RevitWriter.Lv1L1.cs`, `RevitBackend.Lv1L1.cs`.
