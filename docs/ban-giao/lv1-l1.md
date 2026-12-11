@@ -77,9 +77,20 @@ Còn dư ở chế độ nạp hết: 22 551 ký tự cho các luồng L2, L3, L
 
 ## Test và build
 - Build add-in bốn đời (`-p:RevitVersion=2024` … `2027`): 0 lỗi, 0 cảnh báo. `-p:AllTestFrameworks=true` (biên dịch net48, net8.0, net10.0): 0 lỗi, 6 cảnh báo xUnit có từ trước (file test mới không thêm).
-- Test mới (net10.0, trên Revit giả): `Lv1L1Tests.cs` (vật liệu, loại, Z tường / sàn / cột / dầm / cầu thang, `get_model_info`, `list_types`, thuộc tính ngẫu nhiên của hình học: 400 cung và 2 000
-  điểm trong đa giác), `Lv1L1NghiemThuTests.cs` (nhà một tầng, nhà hai tầng, lỗi, ngưỡng 50, qua khung chat + Claude giả + MCP HTTP thật + cổng an toàn + nhật ký + hoàn tác), `Lv1L1McpConfigTests.cs`.
-- Bảng cấy lỗi (12 lỗi cấy vào mã của luồng, chạy lọc `Lv1L1`, phục hồi sau mỗi lỗi): xem mục "Tiến độ".
+- `dotnet test tests/AIchatREVIT.Tests -c Release` (net10.0, cloud): **3 357 / 3 357** (nền LV1-0 là 3 267; thêm 90). Test mới: `Lv1L1Tests.cs` (vật liệu, loại, Z tường / sàn / cột / dầm / cầu thang,
+  `get_model_info`, `list_types`, thuộc tính ngẫu nhiên của hình học: 400 cung và 2 000 điểm trong đa giác), `Lv1L1NghiemThuTests.cs` (nhà một tầng, nhà hai tầng, lỗi, ngưỡng 50, qua khung chat +
+  Claude giả + MCP HTTP thật + cổng an toàn + nhật ký + hoàn tác), `Lv1L1McpConfigTests.cs`, `Lv1L1StaticTests.cs` (kiểm tĩnh phần Revit thật), cộng `LvCounts.cs` (hàm phụ).
+- **CI** (lần chạy `48717143028` trên commit mã `bc084f7`; các commit sau chỉ sửa tài liệu nên CI bỏ qua):
+  - lần 1: net8.0 và net10.0 đạt **3 357 / 3 357**; net48 hỏng đúng một test `Device.DeviceServiceTests.TwoRevitSessions_ShareOneStateFile` (Expected 40, Actual 39: đua trạng thái giữa hai phiên, thuộc phần quản lý
+    thiết bị không đụng tới ở luồng này), nên chạy lại job hỏng (`rerun-failed-jobs`, một lượt);
+  - lần 2 (attempt 2): **thành công**, `Total tests: 3357 / Passed: 3357` ở cả ba nền (net48, net8.0, net10.0); Node `# pass 146`, `# fail 0`; `RESULT: all checks passed.` (kiểm gói và thử cài); `UI snapshot exit=0 images=68`.
+  - run `48715901905` (commit `47feba8`, lần đẩy đầu) hỏng ở hai test MCP HTTP chập chờn đã biết (`McpServerRecoveryTests.ClientThatNeverReadsTheReply_LosesItsConnectionAfterTheSendTimeout`, `McpServerHardeningTests.IdleConnections_AreCut_AndTheServerRecovers`,
+    mỗi test ở một nền); không chạy lại vì đã đẩy commit mới ngay sau đó và lần chạy mới đạt như trên.
+
+### Bảng cấy lỗi (12 lỗi cấy vào mã của luồng, chạy bộ lọc `Lv1L1`, phục hồi sau mỗi lỗi): **12 / 12 bị bắt**
+Bỏ lệch đỉnh khỏi cao độ đỉnh (2 test đỏ); không truyền lỗ của sàn (3); không đổi góc dốc qua bộ đổi đơn vị (1); bỏ tiền tố tên (3); đổi chéo bề dày gạch của mẫu 220 và 110 (3); cầu thang nhiều tầng khai 1 phần tử thay vì
+1 + số tầng (2); tường luôn lệch đỉnh 0 (3); bỏ kiểm cung gần thẳng (5); bỏ kiểm lỗ nằm trong đường bao (3); cột luôn lệch đỉnh 0 (2); dầm bỏ lệch riêng đầu đầu (1); ghi file cấu hình thứ hai lỗi thì ném lỗi như cũ (3).
+Phần Revit thật không chạy được nên được kiểm tĩnh trên mã (`Lv1L1StaticTests`), không cấy lỗi.
 
 ## Con số chờ chủ dự án duyệt
 | Số | Dùng ở | Khách thấy | Đề xuất / lý do |
@@ -113,5 +124,7 @@ Còn dư ở chế độ nạp hết: 22 551 ký tự cho các luồng L2, L3, L
 - Đời Revit: build bốn đời đạt, thử tay chưa làm được đời nào.
 
 ## Tiến độ
-- [x] Mã, test net10.0, biên dịch net48 / net8.0, build bốn đời; commit `47feba8` đã đẩy.
-- [ ] CI và bảng cấy lỗi: xem cập nhật cuối file này.
+- [x] Mã, test net10.0, biên dịch net48 / net8.0, build bốn đời: commit mã `bc084f7` (đẩy lên `origin/rvt/lv1-l1-z-loai`); commit cuối (chỉ tài liệu): xem `git log`.
+- [x] CI xanh trên `bc084f7` sau một lượt chạy lại job hỏng (chập chờn đã biết, xem mục Test và build): run `48717143028` attempt 2.
+- [x] Bảng cấy lỗi 12 / 12, bàn giao này, checklist phần L1 trong `docs/checklist-lv1.md`, README, CLAUDE.md, `docs/tong-quan.md`.
+- [ ] Việc chỉ chủ dự án làm được: thử tay trên Revit thật (phần L1 của checklist), nhất là L1.2 (lớp cấu tạo), L1.3 (tường theo mép: chiều phía ngoài), L1.8, L1.9 (nối tầng, khoét sàn trong / ngoài `TransactionGroup`).
