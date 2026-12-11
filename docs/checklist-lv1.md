@@ -311,3 +311,36 @@ template kiến trúc mặc định** (có Level 1, Level 2, loại cửa "M_Sin
 - [ ] Đạt: báo luồng chính "run_steps chạy tốt" kèm đời Revit, thời gian dựng nhà 6 bước, và có cầu thang chạy được trong nhóm hay không.
 - [ ] Không đạt: gửi câu đã gõ, câu Claude trả lời / lỗi, đời Revit, và (nếu có) ảnh chụp màn hình.
 
+## Thông báo và xác nhận khác nằm trong khung chat (LV1-TB)
+
+Chủ dự án (11/12/2026): "tất cả các thông báo từ add-in phải thực hiện trong khung chat, không hiển thị ra ngoài". **Chưa chạy trên Revit thật**; thử ít nhất Revit 2024 và
+một đời 2025 đến 2027, với một dự án đang mở.
+
+### B.1 Thẻ thông báo (nút ribbon)
+- [ ] Tạm đổi tên thư mục `Documents\AIchatREVIT` thành một **lối tắt** (hoặc cho `Documents` nằm trên ổ mạng) để thư mục xuất bị coi là không an toàn, rồi bấm nút **Thư mục xuất**.
+  **Phải thấy**: MỘT thẻ một nút **Đóng** ngay trong khung chat (tiêu đề "Thư mục xuất"), không có hộp thoại của Revit. Khung chat đang đóng thì tự mở ra.
+- [ ] Thẻ còn mở: gõ chữ rồi Enter. **Phải thấy**: tin không gửi, ô nhập giữ chữ, thẻ nhắc "bấm một nút ở thẻ phía trên trước". Bấm **Đóng**: thẻ biến mất, gửi được.
+- [ ] Bấm **Giới thiệu**: vẫn mở cửa sổ chẩn đoán (có nút Chép); đây là cửa sổ được giữ lại (xem bàn giao).
+- [ ] Đóng hết dự án (không còn tài liệu mở) rồi bấm **Chat**: vẫn là hộp thoại của Revit giải thích cần mở dự án (khung chat chưa mở được nên không có thẻ).
+
+### B.2 Thẻ xác nhận của skill, đăng xuất, lịch sử
+- [ ] Mục **Skill vẽ**: bấm xoá một skill `You`. **Phải thấy** một thẻ hai nút (Xoá / Huỷ, Huỷ là nút mặc định) trong khung chat, không có cửa sổ nào khác. Bấm Huỷ: skill còn; làm lại, bấm Xoá: skill mất.
+- [ ] Khôi phục bản trước, ghi đè khi xuất, **Đăng xuất** trong Cài đặt, xoá lịch sử: đều ra thẻ trong khung chat.
+- [ ] Báo lỗi của Skill vẽ (vd thêm file lỗi, xuất xong): ra thẻ một nút **Đóng**, không có hộp nhỏ nào.
+- [ ] Đang có một thẻ (vd thẻ xoá lệnh của Claude) mà bấm xoá skill: thẻ cũ hiện dòng nhắc, việc xoá skill chưa làm; hộp mở / lưu file và cửa sổ sửa skill cũng không mở lúc đó.
+- [ ] Hộp **mở / lưu file** (thêm skill từ file, xuất skill, đính kèm bảng, xuất gói báo lỗi) vẫn là hộp của Windows (được giữ ngoài khung chat); cửa sổ **soạn skill** vẫn là cửa sổ riêng.
+
+### B.3 Bấm đúp
+- [ ] Mỗi thẻ vừa hiện ra bỏ qua cú bấm trong nửa giây đầu: bấm đúp thật nhanh **Đồng ý** ở thẻ xoá skill hay thẻ của Claude: chỉ thẻ đầu được trả lời, thẻ kế tiếp (nếu có) vẫn đợi.
+  Thẻ nút nào cũng vậy; bấm chậm hơn nửa giây thì nhận bình thường. Ghi lại nếu nửa giây quá ngắn / quá dài so với cảm giác.
+- [ ] Việc thử bấm đúp ở A.5 (thẻ kế hoạch liền sau thẻ xoá) làm được khi có lệnh gộp.
+
+### B.4 Bổ sung của bước test LV1-TB (việc chỉ Revit thật kiểm được)
+- [ ] **Mở Revit, mở một dự án, KHÔNG mở khung chat lần nào**, tạo tình huống lỗi của nút **Thư mục xuất** (như B.1) rồi bấm. Khung chat chưa dựng thì thẻ không hiện được và Revit hiện hộp thoại
+  dự phòng; khung chat tự mở và hiện thẻ thì cũng đạt. Ghi lại thấy cái nào (cả hai đều chấp nhận được, chỉ cần biết).
+- [ ] **Bấm xoá một skill `You` rồi để thẻ đó mở**, trong lúc đó nhờ Claude vẽ một thứ cần xác nhận (hoặc bấm một lệnh có sẵn của Revit). Phải thấy: giao diện không đứng hình, thẻ xoá skill vẫn
+  bấm được; thẻ của Claude (nếu có) hiện SAU khi cậu trả lời thẻ xoá skill, không chen ngang. Bấm Huỷ ở thẻ xoá skill: skill còn.
+- [ ] **Đóng khung chat (nút X của bảng) khi thẻ xoá skill / đăng xuất đang mở**, rồi mở lại: không có gì bị xoá, vẫn đăng nhập; không có thẻ cũ còn sót.
+- [ ] **Để thẻ xoá skill đứng yên hơn 3 phút rưỡi** rồi nhìn: thẻ tự biến mất, skill còn; bấm nút của thẻ đã biến mất (nếu còn thấy) không làm gì.
+- [ ] **Bấm Enter / Esc khi thẻ xác nhận đang mở**: không được xoá / đăng xuất. Các nút của thẻ không gắn phím Enter / Esc (đọc XAML), nên phím chỉ có tác dụng khi nút đang được chọn bằng Tab; ghi lại nếu Enter lúc vừa hiện thẻ lại bấm được nút "Đồng ý" (nhất là sau khi cậu vừa gõ Enter gửi tin).
+- [ ] **Nhiều thông báo liền nhau** (vd thêm hai file skill lỗi liên tiếp): hiện lần lượt từng thẻ, không mất thẻ nào, không che thẻ xác nhận đang chờ.

@@ -270,7 +270,7 @@ namespace AIchatREVIT.UiSnapshot
                 }
             });
 
-            yield return new Scene("07-hop-xac-nhan-xoa-skill", "Hộp xác nhận xoá một skill You (cửa sổ WPF của add-in)", (theme, scale, file) =>
+            yield return new Scene("07-hop-xac-nhan-xoa-skill", "Thẻ xác nhận xoá một skill You (thẻ trong khung chat, đợt LV1-TB)", (theme, scale, file) =>
             {
                 using (var sandbox = new SkillSandbox())
                 {
@@ -279,13 +279,12 @@ namespace AIchatREVIT.UiSnapshot
                     {
                         skills.Items.Single(i => i.Name == "cot-vuong-400").DeleteCommand.Execute(null);
                         var asked = dialogs.LastConfirm ?? throw new InvalidOperationException("delete did not ask");
-                        var window = new ConfirmWindow(asked.Title, asked.Message, asked.Confirm, asked.Cancel, new ThemeState(theme));
-                        return Renderer.RenderWindow(window, scale, file);
+                        return ShootCard(theme, scale, file, new ApprovalRequest(string.Empty, asked.Title, asked.Message, new string[0], new[] { asked.Confirm, asked.Cancel }, 1));
                     }
                 }
             });
 
-            yield return new Scene("08-hop-xac-nhan-dang-xuat", "Hộp xác nhận đăng xuất Claude Code", (theme, scale, file) =>
+            yield return new Scene("08-hop-xac-nhan-dang-xuat", "Thẻ xác nhận đăng xuất Claude Code (thẻ trong khung chat, đợt LV1-TB)", (theme, scale, file) =>
             {
                 using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
                 {
@@ -293,8 +292,7 @@ namespace AIchatREVIT.UiSnapshot
                     chat.WaitAccount();
                     chat.ViewModel.LogoutCommand.Execute(null);
                     var asked = chat.Prompts.Last ?? throw new InvalidOperationException("logout did not ask");
-                    var window = new ConfirmWindow(asked.Title, asked.Message, asked.Confirm, asked.Cancel, new ThemeState(theme));
-                    return Renderer.RenderWindow(window, scale, file);
+                    return ShootCard(theme, scale, file, new ApprovalRequest(string.Empty, asked.Title, asked.Message, new string[0], new[] { asked.Confirm, asked.Cancel }, 1));
                 }
             });
             // Lượt 3 của đợt nâng cấp (bước gộp G3): nút "Lịch sử" (N7) trên thanh trên cùng, thanh gợi ý / làm lại / đính kèm bảng
@@ -512,6 +510,27 @@ namespace AIchatREVIT.UiSnapshot
                     });
                 }
             });
+            // Đợt LV1-TB: thông báo của add-in là thẻ một nút "Đóng" trong khung chat (thay hộp TaskDialog của nút ribbon).
+            yield return new Scene("19-the-thong-bao", "Thẻ thông báo một nút Đóng trong khung chat (nút Thư mục xuất không mở được thư mục)", (theme, scale, file) =>
+                ShootCard(theme, scale, file, new ApprovalRequest(string.Empty, "Thư mục xuất",
+                    "Không mở được thư mục xuất: không tìm thấy thư mục Documents, Documents nằm trên ổ mạng, hoặc trong thư mục AIchatREVIT có lối tắt.",
+                    new string[0], new[] { ChatTexts.NoticeClose }, 0)));
+        }
+
+        /// <summary>Khung chat thật với một thẻ đang mở (xác nhận hai nút hoặc thông báo một nút), dòng nhắc hoàn thành thẻ trước khi gửi tin.</summary>
+        private static Shot ShootCard(ThemeKind theme, double scale, string file, ApprovalRequest request)
+        {
+            using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
+            {
+                var card = new ApprovalCardViewModel(new WpfUiDispatcher(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+                chat.ViewModel.AttachApproval(card);
+                return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                {
+                    chat.WaitAccount();
+                    card.Present(request, CancellationToken.None);
+                    Require(Renderer.PumpUntil(() => card.IsOpen, StepTimeout), "card not shown");
+                });
+            }
         }
 
         /// <summary>Phía khung chat của cổng xem trước (đợt N10), trả sẵn các dòng "Sẽ làm".</summary>

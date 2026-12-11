@@ -32,6 +32,7 @@ namespace AIchatREVIT.Addin
         private readonly ThemeState _theme;
         private ChatPane? _page;
         private FirstRunPanel? _firstRun;
+        private CardPrompts? _prompts;
         private bool _disposed;
 
         private ChatPaneHost(ThemeState theme)
@@ -105,6 +106,9 @@ namespace AIchatREVIT.Addin
 
             _disposed = true;
             SafetyServices.Approvals.Attach(null, null); // khung chat đóng: mọi câu hỏi của cổng từ đây là "Không"
+            ChatNotice.Detach(_prompts);
+            _prompts?.Attach(null);
+            _prompts = null;
             _firstRun?.Dispose();
             _firstRun = null;
             _page?.Dispose();
@@ -120,7 +124,8 @@ namespace AIchatREVIT.Addin
                 // của add-in (giai đoạn 3) qua file cấu hình McpHost đã ghi.
                 ClaudeCodeServices claude = ClaudeCodeServices.CreateDefault(McpHost.CreateClaudeOptions(AddinServices.Mcp, AddinServices.McpStartError));
                 DeviceHost.UseClaudeInstallation(claude.Installation);
-                var prompts = new WpfChatPrompts(_theme, () => Process.GetCurrentProcess().MainWindowHandle);
+                // Đợt LV1-TB: hỏi xác nhận (xoá skill, đăng xuất, xoá lịch sử…) và thông báo cũng là thẻ trong khung chat, không còn cửa sổ ngoài.
+                var prompts = new CardPrompts();
                 var uiDispatcher = new WpfUiDispatcher(Dispatcher.CurrentDispatcher);
                 var viewModel = new ChatViewModel(
                     SafetyServices.Guard(claude.Backend),
@@ -134,9 +139,12 @@ namespace AIchatREVIT.Addin
                 viewModel.AttachApproval(approval);
                 SafetyServices.Approvals.UseWaiter(new DispatcherFrameWaiter(Dispatcher.CurrentDispatcher));
                 SafetyServices.Approvals.Attach(approval, ApprovalHost.EnsureChatPaneShown);
+                prompts.Attach(approval, new DispatcherFrameWaiter(Dispatcher.CurrentDispatcher));
+                ChatNotice.Attach(prompts);
+                _prompts = prompts;
 
                 // Mục "Skill vẽ" (giai đoạn 5); kho skill lỗi thì khung chat vẫn chạy, chỉ không có mục này.
-                SkillsPanelViewModel? skills = SkillHost.CreatePanel(uiDispatcher, _theme, () => Process.GetCurrentProcess().MainWindowHandle);
+                SkillsPanelViewModel? skills = SkillHost.CreatePanel(uiDispatcher, _theme, () => Process.GetCurrentProcess().MainWindowHandle, prompts);
                 if (skills != null)
                 {
                     viewModel.AttachSkills(skills);

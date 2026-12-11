@@ -51,7 +51,8 @@ docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist
 src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin);
                             cổng "Xem trước" (Tools.Core/SafetyPreview.cs, Chat.Core/Safety/PreviewChatBackend.cs, đợt N10);
                             thẻ xác nhận trong khung chat (Tools.Core/ApprovalBroker.cs, CreationPlan.cs; Chat.Core/Safety/ApprovalCardViewModel.cs;
-                            Chat/Views/ApprovalCard.xaml; Addin/ApprovalHost.cs, đợt LV1-AT)
+                            Chat/Views/ApprovalCard.xaml; Addin/ApprovalHost.cs, đợt LV1-AT; thông báo và xác nhận khác của add-in cũng là thẻ:
+                            Chat.Core/Safety/CardPrompts.cs, Addin/ChatNotice.cs, đợt LV1-TB)
 tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6; gộp G1, G2 của đợt nâng cấp 1; đợt nâng cấp 2:
                             `MGopATests.cs`, `MGopBTests.cs`, `Dot2Tests.cs` (gộp hai đợt), `MtTests.cs` (test cuối đợt 2), `TtbTests.cs` (test toàn bộ cuối chuỗi))
 tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch bản, tình huống lỗi, Skill vẽ qua đường thật
@@ -1152,6 +1153,14 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `tests/AIchatREVIT.Tests/Tools/Lv1Rs/` (`RunStepsTests`, `RunStepsStaticTests`, `ApprovalPauseTests`), `NghiemThu/Lv1RsTests.cs`, `FakeRevit.Lv1Rs.cs` (nhóm Transaction giả). Test cũ sửa có lý do: ba chỗ
   tĩnh quanh `RevitTransactions` (`NewGroup`, `StepTransactionName`), danh sách `WriteScope`, đếm dòng thẻ "Sẽ làm" (`WriteToolSamples.PreviewLineCount`), `SchemaTests` (object tự do `FreeObjectSchema`).
   Số ký tự `tools/list` 55 lệnh: nạp hết 96 363 (trần 110 000); công tắc bật: tổng 89 097, nạp sẵn 17 568 (trần 24 000, 10 lệnh lõi gồm `run_steps`). Chưa thử trên Revit thật.
+- Đợt nâng cấp lệnh vẽ, thông báo và xác nhận khác vào khung chat (LV1-TB, 11/12/2026, chi tiết `docs/ban-giao/lv1-tb.md`, checklist `docs/checklist-lv1.md` mục "Thông báo và xác nhận
+  khác nằm trong khung chat"): chủ dự án dặn mọi thông báo của add-in nằm trong khung chat. `CardPrompts` (`Chat.Core/Safety/CardPrompts.cs`, cài `IChatPrompts`, thay `WpfChatPrompts` và
+  `ConfirmWindow`) hiện xác nhận của skill / đăng xuất / lịch sử thành thẻ hai nút (`Confirm`, chờ bằng `IApprovalWaiter`) và mọi báo lỗi của Skill vẽ thành thẻ một nút "Đóng" (`Notify`, không chờ),
+  qua cùng `ApprovalCardViewModel` và hàng đợi của thẻ cổng an toàn. Còn thẻ khác đang mở thì `Confirm` mới là "Không" kèm nhắc, và hộp mở / lưu file và cửa sổ soạn skill không mở. Nút ribbon báo qua
+  `Addin/ChatNotice.cs` (`Show`: thẻ trong khung chat, khung chat chưa mở được thì hộp của Revit). `TaskDialog` chỉ còn ở `App.cs` (lỗi khởi động), `ChatNotice.cs` (dự phòng) và hai chỗ "khung chat chưa
+  mở được" của `ChatToggleCommand`; `.ShowDialog(` chỉ còn hộp mở / lưu file của Windows, `SkillEditorWindow` và `AboutWindow` (lý do ở bàn giao); `LvTbStaticTests` và `LvAtTestTests` giữ danh sách đóng đó.
+  Chống bấm đúp: mọi thẻ mới bỏ qua cú bấm trong `SafetyLimits.ApprovalIgnoreClicksFor` (0,5 giây) đầu (`ApprovalCardViewModel(dispatcher, ignoreClicksFor, clock)`; test truyền `TimeSpan.Zero` hay đồng hồ giả,
+  `ChatPaneHost` dùng mặc định và `LvTbStaticTests` giữ điều đó). Test: `tests/AIchatREVIT.Tests/Tools/Lv1Tb/`; ảnh `19-the-thong-bao`. Thẻ hỏi ảnh nhiều góc nêu số ảnh làm ở bước gộp với nhánh L3.
 - Đợt cải thiện UX, bước 1a, 1b, test và khép (10/12/2026, chi tiết `docs/ban-giao/ux-may-chu.md`, `ux-agent.md`, `ux-test.md`,
   `ux-bao-cao.md`): máy chủ thêm `lienHe` và `phienBanMoiNhat` vào `may` (`DeviceContact.cs`, mọi con số ở `DeviceLimits`); phần
   Agent: `ClaudeRunPreferences` (`--model`, `--effort`, tên model chỉ chữ cái ASCII, số, `-._[]`), `IAccountSetupService`

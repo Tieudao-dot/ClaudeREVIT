@@ -230,6 +230,10 @@ bước sau dùng được kết quả bước trước; phần tạo mới củ
 còn tính vào hạn chờ lệnh (Claude không còn nhận "chưa rõ kết quả" chỉ vì khách đọc thẻ lâu); đối chiếu "tạo thừa so với kế hoạch" đếm phần tử mới theo id. Sau khi gộp các luồng L1, L3 và gộp bước: 53 lệnh
 Revit (13 đọc, 40 ghi / xuất) + 2 lệnh skill; danh sách lệnh nạp hết 96 363 ký tự (trần 110 000). Chưa chạy trên Revit thật, chưa thử Claude Code thật.
 
+**Đợt nâng cấp lệnh vẽ, thông báo và xác nhận khác vào khung chat (nhánh `rvt/lv1-tb-thong-bao`, bàn giao [`docs/ban-giao/lv1-tb.md`](docs/ban-giao/lv1-tb.md), checklist [`docs/checklist-lv1.md`](docs/checklist-lv1.md) mục "Thông báo và xác nhận khác nằm trong khung chat"):**
+thông báo của các nút ribbon (Thư mục xuất…) và các hỏi xác nhận của skill, đăng xuất, lịch sử hiện thành thẻ ngay trong khung chat, không còn cửa sổ riêng; còn thẻ thì tin mới chưa gửi được.
+Thẻ mới bỏ qua cú bấm trong nửa giây đầu (chống bấm đúp). Còn ngoài khung chat: hộp mở / lưu file của Windows, cửa sổ soạn skill, cửa sổ Giới thiệu, và thông báo lúc khung chat chưa mở được. Chưa chạy trên Revit thật.
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
