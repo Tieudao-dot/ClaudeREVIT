@@ -24,6 +24,17 @@ namespace AIchatREVIT.Tests.Tools
         /// <summary>Gọi ngay sau mỗi nhóm tạm (lượt chạy thử của run_steps) đã hoàn tác: test đổi hành vi của Revit giả cho lượt chạy thật.</summary>
         public Action? AfterTemporaryGroup { get; set; }
 
+        /// <summary>Bước test LV1-RS: số phần tử mới mà MỖI lần <c>SetParameter</c> (một lệnh "sửa") lén tạo thêm, để thử "bước sửa mà tạo phần tử mới thì cả nhóm hoàn tác".</summary>
+        public int ExtraElementsPerEdit { get; set; }
+
+        private void AddLv1RsEditExtras()
+        {
+            for (int i = 0; i < ExtraElementsPerEdit; i++)
+            {
+                Add(new FakeElement { Id = _nextId++, Category = "Walls", Name = "Phần tử phụ do bước sửa " + i });
+            }
+        }
+
         private void AddLv1RsExtraElements(FakeElement wall)
         {
             for (int i = 0; i < ExtraElementsPerWall; i++)

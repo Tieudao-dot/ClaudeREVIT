@@ -306,6 +306,11 @@ template kiến trúc mặc định** (có Level 1, Level 2, loại cửa "M_Sin
   chạy của lệnh (tối đa ba thẻ). Mở `%LocalAppData%\AIchatREVIT\mcp\mcp-*.json`: trường `timeout` của máy chủ `aichatrevit` là **1200000** (20 phút).
 - [ ] **Lệnh vừa xoá vừa tạo:** kiểm tra không có lệnh nào bị hoàn tác oan với câu "approved plan listed only N" khi dựng nhà bình thường (kể cả có sàn, mái). Có thì báo, kèm số N và M trong câu (nới ở `SafetyLimits.PlanOvershootAllowed`).
 
+- [ ] **Quá hạn thì hoàn tác (bước test LV1-RS):** lệnh `run_steps` chạy quá **8 phút** (không tính lúc đọc thẻ) thì Claude nhận "chưa rõ kết quả" và add-in báo lệnh dừng ở điểm kiểm kế tiếp rồi **hoàn tác cả nhóm**. Khó thử thật (cần
+  nhà rất lớn hoặc Revit rất chậm); nếu gặp, kiểm sau khi Claude báo: mô hình về như trước lệnh, danh sách Undo không có mục "AIchatREVIT: run_steps". Thấy nhà dựng xong sau khi Claude đã báo "chưa rõ" thì báo luồng chính.
+- [ ] **Thẻ xoá để im:** gõ yêu cầu như RS.4, khi hiện thẻ xoá **đừng bấm gì** khoảng 4 phút → thẻ tự hết giờ (coi như Không), cả nhóm hoàn tác, mô hình về như trước.
+- [ ] **Bấm lệnh khác của Revit lúc thẻ đang mở:** khi thẻ xoá (RS.4) đang hiện, thử chọn một phần tử, bấm một lệnh Revit khác, rồi quay lại bấm Đồng ý / Không → kết quả vẫn đúng (cả nhóm xong hoặc hoàn tác), Revit không báo lỗi nhóm Transaction.
+
 ### RS.8 Báo kết quả
 
 - [ ] Đạt: báo luồng chính "run_steps chạy tốt" kèm đời Revit, thời gian dựng nhà 6 bước, và có cầu thang chạy được trong nhóm hay không.

@@ -711,6 +711,7 @@ namespace AIchatREVIT.Tests.Tools
         public string SetParameter(long elementId, string parameterName, ParameterSetting value)
         {
             WriteOp();
+            AddLv1RsEditExtras();
             FakeParam param = Find(elementId)!.Params[parameterName];
             if (param.ReadOnly)
             {

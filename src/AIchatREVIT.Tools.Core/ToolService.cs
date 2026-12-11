@@ -121,6 +121,7 @@ namespace AIchatREVIT.Tools.Core
                 return McpToolResult.Error(unknown);
             }
 
+            ToolProgressHub.CallProgress? runningProgress = null;
             try
             {
                 // Điểm viết [x, y] (dạng gọn của chế độ nạp theo nhu cầu) đổi về {x_mm, y_mm} trước khi kiểm và chạy; nhật ký giữ nguyên bản Claude gửi.
@@ -146,6 +147,7 @@ namespace AIchatREVIT.Tools.Core
                             if (scope != null)
                             {
                                 context.Progress = scope.Call;
+                                System.Threading.Volatile.Write(ref runningProgress, scope.Call);
                             }
 
                             JsonValue value = work(context);
@@ -184,6 +186,14 @@ namespace AIchatREVIT.Tools.Core
             }
             catch (OutcomeUnknownException ex)
             {
+                // Bước test LV1-RS: bên chờ đã bỏ cuộc (quá hạn, hay yêu cầu bị huỷ khi lệnh đã chạy) mà lệnh nhiều bước vẫn đang chạy trên luồng
+                // chính: không để nó chạy tiếp rồi commit sau lưng Claude (Claude được dặn đọc lại mô hình rồi mới thử lại, dễ dựng đôi). Báo
+                // huỷ riêng lệnh đó: tới điểm kiểm kế tiếp nó hoàn tác cả nhóm. Đã xong rồi thì không có gì để huỷ.
+                if (string.Equals(spec.Name, RunStepsTools.RunSteps, StringComparison.Ordinal))
+                {
+                    System.Threading.Volatile.Read(ref runningProgress)?.Cancel();
+                }
+
                 call.Complete(CommandOutcome.Unknown, ex.Message);
                 return McpToolResult.Error(ex.Message);
             }
