@@ -344,6 +344,11 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   thông báo khi khung chat chưa mở được. Xác nhận vẫn do mã add-in hỏi và chờ người dùng bấm; Claude và skill không tự
   bấm được; khung chat đóng thì không tự đồng ý. Chưa trả lời, đang dùng đề xuất: lượt sau báo Claude là đã hoàn tác;
   chờ 20 giây mỗi bước, tối đa 60 bước.
+- **11/12/2026, cửa sổ soạn skill và cửa sổ Giới thiệu:** sau bước LV1-TB, luồng chính hỏi, chủ dự án chọn: cửa sổ
+  soạn skill "Giữ cửa sổ riêng" (ngoại lệ thứ ba được ở ngoài khung chat, cùng hộp chọn / lưu file của Windows và thông
+  báo khi khung chat chưa mở được); cửa sổ Giới thiệu "Bỏ cửa sổ, nút mở Cài đặt": nút Giới thiệu trên ribbon mở khung
+  chat ở mục Cài đặt > Kiểm tra hệ thống, mục này có đủ số phiên bản add-in và nút Chép; khung chat không mở được thì
+  dùng thông báo dự phòng, không dựng lại cửa sổ. Làm trong bước gộp đợt 1.
 - **11/12/2026, chủ dự án trả lời các câu hỏi của kế hoạch lệnh vẽ** (hỏi bằng nút bấm, 8 câu; thay cho "dùng Đề
   xuất" ở điểm trên với các câu này):
   - Điện nước, điều hoà: để bản sau.
