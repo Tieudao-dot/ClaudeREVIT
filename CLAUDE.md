@@ -339,6 +339,9 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   Repo đó **chỉ để build**: không làm việc, không sửa mã ở đó; mã gốc vẫn ở `Tieudao-dot/ClaudeREVIT`. Repo đó phải giữ
   riêng tư. Lần đầu: run `48778603591` (commit `5ba3461` = mã `ff1cc5a` + 1 dấu cách README + 1 dòng ghi chú `ci.yml`)
   xanh ở lần chạy 2; lần 1 hỏng test chập chờn `DeviceServiceTests.TwoRevitSessions_ShareOneStateFile` (net48), cần sửa.
+- **11/12/2026, bộ cài thử chỉ một bản** (chủ dự án dặn): "bộ cài thử" từ nay chỉ là bản KHÔNG có quản lý thiết bị
+  (`AIchatREVIT-Setup-<bản>-thu.exe`). Gửi chủ dự án và thread Lưu trữ bộ cài chỉ bản này kèm thông tin; không chia
+  hai bản nữa. Bản có quản lý thiết bị CI vẫn build để test, không phát.
 - **11/12/2026, chủ dự án trả lời các câu hỏi của kế hoạch lệnh vẽ** (hỏi bằng nút bấm, 8 câu; thay cho "dùng Đề
   xuất" ở điểm trên với các câu này):
   - Điện nước, điều hoà: để bản sau.
