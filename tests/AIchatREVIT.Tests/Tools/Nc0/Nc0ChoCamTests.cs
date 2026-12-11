@@ -190,11 +190,14 @@ namespace AIchatREVIT.Tests.Tools.Nc0
         {
             // Đợt nâng cấp 2 (M0): thêm năm chỗ giữ "// m1:" … "// m5:" sau "// nc10:", cùng kiểu: mười lăm chỗ giữ theo đúng thứ tự.
             string[] lines = File.ReadAllLines(RepoLayout.PathOf("src", "AIchatREVIT.Tools.Core", "ToolGroups.cs"));
-            var marker = new Regex(@"^\s*// (nc|m)(\d+): ");
+            // Đợt LV1 (11/12/2026): các luồng của đợt thêm chỗ giữ "// lv1-<luồng>: " sau "// m5:" (cùng kiểu, mỗi chỗ một dòng trống ở trên).
+            var marker = new Regex(@"^\s*// ((?:nc|m)\d+|lv1-[a-z0-9]+): ");
             List<int> markers = Enumerable.Range(0, lines.Length).Where(i => marker.IsMatch(lines[i])).ToList();
+            List<string> slots = markers.Select(i => marker.Match(lines[i]).Groups[1].Value).ToList();
             Assert.Equal(
                 Enumerable.Range(1, 10).Select(k => "nc" + k).Concat(Enumerable.Range(1, 5).Select(k => "m" + k)),
-                markers.Select(i => marker.Match(lines[i]).Groups[1].Value + int.Parse(marker.Match(lines[i]).Groups[2].Value)));
+                slots.Take(15));
+            Assert.All(slots.Skip(15), slot => Assert.StartsWith("lv1-", slot));
 
             int core = Array.FindIndex(lines, l => l.Trim() == "CoreTools.Group,");
             Assert.True(core >= 0 && core < markers[0], "nhóm có từ trước phải đứng trước mọi chỗ giữ");

@@ -86,7 +86,7 @@ namespace AIchatREVIT.Tests.Tools.Nc0
             Assert.Equal("core", ToolGroups.All[0].Name);
 
             string[] lines = File.ReadAllLines(RepoLayout.PathOf("src", "AIchatREVIT.Tools.Core", "ToolGroups.cs"));
-            var marker = new Regex(@"^\s*// (nc|m)(\d+): ");
+            var marker = new Regex(@"^\s*// ((?:nc|m)\d+|lv1-[a-z0-9]+): "); // đợt LV1: chỗ giữ "// lv1-<luồng>: ", tên nhóm bắt đầu bằng "lv1-<luồng>-"
             var registration = new Regex(@"^\s*(\w+)\.Group,\s*$");
             string? slot = null;
             var registered = new List<string>();
@@ -95,7 +95,7 @@ namespace AIchatREVIT.Tests.Tools.Nc0
                 Match m = marker.Match(line);
                 if (m.Success)
                 {
-                    slot = m.Groups[1].Value + int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    slot = m.Groups[1].Value;
                     continue;
                 }
 

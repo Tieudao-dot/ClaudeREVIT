@@ -71,6 +71,9 @@ namespace AIchatREVIT.Tools.Core
 
             // m5: M5 của đợt nâng cấp 2 (đặt family gắn chủ, thư viện family) thêm dòng đăng ký ngay dưới dòng này.
             HostedFamilyTools.Group,
+
+            // lv1-l3: luồng L3 "Nhìn 3D" của đợt LV1 (set_view_3d, inspect_element) thêm dòng đăng ký ngay dưới dòng này.
+            Lv1L3Tools.Group,
         };
     }
 }
