@@ -34,7 +34,8 @@ src/AIchatREVIT.Json/       đọc / ghi JSON tự viết, dùng chung cho Agent
 src/AIchatREVIT.Mcp/        MCP server HTTP nhúng, file cấu hình MCP cho Claude Code (netstandard2.0, dùng chung ba nền)
 src/AIchatREVIT.Tools.Core/ lõi 53 lệnh (13 đọc, 40 ghi / xuất): schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
                             thư mục con đợt nâng cấp 2: Files/ (thư mục xuất, đường dẫn an toàn), Export/ (xuất PDF, DWG, IFC, Excel), Bulk/ (sửa hàng loạt,
-                            đánh số), Stairs/ (cầu thang xoắn, theo nét), Roofs/ (mái đùn), Library/ (thư viện family) (netstandard2.0, không Revit)
+                            đánh số), Stairs/ (cầu thang xoắn, theo nét), Roofs/ (mái đùn), Library/ (thư viện family); đợt LV1: RunSteps/ (`run_steps`: danh sách lệnh,
+                            tham chiếu, cổng từng bước, bộ chạy) (netstandard2.0, không Revit)
 src/AIchatREVIT.Tools/      phần gọi Revit API của 53 lệnh (build theo đời Revit)
 src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
 src/AIchatREVIT.Device/     quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0, quản lý thiết bị mức 1)
@@ -1134,6 +1135,23 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   ảnh KHÔNG đổi: hỏi một lần cho cả lệnh, tối đa 5 ảnh mỗi lượt, mỗi góc đếm một ảnh, xin quá số còn lại thì báo lỗi trước khi hỏi); mỗi góc dựng view 3D tạm trong Transaction tạm luôn huỷ
   (`RevitBackend.Lv1L3.cs` là file thứ sáu được dùng `WriteScope.ExportTemporaryTransaction`, `M0StaticTests` có tên nó). Kết quả MCP nhiều ảnh: `McpToolResult.Images`, `ToolCallExtras.AttachImages / TakeImages`.
   `create_views` 3D nhận `angle`. Con số ở `ToolLimits.Lv1L3.cs`. Số ký tự `tools/list` 52 lệnh: nạp hết 84 083; bật công tắc: tổng 78 041, nạp sẵn 12 166. Nắng và bóng chưa làm.
+- Đợt nâng cấp lệnh vẽ, luồng "Gộp bước" (LV1-RS, 11/12/2026, chi tiết `docs/ban-giao/lv1-rs.md`, checklist phần RS của `docs/checklist-lv1.md`): lệnh ghi `run_steps` (nhóm
+  `lv1-rs-run-steps`, `Tools.Core/Groups/RunStepsTools.cs`; thư mục `Tools.Core/RunSteps/`; số ở `ToolLimits.Lv1Rs.cs`): 2 đến 40 bước, mỗi bước là một lệnh có sẵn kèm tham số, chạy trong MỘT
+  `TransactionGroup` rồi `Assimilate` (cả nhà một bước Ctrl+Z; `WriteScope.Group`, `RevitTransactions.RunGroup`, Transaction của bước mang tên bên trong
+  `ToolNames.InnerTransactionName` để khung chat đếm đúng một bước); bước lỗi / khách bấm Không / Dừng thì `RollBack` cả nhóm, lỗi nêu "Step N (lệnh)". Danh sách lệnh được phép do MÃ quy định
+  (`RunStepsCatalog`: lệnh tạo mới, bốn lệnh sửa, `delete_elements`; không đọc, không xuất, không view / sheet, không `mirror_elements`, không `run_steps` lồng). Tham chiếu kết quả bước trước chỉ là CHUỖI
+  ĐÚNG MỘT GIÁ TRỊ `"$tên.ids[0]"`, `"$tên.ids"`, `"$tên.result.khoá[số]…"` (`StepReferences`, không biểu thức, không mã); chỉ bước tạo mới tham chiếu được. Cách chạy (`RunStepsRunner`):
+  (1) lượt chạy thử các bước tạo mới trong nhóm tạm luôn hoàn tác (`WriteScope.GroupTemporary`, `ToolContext.RunGroupTemporary`) để đo số phần tử thật mỗi bước tạo; (2) phần tạo mới của cả nhóm
+  thành MỘT `CreationPlan` (`WriteIntent.ForCreationPlan`, thẻ danh sách một lần, trần cứng 300, miễn ngưỡng 50 sau khi khách đồng ý) qua `ToolContext.Write`; (3) chạy thật; mỗi bước vẫn là một
+  `ToolContext` riêng gọi `Write` của nó, qua `RunStepsGate`: bước sửa / xoá và mọi ý định phá đi nguyên cổng thật (xoá luôn hỏi), bước tạo mới chỉ trừ vào kế hoạch đã duyệt, làm nhiều hơn thì cả nhóm
+  hoàn tác. Xem trước (N10): không chạy thử, mỗi bước một dòng "Sẽ làm" (`WriteIntent.StepLines`). Tiến độ "Đang chạy bước k/n: nhãn" (`IToolProgressDetail`), Dừng huỷ cả nhóm. Việc sửa kèm theo (từ
+  test LV1-AT): thời gian khách đọc thẻ KHÔNG tính vào hạn chờ lệnh (`CallWaitClock`: `ApprovalBroker.Ask` dừng đồng hồ của lệnh, `MainThreadDispatcher.InvokeAsync(..., finishTimeout)` tính hạn
+  theo đồng hồ đó; tối đa `ToolLimits.ApprovalPauseBudget` = ba thẻ); `run_steps` có hạn riêng `ToolLimits.RunStepsTimeout` (8 phút, `ToolService.FinishFor`); `ToolLimits.ClaudeToolTimeout` nay là thuộc
+  tính suy ra từ các hằng số (Busy + max(Finish, RunSteps) + ApprovalPauseBudget + margin = 20 phút; trường `timeout` của máy chủ trong file cấu hình MCP, đúng tài liệu Claude Code đọc 11/12/2026);
+  đối chiếu "tạo thừa so với kế hoạch" đếm phần tử MỚI theo id (`IRevitBackend.ModelElementIds`, thay `CountModelElements`), lệnh vừa xoá vừa tạo không lấy phần xoá bù cho phần tạo thừa. Test:
+  `tests/AIchatREVIT.Tests/Tools/Lv1Rs/` (`RunStepsTests`, `RunStepsStaticTests`, `ApprovalPauseTests`), `NghiemThu/Lv1RsTests.cs`, `FakeRevit.Lv1Rs.cs` (nhóm Transaction giả). Test cũ sửa có lý do: ba chỗ
+  tĩnh quanh `RevitTransactions` (`NewGroup`, `StepTransactionName`), danh sách `WriteScope`, đếm dòng thẻ "Sẽ làm" (`WriteToolSamples.PreviewLineCount`), `SchemaTests` (object tự do `FreeObjectSchema`).
+  Số ký tự `tools/list` 55 lệnh: nạp hết 96 363 (trần 110 000); công tắc bật: tổng 89 097, nạp sẵn 17 568 (trần 24 000, 10 lệnh lõi gồm `run_steps`). Chưa thử trên Revit thật.
 - Đợt cải thiện UX, bước 1a, 1b, test và khép (10/12/2026, chi tiết `docs/ban-giao/ux-may-chu.md`, `ux-agent.md`, `ux-test.md`,
   `ux-bao-cao.md`): máy chủ thêm `lienHe` và `phienBanMoiNhat` vào `may` (`DeviceContact.cs`, mọi con số ở `DeviceLimits`); phần
   Agent: `ClaudeRunPreferences` (`--model`, `--effort`, tên model chỉ chữ cái ASCII, số, `-._[]`), `IAccountSetupService`

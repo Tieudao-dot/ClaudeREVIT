@@ -224,6 +224,12 @@ lệnh ghi view mới `set_view_3d` (tạo hoặc chỉnh view 3D: bốn góc tr
 vẫn hỏi người dùng trước, vẫn tối đa 5 ảnh mỗi lượt, mỗi góc một ảnh); `create_views` loại 3D nhận `angle`. Nay có 50 lệnh Revit (13 đọc, 37 ghi / xuất); danh sách lệnh 84 083 ký tự khi nạp hết.
 Chưa chạy trên Revit thật.
 
+**Đợt nâng cấp lệnh vẽ, luồng "Gộp bước" (nhánh `rvt/lv1-rs-run-steps`, bàn giao [`docs/ban-giao/lv1-rs.md`](docs/ban-giao/lv1-rs.md), checklist phần RS của [`docs/checklist-lv1.md`](docs/checklist-lv1.md)):**
+lệnh mới `run_steps` cho Claude gộp 2 đến 40 bước (vẽ tường, đặt cửa, sàn, cột, sửa thông số, xoá…) vào một lượt: cả nhà một lần Ctrl+Z, bước nào lỗi (hay khách bấm Không / Dừng) thì cả nhóm hoàn tác;
+bước sau dùng được kết quả bước trước; phần tạo mới của cả lượt hiện thành MỘT thẻ danh sách để khách đồng ý một lần, còn xoá và sửa phần tử có sẵn vẫn hỏi như cũ. Sửa kèm theo: thời gian khách đọc thẻ không
+còn tính vào hạn chờ lệnh (Claude không còn nhận "chưa rõ kết quả" chỉ vì khách đọc thẻ lâu); đối chiếu "tạo thừa so với kế hoạch" đếm phần tử mới theo id. Sau khi gộp các luồng L1, L3 và gộp bước: 53 lệnh
+Revit (13 đọc, 40 ghi / xuất) + 2 lệnh skill; danh sách lệnh nạp hết 96 363 ký tự (trần 110 000). Chưa chạy trên Revit thật, chưa thử Claude Code thật.
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.

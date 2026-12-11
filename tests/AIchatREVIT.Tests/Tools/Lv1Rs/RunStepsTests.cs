@@ -30,33 +30,33 @@ namespace AIchatREVIT.Tests.Tools.Lv1Rs
 
         // ----- dựng tham số -----
 
-        private static string Steps(params string[] steps) => "{\"steps\":[" + string.Join(",", steps) + "]}";
+        internal static string Steps(params string[] steps) => "{\"steps\":[" + string.Join(",", steps) + "]}";
 
-        private static string Walls(string name, string points, bool closed = true) =>
+        internal static string Walls(string name, string points, bool closed = true) =>
             "{\"tool\":\"create_walls\",\"as\":\"" + name + "\",\"label\":\"tường " + name + "\",\"args\":{\"level\":\"Level 1\",\"polyline\":{\"points\":" + points
             + ",\"closed\":" + (closed ? "true" : "false") + "}}}";
 
-        private const string Rect = "[[0,0],[6000,0],[6000,5000],[0,5000]]";
+        internal const string Rect = "[[0,0],[6000,0],[6000,5000],[0,5000]]";
 
-        private static string Door(string host) =>
+        internal static string Door(string host) =>
             "{\"tool\":\"place_door_window\",\"args\":{\"kind\":\"door\",\"type\":\"0915 x 2134mm\",\"openings\":[{\"wall_id\":\"" + host + "\",\"offset_mm\":1500}]}}";
 
-        private static string Window(string host) =>
+        internal static string Window(string host) =>
             "{\"tool\":\"place_door_window\",\"args\":{\"kind\":\"window\",\"type\":\"0915 x 1220mm\",\"openings\":[{\"wall_id\":\"" + host + "\",\"offset_mm\":1500}]}}";
 
-        private const string FloorStep =
+        internal const string FloorStep =
             "{\"tool\":\"create_floor\",\"args\":{\"level\":\"Level 1\",\"boundary\":[[0,0],[6000,0],[6000,5000],[0,5000]]}}";
 
-        private const string ColumnsStep =
+        internal const string ColumnsStep =
             "{\"tool\":\"place_columns\",\"args\":{\"level\":\"Level 1\",\"column_type\":\"300 x 450mm\",\"points\":[{\"x_mm\":0,\"y_mm\":0},{\"x_mm\":6000,\"y_mm\":0}]}}";
 
-        private static string Comment(string id) =>
+        internal static string Comment(string id) =>
             "{\"tool\":\"set_parameter\",\"args\":{\"changes\":[{\"element_id\":\"" + id + "\",\"parameter\":\"Comments\",\"value\":\"nhà thử\"}]}}";
 
         /// <summary>Nhà một tầng 6 bước: vỏ 4 tường, cửa đi, cửa sổ, sàn, cột, ghi chú lên tường đầu (bước sửa).</summary>
-        private static string House() => Steps(Walls("shell", Rect), Door("$shell.ids[0]"), Window("$shell.ids[1]"), FloorStep, ColumnsStep, Comment("$shell.ids[0]"));
+        internal static string House() => Steps(Walls("shell", Rect), Door("$shell.ids[0]"), Window("$shell.ids[1]"), FloorStep, ColumnsStep, Comment("$shell.ids[0]"));
 
-        private static string GroupName => ToolNames.TransactionName(RunStepsTools.RunSteps);
+        internal static string GroupName => ToolNames.TransactionName(RunStepsTools.RunSteps);
 
         // ----- một bước Ctrl+Z, tham chiếu id -----
 
@@ -253,7 +253,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1Rs
 
         // ----- kế hoạch tạo mới: một thẻ cho cả nhóm -----
 
-        private static string BigPlan(int steps, int wallsPerStep)
+        internal static string BigPlan(int steps, int wallsPerStep)
         {
             var list = new List<string>();
             for (int i = 0; i < steps; i++)

@@ -53,10 +53,11 @@ namespace AIchatREVIT.Tests.NghiemThu
         /// <param name="chatCards">Đợt LV1: cổng an toàn và hỏi xem ảnh view hỏi bằng THẺ trong khung chat (<see cref="ApprovalBroker"/> + <see cref="ApprovalCardViewModel"/>
         /// thật, như SafetyServices / ChatPaneHost) thay cho <see cref="Confirmation"/> giả; test đóng vai khách bấm thẻ (<see cref="Card"/>).</param>
         /// <param name="approvalTimeout">Đợt LV1: hạn chờ khách bấm thẻ (mặc định 30 giây, ngắn cho test).</param>
+        /// <param name="progress">Đợt LV1 (gộp bước): nơi gom tiến độ và nhận yêu cầu Dừng của lệnh nhiều bước (<c>run_steps</c>); null = không báo tiến độ.</param>
         /// <param name="rulesText">Bước NT: quy tắc gửi Claude khác <see cref="RevitRules.Text"/> (như bản add-in đổi quy tắc); null = quy tắc thật.</param>
         public NghiemThuRig(TimeSpan? busyTimeout = null, bool acceptFirstRun = true, Func<ClaudeProgram?>? locateClaude = null, ISkillPdfRenderer? pdf = null,
             IImageConsent? imageConsent = null, IReadOnlyList<ToolSpec>? extraTools = null, string? rulesText = null, bool chatCards = false,
-            TimeSpan? approvalTimeout = null)
+            TimeSpan? approvalTimeout = null, ToolProgressHub? progress = null)
         {
             DataDirectory = Path.Combine(_temp.Path, "LocalAppData", "AIchatREVIT");
             Directory.CreateDirectory(DataDirectory);
@@ -95,7 +96,7 @@ namespace AIchatREVIT.Tests.NghiemThu
             ToolGate = new PreviewGate(Gate); // đợt N10, như SafetyServices.ToolGate: cổng Xem trước bọc ngoài cổng an toàn
             PreviewSession = new DelegateChatPreviewSession(ToolGate.StartChatTurn, ToolGate.TakePlanLines); // như SafetyServices.Preview
             Images = new ViewImagePolicy(imageConsent, DataDirectory); // đợt N6, như RevitImageConsent.Session
-            Service = new ToolService(Dispatcher, ToolGate, extraTools == null ? null : ToolCatalog.CreateAll().Concat(extraTools).ToList(), log: Log, images: Images);
+            Service = new ToolService(Dispatcher, ToolGate, extraTools == null ? null : ToolCatalog.CreateAll().Concat(extraTools).ToList(), log: Log, images: Images, progress: progress);
 
             // Skill vẽ (như SkillHost.WithSkills): 16 lệnh + list_skills / read_skill, lệnh skill cũng vào nhật ký.
             // Skill mẫu (nhãn Default) là đúng các skill đi theo bộ cài, chép từ src/AIchatREVIT.Addin/DefaultSkills.

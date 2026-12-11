@@ -1,7 +1,7 @@
 # Checklist thử tay đợt nâng cấp lệnh vẽ, đợt 1 (LV1)
 
 Dành cho chủ dự án, làm trên máy Windows có cài Revit và Claude Code đã đăng nhập. Không cần biết lập trình. Các phần khác của đợt
-1 (lệnh mới, 3D) sẽ thêm vào file này khi luồng tương ứng xong.
+1 (lệnh mới, 3D, gộp bước) sẽ thêm vào file này khi luồng tương ứng xong.
 
 ## Bước 0. Nạp lệnh theo nhu cầu (công tắc thử nghiệm)
 
@@ -243,3 +243,71 @@ tầng) và L1.9 (khoét sàn) thử thêm ở **Revit 2024** nếu có, vì Rev
 ### L3.6 Báo kết quả
 
 - [ ] Đạt: báo luồng chính "L3 chạy tốt" kèm đời Revit. Không đạt: gửi câu đã gõ, câu Claude trả lời, đời Revit, và (nếu có) ảnh chụp màn hình lỗi.
+
+## Luồng "Gộp bước" (LV1-RS): run_steps, cả nhà một bước Ctrl+Z
+
+**Việc này là gì.** Một lệnh mới `run_steps` cho Claude gộp 2 đến 40 bước (vẽ tường, đặt cửa, sàn, cột, sửa thông số, xoá…) vào MỘT lượt: cả
+ngôi nhà chỉ cần **một lần Ctrl+Z** để hoàn tác, và bước nào lỗi thì **cả nhóm hoàn tác**, không để lại nhà dựng dở. Bước sau dùng được kết quả
+bước trước (ví dụ đặt cửa lên bức tường vừa vẽ). Cậu chỉ phải bấm **Đồng ý một lần** cho cả danh sách phần tử mới; xoá và sửa phần tử có sẵn
+vẫn hỏi như cũ. **Chưa chạy trên Revit thật** (cloud không có Revit): mọi mục dưới đây là lần thử đầu tiên. Thử trên **dự án mới tạo từ
+template kiến trúc mặc định** (có Level 1, Level 2, loại cửa "M_Single-Flush"). Nên thử ít nhất một đời .NET Framework (Revit 2024) và một đời
+.NET 8 / 10 (2025 trở lên), vì cách Revit gộp nhóm Transaction có thể khác giữa các đời.
+
+### RS.1 Dựng nhà một tầng bằng một lệnh
+
+- [ ] Gõ `Dựng nhà một tầng 6 x 5 m ở Level 1: 4 tường, một cửa đi, một cửa sổ, sàn và hai cột, tất cả trong một lần` → Claude gọi `run_steps`
+  (dòng trạng thái "Claude đang dùng lệnh Chạy nhiều bước một lượt"). Trong lúc chạy, dưới khung chat hiện **"Đang chạy bước 3/6: …"** kèm tên bước.
+  Phải thấy: nhà dựng đủ (tường, cửa đi, cửa sổ, sàn, cột), cửa nằm đúng trên tường.
+- [ ] Bấm **Ctrl+Z một lần** → **cả nhà biến mất** (không còn tường, cửa, sàn hay cột nào), không phải từng món một. Mở danh sách Undo trên thanh công cụ
+  truy cập nhanh của Revit trước khi bấm: chỉ thấy **một** mục "AIchatREVIT: run_steps" (không thấy bảy tám mục "AIchatREVIT: create_walls"…).
+- [ ] Dòng nhắc Ctrl+Z của khung chat (nếu hiện số bước hoàn tác) nói **1 bước**, không phải 6 hay 7. Nếu hiện số lớn hơn: báo luồng chính (tên Transaction bên trong nhóm bị đếm thừa).
+- [ ] Nhật ký lệnh (`%LocalAppData%\AIchatREVIT\logs\commands.log`) có đúng **một** dòng `run_steps` thành công, không có dòng riêng cho từng bước.
+
+### RS.2 Lỗi giữa chừng: cả nhóm hoàn tác
+
+- [ ] Gõ `Dựng nhà như trên nhưng dùng loại cửa tên "Cua khong ton tai"` → Claude báo lỗi nêu **bước số mấy** (bước đặt cửa); trong mô hình **không còn gì** của nhà dựng
+  dở (không có tường nào). Bấm Ctrl+Z một lần: chỉ hoàn tác việc cậu làm trước đó, không phải việc của lệnh vừa lỗi.
+- [ ] Claude sửa lại (đổi loại cửa) và gọi lại → dựng được, vẫn một Ctrl+Z.
+
+### RS.3 Một thẻ kế hoạch cho phần tạo mới
+
+- [ ] Gõ `Dựng nhà 3 tầng, mỗi tầng 12 tường, trong một lệnh` (hơn 50 phần tử mới) → hiện **một** thẻ "Claude muốn dựng … phần tử mới" có **danh sách** ("36 tường, …"),
+  không hiện thẻ nào khác giữa chừng. Bấm **Đồng ý** → nhà dựng xong không hỏi lại; một Ctrl+Z hoàn tác cả nhà.
+- [ ] Làm lại, bấm **Không** → không dựng gì, Claude báo cậu từ chối (không tách nhỏ để lách câu hỏi).
+- [ ] Số trên thẻ khớp số phần tử thật trong mô hình (đếm bằng bảng thống kê / lọc theo nhóm). Nếu thẻ ghi **nhiều hơn** số cậu tưởng (Revit sinh thêm phần
+  tử phụ cho sàn, mái, cầu thang) thì ghi lại để báo: đó là số tớ đo ở lượt chạy thử.
+
+### RS.4 Xoá vẫn hỏi, từng bước
+
+- [ ] Chọn một bức tường cũ ngoài nhà (nhớ id hoặc chỉ cho Claude), gõ `Dựng thêm một phòng 4 x 4 m rồi xoá bức tường cũ tớ vừa chỉ, tất cả trong một lệnh`. Hiện thẻ **xoá**
+  (như khi xoá riêng). Bấm **Không** → **phòng vừa dựng cũng không còn** (cả nhóm hoàn tác), tường cũ còn nguyên.
+- [ ] Làm lại, bấm **Đồng ý** → phòng dựng, tường cũ mất; **một** Ctrl+Z đưa mọi thứ về như lúc đầu (tường cũ trở lại, phòng mới biến mất).
+
+### RS.5 Dừng giữa chừng
+
+- [ ] Gõ yêu cầu dựng nhà lớn nhiều bước (hoặc `Dựng nhà như trên, lặp 20 lần cách nhau 10 m trong một lệnh`), khi thấy "Đang chạy bước k/n" bấm **Dừng** → mô hình về
+  **như trước lệnh** (không còn bước nào), khung chat báo đã dừng. Không có bước Ctrl+Z nào của lệnh bị hoãn lại.
+
+### RS.6 Xem trước
+
+- [ ] Bật **Xem trước**, gõ yêu cầu dựng nhà như RS.1 → thẻ "Sẽ làm" hiện **mỗi bước một dòng** ("1. Bước 1/6: …"), bước sửa có ghi "(sửa phần tử có sẵn)". Mô hình **không đổi**.
+  Bấm **Làm thật** → nhà dựng, một Ctrl+Z.
+
+### RS.7 Các điểm kỹ thuật chỉ Revit thật mới trả lời được (xin cậu để ý)
+
+- [ ] **Nhóm Transaction gộp thật:** sau RS.1, Ctrl+Z một lần hết cả nhà (Revit gộp các Transaction của các bước thành một bước hoàn tác tên của nhóm).
+- [ ] **Cầu thang trong nhóm:** gõ `Dựng nhà một tầng có cầu thang lên Level 2 trong một lệnh` (bước `create_stairs`). Chạy được → ghi nhận. Revit báo lỗi kiểu "đang có chỉnh sửa khác" hay cầu thang
+  không dựng được trong nhóm → báo luồng chính (cầu thang trong `run_steps` dùng chế độ sửa cầu thang mở bên trong nhóm; tớ chưa kiểm được Revit có cho không; nếu không thì
+  cầu thang phải gọi riêng, ngoài `run_steps`).
+- [ ] **Lượt chạy thử:** `run_steps` chạy hai lần (lần đầu để đếm phần tử, hoàn tác hẳn; lần hai là lần thật). Ghi lại thời gian cả nhà 6 bước và nhà ~20 bước. Hạn mỗi lệnh là **8 phút**
+  (không tính lúc cậu đọc thẻ). Nếu nhà nhiều bước chạm hạn: báo để tớ bỏ lượt chạy thử hoặc nâng hạn.
+- [ ] **Lượt chạy thử không để lại dấu vết:** sau mỗi `run_steps`, danh sách Undo của Revit không có mục nào ngoài mục "AIchatREVIT: run_steps"; mô hình không có phần tử thừa.
+- [ ] **Đọc thẻ lâu:** gõ yêu cầu hiện thẻ kế hoạch (RS.3), **chờ khoảng 3 phút** rồi mới bấm Đồng ý → Claude vẫn nhận kết quả bình thường (không báo "chưa rõ kết quả"). Thời gian đọc thẻ không tính vào hạn
+  chạy của lệnh (tối đa ba thẻ). Mở `%LocalAppData%\AIchatREVIT\mcp\mcp-*.json`: trường `timeout` của máy chủ `aichatrevit` là **1200000** (20 phút).
+- [ ] **Lệnh vừa xoá vừa tạo:** kiểm tra không có lệnh nào bị hoàn tác oan với câu "approved plan listed only N" khi dựng nhà bình thường (kể cả có sàn, mái). Có thì báo, kèm số N và M trong câu (nới ở `SafetyLimits.PlanOvershootAllowed`).
+
+### RS.8 Báo kết quả
+
+- [ ] Đạt: báo luồng chính "run_steps chạy tốt" kèm đời Revit, thời gian dựng nhà 6 bước, và có cầu thang chạy được trong nhóm hay không.
+- [ ] Không đạt: gửi câu đã gõ, câu Claude trả lời / lỗi, đời Revit, và (nếu có) ảnh chụp màn hình.
+
