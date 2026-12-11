@@ -545,3 +545,8 @@ Dự án mới từ template mặc định. Gõ từng câu, đợi Claude xong 
 ### G.11 Bổ sung của bước test gộp LV1 (cậu tự thử, ghi rõ "Bước test gộp LV1")
 - [ ] **Câu lỗi thứ tự tầng:** dự án có hai loại tầng khác gốc đo (như G.8); bảo Claude dựng cầu thang từ tầng cao xuống tầng thấp hơn **về hình học**. Câu báo lỗi ghi hai con số theo **cao độ thật** (cùng số với `base_z_mm` / `project_elevation_mm`), không phải hai số "Elevation" mâu thuẫn nhau.
 - [ ] **Bấm Dừng ngay sau khi gửi tin** (trong một tích tắc, lúc có việc hoàn tác chờ báo): tin kế tiếp vẫn nhắc Claude là đã hoàn tác. (Khó làm được bằng tay: nếu không thấy được thì bỏ qua, phần này kiểm bằng đọc mã.)
+
+### G.12 Màn hình lần chạy đầu bản 3 (bước test LV1-SAU; cần máy đã cài bản cũ và đã bấm đồng ý ở bản cũ)
+*Chưa chạy trên Revit thật.*
+- [ ] Máy từng đồng ý màn hình lần đầu ở bản cũ (file `%LocalAppData%\AIchatREVIT\settings\first-run.json` ghi `version` 2). Cài bản mới, mở khung chat. **Phải thấy:** màn hình "Chào mừng bạn đến với AIchatREVIT" hiện lại, câu cuối nói **"khung chat hiện thẻ hỏi lại"** (không còn chữ "Revit hiện hộp hỏi lại"). Chưa bấm đồng ý thì chưa gửi được tin.
+- [ ] Bấm đồng ý, đóng Revit, mở lại: **không** hiện lại màn hình. Mở file `first-run.json`: bước `du-lieu-va-an-toan` ghi `version` 3. Lịch sử trò chuyện, skill, nhật ký vẫn còn.
