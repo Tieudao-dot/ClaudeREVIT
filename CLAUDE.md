@@ -316,6 +316,13 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   đề xuất). Việc phải hỏi trước (merge hay đẩy `main`, phát hành, công khai repo, chứng thư, gửi gì ra ngoài) giữ
   nguyên. Kế hoạch cải thiện chung `docs/cai-thien/ke-hoach.md` (lời dặn Claude, khung chat, chặng cài đặt) chưa được
   dặn triển khai.
+- **11/12/2026, ba thread phụ là sub-thread của luồng chính:** chủ dự án dặn "chuyển các thread QnA, Lưu trữ bộ cài,
+  Quản lý thiết bị vào làm sub-thread của main-thread AIchatREVIT". Từ đây ba phiên `session_01D56HmEgcQt8BhJ6diUR2gv`
+  (QnA), `session_01D56HmEyb8JRc1bDRZUsws2` (Lưu trữ bộ cài), `session_01D56HmJFmYg9z9QMjSMstzU` (Quản lý thiết bị) có
+  thread cha là luồng chính `session_01D56HmEwrwTe7Jd9SEzLsum`: nhận việc từ luồng chính, báo kết quả và chuyển điểm
+  cần chốt về luồng chính; chủ dự án nhắn thẳng trong thread đó thì thread vẫn trả lời. Luồng chính đã nhắn cả ba. Vị
+  trí hiển thị ở thanh bên của app: luồng chính không có công cụ đổi thread cha của phiên đã tạo (hai phiên Lưu trữ bộ
+  cài và Quản lý thiết bị do app desktop tạo), nên chỉ đổi được về cách làm việc.
 - **11/12/2026, chủ dự án trả lời các câu hỏi của kế hoạch lệnh vẽ** (hỏi bằng nút bấm, 8 câu; thay cho "dùng Đề
   xuất" ở điểm trên với các câu này):
   - Điện nước, điều hoà: để bản sau.
