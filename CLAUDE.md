@@ -1036,6 +1036,14 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   mẫu `WriteToolSamples`: lệnh ghi mới có vòng lặp theo phần tử thì dùng `Steps` rồi thêm tên vào danh sách đó). Test:
   `tests/AIchatREVIT.Tests/Chat/UxTienDoTests.cs`, `Tools/ToolProgressTests.cs`; ảnh `16-kiem-tra-he-thong`, `17-tien-do-lenh-dai`;
   checklist phần G, H, I trong `docs/checklist-cai-dat.md`.
+- Đợt nâng cấp lệnh vẽ, bước 0 (LV1-0, 11/12/2026, chi tiết `docs/ban-giao/lv1-0.md`, checklist `docs/checklist-lv1.md`): công tắc thử nghiệm "nạp lệnh
+  theo nhu cầu" trong Cài đặt (mặc định TẮT, `ChatPreferences.OnDemandTools` → `ClaudeRunPreferences.OnDemandTools`). Tắt: `--tools ""` và `alwaysLoad` cấp server như cũ.
+  Bật: `McpHost` ghi thêm file cấu hình `…-ondemand.json` (URL `…/mcp?load=ondemand`, không `alwaysLoad`), `tools/list` của URL đó đánh
+  `_meta["anthropic/alwaysLoad"]` cho `OnDemandTools.CoreToolNames` và dùng schema gọn, lời dặn server là `OnDemandTools.Instructions` (phải có tên mọi lệnh, dưới 4 096 ký tự:
+  `Lv10NenTests` báo lỗi nếu thiếu), dòng lệnh `--tools ToolSearch`. Điểm mặt bằng khai bằng `Schema.Point` nhận cả `[x, y]` và `{x_mm, y_mm}` (`SchemaNode.Normalize` đổi trước khi kiểm;
+  `PointForms` đọc dùng chung). Bộ tham số Z dùng chung ở `ZParameters` (chưa áp vào lệnh). Ba trần chữ `tools/list` ở `ToolListBudget` (test): nạp hết 110 000, nạp sẵn 24 000,
+  kho 180 000, mô tả 4 096 (thay trần 80 000; `MaxToolListChars` giữ làm bí danh trần nạp hết). Số ký tự đo 50 lệnh: nạp hết 77 825; bật: tổng 71 787, nạp sẵn 12 166.
+  Chưa thử với Claude Code thật.
 - Đợt cải thiện UX, bước 1a, 1b, test và khép (10/12/2026, chi tiết `docs/ban-giao/ux-may-chu.md`, `ux-agent.md`, `ux-test.md`,
   `ux-bao-cao.md`): máy chủ thêm `lienHe` và `phienBanMoiNhat` vào `may` (`DeviceContact.cs`, mọi con số ở `DeviceLimits`); phần
   Agent: `ClaudeRunPreferences` (`--model`, `--effort`, tên model chỉ chữ cái ASCII, số, `-._[]`), `IAccountSetupService`

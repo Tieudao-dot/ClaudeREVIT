@@ -203,6 +203,11 @@ trên bản đã gộp mọi đợt (build bốn đời 0 cảnh báo, 3172 test
 `tests/AIchatREVIT.Tests/Gop/TtbTests.cs` (quét bí mật và kiểu mạng toàn repo, số lệnh trong tài liệu, checklist trong `build.ps1`, bộ che chữ gói
 báo lỗi, khoá thiết bị khi không đọc được trạng thái). Không còn lỗi nặng. Chưa thử trên Revit thật, chưa thử Claude Code thật.
 
+**Đợt nâng cấp lệnh vẽ, bước 0 (nhánh `rvt/lv1-0-nen`, bàn giao [`docs/ban-giao/lv1-0.md`](docs/ban-giao/lv1-0.md), checklist [`docs/checklist-lv1.md`](docs/checklist-lv1.md)):**
+công tắc thử nghiệm "nạp lệnh theo nhu cầu" trong Cài đặt (mặc định tắt; bật thì Claude chỉ đọc sẵn khoảng 12 000 ký tự mô tả của các lệnh lõi, lệnh khác tự tìm), điểm
+mặt bằng nhận thêm dạng `[x, y]`, hàm đọc điểm và bộ tham số chiều cao Z dùng chung, ba trần chữ cho danh sách lệnh (nạp hết 110 000, nạp sẵn 24 000, kho 180 000). Danh sách
+lệnh 50 lệnh: 77 825 ký tự khi nạp hết. Chưa thử trên Revit thật, chưa thử Claude Code thật.
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
