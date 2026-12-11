@@ -126,7 +126,7 @@ namespace AIchatREVIT.Chat.ViewModels
             }
         }
 
-        public bool CanSend => !_disposed && !IsRunning && !IsInputLocked && !string.IsNullOrWhiteSpace(InputText);
+        public bool CanSend => !_disposed && !IsRunning && !IsInputLocked && !IsApprovalPending && !string.IsNullOrWhiteSpace(InputText);
 
         /// <summary>Vùng thẻ quản lý thiết bị (kích hoạt, thời hạn, thông báo); null khi không gắn.</summary>
         public DeviceCardsViewModel? Device => _device;
@@ -435,6 +435,11 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public void Send()
         {
+            if (!_disposed && !string.IsNullOrWhiteSpace(InputText) && BlockedByApproval())
+            {
+                return; // đợt LV1: còn thẻ xác nhận đang mở, tin chưa gửi (ô nhập giữ nguyên)
+            }
+
             if (!CanSend)
             {
                 return;
@@ -487,7 +492,7 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Nút "Lưu cách vẽ vừa rồi": gửi lời nhờ Claude viết nháp skill. False nếu đang bận.</summary>
         public bool SendSkillDraftRequest(string shownText, string prompt, Action<string> onAnswer)
         {
-            if (_disposed || IsRunning || IsInputLocked)
+            if (_disposed || IsRunning || IsInputLocked || BlockedByApproval())
             {
                 return false;
             }
@@ -519,6 +524,11 @@ namespace AIchatREVIT.Chat.ViewModels
 
         private void StartTurn(string text, string sent, Action<string>? onAnswer)
         {
+            if (BlockedByApproval())
+            {
+                return; // đợt LV1: không có lượt nào bắt đầu khi thẻ xác nhận còn mở, dù đường nào dẫn tới đây
+            }
+
             _skillsUsedThisTurn.Clear();
             _greeting?.ChatStarted(CurrentDocumentKey); // thôi chào ở file này
             Messages.Add(new ChatMessageViewModel(ChatRole.User, text));
@@ -563,6 +573,7 @@ namespace AIchatREVIT.Chat.ViewModels
             CancelBackend();
             EndTurn(turn);
             ToolProgressText = null;
+            DeclineApprovals(); // đợt LV1: bấm Dừng thì thẻ đang hỏi là "Không"
 
             if (turn.Answer.Text.Length == 0)
             {
@@ -590,6 +601,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 EndTurn(_turn);
             }
 
+            DeclineApprovals(); // đợt LV1
             Messages.Clear();
             ClosePreviewCard(); // đợt N10
             _backend.ResetConversation();
@@ -606,6 +618,7 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             _disposed = true;
+            _approval?.Dispose(); // đợt LV1: khung chat đóng thì mọi thẻ coi như "Không"
             try
             {
                 _accountCancellation.Cancel();

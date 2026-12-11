@@ -1,0 +1,317 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace AIchatREVIT.Tools.Core
+{
+    /// <summary>Điều một thẻ xác nhận trong khung chat cần nói và các nút của nó (đợt LV1).</summary>
+    public sealed class ApprovalRequest
+    {
+        public ApprovalRequest(string title, string instruction, string content, IReadOnlyList<string> lines, IReadOnlyList<string> choices, int declineIndex,
+            string? checkBoxText = null)
+        {
+            if (choices == null || choices.Count == 0)
+            {
+                throw new ArgumentException("A card needs at least one button.", nameof(choices));
+            }
+
+            if (declineIndex < 0 || declineIndex >= choices.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(declineIndex));
+            }
+
+            Title = title ?? string.Empty;
+            Instruction = instruction ?? string.Empty;
+            Content = content ?? string.Empty;
+            Lines = lines ?? new string[0];
+            Choices = choices;
+            DeclineIndex = declineIndex;
+            CheckBoxText = checkBoxText;
+        }
+
+        public string Title { get; }
+
+        public string Instruction { get; }
+
+        public string Content { get; }
+
+        /// <summary>Danh sách kế hoạch (mỗi dòng một mục), hoặc rỗng.</summary>
+        public IReadOnlyList<string> Lines { get; }
+
+        /// <summary>Chữ các nút, theo thứ tự hiện.</summary>
+        public IReadOnlyList<string> Choices { get; }
+
+        /// <summary>Nút "Không" (mặc định): thẻ bị đóng, hết giờ hay bị huỷ cũng tính là nút này.</summary>
+        public int DeclineIndex { get; }
+
+        /// <summary>Chữ của ô tích kèm theo (vd "Tắt hẳn"), hoặc null.</summary>
+        public string? CheckBoxText { get; }
+    }
+
+    /// <summary>Câu trả lời của khách trên thẻ. <see cref="Choice"/> = -1 khi không có lựa chọn (hết giờ, huỷ, khung chat đóng).</summary>
+    public sealed class ApprovalResponse
+    {
+        public ApprovalResponse(int choice, bool isChecked)
+        {
+            Choice = choice;
+            Checked = isChecked;
+        }
+
+        /// <summary>Không ai bấm gì: luôn coi như "Không".</summary>
+        public static ApprovalResponse None { get; } = new ApprovalResponse(-1, false);
+
+        public int Choice { get; }
+
+        public bool Checked { get; }
+    }
+
+    /// <summary>
+    /// Nơi hiện thẻ xác nhận: khung chat (<c>ApprovalCardViewModel</c>). Gọi được từ luồng bất kỳ. Chỉ khách bấm nút trên thẻ mới
+    /// hoàn tất được câu trả lời: không có lệnh MCP, skill hay tham số nào chạm tới nơi này.
+    /// </summary>
+    public interface IApprovalSurface
+    {
+        /// <summary>
+        /// Hiện thẻ. Trả công việc hoàn tất khi khách bấm một nút; huỷ <paramref name="cancel"/> (hết giờ) thì thẻ biến mất và công việc
+        /// hoàn tất với <see cref="ApprovalResponse.None"/>. Trả null nếu không hiện được (khung chat đã đóng).
+        /// </summary>
+        Task<ApprovalResponse>? Present(ApprovalRequest request, CancellationToken cancel);
+    }
+
+    /// <summary>
+    /// Cách chờ câu trả lời trên luồng đang chạy lệnh. Luồng chính của Revit cũng là luồng giao diện của khung chat nên không được chặn
+    /// cứng: add-in cài bản bơm tin nhắn (<c>DispatcherFrame</c>); mặc định (test, luồng nền) chặn luồng tới khi xong hoặc hết giờ.
+    /// </summary>
+    public interface IApprovalWaiter
+    {
+        /// <summary>Chờ <paramref name="task"/> xong, tối đa <paramref name="timeout"/>. True nếu đã xong.</summary>
+        bool Wait(Task task, TimeSpan timeout);
+    }
+
+    /// <summary>Chờ bằng cách chặn luồng gọi (dùng khi luồng gọi không phải luồng giao diện).</summary>
+    public sealed class BlockingApprovalWaiter : IApprovalWaiter
+    {
+        public bool Wait(Task task, TimeSpan timeout)
+        {
+            try
+            {
+                return task.Wait(timeout);
+            }
+            catch (AggregateException)
+            {
+                return task.IsCompleted;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Đợt LV1 (chủ dự án dặn 11/12/2026: mọi thông báo của add-in nằm trong khung chat): người trung gian giữa cổng an toàn và khung
+    /// chat. Thay <c>RevitConfirmation</c> và <c>RevitImageConsent</c> (hộp TaskDialog) bằng THẺ trong khung chat; luật của cổng không đổi.
+    /// <list type="bullet">
+    /// <item>Lệnh chờ câu trả lời (vẫn trong hạn <see cref="ToolLimits.FinishTimeout"/>); quá <see cref="SafetyLimits.ApprovalAnswerTimeout"/>
+    /// thì thẻ biến mất và là "Không".</item>
+    /// <item>Không có nơi hiện thẻ (chưa gắn, khung chat đóng mà không mở lại được, lỗi) thì là "Không": KHÔNG BAO GIỜ tự đồng ý.</item>
+    /// <item>Mỗi lúc chỉ một thẻ: hai lệnh đồng thời xếp hàng, thẻ sau chờ thẻ trước.</item>
+    /// <item>Không có tham số, cờ hay lệnh nào trả lời thay khách: câu trả lời chỉ đến từ nút trên thẻ (<see cref="IApprovalSurface"/>).</item>
+    /// </list>
+    /// </summary>
+    public sealed class ApprovalBroker : IUserConfirmation, IImageConsent
+    {
+        private readonly SemaphoreSlim _oneAtATime = new SemaphoreSlim(1, 1);
+        private readonly object _sync = new object();
+        private readonly TimeSpan _timeout;
+        private IApprovalSurface? _surface;
+        private Func<bool>? _ensureVisible;
+        private IApprovalWaiter _waiter;
+
+        public ApprovalBroker(TimeSpan? timeout = null, IApprovalWaiter? waiter = null)
+        {
+            _timeout = timeout ?? SafetyLimits.ApprovalAnswerTimeout;
+            if (_timeout <= TimeSpan.Zero)
+            {
+                throw new ArgumentOutOfRangeException(nameof(timeout));
+            }
+
+            _waiter = waiter ?? new BlockingApprovalWaiter();
+        }
+
+        /// <summary>Gắn nơi hiện thẻ (khung chat) và cách mở khung chat nếu đang đóng (trả true khi khung đã hiện). Gọi null để gỡ.</summary>
+        public void Attach(IApprovalSurface? surface, Func<bool>? ensureVisible)
+        {
+            lock (_sync)
+            {
+                _surface = surface;
+                _ensureVisible = ensureVisible;
+            }
+        }
+
+        /// <summary>Đổi cách chờ (add-in: bản bơm tin nhắn của luồng giao diện).</summary>
+        public void UseWaiter(IApprovalWaiter waiter)
+        {
+            lock (_sync)
+            {
+                _waiter = waiter ?? throw new ArgumentNullException(nameof(waiter));
+            }
+        }
+
+        /// <summary>Thẻ xác nhận cho lệnh ghi / xuất. True chỉ khi khách bấm "Đồng ý".</summary>
+        public bool Confirm(WriteIntent intent)
+        {
+            if (intent == null)
+            {
+                throw new ArgumentNullException(nameof(intent));
+            }
+
+            ConfirmationText text = SafetyTexts.Confirmation(intent);
+            var request = new ApprovalRequest(text.Title, text.Instruction, text.Content, text.Lines,
+                new[] { SafetyTexts.ConfirmYes, SafetyTexts.ConfirmNo }, declineIndex: 1);
+            ApprovalResponse answer = Ask(request);
+            return answer.Choice == 0;
+        }
+
+        /// <summary>Thẻ hỏi cho Claude xem ảnh view: ba nút và ô "Tắt hẳn" như hộp cũ. Mọi lỗi là "Không".</summary>
+        public ImageConsentAnswer Ask(ImageConsentRequest request)
+        {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            var card = new ApprovalRequest(
+                ImageConsentTexts.Title,
+                ImageConsentTexts.Instruction(request.ViewName),
+                ImageConsentTexts.Content(request.PixelSize),
+                new string[0],
+                new[] { ImageConsentTexts.AllowThisTime, ImageConsentTexts.AllowUntilRevitCloses, ImageConsentTexts.Decline },
+                declineIndex: 2,
+                checkBoxText: ImageConsentTexts.TurnOffCheckBox);
+            ApprovalResponse answer = Ask(card);
+            if (answer.Choice < 0)
+            {
+                return ImageConsentAnswer.No; // hết giờ, huỷ, khung chat đóng: không gửi ảnh
+            }
+
+            if (answer.Checked)
+            {
+                return ImageConsentAnswer.TurnOff; // như hộp cũ: tích ô thì là tắt hẳn, bấm nút nào cũng vậy
+            }
+
+            switch (answer.Choice)
+            {
+                case 0:
+                    return ImageConsentAnswer.ThisTime;
+                case 1:
+                    return ImageConsentAnswer.UntilRevitCloses;
+                default:
+                    return ImageConsentAnswer.No;
+            }
+        }
+
+        /// <summary>Hiện thẻ và chờ. Mọi chuyện bất thường trả <see cref="ApprovalResponse.None"/> (= Không).</summary>
+        public ApprovalResponse Ask(ApprovalRequest request)
+        {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            IApprovalSurface? surface;
+            Func<bool>? ensureVisible;
+            IApprovalWaiter waiter;
+            lock (_sync)
+            {
+                surface = _surface;
+                ensureVisible = _ensureVisible;
+                waiter = _waiter;
+            }
+
+            if (surface == null)
+            {
+                return ApprovalResponse.None;
+            }
+
+            bool entered = false;
+            try
+            {
+                entered = _oneAtATime.Wait(_timeout);
+                if (!entered)
+                {
+                    return ApprovalResponse.None;
+                }
+
+                try
+                {
+                    if (ensureVisible != null && !ensureVisible())
+                    {
+                        return ApprovalResponse.None; // khung chat đóng và không mở lại được: từ chối an toàn
+                    }
+                }
+                catch (Exception)
+                {
+                    return ApprovalResponse.None;
+                }
+
+                using (var cancel = new CancellationTokenSource())
+                {
+                    Task<ApprovalResponse>? answer;
+                    try
+                    {
+                        answer = surface.Present(request, cancel.Token);
+                    }
+                    catch (Exception)
+                    {
+                        return ApprovalResponse.None;
+                    }
+
+                    if (answer == null)
+                    {
+                        return ApprovalResponse.None;
+                    }
+
+                    bool done;
+                    try
+                    {
+                        done = waiter.Wait(answer, _timeout);
+                    }
+                    catch (Exception)
+                    {
+                        done = false;
+                    }
+
+                    if (!done)
+                    {
+                        try
+                        {
+                            cancel.Cancel(); // gỡ thẻ khỏi khung chat
+                        }
+                        catch (AggregateException)
+                        {
+                            // Lỗi trong hàm đăng ký huỷ của khung chat: câu trả lời vẫn là Không.
+                        }
+
+                        return ApprovalResponse.None;
+                    }
+
+                    try
+                    {
+                        ApprovalResponse result = answer.Result;
+                        // Số nút ngoài tầm (khung chat lỗi) cũng là Không.
+                        return result == null || result.Choice >= request.Choices.Count ? ApprovalResponse.None : result;
+                    }
+                    catch (Exception)
+                    {
+                        return ApprovalResponse.None;
+                    }
+                }
+            }
+            finally
+            {
+                if (entered)
+                {
+                    _oneAtATime.Release();
+                }
+            }
+        }
+    }
+}

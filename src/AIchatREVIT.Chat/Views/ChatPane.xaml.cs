@@ -96,6 +96,10 @@ namespace AIchatREVIT.Chat.Views
                 _followOutput = true;
                 ViewModel.SendCommand.Execute(null);
             }
+            else if (ViewModel.IsApprovalPending)
+            {
+                ViewModel.Send(); // đợt LV1: còn thẻ xác nhận đang mở, tin không được gửi; khung chat nhắc hoàn thành thẻ trước
+            }
         }
 
         private void OnMessagesScrollChanged(object sender, ScrollChangedEventArgs e)

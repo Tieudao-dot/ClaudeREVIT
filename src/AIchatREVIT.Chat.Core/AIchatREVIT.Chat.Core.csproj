@@ -16,6 +16,8 @@
     <ProjectReference Include="..\AIchatREVIT.Skills\AIchatREVIT.Skills.csproj" />
     <!-- Quản lý thiết bị mức 1: thẻ kích hoạt / thời hạn / thông báo ở đầu khung chat; Device cũng là netstandard2.0, không WPF / Revit. -->
     <ProjectReference Include="..\AIchatREVIT.Device\AIchatREVIT.Device.csproj" />
+    <!-- Đợt LV1 (cổng an toàn trong khung chat): thẻ xác nhận nhận yêu cầu từ ApprovalBroker (IApprovalSurface) của Tools.Core; netstandard2.0, không WPF / Revit. -->
+    <ProjectReference Include="..\AIchatREVIT.Tools.Core\AIchatREVIT.Tools.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>

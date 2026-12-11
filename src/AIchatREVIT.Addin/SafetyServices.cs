@@ -11,7 +11,7 @@ namespace AIchatREVIT.Addin
     /// <summary>
     /// Phần an toàn của giai đoạn 4 trong một phiên Revit, dựng một lần và dùng chung:
     /// <list type="bullet">
-    /// <item>cổng an toàn cho mọi lệnh ghi (<see cref="SafetyPolicyGate"/>, hỏi bằng hộp thoại của Revit);</item>
+    /// <item>cổng an toàn cho mọi lệnh ghi (<see cref="SafetyPolicyGate"/>, hỏi bằng thẻ trong khung chat, đợt LV1);</item>
     /// <item>nhật ký lệnh trong <c>%LocalAppData%\AIchatREVIT\logs\</c> (che chữ nhạy cảm bằng <see cref="SensitiveText"/>);</item>
     /// <item>thông báo cho khung chat ("Revit đang bận", "chưa rõ kết quả", "kết nối với Claude đã dừng");</item>
     /// <item>trạng thái màn hình lần chạy đầu (nhớ trong <c>%LocalAppData%\AIchatREVIT\settings\</c>).</item>
@@ -26,6 +26,7 @@ namespace AIchatREVIT.Addin
 
         private static readonly object Sync = new object();
         private static SafetyPolicyGate? _gate;
+        private static ApprovalBroker? _approvals;
         private static PreviewGate? _toolGate;
         private static IChatPreviewSession? _preview;
         private static ICommandLog? _log;
@@ -40,6 +41,21 @@ namespace AIchatREVIT.Addin
         public static string LogDirectory => Path.Combine(DataDirectory, LogFolderName);
 
         /// <summary>
+        /// Đợt LV1: người trung gian đưa câu hỏi của cổng an toàn (xác nhận lệnh, hỏi xem ảnh view) vào THẺ trong khung chat. Chưa gắn khung
+        /// chat (chưa dựng, đã đóng) thì mọi câu hỏi là "Không". <c>ChatPaneHost</c> gắn khung chat vào đây.
+        /// </summary>
+        public static ApprovalBroker Approvals
+        {
+            get
+            {
+                lock (Sync)
+                {
+                    return _approvals ?? (_approvals = new ApprovalBroker());
+                }
+            }
+        }
+
+        /// <summary>
         /// Cổng an toàn duy nhất của add-in (McpHost truyền cho ToolService; khung chat báo lượt mới qua <see cref="Guard"/> để
         /// cổng cộng dồn số phần tử trong một lượt).
         /// </summary>
@@ -49,7 +65,7 @@ namespace AIchatREVIT.Addin
             {
                 lock (Sync)
                 {
-                    return _gate ?? (_gate = new SafetyPolicyGate(new RevitConfirmation()));
+                    return _gate ?? (_gate = new SafetyPolicyGate(Approvals));
                 }
             }
         }

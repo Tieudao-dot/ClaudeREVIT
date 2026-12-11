@@ -13,18 +13,19 @@ namespace AIchatREVIT.Tools.Core
         /// </param>
         public WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details = null, IReadOnlyList<long>? elementIds = null,
             WriteScope scope = WriteScope.Normal)
-            : this(toolName, elementCount, destructive, summary, details, elementIds, 0, RefuseExportScope(scope), 0, null, null)
+            : this(toolName, elementCount, destructive, summary, details, elementIds, 0, RefuseExportScope(scope), 0, null, null, null)
         {
         }
 
         private WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details, IReadOnlyList<long>? elementIds, int earlierInTurn,
-            WriteScope scope, int exportItems, string? exportFormat, string? exportFolder)
+            WriteScope scope, int exportItems, string? exportFormat, string? exportFolder, CreationPlan? plan)
         {
             if (!Enum.IsDefined(typeof(WriteScope), scope))
             {
                 throw new ArgumentOutOfRangeException(nameof(scope));
             }
 
+            Plan = plan;
             ExportItems = exportItems;
             ExportFormat = exportFormat;
             ExportFolder = exportFolder;
@@ -73,7 +74,50 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Bản sao kèm số phần tử đã đổi trước đó trong lượt (để hộp xác nhận nói rõ là cộng dồn).</summary>
         internal WriteIntent WithEarlierInTurn(int earlier) =>
-            new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, Math.Max(0, earlier), Scope, ExportItems, ExportFormat, ExportFolder);
+            new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, Math.Max(0, earlier), Scope, ExportItems, ExportFormat, ExportFolder, Plan);
+
+        /// <summary>
+        /// Đợt LV1 (cổng trong khung chat): kế hoạch TẠO MỚI của lệnh gộp / <c>run_steps</c>, hoặc null (mọi lệnh thường). Chỉ mã lệnh
+        /// dựng được (<see cref="ForCreationPlan"/>); không có tham số lệnh nào đặt nó. Khi có, <see cref="ElementCount"/> =
+        /// <see cref="CreationPlan.Total"/> + số phần tử CÓ SẴN lệnh sửa / xoá (<see cref="EditedCount"/>).
+        /// </summary>
+        public CreationPlan? Plan { get; }
+
+        /// <summary>Lệnh có kế hoạch tạo mới.</summary>
+        public bool HasPlan => Plan != null;
+
+        /// <summary>Lệnh có kế hoạch: số phần tử có sẵn lệnh sửa / xoá (phần ngoài kế hoạch). Lệnh thường: bằng <see cref="ElementCount"/>.</summary>
+        public int EditedCount => Plan == null ? ElementCount : Math.Max(0, ElementCount - Plan.Total);
+
+        /// <summary>
+        /// Đợt LV1: ý định của lệnh có kế hoạch tạo mới. <paramref name="editedExisting"/> = số phần tử CÓ SẴN lệnh cũng sửa hoặc xoá
+        /// (đi đường hỏi cũ, ngoài kế hoạch); <paramref name="elementIds"/> = id của chúng (kiểm workshared như mọi lệnh).
+        /// <see cref="ElementCount"/> luôn bằng tổng kế hoạch cộng <paramref name="editedExisting"/> (không có cách khai khác).
+        /// </summary>
+        public static WriteIntent ForCreationPlan(string toolName, CreationPlan plan, int editedExisting, bool destructive, string summary,
+            IReadOnlyList<string>? details = null, IReadOnlyList<long>? elementIds = null, WriteScope scope = WriteScope.Normal)
+        {
+            if (plan == null)
+            {
+                throw new ArgumentNullException(nameof(plan));
+            }
+
+            if (editedExisting < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(editedExisting));
+            }
+
+            long total = (long)plan.Total + editedExisting;
+            return new WriteIntent(toolName, total > int.MaxValue ? int.MaxValue : (int)total, destructive, summary, details, elementIds, 0, RefuseExportScope(scope), 0, null, null, plan);
+        }
+
+        /// <summary>Phần "sửa / xoá cái có sẵn" của lệnh có kế hoạch, như một lệnh thường (cổng xét riêng bằng luật cũ).</summary>
+        internal WriteIntent EditPart() =>
+            new WriteIntent(ToolName, EditedCount, Destructive, Summary, Details, ElementIds, 0, Scope, 0, null, null, null);
+
+        /// <summary>Phần "tạo mới" của lệnh có kế hoạch: chỉ kế hoạch, không xoá, không sửa cái có sẵn (nội dung thẻ kế hoạch).</summary>
+        internal WriteIntent CreationPart() =>
+            new WriteIntent(ToolName, Plan!.Total, false, Summary, Details, null, 0, Scope, 0, null, null, Plan);
 
         /// <summary>
         /// Đợt nâng cấp 2 (M0): lệnh xuất file (<see cref="WriteScope.Export"/> hoặc <see cref="WriteScope.ExportTemporaryTransaction"/>).
@@ -130,7 +174,7 @@ namespace AIchatREVIT.Tools.Core
             List<string>? oneLineDetails = details?.Select(OneLine).ToList();
             string cleanFormat = OneLine(format).Trim();
             return new WriteIntent(toolName, 0, false, "Xuất " + OneLine(what).Trim() + " ra " + cleanFormat + ".", oneLineDetails, null, 0, scope, exportItems, cleanFormat,
-                OneLine(folder).Trim());
+                OneLine(folder).Trim(), null);
         }
 
         /// <summary>Một dòng: dùng chung <see cref="OneLineText.Flatten"/> (ký tự điều khiển, xuống dòng Unicode, ký tự định dạng vô hình; bước MG gom về một hàm).</summary>

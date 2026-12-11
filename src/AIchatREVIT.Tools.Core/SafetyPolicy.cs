@@ -27,6 +27,7 @@ namespace AIchatREVIT.Tools.Core
         private readonly object _turnSync = new object();
         private int _unconfirmedInTurn;
         private int _exportsInTurn;
+        private int _planElementsInTurn;
 
         public SafetyPolicyGate(IUserConfirmation confirmation)
         {
@@ -51,6 +52,22 @@ namespace AIchatREVIT.Tools.Core
             {
                 _unconfirmedInTurn = 0;
                 _exportsInTurn = 0;
+                _planElementsInTurn = 0;
+            }
+        }
+
+        /// <summary>
+        /// Đợt LV1: số phần tử TẠO MỚI khách đã đồng ý bằng thẻ kế hoạch trong lượt hiện tại (chỉ để ghi nhận và test đọc; số này không
+        /// nới ngưỡng của lệnh nào khác: lệnh thường vẫn cộng dồn như cũ).
+        /// </summary>
+        public int PlanElementsInTurn
+        {
+            get
+            {
+                lock (_turnSync)
+                {
+                    return _planElementsInTurn;
+                }
             }
         }
 
@@ -82,6 +99,13 @@ namespace AIchatREVIT.Tools.Core
                 return ConfirmationReason.Delete;
             }
 
+            if (intent.Plan != null)
+            {
+                // Đợt LV1: phần sửa cái có sẵn xét bằng luật cũ trước; rồi tới thẻ kế hoạch cho phần tạo mới.
+                ConfirmationReason edits = intent.EditedCount > 0 ? ReasonFor(intent.EditPart(), earlierInTurn) : ConfirmationReason.None;
+                return edits != ConfirmationReason.None ? edits : (PlanNeedsCard(intent.Plan, (int)Math.Min(int.MaxValue, (long)Math.Max(0, earlierInTurn) + intent.EditedCount)) ? ConfirmationReason.CreationPlan : ConfirmationReason.None);
+            }
+
             if (intent.IsExport)
             {
                 // Xuất không đổi mô hình (0 phần tử): chỉ hỏi khi xuất lớn hoặc IFC (luôn hỏi). Số âm cũng hỏi cho chắc.
@@ -105,6 +129,11 @@ namespace AIchatREVIT.Tools.Core
             return ConfirmationReason.None;
         }
 
+        /// <summary>Phần tạo mới của kế hoạch phải hỏi bằng thẻ kế hoạch: quá ngưỡng một lệnh, hoặc cộng dồn trong lượt vượt ngưỡng.</summary>
+        private static bool PlanNeedsCard(CreationPlan plan, int earlierInTurn) =>
+            plan.Total > SafetyLimits.ConfirmAboveElementCount
+            || (long)Math.Max(0, earlierInTurn) + plan.Total > SafetyLimits.ConfirmAboveTurnElementCount;
+
         public SafetyDecision Review(WriteIntent intent)
         {
             if (intent == null)
@@ -117,6 +146,73 @@ namespace AIchatREVIT.Tools.Core
                 return ReviewExport(intent);
             }
 
+            return intent.Plan != null ? ReviewPlan(intent) : ReviewOrdinary(intent);
+        }
+
+        /// <summary>
+        /// Đợt LV1 (Q2 phương án b): lệnh có kế hoạch tạo mới. (1) kế hoạch quá trần cứng thì từ chối, không hỏi; (2) phần sửa / xoá cái
+        /// CÓ SẴN đi đường cũ (xoá luôn hỏi, quá ngưỡng thì hỏi); (3) phần tạo mới: dưới ngưỡng thì như lệnh thường (cộng dồn), quá
+        /// ngưỡng thì MỘT thẻ kế hoạch, khách đồng ý thì lệnh được tạo mà không bị hỏi lại ngưỡng 50. Không có đường nào bỏ qua (1) và (2).
+        /// </summary>
+        private SafetyDecision ReviewPlan(WriteIntent intent)
+        {
+            CreationPlan plan = intent.Plan!;
+            if (plan.Total > SafetyLimits.MaxPlanElements)
+            {
+                return SafetyDecision.Refuse(ToolErrors.PlanTooLarge(plan.Total));
+            }
+
+            if (intent.ElementCount < plan.Total)
+            {
+                return SafetyDecision.Refuse(ToolErrors.PlanInvalid);
+            }
+
+            if (intent.EditedCount > 0 || intent.Destructive)
+            {
+                SafetyDecision edits = ReviewOrdinary(intent.EditPart());
+                if (!edits.Allowed)
+                {
+                    return edits;
+                }
+            }
+
+            int earlier;
+            lock (_turnSync)
+            {
+                earlier = _unconfirmedInTurn;
+                if (!PlanNeedsCard(plan, earlier))
+                {
+                    Add(plan.Total);
+                    return SafetyDecision.Allow;
+                }
+            }
+
+            bool agreed;
+            try
+            {
+                agreed = _confirmation.Confirm(intent.CreationPart());
+            }
+            catch (Exception)
+            {
+                agreed = false;
+            }
+
+            if (!agreed)
+            {
+                return SafetyDecision.Declined(ToolErrors.PlanDeclined(plan.Total));
+            }
+
+            lock (_turnSync)
+            {
+                long sum = (long)_planElementsInTurn + plan.Total;
+                _planElementsInTurn = sum > int.MaxValue ? int.MaxValue : (int)sum;
+            }
+
+            return SafetyDecision.Allow;
+        }
+
+        private SafetyDecision ReviewOrdinary(WriteIntent intent)
+        {
             int earlier;
             ConfirmationReason reason;
 
@@ -251,6 +347,12 @@ namespace AIchatREVIT.Tools.Core
         /// (luôn hỏi). Không đổi mô hình, chỉ ghi file và làm Revit bận.
         /// </summary>
         LargeExport,
+
+        /// <summary>
+        /// Đợt LV1 (Q2 phương án b): phần TẠO MỚI của lệnh gộp / <c>run_steps</c> quá ngưỡng, hỏi một lần bằng thẻ kế hoạch
+        /// ("sẽ tạo 24 tường, 3 sàn…") thay cho hộp "quá 50 phần tử".
+        /// </summary>
+        CreationPlan,
     }
 
     /// <summary>

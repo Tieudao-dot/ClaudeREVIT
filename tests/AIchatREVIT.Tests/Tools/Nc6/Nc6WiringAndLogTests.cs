@@ -24,24 +24,27 @@ namespace AIchatREVIT.Tests.Tools.Nc6
             Assert.Contains("RevitImageConsent.CountImageTurns(new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, () => { gate.BeginTurn(); FamilyLibrarySession.Shared.NewChatMessage(); }))", Regex.Replace(services, @"\s+", " ")); // lượt mới (GB thêm đếm lại số lần nạp family)
 
             string consent = Source("src", "AIchatREVIT.Addin", "RevitImageConsent.cs");
-            Assert.Contains("new ViewImagePolicy(new RevitImageConsent(), SafetyServices.DataDirectory)", consent);
+            Assert.Contains("new ViewImagePolicy(SafetyServices.Approvals, SafetyServices.DataDirectory)", consent); // đợt LV1: thẻ trong khung chat
             Assert.Contains("_images.NewChatTurn();", consent);
         }
 
         [Fact]
-        public void RevitDialog_DefaultIsNo_ClosingOrFailingIsNo_TheCheckBoxTurnsOff()
+        public void ChatCard_DefaultIsNo_ClosingOrFailingIsNo_TheCheckBoxTurnsOff()
         {
+            // Đợt LV1: câu hỏi xem ảnh view là thẻ trong khung chat (ApprovalBroker), không còn TaskDialog. Mã của thẻ phải giữ: ba nút theo
+            // thứ tự cũ, "Không" là mặc định (chỉ số 2), ô "Tắt hẳn" là công tắc, mọi chuyện bất thường là Không.
             string consent = Source("src", "AIchatREVIT.Addin", "RevitImageConsent.cs");
-            Assert.Contains("dialog.AddCommandLink(TaskDialogCommandLinkId.CommandLink3, ImageConsentTexts.Decline);", consent);
-            Assert.Contains("dialog.DefaultButton = TaskDialogResult.CommandLink3;", consent);
-            Assert.Contains("VerificationText = ImageConsentTexts.TurnOffCheckBox", consent);
-            Assert.Matches(new Regex(@"WasVerificationChecked\(\)\)\s*\{\s*return ImageConsentAnswer\.TurnOff;"), consent);
-            Assert.Matches(new Regex(@"default:\s*return ImageConsentAnswer\.No;"), consent);
-            Assert.Matches(new Regex(@"catch \(Exception\)\s*\{[^}]*return ImageConsentAnswer\.No;"), consent);
+            Assert.DoesNotContain("TaskDialog", consent);
+            string broker = Source("src", "AIchatREVIT.Tools.Core", "ApprovalBroker.cs");
+            Assert.Contains("new[] { ImageConsentTexts.AllowThisTime, ImageConsentTexts.AllowUntilRevitCloses, ImageConsentTexts.Decline },", broker);
+            Assert.Contains("declineIndex: 2,", broker);
+            Assert.Contains("checkBoxText: ImageConsentTexts.TurnOffCheckBox", broker);
+            Assert.Matches(new Regex(@"if \(answer\.Checked\)\s*\{\s*return ImageConsentAnswer\.TurnOff;"), broker);
+            Assert.Matches(new Regex(@"default:\s*return ImageConsentAnswer\.No;"), broker);
+            Assert.Matches(new Regex(@"if \(answer\.Choice < 0\)\s*\{\s*return ImageConsentAnswer\.No;"), broker);
 
             // Chỉ hai lời cho phép là lựa chọn chủ động; không có nút "luôn cho phép" ghi xuống đĩa.
-            Assert.Equal(2, Regex.Matches(consent, @"return ImageConsentAnswer\.(ThisTime|UntilRevitCloses);").Count);
-            Assert.DoesNotContain("ImageConsentTexts.", Regex.Replace(consent, @"ImageConsentTexts\.(Title|Instruction|Content|TurnOffCheckBox|AllowThisTime|AllowUntilRevitCloses|Decline)", string.Empty));
+            Assert.Equal(2, Regex.Matches(broker, @"return ImageConsentAnswer\.(ThisTime|UntilRevitCloses);").Count);
         }
 
         [Fact]

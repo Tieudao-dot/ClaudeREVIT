@@ -154,6 +154,15 @@ namespace AIchatREVIT.Addin
 
             public void Execute(UIApplication app)
             {
+                // Đợt LV1: thẻ xác nhận trong khung chat cần UIApplication của lượt này để mở lại khung chat nếu đang đóng.
+                using (ApprovalHost.EnterRevitContext(app))
+                {
+                    ExecuteCore(app);
+                }
+            }
+
+            private void ExecuteCore(UIApplication app)
+            {
                 try
                 {
                     UIDocument? active = app.ActiveUIDocument;

@@ -55,3 +55,31 @@ công tắc không có tác dụng và khung chat báo một dòng "cần Claude
 
 Đời Revit cần thử: bất kỳ đời nào trong 2024 đến 2027 (công tắc không phụ thuộc đời Revit); nên thử ít nhất một đời .NET Framework
 (2024) và một đời .NET 8 / 10 vì đường chạy MCP khác nền.
+
+## Cổng an toàn trong khung chat (LV1-AT)
+
+Mọi câu hỏi của add-in nằm trong khung chat, không còn hộp thoại của Revit. **Chưa chạy trên Revit thật**: cần thử trên ít nhất Revit 2024 (.NET Framework) và một đời
+2025 đến 2027. Mở một dự án mới từ template mặc định, vẽ vài tường để thử.
+
+### A.1 Thẻ xác nhận xoá
+- [ ] Gõ "Vẽ 3 tường rồi xoá tường vừa vẽ thứ nhất". Khi Claude gọi lệnh xoá: **một thẻ hiện ngay trên ô nhập** của khung chat (câu hỏi in đậm, giải thích, nút **Đồng ý** và
+  **Không**), **không có hộp thoại nào của Revit hiện ra**. Thẻ theo giao diện sáng / tối của Revit.
+- [ ] Trong lúc thẻ còn mở, Revit vẫn nhìn / cuộn / xoay được; ô nhập: gõ chữ rồi bấm Enter hoặc nút Gửi. **Phải thấy**: tin không được gửi, chữ vẫn nằm trong ô nhập, thẻ hiện dòng
+  đậm "Tin của bạn chưa được gửi: hãy bấm Đồng ý hoặc Không…".
+- [ ] Bấm **Không**: Claude báo bạn đã từ chối, mô hình không đổi. Làm lại, bấm **Đồng ý**: tường bị xoá; Ctrl+Z trong Revit đưa tường về.
+- [ ] Thẻ mở mà bấm **Dừng** (nút chính khi đang chạy): thẻ biến mất, lệnh xoá không chạy (mô hình không đổi).
+- [ ] Để thẻ mở ~3 phút rưỡi không bấm gì: thẻ tự biến mất, lệnh bị từ chối (hết giờ là Không), Claude báo không xoá được.
+
+### A.2 Khung chat đang đóng
+- [ ] Đóng khung chat (nút Chat trên ribbon). Nhờ Claude xoá một phần tử bằng cách khác (vd gõ trong khung rồi đóng nhanh khi Claude đang làm). **Phải thấy**: khung chat tự mở lại
+  và hiện thẻ; nếu khung không mở được, lệnh bị từ chối (không tự xoá).
+
+### A.3 Xem ảnh view
+- [ ] Gõ "Chụp view đang mở cho tớ xem rồi nhận xét". **Phải thấy** thẻ với ba nút "Cho xem lần này", "Cho xem tới khi đóng Revit", "Không" và ô "Tắt hẳn…". "Không" là mặc định
+  (đóng thẻ hay hết giờ cũng là Không). Thử cả ba nút và ô tích.
+
+### A.4 Kế hoạch tạo mới (khi có lệnh gộp, các task sau của đợt 1)
+- [ ] Nhờ dựng cả một tầng (vd "Dựng tầng 1 ngôi nhà 12 × 8 m có 3 phòng"). **Phải thấy** MỘT thẻ có danh sách "N tường", "N sàn", "N cửa"…; bấm Đồng ý một lần thì Claude làm hết, không có
+  thẻ nào nổ giữa chừng; Ctrl+Z một lần quay về trước khi dựng. Kế hoạch vượt 300 phần tử: không có thẻ, Claude được báo chia nhỏ.
+- [ ] Nếu lệnh gộp báo "rolled back … plan listed only …" mà mô hình không đổi: ghi lại lệnh, đời Revit và báo luồng chính (có thể phải nới `SafetyLimits.PlanOvershootAllowed`).
+

@@ -208,6 +208,11 @@ công tắc thử nghiệm "nạp lệnh theo nhu cầu" trong Cài đặt (mặ
 mặt bằng nhận thêm dạng `[x, y]`, hàm đọc điểm và bộ tham số chiều cao Z dùng chung, ba trần chữ cho danh sách lệnh (nạp hết 110 000, nạp sẵn 24 000, kho 180 000). Danh sách
 lệnh 50 lệnh: 77 825 ký tự khi nạp hết. Chưa thử trên Revit thật, chưa thử Claude Code thật.
 
+**Đợt nâng cấp lệnh vẽ, cổng an toàn trong khung chat (nhánh `rvt/lv1-at-cong`, bàn giao [`docs/ban-giao/lv1-at.md`](docs/ban-giao/lv1-at.md), checklist [`docs/checklist-lv1.md`](docs/checklist-lv1.md) mục "Cổng an toàn trong khung chat"):**
+mọi câu hỏi của cổng an toàn (xác nhận xoá / sửa nhiều / xuất file, cho Claude xem ảnh view) hiện thành thẻ ngay trong khung chat thay cho hộp thoại của Revit;
+còn thẻ thì tin mới chưa gửi được. Lệnh gộp sau này đưa "kế hoạch tạo mới" ("24 tường, 3 sàn, 9 cửa"): khách đồng ý một lần cho phần tạo mới, xoá / sửa cái có sẵn vẫn hỏi riêng,
+có trần cứng 300 phần tử mỗi kế hoạch. Chưa chạy trên Revit thật.
+
 Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-giao/doi-ten.md`](docs/ban-giao/doi-ten.md));
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.

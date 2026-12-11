@@ -338,7 +338,7 @@ namespace AIchatREVIT.Tests.Tools
             Assert.DoesNotContain("quá lâu", stoppedText);
             Assert.DoesNotContain("Claude sẽ đọc lại", stoppedText);
             Assert.Contains("chưa rõ kết quả", stoppedText);
-            Assert.Contains("Có / Không", stoppedText);
+            Assert.Contains("Đồng ý / Không", stoppedText);
             Assert.Contains("quá lâu", slowText);
         }
 

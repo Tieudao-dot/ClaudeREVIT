@@ -124,7 +124,8 @@ namespace AIchatREVIT.Tests
             // chỉ Addin nối khung chat với Revit.
             Assert.Equal(new[] { "AIchatREVIT.Chat.Core" }, ProjectReferences("AIchatREVIT.Chat"));
             // Giai đoạn 5: Chat.Core dùng thêm kho Skill vẽ; quản lý thiết bị mức 1: thêm Device (cũng netstandard2.0, không WPF / Revit).
-            Assert.Equal(new[] { "AIchatREVIT.Agent", "AIchatREVIT.Device", "AIchatREVIT.Skills" }, ProjectReferences("AIchatREVIT.Chat.Core").OrderBy(r => r, StringComparer.Ordinal));
+            // Đợt LV1 (cổng an toàn trong khung chat): thêm Tools.Core cho thẻ xác nhận (IApprovalSurface; netstandard2.0, không WPF / Revit).
+            Assert.Equal(new[] { "AIchatREVIT.Agent", "AIchatREVIT.Device", "AIchatREVIT.Skills", "AIchatREVIT.Tools.Core" }, ProjectReferences("AIchatREVIT.Chat.Core").OrderBy(r => r, StringComparer.Ordinal));
             Assert.Contains("AIchatREVIT.Chat", ProjectReferences("AIchatREVIT.Addin"));
             Assert.Contains("AIchatREVIT.Chat.Core", ProjectReferences("AIchatREVIT.Addin"));
 

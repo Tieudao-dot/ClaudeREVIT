@@ -337,11 +337,12 @@ namespace AIchatREVIT.Tests.Tools
             Assert.Contains("8 dòng nữa", delete.Content);
             Assert.Contains("Bạn có đồng ý xoá không?", delete.Content);
 
-            // Hộp thật của Revit: nút mặc định là Không (kiểm trong mã add-in).
-            string addin = System.IO.File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "RevitConfirmation.cs"));
-            Assert.Contains("DefaultButton = TaskDialogResult.No", addin);
-            Assert.Contains("SafetyTexts.Confirmation(intent)", addin);
-            Assert.Contains("return false;", addin);
+            // Đợt LV1: hộp TaskDialog của Revit đã thay bằng thẻ trong khung chat; nút mặc định là Không, lời văn lấy từ SafetyTexts
+            // (kiểm hành vi ở tests/AIchatREVIT.Tests/Tools/Lv1At/).
+            Assert.False(System.IO.File.Exists(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "RevitConfirmation.cs")));
+            string broker = System.IO.File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Tools.Core", "ApprovalBroker.cs"));
+            Assert.Contains("declineIndex: 1", broker);
+            Assert.Contains("SafetyTexts.Confirmation(intent)", broker);
         }
 
         private static string WallsArgs(int count) =>

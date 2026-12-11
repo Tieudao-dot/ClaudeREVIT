@@ -181,6 +181,32 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         public const int ConfirmAboveTurnElementCount = 50;
 
+        /// <summary>
+        /// Đợt LV1 (cổng trong khung chat, Q2 phương án b, chủ dự án chốt 11/12/2026): trần CỨNG số phần tử TẠO MỚI của một kế hoạch
+        /// (lệnh gộp / <c>run_steps</c>). Vượt trần thì cổng từ chối, không hỏi (không có đồng ý nào nới được trần). Đề xuất 300: một
+        /// tầng nhà (vài chục tường, sàn, cửa) còn xa mới tới; chống một kế hoạch "vô hạn" chỉ cần một cái bấm.
+        /// </summary>
+        public const int MaxPlanElements = 300;
+
+        /// <summary>Số dòng loại phần tử tối đa của một kế hoạch (số kỹ thuật: thẻ trong khung chat không dài quá màn hình).</summary>
+        public const int MaxPlanItems = 20;
+
+        /// <summary>Độ dài tối đa tên một loại phần tử trong kế hoạch (số kỹ thuật; tên do mã lệnh đặt, không do Claude).</summary>
+        public const int MaxPlanLabelChars = 40;
+
+        /// <summary>
+        /// Số phần tử mô hình thực tế được phép NHIỀU HƠN kế hoạch đã khai (đếm trước / sau khi chạy). Đề xuất 0: tạo thừa dù một phần
+        /// tử so với kế hoạch là hoàn tác cả lệnh. Revit thật có thể tạo thêm phần tử phụ (vd bản phác thảo của sàn): nếu thử tay thấy
+        /// lệnh bị hoàn tác oan thì nới ở đây, kèm lý do ghi vào bàn giao.
+        /// </summary>
+        public const int PlanOvershootAllowed = 0;
+
+        /// <summary>
+        /// Thẻ xác nhận trong khung chat chờ khách tối đa bấy lâu; hết giờ coi như "Không". Nhỏ hơn
+        /// <see cref="ToolLimits.FinishTimeout"/> để lệnh còn kịp trả lời Claude trước khi MCP server thôi chờ (đề xuất 3 phút 30 giây).
+        /// </summary>
+        public static readonly TimeSpan ApprovalAnswerTimeout = TimeSpan.FromSeconds(210);
+
         /// <summary>Cỡ tối đa của file nhật ký đang ghi (byte); vượt thì đổi sang file mới.</summary>
         public const long LogMaxFileBytes = 1024 * 1024;
 

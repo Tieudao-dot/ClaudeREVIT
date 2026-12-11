@@ -283,10 +283,10 @@ namespace AIchatREVIT.Tests.Tools.M0
             Assert.Contains("A101 - Mặt bằng", big.Content);
             Assert.DoesNotContain("IFC", big.Content);
 
-            // Hộp hỏi trong Revit: nút mặc định là Không (Enter không xuất), lời văn lấy từ SafetyTexts.
-            string dialog = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "RevitConfirmation.cs"));
-            Assert.Contains("DefaultButton = TaskDialogResult.No", dialog);
-            Assert.Contains("SafetyTexts.Confirmation(", dialog);
+            // Đợt LV1: thẻ hỏi trong khung chat (không còn TaskDialog): nút mặc định là Không, lời văn lấy từ SafetyTexts.
+            string broker = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Tools.Core", "ApprovalBroker.cs"));
+            Assert.Contains("declineIndex: 1", broker);
+            Assert.Contains("SafetyTexts.Confirmation(", broker);
         }
 
         private sealed class ThrowingConfirmation : IUserConfirmation

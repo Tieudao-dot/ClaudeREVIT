@@ -104,6 +104,7 @@ namespace AIchatREVIT.Addin
             }
 
             _disposed = true;
+            SafetyServices.Approvals.Attach(null, null); // khung chat đóng: mọi câu hỏi của cổng từ đây là "Không"
             _firstRun?.Dispose();
             _firstRun = null;
             _page?.Dispose();
@@ -126,6 +127,13 @@ namespace AIchatREVIT.Addin
                     uiDispatcher,
                     claude.Account,
                     prompts);
+
+                // Đợt LV1: thẻ xác nhận của cổng an toàn nằm trong khung chat (thay hộp TaskDialog của Revit). Lệnh chờ khách bấm thẻ bằng
+                // cách bơm tin nhắn của luồng giao diện; khung chat đang đóng thì mở lại, không mở được thì từ chối (không tự đồng ý).
+                var approval = new ApprovalCardViewModel(uiDispatcher);
+                viewModel.AttachApproval(approval);
+                SafetyServices.Approvals.UseWaiter(new DispatcherFrameWaiter(Dispatcher.CurrentDispatcher));
+                SafetyServices.Approvals.Attach(approval, ApprovalHost.EnsureChatPaneShown);
 
                 // Mục "Skill vẽ" (giai đoạn 5); kho skill lỗi thì khung chat vẫn chạy, chỉ không có mục này.
                 SkillsPanelViewModel? skills = SkillHost.CreatePanel(uiDispatcher, _theme, () => Process.GetCurrentProcess().MainWindowHandle);

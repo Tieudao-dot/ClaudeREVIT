@@ -123,7 +123,7 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>"Thôi": đóng thẻ "Sẽ làm".</summary>
         public RelayCommand DismissPreviewCommand => _dismissPreviewCommand!;
 
-        public bool CanRunPreview => HasPreviewCard && PreviewHasSteps && !_disposed && !IsRunning && !IsInputLocked;
+        public bool CanRunPreview => HasPreviewCard && PreviewHasSteps && !_disposed && !IsRunning && !IsInputLocked && !IsApprovalPending;
 
         /// <summary>Gắn cổng xem trước (add-in: <c>SafetyServices.Preview</c>, cùng đối tượng bọc bên trả lời).</summary>
         public void AttachPreview(IChatPreviewSession preview)

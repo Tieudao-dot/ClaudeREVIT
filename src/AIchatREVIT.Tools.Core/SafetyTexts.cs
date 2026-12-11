@@ -5,15 +5,19 @@ using System.Linq;
 
 namespace AIchatREVIT.Tools.Core
 {
-    /// <summary>Lời văn một hộp xác nhận trong Revit (TaskDialog).</summary>
+    /// <summary>Lời văn một thẻ xác nhận trong khung chat (đợt LV1: trước đây là hộp TaskDialog của Revit).</summary>
     public sealed class ConfirmationText
     {
-        public ConfirmationText(string title, string instruction, string content)
+        public ConfirmationText(string title, string instruction, string content, IReadOnlyList<string>? lines = null)
         {
             Title = title;
             Instruction = instruction;
             Content = content;
+            Lines = lines ?? new string[0];
         }
+
+        /// <summary>Đợt LV1: danh sách kế hoạch ("24 tường", "3 sàn"…), mỗi dòng một mục; rỗng với thẻ thường.</summary>
+        public IReadOnlyList<string> Lines { get; }
 
         /// <summary>Tiêu đề cửa sổ.</summary>
         public string Title { get; }
@@ -34,6 +38,12 @@ namespace AIchatREVIT.Tools.Core
     {
         public const string DialogTitle = "AIchatREVIT";
 
+        /// <summary>Nút đồng ý của thẻ xác nhận trong khung chat (đợt LV1; thay nút "Có" của TaskDialog).</summary>
+        public const string ConfirmYes = "Đồng ý";
+
+        /// <summary>Nút từ chối của thẻ xác nhận (nút mặc định: Enter hay đóng thẻ cũng là Không).</summary>
+        public const string ConfirmNo = "Không";
+
         /// <summary>Số dòng chi tiết tối đa trong hộp xác nhận (số kỹ thuật: hộp không dài quá màn hình).</summary>
         private const int MaxDetailLines = 12;
 
@@ -53,6 +63,11 @@ namespace AIchatREVIT.Tools.Core
             }
 
             string flatSummary = OneLineText.Flatten(intent.Summary);
+            if (intent.Plan != null && !intent.Destructive)
+            {
+                return PlanConfirmation(intent, flatSummary, details);
+            }
+
             if (intent.Destructive)
             {
                 return new ConfirmationText(
@@ -80,7 +95,7 @@ namespace AIchatREVIT.Tools.Core
                     + "Trong lượt chat này (từ tin nhắn bạn gửi tới khi Claude trả lời xong) Claude đã thay đổi " + earlier
                     + " phần tử mà bạn chưa xác nhận. AIchatREVIT cộng dồn số phần tử của mọi lệnh trong một lượt và hỏi lại khi tổng vượt "
                     + SafetyLimits.ConfirmAboveTurnElementCount.ToString(CultureInfo.InvariantCulture)
-                    + " phần tử. Bấm Có: làm lệnh này và đếm lại từ đầu. Bấm Không: lệnh này không làm gì, các thay đổi trước vẫn giữ."
+                    + " phần tử. Bấm Đồng ý: làm lệnh này và đếm lại từ đầu. Bấm Không: lệnh này không làm gì, các thay đổi trước vẫn giữ."
                     + Undo
                     + "Bạn có đồng ý cho Claude làm tiếp không?");
             }
@@ -93,6 +108,26 @@ namespace AIchatREVIT.Tools.Core
                 + "Lệnh này thay đổi nhiều hơn " + SafetyLimits.ConfirmAboveElementCount.ToString(CultureInfo.InvariantCulture)
                 + " phần tử nên AIchatREVIT hỏi lại trước khi làm. Cả lệnh là một bước hoàn tác: làm xong vẫn quay lại được bằng Ctrl+Z.\n\n"
                 + "Bạn có đồng ý cho Claude làm không?");
+        }
+
+        /// <summary>
+        /// Đợt LV1 (Q2 phương án b): thẻ kế hoạch tạo mới của lệnh gộp / <c>run_steps</c>: "sẽ tạo 24 tường, 3 sàn, 9 cửa". Khách đồng ý
+        /// MỘT lần cho cả phần tạo mới; xoá / sửa cái có sẵn hỏi riêng. Lời văn chờ chủ dự án duyệt (bảng trong docs/ban-giao/lv1-at.md).
+        /// </summary>
+        private static ConfirmationText PlanConfirmation(WriteIntent intent, string flatSummary, string details)
+        {
+            CreationPlan plan = intent.Plan!;
+            IReadOnlyList<string> lines = plan.Items.Select(i => i.Count.ToString(CultureInfo.InvariantCulture) + " " + i.Label).ToList();
+            string summary = string.IsNullOrEmpty(flatSummary) ? string.Empty : flatSummary + "\n\n";
+            return new ConfirmationText(
+                DialogTitle,
+                "Claude muốn dựng " + plan.Total.ToString(CultureInfo.InvariantCulture) + " phần tử mới (lệnh \"" + DisplayName(intent.ToolName) + "\"):",
+                summary
+                + details
+                + "Đồng ý một lần là Claude tạo mọi phần tử trong danh sách trên, không hỏi lại giữa chừng. Cả lệnh là một bước hoàn tác: "
+                + "làm xong vẫn quay lại được bằng Ctrl+Z. Xoá hay sửa phần tử đã có trong mô hình không nằm trong kế hoạch này và vẫn được hỏi riêng.\n\n"
+                + "Bạn có đồng ý cho Claude dựng theo kế hoạch này không?",
+                lines);
         }
 
         /// <summary>
@@ -152,19 +187,19 @@ namespace AIchatREVIT.Tools.Core
             {
                 case CommandOutcome.Busy:
                     return "Revit đang bận nên chưa làm lệnh \"" + name + "\": có thể đang mở một hộp thoại, đang ở giữa một lệnh khác "
-                        + "hoặc hộp xác nhận của AIchatREVIT đang chờ. Mô hình không đổi. Hãy đóng hộp thoại hoặc bấm Esc để thoát lệnh "
+                        + "hoặc thẻ xác nhận của AIchatREVIT trong khung chat đang chờ bạn. Mô hình không đổi. Hãy đóng hộp thoại hoặc bấm Esc để thoát lệnh "
                         + "đang làm, rồi nhờ Claude thử lại.";
                 case CommandOutcome.CancelledByUser:
                     return "Đã dừng lệnh \"" + name + "\" theo ý bạn. Mô hình đã trở về như trước lệnh này (không có phần tử nào được giữ lại).";
                 case CommandOutcome.Unknown when entry.Message == ToolErrors.CancelledWhileRunning:
                     // Người dùng bấm Dừng (hoặc Claude Code thôi chờ) khi lệnh đã bắt đầu trong Revit, vd hộp xác nhận đang mở: không
                     // phải "chạy quá lâu", và Claude đã dừng nên không tự đọc lại mô hình (bước test giai đoạn 4).
-                    return "Lệnh \"" + name + "\" đã bắt đầu trong Revit trước khi lượt chat dừng (có thể hộp xác nhận trong Revit vẫn đang "
-                        + "chờ bạn), nên chưa rõ kết quả. Nếu hộp xác nhận còn mở, bạn vẫn chọn Có / Không như bình thường; xem lại mô hình "
+                    return "Lệnh \"" + name + "\" đã bắt đầu trong Revit trước khi lượt chat dừng (có thể thẻ xác nhận trong khung chat vẫn đang "
+                        + "chờ bạn), nên chưa rõ kết quả. Nếu thẻ xác nhận còn mở, bạn vẫn chọn Đồng ý / Không như bình thường; xem lại mô hình "
                         + "trước khi nhờ Claude làm tiếp.";
                 case CommandOutcome.Unknown:
-                    return "Lệnh \"" + name + "\" chạy quá lâu (có thể hộp xác nhận trong Revit vẫn đang chờ bạn), nên chưa rõ kết quả. "
-                        + "Claude sẽ đọc lại mô hình trước khi làm tiếp. Nếu hộp xác nhận còn mở, bạn vẫn chọn Có / Không như bình thường.";
+                    return "Lệnh \"" + name + "\" chạy quá lâu (có thể thẻ xác nhận trong khung chat vẫn đang chờ bạn), nên chưa rõ kết quả. "
+                        + "Claude sẽ đọc lại mô hình trước khi làm tiếp. Nếu thẻ xác nhận còn mở, bạn vẫn chọn Đồng ý / Không như bình thường.";
                 case CommandOutcome.Error when entry.Message == ToolErrors.NoDocument:
                 case CommandOutcome.Refused when entry.Message == ToolErrors.NoDocument:
                     // Giai đoạn 7: khách cần biết ngay phải làm gì trong Revit, không chỉ dựa vào câu Claude tự kể lại.

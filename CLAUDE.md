@@ -48,7 +48,9 @@ tests/                      kiểm thử phần không phụ thuộc Revit (AIch
 server/apps-script/          máy chủ quản lý thiết bị (Google Apps Script): src/ dán vào Apps Script, test/ chạy bằng Node
 docs/                       tài liệu, bàn giao (`docs/ban-giao/`), checklist thử tay
 src/*/Safety*               an toàn (giai đoạn 4): cổng, nhật ký lệnh (Tools.Core); lần chạy đầu (Chat.Core/Safety, Addin);
-                            cổng "Xem trước" (Tools.Core/SafetyPreview.cs, Chat.Core/Safety/PreviewChatBackend.cs, đợt N10)
+                            cổng "Xem trước" (Tools.Core/SafetyPreview.cs, Chat.Core/Safety/PreviewChatBackend.cs, đợt N10);
+                            thẻ xác nhận trong khung chat (Tools.Core/ApprovalBroker.cs, CreationPlan.cs; Chat.Core/Safety/ApprovalCardViewModel.cs;
+                            Chat/Views/ApprovalCard.xaml; Addin/ApprovalHost.cs, đợt LV1-AT)
 tests/AIchatREVIT.Tests/Gop/ test chỗ giao nhau giữa các giai đoạn (bước gộp giai đoạn 4, 5, 6; gộp G1, G2 của đợt nâng cấp 1; đợt nâng cấp 2:
                             `MGopATests.cs`, `MGopBTests.cs`, `Dot2Tests.cs` (gộp hai đợt), `MtTests.cs` (test cuối đợt 2), `TtbTests.cs` (test toàn bộ cuối chuỗi))
 tests/AIchatREVIT.Tests/NghiemThu/ test nghiệm thu giai đoạn 7: 8 kịch bản, tình huống lỗi, Skill vẽ qua đường thật
@@ -1098,6 +1100,21 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `PointForms` đọc dùng chung). Bộ tham số Z dùng chung ở `ZParameters` (chưa áp vào lệnh). Ba trần chữ `tools/list` ở `ToolListBudget` (test): nạp hết 110 000, nạp sẵn 24 000,
   kho 180 000, mô tả 4 096 (thay trần 80 000; `MaxToolListChars` giữ làm bí danh trần nạp hết). Số ký tự đo 50 lệnh: nạp hết 77 825; bật: tổng 71 787, nạp sẵn 12 166.
   Chưa thử với Claude Code thật.
+- Đợt nâng cấp lệnh vẽ, cổng an toàn trong khung chat (LV1-AT, 11/12/2026, chi tiết `docs/ban-giao/lv1-at.md`, checklist `docs/checklist-lv1.md` mục "Cổng an toàn
+  trong khung chat"): (1) hộp xác nhận lệnh ghi / xoá / xuất và hộp hỏi xem ảnh view không còn là `TaskDialog` mà là THẺ trong khung chat. `ApprovalBroker`
+  (`Tools.Core/ApprovalBroker.cs`, thay `RevitConfirmation` và `RevitImageConsent.Ask`; cùng cài `IUserConfirmation` và `IImageConsent`) đưa `ApprovalRequest` vào
+  `IApprovalSurface` (chỉ `ApprovalCardViewModel` cài, `Chat.Core/Safety/`; Chat.Core nay tham chiếu Tools.Core), lệnh chờ trong hạn
+  `SafetyLimits.ApprovalAnswerTimeout` (210 giây, nhỏ hơn `FinishTimeout`); mọi chuyện bất thường (chưa gắn khung chat, khung đóng không mở lại được, lỗi, hết giờ,
+  nút ngoài tầm) là "Không", không bao giờ tự đồng ý; mỗi lúc một thẻ, thẻ khác xếp hàng. Trên luồng chính của Revit lệnh chờ bằng `DispatcherFrame`
+  (`Addin/ApprovalHost.cs`, `DispatcherFrameWaiter`) để thẻ vẫn vẽ và bấm được; `ApprovalHost.EnsureChatPaneShown` mở lại khung chat nếu đang đóng (cần `UIApplication` của lượt
+  ExternalEvent, đặt ở `McpHost`). Chỉ nút trên thẻ (`ApprovalChoiceViewModel.Command` → `Choose`) trả lời được; `ApprovalStaticTests` giữ luật đó. Còn thẻ thì
+  `ChatViewModel` không bắt đầu lượt nào (Gửi tắt, `Send` / `StartTurn` / "Lưu cách vẽ" / "Làm thật" bị chặn, ô nhập giữ nguyên, thẻ hiện dòng nhắc); Dừng, cuộc trò
+  chuyện mới, đóng khung chat đều là "Không". (2) Kế hoạch tạo mới (Q2 phương án b): `WriteIntent.ForCreationPlan` + `CreationPlan` (do MÃ lệnh dựng, không tham số
+  nào nhận kế hoạch); `SafetyPolicyGate.ReviewPlan`: trần cứng `SafetyLimits.MaxPlanElements` (300, vượt thì từ chối không hỏi), phần sửa / xoá cái có sẵn đi
+  đường cũ (hỏi riêng), phần tạo mới quá ngưỡng thì MỘT thẻ danh sách "24 tường, 3 sàn…", đồng ý xong không bị hỏi lại ngưỡng 50; `ToolContext.Write` đếm
+  phần tử mô hình trước / sau (`IRevitBackend.CountModelElements`, Revit thật `RevitBackend.Lv1At.cs` chưa thử) và hoàn tác cả lệnh nếu tạo nhiều hơn kế hoạch
+  (`SafetyLimits.PlanOvershootAllowed` = 0). Lệnh gộp mới dùng `ForCreationPlan`; test: `tests/AIchatREVIT.Tests/Tools/Lv1At/`; rig nghiệm thu `NghiemThuRig(chatCards: true)`;
+  ảnh `18-the-xac-nhan`. Lời văn màn hình lần chạy đầu còn nói "Revit hiện hộp hỏi" (chưa đổi vì đổi thì phải tăng `PrivacyVersion`).
 - Đợt cải thiện UX, bước 1a, 1b, test và khép (10/12/2026, chi tiết `docs/ban-giao/ux-may-chu.md`, `ux-agent.md`, `ux-test.md`,
   `ux-bao-cao.md`): máy chủ thêm `lienHe` và `phienBanMoiNhat` vào `may` (`DeviceContact.cs`, mọi con số ở `DeviceLimits`); phần
   Agent: `ClaudeRunPreferences` (`--model`, `--effort`, tên model chỉ chữ cái ASCII, số, `-._[]`), `IAccountSetupService`

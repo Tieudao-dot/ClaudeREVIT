@@ -83,7 +83,26 @@ namespace AIchatREVIT.Tools.Core
         public const string NotModifiable =
             "Revit cannot change the document right now (another edit is in progress). Ask the user to finish the current command, then try again.";
 
-        public const string DeleteDeclined = "The user declined the deletion in the Revit confirmation dialog. Nothing was deleted.";
+        public const string DeleteDeclined = "The user declined the deletion in the AIchatREVIT chat confirmation card. Nothing was deleted.";
+
+        /// <summary>Khách bấm Không (hoặc thẻ hết giờ, khung chat không hiện được thẻ) ở thẻ kế hoạch tạo mới của lệnh gộp.</summary>
+        public static string PlanDeclined(int created) =>
+            "The user declined the plan in the AIchatREVIT chat card (it would create " + created.ToString(CultureInfo.InvariantCulture)
+            + " new elements). Nothing was changed. Ask the user what they want instead; do not split the plan into smaller calls to avoid the question.";
+
+        /// <summary>Kế hoạch tạo mới vượt trần cứng: không hỏi, không làm.</summary>
+        public static string PlanTooLarge(long created) =>
+            "This plan would create " + created.ToString(CultureInfo.InvariantCulture) + " new elements, more than the limit of "
+            + SafetyLimits.MaxPlanElements.ToString(CultureInfo.InvariantCulture)
+            + " per command. Nothing was changed. Split the work into several smaller commands (for example one storey at a time); each is shown to the user separately.";
+
+        /// <summary>Lệnh khai kế hoạch sai (không khớp số phần tử): lỗi của lệnh, không phải của khách.</summary>
+        public const string PlanInvalid = "AIchatREVIT's safety rules refused this change: its creation plan is inconsistent. Nothing was changed.";
+
+        /// <summary>Kế hoạch khai ít hơn số phần tử lệnh thật sự tạo: cả lệnh bị hoàn tác.</summary>
+        public static string PlanExceeded(int declared, int actual) =>
+            "The command created " + actual.ToString(CultureInfo.InvariantCulture) + " elements but its approved plan listed only "
+            + declared.ToString(CultureInfo.InvariantCulture) + ". The whole command was rolled back; nothing was changed.";
 
         public const string WriteRefused = "AIchatREVIT's safety rules refused this change. Nothing was changed.";
 
@@ -121,13 +140,13 @@ namespace AIchatREVIT.Tools.Core
         // ----- Giai đoạn 4: an toàn -----
 
         public static string ManyElementsDeclined(int count) =>
-            "The user declined this change in the Revit confirmation dialog (it would change " + count.ToString(CultureInfo.InvariantCulture)
+            "The user declined this change in the AIchatREVIT chat confirmation card (it would change " + count.ToString(CultureInfo.InvariantCulture)
             + " elements at once, more than " + SafetyLimits.ConfirmAboveElementCount.ToString(CultureInfo.InvariantCulture)
             + "). Nothing was changed. Ask the user what they want instead; do not split the change into smaller calls to avoid the question.";
 
         /// <summary>Bước test tổng thể: khách bấm Không ở hộp hỏi vì cộng dồn trong lượt vượt ngưỡng.</summary>
         public static string TurnTotalDeclined(int earlier, int count) =>
-            "The user declined this change in the Revit confirmation dialog: together with the " + earlier.ToString(CultureInfo.InvariantCulture)
+            "The user declined this change in the AIchatREVIT chat confirmation card: together with the " + earlier.ToString(CultureInfo.InvariantCulture)
             + " elements already changed in this chat turn it would bring the total to " + ((long)earlier + count).ToString(CultureInfo.InvariantCulture)
             + ", more than " + SafetyLimits.ConfirmAboveTurnElementCount.ToString(CultureInfo.InvariantCulture)
             + " per turn. This call changed nothing; the earlier changes stay. Stop and ask the user what they want; do not split the change into smaller calls or wait for a new turn to avoid the question.";

@@ -1,0 +1,356 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using AIchatREVIT.Chat.Mvvm;
+using AIchatREVIT.Tools.Core;
+
+namespace AIchatREVIT.Chat.Safety
+{
+    /// <summary>Một nút của thẻ xác nhận.</summary>
+    public sealed class ApprovalChoiceViewModel
+    {
+        internal ApprovalChoiceViewModel(string text, bool isDecline, Action choose)
+        {
+            Text = text;
+            IsDecline = isDecline;
+            Command = new RelayCommand(choose);
+        }
+
+        public string Text { get; }
+
+        /// <summary>Nút "Không" (nút mặc định).</summary>
+        public bool IsDecline { get; }
+
+        public RelayCommand Command { get; }
+    }
+
+    /// <summary>
+    /// Đợt LV1 (chủ dự án dặn 11/12/2026: mọi thông báo của add-in nằm trong khung chat): thẻ xác nhận của cổng an toàn. Thay hộp
+    /// TaskDialog của Revit: <see cref="ApprovalBroker"/> đưa yêu cầu vào <see cref="Present"/>, thẻ hiện trong khung chat, lệnh chờ tới khi
+    /// khách bấm nút. Một thẻ mỗi lúc; thẻ khác xếp hàng. Câu trả lời CHỈ đến từ <see cref="Choose"/> (nút trên thẻ do khách bấm): không
+    /// có đường nào từ lệnh MCP, skill hay tin nhắn. Khung chat đóng (<see cref="Dispose"/>), Dừng, hay hết giờ thì thẻ bị gỡ và là "Không".
+    /// Thẻ không phải tin nhắn: không vào lịch sử, không gửi Claude.
+    /// </summary>
+    public sealed class ApprovalCardViewModel : ObservableObject, IApprovalSurface, IDisposable
+    {
+        private readonly IUiDispatcher _dispatcher;
+        private readonly object _gate = new object();
+        private readonly List<Pending> _queue = new List<Pending>();
+        private Pending? _active;
+        private bool _disposed;
+        private bool _isOpen;
+        private string _title = string.Empty;
+        private string _instruction = string.Empty;
+        private string _content = string.Empty;
+        private IReadOnlyList<string> _lines = new string[0];
+        private IReadOnlyList<ApprovalChoiceViewModel> _choices = new ApprovalChoiceViewModel[0];
+        private string? _checkBoxText;
+        private bool _isChecked;
+        private bool _showReminder;
+        private int _morePending;
+
+        public ApprovalCardViewModel(IUiDispatcher dispatcher)
+        {
+            _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+        }
+
+        /// <summary>Có một thẻ đang hiện chờ khách (luồng giao diện).</summary>
+        public bool IsOpen
+        {
+            get => _isOpen;
+            private set => SetProperty(ref _isOpen, value);
+        }
+
+        public string Title
+        {
+            get => _title;
+            private set => SetProperty(ref _title, value);
+        }
+
+        /// <summary>Câu hỏi chính (chữ đậm).</summary>
+        public string Instruction
+        {
+            get => _instruction;
+            private set => SetProperty(ref _instruction, value);
+        }
+
+        /// <summary>Phần giải thích, kết thúc bằng câu hỏi.</summary>
+        public string Content
+        {
+            get => _content;
+            private set => SetProperty(ref _content, value);
+        }
+
+        /// <summary>Danh sách kế hoạch ("24 tường", "3 sàn"…), rỗng với thẻ thường.</summary>
+        public IReadOnlyList<string> Lines
+        {
+            get => _lines;
+            private set
+            {
+                if (SetProperty(ref _lines, value))
+                {
+                    OnPropertyChanged(nameof(HasLines));
+                }
+            }
+        }
+
+        public bool HasLines => _lines.Count > 0;
+
+        public IReadOnlyList<ApprovalChoiceViewModel> Choices
+        {
+            get => _choices;
+            private set => SetProperty(ref _choices, value);
+        }
+
+        /// <summary>Chữ ô tích kèm theo (vd "Tắt hẳn…"), hoặc null.</summary>
+        public string? CheckBoxText
+        {
+            get => _checkBoxText;
+            private set
+            {
+                if (SetProperty(ref _checkBoxText, value))
+                {
+                    OnPropertyChanged(nameof(HasCheckBox));
+                }
+            }
+        }
+
+        public bool HasCheckBox => _checkBoxText != null;
+
+        public bool IsChecked
+        {
+            get => _isChecked;
+            set => SetProperty(ref _isChecked, value);
+        }
+
+        /// <summary>Hiện dòng "tin của bạn chưa được gửi" (khách vừa thử gửi tin lúc thẻ còn mở).</summary>
+        public bool ShowReminder
+        {
+            get => _showReminder;
+            private set => SetProperty(ref _showReminder, value);
+        }
+
+        /// <summary>"Còn N thẻ nữa đang chờ" (rỗng nếu không có thẻ chờ).</summary>
+        public string MorePendingText => _morePending == 0 ? string.Empty : ChatTexts.ApprovalMorePending(_morePending);
+
+        public bool HasMorePending => _morePending > 0;
+
+        /// <summary>Số thẻ (đang hiện + đang chờ); để test đọc.</summary>
+        public int PendingCount
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _queue.Count(p => !p.Done) + (_active != null && !_active.Done ? 1 : 0);
+                }
+            }
+        }
+
+        /// <summary>Khách thử gửi tin lúc thẻ còn mở: nhắc hoàn thành thẻ trước (tin đó không được gửi).</summary>
+        public void Nudge()
+        {
+            if (IsOpen)
+            {
+                ShowReminder = true;
+            }
+        }
+
+        /// <inheritdoc />
+        public Task<ApprovalResponse>? Present(ApprovalRequest request, CancellationToken cancel)
+        {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            var pending = new Pending(request);
+            lock (_gate)
+            {
+                if (_disposed)
+                {
+                    return null;
+                }
+
+                _queue.Add(pending);
+            }
+
+            if (cancel.CanBeCanceled)
+            {
+                pending.Registration = cancel.Register(() => Resolve(pending, ApprovalResponse.None, afterResolve: true));
+            }
+
+            _dispatcher.Post(Advance);
+            return pending.Completion.Task;
+        }
+
+        /// <summary>Khách bấm nút số <paramref name="index"/> của thẻ đang hiện (luồng giao diện).</summary>
+        public void Choose(int index)
+        {
+            Pending? active;
+            lock (_gate)
+            {
+                active = _active;
+            }
+
+            if (active == null || active.Done || index < 0 || index >= active.Request.Choices.Count)
+            {
+                return;
+            }
+
+            Resolve(active, new ApprovalResponse(index, IsChecked && active.Request.CheckBoxText != null), afterResolve: false);
+            Advance();
+        }
+
+        /// <summary>Mọi thẻ (đang hiện và đang chờ) coi như "Không" và biến mất: nút Dừng, cuộc trò chuyện mới, khung chat đóng.</summary>
+        public void DeclineAll()
+        {
+            List<Pending> all;
+            lock (_gate)
+            {
+                all = _queue.ToList();
+                if (_active != null)
+                {
+                    all.Add(_active);
+                }
+            }
+
+            foreach (Pending p in all)
+            {
+                Resolve(p, ApprovalResponse.None, afterResolve: false);
+            }
+
+            _dispatcher.Post(Advance);
+        }
+
+        public void Dispose()
+        {
+            lock (_gate)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+            }
+
+            DeclineAll();
+        }
+
+        private bool Resolve(Pending pending, ApprovalResponse response, bool afterResolve)
+        {
+            lock (_gate)
+            {
+                if (pending.Done)
+                {
+                    return false;
+                }
+
+                pending.Done = true;
+            }
+
+            pending.Registration?.Dispose();
+            pending.Completion.TrySetResult(response);
+            if (afterResolve)
+            {
+                _dispatcher.Post(Advance);
+            }
+
+            return true;
+        }
+
+        /// <summary>Luồng giao diện: dọn thẻ đã xong, hiện thẻ kế tiếp nếu có.</summary>
+        private void Advance()
+        {
+            Pending? next = null;
+            int more = 0;
+            lock (_gate)
+            {
+                if (_active != null && _active.Done)
+                {
+                    _active = null;
+                }
+
+                _queue.RemoveAll(p => p.Done);
+                if (_active == null && _queue.Count > 0)
+                {
+                    next = _queue[0];
+                    _queue.RemoveAt(0);
+                    _active = next;
+                }
+
+                more = _queue.Count;
+            }
+
+            if (next != null)
+            {
+                Show(next);
+            }
+            else if (_active == null)
+            {
+                Clear();
+            }
+
+            if (_morePending != more)
+            {
+                _morePending = more;
+                OnPropertyChanged(nameof(MorePendingText));
+                OnPropertyChanged(nameof(HasMorePending));
+            }
+        }
+
+        private void Show(Pending pending)
+        {
+            ApprovalRequest r = pending.Request;
+            Title = r.Title;
+            Instruction = r.Instruction;
+            Content = r.Content;
+            Lines = r.Lines.ToList();
+            CheckBoxText = r.CheckBoxText;
+            IsChecked = false;
+            ShowReminder = false;
+            var choices = new List<ApprovalChoiceViewModel>();
+            for (int i = 0; i < r.Choices.Count; i++)
+            {
+                int index = i;
+                choices.Add(new ApprovalChoiceViewModel(r.Choices[i], i == r.DeclineIndex, () => Choose(index)));
+            }
+
+            Choices = choices;
+            IsOpen = true;
+        }
+
+        private void Clear()
+        {
+            IsOpen = false;
+            ShowReminder = false;
+            IsChecked = false;
+            Lines = new string[0];
+            Choices = new ApprovalChoiceViewModel[0];
+            CheckBoxText = null;
+            Title = string.Empty;
+            Instruction = string.Empty;
+            Content = string.Empty;
+        }
+
+        private sealed class Pending
+        {
+            public Pending(ApprovalRequest request)
+            {
+                Request = request;
+            }
+
+            public ApprovalRequest Request { get; }
+
+            public TaskCompletionSource<ApprovalResponse> Completion { get; } =
+                new TaskCompletionSource<ApprovalResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public bool Done { get; set; }
+
+            public CancellationTokenRegistration? Registration { get; set; }
+        }
+    }
+}

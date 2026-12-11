@@ -491,6 +491,27 @@ namespace AIchatREVIT.UiSnapshot
                     });
                 }
             });
+
+            // Đợt LV1: thẻ xác nhận của cổng an toàn nằm trong khung chat (thay hộp TaskDialog của Revit): kế hoạch tạo mới của lệnh gộp.
+            yield return new Scene("18-the-xac-nhan", "Thẻ xác nhận trong khung chat: kế hoạch tạo mới \"24 tường, 3 sàn, 9 cửa\" với Đồng ý / Không, dòng nhắc hoàn thành thẻ trước khi gửi tin", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
+                {
+                    var card = new ApprovalCardViewModel(new WpfUiDispatcher(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+                    chat.ViewModel.AttachApproval(card);
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        ConfirmationText text = SafetyTexts.Confirmation(WriteIntent.ForCreationPlan(
+                            ToolNames.CreateWalls, CreationPlan.Of(("tường", 24), ("sàn", 3), ("cửa", 9)), 0, false, "Dựng một tầng nhà 12 × 8 m ở Level 1."));
+                        card.Present(new ApprovalRequest(text.Title, text.Instruction, text.Content, text.Lines, new[] { SafetyTexts.ConfirmYes, SafetyTexts.ConfirmNo }, 1), CancellationToken.None);
+                        Require(Renderer.PumpUntil(() => card.IsOpen, StepTimeout), "approval card not shown");
+                        chat.ViewModel.InputText = SampleText.AskWalls;
+                        chat.ViewModel.Send(); // tin không được gửi: thẻ nhắc hoàn thành trước
+                        Require(card.ShowReminder, "reminder not shown");
+                    });
+                }
+            });
         }
 
         /// <summary>Phía khung chat của cổng xem trước (đợt N10), trả sẵn các dòng "Sẽ làm".</summary>

@@ -139,7 +139,31 @@ namespace AIchatREVIT.Tools.Core
                 throw new SafetyRefusalException(decision.Reason ?? ToolErrors.WriteRefused, decision.DeclinedByUser);
             }
 
-            return Backend.RunWrite(intent.ToolName, intent.Scope, work);
+            if (intent.Plan == null)
+            {
+                return Backend.RunWrite(intent.ToolName, intent.Scope, work);
+            }
+
+            // Đợt LV1: lệnh có kế hoạch tạo mới đã được khách đồng ý theo ĐÚNG danh sách đó. Đếm phần tử mô hình trước và sau khi làm,
+            // bên trong Transaction: tạo nhiều hơn kế hoạch (cộng phần sửa cái có sẵn, không tạo mới) thì ném lỗi, cả lệnh bị hoàn
+            // tác. Bộ đếm không có (null) thì lệnh chạy theo kế hoạch đã khai (Revit giả của test luôn đếm được).
+            int declared = intent.Plan.Total;
+            return Backend.RunWrite(intent.ToolName, intent.Scope, writer =>
+            {
+                int? before = Backend.CountModelElements();
+                T result = work(writer);
+                int? after = Backend.CountModelElements();
+                if (before.HasValue && after.HasValue)
+                {
+                    long created = (long)after.Value - before.Value;
+                    if (created > (long)declared + SafetyLimits.PlanOvershootAllowed)
+                    {
+                        throw new ToolException(ToolErrors.PlanExceeded(declared, created > int.MaxValue ? int.MaxValue : (int)created));
+                    }
+                }
+
+                return result;
+            });
         }
 
         public LevelInfo FindLevel(string name, string path)

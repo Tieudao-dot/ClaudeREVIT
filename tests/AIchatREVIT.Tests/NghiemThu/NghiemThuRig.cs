@@ -50,9 +50,13 @@ namespace AIchatREVIT.Tests.NghiemThu
 
         /// <param name="imageConsent">Đợt N6: hộp hỏi xem ảnh view giả; null = không hỏi được (như ToolService không có luật ảnh).</param>
         /// <param name="extraTools">Bước gộp N10: lệnh thử thêm vào sau danh mục thật (null = chỉ danh mục thật).</param>
+        /// <param name="chatCards">Đợt LV1: cổng an toàn và hỏi xem ảnh view hỏi bằng THẺ trong khung chat (<see cref="ApprovalBroker"/> + <see cref="ApprovalCardViewModel"/>
+        /// thật, như SafetyServices / ChatPaneHost) thay cho <see cref="Confirmation"/> giả; test đóng vai khách bấm thẻ (<see cref="Card"/>).</param>
+        /// <param name="approvalTimeout">Đợt LV1: hạn chờ khách bấm thẻ (mặc định 30 giây, ngắn cho test).</param>
         /// <param name="rulesText">Bước NT: quy tắc gửi Claude khác <see cref="RevitRules.Text"/> (như bản add-in đổi quy tắc); null = quy tắc thật.</param>
         public NghiemThuRig(TimeSpan? busyTimeout = null, bool acceptFirstRun = true, Func<ClaudeProgram?>? locateClaude = null, ISkillPdfRenderer? pdf = null,
-            IImageConsent? imageConsent = null, IReadOnlyList<ToolSpec>? extraTools = null, string? rulesText = null)
+            IImageConsent? imageConsent = null, IReadOnlyList<ToolSpec>? extraTools = null, string? rulesText = null, bool chatCards = false,
+            TimeSpan? approvalTimeout = null)
         {
             DataDirectory = Path.Combine(_temp.Path, "LocalAppData", "AIchatREVIT");
             Directory.CreateDirectory(DataDirectory);
@@ -79,7 +83,15 @@ namespace AIchatREVIT.Tests.NghiemThu
             };
             LogDirectory = Path.Combine(DataDirectory, "logs");
             Log = new CommandLogFanOut(new CommandLogFile(LogDirectory, SensitiveText.Redact), events, Recorded);
-            Gate = new SafetyPolicyGate(Confirmation);
+            if (chatCards)
+            {
+                Card = new ApprovalCardViewModel(new InlineUiDispatcher());
+                Approvals = new ApprovalBroker(approvalTimeout ?? TimeSpan.FromSeconds(30));
+                Approvals.Attach(Card, () => PaneShown);
+                imageConsent = imageConsent ?? Approvals;
+            }
+
+            Gate = new SafetyPolicyGate(chatCards ? (IUserConfirmation)Approvals! : Confirmation);
             ToolGate = new PreviewGate(Gate); // đợt N10, như SafetyServices.ToolGate: cổng Xem trước bọc ngoài cổng an toàn
             PreviewSession = new DelegateChatPreviewSession(ToolGate.StartChatTurn, ToolGate.TakePlanLines); // như SafetyServices.Preview
             Images = new ViewImagePolicy(imageConsent, DataDirectory); // đợt N6, như RevitImageConsent.Session
@@ -138,10 +150,24 @@ namespace AIchatREVIT.Tests.NghiemThu
             Panel = new SkillsPanelViewModel(Library, new InlineUiDispatcher(), Dialogs, Opener, pdf, TimeSpan.FromMilliseconds(300));
             Chat.AttachSkills(Panel);
             Chat.AttachPreview(PreviewSession); // đợt N10, như ChatPaneHost
+            if (Card != null)
+            {
+                Chat.AttachApproval(Card); // đợt LV1, như ChatPaneHost
+            }
+
             SkillTools.SkillUsed += (_, e) => Panel.OnSkillUsed(e.Id); // như SkillHost.CreatePanel
         }
 
         public SkillToolProvider SkillTools { get; }
+
+        /// <summary>Đợt LV1: thẻ xác nhận trong khung chat (null nếu rig không dựng bằng <c>chatCards</c>).</summary>
+        public ApprovalCardViewModel? Card { get; }
+
+        /// <summary>Đợt LV1: người trung gian giữa cổng an toàn và <see cref="Card"/>.</summary>
+        public ApprovalBroker? Approvals { get; }
+
+        /// <summary>Đợt LV1: khung chat đang hiện (giả dockable pane); false thì cổng từ chối an toàn, trừ khi test đặt lại.</summary>
+        public volatile bool PaneShown = true;
 
         /// <summary>Đợt N6: luật ảnh view (hộp hỏi, công tắc trong thư mục dữ liệu tạm, số ảnh mỗi lượt).</summary>
         public ViewImagePolicy Images { get; }

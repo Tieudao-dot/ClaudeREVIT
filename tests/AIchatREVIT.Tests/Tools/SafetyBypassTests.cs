@@ -238,7 +238,7 @@ namespace AIchatREVIT.Tests.Tools
                 // trong lượt, cùng chỗ đặt lại; nó chỉ làm cổng chặt hơn (quá MaxExportsPerTurn thì từ chối), xem M0/M0ExportTests.
                 // Bước test M0: hai bộ đếm đó phải là số nguyên (không thành cờ bật / tắt cổng) và chỉ SafetyPolicyGate có.
                 Assert.All(type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic).Where(f => !f.IsInitOnly),
-                    f => Assert.True(type == typeof(SafetyPolicyGate) && (f.Name == "_unconfirmedInTurn" || f.Name == "_exportsInTurn") && f.FieldType == typeof(int),
+                    f => Assert.True(type == typeof(SafetyPolicyGate) && (f.Name == "_unconfirmedInTurn" || f.Name == "_exportsInTurn" || f.Name == "_planElementsInTurn") && f.FieldType == typeof(int),
                         type.Name + "." + f.Name));
                 Assert.DoesNotContain(type.GetFields(BindingFlags.Static | BindingFlags.NonPublic), f => !f.IsInitOnly && !f.IsLiteral);
                 ConstructorInfo[] constructors = type.GetConstructors();

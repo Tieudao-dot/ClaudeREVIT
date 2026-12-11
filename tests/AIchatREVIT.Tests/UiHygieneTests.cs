@@ -207,7 +207,7 @@ namespace AIchatREVIT.Tests
             Assert.Empty(csproj.Descendants("Reference"));
             // Giai đoạn 5: thêm kho Skill vẽ; quản lý thiết bị mức 1: thêm Device (cả hai netstandard2.0, không WPF / Revit).
             Assert.Equal(
-                new[] { "AIchatREVIT.Agent.csproj", "AIchatREVIT.Device.csproj", "AIchatREVIT.Skills.csproj" },
+                new[] { "AIchatREVIT.Agent.csproj", "AIchatREVIT.Device.csproj", "AIchatREVIT.Skills.csproj", "AIchatREVIT.Tools.Core.csproj" }, // đợt LV1: thẻ xác nhận dùng IApprovalSurface của Tools.Core
                 csproj.Descendants("ProjectReference").Select(r => Path.GetFileName(((string?)r.Attribute("Include") ?? string.Empty).Replace('\\', '/'))).OrderBy(n => n, StringComparer.Ordinal));
 
             // Mã lõi chỉ được dùng System.Windows.Input (ICommand, có sẵn trong netstandard2.0), không dùng gì khác của WPF.
