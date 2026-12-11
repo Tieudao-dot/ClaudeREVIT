@@ -83,3 +83,11 @@ Mọi câu hỏi của add-in nằm trong khung chat, không còn hộp thoại 
   thẻ nào nổ giữa chừng; Ctrl+Z một lần quay về trước khi dựng. Kế hoạch vượt 300 phần tử: không có thẻ, Claude được báo chia nhỏ.
 - [ ] Nếu lệnh gộp báo "rolled back … plan listed only …" mà mô hình không đổi: ghi lại lệnh, đời Revit và báo luồng chính (có thể phải nới `SafetyLimits.PlanOvershootAllowed`).
 
+### A.5 Việc bước test LV1-AT cần cậu thử trên Revit thật (cloud không chạy được)
+- [ ] **Bấm đúp nhanh nút Đồng ý** khi lệnh hiện hai thẻ liền nhau (cần lệnh gộp có cả xoá / sửa lẫn kế hoạch tạo mới quá 50 phần tử; làm khi có lệnh gộp). Phải thấy: sau cú bấm đầu thẻ
+  xoá biến mất và thẻ kế hoạch hiện; **cú bấm thứ hai của cú bấm đúp có duyệt luôn thẻ kế hoạch không?** Nếu có, ghi lại để thêm "thẻ mới bỏ qua cú bấm trong nửa giây đầu".
+- [ ] **Lệnh khác chen vào lúc thẻ đang mở**: khi thẻ còn mở, trong Revit bấm một lệnh có sẵn (vd Move) hoặc để Claude gọi tiếp một lệnh. Phải thấy: Revit không đứng hình, thẻ vẫn bấm được, lệnh
+  của Claude xếp hàng chờ (sau khoảng một phút Claude được báo "Revit đang bận" nếu thẻ vẫn mở); không bao giờ có lệnh ghi chạy trong lúc thẻ còn mở.
+- [ ] **Đóng tài liệu hoặc đóng Revit khi thẻ đang mở**: Revit đóng được, không treo; mô hình không bị xoá (lệnh đang chờ là Không).
+- [ ] **Thẻ đứng yên đủ 3 phút rưỡi rồi bấm Đồng ý ngay sau khi nó biến mất**: không có gì xảy ra (thẻ đã là Không).
+- [ ] **Tách khung chat ra thành cửa sổ nổi / đưa sang màn hình khác** rồi kích hoạt thẻ: thẻ vẫn hiện, vẫn bấm được.
