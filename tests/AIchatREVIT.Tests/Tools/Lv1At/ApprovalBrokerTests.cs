@@ -170,11 +170,11 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
                     return tcs.Task;
                 },
             };
-            var broker = new ApprovalBroker(TimeSpan.FromSeconds(10));
+            var broker = new ApprovalBroker(TimeSpan.FromSeconds(60));
             broker.Attach(surface, () => true);
             Task<bool> a = Task.Run(() => broker.Confirm(Delete()));
             Task<bool> b = Task.Run(() => broker.Confirm(Many()));
-            SpinWait.SpinUntil(() => surface.PresentCalls >= 1, TimeSpan.FromSeconds(5));
+            Assert.True(SpinWait.SpinUntil(() => surface.PresentCalls >= 1, TimeSpan.FromSeconds(30)));
             Thread.Sleep(200);
             Assert.Equal(1, surface.PresentCalls); // thẻ thứ hai chờ thẻ thứ nhất
             lock (releases)
@@ -182,13 +182,13 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
                 releases[0].SetResult(new ApprovalResponse(0, false));
             }
 
-            SpinWait.SpinUntil(() => surface.PresentCalls >= 2, TimeSpan.FromSeconds(5));
+            Assert.True(SpinWait.SpinUntil(() => surface.PresentCalls >= 2, TimeSpan.FromSeconds(30))); // máy tải nặng (CI) có thể chậm hơn 5 giây
             lock (releases)
             {
                 releases[1].SetResult(new ApprovalResponse(1, false));
             }
 
-            Assert.True(Task.WaitAll(new Task[] { a, b }, TimeSpan.FromSeconds(10)));
+            Assert.True(Task.WaitAll(new Task[] { a, b }, TimeSpan.FromSeconds(30)));
             Assert.NotEqual(a.Result, b.Result); // mỗi lệnh nhận đúng câu trả lời của thẻ của mình
         }
 

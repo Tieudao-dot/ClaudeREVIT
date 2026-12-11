@@ -37,6 +37,7 @@ namespace AIchatREVIT.Chat.Safety
     {
         private readonly IUiDispatcher _dispatcher;
         private readonly object _gate = new object();
+        private readonly object _advanceSync = new object();
         private readonly List<Pending> _queue = new List<Pending>();
         private Pending? _active;
         private bool _disposed;
@@ -282,6 +283,16 @@ namespace AIchatREVIT.Chat.Safety
 
         /// <summary>Luồng giao diện: dọn thẻ đã xong, hiện thẻ kế tiếp nếu có.</summary>
         private void Advance()
+        {
+            // Một lượt dọn / hiện thẻ chạy trọn vẹn (khoá riêng, vào lại được trên cùng luồng): hai lượt chạy lẫn nhau từng làm lượt dọn
+            // (Clear) xoá giao diện của thẻ vừa hiện (Show). Trên Revit thật mọi lượt đều ở luồng giao diện nên không xảy ra.
+            lock (_advanceSync)
+            {
+                AdvanceCore();
+            }
+        }
+
+        private void AdvanceCore()
         {
             Pending? next = null;
             int more = 0;

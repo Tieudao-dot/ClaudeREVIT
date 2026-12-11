@@ -274,6 +274,68 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
             }
         }
 
+
+        // ---------- con số khách gặp, đúng như bảng chờ duyệt trong bàn giao ----------
+
+        [Fact]
+        public void CustomerNumbers_AreExactlyTheOnesInTheHandoffTable()
+        {
+            Assert.Equal(300, SafetyLimits.MaxPlanElements);
+            Assert.Equal(TimeSpan.FromSeconds(210), SafetyLimits.ApprovalAnswerTimeout);
+            Assert.Equal(0, SafetyLimits.PlanOvershootAllowed);
+            Assert.Equal(50, SafetyLimits.ConfirmAboveElementCount);
+            Assert.Equal(50, SafetyLimits.ConfirmAboveTurnElementCount);
+            Assert.Equal(20, SafetyLimits.MaxPlanItems);
+            Assert.Equal(40, SafetyLimits.MaxPlanLabelChars);
+            string handoff = System.IO.File.ReadAllText(RepoLayout.PathOf("docs", "ban-giao", "lv1-at.md"));
+            Assert.Contains("300 phần tử", handoff);
+            Assert.Contains("210 giây", handoff);
+        }
+
+        [Fact]
+        public void ThePlanCeilingIsExact_300IsAskedAndAllowed_301IsRefusedWithoutAsking()
+        {
+            var surface = ScriptedSurface.Answering(0);
+            var broker = new ApprovalBroker(TimeSpan.FromSeconds(5));
+            broker.Attach(surface, () => true);
+            var gate = new SafetyPolicyGate(broker);
+            Assert.True(gate.Review(WriteIntent.ForCreationPlan("lv1_probe", CreationPlan.Of(("tường", SafetyLimits.MaxPlanElements)), 0, false, "x")).Allowed);
+            Assert.Equal(1, surface.PresentCalls);
+            SafetyDecision over = gate.Review(WriteIntent.ForCreationPlan("lv1_probe", CreationPlan.Of(("tường", SafetyLimits.MaxPlanElements + 1)), 0, false, "x"));
+            Assert.False(over.Allowed);
+            Assert.False(over.DeclinedByUser);
+            Assert.Equal(1, surface.PresentCalls);
+        }
+
+        // ---------- không còn đường nào hiện hộp của Revit cho việc xác nhận ----------
+
+        [Fact]
+        public void NoRevitDialogIsLeftOnAnyConfirmationPath_OnlyTheKnownNonConfirmationOnesRemain()
+        {
+            string[] allowed =
+            {
+                "src/AIchatREVIT.Addin/App.cs",
+                "src/AIchatREVIT.Addin/Commands/AboutCommand.cs",
+                "src/AIchatREVIT.Addin/Commands/ChatToggleCommand.cs",
+                "src/AIchatREVIT.Addin/Commands/OpenExportFolderCommand.cs",
+            };
+            var users = StaticSources.Of(StaticSources.AllProjects)
+                .Where(s => System.Text.RegularExpressions.Regex.IsMatch(s.Code, @"\bTaskDialog\b\s*(\.Show|\()|new\s+TaskDialog|\bMessageBox\s*\.Show|\bTaskDialog\s+\w+\s*=")
+                    && !s.Code.TrimStart().StartsWith("//", StringComparison.Ordinal))
+                .Select(s => s.Rel).OrderBy(r => r, StringComparer.Ordinal).ToArray();
+            Assert.Equal(allowed, users);
+
+            // Cổng, thẻ, MCP, hàng đợi lệnh và ảnh view không được gọi cửa sổ nào của Windows / Revit.
+            foreach ((string rel, string code) in StaticSources.Of(StaticSources.AllProjects).Where(s =>
+                s.Rel.StartsWith("src/AIchatREVIT.Tools.Core/", StringComparison.Ordinal) || s.Rel.StartsWith("src/AIchatREVIT.Chat.Core/Safety/", StringComparison.Ordinal)
+                || s.Rel == "src/AIchatREVIT.Addin/ApprovalHost.cs" || s.Rel == "src/AIchatREVIT.Addin/SafetyServices.cs" || s.Rel == "src/AIchatREVIT.Addin/McpHost.cs"
+                || s.Rel == "src/AIchatREVIT.Addin/RevitImageConsent.cs"))
+            {
+                Assert.DoesNotContain(".ShowDialog(", code);
+                Assert.DoesNotContain("MessageBox", code);
+            }
+        }
+
         // ---------- hai lượt, hai lệnh: đồng ý một kế hoạch không dùng lại ----------
 
         [Fact]
