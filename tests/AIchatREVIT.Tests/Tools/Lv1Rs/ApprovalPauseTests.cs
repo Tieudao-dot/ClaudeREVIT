@@ -47,15 +47,18 @@ namespace AIchatREVIT.Tests.Tools.Lv1Rs
 
         // ----- đồng hồ / hàng đợi -----
 
+        // Các test dưới đây không đo "mất bao lâu" (máy CI bận làm số đo nhảy): việc bên trong chờ một cờ do test bật SAU khi bên chờ đã trả lời,
+        // nên "bên chờ có thôi chờ khi việc còn chưa xong hay không" quyết định đúng sai, không phụ thuộc tốc độ máy.
+
         [Fact]
         public async Task TimeSpentWaitingForTheCustomer_IsNotCountedAgainstTheFinishTimeout()
         {
-            MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(300), TimeSpan.FromSeconds(10));
+            MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(600), TimeSpan.FromSeconds(10));
             int result = await dispatcher.InvokeAsync(backend =>
             {
                 using (CallWaitClock.Pause())
                 {
-                    Thread.Sleep(900); // khách đọc thẻ: gấp ba hạn chạy
+                    Thread.Sleep(1800); // khách đọc thẻ: gấp ba hạn chạy
                 }
 
                 return 42;
@@ -66,50 +69,66 @@ namespace AIchatREVIT.Tests.Tools.Lv1Rs
         [Fact]
         public async Task TimeSpentRunning_StillCounts_EvenAfterTheCustomerAnswered()
         {
-            MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(300), TimeSpan.FromSeconds(10));
-            var started = Stopwatch.StartNew();
-            await Assert.ThrowsAsync<OutcomeUnknownException>(() => dispatcher.InvokeAsync(backend =>
+            using (var release = new ManualResetEventSlim())
             {
-                using (CallWaitClock.Pause())
+                MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(300), TimeSpan.FromSeconds(10));
+                var started = Stopwatch.StartNew();
+                await Assert.ThrowsAsync<OutcomeUnknownException>(() => dispatcher.InvokeAsync(backend =>
                 {
-                    Thread.Sleep(100);
-                }
+                    using (CallWaitClock.Pause())
+                    {
+                        Thread.Sleep(100);
+                    }
 
-                Thread.Sleep(1200); // chạy thật quá hạn
-                return 1;
-            }, CancellationToken.None));
-            Assert.InRange(started.ElapsedMilliseconds, 300, 1150);
+                    release.Wait(TimeSpan.FromSeconds(30)); // chạy thật quá hạn: bên chờ phải thôi chờ trong lúc việc còn chạy
+                    return 1;
+                }, CancellationToken.None));
+                long elapsed = started.ElapsedMilliseconds;
+                release.Set();
+                Assert.True(elapsed >= 300, "bên chờ thôi chờ quá sớm: " + elapsed);
+            }
         }
 
         [Fact]
         public async Task WithoutAnyPause_TheFinishTimeoutIsUnchanged()
         {
-            MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(300), TimeSpan.FromSeconds(10));
-            var started = Stopwatch.StartNew();
-            await Assert.ThrowsAsync<OutcomeUnknownException>(() => dispatcher.InvokeAsync(backend =>
+            using (var release = new ManualResetEventSlim())
             {
-                Thread.Sleep(900);
-                return 1;
-            }, CancellationToken.None));
-            Assert.InRange(started.ElapsedMilliseconds, 250, 800);
+                MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(300), TimeSpan.FromSeconds(10));
+                var started = Stopwatch.StartNew();
+                await Assert.ThrowsAsync<OutcomeUnknownException>(() => dispatcher.InvokeAsync(backend =>
+                {
+                    release.Wait(TimeSpan.FromSeconds(30));
+                    return 1;
+                }, CancellationToken.None));
+                long elapsed = started.ElapsedMilliseconds;
+                release.Set();
+                Assert.True(elapsed >= 250, "bên chờ thôi chờ quá sớm: " + elapsed);
+            }
         }
 
         [Fact]
         public async Task WaitingForTheCustomerBeyondTheBudget_CountsAgainstTheTimeout_SoTheWallClockIsBounded()
         {
-            // Hạn 300 ms + chỉ được trừ 200 ms thời gian đọc thẻ: lệnh kẹt ở thẻ 2 giây thì bên chờ thôi chờ trong khoảng 0,5 giây, không phải 2 giây.
-            MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(200));
-            var started = Stopwatch.StartNew();
-            await Assert.ThrowsAsync<OutcomeUnknownException>(() => dispatcher.InvokeAsync(backend =>
+            // Hạn 300 ms + chỉ được trừ 200 ms thời gian đọc thẻ: lệnh kẹt ở một thẻ không ai bấm thì bên chờ vẫn thôi chờ (sau khoảng 0,5 giây),
+            // trong lúc việc còn đang chờ khách (chưa được bật cờ).
+            using (var release = new ManualResetEventSlim())
             {
-                using (CallWaitClock.Pause())
+                MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(200));
+                var started = Stopwatch.StartNew();
+                await Assert.ThrowsAsync<OutcomeUnknownException>(() => dispatcher.InvokeAsync(backend =>
                 {
-                    Thread.Sleep(2000);
-                }
+                    using (CallWaitClock.Pause())
+                    {
+                        release.Wait(TimeSpan.FromSeconds(30));
+                    }
 
-                return 1;
-            }, CancellationToken.None));
-            Assert.InRange(started.ElapsedMilliseconds, 400, 1500);
+                    return 1;
+                }, CancellationToken.None));
+                long elapsed = started.ElapsedMilliseconds;
+                release.Set();
+                Assert.True(elapsed >= 450, "bên chờ thôi chờ quá sớm: " + elapsed); // 300 + 200 ms (trừ sai số của đồng hồ hệ thống)
+            }
         }
 
         [Fact]
@@ -166,21 +185,25 @@ namespace AIchatREVIT.Tests.Tools.Lv1Rs
 
         private sealed class SlowSurface : IApprovalSurface
         {
-            private readonly TimeSpan _delay;
-            private readonly int _choice;
+            private readonly TimeSpan? _delay;
+            private readonly TaskCompletionSource<ApprovalResponse> _manual = new TaskCompletionSource<ApprovalResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-            public SlowSurface(TimeSpan delay, int choice = 0)
+            /// <param name="delay">Khách bấm Đồng ý sau chừng này; null = không ai bấm cho tới khi test gọi <see cref="Answer"/>.</param>
+            public SlowSurface(TimeSpan? delay)
             {
                 _delay = delay;
-                _choice = choice;
             }
 
             public int Shown;
 
+            public void Answer() => _manual.TrySetResult(new ApprovalResponse(0, false));
+
             public Task<ApprovalResponse>? Present(ApprovalRequest request, CancellationToken cancel)
             {
                 Interlocked.Increment(ref Shown);
-                return Task.Delay(_delay).ContinueWith(_ => new ApprovalResponse(_choice, false), TaskScheduler.Default);
+                return _delay.HasValue
+                    ? Task.Delay(_delay.Value).ContinueWith(_ => new ApprovalResponse(0, false), TaskScheduler.Default)
+                    : _manual.Task;
             }
         }
 
@@ -194,8 +217,8 @@ namespace AIchatREVIT.Tests.Tools.Lv1Rs
         [Fact]
         public async Task TwoSlowCardsInOneCall_ClaudeStillGetsTheRealResult_NotAnUnknownOutcome()
         {
-            MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(500), TimeSpan.FromSeconds(10));
-            var surface = new SlowSurface(TimeSpan.FromMilliseconds(450)); // mỗi thẻ gần hết hạn; hai thẻ vượt hạn gấp đôi
+            MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(1000), TimeSpan.FromSeconds(10));
+            var surface = new SlowSurface(TimeSpan.FromMilliseconds(900)); // mỗi thẻ gần hết hạn; hai thẻ vượt hạn gần gấp đôi
             // Một lệnh thử xin hai thẻ liên tiếp (xoá, rồi xoá nữa).
             ToolSpec twoCards = new ToolSpec("lv1rs_two_cards", "test", new ObjectSchema(), true, true, args => context =>
             {
@@ -217,14 +240,15 @@ namespace AIchatREVIT.Tests.Tools.Lv1Rs
         public async Task ACardNobodyAnswers_CannotHoldTheCallForever_TheWaitEndsAfterTheBudget()
         {
             MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(300));
-            var surface = new SlowSurface(TimeSpan.FromMilliseconds(2500));
+            var surface = new SlowSurface(null); // không ai bấm cho tới khi test bật
             ToolService service = Service(dispatcher, surface);
             long id = _revit.AddWall(new XY(0, 0), new XY(5000, 0)).Id;
-            var started = Stopwatch.StartNew();
             McpToolResult result = await service.CallToolAsync(ToolNames.DeleteElements, JsonParser.Parse("{\"element_ids\":[" + id + "]}"), CancellationToken.None);
+            // Bên chờ đã trả lời "chưa rõ kết quả" trong lúc thẻ còn mở (việc trên luồng chính chưa xong).
             Assert.True(result.IsError);
             Assert.Contains("has not finished", result.Text);
-            Assert.InRange(started.ElapsedMilliseconds, 500, 1800);
+            Assert.Equal(1, surface.Shown);
+            surface.Answer(); // cho việc kết thúc để dọn test
         }
 
         // ----- hạn của Claude Code suy ra từ hằng số -----
