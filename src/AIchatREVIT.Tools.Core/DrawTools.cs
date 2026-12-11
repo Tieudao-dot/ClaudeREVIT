@@ -7,7 +7,7 @@ using AIchatREVIT.Json;
 namespace AIchatREVIT.Tools.Core
 {
     /// <summary>Lệnh vẽ: tầng, lưới trục, tường, sàn. Mỗi lệnh nhận danh sách và tạo tất cả trong một Transaction.</summary>
-    internal static class DrawTools
+    internal static partial class DrawTools
     {
         public static ToolSpec CreateLevel()
         {
@@ -160,34 +160,38 @@ namespace AIchatREVIT.Tools.Core
         {
             ObjectSchema segment = new ObjectSchema()
                 .Required("start", Schema.Point("Start of the wall's location line."))
-                .Required("end", Schema.Point("End of the wall's location line."));
+                .Required("end", Schema.Point("End of the wall's location line."))
+                .Optional("arc_through", Schema.Point("Makes this wall curved: a third point ON the arc, between start and end or beyond them (not in line with them)."));
             ObjectSchema polyline = new ObjectSchema("Walls along a chain of points (one wall per edge).")
                 .Required("points", new ArraySchema("Corner points in order.", Schema.Point("Corner point."), 2, ToolLimits.MaxWalls))
                 .Optional("closed", new BooleanSchema("Also draw a wall from the last point back to the first (a closed outline).", false));
             ObjectSchema schema = new ObjectSchema()
-                .Required("level", Schema.Name("Base level name (exact, from list_levels)."))
+                .Optional("level", Schema.Name("Base level name (exact, from list_levels). Same as base_level; give one of them."))
                 .Optional("wall_type", Schema.Name("Wall type, \"Family: Type\" or the type name (from list_types kind=wall). Default: the project's default wall type."))
-                .Optional("height_mm", Schema.PositiveLength("Unconnected wall height in mm. Do not combine with top_level.", ToolLimits.MaxHeightMm))
-                .Optional("top_level", Schema.Name("Level the top of the walls is attached to. Do not combine with height_mm."))
-                .Optional("base_offset_mm", Schema.Offset("Offset of the wall base from the base level, in mm."))
+                .Optional("location_line", new StringSchema("Which line of the wall the points are: center (default), core_center, finish_exterior, finish_interior, core_exterior, core_interior. "
+                    + "Use finish_exterior to draw a house by its outer faces.", allowed: LocationLineNames))
                 .Optional("structural", new BooleanSchema("Create structural walls.", false))
-                .Optional("segments", new ArraySchema("Separate straight walls.", segment, 1, ToolLimits.MaxWalls))
+                .Optional("segments", new ArraySchema("Separate straight walls (or curved, with arc_through).", segment, 1, ToolLimits.MaxWalls))
                 .Optional("polyline", polyline);
+            ZParameters.AddTo(schema);
 
             return new ToolSpec(
                 ToolNames.CreateWalls,
-                "Create straight walls on a level in one undo step. Give exactly one of \"segments\" (separate walls) or \"polyline\" "
+                "Create walls on a level in one undo step. Give exactly one of \"segments\" (separate walls, straight or curved) or \"polyline\" "
                 + "(walls along a chain of points; closed=true closes the outline). Coordinates in mm from the project's internal origin; "
-                + "the points are the walls' location lines. Height: height_mm, or top_level; if neither is given the walls go up to the "
-                + "next level above, or " + ToolContext.Text(ToolDefaults.WallHeightMm) + " mm if there is none. Returns each wall's id and "
-                + "actual length, height and thickness in mm.",
+                + "the points are the walls' location lines (see location_line). Height: height_mm (free height), or top_level with optional "
+                + "top_offset_mm; if none is given the walls go up to the next level above, or " + ToolContext.Text(ToolDefaults.WallHeightMm)
+                + " mm if there is none. A wall can span several storeys (top_level above the next level). Returns each wall's id, actual "
+                + "length, height and thickness, and base_z_mm / top_z_mm.",
                 schema,
                 writes: true,
                 destructive: false,
                 prepare: args =>
                 {
                     Args.ExactlyOne(args, "segments", "polyline");
-                    Args.NotBoth(args, "height_mm", "top_level");
+                    ZParameters.Read(args);
+                    string baseLevelName = BaseLevelName(args);
+                    Lv1L1LocationLine? locationLine = ParseLocationLine(Args.Str(args, "location_line"));
                     List<PlannedSegment> segments = Args.Has(args, "segments") ? PlanSegments(args["segments"]) : PlanPolyline(args["polyline"]);
                     if (segments.Count > ToolLimits.MaxWalls)
                     {
@@ -197,7 +201,7 @@ namespace AIchatREVIT.Tools.Core
 
                     return context =>
                     {
-                        LevelInfo level = context.FindLevel(Args.Str(args, "level")!, "level");
+                        LevelInfo level = context.FindLevel(baseLevelName, "level");
                         TypeInfo type = context.FindType(TypeKind.Wall, Args.Str(args, "wall_type"), "wall_type", "Call list_types with kind=wall.");
                         double baseOffset = context.Units.Mm(Args.Num(args, "base_offset_mm"));
                         VerticalExtent extent = ResolveExtent(context, args, level, baseOffset, "top_level");
@@ -212,7 +216,10 @@ namespace AIchatREVIT.Tools.Core
                             TopLevelId = extent.TopLevel?.Id,
                             Height = extent.Height,
                             BaseOffset = baseOffset,
+                            TopOffset = extent.TopOffset,
                             Structural = structural,
+                            ArcThrough = s.ArcThrough.HasValue ? ToInternal(context, s.ArcThrough.Value) : (XY?)null,
+                            LocationLine = locationLine,
                         })));
 
                         JsonValue list = JsonValue.NewArray();
@@ -225,6 +232,11 @@ namespace AIchatREVIT.Tools.Core
                                 .Add("end", PointMmJson(segments[i].End))
                                 .Add("length_mm", context.MmJson(wall.Length))
                                 .Add("height_mm", context.MmJson(wall.Height));
+                            if (segments[i].ArcThrough.HasValue)
+                            {
+                                item.Add("arc_through", PointMmJson(segments[i].ArcThrough!.Value));
+                            }
+
                             if (wall.Thickness.HasValue)
                             {
                                 item.Add("thickness_mm", context.MmJson(wall.Thickness.Value));
@@ -233,50 +245,73 @@ namespace AIchatREVIT.Tools.Core
                             list.Append(item);
                         }
 
-                        return Result(ToolNames.CreateWalls, outcome.Warnings, JsonValue.NewObject()
+                        JsonValue body = JsonValue.NewObject()
                             .Add("created", outcome.Value.Count)
                             .Add("level", level.Name)
                             .Add("wall_type", type.FullName)
                             .Add("height_source", extent.Source)
-                            .Add("base_offset_mm", context.MmJson(baseOffset))
-                            .Add("walls", list));
+                            .Add("base_offset_mm", context.MmJson(baseOffset));
+                        AddZ(context, body, level, baseOffset, outcome.Value.Count > 0 ? outcome.Value[0].Height : extent.Height, extent);
+                        if (locationLine.HasValue)
+                        {
+                            body.Add("location_line", Args.Str(args, "location_line"));
+                        }
+
+                        return Result(ToolNames.CreateWalls, outcome.Warnings, body.Add("walls", list));
                     };
                 });
         }
 
         public static ToolSpec CreateFloor()
         {
+            ObjectSchema slope = new ObjectSchema("Sloped floor: the slope arrow runs from the LOW point to the HIGH point; the floor rises by angle_deg along it.")
+                .Required("from", Schema.Point("Low end of the slope arrow."))
+                .Required("to", Schema.Point("High end of the slope arrow."))
+                .Required("angle_deg", new NumberSchema("Slope angle in degrees (above 0, at most " + ToolContext.Text(ToolLimits.MaxFloorSlopeDeg) + ").", 0, ToolLimits.MaxFloorSlopeDeg, exclusiveMinimum: true));
             ObjectSchema schema = new ObjectSchema()
-                .Required("level", Schema.Name("Level name (exact, from list_levels)."))
+                .Optional("level", Schema.Name("Level name (exact, from list_levels). Same as base_level; give one of them."))
+                .Optional("base_level", Schema.Name("Same as level."))
                 .Optional("floor_type", Schema.Name("Floor type, \"Family: Type\" or the type name (from list_types kind=floor). Default: the project's default floor type."))
                 .Required("boundary", new ArraySchema("Corner points of the floor outline, in order around the floor (either direction). Do not repeat the first point.",
                     Schema.Point("Corner point."), 3, ToolLimits.MaxFloorPoints))
-                .Optional("offset_mm", Schema.Offset("Height offset of the floor's top from the level, in mm."));
+                .Optional("holes", new ArraySchema("Holes cut in the floor (stairwell, shaft, void): each hole is a list of corner points that lies inside the outline.",
+                    new ArraySchema("Corner points of one hole.", Schema.Point("Corner point."), 3, ToolLimits.MaxFloorPoints), 1, ToolLimits.MaxFloorHoles))
+                .Optional("slope", slope)
+                .Optional("offset_mm", Schema.Offset("Height of the floor's top face above the level, in mm: the finished-floor offset (negative sinks it, e.g. -50 for a wet area)."));
 
             return new ToolSpec(
                 ToolNames.CreateFloor,
-                "Create one floor from a closed outline of straight edges on a level, in one undo step. Points in mm from the project's "
-                + "internal origin. The outline must not cross itself. Returns the floor id and its area in m² as computed by Revit.",
+                "Create one floor from a closed outline of straight edges on a level, in one undo step, optionally with holes (stairwell) and a "
+                + "slope. Points in mm from the project's internal origin. The outline and each hole must not cross themselves; holes must lie "
+                + "inside the outline and not overlap. Returns the floor id, its area in m² as computed by Revit, and top_z_mm.",
                 schema,
                 writes: true,
                 destructive: false,
                 prepare: args =>
                 {
+                    string baseLevelName = BaseLevelName(args);
                     List<XY> boundary = PlanGeometry.NormalizeBoundary(args["boundary"].Items.Select(Args.PointMm).ToList(), "boundary");
+                    List<List<XY>> holes = PlanHoles(args, boundary);
+                    FloorSlope? floorSlope = Args.Has(args, "slope") ? PlanSlope(args["slope"], boundary) : null;
                     return context =>
                     {
                         List<XY> outline = boundary.Select(p => ToInternal(context, p)).ToList();
                         double outlineArea = context.Units.FromInternal(Math.Abs(PlanGeometry.SignedArea(outline)), Quantity.Area);
-                        LevelInfo level = context.FindLevel(Args.Str(args, "level")!, "level");
+                        double holesArea = holes.Sum(h => context.Units.FromInternal(Math.Abs(PlanGeometry.SignedArea(h.Select(p => ToInternal(context, p)).ToList())), Quantity.Area));
+                        LevelInfo level = context.FindLevel(baseLevelName, "level");
                         TypeInfo type = context.FindType(TypeKind.Floor, Args.Str(args, "floor_type"), "floor_type", "Call list_types with kind=floor.");
                         double offset = context.Units.Mm(Args.Num(args, "offset_mm"));
-                        var intent = new WriteIntent(ToolNames.CreateFloor, 1, false, "Vẽ 1 sàn.");
+                        var intent = new WriteIntent(ToolNames.CreateFloor, 1, false, "Vẽ 1 sàn" + (holes.Count > 0 ? " có " + Count(holes.Count) + " lỗ." : "."));
                         WriteOutcome<CreatedFloor> outcome = context.Write(intent, writer => writer.CreateFloor(new FloorRequest
                         {
                             Boundary = outline,
                             TypeId = type.Id,
                             LevelId = level.Id,
                             Offset = offset,
+                            Holes = holes.Select(h => (IReadOnlyList<XY>)h.Select(p => ToInternal(context, p)).ToList()).ToList(),
+                            SlopeStart = floorSlope != null ? ToInternal(context, floorSlope.From) : (XY?)null,
+                            SlopeEnd = floorSlope != null ? ToInternal(context, floorSlope.To) : (XY?)null,
+                            SlopeTan = floorSlope != null ? Math.Tan(context.Units.ToInternal(floorSlope.AngleDeg, Quantity.Angle)) : 0,
                         }));
 
                         JsonValue body = JsonValue.NewObject()
@@ -284,9 +319,25 @@ namespace AIchatREVIT.Tools.Core
                             .Add("level", level.Name)
                             .Add("floor_type", type.FullName)
                             .Add("offset_mm", context.MmJson(offset))
+                            .Add("top_z_mm", context.MmJson(level.Elevation + offset))
                             .Add("corners", boundary.Count)
                             .Add("outline_area_m2", JsonValue.From(UnitConverterExtensions.Round(outlineArea, 3)))
                             .Add("perimeter_mm", JsonValue.From(UnitConverterExtensions.Round(PlanGeometry.Perimeter(boundary), 1)));
+                        if (holes.Count > 0)
+                        {
+                            body.Add("holes", holes.Count)
+                                .Add("net_area_m2_expected", JsonValue.From(UnitConverterExtensions.Round(outlineArea - holesArea, 3)));
+                        }
+
+                        if (floorSlope != null)
+                        {
+                            body.Add("slope_deg", JsonValue.From(floorSlope.AngleDeg));
+                            if (outcome.Value.Slope.HasValue)
+                            {
+                                body.Add("slope_applied_deg", JsonValue.From(UnitConverterExtensions.Round(context.Units.FromInternal(Math.Atan(outcome.Value.Slope.Value), Quantity.Angle), 2)));
+                            }
+                        }
+
                         if (outcome.Value.Area.HasValue)
                         {
                             body.Add("area_m2", JsonValue.From(UnitConverterExtensions.Round(context.Units.FromInternal(outcome.Value.Area.Value, Quantity.Area), 3)));
@@ -376,7 +427,10 @@ namespace AIchatREVIT.Tools.Core
             }
         }
 
-        /// <summary>Chiều cao / tầng đỉnh của tường hoặc cột.</summary>
+        /// <summary>
+        /// Chiều cao / tầng đỉnh của tường hoặc cột. Đợt LV1 (L1): có <c>top_offset_mm</c> thì đỉnh = cao độ tầng đỉnh + lệch (tầng đỉnh là
+        /// <paramref name="topLevelKey"/> nếu có, không thì tầng ngay trên tầng chân).
+        /// </summary>
         public static VerticalExtent ResolveExtent(ToolContext context, JsonValue args, LevelInfo level, double baseOffset, string topLevelKey)
         {
             double baseElevation = level.Elevation + baseOffset;
@@ -387,16 +441,26 @@ namespace AIchatREVIT.Tools.Core
             }
 
             string? topName = Args.Str(args, topLevelKey);
+            double topOffset = context.Units.Mm(Args.Num(args, ZParameters.TopOffset));
             LevelInfo? top = topName != null ? context.FindLevel(topName, topLevelKey) : context.LevelAbove(level);
             if (top != null)
             {
-                if (top.Elevation <= baseElevation)
+                double topZ = top.Elevation + topOffset;
+                if (topZ <= baseElevation)
                 {
-                    throw new ToolException(topLevelKey + ": level \"" + top.Name + "\" (" + ToolContext.Text(context.Mm(top.Elevation)) + " mm) is not above the base ("
-                        + ToolContext.Text(context.Mm(baseElevation)) + " mm). Choose a higher level or give height_mm. Nothing was changed.");
+                    throw new ToolException(topLevelKey + ": the top (level \"" + top.Name + "\" " + ToolContext.Text(context.Mm(top.Elevation)) + " mm"
+                        + (topOffset != 0 ? " + top_offset_mm " + ToolContext.Text(context.Mm(topOffset)) : string.Empty) + ") is not above the base ("
+                        + ToolContext.Text(context.Mm(baseElevation)) + " mm). Choose a higher level, a larger top_offset_mm, or give height_mm. Nothing was changed.");
                 }
 
-                return new VerticalExtent(top, top.Elevation - baseElevation, topName != null ? "top_level " + top.Name : "up to the next level " + top.Name);
+                return new VerticalExtent(top, topZ - baseElevation, (topName != null ? "top_level " : "up to the next level ") + top.Name
+                    + (topOffset != 0 ? " + top_offset_mm " + ToolContext.Text(context.Mm(topOffset)) : string.Empty), topOffset);
+            }
+
+            if (Args.Has(args, ZParameters.TopOffset))
+            {
+                throw new ToolException("Invalid arguments: top_offset_mm needs a level to measure from, and there is no level above \"" + level.Name
+                    + "\". Give top_level, or use height_mm. Nothing was changed.");
             }
 
             return new VerticalExtent(null, context.Units.Mm(ToolDefaults.WallHeightMm), "default height " + ToolContext.Text(ToolDefaults.WallHeightMm)
@@ -477,7 +541,13 @@ namespace AIchatREVIT.Tools.Core
                 XY start = Args.PointMm(segments[i]["start"]);
                 XY end = Args.PointMm(segments[i]["end"]);
                 CheckLength(start, end, Args.Path("segments", i), "wall");
-                planned.Add(new PlannedSegment(start, end));
+                XY? through = Args.Has(segments[i], "arc_through") ? Args.PointMm(segments[i]["arc_through"]) : (XY?)null;
+                if (through.HasValue)
+                {
+                    CheckArc(start, end, through.Value, Args.Path("segments", i));
+                }
+
+                planned.Add(new PlannedSegment(start, end, through));
             }
 
             return planned;
@@ -521,12 +591,16 @@ namespace AIchatREVIT.Tools.Core
 
         internal sealed class VerticalExtent
         {
-            public VerticalExtent(LevelInfo? topLevel, double height, string source)
+            public VerticalExtent(LevelInfo? topLevel, double height, string source, double topOffset = 0)
             {
                 TopLevel = topLevel;
                 Height = height;
                 Source = source;
+                TopOffset = topOffset;
             }
+
+            /// <summary>Đợt LV1 (L1): lệch đỉnh so với <see cref="TopLevel"/>, đơn vị nội bộ (0 nếu không có tầng đỉnh).</summary>
+            public double TopOffset { get; }
 
             public LevelInfo? TopLevel { get; }
 
@@ -554,15 +628,19 @@ namespace AIchatREVIT.Tools.Core
 
         private sealed class PlannedSegment
         {
-            public PlannedSegment(XY start, XY end)
+            public PlannedSegment(XY start, XY end, XY? arcThrough = null)
             {
                 Start = start;
                 End = end;
+                ArcThrough = arcThrough;
             }
 
             public XY Start { get; }
 
             public XY End { get; }
+
+            /// <summary>Đợt LV1 (L1): điểm thứ ba trên cung của tường cong, hoặc null (tường thẳng).</summary>
+            public XY? ArcThrough { get; }
         }
     }
 }

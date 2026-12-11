@@ -28,7 +28,7 @@ namespace AIchatREVIT.Tests.Tools.Nc0
             }
 
             Assert.Equal(all.Count, all.Select(ToolContext.KindName).Distinct(StringComparer.Ordinal).Count());
-            Assert.Throws<ToolException>(() => ReadTools.ParseKind("ceiling"));
+            Assert.Throws<ToolException>(() => ReadTools.ParseKind("not_a_kind")); // "ceiling" thành loại hợp lệ ở đợt LV1 (luồng L1)
         }
 
         [Theory]

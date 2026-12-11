@@ -87,6 +87,7 @@ namespace AIchatREVIT.Tools
                 summary.LevelName = baseLevel.Name;
             }
 
+            summary.Z = RevitBackend.ZOf(element);
             if (RevitCompat.TopLevelId(element) is ElementId topId && doc.GetElement(topId) is Level topLevel)
             {
                 summary.TopLevelId = RevitCompat.IdValue(topLevel.Id);

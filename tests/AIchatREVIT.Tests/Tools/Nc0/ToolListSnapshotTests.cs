@@ -35,6 +35,19 @@ namespace AIchatREVIT.Tests.Tools.Nc0
 
             // Đợt nâng cấp 2 (M0): hai giá trị kind mới, kèm một câu mô tả nối thêm.
             "curtain_wall", "mullion",
+
+            // Đợt LV1 (luồng L1): ba giá trị kind mới (trần, lan can, vật liệu), cùng một câu mô tả nối thêm.
+            "ceiling", "railing", "material",
+        };
+
+        /// <summary>
+        /// Lệnh trong 16 lệnh cũ mà đợt LV1 (luồng L1) nâng cấp có chủ ý (tham số Z, lỗ và dốc của sàn, ngữ cảnh get_model_info…). Với các lệnh này
+        /// test không đòi giống từng ký tự mà đòi TƯƠNG THÍCH NGƯỢC (<see cref="OldSchemaStillAccepted"/>): mọi tham số cũ còn đó, cùng kiểu,
+        /// không tham số nào trở thành bắt buộc, cờ chỉ-đọc và cờ phá huỷ giữ nguyên.
+        /// </summary>
+        private static readonly string[] UpgradedByLv1 =
+        {
+            ToolNames.GetModelInfo, ToolNames.ListElements, ToolNames.CreateWalls, ToolNames.CreateFloor, ToolNames.PlaceColumns,
         };
 
         [Fact]
@@ -51,6 +64,10 @@ namespace AIchatREVIT.Tests.Tools.Nc0
                 if (name == ToolNames.ListTypes)
                 {
                     Assert.Equal(SameNumberText(ExpectedListTypesNow(before[i])), SameNumberText(now[i]));
+                }
+                else if (UpgradedByLv1.Contains(name))
+                {
+                    OldSchemaStillAccepted(JsonParser.Parse(before[i]), JsonParser.Parse(now[i]));
                 }
                 else
                 {
@@ -89,6 +106,27 @@ namespace AIchatREVIT.Tests.Tools.Nc0
                 }
             }).ToJson().Length;
             Assert.True(length < MaxToolListChars, "tools/list dài " + length + " ký tự, trần " + MaxToolListChars + ": rút gọn mô tả lệnh");
+        }
+
+        /// <summary>Tương thích ngược của một lệnh đã nâng cấp: tham số cũ vẫn nhận, cùng kiểu; không thêm tham số bắt buộc; cờ giữ nguyên.</summary>
+        private static void OldSchemaStillAccepted(JsonValue before, JsonValue now)
+        {
+            Assert.Equal(before["name"].AsString, now["name"].AsString);
+            Assert.Equal(before["title"].AsString, now["title"].AsString);
+            Assert.Equal(before["annotations"].ToJson(), now["annotations"].ToJson());
+            JsonValue oldProperties = before["inputSchema"]["properties"];
+            JsonValue newProperties = now["inputSchema"]["properties"];
+            foreach (KeyValuePair<string, JsonValue> property in oldProperties.Properties)
+            {
+                Assert.True(newProperties[property.Key].HasValue, before["name"].AsString + ": tham số cũ " + property.Key + " bị mất");
+                Assert.Equal(property.Value["type"].AsString, newProperties[property.Key]["type"].AsString);
+            }
+
+            List<string> oldRequired = before["inputSchema"]["required"].Items.Select(v => v.AsString!).ToList();
+            foreach (JsonValue required in now["inputSchema"]["required"].Items)
+            {
+                Assert.True(oldRequired.Contains(required.AsString!), before["name"].AsString + ": tham số " + required.AsString + " mới trở thành bắt buộc");
+            }
         }
 
         private static string ExpectedListTypesNow(string before)

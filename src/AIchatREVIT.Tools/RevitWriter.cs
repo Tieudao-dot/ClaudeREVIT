@@ -74,16 +74,31 @@ namespace AIchatREVIT.Tools
         {
             Level level = GetLevel(request.LevelId);
             double z = BaseZ(level);
-            Line line = Line.CreateBound(new XYZ(request.Start.X, request.Start.Y, z), new XYZ(request.End.X, request.End.Y, z));
-            Wall wall = Wall.Create(_doc, line, RevitCompat.ToId(request.TypeId), level.Id, request.Height, request.BaseOffset, false, request.Structural);
+            var start = new XYZ(request.Start.X, request.Start.Y, z);
+            var end = new XYZ(request.End.X, request.End.Y, z);
+            Curve curve = request.ArcThrough.HasValue
+                ? Arc.Create(start, end, new XYZ(request.ArcThrough.Value.X, request.ArcThrough.Value.Y, z))
+                : (Curve)Line.CreateBound(start, end);
+            Wall wall = Wall.Create(_doc, curve, RevitCompat.ToId(request.TypeId), level.Id, request.Height, request.BaseOffset, false, request.Structural);
             if (request.TopLevelId.HasValue)
             {
                 SetId(wall, BuiltInParameter.WALL_HEIGHT_TYPE, RevitCompat.ToId(request.TopLevelId.Value), "Top Constraint");
-                SetDouble(wall, BuiltInParameter.WALL_TOP_OFFSET, 0, "Top Offset");
+                SetDouble(wall, BuiltInParameter.WALL_TOP_OFFSET, request.TopOffset, "Top Offset");
+            }
+
+            if (request.LocationLine.HasValue)
+            {
+                // Giá trị số của Lv1L1LocationLine trùng WallLocationLine (WALL_KEY_REF_PARAM): 0 tim, 1 tim lõi, 2 / 3 mép hoàn thiện
+                // ngoài / trong, 4 / 5 mép lõi ngoài / trong. Đổi tham số này giữ nguyên đường vẽ, dời thân tường sang một bên.
+                Parameter? keyRef = Writable(wall, BuiltInParameter.WALL_KEY_REF_PARAM);
+                if (keyRef == null || !keyRef.Set((int)request.LocationLine.Value))
+                {
+                    throw new ToolException("Revit did not accept the wall's location line. The whole command was rolled back; nothing was changed.");
+                }
             }
 
             _doc.Regenerate();
-            double length = (wall.Location as LocationCurve)?.Curve?.Length ?? line.Length;
+            double length = (wall.Location as LocationCurve)?.Curve?.Length ?? curve.Length;
             return new CreatedWall
             {
                 Id = RevitCompat.IdValue(wall.Id),
@@ -96,17 +111,25 @@ namespace AIchatREVIT.Tools
         public CreatedFloor CreateFloor(FloorRequest request)
         {
             Level level = GetLevel(request.LevelId);
-            var loop = new CurveLoop();
             double z = BaseZ(level);
-            IReadOnlyList<XY> points = request.Boundary;
-            for (int i = 0; i < points.Count; i++)
+            var loops = new List<CurveLoop> { LoopOf(request.Boundary, z) };
+            foreach (IReadOnlyList<XY> hole in request.Holes)
             {
-                XY a = points[i];
-                XY b = points[(i + 1) % points.Count];
-                loop.Append(Line.CreateBound(new XYZ(a.X, a.Y, z), new XYZ(b.X, b.Y, z)));
+                loops.Add(LoopOf(hole, z));
             }
 
-            Floor floor = Floor.Create(_doc, new List<CurveLoop> { loop }, RevitCompat.ToId(request.TypeId), level.Id);
+            ElementId typeId = RevitCompat.ToId(request.TypeId);
+            Floor floor;
+            if (request.SlopeStart.HasValue && request.SlopeEnd.HasValue)
+            {
+                var arrow = Line.CreateBound(new XYZ(request.SlopeStart.Value.X, request.SlopeStart.Value.Y, z), new XYZ(request.SlopeEnd.Value.X, request.SlopeEnd.Value.Y, z));
+                floor = Floor.Create(_doc, loops, typeId, level.Id, false, arrow, request.SlopeTan);
+            }
+            else
+            {
+                floor = Floor.Create(_doc, loops, typeId, level.Id);
+            }
+
             if (request.Offset != 0)
             {
                 SetDouble(floor, BuiltInParameter.FLOOR_HEIGHTABOVELEVEL_PARAM, request.Offset, "Height Offset From Level");
@@ -119,7 +142,21 @@ namespace AIchatREVIT.Tools
                 Id = RevitCompat.IdValue(floor.Id),
                 Area = area != null && area.HasValue ? area.AsDouble() : (double?)null,
                 Thickness = (_doc.GetElement(floor.GetTypeId()) as FloorType)?.GetCompoundStructure()?.GetWidth(),
+                Slope = request.SlopeStart.HasValue ? request.SlopeTan : (double?)null,
             };
+        }
+
+        private static CurveLoop LoopOf(IReadOnlyList<XY> points, double z)
+        {
+            var loop = new CurveLoop();
+            for (int i = 0; i < points.Count; i++)
+            {
+                XY a = points[i];
+                XY b = points[(i + 1) % points.Count];
+                loop.Append(Line.CreateBound(new XYZ(a.X, a.Y, z), new XYZ(b.X, b.Y, z)));
+            }
+
+            return loop;
         }
 
         public CreatedInstance PlaceColumn(ColumnRequest request)

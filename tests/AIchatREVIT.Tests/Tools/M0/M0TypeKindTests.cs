@@ -36,8 +36,9 @@ namespace AIchatREVIT.Tests.Tools.M0
             Assert.Equal("curtain wall type", ToolContext.KindName(TypeKind.CurtainWall));
             Assert.Equal("mullion type", ToolContext.KindName(TypeKind.Mullion));
 
-            // Thêm vào cuối enum: số của các loại cũ không đổi.
-            Assert.Equal(new[] { TypeKind.CurtainWall, TypeKind.Mullion }, Enum.GetValues(typeof(TypeKind)).Cast<TypeKind>().Skip(Enum.GetValues(typeof(TypeKind)).Length - 2));
+            // Thêm vào cuối enum: số của các loại cũ không đổi. Đợt LV1 (luồng L1) thêm Ceiling, Railing, Material ở cuối, sau hai loại này.
+            Assert.Equal(new[] { TypeKind.CurtainWall, TypeKind.Mullion, TypeKind.Ceiling, TypeKind.Railing, TypeKind.Material },
+                Enum.GetValues(typeof(TypeKind)).Cast<TypeKind>().Skip(Enum.GetValues(typeof(TypeKind)).Length - 5));
 
             var context = new ToolContext(new FakeRevit(), new ConfirmDestructiveGate(new FakeConfirmation()));
             Assert.Equal("Curtain Wall: Storefront", context.FindType(TypeKind.CurtainWall, "storefront", "curtain_wall_type", "").FullName);

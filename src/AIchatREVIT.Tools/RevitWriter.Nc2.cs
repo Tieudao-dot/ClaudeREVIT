@@ -28,10 +28,16 @@ namespace AIchatREVIT.Tools
             double z = BaseZ(level);
             Line line = Line.CreateBound(new XYZ(request.Start.X, request.Start.Y, z), new XYZ(request.End.X, request.End.Y, z));
             FamilyInstance beam = _doc.Create.NewFamilyInstance(line, symbol, level, StructuralType.Beam);
-            if (request.LevelOffset != 0)
+            double startOffset = request.StartOffset ?? request.LevelOffset;
+            double endOffset = request.EndOffset ?? request.LevelOffset;
+            if (startOffset != 0 || request.StartOffset.HasValue)
             {
-                SetDouble(beam, BuiltInParameter.STRUCTURAL_BEAM_END0_ELEVATION, request.LevelOffset, "Start Level Offset");
-                SetDouble(beam, BuiltInParameter.STRUCTURAL_BEAM_END1_ELEVATION, request.LevelOffset, "End Level Offset");
+                SetDouble(beam, BuiltInParameter.STRUCTURAL_BEAM_END0_ELEVATION, startOffset, "Start Level Offset");
+            }
+
+            if (endOffset != 0 || request.EndOffset.HasValue)
+            {
+                SetDouble(beam, BuiltInParameter.STRUCTURAL_BEAM_END1_ELEVATION, endOffset, "End Level Offset");
             }
 
             _doc.Regenerate();
@@ -112,8 +118,15 @@ namespace AIchatREVIT.Tools
         {
             Level baseLevel = GetLevel(request.BaseLevelId);
             Level topLevel = GetLevel(request.TopLevelId);
+            if (request.ThroughLevelIds.Count > 0 || request.CutFloorLevelId.HasValue)
+            {
+                // Chỉ khi có việc làm sau scope mà khách chủ động xin (nối tầng, khoét sàn) mới bọc thêm một TransactionGroup: lệnh cầu thang
+                // thường (kể cả lan can bù) giữ nguyên cấu trúc cũ (chỉ scope).
+                RevitTransactions.BeginStairsGroup(_doc);
+            }
+
             ElementId stairsId = RevitTransactions.StartNewStairs(_doc, baseLevel.Id, topLevel.Id);
-            return RevitTransactions.EditStairs(_doc, () =>
+            CreatedStairs result = RevitTransactions.EditStairs(_doc, () =>
             {
                 Stairs stairs = _doc.GetElement(stairsId) as Stairs
                     ?? throw new ToolException("Revit did not create the stairs element. Nothing was changed.");
@@ -194,6 +207,9 @@ namespace AIchatREVIT.Tools
                     Height = stairs.Height,
                 };
             });
+
+            QueueStairsFollowUp(stairsId, request, result);
+            return result;
         }
 
         private static Line Path(XY start, XY end, double z) => Line.CreateBound(new XYZ(start.X, start.Y, z), new XYZ(end.X, end.Y, z));

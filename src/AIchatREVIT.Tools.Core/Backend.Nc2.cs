@@ -42,6 +42,11 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Độ lệch cao độ hai đầu dầm so với tầng (Start / End Level Offset), đơn vị nội bộ.</summary>
         public double LevelOffset { get; set; }
+
+        /// <summary>Đợt LV1 (L1): lệch riêng của đầu đầu / đầu cuối (dầm dốc); null = dùng <see cref="LevelOffset"/>.</summary>
+        public double? StartOffset { get; set; }
+
+        public double? EndOffset { get; set; }
     }
 
     public sealed class CreatedBeam
@@ -108,6 +113,15 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Bề rộng vế thang, hoặc null để giữ bề rộng của loại thang.</summary>
         public double? Width { get; set; }
+
+        /// <summary>Đợt LV1 (L1): các tầng nối thêm phía trên <see cref="TopLevelId"/> (cầu thang nhiều tầng), từ thấp lên cao; rỗng = một tầng.</summary>
+        public IReadOnlyList<long> ThroughLevelIds { get; set; } = new long[0];
+
+        /// <summary>Đợt LV1 (L1): loại lan can để dựng nếu Revit chưa tự dựng; null = không dựng thêm.</summary>
+        public long? RailingTypeId { get; set; }
+
+        /// <summary>Đợt LV1 (L1): khoét lỗ trên sàn ở tầng này (tầng đỉnh) chỗ cầu thang xuyên qua; null = không khoét.</summary>
+        public long? CutFloorLevelId { get; set; }
     }
 
     public sealed class CreatedStairs
@@ -130,5 +144,14 @@ namespace AIchatREVIT.Tools.Core
         public double? Width { get; set; }
 
         public double Height { get; set; }
+
+        /// <summary>Đợt LV1 (L1): số tầng đã nối thêm (cầu thang nhiều tầng).</summary>
+        public int ConnectedLevels { get; set; }
+
+        /// <summary>Đợt LV1 (L1): số sàn đã khoét lỗ cho cầu thang.</summary>
+        public int FloorsCut { get; set; }
+
+        /// <summary>Đợt LV1 (L1): số lan can add-in dựng thêm vì Revit chưa tự dựng (0 nếu Revit đã dựng hoặc không có loại lan can).</summary>
+        public int RailingsAdded { get; set; }
     }
 }

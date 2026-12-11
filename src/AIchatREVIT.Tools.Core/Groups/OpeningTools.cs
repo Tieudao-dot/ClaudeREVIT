@@ -7,7 +7,7 @@ namespace AIchatREVIT.Tools.Core
 {
     /// <summary>
     /// Đợt nâng cấp N1 (09/12/2026): lỗ mở (shaft xuyên tầng, lỗ sàn / mái / trần, lỗ chữ nhật trên tường thẳng). Đăng ký ở
-    /// <see cref="ToolGroups"/> (<c>// nc1</c>). Khác <c>place_openings</c> (đặt family cửa đi / cửa sổ): lệnh này cắt lỗ trống
+    /// <see cref="ToolGroups"/> (<c>// nc1</c>). Khác <c>place_door_window</c> (đặt family cửa đi / cửa sổ; mô tả cũ nhắc nhầm tên <c>place_openings</c>, sửa ở đợt LV1 luồng L1): lệnh này cắt lỗ trống
     /// bằng <c>Document.Create.NewOpening</c>. Mọi lỗ của một lần gọi là một Transaction; lỗi ở lỗ nào thì rollback cả lệnh.
     /// </summary>
     internal static class OpeningTools
@@ -54,7 +54,7 @@ namespace AIchatREVIT.Tools.Core
                 CreateOpenings,
                 "Cut empty openings (no door or window family) in one undo step: vertical shafts between two levels (for example a lift "
                 + "shaft through several floors), holes in a floor, roof or ceiling, and rectangular holes in straight walls. Sizes and "
-                + "points in mm. For doors and windows use place_openings instead. Returns each opening's id and its real size (outline area "
+                + "points in mm. For doors and windows (families) use place_door_window instead. Returns each opening's id and its real size (outline area "
                 + "in m2, or width and height in mm).",
                 schema,
                 writes: true,

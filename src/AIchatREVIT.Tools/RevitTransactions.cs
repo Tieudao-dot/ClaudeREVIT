@@ -213,15 +213,22 @@ namespace AIchatREVIT.Tools
                         string reasons = failures.Errors.Count > 0 ? " Revit said: " + string.Join(" | ", failures.Errors.Take(MaxWarnings)) + "." : string.Empty;
                         throw new ToolException("Revit rejected the stairs." + reasons + " The whole command was rolled back; nothing was changed.");
                     }
+
+                    // Đợt LV1 (L1): việc sau cầu thang (nối nhiều tầng, lan can, khoét sàn) cần Transaction thường, chạy sau khi scope đã commit;
+                    // nằm trong TransactionGroup (nếu mở được) để cả lệnh vẫn là MỘT bước hoàn tác.
+                    RunStairsFollowUp(document, toolName, session);
+                    FinishStairsGroup(session);
                 }
                 catch (ToolException)
                 {
                     CancelScope(scope);
+                    RollBackStairsGroup(session);
                     throw;
                 }
                 catch (Exception ex)
                 {
                     CancelScope(scope);
+                    RollBackStairsGroup(session);
                     throw new ToolException(ToolErrors.Unexpected(toolName, ex), ex);
                 }
                 finally
@@ -276,6 +283,120 @@ namespace AIchatREVIT.Tools
             return outcome.Value;
         }
 
+        /// <summary>
+        /// Đợt LV1 (L1): lệnh cầu thang có việc làm SAU scope (nối nhiều tầng, lan can, khoét sàn) gọi hàm này TRƯỚC
+        /// <see cref="StartNewStairs"/>: mở một <c>TransactionGroup</c> bao ngoài scope để các việc đó vào cùng một bước hoàn tác. Không mở
+        /// được (Revit không cho scope chạy trong group) thì bỏ group, các việc sau scope thành bước hoàn tác riêng.
+        /// </summary>
+        internal static void BeginStairsGroup(Document document)
+        {
+            StairsSession session = Session(document);
+            if (session.Group != null || session.Scope.IsActive)
+            {
+                return;
+            }
+
+            TransactionGroup? group = null;
+            try
+            {
+                group = new TransactionGroup(document, ToolNames.TransactionName(session.ToolName));
+                if (group.Start() == TransactionStatus.Started && session.Scope.IsPermitted)
+                {
+                    session.Group = group;
+                    return;
+                }
+            }
+            catch (Exception)
+            {
+                // Không mở được group: làm tiếp không có group.
+            }
+
+            if (group != null)
+            {
+                try
+                {
+                    if (group.HasStarted() && !group.HasEnded())
+                    {
+                        group.RollBack();
+                    }
+                }
+                catch (Exception)
+                {
+                    // Dispose của group cũng huỷ.
+                }
+            }
+        }
+
+        /// <summary>
+        /// Đợt LV1 (L1): xếp một việc chạy sau khi scope cầu thang commit, trong Transaction riêng của nó (lỗi thì chỉ việc đó bị huỷ,
+        /// cầu thang giữ nguyên, lỗi thành cảnh báo cho Claude). <paramref name="label"/> là tên việc trong câu cảnh báo.
+        /// </summary>
+        internal static void AfterStairsScope(Document document, string label, Action action) =>
+            Session(document).PostActions.Add(new KeyValuePair<string, Action>(label, action));
+
+        private static void RunStairsFollowUp(Document document, string toolName, StairsSession session)
+        {
+            // Có group thì tên Transaction bên trong không mang tiền tố (nhóm đã mang tên bước Ctrl+Z); không có thì mang tên lệnh, để
+            // khung chat đếm đúng số bước Ctrl+Z thật.
+            string name = session.Group != null ? ToolNames.InnerTransactionName(toolName) : ToolNames.TransactionName(toolName);
+            foreach (KeyValuePair<string, Action> post in session.PostActions)
+            {
+                try
+                {
+                    WriteOutcome<bool> outcome = RunTransaction(document, toolName, name, () =>
+                    {
+                        post.Value();
+                        return true;
+                    });
+                    session.Warnings.AddRange(outcome.Warnings);
+                }
+                catch (ToolException ex)
+                {
+                    session.Warnings.Add("Could not " + post.Key + ": " + ex.Message);
+                }
+            }
+
+            session.PostActions.Clear();
+        }
+
+        private static void FinishStairsGroup(StairsSession session)
+        {
+            TransactionGroup? group = session.Group;
+            if (group == null)
+            {
+                return;
+            }
+
+            TransactionStatus status = group.Assimilate();
+            session.Group = null;
+            if (status != TransactionStatus.Committed)
+            {
+                throw new ToolException("Revit could not finish the stairs command (" + status + "). The whole command was rolled back; nothing was changed.");
+            }
+        }
+
+        private static void RollBackStairsGroup(StairsSession session)
+        {
+            TransactionGroup? group = session.Group;
+            session.Group = null;
+            if (group == null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (group.HasStarted() && !group.HasEnded())
+                {
+                    group.RollBack();
+                }
+            }
+            catch (Exception)
+            {
+                // Dispose của group cũng huỷ.
+            }
+        }
+
         private static StairsSession Session(Document document)
         {
             StairsSession? session = _stairs;
@@ -327,6 +448,12 @@ namespace AIchatREVIT.Tools
 
             /// <summary>Cảnh báo của các Transaction bên trong.</summary>
             public List<string> Warnings { get; } = new List<string>();
+
+            /// <summary>Đợt LV1 (L1): group bao ngoài scope (nếu mở được), để các việc sau scope gộp chung bước hoàn tác.</summary>
+            public TransactionGroup? Group { get; set; }
+
+            /// <summary>Đợt LV1 (L1): việc chạy sau khi scope commit (tên việc, việc).</summary>
+            public List<KeyValuePair<string, Action>> PostActions { get; } = new List<KeyValuePair<string, Action>>();
         }
 
         private static void RollBack(Transaction transaction)

@@ -82,6 +82,11 @@ namespace AIchatREVIT.Tools
             info.Counts["columns"] = Count(doc, BuiltInCategory.OST_Columns) + Count(doc, BuiltInCategory.OST_StructuralColumns);
             info.Counts["doors"] = Count(doc, BuiltInCategory.OST_Doors);
             info.Counts["windows"] = Count(doc, BuiltInCategory.OST_Windows);
+            info.Counts["beams"] = Count(doc, BuiltInCategory.OST_StructuralFraming);
+            info.Counts["roofs"] = Count(doc, BuiltInCategory.OST_Roofs);
+            info.Counts["ceilings"] = Count(doc, BuiltInCategory.OST_Ceilings);
+            info.Counts["stairs"] = Count(doc, BuiltInCategory.OST_Stairs);
+            info.Counts["rooms"] = Count(doc, BuiltInCategory.OST_Rooms);
             info.Counts["grids"] = new FilteredElementCollector(doc).OfClass(typeof(Grid)).GetElementCount();
             info.Counts["levels"] = new FilteredElementCollector(doc).OfClass(typeof(Level)).GetElementCount();
             return info;
@@ -106,22 +111,33 @@ namespace AIchatREVIT.Tools
             {
                 case TypeKind.Wall:
                     return new FilteredElementCollector(doc).OfClass(typeof(WallType)).Cast<WallType>()
-                        .Select(t => new TypeInfo(RevitCompat.IdValue(t.Id), kind, t.FamilyName, t.Name, t.Category?.Name ?? "Walls") { Thickness = t.Width })
+                        .Select(t => new TypeInfo(RevitCompat.IdValue(t.Id), kind, t.FamilyName, t.Name, t.Category?.Name ?? "Walls")
+                        {
+                            Thickness = t.Width,
+                            Layers = t.Kind == WallKind.Basic ? LayersOf(doc, t) : new LayerInfo[0],
+                        })
                         .ToList();
                 case TypeKind.Floor:
                     return new FilteredElementCollector(doc).OfClass(typeof(FloorType)).Cast<FloorType>()
                         .Where(t => !t.IsFoundationSlab)
-                        .Select(t => new TypeInfo(RevitCompat.IdValue(t.Id), kind, t.FamilyName, t.Name, t.Category?.Name ?? "Floors")
-                        {
-                            Thickness = t.GetCompoundStructure()?.GetWidth(),
-                        })
+                        .Select(t => HostType(doc, t, kind, "Floors"))
                         .ToList();
+                case TypeKind.Ceiling:
+                    return new FilteredElementCollector(doc).OfClass(typeof(CeilingType)).Cast<CeilingType>()
+                        .Select(t => HostType(doc, t, kind, "Ceilings"))
+                        .ToList();
+                case TypeKind.Railing:
+                    return TypesOfClass(doc, kind, typeof(Autodesk.Revit.DB.Architecture.RailingType), "Railings");
+                case TypeKind.Material:
+                    return MaterialTypes(doc);
                 case TypeKind.Beam:
                     return SymbolsOf(doc, kind, BuiltInCategory.OST_StructuralFraming);
                 case TypeKind.TitleBlock:
                     return SymbolsOf(doc, kind, BuiltInCategory.OST_TitleBlocks);
                 case TypeKind.Roof:
-                    return TypesOfClass(doc, kind, typeof(RoofType), "Roofs");
+                    return new FilteredElementCollector(doc).OfClass(typeof(RoofType)).Cast<RoofType>()
+                        .Select(t => HostType(doc, t, kind, "Roofs"))
+                        .ToList();
                 case TypeKind.Stairs:
                     return TypesOfClass(doc, kind, typeof(Autodesk.Revit.DB.Architecture.StairsType), "Stairs");
                 case TypeKind.FloorPlanView:
@@ -173,6 +189,12 @@ namespace AIchatREVIT.Tools
                     break;
                 case TypeKind.Roof:
                     group = ElementTypeGroup.RoofType;
+                    break;
+                case TypeKind.Ceiling:
+                    group = ElementTypeGroup.CeilingType;
+                    break;
+                case TypeKind.Railing:
+                    group = ElementTypeGroup.StairsRailingType;
                     break;
                 case TypeKind.Stairs:
                     group = ElementTypeGroup.StairsType;

@@ -192,6 +192,7 @@ namespace AIchatREVIT.Tests.Tools
                 InGroup = e.Extra.ContainsKey(M1GroupKey),
                 LevelId = e.LevelId,
                 LevelName = e.LevelId.HasValue ? Levels.FirstOrDefault(l => l.Id == e.LevelId.Value)?.Name : null,
+                Z = Lv1L1ZOf(e),
             };
             if (e.Category == Nc1RoomCategory)
             {

@@ -37,8 +37,11 @@ namespace AIchatREVIT.Tests.Tools.Nc2
                 Assert.Equal(Math.Round(2000 + (5250 * Math.Cos(angle)), 1), result["end"]["x_mm"].AsDouble);
                 Assert.Equal(Math.Round(3000 + (5250 * Math.Sin(angle)), 1), result["end"]["y_mm"].AsDouble);
 
-                Assert.Equal(0, result["railings"].AsInt64);
-                Assert.Contains("Place on Stair/Ramp", result["railings_note"].AsString);
+                // Đợt LV1 (luồng L1): Revit giả không tự dựng lan can; dự án có loại lan can mặc định nên add-in dựng bù (railings mặc định true).
+                // Cách cũ (không dựng bù, kèm câu gợi ý) vẫn có bằng railings=false: xem Lv1L1StairsTests.
+                Assert.Equal(1, result["railings"].AsInt64);
+                Assert.Equal(1, result["railings_added"].AsInt64);
+                Assert.False(result["railings_note"].HasValue);
                 Assert.Contains("AIchatREVIT: create_stairs", result["undo"].AsString);
 
                 Assert.Equal(new[] { ToolNames.TransactionName(StairsTools.CreateStairs) }, h.Revit.Committed);

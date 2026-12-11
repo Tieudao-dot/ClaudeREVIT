@@ -53,8 +53,12 @@ namespace AIchatREVIT.Tests.Tools
             Assert.Equal(new[] { "src/AIchatREVIT.Tools/RevitTransactions.cs" }, places);
 
             string code = Sources("AIchatREVIT.Tools").Single(s => s.Path.EndsWith("RevitTransactions.cs", StringComparison.Ordinal)).Code;
-            Assert.Single(opens.Matches(code).Cast<Match>());
+            // Đợt LV1 (luồng L1): ngoài MỘT Transaction còn có MỘT TransactionGroup, chỉ để cầu thang nhiều tầng / khoét sàn gộp bước hoàn tác
+            // (RevitTransactions.BeginStairsGroup); nhóm mang đúng tên bước Ctrl+Z của lệnh (ToolNames.TransactionName), không có tên tự ghép.
+            List<string> openedTypes = opens.Matches(code).Cast<Match>().Select(m => m.Groups[1].Value).ToList();
+            Assert.Equal(new[] { "Transaction", "TransactionGroup" }, openedTypes);
             Assert.Contains("new Transaction(document, transactionName)", code);
+            Assert.Contains("new TransactionGroup(document, ToolNames.TransactionName(session.ToolName))", code);
             // Bước gộp N10: tên Transaction chỉ lấy từ ToolNames — bước Ctrl+Z của lệnh (TransactionName) hoặc Transaction bên trong
             // chế độ sửa cầu thang (InnerTransactionName); không có tên tự ghép.
             Assert.Contains("RunTransaction(document, toolName, ToolNames.TransactionName(toolName), work)", code);

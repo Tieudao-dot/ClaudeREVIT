@@ -226,6 +226,9 @@ namespace AIchatREVIT.Tools.Core
                 case TypeKind.Tag: return "tag type";
                 case TypeKind.CurtainWall: return "curtain wall type";
                 case TypeKind.Mullion: return "mullion type";
+                case TypeKind.Ceiling: return "ceiling type";
+                case TypeKind.Railing: return "railing type";
+                case TypeKind.Material: return "material";
                 default: return "family type";
             }
         }
