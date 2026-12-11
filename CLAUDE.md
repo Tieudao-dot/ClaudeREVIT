@@ -280,7 +280,23 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   "sonnet"`, `effort: "medium"`), kể cả luồng chính. Thay cho các chỗ ghi Opus 5.5 mức high và Fable trong file này
   (các dòng ghi model trong danh bạ và bàn giao cũ là lịch sử, giữ nguyên). Agent đã mở trước lời dặn này chạy nốt bằng
   model cũ. Phiên đang chạy không tự đổi được model của chính nó: chủ dự án đổi trong app (chọn model của phiên).
-  Muốn dùng model hay mức khác cho một việc cụ thể thì chủ dự án dặn riêng.
+  Muốn dùng model hay mức khác cho một việc cụ thể thì chủ dự án dặn riêng. Ngày 11/12/2026 chủ dự án tự đổi phiên
+  luồng chính sang Fable bằng lệnh `/model`; các thread và agent khác vẫn Sonnet mức medium.
+- **11/12/2026, nâng cấp bộ lệnh vẽ:** chủ dự án dặn "nâng cấp tối đa cho tool vẽ", "bổ sung thêm nâng cấp cải thiện
+  chính vào tool vẽ 3D", rồi sau khi đọc bản tổng hợp dặn "triển khai 1 thread mới làm nhiệm vụ nâng cấp tool theo plan
+  đó". Kế hoạch là `docs/cai-thien/ke-hoach-lenh-ve.md` kèm phụ lục `docs/cai-thien/lenh-ve-chi-tiet.md` trên nhánh
+  `rvt/cai-thien-ke-hoach` (commit `2ef4b9e`): từ 50 lên khoảng 95 lệnh, bốn đợt, phần 3D đi trước. Chủ dự án chưa trả
+  lời riêng chín câu Q1 đến Q9 và bảng số của kế hoạch: thread dùng phương án và số "Đề xuất", để một chỗ dễ đổi, ghi
+  vào bảng "Con số chờ chủ dự án duyệt" và "Quyết định tự chọn"; lệnh gộp bước `run_steps` kéo lên đợt 1 (luồng chính
+  đề xuất). Việc phải hỏi trước (merge hay đẩy `main`, phát hành, công khai repo, chứng thư, gửi gì ra ngoài) giữ
+  nguyên. Kế hoạch cải thiện chung `docs/cai-thien/ke-hoach.md` (lời dặn Claude, khung chat, chặng cài đặt) chưa được
+  dặn triển khai.
+- **11/12/2026, thread làm và sub-thread test tách riêng:** cùng lời dặn trên, chủ dự án dặn "Tạo thêm 1 sub-thread với
+  agent riêng biệt để test lại các task đã làm. Sau khi sub-thread làm task xong báo cáo lại với thread chính chuyển việc
+  test lại task cho sub-thread làm đúng nhiệm vụ. Thêm quy tắc này vào để làm việc cho dự án". Từ đây việc triển khai
+  chạy theo vòng: thread làm xong một task thì báo luồng chính; luồng chính chuyển việc test task đó cho sub-thread test;
+  sub-thread test báo lại luồng chính; luồng chính chuyển kết quả cho thread làm. Cách làm ở mục "Triển khai theo giai
+  đoạn". Với việc này chủ dự án muốn thread riêng (phiên cloud), thay cho cách "Dùng agent con" chọn ngày 09/12/2026.
 
 ## Điểm còn chờ chủ dự án chốt
 
@@ -427,6 +443,26 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   - thread nào mở thread khác thì đặt đúng model và mức này lúc mở; mở xong kiểm lại, sai thì sửa trước khi giao việc.
     Tin giao việc và prompt mở thread ghi sẵn dòng này;
   - thread thấy mình đang chạy sai model hoặc sai mức thì dừng, báo luồng chính, không làm tiếp.
+- **Thread làm và sub-thread test, chuyển việc qua luồng chính (chủ dự án dặn 11/12/2026):** áp dụng cho mọi việc
+  triển khai từ đây.
+  - Mỗi việc triển khai có một **thread làm** và một **sub-thread test** dùng agent riêng, chưa viết phần được test.
+    Mỗi thread làm đúng nhiệm vụ của mình: thread làm không tự test thay cho bước test; sub-thread test không viết tính
+    năng mới (chỉ thêm test và sửa lỗi tìm được); luồng chính không viết mã.
+  - **Thread làm xong một task** (đã đẩy nhánh, CI đã có kết quả, đã viết bàn giao) thì báo luồng chính, mở đầu
+    `[Báo cáo từ thread <tên>] Task <mã> xong`: nhánh, commit, đã làm gì, "điều kiện xong" theo kế hoạch, cách chạy test,
+    phần chưa kiểm được. Thread làm không nhắn thẳng sub-thread test.
+  - **Luồng chính** kiểm nhánh và commit rồi chuyển việc cho sub-thread test bằng tin `[Giao việc từ luồng chính] Test
+    task <mã>` (nhánh, commit, bàn giao, điều kiện xong).
+  - **Sub-thread test** làm trên nhánh `<nhánh của task>-test` tách từ commit cuối của task: rà mã, chạy và bổ sung
+    test, thử phá, cấy lỗi, đối chiếu điều kiện xong, sửa lỗi tìm được, chạy lại đủ test, build bốn đời, chờ CI. Xong
+    thì báo luồng chính, mở đầu `[Báo cáo từ thread <tên>] Test task <mã>: ĐẠT` hoặc `KHÔNG ĐẠT`: nhánh, commit, lỗi
+    tìm / sửa / còn lại, phần chưa kiểm được. Sub-thread test không nhắn thẳng thread làm.
+  - **Luồng chính** chuyển kết quả test cho thread làm. Task kế tiếp phụ thuộc task đó thì xuất phát từ commit cuối
+    của bước test. Lỗi sub-thread test để lại thì thread làm sửa, báo lại, và task được test lại theo đúng vòng này.
+  - Thread làm được làm tiếp task khác trong lúc chờ test khi hai task không chạm cùng file; chạm thì chờ.
+  - Một task chỉ tính là xong khi sub-thread test báo ĐẠT. Cuối mỗi đợt vẫn có bước gộp và test tổng thể.
+  - Trên cloud, thread làm và sub-thread test là hai phiên riêng do luồng chính mở; mỗi phiên chỉ điều phối, giao từng
+    task cho agent con mới (model và mức theo dòng "Model cho từng loại thread"), mỗi agent một bản clone riêng.
 
 ## Chạy chuỗi trên cloud (chủ dự án dặn 09/12/2026)
 
@@ -731,6 +767,8 @@ Repo chưa có mã; các lệnh dưới là dự kiến, thread dựng solution 
 | Bảo mật, thiết bị, phiên bản, skill (`bao-mat-thiet-bi`) | gộp vào `session_01D56HmJFmYg9z9QMjSMstzU` (phiên `qltb-may-chu`) từ 09/12/2026; thread `local_6677ff97…` trên Mac bỏ | Bàn về quản lý thiết bị, bảo mật, cách ra phiên bản, skill ba nhãn và skill `Admin` gán theo máy; nhận hướng dẫn dựng Sheet / Apps Script khi bước 16 xong. Chỉ đọc repo; điều chủ dự án chốt thì gửi khối "Chốt để luồng chính ghi" về luồng chính. Không tạo, đọc hay in khóa riêng, bí mật thật. Thread cha: luồng chính |
 
 | Cải thiện UX add-in | `session_01D56HmJ7UUKzGTib1JBXwbM` (phiên cloud, mở 10/12/2026, tên cũ "Cài đặt và đăng nhập (chờ lệnh)") | Nút Cài đặt (tài khoản, model, mức suy nghĩ, các công tắc), tự cài Claude Code, đăng nhập qua trình duyệt, kiểm gói Pro / Max / Ultra. Đã soạn kế hoạch; chưa viết mã. Không chạy song song với đợt nâng cấp 2; chỉ triển khai khi chủ dự án đồng ý rõ. Nhánh sau này `rvt/cai-dat-dang-nhap`. Cha: luồng chính. Model khi mở: Opus mức high; từ 10/12/2026 mặc định Sonnet mức medium |
+| Nâng cấp lệnh vẽ (`lenh-ve`) | phiên cloud, luồng chính mở 11/12/2026 (id ghi sau khi tạo) | Thread làm của việc nâng cấp bộ lệnh vẽ theo `docs/cai-thien/ke-hoach-lenh-ve.md` (bốn đợt, 3D đi trước). Xuất phát từ `rvt/cai-thien-ke-hoach` tại `2ef4b9e`. Nhánh `rvt/lv<đợt>-<việc>`. Phiên chỉ điều phối, mỗi task một agent con mới; xong task thì báo luồng chính, không tự test thay. Cha: luồng chính. Model: Sonnet mức medium |
+| Test nâng cấp lệnh vẽ (`lenh-ve-test`) | phiên cloud, luồng chính mở 11/12/2026 (id ghi sau khi tạo) | Sub-thread test của việc nâng cấp bộ lệnh vẽ: nhận từng task từ luồng chính, test trên nhánh `<nhánh của task>-test`, báo ĐẠT / KHÔNG ĐẠT về luồng chính. Không viết tính năng mới. Phiên chỉ điều phối, mỗi task một agent con mới. Cha: luồng chính. Model: Sonnet mức medium |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.
