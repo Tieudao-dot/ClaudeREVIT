@@ -204,6 +204,24 @@ namespace AIchatREVIT.Chat.Safety
             Advance();
         }
 
+        /// <summary>
+        /// Nút trên thẻ <paramref name="pending"/> được bấm. Chỉ trả lời đúng thẻ đó: một cú bấm muộn trên nút của thẻ cũ (thẻ đã hết giờ hay đã
+        /// bị gỡ, nay thẻ khác đang hiện) không được trả lời thay cho thẻ mới.
+        /// </summary>
+        private void ChooseFor(Pending pending, int index)
+        {
+            bool isActive;
+            lock (_gate)
+            {
+                isActive = ReferenceEquals(_active, pending);
+            }
+
+            if (isActive)
+            {
+                Choose(index);
+            }
+        }
+
         /// <summary>Mọi thẻ (đang hiện và đang chờ) coi như "Không" và biến mất: nút Dừng, cuộc trò chuyện mới, khung chat đóng.</summary>
         public void DeclineAll()
         {
@@ -316,7 +334,7 @@ namespace AIchatREVIT.Chat.Safety
             for (int i = 0; i < r.Choices.Count; i++)
             {
                 int index = i;
-                choices.Add(new ApprovalChoiceViewModel(r.Choices[i], i == r.DeclineIndex, () => Choose(index)));
+                choices.Add(new ApprovalChoiceViewModel(r.Choices[i], i == r.DeclineIndex, () => ChooseFor(pending, index)));
             }
 
             Choices = choices;

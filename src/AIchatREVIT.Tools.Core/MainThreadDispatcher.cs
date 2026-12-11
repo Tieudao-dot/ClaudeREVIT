@@ -35,6 +35,7 @@ namespace AIchatREVIT.Tools.Core
         private readonly Queue<WorkItem> _queue = new Queue<WorkItem>();
         private readonly IMainThreadSignal _signal;
         private readonly Func<TimeSpan, CancellationToken, Task> _delay;
+        private readonly ThreadLocal<bool> _draining = new ThreadLocal<bool>();
         private bool _closed;
 
         public MainThreadDispatcher(IMainThreadSignal signal, TimeSpan startTimeout, TimeSpan finishTimeout, Func<TimeSpan, CancellationToken, Task>? delay = null)
@@ -179,6 +180,26 @@ namespace AIchatREVIT.Tools.Core
         /// exception: lỗi của từng việc được trả về cho bên đang chờ việc đó.
         /// </summary>
         public int Drain(TContext context)
+        {
+            if (_draining.Value)
+            {
+                // Vào lại trên cùng luồng (một việc đang chờ khách bấm thẻ bằng cách bơm tin nhắn, Revit gọi lại ExternalEvent): không chạy
+                // việc khác chen vào giữa. Việc còn nằm trong hàng đợi, vòng ngoài sẽ lấy khi việc đang chờ xong.
+                return 0;
+            }
+
+            _draining.Value = true;
+            try
+            {
+                return DrainCore(context);
+            }
+            finally
+            {
+                _draining.Value = false;
+            }
+        }
+
+        private int DrainCore(TContext context)
         {
             int ran = 0;
             while (true)

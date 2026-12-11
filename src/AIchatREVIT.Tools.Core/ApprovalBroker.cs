@@ -119,6 +119,7 @@ namespace AIchatREVIT.Tools.Core
     public sealed class ApprovalBroker : IUserConfirmation, IImageConsent
     {
         private readonly SemaphoreSlim _oneAtATime = new SemaphoreSlim(1, 1);
+        private readonly ThreadLocal<bool> _asking = new ThreadLocal<bool>();
         private readonly object _sync = new object();
         private readonly TimeSpan _timeout;
         private IApprovalSurface? _surface;
@@ -231,10 +232,22 @@ namespace AIchatREVIT.Tools.Core
                 return ApprovalResponse.None;
             }
 
+            if (_asking.Value)
+            {
+                // Cùng luồng đang chờ một thẻ (cách chờ bơm tin nhắn có thể chạy một lệnh khác chen vào): chờ tiếp sẽ bế tắc tới hết giờ vì
+                // thẻ đang mở không bấm được. Từ chối ngay, không hỏi.
+                return ApprovalResponse.None;
+            }
+
             bool entered = false;
             try
             {
                 entered = _oneAtATime.Wait(_timeout);
+                if (entered)
+                {
+                    _asking.Value = true;
+                }
+
                 if (!entered)
                 {
                     return ApprovalResponse.None;
@@ -309,6 +322,7 @@ namespace AIchatREVIT.Tools.Core
             {
                 if (entered)
                 {
+                    _asking.Value = false;
                     _oneAtATime.Release();
                 }
             }
