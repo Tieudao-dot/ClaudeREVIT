@@ -81,4 +81,6 @@ rồi mới thực hiện tác vụ khác". Phạm vi task này: hộp xác nh�
 7. **Chữ thẻ lấy lại nguyên từ `SafetyTexts` / `ImageConsentTexts`** (đổi "Có" thành "Đồng ý"), không viết lời văn thứ hai.
 
 ## Tiến độ
-- Mã, test, tài liệu xong; đang chờ đẩy và CI (điền hash và run id sau khi có).
+- Mã, test, tài liệu xong. Commit mã `994c2c4` đã đẩy lên `origin/rvt/lv1-at-cong`; CI run `48715476765` thành công trên `994c2c4` (đọc bằng `gh api`).
+- Local (Linux, net10.0): 3323 test đạt, 0 lỗi; `-p:AllTestFrameworks=true` biên dịch đủ net48 / net8.0 / net10.0 (0 lỗi); build add-in bốn đời 0 lỗi 0 cảnh báo. Số ký tự `tools/list` không đổi (không thêm lệnh MCP).
+- Việc còn lại: chủ dự án thử tay theo `docs/checklist-lv1.md` mục "Cổng an toàn trong khung chat"; duyệt bảng "Con số chờ duyệt" và lời văn thẻ.
