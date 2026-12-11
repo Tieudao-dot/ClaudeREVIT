@@ -91,3 +91,28 @@ Mọi câu hỏi của add-in nằm trong khung chat, không còn hộp thoại 
 - [ ] **Đóng tài liệu hoặc đóng Revit khi thẻ đang mở**: Revit đóng được, không treo; mô hình không bị xoá (lệnh đang chờ là Không).
 - [ ] **Thẻ đứng yên đủ 3 phút rưỡi rồi bấm Đồng ý ngay sau khi nó biến mất**: không có gì xảy ra (thẻ đã là Không).
 - [ ] **Tách khung chat ra thành cửa sổ nổi / đưa sang màn hình khác** rồi kích hoạt thẻ: thẻ vẫn hiện, vẫn bấm được.
+
+## Thông báo và xác nhận khác nằm trong khung chat (LV1-TB)
+
+Chủ dự án (11/12/2026): "tất cả các thông báo từ add-in phải thực hiện trong khung chat, không hiển thị ra ngoài". **Chưa chạy trên Revit thật**; thử ít nhất Revit 2024 và
+một đời 2025 đến 2027, với một dự án đang mở.
+
+### B.1 Thẻ thông báo (nút ribbon)
+- [ ] Tạm đổi tên thư mục `Documents\AIchatREVIT` thành một **lối tắt** (hoặc cho `Documents` nằm trên ổ mạng) để thư mục xuất bị coi là không an toàn, rồi bấm nút **Thư mục xuất**.
+  **Phải thấy**: MỘT thẻ một nút **Đóng** ngay trong khung chat (tiêu đề "Thư mục xuất"), không có hộp thoại của Revit. Khung chat đang đóng thì tự mở ra.
+- [ ] Thẻ còn mở: gõ chữ rồi Enter. **Phải thấy**: tin không gửi, ô nhập giữ chữ, thẻ nhắc "bấm một nút ở thẻ phía trên trước". Bấm **Đóng**: thẻ biến mất, gửi được.
+- [ ] Bấm **Giới thiệu**: vẫn mở cửa sổ chẩn đoán (có nút Chép); đây là cửa sổ được giữ lại (xem bàn giao).
+- [ ] Đóng hết dự án (không còn tài liệu mở) rồi bấm **Chat**: vẫn là hộp thoại của Revit giải thích cần mở dự án (khung chat chưa mở được nên không có thẻ).
+
+### B.2 Thẻ xác nhận của skill, đăng xuất, lịch sử
+- [ ] Mục **Skill vẽ**: bấm xoá một skill `You`. **Phải thấy** một thẻ hai nút (Xoá / Huỷ, Huỷ là nút mặc định) trong khung chat, không có cửa sổ nào khác. Bấm Huỷ: skill còn; làm lại, bấm Xoá: skill mất.
+- [ ] Khôi phục bản trước, ghi đè khi xuất, **Đăng xuất** trong Cài đặt, xoá lịch sử: đều ra thẻ trong khung chat.
+- [ ] Báo lỗi của Skill vẽ (vd thêm file lỗi, xuất xong): ra thẻ một nút **Đóng**, không có hộp nhỏ nào.
+- [ ] Đang có một thẻ (vd thẻ xoá lệnh của Claude) mà bấm xoá skill: thẻ cũ hiện dòng nhắc, việc xoá skill chưa làm; hộp mở / lưu file và cửa sổ sửa skill cũng không mở lúc đó.
+- [ ] Hộp **mở / lưu file** (thêm skill từ file, xuất skill, đính kèm bảng, xuất gói báo lỗi) vẫn là hộp của Windows (được giữ ngoài khung chat); cửa sổ **soạn skill** vẫn là cửa sổ riêng.
+
+### B.3 Bấm đúp
+- [ ] Mỗi thẻ vừa hiện ra bỏ qua cú bấm trong nửa giây đầu: bấm đúp thật nhanh **Đồng ý** ở thẻ xoá skill hay thẻ của Claude: chỉ thẻ đầu được trả lời, thẻ kế tiếp (nếu có) vẫn đợi.
+  Thẻ nút nào cũng vậy; bấm chậm hơn nửa giây thì nhận bình thường. Ghi lại nếu nửa giây quá ngắn / quá dài so với cảm giác.
+- [ ] Việc thử bấm đúp ở A.5 (thẻ kế hoạch liền sau thẻ xoá) làm được khi có lệnh gộp.
+

@@ -207,6 +207,13 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         public static readonly TimeSpan ApprovalAnswerTimeout = TimeSpan.FromSeconds(210);
 
+        /// <summary>
+        /// Thẻ trong khung chat vừa hiện ra thì bỏ qua mọi cú bấm trong khoảng này (chống bấm đúp: cú bấm thứ hai của "Đồng ý" không được rơi
+        /// vào thẻ kế tiếp khách chưa đọc). Áp cho MỌI thẻ (xác nhận lệnh, kế hoạch, ảnh view, xác nhận của skill, thông báo). Đề xuất
+        /// 0,5 giây (đợt LV1-TB, 11/12/2026).
+        /// </summary>
+        public static readonly TimeSpan ApprovalIgnoreClicksFor = TimeSpan.FromMilliseconds(500);
+
         /// <summary>Cỡ tối đa của file nhật ký đang ghi (byte); vượt thì đổi sang file mới.</summary>
         public const long LogMaxFileBytes = 1024 * 1024;
 

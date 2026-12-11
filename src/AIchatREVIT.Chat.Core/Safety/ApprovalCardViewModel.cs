@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -31,7 +32,9 @@ namespace AIchatREVIT.Chat.Safety
     /// TaskDialog của Revit: <see cref="ApprovalBroker"/> đưa yêu cầu vào <see cref="Present"/>, thẻ hiện trong khung chat, lệnh chờ tới khi
     /// khách bấm nút. Một thẻ mỗi lúc; thẻ khác xếp hàng. Câu trả lời CHỈ đến từ <see cref="Choose"/> (nút trên thẻ do khách bấm): không
     /// có đường nào từ lệnh MCP, skill hay tin nhắn. Khung chat đóng (<see cref="Dispose"/>), Dừng, hay hết giờ thì thẻ bị gỡ và là "Không".
-    /// Thẻ không phải tin nhắn: không vào lịch sử, không gửi Claude.
+    /// Thẻ không phải tin nhắn: không vào lịch sử, không gửi Claude. Thẻ mới hiện ra bỏ qua mọi cú bấm trong
+    /// <see cref="SafetyLimits.ApprovalIgnoreClicksFor"/> đầu (chống bấm đúp). Đợt LV1-TB: cũng là nơi hiện THÔNG BÁO của add-in (thẻ một nút
+    /// "Đóng") và xác nhận của skill / lịch sử / đăng xuất, cùng kiểu, cùng hàng đợi.
     /// </summary>
     public sealed class ApprovalCardViewModel : ObservableObject, IApprovalSurface, IDisposable
     {
@@ -51,11 +54,27 @@ namespace AIchatREVIT.Chat.Safety
         private bool _isChecked;
         private bool _showReminder;
         private int _morePending;
+        private readonly TimeSpan _ignoreClicksFor;
+        private readonly Func<TimeSpan> _clock;
+        private TimeSpan _shownAt;
 
-        public ApprovalCardViewModel(IUiDispatcher dispatcher)
+        /// <param name="dispatcher">Luồng giao diện.</param>
+        /// <param name="ignoreClicksFor">Thẻ mới hiện ra bỏ qua mọi cú bấm trong khoảng này (chống bấm đúp); mặc định
+        /// <see cref="SafetyLimits.ApprovalIgnoreClicksFor"/>. Chỉ test truyền giá trị khác.</param>
+        /// <param name="clock">Đồng hồ đơn điệu (test truyền đồng hồ giả); mặc định đồng hồ của hệ điều hành.</param>
+        public ApprovalCardViewModel(IUiDispatcher dispatcher, TimeSpan? ignoreClicksFor = null, Func<TimeSpan>? clock = null)
         {
             _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+            _ignoreClicksFor = ignoreClicksFor ?? SafetyLimits.ApprovalIgnoreClicksFor;
+            if (_ignoreClicksFor < TimeSpan.Zero)
+            {
+                throw new ArgumentOutOfRangeException(nameof(ignoreClicksFor));
+            }
+
+            _clock = clock ?? MonotonicNow;
         }
+
+        private static TimeSpan MonotonicNow() => TimeSpan.FromSeconds(Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency);
 
         /// <summary>Có một thẻ đang hiện chờ khách (luồng giao diện).</summary>
         public bool IsOpen
@@ -138,6 +157,9 @@ namespace AIchatREVIT.Chat.Safety
 
         public bool HasMorePending => _morePending > 0;
 
+        /// <summary>Còn thẻ nào chưa xong (đang hiện hoặc đang chờ). Đọc được từ luồng bất kỳ.</summary>
+        public bool HasPendingCard => PendingCount > 0;
+
         /// <summary>Số thẻ (đang hiện + đang chờ); để test đọc.</summary>
         public int PendingCount
         {
@@ -197,6 +219,12 @@ namespace AIchatREVIT.Chat.Safety
             }
 
             if (active == null || active.Done || index < 0 || index >= active.Request.Choices.Count)
+            {
+                return;
+            }
+
+            // Chống bấm đúp: thẻ vừa hiện ra chưa nhận cú bấm nào (cú bấm thứ hai của "Đồng ý" trước đó không được rơi vào thẻ này).
+            if (_clock() - _shownAt < _ignoreClicksFor)
             {
                 return;
             }
@@ -349,6 +377,7 @@ namespace AIchatREVIT.Chat.Safety
             }
 
             Choices = choices;
+            _shownAt = _clock();
             IsOpen = true;
         }
 

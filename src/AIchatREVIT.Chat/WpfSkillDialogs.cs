@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Interop;
 using AIchatREVIT.Chat.Mvvm;
+using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Chat.Theming;
 using AIchatREVIT.Chat.ViewModels;
 using AIchatREVIT.Chat.Views;
@@ -11,22 +12,44 @@ using Microsoft.Win32;
 
 namespace AIchatREVIT.Chat
 {
-    /// <summary>Hộp thoại của mục "Skill vẽ": chọn file (của Windows), cửa sổ sửa skill và hộp hỏi theo bộ màu Revit.</summary>
+    /// <summary>
+    /// Hộp thoại của mục "Skill vẽ". Đợt LV1-TB (11/12/2026): hỏi xác nhận và thông báo là THẺ trong khung chat (<see cref="CardPrompts"/>), không
+    /// còn cửa sổ riêng. Còn cửa sổ của Windows: hộp mở / lưu file (hộp của hệ điều hành), và cửa sổ sửa skill (<see cref="SkillEditorWindow"/>:
+    /// trình soạn chữ nhiều dòng với ba ô, không phải thông báo; lý do ở <c>docs/ban-giao/lv1-tb.md</c>). Còn thẻ chưa trả lời trong
+    /// khung chat thì không mở hộp file hay cửa sổ sửa: thẻ nhắc khách hoàn thành thẻ trước.
+    /// </summary>
     public sealed class WpfSkillDialogs : ISkillDialogs
     {
         private readonly ThemeState _theme;
         private readonly Func<IntPtr> _ownerHandle;
-        private readonly IChatPrompts _prompts;
+        private readonly CardPrompts _prompts;
 
-        public WpfSkillDialogs(ThemeState theme, Func<IntPtr> ownerHandle)
+        public WpfSkillDialogs(ThemeState theme, Func<IntPtr> ownerHandle, CardPrompts prompts)
         {
             _theme = theme ?? throw new ArgumentNullException(nameof(theme));
             _ownerHandle = ownerHandle ?? throw new ArgumentNullException(nameof(ownerHandle));
-            _prompts = new WpfChatPrompts(theme, ownerHandle);
+            _prompts = prompts ?? throw new ArgumentNullException(nameof(prompts));
+        }
+
+        /// <summary>Còn thẻ chưa trả lời: nhắc hoàn thành thẻ trước, việc vừa bấm chưa làm.</summary>
+        private bool CardIsOpen()
+        {
+            if (!_prompts.HasOpenCard)
+            {
+                return false;
+            }
+
+            _prompts.NudgeOpenCard();
+            return true;
         }
 
         public string? PickImportFile()
         {
+            if (CardIsOpen())
+            {
+                return null;
+            }
+
             var dialog = new OpenFileDialog
             {
                 Title = SkillTexts.TitleImport,
@@ -40,6 +63,11 @@ namespace AIchatREVIT.Chat
 
         public string? PickExportPath(string suggestedFileName, SkillExportFormat format)
         {
+            if (CardIsOpen())
+            {
+                return null;
+            }
+
             var dialog = new SaveFileDialog
             {
                 Title = SkillTexts.Export,
@@ -54,6 +82,11 @@ namespace AIchatREVIT.Chat
 
         public SkillEditorResult? ShowEditor(SkillEditorRequest request)
         {
+            if (CardIsOpen())
+            {
+                return null;
+            }
+
             var viewModel = new SkillEditorViewModel(request);
             var window = new SkillEditorWindow(viewModel, _theme);
             SetOwner(window);
@@ -63,13 +96,7 @@ namespace AIchatREVIT.Chat
         public bool Confirm(string title, string message, string confirmText, string cancelText) =>
             _prompts.Confirm(title, message, confirmText, cancelText);
 
-        public void ShowMessage(string title, string message)
-        {
-            var window = new ConfirmWindow(title, message, SkillTexts.EditorClose, SkillTexts.EditorClose, _theme);
-            window.ConfirmButton.Visibility = Visibility.Collapsed; // chỉ một nút Đóng
-            SetOwner(window);
-            window.ShowDialog();
-        }
+        public void ShowMessage(string title, string message) => _prompts.Notify(title, message);
 
         private void SetOwner(Window window)
         {

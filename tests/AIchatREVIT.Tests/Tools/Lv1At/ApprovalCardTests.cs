@@ -24,7 +24,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
         [Fact]
         public void Present_ShowsTheCard_ChoosingCompletesTheTask_AndClosesIt()
         {
-            var card = new ApprovalCardViewModel(new InlineUiDispatcher());
+            var card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero);
             Task<ApprovalResponse> task = card.Present(Card(), CancellationToken.None)!;
             Assert.True(card.IsOpen);
             Assert.Equal("Hỏi?", card.Instruction);
@@ -44,7 +44,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
         [Fact]
         public void CheckBox_IsPassedOnlyWhenTheCardHasOne()
         {
-            var card = new ApprovalCardViewModel(new InlineUiDispatcher());
+            var card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero);
             Task<ApprovalResponse> plain = card.Present(Card(), CancellationToken.None)!;
             card.IsChecked = true; // không có ô tích: bị bỏ qua
             card.Choose(0);
@@ -62,7 +62,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
         [Fact]
         public void SecondCardWaitsInLine_AndShowsAfterTheFirst()
         {
-            var card = new ApprovalCardViewModel(new InlineUiDispatcher());
+            var card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero);
             Task<ApprovalResponse> a = card.Present(Card("Một"), CancellationToken.None)!;
             Task<ApprovalResponse> b = card.Present(Card("Hai"), CancellationToken.None)!;
             Assert.Equal("Một", card.Instruction);
@@ -81,7 +81,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
         [Fact]
         public void CancelRemovesTheCard_AndTheAnswerIsNone()
         {
-            var card = new ApprovalCardViewModel(new InlineUiDispatcher());
+            var card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero);
             using (var cts = new CancellationTokenSource())
             {
                 Task<ApprovalResponse> t = card.Present(Card(), cts.Token)!;
@@ -108,7 +108,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
         [Fact]
         public void DeclineAllAndDispose_AreNo_AndAfterDisposeNothingShows()
         {
-            var card = new ApprovalCardViewModel(new InlineUiDispatcher());
+            var card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero);
             Task<ApprovalResponse> a = card.Present(Card(), CancellationToken.None)!;
             Task<ApprovalResponse> b = card.Present(Card(), CancellationToken.None)!;
             card.DeclineAll();
@@ -125,7 +125,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
         [Fact]
         public void ChoosingTwiceOrOutOfRange_DoesNothingExtra()
         {
-            var card = new ApprovalCardViewModel(new InlineUiDispatcher());
+            var card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero);
             Task<ApprovalResponse> t = card.Present(Card(), CancellationToken.None)!;
             card.Choose(5);
             card.Choose(-1);
@@ -138,7 +138,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
         [Fact]
         public void Nudge_ShowsTheReminderOnlyWhileACardIsOpen()
         {
-            var card = new ApprovalCardViewModel(new InlineUiDispatcher());
+            var card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero);
             card.Nudge();
             Assert.False(card.ShowReminder);
             card.Present(Card(), CancellationToken.None);
@@ -172,7 +172,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
         {
             var backend = new CountingBackend();
             var chat = new ChatViewModel(backend, new InlineUiDispatcher());
-            var card = new ApprovalCardViewModel(new InlineUiDispatcher());
+            var card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero);
             chat.AttachApproval(card);
             return (chat, card, backend);
         }
@@ -226,7 +226,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
         {
             var backend = new HangingBackend();
             var chat = new ChatViewModel(backend, new InlineUiDispatcher());
-            var card = new ApprovalCardViewModel(new InlineUiDispatcher());
+            var card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero);
             chat.AttachApproval(card);
             chat.InputText = "Xoá tường";
             chat.Send();
