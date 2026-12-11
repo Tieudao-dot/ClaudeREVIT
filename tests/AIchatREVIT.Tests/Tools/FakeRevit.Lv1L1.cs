@@ -15,6 +15,9 @@ namespace AIchatREVIT.Tests.Tools
         /// <summary>Mẫu tô có sẵn trong dự án giả (create_material kiểm tên mẫu tô).</summary>
         public HashSet<string> Lv1L1FillPatterns { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Solid fill", "Diagonal crosshatch" };
 
+        /// <summary>Tên dự án giả (bước test LV1-L1: thử tên rất dài, nhiều dòng, chứa lời "ra lệnh"); null = "Fake project".</summary>
+        public string? Lv1L1ProjectName { get; set; }
+
         /// <summary>Số cảnh báo Revit giả báo trong get_model_info.</summary>
         public int Lv1L1WarningCount { get; set; }
 
@@ -38,7 +41,7 @@ namespace AIchatREVIT.Tests.Tools
                 ActiveViewId = 777,
                 ActiveViewScale = 100,
                 SelectionCount = Selection.Count,
-                ProjectName = "Fake project",
+                ProjectName = Lv1L1ProjectName ?? "Fake project",
                 ProjectNumber = "P-001",
                 HasTitleBlockType = Types.Any(t => t.Kind == TypeKind.TitleBlock),
                 WarningCount = Lv1L1WarningCount,

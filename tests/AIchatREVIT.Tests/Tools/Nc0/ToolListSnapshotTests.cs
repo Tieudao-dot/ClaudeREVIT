@@ -120,12 +120,49 @@ namespace AIchatREVIT.Tests.Tools.Nc0
             {
                 Assert.True(newProperties[property.Key].HasValue, before["name"].AsString + ": tham số cũ " + property.Key + " bị mất");
                 Assert.Equal(property.Value["type"].AsString, newProperties[property.Key]["type"].AsString);
+                OldConstraintsNotNarrowed(before["name"].AsString + "." + property.Key, property.Value, newProperties[property.Key]);
             }
+
+            // Bước test LV1-L1: lệnh cũ không được chặt hơn ở cấp lệnh (thêm ràng buộc loại trừ lẫn nhau, cấm tham số lạ…).
+            Assert.Equal(before["inputSchema"]["additionalProperties"].ToJson(), now["inputSchema"]["additionalProperties"].ToJson());
 
             List<string> oldRequired = before["inputSchema"]["required"].Items.Select(v => v.AsString!).ToList();
             foreach (JsonValue required in now["inputSchema"]["required"].Items)
             {
                 Assert.True(oldRequired.Contains(required.AsString!), before["name"].AsString + ": tham số " + required.AsString + " mới trở thành bắt buộc");
+            }
+        }
+
+        /// <summary>Một tham số cũ sau nâng cấp không được nhận ít giá trị hơn: khoảng số, độ dài chữ, tập giá trị chữ, kiểu phần tử của mảng.</summary>
+        private static void OldConstraintsNotNarrowed(string where, JsonValue before, JsonValue now)
+        {
+            foreach (string lower in new[] { "minimum", "minLength", "minItems" })
+            {
+                if (now[lower].HasValue)
+                {
+                    Assert.True(before[lower].HasValue && now[lower].AsDouble <= before[lower].AsDouble, where + ": " + lower + " chặt hơn trước");
+                }
+            }
+
+            foreach (string upper in new[] { "maximum", "maxLength", "maxItems" })
+            {
+                if (now[upper].HasValue)
+                {
+                    Assert.True(before[upper].HasValue && now[upper].AsDouble >= before[upper].AsDouble, where + ": " + upper + " chặt hơn trước");
+                }
+            }
+
+            if (now["enum"].HasValue)
+            {
+                Assert.True(before["enum"].HasValue, where + ": thêm enum cho tham số vốn không có");
+                List<string> nowValues = now["enum"].Items.Select(v => v.ToJson()).ToList();
+                Assert.All(before["enum"].Items.Select(v => v.ToJson()), value => Assert.Contains(value, nowValues));
+            }
+
+            if (before["items"].HasValue)
+            {
+                Assert.True(now["items"].HasValue, where + ": mất kiểu phần tử");
+                Assert.Equal(before["items"]["type"].AsString, now["items"]["type"].AsString);
             }
         }
 

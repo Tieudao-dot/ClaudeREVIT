@@ -331,8 +331,20 @@ namespace AIchatREVIT.Tools
         /// Đợt LV1 (L1): xếp một việc chạy sau khi scope cầu thang commit, trong Transaction riêng của nó (lỗi thì chỉ việc đó bị huỷ,
         /// cầu thang giữ nguyên, lỗi thành cảnh báo cho Claude). <paramref name="label"/> là tên việc trong câu cảnh báo.
         /// </summary>
-        internal static void AfterStairsScope(Document document, string label, Action action) =>
-            Session(document).PostActions.Add(new KeyValuePair<string, Action>(label, action));
+        /// <param name="essential">
+        /// Việc khách đã xin rõ (nối thêm tầng, khoét sàn): lỗi mà đã có <c>TransactionGroup</c> thì huỷ cả lệnh (cầu thang cũng không còn), để mô
+        /// hình không dở dang (CLAUDE.md: lỗi giữa chừng thì rollback hết). Không có group (Revit không cho scope chạy trong group) thì không huỷ
+        /// được, lỗi vẫn chỉ là cảnh báo. Việc phụ (lan can bù) luôn chỉ là cảnh báo.
+        /// </param>
+        internal static void AfterStairsScope(Document document, string label, Action action, bool essential = false)
+        {
+            StairsSession session = Session(document);
+            session.PostActions.Add(new KeyValuePair<string, Action>(label, action));
+            if (essential)
+            {
+                session.EssentialSteps.Add(label);
+            }
+        }
 
         private static void RunStairsFollowUp(Document document, string toolName, StairsSession session)
         {
@@ -352,6 +364,12 @@ namespace AIchatREVIT.Tools
                 }
                 catch (ToolException ex)
                 {
+                    if (session.Group != null && session.EssentialSteps.Contains(post.Key))
+                    {
+                        // RunStairsScope bắt lỗi này và huỷ cả nhóm: cầu thang vừa tạo cũng không còn.
+                        throw new ToolException("Could not " + post.Key + ": " + ex.Message + " The whole command was rolled back; nothing was changed.", ex);
+                    }
+
                     session.Warnings.Add("Could not " + post.Key + ": " + ex.Message);
                 }
             }
@@ -454,6 +472,9 @@ namespace AIchatREVIT.Tools
 
             /// <summary>Đợt LV1 (L1): việc chạy sau khi scope commit (tên việc, việc).</summary>
             public List<KeyValuePair<string, Action>> PostActions { get; } = new List<KeyValuePair<string, Action>>();
+
+            /// <summary>Tên các việc sau scope mà lỗi thì huỷ cả lệnh khi đã có group (xem <see cref="AfterStairsScope"/>).</summary>
+            public HashSet<string> EssentialSteps { get; } = new HashSet<string>(StringComparer.Ordinal);
         }
 
         private static void RollBack(Transaction transaction)

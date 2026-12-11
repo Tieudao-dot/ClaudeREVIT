@@ -143,7 +143,7 @@ namespace AIchatREVIT.Tools
             if (request.CutFloorLevelId.HasValue)
             {
                 long levelId = request.CutFloorLevelId.Value;
-                RevitTransactions.AfterStairsScope(_doc, "cut the floor above the stairs", () => result.FloorsCut = CutFloorsOver(stairsId, levelId));
+                RevitTransactions.AfterStairsScope(_doc, "cut the floor above the stairs", () => result.FloorsCut = CutFloorsOver(stairsId, levelId), essential: true);
             }
 
             if (request.ThroughLevelIds.Count > 0)
@@ -160,7 +160,7 @@ namespace AIchatREVIT.Tools
                     Autodesk.Revit.DB.Architecture.MultistoryStairs multistory = Autodesk.Revit.DB.Architecture.MultistoryStairs.Create(stairs);
                     multistory.ConnectLevels(levelIds);
                     result.ConnectedLevels = levelIds.Count;
-                });
+                }, essential: true);
             }
         }
 

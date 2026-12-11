@@ -203,10 +203,17 @@ namespace AIchatREVIT.Tools.Core
                 return "must not be empty";
             }
 
-            char bad = name.FirstOrDefault(c => ForbiddenNameChars.IndexOf(c) >= 0 || char.IsControl(c));
-            if (bad != default(char))
+            // Không dùng FirstOrDefault + so với default(char): ký tự NUL chính là default(char) nên lọt qua (bước test LV1-L1). Ký tự định
+            // dạng và dấu ngắt dòng / đoạn (U+2028, U+2029, U+202E…) cũng không được vào tên: hộp hỏi và nhật ký hiện tên này.
+            foreach (char c in name)
             {
-                return "contains a character Revit does not allow in names (" + (char.IsControl(bad) ? "control character" : "'" + bad + "'") + ")";
+                System.Globalization.UnicodeCategory category = char.GetUnicodeCategory(c);
+                bool invisible = char.IsControl(c) || category == System.Globalization.UnicodeCategory.Format
+                    || category == System.Globalization.UnicodeCategory.LineSeparator || category == System.Globalization.UnicodeCategory.ParagraphSeparator;
+                if (invisible || ForbiddenNameChars.IndexOf(c) >= 0)
+                {
+                    return "contains a character Revit does not allow in names (" + (invisible ? "control or invisible character" : "'" + c + "'") + ")";
+                }
             }
 
             return null;
