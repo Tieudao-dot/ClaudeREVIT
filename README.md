@@ -444,6 +444,9 @@ trong lúc chờ, chạy lại một lần chạy cũ bằng nút **Re-run jobs*
 `tests/AIchatREVIT.LoopbackProbe/run-as-standard-user.ps1` tạo rồi xoá một tài khoản Windows tạm, nên chỉ chạy trên máy
 CI của GitHub và khi có cờ `-CreateTemporaryUser`; chạy ở máy khác nó từ chối, không tạo gì.
 
+Chạy CI trên máy Windows riêng (runner tự dựng, chọn bằng biến repo `CI_RUNNER`): xem [`docs/huong-dan-may-ci-rieng.md`](docs/huong-dan-may-ci-rieng.md).
+Trên máy riêng, bước cài / gỡ thật và bước tạo tài khoản tạm mặc định bị bỏ qua, có dòng cảnh báo trong log.
+
 Bước "Chụp ảnh giao diện khung chat" chạy `tests/AIchatREVIT.UiSnapshot`: vẽ các control WPF thật của khung chat (dữ
 liệu mẫu, không Revit, không Claude) ra PNG, sáng / tối, 100% / 150%, kèm `index.html`; lưu thành artifact
 `AIchatREVIT-ui-<commit>`. Không làm đỏ CI. Ảnh chưa phải Revit thật; chi tiết ở `docs/ban-giao/anh-giao-dien.md`.

@@ -71,8 +71,16 @@ $refusal = $null
 if ($env:OS -ne 'Windows_NT') {
     $refusal = 'this script only runs on Windows'
 }
-elseif ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
-    $refusal = "this script only runs on a GitHub-hosted runner (GITHUB_ACTIONS='$env:GITHUB_ACTIONS', RUNNER_ENVIRONMENT='$env:RUNNER_ENVIRONMENT')"
+elseif ($env:GITHUB_ACTIONS -ne 'true') {
+    $refusal = "this script only runs inside GitHub Actions (GITHUB_ACTIONS='$env:GITHUB_ACTIONS')"
+}
+elseif ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -and -not ($env:RUNNER_ENVIRONMENT -eq 'self-hosted' -and $env:AICHAT_CI_DISPOSABLE_MACHINE -eq 'yes')) {
+    # Own (self-hosted) runner: only on a machine its owner has marked as disposable (a clean VM or spare PC without
+    # Revit) by setting the machine environment variable AICHAT_CI_DISPOSABLE_MACHINE=yes. See docs/huong-dan-may-ci-rieng.md.
+    $refusal = "this script only runs on a GitHub-hosted runner, or on a self-hosted runner whose owner set AICHAT_CI_DISPOSABLE_MACHINE=yes (RUNNER_ENVIRONMENT='$env:RUNNER_ENVIRONMENT')"
+}
+elseif ($env:RUNNER_ENVIRONMENT -eq 'self-hosted' -and @(Get-ChildItem -Path (Join-Path $env:ProgramFiles 'Autodesk') -Directory -Filter 'Revit*' -ErrorAction SilentlyContinue).Count -gt 0) {
+    $refusal = 'a real Autodesk Revit is installed on this self-hosted machine (Program Files\Autodesk\Revit*)'
 }
 elseif (-not $CreateTemporaryUser) {
     $refusal = 'the switch -CreateTemporaryUser was not given'
