@@ -153,7 +153,7 @@ namespace AIchatREVIT.Tests
 
         // ---- build/ci-scope.ps1 chạy thật (cần PowerShell; máy không có thì bỏ qua, CI Windows và máy cloud Linux có) ----
 
-        private static Dictionary<string, string>? Run(string branch, string? eventName = null, string[]? files = null, string full = "false", string before = "", string? summary = null)
+        private static Dictionary<string, string>? Run(string branch, string? eventName = null, string[]? files = null, string full = "false", string before = "", string? summary = null, string? workDir = null)
         {
             string? shell = FindPowerShell();
             if (shell == null)
@@ -171,7 +171,7 @@ namespace AIchatREVIT.Tests
                     UseShellExecute = false,
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
-                    WorkingDirectory = RepoLayout.Root,
+                    WorkingDirectory = workDir ?? RepoLayout.Root,
                 };
                 info.EnvironmentVariables["CS_SCRIPT"] = RepoLayout.PathOf("build", "ci-scope.ps1");
                 info.EnvironmentVariables["CS_EVENT"] = eventName ?? "push";
@@ -313,6 +313,67 @@ namespace AIchatREVIT.Tests
                 {
                     File.Delete(summary);
                 }
+            }
+        }
+
+        // Lỗi tìm thấy ở bước test (14/12/2026): git in tên file có chữ Việt dạng "\303\240..." trong ngoặc kép, mẫu đường dẫn
+        // không khớp nên file installer/ có dấu không bật bước thử cài, còn file docs/ có dấu bị coi là cần build.
+        // Thử với git thật trong một kho tạm.
+        [Fact]
+        public void Scope_ReadsFileNamesWithVietnameseLettersAndSpacesFromGit()
+        {
+            if (FindPowerShell() == null)
+            {
+                return;
+            }
+
+            string repo = Path.Combine(Path.GetTempPath(), "aichat-scope-git-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(repo, "installer"));
+                Directory.CreateDirectory(Path.Combine(repo, "docs", "Tài liệu"));
+                Directory.CreateDirectory(Path.Combine(repo, "src"));
+                File.WriteAllText(Path.Combine(repo, "installer", "Hướng dẫn cài.txt"), "1");
+                File.WriteAllText(Path.Combine(repo, "docs", "Tài liệu", "bản mô tả.md"), "1");
+                File.WriteAllText(Path.Combine(repo, "src", "a.cs"), "1");
+                Git(repo, "init", "-q");
+                Git(repo, "add", "-A");
+                Git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base");
+                string before = Git(repo, "rev-parse", "HEAD").Trim();
+
+                File.WriteAllText(Path.Combine(repo, "docs", "Tài liệu", "bản mô tả.md"), "2");
+                Git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "docs");
+                AssertScope(Run("rvt/x-test", before: before, workDir: repo), false, false, false, false);
+
+                File.WriteAllText(Path.Combine(repo, "installer", "Hướng dẫn cài.txt"), "2");
+                Git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "installer");
+                AssertScope(Run("rvt/x-test", before: before, workDir: repo), true, true, false, false);
+            }
+            finally
+            {
+                if (Directory.Exists(repo))
+                {
+                    foreach (string file in Directory.GetFiles(repo, "*", SearchOption.AllDirectories))
+                    {
+                        File.SetAttributes(file, FileAttributes.Normal);
+                    }
+
+                    Directory.Delete(repo, true);
+                }
+            }
+        }
+
+        private static string Git(string workDir, params string[] args)
+        {
+            // net48 không có ArgumentList: các tham số ở đây không có nháy kép, bọc nháy kép là đủ.
+            var info = new ProcessStartInfo("git", string.Join(" ", System.Linq.Enumerable.Select(args, a => "\"" + a + "\""))) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = workDir };
+            using (var process = Process.Start(info)!)
+            {
+                string stdout = process.StandardOutput.ReadToEnd();
+                process.StandardError.ReadToEnd();
+                process.WaitForExit();
+                Assert.Equal(0, process.ExitCode);
+                return stdout;
             }
         }
 

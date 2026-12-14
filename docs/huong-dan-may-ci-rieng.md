@@ -214,6 +214,10 @@ trường hợp không so được với commit trước: chạy đủ, vì khô
 - Chỉ sửa `server/apps-script/**` (kèm tài liệu cũng vậy): chỉ chạy test Node, bỏ build .NET.
 - Sửa lẫn: chạy đủ mức thường.
 
+**Lưu ý khi đẩy liên tiếp:** phạm vi của mỗi lần chạy chỉ tính từ lần đẩy ngay trước (so với commit trước đó). Nếu lần đẩy thứ nhất
+đổi file bộ cài và bị lần đẩy thứ hai huỷ giữa chừng, lần đẩy thứ hai (chỉ đổi file khác) sẽ không tự chạy bước thử cài. Vì thế
+trước khi tin bản cài, luôn chạy lần chốt (bấm chạy tay với `full`, hoặc đẩy nhánh gộp).
+
 Một lần đẩy mới trên cùng nhánh **huỷ lần chạy cũ đang chạy** của nhánh đó (cấu hình `concurrency`), để không tốn máy cho
 bản đã cũ. Chạy tay tính chung với lần đẩy của cùng nhánh nên cũng bị huỷ nếu có lần đẩy mới sau nó: muốn chạy tay chốt
 thì đừng đẩy thêm lên nhánh đó trong lúc chờ.

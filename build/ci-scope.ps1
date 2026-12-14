@@ -96,10 +96,13 @@ function Get-ChangedFiles {
             return @{ Known = $false; Files = @(); Why = "previous commit $Before cannot be fetched (forced push?)" }
         }
     }
-    $files = @(& git diff --name-only $Before $Sha 2>$null)
+    # core.quotepath=false and -z: git otherwise prints a path with non-ASCII letters (Vietnamese names) as "\303\240..." in quotes,
+    # which no pattern below matches (a changed installer/ file with an accent would not turn the installer check on).
+    $raw = (& git -c core.quotepath=false diff --name-only -z $Before $Sha 2>$null) -join ''
     if ($LASTEXITCODE -ne 0) {
         return @{ Known = $false; Files = @(); Why = 'git diff failed' }
     }
+    $files = @($raw -split "`0")
     return @{ Known = $true; Files = @($files | Where-Object { $_ }); Why = "git diff $($Before.Substring(0, [Math]::Min(8, $Before.Length)))..$($Sha.Substring(0, [Math]::Min(8, $Sha.Length)))" }
 }
 
