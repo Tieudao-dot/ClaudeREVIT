@@ -328,6 +328,98 @@ namespace AIchatREVIT.Tests.Device
             }
         }
 
+        // Lỗi thật đã gặp trên Windows 14/12/2026 (test trên lúc đạt lúc hỏng, "Expected: 40, Actual: 37", mất 18 giây): khoá file
+        // không công bằng. Bên ghi liên tục mở lại khoá ngay khi vừa nhả, bên kia thử lại sau mỗi 20 ms nên đói tới hết hạn chờ
+        // rồi bị bỏ lượt, mất dòng ghi. Ở đây bên ghi chậm (giữ khoá lâu hơn hạn chờ của bên kia) nên lỗi hiện ra ở mọi máy, không
+        // phụ thuộc tốc độ ổ đĩa.
+        [Fact]
+        public async Task SlowWriter_DoesNotStarveTheOtherSession_NoWriteIsLost()
+        {
+            string folder = TempFolder();
+            try
+            {
+                TimeSpan wait = TimeSpan.FromMilliseconds(700);
+                var slow = new DeviceStateFile(folder, wait);
+                var other = new DeviceStateFile(folder, wait);
+                Task wa = Task.Run(() =>
+                {
+                    for (int i = 0; i < 15; i++)
+                    {
+                        slow.Update(s => { System.Threading.Thread.Sleep(100); DeviceState.Remember(s.ShownMessages, "a" + i); });
+                    }
+                });
+                await Task.Delay(30);
+                Task wb = Task.Run(() =>
+                {
+                    for (int i = 0; i < 5; i++)
+                    {
+                        other.Update(s => DeviceState.Remember(s.ShownMessages, "b" + i));
+                    }
+                });
+                await Task.WhenAll(wa, wb);
+                List<string> shown = new DeviceStateFile(folder).Read().ShownMessages;
+                Assert.Equal(20, shown.Distinct().Count());
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        // Lỗi thật thứ hai: file đọc lỗi tạm thời (phần mềm quét virus, đang đổi tên) bị coi là "chưa có trạng thái" rồi ghi đè,
+        // mất hết dòng đã nhớ. Ở đây một bên giữ file độc quyền một lúc: bên cập nhật phải chờ đọc được rồi mới ghi.
+        [Fact]
+        public async Task UnreadableFileForAMoment_IsNotTreatedAsEmpty()
+        {
+            string folder = TempFolder();
+            try
+            {
+                var file = new DeviceStateFile(folder);
+                file.Update(s => DeviceState.Remember(s.ShownMessages, "da-co"));
+                Assert.True(File.Exists(file.Path));
+
+                using (var blocker = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.None))
+                {
+                    Task update = Task.Run(() => file.Update(s => DeviceState.Remember(s.ShownMessages, "moi")));
+                    await Task.Delay(120);
+                    blocker.Dispose();
+                    await update;
+                }
+
+                List<string> shown = new DeviceStateFile(folder).Read().ShownMessages;
+                Assert.Contains("da-co", shown);
+                Assert.Contains("moi", shown);
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        // Nhiều luồng cùng ghi: không mất dòng nào (chặt hơn test hai phiên: 4 luồng x 25 lần, mỗi dòng một mã riêng).
+        [Fact]
+        public async Task ManyWriters_NoWriteIsLost()
+        {
+            string folder = TempFolder();
+            try
+            {
+                var tasks = new List<Task>();
+                for (int t = 0; t < 4; t++)
+                {
+                    int id = t;
+                    var file = new DeviceStateFile(folder);
+                    tasks.Add(Task.Run(() => { for (int i = 0; i < 12; i++) { file.Update(s => DeviceState.Remember(s.ShownMessages, "t" + id + "-" + i)); } }));
+                }
+
+                await Task.WhenAll(tasks);
+                Assert.Equal(48, new DeviceStateFile(folder).Read().ShownMessages.Distinct().Count());
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
         [Fact]
         public void OfflineCode_ActivatesOnlyThisMachine_UntilItsDate()
         {

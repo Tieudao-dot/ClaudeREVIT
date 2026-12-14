@@ -2,7 +2,7 @@
 
 Dành cho chủ dự án. Mục đích: khi Actions của GitHub bị chặn (lỗi thanh toán), vẫn build và test được bằng chính máy
 Windows của cậu. CI không đổi gì ngoài chỗ chọn máy: máy nào nhận việc do một biến của repo quyết định, bỏ biến thì
-quay về máy GitHub.
+quay về máy GitHub. Từ 14/12/2026 CI còn chia mức kiểm (lần chạy thường nhẹ hơn, lần chốt chạy đủ): mục 10; một hay nhiều runner: mục 11.
 
 Repo build: `truongbk/AIchatREVIT-build` (riêng tư, chỉ dùng để build). Luồng chính đẩy nhánh lên đó; cậu không cần đẩy tay.
 
@@ -180,6 +180,69 @@ cho dịch vụ chạy bằng tài khoản quản trị của máy sạch đó, 
 - Chứng thư ký số thật (nếu sau này có) chỉ đặt làm secret của repo; CI chỉ ghi nó ra thư mục tạm của runner và xoá ngay
   sau khi build. Không để file chứng thư trên đĩa của máy runner.
 - Máy runner nên cập nhật Windows bình thường và giữ runner ở bản mới (runner tự cập nhật khi GitHub phát hành bản mới).
+
+## 10. Mức kiểm: lần chạy thường và lần chốt (từ 14/12/2026)
+
+Mỗi lần CI chạy, bước đầu **"Chọn phạm vi chạy"** xem file nào vừa đổi rồi quyết định chạy gì. Kết quả hiện ở đầu log bước đó
+và ở trang tóm tắt của lần chạy (Summary): bảng "RUN" hoặc "MOVED TO A FINAL RUN (not a pass)" cho từng nhóm.
+
+| Việc | Lần chạy thường | Khi nào chạy |
+| --- | --- | --- |
+| Test máy chủ Apps Script (Node) | luôn chạy (vài giây) | mọi lần |
+| Build bốn đời Revit, toàn bộ test (net48, net8.0, net10.0), đóng gói bộ cài, lưu file tải về | chạy | mọi lần, trừ khi chỉ sửa `server/apps-script/**` và / hoặc tài liệu |
+| Thử cài / gỡ bộ cài thật, tài khoản Windows tạm, thử mở cổng bằng tài khoản thường, thử ký | **dời** | file đổi chạm `installer/**`, `tests/AIchatREVIT.InstallerTest/**`, `tests/AIchatREVIT.LoopbackProbe/**`, `build.ps1`, `Directory.Build.props`, `global.json`, `build/**`, manifest hoặc skill mẫu của add-in, `.github/**`; hoặc lần chốt |
+| Chụp ảnh giao diện | **dời** | file đổi chạm `src/AIchatREVIT.Chat/**`, `src/AIchatREVIT.Chat.Core/**`, `tests/AIchatREVIT.UiSnapshot/**`, `build/**`, `.github/**`; hoặc lần chốt |
+| Thử tạo PDF của Skill vẽ | **dời** | file đổi chạm `tests/AIchatREVIT.PdfProbe/**`, file PDF / XPS trong `src/AIchatREVIT.Skills/`, `build/**`, `.github/**`; hoặc lần chốt |
+
+Không bước nào bị xoá hay tắt: bước bị dời chỉ hiện "skipped" trong lần chạy thường. Đó **không phải là đạt**. Rủi ro đã được
+chấp nhận: lỗi bộ cài, ảnh giao diện hay PDF có thể chỉ lộ ở lần chốt, không lộ ngay ở lần đẩy thường. Vì vậy nhớ chạy lần
+chốt trước khi tin bản cài.
+
+**Lần chốt** là một trong hai:
+
+- **Chạy tay:** repo `truongbk/AIchatREVIT-build`, tab **Actions**, chọn **CI** ở cột trái, nút **Run workflow**, chọn nhánh,
+  **tick ô "Lần chốt: chạy cả các bước nặng"** (input `full`), bấm **Run workflow**. Không tick thì chạy mức thường.
+- **Đẩy nhánh gộp:** tên khớp `rvt/*-gop*` (vd `rvt/lv1-gop-1`): luôn chạy đủ.
+
+Nhánh `rvt/*-test` chạy mức thường cộng các bước nặng mà file đổi yêu cầu. Lần đẩy nhánh mới đầu tiên, đẩy ép (force) hay mọi
+trường hợp không so được với commit trước: chạy đủ, vì không biết gì đã đổi. Bước nặng thử cài thật vẫn cần thêm biến
+`CI_ALLOW_INSTALL_TESTS` ở mục 6 và 7 mới chạy trên máy riêng, như trước.
+
+**Lọc theo đường dẫn:**
+
+- Chỉ sửa `docs/**` hoặc file `*.md`: CI không chạy (như trước).
+- Chỉ sửa `server/apps-script/**` (kèm tài liệu cũng vậy): chỉ chạy test Node, bỏ build .NET.
+- Sửa lẫn: chạy đủ mức thường.
+
+Một lần đẩy mới trên cùng nhánh **huỷ lần chạy cũ đang chạy** của nhánh đó (cấu hình `concurrency`), để không tốn máy cho
+bản đã cũ. Chạy tay tính chung với lần đẩy của cùng nhánh nên cũng bị huỷ nếu có lần đẩy mới sau nó: muốn chạy tay chốt
+thì đừng đẩy thêm lên nhánh đó trong lúc chờ.
+
+## 11. Một runner hay nhiều runner trên cùng máy
+
+CI hiện là **một job**: build, test ba nền, đóng gói và các bước nặng chạy nối tiếp trong một lần. Chưa tách thành nhiều job
+song song, vì chỉ có một máy:
+
+- Số đo lần chạy thật trên máy GitHub (cùng mã): bước build + test + đóng gói mất 448 giây, trong đó build bốn đời 71 giây,
+  test ba nền khoảng 362 giây (gồm cả dựng project test), đóng gói bộ cài vài chục giây. Các bước nặng cộng thêm khoảng 208 giây.
+- Tách test theo nền (net48, net8.0, net10.0) thành ba job chỉ có lợi khi có **ít nhất 3 runner rảnh cùng lúc và đủ nhân CPU**:
+  mỗi job phải lấy mã và dựng lại project test (khoảng một phút), nên với 3 runner tổng thời gian giảm cỡ 2 phút rưỡi, còn
+  với **1 runner** các job chạy lần lượt và tổng thời gian **tăng** khoảng 2 phút. Test net48 và net8.0 vốn đã chạy song song
+  trong một lần `dotnet test`, nên máy một mình đã dùng phần lớn nhân CPU.
+
+Vì vậy một runner là đủ và nhanh nhất. Thêm runner trên cùng máy chỉ giúp **hai lần chạy của hai nhánh khác nhau** chạy cùng lúc
+(khi cậu và luồng chính đẩy hai nhánh gần nhau) thay vì xếp hàng. Nếu muốn:
+
+1. Lặp lại mục 3 cho runner thứ hai, nhưng ở **thư mục khác** (vd `C:\actions-runner-2`, không dùng lại thư mục runner thứ nhất),
+   tên runner khác (`aichat-ci-2`), **cùng nhãn `aichat-ci`**, cùng tài khoản dịch vụ `aichat-ci`. Mỗi runner có thư mục làm việc
+   `_work` riêng nên mã không đè nhau; gói NuGet dùng chung `%USERPROFILE%\.nuget\packages` (NuGet tự khoá file).
+2. Lặp lại cho runner thứ ba nếu cần. Mỗi runner thêm khoảng 1 đến 2 GB đĩa cho mã và build.
+3. Đừng bật `CI_ALLOW_INSTALL_TESTS` khi có nhiều runner trên máy đó: bước thử cài thật ghi vào `Program Files` và tạo tài khoản
+   Windows tạm, hai lần chạy cùng lúc sẽ đè nhau. Muốn thử cài thật thì để đúng một runner trên máy sạch.
+4. Máy cần đủ RAM và nhân: mỗi lần chạy build bốn đời và test dùng nhiều CPU; hai lần chạy cùng lúc trên máy ít nhân sẽ chậm
+   hơn chạy lần lượt.
+
+Chưa thử với nhiều runner trên máy Windows thật.
 
 ## Phần mềm và thư mục mà CI dùng trên máy riêng
 

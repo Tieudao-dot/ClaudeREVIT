@@ -36,7 +36,8 @@ namespace AIchatREVIT.Tests
         public void StepsThatChangeTheMachine_RunOnSelfHostedOnlyWhenTheOwnerAllows(string name)
         {
             string step = Step(Workflow(), name);
-            Assert.Contains("if: success() && (runner.environment == 'github-hosted' || vars.CI_ALLOW_INSTALL_TESTS == 'true')", step);
+            // Từ 14/12/2026 thêm điều kiện mức kiểm (steps.scope.outputs.installer, xem CiScopeTests); cổng của máy riêng giữ nguyên.
+            Assert.Contains("if: success() && steps.scope.outputs.installer == 'true' && (runner.environment == 'github-hosted' || vars.CI_ALLOW_INSTALL_TESTS == 'true')", step);
             Assert.DoesNotContain("continue-on-error: true\n        shell: pwsh\n        run: ./tests/AIchatREVIT.InstallerTest", step);
         }
 
@@ -44,7 +45,7 @@ namespace AIchatREVIT.Tests
         public void SkippedInstallerTest_IsReportedAsSkipped_NotAsPassed()
         {
             string step = Step(Workflow(), "Ghi chú - bước thử cài thật bị bỏ qua trên máy riêng");
-            Assert.Contains("vars.CI_ALLOW_INSTALL_TESTS != 'true'", step);
+            Assert.Contains("steps.scope.outputs.installer == 'true' && runner.environment == 'self-hosted' && vars.CI_ALLOW_INSTALL_TESTS != 'true'", step);
             Assert.Contains("SKIPPED", step);
             Assert.Contains("::warning", step);
         }
@@ -55,7 +56,7 @@ namespace AIchatREVIT.Tests
             string workflow = Workflow();
             foreach (string name in new[] { "Cài .NET 8 và .NET 10", "Cài Node 22", "Bộ nhớ đệm gói NuGet" })
             {
-                Assert.Contains("if: runner.environment == 'github-hosted'", Step(workflow, name));
+                Assert.Contains("if: runner.environment == 'github-hosted'", Step(workflow, name)); // có thể kèm điều kiện mức kiểm
             }
 
             Assert.Contains("if: runner.environment == 'self-hosted'", Step(workflow, "Kiểm công cụ có sẵn trên máy riêng"));
