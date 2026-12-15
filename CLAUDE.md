@@ -342,6 +342,11 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **11/12/2026, bộ cài thử chỉ một bản** (chủ dự án dặn): "bộ cài thử" từ nay chỉ là bản KHÔNG có quản lý thiết bị
   (`AIchatREVIT-Setup-<bản>-thu.exe`). Gửi chủ dự án và thread Lưu trữ bộ cài chỉ bản này kèm thông tin; không chia
   hai bản nữa. Bản có quản lý thiết bị CI vẫn build để test, không phát.
+- **14–15/12/2026, CI máy riêng và đợt UX 2** (chủ dự án chốt): CI chạy ở repo build `truongbk/AIchatREVIT-build`, chọn
+  máy bằng biến repo `CI_RUNNER` (máy Windows riêng của chủ dự án, hướng dẫn `docs/huong-dan-may-ci-rieng.md`); sáu ý cải
+  thiện CI đã làm (`rvt/ci-cai-thien-test` @ `1129b8a`, bước nặng dời sang lần chốt). Đợt UX 2: làm 14 ý của
+  `docs/cai-thien/de-xuat-ux.md` (mục 8 ghi chốt), bỏ U5, U7, U17, U18; con số dùng cột đề xuất; ba đợt A, B, C, mỗi đợt
+  triển khai rồi test bằng agent khác (`rvt/ux2-*`).
 - **11/12/2026, chủ dự án trả lời các câu hỏi của kế hoạch lệnh vẽ** (hỏi bằng nút bấm, 8 câu; thay cho "dùng Đề
   xuất" ở điểm trên với các câu này):
   - Điện nước, điều hoà: để bản sau.
