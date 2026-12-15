@@ -21,7 +21,7 @@ namespace AIchatREVIT.Addin.Commands
 
         /// <summary>Chữ khách thấy khi thư mục xuất không dùng được (cùng các trường hợp lệnh xuất từ chối).</summary>
         private const string UnsafeFolder = "Không mở được thư mục xuất: không tìm thấy thư mục Documents, Documents nằm trên ổ mạng, "
-            + "hoặc trong thư mục AIchatREVIT có lối tắt. AIchatREVIT chỉ xuất file vào Documents\\AIchatREVIT\\Xuat trên máy này.";
+            + "hoặc trong thư mục AIchatREVIT có lối tắt. Mình chỉ xuất file vào Documents\\AIchatREVIT\\Xuat trên máy này.";
 
         public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         {

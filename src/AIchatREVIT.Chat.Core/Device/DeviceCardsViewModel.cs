@@ -253,8 +253,8 @@ namespace AIchatREVIT.Chat.Device
                     break;
                 case DeviceStatusKind.Expired:
                     title = DeviceTexts.ExpiredTitle;
-                    // Thẻ chặn rõ: chữ cố định của add-in, tên và số liên hệ lấy từ Sheet (đã làm sạch; không có thì bỏ câu liên hệ).
-                    text = ChatTexts.ExpiredBlocked(status.Contact);
+                    // Thẻ chặn rõ: chữ cố định của add-in, liên hệ ghi sẵn của add-in (AddinInfo), không đọc liên hệ của Sheet.
+                    text = ChatTexts.ExpiredBlocked(AddinInfo.DefaultContactInfo());
                     canOffline = true;
                     break;
                 case DeviceStatusKind.ClockBehind:

@@ -32,7 +32,7 @@ namespace AIchatREVIT.Chat.Device
             "Không gửi: nội dung chat, tài khoản / email / gói Claude, tên file hay đường dẫn dự án Revit, dữ liệu mô hình.",
             "Gửi lúc nào: khi mở Revit, mỗi giờ khi Revit đang mở, và khi bạn bấm các nút kích hoạt. Để làm gì: kích hoạt máy, "
                 + "thời hạn sử dụng, báo có phiên bản mới. Ai xem: chỉ chủ plugin. Muốn xoá dữ liệu này, hãy nhắn chủ plugin kèm mã máy "
-                + "(xem trong thẻ kích hoạt hoặc cửa sổ Giới thiệu).",
+                + "(xem trong thẻ kích hoạt hoặc mục Giới thiệu trong Cài đặt).",
         };
 
         // ---- Thẻ ở đầu khung chat (spec.md mục 13.1) ----

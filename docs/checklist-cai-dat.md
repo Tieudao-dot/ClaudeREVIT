@@ -76,8 +76,8 @@ Từ 15/12/2026 liên hệ trong lời chào là liên hệ ghi sẵn của add-
 (Cần máy chủ quản lý thiết bị. Trên Sheet đặt hạn dùng của máy này là một ngày đã qua, hoặc đợi hết hạn thật.)
 
 1. Bấm **Kiểm tra lại** trên thẻ (hoặc mở lại Revit). **Phải thấy:** thẻ viền đỏ ở đầu khung chat, tiêu đề "Hết thời hạn sử dụng", chữ đúng
-   như sau (tên và số vẫn lấy từ Sheet ở thẻ này; chờ chủ dự án quyết có chuyển sang liên hệ ghi sẵn không): "Bản cài AIchatREVIT trên máy này đã hết thời hạn sử dụng, bạn không thể dùng tiếp. Vui lòng liên hệ
-   {tên} qua Zalo / số điện thoại: {số} để gia hạn." và dòng "Hết hạn từ …". Xoá ô liên hệ trên Sheet: câu cuối "Vui lòng liên hệ…" biến mất.
+   như sau (từ 15/12/2026 tên và số là liên hệ ghi sẵn của add-in, không đọc Sheet): "Bản cài AIchatREVIT trên máy này đã hết thời hạn sử dụng, bạn không thể dùng tiếp. Vui lòng liên hệ
+   Mr. Truong qua Zalo / số điện thoại: 0344644415 để gia hạn." và dòng "Hết hạn từ …". Ô liên hệ trên Sheet (nếu còn) không ảnh hưởng chữ này.
 2. **Phải thấy:** ô nhập ghi lý do khóa, nút **Gửi** không bấm được. Nút **Cài đặt** vẫn mở được; trong đó **Đăng xuất** vẫn bấm được.
 3. Gửi một câu dài, trong lúc Claude đang trả lời đặt hạn dùng về quá khứ rồi **Kiểm tra lại**: **Phải thấy:** lượt đang chạy vẫn xong, chỉ lượt sau bị chặn.
 4. Gia hạn trên Sheet (đặt hạn mới), bấm **Kiểm tra lại**. **Phải thấy:** thẻ biến mất, Gửi dùng lại được.

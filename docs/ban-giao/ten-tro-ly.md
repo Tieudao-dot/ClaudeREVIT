@@ -455,3 +455,64 @@ Có đổi định dạng phong bì có chữ ký không: KHÔNG phá. `lienHe` 
 Phần A xong. Phần B, C1, C2, C4 và các chốt 15/12/2026 xong (mục "Phần B, C…" ở trên); C3 chưa viết, chỉ giữ hành vi cũ cho bản có quản lý thiết bị. Test net10 4213/4213 đạt (gồm `ProjectNameTests`), `-p:AllTestFrameworks=true` biên dịch đạt (0 lỗi), build bốn đời (2024-2027) 0 lỗi 0 cảnh báo, UiSnapshot biên dịch đạt. Chưa chạy trên Revit thật, chưa thử với Claude Code thật (câu tự xưng), chưa biên dịch bộ cài (không có ISCC); CI chưa chạy.
 
 Đợt A–J (15/12/2026): xong các việc làm được (C, E, F, G, I, J, ghi A, B, H) trừ phần D (Sheet / máy chủ, chờ chọn phương án) và các câu ở mục "Vấn đề cần quyết" của đợt này. Test net10 4221/4221 đạt (không test nào xoá hay tắt), `-p:AllTestFrameworks=true` biên dịch 0 lỗi, build bốn đời Revit 2024-2027 0 lỗi 0 cảnh báo, `tests/AIchatREVIT.UiSnapshot` biên dịch đạt, test máy chủ Node 146/146 đạt. Chưa chạy trên Revit thật, chưa thử với Claude Code thật, chưa biên dịch bộ cài (không có ISCC); CI chưa chạy.
+
+## Lượt bốn, 15/12/2026: ghi chốt và kế hoạch gỡ liên hệ khỏi Sheet
+
+Nhánh `rvt/ten-tro-ly`, đã gộp `origin/rvt/quy-tac-lam-viec` @ `81012a9`. Chưa chạy trên Revit thật, chưa thử với Claude Code thật, CI chưa chạy.
+
+### Chốt của chủ dự án (ghi theo ngày 15/12/2026) và việc đã làm
+
+- (i) Bốn câu `SafetyTexts` đổi sang "mình": giữ.
+- (ii) Lời bước dữ liệu thiết bị: `FirstRunStepVersion` giữ 2 (đã tăng ở lượt trước, không tăng thêm); đoạn 4 của `DeviceTexts.FirstRunParagraphs` sửa "cửa sổ Giới thiệu" thành "mục Giới thiệu trong Cài đặt". Test `CachXungTests.DeviceStep_…` vẫn kiểm số bản 2.
+- 2. Thẻ chặn hết hạn (`DeviceCardsViewModel.LockCard`) dùng liên hệ ghi sẵn `AddinInfo.DefaultContactInfo()`, không đọc `status.Contact`. Test `GreetingAndExpiryTests.ExpiredMachine_ShowsTheBlockingCard_…` kiểm thẻ không chứa "Tên Giả" của Sheet; `ExpiredMachineWithoutAContact_NeverInventsOne` đổi tên thành `ExpiredMachineWithoutASheetContact_UsesTheBuiltInContact`. `docs/checklist-cai-dat.md` (phần thẻ hết hạn) đổi theo.
+- 3, 4, 5: giữ nguyên (ô "Tắt hẳn" giữ tên AIchatREVIT; dòng đầu thẻ xác nhận giữ "AIchatREVIT muốn …"; Trợ giúp và dòng trạng thái tính theo từng dòng).
+- 6. `OpenExportFolderCommand.cs`: câu hai đổi thành "Mình chỉ xuất file vào Documents\AIchatREVIT\Xuat trên máy này."
+- G. Câu dặn "Vietnamese self-reference: …": duyệt nguyên văn. 8. Phần "Cách xưng" trong checklist: giữ.
+
+Lời văn mới (bảng chờ duyệt):
+
+| Chỗ | Cũ | Mới |
+| --- | --- | --- |
+| `DeviceTexts.FirstRunParagraphs` đoạn 4 | "(xem trong thẻ kích hoạt hoặc cửa sổ Giới thiệu)." | "(xem trong thẻ kích hoạt hoặc mục Giới thiệu trong Cài đặt)." |
+| Thẻ "Hết thời hạn sử dụng" | "… Vui lòng liên hệ {tên của Sheet} qua Zalo / số điện thoại: {số của Sheet} để gia hạn." | "… Vui lòng liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để gia hạn." |
+| `OpenExportFolderCommand` | "… AIchatREVIT chỉ xuất file vào Documents\AIchatREVIT\Xuat trên máy này." | "… Mình chỉ xuất file vào Documents\AIchatREVIT\Xuat trên máy này." |
+
+Vấn đề còn lại cho chủ dự án: (1) ô "Tooltip" `DeviceTexts.RequestActivationToolTip` (dòng 61) vẫn ghi "cửa sổ Giới thiệu"; chưa đổi vì không nằm trong lời dặn. (2) Thẻ "Phiên bản mới" của quản lý thiết bị (`DeviceTexts.UpdateNoDownload` = "Liên hệ chủ plugin để nhận file cài.", `docs/checklist-qltb.md` dòng 62) vẫn ghi "chủ plugin", chưa dùng liên hệ ghi sẵn; chưa đổi vì không rõ lời dặn "dòng ~62" muốn đổi sang chữ nào. Chờ chọn.
+
+### Kế hoạch gỡ liên hệ khỏi Sheet (CHỈ KHẢO SÁT, chưa sửa)
+
+**a) File sẽ sửa.**
+
+- Máy chủ `server/apps-script/`: `src/Sheet.js` (bỏ `tenLienHe`, `soLienHe` ở `NHAN_TONG_QUAN`, `GHI_CHU_TONG_QUAN`, giá trị mặc định của `docTongQuan_`), `src/ThuVien.js` (xoá `khoiLienHe`, bỏ `lienHe` ở hai chỗ dựng `may`), `src/CauHinh.js` (xoá `CAU_HINH.lienHe`), `mot-file/MayChu.js` (sinh lại bằng `node server/apps-script/test/tao-mot-file.js`).
+- Add-in: `src/AIchatREVIT.Device/DeviceReply.cs` (bỏ `Contact`, `ContactReported`, đoạn đọc `lienHe`), `DeviceStatus.cs` (bỏ `Contact`), `DeviceStateStore.cs` (bỏ `LastContactName/Phone` và khoá `lienHeTen`, `lienHeSo`; file trạng thái cũ còn hai khoá đó thì bỏ qua), `DeviceLimits.cs` (bỏ hai hằng độ dài, hoặc chuyển sang Chat.Core), `DeviceContact.cs` (giữ `VersionComparison`; lớp `DeviceContactInfo` chuyển sang Chat.Core), `Chat.Core/AddinInfo.cs` (bỏ tham số `fromSheet` của `ResolveContact`, `IntroLines`), `Chat.Core/ChatTexts.ChaoHoi.cs`, `Chat.Core/ViewModels/GreetingViewModel.cs`, `Chat.Core/Device/DeviceCardsViewModel.cs` (chỉ đổi using / chữ ký), `tests/AIchatREVIT.UiSnapshot/Program.cs:635`.
+- Tài liệu: `docs/quan-ly-thiet-bi/giao-thuc.md` (ví dụ dòng 256, bảng dòng 295, mục "Chữ để hiện" dòng 298-307, dòng 481), `huong-dan-chu-du-an.md` (bảng ô dòng 388-389, đoạn dòng 393-396), `docs/checklist-cai-dat.md` (dòng 61, 67-70, 78-80), `docs/checklist-qltb.md` (nếu chọn đổi dòng 62). Các bàn giao cũ `docs/ban-giao/ux-*.md`: giữ (lịch sử).
+
+**b) Test (đếm theo phương án đề xuất: chuyển `DeviceContactInfo` sang Chat.Core, không bỏ làm sạch chữ).**
+
+Test sẽ XOÁ: 3.
+1. `server/apps-script/test/lien-he.test.js` › "chỉ điền một trong hai ô liên hệ: ô kia là chuỗi rỗng, không phải null": thuần về khối `lienHe` của máy chủ, không còn khối.
+2. cùng file › "chữ liên hệ được làm sạch: bỏ ký tự điều khiển và ký tự đảo chiều, một dòng, cắt độ dài": thuần `khoiLienHe`.
+3. `tests/AIchatREVIT.Tests/Chat/AddinInfoTests.ContactFromTheSheet_ReplacesTheBuiltInContact_AndAHalfContactHidesTheMissingLine`: thuần việc Sheet đè liên hệ ghi sẵn (không còn đường đó).
+
+Test chỉ SỬA: 17 (không xoá).
+- Máy chủ (5): `lien-he.test.js` "trang Tổng quan có ô … " (bỏ hai nhãn, giữ "Bản mới nhất"), "chưa điền gì: lienHe và phienBanMoiNhat là null" (bỏ `lienHe`), "điền ô Sheet thì máy nhận ngay …" (bỏ khẳng định `lienHe`), "ThuVien không thêm dạng phong bì khác" (bỏ `lienHe` khỏi danh sách khoá); `thu-vien.test.js` "dungPhanMay: trạng thái, hạn …" (bỏ `lienHe: null`). Nên đổi tên file `lien-he.test.js` thành `phien-ban-moi-nhat.test.js` (đổi tên, không xoá test).
+- Add-in `DeviceContactTests.cs` (8): `ContactAndLatestVersion_ComeFromTheSignedEnvelope_ForEveryState`, `ExpiredStatus_ExposesTheReasonAndTheContact`, `LastContact_IsKeptWhileOffline_…`, `ClearingTheFieldsOnTheSheet_ClearsThemOnTheMachine`, `SavedContact_SurvivesAReopenOfRevit_FromTheSameStore`, `StateFile_ReadsContactBackThroughTheSameCleaning`, `BadTypedFields_AreIgnored_NotFatal` (bỏ phần liên hệ, giữ phần bản mới nhất; đổi tên cho đúng) và `Contact_IsCleanedAndCapped_AndNullWhenBothEmpty` (chuyển sang file test của Chat.Core, nội dung giữ). Theory `VersionComparison_GivesThreeOutcomes` (12 ca) giữ nguyên.
+- `Ux/UxAttackTests.cs` (1): `ClaudeSidePrograms_NeverTouchTheContactOrTheGreeting` (đổi danh sách từ khoá); `Contact_ControlsBidiAndHugeText_AreRemoved` chỉ đổi using (nội dung giữ).
+- `Chat/GreetingAndExpiryTests.cs` (4): `GreetingFromTheServer_ShowsOnlyCleanedText`, `NewVersionLine_UsesTheBuiltInContactOfAddinInfo_NotTheSheetOne`, `GreetingFollowsTheDeviceService_AndStaysWithoutAServer`, `ExpiredMachine_ShowsTheBlockingCard_…` (bỏ `lienHe` khỏi JSON giả hoặc, ở hai test đầu, giữ làm bằng chứng "máy chủ cũ còn gửi vẫn bị bỏ qua").
+- `Chat/AddinInfoTests.cs` (2): `DefaultIntro_HasTaglineContactAndVersion_AndNothingElse` (đổi chữ ký `IntroLines`), `Addin_IntroAndGreeting_DoNotReadTheSheetContact_AnyMore`.
+
+Phương án phụ (đơn giản hoá thêm: thay `DeviceContactInfo` bằng hằng chữ): xoá thêm `Contact_IsCleanedAndCapped_…`, `Contact_ControlsBidiAndHugeText_AreRemoved`, `HalfAContact_ShowsOnlyWhatTheOwnerTyped_InTheNewVersionLine`, `WithoutContact_TheContactSentenceOfTheNewVersionLineIsLeftOut_NothingIsInvented` (4 test nữa, tổng 7 xoá). Không đề xuất: mất kiểm thử làm sạch chữ không còn cần.
+
+Test MỚI đề xuất (2 chiều tương thích): (1) add-in mới + máy chủ cũ còn gửi `lienHe` (đúng hoặc hỏng, kể cả `"lienHe":"0900"` sai kiểu): đọc được phong bì, chữ ký đúng, trạng thái và thẻ không đổi, không hiện chữ của Sheet (đã có sẵn dạng này ở `GreetingFromTheServer_…`, giữ lại); (2) máy chủ mới (không có `lienHe`) + add-in cũ: đọc mã add-in cũ `75888bb` cho thấy `DeviceReply.cs` lấy `may["lienHe"]`, thiếu trường thì `ContactReported = false` và không lỗi, giữ bản nhớ; đề xuất test máy chủ khẳng định khoá của `may` không còn `lienHe` + test add-in nạp phong bì giả không có `lienHe` vẫn Active (đã có `BadTypedFields_…`, sửa để kiểm "không có trường").
+
+**c) Tương thích lệch phiên bản.** (1) Add-in mới gặp máy chủ cũ còn gửi `lienHe`: add-in đọc theo khoá nên bỏ qua khoá lạ; chữ ký tính trên toàn thân phong bì nên vẫn đúng. (2) Máy chủ mới với add-in cũ (26.12.1, 26.12.2): add-in cũ coi thiếu trường là "máy chủ không báo", giữ liên hệ nhớ lần trước (hoặc không có thì không hiện câu liên hệ); không lỗi, không chặn. Hệ quả: máy cũ có thể còn hiện liên hệ cũ của Sheet cho tới khi cập nhật add-in. File trạng thái cũ trên máy khách còn `lienHeTen`, `lienHeSo`: add-in mới cần bỏ qua khoá lạ (kiểm bằng test mới trên `DeviceState.FromJson`).
+
+**d) Sheet đang có của chủ dự án (hai dòng "Tên liên hệ", "Zalo / số điện thoại" ở trang Tổng quan).** Mã mới bỏ hai nhãn khỏi danh sách nên không đọc, không tự thêm lại, không xoá (hàm dựng Sheet chỉ thêm ô thiếu). Phương án: (A) để nguyên, vô hại, sửa hướng dẫn nói "hai ô này không còn tác dụng" (đề xuất, không cần làm gì thêm); (B) chủ dự án xoá hai dòng bằng tay; (C) mã tự xoá dòng thừa khi chạy **Kiểm tra máy chủ** (thêm mã chạm dữ liệu của chủ dự án, không đề xuất). Việc chủ dự án phải làm dù chọn phương án nào: dán lại mã Apps Script mới (hướng dẫn mục 13.5), chạy **Kiểm tra máy chủ**, **Triển khai ▸ Quản lý bản triển khai ▸ sửa ▸ phiên bản mới** (không bấm "Triển khai mới"); chưa dán thì máy chủ cũ vẫn gửi `lienHe` và add-in mới bỏ qua, nên không hỏng.
+
+**e) Ước lượng công.** Máy chủ khoảng 0,5 giờ, add-in khoảng 1,5 giờ, test 1 giờ, tài liệu 0,5 giờ, agent test độc lập kèm build bốn đời khoảng 1 giờ; tổng khoảng nửa ngày cho cả thread làm và thread test, thêm một lần CI chốt.
+
+### VẤN ĐỀ CẦN QUYẾT (lượt bốn)
+
+1. Duyệt kế hoạch gỡ liên hệ ở trên: phương án đề xuất (chuyển `DeviceContactInfo` sang Chat.Core, xoá 3 test, sửa 17) hay phương án phụ (xoá 7 test).
+2. Ô Sheet cũ: để nguyên (A), xoá tay (B) hay mã tự xoá (C).
+3. Hai chỗ còn ghi "chủ plugin" / "cửa sổ Giới thiệu" nêu ở mục "Vấn đề còn lại" phía trên.

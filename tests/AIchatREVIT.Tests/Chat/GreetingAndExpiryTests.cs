@@ -314,7 +314,10 @@ namespace AIchatREVIT.Tests.Chat
                 Assert.Equal(DeviceCardKind.Lock, card.Kind);
                 Assert.True(card.IsWarning);
                 Assert.Equal(DeviceTexts.ExpiredTitle, card.Title);
-                Assert.Equal(ChatTexts.ExpiredBlocked(Contact), card.Text);
+                // Liên hệ của Sheet ("Tên Giả") bị bỏ qua: thẻ dùng liên hệ ghi sẵn của add-in.
+                Assert.Equal(ChatTexts.ExpiredBlocked(AddinInfo.DefaultContactInfo()), card.Text);
+                Assert.DoesNotContain("Tên Giả", card.Text);
+                Assert.DoesNotContain("0900000000", card.Text);
                 Assert.Contains("Hết hạn từ", card.Detail);
                 Assert.True(vm.IsInputLocked);
                 vm.InputText = "Vẽ thêm";
@@ -338,7 +341,7 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public async Task ExpiredMachineWithoutAContact_NeverInventsOne()
+        public async Task ExpiredMachineWithoutASheetContact_UsesTheBuiltInContact()
         {
             using (var rig = new DeviceRig())
             {
@@ -347,8 +350,8 @@ namespace AIchatREVIT.Tests.Chat
                 rig.Clock.Advance(TimeSpan.FromDays(2));
                 var cards = new DeviceCardsViewModel(rig.Service, new InlineUiDispatcher());
                 string text = Assert.Single(cards.Cards).Text;
-                Assert.Equal(ChatTexts.ExpiredBlocked(null), text);
-                Assert.DoesNotContain("Vui lòng", text);
+                Assert.Equal(ChatTexts.ExpiredBlocked(AddinInfo.DefaultContactInfo()), text);
+                Assert.Contains(AddinInfo.DefaultContactName, text);
             }
         }
 
