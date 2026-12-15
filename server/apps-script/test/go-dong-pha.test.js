@@ -77,3 +77,35 @@ test('dòng kề giữ dữ liệu quan trọng ở cột B và C: không bị x
   assert.ok(!g.some((h) => h[0] === 'Tên liên hệ'));
   void ke;
 });
+
+test('công thức ở cột A trả chuỗi rỗng, cột A rỗng, ô lỗi (#REF!, #N/A) hay số: không xóa dòng nào, không dòng báo', () => {
+  const may = mayChuMoi();
+  const t = tq(may);
+  const d1 = themDong(may, 'x', 'b1', 'c');
+  t.getRange(d1, 1).setFormula('=""', '');
+  themDong(may, '', 'b2', 'c');
+  const d3 = themDong(may, 'x', 'b3', 'c');
+  t.getRange(d3, 1).setFormula('=#REF!', '#REF!');
+  const d4 = themDong(may, 'x', 'b4', 'c');
+  t.getRange(d4, 1).setFormula('=NA()', '#N/A');
+  const d5 = themDong(may, 'x', 'b5', 'c');
+  t.getRange(d5, 1).setFormula('=1+1', 2);
+  const truoc = JSON.stringify(t.giaTri());
+  const viec = may.json(may.goi('dungSheet'));
+  assert.equal(JSON.stringify(t.giaTri()), truoc);
+  assert.equal(daXoa(viec).length, 0);
+});
+
+test('dòng có công thức bị xóa vẫn không làm lệch dòng khác: hai dòng, một công thức một giá trị, nhãn thứ hai nằm trên nhãn thứ nhất', () => {
+  const may = mayChuMoi();
+  const t = tq(may);
+  const z = themDong(may, 'x', 'z', 'c');
+  t.getRange(z, 1).setFormula('="Zalo / số điện thoại"', 'Zalo / số điện thoại');
+  themDong(may, 'Giữa', 'giữ', 'giữ');
+  themDong(may, 'Tên liên hệ', 'ten', 'c');
+  const viec = may.json(may.goi('dungSheet'));
+  const g = t.giaTri();
+  assert.ok(g.some((h) => h[0] === 'Giữa' && h[1] === 'giữ'));
+  assert.ok(!g.some((h) => h[0] === 'Tên liên hệ' || h[0] === 'Zalo / số điện thoại'));
+  assert.equal(daXoa(viec).length, 2);
+});

@@ -68,3 +68,24 @@ Không có lỗi. Nhận xét: nhãn khớp mà dòng có công thức thì mã 
 Google Sheet thật (xóa dòng, công thức tính ra nhãn, vùng đặt tên / bảo vệ), Revit thật, Claude Code thật, CI, net48 / net8 chạy thật, add-in cũ chạy thật với phong bì mới.
 
 **Cập nhật:** chủ dự án chốt dòng có công thức VẪN XÓA (khác `d8a8a5b`). Phần kiểm "dòng có công thức không xóa" (test sẵn có thứ 12, cấy lỗi bỏ kiểm công thức, nhận xét dòng khớp thứ hai) CHƯA TEST lại, chờ commit mới.
+
+---
+
+# Lượt 3: phần công thức (commit `db25c41`)
+
+Gộp `origin/rvt/ten-tro-ly` @ `db25c41` (không xung đột). Đoạn "dòng có công thức không xóa / chờ commit mới" ở lượt 2 nay thay bằng lượt này.
+
+## Đã kiểm
+- Test của agent làm (`go-o-lien-he.test.js`) phủ: cột A là công thức tính ra đúng nhãn thì xóa; ô khác của dòng có công thức, cột A nhãn thật thì xóa; công thức tính ra nhãn lệch (thừa dấu cách) thì giữ; dòng đầu khớp có công thức + dòng thứ hai trùng nhãn thì chỉ dòng đầu bị xóa;
+  dòng báo có ghi chú "dòng có công thức, " khi có công thức và không có khi không.
+- Ba điểm agent làm nêu: mã đọc nhãn bằng `getValues` và chỉ nhận kiểu chuỗi (`typeof … === 'string'` và bằng nhãn); công thức cột A trả chuỗi rỗng hoặc cột A rỗng thì không khớp, không xóa; ô lỗi (`#REF!`, `#N/A`) trả về chuỗi lỗi khác nhãn nên không khớp, số cũng không.
+  Trước lượt này chưa có test riêng cho ba điểm đó; đã thêm (xanh, đã commit) vào `go-dong-pha.test.js`: một test cho công thức trả `''`, cột A rỗng, `=#REF!`, `=NA()`, công thức ra số (không dòng nào bị xóa, không dòng báo), một test hai dòng (một công thức, một giá trị, nhãn thứ hai nằm trên) xóa đúng, không lệch.
+  Giới hạn: Sheet giả không tính công thức, giá trị tính sẵn do test đặt; ô lỗi thật của Google Sheet trả chuỗi `#REF!` qua `getValues` (đúng tài liệu Google, chưa chạy thật).
+- `go-dong-pha` của lượt 2 vẫn xanh với mã mới (6 test sau khi thêm).
+- Cấy lỗi (thư mục tạm, hoàn nguyên, nền 157 đạt, 1 đỏ sẵn do `mau.test.js` phụ thuộc đường dẫn): bỏ ghi chú công thức (+3 đỏ), xóa cả dòng trùng thứ hai (+3), giữ lại bước "giữ nguyên dòng có công thức" (+4), chấp nhận chuỗi rỗng / ô khác khi khớp (+15). Cả bốn bị bắt.
+
+## Kết quả chạy
+`dotnet test` net10.0: 4230 đạt, 0 lỗi. `AllTestFrameworks=true`: biên dịch 0 lỗi. Build bốn đời: 0 lỗi, 0 cảnh báo. Node: 164 đạt, 0 lỗi. `MayChu.js` khớp `src`.
+
+## Lỗi, chưa kiểm
+Không có lỗi. Lưu ý: công thức tính ra nhãn nhưng lỗi trong vùng khác ngoài cột A–C không ảnh hưởng. Chưa kiểm: Google Sheet thật (xóa dòng công thức, giá trị trả về của `getValues` với ô lỗi), Revit thật, CI, net48 / net8 chạy thật.
