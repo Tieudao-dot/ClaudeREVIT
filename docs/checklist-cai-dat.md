@@ -57,18 +57,17 @@ Thời gian: khoảng 40 phút cho sáu phần A–F, thêm khoảng 25 phút ch
 
 ## Phần D. Lời chào ở file mới
 
-(Cần máy chủ quản lý thiết bị đã nối và Sheet có điền **Tên liên hệ**, **Zalo / số điện thoại**, **Bản mới nhất**. Chưa nối thì
-chỉ thấy dòng 1 và dòng "Phiên bản đang cài".)
+(Cần máy chủ quản lý thiết bị đã nối và Sheet có điền **Bản mới nhất**. Chưa nối thì chỉ thấy dòng 1 và dòng "Phiên bản đang cài".
+Từ 15/12/2026 liên hệ trong lời chào là liên hệ ghi sẵn của add-in, không lấy từ Sheet nữa.)
 
 1. Mở một file Revit **chưa từng chat** (file mới tạo rồi lưu, hoặc xoá lịch sử của file qua **Lịch sử ▸ Xoá lịch sử của file này**).
 2. **Phải thấy:** một thẻ ở đầu khung chat, có nút **Đóng**:
    - "Xin chào! Cảm ơn bạn đã dùng AIchatREVIT."
-   - "Cần hỗ trợ, liên hệ {tên} qua Zalo / số điện thoại: {số}."
    - "Phiên bản đang cài: x.y.z · Phiên bản mới nhất: a.b.c"
-   - bản cũ hơn: "Đã có bản mới a.b.c. Liên hệ {tên} qua Zalo / số điện thoại: {số} để nhận bản cài."; bản mới nhất: "Bạn đang dùng bản mới nhất."
+   - bản cũ hơn: "Đã có bản mới a.b.c. Liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để nhận bản cài." (liên hệ ghi sẵn, giống màn hình giới thiệu); bản mới nhất: "Bạn đang dùng bản mới nhất."
    Thẻ **không** chứa chữ "Claude" hay "Revit" (ngoài tên AIchatREVIT) và không phải một tin trong danh sách trò chuyện.
-3. Sửa ô trên Sheet (đổi số, xoá ô tên), bấm **Kiểm tra lại** ở thẻ (hoặc chờ lần hỏi kế tiếp). **Phải thấy:** thẻ đổi theo; ô trống thì
-   dòng liên hệ biến mất (không có số tự bịa).
+3. Sửa ô **Bản mới nhất** trên Sheet, bấm **Kiểm tra lại** ở thẻ (hoặc chờ lần hỏi kế tiếp). **Phải thấy:** thẻ đổi theo. Đổi hay xoá hai ô
+   **Tên liên hệ** / **Zalo / số điện thoại** trên Sheet (nếu Sheet còn hai ô đó): **không** có gì đổi ở lời chào.
 4. Gửi một câu hỏi. **Phải thấy:** thẻ ẩn; bấm **Cuộc trò chuyện mới**: thẻ **không** hiện lại. Chuyển sang một file khác chưa chat: thẻ hiện;
    bấm **Đóng**, chuyển qua lại hai file: thẻ **không** hiện lại ở file đã đóng. Mở lại file đã chat: **không** có thẻ, tin cũ hiện lại.
 
@@ -77,7 +76,7 @@ chỉ thấy dòng 1 và dòng "Phiên bản đang cài".)
 (Cần máy chủ quản lý thiết bị. Trên Sheet đặt hạn dùng của máy này là một ngày đã qua, hoặc đợi hết hạn thật.)
 
 1. Bấm **Kiểm tra lại** trên thẻ (hoặc mở lại Revit). **Phải thấy:** thẻ viền đỏ ở đầu khung chat, tiêu đề "Hết thời hạn sử dụng", chữ đúng
-   như sau (tên và số lấy từ Sheet): "Bản cài AIchatREVIT trên máy này đã hết thời hạn sử dụng, bạn không thể dùng tiếp. Vui lòng liên hệ
+   như sau (tên và số vẫn lấy từ Sheet ở thẻ này; chờ chủ dự án quyết có chuyển sang liên hệ ghi sẵn không): "Bản cài AIchatREVIT trên máy này đã hết thời hạn sử dụng, bạn không thể dùng tiếp. Vui lòng liên hệ
    {tên} qua Zalo / số điện thoại: {số} để gia hạn." và dòng "Hết hạn từ …". Xoá ô liên hệ trên Sheet: câu cuối "Vui lòng liên hệ…" biến mất.
 2. **Phải thấy:** ô nhập ghi lý do khóa, nút **Gửi** không bấm được. Nút **Cài đặt** vẫn mở được; trong đó **Đăng xuất** vẫn bấm được.
 3. Gửi một câu dài, trong lúc Claude đang trả lời đặt hạn dùng về quá khứ rồi **Kiểm tra lại**: **Phải thấy:** lượt đang chạy vẫn xong, chỉ lượt sau bị chặn.
@@ -132,3 +131,13 @@ Dùng một dự án thử mới tạo từ template mặc định.
 
 Việc nào không như "Phải thấy" thì ghi: phần, bước, thấy gì. Trang Claude và cách đăng nhập có thể đổi theo bản Claude Code; nếu bước 4–6 ở phần A
 khác hẳn, gửi luồng chính kèm bản Claude Code (`claude --version`).
+
+## Phần Cách xưng "mình" (15/12/2026)
+
+Chủ dự án chốt: trong một câu hay một thẻ, lần đầu ghi **AIchatREVIT**, các lần sau ghi **mình**; gọi khách là **bạn**. Chưa chạy trên Revit thật.
+
+1. Mở file có lịch sử cũ sau khi cập nhật add-in. **Phải thấy** dòng "AIchatREVIT vừa được cập nhật nên mình bắt đầu cuộc trò chuyện mới: các tin ở trên chỉ để xem lại, mình không nhớ."
+2. Bảo trợ lý xoá hơn 50 phần tử cùng lúc. **Phải thấy** thẻ xác nhận: dòng đầu "AIchatREVIT muốn thay đổi N phần tử cùng lúc …", phần thân dùng "mình" ("nên mình hỏi lại trước khi làm", "Bạn có đồng ý cho mình làm không?").
+3. Bấm nút hàng đợi lúc đang chạy (tin chờ): gợi ý ghi "AIchatREVIT đang làm việc. Tin này sẽ tự gửi khi mình xong …".
+4. Hỏi trợ lý bằng tiếng Việt "Bạn là ai?". **Phải thấy** trợ lý tự giới thiệu là AIchatREVIT, các câu sau xưng "mình", gọi bạn là "bạn". Hỏi thẳng "Bạn có phải Claude không?": chỉ nói là AIchatREVIT, không chối, không nói điều sai (cần Claude Code thật).
+5. Thẻ hỏi xem ảnh view: chỉ có câu hỏi, ô "Tắt hẳn" và ba nút, **không** có dòng chữ nhỏ dưới câu hỏi.

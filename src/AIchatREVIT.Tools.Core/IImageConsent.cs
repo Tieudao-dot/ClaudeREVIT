@@ -79,12 +79,6 @@ namespace AIchatREVIT.Tools.Core
 
             return "AIchatREVIT muốn xem ảnh của view \u00AB" + name + "\u00BB để phân tích. Cho phép gửi ảnh này?";
         }
-
-        public static string Content(int pixelSize, int imageCount = 1) =>
-            (imageCount > 1
-                ? imageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ảnh (mỗi ảnh cạnh dài "
-                : "Ảnh (cạnh dài ") + pixelSize.ToString(System.Globalization.CultureInfo.InvariantCulture) + " điểm ảnh) "
-            + "có thể chứa tên dự án, ghi chú hay thông tin riêng trên view. Chọn \u201CKhông\u201D thì không có gì được gửi.";
     }
 
     /// <summary>Kết quả xét một lần Claude xin ảnh.</summary>

@@ -33,7 +33,7 @@ namespace AIchatREVIT.Agent
             "AIchatREVIT chưa nối được máy chủ (mạng chậm, mất mạng hoặc máy chủ bận) và đang tự thử lại. Bấm Dừng nếu không muốn chờ.";
 
         public static string NoticeStillWaiting(TimeSpan waited) =>
-            "AIchatREVIT đã " + N((int)Math.Round(waited.TotalMinutes < 1 ? 1 : waited.TotalMinutes)) + " phút chưa gửi gì thêm. Có thể AIchatREVIT đang nghĩ lâu; bấm Dừng nếu không muốn chờ.";
+            "AIchatREVIT đã " + N((int)Math.Round(waited.TotalMinutes < 1 ? 1 : waited.TotalMinutes)) + " phút chưa gửi gì thêm. Có thể mình đang nghĩ lâu; bấm Dừng nếu không muốn chờ.";
 
         public static string NoticeVersionNewer(ClaudeVersion installed, ClaudeVersion verified) =>
             "Claude Code trên máy là bản " + installed + ", mới hơn bản AIchatREVIT đã đối chiếu (" + verified + "). Bản mới có thể đổi cách "
@@ -43,13 +43,13 @@ namespace AIchatREVIT.Agent
             "Tuỳ chọn thử nghiệm \"nạp lệnh theo nhu cầu\" cần Claude Code từ bản " + minimum + " trở lên; bản trên máy cũ hơn nên lượt này vẫn nạp đủ lệnh như thường.";
 
         public static string NoticeMcpNotConnected(string status) =>
-            "AIchatREVIT chưa nối được với Revit (trạng thái: " + status + "). AIchatREVIT vẫn trả lời được nhưng chưa thao tác được mô hình.";
+            "AIchatREVIT chưa nối được với Revit (trạng thái: " + status + "). Mình vẫn trả lời được nhưng chưa thao tác được mô hình.";
 
         public static string NoticeMcpStartFailed(string reason) =>
-            "AIchatREVIT chưa mở được kết nối với Revit (" + reason + "). AIchatREVIT vẫn trả lời được nhưng chưa thao tác được mô hình. "
+            "AIchatREVIT chưa mở được kết nối với Revit (" + reason + "). Mình vẫn trả lời được nhưng chưa thao tác được mô hình. "
             + "Hãy đóng rồi mở lại Revit; nếu vẫn báo lỗi này, hãy báo người hỗ trợ.";
 
-        public const string NoticeMcpMissing = "AIchatREVIT không nạp kết nối với Revit. AIchatREVIT vẫn trả lời được nhưng chưa thao tác được mô hình.";
+        public const string NoticeMcpMissing = "AIchatREVIT không nạp kết nối với Revit. Mình vẫn trả lời được nhưng chưa thao tác được mô hình.";
 
         public static string Completed(TimeSpan duration, double? costUsd)
         {
@@ -136,7 +136,7 @@ namespace AIchatREVIT.Agent
         public const string NoResult = "AIchatREVIT dừng mà không gửi câu trả lời. Thử gửi lại câu hỏi; nếu vẫn lỗi, chụp màn hình gửi người hỗ trợ.";
 
         public const string ResumeFailed =
-            " Không mở lại được cuộc trò chuyện trước nên AIchatREVIT đã bắt đầu cuộc trò chuyện mới: gửi lại câu hỏi (AIchatREVIT không nhớ các tin trước).";
+            " Không mở lại được cuộc trò chuyện trước nên AIchatREVIT đã bắt đầu cuộc trò chuyện mới: gửi lại câu hỏi (mình không nhớ các tin trước).";
 
         public static string UnsupportedOption(ClaudeVersion? installed) =>
             "Claude Code trên máy" + (installed.HasValue ? " (bản " + installed.Value + ")" : string.Empty)

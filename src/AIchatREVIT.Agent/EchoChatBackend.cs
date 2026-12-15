@@ -24,7 +24,7 @@ namespace AIchatREVIT.Agent
             _options = options ?? throw new ArgumentNullException(nameof(options));
         }
 
-        public string ModeDescription => "Chế độ thử: trả lời giả, lặp lại câu bạn gõ (chưa nối Claude)";
+        public string ModeDescription => "Chế độ thử: trả lời giả, lặp lại câu bạn gõ (chưa nối bên trả lời thật)";
 
         public async Task RunTurnAsync(ChatTurnRequest request, IChatTurnSink sink, CancellationToken cancellationToken)
         {

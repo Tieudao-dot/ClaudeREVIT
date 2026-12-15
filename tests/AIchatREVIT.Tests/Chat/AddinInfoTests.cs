@@ -115,6 +115,19 @@ namespace AIchatREVIT.Tests.Chat
             Assert.Contains("FirstRunTexts.IntroStepId", safety);
         }
 
+        [Fact]
+        public void Addin_IntroAndGreeting_DoNotReadTheSheetContact_AnyMore()
+        {
+            // 15/12/2026 (chủ dự án): "bỏ phần đó ở sheet đi. sau này chỉ xuất hiện ở màn hình giới thiệu". Màn hình giới thiệu, mục Cài đặt >
+            // Giới thiệu và câu "Đã có bản mới" chỉ dùng liên hệ ghi sẵn. (Thẻ chặn hết hạn còn đọc liên hệ Sheet: chờ chủ dự án quyết.)
+            string safety = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "SafetyServices.cs"));
+            Assert.DoesNotContain("Status.Contact", safety);
+            Assert.Contains("AddinInfo.IntroLines(null, IntroVersionText())", safety);
+            string greeting = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat.Core", "ViewModels", "GreetingViewModel.cs"));
+            Assert.DoesNotContain("status.Contact", greeting);
+            Assert.Contains("AddinInfo.DefaultContactInfo()", greeting);
+        }
+
         private sealed class RecordingBackend : IChatBackend
         {
             private readonly List<string> _requests = new List<string>();

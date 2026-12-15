@@ -500,7 +500,7 @@ Ghi cho mỗi mục: đời Revit, đạt / không đạt, và các số ghi ở
 Làm sau khi phần của từng luồng ở trên đã đạt. Đời Revit: ghi trong từng mục.
 
 ### G.1 Hỏi xem ảnh nhiều góc nêu số ảnh (đời 2024 và 2026)
-- [ ] Dựng một căn nhà nhỏ (L2 hoặc RS), gõ `Chụp cho tớ 4 góc nhìn 3D của căn nhà`. **Phải thấy**: thẻ hỏi trong khung chat có câu "AIchatREVIT muốn xem **4 ảnh** chụp view …" và nội dung nêu "4 ảnh (mỗi ảnh cạnh dài … điểm ảnh)"; bấm Không thì không ảnh nào được gửi.
+- [ ] Dựng một căn nhà nhỏ (L2 hoặc RS), gõ `Chụp cho tớ 4 góc nhìn 3D của căn nhà`. **Phải thấy**: thẻ hỏi trong khung chat có câu "AIchatREVIT muốn xem **4 ảnh** chụp view …" và **không còn dòng chữ nhỏ** bên dưới (chỉ có câu hỏi, ô "Tắt hẳn" và ba nút; chủ dự án bỏ dòng đó 15/12/2026); bấm Không thì không ảnh nào được gửi.
 - [ ] Gõ `Cho tớ xem ảnh mặt bằng tầng 1` (một view): thẻ hỏi vẫn là câu cũ "AIchatREVIT muốn xem ảnh chụp view …" (không nói "1 ảnh").
 - [ ] Mở một dự án **chỉ đọc** (hoặc đặt file ở nơi Revit mở chỉ đọc), gõ `Chụp 4 góc nhìn 3D`. **Phải thấy**: Claude báo ngay rằng tài liệu chỉ đọc nên không chụp nhiều góc được, **không có thẻ hỏi nào hiện ra trước**; chụp ảnh một view vẫn hỏi và chạy bình thường.
 

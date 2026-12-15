@@ -130,11 +130,32 @@ namespace AIchatREVIT.Tests.Chat
 
                 var greeting = new GreetingViewModel(rig.Service, new InlineUiDispatcher());
                 string all = string.Join("\n", greeting.Lines);
-                Assert.Contains("Tên Giả[tải](http://x)", all);
-                Assert.Contains("09 0000", all);
+                // 15/12/2026: liên hệ của Sheet không còn hiện ở lời chào (chỉ dùng liên hệ ghi sẵn ở AddinInfo): chữ độc của Sheet không tới được màn hình.
+                Assert.DoesNotContain("Tên Giả", all);
+                Assert.DoesNotContain("tải", all);
+                Assert.DoesNotContain("09 0000", all);
+                Assert.Contains("Liên hệ " + AddinInfo.DefaultContactName + " qua Zalo / số điện thoại: " + AddinInfo.DefaultContactPhone + " để nhận bản cài.", all);
                 Assert.DoesNotMatch(new Regex(@"[\u0000-\u0008\u000B-\u001F\u202A-\u202E\u2066-\u2069]"), all);
                 Assert.Equal(greeting.Lines.Count, all.Split('\n').Length); // không có dòng nào do chữ máy chủ tự xuống dòng
                 greeting.Dispose();
+            }
+        }
+
+        [Fact]
+        public async Task NewVersionLine_UsesTheBuiltInContactOfAddinInfo_NotTheSheetOne()
+        {
+            using (var rig = new DeviceRig())
+            {
+                rig.Server.Machine = FakeDeviceServer.Active();
+                rig.Server.Machine = rig.Server.Machine.Substring(0, rig.Server.Machine.Length - 1)
+                    + ",\"lienHe\":{\"ten\":\"Tên Giả\",\"so\":\"0900000000\"},\"phienBanMoiNhat\":\"0.2.0\"}";
+                await rig.CheckAsync();
+                var greeting = new GreetingViewModel(rig.Service, new InlineUiDispatcher());
+                Assert.Equal("Đã có bản mới 0.2.0. Liên hệ " + AddinInfo.DefaultContactName + " qua Zalo / số điện thoại: " + AddinInfo.DefaultContactPhone + " để nhận bản cài.", greeting.Lines[2]);
+                Assert.DoesNotContain("Tên Giả", string.Join("\n", greeting.Lines));
+                greeting.Dispose();
+                Assert.Equal(AddinInfo.DefaultContactName, AddinInfo.DefaultContactInfo()!.Name);
+                Assert.Equal(AddinInfo.DefaultContactPhone, AddinInfo.DefaultContactInfo()!.Phone);
             }
         }
 

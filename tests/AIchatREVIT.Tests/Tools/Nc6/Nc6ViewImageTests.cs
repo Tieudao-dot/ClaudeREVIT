@@ -480,10 +480,8 @@ namespace AIchatREVIT.Tests.Tools.Nc6
         {
             Assert.Equal(SafetyTexts.DialogTitle, ImageConsentTexts.Title);
             Assert.Equal("Không", ImageConsentTexts.Decline);
-            Assert.DoesNotContain("Anthropic", ImageConsentTexts.Content(1024));
-            Assert.DoesNotContain("Claude", ImageConsentTexts.Content(1024));
-            Assert.Contains("1024", ImageConsentTexts.Content(1024));
-            Assert.Contains("“Không”", ImageConsentTexts.Content(1024));
+            Assert.DoesNotContain("Anthropic", ImageConsentTexts.Instruction("Level 1"));
+            Assert.DoesNotContain("Claude", ImageConsentTexts.Instruction("Level 1"));
             Assert.Contains("Level 1", ImageConsentTexts.Instruction("Level 1"));
             Assert.Equal(ImageConsentAnswer.No, default(ImageConsentAnswer));
         }

@@ -146,22 +146,12 @@ namespace AIchatREVIT.Addin
                         }
 
                         // Từ 15/12/2026: bước đầu là màn hình GIỚI THIỆU (nút "Bắt đầu" chỉ để đóng, không hỏi đồng ý dữ liệu, không chặn gửi tin).
-                        // Chữ ở AddinInfo; liên hệ từ Sheet (nếu có) đè liên hệ ghi sẵn.
-                        DeviceContactInfo? sheetContact = null;
-                        try
-                        {
-                            sheetContact = DeviceHost.Service.Status.Contact;
-                        }
-                        catch (Exception)
-                        {
-                            // Không đọc được: dùng liên hệ ghi sẵn.
-                        }
-
+                        // Chữ ở AddinInfo; liên hệ chỉ là liên hệ ghi sẵn (từ 15/12/2026 không đọc liên hệ của Sheet nữa).
                         var intro = new FirstRunStep(
                             FirstRunTexts.IntroStepId,
                             FirstRunTexts.IntroVersion,
                             AddinInfo.ProductName,
-                            AddinInfo.IntroLines(sheetContact, IntroVersionText()),
+                            AddinInfo.IntroLines(null, IntroVersionText()),
                             FirstRunTexts.IntroAccept,
                             FirstRunTexts.IntroAcceptToolTip);
 
@@ -203,21 +193,8 @@ namespace AIchatREVIT.Addin
             }
         }
 
-        /// <summary>Các dòng mục Cài đặt > Giới thiệu, tính lại mỗi lần mở bảng (liên hệ từ Sheet có thể mới đổi).</summary>
-        public static IReadOnlyList<string> IntroLines()
-        {
-            DeviceContactInfo? contact = null;
-            try
-            {
-                contact = DeviceHost.Service.Status.Contact;
-            }
-            catch (Exception)
-            {
-                // Dùng liên hệ ghi sẵn.
-            }
-
-            return AddinInfo.IntroLines(contact, IntroVersionText());
-        }
+        /// <summary>Các dòng mục Cài đặt > Giới thiệu, tính lại mỗi lần mở bảng (số phiên bản có thể mới đổi). Liên hệ là liên hệ ghi sẵn, không đọc Sheet.</summary>
+        public static IReadOnlyList<string> IntroLines() => AddinInfo.IntroLines(null, IntroVersionText());
 
         /// <summary>
         /// Gửi tin được chưa. Bản không nối máy chủ quản lý: luôn được (màn hình giới thiệu không chặn). Bản có quản lý thiết bị:

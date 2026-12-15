@@ -22,7 +22,7 @@ namespace AIchatREVIT.Tests.Chat
 
             ChatMessageViewModel welcome = Assert.Single(vm.Messages);
             Assert.Equal(ChatRole.System, welcome.Role);
-            Assert.Contains("chưa nối Claude", welcome.Text);
+            Assert.Contains("chưa nối bên trả lời thật", welcome.Text);
             Assert.False(vm.IsRunning);
             Assert.Equal(ChatTexts.StatusReady, vm.StatusText);
             Assert.Equal(ChatTexts.Send, vm.PrimaryActionText);

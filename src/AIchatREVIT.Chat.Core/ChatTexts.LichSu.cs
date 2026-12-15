@@ -45,10 +45,10 @@ namespace AIchatREVIT.Chat
             "Lịch sử trò chuyện đã lưu của \"" + fileName + "\" (" + count.ToString(CultureInfo.InvariantCulture) + " tin).";
 
         public const string HistoryNotResumedUpdated =
-            "AIchatREVIT vừa được cập nhật nên AIchatREVIT bắt đầu cuộc trò chuyện mới: các tin ở trên chỉ để xem lại, AIchatREVIT không nhớ.";
+            "AIchatREVIT vừa được cập nhật nên mình bắt đầu cuộc trò chuyện mới: các tin ở trên chỉ để xem lại, mình không nhớ.";
 
         public const string HistoryNotResumedOld =
-            "Cuộc trò chuyện này đã lâu không dùng nên AIchatREVIT bắt đầu cuộc trò chuyện mới: các tin ở trên chỉ để xem lại, AIchatREVIT không nhớ.";
+            "Cuộc trò chuyện này đã lâu không dùng nên AIchatREVIT bắt đầu cuộc trò chuyện mới: các tin ở trên chỉ để xem lại, mình không nhớ.";
 
         public const string HistoryUnreadable =
             "Lịch sử đã lưu của file này bị hỏng hoặc không đọc được nên không hiện ra. Cuộc trò chuyện mới sẽ được lưu thay.";

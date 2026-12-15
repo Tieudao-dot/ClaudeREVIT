@@ -7,7 +7,7 @@ namespace AIchatREVIT.Chat
     /// <summary>
     /// MỘT CHỖ DUY NHẤT giữ thông tin giới thiệu add-in (chủ dự án dặn 15/12/2026): tên add-in, câu giới thiệu công dụng, liên hệ ghi sẵn
     /// (tên, Zalo / số điện thoại, trang web, email). Muốn đổi thông tin nào thì sửa ở đây rồi build lại; trường để trống thì
-    /// dòng đó không hiện. Liên hệ lấy từ Sheet quản lý thiết bị (<see cref="DeviceContactInfo"/>) mà có điền thì ĐÈ lên liên hệ ghi sẵn.
+    /// dòng đó không hiện. Từ 15/12/2026 add-in không đọc liên hệ của Sheet quản lý thiết bị nữa (chủ dự án: liên hệ chỉ xuất hiện ở đây); tham số <c>fromSheet</c> của <see cref="ResolveContact"/> / <see cref="IntroLines"/> còn lại cho tới khi dọn phần Sheet, nơi gọi truyền null.
     /// Chữ này chỉ để HIỆN cho khách (màn hình giới thiệu, Cài đặt > Giới thiệu); không bao giờ đưa vào lời gửi Claude.
     /// </summary>
     public static class AddinInfo
@@ -29,6 +29,12 @@ namespace AIchatREVIT.Chat
 
         /// <summary>Email ghi sẵn (trống: không hiện dòng).</summary>
         public const string DefaultContactEmail = "";
+
+        /// <summary>
+        /// Liên hệ ghi sẵn dưới dạng dùng cho câu chữ (thẻ lời chào "Đã có bản mới … Liên hệ … để nhận bản cài."): cùng thông tin với màn hình
+        /// giới thiệu (chủ dự án chốt 15/12/2026, điểm E). null khi cả tên lẫn số đều trống (khi đó câu bỏ phần liên hệ). Không đọc Sheet.
+        /// </summary>
+        public static DeviceContactInfo? DefaultContactInfo() => DeviceContactInfo.Create(DefaultContactName, DefaultContactPhone);
 
         /// <summary>Liên hệ sẽ hiện: của Sheet nếu Sheet có điền (tên hoặc số), nếu không thì liên hệ ghi sẵn. Trang web và email luôn là của bản ghi sẵn.</summary>
         public static AddinContact ResolveContact(DeviceContactInfo? fromSheet) =>

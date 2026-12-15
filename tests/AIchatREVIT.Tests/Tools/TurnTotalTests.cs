@@ -124,7 +124,7 @@ namespace AIchatREVIT.Tests.Tools
             asked = confirmation.Asked.Single();
             ConfirmationText text = SafetyTexts.Confirmation(asked);
             Assert.Equal("AIchatREVIT muốn thay đổi thêm 8 phần tử (lệnh \"Đặt cột\"); cộng dồn cả lượt chat này là 53 phần tử.", text.Instruction);
-            Assert.Contains("Trong lượt chat này (từ tin nhắn bạn gửi tới khi AIchatREVIT trả lời xong) AIchatREVIT đã thay đổi 45 phần tử", text.Content);
+            Assert.Contains("Trong lượt chat này (từ tin nhắn bạn gửi tới khi mình trả lời xong) mình đã thay đổi 45 phần tử", text.Content);
             Assert.Contains("hỏi lại khi tổng vượt " + SafetyLimits.ConfirmAboveTurnElementCount + " phần tử", text.Content);
             Assert.Contains("Ctrl+Z", text.Content);
             Assert.EndsWith("?", text.Content);

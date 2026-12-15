@@ -341,6 +341,117 @@ Câu hiện tại lặp "AIchatREVIT" trong một câu, đề xuất bỏ lần 
 
 Đã làm (không đổi hành vi bản có quản lý thiết bị): giữ danh sách bước của `FirstRunState` (thêm bước thiết bị sau bước giới thiệu khi `DeviceHost.Service.Config.IsConnected`), giữ `DeviceDataStepAccepted` / `MaySendAutomatically` và chặn gửi tin chỉ khi đã nối máy chủ (`SafetyServices.CanSend`). Phần còn phải quyết: (1) giữ bước thiết bị như hôm nay (nút "Tôi đồng ý" ở khung chat) — ít đụng nhất; (2) dựa hoàn toàn trang "Tôi đồng ý" của bộ cài và coi đã đồng ý khi cài; (3) gộp lời báo vào màn hình giới thiệu kèm nút riêng. Đoạn 3 của lời bước thiết bị nhắc "như đã nói ở bước trước" nay không còn đúng, cần sửa theo phương án.
 
+## Sửa theo chốt A–J, 15/12/2026
+
+Nhánh `rvt/ten-tro-ly`, tách từ `aff7f53`, đã gộp `origin/rvt/quy-tac-lam-viec` @ `a61ba89`. Chưa chạy trên Revit thật, chưa thử với Claude Code thật (câu dặn "mình / bạn"), CI chưa chạy.
+
+### Chốt của chủ dự án 15/12/2026 (ghi theo ngày)
+
+- A. Hai test khoá lời văn màn hình đồng ý cũ (`PrivacyWording_ChangesOnlyWithANewVersionNumber`, `Wording_CoversWhatThePlanRequires`) đã xoá: chấp nhận.
+- B. Câu bước 2 của `installer/HuongDan.txt` đã sửa: giữ.
+- C. Thẻ hỏi xem ảnh: bỏ dòng chữ nhỏ (cả một view và nhiều góc). Đã làm: bỏ `ImageConsentTexts.Content`, `ApprovalBroker.Ask(ImageConsentRequest)` truyền nội dung rỗng.
+- D. Liên hệ từ Sheet: "bỏ phần đó ở sheet đi. sau này chỉ xuất hiện ở màn hình giới thiệu. Không cần sửa đổi hay cập nhật nên không giữ ở sheet". CHƯA sửa phần Sheet / máy chủ; chỉ ngừng ĐỌC ở các chỗ hiện liên hệ (xem khảo sát bên dưới).
+- E. "Đã có bản mới … Liên hệ … để nhận bản cài": dùng liên hệ ghi sẵn của `AddinInfo`.
+- F. "chỉ xưng tên lần đầu. Sau đó đổi cách xưng thành Tớ / Mình": chọn "mình", gọi khách là "bạn".
+- G. Lời dặn Claude: xưng "mình", gọi người dùng "bạn" khi trả lời tiếng Việt.
+- H. Mục Giới thiệu trong Cài đặt luôn hiện: giữ.
+- I. Bản có quản lý thiết bị: giữ bước dữ liệu thiết bị như hiện tại (`FirstRunPanel` / `FirstRunViewModel` / `FirstRunState` ở lại); đoạn 3 của `DeviceTexts` bỏ câu "Nội dung chat vẫn chỉ đi tới Anthropic qua Claude Code như đã nói ở bước trước."
+- J. `RibbonSetup` đổi nguyên văn; `EchoChatBackend.ModeDescription` đổi; `SkillFileStore`, `SkillImporter`, mô tả cảnh UiSnapshot giữ.
+
+### Bảng "Lời văn mới chờ chủ dự án duyệt" (nguyên văn) , đợt A–J
+
+**Cách xưng (F).** Quy ước áp dụng: trong MỘT chuỗi (một câu hay một khối thẻ do cùng một chuỗi dựng nên), lần đầu ghi AIchatREVIT, các lần sau ghi "mình" (chữ đầu câu viết hoa "Mình"). Chỉ đổi từ lần xuất hiện thứ hai trở đi.
+
+| File:dòng | Cũ | Mới |
+| --- | --- | --- |
+| Agent/ClaudeCode/AgentTexts.cs:36 | "AIchatREVIT đã N phút chưa gửi gì thêm. Có thể AIchatREVIT đang nghĩ lâu; bấm Dừng nếu không muốn chờ." | "AIchatREVIT đã N phút chưa gửi gì thêm. Có thể mình đang nghĩ lâu; bấm Dừng nếu không muốn chờ." |
+| AgentTexts.cs:46 | "AIchatREVIT chưa nối được với Revit (trạng thái: …). AIchatREVIT vẫn trả lời được nhưng chưa thao tác được mô hình." | "AIchatREVIT chưa nối được với Revit (trạng thái: …). Mình vẫn trả lời được nhưng chưa thao tác được mô hình." |
+| AgentTexts.cs:49 | "AIchatREVIT chưa mở được kết nối với Revit (…). AIchatREVIT vẫn trả lời được nhưng chưa thao tác được mô hình. Hãy đóng rồi mở lại Revit; …" | "AIchatREVIT chưa mở được kết nối với Revit (…). Mình vẫn trả lời được nhưng chưa thao tác được mô hình. Hãy đóng rồi mở lại Revit; …" |
+| AgentTexts.cs:52 | "AIchatREVIT không nạp kết nối với Revit. AIchatREVIT vẫn trả lời được nhưng chưa thao tác được mô hình." | "AIchatREVIT không nạp kết nối với Revit. Mình vẫn trả lời được nhưng chưa thao tác được mô hình." |
+| AgentTexts.cs:139 | " Không mở lại được cuộc trò chuyện trước nên AIchatREVIT đã bắt đầu cuộc trò chuyện mới: gửi lại câu hỏi (AIchatREVIT không nhớ các tin trước)." | " Không mở lại được cuộc trò chuyện trước nên AIchatREVIT đã bắt đầu cuộc trò chuyện mới: gửi lại câu hỏi (mình không nhớ các tin trước)." |
+| Chat.Core/ChatTexts.LichSu.cs:48 | "AIchatREVIT vừa được cập nhật nên AIchatREVIT bắt đầu cuộc trò chuyện mới: các tin ở trên chỉ để xem lại, AIchatREVIT không nhớ." | "AIchatREVIT vừa được cập nhật nên mình bắt đầu cuộc trò chuyện mới: các tin ở trên chỉ để xem lại, mình không nhớ." |
+| ChatTexts.LichSu.cs:51 | "Cuộc trò chuyện này đã lâu không dùng nên AIchatREVIT bắt đầu cuộc trò chuyện mới: các tin ở trên chỉ để xem lại, AIchatREVIT không nhớ." | "Cuộc trò chuyện này đã lâu không dùng nên AIchatREVIT bắt đầu cuộc trò chuyện mới: các tin ở trên chỉ để xem lại, mình không nhớ." |
+| ChatTexts.Ux2C.cs:15 | "AIchatREVIT dừng giữa chừng vì hết hạn mức. Khi hạn mức làm mới, bấm nút này để AIchatREVIT làm tiếp việc đang dở." | "AIchatREVIT dừng giữa chừng vì hết hạn mức. Khi hạn mức làm mới, bấm nút này để mình làm tiếp việc đang dở." |
+| ChatTexts.Ux2C.cs:99 | "AIchatREVIT không còn nhớ cuộc trò chuyện này: các tin ở trên chỉ để xem lại, AIchatREVIT bắt đầu cuộc trò chuyện mới ở tin kế tiếp." | "AIchatREVIT không còn nhớ cuộc trò chuyện này: các tin ở trên chỉ để xem lại, mình bắt đầu cuộc trò chuyện mới ở tin kế tiếp." |
+| ChatTexts.Ux2B.cs:17 | "AIchatREVIT đang làm việc. Tin này sẽ tự gửi khi AIchatREVIT xong (chờ được một tin)." | "AIchatREVIT đang làm việc. Tin này sẽ tự gửi khi mình xong (chờ được một tin)." |
+| Chat.Core/SkillTexts.cs:14 | "Skill vẽ là bài hướng dẫn bằng lời để AIchatREVIT vẽ theo. AIchatREVIT tự chọn skill đang bật hợp với yêu cầu; gõ / ở ô nhập để gọi đích danh." | "Skill vẽ là bài hướng dẫn bằng lời để AIchatREVIT vẽ theo. Mình tự chọn skill đang bật hợp với yêu cầu; gõ / ở ô nhập để gọi đích danh." |
+| ChatTexts.CaiDat.cs:92 | "AIchatREVIT chỉ nạp sẵn các lệnh vẽ thường dùng, … Nếu thấy AIchatREVIT không gọi được lệnh, tắt tuỳ chọn này." | "AIchatREVIT chỉ nạp sẵn các lệnh vẽ thường dùng, … Nếu thấy mình không gọi được lệnh, tắt tuỳ chọn này." |
+| Tools.Core/SafetyTexts.cs:95 (thẻ thay đổi thêm, phần thân; dòng đầu giữ "AIchatREVIT muốn thay đổi thêm N phần tử …") | "… (từ tin nhắn bạn gửi tới khi AIchatREVIT trả lời xong) AIchatREVIT đã thay đổi M phần tử mà bạn chưa xác nhận." | "… (từ tin nhắn bạn gửi tới khi mình trả lời xong) mình đã thay đổi M phần tử mà bạn chưa xác nhận." |
+| SafetyTexts.cs:96 | "AIchatREVIT cộng dồn số phần tử của mọi lệnh trong một lượt và hỏi lại khi tổng vượt …" | "Mình cộng dồn số phần tử của mọi lệnh trong một lượt và hỏi lại khi tổng vượt …" |
+| SafetyTexts.cs:100 | "Bạn có đồng ý cho AIchatREVIT làm tiếp không?" | "Bạn có đồng ý cho mình làm tiếp không?" |
+| SafetyTexts.cs:109 (thẻ thay đổi cùng lúc; dòng đầu giữ "AIchatREVIT muốn thay đổi N phần tử cùng lúc …") | "… phần tử nên AIchatREVIT hỏi lại trước khi làm. …" | "… phần tử nên mình hỏi lại trước khi làm. …" |
+| SafetyTexts.cs:110 | "Bạn có đồng ý cho AIchatREVIT làm không?" | "Bạn có đồng ý cho mình làm không?" |
+| SafetyTexts.cs:127 (thẻ kế hoạch; dòng đầu giữ "AIchatREVIT muốn dựng N phần tử mới …") | "Đồng ý một lần là AIchatREVIT tạo mọi phần tử trong danh sách trên, …" | "Đồng ý một lần là mình tạo mọi phần tử trong danh sách trên, …" |
+| SafetyTexts.cs:129 | "Bạn có đồng ý cho AIchatREVIT dựng theo kế hoạch này không?" | "Bạn có đồng ý cho mình dựng theo kế hoạch này không?" |
+| SafetyTexts.cs:143 và :145 (thẻ xuất file; dòng đầu giữ "AIchatREVIT muốn xuất …") | "… thường lâu nhất; AIchatREVIT luôn hỏi trước khi xuất IFC." / "… mục nên AIchatREVIT hỏi lại trước khi làm." | "… thường lâu nhất; mình luôn hỏi trước khi xuất IFC." / "… mục nên mình hỏi lại trước khi làm." |
+| SafetyTexts.cs:191 | "… hoặc thẻ xác nhận của AIchatREVIT trong khung chat đang chờ bạn. … rồi nhờ AIchatREVIT thử lại." | "… hoặc thẻ xác nhận của AIchatREVIT trong khung chat đang chờ bạn. … rồi nhờ mình thử lại." |
+| SafetyTexts.cs:239 (`McpStopped`) | "Kết nối giữa AIchatREVIT và Revit đã dừng, nên AIchatREVIT chưa thao tác được mô hình. …" | "Kết nối giữa AIchatREVIT và Revit đã dừng, nên mình chưa thao tác được mô hình. …" |
+
+Dòng 143, 145, 96, 109 là chữ có sẵn từ trước (không thuộc phần A) nhưng nằm trong cùng khối thẻ với dòng đã đổi nên áp luôn cho khớp.
+
+**Các lời văn mới khác.**
+
+| File | Cũ | Mới |
+| --- | --- | --- |
+| G: `Agent/ClaudeCode/ClaudeWorkspace.cs` (`RevitRules.Text`, dòng ngay sau dòng Identity; tiếng Anh) | (chưa có) | "- Vietnamese self-reference: when you reply in Vietnamese, call yourself \"mình\" and address the user as \"bạn\". Use the name AIchatREVIT when you introduce yourself or when the user asks who you are, and say \"mình\" after that instead of repeating the name." (không đụng dòng Identity: "Refer to yourself as AIchatREVIT, the drawing assistant of this Revit add-in." giữ nguyên; câu mới chỉ nói khi nào dùng tên và khi nào dùng "mình") |
+| C: `Tools.Core/IImageConsent.cs` + `ApprovalBroker.cs` | dòng nhỏ "Ảnh (cạnh dài P điểm ảnh) có thể chứa tên dự án, ghi chú hay thông tin riêng trên view. Chọn “Không” thì không có gì được gửi." (nhiều góc: "N ảnh (mỗi ảnh cạnh dài P điểm ảnh) có thể chứa …") | bỏ hẳn; thẻ chỉ còn tiêu đề, câu hỏi, ô "Tắt hẳn …", ba nút |
+| E: câu "Đã có bản mới …" của thẻ lời chào (`ChatTexts.GreetingNewerLine`, nguồn liên hệ đổi sang `AddinInfo.DefaultContactInfo()`) | "Đã có bản mới a.b.c. Liên hệ {tên liên hệ của Sheet} qua Zalo / số điện thoại: {số của Sheet} để nhận bản cài." | "Đã có bản mới a.b.c. Liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để nhận bản cài." (chữ khung câu không đổi; tên và số là liên hệ ghi sẵn; trường trống thì bỏ như cách cũ: chỉ tên → "Liên hệ {tên}", chỉ số → "Liên hệ qua Zalo / số điện thoại: …", cả hai trống → "Đã có bản mới a.b.c.") |
+| I: `Chat.Core/Device/DeviceTexts.cs` đoạn 3 của bước dữ liệu thiết bị | "Không gửi: nội dung chat, tài khoản / email / gói Claude, tên file hay đường dẫn dự án Revit, dữ liệu mô hình. Nội dung chat vẫn chỉ đi tới Anthropic qua Claude Code như đã nói ở bước trước." | "Không gửi: nội dung chat, tài khoản / email / gói Claude, tên file hay đường dẫn dự án Revit, dữ liệu mô hình." (`FirstRunStepVersion` 1 → 2 theo quy định sẵn có của bước: ai đã đồng ý bản 1 sẽ được hỏi lại một lần ở bản có quản lý thiết bị) |
+| J: `Addin/RibbonSetup.cs:63` (rê chuột nút Chat) | "Mỗi tin nhắn, AIchatREVIT chạy Claude Code đã cài trên máy này để trả lời; bạn tự đăng nhập bằng tài khoản Claude của mình." | "Để dùng AIchatREVIT, máy cần cài Claude Code và đăng nhập tài khoản Claude trả phí." |
+| J: `Agent/EchoChatBackend.cs:27` | "Chế độ thử: trả lời giả, lặp lại câu bạn gõ (chưa nối Claude)" | "Chế độ thử: trả lời giả, lặp lại câu bạn gõ (chưa nối bên trả lời thật)" |
+
+### Bảng test đổi nội dung (đợt A–J)
+
+Không test nào bị xoá, tắt hay `Skip`. Test mới: `Chat/CachXungTests.cs` (5 test: nguyên văn các câu F, thẻ xác nhận, bước thiết bị, thẻ ảnh), `AccountAndInstallationTests.Rules_AskForMinhAndBan_…` (G), `AddinInfoTests.Addin_IntroAndGreeting_DoNotReadTheSheetContact_AnyMore` (E, tĩnh), `GreetingAndExpiryTests.NewVersionLine_UsesTheBuiltInContactOfAddinInfo_NotTheSheetOne` (E).
+
+| Test | Trước | Nay |
+| --- | --- | --- |
+| `TurnTotalTests.DialogText_SaysTheWholeTurnIsCounted_…` | "…khi AIchatREVIT trả lời xong) AIchatREVIT đã thay đổi 45 phần tử" | "…khi mình trả lời xong) mình đã thay đổi 45 phần tử" |
+| `TinhHuongLoiTests.RevitDangBan_…` | "nhờ AIchatREVIT thử lại" | "nhờ mình thử lại" |
+| `GreetingAndExpiryTests.GreetingFromTheServer_ShowsOnlyCleanedText` | chữ liên hệ độc của Sheet hiện ra đã làm sạch ("Tên Giả[tải](http://x)", "09 0000") | chữ liên hệ của Sheet KHÔNG hiện ở lời chào; câu "Đã có bản mới" dùng liên hệ ghi sẵn; vẫn không ký tự điều khiển, không dòng nào tự xuống dòng (phần làm sạch chữ Sheet vẫn được `DeviceContactTests` kiểm ở tầng dịch vụ) |
+| `LvGopTests.Angles_AskedOnce_…` | 4 ảnh và 512 nằm trong `ImageConsentTexts.Content` | "4 ảnh" kiểm ở câu hỏi; `asked.PixelSize == 512` (cỡ ảnh vẫn nằm trong yêu cầu) |
+| `LvGopTests.SingleView_StillAsksForOnePicture_…` | `Content` bắt đầu bằng "Ảnh (cạnh dài 1024 điểm ảnh)" | `ImageConsentTexts` không còn hàm `Content` |
+| `Nc6ViewImageTests.ConsentTexts_DefaultIsNo_…` | `Content` không có "Anthropic" / "Claude", có "1024", có "“Không”" | câu hỏi không có "Anthropic" / "Claude" (không còn `Content` để kiểm) |
+| `ApprovalBrokerTests.ImageCard_HasThreeButtons_…` | (không kiểm dòng nhỏ) | thêm: `card.Content` rỗng, không có dòng danh sách |
+| `EchoChatBackendTests`, `ChatViewModelTests` (hai chỗ kiểm chuỗi chế độ thử) | "chưa nối Claude" | "chưa nối bên trả lời thật" |
+
+Hiện chưa cần đổi test nào của phần D (xem khảo sát bên dưới).
+
+### Khảo sát D: bỏ liên hệ khỏi Sheet (CHỈ ĐỌC, chưa sửa Sheet / máy chủ / mã đọc)
+
+Hiện trạng liên hệ của Sheet: chủ dự án gõ "Tên liên hệ" và "Zalo / số điện thoại" ở trang Tổng quan; máy chủ ghép thành `may.lienHe: {ten, so}` trong phong bì có chữ ký; add-in đọc ra `DeviceStatus.Contact`, nhớ trong file trạng thái, và (trước 15/12) hiện ở màn hình giới thiệu, lời chào, thẻ hết hạn. Sau lần sửa này `Contact` chỉ còn một chỗ hiện: thẻ chặn hết hạn (`DeviceCardsViewModel.LockCard` → `ChatTexts.ExpiredBlocked(status.Contact)`).
+
+File ảnh hưởng nếu BỎ HẲN:
+
+| Nhóm | File | Việc |
+| --- | --- | --- |
+| Máy chủ | `server/apps-script/src/Sheet.js` (nhãn, ghi chú, đọc 2 ô `tenLienHe`, `soLienHe`), `src/ThuVien.js` (`khoiLienHe`, hai chỗ gắn `lienHe` vào `may`), `src/CauHinh.js` (`CAU_HINH.lienHe`), `mot-file/MayChu.js` (sinh lại bằng `node server/apps-script/test/tao-mot-file.js`) | xoá |
+| Test máy chủ | `test/lien-he.test.js` (8 test, toàn bộ về liên hệ; phần `phienBanMoiNhat` trong cùng file giữ lại, cần tách), `test/thu-vien.test.js:209` (bỏ `lienHe: null`), `test/sheet.test.js` (danh sách nhãn nếu có hai nhãn liên hệ) | sửa; xoá phần test về liên hệ (cần chủ dự án cho phép xoá) |
+| Add-in | `src/AIchatREVIT.Device/DeviceContact.cs` (cả file), `DeviceReply.cs` (đọc `lienHe`, cờ "có trường lienHe"), `DeviceStatus.cs` (`Contact` và nhớ liên hệ), `DeviceStateStore.cs` (`LastContactName/Phone`, khoá `lienHeTen`, `lienHeSo`), `DeviceLimits.cs` (hai hằng độ dài), `Chat.Core/ChatTexts.ChaoHoi.cs` (`ContactPhrase`, `GreetingNewerLine`, `ExpiredBlocked` đổi tham số), `Chat.Core/Device/DeviceCardsViewModel.cs`, `Chat.Core/AddinInfo.cs` (`ResolveContact`, tham số `fromSheet` của `IntroLines`) | xoá / đổi chữ ký |
+| Test add-in | `Device/DeviceContactTests.cs` (cả file, khoảng 10 test), `Ux/UxAttackTests.cs` (2 đoạn quanh dòng 291-300 và danh sách từ khoá dòng 371), `Chat/GreetingAndExpiryTests.cs` (JSON có `lienHe`, `ExpiredBlocked` với `DeviceContactInfo`), `Chat/AddinInfoTests.cs` (hai test Sheet đè), `UiSnapshot/Program.cs:635` | sửa; xoá test về liên hệ Sheet (cần chủ dự án cho phép xoá) |
+| Tài liệu | `docs/quan-ly-thiet-bi/giao-thuc.md` (ví dụ dòng 256, bảng dòng 295, mục "chữ để hiện" dòng 298-305, dòng 481), `huong-dan-chu-du-an.md` (bảng ô Sheet dòng 388 và đoạn kế), `docs/checklist-cai-dat.md` (phần D, E), `docs/checklist-qltb.md`, `docs/ban-giao/ux-*.md` (lịch sử, giữ) | sửa |
+
+Có đổi định dạng phong bì có chữ ký không: KHÔNG phá. `lienHe` là một trường tuỳ chọn trong `may`; add-in đọc phong bì thiếu trường này bình thường (coi như máy chủ không báo, giữ bản nhớ cũ). Chữ ký tính trên cả nội dung nên bỏ trường không làm chữ ký sai. Bản add-in cũ gặp phong bì không có `lienHe` vẫn chạy. Việc phải lo: file trạng thái trên máy khách còn `lienHeTen`, `lienHeSo` cũ (add-in mới nên bỏ qua khoá lạ, không lỗi); thẻ hết hạn trên máy khách cũ vẫn hiện liên hệ cũ của Sheet cho tới khi cập nhật add-in.
+
+**Phương án ít đụng nhất (đề xuất):** giữ máy chủ, giữ trường `lienHe` trong phong bì và mã đọc / nhớ trong add-in; add-in KHÔNG hiện nó nữa (đã làm cho màn hình giới thiệu, Cài đặt > Giới thiệu, lời chào; còn lại thẻ hết hạn, đổi một dòng sang liên hệ ghi sẵn). Thêm một câu vào `huong-dan-chu-du-an.md`: hai ô liên hệ trên Sheet không còn tác dụng, có thể để trống. Không đụng test máy chủ, ít đụng test add-in (không xoá test nào). Sheet vẫn còn hai ô thừa; mã đọc liên hệ còn nằm đó (mã chết).
+
+**Phương án bỏ hẳn:** xoá toàn bộ như bảng trên. Sạch nhất, nhưng khoảng 25 test phải sửa hoặc xoá (cần cho phép xoá), phải sinh lại `MayChu.js`, chủ dự án phải dán lại mã máy chủ lên Apps Script và triển khai bản mới.
+
+### VẤN ĐỀ CẦN QUYẾT (chờ chủ dự án, chưa tự xử lý)
+
+1. **D: chọn phương án** ít đụng nhất hay bỏ hẳn (xem trên).
+2. **Thẻ chặn hết hạn vẫn đọc liên hệ của Sheet** (`ChatTexts.ExpiredBlocked(status.Contact)`, câu "… Vui lòng liên hệ {tên} qua Zalo / số điện thoại: {số} để gia hạn."). Lời dặn D chỉ nhắc màn hình giới thiệu và lời chào. Cách xử lý: (a) đổi sang liên hệ ghi sẵn như hai chỗ kia (đề xuất, một dòng và một test); (b) giữ nguyên tới khi chọn xong D. Chưa sửa.
+3. **Thẻ hỏi ảnh: ô "Tắt hẳn: từ nay không cho AIchatREVIT xem ảnh view và không hỏi lại"** nằm cùng thẻ với câu hỏi "AIchatREVIT muốn xem ảnh …". Theo F, lần hai là "mình": "Tắt hẳn: từ nay không cho mình xem ảnh view và không hỏi lại". Nhưng khách đọc ô tích dễ hiểu "mình" là chính họ. Chưa đổi. Phương án 1: giữ "AIchatREVIT" ở ô tích (đề xuất). Phương án 2: đổi thành "mình".
+4. **Tiêu đề mọi thẻ xác nhận là "AIchatREVIT"** (`SafetyTexts.DialogTitle`). Nếu tính "lần đầu" theo cả thẻ thì dòng đầu "AIchatREVIT muốn thay đổi …" phải đổi thành "Mình muốn thay đổi …". Tôi tính "khối" là phần chữ trong thân thẻ (dòng đầu + phần thân), không tính tiêu đề, nên giữ dòng đầu. Phương án 1: như đã làm (đề xuất). Phương án 2: dòng đầu thẻ viết "Mình muốn thay đổi N phần tử cùng lúc …" (đổi thêm khoảng 12 chuỗi và các test kiểm câu đầu).
+5. **Trợ giúp** (`ChatTexts.TroGiup.cs`: tiêu đề "AIchatREVIT làm được" :50, "AIchatREVIT không làm hoặc sẽ hỏi lại" :64, dòng "Skill vẽ: dặn AIchatREVIT vẽ theo …" :59, "Esc: Dừng việc AIchatREVIT đang làm." :83, tooltip nút :16) và **các tiêu đề / dòng trạng thái ngắn** ("Đang chờ AIchatREVIT trả lời…" `AgentTexts.StatusWaiting`, "AIchatREVIT đang dùng lệnh X…" `StatusUsingTool`, "AIchatREVIT đang làm việc. Bắt đầu cuộc trò chuyện mới sẽ dừng việc đó. Dừng và bắt đầu cuộc trò chuyện mới?" `NewConversationRunningMessage`): không rõ "lần đầu" tính theo câu hay theo màn hình, nên KHÔNG đổi. Phương án 1: coi mỗi dòng / mỗi tiêu đề là một câu riêng, giữ tên (đề xuất; không có chuỗi nào lặp tên trong cùng một dòng). Phương án 2: tính theo màn hình Trợ giúp, chỉ tiêu đề đầu ghi tên, các dòng sau đổi "mình" (ví dụ "Mình làm được", "Mình không làm hoặc sẽ hỏi lại", "Esc: Dừng việc mình đang làm.").
+6. **`OpenExportFolderCommand.cs:24`** (hộp báo thư mục xuất): "… hoặc trong thư mục AIchatREVIT có lối tắt. AIchatREVIT chỉ xuất file vào Documents\AIchatREVIT\Xuat trên máy này." lặp tên ở hai câu liền nhau; câu có từ trước, không thuộc phần đã đổi, nên không đổi. Phương án: giữ, hoặc đổi câu hai thành "Mình chỉ xuất file vào …".
+7. **`FirstRunStepVersion` 1 → 2** (chốt I): người đã đồng ý bước dữ liệu thiết bị ở bản trước sẽ bị hỏi lại một lần ở bản có quản lý thiết bị, vì lời văn bước đổi. Quy định sẵn có của bước đòi tăng số khi đổi lời; nếu cậu coi đây là chỉnh nhẹ (chỉ bỏ một câu, không thêm dữ liệu nào) có thể giữ số 1: nói lại.
+8. **Đoạn 4 của `DeviceTexts`** (không đổi theo chốt I) còn nhắc "cửa sổ Giới thiệu", cửa sổ đã bỏ từ bước gộp LV1 (nay là Cài đặt > Giới thiệu). Phương án: sửa thành "Cài đặt, mục Giới thiệu" (cần tăng `FirstRunStepVersion` thêm một lần nếu làm riêng).
+9. **Trợ lý bị dặn xưng "mình"** (G) chưa thử với Claude Code thật; chưa biết mô hình có giữ đúng quy tắc "lần đầu ghi tên, sau đó mình" qua nhiều lượt không. Cần thử tay (checklist `docs/checklist-cai-dat.md` phần "Cách xưng").
+10. Checklist `docs/checklist-qltb.md` dòng 62 ("Liên hệ chủ plugin để nhận file cài.") là lời của thẻ cũ, không đổi.
+
 ## Tiến độ
 
 Phần A xong. Phần B, C1, C2, C4 và các chốt 15/12/2026 xong (mục "Phần B, C…" ở trên); C3 chưa viết, chỉ giữ hành vi cũ cho bản có quản lý thiết bị. Test net10 4213/4213 đạt (gồm `ProjectNameTests`), `-p:AllTestFrameworks=true` biên dịch đạt (0 lỗi), build bốn đời (2024-2027) 0 lỗi 0 cảnh báo, UiSnapshot biên dịch đạt. Chưa chạy trên Revit thật, chưa thử với Claude Code thật (câu tự xưng), chưa biên dịch bộ cài (không có ISCC); CI chưa chạy.
+
+Đợt A–J (15/12/2026): xong các việc làm được (C, E, F, G, I, J, ghi A, B, H) trừ phần D (Sheet / máy chủ, chờ chọn phương án) và các câu ở mục "Vấn đề cần quyết" của đợt này. Test net10 4221/4221 đạt (không test nào xoá hay tắt), `-p:AllTestFrameworks=true` biên dịch 0 lỗi, build bốn đời Revit 2024-2027 0 lỗi 0 cảnh báo, `tests/AIchatREVIT.UiSnapshot` biên dịch đạt, test máy chủ Node 146/146 đạt. Chưa chạy trên Revit thật, chưa thử với Claude Code thật, chưa biên dịch bộ cài (không có ISCC); CI chưa chạy.

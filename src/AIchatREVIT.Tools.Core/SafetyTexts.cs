@@ -92,12 +92,12 @@ namespace AIchatREVIT.Tools.Core
                     + total + " phần tử.",
                     summary
                     + details
-                    + "Trong lượt chat này (từ tin nhắn bạn gửi tới khi AIchatREVIT trả lời xong) AIchatREVIT đã thay đổi " + earlier
-                    + " phần tử mà bạn chưa xác nhận. AIchatREVIT cộng dồn số phần tử của mọi lệnh trong một lượt và hỏi lại khi tổng vượt "
+                    + "Trong lượt chat này (từ tin nhắn bạn gửi tới khi mình trả lời xong) mình đã thay đổi " + earlier
+                    + " phần tử mà bạn chưa xác nhận. Mình cộng dồn số phần tử của mọi lệnh trong một lượt và hỏi lại khi tổng vượt "
                     + SafetyLimits.ConfirmAboveTurnElementCount.ToString(CultureInfo.InvariantCulture)
                     + " phần tử. Bấm Đồng ý: làm lệnh này và đếm lại từ đầu. Bấm Không: lệnh này không làm gì, các thay đổi trước vẫn giữ."
                     + Undo
-                    + "Bạn có đồng ý cho AIchatREVIT làm tiếp không?");
+                    + "Bạn có đồng ý cho mình làm tiếp không?");
             }
 
             return new ConfirmationText(
@@ -106,8 +106,8 @@ namespace AIchatREVIT.Tools.Core
                 summary
                 + details
                 + "Lệnh này thay đổi nhiều hơn " + SafetyLimits.ConfirmAboveElementCount.ToString(CultureInfo.InvariantCulture)
-                + " phần tử nên AIchatREVIT hỏi lại trước khi làm. Cả lệnh là một bước hoàn tác: làm xong vẫn quay lại được bằng Ctrl+Z.\n\n"
-                + "Bạn có đồng ý cho AIchatREVIT làm không?");
+                + " phần tử nên mình hỏi lại trước khi làm. Cả lệnh là một bước hoàn tác: làm xong vẫn quay lại được bằng Ctrl+Z.\n\n"
+                + "Bạn có đồng ý cho mình làm không?");
         }
 
         /// <summary>
@@ -124,9 +124,9 @@ namespace AIchatREVIT.Tools.Core
                 "AIchatREVIT muốn dựng " + plan.Total.ToString(CultureInfo.InvariantCulture) + " phần tử mới (lệnh \"" + DisplayName(intent.ToolName) + "\"):",
                 summary
                 + details
-                + "Đồng ý một lần là AIchatREVIT tạo mọi phần tử trong danh sách trên, không hỏi lại giữa chừng. Cả lệnh là một bước hoàn tác: "
+                + "Đồng ý một lần là mình tạo mọi phần tử trong danh sách trên, không hỏi lại giữa chừng. Cả lệnh là một bước hoàn tác: "
                 + "làm xong vẫn quay lại được bằng Ctrl+Z. Xoá hay sửa phần tử đã có trong mô hình không nằm trong kế hoạch này và vẫn được hỏi riêng.\n\n"
-                + "Bạn có đồng ý cho AIchatREVIT dựng theo kế hoạch này không?",
+                + "Bạn có đồng ý cho mình dựng theo kế hoạch này không?",
                 lines);
         }
 
@@ -140,9 +140,9 @@ namespace AIchatREVIT.Tools.Core
             string summary = (intent.Summary ?? string.Empty).TrimEnd('.');
             string what = summary.StartsWith("Xuất ", StringComparison.Ordinal) ? "xuất " + summary.Substring("Xuất ".Length) : summary;
             string why = intent.Scope == WriteScope.ExportTemporaryTransaction
-                ? "Xuất IFC đọc toàn bộ mô hình nên thường lâu nhất; AIchatREVIT luôn hỏi trước khi xuất IFC."
+                ? "Xuất IFC đọc toàn bộ mô hình nên thường lâu nhất; mình luôn hỏi trước khi xuất IFC."
                 : "Lần này xuất nhiều hơn " + ToolLimits.ConfirmAboveExportItems.ToString(CultureInfo.InvariantCulture)
-                    + " mục nên AIchatREVIT hỏi lại trước khi làm.";
+                    + " mục nên mình hỏi lại trước khi làm.";
             return new ConfirmationText(
                 DialogTitle,
                 "AIchatREVIT muốn " + what + " vào thư mục " + intent.ExportFolder + ".",
@@ -188,7 +188,7 @@ namespace AIchatREVIT.Tools.Core
                 case CommandOutcome.Busy:
                     return "Revit đang bận nên chưa làm lệnh \"" + name + "\": có thể đang mở một hộp thoại, đang ở giữa một lệnh khác "
                         + "hoặc thẻ xác nhận của AIchatREVIT trong khung chat đang chờ bạn. Mô hình không đổi. Hãy đóng hộp thoại hoặc bấm Esc để thoát lệnh "
-                        + "đang làm, rồi nhờ AIchatREVIT thử lại.";
+                        + "đang làm, rồi nhờ mình thử lại.";
                 case CommandOutcome.CancelledByUser:
                     return "Đã dừng lệnh \"" + name + "\" theo ý bạn. Mô hình đã trở về như trước lệnh này (không có phần tử nào được giữ lại).";
                 case CommandOutcome.Unknown when entry.Message == ToolErrors.CancelledWhileRunning:
@@ -236,7 +236,7 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Thông báo trong khung chat khi kết nối giữa Claude và Revit (MCP server) đã dừng.</summary>
         public const string McpStopped =
-            "Kết nối giữa AIchatREVIT và Revit đã dừng, nên AIchatREVIT chưa thao tác được mô hình. Hãy lưu bài, đóng và mở lại Revit. "
+            "Kết nối giữa AIchatREVIT và Revit đã dừng, nên mình chưa thao tác được mô hình. Hãy lưu bài, đóng và mở lại Revit. "
             + "Nếu vẫn bị, gửi thư mục nhật ký cho người hỗ trợ.";
 
         /// <summary>Tên tiếng Việt của lệnh (từ <see cref="ToolNames.DisplayNames"/>), hoặc tên gốc.</summary>

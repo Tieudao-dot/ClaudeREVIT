@@ -4,9 +4,9 @@ namespace AIchatREVIT.Chat
 {
     /// <summary>
     /// Chữ của thẻ lời chào ở file chưa có lịch sử chat và của thẻ chặn khi hết thời hạn dùng (đợt cải thiện UX, nhóm E). Lời chào
-    /// không dùng chữ "Claude" hay "Revit" (chủ dự án dặn 10/12/2026); tên sản phẩm AIchatREVIT giữ nguyên. Tên và số liên hệ lấy
-    /// từ Sheet quản lý thiết bị (<see cref="DeviceContactInfo"/>, đã làm sạch), chỉ để hiện, không bao giờ vào lời gửi Claude;
-    /// không có liên hệ thì bỏ câu liên hệ, không tự đặt tên hay số.
+    /// không dùng chữ "Claude" hay "Revit" (chủ dự án dặn 10/12/2026); tên sản phẩm AIchatREVIT giữ nguyên. Tên và số liên hệ của câu "Đã có bản mới"
+    /// lấy từ <see cref="AddinInfo"/> (liên hệ ghi sẵn, như màn hình giới thiệu; từ 15/12/2026 không lấy từ Sheet), chỉ để hiện, không bao giờ vào lời gửi Claude;
+    /// không có liên hệ thì bỏ câu liên hệ, không tự đặt tên hay số. Thẻ chặn hết hạn vẫn dùng liên hệ của Sheet (chờ chủ dự án quyết).
     /// </summary>
     public static partial class ChatTexts
     {

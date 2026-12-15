@@ -89,7 +89,7 @@ namespace AIchatREVIT.Chat
 
         public const string SettingsExperimentalHeader = "Thử nghiệm";
         public const string SettingsOnDemandToolsToggle = "Nạp lệnh theo nhu cầu (thử nghiệm)";
-        public const string SettingsOnDemandToolsToggleToolTip = "AIchatREVIT chỉ nạp sẵn các lệnh vẽ thường dùng, lệnh khác tự tìm khi cần: mỗi tin nhắn tốn ít hạn mức hơn. Có hiệu lực từ tin nhắn kế tiếp. Nếu thấy AIchatREVIT không gọi được lệnh, tắt tuỳ chọn này.";
+        public const string SettingsOnDemandToolsToggleToolTip = "AIchatREVIT chỉ nạp sẵn các lệnh vẽ thường dùng, lệnh khác tự tìm khi cần: mỗi tin nhắn tốn ít hạn mức hơn. Có hiệu lực từ tin nhắn kế tiếp. Nếu thấy mình không gọi được lệnh, tắt tuỳ chọn này.";
         public const string SettingsOnDemandToolsHint = "Chỉ bật để thử; tắt thì chạy như bình thường. Cần Claude Code bản 2.1.285 trở lên.";
 
         public const string SettingsHistoryToggle = "Lưu lịch sử trò chuyện";

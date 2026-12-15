@@ -14,7 +14,7 @@ namespace AIchatREVIT.Chat
 
         public const string QueueButton = "Gửi sau";
 
-        public const string QueueButtonToolTip = "AIchatREVIT đang làm việc. Tin này sẽ tự gửi khi AIchatREVIT xong (chờ được một tin).";
+        public const string QueueButtonToolTip = "AIchatREVIT đang làm việc. Tin này sẽ tự gửi khi mình xong (chờ được một tin).";
 
         public static string QueuedChip(string preview) => "Sẽ gửi sau khi AIchatREVIT xong: " + preview;
 

@@ -205,6 +205,8 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
             Assert.Equal(2, card.DeclineIndex);
             Assert.Equal(ImageConsentTexts.TurnOffCheckBox, card.CheckBoxText);
             Assert.Equal(ImageConsentTexts.Instruction("Level 1"), card.Instruction);
+            Assert.Equal(string.Empty, card.Content); // 15/12/2026: thẻ hỏi ảnh chỉ còn câu hỏi và các nút, không có dòng chữ nhỏ
+            Assert.Empty(card.Lines);
 
             foreach ((int choice, bool isChecked, ImageConsentAnswer expected) in new[]
             {

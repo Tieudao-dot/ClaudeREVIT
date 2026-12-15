@@ -11,7 +11,7 @@ namespace AIchatREVIT.Chat
     {
         // Mục "Skill vẽ" trong khung chat
         public const string PanelIntro =
-            "Skill vẽ là bài hướng dẫn bằng lời để AIchatREVIT vẽ theo. AIchatREVIT tự chọn skill đang bật hợp với yêu cầu; gõ / ở ô nhập để gọi đích danh.";
+            "Skill vẽ là bài hướng dẫn bằng lời để AIchatREVIT vẽ theo. Mình tự chọn skill đang bật hợp với yêu cầu; gõ / ở ô nhập để gọi đích danh.";
         public const string Add = "Thêm…";
         public const string AddToolTip = "Thêm skill từ file SKILL.md, file .md, file nén .zip hoặc file Word .docx. Bạn xem nội dung trước khi lưu; skill thêm vào mặc định tắt.";
         public const string Create = "Tạo mới";

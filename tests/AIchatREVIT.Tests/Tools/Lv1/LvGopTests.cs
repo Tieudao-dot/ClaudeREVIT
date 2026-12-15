@@ -32,8 +32,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1
 
                 string instruction = ImageConsentTexts.Instruction(asked.ViewName, asked.ImageCount);
                 Assert.Contains("4 ảnh", instruction);
-                Assert.Contains("4 ảnh", ImageConsentTexts.Content(asked.PixelSize, asked.ImageCount));
-                Assert.Contains("512", ImageConsentTexts.Content(asked.PixelSize, asked.ImageCount));
+                Assert.Equal(512, asked.PixelSize); // cỡ ảnh vẫn nằm trong yêu cầu; thẻ không còn dòng chữ nhỏ (15/12/2026)
             }
         }
 
@@ -45,7 +44,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1
             Assert.Equal(1, new ImageConsentRequest("Level 1", 1024, 0).ImageCount); // 0 hay âm coi là 1
             Assert.Equal("AIchatREVIT muốn xem ảnh của view «Level 1» để phân tích. Cho phép gửi ảnh này?", ImageConsentTexts.Instruction("Level 1"));
             Assert.Equal("AIchatREVIT muốn xem 4 ảnh của view «Level 1» để phân tích. Cho phép gửi 4 ảnh này?", ImageConsentTexts.Instruction("Level 1", 4));
-            Assert.StartsWith("Ảnh (cạnh dài 1024 điểm ảnh)", ImageConsentTexts.Content(1024));
+            Assert.Null(typeof(ImageConsentTexts).GetMethod("Content")); // 15/12/2026: bỏ dòng chữ nhỏ dưới câu hỏi (xem ApprovalBrokerTests)
         }
 
         [Theory]

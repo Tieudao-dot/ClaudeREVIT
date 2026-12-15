@@ -16,7 +16,7 @@ namespace AIchatREVIT.Chat.Device
         public const string FirstRunStepId = "thiet-bi";
 
         /// <summary>Tăng số này mỗi khi đổi lời văn của bước, để người đã đồng ý bản cũ được hỏi lại.</summary>
-        public const int FirstRunStepVersion = 1;
+        public const int FirstRunStepVersion = 2;
 
         public const string FirstRunTitle = "Dữ liệu add-in gửi cho chủ plugin";
         public const string FirstRunAccept = "Tôi đồng ý";
@@ -29,8 +29,7 @@ namespace AIchatREVIT.Chat.Device
             "Thông tin được gửi: mã máy (chuỗi băm, không đọc ngược ra được), tên máy (" + Quote(machineName) + "), tên tài khoản "
                 + "Windows ghi nguyên văn (" + Quote(windowsUser) + "), các đời Revit có add-in, phiên bản add-in và số phiên bản "
                 + "Claude Code. Tên máy và tên tài khoản Windows thường có họ tên của bạn.",
-            "Không gửi: nội dung chat, tài khoản / email / gói Claude, tên file hay đường dẫn dự án Revit, dữ liệu mô hình. Nội dung "
-                + "chat vẫn chỉ đi tới Anthropic qua Claude Code như đã nói ở bước trước.",
+            "Không gửi: nội dung chat, tài khoản / email / gói Claude, tên file hay đường dẫn dự án Revit, dữ liệu mô hình.",
             "Gửi lúc nào: khi mở Revit, mỗi giờ khi Revit đang mở, và khi bạn bấm các nút kích hoạt. Để làm gì: kích hoạt máy, "
                 + "thời hạn sử dụng, báo có phiên bản mới. Ai xem: chỉ chủ plugin. Muốn xoá dữ liệu này, hãy nhắn chủ plugin kèm mã máy "
                 + "(xem trong thẻ kích hoạt hoặc cửa sổ Giới thiệu).",

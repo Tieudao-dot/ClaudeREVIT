@@ -200,7 +200,7 @@ namespace AIchatREVIT.Tools.Core
             var card = new ApprovalRequest(
                 ImageConsentTexts.Title,
                 ImageConsentTexts.Instruction(request.ViewName, request.ImageCount),
-                ImageConsentTexts.Content(request.PixelSize, request.ImageCount),
+                string.Empty, // 15/12/2026 (chủ dự án): bỏ dòng chữ nhỏ; thẻ chỉ còn câu hỏi và các nút
                 new string[0],
                 new[] { ImageConsentTexts.AllowThisTime, ImageConsentTexts.AllowUntilRevitCloses, ImageConsentTexts.Decline },
                 declineIndex: 2,

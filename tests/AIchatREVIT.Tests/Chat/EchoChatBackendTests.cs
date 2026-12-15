@@ -60,7 +60,7 @@ namespace AIchatREVIT.Tests.Chat
         [Fact]
         public void ModeDescription_SaysNotConnected()
         {
-            Assert.Contains("chưa nối Claude", new EchoChatBackend().ModeDescription);
+            Assert.Contains("chưa nối bên trả lời thật", new EchoChatBackend().ModeDescription);
         }
 
         [Fact]

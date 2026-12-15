@@ -169,7 +169,8 @@ namespace AIchatREVIT.Chat.ViewModels
         {
             DeviceStatus status = service.Status;
             string installed = service.Machine.AddinVersion;
-            return new GreetingSource(status.Contact, DeviceVersion.IsValid(installed) ? installed : string.Empty, status.Version.Latest);
+            // 15/12/2026: liên hệ chỉ lấy từ AddinInfo (ghi sẵn), không đọc liên hệ của Sheet.
+            return new GreetingSource(AddinInfo.DefaultContactInfo(), DeviceVersion.IsValid(installed) ? installed : string.Empty, status.Version.Latest);
         }
     }
 }

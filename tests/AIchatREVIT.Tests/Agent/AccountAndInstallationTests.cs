@@ -479,6 +479,18 @@ namespace AIchatREVIT.Tests.Agent
             }
         }
 
+        /// <summary>Cách xưng (15/12/2026): trả lời tiếng Việt thì xưng "mình", gọi khách là "bạn"; chỉ nêu tên AIchatREVIT khi tự giới thiệu.</summary>
+        [Fact]
+        public void Rules_AskForMinhAndBan_WhenReplyingInVietnamese_WithoutContradictingTheIdentityLine()
+        {
+            const string selfReference =
+                "Vietnamese self-reference: when you reply in Vietnamese, call yourself \"mình\" and address the user as \"bạn\". Use the name AIchatREVIT "
+                + "when you introduce yourself or when the user asks who you are, and say \"mình\" after that instead of repeating the name.";
+            Assert.Contains(selfReference, RevitRules.Text);
+            Assert.True(RevitRules.Text.IndexOf("Identity:", StringComparison.Ordinal) < RevitRules.Text.IndexOf("Vietnamese self-reference:", StringComparison.Ordinal));
+            Assert.DoesNotContain("Refer to yourself as Claude", RevitRules.Text);
+        }
+
         /// <summary>Lời dặn đi tới Claude Code bằng file <c>--append-system-prompt-file</c>, nên nội dung file là nội dung có câu tự xưng.</summary>
         [Fact]
         public void Rules_FileSentToClaudeCode_HasTheIdentityLine()
