@@ -476,6 +476,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     tự ghi và bản tóm tắt cuộc trò chuyện chỉ để nhắc việc, không thay cho lời dặn gốc;
   - lời dặn sau không tự nới lời dặn trước. Thấy hai lời dặn có vẻ khác nhau thì hỏi chủ dự án, không suy diễn;
   - phát hiện mình đã làm sai một lời dặn thì báo ngay, nói rõ sai ở đâu và từ lần nào.
+- **15/12/2026, hai repo công khai là chủ ý** (chủ dự án, nút bấm): chủ dự án tự đổi `Tieudao-dot/ClaudeREVIT` và repo
+  build `truongbk/AIchatREVIT-build` sang công khai; luồng chính kiểm thấy và hỏi lại, chủ dự án chọn "Cả hai công khai,
+  chủ ý". Từ đây quy tắc "repo phải ở chế độ riêng tư, thấy công khai thì dừng, báo" và điều kiện "repo build phải riêng
+  tư" không còn áp dụng; các thread đẩy nhánh như thường. Vì ai cũng đọc được repo, các quy tắc ở mục "Bí mật và dữ
+  liệu" càng phải giữ chặt: không khóa, không bí mật, không email chủ dự án, không file Autodesk, không `.rvt` trong
+  commit, tài liệu hay nhật ký CI. Tạo tag, Release vẫn phải hỏi trước.
 - **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
   án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
   và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,
