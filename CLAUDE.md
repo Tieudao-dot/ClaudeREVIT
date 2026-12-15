@@ -465,6 +465,17 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   trong sub-thread Lưu trữ. Tại sao lại đẩy ra thread chính". Từ đây link tải bộ cài, file cài và hướng dẫn tải về chỉ
   nằm trong thread Lưu trữ bộ cài; luồng chính chuyển thông tin sang đó, ở thread chính chỉ báo "đã có bản mới, xem thread
   Lưu trữ" kèm kết quả kiểm, không dán link, không gửi file cài.
+- **15/12/2026, cách hiểu và giữ lời dặn** (chủ dự án dặn bổ sung sau khi luồng chính gửi link và file cài ra thread chính;
+  nguyên nhân là luồng chính hiểu "gửi vào thread Lưu trữ" thành "gửi thêm", không ghi lời dặn thành quy tắc, rồi làm
+  theo danh sách việc tự ghi mà không đối chiếu lời dặn gốc):
+  - lời dặn "gửi / để X ở thread Y" nghĩa là X chỉ nằm ở Y, không gửi thêm ở nơi khác. Chưa rõ phạm vi thì hỏi chủ dự án
+    bằng câu hỏi có lựa chọn trước khi gửi, không tự chọn cách hiểu rộng hơn;
+  - lời dặn nào sẽ lặp lại ở các lần sau (nơi gửi, cách gửi, cách đặt tên, cách báo cáo) thì ghi vào file này ngay lần đầu
+    nhận, kèm nguyên văn và ngày; không chỉ làm theo từng lần rồi dựa vào trí nhớ;
+  - trước khi gửi kết quả cho chủ dự án hay chuyển sang thread khác, đối chiếu lại lời dặn gốc và file này. Danh sách việc
+    tự ghi và bản tóm tắt cuộc trò chuyện chỉ để nhắc việc, không thay cho lời dặn gốc;
+  - lời dặn sau không tự nới lời dặn trước. Thấy hai lời dặn có vẻ khác nhau thì hỏi chủ dự án, không suy diễn;
+  - phát hiện mình đã làm sai một lời dặn thì báo ngay, nói rõ sai ở đâu và từ lần nào.
 - **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
   án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
   và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,
