@@ -66,3 +66,5 @@ Không có lỗi. Nhận xét: nhãn khớp mà dòng có công thức thì mã 
 
 ## Chưa kiểm được
 Google Sheet thật (xóa dòng, công thức tính ra nhãn, vùng đặt tên / bảo vệ), Revit thật, Claude Code thật, CI, net48 / net8 chạy thật, add-in cũ chạy thật với phong bì mới.
+
+**Cập nhật:** chủ dự án chốt dòng có công thức VẪN XÓA (khác `d8a8a5b`). Phần kiểm "dòng có công thức không xóa" (test sẵn có thứ 12, cấy lỗi bỏ kiểm công thức, nhận xét dòng khớp thứ hai) CHƯA TEST lại, chờ commit mới.
