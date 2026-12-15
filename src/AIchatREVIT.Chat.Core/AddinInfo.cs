@@ -30,7 +30,7 @@ namespace AIchatREVIT.Chat
         public const string DefaultContactEmail = "";
 
         /// <summary>
-        /// Liên hệ ghi sẵn dưới dạng dùng cho câu chữ (thẻ lời chào "Đã có bản mới … Liên hệ … để nhận bản cài."): cùng thông tin với màn hình
+        /// Liên hệ ghi sẵn dưới dạng dùng cho câu chữ (thẻ lời chào "Đã có bản mới … Liên hệ … để được hỗ trợ."): cùng thông tin với màn hình
         /// giới thiệu (chủ dự án chốt 15/12/2026, điểm E). null khi cả tên lẫn số đều trống (khi đó câu bỏ phần liên hệ). Không đọc Sheet.
         /// </summary>
         public static DeviceContactInfo? DefaultContactInfo() => DeviceContactInfo.Create(DefaultContactName, DefaultContactPhone);

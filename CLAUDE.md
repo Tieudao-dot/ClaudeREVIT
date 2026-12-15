@@ -476,6 +476,9 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   bị gỡ, sửa 17, thêm test lệch phiên bản; hai ô cũ "Tên liên hệ", "Zalo / số điện thoại" trong Sheet đang có: mã tự xoá
   khi chạy "Kiểm tra máy chủ" (chỉ đúng hai ô đó); chữ rê chuột nút gửi yêu cầu kích hoạt đổi thành "mục Giới thiệu trong
   Cài đặt"; thẻ "Phiên bản mới": "bỏ chữ để nhận file cài đổi thành để được hỗ trợ".
+- **15/12/2026, chốt lượt sáu về gỡ liên hệ khỏi Sheet** (chủ dự án, nút bấm), sau `rvt/ten-tro-ly` @ `5b8579e`: hai ô cũ
+  trong Sheet thì mã xoá hẳn dòng (không để dòng trống); câu thẻ lời chào đổi thành "… để được hỗ trợ."; chấp nhận số
+  test sửa thực tế (xoá vẫn đúng 3); hướng dẫn dựng Sheet đổi "cửa sổ Giới thiệu" thành "mục Giới thiệu trong Cài đặt".
 - **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
   án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
   và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,

@@ -267,7 +267,7 @@ Chưa điền thì add-in báo "Bản này chưa nối máy chủ quản lý thi
 5. Chờ CI xanh trên trang Actions, tải bộ cài như 8.1 bước 3.
 
 Không sửa dòng nào khác trong file. Điền sai dạng (thiếu một trong hai, link không đúng dạng `/exec`, khóa sai) thì add-in
-coi như chưa nối, không khóa ai; cửa sổ **Giới thiệu** (tab AIchatREVIT trên ribbon ▸ mũi tên nhỏ của nhóm ▸ Giới
+coi như chưa nối, không khóa ai; mục **Giới thiệu trong Cài đặt** (tab AIchatREVIT trên ribbon ▸ mũi tên nhỏ của nhóm ▸ Giới
 thiệu) ghi "Cấu hình máy chủ: BadWebAppUrl" hoặc "BadPublicKey".
 
 ### 8.3. Kiểm sau khi cài bản mới
@@ -332,17 +332,17 @@ Làm trên máy Windows có Revit, sau khi cài bản add-in đã điền (mục
    → Thẻ **"Sắp hết thời hạn sử dụng"** (còn 7 ngày) hiện một lần; bấm **Đã hiểu** thì ẩn.
 5. Tin nhắn: gõ vào ô **Thông báo** của dòng đó, rồi đóng mở lại Revit.
    → Thẻ **"Tin nhắn từ chủ plugin"** hiện đúng chữ; bấm **Đã đọc** thì ẩn. Chữ này không bao giờ được gửi cho Claude.
-6. Khóa giữa lượt: Trạng thái chọn **Disabled**. Chờ ít nhất 15 phút kể từ lần hỏi được gần nhất (cửa sổ Giới thiệu ghi
+6. Khóa giữa lượt: Trạng thái chọn **Disabled**. Chờ ít nhất 15 phút kể từ lần hỏi được gần nhất (mục Giới thiệu trong Cài đặt ghi
    giờ), rồi gửi một câu dài trong khung chat: add-in hỏi lại máy chủ ngay lúc gửi, ở luồng nền.
    → Lượt vừa gửi vẫn chạy và trả lời xong (không bị cắt); thẻ **"Máy này đang bị tạm khoá"** hiện, ô nhập khóa cho lượt
    sau. Đăng xuất Claude vẫn bấm được.
 7. Mở lại: Trạng thái chọn **Active**, bấm **Kiểm tra lại** → chat lại được.
 8. Mất mạng: tắt Wi-Fi, đóng mở lại Revit, gửi "xin chào" → khung chat vẫn dùng được (máy Active được dùng 7 ngày kể
    từ lần hỏi được cuối; Claude cần mạng nên câu trả lời báo lỗi mạng, đó là bình thường). Bật lại Wi-Fi.
-9. Cửa sổ **Giới thiệu** ghi lần hỏi được máy chủ gần nhất và đúng dòng dữ liệu đã gửi (không có key, không có gì về tài
+9. Mục **Giới thiệu trong Cài đặt** ghi lần hỏi được máy chủ gần nhất và đúng dòng dữ liệu đã gửi (không có key, không có gì về tài
    khoản Claude ngoài số phiên bản Claude Code).
 
-Thấy khác những gì ghi sau dấu → thì chụp màn hình (che mã máy nếu muốn) và cửa sổ Giới thiệu, gửi luồng chính.
+Thấy khác những gì ghi sau dấu → thì chụp màn hình (che mã máy nếu muốn) và mục Giới thiệu trong Cài đặt, gửi luồng chính.
 
 ## 10. Đọc Sheet
 
@@ -399,10 +399,11 @@ thẻ "Phiên bản mới" là thông tin ghi sẵn trong add-in; muốn đổi 
 2. Chạy **Kiểm tra máy chủ** một lần.
 3. **Triển khai ▸ Quản lý triển khai ▸ sửa bản triển khai đang dùng ▸ Phiên bản mới ▸ Triển khai**. **Không** bấm "Triển khai mới" (link web app sẽ đổi và máy khách mất kết nối).
 
-**Mã tự xoá hai ô cũ.** Khi chạy **Kiểm tra máy chủ**, mã tìm trang Tổng quan có hai dòng cũ "Tên liên hệ" và "Zalo / số điện thoại" (nhãn ở cột A phải KHỚP
-NGUYÊN VĂN từng ký tự) và **xoá nội dung** cột A, B, C của đúng hai dòng đó (dòng để trống, không xoá dòng, không đẩy dòng nào lên). Mã không đụng ô, dòng, cột, trang
-nào khác; không thấy hai dòng thì không làm gì; chạy lại nhiều lần không hại; nhãn gõ khác (thừa khoảng trắng, đổi hoa thường, thêm chữ) thì để nguyên. Kết quả
-"Kiểm tra máy chủ" có dòng "Trang Tổng quan: đã xóa nội dung ô cũ …" cho mỗi ô đã xoá. Cậu cần giữ số điện thoại cũ ở đâu thì chép ra trước khi chạy.
+**Mã tự xoá hẳn hai dòng cũ.** Khi chạy **Kiểm tra máy chủ**, mã tìm trang Tổng quan có hai dòng cũ "Tên liên hệ" và "Zalo / số điện thoại" (nhãn ở cột A phải KHỚP
+NGUYÊN VĂN từng ký tự) và **xoá hẳn đúng hai dòng đó** (không để dòng trống; các dòng bên dưới dịch lên, mã luôn tìm theo nhãn nên không hỏng). Mã xoá từ dòng dưới lên cho khỏi lệch dòng, không đụng
+trang nào khác; không thấy hai dòng thì không làm gì; chạy lại nhiều lần không hại; nhãn gõ khác (thừa khoảng trắng, đổi hoa thường, thêm chữ) thì để nguyên; nhãn trùng thì chỉ dòng đầu bị xoá. Kết quả
+"Kiểm tra máy chủ" có dòng "Trang Tổng quan: đã xóa hẳn dòng ô cũ …" (kèm số dòng trước khi xoá) cho mỗi dòng đã xoá. Việc xoá dòng không hoàn lại được: cậu cần giữ số điện thoại cũ ở đâu thì **chép ra trước** khi chạy.
+Nếu cậu tự đặt công thức, vùng đặt tên hay vùng bảo vệ trỏ vào số dòng cụ thể của trang Tổng quan thì kiểm lại sau khi chạy (mã của dự án không có thứ nào như vậy).
 Chưa dán mã mới thì máy chủ cũ vẫn gửi liên hệ, add-in mới bỏ qua nên không hỏng.
 
 ### 10.3. Trang Nhật ký, Phiên bản
@@ -597,7 +598,7 @@ Trước khi phát hành rộng, hỏi người hiểu luật về dữ liệu c
 - [ ] `?action=ping` có `"ready":true`.
 - [ ] Kiểm tay cặp khóa in `Verified OK` (mục 9.3).
 - [ ] Bản cất khóa riêng và chuỗi bí mật nằm ngoài máy, đã xóa file khóa riêng trên máy.
-- [ ] Đã điền link web app và dòng khóa công khai vào add-in (mục 8), cài bản mới; cửa sổ Giới thiệu ghi đúng dấu vân
+- [ ] Đã điền link web app và dòng khóa công khai vào add-in (mục 8), cài bản mới; mục Giới thiệu trong Cài đặt ghi đúng dấu vân
       tay.
 - [ ] Thử nhanh từ khung chat (mục 9.4) đúng từng bước.
 

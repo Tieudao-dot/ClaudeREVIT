@@ -572,10 +572,38 @@ Câu ở thẻ lời chào KHÔNG đổi (chờ chủ dự án quyết): hiện 
 ### Việc chủ dự án phải làm (máy chủ)
 
 1. Dán `server/apps-script/mot-file/MayChu.js` mới đè mã cũ trong Apps Script (hướng dẫn mục 13.5).
-2. Chạy **Kiểm tra máy chủ** (mã tự xoá nội dung hai ô cũ; chép số cũ ra trước nếu cần).
+2. Chạy **Kiểm tra máy chủ** (mã tự xoá hẳn hai dòng cũ; chép số cũ ra trước nếu cần).
 3. **Triển khai ▸ Quản lý triển khai ▸ sửa ▸ Phiên bản mới ▸ Triển khai**. Không bấm "Triển khai mới".
 Chưa làm thì máy chủ cũ vẫn gửi `lienHe`, add-in mới bỏ qua, không hỏng.
 
 ### Tiến độ
 
 Xong phần làm; chạy: `dotnet test` net10 4230/4230 đạt, `-p:AllTestFrameworks=true` biên dịch cả net48 / net8.0 đạt (chỉ chạy được net10 trên Linux), Node 152 đạt, build bốn đời Revit đạt, UiSnapshot biên dịch ba nền đạt. Việc kế: agent test độc lập, rồi CI chốt.
+
+## Sửa theo chốt cuối, 15/12/2026
+
+Chủ dự án chốt (15/12/2026): (1) câu thẻ lời chào đổi sang "để được hỗ trợ"; (2) cách đếm test sửa thực tế đã được chấp nhận; (3) hai ô cũ "Tên liên hệ", "Zalo / số điện thoại" đổi từ xoá nội dung sang XOÁ HẲN DÒNG; (4) ba chỗ "cửa sổ Giới thiệu" trong `huong-dan-chu-du-an.md` đổi thành "mục Giới thiệu trong Cài đặt" (thực tế sửa cả năm chỗ còn sót, dòng 270, 335, 342, 345, 600).
+
+### Cách xoá dòng và bảo vệ (`xoaOTongQuanDaGo_`, `server/apps-script/src/Sheet.js`)
+
+- Kiểm trước khi viết: trang Tổng quan không có vùng đặt tên, công thức, ô gộp, vùng bảo vệ, validation hay quy tắc tô màu trong mã; mọi chỗ đọc / ghi (`docTongQuan_`, `ghiOTongQuan_`, `dungSheet`) tìm theo NHÃN, không theo số dòng cố định; ô giá trị định dạng chữ (`@`) đặt theo từng dòng nên dịch cùng dòng. Công thức ở trang khác không trỏ vào trang này. Không phải dừng. (Không kiểm được thứ chủ dự án tự thêm trên Sheet thật; hướng dẫn mục 10.2 dặn kiểm.)
+- Chỉ trang Tổng quan; chỉ nhãn ở cột A là chuỗi khớp từng ký tự (hoa thường, khoảng trắng); nhãn trùng chỉ dòng đầu; không thấy thì không làm gì; chạy lại không hại.
+- Xoá từ dòng dưới lên (`deleteRow`), nên số dòng không lệch khi xoá hai dòng. Dòng báo "Kiểm tra máy chủ": `Trang Tổng quan: đã xóa hẳn dòng ô cũ "<nhãn>" (dòng N trước khi xóa, liên hệ không còn đi qua Sheet)`.
+- **Điểm chờ chủ dự án duyệt (agent test đề xuất, đã làm theo đề xuất):** dòng có công thức ở BẤT KỲ ô nào (kể cả cột A tính ra đúng nhãn) thì KHÔNG xoá, chỉ báo `Trang Tổng quan: giữ nguyên dòng N ("<nhãn>") vì dòng có công thức, cậu tự xóa nếu muốn`. Phương án khác: giữ như cũ (công thức tính ra nhãn vẫn xoá), dễ đổi trong hàm này.
+- Sheet giả (`test/gia-lap.js`): thêm `deleteRow` (dòng dưới dịch lên, giữ định dạng và công thức theo dòng) và `getFormulas`.
+
+### Test
+
+- `go-o-lien-he.test.js`: sửa 8 test cũ theo xoá dòng (không xoá test nào), thêm 4 test mới: thứ tự xoá từ dưới lên (cả khi nhãn đảo thứ tự), giá trị cấu hình đọc đúng theo nhãn qua `docTongQuan_` / `ghiOTongQuan_` sau khi dịch, định dạng chữ (số 0 đầu) không mất, dòng có công thức không bị xoá. Kiểm "mọi ô còn lại giữ nguyên, chỉ dịch lên" nằm trong test đầu.
+- C#: `GreetingAndExpiryTests.cs` đổi chuỗi mong đợi sang "để được hỗ trợ" (cả ba dạng: đủ, thiếu số, thiếu tên; trống cả hai đã có sẵn).
+
+### Bảng lời văn chờ duyệt
+
+| Chỗ | Cũ | Mới |
+| --- | --- | --- |
+| Thẻ lời chào, có bản mới (`ChatTexts.GreetingNewerLine`) | "Đã có bản mới a.b.c. Liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để nhận bản cài." | "Đã có bản mới a.b.c. Liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để được hỗ trợ." (thiếu tên: "Liên hệ qua Zalo / số điện thoại: {số} để được hỗ trợ."; thiếu số: "Liên hệ {tên} để được hỗ trợ."; trống cả hai: chỉ "Đã có bản mới a.b.c.") |
+| Dòng báo Kiểm tra máy chủ | "đã xóa nội dung ô cũ "…" (dòng N, …)" | "đã xóa hẳn dòng ô cũ "…" (dòng N trước khi xóa, …)" |
+
+### Kiểm
+
+`dotnet test` net10 4230/4230 đạt; `-p:AllTestFrameworks=true` biên dịch đạt; build Addin bốn đời 2024–2027 đạt; Node 156 đạt; `MayChu.js` sinh lại. Chưa thử trên Google Sheet thật.

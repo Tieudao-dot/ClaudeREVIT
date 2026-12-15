@@ -137,6 +137,7 @@ class TrangGia {
     this.soDongToiDa -= soDong;
     return this;
   }
+  deleteRow(dong) { return this.deleteRows(dong, 1); }
   appendRow(mang) {
     const d = this.getLastRow() + 1;
     if (d > this.soDongToiDa) { this.soDongToiDa = d; }
@@ -235,6 +236,19 @@ class VungGia {
   }
   setValue(giaTri) { return this.moiO((o) => ghiMotO(o, giaTri)); }
   clearContent() { return this.moiO((o) => { o.v = ''; o.f = ''; }); }
+  getFormulas() {
+    const kq = [];
+    for (let d = 0; d < this.soDong; d++) {
+      const dong = [];
+      for (let c = 0; c < this.soCot; c++) {
+        const hang = this.trang.o[this.dong - 1 + d];
+        const o = hang && hang[this.cot - 1 + c];
+        dong.push(o ? o.f : '');
+      }
+      kq.push(dong);
+    }
+    return kq;
+  }
   getFormula() { const h = this.trang.o[this.dong - 1]; const o = h && h[this.cot - 1]; return o ? o.f : ''; }
   setFormula(congThuc) { return this.moiO((o) => { o.f = congThuc; o.v = '#CÔNG THỨC'; }); }
   getNumberFormat() { const h = this.trang.o[this.dong - 1]; const o = h && h[this.cot - 1]; return o ? o.dd : ''; }
