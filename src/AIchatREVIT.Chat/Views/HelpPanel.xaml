@@ -1,0 +1,86 @@
+<!--
+  Đợt UX 2 (U6): bảng Trợ giúp trong khung chat. Chữ tĩnh của add-in (AIchatREVIT.Chat.Core/ChatTexts.TroGiup.cs), không lấy gì từ máy chủ,
+  không gửi Claude. Hiện ở đầu khung chat khi bấm "?" (hay gõ /giup, ?). DataContext là HelpViewModel (ChatPane gán DataContext="{Binding Help}").
+  Câu mẫu: bấm thì điền vào ô nhập (không gửi). Màu, phông, cỡ chữ, khoảng cách gọi bằng {DynamicResource CR.…} (file theme RevitTheme.cs).
+-->
+<UserControl x:Class="AIchatREVIT.Chat.Views.HelpPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <Border Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+            Background="{DynamicResource CR.ChromeBackground}"
+            BorderBrush="{DynamicResource CR.Border}"
+            BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+            Padding="{DynamicResource CR.SkillsPanelPadding}"
+            AutomationProperties.Name="{x:Static chat:ChatTexts.HelpPanelName}">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource CR.BlockMargin}">
+                <Button DockPanel.Dock="Right"
+                        Style="{DynamicResource CR.TextButton}"
+                        Content="{x:Static chat:ChatTexts.HelpClose}"
+                        ToolTip="{x:Static chat:ChatTexts.HelpCloseToolTip}"
+                        AutomationProperties.Name="{x:Static chat:ChatTexts.HelpClose}"
+                        Command="{Binding CloseCommand}" />
+                <TextBlock Text="{x:Static chat:ChatTexts.HelpTitle}"
+                           VerticalAlignment="Center"
+                           FontWeight="{DynamicResource CR.StrongFontWeight}" />
+            </DockPanel>
+            <ScrollViewer MaxHeight="{DynamicResource CR.HelpPanelMaxHeight}"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Focusable="False">
+                <StackPanel>
+                    <TextBlock Text="{Binding FirstMinutesTitle}"
+                               FontWeight="{DynamicResource CR.StrongFontWeight}"
+                               Margin="{DynamicResource CR.SkillFieldMargin}" />
+                    <TextBlock Text="{Binding FirstMinutesIntro}"
+                               Foreground="{DynamicResource CR.TextSecondary}"
+                               TextWrapping="Wrap"
+                               Margin="{DynamicResource CR.BlockMargin}" />
+                    <ItemsControl ItemsSource="{Binding Examples}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding Text}"
+                                        ToolTip="{x:Static chat:ChatTexts.HelpExampleToolTip}"
+                                        AutomationProperties.Name="{Binding Text}"
+                                        HorizontalContentAlignment="Left"
+                                        Margin="{DynamicResource CR.BlockMargin}"
+                                        Command="{Binding FillCommand}">
+                                    <Button.ContentTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </Button.ContentTemplate>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding Sections}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Title}"
+                                               FontWeight="{DynamicResource CR.StrongFontWeight}"
+                                               Margin="{DynamicResource CR.SkillFieldMargin}" />
+                                    <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding StringFormat='• {0}'}"
+                                                           TextWrapping="Wrap"
+                                                           Margin="{DynamicResource CR.BlockMargin}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</UserControl>

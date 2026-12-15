@@ -129,6 +129,9 @@ namespace AIchatREVIT.Chat.Theming
             // Cài đặt (đợt cải thiện UX)
             (ThemeKeys.SettingsPopupWidth, 340),
             (ThemeKeys.SettingsPopupMaxHeight, 480),
+
+            // Trợ giúp trong khung chat (đợt UX 2, U6)
+            (ThemeKeys.HelpPanelMaxHeight, 300),
         };
 
         private static readonly (string Key, string Value)[] Fonts =
@@ -137,9 +140,27 @@ namespace AIchatREVIT.Chat.Theming
             (ThemeKeys.CodeFont, CodeFontFamily),
         };
 
-        /// <summary>Toàn bộ giá trị của một bộ màu, theo khoá. Hai bộ có đúng cùng một tập khoá.</summary>
-        public static IReadOnlyDictionary<string, ThemeValue> Resources(ThemeKind kind)
+        /// <summary>Các khoá cỡ chữ: là những khoá nhân theo mức "Cỡ chữ" khách chọn (đợt UX 2, U14). Cỡ chữ của khung chat chỉ đổi ở đây.</summary>
+        private static readonly string[] FontSizeKeys =
         {
+            ThemeKeys.BodyFontSize,
+            ThemeKeys.CodeFontSize,
+            ThemeKeys.Heading1FontSize,
+            ThemeKeys.Heading2FontSize,
+            ThemeKeys.Heading3FontSize,
+            ThemeKeys.TitleFontSize,
+        };
+
+        /// <summary>Toàn bộ giá trị của một bộ màu, theo khoá (cỡ chữ 100%). Hai bộ có đúng cùng một tập khoá.</summary>
+        public static IReadOnlyDictionary<string, ThemeValue> Resources(ThemeKind kind) => Resources(kind, ChatFontScale.DefaultPercent);
+
+        /// <summary>
+        /// Như <see cref="Resources(ThemeKind)"/>, các cỡ chữ nhân với <paramref name="fontScalePercent"/> / 100 (đợt UX 2, U14; giá trị
+        /// ngoài các mức của <see cref="ChatFontScale"/> thì lấy mức gần nhất). Màu, khoảng cách, phông giữ nguyên.
+        /// </summary>
+        public static IReadOnlyDictionary<string, ThemeValue> Resources(ThemeKind kind, int fontScalePercent)
+        {
+            double factor = ChatFontScale.Normalize(fontScalePercent) / 100.0;
             var result = new Dictionary<string, ThemeValue>(StringComparer.Ordinal);
             foreach (var c in Colors)
             {
@@ -153,7 +174,8 @@ namespace AIchatREVIT.Chat.Theming
 
             foreach (var n in Numbers)
             {
-                result.Add(n.Key, ThemeValue.FromNumber(n.Value));
+                bool isFontSize = Array.IndexOf(FontSizeKeys, n.Key) >= 0;
+                result.Add(n.Key, ThemeValue.FromNumber(isFontSize ? n.Value * factor : n.Value));
             }
 
             foreach (var f in Fonts)

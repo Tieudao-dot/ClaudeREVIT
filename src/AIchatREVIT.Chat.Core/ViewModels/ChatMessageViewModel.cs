@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using AIchatREVIT.Chat.Markdown;
 using AIchatREVIT.Chat.Mvvm;
 
@@ -11,6 +12,23 @@ namespace AIchatREVIT.Chat.ViewModels
         User,
         Assistant,
         System,
+    }
+
+    /// <summary>Một skill Claude đã đọc trong lượt (đợt UX 2, U15): chữ "Tên (Nhãn)" và lệnh mở skill để xem.</summary>
+    public sealed class UsedSkillViewModel
+    {
+        internal UsedSkillViewModel(string text, string toolTip, Action open)
+        {
+            Text = text;
+            ToolTip = toolTip;
+            OpenCommand = new RelayCommand(open);
+        }
+
+        public string Text { get; }
+
+        public string ToolTip { get; }
+
+        public RelayCommand OpenCommand { get; }
     }
 
     /// <summary>Một tin nhắn. Chữ đổi (hiện dần) thì phần markdown đã phân tích đổi theo.</summary>
@@ -29,6 +47,19 @@ namespace AIchatREVIT.Chat.ViewModels
         }
 
         public ChatRole Role { get; }
+
+        /// <summary>Các skill Claude đã đọc khi viết câu trả lời này (đợt UX 2, U15). Rỗng với tin khác.</summary>
+        public ObservableCollection<UsedSkillViewModel> UsedSkills { get; } = new ObservableCollection<UsedSkillViewModel>();
+
+        public bool HasUsedSkills => UsedSkills.Count > 0;
+
+        public string UsedSkillsLabel => ChatTexts.UsedSkillsLabel;
+
+        internal void AddUsedSkill(UsedSkillViewModel skill)
+        {
+            UsedSkills.Add(skill);
+            OnPropertyChanged(nameof(HasUsedSkills));
+        }
 
         public bool IsUser => Role == ChatRole.User;
 

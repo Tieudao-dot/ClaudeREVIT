@@ -222,6 +222,39 @@ namespace AIchatREVIT.Chat.ViewModels
             });
         }
 
+        /// <summary>
+        /// Đợt UX 2 (U15): tên và nhãn của skill có mã <paramref name="idText"/> ("Nhà phố 3 tầng (You)") để hiện "Đã dùng skill: …" dưới câu
+        /// trả lời. Không tìm thấy (skill đã bị xoá hay kho lỗi) thì null; không bao giờ ném lỗi.
+        /// </summary>
+        public string? DescribeSkill(string idText)
+        {
+            SkillEntry? entry = FindEntry(idText);
+            return entry == null ? null : entry.Name + " (" + SkillTexts.LabelText(entry.Label) + ")";
+        }
+
+        /// <summary>Đợt UX 2 (U15): mở skill có mã <paramref name="idText"/> để xem (như nút Xem của mục Skill vẽ). Không còn skill đó thì không làm gì.</summary>
+        public void ShowSkill(string idText)
+        {
+            SkillEntry? entry = FindEntry(idText);
+            if (entry != null && !_disposed)
+            {
+                View(new SkillItemViewModel(this, entry, false, false));
+            }
+        }
+
+        private SkillEntry? FindEntry(string idText)
+        {
+            foreach (SkillEntry entry in SafeSkills())
+            {
+                if (string.Equals(entry.Id.ToString(), idText, StringComparison.OrdinalIgnoreCase))
+                {
+                    return entry;
+                }
+            }
+
+            return null;
+        }
+
         /// <summary>Chữ trong ô nhập đổi: gõ "/" ở đầu thì gợi ý skill đang bật.</summary>
         public void UpdateSuggestions(string? input)
         {

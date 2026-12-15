@@ -90,5 +90,8 @@ namespace AIchatREVIT.Chat.Theming
         // Cài đặt (đợt cải thiện UX): bảng mở ra từ nút Cài đặt
         public const string SettingsPopupWidth = "CR.SettingsPopupWidth";
         public const string SettingsPopupMaxHeight = "CR.SettingsPopupMaxHeight";
+
+        /// <summary>Đợt UX 2 (U6): chiều cao tối đa của bảng Trợ giúp trong khung chat (cuộn khi dài hơn).</summary>
+        public const string HelpPanelMaxHeight = "CR.HelpPanelMaxHeight";
     }
 }

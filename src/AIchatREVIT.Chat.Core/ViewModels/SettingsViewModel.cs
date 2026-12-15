@@ -7,6 +7,7 @@ using AIchatREVIT.Agent;
 using AIchatREVIT.Chat.History;
 using AIchatREVIT.Chat.Mvvm;
 using AIchatREVIT.Chat.Settings;
+using AIchatREVIT.Chat.Theming;
 
 namespace AIchatREVIT.Chat.ViewModels
 {
@@ -207,6 +208,62 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public string SaveFailedText => ChatTexts.SettingsSaveFailed;
 
+        // ---- Cỡ chữ (đợt UX 2, U14) ----
+
+        /// <summary>Báo khi mức cỡ chữ đổi (cả lúc đọc lại từ file đã lưu); khung chat đổi theme theo. Tham số là phần trăm.</summary>
+        public event EventHandler<int>? FontScaleChanged;
+
+        /// <summary>Mức cỡ chữ đang dùng, phần trăm (85, 100, 115, 130, 150).</summary>
+        public int FontScalePercent => _current.FontScalePercent;
+
+        public string FontScaleText => ChatTexts.SettingsFontScaleValue(_current.FontScalePercent);
+
+        public bool CanIncreaseFont => _current.FontScalePercent < ChatFontScale.MaxPercent;
+
+        public bool CanDecreaseFont => _current.FontScalePercent > ChatFontScale.MinPercent;
+
+        public RelayCommand IncreaseFontCommand => _increaseFontCommand ?? (_increaseFontCommand = new RelayCommand(() => StepFont(+1), () => CanIncreaseFont));
+
+        public RelayCommand DecreaseFontCommand => _decreaseFontCommand ?? (_decreaseFontCommand = new RelayCommand(() => StepFont(-1), () => CanDecreaseFont));
+
+        /// <summary>Tăng (+1) hay giảm (-1) một mức cỡ chữ và nhớ cho lần sau (Ctrl + lăn chuột trong khung chat cũng gọi vào đây).</summary>
+        public void StepFont(int steps)
+        {
+            int next = ChatFontScale.Step(_current.FontScalePercent, steps);
+            if (next != _current.FontScalePercent)
+            {
+                Commit(_current.WithFontScale(next));
+            }
+        }
+
+        /// <summary>Về cỡ chữ 100%.</summary>
+        public void ResetFont()
+        {
+            if (_current.FontScalePercent != ChatFontScale.DefaultPercent)
+            {
+                Commit(_current.WithFontScale(ChatFontScale.DefaultPercent));
+            }
+        }
+
+        private RelayCommand? _increaseFontCommand;
+        private RelayCommand? _decreaseFontCommand;
+        private int _announcedFontScale = ChatFontScale.DefaultPercent;
+
+        private void SyncFontScale()
+        {
+            OnPropertyChanged(nameof(FontScalePercent));
+            OnPropertyChanged(nameof(FontScaleText));
+            OnPropertyChanged(nameof(CanIncreaseFont));
+            OnPropertyChanged(nameof(CanDecreaseFont));
+            _increaseFontCommand?.RaiseCanExecuteChanged();
+            _decreaseFontCommand?.RaiseCanExecuteChanged();
+            if (_announcedFontScale != _current.FontScalePercent)
+            {
+                _announcedFontScale = _current.FontScalePercent;
+                FontScaleChanged?.Invoke(this, _announcedFontScale);
+            }
+        }
+
         // ---- Thử nghiệm ----
 
         /// <summary>
@@ -293,6 +350,7 @@ namespace AIchatREVIT.Chat.ViewModels
             OnPropertyChanged(nameof(OnDemandToolsStateText));
             OnPropertyChanged(nameof(AutoUndoEnabled));
             OnPropertyChanged(nameof(AutoUndoStateText));
+            SyncFontScale();
         }
 
         /// <summary>Lịch sử trò chuyện vừa được gắn: nghe đổi của công tắc.</summary>
@@ -404,7 +462,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 other.SetSelected(ReferenceEquals(other, choice));
             }
 
-            Commit(new ChatPreferences(choice.Key, _current.Effort, _current.OnDemandTools, _current.AutoUndo));
+            Commit(_current.WithModel(choice.Key));
         }
 
         private void SelectEffort(SettingsChoiceViewModel choice)
@@ -414,7 +472,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 other.SetSelected(ReferenceEquals(other, choice));
             }
 
-            Commit(new ChatPreferences(_current.Model, ChatPreferencesFile.ParseEffort(choice.Key), _current.OnDemandTools, _current.AutoUndo));
+            Commit(_current.WithEffort(ChatPreferencesFile.ParseEffort(choice.Key)));
         }
 
         private void Commit(ChatPreferences next)
@@ -424,6 +482,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _apply?.Invoke(next.ToRunPreferences());
             OnPropertyChanged(nameof(SelectedModel));
             OnPropertyChanged(nameof(SelectedEffort));
+            SyncFontScale();
             if (_store == null)
             {
                 return;

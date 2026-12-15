@@ -23,6 +23,9 @@ namespace AIchatREVIT.Addin
             return new Scope(previous);
         }
 
+        /// <summary>Ngữ cảnh Revit của lượt lệnh đang chạy (chỉ có nghĩa trên luồng chính trong lúc lệnh chạy / chờ thẻ); không có thì null.</summary>
+        internal static UIApplication? CurrentApplication => _current;
+
         /// <summary>
         /// Khung chat đang hiện thì true; đang đóng thì mở lại, rồi true nếu hiện được. Không có ngữ cảnh Revit, hay mở không được: false
         /// (cổng từ chối an toàn, KHÔNG tự đồng ý).

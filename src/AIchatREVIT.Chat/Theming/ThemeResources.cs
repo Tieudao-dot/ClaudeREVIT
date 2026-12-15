@@ -13,10 +13,13 @@ namespace AIchatREVIT.Chat.Theming
     public static class ThemeResources
     {
         /// <summary>Dựng bộ tài nguyên WPF của một bộ màu.</summary>
-        public static ResourceDictionary Create(ThemeKind kind)
+        public static ResourceDictionary Create(ThemeKind kind) => Create(kind, ChatFontScale.DefaultPercent);
+
+        /// <summary>Như <see cref="Create(ThemeKind)"/>, các cỡ chữ nhân theo mức cỡ chữ (đợt UX 2, U14).</summary>
+        public static ResourceDictionary Create(ThemeKind kind, int fontScalePercent)
         {
             var dictionary = new ResourceDictionary();
-            foreach (KeyValuePair<string, ThemeValue> pair in RevitTheme.Resources(kind))
+            foreach (KeyValuePair<string, ThemeValue> pair in RevitTheme.Resources(kind, fontScalePercent))
             {
                 dictionary[pair.Key] = ToWpf(pair.Value);
             }
@@ -47,7 +50,7 @@ namespace AIchatREVIT.Chat.Theming
                 throw new ArgumentNullException(nameof(state));
             }
 
-            var binding = new Binding(root, state.Current);
+            var binding = new Binding(root, state);
             binding.Subscription = state.Subscribe(binding.OnThemeChanged);
             return binding;
         }
@@ -78,12 +81,14 @@ namespace AIchatREVIT.Chat.Theming
         private sealed class Binding : IDisposable
         {
             private readonly FrameworkElement _root;
+            private readonly ThemeState _state;
             private ResourceDictionary? _values;
 
-            public Binding(FrameworkElement root, ThemeKind initial)
+            public Binding(FrameworkElement root, ThemeState state)
             {
                 _root = root;
-                _values = Create(initial);
+                _state = state;
+                _values = Create(state.Current, state.FontScalePercent);
                 root.Resources.MergedDictionaries.Add(_values);
                 root.Resources.MergedDictionaries.Add(new RevitStyles());
             }
@@ -117,7 +122,7 @@ namespace AIchatREVIT.Chat.Theming
 
                 // Thay cả bộ tài nguyên: mọi {DynamicResource CR.…} trong cây giao diện cập nhật ngay.
                 int index = _root.Resources.MergedDictionaries.IndexOf(_values);
-                ResourceDictionary next = Create(kind);
+                ResourceDictionary next = Create(kind, _state.FontScalePercent);
                 if (index >= 0)
                 {
                     _root.Resources.MergedDictionaries[index] = next;

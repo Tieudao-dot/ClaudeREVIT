@@ -19,7 +19,8 @@
       TextOptions.TextFormattingMode="Display"
       UseLayoutRounding="True"
       SnapsToDevicePixels="True"
-      PreviewKeyDown="OnPanePreviewKeyDown">
+      PreviewKeyDown="OnPanePreviewKeyDown"
+      PreviewMouseWheel="OnPanePreviewMouseWheel">
     <Page.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </Page.Resources>
@@ -54,6 +55,12 @@
                         AutomationProperties.Name="{x:Static chat:ChatTexts.NewConversation}"
                         Margin="{DynamicResource CR.ControlGap}"
                         Command="{Binding NewConversationCommand}" />
+                <!-- Đợt UX 2 (U6): Trợ giúp ngay trong khung chat (Views/HelpPanel.xaml). -->
+                <ToggleButton Content="{x:Static chat:ChatTexts.HelpButton}"
+                              ToolTip="{x:Static chat:ChatTexts.HelpButtonToolTip}"
+                              AutomationProperties.Name="{x:Static chat:ChatTexts.HelpButtonName}"
+                              Margin="{DynamicResource CR.ControlGap}"
+                              IsChecked="{Binding Help.IsOpen, Mode=TwoWay}" />
             </WrapPanel>
         </Border>
 
@@ -113,6 +120,7 @@
           ngoài danh sách nên không bao giờ thành một phần cuộc trò chuyện gửi tới Claude. Views/DeviceCardsView.xaml
         -->
         <StackPanel Grid.Row="3">
+            <views:HelpPanel x:Name="HelpArea" DataContext="{Binding Help}" /> <!-- đợt UX 2 (U6): bảng Trợ giúp, chỉ hiện khi bấm "?" -->
             <!--
               Lời chào ở file chưa có chat (đợt cải thiện UX, nhóm E): thẻ ghim như các thẻ thiết bị, ngoài danh sách tin nhắn nên không
               vào lời gửi Claude và không vào lịch sử. Nút Đóng ẩn thẻ ở file này.
@@ -217,6 +225,29 @@
                                            Text="{x:Static chat:ChatTexts.StreamingPlaceholder}"
                                            Foreground="{DynamicResource CR.TextSecondary}"
                                            Visibility="Collapsed" />
+                                <!-- Đợt UX 2 (U15): "Đã dùng skill: Tên (Nhãn)" dưới câu trả lời; bấm tên mở skill để xem. -->
+                                <WrapPanel Visibility="{Binding HasUsedSkills, Converter={StaticResource BoolToVisibility}}">
+                                    <TextBlock Text="{Binding UsedSkillsLabel}"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource CR.TextSecondary}" />
+                                    <ItemsControl ItemsSource="{Binding UsedSkills}" Focusable="False">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{DynamicResource CR.TextButton}"
+                                                        Content="{Binding Text}"
+                                                        ToolTip="{Binding ToolTip}"
+                                                        AutomationProperties.Name="{Binding Text}"
+                                                        Margin="{DynamicResource CR.ControlGap}"
+                                                        Command="{Binding OpenCommand}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </WrapPanel>
                             </StackPanel>
                         </Border>
                         <DataTemplate.Triggers>

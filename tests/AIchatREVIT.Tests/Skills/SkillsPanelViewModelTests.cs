@@ -591,7 +591,8 @@ namespace AIchatREVIT.Tests.Skills
             SkillLibrary library = sandbox.Library();
             var backend = new HeldBackend();
             using var vm = new ChatViewModel(backend, new InlineUiDispatcher());
-            SkillsPanelViewModel panel = Panel(library, new FakeDialogs());
+            var dialogs = new FakeDialogs();
+            SkillsPanelViewModel panel = Panel(library, dialogs);
             vm.AttachSkills(panel);
             SkillId id = library.Skills.Single().Id;
 
@@ -607,6 +608,13 @@ namespace AIchatREVIT.Tests.Skills
             Assert.Equal(ChatRole.System, turn[1].Role);
             Assert.Equal(SkillTexts.UsingSkill("default/luoi-truc"), turn[1].Text);
             Assert.Equal(ChatRole.Assistant, turn[2].Role);
+
+            // Đợt UX 2 (U15): dưới câu trả lời có đúng một dòng "Đã dùng skill" dù Claude đọc skill hai lần; bấm tên thì mở skill để xem.
+            Assert.True(turn[2].HasUsedSkills);
+            UsedSkillViewModel used = Assert.Single(turn[2].UsedSkills);
+            Assert.EndsWith("(" + SkillTexts.LabelText(SkillLabel.Default) + ")", used.Text);
+            used.OpenCommand.Execute(null);
+            Assert.Equal(SkillEditorMode.View, Assert.Single(dialogs.EditorRequests).Mode);
 
             // Ngoài lượt: không hiện gì.
             panel.OnSkillUsed(id);

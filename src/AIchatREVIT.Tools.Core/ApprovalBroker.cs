@@ -9,7 +9,7 @@ namespace AIchatREVIT.Tools.Core
     public sealed class ApprovalRequest
     {
         public ApprovalRequest(string title, string instruction, string content, IReadOnlyList<string> lines, IReadOnlyList<string> choices, int declineIndex,
-            string? checkBoxText = null, string? hint = null, bool isNotice = false)
+            string? checkBoxText = null, string? hint = null, bool isNotice = false, IReadOnlyList<long>? showElementIds = null)
         {
             if (choices == null || choices.Count == 0)
             {
@@ -30,7 +30,14 @@ namespace AIchatREVIT.Tools.Core
             CheckBoxText = checkBoxText;
             Hint = hint;
             IsNotice = isNotice;
+            ShowElementIds = showElementIds ?? new long[0];
         }
+
+        /// <summary>
+        /// Đợt UX 2 (U3): id các phần tử CÓ SẴN mà lệnh sẽ sửa / xoá, để thẻ có nút "Cho tôi xem" (chọn và phóng tới trong Revit, không ghi
+        /// mô hình). Rỗng thì thẻ không có nút. Chỉ để xem: không ảnh hưởng gì tới việc cổng hỏi hay cho qua.
+        /// </summary>
+        public IReadOnlyList<long> ShowElementIds { get; }
 
         /// <summary>
         /// Thẻ chỉ báo tin (một nút "Đóng", không chờ ai). Thẻ hỏi (của lệnh Claude, của cổng, hoàn tác…) luôn đứng trước thẻ báo tin trong hàng
@@ -177,7 +184,7 @@ namespace AIchatREVIT.Tools.Core
 
             ConfirmationText text = SafetyTexts.Confirmation(intent);
             var request = new ApprovalRequest(text.Title, text.Instruction, text.Content, text.Lines,
-                new[] { SafetyTexts.ConfirmYes, SafetyTexts.ConfirmNo }, declineIndex: 1);
+                new[] { SafetyTexts.ConfirmYes, SafetyTexts.ConfirmNo }, declineIndex: 1, showElementIds: intent.ElementIds);
             ApprovalResponse answer = Ask(request);
             return answer.Choice == 0;
         }

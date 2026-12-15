@@ -164,7 +164,7 @@ namespace AIchatREVIT.Addin
 
                 // Đợt LV1: thẻ xác nhận của cổng an toàn nằm trong khung chat (thay hộp TaskDialog của Revit). Lệnh chờ khách bấm thẻ bằng
                 // cách bơm tin nhắn của luồng giao diện; khung chat đang đóng thì mở lại, không mở được thì từ chối (không tự đồng ý).
-                var approval = new ApprovalCardViewModel(uiDispatcher);
+                var approval = new ApprovalCardViewModel(uiDispatcher) { ElementViewer = new RevitElementViewer() }; // đợt UX 2 (U3): nút "Cho tôi xem"
                 viewModel.AttachApproval(approval);
                 SafetyServices.Approvals.UseWaiter(new DispatcherFrameWaiter(Dispatcher.CurrentDispatcher));
                 SafetyServices.Approvals.Attach(approval, ApprovalHost.EnsureChatPaneShown);

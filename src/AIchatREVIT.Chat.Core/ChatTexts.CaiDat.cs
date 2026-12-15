@@ -56,6 +56,21 @@ namespace AIchatREVIT.Chat
         public const string SettingsEffortHeader = "Mức suy nghĩ";
         public const string SettingsOptionsHeader = "Tuỳ chọn";
 
+        // ---- Cỡ chữ (đợt UX 2, U14). Lời văn mới chờ chủ dự án duyệt (docs/ban-giao/ux2-a.md). ----
+        public const string SettingsFontScaleHeader = "Cỡ chữ";
+
+        public const string SettingsFontScaleHint = "Chỉnh chữ trong khung chat to hơn hoặc nhỏ hơn. Cũng chỉnh được bằng Ctrl + lăn chuột trong khung chat (Ctrl + 0 về 100%).";
+
+        public const string SettingsFontSmaller = "A−";
+
+        public const string SettingsFontLarger = "A+";
+
+        public const string SettingsFontSmallerToolTip = "Chữ nhỏ hơn một mức.";
+
+        public const string SettingsFontLargerToolTip = "Chữ to hơn một mức.";
+
+        public static string SettingsFontScaleValue(int percent) => percent.ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
+
         public const string SettingsModelIntro = "Model là bộ não Claude dùng để trả lời. Đổi có hiệu lực từ câu hỏi kế tiếp.";
         public const string SettingsEffortIntro = "Mức suy nghĩ quyết định Claude cân nhắc kỹ tới đâu trước khi trả lời. Đổi có hiệu lực từ câu hỏi kế tiếp.";
 

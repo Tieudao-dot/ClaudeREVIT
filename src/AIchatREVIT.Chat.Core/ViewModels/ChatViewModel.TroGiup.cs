@@ -1,0 +1,99 @@
+using System;
+
+namespace AIchatREVIT.Chat.ViewModels
+{
+    /// <summary>
+    /// Đợt UX 2, đợt A: bảng Trợ giúp (U6) và phím tắt (U13) của khung chat. Không gửi gì cho Claude và không đụng cổng an toàn: bảng chỉ là chữ
+    /// tĩnh, phím tắt chỉ làm thay các nút Dừng, Cuộc trò chuyện mới, Làm lại câu trước.
+    /// </summary>
+    public sealed partial class ChatViewModel
+    {
+        private HelpViewModel? _help;
+
+        /// <summary>Bảng Trợ giúp (nút "?" ở đầu khung chat, hoặc gõ /giup / ? rồi Gửi).</summary>
+        public HelpViewModel Help => _help ?? (_help = new HelpViewModel(FillInputFromHelp));
+
+        private void FillInputFromHelp(string text)
+        {
+            if (!_disposed && !IsInputLocked)
+            {
+                InputText = text; // chỉ điền; khách đọc, sửa rồi tự bấm Gửi
+            }
+        }
+
+        /// <summary>
+        /// Gõ <c>/giup</c> hay <c>?</c> ở ô nhập rồi Gửi: mở bảng Trợ giúp, xoá ô nhập, KHÔNG gửi gì cho Claude. Trả true nếu đã xử lý.
+        /// Gọi sau khi đã kiểm thẻ xác nhận / hoàn tác (như tin thường).
+        /// </summary>
+        private bool TryOpenHelpFromInput()
+        {
+            if (_disposed || IsRunning || !HelpViewModel.IsHelpCommand(InputText))
+            {
+                return false;
+            }
+
+            InputText = string.Empty;
+            Help.IsOpen = true;
+            return true;
+        }
+
+        /// <summary>
+        /// Phím tắt của khung chat (<see cref="ChatShortcuts"/>): Esc Dừng, mũi tên lên gọi lại câu trước, Ctrl+Shift+N cuộc trò chuyện mới.
+        /// Trả true nếu phím đã được dùng (giao diện đánh dấu đã xử lý).
+        /// </summary>
+        public bool HandleShortcut(ChatShortcutKey key, bool shift, bool control, bool alt, bool inputFocused, bool suggestionOpen)
+        {
+            if (_disposed)
+            {
+                return false;
+            }
+
+            ChatShortcutAction action = ChatShortcuts.Decide(key, shift, control, alt, inputFocused, string.IsNullOrEmpty(InputText),
+                IsRunning, IsApprovalPending, suggestionOpen);
+            switch (action)
+            {
+                case ChatShortcutAction.StopTurn:
+                    Stop();
+                    return true;
+
+                case ChatShortcutAction.RecallLast:
+                    if (!CanRedoLast)
+                    {
+                        return false;
+                    }
+
+                    RedoLast();
+                    return true;
+
+                case ChatShortcutAction.NewConversation:
+                    NewConversationFromKeyboard();
+                    return true;
+
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// Ctrl+Shift+N. Đang chạy thì hỏi bằng thẻ trước vì việc đang dở sẽ dừng (nút "Cuộc trò chuyện mới" bấm bằng chuột không hỏi: bấm chuột
+        /// là chủ ý rõ hơn). Không hỏi được (không có nơi hiện thẻ, còn thẻ khác đang mở) thì không làm gì.
+        /// </summary>
+        private void NewConversationFromKeyboard()
+        {
+            if (IsUndoWorking)
+            {
+                return;
+            }
+
+            if (IsRunning
+                && (_prompts == null
+                    || !_prompts.Confirm(ChatTexts.NewConversationRunningTitle, ChatTexts.NewConversationRunningMessage,
+                        ChatTexts.NewConversationRunningConfirm, ChatTexts.CancelButton)))
+            {
+                return;
+            }
+
+            NewConversation();
+        }
+    }
+}

@@ -18,6 +18,29 @@ namespace AIchatREVIT.Chat
         /// <summary>Nút duy nhất của thẻ thông báo.</summary>
         public const string NoticeClose = "Đóng";
 
+        // ---- Nút "Cho tôi xem" (đợt UX 2, U3). Lời văn mới chờ chủ dự án duyệt (docs/ban-giao/ux2-a.md). ----
+        public const string ShowElementsButton = "Cho tôi xem";
+
+        public const string ShowElementsToolTip = "Revit chọn và phóng tới các phần tử này. Không thay đổi gì trong mô hình; thẻ vẫn chờ bạn bấm Đồng ý hoặc Không.";
+
+        public static string ShowElementsResult(AIchatREVIT.Tools.Core.ElementViewResult result, int total)
+        {
+            if (result == null || result.Failed)
+            {
+                return "Revit chưa chọn được các phần tử này (có thể chưa mở dự án nào). Thẻ vẫn chờ bạn.";
+            }
+
+            if (result.Shown == 0)
+            {
+                return "Không còn phần tử nào trong số này ở dự án đang mở. Thẻ vẫn chờ bạn.";
+            }
+
+            string head = result.Requested < total
+                ? "Đã chọn " + result.Shown + " phần tử (trong " + total + " phần tử, chỉ chọn " + result.Requested + " phần tử đầu) trong Revit."
+                : "Đã chọn " + result.Shown + " phần tử trong Revit.";
+            return result.Missing > 0 ? head + " " + result.Missing + " phần tử không còn trong dự án." : head;
+        }
+
         public static string ApprovalMorePending(int count) => count == 1 ? "Còn 1 thẻ nữa đang chờ sau thẻ này." : "Còn " + count + " thẻ nữa đang chờ sau thẻ này.";
     }
 }

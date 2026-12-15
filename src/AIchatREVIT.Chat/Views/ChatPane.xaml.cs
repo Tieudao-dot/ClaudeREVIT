@@ -15,17 +15,22 @@ namespace AIchatREVIT.Chat.Views
     public partial class ChatPane : Page, IDisposable
     {
         private readonly IDisposable _theme;
+        private readonly ThemeState _themeState;
         private bool _followOutput = true;
         private bool _disposed;
 
         public ChatPane(ChatViewModel viewModel, ThemeState themeState)
         {
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
+            _themeState = themeState ?? throw new ArgumentNullException(nameof(themeState));
+            _themeState.SetFontScale(viewModel.Settings.FontScalePercent); // đợt UX 2 (U14): cỡ chữ khách đã chọn
+            viewModel.Settings.FontScaleChanged += OnFontScaleChanged;
             InitializeComponent();
             _theme = ThemeResources.Attach(this, themeState);
             DataContext = viewModel;
             viewModel.ClipboardWriter = text => Clipboard.SetText(text); // "Chép lệnh cài" trong Cài đặt
             Loaded += OnLoaded;
+            PreviewKeyDown += OnShortcutPreviewKeyDown; // đợt UX 2 (U13): phím tắt, tách khỏi OnPanePreviewKeyDown của thẻ xác nhận
             if (viewModel.Skills != null)
             {
                 viewModel.Skills.PropertyChanged += OnSkillsPropertyChanged;
@@ -43,6 +48,8 @@ namespace AIchatREVIT.Chat.Views
 
             _disposed = true;
             Loaded -= OnLoaded;
+            PreviewKeyDown -= OnShortcutPreviewKeyDown;
+            ViewModel.Settings.FontScaleChanged -= OnFontScaleChanged;
             if (ViewModel.Skills != null)
             {
                 ViewModel.Skills.PropertyChanged -= OnSkillsPropertyChanged;
@@ -89,6 +96,65 @@ namespace AIchatREVIT.Chat.Views
             {
                 e.Handled = true;
             }
+        }
+
+        /// <summary>
+        /// Phím tắt của khung chat (đợt UX 2, U13): Esc Dừng, Ctrl+Shift+N cuộc trò chuyện mới, mũi tên lên ở ô nhập trống gọi lại câu trước,
+        /// Ctrl+0 về cỡ chữ 100%. Chỉ chạy khi con trỏ bàn phím ở trong khung chat. Luật ở <see cref="ChatShortcuts"/> (test được không cần WPF).
+        /// </summary>
+        private void OnShortcutPreviewKeyDown(object sender, KeyEventArgs e) => HandleShortcutKey(e);
+
+        private void HandleShortcutKey(KeyEventArgs e)
+        {
+            Key key = e.Key == Key.System ? e.SystemKey : e.Key;
+            ModifierKeys modifiers = Keyboard.Modifiers;
+            bool shift = (modifiers & ModifierKeys.Shift) != 0;
+            bool control = (modifiers & ModifierKeys.Control) != 0;
+            bool alt = (modifiers & ModifierKeys.Alt) != 0;
+            if (control && !shift && !alt && (key == Key.D0 || key == Key.NumPad0))
+            {
+                ViewModel.Settings.ResetFont();
+                e.Handled = true;
+                return;
+            }
+
+            ChatShortcutKey mapped;
+            switch (key)
+            {
+                case Key.Escape:
+                    mapped = ChatShortcutKey.Escape;
+                    break;
+                case Key.Up:
+                    mapped = ChatShortcutKey.Up;
+                    break;
+                case Key.N:
+                    mapped = ChatShortcutKey.N;
+                    break;
+                default:
+                    return;
+            }
+
+            if (ViewModel.HandleShortcut(mapped, shift, control, alt, InputBox.IsKeyboardFocused, SkillSuggestionPopup.IsOpen))
+            {
+                e.Handled = true;
+            }
+        }
+
+        /// <summary>Ctrl + lăn chuột đổi cỡ chữ một mức (đợt UX 2, U14); không giữ Ctrl thì cuộn như thường.</summary>
+        private void OnPanePreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if ((Keyboard.Modifiers & ModifierKeys.Control) == 0 || e.Delta == 0)
+            {
+                return;
+            }
+
+            ViewModel.Settings.StepFont(e.Delta > 0 ? +1 : -1);
+            e.Handled = true;
+        }
+
+        private void OnFontScaleChanged(object? sender, int percent)
+        {
+            _themeState.SetFontScale(percent);
         }
 
         private void OnInputPreviewKeyDown(object sender, KeyEventArgs e)

@@ -58,6 +58,9 @@ namespace AIchatREVIT.Chat.Safety
         private readonly TimeSpan _ignoreClicksFor;
         private readonly Func<TimeSpan> _clock;
         private TimeSpan _shownAt;
+        private IReadOnlyList<long> _showIds = new long[0];
+        private string? _showFeedback;
+        private readonly RelayCommand _showElementsCommand;
 
         /// <param name="dispatcher">Luồng giao diện.</param>
         /// <param name="ignoreClicksFor">Thẻ mới hiện ra bỏ qua mọi cú bấm trong khoảng này (chống bấm đúp); mặc định
@@ -73,6 +76,80 @@ namespace AIchatREVIT.Chat.Safety
             }
 
             _clock = clock ?? MonotonicNow;
+            _showElementsCommand = new RelayCommand(ShowElements, () => CanShowElements);
+        }
+
+        /// <summary>
+        /// Đợt UX 2 (U3): nơi chọn và phóng tới phần tử trong Revit cho nút "Cho tôi xem" (add-in cài; test cài bản giả). Không có thì thẻ không
+        /// có nút. Nút không trả lời thẻ và không ghi mô hình: khách vẫn phải bấm Đồng ý / Không.
+        /// </summary>
+        public IElementViewer? ElementViewer
+        {
+            get => _viewer;
+            set
+            {
+                _viewer = value;
+                OnPropertyChanged(nameof(CanShowElements));
+                _showElementsCommand.RaiseCanExecuteChanged();
+            }
+        }
+
+        private IElementViewer? _viewer;
+
+        /// <summary>Thẻ đang hiện có danh sách phần tử để xem và có nơi để xem.</summary>
+        public bool CanShowElements => IsOpen && _showIds.Count > 0 && _viewer != null;
+
+        public RelayCommand ShowElementsCommand => _showElementsCommand;
+
+        public string ShowElementsText => ChatTexts.ShowElementsButton;
+
+        public string ShowElementsToolTip => ChatTexts.ShowElementsToolTip;
+
+        /// <summary>Kết quả lần bấm "Cho tôi xem" gần nhất của thẻ này ("Đã chọn 12 phần tử…"), rỗng nếu chưa bấm.</summary>
+        public string? ShowFeedback
+        {
+            get => _showFeedback;
+            private set
+            {
+                if (SetProperty(ref _showFeedback, value))
+                {
+                    OnPropertyChanged(nameof(HasShowFeedback));
+                }
+            }
+        }
+
+        public bool HasShowFeedback => !string.IsNullOrEmpty(_showFeedback);
+
+        private void ShowElements()
+        {
+            IElementViewer? viewer = ElementViewer;
+            IReadOnlyList<long> ids = _showIds;
+            if (!CanShowElements || viewer == null)
+            {
+                return;
+            }
+
+            int total = ids.Count;
+            IReadOnlyList<long> asked = total > ToolLimits.ShowElementsMax ? ids.Take(ToolLimits.ShowElementsMax).ToList() : ids;
+            ElementViewResult result;
+            try
+            {
+                result = viewer.Show(asked);
+            }
+            catch (Exception)
+            {
+                result = ElementViewResult.Failure(); // chọn phần tử không bao giờ làm hỏng thẻ
+            }
+
+            ShowFeedback = ChatTexts.ShowElementsResult(result, total);
+        }
+
+        private void RefreshShow(IReadOnlyList<long> ids)
+        {
+            _showIds = ids;
+            ShowFeedback = null;
+            OnPropertyChanged(nameof(CanShowElements));
+            _showElementsCommand.RaiseCanExecuteChanged();
         }
 
         private static TimeSpan MonotonicNow() => TimeSpan.FromSeconds(Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency);
@@ -441,6 +518,7 @@ namespace AIchatREVIT.Chat.Safety
             Choices = choices;
             _shownAt = _clock();
             IsOpen = true;
+            RefreshShow(r.ShowElementIds);
         }
 
         private void Clear()
@@ -455,6 +533,7 @@ namespace AIchatREVIT.Chat.Safety
             Title = string.Empty;
             Instruction = string.Empty;
             Content = string.Empty;
+            RefreshShow(new long[0]);
         }
 
         private sealed class Pending

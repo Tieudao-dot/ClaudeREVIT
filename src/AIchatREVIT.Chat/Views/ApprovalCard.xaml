@@ -66,6 +66,19 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <!-- Đợt UX 2 (U3): "Cho tôi xem" chọn và phóng tới phần tử của thẻ trong Revit; không trả lời thẻ, không ghi mô hình. -->
+            <Button Content="{Binding ShowElementsText}"
+                    ToolTip="{Binding ShowElementsToolTip}"
+                    AutomationProperties.Name="{Binding ShowElementsText}"
+                    HorizontalAlignment="Left"
+                    Margin="{DynamicResource CR.BlockMargin}"
+                    Command="{Binding ShowElementsCommand}"
+                    Visibility="{Binding CanShowElements, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{Binding ShowFeedback}"
+                       Foreground="{DynamicResource CR.TextSecondary}"
+                       TextWrapping="Wrap"
+                       Margin="{DynamicResource CR.BlockMargin}"
+                       Visibility="{Binding HasShowFeedback, Converter={StaticResource BoolToVisibility}}" />
             <TextBlock Text="{Binding Hint}"
                        Foreground="{DynamicResource CR.TextSecondary}"
                        TextWrapping="Wrap" />

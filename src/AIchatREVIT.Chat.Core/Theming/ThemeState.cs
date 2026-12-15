@@ -11,6 +11,7 @@ namespace AIchatREVIT.Chat.Theming
         private readonly object _gate = new object();
         private EventHandler<ThemeKind>? _changed;
         private ThemeKind _current;
+        private int _fontScalePercent = ChatFontScale.DefaultPercent;
 
         public ThemeState(ThemeKind initial = ThemeKind.Light)
         {
@@ -26,6 +27,43 @@ namespace AIchatREVIT.Chat.Theming
                     return _current;
                 }
             }
+        }
+
+        /// <summary>Mức cỡ chữ đang dùng, phần trăm (đợt UX 2, U14; một trong <see cref="ChatFontScale.Levels"/>).</summary>
+        public int FontScalePercent
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _fontScalePercent;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Đặt mức cỡ chữ (về mức gần nhất của <see cref="ChatFontScale.Levels"/>); trả true nếu có đổi. Báo qua <see cref="Changed"/> với
+        /// bộ màu hiện tại (người nghe dựng lại tài nguyên theo <see cref="FontScalePercent"/>).
+        /// </summary>
+        public bool SetFontScale(int percent)
+        {
+            EventHandler<ThemeKind>? handler;
+            ThemeKind kind;
+            lock (_gate)
+            {
+                int next = ChatFontScale.Normalize(percent);
+                if (_fontScalePercent == next)
+                {
+                    return false;
+                }
+
+                _fontScalePercent = next;
+                handler = _changed;
+                kind = _current;
+            }
+
+            handler?.Invoke(this, kind);
+            return true;
         }
 
         /// <summary>Báo khi bộ màu đổi thật (đặt lại cùng bộ màu thì không báo).</summary>

@@ -449,6 +449,11 @@ namespace AIchatREVIT.Chat.ViewModels
                 return; // đợt LV1-HT: đang hoàn tác, tin chưa gửi (ô nhập giữ nguyên)
             }
 
+            if (TryOpenHelpFromInput())
+            {
+                return; // đợt UX 2 (U6): "/giup" hay "?" mở bảng Trợ giúp, không gửi gì cho Claude
+            }
+
             if (!CanSend)
             {
                 return;
@@ -519,6 +524,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
+            AddUsedSkillFooter(turn.Answer, skillId);
             var notice = new ChatMessageViewModel(ChatRole.System, SkillTexts.UsingSkill(skillId));
             int index = Messages.IndexOf(turn.Answer);
             if (index >= 0 && turn.Answer.Text.Length == 0)
@@ -529,6 +535,14 @@ namespace AIchatREVIT.Chat.ViewModels
             {
                 Messages.Add(notice);
             }
+        }
+
+        /// <summary>Đợt UX 2 (U15): dòng "Đã dùng skill: Tên (Nhãn)" dưới câu trả lời; bấm tên thì mở skill để xem.</summary>
+        private void AddUsedSkillFooter(ChatMessageViewModel answer, string skillId)
+        {
+            SkillsPanelViewModel? skills = _skills;
+            string text = skills?.DescribeSkill(skillId) ?? skillId;
+            answer.AddUsedSkill(new UsedSkillViewModel(text, ChatTexts.UsedSkillToolTip, () => skills?.ShowSkill(skillId)));
         }
 
         private void StartTurn(string text, string sent, Action<string>? onAnswer)

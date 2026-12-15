@@ -135,6 +135,31 @@
                            Margin="{DynamicResource CR.BlockMargin}"
                            Visibility="{Binding SaveFailed, Converter={StaticResource BoolToVisibility}}" />
 
+                <!-- Cỡ chữ khung chat (đợt UX 2, U14): A− / A+, năm mức, nhớ cho lần sau. -->
+                <StackPanel x:Name="FontScaleSection">
+                    <TextBlock Text="{x:Static chat:ChatTexts.SettingsFontScaleHeader}"
+                               FontWeight="{DynamicResource CR.StrongFontWeight}"
+                               Margin="{DynamicResource CR.SkillFieldMargin}" />
+                    <TextBlock Text="{x:Static chat:ChatTexts.SettingsFontScaleHint}"
+                               Foreground="{DynamicResource CR.TextSecondary}"
+                               TextWrapping="Wrap"
+                               Margin="{DynamicResource CR.BlockMargin}" />
+                    <WrapPanel Orientation="Horizontal">
+                        <Button Content="{x:Static chat:ChatTexts.SettingsFontSmaller}"
+                                ToolTip="{x:Static chat:ChatTexts.SettingsFontSmallerToolTip}"
+                                AutomationProperties.Name="{x:Static chat:ChatTexts.SettingsFontSmallerToolTip}"
+                                Command="{Binding DecreaseFontCommand}" />
+                        <TextBlock Text="{Binding FontScaleText}"
+                                   VerticalAlignment="Center"
+                                   Margin="{DynamicResource CR.ControlGap}" />
+                        <Button Content="{x:Static chat:ChatTexts.SettingsFontLarger}"
+                                ToolTip="{x:Static chat:ChatTexts.SettingsFontLargerToolTip}"
+                                AutomationProperties.Name="{x:Static chat:ChatTexts.SettingsFontLargerToolTip}"
+                                Margin="{DynamicResource CR.ControlGap}"
+                                Command="{Binding IncreaseFontCommand}" />
+                    </WrapPanel>
+                </StackPanel>
+
                 <!-- Tuỳ chọn -->
                 <StackPanel x:Name="OptionsSection" Visibility="{Binding HasHistoryToggle, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock x:Name="OptionsHeader"
