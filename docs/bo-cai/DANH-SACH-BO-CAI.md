@@ -26,7 +26,9 @@ thiết bị.
 - **Build:** repo riêng tư `truongbk/AIchatREVIT-build`, lần chạy
   [49536709917](https://github.com/truongbk/AIchatREVIT-build/actions/runs/49536709917) xanh: 4238 test mỗi nền (ba
   nền), máy chủ 164 test, thử cài thật đạt.
-- **Artifact:** id 16880305868, giữ 14 ngày. Link:
+- **Artifact: LINK ĐÃ CHẾT (15/12/2026).** Chạy lại CI làm GitHub xoá file tải về của lần chạy này; artifact id 16880305868
+  nay trả 404, lần chạy lại còn kẹt hàng chờ nên chưa có artifact mới. File `.exe` hiện chỉ còn ở bản chủ dự án đã nhận
+  và bản lưu tạm của luồng chính. Chờ luồng chính báo link mới. Link cũ (không dùng được):
   <https://github.com/truongbk/AIchatREVIT-build/actions/runs/49536709917/artifacts/16880305868> (cần đăng nhập
   GitHub `truongbk`; tải về là file `.zip`, giải nén ra file `.exe`).
 - **File:** 3 028 751 byte, sha256 `ad355a3e3b44079e5e3e273545ab51a9f0b8530047145f5fdcd61be1a91d7c2b`.
@@ -70,7 +72,7 @@ GitHub, có cả tài khoản Windows thường; Revit ở đó là giả, khôn
 | 11 | 10/12/2026 17:23 | `rvt/bc-fix-trang-du-lieu` | `8d55fbf` | 0.0.1 | [48603528115](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/48603528115) | đầy đủ `AIchatREVIT-Setup-8d55fbfa38484f4b5197dadb7ca329b3f8a9a191`; thử `AIchatREVIT-SetupThu-8d55fbfa38484f4b5197dadb7ca329b3f8a9a191` | 3176 / 3176 / 3176 | 505 đạt, 0 lỗi (cả hai bản) | Sửa trang dữ liệu; thêm bản THỬ không quản lý thiết bị (cài trước). Hết hạn 24/12/2026 |
 | 12 | 11/12/2026 12:25 | `rvt/lv1-sau-test` (build ở repo `truongbk/AIchatREVIT-build`, commit `5ba3461`) | `ff1cc5a` | 0.0.1 | [48778603591](https://github.com/truongbk/AIchatREVIT-build/actions/runs/48778603591) (lần chạy 2) | đầy đủ `AIchatREVIT-Setup-5ba3461d20851eabb2ba181b7b8b93c76801da57` (id 16521597424); thử `AIchatREVIT-SetupThu-5ba3461d20851eabb2ba181b7b8b93c76801da57` (id 16522181214) | 4020 / 4020 / 4020 | bước thử cài (kể cả tài khoản thường) và thử cài bản thử đều đạt; chưa đếm từng điểm | Đợt 1 nâng cấp lệnh vẽ; bản `-thu` đã được dòng 13 thay. Dựng ở repo riêng tư khác vì CI của `Tieudao-dot` bị chặn thanh toán; lần chạy 1 hỏng 1 test chập chờn net48, lần 2 xanh. Artifact ở repo `truongbk`, hết hạn 25/12/2026. Chủ dự án đã nhận file .exe trực tiếp |
 | 13 | 15/12/2026 | `rvt/ux2-gop-test` (build ở repo `truongbk/AIchatREVIT-build`) | `75888bb` | 0.0.1 | [49504617582](https://github.com/truongbk/AIchatREVIT-build/actions/runs/49504617582) | bản thử `AIchatREVIT-SetupThu-75888bb…` (id 16860384945); 3 027 300 byte | 4202 / 4202 / 4202 (Node 146 / 146) | chưa ghi số điểm (luồng chính không gửi) | Đợt UX 2 khung chat (13 ý); dòng 14 đã thay. Chưa thử trên Revit thật, chưa thử với Claude Code thật, chưa ký số. Hết hạn 29/12/2026 |
-| 14 | 15/12/2026 | `rvt/ten-tro-ly-test` (build ở repo `truongbk/AIchatREVIT-build`) | `69168e8` | 26.12.3 | [49536709917](https://github.com/truongbk/AIchatREVIT-build/actions/runs/49536709917) | bản thử `AIchatREVIT-Setup-26.12.3-thu.exe` (artifact id 16880305868); 3 028 751 byte | 4238 / 4238 / 4238 (máy chủ 164) | thử cài thật đạt; chưa ghi số điểm | **Bản nên dùng: chỉ bản `-thu` (không quản lý thiết bị).** Trợ lý tên AIchatREVIT, màn hình giới thiệu, số phiên bản kiểu mới. Chưa thử trên Revit thật, chưa ký số |
+| 14 | 15/12/2026 | `rvt/ten-tro-ly-test` (build ở repo `truongbk/AIchatREVIT-build`) | `69168e8` | 26.12.3 | [49536709917](https://github.com/truongbk/AIchatREVIT-build/actions/runs/49536709917) | bản thử `AIchatREVIT-Setup-26.12.3-thu.exe` (artifact id 16880305868, **đã bị xoá**); 3 028 751 byte | 4238 / 4238 / 4238 (máy chủ 164) | thử cài thật đạt; chưa ghi số điểm | **Bản nên dùng: chỉ bản `-thu` (không quản lý thiết bị).** Trợ lý tên AIchatREVIT, màn hình giới thiệu, số phiên bản kiểu mới. Chưa thử trên Revit thật, chưa ký số |
 
 ## Ghi chú
 
