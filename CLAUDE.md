@@ -447,6 +447,8 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **15/12/2026, chốt lượt sáu về gỡ liên hệ khỏi Sheet** (chủ dự án, nút bấm), sau `rvt/ten-tro-ly` @ `5b8579e`: hai ô cũ
   trong Sheet thì mã xoá hẳn dòng (không để dòng trống); câu thẻ lời chào đổi thành "… để được hỗ trợ."; chấp nhận số
   test sửa thực tế (xoá vẫn đúng 3); hướng dẫn dựng Sheet đổi "cửa sổ Giới thiệu" thành "mục Giới thiệu trong Cài đặt".
+- **15/12/2026, chốt lượt bảy về gỡ liên hệ khỏi Sheet** (chủ dự án, nút bấm), sau `rvt/ten-tro-ly` @ `d8a8a5b`: dòng ô liên
+  hệ cũ có công thức thì vẫn xoá (khác đề xuất của thread); lời dòng báo ở "Kiểm tra máy chủ" dùng như đề xuất.
 - **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
   án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
   và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,
