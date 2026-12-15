@@ -448,6 +448,22 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
     Đ17 (kích hoạt và nhập key trong khung chat);
   - link tải: phiên cloud bị cấm tạo release; luồng chính không dựng bước CI để làm thay việc bị cấm. Dùng link artifact
     (`.zip`) của lần chạy CI, hoặc chủ dự án tự tạo release.
+- **15/12/2026, chốt lượt ba về tên trợ lý** (chủ dự án, nút bấm; ngoặc kép là tự gõ), sau báo cáo `rvt/ten-tro-ly` @
+  `aff7f53`:
+  - cách xưng: "chỉ xưng tên lần đầu. Sau đó đổi cách xưng thành Tớ / Mình"; chủ dự án chọn từ "mình", gọi khách là
+    "bạn". Áp dụng cả chữ của add-in và câu trả lời của trợ lý (thêm lời dặn vào `RevitRules.Text`);
+  - liên hệ: "bỏ phần đó ở sheet đi. sau này chỉ xuất hiện ở màn hình giới thiệu. Không cần sửa đổi hay cập nhật nên
+    không giữ ở sheet". Liên hệ chỉ ghi sẵn ở `AddinInfo`; câu "Đã có bản mới … Liên hệ …" cũng dùng liên hệ ghi sẵn.
+    Phạm vi sửa ở phần quản lý thiết bị (add-in, máy chủ, tài liệu) chờ thread báo rồi hỏi chủ dự án;
+  - thẻ hỏi ảnh: bỏ dòng chữ nhỏ bên dưới, chỉ còn câu hỏi và ba nút;
+  - hai test khoá lời văn màn hình đồng ý cũ: chấp nhận xoá; câu bước 2 của `installer/HuongDan.txt`: giữ câu mới;
+  - mục Giới thiệu trong Cài đặt luôn hiện;
+  - bản có quản lý thiết bị: tạm giữ bước báo dữ liệu trong khung chat, quyết lại khi làm hướng mới; bỏ câu "Nội dung
+    chat vẫn chỉ đi tới Anthropic qua Claude Code như đã nói ở bước trước.";
+  - chữ rê chuột trên ribbon đổi thành "Để dùng AIchatREVIT, máy cần cài Claude Code và đăng nhập tài khoản Claude trả
+    phí."; dòng chế độ thử đổi "(chưa nối Claude)" thành "(chưa nối bên trả lời thật)";
+  - số phiên bản: test đỏ `ProjectNameTests` sửa bằng viết lại câu; thiếu ngày build thì dừng báo lỗi; cài lại cùng bản
+    không hiện dòng "Đang cài…".
 - **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
   án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
   và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,
