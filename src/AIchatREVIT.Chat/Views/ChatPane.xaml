@@ -127,7 +127,7 @@
         -->
         <StackPanel Grid.Row="3">
             <!--
-              Đợt UX 2, đợt B (U9): thẻ "Bắt đầu" ba bước cho máy chưa cài / chưa đăng nhập Claude. Mỗi lúc một nút lớn; thay dòng nhắc đăng nhập cũ.
+              Đợt UX 2, đợt B (U9): thẻ "Bắt đầu" hai bước cho máy chưa cài / chưa đăng nhập Claude. Mỗi lúc một nút lớn; thay dòng nhắc đăng nhập cũ.
               Nằm ngoài danh sách tin nhắn nên không vào lời gửi Claude.
             -->
             <Border x:Name="StartArea"

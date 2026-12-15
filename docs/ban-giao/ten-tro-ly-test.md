@@ -99,3 +99,11 @@ Tái hiện: mở khung chat với Claude Code thật, đọc tin hệ thống �
 
 CI Windows (ISCC biên dịch `.iss` / `.isl`, `test-installer.ps1` bước 3 và 9, ảnh giao diện, net48 / net8 chạy thật), bộ cài chạy thật, Revit thật, Claude Code thật (trả lời "Bạn có phải Claude không?" theo lời dặn), Google Sheet thật (xoá dòng, dán lại mã Apps Script),
 chữ hiển thị đúng khung (cắt chữ, thanh cuộn) ở màn hình giới thiệu.
+
+## Sửa cuối, 15/12/2026
+
+- Gộp `origin/rvt/quy-tac-lam-viec` @ `d30ad3c`; trong `CLAUDE.md` chỉ sửa hai dòng còn nhắc `DeviceStatus.Contact` / `lienHe` / `DeviceContact.cs` (liên hệ chỉ ghi sẵn ở `AddinInfo`, máy chủ không còn gửi `lienHe`).
+- Sửa cảnh báo: `AddinInfoTests` (xUnit2000 x2), `CachXungTests` (xUnit2000), `FirstRunTests` (xUnit1031, nay `async` + `await`). Ý kiểm giữ nguyên.
+- Chú thích: `AttachIntro` (liên hệ ghi sẵn ở AddinInfo), `ChatPane.xaml` (thẻ "Bắt đầu" hai bước); `ten-tro-ly.md` dòng 405 ghi đúng năm test đã xoá và được chấp nhận.
+- Test mới `Chat/DeviceStepFingerprintTests.cs`: dấu vân tay lời bước dữ liệu thiết bị + `FirstRunStepVersion`. Cấy thử: đổi "thường" thành "hay" trong `DeviceTexts` mà không tăng số bản thì đỏ; hoàn nguyên thì xanh.
+- **L1 chưa làm**: bỏ câu thì `ModeDescription` rỗng (xem báo cáo, mục vấn đề cần quyết).

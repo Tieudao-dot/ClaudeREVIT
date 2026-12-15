@@ -33,8 +33,8 @@ namespace AIchatREVIT.Tests.Chat
         [Fact]
         public void EmptyFields_AreHidden_WebsiteAndEmailAreEmptyByDefault()
         {
-            Assert.Equal(string.Empty, AddinInfo.DefaultContactWebsite);
-            Assert.Equal(string.Empty, AddinInfo.DefaultContactEmail);
+            Assert.Equal(AddinInfo.DefaultContactWebsite, string.Empty);
+            Assert.Equal(AddinInfo.DefaultContactEmail, string.Empty);
             IReadOnlyList<string> lines = AddinInfo.IntroLines(null);
             Assert.DoesNotContain(lines, l => l.StartsWith("Trang web", StringComparison.Ordinal) || l.StartsWith("Email", StringComparison.Ordinal));
             Assert.DoesNotContain(lines, l => l.StartsWith("Phiên bản", StringComparison.Ordinal)); // chưa biết bản: bỏ dòng

@@ -402,7 +402,7 @@ Dòng 143, 145, 96, 109 là chữ có sẵn từ trước (không thuộc phần
 
 ### Bảng test đổi nội dung (đợt A–J)
 
-Không test nào bị xoá, tắt hay `Skip`. Test mới: `Chat/CachXungTests.cs` (5 test: nguyên văn các câu F, thẻ xác nhận, bước thiết bị, thẻ ảnh), `AccountAndInstallationTests.Rules_AskForMinhAndBan_…` (G), `AddinInfoTests.Addin_IntroAndGreeting_DoNotReadTheSheetContact_AnyMore` (E, tĩnh), `GreetingAndExpiryTests.NewVersionLine_UsesTheBuiltInContactOfAddinInfo_NotTheSheetOne` (E).
+Năm test bị xoá (lời văn màn hình đồng ý cũ), chủ dự án đã chấp nhận 15/12/2026; không test nào bị tắt hay `Skip`. Test mới: `Chat/CachXungTests.cs` (5 test: nguyên văn các câu F, thẻ xác nhận, bước thiết bị, thẻ ảnh), `AccountAndInstallationTests.Rules_AskForMinhAndBan_…` (G), `AddinInfoTests.Addin_IntroAndGreeting_DoNotReadTheSheetContact_AnyMore` (E, tĩnh), `GreetingAndExpiryTests.NewVersionLine_UsesTheBuiltInContactOfAddinInfo_NotTheSheetOne` (E).
 
 | Test | Trước | Nay |
 | --- | --- | --- |

@@ -1239,7 +1239,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `ClaudeCodeOptions.RunPreferences` ở `ChatPaneHost` cho lượt sau. Công tắc "Lưu lịch sử trò chuyện" là cùng công tắc với menu Lịch
   sử (menu giữ nguyên làm lối tắt). Chưa chặn Gửi theo gói đọc được (chỉ nhắc; Claude Code từ chối mới mở Cài đặt). Lời chào
   (`ViewModels/GreetingViewModel.cs`, chữ ở `ChatTexts.ChaoHoi.cs`) là thẻ ngoài danh sách tin, hiện ở file chưa có chat, nguồn là
-  `DeviceStatus.Contact` / `Version` đã làm sạch; chữ lời chào không có "Claude" hay "Revit" ngoài tên sản phẩm
+  liên hệ ghi sẵn ở `AddinInfo` (máy chủ không còn gửi liên hệ) và `Version` đã làm sạch; chữ lời chào không có "Claude" hay "Revit" ngoài tên sản phẩm
   (`GreetingAndExpiryTests`); chữ từ máy chủ chỉ để hiện, không vào `ChatTurnRequest`. Hết thời hạn dùng: thẻ khoá của
   `DeviceCardsViewModel` dùng `ChatTexts.ExpiredBlocked(contact)` (bỏ câu liên hệ khi chưa có liên hệ, không tự đặt số); hành vi
   chặn lượt (`DeviceGuardedChatBackend`, Đ10) và Đăng xuất (Đ16) không đổi. Test: `tests/AIchatREVIT.Tests/Chat/SettingsTests.cs`,
@@ -1365,7 +1365,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   (`UndoController.RestoreNoteForClaude`) khi lượt không gửi được. Test: `tests/AIchatREVIT.Tests/Tools/Lv1/LvGopTests.cs`, `Chat/LvGopChatTests.cs`. `tools/list` 59 lệnh: nạp hết 106 878 (trần 110 000), công tắc bật: tổng 98 976,
   nạp sẵn 18 622 (trần 24 000). Chưa chạy trên Revit thật.
 - Đợt cải thiện UX, bước 1a, 1b, test và khép (10/12/2026, chi tiết `docs/ban-giao/ux-may-chu.md`, `ux-agent.md`, `ux-test.md`,
-  `ux-bao-cao.md`): máy chủ thêm `lienHe` và `phienBanMoiNhat` vào `may` (`DeviceContact.cs`, mọi con số ở `DeviceLimits`); phần
+  `ux-bao-cao.md`): máy chủ thêm `phienBanMoiNhat` vào `may` (liên hệ ghi sẵn ở `AddinInfo`, máy chủ không còn gửi `lienHe`; mọi con số ở `DeviceLimits`); phần
   Agent: `ClaudeRunPreferences` (`--model`, `--effort`, tên model chỉ chữ cái ASCII, số, `-._[]`), `IAccountSetupService`
   (đăng nhập ẩn báo giai đoạn), `PowerShellClaudeInstaller` + `ClaudeSignaturePolicy` (cài ngầm, kiểm chữ ký "Anthropic, PBC" từng cặp
   `kiểu=giá trị`, không bằng biểu thức trên cả chuỗi), `IUsageWarningSink`. Gói báo lỗi chỉ giữ sáu cột đầu của nhật ký lệnh

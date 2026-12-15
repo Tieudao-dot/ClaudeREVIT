@@ -151,12 +151,12 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void IntroScreen_DoesNotBlockSending_EvenBeforeStartIsPressed()
+        public async Task IntroScreen_DoesNotBlockSending_EvenBeforeStartIsPressed()
         {
             // Bản thử (không nối máy chủ quản lý): chỉ có bước giới thiệu; bên trả lời luôn được gọi, màn hình giới thiệu không chặn gửi.
             var inner = new CountingBackend();
             var guarded = new GuardedChatBackend(inner, () => true);
-            guarded.RunTurnAsync(new ChatTurnRequest("vẽ tường"), new RecordingSink(), CancellationToken.None).GetAwaiter().GetResult();
+            await guarded.RunTurnAsync(new ChatTurnRequest("vẽ tường"), new RecordingSink(), CancellationToken.None);
             Assert.Equal(1, inner.Turns);
         }
 

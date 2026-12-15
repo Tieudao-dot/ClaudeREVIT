@@ -21,7 +21,7 @@ namespace AIchatREVIT.Tests.Chat
             Assert.Equal("AIchatREVIT chưa nối được với Revit (trạng thái: failed). Mình vẫn trả lời được nhưng chưa thao tác được mô hình.", AgentTexts.NoticeMcpNotConnected("failed"));
             Assert.StartsWith("AIchatREVIT chưa mở được kết nối với Revit (x). Mình vẫn trả lời được nhưng chưa thao tác được mô hình. ", AgentTexts.NoticeMcpStartFailed("x"));
             Assert.Equal("AIchatREVIT không nạp kết nối với Revit. Mình vẫn trả lời được nhưng chưa thao tác được mô hình.", AgentTexts.NoticeMcpMissing);
-            Assert.Equal(" Không mở lại được cuộc trò chuyện trước nên AIchatREVIT đã bắt đầu cuộc trò chuyện mới: gửi lại câu hỏi (mình không nhớ các tin trước).".Replace("nhnhớ", "nhớ"), AgentTexts.ResumeFailed);
+            Assert.Equal(AgentTexts.ResumeFailed, " Không mở lại được cuộc trò chuyện trước nên AIchatREVIT đã bắt đầu cuộc trò chuyện mới: gửi lại câu hỏi (mình không nhớ các tin trước).".Replace("nhnhớ", "nhớ"));
         }
 
         [Fact]
