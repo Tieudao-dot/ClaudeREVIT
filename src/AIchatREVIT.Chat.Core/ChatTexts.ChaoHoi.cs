@@ -43,7 +43,7 @@ namespace AIchatREVIT.Chat
                 : "Phiên bản đang cài: " + installed + " · Phiên bản mới nhất: " + latest;
         }
 
-        /// <summary>"Đã có bản mới a.b.c. Liên hệ … để nhận bản cài." (bỏ câu liên hệ khi chưa có liên hệ).</summary>
+        /// <summary>"Đã có bản mới a.b.c. Liên hệ … để được hỗ trợ." (bỏ câu liên hệ khi chưa có liên hệ).</summary>
         public static string GreetingNewerLine(string latest, DeviceContactInfo? contact)
         {
             string phrase = ContactPhrase(contact);
@@ -53,7 +53,7 @@ namespace AIchatREVIT.Chat
                 return head;
             }
 
-            return contact!.Name.Length == 0 ? head + " Liên hệ qua " + phrase + " để nhận bản cài." : head + " Liên hệ " + phrase + " để nhận bản cài.";
+            return contact!.Name.Length == 0 ? head + " Liên hệ qua " + phrase + " để được hỗ trợ." : head + " Liên hệ " + phrase + " để được hỗ trợ.";
         }
 
         /// <summary>Thẻ chặn khi máy hết thời hạn dùng; bỏ câu cuối khi chưa có liên hệ.</summary>

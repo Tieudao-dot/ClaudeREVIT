@@ -46,7 +46,7 @@ namespace AIchatREVIT.Tests.Chat
                 {
                     "Xin chào! Cảm ơn bạn đã dùng AIchatREVIT.",
                     "Phiên bản đang cài: 0.1.0 · Phiên bản mới nhất: 0.2.0",
-                    "Đã có bản mới 0.2.0. Liên hệ Tên Giả qua Zalo / số điện thoại: 0900000000 để nhận bản cài.",
+                    "Đã có bản mới 0.2.0. Liên hệ Tên Giả qua Zalo / số điện thoại: 0900000000 để được hỗ trợ.",
                 },
                 Compose(Source()));
         }
@@ -87,8 +87,8 @@ namespace AIchatREVIT.Tests.Chat
         public void HalfAContact_ShowsOnlyWhatTheOwnerTyped_InTheNewVersionLine()
         {
             // 15/12/2026: lời chào bỏ dòng liên hệ riêng (liên hệ nằm ở màn hình giới thiệu); còn câu "Đã có bản mới" có liên hệ.
-            Assert.Equal("Đã có bản mới 0.2.0. Liên hệ Tên Giả để nhận bản cài.", Compose(Source(contact: DeviceContactInfo.Create("Tên Giả", null)))[2]);
-            Assert.Equal("Đã có bản mới 0.2.0. Liên hệ qua Zalo / số điện thoại: 0900000000 để nhận bản cài.", Compose(Source(contact: DeviceContactInfo.Create(null, "0900000000")))[2]);
+            Assert.Equal("Đã có bản mới 0.2.0. Liên hệ Tên Giả để được hỗ trợ.", Compose(Source(contact: DeviceContactInfo.Create("Tên Giả", null)))[2]);
+            Assert.Equal("Đã có bản mới 0.2.0. Liên hệ qua Zalo / số điện thoại: 0900000000 để được hỗ trợ.", Compose(Source(contact: DeviceContactInfo.Create(null, "0900000000")))[2]);
             Assert.DoesNotContain(Compose(Source()), l => l.StartsWith("Cần hỗ trợ", StringComparison.Ordinal));
         }
 
@@ -134,7 +134,7 @@ namespace AIchatREVIT.Tests.Chat
                 Assert.DoesNotContain("Tên Giả", all);
                 Assert.DoesNotContain("tải", all);
                 Assert.DoesNotContain("09 0000", all);
-                Assert.Contains("Liên hệ " + AddinInfo.DefaultContactName + " qua Zalo / số điện thoại: " + AddinInfo.DefaultContactPhone + " để nhận bản cài.", all);
+                Assert.Contains("Liên hệ " + AddinInfo.DefaultContactName + " qua Zalo / số điện thoại: " + AddinInfo.DefaultContactPhone + " để được hỗ trợ.", all);
                 Assert.DoesNotMatch(new Regex(@"[\u0000-\u0008\u000B-\u001F\u202A-\u202E\u2066-\u2069]"), all);
                 Assert.Equal(greeting.Lines.Count, all.Split('\n').Length); // không có dòng nào do chữ máy chủ tự xuống dòng
                 greeting.Dispose();
@@ -151,7 +151,7 @@ namespace AIchatREVIT.Tests.Chat
                     + ",\"lienHe\":{\"ten\":\"Tên Giả\",\"so\":\"0900000000\"},\"phienBanMoiNhat\":\"0.2.0\"}";
                 await rig.CheckAsync();
                 var greeting = new GreetingViewModel(rig.Service, new InlineUiDispatcher());
-                Assert.Equal("Đã có bản mới 0.2.0. Liên hệ " + AddinInfo.DefaultContactName + " qua Zalo / số điện thoại: " + AddinInfo.DefaultContactPhone + " để nhận bản cài.", greeting.Lines[2]);
+                Assert.Equal("Đã có bản mới 0.2.0. Liên hệ " + AddinInfo.DefaultContactName + " qua Zalo / số điện thoại: " + AddinInfo.DefaultContactPhone + " để được hỗ trợ.", greeting.Lines[2]);
                 Assert.DoesNotContain("Tên Giả", string.Join("\n", greeting.Lines));
                 greeting.Dispose();
                 Assert.Equal(AddinInfo.DefaultContactName, AddinInfo.DefaultContactInfo()!.Name);

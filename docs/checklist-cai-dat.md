@@ -64,7 +64,7 @@ Từ 15/12/2026 liên hệ trong lời chào là liên hệ ghi sẵn của add-
 2. **Phải thấy:** một thẻ ở đầu khung chat, có nút **Đóng**:
    - "Xin chào! Cảm ơn bạn đã dùng AIchatREVIT."
    - "Phiên bản đang cài: x.y.z · Phiên bản mới nhất: a.b.c"
-   - bản cũ hơn: "Đã có bản mới a.b.c. Liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để nhận bản cài." (liên hệ ghi sẵn, giống màn hình giới thiệu); bản mới nhất: "Bạn đang dùng bản mới nhất."
+   - bản cũ hơn: "Đã có bản mới a.b.c. Liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để được hỗ trợ." (liên hệ ghi sẵn, giống màn hình giới thiệu); bản mới nhất: "Bạn đang dùng bản mới nhất."
    Thẻ **không** chứa chữ "Claude" hay "Revit" (ngoài tên AIchatREVIT) và không phải một tin trong danh sách trò chuyện.
 3. Sửa ô **Bản mới nhất** trên Sheet, bấm **Kiểm tra lại** ở thẻ (hoặc chờ lần hỏi kế tiếp). **Phải thấy:** thẻ đổi theo. Sheet không còn hai ô
    **Tên liên hệ** / **Zalo / số điện thoại** (mã đã xoá khi chạy **Kiểm tra máy chủ**): lời chào không phụ thuộc Sheet về liên hệ.
