@@ -364,6 +364,23 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   hưởng vẫn làm tiếp. Lời dặn này thay cho cách "chọn cách rẻ, an toàn, đổi lại được rồi ghi vào Quyết định tự chọn" ở
   các điểm trước (phần "với mọi thread", danh sách ví dụ vấn đề và "phần không bị ảnh hưởng vẫn làm tiếp" là cách hiểu
   của luồng chính).
+- **15/12/2026, trợ lý tên AIchatREVIT, bỏ màn hình đồng ý dữ liệu:** chủ dự án dặn "đổi các phần nhắc đến Claude sang tên
+  của add-in là AIchatREVIT cho tớ. xác định tên của cậu là vậy. Không nhắc gì đến Claude. Ví dụ: Claude đang thực hiện...
+  -> AIchatREVIT". Luồng chính xác nhận lại bằng nút bấm, chủ dự án chốt:
+  - đổi trên toàn bộ add-in: mọi chữ khách thấy đang ghi "Claude" với nghĩa trợ lý đang làm việc thành "AIchatREVIT" (cả
+    câu cũ lẫn câu mới của UX 2, nhãn người nói trong file xuất);
+  - giữ chữ "Claude" ở các chỗ về tài khoản: cài Claude Code, đăng nhập, đăng xuất, gói cước, hạn mức;
+  - trợ lý tự xưng là AIchatREVIT khi trả lời; bị hỏi thẳng có phải Claude không thì không chối, không nói điều sai;
+  - màn hình lần chạy đầu (chủ dự án tự gõ): "Bỏ lời giới thiệu đó kèm nút đồng ý đi. Thay vào đó là giới thiệu về add-in
+    kèm thông tin của tớ, version hiện tại của add-in"; mục "Dữ liệu và quyền riêng tư" để khách tự xem: "Bỏ hẳn, không nói
+    ở đâu" (luồng chính đã nêu rủi ro về dữ liệu cá nhân và điều khoản của Anthropic; việc hỏi người hiểu luật và hỏi
+    Anthropic trước khi phát hành vẫn là việc của chủ dự án);
+  - màn hình giới thiệu hiện lần đầu mở khung chat, xem lại được trong Cài đặt; trường nào trống thì không hiện. Thông
+    tin chủ dự án đưa: tên "Mr. Truong", số "0344644415"; câu giới thiệu công dụng do luồng chính soạn, chờ duyệt cùng lời
+    văn.
+  Điểm này thay cho phần "giữ nguyên chữ Claude, Claude Code" của điểm đổi tên 09/12/2026 ở chỗ khách thấy (tên trong mã,
+  tên lệnh, mô tả lệnh tiếng Anh cho Claude đọc giữ nguyên) và thay cho màn hình lần chạy đầu của giai đoạn 4. Trang báo
+  dữ liệu trong bộ cài bản có quản lý thiết bị (Đ7, Đ17) chưa được hỏi: giữ nguyên tới khi chủ dự án quyết.
 - **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
   án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
   và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,
