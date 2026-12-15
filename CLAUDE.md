@@ -406,7 +406,8 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   - trợ lý bị hỏi thẳng có phải Claude không thì chỉ nói tên AIchatREVIT, không xác nhận, không chối;
   - đồng ý hệ quả của việc bỏ màn hình đồng ý: bỏ chặn gửi khi chưa đồng ý, thẻ "Bắt đầu" còn 2 bước, đổi nội dung các
     test lần chạy đầu;
-  - màn hình giới thiệu gộp với lời chào: liên hệ mặc định ghi sẵn, Sheet có điền thì dùng của Sheet;
+  - màn hình giới thiệu gộp với lời chào: liên hệ mặc định ghi sẵn, Sheet có điền thì dùng của Sheet (đã thay cùng ngày:
+    liên hệ chỉ ghi sẵn, gỡ hẳn khỏi Sheet, xem các chốt lượt ba đến lượt bảy bên dưới);
   - bộ cài: câu "AIchatREVIT chạy Claude Code…" đổi thành "Để dùng AIchatREVIT, máy cần cài Claude Code và đăng nhập tài
     khoản Claude trả phí."; checklist cũ để vậy;
   - **hướng mới cho bản chính thức có quản lý thiết bị** (chủ dự án tự gõ, CHƯA làm, việc riêng, phải khảo sát và hỏi lại
@@ -449,6 +450,9 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   test sửa thực tế (xoá vẫn đúng 3); hướng dẫn dựng Sheet đổi "cửa sổ Giới thiệu" thành "mục Giới thiệu trong Cài đặt".
 - **15/12/2026, chốt lượt bảy về gỡ liên hệ khỏi Sheet** (chủ dự án, nút bấm), sau `rvt/ten-tro-ly` @ `d8a8a5b`: dòng ô liên
   hệ cũ có công thức thì vẫn xoá (khác đề xuất của thread); lời dòng báo ở "Kiểm tra máy chủ" dùng như đề xuất.
+- **15/12/2026, chốt sau lượt test độc lập "Tên trợ lý"** (chủ dự án, nút bấm), `rvt/ten-tro-ly-test` @ `a9fe645`: bỏ hẳn câu
+  "AIchatREVIT chạy Claude Code đã cài trên máy này; …" ở tin đầu cuộc trò chuyện; sửa ba test sinh cảnh báo biên dịch;
+  sửa chú thích và tài liệu cũ cho khớp; thêm test canh lời bước dữ liệu thiết bị (đổi lời mà quên tăng số bản thì đỏ).
 - **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
   án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
   và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,
