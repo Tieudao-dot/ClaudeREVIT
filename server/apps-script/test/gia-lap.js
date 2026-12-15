@@ -234,6 +234,7 @@ class VungGia {
     return this.moiO((o, d, c) => ghiMotO(o, mang[d][c]));
   }
   setValue(giaTri) { return this.moiO((o) => ghiMotO(o, giaTri)); }
+  clearContent() { return this.moiO((o) => { o.v = ''; o.f = ''; }); }
   getFormula() { const h = this.trang.o[this.dong - 1]; const o = h && h[this.cot - 1]; return o ? o.f : ''; }
   setFormula(congThuc) { return this.moiO((o) => { o.f = congThuc; o.v = '#CÔNG THỨC'; }); }
   getNumberFormat() { const h = this.trang.o[this.dong - 1]; const o = h && h[this.cot - 1]; return o ? o.dd : ''; }

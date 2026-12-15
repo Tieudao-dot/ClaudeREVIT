@@ -557,16 +557,6 @@ function phienBanMoiNhatChoMay(giaTri) {
 }
 
 /**
- * Khối liên hệ của chủ dự án gửi máy: { ten, so } từ hai ô trang Tổng quan; một ô trống thì ô đó là chuỗi rỗng, cả hai
- * trống thì null. Chữ một dòng, bỏ ký tự điều khiển và ký tự đảo chiều, cắt theo CAU_HINH.lienHe. Chỉ để hiện.
- */
-function khoiLienHe(tongQuan) {
-  const ten = lamSachChuoi(tongQuan.tenLienHe, CAU_HINH.lienHe.doDaiTen, false);
-  const so = lamSachChuoi(tongQuan.soLienHe, CAU_HINH.lienHe.doDaiSo, false);
-  return ten === '' && so === '' ? null : { ten: ten, so: so };
-}
-
-/**
  * Phần "may" của nội dung phong bì, tính từ dòng (đã gộp việc ghi) và ô Tổng quan. dong = null: máy chưa có dòng.
  * tongQuan = { banMoiNhat, banToiThieu }. sha256Hex: hàm băm cho mã tin nhắn. dsSkill: danh sách skill Admin của máy
  * (dungDanhSachSkill(...).ds), chỉ gửi khi máy Active; không truyền thì skill là null như bản 1.
@@ -576,7 +566,7 @@ function dungPhanMay(dong, tongQuan, bayGio, sha256Hex, dsSkill) {
     return {
       trangThai: 'choDuyet', daXinLuc: null, kichHoatLuc: null, hetHan: null, thoiHanNgay: null, baoTruocNgay: [],
       daHetHan: false, duocDung: false, capNhat: null, tinNhan: null, skill: null,
-      lienHe: khoiLienHe(tongQuan), phienBanMoiNhat: phienBanMoiNhatChoMay(tongQuan.banMoiNhat),
+      phienBanMoiNhat: phienBanMoiNhatChoMay(tongQuan.banMoiNhat),
     };
   }
   const trangThai = docTrangThaiO(dong.trangThai);
@@ -615,8 +605,7 @@ function dungPhanMay(dong, tongQuan, bayGio, sha256Hex, dsSkill) {
     tinNhan: tinNhan,
     // Phần D: danh sách skill Admin (không có nội dung; nội dung lấy bằng việc goiSkill). Chỉ máy Active.
     skill: trangThai === 'active' && Array.isArray(dsSkill) ? dsSkill : null,
-    // Giao diện: liên hệ và phiên bản mới nhất cho mọi trạng thái (máy chờ duyệt, bị khóa, hết hạn cũng cần biết liên hệ).
-    lienHe: khoiLienHe(tongQuan),
+    // Giao diện: phiên bản mới nhất cho mọi trạng thái.
     phienBanMoiNhat: phienBanMoiNhatChoMay(tongQuan.banMoiNhat),
   };
 }

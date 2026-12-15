@@ -78,8 +78,8 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public bool HasAboutFeedback => !string.IsNullOrEmpty(_aboutFeedback);
 
-        private Func<IReadOnlyList<string>> _introSource = () => AddinInfo.IntroLines(null, null);
-        private IReadOnlyList<string> _introLines = AddinInfo.IntroLines(null, null);
+        private Func<IReadOnlyList<string>> _introSource = () => AddinInfo.IntroLines(null);
+        private IReadOnlyList<string> _introLines = AddinInfo.IntroLines(null);
 
         /// <summary>Các dòng mục "Giới thiệu" (câu giới thiệu, liên hệ, phiên bản đang cài); chỉ để hiện, không vào lời gửi Claude.</summary>
         public IReadOnlyList<string> IntroLines
@@ -106,7 +106,7 @@ namespace AIchatREVIT.Chat.ViewModels
             }
             catch (Exception)
             {
-                IntroLines = AddinInfo.IntroLines(null, null);
+                IntroLines = AddinInfo.IntroLines(null);
             }
 
             ISupportBundleHost? host = _supportHost;

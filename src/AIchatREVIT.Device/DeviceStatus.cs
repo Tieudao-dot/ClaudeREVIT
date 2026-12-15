@@ -77,12 +77,6 @@ namespace AIchatREVIT.Device
         /// <summary>Thẻ phiên bản (chỉ khi máy được dùng).</summary>
         public UpdateNotice? Update { get; internal set; }
 
-        /// <summary>
-        /// Liên hệ của chủ plugin cho lời chào và thẻ hết thời hạn (máy chủ báo lần gần nhất, dùng lại khi mất mạng); null khi chưa
-        /// biết. Có ở mọi tình trạng có dữ liệu (kể cả Chờ duyệt, Bị khóa, Hết hạn). Chỉ để hiện, không vào lời gửi Claude.
-        /// </summary>
-        public DeviceContactInfo? Contact { get; internal set; }
-
         /// <summary>Bản đang cài so với bản mới nhất máy chủ báo (lời chào). Luôn có (trạng thái <see cref="VersionState.Unknown"/> khi chưa biết).</summary>
         public VersionComparison Version { get; internal set; } = VersionComparison.Compare(null, null);
 
@@ -103,21 +97,11 @@ namespace AIchatREVIT.Device
             return status;
         }
 
-        /// <summary>Gắn liên hệ và so phiên bản: lấy từ trạng thái đã kiểm chữ ký, thiếu thì từ bản nhớ lần trước (máy chủ cũ, mã ngoại tuyến cũ).</summary>
+        /// <summary>So phiên bản: lấy từ trạng thái đã kiểm chữ ký, thiếu thì từ bản nhớ lần trước (máy chủ cũ, mã ngoại tuyến cũ).</summary>
         private static void AttachServerInfo(DeviceStatus status, DeviceReply? saved, bool savedInvalid, DeviceState state, string? installedVersion)
         {
             MachineRecord? machine = saved != null && !savedInvalid ? saved.Machine : null;
-            DeviceContactInfo? contact;
             string? latest;
-            if (machine != null && machine.ContactReported)
-            {
-                contact = machine.Contact;
-            }
-            else
-            {
-                contact = DeviceContactInfo.Create(state.LastContactName, state.LastContactPhone);
-            }
-
             if (machine != null && machine.LatestVersionReported)
             {
                 latest = machine.LatestVersion;
@@ -127,7 +111,6 @@ namespace AIchatREVIT.Device
                 latest = state.LastLatestVersion;
             }
 
-            status.Contact = contact;
             status.Version = VersionComparison.Compare(installedVersion, latest);
             if (status.Kind == DeviceStatusKind.Expired && machine != null)
             {

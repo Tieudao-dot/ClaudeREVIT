@@ -119,7 +119,7 @@ namespace AIchatREVIT.Tests.Chat
             IReadOnlyDictionary<string, int> loaded = store.Load();
             Assert.Equal(3, loaded["du-lieu-va-an-toan"]);
 
-            var intro = new FirstRunStep(FirstRunTexts.IntroStepId, FirstRunTexts.IntroVersion, AddinInfo.ProductName, AddinInfo.IntroLines(null, "26.12.3"), FirstRunTexts.IntroAccept);
+            var intro = new FirstRunStep(FirstRunTexts.IntroStepId, FirstRunTexts.IntroVersion, AddinInfo.ProductName, AddinInfo.IntroLines("26.12.3"), FirstRunTexts.IntroAccept);
             var state = new FirstRunState(new[] { intro }, store);
             Assert.False(state.IsComplete); // máy cũ cũng thấy màn hình giới thiệu một lần
             state.Accept(intro);
@@ -130,7 +130,7 @@ namespace AIchatREVIT.Tests.Chat
         [Fact]
         public void IntroScreen_ShowsTheProductInfo_AndSaysNothingAboutData()
         {
-            var intro = new FirstRunStep(FirstRunTexts.IntroStepId, FirstRunTexts.IntroVersion, AddinInfo.ProductName, AddinInfo.IntroLines(null, "26.12.3"), FirstRunTexts.IntroAccept);
+            var intro = new FirstRunStep(FirstRunTexts.IntroStepId, FirstRunTexts.IntroVersion, AddinInfo.ProductName, AddinInfo.IntroLines("26.12.3"), FirstRunTexts.IntroAccept);
             var vm = new FirstRunViewModel(new FirstRunState(new[] { intro }, new MemoryFirstRunStore()));
             Assert.True(vm.IsVisible);
             Assert.Equal("AIchatREVIT", vm.Title);

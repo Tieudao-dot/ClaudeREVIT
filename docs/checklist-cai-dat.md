@@ -58,7 +58,7 @@ Thời gian: khoảng 40 phút cho sáu phần A–F, thêm khoảng 25 phút ch
 ## Phần D. Lời chào ở file mới
 
 (Cần máy chủ quản lý thiết bị đã nối và Sheet có điền **Bản mới nhất**. Chưa nối thì chỉ thấy dòng 1 và dòng "Phiên bản đang cài".
-Từ 15/12/2026 liên hệ trong lời chào là liên hệ ghi sẵn của add-in, không lấy từ Sheet nữa.)
+Từ 15/12/2026 liên hệ trong lời chào là liên hệ ghi sẵn của add-in; máy chủ và Sheet không còn khoá / ô liên hệ.)
 
 1. Mở một file Revit **chưa từng chat** (file mới tạo rồi lưu, hoặc xoá lịch sử của file qua **Lịch sử ▸ Xoá lịch sử của file này**).
 2. **Phải thấy:** một thẻ ở đầu khung chat, có nút **Đóng**:
@@ -66,8 +66,8 @@ Từ 15/12/2026 liên hệ trong lời chào là liên hệ ghi sẵn của add-
    - "Phiên bản đang cài: x.y.z · Phiên bản mới nhất: a.b.c"
    - bản cũ hơn: "Đã có bản mới a.b.c. Liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để nhận bản cài." (liên hệ ghi sẵn, giống màn hình giới thiệu); bản mới nhất: "Bạn đang dùng bản mới nhất."
    Thẻ **không** chứa chữ "Claude" hay "Revit" (ngoài tên AIchatREVIT) và không phải một tin trong danh sách trò chuyện.
-3. Sửa ô **Bản mới nhất** trên Sheet, bấm **Kiểm tra lại** ở thẻ (hoặc chờ lần hỏi kế tiếp). **Phải thấy:** thẻ đổi theo. Đổi hay xoá hai ô
-   **Tên liên hệ** / **Zalo / số điện thoại** trên Sheet (nếu Sheet còn hai ô đó): **không** có gì đổi ở lời chào.
+3. Sửa ô **Bản mới nhất** trên Sheet, bấm **Kiểm tra lại** ở thẻ (hoặc chờ lần hỏi kế tiếp). **Phải thấy:** thẻ đổi theo. Sheet không còn hai ô
+   **Tên liên hệ** / **Zalo / số điện thoại** (mã đã xoá khi chạy **Kiểm tra máy chủ**): lời chào không phụ thuộc Sheet về liên hệ.
 4. Gửi một câu hỏi. **Phải thấy:** thẻ ẩn; bấm **Cuộc trò chuyện mới**: thẻ **không** hiện lại. Chuyển sang một file khác chưa chat: thẻ hiện;
    bấm **Đóng**, chuyển qua lại hai file: thẻ **không** hiện lại ở file đã đóng. Mở lại file đã chat: **không** có thẻ, tin cũ hiện lại.
 
@@ -76,8 +76,8 @@ Từ 15/12/2026 liên hệ trong lời chào là liên hệ ghi sẵn của add-
 (Cần máy chủ quản lý thiết bị. Trên Sheet đặt hạn dùng của máy này là một ngày đã qua, hoặc đợi hết hạn thật.)
 
 1. Bấm **Kiểm tra lại** trên thẻ (hoặc mở lại Revit). **Phải thấy:** thẻ viền đỏ ở đầu khung chat, tiêu đề "Hết thời hạn sử dụng", chữ đúng
-   như sau (từ 15/12/2026 tên và số là liên hệ ghi sẵn của add-in, không đọc Sheet): "Bản cài AIchatREVIT trên máy này đã hết thời hạn sử dụng, bạn không thể dùng tiếp. Vui lòng liên hệ
-   Mr. Truong qua Zalo / số điện thoại: 0344644415 để gia hạn." và dòng "Hết hạn từ …". Ô liên hệ trên Sheet (nếu còn) không ảnh hưởng chữ này.
+   như sau (từ 15/12/2026 tên và số là liên hệ ghi sẵn của add-in, không có trên Sheet): "Bản cài AIchatREVIT trên máy này đã hết thời hạn sử dụng, bạn không thể dùng tiếp. Vui lòng liên hệ
+   Mr. Truong qua Zalo / số điện thoại: 0344644415 để gia hạn." và dòng "Hết hạn từ …".
 2. **Phải thấy:** ô nhập ghi lý do khóa, nút **Gửi** không bấm được. Nút **Cài đặt** vẫn mở được; trong đó **Đăng xuất** vẫn bấm được.
 3. Gửi một câu dài, trong lúc Claude đang trả lời đặt hạn dùng về quá khứ rồi **Kiểm tra lại**: **Phải thấy:** lượt đang chạy vẫn xong, chỉ lượt sau bị chặn.
 4. Gia hạn trên Sheet (đặt hạn mới), bấm **Kiểm tra lại**. **Phải thấy:** thẻ biến mất, Gửi dùng lại được.

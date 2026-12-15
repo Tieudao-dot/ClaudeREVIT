@@ -227,7 +227,7 @@ namespace AIchatREVIT.Tests.NghiemThu
             FirstRunTexts.IntroStepId,
             FirstRunTexts.IntroVersion,
             AIchatREVIT.Chat.AddinInfo.ProductName,
-            AIchatREVIT.Chat.AddinInfo.IntroLines(null, "26.12.3"),
+            AIchatREVIT.Chat.AddinInfo.IntroLines("26.12.3"),
             FirstRunTexts.IntroAccept,
             FirstRunTexts.IntroAcceptToolTip);
 

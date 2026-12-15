@@ -155,14 +155,6 @@ const CAU_HINH = Object.freeze({
     { khoa: 'ghiChu', tieuDe: 'Ghi chú', ai: 'mayChu' },
   ]),
 
-  // Khối liên hệ và phiên bản mới nhất gửi máy để hiện trên giao diện (thẻ chào, thẻ hết hạn). Đọc từ trang Tổng quan,
-  // chủ dự án sửa trên Sheet không cần phát hành lại. Chữ chỉ để hiện, không bao giờ vào lời gửi Claude.
-  // Khớp DeviceLimits.ContactNameMaxCodePoints / ContactPhoneMaxCodePoints của add-in. Chờ duyệt.
-  lienHe: Object.freeze({
-    doDaiTen: 60,
-    doDaiSo: 60,
-  }),
-
   // Kỹ thuật.
   nhoTongQuanGiay: 300, // nhớ ô Tổng quan 5 phút
   choKhoaMs: 8000, // chờ khóa LockService tối đa, quá thì trả lỗi BAN

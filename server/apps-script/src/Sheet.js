@@ -141,9 +141,13 @@ const NHAN_TONG_QUAN = Object.freeze({
   banMoiNhat: 'Bản mới nhất',
   nguonLatest: 'Link latest.json',
   maMayNgoaiTuyen: 'Mã máy cần mã ngoại tuyến',
-  tenLienHe: 'Tên liên hệ',
-  soLienHe: 'Zalo / số điện thoại',
 });
+
+/**
+ * Hai nhãn ô cũ của trang Tổng quan (liên hệ nay ghi sẵn trong add-in, không đi qua Sheet). Mã không đọc, không thêm lại;
+ * dungSheet chỉ xóa nội dung đúng hai ô cũ này (xem xoaOTongQuanDaGo_). Nhãn khớp nguyên văn, không cắt khoảng trắng.
+ */
+const NHAN_TONG_QUAN_DA_GO = Object.freeze(['Tên liên hệ', 'Zalo / số điện thoại']);
 
 /** Ghi chú cột C của trang Tổng quan, cùng thứ tự với NHAN_TONG_QUAN. */
 const GHI_CHU_TONG_QUAN = Object.freeze({
@@ -151,8 +155,6 @@ const GHI_CHU_TONG_QUAN = Object.freeze({
   banMoiNhat: 'Máy chủ tự điền từ latest.json; chưa có link latest.json thì cậu tự gõ khi phát hành bản mới (dạng x.y.z, vd 0.2.0). Máy hiện số này ở lời chào.',
   nguonLatest: 'Để trống tới khi có repo phát hành công khai (link https tới file latest.json).',
   maMayNgoaiTuyen: 'Gõ mã máy RVT-… rồi chạy menu AIchatREVIT ▸ Tạo mã ngoại tuyến.',
-  tenLienHe: 'Cậu gõ. Tên hiện cho khách ở lời chào và thông báo hết thời hạn (tối đa 60 ký tự). Để trống = không hiện tên.',
-  soLienHe: 'Cậu gõ. Zalo hoặc số điện thoại hiện cho khách (tối đa 60 ký tự). Đổi ở đây là máy thấy ngay lần hỏi sau, không phải phát hành lại.',
 });
 
 /** Đọc các ô Tổng quan (nhớ tạm 5 phút; sửa trang Tổng quan thì khiSuaO xóa bộ nhớ tạm). */
@@ -162,7 +164,7 @@ function docTongQuan_() {
   if (daNho) {
     return JSON.parse(daNho);
   }
-  const ketQua = { banToiThieu: '', banMoiNhat: '', nguonLatest: '', maMayNgoaiTuyen: '', tenLienHe: '', soLienHe: '' };
+  const ketQua = { banToiThieu: '', banMoiNhat: '', nguonLatest: '', maMayNgoaiTuyen: '' };
   const trang = layBangTinh_().getSheetByName(CAU_HINH.trang.tongQuan);
   if (trang && trang.getLastRow() > 0) {
     const giaTri = trang.getRange(1, 1, trang.getLastRow(), 2).getValues();
@@ -193,6 +195,31 @@ function ghiOTongQuan_(khoa, giaTri) {
       return;
     }
   }
+}
+
+/**
+ * Xóa NỘI DUNG (cột A, B, C của đúng dòng đó, không xóa dòng, không đẩy dòng nào) của hai ô cũ "Tên liên hệ" và
+ * "Zalo / số điện thoại" ở trang Tổng quan. Chỉ động tới dòng có cột A KHỚP NGUYÊN VĂN nhãn cũ (không cắt khoảng trắng,
+ * phân biệt hoa thường: phải đúng từng ký tự); mỗi nhãn chỉ dòng đầu tiên khớp. Không thấy thì không làm
+ * gì; chạy lại không hại. Không đụng ô, dòng, cột hay trang nào khác. Trả danh sách dòng báo cho kiemTraMayChu.
+ */
+function xoaOTongQuanDaGo_(trang) {
+  const viec = [];
+  const soDong = trang.getLastRow();
+  if (soDong < 1) {
+    return viec;
+  }
+  const cotA = trang.getRange(1, 1, soDong, 1).getValues();
+  NHAN_TONG_QUAN_DA_GO.forEach(function (nhan) {
+    for (let i = 0; i < cotA.length; i++) {
+      if (typeof cotA[i][0] === 'string' && cotA[i][0] === nhan) {
+        trang.getRange(i + 1, 1, 1, 3).clearContent();
+        viec.push('Trang Tổng quan: đã xóa nội dung ô cũ "' + nhan + '" (dòng ' + (i + 1) + ', liên hệ không còn đi qua Sheet)');
+        return;
+      }
+    }
+  });
+  return viec;
 }
 
 // ---------- Dựng Sheet ----------
@@ -322,6 +349,7 @@ function dungSheet() {
     viec.push('Trang Tổng quan: thêm ô ' + NHAN_TONG_QUAN[khoa]);
     dongKe++;
   });
+  xoaOTongQuanDaGo_(tongQuan).forEach(function (v) { viec.push(v); });
 
   // Phần D: trang Skill và Gán skill (file Skill).
   dungTrangSkill_(bangTinh).forEach(function (v) { viec.push(v); });

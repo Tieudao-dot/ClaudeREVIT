@@ -59,7 +59,7 @@ phần A khoảng 15 phút, phần B khoảng 30 phút.
    - **Mã ngoại tuyến:** làm mục 11.6 của hướng dẫn cho máy này; trên thẻ khóa bấm **Dán mã ngoại tuyến**, dán, bấm
      **Dùng mã**. Phải thấy: thẻ ẩn, chat được. Dán mã của máy khác: thẻ báo mã không dành cho máy này.
    - **Bản mới:** ô **Bản mới nhất** (trang Tổng quan) gõ số lớn hơn bản đang cài (vd `0.9.0`), đóng mở lại Revit.
-     Phải thấy: thẻ "Phiên bản mới" ghi số đó, dòng "Liên hệ chủ plugin để nhận file cài.", **không** có nút Tải về
+     Phải thấy: thẻ "Phiên bản mới" ghi số đó, dòng "Liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để được hỗ trợ." (liên hệ ghi sẵn trong add-in), **không** có nút Tải về
      (chưa có repo phát hành), nút **Để sau** ẩn thẻ. Xóa ô đó sau khi thử.
    - **Đồng hồ:** đổi giờ Windows lùi 1 ngày (tắt "Set time automatically"), gửi một câu. Phải thấy: thẻ "Đồng hồ máy
      đang chậm hơn lần dùng trước", ô nhập khóa. Bật lại giờ tự động, bấm **Kiểm tra lại**: chat lại được.

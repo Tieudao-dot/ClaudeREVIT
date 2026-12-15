@@ -55,10 +55,20 @@ namespace AIchatREVIT.Chat.Device
         public const string MessageTitle = "Tin nhắn từ chủ plugin";
         public const string UpdateTitle = "Phiên bản mới";
         public const string UpdateRequiredTitle = "Cần cập nhật";
-        public const string UpdateNoDownload = "Liên hệ chủ plugin để nhận file cài.";
+        /// <summary>Dòng ở thẻ "Phiên bản mới" khi không có nút Tải về: "Liên hệ {tên} qua Zalo / số điện thoại: {số} để được hỗ trợ." (liên hệ lấy từ <see cref="AddinInfo"/>; không có liên hệ thì rỗng, không tự đặt tên hay số).</summary>
+        public static string UpdateNoDownload(DeviceContactInfo? contact)
+        {
+            string phrase = ChatTexts.ContactPhrase(contact);
+            if (phrase.Length == 0)
+            {
+                return string.Empty;
+            }
+
+            return contact!.Name.Length == 0 ? "Liên hệ qua " + phrase + " để được hỗ trợ." : "Liên hệ " + phrase + " để được hỗ trợ.";
+        }
 
         public const string RequestActivation = "Gửi yêu cầu kích hoạt";
-        public const string RequestActivationToolTip = "Gửi thông tin máy này cho chủ plugin để xin kích hoạt (xem dữ liệu gửi trong cửa sổ Giới thiệu).";
+        public const string RequestActivationToolTip = "Gửi thông tin máy này cho chủ plugin để xin kích hoạt (xem dữ liệu gửi trong mục Giới thiệu trong Cài đặt).";
         public const string EnterKey = "Nhập key";
         public const string EnterKeyToolTip = "Nhập key dạng XXXX-XXXX-XXXX-XXXX do chủ plugin gửi.";
         public const string KeyLabel = "Key:";

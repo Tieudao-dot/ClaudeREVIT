@@ -516,3 +516,66 @@ Test MỚI đề xuất (2 chiều tương thích): (1) add-in mới + máy ch�
 1. Duyệt kế hoạch gỡ liên hệ ở trên: phương án đề xuất (chuyển `DeviceContactInfo` sang Chat.Core, xoá 3 test, sửa 17) hay phương án phụ (xoá 7 test).
 2. Ô Sheet cũ: để nguyên (A), xoá tay (B) hay mã tự xoá (C).
 3. Hai chỗ còn ghi "chủ plugin" / "cửa sổ Giới thiệu" nêu ở mục "Vấn đề còn lại" phía trên.
+
+## Gỡ liên hệ khỏi Sheet (thực hiện), 15/12/2026
+
+Nhánh `rvt/ten-tro-ly`, theo "Kế hoạch gỡ liên hệ khỏi Sheet" ở trên (đã duyệt, phương án đề xuất: chuyển `DeviceContactInfo` sang Chat.Core, không bỏ làm sạch chữ). Chưa test bởi agent độc lập (việc của bước sau). Chưa thử trên Revit thật, chưa thử trên Google Sheet thật (chỉ Sheet giả trong Node).
+
+### File đổi
+
+- Máy chủ: `server/apps-script/src/Sheet.js` (bỏ hai nhãn khỏi `NHAN_TONG_QUAN` / `GHI_CHU_TONG_QUAN` / mặc định `docTongQuan_`; thêm `NHAN_TONG_QUAN_DA_GO` và `xoaOTongQuanDaGo_`, gọi trong `dungSheet`), `src/ThuVien.js` (xoá `khoiLienHe`, bỏ `lienHe` ở hai chỗ dựng `may`), `src/CauHinh.js` (xoá `CAU_HINH.lienHe`), `mot-file/MayChu.js` (sinh lại), `test/gia-lap.js` (thêm `clearContent` cho vùng giả).
+- Add-in: `Device/DeviceReply.cs` (bỏ `Contact`, `ContactReported`, đoạn đọc `lienHe`; khoá lạ bị bỏ qua), `DeviceStatus.cs` (bỏ `Contact`), `DeviceStateStore.cs` (bỏ `LastContactName/Phone`, khoá `lienHeTen`, `lienHeSo`: file cũ còn hai khoá vẫn đọc được), `DeviceLimits.cs` (bỏ hai hằng độ dài), `DeviceContact.cs` đổi tên thành `VersionComparison.cs` (chỉ còn so phiên bản); `DeviceContactInfo` chuyển sang `Chat.Core/DeviceContactInfo.cs` (namespace `AIchatREVIT.Chat`, hằng độ dài thành `NameMaxCodePoints`, `PhoneMaxCodePoints`); `Chat.Core/AddinInfo.cs` (`ResolveContact()` và `IntroLines(version)` không còn tham số Sheet), `ChatTexts.ChaoHoi.cs`, `Device/DeviceTexts.cs`, `Device/DeviceCardsViewModel.cs`, `ViewModels/SettingsViewModel.KiemTra.cs`, `Addin/SafetyServices.cs`, `tests/AIchatREVIT.UiSnapshot/Program.cs` (dòng 232).
+- Tài liệu: `docs/quan-ly-thiet-bi/giao-thuc.md`, `huong-dan-chu-du-an.md`, `docs/checklist-cai-dat.md`, `docs/checklist-qltb.md`.
+
+### Test
+
+Xoá đúng 3 (không xoá test nào khác):
+1. `lien-he.test.js` "chỉ điền một trong hai ô liên hệ: ô kia là chuỗi rỗng, không phải null".
+2. `lien-he.test.js` "chữ liên hệ được làm sạch: bỏ ký tự điều khiển và ký tự đảo chiều, một dòng, cắt độ dài".
+3. `AddinInfoTests.ContactFromTheSheet_ReplacesTheBuiltInContact_AndAHalfContactHidesTheMissingLine`.
+
+Sửa 17 theo kế hoạch (file `lien-he.test.js` đổi tên thành `phien-ban-moi-nhat.test.js`):
+- Máy chủ (5): "trang Tổng quan có ô … " (nay: có Bản mới nhất, không còn hai ô liên hệ), "chưa điền gì …" (bỏ `lienHe`, khẳng định khoá không có), "điền ô Sheet thì máy nhận ngay …" (chỉ còn Bản mới nhất), "ThuVien không thêm dạng phong bì khác" (bỏ `lienHe` khỏi danh sách khoá), `thu-vien.test.js` "dungPhanMay: trạng thái, hạn …" (bỏ `lienHe: null`).
+- `DeviceContactTests.cs` (7 sửa + 1 chuyển): `ContactAndLatestVersion_…` → `LatestVersion_ComesFromTheSignedEnvelope_ForEveryState`; `ExpiredStatus_ExposesTheReasonAndTheContact` → `…ExposesTheReason`; `LastContact_IsKept…` → `LastLatestVersion_IsKept…`; `ClearingTheFieldsOnTheSheet…` → `ClearingTheLatestVersionOnTheSheet…`; `SavedContact_Survives…` → `SavedLatestVersion_Survives…`; `StateFile_ReadsContactBack…` → `StateFile_ReadsLatestVersionBack_AndIgnoresTheOldContactKeys`; `BadTypedFields_AreIgnored_NotFatal` → `BadTypedLatestVersion_IsIgnored_NotFatal`; `Contact_IsCleanedAndCapped_AndNullWhenBothEmpty` chuyển nguyên nội dung sang `Chat/DeviceContactInfoTests.cs`. Theory `VersionComparison_GivesThreeOutcomes` giữ nguyên.
+- `AddinInfoTests.cs`: `DefaultIntro_HasTaglineContactAndVersion_AndNothingElse`, `Addin_IntroAndGreeting_DoNotReadTheSheetContact_AnyMore`.
+- `Ux/UxAttackTests.cs` (2) và `Chat/GreetingAndExpiryTests.cs` (4): kế hoạch dự kiến sửa, thực tế KHÔNG cần sửa (biên dịch và đạt nguyên trạng; ở `GreetingAndExpiryTests` các test dùng JSON giả còn `lienHe` làm bằng chứng "máy chủ cũ còn gửi vẫn bị bỏ qua", giữ nguyên).
+
+Sửa ngoài kế hoạch (cơ học, nêu để chủ dự án biết): `sheet.test.js` "dungSheet: đủ sáu trang …" (bỏ hai nhãn khỏi danh sách ô phải có); chữ ký `IntroLines` đổi nên `AddinInfoTests.EmptyFields_AreHidden_…` và `IntroTexts_NeverSaySomethingAboutData_…`, `FirstRunTests` (2 test), `LvSauTestTests` (1), `NghiemThuRig.cs` (không phải test), `UiSnapshot/Program.cs` dòng 232 chỉ bỏ đối số `null`; `DeviceChatTests.UpdateCard_HasNoDownloadButton_UntilThereIsAReleaseRepo` đổi theo câu mới (mục 4).
+
+Test mới:
+- Máy chủ `server/apps-script/test/go-o-lien-he.test.js` (8): có cả hai ô cũ; chỉ một ô; không có; nhãn gần giống không xoá (khoảng trắng đầu / cuối, khác hoa thường, thêm chữ, nhãn ở cột B); nhãn trùng hai lần (chỉ dòng đầu); chạy hai lần; trang khác cùng nhãn giữ nguyên; `docTongQuan_` không còn khoá liên hệ. Dữ liệu xung quanh (dòng trên, dưới, cột D cạnh bên, số dòng) được kiểm còn nguyên.
+- Lệch phiên bản (`DeviceContactTests.cs`): `NewAddinWithOldServer_StillSendingLienHe_IgnoresItAndKeepsEverythingElse` (7 dạng: đúng, một ô, null, chuỗi, số, mảng, trường sai kiểu: bỏ qua, chữ ký đúng, trạng thái và tin nhắn không đổi), `NewServerWithoutLienHe_KeepsAnActiveMachineActive`, và file trạng thái cũ còn `lienHeTen` / `lienHeSo` ở `StateFile_ReadsLatestVersionBack_AndIgnoresTheOldContactKeys` (kiểm cả việc ghi lại không còn khoá `lienHe`). Máy chủ mới không còn khoá: `phien-ban-moi-nhat.test.js` ("điền ô Bản mới nhất …" khẳng định không có `lienHe`; "ThuVien không thêm dạng phong bì khác").
+- Câu thẻ phiên bản (`DeviceChatTests.cs`): `UpdateNoDownloadLine_FollowsTheContactSentenceRules_AndNothingIsInvented`, `RequestActivationToolTip_PointsToTheAboutSectionInSettings_NotTheOldWindow`.
+
+### Cách xoá hai ô cũ trên Sheet (và vì sao an toàn)
+
+Đã đọc cách `dungSheet` tạo hai ô: trang "Tổng quan" là danh sách nhãn (cột A) – giá trị (cột B) – ghi chú (cột C), mỗi nhãn thêm vào dòng kế tiếp; mọi nơi đọc / ghi (`docTongQuan_`, `ghiOTongQuan_`) tìm theo NHÃN, không có chỗ nào đọc theo số dòng cố định; không công thức hay quy tắc tô màu nào ở trang khác trỏ vào trang này. Dù vậy mã chọn cách chặt nhất: **chỉ xoá NỘI DUNG** cột A, B, C của đúng dòng (không xoá dòng, không dòng nào dịch chỗ), nên không thể lệch dòng. Bảo vệ:
+- chỉ trang "Tổng quan"; chỉ cột A; nhãn phải là chuỗi KHỚP NGUYÊN VĂN `Tên liên hệ` / `Zalo / số điện thoại` (không cắt khoảng trắng, phân biệt hoa thường);
+- mỗi nhãn chỉ dòng đầu tiên khớp (trùng thì dòng sau là của chủ dự án, để nguyên);
+- không đụng ô, dòng, cột (kể cả cột D trở đi của dòng đó), trang nào khác; không thấy thì không làm gì; chạy lại không hại (lần hai không còn nhãn);
+- kết quả "Kiểm tra máy chủ" có một dòng cho mỗi ô đã xoá: `Trang Tổng quan: đã xóa nội dung ô cũ "…" (dòng N, liên hệ không còn đi qua Sheet)`;
+- dòng trống còn lại ở giữa trang vô hại (mã đọc theo nhãn, dòng thêm mới đi xuống cuối).
+Hướng dẫn chủ dự án (mục 10.2) ghi rõ việc mã tự xoá và dặn chép số cũ ra trước nếu cần.
+
+### Bảng lời văn (nguyên văn cũ → mới), chờ chủ dự án duyệt
+
+| Chỗ | Cũ | Mới |
+| --- | --- | --- |
+| Tooltip nút "Gửi yêu cầu kích hoạt" (`DeviceTexts.RequestActivationToolTip`) | "Gửi thông tin máy này cho chủ plugin để xin kích hoạt (xem dữ liệu gửi trong cửa sổ Giới thiệu)." | "Gửi thông tin máy này cho chủ plugin để xin kích hoạt (xem dữ liệu gửi trong mục Giới thiệu trong Cài đặt)." |
+| Thẻ "Phiên bản mới" khi không có nút Tải về (`DeviceTexts.UpdateNoDownload`, nay là hàm lấy liên hệ từ `AddinInfo`) | "Liên hệ chủ plugin để nhận file cài." | "Liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để được hỗ trợ." |
+
+Liên hệ trống thì dòng đó bỏ hẳn (không tự đặt tên hay số); chỉ có tên thì "Liên hệ {tên} để được hỗ trợ."; chỉ có số thì "Liên hệ qua Zalo / số điện thoại: {số} để được hỗ trợ.".
+`checklist-qltb.md` dòng ~62 đổi theo.
+
+Câu ở thẻ lời chào KHÔNG đổi (chờ chủ dự án quyết): hiện là "Đã có bản mới a.b.c. Liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để nhận bản cài."; phương án cùng kiểu: "Đã có bản mới a.b.c. Liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để được hỗ trợ."
+
+### Việc chủ dự án phải làm (máy chủ)
+
+1. Dán `server/apps-script/mot-file/MayChu.js` mới đè mã cũ trong Apps Script (hướng dẫn mục 13.5).
+2. Chạy **Kiểm tra máy chủ** (mã tự xoá nội dung hai ô cũ; chép số cũ ra trước nếu cần).
+3. **Triển khai ▸ Quản lý triển khai ▸ sửa ▸ Phiên bản mới ▸ Triển khai**. Không bấm "Triển khai mới".
+Chưa làm thì máy chủ cũ vẫn gửi `lienHe`, add-in mới bỏ qua, không hỏng.
+
+### Tiến độ
+
+Xong phần làm; chạy: `dotnet test` net10 4230/4230 đạt, `-p:AllTestFrameworks=true` biên dịch cả net48 / net8.0 đạt (chỉ chạy được net10 trên Linux), Node 152 đạt, build bốn đời Revit đạt, UiSnapshot biên dịch ba nền đạt. Việc kế: agent test độc lập, rồi CI chốt.

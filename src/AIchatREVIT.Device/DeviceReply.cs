@@ -90,12 +90,6 @@ namespace AIchatREVIT.Device
         /// </summary>
         public IReadOnlyList<AdminSkillInfo>? Skills { get; internal set; }
 
-        /// <summary>Liên hệ của chủ plugin (<c>may.lienHe</c>); null khi trống hoặc máy chủ không gửi. Chỉ để hiện.</summary>
-        public DeviceContactInfo? Contact { get; internal set; }
-
-        /// <summary>Phong bì có trường <c>lienHe</c> (kể cả <c>null</c> = chủ dự án xoá liên hệ): khi đó thay bản nhớ lần trước. Máy chủ cũ không gửi thì giữ bản cũ.</summary>
-        public bool ContactReported { get; internal set; }
-
         /// <summary>Bản mới nhất (<c>may.phienBanMoiNhat</c>, đúng dạng x.y.z); null khi chưa biết.</summary>
         public string? LatestVersion { get; internal set; }
 
@@ -250,12 +244,7 @@ namespace AIchatREVIT.Device
 
             record.Skills = AdminSkillFormat.ParseManifest(may["skill"]);
 
-            JsonValue contact = may["lienHe"];
-            record.ContactReported = contact.Kind == JsonKind.Object || contact.IsNull;
-            if (contact.Kind == JsonKind.Object)
-            {
-                record.Contact = DeviceContactInfo.Create(contact["ten"].AsString, contact["so"].AsString);
-            }
+            // Khóa "lienHe" (máy chủ cũ còn gửi, đúng hay sai kiểu): bỏ qua; chữ ký đã tính trên cả phong bì nên không ảnh hưởng.
 
             JsonValue latest = may["phienBanMoiNhat"];
             record.LatestVersionReported = latest.Kind == JsonKind.String || latest.IsNull;

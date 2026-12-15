@@ -151,7 +151,7 @@ namespace AIchatREVIT.Addin
                             FirstRunTexts.IntroStepId,
                             FirstRunTexts.IntroVersion,
                             AddinInfo.ProductName,
-                            AddinInfo.IntroLines(null, IntroVersionText()),
+                            AddinInfo.IntroLines(IntroVersionText()),
                             FirstRunTexts.IntroAccept,
                             FirstRunTexts.IntroAcceptToolTip);
 
@@ -194,7 +194,7 @@ namespace AIchatREVIT.Addin
         }
 
         /// <summary>Các dòng mục Cài đặt > Giới thiệu, tính lại mỗi lần mở bảng (số phiên bản có thể mới đổi). Liên hệ là liên hệ ghi sẵn, không đọc Sheet.</summary>
-        public static IReadOnlyList<string> IntroLines() => AddinInfo.IntroLines(null, IntroVersionText());
+        public static IReadOnlyList<string> IntroLines() => AddinInfo.IntroLines(IntroVersionText());
 
         /// <summary>
         /// Gửi tin được chưa. Bản không nối máy chủ quản lý: luôn được (màn hình giới thiệu không chặn). Bản có quản lý thiết bị:

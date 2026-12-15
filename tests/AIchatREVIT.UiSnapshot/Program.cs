@@ -229,7 +229,7 @@ namespace AIchatREVIT.UiSnapshot
                         FirstRunTexts.IntroStepId,
                         FirstRunTexts.IntroVersion,
                         AddinInfo.ProductName,
-                        AddinInfo.IntroLines(null, "26.12.3"),
+                        AddinInfo.IntroLines("26.12.3"),
                         FirstRunTexts.IntroAccept,
                         FirstRunTexts.IntroAcceptToolTip);
                     var state = new FirstRunState(new[] { step }, new MemoryFirstRunStore());

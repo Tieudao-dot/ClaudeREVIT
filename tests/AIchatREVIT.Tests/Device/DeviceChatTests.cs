@@ -150,6 +150,29 @@ namespace AIchatREVIT.Tests.Device
         }
 
         [Fact]
+        public void UpdateNoDownloadLine_FollowsTheContactSentenceRules_AndNothingIsInvented()
+        {
+            Assert.Equal("Liên hệ Tên Giả qua Zalo / số điện thoại: 0900000000 để được hỗ trợ.",
+                DeviceTexts.UpdateNoDownload(DeviceContactInfo.Create("Tên Giả", "0900000000")));
+            Assert.Equal("Liên hệ Tên Giả để được hỗ trợ.", DeviceTexts.UpdateNoDownload(DeviceContactInfo.Create("Tên Giả", null)));
+            Assert.Equal("Liên hệ qua Zalo / số điện thoại: 0900000000 để được hỗ trợ.", DeviceTexts.UpdateNoDownload(DeviceContactInfo.Create(null, "0900000000")));
+            Assert.Equal(string.Empty, DeviceTexts.UpdateNoDownload(null));
+            Assert.Equal(string.Empty, DeviceTexts.UpdateNoDownload(DeviceContactInfo.Create("\u0007", " ")));
+
+            // Số điện thoại không được viết cứng trong DeviceTexts: chỉ AddinInfo giữ.
+            string texts = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat.Core", "Device", "DeviceTexts.cs"));
+            Assert.DoesNotContain("0344644415", texts);
+            Assert.DoesNotContain("Mr. Truong", texts);
+        }
+
+        [Fact]
+        public void RequestActivationToolTip_PointsToTheAboutSectionInSettings_NotTheOldWindow()
+        {
+            Assert.Contains("mục Giới thiệu trong Cài đặt", DeviceTexts.RequestActivationToolTip);
+            Assert.DoesNotContain("cửa sổ Giới thiệu", DeviceTexts.RequestActivationToolTip);
+        }
+
+        [Fact]
         public async Task UpdateCard_HasNoDownloadButton_UntilThereIsAReleaseRepo()
         {
             const string update = "{\"loai\":\"banMoi\",\"ban\":\"0.2.0\",\"nutTaiVe\":true}";
@@ -162,7 +185,9 @@ namespace AIchatREVIT.Tests.Device
                 DeviceCardViewModel card = Assert.Single(cards.Cards);
                 Assert.Equal(DeviceCardKind.Update, card.Kind);
                 Assert.DoesNotContain(card.Actions, a => a.Text == DeviceTexts.Download);
-                Assert.Equal(DeviceTexts.UpdateNoDownload, card.Detail);
+                // Câu NGUYÊN VĂN chủ dự án chốt 15/12/2026; liên hệ lấy từ AddinInfo, không viết cứng số trong DeviceTexts.
+                Assert.Equal("Liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để được hỗ trợ.", card.Detail);
+                Assert.Equal(DeviceTexts.UpdateNoDownload(AddinInfo.DefaultContactInfo()), card.Detail);
 
                 card.Actions.Single(a => a.Text == DeviceTexts.Later).Command.Execute(null);
                 Assert.Empty(cards.Cards);

@@ -1,6 +1,6 @@
 'use strict';
-// Đợt cải thiện UX: khối liên hệ (tên, Zalo / số điện thoại) và phiên bản mới nhất nằm trên Sheet, đi trong phong bì có
-// chữ ký để add-in dựng lời chào và thông báo hết thời hạn. Mọi giá trị trong file này là giá trị giả.
+// Phiên bản mới nhất nằm trên Sheet, đi trong phong bì có chữ ký để add-in dựng lời chào. Liên hệ không còn đi qua Sheet
+// (15/12/2026, đã gỡ). Mọi giá trị trong file này là giá trị giả.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { napMaMayChu, khoaThu, thuocTinhDu, moPhongBi, goiPost } = require('./nap-ma');
@@ -35,56 +35,38 @@ function goOTongQuan(may, nhan, giaTri) {
   may.goi('khiSuaO', { range: tq.getRange(dong, 2), value: giaTri });
 }
 
-test('trang Tổng quan có ô Tên liên hệ và Zalo / số điện thoại, ô số để dạng chữ (giữ số 0 đầu)', () => {
+test('trang Tổng quan có ô Bản mới nhất và không còn hai ô liên hệ', () => {
   const may = mayChuMoi();
   const tq = may.tt.bangTinh.getSheetByName('Tổng quan');
-  for (const nhan of ['Tên liên hệ', 'Zalo / số điện thoại', 'Bản mới nhất']) {
-    assert.ok(tq.giaTri().some((d) => d[0] === nhan), nhan);
+  assert.ok(tq.giaTri().some((d) => d[0] === 'Bản mới nhất'));
+  for (const nhan of ['Tên liên hệ', 'Zalo / số điện thoại']) {
+    assert.ok(!tq.giaTri().some((d) => d[0] === nhan), nhan);
   }
 });
 
-test('chưa điền gì: lienHe và phienBanMoiNhat là null, ở mọi trạng thái', () => {
+test('chưa điền gì: phienBanMoiNhat là null, ở mọi trạng thái', () => {
   const may = mayChuMoi();
   const chuaCoDong = hoi(may, yeuCau('trangThai'));
-  assert.equal(chuaCoDong.may.lienHe, null);
+  assert.ok(!('lienHe' in chuaCoDong.may), 'máy chủ mới không còn khóa lienHe');
   assert.equal(chuaCoDong.may.phienBanMoiNhat, null);
 });
 
-test('điền ô Sheet thì máy nhận ngay, kể cả máy chờ duyệt và máy bị khóa (cần liên hệ để xin / gia hạn)', () => {
+test('điền ô Bản mới nhất thì máy nhận ngay, kể cả máy chờ duyệt và máy bị khóa; phong bì không còn lienHe', () => {
   const may = mayChuMoi();
-  goOTongQuan(may, 'Tên liên hệ', 'Tên Giả');
-  goOTongQuan(may, 'Zalo / số điện thoại', '0900000000');
   goOTongQuan(may, 'Bản mới nhất', 'v0.2.0');
   const choDuyet = hoi(may, yeuCau('trangThai'));
-  assert.deepEqual(choDuyet.may.lienHe, { ten: 'Tên Giả', so: '0900000000' });
   assert.equal(choDuyet.may.phienBanMoiNhat, '0.2.0', 'bỏ chữ v đầu');
+  assert.ok(!('lienHe' in choDuyet.may));
   const xin = hoi(may, yeuCau('xinKichHoat'));
-  assert.deepEqual(xin.may.lienHe, { ten: 'Tên Giả', so: '0900000000' });
+  assert.equal(xin.may.phienBanMoiNhat, '0.2.0');
   const dong = may.tt.bangTinh.getSheetByName('Thiết bị');
   const cot = dong.giaTri()[0].indexOf('Trạng thái') + 1;
   dong.getRange(2, cot).setValue('Disabled');
   may.goi('khiSuaO', { range: dong.getRange(2, cot), value: 'Disabled' });
   const khoa = hoi(may, yeuCau('trangThai'));
   assert.equal(khoa.may.trangThai, 'disabled');
-  assert.deepEqual(khoa.may.lienHe, { ten: 'Tên Giả', so: '0900000000' });
   assert.equal(khoa.may.phienBanMoiNhat, '0.2.0');
-});
-
-test('chỉ điền một trong hai ô liên hệ: ô kia là chuỗi rỗng, không phải null', () => {
-  const may = mayChuMoi();
-  goOTongQuan(may, 'Zalo / số điện thoại', '0900000000');
-  assert.deepEqual(hoi(may, yeuCau('trangThai')).may.lienHe, { ten: '', so: '0900000000' });
-});
-
-test('chữ liên hệ được làm sạch: bỏ ký tự điều khiển và ký tự đảo chiều, một dòng, cắt độ dài', () => {
-  const may = mayChuMoi();
-  goOTongQuan(may, 'Tên liên hệ', 'Tên\n‮Giả\u0007 ' + 'x'.repeat(100));
-  goOTongQuan(may, 'Zalo / số điện thoại', '  09‎00 000 000  ');
-  const lh = hoi(may, yeuCau('trangThai')).may.lienHe;
-  assert.ok(!/[\u0000-\u001f‮‎]/.test(lh.ten + lh.so));
-  assert.equal(Array.from(lh.ten).length, 60);
-  assert.ok(lh.ten.startsWith('TênGiả '));
-  assert.equal(lh.so, '0900 000 000');
+  assert.ok(!('lienHe' in khoa.may));
 });
 
 test('phienBanMoiNhat chỉ nhận đúng dạng x.y.z; dạng khác thì null (máy coi là chưa biết)', () => {
@@ -99,5 +81,5 @@ test('phienBanMoiNhat chỉ nhận đúng dạng x.y.z; dạng khác thì null (
 test('ThuVien không thêm dạng phong bì khác: các khóa của may đúng danh sách giao thức', () => {
   const may = mayChuMoi();
   assert.deepEqual(Object.keys(hoi(may, yeuCau('trangThai')).may).sort(), ['baoTruocNgay', 'capNhat', 'daHetHan', 'daXinLuc',
-    'duocDung', 'hetHan', 'kichHoatLuc', 'lienHe', 'phienBanMoiNhat', 'skill', 'thoiHanNgay', 'tinNhan', 'trangThai']);
+    'duocDung', 'hetHan', 'kichHoatLuc', 'phienBanMoiNhat', 'skill', 'thoiHanNgay', 'tinNhan', 'trangThai']);
 });

@@ -415,7 +415,11 @@ namespace AIchatREVIT.Chat.Device
                 }
                 else
                 {
-                    card.Detail = DeviceTexts.UpdateNoDownload;
+                    string noDownload = DeviceTexts.UpdateNoDownload(AddinInfo.DefaultContactInfo());
+                    if (noDownload.Length > 0)
+                    {
+                        card.Detail = noDownload;
+                    }
                 }
 
                 if (!required)

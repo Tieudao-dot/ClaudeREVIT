@@ -11,13 +11,13 @@ using Xunit;
 
 namespace AIchatREVIT.Tests.Chat
 {
-    /// <summary>Màn hình giới thiệu (15/12/2026): thông tin ở một chỗ (<see cref="AddinInfo"/>), liên hệ từ Sheet đè liên hệ ghi sẵn, trường trống ẩn, chỉ để hiện.</summary>
+    /// <summary>Màn hình giới thiệu (15/12/2026): thông tin ở một chỗ (<see cref="AddinInfo"/>), liên hệ chỉ là bản ghi sẵn (không còn Sheet), trường trống ẩn, chỉ để hiện.</summary>
     public sealed class AddinInfoTests
     {
         [Fact]
         public void DefaultIntro_HasTaglineContactAndVersion_AndNothingElse()
         {
-            IReadOnlyList<string> lines = AddinInfo.IntroLines(null, "26.12.3");
+            IReadOnlyList<string> lines = AddinInfo.IntroLines("26.12.3");
             Assert.Equal(
                 new[]
                 {
@@ -35,29 +35,16 @@ namespace AIchatREVIT.Tests.Chat
         {
             Assert.Equal(string.Empty, AddinInfo.DefaultContactWebsite);
             Assert.Equal(string.Empty, AddinInfo.DefaultContactEmail);
-            IReadOnlyList<string> lines = AddinInfo.IntroLines(null, null);
+            IReadOnlyList<string> lines = AddinInfo.IntroLines(null);
             Assert.DoesNotContain(lines, l => l.StartsWith("Trang web", StringComparison.Ordinal) || l.StartsWith("Email", StringComparison.Ordinal));
             Assert.DoesNotContain(lines, l => l.StartsWith("Phiên bản", StringComparison.Ordinal)); // chưa biết bản: bỏ dòng
             Assert.Equal(3, lines.Count);
         }
 
         [Fact]
-        public void ContactFromTheSheet_ReplacesTheBuiltInContact_AndAHalfContactHidesTheMissingLine()
-        {
-            IReadOnlyList<string> both = AddinInfo.IntroLines(DeviceContactInfo.Create("Tên Giả", "0900000000"), "1.0.0");
-            Assert.Contains("Liên hệ: Tên Giả", both);
-            Assert.Contains("Zalo / số điện thoại: 0900000000", both);
-            Assert.DoesNotContain(both, l => l.Contains("Mr. Truong") || l.Contains("0344644415"));
-
-            IReadOnlyList<string> nameOnly = AddinInfo.IntroLines(DeviceContactInfo.Create("Tên Giả", null), null);
-            Assert.DoesNotContain(nameOnly, l => l.StartsWith("Zalo", StringComparison.Ordinal));
-            Assert.DoesNotContain(nameOnly, l => l.Contains("0344644415"));
-        }
-
-        [Fact]
         public void IntroTexts_NeverSaySomethingAboutData_AndNeverReachClaude()
         {
-            string all = string.Join("\n", AddinInfo.IntroLines(null, "26.12.3"));
+            string all = string.Join("\n", AddinInfo.IntroLines("26.12.3"));
             Assert.DoesNotContain("Anthropic", all);
             Assert.DoesNotContain("dữ liệu", all, StringComparison.OrdinalIgnoreCase);
 
@@ -80,7 +67,7 @@ namespace AIchatREVIT.Tests.Chat
         {
             var backend = new RecordingBackend();
             var vm = new ChatViewModel(backend, new InlineUiDispatcher());
-            vm.AttachIntro(() => AddinInfo.IntroLines(null, "26.12.3"));
+            vm.AttachIntro(() => AddinInfo.IntroLines("26.12.3"));
             vm.Settings.RefreshAbout();
             Assert.Contains("Liên hệ: Mr. Truong", vm.Settings.IntroLines);
 
@@ -118,11 +105,11 @@ namespace AIchatREVIT.Tests.Chat
         [Fact]
         public void Addin_IntroAndGreeting_DoNotReadTheSheetContact_AnyMore()
         {
-            // 15/12/2026 (chủ dự án): "bỏ phần đó ở sheet đi. sau này chỉ xuất hiện ở màn hình giới thiệu". Màn hình giới thiệu, mục Cài đặt >
-            // Giới thiệu và câu "Đã có bản mới" chỉ dùng liên hệ ghi sẵn. (Thẻ chặn hết hạn còn đọc liên hệ Sheet: chờ chủ dự án quyết.)
+            // 15/12/2026 (chủ dự án): "bỏ phần đó ở sheet đi. sau này chỉ xuất hiện ở màn hình giới thiệu". Đã gỡ hẳn khỏi Sheet, máy chủ và add-in:
+            // màn hình giới thiệu, mục Cài đặt > Giới thiệu, câu "Đã có bản mới", thẻ hết hạn và thẻ phiên bản chỉ dùng liên hệ ghi sẵn.
             string safety = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "SafetyServices.cs"));
             Assert.DoesNotContain("Status.Contact", safety);
-            Assert.Contains("AddinInfo.IntroLines(null, IntroVersionText())", safety);
+            Assert.Contains("AddinInfo.IntroLines(IntroVersionText())", safety);
             string greeting = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat.Core", "ViewModels", "GreetingViewModel.cs"));
             Assert.DoesNotContain("status.Contact", greeting);
             Assert.Contains("AddinInfo.DefaultContactInfo()", greeting);

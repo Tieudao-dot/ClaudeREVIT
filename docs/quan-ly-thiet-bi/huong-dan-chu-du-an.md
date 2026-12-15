@@ -385,15 +385,25 @@ Một máy hiện hai dòng (vd cậu chép dòng): máy chủ dùng dòng trên
 | --- | --- |
 | Phiên bản tối thiểu | gõ số bản (vd `0.2.0`); máy chạy bản thấp hơn luôn được nhắc "cần cập nhật". Trống = tắt |
 | Bản mới nhất | máy chủ tự điền từ latest.json; chưa có link thì cậu tự gõ khi phát hành bản mới, dạng `x.y.z` (vd `0.2.0`). Khung chat hiện số này ở lời chào ("Phiên bản mới nhất") và so với bản khách đang cài; gõ sai dạng thì khung chat bỏ dòng này |
-| Tên liên hệ | cậu gõ tên hiện cho khách ở lời chào và thông báo hết thời hạn (tối đa 60 ký tự). Trống = không hiện tên |
-| Zalo / số điện thoại | cậu gõ Zalo hoặc số điện thoại hiện cho khách (tối đa 60 ký tự). Đổi ở ô này thì máy thấy ngay ở lần hỏi sau, không phải phát hành lại |
 | Link latest.json | để trống tới khi có repo phát hành công khai (mục 12) |
 | Mã máy cần mã ngoại tuyến | gõ mã máy rồi chạy menu Tạo mã ngoại tuyến (mục 11.6) |
 
-Ba ô liên hệ và phiên bản mới nhất là chữ chỉ để hiện cho khách; máy chủ không gửi chúng cho Claude. **Cập nhật mã máy
-chủ lần này:** dán mã mới (mục 13.5), chạy **Kiểm tra máy chủ** một lần để Sheet tự thêm hai ô Tên liên hệ và Zalo / số
-điện thoại vào trang Tổng quan (ô đã có thì giữ nguyên), điền hai ô đó, rồi **Triển khai ▸ Quản lý triển khai ▸ Phiên
-bản mới** (không bấm "Triển khai mới"). Trống thì khung chat chỉ không hiện dòng liên hệ.
+Ô phiên bản mới nhất là chữ chỉ để hiện cho khách; máy chủ không gửi nó cho Claude.
+
+**Liên hệ không còn nằm trên Sheet (từ bản 26.12.3).** Tên và Zalo / số điện thoại hiện ở màn hình giới thiệu, lời chào, thẻ hết thời hạn và
+thẻ "Phiên bản mới" là thông tin ghi sẵn trong add-in; muốn đổi thì sửa trong mã add-in và phát hành bản mới, không sửa ở Sheet.
+
+**Cập nhật mã máy chủ lần này (làm đủ ba việc, theo thứ tự):**
+
+1. Dán mã mới (`MayChu.js`) đè mã cũ trong Apps Script (mục 13.5).
+2. Chạy **Kiểm tra máy chủ** một lần.
+3. **Triển khai ▸ Quản lý triển khai ▸ sửa bản triển khai đang dùng ▸ Phiên bản mới ▸ Triển khai**. **Không** bấm "Triển khai mới" (link web app sẽ đổi và máy khách mất kết nối).
+
+**Mã tự xoá hai ô cũ.** Khi chạy **Kiểm tra máy chủ**, mã tìm trang Tổng quan có hai dòng cũ "Tên liên hệ" và "Zalo / số điện thoại" (nhãn ở cột A phải KHỚP
+NGUYÊN VĂN từng ký tự) và **xoá nội dung** cột A, B, C của đúng hai dòng đó (dòng để trống, không xoá dòng, không đẩy dòng nào lên). Mã không đụng ô, dòng, cột, trang
+nào khác; không thấy hai dòng thì không làm gì; chạy lại nhiều lần không hại; nhãn gõ khác (thừa khoảng trắng, đổi hoa thường, thêm chữ) thì để nguyên. Kết quả
+"Kiểm tra máy chủ" có dòng "Trang Tổng quan: đã xóa nội dung ô cũ …" cho mỗi ô đã xoá. Cậu cần giữ số điện thoại cũ ở đâu thì chép ra trước khi chạy.
+Chưa dán mã mới thì máy chủ cũ vẫn gửi liên hệ, add-in mới bỏ qua nên không hỏng.
 
 ### 10.3. Trang Nhật ký, Phiên bản
 
