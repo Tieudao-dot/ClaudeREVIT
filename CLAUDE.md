@@ -345,8 +345,8 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **14–15/12/2026, CI máy riêng và đợt UX 2** (chủ dự án chốt): CI chạy ở repo build `truongbk/AIchatREVIT-build`, chọn
   máy bằng biến repo `CI_RUNNER` (máy Windows riêng của chủ dự án, hướng dẫn `docs/huong-dan-may-ci-rieng.md`); sáu ý cải
   thiện CI đã làm (`rvt/ci-cai-thien-test` @ `1129b8a`, bước nặng dời sang lần chốt). Đợt UX 2: làm 14 ý của
-  `docs/cai-thien/de-xuat-ux.md` (mục 8 ghi chốt), bỏ U5, U7, U17, U18; con số dùng cột đề xuất; ba đợt A, B, C, mỗi đợt
-  triển khai rồi test bằng agent khác (`rvt/ux2-*`).
+  `docs/cai-thien/de-xuat-ux.md` (mục 8 ghi chốt), bỏ U5, U7, U17, U18; con số dùng cột đề xuất; ba đợt A, B, C theo "Quy trình gọn"
+  (`rvt/ux2-a`, `-b`, `-c`, rồi `rvt/ux2-gop-test`).
 - **11/12/2026, chủ dự án trả lời các câu hỏi của kế hoạch lệnh vẽ** (hỏi bằng nút bấm, 8 câu; thay cho "dùng Đề
   xuất" ở điểm trên với các câu này):
   - Điện nước, điều hoà: để bản sau.
@@ -517,6 +517,19 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
 - Giai đoạn 7 của kế hoạch (kiểm thử nghiệm thu) vẫn là một giai đoạn có thread riêng; bước test tổng thể làm sau cùng,
   bằng agent khác.
 - Kế hoạch đổi hoặc có kế hoạch mới thì lặp lại đúng trình tự này.
+- **Quy trình gọn (chủ dự án chốt 15/12/2026, để bớt thời gian CI và bớt lượt test):** áp dụng cho đợt việc chủ yếu
+  sửa giao diện, khung chat, tài liệu, CI (ví dụ đợt UX 2). Đợt đụng lệnh vẽ, cổng an toàn, hoàn tác, quản lý thiết bị,
+  bộ cài vẫn theo trình tự đầy đủ ở trên (test từng đợt bằng agent riêng). Quy trình gọn:
+  1. Các đợt con làm **nối tiếp nhau, không chờ CI**. Mỗi đợt một agent triển khai trên nhánh riêng; trong lúc làm chỉ
+     chạy test của phần vừa sửa và build một đời Revit; cuối đợt chạy đủ `dotnet test` một lần trên máy cloud (net10) rồi
+     đẩy nhánh. Không đẩy lên repo build giữa chừng.
+  2. **Một agent test độc lập ở cuối** (chưa viết phần nào của đợt) soát toàn bộ thay đổi của mọi đợt con, tập trung chỗ
+     dễ hỏng thật, sửa lỗi tìm được, build đủ bốn đời, chạy lại đủ test.
+  3. **Một lần CI chốt** trên Windows (chạy tay `full`, hoặc nhánh `rvt/*-gop*`): ba nền, thử cài, ảnh giao diện, PDF, ra
+     bộ cài thử. Đỏ thì sửa đúng chỗ rồi chạy lại (vẫn tối đa 3 lượt sửa theo CI).
+  4. Luồng chính kiểm commit, file đổi, không test nào bị tắt; gửi bộ cài thử, báo cáo, checklist thử tay.
+  Cái giá đã chấp nhận: lỗi chỉ lộ trên Windows / net48 lộ muộn ở lần chốt. Vẫn giữ: không bỏ hay tắt test; agent test
+  khác agent viết; con số và lời văn khách gặp vẫn phải được duyệt.
 - **Chạy song song:** chỉ khi cậu đồng ý cho đúng cặp giai đoạn đó. Kế hoạch ghi giai đoạn 6 (bộ cài) có thể làm song
   song sau giai đoạn 1; về kỹ thuật được, vẫn phải hỏi cậu. Hai thread song song sửa file dùng chung càng ít càng tốt;
   xong thì thread kế tiếp gộp hai nhánh, gỡ chỗ chồng nhau, test xanh rồi mới làm việc của mình. Ngày 09/12/2026 chủ dự
