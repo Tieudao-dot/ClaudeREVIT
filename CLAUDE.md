@@ -347,6 +347,15 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   thiện CI đã làm (`rvt/ci-cai-thien-test` @ `1129b8a`, bước nặng dời sang lần chốt). Đợt UX 2: làm 14 ý của
   `docs/cai-thien/de-xuat-ux.md` (mục 8 ghi chốt), bỏ U5, U7, U17, U18; con số dùng cột đề xuất; ba đợt A, B, C theo "Quy trình gọn"
   (`rvt/ux2-a`, `-b`, `-c`, rồi `rvt/ux2-gop-test`).
+- **15/12/2026, đợt UX 2 xong với 13 ý:** `rvt/ux2-gop-test` @ `75888bb`, CI chốt xanh ở repo build (lần chạy `49504617582`,
+  4202/4202 trên ba nền), bộ cài thử đã gửi chủ dự án; chưa chạy trên Revit thật và Claude Code thật. U8 để lại, làm sau
+  khi chủ dự án thử trên Revit thật. Chủ dự án chốt trong lúc làm (nút bấm): chỉ giữ dòng "Đã dùng skill"; cỡ chữ áp mọi
+  cửa sổ; "Cuộc trò chuyện mới" khi đang chạy thì chuột và phím tắt đều hỏi lại; Esc khi Cài đặt / Trợ giúp mở chỉ đóng
+  cửa sổ; giữ nút "Hoàn tác việc này" kèm hướng dẫn Ctrl+Z; thêm nút "Mẫu câu" ở thanh trên; bấm Dừng vẫn hiện thẻ "Đã
+  tạo"; file lịch sử mỗi dự án 8 MB; đổi tên cuộc trò chuyện tối đa 60 ký tự (cho trùng tên, ký tự lạ gộp một dòng, tên
+  trống giữ tên cũ, lịch sử tắt hoặc file chưa lưu thì nút mờ); lượt xem trước xong thì tin chờ không tự gửi; đồng ý các
+  chỗ đổi nội dung test cũ. Lời văn mới còn chờ duyệt (bảng trong `docs/ban-giao/ux2-*.md`). Chi tiết ở
+  `docs/ban-giao/ux2-a.md`, `ux2-b.md`, `ux2-c.md`, `ux2-gop-test.md`, checklist `docs/checklist-ux2.md`.
 - **15/12/2026, có vấn đề thì báo ngay, không tự quyết cách xử lý:** chủ dự án dặn "có vấn đề gì báo cáo luôn cho tớ
   khi xảy ra. không được tự quyết cách xử lý nữa". Từ đây, với mọi thread và agent con: gặp vấn đề (lỗi build, test hay
   CI đỏ, bị chặn, kết quả khác dự kiến, việc phát sinh ngoài phạm vi, điểm phân vân về cách làm) thì dừng phần bị ảnh
