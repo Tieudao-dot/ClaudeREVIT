@@ -395,6 +395,27 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     15/12/2026); cách làm đang chờ chủ dự án chọn;
   - câu giới thiệu trên màn hình giới thiệu (chủ dự án chọn): "Trợ lý AI giúp bạn dựng và chỉnh mô hình Revit bằng lời nói
     tự nhiên."
+- **15/12/2026, chốt thêm về tên trợ lý** (chủ dự án, nút bấm; ngoặc kép là tự gõ):
+  - câu báo lỗi đang ghi "Claude Code" như người đang làm việc đổi thành "AIchatREVIT"; câu khuyên cài lại, cập nhật vẫn
+    ghi "Claude Code";
+  - câu về dịch vụ: "không spam quá nhiều cụm từ AI. Thay vào đó dùng các cụm từ như add-in, máy chủ, mô hình không đi kèm
+    đích danh" (vd "Máy chủ đang quá tải", "Theo mặc định");
+  - thẻ hỏi xem ảnh view giữ, lời đổi thành "AIchatREVIT muốn xem ảnh của view «…» để phân tích. Cho phép gửi ảnh này?"
+    (chủ dự án: "cách dùng văn như vậy dẫn đến user nghĩ thông tin dự án và chat của họ bị lộ ra ngoài"); không viết điều
+    sai về nơi ảnh đi;
+  - trợ lý bị hỏi thẳng có phải Claude không thì chỉ nói tên AIchatREVIT, không xác nhận, không chối;
+  - đồng ý hệ quả của việc bỏ màn hình đồng ý: bỏ chặn gửi khi chưa đồng ý, thẻ "Bắt đầu" còn 2 bước, đổi nội dung các
+    test lần chạy đầu;
+  - màn hình giới thiệu gộp với lời chào: liên hệ mặc định ghi sẵn, Sheet có điền thì dùng của Sheet;
+  - bộ cài: câu "AIchatREVIT chạy Claude Code…" đổi thành "Để dùng AIchatREVIT, máy cần cài Claude Code và đăng nhập tài
+    khoản Claude trả phí."; checklist cũ để vậy;
+  - **hướng mới cho bản chính thức có quản lý thiết bị** (chủ dự án tự gõ, CHƯA làm, việc riêng, phải khảo sát và hỏi lại
+    trước): "thông tin thiết bị sẽ gửi về khi khách tải và chạy setup file. Khi file chạy setup lần đầu sẽ gửi thông tin
+    khách kèm gửi email về key để mở quá file cài đặt sau đó tớ sẽ gửi key cài đó cho khách nhập vào mới bắt đầu chạy cài
+    đặt được. Bản thử sẽ không có phần này, chỉ bản chính thức sau này liên kết với app script mới có". Hướng này khác Đ7,
+    Đ17 (kích hoạt và nhập key trong khung chat);
+  - link tải: phiên cloud bị cấm tạo release; luồng chính không dựng bước CI để làm thay việc bị cấm. Dùng link artifact
+    (`.zip`) của lần chạy CI, hoặc chủ dự án tự tạo release.
 - **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
   án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
   và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,
