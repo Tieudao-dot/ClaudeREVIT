@@ -25,7 +25,7 @@ Máy sạch (hoặc xoá file `%LocalAppData%\AIchatREVIT\settings\first-run.jso
 3. Gõ một yêu cầu làm việc (vd "liệt kê các tầng"). **Phải thấy:** dòng trạng thái ghi "Đang chờ AIchatREVIT trả lời…" / "AIchatREVIT đang dùng lệnh …"; không có chữ "Claude" ở thanh trạng thái và tin hệ thống.
 4. Nút Trợ giúp **?**: tiêu đề "AIchatREVIT làm được", "AIchatREVIT không làm hoặc sẽ hỏi lại". Cài đặt: câu mô tả Model, Mức suy nghĩ nói "AIchatREVIT", mục Theo mặc định.
 5. Chỗ còn chữ "Claude" là **đúng**: Đăng nhập / Đăng xuất, cài Claude Code, gói Pro / Max / Ultra, hạn mức, cập nhật Claude Code, mục "Claude Code" và "Tài khoản Claude" trong Kiểm tra hệ thống.
-   Lưu ý một chỗ: dòng chào đầu cuộc trò chuyện còn câu "AIchatREVIT chạy Claude Code đã cài trên máy này; bạn tự đăng nhập bằng tài khoản Claude của mình" (xem báo cáo test, lỗi L1).
+   Cuộc trò chuyện mới (và cuộc mở lại từ lịch sử) không có tin hệ thống đầu tiên; rê chuột lên dòng trạng thái ở đáy khung chat không hiện ô chữ nào (đã bỏ câu "AIchatREVIT chạy Claude Code…", chủ dự án chốt 15/12/2026). Chế độ thử (không nối bên trả lời thật) vẫn có tin đầu của nó.
 
 ## Phần C. Thẻ hỏi ảnh view
 

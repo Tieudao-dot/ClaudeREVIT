@@ -249,7 +249,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private string? _toolProgressText;
 
         /// <summary>Mô tả chế độ đang dùng (vd "Chế độ thử: …").</summary>
-        public string ModeText => _backend.ModeDescription;
+        public string? ModeText => string.IsNullOrWhiteSpace(_backend.ModeDescription) ? null : _backend.ModeDescription;
 
         /// <summary>Mục "Skill vẽ" đang mở (giai đoạn 1 chỉ có lời giới thiệu, giai đoạn 5 làm tính năng).</summary>
         public bool IsSkillsPanelOpen
@@ -898,9 +898,20 @@ namespace AIchatREVIT.Chat.ViewModels
             }
         }
 
+        /// <summary>Tin đầu cuộc trò chuyện: mô tả chế độ kèm dấu chấm; mô tả rỗng (bên trả lời thật) thì không có tin đầu.</summary>
+        internal static string WelcomeLine(IChatBackend backend)
+        {
+            string mode = backend.ModeDescription;
+            return string.IsNullOrWhiteSpace(mode) ? string.Empty : mode + ".";
+        }
+
         private void AddWelcome()
         {
-            Messages.Add(new ChatMessageViewModel(ChatRole.System, _backend.ModeDescription + "."));
+            string welcome = WelcomeLine(_backend);
+            if (welcome.Length > 0)
+            {
+                Messages.Add(new ChatMessageViewModel(ChatRole.System, welcome));
+            }
         }
 
         private void RefreshCommands()

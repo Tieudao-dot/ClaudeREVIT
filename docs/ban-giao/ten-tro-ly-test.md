@@ -107,3 +107,13 @@ chữ hiển thị đúng khung (cắt chữ, thanh cuộn) ở màn hình giớ
 - Chú thích: `AttachIntro` (liên hệ ghi sẵn ở AddinInfo), `ChatPane.xaml` (thẻ "Bắt đầu" hai bước); `ten-tro-ly.md` dòng 405 ghi đúng năm test đã xoá và được chấp nhận.
 - Test mới `Chat/DeviceStepFingerprintTests.cs`: dấu vân tay lời bước dữ liệu thiết bị + `FirstRunStepVersion`. Cấy thử: đổi "thường" thành "hay" trong `DeviceTexts` mà không tăng số bản thì đỏ; hoàn nguyên thì xanh.
 - **L1 chưa làm**: bỏ câu thì `ModeDescription` rỗng (xem báo cáo, mục vấn đề cần quyết).
+
+## Bỏ tin đầu (L1), 15/12/2026
+
+Chủ dự án chốt phương án (a) "Bỏ luôn tin đầu".
+
+- `AgentTexts.ModeDescription` là chuỗi rỗng. `ChatViewModel.WelcomeLine(backend)` trả rỗng khi mô tả rỗng; `AddWelcome` không thêm tin, `HistorySurface.WelcomeText` rỗng. Cuộc mới, "Cuộc trò chuyện mới" và cuộc mở lại từ lịch sử đều không có tin đầu (không còn tin chỉ có dấu chấm hay bong bóng rỗng).
+- `ChatViewModel.ModeText` trả `null` khi mô tả rỗng; `ChatPane.xaml` giữ `ToolTip="{Binding ModeText}"`: WPF không hiện ô chữ cho ToolTip `null`.
+- Chế độ thử (`EchoChatBackend`) giữ nguyên tin đầu và chữ rê chuột.
+- **Lịch sử cũ:** tin đầu KHÔNG được lưu vào file lịch sử. `ChatHistoryController.Capture` bỏ tin hệ thống trùng `WelcomeText`, và khi mở lại tin đầu được dựng lại từ backend hiện tại (`AddWelcome` trong `ShowConversation`). Nên file cũ không chứa câu cũ, không có gì phải chọn. Test: `NoWelcomeTests.SavedHistoryFile_NeverContainsTheModeDescription_SoOldFilesNeedNoMigration`, `ChatHistoryControllerTests.WelcomeStreamingAndOwnNotices_AreNotSaved_SystemTextIsRedacted`.
+- Test: `ClaudeCodeBackendTests.ModeDescription_DoesNotPresentClaudeCodeAsTheProduct` đổi sang kiểm rỗng; `ChatHistoryControllerTests` thêm `Assert.NotEmpty` để `Contains` không luôn đúng; mới `Chat/History/NoWelcomeTests.cs` (5 test). Không xoá test nào. `FakeSessionBackend.ModeDescription` thành thuộc tính đặt được. Ảnh mẫu `UiSnapshot/SampleData.cs` dùng `AgentTexts.ModeDescription` nên không còn bong bóng rỗng.

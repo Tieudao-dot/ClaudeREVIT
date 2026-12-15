@@ -27,7 +27,7 @@ namespace AIchatREVIT.Tests.Chat.History
             ResumeCode = resumeCode;
         }
 
-        public string ModeDescription => "Chế độ thử lịch sử";
+        public string ModeDescription { get; set; } = "Chế độ thử lịch sử";
 
         public string ResumeCode { get; set; }
 

@@ -10,7 +10,7 @@ namespace AIchatREVIT.Agent
     /// </summary>
     public static class AgentTexts
     {
-        public const string ModeDescription = "AIchatREVIT chạy Claude Code đã cài trên máy này; bạn tự đăng nhập bằng tài khoản Claude của mình";
+        public const string ModeDescription = "";
 
         public const string InstallHint =
             "Cài Claude Code bằng trình cài chính thức của Anthropic: mở PowerShell rồi chạy `irm https://claude.ai/install.ps1 | iex` "

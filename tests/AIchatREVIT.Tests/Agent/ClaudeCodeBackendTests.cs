@@ -617,7 +617,7 @@ namespace AIchatREVIT.Tests.Agent
         public void ModeDescription_DoesNotPresentClaudeCodeAsTheProduct()
         {
             var backend = Backend(new FakeLauncher(p => { }));
-            Assert.StartsWith("AIchatREVIT chạy Claude Code", backend.ModeDescription);
+            Assert.Equal(string.Empty, backend.ModeDescription);
         }
 
         private static async Task WaitUntil(Func<bool> condition)

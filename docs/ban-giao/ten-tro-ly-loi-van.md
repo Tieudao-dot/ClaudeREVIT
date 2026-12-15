@@ -191,8 +191,8 @@ Còn lại ở chữ khách thấy (đều thuộc nhóm tài khoản / phần m
 (cài Claude Code, nhãn hiệu Anthropic). Ngoại lệ cần chủ dự án xem: `AgentTexts.ModeDescription` (xem báo cáo, lỗi L1).
 
 
-## L1 (chốt 15/12/2026, CHƯA làm)
+## L1 (đã bỏ, chủ dự án chốt (a) "Bỏ luôn tin đầu" 15/12/2026)
 
 | Chỗ | Chữ cũ | Chữ mới |
 | --- | --- | --- |
-| `Agent/ClaudeCode/AgentTexts.cs:13` (`ModeDescription`, tin hệ thống đầu cuộc trò chuyện, `ChatViewModel.cs:903`) | "AIchatREVIT chạy Claude Code đã cài trên máy này; bạn tự đăng nhập bằng tài khoản Claude của mình" | Chủ dự án chốt (nguyên văn): "BỎ HẲN câu". Chưa làm: câu này là toàn bộ nội dung tin, bỏ đi thì tin rỗng; xem "Sửa cuối" trong `ten-tro-ly-test.md` |
+| `Agent/ClaudeCode/AgentTexts.cs:13` (`ModeDescription`, tin hệ thống đầu cuộc trò chuyện, `ChatViewModel.cs:903`) | "AIchatREVIT chạy Claude Code đã cài trên máy này; bạn tự đăng nhập bằng tài khoản Claude của mình" | Chủ dự án chốt (nguyên văn): "BỎ HẲN câu". Đã làm: `ModeDescription` rỗng, không còn tin đầu (xem mục "Bỏ tin đầu (L1)" trong `ten-tro-ly-test.md`) |

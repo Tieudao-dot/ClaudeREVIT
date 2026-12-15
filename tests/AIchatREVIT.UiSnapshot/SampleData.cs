@@ -58,7 +58,7 @@ namespace AIchatREVIT.UiSnapshot
     {
         private readonly Queue<Func<IChatTurnSink, CancellationToken, Task>> _turns = new Queue<Func<IChatTurnSink, CancellationToken, Task>>();
 
-        public string ModeDescription => AgentTexts.ModeDescription;
+        public string ModeDescription => AgentTexts.ModeDescription; // rỗng: không có tin đầu (L1)
 
         public void Enqueue(Func<IChatTurnSink, CancellationToken, Task> turn) => _turns.Enqueue(turn);
 

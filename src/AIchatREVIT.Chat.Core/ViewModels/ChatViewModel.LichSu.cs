@@ -58,7 +58,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
             public bool IsRunning => _owner.IsRunning;
 
-            public string WelcomeText => _owner._backend.ModeDescription + ".";
+            public string WelcomeText => WelcomeLine(_owner._backend);
 
             public void ShowConversation(IReadOnlyList<ChatMessageViewModel> messages)
             {

@@ -293,6 +293,7 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.DoesNotContain("@", saved.Text);
             Assert.DoesNotContain("abc123", saved.Text);
             Assert.True(saved.IsError);
+            Assert.NotEmpty(revit.Backend.ModeDescription); // Contains("") luôn đúng: không để test rỗng nghĩa
             Assert.DoesNotContain(record.Messages, m => m.Text.Contains(revit.Backend.ModeDescription));
         }
 
