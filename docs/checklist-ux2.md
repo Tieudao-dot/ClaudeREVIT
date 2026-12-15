@@ -27,14 +27,14 @@ gửi luồng chính. Thời gian: khoảng 25 phút; mỗi phần làm riêng �
 ## Phần B. Trợ giúp trong khung chat (U6)
 
 1. **Phải thấy:** thanh trên cùng khung chat có nút **?** (cạnh Cuộc trò chuyện mới). Di chuột vào: gợi ý nói cũng mở được bằng /giup.
-2. Bấm **?**. **Phải thấy:** một bảng "Trợ giúp" hiện ở đầu khung chat với: "5 phút đầu" (3 câu mẫu), "Claude làm được", "Claude không làm hoặc
+2. Bấm **?**. **Phải thấy:** một bảng "Trợ giúp" hiện ở đầu khung chat với: "5 phút đầu" (3 câu mẫu), "AIchatREVIT làm được", "Claude không làm hoặc
    sẽ hỏi lại", "Phím tắt trong khung chat", "Cần hỗ trợ". Bảng dài thì cuộn được; bấm **Đóng** hoặc bấm **?** lần nữa để đóng.
 3. Bấm một câu mẫu. **Phải thấy:** câu đó điền vào ô nhập, bảng đóng lại, **chưa gửi**. Sửa chữ, bấm Gửi: Claude làm như một câu bình thường.
 4. Gõ `/giup` (rồi Enter). **Phải thấy:** bảng Trợ giúp mở, ô nhập trống, **không có tin nào** của bạn trong cuộc trò chuyện và Claude không chạy. Thử
    lại với `?` và `/GIUP`.
 5. Gõ "giúp tôi với" rồi Enter: gửi bình thường cho Claude.
 6. Đổi sang giao diện tối của Revit: bảng đổi màu theo ngay, chữ đọc được.
-7. Đọc lại các dòng "Claude làm được" và "không làm": **có đúng với những gì bạn biết add-in làm không?** Sai chỗ nào thì ghi lại cho luồng chính sửa chữ.
+7. Đọc lại các dòng "AIchatREVIT làm được" và "không làm": **có đúng với những gì bạn biết add-in làm không?** Sai chỗ nào thì ghi lại cho luồng chính sửa chữ.
 
 ## Phần C. Phím tắt (U13)
 
@@ -75,7 +75,7 @@ gửi luồng chính. Thời gian: khoảng 25 phút; mỗi phần làm riêng �
 
 ### Phần F. Xếp hàng tin nhắn khi Claude đang làm (U1)
 
-1. Gửi một việc dài (vd "Tạo lưới trục 5 × 4 bước 6 m"). Trong lúc Claude chạy, gõ "nhớ làm cả cột" rồi bấm **Gửi sau** (hoặc Enter). **Phải thấy:** ô nhập trống, một nhãn "Sẽ gửi sau khi Claude xong: nhớ làm cả cột" có nút **Bỏ**.
+1. Gửi một việc dài (vd "Tạo lưới trục 5 × 4 bước 6 m"). Trong lúc Claude chạy, gõ "nhớ làm cả cột" rồi bấm **Gửi sau** (hoặc Enter). **Phải thấy:** ô nhập trống, một nhãn "Sẽ gửi sau khi AIchatREVIT xong: nhớ làm cả cột" có nút **Bỏ**.
 2. Gõ thêm một tin khác rồi Gửi sau: **Phải thấy** dòng nhắc "Đã có một tin đang chờ gửi…", chữ vẫn ở ô nhập (chỉ chờ được một tin).
 3. Đợi Claude xong lượt đầu. **Phải thấy:** tin chờ tự gửi, hiện thành tin của bạn và Claude làm tiếp.
 4. Lặp lại, lần này bấm **Bỏ** trên nhãn: chữ trở lại ô nhập, không gửi.

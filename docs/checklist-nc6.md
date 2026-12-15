@@ -28,7 +28,7 @@ Thời gian: khoảng 30 phút.
 
 | # | Làm | Phải thấy |
 | --- | --- | --- |
-| 1 | Gõ `Nhìn view hiện tại xem tường đã kín chưa` | Dòng trạng thái hiện "Claude đang dùng lệnh Xem ảnh chụp view…". Một hộp của Revit hiện ra, tiêu đề giống hộp xác nhận xoá của AIchatREVIT, theo giao diện sáng / tối của Revit. Dòng chính: Claude muốn xem ảnh chụp view "Level 1". Có câu nói ảnh gửi tới Anthropic qua Claude Code và Claude Code lưu một bản trên máy (mặc định 30 ngày). Ba nút lớn: **Cho xem lần này**, **Cho xem tới khi đóng Revit**, **Không**; ô tích **Tắt hẳn…** ở dưới. |
+| 1 | Gõ `Nhìn view hiện tại xem tường đã kín chưa` | Dòng trạng thái hiện "AIchatREVIT đang dùng lệnh Xem ảnh chụp view…". Một hộp của Revit hiện ra, tiêu đề giống hộp xác nhận xoá của AIchatREVIT, theo giao diện sáng / tối của Revit. Dòng chính: AIchatREVIT muốn xem ảnh chụp view "Level 1". Có câu nói ảnh gửi tới Anthropic qua Claude Code và Claude Code lưu một bản trên máy (mặc định 30 ngày). Ba nút lớn: **Cho xem lần này**, **Cho xem tới khi đóng Revit**, **Không**; ô tích **Tắt hẳn…** ở dưới. |
 | 2 | Nhìn hộp, **không bấm gì**, nhấn **Enter** | Hộp đóng, coi như **Không** (nút mặc định là Không). Claude nói không được xem ảnh và làm tiếp bằng dữ liệu mô hình (hoặc hỏi cậu mô tả). Khung chat hiện câu báo cậu đã từ chối (nếu có). |
 | 3 | Gõ lại câu ở dòng 1, bấm **Không** | Như dòng 2. Không có ảnh nào được gửi. |
 | 4 | Gõ lại câu ở dòng 1, bấm dấu **X** đóng hộp (hoặc Esc) | Như dòng 2. |
@@ -62,7 +62,7 @@ Thời gian: khoảng 30 phút.
 | --- | --- | --- |
 | 1 | Gõ `Dự án có file CAD nào không?` (chưa link file nào) | Claude nói chưa có file CAD và gợi ý Insert > Link CAD. |
 | 2 | Trong Revit: **Insert › Link CAD**, chọn `mau-tang1.dwg`, Current view only **tắt**, Units **Auto-Detect**, Positioning **Auto - Origin to Internal Origin**, Place at **Level 1** | File hiện trong mặt bằng Level 1. |
-| 3 | Gõ `Dự án có file CAD nào, có những lớp nào?` | Dòng trạng thái hiện "Claude đang dùng lệnh Đọc đường nét CAD…". Claude kể `mau-tang1.dwg`, đã link, ở Level 1, các lớp A-WALL, A-DOOR, A-TEXT (và lớp `0` nếu có). |
+| 3 | Gõ `Dự án có file CAD nào, có những lớp nào?` | Dòng trạng thái hiện "AIchatREVIT đang dùng lệnh Đọc đường nét CAD…". Claude kể `mau-tang1.dwg`, đã link, ở Level 1, các lớp A-WALL, A-DOOR, A-TEXT (và lớp `0` nếu có). |
 | 4 | Gõ `Dựng tường theo lớp A-WALL của file CAD tầng 1` | Claude đọc lớp A-WALL rồi vẽ 4 tường trùng đúng hình chữ nhật 8 000 × 5 000 mm. Ẩn file CAD (Visibility/Graphics) để so: tường nằm đúng chỗ nét CAD. Ctrl+Z một lần là bỏ cả 4 tường. |
 | 5 | Dời file CAD đi một đoạn và xoay 30° (Move, Rotate), rồi gõ lại câu ở dòng 4 (sau khi Ctrl+Z) | Tường mới vẫn trùng nét CAD ở chỗ mới, đúng góc xoay. |
 | 6 | **Insert › Import CAD** cùng file, đặt ở Level 2, gõ `Đọc nét lớp A-DOOR của file CAD ở Level 2` | Claude phân biệt được hai lần đặt (link và import), hỏi hoặc chọn theo mã; kể được các cung cửa. |

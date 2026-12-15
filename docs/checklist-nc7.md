@@ -33,7 +33,7 @@ một thư mục thử (không dùng file dự án thật của khách). Thư m�
 | 3.2 | Gõ "Tạo lưới trục 3 × 3, bước 5 m" | Claude làm trên `Thu-B` |
 | 3.3 | Bấm sang một view của `Thu-A` (thanh tab view hoặc Window › Switch Windows) | Khung chat hiện lại đúng cuộc trò chuyện của `Thu-A` |
 | 3.4 | Bấm lại sang view của `Thu-B` | Đúng cuộc trò chuyện của `Thu-B` |
-| 3.5 | Ở `Thu-A`, gõ một câu dài để Claude trả lời lâu; trong lúc Claude đang trả lời, bấm sang view của `Thu-B` | Khung chat báo "Bạn vừa chuyển sang file dự án khác: khung chat sẽ chuyển theo khi Claude trả lời xong câu này."; Claude trả lời xong thì khung chat mới chuyển sang `Thu-B`; quay lại `Thu-A` thấy đủ câu trả lời |
+| 3.5 | Ở `Thu-A`, gõ một câu dài để Claude trả lời lâu; trong lúc Claude đang trả lời, bấm sang view của `Thu-B` | Khung chat báo "Bạn vừa chuyển sang file dự án khác: khung chat sẽ chuyển theo khi AIchatREVIT trả lời xong câu này."; Claude trả lời xong thì khung chat mới chuyển sang `Thu-B`; quay lại `Thu-A` thấy đủ câu trả lời |
 
 ## 4. Xoá, tắt
 

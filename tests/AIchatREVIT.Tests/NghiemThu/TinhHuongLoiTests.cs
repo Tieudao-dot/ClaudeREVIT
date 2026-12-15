@@ -219,7 +219,7 @@ namespace AIchatREVIT.Tests.NghiemThu
                 Assert.Single(busy, n => n.Contains("\"Xem danh sách tầng\""));
                 string notice = busy[0];
                 Assert.Contains("bấm Esc", notice);
-                Assert.Contains("nhờ Claude thử lại", notice);
+                Assert.Contains("nhờ AIchatREVIT thử lại", notice);
                 Assert.Empty(turn.Errors);
                 Assert.Empty(turn.Committed);
 

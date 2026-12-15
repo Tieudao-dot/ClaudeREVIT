@@ -80,13 +80,13 @@ namespace AIchatREVIT.Chat
         }
 
         // MCP
-        public const string CheckMcpNotRunning = "Máy chủ nội bộ nối Claude với Revit chưa chạy.";
+        public const string CheckMcpNotRunning = "Máy chủ nội bộ nối AIchatREVIT với Revit chưa chạy.";
 
         public const string CheckMcpFix =
             "Đóng hết cửa sổ Revit rồi mở lại. Nếu vẫn lỗi, kiểm phần mềm diệt virus hoặc tường lửa có chặn kết nối nội bộ trên máy này không (127.0.0.1), hoặc gửi gói báo lỗi cho người hỗ trợ.";
 
         public static string CheckMcpOk(int tools) =>
-            "Máy chủ nội bộ đang chạy, " + tools.ToString(CultureInfo.InvariantCulture) + " lệnh sẵn sàng cho Claude.";
+            "Máy chủ nội bộ đang chạy, " + tools.ToString(CultureInfo.InvariantCulture) + " lệnh sẵn sàng cho AIchatREVIT.";
 
         // Revit
         public static string CheckRevitDetail(string? running, string? builtFor, string? framework)

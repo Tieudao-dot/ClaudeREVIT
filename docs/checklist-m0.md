@@ -24,7 +24,7 @@ vi lệnh nào).
 
 ## Bước 3. "Xem danh sách loại" với tường kính và đố
 
-Mỗi câu một tin nhắn. Claude gọi lệnh "Xem danh sách loại" (dòng trạng thái hiện "Claude đang dùng lệnh Xem danh sách
+Mỗi câu một tin nhắn. Claude gọi lệnh "Xem danh sách loại" (dòng trạng thái hiện "AIchatREVIT đang dùng lệnh Xem danh sách
 loại…") rồi kể tên các loại. So với Revit: bấm **Architecture → Wall**, mở danh sách loại ở đầu bảng **Properties**.
 
 | # | Gõ | Phải thấy |

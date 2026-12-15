@@ -127,7 +127,7 @@ Thử trên ít nhất một đời Revit (tốt nhất mỗi nhóm một đời
 
 1. Sau một lượt Claude vẽ xong (vd bước 3), bấm **Lưu cách vẽ vừa rồi**.
    - **Phải thấy:** khung chat hiện câu "Lưu cách vẽ vừa rồi thành skill vẽ."; Claude trả lời một bản nháp; sau đó cửa
-     sổ "Skill nháp do Claude viết: xem và sửa" hiện tên, mô tả, nội dung tiếng Việt. Sửa nếu cần, bấm **Lưu** → skill
+     sổ "Skill nháp do AIchatREVIT viết: xem và sửa" hiện tên, mô tả, nội dung tiếng Việt. Sửa nếu cần, bấm **Lưu** → skill
      `you/<tên>` mới, đang bật.
 2. Bấm nút này khi Claude đang trả lời. **Phải thấy:** báo "Đang có câu trả lời chạy…", không gửi gì.
 

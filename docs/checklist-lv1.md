@@ -45,7 +45,7 @@ công tắc không có tác dụng và khung chat báo một dòng "cần Claude
 - [ ] Trong Cài đặt, bật **Nạp lệnh theo nhu cầu (thử nghiệm)** (chuyển sang **Đang bật**). Không cần đóng Revit.
 - [ ] Bắt đầu cuộc trò chuyện mới (nút trò chuyện mới), gõ `Cho tớ biết dự án có những tầng nào và loại tường nào` →
   Claude trả lời đúng danh sách tầng và loại tường (dùng `list_levels`, `list_types`: hai lệnh nạp sẵn). Phải thấy: **câu trả lời
-  đúng**, dòng trạng thái "Claude đang dùng lệnh …" vẫn hiện bằng tiếng Việt.
+  đúng**, dòng trạng thái "AIchatREVIT đang dùng lệnh …" vẫn hiện bằng tiếng Việt.
 - [ ] Gõ `Tìm các tường trong dự án rồi chép lên Level 2` (lệnh sao chép không nằm trong nhóm nạp sẵn) → Claude **tự tìm** lệnh
   `copy_elements` (có thể hiện thêm một bước "tìm công cụ") rồi chép được; hộp xác nhận xuất hiện nếu quá ngưỡng như thường lệ.
   Phải thấy: lệnh chạy được, một bước **Ctrl+Z** hoàn tác cả lệnh.
@@ -232,7 +232,7 @@ tầng) và L1.9 (khoét sàn) thử thêm ở **Revit 2024** nếu có, vì Rev
 
 ### L3.3 Nhìn nhiều góc bằng ảnh (get_view_image angles)
 
-- [ ] Gõ `Chụp cho tớ 4 góc 3D của nhà để xem có đúng không`. Phải thấy **một hộp hỏi** (như hộp "Claude muốn xem ảnh chụp view") ghi tên dạng `3D: iso_ne, iso_se, iso_sw, iso_nw` (lời hộp chưa nói rõ "4 ảnh": cậu ghi nhận xem có gây hiểu nhầm không); bấm "Cho xem lần này".
+- [ ] Gõ `Chụp cho tớ 4 góc 3D của nhà để xem có đúng không`. Phải thấy **một hộp hỏi** (như hộp "AIchatREVIT muốn xem ảnh chụp view") ghi tên dạng `3D: iso_ne, iso_se, iso_sw, iso_nw` (lời hộp chưa nói rõ "4 ảnh": cậu ghi nhận xem có gây hiểu nhầm không); bấm "Cho xem lần này".
   Phải thấy: Claude nhận **bốn ảnh** và mô tả đúng bốn góc; trong Project Browser **không có view tạm nào** còn lại; Ctrl+Z không có bước nào mới (nhật ký lệnh có một dòng `get_view_image`, "ảnh PNG … ; ảnh PNG …").
 - [ ] **Chưa xác minh trên Revit thật (rủi ro chính của luồng này):** việc chụp góc dựng view 3D tạm rồi xuất ảnh khi Transaction còn mở rồi huỷ. Nếu ảnh **trống / đen**, hoặc Claude báo "Revit could not take the 3D picture": ghi lại câu báo và **gửi luồng chính**; cách dự phòng đã có: `set_view_3d` với `create:true` rồi `get_view_image` với `view=<tên>`.
 - [ ] Nhờ `Chụp 4 góc nhìn vào bên trong tầng 1, ẩn mái` → ảnh nhìn vào trong tầng 1, không có mái.
@@ -276,7 +276,7 @@ template kiến trúc mặc định** (có Level 1, Level 2, loại cửa "M_Sin
 ### RS.1 Dựng nhà một tầng bằng một lệnh
 
 - [ ] Gõ `Dựng nhà một tầng 6 x 5 m ở Level 1: 4 tường, một cửa đi, một cửa sổ, sàn và hai cột, tất cả trong một lần` → Claude gọi `run_steps`
-  (dòng trạng thái "Claude đang dùng lệnh Chạy nhiều bước một lượt"). Trong lúc chạy, dưới khung chat hiện **"Đang chạy bước 3/6: …"** kèm tên bước.
+  (dòng trạng thái "AIchatREVIT đang dùng lệnh Chạy nhiều bước một lượt"). Trong lúc chạy, dưới khung chat hiện **"Đang chạy bước 3/6: …"** kèm tên bước.
   Phải thấy: nhà dựng đủ (tường, cửa đi, cửa sổ, sàn, cột), cửa nằm đúng trên tường.
 - [ ] Bấm **Ctrl+Z một lần** → **cả nhà biến mất** (không còn tường, cửa, sàn hay cột nào), không phải từng món một. Mở danh sách Undo trên thanh công cụ
   truy cập nhanh của Revit trước khi bấm: chỉ thấy **một** mục "AIchatREVIT: run_steps" (không thấy bảy tám mục "AIchatREVIT: create_walls"…).
@@ -291,7 +291,7 @@ template kiến trúc mặc định** (có Level 1, Level 2, loại cửa "M_Sin
 
 ### RS.3 Một thẻ kế hoạch cho phần tạo mới
 
-- [ ] Gõ `Dựng nhà 3 tầng, mỗi tầng 12 tường, trong một lệnh` (hơn 50 phần tử mới) → hiện **một** thẻ "Claude muốn dựng … phần tử mới" có **danh sách** ("36 tường, …"),
+- [ ] Gõ `Dựng nhà 3 tầng, mỗi tầng 12 tường, trong một lệnh` (hơn 50 phần tử mới) → hiện **một** thẻ "AIchatREVIT muốn dựng … phần tử mới" có **danh sách** ("36 tường, …"),
   không hiện thẻ nào khác giữa chừng. Bấm **Đồng ý** → nhà dựng xong không hỏi lại; một Ctrl+Z hoàn tác cả nhà.
 - [ ] Làm lại, bấm **Không** → không dựng gì, Claude báo cậu từ chối (không tách nhỏ để lách câu hỏi).
 - [ ] Số trên thẻ khớp số phần tử thật trong mô hình (đếm bằng bảng thống kê / lọc theo nhóm). Nếu thẻ ghi **nhiều hơn** số cậu tưởng (Revit sinh thêm phần
@@ -500,8 +500,8 @@ Ghi cho mỗi mục: đời Revit, đạt / không đạt, và các số ghi ở
 Làm sau khi phần của từng luồng ở trên đã đạt. Đời Revit: ghi trong từng mục.
 
 ### G.1 Hỏi xem ảnh nhiều góc nêu số ảnh (đời 2024 và 2026)
-- [ ] Dựng một căn nhà nhỏ (L2 hoặc RS), gõ `Chụp cho tớ 4 góc nhìn 3D của căn nhà`. **Phải thấy**: thẻ hỏi trong khung chat có câu "Claude muốn xem **4 ảnh** chụp view …" và nội dung nêu "4 ảnh (mỗi ảnh cạnh dài … điểm ảnh)"; bấm Không thì không ảnh nào được gửi.
-- [ ] Gõ `Cho tớ xem ảnh mặt bằng tầng 1` (một view): thẻ hỏi vẫn là câu cũ "Claude muốn xem ảnh chụp view …" (không nói "1 ảnh").
+- [ ] Dựng một căn nhà nhỏ (L2 hoặc RS), gõ `Chụp cho tớ 4 góc nhìn 3D của căn nhà`. **Phải thấy**: thẻ hỏi trong khung chat có câu "AIchatREVIT muốn xem **4 ảnh** chụp view …" và nội dung nêu "4 ảnh (mỗi ảnh cạnh dài … điểm ảnh)"; bấm Không thì không ảnh nào được gửi.
+- [ ] Gõ `Cho tớ xem ảnh mặt bằng tầng 1` (một view): thẻ hỏi vẫn là câu cũ "AIchatREVIT muốn xem ảnh chụp view …" (không nói "1 ảnh").
 - [ ] Mở một dự án **chỉ đọc** (hoặc đặt file ở nơi Revit mở chỉ đọc), gõ `Chụp 4 góc nhìn 3D`. **Phải thấy**: Claude báo ngay rằng tài liệu chỉ đọc nên không chụp nhiều góc được, **không có thẻ hỏi nào hiện ra trước**; chụp ảnh một view vẫn hỏi và chạy bình thường.
 
 ### G.2 Hộp cắt hai góc đảo

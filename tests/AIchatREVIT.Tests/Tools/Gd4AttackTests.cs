@@ -336,7 +336,7 @@ namespace AIchatREVIT.Tests.Tools
             string stoppedText = SafetyTexts.ChatNotice(stopped)!;
             string slowText = SafetyTexts.ChatNotice(slow)!;
             Assert.DoesNotContain("quá lâu", stoppedText);
-            Assert.DoesNotContain("Claude sẽ đọc lại", stoppedText);
+            Assert.DoesNotContain("AIchatREVIT sẽ đọc lại", stoppedText);
             Assert.Contains("chưa rõ kết quả", stoppedText);
             Assert.Contains("Đồng ý / Không", stoppedText);
             Assert.Contains("quá lâu", slowText);

@@ -39,7 +39,7 @@ Sau mỗi dòng có chữ "Ctrl+Z", bấm Ctrl+Z **một lần** trong Revit r�
 | 3 | Bấm Ctrl+Z một lần | Mọi cửa Level 2 về loại cũ trong **một** lần bấm |
 | 4 | `Đổi tất cả cửa sổ tầng 1 thành loại D2` | Claude báo D2 không dùng được cho cửa sổ và liệt kê các loại cửa sổ có sẵn. Mô hình không đổi |
 | 5 | Trong Revit, gom 2 cửa ở Level 1 thành một Group (chọn, Create Group). Rồi gõ `Đổi tất cả cửa tầng 1 thành loại D2` | Claude báo có cửa nằm trong group, không đổi gì (hoặc hỏi cậu có bỏ các cửa đó ra không). Mô hình không đổi |
-| 6 | (Nếu có thời gian) chép dãy cửa để Level 2 có hơn 50 cửa, gõ `Đổi tất cả cửa tầng 2 thành loại D2` | Có hộp hỏi "Claude muốn thay đổi … phần tử cùng lúc" với dòng "Đổi loại … cửa đi sang …" và dòng "Loại cũ …". Bấm **Không**: mô hình không đổi, Claude báo cậu từ chối |
+| 6 | (Nếu có thời gian) chép dãy cửa để Level 2 có hơn 50 cửa, gõ `Đổi tất cả cửa tầng 2 thành loại D2` | Có hộp hỏi "AIchatREVIT muốn thay đổi … phần tử cùng lúc" với dòng "Đổi loại … cửa đi sang …" và dòng "Loại cũ …". Bấm **Không**: mô hình không đổi, Claude báo cậu từ chối |
 | 6a | (Bước test M1 thêm, nếu có thời gian) Vẽ một tường kính có ô lưới (Curtain Wall có Grid), gõ `Đổi 2 tấm kính đầu tiên của tường kính thành tường Generic - 200mm` | Hai ô thành tường thường; Claude báo Revit đã thay phần tử bằng phần tử mới (có id mới). Bấm Ctrl+Z **một lần**: hai ô về tấm kính như cũ. Nếu Claude báo không đổi được thì ghi lại câu báo |
 
 ## Bước 3. Đổi thông số hàng loạt

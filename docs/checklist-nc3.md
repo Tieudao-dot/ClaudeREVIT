@@ -24,7 +24,7 @@ Thời gian: khoảng 30 phút.
 
 | # | Gõ | Phải thấy |
 | --- | --- | --- |
-| 1 | `Trong dự án có những view nào?` | Dòng trạng thái hiện "Claude đang dùng lệnh Xem danh sách view…". Claude kể mặt bằng Level 1, Level 2, mặt bằng trần, bốn mặt đứng (East, North, South, West), nói view đang mở. So với **Project Browser**: không thiếu, không có view mẫu (View Templates) lẫn vào. |
+| 1 | `Trong dự án có những view nào?` | Dòng trạng thái hiện "AIchatREVIT đang dùng lệnh Xem danh sách view…". Claude kể mặt bằng Level 1, Level 2, mặt bằng trần, bốn mặt đứng (East, North, South, West), nói view đang mở. So với **Project Browser**: không thiếu, không có view mẫu (View Templates) lẫn vào. |
 | 2 | `Mặt bằng nào đang nằm trên sheet?` | Claude nói chưa có view nào trên sheet (dự án mới). |
 
 ## Bước 3. Tạo view

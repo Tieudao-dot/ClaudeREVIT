@@ -172,10 +172,10 @@ namespace AIchatREVIT.Tools.Core
                         // phần tử dùng loại đó. Revit cho biết trước danh sách phần tử phụ thuộc (không kể các id đã yêu cầu).
                         var requested = new HashSet<long>(ids);
                         int dependents = elements.SelectMany(e => e.DependentIds).Where(d => !requested.Contains(d)).Distinct().Count();
-                        string summary = "Claude muốn xoá " + DrawTools.Count(ids.Count) + " phần tử khỏi mô hình.";
+                        string summary = "AIchatREVIT muốn xoá " + DrawTools.Count(ids.Count) + " phần tử khỏi mô hình.";
                         if (dependents > 0)
                         {
-                            summary = "Claude muốn xoá " + DrawTools.Count(ids.Count) + " phần tử; Revit sẽ xoá theo " + DrawTools.Count(dependents)
+                            summary = "AIchatREVIT muốn xoá " + DrawTools.Count(ids.Count) + " phần tử; Revit sẽ xoá theo " + DrawTools.Count(dependents)
                                 + " phần tử phụ thuộc (tổng " + DrawTools.Count(ids.Count + dependents) + ").";
                         }
 

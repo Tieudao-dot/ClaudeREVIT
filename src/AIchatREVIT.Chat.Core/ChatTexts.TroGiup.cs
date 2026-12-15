@@ -5,7 +5,7 @@ namespace AIchatREVIT.Chat
     /// <summary>
     /// Chữ của đợt UX 2, đợt A: bảng Trợ giúp trong khung chat (U6), phím tắt (U13). Mọi câu ở đây là lời văn mới chờ chủ dự án duyệt
     /// (bảng "Lời văn mới chờ chủ dự án duyệt" trong <c>docs/ban-giao/ux2-a.md</c>). Bảng Trợ giúp là chữ tĩnh của add-in, không lấy gì từ
-    /// máy chủ và không bao giờ gửi tới Claude. Thêm hay đổi khả năng của add-in thì sửa các dòng "Claude làm được" ở đây cho khớp.
+    /// máy chủ và không bao giờ gửi tới AIchatREVIT. Thêm hay đổi khả năng của add-in thì sửa các dòng "AIchatREVIT làm được" ở đây cho khớp.
     /// </summary>
     public static partial class ChatTexts
     {
@@ -13,7 +13,7 @@ namespace AIchatREVIT.Chat
 
         public const string HelpButton = "?";
 
-        public const string HelpButtonToolTip = "Trợ giúp: Claude làm được gì, câu mẫu, phím tắt. Cũng mở được bằng cách gõ /giup hoặc ? rồi bấm Gửi.";
+        public const string HelpButtonToolTip = "Trợ giúp: AIchatREVIT làm được gì, câu mẫu, phím tắt. Cũng mở được bằng cách gõ /giup hoặc ? rồi bấm Gửi.";
 
         public const string HelpButtonName = "Trợ giúp";
 
@@ -47,7 +47,7 @@ namespace AIchatREVIT.Chat
 
         // ---------------- Claude làm được ----------------
 
-        public const string HelpCanDoTitle = "Claude làm được";
+        public const string HelpCanDoTitle = "AIchatREVIT làm được";
 
         public static readonly IReadOnlyList<string> HelpCanDoLines = new[]
         {
@@ -56,12 +56,12 @@ namespace AIchatREVIT.Chat
             "Bản vẽ: tạo view, sheet, bảng thống kê, ghi kích thước và tag.",
             "Xuất file: PDF, DWG, IFC, Excel (vào thư mục Xuất của add-in).",
             "Kiểm tra: đọc thông tin mô hình, liệt kê phần tử, kiểm lỗi mô hình, xem ảnh view (hỏi bạn trước).",
-            "Skill vẽ: dặn Claude vẽ theo bài hướng dẫn của bạn (nút Skill vẽ, hoặc gõ / rồi chọn skill).",
+            "Skill vẽ: dặn AIchatREVIT vẽ theo bài hướng dẫn của bạn (nút Skill vẽ, hoặc gõ / rồi chọn skill).",
         };
 
         // ---------------- Claude không làm / sẽ hỏi lại ----------------
 
-        public const string HelpCannotTitle = "Claude không làm hoặc sẽ hỏi lại";
+        public const string HelpCannotTitle = "AIchatREVIT không làm hoặc sẽ hỏi lại";
 
         public static readonly IReadOnlyList<string> HelpCannotLines = new[]
         {
@@ -80,7 +80,7 @@ namespace AIchatREVIT.Chat
         public static readonly IReadOnlyList<string> HelpShortcutLines = new[]
         {
             "Enter: gửi. Shift+Enter: xuống dòng.",
-            "Esc: Dừng việc Claude đang làm.",
+            "Esc: Dừng việc AIchatREVIT đang làm.",
             "Mũi tên lên (ô nhập đang trống): gọi lại câu bạn gửi trước để sửa.",
             "Ctrl+Shift+N: cuộc trò chuyện mới (đang chạy thì hỏi lại trước).",
             "Ctrl + lăn chuột: đổi cỡ chữ. Ctrl+0: về 100%. Cũng chỉnh được ở Cài đặt.",
@@ -103,7 +103,7 @@ namespace AIchatREVIT.Chat
 
         public const string NewConversationRunningTitle = "Cuộc trò chuyện mới";
 
-        public const string NewConversationRunningMessage = "Claude đang làm việc. Bắt đầu cuộc trò chuyện mới sẽ dừng việc đó. Dừng và bắt đầu cuộc trò chuyện mới?";
+        public const string NewConversationRunningMessage = "AIchatREVIT đang làm việc. Bắt đầu cuộc trò chuyện mới sẽ dừng việc đó. Dừng và bắt đầu cuộc trò chuyện mới?";
 
         public const string NewConversationRunningConfirm = "Dừng và bắt đầu mới";
     }

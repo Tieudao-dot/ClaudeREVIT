@@ -36,7 +36,7 @@ namespace AIchatREVIT.Skills
 
         public static string NameTaken(string name) => "Đã có skill You tên \"" + name + "\". Hãy chọn tên khác.";
 
-        public const string DescriptionMissing = "Skill cần có mô tả \"dùng khi nào\" để Claude biết lúc nào dùng skill này.";
+        public const string DescriptionMissing = "Skill cần có mô tả \"dùng khi nào\" để AIchatREVIT biết lúc nào dùng skill này.";
 
         public static readonly string DescriptionTooLong = "Mô tả dài quá " + N(SkillLimits.MaxDescriptionChars) + " ký tự.";
 

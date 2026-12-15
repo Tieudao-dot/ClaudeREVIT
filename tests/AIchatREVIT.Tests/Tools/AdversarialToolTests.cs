@@ -114,7 +114,7 @@ namespace AIchatREVIT.Tests.Tools
             long doorId = door["doors"][0]["id"].AsInt64!.Value;
             _h.Ok(ToolNames.DeleteElements, "{\"element_ids\":[" + wall.Id + "," + doorId + "]}");
             WriteIntent asked = _h.Confirmation.Asked.Single();
-            Assert.Equal("Claude muốn xoá 2 phần tử khỏi mô hình.", asked.Summary);
+            Assert.Equal("AIchatREVIT muốn xoá 2 phần tử khỏi mô hình.", asked.Summary);
             Assert.Equal(2, asked.ElementCount);
         }
 

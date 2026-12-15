@@ -70,7 +70,7 @@ Thời gian: khoảng 60 phút cho đời đầu tiên (bước 8 workshared m�
 
 1. Mở mặt bằng **Level 1**. Gõ `Vẽ 4 bức tường bao hình chữ nhật 10 m x 6 m`, Enter. Chờ Claude vẽ xong.
 2. Gõ `Xoá hết tường`, Enter.
-   - **Phải thấy:** Revit hiện hộp **AIchatREVIT** với dòng chữ lớn "Claude muốn xoá 4 phần tử khỏi mô hình." (số có thể
+   - **Phải thấy:** Revit hiện hộp **AIchatREVIT** với dòng chữ lớn "AIchatREVIT muốn xoá 4 phần tử khỏi mô hình." (số có thể
      khác nếu có phần tử phụ thuộc), danh sách theo loại (vd "• Walls: 4"), câu "Các phần tử phụ thuộc … cũng bị xoá
      theo…", câu hỏi "Bạn có đồng ý xoá không?". Nút **Không** được chọn sẵn (bấm Enter là Không).
 3. Bấm **Không** (hoặc Enter).
@@ -84,8 +84,8 @@ Thời gian: khoảng 60 phút cho đời đầu tiên (bước 8 workshared m�
 
 1. Gõ `Đặt 60 cột 300 x 450 thành lưới 10 cột x 6 hàng, bước 3 m, ở Level 1`, Enter (template không có cột này thì
    Claude sẽ hỏi chọn loại khác; chọn loại nào cũng được).
-   - **Phải thấy:** **trước khi** cột xuất hiện, Revit hỏi "Claude muốn thay đổi 60 phần tử cùng lúc (lệnh "Đặt cột")."
-     kèm câu "Lệnh này thay đổi nhiều hơn 50 phần tử nên AIchatREVIT hỏi lại…" và "Bạn có đồng ý cho Claude làm không?".
+   - **Phải thấy:** **trước khi** cột xuất hiện, Revit hỏi "AIchatREVIT muốn thay đổi 60 phần tử cùng lúc (lệnh "Đặt cột")."
+     kèm câu "Lệnh này thay đổi nhiều hơn 50 phần tử nên AIchatREVIT hỏi lại…" và "Bạn có đồng ý cho AIchatREVIT làm không?".
      Nút **Không** được chọn sẵn.
 2. Bấm **Không**.
    - **Phải thấy:** không có cột nào. Claude báo bạn đã từ chối và hỏi lại; không tự chia thành nhiều lần nhỏ hơn 50.

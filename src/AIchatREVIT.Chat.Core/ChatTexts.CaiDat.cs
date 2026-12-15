@@ -71,8 +71,8 @@ namespace AIchatREVIT.Chat
 
         public static string SettingsFontScaleValue(int percent) => percent.ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
 
-        public const string SettingsModelIntro = "Model là bộ não Claude dùng để trả lời. Đổi có hiệu lực từ câu hỏi kế tiếp.";
-        public const string SettingsEffortIntro = "Mức suy nghĩ quyết định Claude cân nhắc kỹ tới đâu trước khi trả lời. Đổi có hiệu lực từ câu hỏi kế tiếp.";
+        public const string SettingsModelIntro = "Model là bộ não AIchatREVIT dùng để trả lời. Đổi có hiệu lực từ câu hỏi kế tiếp.";
+        public const string SettingsEffortIntro = "Mức suy nghĩ quyết định AIchatREVIT cân nhắc kỹ tới đâu trước khi trả lời. Đổi có hiệu lực từ câu hỏi kế tiếp.";
 
         public const string SettingsFollowClaudeCode = "Theo Claude Code";
         public const string SettingsFollowModelDescription = "AIchatREVIT không chọn gì: Claude Code dùng model mặc định của gói tài khoản bạn.";
@@ -89,11 +89,11 @@ namespace AIchatREVIT.Chat
 
         public const string SettingsExperimentalHeader = "Thử nghiệm";
         public const string SettingsOnDemandToolsToggle = "Nạp lệnh theo nhu cầu (thử nghiệm)";
-        public const string SettingsOnDemandToolsToggleToolTip = "Claude chỉ nạp sẵn các lệnh vẽ thường dùng, lệnh khác tự tìm khi cần: mỗi tin nhắn tốn ít hạn mức hơn. Có hiệu lực từ tin nhắn kế tiếp. Nếu thấy Claude không gọi được lệnh, tắt tuỳ chọn này.";
+        public const string SettingsOnDemandToolsToggleToolTip = "AIchatREVIT chỉ nạp sẵn các lệnh vẽ thường dùng, lệnh khác tự tìm khi cần: mỗi tin nhắn tốn ít hạn mức hơn. Có hiệu lực từ tin nhắn kế tiếp. Nếu thấy AIchatREVIT không gọi được lệnh, tắt tuỳ chọn này.";
         public const string SettingsOnDemandToolsHint = "Chỉ bật để thử; tắt thì chạy như bình thường. Cần Claude Code bản 2.1.285 trở lên.";
 
         public const string SettingsHistoryToggle = "Lưu lịch sử trò chuyện";
-        public const string SettingsHistoryToggleToolTip = "Ghi cuộc trò chuyện của từng file dự án vào máy này, để mở lại Revit vẫn thấy và Claude nhớ tiếp.";
+        public const string SettingsHistoryToggleToolTip = "Ghi cuộc trò chuyện của từng file dự án vào máy này, để mở lại Revit vẫn thấy và AIchatREVIT nhớ tiếp.";
         public const string SettingsHistoryOn = "Đang bật";
         public const string SettingsHistoryOff = "Đang tắt";
 

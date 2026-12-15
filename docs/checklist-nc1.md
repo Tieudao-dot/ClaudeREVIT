@@ -28,7 +28,7 @@ Mỗi dòng một tin nhắn. Sau mỗi dòng có chữ "Ctrl+Z", bấm Ctrl+Z *
 
 | # | Gõ / làm | Phải thấy |
 | --- | --- | --- |
-| 1 | `Xoay cột ở C3 góc 45 độ` | Dòng trạng thái "Claude đang dùng lệnh Xoay phần tử…". Cột ở giao trục C-3 xoay 45° tại chỗ (không dời đi). Claude báo góc 45° và tâm xoay (12000, 12000). |
+| 1 | `Xoay cột ở C3 góc 45 độ` | Dòng trạng thái "AIchatREVIT đang dùng lệnh Xoay phần tử…". Cột ở giao trục C-3 xoay 45° tại chỗ (không dời đi). Claude báo góc 45° và tâm xoay (12000, 12000). |
 | 2 | Ctrl+Z một lần | Cột về đúng hướng cũ. Menu Undo (mũi tên cạnh nút Undo) có dòng "AIchatREVIT: rotate_elements". |
 | 3 | `Xoay vách ngăn có cửa ở x = 3000 một góc 90 độ quanh điểm (3000, 3000)` | Vách quay thành nằm ngang, **cửa quay theo vách** và vẫn nằm trên vách. Claude báo đã xoay 2 phần tử (vách và cửa). |
 | 4 | Ctrl+Z một lần | Vách và cửa về chỗ cũ cùng lúc. |

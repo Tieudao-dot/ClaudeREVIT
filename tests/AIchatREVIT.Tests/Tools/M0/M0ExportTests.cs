@@ -270,7 +270,7 @@ namespace AIchatREVIT.Tests.Tools.M0
             const string Folder = "Documents\\AIchatREVIT\\Xuat\\Nha pho\\2026-12-09_101010";
             ConfirmationText ifc = SafetyTexts.Confirmation(WriteIntent.ForExport("export_x", 1, "mô hình", "IFC", Folder, WriteScope.ExportTemporaryTransaction));
             Assert.Equal(SafetyTexts.Confirmation(new WriteIntent(ToolNames.DeleteElements, 1, true, "Xoá 1 phần tử.", elementIds: new long[] { 1 })).Title, ifc.Title);
-            Assert.Equal("Claude muốn xuất mô hình ra IFC vào thư mục " + Folder + ".", ifc.Instruction);
+            Assert.Equal("AIchatREVIT muốn xuất mô hình ra IFC vào thư mục " + Folder + ".", ifc.Instruction);
             Assert.Contains("luôn hỏi trước khi xuất IFC", ifc.Content);
             Assert.Contains("không thay đổi mô hình và không tạo bước hoàn tác", ifc.Content);
             Assert.Contains("không ghi đè file nào", ifc.Content);
@@ -278,7 +278,7 @@ namespace AIchatREVIT.Tests.Tools.M0
             Assert.DoesNotContain("Ctrl+Z", ifc.Content);
 
             ConfirmationText big = SafetyTexts.Confirmation(WriteIntent.ForExport("export_x", 25, "25 sheet", "PDF", Folder, details: new[] { "A101 - Mặt bằng" }));
-            Assert.Equal("Claude muốn xuất 25 sheet ra PDF vào thư mục " + Folder + ".", big.Instruction);
+            Assert.Equal("AIchatREVIT muốn xuất 25 sheet ra PDF vào thư mục " + Folder + ".", big.Instruction);
             Assert.Contains("nhiều hơn " + ToolLimits.ConfirmAboveExportItems + " mục", big.Content);
             Assert.Contains("A101 - Mặt bằng", big.Content);
             Assert.DoesNotContain("IFC", big.Content);

@@ -43,7 +43,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1
             var request = new ImageConsentRequest("Level 1", 1024);
             Assert.Equal(1, request.ImageCount);
             Assert.Equal(1, new ImageConsentRequest("Level 1", 1024, 0).ImageCount); // 0 hay âm coi là 1
-            Assert.Equal("Claude muốn xem ảnh chụp view “Level 1”.", ImageConsentTexts.Instruction("Level 1"));
+            Assert.Equal("AIchatREVIT muốn xem ảnh chụp view “Level 1”.", ImageConsentTexts.Instruction("Level 1"));
             Assert.StartsWith("Ảnh (cạnh dài 1024 điểm ảnh)", ImageConsentTexts.Content(1024));
         }
 

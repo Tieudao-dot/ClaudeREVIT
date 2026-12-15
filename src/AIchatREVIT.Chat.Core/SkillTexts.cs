@@ -11,13 +11,13 @@ namespace AIchatREVIT.Chat
     {
         // Mục "Skill vẽ" trong khung chat
         public const string PanelIntro =
-            "Skill vẽ là bài hướng dẫn bằng lời để Claude vẽ theo. Claude tự chọn skill đang bật hợp với yêu cầu; gõ / ở ô nhập để gọi đích danh.";
+            "Skill vẽ là bài hướng dẫn bằng lời để AIchatREVIT vẽ theo. AIchatREVIT tự chọn skill đang bật hợp với yêu cầu; gõ / ở ô nhập để gọi đích danh.";
         public const string Add = "Thêm…";
         public const string AddToolTip = "Thêm skill từ file SKILL.md, file .md, file nén .zip hoặc file Word .docx. Bạn xem nội dung trước khi lưu; skill thêm vào mặc định tắt.";
         public const string Create = "Tạo mới";
         public const string CreateToolTip = "Tự viết một skill mới.";
         public const string SaveConversation = "Lưu cách vẽ vừa rồi";
-        public const string SaveConversationToolTip = "Nhờ Claude viết nháp một skill theo cách vừa vẽ trong cuộc trò chuyện này. Bạn xem, sửa rồi mới lưu.";
+        public const string SaveConversationToolTip = "Nhờ AIchatREVIT viết nháp một skill theo cách vừa vẽ trong cuộc trò chuyện này. Bạn xem, sửa rồi mới lưu.";
         public const string OpenWithLabel = "Mở bằng:";
         public const string FilterLabel = "Nhãn:";
         public const string FilterAll = "Tất cả";
@@ -43,7 +43,7 @@ namespace AIchatREVIT.Chat
         public const string ExportToolTip = "Lưu skill ra file để gửi người khác.";
         public const string OriginNewer = "Bản gốc đã có bản mới";
         public const string OriginNewerToolTip = "Skill gốc mà bạn đã sửa từ đó vừa được cập nhật. Bấm Xem để đọc bản mới.";
-        public const string EnabledToolTip = "Bật thì Claude được dùng skill này.";
+        public const string EnabledToolTip = "Bật thì AIchatREVIT được dùng skill này.";
         public const string NeedsReview = "Chưa xem";
         public const string NeedsReviewToolTip = "Skill Admin mới hoặc vừa đổi: xem nội dung trước khi bật.";
 
@@ -63,7 +63,7 @@ namespace AIchatREVIT.Chat
 
         // Cửa sổ sửa / xem
         public const string EditorName = "Tên (chữ thường không dấu, số, gạch nối)";
-        public const string EditorDescription = "Mô tả: skill dùng khi nào (Claude đọc dòng này để chọn skill)";
+        public const string EditorDescription = "Mô tả: skill dùng khi nào (AIchatREVIT đọc dòng này để chọn skill)";
         public const string EditorBody = "Nội dung hướng dẫn (Markdown)";
         public const string EditorWarnings = "Lưu ý";
         public const string EditorEnableAfterSave = "Bật skill sau khi lưu";
@@ -79,14 +79,14 @@ namespace AIchatREVIT.Chat
         public const string TitleCreate = "Tạo skill vẽ";
         public const string TitleEdit = "Sửa skill vẽ";
         public const string TitleImport = "Thêm skill vẽ: xem trước";
-        public const string TitleDraft = "Skill nháp do Claude viết: xem và sửa";
+        public const string TitleDraft = "Skill nháp do AIchatREVIT viết: xem và sửa";
         public const string TitleExternal = "Bản sửa từ ứng dụng ngoài: xem trước khi lưu";
         public const string TitleView = "Xem skill vẽ";
         public const string TitleAdminReview = "Skill do Admin thêm: xem trước khi bật";
         public const string TitleOriginNewer = "Bản mới của skill gốc";
 
         public const string IntroImport = "Đọc kỹ nội dung trước khi thêm. Skill thêm vào mặc định tắt; bạn bật sau.";
-        public const string IntroDraft = "Đây là bản nháp Claude viết theo cuộc trò chuyện. Hãy đọc và sửa cho đúng ý trước khi lưu.";
+        public const string IntroDraft = "Đây là bản nháp AIchatREVIT viết theo cuộc trò chuyện. Hãy đọc và sửa cho đúng ý trước khi lưu.";
         public const string IntroExternal = "Bạn vừa lưu skill trong ứng dụng ngoài. Xem lại; bấm Lưu thì skill mới được cập nhật.";
         public const string IntroCopy = "Đây là skill {0}. Bản gốc không bị sửa: bấm Lưu sẽ tạo skill của bạn (nhãn You) và tắt bản gốc.";
 
@@ -106,7 +106,7 @@ namespace AIchatREVIT.Chat
         public const string ReadBackNothing = "File đang mở chưa có gì khác so với lần đọc trước.";
         public const string ReadBackNoSession = "Chưa mở skill này bằng ứng dụng ngoài trong phiên Revit này.";
         public const string DraftBusy = "Đang có câu trả lời chạy. Chờ xong hoặc bấm Dừng rồi thử lại.";
-        public const string DraftEmpty = "Claude chưa viết được bản nháp skill. Hãy thử lại sau khi vẽ xong một việc trong cuộc trò chuyện này.";
+        public const string DraftEmpty = "AIchatREVIT chưa viết được bản nháp skill. Hãy thử lại sau khi vẽ xong một việc trong cuộc trò chuyện này.";
         public const string LoadProblemsTitle = "Có skill không đọc được";
 
         public const string PdfUnavailable = "Máy này chưa tạo được PDF (cần máy in \"Microsoft Print to PDF\" của Windows).";

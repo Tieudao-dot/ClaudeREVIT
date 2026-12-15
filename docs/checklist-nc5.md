@@ -24,7 +24,7 @@ Gõ lần lượt trong khung chat (mỗi dòng một tin, chờ Claude xong m�
 | 1 | `Vẽ tường bao hình chữ nhật 8 x 6 m ở Level 1, góc dưới trái ở (0,0)` | Bốn tường nối kín ở bốn góc. |
 | 2 | `Đặt một cửa đi giữa tường phía nam và một cửa sổ giữa tường phía bắc` | Có một cửa đi, một cửa sổ trên tường. |
 | 3 | `Đặt phòng "Phòng khách" bên trong` (hoặc tự đặt bằng lệnh Room của Revit) | Có một phòng, diện tích khoảng 48 m² trừ bề dày tường. |
-| 4 | `Kiểm lỗi mô hình` | Dòng trạng thái hiện "Claude đang dùng lệnh Kiểm lỗi mô hình…". Claude nói **không thấy lỗi nào** và nói đã xét bao nhiêu tường, cửa, phòng. **Không** hiện hộp hỏi xác nhận. Không có bước hoàn tác mới (menu Undo không có mục "AIchatREVIT: check_model"). |
+| 4 | `Kiểm lỗi mô hình` | Dòng trạng thái hiện "AIchatREVIT đang dùng lệnh Kiểm lỗi mô hình…". Claude nói **không thấy lỗi nào** và nói đã xét bao nhiêu tường, cửa, phòng. **Không** hiện hộp hỏi xác nhận. Không có bước hoàn tác mới (menu Undo không có mục "AIchatREVIT: check_model"). |
 
 ## Bước 3. Tường hở
 

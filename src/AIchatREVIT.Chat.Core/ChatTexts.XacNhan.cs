@@ -10,7 +10,7 @@ namespace AIchatREVIT.Chat
         public const string ApprovalCardName = "Thẻ xác nhận";
 
         /// <summary>Dòng nhắc cố định dưới các nút của thẻ.</summary>
-        public const string ApprovalHint = "Claude đang chờ bạn. Hãy bấm một nút ở thẻ này trước khi gửi tin mới hoặc làm việc khác.";
+        public const string ApprovalHint = "AIchatREVIT đang chờ bạn. Hãy bấm một nút ở thẻ này trước khi gửi tin mới hoặc làm việc khác.";
 
         /// <summary>Hiện khi khách gõ / gửi tin lúc thẻ còn mở: tin đó chưa được gửi.</summary>
         public const string ApprovalFinishFirst = "Tin của bạn chưa được gửi: hãy bấm một nút ở thẻ phía trên trước (Đồng ý, Không hoặc Đóng).";

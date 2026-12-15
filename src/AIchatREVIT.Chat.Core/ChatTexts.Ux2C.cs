@@ -12,7 +12,7 @@ namespace AIchatREVIT.Chat
     {
         // ---------------- U12: hết hạn mức, Tiếp tục việc dở ----------------
 
-        public const string ContinueCardText = "Claude dừng giữa chừng vì hết hạn mức. Khi hạn mức làm mới, bấm nút này để Claude làm tiếp việc đang dở.";
+        public const string ContinueCardText = "AIchatREVIT dừng giữa chừng vì hết hạn mức. Khi hạn mức làm mới, bấm nút này để AIchatREVIT làm tiếp việc đang dở.";
 
         public const string ContinueButton = "Tiếp tục việc dở";
 
@@ -96,7 +96,7 @@ namespace AIchatREVIT.Chat
         public static string ConversationOpened(string title) => "Đã mở lại cuộc trò chuyện \"" + title + "\".";
 
         public const string ConversationNotRemembered =
-            "Claude không còn nhớ cuộc trò chuyện này: các tin ở trên chỉ để xem lại, Claude bắt đầu cuộc trò chuyện mới ở tin kế tiếp.";
+            "AIchatREVIT không còn nhớ cuộc trò chuyện này: các tin ở trên chỉ để xem lại, AIchatREVIT bắt đầu cuộc trò chuyện mới ở tin kế tiếp.";
 
         public const string ConversationFull =
             "Mỗi file giữ tối đa 20 cuộc trò chuyện: cuộc cũ nhất trong danh sách đã bị bỏ để nhường chỗ.";
@@ -113,11 +113,11 @@ namespace AIchatREVIT.Chat
 
         public const string ExportUnavailable = "Chưa xuất được lúc này (khung chat chưa gắn hộp lưu file).";
 
-        public const string ExportHeaderConversation = "Cuộc trò chuyện với Claude (AIchatREVIT)";
+        public const string ExportHeaderConversation = "Cuộc trò chuyện với AIchatREVIT";
 
         public const string ExportRoleUser = "Bạn";
 
-        public const string ExportRoleAssistant = "Claude";
+        public const string ExportRoleAssistant = "AIchatREVIT";
 
         public const string ExportRoleSystem = "Thông báo";
 

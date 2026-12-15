@@ -26,7 +26,7 @@ Thời gian: khoảng 40 phút (thêm khoảng 10 phút cho các mục bước t
 
 | # | Gõ | Phải thấy |
 | --- | --- | --- |
-| 1 | `Ghi kích thước trục A–E và 1–5 ở mặt bằng tầng 1` | Dòng trạng thái hiện "Claude đang dùng lệnh Ghi kích thước…". Trên mặt bằng có **hai** đường kích thước nối tiếp: một dãy qua trục 1–5 ghi 6000 ở mỗi khoảng, một dãy qua trục A–E ghi 4500. Mỗi đường nằm gần đầu trục (cách đầu trục khoảng 800 mm, phía trong), ngoài tường bao. Claude nhắc lại các số đo đúng như số Revit ghi trên bản vẽ. |
+| 1 | `Ghi kích thước trục A–E và 1–5 ở mặt bằng tầng 1` | Dòng trạng thái hiện "AIchatREVIT đang dùng lệnh Ghi kích thước…". Trên mặt bằng có **hai** đường kích thước nối tiếp: một dãy qua trục 1–5 ghi 6000 ở mỗi khoảng, một dãy qua trục A–E ghi 4500. Mỗi đường nằm gần đầu trục (cách đầu trục khoảng 800 mm, phía trong), ngoài tường bao. Claude nhắc lại các số đo đúng như số Revit ghi trên bản vẽ. |
 | 2 | Bấm **Ctrl+Z** một lần | Cả hai đường kích thước mất cùng lúc (một bước hoàn tác). Ctrl+Y để lấy lại. |
 | 3 | Kéo đầu một trục (ví dụ trục 3) ra xa một chút | Đường kích thước vẫn bám trục (số đo đổi theo nếu dời trục), chứng tỏ kích thước gắn vào trục chứ không phải đường vẽ rời. Ctrl+Z để trả lại. |
 | 4 | `Ghi kích thước trục 1 với trục A` | Claude báo hai trục không song song, không vẽ gì; có thể gợi ý ghi hai dãy riêng. |
@@ -51,7 +51,7 @@ Mở lại mặt bằng Level 1 trước khi làm bước này.
 
 | # | Gõ | Phải thấy |
 | --- | --- | --- |
-| 1 | `Tag mọi cửa và mọi phòng ở mặt bằng tầng 1` | Dòng trạng thái hiện "Claude đang dùng lệnh Gắn tag…". Có 3 tag cửa (số Mark của từng cửa) và 2 tag phòng (tên + số phòng), mỗi tag nằm ở giữa phần tử, chữ nằm ngang, **không** có đường dẫn (leader). Cửa sổ không bị tag. Claude kể lại chữ trên từng tag giống chữ trên bản vẽ. |
+| 1 | `Tag mọi cửa và mọi phòng ở mặt bằng tầng 1` | Dòng trạng thái hiện "AIchatREVIT đang dùng lệnh Gắn tag…". Có 3 tag cửa (số Mark của từng cửa) và 2 tag phòng (tên + số phòng), mỗi tag nằm ở giữa phần tử, chữ nằm ngang, **không** có đường dẫn (leader). Cửa sổ không bị tag. Claude kể lại chữ trên từng tag giống chữ trên bản vẽ. |
 | 2 | Bấm **Ctrl+Z** một lần | Cả 5 tag mất cùng lúc. Ctrl+Y để lấy lại. |
 | 3 | `Tag lại mọi cửa` | Claude báo các cửa đã có tag, không tạo tag trùng. Không có bước hoàn tác mới. |
 | 4 | `Tag cửa sổ, có đường dẫn` | Tag cửa sổ có leader. |

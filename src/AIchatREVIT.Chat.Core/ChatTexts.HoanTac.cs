@@ -8,7 +8,7 @@ namespace AIchatREVIT.Chat
     {
         public const string UndoButton = "Hoàn tác";
 
-        public const string UndoButtonToolTip = "Đưa mô hình về như trước việc Claude vừa làm xong (lùi hết các bước của việc đó). Sau đó bạn chọn giữ hoặc trả lại kết quả.";
+        public const string UndoButtonToolTip = "Đưa mô hình về như trước việc AIchatREVIT vừa làm xong (lùi hết các bước của việc đó). Sau đó bạn chọn giữ hoặc trả lại kết quả.";
 
         public const string UndoBarName = "Hoàn tác việc vừa rồi";
 

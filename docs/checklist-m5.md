@@ -31,7 +31,7 @@ Casework) hoặc tự Load Family.
 
 | # | Gõ | Phải thấy |
 | --- | --- | --- |
-| 1 | `Đặt 3 tủ treo bếp dọc tường <id tường> cách đầu tường 500, 1400, 2300, cao 1500, phía trong` | Dòng trạng thái hiện "Claude đang dùng lệnh Đặt family gắn chủ…". Ba tủ nằm **trên tường**, đáy tủ cao 1 500 mm so với chân tường (Properties: Elevation / Offset), quay mặt ra **phía trong** (phía ngược với mũi tên lật của tường). Claude báo id, vị trí, cao độ thực. |
+| 1 | `Đặt 3 tủ treo bếp dọc tường <id tường> cách đầu tường 500, 1400, 2300, cao 1500, phía trong` | Dòng trạng thái hiện "AIchatREVIT đang dùng lệnh Đặt family gắn chủ…". Ba tủ nằm **trên tường**, đáy tủ cao 1 500 mm so với chân tường (Properties: Elevation / Offset), quay mặt ra **phía trong** (phía ngược với mũi tên lật của tường). Claude báo id, vị trí, cao độ thực. |
 | 2 | `Đặt thêm một tủ ở phía ngoài cách đầu tường 3000` | Tủ quay ra **phía ngoài**. Nếu tủ quay nhầm phía: ghi lại loại family (Hosted hay Face-based, xem Family Category and Parameters). |
 | 3 | `Đặt tủ cách đầu tường 9000` | Claude báo vị trí vượt quá chiều dài tường (nêu chiều dài thật). **Không có gì được vẽ.** |
 | 4 | Bấm **Ctrl+Z** một lần (sau dòng 1) | Cả ba tủ mất cùng lúc. Menu Undo ghi **AIchatREVIT: place_hosted_families**. Tường không đổi. |

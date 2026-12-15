@@ -46,7 +46,7 @@ chỉ Revit thật mới kiểm được hết.
 1. Mở Revit (hộp **Security - Unsigned Add-In** thì bấm **Always Load**). Tạo dự án mới từ template mặc định. Mở mặt
    bằng **Level 1** (Project Browser → Floor Plans → Level 1). Tab **AIchatREVIT** → **Chat**.
 2. Gõ `Mô hình này có những tầng nào, cao độ bao nhiêu?`, Enter.
-   - **Phải thấy:** dòng trạng thái có lúc hiện **"Claude đang dùng lệnh Xem danh sách tầng…"** (hoặc "Đọc thông tin mô
+   - **Phải thấy:** dòng trạng thái có lúc hiện **"AIchatREVIT đang dùng lệnh Xem danh sách tầng…"** (hoặc "Đọc thông tin mô
      hình…"); Claude trả lời đúng tên các tầng và cao độ bằng **mm** như trong Revit (vd Level 1: 0 mm, Level 2: 4000
      mm; số thật tuỳ template).
    - **Không** có tin đỏ "chưa nối được với Revit" / "chưa mở được kết nối". Nếu có: chụp lại cả tin đó.
@@ -100,8 +100,8 @@ Sau cả bảng: bấm mũi tên cạnh Undo, **mỗi câu ghi (trừ câu đọ
 ## Bước 5. Xoá phải hỏi trước, từ chối thì không đổi gì
 
 1. Chọn 2 bức tường. Gõ `Xoá các tường đang chọn.`
-2. **Phải thấy:** hộp thoại kiểu Revit tiêu đề **AIchatREVIT**, dòng đậm "Claude muốn xoá 2 phần tử khỏi mô hình."
-   (nếu trên tường có cửa: "Claude muốn xoá 2 phần tử; Revit sẽ xoá theo N phần tử phụ thuộc (tổng …)."), liệt kê nhóm
+2. **Phải thấy:** hộp thoại kiểu Revit tiêu đề **AIchatREVIT**, dòng đậm "AIchatREVIT muốn xoá 2 phần tử khỏi mô hình."
+   (nếu trên tường có cửa: "AIchatREVIT muốn xoá 2 phần tử; Revit sẽ xoá theo N phần tử phụ thuộc (tổng …)."), liệt kê nhóm
    (vd "Walls: 2"), dòng nhắc phần tử phụ thuộc cũng bị xoá, hai nút **Yes / No**, nút **No** được chọn sẵn. Chữ tiếng
    Việt hiển thị đúng dấu. Hộp thoại theo giao diện sáng / tối của Revit.
    - Ghi lại con số N: có lớn bất thường không (vd chọn 2 tường trơn, không cửa, mà N là 5 hay 10). Nếu có, ghi lại để

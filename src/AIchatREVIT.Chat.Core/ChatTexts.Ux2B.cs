@@ -14,17 +14,17 @@ namespace AIchatREVIT.Chat
 
         public const string QueueButton = "Gửi sau";
 
-        public const string QueueButtonToolTip = "Claude đang làm việc. Tin này sẽ tự gửi khi Claude xong (chờ được một tin).";
+        public const string QueueButtonToolTip = "AIchatREVIT đang làm việc. Tin này sẽ tự gửi khi AIchatREVIT xong (chờ được một tin).";
 
-        public static string QueuedChip(string preview) => "Sẽ gửi sau khi Claude xong: " + preview;
+        public static string QueuedChip(string preview) => "Sẽ gửi sau khi AIchatREVIT xong: " + preview;
 
         public const string QueuedRemove = "Bỏ";
 
         public const string QueuedRemoveToolTip = "Bỏ tin đang chờ, tin sẽ trở lại ô nhập nếu ô đang trống.";
 
-        public const string QueueAlreadyFull = "Đã có một tin đang chờ gửi. Bỏ tin đó (nút Bỏ) hoặc đợi Claude xong rồi mới xếp tin khác.";
+        public const string QueueAlreadyFull = "Đã có một tin đang chờ gửi. Bỏ tin đó (nút Bỏ) hoặc đợi AIchatREVIT xong rồi mới xếp tin khác.";
 
-        public const string QueueExpired = "Tin đang chờ đã quá 10 phút nên chưa gửi cho Claude. Nội dung đã trả lại ô nhập.";
+        public const string QueueExpired = "Tin đang chờ đã quá 10 phút nên chưa gửi cho AIchatREVIT. Nội dung đã trả lại ô nhập.";
 
         public const string QueueDroppedAfterStop = "Đã bỏ tin đang chờ vì bạn bấm Dừng. Nội dung đã trả lại ô nhập.";
 
@@ -45,7 +45,7 @@ namespace AIchatREVIT.Chat
         public const string SuggestSelectionWhat = "Cho tôi biết các phần tử đang chọn là gì, kèm kích thước.";
 
         public const string SelectionChipToolTip =
-            "Mặc định Claude không biết bạn đang chọn gì. Bấm nhãn này thì chỉ tin sắp gửi kèm các phần tử đang chọn trong Revit.";
+            "Mặc định AIchatREVIT không biết bạn đang chọn gì. Bấm nhãn này thì chỉ tin sắp gửi kèm các phần tử đang chọn trong Revit.";
 
         public static string SelectionDescription(int count, IReadOnlyList<KeyValuePair<string, int>> kinds)
         {
@@ -109,7 +109,7 @@ namespace AIchatREVIT.Chat
 
         public static string StepsHeaderDone(int steps) => Count(steps) + " bước";
 
-        public const string StepsToolTip = "Danh sách các lệnh Claude đã gọi trong lượt này. Bấm để mở hoặc gập.";
+        public const string StepsToolTip = "Danh sách các lệnh AIchatREVIT đã gọi trong lượt này. Bấm để mở hoặc gập.";
 
         public static string StepsMore(int more) => "và " + Count(more) + " bước nữa";
 

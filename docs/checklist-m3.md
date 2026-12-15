@@ -27,7 +27,7 @@ Mỗi dòng một tin nhắn, cùng một cuộc trò chuyện.
 
 | # | Gõ | Phải thấy |
 | --- | --- | --- |
-| 1 | `Đặt cầu thang xoắn bán kính 1000 tâm (5000, 5000) từ Level 1 lên Level 2` | Dòng trạng thái hiện "Claude đang dùng lệnh Vẽ cầu thang xoắn…". Một cầu thang xoắn, tâm đúng (5000, 5000), đường đi giữa vế cách tâm 1000 mm. Đi lên **ngược chiều kim đồng hồ** (nhìn từ trên xuống), chân thang ở Level 1, đỉnh ở Level 2. Claude báo số bậc, chiều cao bậc, góc quay thực. Chọn cầu thang, xem Properties: số bậc (Actual Number of Risers) khớp số Claude báo. |
+| 1 | `Đặt cầu thang xoắn bán kính 1000 tâm (5000, 5000) từ Level 1 lên Level 2` | Dòng trạng thái hiện "AIchatREVIT đang dùng lệnh Vẽ cầu thang xoắn…". Một cầu thang xoắn, tâm đúng (5000, 5000), đường đi giữa vế cách tâm 1000 mm. Đi lên **ngược chiều kim đồng hồ** (nhìn từ trên xuống), chân thang ở Level 1, đỉnh ở Level 2. Claude báo số bậc, chiều cao bậc, góc quay thực. Chọn cầu thang, xem Properties: số bậc (Actual Number of Risers) khớp số Claude báo. |
 | 2 | Mở 3D | Thang liền một khối, không có bậc chồng lên nhau. Ghi lại: Revit có tự thêm lan can không, lan can có chồng gì không. |
 | 3 | Bấm **Ctrl+Z** một lần | Cả cầu thang (và lan can, nếu có) mất cùng lúc. Menu Undo ghi **AIchatREVIT: create_spiral_stairs**. Bấm Redo cho thang quay lại. |
 | 4 | `Đặt thêm cầu thang xoắn tâm (12000, 5000) bán kính 1200, đi lên theo chiều kim đồng hồ, bắt đầu ở hướng 90 độ, rộng 900` | Thang mới đi lên **theo chiều kim đồng hồ**, chân thang ở phía trên tâm (hướng 90°), vế rộng 900 mm (Properties của vế: Actual Run Width). |

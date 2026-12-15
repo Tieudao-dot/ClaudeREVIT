@@ -38,7 +38,7 @@ namespace AIchatREVIT.Chat
 
         // Mục "Skill vẽ" (giai đoạn 5; chữ chi tiết ở SkillTexts.cs).
         public const string SkillsHeader = "Skill vẽ";
-        public const string SkillsToolTip = "Mở danh sách skill vẽ: bật / tắt, thêm, tạo, sửa, xuất skill để Claude vẽ theo.";
+        public const string SkillsToolTip = "Mở danh sách skill vẽ: bật / tắt, thêm, tạo, sửa, xuất skill để AIchatREVIT vẽ theo.";
         public const string SkillsPlaceholder = "Skill vẽ chưa dùng được trong phiên Revit này: add-in không mở được thư mục skill trên máy. Khung chat vẫn dùng bình thường; khởi động lại Revit để thử lại.";
 
         // Dòng tài khoản (giai đoạn 2). Chữ trạng thái tài khoản do phần nối Claude Code gửi lên (AgentTexts).

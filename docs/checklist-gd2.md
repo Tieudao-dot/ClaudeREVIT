@@ -99,7 +99,7 @@ Máy đã đăng nhập sẵn thì làm bước 8 (đăng xuất) trước rồi
 ## Bước 5. Trò chuyện
 
 1. Gõ `xin chào, bạn là ai?`, Enter.
-   - **Phải thấy:** dòng trạng thái lần lượt "Đang mở Claude Code…", "Đang chờ Claude trả lời…", "Đang trả lời…"; tin
+   - **Phải thấy:** dòng trạng thái lần lượt "Đang mở Claude Code…", "Đang chờ AIchatREVIT trả lời…", "Đang trả lời…"; tin
      **Trợ lý** hiện chữ dần bằng **tiếng Việt**. Không có cửa sổ đen nào nháy lên.
    - Xong: dòng trạng thái **"Sẵn sàng · xong sau … giây"**, có thể kèm "Claude Code ước tính … USD theo giá API" (con
      số Claude Code tự tính theo giá API; với gói Pro / Max cậu **không bị trừ tiền** theo số này). Ghi lại thời gian

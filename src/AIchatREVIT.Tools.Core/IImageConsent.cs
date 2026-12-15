@@ -64,13 +64,13 @@ namespace AIchatREVIT.Tools.Core
 
         public const string Decline = "Không";
 
-        public const string TurnOffCheckBox = "Tắt hẳn: từ nay không cho Claude xem ảnh view và không hỏi lại";
+        public const string TurnOffCheckBox = "Tắt hẳn: từ nay không cho AIchatREVIT xem ảnh view và không hỏi lại";
 
         /// <remarks>Bước khép K2: tên view giữ đúng một dòng (<see cref="OneLineText"/>), như dòng chi tiết của hộp xác nhận ghi.</remarks>
         public static string Instruction(string viewName, int imageCount = 1) =>
             imageCount > 1
-                ? "Claude muốn xem " + imageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ảnh chụp view \u201C" + OneLineText.Flatten(viewName) + "\u201D."
-                : "Claude muốn xem ảnh chụp view \u201C" + OneLineText.Flatten(viewName) + "\u201D.";
+                ? "AIchatREVIT muốn xem " + imageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ảnh chụp view \u201C" + OneLineText.Flatten(viewName) + "\u201D."
+                : "AIchatREVIT muốn xem ảnh chụp view \u201C" + OneLineText.Flatten(viewName) + "\u201D.";
 
         public static string Content(int pixelSize, int imageCount = 1) =>
             (imageCount > 1
