@@ -482,6 +482,23 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   tư" không còn áp dụng; các thread đẩy nhánh như thường. Vì ai cũng đọc được repo, các quy tắc ở mục "Bí mật và dữ
   liệu" càng phải giữ chặt: không khóa, không bí mật, không email chủ dự án, không file Autodesk, không `.rvt` trong
   commit, tài liệu hay nhật ký CI. Tạo tag, Release vẫn phải hỏi trước.
+- **15/12/2026, quy trình đăng bản dùng thử** (chủ dự án dán bản mô tả quy trình của một plugin khác của mình và hỏi "áp
+  dụng cách tạo bản dùng thử theo quy trình này được không"; chỉ dùng đúng bản mô tả đó làm mẫu, không mở repo kia). Chốt
+  bằng nút bấm:
+  - đăng ở repo build `truongbk/AIchatREVIT-build` ("Repo build AIchatREVIT-build");
+  - CI đăng khi gộp vào một nhánh riêng tên `ban-thu`, không phải `main` ("Khi gộp vào nhánh riêng");
+  - tên file có số phiên bản, ví dụ `AIchatREVIT-Setup-26.12.3-thu.exe` ("Có số phiên bản"); bản đăng là bản thử không
+    quản lý thiết bị;
+  - bản đầu tiên giữ số 26.12.3 ("Giữ 26.12.3");
+  - cách chạy: thread nâng số phiên bản và chuẩn bị nhánh; chủ dự án đồng ý thì tự bấm Merge vào `ban-thu` trên GitHub; CI
+    build bốn đời, chạy toàn bộ test, đóng gói, tính SHA-256; thấy số phiên bản chưa từng đăng thì đăng Pre-release tên có
+    chữ "(bản thử)", thẻ `v<số phiên bản>`; phần mô tả ghi link tải, dung lượng, SHA-256. Link dạng
+    `https://github.com/truongbk/AIchatREVIT-build/releases/download/v<số>/AIchatREVIT-Setup-<số>-thu.exe`;
+  - luồng chính và thread không tự gộp vào `ban-thu`, không tự tạo thẻ hay Release: việc đăng do cú bấm Merge của chủ dự án
+    kích. Link và hướng dẫn tải chỉ nằm ở thread Lưu trữ.
+- **15/12/2026, không "chạy lại" lần CI đang giữ file còn dùng** (bài học): luồng chính gọi chạy lại lần CI của bản
+  26.12.3, GitHub xoá ngay file tải về của lần đó, lần chạy lại kẹt hàng chờ nên link tải chết. Từ đây muốn build lại thì
+  tạo lần chạy mới, không chạy lại lần cũ; trước khi đề xuất thao tác với CI phải nêu rõ nó có làm mất thứ đang có không.
 - **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
   án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
   và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,
