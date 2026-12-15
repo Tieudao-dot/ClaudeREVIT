@@ -82,6 +82,7 @@ gửi luồng chính. Thời gian: khoảng 25 phút; mỗi phần làm riêng �
 5. Lặp lại, lần này bấm **Dừng** khi còn tin chờ: **Phải thấy** tin chờ không tự gửi, chữ trở lại ô nhập kèm dòng nhắc.
 6. Khi Claude hỏi bằng thẻ xác nhận (vd xoá nhiều phần tử), tin chờ không gửi trước khi bạn trả lời thẻ; sau khi bạn bấm xong thẻ và lượt kết thúc thì tin chờ gửi.
 7. Để một tin chờ quá 10 phút (Claude làm lâu hoặc đang chờ thẻ): **Phải thấy** tin chờ biến mất khỏi nhãn, chữ về lại ô nhập kèm dòng nhắc. (Chưa kiểm được bằng thời gian thật.)
+8. Bật **Xem trước**, gửi một yêu cầu vẽ, trong lúc Claude làm gõ thêm một tin rồi bấm Gửi (vào hàng chờ). Khi lượt xem trước xong: **Phải thấy** thẻ "Sẽ làm / Làm thật" **còn nguyên**, tin chờ **không** tự gửi, chữ trở lại ô nhập kèm dòng "Tin đang chờ chưa gửi vì vừa xem trước. Xem thẻ “Sẽ làm” rồi bấm Gửi lại.". Bấm **Làm thật** vẫn chạy được.
 8. Gõ `/giup` lúc Claude đang chạy: bảng Trợ giúp mở, không bị xếp hàng.
 
 ### Phần G. Nhãn "Đang chọn N phần tử" (U2)

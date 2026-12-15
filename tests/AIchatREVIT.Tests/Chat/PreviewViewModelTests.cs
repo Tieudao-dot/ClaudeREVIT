@@ -328,6 +328,65 @@ namespace AIchatREVIT.Tests.Chat
             Assert.False(new ChatTurnRequest("x").Preview);
         }
 
+        [Fact]
+        public async Task QueuedMessage_AfterAPreviewTurn_IsNotSent_TheCardStays_AndTheTextGoesBackToTheInput()
+        {
+            // Đợt UX 2 (U1) gặp N10: lượt xem trước xong thì thẻ "Sẽ làm" ở lại, tin chờ không tự gửi (gửi sẽ đóng thẻ).
+            var t = new Rig();
+            using (t.Chat)
+            {
+                var gate = new TaskCompletionSource<bool>();
+                t.Backend.Gate = gate.Task;
+                t.Chat.IsPreviewMode = true;
+                t.Session.Plan = new[] { "1. Vẽ 4 tường." };
+                t.Chat.InputText = "Vẽ 4 tường bao";
+                t.Chat.Send();
+                Assert.True(t.Chat.IsRunning);
+                t.Chat.InputText = "thêm một cửa";
+                Assert.True(t.Chat.CanQueue);
+                t.Chat.Send();
+                Assert.True(t.Chat.HasQueuedMessage);
+
+                gate.SetResult(true);
+                await WaitAsync(t.Chat.CurrentTurn);
+
+                Assert.Equal(1, t.Backend.Requests.Count); // tin chờ không đi
+                Assert.False(t.Chat.HasQueuedMessage);
+                Assert.True(t.Chat.HasPreviewCard);
+                Assert.True(t.Chat.CanRunPreview);
+                Assert.Equal(new[] { "1. Vẽ 4 tường." }, t.Chat.PreviewLines.ToArray());
+                Assert.Equal("thêm một cửa", t.Chat.InputText);
+                Assert.Equal(ChatTexts.QueueNotSentAfterPreview, t.Chat.PromptNotice);
+            }
+        }
+
+        [Fact]
+        public async Task QueuedMessage_AfterAPreviewTurn_WhenTheInputAlreadyHasText_KeepsBothLikeAnErrorTurn()
+        {
+            var t = new Rig();
+            using (t.Chat)
+            {
+                var gate = new TaskCompletionSource<bool>();
+                t.Backend.Gate = gate.Task;
+                t.Chat.IsPreviewMode = true;
+                t.Session.Plan = new[] { "1. Vẽ 4 tường." };
+                t.Chat.InputText = "Vẽ 4 tường bao";
+                t.Chat.Send();
+                t.Chat.InputText = "tin chờ";
+                t.Chat.Send();
+                Assert.True(t.Chat.HasQueuedMessage);
+                t.Chat.InputText = "đang gõ dở";
+
+                gate.SetResult(true);
+                await WaitAsync(t.Chat.CurrentTurn);
+
+                Assert.Equal(1, t.Backend.Requests.Count);
+                Assert.True(t.Chat.HasPreviewCard);
+                Assert.Equal("tin chờ\n\nđang gõ dở", t.Chat.InputText);
+                Assert.Equal(ChatTexts.QueueNotSentAfterPreview, t.Chat.PromptNotice);
+            }
+        }
+
         private static async Task WaitAsync(Task task)
         {
             Task finished = await Task.WhenAny(task, Task.Delay(Timeout));

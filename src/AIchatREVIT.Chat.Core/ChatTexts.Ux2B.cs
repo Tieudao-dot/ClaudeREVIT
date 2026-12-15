@@ -32,6 +32,8 @@ namespace AIchatREVIT.Chat
 
         public const string QueueNotSent = "Tin đang chờ chưa gửi được lúc này. Nội dung đã trả lại ô nhập.";
 
+        public const string QueueNotSentAfterPreview = "Tin đang chờ chưa gửi vì vừa xem trước. Xem thẻ “Sẽ làm” rồi bấm Gửi lại.";
+
         // ---------------- U2: nhãn "Đang chọn" ----------------
 
         public static string SelectionChipOff(string description) => "Đang chọn " + description + " (bấm để gửi kèm)";

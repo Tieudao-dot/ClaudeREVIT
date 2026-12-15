@@ -759,7 +759,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 }
 
                 StartTurnSucceeded(); // đợt UX 2, đợt B (U9): lượt đầu xong thì thẻ "Bắt đầu" hết việc
-                SendQueuedAfterTurn(); // đợt UX 2, đợt B (U1)
+                SendQueuedAfterTurn(turn.Preview); // đợt UX 2, đợt B (U1)
                 return;
             }
 

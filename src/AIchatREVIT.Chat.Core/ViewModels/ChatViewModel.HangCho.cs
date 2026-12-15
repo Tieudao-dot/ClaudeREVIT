@@ -128,11 +128,18 @@ namespace AIchatREVIT.Chat.ViewModels
         }
 
         /// <summary>Lượt vừa xong bình thường: gửi tin chờ nếu còn gửi được, không thì trả về ô nhập.</summary>
-        private void SendQueuedAfterTurn()
+        private void SendQueuedAfterTurn(bool previewTurn)
         {
             string? text = _queuedText;
             if (text == null)
             {
+                return;
+            }
+
+            if (previewTurn)
+            {
+                // Lượt xem trước vừa xong: gửi tin chờ sẽ đóng thẻ "Sẽ làm" của lượt đó, khách mất kế hoạch. Trả chữ về ô nhập.
+                ReturnQueuedToInput(ChatTexts.QueueNotSentAfterPreview);
                 return;
             }
 

@@ -359,13 +359,34 @@ namespace AIchatREVIT.Tests.Mcp
                 Assert.Equal(200, (await Send(b.Port, second)).Status);
                 if (b.Port != oldPort)
                 {
-                    await Assert.ThrowsAnyAsync<SocketException>(async () =>
+                    // Cổng cũ không còn dùng được cho mã cũ. Không dựa may rủi: test khác chạy song song có thể vừa mở server đúng cổng
+                    // này (hệ điều hành cấp lại cổng). Khi đó ai trả lời cũng phải từ chối mã cũ (401), tuyệt đối không 200.
+                    bool connected;
+                    try
                     {
                         using (var client = new TcpClient())
                         {
                             await client.ConnectAsync("127.0.0.1", oldPort);
                         }
-                    });
+
+                        connected = true;
+                    }
+                    catch (SocketException)
+                    {
+                        connected = false; // bị từ chối kết nối: đúng như mong đợi
+                    }
+
+                    if (connected)
+                    {
+                        try
+                        {
+                            Assert.Equal(401, (await Send(oldPort, first)).Status);
+                        }
+                        catch (Exception ex) when (ex is SocketException || ex is IOException)
+                        {
+                            // Server lạ đóng cổng giữa chừng: cũng là mã cũ không dùng được.
+                        }
+                    }
                 }
             }
 
