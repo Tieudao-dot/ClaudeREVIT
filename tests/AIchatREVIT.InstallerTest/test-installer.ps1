@@ -33,7 +33,7 @@
     7. reinstall /REVIT=2027, uninstall -> works again after an uninstall;
     8. (-StandardUser) the same install / uninstall as a temporary local user who is NOT an administrator (checked on
        the user's own token), whose name has a space and a Vietnamese letter (profile path not ASCII);
-    9. upgrade: an older build (same .iss compiled with AppVersion 0.0.0, an extra file, other dll bytes) installed for
+    9. upgrade: an older build (same .iss compiled with AppVersion 0.0.1, the number of the previous installers, an extra file, other dll bytes) installed for
        2024 and 2025, then this installer with /REVIT=2025 only -> both versions updated, one uninstall entry with the
        new version; uninstall removes everything, the old-only file too.
   Everywhere: no uninstall entry in HKLM, nothing in Program Files.
@@ -187,6 +187,14 @@ function Test-UninstallEntry([hashtable]$areas, [string]$version, [string]$label
 }
 
 # Inno Setup writes its install mode at the top of the log: it must never be the administrative (all users) mode.
+# The version the installer reports (CLAUDE.md, "so phien ban va bo cai bao phien ban"): the setup log carries the version, the build date
+# (dd/MM/yyyy) and the version found installed before ('' when none).
+function Test-LogVersion([string]$logPath, [string]$before, [string]$label) {
+    $text = if (Test-Path -LiteralPath $logPath) { Get-Content -LiteralPath $logPath -Raw } else { '' }
+    $pattern = 'Installer version ' + [regex]::Escape($appVersion) + ', build date \d{2}/\d{2}/\d{4}, installed before: ' + [regex]::Escape($before) + '\r?\n'
+    Test-That ($text -match $pattern) "$label setup log reports version $appVersion and the build date (installed before: '$before')"
+}
+
 function Test-LogNotAdmin([string]$log, [string]$label) {
     if (-not (Test-Path -LiteralPath $log)) { Test-That $false "$label setup log exists ($log)"; return }
     $lines = @(Get-Content -LiteralPath $log | Where-Object { $_ -match '(?i)privileges|install mode' })
@@ -335,6 +343,7 @@ try {
     Test-That (Test-Path $hkcuKey) '[3] uninstall entry in HKCU (Apps & features of this user)'
     Test-UninstallEntry $me $appVersion '[3]'
     Test-LogNotAdmin (Join-Path $OutDir ('setup-{0:00}.log' -f $script:runNumber)) '[3]'
+    Test-LogVersion (Join-Path $OutDir ('setup-{0:00}.log' -f $script:runNumber)) '' '[3]'
     Test-That (Test-Path (Join-Path $me.App 'unins000.exe')) '[3] uninstaller in %LocalAppData%\Programs\AIchatREVIT'
     Test-That (Test-Path (Join-Path $me.App 'HuongDan.txt')) '[3] user guide in %LocalAppData%\Programs\AIchatREVIT'
     Test-NoMachineWideTrace '[3]'
@@ -483,7 +492,7 @@ try {
     foreach ($file in $dataFiles) { Test-That ((Get-FileHash -LiteralPath $file).Hash -eq $dataHashes[$file]) "[7] unchanged: $file" }
     Test-NoLeftovers $me $userFiles '[7]'
 
-    Write-Log '== 9. Upgrade from an older build: old 0.0.0 for 2024 + 2025, then this installer with /REVIT=2025 only'
+    Write-Log '== 9. Upgrade from an older build: old 0.0.1 for 2024 + 2025, then this installer with /REVIT=2025 only'
     $isccPath = if ($Iscc) { $Iscc } else { Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
     Test-That (Test-Path -LiteralPath $isccPath) "[9] ISCC.exe found ($isccPath)"
     if (Test-Path -LiteralPath $isccPath) {
@@ -496,22 +505,23 @@ try {
             Add-Content -LiteralPath (Join-Path $oldOut "Revit$version\AIchatREVIT\AIchatREVIT.Addin.dll") -Value 'old build' -Encoding ascii
         }
         $oldDir = Join-Path $work 'setup-old'
-        $isccOutput = & $isccPath '/Qp' '/DAppVersion=0.0.0' "/DOutRoot=$oldOut" "/O$oldDir" (Join-Path $repo 'installer/AIchatREVIT.iss') 2>&1
+        $isccOutput = & $isccPath '/Qp' '/DAppVersion=0.0.1' '/DBuildDate=01/12/2026' "/DOutRoot=$oldOut" "/O$oldDir" (Join-Path $repo 'installer/AIchatREVIT.iss') 2>&1
         $isccCode = $LASTEXITCODE
         Test-That ($isccCode -eq 0) "[9] older installer compiled (ISCC exit code $isccCode)"
         if ($isccCode -ne 0) { $isccOutput | Select-Object -Last 20 | ForEach-Object { Write-Log "     $_" } }
-        $oldSetup = Join-Path $oldDir 'AIchatREVIT-Setup-0.0.0.exe'
+        $oldSetup = Join-Path $oldDir 'AIchatREVIT-Setup-0.0.1.exe'
         if (Test-Path -LiteralPath $oldSetup) {
             $script:runNumber++
             $log = Join-Path $OutDir ("setup-{0:00}.log" -f $script:runNumber)
             $process = Start-Process -FilePath $oldSetup -ArgumentList @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$log`"", '/REVIT=2024,2025') -Wait -PassThru
             Write-Log ">> old setup /REVIT=2024,2025 exit code $($process.ExitCode)"
             Test-That ($process.ExitCode -eq 0) '[9] old setup exit code 0'
-            Test-That ((Get-ItemProperty -Path $hkcuKey -ErrorAction SilentlyContinue).DisplayVersion -eq '0.0.0') '[9] Apps & features shows 0.0.0 after the old setup'
+            Test-That ((Get-ItemProperty -Path $hkcuKey -ErrorAction SilentlyContinue).DisplayVersion -eq '0.0.1') '[9] Apps & features shows 0.0.1 after the old setup'
             Test-That (Test-Path -LiteralPath $oldOnly) '[9] old-only file installed by the old setup'
 
             $code = Invoke-Setup @('/REVIT=2025') '[9]'
             Test-That ($code -eq 0) '[9] new setup exit code 0'
+            Test-LogVersion (Join-Path $OutDir ('setup-{0:00}.log' -f $script:runNumber)) '0.0.1' '[9]'
             Test-Installed $me '2025' '[9]'
             Test-Installed $me '2024' '[9] (not in /REVIT but already installed, so updated too)'
             Test-NotInstalled $me '2026' '[9]'

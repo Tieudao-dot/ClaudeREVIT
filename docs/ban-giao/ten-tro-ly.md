@@ -178,6 +178,51 @@ Không liên quan chữ: .iss 604 `ClaudeREVIT.addin` (tên file cũ, ngoài ph�
 3. Câu dặn B (mục 5) và cách hiểu "không chối".
 4. C1 (bỏ cổng, test phải đổi nội dung, khách cũ), C2 (phương án gộp), C3 (bước dữ liệu thiết bị), C4 (hai câu trợ lý ở bộ cài).
 
+## Số phiên bản và bộ cài báo phiên bản (15/12/2026)
+
+Chủ dự án chốt cách đánh số `YY.M.N` (hai số cuối năm, tháng không thêm số 0, số bản trong tháng). Bản này `26.12.3`; chỗ ghi duy nhất vẫn là `<Version>` của `Directory.Build.props` (đổi từ `0.0.1`).
+
+### Chỗ đã khảo sát khi đổi số `0.0.1` thành `26.12.3`
+
+| Chỗ | Kết quả |
+| --- | --- |
+| So sánh bản mới của quản lý thiết bị, add-in (`DeviceVersion.IsValid / Compare / Clean`, `DeviceFormats.cs`) | Nhận dạng đúng, so từng phần số (không so chữ). Thêm kiểm trong `DeviceFormatsTests.Version_ComparesNumerically`: `26.12.3` > `0.0.1`, `26.12.3` < `26.12.10`, `27.1.1` > `26.12.99`. Không đổi mã |
+| So sánh bản, máy chủ (`soSanhPhienBan`, `server/apps-script/src`, bản gộp `mot-file/MayChu.js`) | Cùng kết quả, mỗi phần tối đa 6 chữ số. Thêm bốn dòng kiểm ở `server/apps-script/test/thu-vien.test.js`. Không đổi mã máy chủ |
+| `AssemblyVersion` / `FileVersion` | `26.12.3.0`, mỗi phần nhỏ hơn 65 535, hợp lệ trên cả ba nền. Chuỗi phiên bản đầy đủ có thêm `+<commit>` như cũ |
+| Thẻ lời chào / Cài đặt hiện phiên bản (`DeviceHost`, `DiagnosticsInfo`, `SystemCheckHost`) | Đọc `AssemblyInformationalVersion` rồi làm sạch; không phụ thuộc dạng số. Không đổi |
+| Inno Setup: `AppVersion`, `AppVerName`, `VersionInfoVersion`, tên file `AIchatREVIT-Setup-<số>[-thu].exe` | `VersionInfoVersion` ba phần số (như `0.0.1` đã biên dịch ở CI trước đây); `26.12.3` cùng dạng, mỗi phần nhỏ hơn 65 535. Chưa biên dịch thật ở Linux, chờ CI Windows |
+| Cài đè từ bản cũ | `[Files]` dùng `ignoreversion`, không so số bản: cài đè luôn chép lại. Số hiện ở Apps & features đổi sang `26.12.3` |
+| `build.ps1` | Kiểm số bằng `^\d+\.\d+\.\d+$`, nhận `26.12.3`; nay siết thành `YY.M.N` (`^\d{2}\.([1-9]|1[0-2])\.[1-9]\d*$`). `latest.json` dùng cùng `$version` |
+| `test-installer.ps1` (bước 9, nâng cấp) | Bản cũ dựng bằng `AppVersion=0.0.0`; đổi thành `0.0.1` (số thật của các bộ cài đã gửi) cho đúng tình huống `0.0.1` lên `26.12.3` |
+| `check-package.ps1`, tên artifact CI (`AIchatREVIT-Setup-<commit>`) | Không phụ thuộc dạng số. Không đổi |
+| Test `Version_ComesFromDirectoryBuildProps_Only` | Chuỗi regex `^\d+...` đổi thành `YY.M.N`; phần còn lại giữ nguyên |
+
+### Bộ cài báo phiên bản (`installer/`)
+
+- Số lấy từ `/DAppVersion` (build.ps1 đọc `Directory.Build.props`), không ghi cứng. Ngày đóng gói lấy lúc chạy `build.ps1`: `/DBuildDate=dd/MM/yyyy` (giờ máy, `InvariantCulture`), dùng cho cả bộ cài đầy đủ và bản `-thu`.
+- Tiêu đề cửa sổ: `InitializeWizard` gọi `ShowVersionInfo`, đặt `WizardForm.Caption` từ `CustomMessage('SetupTitleVersioned')`.
+- Trang chào: nối thêm vào `WelcomeLabel2` dòng phiên bản; nếu `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\{AppId}_is1` (do chính bộ cài ghi, `DisplayVersion`) có số khác bản này thì thêm dòng "Đang cài".
+- Trang hoàn tất: `FinishedHeadingLabel=Đã cài [name/ver]`, `[name/ver]` là `AppVerName` = `AIchatREVIT <số>`.
+- Ghi vào log của Setup (`/LOG`) một dòng `Installer version 26.12.3, build date dd/MM/yyyy, installed before: <bản cũ>` để CI kiểm khi cài thật.
+- Cài im lặng (`/VERYSILENT`, `/REVIT=`) không đổi: không thêm trang hay hộp thoại. Phần khác và chữ "Claude" trong bộ cài không đụng.
+
+### Lời văn mới chờ chủ dự án duyệt (nguyên văn, `installer/Vietnamese.isl`)
+
+| Khoá | Nguyên văn |
+| --- | --- |
+| `SetupTitleVersioned` (tiêu đề cửa sổ, `%1` = AIchatREVIT, `%2` = số) | `Cài đặt %1 %2` (hiện "Cài đặt AIchatREVIT 26.12.3") |
+| `WelcomeVersionLine` (trang chào, `%1` số, `%2` ngày) | `Phiên bản %1, build ngày %2` (hiện "Phiên bản 26.12.3, build ngày 15/12/2026") |
+| `WelcomeUpgradeLine` (trang chào, chỉ khi có bản cũ khác bản này) | `Đang cài: %1, sẽ nâng lên %2` (hiện "Đang cài: 0.0.1, sẽ nâng lên 26.12.3") |
+| `FinishedHeadingLabel` (trang hoàn tất, sửa câu cũ "Đã cài xong [name]") | `Đã cài [name/ver]` (hiện "Đã cài AIchatREVIT 26.12.3") |
+
+### Phần chỉ CI Windows kiểm được
+
+Máy Linux không có ISCC: chỉ kiểm tĩnh được (`InstallerTests.Installer_ReportsTheVersionAndBuildDate`, các test cũ của `.iss` / `.isl`). Chưa biên dịch `.iss` và chưa chạy `ShowVersionInfo` lần nào. Cần CI Windows hoặc chủ dự án: (1) ISCC biên dịch được (chú ý chuỗi `'{' + '{#AppGuid}' + '}_is1'` trong `[Code]`); (2) `test-installer.ps1` bước 3 và 9 kiểm dòng log phiên bản, `DisplayVersion` = `26.12.3`, bước 9 cài đè `0.0.1` lên `26.12.3` còn một mục Apps & features; (3) bằng mắt: tiêu đề cửa sổ, hai dòng ở trang chào không bị cắt, trang hoàn tất, cả bản đầy đủ và bản `-thu`.
+
+### Việc chờ quyết (xem báo cáo của agent)
+
+Cách xử lý khi thiếu `/DBuildDate` (hiện `#error` như `AppVersion`); có hiện dòng "Đang cài" khi bản cũ trùng bản mới (hiện không); test `ProjectNameTests` đỏ do dòng 172 của file này (chữ `ClaudeREVIT`).
+
 ## Tiến độ
 
 Phần A xong; test net10 4202/4202 đạt, `-p:AllTestFrameworks=true` biên dịch đạt, build bốn đời (2024-2027) 0 lỗi 0 cảnh báo. B và C chờ trả lời của chủ dự án; chưa viết mã cho B, C.

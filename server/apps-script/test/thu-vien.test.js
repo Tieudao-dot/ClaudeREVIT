@@ -137,6 +137,11 @@ test('soSanhPhienBan', () => {
   assert.equal(ss('0.2.0-thu2', '0.2.0-thu1'), 1);
   assert.equal(ss('abc', '0.1.0'), null);
   assert.equal(ss('', '0.1.0'), null);
+  // Cách đánh số YY.M.N (15/12/2026): bản mới hơn bản 0.0.1 cũ; so từng phần số, không so chữ.
+  assert.equal(ss('26.12.3', '0.0.1'), 1);
+  assert.equal(ss('26.12.3', '26.12.10'), -1);
+  assert.equal(ss('26.12.3', '26.2.9'), 1);
+  assert.equal(ss('27.1.1', '26.12.99'), 1);
 });
 
 test('kiemYeuCau: trường bắt buộc, mã lỗi, bỏ trường lạ (không giữ gì về tài khoản Claude)', () => {

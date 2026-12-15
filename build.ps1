@@ -209,7 +209,7 @@ else {
         [xml]$props = Get-Content -LiteralPath (Join-Path $root 'Directory.Build.props') -Raw
         $versionNode = $props.SelectSingleNode('/Project/PropertyGroup/Version')
         $version = if ($versionNode) { $versionNode.InnerText.Trim() } else { '' }
-        if (-not ($version -match '^\d+\.\d+\.\d+$')) { throw "Directory.Build.props: <Version> must look like 1.2.3, found '$version'" }
+        if (-not ($version -match '^\d{2}\.([1-9]|1[0-2])\.[1-9]\d*$')) { throw "Directory.Build.props: <Version> must look like YY.M.N (year, month, number of the build in the month; e.g. 27.1.2), found '$version'" }
 
         # Every message of Inno Setup's Default.isl must have a Vietnamese text, so no English is left on screen.
         $defaultIsl = Join-Path (Split-Path -Parent $isccPath) 'Default.isl'
@@ -229,8 +229,10 @@ else {
         }
 
         $installerOut = Join-Path $out 'installer'
+        # Packing date shown on the installer welcome page ("Phien ban YY.M.N, build ngay dd/MM/yyyy"): today, local time.
+        $buildDate = (Get-Date).ToString('dd/MM/yyyy', [System.Globalization.CultureInfo]::InvariantCulture)
         $isccArguments = New-Object System.Collections.Generic.List[string]
-        foreach ($argument in @('/Qp', "/DAppVersion=$version", "/DOutRoot=$out", "/O$installerOut")) { $isccArguments.Add($argument) }
+        foreach ($argument in @('/Qp', "/DAppVersion=$version", "/DBuildDate=$buildDate", "/DOutRoot=$out", "/O$installerOut")) { $isccArguments.Add($argument) }
         if ($signing) {
             # Inno Setup signs Setup.exe and the uninstaller with this command; $q is a quote and $f the quoted file name
             # (Inno Setup SignTool syntax, single quotes so PowerShell leaves them alone). Only paths, never the password:

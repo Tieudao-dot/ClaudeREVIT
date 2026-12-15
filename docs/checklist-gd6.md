@@ -137,7 +137,7 @@ hiểu và đồng ý** rồi mới gửi được tin nhắn.
 Mở PowerShell ở thư mục có file cài:
 
 ```
-.\AIchatREVIT-Setup-0.0.1.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /REVIT=2024,2025
+.\AIchatREVIT-Setup-<phiên bản>.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /REVIT=2024,2025
 ```
 
 `/REVIT=` chọn đời; bỏ đi thì bộ cài dùng các đời nó tự tìm thấy. Đời đã có AIchatREVIT luôn được cập nhật cùng, kể cả

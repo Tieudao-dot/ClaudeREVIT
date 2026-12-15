@@ -233,7 +233,7 @@ WizardInstalling=Đang cài
 InstallingLabel=Hãy chờ bộ cài cài [name] lên máy của bạn.
 
 ; *** Trang "Cài xong"
-FinishedHeadingLabel=Đã cài xong [name]
+FinishedHeadingLabel=Đã cài [name/ver]
 FinishedLabelNoIcons=Bộ cài đã cài xong [name] lên máy của bạn.
 FinishedLabel=Bộ cài đã cài xong [name] lên máy của bạn. Bạn có thể mở chương trình bằng các lối tắt vừa tạo.
 ClickFinish=Bấm Xong để đóng bộ cài.
@@ -370,6 +370,11 @@ ShutdownBlockReasonInstallingApp=Đang cài %1.
 ShutdownBlockReasonUninstallingApp=Đang gỡ %1.
 
 [CustomMessages]
+
+; *** Báo số phiên bản (CLAUDE.md, điểm "số phiên bản và bộ cài báo phiên bản", 15/12/2026)
+SetupTitleVersioned=Cài đặt %1 %2
+WelcomeVersionLine=Phiên bản %1, build ngày %2
+WelcomeUpgradeLine=Đang cài: %1, sẽ nâng lên %2
 
 ; Câu chuẩn của Inno Setup (bộ cài này không dùng, dịch cho đủ).
 NameAndVersion=%1 phiên bản %2

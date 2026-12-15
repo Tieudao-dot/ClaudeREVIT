@@ -2,7 +2,7 @@
 ;
 ; Cách build: chạy ./build.ps1 ở gốc repo. build.ps1 build bốn đời Revit vào out\Revit<đời>\, kiểm không có file cấm,
 ; rồi gọi:
-;   ISCC.exe /DAppVersion=<số trong Directory.Build.props> /DOutRoot=<repo>\out /O<repo>\out\installer installer\AIchatREVIT.iss
+;   ISCC.exe /DAppVersion=<số trong Directory.Build.props> /DBuildDate=<dd/MM/yyyy> /DOutRoot=<repo>\out /O<repo>\out\installer installer\AIchatREVIT.iss
 ;
 ; Nguyên tắc (CLAUDE.md, docs/ke-hoach-trien-khai.md giai đoạn 6):
 ; - Cài cho từng người dùng, không cần quyền admin: PrivilegesRequired=lowest, không cho nâng quyền; không ghi HKLM hay
@@ -24,6 +24,9 @@
 
 #ifndef AppVersion
   #error "Thieu AppVersion. Chay ./build.ps1 (so phien ban lay tu Directory.Build.props), hoac ISCC /DAppVersion=..."
+#endif
+#ifndef BuildDate
+  #error "Thieu BuildDate (ngay dong goi dd/MM/yyyy). Chay ./build.ps1 (truyen ngay hom nay), hoac ISCC /DBuildDate=dd/MM/yyyy"
 #endif
 #ifndef OutRoot
   #define OutRoot AddBackslash(SourcePath) + "..\out"
@@ -102,6 +105,9 @@ const
   RevitCount = 4;
   { Chờ máy chủ quản lý trả lời khi báo "đã gỡ" (giây). Bằng DeviceLimits.UninstallReportTimeoutSeconds của add-in. }
   UninstallReportSeconds = 5;
+  { Số phiên bản và ngày đóng gói của bộ cài này: build.ps1 truyền /DAppVersion (từ Directory.Build.props) và /DBuildDate. }
+  InstallerVersion = '{#AppVersion}';
+  InstallerBuildDate = '{#BuildDate}';
   { Link web app của chủ dự án luôn có dạng này (giao-thuc.md mục 2); link khác trong bao-go.txt thì không gọi. }
   WebAppPrefix = 'https://script.google.com/macros/s/';
 
@@ -450,6 +456,33 @@ begin
   DataAgreeCheck.OnClick := @DataAgreeClick;
 end;
 
+{ ---------- Báo số phiên bản (tiêu đề cửa sổ, trang chào) ---------- }
+
+{ Bản đang cài trên máy (Apps & features của chính người dùng, HKCU); trống nếu chưa cài. Khoá do Inno Setup ghi
+  theo AppId. }
+function InstalledVersion: String;
+begin
+  Result := '';
+  if not RegQueryStringValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{' + '{#AppGuid}' + '}_is1', 'DisplayVersion', Result) then
+    Result := '';
+  Result := Trim(Result);
+end;
+
+procedure ShowVersionInfo;
+var
+  Old, Text: String;
+begin
+  WizardForm.Caption := FmtMessage(CustomMessage('SetupTitleVersioned'), ['AIchatREVIT', InstallerVersion]);
+  Text := WizardForm.WelcomeLabel2.Caption + #13#10#13#10
+    + FmtMessage(CustomMessage('WelcomeVersionLine'), [InstallerVersion, InstallerBuildDate]);
+  Old := InstalledVersion;
+  { Bản đang có trùng bản này (cài lại) thì không có gì để "nâng lên". }
+  if (Old <> '') and (Old <> InstallerVersion) then
+    Text := Text + #13#10 + FmtMessage(CustomMessage('WelcomeUpgradeLine'), [Old, InstallerVersion]);
+  WizardForm.WelcomeLabel2.Caption := Text;
+  Log('Installer version ' + InstallerVersion + ', build date ' + InstallerBuildDate + ', installed before: ' + Old);
+end;
+
 { ---------- Khởi động bộ cài ---------- }
 
 function InitializeSetup: Boolean;
@@ -481,6 +514,7 @@ var
   I, Index: Integer;
   Note: String;
 begin
+  ShowVersionInfo;
   RevitPage := CreateInputOptionPage(wpWelcome, CustomMessage('RevitPageCaption'), CustomMessage('RevitPageDescription'),
     CustomMessage('RevitPageSubCaption'), False, True);
   for I := 0 to RevitCount - 1 do

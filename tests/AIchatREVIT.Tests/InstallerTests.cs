@@ -1,4 +1,4 @@
-﻿using System;
+﻿﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -139,7 +139,8 @@ namespace AIchatREVIT.Tests
         {
             string props = File.ReadAllText(RepoLayout.PathOf("Directory.Build.props"));
             string version = Regex.Match(props, @"<Version>([^<]+)</Version>").Groups[1].Value;
-            Assert.Matches(@"^\d+\.\d+\.\d+$", version);
+            // Cách đánh số của chủ dự án (15/12/2026): YY.M.N = hai số cuối năm, tháng (không thêm số 0), số bản trong tháng.
+            Assert.Matches(@"^\d{2}\.([1-9]|1[0-2])\.[1-9]\d*$", version);
 
             // .iss không tự định nghĩa số phiên bản: build.ps1 truyền /DAppVersion đọc từ Directory.Build.props.
             Assert.DoesNotContain("#define AppVersion", Iss);
@@ -152,6 +153,43 @@ namespace AIchatREVIT.Tests
             Assert.Contains("SelectSingleNode('/Project/PropertyGroup/Version')", build);
             Assert.Contains("\"/DAppVersion=$version\"", build);
             Assert.DoesNotContain(version, build);
+        }
+
+        [Fact]
+        public void Installer_ReportsTheVersionAndBuildDate()
+        {
+            // Ngày đóng gói do build.ps1 truyền lúc chạy (không ghi cứng trong .iss), thiếu thì ISCC dừng với câu giải thích.
+            Assert.Contains("#ifndef BuildDate", Iss);
+            Assert.DoesNotContain("#define BuildDate", Iss);
+            Assert.Contains("InstallerVersion = '{#AppVersion}'", Iss);
+            Assert.Contains("InstallerBuildDate = '{#BuildDate}'", Iss);
+            string build = File.ReadAllText(RepoLayout.PathOf("build.ps1"));
+            Assert.Contains("\"/DBuildDate=$buildDate\"", build);
+            Assert.Contains("ToString('dd/MM/yyyy', [System.Globalization.CultureInfo]::InvariantCulture)", build);
+
+            // Tiêu đề cửa sổ, trang chào (dòng phiên bản + dòng "đang cài ... sẽ nâng lên ...") và trang hoàn tất.
+            string code = Section(Iss, "Code");
+            Assert.Contains("WizardForm.Caption := FmtMessage(CustomMessage('SetupTitleVersioned'), ['AIchatREVIT', InstallerVersion]);", code);
+            Assert.Contains("CustomMessage('WelcomeVersionLine'), [InstallerVersion, InstallerBuildDate]", code);
+            Assert.Contains("CustomMessage('WelcomeUpgradeLine'), [Old, InstallerVersion]", code);
+            Assert.Contains("'DisplayVersion'", code);
+            Assert.Contains(@"Uninstall\{' + '{#AppGuid}' + '}_is1'", code);
+            Assert.Matches(@"(?s)procedure InitializeWizard;.*?begin\s*ShowVersionInfo;", code);
+
+            Dictionary<string, string> custom = IslSection("CustomMessages");
+            Assert.Equal("Cài đặt %1 %2", custom["SetupTitleVersioned"]);
+            Assert.Equal("Phiên bản %1, build ngày %2", custom["WelcomeVersionLine"]);
+            Assert.Equal("Đang cài: %1, sẽ nâng lên %2", custom["WelcomeUpgradeLine"]);
+            Assert.Equal("Đã cài [name/ver]", IslSection("Messages")["FinishedHeadingLabel"]);
+            // [name/ver] = AppVerName = "AIchatREVIT <số phiên bản>".
+            Assert.Equal("AIchatREVIT {#AppVersion}", Directives(Section(Iss, "Setup"))["AppVerName"]);
+            Assert.Equal("{#AppVersion}", Directives(Section(Iss, "Setup"))["AppVersion"]);
+
+            // Cài im lặng không bị ảnh hưởng: không có trang hay hộp thoại mới, chỉ đổi chữ và ghi log.
+            Assert.DoesNotContain("MsgBox(CustomMessage('SetupTitleVersioned')", code);
+            string installerTest = File.ReadAllText(RepoLayout.PathOf("tests", "AIchatREVIT.InstallerTest", "test-installer.ps1"));
+            Assert.Contains("Test-LogVersion", installerTest);
+            Assert.Contains("'/DBuildDate=", installerTest);
         }
 
         [Fact]

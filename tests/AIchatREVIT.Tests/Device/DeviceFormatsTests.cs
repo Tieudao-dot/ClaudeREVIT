@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -104,6 +104,14 @@ namespace AIchatREVIT.Tests.Device
             Assert.True(DeviceVersion.Compare("0.2.0-thu", "0.2.0") < 0);
             Assert.Equal(0, DeviceVersion.Compare("0.2.0", "0.2.0"));
             Assert.Equal("0.0.1", DeviceVersion.Clean("0.0.1+abcdef0"));
+
+            // Cách đánh số YY.M.N (15/12/2026): hợp lệ, so từng phần số, mới hơn bản 0.0.1 cũ.
+            Assert.True(DeviceVersion.IsValid("26.12.3"));
+            Assert.Equal("26.12.3", DeviceVersion.Clean("26.12.3+abcdef0"));
+            Assert.True(DeviceVersion.Compare("26.12.3", "0.0.1") > 0);
+            Assert.True(DeviceVersion.Compare("26.12.3", "26.12.10") < 0);
+            Assert.True(DeviceVersion.Compare("26.12.3", "26.2.9") > 0);
+            Assert.True(DeviceVersion.Compare("27.1.1", "26.12.99") > 0);
         }
 
         [Fact]

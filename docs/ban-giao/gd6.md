@@ -107,12 +107,12 @@ Trên Windows có Inno Setup 6 (bản đã thử: 6.7.1):
 
 `build.ps1` tìm `ISCC.exe` theo thứ tự: `-Iscc`, biến `ISCC`, PATH, `Program Files (x86)\Inno Setup 6`,
 `Program Files\Inno Setup 6`, `%LocalAppData%\Programs\Inno Setup 6`. Số phiên bản đọc từ `<Version>` trong
-`Directory.Build.props` (hiện `0.0.1`) và truyền cho ISCC bằng `/DAppVersion`; `.iss` không có số phiên bản riêng (thiếu
-thì ISCC báo lỗi). Trước khi gọi ISCC, `build.ps1` so danh sách câu của `installer/Vietnamese.isl` với `Default.isl` của
+`Directory.Build.props` (từ 15/12/2026 dạng `YY.M.N`, hiện `26.12.3`) và truyền cho ISCC bằng `/DAppVersion`; ngày đóng gói `dd/MM/yyyy` truyền bằng
+`/DBuildDate`; `.iss` không có số phiên bản hay ngày riêng (thiếu một trong hai thì ISCC báo lỗi). Trước khi gọi ISCC, `build.ps1` so danh sách câu của `installer/Vietnamese.isl` với `Default.isl` của
 chính bản Inno Setup đang dùng: thiếu câu nào là báo lỗi (để bản Inno Setup mới thêm câu thì không lọt chữ tiếng Anh).
 
 Trên Linux / Mac: `pwsh ./build.ps1` chạy đủ bước 1–4, bước 5 kiểm gói rồi báo `SKIPPED: ISCC.exe (Inno Setup 6) not
-found` (đã thử trên máy cloud). Biên dịch thẳng: `ISCC.exe /DAppVersion=0.0.1 /DOutRoot=<repo>\out /O<repo>\out\installer installer\AIchatREVIT.iss`.
+found` (đã thử trên máy cloud). Biên dịch thẳng: `ISCC.exe /DAppVersion=26.12.3 /DBuildDate=15/12/2026 /DOutRoot=<repo>\out /O<repo>\out\installer installer\AIchatREVIT.iss`.
 
 ## Cách thử cài
 
