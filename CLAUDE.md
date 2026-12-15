@@ -461,6 +461,10 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   nền, máy chủ 164 bài, thử cài thật đạt); bộ cài thử `AIchatREVIT-Setup-26.12.3-thu.exe` đã gửi chủ dự án. Còn chờ chủ
   dự án: thử tay trên Revit thật (`docs/checklist-ten-tro-ly.md`), duyệt bảng câu chữ
   (`docs/ban-giao/ten-tro-ly-loi-van.md`), dán `MayChu.js` mới vào Apps Script.
+- **15/12/2026, link bộ cài chỉ để ở thread Lưu trữ** (chủ dự án tự gõ): "quy tắc là link kèm hướng dẫn tải về phải để
+  trong sub-thread Lưu trữ. Tại sao lại đẩy ra thread chính". Từ đây link tải bộ cài, file cài và hướng dẫn tải về chỉ
+  nằm trong thread Lưu trữ bộ cài; luồng chính chuyển thông tin sang đó, ở thread chính chỉ báo "đã có bản mới, xem thread
+  Lưu trữ" kèm kết quả kiểm, không dán link, không gửi file cài.
 - **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
   án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
   và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,
