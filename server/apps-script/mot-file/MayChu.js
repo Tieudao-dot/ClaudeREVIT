@@ -1167,7 +1167,7 @@ function ghiOTongQuan_(khoa, giaTri) {
  * Xóa HẲN DÒNG của hai ô cũ "Tên liên hệ" và "Zalo / số điện thoại" ở trang Tổng quan (chủ dự án chốt 15/12/2026: không để
  * dòng trống). Mã chỉ tìm theo nhãn, không có chỗ nào đọc theo số dòng cố định, nên các dòng dưới dịch lên không hại. Chỉ
  * động tới dòng có cột A KHỚP NGUYÊN VĂN nhãn cũ (không cắt khoảng trắng, phân biệt hoa thường: đúng từng ký tự); mỗi
- * nhãn chỉ dòng đầu tiên khớp. Xóa từ dòng DƯỚI lên để số dòng của dòng còn lại không lệch. Không thấy thì không làm gì;
+ * nhãn chỉ dòng đầu tiên khớp. Xóa từ dòng DƯỚI lên để số dòng của dòng còn lại không lệch. Dòng có công thức vẫn xóa (so theo giá trị cột A mà getValues trả). Không thấy thì không làm gì;
  * chạy lại không hại. Không đụng trang nào khác. Trả danh sách dòng báo cho kiemTraMayChu (nhãn + số dòng TRƯỚC khi xóa).
  */
 function xoaOTongQuanDaGo_(trang) {
@@ -1178,18 +1178,13 @@ function xoaOTongQuanDaGo_(trang) {
   }
   const cotA = trang.getRange(1, 1, soDong, 1).getValues();
   const canXoa = [];
-  const boQua = [];
   NHAN_TONG_QUAN_DA_GO.forEach(function (nhan) {
     for (let i = 0; i < cotA.length; i++) {
       if (typeof cotA[i][0] === 'string' && cotA[i][0] === nhan) {
-        // Dòng có công thức ở bất kỳ ô nào (kể cả cột A tính ra đúng nhãn) thì KHÔNG tự xóa: chỉ xóa khi cả dòng là giá trị thật.
+        // Chủ dự án chốt 15/12/2026: dòng có công thức VẪN xóa (khớp theo giá trị hiển thị của cột A); chỉ ghi chú vào dòng báo.
         const soCot = Math.max(trang.getLastColumn(), 3);
-        const congThuc = trang.getRange(i + 1, 1, 1, soCot).getFormulas()[0];
-        if (congThuc.some(function (f) { return f !== ''; })) {
-          boQua.push('Trang Tổng quan: giữ nguyên dòng ' + (i + 1) + ' ("' + nhan + '") vì dòng có công thức, cậu tự xóa nếu muốn');
-        } else {
-          canXoa.push({ nhan: nhan, dong: i + 1 });
-        }
+        const coCongThuc = trang.getRange(i + 1, 1, 1, soCot).getFormulas()[0].some(function (f) { return f !== ''; });
+        canXoa.push({ nhan: nhan, dong: i + 1, coCongThuc: coCongThuc });
         return;
       }
     }
@@ -1198,9 +1193,8 @@ function xoaOTongQuanDaGo_(trang) {
     trang.deleteRow(m.dong);
   });
   canXoa.forEach(function (m) {
-    viec.push('Trang Tổng quan: đã xóa hẳn dòng ô cũ "' + m.nhan + '" (dòng ' + m.dong + ' trước khi xóa, liên hệ không còn đi qua Sheet)');
+    viec.push('Trang Tổng quan: đã xóa hẳn dòng ô cũ "' + m.nhan + '" (dòng ' + m.dong + ' trước khi xóa, ' + (m.coCongThuc ? 'dòng có công thức, ' : '') + 'liên hệ không còn đi qua Sheet)');
   });
-  boQua.forEach(function (v) { viec.push(v); });
   return viec;
 }
 

@@ -589,12 +589,12 @@ Chủ dự án chốt (15/12/2026): (1) câu thẻ lời chào đổi sang "đ�
 - Kiểm trước khi viết: trang Tổng quan không có vùng đặt tên, công thức, ô gộp, vùng bảo vệ, validation hay quy tắc tô màu trong mã; mọi chỗ đọc / ghi (`docTongQuan_`, `ghiOTongQuan_`, `dungSheet`) tìm theo NHÃN, không theo số dòng cố định; ô giá trị định dạng chữ (`@`) đặt theo từng dòng nên dịch cùng dòng. Công thức ở trang khác không trỏ vào trang này. Không phải dừng. (Không kiểm được thứ chủ dự án tự thêm trên Sheet thật; hướng dẫn mục 10.2 dặn kiểm.)
 - Chỉ trang Tổng quan; chỉ nhãn ở cột A là chuỗi khớp từng ký tự (hoa thường, khoảng trắng); nhãn trùng chỉ dòng đầu; không thấy thì không làm gì; chạy lại không hại.
 - Xoá từ dòng dưới lên (`deleteRow`), nên số dòng không lệch khi xoá hai dòng. Dòng báo "Kiểm tra máy chủ": `Trang Tổng quan: đã xóa hẳn dòng ô cũ "<nhãn>" (dòng N trước khi xóa, liên hệ không còn đi qua Sheet)`.
-- **Điểm chờ chủ dự án duyệt (agent test đề xuất, đã làm theo đề xuất):** dòng có công thức ở BẤT KỲ ô nào (kể cả cột A tính ra đúng nhãn) thì KHÔNG xoá, chỉ báo `Trang Tổng quan: giữ nguyên dòng N ("<nhãn>") vì dòng có công thức, cậu tự xóa nếu muốn`. Phương án khác: giữ như cũ (công thức tính ra nhãn vẫn xoá), dễ đổi trong hàm này.
+- **Dòng có công thức (chủ dự án chốt 15/12/2026, khác đề xuất của agent test): VẪN xóa.** Khớp theo giá trị hiển thị của cột A (`getValues`, chỉ nhận chuỗi); ô khác của dòng có công thức cũng không cản. Dòng báo thêm phần `dòng có công thức, ` trước `liên hệ không còn đi qua Sheet`.
 - Sheet giả (`test/gia-lap.js`): thêm `deleteRow` (dòng dưới dịch lên, giữ định dạng và công thức theo dòng) và `getFormulas`.
 
 ### Test
 
-- `go-o-lien-he.test.js`: sửa 8 test cũ theo xoá dòng (không xoá test nào), thêm 4 test mới: thứ tự xoá từ dưới lên (cả khi nhãn đảo thứ tự), giá trị cấu hình đọc đúng theo nhãn qua `docTongQuan_` / `ghiOTongQuan_` sau khi dịch, định dạng chữ (số 0 đầu) không mất, dòng có công thức không bị xoá. Kiểm "mọi ô còn lại giữ nguyên, chỉ dịch lên" nằm trong test đầu.
+- `go-o-lien-he.test.js`: sửa 8 test cũ theo xoá dòng (không xoá test nào), thêm 4 test mới: thứ tự xoá từ dưới lên (cả khi nhãn đảo thứ tự), giá trị cấu hình đọc đúng theo nhãn qua `docTongQuan_` / `ghiOTongQuan_` sau khi dịch, định dạng chữ (số 0 đầu) không mất, dòng có công thức vẫn bị xoá, có ghi chú trong dòng báo (kể cả dòng đầu có công thức + dòng trùng thứ hai: chỉ dòng đầu bị xoá); không công thức thì không ghi chú. Kiểm "mọi ô còn lại giữ nguyên, chỉ dịch lên" nằm trong test đầu.
 - C#: `GreetingAndExpiryTests.cs` đổi chuỗi mong đợi sang "để được hỗ trợ" (cả ba dạng: đủ, thiếu số, thiếu tên; trống cả hai đã có sẵn).
 
 ### Bảng lời văn chờ duyệt
@@ -603,7 +603,8 @@ Chủ dự án chốt (15/12/2026): (1) câu thẻ lời chào đổi sang "đ�
 | --- | --- | --- |
 | Thẻ lời chào, có bản mới (`ChatTexts.GreetingNewerLine`) | "Đã có bản mới a.b.c. Liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để nhận bản cài." | "Đã có bản mới a.b.c. Liên hệ Mr. Truong qua Zalo / số điện thoại: 0344644415 để được hỗ trợ." (thiếu tên: "Liên hệ qua Zalo / số điện thoại: {số} để được hỗ trợ."; thiếu số: "Liên hệ {tên} để được hỗ trợ."; trống cả hai: chỉ "Đã có bản mới a.b.c.") |
 | Dòng báo Kiểm tra máy chủ | "đã xóa nội dung ô cũ "…" (dòng N, …)" | "đã xóa hẳn dòng ô cũ "…" (dòng N trước khi xóa, …)" |
+| Dòng báo khi dòng bị xóa có công thức (phần thêm chờ duyệt) | (chưa có) | thêm "dòng có công thức, " trước "liên hệ không còn đi qua Sheet": `… (dòng N trước khi xóa, dòng có công thức, liên hệ không còn đi qua Sheet)` |
 
 ### Kiểm
 
-`dotnet test` net10 4230/4230 đạt; `-p:AllTestFrameworks=true` biên dịch đạt; build Addin bốn đời 2024–2027 đạt; Node 156 đạt; `MayChu.js` sinh lại. Chưa thử trên Google Sheet thật.
+`dotnet test` net10 4230/4230 đạt; `-p:AllTestFrameworks=true` biên dịch đạt; build Addin bốn đời 2024–2027 đạt; Node 158 đạt; `MayChu.js` sinh lại. Chưa thử trên Google Sheet thật.
