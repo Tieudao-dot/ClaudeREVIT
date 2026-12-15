@@ -432,6 +432,14 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     phí."; dòng chế độ thử đổi "(chưa nối Claude)" thành "(chưa nối bên trả lời thật)";
   - số phiên bản: test đỏ `ProjectNameTests` sửa bằng viết lại câu; thiếu ngày build thì dừng báo lỗi; cài lại cùng bản
     không hiện dòng "Đang cài…".
+- **15/12/2026, chốt lượt bốn về tên trợ lý** (chủ dự án, nút bấm), sau báo cáo `rvt/ten-tro-ly` @ `dffc1ca`:
+  - liên hệ ở Sheet: gỡ hẳn khỏi máy chủ, add-in và tài liệu, làm luôn trong đợt này trước bản thử 26.12.3 (quy trình
+    đầy đủ vì chạm quản lý thiết bị; chủ dự án phải dán lại mã Apps Script). Thẻ chặn khi hết hạn dùng liên hệ ghi sẵn;
+  - "lần đầu xưng tên" tính theo từng câu / từng dòng: tiêu đề thẻ không tính, dòng đầu thẻ xác nhận giữ "AIchatREVIT
+    muốn …"; Trợ giúp và dòng trạng thái giữ tên; ô "Tắt hẳn…" của thẻ hỏi ảnh giữ tên; nút mở thư mục xuất đổi câu hai
+    thành "Mình chỉ xuất file vào …"; bốn câu cùng thẻ xác nhận đổi sang "mình": giữ;
+  - lời bước dữ liệu thiết bị: tăng số bản lời 1 → 2, sửa "cửa sổ Giới thiệu" thành "mục Giới thiệu trong Cài đặt";
+  - lời dặn trợ lý xưng "mình", gọi "bạn" khi trả lời tiếng Việt: duyệt; chưa thử với Claude Code thật.
 - **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
   án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
   và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,
