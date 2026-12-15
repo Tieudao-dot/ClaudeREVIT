@@ -251,6 +251,14 @@ namespace AIchatREVIT.Chat.Views
             }
         }
 
+        private void OnSaveClick(object sender, RoutedEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is ChatMessageViewModel message && message.IsUser)
+            {
+                ViewModel.SavePrompt(message.Text);
+            }
+        }
+
         private void OnCopyClick(object sender, RoutedEventArgs e)
         {
             if ((sender as FrameworkElement)?.DataContext is ChatMessageViewModel message)

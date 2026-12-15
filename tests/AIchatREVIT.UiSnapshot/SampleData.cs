@@ -89,7 +89,6 @@ namespace AIchatREVIT.UiSnapshot
         public static Task GridTurn(IChatTurnSink sink, CancellationToken token)
         {
             sink.ReportStatus(AgentTexts.StatusWaiting);
-            sink.ReportNotice(SkillTexts.UsingSkill("luoi-truc-va-tang"));
             sink.ReportStatus(AgentTexts.StatusUsingTool(SampleText.ToolName(ToolNames.CreateGrids)));
             sink.ReportStatus(AgentTexts.StatusAnswering);
             sink.AppendText(SampleText.AnswerGrid);

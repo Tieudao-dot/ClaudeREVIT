@@ -42,6 +42,29 @@ namespace AIchatREVIT.Agent
     public sealed class ToolUseEvent : ClaudeEvent
     {
         public string ToolName { get; internal set; } = string.Empty;
+
+        /// <summary>Mã lời gọi lệnh (<c>tool_use.id</c>) để khớp với kết quả; null nếu luồng không có.</summary>
+        public string? ToolUseId { get; internal set; }
+    }
+
+    /// <summary>Kết quả của một lời gọi lệnh (<c>{"type":"user"}</c> chứa khối <c>tool_result</c>); đợt UX 2, đợt B (U11).</summary>
+    public sealed class ToolResultEvent : ClaudeEvent
+    {
+        public IReadOnlyList<ToolResultItem> Results { get; internal set; } = Array.Empty<ToolResultItem>();
+    }
+
+    /// <summary>Một khối <c>tool_result</c>: mã lời gọi và có báo lỗi không (<c>is_error</c>).</summary>
+    public sealed class ToolResultItem
+    {
+        public ToolResultItem(string toolUseId, bool isError)
+        {
+            ToolUseId = toolUseId;
+            IsError = isError;
+        }
+
+        public string ToolUseId { get; }
+
+        public bool IsError { get; }
     }
 
     /// <summary>Một tin hoàn chỉnh của Claude (<c>{"type":"assistant",…}</c>).</summary>
@@ -53,6 +76,9 @@ namespace AIchatREVIT.Agent
         public string Text { get; internal set; } = string.Empty;
 
         public IReadOnlyList<string> ToolNames { get; internal set; } = Array.Empty<string>();
+
+        /// <summary>Mã lời gọi của từng lệnh, cùng thứ tự với <see cref="ToolNames"/> (chuỗi rỗng nếu luồng không có mã).</summary>
+        public IReadOnlyList<string> ToolIds { get; internal set; } = Array.Empty<string>();
 
         /// <summary>
         /// Loại lỗi API nếu tin này là tin báo lỗi (authentication_failed, billing_error, rate_limit, overloaded,

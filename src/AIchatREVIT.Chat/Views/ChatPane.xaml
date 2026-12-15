@@ -120,6 +120,51 @@
           ngoài danh sách nên không bao giờ thành một phần cuộc trò chuyện gửi tới Claude. Views/DeviceCardsView.xaml
         -->
         <StackPanel Grid.Row="3">
+            <!--
+              Đợt UX 2, đợt B (U9): thẻ "Bắt đầu" ba bước cho máy chưa cài / chưa đăng nhập Claude. Mỗi lúc một nút lớn; thay dòng nhắc đăng nhập cũ.
+              Nằm ngoài danh sách tin nhắn nên không vào lời gửi Claude.
+            -->
+            <Border x:Name="StartArea"
+                    Visibility="{Binding ShowStartCard, Converter={StaticResource BoolToVisibility}}"
+                    Background="{DynamicResource CR.ChromeBackground}"
+                    BorderBrush="{DynamicResource CR.Border}"
+                    BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                    Padding="{DynamicResource CR.SkillsPanelPadding}">
+                <Border Background="{DynamicResource CR.UserMessageBackground}"
+                        BorderBrush="{DynamicResource CR.FocusBorder}"
+                        BorderThickness="{DynamicResource CR.BorderThickness}"
+                        Padding="{DynamicResource CR.SkillCardPadding}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding StartTitle}" FontWeight="{DynamicResource CR.StrongFontWeight}" Margin="{DynamicResource CR.BlockMargin}" />
+                        <TextBlock Text="{Binding StartConsentLine}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding StartAccountLine}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding StartPlanNote}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}"
+                                   Visibility="{Binding ShowStartPlanNote, Converter={StaticResource BoolToVisibility}}" />
+                        <TextBlock Text="{Binding StartTryLine}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding StartBusyText}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}"
+                                   Visibility="{Binding ShowStartBusy, Converter={StaticResource BoolToVisibility}}" />
+                        <WrapPanel HorizontalAlignment="Right">
+                            <Button Content="{Binding StartActionText}"
+                                    AutomationProperties.Name="{Binding StartActionText}"
+                                    Margin="{DynamicResource CR.ControlGap}"
+                                    Command="{Binding StartActionCommand}"
+                                    Visibility="{Binding ShowStartAction, Converter={StaticResource BoolToVisibility}}" />
+                            <Button Content="{x:Static chat:ChatTexts.StartTryButton}"
+                                    ToolTip="{x:Static chat:ChatTexts.StartTryToolTip}"
+                                    AutomationProperties.Name="{x:Static chat:ChatTexts.StartTryButton}"
+                                    Margin="{DynamicResource CR.ControlGap}"
+                                    Command="{Binding StartTryCommand}"
+                                    Visibility="{Binding ShowStartTry, Converter={StaticResource BoolToVisibility}}" />
+                            <Button Style="{DynamicResource CR.TextButton}"
+                                    Content="{x:Static chat:ChatTexts.StartDismiss}"
+                                    ToolTip="{x:Static chat:ChatTexts.StartDismissToolTip}"
+                                    AutomationProperties.Name="{x:Static chat:ChatTexts.StartDismiss}"
+                                    Margin="{DynamicResource CR.ControlGap}"
+                                    Command="{Binding StartDismissCommand}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </Border>
             <views:HelpPanel x:Name="HelpArea" DataContext="{Binding Help}" /> <!-- đợt UX 2 (U6): bảng Trợ giúp, chỉ hiện khi bấm "?" -->
             <!--
               Lời chào ở file chưa có chat (đợt cải thiện UX, nhóm E): thẻ ghim như các thẻ thiết bị, ngoài danh sách tin nhắn nên không
@@ -207,6 +252,15 @@
                                 Padding="{DynamicResource CR.MessagePadding}">
                             <StackPanel>
                                 <DockPanel Margin="{DynamicResource CR.MessageHeaderMargin}">
+                                    <!-- Đợt UX 2, đợt B (U10): dấu sao trên câu đã gửi lưu vào "Câu của tôi". -->
+                                    <Button x:Name="SaveButton"
+                                            DockPanel.Dock="Right"
+                                            Style="{DynamicResource CR.TextButton}"
+                                            Content="{x:Static chat:ChatTexts.SavePrompt}"
+                                            ToolTip="{x:Static chat:ChatTexts.SavePromptToolTip}"
+                                            AutomationProperties.Name="{x:Static chat:ChatTexts.SavePromptToolTip}"
+                                            Visibility="{Binding IsUser, Converter={StaticResource BoolToVisibility}}"
+                                            Click="OnSaveClick" />
                                     <Button x:Name="CopyButton"
                                             DockPanel.Dock="Right"
                                             Style="{DynamicResource CR.TextButton}"
@@ -248,6 +302,32 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </WrapPanel>
+                                <!-- Đợt UX 2, đợt B (U11): "Việc đã làm" trong lượt; mở khi đang chạy, gập khi xong. -->
+                                <StackPanel Visibility="{Binding HasSteps, Converter={StaticResource BoolToVisibility}}">
+                                    <Button Style="{DynamicResource CR.TextButton}"
+                                            HorizontalAlignment="Left"
+                                            Content="{Binding StepsHeader}"
+                                            ToolTip="{Binding StepsToolTip}"
+                                            AutomationProperties.Name="{Binding StepsHeader}"
+                                            Command="{Binding ToggleStepsCommand}" />
+                                    <StackPanel Visibility="{Binding IsStepsOpen, Converter={StaticResource BoolToVisibility}}">
+                                        <ItemsControl ItemsSource="{Binding Steps}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock x:Name="StepLine" Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}" />
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding IsFailed}" Value="True">
+                                                            <Setter TargetName="StepLine" Property="Foreground" Value="{DynamicResource CR.TextError}" />
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="{Binding MoreStepsText}"
+                                                   Foreground="{DynamicResource CR.TextSecondary}"
+                                                   Visibility="{Binding HasMoreSteps, Converter={StaticResource BoolToVisibility}}" />
+                                    </StackPanel>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
                         <DataTemplate.Triggers>
@@ -282,6 +362,79 @@
                 <views:UndoBar DockPanel.Dock="Top" x:Name="UndoTools" DataContext="{Binding Undo}" /> <!-- đợt LV1-HT: nút Hoàn tác (Views/UndoBar.xaml) -->
                 <views:ApprovalCard DockPanel.Dock="Top" x:Name="ApprovalTools" DataContext="{Binding Approval}" /> <!-- đợt LV1: thẻ xác nhận của cổng an toàn (Views/ApprovalCard.xaml) -->
                 <views:PreviewCard DockPanel.Dock="Top" x:Name="PreviewTools" /> <!-- đợt N10: thẻ nhắc Xem trước, thẻ "Sẽ làm" (Views/PreviewCard.xaml) -->
+                <!-- Đợt UX 2, đợt B (U1): tin đang chờ gửi khi Claude xong. -->
+                <Border DockPanel.Dock="Top"
+                        x:Name="QueuedChip"
+                        Visibility="{Binding HasQueuedMessage, Converter={StaticResource BoolToVisibility}}"
+                        Background="{DynamicResource CR.UserMessageBackground}"
+                        BorderBrush="{DynamicResource CR.FocusBorder}"
+                        BorderThickness="{DynamicResource CR.BorderThickness}"
+                        Padding="{DynamicResource CR.SkillCardPadding}"
+                        Margin="{DynamicResource CR.BlockMargin}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right"
+                                VerticalAlignment="Top"
+                                Style="{DynamicResource CR.TextButton}"
+                                Content="{x:Static chat:ChatTexts.QueuedRemove}"
+                                ToolTip="{x:Static chat:ChatTexts.QueuedRemoveToolTip}"
+                                AutomationProperties.Name="{x:Static chat:ChatTexts.QueuedRemove}"
+                                Command="{Binding CancelQueuedCommand}" />
+                        <TextBlock Text="{Binding QueuedChipText}" TextWrapping="Wrap" />
+                    </DockPanel>
+                </Border>
+                <!-- Đợt UX 2, đợt B (U4): thẻ "Đã tạo" dưới câu trả lời. Số liệu từ sổ bước hoàn tác; nút chỉ chọn / phóng tới, không ghi mô hình. -->
+                <Border DockPanel.Dock="Top"
+                        x:Name="CreatedCard"
+                        Visibility="{Binding Created.IsOpen, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+                        Background="{DynamicResource CR.UserMessageBackground}"
+                        BorderBrush="{DynamicResource CR.FocusBorder}"
+                        BorderThickness="{DynamicResource CR.BorderThickness}"
+                        Padding="{DynamicResource CR.SkillCardPadding}"
+                        Margin="{DynamicResource CR.BlockMargin}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Created.Title}" FontWeight="{DynamicResource CR.StrongFontWeight}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Created.Feedback}"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource CR.TextSecondary}"
+                                   Visibility="{Binding Created.HasFeedback, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                        <WrapPanel>
+                            <Button Content="{x:Static chat:ChatTexts.CreatedSelect}"
+                                    ToolTip="{x:Static chat:ChatTexts.CreatedSelectToolTip}"
+                                    AutomationProperties.Name="{x:Static chat:ChatTexts.CreatedSelect}"
+                                    Margin="{DynamicResource CR.ControlGap}"
+                                    Command="{Binding Created.SelectCommand}" />
+                            <Button Content="{x:Static chat:ChatTexts.CreatedZoom}"
+                                    ToolTip="{x:Static chat:ChatTexts.CreatedZoomToolTip}"
+                                    AutomationProperties.Name="{x:Static chat:ChatTexts.CreatedZoom}"
+                                    Margin="{DynamicResource CR.ControlGap}"
+                                    Command="{Binding Created.ZoomCommand}" />
+                            <Button Content="{x:Static chat:ChatTexts.CreatedUndo}"
+                                    ToolTip="{x:Static chat:ChatTexts.CreatedUndoToolTip}"
+                                    AutomationProperties.Name="{x:Static chat:ChatTexts.CreatedUndo}"
+                                    Margin="{DynamicResource CR.ControlGap}"
+                                    Command="{Binding Undo.UndoCommand}"
+                                    Visibility="{Binding Undo.IsVisible, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                            <Button Style="{DynamicResource CR.TextButton}"
+                                    Content="{x:Static chat:ChatTexts.CreatedClose}"
+                                    AutomationProperties.Name="{x:Static chat:ChatTexts.CreatedClose}"
+                                    Margin="{DynamicResource CR.ControlGap}"
+                                    Command="{Binding Created.CloseCommand}" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+                <!-- Đợt UX 2, đợt B (U2): nhãn "Đang chọn N phần tử"; mặc định không gửi, bấm thì tin sắp gửi kèm phần chọn. -->
+                <Button DockPanel.Dock="Top"
+                        x:Name="SelectionChip"
+                        Style="{DynamicResource CR.TextButton}"
+                        HorizontalAlignment="Left"
+                        HorizontalContentAlignment="Left"
+                        Margin="{DynamicResource CR.ControlGap}"
+                        ToolTip="{Binding SelectionChipToolTip}"
+                        AutomationProperties.Name="{Binding SelectionChipText}"
+                        Command="{Binding ToggleSelectionCommand}"
+                        Visibility="{Binding ShowSelectionChip, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding SelectionChipText}" TextWrapping="Wrap" />
+                </Button>
                 <views:PromptBar DockPanel.Dock="Top" x:Name="PromptTools" /> <!-- đợt N8: gợi ý câu lệnh, Làm lại câu trước, Đính kèm bảng (Views/PromptBar.xaml) -->
                 <!-- Ô nhập bị khoá (quản lý thiết bị): lý do ngắn; chi tiết và nút ở thẻ đầu khung chat. -->
                 <TextBlock DockPanel.Dock="Top"
@@ -372,6 +525,13 @@
                                       IsChecked="{Binding IsPreviewMode, Mode=TwoWay}"
                                       IsEnabled="{Binding CanTogglePreview}"
                                       Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibility}}" />
+                        <Button x:Name="QueueButton"
+                                Margin="{DynamicResource CR.ControlGap}"
+                                Content="{x:Static chat:ChatTexts.QueueButton}"
+                                ToolTip="{x:Static chat:ChatTexts.QueueButtonToolTip}"
+                                AutomationProperties.Name="{x:Static chat:ChatTexts.QueueButton}"
+                                Command="{Binding QueueCommand}"
+                                Visibility="{Binding ShowQueueButton, Converter={StaticResource BoolToVisibility}}" />
                         <Button x:Name="PrimaryButton"
                                 Margin="{DynamicResource CR.ControlGap}"
                                 Content="{Binding PrimaryActionText}"

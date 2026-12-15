@@ -48,3 +48,10 @@ Chưa chạy trên Revit thật (chọn / phóng tới; `ShowElements` có đổ
 ## Tiến độ
 
 Đợt A xong, đã đẩy `rvt/ux2-a`. Không ý nào phải dừng.
+
+## Ghi chú đã đổi ở đợt B (15/12/2026, chủ dự án chốt)
+
+- Việc tự chọn số 1 ở trên (giữ dòng cũ "Đang dùng skill vẽ …"): **đã đổi**, chỉ còn dòng "Đã dùng skill: Tên (Nhãn)".
+- Việc tự chọn số 3 (nút Cuộc trò chuyện mới bấm chuột không hỏi): **đã đổi**, nút chuột và Ctrl+Shift+N đều hỏi lại khi đang chạy dở.
+- Việc tự chọn số 5 (Esc trong Cài đặt): **đã đổi**, Esc khi Cài đặt hoặc Trợ giúp mở chỉ đóng bảng, không Dừng.
+- Số 2 (cỡ chữ áp mọi cửa sổ) và số 4 (handler phím tắt riêng): chủ dự án giữ nguyên.

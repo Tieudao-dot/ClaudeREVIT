@@ -160,8 +160,6 @@ namespace AIchatREVIT.Chat
             }
         }
 
-        public static string UsingSkill(string id) => "Đang dùng skill vẽ " + id + ".";
-
         public static string DeleteMessage(string name) => "Xoá skill \"" + name + "\"? Bản trước của nó cũng bị xoá.";
 
         public static string RestoreMessage(string name) => "Đưa skill \"" + name + "\" về bản trước lần lưu gần nhất? Bản hiện tại thành bản trước.";

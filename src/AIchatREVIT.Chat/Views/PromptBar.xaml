@@ -40,6 +40,111 @@
             </ItemsControl>
         </StackPanel>
 
+        <!-- Đợt UX 2, đợt B (U10): câu mẫu có chỗ trống. Bấm thì mở hộp nhỏ điền số / chọn tầng; Điền thì ghép thành câu vào ô nhập, chưa gửi. -->
+        <StackPanel x:Name="TemplateArea"
+                    Visibility="{Binding ShowPromptTemplates, Converter={StaticResource BoolToVisibility}}"
+                    Margin="{DynamicResource CR.BlockMargin}">
+            <TextBlock Text="{x:Static chat:ChatTexts.TemplateHint}"
+                       Foreground="{DynamicResource CR.TextSecondary}"
+                       TextWrapping="Wrap" />
+            <ItemsControl ItemsSource="{Binding PromptTemplates}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:PromptTemplateItem}">
+                        <Button Style="{DynamicResource CR.TextButton}"
+                                HorizontalAlignment="Left"
+                                HorizontalContentAlignment="Left"
+                                AutomationProperties.Name="{Binding Preview}"
+                                Command="{Binding OpenCommand}">
+                            <TextBlock Text="{Binding Preview}" TextWrapping="Wrap" />
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
+        <Border x:Name="TemplateFormArea"
+                Visibility="{Binding HasTemplateForm, Converter={StaticResource BoolToVisibility}}"
+                Background="{DynamicResource CR.UserMessageBackground}"
+                BorderBrush="{DynamicResource CR.FocusBorder}"
+                BorderThickness="{DynamicResource CR.BorderThickness}"
+                Padding="{DynamicResource CR.SkillCardPadding}"
+                Margin="{DynamicResource CR.BlockMargin}">
+            <StackPanel DataContext="{Binding TemplateForm}">
+                <TextBlock Text="{Binding Preview}" FontWeight="{DynamicResource CR.StrongFontWeight}" TextWrapping="Wrap" />
+                <ItemsControl ItemsSource="{Binding Fields}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:PromptFieldViewModel}">
+                            <StackPanel Margin="{DynamicResource CR.BlockMargin}">
+                                <TextBlock Text="{Binding Label}" Foreground="{DynamicResource CR.TextSecondary}" />
+                                <TextBox x:Name="NumberBox"
+                                         Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="{Binding Label}" />
+                                <ComboBox x:Name="LevelBox"
+                                          IsEditable="True"
+                                          Visibility="Collapsed"
+                                          ItemsSource="{Binding Options}"
+                                          Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          AutomationProperties.Name="{Binding Label}" />
+                            </StackPanel>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsLevel}" Value="True">
+                                    <Setter TargetName="NumberBox" Property="Visibility" Value="Collapsed" />
+                                    <Setter TargetName="LevelBox" Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding Error}"
+                           Foreground="{DynamicResource CR.TextError}"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding HasError, Converter={StaticResource BoolToVisibility}}" />
+                <WrapPanel HorizontalAlignment="Right">
+                    <Button Content="{x:Static chat:ChatTexts.TemplateFill}"
+                            ToolTip="{x:Static chat:ChatTexts.TemplateFillToolTip}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.TemplateFill}"
+                            Margin="{DynamicResource CR.ControlGap}"
+                            Command="{Binding FillCommand}"
+                            Click="OnFillInputClick" />
+                    <Button Content="{x:Static chat:ChatTexts.TemplateCancel}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.TemplateCancel}"
+                            Margin="{DynamicResource CR.ControlGap}"
+                            Command="{Binding CancelCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Đợt UX 2, đợt B (U10): "Câu của tôi" (dấu sao trên câu đã gửi). Bấm câu thì điền vào ô nhập, chưa gửi. -->
+        <StackPanel x:Name="SavedPromptsArea"
+                    Visibility="{Binding ShowSavedPrompts, Converter={StaticResource BoolToVisibility}}"
+                    Margin="{DynamicResource CR.BlockMargin}">
+            <TextBlock Text="{x:Static chat:ChatTexts.SavedPromptsHeader}"
+                       FontWeight="{DynamicResource CR.StrongFontWeight}" />
+            <ItemsControl ItemsSource="{Binding SavedPrompts}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:SavedPromptViewModel}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right"
+                                    Style="{DynamicResource CR.TextButton}"
+                                    Content="{x:Static chat:ChatTexts.SavedPromptRemove}"
+                                    ToolTip="{x:Static chat:ChatTexts.SavedPromptRemoveToolTip}"
+                                    AutomationProperties.Name="{x:Static chat:ChatTexts.SavedPromptRemove}"
+                                    Command="{Binding RemoveCommand}" />
+                            <Button Style="{DynamicResource CR.TextButton}"
+                                    HorizontalAlignment="Left"
+                                    HorizontalContentAlignment="Left"
+                                    ToolTip="{x:Static chat:ChatTexts.SavedPromptUseToolTip}"
+                                    AutomationProperties.Name="{Binding Text}"
+                                    Command="{Binding UseCommand}"
+                                    Click="OnFillInputClick">
+                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                            </Button>
+                        </DockPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
         <!-- Bảng đính kèm: xem trước đúng phần chữ sẽ chèn vào tin nhắn; chỉ chèn khi khách bấm. -->
         <Border x:Name="TablePreview"
                 Visibility="{Binding HasPendingTable, Converter={StaticResource BoolToVisibility}}"

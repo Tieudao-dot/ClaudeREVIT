@@ -54,7 +54,7 @@ namespace AIchatREVIT.Chat.ViewModels
         /// Dòng nhắc ở đầu khung chat: chưa cài Claude Code, chưa đăng nhập, gói không dùng được, hoặc đang đăng nhập / chuẩn bị
         /// (khi đó là chữ tiến trình, không có nút).
         /// </summary>
-        public bool ShowAccountNag => _account != null && !_disposed && (_loginInProgress || NagState != NagKind.None);
+        public bool ShowAccountNag => _account != null && !_disposed && !ShowStartCard && (_loginInProgress || NagState != NagKind.None); // đợt UX 2, đợt B (U9): thẻ "Bắt đầu" thay dòng nhắc này
 
         public string AccountNagText
         {
@@ -174,6 +174,8 @@ namespace AIchatREVIT.Chat.ViewModels
             OnPropertyChanged(nameof(ShowAccountNagButton));
             OnPropertyChanged(nameof(AccountNagButtonText));
             OnPropertyChanged(nameof(AccountNagButtonToolTip));
+            ObserveAccountForStart(); // đợt UX 2, đợt B (U9)
+            RaiseStartState();
             _settingsPanel.AccountChanged(listMayDiffer);
         }
 

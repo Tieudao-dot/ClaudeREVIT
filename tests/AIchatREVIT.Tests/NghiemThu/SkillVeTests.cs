@@ -100,7 +100,7 @@ namespace AIchatREVIT.Tests.NghiemThu
                 Assert.Contains("default/luoi-truc-va-tang", listed);
                 Assert.DoesNotContain("you/cau-thang", listed); // skill tắt: Claude không thấy
                 Assert.Contains("Bước 1: create_level", used.Tool("read_skill").Text);
-                Assert.Contains(used.Notices, n => n == SkillTexts.UsingSkill("you/nha-pho-3-tang"));
+                Assert.DoesNotContain(used.Notices, n => n.StartsWith("Đang dùng skill vẽ", StringComparison.Ordinal)); // đợt B: bỏ dòng cũ
                 Assert.Equal(new[] { "AIchatREVIT: create_level" }, used.Committed);
                 Assert.Contains(used.Log, e => e.Tool == "read_skill" && e.Arguments.Contains("you/nha-pho-3-tang"));
                 Assert.DoesNotContain(used.Log, e => (e.Message ?? string.Empty).Contains("Bước 1")); // nhật ký không chép nội dung skill

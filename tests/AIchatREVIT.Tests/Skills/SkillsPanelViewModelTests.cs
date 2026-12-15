@@ -604,21 +604,21 @@ namespace AIchatREVIT.Tests.Skills
             await WaitAsync(vm.CurrentTurn);
 
             ChatMessageViewModel[] turn = vm.Messages.SkipWhile(m => m.Role != ChatRole.User).ToArray();
-            Assert.Equal(3, turn.Length);
-            Assert.Equal(ChatRole.System, turn[1].Role);
-            Assert.Equal(SkillTexts.UsingSkill("default/luoi-truc"), turn[1].Text);
-            Assert.Equal(ChatRole.Assistant, turn[2].Role);
+            // Đợt B (chủ dự án chốt 15/12/2026): chỉ còn dòng "Đã dùng skill" dưới câu trả lời, bỏ tin hệ thống "Đang dùng skill vẽ …".
+            Assert.Equal(2, turn.Length);
+            Assert.Equal(ChatRole.Assistant, turn[1].Role);
+            Assert.DoesNotContain(turn, m => m.Role == ChatRole.System);
 
             // Đợt UX 2 (U15): dưới câu trả lời có đúng một dòng "Đã dùng skill" dù Claude đọc skill hai lần; bấm tên thì mở skill để xem.
-            Assert.True(turn[2].HasUsedSkills);
-            UsedSkillViewModel used = Assert.Single(turn[2].UsedSkills);
+            Assert.True(turn[1].HasUsedSkills);
+            UsedSkillViewModel used = Assert.Single(turn[1].UsedSkills);
             Assert.EndsWith("(" + SkillTexts.LabelText(SkillLabel.Default) + ")", used.Text);
             used.OpenCommand.Execute(null);
             Assert.Equal(SkillEditorMode.View, Assert.Single(dialogs.EditorRequests).Mode);
 
             // Ngoài lượt: không hiện gì.
             panel.OnSkillUsed(id);
-            Assert.Equal(3, vm.Messages.SkipWhile(m => m.Role != ChatRole.User).Count());
+            Assert.Equal(2, vm.Messages.SkipWhile(m => m.Role != ChatRole.User).Count());
         }
 
         [Fact]

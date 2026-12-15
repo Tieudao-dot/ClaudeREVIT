@@ -547,6 +547,14 @@ namespace AIchatREVIT.Agent
                         break;
                     case ToolUseEvent tool:
                         ReportTool(tool.ToolName);
+                        ReportToolStep(tool.ToolUseId, tool.ToolName);
+                        break;
+                    case ToolResultEvent toolResult:
+                        foreach (ToolResultItem item in toolResult.Results)
+                        {
+                            ReportToolStepFinished(item);
+                        }
+
                         break;
                     case AssistantMessageEvent message:
                         HandleAssistant(message);
@@ -631,6 +639,67 @@ namespace AIchatREVIT.Agent
                         ReportTool(tool);
                     }
                 }
+
+                for (int i = 0; i < message.ToolNames.Count; i++)
+                {
+                    // Mỗi lệnh chỉ thành một bước một lần dù tới cả từ luồng từng phần lẫn tin hoàn chỉnh (khớp theo mã lời gọi).
+                    ReportToolStep(i < message.ToolIds.Count ? message.ToolIds[i] : null, message.ToolNames[i]);
+                }
+            }
+
+            private readonly HashSet<string> _stepIds = new HashSet<string>(StringComparer.Ordinal);
+            private int _stepAnonymous;
+
+            /// <summary>Đợt UX 2, đợt B (U11): lệnh của add-in là một bước trong danh sách "Việc đã làm".</summary>
+            private void ReportToolStep(string? id, string toolName)
+            {
+                if (!(_sink is IToolStepSink stepSink))
+                {
+                    return;
+                }
+
+                string prefix = "mcp__" + _options.McpServerName + "__";
+                if (!toolName.StartsWith(prefix, StringComparison.Ordinal) || toolName.Length == prefix.Length)
+                {
+                    return; // công cụ nội bộ của Claude Code (vd ToolSearch) không phải một việc của add-in
+                }
+
+                string key;
+                lock (_gate)
+                {
+                    key = string.IsNullOrEmpty(id) ? "#" + (++_stepAnonymous).ToString(System.Globalization.CultureInfo.InvariantCulture) : id!;
+                    if (!_stepIds.Add(key))
+                    {
+                        return;
+                    }
+                }
+
+                string shown = DisplayToolName(toolName, _options.McpServerName);
+                if (_options.ToolDisplayNames != null && _options.ToolDisplayNames.TryGetValue(shown, out string? vietnamese) && !string.IsNullOrEmpty(vietnamese))
+                {
+                    shown = vietnamese;
+                }
+
+                _batcher.Flush();
+                stepSink.ReportToolStarted(key, shown);
+            }
+
+            private void ReportToolStepFinished(ToolResultItem item)
+            {
+                if (!(_sink is IToolStepSink stepSink))
+                {
+                    return;
+                }
+
+                lock (_gate)
+                {
+                    if (!_stepIds.Contains(item.ToolUseId))
+                    {
+                        return;
+                    }
+                }
+
+                stepSink.ReportToolFinished(item.ToolUseId, item.IsError);
             }
 
             private void HandleRetry(ApiRetryEvent retry)

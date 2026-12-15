@@ -1,4 +1,4 @@
-# Checklist thử tay: đợt UX 2 (nhánh `rvt/ux2-a`, đợt A: U3, U6, U13, U14, U15)
+# Checklist thử tay: đợt UX 2 (nhánh `rvt/ux2-a`, đợt A: U3, U6, U13, U14, U15; nhánh `rvt/ux2-b`, đợt B: U1, U2, U4, U9, U10, U11)
 
 Dành cho chủ dự án, làm trên máy Windows có Revit. Không cần biết lập trình. Đợt A **chưa chạy trên Revit thật** và **chưa thử với Claude Code
 thật**: mọi thứ dưới đây mới được kiểm bằng test tự động (bên trả lời giả, Revit giả). Thấy gì khác "Phải thấy" thì chụp màn hình khung chat
@@ -47,7 +47,7 @@ gửi luồng chính. Thời gian: khoảng 25 phút; mỗi phần làm riêng �
 5. Bấm **Ctrl+Shift+N** khi không chạy gì: cuộc trò chuyện mới. Khi Claude đang chạy: **hiện thẻ hỏi** "Dừng và bắt đầu mới" hay Huỷ; chọn Huỷ thì việc vẫn chạy.
 6. Mở khung chat bằng bàn phím: trong Revit vào View, User Interface, Keyboard Shortcuts, tự gán phím cho nút AIchatREVIT (add-in không tự gán).
 7. Các phím chỉ chạy khi con trỏ đang ở trong khung chat: bấm Esc khi đang vẽ trong Revit thì **không** Dừng Claude.
-8. Cần ghi lại nếu có: Esc trong bảng **Cài đặt** (cửa sổ nổi) có Dừng việc đang chạy không (không nên).
+8. **Kiểm lại (đợt B, chủ dự án chốt 15/12/2026):** khi bảng **Cài đặt** hoặc bảng **Trợ giúp** đang mở lúc Claude đang chạy, bấm **Esc** chỉ đóng bảng đó, việc của Claude **không** bị Dừng. Bấm Esc lần nữa (không còn bảng nào mở) mới Dừng. Thử cả hai bảng, và thử khi con trỏ đang ở trong bảng Cài đặt (cửa sổ nổi): nếu Esc không đóng được bảng khi con trỏ nằm trong đó thì ghi lại.
 
 ## Phần D. Cỡ chữ A− / A+ (U14)
 
@@ -69,4 +69,72 @@ gửi luồng chính. Thời gian: khoảng 25 phút; mỗi phần làm riêng �
 
 ## Báo lại
 
-Ghi vào cuộc trò chuyện với luồng chính: phần nào đạt, phần nào khác "Phải thấy" (kèm ảnh), và các câu hỏi mở ở phần A.9, C.8, D.6.
+## Đợt B (nhánh `rvt/ux2-b`): U1, U2, U4, U9, U10, U11 và ba điểm chủ dự án chốt thêm
+
+Đợt B **chưa chạy trên Revit thật** và **chưa thử với Claude Code thật**. Mọi thứ dưới đây mới được kiểm bằng test tự động. Khoảng 40 phút; mỗi phần làm riêng được.
+
+### Phần F. Xếp hàng tin nhắn khi Claude đang làm (U1)
+
+1. Gửi một việc dài (vd "Tạo lưới trục 5 × 4 bước 6 m"). Trong lúc Claude chạy, gõ "nhớ làm cả cột" rồi bấm **Gửi sau** (hoặc Enter). **Phải thấy:** ô nhập trống, một nhãn "Sẽ gửi sau khi Claude xong: nhớ làm cả cột" có nút **Bỏ**.
+2. Gõ thêm một tin khác rồi Gửi sau: **Phải thấy** dòng nhắc "Đã có một tin đang chờ gửi…", chữ vẫn ở ô nhập (chỉ chờ được một tin).
+3. Đợi Claude xong lượt đầu. **Phải thấy:** tin chờ tự gửi, hiện thành tin của bạn và Claude làm tiếp.
+4. Lặp lại, lần này bấm **Bỏ** trên nhãn: chữ trở lại ô nhập, không gửi.
+5. Lặp lại, lần này bấm **Dừng** khi còn tin chờ: **Phải thấy** tin chờ không tự gửi, chữ trở lại ô nhập kèm dòng nhắc.
+6. Khi Claude hỏi bằng thẻ xác nhận (vd xoá nhiều phần tử), tin chờ không gửi trước khi bạn trả lời thẻ; sau khi bạn bấm xong thẻ và lượt kết thúc thì tin chờ gửi.
+7. Để một tin chờ quá 10 phút (Claude làm lâu hoặc đang chờ thẻ): **Phải thấy** tin chờ biến mất khỏi nhãn, chữ về lại ô nhập kèm dòng nhắc. (Chưa kiểm được bằng thời gian thật.)
+8. Gõ `/giup` lúc Claude đang chạy: bảng Trợ giúp mở, không bị xếp hàng.
+
+### Phần G. Nhãn "Đang chọn N phần tử" (U2)
+
+1. Chọn 3 tường trong Revit. **Phải thấy:** trên ô nhập có nhãn "Đang chọn 3 phần tử: 3 tường (bấm để gửi kèm)". Nhãn đổi theo khi bạn chọn khác (có thể trễ nửa giây; ghi lại nếu trễ lâu), và biến mất khi bỏ chọn hết.
+2. Không bấm nhãn, gõ "liệt kê những cái tôi đang chọn" rồi Gửi: Claude **không** được biết phần chọn tự động (nó có thể tự gọi lệnh đọc phần chọn, đó là việc của nó).
+3. Bấm nhãn (đổi thành "Sẽ gửi kèm: …"), gõ "làm các tường này cao hơn 3,3 m" rồi Gửi. **Phải thấy:** khung chat chỉ hiện đúng câu bạn gõ; Claude biết đúng các tường đang chọn; nhãn tự về "bấm để gửi kèm".
+4. Chọn hơn 200 phần tử rồi bấm nhãn và gửi: Claude chỉ nhận số lượng (không có danh sách mã) và tự dùng lệnh đọc phần đang chọn.
+5. Chọn tường: khung chat trống hiện thêm câu gợi ý "Đổi chiều cao các tường đang chọn thành 3,3 m." ở đầu danh sách.
+6. Ghi lại nếu: nhãn không hiện, hiện sai loại, làm Revit chậm khi chọn rất nhiều phần tử (vd Ctrl+A trên dự án lớn).
+
+### Phần H. Thẻ "Đã tạo" (U4)
+
+1. Bảo Claude "vẽ tường bao 10 × 8 m ở Level 1, thêm một sàn". Khi xong, **phải thấy** thẻ "Đã tạo: 4 tường, 1 sàn" (đúng số) với nút **Chọn**, **Phóng tới**, **Hoàn tác việc này**, **Đóng**.
+2. Bấm **Chọn**: Revit chọn đúng các phần tử vừa tạo. Bỏ chọn, bấm **Phóng tới**: Revit chọn và phóng tới chúng. Thẻ vẫn mở.
+3. Bấm **Hoàn tác việc này**: làm như nút Hoàn tác của khung chat (công tắc Hoàn tác tự động còn tắt thì chỉ hiện hướng dẫn bấm Ctrl+Z); sau khi hoàn tác, bấm Chọn thì thẻ báo "Chọn được N trong M phần tử".
+4. Gửi tin mới: thẻ biến mất. Lượt chỉ hỏi đáp, không vẽ gì: **không** có thẻ.
+5. Ghi lại nếu: số lượng sai loại (vd tấm kính, đố, thẻ ghi chú lọt vào), thẻ hiện sau một lượt bị lỗi giữa chừng, thẻ không hiện khi vẽ nhiều lần, chọn / phóng tới không chạy khi đang ở view khác.
+
+### Phần I. Thẻ "Bắt đầu" (U9)
+
+Cần một máy (hoặc tài khoản Windows) **chưa cài Claude Code hoặc chưa đăng nhập**, và xoá file `%LocalAppData%\AIchatREVIT\settings\getting-started.json` nếu có.
+
+1. Đồng ý các màn hình dữ liệu đầu tiên. **Phải thấy:** thẻ "Bắt đầu với AIchatREVIT" ba dòng (① có dấu ✓; ② đang làm; ③ chờ) kèm câu "Gói Claude Free không dùng được; cần gói Pro, Max hoặc Ultra", và **một** nút lớn ("Cài giúp tôi" hoặc "Đăng nhập" hoặc "Mở Cài đặt"). Dòng nhắc đăng nhập cũ ở đầu khung chat **không** hiện cùng lúc.
+2. Bấm nút: cài và đăng nhập như trước (trình duyệt mở). **Phải thấy** chữ tiến trình thay nút, rồi bước ② có ✓ và nút **Thử câu này**.
+3. Bấm **Thử câu này**: câu "Liệt kê các tầng của dự án." được gửi như tin thường. Xong lượt: thẻ biến mất và **không hiện lại** khi mở lại Revit.
+4. Bấm **Để sau** ở bất kỳ lúc nào: thẻ biến mất; chỗ cài / đăng nhập vẫn trong Cài đặt.
+5. Máy đã dùng được từ trước (đã cài, đã đăng nhập): **không** hiện thẻ này.
+6. Ghi lại nếu: gói Free (đăng nhập được nhưng không dùng được) hiện đúng nút "Mở Cài đặt"; đóng Revit giữa chừng rồi mở lại thì thẻ còn (khi chưa xong ③).
+
+### Phần J. Câu mẫu có chỗ trống và "Câu của tôi" (U10)
+
+1. Ở file chưa có chat: dưới các câu gợi ý có thêm vài dòng "Vẽ tường bao hình chữ nhật … × … m ở …, cao … m." Bấm một dòng: **phải thấy** hộp nhỏ có các ô Dài, Rộng, Cao (số) và Tầng (chọn từ các tầng thật của dự án, gõ tay được).
+2. Điền "15", "7,5", "3,3", chọn tầng, bấm **Điền**: câu hoàn chỉnh hiện trong ô nhập, **chưa gửi**; sửa được.
+3. Điền "abc" hoặc "0": hộp báo "Điền số lớn hơn 0…", chưa điền gì.
+4. Gửi một câu, rồi bấm dấu **☆** ở đầu tin của bạn: dòng nhắc "Đã lưu vào Câu của tôi." Bấm lại: "Câu này đã có…".
+5. Cuộc trò chuyện mới: mục "Câu của tôi" hiện cạnh gợi ý; bấm câu thì điền vào ô nhập (chưa gửi); bấm **Xoá** thì bỏ. Đóng Revit, mở lại: câu vẫn còn.
+6. Lưu quá 20 câu: báo đã đủ. Lưu câu dài hơn 500 ký tự: báo không lưu.
+7. Ghi lại nếu: danh sách tầng trống hay thiếu tầng; ô tầng không gõ được; hộp bị cắt chữ khi khung chat hẹp hoặc cỡ chữ lớn.
+
+### Phần K. "Việc đã làm" trong lượt (U11)
+
+1. Bảo Claude làm việc có nhiều lệnh (vd dựng nhà một tầng). **Phải thấy:** dưới câu trả lời đang chạy có dòng "Việc đã làm (N bước)" mở sẵn, mỗi lệnh một dòng với tên tiếng Việt: "… Vẽ tường (đang làm)" rồi "✓ Vẽ tường".
+2. Khi lệnh báo lỗi, dòng của nó là "✗ … (lệnh báo lỗi)" màu báo lỗi.
+3. Xong lượt: danh sách tự gập thành "N bước"; bấm vào để mở lại.
+4. Bấm **Dừng** giữa chừng: bước đang dở hiện "■ … (đã dừng)".
+5. Lượt có hơn 50 lệnh: chỉ hiện 50 dòng đầu rồi "và N bước nữa".
+6. Ghi lại: tên lệnh có đúng tiếng Việt không (lệnh nào còn hiện tên tiếng Anh), dấu ✓ có hiện **đúng lúc** lệnh xong (đây là chỗ chưa thử với Claude Code thật: kết quả lệnh đọc từ luồng JSON), có lệnh nào bị đếm hai lần hay thiếu không.
+
+### Phần L. Ba điểm chủ dự án chốt thêm (15/12/2026)
+
+1. Khi Claude đọc một skill (vd nói "vẽ lưới theo skill lưới trục"): dưới câu trả lời chỉ có dòng **"Đã dùng skill: Tên (Nhãn)"**; **không** còn tin hệ thống "Đang dùng skill vẽ …" chen trước câu trả lời.
+2. Lúc Claude đang chạy, bấm nút **Cuộc trò chuyện mới** bằng chuột: **phải thấy** thẻ hỏi lại (cùng thẻ với Ctrl+Shift+N); chọn Huỷ thì việc vẫn chạy, chọn đồng ý thì dừng việc và mở cuộc mới. Khi không có gì chạy, bấm nút là mở ngay, không hỏi.
+3. Esc khi Cài đặt hoặc Trợ giúp đang mở: xem mục C.8 ở trên.
+
+Ghi vào cuộc trò chuyện với luồng chính: phần nào đạt, phần nào khác "Phải thấy" (kèm ảnh), và các câu hỏi mở ở phần A.9, C.8, D.6 và các mục "Ghi lại" của đợt B.

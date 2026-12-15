@@ -68,7 +68,7 @@ namespace AIchatREVIT.Chat.ViewModels
             InitGoiY(); // đợt N8: gợi ý câu lệnh, "Làm lại câu trước", đính kèm bảng (ChatViewModel.GoiY.cs)
             InitXemTruoc(); // đợt N10: nút "Xem trước", thẻ "Sẽ làm" (ChatViewModel.XemTruoc.cs)
 
-            _sendCommand = new RelayCommand(Send, () => CanSend);
+            _sendCommand = new RelayCommand(Send, () => CanSend || CanQueue);
             _stopCommand = new RelayCommand(Stop, () => IsRunning);
             _primaryCommand = new RelayCommand(() =>
             {
@@ -81,7 +81,7 @@ namespace AIchatREVIT.Chat.ViewModels
                     Send();
                 }
             }, () => IsRunning || CanSend);
-            _newConversationCommand = new RelayCommand(NewConversation, () => !_disposed && !IsUndoWorking);
+            _newConversationCommand = new RelayCommand(NewConversationAsked, () => !_disposed && !IsUndoWorking);
             _toggleSkillsCommand = new RelayCommand(() => IsSkillsPanelOpen = !IsSkillsPanelOpen);
             _openAdminSkillsCommand = new RelayCommand(OpenAdminSkills);
             _loginCommand = new RelayCommand(Login, () => CanLogin);
@@ -103,7 +103,9 @@ namespace AIchatREVIT.Chat.ViewModels
                 if (SetProperty(ref _inputText, value ?? string.Empty))
                 {
                     OnPropertyChanged(nameof(CanSend));
+                    OnPropertyChanged(nameof(CanQueue));
                     RefreshCommands();
+                    _queueCommand?.RaiseCanExecuteChanged();
                     _skills?.UpdateSuggestions(_inputText);
                 }
             }
@@ -121,6 +123,7 @@ namespace AIchatREVIT.Chat.ViewModels
                     OnPropertyChanged(nameof(PrimaryActionText));
                     OnPropertyChanged(nameof(PrimaryActionToolTip));
                     _undo?.SetChatBusy(value); // đợt LV1-HT: nút Hoàn tác ẩn khi đang chạy lượt
+                    RaiseQueueState(); // đợt UX 2, đợt B (U1)
                     RefreshCommands();
                     RefreshAccountCommands();
                 }
@@ -454,6 +457,12 @@ namespace AIchatREVIT.Chat.ViewModels
                 return; // đợt UX 2 (U6): "/giup" hay "?" mở bảng Trợ giúp, không gửi gì cho Claude
             }
 
+            if (IsRunning)
+            {
+                QueueFromInput(); // đợt UX 2, đợt B (U1): Claude đang làm thì xếp tin vào hàng chờ (tối đa một tin)
+                return;
+            }
+
             if (!CanSend)
             {
                 return;
@@ -463,7 +472,8 @@ namespace AIchatREVIT.Chat.ViewModels
             InputText = string.Empty;
 
             // "/mã-skill …": khung chat hiện đúng câu đã gõ, Claude nhận thêm lời dặn đọc skill đó (giai đoạn 5).
-            StartTurn(text, _skills?.PrepareMessage(text) ?? text, null);
+            // Đợt UX 2, đợt B (U2): khách bấm nhãn "Đang chọn" thì tin này kèm câu bối cảnh phần chọn.
+            StartTurn(text, WithContext(TakeSelectionContext(), _skills?.PrepareMessage(text) ?? text), null);
         }
 
         /// <summary>Mục "Skill vẽ" (giai đoạn 5); null nếu không có.</summary>
@@ -515,7 +525,7 @@ namespace AIchatREVIT.Chat.ViewModels
             return true;
         }
 
-        /// <summary>Claude vừa đọc một skill: hiện "Đang dùng skill vẽ …" một lần mỗi lượt.</summary>
+        /// <summary>Claude vừa đọc một skill: ghi dòng "Đã dùng skill: Tên (Nhãn)" dưới câu trả lời, một lần mỗi skill mỗi lượt (đợt B: bỏ dòng cũ "Đang dùng skill vẽ").</summary>
         public void ReportSkillUsed(string skillId)
         {
             TurnSink? turn = _turn;
@@ -525,16 +535,6 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             AddUsedSkillFooter(turn.Answer, skillId);
-            var notice = new ChatMessageViewModel(ChatRole.System, SkillTexts.UsingSkill(skillId));
-            int index = Messages.IndexOf(turn.Answer);
-            if (index >= 0 && turn.Answer.Text.Length == 0)
-            {
-                Messages.Insert(index, notice);
-            }
-            else
-            {
-                Messages.Add(notice);
-            }
         }
 
         /// <summary>Đợt UX 2 (U15): dòng "Đã dùng skill: Tên (Nhãn)" dưới câu trả lời; bấm tên thì mở skill để xem.</summary>
@@ -563,6 +563,7 @@ namespace AIchatREVIT.Chat.ViewModels
             var cancellation = new CancellationTokenSource();
             var turn = new TurnSink(this, answer) { OnAnswer = onAnswer, Preview = PreviewThisTurn(), UndoNoteTaken = undoNoteTaken };
             ClosePreviewCard(); // đợt N10: thẻ "Sẽ làm" của lượt trước hết nghĩa khi khách gửi câu mới
+            CloseCreatedCard(); // đợt UX 2, đợt B (U4): thẻ "Đã tạo" của lượt trước hết nghĩa
             _cancellation = cancellation;
             _turn = turn;
             StatusText = ChatTexts.StatusRunning;
@@ -598,6 +599,7 @@ namespace AIchatREVIT.Chat.ViewModels
             CancelBackend();
             EndTurn(turn);
             ToolProgressText = null;
+            ReturnQueuedToInput(ChatTexts.QueueDroppedAfterStop); // đợt UX 2, đợt B (U1): Dừng thì huỷ tin chờ
             DeclineApprovals(); // đợt LV1: bấm Dừng thì thẻ đang hỏi là "Không"
 
             if (turn.Answer.Text.Length == 0)
@@ -627,7 +629,9 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             DeclineApprovals(); // đợt LV1
+            ClearQueue(); // đợt UX 2, đợt B (U1): cuộc trò chuyện mới thì không còn tin chờ
             Messages.Clear();
+            CloseCreatedCard(); // đợt UX 2, đợt B (U4)
             ClosePreviewCard(); // đợt N10
             _backend.ResetConversation();
             AddWelcome();
@@ -643,6 +647,12 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             _disposed = true;
+            ClearQueue();
+            if (_selection != null)
+            {
+                _selection.Changed -= OnSelectionChanged;
+            }
+
             _undo?.Dispose(); // đợt LV1-HT: trước thẻ, để thẻ bị đóng không kéo theo Redo khi Revit đang đóng
             _approval?.Dispose(); // đợt LV1: khung chat đóng thì mọi thẻ coi như "Không"
             try
@@ -727,13 +737,14 @@ namespace AIchatREVIT.Chat.ViewModels
                 return; // Lượt đã bị dừng hoặc khung chat đã đóng.
             }
 
-            EndTurn(turn);
-            if (turn.Answer.Text.Length == 0)
+            EndTurn(turn, error == null);
+            if (turn.Answer.Text.Length == 0 && !turn.Answer.HasSteps)
             {
                 Messages.Remove(turn.Answer);
             }
 
             OnPreviewTurnFinished(turn.Preview, error == null, turn.OnAnswer != null); // đợt N10: lượt xem trước xong thì hiện thẻ "Sẽ làm"
+            ShowCreatedCardAfterTurn(); // đợt UX 2, đợt B (U4)
             if (error == null)
             {
                 StatusText = turn.CompletedSummary != null ? ChatTexts.StatusReadyWith(turn.CompletedSummary) : ChatTexts.StatusReady;
@@ -742,8 +753,12 @@ namespace AIchatREVIT.Chat.ViewModels
                     turn.OnAnswer(turn.Answer.Text);
                 }
 
+                StartTurnSucceeded(); // đợt UX 2, đợt B (U9): lượt đầu xong thì thẻ "Bắt đầu" hết việc
+                SendQueuedAfterTurn(); // đợt UX 2, đợt B (U1)
                 return;
             }
+
+            ReturnQueuedToInput(ChatTexts.QueueDroppedAfterError);
 
             string message = error is ChatBackendException
                 ? ChatTexts.NoticeErrorPrefix + error.Message
@@ -850,9 +865,10 @@ namespace AIchatREVIT.Chat.ViewModels
             NotifyAccountChanged();
         }
 
-        private void EndTurn(TurnSink turn)
+        private void EndTurn(TurnSink turn, bool completedNormally = false)
         {
             turn.Answer.IsStreaming = false;
+            turn.Answer.FinishSteps(completedNormally); // đợt UX 2, đợt B (U11)
             _turn = null;
             _cancellation = null;
             IsRunning = false;
@@ -891,7 +907,7 @@ namespace AIchatREVIT.Chat.ViewModels
         }
 
         /// <summary>Nhận kết quả của một lượt từ bên trả lời (luồng bất kỳ) và chuyển về luồng giao diện.</summary>
-        private sealed class TurnSink : IChatTurnSink, IUsageWarningSink
+        private sealed class TurnSink : IChatTurnSink, IUsageWarningSink, IToolStepSink
         {
             private readonly ChatViewModel _owner;
 
@@ -968,6 +984,17 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             private bool _usageWarningShown;
+
+            /// <summary>Đợt UX 2, đợt B (U11): Claude bắt đầu / xong một lệnh của add-in.</summary>
+            public void ReportToolStarted(string id, string displayName)
+            {
+                Post(() => Answer.StartStep(id, displayName));
+            }
+
+            public void ReportToolFinished(string id, bool failed)
+            {
+                Post(() => Answer.FinishStep(id, failed));
+            }
 
             private void Post(Action action)
             {

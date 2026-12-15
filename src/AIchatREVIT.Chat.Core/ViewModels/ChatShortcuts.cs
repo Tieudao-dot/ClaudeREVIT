@@ -41,14 +41,15 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <param name="isRunning">Claude đang làm một lượt.</param>
         /// <param name="isApprovalPending">Còn thẻ xác nhận đang mở (Esc khi đó là "Không" của thẻ, không phải Dừng).</param>
         /// <param name="suggestionOpen">Gợi ý skill đang mở (Esc khi đó đóng gợi ý).</param>
+        /// <param name="panelOpen">Bảng Cài đặt hoặc Trợ giúp đang mở (Esc khi đó chỉ đóng bảng, không Dừng; chủ dự án chốt 15/12/2026).</param>
         public static ChatShortcutAction Decide(ChatShortcutKey key, bool shift, bool control, bool alt, bool inputFocused, bool inputEmpty,
-            bool isRunning, bool isApprovalPending, bool suggestionOpen)
+            bool isRunning, bool isApprovalPending, bool suggestionOpen, bool panelOpen = false)
         {
             bool noModifiers = !shift && !control && !alt;
             switch (key)
             {
                 case ChatShortcutKey.Escape:
-                    return noModifiers && isRunning && !isApprovalPending && !suggestionOpen ? ChatShortcutAction.StopTurn : ChatShortcutAction.None;
+                    return noModifiers && isRunning && !isApprovalPending && !suggestionOpen && !panelOpen ? ChatShortcutAction.StopTurn : ChatShortcutAction.None;
 
                 case ChatShortcutKey.Up:
                     return noModifiers && inputFocused && inputEmpty && !isRunning && !isApprovalPending && !suggestionOpen

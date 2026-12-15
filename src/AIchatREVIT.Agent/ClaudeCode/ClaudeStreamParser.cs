@@ -56,6 +56,7 @@ namespace AIchatREVIT.Agent
                 case "result":
                     return ParseResult(root);
                 case "user":
+                    return IsFromSubagent(root) ? new ActivityEvent() : ParseUser(root);
                 case "tool_progress":
                 case "tool_use_summary":
                 case "auth_status":
@@ -64,6 +65,25 @@ namespace AIchatREVIT.Agent
                 default:
                     return null;
             }
+        }
+
+        /// <summary>Tin <c>user</c> có khối <c>tool_result</c>: kết quả lệnh (đợt UX 2, đợt B, U11). Không có khối nào thì chỉ là tin báo còn sống.</summary>
+        private static ClaudeEvent ParseUser(JsonValue root)
+        {
+            var results = new List<ToolResultItem>();
+            foreach (JsonValue block in root["message"]["content"].Items)
+            {
+                if (block["type"].AsString == "tool_result")
+                {
+                    string? id = NonEmpty(block["tool_use_id"].AsString);
+                    if (id != null)
+                    {
+                        results.Add(new ToolResultItem(id, block["is_error"].AsBoolean == true));
+                    }
+                }
+            }
+
+            return results.Count == 0 ? (ClaudeEvent)new ActivityEvent() : new ToolResultEvent { Results = results };
         }
 
         private static bool IsFromSubagent(JsonValue root) => root["parent_tool_use_id"].HasValue;
@@ -115,7 +135,7 @@ namespace AIchatREVIT.Agent
                     if (block["type"].AsString == "tool_use" || block["type"].AsString == "server_tool_use" || block["type"].AsString == "mcp_tool_use")
                     {
                         string? name = NonEmpty(block["name"].AsString);
-                        return name == null ? (ClaudeEvent)new ActivityEvent() : new ToolUseEvent { ToolName = name };
+                        return name == null ? (ClaudeEvent)new ActivityEvent() : new ToolUseEvent { ToolName = name, ToolUseId = NonEmpty(block["id"].AsString) };
                     }
 
                     return new ActivityEvent();
@@ -140,6 +160,7 @@ namespace AIchatREVIT.Agent
             JsonValue message = root["message"];
             var text = new StringBuilder();
             var tools = new List<string>();
+            var toolIds = new List<string>();
             foreach (JsonValue block in message["content"].Items)
             {
                 string? blockType = block["type"].AsString;
@@ -153,6 +174,7 @@ namespace AIchatREVIT.Agent
                     if (name != null)
                     {
                         tools.Add(name);
+                        toolIds.Add(NonEmpty(block["id"].AsString) ?? string.Empty);
                     }
                 }
             }
@@ -167,6 +189,7 @@ namespace AIchatREVIT.Agent
                 MessageId = NonEmpty(message["id"].AsString),
                 Text = text.ToString(),
                 ToolNames = tools,
+                ToolIds = toolIds,
                 Error = NonEmpty(root["error"].AsString),
             };
         }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AIchatREVIT.Chat.Mvvm
 {
@@ -30,9 +31,10 @@ namespace AIchatREVIT.Chat.Mvvm
     {
         public static readonly PromptModelSnapshot Unknown = new PromptModelSnapshot(PromptModelState.Unknown, null, null);
 
-        public PromptModelSnapshot(PromptModelState state, string? lowestLevel, string? secondLevel)
+        public PromptModelSnapshot(PromptModelState state, string? lowestLevel, string? secondLevel, IReadOnlyList<string>? levelNames = null)
         {
             State = state;
+            LevelNames = levelNames ?? new string[0];
             LowestLevel = string.IsNullOrWhiteSpace(lowestLevel) ? null : lowestLevel;
             SecondLevel = string.IsNullOrWhiteSpace(secondLevel) ? null : secondLevel;
         }
@@ -43,6 +45,12 @@ namespace AIchatREVIT.Chat.Mvvm
 
         public string? SecondLevel { get; }
 
+        /// <summary>Đợt UX 2, đợt B (U10): tên các tầng của dự án từ thấp lên cao (tối đa <see cref="MaxLevelNames"/>), cho ô chọn tầng của câu mẫu có chỗ trống.</summary>
+        public IReadOnlyList<string> LevelNames { get; }
+
+        /// <summary>Số kỹ thuật: nhớ tối đa ngần này tên tầng.</summary>
+        public const int MaxLevelNames = 20;
+
         /// <summary>Chọn loại theo số đếm của dự án.</summary>
         public static PromptModelSnapshot FromCounts(int grids, int walls, IReadOnlyList<string> levelsByElevation)
         {
@@ -50,7 +58,8 @@ namespace AIchatREVIT.Chat.Mvvm
             return new PromptModelSnapshot(
                 state,
                 levelsByElevation.Count > 0 ? levelsByElevation[0] : null,
-                levelsByElevation.Count > 1 ? levelsByElevation[1] : null);
+                levelsByElevation.Count > 1 ? levelsByElevation[1] : null,
+                levelsByElevation.Take(MaxLevelNames).ToList());
         }
     }
 
@@ -162,7 +171,8 @@ namespace AIchatREVIT.Chat.Mvvm
 
             lock (_gate)
             {
-                if (_snapshot.State == snapshot.State && _snapshot.LowestLevel == snapshot.LowestLevel && _snapshot.SecondLevel == snapshot.SecondLevel)
+                if (_snapshot.State == snapshot.State && _snapshot.LowestLevel == snapshot.LowestLevel && _snapshot.SecondLevel == snapshot.SecondLevel
+                    && _snapshot.LevelNames.SequenceEqual(snapshot.LevelNames, StringComparer.Ordinal))
                 {
                     return;
                 }

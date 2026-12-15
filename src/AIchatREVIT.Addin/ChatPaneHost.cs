@@ -54,6 +54,8 @@ namespace AIchatREVIT.Addin
             HistoryHost.Start(application); // Lịch sử trò chuyện theo từng file dự án (đợt N7): nghe sự kiện tài liệu.
             PromptHost.Register(application); // đợt N8: đếm bước Ctrl+Z, tình trạng mô hình cho gợi ý (PromptHost.cs)
             UndoHost.Register(application); // đợt LV1-HT: sổ bước hoàn tác và nút Hoàn tác (UndoHost.cs)
+            SelectionHost.Register(application); // đợt UX 2, đợt B (U2): nhãn "Đang chọn N phần tử" (SelectionHost.cs)
+            CreatedElementsHost.Register(); // đợt UX 2, đợt B (U4): thẻ "Đã tạo" (CreatedElementsHost.cs)
             return host;
         }
 
@@ -202,6 +204,26 @@ namespace AIchatREVIT.Addin
                         claudeOptions.RunPreferences = run;
                     }
                 });
+                // Đợt UX 2, đợt B (U9): thẻ "Bắt đầu" ba bước; trạng thái nhớ ở %LocalAppData%\AIchatREVIT\settings\getting-started.json.
+                try
+                {
+                    viewModel.AttachGettingStarted(new GettingStartedFile(SafetyServices.DataDirectory));
+                }
+                catch (Exception)
+                {
+                    viewModel.AttachGettingStarted(new MemoryGettingStartedStore());
+                }
+
+                // Đợt UX 2, đợt B (U10): "Câu của tôi" ở %LocalAppData%\AIchatREVIT\settings\saved-prompts.json.
+                try
+                {
+                    viewModel.AttachSavedPrompts(new SavedPromptsFile(SafetyServices.DataDirectory));
+                }
+                catch (Exception)
+                {
+                    viewModel.AttachSavedPrompts(new MemorySavedPromptsStore());
+                }
+
                 viewModel.AttachToolProgress(new ToolProgressFeed(AddinServices.ToolProgress)); // đợt UX nhóm D: tiến độ lệnh dài và nút Dừng
                 // Đợt UX nhóm B: Kiểm tra hệ thống và Xuất gói báo lỗi (hộp chọn nơi lưu mặc định Desktop).
                 var checkHost = new SystemCheckHost(claude.Installation, claude.Account,
@@ -210,6 +232,8 @@ namespace AIchatREVIT.Addin
                 viewModel.AttachPreview(SafetyServices.Preview); // đợt N10: nút Xem trước, thẻ Sẽ làm
                 PromptHost.Attach(viewModel); // đợt N8: gợi ý câu lệnh, Làm lại câu trước, Đính kèm bảng
                 UndoHost.Attach(viewModel, uiDispatcher); // đợt LV1-HT: nút Hoàn tác (sau thẻ xác nhận và Cài đặt; công tắc mặc định tắt)
+                CreatedElementsHost.Attach(viewModel); // đợt UX 2, đợt B (U4): thẻ "Đã tạo" (sau nút Hoàn tác: số liệu lấy từ sổ bước của nó)
+                SelectionHost.Attach(viewModel); // đợt UX 2, đợt B (U2)
 
                 HistoryHost.Attach(viewModel, claude.Backend, uiDispatcher); // Lịch sử trò chuyện theo từng file dự án (đợt N7).
                 _page = new ChatPane(viewModel, _theme);

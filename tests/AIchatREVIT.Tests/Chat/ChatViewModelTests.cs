@@ -97,19 +97,19 @@ namespace AIchatREVIT.Tests.Chat
             Assert.True(vm.StopCommand.CanExecute(null));
             Assert.True(vm.PrimaryCommand.CanExecute(null));
 
-            // Gõ tiếp trong lúc chờ được, nhưng Enter (SendCommand) không gửi.
+            // Gõ tiếp trong lúc chờ được. Đợt UX 2, đợt B (U1): Enter (SendCommand) không gửi ngay (CanSend vẫn sai, không có lượt thứ hai chạy chồng) mà
+            // xếp tin vào hàng chờ; tin tự gửi khi lượt này xong (xem Ux2BTests).
             vm.InputText = "hai";
             Assert.False(vm.CanSend);
-            Assert.False(vm.SendCommand.CanExecute(null));
+            Assert.True(vm.SendCommand.CanExecute(null));
             vm.SendCommand.Execute(null);
             Assert.Equal(3, vm.Messages.Count);
-            Assert.Equal("hai", vm.InputText);
+            Assert.Equal(string.Empty, vm.InputText);
+            Assert.True(vm.HasQueuedMessage);
+            Assert.Equal(1, backend.Calls);
 
             backend.Finish();
             await WaitAsync(vm.CurrentTurn);
-            Assert.False(vm.IsRunning);
-            Assert.Equal(ChatTexts.Send, vm.PrimaryActionText);
-            Assert.True(vm.CanSend);
         }
 
         [Fact]
@@ -273,7 +273,8 @@ namespace AIchatREVIT.Tests.Chat
         public async Task NewConversation_ClearsMessages_StopsRunningTurn_AndResetsBackend()
         {
             var backend = new ControlledBackend();
-            var vm = new ChatViewModel(backend, new InlineUiDispatcher());
+            // Đợt UX 2, đợt B (chủ dự án chốt 15/12/2026): bấm "Cuộc trò chuyện mới" lúc đang chạy dở thì hỏi lại bằng thẻ; ở đây khách chọn đồng ý.
+            var vm = new ChatViewModel(backend, new InlineUiDispatcher(), null, new ConfirmingPrompts(true));
             vm.InputText = "x";
             vm.Send();
             await Within(backend.Started.Task);
@@ -542,6 +543,19 @@ namespace AIchatREVIT.Tests.Chat
             Task finished = await Task.WhenAny(task, Task.Delay(Timeout));
             Assert.Same(task, finished);
             await task;
+        }
+
+        private sealed class ConfirmingPrompts : IChatPrompts
+        {
+            private readonly bool _answer;
+
+            public ConfirmingPrompts(bool answer)
+            {
+                _answer = answer;
+            }
+
+            public bool Confirm(string title, string message, string confirmText, string cancelText) => _answer;
+
         }
 
         /// <summary>Bên trả lời do test điều khiển: chờ tới khi test gọi Finish hoặc bị huỷ.</summary>

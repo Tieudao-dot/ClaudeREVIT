@@ -195,7 +195,7 @@ namespace AIchatREVIT.Addin
             List<string> levels = new FilteredElementCollector(document).OfClass(typeof(Level)).Cast<Level>()
                 .OrderBy(level => level.ProjectElevation)
                 .Select(level => level.Name)
-                .Take(2)
+                .Take(PromptModelSnapshot.MaxLevelNames)
                 .ToList();
             return PromptModelSnapshot.FromCounts(grids, walls, levels);
         }

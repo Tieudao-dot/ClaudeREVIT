@@ -330,6 +330,58 @@ namespace AIchatREVIT.Tests.Agent
             Assert.DoesNotContain(AgentTexts.StatusUsingTool("list_levels"), sink.Statuses);
         }
 
+        /// <summary>Đợt UX 2, đợt B (U11): bên nhận nhận cả danh sách bước.</summary>
+        private sealed class StepSink : IChatTurnSink, IToolStepSink
+        {
+            public List<string> Steps { get; } = new List<string>();
+
+            public void AppendText(string delta)
+            {
+            }
+
+            public void ReportStatus(string status)
+            {
+            }
+
+            public void ReportNotice(string text)
+            {
+            }
+
+            public void ReportCompleted(string summary)
+            {
+            }
+
+            public void ReportToolStarted(string id, string displayName) => Steps.Add("start:" + id + ":" + displayName);
+
+            public void ReportToolFinished(string id, bool failed) => Steps.Add("finish:" + id + ":" + failed);
+        }
+
+        [Fact]
+        public async Task ToolSteps_ReportedOnce_EvenWhenTheStreamAndTheFullMessageBothMentionTheTool()
+        {
+            ClaudeCodeOptions options = FastOptions();
+            options.ToolDisplayNames = AIchatREVIT.Tools.Core.ToolNames.DisplayNames;
+            var launcher = new FakeLauncher(p => Normal(p, StreamSamples.Init, StreamSamples.MessageStart, StreamSamples.ToolBlockStart, StreamSamples.AssistantToolUse, StreamSamples.UserToolResult, StreamSamples.ResultSuccess));
+            var sink = new StepSink();
+
+            await WithTimeout(Backend(launcher, options).RunTurnAsync(new ChatTurnRequest("x"), sink, CancellationToken.None));
+
+            Assert.Equal(new[] { "start:toolu_1:Xem danh sách tầng", "finish:toolu_1:False" }, sink.Steps.ToArray());
+        }
+
+        [Fact]
+        public async Task ToolSteps_AFailedResultIsMarkedFailed_AndNonAddinToolsAreNotSteps()
+        {
+            string failed = StreamSamples.UserToolResult.Replace("\"content\":\"Level 1, Level 2\"", "\"is_error\":true,\"content\":\"lỗi\"");
+            string internalTool = StreamSamples.ToolBlockStart.Replace("mcp__aichatrevit__list_levels", "ToolSearch").Replace("toolu_1", "toolu_2");
+            var launcher = new FakeLauncher(p => Normal(p, StreamSamples.Init, StreamSamples.MessageStart, internalTool, StreamSamples.ToolBlockStart, failed, StreamSamples.ResultSuccess));
+            var sink = new StepSink();
+
+            await WithTimeout(Backend(launcher).RunTurnAsync(new ChatTurnRequest("x"), sink, CancellationToken.None));
+
+            Assert.Equal(new[] { "start:toolu_1:list_levels", "finish:toolu_1:True" }, sink.Steps.ToArray());
+        }
+
         [Fact]
         public async Task McpServerFailedToStart_IsNoticedEveryTurn()
         {

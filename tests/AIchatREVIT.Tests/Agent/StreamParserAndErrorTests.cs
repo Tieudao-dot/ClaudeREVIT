@@ -111,7 +111,10 @@ namespace AIchatREVIT.Tests.Agent
         public void KeepAliveEvents_AreActivity()
         {
             Assert.IsType<ActivityEvent>(ClaudeStreamParser.Parse(StreamSamples.ToolProgress));
-            Assert.IsType<ActivityEvent>(ClaudeStreamParser.Parse(StreamSamples.UserToolResult));
+            // Đợt UX 2, đợt B (U11): tin "user" có khối tool_result nay là ToolResultEvent (kết quả lệnh); tin "user" không có khối đó vẫn chỉ là báo còn sống.
+            ToolResultEvent result = Assert.IsType<ToolResultEvent>(ClaudeStreamParser.Parse(StreamSamples.UserToolResult));
+            Assert.NotEmpty(result.Results);
+            Assert.IsType<ActivityEvent>(ClaudeStreamParser.Parse("{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":\"xin chào\"},\"parent_tool_use_id\":null}"));
             Assert.IsType<ActivityEvent>(ClaudeStreamParser.Parse("{\"type\":\"system\",\"subtype\":\"status\",\"status\":\"compacting\"}"));
         }
 

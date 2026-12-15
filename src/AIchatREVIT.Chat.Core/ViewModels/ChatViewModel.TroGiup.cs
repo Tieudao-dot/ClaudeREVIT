@@ -27,7 +27,7 @@ namespace AIchatREVIT.Chat.ViewModels
         /// </summary>
         private bool TryOpenHelpFromInput()
         {
-            if (_disposed || IsRunning || !HelpViewModel.IsHelpCommand(InputText))
+            if (_disposed || !HelpViewModel.IsHelpCommand(InputText))
             {
                 return false;
             }
@@ -48,8 +48,17 @@ namespace AIchatREVIT.Chat.ViewModels
                 return false;
             }
 
+            bool panelOpen = Settings.IsOpen || Help.IsOpen;
+            if (key == ChatShortcutKey.Escape && !shift && !control && !alt && !IsApprovalPending && !suggestionOpen && panelOpen)
+            {
+                // Đợt UX 2, đợt B: Esc khi Cài đặt hay Trợ giúp đang mở chỉ đóng bảng đó, không Dừng việc đang chạy.
+                Settings.IsOpen = false;
+                Help.IsOpen = false;
+                return true;
+            }
+
             ChatShortcutAction action = ChatShortcuts.Decide(key, shift, control, alt, inputFocused, string.IsNullOrEmpty(InputText),
-                IsRunning, IsApprovalPending, suggestionOpen);
+                IsRunning, IsApprovalPending, suggestionOpen, panelOpen);
             switch (action)
             {
                 case ChatShortcutAction.StopTurn:
@@ -78,7 +87,10 @@ namespace AIchatREVIT.Chat.ViewModels
         /// Ctrl+Shift+N. Đang chạy thì hỏi bằng thẻ trước vì việc đang dở sẽ dừng (nút "Cuộc trò chuyện mới" bấm bằng chuột không hỏi: bấm chuột
         /// là chủ ý rõ hơn). Không hỏi được (không có nơi hiện thẻ, còn thẻ khác đang mở) thì không làm gì.
         /// </summary>
-        private void NewConversationFromKeyboard()
+        internal void NewConversationFromKeyboard() => NewConversationAsked();
+
+        /// <summary>Nút "Cuộc trò chuyện mới" và Ctrl+Shift+N (chủ dự án chốt 15/12/2026): đang chạy dở thì hỏi lại bằng thẻ trong khung chat.</summary>
+        private void NewConversationAsked()
         {
             if (IsUndoWorking)
             {

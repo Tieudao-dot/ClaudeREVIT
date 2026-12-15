@@ -31,6 +31,81 @@ namespace AIchatREVIT.Chat.ViewModels
         public RelayCommand OpenCommand { get; }
     }
 
+    /// <summary>Trạng thái một bước trong "Việc đã làm" (đợt UX 2, đợt B, U11).</summary>
+    public enum ChatStepState
+    {
+        Running,
+        Done,
+        Failed,
+        Stopped,
+    }
+
+    /// <summary>Một bước trong "Việc đã làm": tên tiếng Việt của lệnh Claude đã gọi, và nó đã xong hay chưa.</summary>
+    public sealed class ToolStepViewModel : ObservableObject
+    {
+        private ChatStepState _state = ChatStepState.Running;
+
+        internal ToolStepViewModel(string name)
+        {
+            Name = name;
+        }
+
+        public string Name { get; }
+
+        public ChatStepState State
+        {
+            get => _state;
+            internal set
+            {
+                if (SetProperty(ref _state, value))
+                {
+                    OnPropertyChanged(nameof(Mark));
+                    OnPropertyChanged(nameof(Text));
+                    OnPropertyChanged(nameof(IsFailed));
+                }
+            }
+        }
+
+        public bool IsFailed => _state == ChatStepState.Failed;
+
+        public string Mark
+        {
+            get
+            {
+                switch (_state)
+                {
+                    case ChatStepState.Done:
+                        return ChatTexts.StepMarkDone;
+                    case ChatStepState.Failed:
+                        return ChatTexts.StepMarkFailed;
+                    case ChatStepState.Stopped:
+                        return ChatTexts.StepMarkStopped;
+                    default:
+                        return ChatTexts.StepMarkRunning;
+                }
+            }
+        }
+
+        /// <summary>Dòng hiện: dấu, tên, và ghi chú nếu đang làm / lỗi / đã dừng.</summary>
+        public string Text
+        {
+            get
+            {
+                switch (_state)
+                {
+                    case ChatStepState.Failed:
+                        return Mark + " " + Name + " (" + ChatTexts.StepFailed + ")";
+                    case ChatStepState.Stopped:
+                        return Mark + " " + Name + " (" + ChatTexts.StepStopped + ")";
+                    case ChatStepState.Running:
+                        return Mark + " " + Name + " (" + ChatTexts.StepRunning + ")";
+                    default:
+                        return Mark + " " + Name;
+                }
+            }
+        }
+    }
+
     /// <summary>Một tin nhắn. Chữ đổi (hiện dần) thì phần markdown đã phân tích đổi theo.</summary>
     public sealed class ChatMessageViewModel : ObservableObject
     {
@@ -59,6 +134,100 @@ namespace AIchatREVIT.Chat.ViewModels
         {
             UsedSkills.Add(skill);
             OnPropertyChanged(nameof(HasUsedSkills));
+        }
+
+        // ---- Đợt UX 2, đợt B (U11): "Việc đã làm" trong lượt ----
+        private readonly Dictionary<string, ToolStepViewModel> _stepsById = new Dictionary<string, ToolStepViewModel>(StringComparer.Ordinal);
+        private readonly List<ToolStepViewModel> _allSteps = new List<ToolStepViewModel>();
+        private bool _isStepsOpen;
+        private bool _stepsFinished;
+        private RelayCommand? _toggleStepsCommand;
+
+        /// <summary>Các bước hiện ra (tối đa <see cref="Ux2BLimits.StepListMax"/>; phần còn lại gộp thành "và N bước nữa").</summary>
+        public ObservableCollection<ToolStepViewModel> Steps { get; } = new ObservableCollection<ToolStepViewModel>();
+
+        public bool HasSteps => _allSteps.Count > 0;
+
+        public int StepCount => _allSteps.Count;
+
+        public bool HasMoreSteps => _allSteps.Count > Ux2BLimits.StepListMax;
+
+        public string MoreStepsText => ChatTexts.StepsMore(Math.Max(0, _allSteps.Count - Ux2BLimits.StepListMax));
+
+        /// <summary>Đang chạy: "Việc đã làm (N bước)"; xong: "N bước".</summary>
+        public string StepsHeader => _stepsFinished ? ChatTexts.StepsHeaderDone(_allSteps.Count) : ChatTexts.StepsHeaderRunning(_allSteps.Count);
+
+        public string StepsToolTip => ChatTexts.StepsToolTip;
+
+        /// <summary>Danh sách đang mở: mở khi lượt đang chạy, gập khi lượt xong (khách bấm để mở lại).</summary>
+        public bool IsStepsOpen
+        {
+            get => _isStepsOpen;
+            set => SetProperty(ref _isStepsOpen, value);
+        }
+
+        public RelayCommand ToggleStepsCommand => _toggleStepsCommand ?? (_toggleStepsCommand = new RelayCommand(() => IsStepsOpen = !IsStepsOpen));
+
+        internal void StartStep(string id, string name)
+        {
+            if (_stepsById.ContainsKey(id))
+            {
+                return;
+            }
+
+            var step = new ToolStepViewModel(name);
+            _stepsById[id] = step;
+            _allSteps.Add(step);
+            if (Steps.Count < Ux2BLimits.StepListMax)
+            {
+                Steps.Add(step);
+            }
+
+            if (_allSteps.Count == 1)
+            {
+                _isStepsOpen = true;
+                OnPropertyChanged(nameof(IsStepsOpen));
+            }
+
+            RaiseStepsChanged();
+        }
+
+        internal void FinishStep(string id, bool failed)
+        {
+            if (_stepsById.TryGetValue(id, out ToolStepViewModel? step) && step.State == ChatStepState.Running)
+            {
+                step.State = failed ? ChatStepState.Failed : ChatStepState.Done;
+            }
+        }
+
+        /// <summary>Lượt kết thúc: bước nào chưa có kết quả thì coi là xong (lượt bình thường) hoặc đã dừng (lượt bị Dừng / lỗi); gập danh sách.</summary>
+        internal void FinishSteps(bool completedNormally)
+        {
+            if (_allSteps.Count == 0)
+            {
+                return;
+            }
+
+            foreach (ToolStepViewModel step in _allSteps)
+            {
+                if (step.State == ChatStepState.Running)
+                {
+                    step.State = completedNormally ? ChatStepState.Done : ChatStepState.Stopped;
+                }
+            }
+
+            _stepsFinished = true;
+            IsStepsOpen = false;
+            RaiseStepsChanged();
+        }
+
+        private void RaiseStepsChanged()
+        {
+            OnPropertyChanged(nameof(HasSteps));
+            OnPropertyChanged(nameof(StepCount));
+            OnPropertyChanged(nameof(HasMoreSteps));
+            OnPropertyChanged(nameof(MoreStepsText));
+            OnPropertyChanged(nameof(StepsHeader));
         }
 
         public bool IsUser => Role == ChatRole.User;

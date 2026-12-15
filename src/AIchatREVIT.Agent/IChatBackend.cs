@@ -144,4 +144,18 @@ namespace AIchatREVIT.Agent
     {
         void ReportUsageWarning(UsageWarning warning);
     }
+
+    /// <summary>
+    /// Nơi nhận danh sách việc Claude đã làm trong lượt (đợt UX 2, đợt B, U11): mỗi lệnh của add-in Claude gọi là một bước. Bên nhận
+    /// <see cref="IChatTurnSink"/> cài thêm giao diện này nếu muốn nhận (bên không cài thì bỏ qua). Chỉ lệnh của add-in (tên có tiền tố MCP của
+    /// add-in) được báo; công cụ nội bộ của Claude Code (vd tìm lệnh) không phải một bước.
+    /// </summary>
+    public interface IToolStepSink
+    {
+        /// <summary>Claude bắt đầu một lệnh. <paramref name="id"/> khớp với <see cref="ReportToolFinished"/>; <paramref name="displayName"/> là tên tiếng Việt (nếu có) của lệnh.</summary>
+        void ReportToolStarted(string id, string displayName);
+
+        /// <summary>Lệnh có mã <paramref name="id"/> đã có kết quả; <paramref name="failed"/>: kết quả báo lỗi.</summary>
+        void ReportToolFinished(string id, bool failed);
+    }
 }

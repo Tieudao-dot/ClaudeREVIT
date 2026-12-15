@@ -47,6 +47,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private IPromptModelInfo? _promptModel;
         private ITablePicker? _tablePicker;
         private PromptModelSnapshot? _shownSnapshot;
+        private string _shownSelectionKey = string.Empty;
         private string? _lastUserText;
         private int? _turnStartSteps;
         private bool _hasUserMessages;
@@ -294,20 +295,23 @@ namespace AIchatREVIT.Chat.ViewModels
         private void RefreshPromptSuggestions()
         {
             PromptModelSnapshot snapshot = _promptModel?.Snapshot ?? PromptModelSnapshot.Unknown;
-            if (ReferenceEquals(snapshot, _shownSnapshot))
+            string selectionKey = SelectionSuggestionKey();
+            if (ReferenceEquals(snapshot, _shownSnapshot) && selectionKey == _shownSelectionKey)
             {
                 return;
             }
 
             _shownSnapshot = snapshot;
+            _shownSelectionKey = selectionKey;
             _promptSuggestions.Clear();
-            foreach (string text in ChatTexts.PromptSuggestionsFor(snapshot).Take(PromptLimits.MaxPromptSuggestions))
+            foreach (string text in SelectionSuggestions().Concat(ChatTexts.PromptSuggestionsFor(snapshot)).Distinct().Take(PromptLimits.MaxPromptSuggestions))
             {
                 string chosen = text;
                 _promptSuggestions.Add(new PromptSuggestion(chosen, new RelayCommand(() => UseSuggestion(chosen))));
             }
 
             OnPropertyChanged(nameof(ShowPromptSuggestions));
+            RebuildPromptTemplates(); // đợt UX 2, đợt B (U10)
         }
 
         private void OnMessagesChangedGoiY(object? sender, NotifyCollectionChangedEventArgs e)
@@ -382,6 +386,8 @@ namespace AIchatREVIT.Chat.ViewModels
         private void RaisePromptState()
         {
             OnPropertyChanged(nameof(ShowPromptSuggestions));
+            OnPropertyChanged(nameof(ShowPromptTemplates)); // đợt UX 2, đợt B (U10)
+            OnPropertyChanged(nameof(ShowSavedPrompts));
             OnPropertyChanged(nameof(HasLastUserText));
             OnPropertyChanged(nameof(CanRedoLast));
             OnPropertyChanged(nameof(HasTablePicker));
