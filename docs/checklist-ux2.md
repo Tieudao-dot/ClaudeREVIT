@@ -175,5 +175,6 @@ Chưa chạy trên Revit thật. U8 (Revit "Sẵn sàng / Đang bận") **chưa 
 2. Lưu một tên mới: dòng đổi tên, có dòng báo "Đã đổi tên thành…". Gõ tên mới (không dấu cũng được) vào ô **Tìm theo chữ**: cuộc đó hiện ra. Làm với cả cuộc "(đang mở)" và một cuộc cũ.
 3. Xoá hết chữ trong ô rồi **Lưu tên**: tên cũ giữ nguyên. Đóng Revit, mở lại file: tên đã đổi còn đó.
 4. Đổi tên cuộc đang mở rồi **Cuộc trò chuyện mới**: cuộc vừa cất vẫn mang tên đã đặt. **Mở lại** nó: tên giữ nguyên.
-5. Ghi lại: ô đổi tên gõ được không trong khung dockable (Revit đôi khi nuốt phím); thử tên có dấu tiếng Việt, tên có dấu cách đầu / cuối, tên trùng cuộc khác.
-6. File lịch sử nay tối đa 8 MB (trước là 2 MB): trò chuyện dài với nhiều bảng dán vào không còn mất tin cũ sớm như trước. Ghi lại: thời gian mở lại file có lịch sử rất dài có chậm không.
+5. Tắt lịch sử (hoặc mở file Revit chưa lưu) rồi mở bảng: nút **Đổi tên** mờ; rê chuột thấy "Lưu file Revit hoặc bật lịch sử để đổi tên". Bật lịch sử / lưu file: nút sáng lại.
+6. Ghi lại: ô đổi tên gõ được không trong khung dockable (Revit đôi khi nuốt phím); thử tên có dấu tiếng Việt, tên có dấu cách đầu / cuối, tên trùng cuộc khác.
+7. File lịch sử nay tối đa 8 MB (trước là 2 MB): trò chuyện dài với nhiều bảng dán vào không còn mất tin cũ sớm như trước. Ghi lại: thời gian mở lại file có lịch sử rất dài có chậm không.

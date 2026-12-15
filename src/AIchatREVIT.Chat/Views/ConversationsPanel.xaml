@@ -88,7 +88,8 @@
                                             Command="{Binding OpenCommand}"
                                             Visibility="{Binding CanOpenOrDelete, Converter={StaticResource BoolToVisibility}}" />
                                     <Button Content="{x:Static chat:ChatTexts.ConversationRename}"
-                                            ToolTip="{x:Static chat:ChatTexts.ConversationRenameToolTip}"
+                                            ToolTip="{Binding RenameToolTip}"
+                                            ToolTipService.ShowOnDisabled="True"
                                             AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationRename}"
                                             Margin="{DynamicResource CR.ControlGap}"
                                             Command="{Binding RenameCommand}" />

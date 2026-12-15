@@ -162,7 +162,7 @@ namespace AIchatREVIT.Chat.History
             var open = new RelayCommand(() => OpenConversation(id), () => !isCurrent && !running && _surface != null);
             var export = new RelayCommand(() => ExportConversation(id));
             var delete = new RelayCommand(() => DeleteConversation(id), () => !isCurrent && !running && _surface != null);
-            return new ConversationRowViewModel(id, ChatTexts.ConversationLine(title, date, count, isCurrent), isCurrent, open, export, delete, title, newTitle => RenameConversation(id, newTitle));
+            return new ConversationRowViewModel(id, ChatTexts.ConversationLine(title, date, count, isCurrent), isCurrent, open, export, delete, title, newTitle => RenameConversation(id, newTitle), IsEnabled && _active.Identity.IsSaved);
         }
 
         /// <summary>Tên đang hiện của cuộc đang mở: tên khách đã đặt, không có thì tên tự đặt từ câu đầu.</summary>
@@ -174,6 +174,11 @@ namespace AIchatREVIT.Chat.History
         /// </summary>
         internal bool RenameConversation(string id, string? text)
         {
+            if (!IsEnabled || !_active.Identity.IsSaved)
+            {
+                return false; // lịch sử tắt hoặc file chưa lưu: không đổi tên (không đổi trong bộ nhớ)
+            }
+
             string name = CleanTitle(text ?? string.Empty, HistoryLimits.TitleMaxChars);
             if (name.Length == 0)
             {

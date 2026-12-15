@@ -115,8 +115,17 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
+            string draft = InputText; // chữ khách đang gõ dở không được mất
             InputText = ChatTexts.StartTrySentence;
             Send();
+            if (!string.IsNullOrWhiteSpace(draft) && string.Equals(InputText, ChatTexts.StartTrySentence, StringComparison.Ordinal))
+            {
+                InputText = draft; // câu thử chưa gửi đi được (bị chặn): trả lại chữ cũ
+            }
+            else if (!string.IsNullOrWhiteSpace(draft) && InputText.Length == 0)
+            {
+                InputText = draft; // câu thử đã gửi: khách tiếp tục với chữ đang gõ dở
+            }
         }
 
         private void DismissStart() => SetStartState(GettingStartedState.Done);

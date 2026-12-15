@@ -211,7 +211,8 @@ namespace AIchatREVIT.Chat.History
             string? ownTitle = root["title"].AsString;
             if (!string.IsNullOrWhiteSpace(ownTitle) && ownTitle!.Length <= HistoryLimits.TitleMaxChars + 1)
             {
-                record.Title = ownTitle;
+                string cleanOwn = ChatHistoryController.CleanTitle(ownTitle, HistoryLimits.TitleMaxChars + 1);
+                record.Title = cleanOwn.Length == 0 ? null : cleanOwn; // file do chương trình khác ghi: gọn thành một dòng
             }
 
             // Đợt UX 2, đợt C (U16): cuộc đã cất. Một cuộc hỏng thì bỏ riêng cuộc đó, không làm hỏng cuộc đang mở. Quá số cho phép thì bỏ phần cũ.
@@ -228,7 +229,8 @@ namespace AIchatREVIT.Chat.History
                     continue;
                 }
 
-                var conversation = new ArchivedConversation(id!, title, updated.Value)
+                string cleanTitle = ChatHistoryController.CleanTitle(title, HistoryLimits.TitleMaxChars + 1); // +1: dấu "…" của tên tự đặt
+                var conversation = new ArchivedConversation(id!, cleanTitle.Length == 0 ? ChatTexts.ConversationUntitled : cleanTitle, updated.Value)
                 {
                     SessionId = IsSessionId(item["sessionId"].AsString) ? item["sessionId"].AsString : null,
                     SessionCode = item["sessionCode"].AsString,

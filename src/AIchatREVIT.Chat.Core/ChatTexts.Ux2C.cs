@@ -81,6 +81,8 @@ namespace AIchatREVIT.Chat
 
         public const string ConversationRenameToolTip = "Đặt tên khác cho cuộc trò chuyện này (tối đa 60 ký tự). Để trống thì giữ tên cũ.";
 
+        public const string ConversationRenameDisabledToolTip = "Lưu file Revit hoặc bật lịch sử để đổi tên";
+
         public const string ConversationRenameOk = "Lưu tên";
 
         public const string ConversationRenameCancel = "Bỏ";

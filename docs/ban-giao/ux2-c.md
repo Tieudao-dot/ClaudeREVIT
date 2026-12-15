@@ -53,6 +53,7 @@ Toàn bộ ở `src/AIchatREVIT.Chat.Core/ChatTexts.Ux2C.cs`; thêm hai câu s�
 | U16 | "Các cuộc trò chuyện của file này…", ô "Tìm theo chữ", dòng "tên — ngày — N tin (đang mở)", Mở lại, Xuất, Xoá, hỏi xoá, "Claude không còn nhớ cuộc trò chuyện này: …", "Mỗi file giữ tối đa 20 cuộc trò chuyện: …", các câu báo xuất file, tiêu đề file xuất ("Cuộc trò chuyện với Claude (AIchatREVIT)", Bạn / Claude / Thông báo), "Chưa có cuộc trò chuyện nào được lưu cho file này." |
 | U10 | Nút "Mẫu câu" và chú thích, "Chưa có câu mẫu nào cho file này, và chưa có câu nào được lưu. …" |
 | Đổi tên | "Đổi tên", "Lưu tên", "Bỏ", gợi ý "Đặt tên khác cho cuộc trò chuyện này (tối đa 60 ký tự). Để trống thì giữ tên cũ.", "Đã đổi tên thành \"…\"." (`ChatTexts.Ux2C.cs`) |
+| Đổi tên bị tắt (chốt 15/12/2026) | Gợi ý khi nút mờ: "Lưu file Revit hoặc bật lịch sử để đổi tên" (`ChatTexts.ConversationRenameDisabledToolTip`) |
 | Sửa | "Xoá lịch sử của file này": nay nói rõ xoá cả các cuộc cũ |
 
 ## Chưa chạy trên Revit thật / Claude Code thật
@@ -80,12 +81,12 @@ Mọi giao diện mới (bảng cuộc trò chuyện, nút Mẫu câu, thẻ Ti�
 
 - **U8** (Revit "Sẵn sàng / Đang bận" trước khi gửi): để lại. Revit API không có cách đọc trực tiếp "đang trong lệnh / đang có hộp thoại"; làm sau khi chủ dự án thử trên Revit thật, theo cách gửi tín hiệu thử khi bấm Gửi.
 
-## Vấn đề cần quyết (đổi tên, chưa chốt; mã đang làm tạm như sau, đổi một chỗ)
+## Đổi tên: chủ dự án chốt 15/12/2026 (bước test gộp UX 2)
 
-1. Tên trùng với cuộc khác: đang cho phép.
-2. Tên có xuống dòng / ký tự lạ / ký tự điều khiển: đang gộp thành một dòng, một dấu cách (giống tên tự đặt).
-3. Tên chỉ có dấu cách: đang coi là trống, giữ tên cũ.
-4. Đổi tên khi tắt lịch sử hoặc file chưa lưu: đang đổi trong bộ nhớ như các cuộc cất khác, không ghi đĩa.
+1. Tên trùng với cuộc khác: cho phép.
+2. Tên có xuống dòng / ký tự lạ / ký tự điều khiển: gộp thành một dòng, một dấu cách (giống tên tự đặt).
+3. Tên chỉ có dấu cách: coi là trống, giữ tên cũ, không báo.
+4. Lịch sử tắt hoặc file Revit chưa lưu: nút "Đổi tên" TẮT (mờ), rê chuột thấy "Lưu file Revit hoặc bật lịch sử để đổi tên"; không đổi tên trong bộ nhớ (view model `ChatHistoryController.RenameConversation` cũng từ chối, không chỉ giao diện). Test: `Ux2CConversationsTests.Rename_IsDisabled_*`, `Rename_OtherRules_*`.
 
 ## Tiến độ
 

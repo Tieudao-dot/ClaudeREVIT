@@ -18,16 +18,17 @@ namespace AIchatREVIT.Chat.History
         private string _editText = string.Empty;
 
         internal ConversationRowViewModel(
-            string id, string line, bool isCurrent, RelayCommand open, RelayCommand export, RelayCommand delete, string title, Func<string, bool> rename)
+            string id, string line, bool isCurrent, RelayCommand open, RelayCommand export, RelayCommand delete, string title, Func<string, bool> rename, bool canRename = true)
         {
+            CanRename = canRename;
             RenameCommand = new RelayCommand(() =>
             {
                 EditText = title;
                 IsRenaming = true;
-            });
+            }, () => canRename);
             ConfirmRenameCommand = new RelayCommand(() =>
             {
-                if (!rename(EditText))
+                if (!canRename || !rename(EditText))
                 {
                     IsRenaming = false; // tên trống: giữ tên cũ
                 }
@@ -58,6 +59,11 @@ namespace AIchatREVIT.Chat.History
         public RelayCommand DeleteCommand { get; }
 
         public RelayCommand RenameCommand { get; }
+
+        /// <summary>Đổi tên chỉ khi lịch sử bật và file Revit đã lưu (đổi tên ghi vào file lịch sử); không thì nút tắt và rê chuột thấy lý do.</summary>
+        public bool CanRename { get; }
+
+        public string RenameToolTip => CanRename ? ChatTexts.ConversationRenameToolTip : ChatTexts.ConversationRenameDisabledToolTip;
 
         public RelayCommand ConfirmRenameCommand { get; }
 

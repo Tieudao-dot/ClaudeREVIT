@@ -702,6 +702,7 @@ namespace AIchatREVIT.Chat.History
             OnPropertyChanged(nameof(ToggleEnabledText));
             OnPropertyChanged(nameof(ToggleEnabledToolTip));
             RefreshCommands();
+            RefreshConversationList(); // nút Đổi tên tắt / mở theo lịch sử bật hay tắt
         }
 
         private void RefreshCommands()

@@ -136,7 +136,27 @@ namespace AIchatREVIT.Chat.Selection
                 return name;
             }
 
-            string text = (fallback ?? string.Empty).Trim();
+            // Tên loại có thể do người dùng đặt (loại phụ, lớp CAD): chỉ giữ chữ nhìn thấy, một dòng, rồi mới cắt; tên này đi vào câu bối cảnh gửi Claude.
+            var flat = new System.Text.StringBuilder();
+            bool space = false;
+            foreach (char c in fallback ?? string.Empty)
+            {
+                if (char.IsWhiteSpace(c) || char.IsControl(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format)
+                {
+                    space = flat.Length > 0;
+                    continue;
+                }
+
+                if (space)
+                {
+                    flat.Append(' ');
+                    space = false;
+                }
+
+                flat.Append(c);
+            }
+
+            string text = flat.ToString();
             if (text.Length == 0)
             {
                 return "phần tử khác";

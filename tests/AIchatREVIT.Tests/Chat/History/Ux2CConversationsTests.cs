@@ -342,6 +342,22 @@ namespace AIchatREVIT.Tests.Chat.History
         }
 
         [Fact]
+        public void FileFromAnotherProgram_HostileTitles_AreCleanedToOneShortLine()
+        {
+            string longTitle = new string('x', 200000);
+            string file = "{\"format\":1,\"creationGuid\":\"g\",\"lastOpened\":\"2026-12-01T00:00:00Z\",\"title\":\"a\\nb\\u0007c\","
+                + "\"messages\":[{\"role\":\"user\",\"text\":\"a\"}],\"archived\":["
+                + "{\"id\":\"" + new string('a', 32) + "\",\"title\":\"d\\r\\nong\\u0007\\u202Ehai\",\"updated\":\"2026-12-01T00:00:00Z\",\"messages\":[{\"role\":\"user\",\"text\":\"c\"}]},"
+                + "{\"id\":\"" + new string('b', 32) + "\",\"title\":\"" + longTitle + "\",\"updated\":\"2026-12-01T00:00:00Z\",\"messages\":[{\"role\":\"user\",\"text\":\"c\"}]}]}";
+            Assert.True(JsonParser.TryParse(file, 1 << 22, out JsonValue root));
+            ChatHistoryRecord record = ChatHistoryRecord.FromJson(root)!;
+            Assert.Equal("a b c", record.Title);
+            Assert.Equal(2, record.Archived.Count);
+            Assert.Equal("d ong hai", record.Archived[0].Title.Replace("\u202E", string.Empty));
+            Assert.True(record.Archived[1].Title.Length <= HistoryLimits.TitleMaxChars + 1);
+        }
+
+        [Fact]
         public void Fit_DropsTheOldestArchivedFirst_WhenTheFileIsTooBig_AndKeepsTheActiveOne()
         {
             var record = new ChatHistoryRecord { CreationGuid = "g", LastOpened = DateTimeOffset.UtcNow };
@@ -579,6 +595,65 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.Equal(HistoryLimits.TitleMaxChars, row.EditText.Length);
             Assert.False(revit.History.RenameConversation("current", new string('y', 500)) == false);
             Assert.Contains(new string('y', HistoryLimits.TitleMaxChars) + " —", revit.History.Conversations.Rows.Single().Line);
+        }
+
+        [Fact]
+        public async Task Rename_IsDisabled_WhenHistoryIsOff_AndNothingChangesInMemory()
+        {
+            HistoryChat revit = Open();
+            revit.History.ActivateDocument(_a);
+            await revit.SayAsync("vẽ tường nhà A");
+            revit.History.ToggleEnabledCommand.Execute(null); // tắt lịch sử (chưa hỏi gì thêm)
+            Assert.False(revit.History.IsEnabled);
+
+            revit.History.Conversations.IsOpen = true;
+            ConversationRowViewModel row = revit.History.Conversations.Rows.Single();
+            Assert.False(row.CanRename);
+            Assert.False(row.RenameCommand.CanExecute(null));
+            Assert.Equal(ChatTexts.ConversationRenameDisabledToolTip, row.RenameToolTip);
+            row.RenameCommand.Execute(null);
+            Assert.False(row.IsRenaming);
+            Assert.False(revit.History.RenameConversation("current", "Tên mới"));
+            Assert.StartsWith("vẽ tường nhà A", revit.History.Conversations.Rows.Single().Line);
+        }
+
+        [Fact]
+        public async Task Rename_IsDisabled_ForAnUnsavedRevitFile_AndEnabledOnceSaved()
+        {
+            HistoryChat revit = Open();
+            ProjectIdentity unsaved = Docs.Unsaved("doc:7");
+            revit.History.ActivateDocument(unsaved);
+            await revit.SayAsync("vẽ tường");
+            revit.History.Conversations.IsOpen = true;
+            ConversationRowViewModel row = revit.History.Conversations.Rows.Single();
+            Assert.False(row.CanRename);
+            Assert.Equal(ChatTexts.ConversationRenameDisabledToolTip, row.RenameToolTip);
+            Assert.False(revit.History.RenameConversation("current", "Tên mới"));
+            Assert.StartsWith("vẽ tường", revit.History.Conversations.Rows.Single().Line);
+
+            revit.History.ActivateDocument(_a);
+            await revit.SayAsync("vẽ tường nhà A");
+            revit.History.Conversations.IsOpen = true;
+            Assert.True(revit.History.Conversations.Rows.Single().CanRename);
+        }
+
+        [Fact]
+        public async Task Rename_OtherRules_DuplicateAllowed_ControlCharsCollapsed_BlankKeepsOld()
+        {
+            HistoryChat revit = Open();
+            revit.History.ActivateDocument(_a);
+            await revit.SayAsync("vẽ tường nhà A");
+            revit.Chat.NewConversation();
+            await revit.SayAsync("thêm cửa");
+            revit.History.Conversations.IsOpen = true;
+            Assert.True(revit.History.RenameConversation("current", "Trùng tên"));
+            string archivedId = revit.History.Conversations.Rows.Single(r => !r.IsCurrent).Id;
+            Assert.True(revit.History.RenameConversation(archivedId, "Trùng tên"));
+            Assert.Equal(2, revit.History.Conversations.Rows.Count(r => r.Line.StartsWith("Trùng tên")));
+            Assert.True(revit.History.RenameConversation("current", "Dòng một\r\nDòng\thai\u0007 ba"));
+            Assert.StartsWith("Dòng một Dòng hai ba", revit.History.Conversations.Rows.Single(r => r.IsCurrent).Line);
+            Assert.False(revit.History.RenameConversation("current", "   \t "));
+            Assert.StartsWith("Dòng một Dòng hai ba", revit.History.Conversations.Rows.Single(r => r.IsCurrent).Line);
         }
 
         [Fact]

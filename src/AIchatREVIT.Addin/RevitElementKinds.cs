@@ -33,7 +33,8 @@ namespace AIchatREVIT.Addin
                 builtIn = ((BuiltInCategory)(int)value).ToString();
             }
 
-            return CategoryNames.Vietnamese(builtIn, category.Name);
+            // Loại do người dùng tạo (mã dương, vd loại phụ, kiểu đường): tên do người dùng đặt nên không dùng làm chữ hiện / gửi Claude.
+            return CategoryNames.Vietnamese(builtIn, value < 0 ? category.Name : null);
         }
 
         /// <summary>Gộp loại của các phần tử (tối đa <paramref name="maxElements"/> phần tử đầu): số theo tên loại và các mã còn tồn tại có loại.</summary>
