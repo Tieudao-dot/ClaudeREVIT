@@ -27,6 +27,12 @@ thử tay: [`docs/checklist-gd5.md`](docs/checklist-gd5.md). Chưa thử trên R
 đầy đủ, không đi theo symlink / junction, xuất thư mục hỏi trước khi ghi đè, bảng mã, gói Admin dùng SHA-256…; thử làm hỏng
 mã 12 điểm).
 
+**Tên trợ lý và màn hình giới thiệu (15/12/2026, nhánh `rvt/ten-tro-ly`):** trợ lý tự xưng AIchatREVIT (chữ khách thấy và lời dặn
+cho Claude Code, không chối khi bị hỏi thẳng); màn hình lần chạy đầu thành màn hình giới thiệu (tên, câu giới thiệu, liên hệ, số
+phiên bản; nút "Bắt đầu"), xem lại ở Cài đặt > Giới thiệu; bỏ màn hình đồng ý dữ liệu và việc chặn gửi tin khi chưa đồng ý (các
+dòng cũ bên dưới về màn hình đồng ý là lịch sử). Thông tin giới thiệu ở một chỗ: `src/AIchatREVIT.Chat.Core/AddinInfo.cs`. Chi tiết
+`docs/ban-giao/ten-tro-ly.md`.
+
 **Bước gộp giai đoạn 4, 5, 6 (nhánh `rvt/gop-gd4-gd5-gd6`):** gộp an toàn (giai đoạn 4), Skill vẽ (giai đoạn 5) và bộ
 cài (giai đoạn 6) vào một nhánh; kiểm chỗ giao nhau bằng test tự động (`tests/AIchatREVIT.Tests/Gop/`): skill dặn "xoá
 không cần hỏi" không nới được việc hỏi lại; chưa đồng ý màn hình lần chạy đầu thì gọi skill hay "Lưu cách vẽ vừa rồi"

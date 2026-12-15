@@ -38,7 +38,7 @@ namespace AIchatREVIT.Tests.Tools
             int preview = body.IndexOf("backend = new PreviewChatBackend(backend, Preview);", StringComparison.Ordinal);
             // Sau bước gộp đợt 2 (MG): cùng một hàm báo lượt mới gọi gate.BeginTurn() rồi FamilyLibrarySession.Shared.NewChatMessage()
             // (M5: số lần nạp family đếm theo lượt chat); hai lời gọi nằm trong cùng lớp chặn lần chạy đầu.
-            int firstRun = body.IndexOf("new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, () =>", StringComparison.Ordinal);
+            int firstRun = body.IndexOf("new GuardedChatBackend(backend, CanSend, Notices, () =>", StringComparison.Ordinal);
             Assert.True(device > 0 && preview > device && firstRun > preview, "Thứ tự trong SafetyServices.Guard: thiết bị → báo cổng xem trước → lần chạy đầu.");
             int beginTurn = body.IndexOf("gate.BeginTurn();", firstRun, StringComparison.Ordinal);
             int newMessage = body.IndexOf("FamilyLibrarySession.Shared.NewChatMessage();", firstRun, StringComparison.Ordinal);

@@ -38,12 +38,13 @@ namespace AIchatREVIT.Tests.Tools.Lv1
         }
 
         [Fact]
-        public void SingleView_StillAsksForOnePicture_WithTheOldWording()
+        public void SingleView_StillAsksForOnePicture_WithTheNewWording()
         {
             var request = new ImageConsentRequest("Level 1", 1024);
             Assert.Equal(1, request.ImageCount);
             Assert.Equal(1, new ImageConsentRequest("Level 1", 1024, 0).ImageCount); // 0 hay âm coi là 1
-            Assert.Equal("AIchatREVIT muốn xem ảnh chụp view “Level 1”.", ImageConsentTexts.Instruction("Level 1"));
+            Assert.Equal("AIchatREVIT muốn xem ảnh của view «Level 1» để phân tích. Cho phép gửi ảnh này?", ImageConsentTexts.Instruction("Level 1"));
+            Assert.Equal("AIchatREVIT muốn xem 4 ảnh của view «Level 1» để phân tích. Cho phép gửi 4 ảnh này?", ImageConsentTexts.Instruction("Level 1", 4));
             Assert.StartsWith("Ảnh (cạnh dài 1024 điểm ảnh)", ImageConsentTexts.Content(1024));
         }
 

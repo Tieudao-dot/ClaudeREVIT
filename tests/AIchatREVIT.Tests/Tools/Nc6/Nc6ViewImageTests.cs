@@ -476,11 +476,12 @@ namespace AIchatREVIT.Tests.Tools.Nc6
         }
 
         [Fact]
-        public void ConsentTexts_DefaultIsNo_AndTheyNameAnthropic()
+        public void ConsentTexts_DefaultIsNo_AndTheyDoNotNameAnthropicOrClaudeCode()
         {
             Assert.Equal(SafetyTexts.DialogTitle, ImageConsentTexts.Title);
             Assert.Equal("Không", ImageConsentTexts.Decline);
-            Assert.Contains("Anthropic", ImageConsentTexts.Content(1024));
+            Assert.DoesNotContain("Anthropic", ImageConsentTexts.Content(1024));
+            Assert.DoesNotContain("Claude", ImageConsentTexts.Content(1024));
             Assert.Contains("1024", ImageConsentTexts.Content(1024));
             Assert.Contains("“Không”", ImageConsentTexts.Content(1024));
             Assert.Contains("Level 1", ImageConsentTexts.Instruction("Level 1"));

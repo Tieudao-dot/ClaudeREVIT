@@ -610,7 +610,7 @@ namespace AIchatREVIT.Tests.Agent
             await WithTimeout(Backend(launcher, options).RunTurnAsync(new ChatTurnRequest("x"), sink, CancellationToken.None));
 
             Assert.Single(sink.Notices);
-            Assert.StartsWith("Claude Code đã", sink.Notices[0]);
+            Assert.StartsWith("AIchatREVIT đã", sink.Notices[0]);
         }
 
         [Fact]

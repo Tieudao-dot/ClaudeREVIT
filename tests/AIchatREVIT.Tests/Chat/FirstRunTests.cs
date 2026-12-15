@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using AIchatREVIT.Agent;
+using AIchatREVIT.Chat;
 using AIchatREVIT.Chat.Mvvm;
 using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Chat.ViewModels;
@@ -14,8 +15,8 @@ using Xunit;
 namespace AIchatREVIT.Tests.Chat
 {
     /// <summary>
-    /// Giai đoạn 4: màn hình lần chạy đầu (đồng ý rồi mới gửi được tin đầu tiên, nhớ theo người dùng Windows, đổi lời văn thì
-    /// hỏi lại, nhiều bước), bọc bên trả lời (không gửi gì khi chưa đồng ý) và thông báo an toàn trong khung chat.
+    /// Màn hình lần chạy đầu: cơ chế bước (nhớ theo người dùng Windows, đổi phiên bản thì hỏi lại, nhiều bước, file cũ); từ 15/12/2026 bước
+    /// đầu là màn hình giới thiệu (không hỏi đồng ý dữ liệu, không chặn gửi). Bọc bên trả lời và thông báo an toàn trong khung chat.
     /// </summary>
     public sealed class FirstRunTests : IDisposable
     {
@@ -34,9 +35,11 @@ namespace AIchatREVIT.Tests.Chat
             }
         }
 
-        private static FirstRunStep Privacy(int version = FirstRunTexts.PrivacyVersion) => new FirstRunStep(
-            FirstRunTexts.PrivacyStepId, version, FirstRunTexts.PrivacyTitle,
-            FirstRunTexts.PrivacyParagraphs(@"C:\Users\an\AppData\Local\AIchatREVIT\logs", 50), FirstRunTexts.PrivacyAccept);
+        // Từ 15/12/2026 màn hình lần chạy đầu không còn bước đồng ý dữ liệu; các test cơ chế bước dùng một bước thử chung.
+        private const string StepId = "buoc-thu";
+
+        private static FirstRunStep Privacy(int version = 1) => new FirstRunStep(
+            StepId, version, "Bước thử", new[] { "một", "hai", "ba", "bốn", "năm" }, "Đồng ý thử");
 
         // ----- Trạng thái và nơi nhớ -----
 
@@ -46,7 +49,7 @@ namespace AIchatREVIT.Tests.Chat
             var store = new MemoryFirstRunStore();
             var state = new FirstRunState(new[] { Privacy() }, store);
             Assert.False(state.IsComplete);
-            Assert.Equal(FirstRunTexts.PrivacyStepId, state.Current!.Id);
+            Assert.Equal(StepId, state.Current!.Id);
 
             state.Accept(state.Current);
             Assert.True(state.IsComplete);
@@ -72,14 +75,14 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Theory]
-        [InlineData("{\"accepted\":{\"du-lieu-va-an-toan\":{\"version\":99}}}")]
-        [InlineData("{\"accepted\":{\"du-lieu-va-an-toan\":{\"version\":2147483647}}}")]
-        [InlineData("{\"accepted\":{\"du-lieu-va-an-toan\":{\"version\":0}}}")]
-        [InlineData("{\"accepted\":{\"du-lieu-va-an-toan\":{\"version\":1.5}}}")]
-        [InlineData("{\"accepted\":{\"du-lieu-va-an-toan\":true}}")]
-        [InlineData("{\"accepted\":{\"DU-LIEU-VA-AN-TOAN\":{\"version\":1}}}")]
+        [InlineData("{\"accepted\":{\"buoc-thu\":{\"version\":99}}}")]
+        [InlineData("{\"accepted\":{\"buoc-thu\":{\"version\":2147483647}}}")]
+        [InlineData("{\"accepted\":{\"buoc-thu\":{\"version\":0}}}")]
+        [InlineData("{\"accepted\":{\"buoc-thu\":{\"version\":1.5}}}")]
+        [InlineData("{\"accepted\":{\"buoc-thu\":true}}")]
+        [InlineData("{\"accepted\":{\"BUOC-THU\":{\"version\":1}}}")]
         [InlineData("{\"accepted\":{\"buoc-khac\":{\"version\":1}}}")]
-        [InlineData("{\"accepted\":{\"du-lieu-va-an-toan\":{\"version\":1}}")]
+        [InlineData("{\"accepted\":{\"buoc-thu\":{\"version\":1}}")]
         public void HandEditedOrForeignSettingsFile_AsksAgain(string content)
         {
             // Bước test giai đoạn 4: file sửa tay (số phiên bản lạ, mã bước khác kiểu chữ, JSON thiếu ngoặc) không được coi là
@@ -107,28 +110,54 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void PrivacyWording_ChangesOnlyWithANewVersionNumber()
+        public void OldSettingsFile_WithTheRemovedPrivacyStep_IsReadWithoutErrorAndIgnored()
         {
-            // "Đổi lời văn (kể cả con số trong đó) thì tăng PrivacyVersion": test này giữ dấu vân tay của lời văn bản hiện tại. Lời
-            // văn (hay ngưỡng hỏi lại hiện trong lời văn) đổi mà quên tăng số phiên bản thì đỏ: người đã đồng ý bản cũ sẽ không được
-            // hỏi lại. Đổi lời văn có chủ ý thì tăng PrivacyVersion và cập nhật cả hai số dưới đây.
-            // Bản 1: CD09279744BFFBC2 (giai đoạn 4). Bản 2 (đợt N7): thêm câu lịch sử trò chuyện lưu trên máy và câu ảnh chụp view
-            // (dấu vân tay B35F8C95447E6C23). Bản 3 (đợt lệnh vẽ LV1): "Revit hiện hộp hỏi lại" thành "khung chat hiện thẻ hỏi lại".
-            string text = string.Join("\n", new[] { FirstRunTexts.ScreenTitle, FirstRunTexts.PrivacyTitle, FirstRunTexts.PrivacyAccept }
-                .Concat(FirstRunTexts.PrivacyParagraphs("<logs>", AIchatREVIT.Tools.Core.SafetyLimits.ConfirmAboveElementCount)));
-            Assert.Equal(3, FirstRunTexts.PrivacyVersion);
-            Assert.Equal(PrivacyFingerprintV3, Fingerprint(text));
+            // Khách cũ đã đồng ý bước "du-lieu-va-an-toan" (đã bỏ 15/12/2026): file vẫn đọc được, mục đó không cản gì; bước giới thiệu mới hiện một lần.
+            var store = new FirstRunFileStore(_dir);
+            Directory.CreateDirectory(Path.GetDirectoryName(store.Path)!);
+            File.WriteAllText(store.Path, "{\"accepted\":{\"du-lieu-va-an-toan\":{\"version\":3,\"at\":\"2026-12-10T08:00:00+07:00\"},\"thiet-bi\":{\"version\":1}}}");
+            IReadOnlyDictionary<string, int> loaded = store.Load();
+            Assert.Equal(3, loaded["du-lieu-va-an-toan"]);
+
+            var intro = new FirstRunStep(FirstRunTexts.IntroStepId, FirstRunTexts.IntroVersion, AddinInfo.ProductName, AddinInfo.IntroLines(null, "26.12.3"), FirstRunTexts.IntroAccept);
+            var state = new FirstRunState(new[] { intro }, store);
+            Assert.False(state.IsComplete); // máy cũ cũng thấy màn hình giới thiệu một lần
+            state.Accept(intro);
+            Assert.True(new FirstRunState(new[] { intro }, new FirstRunFileStore(_dir)).IsComplete);
+            Assert.Equal(1, new FirstRunFileStore(_dir).Load()["thiet-bi"]); // bước thiết bị đã đồng ý không mất
         }
 
-        private const string PrivacyFingerprintV3 = "63430E8A5EF2F885";
-
-        private static string Fingerprint(string text)
+        [Fact]
+        public void IntroScreen_ShowsTheProductInfo_AndSaysNothingAboutData()
         {
-            using (var sha = System.Security.Cryptography.SHA256.Create())
+            var intro = new FirstRunStep(FirstRunTexts.IntroStepId, FirstRunTexts.IntroVersion, AddinInfo.ProductName, AddinInfo.IntroLines(null, "26.12.3"), FirstRunTexts.IntroAccept);
+            var vm = new FirstRunViewModel(new FirstRunState(new[] { intro }, new MemoryFirstRunStore()));
+            Assert.True(vm.IsVisible);
+            Assert.Equal("AIchatREVIT", vm.Title);
+            Assert.Equal("Bắt đầu", vm.AcceptText);
+            Assert.Equal(string.Empty, vm.Footer); // không có câu "chưa đồng ý thì chưa gửi được"
+            string all = string.Join("\n", new[] { FirstRunTexts.ScreenTitle, vm.Title, vm.AcceptText, vm.AcceptToolTip, vm.Footer }.Concat(vm.Paragraphs));
+            Assert.Contains("Trợ lý AI giúp bạn dựng và chỉnh mô hình Revit bằng lời nói tự nhiên.", all);
+            Assert.Contains("Mr. Truong", all);
+            Assert.Contains("0344644415", all);
+            Assert.Contains("Phiên bản đang cài: 26.12.3", all);
+            foreach (string forbidden in new[] { "Anthropic", "dữ liệu", "đồng ý", "quyền riêng tư", "nhật ký" })
             {
-                byte[] hash = sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(text.Replace("\r\n", "\n")));
-                return BitConverter.ToString(hash, 0, 8).Replace("-", string.Empty);
+                Assert.DoesNotContain(forbidden, all, StringComparison.OrdinalIgnoreCase);
             }
+
+            vm.Accept();
+            Assert.False(vm.IsVisible);
+        }
+
+        [Fact]
+        public void IntroScreen_DoesNotBlockSending_EvenBeforeStartIsPressed()
+        {
+            // Bản thử (không nối máy chủ quản lý): chỉ có bước giới thiệu; bên trả lời luôn được gọi, màn hình giới thiệu không chặn gửi.
+            var inner = new CountingBackend();
+            var guarded = new GuardedChatBackend(inner, () => true);
+            guarded.RunTurnAsync(new ChatTurnRequest("vẽ tường"), new RecordingSink(), CancellationToken.None).GetAwaiter().GetResult();
+            Assert.Equal(1, inner.Turns);
         }
 
         [Fact]
@@ -140,7 +169,7 @@ namespace AIchatREVIT.Tests.Chat
             var state = new FirstRunState(new[] { Privacy(), activation }, store);
 
             state.Accept(activation); // không nhảy cóc
-            Assert.Equal(FirstRunTexts.PrivacyStepId, state.Current!.Id);
+            Assert.Equal(StepId, state.Current!.Id);
             state.Accept(state.Current);
             Assert.Same(activation, state.Current);
             state.Accept(activation);
@@ -170,21 +199,21 @@ namespace AIchatREVIT.Tests.Chat
             Assert.True(state.IsComplete);
 
             string json = File.ReadAllText(store.Path);
-            Assert.Contains("\"" + FirstRunTexts.PrivacyStepId + "\"", json);
-            Assert.Contains("\"version\":" + FirstRunTexts.PrivacyVersion.ToString(System.Globalization.CultureInfo.InvariantCulture), json);
+            Assert.Contains("\"" + StepId + "\"", json);
+            Assert.Contains("\"version\":1", json);
             Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(store.Path)!, "*.tmp"));
 
             // Lưu lần nữa (ghi đè) vẫn sạch.
-            store.Save(new Dictionary<string, int> { [FirstRunTexts.PrivacyStepId] = 3 });
-            Assert.Equal(3, store.Load()[FirstRunTexts.PrivacyStepId]);
+            store.Save(new Dictionary<string, int> { [StepId] = 3 });
+            Assert.Equal(3, store.Load()[StepId]);
             Assert.Single(Directory.GetFiles(Path.GetDirectoryName(store.Path)!));
         }
 
         [Theory]
         [InlineData("")]
         [InlineData("không phải JSON")]
-        [InlineData("{\"accepted\":{\"du-lieu-va-an-toan\":{\"version\":\"1\"}}}")]
-        [InlineData("{\"accepted\":{\"du-lieu-va-an-toan\":{\"version\":-5}}}")]
+        [InlineData("{\"accepted\":{\"buoc-thu\":{\"version\":\"1\"}}}")]
+        [InlineData("{\"accepted\":{\"buoc-thu\":{\"version\":-5}}}")]
         [InlineData("{\"accepted\":[1,2]}")]
         public void BrokenSettingsFile_MeansNotAccepted(string content)
         {
@@ -218,8 +247,8 @@ namespace AIchatREVIT.Tests.Chat
             vm.PropertyChanged += (s, e) => changed.Add(e.PropertyName);
 
             Assert.True(vm.IsVisible);
-            Assert.Equal(FirstRunTexts.PrivacyTitle, vm.Title);
-            Assert.Equal(FirstRunTexts.PrivacyAccept, vm.AcceptText);
+            Assert.Equal("Bước thử", vm.Title);
+            Assert.Equal("Đồng ý thử", vm.AcceptText);
             Assert.Equal(string.Empty, vm.StepCounter);
             Assert.True(vm.Paragraphs.Count >= 5);
             Assert.True(vm.AcceptCommand.CanExecute(null));
@@ -240,20 +269,6 @@ namespace AIchatREVIT.Tests.Chat
             vm.Accept();
             Assert.Equal("Bước 2/2", vm.StepCounter);
             Assert.Equal("Kích hoạt", vm.Title);
-        }
-
-        [Fact]
-        public void Wording_CoversWhatThePlanRequires()
-        {
-            string text = string.Join("\n", FirstRunTexts.PrivacyParagraphs(@"C:\nhat-ky", 50));
-            Assert.Contains("Anthropic", text);
-            Assert.Contains("Claude Code", text);
-            Assert.Contains("không giữ tài khoản", text);
-            Assert.Contains(@"C:\nhat-ky", text);
-            Assert.Contains("Ctrl+Z", text);
-            Assert.Contains("xoá", text);
-            Assert.Contains("50 phần tử", text);
-            Assert.Contains("không ghi nội dung chat", text);
         }
 
         // ----- Không gửi gì khi chưa đồng ý -----

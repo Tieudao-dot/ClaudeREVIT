@@ -317,7 +317,7 @@ namespace AIchatREVIT.Tests.Gop
             string services = Regex.Replace(src.Single(s => s.Rel == "src/AIchatREVIT.Addin/SafetyServices.cs").Code, @"\s+", " ");
             Assert.Single(Regex.Matches(services, @"\bNewChatMessage\(").Cast<Match>());
             Assert.Contains(
-                "new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, () => { gate.BeginTurn(); FamilyLibrarySession.Shared.NewChatMessage(); })",
+                "new GuardedChatBackend(backend, CanSend, Notices, () => { gate.BeginTurn(); FamilyLibrarySession.Shared.NewChatMessage(); })",
                 services);
 
             // Bản Revit thật dùng đúng bộ chung đó.

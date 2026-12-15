@@ -23,7 +23,7 @@ namespace AIchatREVIT.Chat.Safety
 
         public string ScreenTitle => FirstRunTexts.ScreenTitle;
 
-        public string Footer => FirstRunTexts.NotYetAcceptedFooter;
+        public string Footer => Current?.Footer ?? string.Empty;
 
         /// <summary>Màn hình còn hiện (còn bước chưa đồng ý).</summary>
         public bool IsVisible => !_state.IsComplete;

@@ -42,7 +42,7 @@ namespace AIchatREVIT.Tools.Core
     }
 
     /// <summary>
-    /// Hỏi người dùng có cho Claude xem ảnh chụp view không (ảnh được gửi tới Anthropic). Add-in cài bằng hộp TaskDialog của
+    /// Hỏi người dùng có cho trợ lý xem ảnh chụp view không (ảnh được gửi đi để phân tích). Add-in cài bằng hộp TaskDialog của
     /// Revit (<c>RevitImageConsent</c>). Gọi trên luồng chính, chặn tới khi người dùng chọn. Lỗi thì coi như <see cref="ImageConsentAnswer.No"/>.
     /// </summary>
     public interface IImageConsent
@@ -66,18 +66,25 @@ namespace AIchatREVIT.Tools.Core
 
         public const string TurnOffCheckBox = "Tắt hẳn: từ nay không cho AIchatREVIT xem ảnh view và không hỏi lại";
 
-        /// <remarks>Bước khép K2: tên view giữ đúng một dòng (<see cref="OneLineText"/>), như dòng chi tiết của hộp xác nhận ghi.</remarks>
-        public static string Instruction(string viewName, int imageCount = 1) =>
-            imageCount > 1
-                ? "AIchatREVIT muốn xem " + imageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ảnh chụp view \u201C" + OneLineText.Flatten(viewName) + "\u201D."
-                : "AIchatREVIT muốn xem ảnh chụp view \u201C" + OneLineText.Flatten(viewName) + "\u201D.";
+        /// <remarks>Bước khép K2: tên view giữ đúng một dòng (<see cref="OneLineText"/>), như dòng chi tiết của hộp xác nhận ghi.
+        /// Lời văn 15/12/2026 (chủ dự án): "AIchatREVIT muốn xem ảnh của view «…» để phân tích. Cho phép gửi ảnh này?"; nhiều góc nêu số ảnh.</remarks>
+        public static string Instruction(string viewName, int imageCount = 1)
+        {
+            string name = OneLineText.Flatten(viewName);
+            if (imageCount > 1)
+            {
+                string n = imageCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return "AIchatREVIT muốn xem " + n + " ảnh của view \u00AB" + name + "\u00BB để phân tích. Cho phép gửi " + n + " ảnh này?";
+            }
+
+            return "AIchatREVIT muốn xem ảnh của view \u00AB" + name + "\u00BB để phân tích. Cho phép gửi ảnh này?";
+        }
 
         public static string Content(int pixelSize, int imageCount = 1) =>
             (imageCount > 1
                 ? imageCount.ToString(System.Globalization.CultureInfo.InvariantCulture) + " ảnh (mỗi ảnh cạnh dài "
-                : "Ảnh (cạnh dài ") + pixelSize.ToString(System.Globalization.CultureInfo.InvariantCulture) + " điểm ảnh) sẽ được gửi tới Anthropic qua "
-            + "Claude Code, và Claude Code lưu một bản trên máy này tới khi nó tự dọn (mặc định 30 ngày). Ảnh có thể chứa tên dự án, "
-            + "ghi chú hay thông tin riêng trên view. Chọn \u201CKhông\u201D thì không có gì được gửi.";
+                : "Ảnh (cạnh dài ") + pixelSize.ToString(System.Globalization.CultureInfo.InvariantCulture) + " điểm ảnh) "
+            + "có thể chứa tên dự án, ghi chú hay thông tin riêng trên view. Chọn \u201CKhông\u201D thì không có gì được gửi.";
     }
 
     /// <summary>Kết quả xét một lần Claude xin ảnh.</summary>

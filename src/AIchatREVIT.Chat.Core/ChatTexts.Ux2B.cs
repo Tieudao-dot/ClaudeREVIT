@@ -131,11 +131,9 @@ namespace AIchatREVIT.Chat
 
         public const string StartTitle = "Bắt đầu với AIchatREVIT";
 
-        public const string StartStepConsent = "① Đồng ý dữ liệu";
+        public const string StartStepAccount = "① Cài và đăng nhập Claude";
 
-        public const string StartStepAccount = "② Cài và đăng nhập Claude";
-
-        public const string StartStepTry = "③ Thử một câu";
+        public const string StartStepTry = "② Thử một câu";
 
         public const string StartPlanNote = "Gói Claude Free không dùng được; cần gói Pro, Max hoặc Ultra.";
 

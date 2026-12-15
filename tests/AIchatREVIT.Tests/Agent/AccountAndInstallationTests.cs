@@ -460,6 +460,38 @@ namespace AIchatREVIT.Tests.Agent
             Assert.Contains("mcp__aichatrevit__", RevitRules.Text);
         }
 
+        /// <summary>Tên trợ lý (15/12/2026): lời dặn gửi Claude có đúng câu tự xưng AIchatREVIT và không bảo chối hay nói sai.</summary>
+        [Fact]
+        public void Rules_StateTheAssistantName_AndNeverTellItToDenyAnything()
+        {
+            const string identity =
+                "Identity: inside this add-in your name is AIchatREVIT. Refer to yourself as AIchatREVIT, the drawing assistant of this Revit add-in. "
+                + "Do not volunteer the names Claude or Anthropic. If the user asks directly whether you are Claude, or which AI model or company is "
+                + "behind you, do not deny anything and do not state anything false: simply say you are AIchatREVIT, the assistant of this add-in, "
+                + "without naming the underlying model or company.";
+            Assert.Contains(identity, RevitRules.Text);
+
+            // Không có lời bảo chối: bỏ cụm "do not deny" thì không còn chữ nào kiểu chối.
+            string withoutAllowedPhrase = RevitRules.Text.Replace("do not deny anything", string.Empty);
+            foreach (string denial in new[] { "deny", "you are not Claude", "never admit", "never reveal", "pretend you are not", "say you are not" })
+            {
+                Assert.DoesNotContain(denial, withoutAllowedPhrase, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        /// <summary>Lời dặn đi tới Claude Code bằng file <c>--append-system-prompt-file</c>, nên nội dung file là nội dung có câu tự xưng.</summary>
+        [Fact]
+        public void Rules_FileSentToClaudeCode_HasTheIdentityLine()
+        {
+            using (var temp = new TempDirectory())
+            {
+                var workspace = new ClaudeWorkspace(temp.Path);
+                workspace.Prepare();
+                string onDisk = File.ReadAllText(workspace.RulesFile);
+                Assert.Contains("Identity: inside this add-in your name is AIchatREVIT.", onDisk);
+            }
+        }
+
         [Fact]
         public void ForCurrentUser_IsUnderLocalAppData()
         {

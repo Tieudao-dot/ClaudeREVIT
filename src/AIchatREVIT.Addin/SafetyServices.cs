@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using AIchatREVIT.Agent;
+using AIchatREVIT.Chat;
 using AIchatREVIT.Chat.Device;
+using AIchatREVIT.Device;
 using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Tools.Core;
 
@@ -14,7 +16,7 @@ namespace AIchatREVIT.Addin
     /// <item>cổng an toàn cho mọi lệnh ghi (<see cref="SafetyPolicyGate"/>, hỏi bằng thẻ trong khung chat, đợt LV1);</item>
     /// <item>nhật ký lệnh trong <c>%LocalAppData%\AIchatREVIT\logs\</c> (che chữ nhạy cảm bằng <see cref="SensitiveText"/>);</item>
     /// <item>thông báo cho khung chat ("Revit đang bận", "chưa rõ kết quả", "kết nối với Claude đã dừng");</item>
-    /// <item>trạng thái màn hình lần chạy đầu (nhớ trong <c>%LocalAppData%\AIchatREVIT\settings\</c>).</item>
+    /// <item>trạng thái màn hình giới thiệu / lần chạy đầu (nhớ trong <c>%LocalAppData%\AIchatREVIT\settings\</c>).</item>
     /// </list>
     /// Dựng lười (lần đầu dùng), không ném lỗi: thư mục không ghi được thì nhật ký chỉ bỏ dòng, lựa chọn đồng ý chỉ nhớ trong phiên.
     /// </summary>
@@ -143,17 +145,29 @@ namespace AIchatREVIT.Addin
                             store = new MemoryFirstRunStore();
                         }
 
-                        var privacy = new FirstRunStep(
-                            FirstRunTexts.PrivacyStepId,
-                            FirstRunTexts.PrivacyVersion,
-                            FirstRunTexts.PrivacyTitle,
-                            FirstRunTexts.PrivacyParagraphs(LogDirectory, SafetyLimits.ConfirmAboveElementCount),
-                            FirstRunTexts.PrivacyAccept,
-                            FirstRunTexts.PrivacyAcceptToolTip);
+                        // Từ 15/12/2026: bước đầu là màn hình GIỚI THIỆU (nút "Bắt đầu" chỉ để đóng, không hỏi đồng ý dữ liệu, không chặn gửi tin).
+                        // Chữ ở AddinInfo; liên hệ từ Sheet (nếu có) đè liên hệ ghi sẵn.
+                        DeviceContactInfo? sheetContact = null;
+                        try
+                        {
+                            sheetContact = DeviceHost.Service.Status.Contact;
+                        }
+                        catch (Exception)
+                        {
+                            // Không đọc được: dùng liên hệ ghi sẵn.
+                        }
+
+                        var intro = new FirstRunStep(
+                            FirstRunTexts.IntroStepId,
+                            FirstRunTexts.IntroVersion,
+                            AddinInfo.ProductName,
+                            AddinInfo.IntroLines(sheetContact, IntroVersionText()),
+                            FirstRunTexts.IntroAccept,
+                            FirstRunTexts.IntroAcceptToolTip);
 
                         // Quản lý thiết bị mức 1: bước "dữ liệu gửi cho chủ plugin" (spec.md mục 12), chỉ khi bản add-in đã nối
-                        // máy chủ quản lý. Bản chưa nối không gửi gì nên không hỏi.
-                        var steps = new List<FirstRunStep> { privacy };
+                        // máy chủ quản lý. Bản chưa nối (bản thử) không có bước này nên không có gì để đồng ý.
+                        var steps = new List<FirstRunStep> { intro };
                         if (DeviceHost.Service.Config.IsConnected)
                         {
                             DeviceHost.Service.Load();
@@ -163,7 +177,8 @@ namespace AIchatREVIT.Addin
                                 DeviceTexts.FirstRunTitle,
                                 DeviceTexts.FirstRunParagraphs(DeviceHost.Service.Machine.MachineName, DeviceHost.Service.Machine.WindowsUser),
                                 DeviceTexts.FirstRunAccept,
-                                DeviceTexts.FirstRunAcceptToolTip));
+                                DeviceTexts.FirstRunAcceptToolTip,
+                                FirstRunTexts.NotYetAcceptedFooter));
                         }
 
                         _firstRun = new FirstRunState(steps, store);
@@ -174,6 +189,42 @@ namespace AIchatREVIT.Addin
             }
         }
 
+        /// <summary>Số phiên bản add-in đang cài để hiện ở màn hình giới thiệu; null khi chưa đọc được.</summary>
+        public static string? IntroVersionText()
+        {
+            try
+            {
+                string installed = DeviceHost.Service.Machine.AddinVersion;
+                return DeviceVersion.IsValid(installed) ? installed : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>Các dòng mục Cài đặt > Giới thiệu, tính lại mỗi lần mở bảng (liên hệ từ Sheet có thể mới đổi).</summary>
+        public static IReadOnlyList<string> IntroLines()
+        {
+            DeviceContactInfo? contact = null;
+            try
+            {
+                contact = DeviceHost.Service.Status.Contact;
+            }
+            catch (Exception)
+            {
+                // Dùng liên hệ ghi sẵn.
+            }
+
+            return AddinInfo.IntroLines(contact, IntroVersionText());
+        }
+
+        /// <summary>
+        /// Gửi tin được chưa. Bản không nối máy chủ quản lý: luôn được (màn hình giới thiệu không chặn). Bản có quản lý thiết bị:
+        /// giữ hành vi cũ, phải đồng ý bước "Dữ liệu add-in gửi cho chủ plugin" trước (chờ chủ dự án chốt, C3).
+        /// </summary>
+        public static bool CanSend() => !DeviceHost.Service.Config.IsConnected || DeviceDataStepAccepted;
+
         /// <summary>
         /// Khách đã đồng ý bước "Dữ liệu add-in gửi cho chủ plugin" (quản lý thiết bị) chưa: chưa thì add-in không tự hỏi máy chủ
         /// quản lý. Gọi được từ luồng nền.
@@ -181,19 +232,18 @@ namespace AIchatREVIT.Addin
         public static bool DeviceDataStepAccepted => FirstRun.IsAccepted(DeviceTexts.FirstRunStepId, DeviceTexts.FirstRunStepVersion);
 
         /// <summary>
-        /// Bọc bên trả lời của khung chat: chưa đồng ý thì không gửi gì; máy chưa được dùng (quản lý thiết bị) thì lượt mới không
+        /// Bọc bên trả lời của khung chat: chưa đồng ý bước dữ liệu thiết bị (chỉ bản có quản lý thiết bị) thì không gửi gì; máy chưa được dùng (quản lý thiết bị) thì lượt mới không
         /// chạy; thông báo an toàn hiện trong khung chat.
         /// </summary>
         public static IChatBackend Guard(IChatBackend backend)
         {
-            FirstRunState firstRun = FirstRun;
             SafetyPolicyGate gate = Gate;
             backend = DeviceHost.Guard(backend);
             backend = new PreviewChatBackend(backend, Preview); // N10: báo cổng xem trước khi lượt bắt đầu (sau màn hình lần chạy đầu)
 
             // Lượt mới: cổng an toàn đếm lại số phần tử cộng dồn; đợt nâng cấp 2 (M5, nối ở bước gộp GB): số lần nạp family của
             // load_family cũng đếm theo lượt chat (không theo cả phiên Revit).
-            return RevitImageConsent.CountImageTurns(new GuardedChatBackend(backend, () => firstRun.IsComplete, Notices, () =>
+            return RevitImageConsent.CountImageTurns(new GuardedChatBackend(backend, CanSend, Notices, () =>
             {
                 gate.BeginTurn();
                 FamilyLibrarySession.Shared.NewChatMessage();

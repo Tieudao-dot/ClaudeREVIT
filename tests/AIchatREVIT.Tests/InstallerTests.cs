@@ -252,7 +252,7 @@ namespace AIchatREVIT.Tests
         [Fact]
         public void Texts_FollowTheNamingRule()
         {
-            // Mục 2.2 của kế hoạch: tên sản phẩm không dùng tên Claude / Anthropic; được mô tả "AIchatREVIT chạy Claude Code".
+            // Mục 2.2 của kế hoạch: tên sản phẩm không dùng tên Claude / Anthropic; câu mô tả (15/12/2026): "Để dùng AIchatREVIT, máy cần cài Claude Code và đăng nhập tài khoản Claude trả phí."
             Dictionary<string, string> setup = Directives(Section(Iss, "Setup"));
             foreach (string key in new[] { "AppName", "AppPublisher", "UninstallDisplayName", "VersionInfoProductName" })
             {
@@ -260,10 +260,10 @@ namespace AIchatREVIT.Tests
             }
 
             string guide = ReadText("installer", "HuongDan.txt");
-            Assert.Contains("AIchatREVIT chạy Claude Code", guide);
+            Assert.Contains("Để dùng AIchatREVIT, máy cần cài Claude Code và đăng nhập tài khoản Claude trả phí.", guide);
             Assert.Contains("Claude và Claude Code là nhãn hiệu của Anthropic", guide);
             Assert.Contains("irm https://claude.ai/install.ps1 | iex", guide);
-            Assert.Contains("AIchatREVIT chạy Claude Code", IslSection("CustomMessages")["ClaudePageText"]);
+            Assert.Contains("Để dùng AIchatREVIT, máy cần cài Claude Code và đăng nhập tài khoản Claude trả phí.", IslSection("CustomMessages")["ClaudePageText"]);
             Assert.Equal("HuongDan.txt", setup["InfoAfterFile"]);
 
             // Trang hướng dẫn "một màn hình": không quá 30 dòng.
@@ -273,11 +273,11 @@ namespace AIchatREVIT.Tests
         [Fact]
         public void Guide_MentionsTheFirstRunScreenAndSkills_WithTheButtonTextOfTheChatPane()
         {
-            // Bước gộp: trang hướng dẫn sau khi cài nói về màn hình lần chạy đầu (giai đoạn 4) và Skill vẽ (giai đoạn 5), dùng
+            // Bước gộp: trang hướng dẫn sau khi cài nói về màn hình giới thiệu lần chạy đầu (giai đoạn 4, sửa 15/12/2026) và Skill vẽ (giai đoạn 5), dùng
             // đúng chữ trên nút của khung chat (đổi chữ nút mà quên trang này thì test đỏ).
             string guide = ReadText("installer", "HuongDan.txt");
-            Assert.Contains("\"" + AIchatREVIT.Chat.Safety.FirstRunTexts.PrivacyAccept + "\"", guide);
-            Assert.Contains("chưa gửi được tin nhắn", guide);
+            Assert.Contains("\"" + AIchatREVIT.Chat.Safety.FirstRunTexts.IntroAccept + "\"", guide);
+            Assert.DoesNotContain("chưa gửi được tin nhắn", guide); // 15/12/2026: bỏ màn hình đồng ý dữ liệu
             Assert.Contains("Skill vẽ", guide);
             Assert.Contains("(nhãn " + AIchatREVIT.Skills.SkillLabel.Default + ")", guide);
             Assert.Contains("(nhãn " + AIchatREVIT.Skills.SkillLabel.You + ")", guide);

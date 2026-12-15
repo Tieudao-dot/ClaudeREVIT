@@ -142,7 +142,6 @@
                         Padding="{DynamicResource CR.SkillCardPadding}">
                     <StackPanel>
                         <TextBlock Text="{Binding StartTitle}" FontWeight="{DynamicResource CR.StrongFontWeight}" Margin="{DynamicResource CR.BlockMargin}" />
-                        <TextBlock Text="{Binding StartConsentLine}" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding StartAccountLine}" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding StartPlanNote}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}"
                                    Visibility="{Binding ShowStartPlanNote, Converter={StaticResource BoolToVisibility}}" />

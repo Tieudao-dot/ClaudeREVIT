@@ -45,7 +45,6 @@ namespace AIchatREVIT.Tests.Chat
                 new[]
                 {
                     "Xin chào! Cảm ơn bạn đã dùng AIchatREVIT.",
-                    "Cần hỗ trợ, liên hệ Tên Giả qua Zalo / số điện thoại: 0900000000.",
                     "Phiên bản đang cài: 0.1.0 · Phiên bản mới nhất: 0.2.0",
                     "Đã có bản mới 0.2.0. Liên hệ Tên Giả qua Zalo / số điện thoại: 0900000000 để nhận bản cài.",
                 },
@@ -56,9 +55,9 @@ namespace AIchatREVIT.Tests.Chat
         public void LatestVersion_SaysSo()
         {
             IReadOnlyList<string> lines = Compose(Source(installed: "0.2.0", latest: "0.2.0"));
-            Assert.Equal("Phiên bản đang cài: 0.2.0 · Phiên bản mới nhất: 0.2.0", lines[2]);
+            Assert.Equal("Phiên bản đang cài: 0.2.0 · Phiên bản mới nhất: 0.2.0", lines[1]);
             Assert.Equal("Bạn đang dùng bản mới nhất.", lines.Last());
-            Assert.Equal(4, lines.Count);
+            Assert.Equal(3, lines.Count);
 
             // Cài bản mới hơn bản đã công bố (bản thử): coi là mới nhất, không nói "đã có bản mới".
             Assert.Equal("Bạn đang dùng bản mới nhất.", Compose(Source(installed: "0.3.0", latest: "0.2.0")).Last());
@@ -68,13 +67,13 @@ namespace AIchatREVIT.Tests.Chat
         public void UnknownLatestVersion_ShowsOnlyTheInstalledOne_AndNoVersionVerdict()
         {
             Assert.Equal(
-                new[] { "Xin chào! Cảm ơn bạn đã dùng AIchatREVIT.", "Cần hỗ trợ, liên hệ Tên Giả qua Zalo / số điện thoại: 0900000000.", "Phiên bản đang cài: 0.1.0" },
+                new[] { "Xin chào! Cảm ơn bạn đã dùng AIchatREVIT.", "Phiên bản đang cài: 0.1.0" },
                 Compose(Source(latest: null)));
             Assert.Equal("Phiên bản đang cài: 0.1.0", Compose(Source(latest: "dang-sua")).Last());
         }
 
         [Fact]
-        public void WithoutContact_TheSupportLineAndTheContactSentenceAreLeftOut_NothingIsInvented()
+        public void WithoutContact_TheContactSentenceOfTheNewVersionLineIsLeftOut_NothingIsInvented()
         {
             IReadOnlyList<string> lines = Compose(Source(noContact: true));
             Assert.Equal(
@@ -85,10 +84,12 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void HalfAContact_ShowsOnlyWhatTheOwnerTyped()
+        public void HalfAContact_ShowsOnlyWhatTheOwnerTyped_InTheNewVersionLine()
         {
-            Assert.Equal("Cần hỗ trợ, liên hệ Tên Giả.", Compose(Source(contact: DeviceContactInfo.Create("Tên Giả", null)))[1]);
-            Assert.Equal("Cần hỗ trợ, liên hệ qua Zalo / số điện thoại: 0900000000.", Compose(Source(contact: DeviceContactInfo.Create(null, "0900000000")))[1]);
+            // 15/12/2026: lời chào bỏ dòng liên hệ riêng (liên hệ nằm ở màn hình giới thiệu); còn câu "Đã có bản mới" có liên hệ.
+            Assert.Equal("Đã có bản mới 0.2.0. Liên hệ Tên Giả để nhận bản cài.", Compose(Source(contact: DeviceContactInfo.Create("Tên Giả", null)))[2]);
+            Assert.Equal("Đã có bản mới 0.2.0. Liên hệ qua Zalo / số điện thoại: 0900000000 để nhận bản cài.", Compose(Source(contact: DeviceContactInfo.Create(null, "0900000000")))[2]);
+            Assert.DoesNotContain(Compose(Source()), l => l.StartsWith("Cần hỗ trợ", StringComparison.Ordinal));
         }
 
         [Fact]
@@ -149,13 +150,13 @@ namespace AIchatREVIT.Tests.Chat
                 rig.Server.Machine = rig.Server.Machine.Substring(0, rig.Server.Machine.Length - 1)
                     + ",\"lienHe\":{\"ten\":\"Tên Giả\",\"so\":\"0900000000\"},\"phienBanMoiNhat\":\"0.2.0\"}";
                 await rig.CheckAsync();
-                Assert.Equal(4, greeting.Lines.Count);
-                Assert.Contains("0.2.0", greeting.Lines[2]);
+                Assert.Equal(3, greeting.Lines.Count);
+                Assert.Contains("0.2.0", greeting.Lines[1]);
 
                 // Mất mạng: vẫn nhớ liên hệ lần trước.
                 rig.Server.Fail = TransportOutcome.NoNetwork;
                 await rig.CheckAsync();
-                Assert.Equal(4, greeting.Lines.Count);
+                Assert.Equal(3, greeting.Lines.Count);
                 greeting.Dispose();
             }
         }

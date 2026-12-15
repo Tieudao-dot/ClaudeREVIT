@@ -222,13 +222,14 @@ namespace AIchatREVIT.Tests.NghiemThu
 
         public SkillsPanelViewModel Panel { get; }
 
+        /// <summary>Bước màn hình giới thiệu (15/12/2026: thay bước đồng ý dữ liệu đã bỏ); <paramref name="logDirectory"/> giữ cho đúng chữ ký cũ.</summary>
         public static FirstRunStep PrivacyStep(string logDirectory) => new FirstRunStep(
-            FirstRunTexts.PrivacyStepId,
-            FirstRunTexts.PrivacyVersion,
-            FirstRunTexts.PrivacyTitle,
-            FirstRunTexts.PrivacyParagraphs(logDirectory, SafetyLimits.ConfirmAboveElementCount),
-            FirstRunTexts.PrivacyAccept,
-            FirstRunTexts.PrivacyAcceptToolTip);
+            FirstRunTexts.IntroStepId,
+            FirstRunTexts.IntroVersion,
+            AIchatREVIT.Chat.AddinInfo.ProductName,
+            AIchatREVIT.Chat.AddinInfo.IntroLines(null, "26.12.3"),
+            FirstRunTexts.IntroAccept,
+            FirstRunTexts.IntroAcceptToolTip);
 
         /// <summary>Đường dẫn chương trình Claude giả đã build (cùng cấu hình và nền với test).</summary>
         public static ClaudeProgram FakeClaudeProgram(string scenarioFile)

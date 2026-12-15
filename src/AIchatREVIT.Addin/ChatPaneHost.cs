@@ -229,6 +229,7 @@ namespace AIchatREVIT.Addin
                 var checkHost = new SystemCheckHost(claude.Installation, claude.Account,
                     name => WpfSupportBundleDialog.ChooseSavePath(name, Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory)));
                 viewModel.AttachDiagnostics(checkHost);
+                viewModel.AttachIntro(SafetyServices.IntroLines); // 15/12/2026: mục Cài đặt > Giới thiệu
                 viewModel.AttachPreview(SafetyServices.Preview); // đợt N10: nút Xem trước, thẻ Sẽ làm
                 PromptHost.Attach(viewModel); // đợt N8: gợi ý câu lệnh, Làm lại câu trước, Đính kèm bảng
                 UndoHost.Attach(viewModel, uiDispatcher); // đợt LV1-HT: nút Hoàn tác (sau thẻ xác nhận và Cài đặt; công tắc mặc định tắt)

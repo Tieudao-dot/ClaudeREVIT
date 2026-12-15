@@ -737,9 +737,9 @@ namespace AIchatREVIT.Tests.Chat
                 Assert.True(chat.ShowStartCard);
                 Assert.Equal(GettingStartedState.Pending, store.Current);
                 Assert.False(chat.ShowAccountNag); // một chỗ nhắc, một nút
-                Assert.StartsWith("✓ ", chat.StartConsentLine);
                 Assert.StartsWith("▸ ", chat.StartAccountLine);
                 Assert.StartsWith("○ ", chat.StartTryLine);
+                Assert.DoesNotContain("Đồng ý dữ liệu", chat.StartAccountLine + chat.StartTryLine);
                 Assert.True(chat.ShowStartAction);
                 Assert.Equal(ChatTexts.StartLoginButton, chat.StartActionText);
                 Assert.True(chat.ShowStartPlanNote);

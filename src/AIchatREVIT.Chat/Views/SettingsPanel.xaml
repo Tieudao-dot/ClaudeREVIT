@@ -223,6 +223,21 @@
                     </ToggleButton>
                 </StackPanel>
 
+                <!-- Giới thiệu (15/12/2026): cùng nội dung màn hình giới thiệu lần đầu; chữ ở AddinInfo -->
+                <StackPanel x:Name="IntroSection">
+                    <TextBlock x:Name="IntroHeaderText"
+                               Text="{Binding IntroHeader}"
+                               FontWeight="{DynamicResource CR.StrongFontWeight}"
+                               Margin="{DynamicResource CR.SkillFieldMargin}" />
+                    <ItemsControl ItemsSource="{Binding IntroLines}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="{DynamicResource CR.BlockMargin}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
                 <!-- Kiểm tra hệ thống và gói báo lỗi (đợt cải thiện UX, nhóm B) -->
                 <StackPanel x:Name="DiagnosticsSection" Visibility="{Binding HasDiagnostics, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock x:Name="DiagnosticsHeader"

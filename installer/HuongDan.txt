@@ -1,10 +1,10 @@
 ﻿AIchatREVIT: bắt đầu trong 4 bước
 
-AIchatREVIT là add-in cho Autodesk Revit: bạn gõ yêu cầu bằng lời trong khung chat ngay trong Revit. AIchatREVIT chạy Claude Code đã cài trên máy bạn để trả lời và vẽ theo yêu cầu.
+AIchatREVIT là add-in cho Autodesk Revit: bạn gõ yêu cầu bằng lời trong khung chat ngay trong Revit. Để dùng AIchatREVIT, máy cần cài Claude Code và đăng nhập tài khoản Claude trả phí.
 
 1. Mở Revit (đời bạn đã chọn khi cài). Nếu Revit hỏi có nạp add-in AIchatREVIT không, chọn "Always Load" (luôn nạp).
 
-2. Trên thanh ribbon, mở tab AIchatREVIT, bấm nút Chat. Khung chat hiện ở cạnh phải cửa sổ Revit. Lần mở đầu tiên, khung chat hiện màn hình giới thiệu (add-in ghi gì trên máy, khi nào phải hỏi lại bạn): đọc rồi bấm "Tôi đã hiểu và đồng ý"; chưa đồng ý thì chưa gửi được tin nhắn.
+2. Trên thanh ribbon, mở tab AIchatREVIT, bấm nút Chat. Khung chat hiện ở cạnh phải cửa sổ Revit. Lần mở đầu tiên, khung chat hiện màn hình giới thiệu AIchatREVIT: bấm "Bắt đầu" để vào khung chat (xem lại trong Cài đặt, mục Giới thiệu).
 
 3. Lần đầu dùng: bấm Đăng nhập trong khung chat. Cửa sổ đăng nhập của Claude Code mở ra; đăng nhập bằng tài khoản Claude trả phí của bạn (Pro, Max…). Chỉ cần làm một lần trên máy này.
 

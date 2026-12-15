@@ -365,7 +365,7 @@ namespace AIchatREVIT.Tests.Agent
 
             Assert.Equal(AgentTexts.ModelUnavailableChosen, error.Message);
             Assert.Equal(ChatFailureKind.ModelUnavailable, error.Kind);
-            Assert.Contains("Theo Claude Code", error.Message);
+            Assert.Contains("Theo mặc định", error.Message);
         }
 
         [Fact]

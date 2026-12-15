@@ -32,18 +32,6 @@ namespace AIchatREVIT.Chat
             return how.Length == 0 ? contact.Name : contact.Name + " qua " + how;
         }
 
-        /// <summary>"Cần hỗ trợ, liên hệ …."; null khi không có liên hệ.</summary>
-        public static string? GreetingSupportLine(DeviceContactInfo? contact)
-        {
-            string phrase = ContactPhrase(contact);
-            if (phrase.Length == 0)
-            {
-                return null;
-            }
-
-            return contact!.Name.Length == 0 ? "Cần hỗ trợ, liên hệ qua " + phrase + "." : "Cần hỗ trợ, liên hệ " + phrase + ".";
-        }
-
         /// <summary>"Phiên bản đang cài: x · Phiên bản mới nhất: y"; chưa biết bản mới nhất thì chỉ có bản đang cài; null khi không đọc được bản đang cài.</summary>
         public static string? GreetingVersionLine(string installed, string? latest)
         {

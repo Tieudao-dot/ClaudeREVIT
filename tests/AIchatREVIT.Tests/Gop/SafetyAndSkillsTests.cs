@@ -358,9 +358,10 @@ namespace AIchatREVIT.Tests.Gop
         private static McpToolResult Call(IMcpToolProvider tools, string name, string json) =>
             tools.CallToolAsync(name, JsonParser.Parse(json), CancellationToken.None).GetAwaiter().GetResult();
 
+        // 15/12/2026: không còn bước đồng ý dữ liệu; cổng chặn gửi chỉ còn ở bản có quản lý thiết bị, nên "bước chưa đồng ý" ở đây là bước dữ liệu thiết bị.
         private static FirstRunStep Privacy() => new FirstRunStep(
-            FirstRunTexts.PrivacyStepId, FirstRunTexts.PrivacyVersion, FirstRunTexts.PrivacyTitle,
-            FirstRunTexts.PrivacyParagraphs(@"C:\Users\an\AppData\Local\AIchatREVIT\logs", SafetyLimits.ConfirmAboveElementCount), FirstRunTexts.PrivacyAccept);
+            AIchatREVIT.Chat.Device.DeviceTexts.FirstRunStepId, AIchatREVIT.Chat.Device.DeviceTexts.FirstRunStepVersion, AIchatREVIT.Chat.Device.DeviceTexts.FirstRunTitle,
+            AIchatREVIT.Chat.Device.DeviceTexts.FirstRunParagraphs("MAY", "an"), AIchatREVIT.Chat.Device.DeviceTexts.FirstRunAccept);
 
         private static SkillsPanelViewModel Panel(SkillLibrary library, Dialogs dialogs) =>
             new SkillsPanelViewModel(library, new InlineUiDispatcher(), dialogs, new NoOpener(), null, TimeSpan.FromMilliseconds(300));

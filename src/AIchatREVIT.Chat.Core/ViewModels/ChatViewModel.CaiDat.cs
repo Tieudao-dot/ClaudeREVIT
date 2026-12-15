@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Threading;
@@ -134,6 +135,9 @@ namespace AIchatREVIT.Chat.ViewModels
 
         /// <summary>Đợt UX nhóm B: nối nguồn "Kiểm tra hệ thống" và "Xuất gói báo lỗi" (add-in) vào bảng Cài đặt.</summary>
         public void AttachDiagnostics(ISupportBundleHost host) => _settingsPanel.AttachDiagnostics(host);
+
+        /// <summary>Nối nguồn chữ của mục Cài đặt > Giới thiệu (liên hệ từ Sheet, phiên bản đang cài).</summary>
+        public void AttachIntro(Func<IReadOnlyList<string>> source) => _settingsPanel.AttachIntro(source);
 
         /// <summary>Gắn thẻ lời chào. Khung chat đóng thì thẻ thôi nghe dịch vụ thiết bị.</summary>
         public void AttachGreeting(GreetingViewModel greeting)

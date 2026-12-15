@@ -74,10 +74,10 @@ namespace AIchatREVIT.Chat
         public const string SettingsModelIntro = "Model là bộ não AIchatREVIT dùng để trả lời. Đổi có hiệu lực từ câu hỏi kế tiếp.";
         public const string SettingsEffortIntro = "Mức suy nghĩ quyết định AIchatREVIT cân nhắc kỹ tới đâu trước khi trả lời. Đổi có hiệu lực từ câu hỏi kế tiếp.";
 
-        public const string SettingsFollowClaudeCode = "Theo Claude Code";
-        public const string SettingsFollowModelDescription = "AIchatREVIT không chọn gì: Claude Code dùng model mặc định của gói tài khoản bạn.";
-        public const string SettingsFollowEffortDescription = "AIchatREVIT không chọn gì: Claude Code dùng mức suy nghĩ mặc định.";
-        public const string SettingsModelLoading = "Đang lấy danh sách model từ Claude Code…";
+        public const string SettingsFollowClaudeCode = "Theo mặc định";
+        public const string SettingsFollowModelDescription = "AIchatREVIT không chọn gì: dùng model mặc định của gói tài khoản bạn.";
+        public const string SettingsFollowEffortDescription = "AIchatREVIT không chọn gì: dùng mức suy nghĩ mặc định.";
+        public const string SettingsModelLoading = "Đang lấy danh sách model…";
         public const string SettingsCustomModelDescription = "Model bạn đã chọn trước đó; không có trong danh sách hiện tại.";
 
         public const string EffortLowName = "Thấp";

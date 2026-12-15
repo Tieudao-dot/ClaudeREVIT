@@ -121,13 +121,14 @@ namespace AIchatREVIT.Tests.Gop
         }
 
         [Fact]
-        public async Task ChuaDongYLoiVanBanMoi_LichSuVanHien_NhungLamLai_GoiY_BangDinhKem_DeuKhongGuiGi()
+        public async Task ChuaDongYBuocDuLieuThietBi_LichSuVanHien_NhungLamLai_GoiY_BangDinhKem_DeuKhongGuiGi()
         {
             using (var temp = new TempDirectory())
             {
                 string data = Path.Combine(temp.Path, "data");
 
-                // Lần trước: khách đã đồng ý lời văn bản cũ (PrivacyVersion - 1) và chat trên file A.
+                // 15/12/2026: màn hình đồng ý dữ liệu đã bỏ; cổng chặn gửi chỉ còn ở bản có quản lý thiết bị (bước "Dữ liệu add-in gửi cho
+                // chủ plugin" chưa đồng ý). Lần trước: khách chat trên file A.
                 using (Rig before = new Rig(data))
                 {
                     before.History.ActivateDocument(FileA);
@@ -136,9 +137,8 @@ namespace AIchatREVIT.Tests.Gop
                 }
 
                 var store = new MemoryFirstRunStore();
-                store.Save(new Dictionary<string, int> { { FirstRunTexts.PrivacyStepId, FirstRunTexts.PrivacyVersion - 1 } });
                 var state = new FirstRunState(new[] { Privacy() }, store);
-                Assert.False(state.IsComplete); // lời văn mới (N7): phải đồng ý lại
+                Assert.False(state.IsComplete); // bước dữ liệu thiết bị chưa đồng ý
 
                 string csvPath = Path.Combine(temp.Path, "bang.csv");
                 File.WriteAllText(csvPath, BigCsv(3), new UTF8Encoding(true));
@@ -251,8 +251,8 @@ namespace AIchatREVIT.Tests.Gop
         }
 
         private static FirstRunStep Privacy() => new FirstRunStep(
-            FirstRunTexts.PrivacyStepId, FirstRunTexts.PrivacyVersion, FirstRunTexts.PrivacyTitle,
-            FirstRunTexts.PrivacyParagraphs(@"C:\Users\an\AppData\Local\AIchatREVIT\logs", SafetyLimits.ConfirmAboveElementCount), FirstRunTexts.PrivacyAccept);
+            AIchatREVIT.Chat.Device.DeviceTexts.FirstRunStepId, AIchatREVIT.Chat.Device.DeviceTexts.FirstRunStepVersion, AIchatREVIT.Chat.Device.DeviceTexts.FirstRunTitle,
+            AIchatREVIT.Chat.Device.DeviceTexts.FirstRunParagraphs("MAY", "an"), AIchatREVIT.Chat.Device.DeviceTexts.FirstRunAccept);
 
         /// <summary>Khung chat như trong add-in: bên trả lời bọc <see cref="GuardedChatBackend"/>, gắn gợi ý rồi gắn lịch sử.</summary>
         private sealed class Rig : IDisposable

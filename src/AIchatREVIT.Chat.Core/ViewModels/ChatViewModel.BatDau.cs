@@ -6,8 +6,8 @@ using AIchatREVIT.Chat.Settings;
 namespace AIchatREVIT.Chat.ViewModels
 {
     /// <summary>
-    /// Đợt UX 2, đợt B (U9): thẻ "Bắt đầu" ba bước thay các dòng nhắc rải rác cho khách mới: ① đồng ý dữ liệu (đã xong, vì chưa đồng ý thì khung chat bị
-    /// màn hình lần chạy đầu che), ② cài và đăng nhập Claude, ③ thử một câu chỉ đọc. Mỗi lúc chỉ MỘT nút lớn. Thẻ chỉ hiện cho máy từng được thấy
+    /// Đợt UX 2, đợt B (U9): thẻ "Bắt đầu" hai bước thay các dòng nhắc rải rác cho khách mới: ① cài và đăng nhập Claude, ② thử một câu chỉ đọc
+    /// (từ 15/12/2026 bỏ bước "đồng ý dữ liệu"). Mỗi lúc chỉ MỘT nút lớn. Thẻ chỉ hiện cho máy từng được thấy
     /// là chưa cài / chưa đăng nhập Claude (trạng thái nhớ ở <see cref="IGettingStartedStore"/>), nên khách đã dùng được từ trước không thấy gì mới. Khi thẻ
     /// hiện, dòng nhắc đăng nhập cũ ở đầu khung chat ẩn đi (cùng một việc, một nút). Mọi nút làm đúng việc của nút có sẵn (Đăng nhập, Mở Cài đặt, Gửi);
     /// câu thử đi qua <see cref="Send"/> như tin thường nên thẻ xác nhận, cổng an toàn vẫn áp dụng (câu thử chỉ đọc).
@@ -44,8 +44,6 @@ namespace AIchatREVIT.Chat.ViewModels
 
         /// <summary>Bước ② xong: đã cài, đã đăng nhập, gói dùng được.</summary>
         public bool StartAccountDone => _accountStatus != null && _accountStatus.State == AccountState.LoggedIn && !_accountStatus.PlanNotUsable;
-
-        public string StartConsentLine => StartMark(done: true, current: false) + ChatTexts.StartStepConsent;
 
         public string StartAccountLine => StartMark(StartAccountDone, !StartAccountDone) + ChatTexts.StartStepAccount;
 

@@ -412,7 +412,7 @@ ReadyMemoKeep=Không đụng tới Claude Code, skill vẽ bạn tự thêm và 
 ; Trang Claude Code (chỉ hiện khi chưa tìm thấy Claude Code trên máy).
 ClaudePageCaption=Cài Claude Code
 ClaudePageDescription=Chưa thấy Claude Code trên máy này
-ClaudePageText=AIchatREVIT chạy Claude Code đã cài trên máy để trả lời và vẽ theo yêu cầu của bạn. Claude Code là phần mềm của Anthropic, cài riêng; bộ cài này không chứa và không tự tải Claude Code. Bạn tự đăng nhập Claude Code bằng tài khoản Claude trả phí của mình (Pro, Max…).%n%nCách cài bằng trình cài chính thức của Anthropic: mở PowerShell (bấm Start, gõ PowerShell, Enter), dán lệnh dưới đây rồi Enter. Không cần quyền quản trị.%n%nBạn có thể bấm Tiếp để cài AIchatREVIT trước và cài Claude Code sau; khi đó trong Revit, khung chat sẽ nhắc lại cách cài.
+ClaudePageText=Để dùng AIchatREVIT, máy cần cài Claude Code và đăng nhập tài khoản Claude trả phí. Claude Code là phần mềm của Anthropic, cài riêng; bộ cài này không chứa và không tự tải Claude Code. Bạn tự đăng nhập Claude Code bằng tài khoản Claude trả phí của mình (Pro, Max…).%n%nCách cài bằng trình cài chính thức của Anthropic: mở PowerShell (bấm Start, gõ PowerShell, Enter), dán lệnh dưới đây rồi Enter. Không cần quyền quản trị.%n%nBạn có thể bấm Tiếp để cài AIchatREVIT trước và cài Claude Code sau; khi đó trong Revit, khung chat sẽ nhắc lại cách cài.
 ClaudeInstallCommand=irm https://claude.ai/install.ps1 | iex
 ClaudeGuideUrl=https://code.claude.com/docs/en/setup
 ClaudeOpenGuideButton=Mở trang hướng dẫn cài Claude Code

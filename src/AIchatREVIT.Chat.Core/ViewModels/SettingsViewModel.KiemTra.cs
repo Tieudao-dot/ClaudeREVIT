@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Threading;
@@ -77,9 +78,37 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public bool HasAboutFeedback => !string.IsNullOrEmpty(_aboutFeedback);
 
+        private Func<IReadOnlyList<string>> _introSource = () => AddinInfo.IntroLines(null, null);
+        private IReadOnlyList<string> _introLines = AddinInfo.IntroLines(null, null);
+
+        /// <summary>Các dòng mục "Giới thiệu" (câu giới thiệu, liên hệ, phiên bản đang cài); chỉ để hiện, không vào lời gửi Claude.</summary>
+        public IReadOnlyList<string> IntroLines
+        {
+            get => _introLines;
+            private set => SetProperty(ref _introLines, value);
+        }
+
+        public string IntroHeader => ChatTexts.IntroHeader;
+
+        /// <summary>Add-in nối nguồn chữ giới thiệu (liên hệ từ Sheet, phiên bản đang cài).</summary>
+        internal void AttachIntro(Func<IReadOnlyList<string>> source)
+        {
+            _introSource = source ?? throw new ArgumentNullException(nameof(source));
+            RefreshAbout();
+        }
+
         /// <summary>Đọc lại thông tin phiên bản từ add-in (mở bảng, bấm Kiểm tra).</summary>
         public void RefreshAbout()
         {
+            try
+            {
+                IntroLines = _introSource();
+            }
+            catch (Exception)
+            {
+                IntroLines = AddinInfo.IntroLines(null, null);
+            }
+
             ISupportBundleHost? host = _supportHost;
             if (host == null)
             {

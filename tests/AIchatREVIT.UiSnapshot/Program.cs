@@ -220,17 +220,18 @@ namespace AIchatREVIT.UiSnapshot
                 }
             });
 
-            yield return new Scene("04-lan-chay-dau", "Màn hình lần chạy đầu phủ lên khung chat", (theme, scale, file) =>
+            yield return new Scene("04-lan-chay-dau", "Màn hình giới thiệu (lần chạy đầu) phủ lên khung chat", (theme, scale, file) =>
             {
                 using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
                 {
+                    // 15/12/2026: màn hình lần chạy đầu là màn hình giới thiệu (không còn bước đồng ý dữ liệu).
                     var step = new FirstRunStep(
-                        FirstRunTexts.PrivacyStepId,
-                        FirstRunTexts.PrivacyVersion,
-                        FirstRunTexts.PrivacyTitle,
-                        FirstRunTexts.PrivacyParagraphs(@"C:\Users\ten-ban\AppData\Local\AIchatREVIT\logs", SafetyLimits.ConfirmAboveElementCount),
-                        FirstRunTexts.PrivacyAccept,
-                        FirstRunTexts.PrivacyAcceptToolTip);
+                        FirstRunTexts.IntroStepId,
+                        FirstRunTexts.IntroVersion,
+                        AddinInfo.ProductName,
+                        AddinInfo.IntroLines(null, "26.12.3"),
+                        FirstRunTexts.IntroAccept,
+                        FirstRunTexts.IntroAcceptToolTip);
                     var state = new FirstRunState(new[] { step }, new MemoryFirstRunStore());
                     using (FirstRunPanel panel = FirstRunPanel.Attach(chat.Page, new FirstRunViewModel(state)))
                     {

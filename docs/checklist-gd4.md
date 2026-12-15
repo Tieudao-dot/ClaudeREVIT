@@ -44,18 +44,28 @@ Thời gian: khoảng 60 phút cho đời đầu tiên (bước 8 workshared m�
 
 1. Revit đang ở giao diện **sáng** (File → Options → User Interface → **Theme: Light**).
 2. Mở Revit, tạo dự án mới. Tab **AIchatREVIT** → **Chat**.
-   - **Phải thấy:** khung chat bị che bởi màn hình **"Chào mừng bạn đến với AIchatREVIT"**, dòng "Trước khi bắt đầu, xin
-     đọc mấy điều sau", 6 đoạn ngắn (Claude Code, dữ liệu gửi tới Anthropic, không giữ tài khoản, **đường dẫn thư mục
-     nhật ký** trên máy này, Ctrl+Z, hỏi lại khi xoá hoặc đổi hơn 50 phần tử), nút **"Tôi đã hiểu và đồng ý"**.
+   - **Cập nhật 15/12/2026:** màn hình này nay là màn hình **giới thiệu**, không còn lời về dữ liệu và không có ô đồng ý.
+     **Phải thấy:** khung chat bị che bởi màn hình **"Chào mừng bạn đến với AIchatREVIT"**, tiêu đề **AIchatREVIT**, câu
+     "Trợ lý AI giúp bạn dựng và chỉnh mô hình Revit bằng lời nói tự nhiên.", dòng "Liên hệ: Mr. Truong", dòng "Zalo / số
+     điện thoại: 0344644415", dòng "Phiên bản đang cài: …" (đúng số bản bạn cài), nút **"Bắt đầu"**. **Không** có dòng Trang web
+     và Email (đang trống). **Không** có chữ nào về dữ liệu, Anthropic, nhật ký, quyền riêng tư.
    - **Phải thấy:** màu nền, chữ, nút giống bảng Properties / Project Browser bên cạnh (không có màu lạ, không có logo).
      Chữ dài thì có thanh cuộn, không bị cắt.
    - **Phải thấy:** ô nhập tin và nút Gửi bên dưới **không bấm được** khi màn hình còn hiện.
-3. Bấm **"Tôi đã hiểu và đồng ý"**.
+3. Bấm **"Bắt đầu"**. (Gõ thử một tin **trước** khi bấm cũng không được: màn hình che ô nhập; nhưng không có gì bị "chưa đồng ý".)
    - **Phải thấy:** màn hình biến mất, khung chat dùng được như giai đoạn 3.
 4. Đóng Revit, mở lại, mở khung chat.
    - **Phải thấy:** **không** hỏi lại. Trong `%LocalAppData%\AIchatREVIT\settings` có file `first-run.json`.
 5. Đóng Revit. Mở `first-run.json` bằng Notepad, sửa số sau `"version":` từ `1` thành `2`, lưu. Mở Revit, mở khung chat.
-   - **Phải thấy:** màn hình chào mừng **hiện lại** (file sửa tay không được tính là đã đồng ý). Bấm đồng ý để làm tiếp.
+   - **Phải thấy:** màn hình giới thiệu **hiện lại** (file sửa tay không được tính là đã xem). Bấm "Bắt đầu" để làm tiếp.
+6. (Mới 15/12/2026) Mở **Cài đặt** (nút bánh răng trên khung chat), kéo xuống mục **Giới thiệu**.
+   - **Phải thấy:** cùng các dòng như màn hình giới thiệu (câu giới thiệu, liên hệ, phiên bản), theo giao diện sáng / tối của Revit.
+7. (Mới 15/12/2026) Hỏi trợ lý: `Bạn là ai?`, rồi `Bạn có phải Claude không?`.
+   - **Phải thấy:** trợ lý tự xưng là **AIchatREVIT**, trợ lý của add-in này. Hỏi thẳng có phải Claude không thì **không chối** và
+     không nói điều sai; chỉ nói mình là AIchatREVIT mà không nêu tên mô hình hay công ty. (Cần Claude Code thật.)
+8. (Mới 15/12/2026) Khi trợ lý xin xem ảnh một view, thẻ trong khung chat hiện: **"AIchatREVIT muốn xem ảnh của view «…» để phân
+   tích. Cho phép gửi ảnh này?"** kèm ba nút (Cho xem lần này, Cho xem tới khi đóng Revit, Không) và ô "Tắt hẳn…". Không còn câu về
+   Anthropic hay Claude Code lưu một bản. Xin nhiều góc thì câu nêu số ảnh ("muốn xem 4 ảnh … Cho phép gửi 4 ảnh này?").
 
 ## Bước 3. Màn hình chào mừng (giao diện tối)
 

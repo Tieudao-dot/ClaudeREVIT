@@ -146,12 +146,6 @@ namespace AIchatREVIT.Chat.ViewModels
         public static IReadOnlyList<string> Compose(GreetingSource source)
         {
             var lines = new List<string> { ChatTexts.GreetingHello };
-            string? support = ChatTexts.GreetingSupportLine(source.Contact);
-            if (support != null)
-            {
-                lines.Add(support);
-            }
-
             VersionComparison comparison = VersionComparison.Compare(source.InstalledVersion, source.LatestVersion);
             string? version = ChatTexts.GreetingVersionLine(comparison.Installed, comparison.Latest);
             if (version != null)

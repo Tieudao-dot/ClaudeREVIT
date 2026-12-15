@@ -95,7 +95,7 @@ Thấy gì khác "Phải thấy" thì chụp màn hình và ghi lại. Thời gi
 
 Thêm ở bước gộp (bản có giai đoạn 4 và 5):
 
-5. Trước khi cài đè: mở khung chat, bấm **Tôi đã hiểu và đồng ý** ở màn hình giới thiệu (nếu còn hiện), tạo một skill
+5. Trước khi cài đè: mở khung chat, bấm **Bắt đầu** ở màn hình giới thiệu (nếu còn hiện), tạo một skill
    bằng nút **Tạo mới** trong mục **Skill vẽ** (nhãn `You`), tắt một skill mẫu, gõ một yêu cầu bất kỳ để nhật ký lệnh
    có dòng. Đóng Revit. Rồi mở `%AppData%\Autodesk\Revit\Addins\2025\AIchatREVIT\skills\luoi-truc-va-tang\SKILL.md`
    bằng Notepad, gõ thêm một dòng bất kỳ, lưu (giả như file skill mẫu bị sửa nhầm).

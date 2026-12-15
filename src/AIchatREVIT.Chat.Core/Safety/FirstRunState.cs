@@ -15,7 +15,7 @@ namespace AIchatREVIT.Chat.Safety
     /// </summary>
     public class FirstRunStep
     {
-        public FirstRunStep(string id, int version, string title, IReadOnlyList<string> paragraphs, string acceptText, string? acceptToolTip = null)
+        public FirstRunStep(string id, int version, string title, IReadOnlyList<string> paragraphs, string acceptText, string? acceptToolTip = null, string? footer = null)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -33,6 +33,7 @@ namespace AIchatREVIT.Chat.Safety
             Paragraphs = paragraphs ?? new string[0];
             AcceptText = acceptText ?? string.Empty;
             AcceptToolTip = acceptToolTip ?? acceptText ?? string.Empty;
+            Footer = footer ?? string.Empty;
         }
 
         /// <summary>Mã cố định, ghi trong file cài đặt.</summary>
@@ -48,6 +49,9 @@ namespace AIchatREVIT.Chat.Safety
         public string AcceptText { get; }
 
         public string AcceptToolTip { get; }
+
+        /// <summary>Câu nhắc dưới dải nút (rỗng: không có).</summary>
+        public string Footer { get; }
     }
 
     /// <summary>Nơi nhớ các bước người dùng đã đồng ý (mã bước → phiên bản).</summary>
@@ -94,14 +98,14 @@ namespace AIchatREVIT.Chat.Safety
         /// <summary>File nhỏ: đọc tối đa ngần này ký tự, lớn hơn coi là hỏng (số kỹ thuật).</summary>
         private const int MaxFileChars = 64 * 1024;
 
-        public FirstRunFileStore(string addinDataDirectory)
+        public FirstRunFileStore(string addinDataDirectory, string fileName = FileName)
         {
             if (string.IsNullOrEmpty(addinDataDirectory))
             {
                 throw new ArgumentException("Cần thư mục dữ liệu của add-in.", nameof(addinDataDirectory));
             }
 
-            Path = System.IO.Path.Combine(System.IO.Path.Combine(addinDataDirectory, FolderName), FileName);
+            Path = System.IO.Path.Combine(System.IO.Path.Combine(addinDataDirectory, FolderName), fileName);
         }
 
         public string Path { get; }

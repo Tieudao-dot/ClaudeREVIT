@@ -26,14 +26,14 @@ namespace AIchatREVIT.Agent
         public static string StatusUsingTool(string toolName) => "AIchatREVIT đang dùng lệnh " + toolName + "…";
 
         public static string StatusRetrying(int attempt, int maxRetries) =>
-            "Chưa nối được máy chủ Claude, đang thử lại (lần " + N(attempt) + (maxRetries > 0 ? "/" + N(maxRetries) : string.Empty) + ")…";
+            "Chưa nối được máy chủ, đang thử lại (lần " + N(attempt) + (maxRetries > 0 ? "/" + N(maxRetries) : string.Empty) + ")…";
 
         // Tin hệ thống trong lúc chạy.
         public const string NoticeRetrying =
-            "Claude Code chưa nối được máy chủ Claude (mạng chậm, mất mạng hoặc máy chủ bận) và đang tự thử lại. Bấm Dừng nếu không muốn chờ.";
+            "AIchatREVIT chưa nối được máy chủ (mạng chậm, mất mạng hoặc máy chủ bận) và đang tự thử lại. Bấm Dừng nếu không muốn chờ.";
 
         public static string NoticeStillWaiting(TimeSpan waited) =>
-            "Claude Code đã " + N((int)Math.Round(waited.TotalMinutes < 1 ? 1 : waited.TotalMinutes)) + " phút chưa gửi gì thêm. Có thể AIchatREVIT đang nghĩ lâu; bấm Dừng nếu không muốn chờ.";
+            "AIchatREVIT đã " + N((int)Math.Round(waited.TotalMinutes < 1 ? 1 : waited.TotalMinutes)) + " phút chưa gửi gì thêm. Có thể AIchatREVIT đang nghĩ lâu; bấm Dừng nếu không muốn chờ.";
 
         public static string NoticeVersionNewer(ClaudeVersion installed, ClaudeVersion verified) =>
             "Claude Code trên máy là bản " + installed + ", mới hơn bản AIchatREVIT đã đối chiếu (" + verified + "). Bản mới có thể đổi cách "
@@ -43,13 +43,13 @@ namespace AIchatREVIT.Agent
             "Tuỳ chọn thử nghiệm \"nạp lệnh theo nhu cầu\" cần Claude Code từ bản " + minimum + " trở lên; bản trên máy cũ hơn nên lượt này vẫn nạp đủ lệnh như thường.";
 
         public static string NoticeMcpNotConnected(string status) =>
-            "Claude Code chưa nối được với Revit (trạng thái: " + status + "). AIchatREVIT vẫn trả lời được nhưng chưa thao tác được mô hình.";
+            "AIchatREVIT chưa nối được với Revit (trạng thái: " + status + "). AIchatREVIT vẫn trả lời được nhưng chưa thao tác được mô hình.";
 
         public static string NoticeMcpStartFailed(string reason) =>
             "AIchatREVIT chưa mở được kết nối với Revit (" + reason + "). AIchatREVIT vẫn trả lời được nhưng chưa thao tác được mô hình. "
             + "Hãy đóng rồi mở lại Revit; nếu vẫn báo lỗi này, hãy báo người hỗ trợ.";
 
-        public const string NoticeMcpMissing = "Claude Code không nạp kết nối với Revit. AIchatREVIT vẫn trả lời được nhưng chưa thao tác được mô hình.";
+        public const string NoticeMcpMissing = "AIchatREVIT không nạp kết nối với Revit. AIchatREVIT vẫn trả lời được nhưng chưa thao tác được mô hình.";
 
         public static string Completed(TimeSpan duration, double? costUsd)
         {
@@ -102,17 +102,17 @@ namespace AIchatREVIT.Agent
         public const string OutOfCredits =
             "Tài khoản Claude hết tín dụng hoặc có vấn đề thanh toán. Kiểm tra trang thanh toán của tài khoản Claude rồi gửi lại câu hỏi.";
 
-        public const string ServerBusy = "Máy chủ Claude đang quá tải hoặc gặp lỗi. Chờ vài phút rồi gửi lại câu hỏi.";
+        public const string ServerBusy = "Máy chủ đang quá tải hoặc gặp lỗi. Chờ vài phút rồi gửi lại câu hỏi.";
 
         public const string Network =
-            "Không nối được máy chủ Claude. Kiểm tra mạng Internet (và proxy hay tường lửa của công ty nếu có) rồi gửi lại câu hỏi.";
+            "Không nối được máy chủ. Kiểm tra mạng Internet (và proxy hay tường lửa của công ty nếu có) rồi gửi lại câu hỏi.";
 
-        public const string ModelUnavailable = "Mô hình Claude mà Claude Code chọn hiện không dùng được với tài khoản này. Thử lại sau, hoặc báo người hỗ trợ.";
+        public const string ModelUnavailable = "Mô hình đang chọn hiện không dùng được với tài khoản này. Thử lại sau, hoặc báo người hỗ trợ.";
 
         /// <summary>Đợt UX: khách đã chọn một model riêng trong Cài đặt mà Claude Code không dùng được.</summary>
         public const string ModelUnavailableChosen =
             "Mô hình bạn chọn trong Cài đặt không dùng được với tài khoản này (có thể tên không đúng hoặc gói của bạn chưa có mô hình đó). "
-            + "Mở Cài đặt, đổi Mô hình về \"Theo Claude Code\" rồi gửi lại câu hỏi.";
+            + "Mở Cài đặt, đổi Mô hình về \"Theo mặc định\" rồi gửi lại câu hỏi.";
 
         /// <summary>Đợt UX: gói tài khoản không dùng được Claude Code (vd gói Free).</summary>
         public const string PlanNotUsable =
@@ -127,13 +127,13 @@ namespace AIchatREVIT.Agent
         public const string AnswerTooLong = "Câu trả lời dài quá mức AIchatREVIT cho phép nên bị cắt. Hãy hỏi gọn hơn hoặc chia nhỏ yêu cầu.";
 
         public static string StartupTimeout(TimeSpan waited) =>
-            "Claude Code không khởi động được sau " + Seconds(waited) + ". Thử gửi lại; nếu vẫn lỗi, khởi động lại máy hoặc cài lại Claude Code.";
+            "AIchatREVIT không khởi động được sau " + Seconds(waited) + ". Thử gửi lại; nếu vẫn lỗi, khởi động lại máy hoặc cài lại Claude Code.";
 
         public static string AbnormalExit(int exitCode, string? detail) =>
-            "Claude Code dừng bất thường (mã thoát " + exitCode.ToString(CultureInfo.InvariantCulture) + ")"
+            "AIchatREVIT dừng bất thường (mã thoát " + exitCode.ToString(CultureInfo.InvariantCulture) + ")"
             + (string.IsNullOrEmpty(detail) ? "." : ": " + detail) + " Thử gửi lại câu hỏi; nếu vẫn lỗi, chụp màn hình gửi người hỗ trợ.";
 
-        public const string NoResult = "Claude Code dừng mà không gửi câu trả lời. Thử gửi lại câu hỏi; nếu vẫn lỗi, chụp màn hình gửi người hỗ trợ.";
+        public const string NoResult = "AIchatREVIT dừng mà không gửi câu trả lời. Thử gửi lại câu hỏi; nếu vẫn lỗi, chụp màn hình gửi người hỗ trợ.";
 
         public const string ResumeFailed =
             " Không mở lại được cuộc trò chuyện trước nên AIchatREVIT đã bắt đầu cuộc trò chuyện mới: gửi lại câu hỏi (AIchatREVIT không nhớ các tin trước).";
@@ -157,7 +157,7 @@ namespace AIchatREVIT.Agent
             "Câu hỏi dài " + N(length) + " ký tự, quá giới hạn " + N(max) + " ký tự. Hãy rút gọn hoặc chia thành nhiều câu.";
 
         public static string Failed(string detail) =>
-            "Claude Code báo lỗi: " + detail + " Thử gửi lại câu hỏi; nếu vẫn lỗi, chụp màn hình gửi người hỗ trợ.";
+            "AIchatREVIT báo lỗi: " + detail + " Thử gửi lại câu hỏi; nếu vẫn lỗi, chụp màn hình gửi người hỗ trợ.";
 
         // Dòng tài khoản ở trên khung chat.
         public const string AccountChecking = "Đang kiểm Claude Code và tài khoản…";
@@ -297,7 +297,7 @@ namespace AIchatREVIT.Agent
         }
 
         public static string CommandTimedOut(string command, TimeSpan waited) =>
-            "Lệnh " + command + " của Claude Code không trả lời sau " + Seconds(waited) + ".";
+            "Lệnh " + command + " của AIchatREVIT không trả lời sau " + Seconds(waited) + ".";
 
         private static string N(int value) => value.ToString(CultureInfo.InvariantCulture);
 

@@ -28,7 +28,7 @@ Thời gian: khoảng 30 phút.
 
 | # | Làm | Phải thấy |
 | --- | --- | --- |
-| 1 | Gõ `Nhìn view hiện tại xem tường đã kín chưa` | Dòng trạng thái hiện "AIchatREVIT đang dùng lệnh Xem ảnh chụp view…". Một hộp của Revit hiện ra, tiêu đề giống hộp xác nhận xoá của AIchatREVIT, theo giao diện sáng / tối của Revit. Dòng chính: AIchatREVIT muốn xem ảnh chụp view "Level 1". Có câu nói ảnh gửi tới Anthropic qua Claude Code và Claude Code lưu một bản trên máy (mặc định 30 ngày). Ba nút lớn: **Cho xem lần này**, **Cho xem tới khi đóng Revit**, **Không**; ô tích **Tắt hẳn…** ở dưới. |
+| 1 | Gõ `Nhìn view hiện tại xem tường đã kín chưa` | Dòng trạng thái hiện "AIchatREVIT đang dùng lệnh Xem ảnh chụp view…". Một hộp của Revit hiện ra, tiêu đề giống hộp xác nhận xoá của AIchatREVIT, theo giao diện sáng / tối của Revit. Dòng chính (từ 15/12/2026): AIchatREVIT muốn xem ảnh của view «Level 1» để phân tích. Cho phép gửi ảnh này? Không còn câu về Anthropic hay Claude Code lưu một bản. Ba nút lớn: **Cho xem lần này**, **Cho xem tới khi đóng Revit**, **Không**; ô tích **Tắt hẳn…** ở dưới. |
 | 2 | Nhìn hộp, **không bấm gì**, nhấn **Enter** | Hộp đóng, coi như **Không** (nút mặc định là Không). Claude nói không được xem ảnh và làm tiếp bằng dữ liệu mô hình (hoặc hỏi cậu mô tả). Khung chat hiện câu báo cậu đã từ chối (nếu có). |
 | 3 | Gõ lại câu ở dòng 1, bấm **Không** | Như dòng 2. Không có ảnh nào được gửi. |
 | 4 | Gõ lại câu ở dòng 1, bấm dấu **X** đóng hộp (hoặc Esc) | Như dòng 2. |
