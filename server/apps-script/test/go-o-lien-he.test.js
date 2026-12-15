@@ -194,20 +194,45 @@ test('máy chủ không còn đọc hai nhãn cũ: giá trị còn sót trong ô
   assert.equal(tq.giaTri()[ten - 1][1], 'Tên Giả');
 });
 
-test('dòng có công thức (cột A hoặc ô khác) thì KHÔNG bị xóa, có dòng báo giữ nguyên; dòng giá trị thật cùng nhãn ở dưới vẫn không bị động tới', () => {
+test('dòng có công thức VẪN bị xóa hẳn (cột A là công thức tính ra đúng nhãn, hoặc ô khác của dòng có công thức), dòng báo có ghi chú; công thức tính ra khác nhãn thì không xóa', () => {
   const may = mayChuMoi();
   const tq = tongQuan(may);
   const a = themDong(may, 'x', 'y', 'z');
-  tq.getRange(a, 1).setFormula('="Tên liên hệ"');
-  tq.getRange(a, 1).setValue('Tên liên hệ'); // giá trị tính ra khớp nhãn, ô vẫn là công thức
-  tq.getRange(a, 1).setFormula('="Tên liên hệ"');
-  tq.getRange(a, 1).trang.o[a - 1][0].v = 'Tên liên hệ';
+  tq.getRange(a, 1).setFormula('="Tên liên hệ"', 'Tên liên hệ');
   const b = themDong(may, 'Zalo / số điện thoại', 'giá trị', '');
-  tq.getRange(b, 2).setFormula('=1+1');
-  tq.getRange(b, 2).trang.o[b - 1][1].v = 'giá trị';
-  const truoc = chupAnh(may);
+  tq.getRange(b, 2).setFormula('=1+1', 'giá trị');
+  const c = themDong(may, 'Giữ', 'g', 'h');
+  tq.getRange(c, 1).setFormula('="Tên liên hệ "', 'Tên liên hệ ');
   const viec = ketQuaDungSheet(may);
-  assert.equal(chupAnh(may), truoc, 'không dòng nào bị xóa');
-  assert.ok(!viec.some((v) => /đã xóa hẳn dòng ô cũ/.test(v)));
-  assert.equal(viec.filter((v) => /giữ nguyên dòng/.test(v)).length, 2);
+  assert.equal(tq.getRange(a, 2).getDisplayValues()[0][0], 'g', 'hai dòng công thức đã bị xóa, dòng dưới dịch lên');
+  const sau = tq.giaTri();
+  assert.ok(!sau.some((d) => d[0] === 'Zalo / số điện thoại'));
+  assert.equal(sau.length, c - 2);
+  assert.equal(tq.getRange(c - 2, 1, 1, 1).getFormulas()[0][0], '="Tên liên hệ "', 'công thức tính ra nhãn lệch (thừa dấu cách) không bị xóa');
+  const bao = viec.filter((v) => /đã xóa hẳn dòng ô cũ/.test(v));
+  assert.equal(bao.length, 2);
+  assert.ok(bao.every((v) => /dòng có công thức, liên hệ/.test(v)));
+});
+
+test('dòng không có công thức: dòng báo KHÔNG có ghi chú "dòng có công thức"', () => {
+  const may = mayChuMoi();
+  themDong(may, 'Tên liên hệ', 'a', 'b');
+  const viec = ketQuaDungSheet(may);
+  const bao = viec.filter((v) => /đã xóa hẳn dòng ô cũ/.test(v));
+  assert.equal(bao.length, 1);
+  assert.ok(!/công thức/.test(bao[0]));
+});
+
+test('nhãn trùng, dòng đầu khớp có công thức: chỉ dòng đầu bị xóa, dòng thứ hai (giá trị thật) còn nguyên và dịch lên', () => {
+  const may = mayChuMoi();
+  const tq = tongQuan(may);
+  const d1 = themDong(may, 'x', 'một', 'c');
+  tq.getRange(d1, 1).setFormula('="Tên liên hệ"', 'Tên liên hệ');
+  const d2 = themDong(may, 'Tên liên hệ', 'hai', 'c');
+  const viec = ketQuaDungSheet(may);
+  const sau = tq.giaTri();
+  assert.equal(sau.length, d2 - 1);
+  assert.deepEqual(sau[d1 - 1].slice(0, 3), ['Tên liên hệ', 'hai', 'c']);
+  assert.equal(viec.filter((v) => /đã xóa hẳn dòng ô cũ/.test(v)).length, 1);
+  assert.ok(viec.some((v) => v.includes('dòng ' + d1 + ' trước khi xóa, dòng có công thức')));
 });

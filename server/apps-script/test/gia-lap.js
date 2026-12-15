@@ -236,6 +236,7 @@ class VungGia {
   }
   setValue(giaTri) { return this.moiO((o) => ghiMotO(o, giaTri)); }
   clearContent() { return this.moiO((o) => { o.v = ''; o.f = ''; }); }
+  getDisplayValues() { return this.getValues().map((d) => d.map((v) => String(v))); }
   getFormulas() {
     const kq = [];
     for (let d = 0; d < this.soDong; d++) {
@@ -250,7 +251,7 @@ class VungGia {
     return kq;
   }
   getFormula() { const h = this.trang.o[this.dong - 1]; const o = h && h[this.cot - 1]; return o ? o.f : ''; }
-  setFormula(congThuc) { return this.moiO((o) => { o.f = congThuc; o.v = '#CÔNG THỨC'; }); }
+  setFormula(congThuc, giaTriTinh) { return this.moiO((o) => { o.f = congThuc; o.v = giaTriTinh === undefined ? '#CÔNG THỨC' : giaTriTinh; }); }
   getNumberFormat() { const h = this.trang.o[this.dong - 1]; const o = h && h[this.cot - 1]; return o ? o.dd : ''; }
   setNumberFormat(dd) { return this.moiO((o) => { o.dd = dd; }); }
   setDataValidation(kiem) { return this.moiO((o) => { o.kiem = kiem; }); }

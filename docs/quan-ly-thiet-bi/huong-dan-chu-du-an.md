@@ -403,7 +403,7 @@ thẻ "Phiên bản mới" là thông tin ghi sẵn trong add-in; muốn đổi 
 NGUYÊN VĂN từng ký tự) và **xoá hẳn đúng hai dòng đó** (không để dòng trống; các dòng bên dưới dịch lên, mã luôn tìm theo nhãn nên không hỏng). Mã xoá từ dòng dưới lên cho khỏi lệch dòng, không đụng
 trang nào khác; không thấy hai dòng thì không làm gì; chạy lại nhiều lần không hại; nhãn gõ khác (thừa khoảng trắng, đổi hoa thường, thêm chữ) thì để nguyên; nhãn trùng thì chỉ dòng đầu bị xoá. Kết quả
 "Kiểm tra máy chủ" có dòng "Trang Tổng quan: đã xóa hẳn dòng ô cũ …" (kèm số dòng trước khi xoá) cho mỗi dòng đã xoá. Việc xoá dòng không hoàn lại được: cậu cần giữ số điện thoại cũ ở đâu thì **chép ra trước** khi chạy.
-Nếu cậu tự đặt công thức, vùng đặt tên hay vùng bảo vệ trỏ vào số dòng cụ thể của trang Tổng quan thì kiểm lại sau khi chạy (mã của dự án không có thứ nào như vậy).
+Dòng có công thức (cột A là công thức tính ra đúng nhãn, hoặc ô khác của dòng là công thức) **cũng bị xoá**; dòng báo ghi thêm "dòng có công thức". Chép ra trước nếu cần giữ. Nếu cậu tự đặt vùng đặt tên hay vùng bảo vệ trỏ vào số dòng cụ thể của trang Tổng quan thì kiểm lại sau khi chạy (mã của dự án không có thứ nào như vậy).
 Chưa dán mã mới thì máy chủ cũ vẫn gửi liên hệ, add-in mới bỏ qua nên không hỏng.
 
 ### 10.3. Trang Nhật ký, Phiên bản
