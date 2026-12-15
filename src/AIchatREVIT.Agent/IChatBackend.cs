@@ -88,6 +88,9 @@ namespace AIchatREVIT.Agent
 
         /// <summary>Model khách chọn trong Cài đặt (hoặc model mặc định) không dùng được với tài khoản này.</summary>
         ModelUnavailable,
+
+        /// <summary>Hết hạn mức sử dụng của gói (đợt UX 2, đợt C, U12): khung chat hiện nút "Tiếp tục việc dở".</summary>
+        UsageLimit,
     }
 
     /// <summary>Lỗi có câu thông báo cho người dùng (tiếng Việt), hiện nguyên văn trong khung chat.</summary>

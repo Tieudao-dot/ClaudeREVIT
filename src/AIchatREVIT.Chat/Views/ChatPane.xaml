@@ -55,6 +55,12 @@
                         AutomationProperties.Name="{x:Static chat:ChatTexts.NewConversation}"
                         Margin="{DynamicResource CR.ControlGap}"
                         Command="{Binding NewConversationCommand}" />
+                <!-- Đợt UX 2, đợt C (U10): mở câu mẫu có chỗ trống và "Câu của tôi" bất cứ lúc nào (Views/PromptBar.xaml). -->
+                <ToggleButton Content="{x:Static chat:ChatTexts.PromptLibraryButton}"
+                              ToolTip="{x:Static chat:ChatTexts.PromptLibraryButtonToolTip}"
+                              AutomationProperties.Name="{x:Static chat:ChatTexts.PromptLibraryButton}"
+                              Margin="{DynamicResource CR.ControlGap}"
+                              IsChecked="{Binding IsPromptLibraryOpen, Mode=TwoWay}" />
                 <!-- Đợt UX 2 (U6): Trợ giúp ngay trong khung chat (Views/HelpPanel.xaml). -->
                 <ToggleButton Content="{x:Static chat:ChatTexts.HelpButton}"
                               ToolTip="{x:Static chat:ChatTexts.HelpButtonToolTip}"
@@ -165,6 +171,7 @@
                     </StackPanel>
                 </Border>
             </Border>
+            <views:ConversationsPanel x:Name="ConversationsArea" DataContext="{Binding History.Conversations}" /> <!-- đợt UX 2, đợt C (U16): các cuộc trò chuyện của file này -->
             <views:HelpPanel x:Name="HelpArea" DataContext="{Binding Help}" /> <!-- đợt UX 2 (U6): bảng Trợ giúp, chỉ hiện khi bấm "?" -->
             <!--
               Lời chào ở file chưa có chat (đợt cải thiện UX, nhóm E): thẻ ghim như các thẻ thiết bị, ngoài danh sách tin nhắn nên không
@@ -381,6 +388,31 @@
                                 Command="{Binding CancelQueuedCommand}" />
                         <TextBlock Text="{Binding QueuedChipText}" TextWrapping="Wrap" />
                     </DockPanel>
+                </Border>
+                <!-- Đợt UX 2, đợt C (U12): lượt vừa lỗi vì hết hạn mức thì hiện nút "Tiếp tục việc dở" (gửi lại một câu cố định như tin thường). -->
+                <Border DockPanel.Dock="Top"
+                        x:Name="ContinueCard"
+                        Visibility="{Binding HasContinueCard, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+                        Background="{DynamicResource CR.UserMessageBackground}"
+                        BorderBrush="{DynamicResource CR.FocusBorder}"
+                        BorderThickness="{DynamicResource CR.BorderThickness}"
+                        Padding="{DynamicResource CR.SkillCardPadding}"
+                        Margin="{DynamicResource CR.BlockMargin}">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static chat:ChatTexts.ContinueCardText}" TextWrapping="Wrap" />
+                        <WrapPanel>
+                            <Button Content="{x:Static chat:ChatTexts.ContinueButton}"
+                                    ToolTip="{x:Static chat:ChatTexts.ContinueButtonToolTip}"
+                                    AutomationProperties.Name="{x:Static chat:ChatTexts.ContinueButton}"
+                                    Margin="{DynamicResource CR.ControlGap}"
+                                    Command="{Binding ContinueCommand}" />
+                            <Button Style="{DynamicResource CR.TextButton}"
+                                    Content="{x:Static chat:ChatTexts.ContinueDismiss}"
+                                    AutomationProperties.Name="{x:Static chat:ChatTexts.ContinueDismiss}"
+                                    Margin="{DynamicResource CR.ControlGap}"
+                                    Command="{Binding ContinueDismissCommand}" />
+                        </WrapPanel>
+                    </StackPanel>
                 </Border>
                 <!-- Đợt UX 2, đợt B (U4): thẻ "Đã tạo" dưới câu trả lời. Số liệu từ sổ bước hoàn tác; nút chỉ chọn / phóng tới, không ghi mô hình. -->
                 <Border DockPanel.Dock="Top"

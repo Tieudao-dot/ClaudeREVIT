@@ -114,6 +114,12 @@
             </StackPanel>
         </Border>
 
+        <TextBlock Text="{x:Static chat:ChatTexts.PromptLibraryEmpty}"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource CR.TextSecondary}"
+                   Margin="{DynamicResource CR.BlockMargin}"
+                   Visibility="{Binding ShowPromptLibraryEmpty, Converter={StaticResource BoolToVisibility}}" />
+
         <!-- Đợt UX 2, đợt B (U10): "Câu của tôi" (dấu sao trên câu đã gửi). Bấm câu thì điền vào ô nhập, chưa gửi. -->
         <StackPanel x:Name="SavedPromptsArea"
                     Visibility="{Binding ShowSavedPrompts, Converter={StaticResource BoolToVisibility}}"

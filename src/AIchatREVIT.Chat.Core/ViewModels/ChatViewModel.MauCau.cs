@@ -63,7 +63,33 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Hiện khối câu mẫu có chỗ trống cạnh gợi ý.</summary>
         public bool ShowPromptTemplates => ShowSavedAndTemplateArea && HasPromptTemplates;
 
-        private bool ShowSavedAndTemplateArea => !_disposed && !IsRunning && !IsInputLocked && !_hasUserMessages && InputText.Length == 0 && _pendingTable == null;
+        private bool ShowSavedAndTemplateArea =>
+            !_disposed && !IsRunning && !IsInputLocked && _pendingTable == null && (_promptLibraryOpen || (!_hasUserMessages && InputText.Length == 0));
+
+        private bool _promptLibraryOpen;
+
+        /// <summary>
+        /// Đợt UX 2, đợt C (chủ dự án chốt 15/12/2026 về U10): nút "Mẫu câu" ở thanh trên mở khối câu mẫu có chỗ trống và "Câu của tôi" bất cứ lúc nào, kể cả
+        /// giữa cuộc trò chuyện. Tự đóng khi khách dùng một câu, gửi tin, hay Claude bắt đầu làm việc.
+        /// </summary>
+        public bool IsPromptLibraryOpen
+        {
+            get => _promptLibraryOpen;
+            set
+            {
+                if (_promptLibraryOpen != value)
+                {
+                    _promptLibraryOpen = value;
+                    OnPropertyChanged();
+                    RaisePromptState();
+                }
+            }
+        }
+
+        /// <summary>Khối mở bằng nút "Mẫu câu" mà chưa có câu mẫu nào lẫn câu đã lưu: hiện một dòng giải thích thay vì trống.</summary>
+        public bool ShowPromptLibraryEmpty => ShowSavedAndTemplateArea && _promptLibraryOpen && !HasPromptTemplates && !HasSavedPrompts;
+
+        private void ClosePromptLibrary() => IsPromptLibraryOpen = false;
 
         /// <summary>Gắn nơi nhớ "Câu của tôi" (add-in thật). Không gắn thì dấu sao chỉ nhớ trong phiên.</summary>
         public void AttachSavedPrompts(ISavedPromptsStore store)
@@ -153,7 +179,11 @@ namespace AIchatREVIT.Chat.ViewModels
                 string chosen = text;
                 _savedPrompts.Add(new SavedPromptViewModel(
                     chosen,
-                    new RelayCommand(() => UseSuggestion(chosen)),
+                    new RelayCommand(() =>
+                    {
+                        UseSuggestion(chosen);
+                        ClosePromptLibrary();
+                    }),
                     new RelayCommand(() => RemoveSavedPrompt(chosen))));
             }
 
@@ -208,7 +238,15 @@ namespace AIchatREVIT.Chat.ViewModels
                 }
             }
 
-            _templateForm = new PromptTemplateForm(definition, fields, text => InputText = text, CloseTemplateForm);
+            _templateForm = new PromptTemplateForm(
+                definition,
+                fields,
+                text =>
+                {
+                    InputText = text;
+                    ClosePromptLibrary();
+                },
+                CloseTemplateForm);
             OnPropertyChanged(nameof(TemplateForm));
             OnPropertyChanged(nameof(HasTemplateForm));
         }

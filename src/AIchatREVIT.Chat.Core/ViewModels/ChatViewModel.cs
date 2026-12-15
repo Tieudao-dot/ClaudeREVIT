@@ -554,6 +554,8 @@ namespace AIchatREVIT.Chat.ViewModels
 
             sent = UndoMarkTurnStart(sent, out bool undoNoteTaken); // đợt LV1-HT: sổ bước ghi nhận lượt mới; sau khi khách Đồng ý hoàn tác, thêm câu cố định báo Claude
 
+            HideContinueCard(); // đợt UX 2, đợt C (U12): có lượt mới thì hết "Tiếp tục việc dở"
+            ClosePromptLibrary(); // đợt UX 2, đợt C (U10): gửi tin thì khối "Mẫu câu" đóng
             _skillsUsedThisTurn.Clear();
             _greeting?.ChatStarted(CurrentDocumentKey); // thôi chào ở file này
             Messages.Add(new ChatMessageViewModel(ChatRole.User, text));
@@ -613,6 +615,7 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             StatusText = ChatTexts.StatusStopped;
+            ShowCreatedCardAfterTurn(); // đợt UX 2, đợt C (U4, chủ dự án chốt 15/12/2026): Dừng vẫn hiện thẻ "Đã tạo" cho các lệnh đã xong trước khi dừng
         }
 
         public void NewConversation()
@@ -630,6 +633,8 @@ namespace AIchatREVIT.Chat.ViewModels
 
             DeclineApprovals(); // đợt LV1
             ClearQueue(); // đợt UX 2, đợt B (U1): cuộc trò chuyện mới thì không còn tin chờ
+            HideContinueCard(); // đợt UX 2, đợt C (U12)
+            _history?.BeforeNewConversation(); // đợt UX 2, đợt C (U16): cất cuộc đang mở vào danh sách trước khi xoá khỏi màn hình
             Messages.Clear();
             CloseCreatedCard(); // đợt UX 2, đợt B (U4)
             ClosePreviewCard(); // đợt N10
@@ -770,6 +775,7 @@ namespace AIchatREVIT.Chat.ViewModels
             if (error is ChatBackendException failure)
             {
                 HandleFailureKind(failure.Kind);
+                OfferContinue(failure.Kind); // đợt UX 2, đợt C (U12)
             }
 
             // Lỗi có thể do đăng nhập hết hạn hay Claude Code vừa bị gỡ: cập nhật dòng tài khoản (không thêm tin).
@@ -903,6 +909,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _stopCommand.RaiseCanExecuteChanged();
             _primaryCommand.RaiseCanExecuteChanged();
             _newConversationCommand.RaiseCanExecuteChanged();
+            _continueCommand?.RaiseCanExecuteChanged(); // đợt UX 2, đợt C (U12)
             RefreshPreviewCommands(); // đợt N10
         }
 

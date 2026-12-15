@@ -68,3 +68,7 @@ Không ý nào phải dừng. Các điểm cần chủ dự án quyết nằm �
 ## Tiến độ
 
 Đợt B xong, đã đẩy `rvt/ux2-b`.
+
+## Ghi chú 15/12/2026 (chủ dự án chốt, làm ở đợt C, xem `ux2-c.md`)
+
+Điểm 2 và 3 của "Ý nào dừng" ở trên đã chốt: câu mẫu / "Câu của tôi" có thêm nút **Mẫu câu** ở thanh trên (mở bất cứ lúc nào), và bấm Dừng vẫn hiện thẻ "Đã tạo". Điểm 1 giữ nguyên (nút "Hoàn tác việc này" như đang làm). Sáu test cũ đợt B đổi nội dung: chủ dự án đồng ý. Cách xử lý tin chờ U1 khi Dừng / lỗi / quá 10 phút giữ nguyên, đang có khảo sát riêng.

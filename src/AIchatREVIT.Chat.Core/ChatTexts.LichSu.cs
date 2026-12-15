@@ -17,13 +17,13 @@ namespace AIchatREVIT.Chat
         public const string HistoryTurnOnToolTip = "Ghi cuộc trò chuyện của từng file dự án vào máy này, để mở lại Revit vẫn thấy và Claude nhớ tiếp.";
 
         public const string HistoryClearProject = "Xoá lịch sử của file này";
-        public const string HistoryClearProjectToolTip = "Xoá các tin đang hiện và lịch sử đã lưu của file dự án này; Claude bắt đầu cuộc trò chuyện mới.";
+        public const string HistoryClearProjectToolTip = "Xoá các tin đang hiện và toàn bộ lịch sử đã lưu của file dự án này (kể cả các cuộc cũ); Claude bắt đầu cuộc trò chuyện mới.";
         public const string HistoryClearAll = "Xoá toàn bộ lịch sử";
         public const string HistoryClearAllToolTip = "Xoá lịch sử trò chuyện của mọi file dự án trên máy này.";
 
         public const string HistoryClearProjectTitle = "Xoá lịch sử của file này";
         public const string HistoryClearProjectMessage =
-            "Xoá các tin đang hiện và lịch sử trò chuyện đã lưu của file dự án này? Claude sẽ bắt đầu cuộc trò chuyện mới. Mô hình Revit không đổi.";
+            "Xoá các tin đang hiện và toàn bộ lịch sử trò chuyện đã lưu của file dự án này (kể cả các cuộc trò chuyện cũ trong danh sách)? Claude sẽ bắt đầu cuộc trò chuyện mới. Mô hình Revit không đổi.";
         public const string HistoryClearAllTitle = "Xoá toàn bộ lịch sử";
         public const string HistoryClearAllMessage =
             "Xoá lịch sử trò chuyện của mọi file dự án trên máy này? Không lấy lại được. Mô hình Revit không đổi.";

@@ -68,6 +68,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 }
 
                 _owner.Messages.Clear();
+                _owner.HideContinueCard(); // đợt UX 2, đợt C (U12): thẻ "Tiếp tục việc dở" thuộc cuộc trò chuyện vừa rời đi
                 // Bước NT: thẻ "Sẽ làm" thuộc cuộc trò chuyện (và file) vừa rời đi. Để lại thì "Làm thật" gửi kế hoạch của file trước
                 // vào phiên Claude của file này, trong khi mô hình đang mở là file này.
                 _owner.ClosePreviewCard();

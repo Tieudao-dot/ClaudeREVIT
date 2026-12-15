@@ -26,6 +26,19 @@ namespace AIchatREVIT.Chat.History
         /// <summary>Lịch sử lưu mặc định (khách tắt được trong menu "Lịch sử"). Số 36 của kế hoạch, điểm Đ1.</summary>
         public const bool HistoryEnabledByDefault = true;
 
+        /// <summary>
+        /// Đợt UX 2, đợt C (U16): mỗi file dự án giữ tối đa ngần này cuộc trò chuyện (cuộc đang mở và các cuộc cất đi), mỗi cuộc tối đa
+        /// <see cref="HistoryMaxMessages"/> tin. Số đã được chủ dự án duyệt 15/12/2026 (20). File vẫn tối đa <see cref="HistoryMaxFileBytes"/>
+        /// byte cho cả file: quá thì bỏ cuộc cất cũ nhất trước.
+        /// </summary>
+        public const int MaxConversationsPerFile = 20;
+
+        /// <summary>Tên cuộc trò chuyện (lấy từ câu đầu của khách) dài tối đa ngần này ký tự (số kỹ thuật).</summary>
+        internal const int TitleMaxChars = 60;
+
+        /// <summary>Chữ tìm kiếm dài tối đa ngần này ký tự (số kỹ thuật).</summary>
+        internal const int SearchMaxChars = 100;
+
         public static TimeSpan KeepPeriod => TimeSpan.FromDays(HistoryKeepDays);
 
         // ---- Số kỹ thuật (khách không thấy, không cần duyệt) ----

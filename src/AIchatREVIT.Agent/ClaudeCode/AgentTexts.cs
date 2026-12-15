@@ -84,9 +84,12 @@ namespace AIchatREVIT.Agent
         public const string AccountBlocked =
             "Tài khoản Claude đang bị tạm khoá, hoặc tổ chức của tài khoản không cho dùng Claude Code. Đăng nhập tài khoản khác, hoặc hỏi quản trị của tổ chức.";
 
+        /// <summary>Đầu câu báo hết hạn mức; ClaudeErrorMapper nhận ra loại lỗi này bằng đầu câu (đợt UX 2, đợt C, U12: nút "Tiếp tục việc dở").</summary>
+        public const string UsageLimitPrefix = "Đã hết hạn mức sử dụng của gói Claude trong lúc này.";
+
         public static string UsageLimit(DateTimeOffset? resetsAt)
         {
-            string text = "Đã hết hạn mức sử dụng của gói Claude trong lúc này.";
+            string text = UsageLimitPrefix;
             if (resetsAt.HasValue)
             {
                 DateTime local = resetsAt.Value.ToLocalTime().DateTime;

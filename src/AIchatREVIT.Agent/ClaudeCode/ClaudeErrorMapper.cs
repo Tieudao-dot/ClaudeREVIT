@@ -104,6 +104,10 @@ namespace AIchatREVIT.Agent
             {
                 kind = ChatFailureKind.ModelUnavailable;
             }
+            else if (message.StartsWith(AgentTexts.UsageLimitPrefix, StringComparison.Ordinal))
+            {
+                kind = ChatFailureKind.UsageLimit;
+            }
 
             return new TurnFailure(message, sessionLost, kind);
         }

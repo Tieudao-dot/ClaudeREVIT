@@ -388,6 +388,7 @@ namespace AIchatREVIT.Chat.ViewModels
             OnPropertyChanged(nameof(ShowPromptSuggestions));
             OnPropertyChanged(nameof(ShowPromptTemplates)); // đợt UX 2, đợt B (U10)
             OnPropertyChanged(nameof(ShowSavedPrompts));
+            OnPropertyChanged(nameof(ShowPromptLibraryEmpty)); // đợt UX 2, đợt C
             OnPropertyChanged(nameof(HasLastUserText));
             OnPropertyChanged(nameof(CanRedoLast));
             OnPropertyChanged(nameof(HasTablePicker));

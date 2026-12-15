@@ -138,3 +138,33 @@ Cần một máy (hoặc tài khoản Windows) **chưa cài Claude Code hoặc c
 3. Esc khi Cài đặt hoặc Trợ giúp đang mở: xem mục C.8 ở trên.
 
 Ghi vào cuộc trò chuyện với luồng chính: phần nào đạt, phần nào khác "Phải thấy" (kèm ảnh), và các câu hỏi mở ở phần A.9, C.8, D.6 và các mục "Ghi lại" của đợt B.
+
+## Đợt C (15/12/2026): U12, U16 và hai điểm chốt thêm về đợt B
+
+Chưa chạy trên Revit thật. U8 (Revit "Sẵn sàng / Đang bận") **chưa làm**, xem `docs/ban-giao/ux2-c.md`.
+
+### Phần M. Hết hạn mức: "Tiếp tục việc dở" (U12)
+
+1. Dùng tới khi Claude Code báo hết hạn mức (hoặc nhờ người có tài khoản gần hết hạn mức thử). **Phải thấy:** tin lỗi "Đã hết hạn mức sử dụng của gói Claude … Hạn mức làm mới lúc HH:mm …" (giờ chỉ có khi Claude Code báo giờ) và một thẻ "Claude dừng giữa chừng vì hết hạn mức …" với nút **Tiếp tục việc dở** và **Để sau**.
+2. Khi hạn mức đã mở lại, bấm **Tiếp tục việc dở**: khung chat hiện tin "Hãy tiếp tục việc vừa dang dở." như một tin bình thường và Claude làm tiếp. Lệnh đang ghi dở lúc hết hạn mức (nếu có) đã được hoàn tác cả lệnh, nên Claude làm lại từ đầu lệnh đó.
+3. Bấm **Để sau**, hoặc gõ tin khác, hoặc Cuộc trò chuyện mới: thẻ biến mất.
+4. Lỗi khác (mất mạng, máy chủ bận, chưa đăng nhập, hết tín dụng): **không** hiện thẻ này.
+5. Ghi lại: cuộc trò chuyện sau lỗi hạn mức có còn nhớ ngữ cảnh (Claude hiểu "việc vừa dang dở" là việc nào) không; Claude làm tiếp có bị lặp lại việc đã xong không.
+
+### Phần N. Nhiều cuộc trò chuyện mỗi file (U16)
+
+1. Mở một file dự án đã lưu, trò chuyện vài câu, bấm **Cuộc trò chuyện mới**, trò chuyện câu khác. Menu **Lịch sử** có mục **Các cuộc trò chuyện của file này…**: bấm thì mở bảng ở đầu khung chat với một dòng cho cuộc đang mở "(đang mở)" và một dòng mỗi cuộc cũ: tên (lấy từ câu đầu của bạn), ngày giờ, số tin.
+2. Gõ chữ vào ô **Tìm theo chữ** (có dấu hay không dấu đều được, vd "tuong" tìm ra "tường"): danh sách lọc theo tên và nội dung các cuộc.
+3. Bấm **Mở lại** ở một cuộc cũ: các tin của cuộc đó hiện lên khung chat, cuộc đang mở được cất vào danh sách. Nếu Claude còn nhớ (cùng bản add-in, chưa quá 30 ngày): gõ câu tiếp, Claude hiểu ngữ cảnh. Nếu không: có dòng "Claude không còn nhớ cuộc trò chuyện này …".
+4. Bấm **Xuất**: hộp lưu file của Windows (mặc định thư mục Tài liệu), chọn đuôi .md hoặc .txt. Mở file: có tên, ngày, từng tin "Bạn / Claude / Thông báo"; **không** có tên file dự án hay đường dẫn.
+5. Bấm **Xoá** ở một cuộc cũ: hỏi lại, đồng ý thì cuộc đó mất khỏi danh sách và khỏi máy. Cuộc đang mở không có nút Mở lại và Xoá.
+6. Menu Lịch sử > **Xoá lịch sử của file này** xoá cả các cuộc cũ (lời hỏi có nói rõ). **Xoá toàn bộ lịch sử** xoá hết mọi file.
+7. Tắt "Lưu lịch sử trò chuyện": các cuộc cất đi chỉ giữ tới khi đóng Revit (bảng có dòng nhắc). Đóng Revit, mở lại ở file đã lưu: các cuộc cũ vẫn còn.
+8. Tạo hơn 20 cuộc cho một file: cuộc cũ nhất bị bỏ, bảng báo "Mỗi file giữ tối đa 20 cuộc trò chuyện".
+9. Esc khi bảng đang mở: chỉ đóng bảng, không Dừng việc đang chạy.
+10. Ghi lại: bảng có bị cắt chữ khi khung hẹp / cỡ chữ lớn không; ô tìm gõ được không (Revit đôi khi nuốt phím trong ô nhập của khung dockable); thời gian mở bảng khi lịch sử dài.
+
+### Phần O. Hai điểm chốt thêm về đợt B (15/12/2026)
+
+1. Nút **Mẫu câu** ở thanh trên của khung chat (cạnh Trợ giúp): **phải thấy** nó mở khối câu mẫu có chỗ trống và "Câu của tôi" bất cứ lúc nào, kể cả đang giữa cuộc trò chuyện hoặc ô nhập đang có chữ. Điền một mẫu / bấm một câu đã lưu / gửi tin thì khối tự đóng. Khi file không có câu mẫu và chưa lưu câu nào: có dòng giải thích.
+2. Bấm **Dừng** khi Claude đã tạo xong vài phần tử: **phải thấy** thẻ **Đã tạo** cho các phần tử của những lệnh đã xong trước khi dừng (lệnh đang dở bị hoàn tác thì không tính). Ghi lại: lệnh đang chạy lúc bấm Dừng mà Revit làm nốt sau đó có làm thẻ thiếu phần tử không (thẻ dựng ngay lúc Dừng).

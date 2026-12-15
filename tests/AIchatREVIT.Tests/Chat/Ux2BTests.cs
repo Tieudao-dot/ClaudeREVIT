@@ -1191,5 +1191,143 @@ namespace AIchatREVIT.Tests.Chat
             Directory.CreateDirectory(dir);
             return dir;
         }
+
+        // ================================================================ đợt C (chủ dự án chốt 15/12/2026 về đợt B)
+
+        [Fact]
+        public async Task CreatedCard_StillShowsAfterStop_ForTheCommandsThatFinishedBeforeStopping()
+        {
+            var backend = new TurnBackend();
+            var host = new FakeCreatedHost { Summary = new CreatedSummary(new[] { new KeyValuePair<string, int>("tường", 2) }, new long[] { 11, 12 }) };
+            (ChatViewModel chat, UndoController undo) = ChatWithUndo(backend);
+            using (chat)
+            {
+                chat.AttachCreatedElements(host);
+                chat.InputText = "dựng nhà";
+                chat.Send();
+                backend.WaitCalls(1);
+                // Một lệnh đã xong (hai tường), lệnh kế bị rollback nên Revit không báo "Committed" cho nó: chỉ hai tường được tính.
+                undo.OnDocumentChanged("doc:1", ModelChangeKind.Committed, new[] { ToolNames.TransactionPrefix + "create_walls" }, new long[] { 11, 12 });
+                chat.Stop();
+                await Done(chat.CurrentCreatedTask);
+
+                Assert.True(chat.Created!.IsOpen);
+                Assert.Equal(ChatTexts.CreatedTitle("2 tường"), chat.Created.Title);
+                backend.Release(0);
+            }
+        }
+
+        [Fact]
+        public async Task CreatedCard_AfterStop_ShowsNothingWhenNoCommandFinished()
+        {
+            var backend = new TurnBackend();
+            var host = new FakeCreatedHost { Summary = new CreatedSummary(new[] { new KeyValuePair<string, int>("tường", 1) }, new long[] { 1 }) };
+            (ChatViewModel chat, UndoController _) = ChatWithUndo(backend);
+            using (chat)
+            {
+                chat.AttachCreatedElements(host);
+                chat.InputText = "dựng";
+                chat.Send();
+                backend.WaitCalls(1);
+                chat.Stop();
+                await Done(chat.CurrentCreatedTask);
+                Assert.False(chat.Created!.IsOpen);
+                backend.Release(0);
+            }
+        }
+
+        [Fact]
+        public async Task PromptLibraryButton_OpensTemplatesAndSavedPromptsInTheMiddleOfAConversation()
+        {
+            var backend = new TurnBackend();
+            var tracker = new PromptModelTracker(ToolNames.TransactionPrefix);
+            tracker.SetSnapshot(PromptModelSnapshot.FromCounts(0, 0, new[] { "Tầng 1", "Mái" }));
+            var store = new MemorySavedPromptsStore();
+            using (ChatViewModel chat = NewChat(backend))
+            {
+                chat.AttachPromptTools(tracker, null);
+                chat.AttachSavedPrompts(store);
+                chat.SavePrompt("Đổi chiều cao tường thành 3 m.");
+
+                // Cuộc trò chuyện đã bắt đầu: khối mẫu câu ẩn như đợt B.
+                chat.InputText = "xin chào";
+                chat.Send();
+                backend.Release(0);
+                await Done(chat.CurrentTurn);
+                chat.InputText = string.Empty;
+                Assert.False(chat.ShowPromptTemplates);
+                Assert.False(chat.ShowSavedPrompts);
+
+                // Nút "Mẫu câu" mở lại được, kể cả khi ô nhập đang có chữ.
+                chat.IsPromptLibraryOpen = true;
+                Assert.True(chat.ShowPromptTemplates);
+                Assert.True(chat.ShowSavedPrompts);
+                chat.InputText = "đang gõ dở";
+                Assert.True(chat.ShowPromptTemplates);
+
+                // Dùng một câu thì khối tự đóng; câu được điền, chưa gửi.
+                chat.SavedPrompts[0].UseCommand.Execute(null);
+                Assert.False(chat.IsPromptLibraryOpen);
+                Assert.False(chat.ShowSavedPrompts);
+                Assert.Equal(1, backend.Calls);
+            }
+        }
+
+        [Fact]
+        public void PromptLibraryButton_FillingATemplateClosesIt_SendingClosesIt_AndAnEmptyLibraryExplainsItself()
+        {
+            var backend = new TurnBackend();
+            var tracker = new PromptModelTracker(ToolNames.TransactionPrefix);
+            tracker.SetSnapshot(PromptModelSnapshot.FromCounts(0, 0, new[] { "Tầng 1" }));
+            using (ChatViewModel chat = NewChat(backend))
+            {
+                chat.AttachPromptTools(tracker, null);
+                chat.IsPromptLibraryOpen = true;
+                chat.PromptTemplates[0].OpenCommand.Execute(null);
+                PromptTemplateForm form = chat.TemplateForm!;
+                form.Fields[0].Value = "10";
+                form.Fields[1].Value = "6";
+                form.Fields[2].Value = "3";
+                form.FillCommand.Execute(null);
+                Assert.False(chat.IsPromptLibraryOpen);
+                Assert.Equal(0, backend.Calls);
+
+                chat.IsPromptLibraryOpen = true;
+                chat.Send();
+                Assert.False(chat.IsPromptLibraryOpen);
+                backend.Release(0);
+            }
+
+            var empty = new PromptModelTracker(ToolNames.TransactionPrefix);
+            empty.SetSnapshot(new PromptModelSnapshot(PromptModelState.NoDocument, null, null));
+            using (ChatViewModel chat = NewChat(new TurnBackend()))
+            {
+                chat.AttachPromptTools(empty, null);
+                chat.IsPromptLibraryOpen = true;
+                Assert.False(chat.HasPromptTemplates);
+                Assert.True(chat.ShowPromptLibraryEmpty);
+            }
+        }
+
+        [Fact]
+        public void PromptLibraryButton_IsInTheToolbar_AndTheTextsAreInTheTextsFile()
+        {
+            string xaml = File.ReadAllText(FindFile("src/AIchatREVIT.Chat/Views/ChatPane.xaml"));
+            Assert.Contains("IsPromptLibraryOpen", xaml);
+            Assert.Contains("ChatTexts.PromptLibraryButton", xaml);
+            Assert.DoesNotContain("Mẫu câu", xaml); // chữ nằm ở ChatTexts, không viết cứng trong XAML
+        }
+
+        private static string FindFile(string relative)
+        {
+            string? dir = AppContext.BaseDirectory;
+            while (dir != null && !File.Exists(Path.Combine(dir, relative)))
+            {
+                dir = Path.GetDirectoryName(dir);
+            }
+
+            Assert.NotNull(dir);
+            return Path.Combine(dir!, relative);
+        }
     }
 }

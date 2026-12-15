@@ -75,6 +75,7 @@ namespace AIchatREVIT.Addin
                     new ChatHistoryStore(dataDirectory),
                     new ChatHistorySettingsFile(dataDirectory),
                     new ClaudeSessionMemory(backend));
+                controller.AttachExportTarget(new AIchatREVIT.Chat.WpfConversationExportDialog()); // đợt UX 2, đợt C (U16): nút Xuất
                 viewModel.AttachHistory(controller);
                 _controller = controller;
                 if (_lastActive != null)

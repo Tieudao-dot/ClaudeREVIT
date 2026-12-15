@@ -48,12 +48,13 @@ namespace AIchatREVIT.Chat.ViewModels
                 return false;
             }
 
-            bool panelOpen = Settings.IsOpen || Help.IsOpen;
+            bool panelOpen = Settings.IsOpen || Help.IsOpen || (_history?.IsListOpen ?? false);
             if (key == ChatShortcutKey.Escape && !shift && !control && !alt && !IsApprovalPending && !suggestionOpen && panelOpen)
             {
                 // Đợt UX 2, đợt B: Esc khi Cài đặt hay Trợ giúp đang mở chỉ đóng bảng đó, không Dừng việc đang chạy.
                 Settings.IsOpen = false;
                 Help.IsOpen = false;
+                _history?.CloseList(); // đợt UX 2, đợt C (U16)
                 return true;
             }
 

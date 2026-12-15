@@ -1,0 +1,92 @@
+<!--
+  Đợt UX 2, đợt C (U16): bảng "Các cuộc trò chuyện của file này" trong khung chat. Mở từ menu Lịch sử. DataContext là ConversationListViewModel
+  (ChatPane gán DataContext="{Binding History.Conversations}"). Ô tìm theo chữ, mỗi cuộc một dòng với Mở lại / Xuất / Xoá. Chữ lấy từ
+  AIchatREVIT.Chat.Core/ChatTexts.Ux2C.cs; màu, phông, khoảng cách gọi bằng {DynamicResource CR.…} (file theme RevitTheme.cs).
+-->
+<UserControl x:Class="AIchatREVIT.Chat.Views.ConversationsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <Border Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+            Background="{DynamicResource CR.ChromeBackground}"
+            BorderBrush="{DynamicResource CR.Border}"
+            BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+            Padding="{DynamicResource CR.SkillsPanelPadding}"
+            AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationsPanelName}">
+        <DockPanel>
+            <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource CR.BlockMargin}">
+                <Button DockPanel.Dock="Right"
+                        Style="{DynamicResource CR.TextButton}"
+                        Content="{x:Static chat:ChatTexts.ConversationsClose}"
+                        ToolTip="{x:Static chat:ChatTexts.ConversationsCloseToolTip}"
+                        AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationsClose}"
+                        Command="{Binding CloseCommand}" />
+                <TextBlock Text="{x:Static chat:ChatTexts.ConversationsTitle}"
+                           VerticalAlignment="Center"
+                           FontWeight="{DynamicResource CR.StrongFontWeight}" />
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Top"
+                       Text="{Binding StateText}"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource CR.TextSecondary}"
+                       Margin="{DynamicResource CR.BlockMargin}"
+                       Visibility="{Binding HasStateText, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+            <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource CR.BlockMargin}">
+                <TextBlock DockPanel.Dock="Left" Text="{x:Static chat:ChatTexts.ConversationsSearchLabel}" VerticalAlignment="Center" />
+                <TextBox Text="{Binding Query, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         Margin="{DynamicResource CR.ControlGap}"
+                         ToolTip="{x:Static chat:ChatTexts.ConversationsSearchToolTip}"
+                         AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationsSearchLabel}" />
+            </DockPanel>
+            <TextBlock DockPanel.Dock="Top"
+                       Text="{Binding Feedback}"
+                       TextWrapping="Wrap"
+                       Foreground="{DynamicResource CR.TextSecondary}"
+                       Margin="{DynamicResource CR.BlockMargin}"
+                       Visibility="{Binding HasFeedback, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+            <TextBlock DockPanel.Dock="Top"
+                       Text="{Binding EmptyText}"
+                       TextWrapping="Wrap"
+                       Margin="{DynamicResource CR.BlockMargin}"
+                       Visibility="{Binding HasEmptyText, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+            <ScrollViewer MaxHeight="{DynamicResource CR.HelpPanelMaxHeight}"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Focusable="False">
+                <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="{DynamicResource CR.BlockMargin}">
+                                <TextBlock Text="{Binding Line}" TextWrapping="Wrap" />
+                                <WrapPanel>
+                                    <Button Content="{x:Static chat:ChatTexts.ConversationOpen}"
+                                            ToolTip="{x:Static chat:ChatTexts.ConversationOpenToolTip}"
+                                            AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationOpen}"
+                                            Margin="{DynamicResource CR.ControlGap}"
+                                            Command="{Binding OpenCommand}"
+                                            Visibility="{Binding CanOpenOrDelete, Converter={StaticResource BoolToVisibility}}" />
+                                    <Button Content="{x:Static chat:ChatTexts.ConversationExport}"
+                                            ToolTip="{x:Static chat:ChatTexts.ConversationExportToolTip}"
+                                            AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationExport}"
+                                            Margin="{DynamicResource CR.ControlGap}"
+                                            Command="{Binding ExportCommand}" />
+                                    <Button Style="{DynamicResource CR.TextButton}"
+                                            Content="{x:Static chat:ChatTexts.ConversationDelete}"
+                                            ToolTip="{x:Static chat:ChatTexts.ConversationDeleteToolTip}"
+                                            AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationDelete}"
+                                            Margin="{DynamicResource CR.ControlGap}"
+                                            Command="{Binding DeleteCommand}"
+                                            Visibility="{Binding CanOpenOrDelete, Converter={StaticResource BoolToVisibility}}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</UserControl>

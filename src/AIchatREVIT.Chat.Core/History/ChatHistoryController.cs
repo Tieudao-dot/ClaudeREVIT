@@ -51,7 +51,7 @@ namespace AIchatREVIT.Chat.History
     /// <see cref="SensitiveText.Redact"/>). Không lưu lời chào, tin của chính phần lịch sử, câu trả lời đang hiện dở.</item>
     /// </list>
     /// </remarks>
-    public sealed class ChatHistoryController : ObservableObject
+    public sealed partial class ChatHistoryController : ObservableObject
     {
         private readonly ChatHistoryStore? _store;
         private readonly IChatHistorySettings _settings;
@@ -341,6 +341,7 @@ namespace AIchatREVIT.Chat.History
             }
 
             conversation.Messages.AddRange(record.Messages);
+            conversation.Archived.AddRange(record.Archived);
             DateTimeOffset now = _store.Now;
             bool sameCode = _memory != null && record.SessionCode != null && string.Equals(record.SessionCode, _memory.ResumeCode, StringComparison.Ordinal);
             bool fresh = record.SessionAt.HasValue && now - record.SessionAt.Value <= HistoryLimits.KeepPeriod;
@@ -450,6 +451,7 @@ namespace AIchatREVIT.Chat.History
                 SessionAt = conversation.SessionId == null ? null : conversation.SessionAt,
             };
             record.Messages.AddRange(conversation.Messages);
+            record.Archived.AddRange(conversation.Archived);
             try
             {
                 if (_store.Save(identity.HistoryCode!, record))
@@ -593,7 +595,8 @@ namespace AIchatREVIT.Chat.History
             }
 
             Conversation conversation = _active;
-            surface.NewConversation();
+            RunWithoutArchive(surface.NewConversation); // xoá hẳn: không cất cuộc đang mở vào danh sách
+            conversation.Archived.Clear();
             conversation.Messages.Clear();
             conversation.SessionId = null;
             conversation.SessionAt = null;
@@ -623,11 +626,12 @@ namespace AIchatREVIT.Chat.History
             foreach (Conversation conversation in _conversations.Values)
             {
                 conversation.Messages.Clear();
+                conversation.Archived.Clear();
                 conversation.SessionId = null;
                 conversation.SessionAt = null;
             }
 
-            surface.NewConversation();
+            RunWithoutArchive(surface.NewConversation);
             try
             {
                 _store.DeleteAll();
@@ -698,6 +702,7 @@ namespace AIchatREVIT.Chat.History
 
         private void RefreshCommands()
         {
+            RefreshConversationList(); // đợt UX 2, đợt C (U16): nút Mở lại / Xoá phụ thuộc lượt đang chạy
             _toggleEnabledCommand.RaiseCanExecuteChanged();
             _clearProjectCommand.RaiseCanExecuteChanged();
             _clearAllCommand.RaiseCanExecuteChanged();
@@ -725,6 +730,9 @@ namespace AIchatREVIT.Chat.History
             public string? SessionId { get; set; }
 
             public DateTimeOffset? SessionAt { get; set; }
+
+            /// <summary>Các cuộc đã cất của file này (đợt UX 2, đợt C, U16), mới nhất đứng đầu.</summary>
+            public List<ArchivedConversation> Archived { get; } = new List<ArchivedConversation>();
 
             /// <summary>File đã đóng khi lượt của nó còn chạy: ghi và bỏ khi lượt xong.</summary>
             public bool Closed { get; set; }

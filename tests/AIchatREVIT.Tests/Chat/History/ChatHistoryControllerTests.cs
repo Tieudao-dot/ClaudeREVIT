@@ -111,8 +111,10 @@ namespace AIchatREVIT.Tests.Chat.History
         }
 
         [Fact]
-        public async Task NewConversation_DeletesTheHistoryOfThatFile()
+        public async Task NewConversation_ClearsTheScreen_AndKeepsTheOldOneInTheFilesList()
         {
+            // Đợt UX 2, đợt C (U16): trước đây "Cuộc trò chuyện mới" xoá lịch sử của file; nay cất cuộc cũ vào danh sách các cuộc của file
+            // (mở lại, xuất, xoá từng cuộc). Màn hình và phiên Claude vẫn về trống như cũ; muốn xoá hẳn thì "Xoá lịch sử của file này".
             HistoryChat revit = Open();
             revit.History.ActivateDocument(_a);
             await revit.SayAsync("vẽ");
@@ -120,7 +122,10 @@ namespace AIchatREVIT.Tests.Chat.History
 
             revit.Chat.NewConversation();
 
-            Assert.False(File.Exists(revit.Store.PathOf(_a.HistoryCode!)));
+            Assert.Empty(revit.Shown);
+            Assert.True(File.Exists(revit.Store.PathOf(_a.HistoryCode!)));
+            Assert.Empty(revit.Record(_a).Messages);
+            Assert.Single(revit.Record(_a).Archived);
             Assert.Null(revit.Backend.CurrentSessionId);
         }
 

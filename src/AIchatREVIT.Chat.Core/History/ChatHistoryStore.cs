@@ -159,7 +159,7 @@ namespace AIchatREVIT.Chat.History
             }
 
             string path = PathOf(code);
-            if (record.Messages.Count == 0)
+            if (record.Messages.Count == 0 && record.Archived.Count == 0)
             {
                 Delete(code);
                 return false;
@@ -243,6 +243,38 @@ namespace AIchatREVIT.Chat.History
             if (copy.Messages.Count > HistoryLimits.HistoryMaxMessages)
             {
                 copy.Messages.RemoveRange(0, copy.Messages.Count - HistoryLimits.HistoryMaxMessages);
+            }
+
+            // Đợt UX 2, đợt C (U16): các cuộc đã cất. Tối đa MaxConversationsPerFile cuộc kể cả cuộc đang mở, mỗi cuộc tối đa HistoryMaxMessages tin;
+            // file quá cỡ thì bỏ cuộc cất cũ nhất (cuối danh sách) trước, cuộc đang mở được giữ nguyên tới khi hết cuộc cất.
+            if (copy.Archived.Count > HistoryLimits.MaxConversationsPerFile - 1)
+            {
+                copy.Archived.RemoveRange(HistoryLimits.MaxConversationsPerFile - 1, copy.Archived.Count - (HistoryLimits.MaxConversationsPerFile - 1));
+            }
+
+            foreach (ArchivedConversation archived in copy.Archived)
+            {
+                if (archived.Messages.Count > HistoryLimits.HistoryMaxMessages)
+                {
+                    archived.Messages.RemoveRange(0, archived.Messages.Count - HistoryLimits.HistoryMaxMessages);
+                }
+            }
+
+            if (copy.Archived.Count > 0 && Serialize(copy).Length > HistoryLimits.HistoryMaxFileBytes)
+            {
+                // Cỡ từng cuộc cất ước lượng một lần (không tuần tự hoá lại cả file mỗi lần bỏ một cuộc).
+                int overheadWithoutArchived = Serialize(WithoutArchived(copy)).Length;
+                long archivedTotal = overheadWithoutArchived + copy.Archived.Sum(a => (long)ArchivedSize(a));
+                while (copy.Archived.Count > 0 && archivedTotal > HistoryLimits.HistoryMaxFileBytes)
+                {
+                    archivedTotal -= ArchivedSize(copy.Archived[copy.Archived.Count - 1]);
+                    copy.Archived.RemoveAt(copy.Archived.Count - 1);
+                }
+
+                while (copy.Archived.Count > 0 && Serialize(copy).Length > HistoryLimits.HistoryMaxFileBytes)
+                {
+                    copy.Archived.RemoveAt(copy.Archived.Count - 1); // lưới an toàn nếu ước lượng sai
+                }
             }
 
             // Ước lượng cỡ từng tin một lần (không tuần tự hoá lại cả file mỗi khi bỏ một tin), bỏ tin cũ nhất cho vừa.
@@ -361,6 +393,20 @@ namespace AIchatREVIT.Chat.History
             ChatHistoryRecord copy = record.Copy();
             copy.Messages.Clear();
             return copy;
+        }
+
+        private static ChatHistoryRecord WithoutArchived(ChatHistoryRecord record)
+        {
+            ChatHistoryRecord copy = record.Copy();
+            copy.Archived.Clear();
+            return copy;
+        }
+
+        private static int ArchivedSize(ArchivedConversation conversation)
+        {
+            var one = new ChatHistoryRecord();
+            one.Archived.Add(conversation);
+            return Serialize(one).Length - Serialize(new ChatHistoryRecord()).Length + 1;
         }
 
         private static int SizeOf(ChatHistoryMessage message)

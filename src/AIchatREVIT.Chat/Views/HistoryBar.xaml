@@ -33,6 +33,14 @@
                                TextWrapping="Wrap"
                                Foreground="{DynamicResource CR.TextSecondary}"
                                Margin="{DynamicResource CR.BlockMargin}" />
+                    <!-- Đợt UX 2, đợt C (U16): danh sách các cuộc trò chuyện của file này (Views/ConversationsPanel.xaml). -->
+                    <Button Style="{DynamicResource CR.TextButton}"
+                            HorizontalContentAlignment="Left"
+                            Content="{x:Static chat:ChatTexts.ConversationsMenuItem}"
+                            ToolTip="{x:Static chat:ChatTexts.ConversationsMenuItemToolTip}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationsMenuItem}"
+                            Command="{Binding OpenConversationsCommand}"
+                            Click="OnItemClick" />
                     <Button Style="{DynamicResource CR.TextButton}"
                             HorizontalContentAlignment="Left"
                             Content="{Binding ToggleEnabledText}"
