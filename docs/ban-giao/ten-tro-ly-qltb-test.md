@@ -38,3 +38,31 @@ Không có lỗi mức cao hoặc thấp ở phần đã test (chưa sửa gì).
 ## Chưa kiểm được
 
 Phần xoá ô cũ (xem trên, chờ commit mới); Google Sheet thật; Revit thật; Claude Code thật; CI; net48 và net8 chạy thật; add-in cũ chạy thật với phong bì mới (chỉ đọc mã).
+
+---
+
+# Lượt 2: test phần xóa hẳn dòng (commit `d8a8a5b`)
+
+Gộp `origin/rvt/ten-tro-ly` @ `d8a8a5b` vào nhánh này (không xung đột). Phần "chưa test" ở trên nay đã test; phần cấy lỗi trên mã xóa nội dung cũ không còn giá trị.
+
+## Đã kiểm (xóa dòng `xoaOTongQuanDaGo_`)
+- Test sẵn có của `go-o-lien-he.test.js` (12 test) phủ: chỉ trang Tổng quan, nhãn khớp nguyên văn, nhãn trùng chỉ dòng đầu, không thấy thì không làm gì, chạy lại không hại, xóa từ dưới lên, dòng còn lại dịch lên đúng,
+  đọc theo nhãn đúng sau khi dịch, định dạng chữ giữ, dòng có công thức không xóa kèm dòng báo, dòng báo đúng.
+- Test thêm (xanh, đã commit) `server/apps-script/test/go-dong-pha.test.js`, 4 test: chín nhãn trông giống (NBSP, rộng bằng 0, toàn chiều rộng, chữ Kirin, gạch chéo khác, BOM, dấu tổ hợp rời) không bị xóa; dòng xa 399 – 402
+  (hai dòng bị xóa, dòng kề dịch lên, số dòng báo là số TRƯỚC khi xóa); trang đổi tên có dấu cách thừa không bị đụng; dòng kề giữ dữ liệu cột B, C và ô "Bản mới nhất" đã gõ vẫn đọc đúng sau khi dịch.
+- Cấy lỗi (thư mục tạm riêng, hoàn nguyên, mã trong repo không đổi), nền 153 đạt: xóa từ trên xuống (+5 đỏ), bỏ kiểm công thức (+2), khớp bằng `trim` (+3), khớp bằng NFKC (+2), xóa mọi dòng khớp (+2), xóa ở trang khác (+11),
+  khớp bằng `indexOf` (+4), chỉ kiểm công thức ở cột A (+2), khớp không phân biệt hoa thường (+2). Cả chín bị bắt. (Một test `mau.test.js` đỏ ở mọi lần trong thư mục tạm vì phụ thuộc đường dẫn repo; trong repo đạt.)
+- Hướng dẫn 10.2 (`huong-dan-chu-du-an.md`): nói rõ "Việc xoá dòng không hoàn lại được: cậu cần giữ số điện thoại cũ ở đâu thì chép ra trước khi chạy", xóa từ dưới lên, chỉ đúng hai dòng, nhãn khớp nguyên văn, nhắc kiểm công thức / vùng
+  đặt tên trỏ số dòng. Đạt.
+- Câu thẻ lời chào: đủ ("Liên hệ Tên Giả qua Zalo / số điện thoại: 0900000000 để được hỗ trợ."), thiếu tên ("Liên hệ qua Zalo / số điện thoại: … để được hỗ trợ."), thiếu số ("Liên hệ Tên Giả để được hỗ trợ."), trống (chỉ "Đã có bản mới 0.2.0."): đều có test ở `GreetingAndExpiryTests`. Đạt.
+- `MayChu.js` sinh lại khớp `src`.
+
+## Kết quả chạy
+`dotnet test` net10.0: 4230 đạt, 0 lỗi. `AllTestFrameworks=true`: biên dịch 0 lỗi. Build bốn đời 2024 – 2027: 0 lỗi, 0 cảnh báo. Node: 160 đạt, 0 lỗi.
+
+## Lỗi và nhận xét (không sửa mã sản phẩm)
+Không có lỗi. Nhận xét: nhãn khớp mà dòng có công thức thì mã báo "giữ nguyên" rồi dừng cho nhãn đó (không thử dòng khớp thứ hai bên dưới); nếu có hai dòng cùng nhãn, dòng giá trị thật ở dưới vẫn còn. Đúng chốt (chỉ dòng đầu khớp), ghi để chủ dự án biết.
+Điểm "dòng có công thức không xóa" đang chờ chủ dự án duyệt. `CLAUDE.md` còn nhắc `DeviceStatus.Contact` và `DeviceContact.cs` (chữ cũ; sửa chữ nếu muốn).
+
+## Chưa kiểm được
+Google Sheet thật (xóa dòng, công thức tính ra nhãn, vùng đặt tên / bảo vệ), Revit thật, Claude Code thật, CI, net48 / net8 chạy thật, add-in cũ chạy thật với phong bì mới.
