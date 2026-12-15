@@ -453,6 +453,14 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **15/12/2026, chốt sau lượt test độc lập "Tên trợ lý"** (chủ dự án, nút bấm), `rvt/ten-tro-ly-test` @ `a9fe645`: bỏ hẳn câu
   "AIchatREVIT chạy Claude Code đã cài trên máy này; …" ở tin đầu cuộc trò chuyện; sửa ba test sinh cảnh báo biên dịch;
   sửa chú thích và tài liệu cũ cho khớp; thêm test canh lời bước dữ liệu thiết bị (đổi lời mà quên tăng số bản thì đỏ).
+- **15/12/2026, xong đợt "Tên trợ lý", bản thử 26.12.3** (chủ dự án, nút bấm): bỏ câu trên thì tin đầu chỉ còn dấu chấm,
+  chủ dự án chọn "Bỏ luôn tin đầu": cuộc trò chuyện với Claude Code không còn tin đầu, không còn chữ rê chuột ở dòng trạng
+  thái (chế độ thử không nối bên trả lời vẫn giữ tin đầu). Commit gộp `d6dafd3` ghi tác giả "Claude" thay vì `Tieudao-dot`:
+  chủ dự án chọn "Để nguyên, ghi nhận", không viết lại lịch sử; từ đây thread đặt danh tính git trước mọi commit, kể cả
+  commit gộp. Tip cuối `rvt/ten-tro-ly-test` @ `69168e8`; CI trên repo build xanh (lần chạy `49536709917`: 4238 bài × 3
+  nền, máy chủ 164 bài, thử cài thật đạt); bộ cài thử `AIchatREVIT-Setup-26.12.3-thu.exe` đã gửi chủ dự án. Còn chờ chủ
+  dự án: thử tay trên Revit thật (`docs/checklist-ten-tro-ly.md`), duyệt bảng câu chữ
+  (`docs/ban-giao/ten-tro-ly-loi-van.md`), dán `MayChu.js` mới vào Apps Script.
 - **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
   án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
   và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,
