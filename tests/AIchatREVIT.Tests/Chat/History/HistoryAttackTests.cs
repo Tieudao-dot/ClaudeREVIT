@@ -16,7 +16,7 @@ namespace AIchatREVIT.Tests.Chat.History
     /// <summary>
     /// Bước test đợt N7 (agent khác agent đã viết lịch sử trò chuyện): thử phá file lịch sử (mã phiên giả làm cờ dòng lệnh, JSON
     /// lồng sâu, file quá cỡ, lối tắt tới file), đổi / đóng file khi Claude đang trả lời (kể cả Revit cho tài liệu mới trùng mã
-    /// GetHashCode), tin có bảng rất dài so với giới hạn 2 MB, file cài đặt rất lớn, và nối sự kiện đóng file của Revit. Thư mục tạm
+    /// GetHashCode), tin có bảng rất dài so với giới hạn 8 MB, file cài đặt rất lớn, và nối sự kiện đóng file của Revit. Thư mục tạm
     /// ngẫu nhiên; dispatcher xếp hàng như WPF (<see cref="QueuedUiDispatcher"/>, ghi chú bước gộp G3).
     /// </summary>
     public sealed class HistoryAttackTests : IDisposable
@@ -232,7 +232,7 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.False(File.Exists(revit.Store.PathOf(_b.HistoryCode!)));
         }
 
-        // ---------- Tin rất dài (bảng đính kèm) so với giới hạn 2 MB ----------
+        // ---------- Tin rất dài (bảng đính kèm) so với giới hạn 8 MB ----------
 
         [Fact]
         public async Task ManyLongTableMessages_StayUnderTheFileLimit_AndTheNewestAreKeptIntact()
@@ -257,16 +257,16 @@ namespace AIchatREVIT.Tests.Chat.History
             }
 
             string last = string.Empty;
-            for (int i = 1; i <= 25; i++)
+            for (int i = 1; i <= 80; i++)
             {
                 last = Table(i).TrimEnd(); // khung chat bỏ khoảng trắng cuối câu khi gửi
                 await TurnAsync(revit, dispatcher, last);
             }
 
             string path = revit.Store.PathOf(_a.HistoryCode!);
-            Assert.True(new FileInfo(path).Length <= HistoryLimits.HistoryMaxFileBytes, "file lịch sử vượt 2 MB");
+            Assert.True(new FileInfo(path).Length <= HistoryLimits.HistoryMaxFileBytes, "file lịch sử vượt 8 MB");
             ChatHistoryRecord record = revit.Record(_a);
-            Assert.True(record.Messages.Count < 50, "phải bỏ bớt tin cũ");
+            Assert.True(record.Messages.Count < 160, "phải bỏ bớt tin cũ");
             Assert.Equal(last, record.Messages[record.Messages.Count - 2].Text); // câu mới nhất giữ nguyên từng ký tự
             Assert.Equal("Đã nghe: " + last, record.Messages[record.Messages.Count - 1].Text);
             Assert.DoesNotContain(record.Messages, m => m.Text.EndsWith("[…]", StringComparison.Ordinal));
@@ -307,7 +307,7 @@ namespace AIchatREVIT.Tests.Chat.History
             Directory.CreateDirectory(store.Directory);
             string code = _a.HistoryCode!;
             string stamp = _now.ToString("yyyy-MM-ddTHH:mm:ssZ", System.Globalization.CultureInfo.InvariantCulture);
-            string big = new string('x', 3 * 1024 * 1024); // dưới giới hạn đọc 4 MB, trên giới hạn ghi 2 MB
+            string big = new string('x', 9 * 1024 * 1024); // dưới giới hạn đọc 16 MB, trên giới hạn ghi 8 MB
             File.WriteAllText(store.PathOf(code), "{\"format\":1,\"lastOpened\":\"" + stamp + "\",\"messages\":[{\"role\":\"user\",\"text\":\"cũ\"},{\"role\":\"assistant\",\"text\":\"" + big + "\"}]}");
 
             HistoryLoadResult loaded = store.Load(code, null);

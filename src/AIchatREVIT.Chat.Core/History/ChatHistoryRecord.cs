@@ -46,7 +46,8 @@ namespace AIchatREVIT.Chat.History
 
         public string Id { get; }
 
-        public string Title { get; }
+        /// <summary>Tên hiện ra trong danh sách; khách đổi được (đợt UX 2, đợt C).</summary>
+        public string Title { get; set; }
 
         public DateTimeOffset Updated { get; }
 
@@ -82,6 +83,11 @@ namespace AIchatREVIT.Chat.History
         public string? CreationGuid { get; set; }
 
         public DateTimeOffset LastOpened { get; set; }
+
+        /// <summary>
+        /// Tên do khách đặt cho cuộc đang mở (đợt UX 2, đợt C). Null: dùng tên tự đặt từ câu đầu của khách. Khoá tuỳ chọn "title" trong file, định dạng số 1 không đổi.
+        /// </summary>
+        public string? Title { get; set; }
 
         /// <summary>Mã phiên Claude Code của cuộc trò chuyện (null: lượt sau mở phiên mới).</summary>
         public string? SessionId { get; set; }
@@ -145,6 +151,11 @@ namespace AIchatREVIT.Chat.History
                 .Add("sessionCode", SessionCode)
                 .Add("sessionAt", SessionAt.HasValue ? Stamp(SessionAt.Value) : null);
             root.Add("messages", messages);
+            if (!string.IsNullOrEmpty(Title))
+            {
+                root.Add("title", Title);
+            }
+
             if (Archived.Count > 0)
             {
                 JsonValue archived = JsonValue.NewArray();
@@ -197,6 +208,11 @@ namespace AIchatREVIT.Chat.History
             }
 
             record.Messages.AddRange(active);
+            string? ownTitle = root["title"].AsString;
+            if (!string.IsNullOrWhiteSpace(ownTitle) && ownTitle!.Length <= HistoryLimits.TitleMaxChars + 1)
+            {
+                record.Title = ownTitle;
+            }
 
             // Đợt UX 2, đợt C (U16): cuộc đã cất. Một cuộc hỏng thì bỏ riêng cuộc đó, không làm hỏng cuộc đang mở. Quá số cho phép thì bỏ phần cũ.
             var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -291,6 +307,7 @@ namespace AIchatREVIT.Chat.History
                 SessionId = SessionId,
                 SessionCode = SessionCode,
                 SessionAt = SessionAt,
+                Title = Title,
             };
             copy.Messages.AddRange(Messages.Select(m => new ChatHistoryMessage(m.Role, m.Text, m.IsError)));
             copy.Archived.AddRange(Archived.Select(a => a.Copy()));

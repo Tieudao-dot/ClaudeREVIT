@@ -347,7 +347,7 @@ namespace AIchatREVIT.Tests.Chat.History
             var record = new ChatHistoryRecord { CreationGuid = "g", LastOpened = DateTimeOffset.UtcNow };
             record.Messages.Add(new ChatHistoryMessage(HistoryRole.User, "đang mở"));
             string big = new string('x', 700 * 1024);
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < 15; i++) // 15 x 700 KB = 10,5 MB, trên giới hạn 8 MB
             {
                 var archived = new ArchivedConversation(new string((char)('a' + i), 32), "cuộc " + i, DateTimeOffset.UtcNow);
                 archived.Messages.Add(new ChatHistoryMessage(HistoryRole.User, big));
@@ -358,7 +358,7 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.True(ChatHistoryStore.Serialize(fitted).Length <= HistoryLimits.HistoryMaxFileBytes);
             Assert.Single(fitted.Messages);
             Assert.Equal("đang mở", fitted.Messages[0].Text);
-            Assert.True(fitted.Archived.Count > 0 && fitted.Archived.Count < 5);
+            Assert.True(fitted.Archived.Count > 0 && fitted.Archived.Count < 15);
             Assert.Equal("cuộc 0", fitted.Archived[0].Title); // giữ cái mới nhất (đầu danh sách), bỏ cái cũ nhất (cuối danh sách)
         }
 
@@ -497,6 +497,94 @@ namespace AIchatREVIT.Tests.Chat.History
             public void ResetConversation()
             {
             }
+        }
+
+        // ---------------- đổi tên cuộc trò chuyện (đợt C, chốt 15/12/2026) ----------------
+
+        [Fact]
+        public async Task Rename_Archived_PersistsAndSearchFindsTheNewName()
+        {
+            HistoryChat first = Open();
+            first.History.ActivateDocument(_a);
+            await first.SayAsync("vẽ tường nhà A");
+            first.Chat.NewConversation();
+            await first.SayAsync("thêm cửa");
+            first.History.Conversations.IsOpen = true;
+            ConversationRowViewModel row = first.History.Conversations.Rows.Single(r => !r.IsCurrent);
+
+            row.RenameCommand.Execute(null);
+            Assert.True(row.IsRenaming);
+            Assert.Equal(HistoryLimits.TitleMaxChars, row.TitleMaxLength);
+            row.EditText = "Phương án móng băng";
+            row.ConfirmRenameCommand.Execute(null);
+
+            Assert.Contains(first.History.Conversations.Rows, r => r.Line.StartsWith("Phương án móng băng"));
+            first.History.Conversations.Query = "mong bang";
+            Assert.Single(first.History.Conversations.Rows);
+            first.History.Flush();
+
+            HistoryChat second = Open(new FakeSessionBackend());
+            second.History.ActivateDocument(_a);
+            second.History.Conversations.IsOpen = true;
+            Assert.Contains(second.History.Conversations.Rows, r => r.Line.StartsWith("Phương án móng băng"));
+            // Nội dung và mã phiên không đổi.
+            second.History.OpenConversation(second.History.Conversations.Rows.Single(r => r.Line.StartsWith("Phương án móng băng")).Id);
+            Assert.Contains("U:vẽ tường nhà A", second.Shown);
+        }
+
+        [Fact]
+        public async Task Rename_Current_PersistsInTheSameFile_AndMovesWithTheConversation()
+        {
+            HistoryChat first = Open();
+            first.History.ActivateDocument(_a);
+            await first.SayAsync("vẽ tường nhà A");
+            first.History.Conversations.IsOpen = true;
+            first.History.Conversations.Rows.Single().RenameCommand.Execute(null);
+            first.History.Conversations.Rows.Single().EditText = "Tầng một";
+            first.History.Conversations.Rows.Single().ConfirmRenameCommand.Execute(null);
+            first.History.Flush();
+
+            string json = File.ReadAllText(first.Store.PathOf(_a.HistoryCode!));
+            Assert.Matches("\"title\":\\s*\"Tầng một\"", json);
+            Assert.Contains("\"format\":1", json.Replace(" ", string.Empty));
+
+            HistoryChat second = Open(new FakeSessionBackend());
+            second.History.ActivateDocument(_a);
+            second.History.Conversations.IsOpen = true;
+            Assert.StartsWith("Tầng một", second.History.Conversations.Rows.Single().Line);
+
+            // Cất đi thì tên đi theo.
+            second.Chat.NewConversation();
+            Assert.StartsWith("Tầng một", second.History.Conversations.Rows.Single().Line);
+        }
+
+        [Fact]
+        public async Task Rename_EmptyKeepsTheOldName_AndLongNameIsCutAtTheLimit()
+        {
+            HistoryChat revit = Open();
+            revit.History.ActivateDocument(_a);
+            await revit.SayAsync("vẽ tường nhà A");
+            revit.History.Conversations.IsOpen = true;
+            ConversationRowViewModel row = revit.History.Conversations.Rows.Single();
+
+            row.RenameCommand.Execute(null);
+            row.EditText = string.Empty;
+            row.ConfirmRenameCommand.Execute(null);
+            Assert.False(row.IsRenaming);
+            Assert.StartsWith("vẽ tường nhà A", revit.History.Conversations.Rows.Single().Line);
+
+            row = revit.History.Conversations.Rows.Single();
+            row.RenameCommand.Execute(null);
+            row.EditText = new string('x', HistoryLimits.TitleMaxChars + 30); // view model cũng cắt, không chỉ ô nhập
+            Assert.Equal(HistoryLimits.TitleMaxChars, row.EditText.Length);
+            Assert.False(revit.History.RenameConversation("current", new string('y', 500)) == false);
+            Assert.Contains(new string('y', HistoryLimits.TitleMaxChars) + " —", revit.History.Conversations.Rows.Single().Line);
+        }
+
+        [Fact]
+        public void HistoryFile_Limit_Is8Megabytes()
+        {
+            Assert.Equal(8 * 1024 * 1024, HistoryLimits.HistoryMaxFileBytes);
         }
 
         [Fact]

@@ -61,14 +61,37 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Margin="{DynamicResource CR.BlockMargin}">
-                                <TextBlock Text="{Binding Line}" TextWrapping="Wrap" />
-                                <WrapPanel>
+                                <TextBlock Text="{Binding Line}" TextWrapping="Wrap"
+                                           Visibility="{Binding IsNotRenaming, Converter={StaticResource BoolToVisibility}}" />
+                                <StackPanel Visibility="{Binding IsRenaming, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                                    <TextBox Text="{Binding EditText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             MaxLength="{Binding TitleMaxLength}"
+                                             ToolTip="{x:Static chat:ChatTexts.ConversationRenameToolTip}"
+                                             AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationRenameBoxName}" />
+                                    <WrapPanel>
+                                        <Button Content="{x:Static chat:ChatTexts.ConversationRenameOk}"
+                                                AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationRenameOk}"
+                                                Margin="{DynamicResource CR.ControlGap}"
+                                                Command="{Binding ConfirmRenameCommand}" />
+                                        <Button Style="{DynamicResource CR.TextButton}"
+                                                Content="{x:Static chat:ChatTexts.ConversationRenameCancel}"
+                                                AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationRenameCancel}"
+                                                Margin="{DynamicResource CR.ControlGap}"
+                                                Command="{Binding CancelRenameCommand}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                                <WrapPanel Visibility="{Binding IsNotRenaming, Converter={StaticResource BoolToVisibility}}">
                                     <Button Content="{x:Static chat:ChatTexts.ConversationOpen}"
                                             ToolTip="{x:Static chat:ChatTexts.ConversationOpenToolTip}"
                                             AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationOpen}"
                                             Margin="{DynamicResource CR.ControlGap}"
                                             Command="{Binding OpenCommand}"
                                             Visibility="{Binding CanOpenOrDelete, Converter={StaticResource BoolToVisibility}}" />
+                                    <Button Content="{x:Static chat:ChatTexts.ConversationRename}"
+                                            ToolTip="{x:Static chat:ChatTexts.ConversationRenameToolTip}"
+                                            AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationRename}"
+                                            Margin="{DynamicResource CR.ControlGap}"
+                                            Command="{Binding RenameCommand}" />
                                     <Button Content="{x:Static chat:ChatTexts.ConversationExport}"
                                             ToolTip="{x:Static chat:ChatTexts.ConversationExportToolTip}"
                                             AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationExport}"

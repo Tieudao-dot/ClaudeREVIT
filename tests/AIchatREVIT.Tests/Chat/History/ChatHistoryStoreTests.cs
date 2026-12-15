@@ -82,7 +82,7 @@ namespace AIchatREVIT.Tests.Chat.History
             string code = CodeOf(@"C:\a.rvt");
             var record = new ChatHistoryRecord();
             string big = new string('ệ', 100_000); // 300 KB mỗi tin khi ghi UTF-8
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < 40; i++) // 40 x 300 KB = 12 MB, trên giới hạn 8 MB
             {
                 record.Messages.Add(new ChatHistoryMessage(HistoryRole.Assistant, i.ToString() + big));
             }
@@ -91,8 +91,8 @@ namespace AIchatREVIT.Tests.Chat.History
 
             Assert.True(new FileInfo(store.PathOf(code)).Length <= HistoryLimits.HistoryMaxFileBytes);
             ChatHistoryRecord loaded = store.Load(code, null).Record!;
-            Assert.InRange(loaded.Messages.Count, 1, 11);
-            Assert.StartsWith("11", loaded.Messages.Last().Text);
+            Assert.InRange(loaded.Messages.Count, 1, 39);
+            Assert.StartsWith("39", loaded.Messages.Last().Text);
         }
 
         [Fact]

@@ -17,8 +17,8 @@ namespace AIchatREVIT.Chat.History
         /// </summary>
         public const int HistoryKeepDays = 30;
 
-        /// <summary>Lịch sử một file dự án tối đa ngần này byte trên đĩa (bỏ tin cũ nhất cho vừa). Số 34 của kế hoạch.</summary>
-        public const int HistoryMaxFileBytes = 2 * 1024 * 1024;
+        /// <summary>Lịch sử một file dự án tối đa ngần này byte trên đĩa (bỏ tin cũ nhất cho vừa). Số 34 của kế hoạch, nới từ 2 MB lên 8 MB theo chủ dự án 15/12/2026 (đợt UX 2, đợt C).</summary>
+        public const int HistoryMaxFileBytes = 8 * 1024 * 1024;
 
         /// <summary>Giữ lịch sử của tối đa ngần này file dự án (bỏ file lâu không mở nhất). Số 35 của kế hoạch.</summary>
         public const int HistoryMaxProjects = 100;
@@ -33,8 +33,11 @@ namespace AIchatREVIT.Chat.History
         /// </summary>
         public const int MaxConversationsPerFile = 20;
 
-        /// <summary>Tên cuộc trò chuyện (lấy từ câu đầu của khách) dài tối đa ngần này ký tự (số kỹ thuật).</summary>
-        internal const int TitleMaxChars = 60;
+        /// <summary>
+        /// Tên cuộc trò chuyện dài tối đa ngần này ký tự, cả tên tự đặt từ câu đầu của khách lẫn tên khách tự đổi (chủ dự án chốt 15/12/2026: 60).
+        /// Tên tự đặt dài hơn thì cắt và thêm dấu "…".
+        /// </summary>
+        public const int TitleMaxChars = 60;
 
         /// <summary>Chữ tìm kiếm dài tối đa ngần này ký tự (số kỹ thuật).</summary>
         internal const int SearchMaxChars = 100;
@@ -43,7 +46,7 @@ namespace AIchatREVIT.Chat.History
 
         // ---- Số kỹ thuật (khách không thấy, không cần duyệt) ----
 
-        /// <summary>File lịch sử lớn hơn ngần này byte thì coi là hỏng, không đọc (gấp đôi giới hạn ghi, phòng đổi số về sau).</summary>
+        /// <summary>File lịch sử lớn hơn ngần này byte thì coi là hỏng, không đọc (gấp đôi giới hạn ghi, phòng đổi số về sau; 16 MB).</summary>
         internal const long MaxReadBytes = 2L * HistoryMaxFileBytes;
 
         /// <summary>File công tắc "Lưu lịch sử" đọc tối đa ngần này ký tự.</summary>

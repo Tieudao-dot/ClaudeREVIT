@@ -168,3 +168,12 @@ Chưa chạy trên Revit thật. U8 (Revit "Sẵn sàng / Đang bận") **chưa 
 
 1. Nút **Mẫu câu** ở thanh trên của khung chat (cạnh Trợ giúp): **phải thấy** nó mở khối câu mẫu có chỗ trống và "Câu của tôi" bất cứ lúc nào, kể cả đang giữa cuộc trò chuyện hoặc ô nhập đang có chữ. Điền một mẫu / bấm một câu đã lưu / gửi tin thì khối tự đóng. Khi file không có câu mẫu và chưa lưu câu nào: có dòng giải thích.
 2. Bấm **Dừng** khi Claude đã tạo xong vài phần tử: **phải thấy** thẻ **Đã tạo** cho các phần tử của những lệnh đã xong trước khi dừng (lệnh đang dở bị hoàn tác thì không tính). Ghi lại: lệnh đang chạy lúc bấm Dừng mà Revit làm nốt sau đó có làm thẻ thiếu phần tử không (thẻ dựng ngay lúc Dừng).
+
+### Phần P. Đổi tên cuộc trò chuyện và file lịch sử 8 MB (đợt C, chốt 15/12/2026)
+
+1. Menu Lịch sử > **Các cuộc trò chuyện của file này…**: mỗi dòng có nút **Đổi tên**. Bấm: hiện ô nhập có sẵn tên cũ, nút **Lưu tên** / **Bỏ**. Gõ thử quá 60 ký tự: ô **không cho gõ thêm**.
+2. Lưu một tên mới: dòng đổi tên, có dòng báo "Đã đổi tên thành…". Gõ tên mới (không dấu cũng được) vào ô **Tìm theo chữ**: cuộc đó hiện ra. Làm với cả cuộc "(đang mở)" và một cuộc cũ.
+3. Xoá hết chữ trong ô rồi **Lưu tên**: tên cũ giữ nguyên. Đóng Revit, mở lại file: tên đã đổi còn đó.
+4. Đổi tên cuộc đang mở rồi **Cuộc trò chuyện mới**: cuộc vừa cất vẫn mang tên đã đặt. **Mở lại** nó: tên giữ nguyên.
+5. Ghi lại: ô đổi tên gõ được không trong khung dockable (Revit đôi khi nuốt phím); thử tên có dấu tiếng Việt, tên có dấu cách đầu / cuối, tên trùng cuộc khác.
+6. File lịch sử nay tối đa 8 MB (trước là 2 MB): trò chuyện dài với nhiều bảng dán vào không còn mất tin cũ sớm như trước. Ghi lại: thời gian mở lại file có lịch sử rất dài có chậm không.

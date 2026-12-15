@@ -83,7 +83,7 @@ namespace AIchatREVIT.Chat.History
                 return false;
             }
 
-            var archived = new ArchivedConversation(Guid.NewGuid().ToString("N"), TitleOf(conversation.Messages), Now)
+            var archived = new ArchivedConversation(Guid.NewGuid().ToString("N"), CurrentTitle(conversation), Now)
             {
                 SessionId = conversation.SessionId,
                 SessionCode = conversation.SessionId == null ? null : _memory?.ResumeCode,
@@ -98,6 +98,7 @@ namespace AIchatREVIT.Chat.History
             }
 
             conversation.Messages.Clear();
+            conversation.CustomTitle = null;
             conversation.SessionId = null;
             conversation.SessionAt = null;
             if (overflow)
@@ -137,10 +138,10 @@ namespace AIchatREVIT.Chat.History
             bool running = _surface != null && _surface.IsRunning;
             var rows = new List<ConversationRowViewModel>();
             Conversation current = _active;
-            if (current.Messages.Any(m => m.Role == HistoryRole.User) && Matches(TitleOf(current.Messages), current.Messages, folded))
+            if (current.Messages.Any(m => m.Role == HistoryRole.User) && Matches(CurrentTitle(current), current.Messages, folded))
             {
                 string id = "current";
-                rows.Add(MakeRow(id, TitleOf(current.Messages), Now, current.Messages.Count, true, running));
+                rows.Add(MakeRow(id, CurrentTitle(current), Now, current.Messages.Count, true, running));
             }
 
             foreach (ArchivedConversation archived in current.Archived)
@@ -161,7 +162,49 @@ namespace AIchatREVIT.Chat.History
             var open = new RelayCommand(() => OpenConversation(id), () => !isCurrent && !running && _surface != null);
             var export = new RelayCommand(() => ExportConversation(id));
             var delete = new RelayCommand(() => DeleteConversation(id), () => !isCurrent && !running && _surface != null);
-            return new ConversationRowViewModel(id, ChatTexts.ConversationLine(title, date, count, isCurrent), isCurrent, open, export, delete);
+            return new ConversationRowViewModel(id, ChatTexts.ConversationLine(title, date, count, isCurrent), isCurrent, open, export, delete, title, newTitle => RenameConversation(id, newTitle));
+        }
+
+        /// <summary>Tên đang hiện của cuộc đang mở: tên khách đã đặt, không có thì tên tự đặt từ câu đầu.</summary>
+        private static string CurrentTitle(Conversation conversation) => conversation.CustomTitle ?? TitleOf(conversation.Messages);
+
+        /// <summary>
+        /// Đổi tên một cuộc trò chuyện (đợt UX 2, đợt C): chữ gọn thành một dòng, cắt ở <see cref="HistoryLimits.TitleMaxChars"/> ký tự; trống thì giữ tên cũ.
+        /// Chỉ đổi tên, không đổi tin, mã phiên hay ngày. Trả về false nếu không đổi.
+        /// </summary>
+        internal bool RenameConversation(string id, string? text)
+        {
+            string name = CleanTitle(text ?? string.Empty, HistoryLimits.TitleMaxChars);
+            if (name.Length == 0)
+            {
+                return false;
+            }
+
+            if (id == "current")
+            {
+                if (!_active.Messages.Any(m => m.Role == HistoryRole.User))
+                {
+                    return false;
+                }
+
+                _active.CustomTitle = name;
+            }
+            else
+            {
+                ArchivedConversation? archived = _active.Archived.FirstOrDefault(a => string.Equals(a.Id, id, StringComparison.Ordinal));
+                if (archived == null)
+                {
+                    return false;
+                }
+
+                archived.Title = name;
+            }
+
+            Capture(_active);
+            Save(_active);
+            Conversations.Feedback = ChatTexts.ConversationRenamed(name);
+            RefreshConversationList();
+            return true;
         }
 
         /// <summary>
@@ -190,6 +233,7 @@ namespace AIchatREVIT.Chat.History
 
             conversation.Messages.Clear();
             conversation.Messages.AddRange(chosen.Messages);
+            conversation.CustomTitle = chosen.Title;
             bool sameCode = _memory != null && chosen.SessionCode != null && string.Equals(chosen.SessionCode, _memory.ResumeCode, StringComparison.Ordinal);
             bool fresh = chosen.SessionAt.HasValue && Now - chosen.SessionAt.Value <= HistoryLimits.KeepPeriod;
             bool resumable = chosen.SessionId != null && sameCode && fresh;
@@ -248,7 +292,7 @@ namespace AIchatREVIT.Chat.History
             {
                 Capture(_active);
                 messages = _active.Messages.ToList();
-                title = TitleOf(messages);
+                title = CurrentTitle(_active);
                 when = Now;
             }
             else
@@ -311,9 +355,26 @@ namespace AIchatREVIT.Chat.History
                 return ChatTexts.ConversationUntitled;
             }
 
+            string title = CleanTitle(first.Text, int.MaxValue);
+            if (title.Length == 0)
+            {
+                return ChatTexts.ConversationUntitled;
+            }
+
+            if (title.Length > HistoryLimits.TitleMaxChars)
+            {
+                title = CleanTitle(title, HistoryLimits.TitleMaxChars) + "…";
+            }
+
+            return title;
+        }
+
+        /// <summary>Gọn chữ thành một dòng (khoảng trắng và ký tự điều khiển thành một dấu cách, bỏ đầu cuối) rồi cắt ở <paramref name="max"/> ký tự, không cắt đôi cặp surrogate.</summary>
+        internal static string CleanTitle(string text, int max)
+        {
             var line = new StringBuilder();
             bool space = false;
-            foreach (char c in first.Text)
+            foreach (char c in text)
             {
                 if (char.IsWhiteSpace(c) || char.IsControl(c))
                 {
@@ -331,20 +392,15 @@ namespace AIchatREVIT.Chat.History
             }
 
             string title = line.ToString();
-            if (title.Length == 0)
+            if (title.Length > max)
             {
-                return ChatTexts.ConversationUntitled;
-            }
-
-            if (title.Length > HistoryLimits.TitleMaxChars)
-            {
-                int keep = HistoryLimits.TitleMaxChars;
+                int keep = max;
                 if (char.IsHighSurrogate(title[keep - 1]))
                 {
                     keep--;
                 }
 
-                title = title.Substring(0, keep).TrimEnd() + "…";
+                title = title.Substring(0, keep).TrimEnd();
             }
 
             return title;

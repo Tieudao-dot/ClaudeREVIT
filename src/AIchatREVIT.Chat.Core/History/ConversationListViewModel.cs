@@ -12,10 +12,27 @@ namespace AIchatREVIT.Chat.History
     }
 
     /// <summary>Một dòng trong danh sách các cuộc trò chuyện của file (đợt UX 2, đợt C, U16).</summary>
-    public sealed class ConversationRowViewModel
+    public sealed class ConversationRowViewModel : ObservableObject
     {
-        internal ConversationRowViewModel(string id, string line, bool isCurrent, RelayCommand open, RelayCommand export, RelayCommand delete)
+        private bool _isRenaming;
+        private string _editText = string.Empty;
+
+        internal ConversationRowViewModel(
+            string id, string line, bool isCurrent, RelayCommand open, RelayCommand export, RelayCommand delete, string title, Func<string, bool> rename)
         {
+            RenameCommand = new RelayCommand(() =>
+            {
+                EditText = title;
+                IsRenaming = true;
+            });
+            ConfirmRenameCommand = new RelayCommand(() =>
+            {
+                if (!rename(EditText))
+                {
+                    IsRenaming = false; // tên trống: giữ tên cũ
+                }
+            });
+            CancelRenameCommand = new RelayCommand(() => IsRenaming = false);
             Id = id;
             Line = line;
             IsCurrent = isCurrent;
@@ -39,6 +56,46 @@ namespace AIchatREVIT.Chat.History
         public RelayCommand ExportCommand { get; }
 
         public RelayCommand DeleteCommand { get; }
+
+        public RelayCommand RenameCommand { get; }
+
+        public RelayCommand ConfirmRenameCommand { get; }
+
+        public RelayCommand CancelRenameCommand { get; }
+
+        /// <summary>Số ký tự tối đa của ô nhập tên (ô không cho gõ thêm quá số này).</summary>
+        public int TitleMaxLength => HistoryLimits.TitleMaxChars;
+
+        /// <summary>Đang sửa tên ở dòng này (hiện ô nhập thay cho chữ và các nút).</summary>
+        public bool IsRenaming
+        {
+            get => _isRenaming;
+            private set
+            {
+                if (SetProperty(ref _isRenaming, value))
+                {
+                    OnPropertyChanged(nameof(IsNotRenaming));
+                }
+            }
+        }
+
+        public bool IsNotRenaming => !_isRenaming;
+
+        /// <summary>Chữ trong ô nhập tên; cắt ở <see cref="HistoryLimits.TitleMaxChars"/> ký tự.</summary>
+        public string EditText
+        {
+            get => _editText;
+            set
+            {
+                string text = value ?? string.Empty;
+                if (text.Length > HistoryLimits.TitleMaxChars)
+                {
+                    text = text.Substring(0, HistoryLimits.TitleMaxChars);
+                }
+
+                SetProperty(ref _editText, text);
+            }
+        }
     }
 
     /// <summary>

@@ -342,6 +342,7 @@ namespace AIchatREVIT.Chat.History
 
             conversation.Messages.AddRange(record.Messages);
             conversation.Archived.AddRange(record.Archived);
+            conversation.CustomTitle = conversation.Messages.Count > 0 ? record.Title : null;
             DateTimeOffset now = _store.Now;
             bool sameCode = _memory != null && record.SessionCode != null && string.Equals(record.SessionCode, _memory.ResumeCode, StringComparison.Ordinal);
             bool fresh = record.SessionAt.HasValue && now - record.SessionAt.Value <= HistoryLimits.KeepPeriod;
@@ -449,6 +450,7 @@ namespace AIchatREVIT.Chat.History
                 SessionId = conversation.SessionId,
                 SessionCode = conversation.SessionId == null ? null : _memory?.ResumeCode,
                 SessionAt = conversation.SessionId == null ? null : conversation.SessionAt,
+                Title = conversation.CustomTitle,
             };
             record.Messages.AddRange(conversation.Messages);
             record.Archived.AddRange(conversation.Archived);
@@ -598,6 +600,7 @@ namespace AIchatREVIT.Chat.History
             RunWithoutArchive(surface.NewConversation); // xoá hẳn: không cất cuộc đang mở vào danh sách
             conversation.Archived.Clear();
             conversation.Messages.Clear();
+            conversation.CustomTitle = null;
             conversation.SessionId = null;
             conversation.SessionAt = null;
             string? code = conversation.Identity.HistoryCode;
@@ -627,6 +630,7 @@ namespace AIchatREVIT.Chat.History
             {
                 conversation.Messages.Clear();
                 conversation.Archived.Clear();
+                conversation.CustomTitle = null;
                 conversation.SessionId = null;
                 conversation.SessionAt = null;
             }
@@ -730,6 +734,9 @@ namespace AIchatREVIT.Chat.History
             public string? SessionId { get; set; }
 
             public DateTimeOffset? SessionAt { get; set; }
+
+            /// <summary>Tên khách tự đặt cho cuộc đang mở (null: tên tự đặt từ câu đầu).</summary>
+            public string? CustomTitle { get; set; }
 
             /// <summary>Các cuộc đã cất của file này (đợt UX 2, đợt C, U16), mới nhất đứng đầu.</summary>
             public List<ArchivedConversation> Archived { get; } = new List<ArchivedConversation>();

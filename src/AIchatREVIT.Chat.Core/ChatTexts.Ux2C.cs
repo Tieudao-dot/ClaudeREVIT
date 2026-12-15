@@ -77,6 +77,18 @@ namespace AIchatREVIT.Chat
 
         public const string ConversationDeleteMessage = "Xoá cuộc trò chuyện này khỏi máy? Không lấy lại được. Mô hình Revit không đổi.";
 
+        public const string ConversationRename = "Đổi tên";
+
+        public const string ConversationRenameToolTip = "Đặt tên khác cho cuộc trò chuyện này (tối đa 60 ký tự). Để trống thì giữ tên cũ.";
+
+        public const string ConversationRenameOk = "Lưu tên";
+
+        public const string ConversationRenameCancel = "Bỏ";
+
+        public const string ConversationRenameBoxName = "Tên cuộc trò chuyện";
+
+        public static string ConversationRenamed(string title) => "Đã đổi tên thành \"" + title + "\".";
+
         public const string ConversationUntitled = "Cuộc trò chuyện";
 
         public static string ConversationOpened(string title) => "Đã mở lại cuộc trò chuyện \"" + title + "\".";
