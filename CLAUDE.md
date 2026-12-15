@@ -413,6 +413,20 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   Điểm này thay cho phần "giữ nguyên chữ Claude, Claude Code" của điểm đổi tên 09/12/2026 ở chỗ khách thấy (tên trong mã,
   tên lệnh, mô tả lệnh tiếng Anh cho Claude đọc giữ nguyên) và thay cho màn hình lần chạy đầu của giai đoạn 4. Trang báo
   dữ liệu trong bộ cài bản có quản lý thiết bị (Đ7, Đ17) chưa được hỏi: giữ nguyên tới khi chủ dự án quyết.
+- **15/12/2026, số phiên bản và bộ cài báo phiên bản:** chủ dự án dặn "check lại các tạo và gửi bộ cài. Tớ muốn link cậu gửi
+  tớ click vào là sẽ tự động download bộ cài luôn. Thêm nữa phải báo cáo version của bộ cài ở giai đoạn chạy setup bộ cài
+  cho tớ". Chốt cùng ngày:
+  - cách đánh số (chủ dự án tự gõ): "tên phiên bản: 2 số cuối năm. tháng. phiên bản trong tháng. Ví dụ năm 2026 tháng 12 bản
+    số 10 sẽ là 26.12.10". Sang tháng mới số thứ tự về 1; tháng không thêm số 0 đằng trước (27.1.1). Hai bộ cài thử đã gửi
+    trong tháng 12/2026 (11/12 và UX 2, file mang số 0.0.1) tính là 26.12.1 và 26.12.2; bộ cài kế tiếp là 26.12.3. Số vẫn
+    chỉ ghi ở `<Version>` của `Directory.Build.props`; mỗi bộ cài gửi chủ dự án tăng một số;
+  - khi chạy bộ cài: số phiên bản hiện ở tiêu đề cửa sổ ("Cài đặt AIchatREVIT 26.12.3"), trang chào ("Phiên bản …, build
+    ngày …"; máy đang có bản cũ thì thêm "đang cài: …, sẽ nâng lên …") và trang hoàn tất ("Đã cài AIchatREVIT …");
+  - link tải: chủ dự án chọn link tải thẳng file `.exe` qua Releases của repo build riêng tư, tức cho phép tag và release
+    trên `truongbk/AIchatREVIT-build` cho bản thử. Phiên cloud của luồng chính bị GitHub từ chối tạo release (thử
+    15/12/2026); cách làm đang chờ chủ dự án chọn;
+  - câu giới thiệu trên màn hình giới thiệu (chủ dự án chọn): "Trợ lý AI giúp bạn dựng và chỉnh mô hình Revit bằng lời nói
+    tự nhiên."
 - **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
   án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
   và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,
