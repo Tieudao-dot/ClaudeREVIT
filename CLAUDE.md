@@ -355,6 +355,21 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   hưởng vẫn làm tiếp. Lời dặn này thay cho cách "chọn cách rẻ, an toàn, đổi lại được rồi ghi vào Quyết định tự chọn" ở
   các điểm trước (phần "với mọi thread", danh sách ví dụ vấn đề và "phần không bị ảnh hưởng vẫn làm tiếp" là cách hiểu
   của luồng chính).
+- **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
+  án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
+  và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,
+  chỉ đọc), chủ dự án chốt bằng nút bấm cùng ngày:
+  - xong tin chen thì add-in tự làm tiếp việc cũ, không hỏi khách;
+  - lúc chen mà Revit đang chạy dở một lệnh: chờ lệnh đó xong, tối đa 30 giây, quá hạn thì huỷ như nút Dừng;
+  - phần việc cũ đã xong trước khi chen: giữ lại, add-in đưa Claude danh sách lệnh đã xong và dặn chỉ làm phần thiếu;
+  - ngưỡng hỏi lại 50 phần tử: cộng dồn cả việc cũ, tin chen và phần làm tiếp;
+  - nút Hoàn tác: lùi từng tin riêng;
+  - làm thành việc riêng sau khi UX 2 chốt, nhánh riêng, theo trình tự đầy đủ (thread làm, sub-thread test riêng), vì
+    chạm cổng an toàn và hoàn tác; không gộp vào UX 2.
+  Cách làm theo khảo sát: dừng lượt đang chạy, chạy tin chen trong cùng phiên, rồi add-in gửi câu "làm tiếp". Còn chờ
+  chủ dự án duyệt: số "chen tối đa 1 lần mỗi việc" và lời văn (nút, hai dòng trạng thái, câu gửi Claude). Phải thử với
+  Claude Code thật trên máy chủ dự án trước khi tin cậy. Trong lúc chưa làm: tin chờ khi Dừng, lỗi hoặc quá 10 phút
+  trả chữ về ô nhập (như mã đợt B).
 - **11/12/2026, chủ dự án trả lời các câu hỏi của kế hoạch lệnh vẽ** (hỏi bằng nút bấm, 8 câu; thay cho "dùng Đề
   xuất" ở điểm trên với các câu này):
   - Điện nước, điều hoà: để bản sau.
