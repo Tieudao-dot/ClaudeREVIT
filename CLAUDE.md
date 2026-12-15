@@ -347,6 +347,14 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   thiện CI đã làm (`rvt/ci-cai-thien-test` @ `1129b8a`, bước nặng dời sang lần chốt). Đợt UX 2: làm 14 ý của
   `docs/cai-thien/de-xuat-ux.md` (mục 8 ghi chốt), bỏ U5, U7, U17, U18; con số dùng cột đề xuất; ba đợt A, B, C theo "Quy trình gọn"
   (`rvt/ux2-a`, `-b`, `-c`, rồi `rvt/ux2-gop-test`).
+- **15/12/2026, có vấn đề thì báo ngay, không tự quyết cách xử lý:** chủ dự án dặn "có vấn đề gì báo cáo luôn cho tớ
+  khi xảy ra. không được tự quyết cách xử lý nữa". Từ đây, với mọi thread và agent con: gặp vấn đề (lỗi build, test hay
+  CI đỏ, bị chặn, kết quả khác dự kiến, việc phát sinh ngoài phạm vi, điểm phân vân về cách làm) thì dừng phần bị ảnh
+  hưởng và báo ngay lên luồng chính; luồng chính báo chủ dự án ngay lúc đó, kèm các cách xử lý và cách đề xuất, rồi chờ
+  chủ dự án chọn. Không tự chọn cách xử lý rồi báo sau; không gom vấn đề đến cuối đợt mới báo. Phần việc không bị ảnh
+  hưởng vẫn làm tiếp. Lời dặn này thay cho cách "chọn cách rẻ, an toàn, đổi lại được rồi ghi vào Quyết định tự chọn" ở
+  các điểm trước (phần "với mọi thread", danh sách ví dụ vấn đề và "phần không bị ảnh hưởng vẫn làm tiếp" là cách hiểu
+  của luồng chính).
 - **11/12/2026, chủ dự án trả lời các câu hỏi của kế hoạch lệnh vẽ** (hỏi bằng nút bấm, 8 câu; thay cho "dùng Đề
   xuất" ở điểm trên với các câu này):
   - Điện nước, điều hoà: để bản sau.
