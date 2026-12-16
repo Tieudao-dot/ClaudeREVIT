@@ -509,6 +509,11 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     `GITHUB_TOKEN` của lần chạy, không dùng action bên thứ ba; `contents: write` chỉ ở job đăng; đăng nháp trước, kiểm đủ
     file rồi mới công bố; chỉ đăng đúng file `AIchatREVIT-Setup-<số>-thu.exe`; mô tả ghi câu báo trước Windows cảnh báo
     vì chưa ký số.
+- **16/12/2026, chốt thêm về đăng bản dùng thử** (chủ dự án, nút bấm), sau `rvt/dang-ban-thu` @ `c27ba92`: web GitHub
+  không có nút "đẩy thẳng" vào nhánh, nên mỗi bản mới chủ dự án xoá nhánh `ban-thu` rồi tạo lại từ nhánh nguồn ("Xoá
+  nhánh rồi tạo lại"; thay cho "Cậu đẩy thẳng" ở mục trên). Ba bước phụ vốn được phép hỏng (thử cổng 127.0.0.1, thử PDF,
+  chụp ảnh giao diện) phải được chạy, nhưng hỏng thì vẫn đăng kèm cảnh báo ở trang kết quả ("Vẫn đăng, kèm cảnh báo");
+  build, test và thử cài thật vẫn bắt buộc đạt.
 - **15/12/2026, không "chạy lại" lần CI đang giữ file còn dùng** (bài học): luồng chính gọi chạy lại lần CI của bản
   26.12.3, GitHub xoá ngay file tải về của lần đó, lần chạy lại kẹt hàng chờ nên link tải chết. Từ đây muốn build lại thì
   tạo lần chạy mới, không chạy lại lần cũ; trước khi đề xuất thao tác với CI phải nêu rõ nó có làm mất thứ đang có không.
