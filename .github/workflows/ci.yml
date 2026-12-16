@@ -1,8 +1,10 @@
 # CI của AIchatREVIT: build add-in cho Revit 2024-2027 (ba nền), chạy test, đóng gói bộ cài một file (giai đoạn 6),
 # thử cài / cài đè / gỡ / cài lại bộ cài thật, lưu bản build và file cài để tải về.
 # Ký số tuỳ chọn (đợt nâng cấp N9, docs/nang-cap/ky-so.md): chỉ khi repo có secret AICHAT_SIGN_PFX_BASE64; không có thì
-# build như cũ, in "NOT SIGNED", CI vẫn xanh. Không có chế độ phát hành. Repo riêng tư nên số phút CI có hạn: một job, chỉ chạy khi đẩy nhánh rvt/*
-# (bỏ qua lần đẩy chỉ sửa tài liệu) hoặc khi bấm chạy tay; lần đẩy mới huỷ lần chạy cũ cùng nhánh.
+# build như cũ, in "NOT SIGNED", CI vẫn xanh. Không có chế độ phát hành cho nhánh rvt/*: chúng chỉ có quyền đọc. Chỗ DUY NHẤT có quyền ghi
+# là job "dang-ban-thu" ở cuối file (chốt 16/12/2026, docs/huong-dan-dang-ban-thu.md): chỉ chạy ở nhánh ban-thu, sau job build xanh và đủ bước.
+# Repo riêng tư nên số phút CI có hạn: job build chỉ chạy khi đẩy nhánh rvt/* kiểu -test / -gop (và ban-thu)
+# (bỏ qua lần đẩy chỉ sửa tài liệu) hoặc khi bấm chạy tay; lần đẩy mới huỷ lần chạy cũ cùng nhánh (trừ ban-thu: không huỷ giữa chừng).
 # Máy chạy (14/12/2026): mặc định máy Windows của GitHub. Đặt biến repo CI_RUNNER (Settings > Secrets and variables > Actions >
 # Variables) thành nhãn của runner riêng (vd self-hosted hoặc aichat-ci) thì chạy trên máy riêng; xoá biến thì về máy GitHub.
 # Trên máy riêng, bước cài / gỡ thật và bước tạo tài khoản Windows tạm chỉ chạy khi biến repo CI_ALLOW_INSTALL_TESTS=true
@@ -20,6 +22,8 @@ on:
       # Chủ dự án chốt 11/12/2026: chạy local tạm, CI tự chạy chỉ ở nhánh test và nhánh gộp của đợt (bấm chạy tay vẫn được).
       - 'rvt/**-test'
       - 'rvt/lv1-gop*'
+      # Nhánh đăng bản thử (16/12/2026): lần nào cũng chạy đủ bước nặng (build/ci-scope.ps1), rồi job dang-ban-thu mới được đăng.
+      - 'ban-thu'
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
@@ -32,7 +36,8 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # ban-thu: không huỷ lần chạy đang chạy (có thể đang đăng); lần đẩy mới xếp hàng chờ.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/ban-thu' }}
 
 permissions:
   contents: read
@@ -42,6 +47,11 @@ jobs:
     name: Build và test (Windows)
     runs-on: ${{ vars.CI_RUNNER || 'windows-latest' }}
     timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      # 'true' chỉ khi bước "Chốt - đủ bước để đăng bản thử?" thấy mọi bước bắt buộc đã chạy và đạt; job đăng kiểm cờ này.
+      ready: ${{ steps.ready.outputs.ready }}
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
       DOTNET_NOLOGO: '1'
@@ -100,8 +110,15 @@ jobs:
           node-version: '22'
 
       - name: Test máy chủ quản lý thiết bị (Apps Script, Node)
+        id: node-server
         shell: pwsh
         run: node --test "server/apps-script/test/*.test.js"
+
+      # Test script đăng bản thử (build/dang-ban-thu.js): Node thuần, không mạng, vài giây; chạy mọi lần.
+      - name: Test script đăng bản thử (Node)
+        id: node-build
+        shell: pwsh
+        run: node --test "build/test/*.test.js"
 
       # Máy riêng: bộ nhớ đệm NuGet là thư mục ~/.nuget/packages của tài khoản chạy runner, tự giữ giữa các lần chạy.
       - name: Bộ nhớ đệm gói NuGet
@@ -154,6 +171,7 @@ jobs:
           Write-Host 'Signing certificate written to a temporary folder of this runner; it is deleted after the build.'
 
       - name: Build bốn đời Revit, chạy test, đóng gói bộ cài
+        id: build
         if: steps.scope.outputs.dotnet == 'true'
         shell: pwsh
         env:
@@ -177,6 +195,7 @@ jobs:
       # Script tạo rồi xoá một tài khoản Windows tạm; nó chỉ chạy trên máy CI của GitHub (hoặc máy riêng chủ máy đã cho phép rõ:
       # biến repo CI_ALLOW_INSTALL_TESTS=true và biến máy AICHAT_CI_DISPOSABLE_MACHINE=yes) và khi có cờ -CreateTemporaryUser.
       - name: Thử mở cổng 127.0.0.1 bằng tài khoản thường (câu hỏi kỹ thuật a)
+        id: loopback
         if: success() && steps.scope.outputs.installer == 'true' && (runner.environment == 'github-hosted' || vars.CI_ALLOW_INSTALL_TESTS == 'true')
         continue-on-error: true
         shell: pwsh
@@ -185,6 +204,7 @@ jobs:
       # Script chỉ chạy trên máy CI của GitHub và khi có cờ -RunOnGitHubRunner: nó cài thật cho người dùng hiện tại, tạo
       # tạm một Revit giả trong Program Files và (với -StandardUser) một tài khoản Windows thường, rồi xoá đúng những gì đã tạo.
       - name: Thử cài, cài đè, gỡ, cài lại bộ cài (kể cả bằng tài khoản thường)
+        id: install-full
         if: success() && steps.scope.outputs.installer == 'true' && (runner.environment == 'github-hosted' || vars.CI_ALLOW_INSTALL_TESTS == 'true')
         shell: pwsh
         run: ./tests/AIchatREVIT.InstallerTest/test-installer.ps1 -Setup 'out/installer/AIchatREVIT-Setup-*.exe' -OutDir out/_kiem-tra/installer -RunOnGitHubRunner -StandardUser
@@ -192,6 +212,7 @@ jobs:
       # Bản cài THỬ không có quản lý thiết bị (chỉ để chủ dự án thử, không phát hành; build.ps1 -TrialInstaller, thư mục
       # out/installer-thu/). Cài im lặng, gỡ, cài lại như bản đầy đủ; artifact riêng, bên cạnh bản đầy đủ.
       - name: Thử cài bản cài thử (không quản lý thiết bị)
+        id: install-trial
         if: success() && steps.scope.outputs.installer == 'true' && (runner.environment == 'github-hosted' || vars.CI_ALLOW_INSTALL_TESTS == 'true')
         shell: pwsh
         run: ./tests/AIchatREVIT.InstallerTest/test-installer.ps1 -Setup 'out/installer-thu/AIchatREVIT-Setup-*-thu.exe' -OutDir out/_kiem-tra/installer-thu -RunOnGitHubRunner -NoDevice
@@ -206,6 +227,7 @@ jobs:
           Write-Host '== INSTALLER TEST SKIPPED (self-hosted runner, CI_ALLOW_INSTALL_TESTS not true)'
 
       - name: Lưu file cài thử để tải về
+        id: upload-thu
         if: always() && steps.scope.outputs.dotnet == 'true'
         uses: actions/upload-artifact@v4
         with:
@@ -235,6 +257,7 @@ jobs:
       # Giai đoạn 5: thử bộ in PDF của Skill vẽ (máy in "Microsoft Print to PDF" qua XpsPrint) trên ba nền. Chỉ để biết kết quả,
       # không chặn CI: máy CI có thể không có máy in PDF (mã thoát 2).
       - name: Thử tạo PDF của Skill vẽ (giai đoạn 5)
+        id: pdf
         if: success() && steps.scope.outputs.pdf == 'true'
         continue-on-error: true
         shell: pwsh
@@ -267,6 +290,7 @@ jobs:
       # tối, cỡ 100% / 150%, kèm index.html, để chủ dự án xem trước khi thử trên Revit thật. Chỉ để xem, không chặn CI.
       # Chạy cả khi bước test trước đó đỏ (ảnh chỉ cần build được), để một test chập chờn không làm mất ảnh.
       - name: Chụp ảnh giao diện khung chat
+        id: ui
         if: ${{ !cancelled() && steps.scope.outputs.ui == 'true' }}
         continue-on-error: true
         timeout-minutes: 10
@@ -323,6 +347,7 @@ jobs:
       # file nằm trong thư mục có dấu cách, nháy đơn, $ và ;.
       # Chạy sau cùng, khi file cài và bản build đã lưu: bước này ghi đè out/ bằng bản ký thử.
       - name: Thử bước ký bằng chứng thư tự ký (sinh lúc chạy, không lưu)
+        id: signtest
         if: success() && steps.scope.outputs.installer == 'true'
         timeout-minutes: 15
         shell: pwsh
@@ -429,6 +454,104 @@ jobs:
             Write-Host "== SIGNTEST cleanup: test certificate removed: $(-not (Test-Path -LiteralPath $work))"
           }
 
+      # Chốt đăng bản thử (16/12/2026, chỉ ở nhánh ban-thu): cờ "ready" chứng minh mọi bước bắt buộc ĐÃ CHẠY và ĐẠT; job dang-ban-thu kiểm cờ này.
+      #   - Bắt buộc phải thành công (không được bỏ qua): chọn phạm vi, hai bước test Node, build + test + đóng gói, thử cài bản đầy đủ và
+      #     bản thử, thử bước ký, lưu file cài thử; và cả bốn vùng của mức kiểm (dotnet, installer, ui, pdf) phải bật.
+      #   - Ba bước vốn không chặn CI (thử cổng 127.0.0.1, thử PDF, chụp ảnh giao diện): phải ĐÃ CHẠY, không được bị
+      #     bỏ qua; nếu chạy mà đỏ thì ghi cảnh báo ở trang tóm tắt, không chặn việc đăng.
+      #   - Máy riêng chưa bật CI_ALLOW_INSTALL_TESTS=true: bước thử cài bị bỏ qua nên cờ = false, không đăng, và trang tóm tắt nói rõ lý do.
+      # Không đủ thì job đăng không chạy, CI vẫn xanh nếu build xanh.
+      - name: Chốt - đủ bước để đăng bản thử?
+        id: ready
+        if: ${{ always() && github.ref == 'refs/heads/ban-thu' }}
+        shell: pwsh
+        env:
+          SCOPE_DOTNET: ${{ steps.scope.outputs.dotnet }}
+          SCOPE_INSTALLER: ${{ steps.scope.outputs.installer }}
+          SCOPE_UI: ${{ steps.scope.outputs.ui }}
+          SCOPE_PDF: ${{ steps.scope.outputs.pdf }}
+          RUNNER_KIND: ${{ runner.environment }}
+          ALLOW_INSTALL: ${{ vars.CI_ALLOW_INSTALL_TESTS }}
+          OUT_SCOPE: ${{ steps.scope.outcome }}
+          OUT_NODE_SERVER: ${{ steps.node-server.outcome }}
+          OUT_NODE_BUILD: ${{ steps.node-build.outcome }}
+          OUT_BUILD: ${{ steps.build.outcome }}
+          OUT_INSTALL_FULL: ${{ steps.install-full.outcome }}
+          OUT_INSTALL_TRIAL: ${{ steps.install-trial.outcome }}
+          OUT_SIGNTEST: ${{ steps.signtest.outcome }}
+          OUT_UPLOAD_THU: ${{ steps.upload-thu.outcome }}
+          OUT_LOOPBACK: ${{ steps.loopback.outcome }}
+          OUT_PDF: ${{ steps.pdf.outcome }}
+          OUT_UI: ${{ steps.ui.outcome }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $problems = New-Object System.Collections.Generic.List[string]
+          $warnings = New-Object System.Collections.Generic.List[string]
+          $rows = New-Object System.Collections.Generic.List[string]
+
+          foreach ($area in @('DOTNET', 'INSTALLER', 'UI', 'PDF')) {
+            $value = [Environment]::GetEnvironmentVariable("SCOPE_$area")
+            $rows.Add("| Vùng kiểm '$($area.ToLowerInvariant())' | $(if ($value -eq 'true') { 'bật' } else { 'TẮT' }) |")
+            if ($value -ne 'true') { $problems.Add("vùng kiểm '$($area.ToLowerInvariant())' không bật (nhánh ban-thu phải chạy đủ)") }
+          }
+
+          $mustPass = [ordered]@{
+            'Chọn phạm vi chạy'                      = $env:OUT_SCOPE
+            'Test máy chủ quản lý thiết bị (Node)'   = $env:OUT_NODE_SERVER
+            'Test script đăng bản thử (Node)'        = $env:OUT_NODE_BUILD
+            'Build bốn đời, toàn bộ test, đóng gói'  = $env:OUT_BUILD
+            'Thử cài, cài đè, gỡ bộ cài đầy đủ'      = $env:OUT_INSTALL_FULL
+            'Thử cài bản cài thử'                    = $env:OUT_INSTALL_TRIAL
+            'Thử bước ký số'                         = $env:OUT_SIGNTEST
+            'Lưu file cài thử để tải về'             = $env:OUT_UPLOAD_THU
+          }
+          foreach ($name in $mustPass.Keys) {
+            $outcome = "$($mustPass[$name])"
+            if ($outcome -eq '') { $outcome = 'không chạy' }
+            $rows.Add("| $name | $outcome |")
+            if ($outcome -ne 'success') {
+              $problems.Add("'$name': $(if ($outcome -eq 'skipped') { 'BỊ BỎ QUA' } else { $outcome })")
+            }
+          }
+          $mustRun = [ordered]@{
+            'Thử cổng 127.0.0.1 bằng tài khoản thường' = $env:OUT_LOOPBACK
+            'Thử tạo PDF của Skill vẽ'                 = $env:OUT_PDF
+            'Chụp ảnh giao diện khung chat'            = $env:OUT_UI
+          }
+          foreach ($name in $mustRun.Keys) {
+            $outcome = "$($mustRun[$name])"
+            if ($outcome -eq '') { $outcome = 'không chạy' }
+            $rows.Add("| $name | $outcome |")
+            if ($outcome -in @('skipped', 'cancelled', 'không chạy')) { $problems.Add("'$name': không chạy ($outcome)") }
+            elseif ($outcome -ne 'success') { $warnings.Add("'$name' chạy nhưng đỏ ($outcome); bước này vốn không chặn CI nên không chặn đăng, hãy xem log") }
+          }
+          if ($env:RUNNER_KIND -eq 'self-hosted' -and $env:ALLOW_INSTALL -ne 'true') {
+            $problems.Add('máy riêng chưa cho thử cài thật: đặt biến repo CI_ALLOW_INSTALL_TESTS=true (máy sạch, không có Revit thật) thì mới đăng được')
+          }
+
+          $ready = ($problems.Count -eq 0)
+          $text = New-Object System.Text.StringBuilder
+          [void]$text.AppendLine('### Đăng bản thử: ' + $(if ($ready) { 'ĐỦ BƯỚC, job đăng được phép chạy' } else { 'KHÔNG ĐĂNG' }))
+          if (-not $ready) {
+            [void]$text.AppendLine('')
+            [void]$text.AppendLine('**Không đăng vì:**')
+            foreach ($item in $problems) { [void]$text.AppendLine("- $item") }
+            [void]$text.AppendLine('')
+            [void]$text.AppendLine('Lần chạy này vẫn tính là xanh nếu build xanh. Sửa lý do trên rồi đưa commit vào nhánh ban-thu lần nữa (hướng dẫn: docs/huong-dan-dang-ban-thu.md).')
+          }
+          foreach ($item in $warnings) { [void]$text.AppendLine("- Cảnh báo: $item") }
+          [void]$text.AppendLine('')
+          [void]$text.AppendLine('| Bước | Kết quả |')
+          [void]$text.AppendLine('| --- | --- |')
+          foreach ($row in $rows) { [void]$text.AppendLine($row) }
+          [System.IO.File]::AppendAllText($env:GITHUB_STEP_SUMMARY, $text.ToString() + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
+          "ready=$($ready.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          if ($ready) { Write-Host '== READY: every mandatory step ran and passed; the publish job may run.' }
+          else {
+            Write-Host "::warning title=Khong dang ban thu::$($problems -join '; ')"
+            Write-Host '== NOT READY: the publish job will not run.'
+          }
+
       # Máy riêng: dọn thư mục làm việc (mã, bin, obj, out) để lần sau bắt đầu sạch và không đầy ổ đĩa. Artifact đã lưu ở trên.
       - name: Dọn thư mục làm việc (máy riêng)
         if: always() && runner.environment == 'self-hosted'
@@ -436,3 +559,186 @@ jobs:
         run: |
           git clean -ffdx
           Write-Host 'Workspace cleaned (git clean -ffdx).'
+
+  # Đăng bản thử lên mục Releases (Pre-release), chốt 16/12/2026; hướng dẫn: docs/huong-dan-dang-ban-thu.md, bàn giao: docs/ban-giao/dang-ban-thu.md.
+  # Chỉ chạy ở nhánh ban-thu của repo build, sau khi job build xanh và cờ "ready" = true. Đây là job DUY NHẤT có quyền ghi (contents: write).
+  # Chỉ dùng gh có sẵn trên máy và token của chính lần chạy này (github.token); không action bên thứ ba, không secret nào khác.
+  # Thứ tự: tạo Release NHÁP -> đính file -> kiểm tên và dung lượng -> mới công bố (bỏ nháp, giữ Pre-release). Lỗi giữa chừng thì không
+  # công bố và xoá nháp hỏng. Không bao giờ ghi đè: số đã đăng thì bỏ qua và ghi nổi bật ở trang tóm tắt.
+  dang-ban-thu:
+    name: Đăng bản thử (Pre-release)
+    needs: build
+    if: ${{ github.repository == 'truongbk/AIchatREVIT-build' && github.ref == 'refs/heads/ban-thu' && needs.build.result == 'success' && needs.build.outputs.ready == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    concurrency:
+      group: dang-ban-thu
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_READY: ${{ needs.build.outputs.ready }}
+
+    steps:
+      - name: Kiểm cờ đủ bước của job build
+        run: |
+          if [ "$BUILD_READY" != "true" ]; then
+            echo "::error::Job build không xác nhận đủ bước (ready=$BUILD_READY): không đăng."
+            exit 1
+          fi
+
+      - name: Lấy mã
+        uses: actions/checkout@v4
+
+      - name: Tải file cài thử của lần build này
+        uses: actions/download-artifact@v4
+        with:
+          name: AIchatREVIT-SetupThu-${{ github.sha }}
+          path: thu
+
+      # Kiểm file (đúng một file, đúng tên -thu.exe, đúng số phiên bản của Directory.Build.props), xem thẻ / Release đã có chưa, soạn mô tả
+      # (tên, dung lượng, SHA-256 tính trên đúng file này) bằng build/dang-ban-thu.js. Thẻ hay Release thấy một trong hai là coi như đã có.
+      - name: Kiểm file và lập kế hoạch đăng
+        id: plan
+        run: |
+          set -euo pipefail
+          shopt -s nullglob dotglob
+          files=(thu/*)
+          if [ "${#files[@]}" -ne 1 ]; then
+            echo "::error::Artifact phải có đúng 1 file, thấy ${#files[@]}: ${files[*]:-}"
+            exit 1
+          fi
+          asset_path="${files[0]}"
+          case "$(basename "$asset_path")" in
+            AIchatREVIT-Setup-*-thu.exe) ;;
+            *) echo "::error::Tên file không phải AIchatREVIT-Setup-<số>-thu.exe: $(basename "$asset_path")"; exit 1 ;;
+          esac
+          tag=$(node -e "const d=require('./build/dang-ban-thu.js');const fs=require('fs');process.stdout.write(d.tagFor(d.readVersion(fs.readFileSync('Directory.Build.props','utf8'))))")
+          : > existing.txt
+          git ls-remote --tags origin "refs/tags/${tag}" >> existing.txt
+          if view=$(gh release view "$tag" --json isDraft --jq .isDraft 2>&1); then
+            if [ "$view" = "true" ]; then
+              if [ -s existing.txt ]; then
+                echo "$tag" >> existing.txt
+              else
+                echo "Có một bản nháp $tag còn sót từ lần đăng hỏng trước: xoá nháp đó để đăng lại."
+                gh release delete "$tag" --yes
+              fi
+            else
+              echo "$tag" >> existing.txt
+            fi
+          elif printf '%s' "$view" | grep -qi 'release not found'; then
+            echo "Chưa có Release $tag."
+          else
+            echo "::error::gh release view báo lỗi lạ, không đoán: $view"
+            exit 1
+          fi
+          node build/dang-ban-thu.js --props Directory.Build.props --file "$asset_path" --existing-file existing.txt --notes-out notes.md --github-output "$GITHUB_OUTPUT"
+          echo "asset_path=$asset_path" >> "$GITHUB_OUTPUT"
+
+      - name: Số này đã đăng, không đăng lại
+        if: steps.plan.outputs.action == 'skip'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          echo "::warning title=Số $VERSION đã đăng rồi::Thẻ $TAG đã có, không đăng lại và không ghi đè. Muốn đăng bản mới thì nâng số phiên bản."
+          {
+            echo "## SỐ NÀY ĐÃ ĐĂNG, KHÔNG ĐĂNG LẠI"
+            echo ""
+            echo "Số phiên bản **$VERSION** (thẻ \`$TAG\`) đã có trên GitHub. Bản cũ giữ nguyên, không bị ghi đè."
+            echo "Lần chạy này vẫn xanh. Muốn đăng bản mới: nâng số ở Directory.Build.props rồi đưa commit mới vào nhánh ban-thu."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Tạo Release nháp (Pre-release)
+        id: draft
+        if: steps.plan.outputs.action == 'publish'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          TITLE: ${{ steps.plan.outputs.title }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" --draft --prerelease --title "$TITLE" --notes-file notes.md --target "$GITHUB_SHA"
+
+      - name: Đính file cài thử vào bản nháp
+        if: steps.plan.outputs.action == 'publish'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          ASSET_PATH: ${{ steps.plan.outputs.asset_path }}
+        run: |
+          set -euo pipefail
+          gh release upload "$TAG" "$ASSET_PATH"
+
+      - name: Kiểm tên và dung lượng file trên bản nháp
+        if: steps.plan.outputs.action == 'publish'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          ASSET: ${{ steps.plan.outputs.asset }}
+          SIZE: ${{ steps.plan.outputs.size }}
+        run: |
+          set -euo pipefail
+          json=$(gh release view "$TAG" --json assets,isDraft,isPrerelease)
+          count=$(jq '.assets | length' <<<"$json")
+          name=$(jq -r '.assets[0].name // ""' <<<"$json")
+          size=$(jq -r '.assets[0].size // -1' <<<"$json")
+          state=$(jq -r '.assets[0].state // ""' <<<"$json")
+          draft=$(jq -r '.isDraft' <<<"$json")
+          pre=$(jq -r '.isPrerelease' <<<"$json")
+          echo "Bản nháp: $count file, tên=$name, dung lượng=$size (cần $SIZE), trạng thái=$state, nháp=$draft, prerelease=$pre"
+          [ "$count" = "1" ] || { echo "::error::Bản nháp phải có đúng 1 file."; exit 1; }
+          [ "$name" = "$ASSET" ] || { echo "::error::Tên file trên bản nháp ($name) khác $ASSET."; exit 1; }
+          [ "$size" = "$SIZE" ] || { echo "::error::Dung lượng trên bản nháp ($size) khác file đã build ($SIZE)."; exit 1; }
+          [ "$state" = "uploaded" ] || { echo "::error::File chưa tải lên xong (trạng thái $state)."; exit 1; }
+          [ "$draft" = "true" ] && [ "$pre" = "true" ] || { echo "::error::Bản nháp phải ở trạng thái nháp và Pre-release."; exit 1; }
+
+      - name: Công bố (bỏ nháp, giữ Pre-release)
+        id: publish
+        if: steps.plan.outputs.action == 'publish'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          URL: ${{ steps.plan.outputs.url }}
+          SHA256: ${{ steps.plan.outputs.sha256 }}
+          SIZE: ${{ steps.plan.outputs.size }}
+        run: |
+          set -euo pipefail
+          gh release edit "$TAG" --draft=false --prerelease --latest=false
+          json=$(gh release view "$TAG" --json isDraft,isPrerelease,url)
+          [ "$(jq -r '.isDraft' <<<"$json")" = "false" ] || { echo "::error::Vẫn là bản nháp sau khi công bố."; exit 1; }
+          [ "$(jq -r '.isPrerelease' <<<"$json")" = "true" ] || { echo "::error::Không còn là Pre-release sau khi công bố."; exit 1; }
+          page=$(jq -r '.url' <<<"$json")
+          tag_line=$(git ls-remote --tags origin "refs/tags/${TAG}")
+          case "$tag_line" in *"$GITHUB_SHA"*) ;; *) echo "::warning::Thẻ $TAG không trỏ đúng commit $GITHUB_SHA: $tag_line" ;; esac
+          code=$(curl -sIL -o /dev/null -w '%{http_code}' "$URL" || true)
+          [ "$code" = "200" ] || echo "::warning::Link tải trả mã $code (có thể GitHub chưa kịp cập nhật); thử lại sau ít phút."
+          {
+            echo "## Đã đăng bản thử $VERSION"
+            echo ""
+            echo "- Trang Release: $page"
+            echo "- Link tải thẳng: $URL"
+            echo "- Dung lượng: $SIZE byte"
+            echo "- SHA-256: \`$SHA256\`"
+            echo "- Windows sẽ cảnh báo \"nhà phát hành không xác định\" vì bộ cài chưa ký số."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dọn bản nháp hỏng nếu đăng lỗi giữa chừng
+        if: failure() && steps.draft.outcome == 'success'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || echo unknown)
+          if [ "$draft" = "true" ]; then
+            if gh release delete "$TAG" --yes; then
+              result="Đã xoá bản nháp hỏng của $TAG. Chưa công bố gì. Đưa lại commit vào nhánh ban-thu để đăng lại."
+            else
+              result="KHÔNG xoá được bản nháp $TAG. Vào Releases, xoá bản nháp đó bằng tay rồi đăng lại."
+            fi
+          elif [ "$draft" = "false" ]; then
+            result="Release $TAG ĐÃ công bố trước khi lỗi xảy ra (bước kiểm sau cùng). Mở trang Releases xem lại bằng mắt; không xoá tự động."
+          else
+            result="Không đọc được trạng thái Release $TAG. Vào Releases kiểm bằng tay; nếu còn bản nháp thì xoá."
+          fi
+          echo "::error title=Đăng bản thử lỗi::$result"
+          { echo "## ĐĂNG LỖI"; echo ""; echo "$result"; } >> "$GITHUB_STEP_SUMMARY"

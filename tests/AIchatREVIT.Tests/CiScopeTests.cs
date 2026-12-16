@@ -121,7 +121,8 @@ namespace AIchatREVIT.Tests
         public void NewerPush_CancelsTheOlderRunOfTheSameBranch()
         {
             string workflow = Workflow();
-            Assert.Matches(new Regex(@"\nconcurrency:\n  group: ci-\$\{\{ github\.ref \}\}\n  cancel-in-progress: true\n"), workflow);
+            // 16/12/2026: nhánh ban-thu không bị huỷ giữa chừng (có thể đang đăng); mọi nhánh khác vẫn bị huỷ.
+            Assert.Matches(new Regex(@"\nconcurrency:\n  group: ci-\$\{\{ github\.ref \}\}\n(  #[^\n]*\n)*  cancel-in-progress: \$\{\{ github\.ref != 'refs/heads/ban-thu' \}\}\n"), workflow);
         }
 
         [Fact]
@@ -225,6 +226,20 @@ namespace AIchatREVIT.Tests
         public void Scope_OrdinaryChange_BuildsAndTests_ButNoHeavyStep()
         {
             AssertScope(Run("rvt/x-test", files: new[] { "src/AIchatREVIT.Agent/Foo.cs", "tests/AIchatREVIT.Tests/FooTests.cs", "docs/ban-giao/x.md" }), true, false, false, false);
+        }
+
+        [Fact]
+        public void Scope_BanThu_AlwaysRunsEveryCheck_WhateverChanged()
+        {
+            // Nhánh đăng bản thử (16/12/2026): luôn "lần chốt", kể cả khi file đổi chỉ là tài liệu, máy chủ hay không biết đổi gì.
+            AssertScope(Run("ban-thu", files: new[] { "docs/x.md" }), true, true, true, true);
+            AssertScope(Run("ban-thu", files: new[] { "server/apps-script/Code.js" }), true, true, true, true);
+            AssertScope(Run("ban-thu", files: new[] { "src/AIchatREVIT.Agent/Foo.cs" }), true, true, true, true);
+            AssertScope(Run("ban-thu"), true, true, true, true);
+            AssertScope(Run("ban-thu", eventName: "workflow_dispatch"), true, true, true, true);
+            // Chỉ đúng tên ban-thu: nhánh na ná vẫn theo mức thường.
+            AssertScope(Run("ban-thu-nhap", files: new[] { "src/AIchatREVIT.Agent/Foo.cs" }), true, false, false, false);
+            AssertScope(Run("Ban-Thu", files: new[] { "src/AIchatREVIT.Agent/Foo.cs" }), true, false, false, false);
         }
 
         [Fact]

@@ -127,3 +127,43 @@ test('chạy dòng lệnh: tên file sai, thiếu đối số, file không tồn
     assert.equal(run(['--props', path.join(dir, 'khong-co.props'), '--file', bad]).status, 2);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('mô tả có câu báo trước bộ cài chưa ký số (Windows cảnh báo nhà phát hành không xác định)', () => {
+  const n = m.buildNotes('26.12.3', 1000, SHA);
+  assert.ok(n.includes(m.UNSIGNED_WARNING));
+  assert.match(n, /chưa ký số/);
+  assert.match(n, /nhà phát hành không xác định/);
+});
+
+test('chỉ nhận đúng AIchatREVIT-Setup-<số>-thu.exe: bộ cài đầy đủ hay tên lạ đều mã 2', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dbt-'));
+  try {
+    const version = m.readVersion(fs.readFileSync(PROPS, 'utf8'));
+    for (const name of [`AIchatREVIT-Setup-${version}.exe`, `AIchatREVIT-Setup-${version}-thu.exe.zip`, `x-AIchatREVIT-Setup-${version}-thu.exe`,
+      `AIchatREVIT-Setup-${version}-thu.EXE`, 'Setup.exe']) {
+      const file = path.join(dir, name);
+      fs.writeFileSync(file, 'x');
+      const r = run(['--props', PROPS, '--file', file]);
+      assert.equal(r.status, 2, name);
+      assert.match(r.stderr, /không khớp số phiên bản/, name);
+    }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('GITHUB_OUTPUT có url, dung lượng, SHA-256 của đúng file; bỏ qua thì không ghi mô tả', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dbt-'));
+  try {
+    const version = m.readVersion(fs.readFileSync(PROPS, 'utf8'));
+    const exe = path.join(dir, m.assetNameFor(version));
+    const content = Buffer.from('noi dung gia 2');
+    fs.writeFileSync(exe, content);
+    const out = path.join(dir, 'out.txt');
+    const r = run(['--props', PROPS, '--file', exe, '--existing', '', '--github-output', out]);
+    assert.equal(r.status, 0, r.stderr);
+    const text = fs.readFileSync(out, 'utf8');
+    assert.match(text, new RegExp(`^url=${m.downloadUrlFor(version).replace(/[.]/g, '\\.')}$`, 'm'));
+    assert.match(text, new RegExp(`^size=${content.length}$`, 'm'));
+    assert.match(text, new RegExp(`^sha256=${m.sha256Of(content)}$`, 'm'));
+    assert.match(text, /^asset=AIchatREVIT-Setup-.*-thu\.exe$/m);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

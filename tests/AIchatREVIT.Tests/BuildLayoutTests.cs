@@ -246,7 +246,10 @@ namespace AIchatREVIT.Tests
             Assert.Contains("workflow_dispatch:", workflow);
             Assert.Contains("paths-ignore:", workflow);
             Assert.Contains("path: out/", workflow);
-            Assert.DoesNotContain("release:", workflow);
+            // 16/12/2026: phần phát hành chỉ nằm ở job "dang-ban-thu" (CiPublishTests); job build (nhánh rvt/*) vẫn không có.
+            string buildJobOnly = workflow.Substring(0, workflow.IndexOf("\n  dang-ban-thu:", StringComparison.Ordinal));
+            Assert.DoesNotContain("release:", buildJobOnly);
+            Assert.DoesNotContain("tags:", buildJobOnly);
             Assert.DoesNotContain("tags:", workflow);
             // Secret duy nhất CI được đọc là chứng thư ký số tuỳ chọn (đợt nâng cấp N9), chỉ qua biến môi trường của bước;
             // chi tiết ở InstallerTests.Ci_SignsOnlyWithTheRepoSecret_AndDeletesTheTemporaryCertificate.

@@ -321,7 +321,8 @@ namespace AIchatREVIT.Tests.Chat.Undo
             Match m = Regex.Match(yml, @"push:\s*\r?\n\s*branches:\s*\r?\n((?:\s*(?:#[^\r\n]*|-\s*'[^']*')\s*\r?\n)+)");
             Assert.True(m.Success);
             var patterns = Regex.Matches(m.Groups[1].Value, @"-\s*'([^']*)'").Cast<Match>().Select(x => x.Groups[1].Value).ToArray();
-            Assert.Equal(new[] { "rvt/**-test", "rvt/lv1-gop*" }, patterns);
+            // 16/12/2026: thêm nhánh đăng bản thử `ban-thu` (chủ dự án chốt; chi tiết ở CiPublishTests).
+            Assert.Equal(new[] { "rvt/**-test", "rvt/lv1-gop*", "ban-thu" }, patterns);
 
             bool Matches(string branch) => patterns.Any(p =>
                 Regex.IsMatch(branch, "^" + Regex.Escape(p).Replace(@"\*\*", ".*").Replace(@"\*", "[^/]*") + "$"));

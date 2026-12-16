@@ -636,9 +636,12 @@ namespace AIchatREVIT.Tests
             Assert.Contains("if ($dlls.Count -lt 1) { throw", test);
 
             // Không có bước phát hành; các bước thử cài giữ nguyên.
+            // 16/12/2026: job "dang-ban-thu" ở cuối file là chỗ duy nhất được dùng gh release (CiPublishTests canh job đó); mọi chỗ còn lại,
+            // tức job build chạy ở nhánh rvt/*, vẫn không có bước phát hành.
+            string buildJobOnly = workflow.Substring(0, workflow.IndexOf("\n  dang-ban-thu:", StringComparison.Ordinal));
             foreach (string forbidden in new[] { "gh release", "action-gh-release", "create-release", "softprops", "release:", "tags:" })
             {
-                Assert.DoesNotContain(forbidden, workflow, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(forbidden, buildJobOnly, StringComparison.OrdinalIgnoreCase);
             }
         }
 

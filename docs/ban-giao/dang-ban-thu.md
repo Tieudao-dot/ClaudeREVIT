@@ -1,112 +1,87 @@
-# Bàn giao nháp: tự đăng bản dùng thử (Pre-release), phần 1
+# Bàn giao: tự đăng bản dùng thử (Pre-release), phần 1 và phần 2
 
-Nhánh `rvt/dang-ban-thu`, tách từ `rvt/ten-tro-ly-test` (69168e8), đã gộp `rvt/quy-tac-lam-viec` (9763f21).
-Trạng thái: **nháp, chưa có workflow. Bước đăng Release chưa chạy thật.** Chưa đẩy gì lên repo build, chưa tạo thẻ hay Release.
+Nhánh `rvt/dang-ban-thu`. Phần 1 (logic đăng, test, hướng dẫn nháp) tách từ `rvt/ten-tro-ly-test`; phần 2 (workflow, test canh workflow, hướng dẫn, checklist)
+làm 16/12/2026 sau khi chủ dự án chốt chi tiết (CLAUDE.md, mục "16/12/2026, chốt chi tiết quy trình đăng bản dùng thử").
+Trạng thái: workflow đã viết và qua test tĩnh; **bước đăng Release chưa chạy thật lần nào**. Chưa đẩy gì lên repo build, chưa tạo thẻ, Release hay nhánh `ban-thu`,
+chưa chạy CI trên GitHub. Một điểm còn chờ chủ dự án chọn: **điểm (b)**, cách đưa commit mới vào `ban-thu` (mục cuối).
 
 ## Đã làm
 
-- `build/dang-ban-thu.js`: logic thuần, không gọi mạng, không thư viện ngoài (Node, CommonJS). Đọc số phiên bản từ
-  `Directory.Build.props` (kiểm đúng dạng `YY.M.N`), quyết định đăng hay bỏ qua theo danh sách thẻ / Release đã có (nhận
-  kiểu `v26.12.3`, `refs/tags/...`, đầu ra `git ls-remote`), soạn tên "AIchatREVIT <số> (bản thử)", thẻ `v<số>`, tên file,
-  link tải, mô tả (link, dung lượng dạng `13,4 MB`, SHA-256). Chạy dòng lệnh được, ghi `GITHUB_OUTPUT`, mã thoát 2 khi đầu vào sai.
-- `build/test/dang-ban-thu.test.js`: 11 test (`node --test "build/test/*.test.js"`), chạy được trên Linux.
-  Chưa nối vào CI (xem điểm 1: nối cần sửa workflow, phần này không được sửa).
-- `docs/huong-dan-dang-ban-thu.md`: hướng dẫn chủ dự án (bản nháp, chỗ phụ thuộc điểm chưa chốt ghi "[chờ chốt]").
+- `.github/workflows/ci.yml`:
+  - `ban-thu` thêm vào nhánh kích (`on.push.branches`); `concurrency` của cả file không huỷ lần chạy ở `ban-thu` (`cancel-in-progress` theo biểu thức), các nhánh khác vẫn huỷ như cũ.
+  - `permissions` ghi rõ từng job: cả file và job `build` là `contents: read`; **chỉ** job `dang-ban-thu` có `contents: write`. Hướng dẫn ghi Settings > Workflow permissions để "Read".
+  - Job `build` thêm: id cho các bước (`scope`, `node-server`, `node-build`, `build`, `loopback`, `install-full`, `install-trial`, `upload-thu`, `pdf`, `ui`, `signtest`);
+    bước Node mới chạy `node --test "build/test/*.test.js"`; bước cuối **"Chốt - đủ bước để đăng bản thử?"** (chỉ ở `ban-thu`) tính cờ `ready` và xuất thành output của job.
+  - Job `dang-ban-thu` (`ubuntu-latest`, `needs: build`, `if` đòi đúng repo `truongbk/AIchatREVIT-build`, đúng nhánh `ban-thu`, build `success`, `ready == 'true'`),
+    `concurrency: dang-ban-thu` không huỷ giữa chừng. Chỉ dùng `gh`, `git`, `node`, `jq` có sẵn trên máy GitHub, token là `github.token` của chính lần chạy;
+    chỉ hai action của GitHub là `actions/checkout@v4` và `actions/download-artifact@v4`; không secret nào.
+- `build/ci-scope.ps1`: nhánh `ban-thu` (đúng tên, phân biệt hoa thường) là "lần chốt": cả bốn vùng `dotnet`, `installer`, `ui`, `pdf` luôn bật.
+- `build/dang-ban-thu.js`: thêm `url`, `size`, `sha256` vào đầu ra; mô tả Release có câu báo trước "chưa ký số, Windows cảnh báo nhà phát hành không xác định" (`UNSIGNED_WARNING`).
+  Vẫn chỉ nhận đúng `AIchatREVIT-Setup-<số>-thu.exe` khớp số phiên bản trong `Directory.Build.props`.
+- Test: `tests/AIchatREVIT.Tests/CiPublishTests.cs` (14 test canh workflow, ci-scope, hướng dẫn, checklist); thêm 1 test ci-scope chạy thật (cần PowerShell) trong `CiScopeTests.cs`;
+  thêm 3 test Node (tổng 14).
+- Tài liệu: `docs/huong-dan-dang-ban-thu.md` (viết lại, không còn "[chờ chốt]" trừ điểm (b)), `docs/checklist-dang-ban-thu.md` (nối vào `build.ps1`, thành `out/HUONG-DAN-THU-DANG-BAN-THU.md`).
 
-## Điều đã đọc ở `ci.yml` (cơ sở cho các điểm bên dưới)
+## Cách chạy (tóm tắt)
 
-- Một job `build` ("Build và test (Windows)"), `runs-on: ${{ vars.CI_RUNNER || 'windows-latest' }}`, timeout 60 phút,
-  `permissions: contents: read` toàn file, `concurrency` huỷ lần cũ cùng nhánh.
-- Tự chạy khi push `rvt/**-test` và `rvt/lv1-gop*` (bỏ qua lần chỉ sửa `docs/**`, `*.md`); có `workflow_dispatch` (input `full`).
-  Nhánh `ban-thu` hiện **không** nằm trong danh sách, nên CI hiện không chạy ở đó.
-- Bản thử nằm ở `out/installer-thu/AIchatREVIT-Setup-<số>-thu.exe`
-  (build.ps1 dòng 273-292), đã được lưu thành artifact `AIchatREVIT-SetupThu-<sha>` (14 ngày).
-- `build/ci-scope.ps1` quyết định phạm vi: nhánh `rvt/*-gop*` hoặc `full=true` chạy đủ bước nặng; nhánh khác (như `ban-thu`) không
-  khớp mẫu nào nên chỉ chạy mức thường, còn "không đoán được thì chạy hết". Mọi file dưới `build/` thuộc vùng "installer" (bước nặng).
-  Thêm file `build/dang-ban-thu.js` làm lần chạy chạm vùng này.
-- Test Node hiện chỉ có lệnh `node --test "server/apps-script/test/*.test.js"`; chưa có chỗ cho test ngoài thư mục đó.
-- Chưa kiểm repo build có nhánh mặc định là gì (chưa đọc GitHub).
+1. Commit vào `ban-thu` kích CI. `ci-scope` bật mọi bước nặng. Job `build` chạy toàn bộ rồi bước "Chốt" ghi bảng kết quả vào trang tóm tắt và đặt `ready`.
+2. **Bắt buộc phải `success` (không được bỏ qua):** chọn phạm vi, test Node máy chủ, test Node script đăng, build + toàn bộ test + đóng gói (`build.ps1 -RequireInstaller -TrialInstaller`),
+   thử cài bộ cài đầy đủ, thử cài bản thử, thử bước ký, lưu file cài thử; bốn vùng của ci-scope phải bật.
+   **Phải đã chạy (đỏ chỉ cảnh báo, không chặn):** thử cổng 127.0.0.1, thử PDF, chụp ảnh giao diện: ba bước này vốn là `continue-on-error` từ trước.
+   Máy riêng chưa `CI_ALLOW_INSTALL_TESTS=true`: bước thử cài bị bỏ qua nên `ready=false`; lý do in ở trang tóm tắt và một `::warning`.
+3. Job đăng: kiểm lại cờ; tải artifact `AIchatREVIT-SetupThu-<sha>` (đúng một file, đúng tên `-thu.exe`); lập danh sách thẻ đã có bằng `git ls-remote --tags` cộng `gh release view`
+   (một trong hai thấy là "đã có"); `node build/dang-ban-thu.js` quyết định và soạn mô tả.
+   - Đã có: bước "Số này đã đăng, không đăng lại" ghi `::warning` và mục lớn ở trang tóm tắt; job vẫn xanh; không đăng, không ghi đè.
+   - Chưa có: `gh release create --draft --prerelease --target $GITHUB_SHA` (nháp, chưa file) > `gh release upload` (không `--clobber`) > kiểm đúng 1 file, đúng tên, đúng dung lượng,
+     trạng thái `uploaded`, còn là nháp và Pre-release > `gh release edit --draft=false --prerelease --latest=false` > kiểm lại, kiểm thẻ trỏ đúng commit, thử link tải (cảnh báo nếu không 200).
+   - Lỗi sau khi đã tạo nháp: bước dọn xoá bản nháp nếu còn là nháp (không đụng bản đã công bố); xoá không được thì ghi cách xoá tay. Lần đăng sau cũng tự xoá nháp sót (nháp có thẻ chưa tồn tại).
+4. Trang tóm tắt luôn nói đã đăng, đã bỏ qua vì số cũ, hay không đăng vì lý do gì.
 
-## Kiểm đã chạy
+## Quyết định tự chọn (chủ dự án xem lại)
 
-Xem mục "Kết quả kiểm" cuối file (điền sau khi chạy).
+- Ba bước `continue-on-error` (thử cổng, thử PDF, chụp ảnh) chỉ cần "đã chạy", đỏ thì cảnh báo mà vẫn cho đăng. Lý do: nếu đòi `success`, một máy CI không có máy in PDF sẽ chặn đăng mãi. Đổi sang đòi `success` là chuyển vài dòng
+  từ danh sách `$mustRun` sang `$mustPass` trong bước "Chốt". Đề xuất giữ.
+- Job đăng chạy `ubuntu-latest` kể cả khi build chạy máy riêng (đã đủ gh, git, node, jq). Không thấy lý do phải chạy máy khác.
+- Test cũ đổi có lý do (không bỏ, không tắt test nào): `LvHtTestTests.TheWorkflowGlobs_...` (thêm `ban-thu` vào danh sách nhánh), `CiScopeTests.NewerPush_...` (biểu thức huỷ), `InstallerTests` và
+  `BuildLayoutTests` (cấm `gh release`, `release:`, `tags:` nay chỉ áp cho phần ngoài job `dang-ban-thu`).
+- Trong ci.yml tránh các chữ mà test cũ cấm hay đếm: `pull_request`, `secrets.` (ngoài hai secret ký số), `tags:`, `release:` ngoài job đăng.
 
-## ĐIỂM CẦN CHỦ DỰ ÁN CHỐT
+## Điều chưa kiểm được / rủi ro
 
-**1. Workflow riêng hay sửa `ci.yml`, và job đăng có chạy lại build / test không.**
-- (a) File mới `.github/workflows/dang-ban-thu.yml`, chạy khi push `ban-thu`, tự build + test lại rồi đăng. Hệ quả: `ci.yml` giữ
-  nguyên, nhưng build + test chạy hai chỗ nếu nhánh đã chạy CI trước; mất khoảng thời gian một lần CI nữa. Dễ hiểu, rủi ro thấp.
-- (b) Sửa `ci.yml`: thêm `ban-thu` vào danh sách nhánh, thêm bước đăng ở cuối job `build`, chỉ chạy khi nhánh là `ban-thu` và mọi bước
-  trước đã xanh. Hệ quả: một chỗ build / test duy nhất, không chạy trùng; nhưng `ci.yml` đã dài (hơn 400 dòng) và quyền ghi phải
-  xin cho cả job, hoặc tách job thứ hai.
-- (c) Workflow riêng nhưng không build lại: chạy khi `ci.yml` xong (`workflow_run`) rồi tải artifact về đăng. Hệ quả: không chạy trùng,
-  nhưng artifact chỉ giữ 14 ngày, `workflow_run` chỉ chạy được khi file nằm trên nhánh mặc định, khó hiểu hơn.
-- Đề xuất: (b) với **hai job**: job `build` như cũ (quyền đọc), job `dang-ban-thu` phụ thuộc `build`, chỉ ở `ban-thu`, quyền ghi riêng,
-  dùng artifact của chính lần chạy đó. Lý do: không chạy trùng, "test đỏ thì không đăng" thành điều kiện tự nhiên, quyền ghi chỉ ở
-  job đăng. Nếu chủ dự án muốn `ci.yml` không bị đụng thì chọn (a).
-- Kèm theo: nếu có sửa `ci.yml` thì thêm dòng chạy test của `build/test` vào bước Node hiện có.
+- **Bước đăng Release chưa chạy thật.** Chưa thử trên GitHub: `gh release view` có thấy bản nháp theo thẻ hay không, `gh release upload` lên bản nháp, `gh release edit --latest=false`,
+  mã trả về `release not found`, quyền `contents: write` ở cấp job khi Settings để "Read". Nếu một chỗ sai, job đăng đỏ trước bước công bố hoặc dừng ở bản nháp, không công bố nửa chừng.
+- `ci-scope.ps1` không chạy được trên máy cloud (không có PowerShell): chỉ kiểm bằng test chữ; test chạy thật (`Scope_BanThu_...`) bỏ qua ở đây, chạy được trên CI Windows.
+- Lần tạo nhánh `ban-thu` mới có kích CI không (bộ lọc `paths-ignore` của GitHub với nhánh mới): chưa chắc; hướng dẫn có cách dự phòng (Run workflow, chọn nhánh `ban-thu`).
+  `ban-thu` đưa vào commit chỉ sửa tài liệu thì không kích (như mọi nhánh khác); bản mới luôn đổi `Directory.Build.props` nên kích.
+- Xoá thẻ trên web (điện thoại): chưa thử, hướng dẫn ghi "chưa thử".
+- Windows cảnh báo chưa ký số: có trong mô tả Release và hướng dẫn; ký số chưa làm.
 
-**2. Cách tạo nhánh `ban-thu` và cách "gộp".**
-- Tạo lần đầu: (a) chủ dự án tạo trên web từ nhánh có bản cần đăng (làm được bằng điện thoại, thấy rõ); (b) luồng chính đẩy nhánh lên repo
-  build. Đề xuất (a): đúng lời dặn "chỉ chủ dự án bấm", luồng chính không đẩy vào `ban-thu`.
-  Lưu ý: tạo nhánh bằng cách đẩy cũng là một lần push vào `ban-thu` và có thể kích đăng ngay; (a) cũng vậy nếu workflow bắt "push".
-  Cách tránh: workflow chỉ đăng khi commit mới có thay đổi so với lần trước, hoặc tạo `ban-thu` từ commit đã có bản đăng tương đương, hoặc
-  chốt rằng lần tạo đầu cũng đăng bản 26.12.3 (đây có thể chính là mong muốn).
-- "Gộp": (a) Pull request rồi bấm Merge (có trang xem trước thay đổi, có thể thêm quy tắc bảo vệ nhánh); (b) chủ dự án đổi nhánh / đẩy
-  thẳng (khó trên điện thoại). Đề xuất (a). Kiểu gộp: Merge commit hay Squash chưa chốt; đề xuất Merge commit (giữ lịch sử, số thẻ không đổi).
-- Repo build chưa rõ có `main` hay không: nếu repo chưa có nhánh mặc định, PR cần có base là `ban-thu` đã tồn tại, nên bước tạo nhánh phải
-  làm trước, và nhánh mặc định của repo (Settings > Branches) nên đặt là nhánh nào cho workflow (file workflow phải có trên nhánh mặc định
-  để chạy tay được). Cần chủ dự án cho biết repo build hiện có những nhánh nào.
-- Ai gộp được: nên bật quy tắc bảo vệ `ban-thu` (chỉ chủ dự án gộp); repo công khai nên không cho người ngoài tạo PR gộp vào đó.
+## Kết quả kiểm (16/12/2026, máy cloud Linux)
 
-**3. Cách kiểm thẻ đã có và cách đăng, không dùng API Release ghi lung tung.**
-- Kiểm: (a) `git ls-remote --tags origin "v<số>"` (không cần API, đã có sẵn Git trên máy chạy); (b) `gh release view v<số>` (cần `GH_TOKEN`
-  = GITHUB_TOKEN, đọc được cả Release nháp); (c) action bên thứ ba. Đề xuất: kiểm cả hai (a) và (b), coi là "đã có" nếu một trong hai thấy
-  (thẻ có mà Release không có vẫn bỏ qua, tránh ghi đè thẻ). Không dùng (c).
-- Đăng: (a) `gh release create v<số> <file> --prerelease --title ... --notes-file ... --target <sha>` bằng GITHUB_TOKEN của lần chạy
-  (`gh` có sẵn trên máy GitHub; trên `CI_RUNNER` riêng phải có `gh`); (b) action bên thứ ba (ví dụ softprops/action-gh-release, ghim đúng
-  commit). Hệ quả (b): thêm mã bên ngoài chạy với quyền ghi vào repo công khai; mỗi lần cập nhật phải kiểm lại. Đề xuất (a): không phụ thuộc
-  bên thứ ba, ít bề mặt tấn công. Lưu ý lời dặn "không gọi API Release" là dành cho agent này; chính workflow khi chủ dự án bấm Merge là
-  nơi tạo Release, nên cần chủ dự án xác nhận hiểu như vậy.
-- Số thẻ tạo từ `--target` là commit đã build và test, không phải đầu nhánh lúc đăng, để thẻ khớp mã đã kiểm.
-- Chống đua: hai lần gộp liên tiếp nên dùng `concurrency` riêng cho job đăng (không huỷ giữa chừng), để không đăng nửa vời.
+- `dotnet test tests/AIchatREVIT.Tests -c Release` (net10.0): 4253 / 4253 đạt (trước đó 4238). Không test nào bị xoá hay tắt.
+- Build bốn đời (`RevitVersion` 2024, 2025, 2026, 2027): 0 lỗi, 0 cảnh báo.
+- Build test `-p:AllTestFrameworks=true`: 42 cảnh báo không trùng, bằng trước đó (42).
+- `node --test "server/apps-script/test/*.test.js"`: 164 / 164. `node --test "build/test/*.test.js"`: 14 / 14.
+- YAML của `ci.yml` đọc được bằng PyYAML (2 job: `build`, `dang-ban-thu`). Cấy lỗi thử: đặt `contents: write` vào job build thì `CiPublishTests` đỏ.
+- Chưa chạy: CI, workflow, bước đăng Release, net48 / net8 trên Windows, `ci-scope.ps1`.
 
-**4. "Test đỏ thì không đăng" khi chạy trên `CI_RUNNER` riêng hay máy GitHub.**
-- Điều kiện kỹ thuật: job đăng `needs: build` và chỉ chạy khi `success()`. Việc này đúng ở cả hai loại máy.
-- Vấn đề: trên máy riêng, bước thử cài thật bị bỏ qua nếu `CI_ALLOW_INSTALL_TESTS` không phải `true` (ghi cảnh báo, không đỏ), và bước nặng
-  chỉ chạy ở lần "chốt". Nghĩa là "xanh" có thể thiếu phần thử cài thật. Phương án: (a) chấp nhận (chạy đủ test .NET + Node, thiếu thử cài);
-  (b) với `ban-thu` ép chạy đủ bước nặng (thêm `ban-thu` vào danh sách nhánh "chốt" của `ci-scope.ps1`; chậm hơn, và trên máy riêng cần
-  `CI_ALLOW_INSTALL_TESTS=true`); (c) ép chạy trên máy GitHub (`windows-latest`) cho `ban-thu`. Đề xuất (b): bản đăng ra cho khách nên qua
-  đúng lần chốt; nếu máy riêng chưa sẵn sàng thì (c).
-- Máy riêng tắt hoặc chưa sẵn sàng: lần chạy kẹt hàng chờ, không đăng. Cần chủ dự án biết để không tưởng là lỗi.
-- Quyền ghi và token: trên máy riêng, đăng Release dùng GITHUB_TOKEN của lần chạy; cần kiểm repo công khai không cho PR từ fork chạy trên
-  máy riêng (nguy cơ chạy mã lạ). Đề xuất: giữ nhánh `ban-thu` chỉ kích bởi push, không bởi PR từ fork.
+## Điểm (b): đưa commit mới vào `ban-thu` mà không qua Pull request (CHỜ CHỦ DỰ ÁN CHỌN)
 
-**5. (Thêm) Mã bên trong lần chạy tin được đến đâu: quyền và mọi thứ ghi.**
-- `contents: write` chỉ ở job đăng, các job khác `contents: read`; không secret nào khác. Đề xuất đặt `permissions` rõ ràng cho từng job
-  (không dựa vào mặc định của repo). Xem hướng dẫn mục Settings.
+Chủ dự án chốt "đưa commit mới của nhánh nguồn vào `ban-thu`, không qua Pull request, không khoá nhánh". Tra tài liệu GitHub không làm được (mạng cloud chặn docs.github.com), nên dưới đây là
+theo hiểu biết, **chưa kiểm lại trên web thật**. Kết luận: trên web GitHub (kể cả điện thoại) **không có nút nào** để gộp / đẩy / đặt lại con trỏ nhánh `ban-thu` về commit của nhánh khác mà không qua
+Pull request hoặc xoá-rồi-tạo-lại. Hướng dẫn mục này đang để "[chờ chốt: điểm (b)]", chưa viết cách nào.
 
-**6. (Thêm) Số phiên bản đã đăng mà sửa mã.**
-- Nếu chủ dự án gộp bản có mã mới nhưng quên nâng số: workflow bỏ qua, không đăng; bản mới không ra. Phương án: (a) chỉ bỏ qua và ghi dòng log
-  (đúng lời dặn); (b) làm lần chạy đỏ có chữ cảnh báo để dễ thấy (nhưng chủ dự án dặn "CI vẫn xanh"); (c) thêm chú thích nổi bật vào phần
-  tóm tắt (step summary) của lần chạy. Đề xuất (c): giữ xanh, nhưng khó bỏ sót.
+| Cách | Làm thế nào | Có kích đăng không | Hệ quả |
+| --- | --- | --- | --- |
+| 1. Xoá `ban-thu` rồi tạo lại từ nhánh nguồn (đề xuất cho điện thoại) | Web: danh sách nhánh > xoá `ban-thu`; rồi chọn nhánh nguồn > "Create branch ban-thu" | Có: tạo nhánh là một lần đẩy, giống lần tạo đầu | Không thêm quyền ghi nào, không đổi workflow. Mất gì: chỉ con trỏ nhánh (`ban-thu` không có commit riêng). Hai thao tác mỗi bản. Nếu có quy tắc bảo vệ chặn xoá `ban-thu` thì phải bỏ quy tắc đó. Lúc nhánh vừa xoá mà một lần chạy đang đăng: lần chạy vẫn tiếp tục |
+| 2. Đổi tên `ban-thu` cũ (Settings > Branches > rename) rồi tạo `ban-thu` mới từ nhánh nguồn | Web | Có (nhánh mới) | Như cách 1, nhưng nhánh cũ còn lại dưới tên khác (rác tích dần, phải dọn) |
+| 3. Đẩy bằng dòng lệnh trên máy tính: `git push origin rvt/dang-ban-thu-test:ban-thu` | Máy Windows có git (hoặc Codespaces / github.dev trên trình duyệt) | Có | Đúng chữ "đẩy thẳng". Không đổi workflow. Khó làm trên điện thoại; Codespaces tốn hạn mức |
+| 4. Thêm một workflow chạy tay (`workflow_dispatch`) có quyền ghi, bấm trên web để đẩy nguồn vào `ban-thu` | Web, điện thoại được: Actions > chạy workflow, chọn nhánh nguồn | Không tự kích: push bằng token của workflow không kích workflow khác; phải thêm bước tự gọi CI (quyền `actions: write`) | Thêm MỘT workflow nữa có `contents: write` (khác chốt "contents: write chỉ ở job đăng"); ai có quyền ghi repo chạy được; cần quyết fast-forward hay ghi đè. **Chưa làm, đợi chủ dự án chọn** |
+| 5. Pull request rồi Merge | Web | Có (cú Merge là một lần đẩy vào `ban-thu`) | Dễ trên điện thoại, xem trước được thay đổi, nhưng trái chốt "không qua Pull request" |
+| 6. Bỏ nhánh `ban-thu`, đăng bằng chạy tay (`workflow_dispatch`) trên nhánh nguồn | Web | Có, nhưng khác chốt | Quyền ghi phải mở cho workflow của mọi nhánh nguồn (mỗi nhánh tự khai quyền trong file của nó): bề mặt tấn công lớn hơn, trái chốt "chỉ ở nhánh `ban-thu`" |
 
-**7. (Thêm) Mô tả Release có đưa SHA-256 của file thật.**
-- SHA-256 tính trên file đã build trong chính lần chạy; link tải chỉ đúng sau khi file được đính vào Release. Đề xuất: đăng Release ở trạng
-  thái nháp trước, đính file, kiểm tên và dung lượng khớp, rồi mới bỏ nháp (tránh người tải thấy bản thiếu file). Nếu không muốn bước phụ, đăng thẳng.
+Không có cách nào khác tìm được: nút "Sync fork" chỉ có ở fork (không fork repo vào chính tài khoản mình); nút "Update branch" chỉ có trong một Pull request; sửa file trực tiếp trên `ban-thu`
+trên web chỉ thêm commit sửa tay, không đưa được mã mới của nhánh nguồn.
 
-**8. (Thêm) Tên artifact hiện có và file đăng.**
-- CI đã lưu bản thử thành artifact (14 ngày); file đăng lên Release là cùng file đó, không build thêm lần nữa. Chủ dự án xác nhận chỉ đăng đúng file
-  `out/installer-thu/AIchatREVIT-Setup-<số>-thu.exe` (không đăng bản có quản lý thiết bị, không đăng kèm `out/` khác).
-
-**9. (Thêm) Repo build công khai: ai cũng tải được.**
-- Bản thử chưa ký số (nếu chưa có chứng thư): Windows hiện cảnh báo "nhà phát hành không xác định". Nên ghi chú vào mô tả hoặc hướng dẫn cài.
-  Việc hỏi Anthropic và người hiểu luật trước khi phát hành rộng vẫn là việc chủ dự án còn chờ; repo công khai đã được chốt là chủ ý (15/12/2026).
-
-## Kết quả kiểm (15/12/2026, máy cloud Linux)
-
-- `node --test "build/test/*.test.js"`: 11 / 11 đạt.
-- `node --test "server/apps-script/test/*.test.js"`: 164 / 164 đạt.
-- `dotnet test tests/AIchatREVIT.Tests -c Release` (net10.0): 4238 / 4238 đạt, không test nào bị tắt hay xoá.
-- `dotnet build src/AIchatREVIT.Addin -c Release -p:RevitVersion=2027`: 0 lỗi, 0 cảnh báo.
-- Chưa chạy: CI, workflow, bước đăng Release (chưa tồn tại), ba nền net48 / net8 trên Windows.
+**Đề xuất:** cách 1 (xoá rồi tạo lại) cho điện thoại, vì khớp đúng cách đã chốt cho lần tạo đầu, không thêm quyền ghi nào, không đổi workflow; cách 3 khi ngồi máy tính. Cách 4 chỉ khi cậu muốn một nút
+bấm duy nhất và chấp nhận thêm workflow có quyền ghi. Chọn xong, thread cập nhật mục "Mỗi bản mới" của `docs/huong-dan-dang-ban-thu.md` (và, nếu cách 4, viết workflow đó + test).

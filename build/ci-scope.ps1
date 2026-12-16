@@ -15,7 +15,9 @@
 
   A run is "final" (every heavy check on) when one of these is true:
     - started by hand (Actions > CI > Run workflow) with the input full = true;
-    - the branch is a merge branch of a round: rvt/*-gop* (including rvt/lv1-gop*).
+    - the branch is a merge branch of a round: rvt/*-gop* (including rvt/lv1-gop*);
+    - the branch is the trial-release branch `ban-thu` (16/12/2026, docs/huong-dan-dang-ban-thu.md): a build that may be
+      published always runs every check. The job that publishes also demands that none of them was skipped.
   Otherwise a heavy check runs only when a changed file is in its area (see the patterns below). Branches rvt/*-test get
   the normal level plus the heavy checks their changed files ask for.
 
@@ -107,7 +109,7 @@ function Get-ChangedFiles {
 }
 
 $isFull = ("$Full".Trim().ToLowerInvariant() -eq 'true')
-$isFinalBranch = ($Branch -like 'rvt/*-gop*')
+$isFinalBranch = (($Branch -like 'rvt/*-gop*') -or ($Branch -ceq 'ban-thu'))
 $changes = Get-ChangedFiles
 
 $scope = [ordered]@{ dotnet = $false; installer = $false; ui = $false; pdf = $false }
@@ -119,7 +121,7 @@ if ($isFull) {
 }
 elseif ($isFinalBranch) {
     foreach ($key in @($scope.Keys)) { $scope[$key] = $true }
-    $reasons.Add("final run: merge branch $Branch")
+    $reasons.Add("final run: merge branch or trial-release branch $Branch")
 }
 elseif (-not $changes.Known) {
     if ($EventName -eq 'push') {

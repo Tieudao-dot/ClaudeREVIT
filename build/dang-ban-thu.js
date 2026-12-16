@@ -1,7 +1,8 @@
 'use strict';
 // Logic của bước "đăng bản dùng thử" (Pre-release) cho repo build truongbk/AIchatREVIT-build.
 // Không gọi mạng, không gọi GitHub: chỉ đọc số phiên bản, quyết định đăng hay bỏ qua, soạn tên / thẻ / mô tả.
-// Việc đăng thật (nếu có) do workflow làm; file workflow chưa viết ở phần này (xem docs/ban-giao/dang-ban-thu.md).
+// Việc đăng thật do job "dang-ban-thu" của .github/workflows/ci.yml làm (gh, token của lần chạy); script này chỉ lập kế hoạch.
+// Chỉ chấp nhận đúng file AIchatREVIT-Setup-<số>-thu.exe khớp số phiên bản (bản thử, không quản lý thiết bị); tên khác thì lỗi.
 // Chạy tay: node build/dang-ban-thu.js --props Directory.Build.props --file out/installer-thu/AIchatREVIT-Setup-26.12.3-thu.exe
 //           [--existing "v26.12.2,v26.12.3"] [--existing-file danh-sach.txt] [--notes-out mo-ta.md] [--github-output $GITHUB_OUTPUT]
 // Mã thoát: 0 = xong (đăng hoặc bỏ qua, đều là bình thường); 2 = đầu vào sai (không đọc được số phiên bản, thiếu file...).
@@ -25,6 +26,11 @@ function readVersion(propsText) {
   }
   return version;
 }
+
+// Câu báo trước (chủ dự án chốt 16/12/2026): bộ cài chưa ký số nên Windows cảnh báo; cũng nằm trong docs/huong-dan-dang-ban-thu.md.
+const UNSIGNED_WARNING = 'Lưu ý: bộ cài này chưa ký số, nên khi chạy Windows sẽ cảnh báo "nhà phát hành không xác định" ' +
+  '(Windows protected your PC / Unknown publisher). Đây là điều bình thường với bản thử. ' +
+  'Nếu tin nguồn tải, chọn "Thông tin thêm" (More info) rồi "Vẫn chạy" (Run anyway).';
 
 function tagFor(version) { return `v${version}`; }
 function assetNameFor(version) { return `${PRODUCT}-Setup-${version}-thu.exe`; }
@@ -65,6 +71,8 @@ function buildNotes(version, sizeBytes, sha256) {
     `- SHA-256: ${sha256}`,
     '',
     'Cách kiểm file tải về (Windows PowerShell): Get-FileHash -Algorithm SHA256 <đường dẫn file> rồi so với dòng SHA-256 ở trên.',
+    '',
+    UNSIGNED_WARNING,
     '',
   ].join('\n');
 }
@@ -110,7 +118,10 @@ function main(argv) {
   if (args['existing-file']) existing += '\n' + fs.readFileSync(args['existing-file'], 'utf8');
   const plan = planRelease({ version, existing, sizeBytes: data.length, sha256: sha256Of(data) });
   if (plan.notes && args['notes-out']) fs.writeFileSync(args['notes-out'], plan.notes, 'utf8');
-  const lines = { action: plan.action, version: plan.version, tag: plan.tag, title: plan.title, asset: plan.assetName, reason: plan.reason };
+  const lines = {
+    action: plan.action, version: plan.version, tag: plan.tag, title: plan.title, asset: plan.assetName, url: plan.url,
+    size: data.length, sha256: sha256Of(data), reason: plan.reason,
+  };
   const text = Object.entries(lines).map(([k, v]) => `${k}=${v}`).join('\n') + '\n';
   if (args['github-output']) fs.appendFileSync(args['github-output'], text, 'utf8');
   process.stdout.write(text);
@@ -119,7 +130,7 @@ function main(argv) {
 
 module.exports = {
   REPO, VERSION_PATTERN, readVersion, tagFor, assetNameFor, titleFor, downloadUrlFor, formatSize,
-  normalizeTag, parseExisting, sha256Of, buildNotes, planRelease,
+  normalizeTag, parseExisting, sha256Of, buildNotes, planRelease, UNSIGNED_WARNING,
 };
 
 if (require.main === module) {
