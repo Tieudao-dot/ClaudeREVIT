@@ -514,6 +514,10 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   nhánh rồi tạo lại"; thay cho "Cậu đẩy thẳng" ở mục trên). Ba bước phụ vốn được phép hỏng (thử cổng 127.0.0.1, thử PDF,
   chụp ảnh giao diện) phải được chạy, nhưng hỏng thì vẫn đăng kèm cảnh báo ở trang kết quả ("Vẫn đăng, kèm cảnh báo");
   build, test và thử cài thật vẫn bắt buộc đạt.
+- **16/12/2026, tạm dừng việc đăng bản dùng thử** (chủ dự án tự gõ): "Tạm thời dừng việc tạo nhánh để build bản thử cho
+  tớ". Luồng chính hiểu là dừng toàn bộ việc dựng quy trình đăng bản thử qua nhánh `ban-thu` (nhánh `rvt/dang-ban-thu`, tip
+  đã kiểm `c27ba92`); thread dừng, giữ nguyên phần đã làm, không ai tạo nhánh `ban-thu`, không đẩy gì lên repo build cho
+  việc này. Làm tiếp khi chủ dự án dặn. Các chốt ở hai mục 16/12 phía trên giữ nguyên để dùng lại.
 - **15/12/2026, không "chạy lại" lần CI đang giữ file còn dùng** (bài học): luồng chính gọi chạy lại lần CI của bản
   26.12.3, GitHub xoá ngay file tải về của lần đó, lần chạy lại kẹt hàng chờ nên link tải chết. Từ đây muốn build lại thì
   tạo lần chạy mới, không chạy lại lần cũ; trước khi đề xuất thao tác với CI phải nêu rõ nó có làm mất thứ đang có không.
