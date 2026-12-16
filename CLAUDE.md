@@ -528,6 +528,19 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
     `https://github.com/truongbk/AIchatREVIT-build/releases/download/v<số>/AIchatREVIT-Setup-<số>-thu.exe`;
   - luồng chính và thread không tự gộp vào `ban-thu`, không tự tạo thẻ hay Release: việc đăng do cú bấm Merge của chủ dự án
     kích. Link và hướng dẫn tải chỉ nằm ở thread Lưu trữ.
+- **16/12/2026, chốt chi tiết quy trình đăng bản dùng thử** (chủ dự án, nút bấm), sau báo cáo phần 1 `rvt/dang-ban-thu` @
+  `0799cc3`:
+  - nhánh `ban-thu` do chủ dự án tự tạo trên web GitHub; lúc tạo CI build và đăng luôn 26.12.3 ("Đăng luôn 26.12.3");
+  - mỗi bản mới chủ dự án tự đẩy thẳng vào `ban-thu`, không qua yêu cầu gộp, không khoá nhánh ("Cậu đẩy thẳng"; đây
+    không phải phương án luồng chính đề xuất);
+  - lần đăng nào cũng chạy đủ test và các bước nặng kể cả thử cài thật, thiếu bước nào thì không đăng ("Chạy đủ, có thử
+    cài thật"); máy CI riêng muốn đăng thì phải bật cho phép thử cài;
+  - quên nâng số phiên bản: CI vẫn xanh, đầu trang kết quả ghi nổi bật "số này đã đăng, không đăng lại" ("Xanh, kèm ghi
+    chú nổi bật");
+  - "Duyệt cả 6" điểm kỹ thuật: thêm job đăng vào `ci.yml` sẵn có (không build hai lần); đăng bằng `gh` với
+    `GITHUB_TOKEN` của lần chạy, không dùng action bên thứ ba; `contents: write` chỉ ở job đăng; đăng nháp trước, kiểm đủ
+    file rồi mới công bố; chỉ đăng đúng file `AIchatREVIT-Setup-<số>-thu.exe`; mô tả ghi câu báo trước Windows cảnh báo
+    vì chưa ký số.
 - **15/12/2026, không "chạy lại" lần CI đang giữ file còn dùng** (bài học): luồng chính gọi chạy lại lần CI của bản
   26.12.3, GitHub xoá ngay file tải về của lần đó, lần chạy lại kẹt hàng chờ nên link tải chết. Từ đây muốn build lại thì
   tạo lần chạy mới, không chạy lại lần cũ; trước khi đề xuất thao tác với CI phải nêu rõ nó có làm mất thứ đang có không.
