@@ -106,7 +106,11 @@ namespace AIchatREVIT.Chat.History
         /// <summary>File dự án khung chat đang theo (null: chưa mở file nào).</summary>
         public ProjectIdentity? ActiveProject => _active.Identity.IsNone ? null : _active.Identity;
 
-        /// <summary>Dòng tình trạng ở đầu menu "Lịch sử".</summary>
+        /// <summary>Đang theo một file mà lịch sử trên đĩa đang bận / bị chặn, chưa đọc được.</summary>
+        private bool IsActiveBlocked =>
+            IsEnabled && _active.Identity.IsSaved && string.Equals(_active.BlockedCode, _active.Identity.HistoryCode, StringComparison.Ordinal);
+
+        /// <summary>Dòng tình trạng ở đầu menu "Lịch sử" (trống khi lịch sử của file chưa đọc được: lúc đó không có gì được lưu).</summary>
         public string StateText
         {
             get
@@ -120,6 +124,11 @@ namespace AIchatREVIT.Chat.History
                 if (identity.IsNone)
                 {
                     return ChatTexts.HistoryStateNone;
+                }
+
+                if (IsActiveBlocked)
+                {
+                    return string.Empty;
                 }
 
                 return identity.IsSaved ? ChatTexts.HistoryStateOn(identity.DisplayName) : ChatTexts.HistoryStateUnsaved(identity.DisplayName);
@@ -428,16 +437,16 @@ namespace AIchatREVIT.Chat.History
                     Tell(conversation, blocked);
                 }
 
-                RefreshConversationList();
+                RefreshState();
                 return false;
             }
 
-            bool wasBlocked = string.Equals(conversation.BlockedCode, code, StringComparison.Ordinal);
             conversation.BlockedCode = null;
             conversation.BlockedText = null;
             conversation.ReadCode = code;
             if (result.Status == HistoryLoadStatus.Unreadable)
             {
+                RefreshState();
                 if (opening)
                 {
                     top!.Add(ChatTexts.HistoryDamaged);
@@ -453,6 +462,7 @@ namespace AIchatREVIT.Chat.History
             ChatHistoryRecord? record = result.Record;
             if (result.Status != HistoryLoadStatus.Loaded || record == null)
             {
+                RefreshState();
                 // Không có file, quá hạn, hay file dự án khác chép đè lên chỗ cũ: bắt đầu lịch sử mới, không có gì để gộp.
                 return true;
             }
@@ -477,12 +487,12 @@ namespace AIchatREVIT.Chat.History
                     }
                 }
             }
-            else if (Merge(conversation, record) && wasBlocked)
+            else if (Merge(conversation, record))
             {
-                Tell(conversation, ChatTexts.HistoryRecovered);
+                Tell(conversation, ChatTexts.HistoryRecovered); // chỉ khi thật sự thêm được cuộc cũ vào danh sách
             }
 
-            RefreshConversationList();
+            RefreshState();
             return true;
         }
 
@@ -872,7 +882,7 @@ namespace AIchatREVIT.Chat.History
             AddNotice(target ? ChatTexts.HistoryTurnedOn : ChatTexts.HistoryTurnedOff);
             if (!saved)
             {
-                AddNotice(ChatTexts.HistorySaveFailed);
+                AddNotice(ChatTexts.HistorySettingSaveFailed);
             }
 
             RefreshState();
@@ -908,6 +918,8 @@ namespace AIchatREVIT.Chat.History
                     AddNotice(ChatTexts.HistoryClearFailed);
                 }
             }
+
+            RefreshState();
         }
 
         private void ClearAll()
@@ -940,6 +952,8 @@ namespace AIchatREVIT.Chat.History
             {
                 AddNotice(ChatTexts.HistoryClearFailed);
             }
+
+            RefreshState();
         }
 
         private static void AllowOverwrite(Conversation conversation)

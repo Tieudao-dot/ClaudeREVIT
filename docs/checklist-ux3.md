@@ -105,13 +105,16 @@ Giữ file cho "bận": mở PowerShell, gõ
 `$f = [IO.File]::Open("<đường dẫn file .json>", 'Open', 'ReadWrite', 'None')`; nhả: `$f.Close()`.
 
 35. Chat vài câu trong dự án A, đóng Revit. Giữ file lịch sử của A rồi mở lại dự án A. **Phải thấy** "Mình chưa mở được lịch sử
-    của file này. Lịch sử cũ vẫn còn, mình sẽ thử lại. Tới lúc đó tin mới chưa được lưu." Revit chỉ khựng rất ngắn.
+    của file này. Lịch sử cũ vẫn còn, mình sẽ thử lại. Tới lúc đó tin mới chưa được lưu." Revit chỉ khựng rất ngắn. Mở danh sách
+    các cuộc trò chuyện: đầu bảng ghi "…nên chưa lưu được. Mình sẽ thử lại."; menu Lịch sử không ghi là đang lưu.
 36. Không gõ gì, đóng Revit khi file vẫn đang giữ. Nhả, mở lại: lịch sử còn nguyên.
-37. Làm lại bước 35, nhả file, đổi sang dự án B rồi về A: lịch sử cũ hiện như thường.
+37. Làm lại bước 35, nhả file, đổi sang dự án B rồi về A: lịch sử cũ hiện như thường; câu "chưa lưu được" ở danh sách mất.
 38. Làm lại bước 35, nhả file rồi gõ một câu. **Phải thấy** câu đang chat còn trên màn hình, có "Mình mở được lịch sử cũ rồi…",
     cuộc cũ nằm trong danh sách các cuộc trò chuyện.
 39. Đóng Revit, mở file `.json` của A bằng Notepad, xoá nửa cuối, lưu. Mở lại: **phải thấy** câu "…bị hỏng… Mình giữ một bản trên
     máy bạn 30 ngày." và có file `…json.hong`. Bấm "Xoá lịch sử của file này": file `.hong` cũng mất.
-40. Tắt "Lưu lịch sử", đóng Revit, mở lại dự án A, bật lại: lịch sử cũ còn và hiện ra.
+40. Tắt "Lưu lịch sử", đóng Revit, mở lại dự án A, bật lại: lịch sử cũ còn và hiện ra, không có câu "mở được lịch sử cũ". Làm
+    lại nhưng chat một câu trước khi bật: cuộc cũ vào danh sách, câu "Mình mở được lịch sử cũ rồi…" hiện một lần.
 41. Dự án B có lịch sử. Mở A, chat một câu, Save As đè lên B. Mở danh sách các cuộc trò chuyện: có cuộc cũ của B, cuộc đang chat
-    giữ nguyên. Đóng, mở lại: vẫn đủ.
+    giữ nguyên, câu "Mình mở được lịch sử cũ rồi…" hiện một lần. Đóng, mở lại: vẫn đủ. Save As sang tên mới chưa từng dùng:
+    không có câu đó.

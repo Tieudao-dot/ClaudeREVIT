@@ -62,6 +62,12 @@ namespace AIchatREVIT.Chat
 
         public const string HistoryLinked = "Thư mục lịch sử là lối tắt nên mình không đọc và không lưu vào đó.";
 
+        /// <summary>Đầu danh sách cuộc trò chuyện khi lịch sử của file đang bận.</summary>
+        public const string ConversationsBusy = "Mình chưa mở được lịch sử của file này nên chưa lưu được. Mình sẽ thử lại.";
+
+        /// <summary>Không ghi nhớ được công tắc "Lưu lịch sử".</summary>
+        public const string HistorySettingSaveFailed = "Mình chưa ghi nhớ được lựa chọn này. Bạn thử lại sau nhé.";
+
         public const string HistorySaveFailed = "Mình chưa lưu được cuộc trò chuyện này, sẽ thử lại sau. Bạn vẫn chat bình thường.";
 
         public const string HistorySwitchDeferred =

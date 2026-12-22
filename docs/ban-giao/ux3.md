@@ -307,6 +307,8 @@ cuộc trống thì **xoá file**. Test tạm trên mã gốc (`d01440f`):
 - Save As đè lên file dự án từng có lịch sử: lịch sử ở chỗ đó bị xoá hoặc ghi đè.
 
 Các test mới dùng được với API cũ chạy trên mã gốc: 11/12 đỏ (ca còn lại là chống trùng, mã gốc không gộp nên không trùng).
+Trong đó có test tái hiện Save As: nó chạy trên mã cũ **sau khi** bản sửa đã viết (bản lấy riêng của `d01440f`), không phải
+trước như yêu cầu.
 
 Test cũ `LvGopChatTests.ClearHistory_WithoutAPromptSurface_DeletesNothing` đỏ một lần trên CI Windows: test `Flush` khi lượt trả
 lời còn chạy trên luồng nền (lặp 500 lần thì cả 500 lần lượt chưa xong). Nguyên nhân thật trên Windows **chưa chứng minh**.
@@ -331,7 +333,7 @@ lời còn chạy trên luồng nền (lặp 500 lần thì cả 500 lần lư�
 - Gộp: cuộc đã cất trong phiên đứng trên, rồi cuộc đang mở cũ, rồi các cuộc cũ; quá 20 cuộc thì bỏ cuộc cũ nhất; cuộc đã có đủ
   trong bộ nhớ thì không thêm lần nữa. Đã chat thì không nối phiên cũ.
 - Save As (và lưu lần đầu, lưu thành file trung tâm) sang chỗ có lịch sử: gộp vào danh sách, kể cả khi mã tạo file khác; không
-  thêm câu báo nào (chỉ báo "mở được lịch sử cũ" khi trước đó đã báo bận).
+  thêm câu báo nào ngoài câu "mở được lịch sử cũ" (chốt 3 bên dưới).
 
 ### Test
 
@@ -349,10 +351,25 @@ Test cũ đổi điều mong đợi:
 `LvGopChatTests.ClearHistory_WithoutAPromptSurface_DeletesNothing`: thêm chờ lượt trả lời xong trước `Flush`, điều được kiểm giữ
 nguyên. `TextBatcherTests.TimerFlushes_WithoutMoreInput`: hạn chờ 5 → 30 giây (CI Windows chậm).
 
-### Chờ chủ dự án
+### Ba chốt bổ sung 22/12/2026
 
-- Dòng đầu danh sách cuộc trò chuyện khi đang bận vẫn là "Lịch sử không được lưu lúc này (đang tắt, hoặc file chưa lưu)…"; menu
-  Lịch sử vẫn ghi đang lưu.
-- Công tắc "Lưu lịch sử" không ghi được nay hiện câu lưu hụt mới ("Mình chưa lưu được cuộc trò chuyện này…").
-- Chưa chạy trên Windows / Revit thật; khoá file trên Linux không chặn xoá hay đổi tên, nên ca "xoá không hết", "lưu lúc file bận"
-  chỉ kiểm được trên Windows.
+1. File đang bận: đầu danh sách cuộc trò chuyện hiện "Mình chưa mở được lịch sử của file này nên chưa lưu được. Mình sẽ thử lại."
+   (câu cũ vẫn dùng khi đang tắt hoặc file chưa lưu); đọc lại được là mất ngay. Menu Lịch sử và dòng dưới công tắc ở Cài đặt lúc
+   này để trống, không nói là đang lưu; không thêm chữ mới. Thư mục lịch sử là lối tắt: menu cũng để trống.
+2. Không ghi nhớ được công tắc "Lưu lịch sử": "Mình chưa ghi nhớ được lựa chọn này. Bạn thử lại sau nhé."
+3. Khi thật sự thêm được cuộc cũ vào danh sách (đọc lại được, tắt rồi bật lại, Save As đè): "Mình mở được lịch sử cũ rồi. Bạn
+   xem trong danh sách các cuộc trò chuyện nhé.", một lần; không thêm gì thì không hiện.
+
+Test cũ đổi theo chốt 2: `HistoryAttackTests.TurningTheSwitch_WhenTheSettingsFolderIsBlocked_StillSwitchesForThisSession_AndSaysItOnce`
+(`HistorySaveFailed` → `HistorySettingSaveFailed`).
+
+### Giới hạn đã biết
+
+- File bận tới lúc đóng Revit thì tin mới của phiên đó mất; lịch sử cũ còn nguyên.
+- Hai phiên Revit cùng file: bên lưu sau thắng.
+- Chép file khác đè cùng đường dẫn (không phải Save As) thì bỏ lịch sử cũ.
+
+### Chưa kiểm được
+
+Chưa chạy trên Windows / Revit thật. Khoá file trên Linux không chặn xoá hay đổi tên, nên ca "xoá không hết" và "lưu lúc file
+bận" chỉ kiểm được trên Windows.

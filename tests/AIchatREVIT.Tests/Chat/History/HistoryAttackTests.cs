@@ -387,7 +387,7 @@ namespace AIchatREVIT.Tests.Chat.History
 
             Assert.False(revit.History.IsEnabled);
             Assert.Contains("S:" + ChatTexts.HistoryTurnedOff, revit.Shown);
-            Assert.Single(revit.Shown, t => t == "S:" + ChatTexts.HistorySaveFailed);
+            Assert.Single(revit.Shown, t => t == "S:" + ChatTexts.HistorySettingSaveFailed);
         }
 
         // ---------- Các chỗ cấy lỗi chưa có test bắt (bước test N7) ----------
