@@ -130,3 +130,24 @@ Lời văn trên giao diện (tên nút, câu trên thẻ) tớ sẽ gửi cậu
 - V4, quy trình: "Quy trình đầy đủ".
 - Bảng 11 con số ở mục 6: "Duyệt cả bảng". Các số để một chỗ trong mã cho dễ đổi.
 - Lời văn trên giao diện: chưa duyệt, gửi thành bảng riêng khi viết mã.
+
+## 10. Thư viện đọc PDF (khảo sát và chốt 22/12/2026)
+
+Khảo sát (tra nuget.org và trang GitHub ngày 22/12/2026; chưa build, chưa chạy thử lấy chữ):
+
+- Ứng viên hợp nhất: PdfPig 0.1.16, giấy phép Apache-2.0, có bản cho net48 (qua các gói System.Memory, System.Buffers…),
+  net8 và net9 trở lên.
+- Loại: iText, iTextSharp và PDFsharp từ 6.5.0 (AGPL); PDFsharp 6.2.4 (MIT nhưng không có sẵn cách lấy chữ).
+- Dự phòng: PDFium (file native, phải tự viết phần nối).
+- PdfPig 0.1.16 có hai lỗ hổng mức cao đã công bố (GHSA-p7c2-wpq6-7vh2, GHSA-5h2j-f7p2-ffcx): PDF cố ý làm hỏng gây
+  tràn ngăn xếp, tiến trình chứa thư viện sẽ tắt. Bản vá mới có ở bản alpha 0.1.17.
+- Apache-2.0 buộc kèm bản giấy phép và nội dung NOTICES của PdfPig trong bộ cài.
+
+Chủ dự án chốt (nút bấm):
+
+- Nơi chạy: "Chương trình phụ riêng". Thư viện nằm trong một file `.exe` nhỏ đi kèm add-in; add-in gọi để lấy chữ, có
+  hạn chờ; chương trình phụ sập thì Revit không bị ảnh hưởng. Bộ cài thêm file này (chưa ký số).
+- Bản thư viện: "Bản ổn định 0.1.16", chỉ dùng phần lấy chữ; nâng lên khi có bản ổn định đã vá.
+
+Còn phải làm trước khi tin cậy: thử thật lấy chữ tiếng Việt có dấu (kể cả hồ sơ dùng font TCVN3, VNI), PDF có mật
+khẩu, PDF hỏng; kết quả báo chủ dự án.
