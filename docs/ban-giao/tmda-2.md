@@ -183,7 +183,9 @@ Xoá `obj` / `bin` / `out`, build add-in 2024–2027: 0 cảnh báo, 0 lỗi. Bi
 
 - Báo nhầm ở mức 3 / 1: đơn vị sau `µ` viết hoa (`µM`, `µA`, `µF`…) cũng là đơn vị; tiếng gồm `Ø` và một chữ hoa (`ØA`,
   `ØN100`, `ØD20`) không tính là nghi. Số bắt được không đổi (đoạn, dòng).
-- Còn báo nhầm, **chưa sửa, chờ chủ dự án**: `×` / `÷` dính một chữ sau khi bỏ số, ví dụ "Bu lông 4×M16, 6×M20, 8×M24",
-  "Cáp 3×C10 3×C16 3×C25", "Nhịp 3÷A 4÷A 5÷A". Hiếm hơn: "Ren ½N ¾N ¼N".
+- Luật chung "ký hiệu kỹ thuật + một chữ cái" (mục 16 dòng 8): **đã đo, chưa đưa vào mã**. Bản đủ ký hiệu làm TCVN3
+  chữ hoa giảm 60/70 → 55/70 (dòng đứng riêng 63 → 57); các loại khác không đổi (69/70, 65/70, 65/70), báo nhầm
+  0/24640. Bỏ `µ` và `§` khỏi danh sách thì giữ nguyên mọi con số. Chờ chủ dự án chọn. Tới lúc đó "Bu lông 4×M16…",
+  "Cáp 3×C10…" vẫn báo nhầm.
 - File đang được thay (Word lưu, phiên Revit khác): tài liệu dự án vắng hay bị giữ thì thử lại khoảng 300 ms
   (`FolderAccess.ReadSteadily`) trước khi báo không thấy / không mở được.
