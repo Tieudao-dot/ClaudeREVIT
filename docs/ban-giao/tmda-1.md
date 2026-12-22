@@ -17,6 +17,7 @@ hay bộ đọc PDF (TM2 đến TM4): khách chưa thấy gì mới, không đ�
 | `ProjectDocumentReader.cs`, `DocumentContent.cs` | Đọc theo số thứ tự; `IPdfTextReader` là điểm cắm của TM2 |
 | `ProjectRuleStore.cs` | Quy tắc hai bản |
 | `CloudFolders.cs` | Nhận OneDrive / ổ đồng bộ |
+| `src/AIchatREVIT.Chat/Projects/WindowsSyncRoots.cs` | Đọc danh sách đồng bộ trong registry; `App.OnStartup` cắm vào `CloudFolders.SystemSyncRoots` |
 | `ProjectTexts.cs` | Chữ lõi chèn vào nội dung đọc được |
 | `FolderAccess.cs`, `TextDecoding.cs` | Kiểm đường dẫn (cho UNC), hạn chờ, ghi nguyên tử, giải mã chữ |
 
@@ -67,34 +68,47 @@ thành `internal`; `Guess` / `Records` nhận token huỷ. `DocxReader` thêm `R
 | 11 | Đọc đầu trang, chân trang, chú thích; trùng nhau ghi một lần; nhận xét, hộp chữ, hình vẫn là "một phần" |
 | 12 | `BindSaveAs`; file cũ vẫn gắn |
 
-## Lời văn mới (chờ duyệt)
+## Lời văn
 
-Mã lỗi chưa có câu chữ (TM4). Các chữ lõi chèn vào nội dung đọc được (`ProjectTexts.cs`):
+Chủ dự án đã duyệt 22/12/2026 các chữ lõi chèn vào nội dung đọc được (`ProjectTexts.cs`): `<tên trang> (trang ẩn)`,
+"Đầu trang", "Chân trang", "Chú thích cuối trang", "Chú thích cuối tài liệu". Không còn chữ chờ duyệt; mã lỗi chưa có câu
+chữ (TM4).
 
-| Chỗ | Chữ |
+## 7 điểm chốt lượt ba (mục 13 của kế hoạch)
+
+| # | Lõi làm |
 | --- | --- |
-| Tiêu đề trang Excel ẩn | `<tên trang> (trang ẩn)` |
-| Phần Word ngoài thân bài | "Đầu trang", "Chân trang", "Chú thích cuối trang", "Chú thích cuối tài liệu" |
+| 1 | `DelimitedTableReader.Records` giữ cờ "ô mới toàn khoảng trắng" thay vì xét lại cả ô. Kết quả so với bộ tách cũ (chép trong `CsvSplitterTests`) trên 60 000 đầu vào ngẫu nhiên, hạt giống 20261222: giống hệt. Dùng chung với nút đính kèm bảng |
+| 2 | `ProjectLimits.FileTimeout` = 60 giây, mặc định của đọc file và `ProjectStore` |
+| 3 | Cho phép lồng cha / con (đã có test) |
+| 4 | `WindowsSyncRoots` (xem dưới), cắm qua `CloudFolders.SystemSyncRoots` (test cắm qua `CloudFolders(syncRoots:)`); thư mục con là gốc đồng bộ thì bỏ qua khi quét |
+| 5 | `Check` ghi bù khi chưa từng ghi được và thư mục chưa có file đó (`Updated`) |
+| 6 | Giữ: báo `Changed`, không ghi đè |
+| 7 | Đã duyệt |
 
-## Điểm chờ chủ dự án
+Đã ghi được mà nay file trong thư mục mất: `Check` chỉ báo `Missing`, không tự ghi. Lần khách lưu quy tắc đó, hoặc chọn
+"lấy bản add-in" (`Resolve`), thì file được ghi lại.
 
-| # | Điểm | Đang làm | Phương án |
-| --- | --- | --- | --- |
-| 1 | Thư mục cha / con của một dự án khác | Cho phép | a) giữ; b) chặn |
-| 2 | Hạn chờ **đọc file** và **ghi quy tắc** trên ổ mạng (60 giây mới duyệt cho liệt kê) | Lõi nhận tham số, chưa đặt số | đề xuất cũng 60 giây |
-| 3 | CSV dị dạng tách rất chậm (số đo dưới) | Đường đọc dự án huỷ được; nút đính kèm bảng vẫn có thể treo | a) sửa bộ tách để không chậm, kết quả không đổi (đề xuất); b) đặt hạn chờ; c) giữ |
-| 4 | Thư viện SharePoint / Teams đồng bộ về máy không nằm dưới biến `OneDrive*` | Chỉ nhận qua thuộc tính; file đã tải đủ có thể không mang thuộc tính | a) đọc thêm danh sách thư mục đồng bộ trong registry (đề xuất, cần thử trên Windows); b) giữ |
-| 5 | Lần ghi đầu tiên hỏng (thư mục chưa từng có file) | `Check` không tự ghi (không có dấu vân tay); lần lưu sau mới ghi | a) tự ghi khi chưa từng ghi và file chưa có; b) giữ |
-| 6 | Xoá quy tắc rồi tạo quy tắc mới trùng tên | File cũ trong thư mục được giữ, quy tắc mới báo "lệch" | a) giữ; b) câu hỏi riêng |
+### Nguồn cho danh sách thư mục đồng bộ (tra ngày 22/12/2026)
 
-Số đo CSV (Linux, bản Release, `DelimitedTableReader.Parse`): 5 MB thường 0,3 giây; một ô không đóng toàn dấu ngoặc kép:
-64 KB 0,65 giây, 256 KB 13 giây, 512 KB 83 giây, 5 MB quá 4 phút chưa xong (ước hàng giờ).
-
-Lưu ý: đổi tên file Revit ngoài Windows thì mất gắn, khách tự gắn lại.
+- Microsoft, "Integrate a Cloud Storage Provider", bản nguồn
+  <https://raw.githubusercontent.com/MicrosoftDocs/win32/docs/desktop-src/shell/integrate-cloud-storage.md> (ghi ngày
+  31/05/2018): khoá `HKLM\Software\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager\<id>\UserSyncRoots`, giá trị
+  tên là SID = đường dẫn trên đĩa. Danh sách này nằm ở HKLM, chia theo người dùng bằng SID; add-in chỉ lấy SID của người
+  đang chạy. Nó gồm mọi nhà cung cấp đăng ký với Windows (cả Dropbox… nếu có), đều bị từ chối.
+- `HKCU\Software\SyncEngines\Providers\OneDrive\*` giá trị `MountPoint`: **Microsoft không ghi tài liệu**; nguồn cộng đồng
+  (<https://github.com/xlwings/xlwings/issues/1829>, chỉ thấy qua kết quả tìm kiếm). Chưa chắc.
+- Cờ đọc registry: tài liệu `RegGetValueW`
+  (<https://raw.githubusercontent.com/MicrosoftDocs/sdk-api/docs/sdk-api-src/content/winreg/nf-winreg-reggetvaluew.md>).
+- Không mở được learn.microsoft.com từ phiên cloud. **Chưa thử trên Windows**: cần thử với một thư viện SharePoint / Teams
+  thật.
+- Đọc bằng `Microsoft.Win32.Registry` có sẵn trong project WPF (netstandard2.0 của lõi không có, và test tĩnh chỉ cho gọi
+  một số DLL hệ thống), không thêm gói NuGet. Đọc lỗi: trả phần đã đọc. Bộ đọc này chỉ được biên dịch, chưa có test chạy
+  nó.
 
 ## Cách test
 
-`dotnet test tests/AIchatREVIT.Tests` (nhóm của TM1: `--filter FullyQualifiedName~Tests.Projects`, 59 test đạt). Test biên
+`dotnet test tests/AIchatREVIT.Tests` (nhóm của TM1: `--filter FullyQualifiedName~Tests.Projects`, 73 test đạt). Test biên
 dịch được cho net48 / net8.0 / net10.0; add-in build đủ 2024 đến 2027, 0 cảnh báo.
 
 Test chập chờn `SettingsTests.OpeningTheSettings_AsksClaudeCodeForTheModelList_OncePerLogin` (không liên quan TM1): đối
@@ -107,9 +121,11 @@ build), chưa tái hiện được ở `33bf18a`. Trong đối chiếu còn hai 
 Vài test TM1 đổi theo điểm đã chốt: mỗi dự án một thư mục riêng; `Check` tự cập nhật bản cũ; đầu trang Word được đọc thay
 vì ghi "một phần".
 
+Lượt ba: test "huỷ khi CSV rất chậm" của TM1 được thay bằng test huỷ trên bộ tách (file đó nay đọc nhanh).
+
 ## Chưa kiểm được
 
-- Windows thật: junction, UNC, ổ mạng rớt / treo, file chỉ đọc, file đang bị Word / Excel giữ, OneDrive thật (biến môi trường, thuộc tính, mã reparse, lời gọi `FindFirstFileW`), chạy trên net48.
+- Windows thật: junction, UNC, ổ mạng rớt / treo, file chỉ đọc, file đang bị Word / Excel giữ, OneDrive thật (biến môi trường, thuộc tính, mã reparse, lời gọi `FindFirstFileW`), đọc registry và SID, chạy trên net48.
 - Lối tắt đổi qua đổi lại đúng giữa hai lần kiểm khi mở file (chỉ kiểm trước và sau khi mở, chưa so đường dẫn thật của
   file đã mở); hard link trỏ ra ngoài không phát hiện được.
 - Excel và Word thật do người dùng tạo (test dùng file tối giản tự dựng).
