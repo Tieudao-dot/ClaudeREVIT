@@ -20,15 +20,18 @@ namespace AIchatREVIT.Chat.Projects
     public sealed class ProjectDocumentReader
     {
         private readonly IPdfTextReader? _pdf;
-        private readonly ISuspectTextDetector? _suspect;
+        private readonly ISuspectTextDetector _suspect;
         private readonly CloudFolders _cloud;
 
         public ProjectDocumentReader(IPdfTextReader? pdf = null, ISuspectTextDetector? suspect = null, CloudFolders? cloud = null)
         {
             _pdf = pdf;
-            _suspect = suspect;
+            _suspect = suspect ?? new LegacyFontDetector(); // không quên được: chữ nghi sai không bao giờ tới trợ lý
             _cloud = cloud ?? new CloudFolders();
         }
+
+        /// <summary>Bộ đọc của bản add-in đang chạy: PDF đọc bằng chương trình phụ cạnh add-in nếu có.</summary>
+        public static ProjectDocumentReader ForAddin(CloudFolders? cloud = null) => new ProjectDocumentReader(PdfHelperReader.ForAddinFolder(), null, cloud);
 
         public bool PdfAvailable => _pdf != null;
 
@@ -96,7 +99,7 @@ namespace AIchatREVIT.Chat.Projects
                         try
                         {
                             DocumentContent result = Extract(file, bytes, cancel);
-                            return _suspect != null && result.Status != ReadStatus.Unreadable && _suspect.IsSuspect(string.Concat(result.Parts), cancel)
+                            return result.Status != ReadStatus.Unreadable && IsSuspect(file.Kind, bytes, string.Concat(result.Parts), cancel)
                                 ? DocumentContent.Unreadable(ReadReason.SuspectFont)
                                 : result;
                         }
@@ -112,6 +115,16 @@ namespace AIchatREVIT.Chat.Projects
             {
                 return DocumentContent.Unreadable(ReadReason.TimedOut);
             }
+        }
+
+        private bool IsSuspect(ProjectFileKind kind, byte[] bytes, string text, CancellationToken token)
+        {
+            if (_suspect is ILegacyFontAwareDetector aware && (kind == ProjectFileKind.Word || kind == ProjectFileKind.Excel))
+            {
+                return aware.IsSuspect(text, LegacyFontNames.Declared(bytes, token), token);
+            }
+
+            return _suspect.IsSuspect(text, token);
         }
 
         private DocumentContent Extract(ProjectFile file, byte[] bytes, CancellationToken token)

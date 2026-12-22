@@ -23,6 +23,15 @@
 
   <ItemGroup>
     <!--
+      Chương trình phụ đọc PDF (thư mục dự án): chỉ build trước, KHÔNG tham chiếu mã (add-in không dính PdfPig). Luôn lấy bản
+      net48, dùng chung cho cả bốn đời; bước xếp bản add-in bên dưới chép nó cùng DLL vào thư mục con pdf\ để Revit không nạp.
+    -->
+    <ProjectReference Include="..\AIchatREVIT.PdfReader\AIchatREVIT.PdfReader.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                      SetTargetFramework="TargetFramework=net48" GlobalPropertiesToRemove="RevitVersion" OutputItemType="_AIchatREVITPdfReader" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
       Skill vẽ có sẵn (nhãn Default, giai đoạn 5): chép vào thư mục skills\ cạnh AIchatREVIT.Addin.dll, nên bản xếp sẵn có
       out/Revit<đời>/AIchatREVIT/skills/<tên>/SKILL.md. Chỉ chép SKILL.md (skill chỉ là chữ).
     -->
@@ -48,6 +57,19 @@
     </ItemGroup>
     <RemoveDir Directories="$(_AddinPackageDir)" />
     <Copy SourceFiles="@(_AddinFiles)" DestinationFiles="@(_AddinFiles->'$(_AddinPackageDir)AIchatREVIT\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <PropertyGroup>
+      <_PdfReaderDir>@(_AIchatREVITPdfReader->'%(RootDir)%(Directory)')</_PdfReaderDir>
+    </PropertyGroup>
+    <Error Condition="'$(_PdfReaderDir)' == ''" Text="Khong thay ban build cua AIchatREVIT.PdfReader." />
+    <ItemGroup>
+      <_PdfReaderFiles Include="$(_PdfReaderDir)**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PdfReaderFiles)" DestinationFiles="@(_PdfReaderFiles->'$(_AddinPackageDir)AIchatREVIT\pdf\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <!-- Giấy phép của PdfPig và các gói đi kèm: nguyên văn, đi cùng chương trình phụ tới máy khách. -->
+    <ItemGroup>
+      <_PdfReaderLicenses Include="$(RepoRoot)installer\giay-phep\*.txt" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PdfReaderLicenses)" DestinationFolder="$(_AddinPackageDir)AIchatREVIT\pdf\giay-phep" />
     <Copy SourceFiles="AIchatREVIT.addin" DestinationFolder="$(_AddinPackageDir)" />
     <Message Importance="high" Text="AIchatREVIT: ban add-in cho Revit $(RevitVersion) da xep vao $(_AddinPackageDir)" />
   </Target>

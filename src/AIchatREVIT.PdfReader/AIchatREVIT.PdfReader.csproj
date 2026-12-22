@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Chương trình phụ đọc PDF của thư mục dự án (TM2). Nơi DUY NHẤT tham chiếu thư viện PdfPig (chủ dự án chốt 22/12/2026:
+    chạy riêng, bản ổn định 0.1.16, chỉ lấy chữ). Add-in không tham chiếu mã của nó: chỉ chạy file .exe, đưa nội dung PDF qua
+    stdin, đọc kết quả qua stdout. PdfPig 0.1.16 có lỗ hổng tràn ngăn xếp (GHSA-p7c2-wpq6-7vh2, GHSA-5h2j-f7p2-ffcx): file cố ý
+    làm tắt tiến trình này, không tắt Revit.
+    net48: bản đóng gói, dùng chung cho cả bốn đời Revit (chép vào AIchatREVIT\pdf\ cạnh add-in). net10.0: để test chạy thật
+    trên máy không phải Windows.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <RootNamespace>AIchatREVIT.PdfReader</RootNamespace>
+    <AssemblyName>AIchatREVIT.PdfReader</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- Exe net48 mặc định chạy 32 bit khi là AnyCPU; Revit chỉ có 64 bit. -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Ghim đúng phiên bản ([..]): nâng phiên bản là việc chủ dự án duyệt. -->
+    <PackageReference Include="PdfPig" Version="[0.1.16]" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Giới hạn dấu chồng trước khi chuẩn hoá NFC: cùng một đoạn mã với add-in. -->
+    <Compile Include="..\AIchatREVIT.Skills\TextSafety.cs" Link="Shared\TextSafety.cs" />
+  </ItemGroup>
+</Project>

@@ -10,7 +10,8 @@
     - Claude Code: claude.exe / claude (any claude*.exe), the npm package folder @anthropic-ai, cli.js of that package;
     - certificates and keys: *.pfx, *.p12, *.pem, *.snk, *.key;
     - any executable or script (*.exe, *.msi, *.bat, *.cmd, *.ps1, *.psm1, *.vbs, *.js, *.py, *.sh...): the add-in is a
-      set of DLLs, and drawing skills are plain text (CLAUDE.md: "Skill ve chi la chu").
+      set of DLLs, and drawing skills are plain text (CLAUDE.md: "Skill ve chi la chu"). One exception, by exact path:
+      AIchatREVIT/pdf/AIchatREVIT.PdfReader.exe (the add-in's own PDF text reader).
   It also checks that each version folder has the layout Revit expects (AIchatREVIT.addin + AIchatREVIT/AIchatREVIT.Addin.dll)
   and that AIchatREVIT.Addin.dll of each version was built for the framework build/Revit.props gives that version
   (2024 net48, 2025 and 2026 net8.0, 2027 net10.0): a wrong build in a version folder would not load in that Revit.
@@ -54,6 +55,10 @@ $forbiddenPatterns = @(
     @{ Pattern = '\.(pfx|p12|pem|snk|key)$'; Reason = 'certificate or key' },
     @{ Pattern = '\.(exe|msi|msix|com|scr|bat|cmd|ps1|psm1|psd1|vbs|vbe|js|jse|mjs|cjs|wsf|hta|py|pyw|sh|lnk|reg)$'; Reason = 'executable or script' }
 )
+
+# The only executable allowed: the PDF text reader of the project folder feature (TM2), at exactly this place in each version
+# folder. Every other executable or script is still refused, and the other rules still apply to this path.
+$allowedExecutables = @('AIchatREVIT/pdf/AIchatREVIT.PdfReader.exe')
 
 # Framework each version must be built for, read from build/Revit.props (the only place that says it).
 $revitProps = Join-Path (Split-Path -Parent $PSScriptRoot) 'build/Revit.props'
@@ -171,6 +176,7 @@ foreach ($version in $RevitVersions) {
         $relative = $item.FullName.Substring($base.Length + 1).Replace('\', '/')
         if (-not $item.PSIsContainer) { $total++ }
         foreach ($rule in $forbiddenPatterns) {
+            if ($rule.Reason -eq 'executable or script' -and -not $item.PSIsContainer -and $allowedExecutables -contains $relative) { continue }
             if ($relative -match ('(?i)' + $rule.Pattern)) {
                 $problems.Add("Revit${version}/${relative}: $($rule.Reason)")
                 break

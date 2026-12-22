@@ -72,6 +72,12 @@ namespace AIchatREVIT.Chat.Projects
         FormulaWithoutValue = 1 << 10,
         CellsCut = 1 << 11,
 
+        /// <summary>PDF: có trang chỉ có ảnh (<see cref="DocumentContent.ImageOnlyPages"/>).</summary>
+        ImageOnlyPages = 1 << 15,
+
+        /// <summary>PDF: có trang lỗi (<see cref="DocumentContent.FailedPages"/>).</summary>
+        FailedPages = 1 << 16,
+
         /// <summary>Word: hình, hộp chữ, công thức, chú thích… không lấy được.</summary>
         ContentDropped = 1 << 12,
 
@@ -82,7 +88,8 @@ namespace AIchatREVIT.Chat.Projects
     /// <summary>Nội dung đọc được của một file, chia phần.</summary>
     public sealed class DocumentContent
     {
-        private const ReadNotes Missing = ReadNotes.FormulaWithoutValue | ReadNotes.CellsCut | ReadNotes.ContentDropped | ReadNotes.CutShort;
+        private const ReadNotes Missing = ReadNotes.FormulaWithoutValue | ReadNotes.CellsCut | ReadNotes.ContentDropped | ReadNotes.CutShort
+            | ReadNotes.ImageOnlyPages | ReadNotes.FailedPages;
 
         private DocumentContent(ReadStatus status, ReadReason reason, ReadNotes notes, IReadOnlyList<string> parts, int chars)
         {
@@ -113,6 +120,21 @@ namespace AIchatREVIT.Chat.Projects
 
         /// <summary>Word: phần ngoài thân bài đã đọc.</summary>
         public IReadOnlyList<AIchatREVIT.Skills.Docx.DocxPartKind> ExtraParts { get; internal set; } = new AIchatREVIT.Skills.Docx.DocxPartKind[0];
+
+        /// <summary>PDF: tổng số trang (0 nếu không mở được).</summary>
+        public int PageCount { get; internal set; }
+
+        /// <summary>PDF: số của các trang chỉ có ảnh (không lấy được chữ).</summary>
+        public IReadOnlyList<int> ImageOnlyPages { get; internal set; } = new int[0];
+
+        /// <summary>PDF: số của các trang đọc lỗi.</summary>
+        public IReadOnlyList<int> FailedPages { get; internal set; } = new int[0];
+
+        /// <summary>PDF: số của các trang không có chữ và không có ảnh (trang trắng, hoặc bản vẽ chỉ có nét).</summary>
+        public IReadOnlyList<int> EmptyPages { get; internal set; } = new int[0];
+
+        /// <summary>PDF quá nhiều chữ (<see cref="ReadNotes.CutShort"/>): trang cuối đã đọc.</summary>
+        public int LastPage { get; internal set; }
 
         public static DocumentContent Unreadable(ReadReason reason) => new DocumentContent(ReadStatus.Unreadable, reason, ReadNotes.None, new string[0], 0);
 

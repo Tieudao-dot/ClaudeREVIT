@@ -24,6 +24,7 @@ Revit
          └─ AIchatREVIT.Tools.Core  lõi 57 lệnh: schema, kiểm tham số, hình học, hàng đợi sang luồng chính; nhóm lệnh đợt nâng cấp ở Groups/;
                                     cổng an toàn và cổng "Xem trước" bọc ngoài (SafetyPreview.cs, N10) (không Revit, test được)
      └─ AIchatREVIT.Skills   Skill vẽ: ba nhãn Default / You / Admin, nhập / xuất, Markdown ↔ .docx, lệnh MCP list_skills / read_skill (không Revit, test được)
+     └─ AIchatREVIT.PdfReader chương trình phụ (.exe riêng) đọc chữ PDF cho thư mục dự án, dùng PdfPig; add-in chạy nó, không tham chiếu mã
      └─ AIchatREVIT.Device   quản lý thiết bị: mã máy, phong bì có chữ ký của máy chủ Sheet, hỏi máy chủ ở luồng nền, trạng thái (không Revit, test được)
 ```
 

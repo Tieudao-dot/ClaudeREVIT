@@ -14,6 +14,7 @@ namespace AIchatREVIT.Agent.Processes
     {
         private const int JobObjectExtendedLimitInformation = 9;
         private const uint JobObjectLimitKillOnJobClose = 0x00002000;
+        private const uint JobObjectLimitProcessMemory = 0x00000100;
 
         private IntPtr _handle;
 
@@ -23,7 +24,8 @@ namespace AIchatREVIT.Agent.Processes
         }
 
         /// <summary>Tạo nhóm; lỗi thì ném <see cref="Win32Exception"/>.</summary>
-        public static WindowsJobObject Create()
+        /// <param name="processMemoryLimit">Trần bộ nhớ mỗi tiến trình (byte); 0: không giới hạn.</param>
+        public static WindowsJobObject Create(long processMemoryLimit = 0)
         {
             IntPtr handle = CreateJobObject(IntPtr.Zero, null);
             if (handle == IntPtr.Zero)
@@ -33,6 +35,11 @@ namespace AIchatREVIT.Agent.Processes
 
             var info = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION();
             info.BasicLimitInformation.LimitFlags = JobObjectLimitKillOnJobClose;
+            if (processMemoryLimit > 0)
+            {
+                info.BasicLimitInformation.LimitFlags |= JobObjectLimitProcessMemory;
+                info.ProcessMemoryLimit = (UIntPtr)(ulong)processMemoryLimit;
+            }
             int size = Marshal.SizeOf(typeof(JOBOBJECT_EXTENDED_LIMIT_INFORMATION));
             IntPtr buffer = Marshal.AllocHGlobal(size);
             try

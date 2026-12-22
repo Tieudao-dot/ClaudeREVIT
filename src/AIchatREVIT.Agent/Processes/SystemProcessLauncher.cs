@@ -60,7 +60,7 @@ namespace AIchatREVIT.Agent.Processes
             {
                 try
                 {
-                    job = WindowsJobObject.Create();
+                    job = WindowsJobObject.Create(spec.MemoryLimitBytes);
                 }
                 catch (Exception)
                 {

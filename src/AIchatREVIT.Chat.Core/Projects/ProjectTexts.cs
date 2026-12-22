@@ -10,6 +10,8 @@ namespace AIchatREVIT.Chat.Projects
     {
         public static string HiddenSheet(string name) => name + " (trang ẩn)";
 
+        public static string PdfPage(int number) => "Trang " + number;
+
         public static string WordPart(DocxPartKind kind)
         {
             switch (kind)

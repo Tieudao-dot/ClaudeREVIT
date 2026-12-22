@@ -67,5 +67,11 @@ namespace AIchatREVIT.Agent.Processes
         /// thể rơi vào nhóm và bị tắt theo.
         /// </summary>
         public bool KillTreeOnClose { get; set; }
+
+        /// <summary>
+        /// Trần bộ nhớ của mỗi tiến trình trong nhóm, tính theo byte; 0: không giới hạn. Chỉ có tác dụng trên Windows và khi
+        /// <see cref="KillTreeOnClose"/> (Job Object).
+        /// </summary>
+        public long MemoryLimitBytes { get; set; }
     }
 }

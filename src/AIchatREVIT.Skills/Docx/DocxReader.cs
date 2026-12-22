@@ -131,7 +131,8 @@ namespace AIchatREVIT.Skills.Docx
         {
             if (context.MaxChars == int.MaxValue)
             {
-                return MdWriter.Write(blocks).Normalize(NormalizationForm.FormC);
+                // Nhập skill: cùng giới hạn dấu chồng như thư mục dự án (chủ dự án chốt 22/12/2026); chữ thật thì Limit trả đúng chuỗi cũ.
+                return CombiningMarks.Limit(MdWriter.Write(blocks)).Normalize(NormalizationForm.FormC);
             }
 
             string markdown = MdWriter.Write(blocks, context.MaxChars, context.Token);

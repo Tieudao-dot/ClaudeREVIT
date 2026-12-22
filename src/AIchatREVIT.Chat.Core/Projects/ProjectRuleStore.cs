@@ -98,6 +98,12 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Chữ của file trong thư mục khi khác bản add-in; null nếu quá lớn hoặc không phải UTF-8 / UTF-16.</summary>
         public string? FolderText { get; }
 
+        /// <summary>
+        /// Mã bản trong add-in lúc kiểm (null: bản đó mất hoặc hỏng); đưa vào <see cref="ProjectRuleStore.Resolve"/> cùng
+        /// <see cref="FolderHash"/>, để bản phiên Revit khác vừa lưu không bị thay.
+        /// </summary>
+        public string? AddinHash { get; internal set; }
+
         /// <summary>Mã của file khách vừa được xem; đưa vào <see cref="ProjectRuleStore.Resolve"/>.</summary>
         public string? FolderHash { get; }
 
@@ -395,8 +401,11 @@ namespace AIchatREVIT.Chat.Projects
                     }
                 }
 
-                bool damaged = TryReadAddin(project, rule, out _) == null;
-                statuses.Add(new RuleSyncStatus(rule, damaged ? RuleFolderState.AddinDamaged : RuleFolderState.Unavailable, null, null));
+                string? addin = TryReadAddin(project, rule, out _);
+                statuses.Add(new RuleSyncStatus(rule, addin == null ? RuleFolderState.AddinDamaged : RuleFolderState.Unavailable, null, null)
+                {
+                    AddinHash = addin == null ? null : Hash(addin),
+                });
             }
 
             return statuses;
@@ -431,10 +440,10 @@ namespace AIchatREVIT.Chat.Projects
 
             if (file == null)
             {
-                return (new RuleSyncStatus(rule, RuleFolderState.Unavailable, null, null), false);
+                return (new RuleSyncStatus(rule, RuleFolderState.Unavailable, null, null) { AddinHash = Hash(text) }, false);
             }
 
-            var status = new RuleSyncStatus(rule, StateOf(file, rule, text), file.Text == text ? null : file.Text, file.Hash);
+            var status = new RuleSyncStatus(rule, StateOf(file, rule, text), file.Text == text ? null : file.Text, file.Hash) { AddinHash = Hash(text) };
             if (status.State == RuleFolderState.InSync)
             {
                 Record(projectId, rule, Hash(text));
@@ -442,7 +451,7 @@ namespace AIchatREVIT.Chat.Projects
             else if (NeedsWrite(status) && WriteFolder(project, rule, text, null, null, token) == RuleFolderState.InSync)
             {
                 Record(projectId, rule, Hash(text));
-                return (new RuleSyncStatus(rule, RuleFolderState.InSync, null, Hash(text)) { Updated = true }, false);
+                return (new RuleSyncStatus(rule, RuleFolderState.InSync, null, Hash(text)) { Updated = true, AddinHash = Hash(text) }, false);
             }
 
             return (status, gone);
@@ -641,14 +650,23 @@ namespace AIchatREVIT.Chat.Projects
         }
 
         /// <summary>
-        /// Khách chọn lấy bản nào. <paramref name="seenFolderHash"/> là <see cref="RuleSyncStatus.FolderHash"/> khách đã xem: file
-        /// đổi tiếp từ lúc đó thì không làm gì và báo <see cref="ProjectError.RuleChanged"/>.
+        /// Khách chọn lấy bản nào. <paramref name="seenFolderHash"/> và <paramref name="seenAddinHash"/> là
+        /// <see cref="RuleSyncStatus.FolderHash"/> / <see cref="RuleSyncStatus.AddinHash"/> của thẻ khách đã xem: một trong hai bản
+        /// đổi tiếp từ lúc đó (vd phiên Revit khác vừa lưu) thì không ghi gì và báo <see cref="ProjectError.RuleChanged"/>, để hiện
+        /// lại thẻ với bản mới nhất (chủ dự án chốt 22/12/2026).
         /// </summary>
-        public RuleSaveResult Resolve(string projectId, string ruleId, RuleSide side, string? seenFolderHash, CancellationToken token = default)
+        public RuleSaveResult Resolve(string projectId, string ruleId, RuleSide side, string? seenFolderHash, string? seenAddinHash, CancellationToken token = default) =>
+            Resolve(projectId, ruleId, side, seenFolderHash, true, seenAddinHash, token);
+
+        /// <summary>Không so bản trong add-in với thẻ: chỉ cho test của TM1; giao diện phải dùng hàm nhận đủ hai mã.</summary>
+        internal RuleSaveResult Resolve(string projectId, string ruleId, RuleSide side, string? seenFolderHash, CancellationToken token = default) =>
+            Resolve(projectId, ruleId, side, seenFolderHash, false, null, token);
+
+        private RuleSaveResult Resolve(string projectId, string ruleId, RuleSide side, string? seenFolderHash, bool checkAddin, string? seenAddinHash, CancellationToken token)
         {
             try
             {
-                return InFolder(projectId, cancel => ResolveInFolder(projectId, ruleId, side, seenFolderHash, cancel), token);
+                return InFolder(projectId, cancel => ResolveInFolder(projectId, ruleId, side, seenFolderHash, checkAddin, seenAddinHash, cancel), token);
             }
             catch (Exception ex) when (FolderAccess.IsDiskError(ex))
             {
@@ -659,7 +677,7 @@ namespace AIchatREVIT.Chat.Projects
             }
         }
 
-        private RuleSaveResult ResolveInFolder(string projectId, string ruleId, RuleSide side, string? seenFolderHash, CancellationToken token)
+        private RuleSaveResult ResolveInFolder(string projectId, string ruleId, RuleSide side, string? seenFolderHash, bool checkAddin, string? seenAddinHash, CancellationToken token)
         {
             Snapshot now = TakeSnapshot(projectId, ruleId) ?? Missing(projectId, ruleId);
             ProjectInfo project = now.Project;
@@ -673,6 +691,11 @@ namespace AIchatREVIT.Chat.Projects
             }
 
             string hash = text == null ? string.Empty : Hash(text);
+            if (checkAddin && (text == null ? null : hash) != seenAddinHash)
+            {
+                throw new ProjectException(ProjectError.RuleChanged);
+            }
+
             FolderFile file = ReadFolder(project.Folder, FolderPath(project, rule), _projects.Cloud);
             if (file.Problem != null)
             {

@@ -29,6 +29,8 @@
     <ProjectReference Include="..\..\src\AIchatREVIT.Device\AIchatREVIT.Device.csproj" />
     <!-- Chương trình giả làm claude.exe: chỉ cần build trước (test chạy nó từ thư mục bin của nó), không tham chiếu mã. -->
     <ProjectReference Include="..\AIchatREVIT.FakeClaude\AIchatREVIT.FakeClaude.csproj" ReferenceOutputAssembly="false" />
+    <!-- Chương trình đọc PDF: build cả net48 và net10.0, test chạy tiến trình thật từ thư mục bin của nó; không tham chiếu mã. -->
+    <ProjectReference Include="..\..\src\AIchatREVIT.PdfReader\AIchatREVIT.PdfReader.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">

@@ -64,6 +64,12 @@ namespace AIchatREVIT.Chat.Projects
         /// </summary>
         internal const int MaxExtractedChars = 20 * 1024 * 1024;
 
+        /// <summary>Trần bộ nhớ của chương trình đọc PDF. PDF 5 000 trang thử thật dùng khoảng 212 MB.</summary>
+        internal const long PdfHelperMemoryBytes = 1024L * 1024 * 1024;
+
+        /// <summary>Trần đầu ra của chương trình đọc PDF: đủ cho <see cref="MaxExtractedChars"/> ký tự UTF-8 kèm dòng đánh dấu.</summary>
+        internal const int MaxPdfOutputBytes = 64 * 1024 * 1024;
+
         /// <summary>Cỡ tối đa của file danh sách dự án.</summary>
         internal const int MaxStoreBytes = 5 * 1024 * 1024;
 
