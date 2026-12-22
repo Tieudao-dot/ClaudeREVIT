@@ -10,6 +10,22 @@ namespace AIchatREVIT.Chat
         public const string NewMessages = "↓ Có tin mới";
         public const string NewMessagesToolTip = "Xuống cuối cuộc trò chuyện.";
 
+        // ---------------- đợt B: thanh nút một dòng (ý 8), khối "Bắt đầu nhanh" (ý 9), gợi ý một dòng (ý 16) ----------------
+
+        public const string MoreMenu = "Thêm ▾";
+        public const string MoreMenuName = "Thêm";
+        public const string MoreMenuToolTip = "Mở Skill vẽ, Lịch sử, Mẫu câu.";
+
+        public const string QuickStartTitle = "Bắt đầu nhanh";
+        public const string QuickStartHelp = "Xem trợ giúp";
+        public const string HelpSeeQuickStart = "Xem các câu ở khối “Bắt đầu nhanh”";
+
+        /// <summary>Chữ trên nút "+N" ở cuối dòng gợi ý (N = số câu đang ẩn).</summary>
+        public static string HiddenSuggestions(int hidden) => "+" + hidden.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        public static string HiddenSuggestionsToolTip(int hidden) =>
+            "Xem cả danh sách gợi ý (còn " + hidden.ToString(System.Globalization.CultureInfo.InvariantCulture) + " câu chưa hiện).";
+
         /// <summary>Dòng dưới bảng bị cắt bớt (ít nhất một trong hai số lớn hơn 0).</summary>
         public static string TableMore(int hiddenRows, int hiddenColumns)
         {

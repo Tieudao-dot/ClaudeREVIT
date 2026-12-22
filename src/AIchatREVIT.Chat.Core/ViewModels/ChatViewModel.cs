@@ -260,6 +260,10 @@ namespace AIchatREVIT.Chat.ViewModels
                 if (SetProperty(ref _isSkillsPanelOpen, value))
                 {
                     OnPropertyChanged(nameof(ShowAdminSkillCard));
+                    if (value)
+                    {
+                        CloseOtherPanels(ChatPanel.Skills); // đợt UX 3 (ý 3)
+                    }
                 }
             }
         }

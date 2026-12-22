@@ -1,0 +1,41 @@
+<!--
+  Khối "Bắt đầu nhanh" ở cuộc trò chuyện trống (đợt UX 3, ý 9): câu gợi ý, câu mẫu có chỗ trống, "Câu của tôi", nút Trợ giúp.
+  DataContext là ChatViewModel. Chỉ điền vào ô nhập, không gửi; không nằm trong danh sách tin nhắn.
+-->
+<UserControl x:Class="AIchatREVIT.Chat.Views.QuickStartView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core"
+             xmlns:views="clr-namespace:AIchatREVIT.Chat.Views">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+    <Border Visibility="{Binding ShowQuickStart, Converter={StaticResource BoolToVisibility}}"
+            Padding="{DynamicResource CR.MessagePadding}">
+        <StackPanel>
+            <TextBlock Text="{x:Static chat:ChatTexts.QuickStartTitle}"
+                       FontWeight="{DynamicResource CR.StrongFontWeight}" />
+            <TextBlock Text="{x:Static chat:ChatTexts.PromptSuggestionsHint}"
+                       Foreground="{DynamicResource CR.TextSecondary}"
+                       TextWrapping="Wrap"
+                       Margin="{DynamicResource CR.BlockMargin}" />
+            <StackPanel Visibility="{Binding ShowPromptSuggestions, Converter={StaticResource BoolToVisibility}}"
+                        Margin="{DynamicResource CR.BlockMargin}">
+                <views:SuggestionItems />
+            </StackPanel>
+            <StackPanel Visibility="{Binding ShowQuickStartTemplates, Converter={StaticResource BoolToVisibility}}"
+                        Margin="{DynamicResource CR.BlockMargin}">
+                <views:PromptTemplateList />
+            </StackPanel>
+            <StackPanel Visibility="{Binding ShowQuickStartSaved, Converter={StaticResource BoolToVisibility}}"
+                        Margin="{DynamicResource CR.BlockMargin}">
+                <views:SavedPromptList />
+            </StackPanel>
+            <Button Style="{DynamicResource CR.TextButton}"
+                    HorizontalAlignment="Left"
+                    Content="{x:Static chat:ChatTexts.QuickStartHelp}"
+                    AutomationProperties.Name="{x:Static chat:ChatTexts.QuickStartHelp}"
+                    Command="{Binding OpenHelpCommand}" />
+        </StackPanel>
+    </Border>
+</UserControl>

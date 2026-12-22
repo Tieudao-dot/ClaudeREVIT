@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
+using AIchatREVIT.Chat.Controls;
 using AIchatREVIT.Chat.ViewModels;
 
 namespace AIchatREVIT.Chat.Views
@@ -24,6 +25,10 @@ namespace AIchatREVIT.Chat.Views
         public PromptBar()
         {
             InitializeComponent();
+            Line.MoreRequested += OnMoreRequested; // đợt UX 3 (ý 16)
+            Line.Used += OnLineUsed;
+            SuggestionListItems.Used += OnListUsed;
+            SuggestionArea.IsVisibleChanged += OnSuggestionAreaVisibleChanged;
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
         }
@@ -83,7 +88,37 @@ namespace AIchatREVIT.Chat.Views
             box.Select(start + markdown.Length, 0);
         }
 
-        private void OnSuggestionClick(object sender, RoutedEventArgs e) => FocusInputLater();
+        /// <summary>Đóng danh sách đầy đủ của nút "+N" nếu đang mở (phím Esc).</summary>
+        public bool TryCloseSuggestionList()
+        {
+            if (!SuggestionList.IsOpen)
+            {
+                return false;
+            }
+
+            SuggestionList.IsOpen = false;
+            return true;
+        }
+
+        private void OnMoreRequested(object? sender, EventArgs e)
+        {
+            SuggestionList.PlacementTarget = sender as UIElement;
+            SuggestionList.IsOpen = true;
+        }
+
+        private void OnSuggestionListOpened(object? sender, EventArgs e) => MenuFocus.FirstItemWhenOpenedByKeyboard(SuggestionListItems);
+
+        private void OnLineUsed(object? sender, EventArgs e) => FocusInputLater();
+
+        private void OnListUsed(object? sender, EventArgs e) => SuggestionList.IsOpen = false;
+
+        private void OnSuggestionAreaVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (!SuggestionArea.IsVisible)
+            {
+                SuggestionList.IsOpen = false;
+            }
+        }
 
         private void OnFillInputClick(object sender, RoutedEventArgs e) => FocusInputLater();
 

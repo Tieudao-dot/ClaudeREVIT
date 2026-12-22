@@ -40,6 +40,43 @@ namespace AIchatREVIT.Chat.History
             }
         }
 
+        /// <summary>
+        /// Đợt UX 3 (ý 3): bảng khác mở nên bảng này tự đóng. Đang đổi tên dở thì nhớ chữ đã gõ để mở lại còn nguyên (chữ ở ô tìm
+        /// vốn đã được giữ).
+        /// </summary>
+        internal void SwitchAwayFromList()
+        {
+            if (_list == null || !_list.IsOpen)
+            {
+                return;
+            }
+
+            ConversationRowViewModel? row = _list.Rows.FirstOrDefault(r => r.IsRenaming);
+            _keptRename = row == null ? null : new KeptRename(_active, row.Id, row.Title, row.EditText);
+            _list.IsOpen = false;
+        }
+
+        private sealed class KeptRename
+        {
+            public KeptRename(Conversation file, string id, string title, string text)
+            {
+                File = file;
+                Id = id;
+                Title = title;
+                Text = text;
+            }
+
+            public Conversation File { get; }
+
+            public string Id { get; }
+
+            public string Title { get; }
+
+            public string Text { get; }
+        }
+
+        private KeptRename? _keptRename;
+
         /// <summary>Gắn hộp "Lưu cuộc trò chuyện" (add-in). Không gắn thì nút Xuất báo chưa xuất được.</summary>
         public void AttachExportTarget(IConversationExportTarget target) => _exportTarget = target ?? throw new ArgumentNullException(nameof(target));
 
@@ -153,6 +190,16 @@ namespace AIchatREVIT.Chat.History
             }
 
             list.SetRows(rows);
+            KeptRename? kept = _keptRename;
+            if (kept != null)
+            {
+                _keptRename = null;
+                // Đúng file, đúng cuộc, tên chưa đổi: "cuộc đang mở" có thể đã là cuộc khác thì bỏ chữ đang gõ.
+                if (ReferenceEquals(kept.File, current))
+                {
+                    rows.FirstOrDefault(r => r.Id == kept.Id && r.Title == kept.Title)?.ResumeRename(kept.Text);
+                }
+            }
             list.EmptyText = rows.Count > 0 ? string.Empty : query.Length > 0 ? ChatTexts.ConversationsNothingFound : ChatTexts.ConversationsEmpty;
         }
 

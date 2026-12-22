@@ -106,6 +106,7 @@ namespace AIchatREVIT.Chat.Theming
             (ThemeKeys.TableCellBorderThickness, 0, 0, BorderWidth, BorderWidth),
             (ThemeKeys.TableCellPadding, 6, 2, 6, 2),
             (ThemeKeys.FloatingButtonMargin, 0, 0, 16, 8),
+            (ThemeKeys.ToolbarButtonPadding, 6, 2, 6, 2), // đợt UX 3 (ý 8): nút trên thanh một dòng hẹp hơn nút thường
         };
 
         private static readonly (string Key, double Value)[] Numbers =

@@ -11,7 +11,14 @@ namespace AIchatREVIT.Chat.ViewModels
         private HelpViewModel? _help;
 
         /// <summary>Bảng Trợ giúp (nút "?" ở đầu khung chat, hoặc gõ /giup / ? rồi Gửi).</summary>
-        public HelpViewModel Help => _help ?? (_help = new HelpViewModel(FillInputFromHelp));
+        public HelpViewModel Help => _help ?? CreateHelp();
+
+        private HelpViewModel CreateHelp()
+        {
+            _help = new HelpViewModel(FillInputFromHelp, RequestQuickStart) { PointsToQuickStart = ShowQuickStart };
+            _help.PropertyChanged += OnHelpPanelChanged; // đợt UX 3 (ý 3)
+            return _help;
+        }
 
         private void FillInputFromHelp(string text)
         {

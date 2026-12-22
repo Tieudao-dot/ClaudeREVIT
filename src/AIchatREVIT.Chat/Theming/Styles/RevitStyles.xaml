@@ -96,6 +96,16 @@
         </Setter>
     </Style>
 
+    <!-- Đợt UX 3 (ý 8): nút trên thanh công cụ một dòng: không đặt bề rộng tối thiểu, đệm hẹp -->
+    <Style x:Key="CR.ToolbarButton" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource CR.ToolbarButtonPadding}" />
+    </Style>
+    <Style x:Key="CR.ToolbarToggle" TargetType="{x:Type ToggleButton}" BasedOn="{StaticResource {x:Type ToggleButton}}">
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Padding" Value="{DynamicResource CR.ToolbarButtonPadding}" />
+    </Style>
+
     <!-- Dòng chọn trong Cài đặt (model, mức suy nghĩ, công tắc): nút bật / tắt căn trái, dòng đang chọn có viền nổi và nền đậm hơn -->
     <Style x:Key="CR.ChoiceButton" TargetType="{x:Type ToggleButton}">
         <Setter Property="OverridesDefaultStyle" Value="True" />

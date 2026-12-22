@@ -35,6 +35,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _history = history;
             history.PropertyChanged += OnHistoryPropertyChanged; // đợt cải thiện UX: đổi file thì tính lại lời chào
             _settingsPanel.HistoryAttached(history);
+            history.Conversations.PropertyChanged += OnConversationListChanged; // đợt UX 3 (ý 3)
             history.Attach(new HistorySurface(this));
             OnPropertyChanged(nameof(History));
             OnPropertyChanged(nameof(HasHistory));

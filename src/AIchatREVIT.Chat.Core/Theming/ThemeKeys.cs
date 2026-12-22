@@ -101,5 +101,6 @@ namespace AIchatREVIT.Chat.Theming
         public const string TableCellMaxWidth = "CR.TableCellMaxWidth";
         public const string FadedOpacity = "CR.FadedOpacity";
         public const string FloatingButtonMargin = "CR.FloatingButtonMargin";
+        public const string ToolbarButtonPadding = "CR.ToolbarButtonPadding";
     }
 }

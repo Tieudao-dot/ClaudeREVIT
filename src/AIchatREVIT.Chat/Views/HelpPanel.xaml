@@ -40,8 +40,19 @@
                     <TextBlock Text="{Binding FirstMinutesIntro}"
                                Foreground="{DynamicResource CR.TextSecondary}"
                                TextWrapping="Wrap"
-                               Margin="{DynamicResource CR.BlockMargin}" />
-                    <ItemsControl ItemsSource="{Binding Examples}" Focusable="False">
+                               Margin="{DynamicResource CR.BlockMargin}"
+                               Visibility="{Binding ShowExamples, Converter={StaticResource BoolToVisibility}}" />
+                    <!-- Đợt UX 3 (ý 9): khối "Bắt đầu nhanh" đang hiện thì chỉ trỏ về đó. -->
+                    <Button Style="{DynamicResource CR.TextButton}"
+                            HorizontalAlignment="Left"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.HelpSeeQuickStart}"
+                            Margin="{DynamicResource CR.BlockMargin}"
+                            Command="{Binding ShowQuickStartCommand}"
+                            Visibility="{Binding PointsToQuickStart, Converter={StaticResource BoolToVisibility}}">
+                        <TextBlock Text="{x:Static chat:ChatTexts.HelpSeeQuickStart}" TextWrapping="Wrap" />
+                    </Button>
+                    <ItemsControl ItemsSource="{Binding Examples}" Focusable="False"
+                                  Visibility="{Binding ShowExamples, Converter={StaticResource BoolToVisibility}}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Button Content="{Binding Text}"

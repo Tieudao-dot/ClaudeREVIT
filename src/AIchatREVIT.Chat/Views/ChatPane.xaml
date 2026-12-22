@@ -42,32 +42,70 @@
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.BottomBorderThickness}"
                 Padding="{DynamicResource CR.ToolbarPadding}">
-            <!-- Bốn nút xuống dòng khi khung hẹp (bề rộng tối thiểu 240 px không đủ chỗ cho cả bốn trên một hàng). -->
-            <WrapPanel Orientation="Horizontal">
-                <ToggleButton Content="{x:Static chat:ChatTexts.SkillsHeader}"
-                              ToolTip="{x:Static chat:ChatTexts.SkillsToolTip}"
-                              AutomationProperties.Name="{x:Static chat:ChatTexts.SkillsHeader}"
-                              IsChecked="{Binding IsSkillsPanelOpen, Mode=TwoWay}" />
-                <views:SettingsBar DataContext="{Binding Settings}" /> <!-- đợt cải thiện UX: Cài đặt (Views/SettingsBar.xaml) -->
-                <views:HistoryBar DataContext="{Binding History}" />
-                <Button Content="{x:Static chat:ChatTexts.NewConversation}"
+            <!--
+              Đợt UX 3 (ý 8): luôn đúng một dòng. Khung hẹp thì chữ "Cuộc trò chuyện mới" bị cắt bằng "…", ba nút sau giữ nguyên.
+              Skill vẽ, Lịch sử, câu mẫu nằm trong "Thêm ▾". Thêm một nút: đặt trước MoreButton (luôn thấy) hoặc trong MoreItems.
+            -->
+            <controls:ShrinkFirstPanel x:Name="Toolbar">
+                <Button x:Name="NewConversationButton"
+                        Style="{DynamicResource CR.ToolbarButton}"
                         ToolTip="{x:Static chat:ChatTexts.NewConversationToolTip}"
                         AutomationProperties.Name="{x:Static chat:ChatTexts.NewConversation}"
-                        Margin="{DynamicResource CR.ControlGap}"
-                        Command="{Binding NewConversationCommand}" />
-                <!-- Đợt UX 2, đợt C (U10): mở câu mẫu có chỗ trống và "Câu của tôi" bất cứ lúc nào (Views/PromptBar.xaml). -->
-                <ToggleButton Content="{x:Static chat:ChatTexts.PromptLibraryButton}"
-                              ToolTip="{x:Static chat:ChatTexts.PromptLibraryButtonToolTip}"
-                              AutomationProperties.Name="{x:Static chat:ChatTexts.PromptLibraryButton}"
+                        Command="{Binding NewConversationCommand}">
+                    <TextBlock Text="{x:Static chat:ChatTexts.NewConversation}" TextTrimming="CharacterEllipsis" />
+                </Button>
+                <views:SettingsBar DataContext="{Binding Settings}" /> <!-- đợt cải thiện UX: Cài đặt (Views/SettingsBar.xaml) -->
+                <ToggleButton x:Name="MoreButton"
+                              Style="{DynamicResource CR.ToolbarToggle}"
+                              Content="{x:Static chat:ChatTexts.MoreMenu}"
+                              ToolTip="{x:Static chat:ChatTexts.MoreMenuToolTip}"
+                              AutomationProperties.Name="{x:Static chat:ChatTexts.MoreMenuName}"
                               Margin="{DynamicResource CR.ControlGap}"
-                              IsChecked="{Binding IsPromptLibraryOpen, Mode=TwoWay}" />
+                              IsChecked="{Binding IsOpen, ElementName=MorePopup, Mode=TwoWay}" />
+                <!-- Đợt N7: chỉ còn bảng Lịch sử, mở từ "Thêm ▾" (Views/HistoryBar.xaml). -->
+                <views:HistoryBar x:Name="HistoryMenu" DataContext="{Binding History}" />
                 <!-- Đợt UX 2 (U6): Trợ giúp ngay trong khung chat (Views/HelpPanel.xaml). -->
-                <ToggleButton Content="{x:Static chat:ChatTexts.HelpButton}"
+                <ToggleButton x:Name="HelpToggle"
+                              Style="{DynamicResource CR.ToolbarToggle}"
+                              Content="{x:Static chat:ChatTexts.HelpButton}"
                               ToolTip="{x:Static chat:ChatTexts.HelpButtonToolTip}"
                               AutomationProperties.Name="{x:Static chat:ChatTexts.HelpButtonName}"
                               Margin="{DynamicResource CR.ControlGap}"
                               IsChecked="{Binding Help.IsOpen, Mode=TwoWay}" />
-            </WrapPanel>
+                <Popup x:Name="MorePopup"
+                       PlacementTarget="{Binding ElementName=MoreButton}"
+                       Placement="Bottom"
+                       StaysOpen="False"
+                       Opened="OnMorePopupOpened"
+                       Closed="OnMorePopupClosed">
+                    <Border Background="{DynamicResource CR.PanelBackground}"
+                            BorderBrush="{DynamicResource CR.Border}"
+                            BorderThickness="{DynamicResource CR.BorderThickness}"
+                            Padding="{DynamicResource CR.SkillCardPadding}"
+                            MaxWidth="{DynamicResource CR.DialogWidth}">
+                        <StackPanel x:Name="MoreItems">
+                            <ToggleButton Content="{x:Static chat:ChatTexts.SkillsHeader}"
+                                          ToolTip="{x:Static chat:ChatTexts.SkillsToolTip}"
+                                          AutomationProperties.Name="{x:Static chat:ChatTexts.SkillsHeader}"
+                                          Margin="{DynamicResource CR.BlockMargin}"
+                                          IsChecked="{Binding IsSkillsPanelOpen, Mode=TwoWay}"
+                                          Click="OnMoreItemClick" />
+                            <Button Content="{x:Static chat:ChatTexts.HistoryMenu}"
+                                    ToolTip="{x:Static chat:ChatTexts.HistoryMenuToolTip}"
+                                    AutomationProperties.Name="{x:Static chat:ChatTexts.HistoryMenu}"
+                                    Margin="{DynamicResource CR.BlockMargin}"
+                                    Visibility="{Binding HasHistory, Converter={StaticResource BoolToVisibility}}"
+                                    Click="OnMoreHistoryClick" />
+                            <!-- Đợt UX 2, đợt C (U10): mở câu mẫu có chỗ trống và "Câu của tôi" bất cứ lúc nào (Views/PromptBar.xaml). -->
+                            <ToggleButton Content="{x:Static chat:ChatTexts.PromptLibraryButton}"
+                                          ToolTip="{x:Static chat:ChatTexts.PromptLibraryButtonToolTip}"
+                                          AutomationProperties.Name="{x:Static chat:ChatTexts.PromptLibraryButton}"
+                                          IsChecked="{Binding IsPromptLibraryOpen, Mode=TwoWay}"
+                                          Click="OnMoreItemClick" />
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </controls:ShrinkFirstPanel>
         </Border>
 
         <!--
@@ -125,7 +163,14 @@
           Thẻ quản lý thiết bị (kích hoạt, thời hạn, phiên bản mới, tin nhắn từ chủ plugin): ghim ở đầu danh sách tin nhắn, nằm
           ngoài danh sách nên không bao giờ thành một phần cuộc trò chuyện gửi tới Claude. Views/DeviceCardsView.xaml
         -->
-        <StackPanel Grid.Row="3">
+        <!-- Đợt UX 3 (ý 3): vùng thẻ cao tối đa 40 % khung chat (đặt ở code), vượt thì cuộn. -->
+        <ScrollViewer x:Name="TopCards"
+                      Grid.Row="3"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      Focusable="False"
+                      PreviewMouseWheel="OnTopCardsPreviewMouseWheel">
+        <StackPanel>
             <!--
               Đợt UX 2, đợt B (U9): thẻ "Bắt đầu" hai bước cho máy chưa cài / chưa đăng nhập Claude. Mỗi lúc một nút lớn; thay dòng nhắc đăng nhập cũ.
               Nằm ngoài danh sách tin nhắn nên không vào lời gửi Claude.
@@ -240,6 +285,7 @@
                 </Border>
             </Border>
         </StackPanel>
+        </ScrollViewer>
 
         <!-- Danh sách tin nhắn -->
         <Grid Grid.Row="4">
@@ -248,6 +294,7 @@
                       HorizontalScrollBarVisibility="Disabled"
                       Focusable="False"
                       ScrollChanged="OnMessagesScrollChanged">
+            <StackPanel>
             <ItemsControl ItemsSource="{Binding Messages}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:ChatMessageViewModel}">
@@ -365,6 +412,9 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <!-- Đợt UX 3 (ý 9): khối "Bắt đầu nhanh"; nằm ngoài danh sách tin nên không vào lịch sử, file xuất hay lời gửi Claude. -->
+            <views:QuickStartView x:Name="QuickStart" />
+            </StackPanel>
         </ScrollViewer>
         <!-- Đợt UX 3 (ý 4): khách đã cuộn lên mà có chữ mới ở dưới thì hiện nút; bấm là xuống cuối. -->
         <Button x:Name="NewMessagesButton"

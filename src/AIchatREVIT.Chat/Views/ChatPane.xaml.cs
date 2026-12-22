@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using AIchatREVIT.Chat.Controls;
 using AIchatREVIT.Chat.Theming;
@@ -35,6 +36,10 @@ namespace AIchatREVIT.Chat.Views
             _follower.Watch(viewModel.Messages);
             _follower.Changed += OnFollowerChanged;
             _theme = ThemeResources.Attach(this, themeState);
+            SizeChanged += OnPaneSizeChanged; // đợt UX 3 (ý 3)
+            HelpArea.SizeChanged += OnTopPanelSizeChanged;
+            ConversationsArea.SizeChanged += OnTopPanelSizeChanged;
+            viewModel.QuickStartRequested += OnQuickStartRequested; // đợt UX 3 (ý 9)
             DataContext = viewModel;
             viewModel.ClipboardWriter = text => Clipboard.SetText(text); // "Chép lệnh cài" trong Cài đặt
             Loaded += OnLoaded;
@@ -61,6 +66,11 @@ namespace AIchatREVIT.Chat.Views
             _follower.Changed -= OnFollowerChanged;
             _follower.Dispose();
             Loaded -= OnLoaded;
+            SizeChanged -= OnPaneSizeChanged;
+            HelpArea.SizeChanged -= OnTopPanelSizeChanged;
+            ConversationsArea.SizeChanged -= OnTopPanelSizeChanged;
+            ViewModel.QuickStartRequested -= OnQuickStartRequested;
+            MorePopup.IsOpen = false;
             PreviewKeyDown -= OnShortcutPreviewKeyDown;
             ViewModel.Settings.FontScaleChanged -= OnFontScaleChanged;
             if (ViewModel.Skills != null)
@@ -87,6 +97,12 @@ namespace AIchatREVIT.Chat.Views
         /// </summary>
         private void OnPanePreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (e.Key == Key.Escape && TryCloseMenus())
+            {
+                e.Handled = true;
+                return;
+            }
+
             if (!ViewModel.IsApprovalPending)
             {
                 return;
@@ -219,7 +235,7 @@ namespace AIchatREVIT.Chat.Views
                 // Người dùng tự cuộn: chỉ tự cuộn theo chữ mới khi đang ở cuối danh sách.
                 _follower.UserScrolled(MessageScroller.VerticalOffset, MessageScroller.ScrollableHeight);
             }
-            else if (_follower.IsFollowing)
+            else if (_follower.IsFollowing && !ViewModel.ShowQuickStart) // khối "Bắt đầu nhanh" không bị đẩy xuống cuối
             {
                 MessageScroller.ScrollToEnd();
             }
@@ -234,8 +250,125 @@ namespace AIchatREVIT.Chat.Views
         private void OnFollowerChanged(object? sender, EventArgs e) =>
             NewMessagesButton.Visibility = _follower.HasUnseen ? Visibility.Visible : Visibility.Collapsed;
 
+        // ---------------- đợt UX 3, đợt B ----------------
+
+        private void OnPaneSizeChanged(object sender, SizeChangedEventArgs e) => TopCards.MaxHeight = Ux3Layout.TopCardsMaxHeight(ActualHeight);
+
+        /// <summary>Bảng vừa mở trong vùng thẻ (đang có giới hạn chiều cao) thì cuộn cho thấy.</summary>
+        private void OnTopPanelSizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            if (e.PreviousSize.Height == 0 && e.NewSize.Height > 0 && sender is FrameworkElement panel)
+            {
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(panel.BringIntoView));
+            }
+        }
+
+        /// <summary>
+        /// Lăn chuột trong vùng thẻ: khung cuộn bên trong (Trợ giúp, danh sách cuộc trò chuyện) còn cuộn được thì để nó cuộn; hết chỗ thì
+        /// cuộn cả vùng thẻ, chuột không bị kẹt.
+        /// </summary>
+        private void OnTopCardsPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            DependencyObject? node = e.OriginalSource as DependencyObject;
+            while (node != null && !ReferenceEquals(node, TopCards))
+            {
+                if (node is ScrollViewer inner && Ux3Layout.CanScroll(inner.VerticalOffset, inner.ScrollableHeight, e.Delta))
+                {
+                    return;
+                }
+
+                node = node is Visual ? VisualTreeHelper.GetParent(node) : LogicalTreeHelper.GetParent(node);
+            }
+
+            if (!Ux3Layout.CanScroll(TopCards.VerticalOffset, TopCards.ScrollableHeight, e.Delta))
+            {
+                return;
+            }
+
+            for (int i = 0; i < SystemParameters.WheelScrollLines; i++)
+            {
+                if (e.Delta > 0)
+                {
+                    TopCards.LineUp();
+                }
+                else
+                {
+                    TopCards.LineDown();
+                }
+            }
+
+            e.Handled = true;
+        }
+
+        private void OnMorePopupOpened(object? sender, EventArgs e)
+        {
+            // Như Cài đặt: bảng đang mở thì bấm lại nút chỉ để đóng.
+            MoreButton.IsHitTestVisible = false;
+            MenuFocus.FirstItemWhenOpenedByKeyboard(MoreItems);
+        }
+
+        private void OnMorePopupClosed(object? sender, EventArgs e) => MoreButton.IsHitTestVisible = true;
+
+        private void OnMoreItemClick(object sender, RoutedEventArgs e) => MorePopup.IsOpen = false;
+
+        private void OnMoreHistoryClick(object sender, RoutedEventArgs e)
+        {
+            MorePopup.IsOpen = false;
+            // Mở sau khi "Thêm" đã đóng hẳn (không lồng bảng nổi trong bảng nổi).
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+            {
+                if (!_disposed)
+                {
+                    HistoryMenu.Open(MoreButton);
+                }
+            }));
+        }
+
+        /// <summary>Esc đóng bảng nổi đang mở ("Thêm", Lịch sử, danh sách gợi ý) trước, không Dừng việc đang chạy.</summary>
+        private bool TryCloseMenus()
+        {
+            if (MorePopup.IsOpen)
+            {
+                MorePopup.IsOpen = false;
+                MoreButton.Focus();
+                return true;
+            }
+
+            if (HistoryMenu.TryClose())
+            {
+                MoreButton.Focus();
+                return true;
+            }
+
+            return PromptTools.TryCloseSuggestionList();
+        }
+
+        private void OnQuickStartRequested(object? sender, EventArgs e) =>
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            {
+                if (!_disposed && QuickStart.IsVisible)
+                {
+                    QuickStart.BringIntoView();
+                    QuickStart.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+                }
+            }));
+
+        /// <summary>Con trỏ về cuối ô nhập sau khi một câu đã được điền vào.</summary>
+        internal void FocusInputLater() =>
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+            {
+                InputBox.Focus();
+                InputBox.CaretIndex = InputBox.Text.Length;
+                InputBox.ScrollToEnd();
+            }));
+
         private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == nameof(ChatViewModel.ShowQuickStart) && ViewModel.ShowQuickStart)
+            {
+                MessageScroller.ScrollToTop(); // khối "Bắt đầu nhanh" đọc từ trên xuống
+            }
+
             if (e.PropertyName == nameof(ChatViewModel.IsRunning))
             {
                 if (ViewModel.IsRunning && !_disposed)

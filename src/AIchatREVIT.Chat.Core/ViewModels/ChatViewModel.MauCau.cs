@@ -77,11 +77,24 @@ namespace AIchatREVIT.Chat.ViewModels
             get => _promptLibraryOpen;
             set
             {
+                if (value && ShowQuickStart)
+                {
+                    // Đợt UX 3 (ý 9): cuộc trò chuyện trống thì câu mẫu đã ở khối "Bắt đầu nhanh": nút "Mẫu câu" chỉ trỏ về đó.
+                    CloseOtherPanels(ChatPanel.PromptLibrary);
+                    RequestQuickStart();
+                    OnPropertyChanged();
+                    return;
+                }
+
                 if (_promptLibraryOpen != value)
                 {
                     _promptLibraryOpen = value;
                     OnPropertyChanged();
                     RaisePromptState();
+                    if (value)
+                    {
+                        CloseOtherPanels(ChatPanel.PromptLibrary); // đợt UX 3 (ý 3)
+                    }
                 }
             }
         }
@@ -189,6 +202,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
             OnPropertyChanged(nameof(HasSavedPrompts));
             OnPropertyChanged(nameof(ShowSavedPrompts));
+            RaiseQuickStartState(); // đợt UX 3 (ý 9)
         }
 
         /// <summary>Dựng lại danh sách câu mẫu có chỗ trống (khung chat và danh sách tầng của dự án đã đổi).</summary>
