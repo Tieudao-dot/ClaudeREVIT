@@ -156,3 +156,44 @@ net8.0 4484/4484; net10.0 4485/4485; net48 4481/4484. Bộ cài chưa được b
 Hai cách sửa báo nhầm, đã đo thử ở bản nháp (không commit), đều giữ TCVN3 69/70, VNI 65/70, chữ hoa 60/70 và 65/70, báo
 nhầm 0: (A) coi đơn vị sau `µ` viết hoa ("µM", "µA"…) cũng là đơn vị; (B) không tính tiếng gồm `Ø` và một chữ hoa (đường
 kính). Chưa áp dụng.
+
+## Lượt ba: đọc lúc file đang được thay, luật ký hiệu kỹ thuật (`ed54305..d8119d8`), chưa đẩy, chưa chạy CI
+
+### Đã sửa
+
+| Lỗi | Khách gặp gì | Sửa |
+| --- | --- | --- |
+| `SafePaths.PassesThroughLink`: file bị đổi tên giữa `File.Exists` và `GetAttributes` bị coi là lối tắt | Thỉnh thoảng báo "không an toàn" cho tài liệu / bản quy tắc đang được lưu. Giả lập hai tiến trình: 122 lần trong 75 giây | Không còn file ở đó thì không phải lối tắt (`FileNotFoundException` / `DirectoryNotFoundException`); lỗi khác vẫn coi là lối tắt như cũ. Hàm nằm ở `Tools.Core`, dùng chung |
+
+### Test thêm (`ProjectReplaceRaceReviewTests`)
+
+Đổi tên liên tục trong lúc kiểm lối tắt (bỏ phần sửa thì 22 630 lần sai); đường dẫn thành lối tắt trong lúc chờ (tài liệu và
+bản trong thư mục); hạn 20 lần thử, huỷ, lỗi khác không thử lại; file bị giữ quá lâu thì báo đúng và không ghi đè.
+
+Cấy 17 lỗi: 16 bị bắt. Lọt một: bỏ `UnauthorizedAccessException` khỏi vòng thử lại của `WriteAtomic` (chỉ Windows mới ném
+lỗi đó khi thay file chỉ đọc; `Save_WaitsWhile…` sẵn có bắt trên Windows).
+
+### Đã đo (Linux)
+
+- Hai tiến trình thật qua `ProjectRuleStore` (lưu / đọc, kiểm, quy tắc áp dụng, đọc tài liệu) 65 và 75 giây; và một tiến
+  trình đổi tên hai bước kiểu Windows với một tiến trình đọc 75 giây: sau khi sửa 0 lỗi.
+- File chưa có thì chờ khoảng 0,3 giây mỗi lần đọc: tạo 10 quy tắc 2,7 giây; kiểm khi khách xoá 10 bản 2,9 giây (trước gần
+  như tức thì); kiểm khi 10 bản chưa từng ghi 5,9 giây (đọc hai lần mỗi file); 10 bản add-in mất 2,9 giây.
+- Bộ nhận font: 20 MB chữ 0,1–3,7 giây, tăng gần tuyến tính. 93 dòng bản vẽ / hồ sơ tự viết (cả NFD, chèn giữa file tốt)
+  không báo nhầm, trừ các loại dưới đây. Không đo lại bộ 70 câu / 24 640 dòng (không có trong repo).
+- Luật ký hiệu cũng bỏ qua tiếng VNI "à", "ò", "ù" đứng riêng (`aø`, `oø`, `uø`) và vài tiếng TCVN3 như "cả", "cô", "lạ"
+  (`c¶`, `c«`, `l¹`): theo danh sách đã chốt.
+
+### Chờ chủ dự án quyết
+
+1. **Báo nhầm khoảng trục / kích thước chữ-ký hiệu-chữ** (có từ trước luật mới): `Trục B÷C, M÷N, T÷P`, `Kích thước B×T,
+   D×C, M×N`, `3×CH, 4×NG, 5×NH` làm cả file bị từ chối. Đề xuất: không tính tiếng gồm chữ HOA, `×` hoặc `÷`, chữ HOA
+   (thử nháp: còn 2/12 dòng, đều là `3×CH…`; 42 test font đạt; mất thêm "tìm" kiểu gõ Caps Lock `T×M`). Chưa đưa vào.
+2. **Chậm khi file chưa có** (số ở trên): giữ, hoặc chỉ chờ ngắn (khoảng 75 ms) khi file vắng, còn bị giữ vẫn chờ 300 ms.
+
+Ngoài ra dòng toàn biến `µ` (`µy µo µi µc`) vẫn bị coi là font cũ, do đã chốt không bỏ qua `µ`.
+
+### Kiểm đã chạy
+
+Xoá `obj` / `bin` / `out`, build add-in 2024–2027: 0 cảnh báo, 0 lỗi. Biên dịch test ba nền: 0 lỗi, không cảnh báo ở file
+TM2. `dotnet test` net10.0: 4512/4512. `check-package.ps1 -OutRoot out`: đạt.
