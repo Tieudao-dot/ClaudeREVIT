@@ -591,6 +591,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   luồng chính giao một việc riêng điều tra (chỉ đọc và chạy lặp), báo nguyên nhân rồi chủ dự án quyết sửa. Cảnh báo biên
   dịch của bộ test tăng 120 → 123 ở UX 3: luồng chính áp dụng chốt 15/12 (viết lại câu test, không đổi điều được kiểm), đã
   báo chủ dự án.
+- **22/12/2026, UX 3, CI cuối đỏ hai test cũ** (chủ dự án, nút bấm): CI `50986567417` trên `rvt/ux3-test` @ `7ddd32c` đỏ
+  `TextBatcherTests.TimerFlushes_WithoutMoreInput` và `LvGopChatTests.ClearHistory_WithoutAPromptSurface_DeletesNothing`.
+  Bài sau lộ nguy cơ có từ trước UX 3 (đọc từ mã, chưa chứng minh): add-in đọc file lịch sử trò chuyện một lần, hụt thì coi
+  là hỏng và lần lưu sau ghi đè lịch sử cũ. Chốt "Sửa đủ, trong UX 3": thử lại khi đọc hụt, vẫn hụt thì giữ bản file cũ
+  thay vì ghi đè; thời gian thử lại, tên file giữ lại và câu chữ phải trình chủ dự án duyệt trước khi viết. CI: "Nới hạn
+  chờ bài test đó" (chỉ bài hẹn giờ, không đổi điều được kiểm; không đổi `build.ps1`).
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
