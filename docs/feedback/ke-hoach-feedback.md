@@ -76,6 +76,16 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
 - **Chờ duyệt khi làm:** số file mỗi tin, dung lượng tối đa mỗi file, số trang PDF, chữ trên nút và câu báo lỗi; file
   đính kèm có lưu vào lịch sử trò chuyện không.
 - **Đụng việc đang chạy:** thư mục dự án (bộ đọc PDF, bộ cài), lịch sử trò chuyện, F1 (cùng `ChatPane.xaml`).
+- **Đổi chốt cũ:** không.
+- **Phải trình chủ dự án trước khi viết mã** (luồng chính nêu 22/12/2026):
+  - đường đưa ảnh, file tới mô hình khi Claude Code chạy với công cụ có sẵn bị tắt, thư mục làm việc trống; tra tài
+    liệu hiện hành; có nới giới hạn nào không;
+  - câu báo cho khách rằng ảnh, tài liệu được gửi lên máy chủ mô hình, và có tăng số bản lời báo dữ liệu không;
+  - số file và dung lượng tối đa.
+- **An toàn khi đọc Word:** như quy tắc Skill vẽ: chỉ lấy chữ, không chạy macro, không mở liên kết hay nội dung nhúng,
+  tắt DTD, giới hạn cỡ trước và sau giải nén.
+- **Khác gì việc thư mục dự án:** ở đó khách gắn một thư mục cho dự án, trợ lý đọc file trong đó và rút thành quy tắc
+  dùng lâu dài; F2 là gửi kèm vài file vào đúng một tin, không lưu thành quy tắc. Dùng chung bộ đọc Word, PDF.
 - **Thử tay trên Revit:** dán ảnh chụp mặt bằng rồi gõ "vẽ tường theo ảnh này"; kéo một file Word ghi chiều cao tường;
   bỏ một file trước khi gửi; thử file quá lớn và file sai loại.
 
