@@ -7,6 +7,8 @@
   2. Build src/AIchatREVIT.Addin once per Revit version (2024 net48, 2025/2026 net8.0-windows, 2027 net10.0-windows).
      The project itself copies each build to out/Revit<version>/ (AIchatREVIT.addin + AIchatREVIT/*.dll).
   3. Run tests/AIchatREVIT.Tests (net48, net8.0, net10.0 on Windows) and save .trx files to out/_kiem-tra/test.
+     Hang detector: when no test starts or ends for 5 minutes, the test run is stopped and the unfinished test is named
+     in the console (no memory dump).
   4. Check out/ again for Autodesk files; check that the sample drawing skills (phase 5) are next to each add-in; copy the
      manual test lists (HUONG-DAN-THU*.md) and the skill-writing guide to the top of out/.
   4b. Code signing (optional, upgrade N9): only when the owner has a certificate, given by environment variables
@@ -138,7 +140,34 @@ foreach ($version in $RevitVersions) {
 if (-not $SkipTests -and -not $PackageOnly) {
     Write-Host '== 3. Run tests'
     $results = Join-Path $out '_kiem-tra/test'
-    Invoke-Dotnet @('test', (Join-Path $root 'tests/AIchatREVIT.Tests/AIchatREVIT.Tests.csproj'), '-c', $Configuration, '-nologo', '--logger', 'trx;LogFilePrefix=AIchatREVIT.Tests', '--logger', 'console;verbosity=detailed', '--results-directory', $results)
+    # A hung test must not block the run until the CI job times out: after 5 minutes in which no test starts or ends,
+    # vstest "blame" kills that test host and names the unfinished test. Dump type "none": no memory dump (a dump is large,
+    # can hold environment data, and CI uploads out/).
+    try {
+        Invoke-Dotnet @('test', (Join-Path $root 'tests/AIchatREVIT.Tests/AIchatREVIT.Tests.csproj'), '-c', $Configuration, '-nologo', '--logger', 'trx;LogFilePrefix=AIchatREVIT.Tests', '--logger', 'console;verbosity=detailed', '--blame-hang-timeout', '5m', '--blame-hang-dump-type', 'none', '--results-directory', $results)
+    }
+    finally {
+        # Blame writes Sequence*.xml under the results folder when a test did not finish: print those tests, then delete
+        # the files so that none of them goes into the uploaded out/. The same file is there twice (run folder and .trx
+        # folder): each test is printed once. DisplayName carries the arguments of a theory case.
+        $unfinished = @{}
+        foreach ($file in @(Get-ChildItem -LiteralPath $results -Recurse -File -Filter 'Sequence*.xml' -ErrorAction SilentlyContinue)) {
+            try {
+                $sequence = [xml](Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8)
+                foreach ($test in $sequence.SelectNodes('//Test[@Completed="False"]')) {
+                    $name = $test.GetAttribute('DisplayName')
+                    if (-not $unfinished.ContainsKey($name)) {
+                        $unfinished[$name] = $true
+                        Write-Host "   UNFINISHED TEST: $name"
+                    }
+                }
+            }
+            catch {
+                Write-Host "   WARNING: cannot read $($file.Name): $($_.Exception.Message)"
+            }
+            Remove-Item -LiteralPath $file.FullName -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 Write-Host '== 4. Check out/ for Autodesk files'

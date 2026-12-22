@@ -129,23 +129,30 @@ namespace AIchatREVIT.Tests.Tools
             using (var release = new ManualResetEventSlim())
             using (var started = new ManualResetEventSlim())
             {
+                // Các hạn chờ thật dưới đây chỉ để test không treo, đặt rộng cho máy CI bận; điều được kiểm chạy theo đồng hồ giả.
                 Task<int> call = dispatcher.InvokeAsync(ctx =>
                 {
                     started.Set();
-                    release.Wait(TimeSpan.FromSeconds(10));
+                    release.Wait(TimeSpan.FromSeconds(60));
                     return 1;
                 }, CancellationToken.None);
                 SpinWait.SpinUntil(() => dispatcher.PendingCount == 1, 5000);
-                Task drain = Task.Run(() => dispatcher.Drain(0));
-
-                // Bên chờ chuyển sang chờ xong (đồng hồ 240 giây) rồi mới đẩy đồng hồ.
-                Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
-                clock.WaitForTimerDueAfter(Finish);
-                clock.Advance(Finish);
-                ToolException error = await Assert.ThrowsAsync<OutcomeUnknownException>(() => call);
-                Assert.Contains("outcome is unknown", error.Message);
-                release.Set();
-                await drain;
+                // Luồng riêng (đóng vai luồng chính của Revit): không phải xếp hàng chờ thread pool.
+                Task drain = Task.Factory.StartNew(() => dispatcher.Drain(0), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+                try
+                {
+                    // Bên chờ chuyển sang chờ xong (đồng hồ 240 giây) rồi mới đẩy đồng hồ.
+                    Assert.True(started.Wait(TimeSpan.FromSeconds(30)));
+                    clock.WaitForTimerDueAfter(Finish);
+                    clock.Advance(Finish);
+                    ToolException error = await Assert.ThrowsAsync<OutcomeUnknownException>(() => call);
+                    Assert.Contains("outcome is unknown", error.Message);
+                }
+                finally
+                {
+                    release.Set();
+                    await drain;
+                }
             }
         }
 

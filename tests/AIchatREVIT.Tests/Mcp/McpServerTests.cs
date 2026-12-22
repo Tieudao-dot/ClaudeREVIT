@@ -13,6 +13,39 @@ using Xunit;
 
 namespace AIchatREVIT.Tests.Mcp
 {
+    /// <summary>Nhóm test chạy một mình, không song song với test khác.</summary>
+    [CollectionDefinition(Name, DisableParallelization = true)]
+    public sealed class McpSlowClientCollection
+    {
+        public const string Name = "MCP máy khách chậm";
+    }
+
+    /// <summary>
+    /// Máy khách gửi dở rồi im: server cắt sau hạn nhận. Test đo bằng thời gian thật nên để lớp riêng, chạy một mình.
+    /// </summary>
+    [Collection(McpSlowClientCollection.Name)]
+    public sealed class McpSlowClientTests
+    {
+        [Fact]
+        public async Task SlowClient_IsDisconnected_AfterReceiveTimeout()
+        {
+            var options = new McpServerOptions { ReceiveTimeout = TimeSpan.FromSeconds(2) };
+            using (var server = new McpHttpServer(new McpServerTests.FakeTools(), McpToken.FromValue(RawHttp.Token), options))
+            using (var client = new TcpClient())
+            {
+                server.Start();
+                await client.ConnectAsync("127.0.0.1", server.Port);
+                NetworkStream stream = client.GetStream();
+                byte[] partial = Encoding.ASCII.GetBytes("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:" + server.Port + "\r\n");
+                await stream.WriteAsync(partial, 0, partial.Length);
+                // Máy khách chờ 14 giây, phải NHỎ HƠN hạn nhận mặc định của server (McpLimits.ReceiveTimeout = 15 giây):
+                // chờ từ 15 giây trở lên thì server bỏ qua hạn 2 giây ở trên mà test vẫn đạt.
+                HttpReply reply = await RawHttp.ReadReplyAsync(stream, TimeSpan.FromSeconds(14));
+                Assert.Equal(0, reply.Status); // đóng, không trả lời
+            }
+        }
+    }
+
     /// <summary>
     /// MCP server đầu-cuối qua HTTP thật trên 127.0.0.1: bắt tay, liệt kê lệnh, gọi lệnh giả, các lớp từ chối (mã Bearer,
     /// Host, Origin, thân hỏng / quá lớn, phương thức), gọi đồng thời, huỷ khi Claude Code đóng kết nối, tắt server.
@@ -278,7 +311,7 @@ namespace AIchatREVIT.Tests.Mcp
         [Fact]
         public async Task InvalidUtf8Body_Is400()
         {
-            // Server riêng với hạn nhận mặc định: server dùng chung của lớp này chỉ cho 2 giây (để thử SlowClient), máy CI Windows
+            // Server riêng với hạn nhận mặc định: server dùng chung của lớp này chỉ cho 2 giây, máy CI Windows
             // bận có lúc chưa kịp đọc yêu cầu trong 2 giây nên server cắt kết nối và máy khách nhận 0 thay vì 400 (CI 10/12/2026).
             // Điều được kiểm vẫn như cũ: thân không phải UTF-8 hợp lệ thì trả 400.
             using (var own = new McpHttpServer(_tools, McpToken.FromValue(RawHttp.Token), new McpServerOptions { MaxBodyBytes = 64 * 1024 }))
@@ -288,20 +321,6 @@ namespace AIchatREVIT.Tests.Mcp
                     + "\r\nContent-Type: application/json\r\nContent-Length: 4\r\n\r\n");
                 byte[] request = head.Concat(new byte[] { 0x22, 0xC3, 0x28, 0x22 }).ToArray();
                 Assert.Equal(400, (await RawHttp.SendAsync(own.Port, request)).Status);
-            }
-        }
-
-        [Fact]
-        public async Task SlowClient_IsDisconnected_AfterReceiveTimeout()
-        {
-            using (var client = new TcpClient())
-            {
-                await client.ConnectAsync("127.0.0.1", Port);
-                NetworkStream stream = client.GetStream();
-                byte[] partial = Encoding.ASCII.GetBytes("POST /mcp HTTP/1.1\r\nHost: 127.0.0.1:" + Port + "\r\n");
-                await stream.WriteAsync(partial, 0, partial.Length);
-                HttpReply reply = await RawHttp.ReadReplyAsync(stream, TimeSpan.FromSeconds(10));
-                Assert.Equal(0, reply.Status); // đóng, không trả lời
             }
         }
 

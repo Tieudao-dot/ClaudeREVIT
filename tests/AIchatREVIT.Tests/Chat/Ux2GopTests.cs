@@ -20,6 +20,7 @@ namespace AIchatREVIT.Tests.Chat
     public sealed class Ux2GopTests
     {
         private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan CallLimit = TimeSpan.FromSeconds(30);
 
         private static async Task Done(Task task)
         {
@@ -30,6 +31,7 @@ namespace AIchatREVIT.Tests.Chat
         private sealed class GateBackend : IChatBackend
         {
             private readonly object _gate = new object();
+            private readonly SemaphoreSlim _arrived = new SemaphoreSlim(0);
             private readonly List<TaskCompletionSource<bool>> _gates = new List<TaskCompletionSource<bool>>();
 
             public List<string> Requests { get; } = new List<string>();
@@ -40,12 +42,18 @@ namespace AIchatREVIT.Tests.Chat
             {
             }
 
-            public void WaitCalls(int turns)
+            /// <summary>Chờ tới khi bên trả lời đã nhận ít nhất <paramref name="turns"/> lượt (lượt chạy trên luồng nền). Chờ bất đồng bộ theo tín hiệu: chặn luồng ở đây thì
+            /// lượt vừa Task.Run vào hàng đợi riêng của luồng này có thể không được chạy khi thread pool bận.</summary>
+            public async Task WaitCalls(int turns)
             {
-                DateTime until = DateTime.UtcNow + Wait;
-                while (Requests.Count < turns && DateTime.UtcNow < until)
+                var waited = System.Diagnostics.Stopwatch.StartNew();
+                while (Requests.Count < turns)
                 {
-                    Thread.Sleep(5);
+                    TimeSpan left = CallLimit - waited.Elapsed;
+                    if (left <= TimeSpan.Zero || !await _arrived.WaitAsync(left))
+                    {
+                        break;
+                    }
                 }
 
                 Assert.True(Requests.Count >= turns);
@@ -79,19 +87,20 @@ namespace AIchatREVIT.Tests.Chat
                     gate = _gates[index];
                 }
 
+                _arrived.Release();
                 await Task.WhenAny(gate.Task, Task.Delay(Timeout.Infinite, cancellationToken)).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 sink.AppendText("ok");
             }
         }
 
-        private static ChatViewModel Running(GateBackend backend)
+        private static async Task<ChatViewModel> Running(GateBackend backend)
         {
             var chat = new ChatViewModel(backend, new InlineUiDispatcher());
             chat.InputText = "việc dài";
             chat.Send();
             Assert.True(chat.IsRunning);
-            backend.WaitCalls(1);
+            await backend.WaitCalls(1);
             return chat;
         }
 
@@ -104,7 +113,7 @@ namespace AIchatREVIT.Tests.Chat
                 chat.InputText = "một";
                 chat.SendCommand.Execute(null);
                 chat.SendCommand.Execute(null); // bấm đúp: ô nhập đã trống
-                backend.WaitCalls(1);
+                await backend.WaitCalls(1);
                 Assert.Single(backend.Requests);
                 Assert.False(chat.HasQueuedMessage);
 
@@ -118,7 +127,7 @@ namespace AIchatREVIT.Tests.Chat
                 Task first = chat.CurrentTurn; // lấy trước: sau Release(0) CurrentTurn có thể đã là lượt của tin chờ
                 backend.Release(0);
                 await Done(first);
-                backend.WaitCalls(2);
+                await backend.WaitCalls(2);
                 Assert.Equal(new[] { "một", "hai" }, backend.Requests.ToArray());
                 Assert.Equal("ba", chat.InputText); // không bị nuốt, không bị gửi
                 backend.Release(1);
@@ -127,10 +136,10 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void Dispose_WhileQueued_SendsNothing_AndLateTimerCallbacksAreHarmless()
+        public async Task Dispose_WhileQueued_SendsNothing_AndLateTimerCallbacksAreHarmless()
         {
             var backend = new GateBackend();
-            ChatViewModel chat = Running(backend);
+            ChatViewModel chat = await Running(backend);
             chat.InputText = "chờ";
             chat.Send();
             Assert.True(chat.HasQueuedMessage);
@@ -138,7 +147,7 @@ namespace AIchatREVIT.Tests.Chat
             Assert.False(chat.HasQueuedMessage);
             chat.ExpireQueuedIfDue(); // gọi muộn sau khi đóng: không ném lỗi
             backend.Release(0);
-            Thread.Sleep(100);
+            await Task.Delay(100);
             Assert.Single(backend.Requests);
         }
 
@@ -151,7 +160,7 @@ namespace AIchatREVIT.Tests.Chat
             {
                 chat.InputText = "việc dài";
                 chat.Send();
-                backend.WaitCalls(1);
+                await backend.WaitCalls(1);
                 chat.InputText = "tin chờ";
                 chat.Send();
                 Assert.True(chat.HasQueuedMessage);
@@ -186,7 +195,7 @@ namespace AIchatREVIT.Tests.Chat
                 Assert.True(chat.ShowStartTry);
                 chat.InputText = "tin đang gõ dở";
                 chat.StartTryCommand.Execute(null);
-                backend.WaitCalls(1);
+                await backend.WaitCalls(1);
                 Assert.Equal(ChatTexts.StartTrySentence, backend.Requests.Single());
                 Assert.Equal("tin đang gõ dở", chat.InputText);
                 backend.Release(0);
@@ -223,7 +232,7 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void SelectionContext_CarriesOnlyNumbersAndModelKinds_NoCustomerOrServerText()
+        public async Task SelectionContext_CarriesOnlyNumbersAndModelKinds_NoCustomerOrServerText()
         {
             var tracker = new SelectionTracker();
             var backend = new GateBackend();
@@ -233,7 +242,7 @@ namespace AIchatREVIT.Tests.Chat
                 tracker.Set(new SelectionSnapshot(2, new[] { new System.Collections.Generic.KeyValuePair<string, int>("tường", 2) }, new long[] { 11, 22 }));
                 chat.InputText = "đổi cao 3000";
                 chat.Send(); // chưa bấm nhãn: KHÔNG kèm phần chọn
-                backend.WaitCalls(1);
+                await backend.WaitCalls(1);
                 Assert.Equal("đổi cao 3000", backend.Requests[0]);
                 backend.Release(0);
             }

@@ -25,6 +25,7 @@ namespace AIchatREVIT.Tests.Chat
     public sealed class Ux2BTests
     {
         private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
+        private static readonly TimeSpan CallLimit = TimeSpan.FromSeconds(30);
 
         private static async Task Done(Task task)
         {
@@ -38,6 +39,7 @@ namespace AIchatREVIT.Tests.Chat
         private sealed class TurnBackend : IChatBackend
         {
             private readonly object _gate = new object();
+            private readonly SemaphoreSlim _arrived = new SemaphoreSlim(0);
             private readonly List<TaskCompletionSource<bool>> _gates = new List<TaskCompletionSource<bool>>();
 
             public List<string> Requests { get; } = new List<string>();
@@ -64,13 +66,18 @@ namespace AIchatREVIT.Tests.Chat
             {
             }
 
-            /// <summary>Chờ tới khi bên trả lời đã nhận ít nhất <paramref name="turns"/> lượt (lượt chạy trên luồng nền).</summary>
-            public void WaitCalls(int turns)
+            /// <summary>Chờ tới khi bên trả lời đã nhận ít nhất <paramref name="turns"/> lượt (lượt chạy trên luồng nền). Chờ bất đồng bộ theo tín hiệu: chặn luồng ở đây thì
+            /// lượt vừa Task.Run vào hàng đợi riêng của luồng này có thể không được chạy khi thread pool bận.</summary>
+            public async Task WaitCalls(int turns)
             {
-                DateTime until = DateTime.UtcNow + Wait;
-                while (Calls < turns && DateTime.UtcNow < until)
+                var waited = System.Diagnostics.Stopwatch.StartNew();
+                while (Calls < turns)
                 {
-                    Thread.Sleep(5);
+                    TimeSpan left = CallLimit - waited.Elapsed;
+                    if (left <= TimeSpan.Zero || !await _arrived.WaitAsync(left))
+                    {
+                        break;
+                    }
                 }
 
                 Assert.True(Calls >= turns, "Bên trả lời chưa nhận đủ lượt.");
@@ -106,6 +113,7 @@ namespace AIchatREVIT.Tests.Chat
                     gate = _gates[index];
                 }
 
+                _arrived.Release();
                 await Task.WhenAny(gate.Task, Task.Delay(Timeout.Infinite, cancellationToken)).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 if (FailTurns.Contains(index))
@@ -133,13 +141,13 @@ namespace AIchatREVIT.Tests.Chat
         private static ChatViewModel NewChat(IChatBackend backend, IChatPrompts? prompts = null, IAccountService? account = null) =>
             new ChatViewModel(backend, new InlineUiDispatcher(), account, prompts);
 
-        private static ChatViewModel StartRunning(TurnBackend backend, IChatPrompts? prompts = null)
+        private static async Task<ChatViewModel> StartRunning(TurnBackend backend, IChatPrompts? prompts = null)
         {
             ChatViewModel chat = NewChat(backend, prompts);
             chat.InputText = "việc dài";
             chat.Send();
             Assert.True(chat.IsRunning);
-            backend.WaitCalls(1);
+            await backend.WaitCalls(1);
             return chat;
         }
 
@@ -149,7 +157,7 @@ namespace AIchatREVIT.Tests.Chat
         public async Task Queue_WhileRunning_HoldsOneMessage_AndSendsItWhenTheTurnEnds()
         {
             var backend = new TurnBackend();
-            using (ChatViewModel chat = StartRunning(backend))
+            using (ChatViewModel chat = await StartRunning(backend))
             {
                 chat.InputText = "nhớ làm cả cửa sổ";
                 Assert.True(chat.CanQueue);
@@ -172,7 +180,7 @@ namespace AIchatREVIT.Tests.Chat
                 Task first = chat.CurrentTurn; // lấy trước khi thả: thả xong là tin chờ có thể đã mở lượt mới
                 backend.Release(0);
                 await Done(first);
-                backend.WaitCalls(2);
+                await backend.WaitCalls(2);
                 Assert.Equal(2, backend.Calls);
                 Assert.Equal("nhớ làm cả cửa sổ", backend.Requests[1]);
                 Assert.False(chat.HasQueuedMessage);
@@ -203,7 +211,7 @@ namespace AIchatREVIT.Tests.Chat
         public async Task Queue_Stop_DropsTheQueuedMessage_AndGivesTheTextBack()
         {
             var backend = new TurnBackend();
-            using (ChatViewModel chat = StartRunning(backend))
+            using (ChatViewModel chat = await StartRunning(backend))
             {
                 chat.InputText = "gửi sau";
                 chat.Send();
@@ -224,7 +232,7 @@ namespace AIchatREVIT.Tests.Chat
         {
             var backend = new TurnBackend();
             backend.FailTurns.Add(0);
-            using (ChatViewModel chat = StartRunning(backend))
+            using (ChatViewModel chat = await StartRunning(backend))
             {
                 chat.InputText = "gửi sau";
                 chat.Send();
@@ -239,10 +247,10 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void Queue_NewConversation_AndRemove_ClearIt()
+        public async Task Queue_NewConversation_AndRemove_ClearIt()
         {
             var backend = new TurnBackend();
-            using (ChatViewModel chat = StartRunning(backend, new Prompts { Answer = true }))
+            using (ChatViewModel chat = await StartRunning(backend, new Prompts { Answer = true }))
             {
                 chat.InputText = "một";
                 chat.Send();
@@ -259,10 +267,10 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void Queue_ExpiresAfterTenMinutes_AndGivesTheTextBack()
+        public async Task Queue_ExpiresAfterTenMinutes_AndGivesTheTextBack()
         {
             var backend = new TurnBackend();
-            using (ChatViewModel chat = StartRunning(backend))
+            using (ChatViewModel chat = await StartRunning(backend))
             {
                 DateTimeOffset now = new DateTimeOffset(2026, 12, 15, 9, 0, 0, TimeSpan.Zero);
                 chat.QueueClock = () => now;
@@ -287,7 +295,7 @@ namespace AIchatREVIT.Tests.Chat
         {
             var backend = new TurnBackend();
             var prompts = new Prompts();
-            using (ChatViewModel chat = StartRunning(backend, prompts))
+            using (ChatViewModel chat = await StartRunning(backend, prompts))
             {
                 chat.InputText = "gửi sau";
                 chat.Send();
@@ -307,10 +315,10 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void HelpCommand_WorksEvenWhileClaudeIsRunning_AndIsNeverQueued()
+        public async Task HelpCommand_WorksEvenWhileClaudeIsRunning_AndIsNeverQueued()
         {
             var backend = new TurnBackend();
-            using (ChatViewModel chat = StartRunning(backend))
+            using (ChatViewModel chat = await StartRunning(backend))
             {
                 chat.InputText = "/giup";
                 chat.Send();
@@ -323,11 +331,11 @@ namespace AIchatREVIT.Tests.Chat
         // ================================================================ ba điểm chủ dự án chốt thêm
 
         [Fact]
-        public void NewConversationButton_WhileRunning_AsksFirst_AndOnlyDoesItOnYes()
+        public async Task NewConversationButton_WhileRunning_AsksFirst_AndOnlyDoesItOnYes()
         {
             var prompts = new Prompts { Answer = false };
             var backend = new TurnBackend();
-            using (ChatViewModel chat = StartRunning(backend, prompts))
+            using (ChatViewModel chat = await StartRunning(backend, prompts))
             {
                 int messages = chat.Messages.Count;
                 chat.NewConversationCommand.Execute(null);
@@ -354,10 +362,10 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void NewConversationButton_WhileRunningWithNoPromptHost_DoesNothing()
+        public async Task NewConversationButton_WhileRunningWithNoPromptHost_DoesNothing()
         {
             var backend = new TurnBackend();
-            using (ChatViewModel chat = StartRunning(backend, prompts: null))
+            using (ChatViewModel chat = await StartRunning(backend, prompts: null))
             {
                 chat.NewConversationCommand.Execute(null);
                 Assert.True(chat.IsRunning);
@@ -365,10 +373,10 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void Escape_WithSettingsOrHelpOpen_OnlyClosesThePanel_AndNeverStopsTheTurn()
+        public async Task Escape_WithSettingsOrHelpOpen_OnlyClosesThePanel_AndNeverStopsTheTurn()
         {
             var backend = new TurnBackend();
-            using (ChatViewModel chat = StartRunning(backend))
+            using (ChatViewModel chat = await StartRunning(backend))
             {
                 chat.Settings.IsOpen = true;
                 Assert.True(chat.HandleShortcut(ChatShortcutKey.Escape, false, false, false, inputFocused: true, suggestionOpen: false));
@@ -424,7 +432,7 @@ namespace AIchatREVIT.Tests.Chat
                 // Mặc định: tin đi không có bối cảnh.
                 chat.InputText = "làm cao hơn";
                 chat.Send();
-                backend.WaitCalls(1);
+                await backend.WaitCalls(1);
                 Assert.Equal("làm cao hơn", backend.Requests[0]);
                 backend.Release(0);
                 await Done(chat.CurrentTurn);
@@ -434,7 +442,7 @@ namespace AIchatREVIT.Tests.Chat
                 Assert.True(chat.UseSelectionForNextMessage);
                 chat.InputText = "làm cao hơn";
                 chat.Send();
-                backend.WaitCalls(2);
+                await backend.WaitCalls(2);
                 Assert.Contains("10, 20, 30", backend.Requests[1]);
                 Assert.EndsWith("làm cao hơn", backend.Requests[1]);
                 Assert.Equal("làm cao hơn", chat.Messages.Last(m => m.Role == ChatRole.User).Text);
@@ -444,7 +452,7 @@ namespace AIchatREVIT.Tests.Chat
 
                 chat.InputText = "lần nữa";
                 chat.Send();
-                backend.WaitCalls(3);
+                await backend.WaitCalls(3);
                 Assert.Equal("lần nữa", backend.Requests[2]);
                 backend.Release(2);
                 await Done(chat.CurrentTurn);
@@ -452,7 +460,7 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void SelectionChip_MoreThanTheIdLimit_SendsOnlyTheCount()
+        public async Task SelectionChip_MoreThanTheIdLimit_SendsOnlyTheCount()
         {
             Assert.Equal(200, Ux2BLimits.SelectionMaxIds);
             var backend = new TurnBackend();
@@ -464,7 +472,7 @@ namespace AIchatREVIT.Tests.Chat
                 chat.ToggleSelectionCommand.Execute(null);
                 chat.InputText = "xoá";
                 chat.Send();
-                backend.WaitCalls(1);
+                await backend.WaitCalls(1);
                 string sent = backend.Requests[0];
                 Assert.Contains("500 phần tử", sent);
                 Assert.DoesNotContain("Mã các phần tử", sent);
@@ -490,11 +498,11 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void SelectionChip_QueuedMessage_KeepsTheSelectionTakenWhenQueued()
+        public async Task SelectionChip_QueuedMessage_KeepsTheSelectionTakenWhenQueued()
         {
             var backend = new TurnBackend();
             var selection = new SelectionTracker();
-            using (ChatViewModel chat = StartRunning(backend))
+            using (ChatViewModel chat = await StartRunning(backend))
             {
                 chat.AttachSelection(selection);
                 selection.Set(Walls(1));
@@ -503,7 +511,7 @@ namespace AIchatREVIT.Tests.Chat
                 chat.Send(); // xếp hàng: phần chọn tính lúc này
                 selection.Set(Walls(2)); // đổi chọn sau đó không làm đổi bối cảnh tin chờ
                 backend.Release(0);
-                backend.WaitCalls(2);
+                await backend.WaitCalls(2);
                 Assert.Contains("Mã các phần tử đang chọn: 10.", backend.Requests[1]);
                 Assert.DoesNotContain("20", backend.Requests[1]);
                 backend.Release(1);
@@ -674,14 +682,14 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void CreatedCard_SelectionIsCappedLikeTheOtherShowButton()
+        public async Task CreatedCard_SelectionIsCappedLikeTheOtherShowButton()
         {
             var host = new FakeCreatedHost();
             var card = new CreatedCardViewModel(host, new InlineUiDispatcher());
             long[] ids = Enumerable.Range(1, ToolLimits.ShowElementsMax + 50).Select(i => (long)i).ToArray();
             card.Present("doc:1", new CreatedSummary(new[] { new KeyValuePair<string, int>("tường", ids.Length) }, ids));
             card.SelectCommand.Execute(null);
-            card.CurrentShow.Wait(Wait);
+            await Done(card.CurrentShow);
             Assert.Equal(ToolLimits.ShowElementsMax, host.Shown.Single().Ids.Count);
         }
 
@@ -756,7 +764,7 @@ namespace AIchatREVIT.Tests.Chat
 
                 // Bước ③ gửi câu chỉ đọc như tin thường.
                 chat.StartTryCommand.Execute(null);
-                backend.WaitCalls(1);
+                await backend.WaitCalls(1);
                 Assert.Equal(ChatTexts.StartTrySentence, backend.Requests.Single());
                 Assert.True(chat.ShowStartCard); // lượt chưa xong
                 backend.Release(0);
@@ -1047,7 +1055,7 @@ namespace AIchatREVIT.Tests.Chat
         public async Task Steps_ListEachCommandWithItsOutcome_AndFoldAfterTheTurn()
         {
             var backend = new TurnBackend();
-            using (ChatViewModel chat = StartRunning(backend))
+            using (ChatViewModel chat = await StartRunning(backend))
             {
                 var steps = (IToolStepSink)backend.Sink!;
                 steps.ReportToolStarted("a", "Đọc tầng");
@@ -1078,10 +1086,10 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void Steps_ThatAreStopped_AreMarkedStopped_AndDuplicatesAreIgnored()
+        public async Task Steps_ThatAreStopped_AreMarkedStopped_AndDuplicatesAreIgnored()
         {
             var backend = new TurnBackend();
-            using (ChatViewModel chat = StartRunning(backend))
+            using (ChatViewModel chat = await StartRunning(backend))
             {
                 var steps = (IToolStepSink)backend.Sink!;
                 steps.ReportToolStarted("a", "Vẽ tường");
@@ -1097,11 +1105,11 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void Steps_MoreThanFiftyAreFoldedIntoAndNMoreSteps()
+        public async Task Steps_MoreThanFiftyAreFoldedIntoAndNMoreSteps()
         {
             Assert.Equal(50, Ux2BLimits.StepListMax);
             var backend = new TurnBackend();
-            using (ChatViewModel chat = StartRunning(backend))
+            using (ChatViewModel chat = await StartRunning(backend))
             {
                 var steps = (IToolStepSink)backend.Sink!;
                 for (int i = 0; i < 55; i++)
@@ -1123,7 +1131,7 @@ namespace AIchatREVIT.Tests.Chat
         public async Task Steps_ATurnThatOnlyRanCommands_KeepsItsAnswerRow()
         {
             var backend = new TurnBackend();
-            using (ChatViewModel chat = StartRunning(backend))
+            using (ChatViewModel chat = await StartRunning(backend))
             {
                 ((IToolStepSink)backend.Sink!).ReportToolStarted("a", "Đọc tầng");
                 backend.Release(0);
@@ -1206,7 +1214,7 @@ namespace AIchatREVIT.Tests.Chat
                 chat.AttachCreatedElements(host);
                 chat.InputText = "dựng nhà";
                 chat.Send();
-                backend.WaitCalls(1);
+                await backend.WaitCalls(1);
                 // Một lệnh đã xong (hai tường), lệnh kế bị rollback nên Revit không báo "Committed" cho nó: chỉ hai tường được tính.
                 undo.OnDocumentChanged("doc:1", ModelChangeKind.Committed, new[] { ToolNames.TransactionPrefix + "create_walls" }, new long[] { 11, 12 });
                 chat.Stop();
@@ -1229,7 +1237,7 @@ namespace AIchatREVIT.Tests.Chat
                 chat.AttachCreatedElements(host);
                 chat.InputText = "dựng";
                 chat.Send();
-                backend.WaitCalls(1);
+                await backend.WaitCalls(1);
                 chat.Stop();
                 await Done(chat.CurrentCreatedTask);
                 Assert.False(chat.Created!.IsOpen);
