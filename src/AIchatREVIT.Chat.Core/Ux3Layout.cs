@@ -60,6 +60,29 @@ namespace AIchatREVIT.Chat
         }
 
         /// <summary>
+        /// Ý 12: chiều cao một dòng của khối chữ từ số đo từng phông có trong khối (lấy dòng cao nhất).
+        /// <paramref name="mixed"/>: các phông cao khác nhau, phải đặt mọi dòng cao bằng nhau.
+        /// </summary>
+        public static double LineHeightOf(IReadOnlyList<double> measured, out bool mixed)
+        {
+            if (measured == null)
+            {
+                throw new ArgumentNullException(nameof(measured));
+            }
+
+            double min = double.MaxValue;
+            double max = 0;
+            foreach (double height in measured)
+            {
+                min = Math.Min(min, height);
+                max = Math.Max(max, height);
+            }
+
+            mixed = measured.Count > 0 && max - min > 0.01;
+            return max;
+        }
+
+        /// <summary>
         /// Ý 12: chiều cao phần còn thấy khi gập một tin. Đếm số dòng thấy được của từng khối (kể cả dòng tự xuống; khoảng cách,
         /// viền, đệm không tính là dòng); tổng không quá <paramref name="maxLines"/> thì null (không gập), quá thì chiều cao tới hết
         /// dòng thứ <paramref name="maxLines"/>.

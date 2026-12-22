@@ -83,8 +83,9 @@ namespace AIchatREVIT.UiSnapshot
         /// <summary>
         /// Vẽ một trang rộng <paramref name="width"/>; cao theo nội dung, trong khoảng [<paramref name="minHeight"/>,
         /// <paramref name="maxHeight"/>]. <paramref name="prepare"/> chạy sau khi trang đã hiện (đã Loaded) và trước khi đo.
+        /// <paramref name="part"/> có giá trị thì ảnh là phần đó (vd nội dung một Popup đang mở) thay cho cả trang.
         /// </summary>
-        public static Shot RenderPage(Page page, double width, double minHeight, double maxHeight, double scale, string file, Action? prepare)
+        public static Shot RenderPage(Page page, double width, double minHeight, double maxHeight, double scale, string file, Action? prepare, Func<FrameworkElement>? part = null)
         {
             var parameters = new HwndSourceParameters("AIchatREVIT UiSnapshot")
             {
@@ -115,7 +116,8 @@ namespace AIchatREVIT.UiSnapshot
                 page.UpdateLayout();
                 Settle();
 
-                Shot shot = Save(page, width, height, scale, file);
+                FrameworkElement? shown = part?.Invoke();
+                Shot shot = shown == null ? Save(page, width, height, scale, file) : Save(shown, shown.ActualWidth, shown.ActualHeight, scale, file);
                 source.RootVisual = null;
                 return shot;
             }

@@ -1,7 +1,8 @@
 # Bàn giao: UX / UI khung chat đợt 3
 
 Kế hoạch và chốt: `docs/cai-thien/ke-hoach-ux3.md`, điểm "22/12/2026, UX / UI khung chat đợt 3" trong `CLAUDE.md`. Đi theo quy
-trình gọn: chưa đẩy lên repo build, chưa có CI Windows, chưa có lượt test độc lập (làm ở cuối đợt).
+trình gọn. CI Windows 50977705045 trên `6aa542d` (nhánh test) xanh: test 4322/4322 trên net48, net8.0, net10.0; `build.ps1` đã
+chạy trên Windows; chụp 200 ảnh trong khoảng 50 giây. Các sửa sau đó (mục cuối) chưa qua CI.
 
 ## Đợt A (ý 1, 2, 4, 5, 6), nhánh `rvt/ux3`
 
@@ -55,7 +56,7 @@ Câu "còn N hàng…" là câu đã chốt; hai câu có "cột" là câu viế
   `BuildScript_CopiesEveryChecklist` đòi; commit `103e640` còn thiếu nên đỏ đúng 1 ca đó, đã sửa ở commit sau).
 - Build add-in Revit 2025 (Release) và `AIchatREVIT.UiSnapshot` (kéo theo khung chat WPF trên net48, net8.0, net10.0): 0 cảnh báo.
 - Chưa kiểm: hình dạng thật của bảng, cuộn ngang và lăn chuột trên bảng, nút mờ / rõ, vị trí nút nổi và đồng hồ, cỡ 240 px, giao
-  diện tối; net48 và net8.0 chưa chạy test; ảnh chụp CI chưa có cảnh cho các ý này (ý 7).
+  diện tối.
 
 ## Đợt B (ý 3, 8, 9, 16) và sửa tự cuộn, nhánh `rvt/ux3`
 
@@ -152,13 +153,11 @@ Năm việc làm thêm:
 ### Phần chưa kiểm được
 
 - Mọi thứ nhìn bằng mắt: thanh nút ở 240 px và cỡ chữ 150 %, dòng gợi ý và "+N", khối "Bắt đầu nhanh", vùng thẻ 40 %, lăn chuột
-  lồng nhau, bàn phím trong các bảng nổi, tự cuộn khi thẻ hiện ra. net48, net8.0 chưa chạy test.
-- `build.ps1` (dòng thêm ở đợt A) chưa kiểm cú pháp: chờ CI Windows.
+  lồng nhau, bàn phím trong các bảng nổi, tự cuộn khi thẻ hiện ra.
 
 ## Đợt C (ý 11, 12, 7), nhánh `rvt/ux3`
 
-**Chưa chạy trên Revit thật; giao diện WPF chưa xem bằng mắt.** Ảnh của ý 7 mới biên dịch được ở máy cloud Linux, chưa vẽ ra ảnh
-nào; vẽ thật trên CI Windows.
+**Chưa chạy trên Revit thật.** Ảnh của ý 7 vẽ trên CI Windows.
 
 | Ý | Đã làm | Chỗ chính |
 | --- | --- | --- |
@@ -201,17 +200,14 @@ chỉ giữ cảnh 01, 03, 04, 05 khi quá 6 MB (quy tắc có sẵn trong `ci.y
 
 ### Phần chưa kiểm được
 
-- Hạn chờ chương trình chụp 8 phút: chưa đo thời gian thật.
-- Hình dạng giờ trên tin ở 240 px và cỡ chữ 150 %; chỗ cắt 12 dòng (tính từ chiều cao chữ, chưa đo trên Windows); nút "Xem thêm";
-  vùng cuộn chung của Skill vẽ và thẻ, lăn chuột trong đó.
-- Các cảnh ảnh mới chưa chạy lần nào; net48, net8.0 chưa chạy test.
+- Hình dạng giờ trên tin ở 240 px và cỡ chữ 150 %; nút "Xem thêm"; vùng cuộn chung của Skill vẽ và thẻ, lăn chuột trong đó.
 
 ### Chốt đợt C (chủ dự án, 22/12/2026)
 
 - Duyệt lời văn "14:32", "21/12/2026 14:32", "Xem thêm", "Thu gọn".
 - Duyệt: tin Hệ thống cũng có giờ; giờ của câu trả lời là lúc bắt đầu lượt; file xuất không có giờ; mở lại khung thì tin dài gập lại.
 - Ảnh CI: để nguyên `ci.yml`.
-- Hạn chờ chương trình chụp 8 phút: giữ (chưa đo thời gian thật, ghi ở "Phần chưa kiểm được").
+- Hạn chờ chương trình chụp 8 phút: giữ (CI đo được khoảng 50 giây).
 
 Ba việc sửa nhỏ làm theo chốt cùng ngày:
 
@@ -240,3 +236,23 @@ Hai quy tắc ở `src/AIchatREVIT.Chat.Core/ViewModels/QuickStartFollow.cs`, `C
 
 Hệ quả của L1: bấm "Cuộc mới" khi khối đang hiện sẵn thì khối không chuyển từ ẩn sang hiện nên không cuộn về đầu.
 
+
+## Sửa sau ảnh CI (L3, L4, L5), nhánh `rvt/ux3`
+
+Chủ dự án chốt 22/12/2026. **Chưa chạy trên Revit thật; máy cloud Linux không chạy được WPF nên chưa xem bằng mắt.**
+
+| Việc | Chốt | Cách sửa |
+| --- | --- | --- |
+| L3 tin dài lộ dòng 13 / không gập đúng | "đo dòng thật" | `Controls/FoldingBody.cs` đo một dòng bằng `FormattedText` với đúng phông, cỡ, đậm nhạt, chế độ Display / Ideal và DPI (trước: cỡ × `LineSpacing` = 15,96, còn Display ở 100 % vẽ 15). Khối có hai phông cao khác nhau (mã trong dòng) thì đặt mọi dòng cao bằng dòng cao nhất (chỉ tin của khách). Đổi cỡ chữ thì đo lại |
+| L4 Trợ giúp có hai thanh cuộn | "Chỉ giữ thanh của vùng 40 %" | Bỏ khung cuộn và trần 300 của `HelpPanel`; mở Trợ giúp thì vùng thẻ cuộn tới đầu bảng. Nút Đóng cuộn theo nội dung. Khoá `HelpPanelMaxHeight` **còn giữ** vì danh sách cuộc trò chuyện vẫn dùng |
+| L5 ô chọn nền trắng ở giao diện tối | "Làm luôn" | Kiểu `ComboBox`, `ComboBoxItem` trong `RevitStyles.xaml`, chỉ dùng màu có sẵn của `RevitTheme`. Ô chọn của add-in: chỉ có ô chọn tầng ở hộp điền mẫu câu (`PromptBar.xaml`, `LevelBox`, gõ được) |
+
+Cùng ngày: bấm "Cuộc mới" khi khối "Bắt đầu nhanh" đang hiện sẵn thì "Giữ nguyên chỗ" (không thêm ngoại lệ cho quy tắc L1).
+
+Ảnh chụp: tin "Hệ thống" dùng giờ cố định như tin khác (đặt đồng hồ trước khi gắn lịch sử); thêm cảnh 41 (danh sách xổ của ô chọn
+tầng) và 42 (Trợ giúp trong khung thấp).
+
+Test: `tests/AIchatREVIT.Tests/Chat/Ux3FixTests.cs` (9 ca; phần WPF kiểm bằng cách đọc mã). Tạm bỏ bản sửa thì 3 ca đỏ.
+
+Chưa kiểm được: chỗ cắt 12 / 13 dòng thật ở 100 % và 150 %; hình dạng ô chọn, danh sách xổ, bàn phím; cuộn Trợ giúp và lăn chuột;
+hai cảnh ảnh mới chưa vẽ lần nào.

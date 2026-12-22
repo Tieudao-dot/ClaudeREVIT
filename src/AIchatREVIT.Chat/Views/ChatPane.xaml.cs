@@ -273,17 +273,29 @@ namespace AIchatREVIT.Chat.Views
 
         private void OnPaneSizeChanged(object sender, SizeChangedEventArgs e) => TopCards.MaxHeight = Ux3Layout.TopCardsMaxHeight(ActualHeight);
 
-        /// <summary>Bảng vừa mở trong vùng thẻ (đang có giới hạn chiều cao) thì cuộn cho thấy.</summary>
+        /// <summary>Bảng vừa mở trong vùng thẻ (đang có giới hạn chiều cao) thì cuộn cho thấy; Trợ giúp thì thấy từ đầu.</summary>
         private void OnTopPanelSizeChanged(object sender, SizeChangedEventArgs e)
         {
             if (e.PreviousSize.Height == 0 && e.NewSize.Height > 0 && sender is FrameworkElement panel)
             {
-                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(panel.BringIntoView));
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => ShowTopPanel(panel)));
             }
         }
 
+        private void ShowTopPanel(FrameworkElement panel)
+        {
+            // Trợ giúp dài hơn vùng thẻ: BringIntoView có thể giữ chỗ giữa bảng, nên cuộn thẳng tới đầu bảng.
+            if (ReferenceEquals(panel, HelpArea) && TopCards.Content is Visual content && content.IsAncestorOf(panel))
+            {
+                TopCards.ScrollToVerticalOffset(panel.TransformToAncestor(content).Transform(new Point()).Y);
+                return;
+            }
+
+            panel.BringIntoView();
+        }
+
         /// <summary>
-        /// Lăn chuột trong vùng thẻ: khung cuộn bên trong (Trợ giúp, danh sách cuộc trò chuyện) còn cuộn được thì để nó cuộn; hết chỗ thì
+        /// Lăn chuột trong vùng thẻ: khung cuộn bên trong (danh sách skill, cuộc trò chuyện) còn cuộn được thì để nó cuộn; hết chỗ thì
         /// cuộn cả vùng thẻ, chuột không bị kẹt.
         /// </summary>
         private void OnTopCardsPreviewMouseWheel(object sender, MouseWheelEventArgs e)

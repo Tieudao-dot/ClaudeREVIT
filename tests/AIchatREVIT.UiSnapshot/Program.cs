@@ -628,6 +628,10 @@ namespace AIchatREVIT.UiSnapshot
                 var prompts = new CapturingPrompts();
                 var dialogs = new CapturingSkillDialogs();
                 var viewModel = new ChatViewModel(backend, new WpfUiDispatcher(System.Windows.Threading.Dispatcher.CurrentDispatcher), new SampleAccount(loggedIn, plan), prompts);
+
+                // Đồng hồ lượt và giờ trên tin đứng yên (đợt UX 3): đặt trước khi gắn gì, để cả tin "Hệ thống" cũng có giờ cố định.
+                viewModel.ElapsedClock = () => Clock;
+                viewModel.MessageClock = () => Clock;
                 if (withGreeting)
                 {
                     // Dữ liệu mẫu (tên và số giả): như thẻ chào thật nhưng không cần máy chủ quản lý thiết bị.
@@ -666,10 +670,6 @@ namespace AIchatREVIT.UiSnapshot
                         Title = "NhaPho",
                     }));
                 }
-
-                // Đồng hồ lượt và giờ trên tin đứng yên (đợt UX 3): ảnh không đổi theo giờ chụp.
-                viewModel.ElapsedClock = () => Clock;
-                viewModel.MessageClock = () => Clock;
 
                 var page = new ChatPane(viewModel, new ThemeState(theme));
                 return new ChatSetup(backend, viewModel, page, prompts, dialogs) { _sandbox = sandbox, Tracker = tracker, _dataDirectory = dataDirectory };

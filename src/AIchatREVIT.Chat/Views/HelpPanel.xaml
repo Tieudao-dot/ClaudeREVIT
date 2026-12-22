@@ -29,69 +29,65 @@
                            VerticalAlignment="Center"
                            FontWeight="{DynamicResource CR.StrongFontWeight}" />
             </DockPanel>
-            <ScrollViewer MaxHeight="{DynamicResource CR.HelpPanelMaxHeight}"
-                          VerticalScrollBarVisibility="Auto"
-                          HorizontalScrollBarVisibility="Disabled"
-                          Focusable="False">
-                <StackPanel>
-                    <TextBlock Text="{Binding FirstMinutesTitle}"
-                               FontWeight="{DynamicResource CR.StrongFontWeight}"
-                               Margin="{DynamicResource CR.SkillFieldMargin}" />
-                    <TextBlock Text="{Binding FirstMinutesIntro}"
-                               Foreground="{DynamicResource CR.TextSecondary}"
-                               TextWrapping="Wrap"
-                               Margin="{DynamicResource CR.BlockMargin}"
-                               Visibility="{Binding ShowExamples, Converter={StaticResource BoolToVisibility}}" />
-                    <!-- Đợt UX 3 (ý 9): khối "Bắt đầu nhanh" đang hiện thì chỉ trỏ về đó. -->
-                    <Button Style="{DynamicResource CR.TextButton}"
-                            HorizontalAlignment="Left"
-                            AutomationProperties.Name="{x:Static chat:ChatTexts.HelpSeeQuickStart}"
-                            Margin="{DynamicResource CR.BlockMargin}"
-                            Command="{Binding ShowQuickStartCommand}"
-                            Visibility="{Binding PointsToQuickStart, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{x:Static chat:ChatTexts.HelpSeeQuickStart}" TextWrapping="Wrap" />
-                    </Button>
-                    <ItemsControl ItemsSource="{Binding Examples}" Focusable="False"
-                                  Visibility="{Binding ShowExamples, Converter={StaticResource BoolToVisibility}}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Content="{Binding Text}"
-                                        ToolTip="{x:Static chat:ChatTexts.HelpExampleToolTip}"
-                                        AutomationProperties.Name="{Binding Text}"
-                                        HorizontalContentAlignment="Left"
-                                        Margin="{DynamicResource CR.BlockMargin}"
-                                        Command="{Binding FillCommand}">
-                                    <Button.ContentTemplate>
+            <!-- Chốt 22/12/2026: không cuộn riêng; cuộn bằng vùng thẻ của khung chat (TopCards, tối đa 40 % chiều cao). -->
+            <StackPanel>
+                <TextBlock Text="{Binding FirstMinutesTitle}"
+                           FontWeight="{DynamicResource CR.StrongFontWeight}"
+                           Margin="{DynamicResource CR.SkillFieldMargin}" />
+                <TextBlock Text="{Binding FirstMinutesIntro}"
+                           Foreground="{DynamicResource CR.TextSecondary}"
+                           TextWrapping="Wrap"
+                           Margin="{DynamicResource CR.BlockMargin}"
+                           Visibility="{Binding ShowExamples, Converter={StaticResource BoolToVisibility}}" />
+                <!-- Đợt UX 3 (ý 9): khối "Bắt đầu nhanh" đang hiện thì chỉ trỏ về đó. -->
+                <Button Style="{DynamicResource CR.TextButton}"
+                        HorizontalAlignment="Left"
+                        AutomationProperties.Name="{x:Static chat:ChatTexts.HelpSeeQuickStart}"
+                        Margin="{DynamicResource CR.BlockMargin}"
+                        Command="{Binding ShowQuickStartCommand}"
+                        Visibility="{Binding PointsToQuickStart, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{x:Static chat:ChatTexts.HelpSeeQuickStart}" TextWrapping="Wrap" />
+                </Button>
+                <ItemsControl ItemsSource="{Binding Examples}" Focusable="False"
+                              Visibility="{Binding ShowExamples, Converter={StaticResource BoolToVisibility}}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Content="{Binding Text}"
+                                    ToolTip="{x:Static chat:ChatTexts.HelpExampleToolTip}"
+                                    AutomationProperties.Name="{Binding Text}"
+                                    HorizontalContentAlignment="Left"
+                                    Margin="{DynamicResource CR.BlockMargin}"
+                                    Command="{Binding FillCommand}">
+                                <Button.ContentTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </Button.ContentTemplate>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ItemsControl ItemsSource="{Binding Sections}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel>
+                                <TextBlock Text="{Binding Title}"
+                                           FontWeight="{DynamicResource CR.StrongFontWeight}"
+                                           Margin="{DynamicResource CR.SkillFieldMargin}" />
+                                <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding StringFormat='• {0}'}"
+                                                       TextWrapping="Wrap"
+                                                       Margin="{DynamicResource CR.BlockMargin}" />
                                         </DataTemplate>
-                                    </Button.ContentTemplate>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                    <ItemsControl ItemsSource="{Binding Sections}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Title}"
-                                               FontWeight="{DynamicResource CR.StrongFontWeight}"
-                                               Margin="{DynamicResource CR.SkillFieldMargin}" />
-                                    <ItemsControl ItemsSource="{Binding Lines}" Focusable="False">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding StringFormat='• {0}'}"
-                                                           TextWrapping="Wrap"
-                                                           Margin="{DynamicResource CR.BlockMargin}" />
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </ScrollViewer>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
         </DockPanel>
     </Border>
 </UserControl>
