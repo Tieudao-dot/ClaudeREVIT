@@ -32,7 +32,10 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
   - thẻ chuyển đi: "Thẻ hỏi và thông báo (đề xuất)": thẻ kế hoạch chờ đồng ý, thẻ "Sẽ làm" (xem trước), hỏi xoá, thông
     báo. Hoàn tác, "Đã tạo", tin đang chờ vẫn ở chỗ cũ.
 - **Đổi chốt cũ:** phần "mọi thông báo và hỏi xác nhận nằm trong khung chat" của 11/12/2026, riêng cho các thẻ trên.
-  Luồng chính cần ghi vào `CLAUDE.md`.
+  Luồng chính đã ghi vào `CLAUDE.md`.
+- **Luồng chính lưu ý (22/12/2026):** thẻ hỏi xoá và "Sẽ làm" là mặt ngoài của cổng an toàn và hạn chờ của lệnh
+  (`ApprovalPause`): cửa sổ riêng không được chặn luồng chính của Revit vô hạn. Nhánh mới nhất của khung chat:
+  `rvt/ux3-test` @ `d7c5a45`; khi được báo sửa thì hỏi lại nhánh xuất phát.
 - **Chỗ liên quan trong mã** (đọc trên `rvt/ux3-gop-test` @ `90d2c6c`, bản thử 26.12.4):
   - `src/AIchatREVIT.Chat/Views/ChatPane.xaml`: hàng 4 (ô nhập) cao tự động, `ApprovalCard` và `PreviewCard` gắn phía
     trên ô nhập; thẻ cao thì ô nhập bị đẩy khỏi khung. Suy từ mã, chưa dựng lại trên Revit;
