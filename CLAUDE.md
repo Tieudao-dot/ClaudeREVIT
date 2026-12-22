@@ -551,6 +551,15 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   lệch hiện nguyên chữ; nút Chép lúc chưa rê chuột mờ 55 %. Lỗi tự cuộn có sẵn (thẻ hiện phía dưới làm thôi tự cuộn):
   "Sửa luôn". Lời văn đợt A: "Duyệt" ("Chép mã", "Chép đoạn mã này.", "Đã chép", "↓ Có tin mới", "Xuống cuối cuộc trò
   chuyện.", "Còn N hàng, bấm Chép để lấy cả bảng." cùng hai biến thể cột, đồng hồ "· 0:42").
+- **22/12/2026, chốt sau đợt B của UX 3** (chủ dự án, nút bấm): test cũ đòi thanh nút xuống dòng khi hẹp: "Đổi thành canh
+  'một dòng'" (giữ test, đổi nội dung và tên); một test khác chỉ đổi tên. Nút "Cuộc trò chuyện mới": "Đổi luôn thành 'Cuộc
+  mới'" (khác đề xuất chờ xem ảnh). Mục Skill vẽ: "Tính chung vào 40%". Trợ giúp ghi "(bấm Thêm ▾ rồi Skill vẽ, hoặc gõ /
+  rồi chọn skill)". "Duyệt": nút thanh trên đệm hai bên 6, bỏ bề rộng tối thiểu. "Duyệt cả ba": khối "Bắt đầu nhanh" ẩn
+  khi ô nhập có chữ; Cài đặt và Lịch sử ngoài luật "một lúc một bảng"; Esc đóng "Thêm ▾", Lịch sử, "+N" trước, không dừng
+  việc đang chạy. Lời văn đợt B "Duyệt": "Thêm ▾" ("Mở Skill vẽ, Lịch sử, Mẫu câu."), "Bắt đầu nhanh", "Xem trợ giúp",
+  "Xem các câu ở khối “Bắt đầu nhanh”", "+N" ("Xem cả danh sách gợi ý (còn N câu chưa hiện)."), "Điền câu này vào ô nhập
+  (chưa gửi).". Dòng gợi ý sau khi đã chat theo quy tắc sẵn có trong mã, không có nút tắt riêng (đã báo, chủ dự án chưa có
+  ý khác).
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
