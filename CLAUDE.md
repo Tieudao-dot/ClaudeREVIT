@@ -691,6 +691,14 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   thì làm 1 mạch đến khi xong và gửi báo cáo dạng popup lại các nội dung bạn tự đề xuất"). Chốt bằng nút: nói về add-in; add-in
   dừng chờ khách thì cửa sổ nổi kèm tiếng và nháy taskbar; chế độ tự chọn chỉ tự chọn cách vẽ, thẻ xác nhận của cổng an toàn vẫn
   hỏi; xong thì báo cáo ở cửa sổ riêng các điểm đã tự chọn. Mở rộng F1 (đổi chốt 11/12/2026). Mới lên plan, CHƯA sửa.
+- **22/12/2026, feedback F5 "mở lại file thì mất chat"** (chủ dự án gặp trên Revit 2024 thật, bản 26.12.4: file mới từ mẫu,
+  chat, lưu lần đầu khi Revit còn mở, tắt Revit, mở lại thì khung chat trống hẳn). Dựng lại trên Revit giả thì lịch sử còn
+  đủ; nguyên nhân chưa chắc, nghi nhất là mã nhận dạng file (`CreationGUID`) khác giữa lúc lưu và lúc mở lại. Chủ dự án chọn
+  (nút bấm): "Làm cả bốn" và "Chỉ giữ, không hiện". Làm thành một việc riêng sau đợt 2 lịch sử, quy trình đầy đủ: (S2) mã
+  file lệch thì giữ một bản lịch sử cũ trước khi ghi đè, không hiện ra, cùng luật với bản giữ đã có (1 bản mỗi dự án, 30
+  ngày, hai nút xoá xoá luôn); (S3) đọc lại danh tính file mỗi lần mở / đóng / đổi view; (S4) lúc Revit sắp đóng chỉ ghi, vẫn
+  nghe sự kiện lưu tới khi add-in tắt hẳn; (S5) nhật ký chẩn đoán không chứa tên file, đường dẫn, nội dung chat. Việc "lần
+  lưu đầu chưa ghi mã nhận dạng" (S1) chờ phép thử của chủ dự án trên Revit thật, chưa làm.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
