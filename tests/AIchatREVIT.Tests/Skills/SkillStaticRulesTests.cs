@@ -72,6 +72,8 @@ namespace AIchatREVIT.Tests.Skills
                 .ToList();
             Assert.Equal(new[] { "src/AIchatREVIT.Chat/AttentionSignal.cs:FlashWindowEx" }, user32);
             Assert.Single(AllSources().SelectMany(s => Regex.Matches(s.Code, @"""user32(\.dll)?""", RegexOptions.IgnoreCase).Cast<Match>()));
+            // EntryPoint có thể trỏ cái tên FlashWindowEx sang một hàm khác của user32.
+            Assert.DoesNotContain("EntryPoint", AllSources().Single(s => Rel(s.Path) == "src/AIchatREVIT.Chat/AttentionSignal.cs").Code);
             foreach ((string path, string code) in AllSources())
             {
                 foreach (Match m in import.Matches(code))

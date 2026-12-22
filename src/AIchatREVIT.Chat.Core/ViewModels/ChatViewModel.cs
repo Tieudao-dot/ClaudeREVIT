@@ -636,7 +636,7 @@ namespace AIchatREVIT.Chat.ViewModels
             if (_turn != null)
             {
                 CancelBackend();
-                EndTurn(_turn);
+                EndTurn(_turn, report: false); // cuộc này sắp bị xoá khỏi màn hình: không mở báo cáo cho nó
             }
 
             DeclineApprovals(); // đợt LV1
@@ -879,7 +879,7 @@ namespace AIchatREVIT.Chat.ViewModels
             NotifyAccountChanged();
         }
 
-        private void EndTurn(TurnSink turn, bool completedNormally = false)
+        private void EndTurn(TurnSink turn, bool completedNormally = false, bool report = true)
         {
             turn.Answer.IsStreaming = false;
             turn.Answer.FinishSteps(completedNormally); // đợt UX 2, đợt B (U11)
@@ -888,7 +888,7 @@ namespace AIchatREVIT.Chat.ViewModels
             IsRunning = false;
             ToolProgressText = null;
             ClearElapsed(); // đợt UX 3 (ý 5)
-            Desk.TurnEnded(showWindow: !_disposed); // feedback F3: hết lượt (kể cả Dừng, lỗi) thì hiện báo cáo điều tự chọn
+            Desk.TurnEnded(showWindow: report && !_disposed); // feedback F3: hết lượt (kể cả Dừng, lỗi) thì hiện báo cáo điều tự chọn
 
             // Lượt vừa xong: tính lại thẻ thiết bị (hạn có thể vừa tới, lần hỏi nền có thể vừa đổi trạng thái; Đ10).
             _device?.Refresh();

@@ -228,6 +228,166 @@ namespace AIchatREVIT.Tests.Chat
             Assert.Contains("views:WaitingBar", pane);
         }
 
+        [Fact]
+        public void EveryAttemptToSend_BringsTheWindowForward_NotOnlyTheFirst()
+        {
+            using (var rig = new Rig())
+            {
+                rig.Card.Present(Gate(), CancellationToken.None);
+                rig.Chat.InputText = "vẽ tường";
+
+                rig.Chat.Send();
+                rig.Chat.Send();
+
+                Assert.Equal(2, rig.Shows);
+            }
+        }
+
+        [Fact]
+        public async Task AFailedWindow_SaysSoInTheChat()
+        {
+            using (var rig = new Rig())
+            {
+                Task<ApprovalResponse> answer = rig.Card.Present(Gate(), CancellationToken.None)!;
+
+                rig.Chat.Desk.WindowFailed();
+
+                Assert.Equal(-1, (await answer).Choice);
+                Assert.Equal(ChatTexts.CardWindowFailed, rig.Chat.Messages.Last().Text);
+            }
+        }
+
+        [Fact]
+        public void AFailedWindowForANotice_PutsTheNoticeInTheChat()
+        {
+            using (var rig = new Rig())
+            {
+                rig.Card.Present(Notice(), CancellationToken.None);
+
+                rig.Chat.Desk.WindowFailed();
+
+                Assert.Equal("tin\nc", rig.Chat.Messages.Last().Text);
+                Assert.False(rig.Card.IsOpen);
+            }
+        }
+
+        [Fact]
+        public void TheWindowHost_RecoversFromAWindowClosedBehindItsBack()
+        {
+            // Chỉ CI Windows chạy được WPF; ở đây canh mã nguồn.
+            string code = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "CardWindow.xaml.cs"));
+            string host = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "CardWindows.cs"));
+            Assert.Contains("window.Closed += OnCardClosed", host);
+            Assert.Contains("window.Closed -= OnCardClosed", host);
+            Assert.True(host.IndexOf("_card = window;", StringComparison.Ordinal) < host.IndexOf("window.Show();", StringComparison.Ordinal));
+            Assert.Contains("!_closingByCode && _desk.Content != CardDeskContent.None", code);
+            Assert.Contains("desk.ReportCleared += OnReportCleared", host);
+        }
+
+        [Fact]
+        public async Task NewConversationDuringATurn_OpensNoReportForTheThrownAwayChat()
+        {
+            using (var rig = new Rig())
+            {
+                UserDialogTools tools = Tools(rig);
+                var recorded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                rig.Backend.Turn = async (sink, token) =>
+                {
+                    await tools.CallToolAsync("record_choice", JsonValue.NewObject().Add("choice", "x"), token);
+                    recorded.SetResult(true);
+                    await Task.Delay(Timeout.Infinite, token);
+                };
+                rig.Chat.InputText = "tự chọn đi";
+                rig.Chat.Send();
+                await recorded.Task;
+                Task turn = rig.Chat.CurrentTurn;
+
+                rig.Chat.NewConversation();
+                await turn;
+
+                Assert.Equal(0, rig.Reports);
+                Assert.False(rig.Chat.Desk.HasReport);
+            }
+        }
+
+        [Fact]
+        public async Task AskUser_Stop_RemovesTheQuestion_AndAGateCardQueuedBehindIt()
+        {
+            using (var rig = new Rig())
+            {
+                var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                rig.Backend.Turn = async (sink, token) => await release.Task;
+                rig.Chat.InputText = "vẽ";
+                rig.Chat.Send();
+                Task<McpToolResult> call = Tools(rig).CallToolAsync("ask_user", Ask("?", "Đồng ý", "Không"), CancellationToken.None);
+                Task<ApprovalResponse> gate = rig.Card.Present(Gate(), CancellationToken.None)!;
+
+                rig.Chat.Stop();
+
+                Assert.Equal(UserDialogTools.NoAnswerText, (await call).Text);
+                Assert.Equal(-1, (await gate).Choice);
+                Assert.False(rig.Card.IsOpen);
+                release.SetResult(true);
+            }
+        }
+
+        [Fact]
+        public async Task AnsweringAQuestionWithAgreeWording_ApprovesNothing()
+        {
+            using (var rig = new Rig())
+            {
+                Task<McpToolResult> call = Tools(rig).CallToolAsync("ask_user", Ask("Xoá?", "Đồng ý", "Không"), CancellationToken.None);
+                Task<ApprovalResponse> gate = rig.Card.Present(Gate(), CancellationToken.None)!;
+
+                rig.Card.Choose(0); // khách trả lời câu hỏi của trợ lý
+
+                Assert.Contains("Đồng ý", (await call).Text);
+                Assert.False(gate.IsCompleted);
+                rig.Chat.Desk.CloseRequested();
+                Assert.Equal(1, (await gate).Choice);
+            }
+        }
+
+        [Fact]
+        public async Task ClosingThePreviewWindow_IsDismiss_NeverRunsThePlan()
+        {
+            using (var rig = new Rig())
+            {
+                int turns = 0;
+                rig.Backend.Turn = (sink, token) =>
+                {
+                    Interlocked.Increment(ref turns);
+                    return Task.CompletedTask;
+                };
+                rig.Chat.AttachPreview(new DelegateChatPreviewSession(preview => { }, () => new[] { "24 tường" }));
+                rig.Chat.IsPreviewMode = true;
+                rig.Chat.InputText = "vẽ nhà";
+                rig.Chat.Send();
+                await rig.Chat.CurrentTurn;
+                Assert.Equal(CardDeskContent.Preview, rig.Chat.Desk.Content);
+
+                int messages = rig.Chat.Messages.Count;
+
+                rig.Chat.Desk.CloseRequested();
+
+                Assert.False(rig.Chat.HasPreviewCard);
+                Assert.False(rig.Chat.IsRunning);
+                Assert.Equal(messages, rig.Chat.Messages.Count);
+                Assert.Equal(CardDeskContent.None, rig.Chat.Desk.Content);
+                Assert.Equal(1, turns);
+            }
+        }
+
+        [Fact]
+        public void TheCardWindow_SwallowsEnterExceptOnTheDeclineButton_AndEscapeMeansNo()
+        {
+            string code = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "CardWindow.xaml.cs"));
+            Assert.Matches(@"Key\.Escape\)\s*\{\s*e\.Handled = true;\s*_desk\.CloseRequested\(\);", code);
+            Assert.Matches(@"Key\.Enter && !\(e\.OriginalSource is FrameworkElement \{ DataContext: ApprovalChoiceViewModel \{ IsDecline: true \} \}\)\)\s*\{\s*e\.Handled = true;", code);
+            Assert.Contains("PreviewKeyDown += OnPreviewKeys", code);
+            Assert.Contains("Plan.IsEnabled = false", code);
+        }
+
         // ---------------------------------------------------------------- F3: câu hỏi
 
         private static UserDialogTools Tools(Rig rig, TimeSpan? timeout = null)

@@ -20,5 +20,8 @@ namespace AIchatREVIT.Chat
         public const string ShowChoicesAgain = "Xem lại lựa chọn";
 
         public const string SettingsAnswerSound = "Tiếng báo khi chờ trả lời";
+
+        /// <summary>Lời mới, chờ duyệt.</summary>
+        public const string CardWindowFailed = "Mình không mở được cửa sổ hỏi, nên câu hỏi đang chờ được tính là \"Không\".";
     }
 }

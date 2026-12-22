@@ -32,6 +32,7 @@ namespace AIchatREVIT.Chat
             desk.ShowWindowRequested += OnShowWindowRequested;
             desk.AttentionRequested += OnAttentionRequested;
             desk.ReportRequested += OnReportRequested;
+            desk.ReportCleared += OnReportCleared;
         }
 
         public void Dispose()
@@ -47,6 +48,7 @@ namespace AIchatREVIT.Chat
             desk.ShowWindowRequested -= OnShowWindowRequested;
             desk.AttentionRequested -= OnAttentionRequested;
             desk.ReportRequested -= OnReportRequested;
+            desk.ReportCleared -= OnReportCleared;
             CloseCard();
             CloseReport();
         }
@@ -70,10 +72,15 @@ namespace AIchatREVIT.Chat
                 if (_card == null)
                 {
                     var window = new CardWindow(_chat, _theme);
+                    _card = window; // trước Show: việc hết thẻ chen vào giữa Show vẫn đóng được đúng cửa sổ này
                     Place(window);
                     window.LocationChanged += OnCardMoved;
+                    window.Closed += OnCardClosed;
                     window.Show();
-                    _card = window;
+                    if (_chat.Desk.Content == CardDeskContent.None)
+                    {
+                        CloseCard();
+                    }
                 }
                 else
                 {
@@ -89,6 +96,18 @@ namespace AIchatREVIT.Chat
                 return false;
             }
         }
+
+        // Cửa sổ bị đóng mà không qua CloseCard (Windows hay Revit đóng nó): bỏ tham chiếu để thẻ sau có cửa sổ mới, và thẻ đang hiện là "Không".
+        private void OnCardClosed(object? sender, EventArgs e)
+        {
+            if (ReferenceEquals(sender, _card))
+            {
+                _card = null;
+                _chat.Desk.CloseRequested();
+            }
+        }
+
+        private void OnReportCleared(object? sender, EventArgs e) => CloseReport();
 
         private void OnShowWindowRequested(object? sender, EventArgs e)
         {
@@ -186,6 +205,7 @@ namespace AIchatREVIT.Chat
             if (window != null)
             {
                 window.LocationChanged -= OnCardMoved;
+                window.Closed -= OnCardClosed;
                 Close(window.CloseByCode);
             }
         }

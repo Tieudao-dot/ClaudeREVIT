@@ -58,6 +58,9 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Mở cửa sổ báo cáo (hết lượt có điều tự chọn, hay khách bấm "Xem lại lựa chọn").</summary>
         public event EventHandler? ReportRequested;
 
+        /// <summary>Báo cáo hết nghĩa (đổi cuộc trò chuyện): cửa sổ báo cáo đang mở phải đóng, không để trống.</summary>
+        public event EventHandler? ReportCleared;
+
         public CardDeskContent Content => _content;
 
         /// <summary>Còn thẻ chờ khách: khung chat hiện dòng nhắc.</summary>
@@ -104,10 +107,17 @@ namespace AIchatREVIT.Chat.ViewModels
         /// </summary>
         public void WindowFailed()
         {
-            if (_content == CardDeskContent.Card)
+            if (_content != CardDeskContent.Card || _approval == null)
             {
-                _approval?.DeclineAll();
+                return;
             }
+
+            // Chỉ có một tin báo (không thẻ hỏi nào chờ): đưa chính tin đó vào khung chat để không mất; còn lại: câu "tính là Không".
+            string line = _approval.ShowingOnlyNotice
+                ? (_approval.Instruction + "\n" + _approval.Content).Trim()
+                : ChatTexts.CardWindowFailed;
+            _approval.DeclineAll();
+            _chat.AddCardWindowFailedLine(line);
         }
 
         internal void Watch(ApprovalCardViewModel approval)
@@ -115,11 +125,13 @@ namespace AIchatREVIT.Chat.ViewModels
             if (_approval != null)
             {
                 _approval.CardShown -= OnCardShown;
+                _approval.Nudged -= OnNudged;
                 _approval.PropertyChanged -= OnCardChanged;
             }
 
             _approval = approval;
             approval.CardShown += OnCardShown;
+            approval.Nudged += OnNudged;
             approval.PropertyChanged += OnCardChanged;
             Refresh();
         }
@@ -150,15 +162,14 @@ namespace AIchatREVIT.Chat.ViewModels
 
         private void OnCardChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(ApprovalCardViewModel.ShowReminder) && _approval?.ShowReminder == true)
-            {
-                ShowWindowRequested?.Invoke(this, EventArgs.Empty);
-            }
-            else if (e.PropertyName == nameof(ApprovalCardViewModel.IsOpen))
+            if (e.PropertyName == nameof(ApprovalCardViewModel.IsOpen))
             {
                 Refresh();
             }
         }
+
+        // Mỗi lần thử làm việc khác (không chỉ lần đầu) cửa sổ lại ra trước.
+        private void OnNudged(object? sender, EventArgs e) => ShowWindowRequested?.Invoke(this, EventArgs.Empty);
 
         private void OnChatChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -173,6 +184,7 @@ namespace AIchatREVIT.Chat.ViewModels
             if (e.Action == NotifyCollectionChangedAction.Reset)
             {
                 SetReport(NoChoices); // cuộc trò chuyện khác: báo cáo cũ hết nghĩa
+                ReportCleared?.Invoke(this, EventArgs.Empty);
             }
         }
 

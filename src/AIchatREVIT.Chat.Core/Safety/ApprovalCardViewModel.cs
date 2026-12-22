@@ -157,6 +157,21 @@ namespace AIchatREVIT.Chat.Safety
         /// <summary>Một thẻ vừa hiện ra (kể cả thẻ kế tiếp trong hàng), trên luồng giao diện; để cửa sổ thẻ báo tiếng và nháy.</summary>
         public event EventHandler<ApprovalRequest>? CardShown;
 
+        /// <summary>Khách vừa thử làm việc khác lúc thẻ còn mở (mỗi lần một sự kiện).</summary>
+        public event EventHandler? Nudged;
+
+        /// <summary>Đang hiện một tin báo và không thẻ nào khác chờ.</summary>
+        internal bool ShowingOnlyNotice
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _active != null && _active.Request.IsNotice && !_queue.Any(p => !p.Done);
+                }
+            }
+        }
+
         /// <summary>Có một thẻ đang hiện chờ khách (luồng giao diện).</summary>
         public bool IsOpen
         {
@@ -266,6 +281,7 @@ namespace AIchatREVIT.Chat.Safety
             if (IsOpen)
             {
                 ShowReminder = true;
+                Nudged?.Invoke(this, EventArgs.Empty);
             }
         }
 

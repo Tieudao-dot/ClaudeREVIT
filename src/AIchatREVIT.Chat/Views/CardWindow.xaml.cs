@@ -61,7 +61,8 @@ namespace AIchatREVIT.Chat.Views
 
         protected override void OnClosing(CancelEventArgs e)
         {
-            if (!_closingByCode)
+            // Không còn gì để hiện thì cho đóng: không bao giờ để lại một cửa sổ trống không đóng được.
+            if (!_closingByCode && _desk.Content != CardDeskContent.None)
             {
                 // Khách đóng: từ chối thẻ; cửa sổ tự đóng khi không còn gì để hiện (không gọi Close lại trong lúc đang đóng).
                 e.Cancel = true;
