@@ -18,12 +18,12 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
 
 | Số | Ngày | Tóm tắt | Trạng thái | Nhánh / commit / CI |
 | --- | --- | --- | --- | --- |
-| F1 | 22/12/2026 | Thẻ thông báo, thẻ kế hoạch mở ở cửa sổ riêng, không đẩy mất ô nhập | đã sửa, chờ thử trên Revit thật | `rvt/fb-cua-so-test` @ `423e8d7` (mã `29feaa8`, CI `51137621191` xanh) |
-| F2 | 22/12/2026 | Đính kèm ảnh, PDF, Word vào ô nhập theo từng tin | đang sửa (ảnh và Word; PDF để sau) | `rvt/fb-dinh-kem` |
-| F3 | 22/12/2026 | Báo khi dừng chờ trả lời; chế độ tự chọn làm một mạch rồi báo lại bằng popup | đã sửa, chờ thử trên Revit thật | `rvt/fb-cua-so-test` @ `423e8d7` (mã `29feaa8`, CI `51137621191` xanh) |
-| F4 | 22/12/2026 | Bớt thông báo lúc mới vào dùng | đã sửa, chờ thử trên Revit thật | `rvt/fb-bot-thong-bao-test` @ `661343b`, CI `51147181178` xanh |
+| F1 | 22/12/2026 | Thẻ thông báo, thẻ kế hoạch mở ở cửa sổ riêng, không đẩy mất ô nhập | đã sửa, chờ thử trên Revit thật | `rvt/fb-dinh-kem-test` @ `3e596a4`, CI `51155493659` xanh |
+| F2 | 22/12/2026 | Đính kèm ảnh, PDF, Word vào ô nhập theo từng tin | đã sửa phần ảnh và Word, chờ thử; PDF để sau | `rvt/fb-dinh-kem-test` @ `3e596a4`, CI `51155493659` xanh |
+| F3 | 22/12/2026 | Báo khi dừng chờ trả lời; chế độ tự chọn làm một mạch rồi báo lại bằng popup | đã sửa, chờ thử trên Revit thật | `rvt/fb-dinh-kem-test` @ `3e596a4`, CI `51155493659` xanh |
+| F4 | 22/12/2026 | Bớt thông báo lúc mới vào dùng | đã sửa, chờ thử trên Revit thật | `rvt/fb-dinh-kem-test` @ `3e596a4`, CI `51155493659` xanh |
 | F5 | 22/12/2026 | Lỗi: mở lại file thiết kế thì mất cuộc trò chuyện | đã lên plan, chủ dự án báo sửa phần phòng mất; nguyên nhân gốc chờ phép thử | |
-| F6 | 22/12/2026 | Tự nén cuộc trò chuyện khi gần quá dài | đang sửa | `rvt/fb-tu-nen` |
+| F6 | 22/12/2026 | Tự nén cuộc trò chuyện khi gần quá dài | đã sửa, chờ thử trên máy thật | `rvt/fb-dinh-kem-test` @ `3e596a4`, CI `51155493659` xanh |
 
 ## Chi tiết từng mục
 
