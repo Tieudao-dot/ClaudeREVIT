@@ -144,7 +144,9 @@ giữ lịch sử cuộc trò chuyện theo file thiết kế. Tự nén phiên 
 - **Chưa biết nguyên nhân.** Cần: số phiên bản đang dùng, các bước đã làm, file là file thường, file trung tâm hay bản
   sao, có dòng báo nào không. Việc sửa lịch sử đang làm ở thread khác (`docs/cai-thien/ke-hoach-lich-su.md`).
 - **Cách lặp lại** (chủ dự án bấm chọn 22/12/2026): bộ cài "26.12.4"; file "Mới, chat rồi mới lưu"; "Tắt Revit rồi mở
-  lại"; khung chat "Trống hẳn". Chưa biết đời Revit và trong thư mục lịch sử còn file nào không. Đã báo luồng chính để
+  lại"; khung chat "Trống hẳn". Hỏi thêm cùng ngày: Revit "2024"; "Lưu khi Revit
+  còn mở"; "Không có gì" (ổ trong máy, không đổi tên, không chuyển, không làm việc nhóm); dòng "Lịch sử trò chuyện đã
+  lưu của…": "Không thấy". Còn chờ: thử lại và xem thư mục lịch sử. Đã báo luồng chính để
   chuyển thread lịch sử; thread Feedback không sửa phần này.
 - **Cách sửa đề xuất:** đối chiếu với các lỗi mất lịch sử đã biết; viết bài test dựng lại đúng các bước; chỉ sửa khi
   dựng được lỗi. Có thể thread lịch sử làm thay, tránh hai bên cùng sửa.
