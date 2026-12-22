@@ -8,6 +8,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using AIchatREVIT.Agent;
 using AIchatREVIT.Agent.Processes;
+using AIchatREVIT.Chat;
+using AIchatREVIT.Chat.Mvvm;
+using AIchatREVIT.Chat.ViewModels;
 using Xunit;
 
 namespace AIchatREVIT.Tests.Agent
@@ -98,6 +101,133 @@ namespace AIchatREVIT.Tests.Agent
                 "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"Prompt is too long · automatic compaction failed: something\"}"));
 
             Assert.Equal(AgentTexts.ConversationTooLong, error.Message);
+        }
+
+        private static string TooLong(string cause) =>
+            "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"result\":\"Prompt is too long · automatic compaction failed: " + cause + "\"}";
+
+        private static TurnFacts Facts(string cause, string? category = null) => new TurnFacts
+        {
+            Result = new ResultEvent { Subtype = "success", IsError = true, ResultText = "Prompt is too long · automatic compaction failed: " + cause },
+            AssistantError = category,
+        };
+
+        /// <summary>Tự nén hỏng vì một lỗi khác (tài liệu errors, "Prompt is too long"): phải gỡ lỗi đó, mở cuộc mới không giúp.</summary>
+        [Theory]
+        [InlineData(null)]
+        [InlineData("prompt_too_long")]
+        [InlineData("invalid_request")]
+        public void FailedCompaction_NamesTheUnderlyingError(string? category)
+        {
+            TurnFailure limit = ClaudeErrorMapper.Map(Facts("You've hit your session limit · resets 3:45pm", category))!;
+            Assert.Equal(AgentTexts.UsageLimit(null), limit.Message);
+            Assert.Equal(ChatFailureKind.UsageLimit, limit.Kind);
+            Assert.Equal(AgentTexts.NotLoggedIn, ClaudeErrorMapper.Map(Facts("Not logged in · Please run /login", category))!.Message);
+            Assert.Equal(AgentTexts.ModelUnavailable, ClaudeErrorMapper.Map(Facts("There's an issue with the selected model (x).", category))!.Message);
+            Assert.Equal(AgentTexts.ServerBusy, ClaudeErrorMapper.Map(Facts("API Error: Repeated 529 Overloaded errors", category))!.Message);
+            Assert.Equal(AgentTexts.Network, ClaudeErrorMapper.Map(Facts("Connection error.", category))!.Message);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("prompt_too_long")]
+        public void FailedCompaction_WithARejectedRateLimit_SaysUsageLimit(string? category)
+        {
+            TurnFacts facts = Facts("something", category);
+            facts.RejectedRateLimit = new RateLimitEvent { Status = "rejected" };
+
+            Assert.Equal(AgentTexts.UsageLimit(null), ClaudeErrorMapper.Map(facts)!.Message);
+        }
+
+        [Theory]
+        [InlineData("something", null)]
+        [InlineData("prompt is too long: 250000 tokens > 200000 maximum", null)]
+        [InlineData("", "prompt_too_long")]
+        public void FailedCompaction_UnknownCause_StillSaysTooLong(string cause, string? category)
+        {
+            Assert.Equal(AgentTexts.ConversationTooLong, ClaudeErrorMapper.Map(Facts(cause, category))!.Message);
+        }
+
+        [Fact]
+        public async Task TooLongBecauseOfAUsageLimit_EndToEnd_SaysUsageLimit()
+        {
+            var error = await Assert.ThrowsAsync<ChatBackendException>(() =>
+                Turn(StreamSamples.Init, Compacting, Failed, TooLong("You've hit your weekly limit")));
+
+            Assert.Equal(AgentTexts.UsageLimit(null), error.Message);
+        }
+
+        /// <summary>Bản tóm tắt tới dạng tin user (chuỗi hay khối chữ) không bao giờ thành câu trả lời, kể cả khi lượt không có chữ.</summary>
+        [Fact]
+        public async Task Summary_AsTextBlocks_IsNeverShown_EvenWhenTheTurnHasNoText()
+        {
+            string blocks = "{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"FAKE SUMMARY\"}]}}";
+            var (sink, _, _) = await Turn(StreamSamples.Init, Compacting, Boundary, Summary, blocks, StreamSamples.ResultSuccess);
+
+            Assert.DoesNotContain(sink.Events, e => e.Contains("FAKE SUMMARY"));
+        }
+
+        /// <summary>Đang nén mà bấm Dừng, hay claude thoát / báo lỗi: dòng trạng thái không kẹt ở "đang tóm tắt".</summary>
+        [Theory]
+        [InlineData("stop", ChatTexts.StatusStopped)]
+        [InlineData("exit", ChatTexts.StatusError)]
+        [InlineData("error", ChatTexts.StatusError)]
+        public async Task StatusLine_DoesNotStayOnCompacting(string ending, string expected)
+        {
+            var launcher = new FakeLauncher(p => Task.Run(() =>
+            {
+                p.WriteLine(StreamSamples.Init);
+                p.WriteLine(Compacting);
+                if (ending == "error")
+                {
+                    p.WriteLine(TooLong("something"));
+                }
+
+                if (ending != "stop")
+                {
+                    p.Exit(ending == "exit" ? 1 : 0);
+                }
+            }));
+            var backend = new ClaudeCodeBackend(new FixedInstallation(new ClaudeVersion(2, 1, 340)), launcher, new ClaudeWorkspace(_temp.Path), new ClaudeCodeOptions());
+            using var vm = new ChatViewModel(backend, new InlineUiDispatcher());
+            var seen = new List<string>();
+            var compacting = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            vm.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(vm.StatusText))
+                {
+                    seen.Add(vm.StatusText);
+                    if (vm.StatusText == AgentTexts.StatusCompacting)
+                    {
+                        compacting.TrySetResult(true);
+                    }
+                }
+            };
+
+            vm.InputText = "vẽ tiếp";
+            vm.SendCommand.Execute(null);
+            Task turn = vm.CurrentTurn;
+            Assert.Same(compacting.Task, await Task.WhenAny(compacting.Task, Task.Delay(TestTimeout)));
+            if (ending == "stop")
+            {
+                vm.Stop();
+            }
+
+            Assert.Same(turn, await Task.WhenAny(turn, Task.Delay(TestTimeout)));
+
+            Assert.Equal(expected, vm.StatusText);
+            Assert.DoesNotContain(vm.Messages, m => m.Text.Contains("FAKE SUMMARY"));
+        }
+
+        /// <summary>Nén giữa câu trả lời: chữ tiếp theo đưa dòng trạng thái về "đang trả lời".</summary>
+        [Fact]
+        public async Task CompactionInTheMiddleOfAnAnswer_ReportsAnsweringAgain()
+        {
+            var (sink, _, _) = await Turn(StreamSamples.Init, StreamSamples.MessageStart, StreamSamples.TextDelta("Một."), Compacting, Boundary,
+                StreamSamples.TextDelta("Hai."), StreamSamples.ResultSuccess);
+
+            Assert.Equal("Một.Hai.", sink.Text);
+            Assert.Equal(AgentTexts.StatusAnswering, sink.Statuses.Last());
         }
 
         [Fact]
