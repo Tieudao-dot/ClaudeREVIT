@@ -112,3 +112,13 @@ Xoá `obj` / `bin` rồi build add-in 2024, 2025, 2026, 2027: 0 cảnh báo, 0 l
 cảnh báo của bộ phân tích xUnit và một CS4014, không cái nào ở file của lượt này. `dotnet test` net10.0: 4389 bài; 5 lượt chạy đủ,
 4 lượt đạt cả, 1 lượt trượt `DispatcherTests.StillRunningAfterFinishTimeout_ReportsUnknownOutcome` (test chập chờn đã ghi ở lượt
 một, lượt này không đụng).
+
+## Rà bản sửa giới hạn 30 dấu (`4725d93..6617869`, 22/12/2026)
+
+Đạt, không sửa mã. Bảng khớp từng ký tự (2501) với Unicode 16.0 lấy từ gói PyPI `unicodedata2`. Chạy đúng mã C# với bảng nền
+thay bằng Unicode 8.0: lệch bảng 0 ký tự, phép kiểm của `EveryReorderableCharacter_CountsAsAMark` sót 0 (chuẩn hoá là của máy
+Linux, không phải Windows). Xoá `obj` / `bin`: add-in 2024 đến 2027 0 cảnh báo; test biên dịch ba nền 0 lỗi; net10 4392/4392.
+
+Cấy 7 lỗi: 5 làm test đỏ trên net10. Bỏ ngoại lệ U+1CF2 / U+1CF3 và bỏ tra bảng trong `IsMark` không đỏ trên net10 (bảng nền
+trùng bảng tự giữ), chỉ test chạy trên net48 bắt được (giả lập 8.0: lệch 2 và 540 ký tự). Mục "Riêng net48" ở trên đã được bản
+sửa này xử lý cho giới hạn dấu. Tốc độ trên 2 triệu ký tự (net10, cloud): tiếng Việt 6 → 10 ms, chữ Hán 5 → 39 ms.
