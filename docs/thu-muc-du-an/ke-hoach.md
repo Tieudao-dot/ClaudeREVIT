@@ -254,3 +254,9 @@ TM1 đạt phần kiểm được trên cloud: `rvt/tmda-1-loi-test` @ `4725d93`
 | 10 | Thời gian chờ thêm khi không thấy một file quy tắc | Giữ khoảng 0,3 giây mỗi file |
 
 Chọn kỹ thuật của thread, khách không thấy: giấy phép để cạnh chương trình phụ. Khi làm ký số phải ký thêm file `.exe` phụ.
+
+## 17. Quyết định tự chọn (chủ dự án dặn 22/12/2026 "tự quyết định và làm đến khi xong đi nhé. 7h sáng mai báo cáo tớ"; chờ xem lại)
+
+| # | Điểm | Đã chọn | Vì sao |
+| --- | --- | --- | --- |
+| 1 | Bản sửa `SafePaths.IsLink` (feaa3b2) làm lọt nhiều hơn khi có kẻ tráo lối tắt liên tục (đọc tài liệu 18,5% → 30,0%) | Trả hàm dùng chung về bản cũ; phần đọc của thư mục dự án tự thử lại khi file vắng thoáng qua; sau khi mở thì hỏi hệ điều hành file đang mở thật sự nằm ở đâu, ở ngoài thì từ chối | Chỉ siết thêm an toàn, không đổi mã dùng chung, vẫn hết báo nhầm khi Word / Excel đang lưu |
