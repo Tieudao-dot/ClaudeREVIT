@@ -230,5 +230,28 @@ namespace AIchatREVIT.Tests.Projects
                 Assert.Single(box.Scan().Files);
             }
         }
+
+        private sealed class Stuck : ISuspectTextDetector
+        {
+            public bool IsSuspect(string text, CancellationToken token)
+            {
+                token.WaitHandle.WaitOne(TimeSpan.FromSeconds(60));
+                token.ThrowIfCancellationRequested();
+                return false;
+            }
+        }
+
+        [Fact]
+        public void UnderstandingTheContent_GetsOnlyWhatIsLeftOfTheTimeLimit()
+        {
+            using (var box = new ProjectSandbox())
+            {
+                box.Write("a.txt", "x");
+                var watch = Stopwatch.StartNew();
+                DocumentContent content = new ProjectDocumentReader(suspect: new Stuck()).Read(box.Scan(), 1, TimeSpan.FromSeconds(2), CancellationToken.None);
+                Assert.Equal(ReadReason.TimedOut, content.Reason);
+                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(4.5), watch.Elapsed.ToString());
+            }
+        }
     }
 }
