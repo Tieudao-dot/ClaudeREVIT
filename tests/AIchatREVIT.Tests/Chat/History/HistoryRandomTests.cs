@@ -287,6 +287,9 @@ namespace AIchatREVIT.Tests.Chat.History
                 _chat = new ChatViewModel(_b, _q, null, new Yes());
                 _store = new ChatHistoryStore(Temp.Path, () => _now);
                 // Test tự giữ file thì không chờ; không giữ gì thì chờ thật (file bận thoáng qua do máy CI, vd trình diệt virus).
+                // Chế độ chép đè: xem ngay sau mỗi lần thay file, để hai lần ghi trong cùng một bước không bị gộp làm một.
+                var replace = _store.Replace;
+                _store.Replace = (from, to) => { replace(from, to); if (CopyOver) ExcuseOnlyTypedReplacements(); };
                 _store.Pause = d => { if (_held.Count == 0) System.Threading.Thread.Sleep(d); };
                 _h = new ChatHistoryController(_store, _settings, _b);
                 _chat.AttachHistory(_h);
