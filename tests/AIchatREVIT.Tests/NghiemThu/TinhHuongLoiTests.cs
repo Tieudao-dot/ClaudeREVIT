@@ -180,7 +180,7 @@ namespace AIchatREVIT.Tests.NghiemThu
         {
             var facts = new TurnFacts { SawAnyLine = true, SawInit = true, Result = (ResultEvent)ClaudeStreamParser.Parse(Result(englishMessage))!, ExitCode = 1 };
             Assert.Equal(AgentTexts.ConversationTooLong, ClaudeErrorMapper.Map(facts)!.Message);
-            Assert.Contains(ChatTexts.NewConversation, AgentTexts.ConversationTooLong);
+            Assert.Contains(ChatTexts.NewConversationButtonText, AgentTexts.ConversationTooLong);
         }
 
         [Fact]

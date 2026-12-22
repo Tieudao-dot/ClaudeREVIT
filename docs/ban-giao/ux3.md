@@ -190,7 +190,7 @@ chỉ giữ cảnh 01, 03, 04, 05 khi quá 6 MB (quy tắc có sẵn trong `ci.y
 | --- | --- | --- |
 | Gập khi quá 12 dòng | `Ux3Limits.cs` (`MessageCollapseLines`) | Đã chốt 22/12/2026 |
 
-### Lời văn mới (đợt C), chờ duyệt
+### Lời văn mới (đợt C), đã duyệt 22/12/2026
 
 | Chỗ hiện | Câu cũ | Câu mới |
 | --- | --- | --- |
@@ -201,6 +201,24 @@ chỉ giữ cảnh 01, 03, 04, 05 khi quá 6 MB (quy tắc có sẵn trong `ci.y
 
 ### Phần chưa kiểm được
 
+- Hạn chờ chương trình chụp 8 phút: chưa đo thời gian thật.
 - Hình dạng giờ trên tin ở 240 px và cỡ chữ 150 %; chỗ cắt 12 dòng (tính từ chiều cao chữ, chưa đo trên Windows); nút "Xem thêm";
   vùng cuộn chung của Skill vẽ và thẻ, lăn chuột trong đó.
 - Các cảnh ảnh mới chưa chạy lần nào; net48, net8.0 chưa chạy test.
+
+### Chốt đợt C (chủ dự án, 22/12/2026)
+
+- Duyệt lời văn "14:32", "21/12/2026 14:32", "Xem thêm", "Thu gọn".
+- Duyệt: tin Hệ thống cũng có giờ; giờ của câu trả lời là lúc bắt đầu lượt; file xuất không có giờ; mở lại khung thì tin dài gập lại.
+- Ảnh CI: để nguyên `ci.yml`.
+- Hạn chờ chương trình chụp 8 phút: giữ (chưa đo thời gian thật, ghi ở "Phần chưa kiểm được").
+
+Ba việc sửa nhỏ làm theo chốt cùng ngày:
+
+1. Câu báo cuộc trò chuyện quá dài (`AgentTexts.ConversationTooLong`) gọi nút là "Cuộc mới" (trước: "Cuộc trò chuyện mới"). Test
+   `TinhHuongLoiTests.QuaDaiNguCanh_KhongPhaiHetHanMuc` đổi dòng kiểm từ `ChatTexts.NewConversation` sang
+   `ChatTexts.NewConversationButtonText`. Các chỗ khác nhắc "cuộc trò chuyện mới" giữ nguyên.
+2. `README.md`: nút Lịch sử ghi đúng chỗ mới (trong "Thêm ▾").
+3. Test chập chờn `Ux2BTests.Queue_WhileRunning_HoldsOneMessage_AndSendsItWhenTheTurnEnds`: test đọc `CurrentTurn` sau khi đã thả lượt
+   đầu nên có lúc lấy nhầm lượt của tin chờ (đang bị giữ) và quá hạn 10 giây. Đã tái hiện bằng độ trễ tạm; nay lấy lượt đầu trước khi
+   thả. Điều được kiểm và hạn chờ giữ nguyên; mã tính năng không đổi.
