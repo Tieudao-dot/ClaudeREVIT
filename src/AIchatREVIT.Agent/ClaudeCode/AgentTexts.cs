@@ -35,10 +35,6 @@ namespace AIchatREVIT.Agent
         public static string NoticeStillWaiting(TimeSpan waited) =>
             "AIchatREVIT đã " + N((int)Math.Round(waited.TotalMinutes < 1 ? 1 : waited.TotalMinutes)) + " phút chưa gửi gì thêm. Có thể mình đang nghĩ lâu; bấm Dừng nếu không muốn chờ.";
 
-        public static string NoticeVersionNewer(ClaudeVersion installed, ClaudeVersion verified) =>
-            "Claude Code trên máy là bản " + installed + ", mới hơn bản AIchatREVIT đã đối chiếu (" + verified + "). Bản mới có thể đổi cách "
-            + "chạy nền; nếu khung chat báo lỗi đăng nhập hoặc trả lời lạ, hãy báo người hỗ trợ.";
-
         public static string NoticeOnDemandToolsUnavailable(ClaudeVersion minimum) =>
             "Tuỳ chọn thử nghiệm \"nạp lệnh theo nhu cầu\" cần Claude Code từ bản " + minimum + " trở lên; bản trên máy cũ hơn nên lượt này vẫn nạp đủ lệnh như thường.";
 

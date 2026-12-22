@@ -677,7 +677,7 @@ namespace AIchatREVIT.Tests.Skills
             await task!;
         }
 
-        private sealed class FakeDialogs : ISkillDialogs
+        internal sealed class FakeDialogs : ISkillDialogs
         {
             public string? ImportFile { get; set; }
 
@@ -710,7 +710,7 @@ namespace AIchatREVIT.Tests.Skills
             public void ShowMessage(string title, string message) => Messages.Add((title, message));
         }
 
-        private sealed class RecordingOpener : ISkillFileOpener
+        internal sealed class RecordingOpener : ISkillFileOpener
         {
             public List<string> Opened { get; } = new List<string>();
 

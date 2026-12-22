@@ -58,6 +58,10 @@ Revit (ô nhập không bị đẩy đi; đóng cửa sổ là "Không"); trợ 
 trong Cài đặt) và nháy biểu tượng Revit. Chi tiết `docs/ban-giao/fb-cua-so.md`, thử tay `docs/checklist-fb-cua-so.md`. Chưa thử
 trên Revit thật.
 
+**Bớt thông báo lúc mới vào (22/12/2026, nhánh `rvt/fb-bot-thong-bao`):** lời chào chỉ hiện lần đầu trên máy; bỏ thẻ
+"Bắt đầu" (còn dòng nhắc đăng nhập một câu, một nút); thẻ skill `Admin` còn một dòng, mỗi bộ skill mới một lần; bỏ hai tin
+chỉ để báo. Chi tiết `docs/ban-giao/fb-bot-thong-bao.md`, thử tay `docs/checklist-fb-bot-thong-bao.md`. Chưa thử trên Revit thật.
+
 **Bước gộp giai đoạn 4, 5, 6 (nhánh `rvt/gop-gd4-gd5-gd6`):** gộp an toàn (giai đoạn 4), Skill vẽ (giai đoạn 5) và bộ
 cài (giai đoạn 6) vào một nhánh; kiểm chỗ giao nhau bằng test tự động (`tests/AIchatREVIT.Tests/Gop/`): skill dặn "xoá
 không cần hỏi" không nới được việc hỏi lại; chưa đồng ý màn hình lần chạy đầu thì gọi skill hay "Lưu cách vẽ vừa rồi"

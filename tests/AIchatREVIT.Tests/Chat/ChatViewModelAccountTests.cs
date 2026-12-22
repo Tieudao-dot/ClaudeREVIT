@@ -59,7 +59,7 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public async Task NotInstalled_ShowsInstallHintMessage_AndNoLogin()
+        public async Task NotInstalled_ShowsOnlyTheNagAtStartup_InstallHintOnRecheck_AndNoLogin()
         {
             var account = new FakeAccount { Status = new AccountStatus(AccountState.NotInstalled, AgentTexts.AccountNotInstalled, AgentTexts.InstallHint) };
             var vm = new ChatViewModel(new EchoChatBackend(EchoChatBackendOptions.Immediate), new InlineUiDispatcher(), account);
@@ -69,6 +69,11 @@ namespace AIchatREVIT.Tests.Chat
 
             Assert.Equal(AgentTexts.AccountNotInstalled, vm.AccountText);
             Assert.Contains(AgentTexts.InstallHint, vm.AccountToolTip);
+            // Feedback F4: mở khung chat lần đầu chỉ có dòng nhắc gọn, không thêm tin; bấm "Kiểm lại" thì có tin hướng dẫn.
+            Assert.True(vm.ShowAccountNag);
+            Assert.DoesNotContain(vm.Messages, m => m.Text == AgentTexts.InstallHint);
+            vm.RefreshAccountCommand.Execute(null);
+            await WaitAsync(vm.CurrentAccountTask);
             ChatMessageViewModel hint = vm.Messages.Last();
             Assert.Equal(AgentTexts.InstallHint, hint.Text);
             Assert.True(hint.IsError);

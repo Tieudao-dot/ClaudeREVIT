@@ -169,6 +169,10 @@ namespace AIchatREVIT.Chat
         public static string AdminCardText(IReadOnlyList<string> names) =>
             names.Count == 1 ? "Skill \"" + names[0] + "\" chờ bạn xem trước khi bật." : names.Count + " skill chờ bạn xem trước khi bật: " + string.Join(", ", names) + ".";
 
+        /// <summary>Thẻ một dòng ở đầu khung chat (feedback F4).</summary>
+        public static string AdminCardLine(IReadOnlyList<string> names) =>
+            names.Count == 1 ? "Admin thêm skill \"" + names[0] + "\", bạn xem trước khi bật." : "Admin thêm " + names.Count + " skill, bạn xem trước khi bật.";
+
         public static string LabelText(SkillLabel label) => SkillLabels.Text(label);
 
         public static string LabelToolTip(SkillLabel label)

@@ -32,7 +32,6 @@ namespace AIchatREVIT.Agent
         private readonly object _sessionGate = new object();
         private string? _sessionId;
         private long _generation;
-        private int _versionNoticeShown;
         private int _onDemandNoticeShown;
         private string? _resumeCode;
 
@@ -115,11 +114,6 @@ namespace AIchatREVIT.Agent
 
             sink.ReportStatus(AgentTexts.StatusStarting);
             ClaudeInstallation installation = await _installation.GetAsync(false, cancellationToken).ConfigureAwait(false);
-            if (installation.Check == ClaudeVersionCheck.NewerThanVerified && Interlocked.Exchange(ref _versionNoticeShown, 1) == 0)
-            {
-                sink.ReportNotice(AgentTexts.NoticeVersionNewer(installation.Version, ClaudeCodeLimits.VerifiedVersion));
-            }
-
             _workspace.Prepare();
             cancellationToken.ThrowIfCancellationRequested();
 

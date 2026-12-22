@@ -260,6 +260,11 @@ namespace AIchatREVIT.Chat.ViewModels
             {
                 if (SetProperty(ref _isSkillsPanelOpen, value))
                 {
+                    if (value)
+                    {
+                        DismissAdminCard(); // feedback F4: khách đã vào mục Skill vẽ thì thẻ gọn thôi hiện cho các skill đang chờ
+                    }
+
                     OnPropertyChanged(nameof(ShowAdminSkillCard));
                     if (value)
                     {
@@ -268,14 +273,6 @@ namespace AIchatREVIT.Chat.ViewModels
                 }
             }
         }
-
-        /// <summary>
-        /// Thẻ "Admin vừa thêm skill" ở đầu khung chat (phần D quản lý thiết bị): có skill Admin mới / vừa đổi chờ khách xem, và mục
-        /// Skill vẽ đang đóng (mở rồi thì thẻ trong mục đó thay chỗ). Chỉ hiện tên skill; nội dung chỉ xem trong hộp xem skill.
-        /// </summary>
-        public bool ShowAdminSkillCard => !_isSkillsPanelOpen && (_skills?.HasAdminCard ?? false);
-
-        public string AdminSkillCardText => _skills?.AdminCardText ?? string.Empty;
 
         /// <summary>Nút "Xem" trên thẻ: mở mục Skill vẽ và hộp xem skill Admin đầu tiên chờ xem.</summary>
         public RelayCommand OpenAdminSkillsCommand => _openAdminSkillsCommand;
@@ -371,6 +368,7 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Khung chat hiện lên lần đầu: kiểm Claude Code và tài khoản một lần.</summary>
         public void EnsureAccountChecked()
         {
+            NotePaneShown(); // feedback F4: lời chào và thẻ skill Admin chỉ hiện một lần
             if (_account == null || _accountChecked || _disposed)
             {
                 return;
@@ -396,8 +394,10 @@ namespace AIchatREVIT.Chat.ViewModels
             RunAccountWork(AgentTexts.AccountChecking, async token =>
             {
                 AccountStatus status = await account.GetStatusAsync(recheckInstallation, token).ConfigureAwait(false);
+                // Feedback F4: chưa cài Claude Code mà chỉ mới mở khung chat thì dòng nhắc gọn (nút Đăng nhập / Mở Cài đặt) là đủ;
+                // bấm "Kiểm lại" vẫn có tin hướng dẫn. Lỗi Claude Code khác vẫn báo ngay.
                 string? message = announceProblems && status.Detail != null
-                    && (status.State == AccountState.NotInstalled || status.State == AccountState.ClaudeCodeProblem)
+                    && ((status.State == AccountState.NotInstalled && recheckInstallation) || status.State == AccountState.ClaudeCodeProblem)
                     ? status.Detail
                     : null;
                 return new AccountActionResult(status, message ?? string.Empty, message == null);
@@ -495,6 +495,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 {
                     OnPropertyChanged(nameof(ShowAdminSkillCard));
                     OnPropertyChanged(nameof(AdminSkillCardText));
+                    SaveAdminCardIfShown();
                 }
             };
             OnPropertyChanged(nameof(ShowAdminSkillCard));

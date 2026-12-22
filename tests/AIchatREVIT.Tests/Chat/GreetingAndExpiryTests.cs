@@ -10,6 +10,7 @@ using AIchatREVIT.Chat;
 using AIchatREVIT.Chat.Device;
 using AIchatREVIT.Chat.History;
 using AIchatREVIT.Chat.Mvvm;
+using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Chat.ViewModels;
 using AIchatREVIT.Device;
 using AIchatREVIT.Tests.Chat.History;
@@ -220,29 +221,31 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void CloseHidesItForThatFileOnly()
+        public void CloseHidesItForEveryFile_AndForGood()
         {
+            // Feedback F4 (22/12/2026): lời chào chỉ lần đầu trên máy, nên đóng ở một file là đóng hẳn.
             var greeting = new GreetingViewModel(() => Source(), new InlineUiDispatcher());
             greeting.SetContext("A", false);
             Assert.True(greeting.IsVisible);
             greeting.CloseCommand.Execute(null);
             Assert.False(greeting.IsVisible);
             greeting.SetContext("B", false);
-            Assert.True(greeting.IsVisible);
+            Assert.False(greeting.IsVisible);
             greeting.SetContext("A", false);
             Assert.False(greeting.IsVisible);
         }
 
         [Fact]
-        public async Task PerFile_NewFileGreets_FileWithAChatDoesNot_AndReopeningRevitKeepsThat()
+        public async Task FirstTimeOnly_AfterTheUserChats_NoOtherFileAndNoLaterSessionGreets()
         {
             using (var temp = new TempDirectoryForGreeting())
             {
                 ProjectIdentity a = Docs.File("A", @"C:\du-an\a.rvt", "6f1c2a3b-0000-4000-8000-00000000000a");
                 ProjectIdentity b = Docs.File("B", @"C:\du-an\b.rvt", "6f1c2a3b-0000-4000-8000-00000000000b");
 
+                var seen = new MemoryFirstRunStore(); // feedback F4: máy nhớ đã chào
                 var first = new HistoryChat(temp.Path);
-                var greeting = new GreetingViewModel(() => Source(), new InlineUiDispatcher());
+                var greeting = new GreetingViewModel(() => Source(), new InlineUiDispatcher(), seen);
                 first.Chat.AttachGreeting(greeting);
                 first.History.ActivateDocument(a);
                 Assert.True(greeting.IsVisible); // file mới, chưa có chat
@@ -251,23 +254,22 @@ namespace AIchatREVIT.Tests.Chat
                 Assert.False(greeting.IsVisible);
 
                 first.History.ActivateDocument(b);
-                Assert.True(greeting.IsVisible); // file khác chưa có chat
-                greeting.CloseCommand.Execute(null);
+                Assert.False(greeting.IsVisible); // đã dùng rồi: file khác cũng không chào
                 Assert.False(greeting.IsVisible);
 
                 first.History.ActivateDocument(a);
                 Assert.False(greeting.IsVisible);
                 first.History.Flush();
 
-                // Mở lại Revit: file A đã có lịch sử thì không chào; file B chưa có chat (chỉ đã đóng thẻ) thì chào lại.
+                // Mở lại Revit: không chào ở file nào nữa.
                 var second = new HistoryChat(temp.Path);
-                var again = new GreetingViewModel(() => Source(), new InlineUiDispatcher());
+                var again = new GreetingViewModel(() => Source(), new InlineUiDispatcher(), seen);
                 second.Chat.AttachGreeting(again);
                 second.History.ActivateDocument(a);
                 Assert.False(again.IsVisible);
                 Assert.Contains(second.Chat.Messages, m => m.Role == ChatRole.User && m.Text == "xin chào");
                 second.History.ActivateDocument(b);
-                Assert.True(again.IsVisible);
+                Assert.False(again.IsVisible);
             }
         }
 

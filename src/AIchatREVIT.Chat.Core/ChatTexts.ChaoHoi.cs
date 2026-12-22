@@ -11,7 +11,7 @@ namespace AIchatREVIT.Chat
         public const string GreetingHello = "Xin chào! Cảm ơn bạn đã dùng AIchatREVIT.";
         public const string GreetingLatest = "Bạn đang dùng bản mới nhất.";
         public const string GreetingClose = "Đóng";
-        public const string GreetingCloseToolTip = "Ẩn lời chào này. Lần mở file sau trong phiên này sẽ không hiện lại.";
+        public const string GreetingCloseToolTip = "Ẩn lời chào này. Xem lại thông tin trong Cài đặt, mục Giới thiệu.";
 
         /// <summary>"Tên qua Zalo / số điện thoại: số", bỏ phần thiếu; rỗng khi không có liên hệ.</summary>
         public static string ContactPhrase(DeviceContactInfo? contact)
