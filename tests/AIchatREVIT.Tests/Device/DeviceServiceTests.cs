@@ -75,7 +75,9 @@ namespace AIchatREVIT.Tests.Device
             using (var rig = new DeviceRig())
             {
                 Assert.False(rig.Service.CheckBeforeTurn().CanChat);
-                await Until(() => !rig.Service.IsBusy && rig.Server.Calls == 1);
+                // Đọc số lời gọi TRƯỚC, rồi mới đọc IsBusy: lần hỏi nền bật IsBusy trước khi tới máy chủ. Đọc ngược lại thì "rảnh" có thể
+                // là lúc lần hỏi nền chưa bắt đầu, còn "đã gọi" là lúc nó đang chạy, và nút bấm ngay sau đó nhận Busy (CI 22/12/2026).
+                await Until(() => rig.Server.Calls == 1 && !rig.Service.IsBusy);
 
                 DeviceActionResult request = await rig.Service.RequestActivationAsync();
                 Assert.Equal(DeviceActionOutcome.Done, request.Outcome);
