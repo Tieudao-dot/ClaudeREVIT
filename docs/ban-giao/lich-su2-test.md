@@ -70,3 +70,26 @@ cũ: agent khác đã đo.
   mới" khi file lưu sang tên khác). Cấy lại ba lỗi (bỏ mã lịch sử khỏi dấu của thẻ, bỏ hàng rào cho cuộc dùng lại, bỏ điều
   kiện giờ ghi) đều đỏ.
 - `HistoryRandomTests`: thêm chế độ "chép đè" với bộ kiểm riêng; sáu chế độ cũ và phần "tha" đã siết không đổi.
+
+## Kết luận mới (lượt 2, sau bản sửa và sau khi gộp chặn `@`): ĐẠT phần local, chờ CI
+
+Thay cho "KHÔNG ĐẠT" ở đầu file. Kiểm `eacad80..f2f4a4e` rồi gộp `rvt/fb-chan-file-mention-test` @ `61d93c1`.
+
+- **Ca cũ (mục 1):** đã hết. Chỉ mở lại file, đổi file, đóng file, đóng Revit, tắt bật lưu, "Cuộc mới", lưu thành tên khác,
+  xoá cuộc kẹt đều giữ lịch sử của file kia. Gõ rồi thì theo quy tắc sẵn có: lịch sử là của file đang mở, gồm câu kẹt và câu
+  mới; gõ lúc bận rồi đóng thì giữ cả hai. Không thấy đường mất dữ liệu mới.
+- **Test thêm:** `LichSu2Tests.Pha.cs` (thử phá `Reopened`, `Revive(onlyIfUntouched)`, `untyped`, `Fold`),
+  `LichSu2Tests.HatConLai.cs` (một bài tên riêng cho mỗi ca còn vi phạm, khẳng định hành vi hiện nay, xét ở việc F5).
+- **Gộp:** `build.ps1` giữ cả hai dòng checklist. Một test đỏ do gộp: danh sách nơi chạy `claude` của
+  `FileMentionBlockTests` thiếu `ClaudeLocalDataCleaner.cs` (chỗ này đã dùng `ChildEnvironment`): thêm vào danh sách.
+- **Cấy 18 lỗi ở phần sửa:** 14 đỏ. 4 sống: `untyped` không trừ `concurrent` (chỉ làm hàng rào chặt hơn),
+  `AllowOverwrite` không đặt lại `Reopened`, so giờ khi cả hai đều không có file, `Revive` không đặt lại `Closed` (mã có từ
+  trước): không đổi điều khách thấy trong các đường đã xét.
+- **Điểm nhẹ, không sửa (đổi chữ / hành vi khách thấy):** ca hai cửa sổ, cuộc kẹt được mở lại mà chưa gõ và đã cất vào lịch
+  sử của file kia: nút Đổi tên mờ và danh sách ghi "Lịch sử không được lưu lúc này (đang tắt, hoặc file chưa lưu)…" tới khi
+  khách gõ.
+- **Thử ngẫu nhiên:** bảy chế độ, hạt 900001 đến 930000 (210.000 chuỗi): 7 hạt vi phạm, đều thuộc hai ca đã biết (6 như
+  703831, 1 như 15459).
+- **Số đo (Linux, net10.0):** 4677 / 4677 ba lượt (có `--blame-hang-timeout 5m`); `AllTestFrameworks` 0 lỗi, 117 cảnh báo;
+  add-in 2024 đến 2027 0 lỗi; máy chủ 164 / 164. Không có `pwsh` nên **chưa kiểm cú pháp `build.ps1`** bằng PowerShell.
+- **Chưa kiểm được:** Windows, Revit thật, hai cửa sổ Revit thật, CI.

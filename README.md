@@ -137,6 +137,8 @@ vẫn là JSON hợp lệ (cắt danh sách, kèm tổng số và ghi chú; cả
   [`lich-su1.md`](docs/ban-giao/lich-su1.md).
   Số cuộc trò chuyện mỗi file: gộp (lưu đè, file bận) và ghi không bỏ cuộc nào; chỉ khi gửi tin đầu tiên của một cuộc mới lúc đã đủ 20
   thì bỏ một cuộc cũ nhất và báo; chi tiết ở [`lich-su2.md`](docs/ban-giao/lich-su2.md).
+  **Cài lùi** về 26.12.3 hoặc 26.12.4: định dạng file giữ nguyên, nhưng file có hơn 20 cuộc bị cắt còn 20 mà không báo
+  (26.12.3 ngay khi mở file, 26.12.4 khi chat); muốn giữ thì chép thư mục `%LocalAppData%\AIchatREVIT\history\` trước khi cài lùi.
 - N8, ngay trên ô nhập: **gợi ý câu lệnh mẫu** khi khung chat trống (chọn theo mô hình, chỉ điền vào ô nhập, không gửi);
   **Làm lại câu trước** (điền lại câu cuối, nhắc bấm Ctrl+Z bao nhiêu lần nếu lượt đó đã đổi mô hình; không tự gửi, không
   tự hoàn tác); **Đính kèm bảng** `.csv` / `.txt` / `.tsv` / `.xlsx` (xem trước rồi mới chèn vào tin nhắn dạng bảng

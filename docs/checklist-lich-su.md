@@ -74,3 +74,11 @@ Trong lúc nút Hoàn tác đang lùi từng bước: ba nút xoá mờ.
 1. Mở hai file. Ở file A gửi một yêu cầu dài, chuyển sang file B, bấm **Cuộc mới** và để thẻ hỏi mở tới khi trả lời xong
    (khung chat đổi sang B). Bấm đồng ý.
 2. Phải thấy: cuộc đang hiện của B còn nguyên.
+
+## K. Cài lùi về bản cũ
+
+Chỉ thử trên file thử. Trước khi cài lùi, chép thư mục `%LocalAppData%\AIchatREVIT\history\` ra chỗ khác.
+
+1. Có một file với hơn 20 cuộc (làm theo mục H).
+2. Cài 26.12.3, mở file đó: danh sách còn 20 cuộc, không có câu báo (đúng như đã biết).
+3. Trả thư mục đã chép, cài 26.12.4, mở file: còn đủ; chat một câu: còn 20, không có câu báo (đúng như đã biết).
