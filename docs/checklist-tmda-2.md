@@ -33,3 +33,5 @@ Với PDF gõ bằng `.VnTime` (TCVN3) và `VNI-Times`: `ra.txt` phải có dòn
 3. Đang đọc một PDF lớn thì đóng Revit: Task Manager không còn `AIchatREVIT.PdfReader.exe`.
 4. Trong lúc đọc: không có cửa sổ đen nhấp nháy.
 5. File PDF làm chương trình phụ sập: Revit không sao, file sau vẫn đọc.
+6. Bản vẽ thật in ra PDF từ Revit và AutoCAD, có kích thước ghi dọc: mở `ra.txt` (mục 2), so vài con số dọc và cao độ với
+   bản vẽ, ghi lại số nào bị cắt đôi.

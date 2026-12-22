@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using AIchatREVIT.Skills;
 
@@ -16,6 +17,14 @@ namespace AIchatREVIT.Chat.Projects
     {
         private const int MaxPages = 100000;
         private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
+
+        /// <summary>
+        /// Dòng trong chữ của trang giống hệt tiêu đề trang (<c>## Trang 7</c>): thêm <c>\</c> đằng trước, để tài liệu không giả
+        /// được số trang mà trợ lý ghi khi trích. Chỉ xét dấu <c>#</c> đầu dòng.
+        /// </summary>
+        private static readonly Regex FakeHeading = new Regex(
+            "(?=#)(?<=(?:^|[\n\u2028\u2029])[\\p{Zs}\t]*)(?=#+[\\p{Zs}\t]*Trang[\\p{Zs}\t]*[0-9])",
+            RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
         public static DocumentContent Parse(byte[] output, CancellationToken token)
         {
@@ -55,6 +64,7 @@ namespace AIchatREVIT.Chat.Projects
             var images = new List<int>();
             var empty = new List<int>();
             var failed = new List<int>();
+            long chars = 0; // chữ của các trang, không tính tiêu đề: đếm giống chương trình phụ
             int page = 0;
             int lastText = 0;
             int legacyPage = 0;
@@ -119,7 +129,8 @@ namespace AIchatREVIT.Chat.Projects
                             throw new FormatException();
                         }
 
-                        if ((long)text.Length + body.Length > ProjectLimits.MaxExtractedChars)
+                        chars += body.Length;
+                        if (chars > ProjectLimits.MaxExtractedChars)
                         {
                             throw new FormatException();
                         }
@@ -129,7 +140,7 @@ namespace AIchatREVIT.Chat.Projects
                             text.Append('\n');
                         }
 
-                        text.Append("## ").Append(ProjectTexts.PdfPage(number)).Append('\n').Append(body).Append('\n');
+                        text.Append("## ").Append(ProjectTexts.PdfPage(number)).Append('\n').Append(FakeHeading.Replace(body, "\\")).Append('\n');
                         lastText = number;
                         break;
                     default:
