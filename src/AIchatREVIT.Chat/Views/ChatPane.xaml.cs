@@ -230,12 +230,15 @@ namespace AIchatREVIT.Chat.Views
 
         private void OnMessagesScrollChanged(object sender, ScrollChangedEventArgs e)
         {
-            if (e.ExtentHeightChange == 0 || MessageScroller.ScrollableHeight <= 0)
+            // Sự kiện của khung cuộn con (bảng cuộn ngang, khối mã) cũng nổi lên đây: không phải của danh sách tin.
+            if (!ReferenceEquals(e.OriginalSource, MessageScroller))
             {
-                // Người dùng tự cuộn: chỉ tự cuộn theo chữ mới khi đang ở cuối danh sách.
-                _follower.UserScrolled(MessageScroller.VerticalOffset, MessageScroller.ScrollableHeight);
+                return;
             }
-            else if (_follower.IsFollowing && !ViewModel.ShowQuickStart) // khối "Bắt đầu nhanh" không bị đẩy xuống cuối
+
+            if (_follower.ScrollChanged(MessageScroller.VerticalOffset, MessageScroller.ScrollableHeight, e.VerticalChange,
+                    e.ExtentHeightChange, e.ViewportHeightChange)
+                && !ViewModel.ShowQuickStart) // khối "Bắt đầu nhanh" đọc từ trên xuống, không bị đẩy xuống cuối
             {
                 MessageScroller.ScrollToEnd();
             }

@@ -42,6 +42,24 @@ namespace AIchatREVIT.Chat.ViewModels
             WatchAll();
         }
 
+        /// <summary>
+        /// Danh sách vừa báo đổi vị trí hay kích thước (số liệu của đúng khung cuộn danh sách tin). Chỉ coi là khách tự cuộn khi vị
+        /// trí đổi mà nội dung và vùng tin không đổi cỡ: thẻ hiện ra làm vùng tin thấp đi, hay vị trí bị kẹp lại vì nội dung ngắn đi /
+        /// vùng tin cao lên, đều không làm mất việc bám cuối. Trả về true khi khung chat cần cuộn xuống cuối.
+        /// </summary>
+        public bool ScrollChanged(double offset, double scrollable, double offsetChange, double extentChange, double viewportChange)
+        {
+            bool atEnd = offset >= scrollable - 1;
+            bool byUser = offsetChange != 0 && extentChange == 0 && viewportChange == 0;
+            if (scrollable <= 0 || byUser || (atEnd && extentChange == 0))
+            {
+                UserScrolled(offset, scrollable); // khách cuộn, hoặc đang thấy cuối danh sách
+                return false;
+            }
+
+            return IsFollowing && !atEnd;
+        }
+
         /// <summary>Khách tự cuộn (hoặc danh sách ngắn lại tới mức không còn cuộn được).</summary>
         public void UserScrolled(double offset, double scrollable)
         {
