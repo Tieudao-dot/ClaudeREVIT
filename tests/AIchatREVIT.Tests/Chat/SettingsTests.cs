@@ -185,9 +185,13 @@ namespace AIchatREVIT.Tests.Chat
             var store = new MemoryChatPreferencesStore(new ChatPreferences("claude-haiku-4-5", ClaudeEffort.Default));
             ChatViewModel vm = NewChat(account);
             vm.AttachSettings(store, p => { });
+            // Giữ câu trả lời lại cho tới khi đã thấy "đang tải": không thì luồng nền có thể xong trước câu Assert.
+            var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            account.ModelsGate = gate.Task;
 
             vm.Settings.IsOpen = true;
             Assert.True(vm.Settings.ModelsLoading);
+            gate.SetResult(true);
             await WaitAsync(vm.Settings.ModelsTask);
             Assert.False(vm.Settings.ModelsLoading);
             Assert.Equal(new[] { null, "claude-opus-4-7", "claude-haiku-4-5" }, vm.Settings.Models.Select(m => m.Key).ToArray());
@@ -566,6 +570,9 @@ namespace AIchatREVIT.Tests.Chat
 
             public int ModelCalls { get; private set; }
 
+            /// <summary>Có thì danh sách model chỉ được trả sau khi việc này xong (test mở cổng).</summary>
+            public Task? ModelsGate { get; set; }
+
             public AccountPhase[] LoginSteps { get; set; } = new AccountPhase[0];
 
             public AccountStatus? LoginResult { get; set; }
@@ -614,15 +621,21 @@ namespace AIchatREVIT.Tests.Chat
                 return new AccountActionResult(Status, LogoutMessage, true);
             }
 
-            public Task<IReadOnlyList<ModelChoice>> GetModelChoicesAsync(CancellationToken cancellationToken)
+            public async Task<IReadOnlyList<ModelChoice>> GetModelChoicesAsync(CancellationToken cancellationToken)
             {
                 ModelCalls++;
+                if (ModelsGate != null)
+                {
+                    // Hạn dự phòng: add-in mà chặn luồng gọi để chờ danh sách thì cổng không được mở; hết hạn thì trả lời để test đỏ, không treo.
+                    await Task.WhenAny(ModelsGate, Task.Delay(TimeSpan.FromSeconds(30))).ConfigureAwait(false);
+                }
+
                 if (ModelsError != null)
                 {
                     throw ModelsError;
                 }
 
-                return Task.FromResult(Models);
+                return Models;
             }
 
             public void NotePlanNotUsable() => NotedPlanNotUsable = true;
