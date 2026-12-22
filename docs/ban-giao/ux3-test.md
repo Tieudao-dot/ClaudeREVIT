@@ -249,7 +249,8 @@ Số do thread UX 3 chuyển; người test không tự đọc CI.
 | Node máy chủ | 164 / 164 |
 
 Ba cảnh báo thêm là một câu `xUnit2029` ở `Ux3FixTests.TopCards_DrawAThinLineAtTheBottom_…` (dùng `Assert.Empty(… .Where(…))`
-thay cho `Assert.DoesNotContain`), đếm trên ba nền. Chỉ là test, không ảnh hưởng bản giao; chưa sửa, chờ chủ dự án chọn.
+thay cho `Assert.DoesNotContain`), đếm trên ba nền. Đã sửa ở `49474f4`: gộp lại thì còn 120 cảnh báo, `dotnet test` net10.0
+4347 / 4347, câu kiểm mới vẫn đỏ khi cấy lỗi "đường kẻ chiếm hàng riêng".
 
 ### Chưa kiểm được (tính tới lượt này)
 
