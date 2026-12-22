@@ -295,6 +295,11 @@ namespace AIchatREVIT.Tests.Chat.History
             {
                 Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!));
             }
+
+            // Mọi hệ (trên Windows lần bấm lúc file bị giữ chưa xoá được): đã thả file, bấm lại thì thư mục trống.
+            (all ? revit.History.ClearAllCommand : revit.History.ClearProjectCommand).Execute(null);
+            Pump(revit);
+            Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!));
         }
 
         [Fact]
