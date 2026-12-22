@@ -112,7 +112,7 @@ Câu còn lọt ở 4 / 2, ví dụ: "Lớp bê tông lót móng dày 100 mm, đ
 - `HeavyTests` (xUnit, không song song) cho `LegacyFontTests`, `LegacyFontLineTests`, `ProjectPdfReviewTests`,
   `ProjectAdversarialTests`, `ProjectScanReadTests`; chỉ thêm thuộc tính, không đổi điều được kiểm hay kích thước. Cả bộ test
   lâu thêm khoảng 30 giây trên máy cloud.
-- `LegacyFontReviewTests`: khoảng 90 dòng tự viết phải đọc được (cả chữ hoa, NFD) và ranh giới của cách xét theo dòng.
+- `LegacyFontReviewTests`: 64 dòng tự viết phải đọc được (kèm bản chữ hoa và NFD) và ranh giới của cách xét theo dòng.
 - Cấy 16 lỗi vào phần xét theo dòng: bắt đủ 16.
 
 ### Kiểm đã chạy
