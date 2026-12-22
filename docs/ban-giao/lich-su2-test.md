@@ -57,3 +57,16 @@ chọn"; vì có xoá dữ liệu nên chủ dự án cần duyệt.
 
 Windows (khoá file, giờ ghi của file bị giữ), net48 / net8 chỉ biên dịch, Revit thật, hai cửa sổ Revit thật. Đi và về với bản
 cũ: agent khác đã đo.
+
+## Đã sửa sau lượt test (phương án a, mục 1)
+
+- `SwitchTo` chỉ dùng lại cuộc kẹt trước khi giờ ghi của file còn đúng lúc đọc hụt; không thì ghi trước như `f0c2f07`.
+- Cuộc kẹt được dùng lại mà khách chưa gõ (kể cả khi lúc mở lại file còn bận, lần ghi đến sau) đi qua cùng hàng rào
+  `ReplacesOtherFile` như cuộc đã đóng; không qua thì cất vào lịch sử trên đĩa, không thay.
+- Đã rà các đường ghi: đóng Revit, đóng file, thử lại cuộc kẹt đều qua `Save` nên qua hàng rào; đổi tên và xoá lẻ chỉ chạy
+  khi đã đọc được file; Save As thì gộp, không thay; bật lại lưu chỉ thay khi khách đã gõ ở cuộc đó. Còn một ca có từ trước:
+  cuộc đang mở khách đã gõ (hạt 15459, xem bàn giao đợt 2).
+- Test: `LichSu2Tests.DungLai.cs` (hai cửa sổ, đóng Revit / đóng file / đổi file, lúc file còn bận, H4 một cửa sổ, thẻ "Cuộc
+  mới" khi file lưu sang tên khác). Cấy lại ba lỗi (bỏ mã lịch sử khỏi dấu của thẻ, bỏ hàng rào cho cuộc dùng lại, bỏ điều
+  kiện giờ ghi) đều đỏ.
+- `HistoryRandomTests`: thêm chế độ "chép đè" với bộ kiểm riêng; sáu chế độ cũ và phần "tha" đã siết không đổi.

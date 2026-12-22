@@ -12,9 +12,12 @@ thật; chưa đẩy, chưa có CI.** Chưa có test độc lập.
    bảng). Mở lại cuộc cũ rồi chat tiếp thì không bỏ. Tin không gửi được (còn thẻ xác nhận, ô nhập khoá) thì không bỏ. Đang
    tắt lưu cũng theo luật này. Câu báo mới chủ dự án duyệt 22/12/2026: "Danh sách đã đầy nên mình bỏ
    cuộc trò chuyện cũ nhất để nhường chỗ cho cuộc mới." Trần 8 MB giữ nguyên.
-2. **H4:** dùng lại cuộc kẹt trước, ghi sau. Cuộc kẹt của file đang ở đường dẫn ghi mã tạo file của nó và **thay** lịch sử
-   của file bị chép đè (như khi file không bận), chỉ khi: chưa từng đọc hay ghi được file đó, cửa sổ này không thấy file nào
-   khác ở đó sau nó, và file trên đĩa chưa ai ghi từ lúc đọc hụt. Không chắc thì giữ như cũ.
+2. **H4:** cuộc kẹt được dùng lại **trước** khi ghi chỉ khi giờ ghi của file trên đĩa còn đúng như lúc đọc hụt; không chắc thì
+   giữ thứ tự cũ (ghi trước, cất vào lịch sử trên đĩa). Lịch sử của file bị chép đè chỉ bị **thay** khi khách chưa gõ gì nếu qua
+   một hàng rào (`ReplacesOtherFile`): chưa từng đọc hay ghi được file đó, cửa sổ này không thấy file nào khác ở đó sau nó, và
+   file chưa ai ghi từ lúc đọc hụt. Cuộc đã đóng và cuộc kẹt được dùng lại mà khách chưa gõ (`Reopened`) đều đi qua hàng rào
+   này; không qua thì cất vào lịch sử trên đĩa, giữ nguyên mã tạo file và nội dung ở đó. Khách gõ ở file vừa mở lại thì lịch sử
+   bắt đầu lại theo quy tắc sẵn có (câu kẹt đã cất vào lịch sử của file kia đi theo nó, như ở `f0c2f07`).
 3. **Cuộc trống** không xoá, không đè lịch sử của file khác mà nó chưa hiện (hạt 29825, 8996, và cũng là nguyên nhân của hạt
    27580).
 4. **Thẻ "Cuộc mới":** khách đồng ý mà khung chat đã sang cuộc hay file khác thì không làm gì, **không báo gì**.
@@ -47,9 +50,15 @@ không bị xoá, nên nội dung quay lại dưới tên mới. Đã sửa (`Al
 
 ## Thử ngẫu nhiên (chạy tay, `AICHAT_HISTORY_SEEDS=30000`)
 
-Sáu chế độ, 180.000 chuỗi 60 bước: **1 chuỗi vi phạm**, hạt 12047 (một cửa sổ, chế độ cũ có nút xoá): đúng ca H4 đã đổi (lịch
-sử của file bị chép đè được thay bằng cuộc kẹt của file đang ở đường dẫn); bộ kiểm của chế độ cũ không được nới để tha ca này.
-Số hạt chạy trong bộ test thường không chạm tới nó.
+Bảy chế độ, hạt 1 đến 30000 và 700001 đến 730000 (420.000 chuỗi 60 bước). Chế độ mới "chép đè" (hai cửa sổ, chép file khác
+đè lên đường dẫn, chuỗi để lại cuộc kẹt) bắt được lỗi của `ea07a30` (hạt 2138). Vi phạm còn lại:
+
+| Hạt | Ca |
+|---|---|
+| 12047 | H4 đã đổi: lịch sử của file bị chép đè được thay bằng cuộc kẹt của file đang ở đường dẫn |
+| 703831, 726089, 729876 | Có từ trước đợt 2 (bảng ở [`lich-su2-test.md`](lich-su2-test.md)) |
+| 15459 (chế độ mới) | Có từ trước đợt 2: cuộc đang mở gõ lúc lịch sử bận, cửa sổ kia ghi lịch sử file khác ở cùng đường dẫn, cuộc này ghi lại thì thay (test tạm trên `f0c2f07`: cũng mất) |
+
 
 ## Test cũ đã đổi (chốt "Giữ hết, bỏ dần có báo")
 
@@ -70,6 +79,9 @@ thêm ca "lịch sử của file đã bị chép đè được thay bằng lịc
 gửi tin. Cả hai cắt không báo.
 
 ## Giới hạn còn lại
+
+- Có từ trước đợt 2: cuộc đang mở ở một dự án còn mở, gõ lúc lịch sử bận, sau đó cửa sổ kia ghi lịch sử của file khác ở đúng
+  đường dẫn đó; cuộc này ghi lại thì vẫn thay (khách đã gõ ở cuộc này). Cần hai cửa sổ và đổi file cùng đường dẫn (hạt 15459).
 
 - Đợt 3 (gộp theo mã): xoá một cuộc giữa hai cửa sổ vẫn sống lại; các dòng "3" của bảng ở [`lich-su1-test.md`](lich-su1-test.md).
 - H4 dựa vào giờ ghi của file: hai lần ghi trong cùng một nhịp đồng hồ của ổ đĩa thì không phân biệt được.
