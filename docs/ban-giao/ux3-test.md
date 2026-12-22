@@ -5,7 +5,7 @@ Ngày 22/12/2026. Nhánh `rvt/ux3-test`, rà thay đổi `69168e8..ba3d00a`, r�
 
 **Chưa chạy trên Revit thật, chưa vẽ ra giao diện WPF** (máy cloud Linux). Không sửa gì trong `src/`.
 
-## Lỗi tìm được (chưa sửa, chờ chủ dự án chọn)
+## Lỗi tìm được ở lượt đầu (L1, L2: đã sửa, xem "Lượt test lại")
 
 ### L1, mức vừa: khối "Bắt đầu nhanh" bị kéo về đầu khi khách đang cuộn xem
 
@@ -112,3 +112,58 @@ các chỗ được cấy).
   đóng trước khi tìm khung chat); mở lại Skill vẽ có tự cuộn vào tầm mắt không (WPF có thể không báo đổi cỡ lần hai).
 - net48 và net8.0 mới biên dịch, chưa chạy test. Cảnh ảnh mới chưa vẽ lần nào. `build.ps1` chưa chạy trên Windows.
 - Chưa có CI Windows (lần chốt của quy trình gọn).
+
+## Lượt test lại sau khi sửa L1, L2
+
+Chủ dự án chốt phương án A cho cả hai. Gộp `rvt/ux3` @ `d1a1509` thành `2ac21b5`. Người test không viết bản sửa. Không sửa `src/`.
+
+### Kết quả rà
+
+| Điểm | Kết quả |
+| --- | --- |
+| L1 đúng chốt | Đạt: chỉ cuộn về đầu khi khối chuyển từ ẩn sang hiện; báo lại cùng giá trị (bỏ câu đã lưu, mô hình đổi) không cuộn |
+| Trạng thái đầu | Đạt: khung đọc `ShowQuickStart` lúc gắn view model; khối hiện sẵn thì không cuộn |
+| Khung ẩn / hiện lại | Đạt theo mã: Revit giữ một khung suốt phiên, trạng thái đã nhớ giữ nguyên |
+| "Cuộc mới" khi khối đang hiện sẵn | Không cuộn về đầu, đúng câu chốt "chỉ cuộn về đầu lúc vừa hiện" (bàn giao `ux3.md` đã ghi hệ quả) |
+| L2 đúng chốt | Đạt: khối đang hiện thì nút ẩn; đổi trạng thái khối thì tính lại nút |
+| Khối ẩn làm nội dung ngắn lại | Nội dung còn lại vừa vùng tin: nút tự ẩn (ScrollFollower về bám cuối). Còn cuộn được: xem L3 |
+
+### L3, mức nhẹ (chưa sửa): nút "↓ Có tin mới" còn lại dù đang ở cuối
+
+- **Chỗ:** `src/AIchatREVIT.Chat.Core/ViewModels/ScrollFollower.cs`, `ScrollChanged`: khi nội dung ngắn lại và vị trí bị kẹp về cuối
+  trong lúc khách đã cuộn lên, `extentChange != 0` nên không coi là đã thấy tin mới.
+- **Tái hiện:** chưa gửi câu nào, khung rất thấp (riêng lời chào và tin hệ thống đã cao hơn vùng tin); cuộn trong khối; có tin hệ
+  thống mới; gõ chữ cho khối ẩn.
+- **Khách gặp:** đang ở cuối mà vẫn thấy nút; chữ mới sau đó không tự cuộn cho tới khi khách bấm nút hoặc cuộn. Bấm nút là hết.
+- **Bằng chứng:** test tạm ở lõi (không commit): sau bước kẹp, `HasUnseen = true`, `IsFollowing = false`. Chưa chạy trên WPF. Không do
+  bản sửa L2 gây ra; hành vi này của `ScrollFollower` có từ trước bản sửa.
+- **Phương án:** A (đề xuất): nội dung ngắn lại (`extentChange <= 0`) mà vị trí đang ở cuối thì coi là đã tới cuối, bám cuối lại;
+  kèm test. B: để nguyên.
+
+### Cấy lỗi (chạy các bài `Ux3*`)
+
+| Lỗi cấy | Kết quả |
+| --- | --- |
+| Báo lại cũng cuộn về đầu (lõi) | đỏ |
+| Bỏ trạng thái đầu (lõi) | đỏ |
+| Không nhớ trạng thái ẩn / hiện | đỏ |
+| Nút vẫn hiện khi khối đang hiện (lõi) | đỏ |
+| Khung cuộn về đầu như cũ | đỏ (test đọc mã) |
+| Khung gắn sai trạng thái đầu | đỏ (test đọc mã) |
+| Đổi khối không tính lại nút | đỏ (test đọc mã) |
+| Nút theo quy tắc cũ trong khung | đỏ (test đọc mã) |
+| Cấy lại lỗi 7 lượt trước (bỏ điều kiện vùng tin đổi cỡ) | đỏ: `Follower_PositionAndViewportChangingTogether_IsNotAUserScroll` |
+
+Phần nối vào khung chat (`ChatPane.xaml.cs`) chỉ được kiểm bằng cách đọc mã; hành vi cuộn thật chờ thử trên Windows.
+
+### Build và test (sau khi gộp `d1a1509`)
+
+| Việc | Kết quả |
+| --- | --- |
+| Add-in Revit 2024, 2025, 2026, 2027 | đạt, 0 cảnh báo, 0 lỗi |
+| `AIchatREVIT.UiSnapshot` | đạt, 0 cảnh báo |
+| Project test ba nền | đạt, 0 lỗi, 120 cảnh báo xUnit (bằng `69168e8`) |
+| `dotnet test` net10.0 | 4330 / 4330 |
+| `UiHygieneTests`, `ThemeKeyCollisionTests` | 13 / 13 |
+| Node máy chủ | 164 / 164 |
+
