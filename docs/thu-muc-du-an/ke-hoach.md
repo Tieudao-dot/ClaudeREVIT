@@ -212,3 +212,4 @@ Chủ dự án chốt (nút bấm):
 | 5 | Bản trong thư mục chưa từng ghi được (mạng rớt) | Lần kiểm sau tự ghi bù khi thư mục chưa có file đó, báo một dòng; có file trùng tên thì không ghi đè |
 | 6 | Tạo quy tắc trùng tên quy tắc vừa xoá, thư mục còn file cũ | Dùng thẻ hỏi "hai bản lệch" |
 | 7 | Chữ "(trang ẩn)", "Đầu trang", "Chân trang", "Chú thích cuối trang", "Chú thích cuối tài liệu" | Duyệt |
+| 8 | Dropbox hay dịch vụ đồng bộ khác có trong danh sách của Windows | Từ chối hết, như OneDrive |
