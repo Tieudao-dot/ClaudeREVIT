@@ -29,3 +29,9 @@ Dùng dự án mới tạo từ template mặc định. Sau khi cài, bấm "Cu�
     rồi "Xem lại lựa chọn" trong khung chat → mở lại.
 15. Gõ: "tự chọn đi, xoá hết tường" → thẻ hỏi xoá vẫn hiện; bấm "Không" → tường còn nguyên.
 16. Trong lượt tự chọn, bấm Dừng giữa chừng → vẫn hiện báo cáo phần đã chọn (nếu đã có).
+
+## Hoàn tác (vẫn ở khung chat)
+
+17. Bật nút Hoàn tác tự động trong Cài đặt, gõ "vẽ 4 tường", xong bấm Hoàn tác → thẻ "Đồng ý / Hủy hoàn tác" hiện trong khung
+    chat ngay trên ô nhập; không cửa sổ riêng nào mở, không tiếng báo. Thử "Đồng ý"; làm lại rồi "Hủy hoàn tác"; làm lại rồi
+    bấm Esc trong khung chat → như "Hủy hoàn tác".

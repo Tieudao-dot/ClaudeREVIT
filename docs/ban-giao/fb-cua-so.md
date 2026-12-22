@@ -5,10 +5,10 @@ Xuất phát: `rvt/ux3-test` @ `d7c5a45` gộp `rvt/on-dinh-3-test` @ `ff8e986`.
 
 ## Đã làm
 
-- **F1.** Thẻ xác nhận / kế hoạch, hỏi xem ảnh, hỏi xoá, thẻ hoàn tác, thông báo và thẻ "Sẽ làm" hiện ở `Views/CardWindow`:
+- **F1.** Thẻ xác nhận / kế hoạch, hỏi xem ảnh, hỏi xoá, thông báo và thẻ "Sẽ làm" hiện ở `Views/CardWindow`:
   không chặn (`Show`), thuộc cửa sổ chính của Revit, mở giữa màn Revit, kéo đi được và nhớ chỗ trong phiên Revit, theo sáng / tối.
-  Khung chat còn dòng nhắc kèm "Mở cửa sổ" (`Views/WaitingBar`). Thẻ nhắc "đang bật Xem trước", thanh Hoàn tác, "Đã tạo", tin
-  đang chờ vẫn ở khung chat.
+  Khung chat còn dòng nhắc kèm "Mở cửa sổ" (`Views/WaitingBar`). Thẻ nhắc "đang bật Xem trước", thanh Hoàn tác, thẻ "Đồng ý /
+  Hủy hoàn tác" (`ApprovalRequest.InChatPane`), "Đã tạo", tin đang chờ vẫn ở khung chat.
 - **Luật không đổi:** chỉ nút trên thẻ đồng ý được; X / Alt+F4 / Esc = "Không" (thẻ "Sẽ làm": "Thôi"); hết giờ, Dừng = "Không";
   mỗi lúc một thẻ; Enter chỉ bấm được nút từ chối; không hiện được cửa sổ thì mọi thẻ đang chờ là "Không". `ApprovalBroker`,
   cổng an toàn và test của chúng không sửa. Khung chat vẫn phải mở được thì thẻ của cổng mới hiện (như trước).

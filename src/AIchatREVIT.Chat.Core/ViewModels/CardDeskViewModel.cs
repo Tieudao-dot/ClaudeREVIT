@@ -21,7 +21,8 @@ namespace AIchatREVIT.Chat.ViewModels
     }
 
     /// <summary>
-    /// Feedback cụm 1 (F1, F3): thẻ xác nhận, câu hỏi, thông báo và thẻ "Sẽ làm" hiện ở cửa sổ riêng thay cho phía trên ô nhập. Lớp này
+    /// Feedback cụm 1 (F1, F3): thẻ xác nhận, câu hỏi, thông báo và thẻ "Sẽ làm" hiện ở cửa sổ riêng thay cho phía trên ô nhập. Thẻ hoàn tác
+    /// không vào cửa sổ: nó ở lại khung chat (<see cref="ApprovalRequest.InChatPane"/>). Lớp này
     /// quyết định cửa sổ hiện gì và việc gì xảy ra khi khách đóng nó; không đổi luật nào của thẻ (chỉ nút trên thẻ đồng ý được). Đóng cửa sổ =
     /// "Không" / "Đóng" / "Thôi"; không hiện được cửa sổ = "Không". Cũng giữ cửa sổ báo cáo "những điều đã tự chọn". Không dính WPF.
     /// </summary>
@@ -116,7 +117,7 @@ namespace AIchatREVIT.Chat.ViewModels
             string line = _approval.ShowingOnlyNotice
                 ? (_approval.Instruction + "\n" + _approval.Content).Trim()
                 : ChatTexts.CardWindowFailed;
-            _approval.DeclineAll();
+            _approval.DeclineWindowCards();
             _chat.AddCardWindowFailedLine(line);
         }
 
@@ -154,7 +155,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private void OnCardShown(object? sender, ApprovalRequest request)
         {
             Refresh();
-            if (!request.IsNotice)
+            if (!request.IsNotice && !request.InChatPane)
             {
                 AttentionRequested?.Invoke(_chat.Settings.AnswerSoundEnabled);
             }
@@ -169,7 +170,14 @@ namespace AIchatREVIT.Chat.ViewModels
         }
 
         // Mỗi lần thử làm việc khác (không chỉ lần đầu) cửa sổ lại ra trước.
-        private void OnNudged(object? sender, EventArgs e) => ShowWindowRequested?.Invoke(this, EventArgs.Empty);
+        // Thẻ của khung chat (hoàn tác) đang chờ thì không kéo cửa sổ nào ra trước.
+        private void OnNudged(object? sender, EventArgs e)
+        {
+            if (_approval?.ShowsInPane != true)
+            {
+                ShowWindowRequested?.Invoke(this, EventArgs.Empty);
+            }
+        }
 
         private void OnChatChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -199,7 +207,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
         private void Refresh()
         {
-            CardDeskContent next = _approval?.IsOpen == true ? CardDeskContent.Card
+            CardDeskContent next = _approval?.ShowsInWindow == true ? CardDeskContent.Card
                 : _chat.HasPreviewCard ? CardDeskContent.Preview
                 : CardDeskContent.None;
             if (next == _content)

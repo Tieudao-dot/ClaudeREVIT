@@ -20,12 +20,15 @@
         Background="{DynamicResource CR.ChromeBackground}"
         TextOptions.TextFormattingMode="Display"
         UseLayoutRounding="True">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Window.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled"
                   Focusable="False"
                   Padding="{DynamicResource CR.DialogPadding}">
         <StackPanel>
-            <views:ApprovalCard x:Name="Approval" DataContext="{Binding Approval}" />
+            <views:ApprovalCard x:Name="Approval" DataContext="{Binding Approval}" Visibility="{Binding ShowsInWindow, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
             <views:PreviewPlanView x:Name="Plan" Visibility="Collapsed" />
         </StackPanel>
     </ScrollViewer>

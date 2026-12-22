@@ -15,6 +15,9 @@ namespace AIchatREVIT.Chat
         /// <summary>Hiện khi khách gõ / gửi tin lúc thẻ còn mở: tin đó chưa được gửi.</summary>
         public const string ApprovalFinishFirst = "Tin của bạn chưa được gửi: hãy bấm một nút ở cửa sổ này trước (Đồng ý, Không hoặc Đóng).";
 
+        /// <summary>Như trên cho thẻ nằm trong khung chat (thẻ hoàn tác): lời cũ.</summary>
+        public const string ApprovalFinishFirstInPane = "Tin của bạn chưa được gửi: hãy bấm một nút ở thẻ phía trên trước (Đồng ý, Không hoặc Đóng).";
+
         /// <summary>Nút duy nhất của thẻ thông báo.</summary>
         public const string NoticeClose = "Đóng";
 

@@ -617,7 +617,7 @@ namespace AIchatREVIT.Chat.Undo
                 ? new[] { ChatTexts.UndoCardAgree, ChatTexts.UndoCardCancel }
                 : new[] { ChatTexts.UndoCardAgree };
             var request = new ApprovalRequest(string.Empty, instruction, content, new string[0], choices, declineIndex: canRevert ? 1 : 0,
-                hint: canRevert ? ChatTexts.UndoCardHint : null);
+                hint: canRevert ? ChatTexts.UndoCardHint : null, inChatPane: true);
             using (var cancel = new CancellationTokenSource())
             {
                 lock (_sync)

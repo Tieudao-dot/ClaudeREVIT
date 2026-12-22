@@ -536,8 +536,8 @@ namespace AIchatREVIT.UiSnapshot
             });
             // Ảnh 21: thẻ "Đồng ý / Hủy hoàn tác" sau khi đã lùi mô hình về trước việc đó (cùng thẻ xác nhận của khung chat).
             yield return new Scene("21-the-hoan-tac", "Thẻ sau khi bấm Hoàn tác: Đồng ý (giữ trạng thái đã lùi) hoặc Hủy hoàn tác (trả lại kết quả)", (theme, scale, file) =>
-                ShootCard(theme, scale, file, new ApprovalRequest(string.Empty, ChatTexts.UndoCardInstruction(3), ChatTexts.UndoCardContent, new string[0],
-                    new[] { ChatTexts.UndoCardAgree, ChatTexts.UndoCardCancel }, 1, hint: ChatTexts.UndoCardHint)));
+                ShootPaneCard(theme, scale, file, new ApprovalRequest(string.Empty, ChatTexts.UndoCardInstruction(3), ChatTexts.UndoCardContent, new string[0],
+                    new[] { ChatTexts.UndoCardAgree, ChatTexts.UndoCardCancel }, 1, hint: ChatTexts.UndoCardHint, inChatPane: true)));
 
             // Feedback F1 / F3: dòng nhắc trong khung chat (ô nhập vẫn thấy), câu hỏi của trợ lý, cửa sổ báo cáo điều tự chọn.
             yield return new Scene("22-dong-nhac-dang-cho", "Khung chat khi một thẻ đang chờ ở cửa sổ riêng: dòng nhắc kèm nút Mở cửa sổ, ô nhập vẫn thấy", (theme, scale, file) =>
@@ -576,6 +576,22 @@ namespace AIchatREVIT.UiSnapshot
                     return Renderer.RenderWindow(new ChoiceReportWindow(chat.ViewModel.Desk, new ThemeState(theme)), scale, file);
                 }
             });
+        }
+
+        /// <summary>Khung chat thật với một thẻ của khung chat đang mở (thẻ hoàn tác).</summary>
+        private static Shot ShootPaneCard(ThemeKind theme, double scale, string file, ApprovalRequest request)
+        {
+            using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
+            {
+                var card = new ApprovalCardViewModel(new WpfUiDispatcher(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+                chat.ViewModel.AttachApproval(card);
+                return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                {
+                    chat.WaitAccount();
+                    card.Present(request, CancellationToken.None);
+                    Require(Renderer.PumpUntil(() => card.ShowsInPane, StepTimeout), "card not shown");
+                });
+            }
         }
 
         /// <summary>Cửa sổ thẻ (feedback F1) của một khung chat thật với một thẻ đang mở.</summary>
