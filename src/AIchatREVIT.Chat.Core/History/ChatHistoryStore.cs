@@ -912,26 +912,22 @@ namespace AIchatREVIT.Chat.History
         internal static ChatHistoryRecord Fit(ChatHistoryRecord record, bool addedContent)
         {
             ChatHistoryRecord copy = record.Copy();
-            if (!addedContent && copy.Messages.Count <= HistoryLimits.HistoryMaxMessages && Serialize(copy).Length <= HistoryLimits.MaxReadBytes)
+
+            // Số tin: chỉ cắt tin cũ của đúng cuộc quá dài, không kéo theo trần số cuộc hay cỡ file.
+            TrimMessages(copy.Messages);
+            foreach (ArchivedConversation archived in copy.Archived)
+            {
+                TrimMessages(archived.Messages);
+            }
+
+            if (!addedContent && Serialize(copy).Length <= HistoryLimits.MaxReadBytes)
             {
                 return copy;
-            }
-            if (copy.Messages.Count > HistoryLimits.HistoryMaxMessages)
-            {
-                copy.Messages.RemoveRange(0, copy.Messages.Count - HistoryLimits.HistoryMaxMessages);
             }
 
             // Đợt UX 2, đợt C (U16): các cuộc đã cất, mỗi cuộc tối đa HistoryMaxMessages tin. KHÔNG cắt theo số cuộc ở đây (gộp và ghi giữ
             // hết; chỉ lúc khách tạo cuộc mới mới bỏ, xem BeforeNewConversation). File quá cỡ thì bỏ cuộc cất cũ nhất (cuối danh sách) trước,
             // cuộc đang mở được giữ nguyên tới khi hết cuộc cất.
-            foreach (ArchivedConversation archived in copy.Archived)
-            {
-                if (archived.Messages.Count > HistoryLimits.HistoryMaxMessages)
-                {
-                    archived.Messages.RemoveRange(0, archived.Messages.Count - HistoryLimits.HistoryMaxMessages);
-                }
-            }
-
             if (copy.Archived.Count > 0 && Serialize(copy).Length > HistoryLimits.HistoryMaxFileBytes)
             {
                 // Cỡ từng cuộc cất ước lượng một lần (không tuần tự hoá lại cả file mỗi lần bỏ một cuộc).
@@ -978,6 +974,14 @@ namespace AIchatREVIT.Chat.History
             }
 
             return copy;
+        }
+
+        private static void TrimMessages(List<ChatHistoryMessage> messages)
+        {
+            if (messages.Count > HistoryLimits.HistoryMaxMessages)
+            {
+                messages.RemoveRange(0, messages.Count - HistoryLimits.HistoryMaxMessages);
+            }
         }
 
         internal static byte[] Serialize(ChatHistoryRecord record) => new UTF8Encoding(false).GetBytes(record.ToJson().ToJson());
