@@ -101,6 +101,11 @@ namespace AIchatREVIT.Chat.History
             }
 
             asked.Archived.Remove(target);
+            if (stored && !removal.Newer && removal.After == ChatHistoryStore.NoFile)
+            {
+                DetachMovedFrom(code!);
+            }
+
             foreach (Conversation other in _conversations.Values.Concat(_unsaved).Distinct().ToList())
             {
                 if (stored && string.Equals(other.StampCode, code, StringComparison.Ordinal) && !removal.Newer
@@ -243,6 +248,7 @@ namespace AIchatREVIT.Chat.History
                 }
 
                 _unsaved.RemoveAll(c => string.Equals(c.Identity.HistoryCode, code, StringComparison.Ordinal));
+                DetachMovedFrom(code);
             }
 
             Empty(conversation);
@@ -315,6 +321,21 @@ namespace AIchatREVIT.Chat.History
             }
 
             RefreshState();
+        }
+
+        /// <summary>
+        /// Chính cửa sổ này vừa xoá file <paramref name="code"/>: cuộc nào đọc / ghi ở đó nhưng nay đã thuộc tên file khác (Save As mà
+        /// tên mới chưa ghi được) thì không coi là "bị xoá ở nơi khác", vì khách chỉ xoá lịch sử dưới tên đó.
+        /// </summary>
+        private void DetachMovedFrom(string code)
+        {
+            foreach (Conversation moved in _conversations.Values.Concat(_unsaved))
+            {
+                if (string.Equals(moved.StampCode, code, StringComparison.Ordinal) && !string.Equals(moved.Identity.HistoryCode, code, StringComparison.Ordinal))
+                {
+                    moved.SeenAt = null;
+                }
+            }
         }
 
         private void Empty(Conversation conversation)
