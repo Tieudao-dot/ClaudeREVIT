@@ -207,7 +207,7 @@ namespace AIchatREVIT.Tests.Projects
                 string text = rig.Box.Rules.Read(a.Id, rule.Id).Text;
                 Assert.StartsWith("- Tường ngoài 220 hai dòng (Nguồn: hs.docx", text);
                 Assert.Single(text.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries));
-                Assert.Contains("Đã thêm 1 ý vào quy tắc «Quy chuẩn».", Assert.Single(rig.Notices));
+                Assert.Equal("Đã thêm 1 ý vào quy tắc «Quy chuẩn».", rig.Panel.AreaMessage);
             }
         }
 
@@ -322,6 +322,48 @@ namespace AIchatREVIT.Tests.Projects
         }
 
         [Fact]
+        public async Task SaveAsCard_DoesNotBindIntoAnotherProject_WhenTheOldFileMovedMeanwhile()
+        {
+            using (var rig = new Rig())
+            {
+                ProjectInfo a = rig.Box.Store.Create("A", rig.Box.Folder);
+                ProjectInfo b = rig.Box.Store.Create("B", rig.Box.NewFolder("b"));
+                rig.Box.Store.BindFile(a.Id, rig.File);
+                ProjectIdentity copy = ProjectSandbox.Identity("C:\\du-an\\ban-moi.rvt");
+                rig.Panel.OnSavedAs(rig.File, copy);
+                await rig.Panel.IdleAsync();
+                rig.Box.Store.UnbindFile(rig.File);
+                rig.Box.Store.BindFile(b.Id, rig.File);
+                Assert.Single(rig.Panel.SaveAsCards).YesCommand.Execute(null);
+                await rig.Panel.IdleAsync();
+                Assert.Null(rig.Box.Store.FindByFile(copy));
+                Assert.Empty(rig.Panel.SaveAsCards);
+                Assert.True(rig.Panel.HasAreaMessage);
+            }
+        }
+
+        [Fact]
+        public async Task TypedRuleText_IsNotThrownAway_BySelectingOrCreatingAnotherProject()
+        {
+            using (var rig = new Rig())
+            {
+                rig.Box.Store.Create("B", rig.Box.NewFolder("b"));
+                await rig.Create("A");
+                rig.Panel.NewRuleCommand.Execute(null);
+                rig.Panel.EditorText = "đang gõ";
+                rig.Panel.Projects.Single(p => p.Name == "B").SelectCommand.Execute(null);
+                rig.Picker.Folder = rig.Box.NewFolder("c");
+                rig.Panel.PickFolderCommand.Execute(null);
+                rig.Panel.NewName = "C";
+                rig.Panel.CreateCommand.Execute(null);
+                await rig.Panel.IdleAsync();
+                Assert.Equal("A", rig.Panel.SelectedName);
+                Assert.Equal("đang gõ", rig.Panel.EditorText);
+                Assert.Equal(2, rig.Box.Store.Load().Count);
+            }
+        }
+
+        [Fact]
         public async Task DamagedList_OffersRestore_AfterAQuestion()
         {
             using (var rig = new Rig())
@@ -425,15 +467,13 @@ namespace AIchatREVIT.Tests.Projects
             {
                 _queue = queued ? new QueuedDispatcher() : null;
                 Session = new ProjectSession(Box.Store, new ProjectDocumentReader(), new NoConsent());
-                Panel = new ProjectPanelViewModel(Session, (IUiDispatcher?)_queue ?? new InlineUiDispatcher(), Picker, Notices.Add);
+                Panel = new ProjectPanelViewModel(Session, (IUiDispatcher?)_queue ?? new InlineUiDispatcher(), Picker);
                 File = ProjectSandbox.Identity("C:\\du-an\\mo-hinh.rvt");
             }
 
             public ProjectSandbox Box { get; } = new ProjectSandbox();
 
             public FakePicker Picker { get; } = new FakePicker();
-
-            public List<string> Notices { get; } = new List<string>();
 
             public ProjectSession Session { get; }
 

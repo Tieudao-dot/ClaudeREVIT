@@ -413,11 +413,12 @@ namespace AIchatREVIT.Chat.ViewModels
     /// <summary>Thẻ hỏi sau "Lưu thành": gắn file mới vào cùng dự án không.</summary>
     public sealed class ProjectSaveAsViewModel : ObservableObject
     {
-        internal ProjectSaveAsViewModel(History.ProjectIdentity oldFile, History.ProjectIdentity newFile, string projectName,
+        internal ProjectSaveAsViewModel(History.ProjectIdentity oldFile, History.ProjectIdentity newFile, string projectId, string projectName,
             Action<ProjectSaveAsViewModel> yes, Action<ProjectSaveAsViewModel> no)
         {
             OldFile = oldFile;
             NewFile = newFile;
+            ProjectId = projectId;
             FileName = ProjectIdeas.OneLine(newFile.DisplayName);
             ProjectName = ProjectIdeas.OneLine(projectName);
             Question = ChatTexts.ProjectSaveAsQuestion(FileName, ProjectName);
@@ -426,6 +427,8 @@ namespace AIchatREVIT.Chat.ViewModels
         }
 
         internal History.ProjectIdentity OldFile { get; }
+
+        internal string ProjectId { get; }
 
         internal History.ProjectIdentity NewFile { get; }
 

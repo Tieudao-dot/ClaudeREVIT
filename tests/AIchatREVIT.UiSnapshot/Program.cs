@@ -67,7 +67,7 @@ namespace AIchatREVIT.UiSnapshot
             StartWatchdog();
 
             var results = new List<(Scene Scene, ThemeKind Theme, double Scale, Shot? Shot, string? Error)>();
-            foreach (Scene scene in Scenes().Concat(UxProgressScenes()).Concat(Ux3Scenes()))
+            foreach (Scene scene in Scenes().Concat(UxProgressScenes()).Concat(Ux3Scenes()).Concat(ProjectScenes()))
             {
                 foreach (ThemeKind theme in new[] { ThemeKind.Light, ThemeKind.Dark })
                 {

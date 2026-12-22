@@ -51,7 +51,7 @@ namespace AIchatREVIT.Chat
         public const string ProjectRuleStale =
             "Quy tắc vừa đổi từ lúc bạn mở. Bản bạn đang gõ chưa được lưu: chép chữ cần giữ, rồi mở lại bản mới.";
 
-        public const string ProjectRuleFinishEditing = "Bạn lưu hoặc đóng quy tắc đang sửa trước rồi mới chuyển dự án.";
+        public const string ProjectRuleFinishEditing = "Bạn lưu hoặc đóng quy tắc đang sửa trước rồi mới chuyển hay tạo dự án.";
 
         public const string ProjectImportTitle = "Thư mục đã có file quy tắc. Bạn muốn nhập file nào?";
         public const string ProjectImportYes = "Nhập file đã chọn";

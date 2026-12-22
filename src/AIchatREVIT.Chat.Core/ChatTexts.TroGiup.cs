@@ -57,6 +57,7 @@ namespace AIchatREVIT.Chat
             "Xuất file: PDF, DWG, IFC, Excel (vào thư mục Xuất của add-in).",
             "Kiểm tra: đọc thông tin mô hình, liệt kê phần tử, kiểm lỗi mô hình, xem ảnh view (hỏi bạn trước).",
             "Skill vẽ: dặn AIchatREVIT vẽ theo bài hướng dẫn của bạn (bấm Thêm ▾ rồi Skill vẽ, hoặc gõ / rồi chọn skill).",
+            "Dự án: gắn file Revit với thư mục hồ sơ, đọc tài liệu rồi giữ quy tắc chung cho cả dự án (bấm nút hình thư mục).",
         };
 
         // ---------------- Claude không làm / sẽ hỏi lại ----------------

@@ -26,7 +26,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private readonly ProjectSession _session;
         private readonly IUiDispatcher _dispatcher;
         private readonly IProjectFolderPicker _picker;
-        private readonly Action<string>? _notice;
+        private string _areaMessage = string.Empty;
         private readonly CancellationTokenSource _cancel = new CancellationTokenSource();
         private readonly object _tasksGate = new object();
         private readonly List<Task> _tasks = new List<Task>();
@@ -66,12 +66,12 @@ namespace AIchatREVIT.Chat.ViewModels
         private bool _applyRules;
         private bool _isSwitchBusy;
 
-        public ProjectPanelViewModel(ProjectSession session, IUiDispatcher dispatcher, IProjectFolderPicker picker, Action<string>? notice = null)
+        public ProjectPanelViewModel(ProjectSession session, IUiDispatcher dispatcher, IProjectFolderPicker picker)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
             _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
             _picker = picker ?? throw new ArgumentNullException(nameof(picker));
-            _notice = notice;
+            ClearAreaMessageCommand = new RelayCommand(() => SetAreaMessage(string.Empty));
             ToggleCommand = new RelayCommand(() => IsOpen = !IsOpen);
             CloseCommand = new RelayCommand(() => IsOpen = false);
             PickFolderCommand = new RelayCommand(PickFolder, () => !IsBusy);
@@ -105,6 +105,16 @@ namespace AIchatREVIT.Chat.ViewModels
         public ObservableCollection<ProjectConflictViewModel> Conflicts { get; } = new ObservableCollection<ProjectConflictViewModel>();
 
         public ObservableCollection<ProjectSaveAsViewModel> SaveAsCards { get; } = new ObservableCollection<ProjectSaveAsViewModel>();
+
+        /// <summary>
+        /// Kết quả của các thẻ (đã thêm ý, đã gắn file, đã cập nhật bản trong thư mục): hiện ngay trên khung chat, cả khi bảng đóng và
+        /// không có lượt chat nào đang chạy.
+        /// </summary>
+        public string AreaMessage => _areaMessage;
+
+        public bool HasAreaMessage => _areaMessage.Length > 0;
+
+        public RelayCommand ClearAreaMessageCommand { get; }
 
         public RelayCommand ToggleCommand { get; }
 
@@ -362,7 +372,7 @@ namespace AIchatREVIT.Chat.ViewModels
                     SaveAsCards.Remove(stale);
                 }
 
-                SaveAsCards.Add(new ProjectSaveAsViewModel(oldFile, newFile, project.Name, BindSaveAs, card => SaveAsCards.Remove(card)));
+                SaveAsCards.Add(new ProjectSaveAsViewModel(oldFile, newFile, project.Id, project.Name, BindSaveAs, card => SaveAsCards.Remove(card)));
             }, _ => { });
         }
 
@@ -531,6 +541,15 @@ namespace AIchatREVIT.Chat.ViewModels
             _isSwitchBusy = busy;
             OnPropertyChanged(nameof(IsSwitchBusy));
             OnPropertyChanged(nameof(CanSwitch));
+        }
+
+        private void Notify(string line) => SetAreaMessage(_areaMessage.Length == 0 ? line : _areaMessage + "\n" + line);
+
+        private void SetAreaMessage(string text)
+        {
+            _areaMessage = text;
+            OnPropertyChanged(nameof(AreaMessage));
+            OnPropertyChanged(nameof(HasAreaMessage));
         }
 
         private void SetMessage(string text, bool error)
@@ -773,6 +792,12 @@ namespace AIchatREVIT.Chat.ViewModels
 
         private void Create()
         {
+            if (_isEditing)
+            {
+                SetMessage(ChatTexts.ProjectRuleFinishEditing, true);
+                return;
+            }
+
             string name = NewName;
             string folder = _pickedFolder!;
             CancellationToken token = _cancel.Token;
@@ -782,7 +807,6 @@ namespace AIchatREVIT.Chat.ViewModels
                 _pickedFolder = null;
                 OnPropertyChanged(nameof(NewName));
                 OnPropertyChanged(nameof(PickedFolderText));
-                CloseEditor();
                 ClearImport();
                 _selectedId = project.Id;
                 _renameText = ProjectIdeas.OneLine(project.Name);
@@ -794,7 +818,6 @@ namespace AIchatREVIT.Chat.ViewModels
                 Report(error);
                 if (error is ProjectException project && project.ProjectId != null)
                 {
-                    CloseEditor();
                     _selectedId = project.ProjectId;
                     _renameText = SelectedName;
                 }
@@ -856,16 +879,25 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
-            Do(ChatTexts.ProjectWorking, () => _session.Store.BindSaveAs(card.OldFile, card.NewFile), _ =>
+            Do(ChatTexts.ProjectWorking, () =>
+            {
+                // File cũ đã đổi dự án từ lúc hỏi: không gắn vào dự án khác với dự án ghi trên thẻ.
+                if (_session.Store.FindByFile(card.OldFile)?.Id != card.ProjectId)
+                {
+                    throw new ProjectException(ProjectError.ProjectNotFound);
+                }
+
+                return _session.Store.BindSaveAs(card.OldFile, card.NewFile);
+            }, _ =>
             {
                 SaveAsCards.Remove(card);
-                _notice?.Invoke(ChatTexts.ProjectSaveAsDone(card.FileName, card.ProjectName));
+                Notify(ChatTexts.ProjectSaveAsDone(card.FileName, card.ProjectName));
                 Refresh(checkActive: true);
             }, error =>
             {
                 SaveAsCards.Remove(card);
                 Report(error);
-                _notice?.Invoke(Explain(error));
+                Notify(Explain(error));
             });
         }
 
@@ -1137,7 +1169,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 RemoveIdeaCard(card);
                 string saved = ProjectIdeas.OneLine(result.Rule.Name);
                 string state = ChatTexts.ProjectRuleState(result.Folder);
-                _notice?.Invoke(ChatTexts.ProjectIdeasAdded(chosen.Count(i => ProjectIdeas.OneLine(i.Text).Length > 0), saved)
+                Notify(ChatTexts.ProjectIdeasAdded(chosen.Count(i => ProjectIdeas.OneLine(i.Text).Length > 0), saved)
                     + (state.Length == 0 ? string.Empty : " " + state));
                 _states[project + result.Rule.Id] = result.Folder;
                 Refresh();
@@ -1220,7 +1252,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 _states[projectId + status.Rule.Id] = status.State;
                 if (status.Updated)
                 {
-                    _notice?.Invoke(ChatTexts.ProjectRuleUpdatedInFolder(ProjectIdeas.OneLine(status.Rule.Name)));
+                    Notify(ChatTexts.ProjectRuleUpdatedInFolder(ProjectIdeas.OneLine(status.Rule.Name)));
                 }
 
                 ProjectConflictViewModel? old = Conflicts.FirstOrDefault(c => c.ProjectId == projectId && c.RuleId == status.Rule.Id);

@@ -74,7 +74,9 @@
                                 BorderThickness="{DynamicResource CR.BottomBorderThickness}" Padding="{DynamicResource CR.SkillItemPadding}">
                             <StackPanel>
                                 <Button Style="{DynamicResource CR.TextButton}" HorizontalAlignment="Left"
-                                        Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" Command="{Binding SelectCommand}" />
+                                        AutomationProperties.Name="{Binding Name}" Command="{Binding SelectCommand}">
+                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" /> <!-- TextBlock: dấu "_" trong tên không bị coi là phím tắt -->
+                                </Button>
                                 <TextBlock Text="{Binding Folder}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}" />
                                 <TextBlock Text="{Binding BoundText}" Foreground="{DynamicResource CR.TextSecondary}" />
                                 <TextBlock Text="{Binding FolderText}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}" />
@@ -209,8 +211,10 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:ProjectImportRowViewModel}">
                             <StackPanel Margin="{DynamicResource CR.BlockMargin}">
-                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChosen, Mode=TwoWay}" IsEnabled="{Binding CanChoose}"
-                                          AutomationProperties.Name="{Binding Name}" Foreground="{DynamicResource CR.Text}" />
+                                <CheckBox IsChecked="{Binding IsChosen, Mode=TwoWay}" IsEnabled="{Binding CanChoose}"
+                                          AutomationProperties.Name="{Binding Name}" Foreground="{DynamicResource CR.Text}">
+                                    <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                </CheckBox>
                                 <TextBlock Text="{Binding ProblemText}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextError}"
                                            Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisibility}}" />
                                 <Button Style="{DynamicResource CR.TextButton}" HorizontalAlignment="Left"

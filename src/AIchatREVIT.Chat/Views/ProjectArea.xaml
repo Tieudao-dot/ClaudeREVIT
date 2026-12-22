@@ -32,6 +32,20 @@
             </WrapPanel>
         </Border>
 
+        <Border Visibility="{Binding HasAreaMessage, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+                Background="{DynamicResource CR.ChromeBackground}"
+                BorderBrush="{DynamicResource CR.Border}"
+                BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                Padding="{DynamicResource CR.StatusPadding}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" VerticalAlignment="Top" Style="{DynamicResource CR.TextButton}"
+                        Content="{x:Static chat:ChatTexts.ProjectClose}"
+                        AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectClose}"
+                        Command="{Binding ClearAreaMessageCommand}" />
+                <TextBlock Text="{Binding AreaMessage}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+            </DockPanel>
+        </Border>
+
         <ItemsControl ItemsSource="{Binding SaveAsCards}" Focusable="False">
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:ProjectSaveAsViewModel}">
