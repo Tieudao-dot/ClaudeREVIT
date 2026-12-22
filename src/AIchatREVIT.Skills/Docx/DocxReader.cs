@@ -756,6 +756,9 @@ namespace AIchatREVIT.Skills.Docx
                 }
             }
 
+            private const int MaxStyleChain = 64;
+            private int _styleDepth;
+
             public bool TrackedChanges { get; set; }
 
             public bool DroppedContent { get; set; }
@@ -779,7 +782,14 @@ namespace AIchatREVIT.Skills.Docx
                 {
                     name = (string?)style.Element(W + "name")?.Attribute(W + "val") ?? id;
                     string? basedOn = (string?)style.Element(W + "basedOn")?.Attribute(W + "val");
-                    StyleInfo parent = Style(basedOn);
+                    // Chuỗi basedOn dài bất thường (file dựng để phá) cũng đệ quy: cắt ở mức MaxStyleChain.
+                    StyleInfo parent = StyleInfo.None;
+                    if (_styleDepth < MaxStyleChain)
+                    {
+                        _styleDepth++;
+                        parent = Style(basedOn);
+                        _styleDepth--;
+                    }
                     info.HeadingLevel = parent.HeadingLevel;
                     info.IsCode = parent.IsCode;
                     info.Bold = parent.Bold;
@@ -877,6 +887,8 @@ namespace AIchatREVIT.Skills.Docx
 
         // ---------------- đọc XML an toàn ----------------
 
+        private const int MaxXmlDepth = 256;
+
         private static XDocument? Load(Dictionary<string, ZipArchiveEntry> entries, string name, ReadBudget budget)
         {
             if (!entries.TryGetValue(name, out ZipArchiveEntry? entry))
@@ -894,6 +906,19 @@ namespace AIchatREVIT.Skills.Docx
                 IgnoreComments = true,
                 IgnoreProcessingInstructions = true,
             };
+            // Phần đọc bên dưới đệ quy theo độ sâu thẻ: thẻ lồng quá sâu làm tràn ngăn xếp, tắt cả Revit (không bắt được). Kiểm trước.
+            using (var stream = new MemoryStream(bytes, false))
+            using (XmlReader reader = XmlReader.Create(stream, settings))
+            {
+                while (reader.Read())
+                {
+                    if (reader.Depth > MaxXmlDepth)
+                    {
+                        throw new SkillException(SkillErrors.DocxDamaged);
+                    }
+                }
+            }
+
             using (var stream = new MemoryStream(bytes, false))
             using (XmlReader reader = XmlReader.Create(stream, settings))
             {

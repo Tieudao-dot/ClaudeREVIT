@@ -149,6 +149,55 @@ namespace AIchatREVIT.Tests.Agent
             Assert.Equal(before, last[last.ToList().IndexOf("--resume") + 1]);
         }
 
+        [Theory]
+        [InlineData("429")]
+        [InlineData("plain")]
+        public async Task FailedImageTurn_WithNothingDone_GoesBackToTheSessionBefore_WhateverTheError(string kind)
+        {
+            const string forked = "11111111-2222-4333-8444-555555555555";
+            string result = kind == "429"
+                ? "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,\"api_error_status\":429,\"result\":\"rate limit\",\"session_id\":\"" + forked + "\"}"
+                : "{\"type\":\"result\",\"subtype\":\"error_during_execution\",\"is_error\":true,\"result\":\"boom\",\"session_id\":\"" + forked + "\"}";
+            var launcher = new FakeLauncher(p => Task.Run(() =>
+            {
+                p.WriteLine(result);
+                p.Exit(1);
+            }));
+            ClaudeCodeBackend backend = Backend(launcher);
+            backend.RestoreConversation(StreamSamples.SessionId);
+
+            await Assert.ThrowsAsync<ChatBackendException>(() => backend.RunTurnAsync(Request("ảnh", Png()), new RecordingTurnSink(), CancellationToken.None));
+
+            Assert.Equal(StreamSamples.SessionId, backend.CurrentSessionId);
+        }
+
+        [Fact]
+        public async Task StoppedImageTurn_BeforeAnyAnswer_GoesBackToTheSessionBefore_AtOnce()
+        {
+            const string forked = "11111111-2222-4333-8444-555555555555";
+            FakeChildProcess? started = null;
+            var launcher = new FakeLauncher(p => Task.Run(() =>
+            {
+                started = p;
+                p.WriteLine(StreamSamples.Init.Replace(StreamSamples.SessionId, forked));
+            }));
+            ClaudeCodeBackend backend = Backend(launcher);
+            backend.RestoreConversation(StreamSamples.SessionId);
+            using var stop = new CancellationTokenSource();
+            Task turn = backend.RunTurnAsync(Request("ảnh", Png()), new RecordingTurnSink(), stop.Token);
+            for (int i = 0; i < 500 && backend.CurrentSessionId != forked; i++)
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.Equal(forked, backend.CurrentSessionId);
+            stop.Cancel();
+
+            Assert.Equal(StreamSamples.SessionId, backend.CurrentSessionId);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => turn);
+            Assert.Equal(StreamSamples.SessionId, backend.CurrentSessionId);
+        }
+
         [Fact]
         public async Task ImageTurn_ThroughARealProcess_ArrivesWhole()
         {

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Linq;
 using AIchatREVIT.Chat.History;
 
 namespace AIchatREVIT.Chat.ViewModels
@@ -72,6 +73,7 @@ namespace AIchatREVIT.Chat.ViewModels
                     return; // Khung chat đã đóng. (Lịch sử chỉ gọi hàm này khi không có lượt đang chạy.)
                 }
 
+                string[] before = Said();
                 _owner.Messages.Clear();
                 _owner.HideContinueCard(); // đợt UX 2, đợt C (U12): thẻ "Tiếp tục việc dở" thuộc cuộc trò chuyện vừa rời đi
                 // Bước NT: thẻ "Sẽ làm" thuộc cuộc trò chuyện (và file) vừa rời đi. Để lại thì "Làm thật" gửi kế hoạch của file trước
@@ -83,8 +85,17 @@ namespace AIchatREVIT.Chat.ViewModels
                     _owner.Messages.Add(message);
                 }
 
+                // Feedback F2: cuộc khác hiện lên thì file chờ gửi của cuộc cũ không đi theo (nạp lại đúng cuộc này thì giữ).
+                if (!before.SequenceEqual(Said()))
+                {
+                    _owner.DropAttachmentsOfPreviousConversation();
+                }
+
                 _owner.StatusText = ChatTexts.StatusReady;
             }
+
+            private string[] Said() =>
+                _owner.Messages.Where(m => m.Role != ChatRole.System).Select(m => m.Role + "\n" + m.Text).ToArray();
 
             public void NewConversation() => _owner.NewConversation();
 

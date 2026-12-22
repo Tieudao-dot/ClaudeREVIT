@@ -376,8 +376,16 @@ namespace AIchatREVIT.Tests.Tools.Nc6
                     Assert.DoesNotContain(".Base64()", code);
                     // McpToken: mã Bearer của phiên, không phải ảnh. AttachmentPrompt (feedback F2): ảnh khách TỰ đính kèm vào tin,
                     // không phải ảnh view (nó không lấy được ảnh view: TakeImage và McpToolImage vẫn chỉ ở ToolService).
-                    if (!name.EndsWith("/AIchatREVIT.Mcp/McpToken.cs", StringComparison.Ordinal)
-                        && !name.EndsWith("/AIchatREVIT.Agent/ClaudeCode/AttachmentPrompt.cs", StringComparison.Ordinal))
+                    if (name.EndsWith("/AIchatREVIT.Agent/ClaudeCode/AttachmentPrompt.cs", StringComparison.Ordinal))
+                    {
+                        // Đúng một biểu thức, một lần: byte của ảnh khách đính kèm. Cách đổi base64 nào khác trong file vẫn bị bắt.
+                        const string attached = "Convert.ToBase64String(image.ImageBytes!)";
+                        int at = code.IndexOf(attached, StringComparison.Ordinal);
+                        Assert.True(at >= 0, name);
+                        code = code.Remove(at, attached.Length);
+                    }
+
+                    if (!name.EndsWith("/AIchatREVIT.Mcp/McpToken.cs", StringComparison.Ordinal))
                     {
                         Assert.DoesNotContain("ToBase64String", code);
                     }

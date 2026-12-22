@@ -59,6 +59,15 @@ namespace AIchatREVIT.Tests.Tools.Lv1Tb
             string[] users = Src.Where(s => s.Code.Contains(".ShowDialog(")).Select(s => s.Rel).OrderBy(r => r, StringComparer.Ordinal).ToArray();
             Assert.Equal(allowed, users);
 
+            // Trong WpfAttachments (feedback F2): đúng một cửa sổ, là hộp mở file của Windows; không hộp hỏi / thông báo.
+            string attach = Code("src/AIchatREVIT.Chat/WpfAttachments.cs");
+            Assert.Single(Regex.Matches(attach, @"\.ShowDialog\("));
+            Assert.Contains("new OpenFileDialog", attach);
+            Assert.Contains("dialog.ShowDialog()", attach);
+            Assert.DoesNotContain("MessageBox", attach);
+            Assert.DoesNotContain("TaskDialog", attach);
+            Assert.DoesNotContain("Window", attach.Replace("Windows", string.Empty));
+
             // Trong WpfSkillDialogs: hai hộp file của Windows và đúng một cửa sổ riêng (trình soạn skill); không còn hộp hỏi / thông báo.
             string skill = Code("src/AIchatREVIT.Chat/WpfSkillDialogs.cs");
             Assert.Equal(3, Regex.Matches(skill, @"\.ShowDialog\(").Count);

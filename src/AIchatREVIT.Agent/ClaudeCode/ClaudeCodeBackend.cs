@@ -228,6 +228,7 @@ namespace AIchatREVIT.Agent
             private bool _retryNoticeShown;
             private bool _usageWarningShown;
             private bool _sawTool;
+            private bool _sessionFrozen;
 
             public TurnRun(ClaudeCodeBackend owner, IChildProcess process, IChatTurnSink sink, long generation, bool usedResume, ClaudeVersion installedVersion, bool usedChosenModel, CancellationToken cancellation)
             {
@@ -259,7 +260,11 @@ namespace AIchatREVIT.Agent
                 try
                 {
                     // Bấm Dừng: hàm này chạy trên luồng giao diện, chỉ ra lệnh tắt rồi trả về ngay.
-                    using (_cancellation.Register(() => Task.Run(() => _process.KillTree())))
+                    using (_cancellation.Register(() =>
+                    {
+                        AbandonImageSession(); // ngay trên luồng bấm Dừng, trước khi lịch sử đọc mã phiên
+                        Task.Run(() => _process.KillTree());
+                    }))
                     {
                         _sinceStart.Start();
                         _sinceActivity.Start();
@@ -354,11 +359,12 @@ namespace AIchatREVIT.Agent
                         nothingDone = !_anyText && !_sawTool;
                     }
 
-                    // Feedback F2: lượt có ảnh chưa làm được gì mà hỏng thì không giữ phiên vừa nhận ảnh.
-                    if (Images != null && !failure.SessionLost && nothingDone && failure.Kind == ChatFailureKind.Other)
+                    // Feedback F2: lượt có ảnh chưa làm được gì mà hỏng (mọi loại lỗi) thì không giữ phiên vừa nhận ảnh: khung chat trả
+                    // file về để gửi lại, và bản chép phiên có thể chưa kịp ghi.
+                    if (Images != null && !failure.SessionLost && nothingDone)
                     {
-                        _owner.RestoreSession(_generation, SessionBefore);
-                        if (MentionsImageInput())
+                        AbandonImageSession();
+                        if (failure.Kind == ChatFailureKind.Other && MentionsImageInput())
                         {
                             message = AgentTexts.ImageRejected;
                         }
@@ -369,6 +375,21 @@ namespace AIchatREVIT.Agent
 
                 TimeSpan duration = result?.DurationMs is long ms ? TimeSpan.FromMilliseconds(ms) : _sinceStart.Elapsed;
                 _sink.ReportCompleted(AgentTexts.Completed(duration, result?.TotalCostUsd));
+            }
+
+            /// <summary>Feedback F2: lượt có ảnh chưa làm được gì (bị Dừng hay hỏng) thì trở về phiên trước lượt, và thôi nhớ mã phiên từ lượt này.</summary>
+            private void AbandonImageSession()
+            {
+                lock (_gate)
+                {
+                    if (Images == null || _anyText || _sawTool)
+                    {
+                        return;
+                    }
+
+                    _sessionFrozen = true;
+                    _owner.RestoreSession(_generation, SessionBefore);
+                }
             }
 
             private bool MentionsImageInput()
@@ -562,7 +583,13 @@ namespace AIchatREVIT.Agent
                 if (ev.SessionId != null)
                 {
                     // Nhớ cả khi lượt bị Dừng: cuộc trò chuyện vẫn mở lại được (trừ khi đã bấm Cuộc trò chuyện mới).
-                    _owner.RememberSession(_generation, ev.SessionId);
+                    lock (_gate)
+                    {
+                        if (!_sessionFrozen)
+                        {
+                            _owner.RememberSession(_generation, ev.SessionId);
+                        }
+                    }
                 }
 
                 if (_cancellation.IsCancellationRequested)

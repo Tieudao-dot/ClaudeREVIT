@@ -44,6 +44,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private int _attachmentEpoch;
         private int _pastedImages;
         private string _attachmentDocument = string.Empty;
+        private string? _droppedFromDocument;
 
         public ObservableCollection<PendingAttachmentViewModel> Attachments => _attachments;
 
@@ -228,7 +229,8 @@ namespace AIchatREVIT.Chat.ViewModels
 
             SyncAttachmentDocument();
             if (!string.Equals(documentKey, CurrentDocumentKey, StringComparison.Ordinal)
-                || _attachments.Count + _attachmentsLoading + attachments.Count > AttachmentLimits.MaxFiles)
+                || _attachments.Count + _attachmentsLoading + attachments.Count > AttachmentLimits.MaxFiles
+                || _attachments.Sum(a => a.Attachment.Text?.Length ?? 0) + attachments.Sum(a => a.Text?.Length ?? 0) > AttachmentLimits.MaxTotalDocumentChars)
             {
                 SetPromptNotice(ChatTexts.AttachNotKept, true);
                 return;
@@ -253,6 +255,19 @@ namespace AIchatREVIT.Chat.ViewModels
             RaiseAttachmentState();
         }
 
+        /// <summary>
+        /// Màn hình vừa chuyển sang cuộc trò chuyện khác (mở lại từ danh sách, đổi file): file chưa gửi thuộc cuộc cũ, bỏ. Đổi file
+        /// thì <see cref="SyncAttachmentDocument"/> chạy ngay sau đó và nói cho khách.
+        /// </summary>
+        private void DropAttachmentsOfPreviousConversation()
+        {
+            if (_attachments.Count > 0 || _attachmentsLoading > 0)
+            {
+                _droppedFromDocument = _attachmentDocument;
+                ClearAttachments();
+            }
+        }
+
         /// <summary>File dự án đang mở đã đổi so với lúc đính kèm: bỏ file chưa gửi và nói cho khách.</summary>
         private void SyncAttachmentDocument()
         {
@@ -270,6 +285,12 @@ namespace AIchatREVIT.Chat.ViewModels
                 _queuedAttachments = Array.Empty<TurnAttachment>();
                 ReturnQueuedToInput(null);
                 dropped = true;
+            }
+
+            if (_droppedFromDocument != null)
+            {
+                dropped |= !string.Equals(_droppedFromDocument, current, StringComparison.Ordinal);
+                _droppedFromDocument = null;
             }
 
             if (dropped)

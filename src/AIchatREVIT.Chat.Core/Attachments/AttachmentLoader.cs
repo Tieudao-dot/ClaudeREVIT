@@ -85,7 +85,7 @@ namespace AIchatREVIT.Chat.Attachments
             {
                 string extension = Path.GetExtension(name);
                 extension = extension.Length > 8 ? string.Empty : extension;
-                name = name.Substring(0, AttachmentLimits.MaxNameLength - extension.Length - 1) + "…" + extension;
+                name = Cut(name, AttachmentLimits.MaxNameLength - extension.Length - 1) + "…" + extension;
             }
 
             return name.Length == 0 ? "file" : name;
