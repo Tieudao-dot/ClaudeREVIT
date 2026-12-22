@@ -41,9 +41,15 @@ namespace AIchatREVIT.Chat.ViewModels
         private readonly RelayCommand _toggleCommand;
         private readonly RelayCommand _closeCommand;
         private bool _isOpen;
+        private bool _pointsToQuickStart;
 
-        internal HelpViewModel(Action<string> fillInput)
+        internal HelpViewModel(Action<string> fillInput, Action showQuickStart)
         {
+            ShowQuickStartCommand = new RelayCommand(() =>
+            {
+                IsOpen = false;
+                showQuickStart();
+            });
             _toggleCommand = new RelayCommand(() => IsOpen = !IsOpen);
             _closeCommand = new RelayCommand(() => IsOpen = false);
             var examples = new List<HelpExampleViewModel>();
@@ -72,6 +78,25 @@ namespace AIchatREVIT.Chat.ViewModels
             get => _isOpen;
             set => SetProperty(ref _isOpen, value);
         }
+
+        /// <summary>
+        /// Đợt UX 3 (ý 9): khối "Bắt đầu nhanh" đang hiện thì phần "5 phút đầu" chỉ còn trỏ về khối đó, không liệt kê câu mẫu nữa.
+        /// </summary>
+        public bool PointsToQuickStart
+        {
+            get => _pointsToQuickStart;
+            internal set
+            {
+                if (SetProperty(ref _pointsToQuickStart, value))
+                {
+                    OnPropertyChanged(nameof(ShowExamples));
+                }
+            }
+        }
+
+        public bool ShowExamples => !_pointsToQuickStart;
+
+        public RelayCommand ShowQuickStartCommand { get; }
 
         public IReadOnlyList<HelpExampleViewModel> Examples { get; }
 

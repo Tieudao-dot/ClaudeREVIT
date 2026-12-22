@@ -40,6 +40,43 @@ namespace AIchatREVIT.Chat.History
             }
         }
 
+        /// <summary>
+        /// Đợt UX 3 (ý 3): bảng khác mở nên bảng này tự đóng. Đang đổi tên dở thì nhớ chữ đã gõ để mở lại còn nguyên (chữ ở ô tìm
+        /// vốn đã được giữ).
+        /// </summary>
+        internal void SwitchAwayFromList()
+        {
+            if (_list == null || !_list.IsOpen)
+            {
+                return;
+            }
+
+            ConversationRowViewModel? row = _list.Rows.FirstOrDefault(r => r.IsRenaming);
+            _keptRename = row == null ? null : new KeptRename(_active, row.Id, row.Title, row.EditText);
+            _list.IsOpen = false;
+        }
+
+        private sealed class KeptRename
+        {
+            public KeptRename(Conversation file, string id, string title, string text)
+            {
+                File = file;
+                Id = id;
+                Title = title;
+                Text = text;
+            }
+
+            public Conversation File { get; }
+
+            public string Id { get; }
+
+            public string Title { get; }
+
+            public string Text { get; }
+        }
+
+        private KeptRename? _keptRename;
+
         /// <summary>Gắn hộp "Lưu cuộc trò chuyện" (add-in). Không gắn thì nút Xuất báo chưa xuất được.</summary>
         public void AttachExportTarget(IConversationExportTarget target) => _exportTarget = target ?? throw new ArgumentNullException(nameof(target));
 
@@ -91,8 +128,9 @@ namespace AIchatREVIT.Chat.History
             };
             archived.Messages.AddRange(conversation.Messages.Skip(Math.Max(0, conversation.Messages.Count - HistoryLimits.HistoryMaxMessages)));
             conversation.Archived.Insert(0, archived);
-            bool overflow = conversation.Archived.Count > HistoryLimits.MaxConversationsPerFile - 1;
-            while (conversation.Archived.Count > HistoryLimits.MaxConversationsPerFile - 1)
+            // Chỉ bỏ cuộc cũ khi khách thật sự đã thêm nội dung mới.
+            bool overflow = conversation.Added && conversation.Archived.Count > HistoryLimits.MaxConversationsPerFile - 1;
+            while (conversation.Added && conversation.Archived.Count > HistoryLimits.MaxConversationsPerFile - 1)
             {
                 conversation.Archived.RemoveAt(conversation.Archived.Count - 1);
             }
@@ -132,7 +170,10 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
-            list.StateText = IsEnabled && _active.Identity.IsSaved ? string.Empty : ChatTexts.ConversationsNotSaved;
+            // Lối tắt, bản mới hơn: dùng câu của tình huống đó (không nói "sẽ thử lại").
+            list.StateText = IsActiveBlocked
+                    ? (_active.BlockedText == ChatTexts.HistoryBusy ? ChatTexts.ConversationsBusy : _active.BlockedText ?? string.Empty)
+                    : IsActiveSaved ? string.Empty : ChatTexts.ConversationsNotSaved;
             string query = list.Query.Trim();
             string folded = Fold(query);
             bool running = _surface != null && _surface.IsRunning;
@@ -153,6 +194,16 @@ namespace AIchatREVIT.Chat.History
             }
 
             list.SetRows(rows);
+            KeptRename? kept = _keptRename;
+            if (kept != null)
+            {
+                _keptRename = null;
+                // Đúng file, đúng cuộc, tên chưa đổi: "cuộc đang mở" có thể đã là cuộc khác thì bỏ chữ đang gõ.
+                if (ReferenceEquals(kept.File, current))
+                {
+                    rows.FirstOrDefault(r => r.Id == kept.Id && r.Title == kept.Title)?.ResumeRename(kept.Text);
+                }
+            }
             list.EmptyText = rows.Count > 0 ? string.Empty : query.Length > 0 ? ChatTexts.ConversationsNothingFound : ChatTexts.ConversationsEmpty;
         }
 
@@ -162,8 +213,12 @@ namespace AIchatREVIT.Chat.History
             var open = new RelayCommand(() => OpenConversation(id), () => !isCurrent && !running && _surface != null);
             var export = new RelayCommand(() => ExportConversation(id));
             var delete = new RelayCommand(() => DeleteConversation(id), () => !isCurrent && !running && _surface != null);
-            return new ConversationRowViewModel(id, ChatTexts.ConversationLine(title, date, count, isCurrent), isCurrent, open, export, delete, title, newTitle => RenameConversation(id, newTitle), IsEnabled && _active.Identity.IsSaved);
+            return new ConversationRowViewModel(id, ChatTexts.ConversationLine(title, date, count, isCurrent), isCurrent, open, export, delete, title, newTitle => RenameConversation(id, newTitle), IsActiveSaved);
         }
+
+        /// <summary>Cuộc đang theo có được ghi ra đĩa không (lịch sử bật, file đã lưu, lịch sử trên đĩa đã đọc được).</summary>
+        private bool IsActiveSaved =>
+            IsEnabled && _active.Identity.IsSaved && string.Equals(_active.ReadCode, _active.Identity.HistoryCode, StringComparison.Ordinal);
 
         /// <summary>Tên đang hiện của cuộc đang mở: tên khách đã đặt, không có thì tên tự đặt từ câu đầu.</summary>
         private static string CurrentTitle(Conversation conversation) => conversation.CustomTitle ?? TitleOf(conversation.Messages);
@@ -174,10 +229,11 @@ namespace AIchatREVIT.Chat.History
         /// </summary>
         internal bool RenameConversation(string id, string? text)
         {
-            if (!IsEnabled || !_active.Identity.IsSaved)
+            if (!IsActiveSaved)
             {
-                return false; // lịch sử tắt hoặc file chưa lưu: không đổi tên (không đổi trong bộ nhớ)
+                return false; // lịch sử tắt, file chưa lưu hay lịch sử chưa đọc được: không đổi tên (không đổi trong bộ nhớ)
             }
+
 
             string name = CleanTitle(text ?? string.Empty, HistoryLimits.TitleMaxChars);
             if (name.Length == 0)
@@ -266,14 +322,23 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
-            int index = _active.Archived.FindIndex(a => string.Equals(a.Id, id, StringComparison.Ordinal));
-            if (index < 0
-                || !surface.Confirm(ChatTexts.ConversationDeleteTitle, ChatTexts.ConversationDeleteMessage, ChatTexts.HistoryDeleteButton, ChatTexts.CancelButton))
+            Conversation asked = _active;
+            string? code = asked.Identity.HistoryCode;
+            if (!asked.Archived.Any(a => string.Equals(a.Id, id, StringComparison.Ordinal))
+                || !surface.Confirm(ChatTexts.ConversationDeleteTitle, ChatTexts.ConversationDeleteMessage, ChatTexts.HistoryDeleteButton, ChatTexts.CancelButton)
+                || !StillAskedAbout(asked, code))
             {
                 return;
             }
 
-            _active.Archived.RemoveAt(index);
+            // Tìm lại theo mã sau khi hỏi: vị trí trong danh sách có thể đã đổi.
+            int index = asked.Archived.FindIndex(a => string.Equals(a.Id, id, StringComparison.Ordinal));
+            if (index < 0)
+            {
+                return;
+            }
+
+            asked.Archived.RemoveAt(index);
             Capture(_active);
             Save(_active);
             Conversations.Feedback = string.Empty;

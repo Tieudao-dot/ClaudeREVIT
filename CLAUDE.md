@@ -550,6 +550,147 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   tớ". Luồng chính hiểu là dừng toàn bộ việc dựng quy trình đăng bản thử qua nhánh `ban-thu` (nhánh `rvt/dang-ban-thu`, tip
   đã kiểm `c27ba92`); thread dừng, giữ nguyên phần đã làm, không ai tạo nhánh `ban-thu`, không đẩy gì lên repo build cho
   việc này. Làm tiếp khi chủ dự án dặn. Các chốt ở hai mục 16/12 phía trên giữ nguyên để dùng lại.
+- **22/12/2026, UX / UI khung chat đợt 3** (chủ dự án): dặn "lên plan cải thiện UX, UI cho khung chat cho tớ"; rồi "bổ
+  sung thêm cho tớ ý làm gọn thanh phía trên khung chat và phía dưới phần suggest làm gọn lại chỉ để trong 1 dòng thôi";
+  rồi "giao đến 1 sub-thread mới làm gói 1 và gói 2 cho tớ". Kế hoạch ở `docs/cai-thien/ke-hoach-ux3.md` (bản khảo sát
+  kèm file, dòng mã: `ke-hoach-ux3-khao-sat.md`). Chốt bằng nút bấm:
+  - ý 1 bảng trong câu trả lời: tối đa "30 hàng, 8 cột", phần còn lại lấy bằng nút Chép;
+  - ý 2 nút Chép luôn thấy, "Chép mã" cho khối mã; "Đã chép" hiện 2 giây;
+  - ý 3 "Một lúc một bảng": mở bảng mới thì bảng đang mở tự đóng, giữ chữ đang gõ dở; vùng thẻ phía trên tối đa 40 %
+    chiều cao khung chat, vượt thì cuộn;
+  - ý 4 nút "↓ Có tin mới";
+  - ý 5 đồng hồ thời gian đã chạy ở dòng trạng thái: "Hiện ngay từ đầu" (không phải từ giây thứ 10 như đề xuất);
+  - ý 6 nhãn tin trả lời: "Trợ lý" (không phải "AIchatREVIT" như đề xuất); file xuất cuộc trò chuyện đổi sang "Trợ lý"
+    cho khớp. Dòng trạng thái và bảng Trợ giúp giữ như chốt 15/12;
+  - ý 7 thêm ảnh chụp giao diện (các thẻ UX 2, ý mới, cỡ 240 px, nhiều thẻ mở);
+  - ý 8 thanh nút phía trên một dòng: luôn thấy "Cuộc mới, Cài đặt, ?"; Skill vẽ, Lịch sử, Mẫu câu vào "Thêm ▾";
+  - ý 16 phần gợi ý phía trên ô nhập đúng một dòng; câu không vừa thì "Nút +N mở danh sách";
+  - ý 9 khối "Bắt đầu nhanh" ở màn hình trống: "Có, bỏ chỗ trùng", 5 câu gợi ý;
+  - ý 10 thẻ cần quyết nổi hơn: "Không đổi", KHÔNG làm;
+  - ý 11 giờ trên từng tin; ý 12 tin của khách dài hơn 12 dòng thì gập, có "Xem thêm" ("Duyệt cả ba" con số: 2 giây, 5
+    câu, 12 dòng);
+  - Gói 3 (ý 13, 14, 15) chưa làm.
+  Không ý nào đụng cổng an toàn, hoàn tác, bộ cài, quản lý thiết bị nên đi quy trình gọn. Câu chữ mới chờ duyệt trong
+  bảng lời văn của bàn giao.
+- **22/12/2026, chốt thêm UX 3** (chủ dự án, nút bấm), sau khi thread UX 3 báo ý 9 và ý 16 chồng nhau (câu gợi ý hiện chỉ
+  hiện khi cuộc trò chuyện trống): "Trống: khối; sau đó: 1 dòng" — cuộc trò chuyện trống thì hiện khối "Bắt đầu nhanh",
+  sau khi đã chat thì phía trên ô nhập có một dòng gợi ý kèm "+N" (gợi ý hiện cả sau tin đầu là hành vi mới). "Phần
+  suggest" là "Chỉ khối Gợi ý câu lệnh" (bỏ tiêu đề và dòng nhắc; các thanh khác giữ nguyên). Số câu gợi ý "Giữ 6 như
+  hiện nay": số 5 ở mục trên do luồng chính ghi sai là "số đang dùng", nay thay bằng 6.
+- **22/12/2026, chốt sau đợt A của UX 3** (chủ dự án, nút bấm), `rvt/ux3` @ `a997b41`: agent đẩy mã khi còn 1 test đỏ rồi
+  sửa xong mới báo: "Giữ bản sửa, nhắc thread" (test đỏ thì không đẩy; báo trước rồi mới sửa). "Duyệt cả 4" chi tiết bảng:
+  ô rộng tối đa 240, dài hơn xuống dòng trong ô; "30 hàng" không tính hàng tiêu đề; hàng thừa ô dồn chữ vào ô cuối, bảng
+  lệch hiện nguyên chữ; nút Chép lúc chưa rê chuột mờ 55 %. Lỗi tự cuộn có sẵn (thẻ hiện phía dưới làm thôi tự cuộn):
+  "Sửa luôn". Lời văn đợt A: "Duyệt" ("Chép mã", "Chép đoạn mã này.", "Đã chép", "↓ Có tin mới", "Xuống cuối cuộc trò
+  chuyện.", "Còn N hàng, bấm Chép để lấy cả bảng." cùng hai biến thể cột, đồng hồ "· 0:42").
+- **22/12/2026, chốt sau đợt B của UX 3** (chủ dự án, nút bấm): test cũ đòi thanh nút xuống dòng khi hẹp: "Đổi thành canh
+  'một dòng'" (giữ test, đổi nội dung và tên); một test khác chỉ đổi tên. Nút "Cuộc trò chuyện mới": "Đổi luôn thành 'Cuộc
+  mới'" (khác đề xuất chờ xem ảnh). Mục Skill vẽ: "Tính chung vào 40%". Trợ giúp ghi "(bấm Thêm ▾ rồi Skill vẽ, hoặc gõ /
+  rồi chọn skill)". "Duyệt": nút thanh trên đệm hai bên 6, bỏ bề rộng tối thiểu. "Duyệt cả ba": khối "Bắt đầu nhanh" ẩn
+  khi ô nhập có chữ; Cài đặt và Lịch sử ngoài luật "một lúc một bảng"; Esc đóng "Thêm ▾", Lịch sử, "+N" trước, không dừng
+  việc đang chạy. Lời văn đợt B "Duyệt": "Thêm ▾" ("Mở Skill vẽ, Lịch sử, Mẫu câu."), "Bắt đầu nhanh", "Xem trợ giúp",
+  "Xem các câu ở khối “Bắt đầu nhanh”", "+N" ("Xem cả danh sách gợi ý (còn N câu chưa hiện)."), "Điền câu này vào ô nhập
+  (chưa gửi).". Dòng gợi ý sau khi đã chat theo quy tắc sẵn có trong mã, không có nút tắt riêng (đã báo, chủ dự án chưa có
+  ý khác).
+- **22/12/2026, chốt sau đợt C của UX 3** (chủ dự án, nút bấm), `rvt/ux3` @ `ba3d00a`: chữ "Cuộc mới": "Chỉ sửa câu gọi
+  tên nút" (câu báo cuộc trò chuyện quá dài đổi thành 'Bấm "Cuộc mới"…' kèm bài test đòi chữ cũ, sửa một dòng README; các
+  chỗ khác nhắc "cuộc trò chuyện mới" giữ nguyên). Bài test chập chờn của UX 2 (tin xếp hàng chờ gửi): "Sửa cách bài test
+  lấy lượt", không đổi điều được kiểm. Ảnh giao diện trên CI (50 cảnh): "Để nguyên", không sửa `ci.yml`. "Duyệt cả": giờ
+  trên tin "14:32", khác ngày "21/12/2026 14:32"; "Xem thêm" / "Thu gọn"; tin Hệ thống cũng có giờ; giờ của câu trả lời là
+  lúc bắt đầu lượt; file xuất không ghi giờ; mở lại khung chat thì tin dài gập lại.
+- **22/12/2026, chốt sau test độc lập của UX 3** (chủ dự án, nút bấm), `rvt/ux3-test` @ `6aa542d`: lỗi khối "Bắt đầu
+  nhanh" tự nhảy về đầu khi khách đang cuộn xem: "Chỉ cuộn về đầu lúc vừa hiện"; lỗi nút "↓ Có tin mới" khi cuộc trò chuyện
+  trống: "Ẩn nút khi khối đang hiện". Ghi nhận: lần đẩy `rvt/ux3-test` này CI trên repo gốc `Tieudao-dot/ClaudeREVIT` đã
+  nhận chạy trở lại (lần chạy `50977705045`).
+- **22/12/2026, chốt sau khi xem ảnh CI của UX 3** (chủ dự án, nút bấm; CI `50977705045` trên `6aa542d` xanh đủ bước):
+  tin dài gập bị cắt chân chữ dòng cuối: "Sửa: đo dòng thật" (cắt đúng 12 dòng); hai thanh cuộn khi mở Trợ giúp trong
+  khung thấp: "Chỉ giữ thanh của vùng 40%" (nút Đóng cuộn theo nội dung); ô chọn tầng nền trắng ở giao diện tối (có từ UX
+  2): "Làm luôn"; bấm "Cuộc mới" khi khối "Bắt đầu nhanh" đã cuộn xuống: "Giữ nguyên chỗ".
+- **22/12/2026, UX 3, lỗi hiếm của nút "↓ Có tin mới"** (nút còn hiện dù đang ở cuối, sau khi khối "Bắt đầu nhanh" ẩn đi
+  trong khung rất thấp): chủ dự án chọn "Sửa luôn".
+- **22/12/2026, UX 3, ô chọn tầng** (chủ dự án, nút bấm): kiểu ô chọn theo theme, mũi tên tam giác nhỏ: "Duyệt, xem ảnh
+  sau"; Esc khi danh sách tầng đang xổ lúc đang chạy việc: "Esc đóng danh sách trước", không dừng việc.
+- **22/12/2026, UX 3, rãnh thanh cuộn của danh sách tầng** (luôn hiện dù chỉ vài tầng): chủ dự án chọn "Sửa luôn".
+- **22/12/2026, UX 3, CI đỏ vì test thiết bị chập chờn** (chủ dự án, nút bấm): CI `50982430946` trên `rvt/ux3-test` @
+  `1b7f473` đỏ đúng một test của quản lý thiết bị, trên một nền (`DeviceServiceTests.SlowWriter_DoesNotStarveTheOtherSession_
+  NoWriteIsLost`, mong 20 dòng được 19); UX 3 không sửa phần đó. Chốt "Giao thread Quản lý thiết bị soi": thread đó điều
+  tra, chưa sửa, báo nguyên nhân và phương án; UX 3 không đụng. Vùng thẻ phải cuộn không có đường ngăn với tin nhắn: "Thêm
+  đường kẻ mảnh".
+- **22/12/2026, ba test cũ chập chờn** (thread Thêm thư mục dự án báo, không thuộc việc của thread đó):
+  `SettingsTests.OpeningTheSettings_AsksClaudeCodeForTheModelList_OncePerLogin`,
+  `DispatcherTests.StillRunningAfterFinishTimeout_ReportsUnknownOutcome`,
+  `McpServerTests.SlowClient_IsDisconnected_AfterReceiveTimeout`. Chủ dự án chọn "Gom lại, soi sau UX 3": khi UX 3 chốt xong,
+  luồng chính giao một việc riêng điều tra (chỉ đọc và chạy lặp), báo nguyên nhân rồi chủ dự án quyết sửa. Cảnh báo biên
+  dịch của bộ test tăng 120 → 123 ở UX 3: luồng chính áp dụng chốt 15/12 (viết lại câu test, không đổi điều được kiểm), đã
+  báo chủ dự án.
+- **22/12/2026, UX 3, CI cuối đỏ hai test cũ** (chủ dự án, nút bấm): CI `50986567417` trên `rvt/ux3-test` @ `7ddd32c` đỏ
+  `TextBatcherTests.TimerFlushes_WithoutMoreInput` và `LvGopChatTests.ClearHistory_WithoutAPromptSurface_DeletesNothing`.
+  Bài sau lộ nguy cơ có từ trước UX 3 (đọc từ mã, chưa chứng minh): add-in đọc file lịch sử trò chuyện một lần, hụt thì coi
+  là hỏng và lần lưu sau ghi đè lịch sử cũ. Chốt "Sửa đủ, trong UX 3": thử lại khi đọc hụt, vẫn hụt thì giữ bản file cũ
+  thay vì ghi đè; thời gian thử lại, tên file giữ lại và câu chữ phải trình chủ dự án duyệt trước khi viết. CI: "Nới hạn
+  chờ bài test đó" (chỉ bài hẹn giờ, không đổi điều được kiểm; không đổi `build.ps1`).
+- **22/12/2026, sửa lỗi mất lịch sử trò chuyện** (chủ dự án, nút bấm; làm trong UX 3, ngoài kế hoạch UX 3 ban đầu). Thread
+  UX 3 chứng minh bằng test, lỗi có từ trước UX 3: mở dự án lúc file lịch sử đang bị giữ hoặc hỏng thì chat tiếp ghi đè
+  lịch sử cũ, đóng Revit thì xoá hẳn; tắt "Lưu lịch sử" rồi mở lại và bật lại cũng xoá lịch sử cũ. Chốt:
+  - "Duyệt cả cách làm và 4 số": đọc hụt thì thử lại 5 lần cách nhau 50 ms; vẫn bận thì không ghi, không xoá, thử lại khi
+    đổi dự án, sau mỗi lượt, lúc đóng; đọc lại được thì gộp cuộc cũ vào danh sách cuộc trò chuyện. File hỏng thật (đọc trọn
+    được mà nội dung sai, rỗng hoặc quá 16 MB) thì giữ 1 bản mỗi dự án, đuôi `.hong`, cùng thư mục lịch sử, tự xoá sau 30
+    ngày; hai nút xoá lịch sử xoá cả bản này. Ba test cũ đổi điều mong đợi theo hành vi mới;
+  - "Duyệt cả 6 câu": "Mình chưa mở được lịch sử của file này. Lịch sử cũ vẫn còn, mình sẽ thử lại. Tới lúc đó tin mới chưa
+    được lưu."; "Mình mở được lịch sử cũ rồi. Bạn xem trong danh sách các cuộc trò chuyện nhé."; "Lịch sử cũ của file này bị
+    hỏng nên mình không hiện được. Mình giữ một bản trên máy bạn 30 ngày."; "Mình chưa lưu được cuộc trò chuyện này, sẽ thử
+    lại sau. Bạn vẫn chat bình thường."; "Mình chưa xoá hết được lịch sử vì có file đang bận. Bạn thử lại sau nhé."; "Thư
+    mục lịch sử là lối tắt nên mình không đọc và không lưu vào đó.";
+  - "Sửa cả hai": lỗi tắt rồi bật lại "Lưu lịch sử", và lưu dự án thành tên khác đè lên file từng có lịch sử;
+  - "Có, sửa bài test" `ClearHistory_WithoutAPromptSurface_DeletesNothing` (chờ lượt trả lời xong, không đổi điều được
+    kiểm). Hạn chờ `TimerFlushes_WithoutMoreInput` đã nới 5 → 30 giây.
+- **22/12/2026, test thiết bị chập chờn `SlowWriter_…`** (chủ dự án, nút bấm, sau báo cáo điều tra của thread Quản lý thiết
+  bị): add-in chờ khoá file trạng thái tối đa 3 giây (`DeviceLimits.StateLockWait`), hết hạn thì bỏ lượt ghi im lặng, hậu
+  quả nhẹ (một thông báo có thể hiện lại); test chỉ chờ 0,7 giây. Chốt "Chỉ sửa bài test", không sửa add-in. Làm trên nhánh
+  `rvt/qltb-test-on-dinh` (tách từ `69168e8`), gộp vào khi ra bản.
+- **22/12/2026, lịch sử trò chuyện, câu chữ phát sinh** (chủ dự án, nút bấm): danh sách cuộc trò chuyện khi file bận:
+  "Mình chưa mở được lịch sử của file này nên chưa lưu được. Mình sẽ thử lại."; công tắc "Lưu lịch sử" không ghi nhớ được:
+  "Mình chưa ghi nhớ được lựa chọn này. Bạn thử lại sau nhé."; khi gộp cuộc cũ (tắt rồi bật lại, lưu đè): "Có, dùng câu đã
+  duyệt" ("Mình mở được lịch sử cũ rồi…"). Giới hạn còn lại, đã báo chủ dự án: file bận suốt tới lúc đóng Revit thì phần
+  chat mới của phiên đó mất (lịch sử cũ còn); hai cửa sổ Revit cùng mở một file thì bên lưu sau thắng; chép file dự án khác
+  đè cùng đường dẫn (không qua Save As) thì vẫn bỏ lịch sử cũ.
+- **22/12/2026, test thiết bị chập chờn thứ hai `UnreadableFileForAMoment_IsNotTreatedAsEmpty`** (chạy lặp 225 lần trên
+  cloud không đỏ, nguyên nhân chưa chứng minh): chủ dự án chọn "Sửa bài test này luôn", cùng nhánh `rvt/qltb-test-on-dinh`,
+  không sửa add-in.
+- **22/12/2026, tự quyết câu hỏi không nghiêm trọng, báo cáo khi xong hết** (chủ dự án, nguyên văn): "khi nào xong hết các
+  task thì báo cáo lại tớ nhé. Nếu có câu hỏi nào không quá nghiêm trọng thì tự quyết. Vấn đề quan trọng thì thông báo để tớ
+  lựa chọn quyết định". Lời dặn này thay phần "không được tự quyết cách xử lý" của ngày 15/12 cho các việc đang chạy (UX 3
+  kèm sửa lịch sử trò chuyện, sửa test thiết bị, thư mục dự án phần luồng chính điều phối). Cách hiểu của luồng chính (đã
+  báo chủ dự án):
+  - tự quyết, ghi vào "Quyết định tự chọn" để chủ dự án xem ở báo cáo cuối: câu chữ nhỏ, lỗi hình thức nhẹ, cách hiểu chi
+    tiết, sửa bài test không đổi điều được kiểm, thứ tự và cách chia việc, con số nhỏ về hình thức; luôn chọn cách rẻ, an
+    toàn, đổi lại được;
+  - vẫn hỏi chủ dự án: việc có thể làm mất dữ liệu của khách; đụng cổng an toàn, hoàn tác, bộ cài, quản lý thiết bị (mã
+    add-in), CI phát hành; bỏ, tắt hay đổi điều được kiểm của test; thêm thư viện ngoài; đổi hành vi lớn khách thấy; con số
+    khách gặp làm đổi kết quả; CI đỏ mà không rõ nguyên nhân; và mọi việc luôn phải hỏi (merge `main`, PR, tag, phát hành,
+    gửi ra ngoài, xoá dữ liệu, bản thử mới cho khách);
+  - không báo từng bước; báo một lần khi xong hết, hoặc ngay khi có vấn đề quan trọng.
+- **22/12/2026, lịch sử trò chuyện, test độc lập lượt đầu không đạt** (chủ dự án, nút bấm): còn bốn đường mất lịch sử
+  (file dự án A bận rồi sang dự án B và đóng Revit; hai ca lưu dự án đè tên lên nhau; lưu đè lên dự án đủ 20 cuộc): "Sửa cả
+  bốn". File hỏng một phần và file rỗng đè bản `.hong`: "Có, sửa cả hai". Cài lùi bản add-in cũ gặp lịch sử do bản mới hơn
+  ghi: "Không đụng file, hiện câu mới": "Lịch sử của file này do bản AIchatREVIT mới hơn lưu nên mình chưa mở được. Lịch sử
+  cũ vẫn còn, tin mới chưa được lưu." Luồng chính dặn thêm: nếu lượt test độc lập kế tiếp vẫn tìm ra đường mất dữ liệu mới
+  thì dừng, báo chủ dự án, xét tách phần lịch sử thành việc riêng theo quy trình đầy đủ.
+- **22/12/2026, lịch sử trò chuyện, test độc lập lượt hai không đạt** (chủ dự án, nút bấm): lỗi có từ trước UX 3, thẻ hỏi xoá
+  lịch sử mở ở dự án A, khách chuyển sang dự án B rồi bấm Xoá thì xoá nhầm lịch sử của B: "Sửa ngay, duyệt câu", câu mới
+  "Bạn đã chuyển sang file khác nên mình chưa xoá gì." Hai ca hiếm khi lưu đè dự án (gộp vượt 20 cuộc thì cắt cuộc cũ; file
+  bận cùng lịch sử của dự án cũ khác) và ba điểm nhẹ ("Xoá toàn bộ" báo đã xoá khi thư mục là lối tắt; bản `.hong` còn giữ
+  nội dung cuộc đã xoá tới 30 ngày; lưu file gần 8 MB mất khoảng 0,2 giây trên luồng giao diện): "Tách việc riêng, làm kỹ",
+  không sửa trong UX 3, ghi vào "giới hạn đã biết"; việc riêng theo quy trình đầy đủ, mở sau khi UX 3 chốt.
+- **22/12/2026, CI chỉ tự chạy với nhánh tên `rvt/**-test` (và `rvt/lv1-gop*`)**, và không chạy khi đẩy một commit đã có
+  sẵn lên nhánh mới: nhánh nào cần CI thì đặt tên kết thúc bằng `-test` ngay từ đầu.
+- **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
+  chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
+  `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
+  mỗi lần đọc, trợ lý vẫn chạy với công cụ có sẵn bị tắt; "quy tắc dự án" lưu hai bản; đợt 1 đọc văn bản và bảng. PDF có
+  chữ đọc bằng thư viện PdfPig 0.1.16 (Apache-2.0, thư viện ngoài đầu tiên) chạy trong chương trình phụ `.exe` riêng đi
+  kèm bộ cài, vì bản này có lỗ hổng đã công bố. Bốn việc TM1–TM4 làm lần lượt theo quy trình đầy đủ. Việc này và UX 3
+  cùng sửa khung chat từ `69168e8`: cần bước gộp trước khi ra bản thử.
 - **15/12/2026, không "chạy lại" lần CI đang giữ file còn dùng** (bài học): luồng chính gọi chạy lại lần CI của bản
   26.12.3, GitHub xoá ngay file tải về của lần đó, lần chạy lại kẹt hàng chờ nên link tải chết. Từ đây muốn build lại thì
   tạo lần chạy mới, không chạy lại lần cũ; trước khi đề xuất thao tác với CI phải nêu rõ nó có làm mất thứ đang có không.
@@ -1466,6 +1607,8 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 | Cải thiện UX add-in | `session_01D56HmJ7UUKzGTib1JBXwbM` (phiên cloud, mở 10/12/2026, tên cũ "Cài đặt và đăng nhập (chờ lệnh)") | Nút Cài đặt (tài khoản, model, mức suy nghĩ, các công tắc), tự cài Claude Code, đăng nhập qua trình duyệt, kiểm gói Pro / Max / Ultra. Đã soạn kế hoạch; chưa viết mã. Không chạy song song với đợt nâng cấp 2; chỉ triển khai khi chủ dự án đồng ý rõ. Nhánh sau này `rvt/cai-dat-dang-nhap`. Cha: luồng chính. Model khi mở: Opus mức high; từ 10/12/2026 mặc định Sonnet mức medium |
 | Nâng cấp lệnh vẽ (`lenh-ve`) | `session_01D56HmHFsTSibJucxC53tYc` (phiên cloud, luồng chính mở 11/12/2026) | Thread làm của việc nâng cấp bộ lệnh vẽ theo `docs/cai-thien/ke-hoach-lenh-ve.md` (bốn đợt, 3D đi trước). Xuất phát từ `rvt/cai-thien-ke-hoach` tại `2ef4b9e`. Nhánh `rvt/lv<đợt>-<việc>`. Phiên chỉ điều phối, mỗi task một agent con mới; xong task thì báo luồng chính, không tự test thay. Cha: luồng chính. Model: Sonnet mức medium |
 | Test nâng cấp lệnh vẽ (`lenh-ve-test`) | `session_01D56HmHiZpUXNZbwV2EeVEY` (phiên cloud, luồng chính mở 11/12/2026) | Sub-thread test của việc nâng cấp bộ lệnh vẽ: nhận từng task từ luồng chính, test trên nhánh `<nhánh của task>-test`, báo ĐẠT / KHÔNG ĐẠT về luồng chính. Không viết tính năng mới. Phiên chỉ điều phối, mỗi task một agent con mới. Cha: luồng chính. Model: Sonnet mức medium |
+| Thêm thư mục dự án (`thu-muc-du-an`) | `session_01D56HmGJgbq7doyuc1aHakU` (phiên cloud, luồng chính mở 22/12/2026) | Sub-thread do chủ dự án dặn mở 22/12/2026: "tớ muốn phát triển thêm tính năng Thêm thư mục cho file dự án từ local. Tớ sẽ trao đổi rõ hơn ở trong thread đó". Chủ dự án trao đổi trực tiếp trong thread; thread làm rõ yêu cầu, viết kế hoạch cho chủ dự án duyệt rồi mới viết mã. Thread cha: luồng chính. Model: Sonnet, mức medium |
+| UX 3, khung chat (`ux3`) | `session_01D56HmFm3qNPqs9kyZq6gJA` (phiên cloud, luồng chính mở 22/12/2026) | Sub-thread do chủ dự án dặn mở 22/12/2026: "giao đến 1 sub-thread mới làm gói 1 và gói 2 cho tớ". Làm Gói 1 và Gói 2 của `docs/cai-thien/ke-hoach-ux3.md` (trừ ý 10) theo quy trình gọn. Nhánh `rvt/ux3`, `rvt/ux3-test`, tách từ `rvt/ten-tro-ly-test` @ `69168e8`. Thread cha: luồng chính. Model: Sonnet, mức medium |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.

@@ -1,5 +1,5 @@
 <!--
-  Thanh ngay trên ô nhập (đợt N8): gợi ý câu lệnh mẫu khi khung chat trống, bảng xem trước trước khi chèn vào tin nhắn,
+  Thanh ngay trên ô nhập (đợt N8): một dòng gợi ý câu lệnh sau khi đã chat, bảng xem trước trước khi chèn vào tin nhắn,
   dòng thông báo (câu nhắc Ctrl+Z, đã đổi bảng dán, lỗi đọc bảng), nút "Làm lại câu trước" và "Đính kèm bảng".
   DataContext là ChatViewModel (thừa hưởng từ khung chat). Màu, phông, cỡ chữ, khoảng cách gọi bằng {DynamicResource CR.…}
   (file theme: AIchatREVIT.Chat.Core/Theming/RevitTheme.cs); chữ lấy từ AIchatREVIT.Chat.Core/ChatTexts.GoiY.cs.
@@ -8,58 +8,43 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core"
-             xmlns:vm="clr-namespace:AIchatREVIT.Chat.ViewModels;assembly=AIchatREVIT.Chat.Core">
+             xmlns:vm="clr-namespace:AIchatREVIT.Chat.ViewModels;assembly=AIchatREVIT.Chat.Core"
+             xmlns:controls="clr-namespace:AIchatREVIT.Chat.Controls"
+             xmlns:views="clr-namespace:AIchatREVIT.Chat.Views">
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </UserControl.Resources>
 
     <StackPanel>
-        <!-- Gợi ý câu lệnh mẫu: chọn theo tình trạng mô hình, không gọi Claude; bấm thì điền vào ô nhập, chưa gửi. -->
+        <!--
+          Đợt UX 3 (ý 16): sau khi đã chat, gợi ý gọn đúng một dòng (cuộc trò chuyện trống thì gợi ý nằm ở khối "Bắt đầu nhanh",
+          Views/QuickStartView.xaml). Bấm câu thì điền vào ô nhập, chưa gửi; "+N" mở danh sách đầy đủ.
+        -->
         <StackPanel x:Name="SuggestionArea"
-                    Visibility="{Binding ShowPromptSuggestions, Converter={StaticResource BoolToVisibility}}"
+                    Visibility="{Binding ShowSuggestionLine, Converter={StaticResource BoolToVisibility}}"
                     Margin="{DynamicResource CR.BlockMargin}">
-            <TextBlock Text="{x:Static chat:ChatTexts.PromptSuggestionsHeader}"
-                       FontWeight="{DynamicResource CR.StrongFontWeight}" />
-            <TextBlock Text="{x:Static chat:ChatTexts.PromptSuggestionsHint}"
-                       Foreground="{DynamicResource CR.TextSecondary}"
-                       TextWrapping="Wrap" />
-            <ItemsControl ItemsSource="{Binding PromptSuggestions}" Focusable="False">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:PromptSuggestion}">
-                        <Button Style="{DynamicResource CR.TextButton}"
-                                HorizontalAlignment="Left"
-                                HorizontalContentAlignment="Left"
-                                ToolTip="{x:Static chat:ChatTexts.PromptSuggestionToolTip}"
-                                AutomationProperties.Name="{Binding Text}"
-                                Command="{Binding UseCommand}"
-                                Click="OnSuggestionClick">
-                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-                        </Button>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <controls:SuggestionLine x:Name="Line" ItemsSource="{Binding PromptSuggestions}" />
+            <Popup x:Name="SuggestionList"
+                   Placement="Top"
+                   StaysOpen="False"
+                   Opened="OnSuggestionListOpened">
+                <Border Background="{DynamicResource CR.PanelBackground}"
+                        BorderBrush="{DynamicResource CR.Border}"
+                        BorderThickness="{DynamicResource CR.BorderThickness}"
+                        Padding="{DynamicResource CR.SkillCardPadding}"
+                        MaxWidth="{DynamicResource CR.DialogWidth}">
+                    <ScrollViewer MaxHeight="{DynamicResource CR.SkillSuggestionMaxHeight}" VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <views:SuggestionItems x:Name="SuggestionListItems" />
+                    </ScrollViewer>
+                </Border>
+            </Popup>
         </StackPanel>
 
         <!-- Đợt UX 2, đợt B (U10): câu mẫu có chỗ trống. Bấm thì mở hộp nhỏ điền số / chọn tầng; Điền thì ghép thành câu vào ô nhập, chưa gửi. -->
         <StackPanel x:Name="TemplateArea"
-                    Visibility="{Binding ShowPromptTemplates, Converter={StaticResource BoolToVisibility}}"
+                    Visibility="{Binding ShowPromptTemplatesInBar, Converter={StaticResource BoolToVisibility}}"
                     Margin="{DynamicResource CR.BlockMargin}">
-            <TextBlock Text="{x:Static chat:ChatTexts.TemplateHint}"
-                       Foreground="{DynamicResource CR.TextSecondary}"
-                       TextWrapping="Wrap" />
-            <ItemsControl ItemsSource="{Binding PromptTemplates}" Focusable="False">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:PromptTemplateItem}">
-                        <Button Style="{DynamicResource CR.TextButton}"
-                                HorizontalAlignment="Left"
-                                HorizontalContentAlignment="Left"
-                                AutomationProperties.Name="{Binding Preview}"
-                                Command="{Binding OpenCommand}">
-                            <TextBlock Text="{Binding Preview}" TextWrapping="Wrap" />
-                        </Button>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <views:PromptTemplateList />
         </StackPanel>
 
         <Border x:Name="TemplateFormArea"
@@ -122,33 +107,9 @@
 
         <!-- Đợt UX 2, đợt B (U10): "Câu của tôi" (dấu sao trên câu đã gửi). Bấm câu thì điền vào ô nhập, chưa gửi. -->
         <StackPanel x:Name="SavedPromptsArea"
-                    Visibility="{Binding ShowSavedPrompts, Converter={StaticResource BoolToVisibility}}"
+                    Visibility="{Binding ShowSavedPromptsInBar, Converter={StaticResource BoolToVisibility}}"
                     Margin="{DynamicResource CR.BlockMargin}">
-            <TextBlock Text="{x:Static chat:ChatTexts.SavedPromptsHeader}"
-                       FontWeight="{DynamicResource CR.StrongFontWeight}" />
-            <ItemsControl ItemsSource="{Binding SavedPrompts}" Focusable="False">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="{x:Type vm:SavedPromptViewModel}">
-                        <DockPanel>
-                            <Button DockPanel.Dock="Right"
-                                    Style="{DynamicResource CR.TextButton}"
-                                    Content="{x:Static chat:ChatTexts.SavedPromptRemove}"
-                                    ToolTip="{x:Static chat:ChatTexts.SavedPromptRemoveToolTip}"
-                                    AutomationProperties.Name="{x:Static chat:ChatTexts.SavedPromptRemove}"
-                                    Command="{Binding RemoveCommand}" />
-                            <Button Style="{DynamicResource CR.TextButton}"
-                                    HorizontalAlignment="Left"
-                                    HorizontalContentAlignment="Left"
-                                    ToolTip="{x:Static chat:ChatTexts.SavedPromptUseToolTip}"
-                                    AutomationProperties.Name="{Binding Text}"
-                                    Command="{Binding UseCommand}"
-                                    Click="OnFillInputClick">
-                                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
-                            </Button>
-                        </DockPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <views:SavedPromptList />
         </StackPanel>
 
         <!-- Bảng đính kèm: xem trước đúng phần chữ sẽ chèn vào tin nhắn; chỉ chèn khi khách bấm. -->

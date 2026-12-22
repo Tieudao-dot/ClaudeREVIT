@@ -30,7 +30,6 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -42,32 +41,70 @@
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.BottomBorderThickness}"
                 Padding="{DynamicResource CR.ToolbarPadding}">
-            <!-- Bốn nút xuống dòng khi khung hẹp (bề rộng tối thiểu 240 px không đủ chỗ cho cả bốn trên một hàng). -->
-            <WrapPanel Orientation="Horizontal">
-                <ToggleButton Content="{x:Static chat:ChatTexts.SkillsHeader}"
-                              ToolTip="{x:Static chat:ChatTexts.SkillsToolTip}"
-                              AutomationProperties.Name="{x:Static chat:ChatTexts.SkillsHeader}"
-                              IsChecked="{Binding IsSkillsPanelOpen, Mode=TwoWay}" />
-                <views:SettingsBar DataContext="{Binding Settings}" /> <!-- đợt cải thiện UX: Cài đặt (Views/SettingsBar.xaml) -->
-                <views:HistoryBar DataContext="{Binding History}" />
-                <Button Content="{x:Static chat:ChatTexts.NewConversation}"
+            <!--
+              Đợt UX 3 (ý 8): luôn đúng một dòng. Khung hẹp thì chữ "Cuộc mới" bị cắt bằng "…" trước, ba nút sau giữ nguyên.
+              Skill vẽ, Lịch sử, câu mẫu nằm trong "Thêm ▾". Thêm một nút: đặt trước MoreButton (luôn thấy) hoặc trong MoreItems.
+            -->
+            <controls:ShrinkFirstPanel x:Name="Toolbar">
+                <Button x:Name="NewConversationButton"
+                        Style="{DynamicResource CR.ToolbarButton}"
                         ToolTip="{x:Static chat:ChatTexts.NewConversationToolTip}"
                         AutomationProperties.Name="{x:Static chat:ChatTexts.NewConversation}"
-                        Margin="{DynamicResource CR.ControlGap}"
-                        Command="{Binding NewConversationCommand}" />
-                <!-- Đợt UX 2, đợt C (U10): mở câu mẫu có chỗ trống và "Câu của tôi" bất cứ lúc nào (Views/PromptBar.xaml). -->
-                <ToggleButton Content="{x:Static chat:ChatTexts.PromptLibraryButton}"
-                              ToolTip="{x:Static chat:ChatTexts.PromptLibraryButtonToolTip}"
-                              AutomationProperties.Name="{x:Static chat:ChatTexts.PromptLibraryButton}"
+                        Command="{Binding NewConversationCommand}">
+                    <TextBlock Text="{x:Static chat:ChatTexts.NewConversationButtonText}" TextTrimming="CharacterEllipsis" />
+                </Button>
+                <views:SettingsBar DataContext="{Binding Settings}" /> <!-- đợt cải thiện UX: Cài đặt (Views/SettingsBar.xaml) -->
+                <ToggleButton x:Name="MoreButton"
+                              Style="{DynamicResource CR.ToolbarToggle}"
+                              Content="{x:Static chat:ChatTexts.MoreMenu}"
+                              ToolTip="{x:Static chat:ChatTexts.MoreMenuToolTip}"
+                              AutomationProperties.Name="{x:Static chat:ChatTexts.MoreMenuName}"
                               Margin="{DynamicResource CR.ControlGap}"
-                              IsChecked="{Binding IsPromptLibraryOpen, Mode=TwoWay}" />
+                              IsChecked="{Binding IsOpen, ElementName=MorePopup, Mode=TwoWay}" />
+                <!-- Đợt N7: chỉ còn bảng Lịch sử, mở từ "Thêm ▾" (Views/HistoryBar.xaml). -->
+                <views:HistoryBar x:Name="HistoryMenu" DataContext="{Binding History}" />
                 <!-- Đợt UX 2 (U6): Trợ giúp ngay trong khung chat (Views/HelpPanel.xaml). -->
-                <ToggleButton Content="{x:Static chat:ChatTexts.HelpButton}"
+                <ToggleButton x:Name="HelpToggle"
+                              Style="{DynamicResource CR.ToolbarToggle}"
+                              Content="{x:Static chat:ChatTexts.HelpButton}"
                               ToolTip="{x:Static chat:ChatTexts.HelpButtonToolTip}"
                               AutomationProperties.Name="{x:Static chat:ChatTexts.HelpButtonName}"
                               Margin="{DynamicResource CR.ControlGap}"
                               IsChecked="{Binding Help.IsOpen, Mode=TwoWay}" />
-            </WrapPanel>
+                <Popup x:Name="MorePopup"
+                       PlacementTarget="{Binding ElementName=MoreButton}"
+                       Placement="Bottom"
+                       StaysOpen="False"
+                       Opened="OnMorePopupOpened"
+                       Closed="OnMorePopupClosed">
+                    <Border Background="{DynamicResource CR.PanelBackground}"
+                            BorderBrush="{DynamicResource CR.Border}"
+                            BorderThickness="{DynamicResource CR.BorderThickness}"
+                            Padding="{DynamicResource CR.SkillCardPadding}"
+                            MaxWidth="{DynamicResource CR.DialogWidth}">
+                        <StackPanel x:Name="MoreItems">
+                            <ToggleButton Content="{x:Static chat:ChatTexts.SkillsHeader}"
+                                          ToolTip="{x:Static chat:ChatTexts.SkillsToolTip}"
+                                          AutomationProperties.Name="{x:Static chat:ChatTexts.SkillsHeader}"
+                                          Margin="{DynamicResource CR.BlockMargin}"
+                                          IsChecked="{Binding IsSkillsPanelOpen, Mode=TwoWay}"
+                                          Click="OnMoreItemClick" />
+                            <Button Content="{x:Static chat:ChatTexts.HistoryMenu}"
+                                    ToolTip="{x:Static chat:ChatTexts.HistoryMenuToolTip}"
+                                    AutomationProperties.Name="{x:Static chat:ChatTexts.HistoryMenu}"
+                                    Margin="{DynamicResource CR.BlockMargin}"
+                                    Visibility="{Binding HasHistory, Converter={StaticResource BoolToVisibility}}"
+                                    Click="OnMoreHistoryClick" />
+                            <!-- Đợt UX 2, đợt C (U10): mở câu mẫu có chỗ trống và "Câu của tôi" bất cứ lúc nào (Views/PromptBar.xaml). -->
+                            <ToggleButton Content="{x:Static chat:ChatTexts.PromptLibraryButton}"
+                                          ToolTip="{x:Static chat:ChatTexts.PromptLibraryButtonToolTip}"
+                                          AutomationProperties.Name="{x:Static chat:ChatTexts.PromptLibraryButton}"
+                                          IsChecked="{Binding IsPromptLibraryOpen, Mode=TwoWay}"
+                                          Click="OnMoreItemClick" />
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </controls:ShrinkFirstPanel>
         </Border>
 
         <!--
@@ -100,32 +137,38 @@
             </StackPanel>
         </Border>
 
-        <!-- Mục "Skill vẽ" (giai đoạn 5): Views/SkillsPanelView.xaml -->
-        <Border Grid.Row="2"
-                x:Name="SkillsPanel"
-                Visibility="{Binding IsSkillsPanelOpen, Converter={StaticResource BoolToVisibility}}"
-                Background="{DynamicResource CR.ChromeBackground}"
-                BorderBrush="{DynamicResource CR.Border}"
-                BorderThickness="{DynamicResource CR.BottomBorderThickness}"
-                Padding="{DynamicResource CR.SkillsPanelPadding}">
-            <DockPanel>
-                <!-- Kho skill không mở được: báo bằng chữ thay cho danh sách trống. -->
-                <TextBlock DockPanel.Dock="Top"
-                           Text="{Binding SkillsPlaceholder}"
-                           TextWrapping="Wrap"
-                           Foreground="{DynamicResource CR.TextSecondary}"
-                           Visibility="{Binding IsSkillsUnavailable, Converter={StaticResource BoolToVisibility}}" />
-                <views:SkillsPanelView x:Name="SkillsView"
-                                       DataContext="{Binding Skills}"
-                                       Visibility="{Binding DataContext.HasSkills, ElementName=SkillsPanel, Converter={StaticResource BoolToVisibility}}" />
-            </DockPanel>
-        </Border>
-
         <!--
           Thẻ quản lý thiết bị (kích hoạt, thời hạn, phiên bản mới, tin nhắn từ chủ plugin): ghim ở đầu danh sách tin nhắn, nằm
           ngoài danh sách nên không bao giờ thành một phần cuộc trò chuyện gửi tới Claude. Views/DeviceCardsView.xaml
         -->
-        <StackPanel Grid.Row="3">
+        <!-- Đợt UX 3 (ý 3): mục Skill vẽ và vùng thẻ cộng lại cao tối đa 40 % khung chat (đặt ở code), vượt thì cuộn. -->
+        <Grid Grid.Row="2">
+        <ScrollViewer x:Name="TopCards"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      Focusable="False"
+                      PreviewMouseWheel="OnTopCardsPreviewMouseWheel">
+        <StackPanel>
+            <!-- Mục "Skill vẽ" (giai đoạn 5): Views/SkillsPanelView.xaml -->
+            <Border x:Name="SkillsPanel"
+                    Visibility="{Binding IsSkillsPanelOpen, Converter={StaticResource BoolToVisibility}}"
+                    Background="{DynamicResource CR.ChromeBackground}"
+                    BorderBrush="{DynamicResource CR.Border}"
+                    BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                    Padding="{DynamicResource CR.SkillsPanelPadding}">
+                <DockPanel>
+                    <!-- Kho skill không mở được: báo bằng chữ thay cho danh sách trống. -->
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="{Binding SkillsPlaceholder}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource CR.TextSecondary}"
+                               Visibility="{Binding IsSkillsUnavailable, Converter={StaticResource BoolToVisibility}}" />
+                    <views:SkillsPanelView x:Name="SkillsView"
+                                           DataContext="{Binding Skills}"
+                                           Visibility="{Binding DataContext.HasSkills, ElementName=SkillsPanel, Converter={StaticResource BoolToVisibility}}" />
+                </DockPanel>
+            </Border>
+
             <!--
               Đợt UX 2, đợt B (U9): thẻ "Bắt đầu" hai bước cho máy chưa cài / chưa đăng nhập Claude. Mỗi lúc một nút lớn; thay dòng nhắc đăng nhập cũ.
               Nằm ngoài danh sách tin nhắn nên không vào lời gửi Claude.
@@ -240,14 +283,27 @@
                 </Border>
             </Border>
         </StackPanel>
+        </ScrollViewer>
+        <!--
+          Đợt UX 3 (chốt 22/12/2026, L9): vùng thẻ đang cuộn được thì có đường kẻ mảnh ở đáy. Vẽ đè lên mép dưới, không chiếm chỗ,
+          nên không làm khung đổi qua lại giữa cuộn / không cuộn và không vượt trần 40 %; cuộn tới cuối thì trùng viền dưới của thẻ.
+        -->
+        <Border x:Name="TopCardsEdge"
+                VerticalAlignment="Bottom"
+                IsHitTestVisible="False"
+                BorderBrush="{DynamicResource CR.Border}"
+                BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                Visibility="{Binding ComputedVerticalScrollBarVisibility, ElementName=TopCards}" />
+        </Grid>
 
         <!-- Danh sách tin nhắn -->
-        <ScrollViewer Grid.Row="4"
-                      x:Name="MessageScroller"
+        <Grid Grid.Row="3">
+        <ScrollViewer x:Name="MessageScroller"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
                       Focusable="False"
                       ScrollChanged="OnMessagesScrollChanged">
+            <StackPanel>
             <ItemsControl ItemsSource="{Binding Messages}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:ChatMessageViewModel}">
@@ -275,12 +331,33 @@
                                             AutomationProperties.Name="{x:Static chat:ChatTexts.Copy}"
                                             Visibility="Hidden"
                                             Click="OnCopyClick" />
-                                    <TextBlock Text="{Binding RoleLabel}"
+                                    <TextBlock DockPanel.Dock="Left"
+                                               Text="{Binding RoleLabel}"
                                                VerticalAlignment="Center"
                                                FontWeight="{DynamicResource CR.StrongFontWeight}"
                                                Foreground="{DynamicResource CR.TextSecondary}" />
+                                    <!-- Đợt UX 3 (ý 11): giờ của tin; tin không có giờ thì trống. -->
+                                    <TextBlock x:Name="MessageTime"
+                                               Text="{Binding TimeText}"
+                                               Margin="{DynamicResource CR.ControlGap}"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource CR.TextSecondary}"
+                                               TextTrimming="CharacterEllipsis" />
                                 </DockPanel>
-                                <controls:MarkdownView x:Name="Body" Blocks="{Binding Blocks}" />
+                                <!-- Đợt UX 3 (ý 12): tin của khách dài hơn số dòng ở Ux3Limits thì gập; chữ của tin vẫn đầy đủ. -->
+                                <controls:FoldingBody x:Name="Fold"
+                                                      IsCollapsible="{Binding IsUser}"
+                                                      IsExpanded="{Binding IsExpanded}">
+                                    <controls:MarkdownView x:Name="Body" Blocks="{Binding Blocks}" ShowCodeCopy="{Binding IsAssistant}" />
+                                </controls:FoldingBody>
+                                <Button x:Name="ExpandButton"
+                                        Style="{DynamicResource CR.TextButton}"
+                                        HorizontalAlignment="Left"
+                                        Content="{Binding ExpandText}"
+                                        AutomationProperties.Name="{Binding ExpandText}"
+                                        Command="{Binding ToggleExpandedCommand}"
+                                        Click="OnExpandClick"
+                                        Visibility="{Binding IsOverflowing, ElementName=Fold, Converter={StaticResource BoolToVisibility}}" />
                                 <TextBlock x:Name="Streaming"
                                            Text="{x:Static chat:ChatTexts.StreamingPlaceholder}"
                                            Foreground="{DynamicResource CR.TextSecondary}"
@@ -349,17 +426,40 @@
                             <DataTrigger Binding="{Binding IsStreaming}" Value="True">
                                 <Setter TargetName="Streaming" Property="Visibility" Value="Visible" />
                             </DataTrigger>
+                            <!-- Đợt UX 3 (ý 2): câu trả lời luôn thấy nút Chép (mờ), rõ khi rê chuột hay khi bàn phím đứng ở nút. -->
+                            <DataTrigger Binding="{Binding IsAssistant}" Value="True">
+                                <Setter TargetName="CopyButton" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="CopyButton" Property="Opacity" Value="{DynamicResource CR.FadedOpacity}" />
+                            </DataTrigger>
                             <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
                                 <Setter TargetName="CopyButton" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="CopyButton" Property="Opacity" Value="1" />
+                            </Trigger>
+                            <Trigger SourceName="CopyButton" Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="CopyButton" Property="Opacity" Value="1" />
                             </Trigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <!-- Đợt UX 3 (ý 9): khối "Bắt đầu nhanh"; nằm ngoài danh sách tin nên không vào lịch sử, file xuất hay lời gửi Claude. -->
+            <views:QuickStartView x:Name="QuickStart" />
+            </StackPanel>
         </ScrollViewer>
+        <!-- Đợt UX 3 (ý 4): khách đã cuộn lên mà có chữ mới ở dưới thì hiện nút; bấm là xuống cuối. -->
+        <Button x:Name="NewMessagesButton"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                Margin="{DynamicResource CR.FloatingButtonMargin}"
+                Content="{x:Static chat:ChatTexts.NewMessages}"
+                ToolTip="{x:Static chat:ChatTexts.NewMessagesToolTip}"
+                AutomationProperties.Name="{x:Static chat:ChatTexts.NewMessages}"
+                Visibility="Collapsed"
+                Click="OnNewMessagesClick" />
+        </Grid>
 
         <!-- Ô nhập và nút Gửi / Dừng -->
-        <Border Grid.Row="5"
+        <Border Grid.Row="4"
                 Background="{DynamicResource CR.ChromeBackground}"
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.TopBorderThickness}"
@@ -575,7 +675,7 @@
         </Border>
 
         <!-- Dòng trạng thái -->
-        <Border Grid.Row="6"
+        <Border Grid.Row="5"
                 Background="{DynamicResource CR.ChromeBackground}"
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.TopBorderThickness}"
@@ -594,11 +694,22 @@
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource CR.Text}"
                            Visibility="{Binding HasToolProgress, Converter={StaticResource BoolToVisibility}}" />
-                <TextBlock Text="{Binding StatusText}"
-                           ToolTip="{Binding ModeText}"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource CR.TextSecondary}"
-                           TextTrimming="CharacterEllipsis" />
+                <!-- Đợt UX 3 (ý 5): thời gian đã chạy đứng ngay sau chữ trạng thái; khung hẹp thì chữ trạng thái bị cắt, đồng hồ vẫn thấy. -->
+                <Grid HorizontalAlignment="Left">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding StatusText}"
+                               ToolTip="{Binding ModeText}"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource CR.TextSecondary}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding ElapsedText}"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource CR.TextSecondary}" />
+                </Grid>
             </DockPanel>
         </Border>
     </Grid>

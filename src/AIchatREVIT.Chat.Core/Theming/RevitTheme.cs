@@ -100,6 +100,13 @@ namespace AIchatREVIT.Chat.Theming
             (ThemeKeys.SkillBadgePadding, 4, 0, 4, 0),
             (ThemeKeys.SkillCardPadding, 6, 4, 6, 4),
             (ThemeKeys.SkillFieldMargin, 0, 8, 0, 2),
+
+            // Đợt UX 3: ô bảng vẽ viền phải và dưới, khung bảng vẽ viền trái và trên, nên đường kẻ luôn mảnh một nét.
+            (ThemeKeys.TableOuterBorderThickness, BorderWidth, BorderWidth, 0, 0),
+            (ThemeKeys.TableCellBorderThickness, 0, 0, BorderWidth, BorderWidth),
+            (ThemeKeys.TableCellPadding, 6, 2, 6, 2),
+            (ThemeKeys.FloatingButtonMargin, 0, 0, 16, 8),
+            (ThemeKeys.ToolbarButtonPadding, 6, 2, 6, 2), // đợt UX 3 (ý 8): nút trên thanh một dòng hẹp hơn nút thường
         };
 
         private static readonly (string Key, double Value)[] Numbers =
@@ -130,8 +137,12 @@ namespace AIchatREVIT.Chat.Theming
             (ThemeKeys.SettingsPopupWidth, 340),
             (ThemeKeys.SettingsPopupMaxHeight, 480),
 
-            // Trợ giúp trong khung chat (đợt UX 2, U6)
+            // Danh sách cuộc trò chuyện trong khung chat (đợt UX 2)
             (ThemeKeys.HelpPanelMaxHeight, 300),
+
+            // Đợt UX 3: ô bảng rộng hơn mức này thì xuống dòng trong ô (ý 1); nút Chép mờ khi chưa rê chuột (ý 2).
+            (ThemeKeys.TableCellMaxWidth, 240),
+            (ThemeKeys.FadedOpacity, 0.55),
         };
 
         private static readonly (string Key, string Value)[] Fonts =

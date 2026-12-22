@@ -7,7 +7,7 @@ namespace AIchatREVIT.Chat.Markdown
 {
     /// <summary>
     /// Bộ đọc markdown tối giản, tự viết (không thư viện ngoài), đủ cho câu trả lời trong khung chat:
-    /// đoạn văn, tiêu đề (#, ##, ###), danh sách gạch đầu dòng và đánh số (lùi vào nhiều mức), khối mã ```,
+    /// đoạn văn, tiêu đề (#, ##, ###), danh sách gạch đầu dòng và đánh số (lùi vào nhiều mức), khối mã ```, bảng (khi bật),
     /// chữ đậm, nghiêng, mã trong dòng, liên kết (hiện chữ kèm địa chỉ, không bấm được).
     /// Không bao giờ ném lỗi: chữ không hiểu thì hiện nguyên văn. Khối mã chưa đóng (đang hiện dần) vẫn hiện là mã.
     /// </summary>
@@ -22,7 +22,13 @@ namespace AIchatREVIT.Chat.Markdown
 
         public const string BulletMarker = "•";
 
-        public static IReadOnlyList<MarkdownBlock> Parse(string? text)
+        private static readonly Regex TableDelimiterCellRegex = new Regex(@"^:?-+:?$", RegexOptions.CultureInvariant);
+
+        /// <param name="text">Chữ markdown.</param>
+        /// <param name="tables">
+        /// Nhận bảng (đợt UX 3, ý 1). Chỉ khung chat bật cho câu trả lời; nơi khác (vd xuất PDF skill) giữ nguyên như trước.
+        /// </param>
+        public static IReadOnlyList<MarkdownBlock> Parse(string? text, bool tables = false)
         {
             var blocks = new List<MarkdownBlock>();
             if (string.IsNullOrEmpty(text))
@@ -56,8 +62,9 @@ namespace AIchatREVIT.Chat.Markdown
                 }
             }
 
-            foreach (string line in lines)
+            for (int index = 0; index < lines.Length; index++)
             {
+                string line = lines[index];
                 if (code != null)
                 {
                     if (IsClosingFence(line, codeFence))
@@ -117,6 +124,15 @@ namespace AIchatREVIT.Chat.Markdown
                     continue;
                 }
 
+                if (tables && TryReadTable(lines, index, out MarkdownTable? table, out int lastLine))
+                {
+                    FlushParagraph();
+                    FlushListItem();
+                    blocks.Add(MarkdownBlock.TableBlock(table!));
+                    index = lastLine;
+                    continue;
+                }
+
                 if (listItem != null)
                 {
                     // Dòng tiếp theo của cùng một mục danh sách (lùi vào hoặc viết liền).
@@ -136,6 +152,134 @@ namespace AIchatREVIT.Chat.Markdown
             FlushParagraph();
             FlushListItem();
             return blocks;
+        }
+
+        /// <summary>
+        /// Bảng kiểu GitHub: dòng tiêu đề có dấu |, dòng kế là dòng gạch (|---|---|) cùng số ô, rồi các hàng còn dấu |.
+        /// Số ô không khớp thì không phải bảng (hiện nguyên văn). Hàng thiếu ô được bù ô trống; hàng thừa ô thì phần thừa gộp
+        /// vào ô cuối để không mất chữ. Hàng và cột vượt giới hạn chỉ đếm, không phân tích.
+        /// </summary>
+        private static bool TryReadTable(string[] lines, int start, out MarkdownTable? table, out int lastLine)
+        {
+            table = null;
+            lastLine = start;
+            if (start + 1 >= lines.Length || !HasPipe(lines[start]) || !HasPipe(lines[start + 1]))
+            {
+                return false;
+            }
+
+            List<string> delimiter = SplitCells(lines[start + 1]);
+            foreach (string cell in delimiter)
+            {
+                if (!TableDelimiterCellRegex.IsMatch(cell))
+                {
+                    return false;
+                }
+            }
+
+            List<string> header = SplitCells(lines[start]);
+            if (header.Count != delimiter.Count)
+            {
+                return false;
+            }
+
+            int columns = Math.Min(header.Count, Ux3Limits.TableMaxColumns);
+            var headerCells = new List<IReadOnlyList<MarkdownInline>>(columns);
+            for (int c = 0; c < columns; c++)
+            {
+                headerCells.Add(ParseInlines(header[c]));
+            }
+
+            var rows = new List<IReadOnlyList<IReadOnlyList<MarkdownInline>>>();
+            int hiddenRows = 0;
+            int i = start + 2;
+            for (; i < lines.Length && IsTableRow(lines[i]); i++)
+            {
+                if (rows.Count >= Ux3Limits.TableMaxRows)
+                {
+                    hiddenRows++;
+                    continue;
+                }
+
+                List<string> cells = SplitCells(lines[i]);
+                if (cells.Count > header.Count && header.Count <= Ux3Limits.TableMaxColumns)
+                {
+                    cells[columns - 1] = string.Join(" | ", cells.GetRange(columns - 1, cells.Count - columns + 1));
+                }
+
+                var row = new List<IReadOnlyList<MarkdownInline>>(columns);
+                for (int c = 0; c < columns; c++)
+                {
+                    row.Add(ParseInlines(c < cells.Count ? cells[c] : string.Empty));
+                }
+
+                rows.Add(row);
+            }
+
+            table = new MarkdownTable(headerCells, rows, hiddenRows, header.Count - columns);
+            lastLine = i - 1;
+            return true;
+        }
+
+        private static bool IsTableRow(string line)
+        {
+            string trimmed = line.Trim();
+            return trimmed.Length > 0
+                && !trimmed.StartsWith("```", StringComparison.Ordinal)
+                && !trimmed.StartsWith("~~~", StringComparison.Ordinal)
+                && !HeadingRegex.IsMatch(line)
+                && !BulletRegex.IsMatch(line)
+                && HasPipe(trimmed);
+        }
+
+        private static bool HasPipe(string line)
+        {
+            for (int i = 0; i < line.Length; i++)
+            {
+                if (line[i] == '|' && !IsEscapedAt(line, i))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Ký tự ở <paramref name="index"/> có số lẻ dấu \ đứng ngay trước.</summary>
+        private static bool IsEscapedAt(string line, int index)
+        {
+            int slashes = 0;
+            while (index - slashes - 1 >= 0 && line[index - slashes - 1] == '\\')
+            {
+                slashes++;
+            }
+
+            return slashes % 2 == 1;
+        }
+
+        private static List<string> SplitCells(string line)
+        {
+            string trimmed = line.Trim();
+            int from = trimmed.StartsWith("|", StringComparison.Ordinal) ? 1 : 0;
+            int to = trimmed.Length;
+            if (to > from && trimmed[to - 1] == '|' && !IsEscapedAt(trimmed, to - 1))
+            {
+                to--;
+            }
+
+            var cells = new List<string>();
+            int cellStart = from;
+            for (int i = from; i <= to; i++)
+            {
+                if (i == to || (trimmed[i] == '|' && !IsEscapedAt(trimmed, i)))
+                {
+                    // "\|" là dấu gạch đứng trong ô, kể cả trong `mã`.
+                    cells.Add(trimmed.Substring(cellStart, i - cellStart).Replace("\\|", "|").Trim());
+                    cellStart = i + 1;
+                }
+            }
+
+            return cells;
         }
 
         /// <summary>Đọc chữ đậm, nghiêng, mã trong một dòng.</summary>

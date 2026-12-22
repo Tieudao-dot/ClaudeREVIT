@@ -160,7 +160,6 @@ namespace AIchatREVIT.Tests.Chat.History
 
         [Theory]
         [InlineData("{ không phải json")]
-        [InlineData("{\"format\":2,\"lastOpened\":\"2026-12-09T08:00:00Z\",\"messages\":[]}")]
         [InlineData("{\"format\":1,\"messages\":[]}")]
         [InlineData("{\"format\":1,\"lastOpened\":\"2026-12-09T08:00:00Z\",\"messages\":[{\"role\":\"admin\",\"text\":\"x\"}]}")]
         [InlineData("{\"format\":1,\"lastOpened\":\"2026-12-09T08:00:00Z\",\"messages\":[{\"role\":\"user\"}]}")]
@@ -237,7 +236,7 @@ namespace AIchatREVIT.Tests.Chat.History
             AdminSkillLinks.MakeDirectoryLink(Path.Combine(_temp.Path, "history"), target);
 
             ChatHistoryStore store = Store();
-            Assert.Equal(HistoryLoadStatus.Unreadable, store.Load(code, null).Status);
+            Assert.Equal(HistoryLoadStatus.Linked, store.Load(code, null).Status);
             Assert.Throws<IOException>(() => store.Save(code, Record(1)));
             Assert.Equal(0, store.DeleteAll());
             Assert.Equal(0, store.Prune());

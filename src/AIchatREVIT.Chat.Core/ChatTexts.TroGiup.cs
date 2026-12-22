@@ -56,7 +56,7 @@ namespace AIchatREVIT.Chat
             "Bản vẽ: tạo view, sheet, bảng thống kê, ghi kích thước và tag.",
             "Xuất file: PDF, DWG, IFC, Excel (vào thư mục Xuất của add-in).",
             "Kiểm tra: đọc thông tin mô hình, liệt kê phần tử, kiểm lỗi mô hình, xem ảnh view (hỏi bạn trước).",
-            "Skill vẽ: dặn AIchatREVIT vẽ theo bài hướng dẫn của bạn (nút Skill vẽ, hoặc gõ / rồi chọn skill).",
+            "Skill vẽ: dặn AIchatREVIT vẽ theo bài hướng dẫn của bạn (bấm Thêm ▾ rồi Skill vẽ, hoặc gõ / rồi chọn skill).",
         };
 
         // ---------------- Claude không làm / sẽ hỏi lại ----------------

@@ -35,6 +35,7 @@ namespace AIchatREVIT.Chat.History
             });
             CancelRenameCommand = new RelayCommand(() => IsRenaming = false);
             Id = id;
+            Title = title;
             Line = line;
             IsCurrent = isCurrent;
             OpenCommand = open;
@@ -43,6 +44,19 @@ namespace AIchatREVIT.Chat.History
         }
 
         public string Id { get; }
+
+        /// <summary>Tên hiện tại của cuộc (đợt UX 3: để nhận lại đúng dòng đang đổi tên dở).</summary>
+        internal string Title { get; }
+
+        /// <summary>Mở lại ô đổi tên với chữ khách đang gõ dở.</summary>
+        internal void ResumeRename(string text)
+        {
+            if (CanRename)
+            {
+                EditText = text;
+                IsRenaming = true;
+            }
+        }
 
         /// <summary>"Tên — ngày — N tin (đang mở)".</summary>
         public string Line { get; }

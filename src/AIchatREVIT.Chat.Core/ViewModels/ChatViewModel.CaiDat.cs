@@ -217,7 +217,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
             if (phase == AccountPhase.NeedsCodePaste)
             {
-                Messages.Add(new ChatMessageViewModel(ChatRole.System, ChatTexts.LoginPasteCodeNotice));
+                Messages.Add(NewMessage(ChatRole.System, ChatTexts.LoginPasteCodeNotice));
             }
         }
 

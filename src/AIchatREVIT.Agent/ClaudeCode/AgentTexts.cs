@@ -122,7 +122,7 @@ namespace AIchatREVIT.Agent
         /// <summary>Bước test tổng thể: cuộc trò chuyện (hoặc một tin nhắn) dài quá cửa sổ ngữ cảnh của Claude. Claude Code báo
         /// "Context limit reached", "Prompt is too long", "Conversation too long"; lệnh /compact, /clear của nó không dùng được
         /// trong add-in (đã tắt lệnh gạch chéo).</summary>
-        public const string ConversationTooLong = "Cuộc trò chuyện này đã dài quá mức AIchatREVIT đọc được trong một lần. Bấm \"Cuộc trò chuyện mới\" rồi gửi lại yêu cầu, nhắc lại các thông tin cần thiết (tầng, loại, kích thước…).";
+        public const string ConversationTooLong = "Cuộc trò chuyện này đã dài quá mức AIchatREVIT đọc được trong một lần. Bấm \"Cuộc mới\" rồi gửi lại yêu cầu, nhắc lại các thông tin cần thiết (tầng, loại, kích thước…).";
 
         public const string AnswerTooLong = "Câu trả lời dài quá mức AIchatREVIT cho phép nên bị cắt. Hãy hỏi gọn hơn hoặc chia nhỏ yêu cầu.";
 

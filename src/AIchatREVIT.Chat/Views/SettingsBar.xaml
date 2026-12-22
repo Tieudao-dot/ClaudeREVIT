@@ -11,6 +11,7 @@
              xmlns:views="clr-namespace:AIchatREVIT.Chat.Views">
     <Grid>
         <ToggleButton x:Name="SettingsButton"
+                      Style="{DynamicResource CR.ToolbarToggle}"
                       Content="{x:Static chat:ChatTexts.SettingsButton}"
                       ToolTip="{x:Static chat:ChatTexts.SettingsButtonToolTip}"
                       AutomationProperties.Name="{x:Static chat:ChatTexts.SettingsButton}"

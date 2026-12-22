@@ -1,12 +1,13 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using AIchatREVIT.Chat.Controls;
 
 namespace AIchatREVIT.Chat.Views
 {
     /// <summary>
-    /// Nút "Lịch sử" của khung chat (đợt N7). Việc thật nằm ở <see cref="AIchatREVIT.Chat.History.ChatHistoryController"/>; ở đây
-    /// chỉ ẩn nút khi không có lịch sử và đóng bảng sau khi bấm một mục.
+    /// Bảng "Lịch sử" của khung chat (đợt N7). Việc thật nằm ở <see cref="AIchatREVIT.Chat.History.ChatHistoryController"/>; ở đây
+    /// chỉ mở / đóng bảng, ẩn khi không có lịch sử và đóng bảng sau khi bấm một mục.
     /// </summary>
     public partial class HistoryBar : UserControl
     {
@@ -26,16 +27,29 @@ namespace AIchatREVIT.Chat.Views
             }
         }
 
-        private void OnPopupOpened(object? sender, EventArgs e)
+        /// <summary>Mở bảng ngay dưới <paramref name="anchor"/> (nút "Thêm ▾").</summary>
+        public void Open(UIElement anchor)
         {
-            // Bảng đang mở: bấm lại nút chỉ để đóng bảng (StaysOpen=False đã đóng), không mở lại ngay.
-            MenuButton.IsHitTestVisible = false;
+            if (DataContext != null)
+            {
+                MenuPopup.PlacementTarget = anchor;
+                MenuPopup.IsOpen = true;
+            }
         }
 
-        private void OnPopupClosed(object? sender, EventArgs e)
+        /// <summary>Đóng bảng nếu đang mở (phím Esc).</summary>
+        public bool TryClose()
         {
-            MenuButton.IsHitTestVisible = true;
+            if (!MenuPopup.IsOpen)
+            {
+                return false;
+            }
+
+            MenuPopup.IsOpen = false;
+            return true;
         }
+
+        private void OnPopupOpened(object? sender, EventArgs e) => MenuFocus.FirstItemWhenOpenedByKeyboard(MenuItems);
 
         private void OnItemClick(object sender, RoutedEventArgs e)
         {

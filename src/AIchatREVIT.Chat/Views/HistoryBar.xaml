@@ -1,27 +1,19 @@
 <!--
-  Nút "Lịch sử" trên thanh công cụ của khung chat (đợt N7), cạnh nút "Cuộc trò chuyện mới". Bấm thì mở một bảng nhỏ: dòng
+  Bảng "Lịch sử" của khung chat (đợt N7), mở từ "Thêm ▾" trên thanh công cụ (đợt UX 3, ý 8). Một bảng nhỏ: dòng
   tình trạng (đang lưu lịch sử của file nào / đang tắt), "Tắt (Bật) lưu lịch sử trò chuyện", "Xoá lịch sử của file này",
   "Xoá toàn bộ lịch sử". Không dùng ContextMenu của Windows (không theo bộ màu Revit): bảng là Popup có nền, viền, khoảng cách
   lấy từ file theme ({DynamicResource CR.…}, AIchatREVIT.Chat.Core/Theming/RevitTheme.cs); chữ lấy từ
-  AIchatREVIT.Chat.Core/ChatTexts.LichSu.cs. DataContext là ChatHistoryController (null thì nút ẩn).
+  AIchatREVIT.Chat.Core/ChatTexts.LichSu.cs. DataContext là ChatHistoryController (null thì không mở được).
 -->
 <UserControl x:Class="AIchatREVIT.Chat.Views.HistoryBar"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core">
     <Grid>
-        <ToggleButton x:Name="MenuButton"
-                      Content="{x:Static chat:ChatTexts.HistoryMenu}"
-                      ToolTip="{x:Static chat:ChatTexts.HistoryMenuToolTip}"
-                      AutomationProperties.Name="{x:Static chat:ChatTexts.HistoryMenu}"
-                      Margin="{DynamicResource CR.ControlGap}"
-                      IsChecked="{Binding IsOpen, ElementName=MenuPopup, Mode=TwoWay}" />
         <Popup x:Name="MenuPopup"
-               PlacementTarget="{Binding ElementName=MenuButton}"
                Placement="Bottom"
                StaysOpen="False"
-               Opened="OnPopupOpened"
-               Closed="OnPopupClosed">
+               Opened="OnPopupOpened">
             <Border Background="{DynamicResource CR.PanelBackground}"
                     BorderBrush="{DynamicResource CR.Border}"
                     BorderThickness="{DynamicResource CR.BorderThickness}"

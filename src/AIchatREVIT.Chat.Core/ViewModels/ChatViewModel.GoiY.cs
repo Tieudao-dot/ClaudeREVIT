@@ -59,7 +59,10 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Câu gợi ý đang có (tối đa <see cref="PromptLimits.MaxPromptSuggestions"/>).</summary>
         public ObservableCollection<PromptSuggestion> PromptSuggestions => _promptSuggestions;
 
-        /// <summary>Hiện khối gợi ý: khung chat trống (chưa có câu nào của khách), ô nhập trống, không đang chạy.</summary>
+        /// <summary>
+        /// Gợi ý ở cuộc trò chuyện trống (nằm trong khối "Bắt đầu nhanh"): chưa có câu nào của khách, ô nhập trống, không đang chạy.
+        /// Sau khi đã chat thì là <see cref="ShowSuggestionLine"/> (đợt UX 3, ý 16).
+        /// </summary>
         public bool ShowPromptSuggestions =>
             !_disposed && !IsRunning && !IsInputLocked && !_hasUserMessages && InputText.Length == 0 && _pendingTable == null
             && _promptSuggestions.Count > 0;
@@ -312,6 +315,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
             OnPropertyChanged(nameof(ShowPromptSuggestions));
             RebuildPromptTemplates(); // đợt UX 2, đợt B (U10)
+            RaiseQuickStartState(); // đợt UX 3 (ý 9, 16)
         }
 
         private void OnMessagesChangedGoiY(object? sender, NotifyCollectionChangedEventArgs e)
@@ -389,6 +393,7 @@ namespace AIchatREVIT.Chat.ViewModels
             OnPropertyChanged(nameof(ShowPromptTemplates)); // đợt UX 2, đợt B (U10)
             OnPropertyChanged(nameof(ShowSavedPrompts));
             OnPropertyChanged(nameof(ShowPromptLibraryEmpty)); // đợt UX 2, đợt C
+            RaiseQuickStartState(); // đợt UX 3 (ý 9, 16)
             OnPropertyChanged(nameof(HasLastUserText));
             OnPropertyChanged(nameof(CanRedoLast));
             OnPropertyChanged(nameof(HasTablePicker));

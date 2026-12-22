@@ -14,11 +14,15 @@ namespace AIchatREVIT.Chat.History
         System,
     }
 
-    /// <summary>Một tin đã lưu: loại, chữ, có phải tin báo lỗi không. Không lưu giờ hay tên tài khoản.</summary>
+    /// <summary>
+    /// Một tin đã lưu: loại, chữ, có phải tin báo lỗi không, và giờ của tin (đợt UX 3, ý 11; tin lưu từ bản cũ không có giờ).
+    /// Không lưu tên tài khoản.
+    /// </summary>
     public sealed class ChatHistoryMessage
     {
-        public ChatHistoryMessage(HistoryRole role, string text, bool isError = false)
+        public ChatHistoryMessage(HistoryRole role, string text, bool isError = false, DateTimeOffset? time = null)
         {
+            Time = time;
             Role = role;
             Text = text ?? string.Empty;
             IsError = isError;
@@ -29,6 +33,9 @@ namespace AIchatREVIT.Chat.History
         public string Text { get; }
 
         public bool IsError { get; }
+
+        /// <summary>Lúc tin xuất hiện trong khung chat; null khi không biết. Không vào lời gửi Claude, nút Chép hay file xuất.</summary>
+        public DateTimeOffset? Time { get; }
     }
 
     /// <summary>
@@ -65,7 +72,7 @@ namespace AIchatREVIT.Chat.History
         internal ArchivedConversation Copy()
         {
             var copy = new ArchivedConversation(Id, Title, Updated) { SessionId = SessionId, SessionCode = SessionCode, SessionAt = SessionAt };
-            copy.Messages.AddRange(Messages.Select(m => new ChatHistoryMessage(m.Role, m.Text, m.IsError)));
+            copy.Messages.AddRange(Messages.Select(m => new ChatHistoryMessage(m.Role, m.Text, m.IsError, m.Time)));
             return copy;
         }
     }
@@ -114,6 +121,12 @@ namespace AIchatREVIT.Chat.History
                     item.Add("error", true);
                 }
 
+                // Khoá tuỳ chọn (định dạng số 1 không đổi): bản cũ bỏ qua khoá này.
+                if (message.Time.HasValue)
+                {
+                    item.Add("time", Stamp(message.Time.Value));
+                }
+
                 messages.Append(item);
             }
 
@@ -133,7 +146,8 @@ namespace AIchatREVIT.Chat.History
                     return null;
                 }
 
-                list.Add(new ChatHistoryMessage(role.Value, text, item["error"].AsBoolean == true));
+                // Giờ hỏng (không phải chữ, sai dạng) thì coi như tin không có giờ, không làm hỏng việc nạp.
+                list.Add(new ChatHistoryMessage(role.Value, text, item["error"].AsBoolean == true, ParseStamp(item["time"].AsString)));
             }
 
             return list;
@@ -179,8 +193,12 @@ namespace AIchatREVIT.Chat.History
         }
 
         /// <summary>Đọc từ JSON; sai định dạng thì null (file hỏng).</summary>
-        internal static ChatHistoryRecord? FromJson(JsonValue root)
+        internal static ChatHistoryRecord? FromJson(JsonValue root) => FromJson(root, out _);
+
+        /// <summary><paramref name="partlyDamaged"/>: có cuộc đã cất hỏng bị bỏ.</summary>
+        internal static ChatHistoryRecord? FromJson(JsonValue root, out bool partlyDamaged)
         {
+            partlyDamaged = false;
             if (root.Kind != JsonKind.Object || root["format"].AsInt64 != CurrentFormat || root["messages"].Kind != JsonKind.Array)
             {
                 return null;
@@ -215,17 +233,20 @@ namespace AIchatREVIT.Chat.History
                 record.Title = cleanOwn.Length == 0 ? null : cleanOwn; // file do chương trình khác ghi: gọn thành một dòng
             }
 
-            // Đợt UX 2, đợt C (U16): cuộc đã cất. Một cuộc hỏng thì bỏ riêng cuộc đó, không làm hỏng cuộc đang mở. Quá số cho phép thì bỏ phần cũ.
+            // Đợt UX 2, đợt C (U16): cuộc đã cất. Một cuộc hỏng thì bỏ riêng cuộc đó, không làm hỏng cuộc đang mở. Số cuộc không cắt lúc đọc (cắt lúc
+            // ghi, khi khách thêm nội dung mới).
+            JsonValue list = root["archived"];
+            partlyDamaged = list.Kind != JsonKind.Array && list.Kind != JsonKind.Missing && list.Kind != JsonKind.Null;
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (JsonValue item in root["archived"].Items)
+            foreach (JsonValue item in list.Items)
             {
                 string? id = item["id"].AsString;
                 string? title = item["title"].AsString;
                 DateTimeOffset? updated = ParseStamp(item["updated"].AsString);
                 List<ChatHistoryMessage>? messages = item["messages"].Kind == JsonKind.Array ? ParseMessages(item["messages"]) : null;
-                if (!ArchivedConversation.IsValidId(id) || title == null || !updated.HasValue || messages == null || messages.Count == 0 || !seen.Add(id!)
-                    || record.Archived.Count >= HistoryLimits.MaxConversationsPerFile - 1)
+                if (!ArchivedConversation.IsValidId(id) || title == null || !updated.HasValue || messages == null || messages.Count == 0 || !seen.Add(id!))
                 {
+                    partlyDamaged = true;
                     continue;
                 }
 
@@ -311,7 +332,7 @@ namespace AIchatREVIT.Chat.History
                 SessionAt = SessionAt,
                 Title = Title,
             };
-            copy.Messages.AddRange(Messages.Select(m => new ChatHistoryMessage(m.Role, m.Text, m.IsError)));
+            copy.Messages.AddRange(Messages.Select(m => new ChatHistoryMessage(m.Role, m.Text, m.IsError, m.Time)));
             copy.Archived.AddRange(Archived.Select(a => a.Copy()));
             return copy;
         }

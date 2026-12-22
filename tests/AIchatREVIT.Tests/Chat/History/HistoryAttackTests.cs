@@ -334,7 +334,7 @@ namespace AIchatREVIT.Tests.Chat.History
             File.WriteAllText(target, "giữ nguyên");
             File.CreateSymbolicLink(store.PathOf(code), target);
 
-            Assert.Equal(HistoryLoadStatus.Unreadable, store.Load(code, null).Status);
+            Assert.Equal(HistoryLoadStatus.Linked, store.Load(code, null).Status);
             var record = new ChatHistoryRecord();
             record.Messages.Add(new ChatHistoryMessage(HistoryRole.User, "ghi đè?"));
             Assert.Throws<IOException>(() => store.Save(code, record));
@@ -387,7 +387,7 @@ namespace AIchatREVIT.Tests.Chat.History
 
             Assert.False(revit.History.IsEnabled);
             Assert.Contains("S:" + ChatTexts.HistoryTurnedOff, revit.Shown);
-            Assert.Single(revit.Shown, t => t == "S:" + ChatTexts.HistorySaveFailed);
+            Assert.Single(revit.Shown, t => t == "S:" + ChatTexts.HistorySettingSaveFailed);
         }
 
         // ---------- Các chỗ cấy lỗi chưa có test bắt (bước test N7) ----------

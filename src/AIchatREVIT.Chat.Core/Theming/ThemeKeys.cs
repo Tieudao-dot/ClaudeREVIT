@@ -91,7 +91,19 @@ namespace AIchatREVIT.Chat.Theming
         public const string SettingsPopupWidth = "CR.SettingsPopupWidth";
         public const string SettingsPopupMaxHeight = "CR.SettingsPopupMaxHeight";
 
-        /// <summary>Đợt UX 2 (U6): chiều cao tối đa của bảng Trợ giúp trong khung chat (cuộn khi dài hơn).</summary>
+        /// <summary>
+        /// Chiều cao tối đa của danh sách cuộc trò chuyện (cuộn khi dài hơn). Tên cũ từ đợt UX 2; bảng Trợ giúp không còn dùng
+        /// (chốt 22/12/2026).
+        /// </summary>
         public const string HelpPanelMaxHeight = "CR.HelpPanelMaxHeight";
+
+        // Đợt UX 3: bảng trong câu trả lời (ý 1), nút Chép mờ (ý 2), nút "Có tin mới" (ý 4)
+        public const string TableOuterBorderThickness = "CR.TableOuterBorderThickness";
+        public const string TableCellBorderThickness = "CR.TableCellBorderThickness";
+        public const string TableCellPadding = "CR.TableCellPadding";
+        public const string TableCellMaxWidth = "CR.TableCellMaxWidth";
+        public const string FadedOpacity = "CR.FadedOpacity";
+        public const string FloatingButtonMargin = "CR.FloatingButtonMargin";
+        public const string ToolbarButtonPadding = "CR.ToolbarButtonPadding";
     }
 }

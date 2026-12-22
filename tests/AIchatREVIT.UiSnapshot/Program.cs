@@ -30,7 +30,7 @@ namespace AIchatREVIT.UiSnapshot
     /// ui-snapshot-&lt;nền&gt;.txt). Mỗi cảnh vẽ ở giao diện sáng và tối, cỡ 100% (96 DPI) và 150% (144 DPI). Mã thoát 0 khi mọi
     /// ảnh vẽ được và không trơn, 1 khi có ảnh lỗi, 3 khi quá hạn. Chữ in ra log là ASCII để log CI đọc được.
     /// </summary>
-    internal static class Program
+    internal static partial class Program
     {
         /// <summary>Bề rộng khung chat trong ảnh (px logic): cỡ một bảng dock cạnh Revit.</summary>
         private const double PaneWidth = 380;
@@ -39,7 +39,7 @@ namespace AIchatREVIT.UiSnapshot
         private const double PaneMaxHeight = 1100;
 
         private static readonly TimeSpan StepTimeout = TimeSpan.FromSeconds(20);
-        private static readonly TimeSpan WholeRunTimeout = TimeSpan.FromMinutes(6);
+        private static readonly TimeSpan WholeRunTimeout = TimeSpan.FromMinutes(8);
         private static readonly double[] Scales = { 1.0, 1.5 };
         private static readonly StringBuilder Report = new StringBuilder();
         private static readonly object ReportLock = new object();
@@ -67,7 +67,7 @@ namespace AIchatREVIT.UiSnapshot
             StartWatchdog();
 
             var results = new List<(Scene Scene, ThemeKind Theme, double Scale, Shot? Shot, string? Error)>();
-            foreach (Scene scene in Scenes().Concat(UxProgressScenes()))
+            foreach (Scene scene in Scenes().Concat(UxProgressScenes()).Concat(Ux3Scenes()))
             {
                 foreach (ThemeKind theme in new[] { ThemeKind.Light, ThemeKind.Dark })
                 {
@@ -628,6 +628,10 @@ namespace AIchatREVIT.UiSnapshot
                 var prompts = new CapturingPrompts();
                 var dialogs = new CapturingSkillDialogs();
                 var viewModel = new ChatViewModel(backend, new WpfUiDispatcher(System.Windows.Threading.Dispatcher.CurrentDispatcher), new SampleAccount(loggedIn, plan), prompts);
+
+                // Đồng hồ lượt và giờ trên tin đứng yên (đợt UX 3): đặt trước khi gắn gì, để cả tin "Hệ thống" cũng có giờ cố định.
+                viewModel.ElapsedClock = () => Clock;
+                viewModel.MessageClock = () => Clock;
                 if (withGreeting)
                 {
                     // Dữ liệu mẫu (tên và số giả): như thẻ chào thật nhưng không cần máy chủ quản lý thiết bị.
@@ -656,7 +660,7 @@ namespace AIchatREVIT.UiSnapshot
                     tracker = new PromptModelTracker(ToolNames.TransactionPrefix);
                     tracker.SetSnapshot(PromptModelSnapshot.FromCounts(0, 0, new[] { "Level 1", "Level 2" }));
                     viewModel.AttachPromptTools(tracker, new SampleTablePicker(table));
-                    var history = new ChatHistoryController(new ChatHistoryStore(dataDirectory), new MemoryChatHistorySettings(true), null);
+                    var history = new ChatHistoryController(new ChatHistoryStore(dataDirectory, () => Clock), new MemoryChatHistorySettings(true), null);
                     viewModel.AttachHistory(history);
                     history.ActivateDocument(ProjectIdentity.From(new DocumentFacts
                     {

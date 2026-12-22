@@ -47,7 +47,7 @@ namespace AIchatREVIT.Tests.Chat.Tables
         }
 
         [Fact]
-        public async Task Suggestions_HideAfterTheFirstMessage_AndComeBackWithNewConversation()
+        public async Task QuickStartSuggestions_HideAfterTheFirstMessage_AndComeBackWithNewConversation()
         {
             var vm = new ChatViewModel(new EchoChatBackend(EchoChatBackendOptions.Immediate), new InlineUiDispatcher());
             vm.InputText = "xin chào";
