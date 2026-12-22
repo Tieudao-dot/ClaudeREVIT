@@ -644,6 +644,14 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   ghi: "Không đụng file, hiện câu mới": "Lịch sử của file này do bản AIchatREVIT mới hơn lưu nên mình chưa mở được. Lịch sử
   cũ vẫn còn, tin mới chưa được lưu." Luồng chính dặn thêm: nếu lượt test độc lập kế tiếp vẫn tìm ra đường mất dữ liệu mới
   thì dừng, báo chủ dự án, xét tách phần lịch sử thành việc riêng theo quy trình đầy đủ.
+- **22/12/2026, lịch sử trò chuyện, test độc lập lượt hai không đạt** (chủ dự án, nút bấm): lỗi có từ trước UX 3, thẻ hỏi xoá
+  lịch sử mở ở dự án A, khách chuyển sang dự án B rồi bấm Xoá thì xoá nhầm lịch sử của B: "Sửa ngay, duyệt câu", câu mới
+  "Bạn đã chuyển sang file khác nên mình chưa xoá gì." Hai ca hiếm khi lưu đè dự án (gộp vượt 20 cuộc thì cắt cuộc cũ; file
+  bận cùng lịch sử của dự án cũ khác) và ba điểm nhẹ ("Xoá toàn bộ" báo đã xoá khi thư mục là lối tắt; bản `.hong` còn giữ
+  nội dung cuộc đã xoá tới 30 ngày; lưu file gần 8 MB mất khoảng 0,2 giây trên luồng giao diện): "Tách việc riêng, làm kỹ",
+  không sửa trong UX 3, ghi vào "giới hạn đã biết"; việc riêng theo quy trình đầy đủ, mở sau khi UX 3 chốt.
+- **22/12/2026, CI chỉ tự chạy với nhánh tên `rvt/**-test` (và `rvt/lv1-gop*`)**, và không chạy khi đẩy một commit đã có
+  sẵn lên nhánh mới: nhánh nào cần CI thì đặt tên kết thúc bằng `-test` ngay từ đầu.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
