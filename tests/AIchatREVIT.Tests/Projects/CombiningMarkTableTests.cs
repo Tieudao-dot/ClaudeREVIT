@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using AIchatREVIT.Chat.Tables;
 using AIchatREVIT.Skills;
 using Xunit;
 
@@ -50,6 +51,20 @@ namespace AIchatREVIT.Tests.Projects
             }
 
             Assert.True(different.Count == 0, string.Join(",", different.Take(20)) + " / " + different.Count);
+        }
+
+        /// <summary>Gộp với khung chat: bảng dán từ Excel và file Excel đính kèm cũng theo giới hạn 30 dấu.</summary>
+        [Fact]
+        public void PastedAndAttachedTables_AreLimitedToo()
+        {
+            string marks = "a" + new string('\u0316', CombiningMarks.MaxPerLetter + 500);
+            Assert.True(DelimitedTableReader.TryParsePasted("X\tY\n" + marks + "\t1\n", out TableData? pasted));
+            TableData attached = XlsxTableReader.Read(ProjectSandbox.Xlsx(("A",
+                "<row r=\"1\">" + ProjectSandbox.Cell("A1", "X") + "</row><row r=\"2\">" + ProjectSandbox.Cell("A2", marks) + "</row>")));
+            foreach (TableData table in new[] { pasted!, attached })
+            {
+                Assert.Equal("a" + new string('\u0316', CombiningMarks.MaxPerLetter), table.Rows[1][0]);
+            }
         }
 
 #if NET10_0_OR_GREATER

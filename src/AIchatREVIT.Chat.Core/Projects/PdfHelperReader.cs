@@ -145,20 +145,24 @@ namespace AIchatREVIT.Chat.Projects
             var chunk = new byte[81920];
             try
             {
-                int read;
-                while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
+                // Đóng ống ngay khi đọc xong: Process.Dispose không đóng BaseStream đã lấy ra, để đó thì handle chờ GC.
+                using (stream)
                 {
-                    if (limit == 0)
+                    int read;
+                    while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
                     {
-                        continue;
-                    }
+                        if (limit == 0)
+                        {
+                            continue;
+                        }
 
-                    if (buffer.Length + read > limit)
-                    {
-                        return null;
-                    }
+                        if (buffer.Length + read > limit)
+                        {
+                            return null;
+                        }
 
-                    buffer.Write(chunk, 0, read);
+                        buffer.Write(chunk, 0, read);
+                    }
                 }
             }
             catch (Exception ex) when (ex is IOException || ex is ObjectDisposedException)

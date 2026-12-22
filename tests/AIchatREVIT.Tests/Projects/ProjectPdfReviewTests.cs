@@ -309,6 +309,21 @@ namespace AIchatREVIT.Tests.Projects
             Assert.Equal(new bool?[] { false, false, false }, new[] { fake.In.OnPool, fake.Out.OnPool, fake.Err.OnPool });
         }
 
+        [Fact]
+        public void PipesOfTheHelper_AreClosedAsSoonAsTheFileIsRead()
+        {
+            // Process.Dispose không đóng ống đã lấy ra: không tự đóng thì mỗi file PDF để lại handle chờ GC.
+            var fake = new Watched(Output(1, ("T 1", "chữ")));
+            using (var box = new ProjectSandbox())
+            {
+                Assert.Equal(ReadStatus.Full, new PdfHelperReader(box.Write("gia.exe", "x"), launcher: fake).Read(new byte[1], CancellationToken.None).Status);
+            }
+
+            Assert.False(fake.In.CanWrite);
+            Assert.False(fake.Out.CanRead);
+            Assert.False(fake.Err.CanRead);
+        }
+
         private sealed class Probe : MemoryStream
         {
             public bool? OnPool;
