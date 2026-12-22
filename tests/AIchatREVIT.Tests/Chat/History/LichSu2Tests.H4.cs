@@ -141,6 +141,33 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.Contains("new2", OnDisk(_b));
         }
 
+        /// <summary>
+        /// Hạt 2013 (hai cửa sổ): cửa sổ kia Save As đè lên rồi gộp trong lúc cuộc này đang kẹt thì file đó không còn là của file bị
+        /// chép đè nữa: không thay, kể cả khi đồng hồ không nhúc nhích.
+        /// </summary>
+        [Fact]
+        public async Task AStuckConversation_NeverReplacesAHistoryWrittenWhileItWasStuck_EvenWithAFrozenClock()
+        {
+            var now = DateTimeOffset.UtcNow;
+            await SeedAsync(_b, "old", 1);
+            var rig = new Rig(_temp.Path, clock: () => now);
+            using (Hold(_b))
+            {
+                rig.Go(Copied("doc:5"));
+                await rig.SayAsync("new1");
+                rig.Close("doc:5");
+            }
+
+            var record = new ChatHistoryRecord { CreationGuid = ThirdGuid, LastOpened = now };
+            record.Messages.Add(new ChatHistoryMessage(HistoryRole.User, "third1"));
+            File.WriteAllBytes(PathOf(_b), ChatHistoryStore.Serialize(record));
+            File.SetLastWriteTimeUtc(PathOf(_b), DateTime.UtcNow.AddSeconds(2)); // ghi sau lúc cuộc kia đọc hụt
+            rig.History.Flush();
+
+            Assert.Equal(ThirdGuid, RecordOnDisk(_b).CreationGuid);
+            Assert.Contains("third1", OnDisk(_b));
+        }
+
         [Theory]
         [InlineData("close")]
         [InlineData("switch")]

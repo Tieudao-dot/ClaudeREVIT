@@ -135,6 +135,20 @@ namespace AIchatREVIT.Chat.History
             return Path.Combine(Directory, code + FileExtension);
         }
 
+        /// <summary>Giờ ghi gần nhất của file lịch sử (xem được cả khi file đang bị giữ); null: không có hay không xem được.</summary>
+        internal DateTime? WrittenAt(string code)
+        {
+            try
+            {
+                string path = PathOf(code);
+                return File.Exists(path) ? File.GetLastWriteTimeUtc(path) : (DateTime?)null;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
         /// <summary>Chỗ giữ lại file hỏng của một file dự án.</summary>
         public string DamagedPathOf(string code) => PathOf(code) + DamagedExtension;
 

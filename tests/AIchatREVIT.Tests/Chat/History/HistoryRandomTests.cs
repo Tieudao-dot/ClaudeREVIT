@@ -257,6 +257,7 @@ namespace AIchatREVIT.Tests.Chat.History
                 foreach (string p in _reopen) _held[p] = new FileStream(FileOf(p), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
                 _reopen.Clear();
                 var disk = Disk();
+                ExcuseReplacedFiles();
                 var lost = _durable.Where(t => !disk.Contains(t) && !Deleted.Contains(t) && !Excused.Contains(t)).ToList();
                 if (lost.Count > 0) Fail("B2: mất khỏi đĩa: " + string.Join(",", lost));
                 _durable = disk;
@@ -269,6 +270,29 @@ namespace AIchatREVIT.Tests.Chat.History
                 if (back.Count > 0) Fail("B3: đã báo xoá mà còn / sống lại: " + string.Join(",", back));
             }
             private readonly List<string> _reopen = new List<string>();
+
+            /// <summary>Lần kiểm trước: file lịch sử nào còn mang mã tạo file của file đã bị chép đè, và chứa những câu nào.</summary>
+            private Dictionary<string, List<string>> _stale = new Dictionary<string, List<string>>();
+
+            /// <summary>
+            /// Quy tắc đã chốt: lịch sử của file không còn ở đường dẫn bị bỏ khi file đang ở đó ghi lịch sử của nó (kể cả muộn, từ cuộc
+            /// kẹt). Chỉ tha đúng ca đó: trước mang mã cũ, nay mang mã của file đang ở đường dẫn.
+            /// </summary>
+            private void ExcuseReplacedFiles()
+            {
+                var now = new Dictionary<string, List<string>>();
+                foreach (string path in _paths)
+                {
+                    string f = FileOf(path);
+                    if (!File.Exists(f) || _held.ContainsKey(path)) { if (_stale.TryGetValue(path, out var kept)) now[path] = kept; continue; }
+                    string text = File.ReadAllText(f);
+                    bool current = System.Text.RegularExpressions.Regex.IsMatch(text, "^\\{\"format\":1,\"creationGuid\":\"" + _fileGuid[path] + "\"");
+                    if (!current) now[path] = TextsOfFile(f).ToList();
+                    else if (_stale.TryGetValue(path, out var replaced)) Excused.UnionWith(replaced);
+                }
+
+                _stale = now;
+            }
 
             private IList Unsaved => (IList)Get(_h, "_unsaved");
 

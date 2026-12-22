@@ -467,7 +467,7 @@ namespace AIchatREVIT.Chat.History
                 bool announced = string.Equals(conversation.BlockedCode, code, StringComparison.Ordinal);
                 if (!announced)
                 {
-                    conversation.BlockedSince = Now;
+                    conversation.BlockedFileTime = _store!.WrittenAt(code);
                 }
 
                 conversation.BlockedCode = code;
@@ -583,14 +583,16 @@ namespace AIchatREVIT.Chat.History
         /// <summary>
         /// Cuộc kẹt đúng là của file đang ở đường dẫn, còn file lịch sử ở đó là của file đã bị chép đè. Chỉ khi: cuộc này chưa từng đọc
         /// hay ghi được file lịch sử đó (đã đọc / ghi mà nay mã khác tức là file đến SAU nó), cửa sổ này không thấy file nào khác ở đó
-        /// sau nó, và không ai ghi file lịch sử từ lúc nó đọc hụt. Không chắc thì false (giữ mã tạo file trên đĩa).
+        /// sau nó, và không ai ghi file lịch sử từ lúc nó đọc hụt (giờ ghi của file trên đĩa vẫn y nguyên, không tính theo đồng hồ).
+        /// Không chắc thì false (giữ mã tạo file trên đĩa).
         /// </summary>
         private bool ReplacesOtherFile(Conversation conversation, ChatHistoryRecord record)
         {
             string? mine = conversation.Identity.CreationGuid;
             return mine != null && record.CreationGuid != null && !string.Equals(record.CreationGuid, mine, StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(conversation.StampCode, conversation.Identity.HistoryCode, StringComparison.Ordinal)
-                && conversation.BlockedSince.HasValue && record.LastOpened <= conversation.BlockedSince.Value && HasContent(conversation)
+                && conversation.BlockedFileTime.HasValue && conversation.BlockedFileTime == _store!.WrittenAt(conversation.Identity.HistoryCode!)
+                && HasContent(conversation)
                 && _latestFiles.TryGetValue(conversation.Identity.HistoryCode!, out string? latest)
                 && string.Equals(latest, mine, StringComparison.OrdinalIgnoreCase);
         }
@@ -1257,8 +1259,8 @@ namespace AIchatREVIT.Chat.History
             /// <summary>Khách đã gửi ít nhất một tin trong phiên này.</summary>
             public bool Added { get; set; }
 
-            /// <summary>Lúc bắt đầu đọc hụt file lịch sử gần nhất (đồng hồ của kho lịch sử).</summary>
-            public DateTimeOffset? BlockedSince { get; set; }
+            /// <summary>Giờ ghi của file lịch sử lúc bắt đầu đọc hụt nó (null: không xem được).</summary>
+            public DateTime? BlockedFileTime { get; set; }
 
             /// <summary>File lịch sử ở đó là của file khác (bị chép đè): nội dung của nó chưa hiện cho khách.</summary>
             public bool Foreign { get; set; }
