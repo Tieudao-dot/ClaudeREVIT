@@ -699,6 +699,11 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   ngày, hai nút xoá xoá luôn); (S3) đọc lại danh tính file mỗi lần mở / đóng / đổi view; (S4) lúc Revit sắp đóng chỉ ghi, vẫn
   nghe sự kiện lưu tới khi add-in tắt hẳn; (S5) nhật ký chẩn đoán không chứa tên file, đường dẫn, nội dung chat. Việc "lần
   lưu đầu chưa ghi mã nhận dạng" (S1) chờ phép thử của chủ dự án trên Revit thật, chưa làm.
+- **22/12/2026, triển khai feedback** (chủ dự án gõ trong thread Feedback, theo lời thread đó, nguyên văn: "triển khai làm các
+  feed back đi cho tớ"): thread Feedback làm F1, F2, F3, F4, F6 (F5 do thread lịch sử làm). Xuất phát từ `rvt/ux3-test` @
+  `d7c5a45` cộng `rvt/on-dinh-3-test` @ `ff8e986`; thứ tự F1+F3 → F4 → F2 (ảnh, Word) → F6 → F2 PDF; mỗi cụm một cặp nhánh
+  `rvt/fb-<việc>` và `-test`. Cổng an toàn chỉ đổi chỗ hiện thẻ, không đổi luật; chế độ tự chọn không tự trả lời thẻ của cổng
+  an toàn. Câu chữ, con số khách thấy vẫn phải duyệt trước. Gộp với lịch sử đợt 2 và thư mục dự án ở một bước gộp sau.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
