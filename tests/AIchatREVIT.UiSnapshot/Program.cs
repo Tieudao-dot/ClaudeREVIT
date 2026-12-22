@@ -724,6 +724,8 @@ namespace AIchatREVIT.UiSnapshot
             /// <summary>Chờ dòng tài khoản kiểm xong (khung chat tự kiểm khi hiện lên lần đầu).</summary>
             public void WaitAccount()
             {
+                // Khung chat chỉ tự hỏi tài khoản khi trang được nạp; cảnh chụp riêng cửa sổ thẻ không nạp trang (bước test feedback F1).
+                ViewModel.EnsureAccountChecked();
                 Require(
                     Renderer.PumpUntil(() => !ViewModel.IsAccountBusy && ViewModel.AccountText != AgentTexts.AccountChecking, StepTimeout),
                     "account check did not finish");

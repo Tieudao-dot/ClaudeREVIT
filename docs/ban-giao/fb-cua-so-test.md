@@ -16,6 +16,10 @@ Ngày 22/12/2026. Test `rvt/fb-cua-so` @ `52bee31` bằng agent chưa viết ph�
    thêm một dòng.
 5. Bốn câu vẫn nói thẻ nằm "trong khung chat" / "ở thẻ phía trên".
 
+6. Ảnh giao diện trên CI không chụp được cảnh nào của cửa sổ thẻ (07, 08, 12, 18, 19, 21) và hết 8 phút trước cảnh 22
+   đến 24: công cụ chụp chờ kiểm tài khoản mà không nạp trang khung chat. Bước CI này được phép hỏng nên lần chạy vẫn
+   xanh. Sửa ở `tests/AIchatREVIT.UiSnapshot` (lần chạy `51125046187` lộ ra).
+
 Test tĩnh P/Invoke thêm điều kiện cấm `EntryPoint` ở `AttentionSignal.cs` (không nới gì).
 
 ## Chữ mới chờ chủ dự án duyệt
