@@ -257,7 +257,7 @@ namespace AIchatREVIT.Tests.Chat.History
                 foreach (string p in _reopen) _held[p] = new FileStream(FileOf(p), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
                 _reopen.Clear();
                 var disk = Disk();
-                ExcuseReplacedFiles();
+                if (_seeded.Count > 0) ExcuseReplacedFiles(); // chỉ chế độ đông cuộc: bốn chế độ cũ giữ nguyên điều được kiểm
                 var lost = _durable.Where(t => !disk.Contains(t) && !Deleted.Contains(t) && !Excused.Contains(t)).ToList();
                 if (lost.Count > 0) Fail("B2: mất khỏi đĩa: " + string.Join(",", lost));
                 _durable = disk;
