@@ -518,6 +518,28 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   tớ". Luồng chính hiểu là dừng toàn bộ việc dựng quy trình đăng bản thử qua nhánh `ban-thu` (nhánh `rvt/dang-ban-thu`, tip
   đã kiểm `c27ba92`); thread dừng, giữ nguyên phần đã làm, không ai tạo nhánh `ban-thu`, không đẩy gì lên repo build cho
   việc này. Làm tiếp khi chủ dự án dặn. Các chốt ở hai mục 16/12 phía trên giữ nguyên để dùng lại.
+- **22/12/2026, UX / UI khung chat đợt 3** (chủ dự án): dặn "lên plan cải thiện UX, UI cho khung chat cho tớ"; rồi "bổ
+  sung thêm cho tớ ý làm gọn thanh phía trên khung chat và phía dưới phần suggest làm gọn lại chỉ để trong 1 dòng thôi";
+  rồi "giao đến 1 sub-thread mới làm gói 1 và gói 2 cho tớ". Kế hoạch ở `docs/cai-thien/ke-hoach-ux3.md` (bản khảo sát
+  kèm file, dòng mã: `ke-hoach-ux3-khao-sat.md`). Chốt bằng nút bấm:
+  - ý 1 bảng trong câu trả lời: tối đa "30 hàng, 8 cột", phần còn lại lấy bằng nút Chép;
+  - ý 2 nút Chép luôn thấy, "Chép mã" cho khối mã; "Đã chép" hiện 2 giây;
+  - ý 3 "Một lúc một bảng": mở bảng mới thì bảng đang mở tự đóng, giữ chữ đang gõ dở; vùng thẻ phía trên tối đa 40 %
+    chiều cao khung chat, vượt thì cuộn;
+  - ý 4 nút "↓ Có tin mới";
+  - ý 5 đồng hồ thời gian đã chạy ở dòng trạng thái: "Hiện ngay từ đầu" (không phải từ giây thứ 10 như đề xuất);
+  - ý 6 nhãn tin trả lời: "Trợ lý" (không phải "AIchatREVIT" như đề xuất); file xuất cuộc trò chuyện đổi sang "Trợ lý"
+    cho khớp. Dòng trạng thái và bảng Trợ giúp giữ như chốt 15/12;
+  - ý 7 thêm ảnh chụp giao diện (các thẻ UX 2, ý mới, cỡ 240 px, nhiều thẻ mở);
+  - ý 8 thanh nút phía trên một dòng: luôn thấy "Cuộc mới, Cài đặt, ?"; Skill vẽ, Lịch sử, Mẫu câu vào "Thêm ▾";
+  - ý 16 phần gợi ý phía trên ô nhập đúng một dòng; câu không vừa thì "Nút +N mở danh sách";
+  - ý 9 khối "Bắt đầu nhanh" ở màn hình trống: "Có, bỏ chỗ trùng", 5 câu gợi ý;
+  - ý 10 thẻ cần quyết nổi hơn: "Không đổi", KHÔNG làm;
+  - ý 11 giờ trên từng tin; ý 12 tin của khách dài hơn 12 dòng thì gập, có "Xem thêm" ("Duyệt cả ba" con số: 2 giây, 5
+    câu, 12 dòng);
+  - Gói 3 (ý 13, 14, 15) chưa làm.
+  Không ý nào đụng cổng an toàn, hoàn tác, bộ cài, quản lý thiết bị nên đi quy trình gọn. Câu chữ mới chờ duyệt trong
+  bảng lời văn của bàn giao.
 - **15/12/2026, không "chạy lại" lần CI đang giữ file còn dùng** (bài học): luồng chính gọi chạy lại lần CI của bản
   26.12.3, GitHub xoá ngay file tải về của lần đó, lần chạy lại kẹt hàng chờ nên link tải chết. Từ đây muốn build lại thì
   tạo lần chạy mới, không chạy lại lần cũ; trước khi đề xuất thao tác với CI phải nêu rõ nó có làm mất thứ đang có không.
