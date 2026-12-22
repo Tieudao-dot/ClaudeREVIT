@@ -78,4 +78,4 @@ Mỗi dòng `ViewActivated`, `read`, `write` chỉ ghi khi khác lần trước 
 ## Chưa kiểm được
 
 Revit thật (thứ tự sự kiện thật, `CreationGUID`, file link), Windows (khoá file, chép đè file đang mở), net48 / net8 chỉ
-biên dịch, hai cửa sổ Revit thật. Checklist: [`../checklist-lich-su.md`](../checklist-lich-su.md) phần K đến N.
+biên dịch, hai cửa sổ Revit thật. Checklist: [`../checklist-lich-su.md`](../checklist-lich-su.md) phần L đến O.

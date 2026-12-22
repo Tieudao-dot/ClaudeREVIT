@@ -18,6 +18,13 @@ namespace AIchatREVIT.Agent
         /// </summary>
         public const string OnDemandToolsValue = "ToolSearch";
 
+        /// <summary>
+        /// Biến tắt việc Claude Code tự đưa nội dung file / thư mục vào hội thoại khi lời gửi có <c>@đường-dẫn</c> (không qua công cụ
+        /// nào nên <c>--tools ""</c> và hook không chặn được). Tài liệu env-vars, common-workflows (đọc 22/12/2026): cần Claude Code
+        /// 2.1.299 trở lên, bản cũ hơn bỏ qua biến này.
+        /// </summary>
+        public const string DisableFileMentionsVariable = "CLAUDE_CODE_DISABLE_FILE_MENTIONS";
+
         /// <summary>Mẫu cho phép mọi lệnh của MCP server add-in (tài liệu permissions: <c>mcp__&lt;server&gt;__*</c>).</summary>
         public static string AllowedToolsPattern(string mcpServerName) => "mcp__" + mcpServerName + "__*";
 
@@ -109,7 +116,8 @@ namespace AIchatREVIT.Agent
         /// <item><c>CLAUDECODE</c>: gỡ, để claude không tưởng mình đang chạy lồng trong một phiên Claude Code khác;</item>
         /// <item><c>CLAUDE_CODE_DISABLE_CLAUDE_MDS=1</c>: không nạp CLAUDE.md của người dùng hay thư mục nào;</item>
         /// <item><c>CLAUDE_CODE_DISABLE_AUTO_MEMORY=1</c>: không đọc / ghi bộ nhớ tự động;</item>
-        /// <item><c>CLAUDE_CODE_STARTUP_FAILURE_RESULTS=1</c>: lỗi lúc khởi động vẫn trả một dòng kết quả JSON có lý do.</item>
+        /// <item><c>CLAUDE_CODE_STARTUP_FAILURE_RESULTS=1</c>: lỗi lúc khởi động vẫn trả một dòng kết quả JSON có lý do;</item>
+        /// <item><see cref="DisableFileMentionsVariable"/><c>=1</c>: <c>@đường-dẫn</c> trong lời gửi không kéo nội dung file vào.</item>
         /// </list>
         /// Không đặt <c>CLAUDE_CONFIG_DIR</c> (dùng chung đăng nhập với Claude Code trên máy) và không đụng
         /// <c>ANTHROPIC_API_KEY</c> (không chặn cách đăng nhập nào).
@@ -128,6 +136,7 @@ namespace AIchatREVIT.Agent
                 ["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] = "1",
                 ["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1",
                 ["CLAUDE_CODE_STARTUP_FAILURE_RESULTS"] = "1",
+                [DisableFileMentionsVariable] = "1",
             };
 
             if (preferences != null && preferences.Effort != ClaudeEffort.Default)

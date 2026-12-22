@@ -38,9 +38,9 @@ namespace AIchatREVIT.Tests.Tools.Lv1Rs
             _main.Dispose();
         }
 
-        private MainThreadDispatcher<IRevitBackend> Dispatcher(TimeSpan finish, TimeSpan budget)
+        private MainThreadDispatcher<IRevitBackend> Dispatcher(TimeSpan finish, TimeSpan budget, Func<TimeSpan, CancellationToken, Task>? delay = null)
         {
-            var dispatcher = new MainThreadDispatcher<IRevitBackend>(_main, TimeSpan.FromSeconds(20), finish, approvalPauseBudget: budget);
+            var dispatcher = new MainThreadDispatcher<IRevitBackend>(_main, TimeSpan.FromSeconds(20), finish, delay, budget);
             _main.OnRaise = () => dispatcher.Drain(_revit);
             return dispatcher;
         }
@@ -134,17 +134,42 @@ namespace AIchatREVIT.Tests.Tools.Lv1Rs
         [Fact]
         public async Task ALongerPerCallTimeout_ReplacesTheQueueTimeout_ForThatCallOnly()
         {
-            MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1));
+            // Ghi lại các hạn mà hàng đợi đặt (bỏ các nhịp 1 giây lúc chờ Revit nhận việc): biết chắc mỗi lệnh dùng hạn nào.
+            var finishTimers = new List<TimeSpan>();
+            MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(200), TimeSpan.FromSeconds(1), (span, cancel) =>
+            {
+                if (span != MainThreadDispatcher<IRevitBackend>.RaiseRetryInterval)
+                {
+                    lock (finishTimers)
+                    {
+                        finishTimers.Add(span);
+                    }
+                }
+
+                return Task.Delay(span, cancel);
+            });
             Assert.Equal(7, await dispatcher.InvokeAsync(backend =>
             {
                 Thread.Sleep(600);
                 return 7;
             }, CancellationToken.None, TimeSpan.FromSeconds(10)));
-            await Assert.ThrowsAsync<OutcomeUnknownException>(() => dispatcher.InvokeAsync(backend =>
+            // Việc thứ hai chỉ xong sau khi bên chờ đã trả lời. Cho nó ngủ một khoảng cố định thì máy bận (hạn 200 ms đến muộn) thấy việc đã
+            // xong và trả kết quả thật, không ném gì.
+            using (var release = new ManualResetEventSlim())
             {
-                Thread.Sleep(700);
-                return 7;
-            }, CancellationToken.None));
+                await Assert.ThrowsAsync<OutcomeUnknownException>(() => dispatcher.InvokeAsync(backend =>
+                {
+                    release.Wait(TimeSpan.FromSeconds(30));
+                    return 7;
+                }, CancellationToken.None));
+                release.Set();
+            }
+
+            lock (finishTimers)
+            {
+                Assert.Equal(new[] { TimeSpan.FromSeconds(10), TimeSpan.FromMilliseconds(200) }, finishTimers);
+            }
+
             Assert.Throws<ArgumentOutOfRangeException>(() => dispatcher.InvokeAsync(backend => 1, CancellationToken.None, TimeSpan.Zero).GetAwaiter().GetResult());
         }
 

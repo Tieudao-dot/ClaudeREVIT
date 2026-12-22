@@ -38,6 +38,8 @@ không bị xoá, nên nội dung quay lại dưới tên mới. Đã sửa (`Al
 | Tin đã hiện trong khung chat mà lượt báo lỗi ngay (vd lớp quản lý thiết bị chặn ở bước cuối) vẫn tính là đã gửi | Tin đó đã nằm trong lịch sử của cuộc mới |
 | H4: lịch sử của file bị chép đè bị thay khi cuộc kẹt ghi được | Đúng quy tắc sẵn có "file khác chép đè thì bắt đầu lại"; trước đây nó nằm lại tới khi file mới ghi |
 | Thẻ "Cuộc mới" im lặng khi không làm | Câu đề xuất, chưa dùng: "Khung chat đã đổi sang cuộc khác nên mình chưa mở cuộc mới. Bạn bấm Cuộc mới lại nhé." |
+| Giữ nguyên định dạng file lịch sử (luồng chính quyết, **chờ chủ dự án xem lại**) | Cài lùi về 26.12.3 / 26.12.4 thì file có hơn 20 cuộc bị cắt còn 20, **không báo** (26.12.3 ngay khi mở file, 26.12.4 khi chat) |
+| Năm chuỗi thử ngẫu nhiên còn vi phạm được giữ nguyên hành vi, xét ở việc F5 (bản giữ) | Mỗi chuỗi có một bài tên `Seed<hạt>_…` trong `LichSu2Tests.HatConLai.cs`; trong đó có ca mất tin thật |
 
 ## Số đo ghi (Linux, máy cloud, trung vị 30 lần `Commit`)
 
@@ -57,6 +59,8 @@ Bảy chế độ, hạt 1 đến 30000 và 700001 đến 730000 (420.000 chuỗ
 |---|---|
 | 12047 | H4 đã đổi: lịch sử của file bị chép đè được thay bằng cuộc kẹt của file đang ở đường dẫn |
 | 703831, 726089, 729876 | Có từ trước đợt 2 (bảng ở [`lich-su2-test.md`](lich-su2-test.md)) |
+| Dải 900001 đến 930000: 928568, 905845, 916007, 918219, 921849, 926645 | Cùng ca 703831 (dùng lại cuộc kẹt, tắt lưu rồi đóng); 928568 đỏ cả trên `f0c2f07` |
+| Dải 900001 đến 930000: 920831 (chế độ chép đè) | Cùng ca 15459 (cuộc đang mở đã gõ, ghi đè lịch sử cửa sổ kia vừa ghi) |
 | 15459 (chế độ mới) | Có từ trước đợt 2: cuộc đang mở gõ lúc lịch sử bận, cửa sổ kia ghi lịch sử file khác ở cùng đường dẫn, cuộc này ghi lại thì thay (test tạm trên `f0c2f07`: cũng mất) |
 
 
@@ -73,7 +77,7 @@ Bảy chế độ, hạt 1 đến 30000 và 700001 đến 730000 (420.000 chuỗ
 bỏ 0"; bốn chế độ cũ không nới gì. Chỉ chế độ đông cuộc tha
 thêm ca "lịch sử của file đã bị chép đè được thay bằng lịch sử của file đang ở đường dẫn".
 
-## Bản cũ mở file có hơn 20 cuộc (đọc mã, chưa chạy)
+## Cài lùi: bản cũ mở file có hơn 20 cuộc (đã chạy thật bằng mã cũ, 22/12/2026)
 
 Định dạng không đổi. 26.12.3 cắt còn 20 ở lần ghi đầu (thường là ngay khi mở file); 26.12.4 cắt ở lần ghi đầu sau khi khách
 gửi tin. Cả hai cắt không báo.
