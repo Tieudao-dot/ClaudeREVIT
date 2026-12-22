@@ -665,6 +665,9 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **22/12/2026, bản thử 26.12.4 cho UX 3** (chủ dự án, nguyên văn): "Ra bản thử đi". Bản thử gồm UX 3 kèm các bản sửa lịch sử
   đã có trên `rvt/ux3-test`; chưa gồm việc riêng về lịch sử và tính năng thư mục dự án. Cần một lần CI đầy đủ (thử cài thật);
   link và hướng dẫn tải chỉ để ở thread Lưu trữ bộ cài; không tag, không Release.
+- **22/12/2026, câu báo khi "Xoá toàn bộ" chưa dọn được bản Claude Code giữ** (chủ dự án: "Duyệt cả hai"): "Mình đã xoá lịch
+  sử trong khung chat, nhưng một bản ghi trên máy vẫn còn. Bạn thử lại sau nhé."; Claude Code quá cũ: "Mình đã xoá lịch sử
+  trong khung chat, nhưng một bản ghi trên máy vẫn còn. Bạn cập nhật Claude Code rồi xoá lại nhé."
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
