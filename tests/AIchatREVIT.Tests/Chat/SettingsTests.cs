@@ -626,7 +626,8 @@ namespace AIchatREVIT.Tests.Chat
                 ModelCalls++;
                 if (ModelsGate != null)
                 {
-                    await ModelsGate;
+                    // Hạn dự phòng: add-in mà chặn luồng gọi để chờ danh sách thì cổng không được mở; hết hạn thì trả lời để test đỏ, không treo.
+                    await Task.WhenAny(ModelsGate, Task.Delay(TimeSpan.FromSeconds(30))).ConfigureAwait(false);
                 }
 
                 if (ModelsError != null)
