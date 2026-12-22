@@ -33,10 +33,10 @@ namespace AIchatREVIT.Tests.Chat.History
             public readonly ChatViewModel Chat;
             public readonly ChatHistoryController History;
 
-            public Rig(string directory, IChatPrompts? prompts = null)
+            public Rig(string directory, IChatPrompts? prompts = null, Func<DateTimeOffset>? clock = null)
             {
                 Chat = new ChatViewModel(Backend, Queue, null, prompts ?? new HistoryPrompts());
-                History = new ChatHistoryController(new ChatHistoryStore(directory), new MemoryChatHistorySettings(), Backend);
+                History = new ChatHistoryController(new ChatHistoryStore(directory, clock), new MemoryChatHistorySettings(), Backend);
                 Chat.AttachHistory(History);
             }
 

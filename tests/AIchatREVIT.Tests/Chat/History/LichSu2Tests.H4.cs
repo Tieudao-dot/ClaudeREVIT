@@ -114,6 +114,33 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.Contains("third1", OnDisk(_b));
         }
 
+        /// <summary>
+        /// Hạt 921 (hai cửa sổ): cuộc đã ghi được file lịch sử rồi mới bị file khác thay chỗ thì file kia đến sau nó, không được đổi
+        /// mã tạo file của lịch sử đó, kể cả khi đồng hồ không nhúc nhích.
+        /// </summary>
+        [Fact]
+        public async Task AStuckConversation_ThatHadWrittenTheHistory_NeverTakesOverTheFileThatReplacedIt()
+        {
+            var now = DateTimeOffset.UtcNow;
+            var rig = new Rig(_temp.Path, clock: () => now);
+            rig.Go(Copied("doc:5"));
+            await rig.SayAsync("new1");
+            using (Hold(_b))
+            {
+                await rig.SayAsync("new2");
+                rig.Close("doc:5");
+            }
+
+            var record = new ChatHistoryRecord { CreationGuid = ThirdGuid, LastOpened = now };
+            record.Messages.Add(new ChatHistoryMessage(HistoryRole.User, "third1"));
+            File.WriteAllBytes(PathOf(_b), ChatHistoryStore.Serialize(record));
+            rig.History.Flush();
+
+            Assert.Equal(ThirdGuid, RecordOnDisk(_b).CreationGuid);
+            Assert.Contains("third1", OnDisk(_b));
+            Assert.Contains("new2", OnDisk(_b));
+        }
+
         [Theory]
         [InlineData("close")]
         [InlineData("switch")]
