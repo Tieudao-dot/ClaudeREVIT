@@ -53,3 +53,16 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
 ### Tự cuộn
 20. Đang ở cuối, nhờ dựng vài tường để thẻ "Đã tạo" hiện: danh sách vẫn ở cuối, không hiện "↓ Có tin mới". Cuộn lên đọc rồi để
     thẻ hiện / mất: chỗ đang đọc không bị kéo đi.
+
+## Đợt C
+
+### Giờ trên tin (ý 11)
+21. Gửi một tin. **Phải thấy** giờ máy (vd "14:32") cạnh "Bạn" và "Trợ lý".
+22. Đóng Revit, mở lại đúng file: giờ giữ nguyên; tin lưu từ bản cũ không có giờ. Hôm sau mở lại: giờ có thêm ngày.
+23. Bấm **Chép** ở một tin và xuất cuộc trò chuyện: không có giờ của từng tin trong chữ.
+
+### Tin dài (ý 12)
+24. Đính kèm một bảng vài chục dòng rồi gửi. **Phải thấy** tin của bạn chỉ khoảng 12 dòng và nút "Xem thêm". Bấm: đủ cả bảng, nút
+    đổi "Thu gọn", danh sách không nhảy xuống cuối. Bấm **Chép** khi đang gập: dán ra đủ mọi dòng.
+25. Gõ một đoạn dài không xuống dòng (tự xuống hơn 12 dòng): cũng gập. Tin đúng 12 dòng: không có nút.
+26. Kéo khung rộng ra cho tin còn dưới 12 dòng: nút "Xem thêm" mất.

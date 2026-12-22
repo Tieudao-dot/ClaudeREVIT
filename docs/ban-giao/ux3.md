@@ -154,3 +154,53 @@ Năm việc làm thêm:
 - Mọi thứ nhìn bằng mắt: thanh nút ở 240 px và cỡ chữ 150 %, dòng gợi ý và "+N", khối "Bắt đầu nhanh", vùng thẻ 40 %, lăn chuột
   lồng nhau, bàn phím trong các bảng nổi, tự cuộn khi thẻ hiện ra. net48, net8.0 chưa chạy test.
 - `build.ps1` (dòng thêm ở đợt A) chưa kiểm cú pháp: chờ CI Windows.
+
+## Đợt C (ý 11, 12, 7), nhánh `rvt/ux3`
+
+**Chưa chạy trên Revit thật; giao diện WPF chưa xem bằng mắt.** Ảnh của ý 7 mới biên dịch được ở máy cloud Linux, chưa vẽ ra ảnh
+nào; vẽ thật trên CI Windows.
+
+| Ý | Đã làm | Chỗ chính |
+| --- | --- | --- |
+| 11 Giờ trên tin | Chữ giờ cạnh nhãn người nói; khác ngày hôm nay thì kèm ngày, sang ngày thì tính lại khi khung hiện lại, được rê chuột hay có tin mới. File lịch sử thêm khoá tuỳ chọn `time` (định dạng số 1 không đổi): file cũ đọc được, tin cũ để trống, giá trị hỏng coi như không có giờ; giới hạn cỡ file tính cả giờ. Giờ không vào lời gửi Claude, nút Chép, file xuất | `ViewModels/ChatViewModel.GioTin.cs`, `History/ChatHistoryRecord.cs` |
+| 12 Tin dài gập lại | Tin của khách quá 12 dòng thấy được (kể cả dòng tự xuống) chỉ hiện 12 dòng, có "Xem thêm / Thu gọn". Chữ của tin, gửi, Chép, lưu câu, lịch sử vẫn đủ; tin nạp từ lịch sử cũng gập | `Controls/FoldingBody.cs`, `Ux3Layout.cs`, `Ux3Limits.cs` |
+| 7 Ảnh chụp | Thêm cảnh 22 đến 40, cảnh chính có thêm bản 240 px (tên kèm `-240`); đồng hồ và giờ cố định; dữ liệu mẫu | `tests/AIchatREVIT.UiSnapshot/Ux3Scenes.cs` |
+
+### Cảnh ảnh mới
+
+22 thẻ Bắt đầu; 23 tin đang chờ và đồng hồ; 24 thẻ Đã tạo (+240); 25 nhãn đang chọn; 26 Trợ giúp; 27 danh sách cuộc trò chuyện;
+28 Mẫu câu và hộp điền; 29 Việc đã làm; 30 Tiếp tục việc dở; 31 bảng thật và Chép mã (+240); 32 bảng bị cắt (+240); 33 "↓ Có tin
+mới" (+240); 34 Bắt đầu nhanh và thanh nút (+240); 35 gợi ý một dòng "+N" (+240); 36 giờ trên tin (+240); 37 tin dài gập (+240);
+38 tin dài đã mở (+240); 39 nhiều thẻ cùng lúc (+240); 40 bảng "Thêm ▾". Mỗi cảnh sáng / tối, 100 % / 150 % như cũ.
+
+Từ 21 lên 50 cảnh (khoảng 200 ảnh). Hạn chung của chương trình chụp nới từ 6 lên 8 phút (số kỹ thuật). Bước CI in ảnh ra log
+chỉ giữ cảnh 01, 03, 04, 05 khi quá 6 MB (quy tắc có sẵn trong `ci.yml`, không sửa): ảnh còn lại xem ở artifact.
+
+### Cách hiểu đã dùng (chủ dự án đổi được)
+
+- Mọi tin đều có giờ, kể cả tin "Hệ thống"; giờ của câu trả lời là lúc ô trả lời hiện ra (đầu lượt).
+- Ngày viết `dd/MM/yyyy HH:mm` như danh sách cuộc trò chuyện.
+- Chỉ tin của khách gập. Khoảng trống giữa các đoạn không tính là dòng.
+- Trạng thái "đã mở" không lưu: mở lại cuộc trò chuyện thì gập.
+- Bấm "Xem thêm / Thu gọn" không kéo danh sách xuống cuối.
+
+### Số khách gặp (đợt C)
+
+| Số | Ở đâu | Trạng thái |
+| --- | --- | --- |
+| Gập khi quá 12 dòng | `Ux3Limits.cs` (`MessageCollapseLines`) | Đã chốt 22/12/2026 |
+
+### Lời văn mới (đợt C), chờ duyệt
+
+| Chỗ hiện | Câu cũ | Câu mới |
+| --- | --- | --- |
+| Cạnh nhãn người nói | (không có) | 14:32 |
+| Cạnh nhãn người nói, tin ngày khác | (không có) | 21/12/2026 14:32 |
+| Nút dưới tin dài của khách | (không có) | Xem thêm |
+| Cùng nút khi đã mở | (không có) | Thu gọn |
+
+### Phần chưa kiểm được
+
+- Hình dạng giờ trên tin ở 240 px và cỡ chữ 150 %; chỗ cắt 12 dòng (tính từ chiều cao chữ, chưa đo trên Windows); nút "Xem thêm";
+  vùng cuộn chung của Skill vẽ và thẻ, lăn chuột trong đó.
+- Các cảnh ảnh mới chưa chạy lần nào; net48, net8.0 chưa chạy test.

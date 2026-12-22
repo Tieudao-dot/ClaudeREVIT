@@ -41,6 +41,10 @@ dòng cũ bên dưới về màn hình đồng ý là lịch sử). Thông tin g
 lúc một bảng, khối "Bắt đầu nhanh" ở cuộc trò chuyện trống, gợi ý một dòng kèm "+N", thẻ hiện ra không làm mất việc tự cuộn. Chi
 tiết `docs/ban-giao/ux3.md`. Chưa thử trên Revit thật.
 
+**UX khung chat đợt 3, đợt C (22/12/2026, nhánh `rvt/ux3`):** giờ trên từng tin, tin dài của khách gập ở 12 dòng, nút đầu thanh ghi
+"Cuộc mới", mục Skill vẽ chung trần 40 % với vùng thẻ, thêm cảnh ảnh giao diện (có cỡ 240 px). Chi tiết `docs/ban-giao/ux3.md`. Chưa thử
+trên Revit thật.
+
 **Bước gộp giai đoạn 4, 5, 6 (nhánh `rvt/gop-gd4-gd5-gd6`):** gộp an toàn (giai đoạn 4), Skill vẽ (giai đoạn 5) và bộ
 cài (giai đoạn 6) vào một nhánh; kiểm chỗ giao nhau bằng test tự động (`tests/AIchatREVIT.Tests/Gop/`): skill dặn "xoá
 không cần hỏi" không nới được việc hỏi lại; chưa đồng ý màn hình lần chạy đầu thì gọi skill hay "Lưu cách vẽ vừa rồi"
