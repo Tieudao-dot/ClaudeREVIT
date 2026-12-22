@@ -485,6 +485,74 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
 - **15/12/2026, chốt sau lượt test độc lập "Tên trợ lý"** (chủ dự án, nút bấm), `rvt/ten-tro-ly-test` @ `a9fe645`: bỏ hẳn câu
   "AIchatREVIT chạy Claude Code đã cài trên máy này; …" ở tin đầu cuộc trò chuyện; sửa ba test sinh cảnh báo biên dịch;
   sửa chú thích và tài liệu cũ cho khớp; thêm test canh lời bước dữ liệu thiết bị (đổi lời mà quên tăng số bản thì đỏ).
+- **15/12/2026, xong đợt "Tên trợ lý", bản thử 26.12.3** (chủ dự án, nút bấm): bỏ câu trên thì tin đầu chỉ còn dấu chấm,
+  chủ dự án chọn "Bỏ luôn tin đầu": cuộc trò chuyện với Claude Code không còn tin đầu, không còn chữ rê chuột ở dòng trạng
+  thái (chế độ thử không nối bên trả lời vẫn giữ tin đầu). Commit gộp `d6dafd3` ghi tác giả "Claude" thay vì `Tieudao-dot`:
+  chủ dự án chọn "Để nguyên, ghi nhận", không viết lại lịch sử; từ đây thread đặt danh tính git trước mọi commit, kể cả
+  commit gộp. Tip cuối `rvt/ten-tro-ly-test` @ `69168e8`; CI trên repo build xanh (lần chạy `49536709917`: 4238 bài × 3
+  nền, máy chủ 164 bài, thử cài thật đạt); bộ cài thử `AIchatREVIT-Setup-26.12.3-thu.exe` đã gửi chủ dự án. Còn chờ chủ
+  dự án: thử tay trên Revit thật (`docs/checklist-ten-tro-ly.md`), duyệt bảng câu chữ
+  (`docs/ban-giao/ten-tro-ly-loi-van.md`), dán `MayChu.js` mới vào Apps Script.
+- **15/12/2026, link bộ cài chỉ để ở thread Lưu trữ** (chủ dự án tự gõ): "quy tắc là link kèm hướng dẫn tải về phải để
+  trong sub-thread Lưu trữ. Tại sao lại đẩy ra thread chính". Từ đây link tải bộ cài, file cài và hướng dẫn tải về chỉ
+  nằm trong thread Lưu trữ bộ cài; luồng chính chuyển thông tin sang đó, ở thread chính chỉ báo "đã có bản mới, xem thread
+  Lưu trữ" kèm kết quả kiểm, không dán link, không gửi file cài.
+- **15/12/2026, cách hiểu và giữ lời dặn** (chủ dự án dặn bổ sung sau khi luồng chính gửi link và file cài ra thread chính;
+  nguyên nhân là luồng chính hiểu "gửi vào thread Lưu trữ" thành "gửi thêm", không ghi lời dặn thành quy tắc, rồi làm
+  theo danh sách việc tự ghi mà không đối chiếu lời dặn gốc):
+  - lời dặn "gửi / để X ở thread Y" nghĩa là X chỉ nằm ở Y, không gửi thêm ở nơi khác. Chưa rõ phạm vi thì hỏi chủ dự án
+    bằng câu hỏi có lựa chọn trước khi gửi, không tự chọn cách hiểu rộng hơn;
+  - lời dặn nào sẽ lặp lại ở các lần sau (nơi gửi, cách gửi, cách đặt tên, cách báo cáo) thì ghi vào file này ngay lần đầu
+    nhận, kèm nguyên văn và ngày; không chỉ làm theo từng lần rồi dựa vào trí nhớ;
+  - trước khi gửi kết quả cho chủ dự án hay chuyển sang thread khác, đối chiếu lại lời dặn gốc và file này. Danh sách việc
+    tự ghi và bản tóm tắt cuộc trò chuyện chỉ để nhắc việc, không thay cho lời dặn gốc;
+  - lời dặn sau không tự nới lời dặn trước. Thấy hai lời dặn có vẻ khác nhau thì hỏi chủ dự án, không suy diễn;
+  - phát hiện mình đã làm sai một lời dặn thì báo ngay, nói rõ sai ở đâu và từ lần nào.
+- **15/12/2026, hai repo công khai là chủ ý** (chủ dự án, nút bấm): chủ dự án tự đổi `Tieudao-dot/ClaudeREVIT` và repo
+  build `truongbk/AIchatREVIT-build` sang công khai; luồng chính kiểm thấy và hỏi lại, chủ dự án chọn "Cả hai công khai,
+  chủ ý". Từ đây quy tắc "repo phải ở chế độ riêng tư, thấy công khai thì dừng, báo" và điều kiện "repo build phải riêng
+  tư" không còn áp dụng; các thread đẩy nhánh như thường. Vì ai cũng đọc được repo, các quy tắc ở mục "Bí mật và dữ
+  liệu" càng phải giữ chặt: không khóa, không bí mật, không email chủ dự án, không file Autodesk, không `.rvt` trong
+  commit, tài liệu hay nhật ký CI. Tạo tag, Release vẫn phải hỏi trước.
+- **15/12/2026, quy trình đăng bản dùng thử** (chủ dự án dán bản mô tả quy trình của một plugin khác của mình và hỏi "áp
+  dụng cách tạo bản dùng thử theo quy trình này được không"; chỉ dùng đúng bản mô tả đó làm mẫu, không mở repo kia). Chốt
+  bằng nút bấm:
+  - đăng ở repo build `truongbk/AIchatREVIT-build` ("Repo build AIchatREVIT-build");
+  - CI đăng khi gộp vào một nhánh riêng tên `ban-thu`, không phải `main` ("Khi gộp vào nhánh riêng");
+  - tên file có số phiên bản, ví dụ `AIchatREVIT-Setup-26.12.3-thu.exe` ("Có số phiên bản"); bản đăng là bản thử không
+    quản lý thiết bị;
+  - bản đầu tiên giữ số 26.12.3 ("Giữ 26.12.3");
+  - cách chạy: thread nâng số phiên bản và chuẩn bị nhánh; chủ dự án đồng ý thì tự bấm Merge vào `ban-thu` trên GitHub; CI
+    build bốn đời, chạy toàn bộ test, đóng gói, tính SHA-256; thấy số phiên bản chưa từng đăng thì đăng Pre-release tên có
+    chữ "(bản thử)", thẻ `v<số phiên bản>`; phần mô tả ghi link tải, dung lượng, SHA-256. Link dạng
+    `https://github.com/truongbk/AIchatREVIT-build/releases/download/v<số>/AIchatREVIT-Setup-<số>-thu.exe`;
+  - luồng chính và thread không tự gộp vào `ban-thu`, không tự tạo thẻ hay Release: việc đăng do cú bấm Merge của chủ dự án
+    kích. Link và hướng dẫn tải chỉ nằm ở thread Lưu trữ.
+- **16/12/2026, chốt chi tiết quy trình đăng bản dùng thử** (chủ dự án, nút bấm), sau báo cáo phần 1 `rvt/dang-ban-thu` @
+  `0799cc3`:
+  - nhánh `ban-thu` do chủ dự án tự tạo trên web GitHub; lúc tạo CI build và đăng luôn 26.12.3 ("Đăng luôn 26.12.3");
+  - mỗi bản mới chủ dự án tự đẩy thẳng vào `ban-thu`, không qua yêu cầu gộp, không khoá nhánh ("Cậu đẩy thẳng"; đây
+    không phải phương án luồng chính đề xuất);
+  - lần đăng nào cũng chạy đủ test và các bước nặng kể cả thử cài thật, thiếu bước nào thì không đăng ("Chạy đủ, có thử
+    cài thật"); máy CI riêng muốn đăng thì phải bật cho phép thử cài;
+  - quên nâng số phiên bản: CI vẫn xanh, đầu trang kết quả ghi nổi bật "số này đã đăng, không đăng lại" ("Xanh, kèm ghi
+    chú nổi bật");
+  - "Duyệt cả 6" điểm kỹ thuật: thêm job đăng vào `ci.yml` sẵn có (không build hai lần); đăng bằng `gh` với
+    `GITHUB_TOKEN` của lần chạy, không dùng action bên thứ ba; `contents: write` chỉ ở job đăng; đăng nháp trước, kiểm đủ
+    file rồi mới công bố; chỉ đăng đúng file `AIchatREVIT-Setup-<số>-thu.exe`; mô tả ghi câu báo trước Windows cảnh báo
+    vì chưa ký số.
+- **16/12/2026, chốt thêm về đăng bản dùng thử** (chủ dự án, nút bấm), sau `rvt/dang-ban-thu` @ `c27ba92`: web GitHub
+  không có nút "đẩy thẳng" vào nhánh, nên mỗi bản mới chủ dự án xoá nhánh `ban-thu` rồi tạo lại từ nhánh nguồn ("Xoá
+  nhánh rồi tạo lại"; thay cho "Cậu đẩy thẳng" ở mục trên). Ba bước phụ vốn được phép hỏng (thử cổng 127.0.0.1, thử PDF,
+  chụp ảnh giao diện) phải được chạy, nhưng hỏng thì vẫn đăng kèm cảnh báo ở trang kết quả ("Vẫn đăng, kèm cảnh báo");
+  build, test và thử cài thật vẫn bắt buộc đạt.
+- **16/12/2026, tạm dừng việc đăng bản dùng thử** (chủ dự án tự gõ): "Tạm thời dừng việc tạo nhánh để build bản thử cho
+  tớ". Luồng chính hiểu là dừng toàn bộ việc dựng quy trình đăng bản thử qua nhánh `ban-thu` (nhánh `rvt/dang-ban-thu`, tip
+  đã kiểm `c27ba92`); thread dừng, giữ nguyên phần đã làm, không ai tạo nhánh `ban-thu`, không đẩy gì lên repo build cho
+  việc này. Làm tiếp khi chủ dự án dặn. Các chốt ở hai mục 16/12 phía trên giữ nguyên để dùng lại.
+- **15/12/2026, không "chạy lại" lần CI đang giữ file còn dùng** (bài học): luồng chính gọi chạy lại lần CI của bản
+  26.12.3, GitHub xoá ngay file tải về của lần đó, lần chạy lại kẹt hàng chờ nên link tải chết. Từ đây muốn build lại thì
+  tạo lần chạy mới, không chạy lại lần cũ; trước khi đề xuất thao tác với CI phải nêu rõ nó có làm mất thứ đang có không.
 - **15/12/2026, nút "Gửi ngay" (chen tin vào việc đang chạy):** khi trả lời câu hỏi về tin đang chờ của đợt UX 2, chủ dự
   án tự gõ: "Cho phép khách nhấn gửi, nếu bấm gửi ngay thêm ngay dưới tin nhắn đó thì chèn tác vụ đó vào thực hiện luôn
   và thực hiện tác vụ đó xong mới quay lại chạy tiếp tác vụ đang chạy bị xem vào trước đó". Sau khảo sát (sub-thread UX 2,
