@@ -169,7 +169,7 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
-            list.StateText = IsActiveSaved ? string.Empty : ChatTexts.ConversationsNotSaved;
+            list.StateText = IsActiveBlocked ? ChatTexts.ConversationsBusy : IsActiveSaved ? string.Empty : ChatTexts.ConversationsNotSaved;
             string query = list.Query.Trim();
             string folded = Fold(query);
             bool running = _surface != null && _surface.IsRunning;

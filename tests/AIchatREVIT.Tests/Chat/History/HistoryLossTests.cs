@@ -104,7 +104,7 @@ namespace AIchatREVIT.Tests.Chat.History
                 revit.History.ToggleEnabledCommand.Execute(null);        // tắt
                 revit.History.ToggleEnabledCommand.Execute(null);        // bật
                 revit.History.Conversations.IsOpen = true;
-                Assert.Equal(ChatTexts.ConversationsNotSaved, revit.History.Conversations.StateText);
+                Assert.Equal(ChatTexts.ConversationsBusy, revit.History.Conversations.StateText);
                 Assert.False(revit.History.RenameConversation("current", "ten moi"));
                 string archived = revit.History.Conversations.Rows.First(r => !r.IsCurrent).Id;
                 revit.History.Conversations.Rows.First(r => r.Id == archived).DeleteCommand.Execute(null);
@@ -332,7 +332,10 @@ namespace AIchatREVIT.Tests.Chat.History
             }
 
             revit.History.ToggleEnabledCommand.Execute(null);
+            Pump(revit);
 
+            // Báo đúng một lần và chỉ khi có gộp (chưa chat thì lịch sử hiện lại như thường, không gộp).
+            Assert.Equal(chattedWhileOff ? 1 : 0, revit.Shown.Count(t => t == "S:" + ChatTexts.HistoryRecovered));
             Assert.Contains(chattedWhileOff ? "U:moi" : "U:cu 2", revit.Shown);
             revit.History.Flush();
             Assert.Equal(chattedWhileOff ? new[] { "moi", "cu 2", "cu 1" } : new[] { "cu 2", "cu 1" }, OnDisk(_a));
@@ -355,7 +358,9 @@ namespace AIchatREVIT.Tests.Chat.History
             revit.History.DocumentIdentityChanged(Docs.File("doc:1", @"C:\Du an\Nha B.rvt", _a.CreationGuid));
             Pump(revit);
             revit.History.Flush();
+            Pump(revit);
 
+            Assert.Single(revit.Shown, t => t == "S:" + ChatTexts.HistoryRecovered);
             Assert.Equal(chatted ? new[] { "cua A", "cu 2", "cu 1" } : new[] { "cu 2", "cu 1" }, OnDisk(_b));
             Assert.DoesNotContain("U:cu 2", revit.Shown);
         }
@@ -375,6 +380,44 @@ namespace AIchatREVIT.Tests.Chat.History
             revit.History.Flush();
 
             Assert.Equal(new[] { "mot", "hai" }, OnDisk(_a));
+            Assert.DoesNotContain("S:" + ChatTexts.HistoryRecovered, revit.Shown); // không gộp gì thì không báo
+        }
+
+        [Fact]
+        public async Task WhileBusy_TheListSaysSo_TheMenuDoesNotClaimToSave_AndBothClearOnceRead()
+        {
+            await SeedAsync(_a);
+            HistoryChat revit = Open();
+            var changed = new List<string?>();
+            revit.History.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+            using (Hold(PathOf(_a)))
+            {
+                revit.History.ActivateDocument(_a);
+                Pump(revit);
+                revit.History.Conversations.IsOpen = true;
+                Assert.Equal("Mình chưa mở được lịch sử của file này nên chưa lưu được. Mình sẽ thử lại.", revit.History.Conversations.StateText);
+                Assert.Equal(string.Empty, revit.History.StateText);
+            }
+
+            changed.Clear();
+            await SayAsync(revit, "moi"); // đọc lại được ở dịp này
+
+            Assert.Equal(string.Empty, revit.History.Conversations.StateText);
+            Assert.Equal(ChatTexts.HistoryStateOn("Nha A.rvt"), revit.History.StateText);
+            Assert.Contains(nameof(ChatHistoryController.StateText), changed);
+            Assert.Single(revit.Shown, t => t == "S:" + ChatTexts.HistoryRecovered);
+            await SayAsync(revit, "nua");
+            Assert.Single(revit.Shown, t => t == "S:" + ChatTexts.HistoryRecovered);
+
+            revit.History.ToggleEnabledCommand.Execute(null);
+            Assert.Equal(ChatTexts.ConversationsNotSaved, revit.History.Conversations.StateText); // đang tắt: câu cũ
+        }
+
+        [Fact]
+        public void TheTwoNewSentences_AreTheApprovedOnes()
+        {
+            Assert.Equal("Mình chưa ghi nhớ được lựa chọn này. Bạn thử lại sau nhé.", ChatTexts.HistorySettingSaveFailed);
+            Assert.Equal("Mình mở được lịch sử cũ rồi. Bạn xem trong danh sách các cuộc trò chuyện nhé.", ChatTexts.HistoryRecovered);
         }
 
         [Fact]
