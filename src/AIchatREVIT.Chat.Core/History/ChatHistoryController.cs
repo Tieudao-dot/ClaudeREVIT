@@ -95,6 +95,9 @@ namespace AIchatREVIT.Chat.History
         private readonly HashSet<string> _failedReads = new HashSet<string>(StringComparer.Ordinal);
         private bool _leaving;
 
+        /// <summary>Mã tạo file của tài liệu cửa sổ này thấy gần nhất ở mỗi mã lịch sử: để biết cuộc kẹt có còn là của file đang ở đó.</summary>
+        private readonly Dictionary<string, string?> _latestFiles = new Dictionary<string, string?>(StringComparer.Ordinal);
+
         public ChatHistoryController(ChatHistoryStore? store, IChatHistorySettings settings, IChatSessionMemory? memory)
         {
             _store = store;
@@ -188,6 +191,7 @@ namespace AIchatREVIT.Chat.History
                 throw new ArgumentNullException(nameof(identity));
             }
 
+            NoteFile(identity);
             IHistoryChatSurface? surface = _surface;
             if (surface == null)
             {
@@ -233,6 +237,8 @@ namespace AIchatREVIT.Chat.History
             {
                 return;
             }
+
+            NoteFile(identity);
 
             // File đang chờ khung chat chuyển sang (đổi file khi Claude đang trả lời) vừa được lưu: lượt xong thì chuyển sang danh
             // tính mới, để file vừa lưu lần đầu được ghi lịch sử (bước test N7).
@@ -351,19 +357,25 @@ namespace AIchatREVIT.Chat.History
                 ForgetClosed(_active);
             }
 
+            // Dùng lại cuộc kẹt của chính file này TRƯỚC khi thử ghi các cuộc kẹt: ghi trước thì nó bị cất vào lịch sử trên đĩa như một
+            // cuộc đã đóng.
+            if (!_conversations.ContainsKey(identity.RuntimeKey))
+            {
+                Conversation? revived = Revive(identity);
+                if (revived != null)
+                {
+                    _conversations[identity.RuntimeKey] = revived;
+                }
+            }
+
             RetryUnsaved();
             var top = new List<string>();
             var bottom = new List<string>();
             bool cached = true;
             if (!_conversations.TryGetValue(identity.RuntimeKey, out Conversation? conversation))
             {
-                conversation = Revive(identity);
-                if (conversation == null)
-                {
-                    cached = false;
-                    conversation = Open(identity, top, bottom);
-                }
-
+                cached = false;
+                conversation = Open(identity, top, bottom);
                 _conversations[identity.RuntimeKey] = conversation;
             }
             else
@@ -488,6 +500,12 @@ namespace AIchatREVIT.Chat.History
             }
 
             ChatHistoryRecord? record = result.Status == HistoryLoadStatus.Loaded ? result.Record : null;
+            conversation.Foreign = result.Status == HistoryLoadStatus.OtherFile;
+            if (record != null && retained && !adopting && ReplacesOtherFile(conversation, record))
+            {
+                record = null; // như khi file không bận: lịch sử của file bị chép đè không hiện cho file mới, ghi bằng mã tạo file của nó
+            }
+
             // Cuộc đã đóng gộp vào file đã đổi thì đứng sau cuộc trên đĩa; trừ khi nó chính là dự án vừa Save As lên chỗ này.
             if (record != null && retained && !adopting
                 && ((concurrent && !Holds(conversation, record)) || (record.CreationGuid != null && identity.CreationGuid != null
@@ -546,6 +564,27 @@ namespace AIchatREVIT.Chat.History
 
             RefreshState();
             return true;
+        }
+
+        private void NoteFile(ProjectIdentity identity)
+        {
+            if (identity.IsSaved)
+            {
+                _latestFiles[identity.HistoryCode!] = identity.CreationGuid;
+            }
+        }
+
+        /// <summary>
+        /// Cuộc kẹt đúng là của file đang ở đường dẫn, còn file lịch sử ở đó là của file đã bị chép đè: cửa sổ này không thấy file nào
+        /// khác ở đó sau nó, và không ai ghi file lịch sử sau câu cuối khách gõ ở cuộc này. Không chắc thì false (giữ mã tạo file trên đĩa).
+        /// </summary>
+        private bool ReplacesOtherFile(Conversation conversation, ChatHistoryRecord record)
+        {
+            string? mine = conversation.Identity.CreationGuid;
+            return mine != null && record.CreationGuid != null && !string.Equals(record.CreationGuid, mine, StringComparison.OrdinalIgnoreCase)
+                && conversation.SaidAt.HasValue && record.LastOpened <= conversation.SaidAt.Value && HasContent(conversation)
+                && _latestFiles.TryGetValue(conversation.Identity.HistoryCode!, out string? latest)
+                && string.Equals(latest, mine, StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>Cuộc trò chuyện chưa có câu nào của khách: lịch sử trên đĩa hiện lại như khi mở file.</summary>
@@ -810,6 +849,13 @@ namespace AIchatREVIT.Chat.History
                         return false;
                     }
 
+                    // File ở đó là lịch sử của file khác mà cuộc này chưa hiện cho khách: khách chưa gõ gì thì không xoá, không đè.
+                    if (fold == null && conversation.Foreign && !HasContent(conversation))
+                    {
+                        SetSaveFailed(conversation, false);
+                        return true;
+                    }
+
                     HistoryCommit commit = _store.Commit(
                         code, fold != null ? foldStamp : conversation.Stamp, fold ?? RecordOf(conversation), conversation.Added);
                     if (commit.Changed)
@@ -824,6 +870,7 @@ namespace AIchatREVIT.Chat.History
                         conversation.FileId = commit.FileId;
                         conversation.SeenAt = commit.FileId == null ? (DateTimeOffset?)null : _store.Now;
                         conversation.FreshSession = false;
+                        conversation.Foreign = false;
                         if (commit.FileId != null)
                         {
                             Remember(conversation, conversation.Messages, conversation.Archived);
@@ -973,6 +1020,7 @@ namespace AIchatREVIT.Chat.History
             if (surface.IsRunning)
             {
                 _active.Added = true; // khách thêm nội dung mới: từ đây giới hạn cỡ file được áp
+                _active.SaidAt = Now;
                 DropSessionIfDeletedElsewhere();
             }
 
@@ -1089,6 +1137,7 @@ namespace AIchatREVIT.Chat.History
             conversation.FileId = null;
             conversation.SeenAt = null;
             conversation.FreshSession = false;
+            conversation.Foreign = false;
             conversation.Saved.Clear();
             conversation.SavedReplies.Clear();
             conversation.SaveFailed = false;
@@ -1200,6 +1249,12 @@ namespace AIchatREVIT.Chat.History
 
             /// <summary>Khách đã gửi ít nhất một tin trong phiên này.</summary>
             public bool Added { get; set; }
+
+            /// <summary>Lúc khách gửi tin gần nhất ở cuộc này (đồng hồ của kho lịch sử).</summary>
+            public DateTimeOffset? SaidAt { get; set; }
+
+            /// <summary>File lịch sử ở đó là của file khác (bị chép đè): nội dung của nó chưa hiện cho khách.</summary>
+            public bool Foreign { get; set; }
 
             /// <summary>Mã và dấu vân tay của bản trên đĩa đã đọc / ghi lần cuối.</summary>
             public string? StampCode { get; set; }
