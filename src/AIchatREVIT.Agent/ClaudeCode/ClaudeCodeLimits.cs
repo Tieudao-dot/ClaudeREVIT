@@ -62,6 +62,16 @@ namespace AIchatREVIT.Agent
         /// </summary>
         public static readonly ClaudeVersion OnDemandToolsMinimumVersion = new ClaudeVersion(2, 1, 285);
 
+        /// <summary>
+        /// Bản Claude Code tối thiểu để chạy lệnh dọn bản ghi trò chuyện. Lệnh mang tên này từ 2.1.288; nhưng theo CHANGELOG
+        /// (đọc 22/12/2026) trước 2.1.353 lệnh có thể xoá lây dữ liệu của dự án khác có đường dẫn giống (2.1.352, 2.1.353) và trước
+        /// 2.1.346 báo xong khi còn sót (2.1.293, 2.1.345, 2.1.346). Cũ hơn thì không chạy, báo khách cập nhật.
+        /// </summary>
+        public static readonly ClaudeVersion PurgeMinimumVersion = new ClaudeVersion(2, 1, 353);
+
+        /// <summary>Số kỹ thuật bên trong: chờ lệnh dọn tối đa ngần này (chạy nền, khung chat không treo); quá thì tắt.</summary>
+        public static readonly TimeSpan PurgeTimeout = TimeSpan.FromSeconds(60);
+
         // Đợt cải thiện UX (nhóm A, 10/12/2026): số khách gặp ở đăng nhập và cài Claude Code. Số đề xuất, chờ chủ dự án duyệt
         // (bảng "Con số chờ chủ dự án duyệt" trong docs/ban-giao/ux-agent.md).
 

@@ -79,7 +79,7 @@ namespace AIchatREVIT.Tests.Agent
             }
 
             Assert.Equal(
-                new[] { "ClaudeAccountService.cs", "ClaudeAccountService.cs", "ClaudeCodeBackend.cs", "ClaudeInstallation.cs", "ClaudeInstaller.cs", "ControlProtocolAccountInfoSource.cs" },
+                new[] { "ClaudeAccountService.cs", "ClaudeAccountService.cs", "ClaudeCodeBackend.cs", "ClaudeInstallation.cs", "ClaudeInstaller.cs", "ClaudeLocalDataCleaner.cs", "ControlProtocolAccountInfoSource.cs" },
                 claude.OrderBy(n => n, StringComparer.Ordinal));
             // ClaudeInstaller.cs ở đây là lệnh kiểm chữ ký số (PowerShell, không chạy claude); PdfHelperReader.cs chạy chương
             // trình đọc PDF của add-in (không chạy claude, xem PdfHelper_IsNotClaude).

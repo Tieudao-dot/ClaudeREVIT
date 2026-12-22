@@ -169,6 +169,7 @@ namespace AIchatREVIT.Agent
                 throw new ChatBackendException(AgentTexts.CannotRun(SensitiveText.Shorten(SensitiveText.Redact(ex.Message))), ex);
             }
 
+            _workspace.NoteTurnStarted();
             var run = new TurnRun(this, process, sink, generation, resume != null, installation.Version, preferences.Model != null, cancellationToken);
             await run.ExecuteAsync(request.Text).ConfigureAwait(false);
         }

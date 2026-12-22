@@ -91,7 +91,13 @@ namespace AIchatREVIT.Tests.Chat.History
         public void Static_BothHosts_MatchTheCloseEventsTheSameWay()
         {
             // Một cách khớp cặp sự kiện cho cả hai nơi nghe; không tự giữ bảng DocumentId riêng.
-            foreach (string name in new[] { "HistoryHost.cs", "PromptHost.cs", "UndoHost.cs" })
+            // Lỗi F5: phần của lịch sử (trước ở HistoryHost.cs) nay ở HistoryEventRouter.cs.
+            string router = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat.Core", "History", "HistoryEventRouter.cs"));
+            Assert.Contains("private readonly DocumentCloseTracker _closing = new DocumentCloseTracker();", router);
+            Assert.DoesNotContain("Dictionary<int,", router);
+            Assert.Contains("_closing.Clear();", router);
+
+            foreach (string name in new[] { "PromptHost.cs", "UndoHost.cs" })
             {
                 string host = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Addin", name));
                 Assert.Contains("private static readonly DocumentCloseTracker Closing = new DocumentCloseTracker();", host);

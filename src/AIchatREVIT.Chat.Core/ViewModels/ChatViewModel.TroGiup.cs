@@ -110,12 +110,17 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
-            if (IsRunning
-                && (_prompts == null
-                    || !_prompts.Confirm(ChatTexts.NewConversationRunningTitle, ChatTexts.NewConversationRunningMessage,
-                        ChatTexts.NewConversationRunningConfirm, ChatTexts.CancelButton)))
+            if (IsRunning)
             {
-                return;
+                // Nhớ trước khi hỏi: thẻ còn mở thì lượt vẫn xong được, khung chat đổi file, khách mở cuộc khác.
+                (int Changes, string? Code)? asked = _history?.ScreenMark;
+                if (_prompts == null
+                    || !_prompts.Confirm(ChatTexts.NewConversationRunningTitle, ChatTexts.NewConversationRunningMessage,
+                        ChatTexts.NewConversationRunningConfirm, ChatTexts.CancelButton)
+                    || !Equals(asked, _history?.ScreenMark))
+                {
+                    return; // đã sang cuộc khác: cuộc đang hiện không phải cuộc khách đã đồng ý bỏ (chưa có câu báo được duyệt)
+                }
             }
 
             NewConversation();

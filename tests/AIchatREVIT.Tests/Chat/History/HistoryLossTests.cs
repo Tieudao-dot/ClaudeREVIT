@@ -295,6 +295,11 @@ namespace AIchatREVIT.Tests.Chat.History
             {
                 Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!));
             }
+
+            // Mọi hệ (trên Windows lần bấm lúc file bị giữ chưa xoá được): đã thả file, bấm lại thì thư mục trống.
+            (all ? revit.History.ClearAllCommand : revit.History.ClearProjectCommand).Execute(null);
+            Pump(revit);
+            Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(path)!));
         }
 
         [Fact]
@@ -309,11 +314,47 @@ namespace AIchatREVIT.Tests.Chat.History
             HistoryChat revit = Open();
             revit.History.ActivateDocument(_a);
             Pump(revit);
+            byte[] before = File.ReadAllBytes(PathOf(_a));
             using (Hold(PathOf(_a)))
             {
                 revit.History.ClearProjectCommand.Execute(null);
-                Assert.Contains("S:" + ChatTexts.HistoryClearFailed, revit.Shown);
+                Pump(revit);
+                Assert.Contains("S:" + ChatTexts.HistoryDeleteBusy, revit.Shown);
+                Assert.Contains("U:cu 2", revit.Shown); // chưa xoá được thì màn hình giữ nguyên
             }
+
+            Assert.Equal(before, File.ReadAllBytes(PathOf(_a)));
+        }
+
+        /// <summary>Như trên, chạy được trên mọi hệ: xoá bị từ chối giả lập qua <see cref="ChatHistoryStore.DeleteFile"/>.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task DeleteThatIsRefused_KeepsScreenMemoryAndFile_AndSaysSo(bool unauthorized)
+        {
+            await SeedAsync(_a);
+            HistoryChat revit = Open();
+            revit.History.ActivateDocument(_a);
+            Pump(revit);
+            byte[] before = File.ReadAllBytes(PathOf(_a));
+            List<string> shown = revit.Shown;
+            Action<string> delete = revit.Store.DeleteFile;
+            revit.Store.DeleteFile = _ => throw (unauthorized ? (Exception)new UnauthorizedAccessException("bi tu choi") : new IOException("dang bi giu"));
+
+            revit.History.ClearProjectCommand.Execute(null);
+            Pump(revit);
+
+            Assert.Equal(shown.Concat(new[] { "S:" + ChatTexts.HistoryDeleteBusy }), revit.Shown);
+            Assert.Equal(before, File.ReadAllBytes(PathOf(_a)));
+            revit.History.Flush();
+            Assert.Equal(new[] { "cu 2", "cu 1" }, OnDisk(_a)); // bộ nhớ còn đủ cả hai cuộc
+
+            revit.Store.DeleteFile = delete;
+            revit.History.ClearProjectCommand.Execute(null);
+            Pump(revit);
+
+            Assert.False(File.Exists(PathOf(_a)));
+            Assert.DoesNotContain("U:cu 2", revit.Shown);
         }
 
         [Theory]
@@ -422,7 +463,7 @@ namespace AIchatREVIT.Tests.Chat.History
         }
 
         [Fact]
-        public async Task MergingPastTheConversationLimit_DropsTheOldest()
+        public async Task MergingPastTheConversationLimit_DropsNothing()
         {
             HistoryChat first = Open();
             first.History.ActivateDocument(_a);
@@ -446,9 +487,9 @@ namespace AIchatREVIT.Tests.Chat.History
             revit.History.Flush();
 
             List<string> saved = OnDisk(_a);
-            Assert.Equal(HistoryLimits.MaxConversationsPerFile, saved.Count);
+            Assert.Equal(HistoryLimits.MaxConversationsPerFile + 2, saved.Count); // chốt 22/12/2026: gộp không cắt theo số cuộc
             Assert.Equal(new[] { "moi 2", "moi 1" }, saved.Take(2));
-            Assert.DoesNotContain("cu 2", saved); // cuộc cũ nhất còn lại trên đĩa
+            Assert.Contains("cu 2", saved); // cuộc cũ nhất còn lại trên đĩa
         }
 
         [Fact]
@@ -706,9 +747,9 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.Contains("x1", OnDisk(_a));
         }
 
-        /// <summary>1d: Save As đè lên dự án đủ 20 cuộc, khách chưa chat: không bỏ cuộc nào, kể cả sau khi mở lại nhiều lần.</summary>
+        /// <summary>1d: Save As đè lên dự án đủ 20 cuộc: không bỏ cuộc nào, kể cả sau khi mở lại nhiều lần và chat tiếp.</summary>
         [Fact]
-        public async Task SavingOverAFullHistory_WithoutChatting_DropsNothing_UntilTheCustomerAddsSomething()
+        public async Task SavingOverAFullHistory_DropsNothing_EvenAfterTheCustomerAddsSomething()
         {
             await SeedFullAsync(_b);
             HistoryChat revit = Open();
@@ -731,9 +772,9 @@ namespace AIchatREVIT.Tests.Chat.History
             await SayAsync(last, "moi");
             last.History.Flush();
             List<string> saved = OnDisk(moved);
-            Assert.Equal(HistoryLimits.MaxConversationsPerFile, saved.Count);
+            Assert.Equal(HistoryLimits.MaxConversationsPerFile + 1, saved.Count); // chat tiếp không phải tạo cuộc mới: không cắt
             Assert.Contains("moi", saved);
-            Assert.DoesNotContain("cu 1", saved);
+            Assert.Contains("cu 1", saved);
         }
 
         /// <summary>2: một cuộc đã cất hỏng: chép giữ cả file trước khi bỏ phần hỏng, báo câu file hỏng.</summary>
@@ -1131,7 +1172,7 @@ namespace AIchatREVIT.Tests.Chat.History
         {
             var operation = new Regex(
                 @"\bFile\.(Delete|Move|Replace|Copy|Create|WriteAll[A-Za-z]*|AppendAll[A-Za-z]*|SetLastWriteTime[A-Za-z]*|OpenWrite)\b|\bDirectory!?\.(Delete|Move)\b"
-                + @"|TryDelete\(|FileAccess\.(Write|ReadWrite)|FileMode\.(Create|CreateNew|Truncate|Append|OpenOrCreate)|StreamWriter|\bReplace\(temporary|_store!?\.(Commit|Save|Delete[A-Za-z]*|Prune)\(");
+                + @"|TryDelete\(|FileAccess\.(Write|ReadWrite)|FileMode\.(Create|CreateNew|Truncate|Append|OpenOrCreate)|StreamWriter|\bReplace\(temporary|_store!?\.(Commit|Save|Delete[A-Za-z]*|Prune|Remove[A-Za-z]*)\(");
             string folder = Path.Combine(RepoLayout.Root, "src", "AIchatREVIT.Chat.Core", "History");
             var found = Directory.GetFiles(folder, "*.cs")
                 .SelectMany(file => File.ReadAllLines(file).Select(line => line.Trim())
@@ -1146,16 +1187,21 @@ namespace AIchatREVIT.Tests.Chat.History
         private static readonly string[] Reviewed =
         {
             @"ChatHistoryController.Conversations.cs | File.WriteAllText(path, RenderExport(title, when, messages, markdown), new UTF8Encoding(true));",
+            @"ChatHistoryController.Deletion.cs | removal = _store!.RemoveConversation(code!, record => Strip(record, target, listed, asked.Messages));",
+            @"ChatHistoryController.Deletion.cs | _store.DeleteProject(code);",
+            @"ChatHistoryController.Deletion.cs | _store.DeleteAll();",
+            @"ChatHistoryController.Deletion.cs | return _store.DeletedElsewhere(conversation.StampCode, conversation.Stamp, conversation.FileId, conversation.SeenAt.Value, record => StillHolds(record, conversation));",
             @"ChatHistoryController.cs | HistoryCommit commit = _store.Commit(",
             @"ChatHistoryController.cs | _store.Prune();",
-            @"ChatHistoryController.cs | _store.DeleteProject(code);",
-            @"ChatHistoryController.cs | _store.DeleteAll();",
-            @"ChatHistoryController.cs | _store.Prune();",
+            @"ChatHistoryController.cs | _store.Prune(leftoversOnly: !IsEnabled);",
             @"ChatHistorySettings.cs | File.WriteAllText(temporary, JsonValue.NewObject().Add(""enabled"", enabled).ToJson(), new UTF8Encoding(false));",
             @"ChatHistorySettings.cs | File.Replace(temporary, Path, null);",
             @"ChatHistorySettings.cs | File.Move(temporary, Path);",
             @"ChatHistorySettings.cs | File.Delete(temporary);",
             @"ChatHistoryStore.cs | internal Action<string, string> Replace { get; set; } = (temporary, path) => File.Replace(temporary, path, null);",
+            @"ChatHistoryStore.cs | internal Action<string> DeleteFile { get; set; } = File.Delete;",
+            @"ChatHistoryStore.cs | internal Action<string, string> CopyReplaced { get; set; } = (from, to) => File.Copy(from, to, overwrite: true);",
+            @"ChatHistoryStore.cs | File.SetLastWriteTimeUtc(kept, Now.UtcDateTime);",
             @"ChatHistoryStore.cs | File.Move(temporary, path);",
             @"ChatHistoryStore.cs | File.Replace(path, kept, null);",
             @"ChatHistoryStore.cs | File.Move(path, kept);",
@@ -1164,8 +1210,10 @@ namespace AIchatREVIT.Tests.Chat.History
             @"ChatHistoryStore.cs | File.SetLastWriteTimeUtc(kept, Now.UtcDateTime);",
             @"ChatHistoryStore.cs | TryDelete(temporary, ref ignored);",
             @"ChatHistoryStore.cs | File.Delete(path);",
-            @"ChatHistoryStore.cs | failed |= !TryDelete(file, ref ignored);",
-            @"ChatHistoryStore.cs | failed |= !TryDelete(file, ref deleted);",
+            @"ChatHistoryStore.cs | failed |= state == LinkState.Unknown || (state == LinkState.None && !TryDelete(file, ref deleted));",
+            @"ChatHistoryStore.cs | failed = !TryDelete(path, ref deleted);",
+            @"ChatHistoryStore.cs | failed |= state == LinkState.Unknown || (state == LinkState.None && !TryDelete(file, ref ignored));",
+            @"ChatHistoryStore.cs | File.SetLastWriteTimeUtc(path, written);",
             @"ChatHistoryStore.cs | TryDelete(file, ref deleted);",
             @"ChatHistoryStore.cs | if (!held.Taken || !IsUnderstood(old.Key) || !TryDelete(old.Key, ref deleted))",
             @"ChatHistoryStore.cs | TryDelete(copy, ref deleted);",
@@ -1174,8 +1222,7 @@ namespace AIchatREVIT.Tests.Chat.History
             @"ChatHistoryStore.cs | File.Move(temporary, path);",
             @"ChatHistoryStore.cs | File.Move(temporary, path);",
             @"ChatHistoryStore.cs | TryDelete(temporary, ref ignored);",
-            @"ChatHistoryStore.cs | private static bool TryDelete(string file, ref int deleted)",
-            @"ChatHistoryStore.cs | File.Delete(file);",
+            @"ChatHistoryStore.cs | private bool TryDelete(string file, ref int deleted)",
         };
     }
 }

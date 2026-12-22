@@ -684,6 +684,25 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   không sửa trong UX 3, ghi vào "giới hạn đã biết"; việc riêng theo quy trình đầy đủ, mở sau khi UX 3 chốt.
 - **22/12/2026, CI chỉ tự chạy với nhánh tên `rvt/**-test` (và `rvt/lv1-gop*`)**, và không chạy khi đẩy một commit đã có
   sẵn lên nhánh mới: nhánh nào cần CI thì đặt tên kết thúc bằng `-test` ngay từ đầu.
+- **22/12/2026, "Lịch sử trò chuyện, việc riêng"** (kế hoạch `docs/cai-thien/ke-hoach-lich-su.md`, nhánh `rvt/lich-su`; quy
+  trình đầy đủ; thread UX 3 làm). Chủ dự án chốt bằng nút bấm: đang tắt "Lưu lịch sử" mà xoá một cuộc: "Xoá thật trên máy";
+  hai cửa sổ Revit, xoá ở cửa sổ này thì cửa sổ kia ghi lại: "Sửa hai nút xoá lớn trước" (xoá từng cuộc chờ đợt 3); bản
+  Claude Code tự giữ khoảng 30 ngày: "'Xoá toàn bộ' dọn luôn" (gọi lệnh dọn chính thức của Claude Code, chỉ cho thư mục làm
+  việc riêng của add-in; dọn không được thì báo chưa xoá hết; chưa chạy thử, chủ dự án thử trên máy thật); lưu đè lên dự án
+  đủ 20 cuộc: "Giữ hết, bỏ dần có báo"; phạm vi: "Cả ba đợt" (1 riêng tư, 2 mất dữ liệu và điểm nhẹ, 3 đổi cách lưu); câu
+  chữ đợt 1: "Duyệt cả bốn" ("Mình chưa xoá được vì lịch sử đang bận. Bạn thử lại sau nhé."; "Thư mục lịch sử là lối tắt nên
+  mình chưa xoá được. Bạn mở thư mục đó để xoá nhé."; "Nếu bạn từng lưu file này thành tên khác, lịch sử dưới tên cũ vẫn
+  còn."; "Khung chat đã đổi sang cuộc khác nên mình chưa xoá gì. Bạn bấm xoá lại nhé." thay câu duyệt buổi sáng); xoá một
+  cuộc: "Xoá luôn bản giữ lại" (`.hong`). Trên máy build không chạy lệnh dọn, chỉ `--help`; test bằng Claude giả.
+- **22/12/2026, bản thử 26.12.4 cho UX 3** (chủ dự án, nguyên văn): "Ra bản thử đi". Bản thử gồm UX 3 kèm các bản sửa lịch sử
+  đã có trên `rvt/ux3-test`; chưa gồm việc riêng về lịch sử và tính năng thư mục dự án. Cần một lần CI đầy đủ (thử cài thật);
+  link và hướng dẫn tải chỉ để ở thread Lưu trữ bộ cài; không tag, không Release.
+- **22/12/2026, câu báo khi "Xoá toàn bộ" chưa dọn được bản Claude Code giữ** (chủ dự án: "Duyệt cả hai"): "Mình đã xoá lịch
+  sử trong khung chat, nhưng một bản ghi trên máy vẫn còn. Bạn thử lại sau nhé."; Claude Code quá cũ: "Mình đã xoá lịch sử
+  trong khung chat, nhưng một bản ghi trên máy vẫn còn. Bạn cập nhật Claude Code rồi xoá lại nhé."
+- **22/12/2026, lịch sử trò chuyện, thứ tự đợt** (chủ dự án gõ trong thread UX 3, theo lời thread thuật lại, nguyên văn): "Đợt
+  1 và 2 trước". Lời này đến sau nút bấm "Cả ba đợt": làm xong đợt 1 và đợt 2, hỏi lại chủ dự án trước khi bắt đầu đợt 3;
+  đợt 3 vẫn nằm trong kế hoạch.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
@@ -1586,6 +1605,20 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `McpHttpServer.cs` và `DeviceTransport.cs`, đối chiếu số lệnh trong `docs/tong-quan.md`, `CLAUDE.md`, `README.md` với danh mục lệnh thật,
   bắt đoạn "Trạng thái" đầu `README.md` kẹt ở giai đoạn cũ, đòi mọi `docs/checklist-*.md` (trừ giai đoạn 0) có trong `build.ps1`, và thử bộ che chữ
   của gói báo lỗi (`SupportBundleSanitizer.Clean`) riêng, không nhờ bộ lọc nhật ký.
+- Xoá lịch sử trò chuyện (đợt 1 việc riêng, 22/12/2026, chi tiết `docs/ban-giao/lich-su1.md`): mọi đường xoá ở
+  `Chat.Core/History/ChatHistoryController.Deletion.cs` và `ChatHistoryStore` (`RemoveConversation`, `DeleteProject`,
+  `DeleteAll`): chỉ báo đã xoá khi không còn trong `.json` / `.hong` / `.tmp`. `claude purge` chỉ dựng ở
+  `ClaudeLocalDataCleaner.cs` (không bao giờ mọi dự án; test tĩnh giữ); máy build không chạy lệnh này, test dùng FakeClaude.
+- Lịch sử đợt 2 (22/12/2026, chi tiết `docs/ban-giao/lich-su2.md`): số cuộc mỗi file chỉ bị cắt ở
+  `ChatHistoryController.DropOldestForFirstMessage` (tin đầu của cuộc tạo bằng "Cuộc mới", tối đa một cuộc), không ở `ChatHistoryStore.Fit` hay chỗ gộp; cuộc trống không
+  xoá, không đè lịch sử chưa hiện. Thử ngẫu nhiên chạy lại một hạt: `AICHAT_HISTORY_FROM=<hạt> AICHAT_HISTORY_SEEDS=1`.
+
+- Lỗi F5 của lịch sử (22/12/2026, chi tiết `docs/ban-giao/lich-su-f5.md`): quyết định theo sự kiện Revit nằm ở
+  `Chat.Core/History/HistoryEventRouter.cs` (nhớ danh tính, đọc hụt không hạ danh tính; test được), `HistoryHost.cs` chỉ
+  đăng ký và đọc tài liệu; `ApplicationClosing` chỉ ghi, gỡ sự kiện ở `HistoryHost.Shutdown` (`OnShutdown`). Trước khi thay
+  hay xoá file lịch sử mang mã tạo file khác, `ChatHistoryStore.KeepReplaced` chép sang `<mã>.json.hong` (không bao giờ
+  đọc lại để hiện; ba nút xoá xoá luôn). Nhật ký chẩn đoán `logs\history.log` (`HistoryJournal`): chỉ mã băm và tên enum /
+  tên loại lỗi, không tên file, đường dẫn, chữ chat; thêm trường mới phải giữ luật đó.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

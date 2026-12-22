@@ -18,7 +18,7 @@ namespace AIchatREVIT.Tests.Chat.History
     /// </summary>
     public sealed class HistoryCardGuardTests : IDisposable
     {
-        private const string Moved = "Bạn đã chuyển sang file khác nên mình chưa xoá gì.";
+        private const string Moved = "Khung chat đã đổi sang cuộc khác nên mình chưa xoá gì. Bạn bấm xoá lại nhé.";
 
         private readonly TempDirectory _temp = new TempDirectory();
         private readonly ProjectIdentity _a = Docs.File("doc:1", @"C:\Du an\Nha A.rvt");

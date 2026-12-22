@@ -55,6 +55,10 @@ namespace AIchatREVIT.Chat.ViewModels
 
             public event EventHandler? RunningChanged;
 
+            public event EventHandler? UndoingChanged;
+
+            public bool IsUndoing => _owner.IsUndoWorking;
+
             public ObservableCollection<ChatMessageViewModel> Messages => _owner.Messages;
 
             public bool IsRunning => _owner.IsRunning;
@@ -98,6 +102,10 @@ namespace AIchatREVIT.Chat.ViewModels
                 if (e.PropertyName == nameof(IsRunning))
                 {
                     RunningChanged?.Invoke(this, EventArgs.Empty);
+                }
+                else if (e.PropertyName == nameof(CanSend))
+                {
+                    UndoingChanged?.Invoke(this, EventArgs.Empty); // khung chat báo CanSend khi bắt đầu / xong hoàn tác
                 }
             }
         }

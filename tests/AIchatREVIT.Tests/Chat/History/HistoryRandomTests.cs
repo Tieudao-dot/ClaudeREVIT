@@ -24,6 +24,8 @@ namespace AIchatREVIT.Tests.Chat.History
     /// <remarks>
     /// Chưa thử ở đây: đổi dự án lúc thẻ xác nhận xoá đang mở; hai cửa sổ kèm tắt / bật lưu; file khác chép đè lúc lịch sử bận. Ba
     /// đường đó có lỗi đang chờ chủ dự án chọn cách sửa (docs/ban-giao/ux3-test.md).
+    /// Chế độ mở rộng (test độc lập đợt 1 "Lịch sử trò chuyện") thêm: tắt / bật lưu ở cả hai cửa sổ, thư mục lịch sử thành lối tắt,
+    /// và (B3) câu đã được báo là xoá thì không nằm trên đĩa lần nào nữa, ở bất cứ cửa sổ nào (xoá lẻ một cuộc: chỉ một cửa sổ, đợt 3).
     /// </remarks>
     public sealed class HistoryRandomTests
     {
@@ -50,6 +52,224 @@ namespace AIchatREVIT.Tests.Chat.History
             private HashSet<string> _durable = new HashSet<string>();
             public readonly HashSet<string> Deleted = new HashSet<string>(), Excused = new HashSet<string>(); public HashSet<string> Must = new HashSet<string>();
             private readonly object?[]?[] _wins = new object?[]?[2]; private int _cur; private readonly bool _two;
+            public bool Extended;
+            public bool CopyOver; // thêm thao tác "chép file khác đè lên đường dẫn" (test độc lập đợt 2, mục 1)
+            public int Copies;
+            private int _step;
+            private readonly Dictionary<string, int> _saidAt = new Dictionary<string, int>(StringComparer.Ordinal);
+            private readonly Dictionary<string, List<string>> _guidsAt = new Dictionary<string, List<string>>();
+            private readonly Dictionary<string, (string Text, int Step)> _seenFile = new Dictionary<string, (string, int)>();
+
+            /// <summary>Chuỗi ngắn hay gặp ở lỗi "cuộc kẹt": lịch sử bận, mở bản đang nằm ở đường dẫn, gõ một tin, đóng, nhả file.</summary>
+            private void LeaveStuckConversation(string path)
+            {
+                if (_msg >= 40 || _held.ContainsKey(path) || !File.Exists(FileOf(path)) || _docs.Any(d => d.Path == path)) return;
+                CopyFileOver(path);
+                Log.Add("stuck " + path);
+                _heldBytes[FileOf(path)] = File.ReadAllBytes(FileOf(path));
+                _held[path] = new FileStream(FileOf(path), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                var d = new Doc { Rk = "doc:" + (++_rk), Guid = _fileGuid[path], Path = path };
+                _docs.Add(d); _active = d; _h.ActivateDocument(Id(d)); _q.Pump();
+                string t = "m" + (++_msg);
+                _saidAt[t] = _step;
+                _chat.InputText = t; SendStep();
+                d.Said.Add(t); Must.Add(t);
+                CloseDoc(d);
+                Check();
+                Release(path);
+            }
+
+            private void CopyFileOver(string path)
+            {
+                if (_docs.Any(d => d.Path == path) || (_wins[1 - _cur] != null && ((List<Doc>)_wins[1 - _cur]![5]!).Any(d => d.Path == path)))
+                {
+                    return;
+                }
+
+                if (!_guidsAt.TryGetValue(path, out var guids)) _guidsAt[path] = guids = new List<string> { _fileGuid[path] };
+                if (R.Next(2) == 0) { _fileGuid[path] = guids[R.Next(guids.Count)]; }
+                else { _fileGuid[path] = NewGuid(); guids.Add(_fileGuid[path]); }
+                Copies++;
+                Log.Add("copy over " + path + " guid " + _fileGuid[path].Substring(24));
+            }
+
+            /// <summary>
+            /// Chế độ chép đè: lịch sử của mã tạo file này bị thay bằng của mã khác chỉ hợp lệ khi bên thay có câu khách gõ SAU lần ghi
+            /// cuối của lịch sử bị thay. Chỉ mở file (không gõ) mà lịch sử người ta ghi sau đó biến mất thì B2 bắt.
+            /// </summary>
+            private void ExcuseOnlyTypedReplacements()
+            {
+                foreach (string path in _paths)
+                {
+                    string f = FileOf(path);
+                    if (!File.Exists(f) || _held.ContainsKey(path)) continue;
+                    string now = File.ReadAllText(f);
+                    if (_seenFile.TryGetValue(path, out var old))
+                    {
+                        if (old.Text == now) continue;
+                        if (GuidIn(old.Text) != GuidIn(now))
+                        {
+                            var added = TextsIn(now).Except(TextsIn(old.Text));
+                            if (added.Any(t => _saidAt[t] > old.Step))
+                            {
+                                var left = Disk();
+                                Excused.UnionWith(TextsIn(old.Text).Where(t => !left.Contains(t)));
+                            }
+                        }
+                    }
+
+                    _seenFile[path] = (now, _step);
+                }
+            }
+
+            private static string GuidIn(string json) => System.Text.RegularExpressions.Regex.Match(json, "\"creationGuid\":\"([^\"]+)\"").Groups[1].Value;
+
+            private static IEnumerable<string> TextsIn(string json) =>
+                System.Text.RegularExpressions.Regex.Matches(json, "\"text\":\"(m\\d+)\"").Cast<System.Text.RegularExpressions.Match>().Select(x => x.Groups[1].Value).ToList();
+            public int Kept; // số lần giữ bản lịch sử cũ của mã tạo file khác (lỗi F5, S2)
+            public int Drops, OverFull; // chế độ đông cuộc: đã bỏ cuộc lúc gửi tin đầu của cuộc mới / đã thấy file dư quá giới hạn
+            private readonly List<string> _seeded = new List<string>();
+
+            /// <summary>Đợt 2: mỗi đường dẫn có sẵn gần đủ hoặc hơn số cuộc tối đa, để gộp, Save As và "Cuộc mới" chạm giới hạn.</summary>
+            public void Crowd()
+            {
+                int next = 1000;
+                foreach (string path in _paths)
+                {
+                    var record = new ChatHistoryRecord { CreationGuid = _fileGuid[path], LastOpened = _now };
+                    int count = HistoryLimits.MaxConversationsPerFile - 2 + R.Next(6);
+                    for (int i = 0; i < count; i++)
+                    {
+                        string text = "m" + (++next);
+                        _seeded.Add(text);
+                        var conversation = new ArchivedConversation(next.ToString("x32"), text, _now);
+                        conversation.Messages.Add(new ChatHistoryMessage(HistoryRole.User, text));
+                        record.Archived.Add(conversation);
+                    }
+
+                    Directory.CreateDirectory(_store.Directory);
+                    File.WriteAllBytes(FileOf(path), ChatHistoryStore.Serialize(record));
+                }
+
+                _durable = Disk();
+            }
+
+            /// <summary>Cuộc đang mở vừa tạo bằng "Cuộc mới" mà khách chưa gửi tin: mô hình đối chiếu riêng, không đọc cờ của bộ điều khiển.</summary>
+            private readonly HashSet<object> _fresh = new HashSet<object>();
+
+            private List<ArchivedConversation> ArchivedNow() => ((List<ArchivedConversation>)Get(Get(_h, "_active"), "Archived")).ToList();
+
+            /// <summary>Bỏ đúng <paramref name="expected"/> cuộc cũ nhất. Mọi chỗ khác mất cuộc đều bị B2 bắt.</summary>
+            private void ExpectDropped(List<ArchivedConversation> before, int expected, string step)
+            {
+                var after = ArchivedNow().Select(a => a.Id).ToList();
+                var gone = before.Where(a => !after.Contains(a.Id)).ToList();
+                if (gone.Count != expected || (expected == 1 && !ReferenceEquals(gone[0], before[before.Count - 1])))
+                {
+                    Fail(step + ": mong bỏ " + expected + " cuộc cũ nhất, đã bỏ " + gone.Count + " trên " + before.Count);
+                }
+
+                Drops += gone.Count;
+                Excused.UnionWith(gone.SelectMany(a => Texts(a.Messages)));
+            }
+
+            private void NewConversationStep()
+            {
+                _q.Pump();
+                var before = ArchivedNow();
+                bool said = _chat.Messages.Any(m => m.Role == ChatRole.User);
+                _chat.NewConversation();
+                var after = ArchivedNow().Select(a => a.Id).ToList();
+                if (before.Any(a => !after.Contains(a.Id)) || after.Count != before.Count + (said ? 1 : 0))
+                {
+                    Fail("cuộc mới: không được bỏ cuộc nào, trước " + before.Count + " sau " + after.Count);
+                }
+
+                _fresh.Add(Get(_h, "_active"));
+                _q.Pump();
+            }
+
+            /// <summary>Gửi tin: tin đầu của cuộc mới bỏ đúng 0 hoặc 1 cuộc; mọi tin khác không bỏ.</summary>
+            private void SendStep()
+            {
+                var before = ArchivedNow();
+                bool first = _fresh.Remove(Get(_h, "_active")) && !_chat.Messages.Any(m => m.Role == ChatRole.User);
+                _chat.Send();
+                if (_chat.IsRunning)
+                {
+                    ExpectDropped(before, first && before.Count >= HistoryLimits.MaxConversationsPerFile ? 1 : 0, "gửi tin");
+                }
+
+                _chat.CurrentTurn.GetAwaiter().GetResult(); _q.Pump();
+            }
+            private readonly HashSet<string> _gone = new HashSet<string>(); // "Xoá toàn bộ": không file nào được có lại
+            private readonly Dictionary<string, HashSet<string>> _goneFrom = new Dictionary<string, HashSet<string>>(); // theo từng file
+
+            private void GoneFrom(string file, IEnumerable<string> texts)
+            {
+                if (!_goneFrom.TryGetValue(file, out var set)) _goneFrom[file] = set = new HashSet<string>();
+                set.UnionWith(texts);
+            }
+            private bool _linked;
+
+            private HashSet<string> Elsewhere(string? file)
+            {
+                var set = new HashSet<string>();
+                if (Directory.Exists(_store.Directory))
+                    foreach (string f in Directory.GetFiles(_store.Directory)) if (f != file) set.UnionWith(TextsOfFileOrHeld(f));
+                return set;
+            }
+
+            private IEnumerable<string> MemoryTexts(object conversation) =>
+                Texts((List<ChatHistoryMessage>)Get(conversation, "Messages"))
+                    .Concat(((List<ArchivedConversation>)Get(conversation, "Archived")).SelectMany(x => Texts(x.Messages)));
+
+            /// <summary>Tin đang nằm trong bộ nhớ (cả hai cửa sổ) dưới tên file khác: bản đó là lịch sử riêng của tên đó, không bị xoá.</summary>
+            private HashSet<string> UnderOtherNames(string? code)
+            {
+                var set = new HashSet<string>();
+                var controllers = new List<object> { _h };
+                if (_two && _wins[1 - _cur] != null) controllers.Add(_wins[1 - _cur]![3]!);
+                foreach (object h in controllers)
+                    foreach (object c in ((IDictionary)Get(h, "_conversations")).Values.Cast<object>().Concat(((IList)Get(h, "_unsaved")).Cast<object>()))
+                        if (((ProjectIdentity)Get(c, "Identity")).HistoryCode != code) set.UnionWith(MemoryTexts(c));
+                return set;
+            }
+
+            /// <summary>
+            /// Giới hạn đã biết: cuộc đã sang tên file mới mà file cũ đang bị giữ thì không biết file cũ có bị xoá ở cửa sổ kia không,
+            /// nên tin trong bộ nhớ đi theo tên mới (và về lại được nếu Save As trở lại).
+            /// </summary>
+            private void ForgiveWhileTheOldFileIsBusy()
+            {
+                var controllers = new List<object> { _h };
+                if (_two && _wins[1 - _cur] != null) controllers.Add(_wins[1 - _cur]![3]!);
+                foreach (object h in controllers)
+                    foreach (object c in ((IDictionary)Get(h, "_conversations")).Values.Cast<object>().Concat(((IList)Get(h, "_unsaved")).Cast<object>()))
+                    {
+                        var stamp = c.GetType().GetProperty("StampCode")!.GetValue(c) as string;
+                        if (stamp != null && stamp != ((ProjectIdentity)Get(c, "Identity")).HistoryCode && _held.Keys.Any(p => CodeOf(p) == stamp))
+                        {
+                            var texts = MemoryTexts(c).ToList();
+                            _gone.ExceptWith(texts);
+                            foreach (var set in _goneFrom.Values) set.ExceptWith(texts);
+                        }
+                    }
+            }
+
+            private void Unlink()
+            {
+                if (!_linked) return;
+                Directory.Delete(_store.Directory);
+                Directory.Move(_store.Directory + "-that", _store.Directory);
+                _linked = false;
+                Log.Add("unlink");
+            }
+
+            private HashSet<ChatMessageViewModel> _seen = new HashSet<ChatMessageViewModel>();
+            private void Mark() => _seen = new HashSet<ChatMessageViewModel>(_chat.Messages);
+            private bool Said(params string[] notices) => _chat.Messages.Any(m => !_seen.Contains(m) && notices.Contains(m.Text));
+
             private object?[] Pack() => new object?[] { _q, _b, _chat, _h, _store, _docs.ToList(), _active, Must, _settings };
             private void Unpack(object?[] w) { _q = (QueuedUiDispatcher)w[0]!; _b = (FakeSessionBackend)w[1]!; _chat = (ChatViewModel)w[2]!; _h = (ChatHistoryController)w[3]!; _store = (ChatHistoryStore)w[4]!; _docs.Clear(); _docs.AddRange((List<Doc>)w[5]!); _active = (Doc?)w[6]; Must = (HashSet<string>)w[7]!; _settings = (MemoryChatHistorySettings)w[8]!; }
             private void SwitchWin()
@@ -68,10 +288,45 @@ namespace AIchatREVIT.Tests.Chat.History
                 _chat = new ChatViewModel(_b, _q, null, new Yes());
                 _store = new ChatHistoryStore(Temp.Path, () => _now);
                 // Test tự giữ file thì không chờ; không giữ gì thì chờ thật (file bận thoáng qua do máy CI, vd trình diệt virus).
+                // Chế độ chép đè: xem ngay sau mỗi lần thay file, để hai lần ghi trong cùng một bước không bị gộp làm một.
+                var replace = _store.Replace;
+                _store.Replace = (from, to) =>
+                {
+                    string? before = to.EndsWith(".json", StringComparison.Ordinal) && File.Exists(to) ? File.ReadAllText(to) : null;
+                    replace(from, to);
+                    if (before != null) KeptWhenReplacedByAnotherFile(to, before);
+                    if (CopyOver) ExcuseOnlyTypedReplacements();
+                };
+                var copy = _store.CopyReplaced;
+                _store.CopyReplaced = (from, to) =>
+                {
+                    // Bất biến S2 cho phép đúng một đường mất: bản giữ cũ bị bản giữ mới hơn đè.
+                    var overwritten = File.Exists(to) ? TextsOfFile(to).ToList() : new List<string>();
+                    copy(from, to);
+                    Kept++;
+                    var left = Disk();
+                    Excused.UnionWith(overwritten.Where(t => !left.Contains(t)));
+                };
                 _store.Pause = d => { if (_held.Count == 0) System.Threading.Thread.Sleep(d); };
                 _h = new ChatHistoryController(_store, _settings, _b);
                 _chat.AttachHistory(_h);
                 _docs.Clear(); _active = null;
+            }
+
+            /// <summary>Bất biến S2: câu bị thay vì mã tạo file khác phải còn ở file mới hay ở bản giữ, trừ khi khách đã xoá.</summary>
+            private void KeptWhenReplacedByAnotherFile(string file, string before)
+            {
+                string after = File.ReadAllText(file);
+                if (GuidIn(before).Length == 0 || GuidIn(after).Length == 0 || GuidIn(before) == GuidIn(after)) return;
+                var held = new HashSet<string>(TextsIn(after));
+                if (File.Exists(file + ".hong")) held.UnionWith(TextsOfFile(file + ".hong"));
+                var lost = TextsIn(before).Where(t => !held.Contains(t) && !Deleted.Contains(t)).ToList();
+                if (lost.Count > 0) Fail("S2: thay bằng mã khác mà không giữ: " + string.Join(",", lost));
+            }
+
+            private void NoKeptCopy(string file, IEnumerable<string> deleted)
+            {
+                if (File.Exists(file + ".hong") && TextsOfFile(file + ".hong").Intersect(deleted).Any()) Fail("S2: bản giữ còn nội dung đã xoá " + file);
             }
 
             private ProjectIdentity Id(Doc d) => ProjectIdentity.From(new DocumentFacts { RuntimeKey = d.Rk, PathName = d.Path, CreationGuid = d.Guid, Title = "t" });
@@ -90,6 +345,11 @@ namespace AIchatREVIT.Tests.Chat.History
                 using var sr = new StreamReader(s);
                 return System.Text.RegularExpressions.Regex.Matches(sr.ReadToEnd(), "\"text\":\"(m\\d+)\"").Cast<System.Text.RegularExpressions.Match>().Select(x => x.Groups[1].Value).ToList();
             }
+
+            private IEnumerable<string> TextsOfFileOrHeld(string f) =>
+                _heldBytes.TryGetValue(f, out var bytes)
+                    ? System.Text.RegularExpressions.Regex.Matches(Encoding.UTF8.GetString(bytes), "\"text\":\"(m\\d+)\"").Cast<System.Text.RegularExpressions.Match>().Select(x => x.Groups[1].Value)
+                    : TextsOfFile(f);
 
             private HashSet<string> Disk()
             {
@@ -129,12 +389,48 @@ namespace AIchatREVIT.Tests.Chat.History
                 }
                 foreach (string p in _reopen) _held[p] = new FileStream(FileOf(p), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
                 _reopen.Clear();
+                if (_chat.Messages.Any(m => m.Role == ChatRole.User)) _fresh.Remove(Get(_h, "_active"));
                 var disk = Disk();
+                if (CopyOver) ExcuseOnlyTypedReplacements();
+                if (_seeded.Count > 0) ExcuseReplacedFiles(); // chỉ chế độ đông cuộc: bốn chế độ cũ giữ nguyên điều được kiểm
                 var lost = _durable.Where(t => !disk.Contains(t) && !Deleted.Contains(t) && !Excused.Contains(t)).ToList();
                 if (lost.Count > 0) Fail("B2: mất khỏi đĩa: " + string.Join(",", lost));
                 _durable = disk;
+                if (_seeded.Count > 0 && Directory.Exists(_store.Directory)
+                    && Directory.GetFiles(_store.Directory, "*.json").Any(f => TextsOfFileOrHeld(f).Count() > HistoryLimits.MaxConversationsPerFile + 1)) OverFull++;
+                if (Extended) ForgiveWhileTheOldFileIsBusy();
+                var back = _gone.Where(disk.Contains).ToList();
+                foreach (var kv in _goneFrom)
+                {
+                    if (File.Exists(kv.Key)) back.AddRange(TextsOfFileOrHeld(kv.Key).Where(kv.Value.Contains));
+                    if (File.Exists(kv.Key + ".hong")) back.AddRange(TextsOfFile(kv.Key + ".hong").Where(kv.Value.Contains));
+                }
+                if (back.Count > 0) Fail("B3: đã báo xoá mà còn / sống lại: " + string.Join(",", back));
             }
             private readonly List<string> _reopen = new List<string>();
+
+            /// <summary>Lần kiểm trước: file lịch sử nào còn mang mã tạo file của file đã bị chép đè, và chứa những câu nào.</summary>
+            private Dictionary<string, List<string>> _stale = new Dictionary<string, List<string>>();
+
+            /// <summary>
+            /// Quy tắc đã chốt: lịch sử của file không còn ở đường dẫn bị bỏ khi file đang ở đó ghi lịch sử của nó (kể cả muộn, từ cuộc
+            /// kẹt). Chỉ tha đúng ca đó: trước mang mã cũ, nay mang mã của file đang ở đường dẫn.
+            /// </summary>
+            private void ExcuseReplacedFiles()
+            {
+                var now = new Dictionary<string, List<string>>();
+                foreach (string path in _paths)
+                {
+                    string f = FileOf(path);
+                    if (!File.Exists(f) || _held.ContainsKey(path)) { if (_stale.TryGetValue(path, out var kept)) now[path] = kept; continue; }
+                    string text = File.ReadAllText(f);
+                    bool current = System.Text.RegularExpressions.Regex.IsMatch(text, "^\\{\"format\":1,\"creationGuid\":\"" + _fileGuid[path] + "\"");
+                    if (!current) now[path] = TextsOfFile(f).ToList();
+                    else if (_stale.TryGetValue(path, out var replaced)) { var left = Disk(); Excused.UnionWith(replaced.Where(t => !left.Contains(t))); } // chỉ tha câu mất đúng lúc này
+                }
+
+                _stale = now;
+            }
 
             private IList Unsaved => (IList)Get(_h, "_unsaved");
 
@@ -143,6 +439,7 @@ namespace AIchatREVIT.Tests.Chat.History
             private void SyncOtherFile(string path)
             {
                 // Lịch sử ở đường dẫn còn mang mã tạo file cũ (Save As lúc file lịch sử bận / tắt lưu): quy tắc đã chốt là bỏ.
+                if (CopyOver) return; // chế độ chép đè có bộ kiểm chặt hơn
                 string f = FileOf(path);
                 if (_held.ContainsKey(path) || !File.Exists(f)) return;
                 string text = File.ReadAllText(f);
@@ -155,12 +452,17 @@ namespace AIchatREVIT.Tests.Chat.History
                 Log.Add("close " + d.Rk);
                 if (!_settings.Enabled || d.Path == null) Excused.UnionWith(d.Said.Where(t => !Disk().Contains(t)));
                 if (!_settings.Enabled || d.Path == null) Must.ExceptWith(d.Said);
+                if (Extended && !_settings.Enabled && Get(_h, "_conversations") is IDictionary open && open.Contains(d.Rk))
+                { // cuộc dùng lại từ chỗ chưa lưu được: đang tắt lưu mà đóng là mất (đã chấp nhận)
+                    var held = MemoryTexts(open[d.Rk]!).ToList(); ExcuseMemory(held); Must.ExceptWith(held.Where(t => Excused.Contains(t)));
+                }
                 _h.CloseDocument(d.Rk); _q.Pump();
                 _docs.Remove(d); if (_active == d) _active = null;
             }
 
             public void Restart(bool graceful)
             {
+                Unlink();
                 Log.Add("restart graceful=" + graceful + " held=" + string.Join(",", _held.Keys) + " on=" + _settings.Enabled);
                 bool clean = graceful && _held.Count == 0 && _settings.Enabled;
                 foreach (Doc d in _docs.Where(d => d.Path == null)) { Excused.UnionWith(d.Said); Must.ExceptWith(d.Said); }
@@ -179,7 +481,22 @@ namespace AIchatREVIT.Tests.Chat.History
 
             public void Step()
             {
+                _step++;
                 if (_two && R.Next(6) == 0) SwitchWin();
+                if (CopyOver && R.Next(8) == 0) CopyFileOver(_paths[R.Next(3)]);
+                if (CopyOver && !_linked && R.Next(8) == 0) LeaveStuckConversation(_paths[R.Next(3)]);
+                if (Extended && R.Next(25) == 0)
+                {
+                    if (_linked) Unlink();
+                    else if (_held.Count == 0 && Directory.Exists(_store.Directory))
+                    {
+                        Directory.Move(_store.Directory, _store.Directory + "-that");
+                        AIchatREVIT.Tests.Device.AdminSkillLinks.MakeDirectoryLink(_store.Directory, _store.Directory + "-that");
+                        _linked = true;
+                        Log.Add("link");
+                    }
+                }
+
                 int op = R.Next(100);
                 string path = _paths[R.Next(3)];
                 if (op < 14) // mở / chọn dự án
@@ -196,24 +513,39 @@ namespace AIchatREVIT.Tests.Chat.History
                 {
                     if (_active == null || _msg >= 40) return;
                     string t = "m" + (++_msg);
+                    _saidAt[t] = _step;
                     Log.Add("say " + t + " @" + _active.Rk + " " + _active.Path);
-                    _chat.InputText = t; _chat.Send(); _chat.CurrentTurn.GetAwaiter().GetResult(); _q.Pump();
+                    _chat.InputText = t; SendStep();
                     _active.Said.Add(t); Must.Add(t);
                 }
-                else if (op < 42) { Log.Add("new"); _chat.NewConversation(); _q.Pump(); }
+                else if (op < 42) { Log.Add("new"); NewConversationStep(); }
                 else if (op < 48)
                 {
                     var list = (List<ArchivedConversation>)Get(Get(_h, "_active"), "Archived");
                     if (list.Count == 0) return;
                     int i = R.Next(list.Count);
-                    if (op < 45) { Log.Add("open " + i); _h.OpenConversation(list[i].Id); }
+                    if (op < 45) { Log.Add("open " + i); _fresh.Remove(Get(_h, "_active")); _h.OpenConversation(list[i].Id); }
                     else
                     {
                         Log.Add("delete " + i + " " + string.Join(",", Texts(list[i].Messages)));
-                        Deleted.UnionWith(Texts(list[i].Messages));
+                        var target = list[i];
+                        var texts = Texts(target.Messages).ToList();
+                        string? hong = _active?.Path == null ? null : FileOf(_active.Path) + ".hong";
+                        var keptBefore = hong != null && File.Exists(hong) ? TextsOfFile(hong).ToList() : new List<string>();
                         _h.Conversations.IsOpen = true;
                         _h.Conversations.Rows.Where(x => !x.IsCurrent).ElementAt(i).DeleteCommand.Execute(null);
                         _h.Conversations.IsOpen = false;
+                        if (!list.Contains(target) && _active?.Path != null)
+                        {
+                            NoKeptCopy(FileOf(_active.Path), texts);
+                            if (hong != null && !File.Exists(hong)) { var left = Disk(); Excused.UnionWith(keptBefore.Where(t => !left.Contains(t))); } // xoá một cuộc xoá luôn bản giữ
+                        }
+                        if (!Extended || !list.Contains(target))
+                        {
+                            Deleted.UnionWith(texts);
+                            string? file = _active?.Path == null ? null : FileOf(_active.Path);
+                            if (Extended && !_two && file != null) GoneFrom(file, texts.Except(Elsewhere(file)).Except(UnderOtherNames(CodeOf(_active!.Path!))));
+                        }
                     }
                     _q.Pump();
                 }
@@ -221,33 +553,50 @@ namespace AIchatREVIT.Tests.Chat.History
                 {
                     if (_active == null || _docs.Any(x => x != _active && x.Path == path)) return;
                     if (_two && _wins[1 - _cur] != null && ((List<Doc>)_wins[1 - _cur]![5]!).Any(x => x.Path == path)) return;
-                    if (_fileGuid[path] != _active.Guid && (!_settings.Enabled || _held.ContainsKey(path)) && File.Exists(FileOf(path)))
+                    if (!CopyOver && _fileGuid[path] != _active.Guid && (!_settings.Enabled || _held.ContainsKey(path)) && File.Exists(FileOf(path)))
                     { // đè lên dự án khác lúc lịch sử ở đó tắt / bận: ghi nhận riêng
                         var bytes = _held.ContainsKey(path) ? _heldBytes[FileOf(path)] : File.ReadAllBytes(FileOf(path));
                         Excused.UnionWith(System.Text.RegularExpressions.Regex.Matches(Encoding.UTF8.GetString(bytes), "\"text\":\"(m\\d+)\"").Cast<System.Text.RegularExpressions.Match>().Select(x => x.Groups[1].Value));
+                    }
+                    if (Extended && _active.Path != null && _held.ContainsKey(_active.Path) && Get(_h, "_conversations") is IDictionary mine && mine.Contains(_active.Rk))
+                    { // cùng giới hạn: đổi tên đúng lúc file cũ bị giữ
+                        var texts = MemoryTexts(mine[_active.Rk]!).ToList();
+                        _gone.ExceptWith(texts);
+                        foreach (var set in _goneFrom.Values) set.ExceptWith(texts);
                     }
                     _active.Path = path; _fileGuid[path] = _active.Guid;
                     Log.Add("saveas " + _active.Rk + " " + path);
                     _h.DocumentIdentityChanged(Id(_active)); _q.Pump();
                 }
-                else if (op < 68) { if (_docs.Count > 0) CloseDoc(_docs[R.Next(_docs.Count)]); }
+                else if (op < 68) { if (_docs.Count > 0 && !_linked) CloseDoc(_docs[R.Next(_docs.Count)]); }
                 else if (op < 76)
                 {
-                    if (_held.ContainsKey(path) || !File.Exists(FileOf(path))) return;
+                    if (_linked || _held.ContainsKey(path) || !File.Exists(FileOf(path))) return;
                     Log.Add("hold " + path);
                     _heldBytes[FileOf(path)] = File.ReadAllBytes(FileOf(path));
                     _held[path] = new FileStream(FileOf(path), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
                 }
                 else if (op < 86) { if (_held.Count > 0) { string p = _held.Keys.ElementAt(R.Next(_held.Count)); Log.Add("release " + p); Release(p); } }
-                else if (op < 89) { if (_two) return; _h.ToggleEnabledCommand.Execute(null); _q.Pump(); Log.Add("toggle on=" + _settings.Enabled); }
+                else if (op < 89) { if (_two && !Extended) return; _h.ToggleEnabledCommand.Execute(null); _q.Pump(); Log.Add("toggle on=" + _settings.Enabled); }
                 else if (op < 95) { bool g = R.Next(4) != 0; if (R.Next(2) == 0) foreach (string p in _held.Keys.ToList()) Release(p); Restart(g); return; }
                 else if (op < 97)
                 {
                     if (_active?.Path == null) return;
+                    Mark();
                     foreach (string p in _held.Keys.ToList()) Release(p);
                     Log.Add("clearproject " + _active.Path);
                     var f = FileOf(_active.Path);
-                    if (File.Exists(f)) Deleted.UnionWith(TextsOfFile(f));
+                    var onDisk = File.Exists(f) ? TextsOfFile(f).ToList() : new List<string>();
+                    if (Extended && _linked)
+                    {
+                        _h.ClearProjectCommand.Execute(null); _q.Pump();
+                        if (!Said(ChatTexts.HistoryDeleteLinked)) Fail("lối tắt mà không báo");
+                        Check();
+                        return;
+                    }
+                    var gone = onDisk.Concat(MemoryTexts(Get(_h, "_active"))).Except(Elsewhere(f)).Except(UnderOtherNames(CodeOf(_active.Path))).ToList();
+                    Deleted.UnionWith(onDisk);
+                    if (File.Exists(f + ".hong")) Deleted.UnionWith(TextsOfFile(f + ".hong")); // nút xoá xoá luôn bản giữ
                     Deleted.UnionWith(_active.Said);
                     object a = Get(_h, "_active");
                     Deleted.UnionWith(Texts((List<ChatHistoryMessage>)Get(a, "Messages")));
@@ -255,19 +604,38 @@ namespace AIchatREVIT.Tests.Chat.History
                     foreach (object u in Unsaved) if (((ProjectIdentity)Get(u, "Identity")).HistoryCode == CodeOf(_active.Path))
                         { Deleted.UnionWith(Texts((List<ChatHistoryMessage>)Get(u, "Messages"))); Deleted.UnionWith(((List<ArchivedConversation>)Get(u, "Archived")).SelectMany(x => Texts(x.Messages))); }
                     _h.ClearProjectCommand.Execute(null); _q.Pump();
+                    if (ArchivedNow().Count == 0) _fresh.Remove(Get(_h, "_active"));
+                    if (!Said(ChatTexts.HistoryDeleteBusy, ChatTexts.HistoryDeleteLinked) && File.Exists(f + ".hong")) Fail("S2: xoá file này mà còn bản giữ");
+                    if (Extended && !Said(ChatTexts.HistoryDeleteBusy, ChatTexts.HistoryDeleteLinked)) GoneFrom(f, gone);
                 }
                 else if (op < 98)
                 {
                     foreach (string p in _held.Keys.ToList()) Release(p);
                     Log.Add("clearall");
-                    for (int i = 1; i <= _msg; i++) Deleted.Add("m" + i);
-                    _h.ClearAllCommand.Execute(null); _q.Pump();
+                    Mark();
+                    if (Extended && _linked)
+                    {
+                        _h.ClearAllCommand.Execute(null); _q.Pump();
+                        if (Said(ChatTexts.HistoryAllCleared) || !Said(ChatTexts.HistoryDeleteLinked)) Fail("lối tắt mà báo đã xoá / không báo");
+                    }
+                    else
+                    {
+                        var before = Disk().Concat(MemoryTexts(Get(_h, "_active"))).ToList();
+                        for (int i = 1; i <= _msg; i++) Deleted.Add("m" + i);
+                        Deleted.UnionWith(_seeded);
+                        _h.ClearAllCommand.Execute(null); _q.Pump();
+                        if (!Said(ChatTexts.HistoryClearFailed, ChatTexts.HistoryDeleteLinked) && Directory.Exists(_store.Directory)
+                            && Directory.GetFiles(_store.Directory, "*.hong").Length > 0) Fail("S2: xoá toàn bộ mà còn bản giữ");
+                        if (ArchivedNow().Count == 0) _fresh.ExceptWith(((IDictionary)Get(_h, "_conversations")).Values.Cast<object>()); // chỉ cửa sổ này được làm trống
+                        if (Extended && Said(ChatTexts.HistoryAllCleared)) _gone.UnionWith(before);
+                    }
                 }
                 Check();
             }
 
             public void Dispose()
             {
+                Unlink();
                 foreach (var s in _held.Values) s.Dispose();
                 Temp.Dispose();
             }
@@ -279,20 +647,54 @@ namespace AIchatREVIT.Tests.Chat.History
         [Fact]
         public void TwoRevitWindows_RandomSequences_LoseNothing() => Run(1, 80, twoWindows: true);
 
-        private static void Run(int from, int count, bool twoWindows)
+        [Fact]
+        public void OneRevitWindow_WithDeletesAndLinks_NothingComesBack() => Run(1, 150, twoWindows: false, extended: true);
+
+        [Fact]
+        public void TwoRevitWindows_WithDeletesAndLinks_NothingComesBack() => Run(1, 150, twoWindows: true, extended: true);
+
+        [Fact]
+        public void OneRevitWindow_WithCrowdedHistories_TrimsOnlyOnTheFirstMessageOfANewConversation() => Run(1, 100, twoWindows: false, crowded: true);
+
+        [Fact]
+        public void TwoRevitWindows_WithCrowdedHistories_TrimsOnlyOnTheFirstMessageOfANewConversation() => Run(1, 100, twoWindows: true, extended: true, crowded: true);
+
+        [Fact]
+        public void TwoRevitWindows_WithFilesCopiedOver_OnlyTypingReplacesAnotherFilesHistory() => Run(1, 150, twoWindows: true, copyOver: true);
+
+        private static void Run(int from, int count, bool twoWindows, bool extended = false, bool crowded = false, bool copyOver = false)
         {
+            int drops = 0, overFull = 0, kept = 0;
+            // Chạy lại một hạt giống: AICHAT_HISTORY_FROM=<hạt> AICHAT_HISTORY_SEEDS=1.
+            if (int.TryParse(Environment.GetEnvironmentVariable("AICHAT_HISTORY_FROM"), out int first)) { from = first; }
+            if (int.TryParse(Environment.GetEnvironmentVariable("AICHAT_HISTORY_SEEDS"), out int more)) count = more;
             for (int seed = from; seed < from + count; seed++)
             {
-                using var world = new World(seed, twoWindows);
+                // Chạy tay thêm hạt giống: AICHAT_HISTORY_SEEDS=20000 (bộ test chỉ chạy số ghi ở trên).
+                using var world = new World(seed, twoWindows) { Extended = extended, CopyOver = copyOver };
                 try
                 {
+                    if (crowded) world.Crowd();
                     for (int i = 0; i < 60; i++) world.Step();
                     world.Restart(true);
+                    kept += world.Kept;
+                    drops += world.Drops;
+                    overFull += world.OverFull;
                 }
                 catch (Exception e)
                 {
                     throw new Xunit.Sdk.XunitException("Hạt giống " + seed + ": " + e + "\n" + string.Join("\n", world.Log));
                 }
+            }
+
+            if (copyOver && count >= 100)
+            {
+                Assert.True(kept > 0, "bộ thử không tạo bản giữ lần nào");
+            }
+
+            if (crowded && count >= 100)
+            {
+                Assert.True(drops > 0 && overFull > 0, "bộ thử không chạm giới hạn: bỏ " + drops + ", dư " + overFull);
             }
         }
     }

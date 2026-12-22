@@ -411,6 +411,7 @@ là bài đỏ khi cấy lỗi vào dòng đó.
 | Store:581 dọn theo tuổi | `Prune` | hạn 30 ngày; tạm quá 1 ngày chỉ khi còn file đích hoặc dở | `Prune_RemovesLeftoverTemporaryFiles…`, `TheOnlyFullCopy_…` |
 | Store:600, 608 bỏ theo trần 100 dự án | `Prune` | chỉ file đọc được, hiểu được, phiên này không đọc hụt; kèm `.hong` của nó | `TheProjectCount_NeverDropsAFileItCannotUnderstand`, `Pruning_DoesNotDrop…`, `TheProjectCount_AlsoDropsTheKeptCopy…` |
 | Store:916, 920 `TryDelete` | hàm dùng chung của các dòng trên | | |
+| Store `KeepReplaced` chép sang `.hong`, đặt giờ (lỗi F5) | `Commit`, trước khi thay hay xoá file mang mã tạo file khác | chép trong khoá, trước khi ghi; chép hụt thì không thay, không xoá | `LichSuF5Tests.ReopenedWithAnotherCreationCode_…`, `WhileTheCopyCannotBeMade_…` |
 | Controller:808, 1135 gọi `Prune` | tạo file mới, lúc gắn khung chat | như `Prune` | `TheProjectCount_IsAppliedWhen…` |
 
 Ngoài bảng: `ChatHistorySettings.cs` ghi `settings\chat-history.json` (công tắc), `ChatHistoryController.Conversations.cs` ghi file

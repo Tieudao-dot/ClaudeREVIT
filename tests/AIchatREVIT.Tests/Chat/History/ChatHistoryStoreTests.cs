@@ -238,7 +238,7 @@ namespace AIchatREVIT.Tests.Chat.History
             ChatHistoryStore store = Store();
             Assert.Equal(HistoryLoadStatus.Linked, store.Load(code, null).Status);
             Assert.Throws<IOException>(() => store.Save(code, Record(1)));
-            Assert.Equal(0, store.DeleteAll());
+            Assert.True(Assert.Throws<HistoryDeleteException>(() => store.DeleteAll()).Linked); // chốt 22/12/2026: lối tắt thì báo, không nói đã xoá
             Assert.Equal(0, store.Prune());
             Assert.Equal("{}", File.ReadAllText(Path.Combine(target, code + ".json")));
         }

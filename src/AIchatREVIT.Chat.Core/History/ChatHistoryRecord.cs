@@ -89,6 +89,13 @@ namespace AIchatREVIT.Chat.History
 
         public string? CreationGuid { get; set; }
 
+        /// <summary>
+        /// Mã ngẫu nhiên của chính file lịch sử này (32 chữ số hex), đặt lúc tạo file và giữ qua mọi lần ghi lại. File bị xoá rồi tạo
+        /// lại thì mã khác: cửa sổ Revit thứ hai nhận ra khách đã xoá. Khoá tuỳ chọn "file", định dạng số 1 không đổi; bản cũ bỏ qua và
+        /// làm mất khoá này khi ghi (khi đó không kết luận gì).
+        /// </summary>
+        public string? FileId { get; set; }
+
         public DateTimeOffset LastOpened { get; set; }
 
         /// <summary>
@@ -170,6 +177,11 @@ namespace AIchatREVIT.Chat.History
                 root.Add("title", Title);
             }
 
+            if (FileId != null)
+            {
+                root.Add("file", FileId);
+            }
+
             if (Archived.Count > 0)
             {
                 JsonValue archived = JsonValue.NewArray();
@@ -217,6 +229,7 @@ namespace AIchatREVIT.Chat.History
                 SessionId = IsSessionId(root["sessionId"].AsString) ? root["sessionId"].AsString : null,
                 SessionCode = root["sessionCode"].AsString,
                 SessionAt = ParseStamp(root["sessionAt"].AsString),
+                FileId = ArchivedConversation.IsValidId(root["file"].AsString) ? root["file"].AsString : null,
             };
 
             List<ChatHistoryMessage>? active = ParseMessages(root["messages"]);
@@ -233,8 +246,8 @@ namespace AIchatREVIT.Chat.History
                 record.Title = cleanOwn.Length == 0 ? null : cleanOwn; // file do chương trình khác ghi: gọn thành một dòng
             }
 
-            // Đợt UX 2, đợt C (U16): cuộc đã cất. Một cuộc hỏng thì bỏ riêng cuộc đó, không làm hỏng cuộc đang mở. Số cuộc không cắt lúc đọc (cắt lúc
-            // ghi, khi khách thêm nội dung mới).
+            // Đợt UX 2, đợt C (U16): cuộc đã cất. Một cuộc hỏng thì bỏ riêng cuộc đó, không làm hỏng cuộc đang mở. Số cuộc không cắt lúc đọc hay lúc
+            // ghi (chỉ lúc khách gửi tin đầu của cuộc mới).
             JsonValue list = root["archived"];
             partlyDamaged = list.Kind != JsonKind.Array && list.Kind != JsonKind.Missing && list.Kind != JsonKind.Null;
             var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -331,6 +344,7 @@ namespace AIchatREVIT.Chat.History
                 SessionCode = SessionCode,
                 SessionAt = SessionAt,
                 Title = Title,
+                FileId = FileId,
             };
             copy.Messages.AddRange(Messages.Select(m => new ChatHistoryMessage(m.Role, m.Text, m.IsError, m.Time)));
             copy.Archived.AddRange(Archived.Select(a => a.Copy()));

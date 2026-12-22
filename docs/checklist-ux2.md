@@ -161,7 +161,7 @@ Chưa chạy trên Revit thật. U8 (Revit "Sẵn sàng / Đang bận") **chưa 
 5. Bấm **Xoá** ở một cuộc cũ: hỏi lại, đồng ý thì cuộc đó mất khỏi danh sách và khỏi máy. Cuộc đang mở không có nút Mở lại và Xoá.
 6. Menu Lịch sử > **Xoá lịch sử của file này** xoá cả các cuộc cũ (lời hỏi có nói rõ). **Xoá toàn bộ lịch sử** xoá hết mọi file.
 7. Tắt "Lưu lịch sử trò chuyện": các cuộc cất đi chỉ giữ tới khi đóng Revit (bảng có dòng nhắc). Đóng Revit, mở lại ở file đã lưu: các cuộc cũ vẫn còn.
-8. Tạo hơn 20 cuộc cho một file: cuộc cũ nhất bị bỏ, bảng báo "Mỗi file giữ tối đa 20 cuộc trò chuyện".
+8. Tạo hơn 20 cuộc cho một file: cuộc cũ nhất bị bỏ, khung chat (hoặc bảng danh sách đang mở) báo "Danh sách đã đầy nên mình bỏ cuộc trò chuyện cũ nhất để nhường chỗ cho cuộc mới."
 9. Esc khi bảng đang mở: chỉ đóng bảng, không Dừng việc đang chạy.
 10. Ghi lại: bảng có bị cắt chữ khi khung hẹp / cỡ chữ lớn không; ô tìm gõ được không (Revit đôi khi nuốt phím trong ô nhập của khung dockable); thời gian mở bảng khi lịch sử dài.
 

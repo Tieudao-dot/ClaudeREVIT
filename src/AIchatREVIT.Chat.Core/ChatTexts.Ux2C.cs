@@ -99,7 +99,7 @@ namespace AIchatREVIT.Chat
             "AIchatREVIT không còn nhớ cuộc trò chuyện này: các tin ở trên chỉ để xem lại, mình bắt đầu cuộc trò chuyện mới ở tin kế tiếp.";
 
         public const string ConversationFull =
-            "Mỗi file giữ tối đa 20 cuộc trò chuyện: cuộc cũ nhất trong danh sách đã bị bỏ để nhường chỗ.";
+            "Danh sách đã đầy nên mình bỏ cuộc trò chuyện cũ nhất để nhường chỗ cho cuộc mới.";
 
         public const string ExportSaveTitle = "Lưu cuộc trò chuyện";
 

@@ -163,8 +163,11 @@ namespace AIchatREVIT.Tools.Core
 
         /// <param name="directory">Thư mục nhật ký (tạo nếu chưa có).</param>
         /// <param name="redact">Bộ che chữ nhạy cảm (add-in dùng <c>SensitiveText.Redact</c>). Bắt buộc.</param>
-        public CommandLogFile(string directory, Func<string, string> redact, long maxFileBytes = SafetyLimits.LogMaxFileBytes, int maxFiles = SafetyLimits.LogMaxFiles)
+        public CommandLogFile(string directory, Func<string, string> redact, long maxFileBytes = SafetyLimits.LogMaxFileBytes, int maxFiles = SafetyLimits.LogMaxFiles,
+            string filePrefix = FilePrefix, string header = Header)
         {
+            _prefix = filePrefix;
+            _header = header;
             if (string.IsNullOrEmpty(directory))
             {
                 throw new ArgumentException("Cần thư mục nhật ký.", nameof(directory));
@@ -189,7 +192,10 @@ namespace AIchatREVIT.Tools.Core
 
         public string Directory { get; }
 
-        public string CurrentPath => Path.Combine(Directory, CurrentFileName);
+        private readonly string _prefix;
+        private readonly string _header;
+
+        public string CurrentPath => Path.Combine(Directory, _prefix + FileExtension);
 
         /// <summary>Lỗi ghi gần nhất (để chẩn đoán / test), hoặc null.</summary>
         public Exception? LastError { get; private set; }
@@ -203,27 +209,48 @@ namespace AIchatREVIT.Tools.Core
 
             try
             {
-                string line = Format(entry, _redact);
-                lock (_gate)
-                {
-                    bool held = AcquireCrossProcess();
-                    try
-                    {
-                        WriteLine(line);
-                    }
-                    finally
-                    {
-                        if (held)
-                        {
-                            _crossProcess!.ReleaseMutex();
-                        }
-                    }
-                }
+                Write(Format(entry, _redact));
             }
             catch (Exception ex)
             {
                 // Đĩa đầy, file bị khoá, thư mục không ghi được…: bỏ dòng này, không làm hỏng lệnh.
                 LastError = ex;
+            }
+        }
+
+        /// <summary>
+        /// Thêm một dòng nhật ký khác (chẩn đoán lịch sử, file riêng theo <c>filePrefix</c>): kèm thời điểm và tiến trình; cùng giới
+        /// hạn cỡ / số file, không bao giờ ném ra ngoài. Nơi gọi tự bảo đảm dòng không có gì nhạy cảm.
+        /// </summary>
+        public void AppendLine(string text)
+        {
+            try
+            {
+                Write(DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss.fff zzz", CultureInfo.InvariantCulture) + " | pid "
+                    + CurrentProcessId.Value.ToString(CultureInfo.InvariantCulture) + " | " + OneLineText.Flatten(text));
+            }
+            catch (Exception ex)
+            {
+                LastError = ex;
+            }
+        }
+
+        private void Write(string line)
+        {
+            lock (_gate)
+            {
+                bool held = AcquireCrossProcess();
+                try
+                {
+                    WriteLine(line);
+                }
+                finally
+                {
+                    if (held)
+                    {
+                        _crossProcess!.ReleaseMutex();
+                    }
+                }
             }
         }
 
@@ -282,7 +309,7 @@ namespace AIchatREVIT.Tools.Core
             {
                 if (fresh || stream.Length == 0)
                 {
-                    byte[] header = Utf8.GetBytes(Header + "\r\n");
+                    byte[] header = Utf8.GetBytes(_header + "\r\n");
                     stream.Write(header, 0, header.Length);
                 }
 
@@ -387,10 +414,10 @@ namespace AIchatREVIT.Tools.Core
             }
 
             string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
-            string target = Path.Combine(Directory, FilePrefix + "-" + stamp + FileExtension);
+            string target = Path.Combine(Directory, _prefix + "-" + stamp + FileExtension);
             for (int i = 2; File.Exists(target); i++)
             {
-                target = Path.Combine(Directory, FilePrefix + "-" + stamp + "-" + i.ToString(CultureInfo.InvariantCulture) + FileExtension);
+                target = Path.Combine(Directory, _prefix + "-" + stamp + "-" + i.ToString(CultureInfo.InvariantCulture) + FileExtension);
             }
 
             try
@@ -419,7 +446,7 @@ namespace AIchatREVIT.Tools.Core
             // Mới nhất trước theo giờ ghi cuối, rồi theo tên (số thứ tự "-2", "-3"… khi xoay nhiều lần trong một giây). Không xếp
             // theo tên thuần: "commands-…-2.log" đứng trước "commands-….log" theo thứ tự chữ, và giờ trong tên là giờ máy (lùi
             // giờ mùa hè thì tên mới nhỏ hơn tên cũ): file mới hơn bị xoá trước (lỗi của bước test giai đoạn 4).
-            List<FileInfo> old = new DirectoryInfo(Directory).GetFiles(FilePrefix + "-*" + FileExtension)
+            List<FileInfo> old = new DirectoryInfo(Directory).GetFiles(_prefix + "-*" + FileExtension)
                 .OrderByDescending(f => f.LastWriteTimeUtc)
                 .ThenByDescending(f => RotationNumber(f.Name))
                 .ThenByDescending(f => f.Name, StringComparer.Ordinal)

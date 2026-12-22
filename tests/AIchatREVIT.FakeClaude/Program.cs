@@ -74,6 +74,19 @@ namespace AIchatREVIT.FakeClaude
                 return 0;
             }
 
+            if (args.Count >= 1 && args[0] == "purge")
+            {
+                // Lệnh dọn giả: chỉ ghi lại tham số (@purge-record <file>), in @purge-output và trả @purge-exit. Không xoá gì.
+                string? record = Directive(scenario, "@purge-record");
+                if (record != null)
+                {
+                    File.WriteAllLines(record, args);
+                }
+
+                WriteLine(Directive(scenario, "@purge-output") ?? "Deleted.");
+                return ParseInt(Directive(scenario, "@purge-exit"), 0);
+            }
+
             if (args.Count >= 2 && args[0] == "auth")
             {
                 switch (args[1])
