@@ -3,7 +3,8 @@
 Ngày 22/12/2026. Nhánh `rvt/ux3-test`, rà thay đổi `69168e8..ba3d00a`, rồi gộp `rvt/ux3` @ `fae9987` (chốt đợt C) thành
 `2137d03`. Người test chưa viết phần nào của UX 3. Số build và test bên dưới đo trên bản **sau khi gộp**.
 
-**Chưa chạy trên Revit thật, chưa vẽ ra giao diện WPF** (máy cloud Linux). Không sửa gì trong `src/`.
+**Chưa chạy trên Revit thật.** Máy cloud Linux không chạy được WPF; phần đã có CI Windows ghi ở mục "Lượt rà L8, L9 và CI". Người
+test không sửa gì trong `src/`.
 
 ## Lỗi tìm được ở lượt đầu (L1, L2: đã sửa, xem "Lượt test lại")
 
@@ -104,15 +105,6 @@ các chỗ được cấy).
 | `UiHygieneTests`, `ThemeKeyCollisionTests` | 13 / 13 |
 | `node --test "server/apps-script/test/*.test.js"` | 164 / 164 |
 
-## Phần chưa kiểm được
-
-- Mọi thứ cần WPF thật: XAML nạp lúc chạy (`StaticResource`, khoá theme), thanh nút ở 240 px và 150 %, bảng và cuộn ngang, lăn chuột
-  lồng nhau, "+N", bảng nổi và bàn phím trong đó, chỗ cắt 12 dòng, giao diện tối.
-- Nghi vấn cần nhìn trên máy thật (checklist bước 29, 30): bấm câu trong danh sách "+N" có đưa con trỏ về ô nhập không (bảng nổi
-  đóng trước khi tìm khung chat); mở lại Skill vẽ có tự cuộn vào tầm mắt không (WPF có thể không báo đổi cỡ lần hai).
-- net48 và net8.0 mới biên dịch, chưa chạy test. Cảnh ảnh mới chưa vẽ lần nào. `build.ps1` chưa chạy trên Windows.
-- Chưa có CI Windows (lần chốt của quy trình gọn).
-
 ## Lượt test lại sau khi sửa L1, L2
 
 Chủ dự án chốt phương án A cho cả hai. Gộp `rvt/ux3` @ `d1a1509` thành `2ac21b5`. Người test không viết bản sửa. Không sửa `src/`.
@@ -187,7 +179,7 @@ Gộp `rvt/ux3` @ `0f3bd93` (L3 đến L6), quy tắc làm việc, rồi `rvt/ux
 câu", không đóng hộp điền; khách gõ tin khác rồi gửi thì hộp và ô chọn tầng vẫn còn; Esc đi qua `OnShortcutPreviewKeyDown` trước ô
 chọn nên dừng việc. Có sẵn từ `69168e8`. L7 sửa chỗ này.
 
-### L8, mức nhẹ (chưa sửa): danh sách xổ có thanh cuộn dọc luôn hiện
+### L8, mức nhẹ (đã sửa ở `07cd176`): danh sách xổ có thanh cuộn dọc luôn hiện
 
 - **Chỗ:** `RevitStyles.xaml`, kiểu `ComboBox`, phần `PART_Popup`: `<ScrollViewer>` không đặt `VerticalScrollBarVisibility`. Giá trị
   mặc định của `ScrollViewer` là `Visible`; hai Setter `ScrollViewer.…` đặt trên `ComboBox` không tự truyền vào khung cuộn trong mẫu.
@@ -221,10 +213,50 @@ Phần lớn test cho phần WPF chỉ đọc mã: chúng giữ mã khỏi bị 
 | `dotnet test` net10.0 | 4346 / 4346, không bỏ qua |
 | Node máy chủ | 164 / 164 |
 
-### Chưa kiểm được
+## Lượt rà L8, L9 và CI
 
-- Mọi hành vi WPF của L3, L4, L5, L7 trên Windows; chỗ cắt 12 / 13 dòng ở 100 % và 150 %.
-- L3: chữ dùng phông thay thế (biểu tượng cảm xúc, chữ Hán…) có thể cao hơn dòng đo bằng chữ thử "Ăg". Chưa thử.
-- L3: mỗi lần bố cục lại đo một lần cho từng đoạn chữ của tin khách; tin dán vài trăm dòng khi kéo đổi cỡ khung chưa đo thời gian.
-- Cảnh ảnh 41, 42 chưa vẽ lần nào. net48, net8.0 mới biên dịch, chưa chạy test.
+Gộp quy tắc làm việc rồi `rvt/ux3` @ `cdc46cb`. Người rà không viết hai bản sửa. Không sửa `src/`.
+
+| Sửa | Kết quả rà (đọc mã) |
+| --- | --- |
+| L8 thanh cuộn danh sách tầng | Đúng chốt: `VerticalScrollBarVisibility="Auto"`, chỉ hiện khi danh sách dài hơn khung |
+| L9 đường kẻ đáy vùng thẻ (`TopCardsEdge`) | Đúng chốt: hiện theo `ComputedVerticalScrollBarVisibility` nên vùng trống hay không cuộn thì ẩn. Vẽ đè trong cùng ô lưới, cao một nét, `IsHitTestVisible="False"` nên không chặn thẻ hay thanh cuộn, không đổi phép đo của khung cuộn (không đổi qua lại, trần 40 % giữ nguyên). Màu và độ dày lấy bằng `DynamicResource` nên đổi theme theo |
+
+### Cấy lỗi: 9 / 9 đỏ
+
+| Lỗi cấy | Kết quả |
+| --- | --- |
+| L8: bỏ `Auto`; đặt `Visible` | đỏ |
+| L9: đường kẻ luôn hiện; chặn chuột; mất canh đáy; buộc theo thanh cuộn ngang; kẻ cạnh trên; màu viết cứng; chiếm hàng riêng | đỏ (test đọc XAML) |
+
+### CI Windows 50982430946 trên `1b7f473` (bản có L1 đến L7, chưa có L8, L9)
+
+Số do thread UX 3 chuyển; người test không tự đọc CI.
+
+- net48 và net10.0: 4346 / 4346. net8.0: 4345 / 4346.
+- Đỏ đúng một test của quản lý thiết bị, `DeviceServiceTests.SlowWriter_DoesNotStarveTheOtherSession_NoWriteIsLost` (mong 20,
+  được 19). Chủ dự án giao thread Quản lý thiết bị soi; UX 3 không đụng.
+- Ảnh giao diện: 208 ảnh, 0 lỗi; L3, L4, L5 nhìn đúng trong ảnh.
+
+### Build và test (bản sau khi gộp `cdc46cb`, máy cloud)
+
+| Việc | Kết quả |
+| --- | --- |
+| Add-in Revit 2024, 2025, 2026, 2027 | đạt, 0 cảnh báo, 0 lỗi |
+| `AIchatREVIT.UiSnapshot` | đạt, 0 cảnh báo (chỉ biên dịch) |
+| Project test ba nền | đạt, 0 lỗi, 123 cảnh báo xUnit (trước đó 120) |
+| `dotnet test` net10.0 | 4347 / 4347, không bỏ qua |
+| Node máy chủ | 164 / 164 |
+
+Ba cảnh báo thêm là một câu `xUnit2029` ở `Ux3FixTests.TopCards_DrawAThinLineAtTheBottom_…` (dùng `Assert.Empty(… .Where(…))`
+thay cho `Assert.DoesNotContain`), đếm trên ba nền. Chỉ là test, không ảnh hưởng bản giao; chưa sửa, chờ chủ dự án chọn.
+
+### Chưa kiểm được (tính tới lượt này)
+
+- Chưa chạy trên Revit thật.
+- L8, L9 chưa có CI: chưa thấy trong ảnh.
+- Thao tác thật: phím Esc (L7), bàn phím trong bảng nổi và ô chọn, lăn chuột lồng nhau, tự cuộn, "+N" có đưa con trỏ về ô nhập
+  không, mở lại Skill vẽ có tự cuộn vào tầm mắt không (checklist bước 29, 30).
+- Chỗ cắt 12 / 13 dòng ở màn hình 100 % và 150 % thật; chữ dùng phông thay thế (biểu tượng cảm xúc, chữ Hán…) có thể cao hơn dòng
+  đo bằng chữ thử "Ăg"; thời gian đo với tin dán vài trăm dòng khi kéo đổi cỡ khung.
 

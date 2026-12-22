@@ -96,6 +96,5 @@ Các bước này kiểm chỗ máy cloud Linux không chạy được (WPF th�
 32. Mở bảng Cài đặt, Lịch sử, "Thêm ▾" ở giao diện tối: bảng nổi có nền, viền, chữ theo giao diện tối.
 33. Cho khung thật thấp (chỉ lời chào và vài tin hệ thống đã cao hơn vùng tin). Khi chưa gửi câu nào, cuộn trong khối, để có một
     tin hệ thống mới đến, rồi gõ một chữ cho khối ẩn. Nếu danh sách đã ở cuối thì **không** thấy "↓ Có tin mới" (lỗi L6 đã sửa).
-34. Mở hộp điền mẫu câu, xổ danh sách tầng: để ý bên phải danh sách có rãnh thanh cuộn thừa không (lỗi L8 trong
-    `docs/ban-giao/ux3-test.md`).
+34. Mở hộp điền mẫu câu, xổ danh sách tầng: dự án ít tầng thì **không** có rãnh thanh cuộn bên phải (lỗi L8 đã sửa).
 
