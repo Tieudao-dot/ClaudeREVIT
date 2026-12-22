@@ -616,6 +616,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   bị): add-in chờ khoá file trạng thái tối đa 3 giây (`DeviceLimits.StateLockWait`), hết hạn thì bỏ lượt ghi im lặng, hậu
   quả nhẹ (một thông báo có thể hiện lại); test chỉ chờ 0,7 giây. Chốt "Chỉ sửa bài test", không sửa add-in. Làm trên nhánh
   `rvt/qltb-test-on-dinh` (tách từ `69168e8`), gộp vào khi ra bản.
+- **22/12/2026, lịch sử trò chuyện, câu chữ phát sinh** (chủ dự án, nút bấm): danh sách cuộc trò chuyện khi file bận:
+  "Mình chưa mở được lịch sử của file này nên chưa lưu được. Mình sẽ thử lại."; công tắc "Lưu lịch sử" không ghi nhớ được:
+  "Mình chưa ghi nhớ được lựa chọn này. Bạn thử lại sau nhé."; khi gộp cuộc cũ (tắt rồi bật lại, lưu đè): "Có, dùng câu đã
+  duyệt" ("Mình mở được lịch sử cũ rồi…"). Giới hạn còn lại, đã báo chủ dự án: file bận suốt tới lúc đóng Revit thì phần
+  chat mới của phiên đó mất (lịch sử cũ còn); hai cửa sổ Revit cùng mở một file thì bên lưu sau thắng; chép file dự án khác
+  đè cùng đường dẫn (không qua Save As) thì vẫn bỏ lịch sử cũ.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
