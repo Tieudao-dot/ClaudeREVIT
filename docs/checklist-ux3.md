@@ -20,6 +20,8 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
 7. Khi câu trả lời dài đang hiện, cuộn lên. **Phải thấy** nút "↓ Có tin mới" ở góc dưới; chỗ đang đọc không bị kéo đi.
 8. Bấm nút: xuống cuối, nút ẩn, chữ mới tiếp tục tự cuộn. Làm lại, lần này tự cuộn xuống cuối: nút cũng ẩn.
 9. Cuộn lên khi không có gì đang chạy: **không** thấy nút. Mở / gập "Việc đã làm", đổi cỡ chữ: không tự hiện nút.
+    Khi khối "Bắt đầu nhanh" đang hiện (chưa gửi câu nào): cuộn trong khối, có tin hệ thống mới cũng **không** thấy nút. Gõ một
+    chữ vào ô nhập cho khối ẩn đi: nút theo quy tắc ở bước 7 và 8.
 
 ### Đồng hồ (ý 5)
 10. Gửi một yêu cầu. Dòng dưới cùng **phải thấy** ngay "· 0:00" và đếm lên. Xong hoặc bấm **Dừng**: đồng hồ mất. Gửi lại: đếm từ 0.
@@ -43,7 +45,9 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
 16a. Bấm "?": dòng Skill vẽ ghi "bấm Thêm ▾ rồi Skill vẽ".
 
 ### Bắt đầu nhanh (ý 9)
-17. Bấm "Cuộc mới": **phải thấy** khối "Bắt đầu nhanh". Bấm một câu: điền vào ô nhập, chưa gửi. Xoá ô nhập: khối hiện lại.
+17. Bấm "Cuộc mới": **phải thấy** khối "Bắt đầu nhanh". Bấm một câu: điền vào ô nhập, chưa gửi. Xoá ô nhập: khối hiện lại,
+    xem từ đầu khối. Cho khung thấp, cuộn xuống giữa khối, rồi trong Revit chọn và bỏ chọn một bức tường, vẽ thêm một tường, bấm
+    "Bỏ" ở một câu trong "Câu của tôi": chỗ đang xem **không** nhảy về đầu khối.
 18. Khi khối đang hiện: "Thêm ▾" > Mẫu câu chỉ cuộn tới khối; "?" không liệt kê câu mẫu mà có dòng trỏ về khối.
 
 ### Gợi ý một dòng (ý 16)
