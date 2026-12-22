@@ -22,7 +22,7 @@ namespace AIchatREVIT.Tests.Projects
         [InlineData("het-gio")]
         [InlineData("dung")]
         [InlineData("khong-doc")]
-        public void RefusalsAreRefusals_NeverBusy(string how)
+        public async Task RefusalsAreRefusals_NeverBusy(string how)
         {
             using (var stop = new CancellationTokenSource())
             {
@@ -44,7 +44,7 @@ namespace AIchatREVIT.Tests.Projects
                     }
                 }
 
-                Assert.False(asking.GetAwaiter().GetResult());
+                Assert.False(await asking);
             }
         }
 
