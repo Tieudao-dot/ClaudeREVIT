@@ -497,7 +497,7 @@ namespace AIchatREVIT.Tests.Chat.History
                         for (int i = 1; i <= _msg; i++) Deleted.Add("m" + i);
                         Deleted.UnionWith(_seeded);
                         _h.ClearAllCommand.Execute(null); _q.Pump();
-                        if (ArchivedNow().Count == 0) _fresh.Clear();
+                        if (ArchivedNow().Count == 0) _fresh.ExceptWith(((IDictionary)Get(_h, "_conversations")).Values.Cast<object>()); // chỉ cửa sổ này được làm trống
                         if (Extended && Said(ChatTexts.HistoryAllCleared)) _gone.UnionWith(before);
                     }
                 }
