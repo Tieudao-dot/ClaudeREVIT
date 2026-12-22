@@ -22,7 +22,7 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
 | F2 | 22/12/2026 | Đính kèm ảnh, PDF, Word vào ô nhập theo từng tin | chờ chủ dự án báo sửa | |
 | F3 | 22/12/2026 | Báo khi dừng chờ trả lời; chế độ tự chọn làm một mạch rồi báo lại bằng popup | chờ chủ dự án báo sửa | |
 | F4 | 22/12/2026 | Bớt thông báo lúc mới vào dùng | chờ chủ dự án báo sửa | |
-| F5 | 22/12/2026 | Lỗi: mở lại file thiết kế thì mất cuộc trò chuyện | đã lên plan, đã chuyển luồng chính điều tra | |
+| F5 | 22/12/2026 | Lỗi: mở lại file thiết kế thì mất cuộc trò chuyện | đã lên plan, chủ dự án báo sửa phần phòng mất; nguyên nhân gốc chờ phép thử | |
 | F6 | 22/12/2026 | Tự nén cuộc trò chuyện khi gần quá dài | chờ chủ dự án báo sửa | |
 
 ## Chi tiết từng mục
@@ -136,7 +136,11 @@ giữ lịch sử cuộc trò chuyện theo file thiết kế. Tự nén phiên 
 - **Rủi ro:** thấp đến vừa. **Quy trình:** gọn; đầy đủ nếu đụng thẻ quản lý thiết bị.
 - **Thử tay trên Revit:** máy đã đăng nhập, mở file mới và file cũ, đếm xem còn thẻ, dòng nào.
 
-### F5 — Mở lại file thiết kế thì mất chat (22/12/2026) — đã lên plan, cần cách lặp lại lỗi
+### F5 — Mở lại file thiết kế thì mất chat (22/12/2026) — đã lên plan, chủ dự án báo sửa phần phòng mất
+
+- **Chốt ở luồng chính** (theo tin luồng chính 22/12/2026, chủ dự án bấm nút): việc phòng mất dữ liệu "Làm cả bốn",
+  bản giữ lại "Chỉ giữ, không hiện". Thread lịch sử làm sau đợt 2; thread Feedback không sửa. Nguyên nhân gốc chờ phép
+  thử do thread lịch sử nhờ chủ dự án.
 
 - **Hiểu là** (nút bấm): "Mở lại file thì mất chat". Đây là lỗi, không phải tính năng mới.
 - **Hiện có** (đọc từ mã): lịch sử lưu theo từng file đã lưu, công tắc "Lưu lịch sử trò chuyện" mặc định bật. File chưa
