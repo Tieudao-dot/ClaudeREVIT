@@ -153,12 +153,23 @@ namespace AIchatREVIT.Chat.Projects
         public static void WriteAtomic(string path, byte[] bytes, string? backup, CancellationToken token, Action<FileStream>? check = null)
         {
             string temporary = Path.Combine(Path.GetDirectoryName(path)!, "~" + Guid.NewGuid().ToString("N").Substring(0, 12) + ".tmp");
+            string? refusedAt = null;
             try
             {
                 using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
                     // Trước khi ghi byte nào: ném ra ở đây thì file tạm bị xoá, đích không đổi.
-                    check?.Invoke(stream);
+                    try
+                    {
+                        check?.Invoke(stream);
+                    }
+                    catch
+                    {
+                        // Thư mục có thể vừa bị tráo lối tắt rồi trả lại: nhớ chỗ thật của file tạm để xoá đúng chỗ đó.
+                        refusedAt = RealPaths.OfHandle(stream);
+                        throw;
+                    }
+
                     stream.Write(bytes, 0, bytes.Length);
                     stream.Flush(true);
                 }
@@ -195,6 +206,19 @@ namespace AIchatREVIT.Chat.Projects
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {
                     // Còn sót một file tạm của add-in, không ảnh hưởng dữ liệu.
+                }
+
+                // Chỉ xoá đúng file tạm của mình (tên ngẫu nhiên), còn rỗng.
+                if (refusedAt != null && string.Equals(Path.GetFileName(refusedAt), Path.GetFileName(temporary), StringComparison.Ordinal))
+                {
+                    try
+                    {
+                        File.Delete(refusedAt);
+                    }
+                    catch (Exception ex) when (IsDiskError(ex))
+                    {
+                        // Như trên.
+                    }
                 }
             }
         }

@@ -518,8 +518,16 @@ namespace AIchatREVIT.Chat.Projects
 
             int limit = full ? ProjectLimits.MaxFilesPerFullCheck : ProjectLimits.MaxFilesPerRead;
             int room = Math.Max(0, limit - turn.Approved.Count);
+            int current = job.Numbers[job.Index];
             foreach (int number in fresh.Skip(room).ToList())
             {
+                if (number == current)
+                {
+                    // File đang đọc dở bị bỏ: phần còn lại của nó không được trả ra dưới số của file kế tiếp.
+                    job.Current = null;
+                    job.Part = 0;
+                }
+
                 fresh.Remove(number);
                 remaining.Remove(number);
                 job.Numbers.Remove(number);

@@ -98,6 +98,15 @@ namespace AIchatREVIT.Tools.Core
     }
 
     /// <summary>
+    /// Nơi hiện thẻ đếm số lần "gạt mọi thẻ" (Dừng, cuộc trò chuyện mới, khung chat đóng): câu hỏi còn đang xếp hàng sau thẻ khác lúc đó
+    /// chưa nằm trên khung chat nên không bị gạt cùng, phải tự là "Không" khi tới lượt.
+    /// </summary>
+    public interface IApprovalDismissals
+    {
+        int DeclinedAllCount { get; }
+    }
+
+    /// <summary>
     /// Cách chờ câu trả lời trên luồng đang chạy lệnh. Luồng chính của Revit cũng là luồng giao diện của khung chat nên không được chặn
     /// cứng: add-in cài bản bơm tin nhắn (<c>DispatcherFrame</c>); mặc định (test, luồng nền) chặn luồng tới khi xong hoặc hết giờ.
     /// </summary>
@@ -279,6 +288,7 @@ namespace AIchatREVIT.Tools.Core
             }
 
             bool entered = false;
+            int declinedAll = (surface as IApprovalDismissals)?.DeclinedAllCount ?? 0;
             try
             {
                 _asking.Value = true;
@@ -298,6 +308,11 @@ namespace AIchatREVIT.Tools.Core
                 catch (Exception)
                 {
                     return ApprovalResponse.None;
+                }
+
+                if (((surface as IApprovalDismissals)?.DeclinedAllCount ?? 0) != declinedAll)
+                {
+                    return ApprovalResponse.None; // khách đã Dừng trong lúc câu hỏi này còn xếp hàng
                 }
 
                 using (var cancel = CancellationTokenSource.CreateLinkedTokenSource(stop))

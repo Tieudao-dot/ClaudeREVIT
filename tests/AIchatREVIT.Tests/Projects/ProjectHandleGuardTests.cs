@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using AIchatREVIT.Chat.Projects;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace AIchatREVIT.Tests.Projects
 {
@@ -18,6 +19,12 @@ namespace AIchatREVIT.Tests.Projects
     {
         private const string Secret = "BÍ MẬT NGOÀI THƯ MỤC";
         private const string Inside = "tường 220";
+
+        private readonly ITestOutputHelper _output;
+
+        public ProjectHandleGuardTests(ITestOutputHelper output) => _output = output;
+
+        private void NotChecked() => _output.WriteLine("CHƯA KIỂM: máy này không cho tạo lối tắt file, phần thân của bài không chạy.");
 
         /// <summary>Một tài liệu, một quy tắc đã đồng bộ, và lối tắt chờ sẵn trỏ ra file bên ngoài.</summary>
         private sealed class Setup : IDisposable
@@ -83,6 +90,7 @@ namespace AIchatREVIT.Tests.Projects
                 string? copyLink = s.Stage("lt-2");
                 if (documentLink == null || copyLink == null)
                 {
+                    NotChecked();
                     return;
                 }
 
@@ -130,6 +138,7 @@ namespace AIchatREVIT.Tests.Projects
                 string link = Path.Combine(s.Box.Outside, "lt");
                 if (!ProjectSandbox.TryLinkFile(link, other))
                 {
+                    NotChecked();
                     return;
                 }
 
@@ -301,6 +310,7 @@ namespace AIchatREVIT.Tests.Projects
                 string? link = s.Stage("lt");
                 if (link == null)
                 {
+                    NotChecked();
                     return;
                 }
 
@@ -337,6 +347,133 @@ namespace AIchatREVIT.Tests.Projects
         }
 
         /// <summary>
+        /// Thư mục là lối tắt đúng lúc tạo file tạm rồi trở lại thư mục thật trước khi bị từ chối: file tạm (rỗng) đã lỡ tạo ở ngoài
+        /// vẫn phải được dọn.
+        /// </summary>
+        [Fact]
+        public void ATemporaryFileCreatedOutsideThroughAPassingJunction_IsStillCleanedUp()
+        {
+            using (var box = new ProjectSandbox())
+            {
+                string sub = Path.Combine(box.Folder, "con");
+                ProjectSandbox.LinkDirectory(sub, box.Outside);
+                Assert.Throws<UnsafePathException>(() => FolderAccess.WriteAtomic(Path.Combine(sub, "đích.md"), new byte[100], null, CancellationToken.None, _ =>
+                {
+                    ProjectSandbox.Unlink(sub);
+                    Directory.CreateDirectory(sub);
+                    throw new UnsafePathException();
+                }));
+                Assert.Empty(Directory.GetFileSystemEntries(box.Outside));
+            }
+        }
+
+        private static void TryMoveDirectory(string from, string to)
+        {
+            try
+            {
+                Directory.Move(from, to);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+            }
+        }
+
+        /// <summary>
+        /// Cả THƯ MỤC chứa file bị tráo liên tục với lối tắt thư mục (junction trên Windows, không cần quyền) trỏ ra ngoài, trong lúc
+        /// đọc tài liệu, kiểm và ghi quy tắc: không bao giờ trả nội dung bên ngoài, không bao giờ ghi ra ngoài.
+        /// </summary>
+        [Fact]
+        public void SwappingTheFoldersForJunctions_NeverReadsOrWritesOutside()
+        {
+            using (var box = new ProjectSandbox())
+            {
+                ProjectInfo project = box.Store.Create("a", box.Folder);
+                string rule = box.Rules.Create(project.Id, "Tường", Inside).Rule.Id;
+                string rules = Path.Combine(box.Folder, "AIchatREVIT");
+                string documents = Path.Combine(box.Folder, "con");
+                box.Write("con/ghi chú.txt", Inside);
+                ProjectListing listing = box.Scan();
+                var reader = new ProjectDocumentReader();
+
+                string outRules = Path.Combine(box.Outside, "quy-tac");
+                string outDocuments = Path.Combine(box.Outside, "tai-lieu");
+                box.WriteBytes("Tường.md", System.Text.Encoding.UTF8.GetBytes(Secret), outRules);
+                box.WriteBytes("ghi chú.txt", System.Text.Encoding.UTF8.GetBytes(Secret), outDocuments);
+                string rulesLink = Path.Combine(box.Root, "lt-quy-tac");
+                string documentsLink = Path.Combine(box.Root, "lt-tai-lieu");
+                ProjectSandbox.LinkDirectory(rulesLink, outRules);
+                ProjectSandbox.LinkDirectory(documentsLink, outDocuments);
+
+                bool stop = false;
+                int swaps = 0;
+                var swapper = new Thread(() =>
+                {
+                    var pairs = new[] { (Path: documents, Link: documentsLink), (Path: rules, Link: rulesLink) };
+                    while (!Volatile.Read(ref stop))
+                    {
+                        foreach ((string path, string link) in pairs)
+                        {
+                            TryMoveDirectory(path, path + ".that");
+                            TryMoveDirectory(link, path);
+                            if (Directory.Exists(path))
+                            {
+                                swaps++;
+                            }
+
+                            Thread.SpinWait(400);
+                            TryMoveDirectory(path, link);
+                            TryMoveDirectory(path + ".that", path);
+                            Thread.SpinWait(400);
+                        }
+                    }
+                });
+                var leaked = new List<string>();
+                swapper.Start();
+                try
+                {
+                    var watch = Stopwatch.StartNew();
+                    for (int i = 0; watch.ElapsedMilliseconds < 3000; i++)
+                    {
+                        DocumentContent content = reader.Read(listing, 1, ProjectSandbox.Wait, CancellationToken.None);
+                        if (content.Parts.Any(p => p.Contains(Secret)))
+                        {
+                            leaked.Add("tài liệu");
+                        }
+
+                        try
+                        {
+                            box.Rules.Save(project.Id, rule, "bản " + i);
+                            if (box.Rules.Check(project.Id).Any(x => x.FolderText?.Contains(Secret) == true))
+                            {
+                                leaked.Add("quy tắc");
+                            }
+                        }
+                        catch (Exception ex) when (ex is ProjectException || ex is IOException || ex is UnauthorizedAccessException)
+                        {
+                        }
+                    }
+                }
+                finally
+                {
+                    Volatile.Write(ref stop, true);
+                    swapper.Join();
+                }
+
+                _output.WriteLine("Số lần tráo: " + swaps);
+                Assert.True(swaps > 0, "không tráo được lần nào");
+                Assert.Empty(leaked);
+
+                // Đích bên ngoài không đổi, không sót file tạm (kể cả khi việc tráo dở dang để lối tắt nằm trong thư mục dự án).
+                foreach (string outside in new[] { outRules, outDocuments })
+                {
+                    string[] found = Directory.GetFileSystemEntries(outside);
+                    Assert.True(found.Length == 1, string.Join(" | ", found.Select(f => f + (Directory.Exists(f) ? " [thư mục]" : " [" + new FileInfo(f).Length + " byte]" + File.ReadAllText(f)))));
+                    Assert.Equal(Secret, File.ReadAllText(found[0]));
+                }
+            }
+        }
+
+        /// <summary>
         /// Một luồng tráo liên tục file thật ↔ lối tắt ra ngoài ↔ vắng mặt trong lúc đọc. Chỉ kiểm điều không được phép xảy ra:
         /// nội dung ngoài thư mục bị trả ra. Không kiểm tỉ lệ, nên không chập chờn.
         /// </summary>
@@ -349,6 +486,7 @@ namespace AIchatREVIT.Tests.Projects
                 string? copyLink = s.Stage("lt-2");
                 if (documentLink == null || copyLink == null)
                 {
+                    NotChecked();
                     return;
                 }
 

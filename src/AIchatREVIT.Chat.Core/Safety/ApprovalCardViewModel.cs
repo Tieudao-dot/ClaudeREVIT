@@ -36,7 +36,7 @@ namespace AIchatREVIT.Chat.Safety
     /// <see cref="SafetyLimits.ApprovalIgnoreClicksFor"/> đầu (chống bấm đúp). Đợt LV1-TB: cũng là nơi hiện THÔNG BÁO của add-in (thẻ một nút
     /// "Đóng") và xác nhận của skill / lịch sử / đăng xuất, cùng kiểu, cùng hàng đợi.
     /// </summary>
-    public sealed class ApprovalCardViewModel : ObservableObject, IApprovalSurface, IDisposable
+    public sealed class ApprovalCardViewModel : ObservableObject, IApprovalSurface, IApprovalDismissals, IDisposable
     {
         private readonly IUiDispatcher _dispatcher;
         private readonly object _gate = new object();
@@ -381,9 +381,15 @@ namespace AIchatREVIT.Chat.Safety
             }
         }
 
+        private int _declinedAll;
+
+        /// <summary>Số lần <see cref="DeclineAll"/> đã gọi (<see cref="ApprovalBroker"/> đọc cho câu hỏi còn xếp hàng).</summary>
+        public int DeclinedAllCount => Volatile.Read(ref _declinedAll);
+
         /// <summary>Mọi thẻ (đang hiện và đang chờ) coi như "Không" và biến mất: nút Dừng, cuộc trò chuyện mới, khung chat đóng.</summary>
         public void DeclineAll()
         {
+            Interlocked.Increment(ref _declinedAll);
             List<Pending> all;
             lock (_gate)
             {
