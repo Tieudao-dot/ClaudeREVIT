@@ -113,5 +113,88 @@ namespace AIchatREVIT.Tests.Projects
             Assert.False(ProjectRuleStore.IsValidName("a\uD800"));
             Assert.True(ProjectRuleStore.IsValidName("a\U0001F600"));
         }
+
+        [Fact]
+        public void SizeLimits_AreInclusive_AtExactlyFiveAndTwentyMegabytes()
+        {
+            using (var box = new ProjectSandbox())
+            {
+                foreach ((string name, long max) in new[] { ("a.txt", 5L * 1024 * 1024), ("b.pdf", 20L * 1024 * 1024) })
+                {
+                    box.WriteBytes(name, Enumerable.Repeat((byte)'a', (int)max).ToArray());
+                    box.WriteBytes("qua-" + name, Enumerable.Repeat((byte)'a', (int)max + 1).ToArray());
+                }
+
+                ProjectListing listing = ProjectScanner.Scan(box.Folder, true, Wait, CancellationToken.None);
+                Assert.Equal(
+                    new[] { ReadReason.None, ReadReason.None, ReadReason.TooLarge, ReadReason.TooLarge },
+                    listing.Files.OrderBy(f => f.Name, StringComparer.Ordinal).Select(f => f.Unreadable));
+                Assert.Equal(ReadStatus.Full, box.Read(listing, listing.Files.Single(f => f.Name == "a.txt").Number).Status);
+            }
+        }
+
+        [Fact]
+        public void RuleName_TypedWithCombiningMarks_IsTheSameNameAndTheSameFile()
+        {
+            using (var box = new ProjectSandbox())
+            {
+                ProjectInfo project = box.Store.Create("a", box.Folder);
+                string composed = "Tường";
+                RuleInfo rule = box.Rules.Create(project.Id, composed.Normalize(NormalizationForm.FormD), "x").Rule;
+
+                Assert.Equal(composed, rule.Name);
+                Assert.True(File.Exists(Path.Combine(box.Folder, "AIchatREVIT", composed + ".md")));
+                Assert.Equal(ProjectError.NameTaken, Assert.Throws<ProjectException>(() => box.Rules.Create(project.Id, composed, "y")).Error);
+            }
+        }
+
+        /// <summary>Ổ mạng treo: trả về đúng hạn, không giữ khoá, việc bỏ lại không ghi muộn, lần sau làm lại được.</summary>
+        [Fact]
+        public void HungFolder_ReturnsOnTime_ReleasesTheLock_AndNeverWritesLate()
+        {
+            using (var box = new ProjectSandbox())
+            using (var release = new ManualResetEventSlim())
+            using (var hung = new ManualResetEventSlim())
+            {
+                box.Write("a.txt", "x");
+                ProjectInfo project = box.Store.Create("a", box.Folder);
+                string id = box.Rules.Create(project.Id, "R", "v1").Rule.Id;
+                ProjectListing listed = box.Scan();
+                var cloud = new CloudFolders(
+                    _ => null,
+                    entry =>
+                    {
+                        if (hung.IsSet)
+                        {
+                            release.Wait(Wait);
+                        }
+
+                        return false;
+                    });
+                var limit = TimeSpan.FromMilliseconds(300);
+                var store = new ProjectStore(box.Locations, limit, cloud);
+                var rules = new ProjectRuleStore(store);
+                hung.Set();
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+
+                Assert.Equal(ScanStatus.TimedOut, ProjectScanner.Scan(box.Folder, false, limit, CancellationToken.None, cloud).Status);
+                Assert.Equal(ReadReason.TimedOut, new ProjectDocumentReader(cloud: cloud).Read(listed, 1, limit, CancellationToken.None).Reason);
+                Assert.Equal(ProjectError.FolderUnavailable, store.CheckFolder(box.Folder));
+                Assert.Equal(RuleFolderState.Unavailable, rules.Save(project.Id, id, "v2").Folder);
+                Assert.Equal(RuleFolderState.Unavailable, Assert.Single(rules.Check(project.Id)).State);
+                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(15), watch.Elapsed.ToString());
+
+                // Khoá đã nhả.
+                box.Store.SetApplyRules(project.Id, false);
+
+                release.Set();
+                hung.Reset();
+                Thread.Sleep(300);
+                string mirror = Path.Combine(box.Folder, "AIchatREVIT", "R.md");
+                Assert.Equal("v1", File.ReadAllText(mirror));
+                Assert.True(Assert.Single(box.Rules.Check(project.Id)).Updated);
+                Assert.Equal("v2", File.ReadAllText(mirror));
+            }
+        }
     }
 }
