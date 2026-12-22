@@ -291,3 +291,68 @@ Chủ dự án chốt "Thêm đường kẻ mảnh" 22/12/2026. Vùng thẻ phí
 vào tin nhắn bên dưới. Nay có một đường kẻ mảnh (`CR.Border`, `CR.BottomBorderThickness`) ở đáy vùng, chỉ khi cuộn được. Đường
 kẻ vẽ đè, không chiếm chỗ: không nhấp nháy giữa cuộn / không cuộn, tổng chiều cao vẫn không quá 40 %. Test: 1 ca trong
 `Ux3FixTests.cs` (đọc XAML; tạm bỏ bản sửa thì đỏ). Chưa xem bằng mắt, chưa chạy trên Revit thật.
+
+## Lịch sử trò chuyện: ngoài kế hoạch UX 3
+
+Chủ dự án duyệt phương án và chốt ngày 22/12/2026. Đây là sửa lỗi mất dữ liệu của khách, không thuộc 16 ý của kế hoạch UX 3.
+
+### Lỗi và bằng chứng
+
+`ChatHistoryStore.Load` đọc một lần; file đang bận và file hỏng đều ra "không đọc được". Khung chat mở cuộc trống, và `Save` gặp
+cuộc trống thì **xoá file**. Test tạm trên mã gốc (`d01440f`):
+
+- file bị chương trình khác giữ lúc mở, hoặc JSON cụt: không cần chat, chỉ đóng Revit hay đổi file là file lịch sử bị xoá; chat
+  thì bị ghi đè;
+- tắt "Lưu lịch sử", mở lại Revit, bật lại: lịch sử cũ bị xoá;
+- Save As đè lên file dự án từng có lịch sử: lịch sử ở chỗ đó bị xoá hoặc ghi đè.
+
+Các test mới dùng được với API cũ chạy trên mã gốc: 11/12 đỏ (ca còn lại là chống trùng, mã gốc không gộp nên không trùng).
+
+Test cũ `LvGopChatTests.ClearHistory_WithoutAPromptSurface_DeletesNothing` đỏ một lần trên CI Windows: test `Flush` khi lượt trả
+lời còn chạy trên luồng nền (lặp 500 lần thì cả 500 lần lượt chưa xong). Nguyên nhân thật trên Windows **chưa chứng minh**.
+
+### Chốt
+
+- Đọc thử 5 lần, cách 50 ms; vẫn không được thì không ghi, không xoá file đó; đọc lại khi đổi file, sau mỗi lượt, trước khi lưu,
+  lúc đóng; đọc được thì gộp (chưa chat: hiện như thường; đã chat: giữ cuộc đang chat, cuộc cũ vào danh sách).
+- File hỏng thật: đổi tên thành `history\<mã>.json.hong`, 1 bản mỗi dự án, tự xoá sau 30 ngày; đổi tên không được thì coi như bận.
+- Bốn số ở `HistoryLimits.cs`: `ReadAttempts`, `ReadRetryDelayMilliseconds`, `DamagedKeepDays`, `DamagedCopiesPerProject`.
+- Lời văn ở `ChatTexts.LichSu.cs`. Sửa cùng: tắt rồi bật lại, Save As đè.
+
+### Cách sửa
+
+- **Một chỗ chặn:** `ChatHistoryController.Save` là chỗ duy nhất gọi `ChatHistoryStore.Save`; nó gọi `EnsureRead`, chỉ cho ghi khi
+  cuộc trò chuyện đã gồm nội dung file của danh tính hiện tại (`Conversation.ReadCode`). Ngoại lệ: hai nút xoá, file quá hạn.
+- `ChatHistoryStore`: trạng thái mới `Busy`, `Linked`; `Unreadable` nay nghĩa là hỏng thật (đã giữ bản `.hong`). `DeleteProject`
+  (nút "Xoá lịch sử của file này") và `DeleteAll` xoá cả `.hong`, `.tmp`. `Prune` không bỏ vì quá số lượng file mà phiên này đọc hụt.
+- Lưu hụt hoặc chưa đọc được lúc đóng file dự án: cuộc trò chuyện giữ trong bộ nhớ (`_unsaved`), lưu lại ở lần đổi file, sau lượt,
+  lúc đóng Revit; mở lại đúng file thì hiện lại cuộc đó. Đóng Revit mà file vẫn bận thì phần chat mới mất.
+- Đọc hụt rồi thì không đọc lại cho tới khi hàng đợi của luồng giao diện chạy xong (không khựng 0,2 giây hai lần liền).
+- Gộp: cuộc đã cất trong phiên đứng trên, rồi cuộc đang mở cũ, rồi các cuộc cũ; quá 20 cuộc thì bỏ cuộc cũ nhất; cuộc đã có đủ
+  trong bộ nhớ thì không thêm lần nữa. Đã chat thì không nối phiên cũ.
+- Save As (và lưu lần đầu, lưu thành file trung tâm) sang chỗ có lịch sử: gộp vào danh sách, kể cả khi mã tạo file khác; không
+  thêm câu báo nào (chỉ báo "mở được lịch sử cũ" khi trước đó đã báo bận).
+
+### Test
+
+Mới: `tests/AIchatREVIT.Tests/Chat/History/HistoryLossTests.cs`. Cấy lỗi (bỏ chỗ chặn, không giữ bản hỏng, không thử lại, nút
+xoá không xoá bản giữ, `Prune` không chừa, không giữ cuộc chưa lưu, không khử trùng, không dùng lại cuộc chưa lưu): lần nào cũng đỏ.
+
+Test cũ đổi điều mong đợi:
+
+| Test | Cũ | Mới |
+|---|---|---|
+| `ChatHistoryControllerTests.CorruptHistory_IsSkipped_WithOneLine` | câu `HistoryUnreadable` | câu `HistoryDamaged`, thêm kiểm bản `.hong` |
+| `ChatHistoryStoreTests.HistoryFolderBehindALink_IsNeitherReadNorWritten` | `Unreadable` | `Linked` |
+| `HistoryAttackTests.HistoryFileThatIsALinkToAFileElsewhere_…` | `Unreadable` | `Linked` |
+
+`LvGopChatTests.ClearHistory_WithoutAPromptSurface_DeletesNothing`: thêm chờ lượt trả lời xong trước `Flush`, điều được kiểm giữ
+nguyên. `TextBatcherTests.TimerFlushes_WithoutMoreInput`: hạn chờ 5 → 30 giây (CI Windows chậm).
+
+### Chờ chủ dự án
+
+- Dòng đầu danh sách cuộc trò chuyện khi đang bận vẫn là "Lịch sử không được lưu lúc này (đang tắt, hoặc file chưa lưu)…"; menu
+  Lịch sử vẫn ghi đang lưu.
+- Công tắc "Lưu lịch sử" không ghi được nay hiện câu lưu hụt mới ("Mình chưa lưu được cuộc trò chuyện này…").
+- Chưa chạy trên Windows / Revit thật; khoá file trên Linux không chặn xoá hay đổi tên, nên ca "xoá không hết", "lưu lúc file bận"
+  chỉ kiểm được trên Windows.

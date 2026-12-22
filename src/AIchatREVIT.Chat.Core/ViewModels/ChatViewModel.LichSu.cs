@@ -59,6 +59,8 @@ namespace AIchatREVIT.Chat.ViewModels
 
             public bool IsRunning => _owner.IsRunning;
 
+            public bool IsClosed => _owner._disposed;
+
             public DateTimeOffset MessageNow => _owner.MessageClock();
 
             public string WelcomeText => WelcomeLine(_owner._backend);

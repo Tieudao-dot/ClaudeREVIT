@@ -20,6 +20,9 @@ namespace AIchatREVIT.Chat.History
         /// <summary>Giờ cho tin mới của khung chat (đợt UX 3, ý 11).</summary>
         DateTimeOffset MessageNow { get; }
 
+        /// <summary>Khung chat đã đóng: <see cref="ShowConversation"/> không còn tác dụng.</summary>
+        bool IsClosed { get; }
+
         /// <summary><see cref="IsRunning"/> vừa đổi.</summary>
         event EventHandler? RunningChanged;
 
@@ -49,7 +52,10 @@ namespace AIchatREVIT.Chat.History
     /// <item>Mở lại một file có lịch sử: tin cũ hiện lại; lượt sau chạy <c>--resume &lt;mã phiên&gt;</c> nếu mã "nối lại được"
     /// còn giống (<see cref="IChatSessionMemory.ResumeCode"/>: bản add-in và quy tắc gửi Claude không đổi) và phiên chưa quá
     /// <see cref="HistoryLimits.HistoryKeepDays"/> ngày; không thì Claude bắt đầu phiên mới và khung chat báo một dòng.</item>
-    /// <item>"Cuộc trò chuyện mới" xoá lịch sử của file đó (khung chat không còn tin nào để lưu).</item>
+    /// <item>"Cuộc trò chuyện mới" cất cuộc đang mở vào danh sách của file.</item>
+    /// <item>Chỉ ghi hay xoá file lịch sử mà cuộc trò chuyện đã đọc được (<see cref="EnsureRead"/>, gọi từ một chỗ là
+    /// <see cref="Save"/>). Chưa đọc được (file bận, lối tắt) thì đọc lại khi đổi file, sau mỗi lượt, trước khi lưu, lúc đóng; đọc
+    /// được thì gộp. Ngoại lệ: khách bấm nút xoá lịch sử, hoặc file quá hạn giữ.</item>
     /// <item>Lưu: câu của người dùng, câu trả lời, tin hệ thống (tin hệ thống đã che email, khoá, mã đăng nhập bằng
     /// <see cref="SensitiveText.Redact"/>). Không lưu lời chào, tin của chính phần lịch sử, câu trả lời đang hiện dở.</item>
     /// </list>
@@ -71,6 +77,16 @@ namespace AIchatREVIT.Chat.History
         private bool _savePending;
         private bool _afterTurnPending;
         private bool _saveFailedShown;
+
+        /// <summary>Cuộc trò chuyện của file đã đóng mà chưa lưu được: giữ trong bộ nhớ, lưu lại ở các dịp sau.</summary>
+        private readonly List<Conversation> _unsaved = new List<Conversation>();
+
+        /// <summary>
+        /// Mã vừa đọc hụt: không đọc lại cho tới khi các việc đang xếp hàng trên luồng giao diện chạy xong (không khựng Revit hai
+        /// lần liền trong một thao tác).
+        /// </summary>
+        private readonly HashSet<string> _failedReads = new HashSet<string>(StringComparer.Ordinal);
+        private bool _leaving;
 
         public ChatHistoryController(ChatHistoryStore? store, IChatHistorySettings settings, IChatSessionMemory? memory)
         {
@@ -247,7 +263,7 @@ namespace AIchatREVIT.Chat.History
 
             if (!ReferenceEquals(conversation, _active))
             {
-                Save(conversation);
+                Release(conversation, Save(conversation));
                 _conversations.Remove(runtimeKey);
                 return;
             }
@@ -260,7 +276,7 @@ namespace AIchatREVIT.Chat.History
             }
 
             Capture(conversation);
-            Save(conversation);
+            Release(conversation, Save(conversation));
             _conversations.Remove(runtimeKey);
             SwitchTo(ProjectIdentity.None);
         }
@@ -273,6 +289,8 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
+            _failedReads.Clear(); // lúc đóng: thử lại lần cuối
+            RetryUnsaved();
             Capture(_active);
             Save(_active);
         }
@@ -284,19 +302,38 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
-            Capture(_active);
-            Save(_active);
+            bool saved;
+            _leaving = true;
+            try
+            {
+                Capture(_active);
+                saved = Save(_active);
+            }
+            finally
+            {
+                _leaving = false;
+            }
+
             if (_active.Closed)
             {
                 // File đã đóng khi lượt của nó còn chạy: ghi xong thì bỏ khỏi bộ nhớ (kể cả khi đổi file trước lúc AfterTurn chạy).
+                Release(_active, saved);
                 ForgetClosed(_active);
             }
 
+            RetryUnsaved();
             var top = new List<string>();
             var bottom = new List<string>();
+            bool cached = true;
             if (!_conversations.TryGetValue(identity.RuntimeKey, out Conversation? conversation))
             {
-                conversation = Open(identity, top, bottom);
+                conversation = Revive(identity);
+                if (conversation == null)
+                {
+                    cached = false;
+                    conversation = Open(identity, top, bottom);
+                }
+
                 _conversations[identity.RuntimeKey] = conversation;
             }
             else
@@ -310,43 +347,153 @@ namespace AIchatREVIT.Chat.History
             }
 
             Show(conversation, top, bottom);
+            if (cached)
+            {
+                Save(conversation); // đổi file: đọc lại file chưa đọc được, ghi phần chưa ghi được
+            }
         }
 
         /// <summary>Mở cuộc trò chuyện của một file lần đầu trong phiên Revit này: đọc lịch sử trên đĩa nếu có.</summary>
         private Conversation Open(ProjectIdentity identity, List<string> top, List<string> bottom)
         {
-            var conversation = new Conversation(identity);
+            var conversation = new Conversation(identity) { OpenedCode = identity.IsSaved ? identity.HistoryCode : null };
             if (!identity.IsSaved || !IsEnabled || _store == null)
             {
                 return conversation;
             }
 
+            // Có lịch sử thì ghi lại ngay "lần mở gần nhất" (lịch sử không mở quá hạn mới bị xoá), bỏ mã phiên không nối lại được.
+            if (EnsureRead(conversation, top, bottom) && (conversation.Messages.Count > 0 || conversation.Archived.Count > 0))
+            {
+                Save(conversation);
+            }
+
+            return conversation;
+        }
+
+        /// <summary>
+        /// Chỗ duy nhất cho phép ghi: true khi cuộc trò chuyện đã gồm nội dung file lịch sử của danh tính hiện tại (đọc được, hoặc
+        /// không có gì để mất). Chưa thì đọc và gộp. Chỉ <see cref="Open"/> và <see cref="Save"/> gọi. Câu báo cho khách vào
+        /// <paramref name="top"/>; null (gọi từ <see cref="Save"/>): hiện ngay, hoặc để lần hiện sau.
+        /// </summary>
+        private bool EnsureRead(Conversation conversation, List<string>? top = null, List<string>? bottom = null)
+        {
+            ProjectIdentity identity = conversation.Identity;
+            string code = identity.HistoryCode!;
+            if (string.Equals(conversation.ReadCode, code, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            bool opening = top != null;
+            bool onScreen = !opening && ReferenceEquals(conversation, _active);
+            if (onScreen)
+            {
+                Capture(conversation);
+            }
+
+            if (_failedReads.Contains(code))
+            {
+                return false;
+            }
+
+            // Danh tính đã đổi so với lúc mở (lưu lần đầu, Save As, lưu thành file trung tâm): file ở chỗ đó là của file bị đè, gộp
+            // cuộc của nó vào danh sách dù mã tạo file khác.
+            bool adopting = !string.Equals(conversation.OpenedCode, code, StringComparison.Ordinal);
             HistoryLoadResult result;
             try
             {
-                result = _store.Load(identity.HistoryCode!, identity.CreationGuid);
+                result = _store!.Load(code, adopting ? null : identity.CreationGuid);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                result = new HistoryLoadResult(HistoryLoadStatus.Unreadable);
+                result = new HistoryLoadResult(HistoryLoadStatus.Busy);
             }
 
+            var notices = new List<string>();
+            if (result.Status == HistoryLoadStatus.Busy || result.Status == HistoryLoadStatus.Linked)
+            {
+                _failedReads.Add(code);
+                _surface?.Post(() => _failedReads.Remove(code));
+                string blocked = result.Status == HistoryLoadStatus.Busy ? ChatTexts.HistoryBusy : ChatTexts.HistoryLinked;
+                bool announced = string.Equals(conversation.BlockedCode, code, StringComparison.Ordinal);
+                conversation.BlockedCode = code;
+                conversation.BlockedText = blocked;
+                if (opening)
+                {
+                    top!.Add(blocked);
+                }
+                else if (!announced)
+                {
+                    Tell(conversation, blocked);
+                }
+
+                RefreshConversationList();
+                return false;
+            }
+
+            bool wasBlocked = string.Equals(conversation.BlockedCode, code, StringComparison.Ordinal);
+            conversation.BlockedCode = null;
+            conversation.BlockedText = null;
+            conversation.ReadCode = code;
             if (result.Status == HistoryLoadStatus.Unreadable)
             {
-                top.Add(ChatTexts.HistoryUnreadable);
-                return conversation;
+                if (opening)
+                {
+                    top!.Add(ChatTexts.HistoryDamaged);
+                }
+                else
+                {
+                    Tell(conversation, ChatTexts.HistoryDamaged);
+                }
+
+                return true;
             }
 
             ChatHistoryRecord? record = result.Record;
             if (result.Status != HistoryLoadStatus.Loaded || record == null)
             {
-                return conversation;
+                // Không có file, quá hạn, hay file dự án khác chép đè lên chỗ cũ: bắt đầu lịch sử mới, không có gì để gộp.
+                return true;
             }
 
+            bool chatted = conversation.Archived.Count > 0 || conversation.Messages.Any(m => m.Role == HistoryRole.User);
+            bool canShow = opening || !onScreen || (_surface != null && !_surface.IsClosed);
+            if (!adopting && !chatted && canShow)
+            {
+                var after = new List<string>();
+                Restore(conversation, record, top ?? notices, bottom ?? after);
+                if (!opening)
+                {
+                    if (onScreen)
+                    {
+                        // Màn hình phải khớp cuộc trò chuyện ngay, nếu không lần đọc màn hình sau làm mất tin vừa khôi phục.
+                        Show(conversation, _leaving ? new List<string>() : notices, _leaving ? new List<string>() : after);
+                    }
+
+                    if (!onScreen || _leaving)
+                    {
+                        conversation.Pending.AddRange(notices.Concat(after));
+                    }
+                }
+            }
+            else if (Merge(conversation, record) && wasBlocked)
+            {
+                Tell(conversation, ChatTexts.HistoryRecovered);
+            }
+
+            RefreshConversationList();
+            return true;
+        }
+
+        /// <summary>Cuộc trò chuyện chưa có câu nào của khách: lịch sử trên đĩa hiện lại như khi mở file.</summary>
+        private void Restore(Conversation conversation, ChatHistoryRecord record, List<string> top, List<string> bottom)
+        {
+            conversation.Messages.Clear();
             conversation.Messages.AddRange(record.Messages);
             conversation.Archived.AddRange(record.Archived);
             conversation.CustomTitle = conversation.Messages.Count > 0 ? record.Title : null;
-            DateTimeOffset now = _store.Now;
+            DateTimeOffset now = _store!.Now;
             bool sameCode = _memory != null && record.SessionCode != null && string.Equals(record.SessionCode, _memory.ResumeCode, StringComparison.Ordinal);
             bool fresh = record.SessionAt.HasValue && now - record.SessionAt.Value <= HistoryLimits.KeepPeriod;
             if (record.SessionId != null && sameCode && fresh)
@@ -361,12 +508,76 @@ namespace AIchatREVIT.Chat.History
 
             if (conversation.Messages.Count > 0)
             {
-                top.Add(ChatTexts.HistoryRestored(identity.DisplayName, conversation.Messages.Count));
+                top.Add(ChatTexts.HistoryRestored(conversation.Identity.DisplayName, conversation.Messages.Count));
+            }
+        }
+
+        /// <summary>
+        /// Giữ cuộc đang chat (và phiên Claude của nó), đưa các cuộc trên đĩa vào sau các cuộc đã cất trong phiên này (mới nhất đứng
+        /// đầu; quá số cuộc thì bỏ cuộc cũ nhất như thường lệ). Cuộc đã có đủ trong bộ nhớ thì không thêm lần nữa. True nếu có thêm.
+        /// </summary>
+        private bool Merge(Conversation conversation, ChatHistoryRecord record)
+        {
+            var old = new List<ArchivedConversation>();
+            if (record.Messages.Any(m => m.Role == HistoryRole.User))
+            {
+                var last = new ArchivedConversation(Guid.NewGuid().ToString("N"), record.Title ?? TitleOf(record.Messages), record.LastOpened)
+                {
+                    SessionId = record.SessionId,
+                    SessionCode = record.SessionCode,
+                    SessionAt = record.SessionAt,
+                };
+                last.Messages.AddRange(record.Messages);
+                old.Add(last);
             }
 
-            // Ghi lại ngay "lần mở gần nhất" (lịch sử không mở quá hạn mới bị xoá), bỏ mã phiên không nối lại được.
-            Save(conversation);
-            return conversation;
+            old.AddRange(record.Archived);
+            var held = new List<IReadOnlyList<ChatHistoryMessage>> { conversation.Messages };
+            held.AddRange(conversation.Archived.Select(a => (IReadOnlyList<ChatHistoryMessage>)a.Messages));
+            bool added = false;
+            foreach (ArchivedConversation candidate in old)
+            {
+                if (held.Any(h => StartsWith(h, candidate.Messages)) || conversation.Archived.Count >= HistoryLimits.MaxConversationsPerFile - 1)
+                {
+                    continue;
+                }
+
+                conversation.Archived.Add(candidate);
+                added = true;
+            }
+
+            return added;
+        }
+
+        private static bool StartsWith(IReadOnlyList<ChatHistoryMessage> whole, IReadOnlyList<ChatHistoryMessage> start)
+        {
+            if (start.Count > whole.Count)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < start.Count; i++)
+            {
+                if (start[i].Role != whole[i].Role || !string.Equals(start[i].Text, whole[i].Text, StringComparison.Ordinal))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Câu báo về một cuộc trò chuyện: hiện ngay nếu đang trên màn hình, không thì để lần hiện sau.</summary>
+        private void Tell(Conversation conversation, string text)
+        {
+            if (ReferenceEquals(conversation, _active) && !_leaving)
+            {
+                AddNotice(text);
+            }
+            else
+            {
+                conversation.Pending.Add(text);
+            }
         }
 
         private void Show(Conversation conversation, IEnumerable<string> top, IEnumerable<string> bottom)
@@ -384,7 +595,15 @@ namespace AIchatREVIT.Chat.History
                 shown.Add(new ChatMessageViewModel(ToChatRole(message.Role), message.Text, message.IsError, message.Time));
             }
 
-            foreach (string notice in bottom)
+            var after = bottom.Concat(conversation.Pending).ToList();
+            conversation.Pending.Clear();
+            if (conversation.BlockedText != null && IsEnabled && !top.Contains(conversation.BlockedText) && !after.Contains(conversation.BlockedText)
+                && string.Equals(conversation.BlockedCode, conversation.Identity.HistoryCode, StringComparison.Ordinal))
+            {
+                after.Add(conversation.BlockedText);
+            }
+
+            foreach (string notice in after)
             {
                 shown.Add(Transient(notice));
             }
@@ -438,12 +657,21 @@ namespace AIchatREVIT.Chat.History
             }
         }
 
-        private void Save(Conversation conversation)
+        /// <summary>
+        /// Chỗ duy nhất ghi cuộc trò chuyện ra đĩa (kể cả nhánh "cuộc trống thì xoá file" của kho). False: còn phần chưa ghi được
+        /// (file chưa đọc được, hoặc ghi hụt); cuộc trò chuyện phải còn trong bộ nhớ.
+        /// </summary>
+        private bool Save(Conversation conversation)
         {
             ProjectIdentity identity = conversation.Identity;
             if (_store == null || !IsEnabled || !identity.IsSaved)
             {
-                return;
+                return true;
+            }
+
+            if (!EnsureRead(conversation))
+            {
+                return false;
             }
 
             var record = new ChatHistoryRecord
@@ -463,15 +691,72 @@ namespace AIchatREVIT.Chat.History
                 {
                     _store.Prune();
                 }
+
+                _saveFailedShown = false;
+                return true;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                if (!_saveFailedShown)
+                if (!_saveFailedShown && HasContent(conversation))
                 {
                     _saveFailedShown = true;
                     AddNotice(ChatTexts.HistorySaveFailed);
                 }
+
+                return false;
             }
+        }
+
+        private static bool HasContent(Conversation conversation) =>
+            conversation.Archived.Count > 0 || conversation.Messages.Any(m => m.Role == HistoryRole.User);
+
+        /// <summary>Sắp bỏ một cuộc trò chuyện khỏi danh sách đang mở: chưa lưu được thì giữ lại.</summary>
+        private void Release(Conversation conversation, bool saved)
+        {
+            if (!saved && HasContent(conversation) && !_unsaved.Contains(conversation))
+            {
+                _unsaved.Add(conversation);
+            }
+        }
+
+        private void RetryUnsaved()
+        {
+            if (!IsEnabled)
+            {
+                return;
+            }
+
+            foreach (Conversation conversation in _unsaved.ToList())
+            {
+                // File đang mở lại bằng một cuộc trò chuyện khác thì chờ: không ghi đè lên cuộc đang dùng.
+                bool inUse = _conversations.Values.Any(c => !c.Closed && string.Equals(c.Identity.HistoryCode, conversation.Identity.HistoryCode, StringComparison.Ordinal));
+                if (!inUse && Save(conversation))
+                {
+                    _unsaved.Remove(conversation);
+                }
+            }
+        }
+
+        /// <summary>Mở lại đúng file có cuộc chưa lưu được: dùng tiếp cuộc đó.</summary>
+        private Conversation? Revive(ProjectIdentity identity)
+        {
+            if (!identity.IsSaved)
+            {
+                return null;
+            }
+
+            // Cùng chỗ nhưng là file dự án khác (chép đè): cuộc của file cũ không được ghi đè lên lịch sử của file mới.
+            _unsaved.RemoveAll(c => c.Identity.SameHistoryAs(identity)
+                && !string.Equals(c.Identity.CreationGuid, identity.CreationGuid, StringComparison.OrdinalIgnoreCase));
+            Conversation? kept = _unsaved.LastOrDefault(c => c.Identity.SameHistoryAs(identity));
+            if (kept != null)
+            {
+                _unsaved.Remove(kept);
+                kept.Identity = identity;
+                kept.Closed = false;
+            }
+
+            return kept;
         }
 
         private void OnMessagesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -523,16 +808,18 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
+            RetryUnsaved();
             Capture(_active);
             if (_active.SessionId != null)
             {
                 _active.SessionAt = Now;
             }
 
-            Save(_active);
+            bool saved = Save(_active);
 
             if (_active.Closed)
             {
+                Release(_active, saved);
                 ForgetClosed(_active);
                 ProjectIdentity next = _pendingActivation ?? ProjectIdentity.None;
                 _pendingActivation = null;
@@ -575,16 +862,17 @@ namespace AIchatREVIT.Chat.History
                 saved = false;
             }
 
-            AddNotice(target ? ChatTexts.HistoryTurnedOn : ChatTexts.HistoryTurnedOff);
-            if (!saved)
-            {
-                AddNotice(ChatTexts.HistorySaveFailed);
-            }
-
+            // Lưu trước rồi mới báo: bật lại có thể phải đọc và hiện lại lịch sử cũ (thay các tin đang hiện).
             if (IsEnabled && _surface != null && !_surface.IsRunning)
             {
                 Capture(_active);
                 Save(_active);
+            }
+
+            AddNotice(target ? ChatTexts.HistoryTurnedOn : ChatTexts.HistoryTurnedOff);
+            if (!saved)
+            {
+                AddNotice(ChatTexts.HistorySaveFailed);
             }
 
             RefreshState();
@@ -600,6 +888,7 @@ namespace AIchatREVIT.Chat.History
             }
 
             Conversation conversation = _active;
+            AllowOverwrite(conversation); // khách đã bấm xoá: được ghi đè / xoá dù chưa đọc được
             RunWithoutArchive(surface.NewConversation); // xoá hẳn: không cất cuộc đang mở vào danh sách
             conversation.Archived.Clear();
             conversation.Messages.Clear();
@@ -609,9 +898,10 @@ namespace AIchatREVIT.Chat.History
             string? code = conversation.Identity.HistoryCode;
             if (_store != null && code != null)
             {
+                _unsaved.RemoveAll(c => string.Equals(c.Identity.HistoryCode, code, StringComparison.Ordinal));
                 try
                 {
-                    _store.Delete(code);
+                    _store.DeleteProject(code);
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {
@@ -629,8 +919,10 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
+            _unsaved.Clear();
             foreach (Conversation conversation in _conversations.Values)
             {
+                AllowOverwrite(conversation);
                 conversation.Messages.Clear();
                 conversation.Archived.Clear();
                 conversation.CustomTitle = null;
@@ -648,6 +940,14 @@ namespace AIchatREVIT.Chat.History
             {
                 AddNotice(ChatTexts.HistoryClearFailed);
             }
+        }
+
+        private static void AllowOverwrite(Conversation conversation)
+        {
+            conversation.ReadCode = conversation.Identity.HistoryCode;
+            conversation.BlockedCode = null;
+            conversation.BlockedText = null;
+            conversation.Pending.Clear();
         }
 
         private void TryPrune()
@@ -731,6 +1031,20 @@ namespace AIchatREVIT.Chat.History
             }
 
             public ProjectIdentity Identity { get; set; }
+
+            /// <summary>Mã lịch sử lúc mở (null: file chưa lưu).</summary>
+            public string? OpenedCode { get; set; }
+
+            /// <summary>Mã lịch sử mà nội dung trên đĩa đã nằm trong cuộc trò chuyện này: chỉ file đó được ghi.</summary>
+            public string? ReadCode { get; set; }
+
+            /// <summary>Mã đang đọc chưa được và câu đã báo.</summary>
+            public string? BlockedCode { get; set; }
+
+            public string? BlockedText { get; set; }
+
+            /// <summary>Câu báo chờ tới lần cuộc này hiện lên màn hình.</summary>
+            public List<string> Pending { get; } = new List<string>();
 
             /// <summary>Các tin (của cuộc trò chuyện đang hiện: tính tới lần đọc gần nhất).</summary>
             public List<ChatHistoryMessage> Messages { get; } = new List<ChatHistoryMessage>();

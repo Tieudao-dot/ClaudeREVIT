@@ -1,4 +1,5 @@
 using System.Globalization;
+using AIchatREVIT.Chat.History;
 
 namespace AIchatREVIT.Chat
 {
@@ -50,11 +51,18 @@ namespace AIchatREVIT.Chat
         public const string HistoryNotResumedOld =
             "Cuộc trò chuyện này đã lâu không dùng nên AIchatREVIT bắt đầu cuộc trò chuyện mới: các tin ở trên chỉ để xem lại, mình không nhớ.";
 
-        public const string HistoryUnreadable =
-            "Lịch sử đã lưu của file này bị hỏng hoặc không đọc được nên không hiện ra. Cuộc trò chuyện mới sẽ được lưu thay.";
+        public const string HistoryBusy =
+            "Mình chưa mở được lịch sử của file này. Lịch sử cũ vẫn còn, mình sẽ thử lại. Tới lúc đó tin mới chưa được lưu.";
 
-        public const string HistorySaveFailed =
-            "Không lưu được lịch sử trò chuyện vào máy (thư mục dữ liệu của AIchatREVIT không ghi được). Khung chat vẫn dùng bình thường.";
+        public const string HistoryRecovered = "Mình mở được lịch sử cũ rồi. Bạn xem trong danh sách các cuộc trò chuyện nhé.";
+
+        public static readonly string HistoryDamaged =
+            "Lịch sử cũ của file này bị hỏng nên mình không hiện được. Mình giữ một bản trên máy bạn "
+            + HistoryLimits.DamagedKeepDays.ToString(CultureInfo.InvariantCulture) + " ngày.";
+
+        public const string HistoryLinked = "Thư mục lịch sử là lối tắt nên mình không đọc và không lưu vào đó.";
+
+        public const string HistorySaveFailed = "Mình chưa lưu được cuộc trò chuyện này, sẽ thử lại sau. Bạn vẫn chat bình thường.";
 
         public const string HistorySwitchDeferred =
             "Bạn vừa chuyển sang file dự án khác: khung chat sẽ chuyển theo khi AIchatREVIT trả lời xong câu này.";
@@ -62,6 +70,6 @@ namespace AIchatREVIT.Chat
         public const string HistoryTurnedOff = "Đã tắt lưu lịch sử trò chuyện. Lịch sử đã lưu trước đó vẫn còn trên máy cho tới khi bạn xoá.";
         public const string HistoryTurnedOn = "Đã bật lưu lịch sử trò chuyện cho từng file dự án.";
         public const string HistoryAllCleared = "Đã xoá toàn bộ lịch sử trò chuyện trên máy này.";
-        public const string HistoryClearFailed = "Không xoá hết được lịch sử trò chuyện (có file đang bị giữ hoặc không có quyền). Hãy thử lại sau.";
+        public const string HistoryClearFailed = "Mình chưa xoá hết được lịch sử vì có file đang bận. Bạn thử lại sau nhé.";
     }
 }

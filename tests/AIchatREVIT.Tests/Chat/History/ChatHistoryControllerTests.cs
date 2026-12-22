@@ -260,7 +260,8 @@ namespace AIchatREVIT.Tests.Chat.History
             File.WriteAllText(first.Store.PathOf(_a.HistoryCode!), "{hỏng");
 
             first.History.ActivateDocument(_a);
-            Assert.Equal(new[] { "S:" + ChatTexts.HistoryUnreadable }, first.Shown);
+            Assert.Equal(new[] { "S:" + ChatTexts.HistoryDamaged }, first.Shown);
+            Assert.Equal("{hỏng", File.ReadAllText(first.Store.DamagedPathOf(_a.HistoryCode!))); // file hỏng được giữ lại nguyên vẹn
 
             await first.SayAsync("mới");
             Assert.Equal(new[] { "U:mới", "A:Đã nghe: mới" }, first.Saved(_a));

@@ -237,7 +237,7 @@ namespace AIchatREVIT.Tests.Chat.History
             AdminSkillLinks.MakeDirectoryLink(Path.Combine(_temp.Path, "history"), target);
 
             ChatHistoryStore store = Store();
-            Assert.Equal(HistoryLoadStatus.Unreadable, store.Load(code, null).Status);
+            Assert.Equal(HistoryLoadStatus.Linked, store.Load(code, null).Status);
             Assert.Throws<IOException>(() => store.Save(code, Record(1)));
             Assert.Equal(0, store.DeleteAll());
             Assert.Equal(0, store.Prune());

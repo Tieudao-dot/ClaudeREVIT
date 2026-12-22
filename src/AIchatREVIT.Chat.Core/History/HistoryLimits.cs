@@ -39,6 +39,20 @@ namespace AIchatREVIT.Chat.History
         /// </summary>
         public const int TitleMaxChars = 60;
 
+        /// <summary>File lịch sử đang bận thì thử đọc ngần này lần (chủ dự án chốt 22/12/2026).</summary>
+        public const int ReadAttempts = 5;
+
+        /// <summary>Nghỉ giữa hai lần thử đọc, mili giây (chủ dự án chốt 22/12/2026): Revit khựng thêm tối đa khoảng 0,2 giây.</summary>
+        public const int ReadRetryDelayMilliseconds = 50;
+
+        /// <summary>Bản giữ lại của file lịch sử hỏng tự xoá sau ngần này ngày (chủ dự án chốt 22/12/2026).</summary>
+        public const int DamagedKeepDays = 30;
+
+        /// <summary>Số bản giữ lại file hỏng của mỗi file dự án (chủ dự án chốt 22/12/2026); tên file <c>.json.hong</c> chỉ chứa được một.</summary>
+        public const int DamagedCopiesPerProject = 1;
+
+        public static TimeSpan ReadRetryDelay => TimeSpan.FromMilliseconds(ReadRetryDelayMilliseconds);
+
         /// <summary>Chữ tìm kiếm dài tối đa ngần này ký tự (số kỹ thuật).</summary>
         internal const int SearchMaxChars = 100;
 
