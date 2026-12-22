@@ -89,7 +89,7 @@ Test mới: `ProjectRound4AdversarialTests.cs`.
 
 ## Cấy lỗi
 
-33 chỗ. Lượt đầu chưa đỏ và đã thêm test: thôi kiểm khi mất thư mục / treo, ghi bản mới nhất vào thư mục, không đè khi bản add-in
+32 chỗ. Lượt đầu chưa đỏ và đã thêm test: thôi kiểm khi mất thư mục / treo, ghi bản mới nhất vào thư mục, không đè khi bản add-in
 không mở được, hạn còn lại cho phần đọc hiểu, thư mục tên `~$…`. Vẫn không đỏ vì có lớp kiểm thứ hai (gỡ cả đôi mới hỏng): kiểm
 huỷ trước khi ghi và trong `WriteAtomic` (gỡ cả hai thì đỏ); kiểm huỷ trong vòng ô Excel, trong bộ đọc Word, lúc ghép dòng CSV;
 kiểm đồng bộ theo đường đã chọn trước khi liệt kê file quy tắc (`Locate` kiểm lại).
