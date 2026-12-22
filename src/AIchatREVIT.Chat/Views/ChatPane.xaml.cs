@@ -20,6 +20,7 @@ namespace AIchatREVIT.Chat.Views
         private readonly IDisposable _theme;
         private readonly ThemeState _themeState;
         private readonly ScrollFollower _follower = new ScrollFollower(); // đợt UX 3 (ý 4)
+        private readonly QuickStartFollow _quickStart; // đợt UX 3 (sửa L1)
         private readonly DispatcherTimer _elapsedTimer; // đợt UX 3 (ý 5): chỉ chạy khi đang có lượt
         private bool _disposed;
 
@@ -33,6 +34,7 @@ namespace AIchatREVIT.Chat.Views
             _elapsedTimer = new DispatcherTimer(DispatcherPriority.Normal, Dispatcher) { Interval = Ux3Limits.ElapsedTick };
             _elapsedTimer.Tick += OnElapsedTick;
             viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _quickStart = new QuickStartFollow(viewModel.ShowQuickStart);
             _follower.Watch(viewModel.Messages);
             _follower.Changed += OnFollowerChanged;
             _theme = ThemeResources.Attach(this, themeState);
@@ -260,8 +262,12 @@ namespace AIchatREVIT.Chat.Views
             MessageScroller.ScrollToEnd();
         }
 
-        private void OnFollowerChanged(object? sender, EventArgs e) =>
-            NewMessagesButton.Visibility = _follower.HasUnseen ? Visibility.Visible : Visibility.Collapsed;
+        private void OnFollowerChanged(object? sender, EventArgs e) => UpdateNewMessagesButton();
+
+        private void UpdateNewMessagesButton() =>
+            NewMessagesButton.Visibility = QuickStartFollow.ShowNewMessagesButton(_follower.HasUnseen, ViewModel.ShowQuickStart)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
 
         // ---------------- đợt UX 3, đợt B ----------------
 
@@ -377,9 +383,14 @@ namespace AIchatREVIT.Chat.Views
 
         private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(ChatViewModel.ShowQuickStart) && ViewModel.ShowQuickStart)
+            if (e.PropertyName == nameof(ChatViewModel.ShowQuickStart))
             {
-                MessageScroller.ScrollToTop(); // khối "Bắt đầu nhanh" đọc từ trên xuống
+                if (_quickStart.Appeared(ViewModel.ShowQuickStart))
+                {
+                    MessageScroller.ScrollToTop(); // khối "Bắt đầu nhanh" đọc từ trên xuống; chỉ lúc vừa hiện
+                }
+
+                UpdateNewMessagesButton();
             }
 
             if (e.PropertyName == nameof(ChatViewModel.IsRunning))

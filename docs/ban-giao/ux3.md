@@ -222,3 +222,21 @@ Ba việc sửa nhỏ làm theo chốt cùng ngày:
 3. Test chập chờn `Ux2BTests.Queue_WhileRunning_HoldsOneMessage_AndSendsItWhenTheTurnEnds`: test đọc `CurrentTurn` sau khi đã thả lượt
    đầu nên có lúc lấy nhầm lượt của tin chờ (đang bị giữ) và quá hạn 10 giây. Đã tái hiện bằng độ trễ tạm; nay lấy lượt đầu trước khi
    thả. Điều được kiểm và hạn chờ giữ nguyên; mã tính năng không đổi.
+
+## Sửa hai lỗi của lượt test độc lập (L1, L2), nhánh `rvt/ux3`
+
+Mô tả lỗi: `docs/ban-giao/ux3-test.md` trên nhánh `rvt/ux3-test`. **Chưa chạy trên Revit thật; giao diện WPF chưa xem bằng mắt.**
+
+Chủ dự án chốt 22/12/2026:
+
+| Lỗi | Chốt | Cách sửa |
+| --- | --- | --- |
+| L1 khối "Bắt đầu nhanh" bị kéo về đầu khi khách đang cuộn xem | "Chỉ cuộn về đầu lúc vừa hiện" | Khung chat nhớ khối đang hiện hay ẩn (kể từ lúc gắn view model) và chỉ cuộn về đầu khi khối chuyển từ ẩn sang hiện. View model phát thông báo như cũ |
+| L2 "↓ Có tin mới" ở trò chuyện trống đưa xuống cuối khối, không tới tin mới | "Ẩn nút khi khối đang hiện" | Nút chỉ hiện khi có tin chưa thấy **và** khối đang ẩn; khối ẩn đi thì theo quy tắc cũ. Tính lại nút cả khi khối đổi trạng thái |
+
+Hai quy tắc ở `src/AIchatREVIT.Chat.Core/ViewModels/QuickStartFollow.cs`, `ChatPane.xaml.cs` gọi. Test:
+`tests/AIchatREVIT.Tests/Chat/Ux3QuickStartTests.cs` (8 ca; phần nối vào khung chat kiểm bằng cách đọc mã). Đã thử tạm bỏ quy tắc
+ở lõi (4 ca đỏ) và tạm trả `ChatPane.xaml.cs` về bản cũ (1 ca đỏ). Checklist: thêm vào bước 9 và 17 của `docs/checklist-ux3.md`.
+
+Hệ quả của L1: bấm "Cuộc mới" khi khối đang hiện sẵn thì khối không chuyển từ ẩn sang hiện nên không cuộn về đầu.
+
