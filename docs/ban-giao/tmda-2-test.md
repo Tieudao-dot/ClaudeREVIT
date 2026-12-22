@@ -205,5 +205,8 @@ TM2. `dotnet test` net10.0: 4512/4512. `check-package.ps1 -OutRoot out`: đạt.
   đầu (bản cũ cũng cho qua), nên không thêm đường đọc / ghi qua lối tắt. Đã rà các nơi gọi: đọc tài liệu và quy tắc (có kiểm
   lại sau khi mở, nhưng kiểm đường dẫn, không kiểm tay cầm file), ghi quy tắc, thư mục xuất, thư viện family. Khe "kiểm rồi mới
   dùng" ở các nơi này có từ trước, không đổi. Lịch sử chat, cài đặt, skill dùng hàm kiểm riêng, không bị chạm.
+- **Đính chính:** câu "không thêm đường đọc / ghi qua lối tắt" ở trên **sai**. Thử phá sau đó đo được bản `feaa3b2` lọt nội
+  dung ngoài thư mục nhiều hơn bản cũ (đọc tài liệu 18,5% → 30,0% khi tráo liên tục). Đã sửa lại, xem `tmda-gop-ux3.md`,
+  mục "Siết đường đọc".
 - Kiểm (máy cloud): xoá `obj` / `bin` / `out`, build add-in 2024–2027 0 cảnh báo, 0 lỗi; biên dịch test ba nền 0 lỗi;
   `dotnet test` net10.0 4517/4517. Kết quả CI: xem lần chạy của commit này.

@@ -220,23 +220,8 @@ namespace AIchatREVIT.Tools.Core
             return null;
         }
 
-        private static bool IsLink(string path)
-        {
-            if (!File.Exists(path) && !Directory.Exists(path))
-            {
-                return false;
-            }
-
-            try
-            {
-                return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
-            }
-            catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
-            {
-                // Vừa bị đổi tên giữa hai lời gọi (chương trình khác đang thay file): cũng là "không còn ở đó", không phải lối tắt.
-                return false;
-            }
-        }
+        private static bool IsLink(string path) =>
+            (File.Exists(path) || Directory.Exists(path)) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
 
         private static IEnumerable<string> RelativeSegments(string fullRoot, string full)
         {

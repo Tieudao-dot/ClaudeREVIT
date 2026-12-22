@@ -13,22 +13,34 @@ namespace AIchatREVIT.Tests.Projects
     [Collection(HeavyTests.Name)]
     public sealed class ProjectReplaceRaceReviewTests
     {
-        /// <summary>File bị đổi tên đúng giữa lúc kiểm lối tắt: không được báo là lối tắt (lỗi thấy khi chạy hai tiến trình).</summary>
+        /// <summary>
+        /// File bị đổi tên đúng lúc kiểm lối tắt (Word, Excel, phiên Revit khác đang lưu): không được báo là lối tắt. Kiểm ở lớp
+        /// đọc của thư mục dự án (thử lại cả vòng), không kiểm hàm dùng chung <c>SafePaths</c>.
+        /// </summary>
         [Fact]
         public void LinkCheck_AFileRenamedUnderneath_IsNotReportedAsALink()
         {
             using (var box = new ProjectSandbox())
             {
+                ProjectInfo project = box.Store.Create("a", box.Folder);
+                box.Rules.Create(project.Id, "Tường", "tường 220");
+                string copy = Path.Combine(box.Folder, "AIchatREVIT", "Tường.md");
                 string path = box.Write("ghi chú.txt", "tường 220");
-                string aside = path + ".dang-thay";
+                ProjectListing listing = box.Scan();
+                int number = listing.Files.Single(f => f.DisplayPath == "ghi chú.txt").Number;
                 bool stop = false;
                 var replacer = new Thread(() =>
                 {
                     while (!Volatile.Read(ref stop))
                     {
                         // Windows có thể từ chối đổi tên trong chốc lát (diệt virus): thử tiếp, đừng làm sập lượt chạy.
-                        TryMove(path, aside);
-                        TryMove(aside, path);
+                        foreach (string file in new[] { path, copy })
+                        {
+                            TryMove(file, file + ".dang-thay");
+                            TryMove(file + ".dang-thay", file);
+                        }
+
+                        Thread.Sleep(1); // lưu dồn dập nhưng không liên tục tuyệt đối
                     }
                 });
                 replacer.Start();
@@ -38,7 +50,8 @@ namespace AIchatREVIT.Tests.Projects
                     var watch = Stopwatch.StartNew();
                     while (watch.ElapsedMilliseconds < 2000)
                     {
-                        wrong += SafePaths.PassesThroughLink(box.Folder, path) ? 1 : 0;
+                        wrong += box.Read(listing, number).Reason == ReadReason.Unsafe ? 1 : 0;
+                        wrong += Assert.Single(box.Rules.Check(project.Id)).State == RuleFolderState.Unsafe ? 1 : 0;
                     }
                 }
                 finally
@@ -52,9 +65,9 @@ namespace AIchatREVIT.Tests.Projects
         }
 
         /// <summary>
-        /// Hàng rào dùng chung, hai nhánh không dựng lại được bằng file thật (lỗi đĩa khác khi đọc thuộc tính; lối tắt chen vào
-        /// ngay sau khi tạo thư mục con) nên canh bằng mã nguồn: chỉ "vắng mặt" mới được coi là không phải lối tắt, lỗi khác là từ chối;
-        /// ghi quy tắc kiểm lại sau khi tạo thư mục con, trước khi ghi.
+        /// Hàng rào dùng chung, hai nhánh không dựng lại được bằng file thật (lỗi đĩa khi đọc thuộc tính; lối tắt chen vào ngay sau
+        /// khi tạo thư mục con) nên canh bằng mã nguồn: hàm kiểm lối tắt không nuốt lỗi nào (lỗi nào, kể cả "vừa vắng", cũng là từ
+        /// chối); ghi quy tắc kiểm lại sau khi tạo thư mục con, trước khi ghi.
         /// </summary>
         [Fact]
         public void LinkGuards_StayStrict()
@@ -62,13 +75,12 @@ namespace AIchatREVIT.Tests.Projects
             string safe = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Tools.Core", "Files", "SafePaths.cs")).Replace("\r\n", "\n");
             string isLink = safe.Substring(safe.IndexOf("private static bool IsLink(", StringComparison.Ordinal));
             isLink = isLink.Substring(0, isLink.IndexOf("private static IEnumerable<string> RelativeSegments", StringComparison.Ordinal));
-            Assert.Equal(1, isLink.Split(new[] { "catch" }, StringSplitOptions.None).Length - 1);
-            Assert.Contains("catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)\n", isLink);
+            Assert.DoesNotContain("catch", isLink);
 
             string rules = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat.Core", "Projects", "ProjectRuleStore.cs")).Replace("\r\n", "\n");
             string write = rules.Substring(rules.IndexOf("private RuleFolderState WriteFolder(", StringComparison.Ordinal));
             int created = write.IndexOf("Directory.CreateDirectory(", StringComparison.Ordinal);
-            int checkedAgain = write.IndexOf("SafePaths.PassesThroughLink(project.Folder, path)", created, StringComparison.Ordinal);
+            int checkedAgain = write.IndexOf("Files.LinkFree(project.Folder, path", created, StringComparison.Ordinal);
             int written = write.IndexOf("FolderAccess.WriteAtomic(", created, StringComparison.Ordinal);
             Assert.True(created > 0 && checkedAgain > created && written > checkedAgain);
         }

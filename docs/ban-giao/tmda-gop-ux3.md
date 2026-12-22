@@ -73,3 +73,74 @@ Hàm này dùng chung cho đọc tài liệu và quy tắc, ghi quy tắc, thư 
 - `dotnet test` net10.0: 4730/4730, 3 lượt lần lượt; thêm 2 đợt, mỗi đợt 3 tiến trình cùng lúc trên 2 nhân: 6 × 4730/4730.
 
 Chưa kiểm: chạy test net48 / net8 (chỉ biên dịch), Windows, CI, `ISCC.exe`, Revit thật.
+
+## Siết đường đọc: thư mục dự án kiểm vị trí thật của file đang mở
+
+Theo mục 17 của kế hoạch. Thay cho mục "`SafePaths.IsLink`" ở trên. Chỉ siết, không sửa thư viện family / xuất file.
+
+### Cũ → mới
+
+"Cũ" là bản `af2f27e`.
+
+| Việc | Cũ | Mới |
+| --- | --- | --- |
+| `SafePaths.cs` (`Tools.Core`, dùng chung) | bản `feaa3b2`: vắng giữa hai lời gọi được cho qua | đúng nội dung ở `69168e8` (`git diff` rỗng): vắng giữa hai lời gọi là "có lối tắt" |
+| File đang được lưu (vắng, bị giữ một khoảnh khắc) | chỉ lúc mở mới thử lại | thử lại cả vòng kiểm → mở → kiểm lại, 20 lần × 15 ms (`GuardedFiles`, `Chat.Core`); hết hạn thì từ chối |
+| Chốt chống đọc ra ngoài | kiểm lối tắt theo đường dẫn | thêm: hỏi vị trí thật của chính file đang mở (`GetFinalPathNameByHandle`), phải nằm trong vị trí thật của thư mục dự án (lần ra cả trước và sau khi mở); không hỏi được thì từ chối |
+| Ghi quy tắc vào thư mục | kiểm lối tắt rồi ghi | thêm: file tạm vừa tạo phải nằm thật trong thư mục dự án thì mới ghi chữ vào; không thì xoá, báo không an toàn |
+| Lối tắt đứng yên | từ chối ngay | từ chối sau khoảng 0,3 giây |
+
+Áp cho: đọc tài liệu; đọc bản quy tắc trong thư mục (kiểm, nhập, giải quyết lệch, trước khi ghi).
+
+Không thêm P/Invoke: dùng lại hai khai báo ở `RealPaths.cs`. Ngoài Windows (chỉ máy build / test) vị trí thật hỏi qua
+`/proc/self/fd`; không hỏi được cũng là từ chối.
+
+### Thử phá (Linux, net10.0)
+
+| Kiểu thử | Cũ: lọt / lượt | Mới: lọt / lượt |
+| --- | --- | --- |
+| Tiến trình khác tráo liên tục file ↔ lối tắt ↔ vắng: đọc tài liệu | 1258 / 2741 (45,9%), 30 giây | 0 / 161 (30 giây); 0 / 1135 (150 giây, đọc ra nội dung thật 1100) |
+| Như trên: đọc bản quy tắc | 944 / 2856 (33,1%), 30 giây | 0 / 146 (30 giây); 0 / 1197 (150 giây, đọc ra nội dung thật 1158) |
+| Chèn hành động vào kẽ giữa các lời gọi (`LD_PRELOAD`): đọc tài liệu | 113 / 3000 (3,8%) | 0 / 3000 |
+| Như trên: đọc bản quy tắc | 128 / 3000 (4,3%) | 0 / 3000 |
+
+Phép chèn lấy mẫu ngẫu nhiên cố định hạt giống (1500 kế hoạch 1–2 hành động, 1500 kế hoạch 3–4 hành động), không vét
+cạn; chèn vào `stat`, `lstat`, `open64`, `readlink`. Số tỷ lệ không so được với bảng trong `tmda-gop-ux3-test.md` (chương
+trình thử khác). Đợt đầu 6000 kế hoạch của bản cũ: 4,4% và 4,6%; bản mới chạy chưa hết thì quá giờ.
+
+Tốc độ, đọc 100 file 2 KB (trung vị 20 lượt, ba lần chạy): cũ 70–74 ms, mới 80–91 ms (khoảng 0,1–0,2 ms mỗi file).
+
+### Test
+
+- Đổi `ProjectReplaceRaceReviewTests.LinkCheck_AFileRenamedUnderneath_IsNotReportedAsALink`: kiểm ở lớp đọc (đọc tài liệu,
+  kiểm quy tắc) thay cho gọi thẳng `SafePaths`; điều kiện giữ nguyên: không lần nào báo lối tắt. Lối đổi tên nghỉ 1 ms mỗi vòng.
+- Đổi `LinkGuards_StayStrict`: hàm kiểm lối tắt không được có `catch` nào (cũ: đúng một `catch` cho "vừa vắng"); ghi quy tắc
+  tìm `Files.LinkFree` thay cho `SafePaths.PassesThroughLink`.
+- Mới `ProjectHandleGuardTests` (nhóm `HeavyTests`, 9 bài), gồm bài tráo liên tục 2 giây chỉ kiểm "không bao giờ trả nội
+  dung ngoài thư mục".
+- Cấy 8 lỗi (bỏ kiểm tay cầm khi đọc / khi ghi, bỏ đối chiếu gốc trước khi mở, bỏ thử lại, bỏ kiểm lối tắt sau khi mở,
+  coi vắng là an toàn, không hỏi được thì cho qua): cả 8 làm test đỏ.
+
+### Quyết định tự chọn
+
+- Mọi nghi ngờ (kể cả thấy lối tắt) đều thử lại cả vòng, không tách riêng "vắng" với "lối tắt": một đường duy nhất, và chốt
+  cuối là file đang mở.
+- Không hỏi được vị trí file đang mở: dùng cùng thông báo "không an toàn", không thêm câu mới.
+- Vùng cho phép phải khớp cả lần lần ra thư mục trước khi mở và sau khi mở.
+
+### Còn hở, chưa sửa
+
+- **Thư viện family và xuất file** vẫn "kiểm đường dẫn rồi mới mở": đo ở đợt test trước 6,5% (bản trước `feaa3b2`) và 6,9%
+  (`feaa3b2`); `SafePaths` nay đã về bản trước. Dựng lại: một tiến trình đổi tên liên tục file ↔ lối tắt ra ngoài ↔ vắng;
+  tiến trình kia lặp `SafePaths.Problem(root, path)` rồi mở `path`, đếm lần đọc phải nội dung ngoài.
+- **Liên kết cứng** (hard link) trong thư mục dự án trỏ tới file ngoài: không phải lối tắt, vị trí file đang mở vẫn là tên
+  trong thư mục nên được đọc. Có từ trước.
+- Tráo chính thư mục dự án thành lối tắt nhiều lần đúng nhịp (cần quyền ghi ở thư mục cha): vị trí thư mục được lần ra trước
+  và sau khi mở làm khe hẹp lại, không bịt tuyệt đối.
+- Phần Windows (`GetFinalPathNameByHandle`, ổ mạng, ổ ánh xạ, `subst`, tên 8.3) **chưa chạy**: xem `checklist-tmda-1.md`
+  việc 23–26. Ổ nào trả đường dẫn của file khác kiểu với thư mục sẽ bị báo "không an toàn" nhầm.
+
+### Đã kiểm (máy cloud, Linux)
+
+Xoá `obj` / `bin` / `out`; build add-in 2024–2027: 0 cảnh báo, 0 lỗi. Biên dịch test ba nền và `UiSnapshot`: 0 lỗi, không
+cảnh báo mới ở file của phần này. `dotnet test` net10.0: 4743 / 4743. Chưa chạy: test net48 / net8, Windows, CI, Revit thật.

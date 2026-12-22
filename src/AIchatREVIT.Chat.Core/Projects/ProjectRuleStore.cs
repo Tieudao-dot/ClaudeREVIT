@@ -426,7 +426,7 @@ namespace AIchatREVIT.Chat.Projects
             FolderFile? file = null;
             try
             {
-                file = ReadFolder(project.Folder, FolderPath(project, rule), _projects.Cloud);
+                file = ReadFolder(project.Folder, FolderPath(project, rule), token);
             }
             catch (Exception ex) when (FolderAccess.IsDiskError(ex))
             {
@@ -483,6 +483,9 @@ namespace AIchatREVIT.Chat.Projects
             }
         }
 
+        /// <summary>Cách mở file trong thư mục khách; test chen hành động qua đây.</summary>
+        internal GuardedFiles Files { get; } = new GuardedFiles();
+
         /// <summary>
         /// File <c>.md</c> có sẵn trong <c>&lt;thư mục dự án&gt;\AIchatREVIT\</c> mà dự án chưa có, để khách xem trước khi chọn
         /// nhập. Chỉ đọc. Gọi lúc vừa tạo dự án.
@@ -528,7 +531,7 @@ namespace AIchatREVIT.Chat.Projects
                 FolderFile file;
                 try
                 {
-                    file = FolderAccess.Run(_ => ReadFolder(snapshot.Folder, FolderPath(snapshot, rule), _projects.Cloud), _projects.FolderTimeout, token);
+                    file = FolderAccess.Run(cancel => ReadFolder(snapshot.Folder, FolderPath(snapshot, rule), cancel), _projects.FolderTimeout, token);
                 }
                 catch (Exception ex) when (FolderAccess.IsDiskError(ex))
                 {
@@ -594,7 +597,7 @@ namespace AIchatREVIT.Chat.Projects
                 return new ImportListing(RuleFolderState.Unavailable, none);
             }
 
-            if (SafePaths.PassesThroughLink(project.Folder, sub))
+            if (!Files.LinkFree(project.Folder, sub, token))
             {
                 return new ImportListing(RuleFolderState.Unsafe, none);
             }
@@ -635,7 +638,7 @@ namespace AIchatREVIT.Chat.Projects
                     continue;
                 }
 
-                FolderFile file = ReadFolder(project.Folder, info.FullName, _projects.Cloud);
+                FolderFile file = ReadFolder(project.Folder, info.FullName, token);
                 ProjectError? problem = file.Text == null ? (file.TooLarge ? ProjectError.RuleTooLong : ProjectError.RuleDamaged)
                     : file.Text.Length > ProjectLimits.MaxRuleChars ? ProjectError.RuleTooLong
                     : (ProjectError?)null;
@@ -696,7 +699,7 @@ namespace AIchatREVIT.Chat.Projects
                 throw new ProjectException(ProjectError.RuleChanged);
             }
 
-            FolderFile file = ReadFolder(project.Folder, FolderPath(project, rule), _projects.Cloud);
+            FolderFile file = ReadFolder(project.Folder, FolderPath(project, rule), token);
             if (file.Problem != null)
             {
                 return new RuleSaveResult(rule, hash, file.Problem.Value);
@@ -844,8 +847,9 @@ namespace AIchatREVIT.Chat.Projects
         }
 
         /// <summary>Đọc file trong thư mục khách (chạy trên luồng có hạn chờ).</summary>
-        private static FolderFile ReadFolder(string root, string path, CloudFolders cloud)
+        private FolderFile ReadFolder(string root, string path, CancellationToken token)
         {
+            CloudFolders cloud = _projects.Cloud;
             if (cloud.IsCloud(path))
             {
                 return new FolderFile { Problem = RuleFolderState.CloudSynced };
@@ -858,7 +862,7 @@ namespace AIchatREVIT.Chat.Projects
             }
 
             string sub = Path.GetDirectoryName(path)!;
-            if (SafePaths.PassesThroughLink(root, path) || FolderAccess.IsLink(directory))
+            if (!Files.LinkFree(root, path, token) || FolderAccess.IsLink(directory))
             {
                 return new FolderFile { Problem = RuleFolderState.Unsafe };
             }
@@ -882,7 +886,12 @@ namespace AIchatREVIT.Chat.Projects
 
             try
             {
-                return FolderAccess.ReadSteadily(() => ReadFolderFile(root, path));
+                // Vắng, bị giữ hay nghi ngờ một khoảnh khắc (đang được lưu): thử lại cả vòng kiểm → mở → kiểm lại.
+                return Files.Read(root, path, ReadFolderFile, token);
+            }
+            catch (UnsafePathException)
+            {
+                return new FolderFile { Problem = RuleFolderState.Unsafe };
             }
             catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
             {
@@ -890,32 +899,23 @@ namespace AIchatREVIT.Chat.Projects
             }
         }
 
-        private static FolderFile ReadFolderFile(string root, string path)
+        private static FolderFile ReadFolderFile(FileStream stream)
         {
-            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            byte[]? bytes = TextDecoding.ReadUpTo(stream, MaxFolderFileBytes);
+            if (bytes == null)
             {
-                // Kiểm lại sau khi mở: trong lúc chờ thử lại đường dẫn có thể đã thành lối tắt.
-                if (SafePaths.PassesThroughLink(root, path))
-                {
-                    return new FolderFile { Problem = RuleFolderState.Unsafe };
-                }
-
-                byte[]? bytes = TextDecoding.ReadUpTo(stream, MaxFolderFileBytes);
-                if (bytes == null)
-                {
-                    // Quá lớn để so: chắc chắn không phải bản add-in ghi.
-                    return new FolderFile { Exists = true, TooLarge = true, Hash = "size:" + stream.Length };
-                }
-
-                string? text = TextDecoding.Decode(bytes);
-                string? normalized = text == null ? null : Normalize(text);
-                return new FolderFile
-                {
-                    Exists = true,
-                    Text = normalized,
-                    Hash = Hash(normalized ?? "bytes:" + BitConverter.ToString(bytes)),
-                };
+                // Quá lớn để so: chắc chắn không phải bản add-in ghi.
+                return new FolderFile { Exists = true, TooLarge = true, Hash = "size:" + stream.Length };
             }
+
+            string? text = TextDecoding.Decode(bytes);
+            string? normalized = text == null ? null : Normalize(text);
+            return new FolderFile
+            {
+                Exists = true,
+                Text = normalized,
+                Hash = Hash(normalized ?? "bytes:" + BitConverter.ToString(bytes)),
+            };
         }
 
         private static string FolderPath(ProjectInfo project, RuleInfo rule) => Path.Combine(project.Folder, FolderName, rule.Name + Extension);
@@ -936,7 +936,7 @@ namespace AIchatREVIT.Chat.Projects
             try
             {
                 string path = FolderPath(project, rule);
-                FolderFile file = ReadFolder(project.Folder, path, _projects.Cloud);
+                FolderFile file = ReadFolder(project.Folder, path, token);
                 if (file.Problem != null)
                 {
                     return file.Problem.Value;
@@ -954,15 +954,23 @@ namespace AIchatREVIT.Chat.Projects
 
                     // Chỉ tạo thư mục con: thư mục dự án mất thì ReadFolder đã báo, không dựng lại.
                     Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                    if (SafePaths.PassesThroughLink(project.Folder, path))
+                    if (!Files.LinkFree(project.Folder, path, token))
                     {
                         return RuleFolderState.Unsafe;
                     }
 
-                    FolderAccess.WriteAtomic(path, new UTF8Encoding(false).GetBytes(text), null, token);
+                    // Chữ chỉ được ghi vào file tạm đã kiểm là nằm trong thư mục dự án (kiểm trên chính file đang mở).
+                    List<string> roots = RealPaths.RootForms(project.Folder);
+                    Files.BeforeWrite?.Invoke();
+                    FolderAccess.WriteAtomic(path, new UTF8Encoding(false).GetBytes(text), null, token,
+                        temporary => Files.CheckInside(project.Folder, roots, temporary));
                 }
 
                 return RuleFolderState.InSync;
+            }
+            catch (UnsafePathException)
+            {
+                return RuleFolderState.Unsafe;
             }
             catch (Exception ex) when (FolderAccess.IsDiskError(ex))
             {

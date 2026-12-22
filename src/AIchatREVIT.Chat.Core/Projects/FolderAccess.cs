@@ -150,13 +150,15 @@ namespace AIchatREVIT.Chat.Projects
         }
 
         /// <summary>Ghi ra file tạm cạnh đích rồi đổi tên; <paramref name="backup"/> khác null thì giữ bản trước ở đó.</summary>
-        public static void WriteAtomic(string path, byte[] bytes, string? backup, CancellationToken token)
+        public static void WriteAtomic(string path, byte[] bytes, string? backup, CancellationToken token, Action<FileStream>? check = null)
         {
             string temporary = Path.Combine(Path.GetDirectoryName(path)!, "~" + Guid.NewGuid().ToString("N").Substring(0, 12) + ".tmp");
             try
             {
                 using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
+                    // Trước khi ghi byte nào: ném ra ở đây thì file tạm bị xoá, đích không đổi.
+                    check?.Invoke(stream);
                     stream.Write(bytes, 0, bytes.Length);
                     stream.Flush(true);
                 }

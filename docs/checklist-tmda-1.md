@@ -27,3 +27,7 @@ TM1 chưa có giao diện nên **chưa bấm được gì**. Mọi việc dướ
 | 20 | Dự án có vài quy tắc trên ổ mạng, rút mạng, kiểm quy tắc; cùng lúc mở Revit thứ hai lưu quy tắc | Chờ tối đa khoảng 60 giây một lần (không nhân số file); Revit thứ hai không bị báo "bận" |
 | 21 | Xoá một file trong `%AppData%\AIchatREVIT\projects\rules\…` rồi kiểm quy tắc | Báo đúng tên quy tắc hỏng, quy tắc khác vẫn áp dụng, lấy lại được từ thư mục dự án |
 | 22 | Mở file quy tắc trong `AIchatREVIT\` bằng Word, để nguyên; tạo dự án mới trên thư mục đó (sau khi gỡ dự án cũ) | Danh sách nhập quy tắc không có file `~$…` |
+| 23 | Trên Revit 2024 và một đời mới: thư mục dự án ở ổ máy, ổ mạng `\\máy\chia-sẻ\thư-mục`, ổ ánh xạ, ổ `subst`, đường DFS nếu có, chọn bằng tên ngắn kiểu `HOSOCU~1`, gõ sai hoa thường; đọc tài liệu, lưu và kiểm quy tắc | Đọc và lưu được. **Không** cái nào báo "không an toàn" (nếu có: ghi lại loại ổ và đường dẫn) |
+| 24 | Mở file Word / Excel trong thư mục, bấm Lưu liên tục trong lúc cho add-in đọc; hai Revit cùng lưu một quy tắc | Đọc được hoặc báo không mở được, không báo "không an toàn" |
+| 25 | (Cần Developer Mode) trong thư mục dự án: `mklink bi-mat.txt C:\Users\<tên>\ngoai.txt`, liệt kê rồi đọc; thay một file đang có bằng lối tắt như vậy sau khi liệt kê | Bị bỏ qua khi liệt kê; đọc thì báo không an toàn, không thấy chữ của file ngoài |
+| 26 | Ổ mạng có người dùng không được xem thư mục cha của thư mục dự án; NAS (Synology, QNAP) nếu có | Đọc và lưu được |

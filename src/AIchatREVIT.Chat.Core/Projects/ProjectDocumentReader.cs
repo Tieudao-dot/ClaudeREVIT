@@ -38,6 +38,9 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Cho test: luồng đọc hiểu nội dung đã dừng hẳn.</summary>
         internal Action? ExtractionEnded { get; set; }
 
+        /// <summary>Cách mở file trong thư mục khách; test chen hành động qua đây.</summary>
+        internal GuardedFiles Files { get; } = new GuardedFiles();
+
         /// <summary>Đọc với hạn chờ đã duyệt (<see cref="ProjectLimits.FileTimeout"/>).</summary>
         public DocumentContent Read(ProjectListing listing, int number, CancellationToken token) =>
             Read(listing, number, ProjectLimits.FileTimeout, token);
@@ -68,7 +71,7 @@ namespace AIchatREVIT.Chat.Projects
             byte[] bytes;
             try
             {
-                (ReadReason reason, byte[]? content) = FolderAccess.Run(_ => Open(listing!.Root, file, _cloud), timeout, token);
+                (ReadReason reason, byte[]? content) = FolderAccess.Run(cancel => Open(listing!.Root, file, cancel), timeout, token);
                 if (content == null)
                 {
                     return DocumentContent.Unreadable(reason);
@@ -146,8 +149,9 @@ namespace AIchatREVIT.Chat.Projects
             }
         }
 
-        private static (ReadReason, byte[]?) Open(string root, ProjectFile file, CloudFolders cloud)
+        private (ReadReason, byte[]?) Open(string root, ProjectFile file, CancellationToken token)
         {
+            CloudFolders cloud = _cloud;
             string path = Path.GetFullPath(Path.Combine(root, file.RelativePath));
             if (cloud.IsCloud(path))
             {
@@ -167,29 +171,27 @@ namespace AIchatREVIT.Chat.Projects
                 return (place == CloudFolders.Place.Cloud ? ReadReason.CloudSynced : ReadReason.CannotOpen, null);
             }
 
-            if (!SafePaths.IsInside(root, path) || SafePaths.PassesThroughLink(root, path))
+            if (!SafePaths.IsInside(root, path))
             {
                 return (ReadReason.Unsafe, null);
             }
 
-            // Word, Excel... lưu bằng cách thay file: vắng hay bị giữ một khoảnh khắc thì thử lại.
+            // Word, Excel... lưu bằng cách thay file: vắng hay bị giữ một khoảnh khắc thì thử lại cả vòng kiểm → mở → kiểm lại.
             try
             {
-                return FolderAccess.ReadSteadily<(ReadReason, byte[]?)>(
-                    () =>
+                return Files.Read<(ReadReason, byte[]?)>(
+                    root,
+                    path,
+                    stream =>
                     {
-                        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-                        {
-                            // Kiểm lại sau khi mở: đường dẫn đổi thành lối tắt giữa lúc kiểm và lúc mở thì bỏ, chưa đọc byte nào.
-                            if (SafePaths.PassesThroughLink(root, path))
-                            {
-                                return (ReadReason.Unsafe, null);
-                            }
-
-                            byte[]? bytes = TextDecoding.ReadUpTo(stream, ProjectScanner.MaxBytes(file.Kind));
-                            return bytes == null ? (ReadReason.TooLarge, null) : (ReadReason.None, bytes);
-                        }
-                    });
+                        byte[]? bytes = TextDecoding.ReadUpTo(stream, ProjectScanner.MaxBytes(file.Kind));
+                        return bytes == null ? (ReadReason.TooLarge, null) : (ReadReason.None, bytes);
+                    },
+                    token);
+            }
+            catch (UnsafePathException)
+            {
+                return (ReadReason.Unsafe, null);
             }
             catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
             {

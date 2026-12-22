@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -21,6 +22,72 @@ namespace AIchatREVIT.Chat.Projects
             try
             {
                 return Path.DirectorySeparatorChar == '\\' ? Windows(fullPath) : Other(fullPath);
+            }
+            catch (Exception ex) when (FolderAccess.IsDiskError(ex) || ex is TargetInvocationException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Vị trí thật của thư mục theo cả hai kiểu tên Windows trả (đã chuẩn hoá; tên lúc mở), để so được với
+        /// <see cref="OfHandle"/> dù file bên trong chỉ hỏi được một kiểu. Rỗng là không lần ra được.
+        /// </summary>
+        public static List<string> RootForms(string fullPath)
+        {
+            var forms = new List<string>();
+            try
+            {
+                if (Path.DirectorySeparatorChar != '\\')
+                {
+                    string? real = Other(fullPath);
+                    if (real != null)
+                    {
+                        forms.Add(real);
+                    }
+
+                    return forms;
+                }
+
+                using (SafeFileHandle handle = Open(fullPath))
+                {
+                    if (!handle.IsInvalid)
+                    {
+                        foreach (uint flags in new uint[] { 0, 8 })
+                        {
+                            string? form = Final(handle, flags);
+                            if (form != null)
+                            {
+                                forms.Add(form);
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex) when (FolderAccess.IsDiskError(ex) || ex is TargetInvocationException)
+            {
+                forms.Clear();
+            }
+
+            return forms;
+        }
+
+        /// <summary>
+        /// Đường dẫn thật của CHÍNH file đang mở (đã đi qua mọi lối tắt lúc mở), null nếu không hỏi được. Ngoài Windows chỉ để test
+        /// trên máy build (Linux: <c>/proc/self/fd</c>); add-in chỉ chạy trên Windows.
+        /// </summary>
+        public static string? OfHandle(FileStream stream)
+        {
+            try
+            {
+                SafeFileHandle handle = stream.SafeFileHandle;
+                if (Path.DirectorySeparatorChar == '\\')
+                {
+                    return Final(handle, 0) ?? Final(handle, 8);
+                }
+
+                var entry = new FileInfo("/proc/self/fd/" + handle.DangerousGetHandle().ToInt64());
+                return typeof(FileSystemInfo).GetProperty("LinkTarget")?.GetValue(entry) as string;
             }
             catch (Exception ex) when (FolderAccess.IsDiskError(ex) || ex is TargetInvocationException)
             {
@@ -53,10 +120,13 @@ namespace AIchatREVIT.Chat.Projects
             : path.StartsWith(@"\\", StringComparison.Ordinal) ? @"\\?\UNC\" + path.Substring(2)
             : @"\\?\" + path;
 
+        // Quyền truy cập 0: chỉ lấy thông tin. BACKUP_SEMANTICS để mở được thư mục; không có OPEN_REPARSE_POINT nên đi theo lối tắt.
+        private static SafeFileHandle Open(string fullPath) =>
+            NativeMethods.CreateFile(Long(fullPath), 0, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero);
+
         private static string? Windows(string fullPath)
         {
-            // Quyền truy cập 0: chỉ lấy thông tin. BACKUP_SEMANTICS để mở được thư mục; không có OPEN_REPARSE_POINT nên đi theo lối tắt.
-            using (SafeFileHandle handle = NativeMethods.CreateFile(Long(fullPath), 0, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero))
+            using (SafeFileHandle handle = Open(fullPath))
             {
                 if (handle.IsInvalid)
                 {
