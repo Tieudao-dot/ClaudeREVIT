@@ -1,7 +1,7 @@
 # Lịch sử trò chuyện, đợt 1: riêng tư
 
 Nhánh `rvt/lich-su1`, tách từ `130f03b`. Kế hoạch: [`../cai-thien/ke-hoach-lich-su.md`](../cai-thien/ke-hoach-lich-su.md).
-**Chưa chạy trên Windows, Revit thật hay Claude Code thật. Chưa có test độc lập.** Máy build không chạy `claude purge`
+**Chưa chạy trên Windows, Revit thật hay Claude Code thật.** Test độc lập: [`lich-su1-test.md`](lich-su1-test.md). Máy build không chạy `claude purge`
 (kể cả `--dry-run`); chỉ chạy `--version`, `--help`, `purge --help`.
 
 ## Đã làm
@@ -78,3 +78,5 @@ ba nền biên dịch 0 lỗi, 120 cảnh báo (bằng trước); bốn đời a
 - Lần "Xoá toàn bộ" mà lịch sử còn sót: file chưa nạp trong phiên vẫn giữ mã phiên cũ; mở lại thì lượt đầu báo lỗi nối phiên
   một lần rồi chạy bình thường.
 - Đang có đúng 100 dự án trở lên thì không kết luận "khách đã xoá".
+- Lệnh dọn chỉ chạy khi `claude --version` thoát 0 và không có hậu tố; "không có gì" sau khi đã chat trong phiên là "chưa
+  xoá hết". Các giới hạn tìm thêm ở lượt test: [`lich-su1-test.md`](lich-su1-test.md).

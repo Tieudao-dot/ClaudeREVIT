@@ -686,6 +686,24 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.Contains("cau giu lai", Disk());
         }
 
+        [Fact]
+        public async Task DeleteOne_WhenUndoStartsWhileTheCardIsOpen_DeletesNothing()
+        {
+            HistoryChat seed = Window();
+            await TwoConversations(seed);
+            var surface = new UndoingSurface();
+            var history = new ChatHistoryController(new ChatHistoryStore(_temp.Path), new MemoryChatHistorySettings(), new FakeSessionBackend());
+            history.Attach(surface);
+            history.ActivateDocument(_a);
+            history.Conversations.IsOpen = true;
+            ConversationRowViewModel row = history.Conversations.Rows.Single(r => r.Title == "cau bi mat");
+            surface.UndoStartsWhileAsking = true;
+
+            row.DeleteCommand.Execute(null);
+
+            Assert.Contains("cau bi mat", Disk());
+        }
+
         /// <summary>Giữ khoá theo file từ một luồng khác, như cửa sổ Revit kia đang ghi.</summary>
         private IDisposable HoldLock(ProjectIdentity identity) => new HeldLock(new ChatHistoryStore(_temp.Path), identity.HistoryCode!);
 
