@@ -249,5 +249,6 @@ TM1 đạt phần kiểm được trên cloud: `rvt/tmda-1-loi-test` @ `4725d93`
 | 5 | Tiêu đề "Trang 1", "Trang 2"… trong nội dung PDF | Duyệt |
 | 6 | Chỉ 1–3 dòng font cũ lẫn trong file tốt | Xét thêm từng dòng. Mức chốt lại sau khi đo 70 câu và 24 640 dòng chữ thường: từ **3** tiếng nghi, **1** dấu hiệu mạnh, 60% tiếng có dấu là nghi (trước đó 4 và 2). Dòng quá ngắn vẫn có thể lọt |
 | 7 | Mức 3 / 1 báo nhầm dòng ký hiệu như "ỐNG ØA ØC DÀY 5 µM" (lộ trên CI net48) | Giữ 3 / 1; không tính `Ø` kèm chữ hoa và đơn vị `µM`, `µA`… là chữ nghi |
+| 8 | Còn báo nhầm "Bu lông 4×M16, 6×M20, 8×M24", "Cáp 3×C10…" | Cụm chỉ gồm ký hiệu kỹ thuật, số và một chữ cái (×M16, 3÷A, ½N, ®A) không tính là chữ nghi; phải đo, làm giảm số câu bắt được thì báo lại trước khi dùng |
 
 Chọn kỹ thuật của thread, khách không thấy: giấy phép để cạnh chương trình phụ. Khi làm ký số phải ký thêm file `.exe` phụ.
