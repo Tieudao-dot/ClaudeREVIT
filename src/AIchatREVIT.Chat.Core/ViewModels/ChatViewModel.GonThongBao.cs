@@ -14,8 +14,8 @@ namespace AIchatREVIT.Chat.ViewModels
     {
         private readonly HashSet<string> _adminSeenBefore = new HashSet<string>(StringComparer.Ordinal);
         private readonly HashSet<string> _adminDismissed = new HashSet<string>(StringComparer.Ordinal);
+        private HashSet<string> _adminStored = new HashSet<string>(StringComparer.Ordinal); // đúng những gì đang nằm trong file
         private IFirstRunStore? _adminMemory;
-        private string _adminSavedSet = string.Empty;
         private bool _paneShown;
 
         /// <summary>Gắn nơi nhớ các skill Admin đã được nhắc. Không gắn thì chỉ nhớ tới khi đóng Revit.</summary>
@@ -25,14 +25,15 @@ namespace AIchatREVIT.Chat.ViewModels
             try
             {
                 _adminSeenBefore.UnionWith(memory.Load().Keys);
+                _adminStored = new HashSet<string>(_adminSeenBefore, StringComparer.Ordinal);
             }
             catch (Exception)
             {
                 // Không đọc được: nhắc thêm một lần.
             }
 
+            SyncAdminCard();
             OnPropertyChanged(nameof(ShowAdminSkillCard));
-            SaveAdminCardIfShown();
         }
 
         /// <summary>
@@ -45,34 +46,66 @@ namespace AIchatREVIT.Chat.ViewModels
 
         private IReadOnlyList<string> AdminWaiting => _skills?.AdminWaitingKeys ?? (IReadOnlyList<string>)Array.Empty<string>();
 
+        /// <summary>
+        /// Khung chat ẩn hay hiện lại. Đang ẩn thì không tính là khách đã được nhắc: skill Admin tải về lúc đó vẫn được nhắc khi khung
+        /// chat hiện lại, kể cả ở lần mở Revit sau.
+        /// </summary>
+        public void NotePaneVisibility(bool visible)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (visible)
+            {
+                NotePaneShown();
+            }
+            else
+            {
+                _paneShown = false;
+                _greeting?.MarkHidden();
+            }
+        }
+
         private void NotePaneShown()
         {
             _paneShown = true;
             _greeting?.MarkShown();
-            SaveAdminCardIfShown();
+            SyncAdminCard();
         }
 
         private void DismissAdminCard() => _adminDismissed.UnionWith(AdminWaiting);
 
-        private void SaveAdminCardIfShown()
+        /// <summary>
+        /// Khớp phần "đã nhắc" với bộ skill đang chờ rồi ghi nếu đổi. Skill đã xem hay đã bị gỡ rời khỏi danh sách (cả trong file):
+        /// được gán lại thì phải xem lại (Đ9) nên cũng được nhắc lại.
+        /// </summary>
+        private void SyncAdminCard()
         {
-            if (!_paneShown || _adminMemory == null || !ShowAdminSkillCard)
+            if (_adminMemory == null || _skills == null)
             {
                 return;
             }
 
-            // Chỉ giữ bộ đang chờ: skill đã xem hay đã gỡ rời khỏi file, gán lại thì được nhắc lại.
-            Dictionary<string, int> waiting = AdminWaiting.Distinct(StringComparer.Ordinal).ToDictionary(k => k, k => 1, StringComparer.Ordinal);
-            string set = string.Join("\n", waiting.Keys.OrderBy(k => k, StringComparer.Ordinal));
-            if (set == _adminSavedSet)
+            var waiting = new HashSet<string>(AdminWaiting, StringComparer.Ordinal);
+            _adminSeenBefore.IntersectWith(waiting);
+            _adminDismissed.IntersectWith(waiting);
+            var next = new HashSet<string>(_adminStored.Where(waiting.Contains), StringComparer.Ordinal);
+            if (_paneShown && ShowAdminSkillCard)
+            {
+                next.UnionWith(waiting);
+            }
+
+            if (next.SetEquals(_adminStored))
             {
                 return;
             }
 
-            _adminSavedSet = set;
+            _adminStored = next;
             try
             {
-                _adminMemory.Save(waiting);
+                _adminMemory.Save(next.ToDictionary(k => k, k => 1, StringComparer.Ordinal));
             }
             catch (Exception)
             {

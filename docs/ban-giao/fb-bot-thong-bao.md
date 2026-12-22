@@ -60,8 +60,7 @@ Số dòng tính trên commit của nhánh này, đường dẫn tính từ `src
 - Thẻ một dòng không kê tên khi có nhiều skill (bấm Xem là thấy). Khung hẹp thì câu tự xuống dòng, không cắt chữ.
 - Thẻ skill còn nguyên hết phiên đang mở (tới khi vào mục Skill vẽ); lần mở Revit sau mới thôi.
 - Lời chào tính là "đã hiện" kể cả lúc đang nằm sau màn hình giới thiệu lần đầu.
-- Skill Admin tải về khi khung chat đã đóng tạm vẫn được tính là đã nhắc (khung chat đã từng hiện trong phiên); skill vẫn
-  nằm chờ xem trong mục Skill vẽ.
+- Khung chat đang ẩn thì chưa tính là đã nhắc hay đã chào (sửa ở bước test, `docs/ban-giao/fb-bot-thong-bao-test.md`).
 - Người đang dùng từ trước sẽ thấy lời chào thêm đúng một lần sau khi cập nhật.
 
 ## Còn hỏi chủ dự án

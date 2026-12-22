@@ -94,7 +94,11 @@ namespace AIchatREVIT.Chat.Views
 
         private void OnDayMayHaveChanged(object sender, MouseEventArgs e) => ViewModel.RefreshMessageTimes();
 
-        private void OnPaneVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => ViewModel.RefreshMessageTimes();
+        private void OnPaneVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            ViewModel.NotePaneVisibility(e.NewValue is bool visible && visible); // feedback F4: đang ẩn thì chưa tính là đã nhắc
+            ViewModel.RefreshMessageTimes();
+        }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {

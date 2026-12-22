@@ -85,6 +85,9 @@ namespace AIchatREVIT.Chat.ViewModels
             SaveIfShown();
         }
 
+        /// <summary>Khung chat vừa ẩn: lời chào hiện ra lúc đang ẩn thì chưa tính là đã chào.</summary>
+        public void MarkHidden() => _paneShown = false;
+
         /// <summary>Các dòng của lời chào (mỗi dòng một đoạn).</summary>
         public IReadOnlyList<string> Lines => _lines;
 

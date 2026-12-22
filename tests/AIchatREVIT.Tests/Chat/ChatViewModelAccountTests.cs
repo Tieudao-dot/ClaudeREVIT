@@ -59,6 +59,22 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
+        public async Task ClaudeCodeProblemAtStartup_StillSaysWhyInTheChat()
+        {
+            // Feedback F4 bớt tin lúc mở; lỗi (vd bản Claude Code quá cũ) thì không được bớt: không có dòng nhắc nào khác nói lý do.
+            string reason = AgentTexts.VersionTooOld(new ClaudeVersion(1, 0, 0), ClaudeCodeLimits.MinimumVersion);
+            var account = new FakeAccount { Status = new AccountStatus(AccountState.ClaudeCodeProblem, AgentTexts.AccountUnknown, reason) };
+            var vm = new ChatViewModel(new EchoChatBackend(EchoChatBackendOptions.Immediate), new InlineUiDispatcher(), account);
+
+            vm.EnsureAccountChecked();
+            await WaitAsync(vm.CurrentAccountTask);
+
+            ChatMessageViewModel hint = vm.Messages.Last();
+            Assert.Equal(reason, hint.Text);
+            Assert.True(hint.IsError);
+        }
+
+        [Fact]
         public async Task NotInstalled_ShowsOnlyTheNagAtStartup_InstallHintOnRecheck_AndNoLogin()
         {
             var account = new FakeAccount { Status = new AccountStatus(AccountState.NotInstalled, AgentTexts.AccountNotInstalled, AgentTexts.InstallHint) };

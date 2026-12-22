@@ -16,5 +16,7 @@ Cần Windows có Revit. Để thử "lần đầu": đóng Revit, xoá `greetin
 | 9 | Không bấm gì, đóng Revit, mở lại | Thẻ ở đầu khung không hiện lại; Thêm ▾ > Skill vẽ vẫn thấy skill chờ xem, tắt |
 | 10 | Bấm "Xem", đọc, bật | Skill bật được; chưa xem thì không bật được |
 | 11 | Sửa nội dung skill đó trên Sheet, chờ add-in tải | Thẻ một dòng hiện lại |
+| 11b | Đóng khung chat, gán skill Admin mới trên Sheet, chờ add-in tải, đóng Revit; mở lại | Thẻ một dòng hiện (chưa ai thấy nên chưa tính) |
+| 11c | Gỡ skill đã xem trên Sheet, mở khung chat; gán lại đúng skill đó | Thẻ một dòng hiện lại, skill đang tắt, phải xem lại |
 | 12 | (Máy bị khoá / hết hạn) | Thẻ chặn vẫn hiện như cũ |
 | 13 | Mở khung hẹp nhất, giao diện tối | Thẻ một dòng đọc được, nút không che chữ |

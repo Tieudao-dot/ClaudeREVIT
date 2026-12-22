@@ -266,6 +266,11 @@ namespace AIchatREVIT.Chat.ViewModels
                     }
 
                     OnPropertyChanged(nameof(ShowAdminSkillCard));
+                    if (!value)
+                    {
+                        SyncAdminCard(); // skill tới lúc mục đang mở: đóng mục thì thẻ hiện, và được ghi nhớ
+                    }
+
                     if (value)
                     {
                         CloseOtherPanels(ChatPanel.Skills); // đợt UX 3 (ý 3)
@@ -493,9 +498,9 @@ namespace AIchatREVIT.Chat.ViewModels
             {
                 if (e.PropertyName == nameof(SkillsPanelViewModel.AdminCardText) || e.PropertyName == nameof(SkillsPanelViewModel.HasAdminCard))
                 {
+                    SyncAdminCard();
                     OnPropertyChanged(nameof(ShowAdminSkillCard));
                     OnPropertyChanged(nameof(AdminSkillCardText));
-                    SaveAdminCardIfShown();
                 }
             };
             OnPropertyChanged(nameof(ShowAdminSkillCard));

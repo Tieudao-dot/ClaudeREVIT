@@ -108,6 +108,111 @@ namespace AIchatREVIT.Tests.Chat
             Assert.True(panel.HasAdminCard);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void AdminCard_ShownAgain_WhenTheSameSkillIsRemovedAndAssignedAgain(bool reviewedInsteadOfRemovedFirst)
+        {
+            using var sandbox = new SkillSandbox();
+            var admin = new FakeAdminSource();
+            var skill = new SkillDocument("quy-chuan", "Quy chuẩn.", "Bản 1.");
+            admin.Skills.Add(skill);
+            SkillLibrary library = sandbox.Library(admin);
+            var store = new MemoryFirstRunStore();
+
+            using (var panel = Panel(library))
+            using (ChatViewModel vm = Chat(panel, store))
+            {
+                vm.EnsureAccountChecked();
+                if (reviewedInsteadOfRemovedFirst)
+                {
+                    library.MarkReviewed(library.Skills.Single().Id);
+                    Assert.False(vm.ShowAdminSkillCard);
+                    Assert.Empty(store.Load());
+                }
+            }
+
+            // Lần mở sau: skill đã bị gỡ khỏi máy, rồi được gán lại đúng nội dung cũ.
+            admin.Skills.Clear();
+            library.ForgetAdmin(new[] { "quy-chuan" });
+            library.Reload();
+            using (var panel = Panel(library))
+            using (ChatViewModel vm = Chat(panel, store))
+            {
+                vm.EnsureAccountChecked();
+                Assert.Empty(store.Load());
+                admin.Skills.Add(skill);
+                library.Reload();
+                Assert.True(vm.ShowAdminSkillCard);
+                Assert.False(library.Skills.Single().Enabled);
+            }
+        }
+
+        [Fact]
+        public void AdminCard_ArrivingWhileThePaneIsHidden_IsNotCountedAsShown()
+        {
+            using var sandbox = new SkillSandbox();
+            var admin = new FakeAdminSource();
+            SkillLibrary library = sandbox.Library(admin);
+            var store = new MemoryFirstRunStore();
+            using var panel = Panel(library);
+            using ChatViewModel vm = Chat(panel, store);
+            vm.EnsureAccountChecked();
+            vm.NotePaneVisibility(false);
+
+            admin.Skills.Add(new SkillDocument("quy-chuan", "Quy chuẩn.", "Bản 1."));
+            library.Reload();
+            Assert.Equal(0, store.Saves); // chưa ai thấy: lần mở Revit sau vẫn nhắc
+
+            vm.NotePaneVisibility(true);
+            Assert.True(vm.ShowAdminSkillCard);
+            Assert.Single(store.Load());
+        }
+
+        [Fact]
+        public void AdminCard_ArrivingWhileTheSkillPanelIsOpen_IsRememberedOnceTheCardShows()
+        {
+            using var sandbox = new SkillSandbox();
+            var admin = new FakeAdminSource();
+            SkillLibrary library = sandbox.Library(admin);
+            var store = new MemoryFirstRunStore();
+            using var panel = Panel(library);
+            using ChatViewModel vm = Chat(panel, store);
+            vm.EnsureAccountChecked();
+            vm.IsSkillsPanelOpen = true;
+            admin.Skills.Add(new SkillDocument("quy-chuan", "Quy chuẩn.", "Bản 1."));
+            library.Reload();
+            Assert.Equal(0, store.Saves);
+
+            vm.IsSkillsPanelOpen = false;
+            Assert.True(vm.ShowAdminSkillCard);
+            Assert.Single(store.Load());
+        }
+
+        [Fact]
+        public void Greeting_AppearingWhileThePaneIsHidden_IsNotCountedAsShown()
+        {
+            var store = new MemoryFirstRunStore();
+            var vm = new ChatViewModel(new EchoChatBackend(EchoChatBackendOptions.Immediate), new InlineUiDispatcher());
+            GreetingViewModel greeting = Greeting(store);
+            greeting.SetContext("A", true);
+            vm.AttachGreeting(greeting);
+            greeting.SetContext("A", true);
+            vm.EnsureAccountChecked();
+            vm.NotePaneVisibility(false);
+            greeting.SetContext("B", false);
+            Assert.Equal(0, store.Saves);
+            vm.NotePaneVisibility(true);
+            Assert.Equal(1, store.Saves);
+        }
+
+        [Fact]
+        public void ThePane_ReportsWhenItIsHidden()
+        {
+            string pane = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "ChatPane.xaml.cs"));
+            Assert.Contains("ViewModel.NotePaneVisibility(", pane);
+        }
+
         [Fact]
         public void TheAddin_NoLongerAttachesTheStartCard_AndRemembersGreetingAndAdminCard()
         {
@@ -117,6 +222,9 @@ namespace AIchatREVIT.Tests.Chat
             Assert.Contains("SeenMarks(\"greeting.json\")", code);
             Assert.Contains("SeenMarks(\"admin-skill-card.json\")", code);
         }
+
+        private static SkillsPanelViewModel Panel(SkillLibrary library) =>
+            new SkillsPanelViewModel(library, new InlineUiDispatcher(), new SkillsPanelViewModelTests.FakeDialogs(), new SkillsPanelViewModelTests.RecordingOpener(), null);
 
         private static ChatViewModel Chat(SkillsPanelViewModel panel, IFirstRunStore store)
         {
