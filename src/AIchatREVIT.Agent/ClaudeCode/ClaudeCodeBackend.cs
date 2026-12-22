@@ -241,7 +241,7 @@ namespace AIchatREVIT.Agent
                     {
                         _sinceStart.Start();
                         _sinceActivity.Start();
-                        WritePromptInBackground(prompt);
+                        WritePromptInBackground(FileMentionGuard.Neutralize(prompt));
                         Task<string> stderrTask = ProcessCapture.ReadTailAsync(_process.StandardError, 8192);
                         readerTask = Task.Factory.StartNew(ReadLoop, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
                         _sink.ReportStatus(AgentTexts.StatusWaiting);
