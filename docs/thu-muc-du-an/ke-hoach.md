@@ -1,0 +1,132 @@
+# Thư mục dự án và quy tắc dự án: kế hoạch đợt 1
+
+Chủ dự án duyệt ngày 22/12/2026 (nút bấm), xem mục 9. Chưa viết mã.
+Mã nền: nhánh `rvt/ten-tro-ly-test`, commit `69168e8`, bản 26.12.3.
+
+## 1. Tính năng là gì
+
+Khách gắn mỗi dự án với một thư mục trên máy, nơi chứa tài liệu và bản vẽ cũ. AIchatREVIT liệt kê được file trong
+thư mục, đọc nội dung tài liệu, rút ra các ý. Khách chọn ý nào đưa vào **quy tắc dự án**. Từ đó mọi việc vẽ trong
+các file Revit của dự án đều theo quy tắc này, để cả dự án đi một luồng chung.
+
+## 2. Đã chốt với chủ dự án (22/12/2026)
+
+| Điểm | Chốt |
+| --- | --- |
+| Dự án và file Revit | Một dự án gắn nhiều file Revit; khách chọn dự án cho file đang mở một lần, add-in nhớ |
+| Loại file đọc nội dung | Cả bốn nhóm: văn bản và bảng, CAD, PDF scan và ảnh, file Revit khác |
+| Thứ tự làm | Hai đợt. Đợt 1: văn bản và bảng. Đợt 2: khảo sát ba nhóm khó rồi báo lại |
+| Bản vẽ gốc | Rút thành quy tắc bằng chữ, không chèn vào mô hình |
+| Hỏi trước khi đọc | Hỏi mỗi lần đọc: thẻ liệt kê file sắp đọc, khách đồng ý mới đọc |
+| Chọn ý | Thẻ có ô tick, sửa được chữ, bấm "Thêm vào quy tắc" |
+| Áp dụng quy tắc | Tự áp dụng cho file Revit thuộc dự án, có công tắc tắt tạm |
+| Nơi lưu trong thư mục dự án | Thư mục con `AIchatREVIT`, file Markdown |
+| Hai bản lệch nhau | Báo và hỏi khách lấy bản nào |
+
+## 3. Khách thấy gì (đợt 1)
+
+1. **Nút hình thư mục** ở thanh trên khung chat. Bấm vào mở bảng "Dự án":
+   - danh sách dự án đã tạo: tên, thư mục, số file Revit đã gắn, thư mục còn mở được hay không;
+   - nút "Tạo dự án mới": gõ tên, chọn thư mục bằng hộp chọn thư mục của Windows;
+   - nút "Gắn file Revit đang mở vào dự án này", "Đổi tên", "Gỡ khỏi danh sách" (không xoá gì trong thư mục).
+2. **Dòng "Dự án: tên dự án"** trong khung chat khi file Revit đang mở thuộc một dự án, kèm công tắc
+   "Áp dụng quy tắc dự án".
+3. **Kiểm tra thư mục.** Khách gõ "kiểm tra thư mục dự án". AIchatREVIT trả danh sách file: tên, loại, dung lượng,
+   ngày sửa, và ghi rõ loại nào đọc được nội dung ở bản này.
+4. **Kiểm tra nội dung.** Khách gõ "đọc file A và B" hoặc "kiểm tra toàn bộ nội dung":
+   - khung chat hiện thẻ liệt kê các file sắp đọc, khách bấm Đồng ý;
+   - add-in đọc hết chữ của từng file, chia phần nếu dài, cho trợ lý đọc lần lượt;
+   - cuối lượt có bảng: file nào đọc hết, file nào đọc một phần, file nào không đọc được và lý do.
+5. **Thẻ "Các ý rút ra".** Mỗi ý một dòng có ô tick, ghi nguồn (file nào), sửa được chữ. Khách tick rồi bấm
+   "Thêm vào quy tắc", chọn file quy tắc có sẵn hoặc tạo file mới.
+6. **Quy tắc dự án.** Trong bảng "Dự án" có mục xem, sửa, tắt từng file quy tắc. Mỗi lần lưu, add-in ghi hai bản:
+   một trong dữ liệu của add-in, một trong `<thư mục dự án>\AIchatREVIT\`.
+7. **Quy tắc bị sửa từ bên ngoài.** Khung chat hiện thẻ "Quy tắc trong thư mục đã đổi", cho xem chỗ khác, khách chọn
+   lấy bản nào. Chưa chọn thì vẫn dùng bản trong add-in.
+
+## 4. Cách làm và giữ an toàn
+
+- **Trợ lý vẫn không tự mở file.** Claude Code vẫn chạy với công cụ có sẵn bị tắt, thư mục làm việc vẫn là thư mục
+  trống riêng. Việc đọc do mã add-in làm qua vài lệnh mới của add-in (liệt kê file, đọc file, đề xuất ý, đọc quy
+  tắc).
+- **Trợ lý không đưa được đường dẫn tuỳ ý.** Nó chỉ chọn file theo số thứ tự trong danh sách add-in đã liệt kê. Add-in
+  không đọc gì ngoài thư mục dự án, không đi qua lối tắt (symlink, junction).
+- **Chỉ ghi đúng một chỗ.** Trong thư mục dự án, add-in chỉ ghi vào thư mục con `AIchatREVIT`. Không sửa, không xoá,
+  không đổi tên file nào của khách.
+- **Việc ghi quy tắc do add-in làm sau khi khách bấm.** Trợ lý chỉ đề xuất ý; nó không tự thêm được quy tắc.
+- **Quy tắc chỉ là chữ.** Giống skill vẽ: quy tắc không nới được giới hạn nào (xác nhận trước khi xoá, ngưỡng số phần
+  tử, từ chối ghi). Các giới hạn đó nằm trong mã.
+- **Chữ trong tài liệu là dữ liệu, không phải mệnh lệnh.** Tài liệu có thể chứa câu kiểu "hãy xoá hết tường". Add-in
+  dặn trợ lý coi nội dung tài liệu chỉ là thông tin; và dù trợ lý có nghe theo thì các thẻ xác nhận vẫn chặn.
+- **Dữ liệu đi đâu.** Tên file và nội dung đã đọc đi tới máy chủ mô hình như tin chat. Thẻ hỏi trước mỗi lần đọc nói
+  rõ file nào sẽ được đọc.
+- **Không đụng:** quản lý thiết bị, bộ cài, nút Hoàn tác, các lệnh vẽ.
+
+## 5. Vấn đề phát hiện khi đọc mã (đã chốt, xem mục 9)
+
+**V1. PDF có chữ chưa có sẵn cách đọc.** Tớ đã nói nhóm "văn bản và bảng" làm chắc được; điều đó đúng với Word,
+Excel, CSV, TXT (add-in đã có bộ đọc tự viết), nhưng **sai với PDF**: add-in hiện chỉ in ra PDF, chưa đọc PDF, và
+không dùng thư viện ngoài nào. Các cách:
+
+| Cách | Được | Mất |
+| --- | --- | --- |
+| a. Thêm một thư viện đọc PDF mã nguồn mở (đề xuất) | Đọc được phần lớn PDF có chữ | Thêm thư viện ngoài đầu tiên vào add-in; phải kiểm giấy phép, chạy trên cả bốn đời Revit, không xung đột. Cần một vòng khảo sát ngắn trước |
+| b. Tự viết bộ đọc PDF | Không thêm thư viện | Việc lớn, dễ sót chữ với PDF phức tạp, tiếng Việt có dấu dễ lỗi |
+| c. Đợt 1 chưa đọc PDF, dời sang đợt 2 | Đợt 1 gọn, chắc | Hồ sơ dự án phần lớn là PDF, đợt 1 sẽ ít giá trị |
+
+**V2. Thư mục dự án nằm trên ổ mạng, ổ chung của văn phòng.** Phần tìm family hiện tại bỏ qua đường mạng. Với thư
+mục dự án, tớ đề xuất **cho phép** (hồ sơ dự án hay để ổ chung), đọc trên luồng nền có hạn chờ để không treo Revit.
+Cách còn lại: chỉ cho ổ trên máy.
+
+**V3. Một dự án có một hay nhiều file quy tắc.** Cậu viết "các file quy tắc". Tớ đề xuất **nhiều file, mỗi file một
+chủ đề** (ví dụ "Quy chuẩn", "Lưới trục và cao độ", "Ký hiệu"), khách đặt tên. Cách còn lại: một file duy nhất.
+
+**V4. Quy trình làm.** Tính năng mở quyền đọc file trên máy khách, tớ đề xuất làm theo **quy trình đầy đủ** (thread
+làm, agent test độc lập, thử với Claude Code thật trên máy cậu), không dùng quy trình gọn.
+
+## 6. Con số (đã duyệt 22/12/2026)
+
+| # | Con số | Đề xuất | Khách thấy gì |
+| --- | --- | --- | --- |
+| 1 | Số dự án tối đa | 50 | Quá thì báo gỡ bớt dự án cũ |
+| 2 | Số file liệt kê tối đa mỗi thư mục | 2 000 | Quá thì báo "chưa liệt kê hết" |
+| 3 | Độ sâu thư mục con | 8 tầng | Sâu hơn thì không vào, có báo |
+| 4 | Dung lượng một file Word, Excel, CSV, TXT | 5 MB (bằng số đang dùng) | Lớn hơn thì ghi "quá lớn" trong bảng |
+| 5 | Dung lượng một file PDF | 20 MB | Như trên |
+| 6 | Số file mỗi lượt "đọc" | 20 | Quá thì đọc 20 file đầu, hỏi đọc tiếp |
+| 7 | Số file mỗi lượt "kiểm tra toàn bộ" | 100 | Quá thì dừng, báo còn bao nhiêu, hỏi đọc tiếp |
+| 8 | Số ý mỗi thẻ "Các ý rút ra" | 30 | Nhiều hơn thì chia nhiều thẻ |
+| 9 | Số file quy tắc mỗi dự án | 10 | Quá thì báo gộp bớt |
+| 10 | Độ dài một file quy tắc | 40 000 ký tự (bằng skill) | Quá thì không lưu, báo rút gọn |
+| 11 | Thẻ hỏi trước khi đọc tự hết giờ | 210 giây (bằng thẻ xác nhận đang có) | Hết giờ coi như không đồng ý |
+
+## 7. Rủi ro
+
+- **Chưa thử được với Claude Code thật trên cloud.** Đọc nhiều file liên tiếp tốn hạn mức và thời gian bao nhiêu chỉ
+  biết khi cậu thử trên máy thật.
+- **Trợ lý có thể bỏ sót hoặc hiểu lệch ý** dù đã đọc hết chữ. Vì vậy mọi ý đều qua tay khách trước khi thành quy
+  tắc.
+- **Quy tắc dài làm mỗi lượt chat tốn hơn.** Giới hạn ở mục 6 để chặn.
+- **Tài liệu nhạy cảm của chủ đầu tư** đi tới máy chủ mô hình. Thẻ hỏi mỗi lần đọc là lớp chặn; trước khi phát hành
+  rộng vẫn nên hỏi người hiểu luật (việc của cậu, đã ghi trong quy tắc dự án).
+
+## 8. Các bước nếu cậu duyệt
+
+1. Cậu chọn V1 đến V4 và duyệt bảng số.
+2. Nếu V1 chọn cách a: khảo sát thư viện PDF (chỉ đọc và tra cứu), báo cậu kết quả.
+3. Viết mã đợt 1 trên nhánh riêng `rvt/thu-muc-du-an`, tách từ `69168e8`.
+4. Agent khác test độc lập, build bốn đời, chạy đủ test.
+5. Luồng chính chạy CI chốt và ra bộ cài thử; cậu thử tay theo checklist.
+6. Đợt 2: khảo sát CAD, PDF scan và ảnh, file Revit khác; báo cậu từng nhóm làm được gì rồi mới làm.
+
+Lời văn trên giao diện (tên nút, câu trên thẻ) tớ sẽ gửi cậu duyệt thành bảng riêng khi viết mã.
+
+## 9. Chủ dự án duyệt (22/12/2026, nút bấm)
+
+- V1, PDF có chữ: "Thêm thư viện đọc PDF". Khảo sát trước, báo tên thư viện và phiên bản để chủ dự án duyệt rồi mới
+  dùng.
+- V2, ổ mạng: "Cho phép".
+- V3, file quy tắc: "Nhiều file theo chủ đề".
+- V4, quy trình: "Quy trình đầy đủ".
+- Bảng 11 con số ở mục 6: "Duyệt cả bảng". Các số để một chỗ trong mã cho dễ đổi.
+- Lời văn trên giao diện: chưa duyệt, gửi thành bảng riêng khi viết mã.
