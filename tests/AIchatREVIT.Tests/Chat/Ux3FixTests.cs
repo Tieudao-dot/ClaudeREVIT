@@ -94,7 +94,7 @@ namespace AIchatREVIT.Tests.Chat
             Assert.Same(cards.Parent, edge.Parent);
             Assert.Equal("2", (string?)cards.Parent!.Attribute("Grid.Row"));
             Assert.Equal(new[] { cards, edge }, cards.Parent.Elements());
-            Assert.Empty(cards.Parent.Elements().Where(e => e.Name.LocalName.EndsWith("Definitions")));
+            Assert.DoesNotContain(cards.Parent.Elements(), e => e.Name.LocalName.EndsWith("Definitions"));
             Assert.Equal("Bottom", (string?)edge.Attribute("VerticalAlignment"));
             Assert.Equal("False", (string?)edge.Attribute("IsHitTestVisible"));
             Assert.Equal("{DynamicResource CR.Border}", (string?)edge.Attribute("BorderBrush"));
