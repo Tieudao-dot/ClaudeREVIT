@@ -118,8 +118,12 @@ namespace AIchatREVIT.Agent
                         ErrorStatus = ToInt(root["error_status"]),
                         Error = NonEmpty(root["error"].AsString),
                     };
+                case "status":
+                    return ClaudeCompaction.ParseStatus(root);
+                case "compact_boundary":
+                    return ClaudeCompaction.Boundary();
                 default:
-                    // system/status, system/compact_boundary, system/informational…: Claude Code còn sống.
+                    // system/informational…: Claude Code còn sống.
                     return new ActivityEvent();
             }
         }

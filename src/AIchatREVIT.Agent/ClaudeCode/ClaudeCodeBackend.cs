@@ -220,6 +220,7 @@ namespace AIchatREVIT.Agent
             private readonly Stopwatch _sinceExit = new Stopwatch();
             private readonly HashSet<string> _messagesWithDeltas = new HashSet<string>(StringComparer.Ordinal);
             private readonly TextBatcher _batcher;
+            private readonly CompactionReporter _compaction;
             private string? _currentMessageId;
             private string? _lastTextMessageId;
             private bool _anyText;
@@ -235,6 +236,7 @@ namespace AIchatREVIT.Agent
                 _owner = owner;
                 _process = process;
                 _sink = sink;
+                _compaction = new CompactionReporter(sink);
                 _generation = generation;
                 _cancellation = cancellation;
                 _options = owner._options;
@@ -644,6 +646,17 @@ namespace AIchatREVIT.Agent
                         break;
                     case ApiRetryEvent retry:
                         HandleRetry(retry);
+                        break;
+                    case ActivityEvent activity when activity.Compaction is CompactionPhase phase:
+                        _batcher.Flush();
+                        if (_compaction.Report(phase))
+                        {
+                            lock (_gate)
+                            {
+                                _answeringReported = false;
+                            }
+                        }
+
                         break;
                     case RateLimitEvent rateLimit:
                         if (string.Equals(rateLimit.Status, "rejected", StringComparison.Ordinal))

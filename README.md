@@ -24,6 +24,11 @@ thoại khi lời gửi có `@đường-dẫn`, không qua công cụ nào. Add-
 lần chạy `claude` (Claude Code 2.1.299 trở lên) và tách `@` trong lời gửi đi (mọi bản; chữ trên màn hình không đổi). Lớp
 `permissions.blockReadsOutsideWorkingDirectories` để sau, cần thử trên Claude Code thật. Chưa chạy trên Revit thật, chưa chạy với Claude Code thật.
 
+**Cuộc trò chuyện dài tự nén (nhánh `rvt/fb-tu-nen`, bàn giao [`docs/ban-giao/fb-tu-nen.md`](docs/ban-giao/fb-tu-nen.md),
+checklist [`docs/checklist-fb-tu-nen.md`](docs/checklist-fb-tu-nen.md)):** Claude Code tự tóm tắt phần trò chuyện cũ khi ngữ
+cảnh gần đầy; khung chat hiện trạng thái lúc đang tóm tắt và một dòng khi đã xong. Chưa chạy trên Revit thật, chưa chạy với
+Claude Code thật.
+
 **Giai đoạn 5 (Skill vẽ, nhánh `rvt/gd5-skill-ve`):** mục **Skill vẽ** trong khung chat: bài hướng dẫn có tên để Claude
 vẽ theo, ba nhãn `Default` (skill mẫu đi kèm), `You` (của người dùng), `Admin` (bản sau); tạo, thêm từ `.md` / `.zip` /
 `.docx`, "Lưu cách vẽ vừa rồi" (Claude viết nháp), sửa, xoá, xuất; gõ `/` để gọi đích danh; mở bằng Markdown, Word, PDF.
