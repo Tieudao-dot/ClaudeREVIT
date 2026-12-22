@@ -51,7 +51,8 @@ Câu "còn N hàng…" là câu đã chốt; hai câu có "cột" là câu viế
 ### Kiểm
 
 - `dotnet test` (net10.0, máy cloud): 4262/4262 (trước đợt: 4238/4238; thêm 24 ca ở `tests/AIchatREVIT.Tests/Chat/Ux3ATests.cs`).
-  Không sửa, không bỏ test cũ.
+  Không sửa, không bỏ test cũ. `build.ps1` thêm một dòng chép `checklist-ux3.md` vào `out/` (test
+  `BuildScript_CopiesEveryChecklist` đòi; commit `103e640` còn thiếu nên đỏ đúng 1 ca đó, đã sửa ở commit sau).
 - Build add-in Revit 2025 (Release) và `AIchatREVIT.UiSnapshot` (kéo theo khung chat WPF trên net48, net8.0, net10.0): 0 cảnh báo.
 - Chưa kiểm: hình dạng thật của bảng, cuộn ngang và lăn chuột trên bảng, nút mờ / rõ, vị trí nút nổi và đồng hồ, cỡ 240 px, giao
   diện tối; net48 và net8.0 chưa chạy test; ảnh chụp CI chưa có cảnh cho các ý này (ý 7).
