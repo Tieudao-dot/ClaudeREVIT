@@ -681,6 +681,11 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   báo sửa thì sửa cho tớ"): thread riêng nhận feedback của chủ dự án, ghi nguyên văn, đánh số F1, F2… và lên plan sửa vào
   `docs/feedback/ke-hoach-feedback.md` trên nhánh `rvt/feedback`. Không sửa mã khi chủ dự án chưa báo sửa mục đó; khi sửa thì
   nhánh `rvt/fb-<việc>` kèm nhánh `-test`, báo luồng chính trước để tránh trùng việc.
+- **22/12/2026, feedback F1: thẻ hỏi và thông báo mở cửa sổ riêng** (chủ dự án gõ trong thread Feedback, theo lời thread đó,
+  nguyên văn: "popup thông báo và lên plan mở ra ngoài, không đẩy vào trong khung nội dung chat làm mất ô nhập nội dung
+  chat"; bấm chọn "Cửa sổ riêng"): thẻ kế hoạch, "Sẽ làm", hỏi xoá, thông báo mở ở cửa sổ riêng, không chèn vào khung chat.
+  Đổi chốt 11/12/2026 (mọi thông báo trong khung chat) cho các thẻ đó. Mới lên plan, CHƯA sửa: chờ chủ dự án báo sửa. Đụng
+  thẻ xác nhận của cổng an toàn nên khi sửa theo quy trình đầy đủ.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
