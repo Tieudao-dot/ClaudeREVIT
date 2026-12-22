@@ -101,3 +101,12 @@ Giữ file cho "bận": mở PowerShell, gõ
 41. Dự án B có lịch sử. Mở A, chat một câu, Save As đè lên B. Mở danh sách các cuộc trò chuyện: có cuộc cũ của B, cuộc đang chat
     giữ nguyên, câu "Mình mở được lịch sử cũ rồi…" hiện một lần. Đóng, mở lại: vẫn đủ. Save As sang tên mới chưa từng dùng:
     không có câu đó.
+42. Mở hai dự án A, B. Chat ở A, chuyển sang B, đóng Revit. Mở lại A: câu vừa chat còn đó.
+43. Dự án B có 20 cuộc. Mở A (chưa chat), Save As đè lên B: danh sách vẫn đủ các cuộc của B. Gửi một tin rồi đóng, mở lại: còn 20
+    cuộc, cuộc cũ nhất bị bỏ.
+44. Sửa file `.json` của A bằng Notepad: đổi một `"role":"assistant"` trong phần `"archived"` thành `"role":"x"`. Mở A: **phải
+    thấy** câu file hỏng và có `…json.hong`; cuộc đang mở vẫn hiện.
+45. Đổi `"format":1` thành `"format":2` rồi mở A: **phải thấy** "Lịch sử của file này do bản AIchatREVIT mới hơn lưu…". Chat, đóng
+    Revit: file không đổi một chữ, không có `.hong`.
+46. Mở cùng một dự án ở hai cửa sổ Revit (hai bản tách của file trung tâm), chat xen kẽ, đóng cả hai. Mở lại: câu của cả hai
+    đều còn (ở cuộc đang mở hoặc trong danh sách), không có câu báo lạ.

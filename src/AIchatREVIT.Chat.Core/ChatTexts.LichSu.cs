@@ -62,6 +62,9 @@ namespace AIchatREVIT.Chat
 
         public const string HistoryLinked = "Thư mục lịch sử là lối tắt nên mình không đọc và không lưu vào đó.";
 
+        public const string HistoryNewer =
+            "Lịch sử của file này do bản AIchatREVIT mới hơn lưu nên mình chưa mở được. Lịch sử cũ vẫn còn, tin mới chưa được lưu.";
+
         /// <summary>Đầu danh sách cuộc trò chuyện khi lịch sử của file đang bận.</summary>
         public const string ConversationsBusy = "Mình chưa mở được lịch sử của file này nên chưa lưu được. Mình sẽ thử lại.";
 

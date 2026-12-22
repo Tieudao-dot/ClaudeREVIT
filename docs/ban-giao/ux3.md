@@ -323,7 +323,7 @@ lời còn chạy trên luồng nền (lặp 500 lần thì cả 500 lần lư�
 
 ### Cách sửa
 
-- **Một chỗ chặn:** `ChatHistoryController.Save` là chỗ duy nhất gọi `ChatHistoryStore.Save`; nó gọi `EnsureRead`, chỉ cho ghi khi
+- *(Đã thay, xem mục "Sửa sau lượt test độc lập")* `ChatHistoryController.Save` là chỗ duy nhất ghi; nó gọi `EnsureRead`, chỉ cho ghi khi
   cuộc trò chuyện đã gồm nội dung file của danh tính hiện tại (`Conversation.ReadCode`). Ngoại lệ: hai nút xoá, file quá hạn.
 - `ChatHistoryStore`: trạng thái mới `Busy`, `Linked`; `Unreadable` nay nghĩa là hỏng thật (đã giữ bản `.hong`). `DeleteProject`
   (nút "Xoá lịch sử của file này") và `DeleteAll` xoá cả `.hong`, `.tmp`. `Prune` không bỏ vì quá số lượng file mà phiên này đọc hụt.
@@ -363,13 +363,88 @@ nguyên. `TextBatcherTests.TimerFlushes_WithoutMoreInput`: hạn chờ 5 → 30 
 Test cũ đổi theo chốt 2: `HistoryAttackTests.TurningTheSwitch_WhenTheSettingsFolderIsBlocked_StillSwitchesForThisSession_AndSaysItOnce`
 (`HistorySaveFailed` → `HistorySettingSaveFailed`).
 
+### Sửa sau lượt test độc lập (22/12/2026)
+
+Lượt test độc lập trên `49f5326` không đạt: còn đường làm mất dữ liệu (`ux3-test.md`, mục lịch sử). Chủ dự án chốt cách sửa.
+
+#### Bất biến
+
+- **B1.** Không lần ghi / xoá / đổi tên nào chạm file lịch sử khi phiên này chưa đọc được ĐÚNG nội dung hiện có của file.
+- **B2.** Không cuộc trò chuyện nào bị bỏ, ngoài thao tác xoá của khách, hạn giữ 30 ngày, và các giới hạn sẵn có (20 cuộc, 200
+  tin, cỡ file) khi khách thật sự thêm nội dung mới.
+
+Ngoại lệ của B1 đã chốt: hai nút xoá của khách, hạn giữ 30 ngày.
+
+#### Cách làm
+
+- Khung chat ghi qua một hàm: `ChatHistoryController.Save` → `ChatHistoryStore.Commit`. `Commit` giữ khoá theo file, đọc lại
+  file, so dấu vân tay (độ dài và FNV-1a) với bản đã đọc / ghi lần cuối; khác thì không ghi, khung chat đọc lại, gộp rồi mới ghi.
+- Gộp chỉ thêm: không bỏ cuộc nào lúc gộp; bản cũ hơn của một cuộc đã có thì không thêm lần nữa. Số cuộc và cỡ file chỉ cắt khi
+  khách đã gửi tin trong phiên (`Conversation.Added`).
+- Hai cửa sổ Revit cùng file nay tự gộp, không báo gì thêm (thay chốt cũ "bên lưu sau thắng").
+- 1a: đóng Revit lưu mọi dự án đang mở và mọi cuộc kẹt. 1b: cuộc đã đóng gộp vào file đã đổi thì vào danh sách, cuộc trên đĩa
+  giữ nguyên; trừ khi nó chính là dự án vừa Save As lên chỗ đó. 1c: đã từng đổi danh tính thì mọi file đến sau đều gộp.
+- 2: file hỏng một phần được chép sang `.hong` trước; file rỗng không đè `.hong` đang có.
+- 3: `format` cao hơn: không ghi, không xoá, không đổi tên; `Prune` theo số lượng chỉ bỏ file đọc được và hiểu được.
+- 5: thay file hụt mà mất file đích thì đưa bản tạm vào; không được thì giữ bản tạm, lần đọc sau lấy lại; `Prune` không xoá bản
+  tạm đủ nội dung khi nó là bản duy nhất (tới hạn 30 ngày).
+
+#### Mọi chỗ ghi / xoá / đổi tên file lịch sử, `.hong`, `.tmp`
+
+Đường dẫn: `src/AIchatREVIT.Chat.Core/History/`; "Store" là `ChatHistoryStore.cs`, "Controller" là `ChatHistoryController.cs`.
+Test canh chung: `HistoryLossTests.EveryPlaceThatWritesDeletesOrRenames_IsOnTheReviewedList` (thêm hay đổi dòng là đỏ). Cột test
+là bài đỏ khi cấy lỗi vào dòng đó.
+
+| Chỗ (file:dòng) | Đường gọi | Vì sao giữ B1, B2 | Test |
+|---|---|---|---|
+| Controller:793 `Commit` | mọi lần lưu | so dấu vân tay trong khoá; khác thì gộp | `AChatThatCouldNotBeWritten_…`, `TwoRevitSessions_WritingTheSameFile_…` |
+| Store:854, 858, 862, 108 ghi tạm rồi thay | `Commit` → `Write` | chỉ sau khi so; luôn còn một bản đủ | `WhenReplaceLosesTheTarget_…` |
+| Store:867 đưa bản tạm vào khi thay hụt | `WriteAtomic` | chỉ khi file đích vừa mất | `WhenReplaceLosesTheTarget_…` |
+| Store:874 xoá tạm sau khi ghi | `WriteAtomic` | chỉ khi file đích còn, hoặc bản tạm dở | `WhenReplaceLosesTheTarget_…(true)` |
+| Store:314 lấy lại từ tạm | `Load` khi không có file đích | chỉ bản đọc được trọn | `TheOnlyFullCopy_…`, `WhenReplaceLosesTheTarget_…` |
+| Store:442, 446 đổi tên file hỏng | `Load` | đã đọc trong khoá; nội dung còn nguyên ở `.hong` | `ADamagedFile_IsKeptAsOneCopy_…` |
+| Store:456, 479 đặt giờ `.hong` | như trên | chỉ đổi giờ file giữ | `TheKeptCopy_CountsItsDays_…` |
+| Store:478 chép file hỏng một phần | `Load` | chép trước khi có lần ghi nào | `APartlyDamagedFile_IsCopiedAside_…` |
+| Store:503 xoá tạm, :508 xoá file | `Commit` (cuộc trống), `Load` (quá hạn) | đã so dấu vân tay, hoặc quá hạn | `DeletingAnEmptyHistory_…`, `WhileTheFileIsBusy_…` |
+| Store:525 `DeleteProject` (Controller:1056) | nút "Xoá lịch sử của file này" | khách xoá | `BothDeleteButtons_…` |
+| Store:545 `DeleteAll` (Controller:1092) | nút "Xoá toàn bộ" | khách xoá | `ClearAll_DeletesEveryFile_…` |
+| Store:581 dọn theo tuổi | `Prune` | hạn 30 ngày; tạm quá 1 ngày chỉ khi còn file đích hoặc dở | `Prune_RemovesLeftoverTemporaryFiles…`, `TheOnlyFullCopy_…` |
+| Store:600, 608 bỏ theo trần 100 dự án | `Prune` | chỉ file đọc được, hiểu được, phiên này không đọc hụt; kèm `.hong` của nó | `TheProjectCount_NeverDropsAFileItCannotUnderstand`, `Pruning_DoesNotDrop…`, `TheProjectCount_AlsoDropsTheKeptCopy…` |
+| Store:916, 920 `TryDelete` | hàm dùng chung của các dòng trên | | |
+| Controller:808, 1135 gọi `Prune` | tạo file mới, lúc gắn khung chat | như `Prune` | `TheProjectCount_IsAppliedWhen…` |
+
+Ngoài bảng: `ChatHistorySettings.cs` ghi `settings\chat-history.json` (công tắc), `ChatHistoryController.Conversations.cs` ghi file
+xuất do khách chọn; không phải file lịch sử. `ChatHistoryStore.Save` chỉ test dùng.
+
+#### Quyết định tự chọn
+
+- Menu Lịch sử để trống khi vừa ghi hụt.
+- Cuộc trên 200 tin Save As đi rồi về: không nhân đôi, không báo gộp.
+- Mỗi dịp chỉ thử lại một file bận; lúc đóng Revit thử hết.
+- Thư mục lối tắt, và file của bản mới hơn: đầu danh sách dùng đúng câu của tình huống đó (không nói "sẽ thử lại").
+- Sau khi gộp quá 20 cuộc mà khách chưa thêm gì, danh sách và file giữ hơn 20 cuộc; khách gửi tin thì cắt về 20.
+- Khoá giữa hai cửa sổ là `Mutex` đặt tên theo thư mục và mã file; không lấy được thì coi là bận.
+
+#### Test cũ đổi nghĩa
+
+- `ChatHistoryStoreTests.BrokenFile_IsUnreadable_NotAnException`: bỏ dòng dữ liệu `format:2` (nay là `Newer`, canh ở
+  `AFileFromANewerAddin_…` và `TheProjectCount_…`).
+- `Ux2GopTests.DoubleClickSend_…`: lấy lượt trước `Release(0)`; điều được kiểm giữ nguyên.
+- `HistoryLossTests.OnlyOnePlaceWritesHistory_…` (thêm ở lượt trước) thay bằng bài danh sách chỗ ghi.
+
 ### Giới hạn đã biết
 
 - File bận tới lúc đóng Revit thì tin mới của phiên đó mất; lịch sử cũ còn nguyên.
-- Hai phiên Revit cùng file: bên lưu sau thắng.
 - Chép file khác đè cùng đường dẫn (không phải Save As) thì bỏ lịch sử cũ.
+- Gộp chỉ thêm, nên cuộc đã xoá có thể quay lại: xoá khi đang ở tên khác rồi Save As về tên cũ, hoặc cửa sổ Revit kia còn giữ.
+  Tên tự đổi ở một cửa sổ có thể không giữ khi gộp.
+- Hai cuộc có đúng cùng các câu, hoặc cuộc này là phần đầu của cuộc kia, thì chỉ giữ cuộc dài hơn.
+- Gộp ra hơn 16 MB thì cắt ngay như khi ghi thường.
+- File của bản mới hơn mà bản này không phân tích nổi (quá 16 MB, JSON khác kiểu) bị coi là hỏng: đổi tên `.hong`, xoá sau 30
+  ngày. Bản add-in cũ đã phát (26.12.x) không biết các quy tắc này.
 
 ### Chưa kiểm được
 
-Chưa chạy trên Windows / Revit thật. Khoá file trên Linux không chặn xoá hay đổi tên, nên ca "xoá không hết" và "lưu lúc file
-bận" chỉ kiểm được trên Windows.
+Chưa chạy trên Windows / Revit thật; test net48, net8 mới biên dịch. Khoá file trên Linux không chặn xoá hay đổi tên, nên "xoá
+không hết", "lưu lúc file bận", lỗi 1176 / 1177 của `File.Replace` (giả bằng test) và khoá giữa hai tiến trình Revit chưa kiểm
+được thật.

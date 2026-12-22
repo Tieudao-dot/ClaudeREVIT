@@ -160,7 +160,6 @@ namespace AIchatREVIT.Tests.Chat.History
 
         [Theory]
         [InlineData("{ không phải json")]
-        [InlineData("{\"format\":2,\"lastOpened\":\"2026-12-09T08:00:00Z\",\"messages\":[]}")]
         [InlineData("{\"format\":1,\"messages\":[]}")]
         [InlineData("{\"format\":1,\"lastOpened\":\"2026-12-09T08:00:00Z\",\"messages\":[{\"role\":\"admin\",\"text\":\"x\"}]}")]
         [InlineData("{\"format\":1,\"lastOpened\":\"2026-12-09T08:00:00Z\",\"messages\":[{\"role\":\"user\"}]}")]

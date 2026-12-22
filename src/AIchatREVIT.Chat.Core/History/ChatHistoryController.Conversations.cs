@@ -128,8 +128,9 @@ namespace AIchatREVIT.Chat.History
             };
             archived.Messages.AddRange(conversation.Messages.Skip(Math.Max(0, conversation.Messages.Count - HistoryLimits.HistoryMaxMessages)));
             conversation.Archived.Insert(0, archived);
-            bool overflow = conversation.Archived.Count > HistoryLimits.MaxConversationsPerFile - 1;
-            while (conversation.Archived.Count > HistoryLimits.MaxConversationsPerFile - 1)
+            // Chỉ bỏ cuộc cũ khi khách thật sự đã thêm nội dung mới.
+            bool overflow = conversation.Added && conversation.Archived.Count > HistoryLimits.MaxConversationsPerFile - 1;
+            while (conversation.Added && conversation.Archived.Count > HistoryLimits.MaxConversationsPerFile - 1)
             {
                 conversation.Archived.RemoveAt(conversation.Archived.Count - 1);
             }
@@ -169,7 +170,10 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
-            list.StateText = IsActiveBlocked ? ChatTexts.ConversationsBusy : IsActiveSaved ? string.Empty : ChatTexts.ConversationsNotSaved;
+            // Lối tắt, bản mới hơn: dùng câu của tình huống đó (không nói "sẽ thử lại").
+            list.StateText = IsActiveBlocked
+                    ? (_active.BlockedText == ChatTexts.HistoryBusy ? ChatTexts.ConversationsBusy : _active.BlockedText ?? string.Empty)
+                    : IsActiveSaved ? string.Empty : ChatTexts.ConversationsNotSaved;
             string query = list.Query.Trim();
             string folded = Fold(query);
             bool running = _surface != null && _surface.IsRunning;

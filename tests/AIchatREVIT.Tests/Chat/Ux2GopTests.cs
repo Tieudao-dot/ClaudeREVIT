@@ -115,8 +115,9 @@ namespace AIchatREVIT.Tests.Chat
                 Assert.Equal("hai", chat.QueuedText);
                 Assert.Equal("ba", chat.InputText);
 
+                Task first = chat.CurrentTurn; // lấy trước: sau Release(0) CurrentTurn có thể đã là lượt của tin chờ
                 backend.Release(0);
-                await Done(chat.CurrentTurn);
+                await Done(first);
                 backend.WaitCalls(2);
                 Assert.Equal(new[] { "một", "hai" }, backend.Requests.ToArray());
                 Assert.Equal("ba", chat.InputText); // không bị nuốt, không bị gửi
