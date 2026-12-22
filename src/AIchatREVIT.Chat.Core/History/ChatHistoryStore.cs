@@ -17,7 +17,10 @@ namespace AIchatREVIT.Chat.History
         /// <summary>Đọc được.</summary>
         Loaded,
 
-        /// <summary>File hỏng, sai định dạng, quá lớn hoặc nằm sau lối tắt: bỏ qua, báo một dòng; lần lưu sau ghi đè.</summary>
+        /// <summary>
+        /// File hỏng thật (đọc trọn được nhưng sai JSON / định dạng, rỗng, quá lớn): đã đổi tên giữ lại thành
+        /// <c>&lt;mã&gt;.json.hong</c>, nên lần lưu sau không đè lên nó.
+        /// </summary>
         Unreadable,
 
         /// <summary>Không mở quá <see cref="HistoryLimits.HistoryKeepDays"/> ngày: đã xoá.</summary>
@@ -25,6 +28,15 @@ namespace AIchatREVIT.Chat.History
 
         /// <summary>Cùng đường dẫn nhưng mã tạo file khác (file khác chép đè lên chỗ cũ): bắt đầu lịch sử mới.</summary>
         OtherFile,
+
+        /// <summary>
+        /// Chưa đọc được (file đang bị chương trình khác giữ, bị từ chối tạm thời, hoặc file hỏng mà chưa đổi tên được). Phiên này
+        /// không được ghi hay xoá file đó cho tới khi đọc được.
+        /// </summary>
+        Busy,
+
+        /// <summary>Thư mục hay file lịch sử là lối tắt (symlink, junction): không đọc, không ghi, không xoá.</summary>
+        Linked,
     }
 
     /// <summary>Kết quả <see cref="ChatHistoryStore.Load"/>.</summary>
@@ -55,6 +67,8 @@ namespace AIchatREVIT.Chat.History
     /// byte (bỏ tin cũ nhất), tối đa <see cref="HistoryLimits.HistoryMaxProjects"/> file (bỏ file lâu không mở nhất), xoá file
     /// không mở quá <see cref="HistoryLimits.HistoryKeepDays"/> ngày.</item>
     /// </list>
+    /// Lớp này không tự quyết có được ghi đè hay không: chỗ chặn "chưa đọc được thì không ghi, không xoá" nằm ở một nơi,
+    /// <c>ChatHistoryController.Save</c>.
     /// Mọi hàm ném <see cref="IOException"/> / <see cref="UnauthorizedAccessException"/> khi ổ đĩa lỗi; nơi gọi bắt và báo.
     /// </remarks>
     public sealed class ChatHistoryStore
@@ -62,9 +76,18 @@ namespace AIchatREVIT.Chat.History
         public const string FolderName = "history";
         public const string FileExtension = ".json";
 
+        /// <summary>Đuôi thêm sau <c>&lt;mã&gt;.json</c> của bản giữ lại file hỏng.</summary>
+        public const string DamagedExtension = ".hong";
+
         private const string TruncatedMark = "\n\n[…]";
 
         private readonly Func<DateTimeOffset> _clock;
+
+        /// <summary>Các mã mà lần đọc gần nhất không được (bận, lối tắt): <see cref="Prune"/> không bỏ vì quá số lượng.</summary>
+        private readonly HashSet<string> _unread = new HashSet<string>(StringComparer.Ordinal);
+
+        /// <summary>Nghỉ giữa hai lần thử đọc (test thay để nhả file đúng lúc, không phải đo giờ).</summary>
+        internal Action<TimeSpan> Pause { get; set; } = Thread.Sleep;
 
         public ChatHistoryStore(string addinDataDirectory, Func<DateTimeOffset>? clock = null)
         {
@@ -91,49 +114,97 @@ namespace AIchatREVIT.Chat.History
             return Path.Combine(Directory, code + FileExtension);
         }
 
+        /// <summary>Chỗ giữ lại file hỏng của một file dự án.</summary>
+        public string DamagedPathOf(string code) => PathOf(code) + DamagedExtension;
+
         /// <summary>
         /// Đọc lịch sử. <paramref name="creationGuid"/>: mã tạo file của tài liệu đang mở; khác mã đã lưu thì là file khác
         /// (<see cref="HistoryLoadStatus.OtherFile"/>). Lịch sử quá hạn thì xoá và báo <see cref="HistoryLoadStatus.Expired"/>.
+        /// File đang bận thì thử <see cref="HistoryLimits.ReadAttempts"/> lần, cách <see cref="HistoryLimits.ReadRetryDelay"/>.
+        /// File hỏng thật thì đổi tên giữ lại (<see cref="HistoryLoadStatus.Unreadable"/>).
         /// </summary>
         public HistoryLoadResult Load(string code, string? creationGuid)
         {
+            HistoryLoadResult result = Read(code, creationGuid);
+            if (result.Status == HistoryLoadStatus.Busy || result.Status == HistoryLoadStatus.Linked)
+            {
+                _unread.Add(code);
+            }
+            else
+            {
+                _unread.Remove(code);
+            }
+
+            return result;
+        }
+
+        private HistoryLoadResult Read(string code, string? creationGuid)
+        {
             string path = PathOf(code);
-            if (PassesThroughLink(Directory, path))
-            {
-                return new HistoryLoadResult(HistoryLoadStatus.Unreadable);
-            }
-
-            if (!File.Exists(path))
-            {
-                return new HistoryLoadResult(HistoryLoadStatus.NotFound);
-            }
-
             ChatHistoryRecord? record = null;
-            try
+            for (int attempt = 1; ; attempt++)
             {
-                var info = new FileInfo(path);
-                if (info.Length <= HistoryLimits.MaxReadBytes)
+                LinkState link = InspectLinks(Directory, path);
+                if (link == LinkState.Link)
                 {
-                    string text = File.ReadAllText(path, Encoding.UTF8);
-                    if (JsonParser.TryParse(text, (int)HistoryLimits.MaxReadBytes, out JsonValue root))
+                    return new HistoryLoadResult(HistoryLoadStatus.Linked);
+                }
+
+                if (link == LinkState.None)
+                {
+                    try
                     {
-                        record = ChatHistoryRecord.FromJson(root);
+                        // Không dùng File.Exists: nó trả "không có" cả khi bị từ chối quyền.
+                        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+                        {
+                            if (stream.Length <= HistoryLimits.MaxReadBytes)
+                            {
+                                using (var reader = new StreamReader(stream, Encoding.UTF8))
+                                {
+                                    if (JsonParser.TryParse(reader.ReadToEnd(), (int)HistoryLimits.MaxReadBytes, out JsonValue root))
+                                    {
+                                        record = ChatHistoryRecord.FromJson(root);
+                                    }
+                                }
+                            }
+                        }
+
+                        break;
+                    }
+                    catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
+                    {
+                        return new HistoryLoadResult(HistoryLoadStatus.NotFound);
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                    {
+                        // Đang bận: thử lại.
                     }
                 }
-            }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is DecoderFallbackException)
-            {
-                record = null;
+
+                if (attempt >= HistoryLimits.ReadAttempts)
+                {
+                    return new HistoryLoadResult(HistoryLoadStatus.Busy);
+                }
+
+                Pause(HistoryLimits.ReadRetryDelay);
             }
 
             if (record == null)
             {
-                return new HistoryLoadResult(HistoryLoadStatus.Unreadable);
+                return new HistoryLoadResult(KeepDamaged(code) ? HistoryLoadStatus.Unreadable : HistoryLoadStatus.Busy);
             }
 
             if (Now - record.LastOpened > HistoryLimits.KeepPeriod)
             {
-                Delete(code);
+                try
+                {
+                    Delete(code);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    // Đã quá hạn giữ: xoá chưa được thì lần lưu sau ghi đè hoặc Prune dọn.
+                }
+
                 return new HistoryLoadResult(HistoryLoadStatus.Expired);
             }
 
@@ -180,7 +251,47 @@ namespace AIchatREVIT.Chat.History
             return created;
         }
 
-        /// <summary>Xoá lịch sử của một file dự án (không có thì thôi).</summary>
+        /// <summary>
+        /// Đổi tên file hỏng thành <c>&lt;mã&gt;.json.hong</c> (mỗi file dự án một bản, bản mới đè bản cũ). False nếu chưa đổi được.
+        /// </summary>
+        private bool KeepDamaged(string code)
+        {
+            string path = PathOf(code);
+            string kept = DamagedPathOf(code);
+            if (InspectLinks(Directory, path) != LinkState.None || InspectLinks(Directory, kept) != LinkState.None)
+            {
+                return false;
+            }
+
+            try
+            {
+                if (File.Exists(kept))
+                {
+                    File.Replace(path, kept, null);
+                }
+                else
+                {
+                    File.Move(path, kept);
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return false;
+            }
+
+            try
+            {
+                File.SetLastWriteTimeUtc(kept, Now.UtcDateTime); // đủ DamagedKeepDays tính từ lúc giữ
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // Giữ giờ cũ: bản giữ được dọn sớm hơn.
+            }
+
+            return true;
+        }
+
+        /// <summary>Xoá file <c>&lt;mã&gt;.json</c> (không có thì thôi). Không đụng bản giữ lại của file hỏng.</summary>
         public void Delete(string code)
         {
             string path = PathOf(code);
@@ -195,20 +306,54 @@ namespace AIchatREVIT.Chat.History
             }
         }
 
-        /// <summary>Xoá toàn bộ lịch sử trên máy này. Chỉ xoá file <c>&lt;mã&gt;.json</c> và file tạm của add-in, không đi qua lối tắt.</summary>
+        /// <summary>
+        /// Khách bấm "Xoá lịch sử của file này": xoá file lịch sử, bản giữ lại và file tạm của đúng file dự án đó. Xoá không hết
+        /// thì ném <see cref="IOException"/>.
+        /// </summary>
+        public void DeleteProject(string code)
+        {
+            string path = PathOf(code);
+            bool failed = InspectLinks(Directory, path) == LinkState.Unknown;
+            foreach (string file in OwnFiles(includeTemporary: true))
+            {
+                if (Path.GetFileName(file).StartsWith(code, StringComparison.Ordinal))
+                {
+                    int ignored = 0;
+                    failed |= !TryDelete(file, ref ignored);
+                }
+            }
+
+            if (failed)
+            {
+                throw new IOException("Chưa xoá hết lịch sử của file dự án.");
+            }
+        }
+
+        /// <summary>
+        /// Xoá toàn bộ lịch sử trên máy này. Chỉ xoá file của add-in (lịch sử, bản giữ lại, file tạm), không đi qua lối tắt. Thử hết
+        /// mọi file rồi mới ném <see cref="IOException"/> nếu còn sót.
+        /// </summary>
         public int DeleteAll()
         {
             int deleted = 0;
+            bool failed = InspectLinks(Directory, Directory) == LinkState.Unknown;
             foreach (string file in OwnFiles(includeTemporary: true))
             {
-                File.Delete(file);
-                deleted++;
+                failed |= !TryDelete(file, ref deleted);
+            }
+
+            if (failed)
+            {
+                throw new IOException("Chưa xoá hết lịch sử.");
             }
 
             return deleted;
         }
 
-        /// <summary>Xoá lịch sử quá hạn, rồi bỏ file lâu không mở nhất cho còn tối đa <see cref="HistoryLimits.HistoryMaxProjects"/> file.</summary>
+        /// <summary>
+        /// Xoá lịch sử quá hạn (bản giữ lại quá <see cref="HistoryLimits.DamagedKeepDays"/> ngày), rồi bỏ file lâu không mở nhất cho
+        /// còn tối đa <see cref="HistoryLimits.HistoryMaxProjects"/> file. File mà phiên này đọc chưa được thì không bỏ vì quá số lượng.
+        /// </summary>
         public int Prune()
         {
             DateTimeOffset now = Now;
@@ -216,13 +361,21 @@ namespace AIchatREVIT.Chat.History
             var kept = new List<KeyValuePair<string, DateTime>>();
             foreach (string file in OwnFiles(includeTemporary: true))
             {
+                if (!File.Exists(file))
+                {
+                    continue; // vừa bị đổi tên (cửa sổ Revit khác đang ghi)
+                }
+
                 DateTime written = File.GetLastWriteTimeUtc(file);
+                TimeSpan age = now.UtcDateTime - written;
                 bool temporary = file.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase);
-                if (now.UtcDateTime - written > HistoryLimits.KeepPeriod || (temporary && now.UtcDateTime - written > TimeSpan.FromDays(1)))
+                bool damaged = file.EndsWith(DamagedExtension, StringComparison.OrdinalIgnoreCase);
+                TimeSpan keep = damaged ? TimeSpan.FromDays(HistoryLimits.DamagedKeepDays) : HistoryLimits.KeepPeriod;
+                if (age > keep || (temporary && age > TimeSpan.FromDays(1)))
                 {
                     TryDelete(file, ref deleted);
                 }
-                else if (!temporary)
+                else if (!temporary && !damaged)
                 {
                     kept.Add(new KeyValuePair<string, DateTime>(file, written));
                 }
@@ -230,7 +383,17 @@ namespace AIchatREVIT.Chat.History
 
             foreach (KeyValuePair<string, DateTime> old in kept.OrderByDescending(p => p.Value).Skip(HistoryLimits.HistoryMaxProjects))
             {
+                if (_unread.Contains(Path.GetFileNameWithoutExtension(old.Key)))
+                {
+                    continue;
+                }
+
                 TryDelete(old.Key, ref deleted);
+                string copy = old.Key + DamagedExtension;
+                if (File.Exists(copy) && !PassesThroughLink(Directory, copy))
+                {
+                    TryDelete(copy, ref deleted);
+                }
             }
 
             return deleted;
@@ -312,9 +475,12 @@ namespace AIchatREVIT.Chat.History
 
         /// <summary>
         /// Có lối tắt (symlink, junction) nào trên đường từ <paramref name="root"/> tới <paramref name="full"/> (kể cả hai đầu)
-        /// không. Không kiểm được thì coi là có (an toàn). Cùng cách <c>SkillFileStore.PassesThroughLink</c> của Skill vẽ.
+        /// không. <see cref="PassesThroughLink"/>: không kiểm được thì coi là có (an toàn). Cùng cách <c>SkillFileStore.PassesThroughLink</c> của Skill vẽ.
         /// </summary>
-        internal static bool PassesThroughLink(string root, string full)
+        internal static bool PassesThroughLink(string root, string full) => InspectLinks(root, full) != LinkState.None;
+
+        /// <summary>Như <see cref="PassesThroughLink"/> nhưng tách "đúng là lối tắt" khỏi "chưa kiểm được".</summary>
+        internal static LinkState InspectLinks(string root, string full)
         {
             try
             {
@@ -324,7 +490,7 @@ namespace AIchatREVIT.Chat.History
                 {
                     if ((File.Exists(current) || System.IO.Directory.Exists(current)) && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
                     {
-                        return true;
+                        return LinkState.Link;
                     }
 
                     if (string.Equals(current.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), fullRoot, StringComparison.OrdinalIgnoreCase))
@@ -341,11 +507,11 @@ namespace AIchatREVIT.Chat.History
                     current = parent;
                 }
 
-                return false;
+                return LinkState.None;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
             {
-                return true;
+                return LinkState.Unknown;
             }
         }
 
@@ -361,10 +527,15 @@ namespace AIchatREVIT.Chat.History
                 .ToList();
         }
 
-        /// <summary>Tên file của add-in: 32 chữ số hex + ".json", hoặc file tạm "&lt;tên&gt;.&lt;số&gt;.tmp" của nó.</summary>
+        /// <summary>Tên file của add-in: 32 chữ số hex + ".json", bản giữ lại ".json.hong", hoặc file tạm "&lt;tên&gt;.&lt;số&gt;.tmp" của nó.</summary>
         internal static bool IsOwnFileName(string name, bool includeTemporary)
         {
             if (name.Length == 32 + FileExtension.Length && name.EndsWith(FileExtension, StringComparison.Ordinal))
+            {
+                return IsCode(name.Substring(0, 32));
+            }
+
+            if (name.Length == 32 + FileExtension.Length + DamagedExtension.Length && name.EndsWith(FileExtension + DamagedExtension, StringComparison.Ordinal))
             {
                 return IsCode(name.Substring(0, 32));
             }
@@ -453,7 +624,7 @@ namespace AIchatREVIT.Chat.History
 
                         return;
                     }
-                    catch (IOException) when (attempt < HistoryLimits.WriteAttempts)
+                    catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < HistoryLimits.WriteAttempts)
                     {
                         // File đang bị giữ (cửa sổ Revit khác vừa ghi, trình diệt virus đang quét): thử lại.
                         Thread.Sleep(HistoryLimits.WriteRetryDelay);
@@ -469,17 +640,27 @@ namespace AIchatREVIT.Chat.History
             }
         }
 
-        private static void TryDelete(string file, ref int deleted)
+        private static bool TryDelete(string file, ref int deleted)
         {
             try
             {
                 File.Delete(file);
                 deleted++;
+                return true;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 // Đang bị giữ: lần sau dọn.
+                return false;
             }
         }
+    }
+
+    /// <summary>Kết quả kiểm lối tắt trên đường tới một file.</summary>
+    internal enum LinkState
+    {
+        None,
+        Link,
+        Unknown,
     }
 }

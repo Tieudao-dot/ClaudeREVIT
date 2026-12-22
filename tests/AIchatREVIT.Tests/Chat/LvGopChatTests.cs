@@ -77,7 +77,7 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
-        public void ClearHistory_WithoutAPromptSurface_DeletesNothing()
+        public async Task ClearHistory_WithoutAPromptSurface_DeletesNothing()
         {
             using (var temp = new TempDirectory())
             {
@@ -90,6 +90,7 @@ namespace AIchatREVIT.Tests.Chat
                 history.ActivateDocument(doc);
                 chat.InputText = "vẽ tường";
                 chat.Send();
+                await chat.CurrentTurn; // lượt chạy trên luồng nền: xong rồi mới Flush, không để hai luồng cùng ghi một file
                 history.Flush();
                 Assert.Equal(HistoryLoadStatus.Loaded, store.Load(doc.HistoryCode!, doc.CreationGuid).Status);
 

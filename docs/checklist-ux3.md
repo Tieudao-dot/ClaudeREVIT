@@ -98,3 +98,20 @@ Các bước này kiểm chỗ máy cloud Linux không chạy được (WPF th�
     tin hệ thống mới đến, rồi gõ một chữ cho khối ẩn. Nếu danh sách đã ở cuối thì **không** thấy "↓ Có tin mới" (lỗi L6 đã sửa).
 34. Mở hộp điền mẫu câu, xổ danh sách tầng: dự án ít tầng thì **không** có rãnh thanh cuộn bên phải (lỗi L8 đã sửa).
 
+## Lịch sử trò chuyện khi file bận hoặc hỏng (ngoài kế hoạch UX 3)
+
+File ở `%LocalAppData%\AIchatREVIT\history\`. Trước khi thử nên chép cả thư mục ra chỗ khác.
+Giữ file cho "bận": mở PowerShell, gõ
+`$f = [IO.File]::Open("<đường dẫn file .json>", 'Open', 'ReadWrite', 'None')`; nhả: `$f.Close()`.
+
+35. Chat vài câu trong dự án A, đóng Revit. Giữ file lịch sử của A rồi mở lại dự án A. **Phải thấy** "Mình chưa mở được lịch sử
+    của file này. Lịch sử cũ vẫn còn, mình sẽ thử lại. Tới lúc đó tin mới chưa được lưu." Revit chỉ khựng rất ngắn.
+36. Không gõ gì, đóng Revit khi file vẫn đang giữ. Nhả, mở lại: lịch sử còn nguyên.
+37. Làm lại bước 35, nhả file, đổi sang dự án B rồi về A: lịch sử cũ hiện như thường.
+38. Làm lại bước 35, nhả file rồi gõ một câu. **Phải thấy** câu đang chat còn trên màn hình, có "Mình mở được lịch sử cũ rồi…",
+    cuộc cũ nằm trong danh sách các cuộc trò chuyện.
+39. Đóng Revit, mở file `.json` của A bằng Notepad, xoá nửa cuối, lưu. Mở lại: **phải thấy** câu "…bị hỏng… Mình giữ một bản trên
+    máy bạn 30 ngày." và có file `…json.hong`. Bấm "Xoá lịch sử của file này": file `.hong` cũng mất.
+40. Tắt "Lưu lịch sử", đóng Revit, mở lại dự án A, bật lại: lịch sử cũ còn và hiện ra.
+41. Dự án B có lịch sử. Mở A, chat một câu, Save As đè lên B. Mở danh sách các cuộc trò chuyện: có cuộc cũ của B, cuộc đang chat
+    giữ nguyên. Đóng, mở lại: vẫn đủ.

@@ -169,7 +169,7 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
-            list.StateText = IsEnabled && _active.Identity.IsSaved ? string.Empty : ChatTexts.ConversationsNotSaved;
+            list.StateText = IsActiveSaved ? string.Empty : ChatTexts.ConversationsNotSaved;
             string query = list.Query.Trim();
             string folded = Fold(query);
             bool running = _surface != null && _surface.IsRunning;
@@ -209,8 +209,12 @@ namespace AIchatREVIT.Chat.History
             var open = new RelayCommand(() => OpenConversation(id), () => !isCurrent && !running && _surface != null);
             var export = new RelayCommand(() => ExportConversation(id));
             var delete = new RelayCommand(() => DeleteConversation(id), () => !isCurrent && !running && _surface != null);
-            return new ConversationRowViewModel(id, ChatTexts.ConversationLine(title, date, count, isCurrent), isCurrent, open, export, delete, title, newTitle => RenameConversation(id, newTitle), IsEnabled && _active.Identity.IsSaved);
+            return new ConversationRowViewModel(id, ChatTexts.ConversationLine(title, date, count, isCurrent), isCurrent, open, export, delete, title, newTitle => RenameConversation(id, newTitle), IsActiveSaved);
         }
+
+        /// <summary>Cuộc đang theo có được ghi ra đĩa không (lịch sử bật, file đã lưu, lịch sử trên đĩa đã đọc được).</summary>
+        private bool IsActiveSaved =>
+            IsEnabled && _active.Identity.IsSaved && string.Equals(_active.ReadCode, _active.Identity.HistoryCode, StringComparison.Ordinal);
 
         /// <summary>Tên đang hiện của cuộc đang mở: tên khách đã đặt, không có thì tên tự đặt từ câu đầu.</summary>
         private static string CurrentTitle(Conversation conversation) => conversation.CustomTitle ?? TitleOf(conversation.Messages);
@@ -221,10 +225,11 @@ namespace AIchatREVIT.Chat.History
         /// </summary>
         internal bool RenameConversation(string id, string? text)
         {
-            if (!IsEnabled || !_active.Identity.IsSaved)
+            if (!IsActiveSaved)
             {
-                return false; // lịch sử tắt hoặc file chưa lưu: không đổi tên (không đổi trong bộ nhớ)
+                return false; // lịch sử tắt, file chưa lưu hay lịch sử chưa đọc được: không đổi tên (không đổi trong bộ nhớ)
             }
+
 
             string name = CleanTitle(text ?? string.Empty, HistoryLimits.TitleMaxChars);
             if (name.Length == 0)
