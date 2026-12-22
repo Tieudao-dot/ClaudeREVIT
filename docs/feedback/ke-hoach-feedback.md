@@ -20,6 +20,7 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
 | --- | --- | --- | --- | --- |
 | F1 | 22/12/2026 | Thẻ thông báo, thẻ kế hoạch mở ở cửa sổ riêng, không đẩy mất ô nhập | chờ chủ dự án báo sửa | |
 | F2 | 22/12/2026 | Đính kèm ảnh, PDF, Word vào ô nhập theo từng tin | chờ chủ dự án báo sửa | |
+| F3 | 22/12/2026 | Báo khi dừng chờ trả lời; chế độ tự chọn làm một mạch rồi báo lại bằng popup | chờ chủ dự án báo sửa | |
 
 ## Chi tiết từng mục
 
@@ -88,6 +89,32 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
   dùng lâu dài; F2 là gửi kèm vài file vào đúng một tin, không lưu thành quy tắc. Dùng chung bộ đọc Word, PDF.
 - **Thử tay trên Revit:** dán ảnh chụp mặt bằng rồi gõ "vẽ tường theo ảnh này"; kéo một file Word ghi chiều cao tường;
   bỏ một file trước khi gửi; thử file quá lớn và file sai loại.
+
+### F3 — Báo khi dừng chờ; tự chọn thì làm một mạch rồi báo cáo (22/12/2026) — chờ chủ dự án báo sửa
+
+- **Nguyên văn:** "khi ngắt giữa chừng do có câu hỏi cần tớ xác nhận phải có thông báo. Nếu yêu cầu tự đề xuất lựa
+  chọn thì làm 1 mạch đến khi xong và gửi báo cáo dạng popup lại các nội dung bạn tự đề xuất"
+- **Hiểu là** (chốt bằng nút bấm 22/12/2026):
+  - nói về: "Add-in trong Revit (đề xuất)";
+  - cách báo khi dừng chờ: "Cửa sổ, tiếng, nháy (đề xuất)": cửa sổ nổi, tiếng báo của Windows, biểu tượng Revit nhấp
+    nháy dưới thanh taskbar;
+  - được tự quyết: "Chỉ tự chọn cách vẽ (đề xuất)"; thẻ hỏi xoá, sửa, tạo hàng loạt, xuất file vẫn hỏi.
+- **Đổi chốt cũ:** mở rộng F1: thêm cửa sổ báo cáo và cửa sổ câu hỏi ở ngoài khung chat (chốt 11/12/2026).
+- **Hiện có** (đọc từ mã `rvt/ux3-test`): không thấy tiếng báo hay nhấp nháy; trợ lý hỏi lại bằng chữ thường trong khung
+  chat rồi hết lượt, add-in không biết đó là câu hỏi.
+- **Cách sửa đề xuất:**
+  - thêm một lệnh "hỏi khách" của add-in (câu hỏi kèm các lựa chọn) để add-in biết chắc trợ lý đang chờ, mở cửa sổ có
+    nút, kêu và nháy; thẻ xác nhận cũng kêu và nháy như vậy;
+  - khách viết trong tin kiểu "tự đề xuất", "tự chọn đi": trợ lý không hỏi về cách vẽ, làm tới xong, ghi lại từng điều
+    đã tự chọn qua một lệnh của add-in; hết lượt add-in mở cửa sổ báo cáo, xem lại được sau khi đóng;
+  - lượt bị dừng hay lỗi giữa chừng vẫn hiện báo cáo phần đã chọn.
+- **Giới hạn biết trước:** thẻ xác nhận vẫn có thể ngắt giữa chừng, và hết giờ thì tính là "Không". Danh sách tự chọn do
+  trợ lý khai, add-in không đảm bảo đủ. Việc dài có thể chạm giới hạn thời gian một lượt.
+- **Rủi ro:** vừa. Đụng cách hỏi của cổng an toàn (chỉ thêm cách báo, không nới luật).
+- **Quy trình:** đầy đủ. Làm sau hoặc cùng F1 (chung cửa sổ).
+- **Chờ duyệt khi làm:** câu chữ cửa sổ câu hỏi và báo cáo, có công tắc tắt tiếng không, thời gian chờ câu trả lời.
+- **Thử tay trên Revit:** bảo vẽ một phòng mà thiếu chiều cao → phải có cửa sổ, tiếng, nháy (thử khi đang ở phần mềm
+  khác); gõ "tự đề xuất, làm luôn" → không hỏi cách vẽ, cuối lượt hiện báo cáo.
 
 Mẫu cho mỗi mục:
 
