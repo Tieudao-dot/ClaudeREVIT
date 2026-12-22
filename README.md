@@ -120,7 +120,7 @@ vẫn là JSON hợp lệ (cắt danh sách, kèm tổng số và ghi chú; cả
 **Đợt nâng cấp 1, lượt 3 — làn khung chat (bước gộp G3, nhánh `rvt/nc-gop-3`):** gộp ba đợt chạy song song.
 - N7, lịch sử trò chuyện theo từng file dự án: khung chat theo file của view đang mở, mỗi file một cuộc trò chuyện riêng
   lưu ở `%LocalAppData%\AIchatREVIT\history\<mã>.json` (tên file là mã băm, không lộ tên dự án); mở lại Revit thì tin cũ hiện
-  lại và Claude nối lại đúng phiên (`--resume`) nếu bản add-in không đổi. Nút **Lịch sử** cạnh "Cuộc trò chuyện mới": tắt /
+  lại và Claude nối lại đúng phiên (`--resume`) nếu bản add-in không đổi. Nút **Lịch sử** (trong "Thêm ▾" trên thanh nút): tắt /
   bật lưu (`settings\chat-history.json`), xoá lịch sử của file, xoá toàn bộ. Màn hình lần chạy đầu có lời văn mới (bản 2),
   khách đồng ý lại một lần.
 - N8, ngay trên ô nhập: **gợi ý câu lệnh mẫu** khi khung chat trống (chọn theo mô hình, chỉ điền vào ô nhập, không gửi);

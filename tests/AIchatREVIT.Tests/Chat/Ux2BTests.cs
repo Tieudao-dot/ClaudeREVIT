@@ -169,8 +169,9 @@ namespace AIchatREVIT.Tests.Chat
                 Assert.Equal(ChatTexts.QueueAlreadyFull, chat.PromptNotice);
                 Assert.Equal(1, Ux2BLimits.QueueMaxMessages);
 
+                Task first = chat.CurrentTurn; // lấy trước khi thả: thả xong là tin chờ có thể đã mở lượt mới
                 backend.Release(0);
-                await Done(chat.CurrentTurn);
+                await Done(first);
                 backend.WaitCalls(2);
                 Assert.Equal(2, backend.Calls);
                 Assert.Equal("nhớ làm cả cửa sổ", backend.Requests[1]);
