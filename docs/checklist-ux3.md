@@ -53,6 +53,8 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
 18. Khi khối đang hiện: "Thêm ▾" > Mẫu câu chỉ cuộn tới khối; "?" không liệt kê câu mẫu mà có dòng trỏ về khối.
     Mở một câu có ô chọn tầng, ở cả giao diện sáng và tối (đổi giao diện khi hộp đang mở): ô chọn và danh sách xổ cùng màu với
     ô nhập, không nền trắng ở giao diện tối. Thử gõ tên tầng, bấm mũi tên, F4, mũi tên lên / xuống, Enter, Esc.
+    Đang xổ danh sách mà bấm Esc: chỉ danh sách đóng, chữ trong ô còn nguyên. Làm lại lúc AIchatREVIT đang chạy (nếu hộp còn mở)
+    và lúc có thẻ xác nhận: việc không dừng, thẻ không bị trả lời; bấm Esc lần nữa mới theo quy tắc cũ.
 
 ### Gợi ý một dòng (ý 16)
 19. Gửi một tin, chờ xong: trên ô nhập **phải thấy** đúng một dòng gợi ý và "+N". Đổi bề rộng khung: N đổi theo. Bấm "+N": đủ

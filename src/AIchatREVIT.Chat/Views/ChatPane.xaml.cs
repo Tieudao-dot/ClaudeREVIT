@@ -355,9 +355,19 @@ namespace AIchatREVIT.Chat.Views
             }));
         }
 
-        /// <summary>Esc đóng bảng nổi đang mở ("Thêm", Lịch sử, danh sách gợi ý) trước, không Dừng việc đang chạy.</summary>
+        /// <summary>
+        /// Esc đóng bảng nổi đang mở (danh sách xổ của ô chọn, "Thêm", Lịch sử, danh sách gợi ý) trước: không Dừng việc đang chạy, không
+        /// trả lời thẻ xác nhận.
+        /// </summary>
         private bool TryCloseMenus()
         {
+            ComboBox? open = OpenComboBox(this);
+            if (open != null)
+            {
+                open.IsDropDownOpen = false; // chữ đang gõ trong ô giữ nguyên, dòng đang trỏ trong danh sách không được chọn
+                return true;
+            }
+
             if (MorePopup.IsOpen)
             {
                 MorePopup.IsOpen = false;
@@ -372,6 +382,30 @@ namespace AIchatREVIT.Chat.Views
             }
 
             return PromptTools.TryCloseSuggestionList();
+        }
+
+        /// <summary>
+        /// Ô chọn đang xổ danh sách, null nếu không có. Đi theo cây hiển thị nên thấy cả ô nằm trong DataTemplate (ô chọn tầng),
+        /// là chỗ <c>FindName</c> không tới được.
+        /// </summary>
+        private static ComboBox? OpenComboBox(DependencyObject root)
+        {
+            if (root is ComboBox box && box.IsDropDownOpen)
+            {
+                return box;
+            }
+
+            int count = VisualTreeHelper.GetChildrenCount(root);
+            for (int i = 0; i < count; i++)
+            {
+                ComboBox? found = OpenComboBox(VisualTreeHelper.GetChild(root, i));
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+
+            return null;
         }
 
         private void OnQuickStartRequested(object? sender, EventArgs e) =>

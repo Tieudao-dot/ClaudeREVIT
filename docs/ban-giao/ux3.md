@@ -265,3 +265,16 @@ Tái hiện: chưa gửi câu nào, khung rất thấp, khách cuộn trong kh�
 vị trí bị kẹp về cuối: nút "↓ Có tin mới" hiện dù đang ở cuối. Sửa ở `ViewModels/ScrollFollower.cs`: nội dung ngắn lại mà sau
 đó đang ở cuối thì bám cuối lại và xoá "có tin mới"; còn cách cuối thì giữ nguyên. Test: 2 ca trong `Ux3ScrollTests.cs` (tạm bỏ
 bản sửa thì 1 ca đỏ; ca còn cách cuối là ca canh). Chưa chạy trên Revit thật.
+
+## Chốt sau các sửa L3 đến L6, và L7, nhánh `rvt/ux3`
+
+Chủ dự án chốt 22/12/2026:
+
+- Mũi tên ô chọn là tam giác 8 × 4 (ghi thẳng trong `RevitStyles.xaml`): "Duyệt, xem ảnh sau".
+- L7 "Esc đóng danh sách trước": ô chọn tầng đang xổ danh sách mà bấm Esc thì chỉ đóng danh sách, không dừng việc đang chạy,
+  không trả lời thẻ xác nhận (như "Thêm ▾"); bấm Esc lần nữa thì theo quy tắc cũ. Chữ đã gõ trong ô giữ nguyên.
+
+Cách sửa: `TryCloseMenus` trong `Views/ChatPane.xaml.cs` tìm ô chọn đang xổ theo cây hiển thị (thấy cả ô trong DataTemplate) và đóng
+nó. Test: thêm 1 ca trong `Ux3FixTests.cs` (đọc mã; tạm bỏ bản sửa thì đỏ). Khoá `HelpPanelMaxHeight` giữ nguyên.
+
+Chưa kiểm được: phím Esc thật trên Windows (chưa chạy trên Revit thật).
