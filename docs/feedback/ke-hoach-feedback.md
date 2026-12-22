@@ -21,6 +21,9 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
 | F1 | 22/12/2026 | Thẻ thông báo, thẻ kế hoạch mở ở cửa sổ riêng, không đẩy mất ô nhập | chờ chủ dự án báo sửa | |
 | F2 | 22/12/2026 | Đính kèm ảnh, PDF, Word vào ô nhập theo từng tin | chờ chủ dự án báo sửa | |
 | F3 | 22/12/2026 | Báo khi dừng chờ trả lời; chế độ tự chọn làm một mạch rồi báo lại bằng popup | chờ chủ dự án báo sửa | |
+| F4 | 22/12/2026 | Bớt thông báo lúc mới vào dùng | chờ chủ dự án báo sửa | |
+| F5 | 22/12/2026 | Lỗi: mở lại file thiết kế thì mất cuộc trò chuyện | đã lên plan, cần cách lặp lại lỗi | |
+| F6 | 22/12/2026 | Tự nén cuộc trò chuyện khi gần quá dài | chờ chủ dự án báo sửa | |
 
 ## Chi tiết từng mục
 
@@ -115,6 +118,48 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
 - **Chờ duyệt khi làm:** câu chữ cửa sổ câu hỏi và báo cáo, có công tắc tắt tiếng không, thời gian chờ câu trả lời.
 - **Thử tay trên Revit:** bảo vẽ một phòng mà thiếu chiều cao → phải có cửa sổ, tiếng, nháy (thử khi đang ở phần mềm
   khác); gõ "tự đề xuất, làm luôn" → không hỏi cách vẽ, cuối lượt hiện báo cáo.
+
+F4, F5, F6 đến trong cùng một tin, **nguyên văn** (22/12/2026): "tắt bớt các thông báo khi vừa mới vào dùng đi. Lưu
+giữ lịch sử cuộc trò chuyện theo file thiết kế. Tự nén phiên khi lượng token đến ngưỡng gần giới hạn"
+
+### F4 — Bớt thông báo lúc mới vào (22/12/2026) — chờ chủ dự án báo sửa
+
+- **Hiểu là** (nút bấm): thừa là "Thẻ giới thiệu, lời chào,Dòng tin hệ thống,Thẻ cài, đăng nhập, skill". Khối "Bắt đầu
+  nhanh" không chọn, giữ nguyên.
+- **Hiện có** (`rvt/ux3-gop-test`, `ChatPane.xaml`): các thẻ ghim đầu khung chat: thẻ "Bắt đầu" (cài, đăng nhập), lời
+  chào ở file chưa có chat, thẻ thiết bị, thẻ "Admin vừa thêm skill".
+- **Cách sửa đề xuất:** lời giới thiệu chỉ hiện lần đầu trên máy (xem lại trong Cài đặt); thẻ cài, đăng nhập chỉ hiện
+  khi thật sự chưa dùng được, gọn một dòng; thẻ skill mới gọn một dòng, hiện một lần; bỏ các dòng tin hệ thống chỉ để
+  báo cho biết, giữ tin lỗi và tin liên quan dữ liệu (chưa lưu được, chưa mở được lịch sử).
+- **Không tắt được:** thẻ bắt buộc của quản lý thiết bị (kích hoạt, hết hạn).
+- **Đổi chốt cũ:** chưa thấy; khi làm phải trình danh sách từng thẻ, từng dòng giữ hay bỏ.
+- **Rủi ro:** thấp đến vừa. **Quy trình:** gọn; đầy đủ nếu đụng thẻ quản lý thiết bị.
+- **Thử tay trên Revit:** máy đã đăng nhập, mở file mới và file cũ, đếm xem còn thẻ, dòng nào.
+
+### F5 — Mở lại file thiết kế thì mất chat (22/12/2026) — đã lên plan, cần cách lặp lại lỗi
+
+- **Hiểu là** (nút bấm): "Mở lại file thì mất chat". Đây là lỗi, không phải tính năng mới.
+- **Hiện có** (đọc từ mã): lịch sử lưu theo từng file đã lưu, công tắc "Lưu lịch sử trò chuyện" mặc định bật. File chưa
+  lưu lần nào thì không lưu.
+- **Chưa biết nguyên nhân.** Cần: số phiên bản đang dùng, các bước đã làm, file là file thường, file trung tâm hay bản
+  sao, có dòng báo nào không. Việc sửa lịch sử đang làm ở thread khác (`docs/cai-thien/ke-hoach-lich-su.md`).
+- **Cách sửa đề xuất:** đối chiếu với các lỗi mất lịch sử đã biết; viết bài test dựng lại đúng các bước; chỉ sửa khi
+  dựng được lỗi. Có thể thread lịch sử làm thay, tránh hai bên cùng sửa.
+- **Rủi ro:** cao (dữ liệu của khách). **Quy trình:** đầy đủ.
+- **Thử tay trên Revit:** chat vài câu, lưu file, đóng Revit, mở lại file → tin cũ hiện lại.
+
+### F6 — Tự nén cuộc trò chuyện khi gần quá dài (22/12/2026) — chờ chủ dự án báo sửa
+
+- **Hiểu là** (nút bấm): "Cuộc chat quá dài (đề xuất)", không phải hạn mức gói.
+- **Hiện có:** quá dài thì add-in báo, bảo bấm "Cuộc mới". Claude Code có việc tự nén của nó; chưa kiểm nó có chạy theo
+  cách add-in gọi không.
+- **Cách sửa đề xuất:** tra tài liệu Claude Code hiện hành trước. Có sẵn việc tự nén thì tìm vì sao vẫn báo quá dài;
+  không có thì add-in tự xin tóm tắt khi gần ngưỡng rồi mở phiên mới kèm tóm tắt, khách vẫn thấy đủ tin cũ.
+- **Giới hạn biết trước:** nén là tóm tắt nên trợ lý có thể quên chi tiết (kích thước, loại đã nói). Một tin đơn quá
+  lớn thì nén không cứu được.
+- **Rủi ro:** vừa. **Quy trình:** đầy đủ (đụng lịch sử và phiên).
+- **Chờ duyệt khi làm:** ngưỡng nén, câu báo đã nén.
+- **Thử tay trên Revit:** chat thật dài, tới lúc nén vẫn chat tiếp được và trợ lý còn nhớ việc đang làm.
 
 Mẫu cho mỗi mục:
 
