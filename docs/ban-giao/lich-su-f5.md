@@ -64,6 +64,9 @@ Mỗi dòng `ViewActivated`, `read`, `write` chỉ ghi khi khác lần trước 
 - Mới: `LichSuF5Tests` (bản giữ, thứ tự sự kiện, nhật ký).
 - `HistoryRandomTests` thêm bất biến: bị thay vì mã khác thì còn ở file mới hay bản giữ; đã xoá thì không còn ở bản giữ.
   Nới đúng hai chỗ, đều là hệ quả của S2: bản giữ bị bản giữ mới đè; nút xoá (một cuộc, file này) xoá luôn bản giữ.
+- Chạy tay `AICHAT_HISTORY_SEEDS=30000` (hạt 1 đến 30000) cả bảy chế độ, trên mã S2 (`7933122`; phần sau không đổi đường
+  đọc / ghi mà bộ thử đi qua): không vi phạm. Khoảng 700001 đến 730000 chưa chạy lại hết; chạy riêng 703831, 726089,
+  729876: chỉ 703831 còn vi phạm (chế độ đông cuộc một cửa sổ), giống hệt trên `f2f4a4e`.
 - Đổi ở test cũ (hệ quả của S3 / S2):
 
 | Test | Cũ → mới |
