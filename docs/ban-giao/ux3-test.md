@@ -261,3 +261,39 @@ thay cho `Assert.DoesNotContain`), đếm trên ba nền. Đã sửa ở `49474f
 - Chỗ cắt 12 / 13 dòng ở màn hình 100 % và 150 % thật; chữ dùng phông thay thế (biểu tượng cảm xúc, chữ Hán…) có thể cao hơn dòng
   đo bằng chữ thử "Ăg"; thời gian đo với tin dán vài trăm dòng khi kéo đổi cỡ khung.
 
+
+## Rà bản sửa mất lịch sử trò chuyện (`63614d1`, `49f5326`)
+
+Đọc mã, thử phá bằng test tạm, cấy lỗi. Máy cloud Linux; chưa chạy trên Windows / Revit thật.
+
+### Lỗi còn trong `src/` (chưa sửa, chờ chủ dự án chọn)
+
+| Mức | Lỗi | Chỗ |
+|---|---|---|
+| Vừa | Cuộc chưa lưu được của file còn mở nhưng không đang xem không được ghi lúc đóng Revit, dù file đã hết bận | `ChatHistoryController.Flush` |
+| Vừa | Cuộc kẹt trong bộ nhớ của một đường dẫn ghi đè lịch sử của file được Save As lên đó sau đó | `RetryUnsaved`, `ReadCode` |
+| Vừa | Save As về lại đường dẫn lúc mở, nơi nay là lịch sử của file khác: bị ghi đè | `EnsureRead`, `adopting` |
+| Nhẹ | Save As (chưa chat) đè lên file đã có 20 cuộc: mất cuộc cũ nhất | `Merge` |
+| Nhẹ | Một cuộc đã cất hỏng một phần thì bị bỏ lặng lẽ, không có bản `.hong` | `ChatHistoryRecord.FromJson` |
+| Nhẹ | Trên 200 tin, Save As đi rồi về: cuộc bị nhân đôi, báo "mở được lịch sử cũ" | `Merge`, `StartsWith` |
+| Nhẹ | Ghi hụt (không phải đọc hụt) thì menu vẫn ghi "Đang lưu lịch sử…" | `StateText` |
+| Nhẹ | Mỗi cuộc kẹt thêm khoảng 0,2 giây mỗi lần đổi file và sau mỗi lượt | `RetryUnsaved` |
+
+### Test bổ sung
+
+`tests/AIchatREVIT.Tests/Chat/History/HistoryLossGuardTests.cs`: các chỗ chặn mà cấy lỗi cho thấy chưa test nào canh.
+
+### Cấy lỗi
+
+36 lỗi trong `Chat.Core/History`. Sau khi thêm test: 34 đỏ trên Linux; 2 lỗi còn lại (`DeleteProject` / `DeleteAll` nuốt lỗi)
+chỉ test chạy trên Windows mới bắt được.
+
+### Build và test (sau khi gộp `49f5326`)
+
+Addin 2024–2027 và UiSnapshot: 0 cảnh báo, 0 lỗi. Test biên dịch ba nền: 120 cảnh báo, 0 lỗi. `dotnet test` (net10.0) hai
+lần: 4384 / 4384. Node: 164 / 164.
+
+### Test chập chờn
+
+`Ux2GopTests.DoubleClickSend_…` là đua trong test: nó đọc `chat.CurrentTurn` sau `Release(0)`, lúc đó có thể đã là lượt của
+tin chờ. Chèn tạm độ trễ 300 ms sau `Release(0)` thì đỏ đúng kiểu này. Không do UX 3. Chưa sửa.
