@@ -224,3 +224,7 @@ Chủ dự án chốt (nút bấm):
 | 4 | Một bản quy tắc trong dữ liệu add-in mất hoặc hỏng | Bỏ riêng file đó, báo tên; các quy tắc khác vẫn áp dụng |
 | 5 | File tạm `~$…` của Office | Bỏ khỏi danh sách |
 | 6 | Chọn cả ổ đĩa làm thư mục dự án | Từ chối, bảo chọn một thư mục cụ thể |
+| 7 | Chọn nguyên ổ chung mạng `\\may\chiase` | Từ chối như cả ổ đĩa; thư mục con bên trong vẫn nhận |
+| 8 | Ổ mà Windows không cho biết vị trí thật | Từ chối, báo rõ; thử máy thật thấy chặn nhầm nhiều thì xét lại |
+| 9 | Tạo dự án khi thư mục mạng của dự án khác đang treo | Giữ kiểm trùng, chờ tối đa 60 giây; giao diện hiện là đang kiểm tra |
+| 10 | Dấu chồng từ thứ 31 trên một chữ | Bỏ phần vượt, không báo |
