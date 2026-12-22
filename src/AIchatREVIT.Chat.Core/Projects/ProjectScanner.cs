@@ -79,9 +79,9 @@ namespace AIchatREVIT.Chat.Projects
         internal string RelativePath { get; }
 
         /// <summary>Đường dẫn tương đối để hiện: bỏ ký tự điều khiển và ký tự vô hình, dùng "/".</summary>
-        public string DisplayPath => TableBuilder.Clean(RelativePath.Replace('\\', '/'));
+        public string DisplayPath => ProjectScanner.Display(RelativePath.Replace('\\', '/'));
 
-        public string Name => TableBuilder.Clean(Path.GetFileName(RelativePath));
+        public string Name => ProjectScanner.Display(Path.GetFileName(RelativePath));
 
         public ProjectFileKind Kind { get; }
 
@@ -139,7 +139,7 @@ namespace AIchatREVIT.Chat.Projects
             SkippedCount++;
             if (SkippedList.Count < ProjectLimits.MaxSkippedKept)
             {
-                SkippedList.Add(new SkippedEntry(TableBuilder.Clean(path.Replace('\\', '/')), reason));
+                SkippedList.Add(new SkippedEntry(ProjectScanner.Display(path.Replace('\\', '/')), reason));
             }
         }
     }
@@ -193,6 +193,51 @@ namespace AIchatREVIT.Chat.Projects
             }
         }
 
+        /// <summary>
+        /// Tên để hiện. NTFS cho tên file chứa nửa cặp surrogate lẻ, mà chuẩn hoá NFC ném lỗi với chuỗi như vậy: thay bằng
+        /// U+FFFD trước.
+        /// </summary>
+        internal static string Display(string name) => TableBuilder.Clean(HasLoneSurrogate(name) ? ReplaceLoneSurrogates(name) : name);
+
+        internal static bool HasLoneSurrogate(string text)
+        {
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (char.IsSurrogate(text[i]))
+                {
+                    if (!char.IsSurrogatePair(text, i))
+                    {
+                        return true;
+                    }
+
+                    i++;
+                }
+            }
+
+            return false;
+        }
+
+        private static string ReplaceLoneSurrogates(string text)
+        {
+            char[] chars = text.ToCharArray();
+            for (int i = 0; i < chars.Length; i++)
+            {
+                if (char.IsSurrogate(chars[i]))
+                {
+                    if (char.IsSurrogatePair(text, i))
+                    {
+                        i++;
+                    }
+                    else
+                    {
+                        chars[i] = '\uFFFD';
+                    }
+                }
+            }
+
+            return new string(chars);
+        }
+
         internal static long MaxBytes(ProjectFileKind kind) => kind == ProjectFileKind.Pdf ? ProjectLimits.MaxPdfBytes : ProjectLimits.MaxDocumentBytes;
 
         /// <summary>
@@ -237,14 +282,16 @@ namespace AIchatREVIT.Chat.Projects
                     if (depth > 0)
                     {
                         directory.Refresh();
-                        if (isCloud(directory))
+
+                        // Mục vừa bị xoá trả thuộc tính -1 (mọi cờ bật): không xét cờ, để bước liệt kê bên dưới báo không mở được.
+                        if (directory.Exists && isCloud(directory))
                         {
                             listing.HasCloudEntries = true;
                             listing.Skip(relative, SkipReason.CloudSynced);
                             continue;
                         }
 
-                        if (FolderAccess.IsLink(directory))
+                        if (directory.Exists && FolderAccess.IsLink(directory))
                         {
                             listing.Skip(relative, SkipReason.Link);
                             continue;

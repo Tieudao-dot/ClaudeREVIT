@@ -194,7 +194,7 @@ namespace AIchatREVIT.Chat.Projects
             catch (SkillException ex)
             {
                 return DocumentContent.Unreadable(ex.Message == SkillErrors.DocxNoText ? ReadReason.NoText
-                    : ex.Message == SkillErrors.DocxTooLarge ? ReadReason.TooLarge
+                    : ex.Message == SkillErrors.DocxTooLarge || ex.Message == SkillErrors.DocxTooBigUnpacked ? ReadReason.TooLarge
                     : ReadReason.Damaged);
             }
         }
@@ -267,9 +267,10 @@ namespace AIchatREVIT.Chat.Projects
                 content.HiddenSheets = hidden;
                 return content;
             }
-            catch (TableException)
+            catch (TableException ex)
             {
-                return DocumentContent.Unreadable(ReadReason.Damaged);
+                // Giải nén quá ngân sách là file quá lớn, không phải file hỏng.
+                return DocumentContent.Unreadable(ex.Message == ChatTexts.TableXlsxTooBigUnpacked ? ReadReason.TooLarge : ReadReason.Damaged);
             }
         }
 

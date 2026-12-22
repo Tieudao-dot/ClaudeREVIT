@@ -70,6 +70,9 @@ namespace AIchatREVIT.Skills.Docx
 
         private static readonly string[] MonospaceFonts = { "consolas", "courier new", "courier", "lucida console", "cascadia code", "cascadia mono" };
 
+        /// <summary>Độ lồng XML tối đa (số kỹ thuật): file Word thật chỉ vài chục tầng.</summary>
+        private const int MaxXmlDepth = 256;
+
         public static DocxReadResult Read(byte[] content) => Read(content, null);
 
         /// <summary>
@@ -978,6 +981,20 @@ namespace AIchatREVIT.Skills.Docx
                 IgnoreComments = true,
                 IgnoreProcessingInstructions = true,
             };
+            // Bộ đọc khối gọi đệ quy theo độ lồng của XML: file lồng hàng vạn tầng làm tràn ngăn xếp, tắt luôn Revit (không bắt
+            // được). Đếm độ sâu trước, quá thì coi là file hỏng.
+            using (var stream = new MemoryStream(bytes, false))
+            using (XmlReader reader = XmlReader.Create(stream, settings))
+            {
+                while (reader.Read())
+                {
+                    if (reader.Depth > MaxXmlDepth)
+                    {
+                        throw new SkillException(SkillErrors.DocxDamaged);
+                    }
+                }
+            }
+
             using (var stream = new MemoryStream(bytes, false))
             using (XmlReader reader = XmlReader.Create(stream, settings))
             {

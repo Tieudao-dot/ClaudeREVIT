@@ -144,7 +144,7 @@ namespace AIchatREVIT.Chat.Projects
             !string.IsNullOrEmpty(name) && name!.Trim() == name && !name.EndsWith(".", StringComparison.Ordinal)
             && name.Length + Extension.Length <= 255 // giới hạn tên file của Windows
             && name.IndexOfAny(BadNameChars) < 0 && !name.Any(c => char.IsControl(c) || char.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format)
-            && !SafePaths.IsReservedDeviceName(name);
+            && !SafePaths.IsReservedDeviceName(name) && !ProjectScanner.HasLoneSurrogate(name);
 
         public static string Normalize(string? text) => (text ?? string.Empty).TrimStart('\uFEFF').Replace("\r\n", "\n").Replace('\r', '\n');
 
@@ -403,7 +403,7 @@ namespace AIchatREVIT.Chat.Projects
                 // Đường ghi sau này là "<tên>.md": đuôi khác kiểu chữ hay tên không hợp lệ thì không nhập được.
                 if (!IsValidName(name) || name != name.Normalize(NormalizationForm.FormC) || info.Extension != Extension)
                 {
-                    candidates.Add(new ImportCandidate(TableBuilder.Clean(name), null, null, ProjectError.NameInvalid));
+                    candidates.Add(new ImportCandidate(ProjectScanner.Display(name), null, null, ProjectError.NameInvalid));
                     continue;
                 }
 

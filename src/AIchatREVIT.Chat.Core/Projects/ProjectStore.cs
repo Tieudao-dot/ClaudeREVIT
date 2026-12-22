@@ -199,7 +199,7 @@ namespace AIchatREVIT.Chat.Projects
         {
             using (Lock())
             {
-                return IsDamaged() && ReadBackup() != null;
+                return IsDamaged() && !IsFromNewerVersion() && ReadBackup() != null;
             }
         }
 
@@ -211,7 +211,7 @@ namespace AIchatREVIT.Chat.Projects
         {
             using (Lock())
             {
-                List<ProjectInfo>? previous = IsDamaged() ? ReadBackup() : null;
+                List<ProjectInfo>? previous = IsDamaged() && !IsFromNewerVersion() ? ReadBackup() : null;
                 if (previous == null)
                 {
                     throw new ProjectException(ProjectError.NothingToRestore);
@@ -248,6 +248,23 @@ namespace AIchatREVIT.Chat.Projects
             }
             catch (ProjectException ex) when (ex.Error == ProjectError.StoreDamaged)
             {
+                return true;
+            }
+        }
+
+        /// <summary>Danh sách do bản add-in mới hơn ghi thì không phải hỏng: không đưa bản cũ đè lên.</summary>
+        private bool IsFromNewerVersion()
+        {
+            try
+            {
+                var info = new FileInfo(Locations.IndexFile);
+                return info.Exists && info.Length <= ProjectLimits.MaxStoreBytes
+                    && JsonParser.TryParse(Encoding.UTF8.GetString(File.ReadAllBytes(info.FullName)), ProjectLimits.MaxStoreBytes, out JsonValue root)
+                    && root["version"].AsInt64 > Version;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // Không đọc được thì không chắc: không đụng.
                 return true;
             }
         }
