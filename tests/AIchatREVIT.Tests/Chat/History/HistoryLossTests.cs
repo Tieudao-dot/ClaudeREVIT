@@ -1200,6 +1200,8 @@ namespace AIchatREVIT.Tests.Chat.History
             @"ChatHistorySettings.cs | File.Delete(temporary);",
             @"ChatHistoryStore.cs | internal Action<string, string> Replace { get; set; } = (temporary, path) => File.Replace(temporary, path, null);",
             @"ChatHistoryStore.cs | internal Action<string> DeleteFile { get; set; } = File.Delete;",
+            @"ChatHistoryStore.cs | internal Action<string, string> CopyReplaced { get; set; } = (from, to) => File.Copy(from, to, overwrite: true);",
+            @"ChatHistoryStore.cs | File.SetLastWriteTimeUtc(kept, Now.UtcDateTime);",
             @"ChatHistoryStore.cs | File.Move(temporary, path);",
             @"ChatHistoryStore.cs | File.Replace(path, kept, null);",
             @"ChatHistoryStore.cs | File.Move(path, kept);",

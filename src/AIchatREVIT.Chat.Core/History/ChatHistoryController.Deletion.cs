@@ -427,13 +427,13 @@ namespace AIchatREVIT.Chat.History
             DateTimeOffset seen = conversation.SeenAt.Value;
             if (result.Status == HistoryLoadStatus.NotFound)
             {
-                return conversation.Stamp != ChatHistoryStore.NoFile && _store!.ConfirmedDeleted(code, seen);
+                return conversation.Stamp != ChatHistoryStore.NoFile && _store!.ConfirmedDeleted(code, seen, record => StillHolds(record, conversation));
             }
 
             string? fileId = result.Record?.FileId;
             return result.Status == HistoryLoadStatus.Loaded && conversation.FileId != null && fileId != null
                 && !string.Equals(fileId, conversation.FileId, StringComparison.Ordinal) && !StillHolds(result.Record!, conversation)
-                && _store!.ConfirmedReplaced(code, seen);
+                && _store!.ConfirmedReplaced(code, seen, record => StillHolds(record, conversation));
         }
 
         /// <summary>

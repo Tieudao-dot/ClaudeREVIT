@@ -88,7 +88,7 @@ namespace AIchatREVIT.Chat.History
         public const string FolderName = "history";
         public const string FileExtension = ".json";
 
-        /// <summary>Đuôi thêm sau <c>&lt;mã&gt;.json</c> của bản giữ lại file hỏng.</summary>
+        /// <summary>Đuôi thêm sau <c>&lt;mã&gt;.json</c> của bản giữ lại (file hỏng, hoặc lịch sử bị mã tạo file khác thay).</summary>
         public const string DamagedExtension = ".hong";
 
         /// <summary>Dấu vân tay của "không có file".</summary>
@@ -109,6 +109,9 @@ namespace AIchatREVIT.Chat.History
 
         /// <summary>Xoá một file (test thay để giả file đang bị giữ: trên Linux không khoá được việc xoá như Windows).</summary>
         internal Action<string> DeleteFile { get; set; } = File.Delete;
+
+        /// <summary>Chép bản lịch sử sắp bị mã tạo file khác thay sang chỗ giữ (test thay để giả chép hụt, hay để xem bản bị đè).</summary>
+        internal Action<string, string> CopyReplaced { get; set; } = (from, to) => File.Copy(from, to, overwrite: true);
 
         public ChatHistoryStore(string addinDataDirectory, Func<DateTimeOffset>? clock = null)
         {
@@ -362,10 +365,12 @@ namespace AIchatREVIT.Chat.History
                     {
                         try
                         {
+                            byte[]? before = null;
                             string current;
                             try
                             {
-                                current = StampOf(ReadBytes(path));
+                                before = ReadBytes(path);
+                                current = StampOf(before);
                             }
                             catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
                             {
@@ -379,13 +384,16 @@ namespace AIchatREVIT.Chat.History
 
                             if (record.Messages.Count == 0 && record.Archived.Count == 0)
                             {
+                                bool keptBeforeDelete = KeepReplaced(code, before, record.CreationGuid, null);
                                 Delete(code);
-                                return new HistoryCommit(false, false, NoFile);
+                                return new HistoryCommit(false, false, NoFile, kept: keptBeforeDelete);
                             }
 
                             record.FileId = record.FileId ?? Guid.NewGuid().ToString("N");
-                            byte[] bytes = Write(path, record, addedContent);
-                            return new HistoryCommit(false, current == NoFile, StampOf(bytes), record.FileId);
+                            byte[] bytes = SerializeFitted(record, addedContent);
+                            bool kept = KeepReplaced(code, before, record.CreationGuid, bytes); // trước khi thay
+                            WriteBytes(path, bytes);
+                            return new HistoryCommit(false, current == NoFile, StampOf(bytes), record.FileId, kept);
                         }
                         catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < HistoryLimits.WriteAttempts)
                         {
@@ -425,9 +433,10 @@ namespace AIchatREVIT.Chat.History
             return created;
         }
 
-        private byte[] Write(string path, ChatHistoryRecord record, bool addedContent)
+        private void Write(string path, ChatHistoryRecord record, bool addedContent) => WriteBytes(path, SerializeFitted(record, addedContent));
+
+        private void WriteBytes(string path, byte[] bytes)
         {
-            byte[] bytes = SerializeFitted(record, addedContent);
             System.IO.Directory.CreateDirectory(Directory);
             if (PassesThroughLink(Directory, path))
             {
@@ -435,8 +444,81 @@ namespace AIchatREVIT.Chat.History
             }
 
             WriteAtomic(path, bytes);
-            return bytes;
         }
+
+        /// <summary>
+        /// Chỗ duy nhất giữ bản cũ (lỗi F5, chốt "chỉ giữ, không hiện"): file đang trên đĩa mang mã tạo file khác với bản sắp ghi (hay
+        /// sắp xoá) mà nội dung của nó không nằm trọn trong bản mới thì chép sang <c>&lt;mã&gt;.json.hong</c> (mỗi file dự án một bản,
+        /// bản mới đè bản cũ). Chép không được thì ném lỗi: không thay, không xoá, thử lại ở dịp sau.
+        /// </summary>
+        /// <param name="next">Nội dung sắp ghi; null: sắp xoá file.</param>
+        private bool KeepReplaced(string code, byte[]? current, string? creationGuid, byte[]? next)
+        {
+            if (current == null || creationGuid == null)
+            {
+                return false; // không có file, hoặc không biết mã của mình: không kết luận được là "file khác"
+            }
+
+            // Xem nhanh đầu file (đường thường, không phải phân tích cả file): cùng mã thì thôi.
+            string head = Encoding.UTF8.GetString(current, 0, Math.Min(current.Length, 200));
+            if (head.IndexOf("\"creationGuid\":\"" + creationGuid + "\"", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return false;
+            }
+
+            if (!TryParseJson(current, out JsonValue root))
+            {
+                return false;
+            }
+
+            ChatHistoryRecord? old = ChatHistoryRecord.FromJson(root, out bool partly);
+            if (old?.CreationGuid == null || string.Equals(old.CreationGuid, creationGuid, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            ChatHistoryRecord? written = null;
+            if (next != null && TryParseJson(next, out JsonValue nextRoot))
+            {
+                written = ChatHistoryRecord.FromJson(nextRoot);
+            }
+
+            if (!partly && HoldsAll(written, old))
+            {
+                return false; // đã gộp đủ vào bản mới
+            }
+
+            string path = PathOf(code);
+            string kept = DamagedPathOf(code);
+            if (InspectLinks(Directory, kept) != LinkState.None)
+            {
+                throw new IOException("Chưa giữ được bản lịch sử cũ (lối tắt).");
+            }
+
+            CopyReplaced(path, kept);
+            try
+            {
+                File.SetLastWriteTimeUtc(kept, Now.UtcDateTime); // đủ DamagedKeepDays tính từ lúc giữ
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // Giữ giờ cũ: bản giữ được dọn sớm hơn.
+            }
+
+            return true;
+        }
+
+        /// <summary>Mọi cuộc có câu của khách trong <paramref name="old"/> đều là phần đầu của một cuộc trong <paramref name="next"/>.</summary>
+        private static bool HoldsAll(ChatHistoryRecord? next, ChatHistoryRecord old)
+        {
+            var lists = new List<IReadOnlyList<ChatHistoryMessage>> { old.Messages };
+            lists.AddRange(old.Archived.Select(a => (IReadOnlyList<ChatHistoryMessage>)a.Messages));
+            return lists.Where(l => l.Any(m => m.Role == HistoryRole.User)).All(l => next != null
+                && (IsStartOf(l, next.Messages) || next.Archived.Any(a => IsStartOf(l, a.Messages))));
+        }
+
+        private static bool IsStartOf(IReadOnlyList<ChatHistoryMessage> start, IReadOnlyList<ChatHistoryMessage> whole) =>
+            start.Count <= whole.Count && !start.Where((m, i) => m.Role != whole[i].Role || !string.Equals(m.Text, whole[i].Text, StringComparison.Ordinal)).Any();
 
         /// <summary>
         /// Nội dung sẽ ghi: như <see cref="Fit(ChatHistoryRecord, bool)"/> rồi <see cref="Serialize"/>, nhưng file không phải cắt gì thì chỉ
@@ -792,21 +874,50 @@ namespace AIchatREVIT.Chat.History
         /// xoá: thư mục lịch sử còn và không phải lối tắt, không còn file, bản giữ lại hay file tạm, chưa quá hạn giữ (không phải dọn
         /// quá hạn) và số file dự án dưới giới hạn (không phải dọn vì quá số dự án). Không chắc thì false.
         /// </summary>
-        internal bool ConfirmedDeleted(string code, DateTimeOffset seenAt) =>
-            ConfirmedReplaced(code, seenAt) && !System.IO.Directory.EnumerateFiles(Directory, code + "*").Any();
+        internal bool ConfirmedDeleted(string code, DateTimeOffset seenAt, Func<ChatHistoryRecord, bool> stillHolds) =>
+            ConfirmedReplaced(code, seenAt, stillHolds)
+            && System.IO.Directory.EnumerateFiles(Directory, code + "*").All(f => IsCopyOfSomethingElse(f, stillHolds));
+
+        /// <summary>
+        /// Bản giữ đọc được trọn vẹn mà không có tin nào của cuộc đang hỏi: bản của lịch sử khác bị thay sau đó, không nói gì về việc
+        /// khách có xoá hay không. Bản giữ của file hỏng, hay bản còn chứa tin của cuộc này, thì vẫn là "không chắc".
+        /// </summary>
+        private static bool IsCopyOfSomethingElse(string file, Func<ChatHistoryRecord, bool> stillHolds)
+        {
+            if (!file.EndsWith(DamagedExtension, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            try
+            {
+                byte[]? bytes = ReadBytes(file);
+                if (bytes == null || !TryParseJson(bytes, out JsonValue root) || IsNewerFormat(root))
+                {
+                    return false;
+                }
+
+                ChatHistoryRecord? record = ChatHistoryRecord.FromJson(root, out bool partly);
+                return record != null && !partly && !stillHolds(record);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return false;
+            }
+        }
 
         /// <summary>
         /// Như <see cref="ConfirmedDeleted"/> cho trường hợp đã có file mới (mã file khác) ở chỗ cũ: cùng các điều kiện loại trừ việc
         /// dọn tự động và file hỏng.
         /// </summary>
-        internal bool ConfirmedReplaced(string code, DateTimeOffset seenAt)
+        internal bool ConfirmedReplaced(string code, DateTimeOffset seenAt, Func<ChatHistoryRecord, bool> stillHolds)
         {
             try
             {
                 return Now - seenAt <= HistoryLimits.KeepPeriod
                     && System.IO.Directory.Exists(Directory)
                     && InspectLinks(Directory, PathOf(code)) == LinkState.None
-                    && !System.IO.Directory.EnumerateFiles(Directory, code + "*" + DamagedExtension).Any()
+                    && System.IO.Directory.EnumerateFiles(Directory, code + "*" + DamagedExtension).All(f => IsCopyOfSomethingElse(f, stillHolds))
                     && AllFiles().Count(f => f.EndsWith(FileExtension, StringComparison.Ordinal)) < HistoryLimits.HistoryMaxProjects;
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -844,11 +955,11 @@ namespace AIchatREVIT.Chat.History
                     }
 
                     ChatHistoryRecord? record = ChatHistoryRecord.FromJson(root);
-                    return record?.FileId != null && record.FileId != fileId && !stillHolds(record) && ConfirmedReplaced(code, seenAt);
+                    return record?.FileId != null && record.FileId != fileId && !stillHolds(record) && ConfirmedReplaced(code, seenAt, stillHolds);
                 }
                 catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
                 {
-                    return ConfirmedDeleted(code, seenAt);
+                    return ConfirmedDeleted(code, seenAt, stillHolds);
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {
@@ -1252,8 +1363,9 @@ namespace AIchatREVIT.Chat.History
     /// <summary>Kết quả <see cref="ChatHistoryStore.Commit"/>.</summary>
     internal readonly struct HistoryCommit
     {
-        public HistoryCommit(bool changed, bool created, string stamp, string? fileId = null)
+        public HistoryCommit(bool changed, bool created, string stamp, string? fileId = null, bool kept = false)
         {
+            Kept = kept;
             FileId = fileId;
             Changed = changed;
             Created = created;
@@ -1264,6 +1376,9 @@ namespace AIchatREVIT.Chat.History
         public bool Changed { get; }
 
         public bool Created { get; }
+
+        /// <summary>Vừa giữ một bản lịch sử cũ của mã tạo file khác.</summary>
+        public bool Kept { get; }
 
         public string Stamp { get; }
 
