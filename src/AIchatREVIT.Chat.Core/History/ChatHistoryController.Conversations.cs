@@ -322,14 +322,23 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
-            int index = _active.Archived.FindIndex(a => string.Equals(a.Id, id, StringComparison.Ordinal));
-            if (index < 0
-                || !surface.Confirm(ChatTexts.ConversationDeleteTitle, ChatTexts.ConversationDeleteMessage, ChatTexts.HistoryDeleteButton, ChatTexts.CancelButton))
+            Conversation asked = _active;
+            string? code = asked.Identity.HistoryCode;
+            if (!asked.Archived.Any(a => string.Equals(a.Id, id, StringComparison.Ordinal))
+                || !surface.Confirm(ChatTexts.ConversationDeleteTitle, ChatTexts.ConversationDeleteMessage, ChatTexts.HistoryDeleteButton, ChatTexts.CancelButton)
+                || !StillAskedAbout(asked, code))
             {
                 return;
             }
 
-            _active.Archived.RemoveAt(index);
+            // Tìm lại theo mã sau khi hỏi: vị trí trong danh sách có thể đã đổi.
+            int index = asked.Archived.FindIndex(a => string.Equals(a.Id, id, StringComparison.Ordinal));
+            if (index < 0)
+            {
+                return;
+            }
+
+            asked.Archived.RemoveAt(index);
             Capture(_active);
             Save(_active);
             Conversations.Feedback = string.Empty;

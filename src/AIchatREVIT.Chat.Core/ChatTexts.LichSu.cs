@@ -30,6 +30,9 @@ namespace AIchatREVIT.Chat
             "Xoá lịch sử trò chuyện của mọi file dự án trên máy này? Không lấy lại được. Mô hình Revit không đổi.";
         public const string HistoryDeleteButton = "Xoá";
 
+        /// <summary>Bấm Xoá trên thẻ sau khi khung chat đã chuyển khỏi cuộc / file mà thẻ hỏi.</summary>
+        public const string HistoryDeleteMoved = "Bạn đã chuyển sang file khác nên mình chưa xoá gì.";
+
         public const string HistoryStateOff =
             "Đang tắt lưu lịch sử: đóng Revit là mất cuộc trò chuyện. Lịch sử đã lưu trước đó vẫn còn trên máy cho tới khi bạn xoá.";
         public const string HistoryStateNone = "Chưa mở file dự án nào: cuộc trò chuyện lúc này không được lưu.";

@@ -127,3 +127,8 @@ Giữ file cho "bận": mở PowerShell, gõ
     Revit: file không đổi một chữ, không có `.hong`.
 46. Mở cùng một dự án ở hai cửa sổ Revit (hai bản tách của file trung tâm), chat xen kẽ, đóng cả hai. Mở lại: câu của cả hai
     đều còn (ở cuộc đang mở hoặc trong danh sách), không có câu báo lạ.
+47. Mở hai dự án A, B, mỗi dự án vài cuộc. Ở A bấm "Xoá lịch sử của file này"; thẻ còn mở thì đổi view sang B rồi bấm Xoá. **Phải
+    thấy** "Bạn đã chuyển sang file khác nên mình chưa xoá gì.", lịch sử A và B còn nguyên. Làm lại, đổi sang B rồi về A trước khi
+    bấm: A bị xoá, B còn nguyên. Ghi lại nếu Revit không cho đổi view lúc thẻ mở.
+48. Làm như bước 47 với nút xoá một cuộc trong danh sách: đổi sang B thì không cuộc nào bị xoá; về lại A thì xoá đúng cuộc đã chọn.
+

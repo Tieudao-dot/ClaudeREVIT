@@ -448,3 +448,47 @@ xuất do khách chọn; không phải file lịch sử. `ChatHistoryStore.Save`
 Chưa chạy trên Windows / Revit thật; test net48, net8 mới biên dịch. Khoá file trên Linux không chặn xoá hay đổi tên, nên "xoá
 không hết", "lưu lúc file bận", lỗi 1176 / 1177 của `File.Replace` (giả bằng test) và khoá giữa hai tiến trình Revit chưa kiểm
 được thật.
+
+### Sửa H1, H2 (lượt test độc lập thứ hai, chốt 22/12/2026)
+
+Chủ dự án chốt: sửa H1, H2 ngay; H3, H4 và các điểm nhẹ không sửa trong UX 3.
+
+- **Lỗi:** thẻ xoá còn mở mà khách đổi sang dự án khác rồi bấm Xoá thì xoá nhầm: H1 cả lịch sử của dự án đang đứng
+  (`ClearProject` đọc `_active` sau khi hỏi), H2 một cuộc theo vị trí cũ (`DeleteConversation`).
+- **Sửa:** nhớ cuộc trò chuyện và mã lịch sử trước khi hỏi; đồng ý xong mà khung chat không còn đúng cái đó
+  (`StillAskedAbout`) thì không xoá gì và hiện "Bạn đã chuyển sang file khác nên mình chưa xoá gì." Cuộc cần xoá được tìm lại
+  theo mã. Đổi sang B rồi quay về A thì xoá bình thường. Đóng rồi mở lại A lúc thẻ mở cũng không xoá (cuộc trong khung chat đã
+  là cuộc khác), bấm xoá lại là được. Không đụng phần gộp / ghi file.
+- **Test:** `HistoryCardTests` (thẻ thật `CardPrompts`, `ApprovalCardViewModel`); 8 ca đỏ trước khi sửa. Cấy lỗi: bỏ từng phép
+  kiểm, dùng vị trí cũ, bỏ câu báo đều đỏ. Gán lại `_active` sau phép kiểm thì xanh vì lúc đó hai cái là một.
+
+#### Các thẻ hỏi lại trong khung chat
+
+| Thẻ | Giữ gì lúc mở | Đổi dự án lúc thẻ mở thì sao |
+|---|---|---|
+| Xoá lịch sử của file này | cuộc, mã lịch sử | đã sửa (H1) |
+| Xoá một cuộc trò chuyện | cuộc, mã, mã cuộc cần xoá | đã sửa (H2) |
+| Xoá toàn bộ lịch sử | không | xoá mọi dự án như đã hỏi; không sai đích |
+| Cuộc trò chuyện mới lúc đang trả lời | không | lượt xong lúc thẻ mở và khung chat chuyển file thì bấm đồng ý sẽ mở cuộc mới ở file kia; cuộc đó được cất, không mất (đọc mã) |
+| Đăng xuất | không | không liên quan dự án |
+| Skill: xoá, khôi phục bản trước | mã skill | skill không theo dự án |
+| Skill: ghi đè khi xuất | đường dẫn đã chọn | không liên quan dự án |
+| Cổng an toàn (ghi, xoá, xuất, kế hoạch), xem ảnh view | tài liệu của lượt lệnh (`McpHost` lấy lúc bắt đầu) | lệnh vẫn chạy trên tài liệu đã hỏi (đọc mã, chưa thử trên Revit) |
+| Hoàn tác (Đồng ý / Hủy hoàn tác) | mã tài liệu | kiểm tài liệu đang xem trước mỗi bước (đọc mã) |
+
+### Giới hạn đã biết, để việc riêng
+
+Số dòng theo `src/AIchatREVIT.Chat.Core/History/` lúc ghi. Mã tái hiện H3, H4:
+[`ux3-lich-su-viec-rieng.md`](ux3-lich-su-viec-rieng.md).
+
+| Điểm | Tái hiện | Chỗ | Phương án |
+|---|---|---|---|
+| **H3** (mất dữ liệu, hiếm): đã chat trong phiên rồi Save As đè lên dự án đủ 20 cuộc thì cắt ngay về 20 (1 + 20 mất 1; 20 + 20 mất cả 20 cuộc của dự án đích) | test H3 | `ChatHistoryController.cs:947` (`Added` bật từ lượt trước, giữ suốt), `:794`; `ChatHistoryStore.cs:636` | tắt `Added` khi vừa gộp, bật lại ở lượt sau |
+| **H4** (mất dữ liệu, gần như không gặp): lịch sử ở đường dẫn mang mã tạo file khác, đúng lúc file bận: tin mới được giữ rồi ghi vào file còn mang mã cũ; mở lại bị coi là file khác và bỏ cả tin mới | test H4 | `ChatHistoryController.cs:625` (`Fold` giữ `CreationGuid` cũ), `:347` thử lại trước `:353` `Revive` | khi gộp cuộc của file đang thật ở đường dẫn thì ghi mã của file đó; dùng lại cuộc kẹt trước khi thử ghi nó |
+| "Xoá toàn bộ" báo đã xoá khi thư mục lịch sử là lối tắt (không xoá gì) | đặt `history\` là junction, bấm "Xoá toàn bộ" | `ChatHistoryStore.cs:539` (`OwnFiles` trả rỗng) | báo chưa xoá được khi thư mục là lối tắt |
+| `.hong` còn giữ nội dung cuộc đã xoá tới 30 ngày | làm hỏng một cuộc đã cất, mở file, xoá một cuộc, xem `.json.hong` | `ChatHistoryStore.cs:467`, `:429` | xoá `.hong` khi khách xoá một cuộc, hoặc ghi rõ ở hộp hỏi |
+| Ghi file gần 8 MB mất khoảng 0,2 giây trên luồng giao diện (đo trên Linux: 7,8 MB, 206 ms) | lịch sử 20 cuộc đầy, gửi một tin | `ChatHistoryStore.cs:331`, `:410` | ghi nền, hoặc không tuần tự hoá lại cả file để đo cỡ |
+| Gộp hơn 16 MB bị cắt về 8 MB dù khách chưa thêm gì | gộp hai lịch sử gần 8 MB | `ChatHistoryStore.cs:639` | nâng trần đọc, hoặc hỏi trước khi cắt |
+| Cuộc này là phần đầu của cuộc kia: không mất chữ, có thể mất tên tự đặt, giờ, mã phiên của cuộc ngắn | đổi tên cuộc ngắn rồi gộp | `ChatHistoryController.cs:640` (`Covers`) | giữ tên tự đặt khi thay |
+| Cuộc đang mở trên 200 tin (kể cả do tin hệ thống) thì áp luôn trần 20 cuộc và 8 MB dù khách chưa thêm gì (đọc mã) | cuộc 201 tin, gộp quá 20 | `ChatHistoryStore.cs:639` | chỉ cắt số tin, giữ số cuộc |
+
