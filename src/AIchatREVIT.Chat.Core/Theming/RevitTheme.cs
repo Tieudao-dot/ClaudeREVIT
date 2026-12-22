@@ -137,7 +137,7 @@ namespace AIchatREVIT.Chat.Theming
             (ThemeKeys.SettingsPopupWidth, 340),
             (ThemeKeys.SettingsPopupMaxHeight, 480),
 
-            // Trợ giúp trong khung chat (đợt UX 2, U6)
+            // Danh sách cuộc trò chuyện trong khung chat (đợt UX 2)
             (ThemeKeys.HelpPanelMaxHeight, 300),
 
             // Đợt UX 3: ô bảng rộng hơn mức này thì xuống dòng trong ô (ý 1); nút Chép mờ khi chưa rê chuột (ý 2).

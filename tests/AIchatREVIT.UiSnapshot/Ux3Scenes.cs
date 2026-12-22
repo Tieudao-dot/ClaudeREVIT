@@ -167,7 +167,37 @@ namespace AIchatREVIT.UiSnapshot
             }
 
             yield return MoreMenuScene("40-them-menu");
+            yield return LevelListScene("41-o-chon-tang-xo");
+            yield return PaneScene("42-tro-giup-khung-thap", "Trợ giúp trong khung thấp: một thanh cuộn của vùng thẻ, thấy từ đầu", PaneWidth, true, false, chat =>
+            {
+                chat.Page.Height = ScrollPaneHeight;
+                chat.WaitAccount();
+                Answer(chat, SampleText.AskGrid, SampleText.AnswerGrid);
+                chat.ViewModel.Help.IsOpen = true;
+            });
         }
+
+        /// <summary>Danh sách xổ của ô chọn tầng là Popup: mở ra rồi vẽ riêng nội dung của nó.</summary>
+        private static Scene LevelListScene(string id) =>
+            new Scene(id, "Danh sách xổ của ô chọn tầng", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false, withRound3: true))
+                {
+                    FrameworkElement? list = null;
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        chat.ViewModel.IsPromptLibraryOpen = true;
+                        chat.ViewModel.PromptTemplates[0].OpenCommand.Execute(null);
+                        Require(Renderer.PumpUntil(() => FindAll<ComboBox>(chat.Page).Any(c => c.IsVisible), StepTimeout), "level box not shown");
+                        ComboBox box = FindAll<ComboBox>(chat.Page).First(c => c.IsVisible);
+                        box.IsDropDownOpen = true;
+                        Renderer.Settle();
+                        list = (FrameworkElement)((Popup)box.Template.FindName("PART_Popup", box)).Child;
+                        Require(Renderer.PumpUntil(() => box.IsDropDownOpen && list.ActualHeight > 0, StepTimeout), "level list not shown");
+                    }, () => list!);
+                }
+            });
 
         private static string Id(string id, double width) => width < PaneWidth ? id + "-240" : id;
 

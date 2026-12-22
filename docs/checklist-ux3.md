@@ -22,6 +22,7 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
 9. Cuộn lên khi không có gì đang chạy: **không** thấy nút. Mở / gập "Việc đã làm", đổi cỡ chữ: không tự hiện nút.
     Khi khối "Bắt đầu nhanh" đang hiện (chưa gửi câu nào): cuộn trong khối, có tin hệ thống mới cũng **không** thấy nút. Gõ một
     chữ vào ô nhập cho khối ẩn đi: nút theo quy tắc ở bước 7 và 8.
+    Cho khung thật thấp, làm lại rồi gõ chữ: nếu khối ẩn đi mà danh sách đã ở cuối thì **không** thấy nút.
 
 ### Đồng hồ (ý 5)
 10. Gửi một yêu cầu. Dòng dưới cùng **phải thấy** ngay "· 0:00" và đếm lên. Xong hoặc bấm **Dừng**: đồng hồ mất. Gửi lại: đếm từ 0.
@@ -41,7 +42,8 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
 15. Gõ dở vài chữ, mở Trợ giúp, rồi Skill vẽ, rồi danh sách cuộc trò chuyện: mỗi lúc một bảng, chữ còn nguyên. Đang đổi tên
     một cuộc mà mở Trợ giúp, mở lại danh sách: chữ đang đổi còn đó.
 16. Cho khung chat thấp, mở Skill vẽ (cùng lúc có thẻ khác càng tốt): mục Skill vẽ và các thẻ **cộng lại** không quá gần nửa khung,
-    cuộn được. Lăn chuột trên danh sách skill và trên bảng Trợ giúp tới cuối rồi lăn tiếp: không kẹt.
+    cuộn được. Lăn chuột trên danh sách skill tới cuối rồi lăn tiếp: không kẹt. Mở Trợ giúp: **phải thấy** từ đầu
+    bảng, chỉ một thanh cuộn (của cả vùng), lăn chuột chạy; Esc và nút "?" đóng được.
 16a. Bấm "?": dòng Skill vẽ ghi "bấm Thêm ▾ rồi Skill vẽ".
 
 ### Bắt đầu nhanh (ý 9)
@@ -49,6 +51,8 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
     xem từ đầu khối. Cho khung thấp, cuộn xuống giữa khối, rồi trong Revit chọn và bỏ chọn một bức tường, vẽ thêm một tường, bấm
     "Bỏ" ở một câu trong "Câu của tôi": chỗ đang xem **không** nhảy về đầu khối.
 18. Khi khối đang hiện: "Thêm ▾" > Mẫu câu chỉ cuộn tới khối; "?" không liệt kê câu mẫu mà có dòng trỏ về khối.
+    Mở một câu có ô chọn tầng, ở cả giao diện sáng và tối (đổi giao diện khi hộp đang mở): ô chọn và danh sách xổ cùng màu với
+    ô nhập, không nền trắng ở giao diện tối. Thử gõ tên tầng, bấm mũi tên, F4, mũi tên lên / xuống, Enter, Esc.
 
 ### Gợi ý một dòng (ý 16)
 19. Gửi một tin, chờ xong: trên ô nhập **phải thấy** đúng một dòng gợi ý và "+N". Đổi bề rộng khung: N đổi theo. Bấm "+N": đủ
@@ -68,7 +72,8 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
 ### Tin dài (ý 12)
 24. Đính kèm một bảng vài chục dòng rồi gửi. **Phải thấy** tin của bạn chỉ khoảng 12 dòng và nút "Xem thêm". Bấm: đủ cả bảng, nút
     đổi "Thu gọn", danh sách không nhảy xuống cuối. Bấm **Chép** khi đang gập: dán ra đủ mọi dòng.
-25. Gõ một đoạn dài không xuống dòng (tự xuống hơn 12 dòng): cũng gập. Tin đúng 12 dòng: không có nút.
+25. Gõ một đoạn dài không xuống dòng (tự xuống hơn 12 dòng): cũng gập. Tin đúng 12 dòng: không có nút. Tin 13 dòng: có nút, chỉ thấy 12 dòng,
+    không lộ dòng 13, chân chữ dòng 12 không bị cắt. Làm ở Windows 100 % và 150 %.
 26. Kéo khung rộng ra cho tin còn dưới 12 dòng: nút "Xem thêm" mất.
 
 ## Bổ sung sau lượt test độc lập
