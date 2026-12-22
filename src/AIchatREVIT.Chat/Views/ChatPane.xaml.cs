@@ -42,6 +42,7 @@ namespace AIchatREVIT.Chat.Views
             SkillsPanel.SizeChanged += OnTopPanelSizeChanged;
             HelpArea.SizeChanged += OnTopPanelSizeChanged;
             ConversationsArea.SizeChanged += OnTopPanelSizeChanged;
+            ProjectArea.PanelView.SizeChanged += OnTopPanelSizeChanged;
             viewModel.QuickStartRequested += OnQuickStartRequested; // đợt UX 3 (ý 9)
             DataContext = viewModel;
             viewModel.ClipboardWriter = text => Clipboard.SetText(text); // "Chép lệnh cài" trong Cài đặt
@@ -77,6 +78,7 @@ namespace AIchatREVIT.Chat.Views
             SkillsPanel.SizeChanged -= OnTopPanelSizeChanged;
             HelpArea.SizeChanged -= OnTopPanelSizeChanged;
             ConversationsArea.SizeChanged -= OnTopPanelSizeChanged;
+            ProjectArea.PanelView.SizeChanged -= OnTopPanelSizeChanged;
             ViewModel.QuickStartRequested -= OnQuickStartRequested;
             MorePopup.IsOpen = false;
             PreviewKeyDown -= OnShortcutPreviewKeyDown;

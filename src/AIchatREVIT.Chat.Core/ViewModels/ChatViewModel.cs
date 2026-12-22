@@ -689,6 +689,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _skills?.Dispose();
             _device?.Dispose();
             _greeting?.Dispose();
+            ProjectPanel?.Dispose();
         }
 
         private async Task RunTurnAsync(TurnSink turn, string text, Task previousBackend, CancellationToken cancellationToken)

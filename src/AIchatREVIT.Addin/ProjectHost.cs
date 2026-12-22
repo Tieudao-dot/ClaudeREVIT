@@ -4,7 +4,10 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
 using AIchatREVIT.Agent;
+using AIchatREVIT.Chat;
 using AIchatREVIT.Chat.History;
+using AIchatREVIT.Chat.Mvvm;
+using AIchatREVIT.Chat.ViewModels;
 using AIchatREVIT.Chat.Projects;
 using AIchatREVIT.Mcp;
 using AIchatREVIT.Tools.Core;
@@ -21,6 +24,8 @@ namespace AIchatREVIT.Addin
         private static ProjectSession? _session;
         private static bool _failed;
         private static volatile FrameworkElement? _pane;
+        private static ProjectPanelViewModel? _panel;
+        private static ProjectIdentity? _activeFile; // chỉ đụng trên luồng chính
 
         public static ProjectSession? Session
         {
@@ -88,7 +93,41 @@ namespace AIchatREVIT.Addin
             }
         }
 
-        public static void SetActiveFile(ProjectIdentity? identity) => Session?.SetActiveFile(identity);
+        /// <summary>
+        /// Bảng "Dự án" và các thẻ (TM4): tạo một lần cùng khung chat và gắn làm nơi hiện thẻ ý. Lỗi ở đây thì khung chat chạy không có
+        /// nút thư mục.
+        /// </summary>
+        public static void AttachPanel(ChatViewModel chat, IUiDispatcher dispatcher)
+        {
+            ProjectSession? session = Session;
+            if (session == null || _panel != null)
+            {
+                return;
+            }
+
+            try
+            {
+                var panel = new ProjectPanelViewModel(session, dispatcher, new WpfProjectFolderPicker(), text => SafetyServices.Notices.Post(text));
+                chat.AttachProjects(panel);
+                session.IdeaSink = panel;
+                _panel = panel;
+                panel.SetActiveFile(_activeFile);
+            }
+            catch (Exception)
+            {
+                // Không dựng được: trợ lý báo "chưa hiện được thẻ ý".
+            }
+        }
+
+        public static void SetActiveFile(ProjectIdentity? identity)
+        {
+            _activeFile = identity;
+            Session?.SetActiveFile(identity);
+            _panel?.SetActiveFile(identity);
+        }
+
+        /// <summary>Tài liệu đang hiện vừa lưu sang danh tính khác ("Lưu thành"): bảng Dự án hỏi có gắn file mới không.</summary>
+        public static void SavedAs(ProjectIdentity oldFile, ProjectIdentity newFile) => _panel?.OnSavedAs(oldFile, newFile);
 
         /// <summary>Khung chat đang hiện (gọi từ luồng nền). Không chắc thì false: không hỏi, không đọc.</summary>
         private static bool PaneShown()

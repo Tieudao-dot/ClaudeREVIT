@@ -4,13 +4,14 @@ using AIchatREVIT.Chat.Mvvm;
 
 namespace AIchatREVIT.Chat.ViewModels
 {
-    /// <summary>Bốn "bảng" của khung chat chỉ mở một cái một lúc (đợt UX 3, ý 3).</summary>
+    /// <summary>Năm "bảng" của khung chat chỉ mở một cái một lúc (đợt UX 3, ý 3).</summary>
     public enum ChatPanel
     {
         Help,
         Conversations,
         Skills,
         PromptLibrary,
+        Projects,
     }
 
     /// <summary>
@@ -68,6 +69,11 @@ namespace AIchatREVIT.Chat.ViewModels
             if (keep != ChatPanel.PromptLibrary)
             {
                 IsPromptLibraryOpen = false;
+            }
+
+            if (keep != ChatPanel.Projects && ProjectPanel != null)
+            {
+                ProjectPanel.IsOpen = false;
             }
         }
 

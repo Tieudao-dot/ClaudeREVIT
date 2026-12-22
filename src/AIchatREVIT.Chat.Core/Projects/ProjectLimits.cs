@@ -32,6 +32,9 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Số ý mỗi thẻ "Các ý rút ra" (chủ dự án duyệt 22/12/2026). Dùng ở TM3, TM4.</summary>
         public const int MaxIdeasPerCard = 30;
 
+        /// <summary>Số thẻ "Các ý rút ra" chờ khách cùng lúc; quá thì thẻ mới không hiện (TM4, chờ chủ dự án duyệt).</summary>
+        public const int MaxPendingIdeaCards = 10;
+
         /// <summary>Số file quy tắc mỗi dự án (chủ dự án duyệt 22/12/2026).</summary>
         public const int MaxRuleFiles = 10;
 

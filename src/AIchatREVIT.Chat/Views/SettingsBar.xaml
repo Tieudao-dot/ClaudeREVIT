@@ -9,6 +9,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core"
              xmlns:views="clr-namespace:AIchatREVIT.Chat.Views">
+    <StackPanel Orientation="Horizontal">
+        <!-- TM4: DataContext lấy từ khung chat (Page), không phải từ Cài đặt. -->
+        <views:ProjectButton DataContext="{Binding DataContext.ProjectPanel, RelativeSource={RelativeSource AncestorType={x:Type Page}}}" />
     <Grid>
         <ToggleButton x:Name="SettingsButton"
                       Style="{DynamicResource CR.ToolbarToggle}"
@@ -27,4 +30,5 @@
             <views:SettingsPanel x:Name="Panel" />
         </Popup>
     </Grid>
+    </StackPanel>
 </UserControl>

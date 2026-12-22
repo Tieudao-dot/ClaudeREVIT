@@ -1,0 +1,21 @@
+<!--
+  Nút hình thư mục trên thanh công cụ (TM4), mở bảng "Dự án" trong khung chat (Views/ProjectArea.xaml). Nằm trong SettingsBar để
+  không đổi thứ tự các nút của thanh một dòng (đợt UX 3). Nét vẽ lấy màu biểu tượng của file theme. DataContext là
+  ProjectPanelViewModel; không có thì nút ẩn.
+-->
+<UserControl x:Class="AIchatREVIT.Chat.Views.ProjectButton"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core">
+    <ToggleButton x:Name="Button"
+                  Style="{DynamicResource CR.ToolbarToggle}"
+                  ToolTip="{x:Static chat:ChatTexts.ProjectButtonToolTip}"
+                  AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectButtonName}"
+                  Margin="{DynamicResource CR.ControlGap}"
+                  IsChecked="{Binding IsOpen, Mode=TwoWay}">
+        <Path Data="M 0.5,1.5 L 5,1.5 L 6.5,3.5 L 13.5,3.5 L 13.5,11.5 L 0.5,11.5 Z"
+              Stroke="{DynamicResource CR.IconStroke}"
+              Fill="Transparent"
+              VerticalAlignment="Center" />
+    </ToggleButton>
+</UserControl>

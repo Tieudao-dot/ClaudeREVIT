@@ -215,6 +215,7 @@
             </Border>
             <views:ConversationsPanel x:Name="ConversationsArea" DataContext="{Binding History.Conversations}" /> <!-- đợt UX 2, đợt C (U16): các cuộc trò chuyện của file này -->
             <views:HelpPanel x:Name="HelpArea" DataContext="{Binding Help}" /> <!-- đợt UX 2 (U6): bảng Trợ giúp, chỉ hiện khi bấm "?" -->
+            <views:ProjectArea x:Name="ProjectArea" DataContext="{Binding ProjectPanel}" /> <!-- TM4: dòng Dự án, các thẻ và bảng Dự án -->
             <!--
               Lời chào ở file chưa có chat (đợt cải thiện UX, nhóm E): thẻ ghim như các thẻ thiết bị, ngoài danh sách tin nhắn nên không
               vào lời gửi Claude và không vào lịch sử. Nút Đóng ẩn thẻ ở file này.

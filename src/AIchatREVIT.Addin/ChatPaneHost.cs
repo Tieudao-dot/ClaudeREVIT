@@ -237,6 +237,7 @@ namespace AIchatREVIT.Addin
                 SelectionHost.Attach(viewModel); // đợt UX 2, đợt B (U2)
 
                 HistoryHost.Attach(viewModel, claude.Backend, uiDispatcher); // Lịch sử trò chuyện theo từng file dự án (đợt N7).
+                ProjectHost.AttachPanel(viewModel, uiDispatcher); // TM4: nút thư mục, bảng Dự án, thẻ ý (trước khi dựng trang để nút buộc được)
                 _page = new ChatPane(viewModel, _theme);
                 ProjectHost.Attach(claude.Backend, _page); // thư mục dự án: thẻ hỏi đọc chỉ khi khung đang hiện; cuộc trò chuyện mới thì tính lại
                 _firstRun = FirstRunPanel.Attach(_page, new FirstRunViewModel(SafetyServices.FirstRun));

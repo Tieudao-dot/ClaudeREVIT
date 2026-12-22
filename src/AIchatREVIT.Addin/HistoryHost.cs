@@ -118,11 +118,11 @@ namespace AIchatREVIT.Addin
         {
             if (e.Status == RevitAPIEventStatus.Succeeded)
             {
-                Refresh(e.Document);
+                Refresh(e.Document, savedAs: true);
             }
         }
 
-        private static void Refresh(Document? document)
+        private static void Refresh(Document? document, bool savedAs = false)
         {
             Run(() =>
             {
@@ -131,6 +131,7 @@ namespace AIchatREVIT.Addin
                     return;
                 }
 
+                Identities.TryGetValue(RevitUiCompat.DocumentKey(document), out ProjectIdentity? before);
                 ProjectIdentity identity = IdentityOf(document, refresh: true);
                 if (_lastActive != null && string.Equals(_lastActive.RuntimeKey, identity.RuntimeKey, StringComparison.Ordinal))
                 {
@@ -139,6 +140,10 @@ namespace AIchatREVIT.Addin
                 }
 
                 _controller?.DocumentIdentityChanged(identity);
+                if (savedAs && before != null)
+                {
+                    ProjectHost.SavedAs(before, identity);
+                }
             });
         }
 

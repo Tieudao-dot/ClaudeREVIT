@@ -1,0 +1,1314 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using AIchatREVIT.Chat.History;
+using AIchatREVIT.Chat.Mvvm;
+using AIchatREVIT.Chat.Projects;
+
+namespace AIchatREVIT.Chat.ViewModels
+{
+    /// <summary>Hộp chọn thư mục của Windows (test dùng bản giả). Gọi trên luồng giao diện; null là khách bấm huỷ.</summary>
+    public interface IProjectFolderPicker
+    {
+        string? PickFolder();
+    }
+
+    /// <summary>
+    /// Bảng "Dự án", dòng "Dự án: …" và các thẻ của thư mục dự án. Thuộc tính và danh sách chỉ đổi trên luồng giao diện; mọi việc đọc
+    /// ghi đĩa chạy trên luồng nền. Không gọi Revit API. Trợ lý chỉ tới được <see cref="Offer"/>: mọi việc ghi, gắn, chọn bản đều do
+    /// cú bấm của khách. Không đi qua <c>ApprovalBroker</c>; xoá và gỡ hỏi lại ngay trong bảng.
+    /// </summary>
+    public sealed class ProjectPanelViewModel : ObservableObject, IProjectIdeaSink, IDisposable
+    {
+        private readonly ProjectSession _session;
+        private readonly IUiDispatcher _dispatcher;
+        private readonly IProjectFolderPicker _picker;
+        private readonly Action<string>? _notice;
+        private readonly CancellationTokenSource _cancel = new CancellationTokenSource();
+        private readonly object _tasksGate = new object();
+        private readonly List<Task> _tasks = new List<Task>();
+        private readonly Dictionary<string, RuleFolderState> _states = new Dictionary<string, RuleFolderState>(StringComparer.Ordinal);
+        private readonly HashSet<string> _folderChecks = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _folderTexts = new Dictionary<string, string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _checking = new HashSet<string>(StringComparer.Ordinal);
+        private readonly HashSet<string> _checkAgain = new HashSet<string>(StringComparer.Ordinal);
+        private List<ProjectInfo> _list = new List<ProjectInfo>();
+        private ProjectIdentity _file = ProjectIdentity.None;
+        private int _generation;
+        private bool _checkActivePending;
+        private int _pendingCards;
+        private volatile bool _disposed;
+
+        private bool _isOpen;
+        private string? _selectedId;
+        private string _busyText = string.Empty;
+        private string _message = string.Empty;
+        private bool _isError;
+        private string _newName = string.Empty;
+        private string? _pickedFolder;
+        private string _renameText = string.Empty;
+        private bool _canRestore;
+        private string _confirmText = string.Empty;
+        private Action? _confirmed;
+        private bool _isEditing;
+        private string _editorName = string.Empty;
+        private string _editorText = string.Empty;
+        private string? _editorRuleId;
+        private string? _editorProjectId;
+        private string? _editorHash;
+        private bool _editorStale;
+        private string? _importProjectId;
+        private string _activeLine = string.Empty;
+        private string? _activeProjectId;
+        private bool _applyRules;
+        private bool _isSwitchBusy;
+
+        public ProjectPanelViewModel(ProjectSession session, IUiDispatcher dispatcher, IProjectFolderPicker picker, Action<string>? notice = null)
+        {
+            _session = session ?? throw new ArgumentNullException(nameof(session));
+            _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
+            _picker = picker ?? throw new ArgumentNullException(nameof(picker));
+            _notice = notice;
+            ToggleCommand = new RelayCommand(() => IsOpen = !IsOpen);
+            CloseCommand = new RelayCommand(() => IsOpen = false);
+            PickFolderCommand = new RelayCommand(PickFolder, () => !IsBusy);
+            CreateCommand = new RelayCommand(Create, () => !IsBusy && NewName.Trim().Length > 0 && _pickedFolder != null);
+            BindCommand = new RelayCommand(Bind, () => !IsBusy && CanBind);
+            UnbindCommand = new RelayCommand(Unbind, () => !IsBusy && CanUnbind);
+            RenameCommand = new RelayCommand(Rename, () => !IsBusy && HasSelected && RenameText.Trim().Length > 0);
+            RemoveCommand = new RelayCommand(Remove, () => !IsBusy && HasSelected);
+            RestoreCommand = new RelayCommand(Restore, () => !IsBusy && CanRestore);
+            ConfirmYesCommand = new RelayCommand(ConfirmYes, () => !IsBusy);
+            ConfirmNoCommand = new RelayCommand(ClearConfirm);
+            NewRuleCommand = new RelayCommand(NewRule, () => !IsBusy && HasSelected);
+            FindRulesCommand = new RelayCommand(() => FindImportable(_selectedId, true), () => !IsBusy && HasSelected);
+            SaveRuleCommand = new RelayCommand(SaveRule, () => !IsBusy && IsEditing && !_editorStale);
+            CancelEditCommand = new RelayCommand(CloseEditor, () => !IsBusy);
+            ReloadRuleCommand = new RelayCommand(ReloadRule, () => !IsBusy && _editorStale);
+            ImportCommand = new RelayCommand(Import, () => !IsBusy && ImportRows.Any(r => r.IsChosen));
+            SkipImportCommand = new RelayCommand(ClearImport, () => !IsBusy);
+        }
+
+        public ObservableCollection<ProjectRowViewModel> Projects { get; } = new ObservableCollection<ProjectRowViewModel>();
+
+        public ObservableCollection<ProjectRuleRowViewModel> Rules { get; } = new ObservableCollection<ProjectRuleRowViewModel>();
+
+        public ObservableCollection<string> BoundFileNames { get; } = new ObservableCollection<string>();
+
+        public ObservableCollection<ProjectImportRowViewModel> ImportRows { get; } = new ObservableCollection<ProjectImportRowViewModel>();
+
+        public ObservableCollection<ProjectIdeaCardViewModel> IdeaCards { get; } = new ObservableCollection<ProjectIdeaCardViewModel>();
+
+        public ObservableCollection<ProjectConflictViewModel> Conflicts { get; } = new ObservableCollection<ProjectConflictViewModel>();
+
+        public ObservableCollection<ProjectSaveAsViewModel> SaveAsCards { get; } = new ObservableCollection<ProjectSaveAsViewModel>();
+
+        public RelayCommand ToggleCommand { get; }
+
+        public RelayCommand CloseCommand { get; }
+
+        public RelayCommand PickFolderCommand { get; }
+
+        public RelayCommand CreateCommand { get; }
+
+        public RelayCommand BindCommand { get; }
+
+        public RelayCommand UnbindCommand { get; }
+
+        public RelayCommand RenameCommand { get; }
+
+        public RelayCommand RemoveCommand { get; }
+
+        public RelayCommand RestoreCommand { get; }
+
+        public RelayCommand ConfirmYesCommand { get; }
+
+        public RelayCommand ConfirmNoCommand { get; }
+
+        public RelayCommand NewRuleCommand { get; }
+
+        public RelayCommand FindRulesCommand { get; }
+
+        public RelayCommand SaveRuleCommand { get; }
+
+        public RelayCommand CancelEditCommand { get; }
+
+        public RelayCommand ReloadRuleCommand { get; }
+
+        public RelayCommand ImportCommand { get; }
+
+        public RelayCommand SkipImportCommand { get; }
+
+        public bool IsOpen
+        {
+            get => _isOpen;
+            set
+            {
+                if (SetProperty(ref _isOpen, value))
+                {
+                    if (value)
+                    {
+                        Refresh();
+                        Check(_activeProjectId);
+                        Check(_selectedId);
+                    }
+                    else
+                    {
+                        ClearConfirm();
+                    }
+                }
+            }
+        }
+
+        public bool IsBusy => _busyText.Length > 0;
+
+        public string BusyText => _busyText;
+
+        public string Message => _message;
+
+        public bool HasMessage => _message.Length > 0;
+
+        public bool IsError => _isError;
+
+        public bool IsListEmpty => Projects.Count == 0 && !_canRestore && !_isError;
+
+        public bool CanRestore
+        {
+            get => _canRestore;
+            private set
+            {
+                if (SetProperty(ref _canRestore, value))
+                {
+                    OnPropertyChanged(nameof(IsListEmpty));
+                    RaiseCommands();
+                }
+            }
+        }
+
+        public string NewName
+        {
+            get => _newName;
+            set
+            {
+                if (SetProperty(ref _newName, value ?? string.Empty))
+                {
+                    CreateCommand.RaiseCanExecuteChanged();
+                }
+            }
+        }
+
+        public string PickedFolderText => _pickedFolder ?? ChatTexts.ProjectNoFolderPicked;
+
+        public bool HasSelected => Selected != null;
+
+        public string SelectedName => Selected == null ? string.Empty : ProjectIdeas.OneLine(Selected.Name);
+
+        public string SelectedFolder => Selected?.Folder ?? string.Empty;
+
+        public string RenameText
+        {
+            get => _renameText;
+            set
+            {
+                if (SetProperty(ref _renameText, value ?? string.Empty))
+                {
+                    RenameCommand.RaiseCanExecuteChanged();
+                }
+            }
+        }
+
+        public bool HasNoRules => HasSelected && Rules.Count == 0;
+
+        /// <summary>File đang mở gắn được vào dự án đang chọn.</summary>
+        public bool CanBind => Selected != null && _file.IsSaved && BoundTo() == null;
+
+        public bool CanUnbind => Selected != null && _file.IsSaved && BoundTo()?.Id == Selected.Id;
+
+        public string BindHint
+        {
+            get
+            {
+                if (_file.IsNone)
+                {
+                    return ChatTexts.ProjectNoFile;
+                }
+
+                if (!_file.IsSaved)
+                {
+                    return ChatTexts.ProjectBindNeedsSave;
+                }
+
+                ProjectInfo? holder = BoundTo();
+                return holder != null && holder.Id != _selectedId ? ChatTexts.ProjectBoundElsewhere(ProjectIdeas.OneLine(holder.Name)) : string.Empty;
+            }
+        }
+
+        public bool HasBindHint => BindHint.Length > 0;
+
+        public string ConfirmText => _confirmText;
+
+        public bool HasConfirm => _confirmText.Length > 0;
+
+        public bool IsEditing => _isEditing;
+
+        public bool IsEditingNew => _isEditing && _editorRuleId == null;
+
+        public bool IsEditorStale => _editorStale;
+
+        public string EditorName
+        {
+            get => _editorName;
+            set => SetProperty(ref _editorName, value ?? string.Empty);
+        }
+
+        public string EditorText
+        {
+            get => _editorText;
+            set
+            {
+                if (SetProperty(ref _editorText, value ?? string.Empty))
+                {
+                    OnPropertyChanged(nameof(EditorLength));
+                }
+            }
+        }
+
+        public string EditorLength => ChatTexts.ProjectRuleLength(ProjectRuleStore.Normalize(_editorText).Length);
+
+        public bool HasImport => ImportRows.Count > 0;
+
+        public string ActiveLine => _activeLine;
+
+        public bool HasActiveProject => _activeProjectId != null;
+
+        public bool IsSwitchBusy => _isSwitchBusy;
+
+        public bool CanSwitch => !_isSwitchBusy;
+
+        /// <summary>Công tắc "Áp dụng quy tắc dự án": ghi vào đúng chỗ TM3 đọc (<see cref="ProjectInfo.ApplyRules"/>).</summary>
+        public bool ApplyRules
+        {
+            get => _applyRules;
+            set
+            {
+                string? id = _activeProjectId;
+                if (id == null || _isSwitchBusy || value == _applyRules)
+                {
+                    return;
+                }
+
+                _applyRules = value;
+                SetSwitchBusy(true);
+                OnPropertyChanged();
+                Run(() => _session.Store.SetApplyRules(id, value), _ =>
+                {
+                    SetSwitchBusy(false);
+                    Refresh();
+                }, error =>
+                {
+                    SetSwitchBusy(false);
+                    Report(error);
+                    Refresh();
+                });
+            }
+        }
+
+        private ProjectInfo? Selected => _list.FirstOrDefault(p => p.Id == _selectedId);
+
+        // ---------------- từ Revit và trợ lý ----------------
+
+        /// <summary>File Revit đang hiện (luồng giao diện).</summary>
+        public void SetActiveFile(ProjectIdentity? identity)
+        {
+            ProjectIdentity next = identity ?? ProjectIdentity.None;
+            if (string.Equals(_file.RuntimeKey, next.RuntimeKey, StringComparison.Ordinal)
+                && string.Equals(_file.HistoryCode, next.HistoryCode, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _file = next;
+            ClearConfirm();
+            SetActive(null);
+            RaiseSelection();
+            Refresh(checkActive: true);
+        }
+
+        /// <summary>Sau "Lưu thành": file cũ thuộc dự án và file mới chưa gắn thì hỏi bằng thẻ. Không chặn.</summary>
+        public void OnSavedAs(ProjectIdentity oldFile, ProjectIdentity newFile)
+        {
+            if (oldFile == null || newFile == null || !oldFile.IsSaved || !newFile.IsSaved
+                || string.Equals(oldFile.HistoryCode, newFile.HistoryCode, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            Run(() =>
+            {
+                ProjectInfo? project = _session.Store.FindByFile(oldFile);
+                return project == null || _session.Store.FindByFile(newFile) != null ? null : project;
+            }, project =>
+            {
+                if (project == null)
+                {
+                    return;
+                }
+
+                foreach (ProjectSaveAsViewModel stale in SaveAsCards.Where(c => c.NewFile.HistoryCode == newFile.HistoryCode).ToList())
+                {
+                    SaveAsCards.Remove(stale);
+                }
+
+                SaveAsCards.Add(new ProjectSaveAsViewModel(oldFile, newFile, project.Name, BindSaveAs, card => SaveAsCards.Remove(card)));
+            }, _ => { });
+        }
+
+        /// <summary>Lệnh đề xuất ý (luồng nền): xếp thẻ rồi trả ngay.</summary>
+        public bool Offer(ProjectIdeaBatch batch)
+        {
+            if (_disposed || batch == null || batch.Ideas == null || batch.Ideas.Count == 0)
+            {
+                return false;
+            }
+
+            if (Interlocked.Increment(ref _pendingCards) > ProjectLimits.MaxPendingIdeaCards)
+            {
+                Interlocked.Decrement(ref _pendingCards);
+                return false;
+            }
+
+            _dispatcher.Post(() =>
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                var card = new ProjectIdeaCardViewModel(batch, AddIdeas, RemoveIdeaCard);
+                IdeaCards.Add(card);
+                LoadTargets(card);
+            });
+            return true;
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _confirmed = null;
+            try
+            {
+                _cancel.Cancel();
+            }
+            catch (AggregateException)
+            {
+                // Lỗi trong hàm đăng ký huỷ: bỏ qua.
+            }
+        }
+
+        /// <summary>Test: chờ mọi việc nền xong.</summary>
+        internal async Task IdleAsync()
+        {
+            while (true)
+            {
+                Task[] pending;
+                lock (_tasksGate)
+                {
+                    _tasks.RemoveAll(t => t.IsCompleted);
+                    pending = _tasks.ToArray();
+                }
+
+                if (pending.Length == 0)
+                {
+                    return;
+                }
+
+                await Task.WhenAll(pending).ConfigureAwait(false);
+            }
+        }
+
+        // ---------------- việc nền ----------------
+
+        private void Run<T>(Func<T> work, Action<T> done, Action<Exception> failed)
+        {
+            Task task = Task.Run(() =>
+            {
+                T result;
+                try
+                {
+                    result = work();
+                }
+                catch (Exception ex)
+                {
+                    Post(() => failed(ex));
+                    return;
+                }
+
+                Post(() => done(result));
+            });
+            lock (_tasksGate)
+            {
+                _tasks.RemoveAll(t => t.IsCompleted);
+                _tasks.Add(task);
+            }
+        }
+
+        private void Post(Action action) => _dispatcher.Post(() =>
+        {
+            if (!_disposed)
+            {
+                action();
+            }
+        });
+
+        /// <summary>Việc khách bấm: một việc một lúc (bấm đúp không chạy hai lần).</summary>
+        private void Do<T>(string busy, Func<T> work, Action<T> done, Action<Exception>? failed = null)
+        {
+            if (IsBusy || _disposed)
+            {
+                return;
+            }
+
+            SetMessage(string.Empty, false);
+            SetBusy(busy);
+            Run(work, result =>
+            {
+                SetBusy(string.Empty);
+                done(result);
+            }, error =>
+            {
+                SetBusy(string.Empty);
+                if (failed != null)
+                {
+                    failed(error);
+                }
+                else
+                {
+                    Report(error);
+                    Refresh();
+                }
+            });
+        }
+
+        private static string Explain(Exception error)
+        {
+            switch (error)
+            {
+                case ProjectException project:
+                    return ChatTexts.ProjectErrorText(project.Error);
+                case TimeoutException _:
+                    return ChatTexts.ProjectErrorText(ProjectError.FolderUnavailable);
+                default:
+                    return ChatTexts.ProjectErrorText(ProjectError.StoreUnavailable);
+            }
+        }
+
+        private void Report(Exception error)
+        {
+            if (!(error is OperationCanceledException))
+            {
+                SetMessage(Explain(error), true);
+            }
+        }
+
+        private void SetBusy(string text)
+        {
+            _busyText = text;
+            OnPropertyChanged(nameof(IsBusy));
+            OnPropertyChanged(nameof(BusyText));
+            RaiseCommands();
+        }
+
+        private void SetSwitchBusy(bool busy)
+        {
+            _isSwitchBusy = busy;
+            OnPropertyChanged(nameof(IsSwitchBusy));
+            OnPropertyChanged(nameof(CanSwitch));
+        }
+
+        private void SetMessage(string text, bool error)
+        {
+            _message = text;
+            _isError = error;
+            OnPropertyChanged(nameof(Message));
+            OnPropertyChanged(nameof(HasMessage));
+            OnPropertyChanged(nameof(IsError));
+            OnPropertyChanged(nameof(IsListEmpty));
+        }
+
+        private void RaiseCommands()
+        {
+            foreach (RelayCommand command in new[]
+            {
+                PickFolderCommand, CreateCommand, BindCommand, UnbindCommand, RenameCommand, RemoveCommand, RestoreCommand, ConfirmYesCommand,
+                NewRuleCommand, FindRulesCommand, SaveRuleCommand, CancelEditCommand, ReloadRuleCommand, ImportCommand, SkipImportCommand,
+            })
+            {
+                command.RaiseCanExecuteChanged();
+            }
+        }
+
+        // ---------------- danh sách ----------------
+
+        private sealed class Loaded
+        {
+            public List<ProjectInfo> Projects = new List<ProjectInfo>();
+            public ProjectInfo? Active;
+            public Exception? Error;
+            public bool CanRestore;
+        }
+
+        /// <summary>Đọc lại danh sách (luồng nền). Kết quả cũ hơn lần gọi sau thì bỏ.</summary>
+        public void Refresh() => Refresh(false);
+
+        private void Refresh(bool checkActive)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _checkActivePending |= checkActive;
+            int generation = ++_generation;
+            ProjectIdentity file = _file;
+            Run(() =>
+            {
+                var loaded = new Loaded();
+                try
+                {
+                    loaded.Projects = _session.Store.Load().ToList();
+                    loaded.Active = _session.Store.FindByFile(file);
+                }
+                catch (ProjectException ex)
+                {
+                    loaded.Error = ex;
+                    loaded.CanRestore = ex.Error == ProjectError.StoreDamaged && _session.Store.CanRestorePrevious();
+                }
+
+                return loaded;
+            }, loaded =>
+            {
+                if (generation != _generation)
+                {
+                    return; // bản mới hơn sẽ tới
+                }
+
+                Apply(loaded);
+                if (_checkActivePending)
+                {
+                    _checkActivePending = false;
+                    Check(_activeProjectId);
+                }
+            }, Report);
+        }
+
+        private void Apply(Loaded loaded)
+        {
+            _list = loaded.Projects;
+            CanRestore = loaded.CanRestore;
+            if (loaded.Error != null)
+            {
+                Report(loaded.Error);
+            }
+
+            if (_selectedId == null || _list.All(p => p.Id != _selectedId))
+            {
+                _selectedId = loaded.Active?.Id;
+                _renameText = SelectedName;
+            }
+
+            Projects.Clear();
+            foreach (ProjectInfo project in _list)
+            {
+                var row = new ProjectRowViewModel(project.Id, project.Name, project.Folder, project.BoundFiles.Count, Select)
+                {
+                    IsSelected = project.Id == _selectedId,
+                };
+                if (_folderTexts.TryGetValue(project.Folder, out string? text))
+                {
+                    row.FolderText = text;
+                }
+
+                Projects.Add(row);
+                if (IsOpen)
+                {
+                    CheckFolder(project.Folder);
+                }
+            }
+
+            SetActive(loaded.Active);
+            RaiseSelection();
+            OnPropertyChanged(nameof(IsListEmpty));
+            foreach (ProjectIdeaCardViewModel card in IdeaCards)
+            {
+                LoadTargets(card);
+            }
+
+            // Thẻ của dự án hay quy tắc không còn thì bỏ.
+            foreach (ProjectConflictViewModel conflict in Conflicts.ToList())
+            {
+                if (loaded.Error == null && !_list.Any(p => p.Id == conflict.ProjectId && p.RuleList.Any(r => r.Id == conflict.RuleId)))
+                {
+                    Conflicts.Remove(conflict);
+                }
+            }
+        }
+
+        private void CheckFolder(string folder)
+        {
+            if (!_folderChecks.Add(folder))
+            {
+                return;
+            }
+
+            CancellationToken token = _cancel.Token;
+            Run(() => _session.Store.CheckFolder(folder, token), problem => FolderChecked(folder, problem), _ => FolderChecked(folder, ProjectError.FolderUnavailable));
+        }
+
+        private void FolderChecked(string folder, ProjectError? problem)
+        {
+            _folderChecks.Remove(folder);
+            string text = problem == null ? ChatTexts.ProjectFolderOk : ChatTexts.ProjectErrorText(problem.Value);
+            _folderTexts[folder] = text;
+            foreach (ProjectRowViewModel row in Projects.Where(r => r.Folder == folder))
+            {
+                row.FolderText = text;
+            }
+        }
+
+        private ProjectInfo? BoundTo() => !_file.IsSaved ? null : _list.FirstOrDefault(p => p.BoundFiles.Any(f => f.Matches(_file)));
+
+        private void SetActive(ProjectInfo? project)
+        {
+            _activeProjectId = project?.Id;
+            _activeLine = project == null ? string.Empty : ChatTexts.ProjectLine(ProjectIdeas.OneLine(project.Name));
+            if (!_isSwitchBusy)
+            {
+                _applyRules = project?.ApplyRules ?? false;
+                OnPropertyChanged(nameof(ApplyRules));
+            }
+
+            OnPropertyChanged(nameof(ActiveLine));
+            OnPropertyChanged(nameof(HasActiveProject));
+        }
+
+        private void Select(string id)
+        {
+            if (_selectedId == id)
+            {
+                return;
+            }
+
+            if (_isEditing)
+            {
+                SetMessage(ChatTexts.ProjectRuleFinishEditing, true); // không bỏ mất chữ khách đang gõ
+                return;
+            }
+
+            _selectedId = id;
+            foreach (ProjectRowViewModel row in Projects)
+            {
+                row.IsSelected = row.Id == id;
+            }
+
+            ClearConfirm();
+            CloseEditor();
+            ClearImport();
+            _renameText = SelectedName;
+            RaiseSelection();
+            Check(id);
+        }
+
+        private void RaiseSelection()
+        {
+            ProjectInfo? selected = Selected;
+            Rules.Clear();
+            BoundFileNames.Clear();
+            if (selected != null)
+            {
+                foreach (RuleInfo rule in selected.RuleList)
+                {
+                    Rules.Add(new ProjectRuleRowViewModel(rule.Id, rule.Name, rule.Enabled,
+                        _states.TryGetValue(selected.Id + rule.Id, out RuleFolderState state) ? state : (RuleFolderState?)null,
+                        Enable, Edit, Delete, WriteBack));
+                }
+
+                foreach (BoundFile file in selected.BoundFiles)
+                {
+                    BoundFileNames.Add(ProjectIdeas.OneLine(file.Name));
+                }
+            }
+
+            foreach (string name in new[]
+            {
+                nameof(HasSelected), nameof(SelectedName), nameof(SelectedFolder), nameof(RenameText), nameof(HasNoRules), nameof(CanBind),
+                nameof(CanUnbind), nameof(BindHint), nameof(HasBindHint),
+            })
+            {
+                OnPropertyChanged(name);
+            }
+
+            RaiseCommands();
+        }
+
+        // ---------------- dự án ----------------
+
+        private void PickFolder()
+        {
+            string? folder = _picker.PickFolder();
+            if (folder != null && folder.Trim().Length > 0)
+            {
+                _pickedFolder = folder;
+                OnPropertyChanged(nameof(PickedFolderText));
+                CreateCommand.RaiseCanExecuteChanged();
+            }
+        }
+
+        private void Create()
+        {
+            string name = NewName;
+            string folder = _pickedFolder!;
+            CancellationToken token = _cancel.Token;
+            Do(ChatTexts.ProjectChecking, () => _session.Store.Create(name, folder, token), project =>
+            {
+                _newName = string.Empty;
+                _pickedFolder = null;
+                OnPropertyChanged(nameof(NewName));
+                OnPropertyChanged(nameof(PickedFolderText));
+                CloseEditor();
+                ClearImport();
+                _selectedId = project.Id;
+                _renameText = ProjectIdeas.OneLine(project.Name);
+                SetMessage(ChatTexts.ProjectCreated(_renameText), false);
+                Refresh();
+                FindImportable(project.Id, false);
+            }, error =>
+            {
+                Report(error);
+                if (error is ProjectException project && project.ProjectId != null)
+                {
+                    CloseEditor();
+                    _selectedId = project.ProjectId;
+                    _renameText = SelectedName;
+                }
+
+                Refresh();
+            });
+        }
+
+        private void Bind()
+        {
+            string id = _selectedId!;
+            ProjectIdentity file = _file;
+            Do(ChatTexts.ProjectWorking, () => _session.Store.BindFile(id, file), _ => Refresh(checkActive: true));
+        }
+
+        private void Unbind()
+        {
+            ProjectIdentity file = _file;
+            Do(ChatTexts.ProjectWorking, () =>
+            {
+                _session.Store.UnbindFile(file);
+                return true;
+            }, _ => Refresh());
+        }
+
+        private void Rename()
+        {
+            string id = _selectedId!;
+            string name = RenameText;
+            Do(ChatTexts.ProjectWorking, () => _session.Store.Rename(id, name), _ => Refresh());
+        }
+
+        private void Remove()
+        {
+            string id = _selectedId!;
+            Ask(ChatTexts.ProjectRemoveQuestion(SelectedName), () => Do(ChatTexts.ProjectWorking, () =>
+            {
+                _session.Store.Remove(id);
+                return true;
+            }, _ =>
+            {
+                CloseEditor();
+                ClearImport();
+                _selectedId = null;
+                Refresh();
+            }));
+        }
+
+        private void Restore() => Ask(ChatTexts.ProjectRestoreQuestion, () => Do(ChatTexts.ProjectWorking, () => _session.Store.RestorePrevious(), _ =>
+        {
+            CanRestore = false;
+            Refresh();
+        }));
+
+        private void BindSaveAs(ProjectSaveAsViewModel card)
+        {
+            if (!SaveAsCards.Contains(card))
+            {
+                return;
+            }
+
+            Do(ChatTexts.ProjectWorking, () => _session.Store.BindSaveAs(card.OldFile, card.NewFile), _ =>
+            {
+                SaveAsCards.Remove(card);
+                _notice?.Invoke(ChatTexts.ProjectSaveAsDone(card.FileName, card.ProjectName));
+                Refresh(checkActive: true);
+            }, error =>
+            {
+                SaveAsCards.Remove(card);
+                Report(error);
+                _notice?.Invoke(Explain(error));
+            });
+        }
+
+        private void Ask(string question, Action confirmed)
+        {
+            _confirmText = question;
+            _confirmed = confirmed;
+            OnPropertyChanged(nameof(ConfirmText));
+            OnPropertyChanged(nameof(HasConfirm));
+        }
+
+        private void ConfirmYes()
+        {
+            Action? action = _confirmed;
+            ClearConfirm();
+            action?.Invoke();
+        }
+
+        private void ClearConfirm()
+        {
+            _confirmed = null;
+            _confirmText = string.Empty;
+            OnPropertyChanged(nameof(ConfirmText));
+            OnPropertyChanged(nameof(HasConfirm));
+        }
+
+        // ---------------- quy tắc ----------------
+
+        private void Enable(ProjectRuleRowViewModel row, bool enabled)
+        {
+            string id = _selectedId!;
+            Run(() =>
+            {
+                _session.Rules.SetEnabled(id, row.Id, enabled);
+                return true;
+            }, _ => Refresh(), error =>
+            {
+                Report(error);
+                Refresh();
+            });
+        }
+
+        private void NewRule()
+        {
+            OpenEditor(_selectedId, null, string.Empty, string.Empty, null);
+        }
+
+        private void Edit(ProjectRuleRowViewModel row)
+        {
+            string id = _selectedId!;
+            Do(ChatTexts.ProjectWorking, () => _session.Rules.Read(id, row.Id), read => OpenEditor(id, row.Id, row.Name, read.Text, read.Hash));
+        }
+
+        private void OpenEditor(string? projectId, string? ruleId, string name, string text, string? hash)
+        {
+            _editorProjectId = projectId;
+            _editorRuleId = ruleId;
+            _editorName = name;
+            _editorText = text;
+            _editorHash = hash;
+            _editorStale = false;
+            _isEditing = true;
+            RaiseEditor();
+        }
+
+        private void CloseEditor()
+        {
+            _isEditing = false;
+            _editorStale = false;
+            _editorRuleId = null;
+            _editorProjectId = null;
+            _editorText = string.Empty;
+            _editorName = string.Empty;
+            RaiseEditor();
+        }
+
+        private void RaiseEditor()
+        {
+            foreach (string name in new[]
+            {
+                nameof(IsEditing), nameof(IsEditingNew), nameof(IsEditorStale), nameof(EditorName), nameof(EditorText), nameof(EditorLength),
+            })
+            {
+                OnPropertyChanged(name);
+            }
+
+            RaiseCommands();
+        }
+
+        private void SaveRule()
+        {
+            string project = _editorProjectId!;
+            string? rule = _editorRuleId;
+            string name = EditorName;
+            string text = EditorText;
+            string? hash = _editorHash;
+            CancellationToken token = _cancel.Token;
+            Do(ChatTexts.ProjectWorking,
+                () => rule == null ? _session.Rules.Create(project, name, text, token) : _session.Rules.Save(project, rule, text, hash, token),
+                result =>
+                {
+                    CloseEditor();
+                    string saved = ProjectIdeas.OneLine(result.Rule.Name);
+                    string state = ChatTexts.ProjectRuleState(result.Folder);
+                    SetMessage(ChatTexts.ProjectRuleSaved(saved) + (state.Length == 0 ? string.Empty : " " + state), false);
+                    _states[project + result.Rule.Id] = result.Folder;
+                    Refresh();
+                    if (result.Folder != RuleFolderState.InSync)
+                    {
+                        Check(project);
+                    }
+                },
+                error =>
+                {
+                    Report(error);
+                    if (error is ProjectException changed && changed.Error == ProjectError.RuleChanged)
+                    {
+                        // Giữ chữ khách đang gõ; chỉ khoá nút Lưu cho tới khi mở lại bản mới.
+                        _editorStale = true;
+                        SetMessage(ChatTexts.ProjectRuleStale, true);
+                        RaiseEditor();
+                    }
+                });
+        }
+
+        private void ReloadRule()
+        {
+            string project = _editorProjectId!;
+            string rule = _editorRuleId!;
+            string name = EditorName;
+            Do(ChatTexts.ProjectWorking, () => _session.Rules.Read(project, rule), read => OpenEditor(project, rule, name, read.Text, read.Hash));
+        }
+
+        private void Delete(ProjectRuleRowViewModel row)
+        {
+            string id = _selectedId!;
+            Ask(ChatTexts.ProjectRuleDeleteQuestion(row.Name), () => Do(ChatTexts.ProjectWorking, () =>
+            {
+                _session.Rules.Delete(id, row.Id);
+                return true;
+            }, _ =>
+            {
+                if (_editorRuleId == row.Id)
+                {
+                    CloseEditor();
+                }
+
+                Refresh();
+            }));
+        }
+
+        private void WriteBack(ProjectRuleRowViewModel row)
+        {
+            string id = _selectedId!;
+            CancellationToken token = _cancel.Token;
+            Do(ChatTexts.ProjectWorking, () =>
+            {
+                (string _, string hash) = _session.Rules.Read(id, row.Id);
+                return _session.Rules.Resolve(id, row.Id, RuleSide.Addin, null, hash, token);
+            }, result =>
+            {
+                _states[id + row.Id] = result.Folder;
+                SetMessage(ChatTexts.ProjectRuleState(result.Folder), result.Folder != RuleFolderState.InSync);
+                Refresh();
+            }, error =>
+            {
+                Report(error);
+                Check(id);
+            });
+        }
+
+        // ---------------- nhập file có sẵn ----------------
+
+        private void FindImportable(string? projectId, bool sayWhenNone)
+        {
+            if (projectId == null)
+            {
+                return;
+            }
+
+            CancellationToken token = _cancel.Token;
+            Run(() => _session.Rules.FindImportable(projectId, token), listing =>
+            {
+                if (projectId != _selectedId)
+                {
+                    return;
+                }
+
+                ClearImport();
+                _importProjectId = projectId;
+                foreach (ImportCandidate candidate in listing.Candidates)
+                {
+                    ImportRows.Add(new ProjectImportRowViewModel(candidate, () => ImportCommand.RaiseCanExecuteChanged()));
+                }
+
+                OnPropertyChanged(nameof(HasImport));
+                if (sayWhenNone && ImportRows.Count == 0)
+                {
+                    SetMessage(listing.Problem != null ? ChatTexts.ProjectRuleState(listing.Problem.Value) : ChatTexts.ProjectImportNone, listing.Problem != null);
+                }
+            }, error =>
+            {
+                if (sayWhenNone)
+                {
+                    Report(error);
+                }
+            });
+        }
+
+        private void Import()
+        {
+            string project = _importProjectId!;
+            List<ImportCandidate> chosen = ImportRows.Where(r => r.IsChosen).Select(r => r.Candidate).ToList();
+            CancellationToken token = _cancel.Token;
+            Do(ChatTexts.ProjectWorking, () => _session.Rules.Import(project, chosen, token), _ =>
+            {
+                ClearImport();
+                Refresh();
+                Check(project);
+            });
+        }
+
+        private void ClearImport()
+        {
+            ImportRows.Clear();
+            _importProjectId = null;
+            OnPropertyChanged(nameof(HasImport));
+            ImportCommand.RaiseCanExecuteChanged();
+        }
+
+        // ---------------- thẻ ý ----------------
+
+        private void LoadTargets(ProjectIdeaCardViewModel card)
+        {
+            Run(() => _session.Store.Get(card.ProjectId), project =>
+            {
+                if (IdeaCards.Contains(card) && !card.IsBusy)
+                {
+                    card.SetTargets(project.RuleList.Select(r => (r.Id, r.Name)).ToList());
+                }
+            }, error => card.Message = Explain(error));
+        }
+
+        private void RemoveIdeaCard(ProjectIdeaCardViewModel card)
+        {
+            if (IdeaCards.Remove(card))
+            {
+                Interlocked.Decrement(ref _pendingCards);
+            }
+        }
+
+        private void AddIdeas(ProjectIdeaCardViewModel card)
+        {
+            if (!card.CanAdd || !IdeaCards.Contains(card))
+            {
+                return;
+            }
+
+            // Chụp lúc bấm: dự án của thẻ, ý đang tick, nơi thêm.
+            string project = card.ProjectId;
+            List<ProjectIdea> chosen = card.Chosen();
+            string? rule = card.Target!.Id;
+            string newName = card.NewName;
+            CancellationToken token = _cancel.Token;
+            card.IsBusy = true;
+            card.Message = string.Empty;
+            Run(() => ProjectIdeas.AddToRules(_session.Rules, project, chosen, rule, newName, token), result =>
+            {
+                RemoveIdeaCard(card);
+                string saved = ProjectIdeas.OneLine(result.Rule.Name);
+                string state = ChatTexts.ProjectRuleState(result.Folder);
+                _notice?.Invoke(ChatTexts.ProjectIdeasAdded(chosen.Count(i => ProjectIdeas.OneLine(i.Text).Length > 0), saved)
+                    + (state.Length == 0 ? string.Empty : " " + state));
+                _states[project + result.Rule.Id] = result.Folder;
+                Refresh();
+                if (result.Folder != RuleFolderState.InSync)
+                {
+                    Check(project);
+                }
+            }, error =>
+            {
+                card.IsBusy = false;
+                card.Message = Explain(error);
+                Refresh();
+            });
+        }
+
+        // ---------------- hai bản lệch ----------------
+
+        private sealed class CheckResult
+        {
+            public ProjectInfo Project = null!;
+            public List<(RuleSyncStatus Status, string? AddinText)> Rules = new List<(RuleSyncStatus, string?)>();
+        }
+
+        /// <summary>So bản trong thư mục với bản trong add-in (luồng nền); lệch thì hiện thẻ.</summary>
+        private void Check(string? projectId, ProjectConflictViewModel? changedCard = null)
+        {
+            if (projectId == null || _disposed)
+            {
+                return;
+            }
+
+            if (!_checking.Add(projectId))
+            {
+                _checkAgain.Add(projectId);
+                return;
+            }
+
+            string? changedRule = changedCard?.RuleId;
+            CancellationToken token = _cancel.Token;
+            Run(() =>
+            {
+                var result = new CheckResult { Project = _session.Store.Get(projectId) };
+                foreach (RuleSyncStatus status in _session.Rules.Check(projectId, token))
+                {
+                    string? addin = null;
+                    if (status.State == RuleFolderState.Changed)
+                    {
+                        (string text, string hash) = _session.Rules.Read(projectId, status.Rule.Id);
+                        addin = hash == status.AddinHash ? text : null;
+                        if (addin == null)
+                        {
+                            continue; // vừa đổi tiếp: lần kiểm sau
+                        }
+                    }
+
+                    result.Rules.Add((status, addin));
+                }
+
+                return result;
+            }, result =>
+            {
+                _checking.Remove(projectId);
+                Show(result, changedRule);
+                if (_checkAgain.Remove(projectId))
+                {
+                    Check(projectId);
+                }
+            }, _ =>
+            {
+                _checking.Remove(projectId);
+                _checkAgain.Remove(projectId);
+            });
+        }
+
+        private void Show(CheckResult result, string? changedRule)
+        {
+            string projectId = result.Project.Id;
+            foreach ((RuleSyncStatus status, string? addin) in result.Rules)
+            {
+                _states[projectId + status.Rule.Id] = status.State;
+                if (status.Updated)
+                {
+                    _notice?.Invoke(ChatTexts.ProjectRuleUpdatedInFolder(ProjectIdeas.OneLine(status.Rule.Name)));
+                }
+
+                ProjectConflictViewModel? old = Conflicts.FirstOrDefault(c => c.ProjectId == projectId && c.RuleId == status.Rule.Id);
+                bool conflict = status.State == RuleFolderState.Changed
+                    || (status.State == RuleFolderState.AddinDamaged && status.FolderText != null);
+                if (!conflict)
+                {
+                    if (old != null && !old.IsBusy)
+                    {
+                        Conflicts.Remove(old);
+                    }
+
+                    continue;
+                }
+
+                if (old != null && (old.IsBusy || (old.FolderHash == status.FolderHash && old.AddinHash == status.AddinHash)))
+                {
+                    continue;
+                }
+
+                var card = new ProjectConflictViewModel(projectId, result.Project.Name, status, addin, Resolve, c => Conflicts.Remove(c));
+                if (status.Rule.Id == changedRule)
+                {
+                    card.Message = ChatTexts.ProjectConflictAgain;
+                    card.IsOpen = true;
+                }
+
+                if (old != null)
+                {
+                    Conflicts[Conflicts.IndexOf(old)] = card;
+                }
+                else
+                {
+                    Conflicts.Add(card);
+                }
+            }
+
+            if (projectId == _selectedId)
+            {
+                RaiseSelection();
+            }
+        }
+
+        private void Resolve(ProjectConflictViewModel card, RuleSide side)
+        {
+            if (card.IsBusy || !Conflicts.Contains(card))
+            {
+                return;
+            }
+
+            card.IsBusy = true;
+            card.Message = string.Empty;
+            CancellationToken token = _cancel.Token;
+            Run(() => _session.Rules.Resolve(card.ProjectId, card.RuleId, side, card.FolderHash, card.AddinHash, token), result =>
+            {
+                card.IsBusy = false;
+                _states[card.ProjectId + card.RuleId] = result.Folder;
+                if (result.Folder == RuleFolderState.InSync)
+                {
+                    Conflicts.Remove(card);
+                    Check(card.ProjectId); // lần kiểm chạy song song có thể vừa đưa lại thẻ cũ
+                    if (_editorRuleId == card.RuleId)
+                    {
+                        _editorStale = true;
+                        RaiseEditor();
+                    }
+                }
+                else
+                {
+                    card.Message = ChatTexts.ProjectRuleState(result.Folder);
+                }
+
+                Refresh();
+            }, error =>
+            {
+                card.IsBusy = false;
+                card.Message = Explain(error);
+                if (error is ProjectException changed && changed.Error == ProjectError.RuleChanged)
+                {
+                    // Bỏ thẻ cũ để không bấm lại được với bản đã xem; thẻ mới hiện sau khi kiểm lại.
+                    Conflicts.Remove(card);
+                    Check(card.ProjectId, card);
+                }
+                else
+                {
+                    Refresh();
+                }
+            });
+        }
+    }
+}

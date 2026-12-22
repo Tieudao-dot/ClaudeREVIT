@@ -1,0 +1,165 @@
+<!--
+  Thư mục dự án (TM4): dòng "Dự án: …" kèm công tắc quy tắc, thẻ hỏi sau "Lưu thành", thẻ hai bản quy tắc lệch, thẻ "Các ý rút
+  ra" và bảng "Dự án". Nằm trong vùng thẻ ghim, ngoài danh sách tin nhắn nên không vào lời gửi trợ lý. Chữ của tài liệu và quy tắc
+  chỉ hiện bằng TextBlock / TextBox (chữ thường, không dựng Markdown hay liên kết). DataContext là ProjectPanelViewModel; null thì
+  cả vùng ẩn. Màu, phông, khoảng cách lấy từ file theme; chữ từ ChatTexts.
+-->
+<UserControl x:Class="AIchatREVIT.Chat.Views.ProjectArea"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core"
+             xmlns:vm="clr-namespace:AIchatREVIT.Chat.ViewModels;assembly=AIchatREVIT.Chat.Core"
+             xmlns:views="clr-namespace:AIchatREVIT.Chat.Views">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Border Visibility="{Binding HasActiveProject, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+                Background="{DynamicResource CR.ChromeBackground}"
+                BorderBrush="{DynamicResource CR.Border}"
+                BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                Padding="{DynamicResource CR.StatusPadding}">
+            <WrapPanel>
+                <TextBlock Text="{Binding ActiveLine}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <CheckBox Content="{x:Static chat:ChatTexts.ProjectSwitch}"
+                          AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectSwitch}"
+                          IsChecked="{Binding ApplyRules, Mode=TwoWay}"
+                          IsEnabled="{Binding CanSwitch}"
+                          Foreground="{DynamicResource CR.Text}"
+                          VerticalAlignment="Center"
+                          Margin="{DynamicResource CR.ControlGap}" />
+            </WrapPanel>
+        </Border>
+
+        <ItemsControl ItemsSource="{Binding SaveAsCards}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:ProjectSaveAsViewModel}">
+                    <Border Background="{DynamicResource CR.UserMessageBackground}"
+                            BorderBrush="{DynamicResource CR.FocusBorder}"
+                            BorderThickness="{DynamicResource CR.BorderThickness}"
+                            Padding="{DynamicResource CR.SkillCardPadding}"
+                            Margin="{DynamicResource CR.BlockMargin}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Question}" TextWrapping="Wrap" />
+                            <WrapPanel HorizontalAlignment="Right">
+                                <Button Content="{x:Static chat:ChatTexts.ProjectSaveAsYes}"
+                                        AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectSaveAsYes}"
+                                        Command="{Binding YesCommand}" />
+                                <Button Content="{x:Static chat:ChatTexts.ProjectSaveAsNo}"
+                                        AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectSaveAsNo}"
+                                        Margin="{DynamicResource CR.ControlGap}"
+                                        Command="{Binding NoCommand}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ItemsControl ItemsSource="{Binding Conflicts}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:ProjectConflictViewModel}">
+                    <Border Background="{DynamicResource CR.UserMessageBackground}"
+                            BorderBrush="{DynamicResource CR.FocusBorder}"
+                            BorderThickness="{DynamicResource CR.BorderThickness}"
+                            Padding="{DynamicResource CR.SkillCardPadding}"
+                            Margin="{DynamicResource CR.BlockMargin}">
+                        <StackPanel>
+                            <TextBlock Text="{x:Static chat:ChatTexts.ProjectConflictTitle}" FontWeight="{DynamicResource CR.StrongFontWeight}" />
+                            <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextError}"
+                                       Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisibility}}" />
+                            <Button Style="{DynamicResource CR.TextButton}"
+                                    HorizontalAlignment="Left"
+                                    Content="{x:Static chat:ChatTexts.ProjectConflictShow}"
+                                    AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectConflictShow}"
+                                    Command="{Binding ToggleCommand}" />
+                            <StackPanel Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{x:Static chat:ChatTexts.ProjectConflictAddinLabel}" Foreground="{DynamicResource CR.TextSecondary}" />
+                                <TextBox Text="{Binding AddinText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                         AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectConflictAddinLabel}"
+                                         VerticalScrollBarVisibility="Auto" MaxHeight="{DynamicResource CR.SkillSuggestionMaxHeight}" />
+                                <TextBlock Text="{x:Static chat:ChatTexts.ProjectConflictFolderLabel}" Foreground="{DynamicResource CR.TextSecondary}" />
+                                <TextBox Text="{Binding FolderText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                         AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectConflictFolderLabel}"
+                                         VerticalScrollBarVisibility="Auto" MaxHeight="{DynamicResource CR.SkillSuggestionMaxHeight}" />
+                            </StackPanel>
+                            <WrapPanel HorizontalAlignment="Right">
+                                <Button Content="{x:Static chat:ChatTexts.ProjectConflictKeepAddin}"
+                                        AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectConflictKeepAddin}"
+                                        Margin="{DynamicResource CR.ControlGap}"
+                                        Command="{Binding KeepAddinCommand}" />
+                                <Button Content="{x:Static chat:ChatTexts.ProjectConflictTakeFolder}"
+                                        AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectConflictTakeFolder}"
+                                        Margin="{DynamicResource CR.ControlGap}"
+                                        Command="{Binding TakeFolderCommand}" />
+                                <Button Style="{DynamicResource CR.TextButton}"
+                                        Content="{x:Static chat:ChatTexts.ProjectConflictLater}"
+                                        AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectConflictLater}"
+                                        Margin="{DynamicResource CR.ControlGap}"
+                                        Command="{Binding LaterCommand}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ItemsControl ItemsSource="{Binding IdeaCards}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:ProjectIdeaCardViewModel}">
+                    <Border Background="{DynamicResource CR.UserMessageBackground}"
+                            BorderBrush="{DynamicResource CR.FocusBorder}"
+                            BorderThickness="{DynamicResource CR.BorderThickness}"
+                            Padding="{DynamicResource CR.SkillCardPadding}"
+                            Margin="{DynamicResource CR.BlockMargin}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="{DynamicResource CR.StrongFontWeight}" />
+                            <TextBlock Text="{x:Static chat:ChatTexts.ProjectIdeasHint}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}" />
+                            <ItemsControl ItemsSource="{Binding Ideas}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:ProjectIdeaRowViewModel}">
+                                        <DockPanel Margin="{DynamicResource CR.BlockMargin}">
+                                            <CheckBox DockPanel.Dock="Left" VerticalAlignment="Top"
+                                                      IsChecked="{Binding IsChosen, Mode=TwoWay}"
+                                                      AutomationProperties.Name="{Binding Text}" />
+                                            <StackPanel Margin="{DynamicResource CR.ControlGap}">
+                                                <TextBox Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap"
+                                                         AutomationProperties.Name="{Binding SourceText}" />
+                                                <TextBlock Text="{Binding SourceText}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{x:Static chat:ChatTexts.ProjectIdeasTarget}" />
+                            <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding Target, Mode=TwoWay}" DisplayMemberPath="Name"
+                                      AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectIdeasTarget}" />
+                            <StackPanel Visibility="{Binding IsNewTarget, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{x:Static chat:ChatTexts.ProjectRuleNameLabel}" />
+                                <TextBox Text="{Binding NewName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRuleNameLabel}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextError}"
+                                       Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisibility}}" />
+                            <WrapPanel HorizontalAlignment="Right">
+                                <Button Content="{x:Static chat:ChatTexts.ProjectIdeasAdd}"
+                                        AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectIdeasAdd}"
+                                        Margin="{DynamicResource CR.ControlGap}"
+                                        Command="{Binding AddCommand}" />
+                                <Button Style="{DynamicResource CR.TextButton}"
+                                        Content="{x:Static chat:ChatTexts.ProjectIdeasDismiss}"
+                                        AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectIdeasDismiss}"
+                                        Margin="{DynamicResource CR.ControlGap}"
+                                        Command="{Binding DismissCommand}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <views:ProjectPanelView x:Name="Panel" />
+    </StackPanel>
+</UserControl>

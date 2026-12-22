@@ -1,0 +1,261 @@
+<!--
+  Bảng "Dự án" trong khung chat (TM4): danh sách dự án, tạo mới, dự án đang chọn (gắn file, đổi tên, gỡ), quy tắc và file quy tắc
+  có sẵn để nhập. Việc xoá và gỡ hỏi lại ngay trong bảng. DataContext là ProjectPanelViewModel.
+-->
+<UserControl x:Class="AIchatREVIT.Chat.Views.ProjectPanelView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core"
+             xmlns:vm="clr-namespace:AIchatREVIT.Chat.ViewModels;assembly=AIchatREVIT.Chat.Core">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <Border Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+            Background="{DynamicResource CR.ChromeBackground}"
+            BorderBrush="{DynamicResource CR.Border}"
+            BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+            Padding="{DynamicResource CR.SkillsPanelPadding}"
+            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectPanelTitle}">
+        <StackPanel>
+            <DockPanel Margin="{DynamicResource CR.BlockMargin}">
+                <Button DockPanel.Dock="Right"
+                        Style="{DynamicResource CR.TextButton}"
+                        Content="{x:Static chat:ChatTexts.ProjectClose}"
+                        AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectClose}"
+                        Command="{Binding CloseCommand}" />
+                <TextBlock Text="{x:Static chat:ChatTexts.ProjectPanelTitle}" FontWeight="{DynamicResource CR.StrongFontWeight}" VerticalAlignment="Center" />
+            </DockPanel>
+
+            <TextBlock Text="{Binding BusyText}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}"
+                       Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock x:Name="MessageLine" Text="{Binding Message}" TextWrapping="Wrap" Margin="{DynamicResource CR.BlockMargin}"
+                       AutomationProperties.LiveSetting="Polite">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}">
+                        <Setter Property="Foreground" Value="{DynamicResource CR.TextSecondary}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsError}" Value="True">
+                                <Setter Property="Foreground" Value="{DynamicResource CR.TextError}" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding HasMessage}" Value="False">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <StackPanel Visibility="{Binding HasConfirm, Converter={StaticResource BoolToVisibility}}" Margin="{DynamicResource CR.BlockMargin}">
+                <TextBlock Text="{Binding ConfirmText}" TextWrapping="Wrap" />
+                <WrapPanel HorizontalAlignment="Right">
+                    <Button Content="{x:Static chat:ChatTexts.ProjectConfirmNo}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectConfirmNo}"
+                            Command="{Binding ConfirmNoCommand}" />
+                    <Button Content="{x:Static chat:ChatTexts.ProjectConfirmYes}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectConfirmYes}"
+                            Margin="{DynamicResource CR.ControlGap}"
+                            Command="{Binding ConfirmYesCommand}" />
+                </WrapPanel>
+            </StackPanel>
+
+            <Button HorizontalAlignment="Left"
+                    Content="{x:Static chat:ChatTexts.ProjectRestore}"
+                    AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRestore}"
+                    Visibility="{Binding CanRestore, Converter={StaticResource BoolToVisibility}}"
+                    Command="{Binding RestoreCommand}" />
+
+            <TextBlock Text="{x:Static chat:ChatTexts.ProjectListEmpty}" TextWrapping="Wrap"
+                       Visibility="{Binding IsListEmpty, Converter={StaticResource BoolToVisibility}}" />
+            <ItemsControl ItemsSource="{Binding Projects}" Focusable="False">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="{x:Type vm:ProjectRowViewModel}">
+                        <Border x:Name="Row" Background="Transparent" BorderBrush="{DynamicResource CR.Border}"
+                                BorderThickness="{DynamicResource CR.BottomBorderThickness}" Padding="{DynamicResource CR.SkillItemPadding}">
+                            <StackPanel>
+                                <Button Style="{DynamicResource CR.TextButton}" HorizontalAlignment="Left"
+                                        Content="{Binding Name}" AutomationProperties.Name="{Binding Name}" Command="{Binding SelectCommand}" />
+                                <TextBlock Text="{Binding Folder}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}" />
+                                <TextBlock Text="{Binding BoundText}" Foreground="{DynamicResource CR.TextSecondary}" />
+                                <TextBlock Text="{Binding FolderText}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}" />
+                            </StackPanel>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="Row" Property="Background" Value="{DynamicResource CR.UserMessageBackground}" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <StackPanel Visibility="{Binding HasSelected, Converter={StaticResource BoolToVisibility}}" Margin="{DynamicResource CR.BlockMargin}">
+                <TextBlock Text="{Binding SelectedName}" TextWrapping="Wrap" FontWeight="{DynamicResource CR.StrongFontWeight}" />
+                <TextBlock Text="{Binding SelectedFolder}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}" />
+                <ItemsControl ItemsSource="{Binding BoundFileNames}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding BindHint}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}"
+                           Visibility="{Binding HasBindHint, Converter={StaticResource BoolToVisibility}}" />
+                <WrapPanel>
+                    <Button Content="{x:Static chat:ChatTexts.ProjectBind}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectBind}"
+                            Margin="{DynamicResource CR.BlockMargin}"
+                            Visibility="{Binding CanBind, Converter={StaticResource BoolToVisibility}}"
+                            Command="{Binding BindCommand}" />
+                    <Button Content="{x:Static chat:ChatTexts.ProjectUnbind}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectUnbind}"
+                            Margin="{DynamicResource CR.BlockMargin}"
+                            Visibility="{Binding CanUnbind, Converter={StaticResource BoolToVisibility}}"
+                            Command="{Binding UnbindCommand}" />
+                </WrapPanel>
+                <DockPanel Margin="{DynamicResource CR.BlockMargin}">
+                    <Button DockPanel.Dock="Right"
+                            Content="{x:Static chat:ChatTexts.ProjectRename}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRename}"
+                            Margin="{DynamicResource CR.ControlGap}"
+                            Command="{Binding RenameCommand}" />
+                    <TextBox Text="{Binding RenameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRename}">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding RenameCommand}" />
+                        </TextBox.InputBindings>
+                    </TextBox>
+                </DockPanel>
+                <Button Style="{DynamicResource CR.TextButton}" HorizontalAlignment="Left"
+                        Content="{x:Static chat:ChatTexts.ProjectRemove}"
+                        AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRemove}"
+                        Command="{Binding RemoveCommand}" />
+
+                <TextBlock Text="{x:Static chat:ChatTexts.ProjectRulesTitle}" FontWeight="{DynamicResource CR.StrongFontWeight}" />
+                <TextBlock Text="{x:Static chat:ChatTexts.ProjectRulesEmpty}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}"
+                           Visibility="{Binding HasNoRules, Converter={StaticResource BoolToVisibility}}" />
+                <ItemsControl ItemsSource="{Binding Rules}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:ProjectRuleRowViewModel}">
+                            <StackPanel Margin="{DynamicResource CR.BlockMargin}">
+                                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding StateText}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}"
+                                           Visibility="{Binding HasState, Converter={StaticResource BoolToVisibility}}" />
+                                <WrapPanel>
+                                    <CheckBox Content="{x:Static chat:ChatTexts.ProjectRuleEnabled}"
+                                              AutomationProperties.Name="{Binding Name}"
+                                              IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                              Foreground="{DynamicResource CR.Text}" VerticalAlignment="Center" />
+                                    <Button Style="{DynamicResource CR.TextButton}" Margin="{DynamicResource CR.ControlGap}"
+                                            Content="{x:Static chat:ChatTexts.ProjectRuleEdit}"
+                                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRuleEdit}"
+                                            Command="{Binding EditCommand}" />
+                                    <Button Style="{DynamicResource CR.TextButton}" Margin="{DynamicResource CR.ControlGap}"
+                                            Content="{x:Static chat:ChatTexts.ProjectRuleDelete}"
+                                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRuleDelete}"
+                                            Command="{Binding DeleteCommand}" />
+                                    <Button Style="{DynamicResource CR.TextButton}" Margin="{DynamicResource CR.ControlGap}"
+                                            Content="{x:Static chat:ChatTexts.ProjectRuleWriteBack}"
+                                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRuleWriteBack}"
+                                            Visibility="{Binding CanWriteBack, Converter={StaticResource BoolToVisibility}}"
+                                            Command="{Binding WriteBackCommand}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <WrapPanel>
+                    <Button Content="{x:Static chat:ChatTexts.ProjectRuleNew}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRuleNew}"
+                            Margin="{DynamicResource CR.BlockMargin}"
+                            Command="{Binding NewRuleCommand}" />
+                    <Button Style="{DynamicResource CR.TextButton}" Margin="{DynamicResource CR.ControlGap}"
+                            Content="{x:Static chat:ChatTexts.ProjectRuleFind}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRuleFind}"
+                            Command="{Binding FindRulesCommand}" />
+                </WrapPanel>
+            </StackPanel>
+
+            <StackPanel Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibility}}" Margin="{DynamicResource CR.BlockMargin}">
+                <TextBlock Text="{x:Static chat:ChatTexts.ProjectRuleNameLabel}" />
+                <TextBox Text="{Binding EditorName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         IsEnabled="{Binding IsEditingNew}"
+                         AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRuleNameLabel}" />
+                <TextBlock Text="{x:Static chat:ChatTexts.ProjectRuleTextLabel}" />
+                <TextBox Text="{Binding EditorText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                         MinHeight="{DynamicResource CR.SkillEditorBodyMinHeight}" MaxHeight="{DynamicResource CR.SkillListMaxHeight}"
+                         AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRuleTextLabel}" />
+                <TextBlock Text="{Binding EditorLength}" Foreground="{DynamicResource CR.TextSecondary}" />
+                <WrapPanel HorizontalAlignment="Right">
+                    <Button Content="{x:Static chat:ChatTexts.ProjectRuleReload}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRuleReload}"
+                            Visibility="{Binding IsEditorStale, Converter={StaticResource BoolToVisibility}}"
+                            Command="{Binding ReloadRuleCommand}" />
+                    <Button Content="{x:Static chat:ChatTexts.ProjectRuleSave}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRuleSave}"
+                            Margin="{DynamicResource CR.ControlGap}"
+                            Command="{Binding SaveRuleCommand}" />
+                    <Button Style="{DynamicResource CR.TextButton}" Margin="{DynamicResource CR.ControlGap}"
+                            Content="{x:Static chat:ChatTexts.ProjectRuleCancel}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRuleCancel}"
+                            Command="{Binding CancelEditCommand}" />
+                </WrapPanel>
+            </StackPanel>
+
+            <StackPanel Visibility="{Binding HasImport, Converter={StaticResource BoolToVisibility}}" Margin="{DynamicResource CR.BlockMargin}">
+                <TextBlock Text="{x:Static chat:ChatTexts.ProjectImportTitle}" TextWrapping="Wrap" FontWeight="{DynamicResource CR.StrongFontWeight}" />
+                <ItemsControl ItemsSource="{Binding ImportRows}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:ProjectImportRowViewModel}">
+                            <StackPanel Margin="{DynamicResource CR.BlockMargin}">
+                                <CheckBox Content="{Binding Name}" IsChecked="{Binding IsChosen, Mode=TwoWay}" IsEnabled="{Binding CanChoose}"
+                                          AutomationProperties.Name="{Binding Name}" Foreground="{DynamicResource CR.Text}" />
+                                <TextBlock Text="{Binding ProblemText}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextError}"
+                                           Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisibility}}" />
+                                <Button Style="{DynamicResource CR.TextButton}" HorizontalAlignment="Left"
+                                        Content="{x:Static chat:ChatTexts.ProjectImportView}"
+                                        AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectImportView}"
+                                        Command="{Binding TogglePreviewCommand}" />
+                                <TextBox Text="{Binding Preview, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                                         AutomationProperties.Name="{Binding Name}"
+                                         VerticalScrollBarVisibility="Auto" MaxHeight="{DynamicResource CR.SkillSuggestionMaxHeight}"
+                                         Visibility="{Binding IsPreviewOpen, Converter={StaticResource BoolToVisibility}}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <WrapPanel HorizontalAlignment="Right">
+                    <Button Content="{x:Static chat:ChatTexts.ProjectImportYes}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectImportYes}"
+                            Command="{Binding ImportCommand}" />
+                    <Button Style="{DynamicResource CR.TextButton}" Margin="{DynamicResource CR.ControlGap}"
+                            Content="{x:Static chat:ChatTexts.ProjectImportNo}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectImportNo}"
+                            Command="{Binding SkipImportCommand}" />
+                </WrapPanel>
+            </StackPanel>
+
+            <StackPanel Margin="{DynamicResource CR.BlockMargin}">
+                <TextBlock Text="{x:Static chat:ChatTexts.ProjectNewTitle}" FontWeight="{DynamicResource CR.StrongFontWeight}" />
+                <TextBlock Text="{x:Static chat:ChatTexts.ProjectNameLabel}" />
+                <TextBox Text="{Binding NewName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectNameLabel}">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding CreateCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
+                <TextBlock Text="{Binding PickedFolderText}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}" />
+                <WrapPanel HorizontalAlignment="Right">
+                    <Button Content="{x:Static chat:ChatTexts.ProjectPickFolder}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectPickFolder}"
+                            Command="{Binding PickFolderCommand}" />
+                    <Button Content="{x:Static chat:ChatTexts.ProjectCreate}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectCreate}"
+                            Margin="{DynamicResource CR.ControlGap}"
+                            Command="{Binding CreateCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</UserControl>
