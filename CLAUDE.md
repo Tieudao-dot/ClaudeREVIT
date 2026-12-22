@@ -704,6 +704,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   `d7c5a45` cộng `rvt/on-dinh-3-test` @ `ff8e986`; thứ tự F1+F3 → F4 → F2 (ảnh, Word) → F6 → F2 PDF; mỗi cụm một cặp nhánh
   `rvt/fb-<việc>` và `-test`. Cổng an toàn chỉ đổi chỗ hiện thẻ, không đổi luật; chế độ tự chọn không tự trả lời thẻ của cổng
   an toàn. Câu chữ, con số khách thấy vẫn phải duyệt trước. Gộp với lịch sử đợt 2 và thư mục dự án ở một bước gộp sau.
+- **22/12/2026, chặn `@đường-dẫn` trong lời gửi** (chủ dự án: "Chặn ngay, làm trước"): theo tài liệu Claude Code (đọc
+  22/12/2026), `@path` trong lời gửi đưa nội dung file vào hội thoại mà không gọi công cụ, nên `--tools ""` không chặn; add-in
+  tới bản 26.12.4 chưa chặn. Add-in đặt `CLAUDE_CODE_DISABLE_FILE_MENTIONS=1` (Claude Code 2.1.299 trở lên) cho mọi lần chạy
+  `claude`, kèm test; làm thành việc riêng trước các feedback khác (thread Feedback, nhánh `rvt/fb-chan-file-mention`), quy
+  trình đầy đủ. Cách xử lý với bản Claude Code cũ hơn: chưa chốt, thread nêu phương án rồi hỏi chủ dự án. Chưa ai chạy thử
+  thật.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
