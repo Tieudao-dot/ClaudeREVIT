@@ -286,20 +286,27 @@ namespace AIchatREVIT.Tests.Tools
         public async Task CancelledAfterRevitStarted_SaysOutcomeUnknown_NotNothingChanged()
         {
             var signal = new ManualSignal();
-            var dispatcher = new MainThreadDispatcher<int>(signal, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+            // Hạn chạy (300 giây) phải dài hơn hạn chặn treo của việc giả bên dưới (60 giây): ngắn hơn thì dispatcher bỏ qua lệnh
+            // huỷ vẫn ném OutcomeUnknownException khi hết hạn chạy, và test đạt oan.
+            var dispatcher = new MainThreadDispatcher<int>(signal, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(300));
             using (var cancel = new CancellationTokenSource())
-            using (var started = new ManualResetEventSlim())
             using (var release = new ManualResetEventSlim())
             {
+                var started = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 Task<int> call = dispatcher.InvokeAsync(ctx =>
                 {
-                    started.Set();
-                    release.Wait(TimeSpan.FromSeconds(10)); // vd hộp xác nhận xoá đang mở
+                    started.TrySetResult(true);
+                    // vd hộp xác nhận xoá đang mở. Test tự thả sau khi kiểm. Nếu dispatcher không nghe lệnh huỷ, việc tự xong sau 60
+                    // giây, bên chờ nhận kết quả thay vì "chưa rõ kết quả" và test đỏ. 60 giây (không ngắn hơn) để nhóm luồng nghẽn
+                    // vài giây không làm việc tự xong trước khi bên chờ kịp thấy lệnh huỷ.
+                    release.Wait(TimeSpan.FromSeconds(60));
                     return 1;
                 }, cancel.Token);
                 SpinWait.SpinUntil(() => dispatcher.PendingCount == 1, 5000);
-                Task drain = Task.Run(() => dispatcher.Drain(0));
-                Assert.True(started.Wait(TimeSpan.FromSeconds(5)));
+                // Luồng chính giả là một luồng riêng (LongRunning), và test chờ nó mà không giữ luồng của nhóm: bộ test chạy song song có
+                // lúc làm nghẽn nhóm luồng quá 5 giây, khi đó Task.Run chưa kịp chạy Drain (CI 22/12/2026).
+                Task drain = Task.Factory.StartNew(() => dispatcher.Drain(0), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+                Assert.True(await Task.WhenAny(started.Task, Task.Delay(TimeSpan.FromSeconds(30))) == started.Task, "việc chưa được chạy");
 
                 cancel.Cancel();
                 ToolException error = await Assert.ThrowsAsync<OutcomeUnknownException>(() => call);

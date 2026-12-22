@@ -237,11 +237,13 @@ namespace AIchatREVIT.Tests.Agent
     {
         private static ClaudeCodeOptions Options() => new ClaudeCodeOptions { CommandTimeout = TimeSpan.FromSeconds(5) };
 
-        private static FakeLauncher VersionLauncher(string output) => new FakeLauncher(p => Task.Run(() =>
+        // Tiến trình giả in phiên bản và thoát ngay trong Start (ống trong bộ nhớ, ghi không chờ). Không đẩy sang Task.Run: nhóm luồng
+        // nghẽn quá CommandTimeout thì kịch bản chưa chạy và bộ dò báo "claude --version không trả lời" (CI 22/12/2026).
+        private static FakeLauncher VersionLauncher(string output) => new FakeLauncher(p =>
         {
             p.WriteLine(output);
             p.Exit(0);
-        }));
+        });
 
         [Fact]
         public async Task Detects_AndCaches_UntilRefresh()

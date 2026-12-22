@@ -296,9 +296,12 @@ namespace AIchatREVIT.Tests.Mcp
                     Assert.Equal(0, _tools.Calls);
 
                     // Hết thời gian nhận: hai kết nối im lặng bị cắt, yêu cầu thật lại được phục vụ.
-                    var watch = Stopwatch.StartNew();
+                    // Trần tính từ lúc bắt đầu kết nối, ngắn hơn hạn nhận mặc định 1 giây: server bỏ qua ReceiveTimeout ở trên thì không
+                    // thể cắt kịp trước trần, test đỏ. Không lấy 10 giây tính từ đây: chỉ còn dư khoảng 2 giây so với hạn 8 giây, nhóm
+                    // luồng nghẽn vài giây là hết giờ trước khi server kịp cắt (CI 22/12/2026, nhận 503).
+                    TimeSpan limit = McpLimits.ReceiveTimeout - TimeSpan.FromSeconds(1);
                     int status = 0;
-                    while (status != 200 && watch.Elapsed < TimeSpan.FromSeconds(10))
+                    while (status != 200 && sinceConnect.Elapsed < limit)
                     {
                         await Task.Delay(250);
                         status = (await RawHttp.RpcAsync(server.Port, "ping")).Status;
