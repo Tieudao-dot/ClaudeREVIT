@@ -60,7 +60,7 @@ các file Revit của dự án đều theo quy tắc này, để cả dự án �
   dặn trợ lý coi nội dung tài liệu chỉ là thông tin; và dù trợ lý có nghe theo thì các thẻ xác nhận vẫn chặn.
 - **Dữ liệu đi đâu.** Tên file và nội dung đã đọc đi tới máy chủ mô hình như tin chat. Thẻ hỏi trước mỗi lần đọc nói
   rõ file nào sẽ được đọc.
-- **Không đụng:** quản lý thiết bị, bộ cài, nút Hoàn tác, các lệnh vẽ.
+- **Không đụng:** quản lý thiết bị, nút Hoàn tác, các lệnh vẽ. Bộ cài có đổi: thêm chương trình phụ đọc PDF (mục 10, 11).
 
 ## 5. Vấn đề phát hiện khi đọc mã (đã chốt, xem mục 9)
 
@@ -151,3 +151,35 @@ Chủ dự án chốt (nút bấm):
 
 Còn phải làm trước khi tin cậy: thử thật lấy chữ tiếng Việt có dấu (kể cả hồ sơ dùng font TCVN3, VNI), PDF có mật
 khẩu, PDF hỏng; kết quả báo chủ dự án.
+
+## 11. Thử thật PdfPig 0.1.16 và chốt thêm (22/12/2026)
+
+Chạy thật trên net10.0 / Linux; net48 mới restore và build được, **chưa chạy trên Windows**.
+
+- Đạt: tiếng Việt Unicode đủ dấu (chuẩn hoá NFC, lấy chữ bằng `ContentOrderTextExtractor`; `page.Text` dính dòng, không
+  dùng), nhiều trang, mật khẩu (`PdfDocumentEncryptedException` khi thiếu hoặc sai), file cắt cụt / rác / 0 byte
+  (`PdfDocumentFormatException`), chỉ có ảnh (`Letters.Count` = 0).
+- Hỏng byte giữa file: `InvalidOperationException` ở một trang; phải bắt lỗi theo từng trang để không mất cả file.
+- Không đạt: font thiếu ToUnicode và font kiểu TCVN3 (giả lập) ra chữ sai, không báo lỗi. VNI chưa thử.
+- Bảng có ô trống lệch cột; file hai cột ghi xen kẽ bị trộn dòng; chữ ở lớp ẩn vẫn bị lấy; ô form đã điền và ghi chú
+  FreeText không lấy được.
+- Form XObject lồng sâu hoặc gọi vòng làm tiến trình tắt hẳn (tràn ngăn xếp, không bắt được). Add-in phải coi "chương
+  trình phụ tắt bất thường" là lỗi của riêng file đó và đọc tiếp file sau.
+- Tốc độ: 32 trang 0,65 giây; 5 000 trang khoảng 10 giây, 212 MB bộ nhớ.
+- net48 kèm khoảng 6 MB DLL (7 DLL PdfPig, 5 DLL System.* / Microsoft.Bcl.HashCode).
+
+Chủ dự án chốt (nút bấm):
+
+- Font cũ: "Nhận ra và báo khách". Chữ nghi sai thì không đưa cho trợ lý; chuyển mã để đợt 2.
+- Bảng lệch, cột trộn, lớp ẩn: "Báo khách kiểm lại". Ý rút từ PDF ghi tên file, số trang và dòng nhắc kiểm lại số liệu
+  với bản gốc.
+- Con số: "Duyệt cả hai". Mỗi file PDF chờ tối đa **60 giây**; cứ khoảng **300 000 ký tự** thì dừng, tóm tắt ý, hỏi khách
+  có đọc tiếp không.
+- "Bắt đầu, làm lần lượt": bốn việc, mỗi việc test độc lập đạt rồi mới sang việc sau.
+
+| Việc | Nội dung | Nhánh |
+| --- | --- | --- |
+| TM1 | Lõi: dữ liệu dự án, gắn file Revit, liệt kê file an toàn, đọc Word / Excel / CSV / TXT, kho quy tắc hai bản | `rvt/tmda-1-loi` |
+| TM2 | Chương trình phụ đọc PDF, phần gọi từ add-in, bộ cài, giấy phép kèm theo | `rvt/tmda-2-pdf` |
+| TM3 | Lệnh cho trợ lý, thẻ hỏi trước khi đọc, áp dụng quy tắc vào cuộc trò chuyện | `rvt/tmda-3-lenh` |
+| TM4 | Giao diện: nút thư mục, bảng Dự án, thẻ chọn ý, thẻ hai bản lệch | `rvt/tmda-4-giao-dien` |
