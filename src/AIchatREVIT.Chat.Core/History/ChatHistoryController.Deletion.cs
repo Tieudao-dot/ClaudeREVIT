@@ -79,8 +79,10 @@ namespace AIchatREVIT.Chat.History
             Capture(asked);
             HistoryRemoval removal = default;
             bool stored = _store != null && asked.Identity.IsSaved;
+            HashSet<Conversation>? gone = null;
             if (stored)
             {
+                gone = AlreadyDeletedElsewhere(code!); // xem trước khi mình sửa file
                 // Ghi xuống đĩa trước (kể cả khi đang tắt lưu), được rồi mới bỏ khỏi danh sách. Không xếp hàng xoá ngầm.
                 try
                 {
@@ -103,7 +105,7 @@ namespace AIchatREVIT.Chat.History
             asked.Archived.Remove(target);
             if (stored && !removal.Newer && removal.After == ChatHistoryStore.NoFile)
             {
-                DetachMovedFrom(code!);
+                DetachMovedFrom(code!, gone!);
             }
 
             foreach (Conversation other in _conversations.Values.Concat(_unsaved).Distinct().ToList())
@@ -236,6 +238,7 @@ namespace AIchatREVIT.Chat.History
 
             if (_store != null && code != null)
             {
+                HashSet<Conversation> gone = AlreadyDeletedElsewhere(code);
                 try
                 {
                     _store.DeleteProject(code); // khách đã bấm xoá: xoá dù chưa đọc được
@@ -248,7 +251,7 @@ namespace AIchatREVIT.Chat.History
                 }
 
                 _unsaved.RemoveAll(c => string.Equals(c.Identity.HistoryCode, code, StringComparison.Ordinal));
-                DetachMovedFrom(code);
+                DetachMovedFrom(code, gone);
             }
 
             Empty(conversation);
@@ -323,15 +326,22 @@ namespace AIchatREVIT.Chat.History
             RefreshState();
         }
 
+        /// <summary>Cuộc đã đọc / ghi ở file <paramref name="code"/> mà file đó đã bị xoá ở cửa sổ khác trước cả khi cửa sổ này đụng tới.</summary>
+        private HashSet<Conversation> AlreadyDeletedElsewhere(string code) =>
+            new HashSet<Conversation>(_conversations.Values.Concat(_unsaved)
+                .Where(c => string.Equals(c.StampCode, code, StringComparison.Ordinal) && LastFileWasDeleted(c)));
+
         /// <summary>
         /// Chính cửa sổ này vừa xoá file <paramref name="code"/>: cuộc nào đọc / ghi ở đó nhưng nay đã thuộc tên file khác (Save As mà
-        /// tên mới chưa ghi được) thì không coi là "bị xoá ở nơi khác", vì khách chỉ xoá lịch sử dưới tên đó.
+        /// tên mới chưa ghi được) thì không coi là "bị xoá ở nơi khác", vì khách chỉ xoá lịch sử dưới tên đó. Trừ cuộc trong
+        /// <paramref name="gone"/>: cửa sổ khác đã xoá từ trước, nội dung đó không được quay lại.
         /// </summary>
-        private void DetachMovedFrom(string code)
+        private void DetachMovedFrom(string code, ISet<Conversation> gone)
         {
             foreach (Conversation moved in _conversations.Values.Concat(_unsaved))
             {
-                if (string.Equals(moved.StampCode, code, StringComparison.Ordinal) && !string.Equals(moved.Identity.HistoryCode, code, StringComparison.Ordinal))
+                if (string.Equals(moved.StampCode, code, StringComparison.Ordinal) && !string.Equals(moved.Identity.HistoryCode, code, StringComparison.Ordinal)
+                    && !gone.Contains(moved))
                 {
                     moved.SeenAt = null;
                 }
