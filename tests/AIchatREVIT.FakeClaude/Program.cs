@@ -31,6 +31,8 @@ namespace AIchatREVIT.FakeClaude
     /// <c>@mcp-list</c> in tên các lệnh; <c>@record &lt;file&gt;</c> ghi mỗi kết quả lệnh thành một dòng JSON (trí nhớ của
     /// Claude giả, test đọc để soạn lượt sau); <c>@say &lt;chữ&gt;</c> in một câu trả lời; <c>@say-last</c> in chữ kết quả lệnh
     /// vừa gọi.</item>
+    /// <item>Feedback F6: <c>@compact</c> in chuỗi sự kiện tự nén như Claude Code (status compacting, compact_boundary, tin
+    /// <c>user</c> mang bản tóm tắt); <c>@compact failed</c>: nén hỏng.</item>
     /// </list>
     /// </summary>
     internal static class Program
@@ -170,6 +172,9 @@ namespace AIchatREVIT.FakeClaude
                     case "@say":
                         Assistant(rest);
                         break;
+                    case "@compact":
+                        Compact(rest);
+                        break;
                     case "@say-last":
                         Assistant(_lastToolResult);
                         break;
@@ -194,6 +199,20 @@ namespace AIchatREVIT.FakeClaude
 
             _stdout.Flush();
             return 0;
+        }
+
+        private static void Compact(string rest)
+        {
+            WriteLine("{\"type\":\"system\",\"subtype\":\"status\",\"status\":\"compacting\"}");
+            if (rest == "failed")
+            {
+                WriteLine("{\"type\":\"system\",\"subtype\":\"status\",\"status\":null,\"compact_result\":\"failed\",\"compact_error\":\"fake compaction error\"}");
+                return;
+            }
+
+            WriteLine("{\"type\":\"system\",\"subtype\":\"status\",\"status\":null,\"compact_result\":\"success\"}");
+            WriteLine("{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"compact_metadata\":{\"trigger\":\"auto\",\"pre_tokens\":180000}}");
+            WriteLine("{\"type\":\"user\",\"isSynthetic\":true,\"message\":{\"role\":\"user\",\"content\":\"FAKE SUMMARY of the earlier conversation\"}}");
         }
 
         private static string ReadFirstLine(Stream input)

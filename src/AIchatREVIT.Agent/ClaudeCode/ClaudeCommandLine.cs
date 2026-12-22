@@ -118,6 +118,8 @@ namespace AIchatREVIT.Agent
         /// <item><c>CLAUDE_CODE_DISABLE_AUTO_MEMORY=1</c>: không đọc / ghi bộ nhớ tự động;</item>
         /// <item><c>CLAUDE_CODE_STARTUP_FAILURE_RESULTS=1</c>: lỗi lúc khởi động vẫn trả một dòng kết quả JSON có lý do;</item>
         /// <item><see cref="DisableFileMentionsVariable"/><c>=1</c>: <c>@đường-dẫn</c> trong lời gửi không kéo nội dung file vào.</item>
+        /// <item><c>DISABLE_AUTO_COMPACT</c>, <c>DISABLE_COMPACT</c>: gỡ, để cuộc trò chuyện dài trong khung chat vẫn tự nén
+        /// (feedback F6; tài liệu env-vars, đọc 22/12/2026).</item>
         /// </list>
         /// Không đặt <c>CLAUDE_CONFIG_DIR</c> (dùng chung đăng nhập với Claude Code trên máy) và không đụng
         /// <c>ANTHROPIC_API_KEY</c> (không chặn cách đăng nhập nào).
@@ -137,6 +139,8 @@ namespace AIchatREVIT.Agent
                 ["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1",
                 ["CLAUDE_CODE_STARTUP_FAILURE_RESULTS"] = "1",
                 [DisableFileMentionsVariable] = "1",
+                ["DISABLE_AUTO_COMPACT"] = null,
+                ["DISABLE_COMPACT"] = null,
             };
 
             if (preferences != null && preferences.Effort != ClaudeEffort.Default)

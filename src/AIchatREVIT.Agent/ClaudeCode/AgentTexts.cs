@@ -120,6 +120,13 @@ namespace AIchatREVIT.Agent
         /// trong add-in (đã tắt lệnh gạch chéo).</summary>
         public const string ConversationTooLong = "Cuộc trò chuyện này đã dài quá mức AIchatREVIT đọc được trong một lần. Bấm \"Cuộc mới\" rồi gửi lại yêu cầu, nhắc lại các thông tin cần thiết (tầng, loại, kích thước…).";
 
+        /// <summary>Feedback F6: dòng trạng thái lúc Claude Code đang tự nén phần trò chuyện cũ.</summary>
+        public const string StatusCompacting = "AIchatREVIT đang tóm tắt phần trò chuyện cũ…";
+
+        /// <summary>Feedback F6: một dòng tin sau khi Claude Code đã tự nén.</summary>
+        public const string NoticeCompacted =
+            "Cuộc trò chuyện đã dài nên mình vừa tóm tắt phần cũ để chat tiếp. Mình có thể quên vài chi tiết, bạn nhắc lại nếu cần nhé.";
+
         public const string AnswerTooLong = "Câu trả lời dài quá mức AIchatREVIT cho phép nên bị cắt. Hãy hỏi gọn hơn hoặc chia nhỏ yêu cầu.";
 
         public static string StartupTimeout(TimeSpan waited) =>
