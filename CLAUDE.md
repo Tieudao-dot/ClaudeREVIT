@@ -674,6 +674,9 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **22/12/2026, CI tự nêu bài test treo** (chủ dự án: "Thêm, hạn 5 phút"): thêm `--blame-hang-timeout 5m` vào dòng `dotnet
   test` của `build.ps1`, sau khi một lần CI treo trên net48 và bị cắt ở 60 phút mà log không nêu tên bài treo. Quy trình đầy
   đủ; không tắt bài test nào.
+- **22/12/2026, câu báo danh sách cuộc trò chuyện đầy** (chủ dự án gõ trong thread UX 3, theo lời thread đó: "Duyệt câu mới"):
+  "Danh sách đã đầy nên mình bỏ cuộc trò chuyện cũ nhất để nhường chỗ cho cuộc mới." thay câu cũ "Mỗi file giữ tối đa 20
+  cuộc trò chuyện: cuộc cũ nhất trong danh sách đã bị bỏ để nhường chỗ." (`ChatTexts.ConversationFull`).
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
