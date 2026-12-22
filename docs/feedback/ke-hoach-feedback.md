@@ -18,12 +18,12 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
 
 | Số | Ngày | Tóm tắt | Trạng thái | Nhánh / commit / CI |
 | --- | --- | --- | --- | --- |
-| F1 | 22/12/2026 | Thẻ thông báo, thẻ kế hoạch mở ở cửa sổ riêng, không đẩy mất ô nhập | chờ chủ dự án báo sửa | |
-| F2 | 22/12/2026 | Đính kèm ảnh, PDF, Word vào ô nhập theo từng tin | chờ chủ dự án báo sửa | |
-| F3 | 22/12/2026 | Báo khi dừng chờ trả lời; chế độ tự chọn làm một mạch rồi báo lại bằng popup | chờ chủ dự án báo sửa | |
-| F4 | 22/12/2026 | Bớt thông báo lúc mới vào dùng | chờ chủ dự án báo sửa | |
+| F1 | 22/12/2026 | Thẻ thông báo, thẻ kế hoạch mở ở cửa sổ riêng, không đẩy mất ô nhập | đang sửa (chờ nhánh xuất phát, chưa viết mã) | |
+| F2 | 22/12/2026 | Đính kèm ảnh, PDF, Word vào ô nhập theo từng tin | đang sửa (chờ nhánh xuất phát, chưa viết mã) | |
+| F3 | 22/12/2026 | Báo khi dừng chờ trả lời; chế độ tự chọn làm một mạch rồi báo lại bằng popup | đang sửa (chờ nhánh xuất phát, chưa viết mã) | |
+| F4 | 22/12/2026 | Bớt thông báo lúc mới vào dùng | đang sửa (chờ nhánh xuất phát, chưa viết mã) | |
 | F5 | 22/12/2026 | Lỗi: mở lại file thiết kế thì mất cuộc trò chuyện | đã lên plan, chủ dự án báo sửa phần phòng mất; nguyên nhân gốc chờ phép thử | |
-| F6 | 22/12/2026 | Tự nén cuộc trò chuyện khi gần quá dài | chờ chủ dự án báo sửa | |
+| F6 | 22/12/2026 | Tự nén cuộc trò chuyện khi gần quá dài | đang sửa (chờ nhánh xuất phát, chưa viết mã) | |
 
 ## Chi tiết từng mục
 
@@ -169,6 +169,20 @@ giữ lịch sử cuộc trò chuyện theo file thiết kế. Tự nén phiên 
 - **Rủi ro:** vừa. **Quy trình:** đầy đủ (đụng lịch sử và phiên).
 - **Chờ duyệt khi làm:** ngưỡng nén, câu báo đã nén.
 - **Thử tay trên Revit:** chat thật dài, tới lúc nén vẫn chat tiếp được và trợ lý còn nhớ việc đang làm.
+
+### Chủ dự án báo sửa (22/12/2026)
+
+- **Nguyên văn:** "triển khai làm các feed back đi cho tớ". Phạm vi: F1, F2, F3, F4, F6 (F5 do thread lịch sử).
+- **F2, chốt** (nút bấm; câu đầu chủ dự án tự gõ): "như ý A nhưng nâng ảnh và word lên 10MB" (hiểu: 5 file mỗi tin, ảnh
+  và Word 10 MB, PDF 20 MB); "Có dòng nhỏ (đề xuất)": "File đính kèm được gửi tới máy chủ mô hình cùng tin nhắn.";
+  lịch sử "Chỉ giữ tên file (đề xuất)".
+- **F3, chốt:** "Có nút tắt (đề xuất)" cho tiếng báo, mặc định bật tiếng.
+- **Tra tài liệu Claude Code** (22/12/2026, chỉ đọc, chưa chạy thử): ảnh gửi được qua `--input-format stream-json` (mẫu
+  tin nằm ở tài liệu Agent SDK, chưa ghi riêng cho dòng lệnh); ảnh tối đa 10 MB sau khi mã hoá base64 (máy chủ mô hình),
+  nên add-in phải thu nhỏ ảnh trước khi gửi; `-p` và `--resume` tự nén phiên sẵn, có sự kiện `compact_boundary`. Vậy F6
+  chủ yếu là kiểm vì sao vẫn báo quá dài và hiện một dòng khi đã nén.
+- **Cần kiểm (chưa xác minh):** tin của khách có `@đường-dẫn` có thể làm Claude Code đọc file trên máy dù đã tắt công cụ;
+  biến `CLAUDE_CODE_DISABLE_FILE_MENTIONS=1` chặn việc này. Đã báo luồng chính.
 
 Mẫu cho mỗi mục:
 
