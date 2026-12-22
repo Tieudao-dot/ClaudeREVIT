@@ -89,6 +89,91 @@ namespace AIchatREVIT.Tests.Agent
             Assert.All(launcher.Started, p => Assert.Equal(new[] { "--version" }, p.Spec.Arguments));
         }
 
+        [Theory]
+        [InlineData("2.1.353 (Claude Code)", 0, LocalDataCleanup.Cleaned, true)]
+        [InlineData("2.2.0 (Claude Code)", 0, LocalDataCleanup.Cleaned, true)]
+        [InlineData("9.0.1 (Claude Code)", 0, LocalDataCleanup.Cleaned, true)]
+        [InlineData("2.1.353-beta (Claude Code)", 0, LocalDataCleanup.Failed, false)]
+        [InlineData("2.1.360+build.5 (Claude Code)", 0, LocalDataCleanup.Failed, false)]
+        [InlineData("2.1.353.1 (Claude Code)", 0, LocalDataCleanup.Failed, false)]
+        [InlineData("2.1.355 (Claude Code)", 1, LocalDataCleanup.Failed, false)]
+        [InlineData("2.1.353", 0, LocalDataCleanup.Failed, false)]
+        [InlineData("v2.1.353 (Claude Code)", 0, LocalDataCleanup.Failed, false)]
+        [InlineData("", 0, LocalDataCleanup.Failed, false)]
+        public async Task OnlyAClearlyNewEnoughReleaseVersion_IsAskedToPurge(string versionOutput, int versionExit, LocalDataCleanup expected, bool purges)
+        {
+            var launcher = new FakeLauncher(p =>
+            {
+                bool version = p.Spec.Arguments.Contains("--version");
+                if (version && versionOutput.Length > 0)
+                {
+                    p.WriteLine(versionOutput);
+                }
+
+                p.Exit(version ? versionExit : 0);
+            });
+            var installation = new ClaudeInstallationProvider(() => new ClaudeProgram("claude"), launcher, new ClaudeCodeOptions());
+
+            Assert.Equal(expected, await Run(Cleaner(launcher, installation)));
+            Assert.Equal(purges, launcher.Started.Any(p => p.Spec.Arguments.Contains("purge")));
+        }
+
+        [Fact]
+        public async Task WhenTheVersionCommandHangs_NothingIsPurged()
+        {
+            var launcher = new FakeLauncher(_ => { });
+            var installation = new ClaudeInstallationProvider(() => new ClaudeProgram("claude"), launcher,
+                new ClaudeCodeOptions { CommandTimeout = TimeSpan.FromMilliseconds(200) });
+
+            Assert.Equal(LocalDataCleanup.Failed, await Run(Cleaner(launcher, installation)));
+            Assert.All(launcher.Started, p => Assert.Equal(new[] { "--version" }, p.Spec.Arguments));
+        }
+
+        /// <summary>Đã chạy lượt nào mà lệnh dọn lại bảo "không có gì" thì đường dẫn không khớp: không được nói đã xoá.</summary>
+        [Fact]
+        public async Task NothingFound_AfterATurnRan_IsNotTakenAsCleaned_UntilAPurgeReallyDeletes()
+        {
+            ClaudeWorkspace workspace = Workspace();
+            int exit = 1;
+            var launcher = new FakeLauncher(p =>
+            {
+                if (p.Spec.Arguments.Contains("purge"))
+                {
+                    if (exit == 1)
+                    {
+                        p.WriteLine("No Claude Code project data found for x");
+                    }
+
+                    p.Exit(exit);
+                    return;
+                }
+
+                Task.Run(() =>
+                {
+                    p.WriteLine(StreamSamples.Init);
+                    p.WriteLine(StreamSamples.ResultSuccess);
+                    p.Exit(0);
+                });
+            });
+            var installation = new FixedInstallation(ClaudeCodeLimits.PurgeMinimumVersion);
+            var backend = new ClaudeCodeBackend(installation, launcher, workspace, new ClaudeCodeOptions());
+            ClaudeLocalDataCleaner cleaner = Cleaner(launcher, installation, workspace);
+
+            Assert.Equal(LocalDataCleanup.Cleaned, await Run(cleaner)); // chưa chạy lượt nào
+
+            await backend.RunTurnAsync(new ChatTurnRequest("x"), new RecordingTurnSink(), CancellationToken.None);
+            Assert.Equal(LocalDataCleanup.Failed, await Run(cleaner));
+            Assert.Equal(LocalDataCleanup.Failed, await Run(cleaner));
+
+            exit = 0;
+            Assert.Equal(LocalDataCleanup.Cleaned, await Run(cleaner));
+            exit = 1;
+            Assert.Equal(LocalDataCleanup.Cleaned, await Run(cleaner)); // bấm lần hai, không có lượt mới
+
+            await backend.RunTurnAsync(new ChatTurnRequest("y"), new RecordingTurnSink(), CancellationToken.None);
+            Assert.Equal(LocalDataCleanup.Failed, await Run(cleaner));
+        }
+
         [Fact]
         public async Task NoClaudeCode_OrCannotStart_IsNotCleaned_AndNeverThrows()
         {

@@ -57,6 +57,17 @@ namespace AIchatREVIT.Agent
             return true;
         }
 
+        /// <summary>
+        /// Đầu ra đúng dạng bản phát hành "x.y.z (Claude Code)", không hậu tố (bản thử, bản tự build). Lệnh xoá dữ liệu chỉ chạy
+        /// khi chắc phiên bản; chat thì vẫn chạy với hậu tố như trước.
+        /// </summary>
+        internal static bool IsPlainRelease(string output)
+        {
+            string firstLine = output.TrimStart('\uFEFF', ' ', '\r', '\n', '\t').Split('\r', '\n')[0];
+            Match match = VersionOutput.Match(firstLine);
+            return match.Success && !match.Groups["suffix"].Success;
+        }
+
         public int CompareTo(ClaudeVersion other)
         {
             int c = Major.CompareTo(other.Major);

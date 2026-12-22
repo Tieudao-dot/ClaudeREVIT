@@ -60,6 +60,13 @@ namespace AIchatREVIT.Agent
 
         public string RulesFile { get; }
 
+        private long _turnsStarted;
+
+        /// <summary>Số lượt đã chạy claude trong thư mục làm việc này từ lúc mở Revit (lệnh dọn dùng để đối chiếu).</summary>
+        internal long TurnsStarted => Interlocked.Read(ref _turnsStarted);
+
+        internal void NoteTurnStarted() => Interlocked.Increment(ref _turnsStarted);
+
         /// <summary>Tạo thư mục và ghi file quy tắc (khi nội dung khác). Lỗi ổ đĩa ném <see cref="ChatBackendException"/>.</summary>
         public void Prepare()
         {

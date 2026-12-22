@@ -20,6 +20,9 @@ namespace AIchatREVIT.Agent
         public ClaudeVersion Version { get; }
 
         public ClaudeVersionCheck Check { get; }
+
+        /// <summary><c>claude --version</c> thoát 0 và in đúng một bản phát hành (không hậu tố): đủ chắc để chạy lệnh dọn.</summary>
+        public bool VersionIsCertain { get; internal set; } = true;
     }
 
     /// <summary>Cho biết claude chạy ở đâu và đã kiểm phiên bản chưa.</summary>
@@ -137,7 +140,10 @@ namespace AIchatREVIT.Agent
                 throw new ChatBackendException(AgentTexts.VersionTooOld(version, ClaudeCodeLimits.MinimumVersion), ChatFailureKind.ClaudeTooOld);
             }
 
-            return new ClaudeInstallation(program, version, check);
+            return new ClaudeInstallation(program, version, check)
+            {
+                VersionIsCertain = output.ExitCode == 0 && ClaudeVersion.IsPlainRelease(output.StandardOutput),
+            };
         }
     }
 }

@@ -45,6 +45,9 @@ namespace AIchatREVIT.Agent
         private readonly ClaudeWorkspace _workspace;
         private readonly TimeSpan _timeout;
 
+        /// <summary>Số lượt đã chạy trước lần dọn thành công gần nhất.</summary>
+        private long _cleanedThrough;
+
         public ClaudeLocalDataCleaner(IClaudeInstallationProvider installation, IProcessLauncher launcher, ClaudeWorkspace workspace, TimeSpan? timeout = null)
         {
             _installation = installation ?? throw new ArgumentNullException(nameof(installation));
@@ -73,6 +76,12 @@ namespace AIchatREVIT.Agent
                     return LocalDataCleanup.ClaudeTooOld;
                 }
 
+                if (!installation.VersionIsCertain)
+                {
+                    return LocalDataCleanup.Failed;
+                }
+
+                long turns = _workspace.TurnsStarted;
                 var spec = new ProcessStartSpec(installation.Program.FileName,
                     installation.Program.With(new[] { "purge", "-y", _workspace.WorkDirectory }))
                 {
@@ -90,9 +99,15 @@ namespace AIchatREVIT.Agent
                     return LocalDataCleanup.Failed;
                 }
 
-                return output.ExitCode == 0 || (output.ExitCode == 1 && SaysNothingFound(output.StandardOutput + "\n" + output.StandardErrorTail))
-                    ? LocalDataCleanup.Cleaned
-                    : LocalDataCleanup.Failed;
+                // "Không có gì" mà đã chạy lượt chat sau lần dọn trước: đường dẫn lệnh tìm không khớp chỗ đã ghi, bản ghi vẫn còn.
+                bool cleaned = output.ExitCode == 0 || (output.ExitCode == 1 && turns <= Interlocked.Read(ref _cleanedThrough)
+                    && SaysNothingFound(output.StandardOutput + "\n" + output.StandardErrorTail));
+                if (cleaned)
+                {
+                    Interlocked.Exchange(ref _cleanedThrough, turns);
+                }
+
+                return cleaned ? LocalDataCleanup.Cleaned : LocalDataCleanup.Failed;
             }
             catch (ChatBackendException ex)
             {
