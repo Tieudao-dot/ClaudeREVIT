@@ -29,23 +29,38 @@ qua SDK) vẫn chỉ là suy ra.
 1. **Biến môi trường** `CLAUDE_CODE_DISABLE_FILE_MENTIONS=1` trong `ClaudeCommandLine.ChildEnvironment()`, tức mọi lần chạy
    `claude` (chat, `--version`, `auth status / login / logout`, hỏi gói và model). Trình cài PowerShell (tự chạy `claude install`)
    nay cũng nhận `ChildEnvironment()`. Chỉ đặt cho tiến trình con, không đụng biến của máy. Nhánh này không có lệnh `purge`.
-2. **Chặn đọc ngoài thư mục làm việc**: `SessionSettings` thêm `permissions.blockReadsOutsideWorkingDirectories: true` (lượt chat
-   và lượt hỏi gói / model). Thư mục làm việc của lượt chat là `claude-work\` trống.
-3. **Tách `@` trong lời gửi, mọi bản Claude Code** (`FileMentionGuard`, gọi một chỗ ở `ClaudeCodeBackend` ngay trước khi ghi
+2. **Tách `@` trong lời gửi, mọi bản Claude Code** (`FileMentionGuard`, gọi một chỗ ở `ClaudeCodeBackend` ngay trước khi ghi
    stdin). Chèn một dấu cách sau `@`. Khung chat và lịch sử dùng chữ gốc, không đổi. Không cần câu khuyên cập nhật, không có chữ
    mới khách thấy.
 
+Coi `＠` (U+FF20) và `﹫` (U+FE6B) như `@` (tài liệu không nói Claude Code có nhận hai dạng này không; tách cho chắc).
+
 Giữ nguyên `@` khi: cuối chuỗi hoặc sau nó là dấu cách / tab / xuống dòng; hoặc đứng liền sau chữ / số ASCII hay `_` mà phía sau
-không mở đầu như đường dẫn (`/ \ ~ . " '`, `C:`) và không có `\` (thư điện tử, `git@host:...`).
+không mở đầu như đường dẫn (`/ \ ~ . " ' $ %`, `C:`) và tới khoảng trắng không có `\`, `/..`, `//` (thư điện tử,
+`git@host:...`).
 
 ### Giới hạn của lớp tách `@`
 
-- Tài liệu không mô tả đầy đủ ngữ pháp `@`. Nếu Claude Code mở cả `@tên-file` đứng liền sau chữ / số ASCII (chưa thấy tài liệu
-  nào nói vậy), lớp này không bắt được dạng `abc@tên-file`; hai lớp kia vẫn chặn theo phiên bản.
-- Lớp này dựa vào việc `@ đường-dẫn` (có dấu cách) không được mở. Chưa chạy thử.
+- Tài liệu không mô tả ngữ pháp `@`, không nói lần nhắc có phải đứng đầu từ hay không. Nếu Claude Code mở cả `@tên` đứng liền
+  sau chữ / số ASCII thì dạng `abc@thư-mục/file` lọt qua lớp này, nhưng chỉ là đường dẫn tương đối đi xuống từ `claude-work\`
+  (thư mục trống), vì `/..`, `\`, `//`, `~`, ổ đĩa, `$`, `%` đều bị tách.
+- Lớp này dựa vào việc `@ đường-dẫn` (có dấu cách) không được mở. Chưa chạy thử. Trên bản dưới 2.1.299 đây là lớp **duy nhất**.
 - Claude nhận chữ có thêm dấu cách ở những `@` không phải thư điện tử (vd `@Tầng 1` thành `@ Tầng 1`). Nếu khách dặn đặt tên có
   `@` như vậy, Claude có thể ghi tên có dấu cách vào mô hình. `A@1` không bị đổi.
 - Chỉ áp cho chữ add-in gửi qua stdin. Phiên cũ nối lại bằng `--resume` vẫn giữ nội dung đã đính từ trước.
+
+### Để sau, cần thử trên Claude Code thật: `permissions.blockReadsOutsideWorkingDirectories`
+
+Bản đầu của việc này thêm khoá đó vào `--settings` (lớp chặn thứ hai, Claude Code 2.1.257 trở lên). Bước test đã bỏ (quyết
+định của luồng chính, 22/12/2026) vì không thử được với Claude Code thật và có thể làm hỏng khung chat. Tài liệu nói file được
+`@` nhắc ở ngoài thư mục làm việc bị bỏ; tài liệu **không** nói khoá này có ảnh hưởng tới `--append-system-prompt-file`,
+`--mcp-config` (cả hai nằm ngoài `claude-work\`), lệnh MCP, ảnh trả về, hay bản 2.1.248 – 2.1.256 xử lý khoá lạ thế nào.
+
+Cách thử (máy có Claude Code thật, trước khi thêm lại): đặt `SessionSettings` thành
+`{"disableAllHooks":true,"permissions":{"blockReadsOutsideWorkingDirectories":true}}`, rồi trên lần lượt 2.1.299+, một bản
+2.1.257 – 2.1.298 và một bản 2.1.248 – 2.1.256: chat chạy được; trợ lý vẫn xưng "mình" (quy tắc được đọc); vẽ tường (MCP
+nạp được); xem ảnh view; hỏi gói / model; rồi đặt `CLAUDE_CODE_DISABLE_FILE_MENTIONS=0`, tạm bỏ lớp tách `@` và chạy câu
+chim mồi để thấy riêng khoá này có chặn không.
 
 ### Không làm
 
@@ -55,17 +70,15 @@ không mở đầu như đường dẫn (`/ \ ~ . " '`, `C:`) và không có `\`
 
 ### Lớp nào phủ bản nào (theo tài liệu)
 
-| Claude Code | Biến môi trường | Chặn đọc ngoài thư mục | Tách `@` |
-| --- | --- | --- | --- |
-| 2.1.248 – 2.1.256 | không | không | có |
-| 2.1.257 – 2.1.298 | không | có (hai lỗ liên kết / ảnh dán sửa ở 2.1.290) | có |
-| 2.1.299 trở lên | có | có | có |
+| Claude Code | Biến môi trường | Tách `@` |
+| --- | --- | --- |
+| 2.1.248 – 2.1.298 | không | có |
+| 2.1.299 trở lên | có | có |
 
 ## Test đã đổi
 
-- `ForTurn_SessionSettings_OnlyDisableHooks` đổi tên thành `ForTurn_SessionSettings_OnlyDisableHooksAndBlockOutsideReads`: trước
-  đòi đúng một khoá và cấm mọi khoá `permissions`; nay đòi đúng hai khoá, trong `permissions` đúng một khoá chặn đọc.
-- Dòng lệnh mong đợi trong `LineReaderAndCommandLineTests` đổi theo chuỗi `--settings` mới.
+- `LineReaderAndCommandLineTests` (gồm `ForTurn_SessionSettings_OnlyDisableHooks`) giống hệt bản gốc: `--settings` chỉ có
+  `disableAllHooks`.
 - Thêm `FileMentionBlockTests`, `FileMentionGuardTests`; `FakeClaude` thêm `@env-log` (ghi biến nhận được ở mọi lần chạy).
 - Đã cấy lỗi: bỏ biến, bỏ `Environment` ở một chỗ gọi, bỏ lớp tách `@`; test đỏ cả ba, đã khôi phục.
 
@@ -75,11 +88,9 @@ không mở đầu như đường dẫn (`/ \ ~ . " '`, `C:`) và không có `\`
 - Chữ mở đầu `!`, `#`: tài liệu chỉ mô tả cho cửa sổ tương tác; `-p` không nói. Không có công cụ Bash, `CLAUDE.md` và bộ nhớ tự
   động đã tắt.
 - Ảnh: ô nhập chỉ dán được chữ. Tài liệu nói ảnh theo đường dẫn được đính khi dán / kéo vào cửa sổ terminal; với `-p` nhận đường
-  dẫn ảnh trong chữ hay không thì chưa rõ. Khoá chặn đọc phủ từ 2.1.257.
-- `additionalDirectories` trong cài đặt người dùng làm thư mục đó đọc được dưới khoá chặn đọc; file Claude Code tự cần trong
-  `~/.claude` (skill, plugin, `CLAUDE.md`…) cũng vậy.
-- Khối `env` trong cài đặt người dùng hoặc quản trị có thể ghi đè biến môi trường của tiến trình; hai lớp kia không bị ảnh hưởng
-  bởi điều này.
+  dẫn ảnh trong chữ hay không thì chưa rõ.
+- Khối `env` trong cài đặt người dùng hoặc quản trị có thể ghi đè biến môi trường của tiến trình; lớp tách `@` không bị ảnh
+  hưởng bởi điều này.
 - IDE: add-in không truyền `--ide`; `CLAUDE_CODE_AUTO_CONNECT_IDE` hay `autoConnectIde` trên máy có đính ngữ cảnh IDE ở `-p` hay
   không thì chưa rõ.
 - Hook và cài đặt do quản trị máy đặt vẫn chạy dù có `disableAllHooks`.
@@ -88,14 +99,13 @@ không mở đầu như đường dẫn (`/ \ ~ . " '`, `C:`) và không có `\`
 
 ## Chưa kiểm được
 
-Claude Code thật, Revit thật, Windows (CI không tự chạy cho nhánh không kết thúc bằng `-test`). Đặc biệt: khoá chặn đọc không
-được làm hỏng việc đọc `--append-system-prompt-file` và `--mcp-config` (hai file nằm ngoài `claude-work\`, là cờ dòng lệnh chứ
-không phải công cụ đọc file); bản 2.1.248 – 2.1.256 bỏ qua khoá lạ trong `--settings`. Cả hai cần thử tay.
+Claude Code thật, Revit thật, Windows (CI không tự chạy cho nhánh không kết thúc bằng `-test`). Đặc biệt: ngữ pháp
+`@` thật của Claude Code.
 
 ## Chạy test
 
 ```
-dotnet test tests/AIchatREVIT.Tests -c Release   # 4486 bài, net10.0; net48 và net8.0 chỉ biên dịch bằng -p:AllTestFrameworks=true
+dotnet test tests/AIchatREVIT.Tests -c Release   # 4499 bài, net10.0; net48 và net8.0 chỉ biên dịch bằng -p:AllTestFrameworks=true
 dotnet test tests/AIchatREVIT.Tests -c Release --filter FullyQualifiedName~FileMention
 dotnet build src/AIchatREVIT.Addin/AIchatREVIT.Addin.csproj -c Release -p:RevitVersion=2024 -p:EnableWindowsTargeting=true   # 2025, 2026, 2027
 ```

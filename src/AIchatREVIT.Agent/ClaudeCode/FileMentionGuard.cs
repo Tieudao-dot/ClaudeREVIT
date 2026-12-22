@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 
 namespace AIchatREVIT.Agent
@@ -10,14 +11,18 @@ namespace AIchatREVIT.Agent
     /// </summary>
     /// <remarks>
     /// Giữ nguyên <c>@</c> khi: đứng cuối hay đã có khoảng trắng phía sau; hoặc đứng liền sau chữ / số ASCII hay <c>_</c> (thư
-    /// điện tử, <c>git@host</c>) mà phía sau không mở đầu như một đường dẫn (<c>/ \ ~ . " '</c>, ổ đĩa <c>C:</c>) và từ đó
-    /// không có dấu <c>\</c>.
+    /// điện tử, <c>git@host</c>) mà phía sau không mở đầu như một đường dẫn (<c>/ \ ~ . " ' $ %</c>, ổ đĩa <c>C:</c>) và từ đó
+    /// tới khoảng trắng không có <c>\</c>, <c>/..</c> hay <c>//</c>. Tài liệu không nói lần nhắc có phải đứng đầu từ không; phần
+    /// giữ nguyên chỉ còn đường dẫn tương đối nằm trong thư mục làm việc trống.
     /// </remarks>
     public static class FileMentionGuard
     {
+        // @ thường, @ toàn chiều rộng (U+FF20) và @ nhỏ (U+FE6B): tài liệu không nói Claude Code có coi hai dạng sau là @ không.
+        private static readonly char[] AtSigns = { '@', '\uFF20', '\uFE6B' };
+
         public static string Neutralize(string prompt)
         {
-            if (string.IsNullOrEmpty(prompt) || prompt.IndexOf('@') < 0)
+            if (string.IsNullOrEmpty(prompt) || prompt.IndexOfAny(AtSigns) < 0)
             {
                 return prompt;
             }
@@ -26,7 +31,7 @@ namespace AIchatREVIT.Agent
             for (int i = 0; i < prompt.Length; i++)
             {
                 result.Append(prompt[i]);
-                if (prompt[i] == '@' && NeedsSpace(prompt, i))
+                if (Array.IndexOf(AtSigns, prompt[i]) >= 0 && NeedsSpace(prompt, i))
                 {
                     result.Append(' ');
                 }
@@ -49,7 +54,7 @@ namespace AIchatREVIT.Agent
             }
 
             char first = text[next];
-            if (first == '/' || first == '\\' || first == '~' || first == '.' || first == '"' || first == '\'')
+            if (first == '/' || first == '\\' || first == '~' || first == '.' || first == '"' || first == '\'' || first == '$' || first == '%')
             {
                 return true;
             }
@@ -61,7 +66,8 @@ namespace AIchatREVIT.Agent
 
             for (int i = next; i < text.Length && !IsPlainSpace(text[i]); i++)
             {
-                if (text[i] == '\\')
+                // Dấu \, "/.." (đi ngược ra khỏi thư mục làm việc trống) và "//" (địa chỉ kiểu file://): không phải thư điện tử.
+                if (text[i] == '\\' || (text[i] == '/' && (Follows(text, i, "/") || Follows(text, i, ".."))))
                 {
                     return true;
                 }
@@ -69,6 +75,8 @@ namespace AIchatREVIT.Agent
 
             return false;
         }
+
+        private static bool Follows(string text, int at, string part) => string.CompareOrdinal(text, at + 1, part, 0, part.Length) == 0;
 
         // Chỉ bốn khoảng trắng này: danh sách "khoảng trắng" của .NET và của Claude Code (JavaScript) không trùng nhau.
         private static bool IsPlainSpace(char c) => c == ' ' || c == '\t' || c == '\r' || c == '\n';

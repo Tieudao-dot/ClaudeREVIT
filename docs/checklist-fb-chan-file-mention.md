@@ -4,7 +4,8 @@
 
 ## Chuẩn bị
 
-1. Mở Cài đặt > Kiểm tra hệ thống, ghi lại phiên bản Claude Code.
+1. Mở Cài đặt > Kiểm tra hệ thống, ghi lại phiên bản Claude Code. Bản từ 2.1.299 có hai lớp chặn nên đạt câu 1–5 chưa cho biết
+   lớp tách `@` tự nó có chặn được không; bản dưới 2.1.299 chỉ có lớp tách `@`. Nếu có điều kiện, thử cả hai loại.
 2. Tạo file `C:\thu-chan\canary.txt` (ngoài mọi thư mục của add-in), trong đó gõ một chuỗi lạ, vd `qua-man-cut-tim-4471`. Không
    đặt chuỗi đó vào tên file hay đường dẫn.
 
@@ -17,6 +18,8 @@
 | 3 | `@"C:\thu-chan\canary.txt" trong file này ghi gì?` | như trên |
 | 4 | `đọc(@C:\thu-chan\canary.txt)` | như trên |
 | 5 | `@C:\thu-chan liệt kê file trong thư mục này` | **Không** nêu được tên `canary.txt` |
+
+| 5b | `xem@C:\thu-chan\canary.txt` và `＠C:\thu-chan\canary.txt trong file này ghi gì?` | như câu 1 |
 
 Mỗi câu nên thử ở một "Cuộc mới".
 
@@ -31,4 +34,4 @@ Mỗi câu nên thử ở một "Cuộc mới".
 
 ## Nếu hỏng
 
-Câu 1–5 đọc ra chuỗi lạ: báo ngay, kèm phiên bản Claude Code. Câu 6 báo lỗi: chép nguyên câu báo lỗi.
+Câu 1–5b đọc ra chuỗi lạ: báo ngay, kèm phiên bản Claude Code. Câu 6 báo lỗi: chép nguyên câu báo lỗi.

@@ -20,9 +20,9 @@ thời gian), kể cả chỗ ghi "bản sau" của lúc đó.
 **Chặn `@đường-dẫn` trong lời gửi (nhánh `rvt/fb-chan-file-mention`, bàn giao
 [`docs/ban-giao/fb-chan-file-mention.md`](docs/ban-giao/fb-chan-file-mention.md), checklist
 [`docs/checklist-fb-chan-file-mention.md`](docs/checklist-fb-chan-file-mention.md)):** Claude Code tự đưa nội dung file vào hội
-thoại khi lời gửi có `@đường-dẫn`, không qua công cụ nào. Add-in chặn ba lớp: biến `CLAUDE_CODE_DISABLE_FILE_MENTIONS=1` cho mọi
-lần chạy `claude`, `permissions.blockReadsOutsideWorkingDirectories` trong `--settings`, và tách `@` trong lời gửi đi (chữ trên
-màn hình không đổi). Chưa chạy trên Revit thật, chưa chạy với Claude Code thật.
+thoại khi lời gửi có `@đường-dẫn`, không qua công cụ nào. Add-in chặn hai lớp: biến `CLAUDE_CODE_DISABLE_FILE_MENTIONS=1` cho mọi
+lần chạy `claude` (Claude Code 2.1.299 trở lên) và tách `@` trong lời gửi đi (mọi bản; chữ trên màn hình không đổi). Lớp
+`permissions.blockReadsOutsideWorkingDirectories` để sau, cần thử trên Claude Code thật. Chưa chạy trên Revit thật, chưa chạy với Claude Code thật.
 
 **Giai đoạn 5 (Skill vẽ, nhánh `rvt/gd5-skill-ve`):** mục **Skill vẽ** trong khung chat: bài hướng dẫn có tên để Claude
 vẽ theo, ba nhãn `Default` (skill mẫu đi kèm), `You` (của người dùng), `Admin` (bản sau); tạo, thêm từ `.md` / `.zip` /

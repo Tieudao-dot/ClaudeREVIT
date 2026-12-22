@@ -93,14 +93,11 @@ namespace AIchatREVIT.Agent
         /// <summary>
         /// Cài đặt thêm cho lượt chat, truyền thẳng bằng <c>--settings</c> (tài liệu CLI reference: "Path to a settings JSON
         /// file or an inline JSON string"): tắt hook của người dùng, của dự án và của plugin (<c>disableAllHooks</c>, tài liệu
-        /// settings-reference). Lớp chặn thứ hai cho <c>@đường-dẫn</c>: <c>permissions.blockReadsOutsideWorkingDirectories</c>
-        /// (settings-reference và permissions, đọc 22/12/2026, Claude Code 2.1.257 trở lên): file ngoài thư mục làm việc trống của
-        /// add-in không được đính vào hội thoại. Khoá này chỉ thu hẹp quyền, <c>true</c> ở bất kỳ nguồn nào cũng có hiệu lực.
-        /// Không dùng <c>--restricted</c>: cờ đó bỏ qua cả file cài đặt của người dùng, nên cách đăng
+        /// settings-reference). Không dùng <c>--restricted</c>: cờ đó bỏ qua cả file cài đặt của người dùng, nên cách đăng
         /// nhập cấu hình trong đó (apiKeyHelper, biến <c>env</c> cho Bedrock / Vertex / Foundry, proxy công ty) không còn
         /// tác dụng trong khung chat, trái quy tắc "không hạn chế cách đăng nhập nào" (bước test giai đoạn 2).
         /// </summary>
-        public const string SessionSettings = "{\"disableAllHooks\":true,\"permissions\":{\"blockReadsOutsideWorkingDirectories\":true}}";
+        public const string SessionSettings = "{\"disableAllHooks\":true}";
 
         public static IReadOnlyList<string> Version { get; } = new[] { "--version" };
 

@@ -139,7 +139,7 @@ namespace AIchatREVIT.Tests.Agent
                 {
                     "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--tools", string.Empty,
                     "--strict-mcp-config", "--allowedTools", "mcp__aichatrevit__*", "--permission-mode", "dontAsk",
-                    "--settings", "{\"disableAllHooks\":true,\"permissions\":{\"blockReadsOutsideWorkingDirectories\":true}}", "--disable-slash-commands", "--append-system-prompt-file", Rules,
+                    "--settings", "{\"disableAllHooks\":true}", "--disable-slash-commands", "--append-system-prompt-file", Rules,
                 },
                 args);
         }
@@ -169,20 +169,17 @@ namespace AIchatREVIT.Tests.Agent
         }
 
         [Fact]
-        public void ForTurn_SessionSettings_OnlyDisableHooksAndBlockOutsideReads()
+        public void ForTurn_SessionSettings_OnlyDisableHooks()
         {
             List<string> args = ClaudeCommandLine.ForTurn(Rules, null, "aichatrevit", null).ToList();
             string settings = args[args.IndexOf("--settings") + 1];
 
-            // JSON viết thẳng trên dòng lệnh: phải là object JSON hợp lệ, chỉ có khoá tắt hook và khoá chặn đọc ngoài thư mục làm
-            // việc. Không được thêm khoá nào chạm tới đăng nhập (apiKeyHelper, env, forceLoginMethod…) hay nới quyền (allow,
-            // additionalDirectories, defaultMode…).
+            // JSON viết thẳng trên dòng lệnh: phải là object JSON hợp lệ, chỉ có đúng một khoá tắt hook. Không được thêm khoá
+            // nào chạm tới đăng nhập (apiKeyHelper, env, forceLoginMethod…) hay quyền (permissions).
             JsonValue json = JsonParser.Parse(settings);
             Assert.Equal(JsonKind.Object, json.Kind);
-            Assert.Equal(2, json.Count);
+            Assert.Equal(1, json.Count);
             Assert.True(json["disableAllHooks"].AsBoolean);
-            Assert.Equal(1, json["permissions"].Count);
-            Assert.True(json["permissions"]["blockReadsOutsideWorkingDirectories"].AsBoolean);
 
             // Qua quy tắc trích dẫn của Windows vẫn nguyên vẹn (dấu nháy kép trong JSON).
             Assert.Equal(args, WindowsCommandLine.Split(WindowsCommandLine.Join(args)));

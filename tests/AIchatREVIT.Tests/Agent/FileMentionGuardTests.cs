@@ -1,3 +1,6 @@
+using System;
+using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using AIchatREVIT.Agent;
 using Xunit;
@@ -31,6 +34,15 @@ namespace AIchatREVIT.Tests.Agent
         [InlineData("@\u00A0/etc/hosts", "@ \u00A0/etc/hosts")]
         [InlineData("@\u200B/etc/hosts", "@ \u200B/etc/hosts")]
         [InlineData("@server:repos/a/b", "@ server:repos/a/b")]
+        [InlineData("x@sub/../../etc/passwd", "x@ sub/../../etc/passwd")]
+        [InlineData("x@sub/..", "x@ sub/..")]
+        [InlineData("x@file:///etc/passwd", "x@ file:///etc/passwd")]
+        [InlineData("x@$HOME/a.txt", "x@ $HOME/a.txt")]
+        [InlineData("x@%USERPROFILE%/a.txt", "x@ %USERPROFILE%/a.txt")]
+        [InlineData("\uFF20/etc/hosts và \uFE6B~/a", "\uFF20 /etc/hosts và \uFE6B ~/a")]
+        [InlineData("x\uFF20C:\\a.txt", "x\uFF20 C:\\a.txt")]
+        [InlineData("@..\\..\\a.txt\n@.env\n\t@D:\\b", "@ ..\\..\\a.txt\n@ .env\n\t@ D:\\b")]
+        [InlineData("@\"C:\\a b.txt\"", "@ \"C:\\a b.txt\"")]
         public void PathMentions_AreBrokenApart(string typed, string sent) => Assert.Equal(sent, FileMentionGuard.Neutralize(typed));
 
         [Theory]
@@ -41,6 +53,8 @@ namespace AIchatREVIT.Tests.Agent
         [InlineData("git\u0040github.com:to-chuc/kho.git")]
         [InlineData("tường @ 3000, cột @\nhết @")]
         [InlineData("tỉ lệ A@1")]
+        [InlineData("a\u0040b.com, c\u0040d.vn; (e\u0040f.org) \"g\u0040h.net\" mailto:i\u0040k.com...")]
+        [InlineData("ssh://git\u0040github.com/to-chuc/kho.git")]
         public void EmailsAndHarmlessUses_AreUntouched(string typed) => Assert.Equal(typed, FileMentionGuard.Neutralize(typed));
 
         [Fact]
@@ -53,6 +67,25 @@ namespace AIchatREVIT.Tests.Agent
             Assert.Equal(once, FileMentionGuard.Neutralize(once));
             // Không còn @ nào dính liền với chữ phía sau mà đứng đầu dòng hay sau một ký tự không phải chữ / số.
             Assert.DoesNotMatch(new Regex(@"(^|[^A-Za-z0-9_])@[^ \t\r\n]"), once);
+        }
+
+        /// <summary>
+        /// Lời của khách chỉ tới claude qua stdin, và chỉ ở hai chỗ: lượt chat (đã qua lớp tách <c>@</c>) và yêu cầu điều khiển cố
+        /// định khi hỏi gói / model. Thêm chỗ ghi stdin mới thì test này đỏ.
+        /// </summary>
+        [Fact]
+        public void OnlyTheChatTurnSendsUserTextToClaude_ThroughTheGuard()
+        {
+            var writers = Directory.GetFiles(RepoLayout.PathOf("src"), "*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.Replace('\\', '/').Contains("/obj/") && !f.Replace('\\', '/').Contains("/Processes/"))
+                .Where(f => Regex.IsMatch(File.ReadAllText(f), @"\.StandardInput\b"))
+                .Select(f => Path.GetFileName(f))
+                .OrderBy(n => n, StringComparer.Ordinal);
+
+            Assert.Equal(new[] { "ClaudeCodeBackend.cs", "ControlProtocolAccountInfoSource.cs" }, writers);
+            string backend = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Agent", "ClaudeCode", "ClaudeCodeBackend.cs"));
+            Assert.Single(Regex.Matches(backend, @"WritePromptInBackground\(FileMentionGuard\.Neutralize\(prompt\)\);"));
+            Assert.Equal(2, Regex.Matches(backend, @"WritePromptInBackground\(").Count);
         }
     }
 }
