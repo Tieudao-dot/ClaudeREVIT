@@ -55,8 +55,13 @@ chương trình phụ không đổi kết quả vì add-in chuẩn hoá lại (t
 
 - Xoá `obj` / `bin` / `out`, build add-in 2024–2027: 0 cảnh báo, 0 lỗi. Biên dịch test ba nền: 0 lỗi, không cảnh báo ở file TM2.
 - `dotnet test` net10.0: 4462/4462.
-- CI (net48, net8.0, net10.0 trên Windows, bộ cài): xem trang Actions của nhánh. Test trên Windows chạy bản `.exe` net48 ở
-  cả ba nền test.
+- CI lần 1, `dd4040a` (run 51027188352): **đỏ**. net10.0 4462/4462; net48 4460/4461; net8.0 4459/4461. Mọi test PDF, font
+  cũ đạt trên cả ba nền, chạy bản `.exe` net48 thật (kể cả trần bộ nhớ). Test đỏ đều ngoài phần TM2:
+  `LvGopChatTests.ClearHistory_WithoutAPromptSurface_DeletesNothing` (net48, net8.0: đọc lịch sử ra `Unreadable`) và
+  `TextBatcherTests.TimerFlushes_WithoutMoreInput` (net8.0, test hẹn giờ, đã từng ghi ở `tmda-1.md`). Chưa sửa, chưa chạy
+  lại. Chưa loại trừ được việc test nặng mới thêm làm máy CI bận hơn.
+- Vì test đỏ nên bước **biên dịch bộ cài chưa chạy**: chưa kiểm cú pháp `.iss` bằng ISCC, chưa đo kích thước bộ cài, chưa
+  thử cài / gỡ.
 
 ## Chưa kiểm được
 
