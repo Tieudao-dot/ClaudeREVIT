@@ -668,6 +668,9 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **22/12/2026, câu báo khi "Xoá toàn bộ" chưa dọn được bản Claude Code giữ** (chủ dự án: "Duyệt cả hai"): "Mình đã xoá lịch
   sử trong khung chat, nhưng một bản ghi trên máy vẫn còn. Bạn thử lại sau nhé."; Claude Code quá cũ: "Mình đã xoá lịch sử
   trong khung chat, nhưng một bản ghi trên máy vẫn còn. Bạn cập nhật Claude Code rồi xoá lại nhé."
+- **22/12/2026, lịch sử trò chuyện, thứ tự đợt** (chủ dự án gõ trong thread UX 3, theo lời thread thuật lại, nguyên văn): "Đợt
+  1 và 2 trước". Lời này đến sau nút bấm "Cả ba đợt": làm xong đợt 1 và đợt 2, hỏi lại chủ dự án trước khi bắt đầu đợt 3;
+  đợt 3 vẫn nằm trong kế hoạch.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
