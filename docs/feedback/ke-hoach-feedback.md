@@ -22,7 +22,7 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
 | F2 | 22/12/2026 | Đính kèm ảnh, PDF, Word vào ô nhập theo từng tin | chờ chủ dự án báo sửa | |
 | F3 | 22/12/2026 | Báo khi dừng chờ trả lời; chế độ tự chọn làm một mạch rồi báo lại bằng popup | chờ chủ dự án báo sửa | |
 | F4 | 22/12/2026 | Bớt thông báo lúc mới vào dùng | chờ chủ dự án báo sửa | |
-| F5 | 22/12/2026 | Lỗi: mở lại file thiết kế thì mất cuộc trò chuyện | đã lên plan, cần cách lặp lại lỗi | |
+| F5 | 22/12/2026 | Lỗi: mở lại file thiết kế thì mất cuộc trò chuyện | đã lên plan, đã chuyển luồng chính điều tra | |
 | F6 | 22/12/2026 | Tự nén cuộc trò chuyện khi gần quá dài | chờ chủ dự án báo sửa | |
 
 ## Chi tiết từng mục
@@ -143,6 +143,9 @@ giữ lịch sử cuộc trò chuyện theo file thiết kế. Tự nén phiên 
   lưu lần nào thì không lưu.
 - **Chưa biết nguyên nhân.** Cần: số phiên bản đang dùng, các bước đã làm, file là file thường, file trung tâm hay bản
   sao, có dòng báo nào không. Việc sửa lịch sử đang làm ở thread khác (`docs/cai-thien/ke-hoach-lich-su.md`).
+- **Cách lặp lại** (chủ dự án bấm chọn 22/12/2026): bộ cài "26.12.4"; file "Mới, chat rồi mới lưu"; "Tắt Revit rồi mở
+  lại"; khung chat "Trống hẳn". Chưa biết đời Revit và trong thư mục lịch sử còn file nào không. Đã báo luồng chính để
+  chuyển thread lịch sử; thread Feedback không sửa phần này.
 - **Cách sửa đề xuất:** đối chiếu với các lỗi mất lịch sử đã biết; viết bài test dựng lại đúng các bước; chỉ sửa khi
   dựng được lỗi. Có thể thread lịch sử làm thay, tránh hai bên cùng sửa.
 - **Rủi ro:** cao (dữ liệu của khách). **Quy trình:** đầy đủ.
