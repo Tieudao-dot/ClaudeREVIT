@@ -94,14 +94,20 @@ namespace AIchatREVIT.Tests
         }
 
         [Fact]
-        public void Toolbar_WrapsItsButtons_SoFourOfThemFitTheMinimumWidth()
+        public void Toolbar_StaysOnOneLine_WithAllItsButtons()
         {
+            // Đợt UX 3 (ý 8, chốt 22/12/2026): thanh một dòng, nút đầu co lại, không xuống dòng. Thay cho quy tắc xuống dòng cũ.
             XDocument doc = XDocument.Load(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "ChatPane.xaml"));
             XElement toolbar = doc.Descendants().First(e => e.Name.LocalName == "Border" && (string?)e.Attribute("Padding") == "{DynamicResource CR.ToolbarPadding}");
             XElement panel = Assert.Single(toolbar.Elements());
-            Assert.Equal("WrapPanel", panel.Name.LocalName);
-            Assert.Contains(panel.Elements(), e => e.Name.LocalName == "SettingsBar");
-            Assert.Contains(panel.Elements(), e => e.Name.LocalName == "HistoryBar");
+            Assert.Equal("ShrinkFirstPanel", panel.Name.LocalName);
+            Assert.DoesNotContain(toolbar.Descendants(), e => e.Name.LocalName == "WrapPanel");
+            Assert.Equal(
+                new[] { "Button", "SettingsBar", "ToggleButton", "HistoryBar", "ToggleButton", "Popup" },
+                panel.Elements().Select(e => e.Name.LocalName));
+            Assert.Equal(
+                new[] { "NewConversationButton", "MoreButton", "HistoryMenu", "HelpToggle", "MorePopup" },
+                panel.Elements().Select(e => (string?)e.Attribute(Xaml + "Name")).Where(n => n != null));
         }
 
         [Fact]

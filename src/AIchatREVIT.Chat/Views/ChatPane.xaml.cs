@@ -37,6 +37,7 @@ namespace AIchatREVIT.Chat.Views
             _follower.Changed += OnFollowerChanged;
             _theme = ThemeResources.Attach(this, themeState);
             SizeChanged += OnPaneSizeChanged; // đợt UX 3 (ý 3)
+            SkillsPanel.SizeChanged += OnTopPanelSizeChanged;
             HelpArea.SizeChanged += OnTopPanelSizeChanged;
             ConversationsArea.SizeChanged += OnTopPanelSizeChanged;
             viewModel.QuickStartRequested += OnQuickStartRequested; // đợt UX 3 (ý 9)
@@ -71,6 +72,7 @@ namespace AIchatREVIT.Chat.Views
             MouseEnter -= OnDayMayHaveChanged;
             IsVisibleChanged -= OnPaneVisibleChanged;
             SizeChanged -= OnPaneSizeChanged;
+            SkillsPanel.SizeChanged -= OnTopPanelSizeChanged;
             HelpArea.SizeChanged -= OnTopPanelSizeChanged;
             ConversationsArea.SizeChanged -= OnTopPanelSizeChanged;
             ViewModel.QuickStartRequested -= OnQuickStartRequested;

@@ -61,6 +61,24 @@ namespace AIchatREVIT.Tests.Chat
             Assert.False(Ux3Layout.CanScroll(0, 0, -120));
         }
 
+        [Fact]
+        public void SkillsSection_SharesTheFortyPercentScrollArea_WithTheCards()
+        {
+            // Chốt 22/12/2026: mục Skill vẽ và vùng thẻ cộng lại không quá 40 % khung chat, nên nằm chung một khung cuộn có trần.
+            XDocument doc = XDocument.Load(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "ChatPane.xaml"));
+            XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
+            XElement top = doc.Descendants().Single(e => (string?)e.Attribute(xaml + "Name") == "TopCards");
+            Assert.Equal("ScrollViewer", top.Name.LocalName);
+            XElement content = Assert.Single(top.Elements());
+            foreach (string name in new[] { "SkillsPanel", "StartArea", "ConversationsArea", "HelpArea", "GreetingArea", "DeviceArea", "AdminSkillArea" })
+            {
+                Assert.Same(content, content.Elements().Single(e => (string?)e.Attribute(xaml + "Name") == name).Parent);
+            }
+
+            Assert.Equal("SkillsPanel", (string?)content.Elements().First().Attribute(xaml + "Name"));
+            Assert.Equal(0.4, Ux3Limits.TopCardsMaxHeightRatio);
+        }
+
         // ---------------- ý 3: một lúc một bảng ----------------
 
         [Fact]

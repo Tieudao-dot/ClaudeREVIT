@@ -59,8 +59,8 @@ Câu "còn N hàng…" là câu đã chốt; hai câu có "cột" là câu viế
 
 ## Đợt B (ý 3, 8, 9, 16) và sửa tự cuộn, nhánh `rvt/ux3`
 
-**Chưa chạy trên Revit thật; giao diện WPF chưa xem bằng mắt.** Commit: `680e5f8` (đợt B), `147d25d` (tự cuộn). **Chưa đẩy**: còn
-một test cũ đỏ chờ chủ dự án quyết (mục "Chờ quyết").
+**Chưa chạy trên Revit thật; giao diện WPF chưa xem bằng mắt.** Commit: `680e5f8` (đợt B), `147d25d` (tự cuộn); các chốt
+22/12/2026 sau đợt B làm ở một commit riêng trong đợt C (mục "Chốt sau đợt B"). Đợt B không còn điểm chờ.
 
 | Ý | Đã làm | Chỗ chính |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ Tất cả ở `src/AIchatREVIT.Chat/Views/ChatPane.xaml`, `Grid.Row="0"`:
 - Khung hẹp: chữ "Cuộc trò chuyện mới" bị cắt bằng "…" (ước tính ở 240 px, chưa đo thật).
 - Khối "Bắt đầu nhanh" ẩn theo quy tắc cũ của gợi ý (ô nhập có chữ, đang chạy, bị khoá, đang xem trước bảng). Lúc khối ẩn thì
   "Mẫu câu" mở danh sách trên ô nhập như trước, "5 phút đầu" liệt kê câu mẫu như trước.
-- "Vùng thẻ phía trên" là `Grid.Row=3`; mục Skill vẽ (`Grid.Row=2`, đã có trần riêng) không tính vào 40 %.
+- Trần 40 % gồm cả mục Skill vẽ (chốt 22/12/2026), chung một khung cuộn `TopCards`.
 - Bảng Cài đặt và bảng Lịch sử (bảng nổi, bấm ra ngoài là đóng) không tính là "bảng".
 - Khách tự bấm Đóng danh sách cuộc trò chuyện thì ô đổi tên dở bỏ như cũ; chỉ giữ khi bảng tự đóng.
 - Esc đóng "Thêm", Lịch sử, danh sách "+N" trước (không Dừng việc đang chạy). Bảng vừa mở trong vùng thẻ tự cuộn vào tầm mắt.
@@ -107,9 +107,9 @@ Tất cả ở `src/AIchatREVIT.Chat/Views/ChatPane.xaml`, `Grid.Row="0"`:
 | --- | --- | --- |
 | Vùng thẻ tối đa 40 % | `Ux3Limits.cs` | Đã chốt 22/12/2026 |
 | Gợi ý tối đa 6 | `PromptLimits.MaxPromptSuggestions` | Đã chốt 22/12/2026 |
-| Nút trên thanh: đệm 6/2, không bề rộng tối thiểu (nút thường: 10/2, 64) | `RevitTheme.cs` (`ToolbarButtonPadding`), `RevitStyles.xaml` | **Chờ duyệt** |
+| Nút trên thanh: đệm 6/2, không bề rộng tối thiểu (nút thường: 10/2, 64); chỉ áp cho thanh này | `RevitTheme.cs` (`ToolbarButtonPadding`), `RevitStyles.xaml` | Đã duyệt 22/12/2026 |
 
-### Lời văn mới (đợt B), chờ duyệt
+### Lời văn mới (đợt B), đã duyệt 22/12/2026
 
 | Chỗ hiện | Câu cũ | Câu mới |
 | --- | --- | --- |
@@ -122,17 +122,26 @@ Tất cả ở `src/AIchatREVIT.Chat/Views/ChatPane.xaml`, `Grid.Row="0"`:
 | Rê chuột vào "+N" | (không có) | Xem cả danh sách gợi ý (còn N câu chưa hiện). |
 | Rê chuột vào câu trên dòng gợi ý | Điền câu này vào ô nhập (chưa gửi). | (cả câu gợi ý, xuống dòng) Điền câu này vào ô nhập (chưa gửi). |
 | Tiêu đề và dòng nhắc trên gợi ý sau khi đã chat | Gợi ý câu lệnh / Bấm một câu để điền… | (bỏ) |
+| Trợ giúp, dòng Skill vẽ (chốt 22/12/2026) | (nút Skill vẽ, hoặc gõ / rồi chọn skill) | (bấm Thêm ▾ rồi Skill vẽ, hoặc gõ / rồi chọn skill) |
+| Chữ trên nút đầu thanh (chốt 22/12/2026) | Cuộc trò chuyện mới | Cuộc mới (chỉ chữ trên nút; tên đọc màn hình, rê chuột, các chỗ khác giữ nguyên) |
 
-### Chờ quyết
+### Chốt sau đợt B (chủ dự án, 22/12/2026)
 
-1. Test cũ đỏ: `UiHygieneTests.Toolbar_WrapsItsButtons_SoFourOfThemFitTheMinimumWidth` đòi thanh là `WrapPanel` (xuống dòng), trái
-   ý 8. Đề xuất: sửa test thành đòi `ShrinkFirstPanel` chứa `SettingsBar`, `HistoryBar`, đổi tên test cho đúng.
-2. `PromptToolsViewModelTests.Suggestions_HideAfterTheFirstMessage_AndComeBackWithNewConversation` vẫn xanh vì
-   `ShowPromptSuggestions` nay chỉ nói về khối ở trò chuyện trống; dòng sau khi chat là `ShowSuggestionLine`. Tên test đã cũ: đổi
-   tên hay để.
-3. Bảng Trợ giúp còn ghi "nút Skill vẽ" (nút nay nằm trong "Thêm ▾"). Đề xuất: "Thêm ▾ rồi Skill vẽ". Chưa sửa.
-4. Nhãn nút đầu: giữ "Cuộc trò chuyện mới" (bị cắt khi hẹp) hay đổi "Cuộc mới" (chữ trong `CLAUDE.md`). Đề xuất: xem trên Revit
-   thật rồi quyết.
+Duyệt, giữ như đã viết: nút trên thanh đệm hai bên 6, bỏ bề rộng tối thiểu, chỉ áp cho thanh này, số ở một chỗ; khối "Bắt đầu
+nhanh" ẩn khi ô nhập có chữ; Cài đặt và Lịch sử ngoài luật "một lúc một bảng"; Esc đóng "Thêm ▾", Lịch sử, "+N" trước, không dừng
+việc đang chạy; toàn bộ lời văn mới của đợt B.
+
+Năm việc làm thêm:
+
+1. Test `UiHygieneTests.Toolbar_WrapsItsButtons_SoFourOfThemFitTheMinimumWidth` đổi thành
+   `Toolbar_StaysOnOneLine_WithAllItsButtons`: trước đòi `WrapPanel` chứa `SettingsBar`, `HistoryBar`; nay đòi `ShrinkFirstPanel`,
+   cấm `WrapPanel` trong thanh, đủ các nút đúng thứ tự. Đã thử tạm đổi sang `WrapPanel`: test đỏ.
+2. Đổi tên (nội dung giữ nguyên) `PromptToolsViewModelTests.Suggestions_HideAfterTheFirstMessage_…` thành
+   `QuickStartSuggestions_HideAfterTheFirstMessage_…`.
+3. Dòng Skill vẽ trong Trợ giúp: "bấm Thêm ▾ rồi Skill vẽ".
+4. Chữ trên nút đầu thanh: "Cuộc mới" (`ChatTexts.NewConversationButtonText`). Các chỗ khác còn ghi "Cuộc trò chuyện mới" chưa đổi.
+5. Mục Skill vẽ chuyển vào chung khung cuộn với các thẻ (`TopCards`): hai phần cộng lại không quá 40 % chiều cao khung chat. Danh
+   sách skill bên trong vẫn có trần riêng.
 
 ### Kiểm (đợt B)
 

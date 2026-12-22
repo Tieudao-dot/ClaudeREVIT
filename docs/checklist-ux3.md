@@ -31,17 +31,19 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
 ## Đợt B
 
 ### Thanh nút (ý 8)
-13. Kéo khung chat hẹp hết cỡ, chọn cỡ chữ 150 %. **Phải thấy** một dòng duy nhất: "Cuộc trò chuyện mới" (có thể bị cắt "…"),
+13. Kéo khung chat hẹp hết cỡ, chọn cỡ chữ 150 %. **Phải thấy** một dòng duy nhất: "Cuộc mới" (có thể bị cắt "…"),
     "Cài đặt", "Thêm ▾", "?".
 14. Bấm "Thêm ▾": có Skill vẽ, Lịch sử, Mẫu câu; mỗi mục mở đúng. Bấm lại "Thêm ▾" thì đóng. Làm lại bằng Tab, Space, Esc.
 
 ### Một lúc một bảng (ý 3)
 15. Gõ dở vài chữ, mở Trợ giúp, rồi Skill vẽ, rồi danh sách cuộc trò chuyện: mỗi lúc một bảng, chữ còn nguyên. Đang đổi tên
     một cuộc mà mở Trợ giúp, mở lại danh sách: chữ đang đổi còn đó.
-16. Cho khung chat thấp: vùng thẻ không quá gần nửa khung, cuộn được. Lăn chuột trên bảng Trợ giúp tới cuối rồi lăn tiếp: không kẹt.
+16. Cho khung chat thấp, mở Skill vẽ (cùng lúc có thẻ khác càng tốt): mục Skill vẽ và các thẻ **cộng lại** không quá gần nửa khung,
+    cuộn được. Lăn chuột trên danh sách skill và trên bảng Trợ giúp tới cuối rồi lăn tiếp: không kẹt.
+16a. Bấm "?": dòng Skill vẽ ghi "bấm Thêm ▾ rồi Skill vẽ".
 
 ### Bắt đầu nhanh (ý 9)
-17. "Cuộc trò chuyện mới": **phải thấy** khối "Bắt đầu nhanh". Bấm một câu: điền vào ô nhập, chưa gửi. Xoá ô nhập: khối hiện lại.
+17. Bấm "Cuộc mới": **phải thấy** khối "Bắt đầu nhanh". Bấm một câu: điền vào ô nhập, chưa gửi. Xoá ô nhập: khối hiện lại.
 18. Khi khối đang hiện: "Thêm ▾" > Mẫu câu chỉ cuộn tới khối; "?" không liệt kê câu mẫu mà có dòng trỏ về khối.
 
 ### Gợi ý một dòng (ý 16)

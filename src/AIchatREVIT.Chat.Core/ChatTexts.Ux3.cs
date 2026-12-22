@@ -12,6 +12,9 @@ namespace AIchatREVIT.Chat
 
         // ---------------- đợt B: thanh nút một dòng (ý 8), khối "Bắt đầu nhanh" (ý 9), gợi ý một dòng (ý 16) ----------------
 
+        /// <summary>Chữ trên nút đầu thanh (chốt 22/12/2026). Tên đầy đủ <see cref="NewConversation"/> vẫn dùng ở tên đọc màn hình và các chỗ khác.</summary>
+        public const string NewConversationButtonText = "Cuộc mới";
+
         public const string MoreMenu = "Thêm ▾";
         public const string MoreMenuName = "Thêm";
         public const string MoreMenuToolTip = "Mở Skill vẽ, Lịch sử, Mẫu câu.";

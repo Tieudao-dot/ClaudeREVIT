@@ -30,7 +30,6 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -43,7 +42,7 @@
                 BorderThickness="{DynamicResource CR.BottomBorderThickness}"
                 Padding="{DynamicResource CR.ToolbarPadding}">
             <!--
-              Đợt UX 3 (ý 8): luôn đúng một dòng. Khung hẹp thì chữ "Cuộc trò chuyện mới" bị cắt bằng "…", ba nút sau giữ nguyên.
+              Đợt UX 3 (ý 8): luôn đúng một dòng. Khung hẹp thì chữ "Cuộc mới" bị cắt bằng "…" trước, ba nút sau giữ nguyên.
               Skill vẽ, Lịch sử, câu mẫu nằm trong "Thêm ▾". Thêm một nút: đặt trước MoreButton (luôn thấy) hoặc trong MoreItems.
             -->
             <controls:ShrinkFirstPanel x:Name="Toolbar">
@@ -52,7 +51,7 @@
                         ToolTip="{x:Static chat:ChatTexts.NewConversationToolTip}"
                         AutomationProperties.Name="{x:Static chat:ChatTexts.NewConversation}"
                         Command="{Binding NewConversationCommand}">
-                    <TextBlock Text="{x:Static chat:ChatTexts.NewConversation}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{x:Static chat:ChatTexts.NewConversationButtonText}" TextTrimming="CharacterEllipsis" />
                 </Button>
                 <views:SettingsBar DataContext="{Binding Settings}" /> <!-- đợt cải thiện UX: Cài đặt (Views/SettingsBar.xaml) -->
                 <ToggleButton x:Name="MoreButton"
@@ -138,39 +137,38 @@
             </StackPanel>
         </Border>
 
-        <!-- Mục "Skill vẽ" (giai đoạn 5): Views/SkillsPanelView.xaml -->
-        <Border Grid.Row="2"
-                x:Name="SkillsPanel"
-                Visibility="{Binding IsSkillsPanelOpen, Converter={StaticResource BoolToVisibility}}"
-                Background="{DynamicResource CR.ChromeBackground}"
-                BorderBrush="{DynamicResource CR.Border}"
-                BorderThickness="{DynamicResource CR.BottomBorderThickness}"
-                Padding="{DynamicResource CR.SkillsPanelPadding}">
-            <DockPanel>
-                <!-- Kho skill không mở được: báo bằng chữ thay cho danh sách trống. -->
-                <TextBlock DockPanel.Dock="Top"
-                           Text="{Binding SkillsPlaceholder}"
-                           TextWrapping="Wrap"
-                           Foreground="{DynamicResource CR.TextSecondary}"
-                           Visibility="{Binding IsSkillsUnavailable, Converter={StaticResource BoolToVisibility}}" />
-                <views:SkillsPanelView x:Name="SkillsView"
-                                       DataContext="{Binding Skills}"
-                                       Visibility="{Binding DataContext.HasSkills, ElementName=SkillsPanel, Converter={StaticResource BoolToVisibility}}" />
-            </DockPanel>
-        </Border>
-
         <!--
           Thẻ quản lý thiết bị (kích hoạt, thời hạn, phiên bản mới, tin nhắn từ chủ plugin): ghim ở đầu danh sách tin nhắn, nằm
           ngoài danh sách nên không bao giờ thành một phần cuộc trò chuyện gửi tới Claude. Views/DeviceCardsView.xaml
         -->
-        <!-- Đợt UX 3 (ý 3): vùng thẻ cao tối đa 40 % khung chat (đặt ở code), vượt thì cuộn. -->
+        <!-- Đợt UX 3 (ý 3): mục Skill vẽ và vùng thẻ cộng lại cao tối đa 40 % khung chat (đặt ở code), vượt thì cuộn. -->
         <ScrollViewer x:Name="TopCards"
-                      Grid.Row="3"
+                      Grid.Row="2"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
                       Focusable="False"
                       PreviewMouseWheel="OnTopCardsPreviewMouseWheel">
         <StackPanel>
+            <!-- Mục "Skill vẽ" (giai đoạn 5): Views/SkillsPanelView.xaml -->
+            <Border x:Name="SkillsPanel"
+                    Visibility="{Binding IsSkillsPanelOpen, Converter={StaticResource BoolToVisibility}}"
+                    Background="{DynamicResource CR.ChromeBackground}"
+                    BorderBrush="{DynamicResource CR.Border}"
+                    BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                    Padding="{DynamicResource CR.SkillsPanelPadding}">
+                <DockPanel>
+                    <!-- Kho skill không mở được: báo bằng chữ thay cho danh sách trống. -->
+                    <TextBlock DockPanel.Dock="Top"
+                               Text="{Binding SkillsPlaceholder}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource CR.TextSecondary}"
+                               Visibility="{Binding IsSkillsUnavailable, Converter={StaticResource BoolToVisibility}}" />
+                    <views:SkillsPanelView x:Name="SkillsView"
+                                           DataContext="{Binding Skills}"
+                                           Visibility="{Binding DataContext.HasSkills, ElementName=SkillsPanel, Converter={StaticResource BoolToVisibility}}" />
+                </DockPanel>
+            </Border>
+
             <!--
               Đợt UX 2, đợt B (U9): thẻ "Bắt đầu" hai bước cho máy chưa cài / chưa đăng nhập Claude. Mỗi lúc một nút lớn; thay dòng nhắc đăng nhập cũ.
               Nằm ngoài danh sách tin nhắn nên không vào lời gửi Claude.
@@ -288,7 +286,7 @@
         </ScrollViewer>
 
         <!-- Danh sách tin nhắn -->
-        <Grid Grid.Row="4">
+        <Grid Grid.Row="3">
         <ScrollViewer x:Name="MessageScroller"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
@@ -450,7 +448,7 @@
         </Grid>
 
         <!-- Ô nhập và nút Gửi / Dừng -->
-        <Border Grid.Row="5"
+        <Border Grid.Row="4"
                 Background="{DynamicResource CR.ChromeBackground}"
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.TopBorderThickness}"
@@ -666,7 +664,7 @@
         </Border>
 
         <!-- Dòng trạng thái -->
-        <Border Grid.Row="6"
+        <Border Grid.Row="5"
                 Background="{DynamicResource CR.ChromeBackground}"
                 BorderBrush="{DynamicResource CR.Border}"
                 BorderThickness="{DynamicResource CR.TopBorderThickness}"
