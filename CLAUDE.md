@@ -578,6 +578,7 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   trong khung rất thấp): chủ dự án chọn "Sửa luôn".
 - **22/12/2026, UX 3, ô chọn tầng** (chủ dự án, nút bấm): kiểu ô chọn theo theme, mũi tên tam giác nhỏ: "Duyệt, xem ảnh
   sau"; Esc khi danh sách tầng đang xổ lúc đang chạy việc: "Esc đóng danh sách trước", không dừng việc.
+- **22/12/2026, UX 3, rãnh thanh cuộn của danh sách tầng** (luôn hiện dù chỉ vài tầng): chủ dự án chọn "Sửa luôn".
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
