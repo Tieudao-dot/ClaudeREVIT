@@ -56,3 +56,92 @@ Câu "còn N hàng…" là câu đã chốt; hai câu có "cột" là câu viế
 - Build add-in Revit 2025 (Release) và `AIchatREVIT.UiSnapshot` (kéo theo khung chat WPF trên net48, net8.0, net10.0): 0 cảnh báo.
 - Chưa kiểm: hình dạng thật của bảng, cuộn ngang và lăn chuột trên bảng, nút mờ / rõ, vị trí nút nổi và đồng hồ, cỡ 240 px, giao
   diện tối; net48 và net8.0 chưa chạy test; ảnh chụp CI chưa có cảnh cho các ý này (ý 7).
+
+## Đợt B (ý 3, 8, 9, 16) và sửa tự cuộn, nhánh `rvt/ux3`
+
+**Chưa chạy trên Revit thật; giao diện WPF chưa xem bằng mắt.** Commit: `680e5f8` (đợt B), `147d25d` (tự cuộn). **Chưa đẩy**: còn
+một test cũ đỏ chờ chủ dự án quyết (mục "Chờ quyết").
+
+| Ý | Đã làm | Chỗ chính |
+| --- | --- | --- |
+| 3 Một lúc một bảng | Mở Trợ giúp / Cuộc trò chuyện / Skill vẽ / Mẫu câu thì bảng kia đóng; ô nhập, hộp điền mẫu câu, ô tìm và tên đang đổi dở được giữ; vùng thẻ phía trên cao tối đa 40 %, vượt thì cuộn, lăn chuột không kẹt | `ViewModels/ChatViewModel.GonBang.cs`, `ChatPane.xaml` (`TopCards`) |
+| 8 Thanh một dòng | "Cuộc trò chuyện mới", "Cài đặt", "Thêm ▾", "?" | xem "Thanh nút và Thêm ▾" |
+| 9 Bắt đầu nhanh | Cuộc trò chuyện trống hiện khối ở vùng tin: gợi ý (tối đa 6), câu mẫu, "Câu của tôi", "Xem trợ giúp". Khối đang hiện thì "Mẫu câu" và "5 phút đầu" chỉ trỏ về khối | `Views/QuickStartView.xaml` |
+| 16 Gợi ý một dòng | Đã chat thì trên ô nhập có một dòng gợi ý; câu không vừa ẩn sau "+N", bấm mở danh sách đủ | `Controls/SuggestionLine.cs`, `Ux3Layout.cs` |
+| Tự cuộn (chủ dự án chốt "Sửa luôn" 22/12/2026) | Chỉ khi khách tự cuộn mới thôi bám cuối; thẻ hiện ra làm vùng tin thấp đi thì vẫn bám; vị trí bị kẹp không tính; sự kiện của khung cuộn con (bảng, khối mã) bị bỏ qua | `ViewModels/ScrollFollower.cs`, `ChatPane.xaml.cs` |
+
+### Đã duyệt (chủ dự án, 22/12/2026), thay các chỗ ghi "Chờ duyệt" của đợt A
+
+Ô bảng rộng tối đa 240; 30 hàng không tính hàng tiêu đề; hàng thừa ô thì dồn vào ô cuối; bảng lệch hiện nguyên chữ; nút Chép mờ
+55 %; toàn bộ lời văn mới của đợt A.
+
+### Thanh nút và "Thêm ▾" (cho nhánh khác muốn thêm nút)
+
+Tất cả ở `src/AIchatREVIT.Chat/Views/ChatPane.xaml`, `Grid.Row="0"`:
+
+- `controls:ShrinkFirstPanel x:Name="Toolbar"` (`Controls/ShrinkFirstPanel.cs`): một dòng, **chỉ phần tử đầu co lại**. Thứ tự:
+  `NewConversationButton`, `views:SettingsBar`, `MoreButton`, `views:HistoryBar x:Name="HistoryMenu"` (không có nút, chỉ là bảng nổi),
+  `HelpToggle`, `Popup x:Name="MorePopup"`.
+- Mục trong "Thêm ▾": `StackPanel x:Name="MoreItems"` trong `MorePopup` (Skill vẽ, Lịch sử, Mẫu câu).
+- Thêm một nút ít dùng: thêm `Button` / `ToggleButton` vào `MoreItems` (`Margin="{DynamicResource CR.BlockMargin}"`), gắn
+  `Click="OnMoreItemClick"` để đóng bảng, chữ ở `ChatTexts`, có `AutomationProperties.Name`; sửa `MoreMenuToolTip` và test
+  `Ux3BTests.Toolbar_HasTheThreeAlwaysVisibleButtons_AndMoreHasTheOtherThree` (test khoá danh sách mục). Đây là cách nên dùng.
+- Thêm nút luôn thấy trên thanh: đặt trước `MoreButton`, `Style="{DynamicResource CR.ToolbarButton}"` (hoặc `CR.ToolbarToggle`),
+  `Margin="{DynamicResource CR.ControlGap}"`. Cân nhắc: ở 240 px thêm nút nữa thì "Cuộc trò chuyện mới" gần như mất chữ.
+- Nút mở bảng trong vùng thẻ: thêm giá trị vào `ChatPanel` và `CloseOtherPanels` (`ChatViewModel.GonBang.cs`) nếu là "bảng".
+
+### Cách hiểu đã dùng (chủ dự án đổi được)
+
+- Khung hẹp: chữ "Cuộc trò chuyện mới" bị cắt bằng "…" (ước tính ở 240 px, chưa đo thật).
+- Khối "Bắt đầu nhanh" ẩn theo quy tắc cũ của gợi ý (ô nhập có chữ, đang chạy, bị khoá, đang xem trước bảng). Lúc khối ẩn thì
+  "Mẫu câu" mở danh sách trên ô nhập như trước, "5 phút đầu" liệt kê câu mẫu như trước.
+- "Vùng thẻ phía trên" là `Grid.Row=3`; mục Skill vẽ (`Grid.Row=2`, đã có trần riêng) không tính vào 40 %.
+- Bảng Cài đặt và bảng Lịch sử (bảng nổi, bấm ra ngoài là đóng) không tính là "bảng".
+- Khách tự bấm Đóng danh sách cuộc trò chuyện thì ô đổi tên dở bỏ như cũ; chỉ giữ khi bảng tự đóng.
+- Esc đóng "Thêm", Lịch sử, danh sách "+N" trước (không Dừng việc đang chạy). Bảng vừa mở trong vùng thẻ tự cuộn vào tầm mắt.
+- Dòng gợi ý đứng đúng chỗ khối gợi ý cũ (đầu `PromptBar`).
+
+### Số
+
+| Số | Ở đâu | Trạng thái |
+| --- | --- | --- |
+| Vùng thẻ tối đa 40 % | `Ux3Limits.cs` | Đã chốt 22/12/2026 |
+| Gợi ý tối đa 6 | `PromptLimits.MaxPromptSuggestions` | Đã chốt 22/12/2026 |
+| Nút trên thanh: đệm 6/2, không bề rộng tối thiểu (nút thường: 10/2, 64) | `RevitTheme.cs` (`ToolbarButtonPadding`), `RevitStyles.xaml` | **Chờ duyệt** |
+
+### Lời văn mới (đợt B), chờ duyệt
+
+| Chỗ hiện | Câu cũ | Câu mới |
+| --- | --- | --- |
+| Nút trên thanh | (không có) | Thêm ▾ (tên đọc màn hình: Thêm) |
+| Rê chuột vào "Thêm ▾" | (không có) | Mở Skill vẽ, Lịch sử, Mẫu câu. |
+| Đầu khối ở trò chuyện trống | Gợi ý câu lệnh | Bắt đầu nhanh |
+| Nút cuối khối | (không có) | Xem trợ giúp |
+| "5 phút đầu" khi khối đang hiện | Bấm một câu để điền vào ô nhập (chưa gửi). Sửa nếu cần rồi bấm Gửi. (kèm 3 câu mẫu) | Xem các câu ở khối “Bắt đầu nhanh” |
+| Cuối dòng gợi ý | (không có) | +N |
+| Rê chuột vào "+N" | (không có) | Xem cả danh sách gợi ý (còn N câu chưa hiện). |
+| Rê chuột vào câu trên dòng gợi ý | Điền câu này vào ô nhập (chưa gửi). | (cả câu gợi ý, xuống dòng) Điền câu này vào ô nhập (chưa gửi). |
+| Tiêu đề và dòng nhắc trên gợi ý sau khi đã chat | Gợi ý câu lệnh / Bấm một câu để điền… | (bỏ) |
+
+### Chờ quyết
+
+1. Test cũ đỏ: `UiHygieneTests.Toolbar_WrapsItsButtons_SoFourOfThemFitTheMinimumWidth` đòi thanh là `WrapPanel` (xuống dòng), trái
+   ý 8. Đề xuất: sửa test thành đòi `ShrinkFirstPanel` chứa `SettingsBar`, `HistoryBar`, đổi tên test cho đúng.
+2. `PromptToolsViewModelTests.Suggestions_HideAfterTheFirstMessage_AndComeBackWithNewConversation` vẫn xanh vì
+   `ShowPromptSuggestions` nay chỉ nói về khối ở trò chuyện trống; dòng sau khi chat là `ShowSuggestionLine`. Tên test đã cũ: đổi
+   tên hay để.
+3. Bảng Trợ giúp còn ghi "nút Skill vẽ" (nút nay nằm trong "Thêm ▾"). Đề xuất: "Thêm ▾ rồi Skill vẽ". Chưa sửa.
+4. Nhãn nút đầu: giữ "Cuộc trò chuyện mới" (bị cắt khi hẹp) hay đổi "Cuộc mới" (chữ trong `CLAUDE.md`). Đề xuất: xem trên Revit
+   thật rồi quyết.
+
+### Kiểm (đợt B)
+
+- `dotnet test` (net10.0): 4280/4281; 1 đỏ là test ở mục "Chờ quyết" 1. Thêm 19 ca (`Ux3BTests.cs`, `Ux3ScrollTests.cs`). Không
+  sửa, không bỏ test cũ.
+- Build add-in Revit 2025 và `AIchatREVIT.UiSnapshot` (Release): 0 cảnh báo, 0 lỗi.
+
+### Phần chưa kiểm được
+
+- Mọi thứ nhìn bằng mắt: thanh nút ở 240 px và cỡ chữ 150 %, dòng gợi ý và "+N", khối "Bắt đầu nhanh", vùng thẻ 40 %, lăn chuột
+  lồng nhau, bàn phím trong các bảng nổi, tự cuộn khi thẻ hiện ra. net48, net8.0 chưa chạy test.
+- `build.ps1` (dòng thêm ở đợt A) chưa kiểm cú pháp: chờ CI Windows.

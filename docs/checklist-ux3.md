@@ -27,3 +27,27 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
 
 ### Nhãn (ý 6)
 12. Xuất cuộc trò chuyện ra file: người trả lời ghi "Trợ lý".
+
+## Đợt B
+
+### Thanh nút (ý 8)
+13. Kéo khung chat hẹp hết cỡ, chọn cỡ chữ 150 %. **Phải thấy** một dòng duy nhất: "Cuộc trò chuyện mới" (có thể bị cắt "…"),
+    "Cài đặt", "Thêm ▾", "?".
+14. Bấm "Thêm ▾": có Skill vẽ, Lịch sử, Mẫu câu; mỗi mục mở đúng. Bấm lại "Thêm ▾" thì đóng. Làm lại bằng Tab, Space, Esc.
+
+### Một lúc một bảng (ý 3)
+15. Gõ dở vài chữ, mở Trợ giúp, rồi Skill vẽ, rồi danh sách cuộc trò chuyện: mỗi lúc một bảng, chữ còn nguyên. Đang đổi tên
+    một cuộc mà mở Trợ giúp, mở lại danh sách: chữ đang đổi còn đó.
+16. Cho khung chat thấp: vùng thẻ không quá gần nửa khung, cuộn được. Lăn chuột trên bảng Trợ giúp tới cuối rồi lăn tiếp: không kẹt.
+
+### Bắt đầu nhanh (ý 9)
+17. "Cuộc trò chuyện mới": **phải thấy** khối "Bắt đầu nhanh". Bấm một câu: điền vào ô nhập, chưa gửi. Xoá ô nhập: khối hiện lại.
+18. Khi khối đang hiện: "Thêm ▾" > Mẫu câu chỉ cuộn tới khối; "?" không liệt kê câu mẫu mà có dòng trỏ về khối.
+
+### Gợi ý một dòng (ý 16)
+19. Gửi một tin, chờ xong: trên ô nhập **phải thấy** đúng một dòng gợi ý và "+N". Đổi bề rộng khung: N đổi theo. Bấm "+N": đủ
+    danh sách; bấm một câu thì điền vào ô nhập.
+
+### Tự cuộn
+20. Đang ở cuối, nhờ dựng vài tường để thẻ "Đã tạo" hiện: danh sách vẫn ở cuối, không hiện "↓ Có tin mới". Cuộn lên đọc rồi để
+    thẻ hiện / mất: chỗ đang đọc không bị kéo đi.
