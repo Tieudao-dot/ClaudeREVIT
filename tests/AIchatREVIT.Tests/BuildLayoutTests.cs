@@ -178,6 +178,7 @@ namespace AIchatREVIT.Tests
         [InlineData("docs/checklist-qltb.md", "HUONG-DAN-THU-QLTB.md")]
         [InlineData("docs/checklist-cai-dat.md", "HUONG-DAN-THU-CAI-DAT.md")]
         [InlineData("docs/viet-skill-ve.md", "VIET-SKILL-VE.md")]
+        [InlineData("docs/checklist-fb-dinh-kem.md", "HUONG-DAN-THU-DINH-KEM.md")]
         public void BuildScript_AlsoCopiesEarlierChecklistsAndTheSkillGuide(string source, string target)
         {
             // Bước gộp giai đoạn 4, 5, 6: HUONG-DAN-THU.md là checklist mới nhất; checklist giai đoạn 4, 5 và hướng dẫn viết

@@ -169,6 +169,44 @@
             </TextBlock.Style>
         </TextBlock>
 
+        <!-- Feedback F2: file đính kèm cho tin đang soạn (nhãn nhỏ, bỏ được) và dòng báo file được gửi đi. -->
+        <ItemsControl x:Name="AttachmentChips"
+                      ItemsSource="{Binding Attachments}"
+                      Focusable="False"
+                      Visibility="{Binding HasAttachments, Converter={StaticResource BoolToVisibility}}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <WrapPanel />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:PendingAttachmentViewModel}">
+                    <Border Background="{DynamicResource CR.UserMessageBackground}"
+                            BorderBrush="{DynamicResource CR.Border}"
+                            BorderThickness="{DynamicResource CR.BorderThickness}"
+                            Padding="{DynamicResource CR.SkillCardPadding}"
+                            Margin="{DynamicResource CR.ControlGap}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right"
+                                    Style="{DynamicResource CR.TextButton}"
+                                    Content="{x:Static chat:ChatTexts.AttachRemove}"
+                                    ToolTip="{Binding RemoveName}"
+                                    AutomationProperties.Name="{Binding RemoveName}"
+                                    Margin="{DynamicResource CR.ControlGap}"
+                                    Command="{Binding RemoveCommand}" />
+                            <TextBlock Text="{Binding Text}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock x:Name="AttachmentNoteLine"
+                   Text="{Binding AttachmentNote}"
+                   TextWrapping="Wrap"
+                   Foreground="{DynamicResource CR.TextSecondary}"
+                   Margin="{DynamicResource CR.BlockMargin}"
+                   Visibility="{Binding HasAttachmentNote, Converter={StaticResource BoolToVisibility}}" />
+
         <WrapPanel x:Name="PromptButtons" Orientation="Horizontal">
             <Button Style="{DynamicResource CR.TextButton}"
                     Content="{x:Static chat:ChatTexts.RedoLast}"
@@ -185,6 +223,14 @@
                     Margin="{DynamicResource CR.ControlGap}"
                     Visibility="{Binding HasTablePicker, Converter={StaticResource BoolToVisibility}}"
                     Command="{Binding AttachTableCommand}" />
+            <Button x:Name="AttachFilesButton"
+                    Style="{DynamicResource CR.TextButton}"
+                    Content="{x:Static chat:ChatTexts.AttachFiles}"
+                    ToolTip="{x:Static chat:ChatTexts.AttachFilesToolTip}"
+                    AutomationProperties.Name="{x:Static chat:ChatTexts.AttachFiles}"
+                    Margin="{DynamicResource CR.ControlGap}"
+                    Visibility="{Binding CanUseAttachments, Converter={StaticResource BoolToVisibility}}"
+                    Command="{Binding AttachFilesCommand}" />
         </WrapPanel>
     </StackPanel>
 </UserControl>

@@ -202,8 +202,74 @@ namespace AIchatREVIT.Chat.Views
             _themeState.SetFontScale(percent);
         }
 
+        // ---------------- feedback F2: kéo thả và dán file đính kèm ----------------
+
+        private void OnPaneDragOver(object sender, DragEventArgs e)
+        {
+            if (ViewModel.CanAttachFiles && e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                e.Effects = DragDropEffects.Copy;
+                e.Handled = true;
+            }
+        }
+
+        private void OnPaneDrop(object sender, DragEventArgs e)
+        {
+            if (!ViewModel.CanAttachFiles || !e.Data.GetDataPresent(DataFormats.FileDrop))
+            {
+                return; // kéo chữ vào ô nhập: như thường
+            }
+
+            e.Handled = true;
+            ViewModel.AddAttachmentFiles(e.Data.GetData(DataFormats.FileDrop) as string[]);
+        }
+
+        /// <summary>Ctrl+V khi bộ nhớ tạm là ảnh hoặc file (không có chữ): đính kèm. Có chữ thì dán như thường.</summary>
+        private bool TryPasteAttachment()
+        {
+            if (!ViewModel.CanAttachFiles)
+            {
+                return false;
+            }
+
+            try
+            {
+                if (Clipboard.ContainsFileDropList())
+                {
+                    var files = new string[Clipboard.GetFileDropList().Count];
+                    Clipboard.GetFileDropList().CopyTo(files, 0);
+                    ViewModel.AddAttachmentFiles(files);
+                    return true;
+                }
+
+                if (Clipboard.ContainsText() || !Clipboard.ContainsImage())
+                {
+                    return false;
+                }
+
+                System.Windows.Media.Imaging.BitmapSource? image = Clipboard.GetImage();
+                if (image == null)
+                {
+                    return false;
+                }
+
+                ViewModel.AddPastedImage(WpfImagePreparer.ClipboardPng(image));
+                return true;
+            }
+            catch (Exception)
+            {
+                return false; // bộ nhớ tạm đang bị chương trình khác giữ, hay ảnh quá lớn
+            }
+        }
+
         private void OnInputPreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (e.Key == Key.V && Keyboard.Modifiers == ModifierKeys.Control && TryPasteAttachment())
+            {
+                e.Handled = true;
+                return;
+            }
+
             // Tab khi đang có gợi ý skill: chèn gợi ý đầu tiên.
             if (e.Key == Key.Tab && SkillSuggestionPopup.IsOpen && ViewModel.Skills != null && ViewModel.Skills.Suggestions.Count > 0)
             {
@@ -517,7 +583,7 @@ namespace AIchatREVIT.Chat.Views
         {
             if ((sender as FrameworkElement)?.DataContext is ChatMessageViewModel message && message.IsUser)
             {
-                ViewModel.SavePrompt(message.Text);
+                ViewModel.SavePrompt(message.TypedText ?? message.Text);
             }
         }
 

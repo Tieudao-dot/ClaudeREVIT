@@ -53,6 +53,9 @@ namespace AIchatREVIT.Agent
         /// <summary>Đúng câu người dùng gõ (giữ nguyên xuống dòng).</summary>
         public string Text { get; }
 
+        /// <summary>Feedback F2: file khách đính kèm vào đúng tin này (rỗng: như trước).</summary>
+        public System.Collections.Generic.IReadOnlyList<TurnAttachment> Attachments { get; set; } = Array.Empty<TurnAttachment>();
+
         /// <summary>Đợt nâng cấp N10: lượt xem trước (mặc định không).</summary>
         public bool Preview { get; }
     }

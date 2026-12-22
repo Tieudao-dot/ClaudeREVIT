@@ -152,6 +152,10 @@ namespace AIchatREVIT.Agent
         public static string PromptTooLong(int length, int max) =>
             "Câu hỏi dài " + N(length) + " ký tự, quá giới hạn " + N(max) + " ký tự. Hãy rút gọn hoặc chia thành nhiều câu.";
 
+        /// <summary>Feedback F2: Claude Code hoặc máy chủ từ chối ảnh. Lượt sau vẫn chạy bình thường.</summary>
+        public const string ImageRejected =
+            "Mình chưa gửi được ảnh này. Bạn thử ảnh khác hoặc gửi tin không kèm ảnh. Nếu ảnh nào cũng vậy, hãy cập nhật Claude Code: mở PowerShell rồi chạy `claude update`.";
+
         public static string Failed(string detail) =>
             "AIchatREVIT báo lỗi: " + detail + " Thử gửi lại câu hỏi; nếu vẫn lỗi, chụp màn hình gửi người hỗ trợ.";
 

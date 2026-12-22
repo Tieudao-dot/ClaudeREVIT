@@ -374,9 +374,12 @@ namespace AIchatREVIT.Tests.Tools.Nc6
                 if (!name.EndsWith("/AIchatREVIT.Mcp/McpTools.cs", StringComparison.Ordinal))
                 {
                     Assert.DoesNotContain(".Base64()", code);
-                    if (!name.EndsWith("/AIchatREVIT.Mcp/McpToken.cs", StringComparison.Ordinal))
+                    // McpToken: mã Bearer của phiên, không phải ảnh. AttachmentPrompt (feedback F2): ảnh khách TỰ đính kèm vào tin,
+                    // không phải ảnh view (nó không lấy được ảnh view: TakeImage và McpToolImage vẫn chỉ ở ToolService).
+                    if (!name.EndsWith("/AIchatREVIT.Mcp/McpToken.cs", StringComparison.Ordinal)
+                        && !name.EndsWith("/AIchatREVIT.Agent/ClaudeCode/AttachmentPrompt.cs", StringComparison.Ordinal))
                     {
-                        Assert.DoesNotContain("ToBase64String", code); // McpToken: mã Bearer của phiên, không phải ảnh
+                        Assert.DoesNotContain("ToBase64String", code);
                     }
                 }
             }

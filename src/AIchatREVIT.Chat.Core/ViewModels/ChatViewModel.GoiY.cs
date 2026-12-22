@@ -333,7 +333,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 {
                     if (message.Role == ChatRole.User)
                     {
-                        _lastUserText = message.Text;
+                        _lastUserText = message.TypedText ?? message.Text; // feedback F2: làm lại câu, không kèm dòng tên file
                         if (!IsRunning)
                         {
                             // Tin của khách thêm ngoài một lượt (vd hiện lại lịch sử): chưa biết lượt đó ghi gì vào mô hình.

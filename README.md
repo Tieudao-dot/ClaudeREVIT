@@ -58,6 +58,10 @@ Revit (ô nhập không bị đẩy đi; đóng cửa sổ là "Không"); trợ 
 trong Cài đặt) và nháy biểu tượng Revit. Chi tiết `docs/ban-giao/fb-cua-so.md`, thử tay `docs/checklist-fb-cua-so.md`. Chưa thử
 trên Revit thật.
 
+**Đính kèm ảnh, Word (22/12/2026, nhánh `rvt/fb-dinh-kem`):** nút "Đính kèm file", kéo thả hoặc Ctrl+V ảnh chụp màn
+hình; tối đa 5 file mỗi tin, 10 MB mỗi file; Word chỉ lấy chữ; PDF chưa nhận. Chi tiết `docs/ban-giao/fb-dinh-kem.md`, thử
+tay `docs/checklist-fb-dinh-kem.md`. Chưa thử với Claude Code thật, chưa thử trên Revit thật.
+
 **Bớt thông báo lúc mới vào (22/12/2026, nhánh `rvt/fb-bot-thong-bao`):** lời chào chỉ hiện lần đầu trên máy; bỏ thẻ
 "Bắt đầu" (còn dòng nhắc đăng nhập một câu, một nút); thẻ skill `Admin` còn một dòng, mỗi bộ skill mới một lần; bỏ hai tin
 chỉ để báo. Chi tiết `docs/ban-giao/fb-bot-thong-bao.md`, thử tay `docs/checklist-fb-bot-thong-bao.md`. Chưa thử trên Revit thật.

@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Windows.Media.Imaging;
+using System.Windows.Media;
 using System.Linq;
 using System.Net;
 using System.Text;
@@ -551,6 +553,22 @@ namespace AIchatREVIT.UiSnapshot
                         chat.WaitAccount();
                         card.Present(new ApprovalRequest(string.Empty, "Tường cao bao nhiêu?", string.Empty, new string[0], new[] { "3000 mm", "3600 mm", ChatTexts.WindowClose }, 2), CancellationToken.None);
                         Require(Renderer.PumpUntil(() => chat.ViewModel.Desk.IsWaiting, StepTimeout), "waiting bar not shown");
+                    });
+                }
+            });
+            yield return new Scene("50-dinh-kem", "File đính kèm chờ gửi: nhãn ảnh và Word kèm nút Bỏ, dòng báo file được gửi tới máy chủ mô hình", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
+                {
+                    chat.ViewModel.AttachFileTools(new WpfAttachmentPicker(), new WpfImagePreparer());
+                    var pixels = new byte[64 * 48 * 3];
+                    BitmapSource sample = BitmapSource.Create(64, 48, 96, 96, PixelFormats.Bgr24, null, pixels, 64 * 3);
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        chat.ViewModel.AddPastedImage(WpfImagePreparer.ClipboardPng(sample));
+                        Require(Renderer.PumpUntil(() => chat.ViewModel.HasAttachments, StepTimeout), "attachment not shown: " + chat.ViewModel.PromptNotice);
+                        chat.ViewModel.InputText = "Vẽ tường theo ảnh này";
                     });
                 }
             });

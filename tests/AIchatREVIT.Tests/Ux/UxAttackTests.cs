@@ -352,7 +352,8 @@ namespace AIchatREVIT.Tests.Ux
         public void TheLanguageOfClaudesRequest_CarriesOnlyTheUsersTextAndThePreviewFlag()
         {
             string[] names = typeof(ChatTurnRequest).GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).OrderBy(n => n).ToArray();
-            Assert.Equal(new[] { "Preview", "Text" }, names);
+            // Feedback F2 (22/12/2026): thêm đúng một thứ là file khách tự đính kèm vào tin; vẫn không có liên hệ hay lời chào.
+            Assert.Equal(new[] { "Attachments", "Preview", "Text" }, names);
             Assert.Single(typeof(ChatTurnRequest).GetConstructors());
             Assert.Equal(new[] { typeof(string), typeof(bool) }, typeof(ChatTurnRequest).GetConstructors()[0].GetParameters().Select(p => p.ParameterType).ToArray());
         }

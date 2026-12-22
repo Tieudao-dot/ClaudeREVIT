@@ -50,6 +50,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1Tb
         {
             string[] allowed =
             {
+                "src/AIchatREVIT.Chat/WpfAttachments.cs",               // hộp mở file của Windows (feedback F2: đính kèm ảnh, Word)
                 "src/AIchatREVIT.Chat/WpfConversationExportDialog.cs",  // hộp lưu file của Windows (đợt UX 2, đợt C, U16: xuất cuộc trò chuyện)
                 "src/AIchatREVIT.Chat/WpfSkillDialogs.cs",              // hộp mở / lưu file của Windows và trình soạn skill
                 "src/AIchatREVIT.Chat/WpfSupportBundleDialog.cs",       // hộp lưu file của Windows

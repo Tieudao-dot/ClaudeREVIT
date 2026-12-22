@@ -45,14 +45,17 @@ namespace AIchatREVIT.Skills.Docx
 
         private static readonly string[] MonospaceFonts = { "consolas", "courier new", "courier", "lucida console", "cascadia code", "cascadia mono" };
 
-        public static DocxReadResult Read(byte[] content)
+        public static DocxReadResult Read(byte[] content) => Read(content, SkillLimits.MaxDocxBytes, SkillLimits.MaxDocxUncompressedBytes);
+
+        /// <summary>Feedback F2 (file đính kèm): cùng mọi quy tắc an toàn, chỉ khác giới hạn cỡ trước và sau giải nén.</summary>
+        public static DocxReadResult Read(byte[] content, long maxBytes, long maxUncompressedBytes)
         {
             if (content == null)
             {
                 throw new ArgumentNullException(nameof(content));
             }
 
-            if (content.Length > SkillLimits.MaxDocxBytes)
+            if (content.Length > maxBytes)
             {
                 throw new SkillException(SkillErrors.DocxTooLarge);
             }
@@ -62,7 +65,7 @@ namespace AIchatREVIT.Skills.Docx
                 using (var stream = new MemoryStream(content, false))
                 using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
                 {
-                    return Read(zip);
+                    return Read(zip, maxUncompressedBytes);
                 }
             }
             catch (SkillException)
@@ -76,7 +79,7 @@ namespace AIchatREVIT.Skills.Docx
             }
         }
 
-        private static DocxReadResult Read(ZipArchive zip)
+        private static DocxReadResult Read(ZipArchive zip, long maxUncompressedBytes)
         {
             var warnings = new List<string>();
             if (zip.Entries.Count > SkillLimits.MaxDocxEntries)
@@ -100,7 +103,7 @@ namespace AIchatREVIT.Skills.Docx
                 warnings.Add(SkillErrors.WarningDocxMacro);
             }
 
-            var budget = new ReadBudget(SkillLimits.MaxDocxUncompressedBytes);
+            var budget = new ReadBudget(maxUncompressedBytes);
             string mainPart = "word/document.xml";
             XDocument? rootRels = Load(entries, "_rels/.rels", budget);
             if (rootRels != null)

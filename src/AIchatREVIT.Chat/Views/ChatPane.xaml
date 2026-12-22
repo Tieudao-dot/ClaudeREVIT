@@ -20,6 +20,10 @@
       UseLayoutRounding="True"
       SnapsToDevicePixels="True"
       PreviewKeyDown="OnPanePreviewKeyDown"
+      AllowDrop="True"
+      PreviewDragEnter="OnPaneDragOver"
+      PreviewDragOver="OnPaneDragOver"
+      PreviewDrop="OnPaneDrop"
       PreviewMouseWheel="OnPanePreviewMouseWheel">
     <Page.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />

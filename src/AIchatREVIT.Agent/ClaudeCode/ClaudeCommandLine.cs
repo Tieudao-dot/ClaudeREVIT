@@ -34,7 +34,7 @@ namespace AIchatREVIT.Agent
         /// (<c>--tools</c>, <c>--allowedTools</c>, <c>--mcp-config</c>) nuốt mất.
         /// </summary>
         public static IReadOnlyList<string> ForTurn(string rulesFile, string? mcpConfigPath, string mcpServerName, string? resumeSessionId, ClaudeRunPreferences? preferences = null,
-            bool onDemandTools = false)
+            bool onDemandTools = false, bool imageInput = false)
         {
             if (string.IsNullOrEmpty(rulesFile))
             {
@@ -67,6 +67,13 @@ namespace AIchatREVIT.Agent
             args.Add("--append-system-prompt-file");
             args.Add(rulesFile);
 
+            // Feedback F2: chỉ tin có ảnh mới gửi qua stream-json; các cờ khác giữ nguyên.
+            if (imageInput)
+            {
+                args.Add("--input-format");
+                args.Add("stream-json");
+            }
+
             // Đợt UX: chỉ thêm khi khách chọn khác "Theo Claude Code". Tên model đã kiểm lúc dựng ClaudeRunPreferences.
             if (preferences?.Model != null)
             {
@@ -85,6 +92,12 @@ namespace AIchatREVIT.Agent
             {
                 args.Add("--resume");
                 args.Add(resumeSessionId!);
+
+                // Feedback F2: lượt có ảnh nối vào một bản chép của phiên. Ảnh bị từ chối thì phiên cũ còn nguyên, lượt sau vẫn chạy.
+                if (imageInput)
+                {
+                    args.Add("--fork-session");
+                }
             }
 
             return args;
