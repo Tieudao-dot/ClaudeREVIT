@@ -313,7 +313,7 @@ namespace AIchatREVIT.Tests.Chat.History
                     string text = File.ReadAllText(f);
                     bool current = System.Text.RegularExpressions.Regex.IsMatch(text, "^\\{\"format\":1,\"creationGuid\":\"" + _fileGuid[path] + "\"");
                     if (!current) now[path] = TextsOfFile(f).ToList();
-                    else if (_stale.TryGetValue(path, out var replaced)) Excused.UnionWith(replaced);
+                    else if (_stale.TryGetValue(path, out var replaced)) { var left = Disk(); Excused.UnionWith(replaced.Where(t => !left.Contains(t))); } // chỉ tha câu mất đúng lúc này
                 }
 
                 _stale = now;
