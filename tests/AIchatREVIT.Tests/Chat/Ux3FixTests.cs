@@ -80,6 +80,30 @@ namespace AIchatREVIT.Tests.Chat
             Assert.Contains("TopCards.ScrollToVerticalOffset(panel.TransformToAncestor(content)", Source("AIchatREVIT.Chat", "Views", "ChatPane.xaml.cs"));
         }
 
+        // ---------------- L7 ----------------
+
+        [Fact]
+        public void Escape_ClosesAnOpenDropDown_BeforeTheCardAndTheShortcuts()
+        {
+            string pane = Source("AIchatREVIT.Chat", "Views", "ChatPane.xaml.cs").Replace("\r\n", "\n");
+            int menus = pane.IndexOf("private bool TryCloseMenus()", System.StringComparison.Ordinal);
+            string close = pane.Substring(menus, pane.IndexOf("if (MorePopup.IsOpen)", menus, System.StringComparison.Ordinal) - menus);
+            Assert.Contains("ComboBox? open = OpenComboBox(this);", close);
+            Assert.Contains("open.IsDropDownOpen = false;", close);
+            Assert.Contains("return true;", close);
+            Assert.DoesNotContain(".Text =", close); // chữ khách gõ giữ nguyên
+
+            // Tìm theo cây hiển thị (ô nằm trong DataTemplate).
+            Assert.Contains("OpenComboBox(VisualTreeHelper.GetChild(root, i))", pane);
+
+            // Đường Esc: đóng menu nổi (đã xử lý thì dừng) trước thẻ xác nhận; phím tắt Dừng gắn sau nên không nhận phím đã xử lý.
+            int handler = pane.IndexOf("private void OnPanePreviewKeyDown", System.StringComparison.Ordinal);
+            int tryClose = pane.IndexOf("e.Key == Key.Escape && TryCloseMenus()", handler, System.StringComparison.Ordinal);
+            int card = pane.IndexOf("ViewModel.IsApprovalPending", handler, System.StringComparison.Ordinal);
+            Assert.True(tryClose > handler && tryClose < card);
+            Assert.Contains("PreviewKeyDown += OnShortcutPreviewKeyDown;", pane);
+        }
+
         // ---------------- L5 ----------------
 
         [Fact]
