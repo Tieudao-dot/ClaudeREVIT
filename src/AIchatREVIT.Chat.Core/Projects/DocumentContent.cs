@@ -78,6 +78,12 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>PDF: có trang lỗi (<see cref="DocumentContent.FailedPages"/>).</summary>
         FailedPages = 1 << 16,
 
+        /// <summary>
+        /// PDF: có trang không lấy được chữ nào và cũng không có ảnh (<see cref="DocumentContent.EmptyPages"/>): trang trắng, hoặc
+        /// bản vẽ mà chữ đã thành nét (chủ dự án chốt 22/12/2026: báo đọc một phần).
+        /// </summary>
+        EmptyPages = 1 << 17,
+
         /// <summary>Word: hình, hộp chữ, công thức, chú thích… không lấy được.</summary>
         ContentDropped = 1 << 12,
 
@@ -89,7 +95,7 @@ namespace AIchatREVIT.Chat.Projects
     public sealed class DocumentContent
     {
         private const ReadNotes Missing = ReadNotes.FormulaWithoutValue | ReadNotes.CellsCut | ReadNotes.ContentDropped | ReadNotes.CutShort
-            | ReadNotes.ImageOnlyPages | ReadNotes.FailedPages;
+            | ReadNotes.ImageOnlyPages | ReadNotes.FailedPages | ReadNotes.EmptyPages;
 
         private DocumentContent(ReadStatus status, ReadReason reason, ReadNotes notes, IReadOnlyList<string> parts, int chars)
         {

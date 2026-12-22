@@ -152,6 +152,7 @@ namespace AIchatREVIT.Chat.Projects
                 ReadNotes notes = ReadNotes.CheckOriginal
                     | (images.Count > 0 ? ReadNotes.ImageOnlyPages : 0)
                     | (failed.Count > 0 ? ReadNotes.FailedPages : 0)
+                    | (empty.Count > 0 ? ReadNotes.EmptyPages : 0)
                     | (cut ? ReadNotes.CutShort : 0);
                 content = lastText > 0 ? DocumentContent.FromText(text.ToString(), notes)
                     : DocumentContent.Unreadable(failed.Count > 0 && images.Count == 0 ? ReadReason.Damaged : ReadReason.NoText);

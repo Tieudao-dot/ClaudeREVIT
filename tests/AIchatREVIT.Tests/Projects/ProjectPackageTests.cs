@@ -27,6 +27,15 @@ namespace AIchatREVIT.Tests.Projects
         }
 
         [Fact]
+        public void Installer_CompressesTheFourCopiesTogether()
+        {
+            string iss = File.ReadAllText(RepoLayout.PathOf("installer", "AIchatREVIT.iss")).Replace("\r\n", "\n");
+            Assert.Contains("\nSolidCompression=yes\n", iss);
+            Assert.Contains("\nLZMADictionarySize=65536\n", iss);
+            Assert.DoesNotContain("solidbreak", iss);
+        }
+
+        [Fact]
         public void HelperLimits_MatchTheAddin()
         {
             // Chương trình phụ không tham chiếu mã add-in nên chép hai con số: phải bằng nhau.

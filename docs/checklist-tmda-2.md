@@ -8,7 +8,8 @@ cài bộ cài có TM2; mục 4 trở đi thử khi có TM3 / TM4. **Chưa mục
 1. Chạy bộ cài (Revit đóng). Mở `%AppData%\Autodesk\Revit\Addins\<đời>\AIchatREVIT\pdf\`: phải thấy
    `AIchatREVIT.PdfReader.exe`, các file `.dll` và thư mục `giay-phep` có 4 file chữ.
 2. Mở Revit: add-in nạp bình thường, không có hộp báo lỗi nạp DLL.
-3. Gỡ cài đặt: thư mục `AIchatREVIT` của mỗi đời không còn file nào trong `pdf\`.
+3. Ghi lại dung lượng file cài so với bản trước (ước thêm khoảng 1,1 MB); máy ít RAM cài không báo "Out of memory".
+4. Gỡ cài đặt: thư mục `AIchatREVIT` của mỗi đời không còn file nào trong `pdf\`.
 
 ## 2. Chạy chương trình phụ bằng tay
 

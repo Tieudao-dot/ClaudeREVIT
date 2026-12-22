@@ -79,6 +79,13 @@ InfoAfterFile=HuongDan.txt
 OutputBaseFilename=AIchatREVIT-Setup-{#AppVersion}{#OutSuffix}
 Compression=lzma2
 SolidCompression=yes
+; Chương trình đọc PDF (khoảng 6 MB) được chép giống hệt vào cả bốn đời. Từ điển 64 MB (đơn vị KB; mức "max" mặc định chỉ 8 MB)
+; để nén liền (SolidCompression) thấy được bản trùng giữa các đời (chủ dự án chốt 22/12/2026). Giải nén cần khoảng 64 MB bộ
+; nhớ; nén cần khoảng 750 MB nên chạy bộ nén ở tiến trình riêng, tránh hết bộ nhớ của ISCC 32 bit.
+; Tài liệu Inno Setup (tra 22/12/2026): jrsoftware.org/ishelp/topic_setup_lzmadictionarysize.htm, topic_setup_compression.htm,
+; topic_setup_lzmauseseparateprocess.htm, topic_setup_solidcompression.htm.
+LZMADictionarySize=65536
+LZMAUseSeparateProcess=yes
 SetupLogging=yes
 ; Ký số: chỉ có khi build.ps1 định nghĩa SignToolName (kèm /S<tên>=<lệnh> trỏ tới installer\sign.ps1).
 #ifdef SignToolName

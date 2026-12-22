@@ -23,10 +23,11 @@ Nhánh `rvt/tmda-2-pdf`, tách từ `72014fc`. Chưa có lệnh cho trợ lý (T
 - `ProjectDocumentReader.ForAddin()` (PDF nếu có chương trình phụ, bộ nhận font luôn bật); `PdfAvailable` đưa vào
   `ProjectScanner.Scan`.
 - `DocumentContent` của PDF: chữ chia theo trang với tiêu đề `## Trang n`; `PageCount`, `ImageOnlyPages`, `FailedPages`,
-  `EmptyPages`, `LastPage`; ghi chú `CheckOriginal` (luôn có), `ImageOnlyPages`, `FailedPages`, `CutShort`. PDF toàn ảnh:
+  `EmptyPages`, `LastPage`; ghi chú `CheckOriginal` (luôn có), `ImageOnlyPages`, `FailedPages`, `EmptyPages`, `CutShort`. PDF toàn ảnh:
   `Unreadable(NoText)` kèm `ImageOnlyPages`. Mật khẩu `Protected`, hỏng `Damaged`, sập / trả rác `ReaderFailed`, quá hạn
   `TimedOut`, thiếu `.exe` `PdfNotAvailable`.
-- Trang trống (không chữ, không ảnh) không làm kết quả thành "một phần"; bản vẽ PDF mà chữ đã thành nét cũng rơi vào đây.
+- Trang không chữ, không ảnh (trang trắng, hoặc bản vẽ mà chữ đã thành nét) làm file thành "một phần": ghi chú `EmptyPages`,
+  số trang ở `EmptyPages`, tách với `ImageOnlyPages` và `FailedPages`. PDF toàn trang như vậy: `Unreadable(NoText)`.
 - Thẻ hai bản lệch: gọi `Resolve(..., card.FolderHash, card.AddinHash)`; `RuleChanged` thì `Check` lại và hiện thẻ mới.
 
 ## An toàn tiến trình
@@ -36,6 +37,11 @@ Nhánh `rvt/tmda-2-pdf`, tách từ `72014fc`. Chưa có lệnh cho trợ lý (T
   tắt sau 75 giây.
 - Cài đè: bộ cài vốn đòi đóng Revit nên chương trình phụ đã tắt; trường hợp hiếm nó còn sót (tối đa 75 giây) thì Inno Setup
   báo file đang dùng, bấm thử lại.
+
+## Gộp thêm ở lượt hai
+
+`origin/rvt/thu-muc-du-an` (`c175bd7`) và `origin/rvt/tmda-1-loi-test` (`ae385a9`, bảng dấu tổ hợp tự giữ;
+chương trình phụ biên dịch kèm `CombiningMarkTable.cs`).
 
 ## Bộ nhận font cũ
 
@@ -62,9 +68,19 @@ không nhận; mẫu do chính người viết bộ nhận tạo ra, cần thử
 
 ## Dung lượng
 
-`pdf\` khoảng 6,1 MB mỗi đời, chép cho bốn đời (24 MB trên đĩa nếu cài đủ). Bộ cài: ước thêm khoảng 6,9 MB với từ điển nén
-8 MB (mức mặc định của Inno Setup), khoảng 1,1 MB nếu đặt `LZMADictionarySize` 64 MB. Đo bằng nén LZMA2 trên `out/`, chưa
-chạy ISCC.
+`pdf\` khoảng 6,1 MB mỗi đời, chép cho bốn đời (24 MB trên đĩa nếu cài đủ). `AIchatREVIT.iss` đặt `LZMADictionarySize=65536`
+(kèm `LZMAUseSeparateProcess=yes`), với `SolidCompression=yes` sẵn có, để bốn bản trùng được nén chung. Ước bộ cài thêm
+khoảng 1,1 MB (8 MB mặc định thì khoảng 6,9 MB). **Chỉ ước bằng nén LZMA2 trên `out/`, chưa đo bằng ISCC**: chờ CI. Lúc
+cài cần thêm khoảng 64 MB bộ nhớ; lúc đóng gói cần khoảng 750 MB.
+
+Nguồn (tra 22/12/2026): tài liệu Inno Setup `topic_setup_lzmadictionarysize`, `topic_setup_compression`,
+`topic_setup_lzmauseseparateprocess`, `topic_setup_solidcompression` trên jrsoftware.org/ishelp.
+
+## Đã chốt (mục 16 kế hoạch)
+
+Cả file font cũ lẫn một phần thì không đọc; trang không chữ không ảnh báo "một phần"; từ điển nén 64 MB; trần 1 GB; tiêu đề
+"Trang n"; giấy phép để cạnh chương trình phụ. Khi làm ký số phải ký thêm `pdf\AIchatREVIT.PdfReader.exe` (nay `build.ps1`
+chỉ ký `AIchatREVIT*.dll`).
 
 ## Test cũ đã sửa
 
@@ -86,8 +102,6 @@ Bản net48 chưa chạy lần nào (chỉ biên dịch; phiên bản DLL tham c
 `SetErrorMode`, tràn ngăn xếp trên .NET Framework (hộp Windows Error Reporting), bộ cài thật, gỡ cài đặt, SmartScreen /
 diệt virus với `.exe` chưa ký, PDF thật của khách, font cũ thật.
 
-## Lời văn chờ duyệt
+## Lời văn
 
-| Chỗ | Chữ |
-| --- | --- |
-| Tiêu đề trang chèn vào nội dung PDF đưa cho trợ lý | `Trang 1`, `Trang 2`… |
+Tiêu đề `Trang n` đã duyệt 22/12/2026. Không còn chữ chờ duyệt.

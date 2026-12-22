@@ -85,7 +85,22 @@ namespace AIchatREVIT.Tests.Projects
             Assert.Equal(ReadStatus.Partial, content.Status);
             Assert.Equal(new[] { 2 }, content.ImageOnlyPages);
             Assert.Equal(new[] { 3 }, content.EmptyPages);
+            Assert.Empty(content.FailedPages);
+            Assert.True((content.Notes & ReadNotes.EmptyPages) != 0);
             Assert.Contains("Có chữ", All(content));
+
+            // Chỉ có trang không chữ không ảnh (không trang ảnh, không trang lỗi): vẫn là "một phần", nêu đúng số trang.
+            DocumentContent blank = Read(new TestPdf().Empty().Text("Có chữ").Empty().Build());
+            Assert.Equal(ReadStatus.Partial, blank.Status);
+            Assert.Equal(new[] { 1, 3 }, blank.EmptyPages);
+            Assert.Empty(blank.ImageOnlyPages);
+            Assert.Empty(blank.FailedPages);
+            Assert.Equal(ReadNotes.CheckOriginal | ReadNotes.EmptyPages, blank.Notes);
+
+            DocumentContent nothing = Read(new TestPdf().Empty().Empty().Build());
+            Assert.Equal(ReadStatus.Unreadable, nothing.Status);
+            Assert.Equal(ReadReason.NoText, nothing.Reason);
+            Assert.Equal(new[] { 1, 2 }, nothing.EmptyPages);
 
             DocumentContent scan = Read(new TestPdf().ImagePage().ImagePage().Build());
             Assert.Equal(ReadStatus.Unreadable, scan.Status);
