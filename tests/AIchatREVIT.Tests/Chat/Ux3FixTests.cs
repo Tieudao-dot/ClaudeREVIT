@@ -120,6 +120,9 @@ namespace AIchatREVIT.Tests.Chat
             }
 
             Assert.Contains(box.Descendants(), e => e.Name.LocalName == "ItemsPresenter");
+            // L8: thanh cuộn dọc của danh sách xổ chỉ hiện khi danh sách dài hơn khung (mặc định của WPF là luôn hiện).
+            XElement list = box.Descendants().Single(e => e.Name.LocalName == "ScrollViewer");
+            Assert.Equal("Auto", (string?)list.Attribute("VerticalScrollBarVisibility"));
             string xaml = box.ToString();
             foreach (string key in new[] { "CR.InputBackground", "CR.InputBorder", "CR.FocusBorder", "CR.Text", "CR.TextDisabled", "CR.PanelBackground" })
             {
