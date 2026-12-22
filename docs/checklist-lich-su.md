@@ -37,11 +37,11 @@ Dùng dự án thử, không dùng dự án thật của khách. Thư mục lị
 8. Đóng Revit, mở lại, chưa chat, bấm Xoá toàn bộ, rồi xem `%USERPROFILE%\.claude\projects\`: thư mục `…claude-work` phải
    không còn.
 
+## E. Đang hoàn tác
+
+Trong lúc nút Hoàn tác đang lùi từng bước: ba nút xoá mờ.
+
 ## F. Lưu thành tên khác sau khi xoá ở cửa sổ kia
 
 1. Mở cùng một file ở hai cửa sổ Revit, chat vài câu. Cửa sổ 1: **Xoá toàn bộ**.
 2. Cửa sổ 2: Lưu thành tên khác. Phải thấy: các tin cũ biến mất, file mới không có chúng.
-
-## E. Đang hoàn tác
-
-Trong lúc nút Hoàn tác đang lùi từng bước: ba nút xoá mờ.
