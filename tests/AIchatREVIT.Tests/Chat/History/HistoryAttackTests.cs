@@ -339,7 +339,7 @@ namespace AIchatREVIT.Tests.Chat.History
             record.Messages.Add(new ChatHistoryMessage(HistoryRole.User, "ghi đè?"));
             Assert.Throws<IOException>(() => store.Save(code, record));
             store.Delete(code);
-            Assert.Equal(0, store.DeleteAll());
+            Assert.True(Assert.Throws<HistoryDeleteException>(() => store.DeleteAll()).Linked); // chốt 22/12/2026: lối tắt thì báo
             Assert.Equal(0, store.Prune());
             Assert.Equal("giữ nguyên", File.ReadAllText(target));
 #endif

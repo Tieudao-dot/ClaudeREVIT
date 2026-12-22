@@ -1131,7 +1131,7 @@ namespace AIchatREVIT.Tests.Chat.History
         {
             var operation = new Regex(
                 @"\bFile\.(Delete|Move|Replace|Copy|Create|WriteAll[A-Za-z]*|AppendAll[A-Za-z]*|SetLastWriteTime[A-Za-z]*|OpenWrite)\b|\bDirectory!?\.(Delete|Move)\b"
-                + @"|TryDelete\(|FileAccess\.(Write|ReadWrite)|FileMode\.(Create|CreateNew|Truncate|Append|OpenOrCreate)|StreamWriter|\bReplace\(temporary|_store!?\.(Commit|Save|Delete[A-Za-z]*|Prune)\(");
+                + @"|TryDelete\(|FileAccess\.(Write|ReadWrite)|FileMode\.(Create|CreateNew|Truncate|Append|OpenOrCreate)|StreamWriter|\bReplace\(temporary|_store!?\.(Commit|Save|Delete[A-Za-z]*|Prune|Remove[A-Za-z]*)\(");
             string folder = Path.Combine(RepoLayout.Root, "src", "AIchatREVIT.Chat.Core", "History");
             var found = Directory.GetFiles(folder, "*.cs")
                 .SelectMany(file => File.ReadAllLines(file).Select(line => line.Trim())
@@ -1146,16 +1146,19 @@ namespace AIchatREVIT.Tests.Chat.History
         private static readonly string[] Reviewed =
         {
             @"ChatHistoryController.Conversations.cs | File.WriteAllText(path, RenderExport(title, when, messages, markdown), new UTF8Encoding(true));",
+            @"ChatHistoryController.Deletion.cs | removal = _store!.RemoveConversation(code!, record => Strip(record, target, listed, asked.Messages));",
+            @"ChatHistoryController.Deletion.cs | _store.DeleteProject(code);",
+            @"ChatHistoryController.Deletion.cs | _store.DeleteAll();",
+            @"ChatHistoryController.Deletion.cs | if (!_store.DeletedElsewhere(code, conversation.Stamp, conversation.FileId, conversation.SeenAt.Value))",
             @"ChatHistoryController.cs | HistoryCommit commit = _store.Commit(",
             @"ChatHistoryController.cs | _store.Prune();",
-            @"ChatHistoryController.cs | _store.DeleteProject(code);",
-            @"ChatHistoryController.cs | _store.DeleteAll();",
-            @"ChatHistoryController.cs | _store.Prune();",
+            @"ChatHistoryController.cs | _store.Prune(leftoversOnly: !IsEnabled);",
             @"ChatHistorySettings.cs | File.WriteAllText(temporary, JsonValue.NewObject().Add(""enabled"", enabled).ToJson(), new UTF8Encoding(false));",
             @"ChatHistorySettings.cs | File.Replace(temporary, Path, null);",
             @"ChatHistorySettings.cs | File.Move(temporary, Path);",
             @"ChatHistorySettings.cs | File.Delete(temporary);",
             @"ChatHistoryStore.cs | internal Action<string, string> Replace { get; set; } = (temporary, path) => File.Replace(temporary, path, null);",
+            @"ChatHistoryStore.cs | internal Action<string> DeleteFile { get; set; } = File.Delete;",
             @"ChatHistoryStore.cs | File.Move(temporary, path);",
             @"ChatHistoryStore.cs | File.Replace(path, kept, null);",
             @"ChatHistoryStore.cs | File.Move(path, kept);",
@@ -1164,8 +1167,10 @@ namespace AIchatREVIT.Tests.Chat.History
             @"ChatHistoryStore.cs | File.SetLastWriteTimeUtc(kept, Now.UtcDateTime);",
             @"ChatHistoryStore.cs | TryDelete(temporary, ref ignored);",
             @"ChatHistoryStore.cs | File.Delete(path);",
-            @"ChatHistoryStore.cs | failed |= !TryDelete(file, ref ignored);",
-            @"ChatHistoryStore.cs | failed |= !TryDelete(file, ref deleted);",
+            @"ChatHistoryStore.cs | failed |= state == LinkState.Unknown || (state == LinkState.None && !TryDelete(file, ref deleted));",
+            @"ChatHistoryStore.cs | failed = !TryDelete(path, ref deleted);",
+            @"ChatHistoryStore.cs | failed |= state == LinkState.Unknown || (state == LinkState.None && !TryDelete(file, ref ignored));",
+            @"ChatHistoryStore.cs | File.SetLastWriteTimeUtc(path, written);",
             @"ChatHistoryStore.cs | TryDelete(file, ref deleted);",
             @"ChatHistoryStore.cs | if (!held.Taken || !IsUnderstood(old.Key) || !TryDelete(old.Key, ref deleted))",
             @"ChatHistoryStore.cs | TryDelete(copy, ref deleted);",
@@ -1174,8 +1179,7 @@ namespace AIchatREVIT.Tests.Chat.History
             @"ChatHistoryStore.cs | File.Move(temporary, path);",
             @"ChatHistoryStore.cs | File.Move(temporary, path);",
             @"ChatHistoryStore.cs | TryDelete(temporary, ref ignored);",
-            @"ChatHistoryStore.cs | private static bool TryDelete(string file, ref int deleted)",
-            @"ChatHistoryStore.cs | File.Delete(file);",
+            @"ChatHistoryStore.cs | private bool TryDelete(string file, ref int deleted)",
         };
     }
 }

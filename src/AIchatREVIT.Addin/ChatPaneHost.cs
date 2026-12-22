@@ -236,6 +236,7 @@ namespace AIchatREVIT.Addin
                 CreatedElementsHost.Attach(viewModel); // đợt UX 2, đợt B (U4): thẻ "Đã tạo" (sau nút Hoàn tác: số liệu lấy từ sổ bước của nó)
                 SelectionHost.Attach(viewModel); // đợt UX 2, đợt B (U2)
 
+                HistoryHost.UseAssistantData(claude.Cleaner);
                 HistoryHost.Attach(viewModel, claude.Backend, uiDispatcher); // Lịch sử trò chuyện theo từng file dự án (đợt N7).
                 _page = new ChatPane(viewModel, _theme);
                 _firstRun = FirstRunPanel.Attach(_page, new FirstRunViewModel(SafetyServices.FirstRun));

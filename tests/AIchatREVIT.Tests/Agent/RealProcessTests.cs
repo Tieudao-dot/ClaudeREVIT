@@ -29,7 +29,7 @@ namespace AIchatREVIT.Tests.Agent
         /// <summary>Thư mục dữ liệu có dấu cách và chữ có dấu, để kiểm dấu nháy của đường dẫn.</summary>
         private string DataDirectory => Path.Combine(_temp.Path, "Dữ liệu có dấu cách");
 
-        private static ClaudeProgram FakeClaude(string scenarioFile)
+        internal static ClaudeProgram FakeClaude(string scenarioFile)
         {
             var baseDir = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
             string framework = baseDir.Name;

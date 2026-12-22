@@ -91,6 +91,9 @@ namespace AIchatREVIT.Agent
 
         /// <summary>Hết hạn mức sử dụng của gói (đợt UX 2, đợt C, U12): khung chat hiện nút "Tiếp tục việc dở".</summary>
         UsageLimit,
+
+        /// <summary>Claude Code trên máy cũ hơn bản tối thiểu.</summary>
+        ClaudeTooOld,
     }
 
     /// <summary>Lỗi có câu thông báo cho người dùng (tiếng Việt), hiện nguyên văn trong khung chat.</summary>

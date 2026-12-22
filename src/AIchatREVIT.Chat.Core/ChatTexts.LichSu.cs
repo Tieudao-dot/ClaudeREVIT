@@ -24,14 +24,29 @@ namespace AIchatREVIT.Chat
 
         public const string HistoryClearProjectTitle = "Xoá lịch sử của file này";
         public const string HistoryClearProjectMessage =
-            "Xoá các tin đang hiện và toàn bộ lịch sử trò chuyện đã lưu của file dự án này (kể cả các cuộc trò chuyện cũ trong danh sách)? AIchatREVIT sẽ bắt đầu cuộc trò chuyện mới. Mô hình Revit không đổi.";
+            "Xoá các tin đang hiện và toàn bộ lịch sử trò chuyện đã lưu của file dự án này (kể cả các cuộc trò chuyện cũ trong danh sách)? AIchatREVIT sẽ bắt đầu cuộc trò chuyện mới. Mô hình Revit không đổi. "
+            + "Nếu bạn từng lưu file này thành tên khác, lịch sử dưới tên cũ vẫn còn.";
         public const string HistoryClearAllTitle = "Xoá toàn bộ lịch sử";
         public const string HistoryClearAllMessage =
             "Xoá lịch sử trò chuyện của mọi file dự án trên máy này? Không lấy lại được. Mô hình Revit không đổi.";
         public const string HistoryDeleteButton = "Xoá";
 
         /// <summary>Bấm Xoá trên thẻ sau khi khung chat đã chuyển khỏi cuộc / file mà thẻ hỏi.</summary>
-        public const string HistoryDeleteMoved = "Bạn đã chuyển sang file khác nên mình chưa xoá gì.";
+        public const string HistoryDeleteMoved = "Khung chat đã đổi sang cuộc khác nên mình chưa xoá gì. Bạn bấm xoá lại nhé.";
+
+        /// <summary>Bấm xoá mà file lịch sử đang bị giữ (chủ dự án duyệt 22/12/2026).</summary>
+        public const string HistoryDeleteBusy = "Mình chưa xoá được vì lịch sử đang bận. Bạn thử lại sau nhé.";
+
+        /// <summary>Bấm xoá mà thư mục hay file lịch sử là lối tắt (chủ dự án duyệt 22/12/2026).</summary>
+        public const string HistoryDeleteLinked = "Thư mục lịch sử là lối tắt nên mình chưa xoá được. Bạn mở thư mục đó để xoá nhé.";
+
+        /// <summary>"Xoá toàn bộ": lịch sử khung chat đã xoá, bản ghi phần mềm nền giữ thì chưa (chủ dự án duyệt 22/12/2026).</summary>
+        public const string HistoryCopyRemains =
+            "Mình đã xoá lịch sử trong khung chat, nhưng một bản ghi trên máy vẫn còn. Bạn thử lại sau nhé.";
+
+        /// <summary>Như trên, vì Claude Code trên máy quá cũ (chủ dự án duyệt 22/12/2026).</summary>
+        public const string HistoryCopyNeedsUpdate =
+            "Mình đã xoá lịch sử trong khung chat, nhưng một bản ghi trên máy vẫn còn. Bạn cập nhật Claude Code rồi xoá lại nhé.";
 
         public const string HistoryStateOff =
             "Đang tắt lưu lịch sử: đóng Revit là mất cuộc trò chuyện. Lịch sử đã lưu trước đó vẫn còn trên máy cho tới khi bạn xoá.";

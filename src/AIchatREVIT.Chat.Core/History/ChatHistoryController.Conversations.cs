@@ -212,7 +212,7 @@ namespace AIchatREVIT.Chat.History
             string date = when.ToLocalTime().DateTime.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
             var open = new RelayCommand(() => OpenConversation(id), () => !isCurrent && !running && _surface != null);
             var export = new RelayCommand(() => ExportConversation(id));
-            var delete = new RelayCommand(() => DeleteConversation(id), () => !isCurrent && !running && _surface != null);
+            var delete = new RelayCommand(() => DeleteConversation(id), () => !isCurrent && !running && _surface != null && !IsUndoing);
             return new ConversationRowViewModel(id, ChatTexts.ConversationLine(title, date, count, isCurrent), isCurrent, open, export, delete, title, newTitle => RenameConversation(id, newTitle), IsActiveSaved);
         }
 
@@ -312,37 +312,6 @@ namespace AIchatREVIT.Chat.History
             Save(conversation);
             Conversations.Feedback = string.Empty;
             Conversations.IsOpen = false;
-        }
-
-        private void DeleteConversation(string id)
-        {
-            IHistoryChatSurface? surface = _surface;
-            if (surface == null || surface.IsRunning)
-            {
-                return;
-            }
-
-            Conversation asked = _active;
-            string? code = asked.Identity.HistoryCode;
-            if (!asked.Archived.Any(a => string.Equals(a.Id, id, StringComparison.Ordinal))
-                || !surface.Confirm(ChatTexts.ConversationDeleteTitle, ChatTexts.ConversationDeleteMessage, ChatTexts.HistoryDeleteButton, ChatTexts.CancelButton)
-                || !StillAskedAbout(asked, code))
-            {
-                return;
-            }
-
-            // Tìm lại theo mã sau khi hỏi: vị trí trong danh sách có thể đã đổi.
-            int index = asked.Archived.FindIndex(a => string.Equals(a.Id, id, StringComparison.Ordinal));
-            if (index < 0)
-            {
-                return;
-            }
-
-            asked.Archived.RemoveAt(index);
-            Capture(_active);
-            Save(_active);
-            Conversations.Feedback = string.Empty;
-            RefreshConversationList();
         }
 
         private void ExportConversation(string id)

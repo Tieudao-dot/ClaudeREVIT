@@ -60,6 +60,11 @@ namespace AIchatREVIT.Addin
             }
         }
 
+        private static IAssistantDataCleaner? _cleaner;
+
+        /// <summary>Phần dọn bản ghi Claude Code tự giữ, cho "Xoá toàn bộ lịch sử". Gọi trước <see cref="Attach"/>.</summary>
+        public static void UseAssistantData(IAssistantDataCleaner? cleaner) => _cleaner = cleaner;
+
         /// <summary>Khung chat vừa dựng: gắn lịch sử (thư mục <c>%LocalAppData%\AIchatREVIT\history\</c>) và theo file đang mở.</summary>
         public static void Attach(ChatViewModel viewModel, ClaudeCodeBackend backend, IUiDispatcher dispatcher)
         {
@@ -76,6 +81,7 @@ namespace AIchatREVIT.Addin
                     new ChatHistorySettingsFile(dataDirectory),
                     new ClaudeSessionMemory(backend));
                 controller.AttachExportTarget(new AIchatREVIT.Chat.WpfConversationExportDialog()); // đợt UX 2, đợt C (U16): nút Xuất
+                controller.AttachAssistantData(_cleaner, SafetyServices.Log);
                 viewModel.AttachHistory(controller);
                 _controller = controller;
                 if (_lastActive != null)

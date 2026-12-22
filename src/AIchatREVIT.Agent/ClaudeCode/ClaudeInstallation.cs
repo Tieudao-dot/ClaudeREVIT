@@ -134,7 +134,7 @@ namespace AIchatREVIT.Agent
             ClaudeVersionCheck check = ClaudeVersionPolicy.Check(version, ClaudeCodeLimits.MinimumVersion, ClaudeCodeLimits.VerifiedVersion);
             if (check == ClaudeVersionCheck.TooOld)
             {
-                throw new ChatBackendException(AgentTexts.VersionTooOld(version, ClaudeCodeLimits.MinimumVersion));
+                throw new ChatBackendException(AgentTexts.VersionTooOld(version, ClaudeCodeLimits.MinimumVersion), ChatFailureKind.ClaudeTooOld);
             }
 
             return new ClaudeInstallation(program, version, check);
