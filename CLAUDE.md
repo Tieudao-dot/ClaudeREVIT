@@ -540,6 +540,11 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   - Gói 3 (ý 13, 14, 15) chưa làm.
   Không ý nào đụng cổng an toàn, hoàn tác, bộ cài, quản lý thiết bị nên đi quy trình gọn. Câu chữ mới chờ duyệt trong
   bảng lời văn của bàn giao.
+- **22/12/2026, chốt thêm UX 3** (chủ dự án, nút bấm), sau khi thread UX 3 báo ý 9 và ý 16 chồng nhau (câu gợi ý hiện chỉ
+  hiện khi cuộc trò chuyện trống): "Trống: khối; sau đó: 1 dòng" — cuộc trò chuyện trống thì hiện khối "Bắt đầu nhanh",
+  sau khi đã chat thì phía trên ô nhập có một dòng gợi ý kèm "+N" (gợi ý hiện cả sau tin đầu là hành vi mới). "Phần
+  suggest" là "Chỉ khối Gợi ý câu lệnh" (bỏ tiêu đề và dòng nhắc; các thanh khác giữ nguyên). Số câu gợi ý "Giữ 6 như
+  hiện nay": số 5 ở mục trên do luồng chính ghi sai là "số đang dùng", nay thay bằng 6.
 - **15/12/2026, không "chạy lại" lần CI đang giữ file còn dùng** (bài học): luồng chính gọi chạy lại lần CI của bản
   26.12.3, GitHub xoá ngay file tải về của lần đó, lần chạy lại kẹt hàng chờ nên link tải chết. Từ đây muốn build lại thì
   tạo lần chạy mới, không chạy lại lần cũ; trước khi đề xuất thao tác với CI phải nêu rõ nó có làm mất thứ đang có không.
