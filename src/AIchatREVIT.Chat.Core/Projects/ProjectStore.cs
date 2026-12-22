@@ -115,6 +115,11 @@ namespace AIchatREVIT.Chat.Projects
         public ProjectInfo Create(string name, string folder, CancellationToken token = default)
         {
             string cleanName = CleanName(name);
+            if (FolderAccess.IsWholeVolume(folder))
+            {
+                throw new ProjectException(ProjectError.FolderIsDriveRoot);
+            }
+
             string full = FolderAccess.Normalize(folder) ?? throw new ProjectException(ProjectError.FolderInvalid);
             ProjectError? problem = Inspect(full, token, out string real);
             if (problem != null)
@@ -351,7 +356,7 @@ namespace AIchatREVIT.Chat.Projects
         {
             realFolder = folder;
             string? normalized = FolderAccess.Normalize(folder);
-            if (normalized != null && FolderAccess.IsDriveRoot(normalized))
+            if (FolderAccess.IsWholeVolume(folder) || (normalized != null && (FolderAccess.IsDriveRoot(normalized) || FolderAccess.IsWholeVolume(normalized))))
             {
                 return ProjectError.FolderIsDriveRoot;
             }

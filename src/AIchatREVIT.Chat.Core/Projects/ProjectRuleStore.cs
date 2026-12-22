@@ -606,7 +606,9 @@ namespace AIchatREVIT.Chat.Projects
             foreach (FileInfo info in new DirectoryInfo(sub).EnumerateFiles().OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
             {
                 token.ThrowIfCancellationRequested();
-                if (!string.Equals(info.Extension, Extension, StringComparison.OrdinalIgnoreCase) || FolderAccess.IsLink(info) || isCloud(info))
+                // "~$…": file tạm Word tạo khi đang mở một file quy tắc (chủ dự án chốt 22/12/2026: bỏ khỏi danh sách).
+                if (!string.Equals(info.Extension, Extension, StringComparison.OrdinalIgnoreCase) || info.Name.StartsWith("~$", StringComparison.Ordinal)
+                    || FolderAccess.IsLink(info) || isCloud(info))
                 {
                     continue;
                 }
@@ -783,7 +785,18 @@ namespace AIchatREVIT.Chat.Projects
                     throw new ProjectException(ProjectError.RuleDamaged);
                 }
 
-                return Normalize(TextDecoding.Decode(File.ReadAllBytes(info.FullName)) ?? throw new ProjectException(ProjectError.RuleDamaged));
+                for (int attempt = 1; ; attempt++)
+                {
+                    try
+                    {
+                        return Normalize(TextDecoding.Decode(File.ReadAllBytes(info.FullName)) ?? throw new ProjectException(ProjectError.RuleDamaged));
+                    }
+                    catch (IOException) when (attempt < 20)
+                    {
+                        // Phiên Revit khác đang thay file này: thử lại, đừng báo nhầm là quy tắc hỏng.
+                        Thread.Sleep(15);
+                    }
+                }
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {

@@ -57,10 +57,32 @@ namespace AIchatREVIT.Chat.Projects
             }
         }
 
-        /// <summary>Cả một ổ đĩa ("D:\", ổ ánh xạ, "/"). Gốc chia sẻ mạng <c>\\máy\chia-sẻ</c> không tính.</summary>
+        /// <summary>Cả một ổ đĩa ("D:\", ổ ánh xạ, "/"). Gốc chia sẻ mạng: xem <see cref="IsWholeVolume"/>.</summary>
         public static bool IsDriveRoot(string path) =>
             (path.Length > 0 && path.All(c => c == '/'))
             || ((path.Length == 2 || (path.Length == 3 && path[2] == '\\')) && char.IsLetter(path[0]) && path[1] == ':');
+
+        /// <summary>
+        /// Chữ khách đưa vào chỉ tới cả một ổ đĩa hay nguyên ổ chung mạng <c>\\máy\chia-sẻ</c> (chủ dự án chốt 22/12/2026: từ chối;
+        /// thư mục con bên trong vẫn nhận). Chỉ xét chữ, kể cả dạng <c>\\?\</c> mà <see cref="Normalize"/> không nhận.
+        /// </summary>
+        public static bool IsWholeVolume(string? folder)
+        {
+            string path = (folder ?? string.Empty).Replace('/', '\\');
+            if (path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase))
+            {
+                path = @"\\" + path.Substring(8);
+            }
+            else if (path.StartsWith(@"\\?\", StringComparison.Ordinal))
+            {
+                path = path.Substring(4);
+            }
+
+            string[] parts = path.Split(new[] { '\\' }, StringSplitOptions.RemoveEmptyEntries).Where(p => p != ".").ToArray();
+            return path.StartsWith(@"\\", StringComparison.Ordinal)
+                ? parts.Length == 2 && parts[0] != "?"
+                : parts.Length == 1 && path[0] != '\\' && IsDriveRoot(parts[0]);
+        }
 
         public static bool IsLink(FileSystemInfo info) => (info.Attributes & FileAttributes.ReparsePoint) != 0;
 
