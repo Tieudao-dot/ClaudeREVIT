@@ -616,6 +616,38 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   NoWriteIsLost`, mong 20 dòng được 19); UX 3 không sửa phần đó. Chốt "Giao thread Quản lý thiết bị soi": thread đó điều
   tra, chưa sửa, báo nguyên nhân và phương án; UX 3 không đụng. Vùng thẻ phải cuộn không có đường ngăn với tin nhắn: "Thêm
   đường kẻ mảnh".
+- **22/12/2026, ba test cũ chập chờn** (thread Thêm thư mục dự án báo, không thuộc việc của thread đó):
+  `SettingsTests.OpeningTheSettings_AsksClaudeCodeForTheModelList_OncePerLogin`,
+  `DispatcherTests.StillRunningAfterFinishTimeout_ReportsUnknownOutcome`,
+  `McpServerTests.SlowClient_IsDisconnected_AfterReceiveTimeout`. Chủ dự án chọn "Gom lại, soi sau UX 3": khi UX 3 chốt xong,
+  luồng chính giao một việc riêng điều tra (chỉ đọc và chạy lặp), báo nguyên nhân rồi chủ dự án quyết sửa. Cảnh báo biên
+  dịch của bộ test tăng 120 → 123 ở UX 3: luồng chính áp dụng chốt 15/12 (viết lại câu test, không đổi điều được kiểm), đã
+  báo chủ dự án.
+- **22/12/2026, UX 3, CI cuối đỏ hai test cũ** (chủ dự án, nút bấm): CI `50986567417` trên `rvt/ux3-test` @ `7ddd32c` đỏ
+  `TextBatcherTests.TimerFlushes_WithoutMoreInput` và `LvGopChatTests.ClearHistory_WithoutAPromptSurface_DeletesNothing`.
+  Bài sau lộ nguy cơ có từ trước UX 3 (đọc từ mã, chưa chứng minh): add-in đọc file lịch sử trò chuyện một lần, hụt thì coi
+  là hỏng và lần lưu sau ghi đè lịch sử cũ. Chốt "Sửa đủ, trong UX 3": thử lại khi đọc hụt, vẫn hụt thì giữ bản file cũ
+  thay vì ghi đè; thời gian thử lại, tên file giữ lại và câu chữ phải trình chủ dự án duyệt trước khi viết. CI: "Nới hạn
+  chờ bài test đó" (chỉ bài hẹn giờ, không đổi điều được kiểm; không đổi `build.ps1`).
+- **22/12/2026, sửa lỗi mất lịch sử trò chuyện** (chủ dự án, nút bấm; làm trong UX 3, ngoài kế hoạch UX 3 ban đầu). Thread
+  UX 3 chứng minh bằng test, lỗi có từ trước UX 3: mở dự án lúc file lịch sử đang bị giữ hoặc hỏng thì chat tiếp ghi đè
+  lịch sử cũ, đóng Revit thì xoá hẳn; tắt "Lưu lịch sử" rồi mở lại và bật lại cũng xoá lịch sử cũ. Chốt:
+  - "Duyệt cả cách làm và 4 số": đọc hụt thì thử lại 5 lần cách nhau 50 ms; vẫn bận thì không ghi, không xoá, thử lại khi
+    đổi dự án, sau mỗi lượt, lúc đóng; đọc lại được thì gộp cuộc cũ vào danh sách cuộc trò chuyện. File hỏng thật (đọc trọn
+    được mà nội dung sai, rỗng hoặc quá 16 MB) thì giữ 1 bản mỗi dự án, đuôi `.hong`, cùng thư mục lịch sử, tự xoá sau 30
+    ngày; hai nút xoá lịch sử xoá cả bản này. Ba test cũ đổi điều mong đợi theo hành vi mới;
+  - "Duyệt cả 6 câu": "Mình chưa mở được lịch sử của file này. Lịch sử cũ vẫn còn, mình sẽ thử lại. Tới lúc đó tin mới chưa
+    được lưu."; "Mình mở được lịch sử cũ rồi. Bạn xem trong danh sách các cuộc trò chuyện nhé."; "Lịch sử cũ của file này bị
+    hỏng nên mình không hiện được. Mình giữ một bản trên máy bạn 30 ngày."; "Mình chưa lưu được cuộc trò chuyện này, sẽ thử
+    lại sau. Bạn vẫn chat bình thường."; "Mình chưa xoá hết được lịch sử vì có file đang bận. Bạn thử lại sau nhé."; "Thư
+    mục lịch sử là lối tắt nên mình không đọc và không lưu vào đó.";
+  - "Sửa cả hai": lỗi tắt rồi bật lại "Lưu lịch sử", và lưu dự án thành tên khác đè lên file từng có lịch sử;
+  - "Có, sửa bài test" `ClearHistory_WithoutAPromptSurface_DeletesNothing` (chờ lượt trả lời xong, không đổi điều được
+    kiểm). Hạn chờ `TimerFlushes_WithoutMoreInput` đã nới 5 → 30 giây.
+- **22/12/2026, test thiết bị chập chờn `SlowWriter_…`** (chủ dự án, nút bấm, sau báo cáo điều tra của thread Quản lý thiết
+  bị): add-in chờ khoá file trạng thái tối đa 3 giây (`DeviceLimits.StateLockWait`), hết hạn thì bỏ lượt ghi im lặng, hậu
+  quả nhẹ (một thông báo có thể hiện lại); test chỉ chờ 0,7 giây. Chốt "Chỉ sửa bài test", không sửa add-in. Làm trên nhánh
+  `rvt/qltb-test-on-dinh` (tách từ `69168e8`), gộp vào khi ra bản.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
