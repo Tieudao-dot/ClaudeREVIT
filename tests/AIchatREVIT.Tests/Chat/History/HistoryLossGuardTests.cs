@@ -350,5 +350,156 @@ namespace AIchatREVIT.Tests.Chat.History
 
             Assert.Contains("U:cu 2", revit.Shown);
         }
+
+        // ---------------------------------------------------------------- lượt test độc lập của bản viết lại phần lưu
+
+        [Fact]
+        public void ANewerHalfWrittenTemporary_DoesNotWinOverAnOlderCompleteOne()
+        {
+            var store = new ChatHistoryStore(_temp.Path, () => _now) { Pause = _ => { } };
+            var record = new ChatHistoryRecord { LastOpened = _now };
+            record.Messages.Add(new ChatHistoryMessage(HistoryRole.User, "con nguyen"));
+            Directory.CreateDirectory(store.Directory);
+            string complete = store.PathOf(_a.HistoryCode!) + ".11111111.tmp";
+            string partial = store.PathOf(_a.HistoryCode!) + ".22222222.tmp";
+            File.WriteAllBytes(complete, ChatHistoryStore.Serialize(record));
+            File.WriteAllText(partial, "{\"format\":1,\"messages\":[");
+            File.SetLastWriteTimeUtc(complete, _now.UtcDateTime.AddMinutes(-2));
+            File.SetLastWriteTimeUtc(partial, _now.UtcDateTime.AddMinutes(-1));
+
+            HistoryLoadResult result = store.Load(_a.HistoryCode!, null);
+
+            Assert.Equal(HistoryLoadStatus.Loaded, result.Status);
+            Assert.Equal("con nguyen", Assert.Single(result.Record!.Messages).Text);
+        }
+
+        [Fact]
+        public async Task DeletingTheOnlySavedConversation_RemovesItFromDisk()
+        {
+            HistoryChat revit = Open();
+            revit.History.ActivateDocument(_a);
+            Pump(revit);
+            await SayAsync(revit, "xoa toi");
+            NewConversation(revit);
+            revit.History.Conversations.IsOpen = true;
+            Assert.Single(revit.History.Conversations.Rows).DeleteCommand.Execute(null);
+            Pump(revit);
+
+            Assert.False(File.Exists(PathOf(_a)));
+        }
+
+        [Fact]
+        public void Pruning_KeepsAFileThatWasBusyInThisSession_EvenAfterItIsFreed()
+        {
+            var store = new ChatHistoryStore(_temp.Path, () => _now) { Pause = _ => { } };
+            var record = new ChatHistoryRecord { LastOpened = _now };
+            record.Messages.Add(new ChatHistoryMessage(HistoryRole.User, "x"));
+            for (int i = 0; i <= HistoryLimits.HistoryMaxProjects; i++)
+            {
+                string code = i.ToString("x32");
+                store.Save(code, record);
+                File.SetLastWriteTimeUtc(store.PathOf(code), _now.UtcDateTime.AddMinutes(i - 500));
+            }
+
+            string oldest = 0.ToString("x32");
+            using (Hold(store.PathOf(oldest)))
+            {
+                Assert.Equal(HistoryLoadStatus.Busy, store.Load(oldest, null).Status);
+            }
+
+            store.Prune();
+
+            Assert.True(File.Exists(store.PathOf(oldest)));
+        }
+
+        /// <summary>
+        /// Dự án đã đóng còn tin chưa ghi được, trong lúc đó cửa sổ Revit khác ghi thêm vào cùng file: ghi nốt thì không đè mất phần
+        /// của cửa sổ kia.
+        /// </summary>
+        [Fact]
+        public async Task AKeptChat_WrittenLater_DoesNotReplaceWhatAnotherWindowAddedMeanwhile()
+        {
+            await SeedAsync(_a);
+            HistoryChat mine = Open();
+            mine.History.ActivateDocument(_a);
+            Pump(mine);
+            await SayAsync(mine, "da ghi"); // đã đọc và ghi file rồi mới hụt
+            using (Hold(PathOf(_a)))
+            {
+                await SayAsync(mine, "cua toi");
+                mine.History.CloseDocument(_a.RuntimeKey);
+                Pump(mine);
+            }
+
+            HistoryChat other = Open();
+            other.History.ActivateDocument(_a);
+            Pump(other);
+            await SayAsync(other, "cua cua so kia");
+            other.History.Flush();
+
+            mine.History.Flush();
+
+            List<string> saved = OnDisk(_a);
+            Assert.Contains("cua toi", saved);
+            Assert.Contains("cua cua so kia", saved);
+            // Cuộc trên đĩa giữ nguyên là cuộc đang mở, cuộc của dự án đã đóng vào danh sách.
+            ChatHistoryRecord record = new ChatHistoryStore(_temp.Path, () => _now).Load(_a.HistoryCode!, null).Record!;
+            Assert.Contains(record.Messages, m => m.Text == "cua cua so kia");
+        }
+
+        [Fact]
+        public async Task SwitchingProjects_WritesWhatCouldNotBeWrittenBefore()
+        {
+            await SeedAsync(_a);
+            HistoryChat revit = Open();
+            revit.History.ActivateDocument(_a);
+            Pump(revit);
+            using (Hold(PathOf(_a)))
+            {
+                await SayAsync(revit, "moi");
+            }
+
+            revit.History.ActivateDocument(_b);
+            Pump(revit);
+
+            Assert.Contains("moi", OnDisk(_a));
+        }
+
+        /// <summary>Sau nút xoá thì khách coi như chưa thêm gì: gộp ra quá số cuộc cũng không bỏ cuộc nào.</summary>
+        [Fact]
+        public async Task AfterClearingTheProject_TheLimitWaitsForNewContentAgain()
+        {
+            HistoryChat seed = Open();
+            seed.History.ActivateDocument(_b);
+            Pump(seed);
+            for (int i = 1; i <= HistoryLimits.MaxConversationsPerFile; i++)
+            {
+                if (i > 1)
+                {
+                    NewConversation(seed);
+                }
+
+                await SayAsync(seed, "cu " + i);
+            }
+
+            seed.History.Flush();
+
+            HistoryChat revit = Open();
+            revit.History.ActivateDocument(_a);
+            Pump(revit);
+            await SayAsync(revit, "se xoa");
+            revit.History.ClearProjectCommand.Execute(null);
+            Pump(revit);
+            var other = new ChatHistoryStore(_temp.Path, () => _now);
+            var one = new ChatHistoryRecord { LastOpened = _now, CreationGuid = _a.CreationGuid };
+            one.Messages.Add(new ChatHistoryMessage(HistoryRole.User, "cua cua so kia"));
+            other.Save(_a.HistoryCode!, one);
+            revit.History.DocumentIdentityChanged(Docs.File("doc:1", @"C:\Du an\Nha B.rvt", _a.CreationGuid));
+            Pump(revit);
+            revit.History.DocumentIdentityChanged(_a);
+            Pump(revit);
+
+            Assert.Equal(HistoryLimits.MaxConversationsPerFile + 1, OnDisk(_a).Count);
+        }
     }
 }

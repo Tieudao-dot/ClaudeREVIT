@@ -297,3 +297,47 @@ lần: 4384 / 4384. Node: 164 / 164.
 
 `Ux2GopTests.DoubleClickSend_…` là đua trong test: nó đọc `chat.CurrentTurn` sau `Release(0)`, lúc đó có thể đã là lượt của
 tin chờ. Chèn tạm độ trễ 300 ms sau `Release(0)` thì đỏ đúng kiểu này. Không do UX 3. Chưa sửa.
+
+## Rà bản viết lại phần lưu lịch sử trò chuyện (`9d2ae73`), KHÔNG ĐẠT
+
+Lượt test độc lập mới, máy cloud Linux. Chưa chạy trên Windows / Revit thật. Mã trong `src/` không sửa.
+
+### Lỗi đã tái hiện bằng test tạm (không commit), chờ chủ dự án chọn cách xử lý
+
+| Mã | Loại | Lỗi | Chỗ | Gặp thật |
+| --- | --- | --- | --- | --- |
+| H1 | Mất dữ liệu | Thẻ "Xoá lịch sử của file này" đang mở mà khách đổi view sang dự án khác rồi bấm Xoá: lịch sử của dự án KHÁC bị xoá hết, dự án định xoá còn nguyên | `ChatHistoryController.ClearProject` đọc `_active` sau `Confirm` | Hiếm (chưa thử trên Revit là đổi view được lúc thẻ mở) |
+| H2 | Mất dữ liệu | Như H1 với nút xoá một cuộc: xoá cuộc cùng vị trí trong danh sách của dự án khác (hoặc ném lỗi vượt chỉ số) | `ChatHistoryController.Conversations.cs` `DeleteConversation` | Hiếm |
+| H3 | Mất dữ liệu | Đã chat trong phiên rồi Save As đè lên dự án đủ 20 cuộc: cắt ngay về 20 (1 + 20 mất 1 cuộc; 20 + 20 mất cả 20 cuộc của dự án đích) | `Conversation.Added` dính từ trước lúc gộp; `Fit` | Hiếm |
+| H4 | Mất dữ liệu | Lịch sử ở đường dẫn đang mang mã tạo file khác (file khác chép đè, hay Save As đè lúc đang tắt lưu), đúng lúc đó file bận: tin mới được giữ, rồi ghi nốt vào file còn mang mã cũ; mở lại thì bị coi là file khác và bỏ cả tin mới | `RetryUnsaved` / `Flush` → `Fold` giữ `CreationGuid` cũ; `SwitchTo` gọi `RetryUnsaved` trước `Revive` | Gần như không |
+
+### Cách cư xử đã xét
+
+- Gộp hơn 16 MB bị cắt về 8 MB dù khách chưa thêm gì: đúng như mã; cần hai lịch sử gần 8 MB cùng gộp, gần như không tới.
+- Cuộc này là phần đầu của cuộc kia: không mất chữ; có thể mất tên tự đặt, giờ và mã phiên của cuộc ngắn.
+- `Fit` khi cuộc đang mở trên 200 tin (kể cả do tin hệ thống) áp luôn trần số cuộc và 8 MB dù khách chưa thêm gì (đọc mã).
+
+### Test thêm (đều xanh)
+
+- `HistoryRandomTests`: 150 chuỗi một cửa sổ và 80 chuỗi hai cửa sổ, 60 bước, hạt giống cố định, khoảng 2 giây. Lúc rà đã chạy
+  thêm 20.000 chuỗi một cửa sổ, 15.000 chuỗi hai cửa sổ không tắt / bật: không mất gì ngoài ca đã chấp nhận. Hai cửa sổ kèm
+  tắt / bật lộ H4. Chuỗi ngẫu nhiên không đổi dự án lúc thẻ xoá đang mở (H1, H2).
+- `HistoryLossGuardTests`: thêm 6 bài cho các chỗ cấy lỗi mà chưa test nào canh.
+
+### Cấy lỗi
+
+51 lỗi trong `Chat.Core/History` (không tính bài soi danh sách chỗ ghi). 48 đỏ sau khi thêm test. Còn xanh: hai lỗi nuốt lỗi
+của nút xoá (chỉ test trên Windows bắt được) và bỏ câu kiểm lối tắt trong `Commit` (tương đương: dòng kế vẫn chặn ghi).
+
+Bài `EveryPlaceThatWritesDeletesOrRenames_IsOnTheReviewedList` không soi lời gọi `Delete(code)`, `KeepDamaged`, `CopyDamaged`,
+`RestoreFromTemporary` bên trong `ChatHistoryStore`.
+
+### Đo thời gian ghi (Linux, chạy trên luồng giao diện)
+
+| Cỡ file | Ghi khi chưa thêm gì | Ghi sau khi thêm tin | Đọc |
+| --- | --- | --- | --- |
+| 1,2 MB | 46 ms | 94 ms | 35 ms |
+| 4,2 MB | 55 ms | 88 ms | 50 ms |
+| 7,8 MB | 76 ms | 206 ms | 32 ms |
+
+Ghi sau lượt, khi danh sách tin đổi, khi đổi dự án và lúc đóng Revit (mỗi dự án một lần); không ghi lúc đang gõ hay chữ đang về.
