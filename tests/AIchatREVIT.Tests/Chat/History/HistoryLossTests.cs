@@ -1149,7 +1149,7 @@ namespace AIchatREVIT.Tests.Chat.History
             @"ChatHistoryController.Deletion.cs | removal = _store!.RemoveConversation(code!, record => Strip(record, target, listed, asked.Messages));",
             @"ChatHistoryController.Deletion.cs | _store.DeleteProject(code);",
             @"ChatHistoryController.Deletion.cs | _store.DeleteAll();",
-            @"ChatHistoryController.Deletion.cs | if (!_store.DeletedElsewhere(code, conversation.Stamp, conversation.FileId, conversation.SeenAt.Value))",
+            @"ChatHistoryController.Deletion.cs | return _store.DeletedElsewhere(conversation.StampCode, conversation.Stamp, conversation.FileId, conversation.SeenAt.Value, record => StillHolds(record, conversation));",
             @"ChatHistoryController.cs | HistoryCommit commit = _store.Commit(",
             @"ChatHistoryController.cs | _store.Prune();",
             @"ChatHistoryController.cs | _store.Prune(leftoversOnly: !IsEnabled);",

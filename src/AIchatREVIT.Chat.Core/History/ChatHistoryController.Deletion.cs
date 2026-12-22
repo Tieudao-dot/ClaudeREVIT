@@ -401,7 +401,39 @@ namespace AIchatREVIT.Chat.History
 
             string? fileId = result.Record?.FileId;
             return result.Status == HistoryLoadStatus.Loaded && conversation.FileId != null && fileId != null
-                && !string.Equals(fileId, conversation.FileId, StringComparison.Ordinal) && _store!.ConfirmedReplaced(code, seen);
+                && !string.Equals(fileId, conversation.FileId, StringComparison.Ordinal) && !StillHolds(result.Record!, conversation)
+                && _store!.ConfirmedReplaced(code, seen);
+        }
+
+        /// <summary>
+        /// Trong <paramref name="record"/> còn tin mà cuộc này từng thấy trên đĩa: file đổi mã không phải vì khách xoá (bản add-in cũ ghi
+        /// lại làm mất khoá "file", cửa sổ sau cấp mã mới). Bản cũ hơn đợt UX 3 còn bỏ cả giờ của tin: khi đó nhận theo nguyên văn câu
+        /// trả lời (câu khách hay gõ lại được, câu trả lời thì gần như không trùng).
+        /// </summary>
+        private static bool StillHolds(ChatHistoryRecord record, Conversation conversation) =>
+            record.Messages.Concat(record.Archived.SelectMany(a => a.Messages)).Any(m =>
+                m.Time.HasValue ? m.Role != HistoryRole.System && conversation.Saved.Contains(Key(m))
+                    : m.Role == HistoryRole.Assistant && conversation.SavedReplies.Contains(m.Text));
+
+        /// <summary>
+        /// File cuộc này đọc / ghi lần cuối (mã <see cref="Conversation.StampCode"/>) đã bị khách xoá ở nơi khác. Xem nhanh, không chắc
+        /// thì false.
+        /// </summary>
+        private bool LastFileWasDeleted(Conversation conversation)
+        {
+            if (_store == null || conversation.StampCode == null || conversation.SeenAt == null || conversation.Stamp == ChatHistoryStore.NoFile)
+            {
+                return false;
+            }
+
+            try
+            {
+                return _store.DeletedElsewhere(conversation.StampCode, conversation.Stamp, conversation.FileId, conversation.SeenAt.Value, record => StillHolds(record, conversation));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return false;
+            }
         }
 
         /// <summary>
@@ -463,6 +495,7 @@ namespace AIchatREVIT.Chat.History
             conversation.FileId = null;
             conversation.SeenAt = null;
             saved.Clear();
+            conversation.SavedReplies.Clear();
 
             if (onScreen)
             {
@@ -479,20 +512,7 @@ namespace AIchatREVIT.Chat.History
         {
             Conversation conversation = _active;
             string? code = conversation.Identity.HistoryCode;
-            if (_store == null || code == null || conversation.SeenAt == null || conversation.Stamp == ChatHistoryStore.NoFile
-                || !string.Equals(conversation.StampCode, code, StringComparison.Ordinal))
-            {
-                return;
-            }
-
-            try
-            {
-                if (!_store.DeletedElsewhere(code, conversation.Stamp, conversation.FileId, conversation.SeenAt.Value))
-                {
-                    return;
-                }
-            }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            if (code == null || !string.Equals(conversation.StampCode, code, StringComparison.Ordinal) || !LastFileWasDeleted(conversation))
             {
                 return;
             }
@@ -505,7 +525,9 @@ namespace AIchatREVIT.Chat.History
 
         private void Remember(Conversation conversation, IEnumerable<ChatHistoryMessage> messages, IEnumerable<ArchivedConversation> archived)
         {
-            conversation.Saved.UnionWith(messages.Concat(archived.SelectMany(a => a.Messages)).Select(Key));
+            List<ChatHistoryMessage> all = messages.Concat(archived.SelectMany(a => a.Messages)).ToList();
+            conversation.Saved.UnionWith(all.Select(Key));
+            conversation.SavedReplies.UnionWith(all.Where(m => m.Role == HistoryRole.Assistant).Select(m => m.Text));
         }
     }
 }

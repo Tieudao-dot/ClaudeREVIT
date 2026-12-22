@@ -780,7 +780,7 @@ namespace AIchatREVIT.Chat.History
         /// Xem nhanh, không chờ khoá và không đổi gì: file lịch sử đã bị xoá ở nơi khác từ lần đọc / ghi cuối (bản
         /// <paramref name="stamp"/>, mã file <paramref name="fileId"/>) chưa. Bận hay không chắc thì false.
         /// </summary>
-        internal bool DeletedElsewhere(string code, string stamp, string? fileId, DateTimeOffset seenAt)
+        internal bool DeletedElsewhere(string code, string stamp, string? fileId, DateTimeOffset seenAt, Func<ChatHistoryRecord, bool> stillHolds)
         {
             string path = PathOf(code);
             if (InspectLinks(Directory, path) != LinkState.None)
@@ -805,7 +805,7 @@ namespace AIchatREVIT.Chat.History
                     }
 
                     ChatHistoryRecord? record = ChatHistoryRecord.FromJson(root);
-                    return record?.FileId != null && record.FileId != fileId && ConfirmedReplaced(code, seenAt);
+                    return record?.FileId != null && record.FileId != fileId && !stillHolds(record) && ConfirmedReplaced(code, seenAt);
                 }
                 catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
                 {

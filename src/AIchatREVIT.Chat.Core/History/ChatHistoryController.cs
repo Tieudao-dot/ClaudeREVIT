@@ -469,7 +469,8 @@ namespace AIchatREVIT.Chat.History
 
             conversation.BlockedCode = null;
             conversation.BlockedText = null;
-            if (concurrent && WasDeletedElsewhere(conversation, code, result))
+            // Đang đổi danh tính (Save As, lưu lần đầu) thì xem file cũ: nó đã bị khách xoá ở cửa sổ khác thì không mang theo.
+            if (concurrent ? WasDeletedElsewhere(conversation, code, result) : LastFileWasDeleted(conversation))
             {
                 Forget(conversation);
             }
@@ -1089,6 +1090,7 @@ namespace AIchatREVIT.Chat.History
             conversation.SeenAt = null;
             conversation.FreshSession = false;
             conversation.Saved.Clear();
+            conversation.SavedReplies.Clear();
             conversation.SaveFailed = false;
             conversation.BlockedCode = null;
             conversation.BlockedText = null;
@@ -1214,6 +1216,9 @@ namespace AIchatREVIT.Chat.History
 
             /// <summary>Các tin từng nằm trên đĩa (dấu nhận của <c>Key</c>): file bị xoá ở nơi khác thì bỏ đúng các tin này.</summary>
             public HashSet<string> Saved { get; } = new HashSet<string>(StringComparer.Ordinal);
+
+            /// <summary>Nguyên văn các câu trả lời từng nằm trên đĩa (nhận ra file do bản add-in cũ ghi lại, đã mất giờ của tin).</summary>
+            public HashSet<string> SavedReplies { get; } = new HashSet<string>(StringComparer.Ordinal);
 
             /// <summary>Phiên trợ lý đang dùng được mở sau khi biết lịch sử đã bị xoá.</summary>
             public bool FreshSession { get; set; }
