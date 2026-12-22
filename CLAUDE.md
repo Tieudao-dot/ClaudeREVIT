@@ -584,6 +584,13 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   NoWriteIsLost`, mong 20 dòng được 19); UX 3 không sửa phần đó. Chốt "Giao thread Quản lý thiết bị soi": thread đó điều
   tra, chưa sửa, báo nguyên nhân và phương án; UX 3 không đụng. Vùng thẻ phải cuộn không có đường ngăn với tin nhắn: "Thêm
   đường kẻ mảnh".
+- **22/12/2026, ba test cũ chập chờn** (thread Thêm thư mục dự án báo, không thuộc việc của thread đó):
+  `SettingsTests.OpeningTheSettings_AsksClaudeCodeForTheModelList_OncePerLogin`,
+  `DispatcherTests.StillRunningAfterFinishTimeout_ReportsUnknownOutcome`,
+  `McpServerTests.SlowClient_IsDisconnected_AfterReceiveTimeout`. Chủ dự án chọn "Gom lại, soi sau UX 3": khi UX 3 chốt xong,
+  luồng chính giao một việc riêng điều tra (chỉ đọc và chạy lặp), báo nguyên nhân rồi chủ dự án quyết sửa. Cảnh báo biên
+  dịch của bộ test tăng 120 → 123 ở UX 3: luồng chính áp dụng chốt 15/12 (viết lại câu test, không đổi điều được kiểm), đã
+  báo chủ dự án.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
