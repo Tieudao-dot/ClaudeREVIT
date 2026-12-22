@@ -228,3 +228,12 @@ Chủ dự án chốt (nút bấm):
 | 8 | Ổ mà Windows không cho biết vị trí thật | Từ chối, báo rõ; thử máy thật thấy chặn nhầm nhiều thì xét lại |
 | 9 | Tạo dự án khi thư mục mạng của dự án khác đang treo | Giữ kiểm trùng, chờ tối đa 60 giây; giao diện hiện là đang kiểm tra |
 | 10 | Dấu chồng từ thứ 31 trên một chữ | Bỏ phần vượt, không báo |
+
+## 15. Chốt sau test độc lập TM1 lượt hai (chủ dự án, nút bấm, 22/12/2026)
+
+TM1 đạt phần kiểm được trên cloud: `rvt/tmda-1-loi-test` @ `4725d93`. Chưa chạy trên Windows thật.
+
+| # | Điểm | Chốt |
+| --- | --- | --- |
+| 1 | Nhập skill từ Word gặp file cố ý chồng rất nhiều dấu | Áp cùng giới hạn 30 dấu (làm đầu TM2) |
+| 2 | Bấm "lấy bản trong thư mục" khi phiên Revit khác vừa lưu quy tắc đó | Thấy bản trong add-in đã đổi từ lúc hiện thẻ thì hiện lại thẻ với bản mới nhất (lõi nhận mã nội dung ở TM2, thẻ ở TM4) |
