@@ -1039,14 +1039,20 @@ namespace AIchatREVIT.Chat.History
         private void ClearProject()
         {
             IHistoryChatSurface? surface = _surface;
-            if (surface == null || surface.IsRunning || _active.Identity.IsNone
-                || !surface.Confirm(ChatTexts.HistoryClearProjectTitle, ChatTexts.HistoryClearProjectMessage, ChatTexts.HistoryDeleteButton, ChatTexts.CancelButton))
+            if (surface == null || surface.IsRunning || _active.Identity.IsNone)
             {
                 return;
             }
 
+            // Nhớ trước khi hỏi: thẻ còn mở thì khách vẫn đổi view, đóng file, Save As được.
             Conversation conversation = _active;
             string? code = conversation.Identity.HistoryCode;
+            if (!surface.Confirm(ChatTexts.HistoryClearProjectTitle, ChatTexts.HistoryClearProjectMessage, ChatTexts.HistoryDeleteButton, ChatTexts.CancelButton)
+                || !StillAskedAbout(conversation, code))
+            {
+                return;
+            }
+
             bool failed = false;
             if (_store != null && code != null)
             {
@@ -1109,6 +1115,21 @@ namespace AIchatREVIT.Chat.History
             RunWithoutArchive(surface.NewConversation);
             AddNotice(failed ? ChatTexts.HistoryClearFailed : ChatTexts.HistoryAllCleared);
             RefreshState();
+        }
+
+        /// <summary>
+        /// Sau khi thẻ xoá được đồng ý: khung chat còn đang ở đúng cuộc trò chuyện và đúng file lịch sử mà thẻ đã hỏi không. Không thì
+        /// báo và không xoá gì.
+        /// </summary>
+        private bool StillAskedAbout(Conversation conversation, string? code)
+        {
+            if (ReferenceEquals(conversation, _active) && string.Equals(conversation.Identity.HistoryCode, code, StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            AddNotice(ChatTexts.HistoryDeleteMoved);
+            return false;
         }
 
         private static void AllowOverwrite(Conversation conversation)
