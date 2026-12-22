@@ -603,6 +603,10 @@ namespace AIchatREVIT.Chat.History
             conversation.Messages.Clear();
             conversation.Messages.AddRange(record.Messages);
             conversation.Archived.AddRange(record.Archived);
+            if (record.Messages.Any(m => m.Role == HistoryRole.User))
+            {
+                conversation.AwaitingFirstMessage = false; // cuộc cũ đọc được đã vào chỗ cuộc đang mở
+            }
             conversation.CustomTitle = conversation.Messages.Count > 0 ? record.Title : null;
             DateTimeOffset now = _store!.Now;
             bool sameCode = _memory != null && record.SessionCode != null && string.Equals(record.SessionCode, _memory.ResumeCode, StringComparison.Ordinal);
@@ -625,7 +629,7 @@ namespace AIchatREVIT.Chat.History
 
         /// <summary>
         /// Giữ cuộc đang mở <paramref name="current"/>, đưa các cuộc trong <paramref name="record"/> vào sau các cuộc đã cất (mới nhất
-        /// đứng đầu). Không bỏ cuộc nào ở đây (giới hạn số cuộc chỉ áp lúc khách tạo cuộc mới). Cuộc đã có đủ thì không thêm lần nữa;
+        /// đứng đầu). Không bỏ cuộc nào ở đây (giới hạn số cuộc chỉ áp lúc khách gửi tin đầu của cuộc mới). Cuộc đã có đủ thì không thêm lần nữa;
         /// cuộc đã cất là phần đầu của cuộc mới đọc thì thay bằng bản dài hơn. True nếu có thêm.
         /// </summary>
         private bool Merge(IReadOnlyList<ChatHistoryMessage> current, List<ArchivedConversation> archived, ChatHistoryRecord record)
@@ -1030,6 +1034,7 @@ namespace AIchatREVIT.Chat.History
             if (surface.IsRunning)
             {
                 _active.Added = true; // khách thêm nội dung mới: từ đây giới hạn cỡ file được áp
+                DropOldestForFirstMessage();
                 DropSessionIfDeletedElsewhere();
             }
 
@@ -1143,6 +1148,7 @@ namespace AIchatREVIT.Chat.History
             conversation.StampCode = conversation.ReadCode;
             conversation.Stamp = ChatHistoryStore.NoFile;
             conversation.Added = false;
+            conversation.AwaitingFirstMessage = false;
             conversation.FileId = null;
             conversation.SeenAt = null;
             conversation.FreshSession = false;
@@ -1186,6 +1192,29 @@ namespace AIchatREVIT.Chat.History
             try
             {
                 surface.Messages.Add(notice);
+            }
+            finally
+            {
+                _applying = false;
+            }
+        }
+
+        /// <summary>Tin của lịch sử giữa một lượt: đứng sau tin của khách, trước câu trả lời đang viết dở.</summary>
+        private void AddNoticeBeforeAnswer(string text)
+        {
+            IHistoryChatSurface? surface = _surface;
+            if (surface == null)
+            {
+                return;
+            }
+
+            ObservableCollection<ChatMessageViewModel> messages = surface.Messages;
+            int at = messages.Count > 0 && messages[messages.Count - 1].IsStreaming ? messages.Count - 1 : messages.Count;
+            ChatMessageViewModel notice = Transient(text);
+            _applying = true;
+            try
+            {
+                messages.Insert(at, notice);
             }
             finally
             {
@@ -1255,6 +1284,9 @@ namespace AIchatREVIT.Chat.History
 
             /// <summary>Danh tính đã từng đổi từ lúc mở (lưu lần đầu, Save As, file trung tâm).</summary>
             public bool Moved { get; private set; }
+
+            /// <summary>Cuộc đang mở vừa tạo bằng "Cuộc mới" và khách chưa gửi tin nào (chỉ giữ trong bộ nhớ).</summary>
+            public bool AwaitingFirstMessage { get; set; }
 
             /// <summary>Khách đã gửi ít nhất một tin trong phiên này.</summary>
             public bool Added { get; set; }

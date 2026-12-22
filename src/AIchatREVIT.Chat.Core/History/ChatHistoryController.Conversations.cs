@@ -13,7 +13,7 @@ namespace AIchatREVIT.Chat.History
     /// danh sách "Các cuộc trò chuyện của file này" cho mở lại, tìm theo chữ, xuất ra file .md / .txt, xoá từng cuộc. Giữ nguyên các ràng buộc của lịch sử:
     /// cùng một file <c>history\&lt;mã băm&gt;.json</c> cho mỗi file dự án (không đường dẫn hay tên file dự án), không đi qua lối tắt, nối lại phiên Claude
     /// chỉ khi <see cref="IChatSessionMemory.ResumeCode"/> khớp và phiên chưa quá hạn, tin hệ thống đã che bằng <c>SensitiveText.Redact</c>.
-    /// <see cref="HistoryLimits.MaxConversationsPerFile"/> cuộc mỗi file: chỉ lúc khách tạo cuộc mới mới bỏ, mỗi lần một cuộc.
+    /// <see cref="HistoryLimits.MaxConversationsPerFile"/> cuộc mỗi file: chỉ lúc khách gửi tin đầu của cuộc mới mới bỏ, mỗi lần một cuộc.
     /// </summary>
     public sealed partial class ChatHistoryController
     {
@@ -21,7 +21,6 @@ namespace AIchatREVIT.Chat.History
         private IConversationExportTarget? _exportTarget;
         private RelayCommand? _openConversationsCommand;
         private bool _suppressArchive;
-        private bool _droppedOldest;
         private int _screenChanges;
 
         /// <summary>Dấu của cuộc trò chuyện đang hiện (đổi file, mở lại cuộc khác, cuộc mới, Save As đều làm dấu đổi).</summary>
@@ -101,24 +100,39 @@ namespace AIchatREVIT.Chat.History
 
             _screenChanges++;
             Capture(_active);
-            // Chỗ duy nhất bỏ cuộc theo số cuộc (chốt 22/12/2026, "giữ hết, bỏ dần có báo"): khách tạo cuộc mới mà danh sách đã đủ thì bỏ
-            // tối đa một cuộc cũ nhất. Đang dư (sau khi gộp) thì giữ mức dư.
-            if (ArchiveCurrent(_active) && _active.Archived.Count >= HistoryLimits.MaxConversationsPerFile)
-            {
-                _active.Archived.RemoveAt(_active.Archived.Count - 1);
-                _droppedOldest = true;
-            }
-
+            ArchiveCurrent(_active);
+            _active.AwaitingFirstMessage = true; // chưa bỏ gì: chờ khách gửi tin đầu tiên (DropOldestForFirstMessage)
             RefreshConversationList();
         }
 
-        /// <summary>Khung chat đã dọn xong màn hình cho cuộc mới: báo nếu vừa bỏ một cuộc cũ.</summary>
-        internal void AfterNewConversation()
+        /// <summary>
+        /// Chỗ duy nhất bỏ cuộc theo số cuộc (chốt 22/12/2026, "giữ hết, bỏ dần có báo"): khách gửi tin đầu tiên trong cuộc vừa tạo bằng
+        /// "Cuộc mới" mà số cuộc đã cất đã đủ thì bỏ tối đa một cuộc cũ nhất và báo (trong bảng danh sách nếu đang mở, không thì một dòng
+        /// sau tin của khách). Đang dư (sau khi gộp) thì giữ mức dư. Gọi lúc một lượt vừa bắt đầu.
+        /// </summary>
+        private void DropOldestForFirstMessage()
         {
-            if (_droppedOldest)
+            Conversation conversation = _active;
+            if (!conversation.AwaitingFirstMessage)
             {
-                _droppedOldest = false;
-                Report(ChatTexts.ConversationFull);
+                return;
+            }
+
+            conversation.AwaitingFirstMessage = false;
+            if (conversation.Archived.Count < HistoryLimits.MaxConversationsPerFile)
+            {
+                return;
+            }
+
+            conversation.Archived.RemoveAt(conversation.Archived.Count - 1);
+            if (_list != null && _list.IsOpen)
+            {
+                _list.Feedback = ChatTexts.ConversationFull;
+                RefreshConversationList();
+            }
+            else
+            {
+                AddNoticeBeforeAnswer(ChatTexts.ConversationFull);
             }
         }
 
@@ -299,6 +313,7 @@ namespace AIchatREVIT.Chat.History
             }
 
             _screenChanges++;
+            conversation.AwaitingFirstMessage = false; // chat tiếp ở cuộc cũ không phải tạo cuộc mới
             Capture(conversation);
             ArchivedConversation chosen = conversation.Archived[index];
             conversation.Archived.RemoveAt(index);

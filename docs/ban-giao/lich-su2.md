@@ -6,9 +6,11 @@ thật; chưa đẩy, chưa có CI.** Chưa có test độc lập.
 
 ## Đã làm
 
-1. **H3:** gộp và ghi không cắt theo số cuộc. Chỉ khi khách tạo cuộc mới mà danh sách đã từ 20 cuộc thì bỏ đúng một cuộc cũ
-   nhất (`BeforeNewConversation`) và báo: dòng trong bảng danh sách nếu đang mở, không thì một dòng trong khung chat (trước
-   đây câu báo chỉ đặt vào bảng và bị xoá khi mở bảng). Câu báo mới chủ dự án duyệt 22/12/2026: "Danh sách đã đầy nên mình bỏ
+1. **H3:** gộp và ghi không cắt theo số cuộc. Bấm "Cuộc mới" không bỏ gì. Chỉ khi khách gửi **tin đầu tiên** trong cuộc vừa
+   tạo mà đã có từ 20 cuộc cất thì bỏ đúng một cuộc cũ nhất (`DropOldestForFirstMessage`) và báo: trong bảng danh sách nếu
+   đang mở, không thì một dòng sau tin của khách, trước câu trả lời (trước đợt này câu báo chỉ đặt vào bảng và bị xoá khi mở
+   bảng). Mở lại cuộc cũ rồi chat tiếp thì không bỏ. Tin không gửi được (còn thẻ xác nhận, ô nhập khoá) thì không bỏ. Đang
+   tắt lưu cũng theo luật này. Câu báo mới chủ dự án duyệt 22/12/2026: "Danh sách đã đầy nên mình bỏ
    cuộc trò chuyện cũ nhất để nhường chỗ cho cuộc mới." Trần 8 MB giữ nguyên.
 2. **H4:** dùng lại cuộc kẹt trước, ghi sau. Cuộc kẹt của file đang ở đường dẫn ghi mã tạo file của nó và **thay** lịch sử
    của file bị chép đè (như khi file không bận), chỉ khi: chưa từng đọc hay ghi được file đó, cửa sổ này không thấy file nào
@@ -29,7 +31,8 @@ không bị xoá, nên nội dung quay lại dưới tên mới. Đã sửa (`Al
 
 | Quyết định | Hệ quả |
 |---|---|
-| Bấm "Cuộc mới" khi đủ 20 thì bỏ ngay, kể cả chưa gõ gì ở cuộc mới | Đang dư (vd 25), mở lại cuộc cũ rồi bấm "Cuộc mới" nhiều lần thì mỗi lần bớt một, đều có báo |
+| "Cuộc vừa tạo" chỉ nhớ trong phiên, không thêm khoá vào file | Bấm "Cuộc mới", đóng file hay Revit rồi mới gõ thì không bỏ gì, danh sách dư một và được giữ |
+| Tin đã hiện trong khung chat mà lượt báo lỗi ngay (vd lớp quản lý thiết bị chặn ở bước cuối) vẫn tính là đã gửi | Tin đó đã nằm trong lịch sử của cuộc mới |
 | H4: lịch sử của file bị chép đè bị thay khi cuộc kẹt ghi được | Đúng quy tắc sẵn có "file khác chép đè thì bắt đầu lại"; trước đây nó nằm lại tới khi file mới ghi |
 | Thẻ "Cuộc mới" im lặng khi không làm | Câu đề xuất, chưa dùng: "Khung chat đã đổi sang cuộc khác nên mình chưa mở cuộc mới. Bạn bấm Cuộc mới lại nhé." |
 
@@ -52,11 +55,13 @@ Số hạt chạy trong bộ test thường không chạm tới nó.
 
 | Cũ | Mới |
 |---|---|
-| `MergingPastTheConversationLimit_DropsTheOldest`: 20 cuộc, "cu 2" mất | `…_DropsNothing`: 21, còn "cu 2" |
+| `MergingPastTheConversationLimit_DropsTheOldest`: 20 cuộc, "cu 2" mất | `…_DropsNothing`: 22, còn "cu 2" |
 | `SavingOverAFullHistory_WithoutChatting_DropsNothing_UntilTheCustomerAddsSomething`: chat thêm thì còn 20, mất "cu 1" | `…_DropsNothing_EvenAfterTheCustomerAddsSomething`: 21, còn "cu 1" |
-| `NewConversationWithoutAddingAnything_DropsNothing`: còn 20 | `…_DropsExactlyOne`: còn 19 |
 
-`HistoryRandomTests`: bước "new" nay kiểm thêm "bỏ đúng 0 hoặc 1 cuộc"; bốn chế độ cũ không nới gì. Chỉ chế độ đông cuộc tha
+`NewConversationWithoutAddingAnything_DropsNothing` giữ nguyên như ở `f0c2f07`.
+
+`HistoryRandomTests`: bước "new" kiểm thêm "không bỏ cuộc nào", bước gửi tin "tin đầu của cuộc mới bỏ 0 hoặc 1, tin khác
+bỏ 0"; bốn chế độ cũ không nới gì. Chỉ chế độ đông cuộc tha
 thêm ca "lịch sử của file đã bị chép đè được thay bằng lịch sử của file đang ở đường dẫn".
 
 ## Bản cũ mở file có hơn 20 cuộc (đọc mã, chưa chạy)

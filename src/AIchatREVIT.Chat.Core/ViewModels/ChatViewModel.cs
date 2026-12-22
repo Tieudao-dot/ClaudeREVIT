@@ -648,7 +648,6 @@ namespace AIchatREVIT.Chat.ViewModels
             _backend.ResetConversation();
             AddWelcome();
             StatusText = ChatTexts.StatusReady;
-            _history?.AfterNewConversation();
         }
 
         /// <summary>Revit đóng: huỷ lượt đang chạy, không nhận thêm gì.</summary>

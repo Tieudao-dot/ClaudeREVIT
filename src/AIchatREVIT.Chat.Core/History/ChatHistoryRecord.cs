@@ -247,7 +247,7 @@ namespace AIchatREVIT.Chat.History
             }
 
             // Đợt UX 2, đợt C (U16): cuộc đã cất. Một cuộc hỏng thì bỏ riêng cuộc đó, không làm hỏng cuộc đang mở. Số cuộc không cắt lúc đọc hay lúc
-            // ghi (chỉ lúc khách tạo cuộc mới).
+            // ghi (chỉ lúc khách gửi tin đầu của cuộc mới).
             JsonValue list = root["archived"];
             partlyDamaged = list.Kind != JsonKind.Array && list.Kind != JsonKind.Missing && list.Kind != JsonKind.Null;
             var seen = new HashSet<string>(StringComparer.Ordinal);

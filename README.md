@@ -128,8 +128,8 @@ vẫn là JSON hợp lệ (cắt danh sách, kèm tổng số và ghi chú; cả
   Xoá là xoá thật trên đĩa (cả khi đang tắt lưu, cả khi có cửa sổ Revit thứ hai với hai nút xoá lớn); chưa xoá được thì báo.
   "Xoá toàn bộ" dọn thêm bản ghi Claude Code giữ cho thư mục làm việc của add-in (cần Claude Code 2.1.353 trở lên); chi tiết ở
   [`lich-su1.md`](docs/ban-giao/lich-su1.md).
-  Số cuộc trò chuyện mỗi file: gộp (lưu đè, file bận) và ghi không bỏ cuộc nào; chỉ khi bấm tạo cuộc mới lúc đã đủ 20 thì bỏ
-  một cuộc cũ nhất và báo; chi tiết ở [`lich-su2.md`](docs/ban-giao/lich-su2.md).
+  Số cuộc trò chuyện mỗi file: gộp (lưu đè, file bận) và ghi không bỏ cuộc nào; chỉ khi gửi tin đầu tiên của một cuộc mới lúc đã đủ 20
+  thì bỏ một cuộc cũ nhất và báo; chi tiết ở [`lich-su2.md`](docs/ban-giao/lich-su2.md).
 - N8, ngay trên ô nhập: **gợi ý câu lệnh mẫu** khi khung chat trống (chọn theo mô hình, chỉ điền vào ô nhập, không gửi);
   **Làm lại câu trước** (điền lại câu cuối, nhắc bấm Ctrl+Z bao nhiêu lần nếu lượt đó đã đổi mô hình; không tự gửi, không
   tự hoàn tác); **Đính kèm bảng** `.csv` / `.txt` / `.tsv` / `.xlsx` (xem trước rồi mới chèn vào tin nhắn dạng bảng

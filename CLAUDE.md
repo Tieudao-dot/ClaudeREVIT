@@ -1610,7 +1610,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `DeleteAll`): chỉ báo đã xoá khi không còn trong `.json` / `.hong` / `.tmp`. `claude purge` chỉ dựng ở
   `ClaudeLocalDataCleaner.cs` (không bao giờ mọi dự án; test tĩnh giữ); máy build không chạy lệnh này, test dùng FakeClaude.
 - Lịch sử đợt 2 (22/12/2026, chi tiết `docs/ban-giao/lich-su2.md`): số cuộc mỗi file chỉ bị cắt ở
-  `ChatHistoryController.BeforeNewConversation` (tối đa một cuộc), không ở `ChatHistoryStore.Fit` hay chỗ gộp; cuộc trống không
+  `ChatHistoryController.DropOldestForFirstMessage` (tin đầu của cuộc tạo bằng "Cuộc mới", tối đa một cuộc), không ở `ChatHistoryStore.Fit` hay chỗ gộp; cuộc trống không
   xoá, không đè lịch sử chưa hiện. Thử ngẫu nhiên chạy lại một hạt: `AICHAT_HISTORY_FROM=<hạt> AICHAT_HISTORY_SEEDS=1`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)

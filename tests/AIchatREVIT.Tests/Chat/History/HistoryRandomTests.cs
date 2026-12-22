@@ -80,29 +80,53 @@ namespace AIchatREVIT.Tests.Chat.History
                 _durable = Disk();
             }
 
-            /// <summary>
-            /// "Cuộc mới": bỏ đúng một cuộc cũ nhất khi (và chỉ khi) cuộc đang mở có câu của khách và danh sách đã đủ; không thì không bỏ.
-            /// Mọi chỗ khác mất cuộc đều bị B2 bắt.
-            /// </summary>
-            private void NewConversationStep()
+            /// <summary>Cuộc đang mở vừa tạo bằng "Cuộc mới" mà khách chưa gửi tin: mô hình đối chiếu riêng, không đọc cờ của bộ điều khiển.</summary>
+            private readonly HashSet<object> _fresh = new HashSet<object>();
+
+            private List<ArchivedConversation> ArchivedNow() => ((List<ArchivedConversation>)Get(Get(_h, "_active"), "Archived")).ToList();
+
+            /// <summary>Bỏ đúng <paramref name="expected"/> cuộc cũ nhất. Mọi chỗ khác mất cuộc đều bị B2 bắt.</summary>
+            private void ExpectDropped(List<ArchivedConversation> before, int expected, string step)
             {
-                _q.Pump();
-                object active = Get(_h, "_active");
-                var before = ((List<ArchivedConversation>)Get(active, "Archived")).ToList();
-                bool said = _chat.Messages.Any(m => m.Role == ChatRole.User);
-                _chat.NewConversation();
-                // Xem trước khi Pump: lần ghi (và gộp) đến sau, việc bỏ cuộc nằm ngay trong lúc tạo cuộc mới.
-                var after = ((List<ArchivedConversation>)Get(active, "Archived")).Select(a => a.Id).ToList();
+                var after = ArchivedNow().Select(a => a.Id).ToList();
                 var gone = before.Where(a => !after.Contains(a.Id)).ToList();
-                int expected = said && before.Count + 1 >= HistoryLimits.MaxConversationsPerFile ? 1 : 0;
                 if (gone.Count != expected || (expected == 1 && !ReferenceEquals(gone[0], before[before.Count - 1])))
                 {
-                    Fail("cuộc mới: mong bỏ " + expected + " cuộc cũ nhất, đã bỏ " + gone.Count + " trên " + before.Count);
+                    Fail(step + ": mong bỏ " + expected + " cuộc cũ nhất, đã bỏ " + gone.Count + " trên " + before.Count);
                 }
 
                 Drops += gone.Count;
                 Excused.UnionWith(gone.SelectMany(a => Texts(a.Messages)));
+            }
+
+            private void NewConversationStep()
+            {
                 _q.Pump();
+                var before = ArchivedNow();
+                bool said = _chat.Messages.Any(m => m.Role == ChatRole.User);
+                _chat.NewConversation();
+                var after = ArchivedNow().Select(a => a.Id).ToList();
+                if (before.Any(a => !after.Contains(a.Id)) || after.Count != before.Count + (said ? 1 : 0))
+                {
+                    Fail("cuộc mới: không được bỏ cuộc nào, trước " + before.Count + " sau " + after.Count);
+                }
+
+                _fresh.Add(Get(_h, "_active"));
+                _q.Pump();
+            }
+
+            /// <summary>Gửi tin: tin đầu của cuộc mới bỏ đúng 0 hoặc 1 cuộc; mọi tin khác không bỏ.</summary>
+            private void SendStep()
+            {
+                var before = ArchivedNow();
+                bool first = _fresh.Remove(Get(_h, "_active")) && !_chat.Messages.Any(m => m.Role == ChatRole.User);
+                _chat.Send();
+                if (_chat.IsRunning)
+                {
+                    ExpectDropped(before, first && before.Count >= HistoryLimits.MaxConversationsPerFile ? 1 : 0, "gửi tin");
+                }
+
+                _chat.CurrentTurn.GetAwaiter().GetResult(); _q.Pump();
             }
             private readonly HashSet<string> _gone = new HashSet<string>(); // "Xoá toàn bộ": không file nào được có lại
             private readonly Dictionary<string, HashSet<string>> _goneFrom = new Dictionary<string, HashSet<string>>(); // theo từng file
@@ -256,6 +280,7 @@ namespace AIchatREVIT.Tests.Chat.History
                 }
                 foreach (string p in _reopen) _held[p] = new FileStream(FileOf(p), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
                 _reopen.Clear();
+                if (_chat.Messages.Any(m => m.Role == ChatRole.User)) _fresh.Remove(Get(_h, "_active"));
                 var disk = Disk();
                 if (_seeded.Count > 0) ExcuseReplacedFiles(); // chỉ chế độ đông cuộc: bốn chế độ cũ giữ nguyên điều được kiểm
                 var lost = _durable.Where(t => !disk.Contains(t) && !Deleted.Contains(t) && !Excused.Contains(t)).ToList();
@@ -372,7 +397,7 @@ namespace AIchatREVIT.Tests.Chat.History
                     if (_active == null || _msg >= 40) return;
                     string t = "m" + (++_msg);
                     Log.Add("say " + t + " @" + _active.Rk + " " + _active.Path);
-                    _chat.InputText = t; _chat.Send(); _chat.CurrentTurn.GetAwaiter().GetResult(); _q.Pump();
+                    _chat.InputText = t; SendStep();
                     _active.Said.Add(t); Must.Add(t);
                 }
                 else if (op < 42) { Log.Add("new"); NewConversationStep(); }
@@ -381,7 +406,7 @@ namespace AIchatREVIT.Tests.Chat.History
                     var list = (List<ArchivedConversation>)Get(Get(_h, "_active"), "Archived");
                     if (list.Count == 0) return;
                     int i = R.Next(list.Count);
-                    if (op < 45) { Log.Add("open " + i); _h.OpenConversation(list[i].Id); }
+                    if (op < 45) { Log.Add("open " + i); _fresh.Remove(Get(_h, "_active")); _h.OpenConversation(list[i].Id); }
                     else
                     {
                         Log.Add("delete " + i + " " + string.Join(",", Texts(list[i].Messages)));
@@ -453,6 +478,7 @@ namespace AIchatREVIT.Tests.Chat.History
                     foreach (object u in Unsaved) if (((ProjectIdentity)Get(u, "Identity")).HistoryCode == CodeOf(_active.Path))
                         { Deleted.UnionWith(Texts((List<ChatHistoryMessage>)Get(u, "Messages"))); Deleted.UnionWith(((List<ArchivedConversation>)Get(u, "Archived")).SelectMany(x => Texts(x.Messages))); }
                     _h.ClearProjectCommand.Execute(null); _q.Pump();
+                    if (ArchivedNow().Count == 0) _fresh.Remove(Get(_h, "_active"));
                     if (Extended && !Said(ChatTexts.HistoryDeleteBusy, ChatTexts.HistoryDeleteLinked)) GoneFrom(f, gone);
                 }
                 else if (op < 98)
@@ -471,6 +497,7 @@ namespace AIchatREVIT.Tests.Chat.History
                         for (int i = 1; i <= _msg; i++) Deleted.Add("m" + i);
                         Deleted.UnionWith(_seeded);
                         _h.ClearAllCommand.Execute(null); _q.Pump();
+                        if (ArchivedNow().Count == 0) _fresh.Clear();
                         if (Extended && Said(ChatTexts.HistoryAllCleared)) _gone.UnionWith(before);
                     }
                 }
@@ -498,10 +525,10 @@ namespace AIchatREVIT.Tests.Chat.History
         public void TwoRevitWindows_WithDeletesAndLinks_NothingComesBack() => Run(1, 150, twoWindows: true, extended: true);
 
         [Fact]
-        public void OneRevitWindow_WithCrowdedHistories_TrimsOnlyWhenAConversationIsCreated() => Run(1, 100, twoWindows: false, crowded: true);
+        public void OneRevitWindow_WithCrowdedHistories_TrimsOnlyOnTheFirstMessageOfANewConversation() => Run(1, 100, twoWindows: false, crowded: true);
 
         [Fact]
-        public void TwoRevitWindows_WithCrowdedHistories_TrimsOnlyWhenAConversationIsCreated() => Run(1, 100, twoWindows: true, extended: true, crowded: true);
+        public void TwoRevitWindows_WithCrowdedHistories_TrimsOnlyOnTheFirstMessageOfANewConversation() => Run(1, 100, twoWindows: true, extended: true, crowded: true);
 
         private static void Run(int from, int count, bool twoWindows, bool extended = false, bool crowded = false)
         {

@@ -52,8 +52,10 @@ Trong lúc nút Hoàn tác đang lùi từng bước: ba nút xoá mờ.
 ## G. Đủ 20 cuộc
 
 1. Ở một file thử, tạo đủ 20 cuộc (chat một câu, bấm **Cuộc mới**, lặp lại).
-2. Bấm **Cuộc mới** khi cuộc đang mở đã có câu chat. Phải thấy: đúng một cuộc cũ nhất biến khỏi danh sách và có dòng báo
-   "Danh sách đã đầy nên mình bỏ cuộc trò chuyện cũ nhất để nhường chỗ cho cuộc mới."
+2. Bấm **Cuộc mới**: chưa cuộc nào biến mất, chưa có báo. Đóng danh sách rồi gửi tin đầu tiên. Phải thấy: đúng một cuộc cũ
+   nhất biến khỏi danh sách, và dòng "Danh sách đã đầy nên mình bỏ cuộc trò chuyện cũ nhất để nhường chỗ cho cuộc mới." nằm
+   ngay sau tin của bạn, câu trả lời vẫn liền mạch bên dưới. Tin thứ hai không bỏ thêm.
+   Bấm **Cuộc mới**, mở lại một cuộc cũ rồi chat tiếp ở đó: không cuộc nào biến mất.
 3. Mở lại một cuộc cũ, đổi tên, chat thêm, đóng rồi mở lại Revit: số cuộc không giảm.
 
 ## H. Lưu đè lên file đã đủ 20 cuộc

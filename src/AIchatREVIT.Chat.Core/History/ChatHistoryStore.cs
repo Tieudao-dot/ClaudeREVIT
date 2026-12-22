@@ -968,7 +968,7 @@ namespace AIchatREVIT.Chat.History
             }
 
             // Đợt UX 2, đợt C (U16): các cuộc đã cất, mỗi cuộc tối đa HistoryMaxMessages tin. KHÔNG cắt theo số cuộc ở đây (gộp và ghi giữ
-            // hết; chỉ lúc khách tạo cuộc mới mới bỏ, xem BeforeNewConversation). File quá cỡ thì bỏ cuộc cất cũ nhất (cuối danh sách) trước,
+            // hết; chỉ lúc khách gửi tin đầu của cuộc mới mới bỏ, xem DropOldestForFirstMessage). File quá cỡ thì bỏ cuộc cất cũ nhất (cuối danh sách) trước,
             // cuộc đang mở được giữ nguyên tới khi hết cuộc cất.
             if (copy.Archived.Count > 0 && (length ?? Serialize(copy).Length) > HistoryLimits.HistoryMaxFileBytes)
             {

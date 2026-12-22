@@ -2,12 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using AIchatREVIT.Chat;
 using AIchatREVIT.Chat.History;
 using AIchatREVIT.Chat.Mvvm;
+using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Chat.ViewModels;
 using AIchatREVIT.Tests.Agent;
+using AIchatREVIT.Tools.Core;
 using Xunit;
 
 namespace AIchatREVIT.Tests.Chat.History
@@ -33,10 +36,10 @@ namespace AIchatREVIT.Tests.Chat.History
             public readonly ChatViewModel Chat;
             public readonly ChatHistoryController History;
 
-            public Rig(string directory, IChatPrompts? prompts = null, Func<DateTimeOffset>? clock = null)
+            public Rig(string directory, IChatPrompts? prompts = null, Func<DateTimeOffset>? clock = null, bool enabled = true)
             {
                 Chat = new ChatViewModel(Backend, Queue, null, prompts ?? new HistoryPrompts());
-                History = new ChatHistoryController(new ChatHistoryStore(directory, clock), new MemoryChatHistorySettings(), Backend);
+                History = new ChatHistoryController(new ChatHistoryStore(directory, clock), new MemoryChatHistorySettings(enabled), Backend);
                 Chat.AttachHistory(History);
             }
 
@@ -158,12 +161,14 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.Equal(24, next.History.ArchivedCount);
         }
 
+        private static int Notices(Rig rig) => rig.Chat.Messages.Count(m => m.Text == ChatTexts.ConversationFull);
+
         [Theory]
         [InlineData(Max, false)]
         [InlineData(Max, true)]
         [InlineData(25, false)]
         [InlineData(25, true)]
-        public async Task CreatingAConversation_DropsExactlyOneOldest_AndSaysSo(int count, bool chattedFirst)
+        public async Task TheFirstMessageOfANewConversation_DropsExactlyOneOldest_AndSaysSo(int count, bool chattedFirst)
         {
             WriteRaw(_a, count);
             var rig = new Rig(_temp.Path);
@@ -174,17 +179,115 @@ namespace AIchatREVIT.Tests.Chat.History
             }
 
             rig.New();
-            Assert.Equal(count - 1, rig.History.ArchivedCount);
-            Assert.True(rig.Shows(ChatTexts.ConversationFull));
-            rig.New(); // cuộc đang mở còn trống: không có cuộc mới nào được tạo, không bỏ thêm
-            Assert.Equal(count - 1, rig.History.ArchivedCount);
-            await rig.SayAsync("cuoc moi");
-            rig.History.Flush();
+            rig.New();
+            Assert.Equal(count, rig.History.ArchivedCount); // bấm "Cuộc mới" chưa bỏ gì
+            Assert.Equal(0, Notices(rig));
 
+            await rig.SayAsync("cuoc moi");
+            Assert.Equal(count - 1, rig.History.ArchivedCount);
+            List<string> shown = rig.Chat.Messages.Select(m => m.Text).ToList();
+            int mine = shown.IndexOf("cuoc moi");
+            Assert.Equal(new[] { "cuoc moi", ChatTexts.ConversationFull, "Đã nghe: cuoc moi" }, shown.Skip(mine).ToArray());
+
+            await rig.SayAsync("tin hai"); // mỗi cuộc mới chỉ bỏ một lần
+            rig.History.Flush();
+            Assert.Equal(count - 1, rig.History.ArchivedCount);
+            Assert.Equal(1, Notices(rig));
             List<string> saved = OnDisk(_a);
             Assert.DoesNotContain("r" + count, saved);
             Assert.Contains("r" + (count - 1), saved);
-            Assert.Equal(count, saved.Count(t => t != "truoc khi tao")); // giữ mức dư
+            Assert.DoesNotContain(ChatTexts.ConversationFull, File.ReadAllText(PathOf(_a)));
+        }
+
+        [Fact]
+        public async Task ReopeningAnOldConversationAfterNew_AndChattingThere_DropsNothing()
+        {
+            WriteRaw(_a, 25);
+            var rig = new Rig(_temp.Path);
+            rig.Go(_a);
+            rig.New();
+            rig.History.Conversations.IsOpen = true;
+            rig.History.Conversations.Rows.First().OpenCommand.Execute(null);
+            rig.Queue.Pump();
+            await rig.SayAsync("chat o cuoc cu");
+            rig.History.Flush();
+
+            Assert.Equal(26, OnDisk(_a).Count);
+            Assert.Equal(0, Notices(rig));
+        }
+
+        [Fact]
+        public async Task SwitchingFilesAndBack_TheUnusedNewConversation_StillDropsOnlyOne()
+        {
+            WriteRaw(_a, Max);
+            var rig = new Rig(_temp.Path);
+            rig.Go(_a);
+            rig.New();
+            rig.Go(_b);
+            await rig.SayAsync("o B");
+            rig.Go(_a);
+            await rig.SayAsync("o A");
+            await rig.SayAsync("o A nua");
+
+            Assert.Equal(Max - 1, rig.History.ArchivedCount);
+        }
+
+        [Fact]
+        public async Task AMessageThatIsNotSent_DropsNothing()
+        {
+            WriteRaw(_a, Max);
+            var rig = new Rig(_temp.Path);
+            var card = new ApprovalCardViewModel(rig.Queue, TimeSpan.Zero);
+            rig.Chat.AttachApproval(card);
+            rig.Go(_a);
+            rig.New();
+            card.Present(new ApprovalRequest("t", "i", "c", new string[0], new[] { "Không" }, 0), CancellationToken.None);
+            rig.Queue.Pump();
+            rig.Chat.InputText = "bi chan";
+            rig.Chat.Send();
+            rig.Queue.Pump();
+
+            Assert.Equal("bi chan", rig.Chat.InputText);
+            Assert.Equal(Max, rig.History.ArchivedCount);
+
+            card.DeclineAll();
+            rig.Queue.Pump();
+            await rig.SayAsync("gui duoc");
+            Assert.Equal(Max - 1, rig.History.ArchivedCount);
+        }
+
+        [Fact]
+        public async Task WithHistoryTurnedOff_TheSameRuleHoldsInMemory()
+        {
+            var rig = new Rig(_temp.Path, enabled: false);
+            rig.Go(_a);
+            for (int i = 1; i <= Max; i++)
+            {
+                await rig.SayAsync("c" + i);
+                rig.New();
+            }
+
+            Assert.Equal(Max, rig.History.ArchivedCount);
+            await rig.SayAsync("c them");
+            Assert.Equal(Max - 1, rig.History.ArchivedCount);
+            Assert.Equal(1, Notices(rig));
+        }
+
+        [Theory]
+        [InlineData(Max - 1)]
+        [InlineData(1)]
+        public async Task BelowTheLimit_NothingIsDropped(int count)
+        {
+            WriteRaw(_a, count);
+            var rig = new Rig(_temp.Path);
+            rig.Go(_a);
+            rig.New();
+            await rig.SayAsync("moi");
+            rig.History.Flush();
+
+            Assert.Equal(count, rig.History.ArchivedCount);
+            Assert.Equal(0, Notices(rig));
+            Assert.Equal(count + 1, OnDisk(_a).Count);
         }
 
         [Fact]
@@ -192,29 +295,17 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.Equal("Danh sách đã đầy nên mình bỏ cuộc trò chuyện cũ nhất để nhường chỗ cho cuộc mới.", ChatTexts.ConversationFull);
 
         [Fact]
-        public void CreatingAConversation_BelowTheLimit_DropsNothing()
-        {
-            WriteRaw(_a, Max - 1);
-            var rig = new Rig(_temp.Path);
-            rig.Go(_a);
-            rig.New();
-
-            Assert.Equal(Max - 1, rig.History.ArchivedCount);
-            Assert.False(rig.Shows(ChatTexts.ConversationFull));
-            Assert.Equal(Max - 1, OnDisk(_a).Count);
-        }
-
-        [Fact]
-        public async Task CreatingAConversation_WithTheListOpen_SaysSoInTheList()
+        public async Task WithTheListOpen_TheNoticeIsInTheList()
         {
             WriteRaw(_a, Max);
             var rig = new Rig(_temp.Path);
             rig.Go(_a);
             rig.History.Conversations.IsOpen = true;
             rig.New();
-            await Task.Yield();
+            await rig.SayAsync("moi");
 
             Assert.Equal(ChatTexts.ConversationFull, rig.History.Conversations.Feedback);
+            Assert.Equal(0, Notices(rig));
         }
     }
 }
