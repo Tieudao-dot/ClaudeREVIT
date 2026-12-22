@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Threading;
-using System.Xml;
 using AIchatREVIT.Chat.Tables;
 using AIchatREVIT.Skills;
 using AIchatREVIT.Skills.Docx;
@@ -20,13 +18,15 @@ namespace AIchatREVIT.Chat.Projects
     /// </summary>
     public sealed class ProjectDocumentReader
     {
-        private const string WordNs = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-
         private readonly IPdfTextReader? _pdf;
+        private readonly ISuspectTextDetector? _suspect;
+        private readonly CloudFolders _cloud;
 
-        public ProjectDocumentReader(IPdfTextReader? pdf = null)
+        public ProjectDocumentReader(IPdfTextReader? pdf = null, ISuspectTextDetector? suspect = null, CloudFolders? cloud = null)
         {
             _pdf = pdf;
+            _suspect = suspect;
+            _cloud = cloud ?? new CloudFolders();
         }
 
         public bool PdfAvailable => _pdf != null;
@@ -56,7 +56,7 @@ namespace AIchatREVIT.Chat.Projects
             byte[] bytes;
             try
             {
-                (ReadReason reason, byte[]? content) = FolderAccess.Run(_ => Open(listing!.Root, file), timeout, token);
+                (ReadReason reason, byte[]? content) = FolderAccess.Run(_ => Open(listing!.Root, file, _cloud), timeout, token);
                 if (content == null)
                 {
                     return DocumentContent.Unreadable(reason);
@@ -74,6 +74,14 @@ namespace AIchatREVIT.Chat.Projects
             }
 
             token.ThrowIfCancellationRequested();
+            DocumentContent result = Extract(file, bytes, token);
+            return _suspect != null && result.Status != ReadStatus.Unreadable && _suspect.IsSuspect(string.Concat(result.Parts), token)
+                ? DocumentContent.Unreadable(ReadReason.SuspectFont)
+                : result;
+        }
+
+        private DocumentContent Extract(ProjectFile file, byte[] bytes, CancellationToken token)
+        {
             switch (file.Kind)
             {
                 case ProjectFileKind.Word:
@@ -91,9 +99,14 @@ namespace AIchatREVIT.Chat.Projects
             }
         }
 
-        private static (ReadReason, byte[]?) Open(string root, ProjectFile file)
+        private static (ReadReason, byte[]?) Open(string root, ProjectFile file, CloudFolders cloud)
         {
             string path = Path.GetFullPath(Path.Combine(root, file.RelativePath));
+            if (cloud.IsCloud(path))
+            {
+                return (ReadReason.CloudSynced, null);
+            }
+
             var top = new DirectoryInfo(root);
             if (!top.Exists)
             {
@@ -135,7 +148,7 @@ namespace AIchatREVIT.Chat.Projects
 
             try
             {
-                DocxReadResult result = DocxReader.Read(bytes);
+                DocxReadResult result = DocxReader.ReadDocument(bytes);
                 ReadNotes notes = ReadNotes.None;
                 if (result.Warnings.Contains(SkillErrors.WarningDocxMacro))
                 {
@@ -152,80 +165,33 @@ namespace AIchatREVIT.Chat.Projects
                     notes |= ReadNotes.ContentDropped;
                 }
 
-                if (HasHeaderText(bytes))
+                var text = new StringBuilder(result.Markdown);
+                DocxPartKind? last = null;
+                foreach (DocxExtraPart part in result.Extras)
                 {
-                    notes |= ReadNotes.HeadersNotRead;
+                    if (text.Length > 0 && text[text.Length - 1] != '\n')
+                    {
+                        text.Append('\n');
+                    }
+
+                    if (part.Kind != last)
+                    {
+                        text.Append("\n## ").Append(ProjectTexts.WordPart(part.Kind)).Append('\n');
+                        last = part.Kind;
+                    }
+
+                    text.Append('\n').Append(part.Markdown);
                 }
 
-                return DocumentContent.FromText(result.Markdown, notes);
+                DocumentContent content = DocumentContent.FromText(text.ToString(), notes);
+                content.ExtraParts = result.Extras.Select(p => p.Kind).Distinct().ToList();
+                return content;
             }
             catch (SkillException ex)
             {
                 return DocumentContent.Unreadable(ex.Message == SkillErrors.DocxNoText ? ReadReason.NoText
                     : ex.Message == SkillErrors.DocxTooLarge ? ReadReason.TooLarge
                     : ReadReason.Damaged);
-            }
-        }
-
-        /// <summary>Đầu trang, chân trang, chú thích cuối có chữ không (<see cref="DocxReader"/> chỉ đọc thân bài).</summary>
-        private static bool HasHeaderText(byte[] bytes)
-        {
-            long budget = SkillLimits.MaxDocxUncompressedBytes;
-            try
-            {
-                using (var zip = new ZipArchive(new MemoryStream(bytes, false), ZipArchiveMode.Read))
-                {
-                    foreach (ZipArchiveEntry entry in zip.Entries)
-                    {
-                        string name = entry.FullName.Replace('\\', '/').ToLowerInvariant();
-                        if (!name.StartsWith("word/header", StringComparison.Ordinal) && !name.StartsWith("word/footer", StringComparison.Ordinal)
-                            && name != "word/footnotes.xml" && name != "word/endnotes.xml")
-                        {
-                            continue;
-                        }
-
-                        byte[] part;
-                        using (Stream stream = entry.Open())
-                        using (var memory = new MemoryStream())
-                        {
-                            var buffer = new byte[81920];
-                            int read;
-                            while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
-                            {
-                                if ((budget -= read) < 0)
-                                {
-                                    return true;
-                                }
-
-                                memory.Write(buffer, 0, read);
-                            }
-
-                            part = memory.ToArray();
-                        }
-
-                        var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
-                        using (XmlReader reader = XmlReader.Create(new MemoryStream(part, false), settings))
-                        {
-                            while (reader.Read())
-                            {
-                                if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "t" && reader.NamespaceURI == WordNs && !reader.IsEmptyElement)
-                                {
-                                    reader.Read();
-                                    if (reader.NodeType == XmlNodeType.Text && reader.Value.Trim().Length > 0)
-                                    {
-                                        return true;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                return false;
-            }
-            catch (Exception ex) when (ex is InvalidDataException || ex is XmlException || ex is IOException || ex is NotSupportedException)
-            {
-                return true; // không kiểm được thì không nói là đã đọc hết
             }
         }
 
@@ -240,11 +206,12 @@ namespace AIchatREVIT.Chat.Projects
             string? sheet = null;
             int lastRow = 0;
             bool cut = false;
+            var hidden = new List<string>();
             try
             {
                 XlsxWorkbookResult book = XlsxTableReader.ReadWorkbook(
                     bytes,
-                    (name, number, cells) =>
+                    (name, isHidden, number, cells) =>
                     {
                         var line = new StringBuilder();
                         line.Append(number).Append(':');
@@ -265,11 +232,16 @@ namespace AIchatREVIT.Chat.Projects
                             }
                         }
 
-                        string heading = sheet == name ? string.Empty : "## " + name + "\n";
+                        string heading = sheet == name ? string.Empty : "## " + (isHidden ? ProjectTexts.HiddenSheet(name) : name) + "\n";
                         if ((long)text.Length + heading.Length + line.Length + 1 > ProjectLimits.MaxExtractedChars)
                         {
                             cut = true;
                             return false;
+                        }
+
+                        if (isHidden && heading.Length > 0)
+                        {
+                            hidden.Add(name);
                         }
 
                         text.Append(heading).Append(line).Append('\n');
@@ -287,7 +259,9 @@ namespace AIchatREVIT.Chat.Projects
                     | (book.MissingValue ? ReadNotes.FormulaWithoutValue : 0)
                     | (book.CellsCut ? ReadNotes.CellsCut : 0)
                     | (cut ? ReadNotes.CutShort : 0);
-                return DocumentContent.FromText(text.ToString(), notes, cut ? sheet : null, cut ? lastRow : 0);
+                DocumentContent content = DocumentContent.FromText(text.ToString(), notes, cut ? sheet : null, cut ? lastRow : 0);
+                content.HiddenSheets = hidden;
+                return content;
             }
             catch (TableException)
             {
@@ -315,11 +289,10 @@ namespace AIchatREVIT.Chat.Projects
                 return DocumentContent.FromText(ProjectRuleStore.Normalize(text), ReadNotes.None);
             }
 
-            char delimiter = table == ".tsv" ? '\t' : DelimitedTableReader.Guess(text);
+            char delimiter = table == ".tsv" ? '\t' : DelimitedTableReader.Guess(text, token);
             var output = new StringBuilder();
-            foreach (List<string> record in DelimitedTableReader.Records(text, delimiter))
+            foreach (List<string> record in DelimitedTableReader.Records(text, delimiter, token))
             {
-                token.ThrowIfCancellationRequested();
                 if (record.All(c => c.Trim().Length == 0))
                 {
                     continue;

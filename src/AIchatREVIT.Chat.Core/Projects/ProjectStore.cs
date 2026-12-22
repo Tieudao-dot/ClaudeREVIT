@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -92,8 +93,10 @@ namespace AIchatREVIT.Chat.Projects
 
         /// <param name="locations">Chỗ lưu dữ liệu.</param>
         /// <param name="folderTimeout">Hạn chờ mỗi việc chạm thư mục của khách (ổ mạng).</param>
-        public ProjectStore(ProjectLocations locations, TimeSpan folderTimeout)
+        /// <param name="cloud">Cách nhận OneDrive / ổ đồng bộ; null là theo máy đang chạy.</param>
+        public ProjectStore(ProjectLocations locations, TimeSpan folderTimeout, CloudFolders? cloud = null)
         {
+            Cloud = cloud ?? new CloudFolders();
             Locations = locations ?? throw new ArgumentNullException(nameof(locations));
             FolderTimeout = folderTimeout;
         }
@@ -101,6 +104,8 @@ namespace AIchatREVIT.Chat.Projects
         public ProjectLocations Locations { get; }
 
         internal TimeSpan FolderTimeout { get; }
+
+        internal CloudFolders Cloud { get; }
 
         public IReadOnlyList<ProjectInfo> Load() => Read();
 
@@ -118,6 +123,12 @@ namespace AIchatREVIT.Chat.Projects
 
             return Mutate(projects =>
             {
+                ProjectInfo? holder = projects.FirstOrDefault(p => SameFolder(p.Folder, full));
+                if (holder != null)
+                {
+                    throw new ProjectException(ProjectError.FolderInUse, holder.Id);
+                }
+
                 if (projects.Count >= ProjectLimits.MaxProjects)
                 {
                     throw new ProjectException(ProjectError.TooManyProjects);
@@ -172,6 +183,88 @@ namespace AIchatREVIT.Chat.Projects
             });
         }
 
+        /// <summary>
+        /// "Lưu thành": gắn file mới vào cùng dự án của file cũ (file cũ vẫn gắn). Hỏi khách trước khi gọi (TM4). File cũ chưa gắn
+        /// dự án nào thì <see cref="ProjectError.ProjectNotFound"/>.
+        /// </summary>
+        public ProjectInfo BindSaveAs(ProjectIdentity oldFile, ProjectIdentity newFile)
+        {
+            CheckSaved(oldFile);
+            ProjectInfo project = FindByFile(oldFile) ?? throw new ProjectException(ProjectError.ProjectNotFound);
+            return BindFile(project.Id, newFile);
+        }
+
+        /// <summary>Danh sách đang hỏng và còn bản liền trước đọc được.</summary>
+        public bool CanRestorePrevious()
+        {
+            using (Lock())
+            {
+                return IsDamaged() && ReadBackup() != null;
+            }
+        }
+
+        /// <summary>
+        /// Lấy lại bản liền trước khi danh sách hỏng. Bản hỏng được để riêng (<c>projects.json.hong-…</c>), không xoá. Quy tắc đã
+        /// xoá sau bản đó (không còn nội dung) không hiện lại.
+        /// </summary>
+        public IReadOnlyList<ProjectInfo> RestorePrevious()
+        {
+            using (Lock())
+            {
+                List<ProjectInfo>? previous = IsDamaged() ? ReadBackup() : null;
+                if (previous == null)
+                {
+                    throw new ProjectException(ProjectError.NothingToRestore);
+                }
+
+                foreach (ProjectInfo project in previous)
+                {
+                    project.RuleList.RemoveAll(r => !File.Exists(Locations.RuleFile(project.Id, r.Id)));
+                }
+
+                try
+                {
+                    if (File.Exists(Locations.IndexFile))
+                    {
+                        File.Move(Locations.IndexFile, Locations.IndexFile + ".hong-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss", CultureInfo.InvariantCulture) + "-" + NewId().Substring(0, 6));
+                    }
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    throw new ProjectException(ProjectError.StoreUnavailable, ex);
+                }
+
+                Write(previous);
+                return previous;
+            }
+        }
+
+        private bool IsDamaged()
+        {
+            try
+            {
+                Read();
+                return false;
+            }
+            catch (ProjectException ex) when (ex.Error == ProjectError.StoreDamaged)
+            {
+                return true;
+            }
+        }
+
+        private List<ProjectInfo>? ReadBackup()
+        {
+            try
+            {
+                var info = new FileInfo(Locations.IndexFile + ".bak");
+                return info.Exists && info.Length <= ProjectLimits.MaxStoreBytes ? Parse(File.ReadAllBytes(info.FullName)) : null;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return null;
+            }
+        }
+
         public void UnbindFile(ProjectIdentity identity)
         {
             CheckSaved(identity);
@@ -182,6 +275,13 @@ namespace AIchatREVIT.Chat.Projects
         public ProjectInfo? FindByFile(ProjectIdentity identity) =>
             identity == null || !identity.IsSaved ? null : Read().FirstOrDefault(p => p.BoundFiles.Any(f => f.Matches(identity)));
 
+        /// <summary>So hai thư mục đã chuẩn hoá: không phân biệt hoa thường, không kể dấu phân cách cuối.</summary>
+        private static bool SameFolder(string a, string b) =>
+            string.Equals(
+                (FolderAccess.Normalize(a) ?? a).TrimEnd(Path.DirectorySeparatorChar),
+                (FolderAccess.Normalize(b) ?? b).TrimEnd(Path.DirectorySeparatorChar),
+                StringComparison.OrdinalIgnoreCase);
+
         /// <summary>Thư mục còn mở được không; null là dùng được.</summary>
         public ProjectError? CheckFolder(string folder, CancellationToken token = default)
         {
@@ -190,6 +290,12 @@ namespace AIchatREVIT.Chat.Projects
                 return FolderAccess.Run<ProjectError?>(
                     _ =>
                     {
+                        // OneDrive trước: từ chối cả khi thư mục đang không mở được, cùng một lý do ở mọi máy.
+                        if (Cloud.IsCloud(folder))
+                        {
+                            return ProjectError.FolderIsCloudSynced;
+                        }
+
                         var directory = new DirectoryInfo(folder);
                         if (!directory.Exists)
                         {

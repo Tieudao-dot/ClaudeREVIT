@@ -23,6 +23,31 @@ namespace AIchatREVIT.Skills.Docx
         public string Markdown { get; }
 
         public IReadOnlyList<string> Warnings { get; }
+
+        /// <summary>Chỉ <see cref="DocxReader.ReadDocument"/> điền: đầu trang, chân trang, chú thích.</summary>
+        public IReadOnlyList<DocxExtraPart> Extras { get; internal set; } = new DocxExtraPart[0];
+    }
+
+    /// <summary>Phần chữ ngoài thân bài, theo thứ tự ghi ra.</summary>
+    public enum DocxPartKind
+    {
+        Header,
+        Footer,
+        Footnotes,
+        Endnotes,
+    }
+
+    public sealed class DocxExtraPart
+    {
+        internal DocxExtraPart(DocxPartKind kind, string markdown)
+        {
+            Kind = kind;
+            Markdown = markdown;
+        }
+
+        public DocxPartKind Kind { get; }
+
+        public string Markdown { get; }
     }
 
     /// <summary>
@@ -45,7 +70,48 @@ namespace AIchatREVIT.Skills.Docx
 
         private static readonly string[] MonospaceFonts = { "consolas", "courier new", "courier", "lucida console", "cascadia code", "cascadia mono" };
 
-        public static DocxReadResult Read(byte[] content)
+        public static DocxReadResult Read(byte[] content) => Read(content, null);
+
+        /// <summary>
+        /// Thư mục dự án: đọc thân bài như <see cref="Read(byte[])"/> và thêm đầu trang, chân trang, chú thích cuối trang / cuối
+        /// tài liệu (<see cref="DocxReadResult.Extras"/>). Nhập skill vẫn dùng <see cref="Read(byte[])"/>, hành vi không đổi.
+        /// </summary>
+        public static DocxReadResult ReadDocument(byte[] content) => Read(content, new List<DocxExtraPart>());
+
+        private static DocxPartKind? ExtraKind(string relationshipType) =>
+            relationshipType.EndsWith("/header", StringComparison.Ordinal) ? DocxPartKind.Header
+            : relationshipType.EndsWith("/footer", StringComparison.Ordinal) ? DocxPartKind.Footer
+            : relationshipType.EndsWith("/footnotes", StringComparison.Ordinal) ? DocxPartKind.Footnotes
+            : relationshipType.EndsWith("/endnotes", StringComparison.Ordinal) ? DocxPartKind.Endnotes
+            : (DocxPartKind?)null;
+
+        private static string ReadExtra(DocxPartKind kind, XDocument? part, ReadContext context)
+        {
+            if (part?.Root == null)
+            {
+                context.DroppedContent = true;
+                return string.Empty;
+            }
+
+            var items = new List<Item>();
+            if (kind == DocxPartKind.Header || kind == DocxPartKind.Footer)
+            {
+                CollectBlocks(part.Root, context, items);
+            }
+            else
+            {
+                // Bỏ các mục kẻ ngăn (separator, continuationSeparator…).
+                foreach (XElement note in part.Root.Elements().Where(n => (n.Name == W + "footnote" || n.Name == W + "endnote")
+                    && ((string?)n.Attribute(W + "type") ?? "normal") == "normal"))
+                {
+                    CollectBlocks(note, context, items);
+                }
+            }
+
+            return MdWriter.Write(ToBlocks(items, context)).Normalize(NormalizationForm.FormC);
+        }
+
+        private static DocxReadResult Read(byte[] content, List<DocxExtraPart>? extras)
         {
             if (content == null)
             {
@@ -62,7 +128,7 @@ namespace AIchatREVIT.Skills.Docx
                 using (var stream = new MemoryStream(content, false))
                 using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
                 {
-                    return Read(zip);
+                    return Read(zip, extras);
                 }
             }
             catch (SkillException)
@@ -76,7 +142,7 @@ namespace AIchatREVIT.Skills.Docx
             }
         }
 
-        private static DocxReadResult Read(ZipArchive zip)
+        private static DocxReadResult Read(ZipArchive zip, List<DocxExtraPart>? extras)
         {
             var warnings = new List<string>();
             if (zip.Entries.Count > SkillLimits.MaxDocxEntries)
@@ -126,6 +192,7 @@ namespace AIchatREVIT.Skills.Docx
             string relsPart = folder + "_rels/" + mainPart.Substring(folder.Length) + ".rels";
             string stylesPart = folder + "styles.xml";
             string numberingPart = folder + "numbering.xml";
+            var extraParts = new List<(DocxPartKind Kind, string Part)>();
             XDocument? documentRels = Load(entries, relsPart, budget);
             if (documentRels?.Root != null)
             {
@@ -152,6 +219,10 @@ namespace AIchatREVIT.Skills.Docx
                     {
                         numberingPart = resolved;
                     }
+                    else if (extras != null && ExtraKind(type) is DocxPartKind kind)
+                    {
+                        extraParts.Add((kind, resolved));
+                    }
                 }
             }
 
@@ -166,7 +237,18 @@ namespace AIchatREVIT.Skills.Docx
             CollectBlocks(body, context, items);
             List<MdBlock> blocks = ToBlocks(items, context);
             string markdown = MdWriter.Write(blocks).Normalize(NormalizationForm.FormC);
-            if (markdown.Trim().Length == 0)
+            foreach ((DocxPartKind kind, string part) in extraParts.OrderBy(p => p.Kind).ThenBy(p => p.Part.Length).ThenBy(p => p.Part, StringComparer.Ordinal))
+            {
+                string text = ReadExtra(kind, Load(entries, part, budget), context);
+
+                // Đầu / chân trang lặp giữa các section: chỉ ghi một lần.
+                if (text.Trim().Length > 0 && !extras!.Any(e => e.Kind == kind && e.Markdown == text))
+                {
+                    extras!.Add(new DocxExtraPart(kind, text));
+                }
+            }
+
+            if (markdown.Trim().Length == 0 && (extras == null || extras.Count == 0))
             {
                 throw new SkillException(SkillErrors.DocxNoText);
             }
@@ -176,12 +258,12 @@ namespace AIchatREVIT.Skills.Docx
                 warnings.Add(SkillErrors.WarningDocxTrackedChanges);
             }
 
-            if (context.DroppedContent)
+            if (context.DroppedContent || (context.NoteReferences && (extras == null || !extras.Any(e => e.Kind == DocxPartKind.Footnotes || e.Kind == DocxPartKind.Endnotes))))
             {
                 warnings.Add(SkillErrors.WarningDocxDropped);
             }
 
-            return new DocxReadResult(markdown, warnings);
+            return new DocxReadResult(markdown, warnings) { Extras = (IReadOnlyList<DocxExtraPart>?)extras ?? new DocxExtraPart[0] };
         }
 
         // ---------------- đọc khối ----------------
@@ -498,6 +580,9 @@ namespace AIchatREVIT.Skills.Docx
                         break;
                     case "footnoteReference":
                     case "endnoteReference":
+                        // Chú thích nằm ở phần khác của file: nhập skill không lấy; ReadDocument thì đọc riêng.
+                        context.NoteReferences = true;
+                        break;
                     case "commentReference":
                         // Chú thích cuối trang / cuối tài liệu và ghi chú nằm ở phần khác của file: không lấy, có báo.
                         context.DroppedContent = true;
@@ -754,6 +839,8 @@ namespace AIchatREVIT.Skills.Docx
             }
 
             public bool TrackedChanges { get; set; }
+
+            public bool NoteReferences { get; set; }
 
             public bool DroppedContent { get; set; }
 

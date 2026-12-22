@@ -77,10 +77,10 @@ namespace AIchatREVIT.Tests.Projects
             {
                 for (int i = 0; i < ProjectLimits.MaxProjects; i++)
                 {
-                    box.Store.Create("p" + i, box.Folder);
+                    box.Store.Create("p" + i, box.NewFolder("p" + i));
                 }
 
-                Assert.Equal(ProjectError.TooManyProjects, Error(() => box.Store.Create("thừa", box.Folder)));
+                Assert.Equal(ProjectError.TooManyProjects, Error(() => box.Store.Create("thừa", box.NewFolder("thua"))));
                 Assert.Equal(50, box.Store.Load().Count);
             }
         }
@@ -124,11 +124,11 @@ namespace AIchatREVIT.Tests.Projects
             using (var box = new ProjectSandbox())
             {
                 box.Store.Create("giữ", box.Folder);
-                box.Store.Create("giữ 2", box.Folder);
+                box.Store.Create("giữ 2", box.Outside);
                 File.WriteAllText(box.Locations.IndexFile, content);
 
                 Assert.Equal(ProjectError.StoreDamaged, Error(() => box.Store.Load()));
-                Assert.Equal(ProjectError.StoreDamaged, Error(() => box.Store.Create("mới", box.Folder)));
+                Assert.Equal(ProjectError.StoreDamaged, Error(() => box.Store.Create("mới", box.NewFolder("moi"))));
                 Assert.Equal(content, File.ReadAllText(box.Locations.IndexFile));
                 Assert.Contains("gi", File.ReadAllText(box.Locations.IndexFile + ".bak"));
             }
@@ -140,7 +140,7 @@ namespace AIchatREVIT.Tests.Projects
             using (var box = new ProjectSandbox())
             {
                 box.Store.Create("a", box.Folder);
-                box.Store.Create("b", box.Folder);
+                box.Store.Create("b", box.Outside);
                 File.Delete(box.Locations.IndexFile);
                 Assert.Equal(ProjectError.StoreDamaged, Error(() => box.Store.Load()));
             }
@@ -158,7 +158,7 @@ namespace AIchatREVIT.Tests.Projects
                     {
                         for (int i = 0; i < 20; i++)
                         {
-                            store.Create(prefix + i, box.Folder);
+                            store.Create(prefix + i, box.NewFolder(prefix + i));
                             store.Load();
                         }
                     },

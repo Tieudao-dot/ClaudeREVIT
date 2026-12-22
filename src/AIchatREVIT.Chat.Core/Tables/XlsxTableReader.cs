@@ -162,7 +162,7 @@ namespace AIchatREVIT.Chat.Tables
         /// Thư mục dự án (TM1): đọc MỌI trang bảng tính, mọi dòng và mọi cột, đưa từng dòng cho <paramref name="row"/> (trả false
         /// thì dừng). Cùng cách đọc an toàn như <see cref="Read(byte[])"/>; hành vi đính kèm bảng không đổi.
         /// </summary>
-        internal static XlsxWorkbookResult ReadWorkbook(byte[] content, Func<string, int, SortedDictionary<int, string>, bool> row, CancellationToken token)
+        internal static XlsxWorkbookResult ReadWorkbook(byte[] content, Func<string, bool, int, SortedDictionary<int, string>, bool> row, CancellationToken token)
         {
             if (content.Length < 4 || content[0] != (byte)'P' || content[1] != (byte)'K')
             {
@@ -206,7 +206,7 @@ namespace AIchatREVIT.Chat.Tables
                             Row = (number, cells) =>
                             {
                                 token.ThrowIfCancellationRequested();
-                                stop = !row(name, number, cells);
+                                stop = !row(name, !sheet.Visible, number, cells);
                             },
                         };
                         SheetFlags flags = ReadSheet(Bytes(package.Entries, rel.Target, package.Budget), package.SharedStrings, package.DateStyles, sink);

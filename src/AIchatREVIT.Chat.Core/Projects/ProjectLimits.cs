@@ -47,6 +47,9 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Đọc khoảng ngần này ký tự thì dừng, tóm tắt ý, hỏi đọc tiếp (chủ dự án duyệt 22/12/2026). Dùng ở TM3.</summary>
         public const int PauseAfterChars = 300000;
 
+        /// <summary>Hạn chờ liệt kê thư mục (ổ mạng chậm), quá thì báo không mở được (chủ dự án duyệt 22/12/2026).</summary>
+        public static readonly TimeSpan ListTimeout = TimeSpan.FromSeconds(60);
+
         // ---------------- số kỹ thuật, khách không thấy ----------------
 
         /// <summary>Độ dài một phần nội dung đưa cho trợ lý.</summary>

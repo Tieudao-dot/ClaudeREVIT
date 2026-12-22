@@ -27,6 +27,15 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Thư mục là lối tắt (symlink / junction).</summary>
         FolderIsLink,
 
+        /// <summary>Thư mục nằm trong OneDrive hay ổ đồng bộ đám mây: không hỗ trợ.</summary>
+        FolderIsCloudSynced,
+
+        /// <summary>Thư mục đã thuộc dự án khác (<see cref="ProjectException.ProjectId"/>).</summary>
+        FolderInUse,
+
+        /// <summary>Không có bản liền trước để lấy lại, hoặc danh sách hiện tại không hỏng.</summary>
+        NothingToRestore,
+
         TooManyProjects,
         ProjectNotFound,
 
@@ -54,6 +63,16 @@ namespace AIchatREVIT.Chat.Projects
         {
             Error = error;
         }
+
+        internal ProjectException(ProjectError error, string projectId)
+            : base(error.ToString())
+        {
+            Error = error;
+            ProjectId = projectId;
+        }
+
+        /// <summary><see cref="ProjectError.FolderInUse"/>: dự án đang giữ thư mục, để giao diện mời mở.</summary>
+        public string? ProjectId { get; }
 
         public ProjectError Error { get; }
     }

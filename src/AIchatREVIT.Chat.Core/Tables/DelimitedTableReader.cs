@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 
 namespace AIchatREVIT.Chat.Tables
 {
@@ -167,13 +168,13 @@ namespace AIchatREVIT.Chat.Tables
             }
         }
 
-        internal static char Guess(string text)
+        internal static char Guess(string text, CancellationToken token = default)
         {
             char best = ',';
             int bestScore = 0;
             foreach (char candidate in Candidates)
             {
-                List<int> counts = Records(text, candidate).Take(PromptLimits.DelimiterSampleRecords)
+                List<int> counts = Records(text, candidate, token).Take(PromptLimits.DelimiterSampleRecords)
                     .Where(r => r.Any(c => c.Trim().Length > 0)).Select(r => r.Count).ToList();
                 if (counts.Count == 0)
                 {
@@ -193,7 +194,7 @@ namespace AIchatREVIT.Chat.Tables
         }
 
         /// <summary>Tách bản ghi theo RFC 4180 (CRLF, LF hoặc CR kết thúc dòng ngoài ngoặc kép).</summary>
-        internal static IEnumerable<List<string>> Records(string text, char delimiter)
+        internal static IEnumerable<List<string>> Records(string text, char delimiter, CancellationToken token = default)
         {
             var record = new List<string>();
             var cell = new StringBuilder();
@@ -202,6 +203,8 @@ namespace AIchatREVIT.Chat.Tables
             int i = 0;
             while (i < text.Length)
             {
+                // Đường đọc của thư mục dự án huỷ được cả giữa một bản ghi rất dài.
+                token.ThrowIfCancellationRequested();
                 char c = text[i];
                 if (quoted)
                 {

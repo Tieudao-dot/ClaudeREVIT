@@ -29,6 +29,9 @@ namespace AIchatREVIT.Chat.Projects
         IsLink,
 
         TimedOut,
+
+        /// <summary>Thư mục trong OneDrive / ổ đồng bộ đám mây: không hỗ trợ.</summary>
+        CloudSynced,
     }
 
     public enum SkipReason
@@ -40,6 +43,9 @@ namespace AIchatREVIT.Chat.Projects
 
         /// <summary>Sâu quá <see cref="ProjectLimits.MaxFolderDepth"/> tầng.</summary>
         TooDeep,
+
+        /// <summary>Mục của OneDrive / ổ đồng bộ đám mây.</summary>
+        CloudSynced,
     }
 
     public sealed class SkippedEntry
@@ -117,8 +123,10 @@ namespace AIchatREVIT.Chat.Projects
 
         public bool AccessDenied { get; internal set; }
 
+        public bool HasCloudEntries { get; internal set; }
+
         /// <summary>False thì phải báo "chưa liệt kê hết".</summary>
-        public bool Complete => Status == ScanStatus.Ok && !TooManyFiles && !TooDeep && !AccessDenied;
+        public bool Complete => Status == ScanStatus.Ok && !TooManyFiles && !TooDeep && !AccessDenied && !HasCloudEntries;
 
         internal List<ProjectFile> FileList { get; } = new List<ProjectFile>();
 
@@ -139,12 +147,17 @@ namespace AIchatREVIT.Chat.Projects
     /// <summary>Liệt kê file trong thư mục dự án. Chỉ đọc; gọi trên luồng nền.</summary>
     public static class ProjectScanner
     {
+        /// <summary>Liệt kê với hạn chờ đã duyệt (<see cref="ProjectLimits.ListTimeout"/>).</summary>
+        public static ProjectListing Scan(string folder, bool pdfAvailable, CancellationToken token) =>
+            Scan(folder, pdfAvailable, ProjectLimits.ListTimeout, token);
+
         /// <param name="folder">Thư mục dự án.</param>
         /// <param name="pdfAvailable">Có bộ đọc PDF (TM2) hay không.</param>
         /// <param name="timeout">Hạn chờ cả lần liệt kê.</param>
         /// <param name="token">Huỷ: ném <see cref="OperationCanceledException"/>.</param>
-        public static ProjectListing Scan(string folder, bool pdfAvailable, TimeSpan timeout, CancellationToken token)
+        public static ProjectListing Scan(string folder, bool pdfAvailable, TimeSpan timeout, CancellationToken token, CloudFolders? cloud = null)
         {
+            CloudFolders clouds = cloud ?? new CloudFolders();
             string? root = FolderAccess.Normalize(folder);
             if (root == null)
             {
@@ -153,7 +166,7 @@ namespace AIchatREVIT.Chat.Projects
 
             try
             {
-                return FolderAccess.Run(cancel => Walk(root, pdfAvailable, cancel), timeout, token);
+                return FolderAccess.Run(cancel => Walk(root, pdfAvailable, clouds, cancel), timeout, token);
             }
             catch (TimeoutException)
             {
@@ -190,8 +203,13 @@ namespace AIchatREVIT.Chat.Projects
             name.IndexOf(':') >= 0 || name.IndexOf('\\') >= 0 || name.Any(char.IsControl) || SafePaths.IsReservedDeviceName(name)
             || name.EndsWith(".", StringComparison.Ordinal) || name.EndsWith(" ", StringComparison.Ordinal);
 
-        private static ProjectListing Walk(string root, bool pdfAvailable, CancellationToken token)
+        private static ProjectListing Walk(string root, bool pdfAvailable, CloudFolders cloud, CancellationToken token)
         {
+            if (cloud.IsCloud(root))
+            {
+                return new ProjectListing(root, ScanStatus.CloudSynced);
+            }
+
             var top = new DirectoryInfo(root);
             if (!top.Exists)
             {
@@ -218,6 +236,13 @@ namespace AIchatREVIT.Chat.Projects
                     if (depth > 0)
                     {
                         directory.Refresh();
+                        if (cloud.IsCloudEntry(directory))
+                        {
+                            listing.HasCloudEntries = true;
+                            listing.Skip(relative, SkipReason.CloudSynced);
+                            continue;
+                        }
+
                         if (FolderAccess.IsLink(directory))
                         {
                             listing.Skip(relative, SkipReason.Link);
@@ -253,6 +278,14 @@ namespace AIchatREVIT.Chat.Projects
                     // Thư mục con add-in ghi quy tắc vào: không phải tài liệu của khách.
                     if (depth == 0 && isDirectory && string.Equals(entry.Name, ProjectRuleStore.FolderName, StringComparison.OrdinalIgnoreCase))
                     {
+                        continue;
+                    }
+
+                    // Trước "lối tắt": mục của ổ đồng bộ cũng là reparse point.
+                    if (cloud.IsCloudEntry(entry))
+                    {
+                        listing.HasCloudEntries = true;
+                        listing.Skip(path, SkipReason.CloudSynced);
                         continue;
                     }
 

@@ -45,8 +45,11 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>TM2: chương trình đọc PDF tắt bất thường.</summary>
         ReaderFailed,
 
-        /// <summary>TM2: chữ nghi sai do font cũ.</summary>
+        /// <summary>Chữ nghi sai do font cũ (<see cref="ISuspectTextDetector"/>; bộ nhận làm ở TM2).</summary>
         SuspectFont,
+
+        /// <summary>File của OneDrive / ổ đồng bộ đám mây.</summary>
+        CloudSynced,
     }
 
     [Flags]
@@ -72,9 +75,6 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Word: hình, hộp chữ, công thức, chú thích… không lấy được.</summary>
         ContentDropped = 1 << 12,
 
-        /// <summary>Word: đầu trang, chân trang hay chú thích cuối có chữ mà không lấy.</summary>
-        HeadersNotRead = 1 << 13,
-
         /// <summary>Quá dài: chỉ đọc tới <see cref="DocumentContent.LastSheet"/> dòng <see cref="DocumentContent.LastRow"/>.</summary>
         CutShort = 1 << 14,
     }
@@ -82,7 +82,7 @@ namespace AIchatREVIT.Chat.Projects
     /// <summary>Nội dung đọc được của một file, chia phần.</summary>
     public sealed class DocumentContent
     {
-        private const ReadNotes Missing = ReadNotes.FormulaWithoutValue | ReadNotes.CellsCut | ReadNotes.ContentDropped | ReadNotes.HeadersNotRead | ReadNotes.CutShort;
+        private const ReadNotes Missing = ReadNotes.FormulaWithoutValue | ReadNotes.CellsCut | ReadNotes.ContentDropped | ReadNotes.CutShort;
 
         private DocumentContent(ReadStatus status, ReadReason reason, ReadNotes notes, IReadOnlyList<string> parts, int chars)
         {
@@ -107,6 +107,12 @@ namespace AIchatREVIT.Chat.Projects
         public string? LastSheet { get; private set; }
 
         public int LastRow { get; private set; }
+
+        /// <summary>Excel: tên các trang ẩn đã đọc (tiêu đề trang trong nội dung cũng ghi rõ).</summary>
+        public IReadOnlyList<string> HiddenSheets { get; internal set; } = new string[0];
+
+        /// <summary>Word: phần ngoài thân bài đã đọc.</summary>
+        public IReadOnlyList<AIchatREVIT.Skills.Docx.DocxPartKind> ExtraParts { get; internal set; } = new AIchatREVIT.Skills.Docx.DocxPartKind[0];
 
         public static DocumentContent Unreadable(ReadReason reason) => new DocumentContent(ReadStatus.Unreadable, reason, ReadNotes.None, new string[0], 0);
 
@@ -147,6 +153,12 @@ namespace AIchatREVIT.Chat.Projects
             parts.Add(text.Substring(start));
             return parts;
         }
+    }
+
+    /// <summary>Điểm cắm kiểm chữ nghi sai do font cũ (TCVN3, VNI), áp cho mọi loại file. Bộ nhận làm ở TM2.</summary>
+    public interface ISuspectTextDetector
+    {
+        bool IsSuspect(string text, System.Threading.CancellationToken token);
     }
 
     /// <summary>Điểm cắm bộ đọc PDF (TM2). Nhận byte đã kiểm đường dẫn và cỡ; không nhận đường dẫn.</summary>

@@ -106,7 +106,7 @@ namespace AIchatREVIT.Tests.Projects
         }
 
         [Fact]
-        public void FolderGone_AddinCopyIsKept_ThenReportedStale_FolderNotRecreated()
+        public void FolderGone_AddinCopyIsKept_ThenUpdatedByTheNextCheck_FolderNotRecreated()
         {
             using (var box = new ProjectSandbox())
             {
@@ -120,7 +120,11 @@ namespace AIchatREVIT.Tests.Projects
                 Assert.False(Directory.Exists(box.Folder));
 
                 Directory.Move(box.Folder + "-mat", box.Folder);
-                Assert.Equal(RuleFolderState.Stale, Assert.Single(box.Rules.Check(project.Id)).State);
+                RuleSyncStatus updated = Assert.Single(box.Rules.Check(project.Id));
+                Assert.Equal(RuleFolderState.InSync, updated.State);
+                Assert.True(updated.Updated);
+                Assert.Equal("v2", File.ReadAllText(Mirror(box, "R")));
+                Assert.False(Assert.Single(box.Rules.Check(project.Id)).Updated);
                 Assert.Equal(RuleFolderState.InSync, box.Rules.Save(project.Id, id, "v3").Folder);
 
                 File.Delete(Mirror(box, "R"));

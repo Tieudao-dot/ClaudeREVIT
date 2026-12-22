@@ -49,6 +49,14 @@ namespace AIchatREVIT.Tests.Projects
             return path;
         }
 
+        /// <summary>Thư mục mới trong sandbox (mỗi dự án một thư mục).</summary>
+        public string NewFolder(string name)
+        {
+            string path = Path.Combine(Root, "f-" + name);
+            Directory.CreateDirectory(path);
+            return path;
+        }
+
         public ProjectListing Scan() => ProjectScanner.Scan(Folder, false, Wait, CancellationToken.None);
 
         public DocumentContent Read(ProjectListing listing, int number) => new ProjectDocumentReader().Read(listing, number, Wait, CancellationToken.None);
@@ -107,14 +115,19 @@ namespace AIchatREVIT.Tests.Projects
         private const string S = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
         private const string R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
-        public static byte[] Docx(string body, string? header = null)
+        public static byte[] Docx(string body, params (string Type, string Name, string Inner)[] parts)
         {
             var entries = new List<(string, string)> { ("word/document.xml", "<w:document xmlns:w=\"" + W + "\"><w:body>" + body + "</w:body></w:document>") };
-            if (header != null)
+            var rels = new StringBuilder("<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
+            for (int i = 0; i < parts.Length; i++)
             {
-                entries.Add(("word/header1.xml", "<w:hdr xmlns:w=\"" + W + "\">" + header + "</w:hdr>"));
+                (string type, string name, string inner) = parts[i];
+                string root = type == "header" ? "hdr" : type == "footer" ? "ftr" : type;
+                rels.Append("<Relationship Id=\"r" + i + "\" Type=\"" + R + "/" + type + "\" Target=\"" + name + "\"/>");
+                entries.Add(("word/" + name, "<w:" + root + " xmlns:w=\"" + W + "\">" + inner + "</w:" + root + ">"));
             }
 
+            entries.Add(("word/_rels/document.xml.rels", rels.Append("</Relationships>").ToString()));
             return Zip(entries.ToArray());
         }
 

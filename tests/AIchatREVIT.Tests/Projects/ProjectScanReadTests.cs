@@ -226,6 +226,7 @@ namespace AIchatREVIT.Tests.Projects
                 Assert.Contains("## Một\n1: d1 |", all);
                 Assert.Contains("z700 |", all);
                 Assert.Contains("## Hai\n5: | " + longText + " |", all);
+                Assert.Empty(content.HiddenSheets);
 
                 // Nút đính kèm bảng: vẫn chỉ trang đầu, 500 dòng, 20 cột.
                 TableData table = XlsxTableReader.Read(book);
@@ -263,13 +264,9 @@ namespace AIchatREVIT.Tests.Projects
         {
             using (var box = new ProjectSandbox())
             {
-                DocumentContent full = box.ReadFile("a.docx", Docx(Paragraph("Tường dày 220"), Paragraph(" ")));
+                DocumentContent full = box.ReadFile("a.docx", Docx(Paragraph("Tường dày 220")));
                 Assert.Equal(ReadStatus.Full, full.Status);
                 Assert.Contains("Tường dày 220", full.Parts.Single());
-
-                DocumentContent header = box.ReadFile("b.docx", Docx(Paragraph("thân"), Paragraph("Chủ đầu tư")));
-                Assert.Equal(ReadStatus.Partial, header.Status);
-                Assert.Equal(ReadNotes.HeadersNotRead, header.Notes);
 
                 DocumentContent picture = box.ReadFile("c.docx", Docx(Paragraph("chữ") + "<w:p><w:r><w:drawing/></w:r></w:p>"));
                 Assert.Equal(ReadStatus.Partial, picture.Status);
