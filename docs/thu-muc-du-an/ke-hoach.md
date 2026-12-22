@@ -247,5 +247,6 @@ TM1 đạt phần kiểm được trên cloud: `rvt/tmda-1-loi-test` @ `4725d93`
 | 3 | Bộ cài to thêm vì chương trình phụ | Tăng bộ đệm nén của Inno Setup lên 64 MB |
 | 4 | Trần bộ nhớ của chương trình phụ | 1 GB; vượt thì riêng file đó báo không đọc được |
 | 5 | Tiêu đề "Trang 1", "Trang 2"… trong nội dung PDF | Duyệt |
+| 6 | Chỉ 1–3 dòng font cũ lẫn trong file tốt | Xét thêm từng dòng (từ 4 tiếng nghi, 2 dấu hiệu mạnh, 60% tiếng có dấu là nghi); dòng dưới 4 tiếng vẫn có thể lọt |
 
 Chọn kỹ thuật của thread, khách không thấy: giấy phép để cạnh chương trình phụ. Khi làm ký số phải ký thêm file `.exe` phụ.
