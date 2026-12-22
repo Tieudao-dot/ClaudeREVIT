@@ -326,7 +326,7 @@ Lượt test độc lập mới, máy cloud Linux. Chưa chạy trên Windows / 
 
 ### Cấy lỗi
 
-51 lỗi trong `Chat.Core/History` (không tính bài soi danh sách chỗ ghi). 48 đỏ sau khi thêm test. Còn xanh: hai lỗi nuốt lỗi
+48 lỗi trong `Chat.Core/History` (không tính bài soi danh sách chỗ ghi). 45 đỏ sau khi thêm test. Còn xanh: hai lỗi nuốt lỗi
 của nút xoá (chỉ test trên Windows bắt được) và bỏ câu kiểm lối tắt trong `Commit` (tương đương: dòng kế vẫn chặn ghi).
 
 Bài `EveryPlaceThatWritesDeletesOrRenames_IsOnTheReviewedList` không soi lời gọi `Delete(code)`, `KeepDamaged`, `CopyDamaged`,
