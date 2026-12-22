@@ -193,3 +193,30 @@ Xoá `obj` / `bin` / `out`, build add-in 2024–2027: 0 cảnh báo, 0 lỗi. Bi
   `check-package.ps1` đạt. Chưa chạy CI.
 - File đang được thay (Word lưu, phiên Revit khác): tài liệu dự án vắng hay bị giữ thì thử lại khoảng 300 ms
   (`FolderAccess.ReadSteadily`) trước khi báo không thấy / không mở được.
+
+## Luật `×`, `÷` (mục 16 dòng 9) và chốt dừng chỉnh bộ nhận font
+
+`×`, `÷` không là căn cứ khi dấu đứng đầu tiếng (`×CH`, `÷a`) hoặc tiếng đúng dạng chữ, dấu, chữ HOA (`B÷C`, `M×N`), áp cho
+cả dòng, ô, khúc và cả file. Tiếng còn ký tự font cũ khác thì xét theo ký tự đó (`WithoutDimensionSigns`).
+
+Đo (chèn giữa file tốt / đứng riêng, 70 câu), bằng trước khi có luật: TCVN3 69, 70; chữ hoa 60, 63; VNI 65, 68; chữ hoa
+65, 68. 24 640 dòng phải đọc được (và bản chữ hoa kiểu net48): báo nhầm 0. Bộ đo cũ của người viết: không đổi. Các dòng
+khoảng trục, kích thước, bu lông đã báo: không còn bị từ chối, kể cả file chỉ toàn dòng đó.
+
+Phương án đúng nguyên lời lúc đầu (bỏ mọi `×`, `÷`, chỉ khi xét dòng) làm mất "Khe lún giữa hai khối nhà rộng 50." nên
+không dùng.
+
+## Biết trước, chưa sửa
+
+Chủ dự án chốt dừng chỉnh bộ nhận font ở đây (22/12/2026); chỉnh tiếp khi đã thử hồ sơ thật.
+
+| Kiểu | Đã đo (net10.0) |
+| --- | --- |
+| Kích thước viết thường `b×t, d×c, m×n` | Một dòng "Kích thước b×t, d×c, m×n" làm cả file bị từ chối; riêng `b×t` thì từ khi lặp nhiều dòng |
+| Hai chữ một bên `TH×NG, TH×NH` | Một vài dòng trong file tốt thì đọc được; 30 dòng liền thì bị từ chối |
+| Dòng toàn biến `µ` (`µy µo µi µc`) | Bị từ chối |
+| `VỮA` và chữ có "ữ" gõ Caps Lock (TCVN3 `V÷A`) | Tiếng đó không còn là căn cứ: "V÷A M¸C 75" đứng một mình lọt |
+| Chữ rất ngắn, file trộn chỉ vài tiếng font cũ | Có thể lọt |
+
+Kiểm sau lần sửa này (máy cloud): xoá `obj` / `bin` / `out`, build add-in 2024–2027 0 cảnh báo, 0 lỗi; biên dịch test ba nền
+(`-p:AllTestFrameworks=true`) 0 lỗi; `dotnet test` net10.0 4517/4517; `check-package.ps1` đạt. Chưa chạy CI.

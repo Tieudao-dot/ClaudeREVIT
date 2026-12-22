@@ -135,6 +135,45 @@ namespace AIchatREVIT.Tests.Projects
             Assert.True(Suspect(good + "\n" + line + "\n" + good), line);
         }
 
+        /// <summary>Khoảng trục, kích thước: "×", "÷" đứng đầu tiếng hay dạng chữ, dấu, chữ HOA (mục 16 dòng 9).</summary>
+        private static readonly string[] Dimensions =
+        {
+            "Trục B÷C, M÷N, T÷P", "Kích thước B×T, D×C", "Kích thước B×T, D×C, M×N", "3×CH, 4×NG", "3×CH, 4×NG, 5×NH",
+            "Bu lông 4×M16, 6×M20, 8×M24", "nhịp 3÷a 4÷b",
+        };
+
+        [Fact]
+        public void DimensionLines_AreNeverSuspect_EvenAWholeFileOfThem()
+        {
+            string good = string.Join("\n", Enumerable.Repeat(string.Join("\n", Good), 5));
+            var texts = new List<string> { string.Join("\n", Dimensions), string.Join(" | ", Dimensions) };
+            foreach (string line in Dimensions)
+            {
+                string many = string.Join("\n", Enumerable.Repeat(line, 100));
+                texts.AddRange(new[] { line, good + "\n" + line + "\n" + good, many, good + "\n" + many + "\n" + good });
+            }
+
+            foreach (string text in texts)
+            {
+                Assert.False(Suspect(text), text);
+                Assert.False(Detector.IsSuspect(text, true, CancellationToken.None), text);
+            }
+        }
+
+        [Theory]
+        [InlineData("Khe lón gi÷a hai khèi nhµ réng 50.")]
+        [InlineData("KHE LóN GI÷A HAI KHèI NHµ RéNG 50.")]
+        public void ALineNeedingTheDivisionSign_IsStillCaughtInAGoodFile(string line)
+        {
+            string good = string.Join("\n", Enumerable.Repeat(string.Join("\n", Good), 5));
+            Assert.True(Suspect(good + "\n" + line + "\n" + good), line);
+        }
+
+        [Theory]
+        [InlineData("V÷a m¸c 75")] // chữ, dấu, chữ thường: vẫn là căn cứ
+        [InlineData("§×N §×M nhµ")] // đúng dạng kích thước nhưng còn ký tự font cũ khác: xét theo ký tự đó
+        public void ShortLegacyText_WithThoseSigns_IsStillCaught(string line) => Assert.True(Suspect(line), line);
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

@@ -61,6 +61,9 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Ký hiệu (không phải chữ cái) mà TCVN3 dùng làm chữ Việt: dấu hiệu mạnh.</summary>
         private static readonly char[] TcvnSymbols = "\u00A8\u00A9\u00AA\u00AB\u00AC\u00AD\u00AE\u00B5\u00B6\u00B7\u00B8\u00B9\u00BB\u00BC\u00BD\u00BE\u00D7\u00F7".ToCharArray();
 
+        /// <summary>Dấu nhân, dấu chia: ở vị trí của kích thước thì không làm căn cứ.</summary>
+        private static readonly char[] DimensionSigns = { '\u00D7', '\u00F7' };
+
         /// <summary>Ø ø × ÷ ± ° ½ ¼ ¾ ² ³ ¹ ® © ¶ ª º « » · . Không có µ và §: TCVN3 dùng làm "à" và "Đ" (chủ dự án chốt 22/12/2026).</summary>
         private const string TechnicalSymbols = "\u00D8\u00F8\u00D7\u00F7\u00B1\u00B0\u00BD\u00BC\u00BE\u00B2\u00B3\u00B9\u00AE\u00A9\u00B6\u00AA\u00BA\u00AB\u00BB\u00B7";
 
@@ -109,7 +112,8 @@ namespace AIchatREVIT.Chat.Projects
                 {
                     if (word.Length > 0)
                     {
-                        Seen seen = Judge(word.ToString());
+                        string read = word.ToString();
+                        Seen seen = WithoutDimensionSigns(read, Judge(read));
                         word.Clear();
                         block.Add(seen);
                         line.Add(seen);
@@ -334,6 +338,38 @@ namespace AIchatREVIT.Chat.Projects
             }
 
             return seen;
+        }
+
+        /// <summary>
+        /// "×", "÷" đứng đầu tiếng ("×CH", "÷a"), hay tiếng đúng dạng chữ, dấu, chữ HOA ("B÷C", "M×N"): kích thước, khoảng trục, không
+        /// phải căn cứ font cũ (chủ dự án chốt 22/12/2026, cho cả dòng, ô, khúc và cả file). Còn ký tự ngoài ASCII khác thì xét theo
+        /// ký tự đó. Dấu ở chỗ khác ("gi÷a", "V÷a") vẫn tính.
+        /// </summary>
+        private static Seen WithoutDimensionSigns(string word, Seen seen)
+        {
+            int at = word.IndexOfAny(DimensionSigns);
+            if (at < 0 || (at > 0 && !(word.Length == 3 && at == 1 && char.IsUpper(word[2]))))
+            {
+                return seen;
+            }
+
+            bool other = false;
+            bool strong = HasCapitalInside(word);
+            foreach (char c in word.TrimEnd('\u00AE', '\u00A9'))
+            {
+                if (c >= 128 && Array.IndexOf(DimensionSigns, c) < 0)
+                {
+                    other = true;
+                    strong |= Array.IndexOf(TcvnSymbols, c) >= 0;
+                }
+            }
+
+            if (!other)
+            {
+                return Seen.None;
+            }
+
+            return strong ? seen : seen & ~Seen.TcvnStrong;
         }
 
         /// <summary>

@@ -25,6 +25,10 @@ Mở `cmd` trong thư mục `pdf`, gõ `AIchatREVIT.PdfReader.exe < "C:\duong-da
 
 Với PDF gõ bằng `.VnTime` (TCVN3) và `VNI-Times`: `ra.txt` phải có dòng `L <số trang>`. Ghi lại file nào không có.
 
+Thử cả hồ sơ thật có kích thước viết thường (`b×t`, `m×n`), hai chữ một bên (`TH×NG`), biến `µ`, và hồ sơ font cũ gõ
+Caps Lock hoặc rất ngắn: ghi lại file đúng mà bị báo "font cũ" và file font cũ mà lọt (xem "Biết trước, chưa sửa" ở bàn giao
+TM2).
+
 ## 4. Sau khi có TM3 / TM4
 
 1. Đọc một PDF thường: trợ lý trích đúng ý, ghi tên file và số trang.
