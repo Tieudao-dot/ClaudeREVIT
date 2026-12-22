@@ -227,7 +227,8 @@ namespace AIchatREVIT.Tests.Agent
                 StreamSamples.TextDelta("Hai."), StreamSamples.ResultSuccess);
 
             Assert.Equal("Một.Hai.", sink.Text);
-            Assert.Equal(AgentTexts.StatusAnswering, sink.Statuses.Last());
+            // Không xét trạng thái cuối: "đang chờ" lúc mở lượt báo từ luồng khác, có thể tới sau khi claude giả đã in xong.
+            Assert.True(sink.Statuses.LastIndexOf(AgentTexts.StatusAnswering) > sink.Statuses.LastIndexOf(AgentTexts.StatusCompacting));
         }
 
         [Fact]

@@ -33,7 +33,8 @@ giữ câu "quá dài" như cũ.
 Thêm vào `CompactionTests.cs` (không sửa, không bỏ test cũ). Cấy lỗi vào đọc sự kiện, một dòng mỗi lượt, trả dòng trạng
 thái, gỡ biến, chọn câu lỗi: test đỏ.
 
-- `dotnet test tests/AIchatREVIT.Tests` (net10.0): 4572/4572 đạt.
+- `dotnet test tests/AIchatREVIT.Tests` (net10.0): 4572/4572 đạt (một lần chạy giữa chừng đỏ đúng test thiết bị chập chờn đã biết
+  `UnreadableFileForAMoment_IsNotTreatedAsEmpty`, sửa ở nhánh `rvt/qltb-test-on-dinh`).
 - Build add-in Revit 2024, 2025, 2026, 2027: 0 cảnh báo, 0 lỗi.
 
 ## Chưa kiểm được
