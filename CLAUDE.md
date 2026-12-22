@@ -566,6 +566,10 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   lấy lượt", không đổi điều được kiểm. Ảnh giao diện trên CI (50 cảnh): "Để nguyên", không sửa `ci.yml`. "Duyệt cả": giờ
   trên tin "14:32", khác ngày "21/12/2026 14:32"; "Xem thêm" / "Thu gọn"; tin Hệ thống cũng có giờ; giờ của câu trả lời là
   lúc bắt đầu lượt; file xuất không ghi giờ; mở lại khung chat thì tin dài gập lại.
+- **22/12/2026, chốt sau test độc lập của UX 3** (chủ dự án, nút bấm), `rvt/ux3-test` @ `6aa542d`: lỗi khối "Bắt đầu
+  nhanh" tự nhảy về đầu khi khách đang cuộn xem: "Chỉ cuộn về đầu lúc vừa hiện"; lỗi nút "↓ Có tin mới" khi cuộc trò chuyện
+  trống: "Ẩn nút khi khối đang hiện". Ghi nhận: lần đẩy `rvt/ux3-test` này CI trên repo gốc `Tieudao-dot/ClaudeREVIT` đã
+  nhận chạy trở lại (lần chạy `50977705045`).
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
