@@ -18,12 +18,12 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
 
 | Số | Ngày | Tóm tắt | Trạng thái | Nhánh / commit / CI |
 | --- | --- | --- | --- | --- |
-| F1 | 22/12/2026 | Thẻ thông báo, thẻ kế hoạch mở ở cửa sổ riêng, không đẩy mất ô nhập | đang sửa (cụm 1, `rvt/fb-cua-so`) | |
-| F2 | 22/12/2026 | Đính kèm ảnh, PDF, Word vào ô nhập theo từng tin | đang sửa (chờ nhánh xuất phát, chưa viết mã) | |
-| F3 | 22/12/2026 | Báo khi dừng chờ trả lời; chế độ tự chọn làm một mạch rồi báo lại bằng popup | đang sửa (cụm 1, `rvt/fb-cua-so`) | |
-| F4 | 22/12/2026 | Bớt thông báo lúc mới vào dùng | đang sửa (chờ nhánh xuất phát, chưa viết mã) | |
+| F1 | 22/12/2026 | Thẻ thông báo, thẻ kế hoạch mở ở cửa sổ riêng, không đẩy mất ô nhập | đang sửa (cụm 1: test đạt, đang đưa thẻ Hoàn tác về khung chat) | `rvt/fb-cua-so-test` @ `3017958`, CI `51134043505` xanh |
+| F2 | 22/12/2026 | Đính kèm ảnh, PDF, Word vào ô nhập theo từng tin | chờ làm sau cụm trước (chưa viết mã) | |
+| F3 | 22/12/2026 | Báo khi dừng chờ trả lời; chế độ tự chọn làm một mạch rồi báo lại bằng popup | đang sửa (cụm 1: test đạt, đang đưa thẻ Hoàn tác về khung chat) | `rvt/fb-cua-so-test` @ `3017958`, CI `51134043505` xanh |
+| F4 | 22/12/2026 | Bớt thông báo lúc mới vào dùng | đang sửa (đang viết mã) | `rvt/fb-bot-thong-bao` |
 | F5 | 22/12/2026 | Lỗi: mở lại file thiết kế thì mất cuộc trò chuyện | đã lên plan, chủ dự án báo sửa phần phòng mất; nguyên nhân gốc chờ phép thử | |
-| F6 | 22/12/2026 | Tự nén cuộc trò chuyện khi gần quá dài | đang sửa (chờ nhánh xuất phát, chưa viết mã) | |
+| F6 | 22/12/2026 | Tự nén cuộc trò chuyện khi gần quá dài | chờ làm sau cụm trước (chưa viết mã) | |
 
 ## Chi tiết từng mục
 
