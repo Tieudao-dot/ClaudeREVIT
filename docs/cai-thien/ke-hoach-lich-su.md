@@ -15,6 +15,10 @@ Trạng thái: **chủ dự án đã duyệt 22/12/2026, đang làm đợt 1.** 
 Câu chữ đợt 1: "Duyệt cả bốn". Xoá một cuộc: "Xoá luôn bản giữ lại" (`.hong` và file tạm của dự án đó). Các điểm "sẽ tự
 chọn" còn lại: đồng ý. Câu báo "chưa xoá hết" của lệnh dọn là câu chữ mới, phải duyệt trước khi đẩy.
 
+Hai câu "chưa xoá hết" của lệnh dọn (22/12/2026, đã duyệt): "Mình đã xoá lịch sử trong khung chat, nhưng một bản ghi trên
+máy vẫn còn. Bạn thử lại sau nhé." và khi Claude Code quá cũ: "Mình đã xoá lịch sử trong khung chat, nhưng một bản ghi trên
+máy vẫn còn. Bạn cập nhật Claude Code rồi xoá lại nhé."
+
 Ràng buộc lệnh dọn: máy build không chạy lệnh này (chỉ `--version`, `--help`), test bằng FakeClaude; đường dẫn chỉ được là thư
 mục làm việc riêng của add-in, không qua lối tắt, có test tĩnh chặn; đi qua lớp chạy tiến trình sẵn có; bản Claude Code không
 có lệnh thì báo chưa xoá hết, không lỗi; chủ dự án thử trên máy thật.

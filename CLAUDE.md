@@ -1596,6 +1596,10 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `McpHttpServer.cs` và `DeviceTransport.cs`, đối chiếu số lệnh trong `docs/tong-quan.md`, `CLAUDE.md`, `README.md` với danh mục lệnh thật,
   bắt đoạn "Trạng thái" đầu `README.md` kẹt ở giai đoạn cũ, đòi mọi `docs/checklist-*.md` (trừ giai đoạn 0) có trong `build.ps1`, và thử bộ che chữ
   của gói báo lỗi (`SupportBundleSanitizer.Clean`) riêng, không nhờ bộ lọc nhật ký.
+- Xoá lịch sử trò chuyện (đợt 1 việc riêng, 22/12/2026, chi tiết `docs/ban-giao/lich-su1.md`): mọi đường xoá ở
+  `Chat.Core/History/ChatHistoryController.Deletion.cs` và `ChatHistoryStore` (`RemoveConversation`, `DeleteProject`,
+  `DeleteAll`): chỉ báo đã xoá khi không còn trong `.json` / `.hong` / `.tmp`. `claude purge` chỉ dựng ở
+  `ClaudeLocalDataCleaner.cs` (không bao giờ mọi dự án; test tĩnh giữ); máy build không chạy lệnh này, test dùng FakeClaude.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 
