@@ -23,6 +23,8 @@ namespace AIchatREVIT.FakeClaude
     /// nó và của chính mình vào &lt;file&gt;;</item>
     /// <item>Đợt UX: <c>@control-response &lt;json&gt;</c> trả lời yêu cầu <c>initialize</c> (kiểu SDK, <c>--input-format
     /// stream-json</c>) bằng <c>control_response</c> thành công mang đối tượng &lt;json&gt; (tài khoản, danh sách model).</item>
+    /// <item><c>@env-log &lt;tên&gt; &lt;file&gt;</c>: ở MỌI lần chạy (cả <c>--version</c>, <c>auth</c>), ghi thêm một dòng
+    /// "giá trị biến nhận được (hoặc &lt;unset&gt;), tab, tham số cách nhau bằng dấu cách" vào file.</item>
     /// <item><c>@raw-hex &lt;hex&gt;</c>: in các byte thô (không thêm xuống dòng).</item>
     /// <item>Giai đoạn 7 (test nghiệm thu), gọi lệnh MCP thật qua HTTP theo file <c>--mcp-config</c> add-in đưa:
     /// <c>@mcp-call &lt;lệnh&gt; &lt;json tham số&gt;</c> in tin <c>tool_use</c> rồi tin <c>tool_result</c> như Claude Code;
@@ -57,6 +59,14 @@ namespace AIchatREVIT.FakeClaude
 
             string[] scenario = scenarioPath != null ? File.ReadAllLines(scenarioPath, new UTF8Encoding(false)) : new string[0];
             _stdout = Console.OpenStandardOutput();
+
+            string? envLog = Directive(scenario, "@env-log");
+            if (envLog != null)
+            {
+                int space = envLog.IndexOf(' ');
+                string value = Environment.GetEnvironmentVariable(envLog.Substring(0, space)) ?? "<unset>";
+                File.AppendAllText(envLog.Substring(space + 1), value + "\t" + string.Join(" ", args) + "\n", new UTF8Encoding(false));
+            }
 
             if (args.Contains("--version") || args.Contains("-v"))
             {
