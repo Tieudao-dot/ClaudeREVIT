@@ -108,11 +108,13 @@ namespace AIchatREVIT.Tests.Projects
         }
 
         // Tiếng TCVN3 nghi: "c\u00ABng" (công), "kh\u00ABng" (không) có dấu hiệu mạnh; "ch\u00F1" (chủ), "v\u00EDi" (với) không.
-        // Ba con số 4 tiếng / 2 dấu hiệu mạnh / 60% đổi thì sửa các dòng dưới đây theo.
+        // Ba con số 3 tiếng / 1 dấu hiệu mạnh / 60% đổi thì sửa các dòng dưới đây theo.
         [Theory]
         [InlineData("c\u00ABng kh\u00ABng ch\u00F1 v\u00EDi", true)] // 4 nghi, 2 mạnh
-        [InlineData("c\u00ABng kh\u00ABng ch\u00F1", false)] // 3 nghi
-        [InlineData("c\u00ABng ch\u00F1 v\u00EDi ch\u00F1", false)] // 1 mạnh
+        [InlineData("c\u00ABng kh\u00ABng ch\u00F1", true)] // 3 nghi: vừa đủ
+        [InlineData("c\u00ABng kh\u00ABng", false)] // 2 nghi
+        [InlineData("c\u00ABng ch\u00F1 v\u00EDi ch\u00F1", true)] // 1 mạnh: vừa đủ
+        [InlineData("ch\u00F1 v\u00EDi ch\u00F1 v\u00EDi", false)] // không dấu hiệu mạnh
         [InlineData("c\u00ABng kh\u00ABng ch\u00F1 v\u00EDi nền cột", true)] // 4 trên 6 tiếng có dấu
         [InlineData("c\u00ABng kh\u00ABng ch\u00F1 v\u00EDi nền cột dầm", false)] // 4 trên 7: dưới 60%
         [InlineData("c\u00ABng kh\u00ABng\nch\u00F1 v\u00EDi", false)] // hai dòng không cộng vào nhau

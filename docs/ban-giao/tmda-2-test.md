@@ -120,3 +120,25 @@ Câu còn lọt ở 4 / 2, ví dụ: "Lớp bê tông lót móng dày 100 mm, đ
 Xoá `obj` / `bin` / `out`, build add-in 2024–2027: 0 cảnh báo, 0 lỗi. Biên dịch test ba nền: 0 lỗi. `dotnet test` net10.0:
 4483/4483. `check-package.ps1`: đạt. Chưa đẩy, chưa chạy CI.
 
+## Chốt mức 3 / 1
+
+Chủ dự án chọn 3 tiếng nghi, 1 dấu hiệu mạnh, giữ 60% (mục 16 dòng 6 kế hoạch, đã gộp `840e859`). Đổi `LineSuspect` 4 → 3,
+`LineStrong` 2 → 1 trong `LegacyFontDetector`.
+
+Đo lại trên đủ bộ mẫu: TCVN3 69/70, VNI 65/70, TCVN3 chữ hoa 60/70, VNI chữ hoa 65/70; báo nhầm 0/24640 (chèn giữa file tốt
+và đứng riêng), 0/265 file 100 dòng. Bộ 227 mẫu: báo nhầm 0; TCVN3 97/110, VNI 66/92 khi không khai font (trước 91 và 58).
+
+Dòng kỳ vọng đã đổi (chỉ test của TM2, test canh báo nhầm giữ nguyên):
+
+| File | Trước | Sau |
+| --- | --- | --- |
+| `LegacyFontReviewTests.OneLineInAGoodFile` | `c«ng kh«ng chñ` (3 nghi) → không nghi | → nghi (vừa đủ) |
+| như trên | chưa có | thêm `c«ng kh«ng` (2 nghi) → không nghi |
+| như trên | `c«ng chñ víi chñ` (1 mạnh) → không nghi | → nghi (vừa đủ) |
+| như trên | chưa có | thêm `chñ víi chñ víi` (0 mạnh) → không nghi |
+| như trên, chú thích | "4 tiếng / 2 dấu hiệu mạnh" | "3 tiếng / 1 dấu hiệu mạnh" |
+| `LegacyFontLineTests.OneToThreeLegacyLines…` | dòng đơn còn lọt là hai câu TCVN3, hai câu VNI đã liệt kê | không câu nào lọt (`Assert.Empty`), sửa chú thích đi kèm |
+
+Tại chỗ: build bốn đời 0 cảnh báo, 0 lỗi; biên dịch test ba nền 0 lỗi; `dotnet test` net10.0 4485/4485; `check-package.ps1`
+đạt.
+

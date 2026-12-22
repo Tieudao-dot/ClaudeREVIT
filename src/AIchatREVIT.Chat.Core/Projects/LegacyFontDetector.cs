@@ -40,10 +40,10 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Đoạn rất ngắn: ít tiếng hơn cũng đủ khi phần lớn tiếng ngoài ASCII là nghi và đều mang dấu hiệu mạnh.</summary>
         private const int DensePercent = 60;
         /// <summary>
-        /// Xét từng dòng / ô (chủ dự án duyệt 22/12/2026): số tiếng nghi, số dấu hiệu mạnh, phần trăm tiếng có dấu là nghi.
+        /// Xét từng dòng / ô (chủ dự án chốt 22/12/2026 sau khi đo): số tiếng nghi, số dấu hiệu mạnh, phần trăm tiếng có dấu là nghi.
         /// </summary>
-        private const int LineSuspect = 4;
-        private const int LineStrong = 2;
+        private const int LineSuspect = 3;
+        private const int LineStrong = 1;
         private const int LinePercent = 60;
 
         private const int MinGarbage = 10;

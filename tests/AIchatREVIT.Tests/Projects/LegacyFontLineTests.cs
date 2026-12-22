@@ -133,14 +133,10 @@ namespace AIchatREVIT.Tests.Projects
 
             _output.WriteLine((vni ? "VNI" : "TCVN3") + " chèn 1/2/3 dòng: " + caught[1] + "/" + tried[1] + ", " + caught[2] + "/" + tried[2] + ", " + caught[3] + "/" + tried[3]);
             _output.WriteLine("Dòng đơn lọt (" + missed.Count + "/" + Inserted.Length + "): " + string.Join(" // ", missed));
-            // Từ 2 dòng: bắt hết. Một dòng đơn: hai câu dưới đây chưa đủ 4 tiếng nghi hay 2 dấu hiệu mạnh (nhiều tiếng đổi bảng
-            // vẫn là tiếng Việt hợp lệ), nên còn lọt với ba con số đã duyệt.
+            // Từ 2 dòng: bắt hết. Một dòng đơn: với mức chốt 3 tiếng nghi, 1 dấu hiệu mạnh thì 20 câu mẫu này không câu nào lọt.
             Assert.Equal(tried[2], caught[2]);
             Assert.Equal(tried[3], caught[3]);
-            string[] known = vni
-                ? new[] { "Bản vẽ kiến trúc phần móng và kết cấu.", "Lan can ban công cao 1100, chấn song thép hộp." }
-                : new[] { "Độc lập - Tự do - Hạnh phúc", "Lan can ban công cao 1100, chấn song thép hộp." };
-            Assert.Equal(known, missed.ToArray());
+            Assert.Empty(missed);
         }
 
         [Theory]

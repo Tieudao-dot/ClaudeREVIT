@@ -68,6 +68,9 @@ không nhận; mẫu do chính người viết bộ nhận tạo ra, cần thử
 
 ## Lượt ba: xét từng dòng và từng ô (mục 16 dòng 6)
 
+> Cập nhật sau bước test lượt hai: chủ dự án chốt mức **3 tiếng nghi, 1 dấu hiệu mạnh**, 60% (22/12/2026). Mã đang dùng mức
+> này; các số 4 / 2 và bảng đo dưới đây là lúc viết lượt ba. Số đo mới ở `tmda-2-test.md`, mục "Chốt mức 3 / 1".
+
 Thêm vào cách xét theo khúc: một dòng (đoạn Word, hàng Excel / CSV, dòng PDF) hoặc một ô bảng (`|`) có từ 4 tiếng nghi, từ 2
 dấu hiệu mạnh và ít nhất 60% tiếng có dấu là nghi thì cả file là `SuspectFont`. Đếm dồn từng tiếng, đi một lượt.
 
