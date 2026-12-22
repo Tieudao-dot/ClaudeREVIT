@@ -18,6 +18,13 @@ namespace AIchatREVIT.Agent
         /// </summary>
         public const string OnDemandToolsValue = "ToolSearch";
 
+        /// <summary>
+        /// Biến tắt việc Claude Code tự đưa nội dung file / thư mục vào hội thoại khi lời gửi có <c>@đường-dẫn</c> (không qua công cụ
+        /// nào nên <c>--tools ""</c> và hook không chặn được). Tài liệu env-vars, common-workflows (đọc 22/12/2026): cần Claude Code
+        /// 2.1.299 trở lên, bản cũ hơn bỏ qua biến này.
+        /// </summary>
+        public const string DisableFileMentionsVariable = "CLAUDE_CODE_DISABLE_FILE_MENTIONS";
+
         /// <summary>Mẫu cho phép mọi lệnh của MCP server add-in (tài liệu permissions: <c>mcp__&lt;server&gt;__*</c>).</summary>
         public static string AllowedToolsPattern(string mcpServerName) => "mcp__" + mcpServerName + "__*";
 
@@ -86,11 +93,14 @@ namespace AIchatREVIT.Agent
         /// <summary>
         /// Cài đặt thêm cho lượt chat, truyền thẳng bằng <c>--settings</c> (tài liệu CLI reference: "Path to a settings JSON
         /// file or an inline JSON string"): tắt hook của người dùng, của dự án và của plugin (<c>disableAllHooks</c>, tài liệu
-        /// settings-reference). Không dùng <c>--restricted</c>: cờ đó bỏ qua cả file cài đặt của người dùng, nên cách đăng
+        /// settings-reference). Lớp chặn thứ hai cho <c>@đường-dẫn</c>: <c>permissions.blockReadsOutsideWorkingDirectories</c>
+        /// (settings-reference và permissions, đọc 22/12/2026, Claude Code 2.1.257 trở lên): file ngoài thư mục làm việc trống của
+        /// add-in không được đính vào hội thoại. Khoá này chỉ thu hẹp quyền, <c>true</c> ở bất kỳ nguồn nào cũng có hiệu lực.
+        /// Không dùng <c>--restricted</c>: cờ đó bỏ qua cả file cài đặt của người dùng, nên cách đăng
         /// nhập cấu hình trong đó (apiKeyHelper, biến <c>env</c> cho Bedrock / Vertex / Foundry, proxy công ty) không còn
         /// tác dụng trong khung chat, trái quy tắc "không hạn chế cách đăng nhập nào" (bước test giai đoạn 2).
         /// </summary>
-        public const string SessionSettings = "{\"disableAllHooks\":true}";
+        public const string SessionSettings = "{\"disableAllHooks\":true,\"permissions\":{\"blockReadsOutsideWorkingDirectories\":true}}";
 
         public static IReadOnlyList<string> Version { get; } = new[] { "--version" };
 
@@ -109,7 +119,8 @@ namespace AIchatREVIT.Agent
         /// <item><c>CLAUDECODE</c>: gỡ, để claude không tưởng mình đang chạy lồng trong một phiên Claude Code khác;</item>
         /// <item><c>CLAUDE_CODE_DISABLE_CLAUDE_MDS=1</c>: không nạp CLAUDE.md của người dùng hay thư mục nào;</item>
         /// <item><c>CLAUDE_CODE_DISABLE_AUTO_MEMORY=1</c>: không đọc / ghi bộ nhớ tự động;</item>
-        /// <item><c>CLAUDE_CODE_STARTUP_FAILURE_RESULTS=1</c>: lỗi lúc khởi động vẫn trả một dòng kết quả JSON có lý do.</item>
+        /// <item><c>CLAUDE_CODE_STARTUP_FAILURE_RESULTS=1</c>: lỗi lúc khởi động vẫn trả một dòng kết quả JSON có lý do;</item>
+        /// <item><see cref="DisableFileMentionsVariable"/><c>=1</c>: <c>@đường-dẫn</c> trong lời gửi không kéo nội dung file vào.</item>
         /// </list>
         /// Không đặt <c>CLAUDE_CONFIG_DIR</c> (dùng chung đăng nhập với Claude Code trên máy) và không đụng
         /// <c>ANTHROPIC_API_KEY</c> (không chặn cách đăng nhập nào).
@@ -128,6 +139,7 @@ namespace AIchatREVIT.Agent
                 ["CLAUDE_CODE_DISABLE_CLAUDE_MDS"] = "1",
                 ["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1",
                 ["CLAUDE_CODE_STARTUP_FAILURE_RESULTS"] = "1",
+                [DisableFileMentionsVariable] = "1",
             };
 
             if (preferences != null && preferences.Effort != ClaudeEffort.Default)

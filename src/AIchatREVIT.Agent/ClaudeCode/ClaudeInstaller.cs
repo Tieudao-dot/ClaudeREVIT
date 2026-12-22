@@ -319,7 +319,12 @@ namespace AIchatREVIT.Agent
             try
             {
                 // Không gom vào Job Object: bản cài có thể để lại tiến trình nền (cập nhật) cần sống sau khi trình cài xong.
-                var spec = new ProcessStartSpec(PowerShellLocation.Path(_environment), Arguments) { KillTreeOnClose = false };
+                // Trình cài tự chạy claude.exe: cũng mang các biến như mọi lần add-in chạy claude.
+                var spec = new ProcessStartSpec(PowerShellLocation.Path(_environment), Arguments)
+                {
+                    Environment = ClaudeCommandLine.ChildEnvironment(),
+                    KillTreeOnClose = false,
+                };
                 output = await ProcessCapture.RunAsync(_launcher, spec, _timeout, cancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
