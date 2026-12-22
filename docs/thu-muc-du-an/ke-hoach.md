@@ -237,3 +237,15 @@ TM1 đạt phần kiểm được trên cloud: `rvt/tmda-1-loi-test` @ `4725d93`
 | --- | --- | --- |
 | 1 | Nhập skill từ Word gặp file cố ý chồng rất nhiều dấu | Áp cùng giới hạn 30 dấu (làm đầu TM2) |
 | 2 | Bấm "lấy bản trong thư mục" khi phiên Revit khác vừa lưu quy tắc đó | Thấy bản trong add-in đã đổi từ lúc hiện thẻ thì hiện lại thẻ với bản mới nhất (lõi nhận mã nội dung ở TM2, thẻ ở TM4) |
+
+## 16. Chốt sau khi viết TM2 (chủ dự án, nút bấm, 22/12/2026)
+
+| # | Điểm | Chốt |
+| --- | --- | --- |
+| 1 | File chỉ có vài đoạn dùng font cũ | Không đọc cả file, báo rõ; tự chuyển mã để đợt 2 |
+| 2 | Trang PDF không có chữ, cũng không có ảnh | Báo "đọc một phần" kèm số trang |
+| 3 | Bộ cài to thêm vì chương trình phụ | Tăng bộ đệm nén của Inno Setup lên 64 MB |
+| 4 | Trần bộ nhớ của chương trình phụ | 1 GB; vượt thì riêng file đó báo không đọc được |
+| 5 | Tiêu đề "Trang 1", "Trang 2"… trong nội dung PDF | Duyệt |
+
+Chọn kỹ thuật của thread, khách không thấy: giấy phép để cạnh chương trình phụ. Khi làm ký số phải ký thêm file `.exe` phụ.
