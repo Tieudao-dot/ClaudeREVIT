@@ -64,6 +64,14 @@ namespace AIchatREVIT.Tests.Skills
         {
             var import = new Regex(@"\[DllImport\(\s*""(?<dll>[^""]+)""");
             var allowed = new HashSet<string>(StringComparer.Ordinal) { "kernel32.dll", "shlwapi.dll", "XpsPrint.dll" };
+            // user32.dll: chỉ FlashWindowEx (nháy biểu tượng Revit khi có thẻ chờ, feedback F3; luồng chính duyệt). Chỉ một file, một hàm.
+            allowed.Add("user32.dll");
+            List<string> user32 = AllSources()
+                .SelectMany(s => Regex.Matches(s.Code, @"\[DllImport\(\s*""user32\.dll""[^\]]*\][\s\S]*?\bextern\s+[\w\[\]]+\s+(?<name>\w+)\s*\(").Cast<Match>()
+                    .Select(m => Rel(s.Path) + ":" + m.Groups["name"].Value))
+                .ToList();
+            Assert.Equal(new[] { "src/AIchatREVIT.Chat/AttentionSignal.cs:FlashWindowEx" }, user32);
+            Assert.Single(AllSources().SelectMany(s => Regex.Matches(s.Code, @"""user32(\.dll)?""", RegexOptions.IgnoreCase).Cast<Match>()));
             foreach ((string path, string code) in AllSources())
             {
                 foreach (Match m in import.Matches(code))

@@ -57,6 +57,10 @@ namespace AIchatREVIT.Tools.Core
             // Lệnh đọc Skill vẽ (giai đoạn 5, AIchatREVIT.Skills/SkillToolProvider.cs): không phải lệnh Revit, chỉ trả chữ.
             names["list_skills"] = "Xem danh sách skill vẽ";
             names["read_skill"] = "Đọc skill vẽ";
+
+            // Lệnh nói chuyện với khách (UserDialogTools): cũng không phải lệnh Revit. Lời mới, chờ duyệt.
+            names[UserDialogTools.AskUserName] = "Hỏi bạn";
+            names[UserDialogTools.RecordChoiceName] = "Ghi điều đã tự chọn";
             return names;
         }
 

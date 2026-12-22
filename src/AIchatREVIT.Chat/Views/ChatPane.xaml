@@ -466,7 +466,7 @@
                 Padding="{DynamicResource CR.InputAreaPadding}">
             <DockPanel>
                 <views:UndoBar DockPanel.Dock="Top" x:Name="UndoTools" DataContext="{Binding Undo}" /> <!-- đợt LV1-HT: nút Hoàn tác (Views/UndoBar.xaml) -->
-                <views:ApprovalCard DockPanel.Dock="Top" x:Name="ApprovalTools" DataContext="{Binding Approval}" /> <!-- đợt LV1: thẻ xác nhận của cổng an toàn (Views/ApprovalCard.xaml) -->
+                <views:WaitingBar DockPanel.Dock="Top" x:Name="WaitingTools" DataContext="{Binding Desk}" /> <!-- feedback F1: thẻ xác nhận hiện ở cửa sổ riêng (Views/CardWindow.xaml); ở đây chỉ dòng nhắc -->
                 <views:PreviewCard DockPanel.Dock="Top" x:Name="PreviewTools" /> <!-- đợt N10: thẻ nhắc Xem trước, thẻ "Sẽ làm" (Views/PreviewCard.xaml) -->
                 <!-- Đợt UX 2, đợt B (U1): tin đang chờ gửi khi Claude xong. -->
                 <Border DockPanel.Dock="Top"

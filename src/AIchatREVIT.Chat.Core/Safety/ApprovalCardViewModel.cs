@@ -154,6 +154,9 @@ namespace AIchatREVIT.Chat.Safety
 
         private static TimeSpan MonotonicNow() => TimeSpan.FromSeconds(Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency);
 
+        /// <summary>Một thẻ vừa hiện ra (kể cả thẻ kế tiếp trong hàng), trên luồng giao diện; để cửa sổ thẻ báo tiếng và nháy.</summary>
+        public event EventHandler<ApprovalRequest>? CardShown;
+
         /// <summary>Có một thẻ đang hiện chờ khách (luồng giao diện).</summary>
         public bool IsOpen
         {
@@ -519,6 +522,14 @@ namespace AIchatREVIT.Chat.Safety
             _shownAt = _clock();
             IsOpen = true;
             RefreshShow(r.ShowElementIds);
+            try
+            {
+                CardShown?.Invoke(this, r);
+            }
+            catch (Exception)
+            {
+                // Tiếng báo hay cửa sổ lỗi không được làm hỏng thẻ (cửa sổ tự từ chối thẻ khi không hiện được).
+            }
         }
 
         private void Clear()

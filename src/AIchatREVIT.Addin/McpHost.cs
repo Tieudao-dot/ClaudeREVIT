@@ -78,6 +78,9 @@ namespace AIchatREVIT.Addin
                 };
                 McpToken token = McpToken.Generate();
                 IMcpToolProvider provider = SkillHost.WithSkills(tools, SafetyServices.Log); // + lệnh đọc Skill vẽ (giai đoạn 5)
+                // Feedback F3: ask_user, record_choice (không đụng mô hình, chạy trên luồng nền; chờ khách tối đa ApprovalAnswerTimeout).
+                provider = new CompositeToolProvider(provider,
+                    new CommandLoggedTools(new UserDialogTools(SafetyServices.Questions, SafetyServices.Choices), SafetyServices.Log));
                 int toolCount = provider.ListTools().Count;
                 server = new McpHttpServer(provider, token, options);
                 server.Faulted += SafetyServices.OnMcpFaulted;

@@ -45,6 +45,12 @@ tiết `docs/ban-giao/ux3.md`. Chưa thử trên Revit thật.
 "Cuộc mới", mục Skill vẽ chung trần 40 % với vùng thẻ, thêm cảnh ảnh giao diện (có cỡ 240 px). Chi tiết `docs/ban-giao/ux3.md`. Chưa thử
 trên Revit thật.
 
+**Feedback cụm 1 (22/12/2026, nhánh `rvt/fb-cua-so`):** thẻ xác nhận, câu hỏi, thông báo và thẻ "Sẽ làm" hiện ở cửa sổ riêng thuộc
+Revit (ô nhập không bị đẩy đi; đóng cửa sổ là "Không"); trợ lý có lệnh `ask_user` (hỏi bằng nút, chờ 3 phút 30) và
+`record_choice` (khách bảo "tự chọn đi" thì hết lượt có cửa sổ kê lại những điều đã tự chọn); thẻ chờ thì có tiếng báo (tắt được
+trong Cài đặt) và nháy biểu tượng Revit. Chi tiết `docs/ban-giao/fb-cua-so.md`, thử tay `docs/checklist-fb-cua-so.md`. Chưa thử
+trên Revit thật.
+
 **Bước gộp giai đoạn 4, 5, 6 (nhánh `rvt/gop-gd4-gd5-gd6`):** gộp an toàn (giai đoạn 4), Skill vẽ (giai đoạn 5) và bộ
 cài (giai đoạn 6) vào một nhánh; kiểm chỗ giao nhau bằng test tự động (`tests/AIchatREVIT.Tests/Gop/`): skill dặn "xoá
 không cần hỏi" không nới được việc hỏi lại; chưa đồng ý màn hình lần chạy đầu thì gọi skill hay "Lưu cách vẽ vừa rồi"

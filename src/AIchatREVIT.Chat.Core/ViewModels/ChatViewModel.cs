@@ -562,6 +562,7 @@ namespace AIchatREVIT.Chat.ViewModels
             HideContinueCard(); // đợt UX 2, đợt C (U12): có lượt mới thì hết "Tiếp tục việc dở"
             ClosePromptLibrary(); // đợt UX 2, đợt C (U10): gửi tin thì khối "Mẫu câu" đóng
             _skillsUsedThisTurn.Clear();
+            Desk.TurnStarted(); // feedback F3: sổ điều tự chọn của lượt
             _greeting?.ChatStarted(CurrentDocumentKey); // thôi chào ở file này
             Messages.Add(NewMessage(ChatRole.User, text));
             var answer = NewMessage(ChatRole.Assistant, string.Empty);
@@ -887,6 +888,7 @@ namespace AIchatREVIT.Chat.ViewModels
             IsRunning = false;
             ToolProgressText = null;
             ClearElapsed(); // đợt UX 3 (ý 5)
+            Desk.TurnEnded(showWindow: !_disposed); // feedback F3: hết lượt (kể cả Dừng, lỗi) thì hiện báo cáo điều tự chọn
 
             // Lượt vừa xong: tính lại thẻ thiết bị (hạn có thể vừa tới, lần hỏi nền có thể vừa đổi trạng thái; Đ10).
             _device?.Refresh();

@@ -33,6 +33,7 @@ namespace AIchatREVIT.Addin
         private ChatPane? _page;
         private FirstRunPanel? _firstRun;
         private CardPrompts? _prompts;
+        private CardWindows? _cardWindows;
         private bool _disposed;
 
         private ChatPaneHost(ThemeState theme)
@@ -137,6 +138,9 @@ namespace AIchatREVIT.Addin
 
             _disposed = true;
             SafetyServices.Approvals.Attach(null, null); // khung chat đóng: mọi câu hỏi của cổng từ đây là "Không"
+            SafetyServices.Questions.Attach(null);
+            _cardWindows?.Dispose(); // trước khung chat: đóng cửa sổ thẻ, rồi thẻ còn chờ thành "Không" khi view model đóng
+            _cardWindows = null;
             ChatNotice.Detach(_prompts);
             _prompts?.Attach(null);
             _prompts = null;
@@ -168,6 +172,10 @@ namespace AIchatREVIT.Addin
                 // cách bơm tin nhắn của luồng giao diện; khung chat đang đóng thì mở lại, không mở được thì từ chối (không tự đồng ý).
                 var approval = new ApprovalCardViewModel(uiDispatcher) { ElementViewer = new RevitElementViewer() }; // đợt UX 2 (U3): nút "Cho tôi xem"
                 viewModel.AttachApproval(approval);
+                // Feedback F1 / F3: thẻ và câu hỏi hiện ở cửa sổ riêng thuộc cửa sổ Revit; báo cáo điều tự chọn lấy từ sổ chung.
+                viewModel.Desk.AttachChoices(SafetyServices.Choices);
+                _cardWindows = new CardWindows(viewModel, _theme, () => Process.GetCurrentProcess().MainWindowHandle);
+                SafetyServices.Questions.Attach(approval);
                 SafetyServices.Approvals.UseWaiter(new DispatcherFrameWaiter(Dispatcher.CurrentDispatcher));
                 SafetyServices.Approvals.Attach(approval, ApprovalHost.EnsureChatPaneShown);
                 prompts.Attach(approval, new DispatcherFrameWaiter(Dispatcher.CurrentDispatcher));
