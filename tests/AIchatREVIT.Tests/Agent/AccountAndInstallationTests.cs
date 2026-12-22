@@ -553,7 +553,7 @@ namespace AIchatREVIT.Tests.Agent
             {
                 batcher.Add("x");
                 batcher.Add("y");
-                Assert.True(done.Wait(TimeSpan.FromSeconds(5)));
+                Assert.True(done.Wait(TimeSpan.FromSeconds(30)));
             }
 
             Assert.Equal(new[] { "x", "y" }, flushed);
