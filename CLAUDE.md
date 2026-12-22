@@ -694,6 +694,15 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   mình chưa xoá được. Bạn mở thư mục đó để xoá nhé."; "Nếu bạn từng lưu file này thành tên khác, lịch sử dưới tên cũ vẫn
   còn."; "Khung chat đã đổi sang cuộc khác nên mình chưa xoá gì. Bạn bấm xoá lại nhé." thay câu duyệt buổi sáng); xoá một
   cuộc: "Xoá luôn bản giữ lại" (`.hong`). Trên máy build không chạy lệnh dọn, chỉ `--help`; test bằng Claude giả.
+- **22/12/2026, bản thử 26.12.4 cho UX 3** (chủ dự án, nguyên văn): "Ra bản thử đi". Bản thử gồm UX 3 kèm các bản sửa lịch sử
+  đã có trên `rvt/ux3-test`; chưa gồm việc riêng về lịch sử và tính năng thư mục dự án. Cần một lần CI đầy đủ (thử cài thật);
+  link và hướng dẫn tải chỉ để ở thread Lưu trữ bộ cài; không tag, không Release.
+- **22/12/2026, câu báo khi "Xoá toàn bộ" chưa dọn được bản Claude Code giữ** (chủ dự án: "Duyệt cả hai"): "Mình đã xoá lịch
+  sử trong khung chat, nhưng một bản ghi trên máy vẫn còn. Bạn thử lại sau nhé."; Claude Code quá cũ: "Mình đã xoá lịch sử
+  trong khung chat, nhưng một bản ghi trên máy vẫn còn. Bạn cập nhật Claude Code rồi xoá lại nhé."
+- **22/12/2026, lịch sử trò chuyện, thứ tự đợt** (chủ dự án gõ trong thread UX 3, theo lời thread thuật lại, nguyên văn): "Đợt
+  1 và 2 trước". Lời này đến sau nút bấm "Cả ba đợt": làm xong đợt 1 và đợt 2, hỏi lại chủ dự án trước khi bắt đầu đợt 3;
+  đợt 3 vẫn nằm trong kế hoạch.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
