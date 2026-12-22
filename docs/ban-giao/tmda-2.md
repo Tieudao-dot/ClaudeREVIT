@@ -120,6 +120,19 @@ Không sửa test nào. `check-package.ps1` thêm danh sách `$allowedExecutable
 cho đúng đường `AIchatREVIT/pdf/AIchatREVIT.PdfReader.exe`; danh sách `ProcessStartInfo` không đổi (dùng lại bộ chạy sẵn
 có).
 
+Lượt ba lấy ba bản sửa test chập chờn từ UX 3 theo lời luồng chính (hai bản đầu chủ dự án đã duyệt), chỉ file test, không
+lấy `src`:
+
+| Bản | File | Đổi gì | Điều được kiểm |
+| --- | --- | --- | --- |
+| `d01440f` (cherry-pick) | `Agent/AccountAndInstallationTests.cs` | hạn chờ 5 → 30 giây | giữ nguyên |
+| phần test của `63614d1` (chép khác biệt) | `Chat/LvGopChatTests.cs` | `async Task`, `await chat.CurrentTurn` trước `Flush` | giữ nguyên |
+| `016fe26` (cherry-pick) | `Device/DeviceServiceTests.cs` | chờ sự kiện thay đồng hồ; hạn khoá 700 ms → 3 giây thật; bên kia ghi 5 → 3 dòng; kiểm đọc thẳng file | giữ nguyên |
+
+Kiểm riêng `016fe26`: bỏ cơ chế xếp hàng khoá trong `DeviceStateStore` (cấy lỗi rồi trả lại) thì test
+`SlowWriter_DoesNotStarve…` bản cũ đỏ 19/20 lượt, bản mới đỏ 17/20 lượt (Linux).
+
+
 ## Kiểm đã chạy (cloud, Linux)
 
 - Xoá `obj` / `bin`, build add-in 2024 đến 2027: 0 cảnh báo, 0 lỗi.
