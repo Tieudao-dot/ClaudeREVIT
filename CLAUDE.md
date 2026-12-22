@@ -622,6 +622,9 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   duyệt" ("Mình mở được lịch sử cũ rồi…"). Giới hạn còn lại, đã báo chủ dự án: file bận suốt tới lúc đóng Revit thì phần
   chat mới của phiên đó mất (lịch sử cũ còn); hai cửa sổ Revit cùng mở một file thì bên lưu sau thắng; chép file dự án khác
   đè cùng đường dẫn (không qua Save As) thì vẫn bỏ lịch sử cũ.
+- **22/12/2026, test thiết bị chập chờn thứ hai `UnreadableFileForAMoment_IsNotTreatedAsEmpty`** (chạy lặp 225 lần trên
+  cloud không đỏ, nguyên nhân chưa chứng minh): chủ dự án chọn "Sửa bài test này luôn", cùng nhánh `rvt/qltb-test-on-dinh`,
+  không sửa add-in.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
