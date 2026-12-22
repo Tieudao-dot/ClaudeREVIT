@@ -178,3 +178,12 @@ Tiêu đề `Trang n` đã duyệt 22/12/2026. Không còn chữ chờ duyệt.
 Xoá `obj` / `bin` / `out`, build add-in 2024–2027: 0 cảnh báo, 0 lỗi. Biên dịch test net48 / net8.0 / net10.0: 0 lỗi.
 `dotnet test` net10.0: 4468/4468. `check-package.ps1` trên `out/`: đạt. Chưa chạy CI.
 
+
+## Sửa sau CI run 51038353360 (mục 16 dòng 7)
+
+- Báo nhầm ở mức 3 / 1: đơn vị sau `µ` viết hoa (`µM`, `µA`, `µF`…) cũng là đơn vị; tiếng gồm `Ø` và một chữ hoa (`ØA`,
+  `ØN100`, `ØD20`) không tính là nghi. Số bắt được không đổi (đoạn, dòng).
+- Còn báo nhầm, **chưa sửa, chờ chủ dự án**: `×` / `÷` dính một chữ sau khi bỏ số, ví dụ "Bu lông 4×M16, 6×M20, 8×M24",
+  "Cáp 3×C10 3×C16 3×C25", "Nhịp 3÷A 4÷A 5÷A". Hiếm hơn: "Ren ½N ¾N ¼N".
+- File đang được thay (Word lưu, phiên Revit khác): tài liệu dự án vắng hay bị giữ thì thử lại khoảng 300 ms
+  (`FolderAccess.ReadSteadily`) trước khi báo không thấy / không mở được.

@@ -51,6 +51,12 @@ namespace AIchatREVIT.Tests.Projects
             "F = m·a; P = U·I; Q = c·m·Δt; V = a·b·h; W = b·h²/6; µ ≤ 0,3; R ≥ 5 N·mm",
             "Lớp phủ 80µm ±5µm; dòng 30µA; tụ 10µF; 2µs; 5µg/m³; λ = 0,04 W·m⁻¹·K⁻¹",
             "§5.2 ¶3 · №7 « loại A » £ € ¥ ¤ ¦ ¨ ¯ ´ ¸ ª º ¹ ² ³ ¼ ½ ¾ ¿ ¡ × ÷ ¬",
+            // Ký hiệu đường kính và đơn vị viết hoa (chủ dự án chốt 22/12/2026). Viết thẳng ký tự: net48 và net10 đổi "µ" sang chữ
+            // hoa khác nhau.
+            "ỐNG ØA ØC DÀY 5 µM",
+            "Ø8 Ø10 Ø12 Ø14 Ø16 ØA ØB ØC ±0,00 M² M³ µM µ °C ×2 4×6 ÷ ½ ¼ ¾",
+            "ØA1 ØD20 ØB2 ØN100 ØC ØE: 5 µM, 30 µA, 10 µF, 2 µS, 5 µG, 3 µL, 4 µH, 6 µN, 7 µW, 8 µT, 9 µV",
+            "ĐƯỜNG KÍNH ØA | ØB | ØC | 2 µPA | 3 µMOL | 4 µRAD | 5 µPa",
         };
 
         private static readonly string[] Good =

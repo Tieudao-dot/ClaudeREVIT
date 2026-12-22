@@ -802,24 +802,16 @@ namespace AIchatREVIT.Chat.Projects
         {
             try
             {
-                var info = new FileInfo(_projects.Locations.RuleFile(project.Id, rule.Id));
-                if (!info.Exists || info.Length > MaxFolderFileBytes)
-                {
-                    throw new ProjectException(ProjectError.RuleDamaged);
-                }
-
-                for (int attempt = 1; ; attempt++)
-                {
-                    try
-                    {
-                        return Normalize(TextDecoding.Decode(File.ReadAllBytes(info.FullName)) ?? throw new ProjectException(ProjectError.RuleDamaged));
-                    }
-                    catch (IOException) when (attempt < 20)
-                    {
-                        // Phiên Revit khác đang thay file này: thử lại, đừng báo nhầm là quy tắc hỏng.
-                        Thread.Sleep(15);
-                    }
-                }
+                string path = _projects.Locations.RuleFile(project.Id, rule.Id);
+                byte[] bytes = FolderAccess.ReadSteadily(() =>
+                    // Length ném FileNotFoundException khi không có file: được thử lại, vì phiên Revit khác có thể đang thay nó.
+                    new FileInfo(path).Length > MaxFolderFileBytes ? throw new ProjectException(ProjectError.RuleDamaged) : File.ReadAllBytes(path));
+                return Normalize(TextDecoding.Decode(bytes) ?? throw new ProjectException(ProjectError.RuleDamaged));
+            }
+            catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
+            {
+                // Mất thật.
+                throw new ProjectException(ProjectError.RuleDamaged, ex);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
@@ -883,13 +875,31 @@ namespace AIchatREVIT.Chat.Projects
                 return new FolderFile { Problem = RuleFolderState.Unavailable };
             }
 
-            if (!File.Exists(path))
+            if (!Directory.Exists(sub))
             {
                 return new FolderFile();
             }
 
+            try
+            {
+                return FolderAccess.ReadSteadily(() => ReadFolderFile(root, path));
+            }
+            catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
+            {
+                return new FolderFile();
+            }
+        }
+
+        private static FolderFile ReadFolderFile(string root, string path)
+        {
             using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
             {
+                // Kiểm lại sau khi mở: trong lúc chờ thử lại đường dẫn có thể đã thành lối tắt.
+                if (SafePaths.PassesThroughLink(root, path))
+                {
+                    return new FolderFile { Problem = RuleFolderState.Unsafe };
+                }
+
                 byte[]? bytes = TextDecoding.ReadUpTo(stream, MaxFolderFileBytes);
                 if (bytes == null)
                 {

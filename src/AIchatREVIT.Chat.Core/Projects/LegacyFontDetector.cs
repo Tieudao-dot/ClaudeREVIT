@@ -76,7 +76,7 @@ namespace AIchatREVIT.Chat.Projects
         /// Việt TCVN3, dù đổi ra thì đọc được.
         /// </summary>
         private static readonly Regex Unit = new Regex(
-            "^(\u00B5(m|s|g|l|L|A|V|F|H|N|W|T|Pa|mol|rad)|(k|M|G|m|\u00B5)?(N|W|Pa|J|V|A|s|g)\u00B7(m|K|s|h|mm)|[A-Za-z]\u00B7[A-Za-z])$",
+            "^(\u00B5([mM]|[sS]|[gG]|[lL]|[aA]|[vV]|[fF]|[hH]|[nN]|[wW]|[tT]|P[aA]|PA|mol|MOL|rad|RAD)|(k|M|G|m|\u00B5)?(N|W|Pa|J|V|A|s|g)\u00B7(m|K|s|h|mm)|[A-Za-z]\u00B7[A-Za-z])$",
             RegexOptions.CultureInvariant);
 
         public bool IsSuspect(string text, CancellationToken token) => IsSuspect(text, false, token);
@@ -294,7 +294,7 @@ namespace AIchatREVIT.Chat.Projects
                 return Seen.None;
             }
 
-            if (Unit.IsMatch(nfc))
+            if (Unit.IsMatch(nfc) || IsDiameterMark(nfc))
             {
                 return Seen.None;
             }
@@ -332,6 +332,9 @@ namespace AIchatREVIT.Chat.Projects
 
             return seen;
         }
+
+        /// <summary>Ký hiệu đường kính trên bản vẽ: "ØA", "ØD" (số đã tách tiếng, nên "ØA1" cũng về đây; "ØD20" cũng vậy).</summary>
+        private static bool IsDiameterMark(string word) => word.Length == 2 && word[0] == '\u00D8' && char.IsUpper(word[1]);
 
         private static bool HasCapitalInside(string word)
         {

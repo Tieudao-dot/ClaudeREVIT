@@ -172,21 +172,28 @@ namespace AIchatREVIT.Chat.Projects
                 return (ReadReason.Unsafe, null);
             }
 
-            if (!System.IO.File.Exists(path))
+            // Word, Excel... lưu bằng cách thay file: vắng hay bị giữ một khoảnh khắc thì thử lại.
+            try
+            {
+                return FolderAccess.ReadSteadily<(ReadReason, byte[]?)>(
+                    () =>
+                    {
+                        using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                        {
+                            // Kiểm lại sau khi mở: đường dẫn đổi thành lối tắt giữa lúc kiểm và lúc mở thì bỏ, chưa đọc byte nào.
+                            if (SafePaths.PassesThroughLink(root, path))
+                            {
+                                return (ReadReason.Unsafe, null);
+                            }
+
+                            byte[]? bytes = TextDecoding.ReadUpTo(stream, ProjectScanner.MaxBytes(file.Kind));
+                            return bytes == null ? (ReadReason.TooLarge, null) : (ReadReason.None, bytes);
+                        }
+                    });
+            }
+            catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
             {
                 return (ReadReason.NotFound, null);
-            }
-
-            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-            {
-                // Kiểm lại sau khi mở: đường dẫn đổi thành lối tắt giữa lúc kiểm và lúc mở thì bỏ, chưa đọc byte nào.
-                if (SafePaths.PassesThroughLink(root, path))
-                {
-                    return (ReadReason.Unsafe, null);
-                }
-
-                byte[]? bytes = TextDecoding.ReadUpTo(stream, ProjectScanner.MaxBytes(file.Kind));
-                return bytes == null ? (ReadReason.TooLarge, null) : (ReadReason.None, bytes);
             }
         }
 

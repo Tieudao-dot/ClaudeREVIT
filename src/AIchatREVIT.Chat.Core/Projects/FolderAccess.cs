@@ -128,6 +128,27 @@ namespace AIchatREVIT.Chat.Projects
             return done.Task.Result;
         }
 
+        /// <summary>
+        /// Đọc một file mà chương trình khác (hay phiên Revit khác) có thể đang thay: <c>File.Replace</c> của Windows đổi tên hai
+        /// lần nên file đích vắng mặt một khoảnh khắc, hoặc đang bị giữ. Thử lại trong khoảng 300 ms rồi mới ném lỗi ra.
+        /// <paramref name="read"/> phải mở thẳng file (không hỏi <c>File.Exists</c> trước) để vắng mặt cũng được thử lại.
+        /// </summary>
+        public static T ReadSteadily<T>(Func<T> read, CancellationToken token = default)
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                token.ThrowIfCancellationRequested();
+                try
+                {
+                    return read();
+                }
+                catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < 20)
+                {
+                    Thread.Sleep(15);
+                }
+            }
+        }
+
         /// <summary>Ghi ra file tạm cạnh đích rồi đổi tên; <paramref name="backup"/> khác null thì giữ bản trước ở đó.</summary>
         public static void WriteAtomic(string path, byte[] bytes, string? backup, CancellationToken token)
         {
@@ -156,7 +177,7 @@ namespace AIchatREVIT.Chat.Projects
 
                         return;
                     }
-                    catch (IOException) when (attempt < 5)
+                    catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < 5)
                     {
                         // File đang bị giữ (phiên Revit khác, trình diệt virus): thử lại.
                         Thread.Sleep(50);

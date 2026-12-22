@@ -195,3 +195,20 @@ net8 4388/4389 (test chập chờn khác `LvGopChatTests.ClearHistory_WithoutAPr
   net48 / net8.0 / net10.0. Chưa chạy test trên net48 (chờ CI).
 - Khác nền còn lại (chưa sửa): ký tự định dạng thêm sau Unicode 8.0 (vd U+08E2, U+13430) không bị bỏ khỏi ô trên net48;
   `SkillNames` (mã cũ) đổi dấu mới thành `-` thay vì bỏ.
+
+## Sửa: đọc quy tắc đúng lúc file đang được thay
+
+CI xanh lần trước (run 51020117941) nhưng còn lỗi này. Lộ ở run 51038353360 (net48,
+`TakingTheFolderCopy_DoesNotOverwriteASaveMadeMeanwhile`).
+
+- Nguyên nhân: `ReplaceFileW` (dưới `File.Replace`) gồm nhiều bước đổi tên (tài liệu Microsoft, `nf-winbase-replacefilew`),
+  không có cam kết nguyên tử; `ReadAddin` hỏi `Exists` một lần ngoài vòng thử lại nên báo `RuleDamaged`.
+- Sửa: `ReadAddin` và `ReadFolder` mở thẳng file, vắng mặt / bị giữ / từ chối truy cập thì thử lại khoảng 300 ms; mất thật
+  vẫn báo như cũ. `WriteAtomic` thử lại cả `UnauthorizedAccessException`. `projects.json` đã thử lại sẵn; các chỗ đọc
+  `.bak` nằm dưới khoá kho, không đổi.
+- Test: `ProjectReplaceRaceTests` (giả lập trên Linux; hành vi thật của Windows chờ CI).
+
+## Kiểm sau sửa (cả hai mục)
+
+Xoá `obj` / `bin` / `out`, build add-in 2024–2027: 0 cảnh báo, 0 lỗi. Biên dịch test ba nền: 0 lỗi. `dotnet test` net10.0:
+4496/4496. Chưa chạy CI, chưa chạy trên Windows.
