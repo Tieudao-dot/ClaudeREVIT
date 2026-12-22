@@ -63,7 +63,7 @@ của 26.12.3 (sửa ở UX 3) là chuyện khác, không thử lại ở đây.
 | Hạt 29825, 8996: cuộc trống mở trên lịch sử "của file khác" (bị chép / lưu đè) thì đóng file là xoá file lịch sử đó; cùng lớp H4 | Mã đường này không đổi từ `130f03b` (hạt giống chỉ có ở bộ thử mới) | 2 |
 | Đổi tên file đúng lúc file cũ đang bị giữ, mà file cũ đã bị xoá ở cửa sổ kia: nội dung quay lại dưới tên mới | Mới thấy | 3 |
 | "Không có gì" sau lượt chat ở **phiên Revit trước** vẫn được coi là đã sạch | Đợt 1 | cần thử tay trên Windows |
-| Lệnh dọn chỉ kiểm lối tắt ở `AIchatREVIT` và `claude-work`, không kiểm các tầng trên | Đợt 1 | cần chủ dự án quyết |
+| Lệnh dọn chỉ kiểm lối tắt ở `AIchatREVIT` và `claude-work`, không kiểm các tầng trên | Đợt 1 | giữ (luồng chính, 22/12/2026), thử tay mục D.9 |
 | Cuộc cũ không có giờ tin, đã bị cắt còn đoạn cuối và không có mã: xoá lẻ còn sót | Hiếm | 3 |
 
 ## Chưa kiểm được

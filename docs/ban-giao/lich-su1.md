@@ -26,6 +26,7 @@ Nhánh `rvt/lich-su1`, tách từ `130f03b`. Kế hoạch: [`../cai-thien/ke-hoa
 |---|---|
 | **Bản Claude Code tối thiểu để dọn: 2.1.353** (cũ hơn thì câu "cập nhật Claude Code", không chạy gì) | Trước 2.1.353 / 2.1.352 lệnh có thể xoá lây dữ liệu dự án khác có đường dẫn giống; trước 2.1.346 báo xong khi còn sót. Lưu ý: bản đã đối chiếu của add-in là 2.1.340, nên máy đang ở đó sẽ thấy câu "cập nhật" |
 | Mã thoát 1 kèm "No Claude Code project data found for" và không có dấu hiệu còn sót thì coi là đã sạch | Chưa từng chat, hay bấm lần hai, lệnh thoát 1; không xử lý thì khách luôn bị báo còn sót. Câu này tài liệu không ghi (lấy từ chuỗi trong bản 2.1.355); đổi thì rơi về "chưa xoá hết" (phía an toàn) |
+| Lệnh dọn chỉ kiểm lối tắt ở hai thư mục `AIchatREVIT` và `claude-work`, không kiểm các tầng trên (luồng chính đồng ý 22/12/2026) | Hồ sơ người dùng chuyển hướng là chuyện thường ở máy công ty, chặn thì khách luôn thấy "chưa xoá hết"; lệnh chỉ nhận đúng đường dẫn thư mục riêng của add-in |
 | Hạn chờ lệnh dọn 60 giây (`ClaudeCodeLimits.PurgeTimeout`) | Số kỹ thuật |
 | Không coi là "khách xoá" khi: còn `.hong` / `.tmp`, thư mục lịch sử mất hay là lối tắt, quá 30 ngày từ lần ghi cuối đã thấy, hoặc đang có từ 100 file dự án | Phân biệt với dọn tự động và file hỏng; không chắc thì giữ như cũ (có thể ghi lại) |
 | Thêm khoá `"file"` vào file lịch sử | Không có nó thì "xoá rồi chat tiếp ở cửa sổ này" vẫn bị cửa sổ kia đưa lịch sử cũ về |

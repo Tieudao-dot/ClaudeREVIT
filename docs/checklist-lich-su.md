@@ -31,11 +31,12 @@ Dùng dự án thử, không dùng dự án thật của khách. Thư mục lị
 4. Bấm lại lần nữa: vẫn báo đã xoá toàn bộ (không phải "một bản ghi vẫn còn").
 5. Chat tiếp: trả lời bình thường, không lỗi nối phiên.
 6. Máy có Claude Code cũ hơn 2.1.353: phải thấy câu "…Bạn cập nhật Claude Code rồi xoá lại nhé."
-
 7. Chat một câu, bấm Xoá toàn bộ. Nếu hiện "…một bản ghi trên
    máy vẫn còn. Bạn thử lại sau nhé." mà bấm lại vẫn vậy, ghi lại: đó là dấu hiệu lệnh dọn không tìm đúng thư mục.
 8. Đóng Revit, mở lại, chưa chat, bấm Xoá toàn bộ, rồi xem `%USERPROFILE%\.claude\projects\`: thư mục `…claude-work` phải
    không còn.
+9. Nếu có máy công ty mà hồ sơ người dùng (`%LocalAppData%`) bị chuyển hướng sang ổ khác: làm lại bước 1 đến 4. Phải thấy
+   như máy thường, không bị báo "một bản ghi vẫn còn".
 
 ## E. Đang hoàn tác
 
