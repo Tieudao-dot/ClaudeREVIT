@@ -309,11 +309,47 @@ namespace AIchatREVIT.Tests.Chat.History
             HistoryChat revit = Open();
             revit.History.ActivateDocument(_a);
             Pump(revit);
+            byte[] before = File.ReadAllBytes(PathOf(_a));
             using (Hold(PathOf(_a)))
             {
                 revit.History.ClearProjectCommand.Execute(null);
-                Assert.Contains("S:" + ChatTexts.HistoryClearFailed, revit.Shown);
+                Pump(revit);
+                Assert.Contains("S:" + ChatTexts.HistoryDeleteBusy, revit.Shown);
+                Assert.Contains("U:cu 2", revit.Shown); // chưa xoá được thì màn hình giữ nguyên
             }
+
+            Assert.Equal(before, File.ReadAllBytes(PathOf(_a)));
+        }
+
+        /// <summary>Như trên, chạy được trên mọi hệ: xoá bị từ chối giả lập qua <see cref="ChatHistoryStore.DeleteFile"/>.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task DeleteThatIsRefused_KeepsScreenMemoryAndFile_AndSaysSo(bool unauthorized)
+        {
+            await SeedAsync(_a);
+            HistoryChat revit = Open();
+            revit.History.ActivateDocument(_a);
+            Pump(revit);
+            byte[] before = File.ReadAllBytes(PathOf(_a));
+            List<string> shown = revit.Shown;
+            Action<string> delete = revit.Store.DeleteFile;
+            revit.Store.DeleteFile = _ => throw (unauthorized ? (Exception)new UnauthorizedAccessException("bi tu choi") : new IOException("dang bi giu"));
+
+            revit.History.ClearProjectCommand.Execute(null);
+            Pump(revit);
+
+            Assert.Equal(shown.Concat(new[] { "S:" + ChatTexts.HistoryDeleteBusy }), revit.Shown);
+            Assert.Equal(before, File.ReadAllBytes(PathOf(_a)));
+            revit.History.Flush();
+            Assert.Equal(new[] { "cu 2", "cu 1" }, OnDisk(_a)); // bộ nhớ còn đủ cả hai cuộc
+
+            revit.Store.DeleteFile = delete;
+            revit.History.ClearProjectCommand.Execute(null);
+            Pump(revit);
+
+            Assert.False(File.Exists(PathOf(_a)));
+            Assert.DoesNotContain("U:cu 2", revit.Shown);
         }
 
         [Theory]

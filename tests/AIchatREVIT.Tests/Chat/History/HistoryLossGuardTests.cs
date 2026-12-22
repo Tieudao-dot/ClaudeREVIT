@@ -162,15 +162,91 @@ namespace AIchatREVIT.Tests.Chat.History
         [Fact]
         public async Task ClearingTheProjectWhileItIsBusy_LiftsTheBlock()
         {
-            await SeedAsync(_a);
+            byte[] before = await SeedAsync(_a);
             HistoryChat revit = Open();
+            bool windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
             using (Hold(PathOf(_a)))
             {
                 revit.History.ActivateDocument(_a);
                 Pump(revit);
                 revit.History.ClearProjectCommand.Execute(null);
-                Assert.Equal(ChatTexts.HistoryStateOn("Nha A.rvt"), revit.History.StateText);
+                Pump(revit);
+                if (windows)
+                {
+                    // File còn bị giữ: chưa xoá được, chưa gỡ chặn.
+                    Assert.Contains("S:" + ChatTexts.HistoryDeleteBusy, revit.Shown);
+                    Assert.Equal(string.Empty, revit.History.StateText);
+                }
+                else
+                {
+                    Assert.Equal(ChatTexts.HistoryStateOn("Nha A.rvt"), revit.History.StateText);
+                }
             }
+
+            if (windows)
+            {
+                Assert.Equal(before, File.ReadAllBytes(PathOf(_a)));
+            }
+
+            revit.History.ClearProjectCommand.Execute(null);
+            Pump(revit);
+
+            Assert.False(File.Exists(PathOf(_a)));
+            Assert.Equal(ChatTexts.HistoryStateOn("Nha A.rvt"), revit.History.StateText);
+        }
+
+        /// <summary>Như trên, chạy được trên mọi hệ: xoá bị từ chối giả lập qua <see cref="ChatHistoryStore.DeleteFile"/>.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task ClearingTheProjectWhileTheDeleteIsRefused_KeepsTheBlock_UntilItSucceeds(bool unauthorized)
+        {
+            byte[] before = await SeedAsync(_a);
+            HistoryChat revit = Open();
+            Action<string> delete = revit.Store.DeleteFile;
+            using (Hold(PathOf(_a)))
+            {
+                revit.History.ActivateDocument(_a);
+                Pump(revit);
+                revit.Store.DeleteFile = _ => throw (unauthorized ? (Exception)new UnauthorizedAccessException("bi tu choi") : new IOException("dang bi giu"));
+                revit.History.ClearProjectCommand.Execute(null);
+                Pump(revit);
+
+                Assert.Contains("S:" + ChatTexts.HistoryDeleteBusy, revit.Shown);
+                Assert.Equal(string.Empty, revit.History.StateText);
+            }
+
+            Assert.Equal(before, File.ReadAllBytes(PathOf(_a)));
+
+            revit.Store.DeleteFile = delete;
+            revit.History.ClearProjectCommand.Execute(null);
+            Pump(revit);
+
+            Assert.False(File.Exists(PathOf(_a)));
+            Assert.Equal(ChatTexts.HistoryStateOn("Nha A.rvt"), revit.History.StateText);
+        }
+
+        [Fact]
+        public async Task AfterARefusedDelete_TheStillBlockedHistory_IsMergedBack_NotOverwritten()
+        {
+            await SeedAsync(_a);
+            HistoryChat revit = Open();
+            Action<string> delete = revit.Store.DeleteFile;
+            using (Hold(PathOf(_a)))
+            {
+                revit.History.ActivateDocument(_a);
+                Pump(revit);
+                revit.Store.DeleteFile = _ => throw new IOException("dang bi giu");
+                revit.History.ClearProjectCommand.Execute(null);
+                Pump(revit);
+            }
+
+            revit.Store.DeleteFile = delete;
+            await SayAsync(revit, "moi"); // còn chặn thì lượt này đọc lại lịch sử cũ rồi gộp, không ghi đè
+            revit.History.Flush();
+
+            Assert.Contains("S:" + ChatTexts.HistoryRecovered, revit.Shown);
+            Assert.Equal(new[] { "moi", "cu 2", "cu 1" }, OnDisk(_a));
         }
 
         /// <summary>Nhà A có cuộc chưa lưu được (ghi hụt), rồi file B được Save As đè lên đường dẫn của A.</summary>

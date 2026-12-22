@@ -70,3 +70,33 @@ của 26.12.3 (sửa ở UX 3) là chuyện khác, không thử lại ở đây.
 
 Lệnh dọn thật trên Windows (đường dẫn, mã thoát, câu in ra); khoá file và junction thật của Windows cùng các bài ngẫu
 nhiên mới trên Windows (chờ CI); hai cửa sổ Revit thật; net48 / net8 chỉ biên dịch.
+
+## CI Windows 51060812111 (`846a051`)
+
+4544 bài mỗi nền, đỏ 2/2/3. Hai bài đỏ trên cả ba nền là test cũ (dưới). Bài thứ ba,
+`DispatcherTests.StillRunningAfterFinishTimeout_ReportsUnknownOutcome`, là test chập chờn; đã gộp bản sửa
+`rvt/on-dinh-3-test` (`19f53ba`, chỉ sửa test).
+
+## Test cũ đã đổi
+
+Hệ quả trực tiếp của các chốt đợt 1 (chỉ báo đã xoá khi đã xoá; chưa xoá được thì giữ nguyên), luồng chính đồng ý
+22/12/2026. Mã add-in không đổi. Cả hai bài chỉ kiểm phần đó trên Windows nên máy build không thấy đỏ.
+
+| Test | Cũ | Mới |
+|---|---|---|
+| `HistoryLossTests.DeleteThatCannotFinish_SaysSo` | câu `HistoryClearFailed` | câu `HistoryDeleteBusy`; màn hình còn tin cũ; file nguyên từng byte |
+| `HistoryLossGuardTests.ClearingTheProjectWhileItIsBusy_LiftsTheBlock` | bấm xoá lúc file bị giữ là gỡ chặn | Windows: lúc còn giữ thì câu `HistoryDeleteBusy`, còn chặn, file nguyên; hệ khác như cũ. Thả file rồi bấm lại: mọi hệ đã xoá và gỡ chặn |
+
+Thêm năm bài chạy trên mọi hệ (xoá bị từ chối giả lập qua `ChatHistoryStore.DeleteFile`):
+`DeleteThatIsRefused_KeepsScreenMemoryAndFile_AndSaysSo` (hai ca), `ClearingTheProjectWhileTheDeleteIsRefused_KeepsTheBlock_UntilItSucceeds`
+(hai ca), `AfterARefusedDelete_TheStillBlockedHistory_IsMergedBack_NotOverwritten`. Bài cuối cần riêng vì `StateText` trống
+cũng xảy ra khi ghi hụt, không chỉ khi còn chặn.
+
+Cấy lại `ClearProject` cũ (xoá hụt vẫn làm trống và gỡ chặn) trong bản clone tạm, chạy chín bài liên quan trên Linux: với
+câu cũ đỏ 5, với câu "bận" mới đỏ 3; không cấy thì xanh cả chín.
+
+Trên Linux sau thay đổi: `dotnet test -c Release` hai lần 4549/4549; `-p:AllTestFrameworks=true` 0 lỗi, 120 cảnh báo.
+Chưa chạy lại trên Windows.
+
+`HistoryLossTests.BothDeleteButtons_AlsoRemoveTheKeptCopyAndTemporaryFiles` chỉ có lệnh kiểm trên hệ khác Windows: trên
+Windows bài này không kiểm gì (chưa sửa).
