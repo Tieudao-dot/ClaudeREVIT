@@ -1,6 +1,23 @@
 # Kế hoạch: việc riêng "Lịch sử trò chuyện"
 
-Trạng thái: **chờ chủ dự án duyệt, chưa viết mã.** Viết ngày 22/12/2026 trên nhánh `rvt/lich-su`.
+Trạng thái: **chủ dự án đã duyệt 22/12/2026, đang làm đợt 1.** Viết ngày 22/12/2026 trên nhánh `rvt/lich-su`.
+
+## Chủ dự án chốt (22/12/2026, nút bấm)
+
+| Câu | Chốt |
+|---|---|
+| 1. Đang tắt lưu mà xoá một cuộc | A: "Xoá thật trên máy" |
+| 2. Hai cửa sổ Revit | A: "Sửa hai nút xoá lớn trước"; xoá từng cuộc chờ đợt 3 |
+| 3. Bản Claude Code giữ | A: "'Xoá toàn bộ' dọn luôn", chỉ thư mục làm việc của add-in; dọn không được thì báo chưa xoá hết |
+| 4. Lưu đè lên dự án đủ 20 cuộc | A: "Giữ hết, bỏ dần có báo"; câu báo trình riêng ở đợt 2 |
+| 5. Phạm vi | B: "Cả ba đợt". Trước đợt 2 và đợt 3 gửi điểm cần chốt; đợt 3 gửi thiết kế, cách chuyển dữ liệu cũ, cách lùi bản trước khi viết |
+
+Câu chữ đợt 1: "Duyệt cả bốn". Xoá một cuộc: "Xoá luôn bản giữ lại" (`.hong` và file tạm của dự án đó). Các điểm "sẽ tự
+chọn" còn lại: đồng ý. Câu báo "chưa xoá hết" của lệnh dọn là câu chữ mới, phải duyệt trước khi đẩy.
+
+Ràng buộc lệnh dọn: máy build không chạy lệnh này (chỉ `--version`, `--help`), test bằng FakeClaude; đường dẫn chỉ được là thư
+mục làm việc riêng của add-in, không qua lối tắt, có test tĩnh chặn; đi qua lớp chạy tiến trình sẵn có; bản Claude Code không
+có lệnh thì báo chưa xoá hết, không lỗi; chủ dự án thử trên máy thật.
 
 Cách kiểm ghi cạnh từng khẳng định:
 
