@@ -1,0 +1,324 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using AIchatREVIT.Chat.Tables;
+using AIchatREVIT.Tools.Core;
+
+namespace AIchatREVIT.Chat.Projects
+{
+    public enum ProjectFileKind
+    {
+        Other,
+        Word,
+        Excel,
+        Csv,
+        Text,
+        Pdf,
+    }
+
+    public enum ScanStatus
+    {
+        Ok,
+
+        /// <summary>Không thấy thư mục, không có quyền, hoặc ổ mạng lỗi.</summary>
+        Unavailable,
+
+        /// <summary>Thư mục dự án là lối tắt.</summary>
+        IsLink,
+
+        TimedOut,
+    }
+
+    public enum SkipReason
+    {
+        /// <summary>Lối tắt (symlink, junction, hay mục reparse khác): không đi theo.</summary>
+        Link,
+
+        AccessDenied,
+
+        /// <summary>Sâu quá <see cref="ProjectLimits.MaxFolderDepth"/> tầng.</summary>
+        TooDeep,
+    }
+
+    public sealed class SkippedEntry
+    {
+        internal SkippedEntry(string path, SkipReason reason)
+        {
+            Path = path;
+            Reason = reason;
+        }
+
+        public string Path { get; }
+
+        public SkipReason Reason { get; }
+    }
+
+    public sealed class ProjectFile
+    {
+        internal ProjectFile(int number, string relativePath, ProjectFileKind kind, long size, DateTime modifiedUtc, ReadReason unreadable)
+        {
+            Number = number;
+            RelativePath = relativePath;
+            Kind = kind;
+            Size = size;
+            ModifiedUtc = modifiedUtc;
+            Unreadable = unreadable;
+        }
+
+        /// <summary>Số thứ tự trong lần liệt kê này, từ 1. Trợ lý chỉ chọn file bằng số này.</summary>
+        public int Number { get; }
+
+        internal string RelativePath { get; }
+
+        /// <summary>Đường dẫn tương đối để hiện: bỏ ký tự điều khiển và ký tự vô hình, dùng "/".</summary>
+        public string DisplayPath => TableBuilder.Clean(RelativePath.Replace('\\', '/'));
+
+        public string Name => TableBuilder.Clean(Path.GetFileName(RelativePath));
+
+        public ProjectFileKind Kind { get; }
+
+        public long Size { get; }
+
+        public DateTime ModifiedUtc { get; }
+
+        /// <summary>Vì sao bản này không đọc được nội dung; <see cref="ReadReason.None"/> là đọc được.</summary>
+        public ReadReason Unreadable { get; }
+
+        public bool CanRead => Unreadable == ReadReason.None;
+    }
+
+    /// <summary>Kết quả một lần liệt kê.</summary>
+    public sealed class ProjectListing
+    {
+        internal ProjectListing(string root, ScanStatus status)
+        {
+            Root = root;
+            Status = status;
+        }
+
+        public string Id { get; } = Guid.NewGuid().ToString("N");
+
+        public string Root { get; }
+
+        public ScanStatus Status { get; }
+
+        public IReadOnlyList<ProjectFile> Files => FileList;
+
+        public IReadOnlyList<SkippedEntry> Skipped => SkippedList;
+
+        public int SkippedCount { get; internal set; }
+
+        /// <summary>Còn file sau <see cref="ProjectLimits.MaxListedFiles"/>.</summary>
+        public bool TooManyFiles { get; internal set; }
+
+        public bool TooDeep { get; internal set; }
+
+        public bool AccessDenied { get; internal set; }
+
+        /// <summary>False thì phải báo "chưa liệt kê hết".</summary>
+        public bool Complete => Status == ScanStatus.Ok && !TooManyFiles && !TooDeep && !AccessDenied;
+
+        internal List<ProjectFile> FileList { get; } = new List<ProjectFile>();
+
+        internal List<SkippedEntry> SkippedList { get; } = new List<SkippedEntry>();
+
+        public ProjectFile? File(int number) => number >= 1 && number <= FileList.Count ? FileList[number - 1] : null;
+
+        internal void Skip(string path, SkipReason reason)
+        {
+            SkippedCount++;
+            if (SkippedList.Count < ProjectLimits.MaxSkippedKept)
+            {
+                SkippedList.Add(new SkippedEntry(TableBuilder.Clean(path.Replace('\\', '/')), reason));
+            }
+        }
+    }
+
+    /// <summary>Liệt kê file trong thư mục dự án. Chỉ đọc; gọi trên luồng nền.</summary>
+    public static class ProjectScanner
+    {
+        /// <param name="folder">Thư mục dự án.</param>
+        /// <param name="pdfAvailable">Có bộ đọc PDF (TM2) hay không.</param>
+        /// <param name="timeout">Hạn chờ cả lần liệt kê.</param>
+        /// <param name="token">Huỷ: ném <see cref="OperationCanceledException"/>.</param>
+        public static ProjectListing Scan(string folder, bool pdfAvailable, TimeSpan timeout, CancellationToken token)
+        {
+            string? root = FolderAccess.Normalize(folder);
+            if (root == null)
+            {
+                return new ProjectListing(folder ?? string.Empty, ScanStatus.Unavailable);
+            }
+
+            try
+            {
+                return FolderAccess.Run(cancel => Walk(root, pdfAvailable, cancel), timeout, token);
+            }
+            catch (TimeoutException)
+            {
+                return new ProjectListing(root, ScanStatus.TimedOut);
+            }
+            catch (Exception ex) when (FolderAccess.IsDiskError(ex))
+            {
+                return new ProjectListing(root, ScanStatus.Unavailable);
+            }
+        }
+
+        public static ProjectFileKind KindOf(string name)
+        {
+            switch (Path.GetExtension(name).ToLowerInvariant())
+            {
+                case ".docx": return ProjectFileKind.Word;
+                case ".xlsx": return ProjectFileKind.Excel;
+                case ".csv":
+                case ".tsv": return ProjectFileKind.Csv;
+                case ".txt":
+                case ".md": return ProjectFileKind.Text;
+                case ".pdf": return ProjectFileKind.Pdf;
+                default: return ProjectFileKind.Other;
+            }
+        }
+
+        internal static long MaxBytes(ProjectFileKind kind) => kind == ProjectFileKind.Pdf ? ProjectLimits.MaxPdfBytes : ProjectLimits.MaxDocumentBytes;
+
+        /// <summary>
+        /// Tên Windows không mở đúng được (tên thiết bị, có ':', kết thúc bằng chấm hay dấu cách, ký tự điều khiển): mở tên đó có
+        /// thể ra file khác.
+        /// </summary>
+        internal static bool IsUnsafeName(string name) =>
+            name.IndexOf(':') >= 0 || name.IndexOf('\\') >= 0 || name.Any(char.IsControl) || SafePaths.IsReservedDeviceName(name)
+            || name.EndsWith(".", StringComparison.Ordinal) || name.EndsWith(" ", StringComparison.Ordinal);
+
+        private static ProjectListing Walk(string root, bool pdfAvailable, CancellationToken token)
+        {
+            var top = new DirectoryInfo(root);
+            if (!top.Exists)
+            {
+                return new ProjectListing(root, ScanStatus.Unavailable);
+            }
+
+            if (FolderAccess.IsLink(top))
+            {
+                return new ProjectListing(root, ScanStatus.IsLink);
+            }
+
+            var listing = new ProjectListing(root, ScanStatus.Ok);
+
+            // Theo chiều sâu, file của một thư mục trước, tên theo thứ tự: số thứ tự không phụ thuộc thứ tự của hệ thống file.
+            var stack = new Stack<(DirectoryInfo Directory, string Relative, int Depth)>();
+            stack.Push((top, string.Empty, 0));
+            while (stack.Count > 0)
+            {
+                token.ThrowIfCancellationRequested();
+                (DirectoryInfo directory, string relative, int depth) = stack.Pop();
+                var entries = new List<FileSystemInfo>();
+                try
+                {
+                    if (depth > 0)
+                    {
+                        directory.Refresh();
+                        if (FolderAccess.IsLink(directory))
+                        {
+                            listing.Skip(relative, SkipReason.Link);
+                            continue;
+                        }
+                    }
+
+                    foreach (FileSystemInfo entry in directory.EnumerateFileSystemInfos())
+                    {
+                        token.ThrowIfCancellationRequested();
+                        entries.Add(entry);
+                    }
+                }
+                catch (Exception ex) when (depth > 0 && (ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException || ex is ArgumentException))
+                {
+                    listing.AccessDenied = true;
+                    listing.Skip(relative, SkipReason.AccessDenied);
+                    continue;
+                }
+
+                entries.Sort((a, b) =>
+                {
+                    int order = StringComparer.OrdinalIgnoreCase.Compare(a.Name, b.Name);
+                    return order != 0 ? order : StringComparer.Ordinal.Compare(a.Name, b.Name);
+                });
+
+                var folders = new List<(DirectoryInfo, string, int)>();
+                foreach (FileSystemInfo entry in entries)
+                {
+                    string path = relative.Length == 0 ? entry.Name : relative + Path.DirectorySeparatorChar + entry.Name;
+                    bool isDirectory = entry is DirectoryInfo;
+
+                    // Thư mục con add-in ghi quy tắc vào: không phải tài liệu của khách.
+                    if (depth == 0 && isDirectory && string.Equals(entry.Name, ProjectRuleStore.FolderName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    if (FolderAccess.IsLink(entry))
+                    {
+                        listing.Skip(path, SkipReason.Link);
+                        continue;
+                    }
+
+                    if (entry is DirectoryInfo sub)
+                    {
+                        if (depth >= ProjectLimits.MaxFolderDepth)
+                        {
+                            listing.TooDeep = true;
+                            listing.Skip(path, SkipReason.TooDeep);
+                        }
+                        else if (IsUnsafeName(sub.Name))
+                        {
+                            listing.AccessDenied = true;
+                            listing.Skip(path, SkipReason.AccessDenied);
+                        }
+                        else
+                        {
+                            folders.Add((sub, path, depth + 1));
+                        }
+
+                        continue;
+                    }
+
+                    if (listing.FileList.Count >= ProjectLimits.MaxListedFiles)
+                    {
+                        listing.TooManyFiles = true;
+                        return listing;
+                    }
+
+                    var file = (FileInfo)entry;
+                    ProjectFileKind kind = KindOf(file.Name);
+                    long size;
+                    DateTime modified;
+                    try
+                    {
+                        size = file.Length;
+                        modified = file.LastWriteTimeUtc;
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                    {
+                        listing.AccessDenied = true;
+                        listing.Skip(path, SkipReason.AccessDenied);
+                        continue;
+                    }
+
+                    ReadReason unreadable = IsUnsafeName(file.Name) ? ReadReason.UnsafeName
+                        : kind == ProjectFileKind.Other ? ReadReason.UnsupportedType
+                        : size > MaxBytes(kind) ? ReadReason.TooLarge
+                        : kind == ProjectFileKind.Pdf && !pdfAvailable ? ReadReason.PdfNotAvailable
+                        : ReadReason.None;
+                    listing.FileList.Add(new ProjectFile(listing.FileList.Count + 1, path, kind, size, modified, unreadable));
+                }
+
+                for (int i = folders.Count - 1; i >= 0; i--)
+                {
+                    stack.Push(folders[i]);
+                }
+            }
+
+            return listing;
+        }
+    }
+}

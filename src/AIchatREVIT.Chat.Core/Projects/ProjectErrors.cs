@@ -1,0 +1,60 @@
+using System;
+
+namespace AIchatREVIT.Chat.Projects
+{
+    /// <summary>Lỗi của kho dự án và quy tắc. Tầng lõi chỉ trả mã; câu chữ cho khách do giao diện (TM4) đặt.</summary>
+    public enum ProjectError
+    {
+        /// <summary>File danh sách dự án hỏng hoặc của bản mới hơn: không ghi đè.</summary>
+        StoreDamaged,
+
+        /// <summary>Không đọc / ghi được dữ liệu của add-in.</summary>
+        StoreUnavailable,
+
+        /// <summary>Phiên Revit khác đang giữ khoá quá lâu.</summary>
+        StoreBusy,
+
+        NameEmpty,
+        NameInvalid,
+        NameTaken,
+
+        /// <summary>Đường dẫn thư mục không dùng được (tương đối, "..", đường thiết bị…).</summary>
+        FolderInvalid,
+
+        /// <summary>Không thấy thư mục (hoặc ổ mạng không trả lời kịp).</summary>
+        FolderUnavailable,
+
+        /// <summary>Thư mục là lối tắt (symlink / junction).</summary>
+        FolderIsLink,
+
+        TooManyProjects,
+        ProjectNotFound,
+
+        /// <summary>File Revit chưa lưu nên chưa gắn được.</summary>
+        FileNotSaved,
+
+        /// <summary>File đã thuộc dự án khác.</summary>
+        FileAlreadyBound,
+
+        TooManyRules,
+        RuleNotFound,
+        RuleTooLong,
+
+        /// <summary>Bản quy tắc trong dữ liệu add-in mất hoặc hỏng.</summary>
+        RuleDamaged,
+
+        /// <summary>Quy tắc đã đổi từ lúc khách mở (phiên Revit khác lưu, hay file trong thư mục đổi tiếp).</summary>
+        RuleChanged,
+    }
+
+    public sealed class ProjectException : Exception
+    {
+        public ProjectException(ProjectError error, Exception? inner = null)
+            : base(error.ToString(), inner)
+        {
+            Error = error;
+        }
+
+        public ProjectError Error { get; }
+    }
+}

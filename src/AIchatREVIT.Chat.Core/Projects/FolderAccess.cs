@@ -1,0 +1,157 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Runtime.ExceptionServices;
+using System.Threading;
+using System.Threading.Tasks;
+using AIchatREVIT.Tools.Core;
+
+namespace AIchatREVIT.Chat.Projects
+{
+    /// <summary>
+    /// Truy cập thư mục của khách: kiểm đường dẫn (cho phép ổ mạng / UNC, khác <see cref="SafePaths.Problem"/>), chạy việc đĩa
+    /// có hạn chờ, ghi file nguyên tử.
+    /// </summary>
+    internal static class FolderAccess
+    {
+        /// <summary>Đường dẫn đầy đủ, hoặc null nếu không dùng làm thư mục dự án được (chỉ xét chữ, không chạm đĩa).</summary>
+        public static string? Normalize(string? folder)
+        {
+            string input = folder ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(input) || input.Any(char.IsControl) || SafePaths.HasParentSegment(input))
+            {
+                return null;
+            }
+
+            bool windows = Path.DirectorySeparatorChar == '\\';
+            string path = windows ? input.Replace('/', '\\') : input;
+            if (windows)
+            {
+                // \\?\ và \\.\ là đường thiết bị; \\server\share (ổ mạng) được phép.
+                bool unc = path.StartsWith(@"\\", StringComparison.Ordinal);
+                if (unc && (path.StartsWith(@"\\?", StringComparison.Ordinal) || path.StartsWith(@"\\.", StringComparison.Ordinal)))
+                {
+                    return null;
+                }
+
+                bool drive = path.Length >= 3 && char.IsLetter(path[0]) && path[1] == ':' && path[2] == '\\';
+                if (!unc && !drive)
+                {
+                    return null;
+                }
+            }
+            else if (path[0] != '/')
+            {
+                return null;
+            }
+
+            try
+            {
+                string full = Path.GetFullPath(path);
+                string trimmed = full.TrimEnd(Path.DirectorySeparatorChar);
+                return trimmed.Length == 0 || trimmed.EndsWith(":", StringComparison.Ordinal) ? full : trimmed;
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is IOException || ex is System.Security.SecurityException)
+            {
+                return null;
+            }
+        }
+
+        public static bool IsLink(FileSystemInfo info) => (info.Attributes & FileAttributes.ReparsePoint) != 0;
+
+        /// <summary>
+        /// Chạy <paramref name="work"/> trên luồng nền riêng, chờ tối đa <paramref name="timeout"/>. Ổ mạng treo thì luồng gọi vẫn
+        /// được trả về (<see cref="TimeoutException"/>); luồng treo bị bỏ lại và được báo huỷ qua token.
+        /// </summary>
+        public static T Run<T>(Func<CancellationToken, T> work, TimeSpan timeout, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            var cancel = CancellationTokenSource.CreateLinkedTokenSource(token);
+            var done = new TaskCompletionSource<T>();
+            CancellationToken inner = cancel.Token;
+            var thread = new Thread(() =>
+            {
+                try
+                {
+                    done.SetResult(work(inner));
+                }
+                catch (Exception ex)
+                {
+                    done.SetException(ex);
+                }
+            })
+            {
+                IsBackground = true,
+                Name = "AIchatREVIT folder",
+            };
+            thread.Start();
+            try
+            {
+                if (!done.Task.Wait((int)Math.Max(-1, timeout.TotalMilliseconds), token))
+                {
+                    cancel.Cancel();
+                    throw new TimeoutException();
+                }
+            }
+            catch (AggregateException ex)
+            {
+                ExceptionDispatchInfo.Capture(ex.InnerException!).Throw();
+            }
+
+            return done.Task.Result;
+        }
+
+        /// <summary>Ghi ra file tạm cạnh đích rồi đổi tên; <paramref name="backup"/> khác null thì giữ bản trước ở đó.</summary>
+        public static void WriteAtomic(string path, byte[] bytes, string? backup, CancellationToken token)
+        {
+            string temporary = Path.Combine(Path.GetDirectoryName(path)!, "~" + Guid.NewGuid().ToString("N").Substring(0, 12) + ".tmp");
+            try
+            {
+                using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
+
+                for (int attempt = 1; ; attempt++)
+                {
+                    token.ThrowIfCancellationRequested();
+                    try
+                    {
+                        if (File.Exists(path))
+                        {
+                            File.Replace(temporary, path, backup);
+                        }
+                        else
+                        {
+                            File.Move(temporary, path);
+                        }
+
+                        return;
+                    }
+                    catch (IOException) when (attempt < 5)
+                    {
+                        // File đang bị giữ (phiên Revit khác, trình diệt virus): thử lại.
+                        Thread.Sleep(50);
+                    }
+                }
+            }
+            finally
+            {
+                try
+                {
+                    File.Delete(temporary);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    // Còn sót một file tạm của add-in, không ảnh hưởng dữ liệu.
+                }
+            }
+        }
+
+        /// <summary>Lỗi đĩa / mạng bình thường (không phải lỗi lập trình).</summary>
+        public static bool IsDiskError(Exception ex) =>
+            ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is ArgumentException
+            || ex is System.Security.SecurityException || ex is TimeoutException;
+    }
+}
