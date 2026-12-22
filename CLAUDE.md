@@ -638,6 +638,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     khách gặp làm đổi kết quả; CI đỏ mà không rõ nguyên nhân; và mọi việc luôn phải hỏi (merge `main`, PR, tag, phát hành,
     gửi ra ngoài, xoá dữ liệu, bản thử mới cho khách);
   - không báo từng bước; báo một lần khi xong hết, hoặc ngay khi có vấn đề quan trọng.
+- **22/12/2026, lịch sử trò chuyện, test độc lập lượt đầu không đạt** (chủ dự án, nút bấm): còn bốn đường mất lịch sử
+  (file dự án A bận rồi sang dự án B và đóng Revit; hai ca lưu dự án đè tên lên nhau; lưu đè lên dự án đủ 20 cuộc): "Sửa cả
+  bốn". File hỏng một phần và file rỗng đè bản `.hong`: "Có, sửa cả hai". Cài lùi bản add-in cũ gặp lịch sử do bản mới hơn
+  ghi: "Không đụng file, hiện câu mới": "Lịch sử của file này do bản AIchatREVIT mới hơn lưu nên mình chưa mở được. Lịch sử
+  cũ vẫn còn, tin mới chưa được lưu." Luồng chính dặn thêm: nếu lượt test độc lập kế tiếp vẫn tìm ra đường mất dữ liệu mới
+  thì dừng, báo chủ dự án, xét tách phần lịch sử thành việc riêng theo quy trình đầy đủ.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
