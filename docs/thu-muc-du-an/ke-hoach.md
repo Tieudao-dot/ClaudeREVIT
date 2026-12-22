@@ -183,3 +183,20 @@ Chủ dự án chốt (nút bấm):
 | TM2 | Chương trình phụ đọc PDF, phần gọi từ add-in, bộ cài, giấy phép kèm theo | `rvt/tmda-2-pdf` |
 | TM3 | Lệnh cho trợ lý, thẻ hỏi trước khi đọc, áp dụng quy tắc vào cuộc trò chuyện | `rvt/tmda-3-lenh` |
 | TM4 | Giao diện: nút thư mục, bảng Dự án, thẻ chọn ý, thẻ hai bản lệch | `rvt/tmda-4-giao-dien` |
+
+## 12. Chủ dự án chốt sau TM1 (22/12/2026, nút bấm)
+
+| # | Điểm | Chốt |
+| --- | --- | --- |
+| 1 | Thư mục trong OneDrive | "Không hỗ trợ OneDrive": từ chối, báo rõ lý do (khác đề xuất của thread) |
+| 2 | Hạn chờ liệt kê thư mục | 60 giây |
+| 3 | Font cũ trong Word, Excel, TXT | Nhận ra và báo như PDF; bộ nhận làm ở TM2, dùng chung |
+| 4 | Bản quy tắc trong thư mục cũ do mất mạng | Tự cập nhật khi chắc không ai sửa, báo một dòng |
+| 5 | Xoá file quy tắc | Có hỏi lại; xoá bản add-in, giữ bản trong thư mục dự án |
+| 6 | Trùng dự án | Chặn trùng thư mục, cho trùng tên |
+| 7 | Thư mục đã có file quy tắc | Hỏi có nhập không, khách xem trước |
+| 8 | Thư mục gốc là lối tắt | Từ chối, báo rõ |
+| 9 | Trang Excel ẩn | Đọc, ghi rõ là trang ẩn |
+| 10 | Danh sách dự án hỏng | Giữ một bản liền trước, có nút lấy lại |
+| 11 | Đầu trang, chân trang, chú thích Word | Đọc thêm |
+| 12 | "Lưu thành" file Revit | Hỏi có gắn file mới vào cùng dự án không (TM4); đổi tên ngoài Windows thì khách tự gắn lại |
