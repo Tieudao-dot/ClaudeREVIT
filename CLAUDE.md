@@ -612,6 +612,10 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   - "Sửa cả hai": lỗi tắt rồi bật lại "Lưu lịch sử", và lưu dự án thành tên khác đè lên file từng có lịch sử;
   - "Có, sửa bài test" `ClearHistory_WithoutAPromptSurface_DeletesNothing` (chờ lượt trả lời xong, không đổi điều được
     kiểm). Hạn chờ `TimerFlushes_WithoutMoreInput` đã nới 5 → 30 giây.
+- **22/12/2026, test thiết bị chập chờn `SlowWriter_…`** (chủ dự án, nút bấm, sau báo cáo điều tra của thread Quản lý thiết
+  bị): add-in chờ khoá file trạng thái tối đa 3 giây (`DeviceLimits.StateLockWait`), hết hạn thì bỏ lượt ghi im lặng, hậu
+  quả nhẹ (một thông báo có thể hiện lại); test chỉ chờ 0,7 giây. Chốt "Chỉ sửa bài test", không sửa add-in. Làm trên nhánh
+  `rvt/qltb-test-on-dinh` (tách từ `69168e8`), gộp vào khi ra bản.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
