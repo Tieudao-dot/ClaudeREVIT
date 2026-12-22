@@ -413,10 +413,7 @@ namespace AIchatREVIT.Chat.History
 
         private byte[] Write(string path, ChatHistoryRecord record, bool addedContent)
         {
-            // Lần ghi là lần dùng: thời hạn giữ (HistoryKeepDays) tính từ lần ghi cuối.
-            ChatHistoryRecord fitted = Fit(record, addedContent);
-            fitted.LastOpened = Now;
-            byte[] bytes = Serialize(fitted);
+            byte[] bytes = SerializeFitted(record, addedContent);
             System.IO.Directory.CreateDirectory(Directory);
             if (PassesThroughLink(Directory, path))
             {
@@ -425,6 +422,34 @@ namespace AIchatREVIT.Chat.History
 
             WriteAtomic(path, bytes);
             return bytes;
+        }
+
+        /// <summary>
+        /// Nội dung sẽ ghi: như <see cref="Fit(ChatHistoryRecord, bool)"/> rồi <see cref="Serialize"/>, nhưng file không phải cắt gì thì chỉ
+        /// dựng JSON cả file một lần (file gần 8 MB: ghi nhanh hơn rõ rệt, từng byte như nhau).
+        /// </summary>
+        private byte[] SerializeFitted(ChatHistoryRecord record, bool addedContent)
+        {
+            // Lần ghi là lần dùng: thời hạn giữ (HistoryKeepDays) tính từ lần ghi cuối.
+            DateTimeOffset now = Now;
+            int? length = null;
+            if (record.Messages.Count <= HistoryLimits.HistoryMaxMessages && record.Archived.All(a => a.Messages.Count <= HistoryLimits.HistoryMaxMessages))
+            {
+                ChatHistoryRecord whole = record.Copy();
+                whole.LastOpened = now;
+                byte[] all = Serialize(whole);
+                // Chừa 32 byte: phần cắt tin theo cỡ ước lượng dư vài byte, nên sát trần thì để nó quyết.
+                if (all.Length <= (addedContent ? HistoryLimits.HistoryMaxFileBytes - 32 : HistoryLimits.MaxReadBytes))
+                {
+                    return all;
+                }
+
+                length = all.Length; // độ dài không đổi theo giờ (dạng cố định): Fit khỏi dựng lại để so
+            }
+
+            ChatHistoryRecord fitted = Fit(record, addedContent, length);
+            fitted.LastOpened = now;
+            return Serialize(fitted);
         }
 
         /// <summary>
@@ -909,7 +934,10 @@ namespace AIchatREVIT.Chat.History
         /// <paramref name="addedContent"/> false (vd vừa gộp, khách chưa thêm gì): không bỏ cuộc nào theo cỡ file, trừ khi
         /// quá cỡ còn đọc được. Theo số cuộc thì không bao giờ.
         /// </summary>
-        internal static ChatHistoryRecord Fit(ChatHistoryRecord record, bool addedContent)
+        internal static ChatHistoryRecord Fit(ChatHistoryRecord record, bool addedContent) => Fit(record, addedContent, null);
+
+        /// <summary><paramref name="length"/>: cỡ JSON của cả bản ghi nếu đã biết (chỉ khi không cuộc nào quá số tin).</summary>
+        private static ChatHistoryRecord Fit(ChatHistoryRecord record, bool addedContent, int? length)
         {
             ChatHistoryRecord copy = record.Copy();
 
@@ -920,7 +948,7 @@ namespace AIchatREVIT.Chat.History
                 TrimMessages(archived.Messages);
             }
 
-            if (!addedContent && Serialize(copy).Length <= HistoryLimits.MaxReadBytes)
+            if (!addedContent && (length ?? Serialize(copy).Length) <= HistoryLimits.MaxReadBytes)
             {
                 return copy;
             }
@@ -928,7 +956,7 @@ namespace AIchatREVIT.Chat.History
             // Đợt UX 2, đợt C (U16): các cuộc đã cất, mỗi cuộc tối đa HistoryMaxMessages tin. KHÔNG cắt theo số cuộc ở đây (gộp và ghi giữ
             // hết; chỉ lúc khách tạo cuộc mới mới bỏ, xem BeforeNewConversation). File quá cỡ thì bỏ cuộc cất cũ nhất (cuối danh sách) trước,
             // cuộc đang mở được giữ nguyên tới khi hết cuộc cất.
-            if (copy.Archived.Count > 0 && Serialize(copy).Length > HistoryLimits.HistoryMaxFileBytes)
+            if (copy.Archived.Count > 0 && (length ?? Serialize(copy).Length) > HistoryLimits.HistoryMaxFileBytes)
             {
                 // Cỡ từng cuộc cất ước lượng một lần (không tuần tự hoá lại cả file mỗi lần bỏ một cuộc).
                 int overheadWithoutArchived = Serialize(WithoutArchived(copy)).Length;
