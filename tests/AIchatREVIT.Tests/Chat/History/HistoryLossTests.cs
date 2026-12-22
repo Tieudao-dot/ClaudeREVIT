@@ -458,7 +458,7 @@ namespace AIchatREVIT.Tests.Chat.History
         }
 
         [Fact]
-        public async Task MergingPastTheConversationLimit_DropsTheOldest()
+        public async Task MergingPastTheConversationLimit_DropsNothing()
         {
             HistoryChat first = Open();
             first.History.ActivateDocument(_a);
@@ -482,9 +482,9 @@ namespace AIchatREVIT.Tests.Chat.History
             revit.History.Flush();
 
             List<string> saved = OnDisk(_a);
-            Assert.Equal(HistoryLimits.MaxConversationsPerFile, saved.Count);
+            Assert.Equal(HistoryLimits.MaxConversationsPerFile + 1, saved.Count); // chốt 22/12/2026: gộp không cắt theo số cuộc
             Assert.Equal(new[] { "moi 2", "moi 1" }, saved.Take(2));
-            Assert.DoesNotContain("cu 2", saved); // cuộc cũ nhất còn lại trên đĩa
+            Assert.Contains("cu 2", saved); // cuộc cũ nhất còn lại trên đĩa
         }
 
         [Fact]
@@ -742,9 +742,9 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.Contains("x1", OnDisk(_a));
         }
 
-        /// <summary>1d: Save As đè lên dự án đủ 20 cuộc, khách chưa chat: không bỏ cuộc nào, kể cả sau khi mở lại nhiều lần.</summary>
+        /// <summary>1d: Save As đè lên dự án đủ 20 cuộc: không bỏ cuộc nào, kể cả sau khi mở lại nhiều lần và chat tiếp.</summary>
         [Fact]
-        public async Task SavingOverAFullHistory_WithoutChatting_DropsNothing_UntilTheCustomerAddsSomething()
+        public async Task SavingOverAFullHistory_DropsNothing_EvenAfterTheCustomerAddsSomething()
         {
             await SeedFullAsync(_b);
             HistoryChat revit = Open();
@@ -767,9 +767,9 @@ namespace AIchatREVIT.Tests.Chat.History
             await SayAsync(last, "moi");
             last.History.Flush();
             List<string> saved = OnDisk(moved);
-            Assert.Equal(HistoryLimits.MaxConversationsPerFile, saved.Count);
+            Assert.Equal(HistoryLimits.MaxConversationsPerFile + 1, saved.Count); // chat tiếp không phải tạo cuộc mới: không cắt
             Assert.Contains("moi", saved);
-            Assert.DoesNotContain("cu 1", saved);
+            Assert.Contains("cu 1", saved);
         }
 
         /// <summary>2: một cuộc đã cất hỏng: chép giữ cả file trước khi bỏ phần hỏng, báo câu file hỏng.</summary>
@@ -1112,9 +1112,9 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.Equal(2, store.Load(_a.HistoryCode!, null).Record!.Messages.Count);
         }
 
-        /// <summary>1d: sau khi gộp quá 20 cuộc, bấm "Cuộc trò chuyện mới" mà chưa thêm gì thì không bỏ cuộc nào.</summary>
+        /// <summary>Đủ 20 cuộc mà bấm "Cuộc trò chuyện mới": bỏ đúng một cuộc cũ nhất (chốt 22/12/2026), kể cả khi chưa gõ gì.</summary>
         [Fact]
-        public async Task NewConversationWithoutAddingAnything_DropsNothing()
+        public async Task NewConversationWithoutAddingAnything_DropsExactlyOne()
         {
             await SeedFullAsync(_b);
             HistoryChat revit = Open();
@@ -1130,7 +1130,7 @@ namespace AIchatREVIT.Tests.Chat.History
             NewConversation(again);
             again.History.Flush();
 
-            Assert.Equal(HistoryLimits.MaxConversationsPerFile, OnDisk(moved).Count);
+            Assert.Equal(HistoryLimits.MaxConversationsPerFile - 1, OnDisk(moved).Count); // tạo cuộc mới khi đã đủ 20: bỏ đúng một
         }
 
         [Theory]

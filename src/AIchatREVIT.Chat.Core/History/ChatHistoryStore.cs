@@ -329,7 +329,7 @@ namespace AIchatREVIT.Chat.History
         /// <summary>
         /// Đường ghi duy nhất của khung chat: đọc lại file ngay trước khi ghi; nội dung khác <paramref name="expectedStamp"/> (bản đã
         /// đọc / ghi lần cuối) thì không ghi gì và trả <see cref="HistoryCommit.Changed"/>. <paramref name="addedContent"/>: khách đã
-        /// thêm nội dung mới (chỉ khi đó mới được bỏ cuộc cũ theo giới hạn). Không còn tin nào thì xoá file.
+        /// thêm nội dung mới (chỉ khi đó mới được bỏ cuộc cũ theo cỡ file). Không còn tin nào thì xoá file.
         /// </summary>
         internal HistoryCommit Commit(string code, string expectedStamp, ChatHistoryRecord record, bool addedContent)
         {
@@ -906,8 +906,8 @@ namespace AIchatREVIT.Chat.History
         internal static ChatHistoryRecord Fit(ChatHistoryRecord record) => Fit(record, addedContent: true);
 
         /// <summary>
-        /// <paramref name="addedContent"/> false (vd vừa gộp, khách chưa thêm gì): không bỏ cuộc nào theo số cuộc hay cỡ file, trừ khi
-        /// quá cỡ còn đọc được.
+        /// <paramref name="addedContent"/> false (vd vừa gộp, khách chưa thêm gì): không bỏ cuộc nào theo cỡ file, trừ khi
+        /// quá cỡ còn đọc được. Theo số cuộc thì không bao giờ.
         /// </summary>
         internal static ChatHistoryRecord Fit(ChatHistoryRecord record, bool addedContent)
         {
@@ -921,13 +921,9 @@ namespace AIchatREVIT.Chat.History
                 copy.Messages.RemoveRange(0, copy.Messages.Count - HistoryLimits.HistoryMaxMessages);
             }
 
-            // Đợt UX 2, đợt C (U16): các cuộc đã cất. Tối đa MaxConversationsPerFile cuộc kể cả cuộc đang mở, mỗi cuộc tối đa HistoryMaxMessages tin;
-            // file quá cỡ thì bỏ cuộc cất cũ nhất (cuối danh sách) trước, cuộc đang mở được giữ nguyên tới khi hết cuộc cất.
-            if (copy.Archived.Count > HistoryLimits.MaxConversationsPerFile - 1)
-            {
-                copy.Archived.RemoveRange(HistoryLimits.MaxConversationsPerFile - 1, copy.Archived.Count - (HistoryLimits.MaxConversationsPerFile - 1));
-            }
-
+            // Đợt UX 2, đợt C (U16): các cuộc đã cất, mỗi cuộc tối đa HistoryMaxMessages tin. KHÔNG cắt theo số cuộc ở đây (gộp và ghi giữ
+            // hết; chỉ lúc khách tạo cuộc mới mới bỏ, xem BeforeNewConversation). File quá cỡ thì bỏ cuộc cất cũ nhất (cuối danh sách) trước,
+            // cuộc đang mở được giữ nguyên tới khi hết cuộc cất.
             foreach (ArchivedConversation archived in copy.Archived)
             {
                 if (archived.Messages.Count > HistoryLimits.HistoryMaxMessages)

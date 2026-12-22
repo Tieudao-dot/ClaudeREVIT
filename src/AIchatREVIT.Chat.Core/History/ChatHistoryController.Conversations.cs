@@ -13,7 +13,7 @@ namespace AIchatREVIT.Chat.History
     /// danh sách "Các cuộc trò chuyện của file này" cho mở lại, tìm theo chữ, xuất ra file .md / .txt, xoá từng cuộc. Giữ nguyên các ràng buộc của lịch sử:
     /// cùng một file <c>history\&lt;mã băm&gt;.json</c> cho mỗi file dự án (không đường dẫn hay tên file dự án), không đi qua lối tắt, nối lại phiên Claude
     /// chỉ khi <see cref="IChatSessionMemory.ResumeCode"/> khớp và phiên chưa quá hạn, tin hệ thống đã che bằng <c>SensitiveText.Redact</c>.
-    /// Tối đa <see cref="HistoryLimits.MaxConversationsPerFile"/> cuộc mỗi file.
+    /// <see cref="HistoryLimits.MaxConversationsPerFile"/> cuộc mỗi file: chỉ lúc khách tạo cuộc mới mới bỏ, mỗi lần một cuộc.
     /// </summary>
     public sealed partial class ChatHistoryController
     {
@@ -21,6 +21,7 @@ namespace AIchatREVIT.Chat.History
         private IConversationExportTarget? _exportTarget;
         private RelayCommand? _openConversationsCommand;
         private bool _suppressArchive;
+        private bool _droppedOldest;
 
         /// <summary>Danh sách các cuộc trò chuyện của file đang theo (DataContext của bảng trong khung chat).</summary>
         public ConversationListViewModel Conversations => _list ?? (_list = new ConversationListViewModel(OnListOpenChanged, RefreshConversationList));
@@ -95,8 +96,25 @@ namespace AIchatREVIT.Chat.History
             }
 
             Capture(_active);
-            ArchiveCurrent(_active);
+            // Chỗ duy nhất bỏ cuộc theo số cuộc (chốt 22/12/2026, "giữ hết, bỏ dần có báo"): khách tạo cuộc mới mà danh sách đã đủ thì bỏ
+            // tối đa một cuộc cũ nhất. Đang dư (sau khi gộp) thì giữ mức dư.
+            if (ArchiveCurrent(_active) && _active.Archived.Count >= HistoryLimits.MaxConversationsPerFile)
+            {
+                _active.Archived.RemoveAt(_active.Archived.Count - 1);
+                _droppedOldest = true;
+            }
+
             RefreshConversationList();
+        }
+
+        /// <summary>Khung chat đã dọn xong màn hình cho cuộc mới: báo nếu vừa bỏ một cuộc cũ.</summary>
+        internal void AfterNewConversation()
+        {
+            if (_droppedOldest)
+            {
+                _droppedOldest = false;
+                Report(ChatTexts.ConversationFull);
+            }
         }
 
         private void RunWithoutArchive(Action action)
@@ -128,22 +146,10 @@ namespace AIchatREVIT.Chat.History
             };
             archived.Messages.AddRange(conversation.Messages.Skip(Math.Max(0, conversation.Messages.Count - HistoryLimits.HistoryMaxMessages)));
             conversation.Archived.Insert(0, archived);
-            // Chỉ bỏ cuộc cũ khi khách thật sự đã thêm nội dung mới.
-            bool overflow = conversation.Added && conversation.Archived.Count > HistoryLimits.MaxConversationsPerFile - 1;
-            while (conversation.Added && conversation.Archived.Count > HistoryLimits.MaxConversationsPerFile - 1)
-            {
-                conversation.Archived.RemoveAt(conversation.Archived.Count - 1);
-            }
-
             conversation.Messages.Clear();
             conversation.CustomTitle = null;
             conversation.SessionId = null;
             conversation.SessionAt = null;
-            if (overflow)
-            {
-                Conversations.Feedback = ChatTexts.ConversationFull;
-            }
-
             return true;
         }
 
@@ -290,7 +296,7 @@ namespace AIchatREVIT.Chat.History
             Capture(conversation);
             ArchivedConversation chosen = conversation.Archived[index];
             conversation.Archived.RemoveAt(index);
-            ArchiveCurrent(conversation); // cuộc đang mở (nếu có) vào đầu danh sách; sau khi bỏ cuộc được chọn nên không vượt số tối đa
+            ArchiveCurrent(conversation); // cuộc đang mở (nếu có) vào đầu danh sách; mở lại không bao giờ bỏ cuộc nào
 
             conversation.Messages.Clear();
             conversation.Messages.AddRange(chosen.Messages);

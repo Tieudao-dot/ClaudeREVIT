@@ -576,7 +576,7 @@ namespace AIchatREVIT.Chat.History
 
         /// <summary>
         /// Giữ cuộc đang mở <paramref name="current"/>, đưa các cuộc trong <paramref name="record"/> vào sau các cuộc đã cất (mới nhất
-        /// đứng đầu). Không bỏ cuộc nào ở đây (giới hạn số cuộc áp khi khách thêm nội dung mới). Cuộc đã có đủ thì không thêm lần nữa;
+        /// đứng đầu). Không bỏ cuộc nào ở đây (giới hạn số cuộc chỉ áp lúc khách tạo cuộc mới). Cuộc đã có đủ thì không thêm lần nữa;
         /// cuộc đã cất là phần đầu của cuộc mới đọc thì thay bằng bản dài hơn. True nếu có thêm.
         /// </summary>
         private bool Merge(IReadOnlyList<ChatHistoryMessage> current, List<ArchivedConversation> archived, ChatHistoryRecord record)
@@ -972,7 +972,7 @@ namespace AIchatREVIT.Chat.History
             RefreshCommands();
             if (surface.IsRunning)
             {
-                _active.Added = true; // khách thêm nội dung mới: từ đây giới hạn số cuộc / cỡ file được áp
+                _active.Added = true; // khách thêm nội dung mới: từ đây giới hạn cỡ file được áp
                 DropSessionIfDeletedElsewhere();
             }
 

@@ -27,7 +27,8 @@ namespace AIchatREVIT.Chat.History
         public const bool HistoryEnabledByDefault = true;
 
         /// <summary>
-        /// Đợt UX 2, đợt C (U16): mỗi file dự án giữ tối đa ngần này cuộc trò chuyện (cuộc đang mở và các cuộc cất đi), mỗi cuộc tối đa
+        /// Đợt UX 2, đợt C (U16): mỗi file dự án giữ ngần này cuộc trò chuyện (cuộc đang mở và các cuộc cất đi). Chỉ lúc khách tạo cuộc mới
+        /// mà danh sách đã đủ thì bỏ tối đa một cuộc cũ nhất; gộp (Save As, file bận) có thể làm dư và mức dư được giữ. Mỗi cuộc tối đa
         /// <see cref="HistoryMaxMessages"/> tin. Số đã được chủ dự án duyệt 15/12/2026 (20). File vẫn tối đa <see cref="HistoryMaxFileBytes"/>
         /// byte cho cả file: quá thì bỏ cuộc cất cũ nhất trước.
         /// </summary>
