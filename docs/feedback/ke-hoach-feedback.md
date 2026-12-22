@@ -19,6 +19,7 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
 | Số | Ngày | Tóm tắt | Trạng thái | Nhánh / commit / CI |
 | --- | --- | --- | --- | --- |
 | F1 | 22/12/2026 | Thẻ thông báo, thẻ kế hoạch mở ở cửa sổ riêng, không đẩy mất ô nhập | chờ chủ dự án báo sửa | |
+| F2 | 22/12/2026 | Đính kèm ảnh, PDF, Word vào ô nhập theo từng tin | chờ chủ dự án báo sửa | |
 
 ## Chi tiết từng mục
 
@@ -48,6 +49,32 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
   cùng thẻ và cùng `ChatPane`; chọn nhánh xuất phát sau khi hỏi luồng chính.
 - **Thử tay trên Revit:** bảo vẽ nhiều phần tử để hiện thẻ kế hoạch → cửa sổ riêng mở, ô nhập vẫn thấy; bấm Không, bấm
   X, bấm Dừng → mô hình không đổi; đổi sáng / tối; thu hẹp và hạ thấp khung chat.
+
+### F2 — Đính kèm ảnh, PDF, Word vào ô nhập (22/12/2026) — chờ chủ dự án báo sửa
+
+- **Nguyên văn:** "chưa gửi được hình ảnh, file tài liệu vào ô input để làm tài liệu mẫu"
+- **Hiểu là** (chốt bằng nút bấm 22/12/2026):
+  - kiểu dùng: "Đính kèm theo tin (đề xuất)", dùng trong cuộc trò chuyện đó, không thành thư viện mẫu;
+  - loại file: "Ảnh (PNG, JPG),PDF,Word (.docx)"; CAD (DWG) không chọn;
+  - cách đưa vào: "Cả ba cách (đề xuất)": nút đính kèm, kéo thả, Ctrl+V ảnh chụp màn hình.
+- **Hiện có** (đọc từ mã): khung chat chỉ có "Đính kèm bảng" (.csv, .txt, .tsv, .xlsx) trên `rvt/ux3-gop-test`. Bộ đọc
+  Word đã có (`src/AIchatREVIT.Skills/Docx/DocxReader.cs`). Bộ đọc PDF có chữ (`src/AIchatREVIT.PdfReader/`) đang làm ở
+  việc thư mục dự án, nhánh `rvt/tmda-gop-ux3`, chưa có trong bản thử. Chưa thấy đường nào gửi ảnh của khách đi.
+- **Cách sửa đề xuất:**
+  - thêm nút đính kèm, kéo thả, dán ảnh; file đã chọn hiện thành nhãn nhỏ cạnh ô nhập, bỏ được trước khi gửi;
+  - Word và PDF: add-in lấy chữ rồi gửi kèm tin; không mở quyền đọc file cho trợ lý;
+  - ảnh: gửi kèm tin dưới dạng ảnh. Trước khi viết phải tra tài liệu Claude Code hiện hành để chọn cách gửi;
+  - dùng lại bộ đọc Word và PDF có sẵn, không thêm bộ đọc thứ hai.
+- **Chia bước:** (1) ảnh và Word; (2) PDF, sau khi việc thư mục dự án có bộ đọc PDF ổn định.
+- **Giới hạn biết trước:** PDF scan và bản vẽ chỉ có nét trong PDF chưa đọc được; Word chỉ lấy chữ, không lấy hình.
+- **Rủi ro:** vừa. Gửi thêm dữ liệu của khách tới máy chủ mô hình; file lạ từ ngoài; tốn hạn mức hơn. Chưa thử được
+  với Claude Code thật ở đây.
+- **Quy trình:** đầy đủ.
+- **Chờ duyệt khi làm:** số file mỗi tin, dung lượng tối đa mỗi file, số trang PDF, chữ trên nút và câu báo lỗi; file
+  đính kèm có lưu vào lịch sử trò chuyện không.
+- **Đụng việc đang chạy:** thư mục dự án (bộ đọc PDF, bộ cài), lịch sử trò chuyện, F1 (cùng `ChatPane.xaml`).
+- **Thử tay trên Revit:** dán ảnh chụp mặt bằng rồi gõ "vẽ tường theo ảnh này"; kéo một file Word ghi chiều cao tường;
+  bỏ một file trước khi gửi; thử file quá lớn và file sai loại.
 
 Mẫu cho mỗi mục:
 
