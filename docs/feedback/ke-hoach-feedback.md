@@ -18,9 +18,9 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
 
 | Số | Ngày | Tóm tắt | Trạng thái | Nhánh / commit / CI |
 | --- | --- | --- | --- | --- |
-| F1 | 22/12/2026 | Thẻ thông báo, thẻ kế hoạch mở ở cửa sổ riêng, không đẩy mất ô nhập | đang sửa (chờ nhánh xuất phát, chưa viết mã) | |
+| F1 | 22/12/2026 | Thẻ thông báo, thẻ kế hoạch mở ở cửa sổ riêng, không đẩy mất ô nhập | đang sửa (cụm 1, `rvt/fb-cua-so`) | |
 | F2 | 22/12/2026 | Đính kèm ảnh, PDF, Word vào ô nhập theo từng tin | đang sửa (chờ nhánh xuất phát, chưa viết mã) | |
-| F3 | 22/12/2026 | Báo khi dừng chờ trả lời; chế độ tự chọn làm một mạch rồi báo lại bằng popup | đang sửa (chờ nhánh xuất phát, chưa viết mã) | |
+| F3 | 22/12/2026 | Báo khi dừng chờ trả lời; chế độ tự chọn làm một mạch rồi báo lại bằng popup | đang sửa (cụm 1, `rvt/fb-cua-so`) | |
 | F4 | 22/12/2026 | Bớt thông báo lúc mới vào dùng | đang sửa (chờ nhánh xuất phát, chưa viết mã) | |
 | F5 | 22/12/2026 | Lỗi: mở lại file thiết kế thì mất cuộc trò chuyện | đã lên plan, chủ dự án báo sửa phần phòng mất; nguyên nhân gốc chờ phép thử | |
 | F6 | 22/12/2026 | Tự nén cuộc trò chuyện khi gần quá dài | đang sửa (chờ nhánh xuất phát, chưa viết mã) | |
@@ -183,6 +183,15 @@ giữ lịch sử cuộc trò chuyện theo file thiết kế. Tự nén phiên 
   chủ yếu là kiểm vì sao vẫn báo quá dài và hiện một dòng khi đã nén.
 - **Cần kiểm (chưa xác minh):** tin của khách có `@đường-dẫn` có thể làm Claude Code đọc file trên máy dù đã tắt công cụ;
   biến `CLAUDE_CODE_DISABLE_FILE_MENTIONS=1` chặn việc này. Đã báo luồng chính.
+
+### Cụm 1 (F1 + F3 + vá `@file`), duyệt ngày 22/12/2026 (nút bấm)
+
+- Nhánh xuất phát (luồng chính): `rvt/ux3-test` @ `d7c5a45` gộp `rvt/on-dinh-3-test` @ `ff8e986`.
+- Chữ: "Dùng bộ này (đề xuất)": "AIchatREVIT cần bạn trả lời"; "Đang chờ bạn trả lời ở cửa sổ riêng."; "Mở cửa sổ";
+  "Những điều mình đã tự chọn"; "Đóng"; "Xem lại lựa chọn"; "Tiếng báo khi chờ trả lời".
+- Cửa sổ: "Giữa màn Revit (đề xuất)", kéo đi được, nhớ chỗ trong phiên Revit.
+- Chờ câu trả lời: "3 phút 30 (đề xuất)"; hết giờ thì trợ lý dừng, ghi câu hỏi trong khung chat, không tự đoán.
+- Chỗ hở `@đường-dẫn`: "Vá luôn (đề xuất)".
 
 Mẫu cho mỗi mục:
 
