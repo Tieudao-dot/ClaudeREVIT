@@ -106,7 +106,7 @@ namespace AIchatREVIT.Tests.Chat.History
             File.WriteAllBytes(PathOf(identity), ChatHistoryStore.Serialize(record));
         }
 
-        // ---- H3: không cắt theo số cuộc ngoài lúc khách tạo cuộc mới ----
+        // ---- H3: không cắt theo số cuộc ngoài lúc khách gửi tin đầu của cuộc mới ----
 
         [Theory]
         [InlineData(1)]

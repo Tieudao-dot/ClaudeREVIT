@@ -53,7 +53,7 @@ namespace AIchatREVIT.Tests.Chat.History
             public readonly HashSet<string> Deleted = new HashSet<string>(), Excused = new HashSet<string>(); public HashSet<string> Must = new HashSet<string>();
             private readonly object?[]?[] _wins = new object?[]?[2]; private int _cur; private readonly bool _two;
             public bool Extended;
-            public int Drops, OverFull; // chế độ đông cuộc: đã bỏ cuộc khi tạo cuộc mới / đã thấy file dư quá giới hạn
+            public int Drops, OverFull; // chế độ đông cuộc: đã bỏ cuộc lúc gửi tin đầu của cuộc mới / đã thấy file dư quá giới hạn
             private readonly List<string> _seeded = new List<string>();
 
             /// <summary>Đợt 2: mỗi đường dẫn có sẵn gần đủ hoặc hơn số cuộc tối đa, để gộp, Save As và "Cuộc mới" chạm giới hạn.</summary>
