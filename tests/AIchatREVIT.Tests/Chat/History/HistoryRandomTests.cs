@@ -53,6 +53,79 @@ namespace AIchatREVIT.Tests.Chat.History
             public readonly HashSet<string> Deleted = new HashSet<string>(), Excused = new HashSet<string>(); public HashSet<string> Must = new HashSet<string>();
             private readonly object?[]?[] _wins = new object?[]?[2]; private int _cur; private readonly bool _two;
             public bool Extended;
+            public bool CopyOver; // thêm thao tác "chép file khác đè lên đường dẫn" (test độc lập đợt 2, mục 1)
+            public int Copies;
+            private int _step;
+            private readonly Dictionary<string, int> _saidAt = new Dictionary<string, int>(StringComparer.Ordinal);
+            private readonly Dictionary<string, List<string>> _guidsAt = new Dictionary<string, List<string>>();
+            private readonly Dictionary<string, (string Text, int Step)> _seenFile = new Dictionary<string, (string, int)>();
+
+            /// <summary>Chuỗi ngắn hay gặp ở lỗi "cuộc kẹt": lịch sử bận, mở bản đang nằm ở đường dẫn, gõ một tin, đóng, nhả file.</summary>
+            private void LeaveStuckConversation(string path)
+            {
+                if (_msg >= 40 || _held.ContainsKey(path) || !File.Exists(FileOf(path)) || _docs.Any(d => d.Path == path)) return;
+                CopyFileOver(path);
+                Log.Add("stuck " + path);
+                _heldBytes[FileOf(path)] = File.ReadAllBytes(FileOf(path));
+                _held[path] = new FileStream(FileOf(path), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+                var d = new Doc { Rk = "doc:" + (++_rk), Guid = _fileGuid[path], Path = path };
+                _docs.Add(d); _active = d; _h.ActivateDocument(Id(d)); _q.Pump();
+                string t = "m" + (++_msg);
+                _saidAt[t] = _step;
+                _chat.InputText = t; SendStep();
+                d.Said.Add(t); Must.Add(t);
+                CloseDoc(d);
+                Check();
+                Release(path);
+            }
+
+            private void CopyFileOver(string path)
+            {
+                if (_docs.Any(d => d.Path == path) || (_wins[1 - _cur] != null && ((List<Doc>)_wins[1 - _cur]![5]!).Any(d => d.Path == path)))
+                {
+                    return;
+                }
+
+                if (!_guidsAt.TryGetValue(path, out var guids)) _guidsAt[path] = guids = new List<string> { _fileGuid[path] };
+                if (R.Next(2) == 0) { _fileGuid[path] = guids[R.Next(guids.Count)]; }
+                else { _fileGuid[path] = NewGuid(); guids.Add(_fileGuid[path]); }
+                Copies++;
+                Log.Add("copy over " + path + " guid " + _fileGuid[path].Substring(24));
+            }
+
+            /// <summary>
+            /// Chế độ chép đè: lịch sử của mã tạo file này bị thay bằng của mã khác chỉ hợp lệ khi bên thay có câu khách gõ SAU lần ghi
+            /// cuối của lịch sử bị thay. Chỉ mở file (không gõ) mà lịch sử người ta ghi sau đó biến mất thì B2 bắt.
+            /// </summary>
+            private void ExcuseOnlyTypedReplacements()
+            {
+                foreach (string path in _paths)
+                {
+                    string f = FileOf(path);
+                    if (!File.Exists(f) || _held.ContainsKey(path)) continue;
+                    string now = File.ReadAllText(f);
+                    if (_seenFile.TryGetValue(path, out var old))
+                    {
+                        if (old.Text == now) continue;
+                        if (GuidIn(old.Text) != GuidIn(now))
+                        {
+                            var added = TextsIn(now).Except(TextsIn(old.Text));
+                            if (added.Any(t => _saidAt[t] > old.Step))
+                            {
+                                var left = Disk();
+                                Excused.UnionWith(TextsIn(old.Text).Where(t => !left.Contains(t)));
+                            }
+                        }
+                    }
+
+                    _seenFile[path] = (now, _step);
+                }
+            }
+
+            private static string GuidIn(string json) => System.Text.RegularExpressions.Regex.Match(json, "\"creationGuid\":\"([^\"]+)\"").Groups[1].Value;
+
+            private static IEnumerable<string> TextsIn(string json) =>
+                System.Text.RegularExpressions.Regex.Matches(json, "\"text\":\"(m\\d+)\"").Cast<System.Text.RegularExpressions.Match>().Select(x => x.Groups[1].Value).ToList();
             public int Drops, OverFull; // chế độ đông cuộc: đã bỏ cuộc lúc gửi tin đầu của cuộc mới / đã thấy file dư quá giới hạn
             private readonly List<string> _seeded = new List<string>();
 
@@ -282,6 +355,7 @@ namespace AIchatREVIT.Tests.Chat.History
                 _reopen.Clear();
                 if (_chat.Messages.Any(m => m.Role == ChatRole.User)) _fresh.Remove(Get(_h, "_active"));
                 var disk = Disk();
+                if (CopyOver) ExcuseOnlyTypedReplacements();
                 if (_seeded.Count > 0) ExcuseReplacedFiles(); // chỉ chế độ đông cuộc: bốn chế độ cũ giữ nguyên điều được kiểm
                 var lost = _durable.Where(t => !disk.Contains(t) && !Deleted.Contains(t) && !Excused.Contains(t)).ToList();
                 if (lost.Count > 0) Fail("B2: mất khỏi đĩa: " + string.Join(",", lost));
@@ -326,6 +400,7 @@ namespace AIchatREVIT.Tests.Chat.History
             private void SyncOtherFile(string path)
             {
                 // Lịch sử ở đường dẫn còn mang mã tạo file cũ (Save As lúc file lịch sử bận / tắt lưu): quy tắc đã chốt là bỏ.
+                if (CopyOver) return; // chế độ chép đè có bộ kiểm chặt hơn
                 string f = FileOf(path);
                 if (_held.ContainsKey(path) || !File.Exists(f)) return;
                 string text = File.ReadAllText(f);
@@ -367,7 +442,10 @@ namespace AIchatREVIT.Tests.Chat.History
 
             public void Step()
             {
+                _step++;
                 if (_two && R.Next(6) == 0) SwitchWin();
+                if (CopyOver && R.Next(8) == 0) CopyFileOver(_paths[R.Next(3)]);
+                if (CopyOver && !_linked && R.Next(8) == 0) LeaveStuckConversation(_paths[R.Next(3)]);
                 if (Extended && R.Next(25) == 0)
                 {
                     if (_linked) Unlink();
@@ -396,6 +474,7 @@ namespace AIchatREVIT.Tests.Chat.History
                 {
                     if (_active == null || _msg >= 40) return;
                     string t = "m" + (++_msg);
+                    _saidAt[t] = _step;
                     Log.Add("say " + t + " @" + _active.Rk + " " + _active.Path);
                     _chat.InputText = t; SendStep();
                     _active.Said.Add(t); Must.Add(t);
@@ -428,7 +507,7 @@ namespace AIchatREVIT.Tests.Chat.History
                 {
                     if (_active == null || _docs.Any(x => x != _active && x.Path == path)) return;
                     if (_two && _wins[1 - _cur] != null && ((List<Doc>)_wins[1 - _cur]![5]!).Any(x => x.Path == path)) return;
-                    if (_fileGuid[path] != _active.Guid && (!_settings.Enabled || _held.ContainsKey(path)) && File.Exists(FileOf(path)))
+                    if (!CopyOver && _fileGuid[path] != _active.Guid && (!_settings.Enabled || _held.ContainsKey(path)) && File.Exists(FileOf(path)))
                     { // đè lên dự án khác lúc lịch sử ở đó tắt / bận: ghi nhận riêng
                         var bytes = _held.ContainsKey(path) ? _heldBytes[FileOf(path)] : File.ReadAllBytes(FileOf(path));
                         Excused.UnionWith(System.Text.RegularExpressions.Regex.Matches(Encoding.UTF8.GetString(bytes), "\"text\":\"(m\\d+)\"").Cast<System.Text.RegularExpressions.Match>().Select(x => x.Groups[1].Value));
@@ -530,7 +609,10 @@ namespace AIchatREVIT.Tests.Chat.History
         [Fact]
         public void TwoRevitWindows_WithCrowdedHistories_TrimsOnlyOnTheFirstMessageOfANewConversation() => Run(1, 100, twoWindows: true, extended: true, crowded: true);
 
-        private static void Run(int from, int count, bool twoWindows, bool extended = false, bool crowded = false)
+        [Fact]
+        public void TwoRevitWindows_WithFilesCopiedOver_OnlyTypingReplacesAnotherFilesHistory() => Run(1, 150, twoWindows: true, copyOver: true);
+
+        private static void Run(int from, int count, bool twoWindows, bool extended = false, bool crowded = false, bool copyOver = false)
         {
             int drops = 0, overFull = 0;
             // Chạy lại một hạt giống: AICHAT_HISTORY_FROM=<hạt> AICHAT_HISTORY_SEEDS=1.
@@ -539,7 +621,7 @@ namespace AIchatREVIT.Tests.Chat.History
             for (int seed = from; seed < from + count; seed++)
             {
                 // Chạy tay thêm hạt giống: AICHAT_HISTORY_SEEDS=20000 (bộ test chỉ chạy số ghi ở trên).
-                using var world = new World(seed, twoWindows) { Extended = extended };
+                using var world = new World(seed, twoWindows) { Extended = extended, CopyOver = copyOver };
                 try
                 {
                     if (crowded) world.Crowd();
