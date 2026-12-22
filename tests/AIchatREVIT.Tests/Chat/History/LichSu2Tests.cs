@@ -241,7 +241,7 @@ namespace AIchatREVIT.Tests.Chat.History
             rig.Chat.AttachApproval(card);
             rig.Go(_a);
             rig.New();
-            card.Present(new ApprovalRequest("t", "i", "c", new string[0], new[] { "Không" }, 0), CancellationToken.None);
+            _ = card.Present(new ApprovalRequest("t", "i", "c", new string[0], new[] { "Không" }, 0), CancellationToken.None);
             rig.Queue.Pump();
             rig.Chat.InputText = "bi chan";
             rig.Chat.Send();
