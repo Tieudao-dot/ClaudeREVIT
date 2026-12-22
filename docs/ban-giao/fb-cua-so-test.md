@@ -76,3 +76,25 @@ báo cáo sau "Cuộc mới"; Enter bấm được nút khác; `EntryPoint` sang
   `ClaudeInstallationProviderTests.NotFound_IsNotInstalled_AndNotCached` (`--version` quá 5 giây),
   `McpServerHardeningTests.IdleConnections_AreCut_AndTheServerRecovers` (nhận 503). Đoán là máy CI bận, chưa chứng minh;
   không sửa test.
+
+## Cho bước gộp: lớp hỏi xác nhận và lớp hiện thẻ (ghi 22/12/2026)
+
+**Đã đổi trong hai file (so với `d7c5a45`):**
+
+- `src/AIchatREVIT.Addin/SafetyServices.cs` (`3017958`): chỉ thêm hai thuộc tính `Questions` (`QuestionBroker`, câu hỏi
+  `ask_user`) và `Choices` (`ChoiceLog`). Không đổi cổng an toàn.
+- `src/AIchatREVIT.Tools.Core/ApprovalBroker.cs` (`29feaa8`, lúc đưa thẻ Hoàn tác về khung chat): `ApprovalRequest` thêm
+  tham số tuỳ chọn cuối `inChatPane` (mặc định false) và thuộc tính `InChatPane`. Không đổi `ApprovalBroker.Ask`, hàng
+  đợi hay ai được trả lời.
+
+**Hợp đồng của lớp hiện thẻ:**
+
+- Nơi hiện thẻ do `ApprovalRequest.InChatPane` quyết: true (chỉ thẻ hoàn tác, `UndoController`) thì ở khung chat; false thì
+  `CardDeskViewModel` đưa vào cửa sổ thẻ (`Views/CardWindow`, mở bởi `CardWindows`). Thẻ xác nhận mới (vd "hỏi trước khi
+  đọc file") để mặc định là vào cửa sổ.
+- "Không hiện được" = `CardWindows` ném lỗi khi mở cửa sổ → `CardDeskViewModel.WindowFailed` →
+  `ApprovalCardViewModel.DeclineWindowCards()`: mọi thẻ của cửa sổ (đang hiện và đang chờ) là "Không", khung chat ghi một
+  dòng; thẻ hoàn tác giữ nguyên. Cửa sổ bị đóng ngoài add-in hay khách bấm X = "Không" cho thẻ đang hiện.
+- Cửa sổ thẻ mở được khi khung chat bị ẩn hay không là chuyện của add-in, chưa thử trên Revit thật. Điều kiện "khung chat
+  đang hiện" của việc khác (vd `ProjectHost.PaneShown` ở TM3) không còn đúng nghĩa "khách thấy được thẻ": người gộp phải
+  xét lại, không tự nới thành đồng ý.
