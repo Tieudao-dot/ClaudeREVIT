@@ -142,3 +142,17 @@ Dòng kỳ vọng đã đổi (chỉ test của TM2, test canh báo nhầm giữ
 Tại chỗ: build bốn đời 0 cảnh báo, 0 lỗi; biên dịch test ba nền 0 lỗi; `dotnet test` net10.0 4485/4485; `check-package.ps1`
 đạt.
 
+
+### CI lần 2, `06599b7` (run 51038353360): đỏ
+
+net8.0 4484/4484; net10.0 4485/4485; net48 4481/4484. Bộ cài chưa được biên dịch (test đỏ chặn trước).
+
+| Test đỏ (chỉ net48) | Thuộc | Vì sao |
+| --- | --- | --- |
+| `LegacyFontLineTests.TrickyLines…` | TM2 | **Báo nhầm thật** ở mức 3 / 1: dòng `Ø8 … ØA ØB ØC … µM …` (chữ hoa; .NET Framework giữ `µ`, .NET mới đổi thành chữ Hy Lạp nên không lộ). "ØA", "ØC", "µM" đổi theo TCVN3 ra "ỉa", "ỉc", "àm": 3 tiếng, 1 dấu mạnh. Chuỗi đó cũng báo nhầm trên net10.0 khi viết thẳng. Mẫu 24 640 dòng không bắt được vì chữ hoa sinh bằng Python |
+| `ProjectRound4Tests.TakingTheFolderCopy…` | TM1 | Đọc bản quy tắc đúng lúc đang ghi ra `RuleDamaged` (chưa điều tra: do test hay do mã) |
+| `ApprovalPauseTests.ALongerPerCallTimeout…` | ngoài hai phần | Test hẹn giờ |
+
+Hai cách sửa báo nhầm, đã đo thử ở bản nháp (không commit), đều giữ TCVN3 69/70, VNI 65/70, chữ hoa 60/70 và 65/70, báo
+nhầm 0: (A) coi đơn vị sau `µ` viết hoa ("µM", "µA"…) cũng là đơn vị; (B) không tính tiếng gồm `Ø` và một chữ hoa (đường
+kính). Chưa áp dụng.
