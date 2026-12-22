@@ -213,3 +213,14 @@ Chủ dự án chốt (nút bấm):
 | 6 | Tạo quy tắc trùng tên quy tắc vừa xoá, thư mục còn file cũ | Dùng thẻ hỏi "hai bản lệch" |
 | 7 | Chữ "(trang ẩn)", "Đầu trang", "Chân trang", "Chú thích cuối trang", "Chú thích cuối tài liệu" | Duyệt |
 | 8 | Dropbox hay dịch vụ đồng bộ khác có trong danh sách của Windows | Từ chối hết, như OneDrive |
+
+## 14. Chốt sau lượt test độc lập TM1 (chủ dự án, nút bấm, 22/12/2026)
+
+| # | Điểm | Chốt |
+| --- | --- | --- |
+| 1 | Thư mục nằm bên trong một lối tắt | Lần ra vị trí thật rồi mới xét: ở trong OneDrive / ổ đồng bộ thì từ chối, ở ổ thường thì nhận. Thư mục được chọn chính là lối tắt thì vẫn từ chối |
+| 2 | File cố ý làm khó, đọc hiểu nội dung quá lâu | Hạn 60 giây tính cả lúc đọc hiểu; giới hạn số dấu chồng lên một chữ ở mức chữ thật không chạm tới, áp dụng cả nút đính kèm bảng |
+| 3 | Ổ mạng treo khi kiểm quy tắc | File đầu treo thì thôi các file sau, báo không vào được thư mục; bản trong add-in vẫn dùng |
+| 4 | Một bản quy tắc trong dữ liệu add-in mất hoặc hỏng | Bỏ riêng file đó, báo tên; các quy tắc khác vẫn áp dụng |
+| 5 | File tạm `~$…` của Office | Bỏ khỏi danh sách |
+| 6 | Chọn cả ổ đĩa làm thư mục dự án | Từ chối, bảo chọn một thư mục cụ thể |
