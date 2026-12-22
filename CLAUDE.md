@@ -560,6 +560,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   "Xem các câu ở khối “Bắt đầu nhanh”", "+N" ("Xem cả danh sách gợi ý (còn N câu chưa hiện)."), "Điền câu này vào ô nhập
   (chưa gửi).". Dòng gợi ý sau khi đã chat theo quy tắc sẵn có trong mã, không có nút tắt riêng (đã báo, chủ dự án chưa có
   ý khác).
+- **22/12/2026, chốt sau đợt C của UX 3** (chủ dự án, nút bấm), `rvt/ux3` @ `ba3d00a`: chữ "Cuộc mới": "Chỉ sửa câu gọi
+  tên nút" (câu báo cuộc trò chuyện quá dài đổi thành 'Bấm "Cuộc mới"…' kèm bài test đòi chữ cũ, sửa một dòng README; các
+  chỗ khác nhắc "cuộc trò chuyện mới" giữ nguyên). Bài test chập chờn của UX 2 (tin xếp hàng chờ gửi): "Sửa cách bài test
+  lấy lượt", không đổi điều được kiểm. Ảnh giao diện trên CI (50 cảnh): "Để nguyên", không sửa `ci.yml`. "Duyệt cả": giờ
+  trên tin "14:32", khác ngày "21/12/2026 14:32"; "Xem thêm" / "Thu gọn"; tin Hệ thống cũng có giờ; giờ của câu trả lời là
+  lúc bắt đầu lượt; file xuất không ghi giờ; mở lại khung chat thì tin dài gập lại.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
