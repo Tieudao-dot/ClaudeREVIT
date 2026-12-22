@@ -82,7 +82,24 @@ Test ở `ProjectPanelLeftoverTests.cs` (8 bài, đỏ trước khi sửa; phầ
   cỡ lớn).
 - Xin đọc tiếp bằng con trỏ mà Revit bận: lần xin lại không còn ghi các file đã bị bỏ vì quá giới hạn một tin.
 
+## CI `2817a66` đỏ một bài ngoài phần này
+
+CI 51173449368: hai nền đạt 4922/4922, net10.0 4922/4923, đỏ `ClaudeCodeBackendTests.ToolSteps_AFailedResultIsMarkedFailed_…` (Claude
+Code giả không khởi động được sau 10 giây). Đo trên 2 nhân, mỗi lượt chạy cả bộ, cộng phần chậm quá 0,4 giây của các bài ngoài phần
+dự án:
+
+| Lượt | Tổng chậm (giây) |
+| --- | --- |
+| Đủ bài, ba lượt | 17,4; 10,9; 15,1 |
+| Bỏ hết bài của phần dự án, hai lượt | 16,7; 15,6 |
+| Đủ bài, mở sẵn 40 luồng nền, ba lượt | 7,7; 9,1; 8,4 |
+
+Kết luận: không do bài của phần dự án mà do tổng tải. Thêm `tests/AIchatREVIT.Tests/TestThreadPool.cs` (chỉ test, không đụng `src`).
+Chưa tái hiện được đúng bài đỏ trên máy cloud, nên đây là cách sửa hợp lý nhất chứ chưa phải nguyên nhân đã chứng minh.
+
 ## Quyết định tự chọn (chờ chủ dự án xem)
+
+- Mở sẵn 40 luồng nền cho bộ test. Rủi ro: có thể che lỗi nghẽn luồng nền thật của add-in. Bỏ thì xoá một file.
 
 0. Thu khoảng cách thanh nút cho mọi nút trên thanh (đổi ở `RevitTheme.cs`).
 1. Lỗi 10: "Để sau" chỉ nhớ trong phiên, hiện lại khi mở bảng hay chọn dự án.
