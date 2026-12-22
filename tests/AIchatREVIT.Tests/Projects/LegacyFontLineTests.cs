@@ -13,6 +13,7 @@ namespace AIchatREVIT.Tests.Projects
     /// TM2 lượt ba: xét từng dòng / ô (chủ dự án duyệt 22/12/2026). Mẫu tự viết. Bộ mã hoá TCVN3 / VNI dùng chung với
     /// <see cref="LegacyFontTests"/>.
     /// </summary>
+    [Collection(HeavyTests.Name)]
     public sealed class LegacyFontLineTests
     {
         private readonly ITestOutputHelper _output;

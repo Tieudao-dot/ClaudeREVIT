@@ -12,6 +12,7 @@ using static AIchatREVIT.Tests.Projects.ProjectSandbox;
 namespace AIchatREVIT.Tests.Projects
 {
     /// <summary>Bước test độc lập TM1: lỗi tìm được khi thử phá.</summary>
+    [Collection(HeavyTests.Name)]
     public sealed class ProjectAdversarialTests
     {
         private static string Repeat(string s, int n) => string.Concat(Enumerable.Repeat(s, n));

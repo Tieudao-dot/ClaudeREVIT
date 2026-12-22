@@ -67,3 +67,56 @@ chương trình phụ không đổi kết quả vì add-in chuẩn hoá lại (t
 
 Hộp báo sập của Windows, Job Object "tắt khi đóng" lúc Revit sập, SmartScreen / diệt virus, PDF và font cũ thật của khách
 (gồm tên font `.Vn…` đúng như phần mềm thật ghi vào PDF).
+
+## Lượt hai: xét theo dòng (`b2b4f64..38e14f6`), chưa đẩy, chưa chạy CI
+
+Mã xét theo dòng / ô: đạt; không sửa `src/`. Điểm 1 ở mục "Chờ chủ dự án quyết" đã được làm ở mức 4/2.
+
+### Đo bốn mức (tiếng nghi / dấu hiệu mạnh, 60%)
+
+Câu font cũ: 70 câu tự viết, mỗi câu một dòng giữa file tốt. Mẫu phải đọc được: 24 640 dòng riêng rẽ, phần lớn là chữ thật
+trên máy chạy test (bản dịch `.mo`, bài hướng dẫn vim; Đức, Pháp, Tây Ban Nha, Bồ, Ý, Bắc Âu, Séc, Slovak, Ba Lan, Thổ Nhĩ Kỳ,
+Hungary, Việt…; chỉ dòng có chữ ngoài ASCII), bản chữ hoa của một phần, bộ 227 mẫu, ký hiệu và công thức. Bản dịch không chép
+vào repo.
+
+| Mức | TCVN3 | VNI | TCVN3 chữ hoa | VNI chữ hoa | Báo nhầm (chèn giữa file tốt / đứng riêng / gộp 100 dòng) |
+| --- | --- | --- | --- | --- | --- |
+| 4 / 2 (đang dùng) | 66/70 | 59/70 | 36/70 | 59/70 | 0/24640, 0/24640, 0/265 |
+| 3 / 2 | 69/70 | 59/70 | 37/70 | 59/70 | 0, 0, 0 |
+| 4 / 1 | 66/70 | 65/70 | 58/70 | 65/70 | 0, 0, 0 |
+| 3 / 1 | 69/70 | 65/70 | 60/70 | 65/70 | 0, 0, 0 |
+
+"TCVN3 chữ hoa" là gõ bằng Caps Lock (chữ ASCII hoa, chữ có dấu mã thường). Để thử độ nhạy của bộ mẫu: mức 2 / 0 báo nhầm
+40 dòng; 2 / 1 và 1 / 1 vẫn 0. Đề xuất: **3 / 1**. Đổi số thì sửa các dòng tương ứng ở `LegacyFontReviewTests.OneLineInAGoodFile`
+và danh sách câu còn lọt ở `LegacyFontLineTests`.
+
+Câu còn lọt ở 4 / 2, ví dụ: "Lớp bê tông lót móng dày 100 mm, đá bốn sáu.", "Đai cột bố trí dày hơn ở vùng nối thép.",
+"Tay vịn cầu thang bằng gỗ căm xe.".
+
+### Hai chỉnh bên trong
+
+- "kÝch" tính là nghi: đúng ý, không thấy báo nhầm.
+- Bỏ tích hai chữ một ký tự quanh `·` ("n·m"): cũng bỏ luôn vài tiếng TCVN3 ba ký tự có "ã" ở giữa ("h·y" = hãy, "b·i" = bãi,
+  "l·i" = lãi, "m·i" = mãi), các tiếng đó không còn được tính. Ảnh hưởng nhỏ, để nguyên.
+
+### Ba commit test chập chờn
+
+| Commit | Điều được kiểm | Ghi chú |
+| --- | --- | --- |
+| `5083a92` | Không đổi | Chỉ nới hạn chờ 5 → 30 giây (không còn bắt được trường hợp đẩy chữ chậm 5–30 giây) |
+| `5aaf386` | Không đổi | Chờ lượt xong rồi mới ghi; tranh chấp cũ chỉ có ở test (dispatcher chạy ngay trên luồng nền) |
+| `b4122f0` | Không đổi | Cấy lỗi bỏ xếp hàng khoá, 20 lượt: bản cũ đỏ 18, bản mới đỏ 19. Phần đọc lỗi tạm thời chặt hơn |
+
+### Đã làm thêm
+
+- `HeavyTests` (xUnit, không song song) cho `LegacyFontTests`, `LegacyFontLineTests`, `ProjectPdfReviewTests`,
+  `ProjectAdversarialTests`, `ProjectScanReadTests`; chỉ thêm thuộc tính, không đổi điều được kiểm hay kích thước. Cả bộ test
+  lâu thêm khoảng 30 giây trên máy cloud.
+- `LegacyFontReviewTests`: khoảng 90 dòng tự viết phải đọc được (cả chữ hoa, NFD) và ranh giới của cách xét theo dòng.
+- Cấy 16 lỗi vào phần xét theo dòng: bắt đủ 16.
+
+### Kiểm đã chạy
+
+Xoá `obj` / `bin` / `out`, build add-in 2024–2027: 0 cảnh báo, 0 lỗi. Biên dịch test ba nền: 0 lỗi. `dotnet test` net10.0:
+4483/4483. `check-package.ps1`: đạt. Chưa đẩy, chưa chạy CI.
+

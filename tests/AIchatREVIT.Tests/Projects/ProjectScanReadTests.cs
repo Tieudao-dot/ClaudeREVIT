@@ -11,6 +11,7 @@ using static AIchatREVIT.Tests.Projects.ProjectSandbox;
 
 namespace AIchatREVIT.Tests.Projects
 {
+    [Collection(HeavyTests.Name)]
     public sealed class ProjectScanReadTests
     {
         [Fact]

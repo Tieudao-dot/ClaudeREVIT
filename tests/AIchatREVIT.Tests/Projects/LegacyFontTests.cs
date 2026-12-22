@@ -15,6 +15,7 @@ namespace AIchatREVIT.Tests.Projects
     /// TM2: bộ nhận chữ font cũ. Mẫu tự viết; phần mã hoá TCVN3 / VNI ở đây làm độc lập với bảng trong mã (TCVN3 chép từ bảng
     /// TCVN5712-1 của glibc; VNI ghép theo quy tắc dấu), để test cũng là một lần đối chiếu bảng.
     /// </summary>
+    [Collection(HeavyTests.Name)]
     public sealed class LegacyFontTests
     {
         private readonly ITestOutputHelper _output;

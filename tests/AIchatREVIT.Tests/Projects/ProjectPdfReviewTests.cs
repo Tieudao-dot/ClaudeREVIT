@@ -15,6 +15,7 @@ using Xunit;
 namespace AIchatREVIT.Tests.Projects
 {
     /// <summary>TM2, bước test độc lập: phá chương trình phụ, đầu ra của nó và các giới hạn.</summary>
+    [Collection(HeavyTests.Name)]
     public sealed class ProjectPdfReviewTests
     {
         private static bool Windows => RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
