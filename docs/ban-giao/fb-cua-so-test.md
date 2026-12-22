@@ -58,3 +58,10 @@ báo cáo sau "Cuộc mới"; Enter bấm được nút khác; `EntryPoint` sang
 - `dotnet test` net10.0: 4531/4531.
 - Build add-in bốn đời 2024, 2025, 2026, 2027: 0 cảnh báo, 0 lỗi.
 - net48, net8.0, ảnh giao diện: chỉ trên CI Windows.
+- CI `51125046187` (`1294e52`): test ba nền đạt; ảnh giao diện hỏng (mục 6).
+- CI `51129769211` (`1ebed59`): ảnh giao diện đủ (đã xem cảnh 07, 12, 18, 19, 21 đến 24, sáng và tối); bước test **đỏ** vì ba
+  bài đo theo thời gian thật, không thuộc cụm này và không đỏ ở lần chạy trước trên cùng mã sản phẩm:
+  `AdversarialToolTests.CancelledAfterRevitStarted_...` (chờ 5 giây),
+  `ClaudeInstallationProviderTests.NotFound_IsNotInstalled_AndNotCached` (`--version` quá 5 giây),
+  `McpServerHardeningTests.IdleConnections_AreCut_AndTheServerRecovers` (nhận 503). Đoán là máy CI bận, chưa chứng minh;
+  không sửa test.
