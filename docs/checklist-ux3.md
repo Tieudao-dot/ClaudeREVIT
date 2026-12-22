@@ -66,3 +66,18 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
     đổi "Thu gọn", danh sách không nhảy xuống cuối. Bấm **Chép** khi đang gập: dán ra đủ mọi dòng.
 25. Gõ một đoạn dài không xuống dòng (tự xuống hơn 12 dòng): cũng gập. Tin đúng 12 dòng: không có nút.
 26. Kéo khung rộng ra cho tin còn dưới 12 dòng: nút "Xem thêm" mất.
+
+## Bổ sung sau lượt test độc lập
+
+Các bước này kiểm chỗ máy cloud Linux không chạy được (WPF thật). Thử cả khi khung chat vừa hẹp vừa thấp.
+
+27. Cuộc trò chuyện trống, khung thấp: cuộn xuống giữa khối "Bắt đầu nhanh". Trong Revit chọn rồi bỏ chọn một bức tường, vẽ
+    thêm một tường, bấm "Bỏ" ở một câu trong "Câu của tôi". **Phải thấy** chỗ đang xem không nhảy về đầu khối. (Đọc mã thì
+    hiện nay **có nhảy**: xem lỗi L1 trong `docs/ban-giao/ux3-test.md`.)
+28. Đang có lượt chạy: mở "Thêm ▾" rồi Esc; mở "Thêm ▾" > Lịch sử rồi Esc; mở danh sách "+N" rồi Esc. **Phải thấy** chỉ bảng nổi
+    đóng, việc vẫn chạy. Bấm Esc thêm lần nữa mới Dừng.
+29. Bấm "+N", bấm một câu trong danh sách: danh sách đóng, câu vào ô nhập, con trỏ nằm cuối ô nhập (gõ tiếp được ngay).
+30. Cho khung thấp để vùng thẻ phải cuộn. Mở Skill vẽ, cuộn vùng thẻ xuống cuối, tắt Skill vẽ rồi mở lại. **Phải thấy** mục Skill
+    vẽ (hoặc cuộn lên là thấy), thanh cuộn không kẹt. Làm tương tự với Trợ giúp và danh sách cuộc trò chuyện.
+31. Gửi yêu cầu lỗi (ví dụ ngắt mạng): đồng hồ mất. Ẩn khung chat khi đang chạy rồi mở lại: đồng hồ đếm đúng thời gian đã qua.
+32. Mở bảng Cài đặt, Lịch sử, "Thêm ▾" ở giao diện tối: bảng nổi có nền, viền, chữ theo giao diện tối.
