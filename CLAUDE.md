@@ -677,6 +677,10 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **22/12/2026, câu báo danh sách cuộc trò chuyện đầy** (chủ dự án gõ trong thread UX 3, theo lời thread đó: "Duyệt câu mới"):
   "Danh sách đã đầy nên mình bỏ cuộc trò chuyện cũ nhất để nhường chỗ cho cuộc mới." thay câu cũ "Mỗi file giữ tối đa 20
   cuộc trò chuyện: cuộc cũ nhất trong danh sách đã bị bỏ để nhường chỗ." (`ChatTexts.ConversationFull`).
+- **22/12/2026, thread Feedback** (chủ dự án dặn, nguyên văn: "mở 1 sub-thread feedback để lên plan feedback của tớ khi nào
+  báo sửa thì sửa cho tớ"): thread riêng nhận feedback của chủ dự án, ghi nguyên văn, đánh số F1, F2… và lên plan sửa vào
+  `docs/feedback/ke-hoach-feedback.md` trên nhánh `rvt/feedback`. Không sửa mã khi chủ dự án chưa báo sửa mục đó; khi sửa thì
+  nhánh `rvt/fb-<việc>` kèm nhánh `-test`, báo luồng chính trước để tránh trùng việc.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
@@ -1225,6 +1229,7 @@ Repo chưa có mã; các lệnh dưới là dự kiến, thread dựng solution 
 | Test nâng cấp lệnh vẽ (`lenh-ve-test`) | `session_01D56HmHiZpUXNZbwV2EeVEY` (phiên cloud, luồng chính mở 11/12/2026) | Sub-thread test của việc nâng cấp bộ lệnh vẽ: nhận từng task từ luồng chính, test trên nhánh `<nhánh của task>-test`, báo ĐẠT / KHÔNG ĐẠT về luồng chính. Không viết tính năng mới. Phiên chỉ điều phối, mỗi task một agent con mới. Cha: luồng chính. Model: Sonnet mức medium |
 | Thêm thư mục dự án (`thu-muc-du-an`) | `session_01D56HmGJgbq7doyuc1aHakU` (phiên cloud, luồng chính mở 22/12/2026) | Sub-thread do chủ dự án dặn mở 22/12/2026: "tớ muốn phát triển thêm tính năng Thêm thư mục cho file dự án từ local. Tớ sẽ trao đổi rõ hơn ở trong thread đó". Chủ dự án trao đổi trực tiếp trong thread; thread làm rõ yêu cầu, viết kế hoạch cho chủ dự án duyệt rồi mới viết mã. Thread cha: luồng chính. Model: Sonnet, mức medium |
 | UX 3, khung chat (`ux3`) | `session_01D56HmFm3qNPqs9kyZq6gJA` (phiên cloud, luồng chính mở 22/12/2026) | Sub-thread do chủ dự án dặn mở 22/12/2026: "giao đến 1 sub-thread mới làm gói 1 và gói 2 cho tớ". Làm Gói 1 và Gói 2 của `docs/cai-thien/ke-hoach-ux3.md` (trừ ý 10) theo quy trình gọn. Nhánh `rvt/ux3`, `rvt/ux3-test`, tách từ `rvt/ten-tro-ly-test` @ `69168e8`. Thread cha: luồng chính. Model: Sonnet, mức medium |
+| Feedback (`feedback`) | `session_01D56HmHtCW1Qr21RW6D8cWU` (phiên cloud) | Thread do chủ dự án dặn mở 22/12/2026: nhận feedback, lên plan ở `docs/feedback/ke-hoach-feedback.md` (nhánh `rvt/feedback`), chỉ sửa khi chủ dự án báo sửa. Thread cha: luồng chính. Model: Sonnet, mức medium |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.
