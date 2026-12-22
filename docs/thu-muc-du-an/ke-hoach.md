@@ -260,3 +260,5 @@ Chọn kỹ thuật của thread, khách không thấy: giấy phép để cạn
 | # | Điểm | Đã chọn | Vì sao |
 | --- | --- | --- | --- |
 | 1 | Bản sửa `SafePaths.IsLink` (feaa3b2) làm lọt nhiều hơn khi có kẻ tráo lối tắt liên tục (đọc tài liệu 18,5% → 30,0%) | Trả hàm dùng chung về bản cũ; phần đọc của thư mục dự án tự thử lại khi file vắng thoáng qua; sau khi mở thì hỏi hệ điều hành file đang mở thật sự nằm ở đâu, ở ngoài thì từ chối | Chỉ siết thêm an toàn, không đổi mã dùng chung, vẫn hết báo nhầm khi Word / Excel đang lưu |
+| 2 | Bắt đầu TM3 khi CI nhánh gộp còn đỏ 1 bài ngoài phần này (`DeviceServiceTests.ActivationFlow_…`, net8) | Làm tiếp TM3 | Test độc lập phần này đã đạt; mọi bài của phần này xanh cả ba nền; bộ cài chờ lần CI sau |
+| 3 | Đưa quy tắc dự án tới trợ lý | Mỗi lượt chỉ kèm mục lục (tên, độ dài); trợ lý đọc nội dung bằng lệnh; lệnh ghi mô hình đầu tiên khi chưa đọc bản mới nhất thì add-in trả lời "đọc quy tắc trước" | Quy tắc tối đa 400 000 ký tự, không kèm hết vào mỗi lượt được; chắc chắn được áp dụng thay vì trông vào trợ lý tự nhớ; có công tắc tắt |
