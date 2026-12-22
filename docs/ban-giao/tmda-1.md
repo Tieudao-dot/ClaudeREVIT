@@ -140,13 +140,13 @@ Lượt ba: test "huỷ khi CSV rất chậm" của TM1 được thay bằng tes
 | 3 | `Check` dừng ở file đầu quá hạn hoặc khi không thấy thư mục dự án, các quy tắc còn lại `Unavailable`. Khoá kho chỉ giữ lúc đọc / ghi dữ liệu add-in; việc trong thư mục khách dùng khoá riêng `folder-<mã dự án>.lock` |
 | 4 | `RuleFolderState.AddinDamaged` (tên ở `Rule.Name`); `EffectiveRules` trả `EffectiveRuleSet` có `Damaged`. `Resolve(..., RuleSide.Folder, ...)` lấy lại từ thư mục; file hỏng không đè bản `.bak` |
 | 5 | File tên bắt đầu `~$` không liệt kê, không đếm |
-| 6 | `ProjectError.FolderIsDriveRoot` cho `X:\` (cả ổ ánh xạ) và `/`. Gốc chia sẻ `\\máy\chia-sẻ` KHÔNG chặn (chờ chủ dự án quyết) |
+| 6 | `ProjectError.FolderIsDriveRoot` cho `X:\` (cả ổ ánh xạ) và `/`. Nguyên ổ chung `\\máy\chia-sẻ` cũng từ chối (mục 14 số 7, thêm ở lượt test hai) |
 
 Thêm: `WindowsSyncRoots` đọc hai nguồn trong hai khối bắt lỗi riêng.
 
 ### Giới hạn 30 dấu trên một chữ
 
-30 là mức của "Stream-Safe Text Format" trong Unicode UAX #15 (nhớ theo chuẩn, phiên cloud chưa mở lại tài liệu); tiếng
+30 là mức của "Stream-Safe Text Format" trong Unicode UAX #15 (không mở được unicode.org từ phiên cloud; lượt test hai đối chiếu con số qua chú thích trích UAX15-D4 trong mã nguồn thư viện `unicode-rs/unicode-normalization`); tiếng
 Việt tách rời tối đa 2 dấu. Dấu từ thứ 31 của một dãy **bị bỏ**, không báo; phần còn lại của file giữ nguyên. Áp ở:
 ô bảng (cả nút đính kèm và chữ dán), tên file / tên trang / tên dự án, nội dung Word của thư mục dự án. Không áp ở file
 `.txt` / `.md` (không chuẩn hoá; bộ nhận font của TM2 nhận token huỷ) và đường nhập skill từ Word.
@@ -169,12 +169,9 @@ cũ không đè bản mới. "Lấy bản trong thư mục" mà phiên khác v�
 - Test mới: `ProjectRound4Tests.cs`. Toàn bộ `dotnet test` net10.0: 4358 đạt; trong 22 lượt chạy đủ có 1 lượt trượt
   `TextBatcherTests.TimerFlushes_WithoutMoreInput` (test hẹn giờ, lượt này không đụng).
 
-### Còn lại, chờ quyết
+### Sau mục 14
 
-- Gốc chia sẻ mạng `\\máy\chia-sẻ` có chặn như cả ổ đĩa không.
-- Nút đính kèm bảng chưa có hạn 60 giây (chốt chỉ nói file dự án; phần dấu chồng đã áp).
-- Ổ ảo mà Windows không trả được vị trí thật (một số ổ RAM, ổ mã hoá, ổ mạng lạ) sẽ bị từ chối dù không có lối tắt.
-- Tạo dự án mới có thể chờ tới 60 giây nếu thư mục mạng của một dự án khác đang treo (kiểm trùng).
+Các điểm chờ quyết của lượt bốn đã chốt ở mục 14 số 7 đến 10 của kế hoạch. Còn lại xem `tmda-1-test.md`, phần lượt hai.
 
 ### Chưa kiểm được (lượt bốn)
 
