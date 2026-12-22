@@ -278,3 +278,16 @@ Cách sửa: `TryCloseMenus` trong `Views/ChatPane.xaml.cs` tìm ô chọn đang
 nó. Test: thêm 1 ca trong `Ux3FixTests.cs` (đọc mã; tạm bỏ bản sửa thì đỏ). Khoá `HelpPanelMaxHeight` giữ nguyên.
 
 Chưa kiểm được: phím Esc thật trên Windows (chưa chạy trên Revit thật).
+
+## L8: thanh cuộn của danh sách xổ, nhánh `rvt/ux3`
+
+Chủ dự án chốt "Sửa luôn" 22/12/2026. Danh sách xổ của ô chọn luôn hiện thanh cuộn dọc vì `ScrollViewer` trong `PART_Popup`
+(`RevitStyles.xaml`) không đặt `VerticalScrollBarVisibility`. Nay đặt `Auto`: chỉ hiện khi danh sách dài hơn khung. Test: kiểm thêm
+trong `Ux3FixTests.ComboBox_HasAThemedStyle_WithItsNamedParts` (tạm bỏ bản sửa thì đỏ). Chưa chạy trên Revit thật.
+
+## L9: đường kẻ ở đáy vùng thẻ khi cuộn, nhánh `rvt/ux3`
+
+Chủ dự án chốt "Thêm đường kẻ mảnh" 22/12/2026. Vùng thẻ phía trên (`TopCards`) vượt trần 40 % và phải cuộn thì chữ bị cắt dính
+vào tin nhắn bên dưới. Nay có một đường kẻ mảnh (`CR.Border`, `CR.BottomBorderThickness`) ở đáy vùng, chỉ khi cuộn được. Đường
+kẻ vẽ đè, không chiếm chỗ: không nhấp nháy giữa cuộn / không cuộn, tổng chiều cao vẫn không quá 40 %. Test: 1 ca trong
+`Ux3FixTests.cs` (đọc XAML; tạm bỏ bản sửa thì đỏ). Chưa xem bằng mắt, chưa chạy trên Revit thật.

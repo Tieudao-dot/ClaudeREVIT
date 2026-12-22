@@ -80,6 +80,28 @@ namespace AIchatREVIT.Tests.Chat
             Assert.Contains("TopCards.ScrollToVerticalOffset(panel.TransformToAncestor(content)", Source("AIchatREVIT.Chat", "Views", "ChatPane.xaml.cs"));
         }
 
+        // ---------------- L9 ----------------
+
+        [Fact]
+        public void TopCards_DrawAThinLineAtTheBottom_OnlyWhileScrollable_WithoutTakingSpace()
+        {
+            XDocument doc = XDocument.Load(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "ChatPane.xaml"));
+            XElement Named(string name) => doc.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == name);
+            XElement cards = Named("TopCards");
+            XElement edge = Named("TopCardsEdge");
+
+            // Cùng một ô lưới, vẽ sau (đè lên) khung cuộn: đường kẻ không chiếm chỗ nên trần 40 % và việc cuộn không đổi.
+            Assert.Same(cards.Parent, edge.Parent);
+            Assert.Equal("2", (string?)cards.Parent!.Attribute("Grid.Row"));
+            Assert.Equal(new[] { cards, edge }, cards.Parent.Elements());
+            Assert.Empty(cards.Parent.Elements().Where(e => e.Name.LocalName.EndsWith("Definitions")));
+            Assert.Equal("Bottom", (string?)edge.Attribute("VerticalAlignment"));
+            Assert.Equal("False", (string?)edge.Attribute("IsHitTestVisible"));
+            Assert.Equal("{DynamicResource CR.Border}", (string?)edge.Attribute("BorderBrush"));
+            Assert.Equal("{DynamicResource CR.BottomBorderThickness}", (string?)edge.Attribute("BorderThickness"));
+            Assert.Equal("{Binding ComputedVerticalScrollBarVisibility, ElementName=TopCards}", (string?)edge.Attribute("Visibility"));
+        }
+
         // ---------------- L7 ----------------
 
         [Fact]
@@ -120,6 +142,9 @@ namespace AIchatREVIT.Tests.Chat
             }
 
             Assert.Contains(box.Descendants(), e => e.Name.LocalName == "ItemsPresenter");
+            // L8: thanh cuộn dọc của danh sách xổ chỉ hiện khi danh sách dài hơn khung (mặc định của WPF là luôn hiện).
+            XElement list = box.Descendants().Single(e => e.Name.LocalName == "ScrollViewer");
+            Assert.Equal("Auto", (string?)list.Attribute("VerticalScrollBarVisibility"));
             string xaml = box.ToString();
             foreach (string key in new[] { "CR.InputBackground", "CR.InputBorder", "CR.FocusBorder", "CR.Text", "CR.TextDisabled", "CR.PanelBackground" })
             {

@@ -43,7 +43,9 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
     một cuộc mà mở Trợ giúp, mở lại danh sách: chữ đang đổi còn đó.
 16. Cho khung chat thấp, mở Skill vẽ (cùng lúc có thẻ khác càng tốt): mục Skill vẽ và các thẻ **cộng lại** không quá gần nửa khung,
     cuộn được. Lăn chuột trên danh sách skill tới cuối rồi lăn tiếp: không kẹt. Mở Trợ giúp: **phải thấy** từ đầu
-    bảng, chỉ một thanh cuộn (của cả vùng), lăn chuột chạy; Esc và nút "?" đóng được.
+    bảng, chỉ một thanh cuộn (của cả vùng), lăn chuột chạy; Esc và nút "?" đóng được. Vùng đang cuộn được thì **phải thấy** một
+    đường kẻ mảnh ở đáy (cả lúc cuộn tới cuối, không thành đường đôi); đủ chỗ hoặc đã đóng hết thì không có đường thừa. Kéo khung
+    cao lên, thấp xuống: không nhấp nháy.
 16a. Bấm "?": dòng Skill vẽ ghi "bấm Thêm ▾ rồi Skill vẽ".
 
 ### Bắt đầu nhanh (ý 9)
@@ -52,7 +54,8 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
     "Bỏ" ở một câu trong "Câu của tôi": chỗ đang xem **không** nhảy về đầu khối.
 18. Khi khối đang hiện: "Thêm ▾" > Mẫu câu chỉ cuộn tới khối; "?" không liệt kê câu mẫu mà có dòng trỏ về khối.
     Mở một câu có ô chọn tầng, ở cả giao diện sáng và tối (đổi giao diện khi hộp đang mở): ô chọn và danh sách xổ cùng màu với
-    ô nhập, không nền trắng ở giao diện tối. Thử gõ tên tầng, bấm mũi tên, F4, mũi tên lên / xuống, Enter, Esc.
+    ô nhập, không nền trắng ở giao diện tối. Danh sách ít tầng: **không** có thanh cuộn; dự án
+    rất nhiều tầng: có thanh cuộn. Thử gõ tên tầng, bấm mũi tên, F4, mũi tên lên / xuống, Enter, Esc.
     Đang xổ danh sách mà bấm Esc: chỉ danh sách đóng, chữ trong ô còn nguyên. Làm lại lúc AIchatREVIT đang chạy (nếu hộp còn mở)
     và lúc có thẻ xác nhận: việc không dừng, thẻ không bị trả lời; bấm Esc lần nữa mới theo quy tắc cũ.
 
