@@ -224,7 +224,9 @@ namespace AIchatREVIT.Tests.Chat
             Assert.Contains("_desk.CloseRequested", code);
             Assert.DoesNotContain(".Choose(", code + host);
             string pane = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "ChatPane.xaml"));
-            Assert.DoesNotContain("views:ApprovalCard", pane);
+            // Khung chat chỉ hiện thẻ của khung chat (hoàn tác); cửa sổ chỉ hiện thẻ của cửa sổ.
+            Assert.Contains("DataContext=\"{Binding Approval}\" Visibility=\"{Binding ShowsInPane,", pane);
+            Assert.Contains("Visibility=\"{Binding ShowsInWindow,", card);
             Assert.Contains("views:WaitingBar", pane);
         }
 
@@ -386,6 +388,86 @@ namespace AIchatREVIT.Tests.Chat
             Assert.Matches(@"Key\.Enter && !\(e\.OriginalSource is FrameworkElement \{ DataContext: ApprovalChoiceViewModel \{ IsDecline: true \} \}\)\)\s*\{\s*e\.Handled = true;", code);
             Assert.Contains("PreviewKeyDown += OnPreviewKeys", code);
             Assert.Contains("Plan.IsEnabled = false", code);
+        }
+
+        // ---------------------------------------------------------------- Thẻ hoàn tác ở lại khung chat
+
+        private static ApprovalRequest Undo() =>
+            new ApprovalRequest(string.Empty, "lùi", "c", new string[0], new[] { "Đồng ý", "Hủy hoàn tác" }, 1, inChatPane: true);
+
+        [Fact]
+        public async Task TheUndoCard_StaysInTheChatPane_AndTouchesNoWindow()
+        {
+            using (var rig = new Rig())
+            {
+                Task<ApprovalResponse> undo = rig.Card.Present(Undo(), CancellationToken.None)!;
+
+                Assert.True(rig.Card.ShowsInPane);
+                Assert.False(rig.Card.ShowsInWindow);
+                Assert.Equal(CardDeskContent.None, rig.Chat.Desk.Content);
+                Assert.False(rig.Chat.Desk.ShowBar);
+                Assert.Empty(rig.Attention);
+
+                rig.Chat.InputText = "vẽ tường";
+                rig.Chat.Send();
+                Assert.Equal(0, rig.Shows);
+                Assert.True(rig.Card.ShowReminder);
+                Assert.Equal(ChatTexts.ApprovalFinishFirstInPane, rig.Card.ReminderText);
+
+                rig.Chat.Desk.CloseRequested(); // đóng một cửa sổ không trả lời thẻ của khung chat
+                rig.Chat.Desk.WindowFailed();
+                Assert.False(undo.IsCompleted);
+
+                Assert.True(rig.Card.Dismiss()); // Esc ở khung chat: như trước, là "Hủy hoàn tác"
+                Assert.Equal(1, (await undo).Choice);
+                Assert.False(rig.Card.ShowsInPane);
+            }
+        }
+
+        [Fact]
+        public void TheUndoCard_AndAWindowCard_TakeTurns_EachInItsOwnPlace()
+        {
+            using (var rig = new Rig())
+            {
+                rig.Card.Present(Notice(), CancellationToken.None);
+                Assert.Equal(CardDeskContent.Card, rig.Chat.Desk.Content);
+
+                rig.Card.Present(Undo(), CancellationToken.None); // thẻ hỏi chen lên tin báo: cửa sổ đóng, thẻ hiện ở khung chat
+                Assert.True(rig.Card.ShowsInPane);
+                Assert.Equal(CardDeskContent.None, rig.Chat.Desk.Content);
+
+                rig.Card.Choose(0); // tin báo quay lại cửa sổ
+                Assert.True(rig.Card.ShowsInWindow);
+                Assert.False(rig.Card.ShowsInPane);
+                Assert.Equal(CardDeskContent.Card, rig.Chat.Desk.Content);
+                Assert.Equal(ChatTexts.ApprovalFinishFirst, rig.Card.ReminderText);
+            }
+        }
+
+        [Fact]
+        public async Task AFailedWindow_LeavesAWaitingUndoCardForTheChatPane()
+        {
+            using (var rig = new Rig())
+            {
+                Task<ApprovalResponse> gate = rig.Card.Present(Gate(), CancellationToken.None)!;
+                Task<ApprovalResponse> undo = rig.Card.Present(Undo(), CancellationToken.None)!;
+
+                rig.Chat.Desk.WindowFailed();
+
+                Assert.Equal(-1, (await gate).Choice);
+                Assert.False(undo.IsCompleted);
+                Assert.True(rig.Card.ShowsInPane);
+            }
+        }
+
+        [Fact]
+        public void OnlyTheUndoCard_AsksForTheChatPane()
+        {
+            string[] users = Directory.GetFiles(RepoLayout.PathOf("src"), "*.cs", SearchOption.AllDirectories)
+                .Where(f => File.ReadAllText(f).Contains("inChatPane: true"))
+                .Select(f => Path.GetFileName(f)!)
+                .ToArray();
+            Assert.Equal(new[] { "UndoController.cs" }, users);
         }
 
         // ---------------------------------------------------------------- F3: câu hỏi

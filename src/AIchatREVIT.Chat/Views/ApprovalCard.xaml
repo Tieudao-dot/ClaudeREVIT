@@ -85,7 +85,7 @@
                        Foreground="{DynamicResource CR.TextSecondary}"
                        TextWrapping="Wrap" />
             <!-- Khách thử gửi tin lúc thẻ còn mở: tin chưa được gửi, nhắc hoàn thành thẻ trước. -->
-            <TextBlock Text="{x:Static chat:ChatTexts.ApprovalFinishFirst}"
+            <TextBlock Text="{Binding ReminderText}"
                        FontWeight="{DynamicResource CR.StrongFontWeight}"
                        TextWrapping="Wrap"
                        Margin="{DynamicResource CR.BlockMargin}"

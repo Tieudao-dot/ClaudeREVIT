@@ -45,7 +45,18 @@ Không thêm số mới.
   210 giây, xấu nhất là "Không".
 - Cửa sổ câu hỏi trông giống cửa sổ xác nhận (chữ câu hỏi và nút do trợ lý đặt). Không lách được cổng, nhưng khách có
   thể tưởng mình đã duyệt; thẻ thật của add-in vẫn hỏi sau đó.
-- Thẻ hoàn tác cũng ở cửa sổ thẻ: nút X là "Hủy hoàn tác" (trả lại việc), như Esc trước đây.
+
+## Sửa sau bước test: thẻ hoàn tác về lại khung chat
+
+Phạm vi cửa sổ riêng được duyệt chỉ gồm thẻ hỏi và thông báo; hoàn tác ở chỗ cũ. Thẻ "Đồng ý / Hủy hoàn tác" nay hiện lại
+ngay trên ô nhập như ở `rvt/ux3-test` @ `d7c5a45`: không tiếng báo, không nháy, không dòng "chờ ở cửa sổ riêng", Esc trong
+khung chat là "Hủy hoàn tác". Logic hoàn tác và hàng đợi thẻ không đổi; chỉ `UndoController` đánh dấu
+`ApprovalRequest.InChatPane`. Mỗi lúc vẫn một thẻ: thẻ hoàn tác chen lên tin báo ở cửa sổ (cửa sổ đóng, tin báo quay lại
+sau); thẻ hỏi khác xếp sau thì chờ. Đang có thẻ hỏi thì nút Hoàn tác chỉ nhắc như trước.
+
+Một chỗ chọn thêm: cửa sổ thẻ không mở được thì chỉ các thẻ của cửa sổ là "Không"; thẻ hoàn tác đang xếp hàng được giữ.
+Dòng nhắc "tin của bạn chưa được gửi" trên thẻ hoàn tác dùng lại lời cũ "ở thẻ phía trên"
+(`ChatTexts.ApprovalFinishFirstInPane`).
 
 ## Cấy lỗi (đều đỏ; ba cái đỏ bằng cách treo test)
 

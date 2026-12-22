@@ -9,7 +9,8 @@ namespace AIchatREVIT.Tools.Core
     public sealed class ApprovalRequest
     {
         public ApprovalRequest(string title, string instruction, string content, IReadOnlyList<string> lines, IReadOnlyList<string> choices, int declineIndex,
-            string? checkBoxText = null, string? hint = null, bool isNotice = false, IReadOnlyList<long>? showElementIds = null)
+            string? checkBoxText = null, string? hint = null, bool isNotice = false, IReadOnlyList<long>? showElementIds = null,
+            bool inChatPane = false)
         {
             if (choices == null || choices.Count == 0)
             {
@@ -31,7 +32,14 @@ namespace AIchatREVIT.Tools.Core
             Hint = hint;
             IsNotice = isNotice;
             ShowElementIds = showElementIds ?? new long[0];
+            InChatPane = inChatPane;
         }
+
+        /// <summary>
+        /// Thẻ này hiện trong khung chat chứ không ở cửa sổ thẻ (feedback F1 chỉ chuyển thẻ hỏi và thông báo). Chỉ thẻ hoàn tác đặt: nó ở
+        /// nguyên chỗ cũ, ngay trên ô nhập. Không đổi gì về việc ai trả lời được thẻ.
+        /// </summary>
+        public bool InChatPane { get; }
 
         /// <summary>
         /// Đợt UX 2 (U3): id các phần tử CÓ SẴN mà lệnh sẽ sửa / xoá, để thẻ có nút "Cho tôi xem" (chọn và phóng tới trong Revit, không ghi
