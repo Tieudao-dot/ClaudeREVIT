@@ -654,6 +654,28 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   duyệt" ("Mình mở được lịch sử cũ rồi…"). Giới hạn còn lại, đã báo chủ dự án: file bận suốt tới lúc đóng Revit thì phần
   chat mới của phiên đó mất (lịch sử cũ còn); hai cửa sổ Revit cùng mở một file thì bên lưu sau thắng; chép file dự án khác
   đè cùng đường dẫn (không qua Save As) thì vẫn bỏ lịch sử cũ.
+- **22/12/2026, test thiết bị chập chờn thứ hai `UnreadableFileForAMoment_IsNotTreatedAsEmpty`** (chạy lặp 225 lần trên
+  cloud không đỏ, nguyên nhân chưa chứng minh): chủ dự án chọn "Sửa bài test này luôn", cùng nhánh `rvt/qltb-test-on-dinh`,
+  không sửa add-in.
+- **22/12/2026, tự quyết câu hỏi không nghiêm trọng, báo cáo khi xong hết** (chủ dự án, nguyên văn): "khi nào xong hết các
+  task thì báo cáo lại tớ nhé. Nếu có câu hỏi nào không quá nghiêm trọng thì tự quyết. Vấn đề quan trọng thì thông báo để tớ
+  lựa chọn quyết định". Lời dặn này thay phần "không được tự quyết cách xử lý" của ngày 15/12 cho các việc đang chạy (UX 3
+  kèm sửa lịch sử trò chuyện, sửa test thiết bị, thư mục dự án phần luồng chính điều phối). Cách hiểu của luồng chính (đã
+  báo chủ dự án):
+  - tự quyết, ghi vào "Quyết định tự chọn" để chủ dự án xem ở báo cáo cuối: câu chữ nhỏ, lỗi hình thức nhẹ, cách hiểu chi
+    tiết, sửa bài test không đổi điều được kiểm, thứ tự và cách chia việc, con số nhỏ về hình thức; luôn chọn cách rẻ, an
+    toàn, đổi lại được;
+  - vẫn hỏi chủ dự án: việc có thể làm mất dữ liệu của khách; đụng cổng an toàn, hoàn tác, bộ cài, quản lý thiết bị (mã
+    add-in), CI phát hành; bỏ, tắt hay đổi điều được kiểm của test; thêm thư viện ngoài; đổi hành vi lớn khách thấy; con số
+    khách gặp làm đổi kết quả; CI đỏ mà không rõ nguyên nhân; và mọi việc luôn phải hỏi (merge `main`, PR, tag, phát hành,
+    gửi ra ngoài, xoá dữ liệu, bản thử mới cho khách);
+  - không báo từng bước; báo một lần khi xong hết, hoặc ngay khi có vấn đề quan trọng.
+- **22/12/2026, lịch sử trò chuyện, test độc lập lượt đầu không đạt** (chủ dự án, nút bấm): còn bốn đường mất lịch sử
+  (file dự án A bận rồi sang dự án B và đóng Revit; hai ca lưu dự án đè tên lên nhau; lưu đè lên dự án đủ 20 cuộc): "Sửa cả
+  bốn". File hỏng một phần và file rỗng đè bản `.hong`: "Có, sửa cả hai". Cài lùi bản add-in cũ gặp lịch sử do bản mới hơn
+  ghi: "Không đụng file, hiện câu mới": "Lịch sử của file này do bản AIchatREVIT mới hơn lưu nên mình chưa mở được. Lịch sử
+  cũ vẫn còn, tin mới chưa được lưu." Luồng chính dặn thêm: nếu lượt test độc lập kế tiếp vẫn tìm ra đường mất dữ liệu mới
+  thì dừng, báo chủ dự án, xét tách phần lịch sử thành việc riêng theo quy trình đầy đủ.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
