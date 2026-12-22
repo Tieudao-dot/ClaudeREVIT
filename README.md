@@ -33,6 +33,10 @@ phiên bản; nút "Bắt đầu"), xem lại ở Cài đặt > Giới thiệu; 
 dòng cũ bên dưới về màn hình đồng ý là lịch sử). Thông tin giới thiệu ở một chỗ: `src/AIchatREVIT.Chat.Core/AddinInfo.cs`. Chi tiết
 `docs/ban-giao/ten-tro-ly.md`.
 
+**UX khung chat đợt 3, đợt A (22/12/2026, nhánh `rvt/ux3`):** bảng trong câu trả lời hiện thành bảng thật, nút Chép luôn thấy và
+"Chép mã", nút "↓ Có tin mới", đồng hồ thời gian đã chạy, file xuất ghi người trả lời là "Trợ lý". Chi tiết
+`docs/ban-giao/ux3.md`, thử tay `docs/checklist-ux3.md`. Chưa thử trên Revit thật.
+
 **Bước gộp giai đoạn 4, 5, 6 (nhánh `rvt/gop-gd4-gd5-gd6`):** gộp an toàn (giai đoạn 4), Skill vẽ (giai đoạn 5) và bộ
 cài (giai đoạn 6) vào một nhánh; kiểm chỗ giao nhau bằng test tự động (`tests/AIchatREVIT.Tests/Gop/`): skill dặn "xoá
 không cần hỏi" không nới được việc hỏi lại; chưa đồng ý màn hình lần chạy đầu thì gọi skill hay "Lưu cách vẽ vừa rồi"
