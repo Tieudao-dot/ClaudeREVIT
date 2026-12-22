@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -80,6 +81,153 @@ namespace AIchatREVIT.Tests.Projects
                 release.Join();
                 Assert.Empty(rules.Damaged);
                 Assert.Equal("x", Assert.Single(rules).Text);
+            }
+        }
+
+        private static CloudFolders Cloud(Func<string, string?>? realPath = null, Action? onRoots = null) =>
+            new CloudFolders(
+                _ => null,
+                _ => false,
+                () =>
+                {
+                    onRoots?.Invoke();
+                    return new string[0];
+                },
+                realPath);
+
+        [Fact]
+        public void MissingProjectFolder_IsLookedAtOnce_NotOncePerRule()
+        {
+            using (var box = new ProjectSandbox())
+            {
+                int looks = 0;
+                var rules = new ProjectRuleStore(new ProjectStore(box.Locations, Wait, Cloud(onRoots: () => Interlocked.Increment(ref looks))));
+                ProjectInfo project = box.Store.Create("a", box.Folder);
+                box.Rules.Create(project.Id, "một", "1");
+                box.Rules.Create(project.Id, "hai", "2");
+                box.Rules.Create(project.Id, "ba", "3");
+                Directory.Delete(box.Folder, true);
+
+                Assert.Equal(Enumerable.Repeat(RuleFolderState.Unavailable, 3), rules.Check(project.Id).Select(x => x.State));
+                Assert.Equal(1, looks);
+            }
+        }
+
+        [Fact]
+        public void HangingFolder_CostsOneTimeLimit_NotOnePerRule()
+        {
+            using (var box = new ProjectSandbox())
+            using (var release = new ManualResetEventSlim())
+            {
+                var rules = new ProjectRuleStore(new ProjectStore(
+                    box.Locations,
+                    TimeSpan.FromSeconds(2),
+                    Cloud(path =>
+                    {
+                        release.Wait(TimeSpan.FromSeconds(60));
+                        return path;
+                    })));
+                ProjectInfo project = box.Store.Create("a", box.Folder);
+                for (int i = 0; i < 5; i++)
+                {
+                    box.Rules.Create(project.Id, "r" + i, "x");
+                }
+
+                var watch = Stopwatch.StartNew();
+                Assert.Equal(5, rules.Check(project.Id).Count);
+                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(7), watch.Elapsed.ToString());
+                release.Set();
+            }
+        }
+
+        [Fact]
+        public void WriteThatFinishesAfterTheTimeLimit_LeavesTheFolderAsItWas()
+        {
+            using (var box = new ProjectSandbox())
+            using (var release = new ManualResetEventSlim())
+            {
+                var slow = new ProjectRuleStore(new ProjectStore(
+                    box.Locations,
+                    TimeSpan.FromMilliseconds(300),
+                    Cloud(path =>
+                    {
+                        release.Wait(TimeSpan.FromSeconds(60));
+                        return path;
+                    })));
+                ProjectInfo project = box.Store.Create("a", box.Folder);
+                string rule = box.Rules.Create(project.Id, "Tường", "cũ").Rule.Id;
+
+                Assert.Equal(RuleFolderState.Unavailable, slow.Save(project.Id, rule, "mới").Folder);
+                release.Set();
+
+                // Chờ luồng nền nhả khoá thư mục.
+                box.Store.LockFolder(project.Id, new CancellationTokenSource(TimeSpan.FromSeconds(20)).Token).Dispose();
+                Assert.Equal("cũ", File.ReadAllText(Path.Combine(box.Folder, "AIchatREVIT", "Tường.md")));
+                Assert.Empty(Directory.GetFiles(Path.Combine(box.Folder, "AIchatREVIT"), "*.tmp"));
+                Assert.Equal(RuleFolderState.InSync, Assert.Single(box.Rules.Check(project.Id)).State);
+                Assert.Equal("mới", File.ReadAllText(Path.Combine(box.Folder, "AIchatREVIT", "Tường.md")));
+            }
+        }
+
+        [Fact]
+        public void FolderWrite_TakesTheCopySavedMeanwhile_NotTheOneItStartedWith()
+        {
+            using (var box = new ProjectSandbox())
+            {
+                ProjectInfo project = box.Store.Create("a", box.Folder);
+                string rule = box.Rules.Create(project.Id, "Tường", "v0").Rule.Id;
+                IDisposable folderLock = box.Store.LockFolder(project.Id, CancellationToken.None);
+                Exception? failed = null;
+                var first = new Thread(() =>
+                {
+                    try
+                    {
+                        box.Rules.Save(project.Id, rule, "v1");
+                    }
+                    catch (Exception ex)
+                    {
+                        failed = ex;
+                    }
+                });
+                first.Start();
+                Assert.True(SpinWait.SpinUntil(() => box.Rules.Read(project.Id, rule).Text == "v1", TimeSpan.FromSeconds(10)));
+
+                // Phiên Revit khác đã lưu v2 vào add-in nhưng chưa tới lượt ghi thư mục.
+                File.WriteAllText(box.Locations.RuleFile(project.Id, rule), "v2");
+                folderLock.Dispose();
+                first.Join();
+
+                Assert.Null(failed);
+                Assert.Equal("v2", File.ReadAllText(Path.Combine(box.Folder, "AIchatREVIT", "Tường.md")));
+            }
+        }
+
+        [Fact]
+        public void TakingTheFolderCopy_WhileTheAddinCopyCannotBeOpened_ChangesNothing()
+        {
+            using (var box = new ProjectSandbox())
+            {
+                ProjectInfo project = box.Store.Create("a", box.Folder);
+                string rule = box.Rules.Create(project.Id, "Tường", "bản add-in").Rule.Id;
+                box.Write("AIchatREVIT/Tường.md", "bản thư mục");
+                string? seen = Assert.Single(box.Rules.Check(project.Id)).FolderHash;
+                using (new FileStream(box.Locations.RuleFile(project.Id, rule), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                {
+                    ProjectException ex = Assert.Throws<ProjectException>(() => box.Rules.Resolve(project.Id, rule, RuleSide.Folder, seen));
+                    Assert.Equal(ProjectError.StoreUnavailable, ex.Error);
+                }
+
+                Assert.Equal("bản add-in", box.Rules.Read(project.Id, rule).Text);
+            }
+        }
+
+        [Fact]
+        public void CustomerFolderNamedLikeAnOfficeTemporaryFile_IsStillListed()
+        {
+            using (var box = new ProjectSandbox())
+            {
+                box.Write("~$luu/a.txt", "x");
+                Assert.Single(box.Scan().Files);
             }
         }
     }
