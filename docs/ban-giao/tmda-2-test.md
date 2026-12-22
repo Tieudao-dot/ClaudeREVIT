@@ -197,3 +197,13 @@ Ngoài ra dòng toàn biến `µ` (`µy µo µi µc`) vẫn bị coi là font c�
 
 Xoá `obj` / `bin` / `out`, build add-in 2024–2027: 0 cảnh báo, 0 lỗi. Biên dịch test ba nền: 0 lỗi, không cảnh báo ở file
 TM2. `dotnet test` net10.0: 4512/4512. `check-package.ps1 -OutRoot out`: đạt.
+
+## Rà độc lập phần sửa hẹp cuối (`1712231`)
+
+- Luật `×` `÷` (`WithoutDimensionSigns`): đúng chốt mục 16 dòng 9, mỗi tiếng đi một lượt, không thấy đường gây lỗi.
+- `SafePaths.IsLink`: chỉ đổi kết quả đúng ở khe file biến mất giữa hai lời gọi, nay giống như file đã vắng từ trước lời gọi
+  đầu (bản cũ cũng cho qua), nên không thêm đường đọc / ghi qua lối tắt. Đã rà các nơi gọi: đọc tài liệu và quy tắc (có kiểm
+  lại sau khi mở, nhưng kiểm đường dẫn, không kiểm tay cầm file), ghi quy tắc, thư mục xuất, thư viện family. Khe "kiểm rồi mới
+  dùng" ở các nơi này có từ trước, không đổi. Lịch sử chat, cài đặt, skill dùng hàm kiểm riêng, không bị chạm.
+- Kiểm (máy cloud): xoá `obj` / `bin` / `out`, build add-in 2024–2027 0 cảnh báo, 0 lỗi; biên dịch test ba nền 0 lỗi;
+  `dotnet test` net10.0 4517/4517. Kết quả CI: xem lần chạy của commit này.
