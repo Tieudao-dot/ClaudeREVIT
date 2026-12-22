@@ -187,18 +187,18 @@ namespace AIchatREVIT.Tools.Core
             {
                 case CommandOutcome.Busy:
                     return "Revit đang bận nên chưa làm lệnh \"" + name + "\": có thể đang mở một hộp thoại, đang ở giữa một lệnh khác "
-                        + "hoặc thẻ xác nhận của AIchatREVIT trong khung chat đang chờ bạn. Mô hình không đổi. Hãy đóng hộp thoại hoặc bấm Esc để thoát lệnh "
+                        + "hoặc thẻ xác nhận của AIchatREVIT ở cửa sổ riêng đang chờ bạn. Mô hình không đổi. Hãy đóng hộp thoại hoặc bấm Esc để thoát lệnh "
                         + "đang làm, rồi nhờ mình thử lại.";
                 case CommandOutcome.CancelledByUser:
                     return "Đã dừng lệnh \"" + name + "\" theo ý bạn. Mô hình đã trở về như trước lệnh này (không có phần tử nào được giữ lại).";
                 case CommandOutcome.Unknown when entry.Message == ToolErrors.CancelledWhileRunning:
                     // Người dùng bấm Dừng (hoặc Claude Code thôi chờ) khi lệnh đã bắt đầu trong Revit, vd hộp xác nhận đang mở: không
                     // phải "chạy quá lâu", và Claude đã dừng nên không tự đọc lại mô hình (bước test giai đoạn 4).
-                    return "Lệnh \"" + name + "\" đã bắt đầu trong Revit trước khi lượt chat dừng (có thể thẻ xác nhận trong khung chat vẫn đang "
+                    return "Lệnh \"" + name + "\" đã bắt đầu trong Revit trước khi lượt chat dừng (có thể thẻ xác nhận ở cửa sổ riêng vẫn đang "
                         + "chờ bạn), nên chưa rõ kết quả. Nếu thẻ xác nhận còn mở, bạn vẫn chọn Đồng ý / Không như bình thường; xem lại mô hình "
                         + "trước khi nhờ AIchatREVIT làm tiếp.";
                 case CommandOutcome.Unknown:
-                    return "Lệnh \"" + name + "\" chạy quá lâu (có thể thẻ xác nhận trong khung chat vẫn đang chờ bạn), nên chưa rõ kết quả. "
+                    return "Lệnh \"" + name + "\" chạy quá lâu (có thể thẻ xác nhận ở cửa sổ riêng vẫn đang chờ bạn), nên chưa rõ kết quả. "
                         + "AIchatREVIT sẽ đọc lại mô hình trước khi làm tiếp. Nếu thẻ xác nhận còn mở, bạn vẫn chọn Đồng ý / Không như bình thường.";
                 case CommandOutcome.Error when entry.Message == ToolErrors.NoDocument:
                 case CommandOutcome.Refused when entry.Message == ToolErrors.NoDocument:

@@ -38,12 +38,11 @@ namespace AIchatREVIT.UiSnapshot
         private static IEnumerable<Scene> Ux3Scenes()
         {
             // ---- thẻ của đợt UX 2 ----
-            yield return PaneScene("22-the-bat-dau", "Thẻ Bắt đầu (chưa đăng nhập)", PaneWidth, false, false, chat =>
+            yield return PaneScene("22-nhac-dang-nhap", "Dòng nhắc đăng nhập gọn (chưa đăng nhập)", PaneWidth, false, false, chat =>
             {
-                chat.ViewModel.AttachGettingStarted(new MemoryGettingStartedStore());
                 chat.ViewModel.EnsureAccountChecked();
                 chat.WaitAccount();
-                Require(Renderer.PumpUntil(() => chat.ViewModel.ShowStartCard, StepTimeout), "start card not shown");
+                Require(Renderer.PumpUntil(() => chat.ViewModel.ShowAccountNag, StepTimeout), "account nag not shown");
             });
             yield return PaneScene("23-tin-cho", "Tin đang chờ gửi khi đang chạy, đồng hồ 0:42", PaneWidth, true, false, chat =>
             {
@@ -148,9 +147,8 @@ namespace AIchatREVIT.UiSnapshot
                 });
                 yield return FoldScene(Id("37-tin-dai-gap", width), width, false);
                 yield return FoldScene(Id("38-tin-dai-mo", width), width, true);
-                yield return PaneScene(Id("39-nhieu-the", width), "Nhiều thẻ mở cùng lúc: Bắt đầu, Trợ giúp, Việc đã làm, tin chờ, nhãn chọn", width, false, false, chat =>
+                yield return PaneScene(Id("39-nhieu-the", width), "Nhiều thẻ mở cùng lúc: nhắc đăng nhập, Trợ giúp, Việc đã làm, tin chờ, nhãn chọn", width, false, false, chat =>
                 {
-                    chat.ViewModel.AttachGettingStarted(new MemoryGettingStartedStore());
                     chat.ViewModel.EnsureAccountChecked();
                     chat.WaitAccount();
                     SelectWalls(chat);
@@ -162,7 +160,7 @@ namespace AIchatREVIT.UiSnapshot
                     chat.ViewModel.InputText = SampleText.AskLevel;
                     chat.ViewModel.QueueCommand.Execute(null);
                     chat.ViewModel.Help.IsOpen = true;
-                    Require(chat.ViewModel.ShowStartCard && chat.ViewModel.HasQueuedMessage, "cards not shown");
+                    Require(chat.ViewModel.ShowAccountNag && chat.ViewModel.HasQueuedMessage, "cards not shown");
                 });
             }
 
@@ -360,15 +358,6 @@ namespace AIchatREVIT.UiSnapshot
                     yield return inner;
                 }
             }
-        }
-
-        private sealed class MemoryGettingStartedStore : IGettingStartedStore
-        {
-            private GettingStartedState _state = GettingStartedState.Unknown;
-
-            public GettingStartedState Load() => _state;
-
-            public void Save(GettingStartedState state) => _state = state;
         }
 
         private sealed class MemorySavedPrompts : ISavedPromptsStore

@@ -32,7 +32,6 @@ namespace AIchatREVIT.Agent
         private readonly object _sessionGate = new object();
         private string? _sessionId;
         private long _generation;
-        private int _versionNoticeShown;
         private int _onDemandNoticeShown;
         private string? _resumeCode;
 
@@ -123,11 +122,6 @@ namespace AIchatREVIT.Agent
 
             sink.ReportStatus(AgentTexts.StatusStarting);
             ClaudeInstallation installation = await _installation.GetAsync(false, cancellationToken).ConfigureAwait(false);
-            if (installation.Check == ClaudeVersionCheck.NewerThanVerified && Interlocked.Exchange(ref _versionNoticeShown, 1) == 0)
-            {
-                sink.ReportNotice(AgentTexts.NoticeVersionNewer(installation.Version, ClaudeCodeLimits.VerifiedVersion));
-            }
-
             _workspace.Prepare();
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -150,8 +144,14 @@ namespace AIchatREVIT.Agent
                 sink.ReportNotice(AgentTexts.NoticeOnDemandToolsUnavailable(ClaudeCodeLimits.OnDemandToolsMinimumVersion));
             }
 
+            bool hasImage = false;
+            foreach (TurnAttachment attachment in request.Attachments)
+            {
+                hasImage |= attachment.IsImage;
+            }
+
             IReadOnlyList<string> arguments = ClaudeCommandLine.ForTurn(_workspace.RulesFile,
-                onDemand ? _options.McpOnDemandConfigPath : _options.McpConfigPath, _options.McpServerName, resume, preferences, onDemand);
+                onDemand ? _options.McpOnDemandConfigPath : _options.McpConfigPath, _options.McpServerName, resume, preferences, onDemand, hasImage);
             var spec = new ProcessStartSpec(installation.Program.FileName, installation.Program.With(arguments))
             {
                 WorkingDirectory = _workspace.WorkDirectory,
@@ -170,8 +170,12 @@ namespace AIchatREVIT.Agent
             }
 
             _workspace.NoteTurnStarted();
-            var run = new TurnRun(this, process, sink, generation, resume != null, installation.Version, preferences.Model != null, cancellationToken);
-            await run.ExecuteAsync(request.Text).ConfigureAwait(false);
+            var run = new TurnRun(this, process, sink, generation, resume != null, installation.Version, preferences.Model != null, cancellationToken)
+            {
+                Images = hasImage ? request.Attachments : null,
+                SessionBefore = resume,
+            };
+            await run.ExecuteAsync(AttachmentPrompt.Compose(request.Text, request.Attachments)).ConfigureAwait(false);
         }
 
         private void RememberSession(long generation, string sessionId)
@@ -200,6 +204,18 @@ namespace AIchatREVIT.Agent
             ConversationChanged?.Invoke(this, EventArgs.Empty);
         }
 
+        /// <summary>Feedback F2: lượt có ảnh hỏng ngay từ đầu thì trở về phiên trước lượt đó.</summary>
+        private void RestoreSession(long generation, string? sessionId)
+        {
+            lock (_sessionGate)
+            {
+                if (_generation == generation)
+                {
+                    _sessionId = sessionId;
+                }
+            }
+        }
+
         /// <summary>Một lượt đang chạy: đọc luồng JSON trên một luồng riêng, canh giờ trên luồng gọi.</summary>
         private sealed class TurnRun
         {
@@ -217,6 +233,7 @@ namespace AIchatREVIT.Agent
             private readonly Stopwatch _sinceExit = new Stopwatch();
             private readonly HashSet<string> _messagesWithDeltas = new HashSet<string>(StringComparer.Ordinal);
             private readonly TextBatcher _batcher;
+            private readonly CompactionReporter _compaction;
             private string? _currentMessageId;
             private string? _lastTextMessageId;
             private bool _anyText;
@@ -224,12 +241,15 @@ namespace AIchatREVIT.Agent
             private bool _answeringReported;
             private bool _retryNoticeShown;
             private bool _usageWarningShown;
+            private bool _sawTool;
+            private bool _sessionFrozen;
 
             public TurnRun(ClaudeCodeBackend owner, IChildProcess process, IChatTurnSink sink, long generation, bool usedResume, ClaudeVersion installedVersion, bool usedChosenModel, CancellationToken cancellation)
             {
                 _owner = owner;
                 _process = process;
                 _sink = sink;
+                _compaction = new CompactionReporter(sink);
                 _generation = generation;
                 _cancellation = cancellation;
                 _options = owner._options;
@@ -243,6 +263,11 @@ namespace AIchatREVIT.Agent
                 _batcher = new TextBatcher(text => _sink.AppendText(text), _options.TextFlushInterval);
             }
 
+            /// <summary>Feedback F2: phần đính kèm của lượt có ảnh (null: lượt chỉ có chữ, gửi như trước).</summary>
+            public IReadOnlyList<TurnAttachment>? Images { get; set; }
+
+            public string? SessionBefore { get; set; }
+
             public async Task ExecuteAsync(string prompt)
             {
                 bool disposeNow = true;
@@ -250,7 +275,11 @@ namespace AIchatREVIT.Agent
                 try
                 {
                     // Bấm Dừng: hàm này chạy trên luồng giao diện, chỉ ra lệnh tắt rồi trả về ngay.
-                    using (_cancellation.Register(() => Task.Run(() => _process.KillTree())))
+                    using (_cancellation.Register(() =>
+                    {
+                        AbandonImageSession(); // ngay trên luồng bấm Dừng, trước khi lịch sử đọc mã phiên
+                        Task.Run(() => _process.KillTree());
+                    }))
                     {
                         _sinceStart.Start();
                         _sinceActivity.Start();
@@ -338,11 +367,60 @@ namespace AIchatREVIT.Agent
                         _owner.ForgetSession(_generation);
                     }
 
-                    throw new ChatBackendException(failure.Message, failure.Kind);
+                    string message = failure.Message;
+                    bool nothingDone;
+                    lock (_gate)
+                    {
+                        nothingDone = !_anyText && !_sawTool;
+                    }
+
+                    // Feedback F2: lượt có ảnh chưa làm được gì mà hỏng (mọi loại lỗi) thì không giữ phiên vừa nhận ảnh: khung chat trả
+                    // file về để gửi lại, và bản chép phiên có thể chưa kịp ghi.
+                    if (Images != null && !failure.SessionLost && nothingDone)
+                    {
+                        AbandonImageSession();
+                        if (failure.Kind == ChatFailureKind.Other && MentionsImageInput())
+                        {
+                            message = AgentTexts.ImageRejected;
+                        }
+                    }
+
+                    throw new ChatBackendException(message, failure.Kind);
                 }
 
                 TimeSpan duration = result?.DurationMs is long ms ? TimeSpan.FromMilliseconds(ms) : _sinceStart.Elapsed;
                 _sink.ReportCompleted(AgentTexts.Completed(duration, result?.TotalCostUsd));
+            }
+
+            /// <summary>Feedback F2: lượt có ảnh chưa làm được gì (bị Dừng hay hỏng) thì trở về phiên trước lượt, và thôi nhớ mã phiên từ lượt này.</summary>
+            private void AbandonImageSession()
+            {
+                lock (_gate)
+                {
+                    if (Images == null || _anyText || _sawTool)
+                    {
+                        return;
+                    }
+
+                    _sessionFrozen = true;
+                    _owner.RestoreSession(_generation, SessionBefore);
+                }
+            }
+
+            private bool MentionsImageInput()
+            {
+                var text = new StringBuilder();
+                lock (_gate)
+                {
+                    text.Append(_facts.Result?.ResultText).Append('\n').Append(_facts.StandardErrorTail);
+                    foreach (string error in _facts.Result?.Errors ?? Array.Empty<string>())
+                    {
+                        text.Append('\n').Append(error);
+                    }
+                }
+
+                string all = text.ToString();
+                return all.IndexOf("image", StringComparison.OrdinalIgnoreCase) >= 0 || all.IndexOf("input-format", StringComparison.OrdinalIgnoreCase) >= 0;
             }
 
             /// <summary>Lượt bị Dừng: bỏ chữ đang gom; tiến trình đã được ra lệnh tắt; dọn khi luồng đọc xong (không chờ).</summary>
@@ -466,7 +544,8 @@ namespace AIchatREVIT.Agent
                 {
                     try
                     {
-                        byte[] bytes = new UTF8Encoding(false).GetBytes(prompt);
+                        // Feedback F2: lượt có ảnh bọc chữ (đã tách @) và ảnh thành một dòng stream-json.
+                        byte[] bytes = new UTF8Encoding(false).GetBytes(Images == null ? prompt : AttachmentPrompt.StreamJsonLine(prompt, Images));
                         input.Write(bytes, 0, bytes.Length);
                         input.Flush();
                     }
@@ -519,7 +598,13 @@ namespace AIchatREVIT.Agent
                 if (ev.SessionId != null)
                 {
                     // Nhớ cả khi lượt bị Dừng: cuộc trò chuyện vẫn mở lại được (trừ khi đã bấm Cuộc trò chuyện mới).
-                    _owner.RememberSession(_generation, ev.SessionId);
+                    lock (_gate)
+                    {
+                        if (!_sessionFrozen)
+                        {
+                            _owner.RememberSession(_generation, ev.SessionId);
+                        }
+                    }
                 }
 
                 if (_cancellation.IsCancellationRequested)
@@ -574,6 +659,17 @@ namespace AIchatREVIT.Agent
                         break;
                     case ApiRetryEvent retry:
                         HandleRetry(retry);
+                        break;
+                    case ActivityEvent activity when activity.Compaction is CompactionPhase phase:
+                        _batcher.Flush();
+                        if (_compaction.Report(phase))
+                        {
+                            lock (_gate)
+                            {
+                                _answeringReported = false;
+                            }
+                        }
+
                         break;
                     case RateLimitEvent rateLimit:
                         if (string.Equals(rateLimit.Status, "rejected", StringComparison.Ordinal))
@@ -775,6 +871,7 @@ namespace AIchatREVIT.Agent
             {
                 lock (_gate)
                 {
+                    _sawTool = true;
                     _answeringReported = false;
                 }
 

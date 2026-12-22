@@ -2,10 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Windows.Media.Imaging;
+using System.Windows.Media;
 using System.Linq;
 using System.Net;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using AIchatREVIT.Agent;
@@ -340,7 +343,7 @@ namespace AIchatREVIT.UiSnapshot
                     });
                 }
             });
-            yield return new Scene("12-xem-truoc-se-lam", "Bật Xem trước rồi nhờ vẽ: thẻ nhắc đang bật, thẻ Sẽ làm (các lệnh ghi đã bị chặn) với Làm thật / Thôi", (theme, scale, file) =>
+            yield return new Scene("12-xem-truoc-se-lam", "Bật Xem trước rồi nhờ vẽ: thẻ nhắc đang bật, thẻ Sẽ làm (các lệnh ghi đã bị chặn) ở cửa sổ thẻ, với Làm thật / Thôi", (theme, scale, file) =>
             {
                 using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
                 {
@@ -351,13 +354,11 @@ namespace AIchatREVIT.UiSnapshot
                         new WriteIntent(ToolNames.PlaceDoorWindow, 1, false, "Đặt 1 cửa đi Single-Flush 900 × 2100 mm."),
                     })));
                     chat.Backend.Enqueue(ScriptedBackend.PreviewTurn);
-                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
-                    {
-                        chat.WaitAccount();
-                        chat.ViewModel.TogglePreviewCommand.Execute(null);
-                        chat.SendAndWait(SampleText.AskWalls);
-                        Require(chat.ViewModel.HasPreviewCard && chat.ViewModel.ShowPreviewReminder, "preview card not shown");
-                    });
+                    chat.WaitAccount();
+                    chat.ViewModel.TogglePreviewCommand.Execute(null);
+                    chat.SendAndWait(SampleText.AskWalls);
+                    Require(chat.ViewModel.HasPreviewCard && chat.ViewModel.ShowPreviewReminder, "preview card not shown");
+                    return ShootCardWindow(chat, theme, scale, file);
                 }
             });
 
@@ -492,25 +493,19 @@ namespace AIchatREVIT.UiSnapshot
                 }
             });
 
-            // Đợt LV1: thẻ xác nhận của cổng an toàn nằm trong khung chat (thay hộp TaskDialog của Revit): kế hoạch tạo mới của lệnh gộp.
-            yield return new Scene("18-the-xac-nhan", "Thẻ xác nhận trong khung chat: kế hoạch tạo mới \"24 tường, 3 sàn, 9 cửa\" với Đồng ý / Không, dòng nhắc hoàn thành thẻ trước khi gửi tin", (theme, scale, file) =>
+            // Đợt LV1 + feedback F1: thẻ xác nhận của cổng an toàn ở cửa sổ riêng: kế hoạch tạo mới của lệnh gộp.
+            yield return new Scene("18-the-xac-nhan", "Cửa sổ thẻ: kế hoạch tạo mới \"24 tường, 3 sàn, 9 cửa\" với Đồng ý / Không, dòng nhắc hoàn thành thẻ trước khi gửi tin", (theme, scale, file) =>
             {
-                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
-                {
-                    var card = new ApprovalCardViewModel(new WpfUiDispatcher(System.Windows.Threading.Dispatcher.CurrentDispatcher));
-                    chat.ViewModel.AttachApproval(card);
-                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                ConfirmationText text = SafetyTexts.Confirmation(WriteIntent.ForCreationPlan(
+                    ToolNames.CreateWalls, CreationPlan.Of(("tường", 24), ("sàn", 3), ("cửa", 9)), 0, false, "Dựng một tầng nhà 12 × 8 m ở Level 1."));
+                return ShootCard(theme, scale, file,
+                    new ApprovalRequest(text.Title, text.Instruction, text.Content, text.Lines, new[] { SafetyTexts.ConfirmYes, SafetyTexts.ConfirmNo }, 1),
+                    (chat, card) =>
                     {
-                        chat.WaitAccount();
-                        ConfirmationText text = SafetyTexts.Confirmation(WriteIntent.ForCreationPlan(
-                            ToolNames.CreateWalls, CreationPlan.Of(("tường", 24), ("sàn", 3), ("cửa", 9)), 0, false, "Dựng một tầng nhà 12 × 8 m ở Level 1."));
-                        card.Present(new ApprovalRequest(text.Title, text.Instruction, text.Content, text.Lines, new[] { SafetyTexts.ConfirmYes, SafetyTexts.ConfirmNo }, 1), CancellationToken.None);
-                        Require(Renderer.PumpUntil(() => card.IsOpen, StepTimeout), "approval card not shown");
                         chat.ViewModel.InputText = SampleText.AskWalls;
                         chat.ViewModel.Send(); // tin không được gửi: thẻ nhắc hoàn thành trước
                         Require(card.ShowReminder, "reminder not shown");
                     });
-                }
             });
             // Đợt LV1-TB: thông báo của add-in là thẻ một nút "Đóng" trong khung chat (thay hộp TaskDialog của nút ribbon).
             yield return new Scene("19-the-thong-bao", "Thẻ thông báo một nút Đóng trong khung chat (nút Thư mục xuất không mở được thư mục)", (theme, scale, file) =>
@@ -543,12 +538,66 @@ namespace AIchatREVIT.UiSnapshot
             });
             // Ảnh 21: thẻ "Đồng ý / Hủy hoàn tác" sau khi đã lùi mô hình về trước việc đó (cùng thẻ xác nhận của khung chat).
             yield return new Scene("21-the-hoan-tac", "Thẻ sau khi bấm Hoàn tác: Đồng ý (giữ trạng thái đã lùi) hoặc Hủy hoàn tác (trả lại kết quả)", (theme, scale, file) =>
-                ShootCard(theme, scale, file, new ApprovalRequest(string.Empty, ChatTexts.UndoCardInstruction(3), ChatTexts.UndoCardContent, new string[0],
-                    new[] { ChatTexts.UndoCardAgree, ChatTexts.UndoCardCancel }, 1, hint: ChatTexts.UndoCardHint)));
+                ShootPaneCard(theme, scale, file, new ApprovalRequest(string.Empty, ChatTexts.UndoCardInstruction(3), ChatTexts.UndoCardContent, new string[0],
+                    new[] { ChatTexts.UndoCardAgree, ChatTexts.UndoCardCancel }, 1, hint: ChatTexts.UndoCardHint, inChatPane: true)));
+
+            // Feedback F1 / F3: dòng nhắc trong khung chat (ô nhập vẫn thấy), câu hỏi của trợ lý, cửa sổ báo cáo điều tự chọn.
+            yield return new Scene("22-dong-nhac-dang-cho", "Khung chat khi một thẻ đang chờ ở cửa sổ riêng: dòng nhắc kèm nút Mở cửa sổ, ô nhập vẫn thấy", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
+                {
+                    var card = new ApprovalCardViewModel(new WpfUiDispatcher(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+                    chat.ViewModel.AttachApproval(card);
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        card.Present(new ApprovalRequest(string.Empty, "Tường cao bao nhiêu?", string.Empty, new string[0], new[] { "3000 mm", "3600 mm", ChatTexts.WindowClose }, 2), CancellationToken.None);
+                        Require(Renderer.PumpUntil(() => chat.ViewModel.Desk.IsWaiting, StepTimeout), "waiting bar not shown");
+                    });
+                }
+            });
+            yield return new Scene("50-dinh-kem", "File đính kèm chờ gửi: nhãn ảnh và Word kèm nút Bỏ, dòng báo file được gửi tới máy chủ mô hình", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
+                {
+                    chat.ViewModel.AttachFileTools(new WpfAttachmentPicker(), new WpfImagePreparer());
+                    var pixels = new byte[64 * 48 * 3];
+                    BitmapSource sample = BitmapSource.Create(64, 48, 96, 96, PixelFormats.Bgr24, null, pixels, 64 * 3);
+                    return Renderer.RenderPage(chat.Page, PaneWidth, PaneMinHeight, PaneMaxHeight, scale, file, () =>
+                    {
+                        chat.WaitAccount();
+                        chat.ViewModel.AddPastedImage(WpfImagePreparer.ClipboardPng(sample));
+                        Require(Renderer.PumpUntil(() => chat.ViewModel.HasAttachments, StepTimeout), "attachment not shown: " + chat.ViewModel.PromptNotice);
+                        chat.ViewModel.InputText = "Vẽ tường theo ảnh này";
+                    });
+                }
+            });
+            yield return new Scene("23-cau-hoi", "Cửa sổ thẻ: câu hỏi của trợ lý với các nút lựa chọn và Đóng", (theme, scale, file) =>
+                ShootCard(theme, scale, file, new ApprovalRequest(string.Empty, "Tường bao dùng loại nào?", string.Empty, new string[0],
+                    new[] { "Generic - 200mm", "M_Tường gạch 220", ChatTexts.WindowClose }, 2)));
+            yield return new Scene("24-bao-cao-tu-chon", "Cửa sổ Những điều mình đã tự chọn", (theme, scale, file) =>
+            {
+                using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
+                {
+                    var log = new ChoiceLog();
+                    chat.ViewModel.Desk.AttachChoices(log);
+                    chat.Backend.Enqueue((sink, token) =>
+                    {
+                        log.Record("Chiều cao tường: 3000 mm, từ Level 1 lên Level 2.");
+                        log.Record("Loại tường: Generic - 200mm.");
+                        sink.AppendText("Đã vẽ xong.");
+                        return Task.CompletedTask;
+                    });
+                    chat.WaitAccount();
+                    chat.SendAndWait(SampleText.AskWalls);
+                    Require(Renderer.PumpUntil(() => chat.ViewModel.Desk.HasReport, StepTimeout), "report not ready");
+                    return Renderer.RenderWindow(new ChoiceReportWindow(chat.ViewModel.Desk, new ThemeState(theme)), scale, file);
+                }
+            });
         }
 
-        /// <summary>Khung chat thật với một thẻ đang mở (xác nhận hai nút hoặc thông báo một nút), dòng nhắc hoàn thành thẻ trước khi gửi tin.</summary>
-        private static Shot ShootCard(ThemeKind theme, double scale, string file, ApprovalRequest request)
+        /// <summary>Khung chat thật với một thẻ của khung chat đang mở (thẻ hoàn tác).</summary>
+        private static Shot ShootPaneCard(ThemeKind theme, double scale, string file, ApprovalRequest request)
         {
             using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
             {
@@ -558,8 +607,36 @@ namespace AIchatREVIT.UiSnapshot
                 {
                     chat.WaitAccount();
                     card.Present(request, CancellationToken.None);
-                    Require(Renderer.PumpUntil(() => card.IsOpen, StepTimeout), "card not shown");
+                    Require(Renderer.PumpUntil(() => card.ShowsInPane, StepTimeout), "card not shown");
                 });
+            }
+        }
+
+        /// <summary>Cửa sổ thẻ (feedback F1) của một khung chat thật với một thẻ đang mở.</summary>
+        private static Shot ShootCard(ThemeKind theme, double scale, string file, ApprovalRequest request, Action<ChatSetup, ApprovalCardViewModel>? then = null)
+        {
+            using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
+            {
+                var card = new ApprovalCardViewModel(new WpfUiDispatcher(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+                chat.ViewModel.AttachApproval(card);
+                chat.WaitAccount();
+                card.Present(request, CancellationToken.None);
+                Require(Renderer.PumpUntil(() => card.IsOpen, StepTimeout), "card not shown");
+                then?.Invoke(chat, card);
+                return ShootCardWindow(chat, theme, scale, file);
+            }
+        }
+
+        private static Shot ShootCardWindow(ChatSetup chat, ThemeKind theme, double scale, string file)
+        {
+            var window = new CardWindow(chat.ViewModel, new ThemeState(theme));
+            try
+            {
+                return Renderer.RenderWindow(window, scale, file);
+            }
+            finally
+            {
+                window.CloseByCode();
             }
         }
 
@@ -681,6 +758,8 @@ namespace AIchatREVIT.UiSnapshot
             /// <summary>Chờ dòng tài khoản kiểm xong (khung chat tự kiểm khi hiện lên lần đầu).</summary>
             public void WaitAccount()
             {
+                // Khung chat chỉ tự hỏi tài khoản khi trang được nạp; cảnh chụp riêng cửa sổ thẻ không nạp trang (bước test feedback F1).
+                ViewModel.EnsureAccountChecked();
                 Require(
                     Renderer.PumpUntil(() => !ViewModel.IsAccountBusy && ViewModel.AccountText != AgentTexts.AccountChecking, StepTimeout),
                     "account check did not finish");

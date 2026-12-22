@@ -1,8 +1,6 @@
 <!--
-  Đợt N10, chế độ "Xem trước" (ngay trên ô nhập): thẻ nhắc khi đang bật, và thẻ "Sẽ làm" sau một lượt xem trước (các lệnh ghi
-  Claude định chạy, đã bị chặn, mô hình không đổi) với nút "Làm thật" / "Thôi". Thẻ không phải tin nhắn: không vào lịch sử.
-  DataContext là ChatViewModel (thừa hưởng từ khung chat; ChatViewModel.XemTruoc.cs). Màu, phông, cỡ chữ, khoảng cách gọi bằng
-  {DynamicResource CR.…} (file theme: AIchatREVIT.Chat.Core/Theming/RevitTheme.cs); chữ lấy từ AIchatREVIT.Chat.Core/ChatTexts.XemTruoc.cs.
+  Đợt N10, chế độ "Xem trước" (ngay trên ô nhập): thẻ nhắc khi đang bật. Thẻ "Sẽ làm" từ feedback F1 nằm ở cửa sổ thẻ
+  (Views/PreviewPlanView.xaml). DataContext là ChatViewModel (thừa hưởng từ khung chat).
 -->
 <UserControl x:Class="AIchatREVIT.Chat.Views.PreviewCard"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -13,56 +11,6 @@
     </UserControl.Resources>
 
     <StackPanel>
-        <!-- Thẻ "Sẽ làm": mỗi lệnh ghi bị chặn một dòng (đã làm phẳng ở cổng), tối đa PreviewLimits.MaxPreviewLines dòng. -->
-        <Border x:Name="PlanCard"
-                Visibility="{Binding HasPreviewCard, Converter={StaticResource BoolToVisibility}}"
-                Background="{DynamicResource CR.UserMessageBackground}"
-                BorderBrush="{DynamicResource CR.FocusBorder}"
-                BorderThickness="{DynamicResource CR.BorderThickness}"
-                Padding="{DynamicResource CR.SkillCardPadding}"
-                Margin="{DynamicResource CR.BlockMargin}"
-                AutomationProperties.Name="{x:Static chat:ChatTexts.PreviewCardTitle}">
-            <StackPanel>
-                <TextBlock Text="{x:Static chat:ChatTexts.PreviewCardTitle}"
-                           FontWeight="{DynamicResource CR.StrongFontWeight}" />
-                <ScrollViewer MaxHeight="{DynamicResource CR.SkillListMaxHeight}"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled"
-                              Focusable="False"
-                              Margin="{DynamicResource CR.BlockMargin}">
-                    <ItemsControl ItemsSource="{Binding PreviewLines}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-                <TextBlock Text="{Binding PreviewMoreText}"
-                           Foreground="{DynamicResource CR.TextSecondary}"
-                           TextWrapping="Wrap"
-                           Visibility="{Binding HasPreviewMore, Converter={StaticResource BoolToVisibility}}" />
-                <TextBlock Text="{x:Static chat:ChatTexts.PreviewCardLimit}"
-                           Foreground="{DynamicResource CR.TextSecondary}"
-                           TextWrapping="Wrap"
-                           Margin="{DynamicResource CR.BlockMargin}"
-                           Visibility="{Binding PreviewHasSteps, Converter={StaticResource BoolToVisibility}}" />
-                <WrapPanel HorizontalAlignment="Right">
-                    <Button Content="{x:Static chat:ChatTexts.PreviewRun}"
-                            ToolTip="{x:Static chat:ChatTexts.PreviewRunToolTip}"
-                            AutomationProperties.Name="{x:Static chat:ChatTexts.PreviewRun}"
-                            Margin="{DynamicResource CR.ControlGap}"
-                            Visibility="{Binding PreviewHasSteps, Converter={StaticResource BoolToVisibility}}"
-                            Command="{Binding RunPreviewCommand}" />
-                    <Button Content="{x:Static chat:ChatTexts.PreviewDismiss}"
-                            ToolTip="{x:Static chat:ChatTexts.PreviewDismissToolTip}"
-                            AutomationProperties.Name="{x:Static chat:ChatTexts.PreviewDismiss}"
-                            Margin="{DynamicResource CR.ControlGap}"
-                            Command="{Binding DismissPreviewCommand}" />
-                </WrapPanel>
-            </StackPanel>
-        </Border>
-
         <!-- Thẻ nhắc: đang bật "Xem trước" (khách không quên tắt). -->
         <TextBlock x:Name="Reminder"
                    Text="{x:Static chat:ChatTexts.PreviewReminder}"

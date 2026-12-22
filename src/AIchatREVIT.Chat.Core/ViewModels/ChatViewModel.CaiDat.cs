@@ -165,6 +165,7 @@ namespace AIchatREVIT.Chat.ViewModels
             if (e.PropertyName == nameof(ChatHistoryController.ActiveProject))
             {
                 RefreshGreetingContext();
+                SyncAttachmentDocument(); // feedback F2: đổi file dự án thì bỏ file đính kèm chưa gửi
             }
         }
 

@@ -126,6 +126,12 @@ namespace AIchatREVIT.Agent
                 }
             }
 
+            string? cause = MapCompactionFailure(facts);
+            if (cause != null)
+            {
+                return cause;
+            }
+
             string? category = MapCategory(facts.AssistantError, facts);
             if (category != null)
             {
@@ -183,6 +189,32 @@ namespace AIchatREVIT.Agent
             }
 
             return AgentTexts.NoResult;
+        }
+
+        /// <summary>
+        /// Feedback F6: "Prompt is too long · automatic compaction failed: &lt;lỗi gốc&gt;" (tài liệu errors, đọc 22/12/2026). Tự nén
+        /// hỏng vì một lỗi khác thì phải gỡ lỗi đó (hết hạn mức, mất mạng, chưa đăng nhập…), mở cuộc trò chuyện mới không giúp.
+        /// Null khi không phải dạng này hoặc không nhận ra lỗi gốc: chọn câu như thường (quá dài).
+        /// </summary>
+        private static string? MapCompactionFailure(TurnFacts facts)
+        {
+            ResultEvent? result = facts.Result;
+            string text = result == null
+                ? facts.StandardErrorTail ?? string.Empty
+                : result.ResultText + "\n" + string.Join("\n", result.Errors);
+            const string marker = "compaction failed:";
+            int at = text.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+            if (at < 0)
+            {
+                return null;
+            }
+
+            if (facts.RejectedRateLimit != null)
+            {
+                return IsCredits(facts.RejectedRateLimit.ErrorCode) ? AgentTexts.OutOfCredits : AgentTexts.UsageLimit(facts.RejectedRateLimit.ResetsAt);
+            }
+
+            return MapText(text.Substring(at + marker.Length), facts);
         }
 
         private static string? MapStartupReason(string reason)

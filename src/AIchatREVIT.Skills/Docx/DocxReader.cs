@@ -74,7 +74,11 @@ namespace AIchatREVIT.Skills.Docx
         /// <summary>Độ lồng XML tối đa (số kỹ thuật): file Word thật chỉ vài chục tầng.</summary>
         private const int MaxXmlDepth = 256;
 
-        public static DocxReadResult Read(byte[] content) => Read(content, null, default);
+        public static DocxReadResult Read(byte[] content) => Read(content, SkillLimits.MaxDocxBytes, SkillLimits.MaxDocxUncompressedBytes);
+
+        /// <summary>Feedback F2 (file đính kèm): cùng mọi quy tắc an toàn, chỉ khác giới hạn cỡ trước và sau giải nén.</summary>
+        public static DocxReadResult Read(byte[] content, long maxBytes, long maxUncompressedBytes) =>
+            Read(content, maxBytes, maxUncompressedBytes, null, default);
 
         /// <summary>
         /// Thư mục dự án: đọc thân bài như <see cref="Read(byte[])"/> và thêm đầu trang, chân trang, chú thích cuối trang / cuối
@@ -86,7 +90,8 @@ namespace AIchatREVIT.Skills.Docx
         /// Như <see cref="ReadDocument(byte[])"/>, dừng được giữa chừng (hạn chờ đọc file dự án); dấu chồng quá
         /// <see cref="CombiningMarks.MaxPerLetter"/> bị bỏ, bảng Word phình quá <see cref="MaxDocumentChars"/> thì báo quá lớn.
         /// </summary>
-        public static DocxReadResult ReadDocument(byte[] content, CancellationToken token) => Read(content, new List<DocxExtraPart>(), token);
+        public static DocxReadResult ReadDocument(byte[] content, CancellationToken token) =>
+            Read(content, SkillLimits.MaxDocxBytes, SkillLimits.MaxDocxUncompressedBytes, new List<DocxExtraPart>(), token);
 
         /// <summary>
         /// Số kỹ thuật, chặn bộ nhớ: bảng một dòng rất nhiều ô làm mọi dòng khác phải viết đủ ngần ấy ô trống. Chữ thật không thể
@@ -127,26 +132,19 @@ namespace AIchatREVIT.Skills.Docx
             return Finish(ToBlocks(items, context), context);
         }
 
-        private static string Finish(List<MdBlock> blocks, ReadContext context)
-        {
-            if (context.MaxChars == int.MaxValue)
-            {
-                // Nhập skill: cùng giới hạn dấu chồng như thư mục dự án (chủ dự án chốt 22/12/2026); chữ thật thì Limit trả đúng chuỗi cũ.
-                return CombiningMarks.Limit(MdWriter.Write(blocks)).Normalize(NormalizationForm.FormC);
-            }
+        // Một cách viết cho mọi nơi đọc (thân bài, đính kèm, nhập skill): giới hạn độ dài và dấu chồng. Chữ thật thì ra đúng như cũ.
+        private static string Finish(List<MdBlock> blocks, ReadContext context) =>
+            CombiningMarks.Limit(MdWriter.Write(blocks, MaxDocumentChars, context.Token)).Normalize(NormalizationForm.FormC);
 
-            string markdown = MdWriter.Write(blocks, context.MaxChars, context.Token);
-            return CombiningMarks.Limit(markdown).Normalize(NormalizationForm.FormC);
-        }
-
-        private static DocxReadResult Read(byte[] content, List<DocxExtraPart>? extras, CancellationToken token)
+        private static DocxReadResult Read(byte[] content, long maxBytes, long maxUncompressedBytes, List<DocxExtraPart>? extras,
+            CancellationToken token)
         {
             if (content == null)
             {
                 throw new ArgumentNullException(nameof(content));
             }
 
-            if (content.Length > SkillLimits.MaxDocxBytes)
+            if (content.Length > maxBytes)
             {
                 throw new SkillException(SkillErrors.DocxTooLarge);
             }
@@ -156,7 +154,7 @@ namespace AIchatREVIT.Skills.Docx
                 using (var stream = new MemoryStream(content, false))
                 using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
                 {
-                    return Read(zip, extras, token);
+                    return Read(zip, maxUncompressedBytes, extras, token);
                 }
             }
             catch (SkillException)
@@ -170,7 +168,7 @@ namespace AIchatREVIT.Skills.Docx
             }
         }
 
-        private static DocxReadResult Read(ZipArchive zip, List<DocxExtraPart>? extras, CancellationToken token)
+        private static DocxReadResult Read(ZipArchive zip, long maxUncompressedBytes, List<DocxExtraPart>? extras, CancellationToken token)
         {
             var warnings = new List<string>();
             if (zip.Entries.Count > SkillLimits.MaxDocxEntries)
@@ -194,7 +192,7 @@ namespace AIchatREVIT.Skills.Docx
                 warnings.Add(SkillErrors.WarningDocxMacro);
             }
 
-            var budget = new ReadBudget(SkillLimits.MaxDocxUncompressedBytes, token);
+            var budget = new ReadBudget(maxUncompressedBytes, token);
             string mainPart = "word/document.xml";
             XDocument? rootRels = Load(entries, "_rels/.rels", budget, token);
             if (rootRels != null)
@@ -257,7 +255,6 @@ namespace AIchatREVIT.Skills.Docx
             var context = new ReadContext(Load(entries, stylesPart, budget, token), Load(entries, numberingPart, budget, token))
             {
                 Token = token,
-                MaxChars = extras == null ? int.MaxValue : MaxDocumentChars,
             };
             XElement? body = document.Root.Element(W + "body");
             if (body == null)
@@ -880,8 +877,6 @@ namespace AIchatREVIT.Skills.Docx
             private readonly Dictionary<XElement, Dictionary<string, XElement>> _levels = new Dictionary<XElement, Dictionary<string, XElement>>();
 
             public CancellationToken Token { get; set; }
-
-            public int MaxChars { get; set; } = int.MaxValue;
 
             public bool TrackedChanges { get; set; }
 

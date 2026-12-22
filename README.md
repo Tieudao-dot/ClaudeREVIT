@@ -24,6 +24,11 @@ thoại khi lời gửi có `@đường-dẫn`, không qua công cụ nào. Add-
 lần chạy `claude` (Claude Code 2.1.299 trở lên) và tách `@` trong lời gửi đi (mọi bản; chữ trên màn hình không đổi). Lớp
 `permissions.blockReadsOutsideWorkingDirectories` để sau, cần thử trên Claude Code thật. Chưa chạy trên Revit thật, chưa chạy với Claude Code thật.
 
+**Cuộc trò chuyện dài tự nén (nhánh `rvt/fb-tu-nen`, bàn giao [`docs/ban-giao/fb-tu-nen.md`](docs/ban-giao/fb-tu-nen.md),
+checklist [`docs/checklist-fb-tu-nen.md`](docs/checklist-fb-tu-nen.md)):** Claude Code tự tóm tắt phần trò chuyện cũ khi ngữ
+cảnh gần đầy; khung chat hiện trạng thái lúc đang tóm tắt và một dòng khi đã xong. Chưa chạy trên Revit thật, chưa chạy với
+Claude Code thật.
+
 **Giai đoạn 5 (Skill vẽ, nhánh `rvt/gd5-skill-ve`):** mục **Skill vẽ** trong khung chat: bài hướng dẫn có tên để Claude
 vẽ theo, ba nhãn `Default` (skill mẫu đi kèm), `You` (của người dùng), `Admin` (bản sau); tạo, thêm từ `.md` / `.zip` /
 `.docx`, "Lưu cách vẽ vừa rồi" (Claude viết nháp), sửa, xoá, xuất; gõ `/` để gọi đích danh; mở bằng Markdown, Word, PDF.
@@ -51,6 +56,20 @@ tiết `docs/ban-giao/ux3.md`. Chưa thử trên Revit thật.
 **UX khung chat đợt 3, đợt C (22/12/2026, nhánh `rvt/ux3`):** giờ trên từng tin, tin dài của khách gập ở 12 dòng, nút đầu thanh ghi
 "Cuộc mới", mục Skill vẽ chung trần 40 % với vùng thẻ, thêm cảnh ảnh giao diện (có cỡ 240 px). Chi tiết `docs/ban-giao/ux3.md`. Chưa thử
 trên Revit thật.
+
+**Feedback cụm 1 (22/12/2026, nhánh `rvt/fb-cua-so`):** thẻ xác nhận, câu hỏi, thông báo và thẻ "Sẽ làm" hiện ở cửa sổ riêng thuộc
+Revit (ô nhập không bị đẩy đi; đóng cửa sổ là "Không"); trợ lý có lệnh `ask_user` (hỏi bằng nút, chờ 3 phút 30) và
+`record_choice` (khách bảo "tự chọn đi" thì hết lượt có cửa sổ kê lại những điều đã tự chọn); thẻ chờ thì có tiếng báo (tắt được
+trong Cài đặt) và nháy biểu tượng Revit. Chi tiết `docs/ban-giao/fb-cua-so.md`, thử tay `docs/checklist-fb-cua-so.md`. Chưa thử
+trên Revit thật.
+
+**Đính kèm ảnh, Word (22/12/2026, nhánh `rvt/fb-dinh-kem`):** nút "Đính kèm file", kéo thả hoặc Ctrl+V ảnh chụp màn
+hình; tối đa 5 file mỗi tin, 10 MB mỗi file; Word chỉ lấy chữ; PDF chưa nhận. Chi tiết `docs/ban-giao/fb-dinh-kem.md`, thử
+tay `docs/checklist-fb-dinh-kem.md`. Chưa thử với Claude Code thật, chưa thử trên Revit thật.
+
+**Bớt thông báo lúc mới vào (22/12/2026, nhánh `rvt/fb-bot-thong-bao`):** lời chào chỉ hiện lần đầu trên máy; bỏ thẻ
+"Bắt đầu" (còn dòng nhắc đăng nhập một câu, một nút); thẻ skill `Admin` còn một dòng, mỗi bộ skill mới một lần; bỏ hai tin
+chỉ để báo. Chi tiết `docs/ban-giao/fb-bot-thong-bao.md`, thử tay `docs/checklist-fb-bot-thong-bao.md`. Chưa thử trên Revit thật.
 
 **Bước gộp giai đoạn 4, 5, 6 (nhánh `rvt/gop-gd4-gd5-gd6`):** gộp an toàn (giai đoạn 4), Skill vẽ (giai đoạn 5) và bộ
 cài (giai đoạn 6) vào một nhánh; kiểm chỗ giao nhau bằng test tự động (`tests/AIchatREVIT.Tests/Gop/`): skill dặn "xoá

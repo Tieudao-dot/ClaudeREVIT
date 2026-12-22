@@ -57,6 +57,12 @@ namespace AIchatREVIT.Addin
             }
         }
 
+        /// <summary>Feedback F3: nơi đưa câu hỏi của trợ lý (<c>ask_user</c>) lên cửa sổ thẻ; không dính gì tới cổng an toàn.</summary>
+        public static QuestionBroker Questions { get; } = new QuestionBroker(ChatTexts.WindowClose);
+
+        /// <summary>Feedback F3: những điều trợ lý đã tự chọn trong lượt (<c>record_choice</c>).</summary>
+        public static ChoiceLog Choices { get; } = new ChoiceLog();
+
         /// <summary>
         /// Cổng an toàn duy nhất của add-in (McpHost truyền cho ToolService; khung chat báo lượt mới qua <see cref="Guard"/> để
         /// cổng cộng dồn số phần tử trong một lượt).

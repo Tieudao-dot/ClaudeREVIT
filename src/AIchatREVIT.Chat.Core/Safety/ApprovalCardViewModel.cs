@@ -45,6 +45,7 @@ namespace AIchatREVIT.Chat.Safety
         private Pending? _active;
         private bool _disposed;
         private bool _isOpen;
+        private bool _inChatPane;
         private string _title = string.Empty;
         private string _instruction = string.Empty;
         private string _content = string.Empty;
@@ -154,11 +155,51 @@ namespace AIchatREVIT.Chat.Safety
 
         private static TimeSpan MonotonicNow() => TimeSpan.FromSeconds(Stopwatch.GetTimestamp() / (double)Stopwatch.Frequency);
 
+        /// <summary>Một thẻ vừa hiện ra (kể cả thẻ kế tiếp trong hàng), trên luồng giao diện; để cửa sổ thẻ báo tiếng và nháy.</summary>
+        public event EventHandler<ApprovalRequest>? CardShown;
+
+        /// <summary>Khách vừa thử làm việc khác lúc thẻ còn mở (mỗi lần một sự kiện).</summary>
+        public event EventHandler? Nudged;
+
+        /// <summary>
+        /// Không hiện được cửa sổ thẻ: mọi thẻ của cửa sổ (đang hiện và đang chờ) là "Không". Thẻ của khung chat (hoàn tác) không dính
+        /// cửa sổ nên còn nguyên, chờ khách bấm.
+        /// </summary>
+        internal void DeclineWindowCards() => Decline(p => !p.Request.InChatPane);
+
+        /// <summary>Đang hiện một tin báo và không thẻ nào khác chờ.</summary>
+        internal bool ShowingOnlyNotice
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _active != null && _active.Request.IsNotice && !_queue.Any(p => !p.Done);
+                }
+            }
+        }
+
         /// <summary>Có một thẻ đang hiện chờ khách (luồng giao diện).</summary>
         public bool IsOpen
         {
             get => _isOpen;
             private set => SetProperty(ref _isOpen, value);
+        }
+
+        /// <summary>Thẻ đang mở thuộc khung chat (thẻ hoàn tác, <see cref="ApprovalRequest.InChatPane"/>).</summary>
+        public bool ShowsInPane => IsOpen && _inChatPane;
+
+        /// <summary>Thẻ đang mở thuộc cửa sổ thẻ (mọi thẻ còn lại).</summary>
+        public bool ShowsInWindow => IsOpen && !_inChatPane;
+
+        /// <summary>Dòng "tin của bạn chưa được gửi", chỉ đúng chỗ thẻ đang ở.</summary>
+        public string ReminderText => _inChatPane ? ChatTexts.ApprovalFinishFirstInPane : ChatTexts.ApprovalFinishFirst;
+
+        private void NotifyPlace()
+        {
+            OnPropertyChanged(nameof(ShowsInPane));
+            OnPropertyChanged(nameof(ShowsInWindow));
+            OnPropertyChanged(nameof(ReminderText));
         }
 
         public string Title
@@ -263,6 +304,7 @@ namespace AIchatREVIT.Chat.Safety
             if (IsOpen)
             {
                 ShowReminder = true;
+                Nudged?.Invoke(this, EventArgs.Empty);
             }
         }
 
@@ -389,7 +431,13 @@ namespace AIchatREVIT.Chat.Safety
         /// <summary>Mọi thẻ (đang hiện và đang chờ) coi như "Không" và biến mất: nút Dừng, cuộc trò chuyện mới, khung chat đóng.</summary>
         public void DeclineAll()
         {
+            // Chỉ "gạt mọi thẻ" mới đếm: câu hỏi còn xếp hàng (chưa lên thẻ) cũng thành "Không". DeclineWindowCards thì không đếm.
             Interlocked.Increment(ref _declinedAll);
+            Decline(p => true);
+        }
+
+        private void Decline(Func<Pending, bool> which)
+        {
             List<Pending> all;
             lock (_gate)
             {
@@ -400,7 +448,7 @@ namespace AIchatREVIT.Chat.Safety
                 }
             }
 
-            foreach (Pending p in all)
+            foreach (Pending p in all.Where(which))
             {
                 Resolve(p, ApprovalResponse.None, afterResolve: false);
             }
@@ -506,6 +554,7 @@ namespace AIchatREVIT.Chat.Safety
         private void Show(Pending pending)
         {
             ApprovalRequest r = pending.Request;
+            _inChatPane = r.InChatPane; // trước IsOpen: ai nghe IsOpen phải thấy đúng chỗ của thẻ
             Title = r.Title;
             Instruction = r.Instruction;
             Content = r.Content;
@@ -524,12 +573,23 @@ namespace AIchatREVIT.Chat.Safety
             Choices = choices;
             _shownAt = _clock();
             IsOpen = true;
+            NotifyPlace(); // thẻ thay thẻ: IsOpen không đổi mà chỗ có thể đổi
             RefreshShow(r.ShowElementIds);
+            try
+            {
+                CardShown?.Invoke(this, r);
+            }
+            catch (Exception)
+            {
+                // Tiếng báo hay cửa sổ lỗi không được làm hỏng thẻ (cửa sổ tự từ chối thẻ khi không hiện được).
+            }
         }
 
         private void Clear()
         {
             IsOpen = false;
+            _inChatPane = false;
+            NotifyPlace();
             ShowReminder = false;
             IsChecked = false;
             Lines = new string[0];

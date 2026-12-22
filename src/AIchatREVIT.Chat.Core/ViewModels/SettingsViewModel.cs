@@ -306,6 +306,23 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public string AutoUndoStateText => _current.AutoUndo ? ChatTexts.SettingsHistoryOn : ChatTexts.SettingsHistoryOff;
 
+        /// <summary>Feedback F3: tiếng báo khi một thẻ chờ trả lời (mặc định bật).</summary>
+        public bool AnswerSoundEnabled
+        {
+            get => !_current.MuteAnswerSound;
+            set
+            {
+                if (value == _current.MuteAnswerSound)
+                {
+                    Commit(_current.WithMuteAnswerSound(!value));
+                    OnPropertyChanged(nameof(AnswerSoundEnabled));
+                    OnPropertyChanged(nameof(AnswerSoundStateText));
+                }
+            }
+        }
+
+        public string AnswerSoundStateText => _current.MuteAnswerSound ? ChatTexts.SettingsHistoryOff : ChatTexts.SettingsHistoryOn;
+
         // ---- Tuỳ chọn ----
         public bool HasHistoryToggle => _owner.History != null;
 
@@ -350,6 +367,8 @@ namespace AIchatREVIT.Chat.ViewModels
             OnPropertyChanged(nameof(OnDemandToolsStateText));
             OnPropertyChanged(nameof(AutoUndoEnabled));
             OnPropertyChanged(nameof(AutoUndoStateText));
+            OnPropertyChanged(nameof(AnswerSoundEnabled));
+            OnPropertyChanged(nameof(AnswerSoundStateText));
             SyncFontScale();
         }
 

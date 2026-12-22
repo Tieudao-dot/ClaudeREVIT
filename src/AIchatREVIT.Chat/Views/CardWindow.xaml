@@ -1,0 +1,35 @@
+<!--
+  Feedback F1: cửa sổ riêng, không chặn, của thẻ xác nhận / câu hỏi / thông báo và thẻ "Sẽ làm". Theo bộ màu sáng / tối của Revit.
+  Không nút nào là mặc định: đóng cửa sổ là "Không" (xử lý ở mã). DataContext là ChatViewModel.
+-->
+<Window x:Class="AIchatREVIT.Chat.Views.CardWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core"
+        xmlns:views="clr-namespace:AIchatREVIT.Chat.Views"
+        Title="{x:Static chat:ChatTexts.CardWindowTitle}"
+        Width="{DynamicResource CR.CardWindowWidth}"
+        MaxHeight="{DynamicResource CR.CardWindowMaxHeight}"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        FontFamily="{DynamicResource CR.UiFont}"
+        FontSize="{DynamicResource CR.BodyFontSize}"
+        Foreground="{DynamicResource CR.Text}"
+        Background="{DynamicResource CR.ChromeBackground}"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </Window.Resources>
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled"
+                  Focusable="False"
+                  Padding="{DynamicResource CR.DialogPadding}">
+        <StackPanel>
+            <views:ApprovalCard x:Name="Approval" DataContext="{Binding Approval}" Visibility="{Binding ShowsInWindow, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+            <views:PreviewPlanView x:Name="Plan" Visibility="Collapsed" />
+        </StackPanel>
+    </ScrollViewer>
+</Window>

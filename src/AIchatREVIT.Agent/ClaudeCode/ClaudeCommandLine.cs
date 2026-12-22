@@ -34,7 +34,7 @@ namespace AIchatREVIT.Agent
         /// (<c>--tools</c>, <c>--allowedTools</c>, <c>--mcp-config</c>) nuốt mất.
         /// </summary>
         public static IReadOnlyList<string> ForTurn(string rulesFile, string? mcpConfigPath, string mcpServerName, string? resumeSessionId, ClaudeRunPreferences? preferences = null,
-            bool onDemandTools = false)
+            bool onDemandTools = false, bool imageInput = false)
         {
             if (string.IsNullOrEmpty(rulesFile))
             {
@@ -67,6 +67,13 @@ namespace AIchatREVIT.Agent
             args.Add("--append-system-prompt-file");
             args.Add(rulesFile);
 
+            // Feedback F2: chỉ tin có ảnh mới gửi qua stream-json; các cờ khác giữ nguyên.
+            if (imageInput)
+            {
+                args.Add("--input-format");
+                args.Add("stream-json");
+            }
+
             // Đợt UX: chỉ thêm khi khách chọn khác "Theo Claude Code". Tên model đã kiểm lúc dựng ClaudeRunPreferences.
             if (preferences?.Model != null)
             {
@@ -85,6 +92,12 @@ namespace AIchatREVIT.Agent
             {
                 args.Add("--resume");
                 args.Add(resumeSessionId!);
+
+                // Feedback F2: lượt có ảnh nối vào một bản chép của phiên. Ảnh bị từ chối thì phiên cũ còn nguyên, lượt sau vẫn chạy.
+                if (imageInput)
+                {
+                    args.Add("--fork-session");
+                }
             }
 
             return args;
@@ -118,6 +131,8 @@ namespace AIchatREVIT.Agent
         /// <item><c>CLAUDE_CODE_DISABLE_AUTO_MEMORY=1</c>: không đọc / ghi bộ nhớ tự động;</item>
         /// <item><c>CLAUDE_CODE_STARTUP_FAILURE_RESULTS=1</c>: lỗi lúc khởi động vẫn trả một dòng kết quả JSON có lý do;</item>
         /// <item><see cref="DisableFileMentionsVariable"/><c>=1</c>: <c>@đường-dẫn</c> trong lời gửi không kéo nội dung file vào.</item>
+        /// <item><c>DISABLE_AUTO_COMPACT</c>, <c>DISABLE_COMPACT</c>: gỡ, để cuộc trò chuyện dài trong khung chat vẫn tự nén
+        /// (feedback F6; tài liệu env-vars, đọc 22/12/2026).</item>
         /// </list>
         /// Không đặt <c>CLAUDE_CONFIG_DIR</c> (dùng chung đăng nhập với Claude Code trên máy) và không đụng
         /// <c>ANTHROPIC_API_KEY</c> (không chặn cách đăng nhập nào).
@@ -137,6 +152,8 @@ namespace AIchatREVIT.Agent
                 ["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1",
                 ["CLAUDE_CODE_STARTUP_FAILURE_RESULTS"] = "1",
                 [DisableFileMentionsVariable] = "1",
+                ["DISABLE_AUTO_COMPACT"] = null,
+                ["DISABLE_COMPACT"] = null,
             };
 
             if (preferences != null && preferences.Effort != ClaudeEffort.Default)

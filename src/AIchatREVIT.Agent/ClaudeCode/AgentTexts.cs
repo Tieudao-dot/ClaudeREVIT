@@ -35,10 +35,6 @@ namespace AIchatREVIT.Agent
         public static string NoticeStillWaiting(TimeSpan waited) =>
             "AIchatREVIT đã " + N((int)Math.Round(waited.TotalMinutes < 1 ? 1 : waited.TotalMinutes)) + " phút chưa gửi gì thêm. Có thể mình đang nghĩ lâu; bấm Dừng nếu không muốn chờ.";
 
-        public static string NoticeVersionNewer(ClaudeVersion installed, ClaudeVersion verified) =>
-            "Claude Code trên máy là bản " + installed + ", mới hơn bản AIchatREVIT đã đối chiếu (" + verified + "). Bản mới có thể đổi cách "
-            + "chạy nền; nếu khung chat báo lỗi đăng nhập hoặc trả lời lạ, hãy báo người hỗ trợ.";
-
         public static string NoticeOnDemandToolsUnavailable(ClaudeVersion minimum) =>
             "Tuỳ chọn thử nghiệm \"nạp lệnh theo nhu cầu\" cần Claude Code từ bản " + minimum + " trở lên; bản trên máy cũ hơn nên lượt này vẫn nạp đủ lệnh như thường.";
 
@@ -124,6 +120,13 @@ namespace AIchatREVIT.Agent
         /// trong add-in (đã tắt lệnh gạch chéo).</summary>
         public const string ConversationTooLong = "Cuộc trò chuyện này đã dài quá mức AIchatREVIT đọc được trong một lần. Bấm \"Cuộc mới\" rồi gửi lại yêu cầu, nhắc lại các thông tin cần thiết (tầng, loại, kích thước…).";
 
+        /// <summary>Feedback F6: dòng trạng thái lúc Claude Code đang tự nén phần trò chuyện cũ.</summary>
+        public const string StatusCompacting = "AIchatREVIT đang tóm tắt phần trò chuyện cũ…";
+
+        /// <summary>Feedback F6: một dòng tin sau khi Claude Code đã tự nén.</summary>
+        public const string NoticeCompacted =
+            "Cuộc trò chuyện đã dài nên mình vừa tóm tắt phần cũ để chat tiếp. Mình có thể quên vài chi tiết, bạn nhắc lại nếu cần nhé.";
+
         public const string AnswerTooLong = "Câu trả lời dài quá mức AIchatREVIT cho phép nên bị cắt. Hãy hỏi gọn hơn hoặc chia nhỏ yêu cầu.";
 
         public static string StartupTimeout(TimeSpan waited) =>
@@ -155,6 +158,10 @@ namespace AIchatREVIT.Agent
 
         public static string PromptTooLong(int length, int max) =>
             "Câu hỏi dài " + N(length) + " ký tự, quá giới hạn " + N(max) + " ký tự. Hãy rút gọn hoặc chia thành nhiều câu.";
+
+        /// <summary>Feedback F2: Claude Code hoặc máy chủ từ chối ảnh. Lượt sau vẫn chạy bình thường.</summary>
+        public const string ImageRejected =
+            "Mình chưa gửi được ảnh này. Bạn thử ảnh khác hoặc gửi tin không kèm ảnh. Nếu ảnh nào cũng vậy, hãy cập nhật Claude Code: mở PowerShell rồi chạy `claude update`.";
 
         public static string Failed(string detail) =>
             "AIchatREVIT báo lỗi: " + detail + " Thử gửi lại câu hỏi; nếu vẫn lỗi, chụp màn hình gửi người hỗ trợ.";

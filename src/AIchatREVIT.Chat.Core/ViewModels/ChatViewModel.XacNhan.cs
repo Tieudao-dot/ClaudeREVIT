@@ -31,6 +31,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
             _approval = approval ?? throw new ArgumentNullException(nameof(approval));
             approval.PropertyChanged += OnApprovalChanged;
+            Desk.Watch(approval); // thẻ hiện ở cửa sổ riêng (feedback F1)
             OnPropertyChanged(nameof(Approval));
             OnPropertyChanged(nameof(HasApproval));
             OnApprovalOpenChanged();

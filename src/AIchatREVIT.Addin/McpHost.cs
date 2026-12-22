@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using AIchatREVIT.Chat.Projects;
 using AIchatREVIT.Agent;
 using AIchatREVIT.Mcp;
 using AIchatREVIT.Tools;
@@ -78,7 +79,12 @@ namespace AIchatREVIT.Addin
                 };
                 McpToken token = McpToken.Generate();
                 IMcpToolProvider provider = SkillHost.WithSkills(tools, SafetyServices.Log); // + lệnh đọc Skill vẽ (giai đoạn 5)
-                provider = ProjectHost.WithProjects(provider, SafetyServices.Log); // + lệnh thư mục dự án (chỉ hiện khi file đang mở thuộc dự án)
+                // Feedback F3: ask_user, record_choice (không đụng mô hình, chạy trên luồng nền; chờ khách tối đa ApprovalAnswerTimeout).
+                // Lớp dự án phải bọc NGOÀI CÙNG: danh sách lệnh của nó đổi theo file đang mở, CompositeToolProvider thì chụp danh sách
+                // một lần lúc dựng (bọc ngược lại là mất bốn lệnh dự án). Hai lệnh hỏi đáp chỉ-đọc nên không bị chặn chờ quy tắc.
+                provider = McpToolChain.Compose(provider,
+                    new CommandLoggedTools(new UserDialogTools(SafetyServices.Questions, SafetyServices.Choices), SafetyServices.Log),
+                    all => ProjectHost.WithProjects(all, SafetyServices.Log)); // + lệnh thư mục dự án (chỉ hiện khi file đang mở thuộc dự án)
                 int toolCount = provider.ListTools().Count;
                 server = new McpHttpServer(provider, token, options);
                 server.Faulted += SafetyServices.OnMcpFaulted;

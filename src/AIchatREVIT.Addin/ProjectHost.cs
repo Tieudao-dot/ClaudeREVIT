@@ -129,7 +129,11 @@ namespace AIchatREVIT.Addin
         /// <summary>Tài liệu đang hiện vừa lưu sang danh tính khác ("Lưu thành"): bảng Dự án hỏi có gắn file mới không.</summary>
         public static void SavedAs(ProjectIdentity oldFile, ProjectIdentity newFile) => _panel?.OnSavedAs(oldFile, newFile);
 
-        /// <summary>Khung chat đang hiện (gọi từ luồng nền). Không chắc thì false: không hỏi, không đọc.</summary>
+        /// <summary>
+        /// Khung chat đang hiện (gọi từ luồng nền). Không chắc thì false: không hỏi, không đọc. Từ bước gộp, thẻ hỏi đọc file hiện ở cửa sổ
+        /// thẻ (feedback F1) nên khách cần thấy được thẻ theo cả hai điều kiện: khung chat đang hiện (kiểm ở đây) VÀ cửa sổ thẻ mở được
+        /// (không mở được thì <c>CardDeskViewModel.WindowFailed</c> trả lời "Không").
+        /// </summary>
         private static bool PaneShown()
         {
             FrameworkElement? pane = _pane;

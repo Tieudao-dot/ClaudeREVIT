@@ -33,6 +33,7 @@ namespace AIchatREVIT.Addin
         private ChatPane? _page;
         private FirstRunPanel? _firstRun;
         private CardPrompts? _prompts;
+        private CardWindows? _cardWindows;
         private bool _disposed;
 
         private ChatPaneHost(ThemeState theme)
@@ -137,6 +138,9 @@ namespace AIchatREVIT.Addin
 
             _disposed = true;
             SafetyServices.Approvals.Attach(null, null); // khung chat đóng: mọi câu hỏi của cổng từ đây là "Không"
+            SafetyServices.Questions.Attach(null);
+            _cardWindows?.Dispose(); // trước khung chat: đóng cửa sổ thẻ, rồi thẻ còn chờ thành "Không" khi view model đóng
+            _cardWindows = null;
             ChatNotice.Detach(_prompts);
             _prompts?.Attach(null);
             _prompts = null;
@@ -168,6 +172,10 @@ namespace AIchatREVIT.Addin
                 // cách bơm tin nhắn của luồng giao diện; khung chat đang đóng thì mở lại, không mở được thì từ chối (không tự đồng ý).
                 var approval = new ApprovalCardViewModel(uiDispatcher) { ElementViewer = new RevitElementViewer() }; // đợt UX 2 (U3): nút "Cho tôi xem"
                 viewModel.AttachApproval(approval);
+                // Feedback F1 / F3: thẻ và câu hỏi hiện ở cửa sổ riêng thuộc cửa sổ Revit; báo cáo điều tự chọn lấy từ sổ chung.
+                viewModel.Desk.AttachChoices(SafetyServices.Choices);
+                _cardWindows = new CardWindows(viewModel, _theme, () => Process.GetCurrentProcess().MainWindowHandle);
+                SafetyServices.Questions.Attach(approval);
                 SafetyServices.Approvals.UseWaiter(new DispatcherFrameWaiter(Dispatcher.CurrentDispatcher));
                 SafetyServices.Approvals.Attach(approval, ApprovalHost.EnsureChatPaneShown);
                 prompts.Attach(approval, new DispatcherFrameWaiter(Dispatcher.CurrentDispatcher));
@@ -179,11 +187,12 @@ namespace AIchatREVIT.Addin
                 if (skills != null)
                 {
                     viewModel.AttachSkills(skills);
+                    viewModel.AttachAdminCardMemory(SeenMarks("admin-skill-card.json")); // feedback F4: mỗi bộ skill Admin mới chỉ nhắc một lần
                 }
 
                 // Thẻ quản lý thiết bị (kích hoạt, thời hạn, thông báo) ghim ở đầu khung chat.
                 viewModel.AttachDevice(DeviceHost.CreateCards(uiDispatcher));
-                viewModel.AttachGreeting(new GreetingViewModel(DeviceHost.Service, uiDispatcher)); // lời chào ở file chưa có chat (đợt cải thiện UX)
+                viewModel.AttachGreeting(new GreetingViewModel(DeviceHost.Service, uiDispatcher, SeenMarks("greeting.json"))); // lời chào: chỉ lần đầu trên máy (feedback F4)
 
                 // Cài đặt: model và mức suy nghĩ khách chọn đặt vào lượt chạy sau; lưu ở %LocalAppData%\AIchatREVIT\settings\.
                 IChatPreferencesStore preferences;
@@ -204,15 +213,8 @@ namespace AIchatREVIT.Addin
                         claudeOptions.RunPreferences = run;
                     }
                 });
-                // Đợt UX 2, đợt B (U9): thẻ "Bắt đầu" ba bước; trạng thái nhớ ở %LocalAppData%\AIchatREVIT\settings\getting-started.json.
-                try
-                {
-                    viewModel.AttachGettingStarted(new GettingStartedFile(SafetyServices.DataDirectory));
-                }
-                catch (Exception)
-                {
-                    viewModel.AttachGettingStarted(new MemoryGettingStartedStore());
-                }
+                // Feedback F4 (22/12/2026): không gắn thẻ "Bắt đầu" nữa; chưa cài / chưa đăng nhập thì chỉ còn dòng nhắc gọn kèm một nút
+                // (ShowAccountNag). Muốn đưa thẻ về: gọi viewModel.AttachGettingStarted(new GettingStartedFile(SafetyServices.DataDirectory)).
 
                 // Đợt UX 2, đợt B (U10): "Câu của tôi" ở %LocalAppData%\AIchatREVIT\settings\saved-prompts.json.
                 try
@@ -231,6 +233,7 @@ namespace AIchatREVIT.Addin
                 viewModel.AttachDiagnostics(checkHost);
                 viewModel.AttachIntro(SafetyServices.IntroLines); // 15/12/2026: mục Cài đặt > Giới thiệu
                 viewModel.AttachPreview(SafetyServices.Preview); // đợt N10: nút Xem trước, thẻ Sẽ làm
+                viewModel.AttachFileTools(new WpfAttachmentPicker(), new WpfImagePreparer()); // feedback F2: đính kèm ảnh, Word theo tin
                 PromptHost.Attach(viewModel); // đợt N8: gợi ý câu lệnh, Làm lại câu trước, Đính kèm bảng
                 UndoHost.Attach(viewModel, uiDispatcher); // đợt LV1-HT: nút Hoàn tác (sau thẻ xác nhận và Cài đặt; công tắc mặc định tắt)
                 CreatedElementsHost.Attach(viewModel); // đợt UX 2, đợt B (U4): thẻ "Đã tạo" (sau nút Hoàn tác: số liệu lấy từ sổ bước của nó)
@@ -245,6 +248,19 @@ namespace AIchatREVIT.Addin
             }
 
             return _page;
+        }
+
+        /// <summary>Nơi nhớ "đã hiện rồi" của một thông báo, ở %LocalAppData%\AIchatREVIT\settings\; không có thư mục thì chỉ nhớ trong phiên.</summary>
+        private static IFirstRunStore SeenMarks(string fileName)
+        {
+            try
+            {
+                return new FirstRunFileStore(SafetyServices.DataDirectory, fileName);
+            }
+            catch (Exception)
+            {
+                return new MemoryFirstRunStore();
+            }
         }
 
         private static FrameworkElement CreateErrorContent(Exception ex)

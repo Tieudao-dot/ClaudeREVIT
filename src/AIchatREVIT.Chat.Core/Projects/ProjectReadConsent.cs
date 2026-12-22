@@ -36,8 +36,8 @@ namespace AIchatREVIT.Chat.Projects
     }
 
     /// <summary>
-    /// Hỏi bằng thẻ trong khung chat, cùng nơi hiện thẻ với cổng an toàn (<see cref="ApprovalBroker"/>): hết giờ, khung chat đóng, Dừng,
-    /// lỗi đều là không đọc.
+    /// Hỏi bằng thẻ ở cửa sổ thẻ, cùng nơi hiện thẻ với cổng an toàn (<see cref="ApprovalBroker"/>): hết giờ, khung chat đóng, không mở
+    /// được cửa sổ, Dừng, lỗi đều là không đọc.
     /// </summary>
     public sealed class ApprovalProjectReadConsent : IProjectReadConsent
     {

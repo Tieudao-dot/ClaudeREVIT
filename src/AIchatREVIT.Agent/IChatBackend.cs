@@ -61,6 +61,9 @@ namespace AIchatREVIT.Agent
             return copy;
         }
 
+        /// <summary>Feedback F2: file khách đính kèm vào đúng tin này (rỗng: như trước).</summary>
+        public System.Collections.Generic.IReadOnlyList<TurnAttachment> Attachments { get; set; } = Array.Empty<TurnAttachment>();
+
         /// <summary>Đợt nâng cấp N10: lượt xem trước (mặc định không).</summary>
         public bool Preview { get; }
     }

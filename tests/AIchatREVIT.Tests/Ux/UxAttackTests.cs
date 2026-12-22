@@ -352,7 +352,14 @@ namespace AIchatREVIT.Tests.Ux
         public void TheLanguageOfClaudesRequest_CarriesOnlyTheUsersTextAndThePreviewFlag()
         {
             string[] names = typeof(ChatTurnRequest).GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).OrderBy(n => n).ToArray();
-            Assert.Equal(new[] { "Preview", "Text" }, names);
+            // Feedback F2 (22/12/2026): thêm đúng một thứ là file khách tự đính kèm vào tin; vẫn không có liên hệ hay lời chào.
+            Assert.Equal(new[] { "Attachments", "Preview", "Text" }, names);
+            // Và file đính kèm chỉ là danh sách TurnAttachment, mỗi cái chỉ có tên file và nội dung: không có chỗ nhét thứ khác.
+            Assert.Equal(typeof(System.Collections.Generic.IReadOnlyList<TurnAttachment>), typeof(ChatTurnRequest).GetProperty("Attachments")!.PropertyType);
+            Assert.True(typeof(TurnAttachment).IsSealed);
+            Assert.Equal(new[] { "FileName", "ImageBytes", "IsImage", "MediaType", "Text", "Truncated" },
+                typeof(TurnAttachment).GetMembers(BindingFlags.Public | BindingFlags.Instance).Where(m => m is PropertyInfo || m is FieldInfo)
+                    .Select(m => m.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
             Assert.Single(typeof(ChatTurnRequest).GetConstructors());
             Assert.Equal(new[] { typeof(string), typeof(bool) }, typeof(ChatTurnRequest).GetConstructors()[0].GetParameters().Select(p => p.ParameterType).ToArray());
         }

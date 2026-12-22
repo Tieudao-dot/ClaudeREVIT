@@ -105,6 +105,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 {
                     OnPropertyChanged(nameof(CanSend));
                     OnPropertyChanged(nameof(CanQueue));
+                    OnPropertyChanged(nameof(AttachmentNote)); // feedback F2: nhắc gõ lời nhắn
                     RefreshCommands();
                     _queueCommand?.RaiseCanExecuteChanged();
                     _skills?.UpdateSuggestions(_inputText);
@@ -131,7 +132,7 @@ namespace AIchatREVIT.Chat.ViewModels
             }
         }
 
-        public bool CanSend => !_disposed && !IsRunning && !IsInputLocked && !IsApprovalPending && !IsUndoWorking && !string.IsNullOrWhiteSpace(InputText);
+        public bool CanSend => !_disposed && !IsRunning && !IsInputLocked && !IsApprovalPending && !IsUndoWorking && !IsReadingAttachments && !string.IsNullOrWhiteSpace(InputText);
 
         /// <summary>Vùng thẻ quản lý thiết bị (kích hoạt, thời hạn, thông báo); null khi không gắn.</summary>
         public DeviceCardsViewModel? Device => _device;
@@ -165,6 +166,7 @@ namespace AIchatREVIT.Chat.ViewModels
             OnPropertyChanged(nameof(IsInputLocked));
             OnPropertyChanged(nameof(InputLockText));
             OnPropertyChanged(nameof(CanSend));
+            _attachFilesCommand?.RaiseCanExecuteChanged(); // feedback F2
             RefreshCommands();
         }
 
@@ -260,7 +262,17 @@ namespace AIchatREVIT.Chat.ViewModels
             {
                 if (SetProperty(ref _isSkillsPanelOpen, value))
                 {
+                    if (value)
+                    {
+                        DismissAdminCard(); // feedback F4: khách đã vào mục Skill vẽ thì thẻ gọn thôi hiện cho các skill đang chờ
+                    }
+
                     OnPropertyChanged(nameof(ShowAdminSkillCard));
+                    if (!value)
+                    {
+                        SyncAdminCard(); // skill tới lúc mục đang mở: đóng mục thì thẻ hiện, và được ghi nhớ
+                    }
+
                     if (value)
                     {
                         CloseOtherPanels(ChatPanel.Skills); // đợt UX 3 (ý 3)
@@ -268,14 +280,6 @@ namespace AIchatREVIT.Chat.ViewModels
                 }
             }
         }
-
-        /// <summary>
-        /// Thẻ "Admin vừa thêm skill" ở đầu khung chat (phần D quản lý thiết bị): có skill Admin mới / vừa đổi chờ khách xem, và mục
-        /// Skill vẽ đang đóng (mở rồi thì thẻ trong mục đó thay chỗ). Chỉ hiện tên skill; nội dung chỉ xem trong hộp xem skill.
-        /// </summary>
-        public bool ShowAdminSkillCard => !_isSkillsPanelOpen && (_skills?.HasAdminCard ?? false);
-
-        public string AdminSkillCardText => _skills?.AdminCardText ?? string.Empty;
 
         /// <summary>Nút "Xem" trên thẻ: mở mục Skill vẽ và hộp xem skill Admin đầu tiên chờ xem.</summary>
         public RelayCommand OpenAdminSkillsCommand => _openAdminSkillsCommand;
@@ -371,6 +375,7 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Khung chat hiện lên lần đầu: kiểm Claude Code và tài khoản một lần.</summary>
         public void EnsureAccountChecked()
         {
+            NotePaneShown(); // feedback F4: lời chào và thẻ skill Admin chỉ hiện một lần
             if (_account == null || _accountChecked || _disposed)
             {
                 return;
@@ -396,8 +401,10 @@ namespace AIchatREVIT.Chat.ViewModels
             RunAccountWork(AgentTexts.AccountChecking, async token =>
             {
                 AccountStatus status = await account.GetStatusAsync(recheckInstallation, token).ConfigureAwait(false);
+                // Feedback F4: chưa cài Claude Code mà chỉ mới mở khung chat thì dòng nhắc gọn (nút Đăng nhập / Mở Cài đặt) là đủ;
+                // bấm "Kiểm lại" vẫn có tin hướng dẫn. Lỗi Claude Code khác vẫn báo ngay.
                 string? message = announceProblems && status.Detail != null
-                    && (status.State == AccountState.NotInstalled || status.State == AccountState.ClaudeCodeProblem)
+                    && ((status.State == AccountState.NotInstalled && recheckInstallation) || status.State == AccountState.ClaudeCodeProblem)
                     ? status.Detail
                     : null;
                 return new AccountActionResult(status, message ?? string.Empty, message == null);
@@ -478,7 +485,8 @@ namespace AIchatREVIT.Chat.ViewModels
 
             // "/mã-skill …": khung chat hiện đúng câu đã gõ, Claude nhận thêm lời dặn đọc skill đó (giai đoạn 5).
             // Đợt UX 2, đợt B (U2): khách bấm nhãn "Đang chọn" thì tin này kèm câu bối cảnh phần chọn.
-            StartTurn(text, WithContext(TakeSelectionContext(), _skills?.PrepareMessage(text) ?? text), null);
+            // Feedback F2: file đính kèm đi theo đúng tin này.
+            StartTurn(text, WithContext(TakeSelectionContext(), _skills?.PrepareMessage(text) ?? text), null, TakeAttachments());
         }
 
         /// <summary>Mục "Skill vẽ" (giai đoạn 5); null nếu không có.</summary>
@@ -493,6 +501,7 @@ namespace AIchatREVIT.Chat.ViewModels
             {
                 if (e.PropertyName == nameof(SkillsPanelViewModel.AdminCardText) || e.PropertyName == nameof(SkillsPanelViewModel.HasAdminCard))
                 {
+                    SyncAdminCard();
                     OnPropertyChanged(nameof(ShowAdminSkillCard));
                     OnPropertyChanged(nameof(AdminSkillCardText));
                 }
@@ -550,7 +559,7 @@ namespace AIchatREVIT.Chat.ViewModels
             answer.AddUsedSkill(new UsedSkillViewModel(text, ChatTexts.UsedSkillToolTip, () => skills?.ShowSkill(skillId)));
         }
 
-        private void StartTurn(string text, string sent, Action<string>? onAnswer)
+        private void StartTurn(string text, string sent, Action<string>? onAnswer, System.Collections.Generic.IReadOnlyList<TurnAttachment>? attachments = null)
         {
             if (BlockedByApproval() || BlockedByUndo())
             {
@@ -562,14 +571,18 @@ namespace AIchatREVIT.Chat.ViewModels
             HideContinueCard(); // đợt UX 2, đợt C (U12): có lượt mới thì hết "Tiếp tục việc dở"
             ClosePromptLibrary(); // đợt UX 2, đợt C (U10): gửi tin thì khối "Mẫu câu" đóng
             _skillsUsedThisTurn.Clear();
+            Desk.TurnStarted(); // feedback F3: sổ điều tự chọn của lượt
             _greeting?.ChatStarted(CurrentDocumentKey); // thôi chào ở file này
-            Messages.Add(NewMessage(ChatRole.User, text));
+            attachments = attachments ?? Array.Empty<TurnAttachment>();
+            var userMessage = NewMessage(ChatRole.User, WithAttachmentNames(text, attachments));
+            userMessage.TypedText = text;
+            Messages.Add(userMessage);
             var answer = NewMessage(ChatRole.Assistant, string.Empty);
             answer.IsStreaming = true;
             Messages.Add(answer);
 
             var cancellation = new CancellationTokenSource();
-            var turn = new TurnSink(this, answer) { OnAnswer = onAnswer, Preview = PreviewThisTurn(), UndoNoteTaken = undoNoteTaken };
+            var turn = new TurnSink(this, answer) { OnAnswer = onAnswer, Preview = PreviewThisTurn(), UndoNoteTaken = undoNoteTaken, Attachments = attachments, DocumentKey = CurrentDocumentKey };
             ClosePreviewCard(); // đợt N10: thẻ "Sẽ làm" của lượt trước hết nghĩa khi khách gửi câu mới
             CloseCreatedCard(); // đợt UX 2, đợt B (U4): thẻ "Đã tạo" của lượt trước hết nghĩa
             _cancellation = cancellation;
@@ -611,6 +624,11 @@ namespace AIchatREVIT.Chat.ViewModels
             ReturnQueuedToInput(ChatTexts.QueueDroppedAfterStop); // đợt UX 2, đợt B (U1): Dừng thì huỷ tin chờ
             DeclineApprovals(); // đợt LV1: bấm Dừng thì thẻ đang hỏi là "Không"
 
+            if (turn.Answer.Text.Length == 0 && !turn.Answer.HasSteps)
+            {
+                RestoreAttachments(turn.Attachments, turn.DocumentKey); // feedback F2: dừng khi chưa có gì trả về thì giữ file để gửi lại
+            }
+
             if (turn.Answer.Text.Length == 0)
             {
                 Messages.Remove(turn.Answer);
@@ -635,11 +653,12 @@ namespace AIchatREVIT.Chat.ViewModels
             if (_turn != null)
             {
                 CancelBackend();
-                EndTurn(_turn);
+                EndTurn(_turn, report: false); // cuộc này sắp bị xoá khỏi màn hình: không mở báo cáo cho nó
             }
 
             DeclineApprovals(); // đợt LV1
             ClearQueue(); // đợt UX 2, đợt B (U1): cuộc trò chuyện mới thì không còn tin chờ
+            ClearAttachments(); // feedback F2
             HideContinueCard(); // đợt UX 2, đợt C (U12)
             _history?.BeforeNewConversation(); // đợt UX 2, đợt C (U16): cất cuộc đang mở vào danh sách trước khi xoá khỏi màn hình
             Messages.Clear();
@@ -660,6 +679,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
             _disposed = true;
             ClearQueue();
+            ClearAttachments(); // feedback F2
             if (_selection != null)
             {
                 _selection.Changed -= OnSelectionChanged;
@@ -719,7 +739,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 await Task.Run(() =>
                     {
                         backendCalled = true;
-                        return _backend.RunTurnAsync(new ChatTurnRequest(text, turn.Preview), turn, cancellationToken);
+                        return _backend.RunTurnAsync(new ChatTurnRequest(text, turn.Preview) { Attachments = turn.Attachments }, turn, cancellationToken);
                     }, cancellationToken)
                     .ConfigureAwait(false);
             }
@@ -772,6 +792,11 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             ReturnQueuedToInput(ChatTexts.QueueDroppedAfterError);
+            if (turn.Answer.Text.Length == 0 && !turn.Answer.HasSteps)
+            {
+                RestoreAttachments(turn.Attachments, turn.DocumentKey); // feedback F2: chưa có gì trả về thì giữ file để gửi lại
+            }
+
 
             string message = error is ChatBackendException
                 ? ChatTexts.NoticeErrorPrefix + error.Message
@@ -879,7 +904,7 @@ namespace AIchatREVIT.Chat.ViewModels
             NotifyAccountChanged();
         }
 
-        private void EndTurn(TurnSink turn, bool completedNormally = false)
+        private void EndTurn(TurnSink turn, bool completedNormally = false, bool report = true)
         {
             turn.Answer.IsStreaming = false;
             turn.Answer.FinishSteps(completedNormally); // đợt UX 2, đợt B (U11)
@@ -888,6 +913,7 @@ namespace AIchatREVIT.Chat.ViewModels
             IsRunning = false;
             ToolProgressText = null;
             ClearElapsed(); // đợt UX 3 (ý 5)
+            Desk.TurnEnded(showWindow: report && !_disposed); // feedback F3: hết lượt (kể cả Dừng, lỗi) thì hiện báo cáo điều tự chọn
 
             // Lượt vừa xong: tính lại thẻ thiết bị (hạn có thể vừa tới, lần hỏi nền có thể vừa đổi trạng thái; Đ10).
             _device?.Refresh();
@@ -948,6 +974,11 @@ namespace AIchatREVIT.Chat.ViewModels
 
             /// <summary>Lượt này đã lấy câu báo hoàn tác (đợt LV1-HT) và chưa chắc đã gửi được; bước gộp LV1 trả lại khi lượt không gửi.</summary>
             public bool UndoNoteTaken { get; set; }
+
+            /// <summary>Feedback F2: file đi theo tin của lượt này, và file dự án lúc gửi (để trả lại khi lượt không gửi được).</summary>
+            public System.Collections.Generic.IReadOnlyList<TurnAttachment> Attachments { get; set; } = Array.Empty<TurnAttachment>();
+
+            public string DocumentKey { get; set; } = string.Empty;
 
             /// <summary>Lượt nhờ viết nháp skill: nhận câu trả lời đầy đủ khi xong (luồng giao diện).</summary>
             public Action<string>? OnAnswer { get; set; }

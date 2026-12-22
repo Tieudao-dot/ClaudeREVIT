@@ -20,6 +20,10 @@
       UseLayoutRounding="True"
       SnapsToDevicePixels="True"
       PreviewKeyDown="OnPanePreviewKeyDown"
+      AllowDrop="True"
+      PreviewDragEnter="OnPaneDragOver"
+      PreviewDragOver="OnPaneDragOver"
+      PreviewDrop="OnPaneDrop"
       PreviewMouseWheel="OnPanePreviewMouseWheel">
     <Page.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
@@ -259,29 +263,24 @@
             </Border>
 
             <!--
-              Thẻ "Admin vừa thêm skill" (phần D quản lý thiết bị): chỉ tên skill; nội dung chỉ xem trong hộp xem skill, và skill Admin
-              chỉ tới Claude sau khi khách đã xem và bật. Mục Skill vẽ đang mở thì thẻ trong mục đó thay chỗ.
+              Thẻ "Admin vừa thêm skill" (phần D quản lý thiết bị), một dòng kèm nút (feedback F4): chỉ tên skill; nội dung chỉ xem trong
+              hộp xem skill, và skill Admin chỉ tới Claude sau khi khách đã xem và bật. Mục Skill vẽ đang mở thì thẻ trong mục đó thay chỗ.
             -->
             <Border x:Name="AdminSkillArea"
                     Visibility="{Binding ShowAdminSkillCard, Converter={StaticResource BoolToVisibility}}"
                     Background="{DynamicResource CR.ChromeBackground}"
                     BorderBrush="{DynamicResource CR.Border}"
                     BorderThickness="{DynamicResource CR.BottomBorderThickness}"
-                    Padding="{DynamicResource CR.SkillsPanelPadding}">
-                <Border Background="{DynamicResource CR.UserMessageBackground}"
-                        BorderBrush="{DynamicResource CR.FocusBorder}"
-                        BorderThickness="{DynamicResource CR.BorderThickness}"
-                        Padding="{DynamicResource CR.SkillCardPadding}">
-                    <StackPanel>
-                        <TextBlock Text="{x:Static chat:SkillTexts.AdminCardTitle}" FontWeight="{DynamicResource CR.StrongFontWeight}" />
-                        <TextBlock Text="{Binding AdminSkillCardText}" TextWrapping="Wrap" />
-                        <WrapPanel HorizontalAlignment="Right">
-                            <Button Content="{x:Static chat:SkillTexts.AdminCardView}"
-                                    AutomationProperties.Name="{x:Static chat:SkillTexts.AdminCardView}"
-                                    Command="{Binding OpenAdminSkillsCommand}" />
-                        </WrapPanel>
-                    </StackPanel>
-                </Border>
+                    Padding="{DynamicResource CR.ToolbarPadding}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right"
+                            VerticalAlignment="Center"
+                            Content="{x:Static chat:SkillTexts.AdminCardView}"
+                            AutomationProperties.Name="{x:Static chat:SkillTexts.AdminCardView}"
+                            Margin="{DynamicResource CR.ControlGap}"
+                            Command="{Binding OpenAdminSkillsCommand}" />
+                    <TextBlock Text="{Binding AdminSkillCardText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                </DockPanel>
             </Border>
         </StackPanel>
         </ScrollViewer>
@@ -467,7 +466,8 @@
                 Padding="{DynamicResource CR.InputAreaPadding}">
             <DockPanel>
                 <views:UndoBar DockPanel.Dock="Top" x:Name="UndoTools" DataContext="{Binding Undo}" /> <!-- đợt LV1-HT: nút Hoàn tác (Views/UndoBar.xaml) -->
-                <views:ApprovalCard DockPanel.Dock="Top" x:Name="ApprovalTools" DataContext="{Binding Approval}" /> <!-- đợt LV1: thẻ xác nhận của cổng an toàn (Views/ApprovalCard.xaml) -->
+                <views:ApprovalCard DockPanel.Dock="Top" x:Name="ApprovalTools" DataContext="{Binding Approval}" Visibility="{Binding ShowsInPane, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" /> <!-- đợt LV1-HT: thẻ "Đồng ý / Hủy hoàn tác" (Views/ApprovalCard.xaml); các thẻ khác ở cửa sổ riêng -->
+                <views:WaitingBar DockPanel.Dock="Top" x:Name="WaitingTools" DataContext="{Binding Desk}" /> <!-- feedback F1: thẻ hỏi hiện ở cửa sổ riêng (Views/CardWindow.xaml); ở đây chỉ dòng nhắc -->
                 <views:PreviewCard DockPanel.Dock="Top" x:Name="PreviewTools" /> <!-- đợt N10: thẻ nhắc Xem trước, thẻ "Sẽ làm" (Views/PreviewCard.xaml) -->
                 <!-- Đợt UX 2, đợt B (U1): tin đang chờ gửi khi Claude xong. -->
                 <Border DockPanel.Dock="Top"

@@ -133,6 +133,8 @@ namespace AIchatREVIT.Chat.Theming
             (ThemeKeys.SkillSuggestionMaxHeight, 200),
             (ThemeKeys.SkillEditorWidth, 640),
             (ThemeKeys.SkillEditorHeight, 600),
+            (ThemeKeys.CardWindowWidth, 420),
+            (ThemeKeys.CardWindowMaxHeight, 560),
             (ThemeKeys.SkillEditorBodyMinHeight, 200),
 
             // Cài đặt (đợt cải thiện UX)

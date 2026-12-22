@@ -160,6 +160,22 @@
                     </WrapPanel>
                 </StackPanel>
 
+                <!-- Tiếng báo khi một thẻ hay câu hỏi chờ trả lời (feedback F3); mặc định bật. -->
+                <ToggleButton x:Name="AnswerSoundToggle"
+                              Style="{DynamicResource CR.ChoiceButton}"
+                              IsChecked="{Binding AnswerSoundEnabled, Mode=TwoWay}"
+                              Margin="{DynamicResource CR.SkillFieldMargin}"
+                              AutomationProperties.Name="{x:Static chat:ChatTexts.SettingsAnswerSound}">
+                    <StackPanel>
+                        <TextBlock Text="{x:Static chat:ChatTexts.SettingsAnswerSound}"
+                                   FontWeight="{DynamicResource CR.StrongFontWeight}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding AnswerSoundStateText}"
+                                   Foreground="{DynamicResource CR.TextSecondary}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </ToggleButton>
+
                 <!-- Tuỳ chọn -->
                 <StackPanel x:Name="OptionsSection" Visibility="{Binding HasHistoryToggle, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock x:Name="OptionsHeader"

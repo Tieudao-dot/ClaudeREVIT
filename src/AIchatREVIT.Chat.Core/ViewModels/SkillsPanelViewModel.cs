@@ -166,6 +166,12 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public bool HasAdminCard => AdminCardText.Length > 0;
 
+        /// <summary>Tên các skill Admin chờ xem (cho thẻ một dòng ở đầu khung chat).</summary>
+        public IReadOnlyList<string> AdminWaitingNames { get; private set; } = Array.Empty<string>();
+
+        /// <summary>Khoá "tên|bản nội dung" của các skill Admin chờ xem: skill mới hay vừa đổi nội dung là khoá mới.</summary>
+        public IReadOnlyList<string> AdminWaitingKeys { get; private set; } = Array.Empty<string>();
+
         public string AdminCardText
         {
             get => _adminCardText;
@@ -941,7 +947,15 @@ namespace AIchatREVIT.Chat.ViewModels
 
             Summary = SkillTexts.Summary(skills.Count, skills.Count(s => s.Enabled));
             List<string> waiting = skills.Where(s => s.NeedsReview).Select(s => s.Name).ToList();
+            AdminWaitingNames = waiting;
+            List<string> keys = skills.Where(s => s.NeedsReview).Select(s => s.Name + "|" + s.Version).ToList();
+            bool keysChanged = !keys.SequenceEqual(AdminWaitingKeys);
+            AdminWaitingKeys = keys;
             AdminCardText = waiting.Count == 0 ? string.Empty : SkillTexts.AdminCardText(waiting);
+            if (keysChanged)
+            {
+                OnPropertyChanged(nameof(AdminCardText)); // bản nội dung đổi mà câu chữ giữ nguyên: thẻ ở đầu khung chat vẫn phải tính lại
+            }
             IReadOnlyList<string> problems;
             try
             {

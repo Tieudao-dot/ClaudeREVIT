@@ -128,6 +128,9 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public ChatRole Role { get; }
 
+        /// <summary>Feedback F2: chữ khách gõ, không kèm dòng tên file đính kèm; null với tin hiện lại từ lịch sử và tin khác.</summary>
+        public string? TypedText { get; internal set; }
+
         /// <summary>Lúc tin xuất hiện (đợt UX 3, ý 11); null: tin từ lịch sử cũ, không có giờ.</summary>
         public DateTimeOffset? Time { get; }
 

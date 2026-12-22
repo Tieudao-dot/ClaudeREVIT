@@ -137,6 +137,8 @@ namespace AIchatREVIT.Agent
     /// <summary>Tin báo Claude Code còn sống (<c>tool_progress</c>, <c>system/status</c>…): chỉ dùng để biết đang chạy.</summary>
     public sealed class ActivityEvent : ClaudeEvent
     {
+        /// <summary>Feedback F6: khác null khi tin báo nói về việc Claude Code tự nén phần trò chuyện cũ (<see cref="ClaudeCompaction"/>).</summary>
+        public CompactionPhase? Compaction { get; set; }
     }
 
     /// <summary><c>{"type":"result",…}</c>: kết thúc lượt.</summary>

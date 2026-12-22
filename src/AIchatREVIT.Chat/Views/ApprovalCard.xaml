@@ -59,10 +59,12 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Button Content="{Binding Text}"
-                                AutomationProperties.Name="{Binding Text}"
+                        <!-- TextBlock: chữ nút có thể do trợ lý đặt (câu hỏi), dấu "_" không được thành phím tắt. -->
+                        <Button AutomationProperties.Name="{Binding Text}"
                                 Margin="{DynamicResource CR.ControlGap}"
-                                Command="{Binding Command}" />
+                                Command="{Binding Command}">
+                            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                        </Button>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -83,7 +85,7 @@
                        Foreground="{DynamicResource CR.TextSecondary}"
                        TextWrapping="Wrap" />
             <!-- Khách thử gửi tin lúc thẻ còn mở: tin chưa được gửi, nhắc hoàn thành thẻ trước. -->
-            <TextBlock Text="{x:Static chat:ChatTexts.ApprovalFinishFirst}"
+            <TextBlock Text="{Binding ReminderText}"
                        FontWeight="{DynamicResource CR.StrongFontWeight}"
                        TextWrapping="Wrap"
                        Margin="{DynamicResource CR.BlockMargin}"

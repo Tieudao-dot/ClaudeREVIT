@@ -16,8 +16,9 @@ namespace AIchatREVIT.Chat.Settings
     {
         public static readonly ChatPreferences Default = new ChatPreferences(null, ClaudeEffort.Default);
 
-        public ChatPreferences(string? model, ClaudeEffort effort, bool onDemandTools = false, bool autoUndo = false, int fontScalePercent = ChatFontScale.DefaultPercent)
+        public ChatPreferences(string? model, ClaudeEffort effort, bool onDemandTools = false, bool autoUndo = false, int fontScalePercent = ChatFontScale.DefaultPercent, bool muteAnswerSound = false)
         {
+            MuteAnswerSound = muteAnswerSound;
             FontScalePercent = ChatFontScale.Normalize(fontScalePercent);
             OnDemandTools = onDemandTools;
             AutoUndo = autoUndo;
@@ -39,15 +40,20 @@ namespace AIchatREVIT.Chat.Settings
         /// <summary>Đợt UX 2 (U14): mức cỡ chữ của khung chat, phần trăm (một trong <see cref="ChatFontScale.Levels"/>; mặc định 100).</summary>
         public int FontScalePercent { get; }
 
-        public ChatPreferences WithOnDemandTools(bool value) => new ChatPreferences(Model, Effort, value, AutoUndo, FontScalePercent);
+        /// <summary>Feedback F3: khách tắt tiếng báo khi chờ trả lời (mặc định có tiếng).</summary>
+        public bool MuteAnswerSound { get; }
 
-        public ChatPreferences WithAutoUndo(bool value) => new ChatPreferences(Model, Effort, OnDemandTools, value, FontScalePercent);
+        public ChatPreferences WithOnDemandTools(bool value) => new ChatPreferences(Model, Effort, value, AutoUndo, FontScalePercent, MuteAnswerSound);
 
-        public ChatPreferences WithModel(string? model) => new ChatPreferences(model, Effort, OnDemandTools, AutoUndo, FontScalePercent);
+        public ChatPreferences WithAutoUndo(bool value) => new ChatPreferences(Model, Effort, OnDemandTools, value, FontScalePercent, MuteAnswerSound);
 
-        public ChatPreferences WithEffort(ClaudeEffort effort) => new ChatPreferences(Model, effort, OnDemandTools, AutoUndo, FontScalePercent);
+        public ChatPreferences WithModel(string? model) => new ChatPreferences(model, Effort, OnDemandTools, AutoUndo, FontScalePercent, MuteAnswerSound);
 
-        public ChatPreferences WithFontScale(int percent) => new ChatPreferences(Model, Effort, OnDemandTools, AutoUndo, percent);
+        public ChatPreferences WithEffort(ClaudeEffort effort) => new ChatPreferences(Model, effort, OnDemandTools, AutoUndo, FontScalePercent, MuteAnswerSound);
+
+        public ChatPreferences WithFontScale(int percent) => new ChatPreferences(Model, Effort, OnDemandTools, AutoUndo, percent, MuteAnswerSound);
+
+        public ChatPreferences WithMuteAnswerSound(bool value) => new ChatPreferences(Model, Effort, OnDemandTools, AutoUndo, FontScalePercent, value);
 
         public ClaudeRunPreferences ToRunPreferences() => ClaudeRunPreferences.FromSaved(Model, Effort, OnDemandTools);
     }
@@ -125,7 +131,7 @@ namespace AIchatREVIT.Chat.Settings
                     && root.Kind == JsonKind.Object)
                 {
                     return new ChatPreferences(root["model"].AsString, ParseEffort(root["effort"].AsString), root["onDemandTools"].AsBoolean == true, root["autoUndo"].AsBoolean == true,
-                        ReadFontScale(root["fontScale"]));
+                        ReadFontScale(root["fontScale"]), root["muteAnswerSound"].AsBoolean == true);
                 }
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -170,6 +176,11 @@ namespace AIchatREVIT.Chat.Settings
             if (preferences.FontScalePercent != ChatFontScale.DefaultPercent)
             {
                 json.Add("fontScale", preferences.FontScalePercent); // Như trên: chỉ ghi khi khác 100%.
+            }
+
+            if (preferences.MuteAnswerSound)
+            {
+                json.Add("muteAnswerSound", true); // Như trên: chỉ ghi khi tắt tiếng.
             }
 
             string temporary = Path + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp";

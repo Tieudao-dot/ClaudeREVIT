@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using AIchatREVIT.Agent;
 using System.Threading;
 using AIchatREVIT.Chat.Mvvm;
 
@@ -17,6 +19,8 @@ namespace AIchatREVIT.Chat.ViewModels
         private RelayCommand? _cancelQueuedCommand;
         private string? _queuedText;
         private DateTimeOffset _queuedAt;
+        private IReadOnlyList<TurnAttachment> _queuedAttachments = Array.Empty<TurnAttachment>();
+        private string _queuedDocument = string.Empty;
         private Timer? _queueTimer;
 
         /// <summary>Đồng hồ cho hạn của tin chờ (test thay bằng đồng hồ giả).</summary>
@@ -28,7 +32,7 @@ namespace AIchatREVIT.Chat.ViewModels
         public bool HasQueuedMessage => _queuedText != null;
 
         /// <summary>Chữ của nhãn "Sẽ gửi sau khi Claude xong: …".</summary>
-        public string QueuedChipText => _queuedText == null ? string.Empty : ChatTexts.QueuedChip(Preview(_queuedText));
+        public string QueuedChipText => _queuedText == null ? string.Empty : ChatTexts.QueuedChip(Preview(_queuedText)) + (_queuedAttachments.Count > 0 ? ChatTexts.QueuedFiles(_queuedAttachments.Count) : string.Empty);
 
         /// <summary>Nội dung tin đang chờ (null nếu không có).</summary>
         internal string? QueuedText => _queuedText;
@@ -40,7 +44,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
         /// <summary>Xếp được tin vào hàng chờ: đang chạy, ô nhập có chữ, chưa có tin chờ, không bị thẻ / khoá / hoàn tác chặn.</summary>
         public bool CanQueue =>
-            !_disposed && IsRunning && !IsInputLocked && !IsApprovalPending && !IsUndoWorking && !HasQueuedMessage && !string.IsNullOrWhiteSpace(InputText);
+            !_disposed && IsRunning && !IsInputLocked && !IsApprovalPending && !IsUndoWorking && !HasQueuedMessage && !IsReadingAttachments && !string.IsNullOrWhiteSpace(InputText);
 
         /// <summary>Hiện nút "Gửi sau" (đang chạy).</summary>
         public bool ShowQueueButton => !_disposed && IsRunning;
@@ -58,7 +62,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
-            if (IsInputLocked || IsApprovalPending || IsUndoWorking)
+            if (IsInputLocked || IsApprovalPending || IsUndoWorking || IsReadingAttachments)
             {
                 return;
             }
@@ -66,6 +70,8 @@ namespace AIchatREVIT.Chat.ViewModels
             _queuedText = InputText.Trim();
             _queuedSelectionContext = TakeSelectionContext(); // phần chọn tính tại lúc xếp hàng, không phải lúc gửi
             InputText = string.Empty;
+            _queuedAttachments = TakeAttachments(); // feedback F2: file đi cùng tin chờ
+            _queuedDocument = CurrentDocumentKey;
             _queuedAt = QueueClock();
             StartQueueTimer();
             SetPromptNotice(string.Empty, false);
@@ -105,12 +111,16 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
+            IReadOnlyList<TurnAttachment> attachments = _queuedAttachments;
+            string document = _queuedDocument;
             ClearQueue();
             InputText = InputText.Trim().Length == 0 ? text : text + "\n\n" + InputText;
             if (notice != null)
             {
                 SetPromptNotice(notice, false);
             }
+
+            RestoreAttachments(attachments, document); // feedback F2
         }
 
         /// <summary>Bỏ hẳn tin chờ, không trả lại (cuộc trò chuyện mới, đóng khung chat, hay đang gửi đi).</summary>
@@ -119,6 +129,7 @@ namespace AIchatREVIT.Chat.ViewModels
             Timer? timer = _queueTimer;
             _queueTimer = null;
             _queuedSelectionContext = null;
+            _queuedAttachments = Array.Empty<TurnAttachment>();
             timer?.Dispose();
             if (_queuedText != null)
             {
@@ -149,10 +160,31 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
+            if (_queuedAttachments.Count > 0 && !_queuedReady)
+            {
+                // Feedback F2: lịch sử đổi file (nếu đang chờ) chạy sau lượt, qua luồng giao diện; gửi tin có file sau việc đó để
+                // không gửi file sang dự án khác.
+                _queuedReady = true;
+                _dispatcher.Post(() =>
+                {
+                    if (!_disposed && !IsRunning)
+                    {
+                        SyncAttachmentDocument();
+                        SendQueuedAfterTurn(previewTurn);
+                    }
+
+                    _queuedReady = false;
+                });
+                return;
+            }
+
             string? context = _queuedSelectionContext;
+            IReadOnlyList<TurnAttachment> attachments = _queuedAttachments;
             ClearQueue();
-            StartTurn(text, WithContext(context, _skills?.PrepareMessage(text) ?? text), null);
+            StartTurn(text, WithContext(context, _skills?.PrepareMessage(text) ?? text), null, attachments);
         }
+
+        private bool _queuedReady;
 
         private void StartQueueTimer()
         {

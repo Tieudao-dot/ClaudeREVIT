@@ -87,6 +87,11 @@ namespace AIchatREVIT.Chat.Theming
         public const string SkillSuggestionMaxHeight = "CR.SkillSuggestionMaxHeight";
         public const string SkillEditorWidth = "CR.SkillEditorWidth";
         public const string SkillEditorHeight = "CR.SkillEditorHeight";
+
+        /// <summary>Feedback F1: bề rộng cửa sổ thẻ, cửa sổ báo cáo và chiều cao tối đa của chúng (số chờ duyệt).</summary>
+        public const string CardWindowWidth = "CR.CardWindowWidth";
+
+        public const string CardWindowMaxHeight = "CR.CardWindowMaxHeight";
         public const string SkillEditorBodyMinHeight = "CR.SkillEditorBodyMinHeight";
 
         // Cài đặt (đợt cải thiện UX): bảng mở ra từ nút Cài đặt

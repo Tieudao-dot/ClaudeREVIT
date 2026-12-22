@@ -25,12 +25,15 @@ namespace AIchatREVIT.FakeClaude
     /// stream-json</c>) bằng <c>control_response</c> thành công mang đối tượng &lt;json&gt; (tài khoản, danh sách model).</item>
     /// <item><c>@env-log &lt;tên&gt; &lt;file&gt;</c>: ở MỌI lần chạy (cả <c>--version</c>, <c>auth</c>), ghi thêm một dòng
     /// "giá trị biến nhận được (hoặc &lt;unset&gt;), tab, tham số cách nhau bằng dấu cách" vào file.</item>
+    /// <item>Feedback F2: <c>@echo-images</c> in số khối ảnh và loại; <c>@reject-image</c> lượt có ảnh thì trả lỗi.</item>
     /// <item><c>@raw-hex &lt;hex&gt;</c>: in các byte thô (không thêm xuống dòng).</item>
     /// <item>Giai đoạn 7 (test nghiệm thu), gọi lệnh MCP thật qua HTTP theo file <c>--mcp-config</c> add-in đưa:
     /// <c>@mcp-call &lt;lệnh&gt; &lt;json tham số&gt;</c> in tin <c>tool_use</c> rồi tin <c>tool_result</c> như Claude Code;
     /// <c>@mcp-list</c> in tên các lệnh; <c>@record &lt;file&gt;</c> ghi mỗi kết quả lệnh thành một dòng JSON (trí nhớ của
     /// Claude giả, test đọc để soạn lượt sau); <c>@say &lt;chữ&gt;</c> in một câu trả lời; <c>@say-last</c> in chữ kết quả lệnh
     /// vừa gọi.</item>
+    /// <item>Feedback F6: <c>@compact</c> in chuỗi sự kiện tự nén như Claude Code (status compacting, compact_boundary, tin
+    /// <c>user</c> mang bản tóm tắt); <c>@compact failed</c>: nén hỏng.</item>
     /// </list>
     /// </summary>
     internal static class Program
@@ -146,6 +149,27 @@ namespace AIchatREVIT.FakeClaude
                     case "@echo-stdin":
                         Assistant(stdin);
                         break;
+                    case "@echo-images":
+                        // Feedback F2: số khối ảnh và loại của chúng trong dòng stream-json nhận được.
+                        System.Text.RegularExpressions.MatchCollection images = System.Text.RegularExpressions.Regex.Matches(stdin, "\"media_type\":\"([^\"]*)\"");
+                        var types = new List<string>();
+                        foreach (System.Text.RegularExpressions.Match image in images)
+                        {
+                            types.Add(image.Groups[1].Value);
+                        }
+
+                        Assistant(images.Count.ToString(CultureInfo.InvariantCulture) + " " + string.Join(",", types));
+                        break;
+                    case "@reject-image":
+                        // Feedback F2: giả việc từ chối ảnh: lượt có khối ảnh thì trả kết quả lỗi và thoát; lượt chỉ có chữ chạy tiếp.
+                        if (stdin.Contains("\"type\":\"image\""))
+                        {
+                            WriteLine("{\"type\":\"result\",\"subtype\":\"error_during_execution\",\"is_error\":true,\"result\":\"API Error: 400 Could not process image\",\"session_id\":\"fake-forked\"}");
+                            _stdout.Flush();
+                            return 1;
+                        }
+
+                        break;
                     case "@echo-env":
                         Assistant(Environment.GetEnvironmentVariable(rest) ?? "<unset>");
                         break;
@@ -183,6 +207,9 @@ namespace AIchatREVIT.FakeClaude
                     case "@say":
                         Assistant(rest);
                         break;
+                    case "@compact":
+                        Compact(rest);
+                        break;
                     case "@say-last":
                         Assistant(_lastToolResult);
                         break;
@@ -207,6 +234,20 @@ namespace AIchatREVIT.FakeClaude
 
             _stdout.Flush();
             return 0;
+        }
+
+        private static void Compact(string rest)
+        {
+            WriteLine("{\"type\":\"system\",\"subtype\":\"status\",\"status\":\"compacting\"}");
+            if (rest == "failed")
+            {
+                WriteLine("{\"type\":\"system\",\"subtype\":\"status\",\"status\":null,\"compact_result\":\"failed\",\"compact_error\":\"fake compaction error\"}");
+                return;
+            }
+
+            WriteLine("{\"type\":\"system\",\"subtype\":\"status\",\"status\":null,\"compact_result\":\"success\"}");
+            WriteLine("{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"compact_metadata\":{\"trigger\":\"auto\",\"pre_tokens\":180000}}");
+            WriteLine("{\"type\":\"user\",\"isSynthetic\":true,\"message\":{\"role\":\"user\",\"content\":\"FAKE SUMMARY of the earlier conversation\"}}");
         }
 
         private static string ReadFirstLine(Stream input)

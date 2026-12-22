@@ -557,7 +557,7 @@ namespace AIchatREVIT.Tests.Agent
         }
 
         [Fact]
-        public async Task NewerVersion_NoticeShownOncePerSession()
+        public async Task NewerVersion_AddsNoNoticeInTheChat()
         {
             var launcher = new FakeLauncher(p => Normal(p, StreamSamples.Init, StreamSamples.ResultSuccess));
             ClaudeCodeBackend backend = Backend(launcher, installation: new FixedInstallation(new ClaudeVersion(2, 2, 0)));
@@ -567,7 +567,8 @@ namespace AIchatREVIT.Tests.Agent
             await WithTimeout(backend.RunTurnAsync(new ChatTurnRequest("1"), first, CancellationToken.None));
             await WithTimeout(backend.RunTurnAsync(new ChatTurnRequest("2"), second, CancellationToken.None));
 
-            Assert.Equal(new[] { AgentTexts.NoticeVersionNewer(new ClaudeVersion(2, 2, 0), ClaudeCodeLimits.VerifiedVersion) }, first.Notices);
+            // Feedback F4: tin "bản mới hơn" đã bỏ khỏi khung chat (vẫn xem được ở Cài đặt > Kiểm tra hệ thống).
+            Assert.Empty(first.Notices);
             Assert.Empty(second.Notices);
         }
 
