@@ -710,6 +710,14 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   `claude`, kèm test; làm thành việc riêng trước các feedback khác (thread Feedback, nhánh `rvt/fb-chan-file-mention`), quy
   trình đầy đủ. Cách xử lý với bản Claude Code cũ hơn: chưa chốt, thread nêu phương án rồi hỏi chủ dự án. Chưa ai chạy thử
   thật.
+- **22/12/2026, tự quyết qua đêm tới 7 giờ sáng 23/12** (chủ dự án dặn, nguyên văn: "tự quyết định và làm đến khi xong đi nhé.
+  7h sáng mai báo cáo tớ"). Luồng chính hiểu (đã báo lại): tới 7:00 ngày 23/12/2026 giờ Việt Nam, luồng chính và các thread
+  tự chọn mọi điểm phân vân theo cách rẻ, an toàn, đổi lại được, không dừng để hỏi; câu chữ và con số khách thấy dùng bản đề
+  xuất, để một chỗ dễ đổi, ghi bảng "Con số / câu chữ chờ chủ dự án duyệt"; mọi lựa chọn ghi "Quyết định tự chọn". 7:00 báo
+  cáo một lần; sau đó quay lại cách hỏi thường lệ. Vẫn KHÔNG làm khi chưa có lời chủ dự án: merge hay đẩy `main`, PR, tag,
+  phát hành, đưa bản cài mới cho khách, gửi gì ra ngoài, xoá dữ liệu hay nhánh, chứng thư ký số, thêm thư viện ngoài, nới
+  bất kỳ giới hạn nào ở mục "Quy tắc kỹ thuật khi làm với Revit", bỏ / tắt test. Gặp các việc đó thì dừng phần ấy, làm phần
+  khác, ghi vào báo cáo.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
