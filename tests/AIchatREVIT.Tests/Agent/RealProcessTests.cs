@@ -210,7 +210,16 @@ namespace AIchatREVIT.Tests.Agent
             {
                 if (File.Exists(pidFile))
                 {
-                    string text = File.ReadAllText(pidFile).Trim();
+                    string text;
+                    try
+                    {
+                        text = File.ReadAllText(pidFile).Trim();
+                    }
+                    catch (IOException)
+                    {
+                        text = string.Empty; // chương trình giả đang ghi file: chờ rồi đọc lại (CI 51181724099)
+                    }
+
                     string[] parts = text.Split(' ');
                     if (parts.Length == 2)
                     {
