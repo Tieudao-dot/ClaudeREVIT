@@ -193,7 +193,11 @@ giữ lịch sử cuộc trò chuyện theo file thiết kế. Tự nén phiên 
 - Chờ câu trả lời: "3 phút 30 (đề xuất)"; hết giờ thì trợ lý dừng, ghi câu hỏi trong khung chat, không tự đoán.
 - Chỗ hở `@đường-dẫn`: "Vá luôn (đề xuất)".
 
-### Vá `@đường-dẫn` (việc riêng, làm trước) — đang sửa
+### Vá `@đường-dẫn` (việc riêng, làm trước) — đã sửa, chờ thử trên máy thật
+
+- `rvt/fb-chan-file-mention-test` @ `61d93c1`, CI `51115499817` xanh. Chặn bằng biến môi trường và add-in tự vô hiệu `@`
+  khi gửi; lớp `blockReadsOutsideWorkingDirectories` để sau (luồng chính quyết). Thử tay:
+  `docs/checklist-fb-chan-file-mention.md`. Chưa chạy Claude Code thật, chưa chạy Revit thật.
 
 - Chủ dự án chốt ở luồng chính (22/12/2026, theo tin luồng chính): "Chặn ngay, làm trước". Nhánh
   `rvt/fb-chan-file-mention` và `-test`, có CI xanh trước cụm 1; cụm 1 gộp nhánh vá sau.
