@@ -142,8 +142,8 @@
           ngoài danh sách nên không bao giờ thành một phần cuộc trò chuyện gửi tới Claude. Views/DeviceCardsView.xaml
         -->
         <!-- Đợt UX 3 (ý 3): mục Skill vẽ và vùng thẻ cộng lại cao tối đa 40 % khung chat (đặt ở code), vượt thì cuộn. -->
+        <Grid Grid.Row="2">
         <ScrollViewer x:Name="TopCards"
-                      Grid.Row="2"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
                       Focusable="False"
@@ -284,6 +284,17 @@
             </Border>
         </StackPanel>
         </ScrollViewer>
+        <!--
+          Đợt UX 3 (chốt 22/12/2026, L9): vùng thẻ đang cuộn được thì có đường kẻ mảnh ở đáy. Vẽ đè lên mép dưới, không chiếm chỗ,
+          nên không làm khung đổi qua lại giữa cuộn / không cuộn và không vượt trần 40 %; cuộn tới cuối thì trùng viền dưới của thẻ.
+        -->
+        <Border x:Name="TopCardsEdge"
+                VerticalAlignment="Bottom"
+                IsHitTestVisible="False"
+                BorderBrush="{DynamicResource CR.Border}"
+                BorderThickness="{DynamicResource CR.BottomBorderThickness}"
+                Visibility="{Binding ComputedVerticalScrollBarVisibility, ElementName=TopCards}" />
+        </Grid>
 
         <!-- Danh sách tin nhắn -->
         <Grid Grid.Row="3">

@@ -43,7 +43,9 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
     một cuộc mà mở Trợ giúp, mở lại danh sách: chữ đang đổi còn đó.
 16. Cho khung chat thấp, mở Skill vẽ (cùng lúc có thẻ khác càng tốt): mục Skill vẽ và các thẻ **cộng lại** không quá gần nửa khung,
     cuộn được. Lăn chuột trên danh sách skill tới cuối rồi lăn tiếp: không kẹt. Mở Trợ giúp: **phải thấy** từ đầu
-    bảng, chỉ một thanh cuộn (của cả vùng), lăn chuột chạy; Esc và nút "?" đóng được.
+    bảng, chỉ một thanh cuộn (của cả vùng), lăn chuột chạy; Esc và nút "?" đóng được. Vùng đang cuộn được thì **phải thấy** một
+    đường kẻ mảnh ở đáy (cả lúc cuộn tới cuối, không thành đường đôi); đủ chỗ hoặc đã đóng hết thì không có đường thừa. Kéo khung
+    cao lên, thấp xuống: không nhấp nháy.
 16a. Bấm "?": dòng Skill vẽ ghi "bấm Thêm ▾ rồi Skill vẽ".
 
 ### Bắt đầu nhanh (ý 9)
