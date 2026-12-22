@@ -193,8 +193,12 @@ namespace AIchatREVIT.Chat.History
         }
 
         /// <summary>Đọc từ JSON; sai định dạng thì null (file hỏng).</summary>
-        internal static ChatHistoryRecord? FromJson(JsonValue root)
+        internal static ChatHistoryRecord? FromJson(JsonValue root) => FromJson(root, out _);
+
+        /// <summary><paramref name="partlyDamaged"/>: có cuộc đã cất hỏng bị bỏ.</summary>
+        internal static ChatHistoryRecord? FromJson(JsonValue root, out bool partlyDamaged)
         {
+            partlyDamaged = false;
             if (root.Kind != JsonKind.Object || root["format"].AsInt64 != CurrentFormat || root["messages"].Kind != JsonKind.Array)
             {
                 return null;
@@ -229,17 +233,20 @@ namespace AIchatREVIT.Chat.History
                 record.Title = cleanOwn.Length == 0 ? null : cleanOwn; // file do chương trình khác ghi: gọn thành một dòng
             }
 
-            // Đợt UX 2, đợt C (U16): cuộc đã cất. Một cuộc hỏng thì bỏ riêng cuộc đó, không làm hỏng cuộc đang mở. Quá số cho phép thì bỏ phần cũ.
+            // Đợt UX 2, đợt C (U16): cuộc đã cất. Một cuộc hỏng thì bỏ riêng cuộc đó, không làm hỏng cuộc đang mở. Số cuộc không cắt lúc đọc (cắt lúc
+            // ghi, khi khách thêm nội dung mới).
+            JsonValue list = root["archived"];
+            partlyDamaged = list.Kind != JsonKind.Array && list.Kind != JsonKind.Missing && list.Kind != JsonKind.Null;
             var seen = new HashSet<string>(StringComparer.Ordinal);
-            foreach (JsonValue item in root["archived"].Items)
+            foreach (JsonValue item in list.Items)
             {
                 string? id = item["id"].AsString;
                 string? title = item["title"].AsString;
                 DateTimeOffset? updated = ParseStamp(item["updated"].AsString);
                 List<ChatHistoryMessage>? messages = item["messages"].Kind == JsonKind.Array ? ParseMessages(item["messages"]) : null;
-                if (!ArchivedConversation.IsValidId(id) || title == null || !updated.HasValue || messages == null || messages.Count == 0 || !seen.Add(id!)
-                    || record.Archived.Count >= HistoryLimits.MaxConversationsPerFile - 1)
+                if (!ArchivedConversation.IsValidId(id) || title == null || !updated.HasValue || messages == null || messages.Count == 0 || !seen.Add(id!))
                 {
+                    partlyDamaged = true;
                     continue;
                 }
 
