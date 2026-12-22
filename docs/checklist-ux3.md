@@ -22,6 +22,7 @@ Thử trên Revit thật, cả giao diện sáng và tối, thử thêm khi kéo
 9. Cuộn lên khi không có gì đang chạy: **không** thấy nút. Mở / gập "Việc đã làm", đổi cỡ chữ: không tự hiện nút.
     Khi khối "Bắt đầu nhanh" đang hiện (chưa gửi câu nào): cuộn trong khối, có tin hệ thống mới cũng **không** thấy nút. Gõ một
     chữ vào ô nhập cho khối ẩn đi: nút theo quy tắc ở bước 7 và 8.
+    Cho khung thật thấp, làm lại rồi gõ chữ: nếu khối ẩn đi mà danh sách đã ở cuối thì **không** thấy nút.
 
 ### Đồng hồ (ý 5)
 10. Gửi một yêu cầu. Dòng dưới cùng **phải thấy** ngay "· 0:00" và đếm lên. Xong hoặc bấm **Dừng**: đồng hồ mất. Gửi lại: đếm từ 0.

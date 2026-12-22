@@ -256,3 +256,12 @@ Test: `tests/AIchatREVIT.Tests/Chat/Ux3FixTests.cs` (9 ca; phần WPF kiểm b�
 
 Chưa kiểm được: chỗ cắt 12 / 13 dòng thật ở 100 % và 150 %; hình dạng ô chọn, danh sách xổ, bàn phím; cuộn Trợ giúp và lăn chuột;
 hai cảnh ảnh mới chưa vẽ lần nào.
+
+## Sửa L6: "có tin mới" còn lại sau khi nội dung ngắn đi, nhánh `rvt/ux3`
+
+Chủ dự án chốt "Sửa luôn" 22/12/2026 (trong `ux3-test.md` trên nhánh `rvt/ux3-test` lỗi này đang ghi là "L3").
+
+Tái hiện: chưa gửi câu nào, khung rất thấp, khách cuộn trong khối "Bắt đầu nhanh", có tin hệ thống mới, gõ chữ làm khối ẩn đi,
+vị trí bị kẹp về cuối: nút "↓ Có tin mới" hiện dù đang ở cuối. Sửa ở `ViewModels/ScrollFollower.cs`: nội dung ngắn lại mà sau
+đó đang ở cuối thì bám cuối lại và xoá "có tin mới"; còn cách cuối thì giữ nguyên. Test: 2 ca trong `Ux3ScrollTests.cs` (tạm bỏ
+bản sửa thì 1 ca đỏ; ca còn cách cuối là ca canh). Chưa chạy trên Revit thật.

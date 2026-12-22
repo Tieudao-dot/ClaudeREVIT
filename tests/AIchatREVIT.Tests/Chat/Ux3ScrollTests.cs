@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using AIchatREVIT.Chat.ViewModels;
 using Xunit;
 
@@ -50,6 +51,39 @@ namespace AIchatREVIT.Tests.Chat
             // Nội dung ngắn lại cùng lúc vùng tin thấp đi: vẫn bám, cuộn xuống cuối.
             Assert.True(follower.ScrollChanged(200, 350, -100, -50, -100));
             Assert.True(follower.IsFollowing);
+        }
+
+        [Fact]
+        public void ContentShrinks_AndTheEndIsReached_FollowsAgain_AndForgetsTheUnseen()
+        {
+            var messages = new ObservableCollection<ChatMessageViewModel>();
+            var follower = new ScrollFollower();
+            follower.Watch(messages);
+            // Khách cuộn trong khối "Bắt đầu nhanh", có tin hệ thống mới.
+            follower.ScrollChanged(100, 500, -200, 0, 0);
+            messages.Add(new ChatMessageViewModel(ChatRole.System, "tin mới"));
+            Assert.True(follower.HasUnseen);
+
+            // Khối ẩn đi: nội dung ngắn lại, vị trí bị kẹp về cuối.
+            Assert.False(follower.ScrollChanged(40, 40, -60, -460, 0));
+
+            Assert.True(follower.IsFollowing);
+            Assert.False(follower.HasUnseen);
+        }
+
+        [Fact]
+        public void ContentShrinks_ButTheReaderIsStillAboveTheEnd_DoesNotFollow()
+        {
+            var messages = new ObservableCollection<ChatMessageViewModel>();
+            var follower = new ScrollFollower();
+            follower.Watch(messages);
+            follower.ScrollChanged(100, 500, -200, 0, 0);
+            messages.Add(new ChatMessageViewModel(ChatRole.System, "tin mới"));
+
+            Assert.False(follower.ScrollChanged(100, 300, 0, -200, 0));
+
+            Assert.False(follower.IsFollowing);
+            Assert.True(follower.HasUnseen);
         }
 
         [Fact]
