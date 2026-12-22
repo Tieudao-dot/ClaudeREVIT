@@ -131,7 +131,8 @@
                         <StackPanel>
                             <TextBlock Text="{Binding Title}" TextWrapping="Wrap" FontWeight="{DynamicResource CR.StrongFontWeight}" />
                             <TextBlock Text="{x:Static chat:ChatTexts.ProjectIdeasHint}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}" />
-                            <ItemsControl ItemsSource="{Binding Ideas}" Focusable="False">
+                            <!-- Đang ghi thì khoá phần nhập (CanEdit). -->
+                            <ItemsControl ItemsSource="{Binding Ideas}" Focusable="False" IsEnabled="{Binding CanEdit}">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:ProjectIdeaRowViewModel}">
                                         <DockPanel Margin="{DynamicResource CR.BlockMargin}">
@@ -148,11 +149,11 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
                             <TextBlock Text="{x:Static chat:ChatTexts.ProjectIdeasTarget}" />
-                            <ComboBox ItemsSource="{Binding Targets}" SelectedItem="{Binding Target, Mode=TwoWay}" DisplayMemberPath="Name"
+                            <ComboBox IsEnabled="{Binding CanEdit}" ItemsSource="{Binding Targets}" SelectedItem="{Binding Target, Mode=TwoWay}" DisplayMemberPath="Name"
                                       AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectIdeasTarget}" />
                             <StackPanel Visibility="{Binding IsNewTarget, Converter={StaticResource BoolToVisibility}}">
                                 <TextBlock Text="{x:Static chat:ChatTexts.ProjectRuleNameLabel}" />
-                                <TextBox Text="{Binding NewName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                <TextBox IsEnabled="{Binding CanEdit}" Text="{Binding NewName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                          AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRuleNameLabel}" />
                             </StackPanel>
                             <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextError}"

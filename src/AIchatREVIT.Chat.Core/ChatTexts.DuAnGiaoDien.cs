@@ -53,6 +53,15 @@ namespace AIchatREVIT.Chat
 
         public const string ProjectRuleFinishEditing = "Bạn lưu hoặc đóng quy tắc đang sửa trước rồi làm tiếp.";
 
+        public const string ProjectFolderPickerFailed =
+            "Mình không mở được hộp chọn thư mục của Windows. Bạn bấm lại; nếu vẫn không được thì đóng hộp thoại đang mở hoặc khởi động lại Revit.";
+
+        public const string ProjectConfirmLosesText = "Chữ bạn đang sửa mà chưa lưu sẽ mất.";
+
+        public static string ProjectRuleHidden(int count) =>
+            "Quy tắc này có " + ProjectNumber(count) + " ký tự ẩn (không thấy trên màn hình, trợ lý vẫn đọc được). Mình không tự xoá; "
+            + "bạn gõ lại đoạn nghi ngờ nếu không chắc.";
+
         public const string ProjectImportTitle = "Thư mục đã có file quy tắc. Bạn muốn nhập file nào?";
         public const string ProjectImportYes = "Nhập file đã chọn";
         public const string ProjectImportNo = "Không nhập";

@@ -24,6 +24,11 @@ namespace AIchatREVIT.Chat.Projects
         public int CharsAlreadyRead { get; }
     }
 
+    /// <summary>Chưa hiện được thẻ hỏi vì Revit đang bận: khách chưa trả lời gì, không phải từ chối.</summary>
+    public sealed class ProjectPaneBusyException : Exception
+    {
+    }
+
     /// <summary>Hỏi khách trước khi đọc. True chỉ khi khách bấm đồng ý. Gọi trên luồng nền.</summary>
     public interface IProjectReadConsent
     {
@@ -39,7 +44,10 @@ namespace AIchatREVIT.Chat.Projects
         private readonly ApprovalBroker _broker;
         private readonly Func<bool> _paneShown;
 
-        /// <param name="paneShown">Khung chat đang hiện (gọi được từ luồng nền). False thì không hỏi và không đọc.</param>
+        /// <param name="paneShown">
+        /// Khung chat đang hiện (gọi được từ luồng nền). False thì không hỏi và không đọc; ném <see cref="TimeoutException"/> (Revit đang
+        /// bận) thì <see cref="Ask"/> ném <see cref="ProjectPaneBusyException"/>, không tính là khách từ chối.
+        /// </param>
         public ApprovalProjectReadConsent(ApprovalBroker broker, Func<bool> paneShown)
         {
             _broker = broker ?? throw new ArgumentNullException(nameof(broker));
@@ -59,7 +67,20 @@ namespace AIchatREVIT.Chat.Projects
                 : ChatTexts.ProjectReadQuestion(question.Files.Count, project);
             var request = new ApprovalRequest(SafetyTexts.DialogTitle, instruction, string.Empty, question.Files,
                 new[] { ChatTexts.ProjectReadYes, ChatTexts.ProjectReadNo }, declineIndex: 1);
-            return _broker.Ask(request, _paneShown, cancel).Choice == 0;
+            bool busy = false;
+            ApprovalResponse answer = _broker.Ask(request, () =>
+            {
+                try
+                {
+                    return _paneShown();
+                }
+                catch (TimeoutException)
+                {
+                    busy = true; // Revit không trả lời kịp: thẻ chưa hiện, khách chưa được hỏi
+                    return false;
+                }
+            }, cancel);
+            return busy ? throw new ProjectPaneBusyException() : answer.Choice == 0;
         }
     }
 }

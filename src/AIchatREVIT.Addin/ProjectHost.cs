@@ -142,6 +142,10 @@ namespace AIchatREVIT.Addin
             {
                 return pane.Dispatcher.Invoke(() => pane.IsVisible, DispatcherPriority.Normal, CancellationToken.None, TimeSpan.FromSeconds(5));
             }
+            catch (TimeoutException)
+            {
+                throw; // Revit đang bận: không phải khung đóng, cũng không phải khách từ chối (ApprovalProjectReadConsent lo)
+            }
             catch (Exception)
             {
                 return false;

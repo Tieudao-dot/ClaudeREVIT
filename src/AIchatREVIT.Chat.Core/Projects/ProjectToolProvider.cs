@@ -317,6 +317,7 @@ namespace AIchatREVIT.Chat.Projects
         {
             bool full = args["full_check"].AsBoolean == true;
             string? cursor = args["cursor"].AsString;
+            string? cursorUsed = null;
             ReadJob job;
             if (!args["cursor"].IsMissing)
             {
@@ -331,6 +332,7 @@ namespace AIchatREVIT.Chat.Projects
                 }
 
                 _jobs.Remove(cursor);
+                cursorUsed = cursor;
                 full |= job.Full;
             }
             else
@@ -374,7 +376,23 @@ namespace AIchatREVIT.Chat.Projects
 
             job.Full = full;
             var notIncluded = new List<int>();
-            McpToolResult? refused = Consent(project, turn, job, full, notIncluded, stop);
+            McpToolResult? refused;
+            try
+            {
+                refused = Consent(project, turn, job, full, notIncluded, stop);
+            }
+            catch (ProjectPaneBusyException)
+            {
+                // Chưa đọc gì, khách chưa trả lời gì: không tính là từ chối, giữ con trỏ để xin lại trong lượt.
+                if (cursorUsed != null)
+                {
+                    _jobs[cursorUsed] = job;
+                }
+
+                return McpToolResult.Error("The question card could not be shown yet because Revit is busy. Nothing was read and the user has not "
+                    + "been asked. You may make the same call again in this turn; if it keeps failing, tell the user.");
+            }
+
             if (refused != null)
             {
                 return refused;

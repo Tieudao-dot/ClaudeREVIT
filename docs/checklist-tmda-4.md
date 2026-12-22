@@ -24,3 +24,6 @@ Dùng dự án thử và thư mục thử, không dùng hồ sơ thật khi chư
 | 18 | Ở thẻ hai bản lệch bấm "Để sau", đổi qua lại hai file Revit | Thẻ không hiện lại; mở bảng Dự án thì hiện lại |
 | 19 | Chép một file rất lớn đè lên file quy tắc trong thư mục | Thẻ nói không xem được bản trong thư mục; nút "Lấy bản trong thư mục" mờ |
 | 20 | Hộp chọn thư mục: chọn, bấm Cancel, mở lại nhiều lần | Revit không sập, không treo |
+| 16 | "Lưu thành" hai lần liền rồi mới trả lời | Có thẻ hỏi cho file mới nhất |
+| 17 | Đang sửa dở quy tắc, bấm "Xoá" hoặc "Gỡ khỏi danh sách" | Câu hỏi nói thêm chữ chưa lưu sẽ mất |
+| 18 | Mở ô "Thêm vào" trên thẻ ý lúc trợ lý đang chạy, bấm Esc | Chỉ ô chọn đóng; việc đang chạy không dừng, bảng không đóng |

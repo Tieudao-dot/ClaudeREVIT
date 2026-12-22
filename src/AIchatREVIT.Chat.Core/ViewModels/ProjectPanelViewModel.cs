@@ -27,6 +27,10 @@ namespace AIchatREVIT.Chat.ViewModels
         private readonly IUiDispatcher _dispatcher;
         private readonly IProjectFolderPicker _picker;
         private string _areaMessage = string.Empty;
+        private Func<bool>? _confirmDropsEditor;
+
+        /// <summary>Mã file vừa lưu thành → file đầu chuỗi, để "Lưu thành" liền hai lần trước khi trả lời vẫn hỏi cho file cuối.</summary>
+        private readonly Dictionary<string, ProjectIdentity> _savedFrom = new Dictionary<string, ProjectIdentity>(StringComparer.Ordinal);
         private readonly CancellationTokenSource _cancel = new CancellationTokenSource();
         private readonly object _tasksGate = new object();
         private readonly List<Task> _tasks = new List<Task>();
@@ -269,7 +273,9 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public bool HasBindHint => BindHint.Length > 0;
 
-        public string ConfirmText => _confirmText;
+        /// <summary>Câu hỏi lại; việc sắp làm mà bỏ chữ đang sửa chưa lưu thì nói thêm (tính cả chữ gõ sau khi câu hỏi hiện).</summary>
+        public string ConfirmText =>
+            _confirmText.Length > 0 && _confirmDropsEditor?.Invoke() == true ? _confirmText + "\n" + ChatTexts.ProjectConfirmLosesText : _confirmText;
 
         public bool HasConfirm => _confirmText.Length > 0;
 
@@ -282,7 +288,13 @@ namespace AIchatREVIT.Chat.ViewModels
         public string EditorName
         {
             get => _editorName;
-            set => SetProperty(ref _editorName, value ?? string.Empty);
+            set
+            {
+                if (SetProperty(ref _editorName, value ?? string.Empty))
+                {
+                    OnPropertyChanged(nameof(ConfirmText));
+                }
+            }
         }
 
         public string EditorText
@@ -293,11 +305,27 @@ namespace AIchatREVIT.Chat.ViewModels
                 if (SetProperty(ref _editorText, value ?? string.Empty))
                 {
                     OnPropertyChanged(nameof(EditorLength));
+                    OnPropertyChanged(nameof(EditorHiddenText));
+                    OnPropertyChanged(nameof(HasEditorHidden));
+                    OnPropertyChanged(nameof(ConfirmText));
                 }
             }
         }
 
         public string EditorLength => ChatTexts.ProjectRuleLength(ProjectRuleStore.Normalize(_editorText).Length);
+
+        /// <summary>Báo (không xoá) ký tự ẩn trong ô sửa, cùng bộ nhận với thẻ hai bản lệch.</summary>
+        public string EditorHiddenText
+        {
+            get
+            {
+                string text = ProjectRuleStore.Normalize(_editorText);
+                int hidden = ProjectIdeas.Visible(text).Count(c => c == '\uFFFD') - text.Count(c => c == '\uFFFD');
+                return _isEditing && hidden > 0 ? ChatTexts.ProjectRuleHidden(hidden) : string.Empty;
+            }
+        }
+
+        public bool HasEditorHidden => EditorHiddenText.Length > 0;
 
         public bool HasImport => ImportRows.Count > 0;
 
@@ -372,24 +400,35 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
+            ProjectIdentity first = _savedFrom.TryGetValue(oldFile.HistoryCode!, out ProjectIdentity? earlier) ? earlier : oldFile;
+            _savedFrom[newFile.HistoryCode!] = first;
             Run(() =>
             {
-                ProjectInfo? project = _session.Store.FindByFile(oldFile);
-                return project == null || _session.Store.FindByFile(newFile) != null ? null : project;
-            }, project =>
+                // File vừa rời đi chưa gắn (thẻ của nó chưa được trả lời): hỏi theo file đầu chuỗi.
+                ProjectIdentity source = oldFile;
+                ProjectInfo? holder = _session.Store.FindByFile(source);
+                if (holder == null)
+                {
+                    source = first;
+                    holder = _session.Store.FindByFile(source);
+                }
+
+                return holder == null || _session.Store.FindByFile(newFile) != null ? ((ProjectInfo, ProjectIdentity)?)null : (holder, source);
+            }, found =>
             {
-                if (project == null)
+                if (found == null)
                 {
                     return;
                 }
+
+                (ProjectInfo project, ProjectIdentity source) = found.Value;
 
                 foreach (ProjectSaveAsViewModel stale in SaveAsCards.Where(c => c.NewFile.HistoryCode == newFile.HistoryCode).ToList())
                 {
                     SaveAsCards.Remove(stale);
                 }
 
-                SaveAsCards.Add(new ProjectSaveAsViewModel(oldFile, newFile, project.Id, project.Name, BindSaveAs, card => SaveAsCards.Remove(card),
-                    () => !IsBusy));
+                SaveAsCards.Add(new ProjectSaveAsViewModel(source, newFile, project.Id, project.Name, BindSaveAs, DeclineSaveAs, () => !IsBusy));
             }, _ => { });
         }
 
@@ -834,7 +873,17 @@ namespace AIchatREVIT.Chat.ViewModels
 
         private void PickFolder()
         {
-            string? folder = _picker.PickFolder();
+            string? folder;
+            try
+            {
+                folder = _picker.PickFolder();
+            }
+            catch (Exception)
+            {
+                SetMessage(ChatTexts.ProjectFolderPickerFailed, true); // khác khách bấm Huỷ (null): phải nói
+                return;
+            }
+
             if (folder != null && folder.Trim().Length > 0)
             {
                 _pickedFolder = folder;
@@ -916,7 +965,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 ClearImport();
                 _selectedId = null;
                 Refresh();
-            }));
+            }), () => EditorChanged);
         }
 
         private void Restore() => Ask(null, ChatTexts.ProjectRestoreQuestion, () => Do(ChatTexts.ProjectWorking, () => _session.Store.RestorePrevious(), _ =>
@@ -954,8 +1003,18 @@ namespace AIchatREVIT.Chat.ViewModels
             });
         }
 
-        private void Ask(string? projectId, string question, Action confirmed)
+        private bool EditorChanged => _isEditing && (_editorText != _editorOriginalText || _editorName != _editorOriginalName);
+
+        private void DeclineSaveAs(ProjectSaveAsViewModel card)
         {
+            // Đã từ chối gắn file này: lưu tiếp từ nó thì không hỏi theo chuỗi cũ nữa.
+            _savedFrom.Remove(card.NewFile.HistoryCode!);
+            SaveAsCards.Remove(card);
+        }
+
+        private void Ask(string? projectId, string question, Action confirmed, Func<bool>? dropsEditor = null)
+        {
+            _confirmDropsEditor = dropsEditor;
             _confirmProjectId = projectId;
             _confirmText = question;
             _confirmed = confirmed;
@@ -974,6 +1033,7 @@ namespace AIchatREVIT.Chat.ViewModels
         {
             _confirmed = null;
             _confirmProjectId = null;
+            _confirmDropsEditor = null;
             _confirmText = string.Empty;
             OnPropertyChanged(nameof(ConfirmText));
             OnPropertyChanged(nameof(HasConfirm));
@@ -1065,6 +1125,7 @@ namespace AIchatREVIT.Chat.ViewModels
             foreach (string name in new[]
             {
                 nameof(IsEditing), nameof(IsEditingNew), nameof(IsEditorStale), nameof(EditorName), nameof(EditorText), nameof(EditorLength),
+                nameof(EditorHiddenText), nameof(HasEditorHidden), nameof(ConfirmText),
             })
             {
                 OnPropertyChanged(name);
@@ -1146,7 +1207,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 }
 
                 Refresh();
-            }));
+            }), () => _editorRuleId == row.Id && EditorChanged);
         }
 
         private void WriteBack(ProjectRuleRowViewModel row)

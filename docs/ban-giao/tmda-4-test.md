@@ -54,16 +54,25 @@ Test ở `ProjectPanelHardeningTests.cs`; 14 bài đỏ trước khi sửa.
   Windows SDK 10.0.14393.0 (bản chép trên GitHub `tpn/winsdk-10`; learn.microsoft.com bị mạng của phiên chặn). COM được
   giải phóng; huỷ trả null. Chưa chạy.
 
+## Sửa thêm sau test (người viết TM4)
+
+Test ở `ProjectPanelLeftoverTests.cs` (8 bài, đỏ trước khi sửa; phần cần thuộc tính / kiểu mới chạy đỏ với bản khung rỗng).
+
+| Điểm | Sửa |
+| --- | --- |
+| Hộp chọn thư mục không mở được | Một câu ở bảng; bấm Huỷ vẫn im lặng. Thêm `FOS_NOCHANGEDIR`; giải phóng item cả khi lỗi (hai việc này là WPF / COM thuần, **không có test**) |
+| "Lưu thành" hai lần liền | Hỏi cho cả file sau cùng (thẻ xếp lần lượt), theo dự án của file đầu; đã bấm "Không gắn" cho file giữa thì không hỏi theo chuỗi đó nữa |
+| Xoá quy tắc / gỡ dự án khi đang sửa dở | Câu hỏi thêm dòng nói chữ chưa lưu sẽ mất, kể cả gõ sau khi câu hỏi đã hiện |
+| Ký tự ẩn trong ô sửa | Một dòng đếm số ký tự ẩn (cùng bộ nhận với thẻ lệch), không tự xoá |
+| Sửa thẻ ý lúc đang ghi | Khoá thẻ (view model bỏ qua thay đổi; XAML làm mờ phần nhập) |
+| Esc khi ô chọn của thẻ ý đang xổ | **Không sửa:** đọc mã thấy `OnPanePreviewKeyDown` → `TryCloseMenus` → `OpenComboBox` đã đóng ô chọn trước và đánh dấu đã xử lý, nên không Dừng, không đóng bảng. Chưa chạy trên Windows |
+| TM3: Revit bận quá 5 giây lúc xin đọc | Trợ lý nhận câu "chưa hiện được thẻ, Revit đang bận", xin lại được trong lượt; không đọc gì. `ProjectHost.PaneShown` ném lại `TimeoutException` (phần này **chỉ đọc mã**) |
+
 ## Để lại, chưa sửa
 
 - **Khung 240 px, cỡ chữ lớn:** xem mục "Sau ảnh CI". Ở 115 % trở lên "Cuộc mới" vẫn bị cắt (trước TM4 cũng bị cắt ở
   cỡ lớn).
-- Hộp chọn thư mục không mở được thì không báo gì.
-- "Lưu thành" hai lần (A→B→C) trước khi trả lời thẻ: chỉ hỏi cho B.
-- Xoá quy tắc đang sửa dở / gỡ dự án đang sửa dở: câu hỏi lại không nhắc chữ chưa lưu.
-- Ô sửa quy tắc hiện nội dung nguyên văn (chữ ẩn trong file nhập không đánh dấu ở đây).
-- Sửa chữ / tick trên thẻ ý trong lúc đang ghi thì phần sửa thêm bị bỏ.
-- Esc trong ô chọn của thẻ ý (bảng đang đóng) có thể Dừng lượt đang chạy (chưa kiểm).
+- Xin đọc tiếp bằng con trỏ mà Revit bận: lần xin lại không còn ghi các file đã bị bỏ vì quá giới hạn một tin.
 
 ## Quyết định tự chọn (chờ chủ dự án xem)
 
@@ -189,3 +198,6 @@ Test ở `ProjectPanelHardeningTests.cs`; 14 bài đỏ trước khi sửa.
 | Tình trạng quy tắc: CloudSynced | Thư mục con nằm trong ổ đồng bộ đám mây, mình không ghi vào đó. |
 | Tình trạng quy tắc: khác | Chưa rõ tình trạng file trong thư mục. |
 | Trợ giúp | Dự án: gắn file Revit với thư mục hồ sơ, đọc tài liệu rồi giữ quy tắc chung cho cả dự án (bấm nút hình thư mục). |
+| Bảng: hộp chọn thư mục không mở được (MỚI) | Mình không mở được hộp chọn thư mục của Windows. Bạn bấm lại; nếu vẫn không được thì đóng hộp thoại đang mở hoặc khởi động lại Revit. |
+| Câu hỏi lại: thêm dòng khi đang sửa dở (MỚI) | Chữ bạn đang sửa mà chưa lưu sẽ mất. |
+| Ô sửa: có ký tự ẩn (MỚI) | Quy tắc này có N ký tự ẩn (không thấy trên màn hình, trợ lý vẫn đọc được). Mình không tự xoá; bạn gõ lại đoạn nghi ngờ nếu không chắc. |

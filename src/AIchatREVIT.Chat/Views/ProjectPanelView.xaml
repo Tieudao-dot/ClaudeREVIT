@@ -189,6 +189,8 @@
                          MinHeight="{DynamicResource CR.SkillEditorBodyMinHeight}" MaxHeight="{DynamicResource CR.SkillListMaxHeight}"
                          AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRuleTextLabel}" />
                 <TextBlock Text="{Binding EditorLength}" Foreground="{DynamicResource CR.TextSecondary}" />
+                <TextBlock Text="{Binding EditorHiddenText}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextError}"
+                           Visibility="{Binding HasEditorHidden, Converter={StaticResource BoolToVisibility}}" />
                 <WrapPanel HorizontalAlignment="Right">
                     <Button Content="{x:Static chat:ChatTexts.ProjectRuleReload}"
                             AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectRuleReload}"

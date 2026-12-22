@@ -7,11 +7,13 @@ namespace AIchatREVIT.Chat
 {
     /// <summary>
     /// Hộp chọn thư mục của Windows (<c>IFileOpenDialog</c> với <c>FOS_PICKFOLDERS</c>), một cách cho cả ba nền và không cần Windows
-    /// Forms. Khách huỷ hay hộp không mở được thì trả null.
+    /// Forms. Khách huỷ thì trả null; hộp không mở được thì ném lỗi để bảng báo cho khách.
     /// </summary>
     public sealed class WpfProjectFolderPicker : IProjectFolderPicker
     {
         private const uint PickFolders = 0x20;
+        private const uint NoChangeDir = 0x8;
+        private const int Cancelled = unchecked((int)0x800704C7); // HRESULT của ERROR_CANCELLED
         private const uint ForceFileSystem = 0x40;
         private const uint FileSystemPath = 0x80058000;
 
@@ -23,26 +25,30 @@ namespace AIchatREVIT.Chat
                 Type type = Type.GetTypeFromCLSID(new Guid("DC1C5A9C-E88A-4DDE-A5A1-60F82A20AEF7"), true)!;
                 dialog = (IFileDialog)Activator.CreateInstance(type)!;
                 dialog.GetOptions(out uint options);
-                dialog.SetOptions(options | PickFolders | ForceFileSystem);
+                dialog.SetOptions(options | PickFolders | ForceFileSystem | NoChangeDir);
                 IntPtr owner = IntPtr.Zero;
                 using (Process process = Process.GetCurrentProcess())
                 {
                     owner = process.MainWindowHandle;
                 }
 
-                if (dialog.Show(owner) != 0)
+                int shown = dialog.Show(owner);
+                if (shown == Cancelled)
                 {
                     return null;
                 }
 
+                Marshal.ThrowExceptionForHR(shown);
                 dialog.GetResult(out IShellItem item);
-                item.GetDisplayName(FileSystemPath, out string path);
-                Marshal.FinalReleaseComObject(item);
-                return path;
-            }
-            catch (Exception)
-            {
-                return null;
+                try
+                {
+                    item.GetDisplayName(FileSystemPath, out string path);
+                    return path;
+                }
+                finally
+                {
+                    Marshal.FinalReleaseComObject(item);
+                }
             }
             finally
             {

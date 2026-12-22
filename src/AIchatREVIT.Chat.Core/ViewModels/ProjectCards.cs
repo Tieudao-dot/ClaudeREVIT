@@ -148,13 +148,15 @@ namespace AIchatREVIT.Chat.ViewModels
     public sealed class ProjectIdeaRowViewModel : ObservableObject
     {
         private readonly Action _changed;
+        private readonly Func<bool> _locked;
         private bool _isChosen;
         private string _text;
 
-        internal ProjectIdeaRowViewModel(ProjectIdea idea, Action changed)
+        internal ProjectIdeaRowViewModel(ProjectIdea idea, Action changed, Func<bool> locked)
         {
             Idea = idea;
             _changed = changed;
+            _locked = locked;
             _text = ProjectIdeas.OneLine(idea.Text);
             string source = ChatTexts.ProjectIdeaSource(ProjectIdeas.OneLine(idea.FileName), ProjectIdeas.OneLine(idea.Where));
             SourceText = idea.FromPdf ? source + "; " + ChatTexts.ProjectIdeaCheckPdf : source;
@@ -169,7 +171,7 @@ namespace AIchatREVIT.Chat.ViewModels
             get => _isChosen;
             set
             {
-                if (SetProperty(ref _isChosen, value))
+                if (!_locked() && SetProperty(ref _isChosen, value))
                 {
                     _changed();
                 }
@@ -181,7 +183,7 @@ namespace AIchatREVIT.Chat.ViewModels
             get => _text;
             set
             {
-                if (SetProperty(ref _text, value ?? string.Empty))
+                if (!_locked() && SetProperty(ref _text, value ?? string.Empty))
                 {
                     _changed();
                 }
@@ -228,7 +230,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 // Ý trùng chữ hệt nhau trong cùng một lần đề xuất chỉ hiện một dòng.
                 if (seen.Add(ProjectIdeas.OneLine(idea.Text)))
                 {
-                    Ideas.Add(new ProjectIdeaRowViewModel(idea, Changed));
+                    Ideas.Add(new ProjectIdeaRowViewModel(idea, Changed, () => IsBusy));
                 }
             }
         }
@@ -257,7 +259,7 @@ namespace AIchatREVIT.Chat.ViewModels
             get => _target;
             set
             {
-                if (SetProperty(ref _target, value))
+                if (!IsBusy && SetProperty(ref _target, value))
                 {
                     OnPropertyChanged(nameof(IsNewTarget));
                     Changed();
@@ -272,7 +274,7 @@ namespace AIchatREVIT.Chat.ViewModels
             get => _newName;
             set
             {
-                if (SetProperty(ref _newName, value ?? string.Empty))
+                if (!IsBusy && SetProperty(ref _newName, value ?? string.Empty))
                 {
                     Changed();
                 }
@@ -304,6 +306,9 @@ namespace AIchatREVIT.Chat.ViewModels
                 }
             }
         }
+
+        /// <summary>Đang ghi thì khoá thẻ: chữ gõ thêm lúc này sẽ không vào quy tắc.</summary>
+        public bool CanEdit => !IsBusy;
 
         public bool CanAdd => !IsBusy && _target != null && (_target.Id != null || _newName.Trim().Length > 0)
             && Ideas.Any(i => i.IsChosen && ProjectIdeas.OneLine(i.Text).Length > 0);
@@ -356,6 +361,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private void Changed()
         {
             OnPropertyChanged(nameof(CanAdd));
+            OnPropertyChanged(nameof(CanEdit));
             OnPropertyChanged(nameof(MissingText));
             OnPropertyChanged(nameof(HasMissing));
             AddCommand.RaiseCanExecuteChanged();
