@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -8,8 +9,8 @@ namespace AIchatREVIT.Chat.Projects
 {
     /// <summary>
     /// Nhận thư mục / file của OneDrive hay ổ đồng bộ đám mây tương tự: add-in không hỗ trợ (chủ dự án chốt 22/12/2026). Hai dấu
-    /// hiệu: nằm trong thư mục mà biến môi trường OneDrive chỉ tới, hoặc chính nó / thư mục cha mang cờ reparse hay thuộc tính
-    /// file đám mây của Windows.
+    /// hiệu: nằm trong thư mục mà biến môi trường OneDrive hay danh sách đồng bộ của Windows (<see cref="SystemSyncRoots"/>) chỉ
+    /// tới, hoặc chính nó / thư mục cha mang cờ reparse hay thuộc tính file đám mây của Windows.
     /// </summary>
     public sealed class CloudFolders
     {
@@ -23,11 +24,20 @@ namespace AIchatREVIT.Chat.Projects
 
         private readonly Func<string, string?> _environment;
         private readonly Func<FileSystemInfo, bool> _marked;
+        private readonly Func<IEnumerable<string>> _syncRoots;
+
+        /// <summary>
+        /// Nguồn danh sách đồng bộ của máy. Lõi không đọc registry; add-in cắm <c>WindowsSyncRoots.Read</c> (project
+        /// AIchatREVIT.Chat) lúc khởi động.
+        /// </summary>
+        public static Func<IEnumerable<string>>? SystemSyncRoots { get; set; }
 
         /// <param name="environment">Nguồn biến môi trường; null là của tiến trình.</param>
         /// <param name="marked">Mục có cờ / thuộc tính đám mây không; null là hỏi Windows.</param>
-        public CloudFolders(Func<string, string?>? environment = null, Func<FileSystemInfo, bool>? marked = null)
+        /// <param name="syncRoots">Các thư mục đang đồng bộ theo Windows; null là <see cref="SystemSyncRoots"/>.</param>
+        public CloudFolders(Func<string, string?>? environment = null, Func<FileSystemInfo, bool>? marked = null, Func<IEnumerable<string>>? syncRoots = null)
         {
+            _syncRoots = syncRoots ?? (() => SystemSyncRoots?.Invoke() ?? Enumerable.Empty<string>());
             _environment = environment ?? Environment.GetEnvironmentVariable;
             _marked = marked ?? HasCloudMark;
         }
@@ -44,21 +54,22 @@ namespace AIchatREVIT.Chat.Projects
             return (attributes & FileAttributes.ReparsePoint) != 0 && ((reparseTag & 0xFFFF0FFF) == 0x9000001A || reparseTag == 0x80000021);
         }
 
-        internal bool IsCloudEntry(FileSystemInfo entry) => _marked(entry);
+        /// <summary>
+        /// Phép kiểm cho các mục bên trong một thư mục (danh sách đồng bộ đọc một lần cho cả lượt): có dấu đám mây, hoặc là thư
+        /// mục gốc của một nơi đồng bộ nằm bên trong.
+        /// </summary>
+        internal Func<FileSystemInfo, bool> EntryCheck()
+        {
+            List<string> roots = Roots();
+            return entry => _marked(entry) || (entry is DirectoryInfo && IsUnder(roots, entry.FullName));
+        }
 
         /// <summary>Đường dẫn đầy đủ này (hay một thư mục cha) thuộc ổ đồng bộ. Mục chưa có trên đĩa thì chỉ xét phần đã có.</summary>
         internal bool IsCloud(string fullPath)
         {
-            foreach (string variable in Variables)
+            if (IsUnder(Roots(), fullPath))
             {
-                string? value = _environment(variable);
-                string? root = string.IsNullOrWhiteSpace(value) ? null : FolderAccess.Normalize(value!.Trim());
-
-                // Không phân biệt hoa thường ở mọi nơi: thà từ chối nhầm còn hơn lọt.
-                if (root != null && SafePaths.IsInside(root.ToUpperInvariant(), fullPath.ToUpperInvariant()))
-                {
-                    return true;
-                }
+                return true;
             }
 
             try
@@ -78,6 +89,39 @@ namespace AIchatREVIT.Chat.Projects
             }
 
             return false;
+        }
+
+        /// <summary>Thư mục gốc đồng bộ đã chuẩn hoá, chữ hoa. Nguồn lỗi thì bỏ nguồn đó, không ném lỗi.</summary>
+        private List<string> Roots()
+        {
+            var values = new List<string?>(Variables.Select(v => _environment(v)));
+            try
+            {
+                values.AddRange(_syncRoots());
+            }
+            catch (Exception)
+            {
+                // Không đọc được danh sách đồng bộ: còn biến môi trường và thuộc tính file.
+            }
+
+            var roots = new List<string>();
+            foreach (string? value in values)
+            {
+                string? root = string.IsNullOrWhiteSpace(value) ? null : FolderAccess.Normalize(value!.Trim());
+                if (root != null)
+                {
+                    // Không phân biệt hoa thường ở mọi nơi: thà từ chối nhầm còn hơn lọt.
+                    roots.Add(root.ToUpperInvariant());
+                }
+            }
+
+            return roots;
+        }
+
+        private static bool IsUnder(List<string> roots, string fullPath)
+        {
+            string upper = fullPath.ToUpperInvariant();
+            return roots.Any(root => SafePaths.IsInside(root, upper));
         }
 
         private static bool HasCloudMark(FileSystemInfo entry)

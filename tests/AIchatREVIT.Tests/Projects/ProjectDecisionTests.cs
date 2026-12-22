@@ -417,17 +417,93 @@ namespace AIchatREVIT.Tests.Projects
         }
 
         [Fact]
-        public void HugeQuotedCsvRecord_CanBeCancelled()
+        public void DefaultTimeoutForReadingAndSaving_IsSixtySeconds()
+        {
+            Assert.Equal(TimeSpan.FromSeconds(60), ProjectLimits.FileTimeout);
+            using (var box = new ProjectSandbox())
+            {
+                box.Write("a.txt", "x");
+                Assert.Equal("x", new ProjectDocumentReader().Read(box.Scan(), 1, CancellationToken.None).Parts.Single());
+                var store = new ProjectStore(box.Locations);
+                Assert.Equal(ProjectLimits.FileTimeout, store.FolderTimeout);
+                ProjectInfo project = store.Create("a", box.Folder);
+                Assert.Equal(RuleFolderState.InSync, new ProjectRuleStore(store).Create(project.Id, "R", "v").Folder);
+            }
+        }
+
+        [Fact]
+        public void NeverWrittenCopy_IsWrittenByTheNextCheck_ButADeletedOneIsNot()
         {
             using (var box = new ProjectSandbox())
             {
-                box.Write("x.csv", "a" + new string('"', 4 * 1024 * 1024));
-                ProjectListing listing = box.Scan();
-                using (var cancel = new CancellationTokenSource(500))
+                ProjectInfo project = box.Store.Create("a", box.Folder);
+                Directory.Move(box.Folder, box.Folder + "-mat");
+                string id = box.Rules.Create(project.Id, "R", "v1").Rule.Id;
+                Assert.False(Assert.Single(box.Rules.Check(project.Id)).Updated);
+                Directory.Move(box.Folder + "-mat", box.Folder);
+
+                RuleSyncStatus status = Assert.Single(box.Rules.Check(project.Id));
+                Assert.True(status.Updated);
+                Assert.Equal(RuleFolderState.InSync, status.State);
+                Assert.Equal("v1", File.ReadAllText(Mirror(box, "R")));
+
+                // Đã ghi được mà nay mất file: có thể khách cố ý xoá, không tự ghi; lần lưu sau mới ghi.
+                File.Delete(Mirror(box, "R"));
+                status = Assert.Single(box.Rules.Check(project.Id));
+                Assert.Equal(RuleFolderState.Missing, status.State);
+                Assert.False(status.Updated);
+                Assert.False(File.Exists(Mirror(box, "R")));
+                box.Rules.Save(project.Id, id, "v2");
+                Assert.Equal("v2", File.ReadAllText(Mirror(box, "R")));
+            }
+        }
+
+        [Fact]
+        public void NeverWrittenCopy_NeverOverwritesAFileWithTheSameName_IncludingAfterDelete()
+        {
+            using (var box = new ProjectSandbox())
+            {
+                ProjectInfo project = box.Store.Create("a", box.Folder);
+                string old = box.Rules.Create(project.Id, "Tường", "cũ").Rule.Id;
+                box.Rules.Delete(project.Id, old);
+                Assert.Equal(RuleFolderState.Changed, box.Rules.Create(project.Id, "Tường", "mới").Folder);
+
+                RuleSyncStatus status = Assert.Single(box.Rules.Check(project.Id));
+                Assert.Equal(RuleFolderState.Changed, status.State);
+                Assert.False(status.Updated);
+                Assert.Equal("cũ", status.FolderText);
+                Assert.Equal("cũ", File.ReadAllText(Mirror(box, "Tường")));
+            }
+        }
+
+        [Fact]
+        public void WindowsSyncRoots_AreRefusedLikeOneDrive_AndARegistryFailureBreaksNothing()
+        {
+            using (var box = new ProjectSandbox())
+            {
+                string synced = Path.Combine(box.Folder, "Cong ty - Ho so");
+                Directory.CreateDirectory(synced);
+                box.Write("thuong.txt", "x");
+                box.Write("Cong ty - Ho so/b.txt", "x");
+                var cloud = new CloudFolders(_ => null, _ => false, () => new[] { synced + Path.DirectorySeparatorChar, "", "tuong-doi" });
+                var store = new ProjectStore(box.Locations, Wait, cloud);
+
+                Assert.Equal(ProjectError.FolderIsCloudSynced, Error(() => store.Create("b", synced)));
+                Assert.Equal(ScanStatus.CloudSynced, ProjectScanner.Scan(synced, false, Wait, CancellationToken.None, cloud).Status);
+                ProjectListing parent = ProjectScanner.Scan(box.Folder, false, Wait, CancellationToken.None, cloud);
+                Assert.Equal("thuong.txt", Assert.Single(parent.Files).DisplayPath);
+                Assert.Equal(SkipReason.CloudSynced, Assert.Single(parent.Skipped).Reason);
+
+                var broken = new CloudFolders(_ => null, _ => false, () => throw new InvalidOperationException("registry"));
+                new ProjectStore(box.Locations, Wait, broken).Create("ok", box.Folder);
+                Assert.Equal(2, ProjectScanner.Scan(box.Folder, false, Wait, CancellationToken.None, broken).Files.Count);
+
+                // Bộ đọc registry nằm ở project WPF (test trên Linux không nạp được): kiểm là add-in có cắm và chỉ đọc.
+                Assert.Contains("CloudFolders.SystemSyncRoots = AIchatREVIT.Chat.Projects.WindowsSyncRoots.Read;", File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "App.cs")));
+                string source = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Projects", "WindowsSyncRoots.cs"));
+                foreach (string writer in new[] { "SetValue", "CreateSubKey", "DeleteValue", "DeleteSubKey", "writable: true", ", true)" })
                 {
-                    var watch = System.Diagnostics.Stopwatch.StartNew();
-                    Assert.ThrowsAny<OperationCanceledException>(() => new ProjectDocumentReader().Read(listing, 1, Wait, cancel.Token));
-                    Assert.True(watch.Elapsed < TimeSpan.FromSeconds(20), watch.Elapsed.ToString());
+                    Assert.DoesNotContain(writer, source);
                 }
             }
         }

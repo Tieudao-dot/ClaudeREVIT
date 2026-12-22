@@ -92,13 +92,13 @@ namespace AIchatREVIT.Chat.Projects
         private const int Version = 1;
 
         /// <param name="locations">Chỗ lưu dữ liệu.</param>
-        /// <param name="folderTimeout">Hạn chờ mỗi việc chạm thư mục của khách (ổ mạng).</param>
+        /// <param name="folderTimeout">Hạn chờ mỗi việc chạm thư mục của khách; null là <see cref="ProjectLimits.FileTimeout"/>.</param>
         /// <param name="cloud">Cách nhận OneDrive / ổ đồng bộ; null là theo máy đang chạy.</param>
-        public ProjectStore(ProjectLocations locations, TimeSpan folderTimeout, CloudFolders? cloud = null)
+        public ProjectStore(ProjectLocations locations, TimeSpan? folderTimeout = null, CloudFolders? cloud = null)
         {
             Cloud = cloud ?? new CloudFolders();
             Locations = locations ?? throw new ArgumentNullException(nameof(locations));
-            FolderTimeout = folderTimeout;
+            FolderTimeout = folderTimeout ?? ProjectLimits.FileTimeout;
         }
 
         public ProjectLocations Locations { get; }

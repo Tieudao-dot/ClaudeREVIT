@@ -31,6 +31,10 @@ namespace AIchatREVIT.Chat.Projects
 
         public bool PdfAvailable => _pdf != null;
 
+        /// <summary>Đọc với hạn chờ đã duyệt (<see cref="ProjectLimits.FileTimeout"/>).</summary>
+        public DocumentContent Read(ProjectListing listing, int number, CancellationToken token) =>
+            Read(listing, number, ProjectLimits.FileTimeout, token);
+
         /// <param name="listing">Lần liệt kê của thư mục dự án.</param>
         /// <param name="number">Số thứ tự file.</param>
         /// <param name="timeout">Hạn chờ mở và đọc file từ đĩa / ổ mạng.</param>

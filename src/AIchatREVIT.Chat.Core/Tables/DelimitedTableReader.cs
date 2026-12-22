@@ -200,6 +200,10 @@ namespace AIchatREVIT.Chat.Tables
             var cell = new StringBuilder();
             bool quoted = false;
             bool any = false;
+
+            // Ô đang gom (ngoài ngoặc kép) mới toàn khoảng trắng. Giữ bằng cờ: xét lại cả ô ở mỗi dấu ngoặc kép làm file có dãy
+            // dài dấu ngoặc kép chậm theo bình phương (0,5 MB mất hơn một phút).
+            bool blank = true;
             int i = 0;
             while (i < text.Length)
             {
@@ -213,6 +217,7 @@ namespace AIchatREVIT.Chat.Tables
                         if (i + 1 < text.Length && text[i + 1] == '"')
                         {
                             cell.Append('"');
+                            blank = false;
                             i += 2;
                             continue;
                         }
@@ -223,11 +228,12 @@ namespace AIchatREVIT.Chat.Tables
                     }
 
                     cell.Append(c);
+                    blank = blank && char.IsWhiteSpace(c);
                     i++;
                     continue;
                 }
 
-                if (c == '"' && cell.ToString().Trim().Length == 0)
+                if (c == '"' && blank)
                 {
                     cell.Clear();
                     quoted = true;
@@ -240,6 +246,7 @@ namespace AIchatREVIT.Chat.Tables
                 {
                     record.Add(cell.ToString());
                     cell.Clear();
+                    blank = true;
                     any = true;
                     i++;
                     continue;
@@ -255,6 +262,7 @@ namespace AIchatREVIT.Chat.Tables
                     i++;
                     record.Add(cell.ToString());
                     cell.Clear();
+                    blank = true;
                     yield return record;
                     record = new List<string>();
                     any = false;
@@ -262,6 +270,7 @@ namespace AIchatREVIT.Chat.Tables
                 }
 
                 cell.Append(c);
+                blank = blank && char.IsWhiteSpace(c);
                 any = true;
                 i++;
             }

@@ -222,6 +222,7 @@ namespace AIchatREVIT.Chat.Projects
             }
 
             var listing = new ProjectListing(root, ScanStatus.Ok);
+            Func<FileSystemInfo, bool> isCloud = cloud.EntryCheck();
 
             // Theo chiều sâu, file của một thư mục trước, tên theo thứ tự: số thứ tự không phụ thuộc thứ tự của hệ thống file.
             var stack = new Stack<(DirectoryInfo Directory, string Relative, int Depth)>();
@@ -236,7 +237,7 @@ namespace AIchatREVIT.Chat.Projects
                     if (depth > 0)
                     {
                         directory.Refresh();
-                        if (cloud.IsCloudEntry(directory))
+                        if (isCloud(directory))
                         {
                             listing.HasCloudEntries = true;
                             listing.Skip(relative, SkipReason.CloudSynced);
@@ -282,7 +283,7 @@ namespace AIchatREVIT.Chat.Projects
                     }
 
                     // Trước "lối tắt": mục của ổ đồng bộ cũng là reparse point.
-                    if (cloud.IsCloudEntry(entry))
+                    if (isCloud(entry))
                     {
                         listing.HasCloudEntries = true;
                         listing.Skip(path, SkipReason.CloudSynced);

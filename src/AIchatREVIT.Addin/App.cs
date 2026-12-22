@@ -18,6 +18,9 @@ namespace AIchatREVIT.Addin
         {
             var problems = new List<string>();
 
+            // Thư mục dự án: thư mục đang đồng bộ đám mây bị từ chối; danh sách đó nằm trong registry (chỉ đọc khi cần).
+            AIchatREVIT.Chat.Projects.CloudFolders.SystemSyncRoots = AIchatREVIT.Chat.Projects.WindowsSyncRoots.Read;
+
             try
             {
                 _theme = new ThemeCoordinator(application);

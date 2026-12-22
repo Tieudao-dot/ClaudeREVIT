@@ -50,6 +50,9 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Hạn chờ liệt kê thư mục (ổ mạng chậm), quá thì báo không mở được (chủ dự án duyệt 22/12/2026).</summary>
         public static readonly TimeSpan ListTimeout = TimeSpan.FromSeconds(60);
 
+        /// <summary>Hạn chờ đọc một file và ghi file quy tắc vào thư mục dự án (chủ dự án duyệt 22/12/2026).</summary>
+        public static readonly TimeSpan FileTimeout = TimeSpan.FromSeconds(60);
+
         // ---------------- số kỹ thuật, khách không thấy ----------------
 
         /// <summary>Độ dài một phần nội dung đưa cho trợ lý.</summary>

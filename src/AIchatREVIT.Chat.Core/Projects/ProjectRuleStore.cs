@@ -213,8 +213,9 @@ namespace AIchatREVIT.Chat.Projects
         });
 
         /// <summary>
-        /// So hai bản của mọi quy tắc. Bản trong thư mục đúng là bản add-in ghi lần cuối (lần lưu sau không ghi được) thì ghi lại
-        /// luôn (<see cref="RuleSyncStatus.Updated"/>); đã có người sửa thì chỉ trả trạng thái lệch.
+        /// So hai bản của mọi quy tắc. Tự ghi (<see cref="RuleSyncStatus.Updated"/>) khi chắc không đè lên gì của ai: bản trong thư
+        /// mục đúng là bản add-in ghi lần cuối (lần lưu sau không ghi được), hoặc chưa từng ghi được và thư mục chưa có file đó.
+        /// Đã có người sửa thì chỉ trả trạng thái lệch; đã ghi được mà nay mất file thì chỉ báo <see cref="RuleFolderState.Missing"/>.
         /// </summary>
         public IReadOnlyList<RuleSyncStatus> Check(string projectId, CancellationToken token = default)
         {
@@ -237,7 +238,7 @@ namespace AIchatREVIT.Chat.Projects
                     {
                         rule.FolderHash = Hash(text);
                     }
-                    else if (status.State == RuleFolderState.Stale
+                    else if (NeedsWrite(status)
                         && WriteFolder(current, rule, text, null, null, token) == RuleFolderState.InSync)
                     {
                         return new RuleSyncStatus(rule, RuleFolderState.InSync, null, Hash(text)) { Updated = true };
@@ -249,9 +250,12 @@ namespace AIchatREVIT.Chat.Projects
 
             // Cần ghi: bản cũ phải cập nhật, hay hai bản giống nhau mà dấu vân tay lưu sẵn đã cũ.
             bool NeedsRecord(RuleSyncStatus status) =>
-                status.State == RuleFolderState.Stale
+                NeedsWrite(status)
                 || (status.State == RuleFolderState.InSync && status.Rule.FolderHash != status.FolderHash);
         }
+
+        private static bool NeedsWrite(RuleSyncStatus status) =>
+            status.State == RuleFolderState.Stale || (status.State == RuleFolderState.Missing && status.Rule.FolderHash == null);
 
         /// <summary>Xoá một quy tắc: chỉ bản trong dữ liệu add-in; file trong thư mục dự án giữ nguyên. Hỏi khách trước khi gọi (TM4).</summary>
         public void Delete(string projectId, string ruleId)
@@ -380,11 +384,12 @@ namespace AIchatREVIT.Chat.Projects
                 return new ImportListing(File.Exists(sub) ? RuleFolderState.Unavailable : (RuleFolderState?)null, none);
             }
 
+            Func<FileSystemInfo, bool> isCloud = _projects.Cloud.EntryCheck();
             var candidates = new List<ImportCandidate>();
             foreach (FileInfo info in new DirectoryInfo(sub).EnumerateFiles().OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
             {
                 token.ThrowIfCancellationRequested();
-                if (!string.Equals(info.Extension, Extension, StringComparison.OrdinalIgnoreCase) || FolderAccess.IsLink(info) || _projects.Cloud.IsCloudEntry(info))
+                if (!string.Equals(info.Extension, Extension, StringComparison.OrdinalIgnoreCase) || FolderAccess.IsLink(info) || isCloud(info))
                 {
                     continue;
                 }
