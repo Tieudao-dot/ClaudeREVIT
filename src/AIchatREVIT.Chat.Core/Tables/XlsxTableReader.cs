@@ -6,10 +6,29 @@ using System.IO.Compression;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Xml;
 
 namespace AIchatREVIT.Chat.Tables
 {
+    /// <summary>Cờ của một lần đọc hết file Excel (thư mục dự án, TM1).</summary>
+    internal sealed class XlsxWorkbookResult
+    {
+        public bool HasMacro { get; set; }
+
+        public bool HasExternalLinks { get; set; }
+
+        public bool HasHiddenSheet { get; set; }
+
+        public bool Dates { get; set; }
+
+        public bool Merged { get; set; }
+
+        public bool MissingValue { get; set; }
+
+        public bool CellsCut { get; set; }
+    }
+
     /// <summary>
     /// Đọc trang đầu của file Excel (.xlsx), chỉ lấy giá trị, tự viết (không thêm thư viện). Theo cách đọc an toàn của bộ
     /// chuyển .docx giai đoạn 5 (<c>AIchatREVIT.Skills/Docx/DocxReader.cs</c>):
@@ -78,6 +97,196 @@ namespace AIchatREVIT.Chat.Tables
 
         private static TableData Read(ZipArchive zip)
         {
+            var builder = new TableBuilder();
+            Package package = Open(zip, PromptLimits.MaxTableCellChars, out IReadOnlyCollection<string> names);
+            if (names.Any(k => k.EndsWith("vbaProject.bin", StringComparison.OrdinalIgnoreCase)))
+            {
+                builder.AddNote(ChatTexts.TableNoteMacro);
+            }
+
+            if (names.Any(k => k.StartsWith("xl/externalLinks/", StringComparison.OrdinalIgnoreCase)))
+            {
+                builder.AddNote(ChatTexts.TableNoteExternalLinks);
+            }
+
+            List<SheetRef> sheets = package.Sheets;
+
+            // Trang đầu khách thấy là trang bảng tính (worksheet) hiện đầu tiên; trang biểu đồ (chartsheet) đứng đầu thì bỏ qua,
+            // không báo "bảng không có dữ liệu" oan (bước test N8). Không có trang bảng tính nào thì lấy trang hiện đầu tiên như cũ.
+            SheetRef? first = sheets.FirstOrDefault(s => s.Visible && IsWorksheet(package.Rels, s))
+                ?? sheets.FirstOrDefault(s => s.Visible) ?? sheets.FirstOrDefault();
+            if (first == null || !package.Rels.TryGetValue(first.RelationshipId, out Relationship? sheetRel) || !package.Entries.ContainsKey(sheetRel.Target))
+            {
+                throw new TableException(ChatTexts.TableXlsxDamaged);
+            }
+
+            if (sheets.Count > 1)
+            {
+                // Tên trang do file đặt: một dòng, cắt ngắn (có thể chứa xuống dòng &#10; và rất dài).
+                builder.AddNote(ChatTexts.TableNoteFirstSheetOnly(TableBuilder.Short(first.Name, PromptLimits.MaxTableCellChars), sheets.Count));
+            }
+
+            package.LoadStringsAndStyles();
+            var sink = new SheetSink
+            {
+                MaxCellChars = PromptLimits.MaxTableCellChars,
+                KeptColumns = PromptLimits.MaxTableColumns * 4,
+                IsFull = () => builder.IsFull,
+                Skipped = hasValue => builder.AddRow(hasValue ? new[] { "x" } : new[] { string.Empty }),
+                Row = (number, cells) =>
+                {
+                    int width = cells.Keys.Max() + 1;
+                    builder.AddRow(Enumerable.Range(0, width).Select(i => cells.TryGetValue(i, out string? v) ? v : string.Empty));
+                },
+            };
+            SheetFlags flags = ReadSheet(Bytes(package.Entries, sheetRel.Target, package.Budget), package.SharedStrings, package.DateStyles, sink);
+            if (flags.Dates)
+            {
+                builder.AddNote(ChatTexts.TableNoteDatesAsNumbers);
+            }
+
+            if (flags.Merged)
+            {
+                builder.AddNote(ChatTexts.TableNoteMergedCells);
+            }
+
+            if (flags.MissingValue)
+            {
+                builder.AddNote(ChatTexts.TableNoteFormulaWithoutValue);
+            }
+
+            return builder.Build();
+        }
+
+        /// <summary>
+        /// Thư mục dự án (TM1): đọc MỌI trang bảng tính, mọi dòng và mọi cột, đưa từng dòng cho <paramref name="row"/> (trả false
+        /// thì dừng). Cùng cách đọc an toàn như <see cref="Read(byte[])"/>; hành vi đính kèm bảng không đổi.
+        /// </summary>
+        internal static XlsxWorkbookResult ReadWorkbook(byte[] content, Func<string, int, SortedDictionary<int, string>, bool> row, CancellationToken token)
+        {
+            if (content.Length < 4 || content[0] != (byte)'P' || content[1] != (byte)'K')
+            {
+                throw new TableException(ChatTexts.TableXlsxDamaged);
+            }
+
+            try
+            {
+                using (var stream = new MemoryStream(content, false))
+                using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
+                {
+                    Package package = Open(zip, MaxExcelCellChars, out IReadOnlyCollection<string> names);
+                    package.LoadStringsAndStyles();
+                    var result = new XlsxWorkbookResult
+                    {
+                        HasMacro = names.Any(k => k.EndsWith("vbaProject.bin", StringComparison.OrdinalIgnoreCase)),
+                        HasExternalLinks = names.Any(k => k.StartsWith("xl/externalLinks/", StringComparison.OrdinalIgnoreCase)),
+                    };
+                    bool stop = false;
+                    foreach (SheetRef sheet in package.Sheets)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        if (!IsWorksheet(package.Rels, sheet))
+                        {
+                            continue;
+                        }
+
+                        if (!package.Rels.TryGetValue(sheet.RelationshipId, out Relationship? rel) || !package.Entries.ContainsKey(rel.Target))
+                        {
+                            throw new TableException(ChatTexts.TableXlsxDamaged);
+                        }
+
+                        result.HasHiddenSheet |= !sheet.Visible;
+                        string name = TableBuilder.Short(sheet.Name, PromptLimits.MaxTableCellChars);
+                        var sink = new SheetSink
+                        {
+                            MaxCellChars = MaxExcelCellChars,
+                            KeptColumns = MaxExcelColumns,
+                            IsFull = () => stop,
+                            Skipped = hasValue => { },
+                            Row = (number, cells) =>
+                            {
+                                token.ThrowIfCancellationRequested();
+                                stop = !row(name, number, cells);
+                            },
+                        };
+                        SheetFlags flags = ReadSheet(Bytes(package.Entries, rel.Target, package.Budget), package.SharedStrings, package.DateStyles, sink);
+                        result.Dates |= flags.Dates;
+                        result.Merged |= flags.Merged;
+                        result.MissingValue |= flags.MissingValue;
+                        result.CellsCut |= flags.CellsCut;
+                        if (stop)
+                        {
+                            break;
+                        }
+                    }
+
+                    return result;
+                }
+            }
+            catch (TableException)
+            {
+                throw;
+            }
+            catch (Exception ex) when (ex is InvalidDataException || ex is XmlException || ex is IOException || ex is NotSupportedException
+                || ex is ArgumentException || ex is InvalidOperationException || ex is FormatException || ex is OverflowException)
+            {
+                throw new TableException(ChatTexts.TableXlsxDamaged, ex);
+            }
+        }
+
+        /// <summary>Giới hạn của chính định dạng Excel: 32 767 ký tự mỗi ô, 16 384 cột.</summary>
+        private const int MaxExcelCellChars = 32767;
+
+        private const int MaxExcelColumns = 16384;
+
+        private sealed class Package
+        {
+            public Package(Dictionary<string, ZipArchiveEntry> entries, ReadBudget budget, string folder, Dictionary<string, Relationship> rels, List<SheetRef> sheets, int maxCellChars)
+            {
+                Entries = entries;
+                Budget = budget;
+                Folder = folder;
+                Rels = rels;
+                Sheets = sheets;
+                MaxCellChars = maxCellChars;
+            }
+
+            public Dictionary<string, ZipArchiveEntry> Entries { get; }
+
+            public ReadBudget Budget { get; }
+
+            private string Folder { get; }
+
+            private int MaxCellChars { get; }
+
+            public Dictionary<string, Relationship> Rels { get; }
+
+            public List<SheetRef> Sheets { get; }
+
+            public List<string> SharedStrings { get; private set; } = new List<string>();
+
+            public HashSet<int> DateStyles { get; private set; } = new HashSet<int>();
+
+            public void LoadStringsAndStyles()
+            {
+                Relationship? stringsRel = Rels.Values.FirstOrDefault(r => r.Type.EndsWith("/sharedStrings", StringComparison.Ordinal));
+                string sharedPart = stringsRel?.Target ?? Folder + "sharedStrings.xml";
+                if (Entries.ContainsKey(sharedPart))
+                {
+                    SharedStrings = ReadSharedStrings(Bytes(Entries, sharedPart, Budget), MaxCellChars);
+                }
+
+                Relationship? stylesRel = Rels.Values.FirstOrDefault(r => r.Type.EndsWith("/styles", StringComparison.Ordinal));
+                string stylesPart = stylesRel?.Target ?? Folder + "styles.xml";
+                if (Entries.ContainsKey(stylesPart))
+                {
+                    DateStyles = ReadDateStyles(Bytes(Entries, stylesPart, Budget));
+                }
+            }
+        }
+
+        private static Package Open(ZipArchive zip, int maxCellChars, out IReadOnlyCollection<string> names)
+        {
             if (zip.Entries.Count > PromptLimits.MaxXlsxEntries)
             {
                 throw new TableException(ChatTexts.TableXlsxDamaged);
@@ -94,17 +303,7 @@ namespace AIchatREVIT.Chat.Tables
                 entries[entry.FullName.Replace('\\', '/')] = entry;
             }
 
-            var builder = new TableBuilder();
-            if (entries.Keys.Any(k => k.EndsWith("vbaProject.bin", StringComparison.OrdinalIgnoreCase)))
-            {
-                builder.AddNote(ChatTexts.TableNoteMacro);
-            }
-
-            if (entries.Keys.Any(k => k.StartsWith("xl/externalLinks/", StringComparison.OrdinalIgnoreCase)))
-            {
-                builder.AddNote(ChatTexts.TableNoteExternalLinks);
-            }
-
+            names = entries.Keys;
             var budget = new ReadBudget(PromptLimits.MaxXlsxUncompressedBytes);
 
             // _rels/.rels → workbook (thường xl/workbook.xml).
@@ -128,40 +327,7 @@ namespace AIchatREVIT.Chat.Tables
             Dictionary<string, Relationship> workbookRels = Relationships(entries, relsPart, folder, budget).ToDictionary(r => r.Id, StringComparer.Ordinal);
 
             List<SheetRef> sheets = ReadSheets(Bytes(entries, workbookPart, budget));
-
-            // Trang đầu khách thấy là trang bảng tính (worksheet) hiện đầu tiên; trang biểu đồ (chartsheet) đứng đầu thì bỏ qua,
-            // không báo "bảng không có dữ liệu" oan (bước test N8). Không có trang bảng tính nào thì lấy trang hiện đầu tiên như cũ.
-            SheetRef? first = sheets.FirstOrDefault(s => s.Visible && IsWorksheet(workbookRels, s))
-                ?? sheets.FirstOrDefault(s => s.Visible) ?? sheets.FirstOrDefault();
-            if (first == null || !workbookRels.TryGetValue(first.RelationshipId, out Relationship? sheetRel) || !entries.ContainsKey(sheetRel.Target))
-            {
-                throw new TableException(ChatTexts.TableXlsxDamaged);
-            }
-
-            if (sheets.Count > 1)
-            {
-                // Tên trang do file đặt: một dòng, cắt ngắn (có thể chứa xuống dòng &#10; và rất dài).
-                builder.AddNote(ChatTexts.TableNoteFirstSheetOnly(TableBuilder.Short(first.Name, PromptLimits.MaxTableCellChars), sheets.Count));
-            }
-
-            List<string> sharedStrings = new List<string>();
-            Relationship? stringsRel = workbookRels.Values.FirstOrDefault(r => r.Type.EndsWith("/sharedStrings", StringComparison.Ordinal));
-            string sharedPart = stringsRel?.Target ?? folder + "sharedStrings.xml";
-            if (entries.ContainsKey(sharedPart))
-            {
-                sharedStrings = ReadSharedStrings(Bytes(entries, sharedPart, budget));
-            }
-
-            HashSet<int> dateStyles = new HashSet<int>();
-            Relationship? stylesRel = workbookRels.Values.FirstOrDefault(r => r.Type.EndsWith("/styles", StringComparison.Ordinal));
-            string stylesPart = stylesRel?.Target ?? folder + "styles.xml";
-            if (entries.ContainsKey(stylesPart))
-            {
-                dateStyles = ReadDateStyles(Bytes(entries, stylesPart, budget));
-            }
-
-            ReadSheet(Bytes(entries, sheetRel.Target, budget), sharedStrings, dateStyles, builder);
-            return builder.Build();
+            return new Package(entries, budget, folder, workbookRels, sheets, maxCellChars);
         }
 
         // ---------------- workbook, quan hệ ----------------
@@ -264,7 +430,7 @@ namespace AIchatREVIT.Chat.Tables
 
         // ---------------- chuỗi dùng chung, kiểu ô ----------------
 
-        private static List<string> ReadSharedStrings(byte[] content)
+        private static List<string> ReadSharedStrings(byte[] content, int maxCellChars)
         {
             var strings = new List<string>();
             using (XmlReader reader = Xml(content))
@@ -273,7 +439,7 @@ namespace AIchatREVIT.Chat.Tables
                 {
                     if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "si" && reader.NamespaceURI == MainNs)
                     {
-                        strings.Add(ReadRichText(reader));
+                        strings.Add(ReadRichText(reader, maxCellChars));
                     }
                 }
             }
@@ -285,7 +451,7 @@ namespace AIchatREVIT.Chat.Tables
         /// Chữ của một <c>si</c> / <c>is</c>: mọi <c>t</c>, bỏ phần phiên âm (<c>rPh</c>). Đứng ở thẻ mở; xong thì đứng ở thẻ
         /// đóng của nó (hoặc chính nó nếu là thẻ rỗng).
         /// </summary>
-        private static string ReadRichText(XmlReader reader)
+        private static string ReadRichText(XmlReader reader, int maxCellChars)
         {
             if (reader.IsEmptyElement)
             {
@@ -308,7 +474,7 @@ namespace AIchatREVIT.Chat.Tables
                     if (reader.LocalName == "t")
                     {
                         string text = reader.ReadElementContentAsString();
-                        if (sb.Length <= PromptLimits.MaxTableCellChars)
+                        if (sb.Length <= maxCellChars)
                         {
                             sb.Append(text);
                         }
@@ -381,11 +547,27 @@ namespace AIchatREVIT.Chat.Tables
 
         // ---------------- trang tính ----------------
 
-        private static void ReadSheet(byte[] content, List<string> sharedStrings, HashSet<int> dateStyles, TableBuilder builder)
+        private sealed class SheetSink
         {
-            bool merged = false;
-            bool missingValue = false;
-            bool dates = false;
+            public int MaxCellChars;
+            public int KeptColumns;
+            public Func<bool> IsFull = () => false;
+            public Action<bool> Skipped = _ => { };
+            public Action<int, SortedDictionary<int, string>> Row = (_, __) => { };
+        }
+
+        private struct SheetFlags
+        {
+            public bool Merged;
+            public bool MissingValue;
+            public bool Dates;
+            public bool CellsCut;
+        }
+
+        private static SheetFlags ReadSheet(byte[] content, List<string> sharedStrings, HashSet<int> dateStyles, SheetSink sink)
+        {
+            var flags = default(SheetFlags);
+            int rowNumber = 0;
             using (XmlReader reader = Xml(content))
             {
                 while (reader.Read())
@@ -397,14 +579,15 @@ namespace AIchatREVIT.Chat.Tables
 
                     if (reader.LocalName == "mergeCell")
                     {
-                        merged = true;
+                        flags.Merged = true;
                     }
                     else if (reader.LocalName == "row")
                     {
-                        if (builder.IsFull)
+                        rowNumber = int.TryParse(reader.GetAttribute("r"), NumberStyles.None, CultureInfo.InvariantCulture, out int r) ? r : rowNumber + 1;
+                        if (sink.IsFull())
                         {
                             // Đủ số dòng giữ lại: dòng sau chỉ đếm để báo, không đọc ô.
-                            builder.AddRow(reader.IsEmptyElement ? Array.Empty<string>() : new[] { RowHasValue(reader) ? "x" : string.Empty });
+                            sink.Skipped(!reader.IsEmptyElement && RowHasValue(reader));
                             continue;
                         }
 
@@ -419,17 +602,18 @@ namespace AIchatREVIT.Chat.Tables
                                 {
                                     int column = ColumnIndex(reader.GetAttribute("r")) ?? next;
                                     next = column + 1;
-                                    CellValue value = ReadCell(reader, sharedStrings, dateStyles);
-                                    missingValue |= value.MissingValue;
-                                    dates |= value.IsDate;
-                                    if (value.Text.Length > 0 && column < PromptLimits.MaxTableColumns * 4)
+                                    CellValue value = ReadCell(reader, sharedStrings, dateStyles, sink.MaxCellChars);
+                                    flags.MissingValue |= value.MissingValue;
+                                    flags.Dates |= value.IsDate;
+                                    flags.CellsCut |= value.Text.Length > sink.MaxCellChars;
+                                    if (value.Text.Length > 0 && column < sink.KeptColumns)
                                     {
                                         // Cột quá xa bên phải (gấp 4 lần giới hạn) không giữ, chỉ để biết có cột bị bỏ.
                                         cells[column] = value.Text;
                                     }
                                     else if (value.Text.Length > 0)
                                     {
-                                        cells[PromptLimits.MaxTableColumns * 4] = value.Text;
+                                        cells[sink.KeptColumns] = value.Text;
                                     }
                                 }
                             }
@@ -437,27 +621,13 @@ namespace AIchatREVIT.Chat.Tables
 
                         if (cells.Count > 0)
                         {
-                            int width = cells.Keys.Max() + 1;
-                            builder.AddRow(Enumerable.Range(0, width).Select(i => cells.TryGetValue(i, out string? v) ? v : string.Empty));
+                            sink.Row(rowNumber, cells);
                         }
                     }
                 }
             }
 
-            if (dates)
-            {
-                builder.AddNote(ChatTexts.TableNoteDatesAsNumbers);
-            }
-
-            if (merged)
-            {
-                builder.AddNote(ChatTexts.TableNoteMergedCells);
-            }
-
-            if (missingValue)
-            {
-                builder.AddNote(ChatTexts.TableNoteFormulaWithoutValue);
-            }
+            return flags;
         }
 
         /// <summary>Dòng (đứng ở thẻ mở <c>row</c>) có ô nào có giá trị không; đọc hết dòng.</summary>
@@ -489,7 +659,7 @@ namespace AIchatREVIT.Chat.Tables
         }
 
         /// <summary>Đứng ở thẻ mở <c>c</c>: đọc giá trị theo kiểu <c>t</c>; xong thì đứng ở thẻ đóng <c>c</c> (hoặc chính nó nếu rỗng).</summary>
-        private static CellValue ReadCell(XmlReader reader, List<string> sharedStrings, HashSet<int> dateStyles)
+        private static CellValue ReadCell(XmlReader reader, List<string> sharedStrings, HashSet<int> dateStyles, int maxCellChars)
         {
             string type = reader.GetAttribute("t") ?? "n";
             int.TryParse(reader.GetAttribute("s"), NumberStyles.Integer, CultureInfo.InvariantCulture, out int style);
@@ -523,7 +693,7 @@ namespace AIchatREVIT.Chat.Tables
 
                     if (reader.LocalName == "is")
                     {
-                        inline = ReadRichText(reader);
+                        inline = ReadRichText(reader, maxCellChars);
                     }
                 }
 

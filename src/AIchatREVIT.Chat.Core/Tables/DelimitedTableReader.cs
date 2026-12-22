@@ -167,7 +167,7 @@ namespace AIchatREVIT.Chat.Tables
             }
         }
 
-        private static char Guess(string text)
+        internal static char Guess(string text)
         {
             char best = ',';
             int bestScore = 0;
