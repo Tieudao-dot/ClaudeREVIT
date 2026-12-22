@@ -193,6 +193,13 @@ giữ lịch sử cuộc trò chuyện theo file thiết kế. Tự nén phiên 
 - Chờ câu trả lời: "3 phút 30 (đề xuất)"; hết giờ thì trợ lý dừng, ghi câu hỏi trong khung chat, không tự đoán.
 - Chỗ hở `@đường-dẫn`: "Vá luôn (đề xuất)".
 
+### Vá `@đường-dẫn` (việc riêng, làm trước) — đang sửa
+
+- Chủ dự án chốt ở luồng chính (22/12/2026, theo tin luồng chính): "Chặn ngay, làm trước". Nhánh
+  `rvt/fb-chan-file-mention` và `-test`, có CI xanh trước cụm 1; cụm 1 gộp nhánh vá sau.
+- Luồng chính đồng ý P/Invoke `user32 FlashWindowEx` cho cụm 1 (chỉ hàm này, không lấy tiêu điểm khỏi lệnh Revit đang
+  chạy). Bàn giao cụm 1 phải nói rõ số chờ 210 giây là hằng số sẵn có nào, so với hạn Claude Code chờ một lệnh.
+
 Mẫu cho mỗi mục:
 
 ### F<số> — <tên ngắn> (<ngày>) — <trạng thái>
