@@ -83,6 +83,7 @@ namespace AIchatREVIT.Addin
         public Result OnShutdown(UIControlledApplication application)
         {
             // Gỡ mọi đăng ký sự kiện và huỷ câu trả lời đang chạy.
+            TryRun(HistoryHost.Shutdown); // trước khi huỷ khung chat: còn đọc được màn hình để ghi lần cuối
             TryRun(() => _ribbon?.Dispose());
             TryRun(() => AddinServices.ChatPane?.Dispose());
             TryRun(() => AddinServices.Mcp?.Dispose());

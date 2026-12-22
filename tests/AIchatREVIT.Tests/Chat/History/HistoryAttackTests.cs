@@ -544,10 +544,12 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.DoesNotContain("CloseDocument", closing);
             Assert.Contains("e.DocumentId", closing);
 
+            // Lỗi F5: phần quyết định chuyển sang HistoryEventRouter; HistoryHost chỉ chuyển DocumentId và Status.
             string closed = Body(host, "OnDocumentClosed");
-            Assert.Contains("e.DocumentId", closed);
-            int status = closed.IndexOf("RevitAPIEventStatus.Succeeded", StringComparison.Ordinal);
-            int close = closed.IndexOf("_controller?.CloseDocument(", StringComparison.Ordinal);
+            Assert.Contains("Router.DocumentClosed(e.DocumentId, e.Status == RevitAPIEventStatus.Succeeded)", closed);
+            string router = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat.Core", "History", "HistoryEventRouter.cs"));
+            int status = router.IndexOf("_closing.Closed(documentId, succeeded)", StringComparison.Ordinal);
+            int close = router.IndexOf("_controller?.CloseDocument(", StringComparison.Ordinal);
             Assert.True(status >= 0 && close > status, "chỉ đóng cuộc trò chuyện khi Revit báo đóng xong (Status Succeeded)");
         }
 

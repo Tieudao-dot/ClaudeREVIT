@@ -266,6 +266,41 @@ namespace AIchatREVIT.Chat.History
             }
         }
 
+        /// <summary>
+        /// Đọc lại cho thấy danh tính khác lần trước mà không phải do lưu (lỗi F5): đường dẫn hay mã tạo file đến muộn. Cuộc chưa có
+        /// câu nào của khách thì mở lại như mở file (hiện lịch sử của nó); có rồi thì đi theo danh tính mới như khi lưu.
+        /// </summary>
+        internal void DocumentIdentityDiscovered(ProjectIdentity identity)
+        {
+            IHistoryChatSurface? surface = _surface;
+            if (surface != null && identity.IsSaved && _conversations.TryGetValue(identity.RuntimeKey, out Conversation? conversation)
+                && !conversation.Closed
+                && (!conversation.Identity.SameHistoryAs(identity)
+                    || !string.Equals(conversation.Identity.CreationGuid, identity.CreationGuid, StringComparison.OrdinalIgnoreCase)))
+            {
+                bool active = ReferenceEquals(conversation, _active);
+                if (active && !surface.IsRunning)
+                {
+                    Capture(conversation);
+                }
+
+                if (!HasContent(conversation) && !(active && surface.IsRunning))
+                {
+                    NoteFile(identity);
+                    _conversations.Remove(identity.RuntimeKey);
+                    if (active)
+                    {
+                        _active = new Conversation(ProjectIdentity.None); // không ghi cuộc trống theo danh tính cũ
+                        SwitchTo(identity);
+                    }
+
+                    return;
+                }
+            }
+
+            DocumentIdentityChanged(identity);
+        }
+
         /// <summary>Tài liệu đã đóng xong (<c>DocumentClosed</c> báo thành công, nối ở <c>HistoryHost</c>): ghi lịch sử rồi xoá khỏi bộ nhớ.</summary>
         public void CloseDocument(string runtimeKey)
         {
