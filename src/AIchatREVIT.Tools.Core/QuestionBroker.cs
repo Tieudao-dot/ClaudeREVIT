@@ -66,7 +66,7 @@ namespace AIchatREVIT.Tools.Core
             }
 
             var choices = new List<string>(options) { _closeText };
-            var request = new ApprovalRequest(string.Empty, question, string.Empty, new string[0], choices, declineIndex: choices.Count - 1);
+            var request = new ApprovalRequest(string.Empty, question, string.Empty, new string[0], choices, declineIndex: choices.Count - 1, isQuestion: true);
             using (var cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
             {
                 cancel.CancelAfter(_timeout);

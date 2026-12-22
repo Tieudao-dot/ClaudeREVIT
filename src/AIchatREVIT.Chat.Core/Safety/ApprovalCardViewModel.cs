@@ -36,7 +36,7 @@ namespace AIchatREVIT.Chat.Safety
     /// <see cref="SafetyLimits.ApprovalIgnoreClicksFor"/> đầu (chống bấm đúp). Đợt LV1-TB: cũng là nơi hiện THÔNG BÁO của add-in (thẻ một nút
     /// "Đóng") và xác nhận của skill / lịch sử / đăng xuất, cùng kiểu, cùng hàng đợi.
     /// </summary>
-    public sealed class ApprovalCardViewModel : ObservableObject, IApprovalSurface, IApprovalDismissals, IDisposable
+    public sealed class ApprovalCardViewModel : ObservableObject, IApprovalSurface, IApprovalDismissals, IApprovalQuestions, IDisposable
     {
         private readonly IUiDispatcher _dispatcher;
         private readonly object _gate = new object();
@@ -305,6 +305,19 @@ namespace AIchatREVIT.Chat.Safety
             {
                 ShowReminder = true;
                 Nudged?.Invoke(this, EventArgs.Empty);
+            }
+        }
+
+        /// <inheritdoc />
+        public Task? PendingQuestions()
+        {
+            lock (_gate)
+            {
+                Task[] questions = _queue.Concat(_active == null ? Enumerable.Empty<Pending>() : new[] { _active })
+                    .Where(p => p.Request.IsQuestion && !p.Done)
+                    .Select(p => (Task)p.Completion.Task)
+                    .ToArray();
+                return questions.Length == 0 ? null : Task.WhenAll(questions);
             }
         }
 

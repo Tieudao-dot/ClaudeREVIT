@@ -10,7 +10,7 @@ namespace AIchatREVIT.Tools.Core
     {
         public ApprovalRequest(string title, string instruction, string content, IReadOnlyList<string> lines, IReadOnlyList<string> choices, int declineIndex,
             string? checkBoxText = null, string? hint = null, bool isNotice = false, IReadOnlyList<long>? showElementIds = null,
-            bool inChatPane = false)
+            bool inChatPane = false, bool isQuestion = false)
         {
             if (choices == null || choices.Count == 0)
             {
@@ -33,7 +33,14 @@ namespace AIchatREVIT.Tools.Core
             IsNotice = isNotice;
             ShowElementIds = showElementIds ?? new long[0];
             InChatPane = inChatPane;
+            IsQuestion = isQuestion;
         }
+
+        /// <summary>
+        /// Câu hỏi của trợ lý (<c>ask_user</c>): trả lời nó không cấp quyền gì. Thẻ của cổng xếp sau câu hỏi này thì
+        /// hạn trả lời của nó chỉ tính từ khi câu hỏi xong, không trôi trong lúc khách chưa thấy thẻ (<see cref="IApprovalQuestions"/>).
+        /// </summary>
+        public bool IsQuestion { get; }
 
         /// <summary>
         /// Thẻ này hiện trong khung chat chứ không ở cửa sổ thẻ (feedback F1 chỉ chuyển thẻ hỏi và thông báo). Chỉ thẻ hoàn tác đặt: nó ở
@@ -112,6 +119,15 @@ namespace AIchatREVIT.Tools.Core
     public interface IApprovalDismissals
     {
         int DeclinedAllCount { get; }
+    }
+
+    /// <summary>
+    /// Nơi hiện thẻ cũng hiện câu hỏi của trợ lý (không đi qua <see cref="ApprovalBroker"/>): cổng cần biết khi nào các câu hỏi đó xong.
+    /// </summary>
+    public interface IApprovalQuestions
+    {
+        /// <summary>Công việc xong khi mọi câu hỏi đang hiện hoặc đang chờ lúc gọi đã xong; null nếu không có câu nào.</summary>
+        Task? PendingQuestions();
     }
 
     /// <summary>
@@ -325,6 +341,9 @@ namespace AIchatREVIT.Tools.Core
 
                 using (var cancel = CancellationTokenSource.CreateLinkedTokenSource(stop))
                 {
+                    // Câu hỏi của trợ lý đang chiếm chỗ hiện thẻ thì thẻ này xếp sau nó: hạn trả lời chỉ tính từ khi câu hỏi xong.
+                    // Lấy trước khi đưa thẻ lên, nên câu hỏi đến sau (đứng sau thẻ này) không kéo dài gì.
+                    Task? questions = (surface as IApprovalQuestions)?.PendingQuestions();
                     Task<ApprovalResponse>? answer;
                     try
                     {
@@ -343,6 +362,12 @@ namespace AIchatREVIT.Tools.Core
                     bool done;
                     try
                     {
+                        if (questions != null)
+                        {
+                            // Câu hỏi có hạn riêng nên không chờ vô hạn; Dừng hay huỷ thì thẻ này được trả lời "Không" ngay.
+                            waiter.Wait(Task.WhenAny(answer, questions), _timeout);
+                        }
+
                         done = waiter.Wait(answer, _timeout);
                     }
                     catch (Exception)
