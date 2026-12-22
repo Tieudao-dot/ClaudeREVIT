@@ -592,6 +592,24 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   "Xem các câu ở khối “Bắt đầu nhanh”", "+N" ("Xem cả danh sách gợi ý (còn N câu chưa hiện)."), "Điền câu này vào ô nhập
   (chưa gửi).". Dòng gợi ý sau khi đã chat theo quy tắc sẵn có trong mã, không có nút tắt riêng (đã báo, chủ dự án chưa có
   ý khác).
+- **22/12/2026, chốt sau đợt C của UX 3** (chủ dự án, nút bấm), `rvt/ux3` @ `ba3d00a`: chữ "Cuộc mới": "Chỉ sửa câu gọi
+  tên nút" (câu báo cuộc trò chuyện quá dài đổi thành 'Bấm "Cuộc mới"…' kèm bài test đòi chữ cũ, sửa một dòng README; các
+  chỗ khác nhắc "cuộc trò chuyện mới" giữ nguyên). Bài test chập chờn của UX 2 (tin xếp hàng chờ gửi): "Sửa cách bài test
+  lấy lượt", không đổi điều được kiểm. Ảnh giao diện trên CI (50 cảnh): "Để nguyên", không sửa `ci.yml`. "Duyệt cả": giờ
+  trên tin "14:32", khác ngày "21/12/2026 14:32"; "Xem thêm" / "Thu gọn"; tin Hệ thống cũng có giờ; giờ của câu trả lời là
+  lúc bắt đầu lượt; file xuất không ghi giờ; mở lại khung chat thì tin dài gập lại.
+- **22/12/2026, chốt sau test độc lập của UX 3** (chủ dự án, nút bấm), `rvt/ux3-test` @ `6aa542d`: lỗi khối "Bắt đầu
+  nhanh" tự nhảy về đầu khi khách đang cuộn xem: "Chỉ cuộn về đầu lúc vừa hiện"; lỗi nút "↓ Có tin mới" khi cuộc trò chuyện
+  trống: "Ẩn nút khi khối đang hiện". Ghi nhận: lần đẩy `rvt/ux3-test` này CI trên repo gốc `Tieudao-dot/ClaudeREVIT` đã
+  nhận chạy trở lại (lần chạy `50977705045`).
+- **22/12/2026, chốt sau khi xem ảnh CI của UX 3** (chủ dự án, nút bấm; CI `50977705045` trên `6aa542d` xanh đủ bước):
+  tin dài gập bị cắt chân chữ dòng cuối: "Sửa: đo dòng thật" (cắt đúng 12 dòng); hai thanh cuộn khi mở Trợ giúp trong
+  khung thấp: "Chỉ giữ thanh của vùng 40%" (nút Đóng cuộn theo nội dung); ô chọn tầng nền trắng ở giao diện tối (có từ UX
+  2): "Làm luôn"; bấm "Cuộc mới" khi khối "Bắt đầu nhanh" đã cuộn xuống: "Giữ nguyên chỗ".
+- **22/12/2026, UX 3, lỗi hiếm của nút "↓ Có tin mới"** (nút còn hiện dù đang ở cuối, sau khi khối "Bắt đầu nhanh" ẩn đi
+  trong khung rất thấp): chủ dự án chọn "Sửa luôn".
+- **22/12/2026, UX 3, ô chọn tầng** (chủ dự án, nút bấm): kiểu ô chọn theo theme, mũi tên tam giác nhỏ: "Duyệt, xem ảnh
+  sau"; Esc khi danh sách tầng đang xổ lúc đang chạy việc: "Esc đóng danh sách trước", không dừng việc.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
