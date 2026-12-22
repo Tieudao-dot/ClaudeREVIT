@@ -10,6 +10,9 @@ namespace AIchatREVIT.Chat.Markdown
         Heading,
         ListItem,
         CodeBlock,
+
+        /// <summary>Bảng (chỉ khi người gọi bật: câu trả lời trong khung chat; đợt UX 3, ý 1).</summary>
+        Table,
     }
 
     /// <summary>Loại đoạn chữ trong một khối.</summary>
@@ -60,6 +63,35 @@ namespace AIchatREVIT.Chat.Markdown
     }
 
     /// <summary>
+    /// Bảng trong câu trả lời (đợt UX 3, ý 1): chỉ giữ phần sẽ hiện (tối đa <see cref="Ux3Limits.TableMaxRows"/> hàng,
+    /// <see cref="Ux3Limits.TableMaxColumns"/> cột) và số hàng / cột không hiện. Chữ gốc của tin vẫn đủ để chép.
+    /// </summary>
+    public sealed class MarkdownTable
+    {
+        internal MarkdownTable(
+            IReadOnlyList<IReadOnlyList<MarkdownInline>> header,
+            IReadOnlyList<IReadOnlyList<IReadOnlyList<MarkdownInline>>> rows,
+            int hiddenRows,
+            int hiddenColumns)
+        {
+            Header = header;
+            Rows = rows;
+            HiddenRows = hiddenRows;
+            HiddenColumns = hiddenColumns;
+        }
+
+        /// <summary>Ô tiêu đề; số ô là số cột hiện ra.</summary>
+        public IReadOnlyList<IReadOnlyList<MarkdownInline>> Header { get; }
+
+        /// <summary>Các hàng dữ liệu; hàng nào cũng đúng bằng số cột của tiêu đề.</summary>
+        public IReadOnlyList<IReadOnlyList<IReadOnlyList<MarkdownInline>>> Rows { get; }
+
+        public int HiddenRows { get; }
+
+        public int HiddenColumns { get; }
+    }
+
+    /// <summary>
     /// Một khối: đoạn văn, tiêu đề, một dòng của danh sách, hoặc khối mã.
     /// Danh sách là chuỗi các khối <see cref="MarkdownBlockKind.ListItem"/> liền nhau.
     /// </summary>
@@ -90,6 +122,12 @@ namespace AIchatREVIT.Chat.Markdown
 
         /// <summary>Khối mã: tên ngôn ngữ ghi sau ``` (có thể rỗng).</summary>
         public string Language { get; }
+
+        /// <summary>Khối bảng: nội dung bảng. Khối khác: null.</summary>
+        public MarkdownTable? Table { get; private set; }
+
+        public static MarkdownBlock TableBlock(MarkdownTable table) =>
+            new MarkdownBlock(MarkdownBlockKind.Table, 0, string.Empty, Array.Empty<MarkdownInline>(), string.Empty, string.Empty) { Table = table };
 
         public static MarkdownBlock Paragraph(IReadOnlyList<MarkdownInline> inlines) =>
             new MarkdownBlock(MarkdownBlockKind.Paragraph, 0, string.Empty, inlines, string.Empty, string.Empty);

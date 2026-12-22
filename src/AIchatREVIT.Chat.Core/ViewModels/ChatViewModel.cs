@@ -568,6 +568,7 @@ namespace AIchatREVIT.Chat.ViewModels
             CloseCreatedCard(); // đợt UX 2, đợt B (U4): thẻ "Đã tạo" của lượt trước hết nghĩa
             _cancellation = cancellation;
             _turn = turn;
+            StartElapsed(); // đợt UX 3 (ý 5): đồng hồ chạy từ đầu lượt (ChatViewModel.DongHo.cs)
             StatusText = ChatTexts.StatusRunning;
             IsRunning = true;
 
@@ -879,6 +880,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _cancellation = null;
             IsRunning = false;
             ToolProgressText = null;
+            ClearElapsed(); // đợt UX 3 (ý 5)
 
             // Lượt vừa xong: tính lại thẻ thiết bị (hạn có thể vừa tới, lần hỏi nền có thể vừa đổi trạng thái; Đ10).
             _device?.Refresh();

@@ -242,8 +242,8 @@
         </StackPanel>
 
         <!-- Danh sách tin nhắn -->
-        <ScrollViewer Grid.Row="4"
-                      x:Name="MessageScroller"
+        <Grid Grid.Row="4">
+        <ScrollViewer x:Name="MessageScroller"
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled"
                       Focusable="False"
@@ -280,7 +280,7 @@
                                                FontWeight="{DynamicResource CR.StrongFontWeight}"
                                                Foreground="{DynamicResource CR.TextSecondary}" />
                                 </DockPanel>
-                                <controls:MarkdownView x:Name="Body" Blocks="{Binding Blocks}" />
+                                <controls:MarkdownView x:Name="Body" Blocks="{Binding Blocks}" ShowCodeCopy="{Binding IsAssistant}" />
                                 <TextBlock x:Name="Streaming"
                                            Text="{x:Static chat:ChatTexts.StreamingPlaceholder}"
                                            Foreground="{DynamicResource CR.TextSecondary}"
@@ -349,14 +349,34 @@
                             <DataTrigger Binding="{Binding IsStreaming}" Value="True">
                                 <Setter TargetName="Streaming" Property="Visibility" Value="Visible" />
                             </DataTrigger>
+                            <!-- Đợt UX 3 (ý 2): câu trả lời luôn thấy nút Chép (mờ), rõ khi rê chuột hay khi bàn phím đứng ở nút. -->
+                            <DataTrigger Binding="{Binding IsAssistant}" Value="True">
+                                <Setter TargetName="CopyButton" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="CopyButton" Property="Opacity" Value="{DynamicResource CR.FadedOpacity}" />
+                            </DataTrigger>
                             <Trigger SourceName="Row" Property="IsMouseOver" Value="True">
                                 <Setter TargetName="CopyButton" Property="Visibility" Value="Visible" />
+                                <Setter TargetName="CopyButton" Property="Opacity" Value="1" />
+                            </Trigger>
+                            <Trigger SourceName="CopyButton" Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="CopyButton" Property="Opacity" Value="1" />
                             </Trigger>
                         </DataTemplate.Triggers>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
+        <!-- Đợt UX 3 (ý 4): khách đã cuộn lên mà có chữ mới ở dưới thì hiện nút; bấm là xuống cuối. -->
+        <Button x:Name="NewMessagesButton"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                Margin="{DynamicResource CR.FloatingButtonMargin}"
+                Content="{x:Static chat:ChatTexts.NewMessages}"
+                ToolTip="{x:Static chat:ChatTexts.NewMessagesToolTip}"
+                AutomationProperties.Name="{x:Static chat:ChatTexts.NewMessages}"
+                Visibility="Collapsed"
+                Click="OnNewMessagesClick" />
+        </Grid>
 
         <!-- Ô nhập và nút Gửi / Dừng -->
         <Border Grid.Row="5"
@@ -594,11 +614,22 @@
                            VerticalAlignment="Center"
                            Foreground="{DynamicResource CR.Text}"
                            Visibility="{Binding HasToolProgress, Converter={StaticResource BoolToVisibility}}" />
-                <TextBlock Text="{Binding StatusText}"
-                           ToolTip="{Binding ModeText}"
-                           VerticalAlignment="Center"
-                           Foreground="{DynamicResource CR.TextSecondary}"
-                           TextTrimming="CharacterEllipsis" />
+                <!-- Đợt UX 3 (ý 5): thời gian đã chạy đứng ngay sau chữ trạng thái; khung hẹp thì chữ trạng thái bị cắt, đồng hồ vẫn thấy. -->
+                <Grid HorizontalAlignment="Left">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding StatusText}"
+                               ToolTip="{Binding ModeText}"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource CR.TextSecondary}"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding ElapsedText}"
+                               VerticalAlignment="Center"
+                               Foreground="{DynamicResource CR.TextSecondary}" />
+                </Grid>
             </DockPanel>
         </Border>
     </Grid>

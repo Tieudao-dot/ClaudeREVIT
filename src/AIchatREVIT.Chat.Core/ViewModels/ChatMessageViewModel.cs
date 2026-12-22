@@ -118,7 +118,7 @@ namespace AIchatREVIT.Chat.ViewModels
             Role = role;
             IsError = isError;
             _text = text ?? string.Empty;
-            _blocks = MarkdownParser.Parse(_text);
+            _blocks = MarkdownParser.Parse(_text, tables: role == ChatRole.Assistant);
         }
 
         public ChatRole Role { get; }
@@ -263,7 +263,7 @@ namespace AIchatREVIT.Chat.ViewModels
             {
                 if (SetProperty(ref _text, value ?? string.Empty))
                 {
-                    Blocks = MarkdownParser.Parse(_text);
+                    Blocks = MarkdownParser.Parse(_text, tables: Role == ChatRole.Assistant);
                 }
             }
         }

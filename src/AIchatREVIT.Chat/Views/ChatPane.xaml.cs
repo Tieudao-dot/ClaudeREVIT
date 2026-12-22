@@ -3,6 +3,8 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
+using AIchatREVIT.Chat.Controls;
 using AIchatREVIT.Chat.Theming;
 using AIchatREVIT.Chat.ViewModels;
 
@@ -16,7 +18,8 @@ namespace AIchatREVIT.Chat.Views
     {
         private readonly IDisposable _theme;
         private readonly ThemeState _themeState;
-        private bool _followOutput = true;
+        private readonly ScrollFollower _follower = new ScrollFollower(); // đợt UX 3 (ý 4)
+        private readonly DispatcherTimer _elapsedTimer; // đợt UX 3 (ý 5): chỉ chạy khi đang có lượt
         private bool _disposed;
 
         public ChatPane(ChatViewModel viewModel, ThemeState themeState)
@@ -26,6 +29,11 @@ namespace AIchatREVIT.Chat.Views
             _themeState.SetFontScale(viewModel.Settings.FontScalePercent); // đợt UX 2 (U14): cỡ chữ khách đã chọn
             viewModel.Settings.FontScaleChanged += OnFontScaleChanged;
             InitializeComponent();
+            _elapsedTimer = new DispatcherTimer(DispatcherPriority.Normal, Dispatcher) { Interval = Ux3Limits.ElapsedTick };
+            _elapsedTimer.Tick += OnElapsedTick;
+            viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _follower.Watch(viewModel.Messages);
+            _follower.Changed += OnFollowerChanged;
             _theme = ThemeResources.Attach(this, themeState);
             DataContext = viewModel;
             viewModel.ClipboardWriter = text => Clipboard.SetText(text); // "Chép lệnh cài" trong Cài đặt
@@ -47,6 +55,11 @@ namespace AIchatREVIT.Chat.Views
             }
 
             _disposed = true;
+            _elapsedTimer.Stop();
+            _elapsedTimer.Tick -= OnElapsedTick;
+            ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _follower.Changed -= OnFollowerChanged;
+            _follower.Dispose();
             Loaded -= OnLoaded;
             PreviewKeyDown -= OnShortcutPreviewKeyDown;
             ViewModel.Settings.FontScaleChanged -= OnFontScaleChanged;
@@ -190,7 +203,7 @@ namespace AIchatREVIT.Chat.Views
             e.Handled = true;
             if (ViewModel.SendCommand.CanExecute(null))
             {
-                _followOutput = true;
+                _follower.JumpToEnd();
                 ViewModel.SendCommand.Execute(null);
             }
             else if (ViewModel.IsApprovalPending)
@@ -201,16 +214,42 @@ namespace AIchatREVIT.Chat.Views
 
         private void OnMessagesScrollChanged(object sender, ScrollChangedEventArgs e)
         {
-            if (e.ExtentHeightChange == 0)
+            if (e.ExtentHeightChange == 0 || MessageScroller.ScrollableHeight <= 0)
             {
                 // Người dùng tự cuộn: chỉ tự cuộn theo chữ mới khi đang ở cuối danh sách.
-                _followOutput = MessageScroller.VerticalOffset >= MessageScroller.ScrollableHeight - 1;
+                _follower.UserScrolled(MessageScroller.VerticalOffset, MessageScroller.ScrollableHeight);
             }
-            else if (_followOutput)
+            else if (_follower.IsFollowing)
             {
                 MessageScroller.ScrollToEnd();
             }
         }
+
+        private void OnNewMessagesClick(object sender, RoutedEventArgs e)
+        {
+            _follower.JumpToEnd();
+            MessageScroller.ScrollToEnd();
+        }
+
+        private void OnFollowerChanged(object? sender, EventArgs e) =>
+            NewMessagesButton.Visibility = _follower.HasUnseen ? Visibility.Visible : Visibility.Collapsed;
+
+        private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(ChatViewModel.IsRunning))
+            {
+                if (ViewModel.IsRunning && !_disposed)
+                {
+                    _elapsedTimer.Start();
+                }
+                else
+                {
+                    _elapsedTimer.Stop();
+                }
+            }
+        }
+
+        private void OnElapsedTick(object? sender, EventArgs e) => ViewModel.RefreshElapsed();
 
         private void OnSkillsPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
@@ -261,16 +300,9 @@ namespace AIchatREVIT.Chat.Views
 
         private void OnCopyClick(object sender, RoutedEventArgs e)
         {
-            if ((sender as FrameworkElement)?.DataContext is ChatMessageViewModel message)
+            if (sender is Button button && button.DataContext is ChatMessageViewModel message)
             {
-                try
-                {
-                    Clipboard.SetText(message.Text);
-                }
-                catch (Exception)
-                {
-                    // Clipboard đang bị chương trình khác giữ: bỏ qua, người dùng bấm lại.
-                }
+                CopyFeedback.Copy(button, message.Text, ChatTexts.Copy);
             }
         }
     }

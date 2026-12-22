@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+
+namespace AIchatREVIT.Chat.ViewModels
+{
+    /// <summary>
+    /// Danh sách tin có đang bám theo cuối không, và có chữ mới khách chưa thấy không (đợt UX 3, ý 4). Tách khỏi WPF để test được:
+    /// khung chat chỉ báo vị trí cuộn và hiện nút theo <see cref="HasUnseen"/>. "Chữ mới" là tin thêm vào hay chữ của tin đổi;
+    /// mở "Việc đã làm", đổi cỡ chữ hay đổi bề rộng khung không tính.
+    /// </summary>
+    public sealed class ScrollFollower : IDisposable
+    {
+        private readonly List<ChatMessageViewModel> _watched = new List<ChatMessageViewModel>();
+        private ObservableCollection<ChatMessageViewModel>? _messages;
+        private bool _hasUnseen;
+
+        public event EventHandler? Changed;
+
+        public bool IsFollowing { get; private set; } = true;
+
+        public bool HasUnseen
+        {
+            get => _hasUnseen;
+            private set
+            {
+                if (_hasUnseen != value)
+                {
+                    _hasUnseen = value;
+                    Changed?.Invoke(this, EventArgs.Empty);
+                }
+            }
+        }
+
+        public void Watch(ObservableCollection<ChatMessageViewModel> messages)
+        {
+            Dispose();
+            _messages = messages ?? throw new ArgumentNullException(nameof(messages));
+            messages.CollectionChanged += OnCollectionChanged;
+            WatchAll();
+        }
+
+        /// <summary>Khách tự cuộn (hoặc danh sách ngắn lại tới mức không còn cuộn được).</summary>
+        public void UserScrolled(double offset, double scrollable)
+        {
+            IsFollowing = offset >= scrollable - 1;
+            if (IsFollowing)
+            {
+                HasUnseen = false;
+            }
+        }
+
+        public void JumpToEnd()
+        {
+            IsFollowing = true;
+            HasUnseen = false;
+        }
+
+        public void Dispose()
+        {
+            if (_messages != null)
+            {
+                _messages.CollectionChanged -= OnCollectionChanged;
+                _messages = null;
+            }
+
+            UnwatchAll();
+        }
+
+        private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+        {
+            // Tin bị bớt không phải chữ mới. Danh sách xoá sạch (cuộc trò chuyện khác): về cuối.
+            UnwatchAll();
+            WatchAll();
+            if (e.Action == NotifyCollectionChangedAction.Reset)
+            {
+                JumpToEnd();
+            }
+            else if (e.Action == NotifyCollectionChangedAction.Add)
+            {
+                ContentArrived();
+            }
+        }
+
+        private void OnMessageChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(ChatMessageViewModel.Text))
+            {
+                ContentArrived();
+            }
+        }
+
+        private void ContentArrived()
+        {
+            if (!IsFollowing)
+            {
+                HasUnseen = true;
+            }
+        }
+
+        private void WatchAll()
+        {
+            if (_messages == null)
+            {
+                return;
+            }
+
+            foreach (ChatMessageViewModel message in _messages)
+            {
+                message.PropertyChanged += OnMessageChanged;
+                _watched.Add(message);
+            }
+        }
+
+        private void UnwatchAll()
+        {
+            foreach (ChatMessageViewModel message in _watched)
+            {
+                message.PropertyChanged -= OnMessageChanged;
+            }
+
+            _watched.Clear();
+        }
+    }
+}

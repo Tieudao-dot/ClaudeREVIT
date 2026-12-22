@@ -93,5 +93,13 @@ namespace AIchatREVIT.Chat.Theming
 
         /// <summary>Đợt UX 2 (U6): chiều cao tối đa của bảng Trợ giúp trong khung chat (cuộn khi dài hơn).</summary>
         public const string HelpPanelMaxHeight = "CR.HelpPanelMaxHeight";
+
+        // Đợt UX 3: bảng trong câu trả lời (ý 1), nút Chép mờ (ý 2), nút "Có tin mới" (ý 4)
+        public const string TableOuterBorderThickness = "CR.TableOuterBorderThickness";
+        public const string TableCellBorderThickness = "CR.TableCellBorderThickness";
+        public const string TableCellPadding = "CR.TableCellPadding";
+        public const string TableCellMaxWidth = "CR.TableCellMaxWidth";
+        public const string FadedOpacity = "CR.FadedOpacity";
+        public const string FloatingButtonMargin = "CR.FloatingButtonMargin";
     }
 }

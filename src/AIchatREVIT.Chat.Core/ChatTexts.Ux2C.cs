@@ -117,7 +117,7 @@ namespace AIchatREVIT.Chat
 
         public const string ExportRoleUser = "Bạn";
 
-        public const string ExportRoleAssistant = "AIchatREVIT";
+        public const string ExportRoleAssistant = RoleAssistant;
 
         public const string ExportRoleSystem = "Thông báo";
 
