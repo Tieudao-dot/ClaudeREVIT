@@ -92,5 +92,7 @@ Các bước này kiểm chỗ máy cloud Linux không chạy được (WPF th�
 31. Gửi yêu cầu lỗi (ví dụ ngắt mạng): đồng hồ mất. Ẩn khung chat khi đang chạy rồi mở lại: đồng hồ đếm đúng thời gian đã qua.
 32. Mở bảng Cài đặt, Lịch sử, "Thêm ▾" ở giao diện tối: bảng nổi có nền, viền, chữ theo giao diện tối.
 33. Cho khung thật thấp (chỉ lời chào và vài tin hệ thống đã cao hơn vùng tin). Khi chưa gửi câu nào, cuộn trong khối, để có một
-    tin hệ thống mới đến, rồi gõ một chữ cho khối ẩn. Nếu đang thấy cuối danh sách mà vẫn còn "↓ Có tin mới" thì đó là lỗi L3 trong
-    `docs/ban-giao/ux3-test.md`.
+    tin hệ thống mới đến, rồi gõ một chữ cho khối ẩn. Nếu danh sách đã ở cuối thì **không** thấy "↓ Có tin mới" (lỗi L6 đã sửa).
+34. Mở hộp điền mẫu câu, xổ danh sách tầng: để ý bên phải danh sách có rãnh thanh cuộn thừa không (lỗi L8 trong
+    `docs/ban-giao/ux3-test.md`).
+

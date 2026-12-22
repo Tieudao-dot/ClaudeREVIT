@@ -126,9 +126,11 @@ Chủ dự án chốt phương án A cho cả hai. Gộp `rvt/ux3` @ `d1a1509` t
 | Khung ẩn / hiện lại | Đạt theo mã: Revit giữ một khung suốt phiên, trạng thái đã nhớ giữ nguyên |
 | "Cuộc mới" khi khối đang hiện sẵn | Không cuộn về đầu, đúng câu chốt "chỉ cuộn về đầu lúc vừa hiện" (bàn giao `ux3.md` đã ghi hệ quả) |
 | L2 đúng chốt | Đạt: khối đang hiện thì nút ẩn; đổi trạng thái khối thì tính lại nút |
-| Khối ẩn làm nội dung ngắn lại | Nội dung còn lại vừa vùng tin: nút tự ẩn (ScrollFollower về bám cuối). Còn cuộn được: xem L3 |
+| Khối ẩn làm nội dung ngắn lại | Nội dung còn lại vừa vùng tin: nút tự ẩn (ScrollFollower về bám cuối). Còn cuộn được: xem L6 |
 
-### L3, mức nhẹ (chưa sửa): nút "↓ Có tin mới" còn lại dù đang ở cuối
+### L6, mức nhẹ (đã sửa ở `0f3bd93`): nút "↓ Có tin mới" còn lại dù đang ở cuối
+
+Trước đây mục này ghi là "L3"; số L3 nay chỉ lỗi gập tin dài (`ux3.md`).
 
 - **Chỗ:** `src/AIchatREVIT.Chat.Core/ViewModels/ScrollFollower.cs`, `ScrollChanged`: khi nội dung ngắn lại và vị trí bị kẹp về cuối
   trong lúc khách đã cuộn lên, `extentChange != 0` nên không coi là đã thấy tin mới.
@@ -166,4 +168,63 @@ Phần nối vào khung chat (`ChatPane.xaml.cs`) chỉ được kiểm bằng c
 | `dotnet test` net10.0 | 4330 / 4330 |
 | `UiHygieneTests`, `ThemeKeyCollisionTests` | 13 / 13 |
 | Node máy chủ | 164 / 164 |
+
+## Lượt rà cuối: L3 đến L7
+
+Gộp `rvt/ux3` @ `0f3bd93` (L3 đến L6), quy tắc làm việc, rồi `rvt/ux3` @ `8c01667` (L7). Người rà không viết các bản sửa. Không sửa
+`src/`. **Chưa chạy trên Revit thật; phần WPF rà bằng cách đọc mã.**
+
+| Sửa | Kết quả rà |
+| --- | --- |
+| L3 gập theo dòng đo thật | Phép tính đúng: 12 dòng mở, 13 dòng gập. Đặt `LineHeight` rồi đo lại dừng sau một lượt (`NaN` so bằng `NaN`). Đổi cỡ chữ đo lại. Tin trợ lý không đụng (`IsCollapsible` sai thì không đo dòng). `FormattedText` biên dịch đạt trên net48 |
+| L4 Trợ giúp một thanh cuộn | Esc và nút "?" không đổi đường đóng; mở thì cuộn tới đầu bảng; lăn chuột do vùng thẻ xử lý; danh sách cuộc trò chuyện vẫn dùng `HelpPanelMaxHeight` |
+| L5 ô chọn theo theme | Đủ `PART_EditableTextBox`, `PART_Popup`, `ItemsPresenter`; gõ được và không gõ được; tài nguyên theme dùng `DynamicResource`. Kiểu chỉ gắn vào tài nguyên của khung và cửa sổ của add-in, không vào `Application`. Một điểm hình thức: xem L8 |
+| L6 bám cuối lại | Còn cách cuối thì không bám; nội dung dài ra không kéo khách đang đọc |
+| L7 Esc đóng danh sách xổ | Đóng danh sách trước thẻ xác nhận và trước phím Dừng; phím đã nhận nên không tới `OnShortcutPreviewKeyDown`; chữ đã gõ giữ nguyên. Duyệt cây hiển thị chỉ chạy khi bấm Esc, chỉ đi qua phần tử hiển thị nên không ném lỗi. Các đường Esc khác không đổi |
+| Ảnh chụp | Đồng hồ cố định đặt trước khi gắn lịch sử. Cảnh 41 (mẫu đầu có ô chọn tầng, mô hình mẫu có 2 tầng) và 42 không thấy chỗ treo vô hạn (mọi bước chờ có hạn 20 giây, cả chương trình 8 phút). Popup trên máy CI chưa chạy lần nào: nếu không mở được thì cảnh 41 báo đỏ |
+
+**Nghi vấn Esc lúc đang chạy** (hộp điền mẫu câu còn mở khi lượt chạy): xảy ra được ở mã trước L7. `StartTurn` chỉ đóng khối "Mẫu
+câu", không đóng hộp điền; khách gõ tin khác rồi gửi thì hộp và ô chọn tầng vẫn còn; Esc đi qua `OnShortcutPreviewKeyDown` trước ô
+chọn nên dừng việc. Có sẵn từ `69168e8`. L7 sửa chỗ này.
+
+### L8, mức nhẹ (chưa sửa): danh sách xổ có thanh cuộn dọc luôn hiện
+
+- **Chỗ:** `RevitStyles.xaml`, kiểu `ComboBox`, phần `PART_Popup`: `<ScrollViewer>` không đặt `VerticalScrollBarVisibility`. Giá trị
+  mặc định của `ScrollViewer` là `Visible`; hai Setter `ScrollViewer.…` đặt trên `ComboBox` không tự truyền vào khung cuộn trong mẫu.
+- **Khách gặp:** danh sách chỉ vài tầng vẫn có rãnh thanh cuộn bên phải. Chỉ đọc mã, chưa xem; ảnh cảnh 41 trên CI sẽ cho thấy.
+- **Phương án:** A (đề xuất): thêm `VerticalScrollBarVisibility="Auto"` vào `ScrollViewer` đó. B: để nguyên.
+
+### Cấy lỗi
+
+| Sửa | Lỗi cấy | Kết quả |
+| --- | --- | --- |
+| L3 | Lấy dòng thấp nhất; không coi là lẫn phông; đo theo `LineSpacing` như cũ; bỏ DPI | đỏ |
+| L3 | Bỏ đo lại sau khi đặt `LineHeight`; đổi cỡ chữ không đo lại | xanh lúc đầu, đã thêm test đọc mã, nay đỏ |
+| L4 | Trợ giúp lại có khung cuộn riêng | đỏ |
+| L4 | Mở Trợ giúp không cuộn tới đầu | xanh lúc đầu, đã thêm test đọc mã, nay đỏ |
+| L5 | Mất `PART_Popup`; nền danh sách xổ viết cứng | đỏ |
+| L5 | Ô gõ không hiện khi `IsEditable` | xanh lúc đầu, đã thêm test, nay đỏ |
+| L6 | Trở lại `extentChange == 0`; nội dung ngắn lại là bám dù còn cách cuối | đỏ |
+| L6 | Ở cuối là bám kể cả khi nội dung dài ra | xanh lúc đầu, đã thêm test, nay đỏ |
+| L7 | Không đóng danh sách; đóng mà không nhận phím; chỉ tìm ở gốc; thẻ xác nhận nhận Esc trước | đỏ |
+| L7 | Bỏ hẳn nhánh đóng danh sách | xanh lúc đầu, đã thêm test đọc mã, nay đỏ |
+
+Phần lớn test cho phần WPF chỉ đọc mã: chúng giữ mã khỏi bị đổi, không chứng minh hành vi trên Windows.
+
+### Build và test (bản sau khi gộp `8c01667`)
+
+| Việc | Kết quả |
+| --- | --- |
+| Add-in Revit 2024, 2025, 2026, 2027 | đạt, 0 cảnh báo, 0 lỗi |
+| `AIchatREVIT.UiSnapshot` | đạt, 0 cảnh báo (chỉ biên dịch) |
+| Project test ba nền | đạt, 0 lỗi, 120 cảnh báo xUnit |
+| `dotnet test` net10.0 | 4346 / 4346, không bỏ qua |
+| Node máy chủ | 164 / 164 |
+
+### Chưa kiểm được
+
+- Mọi hành vi WPF của L3, L4, L5, L7 trên Windows; chỗ cắt 12 / 13 dòng ở 100 % và 150 %.
+- L3: chữ dùng phông thay thế (biểu tượng cảm xúc, chữ Hán…) có thể cao hơn dòng đo bằng chữ thử "Ăg". Chưa thử.
+- L3: mỗi lần bố cục lại đo một lần cho từng đoạn chữ của tin khách; tin dán vài trăm dòng khi kéo đổi cỡ khung chưa đo thời gian.
+- Cảnh ảnh 41, 42 chưa vẽ lần nào. net48, net8.0 mới biên dịch, chưa chạy test.
 

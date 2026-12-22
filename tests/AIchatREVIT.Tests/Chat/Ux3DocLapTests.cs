@@ -178,6 +178,44 @@ namespace AIchatREVIT.Tests.Chat
             Assert.True(follower.IsFollowing);
         }
 
+        [Fact]
+        public void Follower_HeldReader_IsNotPulledBackByGrowingContent()
+        {
+            var follower = new ScrollFollower();
+            follower.Hold();
+            Assert.False(follower.ScrollChanged(100, 100, 0, 50, 0)); // nội dung dài ra: không coi là đã đọc tới cuối
+            Assert.False(follower.IsFollowing);
+        }
+
+        // ---------------- phần chỉ có trong WPF: kiểm bằng cách đọc mã ----------------
+
+        private static string ChatSource(params string[] parts) =>
+            System.IO.File.ReadAllText(RepoLayout.PathOf(new[] { "src", "AIchatREVIT.Chat" }.Concat(parts).ToArray())).Replace("\r\n", "\n");
+
+        [Fact]
+        public void FoldingBody_MeasuresAgainAfterRelayingLines_AndAfterTheFontSizeChanges()
+        {
+            string code = ChatSource("Controls", "FoldingBody.cs");
+            Assert.Contains("child.Measure(unlimited);\n                    blocks = Blocks(out _);", code);
+            Assert.Contains("SetResourceReference(ThemeFontSizeProperty, Theming.ThemeKeys.BodyFontSize);", code);
+        }
+
+        [Fact]
+        public void HelpPanel_IsScrolledToItsTop_AndAnEditableComboBoxShowsItsTextBox()
+        {
+            Assert.Contains("if (ReferenceEquals(panel, HelpArea) && TopCards.Content", ChatSource("Views", "ChatPane.xaml.cs"));
+            XDocument styles = XDocument.Load(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Theming", "Styles", "RevitStyles.xaml"));
+            XElement editable = styles.Descendants().Single(e => e.Name.LocalName == "Trigger" && (string?)e.Attribute("Property") == "IsEditable"
+                && e.Elements().Any(s => (string?)s.Attribute("TargetName") == "PART_EditableTextBox"));
+            Assert.Contains(editable.Elements(), s => (string?)s.Attribute("TargetName") == "PART_EditableTextBox" && (string?)s.Attribute("Value") == "Visible");
+        }
+
+        [Fact]
+        public void Escape_ActsOnTheOpenDropDownWheneverOneIsFound()
+        {
+            Assert.Contains("ComboBox? open = OpenComboBox(this);\n            if (open != null)\n            {", ChatSource("Views", "ChatPane.xaml.cs"));
+        }
+
         // ---------------- đồng hồ ----------------
 
         [Fact]
