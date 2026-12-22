@@ -178,3 +178,20 @@ Các điểm chờ quyết của lượt bốn đã chốt ở mục 14 số 7 �
 `CreateFileW` / `GetFinalPathNameByHandleW` chưa chạy lần nào (cloud là Linux): junction, ổ ánh xạ, `subst`, UNC, đường
 dài, net48. Lối tắt trong test là symlink Linux.
 
+
+## Sửa theo CI: giới hạn 30 dấu trên net48 (22/12/2026)
+
+CI Windows ở `4725d93`: net48 4388/4389 (đỏ `ProjectRound4Tests.EveryReorderableCharacter_CountsAsAMark`, 98 ký tự),
+net8 4388/4389 (test chập chờn khác `LvGopChatTests.ClearHistory_WithoutAPromptSurface_DeletesNothing`), net10 4389/4389.
+
+- Nguyên nhân: `CharUnicodeInfo` của .NET Framework là Unicode 8.0 (ghi trong tài liệu `System.Char`, repo
+  `dotnet/dotnet-api-docs`), còn chuẩn hoá trên máy CI biết dấu tới Unicode 11. Theo `UnicodeData.txt` và
+  `DerivedAge.txt`, dấu có lớp tổ hợp khác 0, chưa phải dấu ở 8.0, tuổi 9.0 đến 11.0 là đúng 98 ký tự, 20 mã đầu trùng
+  log CI.
+- Sửa: `CombiningMarkTable.cs` giữ bảng dấu Mn / Mc / Me của Unicode 16.0 (sinh từ .NET 10.0.16). Một ký tự là dấu khi
+  có trong bảng, hoặc nền nói là dấu (dấu thêm sau 16.0). Riêng U+1CF2, U+1CF3 (dấu ở 8.0, chữ cái từ 12.0) không hỏi
+  nền, để ba nền giống nhau. Ký tự dưới U+0300 không tra bảng.
+- Test: `CombiningMarkTableTests.cs`. Máy cloud: net10 4392/4392; add-in 2024 đến 2027 0 cảnh báo; test biên dịch cho
+  net48 / net8.0 / net10.0. Chưa chạy test trên net48 (chờ CI).
+- Khác nền còn lại (chưa sửa): ký tự định dạng thêm sau Unicode 8.0 (vd U+08E2, U+13430) không bị bỏ khỏi ô trên net48;
+  `SkillNames` (mã cũ) đổi dấu mới thành `-` thay vì bỏ.
