@@ -188,6 +188,10 @@ namespace AIchatREVIT.Tests.Chat.History
         }
 
         [Fact]
+        public void TheDroppedConversationNotice_IsTheApprovedSentence() =>
+            Assert.Equal("Danh sách đã đầy nên mình bỏ cuộc trò chuyện cũ nhất để nhường chỗ cho cuộc mới.", ChatTexts.ConversationFull);
+
+        [Fact]
         public void CreatingAConversation_BelowTheLimit_DropsNothing()
         {
             WriteRaw(_a, Max - 1);

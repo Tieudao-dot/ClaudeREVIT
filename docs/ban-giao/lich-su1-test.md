@@ -100,3 +100,7 @@ Chưa chạy lại trên Windows.
 
 `HistoryLossTests.BothDeleteButtons_AlsoRemoveTheKeptCopyAndTemporaryFiles` chỉ có lệnh kiểm trên hệ khác Windows: trên
 Windows bài này không kiểm gì (chưa sửa).
+
+## CI Windows 51063857256 (`f0c2f07`)
+
+Xanh: 4549/4549 mỗi nền, máy chủ 164/164. Thử cài, PDF và ảnh giao diện không chạy ở lần này (phạm vi chỉ sửa test).

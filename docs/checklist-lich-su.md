@@ -46,3 +46,29 @@ Trong lúc nút Hoàn tác đang lùi từng bước: ba nút xoá mờ.
 
 1. Mở cùng một file ở hai cửa sổ Revit, chat vài câu. Cửa sổ 1: **Xoá toàn bộ**.
 2. Cửa sổ 2: Lưu thành tên khác. Phải thấy: các tin cũ biến mất, file mới không có chúng.
+
+# Thử tay: không mất cuộc trò chuyện (đợt 2)
+
+## G. Đủ 20 cuộc
+
+1. Ở một file thử, tạo đủ 20 cuộc (chat một câu, bấm **Cuộc mới**, lặp lại).
+2. Bấm **Cuộc mới** khi cuộc đang mở đã có câu chat. Phải thấy: đúng một cuộc cũ nhất biến khỏi danh sách và có dòng báo
+   "Danh sách đã đầy nên mình bỏ cuộc trò chuyện cũ nhất để nhường chỗ cho cuộc mới."
+3. Mở lại một cuộc cũ, đổi tên, chat thêm, đóng rồi mở lại Revit: số cuộc không giảm.
+
+## H. Lưu đè lên file đã đủ 20 cuộc
+
+1. File A có vài cuộc, file B có 20 cuộc. Ở A: **Lưu thành** đè lên B.
+2. Phải thấy: danh sách có đủ cuộc của cả hai (hơn 20). Chat thêm, đóng mở lại: vẫn đủ.
+
+## I. Chép file khác đè lên
+
+1. Đóng Revit. Chép một file dự án khác đè lên file có lịch sử (cùng tên, cùng chỗ).
+2. Mở file đó: lịch sử cũ không hiện. Đóng ngay, không gõ gì: file `.json` trong thư mục lịch sử còn nguyên.
+3. Mở lại, chat một câu: lịch sử bắt đầu lại từ câu đó.
+
+## J. Thẻ "Cuộc mới" lúc đang trả lời
+
+1. Mở hai file. Ở file A gửi một yêu cầu dài, chuyển sang file B, bấm **Cuộc mới** và để thẻ hỏi mở tới khi trả lời xong
+   (khung chat đổi sang B). Bấm đồng ý.
+2. Phải thấy: cuộc đang hiện của B còn nguyên.

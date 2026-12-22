@@ -50,7 +50,7 @@ Toàn bộ ở `src/AIchatREVIT.Chat.Core/ChatTexts.Ux2C.cs`; thêm hai câu s�
 | Ý | Câu chính |
 | --- | --- |
 | U12 | "Claude dừng giữa chừng vì hết hạn mức. Khi hạn mức làm mới, bấm nút này để Claude làm tiếp việc đang dở.", "Tiếp tục việc dở", "Để sau", câu gửi "Hãy tiếp tục việc vừa dang dở." |
-| U16 | "Các cuộc trò chuyện của file này…", ô "Tìm theo chữ", dòng "tên — ngày — N tin (đang mở)", Mở lại, Xuất, Xoá, hỏi xoá, "Claude không còn nhớ cuộc trò chuyện này: …", "Mỗi file giữ tối đa 20 cuộc trò chuyện: …", các câu báo xuất file, tiêu đề file xuất ("Cuộc trò chuyện với Claude (AIchatREVIT)", Bạn / Claude / Thông báo), "Chưa có cuộc trò chuyện nào được lưu cho file này." |
+| U16 | "Các cuộc trò chuyện của file này…", ô "Tìm theo chữ", dòng "tên — ngày — N tin (đang mở)", Mở lại, Xuất, Xoá, hỏi xoá, "Claude không còn nhớ cuộc trò chuyện này: …", "Mỗi file giữ tối đa 20 cuộc trò chuyện: …" (đã thay 22/12/2026: "Danh sách đã đầy nên mình bỏ cuộc trò chuyện cũ nhất để nhường chỗ cho cuộc mới."), các câu báo xuất file, tiêu đề file xuất ("Cuộc trò chuyện với Claude (AIchatREVIT)", Bạn / Claude / Thông báo), "Chưa có cuộc trò chuyện nào được lưu cho file này." |
 | U10 | Nút "Mẫu câu" và chú thích, "Chưa có câu mẫu nào cho file này, và chưa có câu nào được lưu. …" |
 | Đổi tên | "Đổi tên", "Lưu tên", "Bỏ", gợi ý "Đặt tên khác cho cuộc trò chuyện này (tối đa 60 ký tự). Để trống thì giữ tên cũ.", "Đã đổi tên thành \"…\"." (`ChatTexts.Ux2C.cs`) |
 | Đổi tên bị tắt (chốt 15/12/2026) | Gợi ý khi nút mờ: "Lưu file Revit hoặc bật lịch sử để đổi tên" (`ChatTexts.ConversationRenameDisabledToolTip`) |
