@@ -81,8 +81,28 @@ namespace AIchatREVIT.Tests.Agent
             Assert.Equal(
                 new[] { "ClaudeAccountService.cs", "ClaudeAccountService.cs", "ClaudeCodeBackend.cs", "ClaudeInstallation.cs", "ClaudeInstaller.cs", "ControlProtocolAccountInfoSource.cs" },
                 claude.OrderBy(n => n, StringComparer.Ordinal));
-            // ClaudeInstaller.cs ở đây là lệnh kiểm chữ ký số (PowerShell, không chạy claude).
-            Assert.Equal(new[] { "BrowserOpener.cs", "ClaudeInstaller.cs", "OpenExportFolderCommand.cs" }, others.OrderBy(n => n, StringComparer.Ordinal));
+            // ClaudeInstaller.cs ở đây là lệnh kiểm chữ ký số (PowerShell, không chạy claude); PdfHelperReader.cs chạy chương
+            // trình đọc PDF của add-in (không chạy claude, xem PdfHelper_IsNotClaude).
+            Assert.Equal(new[] { "BrowserOpener.cs", "ClaudeInstaller.cs", "OpenExportFolderCommand.cs", "PdfHelperReader.cs" },
+                others.OrderBy(n => n, StringComparer.Ordinal));
+        }
+
+        /// <summary>Ngoại lệ của chương trình đọc PDF chỉ đúng khi nó vẫn chỉ chạy file của add-in và không dính gì tới claude.</summary>
+        [Fact]
+        public void PdfHelper_IsNotClaude()
+        {
+            string reader = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat.Core", "Projects", "PdfHelperReader.cs"));
+            Assert.DoesNotContain("claude", reader, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("internal const string HelperFile = \"AIchatREVIT.PdfReader.exe\";", reader);
+
+            // Một chỗ dựng duy nhất ngoài test, với đường dẫn ghép từ thư mục add-in và tên file cố định.
+            Assert.Single(Regex.Matches(reader, @"new PdfHelperReader\("));
+            Assert.Contains("string path = Path.Combine(addinFolder!, HelperFolder, HelperFile);", reader);
+            Assert.Contains("return File.Exists(path) ? new PdfHelperReader(path) : null;", reader);
+            Assert.All(
+                Directory.GetFiles(RepoLayout.PathOf("src"), "*.cs", SearchOption.AllDirectories)
+                    .Where(f => Path.GetFileName(f) != "PdfHelperReader.cs"),
+                f => Assert.DoesNotContain("new PdfHelperReader(", File.ReadAllText(f)));
         }
 
         [Fact]

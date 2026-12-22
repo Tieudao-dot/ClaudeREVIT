@@ -82,7 +82,12 @@ namespace AIchatREVIT.Tests.Agent
                 .Select(f => Path.GetFileName(f))
                 .OrderBy(n => n, StringComparer.Ordinal);
 
-            Assert.Equal(new[] { "ClaudeCodeBackend.cs", "ControlProtocolAccountInfoSource.cs" }, writers);
+            // PdfHelperReader.cs ghi byte của file PDF vào chương trình đọc PDF của add-in, không phải lời gửi cho claude.
+            Assert.Equal(new[] { "ClaudeCodeBackend.cs", "ControlProtocolAccountInfoSource.cs", "PdfHelperReader.cs" }, writers);
+            string pdf = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat.Core", "Projects", "PdfHelperReader.cs"));
+            Assert.Single(Regex.Matches(pdf, @"\.StandardInput\b"));
+            Assert.Contains("Send(process.StandardInput!, content);", pdf);
+            Assert.Contains("public DocumentContent Read(byte[] content, CancellationToken token)", pdf);
             string backend = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Agent", "ClaudeCode", "ClaudeCodeBackend.cs"));
             Assert.Single(Regex.Matches(backend, @"WritePromptInBackground\(FileMentionGuard\.Neutralize\(prompt\)\);"));
             Assert.Equal(2, Regex.Matches(backend, @"WritePromptInBackground\(").Count);

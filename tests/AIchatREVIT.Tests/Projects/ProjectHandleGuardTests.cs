@@ -238,6 +238,38 @@ namespace AIchatREVIT.Tests.Projects
             }
         }
 
+        /// <summary>
+        /// Lần lần ra thư mục trước khi mở bị nới rộng (thư mục dự án là lối tắt đúng lúc đó): lần lần ra sau khi mở vẫn chặn.
+        /// </summary>
+        [Fact]
+        public void AWiderAreaSeenBeforeOpening_DoesNotAllowAFileOutsideTheFolder()
+        {
+            using (var s = new Setup())
+            using (var stream = File.OpenRead(s.Target))
+            {
+                Assert.Throws<UnsafePathException>(() => s.Reader.Files.CheckInside(s.Box.Folder, RealPaths.RootForms(s.Box.Root), stream));
+            }
+        }
+
+        /// <summary>Kiểm file tạm TRƯỚC khi ghi chữ nào vào nó; bị từ chối thì đích không đổi và không sót file.</summary>
+        [Fact]
+        public void TheTemporaryFile_IsCheckedWhileStillEmpty()
+        {
+            using (var box = new ProjectSandbox())
+            {
+                string target = box.Write("đích.md", Inside);
+                long length = -1;
+                Assert.Throws<UnsafePathException>(() => FolderAccess.WriteAtomic(target, new byte[100], null, CancellationToken.None, stream =>
+                {
+                    length = stream.Length;
+                    throw new UnsafePathException();
+                }));
+                Assert.Equal(0, length);
+                Assert.Equal(Inside, File.ReadAllText(target));
+                Assert.Single(Directory.GetFiles(box.Folder));
+            }
+        }
+
         /// <summary>Nghi ngờ chỉ thoáng qua (file đang được lưu): thử lại cả vòng rồi đọc được.</summary>
         [Fact]
         public void APassingDoubt_IsRetried()

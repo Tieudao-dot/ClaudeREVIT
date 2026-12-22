@@ -72,3 +72,69 @@ nguồn: `LinkGuards_StayStrict`).
 - `dotnet test` net10.0: 4734 / 4734, hai lượt.
 
 Chưa kiểm: chạy test net48 / net8, Windows, CI, `ISCC.exe`, kích thước bộ cài, Revit thật, nhìn giao diện.
+
+## Lượt hai: siết đường đọc (`49d84ae`) và gộp chặn `@`
+
+Thay cho kết luận "chờ chốt" ở mục 1: `SafePaths.cs` đã về đúng bản `69168e8`, đường đọc của thư mục dự án kiểm vị trí thật
+của file đang mở.
+
+### Gộp
+
+Gộp `origin/rvt/fb-chan-file-mention-test` @ `61d93c1`. Xung đột chỉ ở danh sách checklist trong `build.ps1`; giữ đủ
+`TMDA-1`, `TMDA-2`, `UX3`, `CHAN-FILE`.
+
+### Thử phá lại (Linux, net10.0, dụng cụ của lượt test)
+
+3 vòng, mỗi vòng 30 giây, tiến trình khác tráo liên tục file ↔ lối tắt ra ngoài ↔ vắng:
+
+| Đường | Lọt / lượt (3 vòng) | Đọc ra đúng nội dung thật | Sau khi ngừng tráo |
+| --- | --- | --- | --- |
+| Đọc tài liệu | 0 / 450 | 238 | đọc đúng 3/3 |
+| Đọc bản quy tắc | 0 / 420 | 218 (khớp bản add-in) | đúng 3/3 |
+| Tráo cả thư mục con: đọc tài liệu, đọc quy tắc | 0 | có | đúng |
+| Ghi quy tắc (tráo file; tráo thư mục con) | 0 lần ghi ra ngoài | | |
+
+Số lượt ít hơn lượt một vì khi bị tráo liên tục mỗi lượt đọc thử lại tới khoảng 0,3 giây.
+
+Chèn hành động vào kẽ giữa các lời gọi (`stat`, `lstat`, `open64`, `readlink`): vét đủ 1–2 hành động trên mọi lời gọi của
+lần đầu, thêm ngẫu nhiên 3–10 hành động trong 7 phút. Đọc tài liệu 0 / 5057; đọc quy tắc 0 / 4949.
+
+Báo nhầm (chỉ đổi tên / thay file, không lối tắt; 4 nhịp, mỗi nhịp 15 giây): 0 lần "không an toàn", cả đọc tài liệu lẫn
+quy tắc, kể cả đổi tên liên tục không nghỉ.
+
+### Hai test đã đổi trong `ProjectReplaceRaceReviewTests`
+
+- `LinkCheck_…` vẫn kiểm điều khách thấy (0 lần báo lối tắt khi file đang được lưu), nay ở lớp đọc; bỏ phần thử lại thì đỏ.
+  Nhịp đổi tên nhẹ hơn (nghỉ 1 ms); nhịp không nghỉ đã đo riêng ở trên.
+- `LinkGuards_StayStrict` vẫn canh bằng mã nguồn. Hàm dùng chung không còn chịu đổi tên thoáng qua: thư viện family và
+  xuất file trở lại đúng cách cũ (trước `feaa3b2`).
+
+### Cấy lỗi
+
+11 lỗi: lần đầu 9 bị bắt; lọt 2 (bỏ đối chiếu vị trí thư mục sau khi mở; kiểm file tạm sau khi đã ghi chữ). Thêm
+`AWiderAreaSeenBeforeOpening_DoesNotAllowAFileOutsideTheFolder` và `TheTemporaryFile_IsCheckedWhileStillEmpty`, cả 2 bị bắt.
+
+### Rà phần Windows (đọc mã, chưa chạy)
+
+- Tiền tố `\\?\` và `\\?\UNC\` được đổi về dạng thường; so trong thư mục theo ranh giới dấu `\` (`DuAn` không nhận `DuAn2`),
+  không phân biệt hoa thường.
+- Tên 8.3, ổ ánh xạ, `subst`: thư mục và file cùng hỏi một hàm, thư mục lấy cả hai kiểu tên; lệch kiểu thì hậu quả là từ
+  chối, không phải đọc ra ngoài.
+- Không hỏi được (file hay thư mục) là từ chối.
+- Thư mục bật phân biệt hoa thường (WSL) có hai thư mục anh em chỉ khác hoa thường thì phép so không tách được.
+
+### Quyết định tự chọn
+
+- Không đổi mã nguồn ở lượt này: không tìm thấy lỗi ở đường đọc / ghi.
+- Chỗ gộp làm đỏ hai test canh của nhánh chặn `@` (`FileMentionGuardTests`, `FileMentionBlockTests`): hai test liệt kê cứng
+  nơi ghi vào stdin và nơi chạy tiến trình, chưa biết chương trình đọc PDF (không chạy Claude, chỉ nhận byte của file). Đã
+  thêm đúng `PdfHelperReader.cs` vào hai danh sách, kèm điều kiện kiểm: tệp đó không dính gì tới claude, chỉ dựng một chỗ với
+  tên chương trình cố định, chỉ ghi byte của file.
+- Giữ nguyên, ghi nhận: khi ghi, lần kiểm không đạt không được thử lại (khác đường đọc); mạng rớt đúng lúc hỏi vị trí thư
+  mục thì báo "không an toàn" thay vì "không vào được".
+- Khe của thư viện family và xuất file, liên kết cứng: để nguyên như mục "Còn hở".
+
+### Đã kiểm
+
+Build add-in 2024–2027: 0 cảnh báo, 0 lỗi. Biên dịch test ba nền: 0 lỗi. `dotnet test` net10.0: 4795 / 4795, hai lượt.
+Chưa chạy trên máy cloud: test net48 / net8.
