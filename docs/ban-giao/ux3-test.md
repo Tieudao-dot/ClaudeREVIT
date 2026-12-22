@@ -341,3 +341,8 @@ Bài `EveryPlaceThatWritesDeletesOrRenames_IsOnTheReviewedList` không soi lời
 | 7,8 MB | 76 ms | 206 ms | 32 ms |
 
 Ghi sau lượt, khi danh sách tin đổi, khi đổi dự án và lúc đóng Revit (mỗi dự án một lần); không ghi lúc đang gõ hay chữ đang về.
+
+### Quyết định tự chọn
+
+- Gộp `origin/rvt/qltb-test-on-dinh` @ `016fe26` (hai bài test thiết bị chập chờn, người khác đã rà) theo tin của bên giao việc,
+  trước lượt kiểm cuối. Không xung đột; `DeviceServiceTests.cs` không rà lại, không sửa.
