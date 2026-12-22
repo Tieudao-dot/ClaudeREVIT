@@ -200,3 +200,15 @@ Chủ dự án chốt (nút bấm):
 | 10 | Danh sách dự án hỏng | Giữ một bản liền trước, có nút lấy lại |
 | 11 | Đầu trang, chân trang, chú thích Word | Đọc thêm |
 | 12 | "Lưu thành" file Revit | Hỏi có gắn file mới vào cùng dự án không (TM4); đổi tên ngoài Windows thì khách tự gắn lại |
+
+## 13. Chốt sau TM1 lượt hai (chủ dự án, nút bấm, 22/12/2026)
+
+| # | Điểm | Chốt |
+| --- | --- | --- |
+| 1 | File CSV dị dạng (dãy dài dấu ngoặc kép) đọc rất chậm, nút đính kèm bảng đang có cũng dính | Sửa cách tách CSV, kết quả đọc không đổi; có test so trước và sau |
+| 2 | Hạn chờ đọc một file và ghi quy tắc | 60 giây |
+| 3 | Thư mục cha / con giữa hai dự án | Cho phép (trùng đúng thư mục vẫn chặn) |
+| 4 | Thư mục SharePoint / Teams đồng bộ về máy | Nhận biết thêm bằng cách chỉ đọc danh sách đồng bộ của Windows, rồi từ chối như OneDrive |
+| 5 | Bản trong thư mục chưa từng ghi được (mạng rớt) | Lần kiểm sau tự ghi bù khi thư mục chưa có file đó, báo một dòng; có file trùng tên thì không ghi đè |
+| 6 | Tạo quy tắc trùng tên quy tắc vừa xoá, thư mục còn file cũ | Dùng thẻ hỏi "hai bản lệch" |
+| 7 | Chữ "(trang ẩn)", "Đầu trang", "Chân trang", "Chú thích cuối trang", "Chú thích cuối tài liệu" | Duyệt |
