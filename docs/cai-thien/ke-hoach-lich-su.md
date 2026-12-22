@@ -10,7 +10,7 @@ Trạng thái: **chủ dự án đã duyệt 22/12/2026, đang làm đợt 1.** 
 | 2. Hai cửa sổ Revit | A: "Sửa hai nút xoá lớn trước"; xoá từng cuộc chờ đợt 3 |
 | 3. Bản Claude Code giữ | A: "'Xoá toàn bộ' dọn luôn", chỉ thư mục làm việc của add-in; dọn không được thì báo chưa xoá hết |
 | 4. Lưu đè lên dự án đủ 20 cuộc | A: "Giữ hết, bỏ dần có báo"; câu báo trình riêng ở đợt 2 |
-| 5. Phạm vi | B: "Cả ba đợt". Trước đợt 2 và đợt 3 gửi điểm cần chốt; đợt 3 gửi thiết kế, cách chuyển dữ liệu cũ, cách lùi bản trước khi viết |
+| 5. Phạm vi | B: "Cả ba đợt". Trước đợt 2 và đợt 3 gửi điểm cần chốt; đợt 3 gửi thiết kế, cách chuyển dữ liệu cũ, cách lùi bản trước khi viết . Chủ dự án gõ thêm cùng ngày: "Đợt 1 và 2 trước", nên xong đợt 2 thì hỏi lại rồi mới làm đợt 3 |
 
 Câu chữ đợt 1: "Duyệt cả bốn". Xoá một cuộc: "Xoá luôn bản giữ lại" (`.hong` và file tạm của dự án đó). Các điểm "sẽ tự
 chọn" còn lại: đồng ý. Câu báo "chưa xoá hết" của lệnh dọn là câu chữ mới, phải duyệt trước khi đẩy.
