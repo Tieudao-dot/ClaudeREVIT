@@ -652,6 +652,16 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   không sửa trong UX 3, ghi vào "giới hạn đã biết"; việc riêng theo quy trình đầy đủ, mở sau khi UX 3 chốt.
 - **22/12/2026, CI chỉ tự chạy với nhánh tên `rvt/**-test` (và `rvt/lv1-gop*`)**, và không chạy khi đẩy một commit đã có
   sẵn lên nhánh mới: nhánh nào cần CI thì đặt tên kết thúc bằng `-test` ngay từ đầu.
+- **22/12/2026, "Lịch sử trò chuyện, việc riêng"** (kế hoạch `docs/cai-thien/ke-hoach-lich-su.md`, nhánh `rvt/lich-su`; quy
+  trình đầy đủ; thread UX 3 làm). Chủ dự án chốt bằng nút bấm: đang tắt "Lưu lịch sử" mà xoá một cuộc: "Xoá thật trên máy";
+  hai cửa sổ Revit, xoá ở cửa sổ này thì cửa sổ kia ghi lại: "Sửa hai nút xoá lớn trước" (xoá từng cuộc chờ đợt 3); bản
+  Claude Code tự giữ khoảng 30 ngày: "'Xoá toàn bộ' dọn luôn" (gọi lệnh dọn chính thức của Claude Code, chỉ cho thư mục làm
+  việc riêng của add-in; dọn không được thì báo chưa xoá hết; chưa chạy thử, chủ dự án thử trên máy thật); lưu đè lên dự án
+  đủ 20 cuộc: "Giữ hết, bỏ dần có báo"; phạm vi: "Cả ba đợt" (1 riêng tư, 2 mất dữ liệu và điểm nhẹ, 3 đổi cách lưu); câu
+  chữ đợt 1: "Duyệt cả bốn" ("Mình chưa xoá được vì lịch sử đang bận. Bạn thử lại sau nhé."; "Thư mục lịch sử là lối tắt nên
+  mình chưa xoá được. Bạn mở thư mục đó để xoá nhé."; "Nếu bạn từng lưu file này thành tên khác, lịch sử dưới tên cũ vẫn
+  còn."; "Khung chat đã đổi sang cuộc khác nên mình chưa xoá gì. Bạn bấm xoá lại nhé." thay câu duyệt buổi sáng); xoá một
+  cuộc: "Xoá luôn bản giữ lại" (`.hong`). Trên máy build không chạy lệnh dọn, chỉ `--help`; test bằng Claude giả.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
