@@ -46,6 +46,12 @@ namespace AIchatREVIT.Agent
 
         public string ModeDescription => AgentTexts.ModeDescription;
 
+        /// <summary>
+        /// Lượt sau thuộc một cuộc trò chuyện khác (cuộc trò chuyện mới, mở lại cuộc khác, mất phiên): nơi nhớ "trợ lý đã đọc gì" (quy tắc
+        /// dự án) phải tính lại. Gọi trên luồng bất kỳ.
+        /// </summary>
+        public event EventHandler? ConversationChanged;
+
         /// <summary>Mã phiên đang nhớ (null: lượt sau mở cuộc trò chuyện mới).</summary>
         public string? CurrentSessionId
         {
@@ -83,6 +89,8 @@ namespace AIchatREVIT.Agent
                 _sessionId = ClaudeSessionId.IsValid(sessionId) ? sessionId : null;
                 _generation++;
             }
+
+            ConversationChanged?.Invoke(this, EventArgs.Empty);
         }
 
         private string ComputeResumeCode()
@@ -180,11 +188,15 @@ namespace AIchatREVIT.Agent
         {
             lock (_sessionGate)
             {
-                if (_generation == generation)
+                if (_generation != generation)
                 {
-                    _sessionId = null;
+                    return;
                 }
+
+                _sessionId = null;
             }
+
+            ConversationChanged?.Invoke(this, EventArgs.Empty);
         }
 
         /// <summary>Một lượt đang chạy: đọc luồng JSON trên một luồng riêng, canh giờ trên luồng gọi.</summary>

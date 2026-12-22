@@ -231,7 +231,12 @@ namespace AIchatREVIT.Tools.Core
         /// Hiện thẻ và chờ. Mọi chuyện bất thường trả <see cref="ApprovalResponse.None"/> (= Không). Đợt LV1 (gộp bước): thời gian chờ khách
         /// (kể cả lúc xếp hàng sau thẻ khác) không tính vào hạn chờ lệnh (<see cref="CallWaitClock"/>, tối đa <see cref="ToolLimits.ApprovalPauseBudget"/>).
         /// </summary>
-        public ApprovalResponse Ask(ApprovalRequest request)
+        /// <param name="ensureVisibleOverride">
+        /// Thay cách kiểm khung chat đã gắn, cho câu hỏi đến từ luồng nền (đọc thư mục dự án): ở đó không mở lại được khung chat bằng
+        /// Revit API. Null là dùng cách đã gắn.
+        /// </param>
+        /// <param name="cancel">Huỷ (Dừng lượt, đổi file) thì thẻ bị gỡ và là "Không".</param>
+        public ApprovalResponse Ask(ApprovalRequest request, Func<bool>? ensureVisibleOverride = null, CancellationToken cancel = default)
         {
             if (request == null)
             {
@@ -240,11 +245,11 @@ namespace AIchatREVIT.Tools.Core
 
             using (CallWaitClock.Pause())
             {
-                return AskCore(request);
+                return AskCore(request, ensureVisibleOverride, cancel);
             }
         }
 
-        private ApprovalResponse AskCore(ApprovalRequest request)
+        private ApprovalResponse AskCore(ApprovalRequest request, Func<bool>? ensureVisibleOverride, CancellationToken stop)
         {
             IApprovalSurface? surface;
             Func<bool>? ensureVisible;
@@ -256,7 +261,12 @@ namespace AIchatREVIT.Tools.Core
                 waiter = _waiter;
             }
 
-            if (surface == null)
+            if (ensureVisibleOverride != null)
+            {
+                ensureVisible = ensureVisibleOverride;
+            }
+
+            if (surface == null || stop.IsCancellationRequested)
             {
                 return ApprovalResponse.None;
             }
@@ -271,12 +281,8 @@ namespace AIchatREVIT.Tools.Core
             bool entered = false;
             try
             {
-                entered = _oneAtATime.Wait(_timeout);
-                if (entered)
-                {
-                    _asking.Value = true;
-                }
-
+                _asking.Value = true;
+                entered = WaitForTurn(waiter, stop);
                 if (!entered)
                 {
                     return ApprovalResponse.None;
@@ -294,7 +300,7 @@ namespace AIchatREVIT.Tools.Core
                     return ApprovalResponse.None;
                 }
 
-                using (var cancel = new CancellationTokenSource())
+                using (var cancel = CancellationTokenSource.CreateLinkedTokenSource(stop))
                 {
                     Task<ApprovalResponse>? answer;
                     try
@@ -321,7 +327,7 @@ namespace AIchatREVIT.Tools.Core
                         done = false;
                     }
 
-                    if (!done)
+                    if (!done || stop.IsCancellationRequested)
                     {
                         try
                         {
@@ -349,10 +355,46 @@ namespace AIchatREVIT.Tools.Core
             }
             finally
             {
+                _asking.Value = false;
                 if (entered)
                 {
-                    _asking.Value = false;
                     _oneAtATime.Release();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Chờ tới lượt hiện thẻ bằng cùng cách chờ câu trả lời: thẻ đang mở có thể do luồng nền hỏi (đọc thư mục dự án), nên luồng chính
+        /// phải tiếp tục bơm tin nhắn để khách bấm được thẻ đó, không được chặn cứng.
+        /// </summary>
+        private bool WaitForTurn(IApprovalWaiter waiter, CancellationToken stop)
+        {
+            if (_oneAtATime.Wait(0))
+            {
+                return true;
+            }
+
+            using (var cancel = CancellationTokenSource.CreateLinkedTokenSource(stop))
+            {
+                Task turn = _oneAtATime.WaitAsync(cancel.Token);
+                try
+                {
+                    waiter.Wait(turn, _timeout);
+                }
+                catch (Exception)
+                {
+                    // Cách chờ lỗi: coi như không tới lượt (trừ khi đã tới).
+                }
+
+                cancel.Cancel();
+                try
+                {
+                    turn.Wait(Timeout.Infinite); // đã huỷ nên xong ngay; đã kịp tới lượt thì giữ lượt
+                    return true;
+                }
+                catch (AggregateException)
+                {
+                    return false;
                 }
             }
         }

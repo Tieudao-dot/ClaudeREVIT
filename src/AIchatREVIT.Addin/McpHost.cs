@@ -78,6 +78,7 @@ namespace AIchatREVIT.Addin
                 };
                 McpToken token = McpToken.Generate();
                 IMcpToolProvider provider = SkillHost.WithSkills(tools, SafetyServices.Log); // + lệnh đọc Skill vẽ (giai đoạn 5)
+                provider = ProjectHost.WithProjects(provider, SafetyServices.Log); // + lệnh thư mục dự án (chỉ hiện khi file đang mở thuộc dự án)
                 int toolCount = provider.ListTools().Count;
                 server = new McpHttpServer(provider, token, options);
                 server.Faulted += SafetyServices.OnMcpFaulted;
@@ -103,7 +104,7 @@ namespace AIchatREVIT.Addin
                 McpOnDemandConfigPath = host?.OnDemandConfigPath,
                 McpServerName = McpServerDefaults.ServerName,
                 McpUnavailableReason = host == null ? (startError ?? "không rõ lý do") : null,
-                ToolDisplayNames = ToolNames.DisplayNames,
+                ToolDisplayNames = ProjectHost.WithDisplayNames(ToolNames.DisplayNames),
             };
         }
 

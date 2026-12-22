@@ -53,7 +53,24 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Hạn chờ đọc một file và ghi file quy tắc vào thư mục dự án (chủ dự án duyệt 22/12/2026).</summary>
         public static readonly TimeSpan FileTimeout = TimeSpan.FromSeconds(60);
 
+        /// <summary>
+        /// Công tắc trong mã: lệnh vẽ đầu tiên của cuộc trò chuyện bị trả lại tới khi trợ lý đọc quy tắc dự án đang bật. false thì chỉ
+        /// còn dòng mục lục quy tắc trong lời gửi.
+        /// </summary>
+        public static readonly bool RequireRulesBeforeDrawing = true;
+
         // ---------------- số kỹ thuật, khách không thấy ----------------
+
+        /// <summary>Số file mỗi trang khi liệt kê cho trợ lý.</summary>
+        internal const int ListPageSize = 100;
+
+        /// <summary>Một lần gọi đọc file quá ngần này thì trả phần đã có kèm con trỏ (không để một lệnh chạy quá lâu).</summary>
+        internal static readonly TimeSpan ReadCallBudget = TimeSpan.FromSeconds(60);
+
+        /// <summary>Độ dài một ý và ghi chú "trang / phần" trợ lý đề xuất.</summary>
+        internal const int MaxIdeaChars = 500;
+
+        internal const int MaxIdeaWhereChars = 100;
 
         /// <summary>Độ dài một phần nội dung đưa cho trợ lý.</summary>
         internal const int PartChars = 20000;

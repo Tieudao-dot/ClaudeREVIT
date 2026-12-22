@@ -1,0 +1,65 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using AIchatREVIT.Tools.Core;
+
+namespace AIchatREVIT.Chat.Projects
+{
+    /// <summary>Câu hỏi trước khi đọc file dự án.</summary>
+    public sealed class ProjectReadQuestion
+    {
+        public ProjectReadQuestion(string projectName, IReadOnlyList<string> files, int charsAlreadyRead)
+        {
+            ProjectName = projectName;
+            Files = files;
+            CharsAlreadyRead = charsAlreadyRead;
+        }
+
+        public string ProjectName { get; }
+
+        /// <summary>Mỗi dòng một file sắp đọc.</summary>
+        public IReadOnlyList<string> Files { get; }
+
+        /// <summary>Khác 0: đây là câu hỏi đọc tiếp sau một đoạn dài.</summary>
+        public int CharsAlreadyRead { get; }
+    }
+
+    /// <summary>Hỏi khách trước khi đọc. True chỉ khi khách bấm đồng ý. Gọi trên luồng nền.</summary>
+    public interface IProjectReadConsent
+    {
+        bool Ask(ProjectReadQuestion question, CancellationToken cancel);
+    }
+
+    /// <summary>
+    /// Hỏi bằng thẻ trong khung chat, cùng nơi hiện thẻ với cổng an toàn (<see cref="ApprovalBroker"/>): hết giờ, khung chat đóng, Dừng,
+    /// lỗi đều là không đọc.
+    /// </summary>
+    public sealed class ApprovalProjectReadConsent : IProjectReadConsent
+    {
+        private readonly ApprovalBroker _broker;
+        private readonly Func<bool> _paneShown;
+
+        /// <param name="paneShown">Khung chat đang hiện (gọi được từ luồng nền). False thì không hỏi và không đọc.</param>
+        public ApprovalProjectReadConsent(ApprovalBroker broker, Func<bool> paneShown)
+        {
+            _broker = broker ?? throw new ArgumentNullException(nameof(broker));
+            _paneShown = paneShown ?? throw new ArgumentNullException(nameof(paneShown));
+        }
+
+        public bool Ask(ProjectReadQuestion question, CancellationToken cancel)
+        {
+            if (question == null)
+            {
+                throw new ArgumentNullException(nameof(question));
+            }
+
+            string project = ProjectIdeas.OneLine(question.ProjectName);
+            string instruction = question.CharsAlreadyRead > 0
+                ? ChatTexts.ProjectReadMoreQuestion(question.CharsAlreadyRead, question.Files.Count, project)
+                : ChatTexts.ProjectReadQuestion(question.Files.Count, project);
+            var request = new ApprovalRequest(SafetyTexts.DialogTitle, instruction, string.Empty, question.Files,
+                new[] { ChatTexts.ProjectReadYes, ChatTexts.ProjectReadNo }, declineIndex: 1);
+            return _broker.Ask(request, _paneShown, cancel).Choice == 0;
+        }
+    }
+}

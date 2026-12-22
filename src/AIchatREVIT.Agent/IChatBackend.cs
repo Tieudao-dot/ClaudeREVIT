@@ -51,7 +51,15 @@ namespace AIchatREVIT.Agent
         }
 
         /// <summary>Đúng câu người dùng gõ (giữ nguyên xuống dòng).</summary>
-        public string Text { get; }
+        public string Text { get; private set; }
+
+        /// <summary>Cùng lượt, lời gửi khác (thư mục dự án thêm dòng mục lục quy tắc); mọi thứ khác, kể cả cờ xem trước, giữ nguyên.</summary>
+        public ChatTurnRequest WithText(string text)
+        {
+            var copy = (ChatTurnRequest)MemberwiseClone();
+            copy.Text = text ?? throw new ArgumentNullException(nameof(text));
+            return copy;
+        }
 
         /// <summary>Đợt nâng cấp N10: lượt xem trước (mặc định không).</summary>
         public bool Preview { get; }

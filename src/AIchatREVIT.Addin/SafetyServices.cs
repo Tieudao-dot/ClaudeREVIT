@@ -215,6 +215,7 @@ namespace AIchatREVIT.Addin
         public static IChatBackend Guard(IChatBackend backend)
         {
             SafetyPolicyGate gate = Gate;
+            backend = ProjectHost.Wrap(backend); // thư mục dự án: trong cùng, chỉ chạy khi lượt thật sự được gửi đi
             backend = DeviceHost.Guard(backend);
             backend = new PreviewChatBackend(backend, Preview); // N10: báo cổng xem trước khi lượt bắt đầu (sau màn hình lần chạy đầu)
 

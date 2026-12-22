@@ -101,6 +101,7 @@ namespace AIchatREVIT.Addin
 
                 ProjectIdentity identity = IdentityOf(document, refresh: false);
                 _lastActive = identity;
+                ProjectHost.SetActiveFile(identity);
                 _controller?.ActivateDocument(identity);
             });
         }
@@ -134,6 +135,7 @@ namespace AIchatREVIT.Addin
                 if (_lastActive != null && string.Equals(_lastActive.RuntimeKey, identity.RuntimeKey, StringComparison.Ordinal))
                 {
                     _lastActive = identity;
+                    ProjectHost.SetActiveFile(identity);
                 }
 
                 _controller?.DocumentIdentityChanged(identity);
@@ -168,6 +170,7 @@ namespace AIchatREVIT.Addin
                 if (_lastActive != null && string.Equals(_lastActive.RuntimeKey, key, StringComparison.Ordinal))
                 {
                     _lastActive = null;
+                    ProjectHost.SetActiveFile(null);
                 }
 
                 _controller?.CloseDocument(key);
