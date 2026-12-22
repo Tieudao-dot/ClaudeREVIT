@@ -374,6 +374,8 @@ namespace AIchatREVIT.Chat.Projects
                 job.Unreadable.AddRange(numbers.Where(n => !_listing.File(n)!.CanRead));
             }
 
+            // Consent sửa job (bỏ file quá giới hạn) trước khi hỏi: thẻ không hiện được thì phải trả job về như cũ.
+            var before = (Numbers: new List<int>(job.Numbers), job.Current, job.Part, job.Full);
             job.Full = full;
             var notIncluded = new List<int>();
             McpToolResult? refused;
@@ -386,6 +388,7 @@ namespace AIchatREVIT.Chat.Projects
                 // Chưa đọc gì, khách chưa trả lời gì: không tính là từ chối, giữ con trỏ để xin lại trong lượt.
                 if (cursorUsed != null)
                 {
+                    (job.Numbers, job.Current, job.Part, job.Full) = before;
                     _jobs[cursorUsed] = job;
                 }
 

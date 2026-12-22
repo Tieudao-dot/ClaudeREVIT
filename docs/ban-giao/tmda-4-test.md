@@ -33,6 +33,14 @@ Test ở `ProjectPanelHardeningTests.cs`; 14 bài đỏ trước khi sửa.
 - "Để sau", "Gỡ khỏi danh sách", "Xem hai bản" dùng đúng `CR.TextButton`, cùng kiểu nút "Đóng" của Trợ giúp: để nguyên.
 - Gộp `origin/rvt/on-dinh-3-test` @ `e9ebd9b` (4 file test).
 
+## Soi lại bản sửa các điểm nhỏ (`687a3ad`)
+
+- Sửa 1 lỗi: Revit bận đúng lúc xin đọc tiếp bằng con trỏ, khi có file bị loại vì quá giới hạn: lần xin lại làm các file đó
+  biến mất khỏi bảng cuối. Nay trả việc đọc về như trước khi hỏi (`ProjectBusyReviewTests`).
+- Khung đóng, hết giờ, Dừng, "Không đọc", lỗi quá giờ từ chính thẻ: vẫn là từ chối, không thành "bận" (test).
+- Để lại: bỏ gắn file giữa chuỗi "Lưu thành" rồi lưu thành tiếp thì vẫn hỏi theo dự án của file đầu (chỉ là câu hỏi, không
+  tự gắn). Esc đóng ô chọn trước: chỉ đọc mã, chưa chạy WPF.
+
 ## Đã kiểm bằng test
 
 - Lỗi 1–14 ở trên.
