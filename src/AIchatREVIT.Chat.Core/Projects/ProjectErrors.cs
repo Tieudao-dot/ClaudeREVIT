@@ -30,6 +30,12 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Thư mục nằm trong OneDrive hay ổ đồng bộ đám mây: không hỗ trợ.</summary>
         FolderIsCloudSynced,
 
+        /// <summary>Chọn cả ổ đĩa: phải chọn một thư mục cụ thể.</summary>
+        FolderIsDriveRoot,
+
+        /// <summary>Không lần ra được vị trí thật của thư mục (để xét OneDrive / ổ đồng bộ): không nhận.</summary>
+        FolderUnresolved,
+
         /// <summary>Thư mục đã thuộc dự án khác (<see cref="ProjectException.ProjectId"/>).</summary>
         FolderInUse,
 

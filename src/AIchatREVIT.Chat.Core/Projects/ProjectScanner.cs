@@ -32,6 +32,9 @@ namespace AIchatREVIT.Chat.Projects
 
         /// <summary>Thư mục trong OneDrive / ổ đồng bộ đám mây: không hỗ trợ.</summary>
         CloudSynced,
+
+        /// <summary>Không lần ra được vị trí thật của thư mục.</summary>
+        Unresolved,
     }
 
     public enum SkipReason
@@ -266,8 +269,14 @@ namespace AIchatREVIT.Chat.Projects
                 return new ProjectListing(root, ScanStatus.IsLink);
             }
 
+            CloudFolders.Place place = cloud.Locate(root, string.Empty, out string realRoot);
+            if (place != CloudFolders.Place.Ok)
+            {
+                return new ProjectListing(root, place == CloudFolders.Place.Cloud ? ScanStatus.CloudSynced : ScanStatus.Unresolved);
+            }
+
             var listing = new ProjectListing(root, ScanStatus.Ok);
-            Func<FileSystemInfo, bool> isCloud = cloud.EntryCheck();
+            Func<FileSystemInfo, bool> isCloud = cloud.EntryCheck(root, realRoot);
 
             // Theo chiều sâu, file của một thư mục trước, tên theo thứ tự: số thứ tự không phụ thuộc thứ tự của hệ thống file.
             var stack = new Stack<(DirectoryInfo Directory, string Relative, int Depth)>();
@@ -325,6 +334,12 @@ namespace AIchatREVIT.Chat.Projects
 
                     // Thư mục con add-in ghi quy tắc vào: không phải tài liệu của khách.
                     if (depth == 0 && isDirectory && string.Equals(entry.Name, ProjectRuleStore.FolderName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    // File tạm của Office khi đang mở tài liệu: không phải tài liệu, không đếm, không báo.
+                    if (!isDirectory && entry.Name.StartsWith("~$", StringComparison.Ordinal))
                     {
                         continue;
                     }

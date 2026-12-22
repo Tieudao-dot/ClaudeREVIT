@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
@@ -115,15 +116,20 @@ namespace AIchatREVIT.Chat.Projects
         {
             string cleanName = CleanName(name);
             string full = FolderAccess.Normalize(folder) ?? throw new ProjectException(ProjectError.FolderInvalid);
-            ProjectError? problem = CheckFolder(full, token);
+            ProjectError? problem = Inspect(full, token, out string real);
             if (problem != null)
             {
                 throw new ProjectException(problem.Value);
             }
 
+            // Hai đường dẫn khác nhau cùng về một chỗ thật cũng là trùng thư mục. Lần trước khi lấy khoá: ổ mạng chậm không được
+            // làm phiên Revit khác chờ.
+            IDictionary<string, string> realFolders = RealFolders(Read().Select(p => p.Folder), token);
+
             return Mutate(projects =>
             {
-                ProjectInfo? holder = projects.FirstOrDefault(p => SameFolder(p.Folder, full));
+                ProjectInfo? holder = projects.FirstOrDefault(p =>
+                    SameFolder(p.Folder, full) || SameFolder(realFolders.TryGetValue(p.Folder, out string? other) ? other : p.Folder, real));
                 if (holder != null)
                 {
                     throw new ProjectException(ProjectError.FolderInUse, holder.Id);
@@ -300,29 +306,93 @@ namespace AIchatREVIT.Chat.Projects
                 StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Thư mục còn mở được không; null là dùng được.</summary>
-        public ProjectError? CheckFolder(string folder, CancellationToken token = default)
+        public ProjectError? CheckFolder(string folder, CancellationToken token = default) => Inspect(folder, token, out _);
+
+        /// <summary>
+        /// Vị trí thật của từng thư mục, hỏi cùng lúc trong một hạn chờ. Thư mục không trả lời thì không có trong kết quả (so theo
+        /// đường đã lưu).
+        /// </summary>
+        private IDictionary<string, string> RealFolders(IEnumerable<string> folders, CancellationToken token)
         {
+            var found = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
+            List<Thread> threads = folders.Distinct(StringComparer.Ordinal).Select(folder => new Thread(() =>
+            {
+                try
+                {
+                    string? real = Cloud.RealPath(folder);
+                    if (real != null)
+                    {
+                        found[folder] = real;
+                    }
+                }
+                catch (Exception)
+                {
+                    // Không lần ra được: so theo đường đã lưu.
+                }
+            })
+            {
+                IsBackground = true,
+                Name = "AIchatREVIT folder",
+            }).ToList();
+            threads.ForEach(t => t.Start());
+            var watch = Stopwatch.StartNew();
+            foreach (Thread thread in threads)
+            {
+                while (!thread.Join(20) && watch.Elapsed < FolderTimeout)
+                {
+                    token.ThrowIfCancellationRequested();
+                }
+            }
+
+            return new Dictionary<string, string>(found, StringComparer.Ordinal);
+        }
+
+        private ProjectError? Inspect(string folder, CancellationToken token, out string realFolder)
+        {
+            realFolder = folder;
+            string? normalized = FolderAccess.Normalize(folder);
+            if (normalized != null && FolderAccess.IsDriveRoot(normalized))
+            {
+                return ProjectError.FolderIsDriveRoot;
+            }
+
             try
             {
-                return FolderAccess.Run<ProjectError?>(
+                (ProjectError? problem, string real) = FolderAccess.Run<(ProjectError?, string)>(
                     _ =>
                     {
                         // OneDrive trước: từ chối cả khi thư mục đang không mở được, cùng một lý do ở mọi máy.
                         if (Cloud.IsCloud(folder))
                         {
-                            return ProjectError.FolderIsCloudSynced;
+                            return (ProjectError.FolderIsCloudSynced, folder);
                         }
 
                         var directory = new DirectoryInfo(folder);
                         if (!directory.Exists)
                         {
-                            return ProjectError.FolderUnavailable;
+                            return (ProjectError.FolderUnavailable, folder);
                         }
 
-                        return FolderAccess.IsLink(directory) ? ProjectError.FolderIsLink : (ProjectError?)null;
+                        if (FolderAccess.IsLink(directory))
+                        {
+                            return (ProjectError.FolderIsLink, folder);
+                        }
+
+                        // Thư mục nằm trong một lối tắt: xét trên vị trí thật.
+                        switch (Cloud.Locate(folder, string.Empty, out string located))
+                        {
+                            case CloudFolders.Place.Cloud:
+                                return (ProjectError.FolderIsCloudSynced, folder);
+                            case CloudFolders.Place.Unresolved:
+                                return (ProjectError.FolderUnresolved, folder);
+                            default:
+                                return ((ProjectError?)null, located);
+                        }
                     },
                     FolderTimeout,
                     token);
+                realFolder = real;
+                return problem;
             }
             catch (Exception ex) when (FolderAccess.IsDiskError(ex))
             {
@@ -344,6 +414,40 @@ namespace AIchatREVIT.Chat.Projects
                 T result = change(projects);
                 Write(projects);
                 return result;
+            }
+        }
+
+        /// <summary>Như <see cref="Mutate{T}"/> nhưng chỉ ghi khi <paramref name="change"/> trả true.</summary>
+        internal void Update(Func<List<ProjectInfo>, bool> change)
+        {
+            using (Lock())
+            {
+                List<ProjectInfo> projects = Read();
+                if (change(projects))
+                {
+                    Write(projects);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Khoá riêng cho việc ghi vào thư mục của một dự án. Lấy TRONG luồng làm việc đĩa và giữ tới khi việc đĩa xong thật (kể cả
+        /// khi luồng gọi đã hết hạn chờ), để một lần ghi treo không đè lên lần ghi sau. Không lấy khi đang giữ <see cref="Lock"/>.
+        /// </summary>
+        internal IDisposable LockFolder(string projectId, CancellationToken token)
+        {
+            while (true)
+            {
+                token.ThrowIfCancellationRequested();
+                try
+                {
+                    Directory.CreateDirectory(Locations.Directory);
+                    return new FileStream(Locations.FolderLockFile(projectId), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    Thread.Sleep(15);
+                }
             }
         }
 

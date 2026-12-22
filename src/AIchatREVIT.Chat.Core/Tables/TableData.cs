@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using AIchatREVIT.Skills;
 
 namespace AIchatREVIT.Chat.Tables
 {
@@ -284,7 +285,7 @@ namespace AIchatREVIT.Chat.Tables
                 sb.Append(c);
             }
 
-            string text = sb.ToString();
+            string text = CombiningMarks.Limit(sb.ToString());
             try
             {
                 return text.Normalize(NormalizationForm.FormC);

@@ -28,6 +28,9 @@ namespace AIchatREVIT.Chat.Projects
 
         public string LockFile => Path.Combine(Directory, "projects.lock");
 
+        /// <summary>Khoá việc đọc / ghi file quy tắc trong thư mục của một dự án, giữa các phiên Revit.</summary>
+        public string FolderLockFile(string projectId) => Path.Combine(Directory, "folder-" + projectId + ".lock");
+
         public string RulesDirectory(string projectId) => Path.Combine(Directory, "rules", projectId);
 
         public string RuleFile(string projectId, string ruleId) => Path.Combine(RulesDirectory(projectId), ruleId + ".md");

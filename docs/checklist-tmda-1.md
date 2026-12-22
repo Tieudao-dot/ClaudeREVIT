@@ -19,3 +19,11 @@ TM1 chưa có giao diện nên **chưa bấm được gì**. Mọi việc dướ
 | 12 | Sửa tay file quy tắc bằng Notepad (lưu UTF-8 và ANSI) | Thẻ "đã đổi", không tự ghi đè |
 | 13 | File `.docx`, `.xlsx` thật do Office tạo (có đầu trang, chú thích, trang ẩn) | Nội dung đủ, trang ẩn ghi "(trang ẩn)" |
 | 14 | Mở hai Revit cùng lúc, mỗi bên lưu cùng một quy tắc | Bên lưu sau được báo quy tắc đã đổi, không mất chữ |
+| 15 | `mklink /J D:\LoiTat D:\Thuong`, chọn `D:\LoiTat\NhaA` làm thư mục dự án; làm lại với lối tắt trỏ vào OneDrive | Cái đầu nhận, đọc và lưu quy tắc được; cái sau từ chối như OneDrive |
+| 16 | Chọn thư mục trên ổ ánh xạ (vd `Z:\HoSo`), trên ổ tạo bằng `subst`, và trên ổ ảo nếu có (ổ RAM, VeraCrypt) | Nhận được. Ổ nào bị báo "không lần ra vị trí thật" thì ghi lại loại ổ |
+| 17 | Tạo dự án bằng `Z:\HoSo`, rồi tạo dự án thứ hai bằng đường `\\máy\chia-sẻ\HoSo` cùng chỗ | Cái thứ hai báo thư mục đã thuộc dự án khác |
+| 18 | Chọn `D:\`, chọn `Z:\` | Từ chối, bảo chọn một thư mục cụ thể |
+| 19 | Mở một file Word trong thư mục dự án rồi liệt kê | Không thấy file `~$…` |
+| 20 | Dự án có vài quy tắc trên ổ mạng, rút mạng, kiểm quy tắc; cùng lúc mở Revit thứ hai lưu quy tắc | Chờ tối đa khoảng 60 giây một lần (không nhân số file); Revit thứ hai không bị báo "bận" |
+| 21 | Xoá một file trong `%AppData%\AIchatREVIT\projects\rules\…` rồi kiểm quy tắc | Báo đúng tên quy tắc hỏng, quy tắc khác vẫn áp dụng, lấy lại được từ thư mục dự án |
+

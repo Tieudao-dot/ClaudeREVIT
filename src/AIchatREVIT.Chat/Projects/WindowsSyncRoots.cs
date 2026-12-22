@@ -26,13 +26,10 @@ namespace AIchatREVIT.Chat.Projects
         public static IEnumerable<string> Read()
         {
             var roots = new List<string>();
-            try
-            {
-                using (RegistryKey? engines = Registry.CurrentUser.OpenSubKey(SyncEngines, false))
-                {
-                    Add(roots, engines, string.Empty, "MountPoint");
-                }
 
+            // Hai nguồn đọc riêng: nguồn phụ (không có tài liệu) lỗi thì danh sách chính của Windows vẫn được đọc.
+            Try(() =>
+            {
                 string? sid;
                 using (WindowsIdentity identity = WindowsIdentity.GetCurrent())
                 {
@@ -47,13 +44,27 @@ namespace AIchatREVIT.Chat.Projects
                         Add(roots, manager, @"\UserSyncRoots", sid);
                     }
                 }
+            });
+            Try(() =>
+            {
+                using (RegistryKey? engines = Registry.CurrentUser.OpenSubKey(SyncEngines, false))
+                {
+                    Add(roots, engines, string.Empty, "MountPoint");
+                }
+            });
+            return roots;
+        }
+
+        private static void Try(Action source)
+        {
+            try
+            {
+                source();
             }
             catch (Exception ex) when (ex is SecurityException || ex is UnauthorizedAccessException || ex is IOException || ex is ArgumentException)
             {
                 // Đọc được tới đâu dùng tới đó.
             }
-
-            return roots;
         }
 
         /// <summary>Với mỗi khoá con của <paramref name="parent"/>, lấy giá trị chữ <paramref name="value"/>.</summary>

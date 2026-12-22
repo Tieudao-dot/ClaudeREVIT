@@ -14,6 +14,18 @@ namespace AIchatREVIT.Chat.Projects
     /// </summary>
     public sealed class CloudFolders
     {
+        /// <summary>Kết quả xét vị trí thật của một đường dẫn.</summary>
+        internal enum Place
+        {
+            Ok,
+
+            /// <summary>Vị trí thật thuộc ổ đồng bộ đám mây.</summary>
+            Cloud,
+
+            /// <summary>Không lần ra được vị trí thật: không nhận.</summary>
+            Unresolved,
+        }
+
         private static readonly string[] Variables = { "OneDrive", "OneDriveCommercial", "OneDriveConsumer" };
 
         // Thuộc tính file của Windows (winnt.h) mà System.IO.FileAttributes không đặt tên.
@@ -25,6 +37,7 @@ namespace AIchatREVIT.Chat.Projects
         private readonly Func<string, string?> _environment;
         private readonly Func<FileSystemInfo, bool> _marked;
         private readonly Func<IEnumerable<string>> _syncRoots;
+        private readonly Func<string, string?> _realPath;
 
         /// <summary>
         /// Nguồn danh sách đồng bộ của máy. Lõi không đọc registry; add-in cắm <c>WindowsSyncRoots.Read</c> (project
@@ -35,8 +48,14 @@ namespace AIchatREVIT.Chat.Projects
         /// <param name="environment">Nguồn biến môi trường; null là của tiến trình.</param>
         /// <param name="marked">Mục có cờ / thuộc tính đám mây không; null là hỏi Windows.</param>
         /// <param name="syncRoots">Các thư mục đang đồng bộ theo Windows; null là <see cref="SystemSyncRoots"/>.</param>
-        public CloudFolders(Func<string, string?>? environment = null, Func<FileSystemInfo, bool>? marked = null, Func<IEnumerable<string>>? syncRoots = null)
+        /// <param name="realPath">Đường dẫn thật (qua mọi lối tắt), null nếu không lần ra được; tham số null là hỏi hệ điều hành.</param>
+        public CloudFolders(
+            Func<string, string?>? environment = null,
+            Func<FileSystemInfo, bool>? marked = null,
+            Func<IEnumerable<string>>? syncRoots = null,
+            Func<string, string?>? realPath = null)
         {
+            _realPath = realPath ?? RealPaths.Resolve;
             _syncRoots = syncRoots ?? (() => SystemSyncRoots?.Invoke() ?? Enumerable.Empty<string>());
             _environment = environment ?? Environment.GetEnvironmentVariable;
             _marked = marked ?? HasCloudMark;
@@ -54,20 +73,56 @@ namespace AIchatREVIT.Chat.Projects
             return (attributes & FileAttributes.ReparsePoint) != 0 && ((reparseTag & 0xFFFF0FFF) == 0x9000001A || reparseTag == 0x80000021);
         }
 
+        /// <summary>Đường dẫn thật, null nếu không lần ra được.</summary>
+        internal string? RealPath(string fullPath)
+        {
+            string? real = _realPath(fullPath);
+            return real == null ? null : FolderAccess.Normalize(real);
+        }
+
+        /// <summary>
+        /// Lần ra vị trí thật của thư mục dự án <paramref name="root"/> rồi xét đồng bộ trên vị trí đó (chủ dự án chốt 22/12/2026).
+        /// <paramref name="relative"/>: mục bên trong (đã kiểm không đi qua lối tắt). Chạm đĩa: gọi trên luồng có hạn chờ.
+        /// </summary>
+        internal Place Locate(string root, string relative, out string realRoot)
+        {
+            realRoot = RealPath(root) ?? string.Empty;
+            if (realRoot.Length == 0)
+            {
+                return Place.Unresolved;
+            }
+
+            string full = relative.Length == 0 ? realRoot : Path.Combine(realRoot, relative);
+            return IsCloud(full, RealRoots()) ? Place.Cloud : Place.Ok;
+        }
+
         /// <summary>
         /// Phép kiểm cho các mục bên trong một thư mục (danh sách đồng bộ đọc một lần cho cả lượt): có dấu đám mây, hoặc là thư
-        /// mục gốc của một nơi đồng bộ nằm bên trong.
+        /// mục gốc của một nơi đồng bộ nằm bên trong (xét cả theo đường đã chọn và theo vị trí thật).
         /// </summary>
-        internal Func<FileSystemInfo, bool> EntryCheck()
+        internal Func<FileSystemInfo, bool> EntryCheck(string root, string realRoot)
         {
-            List<string> roots = Roots();
-            return entry => _marked(entry) || (entry is DirectoryInfo && IsUnder(roots, entry.FullName));
+            List<string> roots = RealRoots();
+            return entry => _marked(entry)
+                || (entry is DirectoryInfo && (IsUnder(roots, entry.FullName)
+                    || IsUnder(roots, Path.Combine(realRoot, entry.FullName.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar)))));
+        }
+
+        /// <summary>Thư mục gốc đồng bộ, thêm vị trí thật của gốc nào đi qua lối tắt.</summary>
+        private List<string> RealRoots()
+        {
+            List<string> chosen = Roots(keepCase: true);
+            var roots = new List<string>(chosen.Select(r => r.ToUpperInvariant()));
+            roots.AddRange(chosen.Select(RealPath).Where(r => r != null).Select(r => r!.ToUpperInvariant()));
+            return roots;
         }
 
         /// <summary>Đường dẫn đầy đủ này (hay một thư mục cha) thuộc ổ đồng bộ. Mục chưa có trên đĩa thì chỉ xét phần đã có.</summary>
-        internal bool IsCloud(string fullPath)
+        internal bool IsCloud(string fullPath) => IsCloud(fullPath, Roots());
+
+        private bool IsCloud(string fullPath, List<string> roots)
         {
-            if (IsUnder(Roots(), fullPath))
+            if (IsUnder(roots, fullPath))
             {
                 return true;
             }
@@ -92,7 +147,7 @@ namespace AIchatREVIT.Chat.Projects
         }
 
         /// <summary>Thư mục gốc đồng bộ đã chuẩn hoá, chữ hoa. Nguồn lỗi thì bỏ nguồn đó, không ném lỗi.</summary>
-        private List<string> Roots()
+        private List<string> Roots(bool keepCase = false)
         {
             var values = new List<string?>(Variables.Select(v => _environment(v)));
             try
@@ -111,7 +166,7 @@ namespace AIchatREVIT.Chat.Projects
                 if (root != null)
                 {
                     // Không phân biệt hoa thường ở mọi nơi: thà từ chối nhầm còn hơn lọt.
-                    roots.Add(root.ToUpperInvariant());
+                    roots.Add(keepCase ? root : root.ToUpperInvariant());
                 }
             }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -31,13 +32,16 @@ namespace AIchatREVIT.Chat.Projects
 
         public bool PdfAvailable => _pdf != null;
 
+        /// <summary>Cho test: luồng đọc hiểu nội dung đã dừng hẳn.</summary>
+        internal Action? ExtractionEnded { get; set; }
+
         /// <summary>Đọc với hạn chờ đã duyệt (<see cref="ProjectLimits.FileTimeout"/>).</summary>
         public DocumentContent Read(ProjectListing listing, int number, CancellationToken token) =>
             Read(listing, number, ProjectLimits.FileTimeout, token);
 
         /// <param name="listing">Lần liệt kê của thư mục dự án.</param>
         /// <param name="number">Số thứ tự file.</param>
-        /// <param name="timeout">Hạn chờ mở và đọc file từ đĩa / ổ mạng.</param>
+        /// <param name="timeout">Hạn chờ cả lượt: mở, đọc từ đĩa / ổ mạng và đọc hiểu nội dung. Quá hạn thì việc đang chạy bị huỷ.</param>
         /// <param name="token">Huỷ: ném <see cref="OperationCanceledException"/>.</param>
         public DocumentContent Read(ProjectListing listing, int number, TimeSpan timeout, CancellationToken token)
         {
@@ -57,6 +61,7 @@ namespace AIchatREVIT.Chat.Projects
                 return DocumentContent.Unreadable(ReadReason.PdfNotAvailable);
             }
 
+            var watch = Stopwatch.StartNew();
             byte[] bytes;
             try
             {
@@ -77,11 +82,36 @@ namespace AIchatREVIT.Chat.Projects
                 return DocumentContent.Unreadable(ReadReason.CannotOpen);
             }
 
-            token.ThrowIfCancellationRequested();
-            DocumentContent result = Extract(file, bytes, token);
-            return _suspect != null && result.Status != ReadStatus.Unreadable && _suspect.IsSuspect(string.Concat(result.Parts), token)
-                ? DocumentContent.Unreadable(ReadReason.SuspectFont)
-                : result;
+            TimeSpan left = timeout - watch.Elapsed;
+            if (left <= TimeSpan.Zero)
+            {
+                return DocumentContent.Unreadable(ReadReason.TimedOut);
+            }
+
+            try
+            {
+                return FolderAccess.Run(
+                    cancel =>
+                    {
+                        try
+                        {
+                            DocumentContent result = Extract(file, bytes, cancel);
+                            return _suspect != null && result.Status != ReadStatus.Unreadable && _suspect.IsSuspect(string.Concat(result.Parts), cancel)
+                                ? DocumentContent.Unreadable(ReadReason.SuspectFont)
+                                : result;
+                        }
+                        finally
+                        {
+                            ExtractionEnded?.Invoke();
+                        }
+                    },
+                    left,
+                    token);
+            }
+            catch (TimeoutException)
+            {
+                return DocumentContent.Unreadable(ReadReason.TimedOut);
+            }
         }
 
         private DocumentContent Extract(ProjectFile file, byte[] bytes, CancellationToken token)
@@ -89,7 +119,7 @@ namespace AIchatREVIT.Chat.Projects
             switch (file.Kind)
             {
                 case ProjectFileKind.Word:
-                    return Word(bytes);
+                    return Word(bytes, token);
                 case ProjectFileKind.Excel:
                     return Excel(bytes, token);
                 case ProjectFileKind.Csv:
@@ -115,6 +145,13 @@ namespace AIchatREVIT.Chat.Projects
             if (!top.Exists)
             {
                 return (ReadReason.CannotOpen, null);
+            }
+
+            // Lối tắt ở thư mục cha có thể đã đổi đích từ lúc liệt kê: xét lại vị trí thật.
+            CloudFolders.Place place = cloud.Locate(root, file.RelativePath, out _);
+            if (place != CloudFolders.Place.Ok)
+            {
+                return (place == CloudFolders.Place.Cloud ? ReadReason.CloudSynced : ReadReason.CannotOpen, null);
             }
 
             if (!SafePaths.IsInside(root, path) || SafePaths.PassesThroughLink(root, path))
@@ -143,7 +180,7 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>File Office có mật khẩu (hay .doc / .xls đổi đuôi) là file OLE, không phải zip.</summary>
         private static bool IsOle(byte[] bytes) => bytes.Length >= 4 && bytes[0] == 0xD0 && bytes[1] == 0xCF && bytes[2] == 0x11 && bytes[3] == 0xE0;
 
-        private static DocumentContent Word(byte[] bytes)
+        private static DocumentContent Word(byte[] bytes, CancellationToken token)
         {
             if (IsOle(bytes))
             {
@@ -152,7 +189,7 @@ namespace AIchatREVIT.Chat.Projects
 
             try
             {
-                DocxReadResult result = DocxReader.ReadDocument(bytes);
+                DocxReadResult result = DocxReader.ReadDocument(bytes, token);
                 ReadNotes notes = ReadNotes.None;
                 if (result.Warnings.Contains(SkillErrors.WarningDocxMacro))
                 {
@@ -223,6 +260,7 @@ namespace AIchatREVIT.Chat.Projects
                         foreach (KeyValuePair<int, string> cell in cells)
                         {
                             // Giữ vị trí cột: mỗi cột trống là một dấu "|".
+                            token.ThrowIfCancellationRequested();
                             for (; column < cell.Key; column++)
                             {
                                 line.Append(" |");
@@ -303,7 +341,11 @@ namespace AIchatREVIT.Chat.Projects
                     continue;
                 }
 
-                output.Append(string.Join(" | ", record.Select(c => TableBuilder.Clean(c).Replace("|", "\\|")))).Append('\n');
+                output.Append(string.Join(" | ", record.Select(c =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    return TableBuilder.Clean(c).Replace("|", "\\|");
+                }))).Append('\n');
             }
 
             return DocumentContent.FromText(output.ToString(), ReadNotes.None);

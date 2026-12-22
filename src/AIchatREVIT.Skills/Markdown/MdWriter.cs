@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Threading;
 
 namespace AIchatREVIT.Skills.Markdown
 {
@@ -13,7 +14,10 @@ namespace AIchatREVIT.Skills.Markdown
     /// </summary>
     public static class MdWriter
     {
-        public static string Write(IEnumerable<MdBlock> blocks)
+        public static string Write(IEnumerable<MdBlock> blocks) => Write(blocks, int.MaxValue, default);
+
+        /// <summary>Như <see cref="Write(IEnumerable{MdBlock})"/>, dừng được và không viết quá <paramref name="maxChars"/> ký tự.</summary>
+        internal static string Write(IEnumerable<MdBlock> blocks, int maxChars, CancellationToken token)
         {
             var output = new StringBuilder();
             MdBlock? previous = null;
@@ -48,7 +52,7 @@ namespace AIchatREVIT.Skills.Markdown
 
                         break;
                     case MdTable table:
-                        WriteTable(table, output);
+                        WriteTable(table, output, maxChars, token);
                         break;
                     case MdListItem item:
                         if (!listContinues)
@@ -70,6 +74,7 @@ namespace AIchatREVIT.Skills.Markdown
                 }
 
                 previous = block;
+                Guard(output, maxChars, token);
             }
 
             // Văn bản kết thúc bằng một dấu xuống dòng, như SKILL.md do add-in ghi.
@@ -121,7 +126,16 @@ namespace AIchatREVIT.Skills.Markdown
             output.Append(' ', indent).Append(marker).Append(text);
         }
 
-        private static void WriteTable(MdTable table, StringBuilder output)
+        private static void Guard(StringBuilder output, int maxChars, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            if (output.Length > maxChars)
+            {
+                throw new SkillException(SkillErrors.DocxTooLarge);
+            }
+        }
+
+        private static void WriteTable(MdTable table, StringBuilder output, int maxChars, CancellationToken token)
         {
             int width = table.Rows.Count == 0 ? 0 : table.Rows.Max(r => r.Count);
             for (int r = 0; r < table.Rows.Count; r++)
@@ -137,6 +151,7 @@ namespace AIchatREVIT.Skills.Markdown
                 {
                     string cell = c < row.Count ? Inline(row[c], inTable: true).Replace("\n", " ") : string.Empty;
                     output.Append(' ').Append(cell).Append(cell.Length > 0 ? " |" : "|");
+                    Guard(output, maxChars, token);
                 }
 
                 if (r == 0)

@@ -33,6 +33,34 @@ namespace AIchatREVIT.Chat.Projects
 
         /// <summary>Trong OneDrive / ổ đồng bộ đám mây: không đọc, không ghi.</summary>
         CloudSynced,
+
+        /// <summary>
+        /// Bản trong dữ liệu add-in mất hoặc hỏng: quy tắc này không áp dụng. <see cref="RuleSyncStatus.FolderText"/> khác null thì
+        /// lấy lại được bằng <see cref="ProjectRuleStore.Resolve"/> (<see cref="RuleSide.Folder"/>).
+        /// </summary>
+        AddinDamaged,
+    }
+
+    /// <summary>Quy tắc đang áp dụng, và tên các quy tắc đang bật bị bỏ ra vì bản trong add-in mất hoặc hỏng.</summary>
+    public sealed class EffectiveRuleSet : IReadOnlyList<(string Name, string Text)>
+    {
+        private readonly List<(string Name, string Text)> _rules;
+
+        internal EffectiveRuleSet(List<(string Name, string Text)> rules, List<string> damaged)
+        {
+            _rules = rules;
+            Damaged = damaged;
+        }
+
+        public IReadOnlyList<string> Damaged { get; }
+
+        public int Count => _rules.Count;
+
+        public (string Name, string Text) this[int index] => _rules[index];
+
+        public IEnumerator<(string Name, string Text)> GetEnumerator() => _rules.GetEnumerator();
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     public sealed class RuleSaveResult
@@ -166,7 +194,7 @@ namespace AIchatREVIT.Chat.Projects
             }
 
             string text = Checked(content);
-            return _projects.Mutate(projects =>
+            RuleInfo created = _projects.Mutate(projects =>
             {
                 ProjectInfo project = ProjectStore.Find(projects, projectId);
                 if (project.RuleList.Count >= ProjectLimits.MaxRuleFiles)
@@ -182,27 +210,144 @@ namespace AIchatREVIT.Chat.Projects
                 var rule = new RuleInfo(ProjectStore.NewId(), clean);
                 WriteAddin(project, rule, text);
                 project.RuleList.Add(rule);
-                return new RuleSaveResult(rule, Hash(text), WriteFolder(project, rule, text, null, null, token));
+                return rule;
             });
+            return SyncFolder(projectId, created, text, null, token);
         }
 
         /// <param name="expectedHash">Mã nội dung lúc khách mở để sửa; khác bản đang lưu thì báo <see cref="ProjectError.RuleChanged"/>.</param>
         public RuleSaveResult Save(string projectId, string ruleId, string content, string? expectedHash = null, CancellationToken token = default)
         {
             string text = Checked(content);
-            return _projects.Mutate(projects =>
+            string previous;
+            RuleInfo rule;
+            using (_projects.Lock())
             {
-                ProjectInfo project = ProjectStore.Find(projects, projectId);
-                RuleInfo rule = Find(project, ruleId);
-                string previous = ReadAddin(project, rule);
+                ProjectInfo project = _projects.Get(projectId);
+                rule = Find(project, ruleId);
+                previous = ReadAddin(project, rule);
                 if (expectedHash != null && Hash(previous) != expectedHash)
                 {
                     throw new ProjectException(ProjectError.RuleChanged);
                 }
 
                 WriteAddin(project, rule, text);
-                return new RuleSaveResult(rule, Hash(text), WriteFolder(project, rule, text, previous, null, token));
-            });
+            }
+
+            return SyncFolder(projectId, rule, text, previous, token);
+        }
+
+        /// <summary>
+        /// Đưa bản trong add-in vào thư mục dự án, KHÔNG giữ khoá kho lúc chờ ổ đĩa. Ghi bản đang lưu lúc ghi (không phải bản lúc
+        /// gọi): phiên Revit khác vừa lưu tiếp thì thư mục vẫn nhận bản mới nhất, không bị bản cũ hơn đè.
+        /// </summary>
+        private RuleSaveResult SyncFolder(string projectId, RuleInfo saved, string text, string? previous, CancellationToken token)
+        {
+            try
+            {
+                return InFolder(
+                    projectId,
+                    cancel =>
+                    {
+                        Snapshot? now = TakeSnapshot(projectId, saved.Id);
+                        if (now?.Text == null)
+                        {
+                            return new RuleSaveResult(saved, Hash(text), RuleFolderState.Unavailable);
+                        }
+
+                        RuleFolderState state = WriteFolder(now.Project, now.Rule, now.Text, previous, null, cancel);
+                        if (state == RuleFolderState.InSync)
+                        {
+                            Record(projectId, now.Rule, Hash(now.Text));
+                        }
+
+                        return new RuleSaveResult(now.Rule, Hash(text), state);
+                    },
+                    token);
+            }
+            catch (Exception ex) when (FolderAccess.IsDiskError(ex) || ex is OperationCanceledException || ex is ProjectException)
+            {
+                // Bản trong add-in đã lưu: chỉ báo bản trong thư mục chưa ghi được.
+                return new RuleSaveResult(saved, Hash(text), RuleFolderState.Unavailable);
+            }
+        }
+
+        /// <summary>Việc với thư mục dự án: có hạn chờ, dưới khoá thư mục của dự án.</summary>
+        private T InFolder<T>(string projectId, Func<CancellationToken, T> work, CancellationToken token) =>
+            FolderAccess.Run(
+                cancel =>
+                {
+                    using (_projects.LockFolder(projectId, cancel))
+                    {
+                        return work(cancel);
+                    }
+                },
+                _projects.FolderTimeout,
+                token);
+
+        private sealed class Snapshot
+        {
+            public ProjectInfo Project = null!;
+            public RuleInfo Rule = null!;
+
+            /// <summary>Bản trong add-in; null nếu mất, hỏng hay không đọc được.</summary>
+            public string? Text;
+            public ProjectException? Problem;
+        }
+
+        /// <summary>Đọc nhanh dưới khoá kho; null nếu quy tắc (hay dự án) không còn.</summary>
+        private Snapshot? TakeSnapshot(string projectId, string ruleId)
+        {
+            using (_projects.Lock())
+            {
+                ProjectInfo? project = _projects.Load().FirstOrDefault(p => p.Id == projectId);
+                RuleInfo? rule = project?.RuleList.FirstOrDefault(r => r.Id == ruleId);
+                if (rule == null)
+                {
+                    return null;
+                }
+
+                var snapshot = new Snapshot { Project = project!, Rule = rule };
+                snapshot.Text = TryReadAddin(project!, rule, out snapshot.Problem);
+                return snapshot;
+            }
+        }
+
+        private string? TryReadAddin(ProjectInfo project, RuleInfo rule, out ProjectException? problem)
+        {
+            try
+            {
+                problem = null;
+                return ReadAddin(project, rule);
+            }
+            catch (ProjectException ex)
+            {
+                problem = ex;
+                return null;
+            }
+        }
+
+        /// <summary>Ghi nhớ nội dung vừa có trong thư mục. Không ghi được thì lần kiểm sau coi là "đã đổi" và hỏi khách: không mất chữ.</summary>
+        private void Record(string projectId, RuleInfo rule, string hash)
+        {
+            rule.FolderHash = hash;
+            try
+            {
+                _projects.Update(projects =>
+                {
+                    RuleInfo? stored = projects.FirstOrDefault(p => p.Id == projectId)?.RuleList.FirstOrDefault(r => r.Id == rule.Id);
+                    if (stored == null || stored.FolderHash == hash)
+                    {
+                        return false;
+                    }
+
+                    stored.FolderHash = hash;
+                    return true;
+                });
+            }
+            catch (ProjectException)
+            {
+            }
         }
 
         public void SetEnabled(string projectId, string ruleId, bool enabled) => _projects.Mutate(projects =>
@@ -220,38 +365,87 @@ namespace AIchatREVIT.Chat.Projects
         public IReadOnlyList<RuleSyncStatus> Check(string projectId, CancellationToken token = default)
         {
             ProjectInfo project = _projects.Get(projectId);
-            List<RuleSyncStatus> statuses = project.RuleList.Select(rule => Compare(project, rule, ReadAddin(project, rule), token)).ToList();
-            if (!statuses.Any(NeedsRecord))
+            var statuses = new List<RuleSyncStatus>();
+
+            // Thư mục treo hay không vào được thì thôi các file sau: chúng cùng một thư mục (chủ dự án chốt 22/12/2026).
+            bool stop = false;
+            foreach (RuleInfo rule in project.RuleList)
             {
-                return statuses;
+                token.ThrowIfCancellationRequested();
+                if (!stop)
+                {
+                    try
+                    {
+                        (RuleSyncStatus? status, bool gone) = InFolder(projectId, cancel => CheckOne(projectId, rule.Id, cancel), token);
+                        stop = gone;
+                        if (status != null)
+                        {
+                            statuses.Add(status);
+                        }
+
+                        continue;
+                    }
+                    catch (TimeoutException)
+                    {
+                        stop = true;
+                    }
+                    catch (Exception ex) when (FolderAccess.IsDiskError(ex))
+                    {
+                        // Riêng file này: báo bên dưới.
+                    }
+                }
+
+                bool damaged = TryReadAddin(project, rule, out _) == null;
+                statuses.Add(new RuleSyncStatus(rule, damaged ? RuleFolderState.AddinDamaged : RuleFolderState.Unavailable, null, null));
             }
 
-            return _projects.Mutate(projects =>
+            return statuses;
+        }
+
+        /// <summary>Kiểm một quy tắc, chạy dưới khoá thư mục. Gone: không thấy cả thư mục dự án.</summary>
+        private (RuleSyncStatus?, bool Gone) CheckOne(string projectId, string ruleId, CancellationToken token)
+        {
+            Snapshot? now = TakeSnapshot(projectId, ruleId);
+            if (now == null)
             {
-                // So lại dưới khoá: phiên Revit khác có thể vừa lưu hay xoá.
-                ProjectInfo current = ProjectStore.Find(projects, projectId);
-                return current.RuleList.Select(rule =>
-                {
-                    string text = ReadAddin(current, rule);
-                    RuleSyncStatus status = Compare(current, rule, text, token);
-                    if (status.State == RuleFolderState.InSync)
-                    {
-                        rule.FolderHash = Hash(text);
-                    }
-                    else if (NeedsWrite(status)
-                        && WriteFolder(current, rule, text, null, null, token) == RuleFolderState.InSync)
-                    {
-                        return new RuleSyncStatus(rule, RuleFolderState.InSync, null, Hash(text)) { Updated = true };
-                    }
+                return (null, false);
+            }
 
-                    return status;
-                }).ToList();
-            });
+            ProjectInfo project = now.Project;
+            RuleInfo rule = now.Rule;
+            string? text = now.Text;
+            FolderFile? file = null;
+            try
+            {
+                file = ReadFolder(project.Folder, FolderPath(project, rule), _projects.Cloud);
+            }
+            catch (Exception ex) when (FolderAccess.IsDiskError(ex))
+            {
+            }
 
-            // Cần ghi: bản cũ phải cập nhật, hay hai bản giống nhau mà dấu vân tay lưu sẵn đã cũ.
-            bool NeedsRecord(RuleSyncStatus status) =>
-                NeedsWrite(status)
-                || (status.State == RuleFolderState.InSync && status.Rule.FolderHash != status.FolderHash);
+            bool gone = file?.RootMissing == true;
+            if (text == null)
+            {
+                return (new RuleSyncStatus(rule, RuleFolderState.AddinDamaged, file?.Text, file?.Hash), gone);
+            }
+
+            if (file == null)
+            {
+                return (new RuleSyncStatus(rule, RuleFolderState.Unavailable, null, null), false);
+            }
+
+            var status = new RuleSyncStatus(rule, StateOf(file, rule, text), file.Text == text ? null : file.Text, file.Hash);
+            if (status.State == RuleFolderState.InSync)
+            {
+                Record(projectId, rule, Hash(text));
+            }
+            else if (NeedsWrite(status) && WriteFolder(project, rule, text, null, null, token) == RuleFolderState.InSync)
+            {
+                Record(projectId, rule, Hash(text));
+                return (new RuleSyncStatus(rule, RuleFolderState.InSync, null, Hash(text)) { Updated = true }, false);
+            }
+
+            return (status, gone);
         }
 
         private static bool NeedsWrite(RuleSyncStatus status) =>
@@ -308,46 +502,47 @@ namespace AIchatREVIT.Chat.Projects
                 throw new ArgumentNullException(nameof(chosen));
             }
 
+            // Đọc file trong thư mục trước khi lấy khoá kho: ổ mạng chậm không được làm phiên Revit khác chờ.
+            ProjectInfo snapshot = _projects.Get(projectId);
+            CheckRoom(snapshot, chosen.Count);
+            var ready = new List<(RuleInfo Rule, string Text)>();
+            foreach (ImportCandidate candidate in chosen)
+            {
+                if (candidate.Problem != null)
+                {
+                    throw new ProjectException(candidate.Problem.Value);
+                }
+
+                var rule = new RuleInfo(ProjectStore.NewId(), candidate.Name);
+                CheckName(snapshot.RuleList.Concat(ready.Select(r => r.Rule)), rule.Name);
+
+                FolderFile file;
+                try
+                {
+                    file = FolderAccess.Run(_ => ReadFolder(snapshot.Folder, FolderPath(snapshot, rule), _projects.Cloud), _projects.FolderTimeout, token);
+                }
+                catch (Exception ex) when (FolderAccess.IsDiskError(ex))
+                {
+                    throw new ProjectException(ProjectError.FolderUnavailable, ex);
+                }
+
+                if (file.Problem != null || file.Text == null || file.Hash != candidate.Hash)
+                {
+                    throw new ProjectException(ProjectError.RuleChanged);
+                }
+
+                string text = Checked(file.Text);
+                rule.FolderHash = Hash(text);
+                ready.Add((rule, text));
+            }
+
             return _projects.Mutate(projects =>
             {
                 ProjectInfo project = ProjectStore.Find(projects, projectId);
-                if (project.RuleList.Count + chosen.Count > ProjectLimits.MaxRuleFiles)
+                CheckRoom(project, ready.Count);
+                foreach ((RuleInfo rule, string _) in ready)
                 {
-                    throw new ProjectException(ProjectError.TooManyRules);
-                }
-
-                var ready = new List<(RuleInfo Rule, string Text)>();
-                foreach (ImportCandidate candidate in chosen)
-                {
-                    if (candidate.Problem != null)
-                    {
-                        throw new ProjectException(candidate.Problem.Value);
-                    }
-
-                    var rule = new RuleInfo(ProjectStore.NewId(), candidate.Name);
-                    if (project.RuleList.Concat(ready.Select(r => r.Rule)).Any(r => string.Equals(r.Name, rule.Name, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        throw new ProjectException(ProjectError.NameTaken);
-                    }
-
-                    FolderFile file;
-                    try
-                    {
-                        file = FolderAccess.Run(_ => ReadFolder(project.Folder, FolderPath(project, rule), _projects.Cloud), _projects.FolderTimeout, token);
-                    }
-                    catch (Exception ex) when (FolderAccess.IsDiskError(ex))
-                    {
-                        throw new ProjectException(ProjectError.FolderUnavailable, ex);
-                    }
-
-                    if (file.Problem != null || file.Text == null || file.Hash != candidate.Hash)
-                    {
-                        throw new ProjectException(ProjectError.RuleChanged);
-                    }
-
-                    string text = Checked(file.Text);
-                    rule.FolderHash = Hash(text);
-                    ready.Add((rule, text));
+                    CheckName(project.RuleList, rule.Name);
                 }
 
                 foreach ((RuleInfo rule, string text) in ready)
@@ -358,6 +553,22 @@ namespace AIchatREVIT.Chat.Projects
 
                 return ready.Select(r => r.Rule).ToList();
             });
+        }
+
+        private static void CheckRoom(ProjectInfo project, int adding)
+        {
+            if (project.RuleList.Count + adding > ProjectLimits.MaxRuleFiles)
+            {
+                throw new ProjectException(ProjectError.TooManyRules);
+            }
+        }
+
+        private static void CheckName(IEnumerable<RuleInfo> rules, string name)
+        {
+            if (rules.Any(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase)))
+            {
+                throw new ProjectException(ProjectError.NameTaken);
+            }
         }
 
         private ImportListing ScanRules(ProjectInfo project, CancellationToken token)
@@ -379,12 +590,18 @@ namespace AIchatREVIT.Chat.Projects
                 return new ImportListing(RuleFolderState.Unsafe, none);
             }
 
+            CloudFolders.Place place = _projects.Cloud.Locate(project.Folder, FolderName, out string realRoot);
+            if (place != CloudFolders.Place.Ok)
+            {
+                return new ImportListing(place == CloudFolders.Place.Cloud ? RuleFolderState.CloudSynced : RuleFolderState.Unavailable, none);
+            }
+
             if (!Directory.Exists(sub))
             {
                 return new ImportListing(File.Exists(sub) ? RuleFolderState.Unavailable : (RuleFolderState?)null, none);
             }
 
-            Func<FileSystemInfo, bool> isCloud = _projects.Cloud.EntryCheck();
+            Func<FileSystemInfo, bool> isCloud = _projects.Cloud.EntryCheck(project.Folder, realRoot);
             var candidates = new List<ImportCandidate>();
             foreach (FileInfo info in new DirectoryInfo(sub).EnumerateFiles().OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase))
             {
@@ -427,57 +644,124 @@ namespace AIchatREVIT.Chat.Projects
         /// </summary>
         public RuleSaveResult Resolve(string projectId, string ruleId, RuleSide side, string? seenFolderHash, CancellationToken token = default)
         {
-            return _projects.Mutate(projects =>
+            try
             {
-                ProjectInfo project = ProjectStore.Find(projects, projectId);
+                return InFolder(projectId, cancel => ResolveInFolder(projectId, ruleId, side, seenFolderHash, cancel), token);
+            }
+            catch (Exception ex) when (FolderAccess.IsDiskError(ex))
+            {
+                ProjectInfo project = _projects.Get(projectId);
                 RuleInfo rule = Find(project, ruleId);
-                string text = ReadAddin(project, rule);
-                RuleSyncStatus status = Compare(project, rule, text, token);
-                if (status.State == RuleFolderState.Unavailable || status.State == RuleFolderState.Unsafe || status.State == RuleFolderState.CloudSynced)
+                string? text = TryReadAddin(project, rule, out _);
+                return new RuleSaveResult(rule, text == null ? string.Empty : Hash(text), RuleFolderState.Unavailable);
+            }
+        }
+
+        private RuleSaveResult ResolveInFolder(string projectId, string ruleId, RuleSide side, string? seenFolderHash, CancellationToken token)
+        {
+            Snapshot now = TakeSnapshot(projectId, ruleId) ?? Missing(projectId, ruleId);
+            ProjectInfo project = now.Project;
+            RuleInfo rule = now.Rule;
+            string? text = now.Text;
+
+            // Chỉ bản mất / hỏng mới được thay bằng bản trong thư mục; không đọc được (đang bị giữ) thì không đè.
+            if (now.Problem != null && now.Problem.Error != ProjectError.RuleDamaged)
+            {
+                throw now.Problem;
+            }
+
+            string hash = text == null ? string.Empty : Hash(text);
+            FolderFile file = ReadFolder(project.Folder, FolderPath(project, rule), _projects.Cloud);
+            if (file.Problem != null)
+            {
+                return new RuleSaveResult(rule, hash, file.Problem.Value);
+            }
+
+            if (file.Hash != seenFolderHash)
+            {
+                throw new ProjectException(ProjectError.RuleChanged);
+            }
+
+            if (side == RuleSide.Addin)
+            {
+                if (text == null)
                 {
-                    return new RuleSaveResult(rule, Hash(text), status.State);
+                    throw new ProjectException(ProjectError.RuleDamaged);
                 }
 
-                if (status.FolderHash != seenFolderHash)
+                RuleFolderState state = WriteFolder(project, rule, text, null, seenFolderHash, token);
+                if (state == RuleFolderState.InSync)
+                {
+                    Record(projectId, rule, hash);
+                }
+
+                return new RuleSaveResult(rule, hash, state);
+            }
+
+            if (text != null && file.Text == text)
+            {
+                Record(projectId, rule, hash);
+                return new RuleSaveResult(rule, hash, RuleFolderState.InSync);
+            }
+
+            if (!file.Exists || file.Text == null)
+            {
+                throw new ProjectException(!file.Exists && text != null ? ProjectError.RuleChanged : ProjectError.RuleDamaged);
+            }
+
+            string taken = Checked(file.Text);
+            token.ThrowIfCancellationRequested();
+            _projects.Mutate(projects =>
+            {
+                ProjectInfo current = ProjectStore.Find(projects, projectId);
+                RuleInfo stored = Find(current, ruleId);
+
+                // Phiên Revit khác vừa lưu bản mới trong lúc đọc thư mục: không đè, để khách xem lại.
+                if (TryReadAddin(current, stored, out _) != text)
                 {
                     throw new ProjectException(ProjectError.RuleChanged);
                 }
 
-                if (side == RuleSide.Addin)
-                {
-                    return new RuleSaveResult(rule, Hash(text), WriteFolder(project, rule, text, null, seenFolderHash, token));
-                }
-
-                if (status.State == RuleFolderState.InSync)
-                {
-                    rule.FolderHash = Hash(text);
-                    return new RuleSaveResult(rule, Hash(text), RuleFolderState.InSync);
-                }
-
-                if (status.State == RuleFolderState.Missing || status.FolderText == null)
-                {
-                    throw new ProjectException(status.State == RuleFolderState.Missing ? ProjectError.RuleChanged : ProjectError.RuleDamaged);
-                }
-
-                string taken = Checked(status.FolderText);
-                WriteAddin(project, rule, taken);
-                rule.FolderHash = Hash(taken);
-                return new RuleSaveResult(rule, Hash(taken), RuleFolderState.InSync);
+                // Bản đang hỏng không được thay bản .bak tốt trước đó.
+                WriteAddin(current, stored, taken, keepBackup: text != null);
+                stored.FolderHash = Hash(taken);
+                rule.FolderHash = stored.FolderHash;
+                return stored;
             });
+            return new RuleSaveResult(rule, Hash(taken), RuleFolderState.InSync);
+        }
+
+        private Snapshot Missing(string projectId, string ruleId)
+        {
+            Find(_projects.Get(projectId), ruleId);
+            throw new ProjectException(ProjectError.RuleNotFound);
         }
 
         /// <summary>
         /// Quy tắc áp dụng cho file Revit đang mở: các file đang bật (bản trong add-in) của dự án chứa file đó, khi công tắc bật.
         /// </summary>
-        public IReadOnlyList<(string Name, string Text)> EffectiveRules(ProjectIdentity identity)
+        public EffectiveRuleSet EffectiveRules(ProjectIdentity identity)
         {
+            var rules = new List<(string Name, string Text)>();
+            var damaged = new List<string>();
             ProjectInfo? project = _projects.FindByFile(identity);
-            if (project == null || !project.ApplyRules)
+            if (project != null && project.ApplyRules)
             {
-                return new (string, string)[0];
+                foreach (RuleInfo rule in project.RuleList.Where(r => r.Enabled))
+                {
+                    string? text = TryReadAddin(project, rule, out _);
+                    if (text == null)
+                    {
+                        damaged.Add(rule.Name);
+                    }
+                    else
+                    {
+                        rules.Add((rule.Name, text));
+                    }
+                }
             }
 
-            return project.RuleList.Where(r => r.Enabled).Select(r => (r.Name, ReadAddin(project, r))).ToList();
+            return new EffectiveRuleSet(rules, damaged);
         }
 
         private static RuleInfo Find(ProjectInfo project, string ruleId) =>
@@ -507,13 +791,13 @@ namespace AIchatREVIT.Chat.Projects
             }
         }
 
-        private void WriteAddin(ProjectInfo project, RuleInfo rule, string text)
+        private void WriteAddin(ProjectInfo project, RuleInfo rule, string text, bool keepBackup = true)
         {
             try
             {
                 Directory.CreateDirectory(_projects.Locations.RulesDirectory(project.Id));
                 string path = _projects.Locations.RuleFile(project.Id, rule.Id);
-                FolderAccess.WriteAtomic(path, new UTF8Encoding(false).GetBytes(text), path + ".bak", CancellationToken.None);
+                FolderAccess.WriteAtomic(path, new UTF8Encoding(false).GetBytes(text), keepBackup ? path + ".bak" : null, CancellationToken.None);
             }
             catch (Exception ex) when (FolderAccess.IsDiskError(ex))
             {
@@ -526,6 +810,7 @@ namespace AIchatREVIT.Chat.Projects
             public RuleFolderState? Problem;
             public bool Exists;
             public bool TooLarge;
+            public bool RootMissing;
             public string? Text;
             public string? Hash;
         }
@@ -541,13 +826,20 @@ namespace AIchatREVIT.Chat.Projects
             var directory = new DirectoryInfo(root);
             if (!directory.Exists)
             {
-                return new FolderFile { Problem = RuleFolderState.Unavailable };
+                return new FolderFile { Problem = RuleFolderState.Unavailable, RootMissing = true };
             }
 
             string sub = Path.GetDirectoryName(path)!;
             if (SafePaths.PassesThroughLink(root, path) || FolderAccess.IsLink(directory))
             {
                 return new FolderFile { Problem = RuleFolderState.Unsafe };
+            }
+
+            // Thư mục dự án nằm trong lối tắt: xét đồng bộ trên vị trí thật.
+            CloudFolders.Place place = cloud.Locate(root, path.Substring(root.Length).TrimStart(Path.DirectorySeparatorChar), out _);
+            if (place != CloudFolders.Place.Ok)
+            {
+                return new FolderFile { Problem = place == CloudFolders.Place.Cloud ? RuleFolderState.CloudSynced : RuleFolderState.Unavailable };
             }
 
             if (File.Exists(sub) || Directory.Exists(path))
@@ -588,73 +880,46 @@ namespace AIchatREVIT.Chat.Projects
                 : file.Hash == rule.FolderHash ? RuleFolderState.Stale
                 : RuleFolderState.Changed);
 
-        private RuleSyncStatus Compare(ProjectInfo project, RuleInfo rule, string addinText, CancellationToken token)
-        {
-            try
-            {
-                FolderFile file = FolderAccess.Run(_ => ReadFolder(project.Folder, FolderPath(project, rule), _projects.Cloud), _projects.FolderTimeout, token);
-                return new RuleSyncStatus(rule, StateOf(file, rule, addinText), file.Text == addinText ? null : file.Text, file.Hash);
-            }
-            catch (Exception ex) when (FolderAccess.IsDiskError(ex))
-            {
-                return new RuleSyncStatus(rule, RuleFolderState.Unavailable, null, null);
-            }
-        }
-
         /// <summary>
         /// Ghi bản trong thư mục khi an toàn: chưa có file, file giống, file là bản add-in ghi lần trước, hoặc giống bản add-in
         /// ngay trước lần lưu này (<paramref name="previous"/>: không mất chữ nào).
-        /// <paramref name="replaceHash"/>: khách đã xem và chọn ghi đè đúng nội dung đó.
+        /// <paramref name="replaceHash"/>: khách đã xem và chọn ghi đè đúng nội dung đó. Gọi trong <see cref="InFolder{T}"/>.
         /// </summary>
         private RuleFolderState WriteFolder(ProjectInfo project, RuleInfo rule, string text, string? previous, string? replaceHash, CancellationToken token)
         {
             try
             {
                 string path = FolderPath(project, rule);
-                string? known = rule.FolderHash;
-                RuleFolderState state = FolderAccess.Run(
-                    cancel =>
-                    {
-                        FolderFile file = ReadFolder(project.Folder, path, _projects.Cloud);
-                        if (file.Problem != null)
-                        {
-                            return file.Problem.Value;
-                        }
-
-                        if (file.Exists && file.Text != text && file.Hash != known && (previous == null || file.Text != previous)
-                            && (replaceHash == null || file.Hash != replaceHash))
-                        {
-                            return RuleFolderState.Changed;
-                        }
-
-                        if (file.Text != text)
-                        {
-                            cancel.ThrowIfCancellationRequested();
-
-                            // Chỉ tạo thư mục con: thư mục dự án mất thì ReadFolder đã báo, không dựng lại.
-                            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                            if (SafePaths.PassesThroughLink(project.Folder, path))
-                            {
-                                return RuleFolderState.Unsafe;
-                            }
-
-                            FolderAccess.WriteAtomic(path, new UTF8Encoding(false).GetBytes(text), null, cancel);
-                        }
-
-                        return RuleFolderState.InSync;
-                    },
-                    _projects.FolderTimeout,
-                    token);
-                if (state == RuleFolderState.InSync)
+                FolderFile file = ReadFolder(project.Folder, path, _projects.Cloud);
+                if (file.Problem != null)
                 {
-                    rule.FolderHash = Hash(text);
+                    return file.Problem.Value;
                 }
 
-                return state;
+                if (file.Exists && file.Text != text && file.Hash != rule.FolderHash && (previous == null || file.Text != previous)
+                    && (replaceHash == null || file.Hash != replaceHash))
+                {
+                    return RuleFolderState.Changed;
+                }
+
+                if (file.Text != text)
+                {
+                    token.ThrowIfCancellationRequested();
+
+                    // Chỉ tạo thư mục con: thư mục dự án mất thì ReadFolder đã báo, không dựng lại.
+                    Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    if (SafePaths.PassesThroughLink(project.Folder, path))
+                    {
+                        return RuleFolderState.Unsafe;
+                    }
+
+                    FolderAccess.WriteAtomic(path, new UTF8Encoding(false).GetBytes(text), null, token);
+                }
+
+                return RuleFolderState.InSync;
             }
-            catch (Exception ex) when (FolderAccess.IsDiskError(ex) || ex is OperationCanceledException)
+            catch (Exception ex) when (FolderAccess.IsDiskError(ex))
             {
-                // Bản trong add-in đã ghi: vẫn ghi danh sách, chỉ báo bản trong thư mục chưa ghi được.
                 return RuleFolderState.Unavailable;
             }
         }

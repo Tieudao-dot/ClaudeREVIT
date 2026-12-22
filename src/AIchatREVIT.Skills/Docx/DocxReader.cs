@@ -5,6 +5,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Xml;
 using System.Xml.Linq;
 using AIchatREVIT.Skills.Markdown;
@@ -73,13 +74,25 @@ namespace AIchatREVIT.Skills.Docx
         /// <summary>Độ lồng XML tối đa (số kỹ thuật): file Word thật chỉ vài chục tầng.</summary>
         private const int MaxXmlDepth = 256;
 
-        public static DocxReadResult Read(byte[] content) => Read(content, null);
+        public static DocxReadResult Read(byte[] content) => Read(content, null, default);
 
         /// <summary>
         /// Thư mục dự án: đọc thân bài như <see cref="Read(byte[])"/> và thêm đầu trang, chân trang, chú thích cuối trang / cuối
         /// tài liệu (<see cref="DocxReadResult.Extras"/>). Nhập skill vẫn dùng <see cref="Read(byte[])"/>, hành vi không đổi.
         /// </summary>
-        public static DocxReadResult ReadDocument(byte[] content) => Read(content, new List<DocxExtraPart>());
+        public static DocxReadResult ReadDocument(byte[] content) => ReadDocument(content, default);
+
+        /// <summary>
+        /// Như <see cref="ReadDocument(byte[])"/>, dừng được giữa chừng (hạn chờ đọc file dự án); dấu chồng quá
+        /// <see cref="CombiningMarks.MaxPerLetter"/> bị bỏ, bảng Word phình quá <see cref="MaxDocumentChars"/> thì báo quá lớn.
+        /// </summary>
+        public static DocxReadResult ReadDocument(byte[] content, CancellationToken token) => Read(content, new List<DocxExtraPart>(), token);
+
+        /// <summary>
+        /// Số kỹ thuật, chặn bộ nhớ: bảng một dòng rất nhiều ô làm mọi dòng khác phải viết đủ ngần ấy ô trống. Chữ thật không thể
+        /// dài hơn phần giải nén của file.
+        /// </summary>
+        private const int MaxDocumentChars = 20 * 1024 * 1024;
 
         private static DocxPartKind? ExtraKind(string relationshipType) =>
             relationshipType.EndsWith("/header", StringComparison.Ordinal) ? DocxPartKind.Header
@@ -111,10 +124,21 @@ namespace AIchatREVIT.Skills.Docx
                 }
             }
 
-            return MdWriter.Write(ToBlocks(items, context)).Normalize(NormalizationForm.FormC);
+            return Finish(ToBlocks(items, context), context);
         }
 
-        private static DocxReadResult Read(byte[] content, List<DocxExtraPart>? extras)
+        private static string Finish(List<MdBlock> blocks, ReadContext context)
+        {
+            if (context.MaxChars == int.MaxValue)
+            {
+                return MdWriter.Write(blocks).Normalize(NormalizationForm.FormC);
+            }
+
+            string markdown = MdWriter.Write(blocks, context.MaxChars, context.Token);
+            return CombiningMarks.Limit(markdown).Normalize(NormalizationForm.FormC);
+        }
+
+        private static DocxReadResult Read(byte[] content, List<DocxExtraPart>? extras, CancellationToken token)
         {
             if (content == null)
             {
@@ -131,7 +155,7 @@ namespace AIchatREVIT.Skills.Docx
                 using (var stream = new MemoryStream(content, false))
                 using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
                 {
-                    return Read(zip, extras);
+                    return Read(zip, extras, token);
                 }
             }
             catch (SkillException)
@@ -145,7 +169,7 @@ namespace AIchatREVIT.Skills.Docx
             }
         }
 
-        private static DocxReadResult Read(ZipArchive zip, List<DocxExtraPart>? extras)
+        private static DocxReadResult Read(ZipArchive zip, List<DocxExtraPart>? extras, CancellationToken token)
         {
             var warnings = new List<string>();
             if (zip.Entries.Count > SkillLimits.MaxDocxEntries)
@@ -169,9 +193,9 @@ namespace AIchatREVIT.Skills.Docx
                 warnings.Add(SkillErrors.WarningDocxMacro);
             }
 
-            var budget = new ReadBudget(SkillLimits.MaxDocxUncompressedBytes);
+            var budget = new ReadBudget(SkillLimits.MaxDocxUncompressedBytes, token);
             string mainPart = "word/document.xml";
-            XDocument? rootRels = Load(entries, "_rels/.rels", budget);
+            XDocument? rootRels = Load(entries, "_rels/.rels", budget, token);
             if (rootRels != null)
             {
                 string? target = rootRels.Root?.Elements(PackageRels + "Relationship")
@@ -185,7 +209,7 @@ namespace AIchatREVIT.Skills.Docx
                 }
             }
 
-            XDocument? document = Load(entries, mainPart, budget);
+            XDocument? document = Load(entries, mainPart, budget, token);
             if (document?.Root == null)
             {
                 throw new SkillException(SkillErrors.DocxDamaged);
@@ -196,7 +220,7 @@ namespace AIchatREVIT.Skills.Docx
             string stylesPart = folder + "styles.xml";
             string numberingPart = folder + "numbering.xml";
             var extraParts = new List<(DocxPartKind Kind, string Part)>();
-            XDocument? documentRels = Load(entries, relsPart, budget);
+            XDocument? documentRels = Load(entries, relsPart, budget, token);
             if (documentRels?.Root != null)
             {
                 foreach (XElement rel in documentRels.Root.Elements(PackageRels + "Relationship"))
@@ -229,7 +253,11 @@ namespace AIchatREVIT.Skills.Docx
                 }
             }
 
-            var context = new ReadContext(Load(entries, stylesPart, budget), Load(entries, numberingPart, budget));
+            var context = new ReadContext(Load(entries, stylesPart, budget, token), Load(entries, numberingPart, budget, token))
+            {
+                Token = token,
+                MaxChars = extras == null ? int.MaxValue : MaxDocumentChars,
+            };
             XElement? body = document.Root.Element(W + "body");
             if (body == null)
             {
@@ -239,10 +267,10 @@ namespace AIchatREVIT.Skills.Docx
             var items = new List<Item>();
             CollectBlocks(body, context, items);
             List<MdBlock> blocks = ToBlocks(items, context);
-            string markdown = MdWriter.Write(blocks).Normalize(NormalizationForm.FormC);
+            string markdown = Finish(blocks, context);
             foreach ((DocxPartKind kind, string part) in extraParts.OrderBy(p => p.Kind).ThenBy(p => p.Part.Length).ThenBy(p => p.Part, StringComparer.Ordinal))
             {
-                string text = ReadExtra(kind, Load(entries, part, budget), context);
+                string text = ReadExtra(kind, Load(entries, part, budget, token), context);
 
                 // Đầu / chân trang lặp giữa các section: chỉ ghi một lần.
                 if (text.Trim().Length > 0 && !extras!.Any(e => e.Kind == kind && e.Markdown == text))
@@ -288,6 +316,7 @@ namespace AIchatREVIT.Skills.Docx
         {
             foreach (XElement element in container.Elements())
             {
+                context.Token.ThrowIfCancellationRequested();
                 string name = element.Name.LocalName;
                 if (element.Name.Namespace != W)
                 {
@@ -405,6 +434,7 @@ namespace AIchatREVIT.Skills.Docx
                 var cells = new List<List<MdRun>>();
                 foreach (XElement cell in row.Elements().SelectMany(e => e.Name == W + "tc" ? new[] { e } : e.Descendants(W + "tc").Where(c => c.Ancestors(W + "tr").First() == row)))
                 {
+                    context.Token.ThrowIfCancellationRequested();
                     var runs = new List<MdRun>();
                     var nested = new List<Item>();
                     CollectBlocks(cell, context, nested);
@@ -445,6 +475,7 @@ namespace AIchatREVIT.Skills.Docx
         {
             foreach (XElement element in parent.Elements())
             {
+                context.Token.ThrowIfCancellationRequested();
                 if (element.Name.Namespace != W)
                 {
                     XElement? fallback = element.Elements().FirstOrDefault(e => e.Name.LocalName == "Fallback");
@@ -618,11 +649,14 @@ namespace AIchatREVIT.Skills.Docx
 
         private static List<MdRun> TrimRuns(List<MdRun> runs)
         {
-            var result = new List<MdRun>(runs);
-            while (result.Count > 0 && result[0].Text.TrimStart(' ', '\t').Length == 0 && !result[0].Text.Contains("\n"))
+            // Bỏ một lượt: xoá từng phần tử ở đầu danh sách chậm theo bình phương khi có rất nhiều đoạn chỉ toàn khoảng trắng.
+            int skip = 0;
+            while (skip < runs.Count && runs[skip].Text.TrimStart(' ', '\t').Length == 0 && !runs[skip].Text.Contains("\n"))
             {
-                result.RemoveAt(0);
+                skip++;
             }
+
+            var result = runs.GetRange(skip, runs.Count - skip);
 
             while (result.Count > 0 && result[result.Count - 1].Text.Trim().Length == 0)
             {
@@ -669,6 +703,7 @@ namespace AIchatREVIT.Skills.Docx
             Item? previous = null;
             while (i < items.Count)
             {
+                context.Token.ThrowIfCancellationRequested();
                 Item item = items[i];
                 bool startsFence = item.Kind != "table" && item.PlainText.TrimStart().StartsWith("```", StringComparison.Ordinal);
                 if (item.Kind == "code" || startsFence)
@@ -841,6 +876,12 @@ namespace AIchatREVIT.Skills.Docx
                 }
             }
 
+            private readonly Dictionary<XElement, Dictionary<string, XElement>> _levels = new Dictionary<XElement, Dictionary<string, XElement>>();
+
+            public CancellationToken Token { get; set; }
+
+            public int MaxChars { get; set; } = int.MaxValue;
+
             public bool TrackedChanges { get; set; }
 
             public bool NoteReferences { get; set; }
@@ -859,14 +900,33 @@ namespace AIchatREVIT.Skills.Docx
                     return cached;
                 }
 
-                var info = new StyleInfo();
-                _resolved[id] = info; // chặn vòng lặp basedOn
+                // Đi ngược chuỗi basedOn bằng vòng lặp: đệ quy trên chuỗi hàng vạn kiểu làm tràn ngăn xếp, tắt luôn Revit.
+                var chain = new List<string>();
+                string? current = id;
+                while (current != null && !_resolved.ContainsKey(current))
+                {
+                    Token.ThrowIfCancellationRequested();
+                    _resolved[current] = new StyleInfo(); // chặn vòng lặp basedOn
+                    chain.Add(current);
+                    current = _styles.TryGetValue(current, out XElement? next) ? (string?)next.Element(W + "basedOn")?.Attribute(W + "val") : null;
+                }
+
+                StyleInfo parent = current == null ? StyleInfo.None : _resolved[current];
+                for (int i = chain.Count - 1; i >= 0; i--)
+                {
+                    Fill(chain[i], _resolved[chain[i]], parent);
+                    parent = _resolved[chain[i]];
+                }
+
+                return parent;
+            }
+
+            private void Fill(string id, StyleInfo info, StyleInfo parent)
+            {
                 string name = id;
                 if (_styles.TryGetValue(id, out XElement? style))
                 {
                     name = (string?)style.Element(W + "name")?.Attribute(W + "val") ?? id;
-                    string? basedOn = (string?)style.Element(W + "basedOn")?.Attribute(W + "val");
-                    StyleInfo parent = Style(basedOn);
                     info.HeadingLevel = parent.HeadingLevel;
                     info.IsCode = parent.IsCode;
                     info.Bold = parent.Bold;
@@ -922,8 +982,6 @@ namespace AIchatREVIT.Skills.Docx
                 {
                     info.Italic = true;
                 }
-
-                return info;
             }
 
             public ListFormat Format(int numId, int ilvl)
@@ -937,7 +995,7 @@ namespace AIchatREVIT.Skills.Docx
                 string format = "decimal";
                 if (_abstracts.TryGetValue(num.AbstractId, out XElement? abs))
                 {
-                    XElement? lvl = abs.Elements(W + "lvl").FirstOrDefault(l => (string?)l.Attribute(W + "ilvl") == ilvl.ToString(CultureInfo.InvariantCulture));
+                    XElement? lvl = Level(abs, ilvl.ToString(CultureInfo.InvariantCulture));
                     format = (string?)lvl?.Element(W + "numFmt")?.Attribute(W + "val") ?? "decimal";
                     if (TryInt((string?)lvl?.Element(W + "start")?.Attribute(W + "val"), out int lvlStart))
                     {
@@ -958,13 +1016,33 @@ namespace AIchatREVIT.Skills.Docx
                 };
             }
 
+            /// <summary>Mức của một kiểu đánh số; lập bảng một lần để file rất nhiều mức không chậm theo bình phương.</summary>
+            private XElement? Level(XElement abs, string ilvl)
+            {
+                if (!_levels.TryGetValue(abs, out Dictionary<string, XElement>? map))
+                {
+                    map = new Dictionary<string, XElement>(StringComparer.Ordinal);
+                    foreach (XElement lvl in abs.Elements(W + "lvl"))
+                    {
+                        if ((string?)lvl.Attribute(W + "ilvl") is string key && !map.ContainsKey(key))
+                        {
+                            map.Add(key, lvl);
+                        }
+                    }
+
+                    _levels.Add(abs, map);
+                }
+
+                return map.TryGetValue(ilvl, out XElement? found) ? found : null;
+            }
+
             private static bool TryInt(string? text, out int value) =>
                 int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
         }
 
         // ---------------- đọc XML an toàn ----------------
 
-        private static XDocument? Load(Dictionary<string, ZipArchiveEntry> entries, string name, ReadBudget budget)
+        private static XDocument? Load(Dictionary<string, ZipArchiveEntry> entries, string name, ReadBudget budget, CancellationToken token)
         {
             if (!entries.TryGetValue(name, out ZipArchiveEntry? entry))
             {
@@ -983,7 +1061,7 @@ namespace AIchatREVIT.Skills.Docx
             };
             // Bộ đọc khối gọi đệ quy theo độ lồng của XML: file lồng hàng vạn tầng làm tràn ngăn xếp, tắt luôn Revit (không bắt
             // được). Đếm độ sâu trước, quá thì coi là file hỏng.
-            using (var stream = new MemoryStream(bytes, false))
+            using (var stream = new CancellableReadStream(bytes, token))
             using (XmlReader reader = XmlReader.Create(stream, settings))
             {
                 while (reader.Read())
@@ -995,7 +1073,7 @@ namespace AIchatREVIT.Skills.Docx
                 }
             }
 
-            using (var stream = new MemoryStream(bytes, false))
+            using (var stream = new CancellableReadStream(bytes, token))
             using (XmlReader reader = XmlReader.Create(stream, settings))
             {
                 return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
@@ -1008,9 +1086,12 @@ namespace AIchatREVIT.Skills.Docx
     {
         private long _remaining;
 
-        public ReadBudget(long limit)
+        private readonly CancellationToken _token;
+
+        public ReadBudget(long limit, CancellationToken token = default)
         {
             _remaining = limit;
+            _token = token;
         }
 
         public byte[] ReadAll(ZipArchiveEntry entry)
@@ -1027,6 +1108,7 @@ namespace AIchatREVIT.Skills.Docx
                 int read;
                 while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
                 {
+                    _token.ThrowIfCancellationRequested();
                     _remaining -= read;
                     if (_remaining < 0)
                     {

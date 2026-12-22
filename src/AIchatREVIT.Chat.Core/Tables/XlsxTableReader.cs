@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Xml;
+using AIchatREVIT.Skills;
 
 namespace AIchatREVIT.Chat.Tables
 {
@@ -174,7 +175,7 @@ namespace AIchatREVIT.Chat.Tables
                 using (var stream = new MemoryStream(content, false))
                 using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
                 {
-                    Package package = Open(zip, MaxExcelCellChars, out IReadOnlyCollection<string> names);
+                    Package package = Open(zip, MaxExcelCellChars, out IReadOnlyCollection<string> names, token);
                     package.LoadStringsAndStyles();
                     var result = new XlsxWorkbookResult
                     {
@@ -209,7 +210,7 @@ namespace AIchatREVIT.Chat.Tables
                                 stop = !row(name, !sheet.Visible, number, cells);
                             },
                         };
-                        SheetFlags flags = ReadSheet(Bytes(package.Entries, rel.Target, package.Budget), package.SharedStrings, package.DateStyles, sink);
+                        SheetFlags flags = ReadSheet(Bytes(package.Entries, rel.Target, package.Budget), package.SharedStrings, package.DateStyles, sink, token);
                         result.Dates |= flags.Dates;
                         result.Merged |= flags.Merged;
                         result.MissingValue |= flags.MissingValue;
@@ -273,19 +274,19 @@ namespace AIchatREVIT.Chat.Tables
                 string sharedPart = stringsRel?.Target ?? Folder + "sharedStrings.xml";
                 if (Entries.ContainsKey(sharedPart))
                 {
-                    SharedStrings = ReadSharedStrings(Bytes(Entries, sharedPart, Budget), MaxCellChars);
+                    SharedStrings = ReadSharedStrings(Bytes(Entries, sharedPart, Budget), MaxCellChars, Budget.Token);
                 }
 
                 Relationship? stylesRel = Rels.Values.FirstOrDefault(r => r.Type.EndsWith("/styles", StringComparison.Ordinal));
                 string stylesPart = stylesRel?.Target ?? Folder + "styles.xml";
                 if (Entries.ContainsKey(stylesPart))
                 {
-                    DateStyles = ReadDateStyles(Bytes(Entries, stylesPart, Budget));
+                    DateStyles = ReadDateStyles(Bytes(Entries, stylesPart, Budget), Budget.Token);
                 }
             }
         }
 
-        private static Package Open(ZipArchive zip, int maxCellChars, out IReadOnlyCollection<string> names)
+        private static Package Open(ZipArchive zip, int maxCellChars, out IReadOnlyCollection<string> names, CancellationToken token = default)
         {
             if (zip.Entries.Count > PromptLimits.MaxXlsxEntries)
             {
@@ -304,7 +305,7 @@ namespace AIchatREVIT.Chat.Tables
             }
 
             names = entries.Keys;
-            var budget = new ReadBudget(PromptLimits.MaxXlsxUncompressedBytes);
+            var budget = new ReadBudget(PromptLimits.MaxXlsxUncompressedBytes, token);
 
             // _rels/.rels → workbook (thường xl/workbook.xml).
             string workbookPart = "xl/workbook.xml";
@@ -326,7 +327,7 @@ namespace AIchatREVIT.Chat.Tables
             string relsPart = folder + "_rels/" + workbookPart.Substring(folder.Length) + ".rels";
             Dictionary<string, Relationship> workbookRels = Relationships(entries, relsPart, folder, budget).ToDictionary(r => r.Id, StringComparer.Ordinal);
 
-            List<SheetRef> sheets = ReadSheets(Bytes(entries, workbookPart, budget));
+            List<SheetRef> sheets = ReadSheets(Bytes(entries, workbookPart, budget), token);
             return new Package(entries, budget, folder, workbookRels, sheets, maxCellChars);
         }
 
@@ -376,7 +377,7 @@ namespace AIchatREVIT.Chat.Tables
                 return result;
             }
 
-            using (XmlReader reader = Xml(Bytes(entries, part, budget)))
+            using (XmlReader reader = Xml(Bytes(entries, part, budget), budget.Token))
             {
                 while (reader.Read())
                 {
@@ -405,10 +406,10 @@ namespace AIchatREVIT.Chat.Tables
             return result;
         }
 
-        private static List<SheetRef> ReadSheets(byte[] workbook)
+        private static List<SheetRef> ReadSheets(byte[] workbook, CancellationToken token)
         {
             var sheets = new List<SheetRef>();
-            using (XmlReader reader = Xml(workbook))
+            using (XmlReader reader = Xml(workbook, token))
             {
                 while (reader.Read())
                 {
@@ -430,10 +431,10 @@ namespace AIchatREVIT.Chat.Tables
 
         // ---------------- chuỗi dùng chung, kiểu ô ----------------
 
-        private static List<string> ReadSharedStrings(byte[] content, int maxCellChars)
+        private static List<string> ReadSharedStrings(byte[] content, int maxCellChars, CancellationToken token)
         {
             var strings = new List<string>();
-            using (XmlReader reader = Xml(content))
+            using (XmlReader reader = Xml(content, token))
             {
                 while (reader.Read())
                 {
@@ -490,11 +491,11 @@ namespace AIchatREVIT.Chat.Tables
         }
 
         /// <summary>Chỉ số kiểu ô (cellXfs) có định dạng ngày / giờ.</summary>
-        private static HashSet<int> ReadDateStyles(byte[] content)
+        private static HashSet<int> ReadDateStyles(byte[] content, CancellationToken token)
         {
             var customDate = new HashSet<int>();
             var result = new HashSet<int>();
-            using (XmlReader reader = Xml(content))
+            using (XmlReader reader = Xml(content, token))
             {
                 bool inCellXfs = false;
                 int index = 0;
@@ -533,16 +534,60 @@ namespace AIchatREVIT.Chat.Tables
             return result;
         }
 
-        private static bool IsDateFormatCode(string? code)
+        internal static bool IsDateFormatCode(string? code)
         {
             if (string.IsNullOrEmpty(code))
             {
                 return false;
             }
 
-            // Bỏ chữ trong ngoặc kép, phần [màu] / [$-vi-VN], ký tự thoát; còn d hoặc y thì là ngày.
-            string plain = Regex.Replace(code, "\"[^\"]*\"|\\[[^\\]]*\\]|\\\\.", string.Empty);
-            return plain.IndexOf('d') >= 0 || plain.IndexOf('D') >= 0 || plain.IndexOf('y') >= 0 || plain.IndexOf('Y') >= 0;
+            // Bỏ chữ trong ngoặc kép, phần [màu] / [$-vi-VN], ký tự thoát; còn d hoặc y thì là ngày. Duyệt một lượt, cho kết quả như
+            // biểu thức "\"[^\"]*\"|\[[^\]]*\]|\\." dùng trước đây: biểu thức đó chậm theo bình phương khi có rất nhiều dấu mở mà không
+            // đóng, và không dừng được.
+            string text = code!;
+            bool noQuote = false;
+            bool noBracket = false;
+            int i = 0;
+            while (i < text.Length)
+            {
+                char c = text[i];
+                if (c == '"' && !noQuote)
+                {
+                    int close = text.IndexOf('"', i + 1);
+                    if (close >= 0)
+                    {
+                        i = close + 1;
+                        continue;
+                    }
+
+                    noQuote = true;
+                }
+                else if (c == '[' && !noBracket)
+                {
+                    int close = text.IndexOf(']', i + 1);
+                    if (close >= 0)
+                    {
+                        i = close + 1;
+                        continue;
+                    }
+
+                    noBracket = true;
+                }
+                else if (c == '\\' && i + 1 < text.Length && text[i + 1] != '\n')
+                {
+                    i += 2;
+                    continue;
+                }
+
+                if (c == 'd' || c == 'D' || c == 'y' || c == 'Y')
+                {
+                    return true;
+                }
+
+                i++;
+            }
+
+            return false;
         }
 
         // ---------------- trang tính ----------------
@@ -564,11 +609,11 @@ namespace AIchatREVIT.Chat.Tables
             public bool CellsCut;
         }
 
-        private static SheetFlags ReadSheet(byte[] content, List<string> sharedStrings, HashSet<int> dateStyles, SheetSink sink)
+        private static SheetFlags ReadSheet(byte[] content, List<string> sharedStrings, HashSet<int> dateStyles, SheetSink sink, CancellationToken token = default)
         {
             var flags = default(SheetFlags);
             int rowNumber = 0;
-            using (XmlReader reader = Xml(content))
+            using (XmlReader reader = Xml(content, token))
             {
                 while (reader.Read())
                 {
@@ -600,6 +645,7 @@ namespace AIchatREVIT.Chat.Tables
                             {
                                 if (reader.NodeType == XmlNodeType.Element && reader.LocalName == "c" && reader.NamespaceURI == MainNs)
                                 {
+                                    token.ThrowIfCancellationRequested();
                                     int column = ColumnIndex(reader.GetAttribute("r")) ?? next;
                                     next = column + 1;
                                     CellValue value = ReadCell(reader, sharedStrings, dateStyles, sink.MaxCellChars);
@@ -778,7 +824,7 @@ namespace AIchatREVIT.Chat.Tables
             return budget.ReadAll(entry);
         }
 
-        private static XmlReader Xml(byte[] content)
+        private static XmlReader Xml(byte[] content, CancellationToken token)
         {
             var settings = new XmlReaderSettings
             {
@@ -790,7 +836,7 @@ namespace AIchatREVIT.Chat.Tables
                 IgnoreProcessingInstructions = true,
                 IgnoreWhitespace = false,
             };
-            return XmlReader.Create(new MemoryStream(content, false), settings);
+            return XmlReader.Create(new CancellableReadStream(content, token), settings);
         }
 
         /// <summary>Đếm số byte giải nén thật sự đọc được; quá ngân sách thì dừng (không tin cỡ ghi trong file nén).</summary>
@@ -798,10 +844,13 @@ namespace AIchatREVIT.Chat.Tables
         {
             private long _remaining;
 
-            public ReadBudget(long limit)
+            public ReadBudget(long limit, CancellationToken token)
             {
                 _remaining = limit;
+                Token = token;
             }
+
+            public CancellationToken Token { get; }
 
             public byte[] ReadAll(ZipArchiveEntry entry)
             {
@@ -817,6 +866,7 @@ namespace AIchatREVIT.Chat.Tables
                     int read;
                     while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
                     {
+                        Token.ThrowIfCancellationRequested();
                         _remaining -= read;
                         if (_remaining < 0)
                         {

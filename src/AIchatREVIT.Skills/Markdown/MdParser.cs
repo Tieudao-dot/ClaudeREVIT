@@ -161,6 +161,10 @@ namespace AIchatREVIT.Skills.Markdown
         internal static List<MdRun> Merge(IEnumerable<MdRun> runs)
         {
             var merged = new List<MdRun>();
+
+            // Nối chữ bằng StringBuilder: cộng chuỗi từng đoạn chậm theo bình phương khi một đoạn văn có hàng vạn đoạn cùng kiểu.
+            var text = new StringBuilder();
+            MdRun? pending = null;
             foreach (MdRun run in runs)
             {
                 if (run.Text.Length == 0)
@@ -168,14 +172,23 @@ namespace AIchatREVIT.Skills.Markdown
                     continue;
                 }
 
-                if (merged.Count > 0 && merged[merged.Count - 1].SameStyle(run))
+                if (pending != null && !pending.SameStyle(run))
                 {
-                    merged[merged.Count - 1] = run.WithText(merged[merged.Count - 1].Text + run.Text);
+                    merged.Add(pending.Text.Length == text.Length ? pending : pending.WithText(text.ToString()));
+                    text.Clear();
                 }
-                else
+
+                if (text.Length == 0)
                 {
-                    merged.Add(run);
+                    pending = run;
                 }
+
+                text.Append(run.Text);
+            }
+
+            if (pending != null)
+            {
+                merged.Add(pending.Text.Length == text.Length ? pending : pending.WithText(text.ToString()));
             }
 
             return merged;

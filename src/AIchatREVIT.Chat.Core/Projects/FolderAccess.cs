@@ -57,6 +57,11 @@ namespace AIchatREVIT.Chat.Projects
             }
         }
 
+        /// <summary>Cả một ổ đĩa ("D:\", ổ ánh xạ, "/"). Gốc chia sẻ mạng <c>\\máy\chia-sẻ</c> không tính.</summary>
+        public static bool IsDriveRoot(string path) =>
+            (path.Length > 0 && path.All(c => c == '/'))
+            || ((path.Length == 2 || (path.Length == 3 && path[2] == '\\')) && char.IsLetter(path[0]) && path[1] == ':');
+
         public static bool IsLink(FileSystemInfo info) => (info.Attributes & FileAttributes.ReparsePoint) != 0;
 
         /// <summary>
