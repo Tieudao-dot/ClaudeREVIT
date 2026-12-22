@@ -577,6 +577,28 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   sau khi đã chat thì phía trên ô nhập có một dòng gợi ý kèm "+N" (gợi ý hiện cả sau tin đầu là hành vi mới). "Phần
   suggest" là "Chỉ khối Gợi ý câu lệnh" (bỏ tiêu đề và dòng nhắc; các thanh khác giữ nguyên). Số câu gợi ý "Giữ 6 như
   hiện nay": số 5 ở mục trên do luồng chính ghi sai là "số đang dùng", nay thay bằng 6.
+- **22/12/2026, chốt sau đợt A của UX 3** (chủ dự án, nút bấm), `rvt/ux3` @ `a997b41`: agent đẩy mã khi còn 1 test đỏ rồi
+  sửa xong mới báo: "Giữ bản sửa, nhắc thread" (test đỏ thì không đẩy; báo trước rồi mới sửa). "Duyệt cả 4" chi tiết bảng:
+  ô rộng tối đa 240, dài hơn xuống dòng trong ô; "30 hàng" không tính hàng tiêu đề; hàng thừa ô dồn chữ vào ô cuối, bảng
+  lệch hiện nguyên chữ; nút Chép lúc chưa rê chuột mờ 55 %. Lỗi tự cuộn có sẵn (thẻ hiện phía dưới làm thôi tự cuộn):
+  "Sửa luôn". Lời văn đợt A: "Duyệt" ("Chép mã", "Chép đoạn mã này.", "Đã chép", "↓ Có tin mới", "Xuống cuối cuộc trò
+  chuyện.", "Còn N hàng, bấm Chép để lấy cả bảng." cùng hai biến thể cột, đồng hồ "· 0:42").
+- **22/12/2026, chốt sau đợt B của UX 3** (chủ dự án, nút bấm): test cũ đòi thanh nút xuống dòng khi hẹp: "Đổi thành canh
+  'một dòng'" (giữ test, đổi nội dung và tên); một test khác chỉ đổi tên. Nút "Cuộc trò chuyện mới": "Đổi luôn thành 'Cuộc
+  mới'" (khác đề xuất chờ xem ảnh). Mục Skill vẽ: "Tính chung vào 40%". Trợ giúp ghi "(bấm Thêm ▾ rồi Skill vẽ, hoặc gõ /
+  rồi chọn skill)". "Duyệt": nút thanh trên đệm hai bên 6, bỏ bề rộng tối thiểu. "Duyệt cả ba": khối "Bắt đầu nhanh" ẩn
+  khi ô nhập có chữ; Cài đặt và Lịch sử ngoài luật "một lúc một bảng"; Esc đóng "Thêm ▾", Lịch sử, "+N" trước, không dừng
+  việc đang chạy. Lời văn đợt B "Duyệt": "Thêm ▾" ("Mở Skill vẽ, Lịch sử, Mẫu câu."), "Bắt đầu nhanh", "Xem trợ giúp",
+  "Xem các câu ở khối “Bắt đầu nhanh”", "+N" ("Xem cả danh sách gợi ý (còn N câu chưa hiện)."), "Điền câu này vào ô nhập
+  (chưa gửi).". Dòng gợi ý sau khi đã chat theo quy tắc sẵn có trong mã, không có nút tắt riêng (đã báo, chủ dự án chưa có
+  ý khác).
+- **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
+  chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
+  `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
+  mỗi lần đọc, trợ lý vẫn chạy với công cụ có sẵn bị tắt; "quy tắc dự án" lưu hai bản; đợt 1 đọc văn bản và bảng. PDF có
+  chữ đọc bằng thư viện PdfPig 0.1.16 (Apache-2.0, thư viện ngoài đầu tiên) chạy trong chương trình phụ `.exe` riêng đi
+  kèm bộ cài, vì bản này có lỗ hổng đã công bố. Bốn việc TM1–TM4 làm lần lượt theo quy trình đầy đủ. Việc này và UX 3
+  cùng sửa khung chat từ `69168e8`: cần bước gộp trước khi ra bản thử.
 - **15/12/2026, không "chạy lại" lần CI đang giữ file còn dùng** (bài học): luồng chính gọi chạy lại lần CI của bản
   26.12.3, GitHub xoá ngay file tải về của lần đó, lần chạy lại kẹt hàng chờ nên link tải chết. Từ đây muốn build lại thì
   tạo lần chạy mới, không chạy lại lần cũ; trước khi đề xuất thao tác với CI phải nêu rõ nó có làm mất thứ đang có không.
