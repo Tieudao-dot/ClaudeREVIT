@@ -115,7 +115,7 @@ namespace AIchatREVIT.Chat.ViewModels
         public string Name => ProjectIdeas.OneLine(Candidate.Name);
 
         /// <summary>Chữ thường, không dựng Markdown.</summary>
-        public string Preview => Candidate.Text ?? string.Empty;
+        public string Preview => ProjectIdeas.Visible(Candidate.Text ?? string.Empty);
 
         public bool CanChoose => Candidate.Problem == null;
 
@@ -155,7 +155,7 @@ namespace AIchatREVIT.Chat.ViewModels
         {
             Idea = idea;
             _changed = changed;
-            _text = idea.Text;
+            _text = ProjectIdeas.OneLine(idea.Text);
             string source = ChatTexts.ProjectIdeaSource(ProjectIdeas.OneLine(idea.FileName), ProjectIdeas.OneLine(idea.Where));
             SourceText = idea.FromPdf ? source + "; " + ChatTexts.ProjectIdeaCheckPdf : source;
         }
@@ -212,14 +212,14 @@ namespace AIchatREVIT.Chat.ViewModels
     public sealed class ProjectIdeaCardViewModel : ObservableObject
     {
         private ProjectRuleTarget? _target;
-        private string _newName = string.Empty;
+        private string _newName = ChatTexts.ProjectIdeasDefaultRuleName;
         private string _message = string.Empty;
         private bool _isBusy;
 
         internal ProjectIdeaCardViewModel(ProjectIdeaBatch batch, Action<ProjectIdeaCardViewModel> add, Action<ProjectIdeaCardViewModel> dismiss)
         {
             ProjectId = batch.ProjectId;
-            Title = ChatTexts.ProjectIdeasTitle(ProjectIdeas.OneLine(batch.ProjectName));
+            SetProjectName(batch.ProjectName);
             AddCommand = new RelayCommand(() => add(this), () => CanAdd);
             DismissCommand = new RelayCommand(() => dismiss(this), () => !IsBusy);
             var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -235,7 +235,14 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public string ProjectId { get; }
 
-        public string Title { get; }
+        public string Title { get; private set; } = string.Empty;
+
+        /// <summary>Dự án đổi tên khi thẻ còn mở: thẻ hiện tên mới, vẫn ghi theo <see cref="ProjectId"/>.</summary>
+        internal void SetProjectName(string name)
+        {
+            Title = ChatTexts.ProjectIdeasTitle(ProjectIdeas.OneLine(name));
+            OnPropertyChanged(nameof(Title));
+        }
 
         public ObservableCollection<ProjectIdeaRowViewModel> Ideas { get; } = new ObservableCollection<ProjectIdeaRowViewModel>();
 
@@ -301,6 +308,24 @@ namespace AIchatREVIT.Chat.ViewModels
         public bool CanAdd => !IsBusy && _target != null && (_target.Id != null || _newName.Trim().Length > 0)
             && Ideas.Any(i => i.IsChosen && ProjectIdeas.OneLine(i.Text).Length > 0);
 
+        /// <summary>Vì sao nút "Thêm vào quy tắc" đang mờ; rỗng khi bấm được, đang ghi hay đang tải danh sách quy tắc.</summary>
+        public string MissingText
+        {
+            get
+            {
+                if (IsBusy || _target == null || CanAdd)
+                {
+                    return string.Empty;
+                }
+
+                return Ideas.Any(i => i.IsChosen && ProjectIdeas.OneLine(i.Text).Length > 0)
+                    ? ChatTexts.ProjectIdeasNeedName
+                    : ChatTexts.ProjectIdeasNeedTick;
+            }
+        }
+
+        public bool HasMissing => MissingText.Length > 0;
+
         /// <summary>Các ý đang tick, với chữ khách đã sửa.</summary>
         internal List<ProjectIdea> Chosen() => Ideas.Where(i => i.IsChosen).Select(i => i.Idea.WithText(i.Text)).ToList();
 
@@ -316,12 +341,23 @@ namespace AIchatREVIT.Chat.ViewModels
                 Targets.Add(target);
             }
 
-            Target = keepNew ? list[list.Count - 1] : list.FirstOrDefault(t => t.Id == keep) ?? list[0];
+            // Quy tắc khách đang chọn không còn: chuyển sang "tạo mới" (chưa có tên thì chưa bấm được), không lặng lẽ sang quy tắc khác.
+            ProjectRuleTarget fresh = list[list.Count - 1];
+            ProjectRuleTarget? same = keep == null ? null : list.FirstOrDefault(t => t.Id == keep);
+            if (!keepNew && keep != null && same == null)
+            {
+                NewName = string.Empty;
+                Message = ChatTexts.ProjectIdeasTargetGone;
+            }
+
+            Target = keepNew ? fresh : keep == null ? list[0] : same ?? fresh;
         }
 
         private void Changed()
         {
             OnPropertyChanged(nameof(CanAdd));
+            OnPropertyChanged(nameof(MissingText));
+            OnPropertyChanged(nameof(HasMissing));
             AddCommand.RaiseCanExecuteChanged();
             DismissCommand.RaiseCanExecuteChanged();
         }
@@ -341,13 +377,15 @@ namespace AIchatREVIT.Chat.ViewModels
             RuleId = status.Rule.Id;
             FolderHash = status.FolderHash;
             AddinHash = status.AddinHash;
-            Name = ChatTexts.ProjectConflictName(ProjectIdeas.OneLine(status.Rule.Name), ProjectIdeas.OneLine(projectName));
-            AddinText = addinText ?? ChatTexts.ProjectConflictAddinDamaged;
-            FolderText = status.FolderText ?? string.Empty;
+            _ruleName = ProjectIdeas.OneLine(status.Rule.Name);
+            SetProjectName(projectName);
+            AddinText = addinText == null ? ChatTexts.ProjectConflictAddinDamaged : ProjectIdeas.Visible(addinText);
+            FolderText = status.FolderText == null ? ChatTexts.ProjectConflictFolderUnreadable : ProjectIdeas.Visible(status.FolderText);
+            bool readable = status.FolderText != null;
             HasAddin = addinText != null;
             ToggleCommand = new RelayCommand(() => IsOpen = !IsOpen);
             KeepAddinCommand = new RelayCommand(() => resolve(this, RuleSide.Addin), () => !IsBusy && HasAddin);
-            TakeFolderCommand = new RelayCommand(() => resolve(this, RuleSide.Folder), () => !IsBusy);
+            TakeFolderCommand = new RelayCommand(() => resolve(this, RuleSide.Folder), () => !IsBusy && readable);
             LaterCommand = new RelayCommand(() => later(this), () => !IsBusy);
         }
 
@@ -359,7 +397,15 @@ namespace AIchatREVIT.Chat.ViewModels
 
         internal string? AddinHash { get; }
 
-        public string Name { get; }
+        private readonly string _ruleName;
+
+        public string Name { get; private set; } = string.Empty;
+
+        internal void SetProjectName(string name)
+        {
+            Name = ChatTexts.ProjectConflictName(_ruleName, ProjectIdeas.OneLine(name));
+            OnPropertyChanged(nameof(Name));
+        }
 
         public string AddinText { get; }
 
@@ -414,15 +460,14 @@ namespace AIchatREVIT.Chat.ViewModels
     public sealed class ProjectSaveAsViewModel : ObservableObject
     {
         internal ProjectSaveAsViewModel(History.ProjectIdentity oldFile, History.ProjectIdentity newFile, string projectId, string projectName,
-            Action<ProjectSaveAsViewModel> yes, Action<ProjectSaveAsViewModel> no)
+            Action<ProjectSaveAsViewModel> yes, Action<ProjectSaveAsViewModel> no, Func<bool> canYes)
         {
             OldFile = oldFile;
             NewFile = newFile;
             ProjectId = projectId;
             FileName = ProjectIdeas.OneLine(newFile.DisplayName);
-            ProjectName = ProjectIdeas.OneLine(projectName);
-            Question = ChatTexts.ProjectSaveAsQuestion(FileName, ProjectName);
-            YesCommand = new RelayCommand(() => yes(this));
+            SetProjectName(projectName);
+            YesCommand = new RelayCommand(() => yes(this), canYes);
             NoCommand = new RelayCommand(() => no(this));
         }
 
@@ -434,9 +479,16 @@ namespace AIchatREVIT.Chat.ViewModels
 
         internal string FileName { get; }
 
-        internal string ProjectName { get; }
+        internal string ProjectName { get; private set; } = string.Empty;
 
-        public string Question { get; }
+        public string Question { get; private set; } = string.Empty;
+
+        internal void SetProjectName(string name)
+        {
+            ProjectName = ProjectIdeas.OneLine(name);
+            Question = ChatTexts.ProjectSaveAsQuestion(FileName, ProjectName);
+            OnPropertyChanged(nameof(Question));
+        }
 
         public RelayCommand YesCommand { get; }
 

@@ -53,6 +53,11 @@ namespace AIchatREVIT.Chat.ViewModels
         private bool _canRestore;
         private string _confirmText = string.Empty;
         private Action? _confirmed;
+        private string? _confirmProjectId;
+        private string _editorOriginalName = string.Empty;
+        private string _editorOriginalText = string.Empty;
+        private readonly HashSet<string> _dismissed = new HashSet<string>(StringComparer.Ordinal);
+        private readonly Dictionary<string, string> _changedRules = new Dictionary<string, string>(StringComparer.Ordinal);
         private bool _isEditing;
         private string _editorName = string.Empty;
         private string _editorText = string.Empty;
@@ -161,9 +166,15 @@ namespace AIchatREVIT.Chat.ViewModels
                 {
                     if (value)
                     {
+                        // Khách chủ động mở bảng: thẻ đã "Để sau" hiện lại.
+                        Recall(_activeProjectId);
+                        Recall(_selectedId);
                         Refresh();
                         Check(_activeProjectId);
-                        Check(_selectedId);
+                        if (_selectedId != _activeProjectId)
+                        {
+                            Check(_selectedId);
+                        }
                     }
                     else
                     {
@@ -321,6 +332,11 @@ namespace AIchatREVIT.Chat.ViewModels
                 {
                     SetSwitchBusy(false);
                     Report(error);
+                    if (!IsOpen)
+                    {
+                        Notify(Explain(error)); // bảng đang đóng: công tắc tự bật lại thì phải nói vì sao
+                    }
+
                     Refresh();
                 });
             }
@@ -372,7 +388,8 @@ namespace AIchatREVIT.Chat.ViewModels
                     SaveAsCards.Remove(stale);
                 }
 
-                SaveAsCards.Add(new ProjectSaveAsViewModel(oldFile, newFile, project.Id, project.Name, BindSaveAs, card => SaveAsCards.Remove(card)));
+                SaveAsCards.Add(new ProjectSaveAsViewModel(oldFile, newFile, project.Id, project.Name, BindSaveAs, card => SaveAsCards.Remove(card),
+                    () => !IsBusy));
             }, _ => { });
         }
 
@@ -572,6 +589,11 @@ namespace AIchatREVIT.Chat.ViewModels
             {
                 command.RaiseCanExecuteChanged();
             }
+
+            foreach (ProjectSaveAsViewModel card in SaveAsCards)
+            {
+                card.YesCommand.RaiseCanExecuteChanged();
+            }
         }
 
         // ---------------- danh sách ----------------
@@ -670,6 +692,25 @@ namespace AIchatREVIT.Chat.ViewModels
                 LoadTargets(card);
             }
 
+            // Dự án đổi tên khi thẻ còn mở: thẻ hiện tên mới.
+            foreach (ProjectInfo project in _list)
+            {
+                foreach (ProjectIdeaCardViewModel card in IdeaCards.Where(c => c.ProjectId == project.Id))
+                {
+                    card.SetProjectName(project.Name);
+                }
+
+                foreach (ProjectConflictViewModel card in Conflicts.Where(c => c.ProjectId == project.Id))
+                {
+                    card.SetProjectName(project.Name);
+                }
+
+                foreach (ProjectSaveAsViewModel card in SaveAsCards.Where(c => c.ProjectId == project.Id))
+                {
+                    card.SetProjectName(project.Name);
+                }
+            }
+
             // Thẻ của dự án hay quy tắc không còn thì bỏ.
             foreach (ProjectConflictViewModel conflict in Conflicts.ToList())
             {
@@ -742,11 +783,23 @@ namespace AIchatREVIT.Chat.ViewModels
             ClearImport();
             _renameText = SelectedName;
             RaiseSelection();
+            Recall(id);
             Check(id);
         }
 
         private void RaiseSelection()
         {
+            // Bảng vừa sang dự án khác (kể cả không qua cú bấm chọn): bỏ câu hỏi và danh sách nhập còn dang dở của dự án trước.
+            if (_importProjectId != null && _importProjectId != _selectedId)
+            {
+                ClearImport();
+            }
+
+            if (_confirmProjectId != null && _confirmProjectId != _selectedId)
+            {
+                ClearConfirm();
+            }
+
             ProjectInfo? selected = Selected;
             Rules.Clear();
             BoundFileNames.Clear();
@@ -853,7 +906,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private void Remove()
         {
             string id = _selectedId!;
-            Ask(ChatTexts.ProjectRemoveQuestion(SelectedName), () => Do(ChatTexts.ProjectWorking, () =>
+            Ask(id, ChatTexts.ProjectRemoveQuestion(SelectedName), () => Do(ChatTexts.ProjectWorking, () =>
             {
                 _session.Store.Remove(id);
                 return true;
@@ -866,7 +919,7 @@ namespace AIchatREVIT.Chat.ViewModels
             }));
         }
 
-        private void Restore() => Ask(ChatTexts.ProjectRestoreQuestion, () => Do(ChatTexts.ProjectWorking, () => _session.Store.RestorePrevious(), _ =>
+        private void Restore() => Ask(null, ChatTexts.ProjectRestoreQuestion, () => Do(ChatTexts.ProjectWorking, () => _session.Store.RestorePrevious(), _ =>
         {
             CanRestore = false;
             Refresh();
@@ -901,8 +954,9 @@ namespace AIchatREVIT.Chat.ViewModels
             });
         }
 
-        private void Ask(string question, Action confirmed)
+        private void Ask(string? projectId, string question, Action confirmed)
         {
+            _confirmProjectId = projectId;
             _confirmText = question;
             _confirmed = confirmed;
             OnPropertyChanged(nameof(ConfirmText));
@@ -919,6 +973,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private void ClearConfirm()
         {
             _confirmed = null;
+            _confirmProjectId = null;
             _confirmText = string.Empty;
             OnPropertyChanged(nameof(ConfirmText));
             OnPropertyChanged(nameof(HasConfirm));
@@ -940,15 +995,44 @@ namespace AIchatREVIT.Chat.ViewModels
             });
         }
 
+        /// <summary>Đang gõ dở mà chưa lưu: không mở quy tắc khác đè lên.</summary>
+        private bool HoldsTypedText()
+        {
+            if (!_isEditing || (_editorText == _editorOriginalText && _editorName == _editorOriginalName))
+            {
+                return false;
+            }
+
+            SetMessage(ChatTexts.ProjectRuleFinishEditing, true);
+            return true;
+        }
+
         private void NewRule()
         {
+            if (HoldsTypedText())
+            {
+                return;
+            }
+
             OpenEditor(_selectedId, null, string.Empty, string.Empty, null);
         }
 
         private void Edit(ProjectRuleRowViewModel row)
         {
+            if (HoldsTypedText())
+            {
+                return;
+            }
+
             string id = _selectedId!;
-            Do(ChatTexts.ProjectWorking, () => _session.Rules.Read(id, row.Id), read => OpenEditor(id, row.Id, row.Name, read.Text, read.Hash));
+            Do(ChatTexts.ProjectWorking, () => _session.Rules.Read(id, row.Id), read =>
+            {
+                // Khách đã sang dự án khác trong lúc đọc: không mở quy tắc của dự án cũ dưới tên dự án mới.
+                if (id == _selectedId && !HoldsTypedText())
+                {
+                    OpenEditor(id, row.Id, row.Name, read.Text, read.Hash);
+                }
+            });
         }
 
         private void OpenEditor(string? projectId, string? ruleId, string name, string text, string? hash)
@@ -957,6 +1041,8 @@ namespace AIchatREVIT.Chat.ViewModels
             _editorRuleId = ruleId;
             _editorName = name;
             _editorText = text;
+            _editorOriginalName = name;
+            _editorOriginalText = text;
             _editorHash = hash;
             _editorStale = false;
             _isEditing = true;
@@ -999,7 +1085,21 @@ namespace AIchatREVIT.Chat.ViewModels
                 () => rule == null ? _session.Rules.Create(project, name, text, token) : _session.Rules.Save(project, rule, text, hash, token),
                 result =>
                 {
-                    CloseEditor();
+                    if (EditorText == text && EditorName == name)
+                    {
+                        CloseEditor();
+                    }
+                    else
+                    {
+                        // Khách gõ tiếp trong lúc đang lưu (ổ mạng chậm): giữ ô sửa, lần lưu sau nối vào bản vừa lưu.
+                        _editorRuleId = result.Rule.Id;
+                        _editorHash = result.Hash;
+                        _editorOriginalText = text;
+                        _editorOriginalName = result.Rule.Name;
+                        _editorName = result.Rule.Name;
+                        RaiseEditor();
+                    }
+
                     string saved = ProjectIdeas.OneLine(result.Rule.Name);
                     string state = ChatTexts.ProjectRuleState(result.Folder);
                     SetMessage(ChatTexts.ProjectRuleSaved(saved) + (state.Length == 0 ? string.Empty : " " + state), false);
@@ -1034,7 +1134,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private void Delete(ProjectRuleRowViewModel row)
         {
             string id = _selectedId!;
-            Ask(ChatTexts.ProjectRuleDeleteQuestion(row.Name), () => Do(ChatTexts.ProjectWorking, () =>
+            Ask(id, ChatTexts.ProjectRuleDeleteQuestion(row.Name), () => Do(ChatTexts.ProjectWorking, () =>
             {
                 _session.Rules.Delete(id, row.Id);
                 return true;
@@ -1201,13 +1301,19 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
+            if (changedCard != null)
+            {
+                _changedRules[projectId] = changedCard.RuleId;
+            }
+
             if (!_checking.Add(projectId))
             {
                 _checkAgain.Add(projectId);
                 return;
             }
 
-            string? changedRule = changedCard?.RuleId;
+            _changedRules.TryGetValue(projectId, out string? changedRule);
+            _changedRules.Remove(projectId);
             CancellationToken token = _cancel.Token;
             Run(() =>
             {
@@ -1232,9 +1338,16 @@ namespace AIchatREVIT.Chat.ViewModels
             }, result =>
             {
                 _checking.Remove(projectId);
-                Show(result, changedRule);
-                if (_checkAgain.Remove(projectId))
+                bool again = _checkAgain.Remove(projectId);
+                // Có việc mới xen vào từ lúc kiểm: kết quả này đã cũ, không dựng thẻ từ nó (dòng "đã cập nhật" thì vẫn báo).
+                Show(result, changedRule, again);
+                if (again)
                 {
+                    if (changedRule != null && !_changedRules.ContainsKey(projectId))
+                    {
+                        _changedRules[projectId] = changedRule;
+                    }
+
                     Check(projectId);
                 }
             }, _ =>
@@ -1244,7 +1357,18 @@ namespace AIchatREVIT.Chat.ViewModels
             });
         }
 
-        private void Show(CheckResult result, string? changedRule)
+        private static string Seen(string projectId, RuleSyncStatus status) =>
+            projectId + "|" + status.Rule.Id + "|" + status.FolderHash + "|" + status.AddinHash;
+
+        private void Recall(string? projectId)
+        {
+            if (projectId != null)
+            {
+                _dismissed.RemoveWhere(k => k.StartsWith(projectId + "|", StringComparison.Ordinal));
+            }
+        }
+
+        private void Show(CheckResult result, string? changedRule, bool outdated)
         {
             string projectId = result.Project.Id;
             foreach ((RuleSyncStatus status, string? addin) in result.Rules)
@@ -1253,6 +1377,11 @@ namespace AIchatREVIT.Chat.ViewModels
                 if (status.Updated)
                 {
                     Notify(ChatTexts.ProjectRuleUpdatedInFolder(ProjectIdeas.OneLine(status.Rule.Name)));
+                }
+
+                if (outdated)
+                {
+                    continue;
                 }
 
                 ProjectConflictViewModel? old = Conflicts.FirstOrDefault(c => c.ProjectId == projectId && c.RuleId == status.Rule.Id);
@@ -1273,7 +1402,17 @@ namespace AIchatREVIT.Chat.ViewModels
                     continue;
                 }
 
-                var card = new ProjectConflictViewModel(projectId, result.Project.Name, status, addin, Resolve, c => Conflicts.Remove(c));
+                string seen = Seen(projectId, status);
+                if (old == null && status.Rule.Id != changedRule && _dismissed.Contains(seen))
+                {
+                    continue; // khách đã "Để sau" đúng hai bản này: đổi view qua lại không hỏi dồn
+                }
+
+                var card = new ProjectConflictViewModel(projectId, result.Project.Name, status, addin, Resolve, c =>
+                {
+                    _dismissed.Add(seen);
+                    Conflicts.Remove(c);
+                });
                 if (status.Rule.Id == changedRule)
                 {
                     card.Message = ChatTexts.ProjectConflictAgain;
@@ -1314,9 +1453,11 @@ namespace AIchatREVIT.Chat.ViewModels
                 {
                     Conflicts.Remove(card);
                     Check(card.ProjectId); // lần kiểm chạy song song có thể vừa đưa lại thẻ cũ
-                    if (_editorRuleId == card.RuleId)
+                    if (_editorRuleId == card.RuleId && side == RuleSide.Folder)
                     {
+                        // Bản trong add-in vừa đổi dưới ô đang sửa.
                         _editorStale = true;
+                        SetMessage(ChatTexts.ProjectRuleStale, true);
                         RaiseEditor();
                     }
                 }

@@ -70,6 +70,8 @@ namespace AIchatREVIT.Chat.Theming
         public const string ScrollThumbMargin = "CR.ScrollThumbMargin";
         public const string ButtonPadding = "CR.ButtonPadding";
         public const string ControlGap = "CR.ControlGap";
+        public const string ToolbarGap = "CR.ToolbarGap";
+        public const string ToolbarIconPadding = "CR.ToolbarIconPadding";
         public const string StatusPadding = "CR.StatusPadding";
         public const string SkillsPanelPadding = "CR.SkillsPanelPadding";
         public const string DialogPadding = "CR.DialogPadding";

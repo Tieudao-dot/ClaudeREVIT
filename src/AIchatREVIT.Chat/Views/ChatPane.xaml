@@ -59,7 +59,7 @@
                               Content="{x:Static chat:ChatTexts.MoreMenu}"
                               ToolTip="{x:Static chat:ChatTexts.MoreMenuToolTip}"
                               AutomationProperties.Name="{x:Static chat:ChatTexts.MoreMenuName}"
-                              Margin="{DynamicResource CR.ControlGap}"
+                              Margin="{DynamicResource CR.ToolbarGap}"
                               IsChecked="{Binding IsOpen, ElementName=MorePopup, Mode=TwoWay}" />
                 <!-- Đợt N7: chỉ còn bảng Lịch sử, mở từ "Thêm ▾" (Views/HistoryBar.xaml). -->
                 <views:HistoryBar x:Name="HistoryMenu" DataContext="{Binding History}" />
@@ -69,7 +69,7 @@
                               Content="{x:Static chat:ChatTexts.HelpButton}"
                               ToolTip="{x:Static chat:ChatTexts.HelpButtonToolTip}"
                               AutomationProperties.Name="{x:Static chat:ChatTexts.HelpButtonName}"
-                              Margin="{DynamicResource CR.ControlGap}"
+                              Margin="{DynamicResource CR.ToolbarGap}"
                               IsChecked="{Binding Help.IsOpen, Mode=TwoWay}" />
                 <Popup x:Name="MorePopup"
                        PlacementTarget="{Binding ElementName=MoreButton}"

@@ -51,7 +51,7 @@ namespace AIchatREVIT.Chat
         public const string ProjectRuleStale =
             "Quy tắc vừa đổi từ lúc bạn mở. Bản bạn đang gõ chưa được lưu: chép chữ cần giữ, rồi mở lại bản mới.";
 
-        public const string ProjectRuleFinishEditing = "Bạn lưu hoặc đóng quy tắc đang sửa trước rồi mới chuyển hay tạo dự án.";
+        public const string ProjectRuleFinishEditing = "Bạn lưu hoặc đóng quy tắc đang sửa trước rồi làm tiếp.";
 
         public const string ProjectImportTitle = "Thư mục đã có file quy tắc. Bạn muốn nhập file nào?";
         public const string ProjectImportYes = "Nhập file đã chọn";
@@ -64,6 +64,10 @@ namespace AIchatREVIT.Chat
         public const string ProjectIdeasHint = "Tick ý bạn muốn đưa vào quy tắc. Sửa được chữ trước khi thêm.";
         public const string ProjectIdeasTarget = "Thêm vào";
         public const string ProjectIdeasNewTarget = "Tạo quy tắc mới";
+        public const string ProjectIdeasDefaultRuleName = "Quy tắc dự án";
+        public const string ProjectIdeasNeedTick = "Tick ít nhất một ý để thêm.";
+        public const string ProjectIdeasNeedName = "Đặt tên cho quy tắc mới để thêm.";
+        public const string ProjectIdeasTargetGone = "Quy tắc bạn chọn không còn. Bạn chọn lại nơi thêm.";
         public const string ProjectIdeasAdd = "Thêm vào quy tắc";
         public const string ProjectIdeasDismiss = "Bỏ qua";
 
@@ -76,6 +80,9 @@ namespace AIchatREVIT.Chat
         public const string ProjectConflictLater = "Để sau";
         public const string ProjectConflictAgain = "Quy tắc vừa đổi tiếp. Bạn xem lại bản mới rồi chọn.";
         public const string ProjectConflictAddinDamaged = "Bản trong AIchatREVIT bị mất hoặc hỏng.";
+        public const string ProjectConflictFolderUnreadable =
+            "(Mình không xem được bản trong thư mục: file quá lớn hoặc không phải chữ. Bạn mở file đó ra xem trước khi chọn.)";
+
 
         public const string ProjectSaveAsYes = "Gắn vào dự án";
         public const string ProjectSaveAsNo = "Không gắn";

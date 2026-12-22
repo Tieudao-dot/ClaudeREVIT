@@ -157,6 +157,8 @@
                             </StackPanel>
                             <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextError}"
                                        Visibility="{Binding HasMessage, Converter={StaticResource BoolToVisibility}}" />
+                            <TextBlock Text="{Binding MissingText}" TextWrapping="Wrap" Foreground="{DynamicResource CR.TextSecondary}"
+                                       Visibility="{Binding HasMissing, Converter={StaticResource BoolToVisibility}}" />
                             <WrapPanel HorizontalAlignment="Right">
                                 <Button Content="{x:Static chat:ChatTexts.ProjectIdeasAdd}"
                                         AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectIdeasAdd}"

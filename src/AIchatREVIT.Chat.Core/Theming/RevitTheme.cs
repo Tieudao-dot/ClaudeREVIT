@@ -89,6 +89,8 @@ namespace AIchatREVIT.Chat.Theming
             (ThemeKeys.ScrollThumbMargin, 3, 3, 3, 3),
             (ThemeKeys.ButtonPadding, 10, 2, 10, 2),
             (ThemeKeys.ControlGap, 6, 0, 0, 0),
+            (ThemeKeys.ToolbarGap, 2, 0, 0, 0), // TM4: thêm nút thư mục, khung 240 px vẫn đủ chỗ cho "Cuộc mới" ở cỡ chữ 100 %
+            (ThemeKeys.ToolbarIconPadding, 4, 2, 4, 2), // nút chỉ có hình: rộng khoảng 24 px
             (ThemeKeys.StatusPadding, 6, 2, 6, 2),
             (ThemeKeys.SkillsPanelPadding, 8, 6, 8, 8),
             (ThemeKeys.DialogPadding, 16, 16, 16, 16),

@@ -11,7 +11,8 @@
                   Style="{DynamicResource CR.ToolbarToggle}"
                   ToolTip="{x:Static chat:ChatTexts.ProjectButtonToolTip}"
                   AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectButtonName}"
-                  Margin="{DynamicResource CR.ControlGap}"
+                  Margin="{DynamicResource CR.ToolbarGap}"
+                  Padding="{DynamicResource CR.ToolbarIconPadding}"
                   IsChecked="{Binding IsOpen, Mode=TwoWay}">
         <Path Data="M 0.5,1.5 L 5,1.5 L 6.5,3.5 L 13.5,3.5 L 13.5,11.5 L 0.5,11.5 Z"
               Stroke="{DynamicResource CR.IconStroke}"

@@ -19,3 +19,8 @@ Dùng dự án thử và thư mục thử, không dùng hồ sơ thật khi chư
 | 13 | "Lưu thành" file thuộc dự án | Khung chat hỏi gắn file mới; Revit không bị chặn |
 | 14 | Xoá quy tắc, gỡ dự án | Hỏi lại; file trong thư mục còn nguyên |
 | 15 | Đặt thư mục dự án có sẵn file trong `AIchatREVIT\` | Hỏi nhập, "Xem trước", chỉ file được tick mới vào |
+| 16 | Khung hẹp nhất, cỡ chữ 100 %, 130 %, 150 % | Ghi lại nút "Cuộc mới" và "?" còn thấy, bấm được không |
+| 17 | Đang sửa dở một quy tắc, bấm "Xem, sửa" quy tắc khác hoặc "Tạo quy tắc" | Chữ đang gõ còn nguyên, có câu nhắc lưu hoặc đóng |
+| 18 | Ở thẻ hai bản lệch bấm "Để sau", đổi qua lại hai file Revit | Thẻ không hiện lại; mở bảng Dự án thì hiện lại |
+| 19 | Chép một file rất lớn đè lên file quy tắc trong thư mục | Thẻ nói không xem được bản trong thư mục; nút "Lấy bản trong thư mục" mờ |
+| 20 | Hộp chọn thư mục: chọn, bấm Cancel, mở lại nhiều lần | Revit không sập, không treo |

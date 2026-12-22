@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading;
@@ -109,6 +110,51 @@ namespace AIchatREVIT.Chat.Projects
             return store.Save(projectId, ruleId, old + separator + lines, hash, token);
         }
 
-        internal static string OneLine(string? text) => AIchatREVIT.Tools.Core.OneLineText.Flatten(ProjectScanner.Display(text ?? string.Empty)).Trim();
+        internal static string OneLine(string? text) =>
+            AIchatREVIT.Tools.Core.OneLineText.Flatten(ProjectScanner.Display(ReplaceHiddenPairs(text ?? string.Empty, string.Empty))).Trim();
+
+        /// <summary>Chữ nhiều dòng để khách xem: ký tự vô hình hay đảo chiều chữ hiện thành "�", không để ẩn. Chỉ để hiện, không để ghi.</summary>
+        internal static string Visible(string text)
+        {
+            var shown = new StringBuilder(text.Length);
+            foreach (char c in ReplaceHiddenPairs(text, "\uFFFD"))
+            {
+                shown.Append(c != '\n' && c != '\r' && c != '\t' && AIchatREVIT.Tools.Core.OneLineText.IsHidden(c) ? '\uFFFD' : c);
+            }
+
+            return shown.ToString();
+        }
+
+        /// <summary>
+        /// Ký tự vô hình ngoài mặt phẳng cơ bản (U+E0000–U+E0FFF: chữ "tag", bộ chọn biến thể bổ sung; và các ký tự định dạng khác)
+        /// là cặp surrogate nên lọc theo từng <see cref="char"/> không thấy: có thể giấu cả câu trong một ý.
+        /// </summary>
+        private static string ReplaceHiddenPairs(string text, string with)
+        {
+            var result = new StringBuilder(text.Length);
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+                {
+                    int code = char.ConvertToUtf32(text[i], text[i + 1]);
+                    if ((code >= 0xE0000 && code <= 0xE0FFF) || CharUnicodeInfo.GetUnicodeCategory(text, i) == UnicodeCategory.Format)
+                    {
+                        result.Append(with);
+                    }
+                    else
+                    {
+                        result.Append(text[i]).Append(text[i + 1]);
+                    }
+
+                    i++;
+                }
+                else
+                {
+                    result.Append(text[i]);
+                }
+            }
+
+            return result.ToString();
+        }
     }
 }

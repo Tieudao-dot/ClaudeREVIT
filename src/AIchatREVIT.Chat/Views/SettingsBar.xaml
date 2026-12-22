@@ -18,7 +18,7 @@
                       Content="{x:Static chat:ChatTexts.SettingsButton}"
                       ToolTip="{x:Static chat:ChatTexts.SettingsButtonToolTip}"
                       AutomationProperties.Name="{x:Static chat:ChatTexts.SettingsButton}"
-                      Margin="{DynamicResource CR.ControlGap}"
+                      Margin="{DynamicResource CR.ToolbarGap}"
                       IsChecked="{Binding IsOpen, Mode=TwoWay}" />
         <Popup x:Name="SettingsPopup"
                PlacementTarget="{Binding ElementName=SettingsButton}"
