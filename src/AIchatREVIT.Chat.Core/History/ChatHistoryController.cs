@@ -110,6 +110,11 @@ namespace AIchatREVIT.Chat.History
             _clearAllCommand = new RelayCommand(ClearAll, () => _surface != null && !_surface.IsRunning && !IsUndoing && !_cleaning && _store != null);
         }
 
+        private HistoryJournal? _journal;
+
+        /// <summary>Gắn nhật ký chẩn đoán (lỗi F5, S5): kết quả đọc và ghi, không tên file, đường dẫn hay chữ trò chuyện.</summary>
+        public void AttachJournal(HistoryJournal journal) => _journal = journal;
+
         /// <summary>Công tắc "Lưu lịch sử trò chuyện".</summary>
         public bool IsEnabled => _store != null && _settings.Enabled;
 
@@ -436,6 +441,11 @@ namespace AIchatREVIT.Chat.History
         private Conversation Open(ProjectIdentity identity, List<string> top, List<string> bottom)
         {
             var conversation = new Conversation(identity);
+            if (identity.IsSaved && !IsEnabled)
+            {
+                _journal?.Changed("read|" + identity.HistoryCode, "read", "doc=" + identity.RuntimeKey + " | key=" + identity.HistoryCode + " | result=Off");
+            }
+
             if (!identity.IsSaved || !IsEnabled || _store == null)
             {
                 return conversation;
@@ -492,8 +502,12 @@ namespace AIchatREVIT.Chat.History
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
+                _journal?.Failed("read", ex);
                 result = new HistoryLoadResult(HistoryLoadStatus.Busy);
             }
+
+            _journal?.Changed("read|" + code, "read", "doc=" + identity.RuntimeKey + " | key=" + code + " | result=" + result.Status
+                + " | mine=" + HistoryJournal.ShortCode(identity.CreationGuid) + " | disk=" + HistoryJournal.ShortCode(result.CreationGuid));
 
             var notices = new List<string>();
             if (result.Status == HistoryLoadStatus.Busy || result.Status == HistoryLoadStatus.Linked || result.Status == HistoryLoadStatus.Newer)
@@ -910,6 +924,7 @@ namespace AIchatREVIT.Chat.History
                     // File ở đó là lịch sử của file khác mà cuộc này chưa hiện cho khách: khách chưa gõ gì thì không xoá, không đè.
                     if (fold == null && conversation.Foreign && !HasContent(conversation))
                     {
+                        NoteWrite(identity, "skipped-other-file");
                         SetSaveFailed(conversation, false);
                         return true;
                     }
@@ -935,6 +950,12 @@ namespace AIchatREVIT.Chat.History
                         }
                     }
 
+                    if (commit.Kept)
+                    {
+                        _journal?.Always("kept", "doc=" + identity.RuntimeKey + " | key=" + code);
+                    }
+
+                    NoteWrite(identity, commit.FileId == null ? "empty" : commit.Created ? "created" : "written");
                     if (commit.Created)
                     {
                         _store.Prune();
@@ -947,8 +968,10 @@ namespace AIchatREVIT.Chat.History
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                // Báo bên dưới.
+                _journal?.Failed("write", ex); // báo khách ở bên dưới
             }
+
+            NoteWrite(identity, "failed");
 
             SetSaveFailed(conversation, true);
             if (!_saveFailedShown && HasContent(conversation))
@@ -959,6 +982,9 @@ namespace AIchatREVIT.Chat.History
 
             return false;
         }
+
+        private void NoteWrite(ProjectIdentity identity, string result) => _journal?.Changed("write|" + identity.HistoryCode, "write",
+            "doc=" + identity.RuntimeKey + " | key=" + identity.HistoryCode + " | result=" + result + " | file=" + HistoryJournal.ShortCode(identity.CreationGuid));
 
         private void SetSaveFailed(Conversation conversation, bool failed)
         {

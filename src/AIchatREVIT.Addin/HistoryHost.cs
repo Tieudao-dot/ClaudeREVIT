@@ -3,6 +3,7 @@ using AIchatREVIT.Agent;
 using AIchatREVIT.Chat.History;
 using AIchatREVIT.Chat.Mvvm;
 using AIchatREVIT.Chat.ViewModels;
+using AIchatREVIT.Tools.Core;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.DB.Events;
 using Autodesk.Revit.UI;
@@ -30,9 +31,25 @@ namespace AIchatREVIT.Addin
     /// </summary>
     internal static class HistoryHost
     {
-        private static readonly HistoryEventRouter Router = new HistoryEventRouter();
+        private static readonly HistoryJournal? Journal = CreateJournal();
+        private static readonly HistoryEventRouter Router = new HistoryEventRouter(Journal);
         private static UIControlledApplication? _application;
         private static ChatHistoryController? _controller;
+
+        /// <summary>Nhật ký chẩn đoán <c>logs\history.log</c>, cùng thư mục và giới hạn cỡ / số file với nhật ký lệnh.</summary>
+        private static HistoryJournal? CreateJournal()
+        {
+            try
+            {
+                var file = new CommandLogFile(SafetyServices.LogDirectory, SensitiveText.Redact,
+                    filePrefix: HistoryJournal.FilePrefix, header: HistoryJournal.Header);
+                return new HistoryJournal(file.AppendLine);
+            }
+            catch (Exception)
+            {
+                return null; // không có nhật ký thì thôi: lịch sử vẫn chạy
+            }
+        }
 
         /// <summary>Revit khởi động (gọi khi đăng ký khung chat): nghe sự kiện tài liệu, chưa đọc gì trên đĩa.</summary>
         public static void Start(UIControlledApplication application)
@@ -69,8 +86,8 @@ namespace AIchatREVIT.Addin
             }
 
             _application = null;
-            Run(Router.Shutdown);
-            Run(() =>
+            Run("Shutdown", Router.Shutdown);
+            Run("Unsubscribe", () =>
             {
                 application.ViewActivated -= OnViewActivated;
                 application.ApplicationClosing -= OnApplicationClosing;
@@ -104,19 +121,25 @@ namespace AIchatREVIT.Addin
                     new ClaudeSessionMemory(backend));
                 controller.AttachExportTarget(new AIchatREVIT.Chat.WpfConversationExportDialog()); // đợt UX 2, đợt C (U16): nút Xuất
                 controller.AttachAssistantData(_cleaner, SafetyServices.Log);
+                if (Journal != null)
+                {
+                    controller.AttachJournal(Journal);
+                }
+
                 viewModel.AttachHistory(controller);
                 _controller = controller;
                 Router.Attach(controller);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                Journal?.Failed("Attach", ex);
                 // Lịch sử lỗi: khung chat vẫn dùng được, chỉ không nhớ theo file.
             }
         }
 
         private static void OnViewActivated(object? sender, ViewActivatedEventArgs e)
         {
-            Run(() =>
+            Run("ViewActivated", () =>
             {
                 Document? document = e.CurrentActiveView?.Document;
                 if (document != null)
@@ -128,36 +151,44 @@ namespace AIchatREVIT.Addin
 
         private static void OnDocumentOpened(object? sender, DocumentOpenedEventArgs e)
         {
-            Run(() =>
+            Run("DocumentOpened", () =>
             {
                 if (e.Status == RevitAPIEventStatus.Succeeded && e.Document != null)
                 {
                     Router.DocumentOpened(RevitUiCompat.ReadDocumentFacts(e.Document));
                 }
+                else
+                {
+                    Router.Ignored("DocumentOpened", e.Status.ToString());
+                }
             });
         }
 
         private static void OnDocumentSaved(object? sender, DocumentSavedEventArgs e) =>
-            Saved(e.Status, () => e.Document, savedAs: false);
+            Saved("DocumentSaved", e.Status, () => e.Document, savedAs: false);
 
         private static void OnDocumentSavedAs(object? sender, DocumentSavedAsEventArgs e) =>
-            Saved(e.Status, () => e.Document, savedAs: true);
+            Saved("DocumentSavedAs", e.Status, () => e.Document, savedAs: true);
 
-        private static void Saved(RevitAPIEventStatus status, Func<Document?> read, bool savedAs)
+        private static void Saved(string eventName, RevitAPIEventStatus status, Func<Document?> read, bool savedAs)
         {
-            Run(() =>
+            Run(eventName, () =>
             {
                 Document? document = status == RevitAPIEventStatus.Succeeded ? read() : null;
                 if (document != null)
                 {
                     Router.DocumentSaved(RevitUiCompat.ReadDocumentFacts(document), savedAs);
                 }
+                else
+                {
+                    Router.Ignored(eventName, status.ToString());
+                }
             });
         }
 
         private static void OnDocumentClosing(object? sender, DocumentClosingEventArgs e)
         {
-            Run(() =>
+            Run("DocumentClosing", () =>
             {
                 // Tài liệu chỉ đọc được trong sự kiện này (DocumentClosed không còn Document).
                 Document? document = e.Document;
@@ -171,19 +202,20 @@ namespace AIchatREVIT.Addin
         private static void OnDocumentClosed(object? sender, DocumentClosedEventArgs e)
         {
             // Đóng bị huỷ hoặc lỗi (Status khác Succeeded): file vẫn mở, khung chat giữ nguyên cuộc trò chuyện.
-            Run(() => Router.DocumentClosed(e.DocumentId, e.Status == RevitAPIEventStatus.Succeeded));
+            Run("DocumentClosed", () => Router.DocumentClosed(e.DocumentId, e.Status == RevitAPIEventStatus.Succeeded));
         }
 
-        private static void OnApplicationClosing(object? sender, ApplicationClosingEventArgs e) => Run(Router.ApplicationClosing);
+        private static void OnApplicationClosing(object? sender, ApplicationClosingEventArgs e) => Run("ApplicationClosing", Router.ApplicationClosing);
 
-        private static void Run(Action action)
+        private static void Run(string where, Action action)
         {
             try
             {
                 action();
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                Journal?.Failed(where, ex); // chỉ tên loại lỗi
                 // Sự kiện của Revit: không để lỗi của lịch sử lọt ra Revit.
             }
         }

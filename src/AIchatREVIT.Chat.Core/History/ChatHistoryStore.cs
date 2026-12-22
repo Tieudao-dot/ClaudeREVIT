@@ -62,6 +62,9 @@ namespace AIchatREVIT.Chat.History
         public HistoryLoadStatus Status { get; }
 
         public ChatHistoryRecord? Record { get; }
+
+        /// <summary>Mã tạo file ghi trong file trên đĩa (cho nhật ký chẩn đoán; có cả khi là <see cref="HistoryLoadStatus.OtherFile"/>).</summary>
+        internal string? CreationGuid { get; set; }
     }
 
     /// <summary>
@@ -314,10 +317,10 @@ namespace AIchatREVIT.Chat.History
             if (record.CreationGuid != null && creationGuid != null
                 && !string.Equals(record.CreationGuid, creationGuid, StringComparison.OrdinalIgnoreCase))
             {
-                return new HistoryLoadResult(HistoryLoadStatus.OtherFile, stamp: StampOf(bytes), partlyDamaged: partly);
+                return new HistoryLoadResult(HistoryLoadStatus.OtherFile, stamp: StampOf(bytes), partlyDamaged: partly) { CreationGuid = record.CreationGuid };
             }
 
-            return new HistoryLoadResult(HistoryLoadStatus.Loaded, record, StampOf(bytes), partly);
+            return new HistoryLoadResult(HistoryLoadStatus.Loaded, record, StampOf(bytes), partly) { CreationGuid = record.CreationGuid };
         }
 
         /// <summary>

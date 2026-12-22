@@ -18,12 +18,13 @@ namespace AIchatREVIT.Tests.Chat.History
         private sealed class Revit
         {
             public readonly HistoryChat Window;
-            public readonly HistoryEventRouter Router = new HistoryEventRouter();
+            public readonly HistoryEventRouter Router;
             private int _documentId;
 
-            public Revit(string directory, bool attach = true, QueuedUiDispatcher? queue = null)
+            public Revit(string directory, bool attach = true, HistoryJournal? journal = null)
             {
-                Window = new HistoryChat(directory, dispatcher: queue);
+                Router = new HistoryEventRouter(journal);
+                Window = new HistoryChat(directory);
                 if (attach)
                 {
                     Router.Attach(Window.History);

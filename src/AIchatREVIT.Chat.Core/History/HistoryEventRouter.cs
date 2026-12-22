@@ -15,6 +15,10 @@ namespace AIchatREVIT.Chat.History
         private ChatHistoryController? _controller;
         private ProjectIdentity? _lastActive;
 
+        private readonly HistoryJournal? _journal;
+
+        public HistoryEventRouter(HistoryJournal? journal = null) => _journal = journal;
+
         /// <summary>Khung chat vừa dựng: chuyển tới file đang xem.</summary>
         public void Attach(ChatHistoryController controller)
         {
@@ -30,6 +34,7 @@ namespace AIchatREVIT.Chat.History
         {
             ProjectIdentity identity = Read(facts, savedAs: false, out bool changed);
             _lastActive = identity;
+            _journal?.Changed("view|" + identity.RuntimeKey, "ViewActivated", HistoryJournal.Describe(identity));
             if (changed)
             {
                 _controller?.DocumentIdentityDiscovered(identity);
@@ -42,13 +47,23 @@ namespace AIchatREVIT.Chat.History
         /// <c>DocumentOpened</c> chạy cả với file link và file add-in khác mở ngầm: chỉ để ý tài liệu đã xem, không đổi khung chat,
         /// không nhớ tài liệu lạ.
         /// </summary>
-        public void DocumentOpened(DocumentFacts facts) => Reread(facts);
+        public void DocumentOpened(DocumentFacts facts)
+        {
+            bool known = _known.ContainsKey(facts.RuntimeKey);
+            Reread(facts);
+            ProjectIdentity identity = ProjectIdentity.From(known ? _known[facts.RuntimeKey] : facts);
+            _journal?.Changed("opened|" + facts.RuntimeKey, "DocumentOpened", HistoryJournal.Describe(identity) + " | seen=" + (known ? "yes" : "no"));
+        }
+
+        /// <summary>Sự kiện mà Revit không báo thành công: chỉ ghi nhật ký.</summary>
+        public void Ignored(string eventName, string status) => _journal?.Always(eventName, "status=" + status);
 
         /// <summary><c>DocumentSaved</c> (<paramref name="savedAs"/> false) hay <c>DocumentSavedAs</c> thành công.</summary>
         public void DocumentSaved(DocumentFacts facts, bool savedAs)
         {
             ProjectIdentity identity = Read(facts, savedAs, out _);
             Follow(identity);
+            _journal?.Always(savedAs ? "DocumentSavedAs" : "DocumentSaved", "status=Succeeded | " + HistoryJournal.Describe(identity));
             _controller?.DocumentIdentityChanged(identity);
         }
 
@@ -57,11 +72,14 @@ namespace AIchatREVIT.Chat.History
         {
             Reread(facts);
             _closing.Closing(documentId, facts.RuntimeKey);
+            ProjectIdentity identity = ProjectIdentity.From(_known.TryGetValue(facts.RuntimeKey, out DocumentFacts? seen) ? seen : facts);
+            _journal?.Always("DocumentClosing", HistoryJournal.Describe(identity) + " | seen=" + (seen != null ? "yes" : "no"));
         }
 
         public void DocumentClosed(int documentId, bool succeeded)
         {
             string? key = _closing.Closed(documentId, succeeded);
+            _journal?.Always("DocumentClosed", "succeeded=" + (succeeded ? "yes" : "no") + (key == null ? string.Empty : " | doc=" + key));
             if (key == null)
             {
                 return;
@@ -74,10 +92,16 @@ namespace AIchatREVIT.Chat.History
             }
 
             _controller?.CloseDocument(key);
+            _journal?.Reset(); // mở lại file trong cùng phiên thì ghi lại từ đầu
         }
 
         /// <summary>Revit sắp đóng: chỉ ghi. Còn hộp "lưu thay đổi?" (lưu, huỷ thoát) nên vẫn nghe tiếp.</summary>
-        public void ApplicationClosing() => _controller?.Flush();
+        public void ApplicationClosing()
+        {
+            _journal?.Reset();
+            _journal?.Always("ApplicationClosing", "flush");
+            _controller?.Flush();
+        }
 
         /// <summary>Add-in tắt hẳn: ghi lần cuối, quên mọi thứ đã đọc.</summary>
         public void Shutdown()
