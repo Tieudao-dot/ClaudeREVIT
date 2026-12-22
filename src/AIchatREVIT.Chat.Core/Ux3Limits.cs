@@ -20,6 +20,9 @@ namespace AIchatREVIT.Chat
         /// <summary>Ý 3: vùng thẻ ghim phía trên cao tối đa ngần này phần chiều cao khung chat, vượt thì cuộn (chốt: 40 %).</summary>
         public const double TopCardsMaxHeightRatio = 0.4;
 
+        /// <summary>Ý 12: tin của khách dài hơn ngần này dòng thấy được (kể cả dòng tự xuống) thì gập (chốt: 12).</summary>
+        public const int MessageCollapseLines = 12;
+
         /// <summary>Ý 5: nhịp đọc lại đồng hồ. Số kỹ thuật, khách không thấy (đồng hồ đổi mỗi giây).</summary>
         public static readonly TimeSpan ElapsedTick = TimeSpan.FromMilliseconds(250);
     }

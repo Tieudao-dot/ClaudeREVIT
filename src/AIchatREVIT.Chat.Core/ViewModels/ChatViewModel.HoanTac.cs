@@ -75,7 +75,7 @@ namespace AIchatREVIT.Chat.ViewModels
         {
             if (!_disposed)
             {
-                Messages.Add(new ChatMessageViewModel(ChatRole.System, text, isError));
+                Messages.Add(NewMessage(ChatRole.System, text, isError));
             }
         }
 

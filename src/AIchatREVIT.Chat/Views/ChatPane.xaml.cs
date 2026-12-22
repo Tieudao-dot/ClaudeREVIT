@@ -43,6 +43,8 @@ namespace AIchatREVIT.Chat.Views
             DataContext = viewModel;
             viewModel.ClipboardWriter = text => Clipboard.SetText(text); // "Chép lệnh cài" trong Cài đặt
             Loaded += OnLoaded;
+            MouseEnter += OnDayMayHaveChanged; // đợt UX 3 (ý 11): sang ngày mới thì tin hôm trước hiện thêm ngày
+            IsVisibleChanged += OnPaneVisibleChanged;
             PreviewKeyDown += OnShortcutPreviewKeyDown; // đợt UX 2 (U13): phím tắt, tách khỏi OnPanePreviewKeyDown của thẻ xác nhận
             if (viewModel.Skills != null)
             {
@@ -66,6 +68,8 @@ namespace AIchatREVIT.Chat.Views
             _follower.Changed -= OnFollowerChanged;
             _follower.Dispose();
             Loaded -= OnLoaded;
+            MouseEnter -= OnDayMayHaveChanged;
+            IsVisibleChanged -= OnPaneVisibleChanged;
             SizeChanged -= OnPaneSizeChanged;
             HelpArea.SizeChanged -= OnTopPanelSizeChanged;
             ConversationsArea.SizeChanged -= OnTopPanelSizeChanged;
@@ -83,6 +87,10 @@ namespace AIchatREVIT.Chat.Views
             _theme.Dispose();
             ViewModel.Dispose();
         }
+
+        private void OnDayMayHaveChanged(object sender, MouseEventArgs e) => ViewModel.RefreshMessageTimes();
+
+        private void OnPaneVisibleChanged(object sender, DependencyPropertyChangedEventArgs e) => ViewModel.RefreshMessageTimes();
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
@@ -424,6 +432,22 @@ namespace AIchatREVIT.Chat.Views
             {
                 SkillSuggestionPopup.IsOpen = show;
             }
+        }
+
+        /// <summary>
+        /// "Xem thêm" / "Thu gọn" (đợt UX 3, ý 12): giữ chỗ đang đọc, không nhảy xuống cuối khi tin dài ra. Sau khi bố cục xong,
+        /// đang thấy cuối danh sách thì bám cuối tiếp.
+        /// </summary>
+        private void OnExpandClick(object sender, RoutedEventArgs e)
+        {
+            _follower.Hold();
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+            {
+                if (!_disposed)
+                {
+                    _follower.UserScrolled(MessageScroller.VerticalOffset, MessageScroller.ScrollableHeight);
+                }
+            }));
         }
 
         private void OnSaveClick(object sender, RoutedEventArgs e)

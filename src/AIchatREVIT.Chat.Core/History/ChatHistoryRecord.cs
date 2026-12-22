@@ -14,11 +14,15 @@ namespace AIchatREVIT.Chat.History
         System,
     }
 
-    /// <summary>Một tin đã lưu: loại, chữ, có phải tin báo lỗi không. Không lưu giờ hay tên tài khoản.</summary>
+    /// <summary>
+    /// Một tin đã lưu: loại, chữ, có phải tin báo lỗi không, và giờ của tin (đợt UX 3, ý 11; tin lưu từ bản cũ không có giờ).
+    /// Không lưu tên tài khoản.
+    /// </summary>
     public sealed class ChatHistoryMessage
     {
-        public ChatHistoryMessage(HistoryRole role, string text, bool isError = false)
+        public ChatHistoryMessage(HistoryRole role, string text, bool isError = false, DateTimeOffset? time = null)
         {
+            Time = time;
             Role = role;
             Text = text ?? string.Empty;
             IsError = isError;
@@ -29,6 +33,9 @@ namespace AIchatREVIT.Chat.History
         public string Text { get; }
 
         public bool IsError { get; }
+
+        /// <summary>Lúc tin xuất hiện trong khung chat; null khi không biết. Không vào lời gửi Claude, nút Chép hay file xuất.</summary>
+        public DateTimeOffset? Time { get; }
     }
 
     /// <summary>
@@ -65,7 +72,7 @@ namespace AIchatREVIT.Chat.History
         internal ArchivedConversation Copy()
         {
             var copy = new ArchivedConversation(Id, Title, Updated) { SessionId = SessionId, SessionCode = SessionCode, SessionAt = SessionAt };
-            copy.Messages.AddRange(Messages.Select(m => new ChatHistoryMessage(m.Role, m.Text, m.IsError)));
+            copy.Messages.AddRange(Messages.Select(m => new ChatHistoryMessage(m.Role, m.Text, m.IsError, m.Time)));
             return copy;
         }
     }
@@ -114,6 +121,12 @@ namespace AIchatREVIT.Chat.History
                     item.Add("error", true);
                 }
 
+                // Khoá tuỳ chọn (định dạng số 1 không đổi): bản cũ bỏ qua khoá này.
+                if (message.Time.HasValue)
+                {
+                    item.Add("time", Stamp(message.Time.Value));
+                }
+
                 messages.Append(item);
             }
 
@@ -133,7 +146,8 @@ namespace AIchatREVIT.Chat.History
                     return null;
                 }
 
-                list.Add(new ChatHistoryMessage(role.Value, text, item["error"].AsBoolean == true));
+                // Giờ hỏng (không phải chữ, sai dạng) thì coi như tin không có giờ, không làm hỏng việc nạp.
+                list.Add(new ChatHistoryMessage(role.Value, text, item["error"].AsBoolean == true, ParseStamp(item["time"].AsString)));
             }
 
             return list;
@@ -311,7 +325,7 @@ namespace AIchatREVIT.Chat.History
                 SessionAt = SessionAt,
                 Title = Title,
             };
-            copy.Messages.AddRange(Messages.Select(m => new ChatHistoryMessage(m.Role, m.Text, m.IsError)));
+            copy.Messages.AddRange(Messages.Select(m => new ChatHistoryMessage(m.Role, m.Text, m.IsError, m.Time)));
             copy.Archived.AddRange(Archived.Select(a => a.Copy()));
             return copy;
         }

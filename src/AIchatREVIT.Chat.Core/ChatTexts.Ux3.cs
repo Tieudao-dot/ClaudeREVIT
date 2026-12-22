@@ -26,6 +26,19 @@ namespace AIchatREVIT.Chat
         public static string HiddenSuggestionsToolTip(int hidden) =>
             "Xem cả danh sách gợi ý (còn " + hidden.ToString(System.Globalization.CultureInfo.InvariantCulture) + " câu chưa hiện).";
 
+        // ---------------- đợt C: giờ trên tin (ý 11), gập tin dài của khách (ý 12) ----------------
+
+        public const string ShowMore = "Xem thêm";
+        public const string ShowLess = "Thu gọn";
+
+        /// <summary>Giờ máy của một tin: "14:32"; khác ngày với <paramref name="now"/> thì "21/12/2026 14:32" (như danh sách cuộc trò chuyện).</summary>
+        public static string MessageTime(System.DateTimeOffset time, System.DateTimeOffset now)
+        {
+            System.DateTime local = time.ToLocalTime().DateTime;
+            string format = local.Date == now.ToLocalTime().DateTime.Date ? "HH:mm" : "dd/MM/yyyy HH:mm";
+            return local.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         /// <summary>Dòng dưới bảng bị cắt bớt (ít nhất một trong hai số lớn hơn 0).</summary>
         public static string TableMore(int hiddenRows, int hiddenColumns)
         {

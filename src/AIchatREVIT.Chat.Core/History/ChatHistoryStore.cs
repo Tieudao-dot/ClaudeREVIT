@@ -296,7 +296,7 @@ namespace AIchatREVIT.Chat.History
             {
                 ChatHistoryMessage only = copy.Messages[0];
                 int keep = Math.Max(0, (budget / 6) - TruncatedMark.Length - 64);
-                copy.Messages[0] = new ChatHistoryMessage(only.Role, Truncate(only.Text, keep) + TruncatedMark, only.IsError);
+                copy.Messages[0] = new ChatHistoryMessage(only.Role, Truncate(only.Text, keep) + TruncatedMark, only.IsError, only.Time);
             }
 
             // Lưới an toàn nếu ước lượng sai.

@@ -22,5 +22,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="AIchatREVIT.Tests" />
+    <!-- Ảnh giao diện (đợt UX 3, ý 7): đặt đồng hồ cố định cho đồng hồ lượt và giờ trên tin. -->
+    <InternalsVisibleTo Include="AIchatREVIT.UiSnapshot" />
   </ItemGroup>
 </Project>

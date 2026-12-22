@@ -17,6 +17,9 @@ namespace AIchatREVIT.Chat.History
 
         bool IsRunning { get; }
 
+        /// <summary>Giờ cho tin mới của khung chat (đợt UX 3, ý 11).</summary>
+        DateTimeOffset MessageNow { get; }
+
         /// <summary><see cref="IsRunning"/> vừa đổi.</summary>
         event EventHandler? RunningChanged;
 
@@ -378,7 +381,7 @@ namespace AIchatREVIT.Chat.History
 
             foreach (ChatHistoryMessage message in conversation.Messages)
             {
-                shown.Add(new ChatMessageViewModel(ToChatRole(message.Role), message.Text, message.IsError));
+                shown.Add(new ChatMessageViewModel(ToChatRole(message.Role), message.Text, message.IsError, message.Time));
             }
 
             foreach (string notice in bottom)
@@ -421,7 +424,7 @@ namespace AIchatREVIT.Chat.History
                 }
 
                 string text = message.Role == ChatRole.System ? SensitiveText.Redact(message.Text) : message.Text;
-                conversation.Messages.Add(new ChatHistoryMessage(ToHistoryRole(message.Role), text, message.IsError));
+                conversation.Messages.Add(new ChatHistoryMessage(ToHistoryRole(message.Role), text, message.IsError, message.Time));
             }
 
             if (_memory != null)
@@ -687,7 +690,7 @@ namespace AIchatREVIT.Chat.History
 
         private ChatMessageViewModel Transient(string text)
         {
-            var message = new ChatMessageViewModel(ChatRole.System, text);
+            var message = new ChatMessageViewModel(ChatRole.System, text, time: _surface?.MessageNow);
             _transient.Add(message);
             return message;
         }

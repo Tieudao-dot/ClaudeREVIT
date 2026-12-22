@@ -65,6 +65,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _prompts = prompts;
             _accountText = account == null ? string.Empty : AgentTexts.AccountChecking;
             _settingsPanel = new SettingsViewModel(this); // đợt cải thiện UX: bảng Cài đặt (ChatViewModel.CaiDat.cs)
+            Messages.CollectionChanged += OnMessagesChangedTime; // đợt UX 3 (ý 11): trước AddWelcome (ChatViewModel.GioTin.cs)
             InitGoiY(); // đợt N8: gợi ý câu lệnh, "Làm lại câu trước", đính kèm bảng (ChatViewModel.GoiY.cs)
             InitXemTruoc(); // đợt N10: nút "Xem trước", thẻ "Sẽ làm" (ChatViewModel.XemTruoc.cs)
 
@@ -415,7 +416,7 @@ namespace AIchatREVIT.Chat.ViewModels
             if (setup == null)
             {
                 // Bản dịch vụ cũ: đăng nhập bằng cửa sổ lệnh, báo như trước.
-                Messages.Add(new ChatMessageViewModel(ChatRole.System, AgentTexts.LoginStarted));
+                Messages.Add(NewMessage(ChatRole.System, AgentTexts.LoginStarted));
                 RunAccountWork(AgentTexts.AccountLoginWaiting, token => account.LoginAsync(token));
                 return;
             }
@@ -562,8 +563,9 @@ namespace AIchatREVIT.Chat.ViewModels
             ClosePromptLibrary(); // đợt UX 2, đợt C (U10): gửi tin thì khối "Mẫu câu" đóng
             _skillsUsedThisTurn.Clear();
             _greeting?.ChatStarted(CurrentDocumentKey); // thôi chào ở file này
-            Messages.Add(new ChatMessageViewModel(ChatRole.User, text));
-            var answer = new ChatMessageViewModel(ChatRole.Assistant, string.Empty) { IsStreaming = true };
+            Messages.Add(NewMessage(ChatRole.User, text));
+            var answer = NewMessage(ChatRole.Assistant, string.Empty);
+            answer.IsStreaming = true;
             Messages.Add(answer);
 
             var cancellation = new CancellationTokenSource();
@@ -612,11 +614,11 @@ namespace AIchatREVIT.Chat.ViewModels
             if (turn.Answer.Text.Length == 0)
             {
                 Messages.Remove(turn.Answer);
-                Messages.Add(new ChatMessageViewModel(ChatRole.System, cancelledTool ? ChatTexts.NoticeStoppedToolCancelled : ChatTexts.NoticeStoppedEmpty));
+                Messages.Add(NewMessage(ChatRole.System, cancelledTool ? ChatTexts.NoticeStoppedToolCancelled : ChatTexts.NoticeStoppedEmpty));
             }
             else
             {
-                Messages.Add(new ChatMessageViewModel(ChatRole.System, cancelledTool ? ChatTexts.NoticeStoppedToolCancelled : ChatTexts.NoticeStopped));
+                Messages.Add(NewMessage(ChatRole.System, cancelledTool ? ChatTexts.NoticeStoppedToolCancelled : ChatTexts.NoticeStopped));
             }
 
             StatusText = ChatTexts.StatusStopped;
@@ -773,7 +775,7 @@ namespace AIchatREVIT.Chat.ViewModels
             string message = error is ChatBackendException
                 ? ChatTexts.NoticeErrorPrefix + error.Message
                 : ChatTexts.NoticeUnexpectedError + DescribeUnexpected(error);
-            Messages.Add(new ChatMessageViewModel(ChatRole.System, message, isError: true));
+            Messages.Add(NewMessage(ChatRole.System, message, isError: true));
             StatusText = ChatTexts.StatusError;
 
             // Lỗi do gói hoặc model: ghi nhớ gói Free và mở đúng phần Cài đặt (đợt cải thiện UX).
@@ -839,7 +841,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 AccountDetail = result.Status.Detail;
                 if (!string.IsNullOrEmpty(result.Message))
                 {
-                    Messages.Add(new ChatMessageViewModel(ChatRole.System, result.Message, isError: !result.Succeeded));
+                    Messages.Add(NewMessage(ChatRole.System, result.Message, isError: !result.Succeeded));
                 }
             }
             else
@@ -850,7 +852,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 string message = error is ChatBackendException
                     ? ChatTexts.NoticeErrorPrefix + error.Message
                     : ChatTexts.NoticeUnexpectedError + (error == null ? string.Empty : DescribeUnexpected(error));
-                Messages.Add(new ChatMessageViewModel(ChatRole.System, message, isError: true));
+                Messages.Add(NewMessage(ChatRole.System, message, isError: true));
             }
 
             IsAccountBusy = false;
@@ -916,7 +918,7 @@ namespace AIchatREVIT.Chat.ViewModels
             string welcome = WelcomeLine(_backend);
             if (welcome.Length > 0)
             {
-                Messages.Add(new ChatMessageViewModel(ChatRole.System, welcome));
+                Messages.Add(NewMessage(ChatRole.System, welcome));
             }
         }
 
@@ -970,7 +972,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 Post(() =>
                 {
                     int index = _owner.Messages.IndexOf(Answer);
-                    var notice = new ChatMessageViewModel(ChatRole.System, text);
+                    var notice = _owner.NewMessage(ChatRole.System, text);
                     if (index >= 0 && Answer.Text.Length == 0)
                     {
                         _owner.Messages.Insert(index, notice);

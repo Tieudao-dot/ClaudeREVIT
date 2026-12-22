@@ -70,6 +70,9 @@ namespace AIchatREVIT.Chat.ViewModels
             }
         }
 
+        /// <summary>Thôi bám cuối vì khách đang xem một chỗ (mở / gập một tin dài, đợt UX 3, ý 12).</summary>
+        public void Hold() => IsFollowing = false;
+
         public void JumpToEnd()
         {
             IsFollowing = true;

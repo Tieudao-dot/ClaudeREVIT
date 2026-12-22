@@ -113,8 +113,13 @@ namespace AIchatREVIT.Chat.ViewModels
         private IReadOnlyList<MarkdownBlock> _blocks;
         private bool _isStreaming;
 
-        public ChatMessageViewModel(ChatRole role, string text, bool isError = false)
+        private string _timeText = string.Empty;
+        private bool _isExpanded;
+        private RelayCommand? _toggleExpandedCommand;
+
+        public ChatMessageViewModel(ChatRole role, string text, bool isError = false, DateTimeOffset? time = null)
         {
+            Time = time;
             Role = role;
             IsError = isError;
             _text = text ?? string.Empty;
@@ -122,6 +127,36 @@ namespace AIchatREVIT.Chat.ViewModels
         }
 
         public ChatRole Role { get; }
+
+        /// <summary>Lúc tin xuất hiện (đợt UX 3, ý 11); null: tin từ lịch sử cũ, không có giờ.</summary>
+        public DateTimeOffset? Time { get; }
+
+        /// <summary>Chữ giờ cạnh nhãn người nói: "14:32", khác ngày hôm nay thì kèm ngày; rỗng khi không có giờ.</summary>
+        public string TimeText
+        {
+            get => _timeText;
+            private set => SetProperty(ref _timeText, value);
+        }
+
+        /// <summary>Tính lại chữ giờ theo "bây giờ" (khung chat gọi khi thêm tin và khi sang ngày).</summary>
+        internal void UpdateTimeText(DateTimeOffset now) => TimeText = Time.HasValue ? ChatTexts.MessageTime(Time.Value, now) : string.Empty;
+
+        /// <summary>Đợt UX 3 (ý 12): tin dài của khách đang mở đủ (chỉ đổi cách hiện, <see cref="Text"/> luôn đầy đủ).</summary>
+        public bool IsExpanded
+        {
+            get => _isExpanded;
+            set
+            {
+                if (SetProperty(ref _isExpanded, value))
+                {
+                    OnPropertyChanged(nameof(ExpandText));
+                }
+            }
+        }
+
+        public string ExpandText => _isExpanded ? ChatTexts.ShowLess : ChatTexts.ShowMore;
+
+        public RelayCommand ToggleExpandedCommand => _toggleExpandedCommand ?? (_toggleExpandedCommand = new RelayCommand(() => IsExpanded = !IsExpanded));
 
         /// <summary>Các skill Claude đã đọc khi viết câu trả lời này (đợt UX 2, U15). Rỗng với tin khác.</summary>
         public ObservableCollection<UsedSkillViewModel> UsedSkills { get; } = new ObservableCollection<UsedSkillViewModel>();
