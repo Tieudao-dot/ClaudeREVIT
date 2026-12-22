@@ -66,6 +66,38 @@ nhau. Gói npm ghi VNI ỷ, ỹ không theo quy luật dấu nên thêm `yû`, `
 Giới hạn: đoạn rất ngắn có thể lọt; file trộn mà phần font cũ chỉ vài tiếng có thể lọt; bảng mã khác (VPS, VISCII, VIQR)
 không nhận; mẫu do chính người viết bộ nhận tạo ra, cần thử hồ sơ thật.
 
+## Lượt ba: xét từng dòng và từng ô (mục 16 dòng 6)
+
+Thêm vào cách xét theo khúc: một dòng (đoạn Word, hàng Excel / CSV, dòng PDF) hoặc một ô bảng (`|`) có từ 4 tiếng nghi, từ 2
+dấu hiệu mạnh và ít nhất 60% tiếng có dấu là nghi thì cả file là `SuspectFont`. Đếm dồn từng tiếng, đi một lượt.
+
+Hai chỉnh bên trong, không đổi ba con số:
+
+- tiếng có chữ hoa có dấu ngay sau chữ thường ("kÝch", "tÝnh") nay tính là nghi dù đổi hết sang chữ thường thì đọc được;
+- tích hai ký hiệu một chữ cái quanh dấu chấm giữa ("n·m", "t·n") không tính, để công thức không bị báo nhầm.
+
+Đo (`LegacyFontLineTests`, 20 câu tự viết từ 4 tiếng, chèn vào file 60 dòng tốt, 11 vị trí):
+
+| Mẫu | Chèn 1 dòng | 2 dòng | 3 dòng |
+| --- | --- | --- | --- |
+| TCVN3 | 198/220 (18/20 câu) | 220/220 | 220/220 |
+| VNI | 198/220 (18/20 câu) | 220/220 | 220/220 |
+
+Báo nhầm: 0/93 (bộ cũ) và 0/48 (dòng dễ nhầm: tên Âu, địa danh, hãng vật liệu, ký hiệu, công thức; cả chữ hoa, đứng riêng,
+trong file tốt, lặp 30 lần). Bộ 227 mẫu của bước test không nằm trong repo nên chưa chạy lại được.
+
+Câu còn lọt khi đứng một mình: "Độc lập - Tự do - Hạnh phúc" (TCVN3), "Bản vẽ kiến trúc phần móng và kết cấu." (VNI), "Lan
+can ban công cao 1100, chấn song thép hộp." (cả hai). Thử đổi số trên cùng mẫu (chưa áp dụng):
+
+| Tiếng nghi / dấu hiệu mạnh | Câu còn lọt TCVN3 / VNI | Báo nhầm |
+| --- | --- | --- |
+| 4 / 2 (đang dùng) | 2 / 2 | 0 |
+| 3 / 2 | 0 / 2 | 0 |
+| 4 / 1 | 2 / 0 | 0 |
+| 3 / 1 | 0 / 0 | 0 |
+
+Câu "Dòng đơn" ở bảng đo phía trên nay là TCVN3 20/20, VNI 18/20 (không khai font).
+
 ## Dung lượng
 
 `pdf\` khoảng 6,1 MB mỗi đời, chép cho bốn đời (24 MB trên đĩa nếu cài đủ). `AIchatREVIT.iss` đặt `LZMADictionarySize=65536`

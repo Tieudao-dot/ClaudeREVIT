@@ -18,8 +18,8 @@ namespace AIchatREVIT.Chat.Projects
     /// (2) PDF thiếu bảng ToUnicode, ra ký tự điều khiển / vùng dùng riêng. Ưu tiên không báo nhầm.
     /// <para>
     /// Cách nhận (1): một "tiếng" được tính là nghi khi nó KHÔNG phải tiếng Việt hợp lệ, nhưng đổi theo bảng TCVN3 hay VNI thì
-    /// thành tiếng Việt hợp lệ. Cần đủ số tiếng nghi và đủ tỉ lệ trên các tiếng có chữ ngoài ASCII, trong cả file hoặc trong một
-    /// khúc vài nghìn ký tự (file trộn: chỉ một phần dùng font cũ). Chưa chuyển mã (đợt 2).
+    /// thành tiếng Việt hợp lệ. Cần đủ số tiếng nghi và đủ tỉ lệ trên các tiếng có chữ ngoài ASCII, trong cả file, trong một khúc
+    /// khoảng 600 ký tự, hoặc trong riêng một dòng / một ô bảng (file trộn: chỉ một phần dùng font cũ). Chưa chuyển mã (đợt 2).
     /// </para>
     /// <para>
     /// Nguồn bảng mã (tra 22/12/2026): bảng TCVN5712-1 của glibc (<c>localedata/charmaps/TCVN5712-1</c>; TCVN3 là phần VN3) và
@@ -39,6 +39,13 @@ namespace AIchatREVIT.Chat.Projects
 
         /// <summary>Đoạn rất ngắn: ít tiếng hơn cũng đủ khi phần lớn tiếng ngoài ASCII là nghi và đều mang dấu hiệu mạnh.</summary>
         private const int DensePercent = 60;
+        /// <summary>
+        /// Xét từng dòng / ô (chủ dự án duyệt 22/12/2026): số tiếng nghi, số dấu hiệu mạnh, phần trăm tiếng có dấu là nghi.
+        /// </summary>
+        private const int LineSuspect = 4;
+        private const int LineStrong = 2;
+        private const int LinePercent = 60;
+
         private const int MinGarbage = 10;
         private const int GarbagePercent = 5;
         private const int MaxSyllable = 12;
@@ -64,9 +71,12 @@ namespace AIchatREVIT.Chat.Projects
             + "(ch|ng|nh|c|m|n|p|t)?$",
             RegexOptions.CultureInvariant);
 
-        /// <summary>Đơn vị đo viết bằng µ hay dấu chấm giữa: không phải chữ Việt TCVN3.</summary>
+        /// <summary>
+        /// Đơn vị đo viết bằng µ hay dấu chấm giữa, và tích hai ký hiệu một chữ cái trong công thức ("n·m", "t·n"): không phải chữ
+        /// Việt TCVN3, dù đổi ra thì đọc được.
+        /// </summary>
         private static readonly Regex Unit = new Regex(
-            "^(\u00B5(m|s|g|l|L|A|V|F|H|N|W|T|Pa|mol|rad)|(k|M|G|m|\u00B5)?(N|W|Pa|J|V|A|s|g)\u00B7(m|K|s|h|mm))$",
+            "^(\u00B5(m|s|g|l|L|A|V|F|H|N|W|T|Pa|mol|rad)|(k|M|G|m|\u00B5)?(N|W|Pa|J|V|A|s|g)\u00B7(m|K|s|h|mm)|[A-Za-z]\u00B7[A-Za-z])$",
             RegexOptions.CultureInvariant);
 
         public bool IsSuspect(string text, CancellationToken token) => IsSuspect(text, false, token);
@@ -80,6 +90,8 @@ namespace AIchatREVIT.Chat.Projects
 
             var total = new Count();
             var block = new Count();
+            var line = new Count(); // một dòng: đoạn Word, hàng bảng, dòng PDF
+            var cell = new Count(); // một ô của hàng bảng ("|")
             var word = new StringBuilder();
             int blockStart = 0;
             for (int i = 0; i <= text.Length; i++)
@@ -94,8 +106,34 @@ namespace AIchatREVIT.Chat.Projects
                 {
                     if (word.Length > 0)
                     {
-                        Judge(word.ToString(), block);
+                        Seen seen = Judge(word.ToString());
                         word.Clear();
+                        block.Add(seen);
+                        line.Add(seen);
+                        cell.Add(seen);
+                    }
+
+                    // Xét thêm từng ô và từng dòng (chủ dự án chốt 22/12/2026): 1 đến 3 dòng font cũ lẫn trong file tốt không đủ
+                    // tỉ lệ của cả khúc. Đếm dồn từng tiếng nên dòng dài mấy cũng chỉ đi một lượt.
+                    bool endOfLine = c == '\n' || c == '\r' || c == '\u2028' || c == '\u2029';
+                    if (endOfLine || c == '|')
+                    {
+                        if (cell.IsLegacyLine())
+                        {
+                            return true;
+                        }
+
+                        cell = default;
+                    }
+
+                    if (endOfLine)
+                    {
+                        if (line.IsLegacyLine())
+                        {
+                            return true;
+                        }
+
+                        line = default;
                     }
 
                     if (i == text.Length || (i - blockStart >= BlockChars && (c == '\n' || i - blockStart >= BlockChars * 2)))
@@ -106,7 +144,7 @@ namespace AIchatREVIT.Chat.Projects
                         }
 
                         total.Add(block);
-                        block = new Count();
+                        block = default;
                         blockStart = i;
                     }
                 }
@@ -128,7 +166,19 @@ namespace AIchatREVIT.Chat.Projects
             return total.IsSuspect(legacyFontDeclared);
         }
 
-        private sealed class Count
+        /// <summary>Một tiếng được tính thế nào.</summary>
+        [Flags]
+        private enum Seen
+        {
+            None = 0,
+            Word = 1,
+            Tcvn = 2,
+            TcvnStrong = 4,
+            Vni = 8,
+            VniStrong = 16,
+        }
+
+        private struct Count
         {
             public int Visible;
             public int Garbage;
@@ -137,6 +187,20 @@ namespace AIchatREVIT.Chat.Projects
             public int TcvnStrong;
             public int Vni;
             public int VniStrong;
+
+            public void Add(Seen seen)
+            {
+                Words += (seen & Seen.Word) != 0 ? 1 : 0;
+                Tcvn += (seen & Seen.Tcvn) != 0 ? 1 : 0;
+                TcvnStrong += (seen & Seen.TcvnStrong) != 0 ? 1 : 0;
+                Vni += (seen & Seen.Vni) != 0 ? 1 : 0;
+                VniStrong += (seen & Seen.VniStrong) != 0 ? 1 : 0;
+            }
+
+            /// <summary>Một dòng (hay một ô) tự đủ: cả ba con số đã duyệt, không phụ thuộc font khai.</summary>
+            public bool IsLegacyLine() =>
+                (Tcvn >= LineSuspect && TcvnStrong >= LineStrong && (long)Tcvn * 100 >= (long)Words * LinePercent)
+                || (Vni >= LineSuspect && VniStrong >= LineStrong && (long)Vni * 100 >= (long)Words * LinePercent);
 
             public void Add(Count other)
             {
@@ -212,11 +276,11 @@ namespace AIchatREVIT.Chat.Projects
             }
         }
 
-        private static void Judge(string word, Count count)
+        private static Seen Judge(string word)
         {
             if (word.Length < 2 || word.Length > MaxSyllable || IsAscii(word))
             {
-                return;
+                return Seen.None;
             }
 
             // Chữ có dấu gõ tổ hợp (NFD) đưa về dựng sẵn; nửa cặp surrogate thì bỏ qua tiếng đó.
@@ -227,42 +291,46 @@ namespace AIchatREVIT.Chat.Projects
             }
             catch (ArgumentException)
             {
-                return;
+                return Seen.None;
             }
 
             if (Unit.IsMatch(nfc))
             {
-                return;
+                return Seen.None;
             }
 
-            count.Words++;
-            if (IsVietnamese(nfc))
+            // "kÝch", "tÝnh": chữ hoa có dấu ngay sau chữ thường không phải cách viết tiếng Việt, dù bỏ hoa thường thì đọc được.
+            if (IsVietnamese(nfc) && !HasCapitalInside(nfc))
             {
-                return;
+                return Seen.Word;
             }
+
+            Seen seen = Seen.Word;
 
             // Một tiếng có thể đọc được theo cả hai bảng ("Chuû": VNI "Chủ", TCVN3 "Chuỷ"): tính cho cả hai, mỗi bảng tự đủ ngưỡng.
             if (AsTcvn(nfc) is string tcvn && IsVietnamese(tcvn))
             {
-                count.Tcvn++;
+                seen |= Seen.Tcvn;
 
                 // Ký hiệu TCVN3 (trừ "®", "©" cuối tiếng: nhãn hiệu, bản quyền), hay chữ hoa có dấu đứng ngay sau chữ thường ("ViÖt").
                 if (nfc.TrimEnd('\u00AE', '\u00A9').IndexOfAny(TcvnSymbols) >= 0 || HasCapitalInside(nfc))
                 {
-                    count.TcvnStrong++;
+                    seen |= Seen.TcvnStrong;
                 }
             }
 
             if (AsVni(nfc) is string vni && IsVietnamese(vni))
             {
-                count.Vni++;
+                seen |= Seen.Vni;
 
                 // Dấu VNI mà tiếng châu Âu không viết ("goût", "naïf" thì có thể trùng): ø õ å ä, hoặc ñ (đ), ö (ư).
                 if (nfc.ToLowerInvariant().IndexOfAny(VniMarks) >= 0)
                 {
-                    count.VniStrong++;
+                    seen |= Seen.VniStrong;
                 }
             }
+
+            return seen;
         }
 
         private static bool HasCapitalInside(string word)

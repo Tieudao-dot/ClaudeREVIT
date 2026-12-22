@@ -24,7 +24,7 @@ namespace AIchatREVIT.Tests.Projects
         // Từng cặp: chữ Unicode, rồi byte TCVN3.
         private const string Tcvn = "\u0102\u00A1\u00C2\u00A2\u00CA\u00A3\u00D4\u00A4\u01A0\u00A5\u01AF\u00A6\u0110\u00A7\u0103\u00A8\u00E2\u00A9\u00EA\u00AA\u00F4\u00AB\u01A1\u00AC\u01B0\u00AD\u0111\u00AE\u00E0\u00B5\u1EA3\u00B6\u00E3\u00B7\u00E1\u00B8\u1EA1\u00B9\u1EB1\u00BB\u1EB3\u00BC\u1EB5\u00BD\u1EAF\u00BE\u1EB7\u00C6\u1EA7\u00C7\u1EA9\u00C8\u1EAB\u00C9\u1EA5\u00CA\u1EAD\u00CB\u00E8\u00CC\u1EBB\u00CE\u1EBD\u00CF\u00E9\u00D0\u1EB9\u00D1\u1EC1\u00D2\u1EC3\u00D3\u1EC5\u00D4\u1EBF\u00D5\u1EC7\u00D6\u00EC\u00D7\u1EC9\u00D8\u0129\u00DC\u00ED\u00DD\u1ECB\u00DE\u00F2\u00DF\u1ECF\u00E1\u00F5\u00E2\u00F3\u00E3\u1ECD\u00E4\u1ED3\u00E5\u1ED5\u00E6\u1ED7\u00E7\u1ED1\u00E8\u1ED9\u00E9\u1EDD\u00EA\u1EDF\u00EB\u1EE1\u00EC\u1EDB\u00ED\u1EE3\u00EE\u00F9\u00EF\u1EE7\u00F1\u0169\u00F2\u00FA\u00F3\u1EE5\u00F4\u1EEB\u00F5\u1EED\u00F6\u1EEF\u00F7\u1EE9\u00F8\u1EF1\u00F9\u1EF3\u00FA\u1EF7\u00FB\u1EF9\u00FC\u00FD\u00FD\u1EF5\u00FE";
 
-        private static string ToTcvn(string text)
+        internal static string ToTcvn(string text)
         {
             var map = new Dictionary<char, char>();
             for (int i = 0; i + 1 < Tcvn.Length; i += 2)
@@ -35,7 +35,7 @@ namespace AIchatREVIT.Tests.Projects
             return string.Concat(text.Select(c => c < 128 ? c : map.TryGetValue(c, out char m) ? m : map[char.ToLowerInvariant(c)]));
         }
 
-        private static string ToVni(string text)
+        internal static string ToVni(string text)
         {
             var result = new StringBuilder();
             foreach (char c in text)
