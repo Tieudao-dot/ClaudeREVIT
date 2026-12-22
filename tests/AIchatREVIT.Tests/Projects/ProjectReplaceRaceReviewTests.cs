@@ -51,6 +51,28 @@ namespace AIchatREVIT.Tests.Projects
             }
         }
 
+        /// <summary>
+        /// Hàng rào dùng chung, hai nhánh không dựng lại được bằng file thật (lỗi đĩa khác khi đọc thuộc tính; lối tắt chen vào
+        /// ngay sau khi tạo thư mục con) nên canh bằng mã nguồn: chỉ "vắng mặt" mới được coi là không phải lối tắt, lỗi khác là từ chối;
+        /// ghi quy tắc kiểm lại sau khi tạo thư mục con, trước khi ghi.
+        /// </summary>
+        [Fact]
+        public void LinkGuards_StayStrict()
+        {
+            string safe = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Tools.Core", "Files", "SafePaths.cs")).Replace("\r\n", "\n");
+            string isLink = safe.Substring(safe.IndexOf("private static bool IsLink(", StringComparison.Ordinal));
+            isLink = isLink.Substring(0, isLink.IndexOf("private static IEnumerable<string> RelativeSegments", StringComparison.Ordinal));
+            Assert.Equal(1, isLink.Split(new[] { "catch" }, StringSplitOptions.None).Length - 1);
+            Assert.Contains("catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)\n", isLink);
+
+            string rules = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Chat.Core", "Projects", "ProjectRuleStore.cs")).Replace("\r\n", "\n");
+            string write = rules.Substring(rules.IndexOf("private RuleFolderState WriteFolder(", StringComparison.Ordinal));
+            int created = write.IndexOf("Directory.CreateDirectory(", StringComparison.Ordinal);
+            int checkedAgain = write.IndexOf("SafePaths.PassesThroughLink(project.Folder, path)", created, StringComparison.Ordinal);
+            int written = write.IndexOf("FolderAccess.WriteAtomic(", created, StringComparison.Ordinal);
+            Assert.True(created > 0 && checkedAgain > created && written > checkedAgain);
+        }
+
         private static void TryMove(string from, string to)
         {
             try

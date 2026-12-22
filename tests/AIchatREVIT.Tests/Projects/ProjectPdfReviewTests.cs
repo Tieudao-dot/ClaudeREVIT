@@ -324,6 +324,46 @@ namespace AIchatREVIT.Tests.Projects
             Assert.False(fake.Err.CanRead);
         }
 
+        [Fact]
+        public void Cancel_WhileTheHelperHangs_ReturnsAtOnce_AndKillsIt()
+        {
+            var fake = new Hanging();
+            using (var box = new ProjectSandbox())
+            using (var cancel = new CancellationTokenSource(200))
+            {
+                var reader = new PdfHelperReader(box.Write("gia.exe", "x"), launcher: fake) { Timeout = TimeSpan.FromSeconds(30) };
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                Assert.ThrowsAny<OperationCanceledException>(() => reader.Read(new byte[1], cancel.Token));
+                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(15), watch.Elapsed.ToString());
+                Assert.True(fake.Killed);
+            }
+        }
+
+        private sealed class Hanging : IProcessLauncher, IChildProcess
+        {
+            private readonly TaskCompletionSource<int> _exited = new TaskCompletionSource<int>();
+
+            public bool Killed;
+
+            public IChildProcess Start(ProcessStartSpec spec) => this;
+
+            public int Id => 1;
+
+            public Stream? StandardInput { get; } = new MemoryStream();
+
+            public Stream? StandardOutput { get; } = new MemoryStream();
+
+            public Stream? StandardError { get; } = new MemoryStream();
+
+            public Task<int> Exited => _exited.Task;
+
+            public void KillTree() => Killed = true;
+
+            public void Dispose()
+            {
+            }
+        }
+
         private sealed class Probe : MemoryStream
         {
             public bool? OnPool;
