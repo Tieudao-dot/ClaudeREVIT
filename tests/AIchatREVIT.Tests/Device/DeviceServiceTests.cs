@@ -330,39 +330,76 @@ namespace AIchatREVIT.Tests.Device
 
         // Lỗi thật đã gặp trên Windows 14/12/2026 (test trên lúc đạt lúc hỏng, "Expected: 40, Actual: 37", mất 18 giây): khoá file
         // không công bằng. Bên ghi liên tục mở lại khoá ngay khi vừa nhả, bên kia thử lại sau mỗi 20 ms nên đói tới hết hạn chờ
-        // rồi bị bỏ lượt, mất dòng ghi. Ở đây bên ghi chậm (giữ khoá lâu hơn hạn chờ của bên kia) nên lỗi hiện ra ở mọi máy, không
-        // phụ thuộc tốc độ ổ đĩa.
+        // rồi bị bỏ lượt, mất dòng ghi. Ở đây dùng đúng hạn chờ thật của add-in (StateLockWait): bên ghi chậm ghi liên tục nhiều
+        // lượt, mỗi lượt giữ khoá một lúc rồi nhả và lấy lại ngay, tổng thời gian giữ vượt hạn chờ, nên nếu khoá không xếp hàng
+        // thì bên kia đói tới hết hạn và mất dòng, ở mọi máy, không phụ thuộc tốc độ ổ đĩa. Không đo thời gian: test chờ SỰ KIỆN
+        // (bên chậm đã vào trong Update và đang giữ khoá) rồi mới cho bên kia ghi; mọi chờ trong Update đều có hạn (cổng, khoá file, đọc lại) nên test không treo được; chờ sự kiện báo bên chậm đã giữ khoá có hạn an toàn 30 giây.
         [Fact]
         public async Task SlowWriter_DoesNotStarveTheOtherSession_NoWriteIsLost()
         {
             string folder = TempFolder();
             try
             {
-                TimeSpan wait = TimeSpan.FromMilliseconds(700);
+                TimeSpan wait = DeviceLimits.StateLockWait;
+                TimeSpan hold = TimeSpan.FromMilliseconds(250);
+                // Đủ lượt để tổng thời gian giữ khoá vượt hạn chờ của bên kia.
+                int slowTurns = (int)(wait.TotalMilliseconds / hold.TotalMilliseconds) + 2;
+                const int otherWrites = 3;
                 var slow = new DeviceStateFile(folder, wait);
                 var other = new DeviceStateFile(folder, wait);
-                Task wa = Task.Run(() =>
+                using (var slowInside = new System.Threading.ManualResetEventSlim(false))
                 {
-                    for (int i = 0; i < 15; i++)
+                    Task wa = Task.Run(() =>
                     {
-                        slow.Update(s => { System.Threading.Thread.Sleep(100); DeviceState.Remember(s.ShownMessages, "a" + i); });
-                    }
-                });
-                await Task.Delay(30);
-                Task wb = Task.Run(() =>
-                {
-                    for (int i = 0; i < 5; i++)
+                        for (int i = 0; i < slowTurns; i++)
+                        {
+                            slow.Update(s =>
+                            {
+                                slowInside.Set();
+                                System.Threading.Thread.Sleep(hold);
+                                DeviceState.Remember(s.ShownMessages, "a" + i);
+                            });
+                        }
+                    });
+                    // Chỉ cho bên kia ghi khi bên chậm đã vào trong Update và đang giữ khoá.
+                    Assert.True(slowInside.Wait(TimeSpan.FromSeconds(30)), "Bên ghi chậm không vào được Update.");
+                    Task wb = Task.Run(() =>
                     {
-                        other.Update(s => DeviceState.Remember(s.ShownMessages, "b" + i));
-                    }
-                });
-                await Task.WhenAll(wa, wb);
+                        for (int i = 0; i < otherWrites; i++)
+                        {
+                            other.Update(s => DeviceState.Remember(s.ShownMessages, "b" + i));
+                        }
+                    });
+                    await Task.WhenAll(wa, wb);
+                }
+
                 List<string> shown = new DeviceStateFile(folder).Read().ShownMessages;
-                Assert.Equal(20, shown.Distinct().Count());
+                Assert.Equal(slowTurns + otherWrites, shown.Distinct().Count());
             }
             finally
             {
                 Directory.Delete(folder, true);
+            }
+        }
+
+        /// <summary>Đọc file thẳng, cho phép bên khác đang mở; thử lại ngắn nếu đang bị đổi tên, lỗi thật thì ném ra.</summary>
+        private static string ReadFileDirect(string path)
+        {
+            DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(5);
+            while (true)
+            {
+                try
+                {
+                    using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                    using (var reader = new StreamReader(fs))
+                    {
+                        return reader.ReadToEnd();
+                    }
+                }
+                catch (IOException) when (DateTime.UtcNow < deadline)
+                {
+                    System.Threading.Thread.Sleep(10);
+                }
             }
         }
 
@@ -381,12 +418,22 @@ namespace AIchatREVIT.Tests.Device
                 using (var blocker = new FileStream(file.Path, FileMode.Open, FileAccess.Read, FileShare.None))
                 {
                     Task update = Task.Run(() => file.Update(s => DeviceState.Remember(s.ShownMessages, "moi")));
-                    await Task.Delay(120);
+                    // Bên cập nhật không quan sát được từ ngoài lúc nó đang thử đọc lại, nên chờ theo điều kiện: giữ file ít nhất
+                    // 120 ms VÀ chỉ nhả khi bên cập nhật vẫn chưa xong (tức đang bị chặn); vòng chờ này chỉ giới hạn 120 ms, chờ bên cập nhật xong sau đó nhờ hạn chờ bên trong Update nên không treo được.
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    while (sw.ElapsedMilliseconds < 120 && !update.IsCompleted)
+                    {
+                        await Task.Delay(10);
+                    }
+
+                    Assert.False(update.IsCompleted, "Bên cập nhật phải đang chờ file được nhả, không được ghi đè.");
                     blocker.Dispose();
                     await update;
                 }
 
-                List<string> shown = new DeviceStateFile(folder).Read().ShownMessages;
+                // Đọc thẳng file (không qua Read() vốn nuốt lỗi, chỉ chờ 200 ms rồi trả rỗng) để lỗi thật hiện ra.
+                string text = ReadFileDirect(file.Path);
+                List<string> shown = DeviceState.FromJson(text).ShownMessages;
                 Assert.Contains("da-co", shown);
                 Assert.Contains("moi", shown);
             }
