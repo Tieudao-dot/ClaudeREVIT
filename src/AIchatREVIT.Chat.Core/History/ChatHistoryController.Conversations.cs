@@ -22,6 +22,10 @@ namespace AIchatREVIT.Chat.History
         private RelayCommand? _openConversationsCommand;
         private bool _suppressArchive;
         private bool _droppedOldest;
+        private int _screenChanges;
+
+        /// <summary>Dấu của cuộc trò chuyện đang hiện (đổi file, mở lại cuộc khác, cuộc mới, Save As đều làm dấu đổi).</summary>
+        internal (int Changes, string? Code) ScreenMark => (_screenChanges, _active.Identity.HistoryCode);
 
         /// <summary>Danh sách các cuộc trò chuyện của file đang theo (DataContext của bảng trong khung chat).</summary>
         public ConversationListViewModel Conversations => _list ?? (_list = new ConversationListViewModel(OnListOpenChanged, RefreshConversationList));
@@ -95,6 +99,7 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
+            _screenChanges++;
             Capture(_active);
             // Chỗ duy nhất bỏ cuộc theo số cuộc (chốt 22/12/2026, "giữ hết, bỏ dần có báo"): khách tạo cuộc mới mà danh sách đã đủ thì bỏ
             // tối đa một cuộc cũ nhất. Đang dư (sau khi gộp) thì giữ mức dư.
@@ -293,6 +298,7 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
+            _screenChanges++;
             Capture(conversation);
             ArchivedConversation chosen = conversation.Archived[index];
             conversation.Archived.RemoveAt(index);

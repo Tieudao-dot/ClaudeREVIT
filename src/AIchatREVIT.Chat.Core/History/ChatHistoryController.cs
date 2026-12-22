@@ -338,6 +338,7 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
+            _screenChanges++;
             bool saved;
             _leaving = true;
             try
