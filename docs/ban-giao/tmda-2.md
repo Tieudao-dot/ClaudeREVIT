@@ -98,6 +98,25 @@ can ban công cao 1100, chấn song thép hộp." (cả hai). Thử đổi số 
 
 Câu "Dòng đơn" ở bảng đo phía trên nay là TCVN3 20/20, VNI 18/20 (không khai font).
 
+## Test nặng: thời gian và bộ nhớ (lượt ba, máy cloud, net10.0)
+
+Cả bộ 4468 test: khoảng 1 phút 40 giây; bộ nhớ đỉnh của tiến trình test khoảng 1,7 GB (chạy riêng một test nhỏ đã là 240
+MB), chương trình đọc PDF đỉnh 193 MB.
+
+| Test | Thời gian | Đỉnh tiến trình test khi chạy riêng |
+| --- | --- | --- |
+| `LegacyFontLineTests.TwentyMillionCharacters…` | 13,7 giây | 477 MB |
+| `ProjectPdfTests.DeeplyNestedForms…` | 3,6 giây | chưa đo |
+| `RealMisbehavingProcess…` (5 trường hợp, mỗi cái 20 MB) | tới 3 giây mỗi cái | 374 MB |
+| `LegacyFontTests.Cancelled_Stops…` (20 triệu ký tự) | 2,3 giây | 362 MB |
+| `CharacterBudget_CountsPageTextOnly…` | 2,0 giây | 585 MB |
+| `WholeTwentyMegabytes…` (20 MB và 40 MB) | dưới 2 giây | 267 MB, đọc PDF 122 MB |
+
+Đề xuất giảm tải, chưa sửa: (1) xếp các test nặng vào một nhóm xUnit không chạy song song, không đổi điều được kiểm, đỡ
+đỉnh bộ nhớ và đỡ làm test hẹn giờ khác chập chờn (đổi lại cả bộ lâu thêm khoảng 20 giây, ước); (2) `RealMisbehavingProcess`
+dùng 2 MB thay 20 MB (ống chỉ 64 KB nên vẫn đầy); (3) test một dòng 20 triệu ký tự của `LegacyFontLineTests` bớt lượt
+"nhiều dòng", vì `LegacyFontTests` đã đo 20 triệu ký tự nhiều dòng.
+
 ## Dung lượng
 
 `pdf\` khoảng 6,1 MB mỗi đời, chép cho bốn đời (24 MB trên đĩa nếu cài đủ). `AIchatREVIT.iss` đặt `LZMADictionarySize=65536`
@@ -116,7 +135,7 @@ chỉ ký `AIchatREVIT*.dll`).
 
 ## Test cũ đã sửa
 
-Không sửa test nào. `check-package.ps1` thêm danh sách `$allowedExecutables` một mục, chỉ bỏ qua luật "executable or script"
+Lượt một và hai không sửa test nào. `check-package.ps1` thêm danh sách `$allowedExecutables` một mục, chỉ bỏ qua luật "executable or script"
 cho đúng đường `AIchatREVIT/pdf/AIchatREVIT.PdfReader.exe`; danh sách `ProcessStartInfo` không đổi (dùng lại bộ chạy sẵn
 có).
 
@@ -150,3 +169,9 @@ diệt virus với `.exe` chưa ký, PDF thật của khách, font cũ thật.
 ## Lời văn
 
 Tiêu đề `Trang n` đã duyệt 22/12/2026. Không còn chữ chờ duyệt.
+
+## Kiểm lượt ba (sau lần sửa mã cuối)
+
+Xoá `obj` / `bin` / `out`, build add-in 2024–2027: 0 cảnh báo, 0 lỗi. Biên dịch test net48 / net8.0 / net10.0: 0 lỗi.
+`dotnet test` net10.0: 4468/4468. `check-package.ps1` trên `out/`: đạt. Chưa chạy CI.
+
