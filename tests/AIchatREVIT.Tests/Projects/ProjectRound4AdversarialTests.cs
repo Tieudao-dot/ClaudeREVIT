@@ -10,6 +10,7 @@ using static AIchatREVIT.Tests.Projects.ProjectSandbox;
 namespace AIchatREVIT.Tests.Projects
 {
     /// <summary>Test độc lập lượt hai: phá phần viết ở lượt bốn.</summary>
+    [Collection(HeavyTests.Name)]
     public sealed class ProjectRound4AdversarialTests
     {
         [Theory]

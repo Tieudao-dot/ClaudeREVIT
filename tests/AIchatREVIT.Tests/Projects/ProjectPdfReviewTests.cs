@@ -296,6 +296,74 @@ namespace AIchatREVIT.Tests.Projects
             }
         }
 
+        [Fact]
+        public void PipesOfTheHelper_AreNotPumpedOnThreadPoolThreads()
+        {
+            // Đọc / ghi ống chặn luồng tới khi chương trình phụ xong: chiếm luồng pool thì việc khác phải xếp hàng.
+            var fake = new Watched(Output(1, ("T 1", "chữ")));
+            using (var box = new ProjectSandbox())
+            {
+                Assert.Equal(ReadStatus.Full, new PdfHelperReader(box.Write("gia.exe", "x"), launcher: fake).Read(new byte[1], CancellationToken.None).Status);
+            }
+
+            Assert.Equal(new bool?[] { false, false, false }, new[] { fake.In.OnPool, fake.Out.OnPool, fake.Err.OnPool });
+        }
+
+        private sealed class Probe : MemoryStream
+        {
+            public bool? OnPool;
+
+            public Probe(byte[] content)
+                : base(content)
+            {
+            }
+
+            public Probe()
+            {
+            }
+
+            public override int Read(byte[] buffer, int offset, int count)
+            {
+                OnPool = Thread.CurrentThread.IsThreadPoolThread;
+                return base.Read(buffer, offset, count);
+            }
+
+            public override void Write(byte[] buffer, int offset, int count)
+            {
+                OnPool = Thread.CurrentThread.IsThreadPoolThread;
+                base.Write(buffer, offset, count);
+            }
+        }
+
+        private sealed class Watched : IProcessLauncher, IChildProcess
+        {
+            public readonly Probe In = new Probe();
+            public readonly Probe Out;
+            public readonly Probe Err = new Probe();
+
+            public Watched(byte[] output) => Out = new Probe(output);
+
+            public IChildProcess Start(ProcessStartSpec spec) => this;
+
+            public int Id => 1;
+
+            public Stream? StandardInput => In;
+
+            public Stream? StandardOutput => Out;
+
+            public Stream? StandardError => Err;
+
+            public Task<int> Exited => Task.FromResult(0);
+
+            public void KillTree()
+            {
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
         private sealed class Fake : IProcessLauncher, IChildProcess
         {
             private readonly byte[] _output;

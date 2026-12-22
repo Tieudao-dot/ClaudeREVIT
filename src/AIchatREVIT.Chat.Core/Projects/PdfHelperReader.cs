@@ -83,9 +83,13 @@ namespace AIchatREVIT.Chat.Projects
             {
                 try
                 {
-                    Task write = Task.Run(() => Send(process.StandardInput!, content));
-                    Task<byte[]?> read = Task.Run(() => Receive(process.StandardOutput!, ProjectLimits.MaxPdfOutputBytes));
-                    Task<byte[]?> errors = Task.Run(() => Receive(process.StandardError!, 0));
+                    Task<bool> write = OnOwnThread(() =>
+                    {
+                        Send(process.StandardInput!, content);
+                        return true;
+                    });
+                    Task<byte[]?> read = OnOwnThread(() => Receive(process.StandardOutput!, ProjectLimits.MaxPdfOutputBytes));
+                    Task<byte[]?> errors = OnOwnThread(() => Receive(process.StandardError!, 0));
                     Task all = Task.WhenAll(write, read, errors, process.Exited);
 
                     // Đầu ra quá trần: dừng ngay, không chờ chương trình phụ tự thoát.
@@ -111,6 +115,13 @@ namespace AIchatREVIT.Chat.Projects
                 }
             }
         }
+
+        /// <summary>
+        /// Đọc / ghi ống là thao tác chặn, kéo dài tới khi chương trình phụ xong: chạy trên luồng riêng, không chiếm thread pool
+        /// (pool cạn thì việc khác trong Revit, kể cả hẹn giờ, phải xếp hàng).
+        /// </summary>
+        private static Task<T> OnOwnThread<T>(Func<T> work) =>
+            Task.Factory.StartNew(work, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
         private static void Send(Stream input, byte[] content)
         {

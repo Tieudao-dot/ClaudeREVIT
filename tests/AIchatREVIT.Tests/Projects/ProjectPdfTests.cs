@@ -14,6 +14,7 @@ using Xunit;
 namespace AIchatREVIT.Tests.Projects
 {
     /// <summary>TM2: đọc PDF bằng chương trình phụ chạy thật (net48 trên Windows, net10.0 ở nơi khác).</summary>
+    [Collection(HeavyTests.Name)]
     public sealed class ProjectPdfTests
     {
         private static string HelperOutput(string framework)

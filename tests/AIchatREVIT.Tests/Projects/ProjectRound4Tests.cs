@@ -19,6 +19,7 @@ using static AIchatREVIT.Tests.Projects.ProjectSandbox;
 namespace AIchatREVIT.Tests.Projects
 {
     /// <summary>Lượt bốn: các chốt ở mục 14 của kế hoạch thư mục dự án.</summary>
+    [Collection(HeavyTests.Name)]
     public sealed class ProjectRound4Tests
     {
         private static string Repeat(string s, int n) => string.Concat(Enumerable.Repeat(s, n));
