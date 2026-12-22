@@ -280,6 +280,8 @@ Dự án đổi tên thành AIchatREVIT ngày 09/12/2026 (bàn giao: [`docs/ban-
 tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đổi tên: gỡ bản đó theo bước "Gỡ bản tên cũ" trong
 [`docs/checklist-gd2.md`](docs/checklist-gd2.md) rồi mới chép bản mới.
 
+Thư mục dự án (TM3, chưa có giao diện): trợ lý liệt kê, đọc (có thẻ hỏi trước) và đề xuất ý từ tài liệu, đọc quy tắc dự án trước khi vẽ: [`docs/ban-giao/tmda-3.md`](docs/ban-giao/tmda-3.md).
+
 ## Cấu trúc
 
 ```

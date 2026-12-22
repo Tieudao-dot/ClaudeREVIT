@@ -57,7 +57,8 @@ namespace AIchatREVIT.Tests.NghiemThu
         /// <param name="rulesText">Bước NT: quy tắc gửi Claude khác <see cref="RevitRules.Text"/> (như bản add-in đổi quy tắc); null = quy tắc thật.</param>
         public NghiemThuRig(TimeSpan? busyTimeout = null, bool acceptFirstRun = true, Func<ClaudeProgram?>? locateClaude = null, ISkillPdfRenderer? pdf = null,
             IImageConsent? imageConsent = null, IReadOnlyList<ToolSpec>? extraTools = null, string? rulesText = null, bool chatCards = false,
-            TimeSpan? approvalTimeout = null, ToolProgressHub? progress = null)
+            TimeSpan? approvalTimeout = null, ToolProgressHub? progress = null,
+            Func<NghiemThuRig, IMcpToolProvider, IMcpToolProvider>? wrapTools = null, Func<NghiemThuRig, IChatBackend, IChatBackend>? wrapBackend = null)
         {
             DataDirectory = Path.Combine(_temp.Path, "LocalAppData", "AIchatREVIT");
             Directory.CreateDirectory(DataDirectory);
@@ -111,6 +112,8 @@ namespace AIchatREVIT.Tests.NghiemThu
             SkillTools = new SkillToolProvider(Library);
             IMcpToolProvider tools = new CompositeToolProvider(Service, new CommandLoggedTools(SkillTools, Log));
 
+            tools = wrapTools?.Invoke(this, tools) ?? tools; // thư mục dự án (TM3), như McpHost
+
             // MCP server: 127.0.0.1, cổng ngẫu nhiên, mã Bearer mới; file cấu hình cho Claude Code (như McpHost).
             Token = McpToken.Generate();
             Server = new McpHttpServer(tools, Token);
@@ -142,7 +145,7 @@ namespace AIchatREVIT.Tests.NghiemThu
             // Như SafetyServices.Guard: lượt mới thì cổng an toàn đếm lại số phần tử cộng dồn (bước test tổng thể).
             // Đợt N6: lượt mới thì số ảnh view cũng đếm lại (add-in: RevitImageConsent.CountImageTurns bọc ngoài GuardedChatBackend).
             // Đợt N10: lớp báo cổng Xem trước nằm BÊN TRONG lớp chặn lần chạy đầu (như SafetyServices.Guard).
-            Chat = new ChatViewModel(new GuardedChatBackend(new PreviewChatBackend(Backend, PreviewSession), () => FirstRun.IsComplete, Notices, () =>
+            Chat = new ChatViewModel(new GuardedChatBackend(new PreviewChatBackend(wrapBackend?.Invoke(this, Backend) ?? Backend, PreviewSession), () => FirstRun.IsComplete, Notices, () =>
             {
                 Images.NewChatTurn();
                 Gate.BeginTurn();

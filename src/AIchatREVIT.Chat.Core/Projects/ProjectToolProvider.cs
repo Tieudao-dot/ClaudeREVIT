@@ -539,6 +539,11 @@ namespace AIchatREVIT.Chat.Projects
                 asked.Select((n, i) => Line(i + 1, job.Listing.File(n)!)).ToList(),
                 longRead ? turn.CharsSinceConsent : 0);
             bool agreed = _session.Consent.Ask(question, stop);
+            if (_session.ActiveProject()?.Id != project.Id)
+            {
+                throw new OperationCanceledException(); // dự án của file bị gỡ / đổi trong lúc thẻ đang mở
+            }
+
             Ensure(stop);
             if (!agreed)
             {
