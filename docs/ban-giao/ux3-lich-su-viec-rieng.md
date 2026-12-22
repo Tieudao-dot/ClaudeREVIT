@@ -132,3 +132,14 @@ namespace AIchatREVIT.Tests.Chat.History
     }
 }
 ```
+
+## Thêm từ lượt test độc lập cuối (chưa sửa)
+
+Chi tiết ở mục "Rà bản sửa thẻ xoá" của [`ux3-test.md`](ux3-test.md).
+
+- Đang tắt "Lưu lịch sử" mà xoá một cuộc: chỉ bỏ trong bộ nhớ, trên đĩa vẫn còn, bật lại thì hiện lại; trong khi thẻ hỏi nói
+  xoá khỏi máy, không lấy lại được. Có từ trước UX 3. Liên quan riêng tư của khách.
+- Bấm "Cuộc mới" lúc đang trả lời, lượt xong và khung chat chuyển sang file khác khi thẻ còn mở: file kia đã đủ 20 cuộc thì có
+  thể mất cuộc cũ nhất.
+- Bấm "Xoá lịch sử của file này" lúc đang hoàn tác từng bước: tin trên màn hình có thể được ghi lại (đọc mã).
+- Đóng rồi mở lại đúng file lúc thẻ xoá còn mở: không xoá gì (an toàn), nhưng câu "Bạn đã chuyển sang file khác…" hơi lệch nghĩa.

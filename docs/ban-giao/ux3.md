@@ -469,7 +469,7 @@ Chủ dự án chốt: sửa H1, H2 ngay; H3, H4 và các điểm nhẹ không s
 | Xoá lịch sử của file này | cuộc, mã lịch sử | đã sửa (H1) |
 | Xoá một cuộc trò chuyện | cuộc, mã, mã cuộc cần xoá | đã sửa (H2) |
 | Xoá toàn bộ lịch sử | không | xoá mọi dự án như đã hỏi; không sai đích |
-| Cuộc trò chuyện mới lúc đang trả lời | không | lượt xong lúc thẻ mở và khung chat chuyển file thì bấm đồng ý sẽ mở cuộc mới ở file kia; cuộc đó được cất, không mất (đọc mã) |
+| Cuộc trò chuyện mới lúc đang trả lời | không | lượt xong lúc thẻ mở và khung chat chuyển file thì bấm đồng ý sẽ mở cuộc mới ở file kia; cuộc đang mở ở đó được cất, nhưng file kia đã đủ 20 cuộc và đã chat trong phiên thì cuộc cũ nhất bị bỏ theo trần (gần như không gặp; để việc riêng) |
 | Đăng xuất | không | không liên quan dự án |
 | Skill: xoá, khôi phục bản trước | mã skill | skill không theo dự án |
 | Skill: ghi đè khi xuất | đường dẫn đã chọn | không liên quan dự án |

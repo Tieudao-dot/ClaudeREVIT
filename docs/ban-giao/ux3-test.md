@@ -369,3 +369,9 @@ Ghi nhận, không sửa, không tính là lỗi của lượt này:
   trước). Hộp hỏi ghi "Xoá ... khỏi máy? Không lấy lại được".
 - Đang hoàn tác từng bước mà bấm "Xoá lịch sử của file này": `NewConversation` bỏ qua, các tin trên màn hình có thể được ghi
   lại (đọc mã, chưa tái hiện; nút Hoàn tác mặc định tắt).
+
+## CI của bản cuối `b5b19ef`: XANH
+
+Lần chạy `51021049849` (22/12/2026): test 4450/4450 trên net48, net8.0, net10.0; Node 164/164; 208 ảnh giao diện, 0 lỗi; đóng gói
+được cả hai bộ cài. Bước thử cài, PDF và ký thử không chạy lần này (CI tự bỏ vì lần đẩy không chạm vùng đó); lần gần nhất đạt là
+`50977705045` trên `6aa542d`. Bản sửa hai test thiết bị (`016fe26`) nằm trong lần chạy này.
