@@ -74,3 +74,30 @@ Trong lúc nút Hoàn tác đang lùi từng bước: ba nút xoá mờ.
 1. Mở hai file. Ở file A gửi một yêu cầu dài, chuyển sang file B, bấm **Cuộc mới** và để thẻ hỏi mở tới khi trả lời xong
    (khung chat đổi sang B). Bấm đồng ý.
 2. Phải thấy: cuộc đang hiện của B còn nguyên.
+
+# Thử tay: lỗi F5 (file mới từ mẫu, mở lại thì khung chat trống)
+
+Nhật ký: `%LocalAppData%\AIchatREVIT\logs\history.log` (mở bằng Notepad). Không có tên file hay chữ trò chuyện trong đó.
+
+## K. Phép thử chính
+
+1. Ghi lại giờ. Tạo file mới từ mẫu, **chưa lưu**, chat một câu.
+2. Lưu lần đầu, chat thêm một câu, đóng hẳn Revit.
+3. Mở lại Revit, mở file đó. Phải thấy: hai câu cũ hiện lại.
+4. Dù đạt hay không, gửi `history.log` (và các file `history-*.log` nếu có). Nếu khung chat trống: **đừng xoá lịch sử**, gửi
+   nhật ký trước. Cách đọc ở `docs/ban-giao/lich-su-f5.md`.
+
+## L. Thoát Revit mà chưa lưu
+
+1. File mới, chat một câu, bấm đóng Revit; ở hộp hỏi lưu chọn lưu. Mở lại: câu đó phải hiện.
+2. Bấm đóng Revit rồi **Cancel** ở hộp hỏi, chat tiếp, đóng file, mở lại: cả hai câu hiện.
+
+## M. File liên kết
+
+1. Đang ở file có lịch sử, mở thêm một file có link Revit hay chèn link. Khung chat không đổi sang file link.
+
+## N. Bản giữ
+
+1. Đóng Revit, chép một file dự án khác đè lên file có lịch sử. Mở: khung chat trống. Chat một câu.
+2. Trong `%LocalAppData%\AIchatREVIT\history\` phải có một file `….json.hong` còn câu cũ.
+3. **Xoá lịch sử của file này**: cả `.json` và `.json.hong` của nó biến mất.

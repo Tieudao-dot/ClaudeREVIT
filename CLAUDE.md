@@ -1613,6 +1613,13 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `ChatHistoryController.DropOldestForFirstMessage` (tin đầu của cuộc tạo bằng "Cuộc mới", tối đa một cuộc), không ở `ChatHistoryStore.Fit` hay chỗ gộp; cuộc trống không
   xoá, không đè lịch sử chưa hiện. Thử ngẫu nhiên chạy lại một hạt: `AICHAT_HISTORY_FROM=<hạt> AICHAT_HISTORY_SEEDS=1`.
 
+- Lỗi F5 của lịch sử (22/12/2026, chi tiết `docs/ban-giao/lich-su-f5.md`): quyết định theo sự kiện Revit nằm ở
+  `Chat.Core/History/HistoryEventRouter.cs` (nhớ danh tính, đọc hụt không hạ danh tính; test được), `HistoryHost.cs` chỉ
+  đăng ký và đọc tài liệu; `ApplicationClosing` chỉ ghi, gỡ sự kiện ở `HistoryHost.Shutdown` (`OnShutdown`). Trước khi thay
+  hay xoá file lịch sử mang mã tạo file khác, `ChatHistoryStore.KeepReplaced` chép sang `<mã>.json.hong` (không bao giờ
+  đọc lại để hiện; ba nút xoá xoá luôn). Nhật ký chẩn đoán `logs\history.log` (`HistoryJournal`): chỉ mã băm và tên enum /
+  tên loại lỗi, không tên file, đường dẫn, chữ chat; thêm trường mới phải giữ luật đó.
+
 ## Danh bạ thread (cập nhật khi thêm thread)
 
 | Thread | Session id | Phạm vi |
