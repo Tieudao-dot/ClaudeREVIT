@@ -113,7 +113,15 @@ namespace AIchatREVIT.Chat.History
         private HistoryJournal? _journal;
 
         /// <summary>Gắn nhật ký chẩn đoán (lỗi F5, S5): kết quả đọc và ghi, không tên file, đường dẫn hay chữ trò chuyện.</summary>
-        public void AttachJournal(HistoryJournal journal) => _journal = journal;
+        public void AttachJournal(HistoryJournal journal)
+        {
+            _journal = journal;
+            if (_store != null)
+            {
+                _store.CopyKept = (code, why, overwritten) =>
+                    journal.Always(overwritten ? "kept-overwritten" : "kept", "key=" + code + " | why=" + why);
+            }
+        }
 
         /// <summary>Công tắc "Lưu lịch sử trò chuyện".</summary>
         public bool IsEnabled => _store != null && _settings.Enabled;
@@ -948,11 +956,6 @@ namespace AIchatREVIT.Chat.History
                         {
                             Remember(conversation, conversation.Messages, conversation.Archived);
                         }
-                    }
-
-                    if (commit.Kept)
-                    {
-                        _journal?.Always("kept", "doc=" + identity.RuntimeKey + " | key=" + code);
                     }
 
                     NoteWrite(identity, commit.FileId == null ? "empty" : commit.Created ? "created" : "written");

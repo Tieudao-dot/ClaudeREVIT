@@ -21,10 +21,10 @@ namespace AIchatREVIT.Tests.Chat.History
             public readonly HistoryEventRouter Router;
             private int _documentId;
 
-            public Revit(string directory, bool attach = true, HistoryJournal? journal = null)
+            public Revit(string directory, bool attach = true, HistoryJournal? journal = null, AIchatREVIT.Chat.Mvvm.IUiDispatcher? dispatcher = null)
             {
                 Router = new HistoryEventRouter(journal);
-                Window = new HistoryChat(directory);
+                Window = new HistoryChat(directory, dispatcher: dispatcher);
                 if (attach)
                 {
                     Router.Attach(Window.History);

@@ -1,5 +1,8 @@
+using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using AIchatREVIT.Chat.History;
+using AIchatREVIT.Json;
 using Xunit;
 
 namespace AIchatREVIT.Tests.Chat.History
@@ -12,6 +15,16 @@ namespace AIchatREVIT.Tests.Chat.History
     /// </summary>
     public sealed partial class LichSu2Tests
     {
+        /// <summary>Lỗi F5: bản <c>.json.hong</c> của <c>_b</c> mang đúng mã tạo file và đúng các câu của khách.</summary>
+        private void AssertKept(string creationGuid, params string[] fromUser)
+        {
+            Assert.True(JsonParser.TryParse(File.ReadAllText(Store.DamagedPathOf(_b.HistoryCode!)), 1_000_000, out JsonValue root));
+            ChatHistoryRecord kept = ChatHistoryRecord.FromJson(root)!;
+            Assert.Equal(creationGuid, kept.CreationGuid);
+            Assert.Equal(fromUser, kept.Messages.Concat(kept.Archived.SelectMany(c => c.Messages))
+                .Where(m => m.Role == HistoryRole.User).Select(m => m.Text));
+        }
+
         /// <summary>
         /// Hạt 12047. Chấp nhận (đợt 2, H4): file ở đường dẫn là file khác, khách đã chat ở đó, nên lịch sử cũ bắt đầu lại, giống khi file
         /// không bận. Sẽ xét ở việc F5 (bản giữ).
@@ -23,6 +36,7 @@ namespace AIchatREVIT.Tests.Chat.History
             rig.History.Flush();
 
             Assert.Equal(new[] { "new1" }, OnDisk(_b)); // "old1" của file bị chép đè không còn
+            AssertKept(_b.CreationGuid!, "old1"); // F5: nay còn trong bản giữ
         }
 
         /// <summary>
@@ -50,6 +64,7 @@ namespace AIchatREVIT.Tests.Chat.History
             rig.History.Flush();
 
             Assert.Equal(new[] { "old1" }, OnDisk(_b));
+            Assert.False(File.Exists(Store.DamagedPathOf(_b.HistoryCode!))); // F5 không che: không có mã tạo file khác nên không có bản giữ
         }
 
         /// <summary>
@@ -71,6 +86,7 @@ namespace AIchatREVIT.Tests.Chat.History
 
             Assert.Equal(new[] { "new1" }, OnDisk(_b));
             Assert.Equal(CopyGuid, RecordOnDisk(_b).CreationGuid);
+            AssertKept(_b.CreationGuid!, "old1"); // F5
         }
 
         /// <summary>
@@ -90,6 +106,7 @@ namespace AIchatREVIT.Tests.Chat.History
             await rig.SayAsync("new1");
 
             Assert.Equal(new[] { "new1" }, OnDisk(_b));
+            AssertKept(_b.CreationGuid!, "old1"); // F5
         }
 
         /// <summary>
@@ -114,6 +131,7 @@ namespace AIchatREVIT.Tests.Chat.History
             rig.History.Flush();
 
             Assert.Equal(new[] { "new1" }, OnDisk(_b)); // "third1" của cửa sổ kia không còn
+            AssertKept(ThirdGuid, "third1"); // F5: còn trong bản giữ; "old1" (bản giữ trước đó) bị đè vì chỉ giữ một bản
         }
     }
 }

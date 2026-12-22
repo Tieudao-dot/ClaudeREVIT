@@ -1,7 +1,7 @@
 # Lịch sử trò chuyện: lỗi F5 (mở lại file mới thì khung chat trống)
 
 Nhánh `rvt/lich-su-f5`, tách từ `f2f4a4e`. **Chưa chạy trên Windows, Revit thật hay Claude Code thật; chưa đẩy, chưa có
-CI; chưa có test độc lập.** Nguyên nhân thật của F5 **chưa biết**: đợt này giữ lại nội dung để không mất, chữa các đường
+CI.** Test độc lập: [`lich-su-f5-test.md`](lich-su-f5-test.md) (có sửa thêm hai điều kiện cho bản giữ). Nguyên nhân thật của F5 **chưa biết**: đợt này giữ lại nội dung để không mất, chữa các đường
 sự kiện đáng ngờ và thêm nhật ký để phân định.
 
 Báo lỗi: Revit 2024, bản 26.12.4, file mới từ mẫu, chat, lưu lần đầu, tắt, mở lại thì trống, không câu báo.
@@ -11,7 +11,7 @@ Báo lỗi: Revit 2024, bản 26.12.4, file mới từ mẫu, chat, lưu lần �
 - **S2, giữ một bản:** `ChatHistoryStore.Commit` (đường ghi duy nhất) thấy file trên đĩa mang mã tạo file khác mà nội dung
   không nằm trọn trong bản sắp ghi thì chép sang `<mã>.json.hong` rồi mới thay hay xoá. Chép không được thì không ghi,
   báo câu "chưa lưu được" sẵn có, thử lại sau. Bản giữ không bao giờ được hiện, gộp hay nối phiên. 1 bản mỗi file, 30
-  ngày, ba nút xoá xoá luôn.
+  ngày, ba nút xoá xoá luôn. Lịch sử chắc chắn không có câu nào của khách thì không đè bản giữ đang có.
 - **S3:** đọc lại danh tính ở `ViewActivated`, `DocumentOpened`, `DocumentClosing`, không dùng bản nhớ tạm. Trường đọc
   hụt giữ giá trị đã biết; chỉ "Lưu thành" mới được đổi file cloud / trung tâm thành file thường. `DocumentOpened` không
   đổi khung chat và không nhớ tài liệu chưa xem (file link). Đường dẫn hay mã tạo file đến muộn mà khách chưa gõ gì thì
@@ -48,7 +48,7 @@ file đã băm.
 
 | Thấy | Ca |
 |---|---|
-| Phiên sau: `read … result=OtherFile`, `mine` khác `disk`; sau khi chat có `kept` | Revit đổi mã tạo file. Lịch sử cũ còn trong `<key>.json` (chưa chat) hay `.json.hong` |
+| Phiên sau: `read … result=OtherFile`, `mine` khác `disk`; sau khi chat có `kept` (lần sau nữa: `kept-overwritten`) | Revit đổi mã tạo file. Lịch sử cũ còn trong `<key>.json` (chưa chat) hay `.json.hong` |
 | Phiên sau: `result=NotFound` với `key` khác `key` của dòng `write` phiên trước | Danh tính đổi (đường dẫn, hoặc `kind` File / Central / Cloud khác nhau) |
 | Phiên trước không có `write … result=created` / `written` cho file đó | Chưa từng ghi: xem có `DocumentSavedAs status=Succeeded` không, `write … result=failed` hay `error` không |
 | Chỉ có `ViewActivated kind=Unsaved`, không có dòng `kind=File` nào sau đó | Revit không cho đọc đường dẫn |
