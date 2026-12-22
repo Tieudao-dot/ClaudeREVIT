@@ -57,6 +57,17 @@ namespace AIchatREVIT.Tests.Projects
             "Ø8 Ø10 Ø12 Ø14 Ø16 ØA ØB ØC ±0,00 M² M³ µM µ °C ×2 4×6 ÷ ½ ¼ ¾",
             "ØA1 ØD20 ØB2 ØN100 ØC ØE: 5 µM, 30 µA, 10 µF, 2 µS, 5 µG, 3 µL, 4 µH, 6 µN, 7 µW, 8 µT, 9 µV",
             "ĐƯỜNG KÍNH ØA | ØB | ØC | 2 µPA | 3 µMOL | 4 µRAD | 5 µPa",
+            // Ký hiệu kỹ thuật kèm một chữ cái (mục 16 dòng 8).
+            "Bu lông 4×M16, 6×M20, 8×M24",
+            "Cáp 3×C10 3×C16 3×C25",
+            "Thép 2×T12 2×T16 2×T20",
+            "Nhịp 3÷A 4÷A 5÷A",
+            "Ren ½N ¾N ¼N",
+            "Dung sai ±A ±N ±C, ±0,5",
+            "4×a 6×a 8×a",
+            "®A ®B ®C ®N",
+            "¼ ½ ¾ A½ B¾ C¼",
+            "4×M16 ±N ®A 3÷A ½N ©M ¶A «B» N° ²A ³B ·C",
         };
 
         private static readonly string[] Good =
@@ -103,6 +114,25 @@ namespace AIchatREVIT.Tests.Projects
             Assert.True(wrong.Count == 0, string.Join(" // ", wrong));
             Assert.False(Suspect(string.Join("\n", Tricky)));
             Assert.False(Suspect(string.Join(" | ", Tricky)));
+        }
+
+        /// <summary>
+        /// Câu TCVN3 thật, viết thẳng ký tự: "µ" là "à", "§" là "Đ", "×" là "ì", "®" là "đ", "·" là "ã". Luật bỏ ký hiệu kỹ thuật
+        /// không được làm lọt các câu này.
+        /// </summary>
+        [Theory]
+        [InlineData("B¶ MA TÝT Vµ S¥N MéT N¦íC LãT, HAI N¦íC PHñ.")]
+        [InlineData("§µI CäC §ÆT S¢U MéT MÐT SO VíI MÆT §ÊT.")]
+        [InlineData("èNG THO¸T N¦íC M¦A §¦êNG KÝNH 114 §I TRONG HéP.")]
+        [InlineData("RANH §ÊT Vµ Lé GIíI THEO GIÊY PHÐP §¦îC CÊP.")]
+        [InlineData("KÝCH TH¦íC TÝNH §ÕN TIM TRôC, §¥N VÞ Lµ MI LI MÐT.")]
+        [InlineData("§¬n gi¸ ®· gåm vËn chuyÓn vµ l¾p ®Æt.")]
+        [InlineData("V× sao g× còng ®· ®o ®¹c ®Çy ®ñ.")]
+        public void RealLegacySentences_WithThoseSymbols_AreStillCaught(string line)
+        {
+            string good = string.Join("\n", Enumerable.Repeat(string.Join("\n", Good), 5));
+            Assert.True(Suspect(line), line);
+            Assert.True(Suspect(good + "\n" + line + "\n" + good), line);
         }
 
         [Theory]

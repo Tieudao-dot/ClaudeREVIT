@@ -183,9 +183,13 @@ Xoá `obj` / `bin` / `out`, build add-in 2024–2027: 0 cảnh báo, 0 lỗi. Bi
 
 - Báo nhầm ở mức 3 / 1: đơn vị sau `µ` viết hoa (`µM`, `µA`, `µF`…) cũng là đơn vị; tiếng gồm `Ø` và một chữ hoa (`ØA`,
   `ØN100`, `ØD20`) không tính là nghi. Số bắt được không đổi (đoạn, dòng).
-- Luật chung "ký hiệu kỹ thuật + một chữ cái" (mục 16 dòng 8): **đã đo, chưa đưa vào mã**. Bản đủ ký hiệu làm TCVN3
-  chữ hoa giảm 60/70 → 55/70 (dòng đứng riêng 63 → 57); các loại khác không đổi (69/70, 65/70, 65/70), báo nhầm
-  0/24640. Bỏ `µ` và `§` khỏi danh sách thì giữ nguyên mọi con số. Chờ chủ dự án chọn. Tới lúc đó "Bu lông 4×M16…",
-  "Cáp 3×C10…" vẫn báo nhầm.
+- Luật chung (mục 16 dòng 8, chủ dự án chọn phương án bỏ `µ` và `§`), thay luật riêng cho `Ø`: tiếng gồm ký hiệu
+  `Ø ø × ÷ ± ° ½ ¼ ¾ ² ³ ¹ ® © ¶ ª º « » ·` và đúng một chữ cái ASCII thì không tính là nghi. Áp theo từng tiếng sau
+  khi tách số và dấu. Đo lại (chèn giữa file tốt / đứng riêng): TCVN3 69/70, 70/70; chữ hoa 60/70, 63/70; VNI 65/70,
+  68/70; chữ hoa 65/70, 68/70; báo nhầm 0/24640, 0/265 file 100 dòng. Bằng số trước khi có luật.
+- Mất theo luật này: tiếng TCVN3 chỉ gồm một ký hiệu và một chữ ("g×", "v×", "®i") không còn được tính; dòng chỉ toàn
+  tiếng như vậy lọt. `µ` sau đơn vị vẫn theo luật đơn vị.
+- Kiểm tại chỗ: build 2024–2027 0 cảnh báo, biên dịch test ba nền 0 lỗi, `dotnet test` net10.0 4503/4503,
+  `check-package.ps1` đạt. Chưa chạy CI.
 - File đang được thay (Word lưu, phiên Revit khác): tài liệu dự án vắng hay bị giữ thì thử lại khoảng 300 ms
   (`FolderAccess.ReadSteadily`) trước khi báo không thấy / không mở được.

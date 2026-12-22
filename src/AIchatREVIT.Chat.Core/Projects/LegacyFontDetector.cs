@@ -61,6 +61,9 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Ký hiệu (không phải chữ cái) mà TCVN3 dùng làm chữ Việt: dấu hiệu mạnh.</summary>
         private static readonly char[] TcvnSymbols = "\u00A8\u00A9\u00AA\u00AB\u00AC\u00AD\u00AE\u00B5\u00B6\u00B7\u00B8\u00B9\u00BB\u00BC\u00BD\u00BE\u00D7\u00F7".ToCharArray();
 
+        /// <summary>Ø ø × ÷ ± ° ½ ¼ ¾ ² ³ ¹ ® © ¶ ª º « » · . Không có µ và §: TCVN3 dùng làm "à" và "Đ" (chủ dự án chốt 22/12/2026).</summary>
+        private const string TechnicalSymbols = "\u00D8\u00F8\u00D7\u00F7\u00B1\u00B0\u00BD\u00BC\u00BE\u00B2\u00B3\u00B9\u00AE\u00A9\u00B6\u00AA\u00BA\u00AB\u00BB\u00B7";
+
         private static readonly char[] VniMarks = { '\u00F8', '\u00F5', '\u00E5', '\u00E4', '\u00F1', '\u00F6' };
 
         private static readonly Regex Syllable = new Regex(
@@ -294,7 +297,7 @@ namespace AIchatREVIT.Chat.Projects
                 return Seen.None;
             }
 
-            if (Unit.IsMatch(nfc) || IsDiameterMark(nfc))
+            if (Unit.IsMatch(nfc) || IsSymbolWithLetter(nfc))
             {
                 return Seen.None;
             }
@@ -333,8 +336,27 @@ namespace AIchatREVIT.Chat.Projects
             return seen;
         }
 
-        /// <summary>Ký hiệu đường kính trên bản vẽ: "ØA", "ØD" (số đã tách tiếng, nên "ØA1" cũng về đây; "ØD20" cũng vậy).</summary>
-        private static bool IsDiameterMark(string word) => word.Length == 2 && word[0] == '\u00D8' && char.IsUpper(word[1]);
+        /// <summary>
+        /// Ký hiệu kỹ thuật kèm đúng một chữ cái ASCII ("×M16", "3÷A", "½N", "®A", "ØA"): không phải chữ Việt font cũ (chủ dự án
+        /// chốt 22/12/2026). Số và dấu . , / - đã tách tiếng nên ở đây chỉ còn ký hiệu và chữ.
+        /// </summary>
+        private static bool IsSymbolWithLetter(string word)
+        {
+            int letters = 0;
+            foreach (char c in word)
+            {
+                if (c < 128)
+                {
+                    letters++;
+                }
+                else if (TechnicalSymbols.IndexOf(c) < 0)
+                {
+                    return false;
+                }
+            }
+
+            return letters == 1;
+        }
 
         private static bool HasCapitalInside(string word)
         {
