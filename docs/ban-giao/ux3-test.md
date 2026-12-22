@@ -346,3 +346,26 @@ Ghi sau lượt, khi danh sách tin đổi, khi đổi dự án và lúc đóng 
 
 - Gộp `origin/rvt/qltb-test-on-dinh` @ `016fe26` (hai bài test thiết bị chập chờn, người khác đã rà) theo tin của bên giao việc,
   trước lượt kiểm cuối. Không xung đột; `DeviceServiceTests.cs` không rà lại, không sửa.
+
+## Rà bản sửa thẻ xoá (`da15026`), ĐẠT
+
+Chỉ rà phần xoá nhầm (H1, H2). H3, H4 và các điểm nhẹ để việc riêng theo chốt của chủ dự án, không tính cho lượt này. Máy
+cloud Linux; chưa chạy trên Windows / Revit thật.
+
+- Ba nút xoá lịch sử chỉ được gọi từ `HistoryBar.xaml` và `ConversationsPanel.xaml`. Sau thẻ, "Xoá lịch sử của file này" và
+  "Xoá một cuộc" đều kiểm lại đúng cuộc, đúng mã file; "Xoá toàn bộ" không giữ ngữ cảnh. Không tìm ra đường xoá nhầm khác.
+- `HistoryCardGuardTests`: thêm các tình huống lúc thẻ mở (mở cuộc khác kể cả cuộc đang hỏi, cửa sổ khác ghi rồi gộp, Save As
+  đi rồi về, nút xoá thứ hai, đóng khung chat, đóng Revit, tắt lưu, dự án chưa lưu).
+- Cấy lỗi 15 nhánh: 14 đỏ. Còn xanh: gán lại `_active` sau phép kiểm (tương đương).
+- Tài liệu `ux3-lich-su-viec-rieng.md`: chép mã ra chạy đúng 3 ca đỏ (20/21, 20/40, mất "new1"), rồi bỏ; bộ test không có bài
+  đỏ hay `Skip` vì H3, H4.
+
+Ghi nhận, không sửa, không tính là lỗi của lượt này:
+
+- Thẻ "Cuộc trò chuyện mới lúc đang trả lời": lượt xong lúc thẻ mở và khung chat chuyển sang file B thì đồng ý sẽ mở cuộc mới
+  ở B. Cuộc đang mở của B được cất, nhưng nếu B đã đủ 20 cuộc và đã chat trong phiên thì cuộc cũ nhất của B bị bỏ theo trần
+  (đã tái hiện bằng test tạm; bảng ở `ux3.md` ghi "không mất" là chưa đủ). Gần như không gặp.
+- Đang tắt lưu lịch sử mà xoá một cuộc: chỉ bỏ trong bộ nhớ, trên đĩa còn, bật lại thì hiện lại (tái hiện bằng test tạm; có từ
+  trước). Hộp hỏi ghi "Xoá ... khỏi máy? Không lấy lại được".
+- Đang hoàn tác từng bước mà bấm "Xoá lịch sử của file này": `NewConversation` bỏ qua, các tin trên màn hình có thể được ghi
+  lại (đọc mã, chưa tái hiện; nút Hoàn tác mặc định tắt).
