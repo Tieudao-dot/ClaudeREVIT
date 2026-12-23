@@ -93,7 +93,7 @@ namespace AIchatREVIT.Chat.History
                 try
                 {
                     removal = _store!.RemoveConversation(code!, record => Strip(record, target, listed, asked.Messages),
-                        record => StripCopy(record, target, listed, asked.Messages));
+                        record => StripCopy(record, target, listed, asked.Messages), record => HoldsWordsOf(record, target));
                 }
                 catch (HistoryDeleteException ex) when (ex.Damaged && NeverOnDisk(target))
                 {
@@ -205,6 +205,13 @@ namespace AIchatREVIT.Chat.History
             }
 
             return record.Archived.RemoveAll(a => Same(a.Id, a.Messages)) > 0 || changed;
+        }
+
+        /// <summary>Trong <paramref name="record"/> còn câu nào của khách thuộc <paramref name="target"/> không.</summary>
+        private static bool HoldsWordsOf(ChatHistoryRecord record, ArchivedConversation target)
+        {
+            var words = new HashSet<string>(target.Messages.Where(m => m.Role == HistoryRole.User).Select(Key), StringComparer.Ordinal);
+            return record.Messages.Concat(record.Archived.SelectMany(a => a.Messages)).Any(m => words.Contains(Key(m)));
         }
 
         private bool NeverOnDisk(ArchivedConversation conversation) => !conversation.Messages.Any(m => _everOnDisk.Contains(Key(m)));

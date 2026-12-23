@@ -954,8 +954,11 @@ namespace AIchatREVIT.Chat.History
         /// gỡ xong không còn cuộc nào thì xoá. Đọc hết các bản rồi mới sửa (một bản đang bận thì chưa đụng gì), sau đó
         /// <paramref name="strip"/> bỏ cuộc đó khỏi file chính. File chính hỏng không đọc ra được thì không đụng gì và ném lỗi.
         /// File chính của bản mới hơn thì không đụng một byte. Bận, lối tắt: ném <see cref="HistoryDeleteException"/>.
+        /// File tạm của chính file <c>.json</c> (không phải bản giữ) mà gỡ xong vẫn còn nội dung đã xoá
+        /// (<paramref name="stillHoldsDeleted"/>) thì xoá cả: để lại thì lần đọc sau có thể đưa nó về làm file chính.
         /// </summary>
-        internal HistoryRemoval RemoveConversation(string code, Func<ChatHistoryRecord, bool> strip, Func<ChatHistoryRecord, bool> stripCopy)
+        internal HistoryRemoval RemoveConversation(string code, Func<ChatHistoryRecord, bool> strip, Func<ChatHistoryRecord, bool> stripCopy,
+            Func<ChatHistoryRecord, bool>? stillHoldsDeleted = null)
         {
             string path = PathOf(code);
             CheckDirectoryForDelete();
@@ -973,7 +976,7 @@ namespace AIchatREVIT.Chat.History
                     {
                         try
                         {
-                            return RemoveLocked(code, path, strip, stripCopy);
+                            return RemoveLocked(code, path, strip, stripCopy, stillHoldsDeleted);
                         }
                         catch (Exception ex) when (!(ex is HistoryDeleteException) && (ex is IOException || ex is UnauthorizedAccessException)
                             && attempt < HistoryLimits.WriteAttempts)
@@ -992,7 +995,8 @@ namespace AIchatREVIT.Chat.History
             }
         }
 
-        private HistoryRemoval RemoveLocked(string code, string path, Func<ChatHistoryRecord, bool> strip, Func<ChatHistoryRecord, bool> stripCopy)
+        private HistoryRemoval RemoveLocked(string code, string path, Func<ChatHistoryRecord, bool> strip, Func<ChatHistoryRecord, bool> stripCopy,
+            Func<ChatHistoryRecord, bool>? stillHoldsDeleted)
         {
             byte[]? bytes = null;
             bool exists = true;
@@ -1034,7 +1038,8 @@ namespace AIchatREVIT.Chat.History
                 LinkState state = InspectLinks(Directory, file);
                 linked |= state == LinkState.Link;
                 failed |= state == LinkState.Unknown;
-                if (state == LinkState.None && PlanCopy(file, stripCopy) is CopyEdit edit)
+                bool mainTemporary = file.EndsWith(".tmp", StringComparison.Ordinal) && !IsTemporaryOfCopy(file, code);
+                if (state == LinkState.None && PlanCopy(file, stripCopy, mainTemporary ? stillHoldsDeleted : null) is CopyEdit edit)
                 {
                     edits.Add(edit);
                 }
@@ -1089,7 +1094,7 @@ namespace AIchatREVIT.Chat.History
         }
 
         /// <summary>Việc phải làm với một bản giữ / file tạm khi xoá một cuộc; null: không đụng. Đang bận thì ném lỗi.</summary>
-        private static CopyEdit? PlanCopy(string file, Func<ChatHistoryRecord, bool> strip)
+        private static CopyEdit? PlanCopy(string file, Func<ChatHistoryRecord, bool> strip, Func<ChatHistoryRecord, bool>? mustNotHold)
         {
             byte[]? bytes;
             try
@@ -1117,7 +1122,13 @@ namespace AIchatREVIT.Chat.History
                 return new CopyEdit(file, null, record == null ? "unreadable" : "partly");
             }
 
-            if (!strip(record))
+            bool changed = strip(record);
+            if (mustNotHold != null && mustNotHold(record))
+            {
+                return new CopyEdit(file, null, "conversation");
+            }
+
+            if (!changed)
             {
                 return null;
             }

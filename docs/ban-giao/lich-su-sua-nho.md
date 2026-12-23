@@ -18,6 +18,9 @@ giữ; cuộc chưa từng lên đĩa thì xoá được cả khi file chính h�
 | Rác, rỗng, hỏng một phần, quá 16 MB, định dạng mới hơn | xoá cả file (như trước) |
 | Đang bận hay lối tắt | không bỏ khỏi danh sách, câu báo như trước; file chính chưa bị đụng |
 
+Riêng file tạm của **file chính**: gỡ xong mà còn câu khách của cuộc đã xoá thì xoá cả file tạm, để lần đọc sau không đưa
+nó về làm file chính (sửa ở bước test, [`lich-su-sua-nho-test.md`](lich-su-sua-nho-test.md)).
+
 Đọc hết các bản trước rồi mới sửa; sửa bản giữ trước, file chính sau. `history.log` ghi `kept-stripped` hay `kept-deleted`
 kèm mã băm và lý do.
 
