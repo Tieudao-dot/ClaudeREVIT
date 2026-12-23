@@ -445,7 +445,7 @@ namespace AIchatREVIT.Chat.Device
                 DeviceActionResult result = t.Status == TaskStatus.RanToCompletion ? t.Result : new DeviceActionResult(DeviceActionOutcome.BadData);
                 _dispatcher.Post(() =>
                 {
-                    if (clearKey && result.Outcome != DeviceActionOutcome.KeyBadFormat && result.Outcome != DeviceActionOutcome.KeyWrong)
+                    if (clearKey && !KeepsTypedKey(result.Outcome))
                     {
                         _keyText = string.Empty;
                     }
@@ -457,6 +457,14 @@ namespace AIchatREVIT.Chat.Device
                 });
             }, TaskScheduler.Default);
         }
+
+        /// <summary>
+        /// Giữ key trong ô (chỉ trong bộ nhớ) khi nó sai để khách sửa, hay khi máy chủ chưa xét được nó (đang bận, không có mạng,
+        /// máy chủ không trả lời) để khách khỏi gõ lại. Không tự gửi lại: khách phải bấm.
+        /// </summary>
+        private static bool KeepsTypedKey(DeviceActionOutcome outcome) =>
+            outcome == DeviceActionOutcome.KeyBadFormat || outcome == DeviceActionOutcome.KeyWrong || outcome == DeviceActionOutcome.Busy
+            || outcome == DeviceActionOutcome.NoNetwork || outcome == DeviceActionOutcome.ServerNoAnswer;
 
         /// <summary>
         /// Máy chủ đã lọc theo bản máy gửi lên (spec.md mục 4.3); add-in lọc thêm: "Có bản X" khi đang chạy X hay mới hơn, và
