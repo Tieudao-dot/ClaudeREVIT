@@ -69,16 +69,17 @@ namespace AIchatREVIT.Tools.Core
                         {
                             clock.Start();
                             folder.Create();
+                            using ExportHold hold = folder.Hold();
                             string stem = M2Files.Stem(folder, name ?? project, ".ifc");
                             ExportSheetTools.ExportOne(folder, stem, ".ifc", files, failed, view?.Label ?? project,
-                                fileName => writer.ExportM2Ifc(folder.FullPath, fileName, version, view?.Id), incomplete);
+                                fileName => writer.ExportM2Ifc(hold.RevitFolder, fileName, version, view?.Id), hold, incomplete);
                             return true;
                         });
 
                         if (files.Count == 0)
                         {
                             throw new ToolException("Revit did not write the IFC file. The empty export folder is " + folder.DisplayPath + ". Ask the user to try "
-                                + "File > Export > IFC by hand to see Revit's message.");
+                                + "File > Export > IFC by hand to see Revit's message. " + ExportErrors.WhileHeld(string.Empty).Trim());
                         }
 
                         return ExportSheetTools.ExportResult(folder, "IFC", files, failed, outcome.Warnings, clock.Elapsed, incomplete).Add("version", versionName);

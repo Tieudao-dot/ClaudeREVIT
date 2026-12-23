@@ -86,10 +86,25 @@ namespace AIchatREVIT.Tools.Core
                     continue;
                 }
 
-                if (!Scan(search, root.Name, fullRoot, fullRoot, 0, name, folder, maxFilesScanned))
+                // Giữ từng thư mục trong lúc liệt kê (Files/PathPin.cs): thư mục bị tráo lối tắt không làm lộ tên file ngoài thư viện.
+                PinChain held;
+                try
                 {
-                    search.StoppedEarly = true;
-                    break;
+                    held = PinChain.Acquire(fullRoot, fullRoot, targetIsFile: false);
+                }
+                catch (PinException ex)
+                {
+                    search.Skipped.Add(new KeyValuePair<string, string>(root.Name, "the folder could not be opened safely: " + ex.Message));
+                    continue;
+                }
+
+                using (held)
+                {
+                    if (!Scan(search, root.Name, fullRoot, held.Leaf, held.PathForRevit, 0, name, folder, maxFilesScanned))
+                    {
+                        search.StoppedEarly = true;
+                        break;
+                    }
                 }
             }
 
@@ -184,14 +199,15 @@ namespace AIchatREVIT.Tools.Core
         }
 
         /// <returns>false nếu đã đủ số file được xem (dừng hẳn).</returns>
-        private static bool Scan(LibrarySearch search, string library, string root, string folder, int depth, string name, string? folderFilter, int maxFiles)
+        private static bool Scan(LibrarySearch search, string library, string root, PathPin pin, string listing, int depth, string name, string? folderFilter, int maxFiles)
         {
+            string folder = pin.FullPath;
             List<string> files;
             List<string> subfolders;
             try
             {
-                files = Directory.EnumerateFiles(folder).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
-                subfolders = Directory.EnumerateDirectories(folder).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
+                files = Directory.EnumerateFiles(listing).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
+                subfolders = Directory.EnumerateDirectories(listing).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList();
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Security.SecurityException || ex is ArgumentException)
             {
@@ -218,7 +234,7 @@ namespace AIchatREVIT.Tools.Core
                 FileInfo info;
                 try
                 {
-                    info = new FileInfo(file);
+                    info = new FileInfo(Path.Combine(listing, fileName));
                     if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
                     {
                         continue;
@@ -229,12 +245,14 @@ namespace AIchatREVIT.Tools.Core
                     continue;
                 }
 
-                search.Hits.Add(new LibraryHit(library, Relative(root, file), file, info.Length, HasTypeCatalog(file)));
+                string shown = Path.Combine(folder, fileName);
+                search.Hits.Add(new LibraryHit(library, Relative(root, shown), shown, info.Length, HasTypeCatalog(shown)));
             }
 
             foreach (string sub in subfolders)
             {
-                if (IsLink(sub))
+                string subName = Path.GetFileName(sub);
+                if (IsLink(Path.Combine(listing, subName)))
                 {
                     continue;
                 }
@@ -245,9 +263,22 @@ namespace AIchatREVIT.Tools.Core
                     continue;
                 }
 
-                if (!Scan(search, library, root, sub, depth + 1, name, folderFilter, maxFiles))
+                PathPin held;
+                try
                 {
-                    return false;
+                    held = pin.Child(subName, isFile: false);
+                }
+                catch (PinException)
+                {
+                    continue; // vừa thành lối tắt, hay không giữ được: bỏ qua như thư mục không đọc được
+                }
+
+                using (held)
+                {
+                    if (!Scan(search, library, root, held, Path.Combine(listing, subName), depth + 1, name, folderFilter, maxFiles))
+                    {
+                        return false;
+                    }
                 }
             }
 

@@ -37,10 +37,21 @@ namespace AIchatREVIT.Addin.Commands
                 }
 
                 Directory.CreateDirectory(locations.Root);
-                string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
-                using (IChildProcess process = new SystemProcessLauncher().Start(new ProcessStartSpec(explorer, new[] { locations.Root }) { Interactive = true }))
+
+                // Giữ thư mục trong lúc mở (Files/PathPin.cs): thư mục bị tráo đúng lúc thì không mở.
+                using (IDisposable? hold = locations.HoldRoot())
                 {
-                    // Không chờ Explorer: chỉ mở cửa sổ thư mục rồi trả quyền cho Revit.
+                    if (hold == null)
+                    {
+                        ChatNotice.Show(commandData.Application, Heading, UnsafeFolder);
+                        return Result.Succeeded;
+                    }
+
+                    string explorer = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+                    using (IChildProcess process = new SystemProcessLauncher().Start(new ProcessStartSpec(explorer, new[] { locations.Root }) { Interactive = true }))
+                    {
+                        // Không chờ Explorer: chỉ mở cửa sổ thư mục rồi trả quyền cho Revit.
+                    }
                 }
             }
             catch (Exception ex)

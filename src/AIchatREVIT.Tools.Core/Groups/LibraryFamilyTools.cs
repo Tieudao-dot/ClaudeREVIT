@@ -65,7 +65,7 @@ namespace AIchatREVIT.Tools.Core
                         foreach (LibraryHit hit in search.Hits.Skip(offset).Take(limit))
                         {
                             context.Backend.FamilyLibrary.Remember(hit.Library, hit.RelativePath);
-                            FamilyFileVersion version = context.Backend.ReadFamilyFileVersion(hit.FullPath);
+                            FamilyFileVersion version = ReadVersionHeld(context, roots, hit);
                             string? problem = FileProblem(hit.SizeBytes, version, running);
                             JsonValue item = JsonValue.NewObject()
                                 .Add("library", hit.Library)
@@ -133,6 +133,35 @@ namespace AIchatREVIT.Tools.Core
                 });
         }
 
+        /// <summary>
+        /// Đời Revit của một file trong kết quả tìm, đọc trong lúc giữ file (không đọc nhầm file ngoài thư viện). Không giữ được thì
+        /// coi như không đọc được; không thử lại, để một thư viện đang đồng bộ không làm Revit đứng.
+        /// </summary>
+        private static FamilyFileVersion ReadVersionHeld(ToolContext context, IReadOnlyList<LibraryRoot> roots, LibraryHit hit)
+        {
+            foreach (LibraryRoot root in roots.Where(r => r.Name == hit.Library))
+            {
+                if (LibraryIndex.RootProblem(root, out string fullRoot) != null || !SafePaths.IsInside(fullRoot, hit.FullPath))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    using (PinChain held = PinChain.Acquire(fullRoot, hit.FullPath, targetIsFile: true, retry: false))
+                    {
+                        return context.Backend.ReadFamilyFileVersion(held.PathForRevit);
+                    }
+                }
+                catch (PinException)
+                {
+                    break;
+                }
+            }
+
+            return new FamilyFileVersion(false, null, false);
+        }
+
         private static ToolSpec Load()
         {
             ObjectSchema schema = new ObjectSchema()
@@ -190,10 +219,10 @@ namespace AIchatREVIT.Tools.Core
                             throw new ToolException("rfa: the file is no longer there. Call find_library_families again. Nothing was loaded.");
                         }
 
-                        string? fileProblem = FileProblem(file.Length, context.Backend.ReadFamilyFileVersion(full), RunningVersion(context));
-                        if (fileProblem != null)
+                        int running = RunningVersion(context);
+                        using (PinChain checkedFile = Pin(fullRoot, full))
                         {
-                            throw new ToolException("This family cannot be loaded: " + fileProblem + " Nothing was loaded.");
+                            CheckFamilyFile(context, checkedFile, running);
                         }
 
                         string familyName = LibraryIndex.FamilyNameOf(full);
@@ -222,12 +251,7 @@ namespace AIchatREVIT.Tools.Core
                                 "Nạp family " + OneLineText.Flatten(familyName) + " từ thư viện " + OneLineText.Flatten(root.Name)
                                 + (types.Count > 0 ? " (" + Count(types.Count) + " loại)." : "."),
                                 details: types.Count > 0 ? types.Select(t => OneLineText.Flatten(t)).ToList() : null);
-                            outcome = context.Write(intent, writer => writer.LoadLibraryFamily(new FamilyLoadRequest
-                            {
-                                FullPath = full,
-                                FamilyName = familyName,
-                                TypeNames = types,
-                            }));
+                            outcome = context.Write(intent, writer => LoadHeld(context, writer, fullRoot, full, familyName, types, running));
                             loaded = outcome.Value;
                         }
                         catch
@@ -250,6 +274,68 @@ namespace AIchatREVIT.Tools.Core
                             .Add("place_with", PlaceWith(loaded.Placement)));
                     };
                 });
+        }
+
+        /// <summary>
+        /// Chạy sau khi khách đồng ý, trong Transaction: giữ file family (và danh mục loại nếu Revit sẽ đọc) bằng
+        /// <see cref="PinChain"/>, kiểm lại trên chính file đang giữ, cho Revit nạp, rồi kiểm mọi thứ vẫn ở đúng chỗ. Lỗi ở bất kỳ
+        /// bước nào là rollback.
+        /// </summary>
+        private static LoadedFamily LoadHeld(ToolContext context, IRevitWriter writer, string root, string full, string familyName, List<string> types, int running)
+        {
+            using (PinChain family = Pin(root, full))
+            {
+                CheckFamilyFile(context, family, running);
+                using (PinChain? catalog = types.Count > 0 && LibraryIndex.HasTypeCatalog(full) ? Pin(root, Path.ChangeExtension(full, ".txt")) : null)
+                {
+                    LoadedFamily loaded;
+                    try
+                    {
+                        loaded = writer.LoadLibraryFamily(new FamilyLoadRequest
+                        {
+                            FullPath = family.PathForRevit,
+                            FamilyName = familyName,
+                            TypeNames = types,
+                        });
+                    }
+                    catch (ToolException ex)
+                    {
+                        throw new ToolException(LibraryErrors.WhileHeld(ex.Message), ex);
+                    }
+                    catch (Exception ex) when (!(ex is OutOfMemoryException))
+                    {
+                        throw new ToolException(LibraryErrors.WhileHeld("Revit could not load the family (" + ex.Message + "). Nothing was loaded."), ex);
+                    }
+
+                    if (!family.Unchanged() || (catalog != null && !catalog.Unchanged()))
+                    {
+                        throw new ToolException(LibraryErrors.CannotHold("it was moved or replaced while Revit was loading it."));
+                    }
+
+                    return loaded;
+                }
+            }
+        }
+
+        private static PinChain Pin(string root, string path)
+        {
+            try
+            {
+                return PinChain.Acquire(root, path, targetIsFile: true);
+            }
+            catch (PinException ex)
+            {
+                throw new ToolException(LibraryErrors.CannotHold(ex.Message), ex);
+            }
+        }
+
+        private static void CheckFamilyFile(ToolContext context, PinChain family, int running)
+        {
+            string? problem = FileProblem(new FileInfo(family.Leaf.FullPath).Length, context.Backend.ReadFamilyFileVersion(family.PathForRevit), running);
+            if (problem != null)
+            {
+                throw new ToolException("This family cannot be loaded: " + problem + " Nothing was loaded.");
+            }
         }
 
         /// <summary>Lệnh đặt hợp với cách đặt của family.</summary>
@@ -317,6 +403,13 @@ namespace AIchatREVIT.Tools.Core
 
         public static readonly string TooManyLoads = "This chat message already loaded " + ToolLimits.MaxFamilyLoadsPerTurn.ToString(CultureInfo.InvariantCulture)
             + " families, the most allowed in one message. Tell the user what was loaded; they can ask for more in a new message. Nothing was loaded.";
+
+        public static string CannotHold(string reason) =>
+            "rfa: AIchatREVIT could not lock the family file for loading: " + reason + " Nothing was loaded. Ask the user to close programs that are "
+            + "writing, syncing or moving that file, then call find_library_families again.";
+
+        public static string WhileHeld(string message) =>
+            message + " (While Revit loads, AIchatREVIT keeps the file open for reading only; nothing else may write, rename or delete it.)";
 
         public static string NotAFamilyFile(string path) =>
             "rfa: \"" + OneLineText.Flatten(path) + "\" is not a family file (.rfa). Use rfa from find_library_families. Nothing was loaded.";
