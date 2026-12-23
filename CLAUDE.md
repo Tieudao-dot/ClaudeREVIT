@@ -765,6 +765,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     bước riêng, vẫn chạy và vẫn hiện đỏ, không tắt, không bỏ;
   - tự nén trong add-in giao thread Feedback: khảo sát và phương án trước, ngưỡng token là con số chờ chủ dự án duyệt;
   - việc giao diện khung chat chờ chủ dự án nêu cụ thể.
+- **23/12/2026, rút ngắn CI (chủ dự án chốt bằng nút bấm):** "Khi gộp + bấm tay (Recommended)": lần đẩy thường chỉ build
+  Revit 2024 và chạy test nền net48; lần chạy đủ (bốn đời, ba nền, thử cài, PDF, ảnh giao diện, bộ cài, 8 bài
+  `HistoryRandomTests` chậm) chạy trên nhánh `*-gop*` và khi gọi tay `workflow_dispatch` full; không làm chạy đêm, không
+  đổi nhánh mặc định. Bắt buộc một lần chạy đủ xanh trước khi giao bản. "Đồng ý (Recommended)": 3 bài chập chờn gắn
+  `Category=Flaky`, chạy bước riêng, vẫn làm đỏ CI, không tắt; thêm bài vào nhóm phải hỏi chủ dự án; hai bài đóng cổng
+  MCP không vào nhóm. "Cho sửa (Recommended)" 4 bài test canh file CI theo quy tắc mới. Làm trên `rvt/ci-rut-ngan`.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
