@@ -25,6 +25,9 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
 | F5 | 22/12/2026 | Lỗi: mở lại file thiết kế thì mất cuộc trò chuyện | đã lên plan, chủ dự án báo sửa phần phòng mất; nguyên nhân gốc chờ phép thử | |
 | F6 | 22/12/2026 | Tự nén cuộc trò chuyện khi gần quá dài | đã sửa, chờ thử trên máy thật | `rvt/fb-dinh-kem-test` @ `3e596a4`, CI `51155493659` xanh |
 
+**Sau khi gộp (23/12/2026):** nhãn thẻ câu hỏi và bật tự nén cho khung chat ở `rvt/fb-gop-nhan-test` @ `ac18783`, CI
+`51220810261` xanh. Giới hạn đã biết: máy khách đặt `DISABLE_COMPACT` thì có thể vẫn không tự nén (cần thử tay).
+
 ## Chi tiết từng mục
 
 ### F1 — Thẻ hỏi / thông báo mở cửa sổ riêng (22/12/2026) — chờ chủ dự án báo sửa
