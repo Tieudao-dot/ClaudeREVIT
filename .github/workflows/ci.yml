@@ -34,8 +34,11 @@ on:
         type: boolean
         default: false
 
+# Lần thường: chung một nhóm theo nhánh, lần đẩy mới huỷ lần thường cũ. Lần chạy đủ suy được từ tên nhánh (-gop) hoặc ô full: mỗi
+# lần một nhóm riêng (run_id), không bị lần đẩy sau huỷ. Lần đủ do đổi .github/, build.ps1, build/ không suy được ở đây (nhóm được
+# tính trước khi ci-scope chạy): xem docs/ban-giao/ci-rut-ngan.md. Biểu thức này phải khớp luật trong build/ci-scope.ps1.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}${{ ((startsWith(github.ref_name, 'rvt/') && contains(github.ref_name, '-gop')) || inputs.full == true) && format('-full-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -220,11 +223,17 @@ jobs:
           Write-Host '::warning title=Installer test SKIPPED::Self-hosted runner: the real install / uninstall test, the temporary Windows user and the loopback probe as a standard user were NOT run (repo variable CI_ALLOW_INSTALL_TESTS is not true). This is not a pass. See docs/huong-dan-may-ci-rieng.md.'
           Write-Host '== INSTALLER TEST SKIPPED (self-hosted runner, CI_ALLOW_INSTALL_TESTS not true)'
 
+      # Lần chưa đủ có đóng gói bộ cài (file installer/ đổi): đổi tên file cài để không ai nhầm với bản đủ.
+      - name: Đánh dấu file cài của lần chạy chưa đủ
+        if: always() && steps.scope.outputs.full != 'true' && steps.scope.outputs.installer == 'true'
+        shell: pwsh
+        run: ./build/mark-partial-installers.ps1 -OutRoot out
+
       - name: Lưu file cài thử để tải về
         if: always() && steps.scope.outputs.installer == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: AIchatREVIT-SetupThu-${{ github.sha }}
+          name: AIchatREVIT-SetupThu-${{ github.sha }}${{ steps.scope.outputs.full != 'true' && '-chi-2024-chua-du' || '' }}
           path: out/installer-thu/*.exe
           if-no-files-found: warn
           retention-days: 14
@@ -233,7 +242,7 @@ jobs:
         if: always() && steps.scope.outputs.installer == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: AIchatREVIT-Setup-${{ github.sha }}
+          name: AIchatREVIT-Setup-${{ github.sha }}${{ steps.scope.outputs.full != 'true' && '-chi-2024-chua-du' || '' }}
           path: out/installer/*.exe
           if-no-files-found: warn
           retention-days: 14
@@ -242,7 +251,7 @@ jobs:
         if: always() && steps.scope.outputs.dotnet == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: AIchatREVIT-addin-${{ github.sha }}
+          name: AIchatREVIT-addin-${{ github.sha }}${{ steps.scope.outputs.full != 'true' && '-chi-2024-chua-du' || '' }}
           path: out/
           if-no-files-found: warn
           retention-days: 14

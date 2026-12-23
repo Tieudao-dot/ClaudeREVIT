@@ -19,8 +19,22 @@ Nhánh `rvt/ci-rut-ngan`, tách từ `8c7d63b`, đã gộp `rvt/on-dinh-3-test` 
 | Đóng gói bộ cài, thử cài, thử mở cổng | không | có (không ký) | có |
 | PDF, ảnh giao diện, thử ký, ký số | không | không | có |
 
-Chỉ sửa `server/apps-script/**` thì chỉ chạy test Node; chỉ sửa `docs/**`, `*.md` thì CI không chạy (như trước). Huỷ lần
-chạy cũ và bộ nhớ đệm NuGet giữ nguyên.
+Chỉ sửa `server/apps-script/**` thì chỉ chạy test Node; chỉ sửa `docs/**`, `*.md` thì CI không chạy (như trước). Bộ nhớ đệm
+NuGet giữ nguyên.
+
+## Tên file tải về
+
+Lần chạy không đủ thêm hậu tố `-chi-2024-chua-du` vào tên artifact `AIchatREVIT-Setup-…`, `-SetupThu-…`, `-addin-…` và vào
+từng file `.exe` (chỉ có khi đổi `installer/**`), đồng thời bỏ `latest.json`. Bản không có hậu tố là bản của lần chạy đủ.
+
+## Lần nào bị lần đẩy sau huỷ
+
+- Lần thường: lần đẩy mới cùng nhánh huỷ lần cũ.
+- Lần đủ của nhánh `-gop` hoặc chạy tay với `full`: mỗi lần một nhóm riêng, không bị huỷ.
+- **Lần đủ tự bật vì đổi `.github/**`, `build.ps1`, `build/**` ở nhánh khác: VẪN bị lần đẩy sau huỷ**, và lần đẩy sau chỉ so
+  với lần ngay trước nên không tự chạy đủ lại. GitHub tính nhóm `concurrency` trước khi CI biết file nào đổi. Cách xử lý: bước
+  chọn phạm vi in cảnh báo; đợi lần đó xong rồi mới đẩy tiếp, hoặc đẩy nhánh `-gop`. Bản giao luôn cần một lần chạy đủ xanh.
+  Muốn bịt hẳn thì phải tách CI thành hai job (tốn thêm một lượt máy), chưa làm.
 
 ## Cách gọi lần chạy đủ
 
@@ -47,11 +61,19 @@ Ba bài `Category=Flaky` (thêm bài phải hỏi chủ dự án, `CiScopeTests.
 
 - Test canh CI theo quy tắc mới: `CiScopeTests`, `LvHtTestTests.TheWorkflowGlobs_…` (thêm mẫu nhánh `rvt/**-gop*`).
 - Thêm ba dòng `[Trait]`.
+- Test canh được bịt thêm: chạy thật đoạn test của `build.ps1` với `dotnet` giả; khoá điều kiện từng bước; `continue-on-error`
+  chỉ ở ba bước (thử mở cổng, PDF, ảnh).
 - Cùng nhánh, commit riêng theo việc được giao thêm: nhóm `PoolGuard/` (cherry-pick từ `lam/pool`), nới chốt chờ của
   `PreviewViewModelTests`, `GuardUiThread.Post` bỏ qua sau khi đóng, sửa bài lời chào đua luồng
   (`GreetingAndExpiryTests`). `TestThreadPool.cs` giống từng byte bản `8c7d63b`. Mã add-in không đổi.
 
 ## Quyết định tự chọn
+
+- Hậu tố bản chưa đủ là `-chi-2024-chua-du`, kể cả khi lần đó build bốn đời để thử cài (test vẫn chỉ net48). Áp cho cả
+  artifact `addin` (chứa cả `out/`).
+- Lần đủ suy được từ nhánh / ô `full` không bị huỷ (luồng chính chốt); hai lần đủ cùng nhánh có thể chạy song song, máy riêng
+  một runner thì xếp hàng.
+- Lần đủ do đổi đường ống vẫn huỷ được: chấp nhận, kèm cảnh báo (xem trên).
 
 - `installer/**` đổi vẫn tự bật thử cài (build bốn đời, đóng gói; test vẫn net48; không ký).
 - Đổi `.github/**`, `build.ps1` hay `build/**` (chính máy CI và cách build) thì tự bật **lần chạy đủ** (luồng chính quyết

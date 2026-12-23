@@ -31,6 +31,8 @@ namespace AIchatREVIT.Tests
         private const string InstallerBuild = "Build bốn đời Revit cho bước thử cài (file installer đổi), test net48";
         private const string NormalBuild = "Build Revit 2024, chạy test net48 (lần đẩy thường)";
 
+        private const string MarkPartial = "Đánh dấu file cài của lần chạy chưa đủ";
+
         // Mọi bước của ci.yml trước đợt cải thiện này (ee2d4de): không được mất bước nào.
         private static readonly string[] AllStepsThatMustStay =
         {
@@ -41,7 +43,7 @@ namespace AIchatREVIT.Tests
             "Ghi chú - bước thử cài thật bị bỏ qua trên máy riêng", "Lưu file cài thử để tải về", "Lưu file cài để tải về", "Lưu bản build để tải về",
             "Thử tạo PDF của Skill vẽ (giai đoạn 5)", "Lưu kết quả thử PDF", "Chụp ảnh giao diện khung chat", "Lưu ảnh giao diện",
             "Thử bước ký bằng chứng thư tự ký (sinh lúc chạy, không lưu)", "Dọn thư mục làm việc (máy riêng)",
-            FullBuild, InstallerBuild, NormalBuild,
+            FullBuild, InstallerBuild, NormalBuild, MarkPartial,
         };
 
         [Fact]
@@ -281,10 +283,89 @@ namespace AIchatREVIT.Tests
         }
 
         [Fact]
-        public void NewerPush_CancelsTheOlderRunOfTheSameBranch()
+        public void NewerPush_CancelsTheOlderNormalRun_ButNeverAFullRunKnownFromBranchOrInput()
+        {
+            // Lần đủ (nhánh -gop, hoặc full) được thêm run_id vào nhóm nên không ai huỷ; luật nhánh phải khớp build/ci-scope.ps1.
+            string workflow = Workflow();
+            Assert.Contains("\nconcurrency:\n  group: ci-${{ github.ref }}${{ ((startsWith(github.ref_name, 'rvt/') && contains(github.ref_name, '-gop')) || inputs.full == true) && format('-full-{0}', github.run_id) || '' }}\n  cancel-in-progress: true\n", workflow);
+            Assert.Single(Regex.Matches(workflow, "(?m)^ *concurrency:"));
+            Assert.Contains("$isFinalBranch = ($Branch -like 'rvt/*-gop*')", File.ReadAllText(RepoLayout.PathOf("build", "ci-scope.ps1")));
+        }
+
+        // ---- File cài của lần chưa đủ không được trùng tên bản đủ ----
+
+        private const string PartialSuffix = "-chi-2024-chua-du";
+
+        [Fact]
+        public void EveryDownloadWithAnInstaller_HasAPartialNameUnlessTheRunIsFull()
         {
             string workflow = Workflow();
-            Assert.Matches(new Regex(@"\nconcurrency:\n  group: ci-\$\{\{ github\.ref \}\}\n  cancel-in-progress: true\n"), workflow);
+            const string expression = "${{ steps.scope.outputs.full != 'true' && '" + PartialSuffix + "' || '' }}";
+            foreach (string artifact in new[] { "AIchatREVIT-SetupThu-", "AIchatREVIT-Setup-", "AIchatREVIT-addin-" })
+            {
+                Assert.Contains("          name: " + artifact + "${{ github.sha }}" + expression + "\n", workflow);
+            }
+
+            // Không còn chỗ tải file cài nào khác.
+            Assert.Equal(new[] { "out/", "out/installer-thu/*.exe", "out/installer/*.exe" },
+                WorkflowSteps(workflow).Values.Where(s => s.Contains("actions/upload-artifact"))
+                    .Select(s => Regex.Match(s, @"(?m)^          path: (.*)$").Groups[1].Value)
+                    .Where(p => !p.StartsWith("out/_kiem-tra/", StringComparison.Ordinal)).OrderBy(p => p, StringComparer.Ordinal).ToArray());
+
+            // Đổi tên file .exe: sau mọi bước thử cài, trước mọi bước tải lên.
+            Assert.Contains("run: ./build/mark-partial-installers.ps1 -OutRoot out\n", Step(workflow, MarkPartial));
+            int mark = workflow.IndexOf("- name: " + MarkPartial, StringComparison.Ordinal);
+            Assert.True(mark > workflow.LastIndexOf("run: ./tests/AIchatREVIT.InstallerTest", StringComparison.Ordinal));
+            Assert.True(mark < workflow.IndexOf("uses: actions/upload-artifact", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void PartialInstallerFiles_AreRenamed_AndTheReleaseFileIsRemoved()
+        {
+            string? shell = FindPowerShell();
+            if (shell == null)
+            {
+                return;
+            }
+
+            string root = Path.Combine(Path.GetTempPath(), "aichat-partial-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(root, "installer"));
+                Directory.CreateDirectory(Path.Combine(root, "installer-thu"));
+                foreach (string name in new[] { "installer/AIchatREVIT-Setup-1.2.3.exe", "installer/latest.json", "installer-thu/AIchatREVIT-Setup-1.2.3-thu.exe" })
+                {
+                    File.WriteAllText(Path.Combine(root, name), "x");
+                }
+
+                for (int i = 0; i < 2; i++) // chạy lại không nối hậu tố hai lần
+                {
+                    var info = new ProcessStartInfo(shell, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + RepoLayout.PathOf("build", "mark-partial-installers.ps1") + "\" -OutRoot \"" + root + "\"")
+                    {
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                    };
+                    using (var process = Process.Start(info)!)
+                    {
+                        process.StandardOutput.ReadToEnd();
+                        string errors = process.StandardError.ReadToEnd();
+                        Assert.True(process.WaitForExit(60000));
+                        Assert.True(process.ExitCode == 0, errors);
+                    }
+                }
+
+                Assert.Equal(
+                    new[] { "AIchatREVIT-Setup-1.2.3-chi-2024-chua-du.exe", "AIchatREVIT-Setup-1.2.3-thu-chi-2024-chua-du.exe" },
+                    Directory.GetFiles(root, "*", SearchOption.AllDirectories).Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
         }
 
         [Fact]
@@ -340,6 +421,7 @@ namespace AIchatREVIT.Tests
                 ["Thử cài, cài đè, gỡ, cài lại bộ cài (kể cả bằng tài khoản thường)"] = "success() && steps.scope.outputs.installer == 'true' && " + StandardUserGate,
                 ["Thử cài bản cài thử (không quản lý thiết bị)"] = "success() && steps.scope.outputs.installer == 'true' && " + StandardUserGate,
                 ["Ghi chú - bước thử cài thật bị bỏ qua trên máy riêng"] = "success() && steps.scope.outputs.installer == 'true' && runner.environment == 'self-hosted' && vars.CI_ALLOW_INSTALL_TESTS != 'true'",
+                [MarkPartial] = "always() && steps.scope.outputs.full != 'true' && steps.scope.outputs.installer == 'true'",
                 ["Lưu file cài thử để tải về"] = "always() && steps.scope.outputs.installer == 'true'",
                 ["Lưu file cài để tải về"] = "always() && steps.scope.outputs.installer == 'true'",
                 ["Lưu bản build để tải về"] = "always() && steps.scope.outputs.dotnet == 'true'",
@@ -593,6 +675,32 @@ function global:dotnet {
             AssertScope(Run("rvt/x-test", files: new[] { file }), true, true, true);
             // Lẫn với file khác, kể cả installer/, vẫn là chạy đủ.
             AssertScope(Run("rvt/x-test", files: new[] { "src/AIchatREVIT.Agent/Foo.cs", "installer/sign.ps1", file }), true, true, true);
+        }
+
+        [Fact]
+        public void Scope_AFullRunFromCiFiles_WarnsThatANewerPushCancelsIt()
+        {
+            if (FindPowerShell() == null)
+            {
+                return;
+            }
+
+            string summary = Path.Combine(Path.GetTempPath(), "aichat-scope-warn-" + Guid.NewGuid().ToString("N") + ".md");
+            try
+            {
+                Run("rvt/x-test", files: new[] { "build.ps1" }, summary: summary);
+                Assert.Contains("a newer push to this branch CANCELS it", File.ReadAllText(summary));
+                File.Delete(summary);
+                Run("rvt/x-gop-test", files: new[] { "build.ps1" }, summary: summary);
+                Assert.DoesNotContain("CANCELS", File.ReadAllText(summary));
+            }
+            finally
+            {
+                if (File.Exists(summary))
+                {
+                    File.Delete(summary);
+                }
+            }
         }
 
         [Fact]

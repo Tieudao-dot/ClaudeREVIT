@@ -108,6 +108,8 @@ else {
     if ($machinery.Count -gt 0) {
         foreach ($key in @($scope.Keys)) { $scope[$key] = $true }
         $reasons.Add("full run: CI / build files changed: $($machinery -join ', ')")
+        # The concurrency group of the workflow cannot see changed files, so this full run is not protected.
+        $warning = 'Full run started by CI / build files: a newer push to this branch CANCELS it, and that push will not see these files. Wait for it to finish before pushing again, or push a merge branch rvt/*-gop*.'
     }
     elseif ($changes.Files.Count -gt 0 -and $relevant.Count -eq 0) {
         $reasons.Add('only documentation and/or server/apps-script changed: Node tests only, no .NET build')
@@ -142,7 +144,7 @@ $lines.Add('   Node tests of server/apps-script: always run.')
 if (-not $scope['full']) {
     $lines.Add('   To run every check: push a merge branch rvt/*-gop*, or Actions > CI > Run workflow > full = true.')
 }
-if ($warning) { $lines.Add("::warning title=Install test not decided::$warning") }
+if ($warning) { $lines.Add("::warning title=CI scope::$warning") }
 foreach ($line in $lines) { Write-Host $line }
 
 if ($OutputFile) {
