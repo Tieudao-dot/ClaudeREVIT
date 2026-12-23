@@ -205,7 +205,7 @@ namespace AIchatREVIT.Tests.Chat
         // ---- Khi nào hiện ----
 
         [Fact]
-        public void ShownInAFileWithoutChat_HiddenOnceTheUserChats_AndStaysHiddenAfterANewConversation()
+        public async Task ShownInAFileWithoutChat_HiddenOnceTheUserChats_AndStaysHiddenAfterANewConversation()
         {
             var vm = new ChatViewModel(new EchoChatBackend(EchoChatBackendOptions.Immediate), new InlineUiDispatcher());
             var greeting = new GreetingViewModel(() => Source(), new InlineUiDispatcher());
@@ -216,6 +216,9 @@ namespace AIchatREVIT.Tests.Chat
             vm.InputText = "chào";
             vm.Send();
             Assert.False(greeting.IsVisible);
+            // InlineUiDispatcher kết thúc lượt ngay trên luồng pool: phải chờ xong, nếu không nó đua với NewConversation trên luồng
+            // test (NullReferenceException trong EndTurn). Add-in thật xếp cả hai lên một luồng giao diện.
+            await vm.CurrentTurn;
             vm.NewConversation();
             Assert.False(greeting.IsVisible);
         }
