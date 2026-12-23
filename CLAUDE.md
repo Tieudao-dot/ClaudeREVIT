@@ -703,6 +703,106 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
 - **22/12/2026, lịch sử trò chuyện, thứ tự đợt** (chủ dự án gõ trong thread UX 3, theo lời thread thuật lại, nguyên văn): "Đợt
   1 và 2 trước". Lời này đến sau nút bấm "Cả ba đợt": làm xong đợt 1 và đợt 2, hỏi lại chủ dự án trước khi bắt đầu đợt 3;
   đợt 3 vẫn nằm trong kế hoạch.
+- **22/12/2026, CI tự nêu bài test treo** (chủ dự án: "Thêm, hạn 5 phút"): thêm `--blame-hang-timeout 5m` vào dòng `dotnet
+  test` của `build.ps1`, sau khi một lần CI treo trên net48 và bị cắt ở 60 phút mà log không nêu tên bài treo. Quy trình đầy
+  đủ; không tắt bài test nào.
+- **22/12/2026, câu báo danh sách cuộc trò chuyện đầy** (chủ dự án gõ trong thread UX 3, theo lời thread đó: "Duyệt câu mới"):
+  "Danh sách đã đầy nên mình bỏ cuộc trò chuyện cũ nhất để nhường chỗ cho cuộc mới." thay câu cũ "Mỗi file giữ tối đa 20
+  cuộc trò chuyện: cuộc cũ nhất trong danh sách đã bị bỏ để nhường chỗ." (`ChatTexts.ConversationFull`).
+- **22/12/2026, thread Feedback** (chủ dự án dặn, nguyên văn: "mở 1 sub-thread feedback để lên plan feedback của tớ khi nào
+  báo sửa thì sửa cho tớ"): thread riêng nhận feedback của chủ dự án, ghi nguyên văn, đánh số F1, F2… và lên plan sửa vào
+  `docs/feedback/ke-hoach-feedback.md` trên nhánh `rvt/feedback`. Không sửa mã khi chủ dự án chưa báo sửa mục đó; khi sửa thì
+  nhánh `rvt/fb-<việc>` kèm nhánh `-test`, báo luồng chính trước để tránh trùng việc.
+- **22/12/2026, feedback F1: thẻ hỏi và thông báo mở cửa sổ riêng** (chủ dự án gõ trong thread Feedback, theo lời thread đó,
+  nguyên văn: "popup thông báo và lên plan mở ra ngoài, không đẩy vào trong khung nội dung chat làm mất ô nhập nội dung
+  chat"; bấm chọn "Cửa sổ riêng"): thẻ kế hoạch, "Sẽ làm", hỏi xoá, thông báo mở ở cửa sổ riêng, không chèn vào khung chat.
+  Đổi chốt 11/12/2026 (mọi thông báo trong khung chat) cho các thẻ đó. Mới lên plan, CHƯA sửa: chờ chủ dự án báo sửa. Đụng
+  thẻ xác nhận của cổng an toàn nên khi sửa theo quy trình đầy đủ.
+- **22/12/2026, feedback F3: báo khi dừng chờ, tự đề xuất thì làm một mạch** (chủ dự án gõ trong thread Feedback, theo lời
+  thread đó, nguyên văn: "khi ngắt giữa chừng do có câu hỏi cần tớ xác nhận phải có thông báo. Nếu yêu cầu tự đề xuất lựa chọn
+  thì làm 1 mạch đến khi xong và gửi báo cáo dạng popup lại các nội dung bạn tự đề xuất"). Chốt bằng nút: nói về add-in; add-in
+  dừng chờ khách thì cửa sổ nổi kèm tiếng và nháy taskbar; chế độ tự chọn chỉ tự chọn cách vẽ, thẻ xác nhận của cổng an toàn vẫn
+  hỏi; xong thì báo cáo ở cửa sổ riêng các điểm đã tự chọn. Mở rộng F1 (đổi chốt 11/12/2026). Mới lên plan, CHƯA sửa.
+- **22/12/2026, feedback F5 "mở lại file thì mất chat"** (chủ dự án gặp trên Revit 2024 thật, bản 26.12.4: file mới từ mẫu,
+  chat, lưu lần đầu khi Revit còn mở, tắt Revit, mở lại thì khung chat trống hẳn). Dựng lại trên Revit giả thì lịch sử còn
+  đủ; nguyên nhân chưa chắc, nghi nhất là mã nhận dạng file (`CreationGUID`) khác giữa lúc lưu và lúc mở lại. Chủ dự án chọn
+  (nút bấm): "Làm cả bốn" và "Chỉ giữ, không hiện". Làm thành một việc riêng sau đợt 2 lịch sử, quy trình đầy đủ: (S2) mã
+  file lệch thì giữ một bản lịch sử cũ trước khi ghi đè, không hiện ra, cùng luật với bản giữ đã có (1 bản mỗi dự án, 30
+  ngày, hai nút xoá xoá luôn); (S3) đọc lại danh tính file mỗi lần mở / đóng / đổi view; (S4) lúc Revit sắp đóng chỉ ghi, vẫn
+  nghe sự kiện lưu tới khi add-in tắt hẳn; (S5) nhật ký chẩn đoán không chứa tên file, đường dẫn, nội dung chat. Việc "lần
+  lưu đầu chưa ghi mã nhận dạng" (S1) chờ phép thử của chủ dự án trên Revit thật, chưa làm.
+- **22/12/2026, triển khai feedback** (chủ dự án gõ trong thread Feedback, theo lời thread đó, nguyên văn: "triển khai làm các
+  feed back đi cho tớ"): thread Feedback làm F1, F2, F3, F4, F6 (F5 do thread lịch sử làm). Xuất phát từ `rvt/ux3-test` @
+  `d7c5a45` cộng `rvt/on-dinh-3-test` @ `ff8e986`; thứ tự F1+F3 → F4 → F2 (ảnh, Word) → F6 → F2 PDF; mỗi cụm một cặp nhánh
+  `rvt/fb-<việc>` và `-test`. Cổng an toàn chỉ đổi chỗ hiện thẻ, không đổi luật; chế độ tự chọn không tự trả lời thẻ của cổng
+  an toàn. Câu chữ, con số khách thấy vẫn phải duyệt trước. Gộp với lịch sử đợt 2 và thư mục dự án ở một bước gộp sau.
+- **22/12/2026, chặn `@đường-dẫn` trong lời gửi** (chủ dự án: "Chặn ngay, làm trước"): theo tài liệu Claude Code (đọc
+  22/12/2026), `@path` trong lời gửi đưa nội dung file vào hội thoại mà không gọi công cụ, nên `--tools ""` không chặn; add-in
+  tới bản 26.12.4 chưa chặn. Add-in đặt `CLAUDE_CODE_DISABLE_FILE_MENTIONS=1` (Claude Code 2.1.299 trở lên) cho mọi lần chạy
+  `claude`, kèm test; làm thành việc riêng trước các feedback khác (thread Feedback, nhánh `rvt/fb-chan-file-mention`), quy
+  trình đầy đủ. Cách xử lý với bản Claude Code cũ hơn: chưa chốt, thread nêu phương án rồi hỏi chủ dự án. Chưa ai chạy thử
+  thật.
+- **22/12/2026, tự quyết qua đêm tới 7 giờ sáng 23/12** (chủ dự án dặn, nguyên văn: "tự quyết định và làm đến khi xong đi nhé.
+  7h sáng mai báo cáo tớ"). Luồng chính hiểu (đã báo lại): tới 7:00 ngày 23/12/2026 giờ Việt Nam, luồng chính và các thread
+  tự chọn mọi điểm phân vân theo cách rẻ, an toàn, đổi lại được, không dừng để hỏi; câu chữ và con số khách thấy dùng bản đề
+  xuất, để một chỗ dễ đổi, ghi bảng "Con số / câu chữ chờ chủ dự án duyệt"; mọi lựa chọn ghi "Quyết định tự chọn". 7:00 báo
+  cáo một lần; sau đó quay lại cách hỏi thường lệ. Vẫn KHÔNG làm khi chưa có lời chủ dự án: merge hay đẩy `main`, PR, tag,
+  phát hành, đưa bản cài mới cho khách, gửi gì ra ngoài, xoá dữ liệu hay nhánh, chứng thư ký số, thêm thư viện ngoài, nới
+  bất kỳ giới hạn nào ở mục "Quy tắc kỹ thuật khi làm với Revit", bỏ / tắt test. Gặp các việc đó thì dừng phần ấy, làm phần
+  khác, ghi vào báo cáo.
+- **23/12/2026, chốt sau báo cáo 7:00 (bấm nút):** hết thời gian tự quyết qua đêm, quay lại cách hỏi thường lệ. Chủ dự
+  án chọn: (1) file lịch sử hỏng "Không đè" bản giữ còn đọc được (file hỏng mới không được cất giữ); (2) số bản giữ
+  "Giữ 1, chờ thử Revit"; (3) "Duyệt" ba bài test canh đã nới hẹp cho đính kèm F2 (`UxAttackTests`, `LvTbStaticTests`,
+  `Nc6KiemLaiAnhTests`; bảng trước / sau ở `docs/ban-giao/gop-23-12-test.md`); (4) "Ra bản 26.12.5" từ bản gộp
+  `rvt/tmda-gop-23-12-test` (thư mục dự án + lịch sử và F5 + Feedback + chặn `@đường-dẫn` + vá file Word), sau khi làm
+  xong (1). Link và hướng dẫn tải chỉ ở thread Lưu trữ bộ cài; không tag, release, `main`.
+- **23/12/2026, chốt tiếp sau báo cáo 7:00 (bấm nút):** (5) thẻ câu hỏi của trợ lý: "Thêm nhãn" cố định do add-in ghi
+  (chữ đề xuất "Câu hỏi của AIchatREVIT", chờ duyệt), thẻ xin phép thật không có dòng đó; (6) khe tráo file ở thư viện
+  family và xuất file: "Sửa trước khi ra bản" (chỉ siết: mở rồi kiểm vị trí thật của file đang mở); (7) tự nén: "Có,
+  bật cho khung chat" kể cả khi máy khách đã tắt, chỉ trong phiên của add-in, bài test "chỉ một khoá cài đặt" đổi thành
+  "đúng các khoá được phép"; (8) thẻ "chưa nối máy chủ quản lý thiết bị" trên bản thử: "Giữ". Bản 26.12.5 chờ (5), (6),
+  (7) và việc "không đè" xong mới ra.
+- **23/12/2026, chốt nốt sau báo cáo 7:00 (bấm nút):** (9) cài lùi bản cũ khi có hơn 20 cuộc trò chuyện: "Giữ, ghi
+  giới hạn" (không đổi định dạng file; hướng dẫn ghi "không cài lùi bản cũ nếu có hơn 20 cuộc"); (10) bài test chập
+  chờn: "Biện pháp chung + bài canh" (một file trong `tests/` mở sẵn luồng nền cho cả bộ test, kèm các bài cố ý làm
+  nghẽn để vẫn bắt lỗi nghẽn thật của add-in; không đụng `src/`); (11) nút "gửi yêu cầu kích hoạt" bấm trúng lúc đang
+  hỏi máy chủ: "Sửa, sau bản 26.12.5"; (12) bản sửa bài test PDF bị chặn đẩy: "Cho đẩy cách thường" (commit mới, không
+  amend, không force; còn bị chặn thì dừng hẳn).
+- **23/12/2026, hai chốt thêm (bấm nút):** duyệt câu khi file lịch sử hỏng không được cất giữ: "Lịch sử cũ của file
+  này bị hỏng nên mình không hiện được. Trên máy bạn vẫn còn một bản cũ hơn."; việc đóng khe tráo file ở nạp family và
+  xuất PDF / DWG / IFC / Excel (add-in giữ file, thư mục trong lúc Revit mở, ghi): "Vẫn đưa vào 26.12.5" dù chưa thử
+  được Revit có chịu file đang bị giữ không; chủ dự án thử nạp family và xuất file trên Revit thật trước khi đưa khách.
+- **23/12/2026, khe tráo file tách khỏi 26.12.5:** chủ dự án dặn "tách khe tráo file ra, không vào 26.12.5" (thay chốt
+  "Vẫn đưa vào 26.12.5" cùng ngày). Việc đóng khe vẫn làm và test trên nhánh `rvt/tmda-gop-khe-trao`, không gộp vào bản
+  26.12.5; chờ chủ dự án thử nạp family và xuất file trên Revit thật rồi mới vào bản sau. Bản 26.12.5 = bản gộp
+  `8c7d63b` + "không đè bản giữ" + nhãn thẻ câu hỏi và bật tự nén; ghi khe tráo file vào "giới hạn đã biết".
+- **23/12/2026, cổng MCP còn mở sau khi tắt (Revit 2024):** thread Quản lý thiết bị báo bài `Stop_ClosesThePort` đỏ nhiều
+  khả năng là lỗi add-in trên net48: socket nghe bị tiến trình con thừa hưởng (từ mã nguồn và tài liệu Microsoft, chưa
+  thử Windows thật). Chủ dự án chọn "Sửa ngay, vào bản sau (Recommended)": sửa trên nhánh `rvt/mcp-dong-cong`, viết bài
+  test chứng minh cơ chế trước khi sửa, không nới bài test cũ; bản 26.12.5 không chờ, ghi vào "giới hạn đã biết".
+- **23/12/2026, nhãn thẻ câu hỏi:** theo thread UX 3 báo lại, chủ dự án duyệt trong thread đó (nguyên văn "Duyệt dòng chữ
+  này") dòng "Câu hỏi của AIchatREVIT" trên cửa sổ câu hỏi. Bản 26.12.5 đã dùng đúng chữ này.
+- **23/12/2026, bốn yêu cầu của chủ dự án (gửi từ một chat khác của chủ dự án, có bấm Allow):** nguyên văn:
+  "1. Tập trung, và khi có cập nhật thì làm và thử với Revit 2024 trước. 2. Rút ngắn CI, áp vào quy tắc chạy của nhánh
+  main cho các bước tiếp theo: mỗi lần đẩy code chỉ build một đời Revit và chạy test nhanh; build đủ bốn đời, thử cài,
+  xuất PDF và chụp ảnh giao diện để lúc merge hoặc chạy đêm; hủy lần chạy cũ khi có lần mới; giữ bộ nhớ đệm cho các gói;
+  tách riêng test chập chờn. Hôm 14/12 thread QnA đã chuyển sáu ý CI tương tự sang đây, kiểm xem ý nào đã làm. 3. Tự nén:
+  chính plugin tự nén phiên làm việc khi số token chạm ngưỡng, không phụ thuộc cài đặt Claude Code của khách (cách hiện
+  tại dùng --settings có thể bị DISABLE_COMPACT chặn). 4. Mở việc mới để cải thiện giao diện khung chat; tớ thấy nhiều
+  vấn đề hiển thị, sẽ nói cụ thể sau. Chỉ đề xuất ra version mới khi tớ yêu cầu. Báo cáo mở đầu bằng kết luận." Từ đây:
+  - mọi thread làm và test nền của Revit 2024 (net48) trước; checklist thử tay viết cho Revit 2024 trước;
+  - luồng chính và các thread không tự đề xuất ra bản mới; chỉ làm bản khi chủ dự án yêu cầu;
+  - mọi báo cáo, tin cập nhật mở đầu bằng kết luận;
+  - CI rút ngắn giao thread Quản lý thiết bị (đang giữ việc ổn định test); "tách riêng test chập chờn" nghĩa là chạy ở
+    bước riêng, vẫn chạy và vẫn hiện đỏ, không tắt, không bỏ;
+  - tự nén trong add-in giao thread Feedback: khảo sát và phương án trước, ngưỡng token là con số chờ chủ dự án duyệt;
+  - việc giao diện khung chat chờ chủ dự án nêu cụ thể.
+- **23/12/2026, rút ngắn CI (chủ dự án chốt bằng nút bấm):** "Khi gộp + bấm tay (Recommended)": lần đẩy thường chỉ build
+  Revit 2024 và chạy test nền net48; lần chạy đủ (bốn đời, ba nền, thử cài, PDF, ảnh giao diện, bộ cài, 8 bài
+  `HistoryRandomTests` chậm) chạy trên nhánh `*-gop*` và khi gọi tay `workflow_dispatch` full; không làm chạy đêm, không
+  đổi nhánh mặc định. Bắt buộc một lần chạy đủ xanh trước khi giao bản. "Đồng ý (Recommended)": 3 bài chập chờn gắn
+  `Category=Flaky`, chạy bước riêng, vẫn làm đỏ CI, không tắt; thêm bài vào nhóm phải hỏi chủ dự án; hai bài đóng cổng
+  MCP không vào nhóm. "Cho sửa (Recommended)" 4 bài test canh file CI theo quy tắc mới. Làm trên `rvt/ci-rut-ngan`.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
@@ -1646,6 +1746,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 | Test nâng cấp lệnh vẽ (`lenh-ve-test`) | `session_01D56HmHiZpUXNZbwV2EeVEY` (phiên cloud, luồng chính mở 11/12/2026) | Sub-thread test của việc nâng cấp bộ lệnh vẽ: nhận từng task từ luồng chính, test trên nhánh `<nhánh của task>-test`, báo ĐẠT / KHÔNG ĐẠT về luồng chính. Không viết tính năng mới. Phiên chỉ điều phối, mỗi task một agent con mới. Cha: luồng chính. Model: Sonnet mức medium |
 | Thêm thư mục dự án (`thu-muc-du-an`) | `session_01D56HmGJgbq7doyuc1aHakU` (phiên cloud, luồng chính mở 22/12/2026) | Sub-thread do chủ dự án dặn mở 22/12/2026: "tớ muốn phát triển thêm tính năng Thêm thư mục cho file dự án từ local. Tớ sẽ trao đổi rõ hơn ở trong thread đó". Chủ dự án trao đổi trực tiếp trong thread; thread làm rõ yêu cầu, viết kế hoạch cho chủ dự án duyệt rồi mới viết mã. Thread cha: luồng chính. Model: Sonnet, mức medium |
 | UX 3, khung chat (`ux3`) | `session_01D56HmFm3qNPqs9kyZq6gJA` (phiên cloud, luồng chính mở 22/12/2026) | Sub-thread do chủ dự án dặn mở 22/12/2026: "giao đến 1 sub-thread mới làm gói 1 và gói 2 cho tớ". Làm Gói 1 và Gói 2 của `docs/cai-thien/ke-hoach-ux3.md` (trừ ý 10) theo quy trình gọn. Nhánh `rvt/ux3`, `rvt/ux3-test`, tách từ `rvt/ten-tro-ly-test` @ `69168e8`. Thread cha: luồng chính. Model: Sonnet, mức medium |
+| Feedback (`feedback`) | `session_01D56HmHtCW1Qr21RW6D8cWU` (phiên cloud) | Thread do chủ dự án dặn mở 22/12/2026: nhận feedback, lên plan ở `docs/feedback/ke-hoach-feedback.md` (nhánh `rvt/feedback`), chỉ sửa khi chủ dự án báo sửa. Thread cha: luồng chính. Model: Sonnet, mức medium |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.

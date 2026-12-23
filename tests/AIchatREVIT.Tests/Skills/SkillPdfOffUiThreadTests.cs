@@ -246,7 +246,11 @@ namespace AIchatREVIT.Tests.Skills
             return condition();
         }
 
-        /// <summary>Bộ in giả: chỉ xong khi test cho phép; huỷ thì kết thúc bằng huỷ như bộ in thật.</summary>
+        /// <summary>
+        /// Bộ in giả: chỉ xong khi test cho phép; huỷ thì kết thúc bằng huỷ như bộ in thật. Báo xong / báo lỗi trên một luồng
+        /// riêng (như luồng STA của bộ in thật) và các việc nối tiếp chạy ngay trên luồng đó: test không đợi thread pool, vốn có
+        /// lúc nghẽn hơn hạn chờ khi cả bộ test đang chạy (CI 51177607331).
+        /// </summary>
         private sealed class GatedRenderer : ISkillPdfRenderer
         {
             public const string Content = "%PDF-giả";
@@ -269,7 +273,7 @@ namespace AIchatREVIT.Tests.Skills
                 }
 
                 TaskCompletionSource<bool> gate = _gate;
-                cancellation.Register(() => gate.TrySetCanceled());
+                cancellation.Register(() => OnPrinterThread(() => gate.TrySetCanceled()));
                 return gate.Task.ContinueWith(
                     t =>
                     {
@@ -286,17 +290,27 @@ namespace AIchatREVIT.Tests.Skills
                         File.WriteAllText(pdfPath, Content);
                     },
                     CancellationToken.None,
-                    TaskContinuationOptions.None,
+                    TaskContinuationOptions.ExecuteSynchronously,
                     TaskScheduler.Default);
             }
 
-            public void Finish() => _gate.TrySetResult(true);
+            public void Finish()
+            {
+                TaskCompletionSource<bool> gate = _gate;
+                OnPrinterThread(() => gate.TrySetResult(true));
+            }
 
-            public void Fail(Exception error) => _gate.TrySetException(error);
+            public void Fail(Exception error)
+            {
+                TaskCompletionSource<bool> gate = _gate;
+                OnPrinterThread(() => gate.TrySetException(error));
+            }
 
             public void Reset() => _gate = NewGate();
 
-            private static TaskCompletionSource<bool> NewGate() => new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            private static TaskCompletionSource<bool> NewGate() => new TaskCompletionSource<bool>();
+
+            private static void OnPrinterThread(Action complete) => new Thread(() => complete()) { IsBackground = true }.Start();
         }
 
         private sealed class RecordingOpener : ISkillFileOpener

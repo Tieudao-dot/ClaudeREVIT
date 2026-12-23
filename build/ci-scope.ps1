@@ -4,24 +4,26 @@
 
 .DESCRIPTION
   Writes these outputs to $GITHUB_OUTPUT (and a table to $GITHUB_STEP_SUMMARY):
-    dotnet     true = build the four Revit versions, run all tests, pack the installer, save artifacts.
+    dotnet     true = build and test (normal push: Revit 2024 and net48 only; see full).
                false = only server/apps-script (and docs) changed: the Node tests are enough.
-    installer  true = run the heavy installer checks: real install / uninstall test, temporary Windows user, loopback probe
-               as a standard user, signing test.
-    ui         true = take the UI snapshots.
-    pdf        true = run the PDF probe.
+    full       true = full run: four Revit versions, net48 / net8.0 / net10.0, all tests, installer, signing test.
+    installer  true = build the four versions, pack the installer and run the real install / uninstall test, temporary
+               Windows user and loopback probe. Always true in a full run; in a normal run only when installer/** changed.
+    ui         true = take the UI snapshots (full run only).
+    pdf        true = run the PDF probe (full run only).
   The Node tests of server/apps-script always run (a few seconds). Nothing is deleted: a check that is not scheduled is
   only moved to a later run (a final run), and the log says why and how to turn it on.
 
-  A run is "final" (every heavy check on) when one of these is true:
+  A run is "full" (every check on) when one of these is true:
     - started by hand (Actions > CI > Run workflow) with the input full = true;
-    - the branch is a merge branch of a round: rvt/*-gop* (including rvt/lv1-gop*).
-  Otherwise a heavy check runs only when a changed file is in its area (see the patterns below). Branches rvt/*-test get
-  the normal level plus the heavy checks their changed files ask for.
+    - the branch is a merge branch of a round: rvt/*-gop* (including rvt/lv1-gop*);
+    - a changed file is part of the CI or build machinery itself: .github/**, build.ps1 or build/**.
+  Otherwise the run is "normal" (owner, 23/12/2026): Node tests, Revit 2024, tests on net48. The only exception: a changed
+  file under installer/ turns the install test on. A release needs one green full run (docs/ban-giao/ci-rut-ngan.md).
 
   Changed files: git diff --name-only <before> <sha> for a push. When they cannot be known (first push of a new branch,
-  before = 000..., the old commit cannot be fetched, git fails) everything runs: the safe choice.
-  No third-party action is used.
+  before = 000..., the old commit cannot be fetched, git fails) the run is normal and a warning says that an installer/
+  change could not be detected. No third-party action is used.
 
 .EXAMPLE
   ./build/ci-scope.ps1 -EventName push -Branch rvt/x-test -Before <sha> -Sha <sha>
@@ -48,34 +50,9 @@ $docPattern = '^docs/|\.md$'
 # Node server of the device management (server/apps-script): its own tests, no .NET.
 $nodePattern = '^server/apps-script/'
 
-# Areas of the heavy checks (paths as git prints them, with /).
-$heavyPatterns = [ordered]@{
-    installer = @(
-        '^installer/',
-        '^tests/AIchatREVIT\.InstallerTest/',
-        '^tests/AIchatREVIT\.LoopbackProbe/',
-        '^build\.ps1$',
-        '^Directory\.Build\.props$',
-        '^global\.json$',
-        '^build/',
-        '^src/AIchatREVIT\.Addin/AIchatREVIT\.addin$',
-        '^src/AIchatREVIT\.Addin/DefaultSkills/',
-        '^\.github/'
-    )
-    ui        = @(
-        '^src/AIchatREVIT\.Chat/',
-        '^src/AIchatREVIT\.Chat\.Core/',
-        '^tests/AIchatREVIT\.UiSnapshot/',
-        '^build/',
-        '^\.github/'
-    )
-    pdf       = @(
-        '^tests/AIchatREVIT\.PdfProbe/',
-        '^src/AIchatREVIT\.Skills/.*(Pdf|Xps)',
-        '^build/',
-        '^\.github/'
-    )
-}
+# Paths as git prints them, with /. The CI and build machinery turns the whole full run on; installer/ adds the install test.
+$fullPattern = '^\.github/|^build\.ps1$|^build/'
+$installerPattern = '^installer/'
 
 function Get-ChangedFiles {
     # Returns @{ Known = $true/$false; Files = string[]; Why = string }
@@ -110,48 +87,40 @@ $isFull = ("$Full".Trim().ToLowerInvariant() -eq 'true')
 $isFinalBranch = ($Branch -like 'rvt/*-gop*')
 $changes = Get-ChangedFiles
 
-$scope = [ordered]@{ dotnet = $false; installer = $false; ui = $false; pdf = $false }
+$scope = [ordered]@{ dotnet = $false; full = $false; installer = $false; ui = $false; pdf = $false }
 $reasons = New-Object System.Collections.Generic.List[string]
+$warning = ''
 
-if ($isFull) {
+if ($isFull -or $isFinalBranch) {
     foreach ($key in @($scope.Keys)) { $scope[$key] = $true }
-    $reasons.Add('final run: input full = true')
-}
-elseif ($isFinalBranch) {
-    foreach ($key in @($scope.Keys)) { $scope[$key] = $true }
-    $reasons.Add("final run: merge branch $Branch")
+    $reasons.Add($(if ($isFull) { 'full run: input full = true' } else { "full run: merge branch $Branch" }))
 }
 elseif (-not $changes.Known) {
+    $scope['dotnet'] = $true
+    $reasons.Add("normal run, changed files unknown ($($changes.Why))")
     if ($EventName -eq 'push') {
-        # Cannot tell what changed: run everything.
-        foreach ($key in @($scope.Keys)) { $scope[$key] = $true }
-        $reasons.Add("changed files unknown ($($changes.Why)): everything runs")
-    }
-    else {
-        # Run by hand without full: normal level (build and all tests), no heavy check.
-        $scope['dotnet'] = $true
-        $reasons.Add("run by hand without full: normal level ($($changes.Why))")
+        $warning = 'Changed files are unknown, so an installer/ change was NOT detected and the install test did not run. Run a full run before a release.'
     }
 }
 else {
     $relevant = @($changes.Files | Where-Object { $_ -notmatch $docPattern -and $_ -notmatch $nodePattern })
-    if ($changes.Files.Count -eq 0) {
-        # An empty change (empty commit): nothing says what to skip.
+    $machinery = @($relevant | Where-Object { $_ -match $fullPattern } | Select-Object -First 3)
+    if ($machinery.Count -gt 0) {
         foreach ($key in @($scope.Keys)) { $scope[$key] = $true }
-        $reasons.Add('no changed file listed: everything runs')
+        $reasons.Add("full run: CI / build files changed: $($machinery -join ', ')")
+        # The concurrency group of the workflow cannot see changed files, so this full run is not protected.
+        $warning = 'Full run started by CI / build files: a newer push to this branch CANCELS it, and that push will not see these files. Wait for it to finish before pushing again, or push a merge branch rvt/*-gop*.'
     }
-    elseif ($relevant.Count -eq 0) {
+    elseif ($changes.Files.Count -gt 0 -and $relevant.Count -eq 0) {
         $reasons.Add('only documentation and/or server/apps-script changed: Node tests only, no .NET build')
     }
     else {
         $scope['dotnet'] = $true
-        $reasons.Add("$($relevant.Count) changed file(s) outside docs and server/apps-script: build and all tests")
-        foreach ($area in $heavyPatterns.Keys) {
-            $hit = @($relevant | Where-Object { $file = $_; $heavyPatterns[$area] | Where-Object { $file -match $_ } } | Select-Object -First 3)
-            if ($hit.Count -gt 0) {
-                $scope[$area] = $true
-                $reasons.Add("heavy check '$area' on: $($hit -join ', ')")
-            }
+        $reasons.Add("normal run: $($relevant.Count) changed file(s) outside docs and server/apps-script")
+        $hit = @($relevant | Where-Object { $_ -match $installerPattern } | Select-Object -First 3)
+        if ($hit.Count -gt 0) {
+            $scope['installer'] = $true
+            $reasons.Add("install test on: $($hit -join ', ')")
         }
     }
 }
@@ -161,19 +130,21 @@ $lines.Add('== CI scope')
 $lines.Add("   event=$EventName branch=$Branch full=$isFull")
 foreach ($reason in $reasons) { $lines.Add("   why: $reason") }
 $descriptions = [ordered]@{
-    dotnet    = 'Build four Revit versions, all tests (net48, net8.0, net10.0), pack installers, save artifacts'
-    installer = 'Real install / uninstall test, temporary Windows user, loopback probe, signing test'
+    dotnet    = 'Build and tests (normal run: Revit 2024, net48, without HistoryRandomTests)'
+    full      = 'Four Revit versions, net48 / net8.0 / net10.0, all tests, installer, signing test'
+    installer = 'Installer build, real install / uninstall test, temporary Windows user, loopback probe'
     ui        = 'UI snapshots of the chat window'
     pdf       = 'PDF probe of the drawing skills'
 }
 foreach ($key in $scope.Keys) {
-    $state = if ($scope[$key]) { 'RUN' } elseif ($key -eq 'dotnet') { 'NOT NEEDED (nothing to build in this change)' } else { 'MOVED TO A FINAL RUN (not a pass)' }
+    $state = if ($scope[$key]) { 'RUN' } elseif ($key -eq 'dotnet') { 'NOT NEEDED (nothing to build in this change)' } else { 'MOVED TO A FULL RUN (not a pass)' }
     $lines.Add(("   {0,-9} {1}: {2}" -f $key, $state, $descriptions[$key]))
 }
 $lines.Add('   Node tests of server/apps-script: always run.')
-if (-not ($scope['installer'] -and $scope['ui'] -and $scope['pdf'] -and $scope['dotnet'])) {
-    $lines.Add('   To run every check: Actions > CI > Run workflow > full = true, or push a merge branch rvt/*-gop*.')
+if (-not $scope['full']) {
+    $lines.Add('   To run every check: push a merge branch rvt/*-gop*, or Actions > CI > Run workflow > full = true.')
 }
+if ($warning) { $lines.Add("::warning title=CI scope::$warning") }
 foreach ($line in $lines) { Write-Host $line }
 
 if ($OutputFile) {

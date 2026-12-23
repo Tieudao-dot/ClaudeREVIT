@@ -6,7 +6,10 @@
   1. Check that no Autodesk file, certificate, key or Revit model is tracked by git.
   2. Build src/AIchatREVIT.Addin once per Revit version (2024 net48, 2025/2026 net8.0-windows, 2027 net10.0-windows).
      The project itself copies each build to out/Revit<version>/ (AIchatREVIT.addin + AIchatREVIT/*.dll).
-  3. Run tests/AIchatREVIT.Tests (net48, net8.0, net10.0 on Windows) and save .trx files to out/_kiem-tra/test.
+  3. Run tests/AIchatREVIT.Tests (net48, net8.0, net10.0 on Windows, or only -TestFrameworks) in two passes and save
+     .trx files to out/_kiem-tra/test/<pass>: first everything except Category=Flaky (and, with -ExcludeSlowTests, except
+     HistoryRandomTests), then Category=Flaky, which also runs when the first pass failed. A red test of either pass fails
+     the script, and so does a pass that ran no test (build/check-test-results.ps1).
      Hang detector: when no test starts or ends for 5 minutes, the test run is stopped and the unfinished test is named
      in the console (no memory dump).
   4. Check out/ again for Autodesk files; check that the sample drawing skills (phase 5) are next to each add-in; copy the
@@ -27,6 +30,7 @@
 .EXAMPLE
   ./build.ps1
   ./build.ps1 -RevitVersions 2025 -SkipTests
+  ./build.ps1 -RevitVersions 2024 -TestFrameworks net48 -ExcludeSlowTests -SkipInstaller   (normal CI run)
   ./build.ps1 -RequireInstaller
   ./build.ps1 -RequireInstaller -TrialInstaller   (also builds the trial installer WITHOUT device management, see below)
   ./build.ps1 -Iscc 'D:\Tools\Inno Setup 6\ISCC.exe'
@@ -37,6 +41,8 @@ param(
     [string]$Configuration = 'Release',
     [string[]]$RevitVersions = @('2024', '2025', '2026', '2027'),
     [switch]$SkipTests,
+    [string[]]$TestFrameworks = @(),
+    [switch]$ExcludeSlowTests,
     [switch]$SkipInstaller,
     [switch]$RequireInstaller,
     [switch]$TrialInstaller,
@@ -140,33 +146,69 @@ foreach ($version in $RevitVersions) {
 if (-not $SkipTests -and -not $PackageOnly) {
     Write-Host '== 3. Run tests'
     $results = Join-Path $out '_kiem-tra/test'
-    # A hung test must not block the run until the CI job times out: after 5 minutes in which no test starts or ends,
-    # vstest "blame" kills that test host and names the unfinished test. Dump type "none": no memory dump (a dump is large,
-    # can hold environment data, and CI uploads out/).
-    try {
-        Invoke-Dotnet @('test', (Join-Path $root 'tests/AIchatREVIT.Tests/AIchatREVIT.Tests.csproj'), '-c', $Configuration, '-nologo', '--logger', 'trx;LogFilePrefix=AIchatREVIT.Tests', '--logger', 'console;verbosity=detailed', '--blame-hang-timeout', '5m', '--blame-hang-dump-type', 'none', '--results-directory', $results)
-    }
-    finally {
-        # Blame writes Sequence*.xml under the results folder when a test did not finish: print those tests, then delete
-        # the files so that none of them goes into the uploaded out/. The same file is there twice (run folder and .trx
-        # folder): each test is printed once. DisplayName carries the arguments of a theory case.
-        $unfinished = @{}
-        foreach ($file in @(Get-ChildItem -LiteralPath $results -Recurse -File -Filter 'Sequence*.xml' -ErrorAction SilentlyContinue)) {
+    # Two passes with complementary filters. The slow exclusion (normal CI run) applies to the first pass only.
+    $mainFilter = 'Category!=Flaky'
+    if ($ExcludeSlowTests) { $mainFilter += '&FullyQualifiedName!~AIchatREVIT.Tests.Chat.History.HistoryRandomTests.' }
+    $passes = @(
+        @{ Name = 'main'; Filter = $mainFilter },
+        @{ Name = 'flaky'; Filter = 'Category=Flaky' }
+    )
+    # Frameworks that must show up in the results of every pass (must match TargetFrameworks of the test project).
+    if ($TestFrameworks.Count -gt 0) { $expected = $TestFrameworks }
+    elseif ([System.IO.Path]::DirectorySeparatorChar -eq '\') { $expected = @('net48', 'net8.0', 'net10.0') }
+    else { $expected = @('net10.0') }
+    # One "dotnet test" per named framework (-f takes one); without -TestFrameworks one call runs all of them.
+    $runs = if ($TestFrameworks.Count -gt 0) { @($TestFrameworks) } else { @('') }
+
+    $failed = New-Object System.Collections.Generic.List[string]
+    foreach ($pass in $passes) {
+        $passResults = Join-Path $results $pass.Name
+        foreach ($framework in $runs) {
+            Write-Host "   == Test pass '$($pass.Name)' $framework (filter $($pass.Filter))"
+            # A hung test must not block the run until the CI job times out: after 5 minutes in which no test starts or ends,
+            # vstest "blame" kills that test host and names the unfinished test. Dump type "none": no memory dump (a dump is
+            # large, can hold environment data, and CI uploads out/).
+            $testArguments = @('test', (Join-Path $root 'tests/AIchatREVIT.Tests/AIchatREVIT.Tests.csproj'), '-c', $Configuration, '-nologo', '--filter', $pass.Filter, '--logger', "trx;LogFilePrefix=AIchatREVIT.Tests.$($pass.Name)", '--logger', 'console;verbosity=detailed', '--blame-hang-timeout', '5m', '--blame-hang-dump-type', 'none', '--results-directory', $passResults)
+            if ($framework) { $testArguments += @('-f', $framework) }
             try {
-                $sequence = [xml](Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8)
-                foreach ($test in $sequence.SelectNodes('//Test[@Completed="False"]')) {
-                    $name = $test.GetAttribute('DisplayName')
-                    if (-not $unfinished.ContainsKey($name)) {
-                        $unfinished[$name] = $true
-                        Write-Host "   UNFINISHED TEST: $name"
-                    }
-                }
+                Invoke-Dotnet $testArguments
             }
             catch {
-                Write-Host "   WARNING: cannot read $($file.Name): $($_.Exception.Message)"
+                $failed.Add("$($pass.Name) $framework".Trim() + ": $($_.Exception.Message)")
             }
-            Remove-Item -LiteralPath $file.FullName -Force -ErrorAction SilentlyContinue
+            finally {
+                # Blame writes Sequence*.xml under the results folder when a test did not finish: print those tests, then
+                # delete the files so that none of them goes into the uploaded out/. The same file is there twice (run folder
+                # and .trx folder): each test is printed once. DisplayName carries the arguments of a theory case.
+                $unfinished = @{}
+                foreach ($file in @(Get-ChildItem -LiteralPath $passResults -Recurse -File -Filter 'Sequence*.xml' -ErrorAction SilentlyContinue)) {
+                    try {
+                        $sequence = [xml](Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8)
+                        foreach ($test in $sequence.SelectNodes('//Test[@Completed="False"]')) {
+                            $name = $test.GetAttribute('DisplayName')
+                            if (-not $unfinished.ContainsKey($name)) {
+                                $unfinished[$name] = $true
+                                Write-Host "   UNFINISHED TEST: $name"
+                            }
+                        }
+                    }
+                    catch {
+                        Write-Host "   WARNING: cannot read $($file.Name): $($_.Exception.Message)"
+                    }
+                    Remove-Item -LiteralPath $file.FullName -Force -ErrorAction SilentlyContinue
+                }
+            }
         }
+        # A filter that matches nothing exits 0: a pass without a single executed test is a failure.
+        try {
+            & (Join-Path $root 'build/check-test-results.ps1') -ResultsDirectory $passResults -Framework $expected -Pass $pass.Name
+        }
+        catch {
+            $failed.Add($_.Exception.Message)
+        }
+    }
+    if ($failed.Count -gt 0) {
+        throw "Tests failed: $($failed -join ' | ')"
     }
 }
 

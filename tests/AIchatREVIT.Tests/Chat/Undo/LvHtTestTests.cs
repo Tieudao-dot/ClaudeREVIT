@@ -321,7 +321,8 @@ namespace AIchatREVIT.Tests.Chat.Undo
             Match m = Regex.Match(yml, @"push:\s*\r?\n\s*branches:\s*\r?\n((?:\s*(?:#[^\r\n]*|-\s*'[^']*')\s*\r?\n)+)");
             Assert.True(m.Success);
             var patterns = Regex.Matches(m.Groups[1].Value, @"-\s*'([^']*)'").Cast<Match>().Select(x => x.Groups[1].Value).ToArray();
-            Assert.Equal(new[] { "rvt/**-test", "rvt/lv1-gop*" }, patterns);
+            // 23/12/2026 (rút ngắn CI): mọi nhánh gộp có "-gop" cũng chạy, vì đó là nơi chạy lần đủ.
+            Assert.Equal(new[] { "rvt/**-test", "rvt/lv1-gop*", "rvt/**-gop*" }, patterns);
 
             bool Matches(string branch) => patterns.Any(p =>
                 Regex.IsMatch(branch, "^" + Regex.Escape(p).Replace(@"\*\*", ".*").Replace(@"\*", "[^/]*") + "$"));
@@ -329,6 +330,8 @@ namespace AIchatREVIT.Tests.Chat.Undo
             Assert.True(Matches("rvt/lv1-ht-hoan-tac-test"));
             Assert.True(Matches("rvt/lv1-rs-test"));
             Assert.True(Matches("rvt/lv1-gop-1"));
+            Assert.True(Matches("rvt/tmda-gop-23-12"));
+            Assert.False(Matches("rvt/gop"));
             Assert.True(Matches("rvt/x/y-test"));
             Assert.False(Matches("rvt/lv1-ht-hoan-tac"));
             Assert.False(Matches("rvt/lv1-ht-hoan-tac-test2"));

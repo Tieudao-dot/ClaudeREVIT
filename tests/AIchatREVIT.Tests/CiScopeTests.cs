@@ -3,15 +3,17 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using Xunit;
 
 namespace AIchatREVIT.Tests
 {
     /// <summary>
-    /// Mức kiểm của CI (14/12/2026, docs/ban-giao/ci-cai-thien.md): bước "Chọn phạm vi chạy" (build/ci-scope.ps1) chia lần chạy
-    /// thường (build + toàn bộ test) và lần chốt (thêm các bước nặng); lọc theo đường dẫn; huỷ lần chạy cũ; giữ bộ nhớ đệm NuGet.
-    /// Không bước nào bị xoá, tắt hay đổi thành "cho qua": chỉ dời lịch chạy.
+    /// Mức kiểm của CI (23/12/2026, docs/ban-giao/ci-rut-ngan.md): bước "Chọn phạm vi chạy" (build/ci-scope.ps1) chia lần đẩy
+    /// thường (Revit 2024, test net48 trừ HistoryRandomTests) và lần chạy đủ (bốn đời, ba nền, toàn bộ test, bộ cài, bước
+    /// nặng); đổi .github/, build.ps1 hay build/ cũng chạy đủ; file installer/ đổi thì lần đẩy thường thêm thử cài; test chập chờn chạy lượt riêng; lượt chạy không bài nào là
+    /// lỗi; huỷ lần chạy cũ; giữ bộ nhớ đệm NuGet. Không bước nào bị xoá, tắt hay đổi thành "cho qua": chỉ dời lịch chạy.
     /// </summary>
     public sealed class CiScopeTests
     {
@@ -25,16 +27,23 @@ namespace AIchatREVIT.Tests
             return next > 0 ? workflow.Substring(start, next - start) : workflow.Substring(start);
         }
 
+        private const string FullBuild = "Build bốn đời Revit, chạy test, đóng gói bộ cài";
+        private const string InstallerBuild = "Build bốn đời Revit cho bước thử cài (file installer đổi), test net48";
+        private const string NormalBuild = "Build Revit 2024, chạy test net48 (lần đẩy thường)";
+
+        private const string MarkPartial = "Đánh dấu file cài của lần chạy chưa đủ";
+
         // Mọi bước của ci.yml trước đợt cải thiện này (ee2d4de): không được mất bước nào.
         private static readonly string[] AllStepsThatMustStay =
         {
             "Lấy mã", "Kiểm công cụ có sẵn trên máy riêng", "Cài .NET 8 và .NET 10", "Cài Node 22", "Test máy chủ quản lý thiết bị (Apps Script, Node)",
-            "Bộ nhớ đệm gói NuGet", "Kiểm Inno Setup 6", "Chuẩn bị chứng thư ký số (chỉ khi có secret)", "Build bốn đời Revit, chạy test, đóng gói bộ cài",
+            "Bộ nhớ đệm gói NuGet", "Kiểm Inno Setup 6", "Chuẩn bị chứng thư ký số (chỉ khi có secret)",
             "Xoá chứng thư ký số tạm", "Thử mở cổng 127.0.0.1 bằng tài khoản thường (câu hỏi kỹ thuật a)",
             "Thử cài, cài đè, gỡ, cài lại bộ cài (kể cả bằng tài khoản thường)", "Thử cài bản cài thử (không quản lý thiết bị)",
             "Ghi chú - bước thử cài thật bị bỏ qua trên máy riêng", "Lưu file cài thử để tải về", "Lưu file cài để tải về", "Lưu bản build để tải về",
             "Thử tạo PDF của Skill vẽ (giai đoạn 5)", "Lưu kết quả thử PDF", "Chụp ảnh giao diện khung chat", "Lưu ảnh giao diện",
             "Thử bước ký bằng chứng thư tự ký (sinh lúc chạy, không lưu)", "Dọn thư mục làm việc (máy riêng)",
+            FullBuild, InstallerBuild, NormalBuild, MarkPartial,
         };
 
         [Fact]
@@ -61,13 +70,16 @@ namespace AIchatREVIT.Tests
         [InlineData("Thử cài, cài đè, gỡ, cài lại bộ cài (kể cả bằng tài khoản thường)", "installer")]
         [InlineData("Thử cài bản cài thử (không quản lý thiết bị)", "installer")]
         [InlineData("Ghi chú - bước thử cài thật bị bỏ qua trên máy riêng", "installer")]
-        [InlineData("Thử bước ký bằng chứng thư tự ký (sinh lúc chạy, không lưu)", "installer")]
+        [InlineData("Thử bước ký bằng chứng thư tự ký (sinh lúc chạy, không lưu)", "full")]
+        [InlineData("Chuẩn bị chứng thư ký số (chỉ khi có secret)", "full")]
+        [InlineData("Kiểm Inno Setup 6", "installer")]
+        [InlineData("Lưu file cài thử để tải về", "installer")]
         [InlineData("Thử tạo PDF của Skill vẽ (giai đoạn 5)", "pdf")]
         [InlineData("Lưu kết quả thử PDF", "pdf")]
         [InlineData("Chụp ảnh giao diện khung chat", "ui")]
         [InlineData("Lưu ảnh giao diện", "ui")]
-        [InlineData("Build bốn đời Revit, chạy test, đóng gói bộ cài", "dotnet")]
-        [InlineData("Lưu file cài để tải về", "dotnet")]
+        [InlineData(FullBuild, "full")]
+        [InlineData("Lưu file cài để tải về", "installer")]
         [InlineData("Lưu bản build để tải về", "dotnet")]
         public void EachHeavyStep_RunsOnlyWhenItsAreaIsOn_AndStaysAnOrdinaryFailingStep(string name, string area)
         {
@@ -76,19 +88,171 @@ namespace AIchatREVIT.Tests
         }
 
         [Fact]
-        public void BuildAndTests_NeverDependOnTheHeavyAreas()
+        public void BuildSteps_NormalIs2024Net48_FullRunIsEverything_InstallerChangeAddsTheInstallTest()
         {
-            // Lần đẩy thường vẫn build bốn đời, chạy toàn bộ test và đóng gói bộ cài: bước build chỉ phụ thuộc "dotnet".
-            string build = Step(Workflow(), "Build bốn đời Revit, chạy test, đóng gói bộ cài");
-            Assert.DoesNotContain("outputs.installer", build);
-            Assert.DoesNotContain("outputs.ui", build);
-            Assert.DoesNotContain("outputs.pdf", build);
-            Assert.Contains("run: ./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller", build);
-            Assert.DoesNotContain("-SkipTests", build);
+            string workflow = Workflow();
+
+            // Lần chạy đủ: không tham số thu hẹp nào, nên build.ps1 dùng mặc định (bốn đời, ba nền, mọi test, bộ cài).
+            string full = Step(workflow, FullBuild);
+            Assert.Contains("if: steps.scope.outputs.full == 'true'\n", full);
+            Assert.Contains("run: ./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller\n", full);
+
+            string normal = Step(workflow, NormalBuild);
+            Assert.Contains("if: steps.scope.outputs.dotnet == 'true' && steps.scope.outputs.installer != 'true'\n", normal);
+            Assert.Contains("run: ./build.ps1 -Configuration Release -RevitVersions 2024 -TestFrameworks net48 -ExcludeSlowTests -SkipInstaller\n", normal);
+
+            // Đổi installer/ ở lần đẩy thường: thử cài cần đủ bốn đời và bộ cài; test vẫn net48.
+            string installer = Step(workflow, InstallerBuild);
+            Assert.Contains("if: steps.scope.outputs.full != 'true' && steps.scope.outputs.installer == 'true'\n", installer);
+            Assert.Contains("run: ./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller -TestFrameworks net48 -ExcludeSlowTests\n", installer);
+
+            foreach (string step in new[] { full, normal, installer })
+            {
+                Assert.DoesNotContain("-SkipTests", step);
+                Assert.DoesNotContain("continue-on-error", step);
+            }
+
+            // Ba bước build là tất cả chỗ ci.yml gọi build.ps1 để build (lần còn lại là -PackageOnly của bước thử ký).
+            Assert.Equal(4, Regex.Matches(workflow, @"\./build\.ps1 -Configuration").Count);
+
+            // Mặc định của build.ps1 là bản đủ: bốn đời, không thu hẹp nền, không bỏ bài chậm.
+            string build = BuildScript();
+            Assert.Contains("[string[]]$RevitVersions = @('2024', '2025', '2026', '2027'),", build);
+            Assert.Contains("[string[]]$TestFrameworks = @(),", build);
+            Assert.Contains("[switch]$ExcludeSlowTests,", build);
+            Assert.Contains("$expected = @('net48', 'net8.0', 'net10.0')", build);
+            Assert.Contains("<TargetFrameworks Condition=\"$([MSBuild]::IsOSPlatform('Windows')) Or '$(AllTestFrameworks)' == 'true'\">net48;net8.0;net10.0</TargetFrameworks>",
+                File.ReadAllText(RepoLayout.PathOf("tests", "AIchatREVIT.Tests", "AIchatREVIT.Tests.csproj")));
 
             // Test Node của máy chủ quản lý thiết bị chạy mọi lần (vài giây), kể cả khi chỉ sửa server/apps-script.
-            string node = Step(Workflow(), "Test máy chủ quản lý thiết bị (Apps Script, Node)");
+            string node = Step(workflow, "Test máy chủ quản lý thiết bị (Apps Script, Node)");
             Assert.DoesNotContain("if:", node);
+        }
+
+        private static string BuildScript() => File.ReadAllText(RepoLayout.PathOf("build.ps1")).Replace("\r\n", "\n");
+
+        // ---- Hai lượt test: bộ lọc bù nhau, nhóm chập chờn đúng ba bài, không bài nào bị tắt, lượt rỗng là lỗi ----
+
+        [Fact]
+        public void TestPasses_HaveComplementaryFilters_OnlyHistoryRandomIsLeftToTheFullRun_AndAnEmptyPassFails()
+        {
+            string build = BuildScript();
+            Assert.Contains("$mainFilter = 'Category!=Flaky'\n", build);
+            Assert.Contains("if ($ExcludeSlowTests) { $mainFilter += '&FullyQualifiedName!~AIchatREVIT.Tests.Chat.History.HistoryRandomTests.' }\n", build);
+            Assert.Contains("@{ Name = 'flaky'; Filter = 'Category=Flaky' }", build);
+            // Không chỗ nào khác sửa bộ lọc.
+            Assert.Equal(2, Regex.Matches(build, @"\$mainFilter \+?=").Count);
+            Assert.Single(Regex.Matches(build, "FullyQualifiedName"));
+            Assert.Single(Regex.Matches(build, "'--filter'"));
+            Assert.Equal("AIchatREVIT.Tests.Chat.History.HistoryRandomTests", typeof(AIchatREVIT.Tests.Chat.History.HistoryRandomTests).FullName);
+
+            // Cả hai lượt giữ bộ phát hiện treo, ghi kết quả vào thư mục và tên file riêng.
+            Assert.Contains("'--blame-hang-timeout', '5m'", build);
+            Assert.Contains("$passResults = Join-Path $results $pass.Name", build);
+            Assert.Contains("'--results-directory', $passResults", build);
+            Assert.Contains("trx;LogFilePrefix=AIchatREVIT.Tests.$($pass.Name)", build);
+
+            // Lượt đầu đỏ thì lượt sau vẫn chạy (lỗi gom lại, ném sau vòng lặp); mỗi lượt phải chạy ít nhất một bài.
+            int loop = build.IndexOf("foreach ($pass in $passes) {", StringComparison.Ordinal);
+            int check = build.IndexOf("& (Join-Path $root 'build/check-test-results.ps1') -ResultsDirectory $passResults -Framework $expected -Pass $pass.Name", StringComparison.Ordinal);
+            int raise = build.IndexOf("throw \"Tests failed:", StringComparison.Ordinal);
+            Assert.True(loop > 0 && check > loop && raise > check);
+            Assert.DoesNotContain("throw", build.Substring(loop, raise - loop));
+        }
+
+        [Fact]
+        public void FlakyGroup_IsExactlyTheThreeTestsTheOwnerApproved()
+        {
+            // Thêm bài vào nhóm này phải hỏi chủ dự án trước (CLAUDE.md, 23/12/2026).
+            var found = new List<string>();
+            Type[] types = typeof(CiScopeTests).Assembly.GetTypes();
+            foreach (Type type in types)
+            {
+                if (HasFlakyTrait(type.GetCustomAttributesData()))
+                {
+                    found.Add(type.Name);
+                }
+
+                const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+                found.AddRange(type.GetMethods(all).Where(m => HasFlakyTrait(m.GetCustomAttributesData())).Select(m => type.Name + "." + m.Name));
+            }
+
+            Assert.False(HasFlakyTrait(typeof(CiScopeTests).Assembly.GetCustomAttributesData()));
+            Assert.Equal(new[]
+            {
+                "ClaudeCodeBackendTests.ToolSteps_AFailedResultIsMarkedFailed_AndNonAddinToolsAreNotSteps",
+                "PreviewViewModelTests.RealGate_HostileIntents_CardStaysOneShortLinePerStep",
+                "RealProcessTests.Stop_KillsWholeProcessTree",
+            }, found.OrderBy(n => n, StringComparer.Ordinal).ToArray());
+        }
+
+        private static bool HasFlakyTrait(IEnumerable<CustomAttributeData> attributes) => attributes.Any(a =>
+            a.AttributeType == typeof(TraitAttribute)
+            && string.Equals(a.ConstructorArguments[0].Value as string, "Category", StringComparison.OrdinalIgnoreCase)
+            && string.Equals(a.ConstructorArguments[1].Value as string, "Flaky", StringComparison.OrdinalIgnoreCase));
+
+        [Fact]
+        public void NoTestIsSkippedOrTurnedOff()
+        {
+            var skip = new Regex(@"\bSkip\s*=");
+            string[] files = Directory.GetFiles(RepoLayout.PathOf("tests"), "*.cs", SearchOption.AllDirectories);
+            Assert.NotEmpty(files);
+            Assert.Empty(files.Where(f => skip.IsMatch(File.ReadAllText(f))).Select(Path.GetFileName));
+        }
+
+        [Fact]
+        public void ResultCheck_FailsAPassThatExecutedNoTestOnAnExpectedFramework()
+        {
+            string? shell = FindPowerShell();
+            if (shell == null)
+            {
+                return;
+            }
+
+            string root = Path.Combine(Path.GetTempPath(), "aichat-trx-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Assert.NotEqual(0, CheckResults(shell, root, "net48")); // chưa có thư mục kết quả
+                Directory.CreateDirectory(Path.Combine(root, "sub"));
+                Assert.NotEqual(0, CheckResults(shell, root, "net48"));
+                File.WriteAllText(Path.Combine(root, "a.trx"), Trx("net48", 0));
+                Assert.NotEqual(0, CheckResults(shell, root, "net48"));
+                File.WriteAllText(Path.Combine(root, "sub", "b.trx"), Trx("net10.0", 3));
+                Assert.NotEqual(0, CheckResults(shell, root, "net48")); // nền khác chạy không tính cho net48
+                Assert.Equal(0, CheckResults(shell, root, "net10.0"));
+                File.WriteAllText(Path.Combine(root, "c.trx"), Trx("net48", 3));
+                Assert.Equal(0, CheckResults(shell, root, "net48"));
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static string Trx(string framework, int executed) =>
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?><TestRun xmlns=\"http://microsoft.com/schemas/VisualStudio/TeamTest/2010\">"
+            + (executed > 0 ? "<TestDefinitions><UnitTest name=\"t\" storage=\"d:\\a\\bin\\release\\" + framework + "\\x.tests.dll\" /></TestDefinitions>" : string.Empty)
+            + "<ResultSummary outcome=\"Completed\"><Counters total=\"" + executed + "\" executed=\"" + executed + "\" /></ResultSummary></TestRun>";
+
+        private static int CheckResults(string shell, string directory, string framework)
+        {
+            var info = new ProcessStartInfo(shell, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + RepoLayout.PathOf("build", "check-test-results.ps1")
+                + "\" -ResultsDirectory \"" + directory + "\" -Framework " + framework + " -Pass p")
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            using (var process = Process.Start(info)!)
+            {
+                process.StandardOutput.ReadToEnd();
+                process.StandardError.ReadToEnd();
+                Assert.True(process.WaitForExit(60000), "check-test-results.ps1 chạy quá lâu");
+                return process.ExitCode;
+            }
         }
 
         [Fact]
@@ -112,16 +276,96 @@ namespace AIchatREVIT.Tests
             string workflow = Workflow();
             Assert.Contains("- 'rvt/**-test'", workflow);
             Assert.Contains("- 'rvt/lv1-gop*'", workflow);
+            Assert.Contains("- 'rvt/**-gop*'", workflow);
             Assert.Contains("paths-ignore:\n      - 'docs/**'\n      - '**/*.md'", workflow);
             Assert.Matches(new Regex(@"workflow_dispatch:\n    inputs:\n      full:\n(        .*\n)*?        type: boolean\n        default: false"), workflow);
             Assert.Contains("CI_FULL: ${{ github.event.inputs.full }}", workflow);
         }
 
         [Fact]
-        public void NewerPush_CancelsTheOlderRunOfTheSameBranch()
+        public void NewerPush_CancelsTheOlderNormalRun_ButNeverAFullRunKnownFromBranchOrInput()
+        {
+            // Lần đủ (nhánh -gop, hoặc full) được thêm run_id vào nhóm nên không ai huỷ; luật nhánh phải khớp build/ci-scope.ps1.
+            string workflow = Workflow();
+            Assert.Contains("\nconcurrency:\n  group: ci-${{ github.ref }}${{ ((startsWith(github.ref_name, 'rvt/') && contains(github.ref_name, '-gop')) || inputs.full == true) && format('-full-{0}', github.run_id) || '' }}\n  cancel-in-progress: true\n", workflow);
+            Assert.Single(Regex.Matches(workflow, "(?m)^ *concurrency:"));
+            Assert.Contains("$isFinalBranch = ($Branch -like 'rvt/*-gop*')", File.ReadAllText(RepoLayout.PathOf("build", "ci-scope.ps1")));
+        }
+
+        // ---- File cài của lần chưa đủ không được trùng tên bản đủ ----
+
+        private const string PartialSuffix = "-chi-2024-chua-du";
+
+        [Fact]
+        public void EveryDownloadWithAnInstaller_HasAPartialNameUnlessTheRunIsFull()
         {
             string workflow = Workflow();
-            Assert.Matches(new Regex(@"\nconcurrency:\n  group: ci-\$\{\{ github\.ref \}\}\n  cancel-in-progress: true\n"), workflow);
+            const string expression = "${{ steps.scope.outputs.full != 'true' && '" + PartialSuffix + "' || '' }}";
+            foreach (string artifact in new[] { "AIchatREVIT-SetupThu-", "AIchatREVIT-Setup-", "AIchatREVIT-addin-" })
+            {
+                Assert.Contains("          name: " + artifact + "${{ github.sha }}" + expression + "\n", workflow);
+            }
+
+            // Không còn chỗ tải file cài nào khác.
+            Assert.Equal(new[] { "out/", "out/installer-thu/*.exe", "out/installer/*.exe" },
+                WorkflowSteps(workflow).Values.Where(s => s.Contains("actions/upload-artifact"))
+                    .Select(s => Regex.Match(s, @"(?m)^          path: (.*)$").Groups[1].Value)
+                    .Where(p => !p.StartsWith("out/_kiem-tra/", StringComparison.Ordinal)).OrderBy(p => p, StringComparer.Ordinal).ToArray());
+
+            // Đổi tên file .exe: sau mọi bước thử cài, trước mọi bước tải lên.
+            Assert.Contains("run: ./build/mark-partial-installers.ps1 -OutRoot out\n", Step(workflow, MarkPartial));
+            int mark = workflow.IndexOf("- name: " + MarkPartial, StringComparison.Ordinal);
+            Assert.True(mark > workflow.LastIndexOf("run: ./tests/AIchatREVIT.InstallerTest", StringComparison.Ordinal));
+            Assert.True(mark < workflow.IndexOf("uses: actions/upload-artifact", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void PartialInstallerFiles_AreRenamed_AndTheReleaseFileIsRemoved()
+        {
+            string? shell = FindPowerShell();
+            if (shell == null)
+            {
+                return;
+            }
+
+            string root = Path.Combine(Path.GetTempPath(), "aichat-partial-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(root, "installer"));
+                Directory.CreateDirectory(Path.Combine(root, "installer-thu"));
+                foreach (string name in new[] { "installer/AIchatREVIT-Setup-1.2.3.exe", "installer/latest.json", "installer-thu/AIchatREVIT-Setup-1.2.3-thu.exe" })
+                {
+                    File.WriteAllText(Path.Combine(root, name), "x");
+                }
+
+                for (int i = 0; i < 2; i++) // chạy lại không nối hậu tố hai lần
+                {
+                    var info = new ProcessStartInfo(shell, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + RepoLayout.PathOf("build", "mark-partial-installers.ps1") + "\" -OutRoot \"" + root + "\"")
+                    {
+                        UseShellExecute = false,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                    };
+                    using (var process = Process.Start(info)!)
+                    {
+                        process.StandardOutput.ReadToEnd();
+                        string errors = process.StandardError.ReadToEnd();
+                        Assert.True(process.WaitForExit(60000));
+                        Assert.True(process.ExitCode == 0, errors);
+                    }
+                }
+
+                Assert.Equal(
+                    new[] { "AIchatREVIT-Setup-1.2.3-chi-2024-chua-du.exe", "AIchatREVIT-Setup-1.2.3-thu-chi-2024-chua-du.exe" },
+                    Directory.GetFiles(root, "*", SearchOption.AllDirectories).Select(Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
         }
 
         [Fact]
@@ -150,6 +394,166 @@ namespace AIchatREVIT.Tests
                 }
             }
         }
+
+        // ---- Không nới lỏng lặng lẽ: điều kiện của từng bước và chỗ được phép bỏ qua lỗi bị khoá từng chữ ----
+
+        private const string StandardUserGate = "(runner.environment == 'github-hosted' || vars.CI_ALLOW_INSTALL_TESTS == 'true')";
+
+        [Fact]
+        public void EveryStepCondition_IsExactlyTheExpectedOne()
+        {
+            var expected = new Dictionary<string, string>
+            {
+                ["Lấy mã"] = "",
+                ["Chọn phạm vi chạy"] = "",
+                ["Kiểm công cụ có sẵn trên máy riêng"] = "runner.environment == 'self-hosted'",
+                ["Cài .NET 8 và .NET 10"] = "runner.environment == 'github-hosted' && steps.scope.outputs.dotnet == 'true'",
+                ["Cài Node 22"] = "runner.environment == 'github-hosted'",
+                ["Test máy chủ quản lý thiết bị (Apps Script, Node)"] = "",
+                ["Bộ nhớ đệm gói NuGet"] = "runner.environment == 'github-hosted' && steps.scope.outputs.dotnet == 'true'",
+                ["Kiểm Inno Setup 6"] = "steps.scope.outputs.installer == 'true'",
+                ["Chuẩn bị chứng thư ký số (chỉ khi có secret)"] = "steps.scope.outputs.full == 'true'",
+                [FullBuild] = "steps.scope.outputs.full == 'true'",
+                [InstallerBuild] = "steps.scope.outputs.full != 'true' && steps.scope.outputs.installer == 'true'",
+                [NormalBuild] = "steps.scope.outputs.dotnet == 'true' && steps.scope.outputs.installer != 'true'",
+                ["Xoá chứng thư ký số tạm"] = "always() && steps.scope.outputs.full == 'true'",
+                ["Thử mở cổng 127.0.0.1 bằng tài khoản thường (câu hỏi kỹ thuật a)"] = "success() && steps.scope.outputs.installer == 'true' && " + StandardUserGate,
+                ["Thử cài, cài đè, gỡ, cài lại bộ cài (kể cả bằng tài khoản thường)"] = "success() && steps.scope.outputs.installer == 'true' && " + StandardUserGate,
+                ["Thử cài bản cài thử (không quản lý thiết bị)"] = "success() && steps.scope.outputs.installer == 'true' && " + StandardUserGate,
+                ["Ghi chú - bước thử cài thật bị bỏ qua trên máy riêng"] = "success() && steps.scope.outputs.installer == 'true' && runner.environment == 'self-hosted' && vars.CI_ALLOW_INSTALL_TESTS != 'true'",
+                [MarkPartial] = "always() && steps.scope.outputs.full != 'true' && steps.scope.outputs.installer == 'true'",
+                ["Lưu file cài thử để tải về"] = "always() && steps.scope.outputs.installer == 'true'",
+                ["Lưu file cài để tải về"] = "always() && steps.scope.outputs.installer == 'true'",
+                ["Lưu bản build để tải về"] = "always() && steps.scope.outputs.dotnet == 'true'",
+                ["Thử tạo PDF của Skill vẽ (giai đoạn 5)"] = "success() && steps.scope.outputs.pdf == 'true'",
+                ["Lưu kết quả thử PDF"] = "always() && steps.scope.outputs.pdf == 'true'",
+                ["Chụp ảnh giao diện khung chat"] = "${{ !cancelled() && steps.scope.outputs.ui == 'true' }}",
+                ["Lưu ảnh giao diện"] = "always() && steps.scope.outputs.ui == 'true'",
+                ["Thử bước ký bằng chứng thư tự ký (sinh lúc chạy, không lưu)"] = "success() && steps.scope.outputs.full == 'true'",
+                ["Dọn thư mục làm việc (máy riêng)"] = "always() && runner.environment == 'self-hosted'",
+            };
+
+            string workflow = Workflow();
+            var actual = WorkflowSteps(workflow).ToDictionary(s => s.Key, s => Regex.Match(s.Value, @"(?m)^        if: (.*)$").Groups[1].Value);
+            Assert.Equal(expected.OrderBy(p => p.Key, StringComparer.Ordinal), actual.OrderBy(p => p.Key, StringComparer.Ordinal));
+            // Không có bước không tên, không có điều kiện ở cấp job.
+            Assert.Equal(expected.Count, Regex.Matches(workflow.Substring(workflow.IndexOf("\n    steps:\n", StringComparison.Ordinal)), @"(?m)^      - ").Count);
+            Assert.DoesNotMatch(@"(?m)^    if:", workflow);
+        }
+
+        [Fact]
+        public void ContinueOnError_IsOnlyOnTheThreeInformationalSteps()
+        {
+            string workflow = Regex.Replace(Workflow(), @"(?m)^\s*#.*$", string.Empty);
+            Assert.Equal(new[]
+            {
+                "Chụp ảnh giao diện khung chat",
+                "Thử mở cổng 127.0.0.1 bằng tài khoản thường (câu hỏi kỹ thuật a)",
+                "Thử tạo PDF của Skill vẽ (giai đoạn 5)",
+            }, WorkflowSteps(workflow).Where(s => s.Value.Contains("continue-on-error")).Select(s => s.Key).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+            // Ba chỗ đó là tất cả: không có ở cấp job hay chỗ nào khác.
+            Assert.Equal(3, Regex.Matches(workflow, "continue-on-error").Count);
+        }
+
+        private static Dictionary<string, string> WorkflowSteps(string workflow) =>
+            Regex.Split(workflow, @"(?m)^      - name: ").Skip(1).ToDictionary(
+                block => block.Substring(0, block.IndexOf('\n')),
+                block => block);
+
+        // ---- Đoạn chạy test của build.ps1 chạy thật, với "dotnet" giả ----
+
+        [Theory]
+        [InlineData("", "", true)]
+        [InlineData("main", "", false)]
+        [InlineData("flaky", "", false)]
+        [InlineData("", "main", false)]
+        [InlineData("", "flaky", false)]
+        public void BuildScript_FailsWhenAPassFailsOrRunsNothing_AndAlwaysRunsBothPasses(string failingPass, string emptyPass, bool succeeds)
+        {
+            string? shell = FindPowerShell();
+            if (shell == null)
+            {
+                return;
+            }
+
+            string repo = Path.Combine(Path.GetTempPath(), "aichat-build-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(repo, "build"));
+                File.Copy(RepoLayout.PathOf("build.ps1"), Path.Combine(repo, "build.ps1"));
+                File.Copy(RepoLayout.PathOf("build", "check-test-results.ps1"), Path.Combine(repo, "build", "check-test-results.ps1"));
+                File.WriteAllText(Path.Combine(repo, "run.ps1"), FakeDotnetRunner);
+                Git(repo, "init", "-q");
+
+                var info = new ProcessStartInfo(shell, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + Path.Combine(repo, "run.ps1") + "\"")
+                {
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    WorkingDirectory = repo,
+                };
+                info.EnvironmentVariables["FAKE_FAIL"] = failingPass;
+                info.EnvironmentVariables["FAKE_EMPTY"] = emptyPass;
+                string output;
+                int exit;
+                using (var process = Process.Start(info)!)
+                {
+                    System.Threading.Tasks.Task<string> errors = process.StandardError.ReadToEndAsync();
+                    output = process.StandardOutput.ReadToEnd();
+                    Assert.True(process.WaitForExit(120000), "build.ps1 chạy quá lâu");
+                    output += errors.Result;
+                    exit = process.ExitCode;
+                }
+
+                Assert.True((exit == 0) == succeeds, "mã thoát " + exit + "\n" + output);
+                string[] calls = File.ReadAllLines(Path.Combine(repo, "calls.txt")).Where(l => l.StartsWith("test ", StringComparison.Ordinal)).ToArray();
+                Assert.Equal(2, calls.Length);
+                Assert.Contains("--filter Category!=Flaky&FullyQualifiedName!~AIchatREVIT.Tests.Chat.History.HistoryRandomTests. ", calls[0]);
+                Assert.Contains("--filter Category=Flaky ", calls[1]);
+                Assert.All(calls, c => Assert.EndsWith("-f net48", c));
+                Assert.Equal(succeeds, output.Contains("== Done."));
+            }
+            finally
+            {
+                if (Directory.Exists(repo))
+                {
+                    foreach (string file in Directory.GetFiles(repo, "*", SearchOption.AllDirectories))
+                    {
+                        File.SetAttributes(file, FileAttributes.Normal);
+                    }
+
+                    Directory.Delete(repo, true);
+                }
+            }
+        }
+
+        /// <summary>Hàm "dotnet" đứng trước chương trình thật: dựng file add-in giả, ghi .trx, đặt mã thoát theo biến môi trường.</summary>
+        private const string FakeDotnetRunner = @"
+$ErrorActionPreference = 'Stop'
+function global:dotnet {
+    $line = $args -join ' '
+    Add-Content -LiteralPath (Join-Path $PSScriptRoot 'calls.txt') -Value $line
+    $global:LASTEXITCODE = 0
+    if ($args[0] -eq 'build') {
+        $version = [regex]::Match($line, 'RevitVersion=(\d+)').Groups[1].Value
+        $dir = Join-Path $PSScriptRoot ""out/Revit$version""
+        New-Item -ItemType Directory -Force -Path (Join-Path $dir 'AIchatREVIT/skills/x') | Out-Null
+        foreach ($name in @('AIchatREVIT.addin', 'AIchatREVIT/AIchatREVIT.Addin.dll', 'AIchatREVIT/skills/x/SKILL.md')) {
+            Set-Content -LiteralPath (Join-Path $dir $name) -Value 'x'
+        }
+        return
+    }
+    $results = $args[[array]::IndexOf($args, '--results-directory') + 1]
+    $pass = Split-Path -Leaf $results
+    New-Item -ItemType Directory -Force -Path $results | Out-Null
+    $count = 3
+    $definitions = '<TestDefinitions><UnitTest name=""t"" storage=""d:\a\bin\release\net48\x.tests.dll"" /></TestDefinitions>'
+    if ($env:FAKE_EMPTY -eq $pass) { $count = 0; $definitions = '' }
+    Set-Content -LiteralPath (Join-Path $results 'a.trx') -Value ""<TestRun>$definitions<ResultSummary><Counters executed=`""$count`"" /></ResultSummary></TestRun>""
+    if ($env:FAKE_FAIL -eq $pass) { $global:LASTEXITCODE = 1 }
+}
+& (Join-Path $PSScriptRoot 'build.ps1') -RevitVersions 2024 -TestFrameworks net48 -ExcludeSlowTests -SkipInstaller
+";
 
         // ---- build/ci-scope.ps1 chạy thật (cần PowerShell; máy không có thì bỏ qua, CI Windows và máy cloud Linux có) ----
 
@@ -211,82 +615,113 @@ namespace AIchatREVIT.Tests
             }
         }
 
-        private static void AssertScope(Dictionary<string, string>? scope, bool dotnet, bool installer, bool ui, bool pdf)
+        private static void AssertScope(Dictionary<string, string>? scope, bool dotnet, bool installer, bool full)
         {
             if (scope == null)
             {
                 return; // không có PowerShell
             }
 
-            Assert.Equal(new[] { dotnet, installer, ui, pdf }, new[] { scope["dotnet"] == "true", scope["installer"] == "true", scope["ui"] == "true", scope["pdf"] == "true" });
+            // ui và pdf chỉ chạy ở lần chạy đủ.
+            Assert.Equal(new[] { dotnet, installer, full, full, full },
+                new[] { scope["dotnet"] == "true", scope["installer"] == "true", scope["full"] == "true", scope["ui"] == "true", scope["pdf"] == "true" });
         }
 
         [Fact]
         public void Scope_OrdinaryChange_BuildsAndTests_ButNoHeavyStep()
         {
-            AssertScope(Run("rvt/x-test", files: new[] { "src/AIchatREVIT.Agent/Foo.cs", "tests/AIchatREVIT.Tests/FooTests.cs", "docs/ban-giao/x.md" }), true, false, false, false);
+            AssertScope(Run("rvt/x-test", files: new[] { "src/AIchatREVIT.Agent/Foo.cs", "tests/AIchatREVIT.Tests/FooTests.cs", "docs/ban-giao/x.md" }), true, false, false);
         }
 
         [Fact]
         public void Scope_OnlyAppsScript_RunsNodeTestsOnly()
         {
-            AssertScope(Run("rvt/x-test", files: new[] { "server/apps-script/Code.js", "server/apps-script/test/a.test.js" }), false, false, false, false);
-            AssertScope(Run("rvt/x-test", files: new[] { "server/apps-script/Code.js", "docs/quan-ly-thiet-bi/x.md", "README.md" }), false, false, false, false);
+            AssertScope(Run("rvt/x-test", files: new[] { "server/apps-script/Code.js", "server/apps-script/test/a.test.js" }), false, false, false);
+            AssertScope(Run("rvt/x-test", files: new[] { "server/apps-script/Code.js", "docs/quan-ly-thiet-bi/x.md", "README.md" }), false, false, false);
         }
 
         [Fact]
         public void Scope_AppsScriptMixedWithDotnet_RunsEverythingOrdinary()
         {
-            AssertScope(Run("rvt/x-test", files: new[] { "server/apps-script/Code.js", "src/AIchatREVIT.Device/DeviceService.cs" }), true, false, false, false);
+            AssertScope(Run("rvt/x-test", files: new[] { "server/apps-script/Code.js", "src/AIchatREVIT.Device/DeviceService.cs" }), true, false, false);
         }
 
         [Theory]
-        [InlineData("installer/AIchatREVIT.iss", true, false, false)]
-        [InlineData("installer/sign.ps1", true, false, false)]
-        [InlineData("tests/AIchatREVIT.InstallerTest/test-installer.ps1", true, false, false)]
-        [InlineData("tests/AIchatREVIT.LoopbackProbe/run-as-standard-user.ps1", true, false, false)]
-        [InlineData("src/AIchatREVIT.Chat/Views/ChatView.xaml", false, true, false)]
-        [InlineData("src/AIchatREVIT.Chat.Core/Theming/RevitTheme.cs", false, true, false)]
-        [InlineData("tests/AIchatREVIT.UiSnapshot/Program.cs", false, true, false)]
-        [InlineData("tests/AIchatREVIT.PdfProbe/Program.cs", false, false, true)]
-        [InlineData("src/AIchatREVIT.Skills/XpsPdfRenderer.cs", false, false, true)]
-        [InlineData("src/AIchatREVIT.Skills/SkillPdfWriter.cs", false, false, true)]
-        [InlineData("src/AIchatREVIT.Skills/SkillFileStore.cs", false, false, false)]
-        public void Scope_HeavyStepsFollowTheArea(string file, bool installer, bool ui, bool pdf)
+        [InlineData("installer/AIchatREVIT.iss", true)]
+        [InlineData("installer/sign.ps1", true)]
+        [InlineData("tests/AIchatREVIT.InstallerTest/test-installer.ps1", false)]
+        [InlineData("tests/AIchatREVIT.LoopbackProbe/run-as-standard-user.ps1", false)]
+        [InlineData("src/AIchatREVIT.Chat/Views/ChatView.xaml", false)]
+        [InlineData("tests/AIchatREVIT.UiSnapshot/Program.cs", false)]
+        [InlineData("tests/AIchatREVIT.PdfProbe/Program.cs", false)]
+        [InlineData("src/AIchatREVIT.Skills/XpsPdfRenderer.cs", false)]
+        [InlineData("src/AIchatREVIT.Addin/build.ps1", false)]
+        [InlineData("tests/build/x.cs", false)]
+        [InlineData("Directory.Build.props", false)]
+        [InlineData("src/AIchatREVIT.Addin/DefaultSkills/x/SKILL.txt", false)]
+        public void Scope_OnlyTheInstallerFolderTurnsTheInstallTestOnInANormalRun(string file, bool installer)
         {
-            AssertScope(Run("rvt/x-test", files: new[] { file }), true, installer, ui, pdf);
+            AssertScope(Run("rvt/x-test", files: new[] { file }), true, installer, false);
         }
 
         [Theory]
-        [InlineData(".github/workflows/ci.yml", true, true, true)]
-        [InlineData("build/ci-scope.ps1", true, true, true)]
-        [InlineData("build/Revit.props", true, true, true)]
-        [InlineData("build.ps1", true, false, false)]
-        [InlineData("Directory.Build.props", true, false, false)]
-        public void Scope_ChangingTheWorkflowOrBuildScripts_TurnsTheRightHeavyStepsOn(string file, bool installer, bool ui, bool pdf)
+        [InlineData(".github/workflows/ci.yml")]
+        [InlineData("build.ps1")]
+        [InlineData("build/ci-scope.ps1")]
+        [InlineData("build/check-test-results.ps1")]
+        [InlineData("build/Revit.props")]
+        public void Scope_ChangingTheCiOrBuildMachinery_StartsAFullRun(string file)
         {
-            AssertScope(Run("rvt/x-test", files: new[] { file }), true, installer, ui, pdf);
+            AssertScope(Run("rvt/x-test", files: new[] { file }), true, true, true);
+            // Lẫn với file khác, kể cả installer/, vẫn là chạy đủ.
+            AssertScope(Run("rvt/x-test", files: new[] { "src/AIchatREVIT.Agent/Foo.cs", "installer/sign.ps1", file }), true, true, true);
         }
 
         [Fact]
-        public void Scope_FinalRuns_TurnEverythingOn()
+        public void Scope_AFullRunFromCiFiles_WarnsThatANewerPushCancelsIt()
         {
-            AssertScope(Run("rvt/lv1-gop-1", files: new[] { "README.md" }), true, true, true, true);
-            AssertScope(Run("rvt/doi-moi-gop-2", files: new[] { "src/AIchatREVIT.Agent/Foo.cs" }), true, true, true, true);
-            AssertScope(Run("rvt/x-test", eventName: "workflow_dispatch", full: "true"), true, true, true, true);
+            if (FindPowerShell() == null)
+            {
+                return;
+            }
+
+            string summary = Path.Combine(Path.GetTempPath(), "aichat-scope-warn-" + Guid.NewGuid().ToString("N") + ".md");
+            try
+            {
+                Run("rvt/x-test", files: new[] { "build.ps1" }, summary: summary);
+                Assert.Contains("a newer push to this branch CANCELS it", File.ReadAllText(summary));
+                File.Delete(summary);
+                Run("rvt/x-gop-test", files: new[] { "build.ps1" }, summary: summary);
+                Assert.DoesNotContain("CANCELS", File.ReadAllText(summary));
+            }
+            finally
+            {
+                if (File.Exists(summary))
+                {
+                    File.Delete(summary);
+                }
+            }
+        }
+
+        [Fact]
+        public void Scope_FullRuns_TurnEverythingOn()
+        {
+            AssertScope(Run("rvt/lv1-gop-1", files: new[] { "README.md" }), true, true, true);
+            AssertScope(Run("rvt/doi-moi-gop-2", files: new[] { "src/AIchatREVIT.Agent/Foo.cs" }), true, true, true);
+            AssertScope(Run("rvt/x-test", eventName: "workflow_dispatch", full: "true"), true, true, true);
             // Chạy tay không đánh dấu full: mức thường.
-            AssertScope(Run("rvt/x-test", eventName: "workflow_dispatch", full: "false"), true, false, false, false);
-            AssertScope(Run("rvt/x-test", eventName: "workflow_dispatch", full: string.Empty), true, false, false, false);
+            AssertScope(Run("rvt/x-test", eventName: "workflow_dispatch", full: "false"), true, false, false);
+            AssertScope(Run("rvt/x-test", eventName: "workflow_dispatch", full: string.Empty), true, false, false);
         }
 
         [Fact]
-        public void Scope_WhenChangedFilesAreUnknown_EverythingRuns()
+        public void Scope_WhenChangedFilesAreUnknown_TheRunIsNormal()
         {
-            // Lần đẩy nhánh mới (before toàn số 0), before trống, danh sách rỗng: không đoán, chạy hết. (Trường hợp before không lấy
-            // được từ máy chủ cần mạng, không thử ở đây; script trả "unknown" như các trường hợp này.)
-            AssertScope(Run("rvt/x-test", before: new string('0', 40)), true, true, true, true);
-            AssertScope(Run("rvt/x-test", before: string.Empty), true, true, true, true);
-            AssertScope(Run("rvt/x-test", files: new string[0]), true, true, true, true);
+            // Lần đẩy nhánh mới (before toàn số 0), before trống: mức thường (có cảnh báo trong log). Danh sách rỗng cũng vậy.
+            AssertScope(Run("rvt/x-test", before: new string('0', 40)), true, false, false);
+            AssertScope(Run("rvt/x-test", before: string.Empty), true, false, false);
+            AssertScope(Run("rvt/x-test", files: new string[0]), true, false, false);
+            Assert.Contains("an installer/ change was NOT detected", File.ReadAllText(RepoLayout.PathOf("build", "ci-scope.ps1")));
         }
 
         [Fact]
@@ -303,7 +738,7 @@ namespace AIchatREVIT.Tests
             {
                 Run("rvt/x-test", files: new[] { "src/AIchatREVIT.Agent/Foo.cs" }, summary: summary);
                 string text = File.ReadAllText(summary);
-                Assert.Contains("MOVED TO A FINAL RUN (not a pass)", text);
+                Assert.Contains("MOVED TO A FULL RUN (not a pass)", text);
                 Assert.Contains("full = true", text);
                 Assert.Contains("rvt/*-gop*", text);
             }
@@ -343,11 +778,11 @@ namespace AIchatREVIT.Tests
 
                 File.WriteAllText(Path.Combine(repo, "docs", "Tài liệu", "bản mô tả.md"), "2");
                 Git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "docs");
-                AssertScope(Run("rvt/x-test", before: before, workDir: repo), false, false, false, false);
+                AssertScope(Run("rvt/x-test", before: before, workDir: repo), false, false, false);
 
                 File.WriteAllText(Path.Combine(repo, "installer", "Hướng dẫn cài.txt"), "2");
                 Git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "installer");
-                AssertScope(Run("rvt/x-test", before: before, workDir: repo), true, true, false, false);
+                AssertScope(Run("rvt/x-test", before: before, workDir: repo), true, true, false);
             }
             finally
             {

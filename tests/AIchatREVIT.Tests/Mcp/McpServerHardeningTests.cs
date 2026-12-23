@@ -326,21 +326,6 @@ namespace AIchatREVIT.Tests.Mcp
         }
 
         [Fact]
-        public async Task StopWithIdleConnectionsOpen_IsQuick()
-        {
-            var server = new McpHttpServer(_tools, McpToken.FromValue(RawHttp.Token), new McpServerOptions { ReceiveTimeout = TimeSpan.FromSeconds(30) });
-            server.Start();
-            using (var client = new TcpClient())
-            {
-                await client.ConnectAsync("127.0.0.1", server.Port);
-                await Task.Delay(100);
-                var watch = Stopwatch.StartNew();
-                server.Dispose();
-                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), "tắt server bị kết nối im lặng giữ lại");
-            }
-        }
-
-        [Fact]
         public async Task RestartedServer_HasNewPortAndToken_OldTokenIsUseless()
         {
             McpToken first = McpToken.Generate();
@@ -424,6 +409,29 @@ namespace AIchatREVIT.Tests.Mcp
 
         private static Task<HttpReply> Send(int port, McpToken token) =>
             RawHttp.PostAsync(port, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}", new Dictionary<string, string> { ["Authorization"] = "Bearer " + token.Value });
+    }
+
+    /// <summary>
+    /// Đo thời gian tắt server nên chạy một mình: <see cref="McpHttpServer.Stop"/> chờ vòng nhận tối đa 5 giây, mà vòng nhận cần
+    /// một luồng của thread pool để thoát. Chạy song song, test khác giữ hết luồng pool thì phép đo dưới 5 giây đỏ oan.
+    /// </summary>
+    [Collection(McpSlowClientCollection.Name)]
+    public sealed class McpServerStopTests
+    {
+        [Fact]
+        public async Task StopWithIdleConnectionsOpen_IsQuick()
+        {
+            var server = new McpHttpServer(new McpServerTests.FakeTools(), McpToken.FromValue(RawHttp.Token), new McpServerOptions { ReceiveTimeout = TimeSpan.FromSeconds(30) });
+            server.Start();
+            using (var client = new TcpClient())
+            {
+                await client.ConnectAsync("127.0.0.1", server.Port);
+                await Task.Delay(100);
+                var watch = Stopwatch.StartNew();
+                server.Dispose();
+                Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), "tắt server bị kết nối im lặng giữ lại");
+            }
+        }
     }
 
     internal static class LetExtensions

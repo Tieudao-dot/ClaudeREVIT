@@ -491,10 +491,17 @@ thử tay: phần D của `docs/checklist-qltb.md`.
 
 ## CI
 
-Tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa tài liệu). Nút chạy tay (`workflow_dispatch`) chỉ hiện trên tab
-Actions khi file `ci.yml` đã nằm trên nhánh mặc định của repo (hiện là `rvt/quy-tac-lam-viec`, chưa có file này);
-trong lúc chờ, chạy lại một lần chạy cũ bằng nút **Re-run jobs**. Build bốn đời Revit, chạy test ba nền, thử mở cổng
-`127.0.0.1` bằng tài khoản thường, lưu `out/` thành artifact `AIchatREVIT-addin-<commit>` (giữ 14 ngày). Không có chế
+Tự chạy khi đẩy nhánh `rvt/**-test` hoặc nhánh gộp (tên có `-gop`); bỏ qua lần đẩy chỉ sửa tài liệu. Hai mức
+([`docs/ban-giao/ci-rut-ngan.md`](docs/ban-giao/ci-rut-ngan.md)):
+
+- **Lần đẩy thường:** test Node, build Revit 2024, test trên net48 (trừ `HistoryRandomTests`). File trong `installer/**` đổi thì
+  thêm build bốn đời, đóng gói và thử cài.
+- File tải về của lần không đủ có hậu tố `-chi-2024-chua-du`.
+- **Lần chạy đủ** (nhánh gộp, chạy tay với `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`): bốn đời Revit, test ba nền, bộ cài, thử cài, PDF, ảnh giao diện, thử
+  ký. Bắt buộc một lần chạy đủ xanh trước khi giao bản.
+
+Nút chạy tay (`workflow_dispatch`) chỉ hiện trên tab Actions khi file `ci.yml` đã nằm trên nhánh mặc định của repo (hiện là
+`rvt/quy-tac-lam-viec`, chưa có file này); trong lúc chờ, chạy đủ bằng cách đẩy nhánh gộp. Artifact giữ 14 ngày. Không có chế
 độ phát hành.
 
 `tests/AIchatREVIT.LoopbackProbe/run-as-standard-user.ps1` tạo rồi xoá một tài khoản Windows tạm, nên chỉ chạy trên máy
