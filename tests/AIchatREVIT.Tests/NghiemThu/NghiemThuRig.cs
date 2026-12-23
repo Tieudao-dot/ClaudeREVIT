@@ -46,6 +46,8 @@ namespace AIchatREVIT.Tests.NghiemThu
         private readonly string _scenarioFile;
         private readonly string _memoryFile;
         private readonly McpClientConfigFile _config;
+        private readonly RecordingLauncher _launcher = new RecordingLauncher(new SystemProcessLauncher());
+        private readonly RecordingToolProvider _mcpRequests;
         private int _memoryLinesRead;
 
         /// <param name="imageConsent">Đợt N6: hộp hỏi xem ảnh view giả; null = không hỏi được (như ToolService không có luật ảnh).</param>
@@ -114,6 +116,8 @@ namespace AIchatREVIT.Tests.NghiemThu
 
             tools = wrapTools?.Invoke(this, tools) ?? tools; // thư mục dự án (TM3), như McpHost
 
+            tools = _mcpRequests = new RecordingToolProvider(tools); // chỉ để chẩn đoán khi lượt chat quá hạn
+
             // MCP server: 127.0.0.1, cổng ngẫu nhiên, mã Bearer mới; file cấu hình cho Claude Code (như McpHost).
             Token = McpToken.Generate();
             Server = new McpHttpServer(tools, Token);
@@ -129,9 +133,8 @@ namespace AIchatREVIT.Tests.NghiemThu
                 StartupTimeout = TimeSpan.FromSeconds(60),
                 ExitAfterResultGrace = TimeSpan.FromSeconds(10),
             };
-            var launcher = new SystemProcessLauncher();
-            var installation = new ClaudeInstallationProvider(locateClaude ?? (() => FakeClaudeProgram(_scenarioFile)), launcher, options);
-            Backend = new ClaudeCodeBackend(installation, launcher, new ClaudeWorkspace(DataDirectory, rulesText ?? RevitRules.Text), options);
+            var installation = new ClaudeInstallationProvider(locateClaude ?? (() => FakeClaudeProgram(_scenarioFile)), _launcher, options);
+            Backend = new ClaudeCodeBackend(installation, _launcher, new ClaudeWorkspace(DataDirectory, rulesText ?? RevitRules.Text), options);
 
             // Màn hình lần chạy đầu thật (đúng bước của SafetyServices.FirstRun), nhớ trong thư mục dữ liệu tạm.
             FirstRun = new FirstRunState(new[] { PrivacyStep(LogDirectory) }, new FirstRunFileStore(DataDirectory));
@@ -316,7 +319,12 @@ namespace AIchatREVIT.Tests.NghiemThu
             start();
             Task turn = Chat.CurrentTurn;
             Task finished = await Task.WhenAny(turn, Task.Delay(TurnTimeout)).ConfigureAwait(false);
-            Assert.True(ReferenceEquals(turn, finished), "Lượt chat không xong sau " + TurnTimeout + " (khung chat bị treo).");
+            if (!ReferenceEquals(turn, finished))
+            {
+                // Gom chẩn đoán chỉ khi đã quá hạn (Assert.True sẽ dựng chuỗi ở mọi lượt).
+                Assert.Fail("Lượt chat không xong sau " + TurnTimeout + " (khung chat bị treo)." + Diagnose(turn));
+            }
+
             await turn.ConfigureAwait(false);
             Assert.False(Chat.IsRunning);
 
@@ -332,6 +340,25 @@ namespace AIchatREVIT.Tests.NghiemThu
         }
 
         public Task<Turn> SayAsync(string userText, params string[] claudeScript) => SayAsync(userText, claudeScript, true);
+
+        /// <summary>Lượt đang chờ gì: trạng thái mọi khâu trên đường của một lượt. Chỉ đọc, không chạy gì trên luồng chính giả.</summary>
+        private string Diagnose(Task turn) => TurnDiagnostics.Collect(
+            ("khung chat", () => "lượt " + turn.Status + ", IsRunning " + Chat.IsRunning + ", CanSend " + Chat.CanSend + ", chờ thẻ " + Chat.IsApprovalPending
+                + ", trạng thái: " + Chat.StatusText),
+            ("tin trong khung chat", () => TurnDiagnostics.Lines(Chat.Messages.ToList(), m => m + (m.IsStreaming ? " (đang chảy)" : string.Empty))),
+            ("kịch bản Claude giả", () => TurnDiagnostics.Lines(File.ReadAllLines(_scenarioFile, new UTF8Encoding(false)), l => l, 40)),
+            ("tiến trình Claude giả", () => _launcher.Describe()),
+            ("yêu cầu MCP", () => _mcpRequests.Describe()),
+            ("luồng chính giả", () => "hàng đợi lệnh chờ " + Dispatcher.PendingCount + ", Raise " + Main.Raises + " lần, Busy " + Main.Busy
+                + ", việc chờ trên luồng " + Main.QueuedWork + ", đang chạy một việc " + Main.IsWorking + ", luồng " + Main.Thread.ThreadState),
+            ("Revit giả đã commit", () => TurnDiagnostics.Lines(Revit.Committed.ToList(), t => t)),
+            ("Revit giả đã rollback", () => TurnDiagnostics.Lines(Revit.RolledBack.ToList(), t => t)),
+            ("nhật ký lệnh", () => TurnDiagnostics.Lines(Recorded.Entries, e => e.Tool + " " + e.Outcome + " " + e.Duration.TotalMilliseconds.ToString("0") + " ms " + e.Message)),
+            ("kết quả lệnh Claude giả đã nhận", () => TurnDiagnostics.Lines(File.Exists(_memoryFile) ? File.ReadAllLines(_memoryFile, new UTF8Encoding(false)) : new string[0], l => l, 5)),
+            ("cổng xác nhận", () => Card == null
+                ? "hộp hỏi giả: đã hỏi " + Confirmation.Asked.Count + " lần"
+                : "thẻ đang mở " + Card.IsOpen + ", số thẻ chờ " + Card.PendingCount + ", tiêu đề: " + TurnDiagnostics.Cut(Card.Title) + ", khung chat đang hiện " + PaneShown),
+            ("ThreadPool", TurnDiagnostics.ThreadPoolState));
 
         /// <summary>Như bấm Ctrl+Z trong Revit (trên luồng chính).</summary>
         public string? Undo()

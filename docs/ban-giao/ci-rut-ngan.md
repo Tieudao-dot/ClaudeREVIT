@@ -107,3 +107,37 @@ Thay đoạn "- CI: `.github/workflows/ci.yml`, …" ở mục "Build và test" 
 >   buộc một lần chạy đủ xanh trước khi giao bản. Test `Category=Flaky` (đúng ba bài, thêm phải hỏi chủ dự án) chạy lượt
 >   riêng, vẫn làm đỏ CI; lượt test không chạy bài nào là lỗi. Nút chạy tay chỉ dùng được khi `ci.yml` nằm trên nhánh mặc định.
 >   Không có chế độ phát hành. Kết quả do chủ dự án xem trên trang Actions và báo lại.
+
+## Thêm sau bản 26.12.6: chẩn đoán lượt chat quá hạn và artifact .trx
+
+Chỉ đổi test và CI, không đổi `src/`, không nới hạn chờ nào.
+
+- **Lượt chat nghiệm thu quá 90 giây** (`NghiemThuRig.RunTurnAsync`): câu lỗi giờ kèm khối "Chẩn đoán": khung chat, tin
+  trong khung chat, kịch bản và tiến trình Claude giả (còn sống không, đoạn cuối stdin / stdout / stderr), yêu cầu MCP (cái
+  nào chưa trả lời), hàng đợi luồng chính giả, Transaction của Revit giả, nhật ký lệnh, cổng xác nhận, ThreadPool
+  (`PendingWorkItemCount` không có trên net48, ghi rõ). Gom trên luồng riêng, tối đa 5 giây, mục lỗi hay đứng không che lỗi
+  gốc (`TurnDiagnostics.cs`, `TurnDiagnosticsTests`). Đã ép treo trong bản sao tạm (Claude giả không trả lời; hàng đợi
+  không được chạy; luồng chính giả kẹt) và đọc câu lỗi. Chỉ thử trên net10.0 (Linux).
+- **Artifact `AIchatREVIT-trx-<commit>-lan<lần chạy>`**: các file `.trx` của hai lượt, lưu ở mọi lần chạy có test, kể cả đỏ
+  (giữ 14 ngày). Trong đó có: tên bài (kèm tham số Theory), giờ bắt đầu / kết thúc, thời gian, kết quả, tên máy và đường
+  dẫn trên máy chạy, chữ bài test in ra, câu lỗi và stack trace. Đã đọc một file `.trx` của cả bộ net10.0: không có danh
+  sách biến môi trường; chuỗi giống token / khoá trong đó là dữ liệu giả làm tham số test. GitHub **không** che secret
+  trong artifact (chỉ che trong log), nên test không được in biến môi trường (lần đủ có mật khẩu ký số trong môi trường
+  của bước build). Các file này trước đó đã nằm trong artifact `addin` (chứa cả `out/`).
+
+## Các lần đỏ ngày 23/12/2026
+
+"Đã chứng minh" là tái hiện được hoặc cố ý; "suy đoán" là chưa tái hiện ở đúng lần đó. Dấu "?" ở cột nền là chưa chắc.
+
+| Lần chạy | Bài | Nền | Thời gian bài | Nguyên nhân | Mức chắc |
+| --- | --- | --- | --- | --- | --- |
+| 51225759145 | `PinWindows` ShortNames | net48? | 30 ms | Lỗi thật với tên 8.3, đã sửa ở `aa8653d` | suy đoán |
+| 51230049063 | `PreviewViewModel` HostileIntents | chưa rõ | chưa rõ | Máy chậm | suy đoán |
+| 51232504340 | `McpServer` Stop_ClosesThePort | net48? | 31 ms | Lỗi thật: tiến trình con kế thừa cổng, đã sửa ở `06df061` | lỗi thật; áp cho lần chạy này là suy đoán |
+| 51239148265 | `McpPortInheritance` (2 bài) | net48 | — | Đỏ cố ý | đã chứng minh |
+| 51247735955 | `ApprovalBroker` TheTurnNeverComes | — | 30 giây | Test tự đua luồng | đã chứng minh (tái hiện) |
+| 51255137888 | M4 RoomSeparation_200Lines | — | 26–30 giây | Máy chậm; đã nới hạn riêng cho bài này | suy đoán |
+| 51261354659 | M4 RoomSeparation_200Lines | — | 26–30 giây | Như trên | suy đoán |
+| 51276147924 | SkillVe | net8.0 | 124 giây | Nghi máy đứng | chưa chứng minh |
+
+Chưa chạy ba nền lần lượt (một nền một lúc): cố ý, chờ thêm số liệu (các file `.trx` ở trên).

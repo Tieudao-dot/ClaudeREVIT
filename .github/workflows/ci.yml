@@ -229,6 +229,18 @@ jobs:
         shell: pwsh
         run: ./build/mark-partial-installers.ps1 -OutRoot out
 
+      # Kết quả test (.trx) của hai lượt, kể cả khi test đỏ: có giờ bắt đầu / kết thúc từng bài theo từng nền (tên file có
+      # lượt và giờ). Nội dung: tên bài (kèm tham số Theory), thời gian, kết quả, tên máy và đường dẫn trên máy chạy, chữ bài
+      # test in ra, câu lỗi và stack trace. vstest không ghi biến môi trường vào .trx. Lấy riêng *.trx để tải nhẹ.
+      - name: Lưu kết quả test (trx)
+        if: always() && steps.scope.outputs.dotnet == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIchatREVIT-trx-${{ github.sha }}-lan${{ github.run_attempt }}
+          path: out/_kiem-tra/test/**/*.trx
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Lưu file cài thử để tải về
         if: always() && steps.scope.outputs.installer == 'true'
         uses: actions/upload-artifact@v4

@@ -35,6 +35,12 @@ namespace AIchatREVIT.Tests.Tools
 
         public int Raises => Volatile.Read(ref _raises);
 
+        /// <summary>Số việc chưa được luồng nhận (chẩn đoán lượt chat quá hạn).</summary>
+        public int QueuedWork => _work.Count;
+
+        /// <summary>Luồng đang chạy một việc (chẩn đoán lượt chat quá hạn).</summary>
+        public volatile bool IsWorking;
+
         public void Raise()
         {
             Interlocked.Increment(ref _raises);
@@ -76,7 +82,9 @@ namespace AIchatREVIT.Tests.Tools
         {
             foreach (Action action in _work.GetConsumingEnumerable())
             {
+                IsWorking = true;
                 action();
+                IsWorking = false;
             }
         }
     }

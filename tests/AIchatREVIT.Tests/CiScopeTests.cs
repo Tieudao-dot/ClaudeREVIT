@@ -320,6 +320,18 @@ namespace AIchatREVIT.Tests
         }
 
         [Fact]
+        public void TestResults_AreUploadedOnEveryRun_TrxFilesOnly()
+        {
+            string step = Step(Workflow(), "Lưu kết quả test (trx)");
+            Assert.Contains("uses: actions/upload-artifact@v4\n", step);
+            Assert.Contains("          name: AIchatREVIT-trx-${{ github.sha }}-lan${{ github.run_attempt }}\n", step);
+            // Chỉ .trx, đúng thư mục build.ps1 ghi (--results-directory): không kéo theo file khác.
+            Assert.Contains("          path: out/_kiem-tra/test/**/*.trx\n", step);
+            string build = File.ReadAllText(RepoLayout.PathOf("build.ps1"));
+            Assert.Contains("$results = Join-Path $out '_kiem-tra/test'", build);
+        }
+
+        [Fact]
         public void PartialInstallerFiles_AreRenamed_AndTheReleaseFileIsRemoved()
         {
             string? shell = FindPowerShell();
@@ -422,6 +434,7 @@ namespace AIchatREVIT.Tests
                 ["Thử cài bản cài thử (không quản lý thiết bị)"] = "success() && steps.scope.outputs.installer == 'true' && " + StandardUserGate,
                 ["Ghi chú - bước thử cài thật bị bỏ qua trên máy riêng"] = "success() && steps.scope.outputs.installer == 'true' && runner.environment == 'self-hosted' && vars.CI_ALLOW_INSTALL_TESTS != 'true'",
                 [MarkPartial] = "always() && steps.scope.outputs.full != 'true' && steps.scope.outputs.installer == 'true'",
+                ["Lưu kết quả test (trx)"] = "always() && steps.scope.outputs.dotnet == 'true'",
                 ["Lưu file cài thử để tải về"] = "always() && steps.scope.outputs.installer == 'true'",
                 ["Lưu file cài để tải về"] = "always() && steps.scope.outputs.installer == 'true'",
                 ["Lưu bản build để tải về"] = "always() && steps.scope.outputs.dotnet == 'true'",
