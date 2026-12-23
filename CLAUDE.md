@@ -730,6 +730,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   bật cho khung chat" kể cả khi máy khách đã tắt, chỉ trong phiên của add-in, bài test "chỉ một khoá cài đặt" đổi thành
   "đúng các khoá được phép"; (8) thẻ "chưa nối máy chủ quản lý thiết bị" trên bản thử: "Giữ". Bản 26.12.5 chờ (5), (6),
   (7) và việc "không đè" xong mới ra.
+- **23/12/2026, chốt nốt sau báo cáo 7:00 (bấm nút):** (9) cài lùi bản cũ khi có hơn 20 cuộc trò chuyện: "Giữ, ghi
+  giới hạn" (không đổi định dạng file; hướng dẫn ghi "không cài lùi bản cũ nếu có hơn 20 cuộc"); (10) bài test chập
+  chờn: "Biện pháp chung + bài canh" (một file trong `tests/` mở sẵn luồng nền cho cả bộ test, kèm các bài cố ý làm
+  nghẽn để vẫn bắt lỗi nghẽn thật của add-in; không đụng `src/`); (11) nút "gửi yêu cầu kích hoạt" bấm trúng lúc đang
+  hỏi máy chủ: "Sửa, sau bản 26.12.5"; (12) bản sửa bài test PDF bị chặn đẩy: "Cho đẩy cách thường" (commit mới, không
+  amend, không force; còn bị chặn thì dừng hẳn).
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
