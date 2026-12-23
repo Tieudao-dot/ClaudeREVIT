@@ -750,6 +750,21 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   test chứng minh cơ chế trước khi sửa, không nới bài test cũ; bản 26.12.5 không chờ, ghi vào "giới hạn đã biết".
 - **23/12/2026, nhãn thẻ câu hỏi:** theo thread UX 3 báo lại, chủ dự án duyệt trong thread đó (nguyên văn "Duyệt dòng chữ
   này") dòng "Câu hỏi của AIchatREVIT" trên cửa sổ câu hỏi. Bản 26.12.5 đã dùng đúng chữ này.
+- **23/12/2026, bốn yêu cầu của chủ dự án (gửi từ một chat khác của chủ dự án, có bấm Allow):** nguyên văn:
+  "1. Tập trung, và khi có cập nhật thì làm và thử với Revit 2024 trước. 2. Rút ngắn CI, áp vào quy tắc chạy của nhánh
+  main cho các bước tiếp theo: mỗi lần đẩy code chỉ build một đời Revit và chạy test nhanh; build đủ bốn đời, thử cài,
+  xuất PDF và chụp ảnh giao diện để lúc merge hoặc chạy đêm; hủy lần chạy cũ khi có lần mới; giữ bộ nhớ đệm cho các gói;
+  tách riêng test chập chờn. Hôm 14/12 thread QnA đã chuyển sáu ý CI tương tự sang đây, kiểm xem ý nào đã làm. 3. Tự nén:
+  chính plugin tự nén phiên làm việc khi số token chạm ngưỡng, không phụ thuộc cài đặt Claude Code của khách (cách hiện
+  tại dùng --settings có thể bị DISABLE_COMPACT chặn). 4. Mở việc mới để cải thiện giao diện khung chat; tớ thấy nhiều
+  vấn đề hiển thị, sẽ nói cụ thể sau. Chỉ đề xuất ra version mới khi tớ yêu cầu. Báo cáo mở đầu bằng kết luận." Từ đây:
+  - mọi thread làm và test nền của Revit 2024 (net48) trước; checklist thử tay viết cho Revit 2024 trước;
+  - luồng chính và các thread không tự đề xuất ra bản mới; chỉ làm bản khi chủ dự án yêu cầu;
+  - mọi báo cáo, tin cập nhật mở đầu bằng kết luận;
+  - CI rút ngắn giao thread Quản lý thiết bị (đang giữ việc ổn định test); "tách riêng test chập chờn" nghĩa là chạy ở
+    bước riêng, vẫn chạy và vẫn hiện đỏ, không tắt, không bỏ;
+  - tự nén trong add-in giao thread Feedback: khảo sát và phương án trước, ngưỡng token là con số chờ chủ dự án duyệt;
+  - việc giao diện khung chat chờ chủ dự án nêu cụ thể.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
