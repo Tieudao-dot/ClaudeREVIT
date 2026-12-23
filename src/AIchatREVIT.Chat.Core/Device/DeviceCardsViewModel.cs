@@ -460,11 +460,12 @@ namespace AIchatREVIT.Chat.Device
 
         /// <summary>
         /// Giữ key trong ô (chỉ trong bộ nhớ) khi nó sai để khách sửa, hay khi máy chủ chưa xét được nó (đang bận, không có mạng,
-        /// máy chủ không trả lời) để khách khỏi gõ lại. Không tự gửi lại: khách phải bấm.
+        /// máy chủ không trả lời, quá giới hạn, chưa dựng xong) để khách khỏi gõ lại. Không tự gửi lại: khách phải bấm.
         /// </summary>
         private static bool KeepsTypedKey(DeviceActionOutcome outcome) =>
             outcome == DeviceActionOutcome.KeyBadFormat || outcome == DeviceActionOutcome.KeyWrong || outcome == DeviceActionOutcome.Busy
-            || outcome == DeviceActionOutcome.NoNetwork || outcome == DeviceActionOutcome.ServerNoAnswer;
+            || outcome == DeviceActionOutcome.NoNetwork || outcome == DeviceActionOutcome.ServerNoAnswer
+            || outcome == DeviceActionOutcome.TryLater || outcome == DeviceActionOutcome.ServerNotReady;
 
         /// <summary>
         /// Máy chủ đã lọc theo bản máy gửi lên (spec.md mục 4.3); add-in lọc thêm: "Có bản X" khi đang chạy X hay mới hơn, và

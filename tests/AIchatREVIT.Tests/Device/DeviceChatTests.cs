@@ -322,15 +322,15 @@ namespace AIchatREVIT.Tests.Device
         [InlineData(DeviceActionOutcome.Busy, true)]
         [InlineData(DeviceActionOutcome.NoNetwork, true)]
         [InlineData(DeviceActionOutcome.ServerNoAnswer, true)]
+        [InlineData(DeviceActionOutcome.TryLater, true)]
+        [InlineData(DeviceActionOutcome.ServerNotReady, true)]
         // Key sai: giữ để sửa.
         [InlineData(DeviceActionOutcome.KeyBadFormat, true)]
         [InlineData(DeviceActionOutcome.KeyWrong, true)]
         // Máy chủ đã nhận: xoá.
         [InlineData(DeviceActionOutcome.Done, false)]
         [InlineData(DeviceActionOutcome.MachineDisabled, false)]
-        // Các kết quả còn lại vẫn xoá như trước.
-        [InlineData(DeviceActionOutcome.TryLater, false)]
-        [InlineData(DeviceActionOutcome.ServerNotReady, false)]
+        // Trả lời không tin được: vẫn xoá.
         [InlineData(DeviceActionOutcome.BadData, false)]
         public async Task TypedKey_IsKeptOrCleared_ByTheResult(DeviceActionOutcome outcome, bool kept)
         {
