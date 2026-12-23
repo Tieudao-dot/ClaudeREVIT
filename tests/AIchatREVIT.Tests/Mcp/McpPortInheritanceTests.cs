@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
@@ -21,7 +23,7 @@ namespace AIchatREVIT.Tests.Mcp
     /// Tắt MCP server thì cổng phải đóng thật, kể cả khi tiến trình con do add-in chạy (claude, Notepad) còn sống. Trên .NET
     /// Framework 4.8 socket tạo ra mặc định cho tiến trình con kế thừa, nên bản sao handle trong tiến trình con giữ cổng nghe
     /// mở sau <see cref="McpHttpServer.Stop"/>. Tiến trình con ở đây chạy bằng chính <see cref="SystemProcessLauncher"/> của
-    /// add-in. Chỉ kiểm trên Windows (chỗ Revit chạy); máy khác thoát sớm.
+    /// add-in. Bài cần tiến trình con chỉ kiểm trên Windows (chỗ Revit chạy), máy khác thoát sớm; các bài còn lại chạy mọi máy.
     /// Chạy một mình (nhóm <see cref="HeavyTests"/>): tiến trình con không được kế thừa socket của test khác đang chạy.
     /// </summary>
     [Collection(HeavyTests.Name)]
@@ -106,6 +108,120 @@ namespace AIchatREVIT.Tests.Mcp
                 {
                     await KillAsync(child);
                 }
+            }
+        }
+
+        [Fact]
+        public async Task ListenerBreaking_WhileAChildStartedBefore_IsStillAlive_IsRebuilt_AndStopCloses()
+        {
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            {
+                return;
+            }
+
+            using (McpHttpServer server = NewServer())
+            {
+                int port = server.Port;
+                IChildProcess child = await StartChildAsync();
+                try
+                {
+                    // Tiến trình con giữ bản sao cổng nghe thì không mở lại được đúng cổng cũ.
+                    server.BreakListenerForTest();
+                    Assert.True(await WaitUntilAsync(() => server.ListenerRestarts >= 1), "cổng nghe phải được dựng lại (" + server.FaultReason + ")");
+                    Assert.Equal(200, (await RawHttp.RpcAsync(port, "ping")).Status);
+
+                    server.Stop();
+                    Assert.Equal(SocketError.ConnectionRefused.ToString(), await ConnectOnceAsync(port));
+                    Assert.Equal("ok", BindOnce(port));
+                    Assert.False(child.Exited.IsCompleted, "tiến trình con phải còn sống lúc kiểm");
+                }
+                finally
+                {
+                    await KillAsync(child);
+                }
+            }
+        }
+
+        [Fact]
+        public void StartAfterStop_Throws_AndOpensNoPort()
+        {
+            using (var server = new McpHttpServer(new McpServerTests.FakeTools(), McpToken.FromValue(RawHttp.Token)))
+            {
+                server.Stop();
+                Assert.Throws<InvalidOperationException>(() => server.Start());
+                Assert.Equal(0, server.Port);
+                Assert.False(server.IsRunning);
+            }
+
+            using (McpHttpServer server = NewServer())
+            {
+                server.Stop();
+                Assert.Throws<InvalidOperationException>(() => server.Start());
+                Assert.False(server.IsRunning);
+            }
+        }
+
+        [Fact]
+        public async Task EveryListenerAndAcceptedSocket_HasInheritanceDisabled()
+        {
+            var seen = new List<Socket>();
+            using (var server = new McpHttpServer(new McpServerTests.FakeTools(), McpToken.FromValue(RawHttp.Token), new McpServerOptions { ListenerRestartDelay = TimeSpan.FromMilliseconds(50) }))
+            {
+                server.DisableInheritance = socket =>
+                {
+                    lock (seen)
+                    {
+                        seen.Add(socket);
+                    }
+
+                    return null;
+                };
+                server.Start();
+                Assert.Single(seen); // cổng nghe
+
+                Assert.Equal(200, (await RawHttp.RpcAsync(server.Port, "ping")).Status);
+                Assert.Equal(2, Count(seen)); // + kết nối đã nhận
+
+                server.BreakListenerForTest();
+                Assert.True(await WaitUntilAsync(() => server.ListenerRestarts >= 1), "cổng nghe phải được dựng lại (" + server.FaultReason + ")");
+                Assert.True(await WaitUntilAsync(() => Count(seen) == 3), "cổng nghe dựng lại chưa được bỏ cờ");
+
+                Assert.Equal(200, (await RawHttp.RpcAsync(server.Port, "ping")).Status);
+                Assert.Equal(4, Count(seen));
+                lock (seen)
+                {
+                    Assert.Equal(4, seen.Distinct().Count());
+                }
+
+                Assert.Null(server.InheritanceFailureReason);
+            }
+        }
+
+        [Fact]
+        public async Task FailingToDisableInheritance_IsReportedOnce_AndTheServerStillServes()
+        {
+            var reasons = new List<string>();
+            using (var server = new McpHttpServer(new McpServerTests.FakeTools(), McpToken.FromValue(RawHttp.Token)))
+            {
+                server.DisableInheritance = _ => "lỗi thử";
+                server.InheritanceFailed += _ => throw new InvalidOperationException("bên nghe hỏng");
+                server.InheritanceFailed += reasons.Add;
+                server.Start();
+
+                Assert.Equal(200, (await RawHttp.RpcAsync(server.Port, "ping")).Status);
+                Assert.Equal(200, (await RawHttp.RpcAsync(server.Port, "ping")).Status);
+                Assert.Equal("lỗi thử", server.InheritanceFailureReason);
+                Assert.Equal(new[] { "lỗi thử" }, reasons);
+                Assert.True(server.IsRunning);
+                Assert.Null(server.FaultReason);
+            }
+        }
+
+        private static int Count(List<Socket> sockets)
+        {
+            lock (sockets)
+            {
+                return sockets.Count;
             }
         }
 
