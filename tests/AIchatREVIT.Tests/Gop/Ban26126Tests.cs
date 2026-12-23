@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using AIchatREVIT.Agent;
@@ -123,19 +124,51 @@ namespace AIchatREVIT.Tests.Gop
             using var outside = new M0TempFolder();
             M2TestModel.Sheets(h.Revit, 1);
             bool linked = false;
+            string project = M2TestModel.ProjectFolder(h.Revit);
             gate.Meanwhile = () =>
             {
-                string project = M2TestModel.ProjectFolder(h.Revit);
                 Directory.CreateDirectory(Path.GetDirectoryName(project)!);
                 linked = M0TempFolder.TryDirectoryLink(project, outside.Path);
             };
 
-            var result = h.Call(tool, arguments);
+            Exception? cleanup = null;
+            try
+            {
+                var result = h.Call(tool, arguments);
 
-            Assert.Equal(1, gate.Asked);
-            if (!linked) return; // máy không cho tạo lối tắt
-            Assert.True(result.IsError, result.Text);
+                Assert.Equal(1, gate.Asked);
+                if (!linked)
+                {
+                    // Windows: junction không cần quyền nên bắt buộc tạo được. Chỉ máy khác không cho tạo mới bỏ qua.
+                    Assert.False(RuntimeInformation.IsOSPlatform(OSPlatform.Windows), "Windows phải tạo được junction: " + result.Text);
+                    return;
+                }
+
+                Assert.Empty(Directory.GetFileSystemEntries(outside.Path));
+                Assert.True(result.IsError, result.Text);
+                // Đúng là bị chặn vì lối tắt, không phải lỗi khác khiến lệnh chưa tới bước ghi.
+                Assert.Contains("junction or symbolic link", result.Text);
+            }
+            finally
+            {
+                // Gỡ riêng lối tắt trước khi dọn thư mục (net48 xoá đệ quy gặp junction thì ném lỗi). Không ném ở đây: ném
+                // trong finally sẽ che mất câu Assert.
+                cleanup = Record.Exception(() => RemoveDirectoryLink(project));
+            }
+
+            Assert.Null(cleanup);
+            h.Revit.DeleteExportBaseFolder();
+            Assert.True(Directory.Exists(outside.Path));
             Assert.Empty(Directory.GetFileSystemEntries(outside.Path));
+        }
+
+        /// <summary>Gỡ đúng lối tắt thư mục (không đệ quy, không đụng đích); không phải lối tắt thì để nguyên.</summary>
+        private static void RemoveDirectoryLink(string path)
+        {
+            if (Directory.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            {
+                Directory.Delete(path, recursive: false);
+            }
         }
 
         /// <summary>Đang xem trước: nạp family và xuất bị từ chối trước thẻ hỏi, không tạo thư mục, không tính lượt nạp.</summary>
