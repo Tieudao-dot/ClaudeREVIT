@@ -1187,7 +1187,7 @@ namespace AIchatREVIT.Tests.Chat.History
         private static readonly string[] Reviewed =
         {
             @"ChatHistoryController.Conversations.cs | File.WriteAllText(path, RenderExport(title, when, messages, markdown), new UTF8Encoding(true));",
-            @"ChatHistoryController.Deletion.cs | removal = _store!.RemoveConversation(code!, record => Strip(record, target, listed, asked.Messages));",
+            @"ChatHistoryController.Deletion.cs | removal = _store!.RemoveConversation(code!, record => Strip(record, target, listed, asked.Messages),",
             @"ChatHistoryController.Deletion.cs | _store.DeleteProject(code);",
             @"ChatHistoryController.Deletion.cs | _store.DeleteAll();",
             @"ChatHistoryController.Deletion.cs | return _store.DeletedElsewhere(conversation.StampCode, conversation.Stamp, conversation.FileId, conversation.SeenAt.Value, record => StillHolds(record, conversation));",
@@ -1210,9 +1210,10 @@ namespace AIchatREVIT.Tests.Chat.History
             @"ChatHistoryStore.cs | File.SetLastWriteTimeUtc(kept, Now.UtcDateTime);",
             @"ChatHistoryStore.cs | TryDelete(temporary, ref ignored);",
             @"ChatHistoryStore.cs | File.Delete(path);",
+            @"ChatHistoryStore.cs | if (!TryDelete(edit.File, ref ignored))",
+            @"ChatHistoryStore.cs | TryDelete(file, ref ignored);",
             @"ChatHistoryStore.cs | failed |= state == LinkState.Unknown || (state == LinkState.None && !TryDelete(file, ref deleted));",
             @"ChatHistoryStore.cs | failed = !TryDelete(path, ref deleted);",
-            @"ChatHistoryStore.cs | failed |= state == LinkState.Unknown || (state == LinkState.None && !TryDelete(file, ref ignored));",
             @"ChatHistoryStore.cs | File.SetLastWriteTimeUtc(path, written);",
             @"ChatHistoryStore.cs | TryDelete(file, ref deleted);",
             @"ChatHistoryStore.cs | if (!held.Taken || !IsUnderstood(old.Key) || !TryDelete(old.Key, ref deleted))",

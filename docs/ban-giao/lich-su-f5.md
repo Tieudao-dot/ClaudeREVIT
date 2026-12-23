@@ -27,7 +27,7 @@ Báo lỗi: Revit 2024, bản 26.12.4, file mới từ mẫu, chat, lưu lần �
 | Bản giữ dùng chung chỗ `.json.hong` với bản file hỏng | Mỗi file chỉ một trong hai; cái mới đè cái cũ, trừ file hỏng (xem "Bổ sung 23/12") |
 | "Đã nằm trọn" = mỗi cuộc cũ là phần đầu của một cuộc trong bản mới | Không chắc thì giữ bản |
 | Nhận ra "đã xoá ở cửa sổ khác" bỏ qua bản giữ đọc được mà không chứa tin của cửa sổ đang hỏi | Không có điều này thì một bản giữ tạo sau khi xoá làm nội dung đã xoá sống lại ở cửa sổ kia |
-| Xoá một cuộc xoá cả bản giữ (luật sẵn có), dù bản giữ là của lịch sử bị thay | Muốn lấy lại lịch sử cũ thì đừng bấm xoá |
+| ~~Xoá một cuộc xoá cả bản giữ~~ Đã đổi 23/12: chỉ gỡ đúng cuộc đó (xem [`lich-su-sua-nho.md`](lich-su-sua-nho.md)) | Các cuộc khác trong bản giữ còn nguyên |
 | Nhật ký ở file riêng `history.log`, **không** vào "gói báo lỗi" | Khi cần phải gửi tay file này; không làm ngập `commands.log` |
 | Đường dẫn đến muộn mà khách đã gõ thì theo luật lưu lần đầu (gộp) như cũ | Ca gần như không xảy ra |
 
@@ -41,6 +41,8 @@ Báo lỗi: Revit 2024, bản 26.12.4, file mới từ mẫu, chat, lưu lần �
 - Bạn gõ lúc lịch sử đang bị chương trình khác giữ, đóng file, mở lại, **tắt "Lưu lịch sử"** rồi đóng: câu gõ lúc bận mất
   (hạt 703831, có từ trước). S2 không che được vì không có mã tạo file khác.
 - File lịch sử do bản add-in mới hơn ghi: xoá một cuộc không đụng file đó, cũng không xoá bản giữ cạnh nó.
+- Xoá một cuộc: các ca bản giữ còn sót hay bị xoá cả, và ca file chính hỏng vẫn báo "đang bận", ở
+  [`lich-su-sua-nho.md`](lich-su-sua-nho.md) mục "Giới hạn đã biết".
 - Đường dẫn đổi (không phải mã tạo file) thì lịch sử cũ nằm dưới tên băm khác: không mất, không hiện, không có bản giữ.
 
 ## Đọc nhật ký để phân định F5

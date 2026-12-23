@@ -557,7 +557,7 @@ namespace AIchatREVIT.Tests.Chat.History
             DateTime written = DateTime.UtcNow - TimeSpan.FromDays(20);
             File.SetLastWriteTimeUtc(JsonPath(_a), written);
 
-            new ChatHistoryStore(_temp.Path).RemoveConversation(_a.HistoryCode!, r => r.Archived.RemoveAll(_ => true) > 0);
+            new ChatHistoryStore(_temp.Path).RemoveConversation(_a.HistoryCode!, r => r.Archived.RemoveAll(_ => true) > 0, r => false);
 
             Assert.True((File.GetLastWriteTimeUtc(JsonPath(_a)) - written).Duration() < TimeSpan.FromMinutes(1));
         }
