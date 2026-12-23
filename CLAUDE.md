@@ -779,6 +779,14 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   đã dài nên mình vừa tóm tắt phần cũ để chat tiếp. Mình có thể quên vài chi tiết, bạn nhắc lại nếu cần nhé."; "Cuộc trò
   chuyện đã dài quá nên mình chỉ mang theo được mấy tin gần nhất. Bạn nhắc lại kích thước, tầng, loại nếu cần nhé."
   Phương án ở `docs/feedback/tu-nen-addin-phuong-an.md`, nhánh `rvt/fb-tu-nen-addin`.
+- **23/12/2026, hoàn thành việc dang dở rồi ra bản 26.12.6:** chủ dự án dặn qua cuộc gọi (chuyển thành chữ, gửi từ một
+  chat khác có bấm Allow): hoàn thành các việc đang dang dở của AIchatREVIT; xong thì ra một version mới kèm bản cài thử
+  cho chủ dự án; đảm bảo không còn lỗi tiềm ẩn; hỏi chủ dự án ở những điểm cần quyết. Khe tráo file: chủ dự án chọn
+  "Đưa vào, cậu thử trước (Recommended)" (thay chốt tách ra buổi sáng): vào bản 26.12.6, chủ dự án thử nạp family và
+  xuất file trên Revit 2024 trước khi đưa khách. Bản 26.12.6 = bản 26.12.5 + khe tráo file + sửa cổng MCP trên Revit
+  2024 + CI rút ngắn + sửa nút kích hoạt và hai lỗi cùng kiểu + nấc 1 đếm token và dòng ước tính USD + hai lỗi nhỏ lịch
+  sử. Thread UX 3 gộp; bắt buộc một lần chạy đủ xanh; ghi chú bản không viết "không còn lỗi", phải có mục "chưa kiểm
+  được".
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
