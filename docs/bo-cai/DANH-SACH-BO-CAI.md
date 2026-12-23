@@ -35,6 +35,11 @@ artifact là `AIchatREVIT-Setup-26.12.5-thu.exe` (tên file theo nhật ký CI, 
 - **Không cài lùi bản cũ** nếu có dự án nào hơn 20 cuộc trò chuyện (bản cũ cắt còn 20, không báo).
 - **Khung chat trống khi mở lại file:** đừng bấm xoá lịch sử; gửi `%LocalAppData%\AIchatREVIT\logs\history.log` (và
   `history-*.log`).
+- **Giới hạn đã biết khác** (đủ chữ ở mục "Giới hạn đã biết" của ghi chú bản):
+  - thư viện family và xuất file còn khe "tráo file" chưa sửa, cần chương trình khác trên máy cố ý tráo file mới khai
+    thác được;
+  - trên Revit 2024, cổng nội bộ có thể còn mở sau khi đóng Revit, tới khi Claude Code / Notepad do add-in mở tắt hẳn;
+  - tự nén: nếu khách đặt `DISABLE_COMPACT` trong cài đặt Claude Code thì có thể vẫn không tự nén.
 
 Bản dòng 15 (26.12.4) và các bản trước không còn nên dùng. Bản có quản lý thiết bị **không phát cho khách**.
 
