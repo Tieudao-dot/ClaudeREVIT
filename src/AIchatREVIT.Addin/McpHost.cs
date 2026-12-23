@@ -88,6 +88,8 @@ namespace AIchatREVIT.Addin
                 int toolCount = provider.ListTools().Count;
                 server = new McpHttpServer(provider, token, options);
                 server.Faulted += SafetyServices.OnMcpFaulted;
+                // Cổng có thể còn mở sau khi đóng Revit nếu tiến trình con còn sống: không chặn server, ghi vào nhật ký lệnh.
+                server.InheritanceFailed += reason => SafetyServices.Log.Record(new CommandLogEntry(DateTimeOffset.Now, "mcp_server", "{}", CommandOutcome.Error, null, reason, TimeSpan.Zero));
                 server.Start();
                 McpClientConfigFile config = McpClientConfigFile.Write(ClaudeWorkspace.ForCurrentUser().DataDirectory, server.Url, server.OnDemandUrl, token, ToolLimits.ClaudeToolTimeout);
                 return new McpHost(dispatcher, externalEvent, server, config, toolCount);
