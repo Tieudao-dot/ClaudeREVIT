@@ -121,3 +121,9 @@ Cập nhật 23/12: chủ dự án đổi lại, phần này **vào bản 26.12.
   xoá được ngay, file giữ chỗ đã mất; kèm bài đối chứng với tay cầm cố ý cho kế thừa. **Chỉ Windows, chờ CI** (máy Linux
   in "CHƯA KIỂM").
 - Linux: build Release bốn đời 0 lỗi, 0 cảnh báo; test biên dịch ba nền 0 lỗi; `dotnet test` net10.0 5394/5394.
+
+## Lần chạy đủ xanh (23/12/2026)
+
+CI 51258328284 @ `c2e63b5` (đã gộp `9834cb2`): net48 5393/5393, net8.0 5393/5393, net10.0 5394/5394; thử cài, cài đè, gỡ, cài lại, PDF,
+ảnh, ký thử đều đạt. Mọi bài đua tráo 0 lọt; không bài nào in "CHƯA KIỂM". Bài cổng và ba bài `PinInheritanceTests` đạt cả ba nền.
+Còn chờ: chủ dự án thử trên Revit 2024 thật (`docs/checklist-gop-khe-trao.md`).
