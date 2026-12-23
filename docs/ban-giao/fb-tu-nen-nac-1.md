@@ -7,7 +7,8 @@ duyệt "đo trước": **chỉ đọc và ghi lại số token**. Không nén, 
 ## Đã làm
 
 - `Agent/ClaudeCode/ContextUsage.cs` (mới): đọc `usage`, cửa sổ; số thiếu, sai kiểu, lẻ, âm, lớn hơn 100.000.000, tổng 0
-  thì bỏ. Cửa sổ nhỏ hơn số token đo được thì bỏ cửa sổ.
+  thì bỏ. Cửa sổ nhỏ hơn số token đo được thì bỏ cửa sổ. Nhiều mục khớp model mà cửa sổ
+  khác nhau (vd có cả bản thường lẫn `[1m]` trong `modelUsage`) thì cũng bỏ cửa sổ.
 - `ClaudeStreamParser` / `ClaudeStreamEvents`: `message_start` (usage, model), `message_delta` (usage), `result`
   (`modelUsage.*.contextWindow`). Sự kiện có `parent_tool_use_id` đã bị bỏ từ trước.
 - `ClaudeCodeBackend.LastContextUsage`: gắn với đúng phiên. Về "chưa đo" khi: "Cuộc mới", `RestoreConversation` (đổi

@@ -164,6 +164,17 @@ namespace AIchatREVIT.Tests.Agent
             Assert.Equal("0,0200", await Send(new Turn { Version = "2.1.270", Total = "0.02" }));
         }
 
+        /// <summary>Claude Code cập nhật hay hạ bản giữa hai lượt: không bao giờ trừ với tổng của bản không lưu tổng.</summary>
+        [Fact]
+        public async Task VersionChangingBetweenTurns_NeverShowsACumulativeNumber()
+        {
+            await Send(new Turn { Version = "2.1.270", Total = "0.01" });
+            Assert.Null(await Send(new Turn { Total = "0.03" })); // vừa lên bản cộng dồn
+            Assert.Equal("0,0100", await Send(new Turn { Total = "0.04" }));
+            Assert.Equal("0,0200", await Send(new Turn { Version = "2.1.270", Total = "0.02" })); // hạ bản: số của riêng lượt
+            Assert.Null(await Send(new Turn { Total = "0.07" }));
+        }
+
         [Theory]
         [InlineData(null)]
         [InlineData("2.1.340-beta.1")]
