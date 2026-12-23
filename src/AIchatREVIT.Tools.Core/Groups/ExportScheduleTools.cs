@@ -97,10 +97,13 @@ namespace AIchatREVIT.Tools.Core
                             IReadOnlyList<string> sheetNames = XlsxWriter.SheetNames(tables.Select(t => t.Name));
                             List<XlsxSheet> sheets = tables.Select((t, i) => new XlsxSheet(sheetNames[i], t.Rows, t.HeaderRows)).ToList();
                             string stem = M2Files.Stem(folder, name ?? (tables.Count == 1 ? tables[0].Name : project), ".xlsx");
+                            using ExportHold hold = folder.Hold();
                             string path = folder.FilePath(stem, ".xlsx");
+                            hold.CheckBeforeWrite();
                             HashSet<string> before = M2Files.Snapshot(folder);
                             writer.WriteM2Workbook(path, sheets);
                             List<string> added = M2Files.NewFiles(folder, before);
+                            hold.CheckWritten(added);
                             if (added.Count == 0)
                             {
                                 failed.Add(stem + ".xlsx");

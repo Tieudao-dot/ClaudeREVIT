@@ -76,6 +76,22 @@ namespace AIchatREVIT.Tools.Core
         public string Root => Path.Combine(BaseFolder, AppFolderName, ExportFolderName);
 
         /// <summary>
+        /// Cho nút "Thư mục xuất": giữ <see cref="Root"/> (đã tạo) và các thư mục cha trong lúc gọi Explorer. Null nếu không giữ được
+        /// (có lối tắt, tráo, đang bị chương trình khác đổi). Explorer đọc thư mục sau khi đã nhả: việc giữ không che được phần đó.
+        /// </summary>
+        public IDisposable? HoldRoot()
+        {
+            try
+            {
+                return PinChain.Acquire(BaseFolder, Root, targetIsFile: false, checkRootLink: false);
+            }
+            catch (PinException)
+            {
+                return null;
+            }
+        }
+
+        /// <summary>
         /// Chọn (CHƯA tạo) thư mục mới cho một lần xuất của dự án <paramref name="projectTitle"/>. Kiểm: Documents có thật, không
         /// phải đường mạng, đường dẫn an toàn, ổ còn đủ <see cref="ToolLimits.ExportMinFreeDiskMb"/> MB. Lỗi thì
         /// <see cref="ToolException"/> có lời cho Claude; không có gì được tạo.
@@ -298,7 +314,7 @@ namespace AIchatREVIT.Tools.Core
                 for (int i = 0; i < ExportLocations.NameAttempts; i++)
                 {
                     PickFreeName(planning: false);
-                    Directory.CreateDirectory(FullPath);
+                    PinChain.CreateFolders(_locations.BaseFolder, FullPath);
 
                     // Kiểm lại sau khi tạo: giữa lúc kiểm và lúc tạo có thể có lối tắt chen vào, hay một lần xuất khác đã ghi vào.
                     string? problem = SafePaths.Problem(_locations.BaseFolder, Relative(), out string full, checkRootForLink: false);
@@ -316,12 +332,29 @@ namespace AIchatREVIT.Tools.Core
                     _attempt++;
                 }
             }
+            catch (PinException ex)
+            {
+                throw new ToolException(ExportErrors.UnsafeExportPath(ex.Message), ex);
+            }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 throw new ToolException(ExportErrors.CannotCreateFolder(ex.Message), ex);
             }
 
             throw new ToolException(ExportErrors.CannotCreateFolder("too many export folders with the same time stamp."));
+        }
+
+        /// <summary>Giữ thư mục này (đã tạo) trong lúc ghi file vào đó; bỏ (<c>Dispose</c>) ngay khi ghi xong.</summary>
+        internal ExportHold Hold()
+        {
+            try
+            {
+                return ExportHold.Acquire(_locations.BaseFolder, FullPath);
+            }
+            catch (PinException ex)
+            {
+                throw new ToolException(ExportErrors.CannotHold(ex.Message), ex);
+            }
         }
 
         /// <summary>

@@ -989,10 +989,14 @@ namespace AIchatREVIT.Tests.Tools
                 throw new InvalidOperationException("Thư mục xuất chưa có: " + folder);
             }
 
+            BeforeRevitTouchesFile?.Invoke(); // Revit thật mất một lúc giữa khi nhận đường dẫn và khi mở file
             System.IO.File.WriteAllText(path, "AIchatREVIT fake export " + expected);
             ExportedFiles.Add(path);
             return path;
         }
+
+        /// <summary>Chen vào ngay trước khi Revit giả mở / ghi file theo đường dẫn (test tráo file: Revit thật không mở tức thì).</summary>
+        public Action? BeforeRevitTouchesFile { get; set; }
 
         private void WriteOp()
         {

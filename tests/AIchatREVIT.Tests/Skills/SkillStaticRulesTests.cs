@@ -74,6 +74,14 @@ namespace AIchatREVIT.Tests.Skills
             Assert.Single(AllSources().SelectMany(s => Regex.Matches(s.Code, @"""user32(\.dll)?""", RegexOptions.IgnoreCase).Cast<Match>()));
             // EntryPoint có thể trỏ cái tên FlashWindowEx sang một hàm khác của user32.
             Assert.DoesNotContain("EntryPoint", AllSources().Single(s => Rel(s.Path) == "src/AIchatREVIT.Chat/AttentionSignal.cs").Code);
+            // MCP server: đúng một hàm của kernel32, SetHandleInformation, để bỏ cờ kế thừa của socket (net48 mặc định cho tiến
+            // trình con kế thừa nên cổng vẫn mở sau khi đóng Revit; netstandard2.0 không có API .NET cho việc này).
+            List<string> mcp = Files("AIchatREVIT.Mcp")
+                .SelectMany(s => Regex.Matches(s.Code, @"\[DllImport\(\s*""(?<dll>[^""]+)""[\s\S]*?\bextern\s+[\w\[\]]+\s+(?<name>\w+)\s*\(").Cast<Match>()
+                    .Select(m => Rel(s.Path) + ":" + m.Groups["dll"].Value + ":" + m.Groups["name"].Value))
+                .ToList();
+            Assert.Equal(new[] { "src/AIchatREVIT.Mcp/HandleInheritance.cs:kernel32.dll:SetHandleInformation" }, mcp);
+            Assert.DoesNotContain("EntryPoint", Files("AIchatREVIT.Mcp").Single(s => Rel(s.Path) == "src/AIchatREVIT.Mcp/HandleInheritance.cs").Code);
             foreach ((string path, string code) in AllSources())
             {
                 foreach (Match m in import.Matches(code))

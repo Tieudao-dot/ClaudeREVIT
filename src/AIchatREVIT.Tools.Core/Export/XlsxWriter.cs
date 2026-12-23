@@ -106,7 +106,18 @@ namespace AIchatREVIT.Tools.Core
 
                 // Không đệm trong FileStream (bufferSize 1): gói đã nằm trọn trong bộ nhớ; lỗi đĩa ném ngay trong try bên dưới, lúc đóng
                 // file không còn gì để ghi nên không ném lỗi thứ hai che mất câu báo file dở.
-                using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read, 1))
+                // Kiểm vị trí thật của file vừa tạo TRƯỚC khi ghi byte nào (Files/PathPin.cs).
+                FileStream created;
+                try
+                {
+                    created = ExportHold.CreateNewFile(path, FileMode.CreateNew);
+                }
+                catch (PinException ex)
+                {
+                    throw new ToolException(ExportErrors.CannotHold(ex.Message), ex);
+                }
+
+                using (FileStream stream = created)
                 {
                     // File đã tạo: từ đây lỗi đĩa có thể để lại file dở. Lỗi trước dòng này (file đã có…) vẫn ném nguyên như cũ.
                     try

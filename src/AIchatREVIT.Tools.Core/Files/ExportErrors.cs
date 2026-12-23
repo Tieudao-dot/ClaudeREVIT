@@ -23,6 +23,15 @@ namespace AIchatREVIT.Tools.Core
             "AIchatREVIT cannot write the export there: " + reason + " Nothing was exported. Export files only go to the user's "
             + "Documents\\AIchatREVIT\\Xuat folder, which must be a normal local folder (not a network path, junction or symbolic link).";
 
+        /// <summary>Không giữ được thư mục xuất trong lúc ghi (<c>Files/PathPin.cs</c>).</summary>
+        public static string CannotHold(string reason) =>
+            "AIchatREVIT could not lock the export folder for writing: " + reason + " Nothing was exported there. Ask the user to close programs that "
+            + "are moving or syncing that folder, then try again.";
+
+        /// <summary>Đuôi của lỗi Revit khi xuất: nói rõ add-in đang giữ thư mục, để người đọc nhật ký biết mà xét.</summary>
+        public static string WhileHeld(string message) =>
+            message + " (While Revit writes, AIchatREVIT keeps the export folder locked against renaming and deleting.)";
+
         /// <summary>Ổ chứa thư mục xuất còn quá ít chỗ.</summary>
         public static string NotEnoughDiskSpace(long freeMb) =>
             "Not enough free disk space for the export: the drive of the Documents\\AIchatREVIT\\Xuat folder has "
