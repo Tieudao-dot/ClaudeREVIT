@@ -148,6 +148,9 @@ namespace AIchatREVIT.Tests.Device
         /// <summary>Giữ lời gọi tới khi mở (thử không chặn luồng khởi động).</summary>
         public TaskCompletionSource<bool>? Hold { get; set; }
 
+        /// <summary>Báo khi một yêu cầu đã tới máy chủ (trước khi chờ <see cref="Hold"/>), để test khỏi phải dò theo giờ.</summary>
+        public TaskCompletionSource<bool>? Received { get; set; }
+
         public int Calls
         {
             get { lock (_gate) { return _bodies.Count; } }
@@ -180,6 +183,7 @@ namespace AIchatREVIT.Tests.Device
                 _bodies.Add(jsonBody);
             }
 
+            Received?.TrySetResult(true);
             if (Hold != null)
             {
                 await Hold.Task.ConfigureAwait(false);

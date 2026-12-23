@@ -445,16 +445,27 @@ namespace AIchatREVIT.Chat.Device
                 DeviceActionResult result = t.Status == TaskStatus.RanToCompletion ? t.Result : new DeviceActionResult(DeviceActionOutcome.BadData);
                 _dispatcher.Post(() =>
                 {
-                    if (clearKey && result.Outcome != DeviceActionOutcome.KeyBadFormat && result.Outcome != DeviceActionOutcome.KeyWrong)
+                    if (clearKey && !KeepsTypedKey(result.Outcome))
                     {
                         _keyText = string.Empty;
                     }
 
-                    _lockFeedback = DeviceTexts.ActionResult(result, requestActivation);
+                    // Busy: không nhớ câu "đang hỏi". Refresh tự hiện câu đó khi còn đang hỏi và bỏ khi lần hỏi kia xong; nhớ lại
+                    // thì câu nằm mãi trên thẻ, khách tưởng yêu cầu của mình đã gửi.
+                    _lockFeedback = result.Outcome == DeviceActionOutcome.Busy ? null : DeviceTexts.ActionResult(result, requestActivation);
                     Refresh();
                 });
             }, TaskScheduler.Default);
         }
+
+        /// <summary>
+        /// Giữ key trong ô (chỉ trong bộ nhớ) khi nó sai để khách sửa, hay khi máy chủ chưa xét được nó (đang bận, không có mạng,
+        /// máy chủ không trả lời, quá giới hạn, chưa dựng xong) để khách khỏi gõ lại. Không tự gửi lại: khách phải bấm.
+        /// </summary>
+        private static bool KeepsTypedKey(DeviceActionOutcome outcome) =>
+            outcome == DeviceActionOutcome.KeyBadFormat || outcome == DeviceActionOutcome.KeyWrong || outcome == DeviceActionOutcome.Busy
+            || outcome == DeviceActionOutcome.NoNetwork || outcome == DeviceActionOutcome.ServerNoAnswer
+            || outcome == DeviceActionOutcome.TryLater || outcome == DeviceActionOutcome.ServerNotReady;
 
         /// <summary>
         /// Máy chủ đã lọc theo bản máy gửi lên (spec.md mục 4.3); add-in lọc thêm: "Có bản X" khi đang chạy X hay mới hơn, và
