@@ -335,16 +335,13 @@ namespace AIchatREVIT.Device
             return CheckCoreAsync(DeviceRequest.Status, null, cancellationToken);
         }
 
-        /// <summary>Nút "Gửi yêu cầu kích hoạt": tối đa một lần mỗi <see cref="DeviceLimits.ManualCheckMinInterval"/>.</summary>
-        public Task<DeviceActionResult> RequestActivationAsync(CancellationToken cancellationToken = default)
-        {
-            if (!TryManual(ref _lastActivationRequest))
-            {
-                return Task.FromResult(new DeviceActionResult(DeviceActionOutcome.TooSoon));
-            }
-
-            return CheckCoreAsync(DeviceRequest.RequestActivation, null, cancellationToken);
-        }
+        /// <summary>
+        /// Nút "Gửi yêu cầu kích hoạt": tối đa một lần gửi mỗi <see cref="DeviceLimits.ManualCheckMinInterval"/>. Giờ bấm chỉ được
+        /// ghi khi yêu cầu thật sự gửi đi (gửi hỏng vẫn tính): lần bấm trúng lúc đang hỏi máy chủ (<see cref="DeviceActionOutcome.Busy"/>)
+        /// không gửi gì nên không chặn lần bấm sau.
+        /// </summary>
+        public Task<DeviceActionResult> RequestActivationAsync(CancellationToken cancellationToken = default) =>
+            CheckCoreAsync(DeviceRequest.RequestActivation, null, cancellationToken, _clock());
 
         /// <summary>Nhập key: kiểm dạng ngay trên máy (sai dạng thì không gửi), rồi hỏi máy chủ.</summary>
         public Task<DeviceActionResult> EnterKeyAsync(string? typed, CancellationToken cancellationToken = default)
@@ -574,7 +571,7 @@ namespace AIchatREVIT.Device
             DateTime now = _clock();
             lock (_gate)
             {
-                if (last.HasValue && now >= last.Value && now - last.Value < DeviceLimits.ManualCheckMinInterval)
+                if (IsTooSoon(last, now))
                 {
                     return false;
                 }
@@ -584,7 +581,11 @@ namespace AIchatREVIT.Device
             }
         }
 
-        private async Task<DeviceActionResult> CheckCoreAsync(string viec, string? key, CancellationToken cancellationToken)
+        private static bool IsTooSoon(DateTime? last, DateTime now) =>
+            last.HasValue && now >= last.Value && now - last.Value < DeviceLimits.ManualCheckMinInterval;
+
+        /// <summary><paramref name="activationClickUtc"/>: giờ khách bấm Gửi yêu cầu kích hoạt (null với việc khác).</summary>
+        private async Task<DeviceActionResult> CheckCoreAsync(string viec, string? key, CancellationToken cancellationToken, DateTime? activationClickUtc = null)
         {
             if (!Config.IsConnected)
             {
@@ -601,10 +602,26 @@ namespace AIchatREVIT.Device
                 return new DeviceActionResult(DeviceActionOutcome.Busy);
             }
 
+            // Xét sau khi đã giữ _busy (và ghi trước khi nhả): hai lần bấm không thể cùng lọt qua.
+            if (activationClickUtc.HasValue)
+            {
+                bool tooSoon;
+                lock (_gate)
+                {
+                    tooSoon = IsTooSoon(_lastActivationRequest, activationClickUtc.Value);
+                }
+
+                if (tooSoon)
+                {
+                    Volatile.Write(ref _busy, 0);
+                    return new DeviceActionResult(DeviceActionOutcome.TooSoon);
+                }
+            }
+
             OnChanged();
             try
             {
-                return await CheckOnceAsync(viec, key, cancellationToken).ConfigureAwait(false);
+                return await CheckOnceAsync(viec, key, cancellationToken, activationClickUtc).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -622,7 +639,7 @@ namespace AIchatREVIT.Device
             }
         }
 
-        private async Task<DeviceActionResult> CheckOnceAsync(string viec, string? key, CancellationToken cancellationToken)
+        private async Task<DeviceActionResult> CheckOnceAsync(string viec, string? key, CancellationToken cancellationToken, DateTime? activationClickUtc)
         {
             string? claude = null;
             if (_options.ClaudeCodeVersion != null)
@@ -641,6 +658,13 @@ namespace AIchatREVIT.Device
             JsonValue body = DeviceRequest.Build(viec, Machine, nonce, claude, key);
             string shown = DeviceRequest.ForDisplay(viec, Machine, claude);
             DateTime sentAt = _clock();
+            if (activationClickUtc.HasValue)
+            {
+                lock (_gate)
+                {
+                    _lastActivationRequest = activationClickUtc;
+                }
+            }
 
             TransportResult answer = await _options.Transport.PostAsync(Config.WebApp!, body.ToJson(), DeviceLimits.ServerTimeout, cancellationToken).ConfigureAwait(false);
             DateTime now = _clock();

@@ -16,6 +16,8 @@ namespace AIchatREVIT.Tests.Device
     {
         private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
 
+        private static TaskCompletionSource<bool> NewSignal() => new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
         [Fact]
         public async Task Start_ReturnsAtOnce_AndTheFirstCheckWaitsARandomDelay()
         {
@@ -104,6 +106,96 @@ namespace AIchatREVIT.Tests.Device
                 Assert.Equal(DeviceStatusKind.Active, status.Kind);
                 Assert.True(status.CanChat);
                 Assert.Equal(DeviceCheckFailure.None, rig.Service.LastFailure);
+            }
+        }
+
+        [Fact]
+        public async Task ActivationClickDuringABackgroundCheck_IsNotSent_AndDoesNotCountAgainstTheOneMinuteLimit()
+        {
+            using (var rig = new DeviceRig())
+            {
+                var release = NewSignal();
+                var received = NewSignal();
+                rig.Server.Hold = release;
+                rig.Server.Received = received;
+
+                // Bấm Gửi trong khung chat mở một lần hỏi nền; máy chủ giữ nó lại.
+                rig.Service.CheckBeforeTurn();
+                await Task.WhenAny(received.Task, Task.Delay(Wait));
+                Assert.True(received.Task.IsCompleted && rig.Service.IsBusy);
+
+                // Lần bấm trúng lúc bận phải trả lời ngay (không await trước khi kiểm: lỡ nó đi gửi thì test đỏ chứ không treo).
+                Task<DeviceActionResult> colliding = rig.Service.RequestActivationAsync();
+                Assert.True(colliding.IsCompleted);
+                Assert.Equal(DeviceActionOutcome.Busy, (await colliding).Outcome);
+                Assert.Equal(1, rig.Server.Calls);
+
+                var idle = NewSignal();
+                rig.Service.Changed += (s, e) =>
+                {
+                    if (!rig.Service.IsBusy)
+                    {
+                        idle.TrySetResult(true);
+                    }
+                };
+                release.SetResult(true);
+                await Task.WhenAny(idle.Task, Task.Delay(Wait));
+                Assert.True(idle.Task.IsCompleted);
+
+                // Đồng hồ giả chưa nhích: lần bấm trước không gửi gì nên lần này phải được gửi, rồi mới tính một phút.
+                Assert.Equal(DeviceActionOutcome.Done, (await rig.Service.RequestActivationAsync()).Outcome);
+                Assert.Equal(2, rig.Server.Calls);
+                Assert.Contains("xinKichHoat", rig.Server.Bodies.Last());
+                Assert.Equal(DeviceActionOutcome.TooSoon, (await rig.Service.RequestActivationAsync()).Outcome);
+                Assert.Equal(2, rig.Server.Calls);
+            }
+        }
+
+        [Fact]
+        public async Task ActivationClickedAgainWhileItIsBeingSent_IsSentOnlyOnce()
+        {
+            using (var rig = new DeviceRig())
+            {
+                var release = NewSignal();
+                rig.Server.Hold = release;
+
+                Task<DeviceActionResult> first = rig.Service.RequestActivationAsync();
+                Task<DeviceActionResult> second = rig.Service.RequestActivationAsync();
+                Assert.True(second.IsCompleted);
+                Assert.Equal(DeviceActionOutcome.Busy, (await second).Outcome);
+
+                release.SetResult(true);
+                Assert.Equal(DeviceActionOutcome.Done, (await first).Outcome);
+                Assert.Equal(DeviceActionOutcome.TooSoon, (await rig.Service.RequestActivationAsync()).Outcome);
+                Assert.Equal(1, rig.Server.Calls);
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task ActivationThatWasSentButFailed_StillCountsAgainstTheOneMinuteLimit(bool transportThrows)
+        {
+            using (var rig = new DeviceRig())
+            {
+                if (transportThrows)
+                {
+                    rig.Server.Tamper = _ => throw new InvalidOperationException();
+                }
+                else
+                {
+                    rig.Server.Fail = TransportOutcome.NoNetwork;
+                }
+
+                DeviceActionOutcome failed = transportThrows ? DeviceActionOutcome.BadData : DeviceActionOutcome.NoNetwork;
+                Assert.Equal(failed, (await rig.Service.RequestActivationAsync()).Outcome);
+                rig.Clock.Advance(DeviceLimits.ManualCheckMinInterval - TimeSpan.FromSeconds(1));
+                Assert.Equal(DeviceActionOutcome.TooSoon, (await rig.Service.RequestActivationAsync()).Outcome);
+                Assert.Equal(1, rig.Server.Calls);
+
+                rig.Clock.Advance(TimeSpan.FromSeconds(1));
+                Assert.Equal(failed, (await rig.Service.RequestActivationAsync()).Outcome);
+                Assert.Equal(2, rig.Server.Calls);
             }
         }
 
