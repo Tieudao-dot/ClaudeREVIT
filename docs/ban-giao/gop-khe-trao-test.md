@@ -93,3 +93,15 @@ chỗ lệch là đích chưa có.
 - `SafePaths.Problem` (không sửa) so chữ theo cùng cách: đích **tuyệt đối, chưa có** dưới gốc viết tên ngắn có thể bị từ
   chối trên net48. Mã sản phẩm truyền đích tương đối (ghép sau khi gốc đã chuẩn hoá), trừ nút "Thư mục xuất" (đích tuyệt
   đối); Windows trả Documents bằng tên dài nên thực tế không gặp.
+
+## Kết quả CI Windows (23/12/2026)
+
+| Lần chạy | Commit | Ba nền | Bài đỏ |
+| --- | --- | --- | --- |
+| 51225759145 | `4d8e48e` | 5382/5382, 5383/5383, 5381/5382 | `PinWindowsTests.ShortNames_AndOtherLetterCase_AreNotRefused` (net48): từ chối nhầm, đã sửa ở `aa8653d` |
+| 51230049063 | `aa8653d` | 5383/5383, 5383/5383, 5383/5384 | Ngoài phần này: `PreviewViewModelTests.RealGate_HostileIntents_…` chờ quá 10 giây |
+| 51232504340 (chạy đầy đủ) | `aa8653d` | 5383/5383, 5384/5384, 5382/5383 | Ngoài phần này: `McpServerTests.Stop_ClosesThePort_AndIsIdempotent`, cổng vừa đóng vẫn kết nối được |
+
+- Ở cả ba lần, mọi bài đua tráo cho 0 lần lọt trên ba nền; ở `aa8653d` mọi bài của `Tools/Pin` đạt, không bài nào in "CHƯA KIỂM".
+- **Chưa có lần CI nào xanh trọn trên `aa8653d`**, nên bước thử cài thật chưa chạy cho nhánh này.
+- Chưa chạy trên Revit thật.
