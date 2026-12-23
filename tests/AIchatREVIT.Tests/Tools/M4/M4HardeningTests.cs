@@ -1,8 +1,11 @@
+using System;
+using System.Diagnostics;
 using System.Linq;
 using System.Text.RegularExpressions;
 using AIchatREVIT.Json;
 using AIchatREVIT.Tools.Core;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace AIchatREVIT.Tests.Tools.M4
 {
@@ -13,6 +16,13 @@ namespace AIchatREVIT.Tests.Tools.M4
     /// </summary>
     public sealed class M4HardeningTests
     {
+        private readonly ITestOutputHelper _output;
+
+        public M4HardeningTests(ITestOutputHelper output)
+        {
+            _output = output;
+        }
+
         private const string Wall = "\"level\":\"Level 1\",\"curtain_type\":\"Storefront\",\"height_mm\":3000";
 
         private const string Shape = "\"shape\":[{\"u_mm\":0,\"z_mm\":3000},{\"u_mm\":6000,\"z_mm\":3000}]";
@@ -234,12 +244,16 @@ namespace AIchatREVIT.Tests.Tools.M4
         [Fact]
         public void RoomSeparation_200Lines_AreOneUndoStep_AndTheDeclaredCountIs201()
         {
-            using (var h = new ToolHarness())
+            // 200 đường là lô lớn nhất: trên CI Windows đang tải nặng, hạn chờ xong 20 giây (giờ thật) của ToolHarness bị vượt dù
+            // lệnh vẫn đúng. Chỉ test này nới hạn (vẫn dưới mốc báo treo 5 phút); mặc định của harness và add-in giữ nguyên.
+            using (var h = new ToolHarness(finishTimeout: TimeSpan.FromSeconds(120)))
             {
                 h.Revit.Nc3AddView(Nc3ViewKind.FloorPlan, "Level 1", 1);
                 h.Confirmation.Answer = true;
                 string lines = string.Join(",", Enumerable.Range(0, ToolLimits.MaxRoomSeparationLines).Select(i => "[[" + (i * 100) + ",0],[" + (i * 100) + ",1000]]"));
+                Stopwatch watch = Stopwatch.StartNew();
                 JsonValue result = h.Ok(RoomSeparationTools.CreateRoomSeparationLines, "{\"level\":\"Level 1\",\"lines\":[" + lines + "]}");
+                _output.WriteLine("Gọi 200 đường phân phòng mất " + watch.ElapsedMilliseconds + " ms");
                 Assert.Equal(200, result["created"].AsInt64);
                 Assert.Equal(201, h.Log.Last.ElementCount);
                 Assert.Equal(201, h.Revit.ElementsOf(FakeRevit.M4RoomSeparationCategory).Count() + h.Revit.ElementsOf("Sketch Planes").Count());
