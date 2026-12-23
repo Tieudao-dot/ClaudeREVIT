@@ -314,6 +314,165 @@ namespace AIchatREVIT.Tests
             }
         }
 
+        // ---- Không nới lỏng lặng lẽ: điều kiện của từng bước và chỗ được phép bỏ qua lỗi bị khoá từng chữ ----
+
+        private const string StandardUserGate = "(runner.environment == 'github-hosted' || vars.CI_ALLOW_INSTALL_TESTS == 'true')";
+
+        [Fact]
+        public void EveryStepCondition_IsExactlyTheExpectedOne()
+        {
+            var expected = new Dictionary<string, string>
+            {
+                ["Lấy mã"] = "",
+                ["Chọn phạm vi chạy"] = "",
+                ["Kiểm công cụ có sẵn trên máy riêng"] = "runner.environment == 'self-hosted'",
+                ["Cài .NET 8 và .NET 10"] = "runner.environment == 'github-hosted' && steps.scope.outputs.dotnet == 'true'",
+                ["Cài Node 22"] = "runner.environment == 'github-hosted'",
+                ["Test máy chủ quản lý thiết bị (Apps Script, Node)"] = "",
+                ["Bộ nhớ đệm gói NuGet"] = "runner.environment == 'github-hosted' && steps.scope.outputs.dotnet == 'true'",
+                ["Kiểm Inno Setup 6"] = "steps.scope.outputs.installer == 'true'",
+                ["Chuẩn bị chứng thư ký số (chỉ khi có secret)"] = "steps.scope.outputs.full == 'true'",
+                [FullBuild] = "steps.scope.outputs.full == 'true'",
+                [InstallerBuild] = "steps.scope.outputs.full != 'true' && steps.scope.outputs.installer == 'true'",
+                [NormalBuild] = "steps.scope.outputs.dotnet == 'true' && steps.scope.outputs.installer != 'true'",
+                ["Xoá chứng thư ký số tạm"] = "always() && steps.scope.outputs.full == 'true'",
+                ["Thử mở cổng 127.0.0.1 bằng tài khoản thường (câu hỏi kỹ thuật a)"] = "success() && steps.scope.outputs.installer == 'true' && " + StandardUserGate,
+                ["Thử cài, cài đè, gỡ, cài lại bộ cài (kể cả bằng tài khoản thường)"] = "success() && steps.scope.outputs.installer == 'true' && " + StandardUserGate,
+                ["Thử cài bản cài thử (không quản lý thiết bị)"] = "success() && steps.scope.outputs.installer == 'true' && " + StandardUserGate,
+                ["Ghi chú - bước thử cài thật bị bỏ qua trên máy riêng"] = "success() && steps.scope.outputs.installer == 'true' && runner.environment == 'self-hosted' && vars.CI_ALLOW_INSTALL_TESTS != 'true'",
+                ["Lưu file cài thử để tải về"] = "always() && steps.scope.outputs.installer == 'true'",
+                ["Lưu file cài để tải về"] = "always() && steps.scope.outputs.installer == 'true'",
+                ["Lưu bản build để tải về"] = "always() && steps.scope.outputs.dotnet == 'true'",
+                ["Thử tạo PDF của Skill vẽ (giai đoạn 5)"] = "success() && steps.scope.outputs.pdf == 'true'",
+                ["Lưu kết quả thử PDF"] = "always() && steps.scope.outputs.pdf == 'true'",
+                ["Chụp ảnh giao diện khung chat"] = "${{ !cancelled() && steps.scope.outputs.ui == 'true' }}",
+                ["Lưu ảnh giao diện"] = "always() && steps.scope.outputs.ui == 'true'",
+                ["Thử bước ký bằng chứng thư tự ký (sinh lúc chạy, không lưu)"] = "success() && steps.scope.outputs.full == 'true'",
+                ["Dọn thư mục làm việc (máy riêng)"] = "always() && runner.environment == 'self-hosted'",
+            };
+
+            string workflow = Workflow();
+            var actual = WorkflowSteps(workflow).ToDictionary(s => s.Key, s => Regex.Match(s.Value, @"(?m)^        if: (.*)$").Groups[1].Value);
+            Assert.Equal(expected.OrderBy(p => p.Key, StringComparer.Ordinal), actual.OrderBy(p => p.Key, StringComparer.Ordinal));
+            // Không có bước không tên, không có điều kiện ở cấp job.
+            Assert.Equal(expected.Count, Regex.Matches(workflow.Substring(workflow.IndexOf("\n    steps:\n", StringComparison.Ordinal)), @"(?m)^      - ").Count);
+            Assert.DoesNotMatch(@"(?m)^    if:", workflow);
+        }
+
+        [Fact]
+        public void ContinueOnError_IsOnlyOnTheThreeInformationalSteps()
+        {
+            string workflow = Regex.Replace(Workflow(), @"(?m)^\s*#.*$", string.Empty);
+            Assert.Equal(new[]
+            {
+                "Chụp ảnh giao diện khung chat",
+                "Thử mở cổng 127.0.0.1 bằng tài khoản thường (câu hỏi kỹ thuật a)",
+                "Thử tạo PDF của Skill vẽ (giai đoạn 5)",
+            }, WorkflowSteps(workflow).Where(s => s.Value.Contains("continue-on-error")).Select(s => s.Key).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+            // Ba chỗ đó là tất cả: không có ở cấp job hay chỗ nào khác.
+            Assert.Equal(3, Regex.Matches(workflow, "continue-on-error").Count);
+        }
+
+        private static Dictionary<string, string> WorkflowSteps(string workflow) =>
+            Regex.Split(workflow, @"(?m)^      - name: ").Skip(1).ToDictionary(
+                block => block.Substring(0, block.IndexOf('\n')),
+                block => block);
+
+        // ---- Đoạn chạy test của build.ps1 chạy thật, với "dotnet" giả ----
+
+        [Theory]
+        [InlineData("", "", true)]
+        [InlineData("main", "", false)]
+        [InlineData("flaky", "", false)]
+        [InlineData("", "main", false)]
+        [InlineData("", "flaky", false)]
+        public void BuildScript_FailsWhenAPassFailsOrRunsNothing_AndAlwaysRunsBothPasses(string failingPass, string emptyPass, bool succeeds)
+        {
+            string? shell = FindPowerShell();
+            if (shell == null)
+            {
+                return;
+            }
+
+            string repo = Path.Combine(Path.GetTempPath(), "aichat-build-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(repo, "build"));
+                File.Copy(RepoLayout.PathOf("build.ps1"), Path.Combine(repo, "build.ps1"));
+                File.Copy(RepoLayout.PathOf("build", "check-test-results.ps1"), Path.Combine(repo, "build", "check-test-results.ps1"));
+                File.WriteAllText(Path.Combine(repo, "run.ps1"), FakeDotnetRunner);
+                Git(repo, "init", "-q");
+
+                var info = new ProcessStartInfo(shell, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + Path.Combine(repo, "run.ps1") + "\"")
+                {
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    WorkingDirectory = repo,
+                };
+                info.EnvironmentVariables["FAKE_FAIL"] = failingPass;
+                info.EnvironmentVariables["FAKE_EMPTY"] = emptyPass;
+                string output;
+                int exit;
+                using (var process = Process.Start(info)!)
+                {
+                    System.Threading.Tasks.Task<string> errors = process.StandardError.ReadToEndAsync();
+                    output = process.StandardOutput.ReadToEnd();
+                    Assert.True(process.WaitForExit(120000), "build.ps1 chạy quá lâu");
+                    output += errors.Result;
+                    exit = process.ExitCode;
+                }
+
+                Assert.True((exit == 0) == succeeds, "mã thoát " + exit + "\n" + output);
+                string[] calls = File.ReadAllLines(Path.Combine(repo, "calls.txt")).Where(l => l.StartsWith("test ", StringComparison.Ordinal)).ToArray();
+                Assert.Equal(2, calls.Length);
+                Assert.Contains("--filter Category!=Flaky&FullyQualifiedName!~AIchatREVIT.Tests.Chat.History.HistoryRandomTests. ", calls[0]);
+                Assert.Contains("--filter Category=Flaky ", calls[1]);
+                Assert.All(calls, c => Assert.EndsWith("-f net48", c));
+                Assert.Equal(succeeds, output.Contains("== Done."));
+            }
+            finally
+            {
+                if (Directory.Exists(repo))
+                {
+                    foreach (string file in Directory.GetFiles(repo, "*", SearchOption.AllDirectories))
+                    {
+                        File.SetAttributes(file, FileAttributes.Normal);
+                    }
+
+                    Directory.Delete(repo, true);
+                }
+            }
+        }
+
+        /// <summary>Hàm "dotnet" đứng trước chương trình thật: dựng file add-in giả, ghi .trx, đặt mã thoát theo biến môi trường.</summary>
+        private const string FakeDotnetRunner = @"
+$ErrorActionPreference = 'Stop'
+function global:dotnet {
+    $line = $args -join ' '
+    Add-Content -LiteralPath (Join-Path $PSScriptRoot 'calls.txt') -Value $line
+    $global:LASTEXITCODE = 0
+    if ($args[0] -eq 'build') {
+        $version = [regex]::Match($line, 'RevitVersion=(\d+)').Groups[1].Value
+        $dir = Join-Path $PSScriptRoot ""out/Revit$version""
+        New-Item -ItemType Directory -Force -Path (Join-Path $dir 'AIchatREVIT/skills/x') | Out-Null
+        foreach ($name in @('AIchatREVIT.addin', 'AIchatREVIT/AIchatREVIT.Addin.dll', 'AIchatREVIT/skills/x/SKILL.md')) {
+            Set-Content -LiteralPath (Join-Path $dir $name) -Value 'x'
+        }
+        return
+    }
+    $results = $args[[array]::IndexOf($args, '--results-directory') + 1]
+    $pass = Split-Path -Leaf $results
+    New-Item -ItemType Directory -Force -Path $results | Out-Null
+    $count = 3
+    $definitions = '<TestDefinitions><UnitTest name=""t"" storage=""d:\a\bin\release\net48\x.tests.dll"" /></TestDefinitions>'
+    if ($env:FAKE_EMPTY -eq $pass) { $count = 0; $definitions = '' }
+    Set-Content -LiteralPath (Join-Path $results 'a.trx') -Value ""<TestRun>$definitions<ResultSummary><Counters executed=`""$count`"" /></ResultSummary></TestRun>""
+    if ($env:FAKE_FAIL -eq $pass) { $global:LASTEXITCODE = 1 }
+}
+& (Join-Path $PSScriptRoot 'build.ps1') -RevitVersions 2024 -TestFrameworks net48 -ExcludeSlowTests -SkipInstaller
+";
+
         // ---- build/ci-scope.ps1 chạy thật (cần PowerShell; máy không có thì bỏ qua, CI Windows và máy cloud Linux có) ----
 
         private static Dictionary<string, string>? Run(string branch, string? eventName = null, string[]? files = null, string full = "false", string before = "", string? summary = null, string? workDir = null)
