@@ -418,10 +418,46 @@ namespace AIchatREVIT.Tools.Core
             _pins.Clear();
         }
 
+        /// <summary>
+        /// Đường dẫn đầy đủ viết cùng một kiểu dù đích đã có hay chưa. <see cref="Path.GetFullPath(string)"/> đổi tên ngắn 8.3
+        /// (<c>THUMUC~1</c>) thành tên dài cho đường dẫn đã có, nhưng trên .NET Framework 4.8 có lúc để nguyên khi phần cuối chưa
+        /// có: gốc thành tên dài, đích còn tên ngắn, so chữ thì đích "nằm ngoài" gốc. Nên chuẩn hoá phần đã có riêng rồi nối
+        /// phần chưa có.
+        /// </summary>
+        internal static string Normalize(string path) =>
+            Normalize(path, p => Directory.Exists(p) || File.Exists(p), Path.GetFullPath);
+
+        /// <summary>Phần tính thuần (test truyền sẵn hai cách viết).</summary>
+        internal static string Normalize(string path, Func<string, bool> exists, Func<string, string> fullPath)
+        {
+            string full = fullPath(path);
+            var missing = new Stack<string>();
+            string current = full;
+            while (!exists(current))
+            {
+                string? parent = Path.GetDirectoryName(current);
+                if (string.IsNullOrEmpty(parent) || parent!.Length >= current.Length)
+                {
+                    return full;
+                }
+
+                missing.Push(Path.GetFileName(current));
+                current = parent;
+            }
+
+            string result = fullPath(current);
+            while (missing.Count > 0)
+            {
+                result = Path.Combine(result, missing.Pop());
+            }
+
+            return result;
+        }
+
         private void Walk(string target, bool targetIsFile, bool create)
         {
-            string root = Path.GetFullPath(_root);
-            string full = Path.GetFullPath(target);
+            string root = Normalize(_root);
+            string full = Normalize(target);
             if (!SafePaths.IsInside(root, full))
             {
                 throw new PinException("it is outside the allowed folder.");
@@ -497,7 +533,7 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         public static FileStream CreateNewFile(string path, FileMode mode)
         {
-            string folder = Path.GetDirectoryName(Path.GetFullPath(path))!;
+            string folder = PinChain.Normalize(Path.GetDirectoryName(Path.GetFullPath(path))!);
             ExportHold? current = _current;
             if (current != null && PathPin.Same(current._chain.Leaf.FullPath, folder))
             {

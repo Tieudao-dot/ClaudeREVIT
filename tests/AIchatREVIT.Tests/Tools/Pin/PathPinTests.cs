@@ -170,6 +170,30 @@ namespace AIchatREVIT.Tests.Tools.Pin
             }
         }
 
+        /// <summary>
+        /// .NET Framework 4.8 trên CI: tên ngắn của gốc (đã có) được đổi thành tên dài, của đích chưa có thì không, nên đích bị coi
+        /// là nằm ngoài gốc. Ở đây truyền sẵn hai cách viết: hàm "GetFullPath" giả chỉ đổi tên khi cả đường dẫn đã có.
+        /// </summary>
+        [Fact]
+        public void ATargetNotThereYet_IsWrittenTheSameWayAsItsRoot()
+        {
+            string shortRoot = _temp.Sub("THUMUC~1");
+            string longRoot = _temp.Sub("Thu muc dai");
+            bool Exists(string p) => p == shortRoot || p == longRoot;
+            string Full(string p) => Exists(p) ? longRoot : p;
+            string target = Path.Combine(shortRoot, "Xuat", "lan");
+
+            string root = PinChain.Normalize(shortRoot, Exists, Full);
+            Assert.False(SafePaths.IsInside(root, Full(target))); // cách cũ
+            string full = PinChain.Normalize(target, Exists, Full);
+            Assert.Equal(Path.Combine(longRoot, "Xuat", "lan"), full);
+            Assert.True(SafePaths.IsInside(root, full));
+
+            // Nằm ngoài vẫn là ngoài; không chặng nào có thật thì giữ nguyên.
+            Assert.False(SafePaths.IsInside(root, PinChain.Normalize(_temp.Sub("khac", "a"), Exists, Full)));
+            Assert.Equal(target, PinChain.Normalize(target, _ => false, p => p));
+        }
+
         [Fact]
         public void LinksAndOutsidePaths_AreRefused()
         {

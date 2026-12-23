@@ -76,3 +76,20 @@ lớn; đường dẫn hơn 260 ký tự trên Revit 2024 (net48); nút "Thư m�
 
 Như mục "Còn hở" của `gop-khe-trao.md`: lối tắt / hardlink đặt đúng tên file trong lúc Revit đang xuất chỉ phát hiện sau,
 file bên ngoài đã bị ghi. Linux không bảo đảm gì.
+
+## Sau CI Windows đầu tiên (lần chạy 51225759145)
+
+Đỏ một bài, chỉ trên net48: `ShortNames_AndOtherLetterCase_AreNotRefused`, `PinChain.CreateFolders(gốc viết tên ngắn,
+gốc\Xuat\lan)` báo "outside the allowed folder". net8.0 và net10.0 đạt. Các cặp đường dẫn đã có trong cùng bài đạt, nên
+chỗ lệch là đích chưa có.
+
+- **Suy ra, chưa chứng minh bằng mã nguồn:** trên net48, `GetFullPath` đổi tên ngắn của đường đã có nhưng không của
+  đường có hai cấp chưa có. `dotnet/runtime` (`PathHelper.Windows.cs`, `TryExpandShortFileName`) lùi tới phần đã có nên
+  đổi cả đích: khớp việc net8.0 / net10.0 đạt. Mã `LongPathHelper.Normalize` của .NET Framework không có trong
+  `microsoft/referencesource`; đường cũ (`LegacyNormalizePath`) đọc mã thì có đổi từng chặng.
+- **Sửa** (`PinChain.Normalize`): chuẩn hoá phần đã có rồi nối phần chưa có, dùng cho cả gốc lẫn đích. Kiểm "nằm trong
+  gốc" và kiểm vị trí thật giữ nguyên. Sửa đúng cả khi suy đoán lệch về chỗ `GetFullPath` làm khác nhau giữa hai đường
+  đã có và chưa có; chờ CI net48 xác nhận.
+- `SafePaths.Problem` (không sửa) so chữ theo cùng cách: đích **tuyệt đối, chưa có** dưới gốc viết tên ngắn có thể bị từ
+  chối trên net48. Mã sản phẩm truyền đích tương đối (ghép sau khi gốc đã chuẩn hoá), trừ nút "Thư mục xuất" (đích tuyệt
+  đối); Windows trả Documents bằng tên dài nên thực tế không gặp.
