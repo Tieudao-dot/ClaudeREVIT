@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using AIchatREVIT.Agent;
 using AIchatREVIT.Chat.Diagnostics;
 using AIchatREVIT.Chat.Mvvm;
 
@@ -115,18 +116,43 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
+            string about;
             try
             {
-                AboutText = host.DescribeInstallation() ?? string.Empty;
+                about = host.DescribeInstallation() ?? string.Empty;
             }
             catch (Exception)
             {
-                AboutText = ChatTexts.AboutUnavailable;
+                about = ChatTexts.AboutUnavailable;
             }
+
+            string? context = ContextLine();
+            AboutText = context == null ? about : (about.Length == 0 ? context : about + "\n" + context);
+        }
+
+        private Func<ContextUsage?>? _contextSource;
+
+        /// <summary>Add-in nối nguồn số đo độ dài cuộc trò chuyện (chưa nối thì không có dòng này).</summary>
+        internal void AttachContextUsage(Func<ContextUsage?> source)
+        {
+            _contextSource = source ?? throw new ArgumentNullException(nameof(source));
+            RefreshAbout();
+        }
+
+        private string? ContextLine()
+        {
+            if (_contextSource == null)
+            {
+                return null;
+            }
+
+            ContextUsage? usage = _contextSource();
+            return usage == null ? ChatTexts.ContextNotMeasured : ChatTexts.ContextMeasured(usage.Tokens, usage.Window, usage.MeasuredAt);
         }
 
         private void CopyAbout()
         {
+            RefreshAbout(); // số đo độ dài cuộc trò chuyện có thể đã đổi từ lúc mở bảng
             Action<string>? writer = _owner.ClipboardWriter;
             if (writer == null || _aboutText.Length == 0)
             {

@@ -34,6 +34,8 @@ namespace AIchatREVIT.FakeClaude
     /// vừa gọi.</item>
     /// <item>Feedback F6: <c>@compact</c> in chuỗi sự kiện tự nén như Claude Code (status compacting, compact_boundary, tin
     /// <c>user</c> mang bản tóm tắt); <c>@compact failed</c>: nén hỏng.</item>
+    /// <item><c>@usage &lt;input&gt; &lt;cache_read&gt; &lt;cache_creation&gt; &lt;output&gt; &lt;cửa sổ&gt;</c>: một lần gọi model
+    /// (message_start, message_delta) rồi tin kết quả có <c>modelUsage.contextWindow</c>.</item>
     /// </list>
     /// </summary>
     internal static class Program
@@ -210,6 +212,9 @@ namespace AIchatREVIT.FakeClaude
                     case "@compact":
                         Compact(rest);
                         break;
+                    case "@usage":
+                        Usage(rest.Split(' '));
+                        break;
                     case "@say-last":
                         Assistant(_lastToolResult);
                         break;
@@ -248,6 +253,17 @@ namespace AIchatREVIT.FakeClaude
             WriteLine("{\"type\":\"system\",\"subtype\":\"status\",\"status\":null,\"compact_result\":\"success\"}");
             WriteLine("{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"compact_metadata\":{\"trigger\":\"auto\",\"pre_tokens\":180000}}");
             WriteLine("{\"type\":\"user\",\"isSynthetic\":true,\"message\":{\"role\":\"user\",\"content\":\"FAKE SUMMARY of the earlier conversation\"}}");
+        }
+
+        private static void Usage(string[] p)
+        {
+            WriteLine("{\"type\":\"stream_event\",\"event\":{\"type\":\"message_start\",\"message\":{\"id\":\"msg_usage\",\"model\":\"claude-fake\",\"usage\":{\"input_tokens\":"
+                + p[0] + ",\"cache_read_input_tokens\":" + p[1] + ",\"cache_creation_input_tokens\":" + p[2]
+                + ",\"output_tokens\":1}}},\"parent_tool_use_id\":null,\"session_id\":\"fake-session\"}");
+            WriteLine("{\"type\":\"stream_event\",\"event\":{\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":"
+                + p[3] + "}},\"parent_tool_use_id\":null,\"session_id\":\"fake-session\"}");
+            WriteLine("{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\",\"session_id\":\"fake-session\",\"modelUsage\":{\"claude-fake\":{\"contextWindow\":"
+                + p[4] + "}}}");
         }
 
         private static string ReadFirstLine(Stream input)

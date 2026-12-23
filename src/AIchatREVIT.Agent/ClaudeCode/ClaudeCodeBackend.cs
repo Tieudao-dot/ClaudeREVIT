@@ -35,6 +35,12 @@ namespace AIchatREVIT.Agent
         private int _onDemandNoticeShown;
         private string? _resumeCode;
 
+        // Số đo độ dài cuộc trò chuyện, gắn với đúng phiên và thế hệ lúc đo (đọc / ghi trong _sessionGate).
+        private ContextUsage? _context;
+        private string? _contextSession;
+        private string? _contextModel;
+        private long _contextGeneration;
+
         public ClaudeCodeBackend(IClaudeInstallationProvider installation, IProcessLauncher launcher, ClaudeWorkspace workspace, ClaudeCodeOptions options)
         {
             _installation = installation ?? throw new ArgumentNullException(nameof(installation));
@@ -60,6 +66,86 @@ namespace AIchatREVIT.Agent
                 {
                     return _sessionId;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Độ dài đo gần nhất của cuộc trò chuyện ĐANG dùng; null: chưa đo (cuộc mới, vừa đổi file hay nối lại phiên cũ mà chưa
+        /// có lượt nào, phiên đổi hay mất, vừa nén xong).
+        /// </summary>
+        public ContextUsage? LastContextUsage
+        {
+            get
+            {
+                lock (_sessionGate)
+                {
+                    return _context != null && _sessionId != null && _contextGeneration == _generation
+                        && string.Equals(_contextSession, _sessionId, StringComparison.Ordinal) ? _context : null;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Cuối mỗi lượt có số đo, hoặc lượt thành công mà không đọc được số (tham số null): để ghi nhật ký chẩn đoán. Gọi trên
+        /// luồng bất kỳ; lỗi của bên nhận bị bỏ qua.
+        /// </summary>
+        public event Action<ContextUsage?>? ContextMeasured;
+
+        private void NoteContext(long generation, long tokens, string? model)
+        {
+            lock (_sessionGate)
+            {
+                if (_generation != generation)
+                {
+                    return;
+                }
+
+                long? window = _contextGeneration == generation && string.Equals(_contextModel, model, StringComparison.Ordinal) ? _context?.Window : null;
+                _context = new ContextUsage(tokens, window >= tokens ? window : null, DateTimeOffset.Now);
+                _contextSession = _sessionId;
+                _contextModel = model;
+                _contextGeneration = generation;
+            }
+        }
+
+        private void NoteWindow(long generation, IReadOnlyList<ModelWindow> windows)
+        {
+            lock (_sessionGate)
+            {
+                if (_context == null || _generation != generation || _contextGeneration != generation)
+                {
+                    return;
+                }
+
+                long? window = ModelWindow.For(windows, _contextModel);
+                if (window >= _context.Tokens)
+                {
+                    _context = new ContextUsage(_context.Tokens, window, _context.MeasuredAt);
+                }
+            }
+        }
+
+        /// <summary>Vừa nén xong: số cũ không còn đúng cho tới lần gọi model kế tiếp.</summary>
+        private void DropContext(long generation)
+        {
+            lock (_sessionGate)
+            {
+                if (_generation == generation)
+                {
+                    _context = null;
+                }
+            }
+        }
+
+        private void RaiseContextMeasured(ContextUsage? usage)
+        {
+            try
+            {
+                ContextMeasured?.Invoke(usage);
+            }
+            catch (Exception)
+            {
+                // Nhật ký chẩn đoán không bao giờ làm hỏng lượt.
             }
         }
 
@@ -235,6 +321,9 @@ namespace AIchatREVIT.Agent
             private readonly TextBatcher _batcher;
             private readonly CompactionReporter _compaction;
             private string? _currentMessageId;
+            private string? _callModel;
+            private long? _callInput;
+            private bool _measured;
             private string? _lastTextMessageId;
             private bool _anyText;
             private int _deltasSinceAssistant;
@@ -331,6 +420,19 @@ namespace AIchatREVIT.Agent
                 }
                 finally
                 {
+                    bool measured;
+                    bool succeeded;
+                    lock (_gate)
+                    {
+                        measured = _measured;
+                        succeeded = _facts.Result?.IsSuccess == true;
+                    }
+
+                    if (measured || succeeded)
+                    {
+                        _owner.RaiseContextMeasured(measured ? _owner.LastContextUsage : null);
+                    }
+
                     if (disposeNow)
                     {
                         _batcher.Discard();
@@ -626,6 +728,8 @@ namespace AIchatREVIT.Agent
                         lock (_gate)
                         {
                             _currentMessageId = start.MessageId;
+                            _callModel = start.Model;
+                            _callInput = start.InputTokens;
                         }
 
                         break;
@@ -660,7 +764,15 @@ namespace AIchatREVIT.Agent
                     case ApiRetryEvent retry:
                         HandleRetry(retry);
                         break;
+                    case ActivityEvent activity when activity.CallOutputTokens is long output:
+                        NoteCall(output, activity.CallInputTokens);
+                        break;
                     case ActivityEvent activity when activity.Compaction is CompactionPhase phase:
+                        if (phase == CompactionPhase.Completed)
+                        {
+                            _owner.DropContext(_generation);
+                        }
+
                         _batcher.Flush();
                         if (_compaction.Report(phase))
                         {
@@ -692,7 +804,25 @@ namespace AIchatREVIT.Agent
                             _sinceResult.Restart();
                         }
 
+                        _owner.NoteWindow(_generation, result.ModelWindows);
                         break;
+                }
+            }
+
+            /// <summary>Một lần gọi model vừa xong: ghi độ dài cuộc trò chuyện (đầu vào của lần gọi đó cộng phần trả ra).</summary>
+            private void NoteCall(long output, long? deltaInput)
+            {
+                lock (_gate)
+                {
+                    long? input = _callInput ?? deltaInput;
+                    _callInput = null;
+                    if (input == null || _sessionFrozen)
+                    {
+                        return;
+                    }
+
+                    _measured = true;
+                    _owner.NoteContext(_generation, input.Value + output, _callModel);
                 }
             }
 
