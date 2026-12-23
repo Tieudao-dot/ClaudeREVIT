@@ -41,6 +41,10 @@ namespace AIchatREVIT.Agent
         private string? _contextModel;
         private long _contextGeneration;
 
+        // Tổng tiền của lượt liền trước đã xong sạch (đọc / ghi trong _sessionGate).
+        private CostBaseline? _cost;
+        private long _costGeneration;
+
         public ClaudeCodeBackend(IClaudeInstallationProvider installation, IProcessLauncher launcher, ClaudeWorkspace workspace, ClaudeCodeOptions options)
         {
             _installation = installation ?? throw new ArgumentNullException(nameof(installation));
@@ -133,6 +137,29 @@ namespace AIchatREVIT.Agent
                 if (_generation == generation)
                 {
                     _context = null;
+                }
+            }
+        }
+
+        /// <summary>Lượt mới bắt đầu chạy: lấy tổng đã nhớ (cùng cuộc trò chuyện) và quên nó; chỉ lượt xong sạch mới nhớ lại.</summary>
+        private CostBaseline? TakeCostBaseline(long generation)
+        {
+            lock (_sessionGate)
+            {
+                CostBaseline? taken = _costGeneration == generation ? _cost : null;
+                _cost = null;
+                return taken;
+            }
+        }
+
+        private void RememberCost(long generation, CostBaseline baseline)
+        {
+            lock (_sessionGate)
+            {
+                if (_generation == generation)
+                {
+                    _cost = baseline;
+                    _costGeneration = generation;
                 }
             }
         }
@@ -260,6 +287,9 @@ namespace AIchatREVIT.Agent
             {
                 Images = hasImage ? request.Attachments : null,
                 SessionBefore = resume,
+                Resumed = resume,
+                Forked = resume != null && hasImage,
+                Baseline = TakeCostBaseline(generation),
             };
             await run.ExecuteAsync(AttachmentPrompt.Compose(request.Text, request.Attachments)).ConfigureAwait(false);
         }
@@ -357,6 +387,16 @@ namespace AIchatREVIT.Agent
 
             public string? SessionBefore { get; set; }
 
+            // Tiền của riêng lượt (TurnCost): mã đã --resume, có fork không, tổng lượt trước; phiên bản đọc từ sự kiện mở đầu.
+            public string? Resumed { get; set; }
+
+            public bool Forked { get; set; }
+
+            public CostBaseline? Baseline { get; set; }
+
+            private ClaudeVersion? _runningVersion;
+            private bool _killed;
+
             public async Task ExecuteAsync(string prompt)
             {
                 bool disposeNow = true;
@@ -378,6 +418,7 @@ namespace AIchatREVIT.Agent
                         _sink.ReportStatus(AgentTexts.StatusWaiting);
 
                         bool killed = await WatchAsync(readerTask).ConfigureAwait(false);
+                        _killed = killed;
                         if (_cancellation.IsCancellationRequested)
                         {
                             disposeNow = false;
@@ -403,6 +444,7 @@ namespace AIchatREVIT.Agent
                         // động quá lâu mà tiến trình không chịu thoát thì khách chờ thêm khoảng 20 giây sau hạn).
                         if (!killed && !await WaitAsync(_process.Exited, _options.ExitAfterResultGrace).ConfigureAwait(false))
                         {
+                            _killed = true;
                             _process.KillTree();
                             await WaitAsync(_process.Exited, ClaudeCodeLimits.AfterKillWait).ConfigureAwait(false);
                         }
@@ -491,7 +533,25 @@ namespace AIchatREVIT.Agent
                 }
 
                 TimeSpan duration = result?.DurationMs is long ms ? TimeSpan.FromMilliseconds(ms) : _sinceStart.Elapsed;
-                _sink.ReportCompleted(AgentTexts.Completed(duration, result?.TotalCostUsd));
+                _sink.ReportCompleted(AgentTexts.Completed(duration, OwnCost(result)));
+            }
+
+            /// <summary>Tiền của riêng lượt (null: không chắc, không hiện); lượt xong sạch thì nhớ tổng cho lượt sau.</summary>
+            private double? OwnCost(ResultEvent? result)
+            {
+                if (result == null)
+                {
+                    return null;
+                }
+
+                double? own = TurnCost.Own(result.TotalCostUsd, Resumed, Forked, _runningVersion, result.SessionId, Baseline);
+                if (result.IsSuccess && !_killed && !Forked && _facts.ExitCode == 0 && !_cancellation.IsCancellationRequested
+                    && _runningVersion is ClaudeVersion version && result.SessionId is string session && TurnCost.IsAmount(result.TotalCostUsd))
+                {
+                    _owner.RememberCost(_generation, new CostBaseline(session, result.TotalCostUsd!.Value, version));
+                }
+
+                return own;
             }
 
             /// <summary>Feedback F2: lượt có ảnh chưa làm được gì (bị Dừng hay hỏng) thì trở về phiên trước lượt, và thôi nhớ mã phiên từ lượt này.</summary>
@@ -720,6 +780,7 @@ namespace AIchatREVIT.Agent
                         lock (_gate)
                         {
                             _facts.SawInit = true;
+                            _runningVersion = RunningVersion(init.ClaudeCodeVersion);
                         }
 
                         CheckMcp(init);
@@ -807,6 +868,15 @@ namespace AIchatREVIT.Agent
                         _owner.NoteWindow(_generation, result.ModelWindows);
                         break;
                 }
+            }
+
+            /// <summary>Phiên bản trong sự kiện mở đầu (tiến trình đang chạy thật); chỉ nhận bản phát hành "x.y.z".</summary>
+            private static ClaudeVersion? RunningVersion(string? text)
+            {
+                string output = text + " (Claude Code)";
+                return text != null && ClaudeVersion.TryParseVersionOutput(output, out ClaudeVersion version) && ClaudeVersion.IsPlainRelease(output)
+                    ? version
+                    : (ClaudeVersion?)null;
             }
 
             /// <summary>Một lần gọi model vừa xong: ghi độ dài cuộc trò chuyện (đầu vào của lần gọi đó cộng phần trả ra).</summary>

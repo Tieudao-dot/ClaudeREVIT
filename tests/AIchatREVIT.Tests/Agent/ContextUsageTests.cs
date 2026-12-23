@@ -225,28 +225,6 @@ namespace AIchatREVIT.Tests.Agent
             Assert.Equal(200000, backend.LastContextUsage!.Window);
         }
 
-        /// <summary>
-        /// HIỆN TRẠNG, chờ chủ dự án quyết (docs/ban-giao/fb-tu-nen-nac-1.md, "Dòng ước tính USD"): dòng "ước tính" in nguyên
-        /// <c>total_cost_usd</c>. Claude Code cũ hơn 2.1.277 trả tiền của lượt; từ 2.1.277 trả cộng dồn cả cuộc.
-        /// </summary>
-        [Theory]
-        [InlineData("per-turn", "0,0200")]
-        [InlineData("cumulative", "0,0300")]
-        public async Task CostLine_ShowsTotalCostUsdAsReceived(string mode, string secondTurn)
-        {
-            string state = Path.Combine(_temp.Path, "cost.txt");
-            ClaudeCodeBackend first = RealBackend("@turn-cost " + mode + " 0.0100 " + state + "\n");
-            var one = new RecordingTurnSink();
-            await first.RunTurnAsync(new ChatTurnRequest("một"), one, CancellationToken.None);
-            Assert.Contains(one.Events, e => e.Contains("0,0100 USD"));
-
-            ClaudeCodeBackend second = RealBackend("@turn-cost " + mode + " 0.0200 " + state + "\n");
-            second.RestoreConversation("fake-session");
-            var two = new RecordingTurnSink();
-            await second.RunTurnAsync(new ChatTurnRequest("hai"), two, CancellationToken.None);
-            Assert.Contains(two.Events, e => e.Contains(secondTurn + " USD"));
-        }
-
         private ClaudeCodeBackend RealBackend(string scenarioText)
         {
             var baseDir = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
