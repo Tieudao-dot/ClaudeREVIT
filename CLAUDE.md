@@ -795,6 +795,9 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **23/12/2026, dòng "ước tính … USD" (chủ dự án chốt bằng nút bấm):** theo tài liệu và CHANGELOG của Claude Code (chưa thử
   thật), từ bản 2.1.277 con số của lượt nối tiếp là tiền cả cuộc. "Chỉ hiện khi chắc (Recommended)": chỉ hiện số tiền khi
   add-in chắc đó là tiền của riêng lượt; các lượt khác bỏ phần tiền, không đổi lời văn. Vào bản 26.12.6.
+- **23/12/2026, câu "Độ dài cuộc trò chuyện" (chủ dự án duyệt bằng nút bấm "Duyệt hai câu"):** trong mục kiểm tra hệ
+  thống: "Độ dài cuộc trò chuyện: chưa đo (bạn gửi một tin rồi mở lại mục này)." và "Độ dài cuộc trò chuyện: N token
+  (cửa sổ M), đo lúc HH:mm."
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
