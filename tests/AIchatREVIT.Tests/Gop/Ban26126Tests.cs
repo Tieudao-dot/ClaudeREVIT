@@ -146,6 +146,8 @@ namespace AIchatREVIT.Tests.Gop
 
                 Assert.Empty(Directory.GetFileSystemEntries(outside.Path));
                 Assert.True(result.IsError, result.Text);
+                // Đúng là bị chặn vì lối tắt, không phải lỗi khác khiến lệnh chưa tới bước ghi.
+                Assert.Contains("junction or symbolic link", result.Text);
             }
             finally
             {
