@@ -787,6 +787,11 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   2024 + CI rút ngắn + sửa nút kích hoạt và hai lỗi cùng kiểu + nấc 1 đếm token và dòng ước tính USD + hai lỗi nhỏ lịch
   sử. Thread UX 3 gộp; bắt buộc một lần chạy đủ xanh; ghi chú bản không viết "không còn lỗi", phải có mục "chưa kiểm
   được".
+- **23/12/2026, xoá một cuộc trò chuyện và bản giữ (chủ dự án chốt bằng nút bấm):** "Chỉ gỡ cuộc đó (Recommended)": xoá
+  một cuộc thì chỉ gỡ đúng cuộc đó khỏi bản giữ (`.hong`), các cuộc khác giữ nguyên; bản giữ đọc không trọn, không gỡ
+  riêng được thì xoá cả bản giữ. Thay chốt 22/12 "Xoá luôn bản giữ lại" cho nút xoá một cuộc (bản 26.12.5 còn xoá cả bản
+  giữ, có thể mất các cuộc cũ đang giữ để cứu); hai nút xoá lớn giữ như cũ. Hai chỗ khe tráo file còn lại (ảnh chụp
+  view, kho skill): "Để đợt sau (Recommended)", bản 26.12.6 không sửa, ghi vào giới hạn đã biết.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
