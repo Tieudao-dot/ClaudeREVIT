@@ -724,6 +724,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   `Nc6KiemLaiAnhTests`; bảng trước / sau ở `docs/ban-giao/gop-23-12-test.md`); (4) "Ra bản 26.12.5" từ bản gộp
   `rvt/tmda-gop-23-12-test` (thư mục dự án + lịch sử và F5 + Feedback + chặn `@đường-dẫn` + vá file Word), sau khi làm
   xong (1). Link và hướng dẫn tải chỉ ở thread Lưu trữ bộ cài; không tag, release, `main`.
+- **23/12/2026, chốt tiếp sau báo cáo 7:00 (bấm nút):** (5) thẻ câu hỏi của trợ lý: "Thêm nhãn" cố định do add-in ghi
+  (chữ đề xuất "Câu hỏi của AIchatREVIT", chờ duyệt), thẻ xin phép thật không có dòng đó; (6) khe tráo file ở thư viện
+  family và xuất file: "Sửa trước khi ra bản" (chỉ siết: mở rồi kiểm vị trí thật của file đang mở); (7) tự nén: "Có,
+  bật cho khung chat" kể cả khi máy khách đã tắt, chỉ trong phiên của add-in, bài test "chỉ một khoá cài đặt" đổi thành
+  "đúng các khoá được phép"; (8) thẻ "chưa nối máy chủ quản lý thiết bị" trên bản thử: "Giữ". Bản 26.12.5 chờ (5), (6),
+  (7) và việc "không đè" xong mới ra.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
