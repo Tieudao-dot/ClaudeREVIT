@@ -81,7 +81,32 @@ namespace AIchatREVIT.Tests.Tools.Pin
                 var clock = Stopwatch.StartNew();
                 while (!Move(from, to) && clock.Elapsed < TimeSpan.FromSeconds(10))
                 {
+                    // Lệnh đang chạy có thể vừa tạo lại thư mục ở chỗ này: Windows không đổi tên đè lên thư mục đã có (Linux đè được
+                    // thư mục rỗng). Rỗng thì xoá; có file rồi thì thôi trả lại, không đứng chờ.
+                    if (_directory && !RemoveIfRecreated(to))
+                    {
+                        return;
+                    }
+
                     Thread.Sleep(1);
+                }
+            }
+
+            private static bool RemoveIfRecreated(string path)
+            {
+                try
+                {
+                    if (!Directory.Exists(path) || (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+                    {
+                        return true;
+                    }
+
+                    Directory.Delete(path, recursive: false);
+                    return true;
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    return false;
                 }
             }
 
@@ -226,6 +251,42 @@ namespace AIchatREVIT.Tests.Tools.Pin
                 }
 
                 Report("tìm family, tráo thư mục", Rounds * 3, swaps, leaks, ok, Windows);
+                Directory.Delete(link);
+            }
+        }
+
+        /// <summary>Gốc thư viện không có "vị trí mong đợi" để so: tráo chính nó đúng lúc mở cũng không được lộ tên bên ngoài.</summary>
+        [Fact]
+        public void FindFamilies_WhileTheLibraryRootItselfIsSwapped_NeverListsOutsideNames()
+        {
+            using (var lib = new M5Library())
+            using (var outside = new M0TempFolder())
+            using (var h = new ToolHarness())
+            {
+                lib.Add("M_Desk.rfa");
+                File.WriteAllText(Path.Combine(outside.Path, "M_" + Secret + ".rfa"), "format=2024\n");
+                lib.On(h.Revit);
+                string link = lib.Root.TrimEnd('\\', '/') + "-lt";
+                if (!M0TempFolder.TryDirectoryLink(link, outside.Path))
+                {
+                    NoLinks();
+                    return;
+                }
+
+                int leaks = 0, ok = 0, swaps;
+                using (var swapper = new Swapper(lib.Root.TrimEnd('\\', '/'), link, directory: true))
+                {
+                    for (int i = 0; i < Rounds * 3; i++)
+                    {
+                        var result = h.Call(LibraryFamilyTools.FindLibraryFamilies, "{\"name_contains\":\"M_\"}");
+                        ok += result.IsError ? 0 : 1;
+                        leaks += result.Text.Contains(Secret) ? 1 : 0;
+                    }
+
+                    swaps = swapper.Swaps;
+                }
+
+                Report("tìm family, tráo chính thư mục gốc", Rounds * 3, swaps, leaks, ok, Windows);
                 Directory.Delete(link);
             }
         }

@@ -47,6 +47,7 @@ namespace AIchatREVIT.Tools.Core
         private const uint ShareReadWrite = 3;
         private const uint OpenExisting = 3;
         private const uint BackupSemantics = 0x02000000;
+        private const uint OpenReparsePoint = 0x00200000;
         private const int ErrorAccessDenied = 5;
 
         /// <summary>Hạn thử lại cả vòng (số kỹ thuật). Chạy trên luồng chính của Revit nên ngắn.</summary>
@@ -88,7 +89,7 @@ namespace AIchatREVIT.Tools.Core
             bool kept = false;
             try
             {
-                string? real = Windows ? OpenWindows(path, isFile, out handle) : OpenOther(path, isFile, out handle);
+                string? real = Windows ? OpenWindows(path, isFile, checkLink, out handle) : OpenOther(path, isFile, out handle);
 
                 // Kiểm SAU khi giữ: từ đây mục này không tráo được nữa (Windows).
                 CheckLink(path, checkLink);
@@ -131,16 +132,20 @@ namespace AIchatREVIT.Tools.Core
             }
         }
 
-        private static string? OpenWindows(string path, bool isFile, out IDisposable handle)
+        private static string? OpenWindows(string path, bool isFile, bool checkLink, out IDisposable handle)
         {
+            // Mục không được là lối tắt thì mở CHÍNH mục đó (không đi theo), rồi hỏi trên tay cầm. Nếu đi theo, mục bị tráo thành lối
+            // tắt đúng lúc mở rồi trả lại trước bước kiểm theo đường dẫn sẽ làm ta giữ đích bên ngoài mà tưởng là gốc (gốc không có
+            // vị trí mong đợi để so).
+            uint flags = checkLink ? BackupSemantics | OpenReparsePoint : BackupSemantics;
             uint share = isFile ? ShareRead : ShareReadWrite;
             uint access = Holding ? ReadData | ReadAttributes : ReadAttributes;
-            SafeFileHandle opened = Native.CreateFile(Long(path), access, share, IntPtr.Zero, OpenExisting, BackupSemantics, IntPtr.Zero);
+            SafeFileHandle opened = Native.CreateFile(Long(path), access, share, IntPtr.Zero, OpenExisting, flags, IntPtr.Zero);
             int error = opened.IsInvalid ? Marshal.GetLastWin32Error() : 0;
             if (error == ErrorAccessDenied && !isFile && Holding)
             {
                 opened.Dispose();
-                opened = Native.CreateFile(Long(path), Traverse | ReadAttributes, share, IntPtr.Zero, OpenExisting, BackupSemantics, IntPtr.Zero);
+                opened = Native.CreateFile(Long(path), Traverse | ReadAttributes, share, IntPtr.Zero, OpenExisting, flags, IntPtr.Zero);
                 error = opened.IsInvalid ? Marshal.GetLastWin32Error() : 0;
             }
 
@@ -149,6 +154,11 @@ namespace AIchatREVIT.Tools.Core
             {
                 throw new PinException("it cannot be held (Windows error " + error.ToString(System.Globalization.CultureInfo.InvariantCulture)
                     + "): another program is writing, renaming or deleting it, or this Windows user may not read it.");
+            }
+
+            if (checkLink && (!Native.GetFileInformationByHandle(opened, out FileInformation info) || (info.Attributes & (uint)FileAttributes.ReparsePoint) != 0))
+            {
+                throw new PinException("it goes through a junction or symbolic link.");
             }
 
             return DiskPaths.Final(opened);
@@ -198,7 +208,7 @@ namespace AIchatREVIT.Tools.Core
         {
             const uint genericWrite = 0x40000000;
             const uint createNew = 1;
-            const uint normalOpenReparsePoint = 0x80 | 0x00200000;
+            const uint normalOpenReparsePoint = 0x80 | OpenReparsePoint;
             SafeFileHandle handle = Native.CreateFile(Long(path), genericWrite, ShareRead, IntPtr.Zero, createNew, normalOpenReparsePoint, IntPtr.Zero);
             if (handle.IsInvalid)
             {
@@ -229,17 +239,27 @@ namespace AIchatREVIT.Tools.Core
                 return false;
             }
 
-            const uint openReparsePoint = 0x00200000;
-            using (SafeFileHandle handle = Native.CreateFile(Long(path), ReadAttributes, 7, IntPtr.Zero, OpenExisting, BackupSemantics | openReparsePoint, IntPtr.Zero))
-            {
-                if (handle.IsInvalid || !Native.GetFileInformationByHandle(handle, out FileInformation info))
-                {
-                    return true;
-                }
+            return !TryQuery(path, out FileInformation info) || (info.Attributes & (uint)FileAttributes.ReparsePoint) != 0 || info.Links > 1;
+        }
 
-                return (info.Attributes & (uint)FileAttributes.ReparsePoint) != 0 || info.Links > 1;
+        /// <summary>
+        /// Mục đã có sẵn trong thư mục xuất có nhiều tên (hardlink) không: Revit ghi đè tên đó là ghi vào file ở chỗ khác. Không hỏi
+        /// được (file đang chờ xoá…) thì không coi là có, để file tạm của trình xuất không chặn lần ghi kế. Chỉ Windows.
+        /// </summary>
+        internal static bool IsHardLinked(string path) => Windows && TryQuery(path, out FileInformation info) && info.Links > 1;
+
+        private static bool TryQuery(string path, out FileInformation information)
+        {
+            using (SafeFileHandle handle = Native.CreateFile(Long(path), ReadAttributes, 7, IntPtr.Zero, OpenExisting, BackupSemantics | OpenReparsePoint, IntPtr.Zero))
+            {
+                information = default;
+                return !handle.IsInvalid && Native.GetFileInformationByHandle(handle, out information);
             }
         }
+
+        /// <summary>Tên file giữ chỗ của <see cref="Keeper"/> (<c>~</c> + 8 chữ số hex + <c>.tmp</c>): không phải file Revit xuất.</summary>
+        internal static bool IsKeeperName(string name) =>
+            name.Length == 13 && name[0] == '~' && name.EndsWith(".tmp", StringComparison.Ordinal) && name.Substring(1, 8).All(Uri.IsHexDigit);
 
         /// <summary>
         /// Một file rỗng tên ngẫu nhiên giữ mở trong thư mục đang giữ: thư mục rỗng có thể bị biến thành junction tại chỗ (chỉ cần
@@ -256,8 +276,12 @@ namespace AIchatREVIT.Tools.Core
             return new FileStream(Path.Combine(folder, name), FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
         }
 
-        [StructLayout(LayoutKind.Sequential)]
-        private struct FileInformation
+        /// <summary>
+        /// <c>BY_HANDLE_FILE_INFORMATION</c> (52 byte). Ba mốc thời gian là <c>FILETIME</c> (hai DWORD, căn 4 byte) nên bắt buộc
+        /// <c>Pack = 4</c>: để mặc định thì <c>long</c> bị đẩy xuống offset 8 và mọi trường sau lệch 4 byte.
+        /// </summary>
+        [StructLayout(LayoutKind.Sequential, Pack = 4)]
+        internal struct FileInformation
         {
             public uint Attributes;
             public long Created;
@@ -435,6 +459,7 @@ namespace AIchatREVIT.Tools.Core
         private readonly ExportHold? _previous;
         private readonly PinChain _chain;
         private readonly IDisposable? _keeper;
+        private bool _disposed;
 
         private ExportHold(PinChain chain, IDisposable? keeper)
         {
@@ -459,6 +484,11 @@ namespace AIchatREVIT.Tools.Core
                 chain.Dispose();
                 throw new PinException("a file cannot be created in it (" + ex.GetType().Name + ").");
             }
+            catch
+            {
+                chain.Dispose();
+                throw;
+            }
         }
 
         /// <summary>
@@ -476,7 +506,8 @@ namespace AIchatREVIT.Tools.Core
 
             if (!Directory.Exists(folder))
             {
-                return new FileStream(path, mode, FileAccess.Write, FileShare.Read, 1); // không có thư mục: lỗi như thường
+                // Không mở theo đường dẫn khi chưa giữ được thư mục (thư mục có thể vừa được tạo thành lối tắt).
+                throw new DirectoryNotFoundException("The export folder does not exist.");
             }
 
             using (PinChain chain = PinChain.Acquire(folder, folder, targetIsFile: false, checkRootLink: false))
@@ -491,7 +522,8 @@ namespace AIchatREVIT.Tools.Core
             Check();
             foreach (string entry in Directory.EnumerateFileSystemEntries(_chain.Leaf.FullPath))
             {
-                if (SafePaths.PassesThroughLink(entry, entry))
+                if (SafePaths.PassesThroughLink(entry, entry)
+                    || (!PathPin.IsKeeperName(Path.GetFileName(entry)) && File.Exists(entry) && PathPin.IsHardLinked(entry)))
                 {
                     throw new ToolException(ExportErrors.UnsafeExportPath("a link appeared in the export folder."));
                 }
@@ -514,6 +546,12 @@ namespace AIchatREVIT.Tools.Core
 
         public void Dispose()
         {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
             _current = _previous;
             _keeper?.Dispose();
             _chain.Dispose();

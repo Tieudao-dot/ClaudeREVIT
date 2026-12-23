@@ -19,7 +19,7 @@ trong dự án):
 | 5 | Family có file danh mục loại `.txt` bên cạnh, nạp 2 loại | Đúng 2 loại được nạp |
 | 6 | Thư mục trong OneDrive (nếu có) | Như dòng 1. Đang đồng bộ thì có thể báo "could not lock", thử lại sau là được |
 | 7 | Ổ mạng gán chữ (Z:) hoặc `\\máy\thư mục` | Add-in **không** tìm trong đó, báo là thư mục mạng (như trước đây) |
-| 8 | Đang mở chính file `.rfa` đó trong Revit (family editor) rồi nạp vào dự án | Nạp được, hoặc báo lỗi rõ; không treo |
+| 8 | Đang mở chính file `.rfa` đó trong Revit (family editor) rồi nạp vào dự án | Nạp được, hoặc báo "could not lock the family file" (đóng file trong family editor rồi nạp lại); không treo. Ghi lại kết quả nào xảy ra |
 
 Xuất (gõ: "xuất sheet A101 ra PDF", "… ra DWG", "xuất IFC", "xuất bảng thống kê cửa ra Excel"):
 
@@ -37,3 +37,14 @@ Xuất (gõ: "xuất sheet A101 ra PDF", "… ra DWG", "xuất IFC", "xuất b�
 | 18 | Bấm nút "Thư mục xuất" trên ribbon | Explorer mở đúng thư mục |
 
 Nhìn thêm sau mỗi dòng: Revit không treo; xong thì đổi tên / xoá được file và thư mục vừa dùng (add-in đã nhả).
+
+## Thêm sau bước test độc lập
+
+Dòng 1 báo "could not be read" / "could not lock" với family bình thường nghĩa là Revit đòi quyền mà việc giữ không cho:
+dừng, gửi câu lỗi (cách gỡ: `Holding = false` trong `PathPin.cs`).
+
+| # | Làm gì | Phải thấy |
+|---|---|---|
+| 19 | Documents trong OneDrive, xuất DWG / PDF **nhiều sheet một lần** | Đủ file. Nếu dừng giữa chừng với "a link appeared in the export folder" thì gửi lại câu đó |
+| 20 | Thư viện vài nghìn family: gõ "tìm family cửa" | Revit không đứng lâu hơn bản trước (ước bằng mắt) |
+| 21 | Xuất IFC / DWG rồi mở thư mục vừa xuất | Không còn file `~….tmp`; danh sách file trong khung chat không có file `.tmp` |

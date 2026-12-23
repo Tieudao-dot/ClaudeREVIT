@@ -161,7 +161,7 @@ namespace AIchatREVIT.Tests.Tools.Pin
                 using (PinChain chain = PinChain.Acquire(root, file, targetIsFile: true))
                 {
                     Assert.True(chain.Unchanged());
-                    Assert.Equal(file, chain.PathForRevit);
+                    Assert.Equal(Path.GetFullPath(file), chain.PathForRevit); // TEMP kiểu RUNNER~1 được đổi sang tên dài
                 }
             }
             finally

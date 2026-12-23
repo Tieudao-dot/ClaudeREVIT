@@ -1,6 +1,8 @@
 # Đóng khe "kiểm đường dẫn rồi mới mở": thư viện family và xuất file
 
-Nhánh `rvt/tmda-gop-khe-trao`, xuất phát `8c7d63b`, vào bản 26.12.5. Chưa chạy trên Windows và Revit thật.
+Nhánh `rvt/tmda-gop-khe-trao`, xuất phát `8c7d63b`. **Không vào bản 26.12.5** (chủ dự án 23/12: "tách khe tráo file ra,
+không vào 26.12.5"): nhánh chờ thử trên Revit thật bằng bản kiểm riêng. Chưa chạy trên Windows và Revit thật.
+Bước test độc lập: `docs/ban-giao/gop-khe-trao-test.md`.
 
 ## Cách làm
 

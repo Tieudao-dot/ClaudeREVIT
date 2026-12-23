@@ -214,6 +214,12 @@ namespace AIchatREVIT.Tools.Core
                 return true; // thư mục không đọc được: bỏ qua, tìm tiếp chỗ khác
             }
 
+            // Thư mục RỖNG đang giữ vẫn biến thành junction tại chỗ được: thành lối tắt trong lúc liệt kê thì bỏ kết quả.
+            if (IsLink(listing))
+            {
+                return true;
+            }
+
             string relativeFolder = Relative(root, folder);
             bool folderMatches = folderFilter == null || relativeFolder.IndexOf(folderFilter, StringComparison.OrdinalIgnoreCase) >= 0;
             foreach (string file in files)
