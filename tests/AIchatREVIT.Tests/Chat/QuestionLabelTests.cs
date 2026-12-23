@@ -111,6 +111,45 @@ namespace AIchatREVIT.Tests.Chat
             Assert.False(card.ShowsQuestionLabel);
         }
 
+        /// <summary>Chiều ngược: thẻ xoá thật đang hiện, câu hỏi xếp sau. Nhãn chỉ bật khi câu hỏi lên thay, và tên khung thẻ đổi theo.</summary>
+        [Fact]
+        public async Task ARealCardFirst_ThenAQueuedQuestion_TheLabelAndTheCardNameSwitchOnlyWhenTheQuestionShows()
+        {
+            ApprovalCardViewModel card = NewCard();
+            var names = new System.Collections.Generic.List<string>();
+            card.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == nameof(ApprovalCardViewModel.CardName))
+                {
+                    names.Add(card.CardName);
+                }
+            };
+
+            Task<ApprovalResponse> real = card.Present(RealDelete(), CancellationToken.None)!;
+            Task<McpToolResult> question = Ask(card, "?", "a", "b");
+            Assert.False(card.ShowsQuestionLabel);
+            Assert.Equal(ChatTexts.ApprovalCardName, card.CardName);
+
+            card.Choose(1);
+            await real;
+            Assert.True(card.ShowsQuestionLabel);
+            Assert.Equal(ChatTexts.QuestionCardLabel, card.CardName);
+            Assert.Equal(ChatTexts.QuestionCardLabel, names.Last());
+
+            card.Dismiss();
+            await question;
+            Assert.False(card.ShowsQuestionLabel);
+            Assert.Equal(ChatTexts.ApprovalCardName, names.Last());
+        }
+
+        [Fact]
+        public void TheCardFrame_TakesItsScreenReaderNameFromTheViewModel()
+        {
+            XDocument xaml = XDocument.Load(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "Views", "ApprovalCard.xaml"));
+            XElement frame = Assert.Single(xaml.Descendants(), e => e.Attribute("AutomationProperties.Name")?.Value == "{Binding CardName}");
+            Assert.Equal("Border", frame.Name.LocalName);
+        }
+
         [Fact]
         public async Task ThePaneCard_NeverShowsTheLabel()
         {

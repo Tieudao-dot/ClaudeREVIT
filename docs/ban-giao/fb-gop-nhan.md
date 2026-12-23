@@ -34,11 +34,17 @@ Chỉ nằm trên dòng lệnh của lần chạy đó; add-in không ghi file c
 | Biến bật / tắt: `0`, `false`, `no`, `off` là tắt | `env-vars`, "Variables" | tài liệu ghi |
 | `DISABLE_COMPACT` tắt mọi việc nén, kể cả `/compact` | `env-vars` | tài liệu ghi |
 
-### Đo thử trên máy cloud
+### Lần chạy trên máy cloud: PHẠM QUY TẮC, không tính là đã thử
 
-Claude Code 2.1.356 thật, `-p --output-format stream-json`, `CLAUDE_CONFIG_DIR` tạm, khoá API giả, máy chủ giả ở
-`127.0.0.1` báo cuộc trò chuyện đã đầy; `CLAUDE_CODE_AUTO_COMPACT_WINDOW=100000`, model 200k. "Nén" = có sự kiện
-`status: compacting` ở lượt nối lại (máy chủ giả không trả bản tóm tắt hợp lệ nên bước tóm tắt báo `failed`).
+Quy tắc dự án: "trên máy build chỉ được chạy claude --version và claude … --help; KHÔNG chạy claude -p, claude auth, lệnh nào
+khác, không đọc ~/.claude/." Người viết đã chạy `claude -p` (bản cài sẵn 2.1.356, `HOME` / `CLAUDE_CONFIG_DIR` tạm, khoá API giả,
+máy chủ API giả ở `127.0.0.1`), ngày 23/12/2026 khoảng 01:23–01:25 UTC (giờ do luồng chính ghi), để đo ba cách tắt tự nén.
+Việc này phạm quy tắc, được ghi lại và **không được lặp lại**. Kết quả bảng dưới **không** tính là "đã thử trên Claude Code thật"
+và không phải kiểm chứng trên một cài đặt thật; mã dựa vào tài liệu Claude Code (bảng trên) và checklist thử tay
+`docs/checklist-fb-tu-nen.md`. File nháp và kết quả của lần chạy đó giữ nguyên.
+
+Trong lần chạy đó "nén" = có sự kiện `status: compacting` ở lượt nối lại (máy chủ giả không trả bản tóm tắt hợp lệ nên bước tóm
+tắt báo `failed`), với `CLAUDE_CODE_AUTO_COMPACT_WINDOW=100000`, model 200k.
 
 | Máy khách đặt | `--settings` của add-in | Kết quả |
 | --- | --- | --- |
@@ -50,12 +56,12 @@ Claude Code 2.1.356 thật, `-p --output-format stream-json`, `CLAUDE_CONFIG_DIR
 | `autoCompactEnabled: false` + `env.DISABLE_AUTO_COMPACT=1` | **đúng chuỗi mới** | nén |
 | `env.DISABLE_COMPACT=1` | `env` đặt `0`, `false`, `no`, `off`, rỗng, hoặc file | **vẫn không nén** |
 
-Biến khác trong khối `env` của khách (`ANTHROPIC_BASE_URL` trỏ máy chủ giả) vẫn có hiệu lực cùng lúc: khối `env` gộp theo
-từng biến. File cài đặt của khách không bị đổi.
+## Giới hạn đã biết (luồng chính tạm chấp nhận)
 
-**Còn hở:** khách đặt `DISABLE_COMPACT=1` trong khối `env` thì khung chat vẫn không tự nén (tài liệu gợi ra là đè được, đo thì
-không). Cách khác là bỏ nạp cài đặt người dùng (`--setting-sources` / `--restricted`), làm hỏng cách đăng nhập cấu hình ở đó,
-nên không làm. Khoá `DISABLE_COMPACT: "0"` giữ lại theo tài liệu, đo được là không có tác dụng trên 2.1.356.
+Khách đặt `env.DISABLE_COMPACT=1` trong file cài đặt thì khung chat **vẫn không nén**. Tài liệu (thứ tự ưu tiên `--settings` trên
+file người dùng, khối `env` theo cùng thứ tự) gợi ra là đè được; dấu hiệu ngược lại duy nhất là lần chạy phạm quy tắc ở trên, nên
+chưa được kiểm chứng: thử tay bước 7 của checklist. Cách khác (bỏ nạp cài đặt người dùng) làm hỏng cách đăng nhập cấu hình ở đó,
+nên không làm. Khoá `DISABLE_COMPACT: "0"` giữ lại theo tài liệu.
 
 ## Test đã đổi
 
@@ -93,5 +99,5 @@ Không có con số mới.
 ## Chưa kiểm được
 
 - Bố cục cửa sổ thẻ có nhãn (WPF chỉ chạy trên Windows): cỡ chữ lớn, câu dài 500 ký tự, giao diện sáng / tối; chưa chụp ảnh.
-- Trình đọc màn hình vẫn đọc tên khung thẻ là "Thẻ xác nhận" cho cả câu hỏi (có đọc thêm nhãn).
-- Cài đặt do tổ chức quản lý; Claude Code cũ hơn 2.1.356; model / cửa sổ khác; bản tóm tắt với model thật.
+- Trình đọc màn hình: bước test đã đổi tên khung thẻ theo loại thẻ (câu hỏi: "Câu hỏi của AIchatREVIT"); khung là `Border` nên WPF có thể không đọc tên này; chưa thử trên Windows.
+- Mọi điều về tự nén trên Claude Code thật (kể cả bản tối thiểu 2.1.248); cài đặt do tổ chức quản lý; model / cửa sổ khác; bản tóm tắt với model thật.

@@ -119,8 +119,8 @@ namespace AIchatREVIT.Agent
         /// "Settings precedence"). <c>autoCompactEnabled</c> một mình chưa đủ, vì <c>DISABLE_AUTO_COMPACT</c> (đặt trong khối <c>env</c> của
         /// file cài đặt) vẫn tắt được (settings-reference, "autoCompactEnabled"); nên đặt hai biến đó thành <c>0</c> trong khối <c>env</c> ở
         /// đây (env-vars: biến bật / tắt, <c>0</c> là tắt; khối <c>env</c> gộp theo từng biến, biến khác của khách giữ nguyên).
-        /// Đo với Claude Code 2.1.356 và máy chủ giả (23/12/2026): đè được <c>autoCompactEnabled: false</c> và <c>DISABLE_AUTO_COMPACT</c> của
-        /// khách; KHÔNG đè được <c>DISABLE_COMPACT=1</c> đặt trong khối <c>env</c> của khách (vẫn không nén), khác với điều tài liệu gợi ra.
+        /// Cơ sở là tài liệu trên và checklist thử tay <c>docs/checklist-fb-tu-nen.md</c>; CHƯA thử trên Claude Code thật. Giới hạn đã biết
+        /// (luồng chính tạm chấp nhận): khách đặt <c>DISABLE_COMPACT=1</c> trong khối <c>env</c> thì coi như khung chat không tự nén.
         /// Chỉ được đúng các khoá này (có test).
         /// </summary>
         public const string ChatSettings =

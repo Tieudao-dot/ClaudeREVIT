@@ -199,6 +199,9 @@ namespace AIchatREVIT.Chat.Safety
         /// </summary>
         public bool ShowsQuestionLabel => ShowsInWindow && _isQuestion;
 
+        /// <summary>Tên khung thẻ cho trình đọc màn hình: câu hỏi của trợ lý không được gọi là "Thẻ xác nhận".</summary>
+        public string CardName => ShowsQuestionLabel ? ChatTexts.QuestionCardLabel : ChatTexts.ApprovalCardName;
+
         /// <summary>Dòng "tin của bạn chưa được gửi", chỉ đúng chỗ thẻ đang ở.</summary>
         public string ReminderText => _inChatPane ? ChatTexts.ApprovalFinishFirstInPane : ChatTexts.ApprovalFinishFirst;
 
@@ -207,6 +210,7 @@ namespace AIchatREVIT.Chat.Safety
             OnPropertyChanged(nameof(ShowsInPane));
             OnPropertyChanged(nameof(ShowsInWindow));
             OnPropertyChanged(nameof(ShowsQuestionLabel));
+            OnPropertyChanged(nameof(CardName));
             OnPropertyChanged(nameof(ReminderText));
         }
 
