@@ -1,7 +1,7 @@
 # Test độc lập: giữ file / thư mục khi nạp family và khi xuất
 
 Nhánh `rvt/tmda-gop-khe-trao-test`, xuất phát `3efbc2c` (thay đổi được test: `8c7d63b..3efbc2c`). Máy Linux: **mọi hành
-vi Windows chưa chạy**. Không vào bản 26.12.5.
+vi Windows chưa chạy**. Vào bản 26.12.6 (xem cuối file).
 
 ## Lỗi tìm được và đã sửa
 

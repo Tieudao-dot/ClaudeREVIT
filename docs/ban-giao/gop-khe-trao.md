@@ -1,8 +1,8 @@
 # Đóng khe "kiểm đường dẫn rồi mới mở": thư viện family và xuất file
 
-Nhánh `rvt/tmda-gop-khe-trao`, xuất phát `8c7d63b`. **Không vào bản 26.12.5** (chủ dự án 23/12: "tách khe tráo file ra,
-không vào 26.12.5"): nhánh chờ thử trên Revit thật bằng bản kiểm riêng. Chưa chạy trên Windows và Revit thật.
-Bước test độc lập: `docs/ban-giao/gop-khe-trao-test.md`.
+Nhánh `rvt/tmda-gop-khe-trao`, xuất phát `8c7d63b`. **Vào bản 26.12.6** (chủ dự án đổi lại 23/12, trước đó là "tách khe tráo
+file ra, không vào 26.12.5"); chủ dự án thử trên Revit 2024 trước khi đưa khách. Kết quả CI Windows: `gop-khe-trao-test.md`.
+Chưa chạy trên Revit thật.
 
 ## Cách làm
 
@@ -83,6 +83,19 @@ báo lỗi (Linux). Xuất PDF cả hai bản đều báo lỗi, nhưng trên Li
 | Xuất cuộc trò chuyện, `SupportBundle` (`.tmp` rồi `Move`) | nơi khách chọn trong hộp lưu | chương trình cùng người dùng | ghi đè / ghi sai chỗ file khách đang lưu | Thấp |
 | `ClaudeLocalDataCleaner`: kiểm lối tắt rồi gọi lệnh dọn | thư mục làm việc trong `%LocalAppData%` | chương trình cùng người dùng | lệnh dọn chạy trên đường dẫn đã đổi hướng | Thấp |
 | `CommandLog`, các kho cài đặt / lịch sử / thiết bị | thư mục của add-in | chương trình cùng người dùng | ghi sai chỗ dữ liệu của add-in | Thấp |
+
+## Giới hạn đã biết của 26.12.6
+
+Mọi chỗ trong bảng trên, trừ dòng "Không phải khe", vẫn kiểm đường dẫn rồi mới mở. Chủ dự án chốt 23/12 "Để đợt sau
+(Recommended)". Các chỗ này nằm trong thư mục riêng của người dùng Windows hoặc nơi khách tự chọn lưu; muốn tráo phải là chương trình
+chạy bằng chính tài khoản của khách, vốn đã đọc / xoá được các file đó. Đánh giá bằng đọc mã, chưa thử phá.
+
+## Việc đợt sau
+
+1. `ViewImageTools`: giữ thư mục chụp và đọc ảnh qua tay cầm đã kiểm; khi dọn cũng giữ rồi mới xoá (làm trước, vì ảnh được gửi đi).
+2. `SkillFileStore`: đọc, ghi, xoá skill qua tay cầm đã kiểm.
+
+Cả hai dùng lại `PathPin.cs`. Các dòng mức Thấp: chưa có kế hoạch sửa.
 
 ## Quyết định tự chọn
 
