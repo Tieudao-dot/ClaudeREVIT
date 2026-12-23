@@ -65,6 +65,7 @@ namespace AIchatREVIT.Tools.Core
                 return -1;
             }
 
+            int declinedAll = (surface as IApprovalDismissals)?.DeclinedAllCount ?? 0;
             var choices = new List<string>(options) { _closeText };
             var request = new ApprovalRequest(string.Empty, question, string.Empty, new string[0], choices, declineIndex: choices.Count - 1, isQuestion: true);
             using (var cancel = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
@@ -75,6 +76,13 @@ namespace AIchatREVIT.Tools.Core
                     Task<ApprovalResponse>? answer = surface.Present(request, cancel.Token);
                     if (answer == null)
                     {
+                        return -1;
+                    }
+
+                    // Dừng rơi vào khe ngay trước Present thì câu hỏi không có trong hàng đã bị gạt: gỡ nó, không chờ (xem ApprovalBroker).
+                    if (((surface as IApprovalDismissals)?.DeclinedAllCount ?? 0) != declinedAll)
+                    {
+                        cancel.Cancel();
                         return -1;
                     }
 

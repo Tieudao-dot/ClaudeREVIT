@@ -2,7 +2,7 @@
 
 **Kết luận:** xong ba phần trên nhánh `rvt/lich-su-sua-nho` (từ `4bf313d`). Xoá một cuộc nay chỉ gỡ đúng cuộc đó khỏi bản
 giữ; cuộc chưa từng lên đĩa thì xoá được cả khi file chính hỏng; mỗi file hỏng chỉ báo một lần. Không đổi câu chữ nào.
-**Chưa chạy trên Windows hay Revit thật; chưa đẩy, chưa có CI.** Còn một điểm chờ chủ dự án quyết (mục "Chờ chủ dự án").
+**Chưa chạy trên Windows hay Revit thật; chưa đẩy, chưa có CI.** Ca mơ hồ: chủ dự án đã chốt 23/12 (mục "Chủ dự án đã chốt").
 
 ## Đã làm
 
@@ -58,8 +58,8 @@ Hai nút xoá lớn bỏ mục nhớ; file lịch sử mất thì mục tự d�
 
 - Mới: `LichSuF5Tests.SuaNho.cs`. `HistoryRandomTests`: bản giữ đọc trọn được không còn được tha khi mất câu; thêm bất biến
   "xoá một cuộc không làm mất cuộc khác ở bản giữ" (bất biến "cuộc đã xoá không còn trong bản giữ" đã có sẵn).
-- `NoKeptCopy` của bộ ngẫu nhiên tha đúng một ca: cuộc trong bản giữ còn câu khách nằm sau cuộc đã xoá (ca chờ chủ dự
-  án quyết; hạt 1220).
+- `NoKeptCopy` của bộ ngẫu nhiên tha đúng một ca: cuộc trong bản giữ còn câu khách nằm sau cuộc đã xoá (ca mơ hồ, chủ dự
+  án chốt giữ; hạt 1220).
 - Thử ngẫu nhiên 30000 hạt, chín bài: cả chín đạt (tám bài trên mã cuối; bài chép đè chạy lại sau khi tha ca trên, mã add-in
   không đổi).
 - Add-in Revit 2024 trước, rồi test net48 biên dịch, rồi 2025 đến 2027: 0 lỗi, 0 cảnh báo.
@@ -86,14 +86,10 @@ Hai nút xoá lớn bỏ mục nhớ; file lịch sử mất thì mục tự d�
 - Bản giữ ghi lại sau khi gỡ mất các khoá lạ mà bản add-in này không hiểu, và tin quá trần 200 mỗi cuộc (như file chính).
 - Câu báo hỏng tính là "đã hiện" khi khung chat chưa đóng; bảng chat đang ẩn trong Revit thì không biết được.
 
-## Chờ chủ dự án
+## Chủ dự án đã chốt
 
-Ca mơ hồ ở mục "Giới hạn đã biết" (dòng đầu): hiện **giữ** (không mất gì; nội dung đã xoá có thể còn trong `.hong` tới 30
-ngày, và câu báo vẫn coi như đã xoá). Các cách khác:
-
-- Xoá cả bản giữ như khi không đọc được: sạch nội dung đã xoá, nhưng mất các cuộc khác trong đó.
-- Riêng ca "bản nói tiếp dài hơn": gỡ phần đầu trùng với cuộc đã xoá, giữ các câu nói sau. Sạch và không mất câu chưa xoá,
-  nhưng sửa bên trong một cuộc (chốt hiện nói gỡ cả cuộc, giữ nguyên nội dung cuộc khác).
+Ca mơ hồ ở mục "Giới hạn đã biết" (dòng đầu), chốt 23/12/2026 **"Giữ cuộc không chắc"**: nội dung đã xoá có thể còn trong
+bản giữ tới 30 ngày, khung chat không hiện; câu báo vẫn coi như đã xoá. Nút "Xoá lịch sử của file này" xoá hẳn.
 
 ## Chưa kiểm được
 
