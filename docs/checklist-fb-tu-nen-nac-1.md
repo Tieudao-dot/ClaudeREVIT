@@ -57,3 +57,14 @@ claude -p --continue --fork-session --tools "" --strict-mcp-config "Tóm tắt c
 
 Gửi lại: đúng hay sai, dòng báo lỗi nếu có (xoá tên thư mục người dùng), phiên bản `claude --version`. **Không** gửi
 bản tóm tắt nếu nó có tên dự án thật, và không gửi file cài đặt hay mã đăng nhập.
+
+## Dòng "ước tính … USD" (kiểm xem là tiền của lượt hay cả cuộc)
+
+Chưa thử trên Claude Code thật. Bản này **chưa sửa** dòng đó.
+
+| Bước | Làm | Ghi lại |
+| --- | --- | --- |
+| U1 | Bấm **Cuộc mới**, gửi ba câu hỏi ngắn giống nhau, lần lượt; sau mỗi câu nhìn dòng trạng thái | Số USD của lượt 1, 2, 3 và phiên bản Claude Code |
+
+Ba số xấp xỉ nhau: đang là tiền từng lượt. Số tăng dần kiểu cộng lại (lượt 2 khoảng gấp đôi lượt 1, lượt 3 khoảng gấp
+ba): đang là tiền cả cuộc (dự đoán với Claude Code từ 2.1.277). Gửi lại ba số. Không hiện số USD nào thì ghi "không hiện".
