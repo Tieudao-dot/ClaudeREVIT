@@ -105,3 +105,6 @@ chỗ lệch là đích chưa có.
 - Ở cả ba lần, mọi bài đua tráo cho 0 lần lọt trên ba nền; ở `aa8653d` mọi bài của `Tools/Pin` đạt, không bài nào in "CHƯA KIỂM".
 - **Chưa có lần CI nào xanh trọn trên `aa8653d`**, nên bước thử cài thật chưa chạy cho nhánh này.
 - Chưa chạy trên Revit thật.
+
+Cập nhật 23/12: chủ dự án đổi lại, phần này **vào bản 26.12.6**, chủ dự án thử trên Revit 2024 trước khi đưa khách. Bài
+`Stop_ClosesThePort` đỏ là lỗi thật của add-in trên net48 (thread Quản lý thiết bị sửa ở `rvt/mcp-dong-cong`), không phải bài chập chờn.
