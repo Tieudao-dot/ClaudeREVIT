@@ -352,7 +352,7 @@ Cần .NET SDK 10. Đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`.
 - `bin` và `obj` tách theo đời, build lần lượt các đời không cần xoá gì.
 - Test: `dotnet test tests/AIchatREVIT.Tests -c Release`. Trên Windows chạy net48, net8.0, net10.0; trên Mac/Linux chỉ
   net10.0 (thêm `-p:AllTestFrameworks=true` để kiểm biên dịch đủ ba nền).
-- Trên Windows: `./build.ps1` làm hết (kiểm file cấm, build bốn đời, test, kiểm `out/`).
+- Trên Windows: `./build.ps1` làm hết (kiểm file cấm, build bốn đời, test từng nền một, kiểm `out/`).
 - Trên máy không phải Windows, cờ `EnableWindowsTargeting` tự bật; không cần thêm gì. Phần WPF chỉ kiểm biên dịch;
   view model, markdown và theme (`Chat.Core`) chạy test thật trên mọi máy.
 - Đổi màu, phông, cỡ chữ, khoảng cách của khung chat: sửa một file `src/AIchatREVIT.Chat.Core/Theming/RevitTheme.cs`;
@@ -497,7 +497,7 @@ Tự chạy khi đẩy nhánh `rvt/**-test` hoặc nhánh gộp (tên có `-gop`
 - **Lần đẩy thường:** test Node, build Revit 2024, test trên net48 (trừ `HistoryRandomTests`). File trong `installer/**` đổi thì
   thêm build bốn đời, đóng gói và thử cài.
 - File tải về của lần không đủ có hậu tố `-chi-2024-chua-du`.
-- **Lần chạy đủ** (nhánh gộp, chạy tay với `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`): bốn đời Revit, test ba nền, bộ cài, thử cài, PDF, ảnh giao diện, thử
+- **Lần chạy đủ** (nhánh gộp, chạy tay với `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`): bốn đời Revit, test ba nền (từng nền một), bộ cài, thử cài, PDF, ảnh giao diện, thử
   ký. Bắt buộc một lần chạy đủ xanh trước khi giao bản.
 
 Nút chạy tay (`workflow_dispatch`) chỉ hiện trên tab Actions khi file `ci.yml` đã nằm trên nhánh mặc định của repo (hiện là
