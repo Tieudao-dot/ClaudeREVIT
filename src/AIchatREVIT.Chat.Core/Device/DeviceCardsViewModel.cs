@@ -450,7 +450,9 @@ namespace AIchatREVIT.Chat.Device
                         _keyText = string.Empty;
                     }
 
-                    _lockFeedback = DeviceTexts.ActionResult(result, requestActivation);
+                    // Busy: không nhớ câu "đang hỏi". Refresh tự hiện câu đó khi còn đang hỏi và bỏ khi lần hỏi kia xong; nhớ lại
+                    // thì câu nằm mãi trên thẻ, khách tưởng yêu cầu của mình đã gửi.
+                    _lockFeedback = result.Outcome == DeviceActionOutcome.Busy ? null : DeviceTexts.ActionResult(result, requestActivation);
                     Refresh();
                 });
             }, TaskScheduler.Default);

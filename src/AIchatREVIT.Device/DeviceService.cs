@@ -144,8 +144,8 @@ namespace AIchatREVIT.Device
         private bool _loaded;
         private bool _storeBroken;
         private int _busy;
-        private DateTime? _lastManualCheck;
-        private DateTime? _lastActivationRequest;
+        private readonly ManualLimit _checkLimit = new ManualLimit();
+        private readonly ManualLimit _activationLimit = new ManualLimit();
         private DeviceCheckFailure _lastFailure;
         private DateTime? _lastFailureUtc;
         private string? _lastProblem;
@@ -324,16 +324,12 @@ namespace AIchatREVIT.Device
             return status;
         }
 
-        /// <summary>Nút "Kiểm tra lại": tối đa một lần mỗi <see cref="DeviceLimits.ManualCheckMinInterval"/>.</summary>
-        public Task<DeviceActionResult> CheckNowAsync(CancellationToken cancellationToken = default)
-        {
-            if (!TryManual(ref _lastManualCheck))
-            {
-                return Task.FromResult(new DeviceActionResult(DeviceActionOutcome.TooSoon));
-            }
-
-            return CheckCoreAsync(DeviceRequest.Status, null, cancellationToken);
-        }
+        /// <summary>
+        /// Nút "Kiểm tra lại": tối đa một lần gửi mỗi <see cref="DeviceLimits.ManualCheckMinInterval"/>, tính như
+        /// <see cref="RequestActivationAsync"/>.
+        /// </summary>
+        public Task<DeviceActionResult> CheckNowAsync(CancellationToken cancellationToken = default) =>
+            CheckCoreAsync(DeviceRequest.Status, null, cancellationToken, new ManualClick(_checkLimit, _clock()));
 
         /// <summary>
         /// Nút "Gửi yêu cầu kích hoạt": tối đa một lần gửi mỗi <see cref="DeviceLimits.ManualCheckMinInterval"/>. Giờ bấm chỉ được
@@ -341,7 +337,7 @@ namespace AIchatREVIT.Device
         /// không gửi gì nên không chặn lần bấm sau.
         /// </summary>
         public Task<DeviceActionResult> RequestActivationAsync(CancellationToken cancellationToken = default) =>
-            CheckCoreAsync(DeviceRequest.RequestActivation, null, cancellationToken, _clock());
+            CheckCoreAsync(DeviceRequest.RequestActivation, null, cancellationToken, new ManualClick(_activationLimit, _clock()));
 
         /// <summary>Nhập key: kiểm dạng ngay trên máy (sai dạng thì không gửi), rồi hỏi máy chủ.</summary>
         public Task<DeviceActionResult> EnterKeyAsync(string? typed, CancellationToken cancellationToken = default)
@@ -566,26 +562,11 @@ namespace AIchatREVIT.Device
             return Status.Kind == DeviceStatusKind.Active && last.HasValue && now >= last.Value && now - last.Value < DeviceLimits.SharedCheckFreshness;
         }
 
-        private bool TryManual(ref DateTime? last)
-        {
-            DateTime now = _clock();
-            lock (_gate)
-            {
-                if (IsTooSoon(last, now))
-                {
-                    return false;
-                }
-
-                last = now;
-                return true;
-            }
-        }
-
         private static bool IsTooSoon(DateTime? last, DateTime now) =>
             last.HasValue && now >= last.Value && now - last.Value < DeviceLimits.ManualCheckMinInterval;
 
-        /// <summary><paramref name="activationClickUtc"/>: giờ khách bấm Gửi yêu cầu kích hoạt (null với việc khác).</summary>
-        private async Task<DeviceActionResult> CheckCoreAsync(string viec, string? key, CancellationToken cancellationToken, DateTime? activationClickUtc = null)
+        /// <summary><paramref name="click"/>: lần khách bấm nút có giới hạn một phút (null: hỏi nền, nhập key).</summary>
+        private async Task<DeviceActionResult> CheckCoreAsync(string viec, string? key, CancellationToken cancellationToken, ManualClick? click = null)
         {
             if (!Config.IsConnected)
             {
@@ -603,12 +584,12 @@ namespace AIchatREVIT.Device
             }
 
             // Xét sau khi đã giữ _busy (và ghi trước khi nhả): hai lần bấm không thể cùng lọt qua.
-            if (activationClickUtc.HasValue)
+            if (click != null)
             {
                 bool tooSoon;
                 lock (_gate)
                 {
-                    tooSoon = IsTooSoon(_lastActivationRequest, activationClickUtc.Value);
+                    tooSoon = IsTooSoon(click.Limit.LastSentUtc, click.AtUtc);
                 }
 
                 if (tooSoon)
@@ -621,7 +602,7 @@ namespace AIchatREVIT.Device
             OnChanged();
             try
             {
-                return await CheckOnceAsync(viec, key, cancellationToken, activationClickUtc).ConfigureAwait(false);
+                return await CheckOnceAsync(viec, key, cancellationToken, click).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
@@ -639,7 +620,7 @@ namespace AIchatREVIT.Device
             }
         }
 
-        private async Task<DeviceActionResult> CheckOnceAsync(string viec, string? key, CancellationToken cancellationToken, DateTime? activationClickUtc)
+        private async Task<DeviceActionResult> CheckOnceAsync(string viec, string? key, CancellationToken cancellationToken, ManualClick? click)
         {
             string? claude = null;
             if (_options.ClaudeCodeVersion != null)
@@ -658,11 +639,11 @@ namespace AIchatREVIT.Device
             JsonValue body = DeviceRequest.Build(viec, Machine, nonce, claude, key);
             string shown = DeviceRequest.ForDisplay(viec, Machine, claude);
             DateTime sentAt = _clock();
-            if (activationClickUtc.HasValue)
+            if (click != null)
             {
                 lock (_gate)
                 {
-                    _lastActivationRequest = activationClickUtc;
+                    click.Limit.LastSentUtc = click.AtUtc;
                 }
             }
 
@@ -834,6 +815,25 @@ namespace AIchatREVIT.Device
         }
 
         private static DateTime Truncate(DateTime utc) => new DateTime(utc.Ticks - (utc.Ticks % TimeSpan.TicksPerSecond), DateTimeKind.Utc);
+
+        /// <summary>Giới hạn một phút của một nút: giờ bấm của lần gần nhất đã thật sự gửi (đọc, ghi trong <see cref="_gate"/>).</summary>
+        private sealed class ManualLimit
+        {
+            public DateTime? LastSentUtc;
+        }
+
+        private sealed class ManualClick
+        {
+            public ManualClick(ManualLimit limit, DateTime atUtc)
+            {
+                Limit = limit;
+                AtUtc = atUtc;
+            }
+
+            public ManualLimit Limit { get; }
+
+            public DateTime AtUtc { get; }
+        }
 
         private void OnChanged()
         {

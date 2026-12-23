@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -17,6 +18,8 @@ namespace AIchatREVIT.Tests.Device
     /// <summary>Quản lý thiết bị trong khung chat: thẻ, khoá ô nhập, khoá giữa lượt (Đ10), chữ máy chủ không tới Claude.</summary>
     public sealed class DeviceChatTests
     {
+        private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
+
         [Fact]
         public async Task LockArrivingMidTurn_LetsTheRunningTurnFinish_AndBlocksTheNextOne()
         {
@@ -247,6 +250,100 @@ namespace AIchatREVIT.Tests.Device
         }
 
         /// <summary>Bên trả lời giả ghi lại đúng chữ được gửi tới "Claude".</summary>
+        [Theory]
+        [InlineData("check", false)]
+        [InlineData("check", true)]
+        [InlineData("activate", false)]
+        [InlineData("activate", true)]
+        [InlineData("key", false)]
+        [InlineData("key", true)]
+        public async Task BusyLine_GoesAway_WhenTheBackgroundCheckFinishes(string button, bool busyReplyArrivesLate)
+        {
+            using (var rig = new DeviceRig())
+            {
+                var release = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                var received = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                var idle = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                rig.Server.Hold = release;
+                rig.Server.Received = received;
+                var dispatcher = new SignalingDispatcher();
+                using (var cards = new DeviceCardsViewModel(rig.Service, dispatcher))
+                {
+                    DeviceCardViewModel card = Assert.Single(cards.Cards);
+
+                    rig.Service.CheckBeforeTurn();
+                    await Task.WhenAny(received.Task, Task.Delay(Wait));
+                    Assert.True(received.Task.IsCompleted && rig.Service.IsBusy);
+
+                    // Khách bấm khi thẻ trên màn hình chưa kịp đổi (việc làm mới còn xếp hàng): nút vẫn bấm được.
+                    dispatcher.Drop();
+                    if (button == "key")
+                    {
+                        card.KeyText = rig.Server.ValidKey;
+                        card.SubmitKeyCommand!.Execute(null);
+                    }
+                    else
+                    {
+                        string text = button == "check" ? DeviceTexts.CheckAgain : DeviceTexts.RequestActivation;
+                        card.Actions.Single(a => a.Text == text).Command.Execute(null);
+                    }
+
+                    Assert.True(await dispatcher.Posted.WaitAsync(Wait), "không nhận được kết quả Busy");
+                    if (!busyReplyArrivesLate)
+                    {
+                        dispatcher.Pump();
+                        Assert.Equal(DeviceTexts.Working, Assert.Single(cards.Cards).Feedback);
+                    }
+
+                    rig.Service.Changed += (s, e) =>
+                    {
+                        if (!rig.Service.IsBusy)
+                        {
+                            idle.TrySetResult(true);
+                        }
+                    };
+                    release.SetResult(true);
+                    await Task.WhenAny(idle.Task, Task.Delay(Wait));
+                    Assert.True(idle.Task.IsCompleted);
+                    dispatcher.Pump();
+
+                    DeviceCardViewModel after = Assert.Single(cards.Cards);
+                    Assert.Null(after.Feedback);
+                    Assert.False(after.HasFeedback);
+                    Assert.All(after.Actions, a => Assert.True(a.Command.CanExecute(null)));
+                    Assert.Equal(1, rig.Server.Calls);
+                }
+            }
+        }
+
+        private sealed class SignalingDispatcher : IUiDispatcher
+        {
+            private readonly ConcurrentQueue<Action> _queue = new ConcurrentQueue<Action>();
+
+            public SemaphoreSlim Posted { get; private set; } = new SemaphoreSlim(0);
+
+            public void Post(Action action)
+            {
+                _queue.Enqueue(action);
+                Posted.Release();
+            }
+
+            /// <summary>Chạy hết việc đang xếp hàng.</summary>
+            public void Pump()
+            {
+                while (_queue.TryDequeue(out Action? next))
+                {
+                    next();
+                }
+            }
+
+            /// <summary>Chạy các việc đã xếp hàng nhưng bỏ tín hiệu của chúng, để <see cref="Posted"/> chỉ báo việc đến sau.</summary>
+            public void Drop()
+            {
+                Posted = new SemaphoreSlim(0);
+            }
+        }
+
         private sealed class RecordingBackend : IChatBackend
         {
             private readonly TaskCompletionSource<bool> _finish = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
