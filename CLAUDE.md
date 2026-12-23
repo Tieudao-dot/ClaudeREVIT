@@ -798,6 +798,10 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **23/12/2026, câu "Độ dài cuộc trò chuyện" (chủ dự án duyệt bằng nút bấm "Duyệt hai câu"):** trong mục kiểm tra hệ
   thống: "Độ dài cuộc trò chuyện: chưa đo (bạn gửi một tin rồi mở lại mục này)." và "Độ dài cuộc trò chuyện: N token
   (cửa sổ M), đo lúc HH:mm."
+- **23/12/2026, bản sửa cổng MCP hết 3 lượt CI (chủ dự án chọn bằng nút bấm "Gộp luôn, kiểm ở lần chạy đủ"):**
+  `rvt/mcp-dong-cong-test` @ `9834cb2` đỏ cả ba lượt, mỗi lượt một bài khác nhau không thuộc phần sửa (các bài cổng xanh
+  ba nền). Không chạy thêm cho nhánh này: chuyển thẳng sang nhánh khe tráo file và bản gộp 26.12.6; lần chạy đủ của bản
+  gộp kiểm lại. Lựa chọn này chỉ cho nhánh này, không nới quy tắc tối đa 3 lượt.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
