@@ -148,6 +148,7 @@ namespace AIchatREVIT.Tests.Agent
         }
 
         [Fact]
+        [Trait("Category", "Flaky")]
         public async Task Stop_KillsWholeProcessTree()
         {
             string pidFile = Path.Combine(_temp.Path, "pids.txt");

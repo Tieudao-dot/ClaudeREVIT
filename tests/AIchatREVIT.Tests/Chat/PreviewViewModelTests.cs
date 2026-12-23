@@ -276,6 +276,7 @@ namespace AIchatREVIT.Tests.Chat
         }
 
         [Fact]
+        [Trait("Category", "Flaky")]
         public async Task RealGate_HostileIntents_CardStaysOneShortLinePerStep()
         {
             // Bước test N10: tóm tắt / chi tiết của lệnh có xuống dòng, ký tự đảo chiều, dòng giả và rất dài (tên do Claude đặt): qua

@@ -8,9 +8,11 @@
 # Trên máy riêng, bước cài / gỡ thật và bước tạo tài khoản Windows tạm chỉ chạy khi biến repo CI_ALLOW_INSTALL_TESTS=true
 # (và máy đặt AICHAT_CI_DISPOSABLE_MACHINE=yes); không thì bị bỏ qua kèm dòng log. Xem docs/huong-dan-may-ci-rieng.md.
 # Mức kiểm (14/12/2026, docs/ban-giao/ci-cai-thien.md): bước đầu "Chọn phạm vi chạy" (build/ci-scope.ps1) quyết định theo file đổi.
-#   - Lần đẩy thường: build bốn đời, toàn bộ test (ba nền), đóng gói bộ cài, lưu file tải về.
-#   - Bước nặng (thử cài thật, tài khoản Windows tạm, thử PDF, chụp ảnh giao diện, thử ký) chỉ chạy khi file đổi chạm vùng của nó,
-#     hoặc ở lần chốt: bấm chạy tay với full = true, hoặc nhánh gộp rvt/*-gop*. Không bước nào bị xoá: chỉ dời lịch chạy.
+#   - Lần đẩy thường (23/12/2026, docs/ban-giao/ci-rut-ngan.md): test Node; chỉ build Revit 2024; test trên net48 (trừ
+#     HistoryRandomTests); không đóng gói bộ cài. File trong installer/ đổi thì thêm build bốn đời, đóng gói và thử cài.
+#   - Lần chạy đủ (bấm chạy tay với full = true, hoặc nhánh gộp rvt/*-gop*): bốn đời, ba nền, toàn bộ test, bộ cài, thử cài,
+#     PDF, ảnh giao diện, thử ký. Bắt buộc một lần chạy đủ xanh trước khi giao bản.
+#   - Test chập chờn (Category=Flaky) chạy lượt riêng trong build.ps1, đỏ thì CI vẫn đỏ. Không bước nào bị xoá: chỉ dời lịch.
 #   - Chỉ sửa server/apps-script thì chỉ chạy test Node; chỉ sửa docs, *.md thì không chạy (paths-ignore).
 name: CI
 
@@ -20,13 +22,15 @@ on:
       # Chủ dự án chốt 11/12/2026: chạy local tạm, CI tự chạy chỉ ở nhánh test và nhánh gộp của đợt (bấm chạy tay vẫn được).
       - 'rvt/**-test'
       - 'rvt/lv1-gop*'
+      # 23/12/2026: nhánh gộp nào (tên có -gop) cũng phải chạy CI, vì đó là nơi chạy lần đủ.
+      - 'rvt/**-gop*'
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
   workflow_dispatch:
     inputs:
       full:
-        description: 'Lần chốt: chạy cả các bước nặng (thử cài thật, PDF, ảnh giao diện, thử ký)'
+        description: 'Lần chạy đủ: bốn đời Revit, ba nền, bộ cài, thử cài thật, PDF, ảnh giao diện, thử ký'
         type: boolean
         default: false
 
@@ -52,7 +56,7 @@ jobs:
         uses: actions/checkout@v4
 
       # Quyết định phần nào chạy (mức kiểm): đọc file đổi bằng git diff, không dùng action bên thứ ba. Không đoán được thì chạy hết.
-      # Kết quả: steps.scope.outputs.dotnet / installer / ui / pdf. Bước nặng bị dời sẽ hiện "skipped" kèm lý do ở bước này.
+      # Kết quả: steps.scope.outputs.dotnet / full / installer / ui / pdf. Bước nặng bị dời sẽ hiện "skipped" kèm lý do ở bước này.
       - name: Chọn phạm vi chạy
         id: scope
         shell: pwsh
@@ -116,7 +120,7 @@ jobs:
       # Ảnh windows-latest có sẵn Inno Setup 6 (danh sách phần mềm của ảnh, 29/11/2026: InnoSetup 6.7.1). Thiếu thì cài
       # đúng bản đó bằng Chocolatey (có sẵn trên ảnh) để kết quả không đổi theo ngày.
       - name: Kiểm Inno Setup 6
-        if: steps.scope.outputs.dotnet == 'true'
+        if: steps.scope.outputs.installer == 'true'
         shell: pwsh
         run: |
           $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
@@ -135,7 +139,7 @@ jobs:
       # .pfx ra thư mục tạm của máy CI (RUNNER_TEMP, ngoài repo và ngoài out/), chỉ báo đường dẫn cho build.ps1 qua
       # GITHUB_ENV; không in nội dung hay mật khẩu. Bước sau bước build xoá file đó, kể cả khi build lỗi.
       - name: Chuẩn bị chứng thư ký số (chỉ khi có secret)
-        if: steps.scope.outputs.dotnet == 'true'
+        if: steps.scope.outputs.full == 'true'
         shell: pwsh
         env:
           SIGN_PFX_BASE64: ${{ secrets.AICHAT_SIGN_PFX_BASE64 }}
@@ -154,14 +158,25 @@ jobs:
           Write-Host 'Signing certificate written to a temporary folder of this runner; it is deleted after the build.'
 
       - name: Build bốn đời Revit, chạy test, đóng gói bộ cài
-        if: steps.scope.outputs.dotnet == 'true'
+        if: steps.scope.outputs.full == 'true'
         shell: pwsh
         env:
           AICHAT_SIGN_PFX_PASSWORD: ${{ secrets.AICHAT_SIGN_PFX_PASSWORD }}
         run: ./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller
 
+      # Lần đẩy thường có file trong installer/ đổi: thử cài cần bộ cài đủ bốn đời, test vẫn như lần đẩy thường; không ký.
+      - name: Build bốn đời Revit cho bước thử cài (file installer đổi), test net48
+        if: steps.scope.outputs.full != 'true' && steps.scope.outputs.installer == 'true'
+        shell: pwsh
+        run: ./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller -TestFrameworks net48 -ExcludeSlowTests
+
+      - name: Build Revit 2024, chạy test net48 (lần đẩy thường)
+        if: steps.scope.outputs.dotnet == 'true' && steps.scope.outputs.installer != 'true'
+        shell: pwsh
+        run: ./build.ps1 -Configuration Release -RevitVersions 2024 -TestFrameworks net48 -ExcludeSlowTests -SkipInstaller
+
       - name: Xoá chứng thư ký số tạm
-        if: always() && steps.scope.outputs.dotnet == 'true'
+        if: always() && steps.scope.outputs.full == 'true'
         shell: pwsh
         run: |
           if ($env:AICHAT_SIGN_PFX) {
@@ -206,7 +221,7 @@ jobs:
           Write-Host '== INSTALLER TEST SKIPPED (self-hosted runner, CI_ALLOW_INSTALL_TESTS not true)'
 
       - name: Lưu file cài thử để tải về
-        if: always() && steps.scope.outputs.dotnet == 'true'
+        if: always() && steps.scope.outputs.installer == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: AIchatREVIT-SetupThu-${{ github.sha }}
@@ -215,7 +230,7 @@ jobs:
           retention-days: 14
 
       - name: Lưu file cài để tải về
-        if: always() && steps.scope.outputs.dotnet == 'true'
+        if: always() && steps.scope.outputs.installer == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: AIchatREVIT-Setup-${{ github.sha }}
@@ -323,7 +338,7 @@ jobs:
       # file nằm trong thư mục có dấu cách, nháy đơn, $ và ;.
       # Chạy sau cùng, khi file cài và bản build đã lưu: bước này ghi đè out/ bằng bản ký thử.
       - name: Thử bước ký bằng chứng thư tự ký (sinh lúc chạy, không lưu)
-        if: success() && steps.scope.outputs.installer == 'true'
+        if: success() && steps.scope.outputs.full == 'true'
         timeout-minutes: 15
         shell: pwsh
         env:

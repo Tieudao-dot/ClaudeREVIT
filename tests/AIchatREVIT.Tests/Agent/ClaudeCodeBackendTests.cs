@@ -370,6 +370,7 @@ namespace AIchatREVIT.Tests.Agent
         }
 
         [Fact]
+        [Trait("Category", "Flaky")]
         public async Task ToolSteps_AFailedResultIsMarkedFailed_AndNonAddinToolsAreNotSteps()
         {
             string failed = StreamSamples.UserToolResult.Replace("\"content\":\"Level 1, Level 2\"", "\"is_error\":true,\"content\":\"lỗi\"");
