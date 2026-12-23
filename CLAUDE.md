@@ -748,6 +748,8 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   khả năng là lỗi add-in trên net48: socket nghe bị tiến trình con thừa hưởng (từ mã nguồn và tài liệu Microsoft, chưa
   thử Windows thật). Chủ dự án chọn "Sửa ngay, vào bản sau (Recommended)": sửa trên nhánh `rvt/mcp-dong-cong`, viết bài
   test chứng minh cơ chế trước khi sửa, không nới bài test cũ; bản 26.12.5 không chờ, ghi vào "giới hạn đã biết".
+- **23/12/2026, nhãn thẻ câu hỏi:** theo thread UX 3 báo lại, chủ dự án duyệt trong thread đó (nguyên văn "Duyệt dòng chữ
+  này") dòng "Câu hỏi của AIchatREVIT" trên cửa sổ câu hỏi. Bản 26.12.5 đã dùng đúng chữ này.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
