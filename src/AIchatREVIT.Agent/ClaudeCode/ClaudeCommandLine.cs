@@ -62,7 +62,7 @@ namespace AIchatREVIT.Agent
             args.Add("--permission-mode");
             args.Add("dontAsk");
             args.Add("--settings");
-            args.Add(SessionSettings);
+            args.Add(ChatSettings);
             args.Add("--disable-slash-commands");
             args.Add("--append-system-prompt-file");
             args.Add(rulesFile);
@@ -112,6 +112,20 @@ namespace AIchatREVIT.Agent
         /// </summary>
         public const string SessionSettings = "{\"disableAllHooks\":true}";
 
+        /// <summary>
+        /// <c>--settings</c> của lượt chat: <see cref="SessionSettings"/> cộng việc bật tự nén (chủ dự án chốt 23/12/2026: bật cho khung chat
+        /// kể cả khi máy khách đã tắt). Chỉ có hiệu lực cho lần chạy đó, không ghi vào file cài đặt nào của khách. Theo tài liệu Claude Code
+        /// (đọc 23/12/2026): <c>--settings</c> đè file cài đặt người dùng / dự án và đứng dưới cài đặt do tổ chức quản lý (settings,
+        /// "Settings precedence"). <c>autoCompactEnabled</c> một mình chưa đủ, vì <c>DISABLE_AUTO_COMPACT</c> (đặt trong khối <c>env</c> của
+        /// file cài đặt) vẫn tắt được (settings-reference, "autoCompactEnabled"); nên đặt hai biến đó thành <c>0</c> trong khối <c>env</c> ở
+        /// đây (env-vars: biến bật / tắt, <c>0</c> là tắt; khối <c>env</c> gộp theo từng biến, biến khác của khách giữ nguyên).
+        /// Đo với Claude Code 2.1.356 và máy chủ giả (23/12/2026): đè được <c>autoCompactEnabled: false</c> và <c>DISABLE_AUTO_COMPACT</c> của
+        /// khách; KHÔNG đè được <c>DISABLE_COMPACT=1</c> đặt trong khối <c>env</c> của khách (vẫn không nén), khác với điều tài liệu gợi ra.
+        /// Chỉ được đúng các khoá này (có test).
+        /// </summary>
+        public const string ChatSettings =
+            "{\"disableAllHooks\":true,\"autoCompactEnabled\":true,\"env\":{\"DISABLE_AUTO_COMPACT\":\"0\",\"DISABLE_COMPACT\":\"0\"}}";
+
         public static IReadOnlyList<string> Version { get; } = new[] { "--version" };
 
         /// <summary>Trạng thái đăng nhập. Mặc định in JSON (claude auth status --help, bản 2.1.340); không thêm --json để bản cũ vẫn chạy.</summary>
@@ -132,7 +146,7 @@ namespace AIchatREVIT.Agent
         /// <item><c>CLAUDE_CODE_STARTUP_FAILURE_RESULTS=1</c>: lỗi lúc khởi động vẫn trả một dòng kết quả JSON có lý do;</item>
         /// <item><see cref="DisableFileMentionsVariable"/><c>=1</c>: <c>@đường-dẫn</c> trong lời gửi không kéo nội dung file vào.</item>
         /// <item><c>DISABLE_AUTO_COMPACT</c>, <c>DISABLE_COMPACT</c>: gỡ, để cuộc trò chuyện dài trong khung chat vẫn tự nén
-        /// (feedback F6; tài liệu env-vars, đọc 22/12/2026).</item>
+        /// (feedback F6; tài liệu env-vars, đọc 22/12/2026). Khối <c>env</c> trong file cài đặt thì <see cref="ChatSettings"/> đè.</item>
         /// </list>
         /// Không đặt <c>CLAUDE_CONFIG_DIR</c> (dùng chung đăng nhập với Claude Code trên máy) và không đụng
         /// <c>ANTHROPIC_API_KEY</c> (không chặn cách đăng nhập nào).

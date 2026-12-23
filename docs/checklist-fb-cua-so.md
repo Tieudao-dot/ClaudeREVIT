@@ -35,3 +35,10 @@ Dùng dự án mới tạo từ template mặc định. Sau khi cài, bấm "Cu�
 17. Bật nút Hoàn tác tự động trong Cài đặt, gõ "vẽ 4 tường", xong bấm Hoàn tác → thẻ "Đồng ý / Hủy hoàn tác" hiện trong khung
     chat ngay trên ô nhập; không cửa sổ riêng nào mở, không tiếng báo. Thử "Đồng ý"; làm lại rồi "Hủy hoàn tác"; làm lại rồi
     bấm Esc trong khung chat → như "Hủy hoàn tác".
+
+## Nhãn câu hỏi (23/12)
+
+18. Gõ: "vẽ một phòng 4 x 5 m, hỏi tớ chiều cao" → trên đầu cửa sổ có dòng "Câu hỏi của AIchatREVIT".
+19. Gõ: "xoá hết tường" (thẻ xin phép), rồi một việc cần đọc file dự án và xem ảnh view → các thẻ đó **không** có dòng này.
+20. Gõ: "hỏi tớ một câu thật dài, khoảng 500 ký tự, có bốn lựa chọn dài"; chỉnh cỡ chữ lớn nhất, cuộn trong cửa sổ → dòng nhãn
+    vẫn đứng yên trên đầu. Đổi sáng / tối → đọc rõ.

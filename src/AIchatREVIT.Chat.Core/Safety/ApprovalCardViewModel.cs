@@ -46,6 +46,7 @@ namespace AIchatREVIT.Chat.Safety
         private bool _disposed;
         private bool _isOpen;
         private bool _inChatPane;
+        private bool _isQuestion;
         private string _title = string.Empty;
         private string _instruction = string.Empty;
         private string _content = string.Empty;
@@ -192,6 +193,12 @@ namespace AIchatREVIT.Chat.Safety
         /// <summary>Thẻ đang mở thuộc cửa sổ thẻ (mọi thẻ còn lại).</summary>
         public bool ShowsInWindow => IsOpen && !_inChatPane;
 
+        /// <summary>
+        /// Thẻ đang mở ở cửa sổ thẻ là câu hỏi của trợ lý: cửa sổ ghi nhãn <see cref="ChatTexts.QuestionCardLabel"/>. Chỉ theo
+        /// <see cref="ApprovalRequest.IsQuestion"/> do mã add-in đặt, không theo chữ nào trên thẻ.
+        /// </summary>
+        public bool ShowsQuestionLabel => ShowsInWindow && _isQuestion;
+
         /// <summary>Dòng "tin của bạn chưa được gửi", chỉ đúng chỗ thẻ đang ở.</summary>
         public string ReminderText => _inChatPane ? ChatTexts.ApprovalFinishFirstInPane : ChatTexts.ApprovalFinishFirst;
 
@@ -199,6 +206,7 @@ namespace AIchatREVIT.Chat.Safety
         {
             OnPropertyChanged(nameof(ShowsInPane));
             OnPropertyChanged(nameof(ShowsInWindow));
+            OnPropertyChanged(nameof(ShowsQuestionLabel));
             OnPropertyChanged(nameof(ReminderText));
         }
 
@@ -568,6 +576,7 @@ namespace AIchatREVIT.Chat.Safety
         {
             ApprovalRequest r = pending.Request;
             _inChatPane = r.InChatPane; // trước IsOpen: ai nghe IsOpen phải thấy đúng chỗ của thẻ
+            _isQuestion = r.IsQuestion;
             Title = r.Title;
             Instruction = r.Instruction;
             Content = r.Content;
@@ -602,6 +611,7 @@ namespace AIchatREVIT.Chat.Safety
         {
             IsOpen = false;
             _inChatPane = false;
+            _isQuestion = false;
             NotifyPlace();
             ShowReminder = false;
             IsChecked = false;
