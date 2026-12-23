@@ -718,6 +718,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   phát hành, đưa bản cài mới cho khách, gửi gì ra ngoài, xoá dữ liệu hay nhánh, chứng thư ký số, thêm thư viện ngoài, nới
   bất kỳ giới hạn nào ở mục "Quy tắc kỹ thuật khi làm với Revit", bỏ / tắt test. Gặp các việc đó thì dừng phần ấy, làm phần
   khác, ghi vào báo cáo.
+- **23/12/2026, chốt sau báo cáo 7:00 (bấm nút):** hết thời gian tự quyết qua đêm, quay lại cách hỏi thường lệ. Chủ dự
+  án chọn: (1) file lịch sử hỏng "Không đè" bản giữ còn đọc được (file hỏng mới không được cất giữ); (2) số bản giữ
+  "Giữ 1, chờ thử Revit"; (3) "Duyệt" ba bài test canh đã nới hẹp cho đính kèm F2 (`UxAttackTests`, `LvTbStaticTests`,
+  `Nc6KiemLaiAnhTests`; bảng trước / sau ở `docs/ban-giao/gop-23-12-test.md`); (4) "Ra bản 26.12.5" từ bản gộp
+  `rvt/tmda-gop-23-12-test` (thư mục dự án + lịch sử và F5 + Feedback + chặn `@đường-dẫn` + vá file Word), sau khi làm
+  xong (1). Link và hướng dẫn tải chỉ ở thread Lưu trữ bộ cài; không tag, release, `main`.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
