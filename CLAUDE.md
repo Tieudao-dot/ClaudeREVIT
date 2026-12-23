@@ -740,6 +740,10 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   này bị hỏng nên mình không hiện được. Trên máy bạn vẫn còn một bản cũ hơn."; việc đóng khe tráo file ở nạp family và
   xuất PDF / DWG / IFC / Excel (add-in giữ file, thư mục trong lúc Revit mở, ghi): "Vẫn đưa vào 26.12.5" dù chưa thử
   được Revit có chịu file đang bị giữ không; chủ dự án thử nạp family và xuất file trên Revit thật trước khi đưa khách.
+- **23/12/2026, khe tráo file tách khỏi 26.12.5:** chủ dự án dặn "tách khe tráo file ra, không vào 26.12.5" (thay chốt
+  "Vẫn đưa vào 26.12.5" cùng ngày). Việc đóng khe vẫn làm và test trên nhánh `rvt/tmda-gop-khe-trao`, không gộp vào bản
+  26.12.5; chờ chủ dự án thử nạp family và xuất file trên Revit thật rồi mới vào bản sau. Bản 26.12.5 = bản gộp
+  `8c7d63b` + "không đè bản giữ" + nhãn thẻ câu hỏi và bật tự nén; ghi khe tráo file vào "giới hạn đã biết".
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
