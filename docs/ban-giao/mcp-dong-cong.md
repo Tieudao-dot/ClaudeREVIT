@@ -84,3 +84,29 @@ CI Windows lần chạy `51239148265` trên commit `c18181b` (chỉ thêm test, 
 5. Đóng Revit, chờ tiến trình `Revit.exe` biến mất trong Task Manager.
 6. Chạy lại lệnh ở bước 3: **không còn dòng `LISTENING` nào** (dòng `TIME_WAIT` còn lại một lúc là bình thường).
 7. `logs\commands.log` không có dòng `mcp_server`.
+
+## Sửa bài test chập chờn `TheTurnNeverComes_TheWaiterGivesUpWithNo_AndThePermitIsNotLost`
+
+File `tests/AIchatREVIT.Tests/Projects/ApprovalBrokerReviewTests.cs`, chỉ sửa test, không đổi mã add-in.
+
+Trước:
+
+```csharp
+Assert.True(SpinWait.SpinUntil(() => surface.Count == 1, Long));
+Assert.Equal(-1, broker.Ask(Card("đợi")).Choice);
+```
+
+Sau:
+
+```csharp
+Assert.True(waiter.Holding.Wait(Long));   // HoldingWaiter bật cờ ngay trước khi giữ
+Assert.Equal(1, surface.Count);
+Assert.Equal(-1, broker.Ask(Card("đợi")).Choice);
+```
+
+- **Cơ chế:** `HoldingWaiter` coi người gọi `Wait` đầu tiên là người giữ, còn thẻ được đếm trong `Present`, **trước** khi
+  luồng "giữ" tới `Wait`. Luồng đó bị chen ngang thì luồng test gọi `Wait` trước và thành người giữ.
+- **Dựng lại:** tạm thêm `Thread.Sleep(100)` trong `CountingSurface.Present` cho thẻ đầu (sau khi đếm): bài cũ đỏ
+  (`Expected: 1, Actual: 2`), bài mới đạt.
+- **Điều bài vẫn canh:** đúng 1 thẻ được hiện, người chờ nhận "Không", giấy phép không mất (còn đúng 1). Không nới assert
+  nào. Cấy lỗi "không tới lượt vẫn hiện thẻ" vào `ApprovalBroker.WaitForTurn` (bản sao tạm): bài mới vẫn đỏ.
