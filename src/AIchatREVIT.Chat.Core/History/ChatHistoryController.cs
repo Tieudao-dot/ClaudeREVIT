@@ -120,6 +120,9 @@ namespace AIchatREVIT.Chat.History
             {
                 _store.CopyKept = (code, why, overwritten) =>
                     journal.Always(overwritten ? "kept-overwritten" : "kept", "key=" + code + " | why=" + why);
+                // Một dòng cho mỗi file hỏng tới khi đóng file (mở / đổi view liên tục không ghi lặp).
+                _store.CopySkipped = (code, why, stamp) =>
+                    journal.Changed("keep-skipped|" + code + "|" + stamp, "keep-skipped", "key=" + code + " | why=" + why);
             }
         }
 
@@ -555,13 +558,14 @@ namespace AIchatREVIT.Chat.History
 
             if (result.Status == HistoryLoadStatus.Unreadable || result.PartlyDamaged)
             {
+                string damaged = result.OlderCopyKept ? ChatTexts.HistoryDamagedOlderCopy : ChatTexts.HistoryDamaged;
                 if (opening)
                 {
-                    top!.Add(ChatTexts.HistoryDamaged);
+                    top!.Add(damaged);
                 }
                 else
                 {
-                    Tell(conversation, ChatTexts.HistoryDamaged);
+                    Tell(conversation, damaged);
                 }
             }
 

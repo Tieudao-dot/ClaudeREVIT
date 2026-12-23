@@ -62,14 +62,14 @@ namespace AIchatREVIT.Tests.Chat.History
         }
 
         [Fact]
-        public async Task APartlyDamagedHistoryWhoseDamagedPartHasCustomerText_IsStillCopied()
+        public async Task APartlyDamagedHistoryWhoseDamagedPartHasCustomerText_NeverOverwritesAReadableKeptCopy()
         {
-            await ExistingCopy();
+            byte[] kept = await ExistingCopy();
             WriteJson(Partly(Old, Message("assistant", "chi tro ly"), Message("user", "cau trong phan hong")));
 
             await OpenAndType(Old);
 
-            Assert.True(Has(Kept, "cau trong phan hong"));
+            Assert.Equal(kept, File.ReadAllBytes(Kept));
         }
 
         [Fact]
@@ -108,20 +108,17 @@ namespace AIchatREVIT.Tests.Chat.History
             Assert.Equal(kept, File.ReadAllBytes(Kept));
         }
 
-        /// <summary>
-        /// HÀNH VI HIỆN NAY, chưa đổi: file hỏng không đọc được nội dung (không biết có câu của khách hay không) thì được giữ, đè lên
-        /// bản giữ đang có. Đổi luật này là đổi có chủ ý.
-        /// </summary>
+        /// <summary>Chốt 23/12/2026 "Không đè": file hỏng không đọc được nội dung không đè bản giữ còn đọc được.</summary>
         [Fact]
-        public async Task AnUnreadableGarbageFile_StillReplacesTheKeptCopy()
+        public async Task AnUnreadableGarbageFile_NeverReplacesAReadableKeptCopy()
         {
-            await ExistingCopy();
+            byte[] kept = await ExistingCopy();
             WriteJson("{\"format\":1,\"messages\":[{\"role\":\"user\",\"text\":\"do");
 
             await OpenAndType(New);
 
-            Assert.False(Has(Kept, "cau cu"));
-            Assert.StartsWith("{\"format\":1,\"messages\":[{\"role\":\"user\"", Read(Kept));
+            Assert.Equal(kept, File.ReadAllBytes(Kept));
+            Assert.True(Has(Json, "cau sau"));
         }
 
         [Fact]
@@ -148,10 +145,12 @@ namespace AIchatREVIT.Tests.Chat.History
             await Run(Third, "cau bi mat 3");
             Assert.Equal("kept-overwritten | key=" + Code + " | why=replaced", Assert.Single(Copies()));
             lines.Clear();
+            File.WriteAllText(Kept, "ban giu cung hong"); // bản giữ còn đọc được thì file hỏng không đè (chốt 23/12)
             WriteJson("rac bi mat");
             await Run(Third, "cau bi mat 4");
             Assert.Equal("kept-overwritten | key=" + Code + " | why=damaged", Assert.Single(Copies()));
             lines.Clear();
+            File.WriteAllText(Kept, "ban giu cung hong");
             WriteJson(Partly(Third, Message("user", "cau bi mat 5"), Message("user", "cau bi mat 6")));
             await Run(Third, "cau bi mat 7");
             Assert.Equal("kept-overwritten | key=" + Code + " | why=partly", Assert.Single(Copies()));

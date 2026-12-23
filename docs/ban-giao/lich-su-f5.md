@@ -24,7 +24,7 @@ Báo lỗi: Revit 2024, bản 26.12.4, file mới từ mẫu, chat, lưu lần �
 
 | Quyết định | Hệ quả |
 |---|---|
-| Bản giữ dùng chung chỗ `.json.hong` với bản file hỏng | Mỗi file chỉ một trong hai; cái mới đè cái cũ |
+| Bản giữ dùng chung chỗ `.json.hong` với bản file hỏng | Mỗi file chỉ một trong hai; cái mới đè cái cũ, trừ file hỏng (xem "Bổ sung 23/12") |
 | "Đã nằm trọn" = mỗi cuộc cũ là phần đầu của một cuộc trong bản mới | Không chắc thì giữ bản |
 | Nhận ra "đã xoá ở cửa sổ khác" bỏ qua bản giữ đọc được mà không chứa tin của cửa sổ đang hỏi | Không có điều này thì một bản giữ tạo sau khi xoá làm nội dung đã xoá sống lại ở cửa sổ kia |
 | Xoá một cuộc xoá cả bản giữ (luật sẵn có), dù bản giữ là của lịch sử bị thay | Muốn lấy lại lịch sử cũ thì đừng bấm xoá |
@@ -33,6 +33,8 @@ Báo lỗi: Revit 2024, bản 26.12.4, file mới từ mẫu, chat, lưu lần �
 
 ## Giới hạn đã biết
 
+- **File hỏng mới không được cất** khi đang có bản giữ còn đọc được (chốt 23/12): nó nằm nguyên chỗ tới lần lưu sau ghi đè;
+  phần hỏng (và câu của khách trong đó, nếu có) mất.
 - **Chỉ giữ một bản.** Nếu nguyên nhân F5 là Revit đổi mã tạo file ở mỗi lần mở, thì mỗi lần bạn mở lại rồi chat, bản giữ
   là lịch sử của **lần liền trước**; các lần trước nữa mất.
 - Bản giữ không tự hiện. Khách thấy khung chat trống như trước; nội dung cũ nằm trong thư mục lịch sử 30 ngày.
@@ -79,3 +81,41 @@ Mỗi dòng `ViewActivated`, `read`, `write` chỉ ghi khi khác lần trước 
 
 Revit thật (thứ tự sự kiện thật, `CreationGUID`, file link), Windows (khoá file, chép đè file đang mở), net48 / net8 chỉ
 biên dịch, hai cửa sổ Revit thật. Checklist: [`../checklist-lich-su.md`](../checklist-lich-su.md) phần L đến O.
+
+## Bổ sung 23/12/2026: file hỏng không đè bản giữ còn đọc được
+
+Chủ dự án chốt "Không đè", vẫn "Giữ 1" bản mỗi file dự án. Nhánh `rvt/tmda-gop-23-12b`. **Chưa chạy trên Windows / Revit
+thật, chưa đẩy, chưa có CI.**
+
+Luật (ở `ChatHistoryStore`):
+
+- "Còn đọc được" (`IsWorthKeeping`): đọc trọn hay một phần theo định dạng lịch sử và có ít nhất một câu của khách trong phần
+  đọc được; hoặc do bản add-in mới hơn ghi. Bản giữ đang bị giữ / từ chối quyền: báo bận, không đổi gì, thử lại sau.
+- `KeepDamaged` (không đọc được): không đổi tên, file hỏng nằm nguyên chỗ; lần lưu có nội dung ghi đè. Lần lưu cuộc trống
+  không xoá nó (`Commit`).
+- `CopyDamaged` (hỏng một phần): không chép, phần đọc được vẫn hiện và đi tiếp.
+- `KeepReplaced` (mã tạo file khác): như cũ, bản mới thay bản giữ. Riêng bản hỏng một phần mà mọi câu đọc được đã nằm trong
+  bản mới thì không đè bản giữ còn đọc được.
+- Bản giữ không bị đụng: nguyên byte, nguyên giờ sửa (30 ngày tính từ lúc giữ nó).
+- Bản giữ cũng hỏng, rỗng hay không có câu của khách: như cũ.
+- Nhật ký: `keep-skipped | key=… | why=damaged|partly`, một dòng cho mỗi file hỏng tới khi đóng file.
+
+Lời văn chờ duyệt:
+
+| Chỗ hiện | Câu |
+|---|---|
+| File hỏng (cả hay một phần) không được cất vì bản giữ cũ hơn được giữ (`ChatTexts.HistoryDamagedOlderCopy`) | "Lịch sử cũ của file này bị hỏng nên mình không hiện được. Trên máy bạn vẫn còn một bản cũ hơn." |
+
+Với ca hỏng một phần, phần đọc được vẫn hiện nên "không hiện được" chỉ đúng với phần hỏng (câu cũ cũng vậy).
+
+Test cũ đổi theo chốt (không bài nào bị bỏ):
+
+| Test | Cũ → mới | Lý do |
+|---|---|---|
+| `AnUnreadableGarbageFile_StillReplacesTheKeptCopy` → `…_NeverReplacesAReadableKeptCopy` | rác đè bản giữ → bản giữ nguyên | đúng điều đã đổi |
+| `…DamagedPartHasCustomerText_IsStillCopied` → `…_NeverOverwritesAReadableKeptCopy` | chép đè → bản giữ nguyên | đúng điều đã đổi |
+| `TheJournal_SaysWhenAKeptCopyIsOverwritten` | làm bản giữ hỏng trước hai bước `damaged` / `partly` | chỉ khi đó file hỏng mới còn đè |
+| `HistoryLossTests.AnEmptyFile_DoesNotReplaceTheCopyAlreadyKept` | câu `HistoryDamaged` → câu mới | bản cũ hơn được giữ nên câu "giữ một bản 30 ngày" sai |
+
+Test mới: `LichSuF5Tests.KhongDe.cs`; `HistoryRandomTests` thêm hai bài có thao tác làm hỏng file và bất biến "bản giữ còn
+đọc được không bị thay bằng nội dung hỏng".

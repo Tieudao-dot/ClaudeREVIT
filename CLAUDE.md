@@ -1617,7 +1617,10 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `Chat.Core/History/HistoryEventRouter.cs` (nhớ danh tính, đọc hụt không hạ danh tính; test được), `HistoryHost.cs` chỉ
   đăng ký và đọc tài liệu; `ApplicationClosing` chỉ ghi, gỡ sự kiện ở `HistoryHost.Shutdown` (`OnShutdown`). Trước khi thay
   hay xoá file lịch sử mang mã tạo file khác, `ChatHistoryStore.KeepReplaced` chép sang `<mã>.json.hong` (không bao giờ
-  đọc lại để hiện; ba nút xoá xoá luôn). Nhật ký chẩn đoán `logs\history.log` (`HistoryJournal`): chỉ mã băm và tên enum /
+  đọc lại để hiện; ba nút xoá xoá luôn). Chốt 23/12/2026 "Không đè": file hỏng (cả hay một phần, kể cả bản hỏng một phần
+  mà mọi câu đọc được đã sang bản mới) không đè `.hong` còn đọc được và có câu của khách, hay do bản mới hơn ghi
+  (`ChatHistoryStore.IsWorthKeeping`; bản giữ đang bị khoá thì trả bận, không đè gì); file hỏng mới không được cất, nằm
+  nguyên chỗ tới lần lưu sau ghi đè (lần lưu cuộc trống không xoá nó). Nhật ký chẩn đoán `logs\history.log` (`HistoryJournal`): chỉ mã băm và tên enum /
   tên loại lỗi, không tên file, đường dẫn, chữ chat; thêm trường mới phải giữ luật đó.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
