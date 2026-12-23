@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -103,6 +103,17 @@ namespace AIchatREVIT.Tests.Gop
                 return Card.IsOpen;
             }
 
+            /// <summary>
+            /// Như <see cref="NextCard"/>, và chờ cả cửa sổ thẻ theo kịp. Thẻ kế tiếp có thể được đưa lên từ luồng khác (lời hỏi vừa tới lượt):
+            /// khi đó <c>IsOpen</c> bật trước khi cửa sổ thẻ biết, nên bấm X hay báo lỗi cửa sổ ngay lúc ấy chưa làm gì. Add-in thật chỉ có
+            /// một luồng giao diện nên không có khoảng này. Cửa sổ không bao giờ theo kịp thì bài đỏ.
+            /// </summary>
+            public bool NextCard(ChatViewModel chat)
+            {
+                Until(() => AllDone || (Card.IsOpen && chat.Desk.Content == CardDeskContent.Card));
+                return Card.IsOpen;
+            }
+
             public int Decline => Card.Choices.Count - 1;
 
             public Dictionary<char, bool> Results()
@@ -178,19 +189,20 @@ namespace AIchatREVIT.Tests.Gop
                     {
                         Rig rig = Started(order);
                         chat.AttachApproval(rig.Card);
-                        for (int i = 0; i < step && rig.NextCard(); i++)
+                        for (int i = 0; i < step && rig.NextCard(chat); i++)
                         {
                             rig.Card.Choose(rig.Decline);
                         }
 
                         int guard = 0;
-                        while (rig.NextCard())
+                        while (rig.NextCard(chat))
                         {
                             act(rig, chat);
                             Assert.True(++guard < 50, name);
                         }
 
                         Assert.True(rig.Results().Values.All(yes => !yes), name + " " + order + " bước " + step);
+                        Assert.False(rig.Card.HasPendingCard, name + " " + order + " bước " + step);
                     }
                 }
             }
