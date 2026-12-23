@@ -802,6 +802,13 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   `rvt/mcp-dong-cong-test` @ `9834cb2` đỏ cả ba lượt, mỗi lượt một bài khác nhau không thuộc phần sửa (các bài cổng xanh
   ba nền). Không chạy thêm cho nhánh này: chuyển thẳng sang nhánh khe tráo file và bản gộp 26.12.6; lần chạy đủ của bản
   gộp kiểm lại. Lựa chọn này chỉ cho nhánh này, không nới quy tắc tối đa 3 lượt.
+- **23/12/2026, ba điểm cho bản 26.12.6 (chủ dự án chọn bằng nút bấm):**
+  - "Giữ cuộc không chắc": xoá một cuộc mà trong bản giữ có cuộc gần giống, plugin không chắc là cùng cuộc, thì giữ lại
+    cuộc đó; không xoá cả bản giữ.
+  - "Nới hạn riêng bài này": bài test `M4HardeningTests.RoomSeparation_200Lines_…` được chờ lâu hơn 20 giây (chỉ sửa
+    test, vẫn kiểm 200 đường, 201 phần tử, một bước hoàn tác; ghi thời gian chạy vào log). Không áp cho bài khác.
+  - "Cho sửa trong 26.12.6": `ApprovalBroker.Ask` kiểm lại "đã Dừng chưa" ngay sau khi đưa thẻ lên; đã Dừng thì gỡ thẻ
+    và trả "Không". Chỉ làm cổng chặt hơn; có test chèn trễ và agent khác rà.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
