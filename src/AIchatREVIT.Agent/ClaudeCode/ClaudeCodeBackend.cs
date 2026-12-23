@@ -35,6 +35,16 @@ namespace AIchatREVIT.Agent
         private int _onDemandNoticeShown;
         private string? _resumeCode;
 
+        // Số đo độ dài cuộc trò chuyện, gắn với đúng phiên và thế hệ lúc đo (đọc / ghi trong _sessionGate).
+        private ContextUsage? _context;
+        private string? _contextSession;
+        private string? _contextModel;
+        private long _contextGeneration;
+
+        // Tổng tiền của lượt liền trước đã xong sạch (đọc / ghi trong _sessionGate).
+        private CostBaseline? _cost;
+        private long _costGeneration;
+
         public ClaudeCodeBackend(IClaudeInstallationProvider installation, IProcessLauncher launcher, ClaudeWorkspace workspace, ClaudeCodeOptions options)
         {
             _installation = installation ?? throw new ArgumentNullException(nameof(installation));
@@ -60,6 +70,112 @@ namespace AIchatREVIT.Agent
                 {
                     return _sessionId;
                 }
+            }
+        }
+
+        /// <summary>
+        /// Độ dài đo gần nhất của cuộc trò chuyện ĐANG dùng; null: chưa đo (cuộc mới, vừa đổi file hay nối lại phiên cũ mà chưa
+        /// có lượt nào, phiên đổi hay mất, vừa nén xong).
+        /// </summary>
+        public ContextUsage? LastContextUsage
+        {
+            get
+            {
+                lock (_sessionGate)
+                {
+                    return _context != null && _sessionId != null && _contextGeneration == _generation
+                        && string.Equals(_contextSession, _sessionId, StringComparison.Ordinal) ? _context : null;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Cuối mỗi lượt có số đo, hoặc lượt thành công mà không đọc được số (tham số null): để ghi nhật ký chẩn đoán. Gọi trên
+        /// luồng bất kỳ; lỗi của bên nhận bị bỏ qua.
+        /// </summary>
+        public event Action<ContextUsage?>? ContextMeasured;
+
+        /// <summary>Trả về số vừa đo (để ghi nhật ký của lượt), kể cả khi cuộc trò chuyện đã đổi nên không giữ để hiện.</summary>
+        private ContextUsage NoteContext(long generation, long tokens, string? model)
+        {
+            lock (_sessionGate)
+            {
+                long? window = _contextGeneration == generation && string.Equals(_contextModel, model, StringComparison.Ordinal) ? _context?.Window : null;
+                var usage = new ContextUsage(tokens, window >= tokens ? window : null, DateTimeOffset.Now);
+                if (_generation != generation)
+                {
+                    return usage;
+                }
+
+                _context = usage;
+                _contextSession = _sessionId;
+                _contextModel = model;
+                _contextGeneration = generation;
+                return usage;
+            }
+        }
+
+        private void NoteWindow(long generation, IReadOnlyList<ModelWindow> windows)
+        {
+            lock (_sessionGate)
+            {
+                if (_context == null || _generation != generation || _contextGeneration != generation)
+                {
+                    return;
+                }
+
+                long? window = ModelWindow.For(windows, _contextModel);
+                if (window >= _context.Tokens)
+                {
+                    _context = new ContextUsage(_context.Tokens, window, _context.MeasuredAt);
+                }
+            }
+        }
+
+        /// <summary>Vừa nén xong: số cũ không còn đúng cho tới lần gọi model kế tiếp.</summary>
+        private void DropContext(long generation)
+        {
+            lock (_sessionGate)
+            {
+                if (_generation == generation)
+                {
+                    _context = null;
+                }
+            }
+        }
+
+        /// <summary>Lượt mới bắt đầu chạy: lấy tổng đã nhớ (cùng cuộc trò chuyện) và quên nó; chỉ lượt xong sạch mới nhớ lại.</summary>
+        private CostBaseline? TakeCostBaseline(long generation)
+        {
+            lock (_sessionGate)
+            {
+                CostBaseline? taken = _costGeneration == generation ? _cost : null;
+                _cost = null;
+                return taken;
+            }
+        }
+
+        private void RememberCost(long generation, CostBaseline baseline)
+        {
+            lock (_sessionGate)
+            {
+                if (_generation == generation)
+                {
+                    _cost = baseline;
+                    _costGeneration = generation;
+                }
+            }
+        }
+
+        private void RaiseContextMeasured(ContextUsage? usage)
+        {
+            try
+            {
+                ContextMeasured?.Invoke(usage);
+            }
+            catch (Exception)
+            {
+                // Nhật ký chẩn đoán không bao giờ làm hỏng lượt.
             }
         }
 
@@ -174,6 +290,9 @@ namespace AIchatREVIT.Agent
             {
                 Images = hasImage ? request.Attachments : null,
                 SessionBefore = resume,
+                Resumed = resume,
+                Forked = resume != null && hasImage,
+                Baseline = TakeCostBaseline(generation),
             };
             await run.ExecuteAsync(AttachmentPrompt.Compose(request.Text, request.Attachments)).ConfigureAwait(false);
         }
@@ -235,6 +354,9 @@ namespace AIchatREVIT.Agent
             private readonly TextBatcher _batcher;
             private readonly CompactionReporter _compaction;
             private string? _currentMessageId;
+            private string? _callModel;
+            private long? _callInput;
+            private ContextUsage? _usage; // số đo cuối của lượt này (dòng nhật ký); vừa nén xong hay đổi cuộc thì vẫn là số đã đo
             private string? _lastTextMessageId;
             private bool _anyText;
             private int _deltasSinceAssistant;
@@ -268,6 +390,16 @@ namespace AIchatREVIT.Agent
 
             public string? SessionBefore { get; set; }
 
+            // Tiền của riêng lượt (TurnCost): mã đã --resume, có fork không, tổng lượt trước; phiên bản đọc từ sự kiện mở đầu.
+            public string? Resumed { get; set; }
+
+            public bool Forked { get; set; }
+
+            public CostBaseline? Baseline { get; set; }
+
+            private ClaudeVersion? _runningVersion;
+            private bool _killed;
+
             public async Task ExecuteAsync(string prompt)
             {
                 bool disposeNow = true;
@@ -289,6 +421,7 @@ namespace AIchatREVIT.Agent
                         _sink.ReportStatus(AgentTexts.StatusWaiting);
 
                         bool killed = await WatchAsync(readerTask).ConfigureAwait(false);
+                        _killed = killed;
                         if (_cancellation.IsCancellationRequested)
                         {
                             disposeNow = false;
@@ -314,6 +447,7 @@ namespace AIchatREVIT.Agent
                         // động quá lâu mà tiến trình không chịu thoát thì khách chờ thêm khoảng 20 giây sau hạn).
                         if (!killed && !await WaitAsync(_process.Exited, _options.ExitAfterResultGrace).ConfigureAwait(false))
                         {
+                            _killed = true;
                             _process.KillTree();
                             await WaitAsync(_process.Exited, ClaudeCodeLimits.AfterKillWait).ConfigureAwait(false);
                         }
@@ -331,6 +465,19 @@ namespace AIchatREVIT.Agent
                 }
                 finally
                 {
+                    ContextUsage? usage;
+                    bool succeeded;
+                    lock (_gate)
+                    {
+                        usage = _usage;
+                        succeeded = _facts.Result?.IsSuccess == true;
+                    }
+
+                    if (usage != null || succeeded)
+                    {
+                        _owner.RaiseContextMeasured(usage);
+                    }
+
                     if (disposeNow)
                     {
                         _batcher.Discard();
@@ -389,7 +536,25 @@ namespace AIchatREVIT.Agent
                 }
 
                 TimeSpan duration = result?.DurationMs is long ms ? TimeSpan.FromMilliseconds(ms) : _sinceStart.Elapsed;
-                _sink.ReportCompleted(AgentTexts.Completed(duration, result?.TotalCostUsd));
+                _sink.ReportCompleted(AgentTexts.Completed(duration, OwnCost(result)));
+            }
+
+            /// <summary>Tiền của riêng lượt (null: không chắc, không hiện); lượt xong sạch thì nhớ tổng cho lượt sau.</summary>
+            private double? OwnCost(ResultEvent? result)
+            {
+                if (result == null)
+                {
+                    return null;
+                }
+
+                double? own = TurnCost.Own(result.TotalCostUsd, Resumed, Forked, _runningVersion, result.SessionId, Baseline);
+                if (result.IsSuccess && !_killed && !Forked && _facts.ExitCode == 0 && !_cancellation.IsCancellationRequested
+                    && _runningVersion is ClaudeVersion version && result.SessionId is string session && TurnCost.IsAmount(result.TotalCostUsd))
+                {
+                    _owner.RememberCost(_generation, new CostBaseline(session, result.TotalCostUsd!.Value, version));
+                }
+
+                return own;
             }
 
             /// <summary>Feedback F2: lượt có ảnh chưa làm được gì (bị Dừng hay hỏng) thì trở về phiên trước lượt, và thôi nhớ mã phiên từ lượt này.</summary>
@@ -618,6 +783,7 @@ namespace AIchatREVIT.Agent
                         lock (_gate)
                         {
                             _facts.SawInit = true;
+                            _runningVersion = RunningVersion(init.ClaudeCodeVersion);
                         }
 
                         CheckMcp(init);
@@ -626,6 +792,8 @@ namespace AIchatREVIT.Agent
                         lock (_gate)
                         {
                             _currentMessageId = start.MessageId;
+                            _callModel = start.Model;
+                            _callInput = start.InputTokens;
                         }
 
                         break;
@@ -660,7 +828,15 @@ namespace AIchatREVIT.Agent
                     case ApiRetryEvent retry:
                         HandleRetry(retry);
                         break;
+                    case ActivityEvent activity when activity.CallOutputTokens is long output:
+                        NoteCall(output, activity.CallInputTokens);
+                        break;
                     case ActivityEvent activity when activity.Compaction is CompactionPhase phase:
+                        if (phase == CompactionPhase.Completed)
+                        {
+                            _owner.DropContext(_generation);
+                        }
+
                         _batcher.Flush();
                         if (_compaction.Report(phase))
                         {
@@ -690,9 +866,40 @@ namespace AIchatREVIT.Agent
                         {
                             _facts.Result = result;
                             _sinceResult.Restart();
+                            long? window = ModelWindow.For(result.ModelWindows, _callModel);
+                            if (_usage != null && window >= _usage.Tokens)
+                            {
+                                _usage = new ContextUsage(_usage.Tokens, window, _usage.MeasuredAt);
+                            }
                         }
 
+                        _owner.NoteWindow(_generation, result.ModelWindows);
                         break;
+                }
+            }
+
+            /// <summary>Phiên bản trong sự kiện mở đầu (tiến trình đang chạy thật); chỉ nhận bản phát hành "x.y.z".</summary>
+            private static ClaudeVersion? RunningVersion(string? text)
+            {
+                string output = text + " (Claude Code)";
+                return text != null && ClaudeVersion.TryParseVersionOutput(output, out ClaudeVersion version) && ClaudeVersion.IsPlainRelease(output)
+                    ? version
+                    : (ClaudeVersion?)null;
+            }
+
+            /// <summary>Một lần gọi model vừa xong: ghi độ dài cuộc trò chuyện (đầu vào của lần gọi đó cộng phần trả ra).</summary>
+            private void NoteCall(long output, long? deltaInput)
+            {
+                lock (_gate)
+                {
+                    long? input = _callInput ?? deltaInput;
+                    _callInput = null;
+                    if (input == null || _sessionFrozen)
+                    {
+                        return;
+                    }
+
+                    _usage = _owner.NoteContext(_generation, input.Value + output, _callModel);
                 }
             }
 

@@ -133,7 +133,20 @@ namespace AIchatREVIT.Agent
             switch (streamEvent["type"].AsString)
             {
                 case "message_start":
-                    return new MessageStartEvent { MessageId = NonEmpty(streamEvent["message"]["id"].AsString) };
+                    JsonValue message = streamEvent["message"];
+                    return new MessageStartEvent
+                    {
+                        MessageId = NonEmpty(message["id"].AsString),
+                        Model = NonEmpty(message["model"].AsString),
+                        InputTokens = ClaudeUsage.Input(message["usage"]),
+                    };
+                case "message_delta":
+                    // usage của message_delta là số cộng dồn của tin đó (tài liệu streaming).
+                    return new ActivityEvent
+                    {
+                        CallOutputTokens = ClaudeUsage.Count(streamEvent["usage"]["output_tokens"]),
+                        CallInputTokens = ClaudeUsage.Input(streamEvent["usage"]),
+                    };
                 case "content_block_start":
                     JsonValue block = streamEvent["content_block"];
                     if (block["type"].AsString == "tool_use" || block["type"].AsString == "server_tool_use" || block["type"].AsString == "mcp_tool_use")
@@ -227,6 +240,7 @@ namespace AIchatREVIT.Agent
                 IsError = root["is_error"].AsBoolean ?? false,
                 DurationMs = root["duration_ms"].AsInt64,
                 TotalCostUsd = root["total_cost_usd"].AsDouble,
+                ModelWindows = ClaudeUsage.Windows(root["modelUsage"]),
                 ApiErrorStatus = ToInt(root["api_error_status"]),
                 ResultText = root["result"].AsString,
                 Errors = errors,

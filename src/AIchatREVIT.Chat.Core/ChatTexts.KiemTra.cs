@@ -25,6 +25,16 @@ namespace AIchatREVIT.Chat
         public static string CheckSomeFailed(int failed) =>
             failed.ToString(CultureInfo.InvariantCulture) + " mục Lỗi: xem cách sửa ở từng mục bên dưới.";
 
+        // Độ dài cuộc trò chuyện (một dòng trong thông tin phiên bản của mục này; chờ chủ dự án duyệt).
+        public const string ContextNotMeasured = "Độ dài cuộc trò chuyện: chưa đo (bạn gửi một tin rồi mở lại mục này).";
+
+        public static string ContextMeasured(long tokens, long? window, DateTimeOffset at) =>
+            "Độ dài cuộc trò chuyện: " + Thousands(tokens) + " token"
+            + (window.HasValue ? " (cửa sổ " + Thousands(window.Value) + ")" : string.Empty)
+            + ", đo lúc " + at.ToLocalTime().DateTime.ToString("HH:mm", CultureInfo.InvariantCulture) + ".";
+
+        private static string Thousands(long value) => value.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '.');
+
         public const string CheckPassed = "Đạt";
         public const string CheckFailed = "Lỗi";
         public const string CheckFixLabel = "Cách sửa:";

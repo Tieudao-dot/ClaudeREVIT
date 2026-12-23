@@ -30,6 +30,12 @@ namespace AIchatREVIT.Agent
     public sealed class MessageStartEvent : ClaudeEvent
     {
         public string? MessageId { get; internal set; }
+
+        /// <summary>Tên model trả lời; null nếu luồng không có.</summary>
+        public string? Model { get; internal set; }
+
+        /// <summary>Tổng ba số token đầu vào của lần gọi này (<see cref="ContextUsage"/>); null nếu không đọc được.</summary>
+        public long? InputTokens { get; internal set; }
     }
 
     /// <summary>Một mẩu chữ đang hiện dần (<c>stream_event</c> / <c>content_block_delta</c> / <c>text_delta</c>).</summary>
@@ -139,6 +145,12 @@ namespace AIchatREVIT.Agent
     {
         /// <summary>Feedback F6: khác null khi tin báo nói về việc Claude Code tự nén phần trò chuyện cũ (<see cref="ClaudeCompaction"/>).</summary>
         public CompactionPhase? Compaction { get; set; }
+
+        /// <summary><c>message_delta</c>: số token trả ra của lần gọi model vừa xong; null nếu tin này không phải thế.</summary>
+        public long? CallOutputTokens { get; internal set; }
+
+        /// <summary><c>message_delta</c> có kèm số đầu vào: dùng khi <c>message_start</c> không có.</summary>
+        public long? CallInputTokens { get; internal set; }
     }
 
     /// <summary><c>{"type":"result",…}</c>: kết thúc lượt.</summary>
@@ -152,6 +164,9 @@ namespace AIchatREVIT.Agent
         public long? DurationMs { get; internal set; }
 
         public double? TotalCostUsd { get; internal set; }
+
+        /// <summary>Cửa sổ của từng model đã dùng (<c>modelUsage.*.contextWindow</c>); rỗng nếu không có.</summary>
+        public IReadOnlyList<ModelWindow> ModelWindows { get; internal set; } = Array.Empty<ModelWindow>();
 
         public int? ApiErrorStatus { get; internal set; }
 
