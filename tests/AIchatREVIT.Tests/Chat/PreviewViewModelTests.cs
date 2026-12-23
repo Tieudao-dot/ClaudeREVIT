@@ -18,7 +18,10 @@ namespace AIchatREVIT.Tests.Chat
     /// </summary>
     public sealed class PreviewViewModelTests
     {
-        private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+        // Chỉ là chốt chống treo, không phải điều test kiểm: lượt xem trước chạy xong trong vài chục ms. 10 giây từng đỏ oan khi máy CI
+        // chậm bất thường (CI 51230049063, đã mở sẵn 40 luồng: RealGate_HostileIntents mất 23 giây, thường 32 ms; cùng lúc bài chạy trên
+        // luồng riêng cũng chậm hàng chục lần, nên không riêng nhóm luồng; chưa rõ máy bận vì gì).
+        private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
 
         [Fact]
         public void WithoutAPreviewGate_TheToggleNeverTurnsOn()
