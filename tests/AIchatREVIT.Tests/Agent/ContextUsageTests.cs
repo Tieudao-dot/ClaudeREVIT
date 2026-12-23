@@ -150,6 +150,18 @@ namespace AIchatREVIT.Tests.Agent
             Assert.Null(backend.LastContextUsage!.Window);
         }
 
+        [Theory]
+        [InlineData("claude-x", 0L, "{\"claude-x\":{\"contextWindow\":200000},\"claude-x[1m]\":{\"contextWindow\":1000000}}")]
+        [InlineData("claude-x", 0L, "{\"a\":{\"canonicalModel\":\"claude-x\",\"contextWindow\":200000},\"b\":{\"canonicalModel\":\"claude-x\",\"contextWindow\":1000000}}")]
+        [InlineData("claude-x", 200000L, "{\"claude-x\":{\"contextWindow\":200000},\"b\":{\"canonicalModel\":\"claude-x\",\"contextWindow\":1000000}}")]
+        [InlineData("claude-x", 1000000L, "{\"a\":{\"canonicalModel\":\"claude-x\",\"contextWindow\":1000000},\"claude-y\":{\"contextWindow\":200000}}")]
+        public async Task AmbiguousWindow_IsNotGuessed(string model, long expected, string modelUsage)
+        {
+            ClaudeCodeBackend backend = Backend(new[] { StreamSamples.Init, Start(Usage, model), Delta("{\"output_tokens\":5}"), Result(modelUsage) });
+            await Run(backend);
+            Assert.Equal(expected == 0 ? (long?)null : expected, backend.LastContextUsage!.Window);
+        }
+
         [Fact]
         public async Task NewConversation_Restore_AndSessionChange_GoBackToNotMeasured()
         {
@@ -192,6 +204,8 @@ namespace AIchatREVIT.Tests.Agent
                 new[] { StreamSamples.Init, boundary, Start("{\"input_tokens\":40}"), Delta("{\"output_tokens\":2}"), Result() });
             await Run(backend);
             Assert.Null(backend.LastContextUsage);
+            // Nhật ký vẫn ghi số đã đo của lượt: "tokens=?" chỉ dành cho lượt không đọc được số.
+            Assert.Equal("context | tokens=2135 | window=1000000", ContextUsage.LogLine(Assert.Single(_logged)));
             await Run(backend);
             Assert.Equal(42, backend.LastContextUsage!.Tokens);
         }

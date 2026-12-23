@@ -91,20 +91,23 @@ namespace AIchatREVIT.Agent
         /// </summary>
         public event Action<ContextUsage?>? ContextMeasured;
 
-        private void NoteContext(long generation, long tokens, string? model)
+        /// <summary>Trả về số vừa đo (để ghi nhật ký của lượt), kể cả khi cuộc trò chuyện đã đổi nên không giữ để hiện.</summary>
+        private ContextUsage NoteContext(long generation, long tokens, string? model)
         {
             lock (_sessionGate)
             {
+                long? window = _contextGeneration == generation && string.Equals(_contextModel, model, StringComparison.Ordinal) ? _context?.Window : null;
+                var usage = new ContextUsage(tokens, window >= tokens ? window : null, DateTimeOffset.Now);
                 if (_generation != generation)
                 {
-                    return;
+                    return usage;
                 }
 
-                long? window = _contextGeneration == generation && string.Equals(_contextModel, model, StringComparison.Ordinal) ? _context?.Window : null;
-                _context = new ContextUsage(tokens, window >= tokens ? window : null, DateTimeOffset.Now);
+                _context = usage;
                 _contextSession = _sessionId;
                 _contextModel = model;
                 _contextGeneration = generation;
+                return usage;
             }
         }
 
@@ -323,7 +326,7 @@ namespace AIchatREVIT.Agent
             private string? _currentMessageId;
             private string? _callModel;
             private long? _callInput;
-            private bool _measured;
+            private ContextUsage? _usage; // số đo cuối của lượt này (dòng nhật ký); vừa nén xong hay đổi cuộc thì vẫn là số đã đo
             private string? _lastTextMessageId;
             private bool _anyText;
             private int _deltasSinceAssistant;
@@ -420,17 +423,17 @@ namespace AIchatREVIT.Agent
                 }
                 finally
                 {
-                    bool measured;
+                    ContextUsage? usage;
                     bool succeeded;
                     lock (_gate)
                     {
-                        measured = _measured;
+                        usage = _usage;
                         succeeded = _facts.Result?.IsSuccess == true;
                     }
 
-                    if (measured || succeeded)
+                    if (usage != null || succeeded)
                     {
-                        _owner.RaiseContextMeasured(measured ? _owner.LastContextUsage : null);
+                        _owner.RaiseContextMeasured(usage);
                     }
 
                     if (disposeNow)
@@ -802,6 +805,11 @@ namespace AIchatREVIT.Agent
                         {
                             _facts.Result = result;
                             _sinceResult.Restart();
+                            long? window = ModelWindow.For(result.ModelWindows, _callModel);
+                            if (_usage != null && window >= _usage.Tokens)
+                            {
+                                _usage = new ContextUsage(_usage.Tokens, window, _usage.MeasuredAt);
+                            }
                         }
 
                         _owner.NoteWindow(_generation, result.ModelWindows);
@@ -821,8 +829,7 @@ namespace AIchatREVIT.Agent
                         return;
                     }
 
-                    _measured = true;
-                    _owner.NoteContext(_generation, input.Value + output, _callModel);
+                    _usage = _owner.NoteContext(_generation, input.Value + output, _callModel);
                 }
             }
 

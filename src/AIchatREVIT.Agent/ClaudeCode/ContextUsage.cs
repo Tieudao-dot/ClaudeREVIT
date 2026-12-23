@@ -50,9 +50,10 @@ namespace AIchatREVIT.Agent
         public long Window { get; }
 
         /// <summary>
-        /// Cửa sổ của model <paramref name="model"/> (tên trong <c>message_start</c>): khớp đúng tên, rồi tên có hậu tố kiểu
-        /// <c>[1m]</c>, rồi <c>canonicalModel</c>; chỉ có một model trong danh sách thì lấy model đó khi không biết tên. Không
-        /// khớp chắc chắn thì null.
+        /// Cửa sổ của model <paramref name="model"/> (tên trong <c>message_start</c>): các mục trùng tên hoặc trùng tên kèm hậu tố
+        /// kiểu <c>[1m]</c>; không có thì các mục trùng <c>canonicalModel</c>. Không biết tên thì chỉ lấy khi danh sách có một
+        /// mục. Không khớp, hoặc các mục khớp báo cửa sổ khác nhau (<c>modelUsage</c> cộng dồn cả cuộc nên có thể còn cả model
+        /// thường lẫn bản <c>[1m]</c> sau khi đổi model), thì null.
         /// </summary>
         public static long? For(IReadOnlyList<ModelWindow> windows, string? model)
         {
@@ -61,23 +62,31 @@ namespace AIchatREVIT.Agent
                 return windows.Count == 1 ? windows[0].Window : (long?)null;
             }
 
+            return Agreed(windows, w => string.Equals(w.Model, model, StringComparison.Ordinal) || w.Model.StartsWith(model + "[", StringComparison.Ordinal), out bool found)
+                ?? (found ? null : Agreed(windows, w => string.Equals(w.CanonicalModel, model, StringComparison.Ordinal), out _));
+        }
+
+        private static long? Agreed(IReadOnlyList<ModelWindow> windows, Func<ModelWindow, bool> matches, out bool found)
+        {
+            found = false;
+            long? window = null;
             foreach (ModelWindow w in windows)
             {
-                if (string.Equals(w.Model, model, StringComparison.Ordinal))
+                if (!matches(w))
                 {
-                    return w.Window;
+                    continue;
                 }
+
+                if (found && window != w.Window)
+                {
+                    return null;
+                }
+
+                found = true;
+                window = w.Window;
             }
 
-            foreach (ModelWindow w in windows)
-            {
-                if (w.Model.StartsWith(model + "[", StringComparison.Ordinal) || string.Equals(w.CanonicalModel, model, StringComparison.Ordinal))
-                {
-                    return w.Window;
-                }
-            }
-
-            return null;
+            return window;
         }
     }
 
