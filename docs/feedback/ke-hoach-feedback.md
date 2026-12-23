@@ -28,6 +28,10 @@ Thread "Feedback" giữ file này, trên nhánh `rvt/feedback` (chỉ tài liệ
 **Sau khi gộp (23/12/2026):** nhãn thẻ câu hỏi và bật tự nén cho khung chat ở `rvt/fb-gop-nhan-test` @ `ac18783`, CI
 `51220810261` xanh. Giới hạn đã biết: máy khách đặt `DISABLE_COMPACT` thì có thể vẫn không tự nén (cần thử tay).
 
+**Tự nén do add-in làm (23/12/2026):** nấc 1 (chỉ đo số token) và dòng "ước tính … USD" (chỉ hiện khi chắc) ở
+`rvt/fb-tu-nen-addin-test` @ `8f58bfc`, CI `51247617983` xanh, vào bản 26.12.6. Nấc 2 (nén) chờ chủ dự án thử nấc 1
+theo `docs/checklist-fb-tu-nen-nac-1.md`; số và câu chữ đã duyệt.
+
 ## Chi tiết từng mục
 
 ### F1 — Thẻ hỏi / thông báo mở cửa sổ riêng (22/12/2026) — chờ chủ dự án báo sửa
