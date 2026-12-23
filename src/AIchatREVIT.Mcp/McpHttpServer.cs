@@ -38,6 +38,7 @@ namespace AIchatREVIT.Mcp
         private bool _disposed;
         private string? _faultReason;
         private int _restarts;
+        private string? _inheritanceFailure;
 
         public McpHttpServer(IMcpToolProvider tools, McpToken token, McpServerOptions? options = null)
         {
@@ -77,25 +78,62 @@ namespace AIchatREVIT.Mcp
         /// </summary>
         public event Action<string>? Faulted;
 
-        /// <summary>Mở cổng trống trên 127.0.0.1 và bắt đầu nhận kết nối. Lỗi mở cổng ném <see cref="SocketException"/>.</summary>
+        /// <summary>
+        /// Lý do không bỏ được cờ kế thừa của một socket (lần đầu), hoặc null. Server vẫn chạy: mã Bearer vẫn bắt buộc, chỉ có
+        /// thể cổng còn mở sau khi tắt nếu lúc đó tiến trình con còn sống.
+        /// </summary>
+        public string? InheritanceFailureReason => Volatile.Read(ref _inheritanceFailure);
+
+        /// <summary>Báo <see cref="InheritanceFailureReason"/>, nhiều nhất một lần. Add-in ghi vào nhật ký lệnh.</summary>
+        public event Action<string>? InheritanceFailed;
+
+        /// <summary>Test: thay lời gọi bỏ cờ kế thừa (nhận từng socket, trả lý do nếu hỏng). Đặt trước <see cref="Start"/>.</summary>
+        internal Func<Socket, string?> DisableInheritance { get; set; } = socket => HandleInheritance.TryDisable(() => socket.Handle);
+
+        /// <summary>
+        /// Mở cổng trống trên 127.0.0.1 và bắt đầu nhận kết nối. Lỗi mở cổng ném <see cref="SocketException"/>. Server đã
+        /// <see cref="Stop"/> thì không chạy lại được: dựng server mới.
+        /// </summary>
         public void Start()
         {
-            if (_disposed)
+            string? inheritance;
+            lock (_gate)
             {
-                throw new ObjectDisposedException(nameof(McpHttpServer));
+                if (_disposed)
+                {
+                    throw new ObjectDisposedException(nameof(McpHttpServer));
+                }
+
+                if (_stop.IsCancellationRequested)
+                {
+                    // Trước đây Stop → Start → Stop để cổng nghe mở mãi: Stop lần hai thoát sớm.
+                    throw new InvalidOperationException("Server đã tắt, không chạy lại được.");
+                }
+
+                if (_listener != null)
+                {
+                    throw new InvalidOperationException("Server đã chạy.");
+                }
+
+                var listener = new TcpListener(McpServerDefaults.BindAddress, McpServerDefaults.Port);
+                inheritance = Listen(listener);
+                _listener = listener;
+                Port = ((IPEndPoint)listener.LocalEndpoint).Port;
+                _acceptLoop = Task.Run(AcceptLoopAsync);
             }
 
-            if (_listener != null)
-            {
-                throw new InvalidOperationException("Server đã chạy.");
-            }
+            ReportInheritance(inheritance);
+        }
 
-            var listener = new TcpListener(McpServerDefaults.BindAddress, McpServerDefaults.Port);
+        /// <summary>Bật nghe trên một cổng vừa tạo; trả lý do nếu không bỏ được cờ kế thừa (vẫn nghe).</summary>
+        private string? Listen(TcpListener listener)
+        {
             listener.ExclusiveAddressUse = true;
+
+            // Trước Start, ngay sau khi tạo: khoảng hở để một tiến trình con kế thừa socket là ngắn nhất.
+            string? failure = DisableInheritance(listener.Server);
             listener.Start();
-            _listener = listener;
-            Port = ((IPEndPoint)listener.LocalEndpoint).Port;
-            _acceptLoop = Task.Run(AcceptLoopAsync);
+            return failure;
         }
 
         /// <summary>Thôi nhận kết nối, đóng các kết nối đang mở, chờ vòng nhận thoát (tối đa vài giây).</summary>
@@ -193,6 +231,8 @@ namespace AIchatREVIT.Mcp
                     continue;
                 }
 
+                // Ngay sau khi nhận, trước mọi việc khác: tiến trình con chạy sau đó không giữ được kết nối này.
+                ReportInheritance(DisableInheritance(client.Client));
                 _ = Task.Run(() => ServeClientAsync(client));
             }
         }
@@ -216,6 +256,8 @@ namespace AIchatREVIT.Mcp
                     }
                 }
 
+                bool rebuilt = false;
+                string? inheritance = null;
                 lock (_gate)
                 {
                     if (_stop.IsCancellationRequested)
@@ -240,16 +282,21 @@ namespace AIchatREVIT.Mcp
                         }
 
                         var listener = new TcpListener(McpServerDefaults.BindAddress, Port);
-                        listener.ExclusiveAddressUse = true;
-                        listener.Start();
+                        inheritance = Listen(listener);
                         _listener = listener;
                         Interlocked.Increment(ref _restarts);
-                        return true;
+                        rebuilt = true;
                     }
                     catch (Exception)
                     {
                         // Cổng đang bị chương trình khác giữ…: thử lại sau.
                     }
+                }
+
+                if (rebuilt)
+                {
+                    ReportInheritance(inheritance);
+                    return true;
                 }
             }
 
@@ -263,7 +310,19 @@ namespace AIchatREVIT.Mcp
                 return;
             }
 
-            Action<string>? handlers = Faulted;
+            Notify(Faulted, reason);
+        }
+
+        private void ReportInheritance(string? reason)
+        {
+            if (reason != null && Interlocked.CompareExchange(ref _inheritanceFailure, reason, null) == null)
+            {
+                Notify(InheritanceFailed, reason);
+            }
+        }
+
+        private static void Notify(Action<string>? handlers, string reason)
+        {
             if (handlers == null)
             {
                 return;

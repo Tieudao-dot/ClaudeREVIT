@@ -456,11 +456,14 @@ namespace AIchatREVIT.Tests.Projects
         {
             using (var hold = new ManualResetEventSlim())
             {
-                var broker = new ApprovalBroker(TimeSpan.FromMilliseconds(200), new HoldingWaiter(hold));
+                var waiter = new HoldingWaiter(hold);
+                var broker = new ApprovalBroker(TimeSpan.FromMilliseconds(200), waiter);
                 var surface = new CountingSurface();
                 broker.Attach(surface, () => true);
                 Task<int> holder = Task.Factory.StartNew(() => broker.Ask(Card("giữ")).Choice, TaskCreationOptions.LongRunning);
-                Assert.True(SpinWait.SpinUntil(() => surface.Count == 1, Long));
+                // Đợi luồng "giữ" vào tới Wait: thẻ được đếm TRƯỚC đó, hỏi sớm thì luồng test thành người giữ.
+                Assert.True(waiter.Holding.Wait(Long));
+                Assert.Equal(1, surface.Count);
                 Assert.Equal(-1, broker.Ask(Card("đợi")).Choice);
                 Assert.Equal(1, surface.Count); // thẻ sau không bao giờ hiện
                 hold.Set();
@@ -477,10 +480,14 @@ namespace AIchatREVIT.Tests.Projects
 
             public HoldingWaiter(ManualResetEventSlim hold) => _hold = hold;
 
+            /// <summary>Bật khi người giữ đã vào Wait.</summary>
+            public ManualResetEventSlim Holding { get; } = new ManualResetEventSlim();
+
             public bool Wait(Task task, TimeSpan timeout)
             {
                 if (Interlocked.CompareExchange(ref _holder, Environment.CurrentManagedThreadId, 0) == 0)
                 {
+                    Holding.Set();
                     _hold.Wait(Long);
                     return false;
                 }
