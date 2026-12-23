@@ -108,3 +108,16 @@ chỗ lệch là đích chưa có.
 
 Cập nhật 23/12: chủ dự án đổi lại, phần này **vào bản 26.12.6**, chủ dự án thử trên Revit 2024 trước khi đưa khách. Bài
 `Stop_ClosesThePort` đỏ là lỗi thật của add-in trên net48 (thread Quản lý thiết bị sửa ở `rvt/mcp-dong-cong`), không phải bài chập chờn.
+
+## Rà chỗ gộp với `rvt/mcp-dong-cong-test` (commit gộp 74c9573)
+
+- Gộp đúng: phần thêm / bớt của mỗi bên còn nguyên so với gốc chung `8c7d63b`, hai bên không sửa chung file mã hay test.
+- Tay cầm của `PathPin`, `ExportHold`, file giữ chỗ: `CreateFileW` truyền `lpSecurityAttributes` rỗng, `FileStream` không
+  có `FileShare.Inheritable`, nên theo tài liệu `CreateFileW` tiến trình con không kế thừa được, kể cả trên net48. Không
+  sửa mã.
+- `McpHttpServer` sau gộp: `Faulted` và `InheritanceFailed` đều gọi ngoài khoá `_gate`; không thấy khoá chết giữa `Stop`,
+  `Start`, dựng lại cổng.
+- Thêm `Tools/Pin/PinInheritanceTests.cs` (nhóm `HeavyTests`): tiến trình con chạy trong lúc đang giữ, nhả xong đổi tên /
+  xoá được ngay, file giữ chỗ đã mất; kèm bài đối chứng với tay cầm cố ý cho kế thừa. **Chỉ Windows, chờ CI** (máy Linux
+  in "CHƯA KIỂM").
+- Linux: build Release bốn đời 0 lỗi, 0 cảnh báo; test biên dịch ba nền 0 lỗi; `dotnet test` net10.0 5394/5394.
