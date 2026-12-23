@@ -406,7 +406,7 @@ namespace AIchatREVIT.Tests.Device
                     if (outcome == DeviceActionOutcome.Done)
                     {
                         // Máy đã mở khoá, không còn thẻ: khoá lại để xem ô key còn gì.
-                        Assert.Empty(cards.Cards.Where(c => c.Kind == DeviceCardKind.Lock));
+                        Assert.DoesNotContain(cards.Cards, c => c.Kind == DeviceCardKind.Lock);
                         rig.Server.Machine = FakeDeviceServer.Pending();
                         await rig.CheckAsync();
                         dispatcher.Pump();

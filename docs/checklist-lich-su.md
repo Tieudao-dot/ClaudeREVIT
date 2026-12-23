@@ -112,6 +112,8 @@ Nhật ký: `%LocalAppData%\AIchatREVIT\logs\history.log` (mở bằng Notepad).
 
 ## Q. Xoá một cuộc chỉ gỡ cuộc đó khỏi bản giữ
 
+Thử trên Revit 2024 trước (cả mục Q và R).
+
 1. Ở một file thử, chat "cuoc mot", bấm **Cuộc mới**, chat "cuoc hai", bấm **Cuộc mới**. Đóng Revit.
 2. Trong thư mục lịch sử, chép `….json` thành `….json.hong` (cùng tên, thêm `.hong`). Ghi lại "Date modified" của file `.hong`.
 3. Mở lại file, xoá cuộc "cuoc mot" trong danh sách.
