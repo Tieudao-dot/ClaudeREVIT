@@ -771,6 +771,14 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   đổi nhánh mặc định. Bắt buộc một lần chạy đủ xanh trước khi giao bản. "Đồng ý (Recommended)": 3 bài chập chờn gắn
   `Category=Flaky`, chạy bước riêng, vẫn làm đỏ CI, không tắt; thêm bài vào nhóm phải hỏi chủ dự án; hai bài đóng cổng
   MCP không vào nhóm. "Cho sửa (Recommended)" 4 bài test canh file CI theo quy tắc mới. Làm trên `rvt/ci-rut-ngan`.
+- **23/12/2026, tự nén do add-in làm (chủ dự án chốt bằng nút bấm):** "Hai nấc, đo trước (Recommended)": nấc 1 add-in chỉ
+  đếm và ghi số token, chủ dự án thử trên Revit 2024; đạt mới làm nấc 2 (nhờ tóm tắt ở một lượt không công cụ rồi mở
+  phiên mới mang bản tóm tắt; tóm tắt hỏng thì ghép các tin gần nhất). "Duyệt số đề xuất (Recommended)": nén khi đạt
+  150.000 token và không quá 70% cửa sổ; bản tóm tắt tối đa 12.000 ký tự; dự phòng 10 tin, mỗi tin tối đa 1.000 ký tự;
+  chờ tóm tắt 120 giây. "Duyệt cả ba câu (Recommended)": "AIchatREVIT đang tóm tắt phần trò chuyện cũ…"; "Cuộc trò chuyện
+  đã dài nên mình vừa tóm tắt phần cũ để chat tiếp. Mình có thể quên vài chi tiết, bạn nhắc lại nếu cần nhé."; "Cuộc trò
+  chuyện đã dài quá nên mình chỉ mang theo được mấy tin gần nhất. Bạn nhắc lại kích thước, tầng, loại nếu cần nhé."
+  Phương án ở `docs/feedback/tu-nen-addin-phuong-an.md`, nhánh `rvt/fb-tu-nen-addin`.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
