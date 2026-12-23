@@ -359,16 +359,22 @@ namespace AIchatREVIT.Tools.Core
                         return ApprovalResponse.None;
                     }
 
-                    bool done;
+                    // Dừng có thể rơi vào khe giữa lần kiểm ở trên và Present. DeclineAll tăng bộ đếm trước khi chụp hàng đợi: thẻ hoặc đã
+                    // nằm trong hàng bị chụp, hoặc ở đây thấy số mới. Số đã đổi thì không chờ: gỡ thẻ và là Không, kể cả khi vừa có người bấm.
+                    bool stoppedMeanwhile = ((surface as IApprovalDismissals)?.DeclinedAllCount ?? 0) != declinedAll;
+                    bool done = false;
                     try
                     {
-                        if (questions != null)
+                        if (!stoppedMeanwhile)
                         {
-                            // Câu hỏi có hạn riêng nên không chờ vô hạn; Dừng hay huỷ thì thẻ này được trả lời "Không" ngay.
-                            waiter.Wait(Task.WhenAny(answer, questions), _timeout);
-                        }
+                            if (questions != null)
+                            {
+                                // Câu hỏi có hạn riêng nên không chờ vô hạn; Dừng hay huỷ thì thẻ này được trả lời "Không" ngay.
+                                waiter.Wait(Task.WhenAny(answer, questions), _timeout);
+                            }
 
-                        done = waiter.Wait(answer, _timeout);
+                            done = waiter.Wait(answer, _timeout);
+                        }
                     }
                     catch (Exception)
                     {
