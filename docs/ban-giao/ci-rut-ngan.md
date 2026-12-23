@@ -127,4 +127,7 @@ hàng rào "mỗi lượt đủ ba nền" giữ nguyên; file `.trx` có tên n�
 
 **Giới hạn.** Chạy lần lượt an toàn nhưng **CHƯA chứng minh hết kẹt máy**. Ước thêm khoảng 1–4 phút cho lần đủ.
 
-**Số phút đo được (chờ lần chạy đủ):** bước build + test: ____ ; riêng test ba nền: ____ ; cả job: ____ .
+**Số phút đo được (run 51294530112 @ `1122204`, 23/12/2026, xanh):** bước build + test + đóng gói: 20 phút 41 giây; riêng test
+ba nền (hai lượt): 19 phút 22 giây (net48 7 phút 33, net8.0 5 phút 53, net10.0 5 phút 27, lượt chập chờn dưới nửa phút);
+cả job: 25 phút. Dài hơn lần ba nền cùng lúc khoảng 6 phút, hơn ước tính. Bài `Nc10Tests.XemTruoc_Ve4TuongBao_RoiLamThat` từ
+76 giây còn dưới 1 giây, bài SkillVe từ 124 giây còn khoảng 1 giây: khớp với giả thuyết kẹt máy, mới đo một lần.
