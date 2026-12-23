@@ -49,10 +49,10 @@ Không có số nào khách gặp. Số kỹ thuật: trần số token nhận �
 
 `tests/AIchatREVIT.Tests/Agent/ContextUsageTests.cs`, `FakeClaude` thêm `@usage`. Thử tay: `docs/checklist-fb-tu-nen-nac-1.md`.
 
-## Dòng "ước tính … USD": kết quả kiểm (23/12/2026) — CHƯA sửa, chờ chủ dự án chọn
+## Dòng "ước tính … USD": chỉ hiện khi chắc (23/12/2026)
 
-**Kết luận:** với Claude Code từ 2.1.277, từ lượt thứ hai của một cuộc trò chuyện, dòng "xong sau …, Claude Code ước tính
-X USD theo giá API" đang hiện **tiền cộng dồn của cả cuộc**, không phải của lượt vừa xong. Bản 2.1.248 đến 2.1.276 hiện
+**Trước khi sửa:** với Claude Code từ 2.1.277, từ lượt thứ hai của một cuộc trò chuyện, dòng "xong sau …, Claude Code ước tính
+X USD theo giá API" hiện **tiền cộng dồn của cả cuộc**, không phải của lượt vừa xong. Bản 2.1.248 đến 2.1.276 hiện
 đúng tiền của lượt. Suy từ tài liệu và mã; **chưa thử trên Claude Code thật**.
 
 | Bằng chứng (đọc 23/12/2026) | Nguồn |
@@ -60,23 +60,25 @@ X USD theo giá API" đang hiện **tiền cộng dồn của cả cuộc**, kh�
 | "A call that resumes a session also counts the session's earlier spend"; "Before v2.1.277, a session that you resumed through the SDK or `claude -p` started its totals at zero" | https://code.claude.com/docs/en/agent-sdk/cost-tracking |
 | "When you continue an earlier conversation with `--continue` or `--resume`, the run reports the conversation's whole total" | https://code.claude.com/docs/en/headless |
 | 2.1.277: "Fixed a headless resume (`claude -p --resume`, …) starting the session's cost and usage totals at zero; headless sessions now save their totals at exit" | https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md |
-| Mã: `ClaudeStreamParser` lấy `total_cost_usd`, `ClaudeCodeBackend.Finish` đưa thẳng vào `AgentTexts.Completed`; mọi lượt sau lượt đầu có `--resume` | mã ở nhánh này |
+| Trước bản sửa, `ClaudeCodeBackend.Finish` đưa thẳng `total_cost_usd` vào `AgentTexts.Completed`; mọi lượt sau lượt đầu có `--resume` | mã ở `4d1630b` |
 
-**Vì sao chưa sửa.** Phân biệt cũ / mới thì được (add-in biết phiên bản Claude Code). Nhưng tiền của riêng lượt = tổng mới
-trừ tổng trước, mà nhiều khi add-in không biết tổng trước:
+Chủ dự án chốt (nút bấm, 23/12): **"Chỉ hiện khi chắc"**. Không đổi câu chữ: không chắc thì dòng chỉ còn "xong sau …".
+Quy tắc **dựa trên tài liệu và CHANGELOG ở trên, chưa thử trên Claude Code thật**.
 
-- mở lại Revit hay đổi file rồi nối lại phiên cũ: add-in không lưu số tiền (không được đổi định dạng lịch sử);
-- lượt trước bị Dừng hay add-in phải tắt tiến trình: tổng được lưu lúc Claude Code thoát bình thường, nên tổng nối lại có
-  thể thiếu lượt đó; phép trừ có thể ra số sai mà trông vẫn hợp lý.
+**Quy tắc "chắc"** (`Agent/ClaudeCode/TurnCost.cs`). Phiên bản lấy từ sự kiện mở đầu của chính lượt đó (`claude_code_version`,
+chỉ nhận dạng "x.y.z"). Hiện tiền khi:
 
-**Phương án (chờ chủ dự án):**
+1. lượt không `--resume` (lượt đầu của cuộc trò chuyện, kể cả lượt đầu có ảnh): hiện `total_cost_usd`;
+2. lượt `--resume`, không `--fork-session`, Claude Code **cũ hơn 2.1.277**: hiện `total_cost_usd`;
+3. lượt `--resume`, không fork, từ 2.1.277: hiện **hiệu** `total_cost_usd` − tổng nhớ, chỉ khi tổng nhớ là của **đúng lượt
+   liền trước** trong lần mở Revit này, cùng cuộc và cùng mã phiên, lượt đó chạy bản từ 2.1.277, có kết quả thành công, tự
+   thoát mã 0, không bị add-in tắt, không fork; và hiệu không âm.
 
-| | Làm gì | Đổi câu chữ | Được / mất |
-| --- | --- | --- | --- |
-| A | Lượt nối lại trên 2.1.277 trở lên ghi "… ước tính cả cuộc trò chuyện X USD theo giá API"; lượt đầu và bản cũ giữ câu cũ | có | Luôn đúng nghĩa câu; không biết tiền từng lượt; lượt bị Dừng có thể không được tính |
-| B (đề xuất) | Chỉ hiện tiền lượt khi chắc: lượt đầu, bản cũ, hoặc lượt trước trong cùng phiên đã thoát bình thường và add-in còn nhớ tổng; còn lại **bỏ** phần tiền | không | Số hiện ra đúng; đôi lúc không có số (sau khi mở lại Revit, sau khi Dừng) |
-| C | B, chỗ không chắc thì dùng câu của A | có | Đủ thông tin, hai kiểu câu |
-| D | Bỏ hẳn phần tiền | không (bớt chữ) | Đơn giản nhất; khách dùng gói thuê bao không trả theo số này |
+Còn lại bỏ phần tiền: nối lại có ảnh (`--fork-session`), ngay sau khi mở Revit hay đổi file, sau lượt bị Dừng / lỗi /
+treo / không có kết quả / thoát khác mã 0, không biết phiên bản, mã phiên đổi. Sau một lượt bị ẩn mà xong sạch thì lượt kế
+hiện lại (riêng sau lượt fork thì phải thêm một lượt nữa). Tổng chỉ nhớ trong bộ nhớ, không ghi đĩa.
 
-Test `CostLine_ShowsTotalCostUsdAsReceived` (hai kiểu Claude Code giả) ghi lại **hiện trạng**; chọn phương án nào thì đổi
-điều mong đợi theo đó.
+**Rủi ro còn lại của phép trừ (chưa thử được):** nếu Claude Code không lưu được tổng dù thoát sạch, hoặc tính thêm chi phí
+sau khi đã in kết quả, số của lượt sau sẽ thiếu hoặc dư phần đó (hiệu âm thì ẩn). Checklist U1 để kiểm.
+
+Test: `tests/AIchatREVIT.Tests/Agent/TurnCostTests.cs`; `FakeClaude` thêm `@turn-cost`.

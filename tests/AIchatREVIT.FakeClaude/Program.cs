@@ -38,7 +38,7 @@ namespace AIchatREVIT.FakeClaude
     /// (message_start, message_delta) rồi tin kết quả có <c>modelUsage.contextWindow</c>.</item>
     /// <item><c>@turn-cost &lt;cumulative|per-turn&gt; &lt;usd&gt; &lt;file&gt;</c>: tin kết quả có <c>total_cost_usd</c>.
     /// <c>cumulative</c> (như Claude Code từ 2.1.277): lượt <c>--resume</c> cộng cả các lượt trước, nhớ ở file; <c>per-turn</c>
-    /// (bản cũ hơn): chỉ tiền của lượt.</item>
+    /// (bản cũ hơn): chỉ tiền của lượt. Phiên bản báo ở sự kiện mở đầu theo đó (2.1.340 / 2.1.270).</item>
     /// </list>
     /// </summary>
     internal static class Program
@@ -285,6 +285,8 @@ namespace AIchatREVIT.FakeClaude
                 File.WriteAllText(p[2], cost.ToString("R", CultureInfo.InvariantCulture));
             }
 
+            WriteLine("{\"type\":\"system\",\"subtype\":\"init\",\"claude_code_version\":\"" + (p[0] == "cumulative" ? "2.1.340" : "2.1.270")
+                + "\",\"session_id\":\"fake-session\"}");
             WriteLine("{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\",\"duration_ms\":1000,\"session_id\":\"fake-session\",\"total_cost_usd\":"
                 + cost.ToString("0.0000", CultureInfo.InvariantCulture) + "}");
         }

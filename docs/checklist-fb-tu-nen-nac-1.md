@@ -65,13 +65,16 @@ claude -p --continue --fork-session --tools "" --strict-mcp-config "Tóm tắt c
 Gửi lại: đúng hay sai, dòng báo lỗi nếu có (xoá tên thư mục người dùng), phiên bản `claude --version`. **Không** gửi
 bản tóm tắt nếu nó có tên dự án thật, và không gửi file cài đặt hay mã đăng nhập.
 
-## Dòng "ước tính … USD" (kiểm xem là tiền của lượt hay cả cuộc)
+## Dòng "ước tính … USD" (phải là tiền của riêng lượt)
 
-Chưa thử trên Claude Code thật. Bản này **chưa sửa** dòng đó.
+Chưa thử trên Claude Code thật. Không chắc là tiền của riêng lượt thì dòng chỉ còn "xong sau …".
 
-| Bước | Làm | Ghi lại |
+| Bước | Làm | Phải thấy |
 | --- | --- | --- |
-| U1 | Bấm **Cuộc mới**, gửi ba câu hỏi ngắn giống nhau, lần lượt; sau mỗi câu nhìn dòng trạng thái | Số USD của lượt 1, 2, 3 và phiên bản Claude Code |
+| U1 | Bấm **Cuộc mới**, gửi ba câu hỏi ngắn giống nhau, lần lượt; sau mỗi câu nhìn dòng trạng thái | Cả ba lượt có số USD, **xấp xỉ nhau** (lượt 1 có thể cao hơn). Số tăng kiểu cộng dồn (lượt 3 khoảng gấp ba) là **sai** |
+| U2 | Gửi một câu rồi bấm **Dừng**; gửi tiếp hai câu | Câu ngay sau khi Dừng **không** có số; câu sau đó có lại |
+| U3 | Đóng Revit, mở lại đúng file, gửi hai câu | Câu đầu **không** có số; câu thứ hai có |
+| U4 | Đính kèm một ảnh vào câu giữa cuộc | Câu có ảnh **không** có số; câu kế cũng không; câu sau nữa có |
 
-Ba số xấp xỉ nhau: đang là tiền từng lượt. Số tăng dần kiểu cộng lại (lượt 2 khoảng gấp đôi lượt 1, lượt 3 khoảng gấp
-ba): đang là tiền cả cuộc (dự đoán với Claude Code từ 2.1.277). Gửi lại ba số. Không hiện số USD nào thì ghi "không hiện".
+Gửi lại: số USD lượt 1, 2, 3 và phiên bản Claude Code. Không lượt nào hiện số thì ghi "không hiện". (Cách đăng nhập bằng
+gói thuê bao mà Claude Code không báo tiền thì cũng không hiện.)
