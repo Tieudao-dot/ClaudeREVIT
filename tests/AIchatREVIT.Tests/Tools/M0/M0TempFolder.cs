@@ -84,7 +84,7 @@ namespace AIchatREVIT.Tests.Tools.M0
         }
 
         /// <summary>Xoá cây thư mục, KHÔNG đi theo lối tắt (xoá lối tắt, giữ nguyên đích).</summary>
-        private static void DeleteTree(string path)
+        internal static void DeleteTree(string path)
         {
             if (!Directory.Exists(path))
             {
@@ -104,7 +104,12 @@ namespace AIchatREVIT.Tests.Tools.M0
 
             foreach (string file in Directory.GetFiles(path))
             {
-                File.SetAttributes(file, FileAttributes.Normal);
+                // Lối tắt file: xoá chính nó, không đổi thuộc tính (Linux đổi quyền sẽ đi xuyên sang đích).
+                if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) == 0)
+                {
+                    File.SetAttributes(file, FileAttributes.Normal);
+                }
+
                 File.Delete(file);
             }
 

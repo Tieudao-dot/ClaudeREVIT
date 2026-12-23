@@ -47,3 +47,15 @@ Nhánh `rvt/ban-26-12-6-gop-test`, từ `rvt/ban-26-12-6-gop` @ `901486b`.
 
 Revit thật, Claude Code thật, Windows (khoá file, kế thừa socket, khoá file lịch sử), net48 / net8.0 chỉ biên dịch, hai cửa
 sổ Revit thật, `build.ps1` và bộ cài (không có PowerShell).
+
+## Dọn lối tắt trên net48 (sau CI Windows 51288214890)
+
+- Ba ca `ExportFolderSwappedWhileTheCardIsOpen_WritesNothingOutside` đỏ vì phần dọn: `Directory.Delete(…, recursive: true)`
+  của .NET Framework gặp junction thì gỡ junction nhưng vẫn ném `IOException`, che kết quả Assert. Chỉ sửa test.
+- Bài tự gỡ lối tắt trong `finally` (không đệ quy, lỗi được giữ lại và kiểm sau), kiểm thư mục ngoài trống trước, rồi kiểm
+  lại sau khi dọn. Trên Windows không tạo được junction thì đỏ.
+- `FakeRevit.DeleteExportBaseFolder` (chạy trong `Dispose` của mọi `ToolHarness`, kể cả `PinRaceTests`) dùng
+  `M0TempFolder.DeleteTree`: không đi theo lối tắt, không ném lỗi.
+- Thử trên Linux: tắt tạm bước kiểm lối tắt của add-in (bản sao riêng) thì 3 ca đỏ ở câu `Assert.Empty` của thư mục ngoài,
+  kể cả khi giả thêm lỗi dọn; chỉ giả lỗi dọn thì đỏ ở `Assert.Null(cleanup)`. net10.0: 5623 / 5623 đạt. Chưa chạy lại trên
+  Windows / net48.
