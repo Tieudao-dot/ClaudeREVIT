@@ -211,7 +211,20 @@ namespace AIchatREVIT.Tests.PoolGuard
             _thread.Start();
         }
 
-        public void Post(Action action) => _queue.Add(action);
+        /// <summary>
+        /// Việc đẩy vào sau <see cref="Dispose"/> (vd từ callback hẹn giờ còn sót) bị bỏ qua: ném lỗi trên luồng hẹn giờ thì sập
+        /// cả testhost, mọi test sau đó mất kết quả.
+        /// </summary>
+        public void Post(Action action)
+        {
+            try
+            {
+                _queue.Add(action);
+            }
+            catch (InvalidOperationException) when (_queue.IsAddingCompleted)
+            {
+            }
+        }
 
         public void Run(Action action, string what)
         {
