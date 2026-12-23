@@ -3,7 +3,11 @@
 Chưa chạy trên Revit thật. Việc mới: trong lúc Revit nạp hay xuất, add-in giữ file / thư mục để không ai đổi tên, xoá,
 tráo được. Chỗ dễ hỏng: Revit đòi quyền rộng hơn add-in cho phép, khi đó nạp / xuất báo lỗi.
 
-Mở một dự án mới từ template mặc định, lưu với tên `Thu khe.rvt`. Thử trên từng đời Revit có trên máy.
+**Thử trên Revit 2024 trước, làm hết dòng 1–21.** Revit 2024 chạy trên nền khác (.NET Framework 4.8) với các đời sau, và đường
+dẫn dài (dòng 3) dễ hỏng ở đó nhất. Đạt trên 2024 rồi mới thử Revit 2025, 2026, 2027 (nếu có trên máy); mỗi đời đó chỉ cần
+dòng 1, 9, 10, 11, 12.
+
+Mở một dự án mới từ template mặc định, lưu với tên `Thu khe.rvt`.
 
 ## Làm trước (nếu một dòng hỏng thì dừng, gửi nguyên câu lỗi trong khung chat)
 
