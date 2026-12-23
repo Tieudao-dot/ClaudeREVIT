@@ -9,6 +9,12 @@ namespace AIchatREVIT.Chat
     {
         public const string ApprovalCardName = "Thẻ xác nhận";
 
+        /// <summary>
+        /// Nhãn cố định trên đầu cửa sổ khi thẻ đang hiện là câu hỏi của trợ lý (<c>ask_user</c>), để phân biệt với thẻ xin phép thật
+        /// (chủ dự án chốt 23/12/2026). Do add-in ghi, không lấy chữ nào của trợ lý. Chữ chờ chủ dự án duyệt.
+        /// </summary>
+        public const string QuestionCardLabel = "Câu hỏi của AIchatREVIT";
+
         /// <summary>Dòng nhắc cố định dưới các nút của thẻ.</summary>
         public const string ApprovalHint = "AIchatREVIT đang chờ bạn. Hãy bấm một nút ở thẻ này trước khi gửi tin mới hoặc làm việc khác.";
 

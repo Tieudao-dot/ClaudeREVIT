@@ -11,3 +11,14 @@ Cần Revit và Claude Code thật. Làm trên dự án mẫu, không dùng dự
 
 Muốn thử nhanh hơn (không bắt buộc): đặt biến môi trường `CLAUDE_CODE_AUTO_COMPACT_WINDOW=100000` trước khi mở Revit, rồi gỡ
 sau khi thử.
+
+## Máy đã tắt tự nén (23/12)
+
+Chưa thử trên Claude Code thật (lần chạy của người viết trên máy build phạm quy tắc, không tính). Ba cách tắt, thử **từng cách
+một**, trong `%USERPROFILE%\.claude\settings.json` (ghi lại nội dung cũ để trả về). Nên đặt thêm biến ở trên cho nhanh.
+
+5. Thêm `"autoCompactEnabled": false`. Chat dài như bước 1 → phải thấy khung chat vẫn tự nén. Mở lại file: nội dung không bị add-in
+   đổi.
+6. Bỏ dòng ở bước 5, thêm `"env": {"DISABLE_AUTO_COMPACT": "1"}` → phải thấy vẫn tự nén.
+7. Bỏ dòng ở bước 6, thêm `"env": {"DISABLE_COMPACT": "1"}` → dự kiến khung chat **không** nén (giới hạn đã biết). Ghi lại kết quả
+   thật. Trả file cài đặt về như cũ sau khi thử.

@@ -23,13 +23,25 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </Window.Resources>
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled"
-                  Focusable="False"
-                  Padding="{DynamicResource CR.DialogPadding}">
-        <StackPanel>
-            <views:ApprovalCard x:Name="Approval" DataContext="{Binding Approval}" Visibility="{Binding ShowsInWindow, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
-            <views:PreviewPlanView x:Name="Plan" Visibility="Collapsed" />
-        </StackPanel>
-    </ScrollViewer>
+    <DockPanel>
+        <!-- Câu hỏi của trợ lý: nhãn cố định do add-in ghi, nằm NGOÀI vùng cuộn nên chữ dài của trợ lý không đẩy nó khỏi màn hình.
+             Thẻ xin phép thật không bao giờ có dòng này. -->
+        <Border DockPanel.Dock="Top"
+                Padding="{DynamicResource CR.DialogPadding}"
+                Visibility="{Binding Approval.ShowsQuestionLabel, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+            <TextBlock Text="{x:Static chat:ChatTexts.QuestionCardLabel}"
+                       FontWeight="{DynamicResource CR.StrongFontWeight}"
+                       Foreground="{DynamicResource CR.TextSecondary}"
+                       TextWrapping="Wrap" />
+        </Border>
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      Focusable="False"
+                      Padding="{DynamicResource CR.DialogPadding}">
+            <StackPanel>
+                <views:ApprovalCard x:Name="Approval" DataContext="{Binding Approval}" Visibility="{Binding ShowsInWindow, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
+                <views:PreviewPlanView x:Name="Plan" Visibility="Collapsed" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
 </Window>

@@ -20,7 +20,7 @@
             BorderThickness="{DynamicResource CR.BorderThickness}"
             Padding="{DynamicResource CR.SkillCardPadding}"
             Margin="{DynamicResource CR.BlockMargin}"
-            AutomationProperties.Name="{x:Static chat:ChatTexts.ApprovalCardName}">
+            AutomationProperties.Name="{Binding CardName}">
         <StackPanel>
             <TextBlock Text="{Binding Instruction}"
                        FontWeight="{DynamicResource CR.StrongFontWeight}"
