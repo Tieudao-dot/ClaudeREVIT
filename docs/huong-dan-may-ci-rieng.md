@@ -188,8 +188,8 @@ chạy phần nào "RUN", phần nào "MOVED TO A FULL RUN (not a pass)".
 
 - **Lần đẩy thường:** test Node; build Revit 2024; test trên net48 (trừ `HistoryRandomTests`); không đóng gói bộ cài. File
   trong `installer/**` đổi thì thêm build bốn đời, đóng gói và thử cài.
-- **Lần chạy đủ:** bốn đời, ba nền, toàn bộ test, bộ cài, thử cài, PDF, ảnh giao diện, thử ký. Chạy khi đẩy nhánh gộp (tên có
-  `-gop`, vd `rvt/lv1-gop-1`), hoặc bấm **Run workflow** với ô `full` được tick (nút này chỉ hiện khi `ci.yml` nằm trên nhánh mặc
+- **Lần chạy đủ:** bốn đời, ba nền, toàn bộ test, bộ cài, thử cài, PDF, ảnh giao diện, thử ký. Chạy khi lần đẩy đổi `.github/**`,
+  `build.ps1` hay `build/**`, khi đẩy nhánh gộp (tên có `-gop`, vd `rvt/lv1-gop-1`), hoặc bấm **Run workflow** với ô `full` được tick (nút này chỉ hiện khi `ci.yml` nằm trên nhánh mặc
   định của repo).
 - Bắt buộc một lần chạy đủ xanh trước khi giao bản.
 - Bước thử cài thật trên máy riêng vẫn cần biến `CI_ALLOW_INSTALL_TESTS` (mục 6, 7).

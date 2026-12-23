@@ -12,7 +12,7 @@ namespace AIchatREVIT.Tests
     /// <summary>
     /// Mức kiểm của CI (23/12/2026, docs/ban-giao/ci-rut-ngan.md): bước "Chọn phạm vi chạy" (build/ci-scope.ps1) chia lần đẩy
     /// thường (Revit 2024, test net48 trừ HistoryRandomTests) và lần chạy đủ (bốn đời, ba nền, toàn bộ test, bộ cài, bước
-    /// nặng); file installer/ đổi thì lần đẩy thường thêm thử cài; test chập chờn chạy lượt riêng; lượt chạy không bài nào là
+    /// nặng); đổi .github/, build.ps1 hay build/ cũng chạy đủ; file installer/ đổi thì lần đẩy thường thêm thử cài; test chập chờn chạy lượt riêng; lượt chạy không bài nào là
     /// lỗi; huỷ lần chạy cũ; giữ bộ nhớ đệm NuGet. Không bước nào bị xoá, tắt hay đổi thành "cho qua": chỉ dời lịch chạy.
     /// </summary>
     public sealed class CiScopeTests
@@ -414,13 +414,26 @@ namespace AIchatREVIT.Tests
         [InlineData("tests/AIchatREVIT.UiSnapshot/Program.cs", false)]
         [InlineData("tests/AIchatREVIT.PdfProbe/Program.cs", false)]
         [InlineData("src/AIchatREVIT.Skills/XpsPdfRenderer.cs", false)]
-        [InlineData(".github/workflows/ci.yml", false)]
-        [InlineData("build/ci-scope.ps1", false)]
-        [InlineData("build.ps1", false)]
+        [InlineData("src/AIchatREVIT.Addin/build.ps1", false)]
+        [InlineData("tests/build/x.cs", false)]
+        [InlineData("Directory.Build.props", false)]
         [InlineData("src/AIchatREVIT.Addin/DefaultSkills/x/SKILL.txt", false)]
         public void Scope_OnlyTheInstallerFolderTurnsTheInstallTestOnInANormalRun(string file, bool installer)
         {
             AssertScope(Run("rvt/x-test", files: new[] { file }), true, installer, false);
+        }
+
+        [Theory]
+        [InlineData(".github/workflows/ci.yml")]
+        [InlineData("build.ps1")]
+        [InlineData("build/ci-scope.ps1")]
+        [InlineData("build/check-test-results.ps1")]
+        [InlineData("build/Revit.props")]
+        public void Scope_ChangingTheCiOrBuildMachinery_StartsAFullRun(string file)
+        {
+            AssertScope(Run("rvt/x-test", files: new[] { file }), true, true, true);
+            // Lẫn với file khác, kể cả installer/, vẫn là chạy đủ.
+            AssertScope(Run("rvt/x-test", files: new[] { "src/AIchatREVIT.Agent/Foo.cs", "installer/sign.ps1", file }), true, true, true);
         }
 
         [Fact]

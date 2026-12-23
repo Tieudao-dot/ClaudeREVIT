@@ -8,7 +8,7 @@
                false = only server/apps-script (and docs) changed: the Node tests are enough.
     full       true = full run: four Revit versions, net48 / net8.0 / net10.0, all tests, installer, signing test.
     installer  true = build the four versions, pack the installer and run the real install / uninstall test, temporary
-               Windows user and loopback probe. Always true in a full run; otherwise only when installer/** changed.
+               Windows user and loopback probe. Always true in a full run; in a normal run only when installer/** changed.
     ui         true = take the UI snapshots (full run only).
     pdf        true = run the PDF probe (full run only).
   The Node tests of server/apps-script always run (a few seconds). Nothing is deleted: a check that is not scheduled is
@@ -16,7 +16,8 @@
 
   A run is "full" (every check on) when one of these is true:
     - started by hand (Actions > CI > Run workflow) with the input full = true;
-    - the branch is a merge branch of a round: rvt/*-gop* (including rvt/lv1-gop*).
+    - the branch is a merge branch of a round: rvt/*-gop* (including rvt/lv1-gop*);
+    - a changed file is part of the CI or build machinery itself: .github/**, build.ps1 or build/**.
   Otherwise the run is "normal" (owner, 23/12/2026): Node tests, Revit 2024, tests on net48. The only exception: a changed
   file under installer/ turns the install test on. A release needs one green full run (docs/ban-giao/ci-rut-ngan.md).
 
@@ -49,7 +50,8 @@ $docPattern = '^docs/|\.md$'
 # Node server of the device management (server/apps-script): its own tests, no .NET.
 $nodePattern = '^server/apps-script/'
 
-# Only change that turns a heavy check on in a normal run (paths as git prints them, with /).
+# Paths as git prints them, with /. The CI and build machinery turns the whole full run on; installer/ adds the install test.
+$fullPattern = '^\.github/|^build\.ps1$|^build/'
 $installerPattern = '^installer/'
 
 function Get-ChangedFiles {
@@ -102,7 +104,12 @@ elseif (-not $changes.Known) {
 }
 else {
     $relevant = @($changes.Files | Where-Object { $_ -notmatch $docPattern -and $_ -notmatch $nodePattern })
-    if ($changes.Files.Count -gt 0 -and $relevant.Count -eq 0) {
+    $machinery = @($relevant | Where-Object { $_ -match $fullPattern } | Select-Object -First 3)
+    if ($machinery.Count -gt 0) {
+        foreach ($key in @($scope.Keys)) { $scope[$key] = $true }
+        $reasons.Add("full run: CI / build files changed: $($machinery -join ', ')")
+    }
+    elseif ($changes.Files.Count -gt 0 -and $relevant.Count -eq 0) {
         $reasons.Add('only documentation and/or server/apps-script changed: Node tests only, no .NET build')
     }
     else {

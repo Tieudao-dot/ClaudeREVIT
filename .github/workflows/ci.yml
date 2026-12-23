@@ -10,7 +10,7 @@
 # Mức kiểm (14/12/2026, docs/ban-giao/ci-cai-thien.md): bước đầu "Chọn phạm vi chạy" (build/ci-scope.ps1) quyết định theo file đổi.
 #   - Lần đẩy thường (23/12/2026, docs/ban-giao/ci-rut-ngan.md): test Node; chỉ build Revit 2024; test trên net48 (trừ
 #     HistoryRandomTests); không đóng gói bộ cài. File trong installer/ đổi thì thêm build bốn đời, đóng gói và thử cài.
-#   - Lần chạy đủ (bấm chạy tay với full = true, hoặc nhánh gộp rvt/*-gop*): bốn đời, ba nền, toàn bộ test, bộ cài, thử cài,
+#   - Lần chạy đủ (bấm chạy tay với full = true, nhánh gộp rvt/*-gop*, hoặc đổi .github/, build.ps1, build/): bốn đời, ba nền, toàn bộ test, bộ cài, thử cài,
 #     PDF, ảnh giao diện, thử ký. Bắt buộc một lần chạy đủ xanh trước khi giao bản.
 #   - Test chập chờn (Category=Flaky) chạy lượt riêng trong build.ps1, đỏ thì CI vẫn đỏ. Không bước nào bị xoá: chỉ dời lịch.
 #   - Chỉ sửa server/apps-script thì chỉ chạy test Node; chỉ sửa docs, *.md thì không chạy (paths-ignore).
