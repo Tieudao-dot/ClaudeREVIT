@@ -11,37 +11,36 @@ link, tên artifact, kết quả test, ngày.
   định tự chọn của luồng chính; chủ dự án đổi được.
 - **Cách tải và cài:** xem `docs/bo-cai/HUONG-DAN-CAI-DAT.md`.
 
-Cập nhật lần cuối: 23/12/2026 (dòng 16: đã kiểm lần chạy CI và artifact bằng gh api; chưa tải file).
+Cập nhật lần cuối: 23/12/2026 (dòng 17: đã kiểm lần chạy CI và artifact bằng gh api; chưa tải file).
 
 ## Bản nên dùng
 
-**Bản mới nhất: dòng số 16**, bản THỬ **26.12.5** (không quản lý thiết bị, chưa ký số), ngày 23/12/2026. Bên trong
-artifact là `AIchatREVIT-Setup-26.12.5-thu.exe` (tên file theo nhật ký CI, thread này chưa mở file zip).
+**Bản mới nhất: dòng số 17**, bản THỬ **26.12.6** (không quản lý thiết bị, chưa ký số), ngày 23/12/2026. Bên trong
+artifact là `AIchatREVIT-Setup-26.12.6-thu.exe` (tên file theo nhật ký CI, thread này chưa mở file zip).
 
 **Trước khi cài: chép thư mục `%LocalAppData%\AIchatREVIT\history\` (lịch sử trò chuyện) ra chỗ khác.**
 
-- **Mã:** nhánh `rvt/ban-26-12-5-gop-test`, bộ cài build từ commit `74af1f0177a848cdf6b51c16d9a7a3d58c526b44` (đầu nhánh
-  `4bf313d` chỉ thêm tài liệu).
-- **Build:** lần chạy CI [51233992817](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51233992817) xanh, đủ
-  bước nặng (thử cài, cài đè, gỡ, cài lại, bản thử, PDF, ảnh giao diện, thử ký). Test 5397 / 5396 / 5396 trên ba nền,
-  máy chủ 164 / 164 (số test theo thread UX 3).
-- **Artifact bản thử:** `AIchatREVIT-SetupThu-74af1f0177a848cdf6b51c16d9a7a3d58c526b44`, id **17620489852**, zip
-  3 764 827 byte, SHA-256 của zip `551ea0594e5f1f9e44129f0329129919e24aaa29a5878ea61b0978c93ad5e87e`, hết hạn
+- **Nên chuyển từ 26.12.5 sang:** ở bản 26.12.5, xoá một cuộc thì xoá luôn cả bản lịch sử cũ đang giữ, kể cả cuộc khác.
+  Bản này đã sửa.
+- **Mã:** nhánh `rvt/ban-26-12-6-gop-test`, commit `112220413a1326b43ebb9eb65e5ae20870728634` (commit sau trên nhánh chỉ
+  sửa tài liệu).
+- **Build:** lần chạy CI [51294530112](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51294530112) xanh, đủ
+  bước nặng (thử cài, cài đè, gỡ, cài lại, bản thử, PDF, ảnh giao diện, thử ký). Test 5628 / 5628 / 5629 trên net48 /
+  net8.0 / net10.0, máy chủ 164 / 164 (số test theo thread UX 3). Lần chạy 51288214890 trước đó đỏ, không dùng.
+- **Artifact bản thử:** `AIchatREVIT-SetupThu-112220413a1326b43ebb9eb65e5ae20870728634`, id **17647314953**, zip
+  3 782 570 byte, SHA-256 của zip `16b17ddeac8bda408ff8fe60eda9f2918250e24ca23333420ca7e456cfd81488`, hết hạn
   06/01/2027. Link (cần đăng nhập GitHub):
-  <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51233992817/artifacts/17620489852>
+  <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51294530112/artifacts/17647314953>
 - **Đừng chạy lại lần CI này:** file tải về sẽ bị xoá. Link không cần đăng nhập chỉ có khi chủ dự án tạo Release.
-- **Ghi chú bản (có gì mới, thử gì, giới hạn):** `docs/ban-giao/ban-26-12-5.md` trên nhánh đó.
-- **Chưa làm:** chưa chạy trên Revit thật, chưa chạy với Claude Code thật, chưa ký số.
-- **Không cài lùi bản cũ** nếu có dự án nào hơn 20 cuộc trò chuyện (bản cũ cắt còn 20, không báo).
-- **Khung chat trống khi mở lại file:** đừng bấm xoá lịch sử; gửi `%LocalAppData%\AIchatREVIT\logs\history.log` (và
+- **Ghi chú bản (có gì mới, thử tay, chưa kiểm được, giới hạn):** `docs/ban-giao/ban-26-12-6.md` trên nhánh đó.
+- **Chưa làm:** chưa chạy trên Revit thật và Claude Code thật. Thử trên Revit 2024 trước.
+- **Thử tay theo thứ tự:** (1) nạp family và xuất PDF / DWG / IFC / Excel; (2) đóng Revit khi Notepad sửa skill còn mở;
+  (3) số token và dòng USD; (4) xoá một cuộc trò chuyện.
+- **Không cài lùi bản cũ** nếu có dự án nào hơn 20 cuộc trò chuyện.
+- **Khung chat trống khi mở lại file:** đừng xoá lịch sử; gửi `%LocalAppData%\AIchatREVIT\logs\history.log` (và
   `history-*.log`).
-- **Giới hạn đã biết khác** (đủ chữ ở mục "Giới hạn đã biết" của ghi chú bản):
-  - thư viện family và xuất file còn khe "tráo file" chưa sửa, cần chương trình khác trên máy cố ý tráo file mới khai
-    thác được;
-  - trên Revit 2024, cổng nội bộ có thể còn mở sau khi đóng Revit, tới khi Claude Code / Notepad do add-in mở tắt hẳn;
-  - tự nén: nếu khách đặt `DISABLE_COMPACT` trong cài đặt Claude Code thì có thể vẫn không tự nén.
 
-Bản dòng 15 (26.12.4) và các bản trước không còn nên dùng. Bản có quản lý thiết bị **không phát cho khách**.
+Bản dòng 16 (26.12.5) và các bản trước không còn nên dùng. Bản có quản lý thiết bị **không phát cho khách**.
 
 Dùng sha256 để kiểm file nhận được đúng bản (PowerShell: `Get-FileHash <file>`). Đã chạy `test-installer` trên Windows
 của CI (cài, cài đè, gỡ, cài lại, cả bản thử). Chưa ký số (SmartScreen cảnh báo: bấm More info → Run anyway). Chưa thử
@@ -79,7 +78,8 @@ GitHub, có cả tài khoản Windows thường; Revit ở đó là giả, khôn
 | 13 | 15/12/2026 | `rvt/ux2-gop-test` (build ở repo `truongbk/AIchatREVIT-build`) | `75888bb` | 0.0.1 | [49504617582](https://github.com/truongbk/AIchatREVIT-build/actions/runs/49504617582) | bản thử `AIchatREVIT-SetupThu-75888bb…` (id 16860384945); 3 027 300 byte | 4202 / 4202 / 4202 (Node 146 / 146) | chưa ghi số điểm (luồng chính không gửi) | Đợt UX 2 khung chat (13 ý); dòng 14 đã thay. Chưa thử trên Revit thật, chưa thử với Claude Code thật, chưa ký số. Hết hạn 29/12/2026 |
 | 14 | 15/12/2026 | `rvt/ten-tro-ly-test` (build ở repo `truongbk/AIchatREVIT-build`) | `69168e8` | 26.12.3 | [49536709917](https://github.com/truongbk/AIchatREVIT-build/actions/runs/49536709917) | bản thử `AIchatREVIT-Setup-26.12.3-thu.exe` (artifact id 16880305868, **đã bị xoá**); 3 028 751 byte | 4238 / 4238 / 4238 (máy chủ 164) | thử cài thật đạt; chưa ghi số điểm | Trợ lý tên AIchatREVIT, màn hình giới thiệu, số phiên bản kiểu mới. Chưa thử trên Revit thật, chưa ký số |
 | 15 | 22/12/2026 10:13 | `rvt/ux3-gop-test` | `90d2c6c` | 26.12.4 | [51029569562](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51029569562) | bản thử `AIchatREVIT-SetupThu-90d2c6c08304f05838f8212ebb8befbac30eea9d` (id 17533834242); 2 518 377 byte (zip) | 4450 / 4450 / 4450 (máy chủ 164 / 164) | đủ bước nặng xanh (thử cài, cài đè, gỡ, cài lại, bản thử); chưa đếm điểm | Bảng thật có nút Chép, đồng hồ trong khung chat, thanh nút gọn, lịch sử chắc hơn. Chưa thử trên Revit thật, chưa ký số. Hết hạn 05/01/2027 |
-| 16 | 23/12/2026 03:17 | `rvt/ban-26-12-5-gop-test` | `74af1f0` | 26.12.5 | [51233992817](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51233992817) | bản thử `AIchatREVIT-SetupThu-74af1f0177a848cdf6b51c16d9a7a3d58c526b44` (id 17620489852); 3 764 827 byte (zip) | 5397 / 5396 / 5396 (máy chủ 164 / 164) | đủ bước nặng xanh; chưa đếm điểm | **Bản nên dùng: chỉ bản `-thu` (không quản lý thiết bị).** Thư mục dự án, đính kèm ảnh và Word, cửa sổ thẻ, lịch sử chắc hơn. Chép thư mục history trước khi cài. Chưa thử trên Revit thật, chưa ký số. Hết hạn 06/01/2027 |
+| 16 | 23/12/2026 03:17 | `rvt/ban-26-12-5-gop-test` | `74af1f0` | 26.12.5 | [51233992817](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51233992817) | bản thử `AIchatREVIT-SetupThu-74af1f0177a848cdf6b51c16d9a7a3d58c526b44` (id 17620489852); 3 764 827 byte (zip) | 5397 / 5396 / 5396 (máy chủ 164 / 164) | đủ bước nặng xanh; chưa đếm điểm | Thư mục dự án, đính kèm ảnh và Word, cửa sổ thẻ, lịch sử chắc hơn. Chép thư mục history trước khi cài. Chưa thử trên Revit thật, chưa ký số. Hết hạn 06/01/2027 |
+| 17 | 23/12/2026 09:33 | `rvt/ban-26-12-6-gop-test` | `1122204` | 26.12.6 | [51294530112](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51294530112) | bản thử `AIchatREVIT-SetupThu-112220413a1326b43ebb9eb65e5ae20870728634` (id 17647314953); 3 782 570 byte (zip) | 5628 / 5628 / 5629 (máy chủ 164 / 164) | đủ bước nặng xanh; chưa đếm điểm | **Bản nên dùng: chỉ bản `-thu` (không quản lý thiết bị).** Sửa xoá cuộc làm mất bản giữ, khe tráo file, cổng nội bộ, dòng USD; thêm độ dài cuộc trò chuyện. Chép thư mục history trước khi cài. Chưa thử trên Revit thật, chưa ký số. Hết hạn 06/01/2027 |
 
 ## Ghi chú
 
