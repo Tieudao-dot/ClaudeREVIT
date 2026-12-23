@@ -67,6 +67,12 @@ namespace AIchatREVIT.Chat.History
         /// <summary>File công tắc "Lưu lịch sử" đọc tối đa ngần này ký tự.</summary>
         internal const int MaxSettingsChars = 4 * 1024;
 
+        /// <summary>Nhớ tối đa ngần này file hỏng đã báo (mỗi file lịch sử một mục), bằng số file lịch sử được giữ.</summary>
+        internal const int MaxDamagedNotices = HistoryMaxProjects;
+
+        /// <summary>File nhớ câu đã báo đọc tối đa ngần này byte.</summary>
+        internal const int MaxNoticeFileBytes = 32 * 1024;
+
         /// <summary>Số lần thử ghi / đổi tên file khi file đang bị giữ (cửa sổ Revit khác, trình diệt virus).</summary>
         internal const int WriteAttempts = 3;
 

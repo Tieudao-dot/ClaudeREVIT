@@ -83,6 +83,12 @@ namespace AIchatREVIT.Tests.Chat.History
                 }
             }
 
+            private static bool ReadableWhole(string json)
+            {
+                if (!AIchatREVIT.Json.JsonParser.TryParse(json, (int)HistoryLimits.MaxReadBytes, out var root)) return false;
+                return ChatHistoryRecord.FromJson(root, out bool partly) != null && !partly;
+            }
+
             private static bool ReadableWithCustomerText(string json)
             {
                 if (!AIchatREVIT.Json.JsonParser.TryParse(json, (int)HistoryLimits.MaxReadBytes, out var root)) return false;
@@ -384,9 +390,23 @@ namespace AIchatREVIT.Tests.Chat.History
                 if (lost.Count > 0) Fail("S2: thay bằng mã khác mà không giữ: " + string.Join(",", lost));
             }
 
+            /// <summary>
+            /// Sau khi xoá một cuộc, bản giữ không còn câu nào của nó. Trừ một ca chờ chủ dự án quyết (hạt 1220): cuộc trong bản giữ
+            /// còn câu khách nói tiếp SAU cuộc đã xoá thì được giữ, vì gỡ nó là mất câu khách chưa hề xoá.
+            /// </summary>
             private void NoKeptCopy(string file, IEnumerable<string> deleted)
             {
-                if (File.Exists(file + ".hong") && TextsOfFile(file + ".hong").Intersect(deleted).Any()) Fail("S2: bản giữ còn nội dung đã xoá " + file);
+                string hong = file + ".hong";
+                if (!File.Exists(hong) || !TextsOfFile(hong).Intersect(deleted).Any()) return;
+                string json = File.ReadAllText(hong);
+                if (ReadableWhole(json) && AIchatREVIT.Json.JsonParser.TryParse(json, (int)HistoryLimits.MaxReadBytes, out var root))
+                {
+                    ChatHistoryRecord record = ChatHistoryRecord.FromJson(root)!;
+                    if (new[] { record.Messages }.Concat(record.Archived.Select(a => a.Messages)).Select(m => Texts(m).ToList())
+                        .All(t => !t.Intersect(deleted).Any() || !deleted.Contains(t[t.Count - 1]))) return;
+                }
+
+                Fail("S2: bản giữ còn nội dung đã xoá " + file);
             }
 
             private ProjectIdentity Id(Doc d) => ProjectIdentity.From(new DocumentFacts { RuntimeKey = d.Rk, PathName = d.Path, CreationGuid = d.Guid, Title = "t" });
@@ -594,13 +614,24 @@ namespace AIchatREVIT.Tests.Chat.History
                         var texts = Texts(target.Messages).ToList();
                         string? hong = _active?.Path == null ? null : FileOf(_active.Path) + ".hong";
                         var keptBefore = hong != null && File.Exists(hong) ? TextsOfFile(hong).ToList() : new List<string>();
+                        bool keptWhole = hong != null && File.Exists(hong) && ReadableWhole(File.ReadAllText(hong));
+                        string guidBefore = _active?.Path != null && File.Exists(FileOf(_active.Path)) && !_held.ContainsKey(_active.Path) ? GuidIn(File.ReadAllText(FileOf(_active.Path))) : "";
                         _h.Conversations.IsOpen = true;
                         _h.Conversations.Rows.Where(x => !x.IsCurrent).ElementAt(i).DeleteCommand.Execute(null);
                         _h.Conversations.IsOpen = false;
                         if (!list.Contains(target) && _active?.Path != null)
                         {
                             NoKeptCopy(FileOf(_active.Path), texts);
-                            if (hong != null && !File.Exists(hong)) { var left = Disk(); Excused.UnionWith(keptBefore.Where(t => !left.Contains(t))); } // xoá một cuộc xoá luôn bản giữ
+                            // Xoá một cuộc chỉ gỡ cuộc đó khỏi bản giữ đọc trọn được; bản không đọc trọn mới bị xoá cả.
+                            if (hong != null && !keptWhole && !File.Exists(hong)) { var left = Disk(); Excused.UnionWith(keptBefore.Where(t => !left.Contains(t))); }
+                            string main = FileOf(_active.Path);
+                            string guidAfter = File.Exists(main) && !_held.ContainsKey(_active.Path) ? GuidIn(File.ReadAllText(main)) : "";
+                            if (keptWhole && (guidAfter == guidBefore || guidAfter.Length == 0)) // đổi mã thì bản giữ được thay theo luật F5
+                            {
+                                var after = File.Exists(hong!) ? new HashSet<string>(TextsOfFile(hong!)) : new HashSet<string>();
+                                var lost = keptBefore.Where(t => !texts.Contains(t) && !after.Contains(t)).ToList();
+                                if (lost.Count > 0) { Fail("xoá một cuộc làm mất cuộc khác ở bản giữ: " + string.Join(",", lost)); }
+                            }
                         }
                         if (!Extended || !list.Contains(target))
                         {

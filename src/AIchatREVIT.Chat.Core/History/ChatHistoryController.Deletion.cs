@@ -21,6 +21,12 @@ namespace AIchatREVIT.Chat.History
         private ICommandLog? _log;
         private bool _cleaning;
 
+        /// <summary>
+        /// Mọi tin mà cửa sổ này biết là đã (hoặc có thể đã) nằm trên đĩa: đọc được từ file, hoặc đã đem đi ghi. Chỉ thêm, không
+        /// bỏ. Một cuộc không có tin nào ở đây thì chắc chắn chưa từng nằm trên đĩa, vì cửa sổ Revit khác chỉ lấy được nó từ đĩa.
+        /// </summary>
+        private readonly HashSet<string> _everOnDisk = new HashSet<string>(StringComparer.Ordinal);
+
         /// <summary>Lần dọn bản ghi của phần mềm nền gần nhất (test chờ).</summary>
         internal Task CleanupTask { get; private set; } = Task.CompletedTask;
 
@@ -86,7 +92,12 @@ namespace AIchatREVIT.Chat.History
                 // Ghi xuống đĩa trước (kể cả khi đang tắt lưu), được rồi mới bỏ khỏi danh sách. Không xếp hàng xoá ngầm.
                 try
                 {
-                    removal = _store!.RemoveConversation(code!, record => Strip(record, target, listed, asked.Messages));
+                    removal = _store!.RemoveConversation(code!, record => Strip(record, target, listed, asked.Messages),
+                        record => StripCopy(record, target, listed, asked.Messages));
+                }
+                catch (HistoryDeleteException ex) when (ex.Damaged && NeverOnDisk(target))
+                {
+                    stored = false; // file hỏng để nguyên; cuộc này không nằm trong đó nên chỉ bỏ khỏi bộ nhớ
                 }
                 catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
                 {
@@ -194,6 +205,90 @@ namespace AIchatREVIT.Chat.History
             }
 
             return record.Archived.RemoveAll(a => Same(a.Id, a.Messages)) > 0 || changed;
+        }
+
+        private bool NeverOnDisk(ArchivedConversation conversation) => !conversation.Messages.Any(m => _everOnDisk.Contains(Key(m)));
+
+        private void NoteOnDisk(ChatHistoryRecord record) =>
+            _everOnDisk.UnionWith(record.Messages.Concat(record.Archived.SelectMany(a => a.Messages)).Select(Key));
+
+        /// <summary>
+        /// Như <see cref="Strip"/> nhưng cho bản giữ, nơi có thể còn cuộc khác của khách: chỉ bỏ cuộc chắc chắn là
+        /// <paramref name="target"/> — đúng mã; hoặc giống hệt; hoặc khớp liền nhau (phần đầu, đoạn giữa, hay còn tin cũ đã bị cắt ở
+        /// <paramref name="target"/>) mà phần khớp có câu của khách mang cùng giờ tới giây; hoặc (tin không có giờ) là phần đầu và
+        /// cùng mã phiên trợ lý. GIỮ cuộc không có giờ, không cùng phiên mà chỉ trùng mấy tin đầu; và cuộc còn tin SAU tin cuối của
+        /// <paramref name="target"/> (nói tiếp ở nơi khác: tin đó khách chưa hề xoá).
+        /// </summary>
+        private static bool StripCopy(ChatHistoryRecord record, ArchivedConversation target, ISet<string> listed, IReadOnlyList<ChatHistoryMessage> screen)
+        {
+            bool Same(string? id, string? session, IReadOnlyList<ChatHistoryMessage> messages)
+            {
+                if (string.Equals(id, target.Id, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+
+                if ((id != null && listed.Contains(id)) || !messages.Any(m => m.Role == HistoryRole.User))
+                {
+                    return false;
+                }
+
+                if (messages.Count == target.Messages.Count && IsSliceAt(target.Messages, messages, 0))
+                {
+                    return true;
+                }
+
+                if (screen.Count >= messages.Count && IsSliceAt(screen, messages, 0))
+                {
+                    return false;
+                }
+
+                if (SharesTimedMessages(target.Messages, messages))
+                {
+                    return true;
+                }
+
+                return session != null && string.Equals(session, target.SessionId, StringComparison.Ordinal)
+                    && messages.Count < target.Messages.Count && IsSliceAt(target.Messages, messages, 0);
+            }
+
+            bool changed = false;
+            if (Same(null, record.SessionId, record.Messages))
+            {
+                record.Messages.Clear();
+                record.Title = null;
+                record.SessionId = null;
+                record.SessionCode = null;
+                record.SessionAt = null;
+                changed = true;
+            }
+
+            return record.Archived.RemoveAll(a => Same(a.Id, a.SessionId, a.Messages)) > 0 || changed;
+        }
+
+        /// <summary>
+        /// Đặt <paramref name="other"/> lệch so với <paramref name="whole"/> mà không thò quá cuối: mọi tin trong phần chồng nhau
+        /// giống hệt, và trong đó có ít nhất một câu của khách mang giờ.
+        /// </summary>
+        private static bool SharesTimedMessages(IReadOnlyList<ChatHistoryMessage> whole, IReadOnlyList<ChatHistoryMessage> other)
+        {
+            for (int offset = 1 - other.Count; offset + other.Count <= whole.Count; offset++)
+            {
+                bool same = true;
+                bool timed = false;
+                for (int i = Math.Max(0, -offset); same && i < other.Count && i + offset < whole.Count; i++)
+                {
+                    same = string.Equals(Key(other[i]), Key(whole[i + offset]), StringComparison.Ordinal);
+                    timed |= same && other[i].Role == HistoryRole.User && other[i].Time.HasValue;
+                }
+
+                if (same && timed)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsSliceAt(IReadOnlyList<ChatHistoryMessage> whole, IReadOnlyList<ChatHistoryMessage> part, int offset)
@@ -557,6 +652,7 @@ namespace AIchatREVIT.Chat.History
         private void Remember(Conversation conversation, IEnumerable<ChatHistoryMessage> messages, IEnumerable<ArchivedConversation> archived)
         {
             List<ChatHistoryMessage> all = messages.Concat(archived.SelectMany(a => a.Messages)).ToList();
+            _everOnDisk.UnionWith(all.Select(Key));
             conversation.Saved.UnionWith(all.Select(Key));
             conversation.SavedReplies.UnionWith(all.Where(m => m.Role == HistoryRole.Assistant).Select(m => m.Text));
         }

@@ -150,7 +150,6 @@ namespace AIchatREVIT.Tests.Chat.History
         [Theory]
         [InlineData("project")]
         [InlineData("all")]
-        [InlineData("one")]
         public async Task EveryDeleteButton_AlsoRemovesTheKeptCopy(string button)
         {
             await Session(Old, "cau cu");

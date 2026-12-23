@@ -98,6 +98,14 @@ namespace AIchatREVIT.Chat.History
         /// <summary>Đuôi thêm sau <c>&lt;mã&gt;.json</c> của bản giữ lại (file hỏng, hoặc lịch sử bị mã tạo file khác thay).</summary>
         public const string DamagedExtension = ".hong";
 
+        /// <summary>
+        /// File trong thư mục <c>settings\</c> nhớ file hỏng nào đã báo cho khách: <c>{"&lt;mã lịch sử&gt;":"&lt;dấu vân tay&gt;"}</c>, không tên
+        /// file, đường dẫn hay chữ trò chuyện. Tách khỏi file công tắc "Lưu lịch sử" để ghi mục nhớ không bao giờ đè lựa chọn đó.
+        /// </summary>
+        public const string NoticeFileName = "chat-history-notices.json";
+
+        private const string NoticeLock = "notices";
+
         /// <summary>Dấu vân tay của "không có file".</summary>
         internal const string NoFile = "-";
 
@@ -131,6 +139,12 @@ namespace AIchatREVIT.Chat.History
         /// để nơi ghi nhật ký khỏi lặp; dấu này không được ghi ra).
         /// </summary>
         internal Action<string, string, string>? CopySkipped { get; set; }
+
+        /// <summary>
+        /// Xoá một cuộc vừa đụng bản giữ (mã lịch sử, true nếu xoá cả bản giữ, lý do "conversation" / "empty" / "unreadable" /
+        /// "partly" / "newer") — cho nhật ký chẩn đoán.
+        /// </summary>
+        internal Action<string, bool, string>? CopyStripped { get; set; }
 
         public ChatHistoryStore(string addinDataDirectory, Func<DateTimeOffset>? clock = null)
         {
@@ -358,7 +372,7 @@ namespace AIchatREVIT.Chat.History
         private bool RestoreFromTemporary(string code)
         {
             string path = PathOf(code);
-            foreach (string temporary in TemporaryFiles(code).OrderByDescending(File.GetLastWriteTimeUtc))
+            foreach (string temporary in TemporaryFiles(code).Where(f => !IsTemporaryOfCopy(f, code)).OrderByDescending(File.GetLastWriteTimeUtc))
             {
                 byte[]? bytes = ReadBytes(temporary);
                 if (bytes != null && TryParseJson(bytes, out JsonValue root) && (IsNewerFormat(root) || ChatHistoryRecord.FromJson(root) != null))
@@ -374,6 +388,10 @@ namespace AIchatREVIT.Chat.History
         private IEnumerable<string> TemporaryFiles(string code) =>
             OwnFiles(includeTemporary: true).Where(f => f.EndsWith(".tmp", StringComparison.Ordinal)
                 && Path.GetFileName(f).StartsWith(code, StringComparison.Ordinal));
+
+        /// <summary>File tạm của bản giữ (lúc gỡ một cuộc): không bao giờ đưa về làm file lịch sử chính.</summary>
+        private static bool IsTemporaryOfCopy(string file, string code) =>
+            Path.GetFileName(file).StartsWith(code + FileExtension + DamagedExtension + ".", StringComparison.Ordinal);
 
         /// <summary>
         /// Đường ghi duy nhất của khung chat: đọc lại file ngay trước khi ghi; nội dung khác <paramref name="expectedStamp"/> (bản đã
@@ -825,6 +843,7 @@ namespace AIchatREVIT.Chat.History
         public void DeleteProject(string code)
         {
             CheckCode(code);
+            ChangeDamagedNotices(seen => seen.RemoveAll(e => e.Key == code));
             CheckDirectoryForDelete();
             int ignored = 0;
             DeleteCode(code, ref ignored);
@@ -836,6 +855,7 @@ namespace AIchatREVIT.Chat.History
         /// </summary>
         public int DeleteAll()
         {
+            DeleteDamagedNotices();
             CheckDirectoryForDelete();
             int deleted = 0;
             bool linked = false;
@@ -928,12 +948,14 @@ namespace AIchatREVIT.Chat.History
         }
 
         /// <summary>
-        /// Xoá thật một cuộc khỏi file của một dự án (kể cả khi đang tắt lưu): bản giữ lại và file tạm của dự án bị xoá trước, rồi
-        /// <paramref name="strip"/> bỏ cuộc đó khỏi nội dung đọc được và ghi lại đúng phần còn lại (không thêm gì, giữ nguyên lần mở
-        /// gần nhất). Không còn cuộc nào thì xoá file. File hỏng không đọc ra được thì không đụng và ném lỗi (không bỏ riêng được).
-        /// File của bản mới hơn thì không đụng một byte. Bận, lối tắt: ném <see cref="HistoryDeleteException"/>.
+        /// Xoá thật một cuộc khỏi lịch sử trên đĩa của một dự án (kể cả khi đang tắt lưu). Bản giữ lại và file tạm trước:
+        /// <paramref name="stripCopy"/> gỡ đúng cuộc đó, các cuộc khác và giờ sửa giữ nguyên, không có cuộc đó thì không đụng một
+        /// byte; bản không đọc trọn được (rác, hỏng một phần, quá cỡ, định dạng mới hơn) thì không gỡ riêng được nên xoá cả bản;
+        /// gỡ xong không còn cuộc nào thì xoá. Đọc hết các bản rồi mới sửa (một bản đang bận thì chưa đụng gì), sau đó
+        /// <paramref name="strip"/> bỏ cuộc đó khỏi file chính. File chính hỏng không đọc ra được thì không đụng gì và ném lỗi.
+        /// File chính của bản mới hơn thì không đụng một byte. Bận, lối tắt: ném <see cref="HistoryDeleteException"/>.
         /// </summary>
-        internal HistoryRemoval RemoveConversation(string code, Func<ChatHistoryRecord, bool> strip)
+        internal HistoryRemoval RemoveConversation(string code, Func<ChatHistoryRecord, bool> strip, Func<ChatHistoryRecord, bool> stripCopy)
         {
             string path = PathOf(code);
             CheckDirectoryForDelete();
@@ -951,7 +973,7 @@ namespace AIchatREVIT.Chat.History
                     {
                         try
                         {
-                            return RemoveLocked(code, path, strip);
+                            return RemoveLocked(code, path, strip, stripCopy);
                         }
                         catch (Exception ex) when (!(ex is HistoryDeleteException) && (ex is IOException || ex is UnauthorizedAccessException)
                             && attempt < HistoryLimits.WriteAttempts)
@@ -970,7 +992,7 @@ namespace AIchatREVIT.Chat.History
             }
         }
 
-        private HistoryRemoval RemoveLocked(string code, string path, Func<ChatHistoryRecord, bool> strip)
+        private HistoryRemoval RemoveLocked(string code, string path, Func<ChatHistoryRecord, bool> strip, Func<ChatHistoryRecord, bool> stripCopy)
         {
             byte[]? bytes = null;
             bool exists = true;
@@ -998,25 +1020,34 @@ namespace AIchatREVIT.Chat.History
             }
 
             // Cả file hỏng (không đọc ra cuộc nào) thì không bỏ riêng được một cuộc: không huỷ gì, không nói đã xoá. Lần đọc sau giữ nó
-            // thành bản .hong (khi đó xoá một cuộc xoá luôn bản giữ), hoặc để nguyên cho lần lưu sau ghi đè nếu đang có bản giữ quý.
+            // thành bản .hong, hoặc để nguyên cho lần lưu sau ghi đè nếu đang có bản giữ quý.
             if (exists && record == null && (bytes == null || bytes.Length > 0))
             {
-                throw new HistoryDeleteException(false, null);
+                throw new HistoryDeleteException(false, null) { Damaged = true };
             }
 
-            int ignored = 0;
             bool linked = false;
             bool failed = false;
+            var edits = new List<CopyEdit>();
             foreach (string file in AllFiles().Where(f => Path.GetFileName(f).StartsWith(code + FileExtension + ".", StringComparison.Ordinal)))
             {
                 LinkState state = InspectLinks(Directory, file);
                 linked |= state == LinkState.Link;
-                failed |= state == LinkState.Unknown || (state == LinkState.None && !TryDelete(file, ref ignored));
+                failed |= state == LinkState.Unknown;
+                if (state == LinkState.None && PlanCopy(file, stripCopy) is CopyEdit edit)
+                {
+                    edits.Add(edit);
+                }
             }
 
             if (linked || failed)
             {
                 throw new HistoryDeleteException(linked, null);
+            }
+
+            foreach (CopyEdit edit in edits)
+            {
+                ApplyCopy(code, edit);
             }
 
             if (!exists)
@@ -1037,19 +1068,101 @@ namespace AIchatREVIT.Chat.History
                 return new HistoryRemoval(false, before, NoFile);
             }
 
-            DateTime written = File.GetLastWriteTimeUtc(path);
             byte[] next = Serialize(record);
-            WriteAtomic(path, next);
+            RewriteKeepingTime(path, next);
+            return new HistoryRemoval(false, before, StampOf(next));
+        }
+
+        /// <summary>Ghi lại phần còn lại sau khi gỡ một cuộc, giữ nguyên giờ sửa: xoá bớt không kéo dài hạn giữ.</summary>
+        private void RewriteKeepingTime(string path, byte[] bytes)
+        {
+            DateTime written = File.GetLastWriteTimeUtc(path);
+            WriteAtomic(path, bytes);
             try
             {
-                File.SetLastWriteTimeUtc(path, written); // xoá bớt không kéo dài hạn giữ
+                File.SetLastWriteTimeUtc(path, written);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 // Giữ giờ mới: file được dọn muộn hơn một chút.
             }
+        }
 
-            return new HistoryRemoval(false, before, StampOf(next));
+        /// <summary>Việc phải làm với một bản giữ / file tạm khi xoá một cuộc; null: không đụng. Đang bận thì ném lỗi.</summary>
+        private static CopyEdit? PlanCopy(string file, Func<ChatHistoryRecord, bool> strip)
+        {
+            byte[]? bytes;
+            try
+            {
+                bytes = ReadBytes(file);
+            }
+            catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
+            {
+                return null;
+            }
+
+            if (bytes == null || !TryParseJson(bytes, out JsonValue root))
+            {
+                return new CopyEdit(file, null, "unreadable");
+            }
+
+            if (IsNewerFormat(root))
+            {
+                return new CopyEdit(file, null, "newer");
+            }
+
+            ChatHistoryRecord? record = ChatHistoryRecord.FromJson(root, out bool partly);
+            if (record == null || partly)
+            {
+                return new CopyEdit(file, null, record == null ? "unreadable" : "partly");
+            }
+
+            if (!strip(record))
+            {
+                return null;
+            }
+
+            return record.Messages.Count == 0 && record.Archived.Count == 0
+                ? new CopyEdit(file, null, "empty")
+                : new CopyEdit(file, Serialize(record), "conversation");
+        }
+
+        private void ApplyCopy(string code, CopyEdit edit)
+        {
+            if (edit.Rest == null)
+            {
+                int ignored = 0;
+                if (!TryDelete(edit.File, ref ignored))
+                {
+                    throw new HistoryDeleteException(false, null);
+                }
+            }
+            else
+            {
+                RewriteKeepingTime(edit.File, edit.Rest);
+            }
+
+            if (edit.File.EndsWith(DamagedExtension, StringComparison.Ordinal))
+            {
+                CopyStripped?.Invoke(code, edit.Rest == null, edit.Why);
+            }
+        }
+
+        private sealed class CopyEdit
+        {
+            public CopyEdit(string file, byte[]? rest, string why)
+            {
+                File = file;
+                Rest = rest;
+                Why = why;
+            }
+
+            public string File { get; }
+
+            /// <summary>Nội dung còn lại; null: xoá cả file.</summary>
+            public byte[]? Rest { get; }
+
+            public string Why { get; }
         }
 
         /// <summary>
@@ -1157,6 +1270,112 @@ namespace AIchatREVIT.Chat.History
         /// </summary>
         public int Prune() => Prune(leftoversOnly: false);
 
+        // ---- File hỏng đã báo: mỗi file hỏng chỉ báo một lần ----
+
+        private string NoticePath => Path.Combine(Path.Combine(DataDirectory, ChatHistorySettingsFile.FolderName), NoticeFileName);
+
+        /// <summary>Khoá nhận một file hỏng còn nằm tại chỗ: dấu vân tay nội dung; file quá cỡ (không đọc) thì theo giờ ghi.</summary>
+        internal string NoticeKey(string code, string stamp) =>
+            stamp == "?" ? "?" + (WrittenAt(code)?.Ticks ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture) : stamp;
+
+        /// <summary>Đã báo cho khách về đúng file hỏng này chưa. Không đọc được mục nhớ thì coi là chưa.</summary>
+        internal bool DamagedNoticeShown(string code, string key) => ReadDamagedNotices().Any(e => e.Key == code && e.Value == key);
+
+        /// <summary>Câu báo đã hiện: nhớ lại. Ghi không được thì thôi (lần sau báo lại).</summary>
+        internal void RememberDamagedNotice(string code, string key) => ChangeDamagedNotices(seen =>
+        {
+            seen.RemoveAll(e => e.Key == code);
+            seen.Add(new KeyValuePair<string, string>(code, key));
+        });
+
+        private List<KeyValuePair<string, string>> ReadDamagedNotices()
+        {
+            var seen = new List<KeyValuePair<string, string>>();
+            try
+            {
+                string path = NoticePath;
+                if (File.Exists(path) && !PassesThroughLink(DataDirectory, path) && new FileInfo(path).Length <= HistoryLimits.MaxNoticeFileBytes
+                    && JsonParser.TryParse(File.ReadAllText(path, Encoding.UTF8), HistoryLimits.MaxNoticeFileBytes, out JsonValue root))
+                {
+                    seen.AddRange(root.Properties.Where(p => IsCode(p.Key) && p.Value.AsString != null)
+                        .Select(p => new KeyValuePair<string, string>(p.Key, p.Value.AsString!)));
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // Không đọc được: báo lại.
+            }
+
+            return seen;
+        }
+
+        /// <summary>Đổi mục nhớ rồi bỏ mục của file lịch sử không còn; quá số lượng thì bỏ mục cũ nhất. Không có gì đổi thì không ghi.</summary>
+        private void ChangeDamagedNotices(Action<List<KeyValuePair<string, string>>> change)
+        {
+            using (FileLock held = Lock(NoticeLock))
+            {
+                if (!held.Taken)
+                {
+                    return;
+                }
+
+                List<KeyValuePair<string, string>> before = ReadDamagedNotices();
+                var seen = new List<KeyValuePair<string, string>>(before);
+                change(seen);
+                seen.RemoveAll(e => !File.Exists(PathOf(e.Key)) && InspectLinks(Directory, PathOf(e.Key)) == LinkState.None);
+                seen.RemoveRange(0, Math.Max(0, seen.Count - HistoryLimits.MaxDamagedNotices));
+                if (seen.SequenceEqual(before))
+                {
+                    return;
+                }
+
+                try
+                {
+                    string path = NoticePath;
+                    System.IO.Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                    if (PassesThroughLink(DataDirectory, path))
+                    {
+                        return;
+                    }
+
+                    JsonValue root = JsonValue.NewObject();
+                    foreach (KeyValuePair<string, string> entry in seen)
+                    {
+                        root.Add(entry.Key, entry.Value);
+                    }
+
+                    WriteAtomic(path, new UTF8Encoding(false).GetBytes(root.ToJson()));
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    // Không nhớ được: lần sau báo lại.
+                }
+            }
+        }
+
+        /// <summary>Nút "Xoá toàn bộ": bỏ cả file nhớ và file tạm sót của nó.</summary>
+        private void DeleteDamagedNotices()
+        {
+            try
+            {
+                string folder = Path.GetDirectoryName(NoticePath)!;
+                if (!System.IO.Directory.Exists(folder) || PassesThroughLink(DataDirectory, folder))
+                {
+                    return;
+                }
+
+                int ignored = 0;
+                foreach (string file in System.IO.Directory.GetFiles(folder, NoticeFileName + "*"))
+                {
+                    TryDelete(file, ref ignored);
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // Chỉ là mã băm: còn lại thì lần sau dọn.
+            }
+        }
+
         /// <summary>
         /// <paramref name="leftoversOnly"/> (đang tắt lưu lịch sử): chỉ dọn bản giữ lại và file tạm quá hạn, không đụng file
         /// <c>.json</c>.
@@ -1165,6 +1384,7 @@ namespace AIchatREVIT.Chat.History
         {
             DateTimeOffset now = Now;
             int deleted = 0;
+            ChangeDamagedNotices(seen => { }); // bỏ mục nhớ của file không còn
             var kept = new List<KeyValuePair<string, DateTime>>();
             foreach (string file in OwnFiles(includeTemporary: true))
             {
@@ -1597,6 +1817,9 @@ namespace AIchatREVIT.Chat.History
         }
 
         public bool Linked { get; }
+
+        /// <summary>Xoá một cuộc: file lịch sử chính hỏng, không đọc ra cuộc nào (không phải đang bận).</summary>
+        internal bool Damaged { get; set; }
 
         /// <summary>Mã các dự án còn file (<see cref="ChatHistoryStore.DeleteAll"/>); null: không xoá được gì cả.</summary>
         internal ISet<string>? Remaining { get; }
