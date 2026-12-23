@@ -6,8 +6,9 @@
   1. Check that no Autodesk file, certificate, key or Revit model is tracked by git.
   2. Build src/AIchatREVIT.Addin once per Revit version (2024 net48, 2025/2026 net8.0-windows, 2027 net10.0-windows).
      The project itself copies each build to out/Revit<version>/ (AIchatREVIT.addin + AIchatREVIT/*.dll).
-  3. Run tests/AIchatREVIT.Tests (net48, net8.0, net10.0 on Windows, or only -TestFrameworks) in two passes and save
-     .trx files to out/_kiem-tra/test/<pass>: first everything except Category=Flaky (and, with -ExcludeSlowTests, except
+  3. Run tests/AIchatREVIT.Tests (net48, net8.0, net10.0 on Windows, or only -TestFrameworks), one framework after
+     another (never at the same time), in two passes and save .trx files to out/_kiem-tra/test/<pass>: first everything
+     except Category=Flaky (and, with -ExcludeSlowTests, except
      HistoryRandomTests), then Category=Flaky, which also runs when the first pass failed. A red test of either pass fails
      the script, and so does a pass that ran no test (build/check-test-results.ps1).
      Hang detector: when no test starts or ends for 5 minutes, the test run is stopped and the unfinished test is named
@@ -157,8 +158,10 @@ if (-not $SkipTests -and -not $PackageOnly) {
     if ($TestFrameworks.Count -gt 0) { $expected = $TestFrameworks }
     elseif ([System.IO.Path]::DirectorySeparatorChar -eq '\') { $expected = @('net48', 'net8.0', 'net10.0') }
     else { $expected = @('net10.0') }
-    # One "dotnet test" per named framework (-f takes one); without -TestFrameworks one call runs all of them.
-    $runs = if ($TestFrameworks.Count -gt 0) { @($TestFrameworks) } else { @('') }
+    # One "dotnet test" per framework (-f takes one), one after another in the order of $expected (net48 first), also without
+    # -TestFrameworks: a single call would run the frameworks at the same time and overload the CI machine
+    # (docs/ban-giao/ci-rut-ngan.md). A red framework does not stop the ones after it.
+    $runs = @($expected)
 
     $failed = New-Object System.Collections.Generic.List[string]
     foreach ($pass in $passes) {
@@ -169,7 +172,7 @@ if (-not $SkipTests -and -not $PackageOnly) {
             # vstest "blame" kills that test host and names the unfinished test. Dump type "none": no memory dump (a dump is
             # large, can hold environment data, and CI uploads out/).
             $testArguments = @('test', (Join-Path $root 'tests/AIchatREVIT.Tests/AIchatREVIT.Tests.csproj'), '-c', $Configuration, '-nologo', '--filter', $pass.Filter, '--logger', "trx;LogFilePrefix=AIchatREVIT.Tests.$($pass.Name)", '--logger', 'console;verbosity=detailed', '--blame-hang-timeout', '5m', '--blame-hang-dump-type', 'none', '--results-directory', $passResults)
-            if ($framework) { $testArguments += @('-f', $framework) }
+            $testArguments += @('-f', $framework)
             try {
                 Invoke-Dotnet $testArguments
             }

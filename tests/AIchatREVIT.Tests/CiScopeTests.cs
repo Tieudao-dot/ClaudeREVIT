@@ -470,10 +470,28 @@ namespace AIchatREVIT.Tests
         [InlineData("", "flaky", false)]
         public void BuildScript_FailsWhenAPassFailsOrRunsNothing_AndAlwaysRunsBothPasses(string failingPass, string emptyPass, bool succeeds)
         {
+            (int Exit, string Output, string[] Calls)? run = RunBuildWithFakeDotnet(FakeDotnetRunner, failingPass, emptyPass);
+            if (run == null)
+            {
+                return;
+            }
+
+            (int exit, string output, string[] calls) = run.Value;
+            Assert.True((exit == 0) == succeeds, "mã thoát " + exit + "\n" + output);
+            Assert.Equal(2, calls.Length);
+            Assert.Contains("--filter Category!=Flaky&FullyQualifiedName!~AIchatREVIT.Tests.Chat.History.HistoryRandomTests. ", calls[0]);
+            Assert.Contains("--filter Category=Flaky ", calls[1]);
+            Assert.All(calls, c => Assert.EndsWith("-f net48", c));
+            Assert.Equal(succeeds, output.Contains("== Done."));
+        }
+
+        /// <summary>Chạy build.ps1 thật trong một kho tạm với "dotnet" giả; null khi máy không có PowerShell.</summary>
+        private static (int Exit, string Output, string[] Calls)? RunBuildWithFakeDotnet(string runner, string failing, string empty)
+        {
             string? shell = FindPowerShell();
             if (shell == null)
             {
-                return;
+                return null;
             }
 
             string repo = Path.Combine(Path.GetTempPath(), "aichat-build-" + Guid.NewGuid().ToString("N"));
@@ -482,7 +500,7 @@ namespace AIchatREVIT.Tests
                 Directory.CreateDirectory(Path.Combine(repo, "build"));
                 File.Copy(RepoLayout.PathOf("build.ps1"), Path.Combine(repo, "build.ps1"));
                 File.Copy(RepoLayout.PathOf("build", "check-test-results.ps1"), Path.Combine(repo, "build", "check-test-results.ps1"));
-                File.WriteAllText(Path.Combine(repo, "run.ps1"), FakeDotnetRunner);
+                File.WriteAllText(Path.Combine(repo, "run.ps1"), runner);
                 Git(repo, "init", "-q");
 
                 var info = new ProcessStartInfo(shell, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + Path.Combine(repo, "run.ps1") + "\"")
@@ -492,8 +510,8 @@ namespace AIchatREVIT.Tests
                     RedirectStandardError = true,
                     WorkingDirectory = repo,
                 };
-                info.EnvironmentVariables["FAKE_FAIL"] = failingPass;
-                info.EnvironmentVariables["FAKE_EMPTY"] = emptyPass;
+                info.EnvironmentVariables["FAKE_FAIL"] = failing;
+                info.EnvironmentVariables["FAKE_EMPTY"] = empty;
                 string output;
                 int exit;
                 using (var process = Process.Start(info)!)
@@ -505,13 +523,8 @@ namespace AIchatREVIT.Tests
                     exit = process.ExitCode;
                 }
 
-                Assert.True((exit == 0) == succeeds, "mã thoát " + exit + "\n" + output);
                 string[] calls = File.ReadAllLines(Path.Combine(repo, "calls.txt")).Where(l => l.StartsWith("test ", StringComparison.Ordinal)).ToArray();
-                Assert.Equal(2, calls.Length);
-                Assert.Contains("--filter Category!=Flaky&FullyQualifiedName!~AIchatREVIT.Tests.Chat.History.HistoryRandomTests. ", calls[0]);
-                Assert.Contains("--filter Category=Flaky ", calls[1]);
-                Assert.All(calls, c => Assert.EndsWith("-f net48", c));
-                Assert.Equal(succeeds, output.Contains("== Done."));
+                return (exit, output, calls);
             }
             finally
             {
@@ -546,14 +559,62 @@ function global:dotnet {
     $results = $args[[array]::IndexOf($args, '--results-directory') + 1]
     $pass = Split-Path -Leaf $results
     New-Item -ItemType Directory -Force -Path $results | Out-Null
+    $framework = $args[[array]::IndexOf($args, '-f') + 1]
+    $names = @($pass, ""$pass $framework"")
     $count = 3
-    $definitions = '<TestDefinitions><UnitTest name=""t"" storage=""d:\a\bin\release\net48\x.tests.dll"" /></TestDefinitions>'
-    if ($env:FAKE_EMPTY -eq $pass) { $count = 0; $definitions = '' }
-    Set-Content -LiteralPath (Join-Path $results 'a.trx') -Value ""<TestRun>$definitions<ResultSummary><Counters executed=`""$count`"" /></ResultSummary></TestRun>""
-    if ($env:FAKE_FAIL -eq $pass) { $global:LASTEXITCODE = 1 }
+    $definitions = '<TestDefinitions><UnitTest name=""t"" storage=""d:\a\bin\release\' + $framework + '\x.tests.dll"" /></TestDefinitions>'
+    if ($names -contains $env:FAKE_EMPTY) { $count = 0; $definitions = '' }
+    Set-Content -LiteralPath (Join-Path $results ""$framework.trx"") -Value ""<TestRun>$definitions<ResultSummary><Counters executed=`""$count`"" /></ResultSummary></TestRun>""
+    if ($names -contains $env:FAKE_FAIL) { $global:LASTEXITCODE = 1 }
 }
 & (Join-Path $PSScriptRoot 'build.ps1') -RevitVersions 2024 -TestFrameworks net48 -ExcludeSlowTests -SkipInstaller
 ";
+
+        // ---- Từng nền một (23/12/2026): một lệnh gộp ba nền làm nghẽn máy CI ----
+
+        [Fact]
+        public void BuildScript_NeverTestsAllFrameworksInOneCall_AndRunsNet48First()
+        {
+            string build = BuildScript();
+            // Mặc định và -TestFrameworks đi cùng một đường: mỗi nền một lệnh "dotnet test -f", không có lệnh nào thiếu -f.
+            Assert.Contains("\n    $runs = @($expected)\n", build);
+            Assert.Single(Regex.Matches(build, @"\$runs\s*="));
+            Assert.DoesNotContain("@('')", build);
+            Assert.Contains("foreach ($framework in $runs) {", build);
+            Assert.Contains("\n            $testArguments += @('-f', $framework)\n", build);
+            Assert.Single(Regex.Matches(build, @"Invoke-Dotnet \$testArguments"));
+            // Thứ tự khi không truyền tham số: net48 trước (Windows).
+            Assert.Contains("$expected = @('net48', 'net8.0', 'net10.0')", build);
+            // Lần lượt thật: không chạy nền, không chạy song song.
+            Assert.DoesNotMatch("(?i)Start-Job|Start-ThreadJob|Start-Process|-Parallel|-AsJob", build);
+        }
+
+        [Theory]
+        [InlineData("", "", true)]
+        [InlineData("main first", "", false)]
+        [InlineData("main last", "", false)]
+        [InlineData("flaky first", "", false)]
+        [InlineData("", "main last", false)]
+        public void BuildScript_FullRun_RunsEveryFrameworkInOrder_EvenAfterARedOne(string failing, string empty, bool succeeds)
+        {
+            // Đúng $expected của build.ps1: Windows ba nền, máy khác chỉ net10.0.
+            string[] frameworks = Path.DirectorySeparatorChar == '\\' ? new[] { "net48", "net8.0", "net10.0" } : new[] { "net10.0" };
+            string Named(string value) => value.Replace("first", frameworks[0]).Replace("last", frameworks[frameworks.Length - 1]);
+            const string narrowed = " -TestFrameworks net48 -ExcludeSlowTests";
+            Assert.Contains(narrowed, FakeDotnetRunner);
+
+            (int Exit, string Output, string[] Calls)? run = RunBuildWithFakeDotnet(FakeDotnetRunner.Replace(narrowed, string.Empty), Named(failing), Named(empty));
+            if (run == null)
+            {
+                return;
+            }
+
+            Assert.True((run.Value.Exit == 0) == succeeds, "mã thoát " + run.Value.Exit + "\n" + run.Value.Output);
+            Assert.Equal(
+                new[] { "Category!=Flaky", "Category=Flaky" }.SelectMany(filter => frameworks.Select(f => filter + " " + f)),
+                run.Value.Calls.Select(c => Regex.Match(c, @"--filter (\S+) ").Groups[1].Value + " " + Regex.Match(c, @" -f (\S+)$").Groups[1].Value));
+            Assert.Equal(succeeds, run.Value.Output.Contains("== Done."));
+        }
 
         // ---- build/ci-scope.ps1 chạy thật (cần PowerShell; máy không có thì bỏ qua, CI Windows và máy cloud Linux có) ----
 

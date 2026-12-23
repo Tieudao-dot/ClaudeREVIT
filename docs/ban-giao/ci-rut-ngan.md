@@ -107,3 +107,24 @@ Thay đoạn "- CI: `.github/workflows/ci.yml`, …" ở mục "Build và test" 
 >   buộc một lần chạy đủ xanh trước khi giao bản. Test `Category=Flaky` (đúng ba bài, thêm phải hỏi chủ dự án) chạy lượt
 >   riêng, vẫn làm đỏ CI; lượt test không chạy bài nào là lỗi. Nút chạy tay chỉ dùng được khi `ci.yml` nằm trên nhánh mặc định.
 >   Không có chế độ phát hành. Kết quả do chủ dự án xem trên trang Actions và báo lại.
+
+## 23/12: lần đủ chạy từng nền một
+
+Nhánh `rvt/ci-tung-nen`, tách từ `14c2dc4`.
+
+**Lý do.** Lần đủ gọi một lệnh `dotnet test` cho cả net48, net8.0, net10.0, ba nền chạy cùng lúc trên một máy. Lần chạy
+`51288214890`: bài không liên quan mất 30–82 giây, Claude Code giả không kịp khởi động trong `StartupTimeout` 60 giây nên
+`Nc10Tests.XemTruoc_Ve4TuongBao_RoiLamThat` đỏ. Phần test của lần đỏ đó mất khoảng 13 phút.
+
+**Quyết định của luồng chính.** Sửa một chỗ trong `build.ps1`, không đổi `ci.yml`: mỗi nền một lệnh `dotnet test -f`, lần
+lượt theo `$expected` (net48, net8.0, net10.0; máy không phải Windows chỉ net10.0), cả khi không truyền `-TestFrameworks`, nên
+người chạy `./build.ps1` bằng tay cũng chạy như vậy. Nền trước đỏ thì các nền sau và lượt `flaky` vẫn chạy, cuối cùng vẫn đỏ;
+hàng rào "mỗi lượt đủ ba nền" giữ nguyên; file `.trx` có tên nền nên không đè nhau. Không đổi hạn chờ, bài test cũ hay
+`timeout-minutes` (60). Lần đẩy thường giữ nguyên. `dotnet test` gọi thẳng (không qua `build.ps1`) vẫn chạy ba nền cùng lúc.
+
+**Canh.** `CiScopeTests.BuildScript_NeverTestsAllFrameworksInOneCall_AndRunsNet48First` và
+`…BuildScript_FullRun_RunsEveryFrameworkInOrder_EvenAfterARedOne` (chạy thật `build.ps1` với `dotnet` giả).
+
+**Giới hạn.** Chạy lần lượt an toàn nhưng **CHƯA chứng minh hết kẹt máy**. Ước thêm khoảng 1–4 phút cho lần đủ.
+
+**Số phút đo được (chờ lần chạy đủ):** bước build + test: ____ ; riêng test ba nền: ____ ; cả job: ____ .
