@@ -808,7 +808,7 @@ namespace AIchatREVIT.Tests.Chat.History
             Activate(second, _a);
 
             Assert.Equal("{cut co noi dung", File.ReadAllText(PathOf(_a) + ".hong"));
-            Assert.Contains("S:" + ChatTexts.HistoryDamagedOlderCopy, second.Shown);
+            Assert.Contains("S:" + ChatTexts.HistoryDamaged, second.Shown);
         }
 
         /// <summary>4: cuộc trên 200 tin, Save As đi rồi về: không nhân đôi, không báo gộp.</summary>

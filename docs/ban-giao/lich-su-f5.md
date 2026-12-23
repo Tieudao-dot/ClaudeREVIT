@@ -100,11 +100,14 @@ Luật (ở `ChatHistoryStore`):
 - Bản giữ cũng hỏng, rỗng hay không có câu của khách: như cũ.
 - Nhật ký: `keep-skipped | key=… | why=damaged|partly`, một dòng cho mỗi file hỏng tới khi đóng file.
 
-Lời văn chờ duyệt:
+Lời văn (đã duyệt 23/12/2026):
 
 | Chỗ hiện | Câu |
 |---|---|
 | File hỏng (cả hay một phần) không được cất vì bản giữ cũ hơn được giữ (`ChatTexts.HistoryDamagedOlderCopy`) | "Lịch sử cũ của file này bị hỏng nên mình không hiện được. Trên máy bạn vẫn còn một bản cũ hơn." |
+
+Sửa ở lượt test độc lập ([`lich-su-f5-khong-de-test.md`](lich-su-f5-khong-de-test.md)): câu trên chỉ hiện khi bản giữ còn
+quý; file chỉ có byte trống vẫn được dọn ở lần lưu cuộc trống như trước.
 
 Với ca hỏng một phần, phần đọc được vẫn hiện nên "không hiện được" chỉ đúng với phần hỏng (câu cũ cũng vậy).
 

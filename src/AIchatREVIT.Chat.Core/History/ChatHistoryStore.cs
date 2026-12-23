@@ -304,7 +304,8 @@ namespace AIchatREVIT.Chat.History
                 // File chắc chắn không có câu nào của khách (rỗng, chỉ byte trống): không đè lên bản đang giữ.
                 if (ProvenNoCustomerText(bytes) && File.Exists(DamagedPathOf(code)))
                 {
-                    return new HistoryLoadResult(HistoryLoadStatus.Unreadable, stamp: StampOf(bytes)) { OlderCopyKept = true };
+                    // Câu "vẫn còn một bản cũ hơn" chỉ đúng khi bản đang giữ còn quý; giữ lại cả bản rác thì dùng câu cũ.
+                    return new HistoryLoadResult(HistoryLoadStatus.Unreadable, stamp: StampOf(bytes)) { OlderCopyKept = HasWorthyCopy(code) };
                 }
 
                 if (!KeepDamaged(code, StampOf(bytes), out bool skipped))
@@ -343,7 +344,8 @@ namespace AIchatREVIT.Chat.History
                 return new HistoryLoadResult(HistoryLoadStatus.OtherFile, stamp: StampOf(bytes), partlyDamaged: partly)
                 {
                     CreationGuid = record.CreationGuid,
-                    OlderCopyKept = olderKept,
+                    // Phần đọc được còn câu của khách thì lúc thay sẽ được cất đè lên bản cũ (KeepReplaced): không hứa còn bản cũ.
+                    OlderCopyKept = olderKept && !HasCustomerText(record),
                 };
             }
 
@@ -415,7 +417,8 @@ namespace AIchatREVIT.Chat.History
                             if (record.Messages.Count == 0 && record.Archived.Count == 0)
                             {
                                 // File hỏng để nguyên chỗ (không cất được vì bản giữ cũ còn quý): không có gì ghi đè thì không đụng.
-                                if (current != NoFile && !IsReadable(before))
+                                // Chắc chắn không có câu nào của khách (chỉ byte trống) thì dọn như cũ, khỏi báo "bị hỏng" lại mỗi lần mở.
+                                if (current != NoFile && !IsReadable(before) && !ProvenNoCustomerText(before))
                                 {
                                     return new HistoryCommit(false, false, current);
                                 }
@@ -615,8 +618,27 @@ namespace AIchatREVIT.Chat.History
             }
 
             ChatHistoryRecord? record = ChatHistoryRecord.FromJson(root);
-            return record != null
-                && record.Messages.Concat(record.Archived.SelectMany(a => a.Messages)).Any(m => m.Role == HistoryRole.User);
+            return record != null && HasCustomerText(record);
+        }
+
+        private static bool HasCustomerText(ChatHistoryRecord record) =>
+            record.Messages.Concat(record.Archived.SelectMany(a => a.Messages)).Any(m => m.Role == HistoryRole.User);
+
+        /// <summary>
+        /// Chỉ để chọn câu báo: có bản giữ còn quý không. Lối tắt, bản giữ đang bị giữ hay từ chối quyền thì coi là không chắc
+        /// (false); không ghi gì lên nó nên không cần báo bận.
+        /// </summary>
+        private bool HasWorthyCopy(string code)
+        {
+            string kept = DamagedPathOf(code);
+            try
+            {
+                return !PassesThroughLink(Directory, kept) && File.Exists(kept) && IsWorthKeeping(kept);
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                return false;
+            }
         }
 
         private static bool HasContentOf(string file, byte[] content)
@@ -726,7 +748,8 @@ namespace AIchatREVIT.Chat.History
 
         /// <summary>
         /// Chép file hỏng một phần sang <c>.hong</c> trước khi lần ghi sau bỏ phần hỏng. Bản giữ đang có còn quý thì không chép,
-        /// <paramref name="skipped"/> = true. False nếu chưa chép được.
+        /// <paramref name="skipped"/> = true (file chắc chắn không có câu nào của khách: cũng không chép, true chỉ khi bản đang giữ
+        /// còn quý). False nếu chưa chép được.
         /// </summary>
         private bool CopyDamaged(string code, byte[] bytes, out bool skipped)
         {
@@ -741,7 +764,7 @@ namespace AIchatREVIT.Chat.History
             bool had = File.Exists(kept);
             if (had && ProvenNoCustomerText(bytes))
             {
-                skipped = true; // phần đọc được lẫn phần hỏng đều không có câu nào của khách: giữ bản đang có
+                skipped = HasWorthyCopy(code); // phần đọc được lẫn phần hỏng đều không có câu nào của khách: giữ bản đang có
                 return true;
             }
 
