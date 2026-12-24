@@ -849,7 +849,9 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     (đo một lần). Chia song song trở lại trên cùng một máy thì ngược với cách sửa đó. Chủ dự án bấm 24/12 "Tách ba máy CI
     (Recommended)": ở lần chạy đủ, mỗi nền .NET chạy test trên một máy CI riêng, cùng lúc; không chạy song song ba nền
     trên một máy. Cho sửa file CI và các bài test canh CI theo cách mới; làm xong phải đo lại thời gian. Giao thread
-    Quản lý thiết bị (đang giữ việc CI).
+    Quản lý thiết bị (đang giữ việc CI). Đã làm 24/12: `rvt/ci-ba-may-gop-test` @ `2284e20`, lần đủ xanh 15 phút 04 (trước
+    25 phút); kèm chốt do luồng chính tự chọn: file cài tên bản đủ chỉ xuất hiện khi mọi job test xanh. Giới hạn đã biết:
+    một lần đỏ sau lần xanh của cùng commit không xoá bản tên đầy đủ cũ, nên chỉ lấy file từ lần chạy xanh.
 - **24/12/2026, vẽ shop bắt đầu** (chủ dự án nói trực tiếp trong thread "AIchatREVIT: Vẽ shop"; thread báo lại, luồng chính
   thấy đúng câu này trong tin người dùng của thread đó). Nguyên văn: "oke. triển khai làm hết cho đến khi xong dự án đi.
   có vấn đề gì thì tự nghiên cứu và quyết định cho đến khi xong toàn bộ task. thực hiện việc code xong hết rồi mới làm
@@ -1381,8 +1383,15 @@ Repo chưa có mã; các lệnh dưới là dự kiến, thread dựng solution 
   chủ dự án đã chốt"), tự chạy khi đẩy nhánh `rvt/**-test` và nhánh gộp (`rvt/**-gop*`), bỏ qua lần đẩy chỉ sửa `docs/**`,
   `*.md`. **Lần đẩy thường:** test Node, build Revit 2024, test net48 (trừ `HistoryRandomTests`), khoảng 6 phút rưỡi đến 7
   phút; `installer/**` đổi thì thêm build bốn đời, đóng gói, thử cài. **Lần chạy đủ** (nhánh gộp, `workflow_dispatch` với
-  `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`; lần đẩy đầu của nhánh mới vẫn mức thường): bốn đời, ba nền chạy
-  lần lượt net48 → net8.0 → net10.0, toàn bộ test, bộ cài, thử cài, PDF, ảnh giao diện, thử ký; 25 phút (đo một lần). Bắt
+  `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`; lần đẩy đầu của nhánh mới vẫn mức thường): ở bản 26.12.6 bốn đời, ba nền chạy
+  lần lượt net48 → net8.0 → net10.0 trên một máy, 25 phút (đo một lần). Từ nhánh `rvt/ci-ba-may-gop-test` @ `2284e20`
+  (24/12/2026, chưa gộp vào nhánh khác ngoài nhánh vẽ shop ở bước gộp cuối): job `build` (bốn đời, bộ cài, thử cài, PDF,
+  ảnh giao diện, thử ký, không chạy test .NET), rồi job `test` matrix net48 / net8.0 / net10.0, mỗi nền một máy riêng,
+  cùng lúc (`build.ps1 -TestOnly -TestFrameworks <nền>`), toàn bộ test; không bao giờ chạy hai nền cùng lúc trên một máy
+  (`CiScopeTests` canh). Job `build` lưu file dưới hậu tố `-chua-qua-test`; job `publish` chỉ khi mọi job trên xanh mới
+  lưu lại dưới tên đầy đủ. Chỉ giao artifact tên đầy đủ của một lần chạy mà cả lần chạy xanh. Đo hai lần: 15 phút 43
+  (`51507804526`) và 15 phút 04 (`51514441236`; build 5 phút 08, net10 7 phút 02, net8 7 phút 13, net48 9 phút 19,
+  publish 27 giây). Bắt
   buộc một lần chạy đủ xanh trước khi giao bản. Lần đủ của nhánh gộp hay gọi tay không bị lần đẩy sau huỷ; lần đủ tự bật
   vì đổi file đường ống vẫn bị huỷ được (giới hạn đã biết). Artifact của lần không đủ mang hậu tố `-chi-2024-chua-du`;
   thread Lưu trữ chỉ nhận artifact của lần chạy đủ. Test `Category=Flaky` (đúng ba bài, thêm phải hỏi chủ dự án) chạy
