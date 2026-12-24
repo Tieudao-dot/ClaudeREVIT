@@ -30,6 +30,7 @@ namespace AIchatREVIT.Addin
         private static SafetyPolicyGate? _gate;
         private static ApprovalBroker? _approvals;
         private static PreviewGate? _toolGate;
+        private static FileSwitchGate? _fileSwitch;
         private static IChatPreviewSession? _preview;
         private static ICommandLog? _log;
         private static FirstRunState? _firstRun;
@@ -89,6 +90,18 @@ namespace AIchatREVIT.Addin
                 lock (Sync)
                 {
                     return _toolGate ?? (_toolGate = new PreviewGate(Gate));
+                }
+            }
+        }
+
+        /// <summary>Thẻ "ghi vào file này?" khi khách đổi file sau khi gửi tin (McpHost gắn vào ToolService; <see cref="Guard"/> báo lượt mới).</summary>
+        public static FileSwitchGate FileSwitch
+        {
+            get
+            {
+                lock (Sync)
+                {
+                    return _fileSwitch ?? (_fileSwitch = new FileSwitchGate(Approvals));
                 }
             }
         }
@@ -223,6 +236,7 @@ namespace AIchatREVIT.Addin
             SafetyPolicyGate gate = Gate;
             backend = ProjectHost.Wrap(backend); // thư mục dự án: trong cùng, chỉ chạy khi lượt thật sự được gửi đi
             backend = DeviceHost.Guard(backend);
+            backend = new TurnDocumentChatBackend(backend, FileSwitch.StartChatTurn); // file lúc gửi tin, cho thẻ "ghi vào file này?"
             backend = new PreviewChatBackend(backend, Preview); // N10: báo cổng xem trước khi lượt bắt đầu (sau màn hình lần chạy đầu)
 
             // Lượt mới: cổng an toàn đếm lại số phần tử cộng dồn; đợt nâng cấp 2 (M5, nối ở bước gộp GB): số lần nạp family của

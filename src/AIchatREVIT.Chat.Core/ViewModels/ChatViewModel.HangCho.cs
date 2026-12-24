@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using AIchatREVIT.Agent;
+using AIchatREVIT.Tools.Core;
 using System.Threading;
 using AIchatREVIT.Chat.Mvvm;
 
@@ -21,6 +22,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private DateTimeOffset _queuedAt;
         private IReadOnlyList<TurnAttachment> _queuedAttachments = Array.Empty<TurnAttachment>();
         private string _queuedDocument = string.Empty;
+        private TurnDocument? _queuedTurnDocument;
         private Timer? _queueTimer;
 
         /// <summary>Đồng hồ cho hạn của tin chờ (test thay bằng đồng hồ giả).</summary>
@@ -72,6 +74,7 @@ namespace AIchatREVIT.Chat.ViewModels
             InputText = string.Empty;
             _queuedAttachments = TakeAttachments(); // feedback F2: file đi cùng tin chờ
             _queuedDocument = CurrentDocumentKey;
+            _queuedTurnDocument = CaptureDocument(); // file lúc bấm gửi, không phải lúc tin tự đi
             _queuedAt = QueueClock();
             StartQueueTimer();
             SetPromptNotice(string.Empty, false);
@@ -130,6 +133,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _queueTimer = null;
             _queuedSelectionContext = null;
             _queuedAttachments = Array.Empty<TurnAttachment>();
+            _queuedTurnDocument = null;
             timer?.Dispose();
             if (_queuedText != null)
             {
@@ -180,8 +184,9 @@ namespace AIchatREVIT.Chat.ViewModels
 
             string? context = _queuedSelectionContext;
             IReadOnlyList<TurnAttachment> attachments = _queuedAttachments;
+            TurnDocument? document = _queuedTurnDocument;
             ClearQueue();
-            StartTurn(text, WithContext(context, _skills?.PrepareMessage(text) ?? text), null, attachments);
+            StartTurn(text, WithContext(context, _skills?.PrepareMessage(text) ?? text), null, attachments, document);
         }
 
         private bool _queuedReady;

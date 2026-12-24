@@ -202,6 +202,8 @@ namespace AIchatREVIT.Tests.Tools
         /// <summary>Tài liệu khách đang xem; null = chính tài liệu này.</summary>
         public Func<string?>? Viewing { get; set; }
 
+        public string? DocumentTitle => ModelTitle;
+
         public string? ActiveDocumentKey => Viewing != null ? Viewing() : DocumentKey;
 
         /// <summary>Tên các Transaction đã commit.</summary>

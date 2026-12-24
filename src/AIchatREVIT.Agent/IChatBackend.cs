@@ -64,6 +64,12 @@ namespace AIchatREVIT.Agent
         /// <summary>Feedback F2: file khách đính kèm vào đúng tin này (rỗng: như trước).</summary>
         public System.Collections.Generic.IReadOnlyList<TurnAttachment> Attachments { get; set; } = Array.Empty<TurnAttachment>();
 
+        /// <summary>
+        /// File khách đang xem lúc bấm gửi (<c>TurnDocument</c> của Tools.Core, dự án này không tham chiếu); null = không biết. Bên trả lời
+        /// không đọc; <c>TurnDocumentChatBackend</c> báo cho thẻ "ghi vào file này?".
+        /// </summary>
+        public object? Document { get; set; }
+
         /// <summary>Đợt nâng cấp N10: lượt xem trước (mặc định không).</summary>
         public bool Preview { get; }
     }

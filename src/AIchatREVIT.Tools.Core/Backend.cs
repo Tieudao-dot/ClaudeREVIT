@@ -24,6 +24,9 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Mã (trong phiên Revit) của tài liệu mà lệnh ghi sẽ ghi vào; null khi không có tài liệu. Không đổi khi lưu hay đổi tên file.</summary>
         string? DocumentKey { get; }
 
+        /// <summary>Tên file (Revit <c>Document.Title</c>) của tài liệu sẽ bị ghi, cho thẻ "ghi vào file này?"; null khi không có.</summary>
+        string? DocumentTitle { get; }
+
         /// <summary>Mã của tài liệu khách đang xem, đọc TRỰC TIẾP từ Revit lúc gọi (cùng dạng với <see cref="DocumentKey"/>).</summary>
         string? ActiveDocumentKey { get; }
 

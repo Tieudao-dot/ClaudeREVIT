@@ -1860,6 +1860,9 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 - Đổi file giữa chừng (24/12/2026, chi tiết `docs/ban-giao/ve-shop-doi-file.md`): mọi lệnh ghi và xuất đi qua `ToolContext.Write`, nơi
   `DocumentGuard` đòi tài liệu sẽ ghi (`IRevitBackend.DocumentKey`) là tài liệu khách đang xem (`ActiveDocumentKey`, đọc từ Revit). Không
   ghi mô hình ngoài đường đó.
+- Đổi file sau khi gửi tin (24/12/2026, chi tiết `docs/ban-giao/ve-shop-hoi-file.md`): thẻ "ghi vào file này?" do `Tools.Core/TurnDocument.cs`
+  (`FileSwitchGate`) hỏi trong `ToolContext.Write` / `SaveProjectData` / trước lượt chạy thử của `run_steps`. Đường bắt đầu lượt mới trong
+  khung chat phải truyền `TurnDocument` cho `StartTurn` (`ChatViewModel.FileLucGui.cs`), không thì lượt đó không hỏi.
 - Vẽ shop, việc A7 (dò va chạm, 24/12/2026, chi tiết `docs/ban-giao/ve-shop-a7.md`): `check_3d` chỉ đọc trong gói shop
   (`Tools.Core/Groups/ClashTools.cs`, hình học thuần `Clash/ClashGeometry.cs`, số ở `ToolLimits.VsA7.cs`; Revit
   `Tools/VsA7ClashSession.cs`, giả `FakeRevit.VsA7.cs`, test `Tools/VsA7/`). Chưa soát hết thì verdict không bao giờ là sạch.

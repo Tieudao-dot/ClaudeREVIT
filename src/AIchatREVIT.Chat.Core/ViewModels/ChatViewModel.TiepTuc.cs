@@ -50,7 +50,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 return;
             }
 
-            StartTurn(ChatTexts.ContinueMessage, ChatTexts.ContinueMessage, null);
+            StartTurn(ChatTexts.ContinueMessage, ChatTexts.ContinueMessage, null, null, _lastTurnDocument?.FollowUp() ?? CaptureDocument());
         }
     }
 }

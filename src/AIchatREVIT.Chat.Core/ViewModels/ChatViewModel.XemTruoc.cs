@@ -205,7 +205,7 @@ namespace AIchatREVIT.Chat.ViewModels
             // Tắt chế độ TRƯỚC khi gửi: lượt "Làm thật" chạy như lượt thường, mọi lệnh ghi vẫn qua cổng an toàn.
             IsPreviewMode = false;
             ClosePreviewCard();
-            StartTurn(ChatTexts.PreviewRunMessage, ChatTexts.PreviewRunMessage, null);
+            StartTurn(ChatTexts.PreviewRunMessage, ChatTexts.PreviewRunMessage, null, null, _lastTurnDocument?.FollowUp() ?? CaptureDocument());
         }
 
         private void RefreshPreviewCommands()

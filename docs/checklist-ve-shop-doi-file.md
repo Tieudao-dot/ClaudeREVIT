@@ -13,4 +13,17 @@ Chuẩn bị: hai dự án mới từ mẫu mặc định, mở cả hai trong m
 | 7 | Làm lại mục 2, đổi sang B rồi đổi về A trước khi bấm Đồng ý | Tường vẽ vào A |
 | 8 | Mở `%LocalAppData%\AIchatREVIT\logs\commands.log` sau mục 2 | Dòng lệnh ghi là từ chối |
 
+## Đổi file sau khi gửi tin (thẻ "ghi vào file này?")
+
+| # | Làm | Phải thấy |
+| --- | --- | --- |
+| 9 | Ở A gõ "tạo tầng cao 15 m", Gửi rồi đổi **ngay** sang view của B | Cửa sổ thẻ nêu đã đổi sang file B, lúc gửi ở file A; chưa file nào đổi |
+| 10 | Bấm **Không** | Không file nào có tầng mới; trong lượt đó không hỏi lại |
+| 11 | Ở A làm lại mục 9, bấm **Ghi vào file này** | Tầng tạo ở B |
+| 12 | Làm lại mục 9, đổi sang một view khác của A, hoặc mở thêm file mà vẫn đứng ở A | Không có thẻ |
+| 13 | Đóng hết file, gửi một câu nhờ vẽ, rồi mở B trong lúc trợ lý đang trả lời | Không có thẻ "đã đổi file" |
+| 14 | Ở A gõ việc dài, trong lúc trợ lý chạy gõ thêm "tạo tầng cao 18 m" rồi bấm **Gửi sau**, đổi sang B trước khi tin đó tự đi | Lượt sau hiện thẻ, nêu file A |
+
+Ở mục 4, nếu bạn đổi file trước khi trợ lý kịp gọi lệnh thì sẽ thấy thẻ ở mục 9; bấm Không, kết quả vẫn là không file nào đổi.
+
 Nếu ở mục 2 hay 3 Revit không cho đổi file khi thẻ đang mở thì ghi lại như vậy. Nếu mục 6 báo đổi file thì báo ngay.

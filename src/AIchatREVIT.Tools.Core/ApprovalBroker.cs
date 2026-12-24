@@ -167,7 +167,7 @@ namespace AIchatREVIT.Tools.Core
     /// <item>Không có tham số, cờ hay lệnh nào trả lời thay khách: câu trả lời chỉ đến từ nút trên thẻ (<see cref="IApprovalSurface"/>).</item>
     /// </list>
     /// </summary>
-    public sealed class ApprovalBroker : IUserConfirmation, IImageConsent
+    public sealed class ApprovalBroker : IUserConfirmation, IImageConsent, IFileSwitchConfirmation
     {
         private readonly SemaphoreSlim _oneAtATime = new SemaphoreSlim(1, 1);
         private readonly ThreadLocal<bool> _asking = new ThreadLocal<bool>();
@@ -220,6 +220,14 @@ namespace AIchatREVIT.Tools.Core
                 new[] { SafetyTexts.ConfirmYes, SafetyTexts.ConfirmNo }, declineIndex: 1, showElementIds: intent.ElementIds);
             ApprovalResponse answer = Ask(request);
             return answer.Choice == 0;
+        }
+
+        /// <summary>Thẻ "ghi vào file này?" khi khách đổi file sau khi gửi tin. True chỉ khi khách bấm "Ghi vào file này".</summary>
+        public bool ConfirmFileSwitch(string? currentTitle, string? sentTitle)
+        {
+            var request = new ApprovalRequest(SafetyTexts.DialogTitle, FileSwitchTexts.Switched(currentTitle), FileSwitchTexts.Content(sentTitle),
+                new string[0], new[] { FileSwitchTexts.Yes, FileSwitchTexts.No }, declineIndex: 1);
+            return Ask(request).Choice == 0;
         }
 
         /// <summary>Thẻ hỏi cho Claude xem ảnh view: ba nút và ô "Tắt hẳn" như hộp cũ. Mọi lỗi là "Không".</summary>

@@ -231,7 +231,8 @@ namespace AIchatREVIT.Tests.Tools.Lv1At
             // Chỉ có Attach / UseWaiter (do add-in gọi lúc dựng khung chat), Confirm và Ask: không có hàm nào trả "đồng ý" thay khách.
             string[] methods = typeof(ApprovalBroker).GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
                 .Where(m => !m.IsSpecialName).Select(m => m.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
-            Assert.Equal(new[] { "Ask", "Ask", "Attach", "Confirm", "UseWaiter" }, methods);
+            // ConfirmFileSwitch (24/12/2026): thêm một câu HỎI khách ("ghi vào file này?"), cũng chỉ nút trên thẻ trả lời.
+            Assert.Equal(new[] { "Ask", "Ask", "Attach", "Confirm", "ConfirmFileSwitch", "UseWaiter" }, methods);
             Assert.DoesNotContain(typeof(ApprovalBroker).GetProperties(), p => p.CanWrite);
             Assert.True(typeof(ApprovalBroker).IsSealed);
             Assert.Throws<ArgumentOutOfRangeException>(() => new ApprovalRequest("t", "i", "c", new string[0], new[] { "a" }, 3));

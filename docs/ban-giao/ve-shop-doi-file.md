@@ -38,7 +38,9 @@ vào file kia). Build bốn đời 0 lỗi 0 cảnh báo; toàn bộ test GREEN 
 | --- | --- | --- |
 | "The user switched to another Revit file while this command was waiting. Nothing was changed. Ask the user which file to work on, then retry." | `DocumentGuard.SwitchedFile` | trợ lý (nói lại cho bạn bằng tiếng Việt); nhật ký lệnh |
 
-## Khảo sát: đổi file sau khi gửi tin, trước khi trợ lý gọi lệnh (CHƯA làm)
+## Khảo sát: đổi file sau khi gửi tin, trước khi trợ lý gọi lệnh (đã làm, xem `ve-shop-hoi-file.md`)
+
+Chủ dự án chốt phương án 1 ("Thêm thẻ hỏi", 24/12/2026). Phần dưới là bản khảo sát lúc chưa làm.
 
 Mã lấy lúc lệnh tới nên trường hợp này không bị chặn. Lấy mã lúc bắt đầu lượt chat (cùng chỗ cổng an toàn bắt đầu lượt) thì chặn được, nhưng chặn
 cứng sẽ oan khi khách cố ý đổi file giữa lượt (trợ lý bảo "bạn mở file B rồi trả lời mình"; khách gõ "vẽ sang file B" rồi mới đổi). Phương án:

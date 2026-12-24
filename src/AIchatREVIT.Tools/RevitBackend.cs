@@ -35,6 +35,8 @@ namespace AIchatREVIT.Tools
 
         public string? DocumentKey => KeyOf(_document);
 
+        public string? DocumentTitle => _document == null || !_document.IsValidObject ? null : _document.Title;
+
         public string? ActiveDocumentKey => _viewing == null ? DocumentKey : KeyOf(_viewing());
 
         /// <summary>Mã của tài liệu trong phiên Revit này: <c>GetHashCode</c> giống nhau cho mọi bản thể của cùng tài liệu, kể cả sau khi lưu.</summary>

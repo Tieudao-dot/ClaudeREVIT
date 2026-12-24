@@ -353,7 +353,12 @@ namespace AIchatREVIT.Tests.Ux
         {
             string[] names = typeof(ChatTurnRequest).GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).OrderBy(n => n).ToArray();
             // Feedback F2 (22/12/2026): thêm đúng một thứ là file khách tự đính kèm vào tin; vẫn không có liên hệ hay lời chào.
-            Assert.Equal(new[] { "Attachments", "Preview", "Text" }, names);
+            // 24/12/2026: Document (file lúc bấm gửi) chỉ cho thẻ "ghi vào file này?" trong add-in; bên chạy Claude không đọc (kiểm dưới đây).
+            Assert.Equal(new[] { "Attachments", "Document", "Preview", "Text" }, names);
+            foreach (string file in Directory.EnumerateFiles(RepoLayout.PathOf("src", "AIchatREVIT.Agent"), "*.cs", SearchOption.AllDirectories))
+            {
+                Assert.DoesNotMatch(@"\.Document\b", File.ReadAllText(file));
+            }
             // Và file đính kèm chỉ là danh sách TurnAttachment, mỗi cái chỉ có tên file và nội dung: không có chỗ nhét thứ khác.
             Assert.Equal(typeof(System.Collections.Generic.IReadOnlyList<TurnAttachment>), typeof(ChatTurnRequest).GetProperty("Attachments")!.PropertyType);
             Assert.True(typeof(TurnAttachment).IsSealed);

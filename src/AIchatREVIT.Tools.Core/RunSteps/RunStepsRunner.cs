@@ -102,6 +102,9 @@ namespace AIchatREVIT.Tools.Core
             }
             else
             {
+                // Khách đổi file sau khi gửi tin: hỏi một lần cho cả nhóm, trước cả lượt chạy thử.
+                _context.ConfirmSwitchedFile();
+
                 // 1. Chạy thử: chỉ bước tạo mới, luôn hoàn tác; đếm phần tử thật.
                 RunStepsGate planningGate = RunStepsGate.Recording(_context.Gate);
                 dry = _context.RunGroupTemporary(() => DryRun(planningGate));

@@ -67,6 +67,9 @@ namespace AIchatREVIT.Addin
             _application = application;
         }
 
+        /// <summary>File khách đang xem lúc gọi (khung chat gọi khi khách bấm gửi, trên luồng chính); null khi không biết.</summary>
+        public TurnDocument? DocumentNow() => _activeDocument?.Now();
+
         /// <summary>Đường dẫn file cấu hình MCP cho Claude Code.</summary>
         public string ConfigPath => _configFile.Path;
 
@@ -93,6 +96,7 @@ namespace AIchatREVIT.Addin
                 tools.PackFileStamp = () => ProjectHost.Session?.FileStamp;
                 tools.ShopBook = () => ShopStore.OpenFor(ProjectHost.Session); // vẽ shop B1: danh sách tờ, sổ trình duyệt của dự án
                 tools.ActiveDocumentKey = () => activeDocument.Key; // lệnh ghi không chạy sang file khách đổi tới
+                tools.FileSwitch = SafetyServices.FileSwitch; // đổi file sau khi gửi tin: thẻ "ghi vào file này?"
                 tools.ElementViewer = new RevitElementViewer(); // vẽ shop A7: check_3d show
                 var options = new McpServerOptions
                 {
@@ -180,7 +184,30 @@ namespace AIchatREVIT.Addin
 
             public string? Key => _key;
 
-            public void Set(Document? document) => _key = RevitBackend.KeyOf(document);
+            private volatile Document? _document;
+
+            public void Set(Document? document)
+            {
+                _document = document;
+                _key = RevitBackend.KeyOf(document);
+            }
+
+            /// <summary>
+            /// File đang xem, để ghi vào tin vừa gửi. Đóng hết file thì Revit không báo ViewActivated: tài liệu cũ đã hết hiệu lực
+            /// (<c>IsValidObject</c>) nên coi là không biết. Gọi trên luồng chính.
+            /// </summary>
+            public TurnDocument? Now()
+            {
+                try
+                {
+                    Document? document = _document;
+                    return document == null || !document.IsValidObject ? null : new TurnDocument(RevitBackend.KeyOf(document), document.Title);
+                }
+                catch (Exception)
+                {
+                    return null; // không đọc được: lượt này không hỏi, chốt đổi file lúc lệnh chờ vẫn còn
+                }
+            }
 
             public void OnViewActivated(object? sender, ViewActivatedEventArgs e)
             {

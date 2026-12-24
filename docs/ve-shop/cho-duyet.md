@@ -4,18 +4,22 @@ Gom từ các bàn giao `docs/ban-giao/ve-shop-*.md`. Số lấy đúng trong m�
 
 Cậu không trả lời thì mọi thứ giữ đúng như cột "Đang dùng".
 
-## Ba điểm cần cậu quyết
+## Đã chốt 24/12/2026
 
-| # | Điểm | Đang dùng | Các cách chọn |
+| # | Điểm | Cậu chốt | Trạng thái |
 | --- | --- | --- | --- |
-| 1 | Cậu gửi tin ở file A, đổi sang file B **trước khi** trợ lý bắt đầu làm: lệnh sẽ ghi vào B | Chưa chặn (đổi file trong lúc lệnh đang chờ thì đã chặn) | **a)** hiện một thẻ hỏi "Bạn đã đổi sang file B. Ghi vào file này?" (đề xuất: rõ nhất, thêm một thẻ); **b)** từ chối lần ghi đầu, dặn trợ lý hỏi lại cậu (rẻ hơn, phụ thuộc trợ lý có hỏi); **c)** giữ như hiện nay |
-| 2 | Danh sách lệnh gửi cho trợ lý có trần độ dài (dài hơn thì mỗi lượt chat tốn thêm hạn mức) | Phần lõi 110 000 ký tự, tổng khi file thuộc dự án 145 000. Việc B1 đã nâng gói shop từ 30 000 lên 34 000. Đo lại 24/12 sau khi gộp đủ: gói shop 32 541; tổng khi file thuộc dự án 144 184 (còn 816 tới trần tổng); phần ngoài dự án 109 191 (còn 809 tới 110 000) | **a)** đồng ý 34 000 (đang dùng); **b)** trở về 30 000 và rút gọn mô tả (có lệnh sẽ mô tả sơ sài hơn); **c)** bật "nạp lệnh theo nhu cầu" (chưa thử với Claude Code thật) |
-| 3 | Câu dặn trợ lý "bảo người dùng tạo hoặc chọn dự án ở nút Dự án" được gửi kèm ở **mọi file**, kể cả file không liên quan vẽ shop | Gửi ở mọi file; cậu chỉ thấy khi nhờ một việc cần lệnh shop mà file chưa thuộc dự án | **a)** giữ (đề xuất: nhờ câu này trợ lý biết chỉ đường); **b)** bỏ, khi đó trợ lý có thể chỉ nói "mình không làm được" |
+| 1 | Cậu gửi tin ở file A, đổi sang file B **trước khi** trợ lý gọi lệnh ghi | "Thêm thẻ hỏi" | Đã làm (`docs/ban-giao/ve-shop-hoi-file.md`); câu chữ thẻ chờ duyệt ở bảng dưới |
+| 2 | Trần độ dài danh sách lệnh của gói shop | "Đồng ý 34.000": giữ trần 34 000, không rút gọn mô tả, chưa bật "nạp lệnh theo nhu cầu" | Không sửa mã (đo 24/12: gói shop 32 541; tổng khi file thuộc dự án 144 184 / 145 000; phần ngoài dự án 109 191 / 110 000) |
+| 3 | Câu dặn trợ lý chỉ đường tạo / chọn dự án | "Giữ": vẫn gửi ở mọi file | Không sửa mã |
 
 ## Con số, câu chữ và lựa chọn đã tự quyết
 
 | Mục | Đang dùng | Cậu / khách thấy gì | Vì sao |
 | --- | --- | --- | --- |
+| **Thẻ "ghi vào file này?"** | | | |
+| Lời thẻ khi đổi file sau khi gửi tin | "Bạn đã đổi sang file «B» sau khi gửi tin." / "Lúc gửi tin bạn đang ở file «A»." / "Ghi vào file này không?"; nút "Ghi vào file này", "Không"; không có tên thì "file khác" | Cửa sổ thẻ, trước lần ghi đầu vào file mới | Cậu chốt "Thêm thẻ hỏi"; lời do mình đề xuất |
+| "Làm thật" và "Tiếp tục việc dở" | Tính theo file của lượt trước, không phải file đang xem lúc bấm nút | Đang ở file khác mà bấm thì thấy thẻ | Đó là việc làm tiếp của file kia |
+| Lúc gửi tin chưa mở file nào | Không hỏi | Mở file rồi trợ lý ghi luôn | Không chặn oan |
 | **A1. Loại phần tử** | | | |
 | Tên tiếng Việt các loại mới | tường kính, tấm tường kính, đố tường kính, cột kết cấu, cột kiến trúc, móng, đồ đạc, mô hình chung, tủ bếp / tủ gắn tường, thiết bị chuyên dụng, vệ sinh, cơ, điện, ổ cắm / công tắc, đèn, ống nước, ống gió và phụ kiện, miệng gió, máng cáp, ống luồn dây điện | Trong thẻ hỏi khi đánh số, gắn tag, lập bảng | Tên quen dùng |
 | **A2. Skill vẽ shop** | | | |

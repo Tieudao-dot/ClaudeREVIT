@@ -37,6 +37,20 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Danh mục loại phần tử (đợt vẽ shop A1). Test thay bằng danh mục có thêm loại giả.</summary>
         public ElementCatalog Catalog { get; internal set; } = ElementCatalog.Default;
 
+        /// <summary>Thẻ hỏi khi khách đổi file sau khi gửi tin; null = không hỏi (ngữ cảnh một bước của <c>run_steps</c>: cả nhóm hỏi một lần).</summary>
+        internal FileSwitchGate? FileSwitch { get; set; }
+
+        /// <summary>
+        /// Hỏi "ghi vào file này?" nếu cần, trước mọi thay đổi (kể cả lượt chạy thử). Đang xem trước thì không hỏi: cổng xem trước chặn.
+        /// </summary>
+        internal void ConfirmSwitchedFile()
+        {
+            if (FileSwitch != null && !(Gate is PreviewGate preview && preview.IsPreviewing))
+            {
+                FileSwitch.Check(Backend);
+            }
+        }
+
         /// <summary>Vẽ shop A7: nơi chọn và phóng tới phần tử cho khách xem (<c>check_3d show</c>); add-in gắn, không có thì null.</summary>
         public IElementViewer? ElementViewer { get; internal set; }
 
@@ -144,6 +158,7 @@ namespace AIchatREVIT.Tools.Core
                 }
             }
 
+            ConfirmSwitchedFile();
             SafetyDecision decision = Gate.Review(intent);
             if (!decision.Allowed)
             {
@@ -212,6 +227,7 @@ namespace AIchatREVIT.Tools.Core
 
             LastIntent = intent;
             DocumentGuard.Check(Backend);
+            ConfirmSwitchedFile();
             SafetyDecision decision = Gate.Review(intent);
             if (!decision.Allowed)
             {

@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
 using AIchatREVIT.Agent;
+using AIchatREVIT.Tools.Core;
 using AIchatREVIT.Chat.Progress;
 using AIchatREVIT.Chat.Device;
 using AIchatREVIT.Chat.Mvvm;
@@ -486,7 +487,7 @@ namespace AIchatREVIT.Chat.ViewModels
             // "/mã-skill …": khung chat hiện đúng câu đã gõ, Claude nhận thêm lời dặn đọc skill đó (giai đoạn 5).
             // Đợt UX 2, đợt B (U2): khách bấm nhãn "Đang chọn" thì tin này kèm câu bối cảnh phần chọn.
             // Feedback F2: file đính kèm đi theo đúng tin này.
-            StartTurn(text, WithContext(TakeSelectionContext(), _skills?.PrepareMessage(text) ?? text), null, TakeAttachments());
+            StartTurn(text, WithContext(TakeSelectionContext(), _skills?.PrepareMessage(text) ?? text), null, TakeAttachments(), CaptureDocument());
         }
 
         /// <summary>Mục "Skill vẽ" (giai đoạn 5); null nếu không có.</summary>
@@ -535,7 +536,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 return false;
             }
 
-            StartTurn(shownText, prompt, onAnswer);
+            StartTurn(shownText, prompt, onAnswer, null, CaptureDocument());
             return true;
         }
 
@@ -559,7 +560,8 @@ namespace AIchatREVIT.Chat.ViewModels
             answer.AddUsedSkill(new UsedSkillViewModel(text, ChatTexts.UsedSkillToolTip, () => skills?.ShowSkill(skillId)));
         }
 
-        private void StartTurn(string text, string sent, Action<string>? onAnswer, System.Collections.Generic.IReadOnlyList<TurnAttachment>? attachments = null)
+        private void StartTurn(string text, string sent, Action<string>? onAnswer, System.Collections.Generic.IReadOnlyList<TurnAttachment>? attachments = null,
+            TurnDocument? document = null)
         {
             if (BlockedByApproval() || BlockedByUndo())
             {
@@ -582,7 +584,8 @@ namespace AIchatREVIT.Chat.ViewModels
             Messages.Add(answer);
 
             var cancellation = new CancellationTokenSource();
-            var turn = new TurnSink(this, answer) { OnAnswer = onAnswer, Preview = PreviewThisTurn(), UndoNoteTaken = undoNoteTaken, Attachments = attachments, DocumentKey = CurrentDocumentKey };
+            var turn = new TurnSink(this, answer) { OnAnswer = onAnswer, Preview = PreviewThisTurn(), UndoNoteTaken = undoNoteTaken, Attachments = attachments, DocumentKey = CurrentDocumentKey, Document = document };
+            _lastTurnDocument = document;
             ClosePreviewCard(); // đợt N10: thẻ "Sẽ làm" của lượt trước hết nghĩa khi khách gửi câu mới
             CloseCreatedCard(); // đợt UX 2, đợt B (U4): thẻ "Đã tạo" của lượt trước hết nghĩa
             _cancellation = cancellation;
@@ -739,7 +742,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 await Task.Run(() =>
                     {
                         backendCalled = true;
-                        return _backend.RunTurnAsync(new ChatTurnRequest(text, turn.Preview) { Attachments = turn.Attachments }, turn, cancellationToken);
+                        return _backend.RunTurnAsync(new ChatTurnRequest(text, turn.Preview) { Attachments = turn.Attachments, Document = turn.Document }, turn, cancellationToken);
                     }, cancellationToken)
                     .ConfigureAwait(false);
             }
@@ -979,6 +982,9 @@ namespace AIchatREVIT.Chat.ViewModels
             public System.Collections.Generic.IReadOnlyList<TurnAttachment> Attachments { get; set; } = Array.Empty<TurnAttachment>();
 
             public string DocumentKey { get; set; } = string.Empty;
+
+            /// <summary>File lúc bấm gửi tin của lượt này (thẻ "ghi vào file này?"); null = không biết.</summary>
+            public TurnDocument? Document { get; set; }
 
             /// <summary>Lượt nhờ viết nháp skill: nhận câu trả lời đầy đủ khi xong (luồng giao diện).</summary>
             public Action<string>? OnAnswer { get; set; }

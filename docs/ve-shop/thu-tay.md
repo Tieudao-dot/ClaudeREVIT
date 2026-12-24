@@ -11,6 +11,9 @@ một cửa, hai cột, một dầm, hai trục mỗi phương, hai tầng, khun
 | # | Bấm / gõ | Phải thấy |
 | --- | --- | --- |
 | 1 | Ở A: "vẽ 60 đoạn tường cách nhau 1 m". Thẻ hiện thì chuyển sang view của B rồi bấm **Đồng ý** | Không file nào có tường mới; trợ lý hỏi làm ở file nào |
+| 1a | Ở A gõ "tạo tầng cao 9 m", bấm Gửi rồi **đổi ngay** sang view của B (trước khi trợ lý vẽ) | Cửa sổ thẻ "Bạn đã đổi sang file «B» sau khi gửi tin.", nêu cả tên A; chưa file nào đổi |
+| 1b | Bấm **Không** | Không file nào có tầng mới; trợ lý hỏi làm ở file nào, không hiện thẻ lại trong lượt đó |
+| 1c | Đổi về A, làm lại 1a, bấm **Ghi vào file này** | Tầng được tạo ở B; lệnh ghi tiếp trong cùng lượt vào B không hỏi lại |
 | 2 | Ở A: "xoá bức tường vừa vẽ", đổi sang B, bấm **Đồng ý** | Tường ở A còn nguyên |
 | 3 | Ở A: nhờ xoá một tường, thẻ hiện thì đổi sang B rồi bấm **Cho tôi xem** | B không bị chọn gì; thẻ ghi "Bạn đang xem file khác…". Đổi về A bấm lại thì Revit chọn tường |
 | 4 | Ở A chưa lưu: vẽ, **Lưu**, vẽ tiếp, **Lưu thành** tên khác, vẽ tiếp | Đều chạy, không báo đổi file |

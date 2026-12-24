@@ -133,6 +133,9 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         public Func<string?>? ActiveDocumentKey { get; set; }
 
+        /// <summary>Add-in đặt: thẻ "ghi vào file này?" khi khách đổi file sau khi gửi tin. Chưa đặt = không hỏi.</summary>
+        public FileSwitchGate? FileSwitch { get; set; }
+
         /// <summary>Vẽ shop A7: cách chọn và phóng tới phần tử cho khách xem (add-in cài; test cài bản giả).</summary>
         public IElementViewer? ElementViewer { get; set; }
 
@@ -308,7 +311,7 @@ namespace AIchatREVIT.Tools.Core
                             DocumentGuard.Check(backend, documentKey); // mọi lệnh ghi và xuất; kiểm lại ngay trước khi ghi ở ToolContext.Write
                         }
 
-                        var context = new ToolContext(backend, _gate, spec) { Catalog = elements, ElementViewer = ElementViewer, ArrivalDocumentKey = documentKey, ShopBookSource = ShopBook };
+                        var context = new ToolContext(backend, _gate, spec) { Catalog = elements, ElementViewer = ElementViewer, ArrivalDocumentKey = documentKey, ShopBookSource = ShopBook, FileSwitch = FileSwitch };
                         ToolCallExtras.Bind(context, _images);
                         call.Context = context;
                         using (ToolProgressHub.ToolProgressScope? scope = _progress?.BeginCall(spec.Name))
