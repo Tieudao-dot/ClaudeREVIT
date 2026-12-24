@@ -16,6 +16,9 @@ namespace AIchatREVIT.Chat.Projects
         Csv,
         Text,
         Pdf,
+
+        /// <summary>DWG, DXF.</summary>
+        Cad,
     }
 
     public enum ScanStatus
@@ -158,7 +161,8 @@ namespace AIchatREVIT.Chat.Projects
         /// <param name="pdfAvailable">Có bộ đọc PDF (TM2) hay không.</param>
         /// <param name="timeout">Hạn chờ cả lần liệt kê.</param>
         /// <param name="token">Huỷ: ném <see cref="OperationCanceledException"/>.</param>
-        public static ProjectListing Scan(string folder, bool pdfAvailable, TimeSpan timeout, CancellationToken token, CloudFolders? cloud = null)
+        public static ProjectListing Scan(
+            string folder, bool pdfAvailable, TimeSpan timeout, CancellationToken token, CloudFolders? cloud = null, bool cadAvailable = false)
         {
             CloudFolders clouds = cloud ?? new CloudFolders();
             string? root = FolderAccess.Normalize(folder);
@@ -169,7 +173,7 @@ namespace AIchatREVIT.Chat.Projects
 
             try
             {
-                return FolderAccess.Run(cancel => Walk(root, pdfAvailable, clouds, cancel), timeout, token);
+                return FolderAccess.Run(cancel => Walk(root, pdfAvailable, cadAvailable, clouds, cancel), timeout, token);
             }
             catch (TimeoutException)
             {
@@ -192,6 +196,8 @@ namespace AIchatREVIT.Chat.Projects
                 case ".txt":
                 case ".md": return ProjectFileKind.Text;
                 case ".pdf": return ProjectFileKind.Pdf;
+                case ".dwg":
+                case ".dxf": return ProjectFileKind.Cad;
                 default: return ProjectFileKind.Other;
             }
         }
@@ -241,7 +247,8 @@ namespace AIchatREVIT.Chat.Projects
             return new string(chars);
         }
 
-        internal static long MaxBytes(ProjectFileKind kind) => kind == ProjectFileKind.Pdf ? ProjectLimits.MaxPdfBytes : ProjectLimits.MaxDocumentBytes;
+        internal static long MaxBytes(ProjectFileKind kind) => kind == ProjectFileKind.Pdf ? ProjectLimits.MaxPdfBytes
+            : kind == ProjectFileKind.Cad ? CadLimits.MaxBytes : ProjectLimits.MaxDocumentBytes;
 
         /// <summary>
         /// Tên Windows không mở đúng được (tên thiết bị, có ':', kết thúc bằng chấm hay dấu cách, ký tự điều khiển): mở tên đó có
@@ -251,7 +258,7 @@ namespace AIchatREVIT.Chat.Projects
             name.IndexOf(':') >= 0 || name.IndexOf('\\') >= 0 || name.Any(char.IsControl) || SafePaths.IsReservedDeviceName(name)
             || name.EndsWith(".", StringComparison.Ordinal) || name.EndsWith(" ", StringComparison.Ordinal);
 
-        private static ProjectListing Walk(string root, bool pdfAvailable, CloudFolders cloud, CancellationToken token)
+        private static ProjectListing Walk(string root, bool pdfAvailable, bool cadAvailable, CloudFolders cloud, CancellationToken token)
         {
             if (cloud.IsCloud(root))
             {
@@ -404,6 +411,7 @@ namespace AIchatREVIT.Chat.Projects
                         : kind == ProjectFileKind.Other ? ReadReason.UnsupportedType
                         : size > MaxBytes(kind) ? ReadReason.TooLarge
                         : kind == ProjectFileKind.Pdf && !pdfAvailable ? ReadReason.PdfNotAvailable
+                        : kind == ProjectFileKind.Cad && !cadAvailable ? ReadReason.CadNotAvailable
                         : ReadReason.None;
                     listing.FileList.Add(new ProjectFile(listing.FileList.Count + 1, path, kind, size, modified, unreadable));
                 }

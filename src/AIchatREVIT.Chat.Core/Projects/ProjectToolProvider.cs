@@ -250,7 +250,8 @@ namespace AIchatREVIT.Chat.Projects
             // Trang sau dùng lại danh sách đang có để số thứ tự không đổi; không có "page" (hay trang 1) thì liệt kê lại.
             if (page == 1 || _listing == null)
             {
-                ProjectListing listing = ProjectScanner.Scan(project.Folder, _session.Reader.PdfAvailable, ProjectLimits.ListTimeout, stop, _session.Store.Cloud);
+                ProjectListing listing = ProjectScanner.Scan(
+                    project.Folder, _session.Reader.PdfAvailable, ProjectLimits.ListTimeout, stop, _session.Store.Cloud, _session.Reader.CadAvailable);
                 if (listing.Status != ScanStatus.Ok)
                 {
                     _listing = null;
@@ -280,7 +281,7 @@ namespace AIchatREVIT.Chat.Projects
                     .Add("readable", file.CanRead);
                 if (!file.CanRead)
                 {
-                    item.Add("why", Describe(file.Unreadable));
+                    item.Add("why", Describe(file.Unreadable, file.Kind));
                 }
 
                 files.Append(item);
@@ -427,7 +428,7 @@ namespace AIchatREVIT.Chat.Projects
                     Ensure(stop);
                     if (content.Status == ReadStatus.Unreadable)
                     {
-                        job.Done[file.Number] = Status(file, "unreadable").Add("why", Describe(content.Reason));
+                        job.Done[file.Number] = Status(file, "unreadable").Add("why", Describe(content.Reason, file.Kind));
                         job.Index++;
                         continue;
                     }
@@ -480,7 +481,8 @@ namespace AIchatREVIT.Chat.Projects
 
             foreach (int number in job.Unreadable)
             {
-                files.Append(Status(job.Listing.File(number)!, "unreadable").Add("why", Describe(job.Listing.File(number)!.Unreadable)));
+                ProjectFile skipped = job.Listing.File(number)!;
+                files.Append(Status(skipped, "unreadable").Add("why", Describe(skipped.Unreadable, skipped.Kind)));
             }
 
             foreach (int number in notIncluded)
@@ -617,6 +619,14 @@ namespace AIchatREVIT.Chat.Projects
                 notes.Add("PDF: remind the user to check figures against the original.");
             }
 
+            if (file.Kind == ProjectFileKind.Cad)
+            {
+                notes.Add("CAD drawing: this is a summary (layers, styles, texts, dimensions, blocks, layouts), not the geometry; remind the user to check figures against the original.");
+            }
+
+            Note(ReadNotes.CadLegacyText, "old Vietnamese font: " + content.WithheldTexts + " texts withheld, do not guess them");
+            Note(ReadNotes.CadUnsupportedObjects, "has custom objects (Civil 3D, AutoCAD MEP or proxy) that were not read");
+            Note(ReadNotes.CadReadErrors, "the reader hit errors: the summary may be incomplete");
             Note(ReadNotes.Macro, "has macros (not run)");
             Note(ReadNotes.ExternalLinks, "has external links (not followed)");
             Note(ReadNotes.HiddenSheet, "includes hidden sheets");
@@ -633,10 +643,13 @@ namespace AIchatREVIT.Chat.Projects
             return notes;
         }
 
-        private static string Describe(ReadReason reason)
+        private static string Describe(ReadReason reason, ProjectFileKind kind)
         {
+            string reader = kind == ProjectFileKind.Cad ? "the CAD reader" : "the PDF reader";
             switch (reason)
             {
+                case ReadReason.CadNotAvailable: return "the CAD reader is not installed";
+                case ReadReason.CadUnsupportedVersion: return "DWG version too old (before R13): save as a newer DWG or DXF";
                 case ReadReason.UnsupportedType: return "file type not supported in this version";
                 case ReadReason.TooLarge: return "too large";
                 case ReadReason.UnsafeName: return "unusable file name";
@@ -650,7 +663,7 @@ namespace AIchatREVIT.Chat.Projects
                 case ReadReason.NotText: return "not a text file";
                 case ReadReason.NotUnicode: return "not Unicode text";
                 case ReadReason.NoText: return "no text found";
-                case ReadReason.ReaderFailed: return "the PDF reader failed on this file";
+                case ReadReason.ReaderFailed: return reader + " failed on this file";
                 case ReadReason.SuspectFont: return "old Vietnamese font, the text would be wrong";
                 case ReadReason.CloudSynced: return "cloud-synced file, not supported";
                 default: return "not readable";
@@ -696,7 +709,7 @@ namespace AIchatREVIT.Chat.Projects
                     return McpToolResult.Error("\"file\" must be the number of a file whose content you have read, with the matching list_id.");
                 }
 
-                ideas.Add(new ProjectIdea(text, file.Number, file.DisplayPath, where, file.Kind == ProjectFileKind.Pdf));
+                ideas.Add(new ProjectIdea(text, file.Number, file.DisplayPath, where, file.Kind == ProjectFileKind.Pdf || file.Kind == ProjectFileKind.Cad));
             }
 
             IProjectIdeaSink? sink = _session.IdeaSink;

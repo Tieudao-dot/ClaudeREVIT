@@ -22,6 +22,7 @@ namespace AIchatREVIT.Tests.Projects
                 box.Write("b.txt", "x");
                 box.Write("A.docx", "x");
                 box.Write("c.dwg", "x");
+                box.Write("e.zip", "x");
                 box.Write("d.pdf", "x");
                 box.Write("con1/z.csv", "x");
                 box.Write("AIchatREVIT/Quy tắc.md", "x");
@@ -34,13 +35,14 @@ namespace AIchatREVIT.Tests.Projects
 
                 Assert.True(listing.Complete);
                 Assert.Equal(
-                    new[] { "A.docx", "b.txt", "c.dwg", "d.pdf", "to.pdf", "to.txt", "vua.pdf", "con1/z.csv", "con1/AIchatREVIT/cua-khach.md" }.OrderBy(n => n, StringComparer.Ordinal),
+                    new[] { "A.docx", "b.txt", "c.dwg", "d.pdf", "e.zip", "to.pdf", "to.txt", "vua.pdf", "con1/z.csv", "con1/AIchatREVIT/cua-khach.md" }.OrderBy(n => n, StringComparer.Ordinal),
                     listing.Files.Select(f => f.DisplayPath).OrderBy(n => n, StringComparer.Ordinal));
                 Assert.Equal(listing.Files.Select(f => f.DisplayPath), box.Scan().Files.Select(f => f.DisplayPath));
                 Assert.Equal(Enumerable.Range(1, listing.Files.Count), listing.Files.Select(f => f.Number));
                 ReadReason Why(string name) => listing.Files.Single(f => f.DisplayPath == name).Unreadable;
                 Assert.Equal(ReadReason.None, Why("A.docx"));
-                Assert.Equal(ReadReason.UnsupportedType, Why("c.dwg"));
+                Assert.Equal(ReadReason.CadNotAvailable, Why("c.dwg")); // hộp thử không có chương trình đọc DWG
+                Assert.Equal(ReadReason.UnsupportedType, Why("e.zip"));
                 Assert.Equal(ReadReason.PdfNotAvailable, Why("d.pdf"));
                 Assert.Equal(ReadReason.TooLarge, Why("to.txt"));
                 Assert.Equal(ReadReason.TooLarge, Why("to.pdf"));

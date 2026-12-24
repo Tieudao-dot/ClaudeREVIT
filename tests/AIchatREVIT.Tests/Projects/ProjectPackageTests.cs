@@ -13,7 +13,7 @@ namespace AIchatREVIT.Tests.Projects
         public void CheckPackage_AllowsOnlyTheHelperAtItsPlace()
         {
             string script = File.ReadAllText(RepoLayout.PathOf("installer", "check-package.ps1"));
-            Assert.Contains("$allowedExecutables = @('AIchatREVIT/pdf/AIchatREVIT.PdfReader.exe')", script);
+            Assert.Contains("$allowedExecutables = @('AIchatREVIT/pdf/AIchatREVIT.PdfReader.exe', 'AIchatREVIT/cad/AIchatREVIT.CadReader.exe')", script);
         }
 
         [Fact]
@@ -25,6 +25,25 @@ namespace AIchatREVIT.Tests.Projects
             Assert.Contains(@"$(_AddinPackageDir)AIchatREVIT\pdf\", csproj);
             Assert.Contains(@"installer\giay-phep\*.txt", csproj);
         }
+
+        [Fact]
+        public void Addin_CopiesTheNet48CadReader_AndItsLicences_IntoItsOwnFolder()
+        {
+            string csproj = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "AIchatREVIT.Addin.csproj"));
+            Assert.Contains(@"..\AIchatREVIT.CadReader\AIchatREVIT.CadReader.csproj", csproj);
+            Assert.Contains(@"$(_AddinPackageDir)AIchatREVIT\cad\", csproj);
+            Assert.Contains(@"installer\giay-phep-cad\*.txt", csproj);
+            string helper = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.CadReader", "AIchatREVIT.CadReader.csproj"));
+            Assert.Contains("<PackageReference Include=\"ACadSharp\" Version=\"[3.8.67]\" />", helper);
+        }
+
+        [Theory]
+        [InlineData("ACadSharp-3.8.67-LICENSE.txt", "MIT License")]
+        [InlineData("CSUtilities-LICENSE.txt", "MIT License")]
+        [InlineData("dotnet-maintenance-packages-LICENSE.txt", "The MIT License (MIT)")]
+        [InlineData("DANH-SACH.txt", "ACadSharp 3.8.67")]
+        public void CadLicenceFiles_ArePresent(string file, string expected) =>
+            Assert.Contains(expected, File.ReadAllText(RepoLayout.PathOf("installer", "giay-phep-cad", file)));
 
         [Fact]
         public void Installer_CompressesTheFourCopiesTogether()

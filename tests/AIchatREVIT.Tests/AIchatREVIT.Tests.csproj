@@ -31,6 +31,9 @@
     <ProjectReference Include="..\AIchatREVIT.FakeClaude\AIchatREVIT.FakeClaude.csproj" ReferenceOutputAssembly="false" />
     <!-- Chương trình đọc PDF: build cả net48 và net10.0, test chạy tiến trình thật từ thư mục bin của nó; không tham chiếu mã. -->
     <ProjectReference Include="..\..\src\AIchatREVIT.PdfReader\AIchatREVIT.PdfReader.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework" />
+    <ProjectReference Include="..\..\src\AIchatREVIT.CadReader\AIchatREVIT.CadReader.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework" />
+    <!-- Test tạo DWG, DXF mẫu ngay lúc chạy bằng chính thư viện của chương trình phụ (đúng phiên bản đó). -->
+    <PackageReference Include="ACadSharp" Version="[3.8.67]" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
