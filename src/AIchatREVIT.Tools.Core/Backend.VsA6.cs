@@ -11,6 +11,12 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Số đo để so "giống nhau", cùng thứ tự với <paramref name="ids"/>.</summary>
         IReadOnlyList<VsA6Measure> VsA6Measures(IReadOnlyList<long> ids);
 
+        /// <summary>Dấu hình để so hai cấu kiện có giống nhau thật, cùng thứ tự với <paramref name="ids"/>.</summary>
+        IReadOnlyList<PieceShape> VsA6Shapes(IReadOnlyList<long> ids);
+
+        /// <summary>Bảng thống kê có liệt kê cả phần tử của file liên kết không.</summary>
+        bool VsA6ScheduleIncludesLinks(long scheduleId);
+
         /// <summary>Phần tử mà một bảng thống kê đang liệt kê (đã qua bộ lọc của bảng); null nếu id không phải bảng thống kê.</summary>
         IReadOnlyList<long>? VsA6ScheduleElements(long scheduleId);
 
