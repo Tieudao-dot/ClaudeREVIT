@@ -12,7 +12,7 @@ namespace AIchatREVIT.Tools.Core
     /// chọn view để đặt kích thước / tag, N6 chọn view theo tên để lấy ảnh): giữ tên trường kết quả ổn định
     /// (<c>docs/ban-giao/nc3.md</c>, mục "list_views cho đợt sau").
     /// </summary>
-    internal static class ViewTools
+    internal static partial class ViewTools
     {
         public const string ListViews = "list_views";
         public const string CreateViews = "create_views";
@@ -41,7 +41,7 @@ namespace AIchatREVIT.Tools.Core
         };
 
         /// <summary>Loại view <c>create_views</c> tạo được.</summary>
-        private static readonly string[] CreatableKinds = { "floor_plan", "section", "3d" };
+        private static readonly string[] CreatableKinds = { "floor_plan", "section", "3d", "ceiling_plan", "elevation", "callout" };
 
         /// <summary>Khoảng chữ dành cho phần đầu / cuối của kết quả (số kỹ thuật).</summary>
         private const int ResultReserveChars = 2000;
@@ -126,29 +126,31 @@ namespace AIchatREVIT.Tools.Core
         private static ToolSpec CreateCreateViews()
         {
             ObjectSchema view = new ObjectSchema("One view to create.")
-                .Required("kind", new StringSchema("floor_plan, section or 3d.", allowed: CreatableKinds))
+                .Required("kind", new StringSchema("Kind.", allowed: CreatableKinds))
                 .Optional("name", Schema.Name("View name. Must not be used by another view of the same kind. Omit to let Revit name it."))
                 .Optional("view_type", Schema.Name("View type (\"Family: Type\" from list_types kind floor_plan_view, section_view or view_3d). Omit for the project default."))
-                .Optional("level", Schema.Name("floor_plan: the level (required). 3d: crop the 3D view to this storey with a section box (optional)."))
+                .Optional("level", Schema.Name("Plans: level. 3d: crop to it."))
                 .Optional("angle", new StringSchema("3d: camera angle (iso_ne, iso_se, iso_sw, iso_nw, top, front, back, left, right). Omit for Revit's default isometric.",
                     allowed: View3DAngles.Names.ToArray()))
-                .Optional("start", Schema.Point("section: start of the cut line in mm (required)."))
-                .Optional("end", Schema.Point("section: end of the cut line in mm (required). The section looks to the left of the line from start to end."))
+                .Optional("start", Schema.Point("section: line start; elevation: marker; callout: corner."))
+                .Optional("end", Schema.Point("section: line end; callout: corner."))
                 .Optional("depth_mm", new NumberSchema("section: how far the section looks beyond the cut line, in mm.", 0, ToolLimits.MaxSectionDepthMm,
                     defaultValue: ToolDefaults.SectionDepthMm, exclusiveMinimum: true))
                 .Optional("bottom_level", Schema.Name("section: bottom of the cut at this level. Omit to start below the lowest level."))
                 .Optional("top_level", Schema.Name("section: top of the cut at this level. Omit (and omit height_mm) to end above the highest level."))
-                .Optional("height_mm", Schema.PositiveLength("section: height of the cut above its bottom, in mm. Do not combine with top_level.", ToolLimits.MaxHeightMm));
+                .Optional("height_mm", Schema.PositiveLength("section: height of the cut above its bottom, in mm. Do not combine with top_level.", ToolLimits.MaxHeightMm))
+                .Optional("facing", new StringSchema("elevation: view direction.", allowed: FacingNames))
+                .Optional("view", Schema.Name("callout: parent view."))
+                .Optional("scale", new NumberSchema("100 = 1:100.", 1, ToolLimits.MaxViewScale, integer: true))
+                .Optional("template", Schema.Name("View template."));
             ObjectSchema schema = new ObjectSchema()
                 .Required("views", new ArraySchema("Views to create.", view, 1, ToolLimits.MaxViews));
 
             return new ToolSpec(
                 CreateViews,
-                "Create floor plan, section or isometric 3D views (3d: with a set angle), all in one undo step. A section cuts along the line from start to end (mm) "
-                + "and looks to the left of that line (stand at start facing end: you look to your left); swap start and end to look the other "
-                + "way. Without bottom_level / top_level / height_mm it spans from " + Mm(ToolDefaults.SectionMarginMm) + " mm below the lowest level to "
-                + Mm(ToolDefaults.SectionMarginMm) + " mm above the highest. New views are not opened; tell the user their names. Returns ids, names and "
-                + "actual sizes in mm.",
+                "Create views, one undo step. A section cuts from start to end and looks to the left of that line "
+                + "(swap to look the other way); by default it spans " + Mm(ToolDefaults.SectionMarginMm) + " mm beyond the lowest and highest levels. "
+                + "Tell the user the names (views are not opened). Returns ids and sizes in mm.",
                 schema,
                 writes: true,
                 destructive: false,
@@ -197,6 +199,11 @@ namespace AIchatREVIT.Tools.Core
                         case Nc3ViewKind.Section:
                             created.Add(writer.CreateNc3Section(plan.Section!));
                             break;
+                        case Nc3ViewKind.CeilingPlan:
+                        case Nc3ViewKind.Elevation:
+                        case Nc3ViewKind.Detail:
+                            created.Add(CreateOther(writer, plan));
+                            break;
                         default:
                         {
                             Nc3CreatedView made = writer.CreateNc3View3D(plan.View3D!);
@@ -210,6 +217,8 @@ namespace AIchatREVIT.Tools.Core
                             break;
                         }
                     }
+
+                    ApplySettings(writer, plan, created[created.Count - 1]);
                 }
 
                 return created;
@@ -229,8 +238,21 @@ namespace AIchatREVIT.Tools.Core
 
         private static ViewPlanItem Resolve(ToolContext context, ViewItem item, IReadOnlyList<Nc3ViewInfo> existing)
         {
+            VsA5Template? template = item.Template == null ? null : FindCreateTemplate(context, item);
+            ViewPlanItem plan = ResolveKind(context, item, existing);
+            plan.Template = template;
+            return plan;
+        }
+
+        private static ViewPlanItem ResolveKind(ToolContext context, ViewItem item, IReadOnlyList<Nc3ViewInfo> existing)
+        {
             switch (item.Kind)
             {
+                case Nc3ViewKind.CeilingPlan:
+                case Nc3ViewKind.Elevation:
+                case Nc3ViewKind.Detail:
+                    return ResolveOther(context, item, existing);
+
                 case Nc3ViewKind.FloorPlan:
                 {
                     TypeInfo type = context.FindType(TypeKind.FloorPlanView, item.ViewType, item.Path + ".view_type", "Use list_types kind=floor_plan_view.");
@@ -313,7 +335,7 @@ namespace AIchatREVIT.Tools.Core
                 .Add("id", created.Id)
                 .Add("name", created.Name)
                 .Add("kind", KindName(created.Kind))
-                .Add("view_type", plan.Type.FullName);
+                .Add("view_type", plan.TypeName ?? plan.Type.FullName);
             if (created.LevelName != null)
             {
                 item.Add("level", created.LevelName);
@@ -395,11 +417,44 @@ namespace AIchatREVIT.Tools.Core
                 Start = Args.Has(item, "start") ? Args.PointMm(item["start"]) : (XY?)null,
                 End = Args.Has(item, "end") ? Args.PointMm(item["end"]) : (XY?)null,
                 Angle = Args.Has(item, "angle") ? View3DAngles.Parse(Args.Str(item, "angle")!) : (View3DAngle?)null,
+                Scale = Args.Has(item, "scale") ? Args.Int(item, "scale", 0) : (int?)null,
+                Template = Args.Str(item, "template"),
+                Facing = Args.Str(item, "facing"),
+                Parent = Args.Str(item, "view"),
             };
 
+            if (parsed.Scale.HasValue && parsed.Template != null)
+            {
+                throw new ToolException("Invalid arguments: " + path + ": give scale or template, not both (the template may lock the scale). Nothing was changed.");
+            }
+
             string[] sectionOnly = { "start", "end", "depth_mm", "bottom_level", "top_level", "height_mm" };
+            string[] heightOnly = { "depth_mm", "bottom_level", "top_level", "height_mm" };
+            if (kind != Nc3ViewKind.Elevation)
+            {
+                NotAllowed(item, path, kindName, new[] { "facing" });
+            }
+
+            if (kind != Nc3ViewKind.Detail)
+            {
+                NotAllowed(item, path, kindName, new[] { "view" });
+            }
+
             switch (kind)
             {
+                case Nc3ViewKind.CeilingPlan:
+                    NotAllowed(item, path, kindName, sectionOnly.Concat(new[] { "angle" }));
+                    Require(parsed.Level != null, path, "level: is required for a ceiling_plan (exact level name from list_levels)");
+                    break;
+                case Nc3ViewKind.Elevation:
+                    NotAllowed(item, path, kindName, heightOnly.Concat(new[] { "end", "level", "angle" }));
+                    Require(parsed.Start.HasValue && parsed.Facing != null, path, "elevation needs start (marker point) and facing");
+                    break;
+                case Nc3ViewKind.Detail:
+                    NotAllowed(item, path, kindName, heightOnly.Concat(new[] { "level", "angle" }));
+                    Require(parsed.Parent != null && parsed.Start.HasValue && parsed.End.HasValue, path, "callout needs view (parent), start and end (opposite corners)");
+                    break;
+
                 case Nc3ViewKind.FloorPlan:
                     NotAllowed(item, path, kindName, sectionOnly.Concat(new[] { "angle" }));
                     if (parsed.Level == null)
@@ -522,6 +577,9 @@ namespace AIchatREVIT.Tools.Core
             int plans = items.Count(i => i.Kind == Nc3ViewKind.FloorPlan);
             int sections = items.Count(i => i.Kind == Nc3ViewKind.Section);
             int views3D = items.Count(i => i.Kind == Nc3ViewKind.ThreeD);
+            int ceilings = items.Count(i => i.Kind == Nc3ViewKind.CeilingPlan);
+            int elevations = items.Count(i => i.Kind == Nc3ViewKind.Elevation);
+            int callouts = items.Count(i => i.Kind == Nc3ViewKind.Detail);
             if (plans > 0)
             {
                 parts.Add(Count(plans) + " mặt bằng");
@@ -537,6 +595,21 @@ namespace AIchatREVIT.Tools.Core
                 parts.Add(Count(views3D) + " view 3D");
             }
 
+            if (ceilings > 0)
+            {
+                parts.Add(Count(ceilings) + " mặt bằng trần");
+            }
+
+            if (elevations > 0)
+            {
+                parts.Add(Count(elevations) + " mặt đứng");
+            }
+
+            if (callouts > 0)
+            {
+                parts.Add(Count(callouts) + " chi tiết phóng to");
+            }
+
             return string.Join(", ", parts);
         }
 
@@ -546,6 +619,9 @@ namespace AIchatREVIT.Tools.Core
             {
                 case Nc3ViewKind.FloorPlan: return "floor plan";
                 case Nc3ViewKind.Section: return "section";
+                case Nc3ViewKind.CeilingPlan: return "ceiling plan";
+                case Nc3ViewKind.Elevation: return "elevation";
+                case Nc3ViewKind.Detail: return "callout";
                 case Nc3ViewKind.ThreeD: return "3D view";
                 case Nc3ViewKind.Schedule: return "schedule";
                 default: return "view";
@@ -607,6 +683,14 @@ namespace AIchatREVIT.Tools.Core
             public XY? End { get; set; }
 
             public View3DAngle? Angle { get; set; }
+
+            public int? Scale { get; set; }
+
+            public string? Template { get; set; }
+
+            public string? Facing { get; set; }
+
+            public string? Parent { get; set; }
         }
 
         private sealed class ViewPlanItem
@@ -634,6 +718,19 @@ namespace AIchatREVIT.Tools.Core
             public double BottomElevation { get; set; }
 
             public double TopElevation { get; set; }
+
+            public VsA5Template? Template { get; set; }
+
+            /// <summary>Loại view tra theo nhóm A5 (không qua <c>list_types</c>).</summary>
+            public string? TypeName { get; set; }
+
+            public long? PlanViewId { get; set; }
+
+            public XY Marker { get; set; }
+
+            public Vec3 First { get; set; }
+
+            public Vec3 Second { get; set; }
         }
     }
 }

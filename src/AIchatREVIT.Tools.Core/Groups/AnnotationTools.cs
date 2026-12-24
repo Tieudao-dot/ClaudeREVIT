@@ -11,7 +11,7 @@ namespace AIchatREVIT.Tools.Core
     /// theo hợp đồng <c>list_views</c> của N3 (<see cref="IRevitBackend.GetNc3Views"/>). Kích thước: lớp lệnh tính trước vị trí
     /// mọi tham chiếu và số đo mong đợi; Revit đo khác (tham chiếu sai) thì lỗi và rollback, không để lại kích thước sai.
     /// </summary>
-    internal static class AnnotationTools
+    internal static partial class AnnotationTools
     {
         public const string CreateDimensions = "create_dimensions";
         public const string TagElements = "tag_elements";
@@ -28,23 +28,24 @@ namespace AIchatREVIT.Tools.Core
 
         private static ToolSpec Dimensions()
         {
-            ObjectSchema item = new ObjectSchema("One dimension string: give grids or wall_ids.")
+            ObjectSchema item = new ObjectSchema("Give one of grids, wall_ids, levels, element_ids.")
                 .Optional("grids", new ArraySchema("Names of parallel grids, dimensioned in one chain.", Schema.Name("Grid name."), 2, ToolLimits.MaxDimensionReferences))
                 .Optional("wall_ids", new ArraySchema("Ids of parallel straight walls.", Schema.ElementId("Wall id."), 2, ToolLimits.MaxDimensionReferences))
                 .Optional("measure", new StringSchema("Walls: centers (centerlines, default) or faces (both faces of each wall).", allowed: MeasureNames))
                 .Optional("side", new StringSchema("Grids: which grid ends the line is near: end (default; end of the first grid) or start.", allowed: SideNames))
                 .Optional("offset_mm", new NumberSchema("Grids: distance in mm from those grid ends to the line, measured inward.", -ToolLimits.MaxHeightMm, ToolLimits.MaxHeightMm,
                     defaultValue: ToolDefaults.GridDimensionOffsetMm))
-                .Optional("through", Schema.Point("Point the line passes through (overrides side and offset_mm). Walls default: middle of their common length."));
+                .Optional("through", Schema.Point("Point the line passes through (overrides side and offset_mm). Walls default: middle of their common length."))
+                .Optional("levels", new ArraySchema("Sections: vertical chain.", Schema.Name("Level."), 2, ToolLimits.MaxDimensionReferences))
+                .Optional("element_ids", new ArraySchema("Sections: floor/beam faces.", Schema.ElementId("Id."), 1, ToolLimits.MaxDimensionReferences));
             ObjectSchema schema = ViewArguments(new ObjectSchema())
                 .Optional("dimension_type", Schema.Name("Linear dimension type, \"Family: Type\" or type name (list_types kind=dimension). Default: project default."))
                 .Required("dimensions", new ArraySchema("Dimension strings to create.", item, 1, ToolLimits.MaxDimensions));
 
             return new ToolSpec(
                 CreateDimensions,
-                "Create linear dimension strings in a plan view, in one undo step: between parallel grids (names from list_elements category=grid) "
-                + "or between parallel straight walls (centerlines or faces). Returns each dimension's id and the segment values Revit shows, in mm, to check. "
-                + "If Revit cannot give the exact references (layered or joined walls), nothing is drawn.",
+                "Dimension strings, one undo step: parallel grids or straight walls; in sections/elevations also levels and floor/beam faces (through = [along, z] mm, required). "
+                + "Returns segment values in mm. Exact references only.",
                 schema,
                 writes: true,
                 destructive: false,
@@ -58,7 +59,27 @@ namespace AIchatREVIT.Tools.Core
 
         private static JsonValue CreateDimensionsRun(ToolContext context, JsonValue args, List<DimensionItem> items)
         {
-            Nc3ViewInfo view = ResolvePlanView(context, args);
+            Nc3ViewInfo view = ResolvePlanView(context, args, allowVertical: true);
+            if (!IsPlan(view.Kind))
+            {
+                if (items.Any(i => i.Through == null))
+                {
+                    throw new ToolException("View \"" + view.Name + "\" is a " + ViewTools.KindName(view.Kind) + " view, not a plan. To dimension in it, give through "
+                        + "([distance along the view, height z] mm) on every dimension (levels and floor / beam faces work there too), or the user adds them by hand (Annotate tab). "
+                        + "Nothing was changed.");
+                }
+
+                return SectionDimensionsRun(context, args, items, view);
+            }
+
+            foreach (DimensionItem item in items)
+            {
+                if (item.Levels != null || item.ElementIds != null)
+                {
+                    throw new ToolException(item.Path + ": levels and element_ids work in section and elevation views only. Nothing was changed.");
+                }
+            }
+
             long? typeId = null;
             string? typeName = null;
             string? wantedType = Args.Str(args, "dimension_type");
@@ -96,12 +117,12 @@ namespace AIchatREVIT.Tools.Core
 
             var intent = new WriteIntent(CreateDimensions, plans.Count, false,
                 "Ghi " + DrawTools.Count(plans.Count) + " đường kích thước ở view \"" + view.Name + "\".");
-            WriteOutcome<List<Nc4CreatedDimension>> outcome = context.Write(intent, writer => context.Steps(plans, plan =>
+            WriteOutcome<List<Nc4CreatedDimension>> outcome = WriteDimensions(context, intent, plans, (writer, plan, i) =>
             {
                 Nc4CreatedDimension created = writer.Nc4CreateDimension(plan.Request);
                 Verify(context, plan, created, tolerance);
                 return created;
-            }));
+            });
 
             JsonValue list = JsonValue.NewArray();
             int length = 0;
@@ -159,6 +180,10 @@ namespace AIchatREVIT.Tools.Core
             return DrawTools.Result(CreateDimensions, outcome.Warnings, body);
         }
 
+        /// <summary>Chỗ ghi duy nhất của create_dimensions (mặt bằng và mặt cắt / mặt đứng).</summary>
+        private static WriteOutcome<List<TOut>> WriteDimensions<TIn, TOut>(ToolContext context, WriteIntent intent, List<TIn> plans, Func<IRevitWriter, TIn, int, TOut> make) =>
+            context.Write(intent, writer => context.Steps(plans, (plan, i) => make(writer, plan, i)));
+
         private static List<DimensionItem> ParseDimensionItems(JsonValue array)
         {
             var items = new List<DimensionItem>();
@@ -166,9 +191,10 @@ namespace AIchatREVIT.Tools.Core
             {
                 JsonValue raw = array[i];
                 string path = Args.Path("dimensions", i);
-                if (Args.Has(raw, "grids") == Args.Has(raw, "wall_ids"))
+                int kinds = new[] { "grids", "wall_ids", "levels", "element_ids" }.Count(k => Args.Has(raw, k));
+                if (kinds != 1)
                 {
-                    throw new ToolException("Invalid arguments: " + path + " needs exactly one of \"grids\" or \"wall_ids\". Nothing was changed.");
+                    throw new ToolException("Invalid arguments: " + path + " needs exactly one of \"grids\" or \"wall_ids\" (or levels / element_ids in sections). Nothing was changed.");
                 }
 
                 var item = new DimensionItem(path);
@@ -184,6 +210,21 @@ namespace AIchatREVIT.Tools.Core
 
                     item.AtStart = string.Equals(Args.Str(raw, "side"), "start", StringComparison.Ordinal);
                     item.OffsetMm = Args.OptNum(raw, "offset_mm") ?? ToolDefaults.GridDimensionOffsetMm;
+                }
+                else if (Args.Has(raw, "levels") || Args.Has(raw, "element_ids"))
+                {
+                    string kind = Args.Has(raw, "levels") ? "levels" : "element_ids";
+                    NotFor(raw, path, "side", kind);
+                    NotFor(raw, path, "offset_mm", kind);
+                    NotFor(raw, path, "measure", kind);
+                    if (kind == "levels")
+                    {
+                        item.Levels = raw["levels"].Items.Select(v => v.AsString!.Trim()).ToList();
+                    }
+                    else
+                    {
+                        item.ElementIds = raw["element_ids"].Items.Select(v => v.AsInt64!.Value).Distinct().ToList();
+                    }
                 }
                 else
                 {
@@ -415,7 +456,8 @@ namespace AIchatREVIT.Tools.Core
                     Schema.Name("Category, plural."), 1, ElementCatalog.Default.Taggable.Count()))
                 .Optional("tag_type", Schema.Name("Tag type, \"Family: Type\" (list_types kind=tag); must fit every tagged category. Default: each category's default tag."))
                 .Optional("only_untagged", new BooleanSchema("Leave out elements already tagged in this view (default true).", true))
-                .Optional("leader", new BooleanSchema("Draw a leader line.", ToolDefaults.TagLeader));
+                .Optional("leader", new BooleanSchema("Draw a leader line.", ToolDefaults.TagLeader))
+                .Optional("avoid_overlap", new BooleanSchema("Spread tags that would overlap.", false));
 
             return new ToolSpec(
                 TagElements,
@@ -467,17 +509,28 @@ namespace AIchatREVIT.Tools.Core
             Dictionary<string, Nc4TagType> tagTypes = ChooseTagTypes(context, Args.Str(args, "tag_type"),
                 selected.Select(t => t.Target).GroupBy(t => t.ElementCategory).Select(g => g.First()).ToList());
             bool leader = Args.Bool(args, "leader", ToolDefaults.TagLeader);
+            List<XY> points = selected.Select(t => t.Point).ToList();
+            int moved = 0;
+            if (Args.Bool(args, "avoid_overlap", false))
+            {
+                double scale = Math.Max(1, view.Scale ?? ToolDefaults.ElevationScale);
+                IReadOnlyList<XY> spread = TagDeclutter.Arrange(points, context.Units.Mm(ToolDefaults.TagPaperWidthMm * scale),
+                    context.Units.Mm(ToolDefaults.TagPaperHeightMm * scale));
+                moved = spread.Where((p, i) => p.DistanceTo(points[i]) > 0).Count();
+                points = spread.ToList();
+            }
+
             string breakdown = string.Join(", ", selected.GroupBy(t => t.Target.Vietnamese).Select(g => DrawTools.Count(g.Count()) + " " + g.Key));
             var intent = new WriteIntent(TagElements, selected.Count, false,
                 "Gắn tag cho " + DrawTools.Count(selected.Count) + " phần tử ở view \"" + view.Name + "\": " + breakdown + ".");
-            WriteOutcome<List<Nc4CreatedTag>> outcome = context.Write(intent, writer => context.Steps(selected, t => writer.Nc4CreateTag(new Nc4TagRequest
+            WriteOutcome<List<Nc4CreatedTag>> outcome = context.Write(intent, writer => context.Steps(selected, (t, i) => writer.Nc4CreateTag(new Nc4TagRequest
             {
                 ViewId = view.Id,
                 ElementId = t.Id,
                 Target = t.Target,
                 TypeId = tagTypes[t.Target.ElementCategory].Id,
                 Leader = leader,
-                Point = t.Point,
+                Point = points[i],
             })));
 
             JsonValue list = JsonValue.NewArray();
@@ -509,6 +562,11 @@ namespace AIchatREVIT.Tools.Core
             if (shown < outcome.Value.Count)
             {
                 notes.Add("Only the first " + DrawTools.Count(shown) + " of " + DrawTools.Count(outcome.Value.Count) + " tags are listed; all were created.");
+            }
+
+            if (moved > 0)
+            {
+                body.Add("moved_to_avoid_overlap", moved);
             }
 
             AddAlreadyTagged(body, already, notes);
@@ -642,7 +700,7 @@ namespace AIchatREVIT.Tools.Core
         /// View mặt bằng theo <c>view_id</c>, <c>view</c> (tên) hoặc view đang mở; loại view khác thì lỗi kèm gợi ý. Phần tra dùng chung
         /// <see cref="ViewLookup"/> với <c>get_view_image</c> (bước khép K2); câu lỗi và luật trùng tên (ưu tiên mặt bằng sàn) là của lệnh này.
         /// </summary>
-        private static Nc3ViewInfo ResolvePlanView(ToolContext context, JsonValue args)
+        private static Nc3ViewInfo ResolvePlanView(ToolContext context, JsonValue args, bool allowVertical = false)
         {
             IReadOnlyList<Nc3ViewInfo> views = context.Backend.GetNc3Views();
             Nc3ViewInfo? view;
@@ -684,7 +742,8 @@ namespace AIchatREVIT.Tools.Core
                     ?? throw new ToolException("No view is open in Revit. Give view or view_id (call list_views with kind=floor_plan). Nothing was changed.");
             }
 
-            if (!IsPlan(view.Kind))
+            bool vertical = view.Kind == Nc3ViewKind.Section || view.Kind == Nc3ViewKind.Elevation || view.Kind == Nc3ViewKind.Detail;
+            if (!IsPlan(view.Kind) && !(allowVertical && vertical))
             {
                 string kind = ViewTools.KindName(view.Kind);
                 string hint = view.Kind == Nc3ViewKind.ThreeD
@@ -726,6 +785,10 @@ namespace AIchatREVIT.Tools.Core
             public double OffsetMm { get; set; }
 
             public XY? Through { get; set; }
+
+            public List<string>? Levels { get; set; }
+
+            public List<long>? ElementIds { get; set; }
         }
 
         private sealed class DimensionPlan

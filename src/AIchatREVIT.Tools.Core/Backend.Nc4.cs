@@ -103,6 +103,18 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Một mặt bên của tường (mặt nằm ở <see cref="Nc4DimensionReference.Position"/>).</summary>
         WallFace,
+
+        /// <summary>Vẽ shop A5: mép lỗ của cửa đi / cửa sổ (mặt trái / phải của family).</summary>
+        OpeningSide,
+
+        /// <summary>Vẽ shop A5: tâm cột.</summary>
+        ColumnCenter,
+
+        /// <summary>Vẽ shop A5: cao độ tầng (mặt cắt, mặt đứng).</summary>
+        Level,
+
+        /// <summary>Vẽ shop A5: mặt ngang (trên hay dưới) của sàn, dầm, trần, mái ở cao độ <see cref="Nc4DimensionReference.Position"/>.</summary>
+        HorizontalFace,
     }
 
     /// <summary>Một tham chiếu của đường kích thước, kèm vị trí đã tính theo phương đo.</summary>

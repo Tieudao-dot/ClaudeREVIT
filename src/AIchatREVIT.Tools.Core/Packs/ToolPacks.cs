@@ -18,6 +18,9 @@ namespace AIchatREVIT.Tools.Core
             new IToolGroup[]
             {
                 // a5: view và ghi chú (nhóm tên "shop-a5-…") thêm ngay dưới dòng này.
+                ShopViewTools.Group,
+                ShopAnnotateTools.Group,
+                ShopDimensionTools.Group,
 
                 // a7: dò va chạm (nhóm tên "shop-a7-…") thêm ngay dưới dòng này.
 
@@ -30,6 +33,12 @@ namespace AIchatREVIT.Tools.Core
             steps: new PackStep[]
             {
                 // Lệnh của gói dùng được trong run_steps: PackStep.Create("create_…", "tên loại") hoặc PackStep.Edit("…").
+                PackStep.Create(ShopAnnotateTools.CreateTextNotes, "ghi chú"),
+                PackStep.Create(ShopAnnotateTools.CreateSpotElevations, "cao độ"),
+                PackStep.Create(ShopAnnotateTools.CreateDetailItems, "nét chi tiết"),
+                PackStep.Create(ShopDimensionTools.AutoDimensionPlan, "kích thước"),
+                PackStep.Edit(ShopViewTools.SetViewSettings),
+                PackStep.Edit(ShopViewTools.SetViewVisibility),
             },
             skills: new[] { "ve-shop" });
 
