@@ -23,6 +23,16 @@ Nâng lệnh lõi (tương thích ngược):
 
 Toạ độ trong view: mặt bằng là [x, y] mm; mặt cắt / mặt đứng là [dọc phương phải của view, z] mm.
 
+## Trần chữ (đo sau khi gộp A1, A3 và bản test B2)
+
+| Đo | Số | Trần |
+| --- | --- | --- |
+| Lõi + Skill + hỏi đáp (file ngoài dự án) | 109 129 | 110 000 (còn 871: A6, A9 nên để phần mới vào lệnh gói) |
+| Gói shop (7 lệnh) | 13 112 | 30 000 |
+| Cả danh sách ở file thuộc dự án | 124 609 | 145 000 |
+
+Từ khi gói có lệnh, lời dặn server của mọi người dùng có thêm câu đề nghị tạo hoặc chọn dự án (chủ ý của B2).
+
 ## File
 
 `Tools.Core`: `Groups/ShopViews.cs`, `ShopViewTools.cs`, `ShopAnnotateTools.cs`, `ShopDimensionTools.cs`, `AnnotationTools.VsA5.cs`, `ViewTools.VsA5.cs`; `Layout/PlanDimensionLayout.cs` (xếp chuỗi, tránh chồng tag; thuần), `Layout/PolygonCheck.cs`; `Backend.VsA5.cs`; `ToolLimits.VsA5.cs`.
@@ -42,7 +52,7 @@ Test: `tests/AIchatREVIT.Tests/Tools/VsA5/`, `FakeRevit.VsA5.cs`.
 
 | # | Quyết định | Vì sao |
 | --- | --- | --- |
-| 1 | Lệnh mới ở gói shop; lõi chỉ nâng tham số | lõi còn ít chữ (đo sau A5: xem dưới) |
+| 1 | Lệnh mới ở gói shop; lõi chỉ nâng tham số (tốn 491 ký tự) | lõi còn ít chữ |
 | 2 | Mặt đứng cần đã có một mặt bằng sàn (dấu đặt trên mặt bằng tầng thấp nhất có sẵn) | đường chắc nhất của API; mặt bằng tạo cùng lần gọi chưa tính |
 | 3 | Hướng mặt đứng: tạo rồi xoay dấu cho khớp, không đoán chỉ số của Revit | tài liệu không nói chỉ số nào là hướng nào |
 | 4 | `auto_dimension_plan` chỉ xét tường thẳng theo trục X / Y; tường xiên, cong, tường kính bị bỏ (kết quả báo số bỏ) | đơn giản, không ra số sai |
@@ -80,3 +90,4 @@ Test: `tests/AIchatREVIT.Tests/Tools/VsA5/`, `FakeRevit.VsA5.cs`.
 ## Tiến độ
 
 - Lệnh, lớp Revit, Revit giả, test, skill: xong, đã đẩy.
+- Đã gộp `rvt/ve-shop` (A1, A3 đã test) và `rvt/ve-shop-b2-kiem` (B2 đã test).
