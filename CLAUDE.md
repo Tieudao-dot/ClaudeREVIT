@@ -878,7 +878,10 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   "Thêm thẻ hỏi"): khách gửi tin ở file A rồi đổi sang file B trước khi trợ lý gọi lệnh thì add-in hiện thẻ hỏi "ghi vào
   file này?" trước khi ghi. Làm trên `rvt/ve-shop-hoi-file` (tách từ `rvt/ve-shop` @ `116bcd4`), agent khác test, gộp vào
   `rvt/ve-shop`. Bản thử 26.12.7 đã ra (thread Lưu trữ, dòng 18, `rvt/luu-tru-bo-cai` @ `c01cb79`) không đổi; ra bản mới
-  hay không thì hỏi chủ dự án.
+  hay không thì hỏi chủ dự án. Cùng ngày chủ dự án bấm ở luồng chính: "Đồng ý 34.000 (Recommended)" (trần độ dài danh
+  sách lệnh của gói shop là 34.000 ký tự; phần lõi 110.000, tổng khi file thuộc dự án 145.000 giữ nguyên) và "Giữ
+  (Recommended)" (vẫn gửi ở mọi file câu dặn trợ lý "bảo người dùng tạo hoặc chọn dự án ở nút Dự án"). Các con số và
+  câu chữ khác trong `docs/ve-shop/cho-duyet.md` chưa được duyệt từng mục: giữ như cột "Đang dùng".
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
