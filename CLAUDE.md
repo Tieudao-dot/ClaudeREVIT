@@ -822,6 +822,31 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   cấu, kiến trúc, cơ điện, hạ tầng. Không đổi file danh sách dự án chung; dự án cũ vẫn mở được. Lệnh đang có cho kết
   quả như trước. Số liệu và câu chữ người dùng thấy phải được duyệt. Không phát hành khi chưa có lời chủ dự án." Mã đọc
   DWG viết mới, không dùng mã của dự án khác (mục "Dự án riêng biệt").
+- **24/12/2026, bảy quy tắc CI** (chủ dự án gửi từ cuộc chat khác kèm Allow; lý do, nguyên văn: "CI đang tốn quá nhiều
+  thời gian"). Áp dụng cho mọi thread, gồm cả "AIchatREVIT: Vẽ shop". Nguyên văn bảy mục: "1. Gom việc: test trên máy
+  cloud trước, xong cả nhóm việc mới đẩy lên nhánh test, vì đẩy lên đó là CI tự chạy. 2. Lần chạy thường: chỉ build
+  Revit 2024 và test nền của bản đó. 3. Chạy đầy đủ: chỉ khi gộp bản hoặc ra bản thử. 4. Sửa test đỏ chập chờn từ nguyên
+  nhân gốc, để khỏi phải chạy lại CI. 5. Lưu cache gói NuGet để khỏi tải lại mỗi lần. 6. Bỏ qua CI khi chỉ sửa tài liệu.
+  7. Chia test ra chạy song song." Ưu tiên: mục 5 và mục 3. Luồng chính đối chiếu `ci.yml` của bản 26.12.6
+  (`rvt/ban-26-12-6-gop-test` @ `85fb5bf`) cùng ngày:
+  - **Mục 1 (mới, áp dụng ngay cho mọi thread):** làm và test trên máy cloud; nhánh làm việc không mang đuôi `-test` /
+    `-gop` nên đẩy lên không chạy CI; chỉ đẩy nhánh `-test` khi cả nhóm việc đã xong và test trên máy cloud đã xanh. Không
+    đẩy nhánh `-test` từng commit lẻ. Mở rộng "Quy trình gọn" 15/12/2026 cho mọi loại việc; trình tự thread làm và
+    sub-thread test giữ nguyên.
+  - **Mục 2 (đã có từ 23/12):** lần đẩy thường chỉ build Revit 2024, test net48 (trừ `HistoryRandomTests`), đo được khoảng
+    6 phút rưỡi đến 7 phút.
+  - **Mục 3 (đã có phần chính):** lần chạy đủ chạy ở nhánh `rvt/**-gop*` và khi gọi tay `full`. Còn hai chỗ tự bật thêm do
+    luồng chính tự chọn 23/12: đổi `.github/**`, `build.ps1`, `build/**` thì tự chạy đủ; đổi `installer/**` thì thêm build
+    bốn đời và thử cài. Giữ hay bỏ hai chỗ này: chờ chủ dự án quyết, chưa đổi.
+  - **Mục 4 (mới, áp dụng ngay):** test đỏ chập chờn thì tìm và sửa nguyên nhân gốc (trong test hoặc trong mã), không
+    đẩy lại để thử vận may; vẫn không "chạy lại" lần CI (bài học 15/12), không tắt hay bỏ test, thêm bài vào nhóm
+    `Category=Flaky` vẫn phải hỏi chủ dự án; chưa tìm ra gốc thì báo rõ là suy đoán.
+  - **Mục 5 (đã có):** bước "Bộ nhớ đệm gói NuGet" (`actions/cache@v4`, `~/.nuget/packages`) trên máy GitHub; máy riêng tự
+    giữ thư mục đó. Không cần làm thêm.
+  - **Mục 6 (đã có):** `paths-ignore` cho `docs/**`, `**/*.md`; chỉ sửa `server/apps-script/**` thì chỉ chạy test Node.
+  - **Mục 7 (chưa làm, ngược với cách sửa 23/12):** từ `56357a3` lần chạy đủ chạy ba nền lần lượt (net48 → net8.0 →
+    net10.0) trong `build.ps1`, vì ba nền chạy cùng lúc trên một máy CI làm máy đứng và test đỏ oan; lần đủ hiện 25 phút
+    (đo một lần). Chia song song trở lại trên cùng một máy thì ngược với cách sửa đó. Chờ chủ dự án quyết, chưa đổi.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
@@ -1336,8 +1361,18 @@ Repo chưa có mã; các lệnh dưới là dự kiến, thread dựng solution 
   Release`, rồi `-f net8.0-windows`, rồi `-f net10.0-windows` (trên máy không phải Windows thêm `-p:EnableWindowsTargeting=true`).
 - Test phần không phụ thuộc Revit: `dotnet test tests/ClaudeREVIT.Tests`.
 - Bộ cài: `build.ps1` build Release cho từng đời Revit rồi gọi `ISCC.exe`; chỉ chạy được trên Windows.
-- CI: chưa có. Khi có: tự chạy khi đẩy nhánh `rvt/*`, không có chế độ phát hành. Kết quả do chủ dự án xem trên trang
-  Actions và báo lại (xem "Điểm chủ dự án đã chốt"); khi `gh` đã đăng nhập `Tieudao-dot` thì thread xem bằng `gh api`.
+- CI: `.github/workflows/ci.yml` (rút ngắn 23/12/2026, `docs/ban-giao/ci-rut-ngan.md`; bảy quy tắc CI 24/12/2026 ở "Điểm
+  chủ dự án đã chốt"), tự chạy khi đẩy nhánh `rvt/**-test` và nhánh gộp (`rvt/**-gop*`), bỏ qua lần đẩy chỉ sửa `docs/**`,
+  `*.md`. **Lần đẩy thường:** test Node, build Revit 2024, test net48 (trừ `HistoryRandomTests`), khoảng 6 phút rưỡi đến 7
+  phút; `installer/**` đổi thì thêm build bốn đời, đóng gói, thử cài. **Lần chạy đủ** (nhánh gộp, `workflow_dispatch` với
+  `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`; lần đẩy đầu của nhánh mới vẫn mức thường): bốn đời, ba nền chạy
+  lần lượt net48 → net8.0 → net10.0, toàn bộ test, bộ cài, thử cài, PDF, ảnh giao diện, thử ký; 25 phút (đo một lần). Bắt
+  buộc một lần chạy đủ xanh trước khi giao bản. Lần đủ của nhánh gộp hay gọi tay không bị lần đẩy sau huỷ; lần đủ tự bật
+  vì đổi file đường ống vẫn bị huỷ được (giới hạn đã biết). Artifact của lần không đủ mang hậu tố `-chi-2024-chua-du`;
+  thread Lưu trữ chỉ nhận artifact của lần chạy đủ. Test `Category=Flaky` (đúng ba bài, thêm phải hỏi chủ dự án) chạy
+  lượt riêng, vẫn làm đỏ CI; lượt test không chạy bài nào là lỗi. Có bộ nhớ đệm NuGet. Không "chạy lại" lần CI cũ: muốn
+  build lại thì tạo lần chạy mới. Không có chế độ phát hành. Bản thử 26.12.6 (`rvt/ban-26-12-6-gop-test`, bộ cài từ
+  `1122204`, lần chạy đủ `51294530112`) đã ra 23/12/2026.
 - Máy Mac của chủ dự án (08/12/2026): có git, Node, Python và .NET SDK 10.0.403 (cài bằng Homebrew, chỉ có runtime
   .NET 10); không chạy được Revit, Visual Studio, Inno Setup. Khi chạy `dotnet` đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`;
   phần mềm khác cần tìm .NET thì đặt `DOTNET_ROOT=/opt/homebrew/opt/dotnet/libexec`. Máy này build được những nền nào
