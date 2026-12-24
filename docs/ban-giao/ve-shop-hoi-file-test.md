@@ -35,3 +35,12 @@ Add-in 2024 – 2027: 0 lỗi, 0 cảnh báo. Test biên dịch ba nền: 0 lỗ
 - Thời gian đọc thẻ được trừ tối đa ba thẻ (`ApprovalPauseBudget`); thẻ đổi file là một thẻ thêm, `run_steps` nhiều thẻ xoá có thể vượt.
 - Đóng file đang xem mà Revit không báo view mới: coi là không biết file lúc gửi, không hỏi (chốt đổi file lúc lệnh chờ vẫn còn).
 - Trên Revit thật chưa thử: đọc `Title` / `IsValidObject` lúc bấm gửi (ngoài lệnh API), `ViewActivated` khi đổi và đóng thẻ file.
+
+## CI Windows (nền Revit 2024)
+
+- Lần 1, `51546497973` trên `012142c`: đỏ một bài, không thuộc thẻ hỏi: `PathPinTests.Excel_IsNeverCreatedThroughALinkPlantedAtItsName`
+  (`ArgumentOutOfRangeException` ở `PinChain.Leaf`). Gốc: `ExportHold._current` nhớ theo luồng; bài chạy ngay trước
+  (`PinInheritanceTests.ExportFolderAndKeeper_…`, có `await` trong lúc giữ, chỉ chạy trên Windows) nhả ở luồng khác, nên luồng đã giữ vẫn trỏ tới lần
+  giữ đã nhả. Lúc đỏ lúc xanh tuỳ luồng nào chạy tiếp. Add-in giữ và nhả trên cùng luồng chính của Revit nên khách không gặp.
+- Sửa ở `Files/PathPin.cs`: lần giữ đã nhả coi như không có, người gọi giữ lại thư mục (không bớt bước kiểm nào). Bài tái hiện
+  `PathPinTests.AHoldReleasedOnAnotherThread_IsNotUsedByTheNextExcel` đỏ trước khi sửa, xanh sau khi sửa, chạy được cả trên Linux.

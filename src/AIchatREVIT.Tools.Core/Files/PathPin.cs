@@ -495,15 +495,21 @@ namespace AIchatREVIT.Tools.Core
         private readonly ExportHold? _previous;
         private readonly PinChain _chain;
         private readonly IDisposable? _keeper;
-        private bool _disposed;
+        private volatile bool _disposed;
 
         private ExportHold(PinChain chain, IDisposable? keeper)
         {
             _chain = chain;
             _keeper = keeper;
-            _previous = _current;
+            _previous = Active;
             _current = this;
         }
+
+        /// <summary>
+        /// Lần giữ đang có hiệu lực trên luồng này. Nhả ở luồng khác thì ô nhớ của luồng đã giữ không được xoá: lần giữ đã nhả
+        /// coi như không có (người gọi sẽ giữ lại thư mục).
+        /// </summary>
+        private static ExportHold? Active => _current != null && !_current._disposed ? _current : null;
 
         /// <summary>Thư mục đưa cho Revit.</summary>
         public string RevitFolder => _chain.PathForRevit;
@@ -534,7 +540,7 @@ namespace AIchatREVIT.Tools.Core
         public static FileStream CreateNewFile(string path, FileMode mode)
         {
             string folder = PinChain.Normalize(Path.GetDirectoryName(Path.GetFullPath(path))!);
-            ExportHold? current = _current;
+            ExportHold? current = Active;
             if (current != null && PathPin.Same(current._chain.Leaf.FullPath, folder))
             {
                 return PathPin.CreateNewInside(path, mode, current._chain.Leaf.RealPath);

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using AIchatREVIT.Tests.Projects;
 using AIchatREVIT.Tests.Tools.M0;
 using AIchatREVIT.Tools.Core;
@@ -254,6 +255,23 @@ namespace AIchatREVIT.Tests.Tools.Pin
             var sheets = new[] { new XlsxSheet("S", new IReadOnlyList<string>[] { new[] { "a" } }, 0) };
             Assert.ThrowsAny<IOException>(() => XlsxWriter.Write(path, sheets));
             Assert.False(File.Exists(target));
+        }
+
+        /// <summary>Lần giữ nhả ở luồng khác (vd sau <c>await</c>): luồng đã giữ không được dùng lại lần giữ đã nhả đó.</summary>
+        [Fact]
+        public void AHoldReleasedOnAnotherThread_IsNotUsedByTheNextExcel()
+        {
+            string root = _temp.Sub("Documents");
+            string folder = _temp.Sub("Documents", "lan");
+            PinChain.CreateFolders(root, folder);
+            ExportHold hold = ExportHold.Acquire(root, folder);
+            var other = new Thread(hold.Dispose);
+            other.Start();
+            other.Join();
+
+            string path = Path.Combine(folder, "bang.xlsx");
+            XlsxWriter.Write(path, new[] { new XlsxSheet("S", new IReadOnlyList<string>[] { new[] { "a" } }, 0) });
+            Assert.True(new FileInfo(path).Length > 0);
         }
 
         [Fact]
