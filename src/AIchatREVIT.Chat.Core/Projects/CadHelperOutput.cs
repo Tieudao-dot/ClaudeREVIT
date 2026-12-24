@@ -133,6 +133,12 @@ namespace AIchatREVIT.Chat.Projects
                         + ", kết quả có thể thiếu.");
                 }
 
+                if (_data["truncated"].AsBoolean == true)
+                {
+                    notes |= ReadNotes.CadReadErrors;
+                    Line("\n## Lưu ý: file DXF thiếu dấu kết thúc (có thể đã bị cắt), CHỈ đọc được một phần. Nói rõ với người dùng và xin file đầy đủ.");
+                }
+
                 if (proxies + unknown > 0)
                 {
                     notes |= ReadNotes.CadUnsupportedObjects;
@@ -180,13 +186,30 @@ namespace AIchatREVIT.Chat.Projects
             private string? Free(JsonValue value, JsonValue legacy)
             {
                 string text = Clean(value, CadLimits.MaxTextChars);
-                if (legacy.AsBoolean == true || (text.Length > 0 && (_withholdAll || _suspect.IsSuspect(text, _token))))
+                // Khi gộp lại bị nghi: chỉ giữ lại chữ có thể sai. Chữ toàn ASCII, hay có chữ Việt Unicode dựng sẵn, thì font nào cũng đúng.
+                if (legacy.AsBoolean == true || (text.Length > 0 && ((_withholdAll && MayBeLegacy(text)) || _suspect.IsSuspect(text, _token))))
                 {
                     _withheld++;
                     return null;
                 }
 
                 return "\"" + text + "\"";
+            }
+
+            private static bool MayBeLegacy(string text)
+            {
+                bool high = false;
+                foreach (char c in text)
+                {
+                    if (c >= '\u1E00' && c <= '\u1EFF')
+                    {
+                        return false;
+                    }
+
+                    high |= c >= '\u0080';
+                }
+
+                return high;
             }
 
             private void Layers()

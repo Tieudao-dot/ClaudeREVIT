@@ -77,16 +77,26 @@ namespace AIchatREVIT.CadReader
                     return;
                 }
             }
-            else if (!DxfText.LooksLikeCompleteDxf(content))
+
+            bool truncated = false;
+            if (!dwg && !DxfText.LooksLikeCompleteDxf(content))
             {
-                Write(output, "status damaged\nend\n");
-                return;
+                // DXF bị cắt: đọc phần còn lại và nói rõ là đọc một phần.
+                byte[]? closed = DxfText.CloseTruncated(content);
+                if (closed == null)
+                {
+                    Write(output, "status damaged\nend\n");
+                    return;
+                }
+
+                content = closed;
+                truncated = true;
             }
 
-            JsonValue result;
+            JsonValue? result;
             try
             {
-                result = Read(content, dwg);
+                result = Read(content, dwg, truncated);
             }
             catch (CadNotSupportedException)
             {
@@ -99,14 +109,26 @@ namespace AIchatREVIT.CadReader
                 return;
             }
 
+            if (result == null)
+            {
+                Write(output, "status damaged\nend\n");
+                return;
+            }
+
             byte[] bytes = Utf8.GetBytes(result.ToJson());
             Write(output, "status ok\nJ " + bytes.Length + "\n");
             output.Write(bytes, 0, bytes.Length);
             Write(output, "\nend\n");
         }
 
-        private static JsonValue Read(byte[] content, bool dwg)
+        private static JsonValue? Read(byte[] content, bool dwg, bool truncated)
         {
+            string? version = null;
+            if (!dwg)
+            {
+                content = DxfText.FromVietnameseCodePage(content, out version);
+            }
+
             int errors = 0;
             NotificationEventHandler notify = (sender, e) =>
             {
@@ -138,7 +160,7 @@ namespace AIchatREVIT.CadReader
                 }
             }
 
-            return Extractor.Extract(document, dwg, errors);
+            return Extractor.Extract(document, dwg, errors, truncated, version);
         }
 
         private static byte[]? ReadInput()

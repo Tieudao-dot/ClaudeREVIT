@@ -50,7 +50,8 @@ PDF lót, số đối tượng riêng không đọc được. Chia phần 20 000
   DWG đời cũ mã trang 1258 kèm chữ TCVN3: chưa thử.
 - DXF viết tay thiếu mã (handle) thì thư viện không gắn được đối tượng vào block; DXF của phần mềm CAD luôn có mã.
 - Tỷ lệ khung nhìn là "đơn vị mô hình / đơn vị giấy"; bản vẽ đơn vị khác mm phải tự quy đổi (bản tóm tắt ghi đơn vị).
-- DXF chữ thiếu dòng `EOF` cuối bị coi là hỏng (chống file cắt cụt đọc một phần mà không báo).
+- DXF chữ thiếu dòng `EOF` cuối: đọc phần còn lại, báo "chỉ đọc được một phần" (sửa ở lượt test độc lập, xem
+  `ve-shop-a3-test.md`). Cắt trước khi có đối tượng nào thì báo hỏng. DXF nhị phân bị cắt và DWG bị cắt: báo hỏng.
 
 ## Cách A4 (.rvt / .rfa) và A9 (ghi chú PDF) cắm vào
 

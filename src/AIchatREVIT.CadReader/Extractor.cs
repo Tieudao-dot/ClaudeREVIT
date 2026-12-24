@@ -56,7 +56,8 @@ namespace AIchatREVIT.CadReader
         private int _entities;
         private bool _stopped;
 
-        public static JsonValue Extract(CadDocument document, bool dwg, int errors)
+        /// <summary><paramref name="truncated"/>: DXF thiếu dòng kết thúc, chỉ đọc được một phần; không còn đối tượng nào thì trả null.</summary>
+        public static JsonValue? Extract(CadDocument document, bool dwg, int errors, bool truncated = false, string? version = null)
         {
             var extractor = new Extractor();
             foreach (BlockRecord block in document.BlockRecords)
@@ -64,7 +65,13 @@ namespace AIchatREVIT.CadReader
                 extractor.Walk(block);
             }
 
-            return extractor.Result(document, dwg, errors);
+            if (truncated && extractor._entities == 0)
+            {
+                return null;
+            }
+
+            JsonValue result = extractor.Result(document, dwg, errors, version ?? document.Header.Version.ToString());
+            return result.Add("truncated", truncated);
         }
 
         private void Walk(BlockRecord block)
@@ -103,10 +110,10 @@ namespace AIchatREVIT.CadReader
                     Text(layer, where, text.Value, text.Style);
                     break;
                 case MText mtext:
-                    Text(layer, where, Plain(mtext), mtext.Style, mtext.Value);
+                    Text(layer, where, DxfText.Plain(mtext.Value), mtext.Style, mtext.Value);
                     break;
                 case MultiLeader leader when !string.IsNullOrEmpty(leader.ContextData?.TextLabel):
-                    Text(layer, where, Plain(new MText { Value = leader.ContextData!.TextLabel }), leader.ContextData.TextStyle, leader.ContextData.TextLabel);
+                    Text(layer, where, DxfText.Plain(leader.ContextData!.TextLabel), leader.ContextData.TextStyle, leader.ContextData.TextLabel);
                     break;
                 case Dimension dimension:
                     Measure(dimension, layer);
@@ -197,18 +204,6 @@ namespace AIchatREVIT.CadReader
 
         private static bool IsLegacyStyle(TextStyle style) => Fonts(style).Any(DxfText.IsLegacyFont);
 
-        private static string Plain(MText text)
-        {
-            try
-            {
-                return text.PlainText ?? string.Empty;
-            }
-            catch (Exception ex) when (!(ex is OutOfMemoryException))
-            {
-                return text.Value ?? string.Empty; // mã định dạng lạ: đưa chữ gốc
-            }
-        }
-
         private void Measure(Dimension dimension, string layer)
         {
             _dimTotal++;
@@ -238,7 +233,7 @@ namespace AIchatREVIT.CadReader
                 return;
             }
 
-            string shown = written.Trim().Length == 0 ? string.Empty : DxfText.Decode(Plain(new MText { Value = written })).Trim();
+            string shown = written.Trim().Length == 0 ? string.Empty : DxfText.Decode(DxfText.Plain(written)).Trim();
             _overrides.Add(JsonValue.NewObject()
                 .Add("layer", layer)
                 .Add("style", style)
@@ -289,7 +284,7 @@ namespace AIchatREVIT.CadReader
             var values = JsonValue.NewArray();
             foreach (AttributeEntity attribute in insert.Attributes.Take(CadLimits.MaxAttributesPerInsert))
             {
-                string value = DxfText.Decode(attribute.MText != null ? Plain(attribute.MText) : attribute.Value).Trim();
+                string value = DxfText.Decode(attribute.MText != null ? DxfText.Plain(attribute.MText.Value) : attribute.Value).Trim();
                 value = Cut(value, CadLimits.MaxTextChars);
                 values.Append(JsonValue.NewObject()
                     .Add("tag", Name(attribute.Tag))
@@ -300,11 +295,11 @@ namespace AIchatREVIT.CadReader
             title.Samples.Add(JsonValue.NewObject().Add("where", where).Add("values", values));
         }
 
-        private JsonValue Result(CadDocument document, bool dwg, int errors)
+        private JsonValue Result(CadDocument document, bool dwg, int errors, string version)
         {
             var result = JsonValue.NewObject()
                 .Add("format", dwg ? "DWG" : "DXF")
-                .Add("version", document.Header.Version.ToString())
+                .Add("version", version)
                 .Add("units", document.Header.InsUnits.ToString())
                 .Add("errors", errors)
                 .Add("stopped", _stopped)

@@ -234,6 +234,118 @@ namespace AIchatREVIT.Tests.Projects
             Assert.DoesNotContain("H\u00B9nh", All(content));
         }
 
+        // ---------------- rà độc lập: mã MTEXT, bảng mã 1258, DXF bị cắt, lọc chữ khi nghi font cũ ----------------
+
+        [Theory]
+        [InlineData(@"Thép\~CB400", "Thép CB400")]
+        [InlineData(@"{\L gạch chân\l} \Ogạch trên\o \Kngang\k", "gạch chân gạch trên ngang")]
+        [InlineData(@"\W0.8;\Q15;\T1.2;co giãn", "co giãn")]
+        [InlineData(@"dày \S1/2; và \S3#4; sai \S+0.1^-0.2;", "dày 1/2 và 3/4 sai +0.1 -0.2")]
+        [InlineData(@"\pxqc;\H2.5x;\C1;\c255;\A1;{\fArial|b0|i0;chữ}", "chữ")]
+        [InlineData(@"a\Xb\Nc^Id^Je", "a b c d e")]
+        [InlineData(@"\{ngoặc\} \\gạch \U+1EA7", @"{ngoặc} \gạch ầ")]
+        [InlineData(@"thiếu chấm phẩy \H", "thiếu chấm phẩy")]
+        public void MTextCodes_AreRemoved_TheWordsStay(string raw, string expected)
+        {
+            var entities = new[] { "0 MTEXT", "8 G", "10 0", "20 0", "40 2.5", "1 " + Escape(raw) };
+            Assert.Contains("- \"" + expected + "\" (model)", Good(TestCad.Dxf(entities: entities)));
+        }
+
+        /// <summary>Chữ Việt trong DXF mẫu (bảng mã 1252) viết bằng \U+xxxx.</summary>
+        private static string Escape(string text) => string.Concat(text.Select(c => c < 128 ? c.ToString() : "\\U+" + ((int)c).ToString("X4")));
+
+        [Theory]
+        [InlineData("ANSI_1258")]
+        [InlineData("ansi_1258")]
+        public void OldDxfInTheVietnameseCodePage_ReadsWithItsAccents(string codePage)
+        {
+#if NET
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+#endif
+            // Bảng mã 1258: "ư", "ơ", "đ" là một byte, dấu thanh là byte rời đứng sau.
+            string dxf = TestCad.Pairs(new[]
+            {
+                "0 SECTION", "2 HEADER", "9 $ACADVER", "1 AC1015", "9 $DWGCODEPAGE", "3 " + codePage, "0 ENDSEC",
+                "0 SECTION", "2 ENTITIES", "0 TEXT", "8 T\u01af\u01a0\u0300NG", "10 0", "20 0", "40 2.5", "1 \u0110\u01b0\u01a1\u0300ng \u00f4\u0301ng", "0 ENDSEC", "0 EOF",
+            });
+            string text = Good(Encoding.GetEncoding(1258).GetBytes(dxf));
+            Assert.Contains("# Bản vẽ DXF (AC1015)", text);
+            Assert.Contains("\"\u0110\u01b0\u1eddng \u1ed1ng\"", text, StringComparison.Ordinal);
+            Assert.Contains("T\u01af\u1edcNG | ", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("\ufffd", text);
+        }
+
+        [Theory]
+        [InlineData(12)] // mất dòng EOF
+        [InlineData(400)]
+        public void CutDxf_WithObjects_IsReadInPart_AndSaysSo(int cut)
+        {
+            var entities = new List<string>();
+            for (int i = 0; i < 40; i++)
+            {
+                entities.AddRange(TestCad.TextEntity("A", "ghi chu " + i));
+            }
+
+            byte[] dxf = TestCad.Dxf(entities: entities);
+            DocumentContent content = Read(dxf.Take(dxf.Length - cut).ToArray());
+            Assert.Equal(ReadStatus.Partial, content.Status);
+            Assert.True((content.Notes & ReadNotes.CadReadErrors) != 0);
+            Assert.Contains("CHỈ đọc được một phần", All(content));
+            Assert.Contains("ghi chu 0", All(content));
+        }
+
+        [Fact]
+        public void WhenTheDetectorSuspectsTheWholeDrawing_AsciiAndUnicodeVietnameseStay()
+        {
+            var styles = TestCad.Style("CHU-CU", ".VnTime");
+            var entities = new List<string>();
+            entities.AddRange(TestCad.TextEntity("A", "C\u00E9ng h\u00DFa x\u00B7 h\u00E9i ch\u00F1 ngh\u00DCa Vi\u00D6t Nam", "CHU-CU"));
+            entities.AddRange(TestCad.TextEntity("A", "\u00AE\u00E9c l\u00CBp - T\u00F9 do - H\u00B9nh ph\u00F3c", "CHU-CU"));
+            entities.AddRange(TestCad.TextEntity("B", "KC-01 1:50"));
+            entities.AddRange(TestCad.TextEntity("B", Escape("Mặt bằng")));
+
+            DocumentContent content = Read(TestCad.Dxf(styles: styles, entities: entities));
+            string text = All(content);
+            Assert.Equal(2, content.WithheldTexts);
+            Assert.Contains("KC-01 1:50", text);
+            Assert.Contains("Mặt bằng", text);
+            Assert.DoesNotContain("C\u00E9ng", text);
+        }
+
+        [Fact]
+        public void ShortLegacyTexts_ThatOnlyTogetherLookWrong_AreAllWithheld()
+        {
+            var entities = new List<string>();
+            foreach (string word in new[] { "g\u00B9ch", "t\u00AD\u00EAng", "c\u00B8o", "b\u00B5n" })
+            {
+                entities.AddRange(TestCad.TextEntity("A", word));
+            }
+
+            DocumentContent content = Read(TestCad.Dxf(entities: entities));
+            Assert.Equal(4, content.WithheldTexts);
+        }
+
+        [Fact]
+        public void DimensionBlocks_AreNotCountedAsDrawingText()
+        {
+            var blocks = TestCad.Block("*D1", "", TestCad.TextEntity("A", "chu trong kich thuoc"));
+            var entities = TestCad.TextEntity("A", "chu cua ban ve");
+            string text = Good(TestCad.Dxf(blocks: blocks, entities: entities));
+            Assert.Contains("chu cua ban ve", text);
+            Assert.DoesNotContain("chu trong kich thuoc", text);
+        }
+
+        [Fact]
+        public void HugeMTextWithBrokenCodes_IsStillReadWellWithinTheTimeLimit()
+        {
+            var entities = new List<string> { "0 MTEXT", "8 A", "10 0", "20 0", "40 2.5" };
+            entities.AddRange(Enumerable.Repeat("3 " + string.Concat(Enumerable.Repeat("\\S1{", 60)), 2000));
+            entities.Add("1 xong");
+            var watch = Stopwatch.StartNew();
+            Good(TestCad.Dxf(entities: entities));
+            Assert.True(watch.Elapsed < CadLimits.ReadTimeout, watch.Elapsed.ToString());
+        }
+
         // ---------------- hỏng, quá lớn, giả đuôi ----------------
 
         public static IEnumerable<object[]> BrokenFiles()
@@ -253,8 +365,8 @@ namespace AIchatREVIT.Tests.Projects
             yield return new object[] { "DWG cắt nửa", dwg.Take(dwg.Length / 2).ToArray() };
             yield return new object[] { "DWG cắt đầu", dwg.Take(100).ToArray() };
             byte[] dxf = TestCad.Drawing(ACadVersion.AC1018, true);
-            yield return new object[] { "DXF cắt nửa", dxf.Take(dxf.Length / 2).ToArray() };
-            yield return new object[] { "DXF mất đuôi", dxf.Take(dxf.Length - 12).ToArray() };
+            // DXF bị cắt mà còn đối tượng thì đọc một phần (test riêng); cắt trước khi có đối tượng nào thì vẫn là hỏng.
+            yield return new object[] { "DXF cắt đầu", dxf.Take(400).ToArray() };
             yield return new object[] { "DXF rỗng ruột", Encoding.ASCII.GetBytes("  0\nSECTION\n  2\nENTITIES\nrac rac\n  0\nEOF\n") };
         }
 
