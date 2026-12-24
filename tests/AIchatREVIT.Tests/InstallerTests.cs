@@ -858,6 +858,91 @@ namespace AIchatREVIT.Tests
             }
         }
 
+        /// <summary>Kiểm tĩnh cho máy không có PowerShell: bước quét đường dẫn máy build còn đó và chạy trên mọi file sẽ đóng gói.</summary>
+        [Fact]
+        public void CheckPackage_LooksForTheBuildMachinePath()
+        {
+            string script = ReadText("installer", "check-package.ps1").Replace("\r\n", "\n");
+            Assert.Contains("$commonRoot = '/_/'", script);
+            int loop = script.IndexOf("foreach ($file in Get-ChildItem -LiteralPath $dir -Recurse -File -Force)", StringComparison.Ordinal);
+            int scan = script.IndexOf("$pathProblem = Get-BuildPathProblem $file.Name $bytes", StringComparison.Ordinal);
+            Assert.True(loop > 0 && scan > loop, "check-package.ps1 phải quét từng file sẽ đóng gói");
+            Assert.Contains("if ($pathProblem) { $problems.Add(", script);
+        }
+
+        [Fact]
+        public void CheckPackage_RejectsFilesThatCarryTheBuildMachinePath()
+        {
+            string? shell = FindPowerShell();
+            if (shell == null)
+            {
+                return; // như bài trên: CI Windows luôn có PowerShell
+            }
+
+            var roots = new List<string>();
+            string source = RepoLayout.Root.TrimEnd('/', '\\');
+            string built = Path.Combine(AppContext.BaseDirectory, "AIchatREVIT.Json");
+            byte[] symbols = File.ReadAllBytes(built + ".pdb");
+            void Check(int expected, string what, string file, byte[] content)
+            {
+                string root = NewPackage(roots);
+                File.WriteAllBytes(Touch(root, "Revit2024", "AIchatREVIT", file), content);
+                int exitCode = RunCheck(shell, root, out string output);
+                Assert.True(exitCode == expected, what + ": mã thoát " + exitCode + "\n" + output);
+                Assert.True(expected == 0 || output.Contains(file + ": "), what + ": phải nêu tên file\n" + output);
+            }
+
+            try
+            {
+                // Sạch: file thật vừa build; đường dẫn của nhà phát hành trong thư viện bên thứ ba không phải của mình.
+                Check(0, "dll thật", "AIchatREVIT.Json.dll", File.ReadAllBytes(built + ".dll"));
+                Check(0, "pdb thật", "AIchatREVIT.Json.pdb", symbols);
+                Check(0, "thư viện bên thứ ba", "ACadSharp.dll", DebugEntry("D:\\a\\ACadSharp\\ACadSharp.pdb"));
+
+                // Thư mục mã nguồn dạng chữ: UTF-8, UTF-16 (cả khi lệch một byte), khác hoa thường, trong file cấu hình.
+                Check(1, "utf-8", "AIchatREVIT.Json.dll", Encoding.UTF8.GetBytes("MZ\0" + source + "\0"));
+                Check(1, "utf-16", "AIchatREVIT.Json.dll", Encoding.Unicode.GetBytes("MZ" + source));
+                Check(1, "utf-16 lệch một byte", "AIchatREVIT.Json.dll", new byte[] { 1 }.Concat(Encoding.Unicode.GetBytes("MZ" + source)).ToArray());
+                Check(1, "khác hoa thường", "AIchatREVIT.Json.dll", Encoding.UTF8.GetBytes("MZ\0" + source.ToUpperInvariant() + "\0"));
+                Check(1, "gạch chéo xuôi", "AIchatREVIT.Json.pdb", symbols.Concat(Encoding.UTF8.GetBytes(source.Replace('\\', '/'))).ToArray());
+                Check(1, "gạch chéo kép trong json", "AIchatREVIT.Addin.deps.json", Encoding.UTF8.GetBytes("{\"p\":\"" + source.Replace("\\", "\\\\") + "\"}"));
+
+                // Build ở máy khác hay thư mục khác: đường dẫn .pdb trong .dll, tên file mã trong .pdb.
+                Check(1, "đường dẫn .pdb của máy khác", "AIchatREVIT.Json.dll", DebugEntry("C:\\Users\\ten-may\\src\\AIchatREVIT.Json.pdb"));
+                Check(0, "đường dẫn .pdb dưới gốc chung", "AIchatREVIT.Json.dll", DebugEntry("/_/src/AIchatREVIT.Json/AIchatREVIT.Json.pdb"));
+                Check(1, "tên file mã ngoài gốc chung", "AIchatREVIT.Json.pdb", ReplaceBytes(symbols, new byte[] { 1, (byte)'_' }, new byte[] { 1, (byte)'x' }));
+                Check(1, "pdb không đọc được", "AIchatREVIT.Json.pdb", Encoding.ASCII.GetBytes("Microsoft C/C++ MSF 7.00 0123456789"));
+            }
+            finally
+            {
+                foreach (string root in roots.Where(Directory.Exists))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        /// <summary>Mục gỡ lỗi của file PE: chữ RSDS, 16 byte mã, 4 byte số, rồi đường dẫn .pdb.</summary>
+        private static byte[] DebugEntry(string pdbPath) =>
+            Encoding.ASCII.GetBytes("MZ\0RSDS").Concat(Enumerable.Repeat((byte)7, 20)).Concat(Encoding.UTF8.GetBytes(pdbPath + "\0")).ToArray();
+
+        private static byte[] ReplaceBytes(byte[] data, byte[] from, byte[] to)
+        {
+            byte[] result = data.ToArray();
+            int changed = 0;
+            for (int i = 0; i + from.Length <= data.Length; i++)
+            {
+                if (data.Skip(i).Take(from.Length).SequenceEqual(from))
+                {
+                    to.CopyTo(result, i);
+                    changed++;
+                }
+            }
+
+            Assert.True(changed > 0, "không thấy đoạn cần đổi");
+            return result;
+        }
+
         [Fact]
         public void CustomPages_UseNoHardPixelSizes_ThatBreakAtLargeWindowsScaling()
         {

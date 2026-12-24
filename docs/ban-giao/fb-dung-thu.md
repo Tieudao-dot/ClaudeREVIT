@@ -26,6 +26,7 @@ thật `docs/dung-thu/can-thu-lai.md`; câu chữ (đã duyệt 24/12/2026) `doc
 | 4 | S8: có một id không xoá được thì từ chối cả lệnh trước khi hỏi | Một lệnh, một kết quả; trợ lý gọi lại được ngay vì có id |
 | 5 | S5: cửa sổ thẻ bị đóng từ ngoài vẫn tính là khách từ chối, chỉ ghi mã riêng | Chưa phân biệt chắc với khách bấm X |
 | 6 | S1: đưa cách sửa thử vào mã dù chưa chứng minh | Thay đổi nhỏ, đúng mẫu gọi thường gặp, không có bằng chứng chống; S12 sẽ cho biết gốc nếu vẫn hỏng |
+| 7 | Thêm bước quét đường dẫn máy build vào `installer/check-package.ps1` ngay, không chờ bản thử kế | Luồng chính chọn 24/12/2026; chỉ thêm kiểm, không đổi bộ cài |
 
 ## So với nhánh `rvt/fb-dung-thu-12-loi` @ `67bb8c0`
 
@@ -96,6 +97,9 @@ Mã cuối ở `c489f53` (các commit sau chỉ là tài liệu). Build 2025–2
 - Bài canh `BuildPathTests` (đỏ trước khi sửa): quét file cạnh bộ test và mọi đời có trong `out/`. `out/` còn bản build cũ thì bài đỏ, build lại là hết.
 - Không đụng `.github/`, `build.ps1`, bộ cài; không thêm thư viện. Chưa chạy CI Windows: kiểm ở lần chạy đủ của bản thử kế.
 - Test độc lập ĐẠT trên máy cloud (`fb-dung-thu-test-c.md`): net10.0 6308/6308, build 2024–2027 0 lỗi 0 cảnh báo; sửa hai chỗ yếu của bài canh.
-- Khe hở đã biết, chưa sửa: ở lần chạy CI đủ, job `build` không chạy test còn job test không có `out/`, nên bài canh không quét add-in đã đóng gói. Vá
-  phải thêm bước quét vào `build.ps1` hoặc `installer/check-package.ps1`: chờ luồng chính.
+- `BuildPathTests` không thấy add-in đã đóng gói ở lần chạy CI đủ (job `build` không chạy test, job test không có `out/`). Vá:
+  `installer/check-package.ps1` quét mọi file sẽ vào bộ cài, cùng tiêu chí, và từ chối cả file build ở máy hay thư mục khác. Chỉ thêm bước kiểm, bộ
+  cài không đổi. Ca thử: `InstallerTests.CheckPackage_RejectsFilesThatCarryTheBuildMachinePath` (file sạch qua, file bẩn bị từ chối), kiểm tĩnh
+  `CheckPackage_LooksForTheBuildMachinePath`. Đã chạy bằng PowerShell 7.6 trên máy cloud, kể cả trên `out/` thật (227 file, đạt). **Chưa chạy trên
+  Windows, chưa chạy bằng Windows PowerShell 5.1.**
 - Bộ cài đã phát (tới 26.12.7) không đổi.

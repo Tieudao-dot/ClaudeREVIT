@@ -22,6 +22,11 @@
   Device management (level 1): no packed file may contain a private key or a Google Sheet link (checked as ASCII and
   UTF-16 text, so string constants inside DLLs are seen too). The web app link and the public key in the add-in DLL are
   there on purpose (docs/quan-ly-thiet-bi/giao-thuc.md section 4.2).
+  Build machine path (owner, 24/12/2026): no packed file may carry the source folder of the machine that built it, because
+  that path can show the Windows account name. Same rule as tests/AIchatREVIT.Tests/BuildPathTests.cs; the common root
+  "/_/" (PathMap in Directory.Build.props) is the only one allowed. Three places are checked: the folder as text (UTF-8 and
+  UTF-16, any letter case) in .dll, .exe, .pdb, .json, .config, .addin; the .pdb path written in our .dll / .exe; the
+  source file names in our .pdb. The last two also catch a file built on another machine or in another folder.
   Folders other than out/Revit<version>/ (for example out/_kiem-tra) are not packed and not checked.
   Exit code 0 = OK, 1 = problem (the reason is printed). Messages are ASCII (Windows PowerShell 5.1 reads files without BOM as ANSI).
 
@@ -82,6 +87,98 @@ function Get-FrameworkMarker([string]$targetFramework) {
     return $null
 }
 $allMarkers = @($frameworkOf.Values | ForEach-Object { Get-FrameworkMarker $_ } | Where-Object { $_ } | Sort-Object -Unique)
+
+# Source folder of this machine, as it could be written in a built file. Latin-1 keeps one char per byte, so any byte offset matches.
+$latin1 = [System.Text.Encoding]::GetEncoding(28591)
+$commonRoot = '/_/'
+$sourceRoot = (Split-Path -Parent $PSScriptRoot).TrimEnd('\', '/')
+$sourceRootMarkers = @()
+if ($sourceRoot.Length -ge 4) {
+    foreach ($text in @($sourceRoot, $sourceRoot.Replace('\', '/'), $sourceRoot.Replace('\', '\\')) | Sort-Object -Unique) {
+        $sourceRootMarkers += $latin1.GetString([System.Text.Encoding]::UTF8.GetBytes($text))
+        $sourceRootMarkers += $latin1.GetString([System.Text.Encoding]::Unicode.GetBytes($text))
+    }
+}
+
+# Reads a compressed unsigned integer (ECMA-335 II.23.2). Returns the value and the next position.
+function Read-CompressedInt([byte[]]$data, [int]$at) {
+    $first = [int]$data[$at]
+    if (($first -band 0x80) -eq 0) { return @($first, ($at + 1)) }
+    if (($first -band 0x40) -eq 0) { return @(((($first -band 0x3F) * 256) + $data[$at + 1]), ($at + 2)) }
+    return @(((($first -band 0x1F) * 16777216) + ($data[$at + 1] * 65536) + ($data[$at + 2] * 256) + $data[$at + 3]), ($at + 4))
+}
+
+# Names of the source files in a portable PDB (table Document; same reader as BuildPathTests.DocumentNames). Throws when the
+# file is not a portable PDB: such a file cannot be checked, so it is refused.
+function Get-PdbSourceName([byte[]]$pdb) {
+    if ($pdb.Length -lt 32 -or [System.BitConverter]::ToUInt32($pdb, 0) -ne 0x424A5342) { throw 'not a portable PDB' }
+    $at = 16 + [System.BitConverter]::ToInt32($pdb, 12)
+    $streams = [System.BitConverter]::ToUInt16($pdb, $at + 2)
+    $at += 4
+    $tables = -1
+    $blobs = -1
+    for ($i = 0; $i -lt $streams; $i++) {
+        $offset = [System.BitConverter]::ToInt32($pdb, $at)
+        $end = [System.Array]::IndexOf($pdb, [byte]0, $at + 8)
+        $name = [System.Text.Encoding]::ASCII.GetString($pdb, $at + 8, $end - $at - 8)
+        $at += 8 + (($end - $at - 8 + 4) -band -4)
+        if ($name -ceq '#~') { $tables = $offset }
+        elseif ($name -ceq '#Blob') { $blobs = $offset }
+    }
+    if ($tables -lt 0 -or $blobs -lt 0) { throw 'PDB without tables' }
+
+    # Bit 0x30 of the 64-bit table mask is Document; in a standalone PDB it is the first table.
+    $present = 0
+    for ($i = 0; $i -lt 8; $i++) {
+        $mask = [int]$pdb[$tables + 8 + $i]
+        if ($i -lt 6 -and $mask -ne 0) { throw 'not a standalone PDB' }
+        for ($bit = 1; $bit -lt 256; $bit *= 2) { if ($mask -band $bit) { $present++ } }
+    }
+    if (-not ($pdb[$tables + 14] -band 1)) { throw 'PDB without source files' }
+    $rows = [System.BitConverter]::ToInt32($pdb, $tables + 24)
+    $blobIndex = if ($pdb[$tables + 6] -band 4) { 4 } else { 2 }
+    $guidIndex = if ($pdb[$tables + 6] -band 2) { 4 } else { 2 }
+    $row = $tables + 24 + (4 * $present)
+    for ($i = 0; $i -lt $rows; $i++) {
+        $index = if ($blobIndex -eq 4) { [System.BitConverter]::ToInt32($pdb, $row) } else { [int][System.BitConverter]::ToUInt16($pdb, $row) }
+        $row += (2 * $blobIndex) + (2 * $guidIndex)
+        $length, $pos = Read-CompressedInt $pdb ($blobs + $index)
+        $last = $pos + $length
+        $separator = if ($pdb[$pos] -eq 0) { '' } else { [string][char]$pdb[$pos] }
+        $pos++
+        $parts = New-Object System.Collections.Generic.List[string]
+        while ($pos -lt $last) {
+            $part, $pos = Read-CompressedInt $pdb $pos
+            $size, $start = Read-CompressedInt $pdb ($blobs + $part)
+            $parts.Add([System.Text.Encoding]::UTF8.GetString($pdb, $start, $size))
+        }
+        [string]::Join($separator, $parts)
+    }
+}
+
+# Why a packed file may not ship because of the build machine path, or $null when it is clean.
+function Get-BuildPathProblem([string]$name, [byte[]]$bytes) {
+    if ($name -notmatch '(?i)\.(dll|exe|pdb|json|config|addin)$') { return $null }
+    $content = $latin1.GetString($bytes)
+    foreach ($marker in $sourceRootMarkers) {
+        if ($content.IndexOf($marker, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) { return 'contains the source folder of the build machine' }
+    }
+    if ($name -notmatch '(?i)^AIchatREVIT\.') { return $null }
+    if ($name -match '(?i)\.(dll|exe)$') {
+        foreach ($match in [regex]::Matches($content, 'RSDS[\s\S]{20}([^\x00]{1,1000}\.pdb)\x00')) {
+            if (-not $match.Groups[1].Value.StartsWith($commonRoot, [System.StringComparison]::Ordinal)) { return "its .pdb path is not under '$commonRoot'" }
+        }
+    }
+    elseif ($name -match '(?i)\.pdb$') {
+        try { $sources = @(Get-PdbSourceName $bytes) }
+        catch { return "its source file names cannot be read ($($_.Exception.Message))" }
+        if ($sources.Count -eq 0) { return 'it names no source file' }
+        foreach ($source in $sources) {
+            if (-not $source.StartsWith($commonRoot, [System.StringComparison]::Ordinal)) { return "a source file name is not under '$commonRoot'" }
+        }
+    }
+    return $null
+}
 
 $problems = New-Object System.Collections.Generic.List[string]
 
@@ -158,9 +255,11 @@ foreach ($version in $RevitVersions) {
         }
     }
 
-    # Device management: private keys and Sheet links must never ship (only the owner's Apps Script holds them).
+    # Build machine path, then device management: private keys and Sheet links must never ship (only the owner's Apps Script holds them).
     foreach ($file in Get-ChildItem -LiteralPath $dir -Recurse -File -Force) {
         $bytes = [System.IO.File]::ReadAllBytes($file.FullName)
+        $pathProblem = Get-BuildPathProblem $file.Name $bytes
+        if ($pathProblem) { $problems.Add("Revit${version}: $($file.Name): $pathProblem (see PathMap in Directory.Build.props; rebuild)") }
         $texts = @([System.Text.Encoding]::ASCII.GetString($bytes), [System.Text.Encoding]::Unicode.GetString($bytes))
         foreach ($marker in $secretMarkers) {
             foreach ($text in $texts) {
