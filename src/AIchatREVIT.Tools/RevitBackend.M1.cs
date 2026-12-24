@@ -89,7 +89,7 @@ namespace AIchatREVIT.Tools
         }
 
         /// <summary>Điều phần tử cho biết về loại của nó (danh mục quyết định loại).</summary>
-        private static ElementFacts M1FactsOf(Element element)
+        internal static ElementFacts M1FactsOf(Element element)
         {
             var facts = new ElementFacts { IsType = element is ElementType };
             if (element is ElementType)
@@ -207,7 +207,7 @@ namespace AIchatREVIT.Tools
             .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        private static string M1NameOf(Element element, Element? type)
+        internal static string M1NameOf(Element element, Element? type)
         {
             if (element is FamilyInstance instance && instance.Symbol != null)
             {

@@ -24,6 +24,7 @@ namespace AIchatREVIT.Tools.Core
                 ShopDimensionTools.Group,
 
                 // a7: dò va chạm (nhóm tên "shop-a7-…") thêm ngay dưới dòng này.
+                ClashTools.Group,
 
                 // a8: lần sửa, xuất (nhóm tên "shop-a8-…") thêm ngay dưới dòng này.
 

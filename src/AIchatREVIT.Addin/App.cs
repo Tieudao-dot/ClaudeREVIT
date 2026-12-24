@@ -40,6 +40,7 @@ namespace AIchatREVIT.Addin
                 // MCP server cho Claude Code (giai đoạn 3). Lỗi thì không hiện hộp thoại: khung chat nhắc ở mỗi lượt, Claude vẫn
                 // trả lời được nhưng chưa thao tác được mô hình.
                 AddinServices.Mcp = McpHost.Start();
+                AddinServices.Mcp.Watch(application);
             }
             catch (Exception ex)
             {

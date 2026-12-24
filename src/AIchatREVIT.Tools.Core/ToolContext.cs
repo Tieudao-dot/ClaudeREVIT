@@ -37,6 +37,9 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Danh mục loại phần tử (đợt vẽ shop A1). Test thay bằng danh mục có thêm loại giả.</summary>
         public ElementCatalog Catalog { get; internal set; } = ElementCatalog.Default;
 
+        /// <summary>Vẽ shop A7: nơi chọn và phóng tới phần tử cho khách xem (<c>check_3d show</c>); add-in gắn, không có thì null.</summary>
+        public IElementViewer? ElementViewer { get; internal set; }
+
         /// <summary>
         /// Đợt UX nhóm D: nơi lệnh báo tiến độ và nhận yêu cầu huỷ của người dùng (ToolService gắn khi chạy lệnh trên luồng chính;
         /// chạy ngoài ToolService thì không báo, không huỷ).
@@ -127,6 +130,8 @@ namespace AIchatREVIT.Tools.Core
             }
 
             LastIntent = intent;
+            // Khách đang xem file khác thì không hỏi, không ghi. Kiểm lại lần nữa sau cổng an toàn: thẻ xác nhận có thể mở lâu.
+            DocumentGuard.Check(Backend);
             if (intent.ElementIds.Count > 0)
             {
                 string? problem = Backend.ElementsProblem(intent.ElementIds);
@@ -142,6 +147,7 @@ namespace AIchatREVIT.Tools.Core
                 throw new SafetyRefusalException(decision.Reason ?? ToolErrors.WriteRefused, decision.DeclinedByUser);
             }
 
+            DocumentGuard.Check(Backend);
             if (intent.Plan == null)
             {
                 WriteOutcome<T> plain = Backend.RunWrite(intent.ToolName, intent.Scope, work);

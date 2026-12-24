@@ -21,6 +21,12 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Lý do không làm được (không có dự án, family editor, chỉ đọc…), hoặc null nếu được.</summary>
         string? DocumentProblem(bool forWrite);
 
+        /// <summary>Mã (trong phiên Revit) của tài liệu mà lệnh ghi sẽ ghi vào; null khi không có tài liệu. Không đổi khi lưu hay đổi tên file.</summary>
+        string? DocumentKey { get; }
+
+        /// <summary>Mã của tài liệu khách đang xem, đọc TRỰC TIẾP từ Revit lúc gọi (cùng dạng với <see cref="DocumentKey"/>).</summary>
+        string? ActiveDocumentKey { get; }
+
         ModelInfo GetModelInfo();
 
         IReadOnlyList<LevelInfo> GetLevels();

@@ -314,6 +314,9 @@ Vẽ shop việc B2: chỗ cắm gói lệnh (lệnh của gói chỉ hiện khi
 
 Vẽ shop việc A5 (bản vẽ 2D): gói shop nay có 7 lệnh (cài đặt view, mẫu view, ẩn hiện, ghi chú, cao độ, tự ghi kích thước mặt bằng, nét chi tiết); `create_views`, `create_dimensions`, `tag_elements` được nâng. Bàn giao [`docs/ban-giao/ve-shop-a5.md`](docs/ban-giao/ve-shop-a5.md), thử tay [`docs/checklist-ve-shop-a5.md`](docs/checklist-ve-shop-a5.md). Chưa thử trên Revit thật.
 
+Vẽ shop: lệnh ghi và xuất không chạy khi bạn đã đổi sang file Revit khác trong lúc lệnh chờ. Bàn giao [`docs/ban-giao/ve-shop-doi-file.md`](docs/ban-giao/ve-shop-doi-file.md), thử tay [`docs/checklist-ve-shop-doi-file.md`](docs/checklist-ve-shop-doi-file.md).
+Vẽ shop việc A7: lệnh `check_3d` dò va chạm (chỉ đọc), kể cả file Revit liên kết; bàn giao [`docs/ban-giao/ve-shop-a7.md`](docs/ban-giao/ve-shop-a7.md), thử tay [`docs/checklist-ve-shop-a7.md`](docs/checklist-ve-shop-a7.md). Chưa thử trên Revit thật.
+
 ## Cấu trúc
 
 ```
