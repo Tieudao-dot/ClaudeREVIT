@@ -916,6 +916,15 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     án.
   Bài học ghi lại: thread gắn máy chủ dự án không nhận được tin của luồng chính, nên không giao việc sửa mã ở thread đó;
   việc sửa mã luôn mở ở thread cloud riêng do luồng chính mở.
+- **24/12/2026, sửa 12 lỗi dùng thử xong phần mã** (luồng chính đã kiểm): `rvt/fb-dung-thu` @ `c3fb499`, mã cuối
+  `c489f53` (= `rvt/fb-dung-thu-test`), tách từ `rvt/ve-shop` @ `cc9d1a9`. CI lần thường `51637726460` xanh (Revit 2024,
+  net48 6290 + 3 bài); lần trước `51635196140` đỏ một bài (danh sách lệnh lõi 110.016 / 110.000 ký tự), sửa bằng rút gọn
+  hai câu mô tả, không nới trần. Chưa có lần chạy đủ, chưa đổi số phiên bản, chưa ra bản thử, chưa chạy trên Revit thật.
+  10 lỗi sửa trên Revit giả; S1 (`create_roof`) mới là cách sửa thử; S5 mới ghi đúng lý do. Hai chỗ xoá không thẻ hỏi
+  mới, đúng phạm vi đã chốt (S9 phòng diện tích 0, S10 lan can do chính lệnh sinh ra), có trong danh sách của
+  `SafetyBypassTests`. Lưu ý cho thread sau: danh sách lệnh lõi chỉ còn dư 51 ký tự trên net48; thêm lệnh thì phải rút
+  gọn chỗ khác. Danh sách thử lại trên Revit thật: `docs/dung-thu/can-thu-lai.md`; câu chữ chờ duyệt:
+  `docs/dung-thu/cho-duyet.md`.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
