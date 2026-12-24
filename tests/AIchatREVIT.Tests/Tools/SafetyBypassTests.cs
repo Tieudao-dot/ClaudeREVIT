@@ -135,6 +135,10 @@ namespace AIchatREVIT.Tests.Tools
                 // Lỗi dùng thử S9 (chủ dự án chốt 24/12/2026): create_rooms auto bỏ phòng diện tích 0 do CHÍNH lần gọi đó sinh ra, trong
                 // cùng Transaction (RoomAutoCleanup loại mọi phòng đã có trước; Nc3AttackTests và FbS6789Tests kiểm chi tiết).
                 "src/AIchatREVIT.Tools/RevitWriter.Lv1L2.cs: Delete(cleanup.Remove);",
+
+                // Lỗi dùng thử S10 (chủ dự án chốt 24/12/2026): create_stairs railings:false gỡ lan can Revit vừa tự dựng cho CHÍNH cầu thang
+                // đó, không thẻ hỏi (StairsRailingCleanup loại mọi lan can đã có trước; Nc3AttackTests và FbS10S11Tests kiểm chi tiết).
+                "src/AIchatREVIT.Tools/RevitWriter.Lv1L1.cs: Delete(own);",
             }), Sorted(revitLayer));
 
             var core = new List<string>();

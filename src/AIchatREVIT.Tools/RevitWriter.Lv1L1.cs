@@ -9,7 +9,7 @@ namespace AIchatREVIT.Tools
     /// <summary>
     /// Đợt LV1, luồng L1: ghi Revit cho <c>create_material</c>, <c>create_type</c> (lớp lệnh <c>TypeMaterialTools</c>). Hàm Revit API
     /// dùng ở đây (<c>Material.Create</c>, <c>ElementType.Duplicate</c>, <c>CompoundStructure.CreateSimpleCompoundStructure</c>,
-    /// <c>SetNumberOfShellLayers</c>, <c>HostObjAttributes.SetCompoundStructure</c>, <c>FillPatternElement.GetFillPatternElementByName</c>)
+    /// <c>SetNumberOfShellLayers</c>, <c>HostObjAttributes.SetCompoundStructure</c>, <c>FillPatternElement.GetFillPattern</c>)
     /// có cùng chữ ký ở cả bốn đời 2024–2027 (build bốn đời đạt). Chưa chạy trên Revit thật.
     /// </summary>
     internal sealed partial class RevitWriter
@@ -35,16 +35,23 @@ namespace AIchatREVIT.Tools
 
         private ElementId PatternId(string name, string path)
         {
-            FillPatternElement? pattern = FillPatternElement.GetFillPatternElementByName(_doc, FillPatternTarget.Drafting, name)
-                ?? FillPatternElement.GetFillPatternElementByName(_doc, FillPatternTarget.Model, name);
+            // Lỗi dùng thử S11: tên mẫu tô đặc của Revit có dấu < > ("<Solid fill>"), nên không dùng GetFillPatternElementByName.
+            List<FillPatternName> patterns = new FilteredElementCollector(_doc).OfClass(typeof(FillPatternElement)).Cast<FillPatternElement>()
+                .Select(p =>
+                {
+                    FillPattern fill = p.GetFillPattern();
+                    return new FillPatternName(RevitCompat.IdValue(p.Id), p.Name, fill.Target == FillPatternTarget.Drafting, fill.IsSolidFill);
+                })
+                .ToList();
+            FillPatternName? pattern = FillPatternNames.Find(patterns, name);
             if (pattern == null)
             {
-                List<string> names = new FilteredElementCollector(_doc).OfClass(typeof(FillPatternElement)).Cast<FillPatternElement>()
-                    .Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Take(ToolLimits.MaxListItems).ToList();
+                List<string> names = patterns.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase)
+                    .OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Take(ToolLimits.MaxListItems).ToList();
                 throw new ToolException(path + ": " + ToolErrors.NotFound("fill pattern", name, names) + " Nothing was changed.");
             }
 
-            return pattern.Id;
+            return RevitCompat.ToId(pattern.Id);
         }
 
         public Lv1L1CreatedType Lv1L1CreateType(Lv1L1TypeRequest request)
@@ -142,8 +149,15 @@ namespace AIchatREVIT.Tools
         /// rồi nối thêm tầng (<c>MultistoryStairs.Create</c> + <c>ConnectLevels</c>). Lan can dựng trước khi nối tầng vì Revit dựng lan can
         /// cho mọi tầng của cầu thang nhiều tầng.
         /// </summary>
-        private void QueueStairsFollowUp(ElementId stairsId, StairsRequest request, CreatedStairs result)
+        private void QueueStairsFollowUp(ElementId stairsId, StairsRequest request, CreatedStairs result, HashSet<long>? railingsBefore)
         {
+            // Lỗi dùng thử S10: gỡ lan can Revit tự dựng, TRƯỚC khi nối tầng (cầu thang nhiều tầng sẽ không chép chúng lên). Chỉ khi việc này
+            // chung được một bước Ctrl+Z với cầu thang; không thì để nguyên lan can và lệnh báo lại. Gỡ hỏng thì chỉ việc gỡ bị huỷ, cầu thang giữ.
+            if (railingsBefore != null && RevitTransactions.StairsStepsShareOneUndoStep(_doc))
+            {
+                RevitTransactions.AfterStairsScope(_doc, "remove the railings Revit made for the stairs", () => result.RailingsRemoved = RemoveOwnRailings(stairsId, railingsBefore));
+            }
+
             if (request.RailingTypeId.HasValue)
             {
                 ElementId railingTypeId = RevitCompat.ToId(request.RailingTypeId.Value);
@@ -179,6 +193,32 @@ namespace AIchatREVIT.Tools
                     result.ConnectedLevels = levelIds.Count;
                 }, essential: true);
             }
+        }
+
+        private HashSet<long> AllRailingIds() => new HashSet<long>(new FilteredElementCollector(_doc)
+            .OfClass(typeof(Autodesk.Revit.DB.Architecture.Railing)).ToElementIds().Select(RevitCompat.IdValue));
+
+        /// <summary>
+        /// Lỗi dùng thử S10: ngoại lệ DUY NHẤT không qua thẻ hỏi, chỉ lan can gắn với cầu thang lệnh vừa tạo và chưa có trước lệnh
+        /// (<see cref="StairsRailingCleanup"/>). Revit kéo theo cả cầu thang hay một lan can có sẵn thì ném lỗi để Transaction huỷ việc gỡ.
+        /// </summary>
+        private int RemoveOwnRailings(ElementId stairsId, HashSet<long> before)
+        {
+            _doc.Regenerate();
+            var stairs = (Autodesk.Revit.DB.Architecture.Stairs)_doc.GetElement(stairsId);
+            IReadOnlyList<long> own = StairsRailingCleanup.Plan(stairs.GetAssociatedRailings().Select(RevitCompat.IdValue), before);
+            if (own.Count == 0)
+            {
+                return 0;
+            }
+
+            Delete(own);
+            if (_doc.GetElement(stairsId) == null || before.Any(id => _doc.GetElement(RevitCompat.ToId(id)) == null))
+            {
+                throw new ToolException("removing them would also have removed the stairs or a railing that existed before.");
+            }
+
+            return own.Count;
         }
 
         /// <summary>Khoét lỗ chữ nhật theo hộp bao cầu thang trên mọi sàn của tầng <paramref name="levelId"/> nằm chồng lên cầu thang; trả số sàn đã khoét.</summary>

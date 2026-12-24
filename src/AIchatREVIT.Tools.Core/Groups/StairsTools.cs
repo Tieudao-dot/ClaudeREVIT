@@ -37,7 +37,7 @@ namespace AIchatREVIT.Tools.Core
                 .Optional("stairs_type", Schema.Name("Stairs type, \"Family: Type\" or the type name (from list_types kind=stairs). Default: the project's default stairs type."))
                 .Optional("through_levels", new ArraySchema("More levels above top_level to continue the same stairs to (a multistory stair: base_level to top_level is repeated on each storey).",
                     Schema.Name("Level name."), 1, ToolLimits.MaxStairsThroughLevels))
-                .Optional("railings", new BooleanSchema("Make sure the stairs have railings: if Revit made none, add them (default true). false = no railings.", ToolDefaults.StairsAutoRailing))
+                .Optional("railings", new BooleanSchema("Make sure the stairs have railings: if Revit made none, add them (default true). false = no railings: the ones Revit makes for these new stairs are removed.", ToolDefaults.StairsAutoRailing))
                 .Optional("railing_type", Schema.Name("Railing type, \"Family: Type\" or the type name (from list_types kind=railing). Default: the project's default railing type."))
                 .Optional("cut_floor_above", new BooleanSchema("Cut a hole in the floor at top_level where the stairs go through (default false). That changes the existing floor.", false));
 
@@ -114,6 +114,7 @@ namespace AIchatREVIT.Tools.Core
                             ThroughLevelIds = through.Select(l => l.Id).ToList(),
                             RailingTypeId = railing?.Id,
                             CutFloorLevelId = cut ? topLevel.Id : (long?)null,
+                            RemoveRailings = !Args.Bool(args, "railings", ToolDefaults.StairsAutoRailing),
                         }));
 
                         // Đọc sau khi bước hoàn tác đã đóng: Revit dựng lan can khi kết thúc chế độ sửa cầu thang.
@@ -140,9 +141,20 @@ namespace AIchatREVIT.Tools.Core
                         if (railings.HasValue)
                         {
                             body.Add("railings", railings.Value);
-                            if (railings.Value == 0)
+                            bool wanted = Args.Bool(args, "railings", ToolDefaults.StairsAutoRailing);
+                            if (!wanted && stairs.RailingsRemoved > 0)
                             {
-                                body.Add("railings_note", Args.Bool(args, "railings", ToolDefaults.StairsAutoRailing) && railing == null
+                                body.Add("railings_removed", stairs.RailingsRemoved);
+                            }
+
+                            if (!wanted && railings.Value > 0)
+                            {
+                                body.Add("railings_note", "railings is false, but the railings Revit made for these stairs could not be removed, so they are still there. "
+                                    + "Tell the user; remove them only if the user asks.");
+                            }
+                            else if (railings.Value == 0 && !(stairs.RailingsRemoved > 0))
+                            {
+                                body.Add("railings_note", wanted && railing == null
                                     ? "The project has no railing type loaded, so no railing was added. Load one (Insert > Load Family > Architecture > Railing) and use Architecture > Railing > Place on Stair/Ramp."
                                     : "No railings were created. If the user wants them: Architecture > Railing > Place on Stair/Ramp.");
                             }
