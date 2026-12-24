@@ -1808,6 +1808,11 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   "còn một bản cũ hơn" chỉ hiện khi bản giữ còn quý. Nhật ký chẩn đoán `logs\history.log` (`HistoryJournal`): chỉ mã băm và tên enum /
   tên loại lỗi, không tên file, đường dẫn, chữ chat; thêm trường mới phải giữ luật đó.
 
+- Đọc DWG, DXF trong thư mục dự án (vẽ shop, việc A3, 24/12/2026, chi tiết `docs/ban-giao/ve-shop-a3.md`): chương trình phụ
+  `src/AIchatREVIT.CadReader/` (nơi duy nhất dùng ACadSharp `[3.8.67]`, đi trong `cad\`), con số ở `Chat.Core/Projects/CadLimits.cs`
+  (biên dịch kèm cả hai bên), bản tóm tắt dựng ở `CadHelperOutput.cs`; không thêm lệnh, đi qua `read_project_files`. Test tạo
+  DWG / DXF lúc chạy (`Projects/TestCad.cs`), không commit file bản vẽ.
+
 ## Danh bạ thread (cập nhật khi thêm thread)
 
 | Thread | Session id | Phạm vi |

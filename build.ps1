@@ -247,6 +247,9 @@ foreach ($doc in @(@('docs/checklist-gd1.md', 'HUONG-DAN-THU-GD1.md'), @('docs/c
     }
 }
 
+# Shop drawing stage A3 (DWG / DXF reading).
+Copy-Item (Join-Path $root 'docs/checklist-ve-shop-a3.md') (Join-Path $out 'HUONG-DAN-THU-VE-SHOP-A3.md')
+
 Write-Host '== 4b. Code signing (optional)'
 $signing = Test-SigningConfigured
 if (-not $signing) {
