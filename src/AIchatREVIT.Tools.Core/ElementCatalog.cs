@@ -32,29 +32,29 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         private static readonly ElementCategoryDef[] DefaultEntries =
         {
-            Def("wall", "walls", "tường", Walls, Walls, Tag(Walls, "OST_WallTags", "wall", "walls", "tường", 4), primary: true, match: CategoryMatch.BasicWall),
-            Def("curtain_wall", "curtain_walls", "tường kính", Walls, null, primary: true, match: CategoryMatch.CurtainWall),
-            Def("floor", "floors", "sàn", "OST_Floors", "OST_Floors", Tag("OST_Floors", "OST_FloorTags", "floor", "floors", "sàn", 20), primary: true),
-            Def("ceiling", "ceilings", "trần", "OST_Ceilings", "OST_Ceilings", Tag("OST_Ceilings", "OST_CeilingTags", "ceiling", "ceilings", "trần", 21), primary: true),
-            Def("roof", "roofs", "mái", "OST_Roofs", "OST_Roofs", Tag("OST_Roofs", "OST_RoofTags", "roof", "roofs", "mái", 22), primary: true),
+            Def("wall", "walls", "tường", Walls, Walls, Tag(Walls, "OST_WallTags", "wall", "walls", "tường", 4), primary: true, match: CategoryMatch.BasicWall, renumber: true),
+            Def("curtain_wall", "curtain_walls", "tường kính", Walls, null, primary: true, match: CategoryMatch.CurtainWall, renumber: true),
+            Def("floor", "floors", "sàn", "OST_Floors", "OST_Floors", Tag("OST_Floors", "OST_FloorTags", "floor", "floors", "sàn", 20), primary: true, renumber: true),
+            Def("ceiling", "ceilings", "trần", "OST_Ceilings", "OST_Ceilings", Tag("OST_Ceilings", "OST_CeilingTags", "ceiling", "ceilings", "trần", 21), primary: true, renumber: true),
+            Def("roof", "roofs", "mái", "OST_Roofs", "OST_Roofs", Tag("OST_Roofs", "OST_RoofTags", "roof", "roofs", "mái", 22), primary: true, renumber: true),
             Def("column", "columns", "cột", "OST_Columns,OST_StructuralColumns", "OST_Columns", new[]
             {
                 Tag("OST_Columns", "OST_ColumnTags", "column", "columns", "cột", 5),
                 Tag("OST_StructuralColumns", "OST_StructuralColumnTags", "column", "structural columns", "cột kết cấu", 6),
-            }, primary: true, scheduleVietnamese: "cột kiến trúc"),
+            }, primary: true, renumber: true, scheduleVietnamese: "cột kiến trúc"),
             Def("beam", "beams", "dầm", "OST_StructuralFraming", "OST_StructuralFraming",
-                Tag("OST_StructuralFraming", "OST_StructuralFramingTags", "beam", "beams", "dầm", 7), primary: true, levelFromParameters: true),
+                Tag("OST_StructuralFraming", "OST_StructuralFramingTags", "beam", "beams", "dầm", 7), primary: true, renumber: true, levelFromParameters: true),
             Def("door", "doors", "cửa đi", "OST_Doors", "OST_Doors", Tag("OST_Doors", "OST_DoorTags", "door", "doors", "cửa đi", 1), primary: true,
                 renumber: true, byRoom: true),
             Def("window", "windows", "cửa sổ", "OST_Windows", "OST_Windows", Tag("OST_Windows", "OST_WindowTags", "window", "windows", "cửa sổ", 2), primary: true,
                 renumber: true, byRoom: true),
             Def("room", "rooms", "phòng", "OST_Rooms", "OST_Rooms", Tag("OST_Rooms", "OST_RoomTags", "room", "rooms", "phòng", 3), primary: true,
                 renumber: true, numberParameter: "Number"),
-            Def("stairs", "stairs", "cầu thang", "OST_Stairs", "OST_Stairs", Tag("OST_Stairs", "OST_StairsTags", "stairs", "stairs", "cầu thang", 23), primary: true,
+            Def("stairs", "stairs", "cầu thang", "OST_Stairs", "OST_Stairs", Tag("OST_Stairs", "OST_StairsTags", "stairs", "stairs", "cầu thang", 23), primary: true, renumber: true,
                 levelFromParameters: true),
             Def("railing", "railings", "lan can", "OST_StairsRailing", "OST_StairsRailing",
-                Tag("OST_StairsRailing", "OST_StairsRailingTags", "railing", "railings", "lan can", 24), primary: true, levelFromParameters: true),
-            Def("family", "families", "family", "", null, primary: true, match: CategoryMatch.OtherFamily,
+                Tag("OST_StairsRailing", "OST_StairsRailingTags", "railing", "railings", "lan can", 24), primary: true, renumber: true, levelFromParameters: true),
+            Def("family", "families", "family", "", null, primary: true, renumber: true, match: CategoryMatch.OtherFamily,
                 listExcludes: "OST_Doors,OST_Windows,OST_Columns,OST_StructuralColumns"),
             Def("grid", "grids", "trục", "OST_Grids", null, find: false, hasLevel: false),
             Def("level", "levels", "tầng", "OST_Levels", null, find: false, hasLevel: false),
@@ -62,13 +62,13 @@ namespace AIchatREVIT.Tools.Core
             // Loại thêm ở việc A1 (chung cho mọi bộ môn, chỉ ở mức liệt kê / tìm / thống kê / gắn tag / đánh số; không có lệnh vẽ riêng).
             Def("structural_column", "structural_columns", "cột kết cấu", "OST_StructuralColumns", "OST_StructuralColumns",
                 Tag("OST_StructuralColumns", "OST_StructuralColumnTags", "column", "structural columns", "cột kết cấu", 6), subset: true,
-                levelFromParameters: true),
+                renumber: true, levelFromParameters: true),
             Def("architectural_column", "architectural_columns", "cột kiến trúc", "OST_Columns", null,
-                Tag("OST_Columns", "OST_ColumnTags", "column", "columns", "cột", 5), subset: true),
+                Tag("OST_Columns", "OST_ColumnTags", "column", "columns", "cột", 5), subset: true, renumber: true),
             Def("curtain_panel", "curtain_panels", "tấm tường kính", "OST_CurtainWallPanels", "OST_CurtainWallPanels",
                 Tag("OST_CurtainWallPanels", "OST_CurtainWallPanelTags", "curtain panel", "curtain panels", "tấm tường kính", 25), renumber: true,
                 levelFromParameters: true),
-            Def("mullion", "mullions", "đố tường kính", "OST_CurtainWallMullions", "OST_CurtainWallMullions", levelFromParameters: true),
+            Def("mullion", "mullions", "đố tường kính", "OST_CurtainWallMullions", "OST_CurtainWallMullions", renumber: true, levelFromParameters: true),
             Common("foundation", "foundations", "móng", "OST_StructuralFoundation", "OST_StructuralFoundationTags"),
             Common("furniture", "furniture", "đồ đạc", "OST_Furniture", "OST_FurnitureTags"),
             Common("generic_model", "generic_models", "mô hình chung", "OST_GenericModel", "OST_GenericModelTags"),
@@ -206,7 +206,8 @@ namespace AIchatREVIT.Tools.Core
         public ElementCategoryDef? RenumberKindOf(ElementFacts element)
         {
             ElementCategoryDef? primary = PrimaryOf(element);
-            if (primary == null || primary.Renumber)
+            // Family của loại thêm sau (đồ đạc, thiết bị…) đánh số theo loại đó, không theo nhóm "family" chung.
+            if (primary == null || (primary.Renumber && primary.Match != CategoryMatch.OtherFamily))
             {
                 return primary;
             }

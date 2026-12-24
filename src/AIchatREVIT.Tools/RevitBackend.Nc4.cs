@@ -76,7 +76,10 @@ namespace AIchatREVIT.Tools
                     }
 
                     long id = RevitCompat.IdValue(element.Id);
-                    result.Add(new Nc4Taggable(id, target, element.Name, point.Value) { IsTagged = tagged.Contains(id) });
+                    // Vẽ shop A6: view đứng cần cả cao độ để đặt tag.
+                    BoundingBoxXYZ? box = Math.Abs(view.ViewDirection.Z) < 0.5 ? element.get_BoundingBox(view) : null;
+                    Vec3? center = box == null ? (Vec3?)null : new Vec3((box.Min.X + box.Max.X) / 2, (box.Min.Y + box.Max.Y) / 2, (box.Min.Z + box.Max.Z) / 2);
+                    result.Add(new Nc4Taggable(id, target, element.Name, point.Value) { IsTagged = tagged.Contains(id), Center = center });
                 }
             }
 

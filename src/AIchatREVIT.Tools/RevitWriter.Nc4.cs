@@ -68,7 +68,7 @@ namespace AIchatREVIT.Tools
             Element element = _doc.GetElement(RevitCompat.ToId(request.ElementId))
                 ?? throw new ToolException("Element " + request.ElementId + " no longer exists.");
             ElementId typeId = RevitCompat.ToId(request.TypeId);
-            var head = new XYZ(request.Point.X, request.Point.Y, Nc4Z(view));
+            var head = request.Head is Vec3 point ? new XYZ(point.X, point.Y, point.Z) : new XYZ(request.Point.X, request.Point.Y, Nc4Z(view));
             if (request.Target.ElementCategory == "OST_Rooms")
             {
                 RoomTag roomTag = _doc.Create.NewRoomTag(new LinkElementId(element.Id), new UV(head.X, head.Y), view.Id)

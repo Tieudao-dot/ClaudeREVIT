@@ -8,7 +8,7 @@ namespace AIchatREVIT.Tools
     /// Bộ đổi đơn vị thật: CHỖ DUY NHẤT gọi <c>UnitUtils</c>. mm ↔ feet, độ ↔ radian, m² ↔ ft², m³ ↔ ft³ do Revit tự tính;
     /// mã không tự nhân chia hệ số (test kiểm tĩnh). Chỉ gọi trên luồng chính của Revit.
     /// </summary>
-    public sealed class RevitUnitConverter : IUnitConverter
+    public sealed partial class RevitUnitConverter : IUnitConverter
     {
         public static readonly RevitUnitConverter Instance = new RevitUnitConverter();
 

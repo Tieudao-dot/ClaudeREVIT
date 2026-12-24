@@ -117,8 +117,8 @@ namespace AIchatREVIT.Tests.Tools.Vs1
                 Assert.True(c.Listable.Any(e => e.Name == name), name);
             }
 
-            // Đánh số như trước cho loại gốc (tường, cột… chưa đánh số được; A6 bật bằng cờ Renumber của dòng đó).
-            Assert.Equal(new[] { "door", "window", "room" }, c.Renumberable.Where(e => e.Primary).Select(e => e.Name));
+            // Vẽ shop A6: mọi loại tìm được đều đánh số được.
+            Assert.Equal(c.Findable.Select(e => e.Name), c.Renumberable.Select(e => e.Name));
             Assert.All(c.All.SelectMany(e => e.RevitCategories.Concat(e.Tags.Select(t => t.TagCategory))), n => Assert.StartsWith("OST_", n));
             Assert.Equal(new[] { "OST_Doors", "OST_Windows", "OST_Rooms", "OST_Walls", "OST_Columns", "OST_StructuralColumns", "OST_StructuralFraming" },
                 c.TagTargets.Take(7).Select(t => t.ElementCategory));

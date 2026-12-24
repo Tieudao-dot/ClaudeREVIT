@@ -461,7 +461,7 @@ namespace AIchatREVIT.Tools.Core
 
             return new ToolSpec(
                 TagElements,
-                "Tag doors, windows, rooms, walls, columns, beams or other taggable categories (floors, ceilings, pipes, ducts, equipment...) in a plan view, in one undo step: give element_ids, or categories to tag everything of "
+                "Tag doors, windows, rooms, walls, columns, beams or other taggable categories (floors, ceilings, pipes, ducts, equipment...) in a plan, section or elevation view, in one undo step: give element_ids, or categories to tag everything of "
                 + "that kind visible in the view. Each tag goes at the element's center. Returns each tag's id, element and the text Revit shows, and "
                 + "the elements left out because they were already tagged. Positions in mm.",
                 schema,
@@ -479,12 +479,26 @@ namespace AIchatREVIT.Tools.Core
 
         private static JsonValue TagRun(ToolContext context, JsonValue args, List<long>? ids, List<string>? names)
         {
-            Nc3ViewInfo view = ResolvePlanView(context, args);
+            Nc3ViewInfo view = ResolvePlanView(context, args, allowVertical: true);
             HashSet<string>? targets = names == null ? null : new HashSet<string>(names
                 .SelectMany(n => context.Catalog.Parse(n, context.Catalog.Taggable, plural: true, path: "categories").Tags)
                 .Select(t => t.ElementCategory), StringComparer.Ordinal);
             IReadOnlyList<Nc4Taggable> inView = context.Backend.Nc4TaggablesInView(view.Id, context.Catalog.TagTargets);
             List<Nc4Taggable> selected = ids != null ? PickById(context, ids, inView, view) : inView.Where(t => targets!.Contains(t.Target.ElementCategory)).ToList();
+            // Vẽ shop A6: view đứng (mặt cắt, mặt đứng) đặt tag theo tâm phần tử trong mặt phẳng view; tag phòng chỉ có ở mặt bằng.
+            VsA5Frame? frame = IsPlan(view.Kind) ? null : context.Backend.VsA5ViewFrame(view.Id);
+            if (frame != null && ShopViews.IsFlat(frame))
+            {
+                frame = null;
+            }
+
+            int roomsSkipped = 0;
+            if (frame != null)
+            {
+                roomsSkipped = selected.Count(t => t.Target.ElementCategory == "OST_Rooms" || t.Center == null);
+                selected = selected.Where(t => t.Target.ElementCategory != "OST_Rooms" && t.Center != null).ToList();
+            }
+
             bool onlyUntagged = Args.Bool(args, "only_untagged", true);
             List<Nc4Taggable> already = onlyUntagged ? selected.Where(t => t.IsTagged).ToList() : new List<Nc4Taggable>();
             selected = selected.Where(t => !already.Contains(t)).ToList();
@@ -496,6 +510,19 @@ namespace AIchatREVIT.Tools.Core
 
             JsonValue body = JsonValue.NewObject().Add("view", ViewRef(view));
             var notes = new List<string>();
+            if (roomsSkipped > 0)
+            {
+                notes.Add(DrawTools.Count(roomsSkipped) + " element(s) cannot be tagged in this view (rooms are tagged in plans).");
+            }
+
+            var picked = new HashSet<string>(selected.Select(t => t.Target.ElementCategory).Concat(targets ?? Enumerable.Empty<string>()), StringComparer.Ordinal);
+            int untaggedLeft = inView.Count(t => picked.Contains(t.Target.ElementCategory) && !t.IsTagged && !selected.Contains(t)
+                && (frame == null || t.Target.ElementCategory != "OST_Rooms"));
+            if (untaggedLeft > 0)
+            {
+                body.Add("untagged_left", untaggedLeft);
+            }
+
             if (selected.Count == 0)
             {
                 notes.Add(already.Count > 0
@@ -509,7 +536,7 @@ namespace AIchatREVIT.Tools.Core
             Dictionary<string, Nc4TagType> tagTypes = ChooseTagTypes(context, Args.Str(args, "tag_type"),
                 selected.Select(t => t.Target).GroupBy(t => t.ElementCategory).Select(g => g.First()).ToList());
             bool leader = Args.Bool(args, "leader", ToolDefaults.TagLeader);
-            List<XY> points = selected.Select(t => t.Point).ToList();
+            List<XY> points = selected.Select(t => frame == null ? t.Point : new XY(t.Center!.Value.Dot(frame.Right), t.Center.Value.Z)).ToList();
             int moved = 0;
             int crowded = 0;
             if (Args.Bool(args, "avoid_overlap", false))
@@ -534,7 +561,8 @@ namespace AIchatREVIT.Tools.Core
                 Target = t.Target,
                 TypeId = tagTypes[t.Target.ElementCategory].Id,
                 Leader = leader,
-                Point = points[i],
+                Point = frame == null ? points[i] : t.Point,
+                Head = frame == null ? (Vec3?)null : t.Center!.Value + (frame.Right * (points[i].X - t.Center.Value.Dot(frame.Right))) + new Vec3(0, 0, points[i].Y - t.Center.Value.Z),
             })));
 
             JsonValue list = JsonValue.NewArray();
@@ -702,7 +730,7 @@ namespace AIchatREVIT.Tools.Core
         // ------------------------------------------------------------------ chung
 
         private static ObjectSchema ViewArguments(ObjectSchema schema) => schema
-            .Optional("view", Schema.Name("Plan view name (from list_views). Default: the active view."))
+            .Optional("view", Schema.Name("View name (list_views). Default: the active view."))
             .Optional("view_id", Schema.ElementId("Plan view id (from list_views), instead of view."));
 
         /// <summary>

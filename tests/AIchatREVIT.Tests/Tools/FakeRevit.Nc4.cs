@@ -115,7 +115,8 @@ namespace AIchatREVIT.Tests.Tools
             Touch("Nc4TaggablesInView");
             Nc4Reads++;
             FakeElement? view = Find(viewId);
-            if (view == null || view.LevelId == null)
+            bool vertical = view != null && VsA6IsVertical(view);
+            if (view == null || (view.LevelId == null && !vertical))
             {
                 return new Nc4Taggable[0];
             }
@@ -128,7 +129,7 @@ namespace AIchatREVIT.Tests.Tools
             {
                 foreach (FakeElement element in Elements.Where(e => !e.IsType && Vs1OstOf(e) == target.ElementCategory))
                 {
-                    if (element.LevelId != view.LevelId || element.Extra.ContainsKey("nc4.hidden") || element.Extra.ContainsKey("nc1.unplaced"))
+                    if ((!vertical && element.LevelId != view.LevelId) || element.Extra.ContainsKey("nc4.hidden") || element.Extra.ContainsKey("nc1.unplaced"))
                     {
                         continue;
                     }
@@ -136,7 +137,8 @@ namespace AIchatREVIT.Tests.Tools
                     XY point = element.Category == "Walls" || element.Category == "Structural Framing"
                         ? new XY((element.Start.X + element.End.X) / 2, (element.Start.Y + element.End.Y) / 2)
                         : element.Start;
-                    result.Add(new Nc4Taggable(element.Id, target, element.Name, point) { IsTagged = tagged.Contains(element.Id) });
+                    Vec3? center = vertical && element.LevelId.HasValue ? new Vec3(point.X, point.Y, Level(element.LevelId.Value).ProjectElevation + element.Z) : (Vec3?)null;
+                    result.Add(new Nc4Taggable(element.Id, target, element.Name, point) { IsTagged = tagged.Contains(element.Id), Center = center });
                 }
             }
 
@@ -237,6 +239,11 @@ namespace AIchatREVIT.Tests.Tools
             tag.Extra["nc4.tagged"] = element.Id;
             tag.Extra["nc4.view"] = view.Id;
             tag.Extra["nc4.leader"] = request.Leader;
+            if (request.Head is Vec3 head)
+            {
+                tag.Extra["vsa6.head"] = head.X.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "," + head.Y.ToString("R", System.Globalization.CultureInfo.InvariantCulture)
+                    + "," + head.Z.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
+            }
             string? text = request.Target.ElementCategory == "OST_Rooms"
                 ? element.Name + " " + (string?)element.Extra["nc1.number"]
                 : element.Params.TryGetValue("Mark", out FakeParam? mark) ? mark.Display() : null;

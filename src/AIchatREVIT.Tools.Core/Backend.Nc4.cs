@@ -190,6 +190,9 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Đã có tag trong view này.</summary>
         public bool IsTagged { get; set; }
+
+        /// <summary>Vẽ shop A6: tâm phần tử trong không gian, chỉ điền ở view đứng (mặt cắt, mặt đứng).</summary>
+        public Vec3? Center { get; set; }
     }
 
     /// <summary>Một loại tag có trong dự án.</summary>
@@ -227,6 +230,9 @@ namespace AIchatREVIT.Tools.Core
         public bool Leader { get; set; }
 
         public XY Point { get; set; }
+
+        /// <summary>Vẽ shop A6: chỗ đặt tag trong view đứng (thay <see cref="Point"/>).</summary>
+        public Vec3? Head { get; set; }
     }
 
     /// <summary>Tag đã tạo: chữ Revit hiện trên tag (nếu đọc được) và vị trí thật.</summary>
