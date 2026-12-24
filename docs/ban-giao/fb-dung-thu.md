@@ -95,4 +95,7 @@ Mã cuối ở `c489f53` (các commit sau chỉ là tài liệu). Build 2025–2
 - Dò lỗi vẫn được: tên file mã và số dòng còn trong `.pdb` (dạng `/_/src/…`), `errors.log` không đổi, số phiên bản vẫn kèm mã commit.
 - Bài canh `BuildPathTests` (đỏ trước khi sửa): quét file cạnh bộ test và mọi đời có trong `out/`. `out/` còn bản build cũ thì bài đỏ, build lại là hết.
 - Không đụng `.github/`, `build.ps1`, bộ cài; không thêm thư viện. Chưa chạy CI Windows: kiểm ở lần chạy đủ của bản thử kế.
+- Test độc lập ĐẠT trên máy cloud (`fb-dung-thu-test-c.md`): net10.0 6308/6308, build 2024–2027 0 lỗi 0 cảnh báo; sửa hai chỗ yếu của bài canh.
+- Khe hở đã biết, chưa sửa: ở lần chạy CI đủ, job `build` không chạy test còn job test không có `out/`, nên bài canh không quét add-in đã đóng gói. Vá
+  phải thêm bước quét vào `build.ps1` hoặc `installer/check-package.ps1`: chờ luồng chính.
 - Bộ cài đã phát (tới 26.12.7) không đổi.
