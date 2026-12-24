@@ -176,8 +176,15 @@ namespace AIchatREVIT.Tools.Core
             return planned;
         }
 
-        /// <summary>Vẽ shop B1: dữ liệu shop của dự án đang mở; null khi file chưa thuộc dự án nào (ToolService gắn).</summary>
-        public IShopBook? ShopBook { get; internal set; }
+        /// <summary>
+        /// Vẽ shop B1: dữ liệu shop của dự án đang mở; null khi file chưa thuộc dự án nào. Chỉ hỏi (đọc đĩa) khi một lệnh thật sự cần, một lần
+        /// mỗi lệnh.
+        /// </summary>
+        public IShopBook? ShopBook => _shopBook ?? (_shopBook = ShopBookSource?.Invoke());
+
+        internal Func<IShopBook?>? ShopBookSource { get; set; }
+
+        private IShopBook? _shopBook;
 
         /// <summary>
         /// Đường ghi DỮ LIỆU DỰ ÁN (không đổi mô hình): cùng cổng an toàn và xem trước như mọi lệnh ghi (cổng luôn hỏi), nhưng không mở
