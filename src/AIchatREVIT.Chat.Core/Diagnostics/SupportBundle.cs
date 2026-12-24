@@ -301,7 +301,7 @@ namespace AIchatREVIT.Chat.Diagnostics
         private static readonly Regex Line = new Regex(
             @"\A(?:"
             + @"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3} [+-][0-9]{2}:[0-9]{2} \| pid [0-9]+ \| (?:[a-z0-9_]{1,64}|\?) \| add-in [0-9A-Za-z.+\-?]{1,64} \| Revit [0-9A-Za-z.+\-?]{1,64}"
-            + @"|  error [0-9]+(?: \(inner of [0-9]+\))? \| [\w.`+?]+ \| HResult 0x[0-9A-F]{8}(?: \| param (?:[A-Za-z_][A-Za-z0-9_.]{0,63}|\?))?"
+            + @"|  error [0-9]+(?: \(inner of [0-9]+\))? \| [\w.`+?]+ \| HResult 0x[0-9A-F]{8}(?: \| param (?:[A-Za-z_][A-Za-z0-9_]{0,30}|\?))?"
             + @"|    at [\w.`<>|+,\[\]&*$=\- ?()]+"
             + @"|    \.\.\. [0-9]+ frames omitted"
             + @")\z",

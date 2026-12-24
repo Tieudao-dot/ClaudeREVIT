@@ -212,7 +212,16 @@ namespace AIchatREVIT.Tools
                 return 0;
             }
 
-            Delete(own);
+            try
+            {
+                Delete(own);
+            }
+            catch (ToolException ex)
+            {
+                // Câu của Delete nói "cả lệnh đã hoàn tác"; ở đây chỉ việc gỡ bị huỷ, cầu thang vẫn được tạo.
+                throw new ToolException("Revit refused to delete them.", ex);
+            }
+
             if (_doc.GetElement(stairsId) == null || before.Any(id => _doc.GetElement(RevitCompat.ToId(id)) == null))
             {
                 throw new ToolException("removing them would also have removed the stairs or a railing that existed before.");

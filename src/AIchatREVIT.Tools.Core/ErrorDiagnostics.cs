@@ -42,12 +42,15 @@ namespace AIchatREVIT.Tools.Core
         private const int MaxNameChars = 300;
 
         private readonly CommandLogFile _file;
+        private readonly Func<string, string> _redact;
         private readonly Func<string?>? _addinVersion;
         private readonly Func<string?>? _revit;
 
+        /// <param name="redact">Bộ che chữ chạy trên cả khối trước khi ghi đĩa (add-in đưa bộ che của Agent, không che tên dài trong mã).</param>
         public ErrorLogFile(string directory, Func<string?>? addinVersion = null, Func<string?>? revit = null,
-            long maxFileBytes = SafetyLimits.LogMaxFileBytes, int maxFiles = SafetyLimits.LogMaxFiles)
+            long maxFileBytes = SafetyLimits.LogMaxFileBytes, int maxFiles = SafetyLimits.LogMaxFiles, Func<string, string>? redact = null)
         {
+            _redact = redact ?? (text => text);
             _file = new CommandLogFile(directory, text => text, maxFileBytes, maxFiles, FilePrefix, Header);
             _addinVersion = addinVersion;
             _revit = revit;
@@ -82,7 +85,20 @@ namespace AIchatREVIT.Tools.Core
                 }
 
                 string block = Format(tool, chain);
-                return () => _file.AppendBlock(block);
+                return () =>
+                {
+                    string safe;
+                    try
+                    {
+                        safe = _redact(block);
+                    }
+                    catch (Exception)
+                    {
+                        return; // không che được thì không ghi
+                    }
+
+                    _file.AppendBlock(safe);
+                };
             }
             catch (Exception)
             {
@@ -148,7 +164,8 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>
         /// <c>ParamName</c> đọc bằng phản chiếu: lỗi tham số của Revit (<c>Autodesk.Revit.Exceptions.ArgumentException</c>) không kế
-        /// thừa lỗi cùng tên của .NET. Chỉ giữ khi có dạng một tên trong mã.
+        /// thừa lỗi cùng tên của .NET. Chỉ giữ khi có dạng một tên biến trong mã: không dấu chấm (tên file, tên miền) và dưới 32 ký tự
+        /// (mã khoá dài); còn lại ghi "?".
         /// </summary>
         private static string? ParameterName(Exception error)
         {
@@ -284,7 +301,7 @@ namespace AIchatREVIT.Tools.Core
         }
 
         private static readonly Regex ToolName = new Regex(@"\A[a-z0-9_]{1,64}\z", RegexOptions.CultureInvariant);
-        private static readonly Regex Identifier = new Regex(@"\A[A-Za-z_][A-Za-z0-9_.]{0,63}\z", RegexOptions.CultureInvariant);
+        private static readonly Regex Identifier = new Regex(@"\A[A-Za-z_][A-Za-z0-9_]{0,30}\z", RegexOptions.CultureInvariant);
         private static readonly Regex VersionText = new Regex(@"\A[0-9A-Za-z.+\-]{1,64}\z", RegexOptions.CultureInvariant);
         private static readonly Regex NotNameCharacter = new Regex(@"[^\w.`<>|+,\[\]&*$=\- ]", RegexOptions.CultureInvariant);
 

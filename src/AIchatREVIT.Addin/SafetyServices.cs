@@ -141,7 +141,8 @@ namespace AIchatREVIT.Addin
                         System.Reflection.Assembly assembly = typeof(SafetyServices).Assembly;
                         var errors = new ErrorLogFile(LogDirectory,
                             () => System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(assembly)?.InformationalVersion,
-                            () => DeviceHost.RunningRevitVersion ?? DiagnosticsInfo.BuiltForRevitVersion(assembly));
+                            () => DeviceHost.RunningRevitVersion ?? DiagnosticsInfo.BuiltForRevitVersion(assembly),
+                            redact: SensitiveText.RedactKeepingLongNames);
                         _log = new CommandLogFanOut(new CommandLogFile(LogDirectory, SensitiveText.Redact), events, errors);
                     }
 

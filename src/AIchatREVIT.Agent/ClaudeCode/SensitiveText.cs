@@ -51,6 +51,16 @@ namespace AIchatREVIT.Agent
 
         public static string Redact(string? text)
         {
+            string result = RedactKeepingLongNames(text);
+            return result.Length == 0 ? result : LongToken.Replace(result, "[mã]");
+        }
+
+        /// <summary>
+        /// Như <see cref="Redact"/> nhưng không che "dãy dài từ 32 ký tự": cho chẩn đoán lỗi, nơi chữ là tên kiểu / tên hàm trong mã
+        /// (vd <c>ModificationOutsideTransactionException</c>) và che mất thì không còn dò được.
+        /// </summary>
+        public static string RedactKeepingLongNames(string? text)
+        {
             if (string.IsNullOrEmpty(text))
             {
                 return string.Empty;
@@ -61,7 +71,6 @@ namespace AIchatREVIT.Agent
             result = KeyValue.Replace(result, m => m.Groups[1].Value + m.Groups[2].Value + m.Groups[3].Value + "[mã]");
             result = AfterAuthorization(result);
             result = Email.Replace(result, "[email]");
-            result = LongToken.Replace(result, "[mã]");
             return result;
         }
 

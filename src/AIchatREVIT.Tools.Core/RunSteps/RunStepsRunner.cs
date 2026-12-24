@@ -130,10 +130,13 @@ namespace AIchatREVIT.Tools.Core
             return BuildResult(outcome, dry?.Plan);
         }
 
-        /// <summary>Id ghi thẳng trong bước xoá (phần tử đã có). Tham số sai kiểu thì để bước đó tự báo khi chạy.</summary>
+        /// <summary>
+        /// Id ghi thẳng trong bước xoá (phần tử đã có), kể cả khi bước đó trộn thêm tham chiếu tới bước trước (chỉ lấy các số). Tham số sai
+        /// kiểu thì để bước đó tự báo khi chạy.
+        /// </summary>
         private void CheckDeleteSteps()
         {
-            foreach (StepDef step in _steps.Where(s => s.Rule.Kind == StepKind.Delete && s.References.Count == 0))
+            foreach (StepDef step in _steps.Where(s => s.Rule.Kind == StepKind.Delete))
             {
                 List<long> ids = step.Args["element_ids"] is JsonValue list && list.Kind == JsonKind.Array
                     ? list.Items.Select(v => v.AsInt64 ?? 0).ToList()
