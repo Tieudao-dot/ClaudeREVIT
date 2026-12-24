@@ -30,16 +30,24 @@ namespace AIchatREVIT.Tools
             foreach (LevelCopyGroup group in LevelCopyPlan.Groups(sources, BaseZ(target)))
             {
                 IReadOnlyList<long> created = RevitCompat.Copy(_doc, group.Ids, new XYZ(step.X, step.Y, group.Rise));
+                _doc.Regenerate();
                 var createdSet = new HashSet<long>(created);
                 // Cửa, cửa sổ, family gắn chủ: vị trí đọc TRƯỚC khi chủ đổi tầng (Revit có thể tự đổi tầng theo chủ).
                 var hosted = new List<(Element Element, BuiltInParameter OffsetId, double Z)>();
                 var others = new List<Element>();
+                // Khung bao ngay sau khi chép (đã đúng chỗ): đối chiếu lại sau khi gắn tầng.
+                var placed = new List<(Element Element, double Bottom, double Top)>();
                 foreach (long id in created)
                 {
                     Element copy = _doc.GetElement(RevitCompat.ToId(id));
                     if (copy == null || IsDependent(copy, createdSet))
                     {
                         continue;
+                    }
+
+                    if (copy.get_BoundingBox(null) is BoundingBoxXYZ box)
+                    {
+                        placed.Add((copy, box.Min.Z, box.Max.Z));
                     }
 
                     if (copy is FamilyInstance instance && instance.Host != null && createdSet.Contains(RevitCompat.IdValue(instance.Host.Id)))
@@ -66,10 +74,22 @@ namespace AIchatREVIT.Tools
                     PutHostedOnLevel(element, offsetId, z, target);
                 }
 
+                _doc.Regenerate();
+
+                // Gắn tầng không được làm phần tử nhảy cao độ: lệch thì huỷ cả lệnh, không để bản sao nằm sai chỗ mà không báo (ý của
+                // nhánh rvt/fb-dung-thu-12-loi; ở đây đối chiếu cả đáy lẫn đỉnh).
+                foreach ((Element element, double bottom, double top) in placed)
+                {
+                    if (element.get_BoundingBox(null) is BoundingBoxXYZ box
+                        && LevelCopyPlan.Moved(bottom, top, box.Min.Z, box.Max.Z, Units.Mm(ToolLimits.PointToleranceMm)))
+                    {
+                        throw new ToolException(LevelCopyPlan.HeightNotKept(What(element), target.Name));
+                    }
+                }
+
                 all.AddRange(created);
             }
 
-            _doc.Regenerate();
             return all;
         }
 
@@ -161,6 +181,10 @@ namespace AIchatREVIT.Tools
             {
                 PutColumnOnLevel(element, baseLevel, target, group);
             }
+            else if (LevelCopyPlan.AlreadyAttached(baseLevel.Id == target.Id, keepsATop: false))
+            {
+                return; // Revit đã tự gắn lúc chép
+            }
             else if (Writable(element, BuiltInParameter.FAMILY_LEVEL_PARAM) != null)
             {
                 PutWithOffset(element, baseLevel, target, BuiltInParameter.FAMILY_LEVEL_PARAM, OffsetParameters);
@@ -208,7 +232,7 @@ namespace AIchatREVIT.Tools
             {
                 // Tạm bỏ tầng đỉnh (chiều cao cố định) để lúc đổi tầng chân chiều cao không âm / bằng 0 giữa chừng.
                 double top = group.TopElevation.Value + group.Rise;
-                newTop = LevelAt(top);
+                newTop = TopLevelOfCopy(target, top, top + group.TopOffset);
                 SetId(wall, BuiltInParameter.WALL_HEIGHT_TYPE, ElementId.InvalidElementId, "Top Constraint");
                 SetDouble(wall, BuiltInParameter.WALL_USER_HEIGHT_PARAM, top + group.TopOffset - (BaseZ(baseLevel) + baseOffset), "Unconnected Height");
             }
@@ -219,8 +243,15 @@ namespace AIchatREVIT.Tools
             if (newTop != null)
             {
                 SetId(wall, BuiltInParameter.WALL_HEIGHT_TYPE, newTop.Id, "Top Constraint");
-                SetDouble(wall, BuiltInParameter.WALL_TOP_OFFSET, group.TopOffset, "Top Offset");
+                SetDouble(wall, BuiltInParameter.WALL_TOP_OFFSET, group.TopElevation!.Value + group.Rise + group.TopOffset - BaseZ(newTop), "Top Offset");
             }
+        }
+
+        private Level? TopLevelOfCopy(Level target, double sameOffsetElevation, double top)
+        {
+            List<Level> levels = new FilteredElementCollector(_doc).OfClass(typeof(Level)).Cast<Level>().ToList();
+            int? index = LevelCopyPlan.TopLevelFor(levels.Select(BaseZ).ToList(), BaseZ(target), sameOffsetElevation, top, Units.Mm(ToolLimits.PointToleranceMm));
+            return index.HasValue ? levels[index.Value] : null;
         }
 
         private void PutColumnOnLevel(Element column, Level baseLevel, Level target, LevelCopyGroup group)
@@ -233,14 +264,9 @@ namespace AIchatREVIT.Tools
             double baseOffset = column.get_Parameter(BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM)?.AsDouble() ?? 0;
             double newBaseOffset = LevelCopyPlan.Offset(BaseZ(baseLevel), baseOffset, BaseZ(target));
             double top = group.TopElevation.Value + group.Rise;
-            Level? newTop = LevelAt(top);
-            double newTopOffset = group.TopOffset;
-            if (newTop == null)
-            {
-                // Không có tầng tương ứng phía trên: đỉnh gắn tầng đích, độ lệch giữ đúng cao độ đỉnh.
-                newTop = target;
-                newTopOffset = top + group.TopOffset - BaseZ(target);
-            }
+            // Không có tầng nào phía trên tầng đích: đỉnh gắn tầng đích, độ lệch giữ đúng cao độ đỉnh.
+            Level newTop = TopLevelOfCopy(target, top, top + group.TopOffset) ?? target;
+            double newTopOffset = top + group.TopOffset - BaseZ(newTop);
 
             // Thứ tự để chiều cao không lúc nào âm giữa chừng: đi lên thì nâng đỉnh trước, đi xuống thì hạ chân trước.
             if (group.Rise > 0)

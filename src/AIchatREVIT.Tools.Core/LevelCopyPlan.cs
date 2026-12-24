@@ -74,6 +74,50 @@ namespace AIchatREVIT.Tools.Core
             return groups;
         }
 
+        /// <summary>
+        /// Tầng giữ đỉnh của bản sao (tường, cột). Có tầng đúng cao độ giữ nguyên độ lệch đỉnh thì lấy tầng đó; không thì (các tầng cao không
+        /// đều) lấy tầng phía trên tầng đích gần đỉnh thật nhất, nơi gọi bù độ lệch để đỉnh không dời (ý của <c>LevelCopy.TopLevelFor</c> ở
+        /// nhánh rvt/fb-dung-thu-12-loi). Phía trên tầng đích không có tầng nào thì null.
+        /// </summary>
+        /// <param name="levels">Cao độ mọi tầng; kết quả là vị trí trong danh sách này.</param>
+        /// <param name="target">Cao độ tầng đích.</param>
+        /// <param name="sameOffsetElevation">Cao độ tầng đỉnh gốc cộng độ dịch đứng.</param>
+        /// <param name="top">Cao độ thật của đỉnh (đã kể độ lệch).</param>
+        /// <param name="tolerance">Sai số coi là cùng cao độ.</param>
+        public static int? TopLevelFor(IReadOnlyList<double> levels, double target, double sameOffsetElevation, double top, double tolerance)
+        {
+            int? nearest = null;
+            for (int i = 0; i < levels.Count; i++)
+            {
+                if (levels[i] <= target + tolerance)
+                {
+                    continue;
+                }
+
+                if (Math.Abs(levels[i] - sameOffsetElevation) < tolerance)
+                {
+                    return i;
+                }
+
+                if (nearest == null || Math.Abs(levels[i] - top) < Math.Abs(levels[nearest.Value] - top))
+                {
+                    nearest = i;
+                }
+            }
+
+            return nearest;
+        }
+
+        /// <summary>Phần tử đã ở tầng đích (Revit tự gắn lúc chép) và không có ràng buộc đỉnh: không phải sửa gì.</summary>
+        public static bool AlreadyAttached(bool onTargetLevel, bool keepsATop) => onTargetLevel && !keepsATop;
+
+        /// <summary>Đáy hay đỉnh khung bao lệch sau khi gắn tầng: bản sao không còn đứng đúng chỗ.</summary>
+        public static bool Moved(double bottomBefore, double topBefore, double bottomAfter, double topAfter, double tolerance) =>
+            Math.Abs(bottomAfter - bottomBefore) > tolerance || Math.Abs(topAfter - topBefore) > tolerance;
+
+        public static string HeightNotKept(string what, string level) =>
+            what + " did not keep its height when it was put on " + level + "; copy it with dz_mm instead. The whole command was rolled back; nothing was changed.";
+
         /// <summary>Độ lệch so với tầng mới sao cho phần tử đứng nguyên chỗ.</summary>
         public static double Offset(double levelElevation, double offset, double newLevelElevation) => levelElevation + offset - newLevelElevation;
     }

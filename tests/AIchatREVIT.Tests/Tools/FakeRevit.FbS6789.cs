@@ -33,10 +33,13 @@ namespace AIchatREVIT.Tests.Tools
             : category == "Balusters" ? "OST_StairsRailingBaluster"
             : null;
 
+        /// <summary>S8 (suy đoán): lần kiểm trước cho xoá nhưng lúc xoá Revit vẫn từ chối.</summary>
+        public bool DeletionCheckMisses { get; set; }
+
         public IReadOnlyList<UndeletableElement> FbCannotDelete(IReadOnlyList<long> ids)
         {
             Touch("FbCannotDelete");
-            return ids.Distinct().Select(Find).Where(e => e != null && e.Extra.ContainsKey(FbUndeletableKey))
+            return ids.Distinct().Select(Find).Where(x => !DeletionCheckMisses).Where(e => e != null && e.Extra.ContainsKey(FbUndeletableKey))
                 .Select(e => new UndeletableElement(e!.Id, e.Category) { HostId = e.HostId }).ToList();
         }
     }
