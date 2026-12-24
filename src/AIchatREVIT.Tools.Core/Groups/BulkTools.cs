@@ -319,7 +319,7 @@ namespace AIchatREVIT.Tools.Core
             if (parameter.SameNameCount > 1)
             {
                 throw new ToolException(path + ".parameter: element " + Id(element.Id) + " has " + BulkText.Count(parameter.SameNameCount) + " parameters named "
-                    + BulkText.Quote(parameter.Name) + " (a shared or project parameter has the same name as another one); AIchatREVIT cannot tell which one "
+                    + BulkText.Quote(parameter.Name) + " (" + SameNameParameters.Cause + "); AIchatREVIT cannot tell which one "
                     + "to change. Ask the user to rename one of them in Revit. Nothing was changed.");
             }
 

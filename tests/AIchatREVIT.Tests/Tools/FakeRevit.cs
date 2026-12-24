@@ -721,6 +721,11 @@ namespace AIchatREVIT.Tests.Tools
         public int Delete(IReadOnlyList<long> ids)
         {
             WriteOp();
+            if (ids.Any(id => Find(id)?.Extra.ContainsKey(FbUndeletableKey) == true))
+            {
+                throw new ToolException(FbRevitCannotDelete);
+            }
+
             HashSet<long> doomed = Dependents(new HashSet<long>(ids));
             Levels.RemoveAll(l => doomed.Contains(l.Id));
             int removed = _elements.RemoveAll(e => doomed.Contains(e.Id));

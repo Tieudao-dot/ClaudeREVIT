@@ -154,8 +154,9 @@ namespace AIchatREVIT.Tools
         }
 
         /// <summary>
-        /// Thông số theo tên, không phân biệt hoa thường (tên đúng kiểu chữ được ưu tiên). <see cref="M1Parameter.SameNameCount"/> là
-        /// số thông số mang đúng tên đó trên phần tử.
+        /// Thông số theo tên, không phân biệt hoa thường (tên đúng kiểu chữ được ưu tiên). Tên đã tìm được thì chọn thông số bằng
+        /// <see cref="ParameterNamed"/> (như <c>set_parameter</c>). <see cref="M1Parameter.SameNameCount"/>: xem
+        /// <see cref="SameNameParameters.UnclearCount"/> (thông số có sẵn của Revit có id âm).
         /// </summary>
         private static M1Parameter? M1ParameterOf(Element element, string name, M1ParameterSource source)
         {
@@ -167,8 +168,12 @@ namespace AIchatREVIT.Tools
                 return null;
             }
 
-            Parameter parameter = matches.FirstOrDefault(p => string.Equals(p.Definition.Name, name.Trim(), StringComparison.Ordinal)) ?? matches[0];
-            int same = matches.Count(p => string.Equals(p.Definition.Name, parameter.Definition.Name, StringComparison.Ordinal));
+            Parameter found = matches.FirstOrDefault(p => string.Equals(p.Definition.Name, name.Trim(), StringComparison.Ordinal)) ?? matches[0];
+            Parameter parameter = ParameterNamed(element, found.Definition.Name) ?? found;
+            int same = SameNameParameters.UnclearCount(matches
+                .Where(p => string.Equals(p.Definition.Name, parameter.Definition.Name, StringComparison.Ordinal))
+                .Select(p => RevitCompat.IdValue(p.Id) < 0)
+                .ToList());
             var result = new M1Parameter(parameter.Definition.Name, source, KindOf(parameter), parameter.IsReadOnly, same)
             {
                 HasValue = parameter.HasValue,

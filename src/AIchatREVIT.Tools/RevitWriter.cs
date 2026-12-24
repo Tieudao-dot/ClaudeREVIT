@@ -270,7 +270,7 @@ namespace AIchatREVIT.Tools
                 throw new ToolException("Element " + RevitBackend.Id(elementId) + " is a type; set_parameter only changes instance parameters. Nothing was changed.");
             }
 
-            Parameter? parameter = element.LookupParameter(parameterName);
+            Parameter? parameter = RevitBackend.ParameterNamed(element, parameterName);
             if (parameter == null || parameter.IsReadOnly)
             {
                 throw new ToolException("Parameter \"" + parameterName + "\" of element " + RevitBackend.Id(elementId) + " cannot be changed. Nothing was changed.");

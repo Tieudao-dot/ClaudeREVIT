@@ -105,6 +105,9 @@ namespace AIchatREVIT.Tools.Core
                 // Khách đổi file sau khi gửi tin: hỏi một lần cho cả nhóm, trước cả lượt chạy thử.
                 _context.ConfirmSwitchedFile();
 
+                // Lỗi dùng thử S8: bước xoá có id Revit không cho xoá thì báo trước mọi thẻ, chưa làm gì.
+                CheckDeleteSteps();
+
                 // 1. Chạy thử: chỉ bước tạo mới, luôn hoàn tác; đếm phần tử thật.
                 RunStepsGate planningGate = RunStepsGate.Recording(_context.Gate);
                 dry = _context.RunGroupTemporary(() => DryRun(planningGate));
@@ -125,6 +128,25 @@ namespace AIchatREVIT.Tools.Core
 
             WriteOutcome<List<StepRun>> outcome = _context.Write(intent, work);
             return BuildResult(outcome, dry?.Plan);
+        }
+
+        /// <summary>Id ghi thẳng trong bước xoá (phần tử đã có). Tham số sai kiểu thì để bước đó tự báo khi chạy.</summary>
+        private void CheckDeleteSteps()
+        {
+            foreach (StepDef step in _steps.Where(s => s.Rule.Kind == StepKind.Delete && s.References.Count == 0))
+            {
+                List<long> ids = step.Args["element_ids"] is JsonValue list && list.Kind == JsonKind.Array
+                    ? list.Items.Select(v => v.AsInt64 ?? 0).ToList()
+                    : new List<long>();
+                try
+                {
+                    EditTools.CheckDeletable(_context, ids);
+                }
+                catch (ToolException ex)
+                {
+                    throw new ToolException(RunStepsErrors.AtStepRolledBack(step.Index, step.Spec.Name, ex.Message), ex);
+                }
+            }
         }
 
         // ----- Xem trước -----

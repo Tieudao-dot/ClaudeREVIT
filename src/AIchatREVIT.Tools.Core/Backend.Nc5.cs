@@ -105,6 +105,9 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         public double? Z { get; set; }
 
+        /// <summary>Lỗi dùng thử S7: bộ phận của phần tử khác (<see cref="PlacedParts.IsPartOfAnother"/>), không so trùng.</summary>
+        public bool IsPartOfAnother { get; set; }
+
         /// <summary>
         /// Phương án thiết kế (Design Option) chứa phần tử, hoặc null nếu thuộc mô hình chính. Hai phần tử ở hai phương án khác nhau
         /// không cùng hiện một lúc nên không phải phần tử trùng; phần tử ở phương án và phần tử ở mô hình chính vẫn có thể trùng.

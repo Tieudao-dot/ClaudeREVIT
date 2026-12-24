@@ -164,6 +164,8 @@ namespace AIchatREVIT.Tools.Core
                                 + ". Nothing was deleted. Check the ids with get_selection.");
                         }
 
+                        CheckDeletable(context, ids);
+
                         List<ElementInfo> elements = found.Select(e => e!).ToList();
                         List<string> categories = CountByCategory(elements, " (type)");
                         List<string> details = CountByCategory(elements, " (loại)");
@@ -200,6 +202,27 @@ namespace AIchatREVIT.Tools.Core
                                 : "Only the requested elements were deleted."));
                     };
                 });
+        }
+
+        /// <summary>
+        /// Lỗi dùng thử S8: có id Revit không cho xoá thì dừng TRƯỚC khi hỏi khách, chưa xoá gì. Cũng được <c>run_steps</c> gọi trước
+        /// mọi thẻ. Không xoá gì ở đây.
+        /// </summary>
+        internal static void CheckDeletable(ToolContext context, IReadOnlyList<long> ids)
+        {
+            IReadOnlyList<UndeletableElement> blocked = context.Backend.FbCannotDelete(ids);
+            if (blocked.Count == 0)
+            {
+                return;
+            }
+
+            IEnumerable<string> lines = blocked.Take(ToolLimits.MaxNamesInBulkError).Select(b =>
+                "element " + b.Id.ToString(CultureInfo.InvariantCulture) + " (" + OneLineText.Flatten(b.Category) + ")"
+                + (b.HostId.HasValue ? ", part of element " + b.HostId.Value.ToString(CultureInfo.InvariantCulture) : string.Empty));
+            string more = blocked.Count > ToolLimits.MaxNamesInBulkError ? "; and " + DrawTools.Count(blocked.Count - ToolLimits.MaxNamesInBulkError) + " more" : string.Empty;
+            throw new ToolException("Revit does not allow deleting these elements: they cannot be deleted on their own (for example a panel or mullion of a curtain wall, "
+                + "or a part nested in another family): " + string.Join("; ", lines) + more + ". Nothing was deleted and the user was not asked. Leave those ids out; if the "
+                + "user wants such a part gone, ask whether to delete or edit the element it belongs to (deleting it removes all of its parts).");
         }
 
         /// <summary>"Walls: 3", "Doors (type): 1"… theo số lượng giảm dần.</summary>
