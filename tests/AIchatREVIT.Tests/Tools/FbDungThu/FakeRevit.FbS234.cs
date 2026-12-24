@@ -25,7 +25,7 @@ namespace AIchatREVIT.Tests.Tools
             }
         }
 
-        /// <summary>S3, đã thấy trên Revit 2024 (nhánh song song ghi): chép theo Z thì Revit tự gắn tường, cửa vào tầng ở độ cao mới.</summary>
+        /// <summary>S3, CHƯA xác minh (theo chú thích mã ở nhánh song song; selftest chỉ ghi chép bằng dz_mm chạy được): chép theo Z thì Revit tự gắn tường, cửa vào tầng mới.</summary>
         public bool RevitRelevelsOnCopy { get; set; }
 
         /// <summary>S3 (suy đoán): family không có thông số độ lệch nào ghi được.</summary>
@@ -44,6 +44,12 @@ namespace AIchatREVIT.Tests.Tools
             var sources = new List<LevelCopySource>();
             foreach (FakeElement e in _elements.Where(x => roots.Contains(x.Id)))
             {
+                if (e.Category == M4RoomSeparationCategory)
+                {
+                    // Như lớp Revit (element is CurveElement): đường khách chọn không gắn lại tầng được.
+                    throw new ToolException(LevelCopyPlan.CannotPut(e.Name));
+                }
+
                 LevelInfo baseLevel = Level(e.LevelId ?? throw new ToolException("Revit giả: phần tử " + e.Id + " không có tầng."));
                 sources.Add(new LevelCopySource
                 {
@@ -109,10 +115,14 @@ namespace AIchatREVIT.Tests.Tools
                         double offset = group.TopOffset;
                         double sameOffset = group.TopElevation!.Value + group.Rise;
                         int? index = LevelCopyPlan.TopLevelFor(Levels.Select(l => l.ProjectElevation).ToList(), target.ProjectElevation, sameOffset, sameOffset + offset, Mm(1));
-                        copy.TopLevelId = index.HasValue ? Levels[index.Value].Id : (long?)null;
-                        if (index.HasValue)
+                        // Như lớp Revit: cột không có tầng phía trên thì đỉnh gắn tầng đích; tường thì chiều cao cố định.
+                        bool column = copy.Category == "Columns" || copy.Category == "Structural Columns";
+                        LevelInfo? newTop = column && LevelCopyPlan.ColumnTopStaysOnBase(sameOffset, target.ProjectElevation, Mm(1)) ? target
+                            : index.HasValue ? Levels[index.Value] : column ? target : null;
+                        copy.TopLevelId = newTop?.Id;
+                        if (newTop != null)
                         {
-                            copy.Extra["lv1l1.topOffset"] = sameOffset + offset - Levels[index.Value].ProjectElevation;
+                            copy.Extra["lv1l1.topOffset"] = sameOffset + offset - newTop.ProjectElevation;
                         }
                     }
 

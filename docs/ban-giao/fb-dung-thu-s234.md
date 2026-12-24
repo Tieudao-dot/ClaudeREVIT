@@ -61,10 +61,14 @@ Nguồn API: file `RevitAPI.xml` đi kèm gói NuGet `Nice3point.Revit.Api.Revit
 | Điểm | Lấy / sửa gì | Nguồn | Bài |
 | --- | --- | --- | --- |
 | S3: kiểm sau khi gắn tầng | Khung bao ngay sau khi chép so với sau khi gắn tầng; lệch quá `PointToleranceMm` thì huỷ cả lệnh. Đối chiếu cả đáy lẫn đỉnh (nhánh kia chỉ đáy). Cùng câu báo | nhánh song song | `CopyToLevel_ACopyThatLosesItsHeight_…`, `RevitLayer_ChecksTheHeightAfterAttaching` |
-| S3: Revit tự đổi tầng lúc chép (nhánh kia ghi đã thấy trên Revit 2024 với tường, cửa) | Công thức cũ đã đúng (độ lệch tính từ tầng HIỆN tại của bản chép, không cộng hai lần): bài kiểm xanh sẵn. Sửa thêm: family, sàn, trần đã được Revit gắn đúng tầng thì không đòi thông số độ lệch nữa | tự kiểm | `…AlreadyRelevelsTheCopy_…` (xanh sẵn), `…AlreadyAttached_NeedsNoOffsetParameter` |
+| S3: Revit tự đổi tầng lúc chép (chú thích mã nhánh kia nêu với tường, cửa; chưa có bằng chứng từ máy thật) | Công thức cũ đã đúng (độ lệch tính từ tầng HIỆN tại của bản chép, không cộng hai lần): bài kiểm xanh sẵn. Sửa thêm: family, sàn, trần đã được Revit gắn đúng tầng thì không đòi thông số độ lệch nữa | tự kiểm | `…AlreadyRelevelsTheCopy_…` (xanh sẵn), `…AlreadyAttached_NeedsNoOffsetParameter` |
 | S3: tầng đỉnh khi các tầng không đều | Trước: chỉ nhận tầng đúng cao độ, không có thì tường bỏ ràng buộc đỉnh, cột gắn tầng đích. Nay: tầng đúng cao độ trước; không có thì tầng phía trên tầng đích gần đỉnh nhất, bù độ lệch (đỉnh, chiều cao không đổi). Khác nhánh kia: (a) ưu tiên tầng giữ nguyên độ lệch đỉnh, không chỉ tầng gần đỉnh thật; (b) phía trên không có tầng nào thì tường thành chiều cao cố định, cột gắn tầng đích (nhánh kia để đỉnh ở tầng cũ, thấp hơn chân) | `LevelCopy.TopLevelFor` | `LevelCopyPlan_TopLevelFor`, `…UnevenLevels_…` |
 | S4: luật đếm | Nhánh kia: phác thảo, mặt phẳng phác, `OST_SketchLines`. Giữ thêm `Sketch.GetAllElements()` nhưng **thu hẹp còn `CurveElement`**, nên tường, sàn, cửa không thể lọt dù Revit trả gì. Giữ vì nét phác có kiểu nét khác `<Sketch>` (nếu có) vẫn bỏ được | tự xét | `SketchMembers_OnlyCurvesAreSketchHelpers` |
 | S8: Revit từ chối lúc xoá | `RevitWriter.Delete` bắt `ArgumentException`, báo câu rõ. Không đổi việc hỏi, không đường xoá mới, `SafetyBypassTests` không sửa | nhánh song song | `Delete_RefusedByRevit…`, `RevitLayer_TurnsARefusedDeletion…` |
+
+**Sau test độc lập (`fb-dung-thu-test-b.md`):** cột có đỉnh gắn chính tầng chân giữ đỉnh ở tầng đích (không nhảy sang tầng
+trên); tầng đỉnh và độ lệch của cột đặt theo thứ tự không làm đỉnh tụt tạm thời; đường nét khách chọn (đường phân phòng, đường
+mô hình) lại bị từ chối với `to_level` như trước đợt sửa.
 
 **Giới hạn có từ trước (không sửa):** chép lẫn phần tử đã ở tầng đích (không dời ngang) thì bản sao của nó nằm chồng lên
 gốc, trước và sau đợt này như nhau (chỉ khi MỌI phần tử đã ở tầng đích lệnh mới từ chối). Dầm vẫn bị từ chối "no base level".

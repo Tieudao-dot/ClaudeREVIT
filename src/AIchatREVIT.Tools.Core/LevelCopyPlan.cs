@@ -108,6 +108,24 @@ namespace AIchatREVIT.Tools.Core
             return nearest;
         }
 
+        /// <summary>
+        /// Cột (khác tường) được gắn đỉnh vào chính tầng chân, chiều cao nằm ở độ lệch đỉnh. Cột như vậy chép lên tầng khác thì đỉnh
+        /// gắn tầng đích và giữ độ lệch, không nhảy sang tầng phía trên với độ lệch âm (như mã trước đợt sửa S3).
+        /// </summary>
+        public static bool ColumnTopStaysOnBase(double sameOffsetElevation, double target, double tolerance) =>
+            Math.Abs(sameOffsetElevation - target) < tolerance;
+
+        /// <summary>
+        /// Thứ tự đổi tầng đỉnh của cột từ <paramref name="currentTop"/> sang <paramref name="newTop"/> (cao độ hai tầng) để đỉnh không tụt
+        /// xuống giữa chừng: true = đặt tầng trước, false = đặt độ lệch trước (ý của <c>LevelCopy.SetTopLevelBeforeOffset</c> ở nhánh
+        /// rvt/fb-dung-thu-12-loi @ 85e2d14).
+        /// </summary>
+        public static bool SetTopLevelBeforeOffset(double currentTop, double newTop) => newTop > currentTop;
+
+        /// <summary>Phần tử (đường nét khách chọn, family không có độ lệch…) mà add-in không gắn lại tầng được.</summary>
+        public static string CannotPut(string what) =>
+            what + " cannot be put on another level by AIchatREVIT; copy it with dz_mm instead. The whole command was rolled back; nothing was changed.";
+
         /// <summary>Phần tử đã ở tầng đích (Revit tự gắn lúc chép) và không có ràng buộc đỉnh: không phải sửa gì.</summary>
         public static bool AlreadyAttached(bool onTargetLevel, bool keepsATop) => onTargetLevel && !keepsATop;
 

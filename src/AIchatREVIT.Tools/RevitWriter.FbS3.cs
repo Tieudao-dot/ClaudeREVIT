@@ -95,6 +95,13 @@ namespace AIchatREVIT.Tools
 
         private LevelCopySource SourceOf(Element element)
         {
+            if (element is CurveElement)
+            {
+                // Đường khách chọn (đường phân phòng, đường mô hình) có thể mang tầng, nhưng add-in không gắn lại được; từ chối như trước
+                // đợt sửa S3 thay vì chép đi mà bản sao vẫn thuộc tầng cũ (đường phác Revit chép kèm sàn thì bỏ qua ở IsDependent).
+                throw CannotPut(element);
+            }
+
             if (!(_doc.GetElement(element.LevelId) is Level baseLevel))
             {
                 throw new ToolException(What(element) + " has no base level and cannot be copied to another level; copy it with dz_mm instead. Nothing was changed.");
@@ -200,9 +207,7 @@ namespace AIchatREVIT.Tools
             }
         }
 
-        private static ToolException CannotPut(Element element) =>
-            new ToolException(What(element) + " cannot be put on another level by AIchatREVIT; copy it with dz_mm instead. "
-                + "The whole command was rolled back; nothing was changed.");
+        private static ToolException CannotPut(Element element) => new ToolException(LevelCopyPlan.CannotPut(What(element)));
 
         private void PutWithOffset(Element element, Level baseLevel, Level target, BuiltInParameter levelId, IEnumerable<BuiltInParameter> offsets)
         {
@@ -265,14 +270,19 @@ namespace AIchatREVIT.Tools
             double newBaseOffset = LevelCopyPlan.Offset(BaseZ(baseLevel), baseOffset, BaseZ(target));
             double top = group.TopElevation.Value + group.Rise;
             // Không có tầng nào phía trên tầng đích: đỉnh gắn tầng đích, độ lệch giữ đúng cao độ đỉnh.
-            Level newTop = TopLevelOfCopy(target, top, top + group.TopOffset) ?? target;
+            Level newTop = LevelCopyPlan.ColumnTopStaysOnBase(top, BaseZ(target), Units.Mm(ToolLimits.PointToleranceMm))
+                ? target
+                : TopLevelOfCopy(target, top, top + group.TopOffset) ?? target;
             double newTopOffset = top + group.TopOffset - BaseZ(newTop);
 
-            // Thứ tự để chiều cao không lúc nào âm giữa chừng: đi lên thì nâng đỉnh trước, đi xuống thì hạ chân trước.
+            Level? current = _doc.GetElement(column.get_Parameter(BuiltInParameter.FAMILY_TOP_LEVEL_PARAM).AsElementId()) as Level;
+            bool levelFirst = current == null || LevelCopyPlan.SetTopLevelBeforeOffset(BaseZ(current), BaseZ(newTop));
+
+            // Thứ tự để chiều cao không lúc nào âm giữa chừng: đi lên thì nâng đỉnh trước, đi xuống thì hạ chân trước; tầng đỉnh và độ
+            // lệch đỉnh đặt theo thứ tự không làm đỉnh tụt tạm thời.
             if (group.Rise > 0)
             {
-                SetId(column, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM, newTop.Id, "Top Level");
-                SetDouble(column, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM, newTopOffset, "Top Offset");
+                SetColumnTop(column, newTop, newTopOffset, levelFirst);
                 SetDouble(column, BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM, newBaseOffset, "Base Offset");
                 SetId(column, BuiltInParameter.FAMILY_BASE_LEVEL_PARAM, target.Id, "Base Level");
             }
@@ -280,8 +290,21 @@ namespace AIchatREVIT.Tools
             {
                 SetId(column, BuiltInParameter.FAMILY_BASE_LEVEL_PARAM, target.Id, "Base Level");
                 SetDouble(column, BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM, newBaseOffset, "Base Offset");
-                SetId(column, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM, newTop.Id, "Top Level");
-                SetDouble(column, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM, newTopOffset, "Top Offset");
+                SetColumnTop(column, newTop, newTopOffset, levelFirst);
+            }
+        }
+
+        private void SetColumnTop(Element column, Level top, double offset, bool levelFirst)
+        {
+            if (levelFirst)
+            {
+                SetId(column, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM, top.Id, "Top Level");
+                SetDouble(column, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM, offset, "Top Offset");
+            }
+            else
+            {
+                SetDouble(column, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM, offset, "Top Offset");
+                SetId(column, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM, top.Id, "Top Level");
             }
         }
     }
