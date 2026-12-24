@@ -299,38 +299,21 @@ namespace AIchatREVIT.Tests.Tools
             return new ParameterInfo(parameterName, param.Kind, param.ReadOnly, param.Display());
         }
 
-        public IReadOnlyList<ElementSummary> ListElements(ElementCategory category)
+        public IReadOnlyList<ElementSummary> ListElements(ElementCategoryDef category)
         {
             Touch("ListElements");
-            if (category == ElementCategory.Level)
+            if (category.Has("OST_Levels"))
             {
                 return Levels.Select(l => new ElementSummary(l.Id, "Levels", l.Name) { Elevation = l.Elevation }).ToList();
             }
 
-            return _elements.Where(e => !e.IsType && CategoryOf(e) == category).Select(Summarize).ToList();
+            return _elements.Where(e => Vs1IsListed(category, e)).Select(Summarize).ToList();
         }
 
         public IReadOnlyList<ElementSummary?> SummarizeElements(IReadOnlyList<long> ids)
         {
             Touch("SummarizeElements");
             return ids.Select(id => Find(id) is FakeElement e ? Summarize(e) : null).ToList();
-        }
-
-        /// <summary>Nhóm của phần tử giả theo tên nhóm (như BuiltInCategory trong Revit).</summary>
-        public static ElementCategory? CategoryOf(FakeElement element)
-        {
-            switch (element.Category)
-            {
-                case "Walls": return ElementCategory.Wall;
-                case "Floors": return ElementCategory.Floor;
-                case "Columns":
-                case "Structural Columns": return ElementCategory.Column;
-                case "Doors": return ElementCategory.Door;
-                case "Windows": return ElementCategory.Window;
-                case "Grids": return ElementCategory.Grid;
-                case "Levels": return null; // tầng liệt kê từ danh sách tầng
-                default: return element.InListElements ? ElementCategory.Family : (ElementCategory?)null;
-            }
         }
 
         private ElementSummary Summarize(FakeElement e)
@@ -345,14 +328,14 @@ namespace AIchatREVIT.Tests.Tools
                 IsPinned = e.Pinned,
                 Z = Lv1L1ZOf(e),
             };
-            switch (CategoryOf(e))
+            switch (Vs1OstOf(e))
             {
-                case ElementCategory.Wall:
-                case ElementCategory.Grid:
+                case "OST_Walls":
+                case "OST_Grids":
                     summary.Start = e.Start;
                     summary.End = e.End;
                     break;
-                case ElementCategory.Floor:
+                case "OST_Floors":
                     if (e.Boundary.Count > 0)
                     {
                         summary.Min = new XY(e.Boundary.Min(p => p.X), e.Boundary.Min(p => p.Y));

@@ -53,24 +53,6 @@ namespace AIchatREVIT.Tools.Core
         Other,
     }
 
-    /// <summary>Nhóm phần tử của bảng thống kê (<c>category</c> của <c>create_schedule</c>).</summary>
-    public enum Nc3ScheduleCategory
-    {
-        Walls,
-        Doors,
-        Windows,
-        Rooms,
-        Floors,
-        Ceilings,
-        Roofs,
-        Columns,
-        StructuralColumns,
-        Beams,
-        Stairs,
-        Furniture,
-        GenericModels,
-    }
-
     /// <summary>Sheet mà một view đang nằm trên.</summary>
     public sealed class Nc3SheetRef
     {
@@ -252,7 +234,8 @@ namespace AIchatREVIT.Tools.Core
 
     public sealed class Nc3ScheduleRequest
     {
-        public Nc3ScheduleCategory Category { get; set; }
+        /// <summary>Loại lập bảng; category Revit là <see cref="ElementCategoryDef.ScheduleCategory"/>.</summary>
+        public ElementCategoryDef Category { get; set; } = ElementCatalog.Default["wall"];
 
         public string? Name { get; set; }
 
@@ -288,7 +271,7 @@ namespace AIchatREVIT.Tools.Core
         private const int MaxListChars = 6000;
 
         /// <summary>Tên cột không có trong bảng thống kê của nhóm này: liệt kê tên cột có thật, sắp theo chữ.</summary>
-        public static string FieldNotFound(string field, Nc3ScheduleCategory category, IEnumerable<string> available)
+        public static string FieldNotFound(string field, ElementCategoryDef category, IEnumerable<string> available)
         {
             List<string> names = available.Distinct(StringComparer.Ordinal).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
             string list = string.Join(", ", names.Select(n => "\"" + n + "\""));
@@ -297,9 +280,13 @@ namespace AIchatREVIT.Tools.Core
                 list = list.Substring(0, MaxListChars) + " ...";
             }
 
-            return "fields: \"" + field + "\" is not a schedulable field of " + category + ". Available fields (use these exact names; they follow "
+            return "fields: \"" + field + "\" is not a schedulable field of " + PascalCase(category.Plural) + ". Available fields (use these exact names; they follow "
                 + "the language of Revit): " + list + ". Nothing was changed.";
         }
+
+        /// <summary>"structural_columns" → "StructuralColumns" (chữ của câu lỗi như trước đợt danh mục).</summary>
+        private static string PascalCase(string name) =>
+            string.Concat(name.Split('_').Where(p => p.Length > 0).Select(p => char.ToUpperInvariant(p[0]) + p.Substring(1)));
 
         /// <summary>Revit không cho đặt view lên sheet (view trống, đã nằm sheet khác…).</summary>
         public static string ViewNotPlaceable(long viewId, string viewName, string sheetNumber) =>

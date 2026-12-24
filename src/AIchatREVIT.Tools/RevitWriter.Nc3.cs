@@ -203,10 +203,10 @@ namespace AIchatREVIT.Tools
 
         public Nc3CreatedSchedule CreateNc3Schedule(Nc3ScheduleRequest request)
         {
-            var category = new ElementId(Nc3CategoryOf(request.Category));
+            var category = new ElementId(RevitCompat.RequireBuiltIn(request.Category.ScheduleCategory ?? string.Empty));
             if (!ViewSchedule.IsValidCategoryForSchedule(category))
             {
-                throw new ToolException("This Revit project cannot schedule " + request.Category + ". Pick another category. Nothing was changed.");
+                throw new ToolException("This Revit project cannot schedule " + request.Category.Plural + ". Pick another category. Nothing was changed.");
             }
 
             ViewSchedule schedule = ViewSchedule.CreateSchedule(_doc, category);
@@ -332,41 +332,6 @@ namespace AIchatREVIT.Tools
 
             min = new XY(margin, margin);
             max = new XY(request.DefaultWidth - margin, request.DefaultHeight - margin);
-        }
-
-        private static BuiltInCategory Nc3CategoryOf(Nc3ScheduleCategory category)
-        {
-            switch (category)
-            {
-                case Nc3ScheduleCategory.Walls:
-                    return BuiltInCategory.OST_Walls;
-                case Nc3ScheduleCategory.Doors:
-                    return BuiltInCategory.OST_Doors;
-                case Nc3ScheduleCategory.Windows:
-                    return BuiltInCategory.OST_Windows;
-                case Nc3ScheduleCategory.Rooms:
-                    return BuiltInCategory.OST_Rooms;
-                case Nc3ScheduleCategory.Floors:
-                    return BuiltInCategory.OST_Floors;
-                case Nc3ScheduleCategory.Ceilings:
-                    return BuiltInCategory.OST_Ceilings;
-                case Nc3ScheduleCategory.Roofs:
-                    return BuiltInCategory.OST_Roofs;
-                case Nc3ScheduleCategory.Columns:
-                    return BuiltInCategory.OST_Columns;
-                case Nc3ScheduleCategory.StructuralColumns:
-                    return BuiltInCategory.OST_StructuralColumns;
-                case Nc3ScheduleCategory.Beams:
-                    return BuiltInCategory.OST_StructuralFraming;
-                case Nc3ScheduleCategory.Stairs:
-                    return BuiltInCategory.OST_Stairs;
-                case Nc3ScheduleCategory.Furniture:
-                    return BuiltInCategory.OST_Furniture;
-                case Nc3ScheduleCategory.GenericModels:
-                    return BuiltInCategory.OST_GenericModel;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(category));
-            }
         }
     }
 }

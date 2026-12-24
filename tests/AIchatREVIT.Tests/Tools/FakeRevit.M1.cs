@@ -9,7 +9,7 @@ namespace AIchatREVIT.Tests.Tools
     /// Đợt nâng cấp 2, bước M1: phần giả của sửa hàng loạt và đánh số (cài phần <see cref="IRevitBackend"/> / <see cref="IRevitWriter"/>
     /// khai ở <c>Backend.M1.cs</c>). Đọc gọi <c>Touch</c> đầu tiên, ghi gọi <c>WriteOp</c> đầu tiên.
     /// <para>
-    /// Nhóm theo tên nhóm Revit (<see cref="M1CategoryOf"/>); tường có loại họ "Curtain Wall" là tường kính. Loại của phần tử:
+    /// Nhóm theo danh mục (<see cref="Vs1Facts"/>); tường có loại họ "Curtain Wall" là tường kính. Loại của phần tử:
     /// <see cref="FakeElement.TypeId"/>, không có thì loại có tên đầy đủ trùng <see cref="FakeElement.Name"/>. Thông số của loại ở
     /// <see cref="M1TypeParams"/>. Số hiện có: phòng ở <c>Extra["nc1.number"]</c> (như N1), phần tử khác ở thông số "Mark".
     /// </para>
@@ -28,10 +28,10 @@ namespace AIchatREVIT.Tests.Tools
         /// <summary>Thông số của loại, theo id loại (giả thông số type trong Revit).</summary>
         public Dictionary<long, Dictionary<string, FakeParam>> M1TypeParams { get; } = new Dictionary<long, Dictionary<string, FakeParam>>();
 
-        public IReadOnlyList<M1Element> M1ListElements(M1Category category, IReadOnlyList<string> parameterNames)
+        public IReadOnlyList<M1Element> M1ListElements(ElementCategoryDef category, IReadOnlyList<string> parameterNames)
         {
             Touch("M1ListElements");
-            return _elements.Where(e => M1CategoryOf(e) == category).Select(e => M1Read(e, parameterNames)).ToList();
+            return _elements.Where(e => !e.IsType).Select(e => M1Read(e, parameterNames)).ToList();
         }
 
         public IReadOnlyList<M1Element?> M1DescribeElements(IReadOnlyList<long> ids, IReadOnlyList<string> parameterNames)
@@ -100,36 +100,6 @@ namespace AIchatREVIT.Tests.Tools
             return number;
         }
 
-        /// <summary>Nhóm M1 của phần tử giả (như <c>M1KindOf</c> của Revit thật).</summary>
-        public M1Category? M1CategoryOf(FakeElement element)
-        {
-            if (element.IsType)
-            {
-                return null;
-            }
-
-            switch (element.Category)
-            {
-                case "Walls":
-                    TypeInfo? type = M1TypeFor(element);
-                    return type != null && (type.Kind == TypeKind.CurtainWall || type.FamilyName == "Curtain Wall") ? M1Category.CurtainWall : M1Category.Wall;
-                case "Floors": return M1Category.Floor;
-                case "Ceilings": return M1Category.Ceiling;
-                case "Roofs": return M1Category.Roof;
-                case "Columns":
-                case "Structural Columns": return M1Category.Column;
-                case "Structural Framing": return M1Category.Beam;
-                case "Doors": return M1Category.Door;
-                case "Windows": return M1Category.Window;
-                case Nc1RoomCategory: return M1Category.Room;
-                case "Stairs": return M1Category.Stairs;
-                case "Railings": return M1Category.Railing;
-                case "Levels":
-                case "Grids": return null;
-                default: return element.InListElements ? M1Category.Family : (M1Category?)null;
-            }
-        }
-
         /// <summary>
         /// Thêm cửa đi / cửa sổ / phần tử đặt bằng điểm (mm) cho test M1, có thông số "Mark" (rỗng nếu <paramref name="mark"/> null),
         /// "Comments", và với cửa sổ "Sill Height" 900 mm.
@@ -185,7 +155,7 @@ namespace AIchatREVIT.Tests.Tools
             TypeInfo? type = M1TypeFor(e);
             var result = new M1Element(e.Id, e.Category, e.Name)
             {
-                Kind = M1CategoryOf(e),
+                Facts = Vs1Facts(e),
                 IsType = e.IsType,
                 TypeId = type?.Id,
                 TypeName = type?.TypeName,
@@ -207,7 +177,7 @@ namespace AIchatREVIT.Tests.Tools
                     : new XY((e.Start.X + e.End.X) / 2, (e.Start.Y + e.End.Y) / 2);
             }
 
-            if (result.Kind == M1Category.Door || result.Kind == M1Category.Window)
+            if (e.Category == "Doors" || e.Category == "Windows" || e.Extra.ContainsKey(M1ToRoomKey))
             {
                 long? roomId = (e.Extra.TryGetValue(M1ToRoomKey, out object? to) ? to as long? : null)
                     ?? (e.Extra.TryGetValue(M1FromRoomKey, out object? from) ? from as long? : null);

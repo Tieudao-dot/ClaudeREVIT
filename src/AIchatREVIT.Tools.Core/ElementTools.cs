@@ -17,30 +17,14 @@ namespace AIchatREVIT.Tools.Core
     /// </summary>
     internal static class ElementTools
     {
-        /// <summary>Tên nhóm Claude gửi → nhóm phần tử. Thứ tự này cũng là thứ tự liệt kê trong mô tả lệnh.</summary>
-        public static readonly IReadOnlyList<KeyValuePair<string, ElementCategory>> Categories = new[]
-        {
-            new KeyValuePair<string, ElementCategory>("wall", ElementCategory.Wall),
-            new KeyValuePair<string, ElementCategory>("floor", ElementCategory.Floor),
-            new KeyValuePair<string, ElementCategory>("column", ElementCategory.Column),
-            new KeyValuePair<string, ElementCategory>("door", ElementCategory.Door),
-            new KeyValuePair<string, ElementCategory>("window", ElementCategory.Window),
-            new KeyValuePair<string, ElementCategory>("grid", ElementCategory.Grid),
-            new KeyValuePair<string, ElementCategory>("level", ElementCategory.Level),
-            new KeyValuePair<string, ElementCategory>("family", ElementCategory.Family),
-        };
-
         /// <summary>Khoảng chữ dành cho phần đầu / cuối của kết quả (số kỹ thuật): danh sách dừng trước khi chạm trần độ dài.</summary>
         private const int ResultReserveChars = 2000;
 
         public static ToolSpec ListElements()
         {
-            string[] names = Categories.Select(c => c.Key).ToArray();
             ObjectSchema schema = new ObjectSchema()
-                .Required("category", new StringSchema(
-                    "What to list: wall, floor, column (architectural and structural), door, window, grid, level, or family (other placed "
-                    + "loadable families such as furniture).",
-                    allowed: names))
+                .Required("category", Schema.Name("What to list: " + string.Join(", ", ElementCatalog.Default.Listable.Select(c => c.Name))
+                    + " (column includes structural; family = other loadable families)."))
                 .Optional("level", Schema.Name("Only elements whose base level has this exact name (from list_levels). Not for grid or level."))
                 .Optional("selected_only", new BooleanSchema("Only elements the user has currently selected in Revit.", false))
                 .Optional("name_contains", new StringSchema("Only elements whose \"Family: Type\" name, name or Mark contains this text (case-insensitive).", 1, ToolLimits.MaxFilterLength))
@@ -60,19 +44,19 @@ namespace AIchatREVIT.Tools.Core
                 prepare: args =>
                 {
                     string categoryName = Args.Str(args, "category")!;
-                    ElementCategory category = ParseCategory(categoryName);
                     string? levelName = Args.Str(args, "level");
-                    if (levelName != null && (category == ElementCategory.Grid || category == ElementCategory.Level))
-                    {
-                        throw new ToolException("Invalid arguments: " + categoryName + "s have no base level; remove \"level\". Nothing was changed.");
-                    }
-
                     bool selectedOnly = Args.Bool(args, "selected_only", false);
                     string? filter = Args.Str(args, "name_contains");
                     int limit = Args.Int(args, "limit", ToolLimits.DefaultListElements);
                     int offset = Args.Int(args, "offset", 0);
                     return context =>
                     {
+                        ElementCategoryDef category = context.Catalog.Parse(categoryName, context.Catalog.Listable);
+                        if (levelName != null && !category.HasLevel)
+                        {
+                            throw new ToolException("Invalid arguments: " + categoryName + "s have no base level; remove \"level\". Nothing was changed.");
+                        }
+
                         LevelInfo? level = levelName != null ? context.FindLevel(levelName, "level") : null;
                         IEnumerable<ElementSummary> query = context.Backend.ListElements(category);
                         if (level != null)
@@ -309,19 +293,6 @@ namespace AIchatREVIT.Tools.Core
                             .Add("note", notShown > 0 ? Count(notShown) + " more new elements are not listed; call list_elements to read them." : "Positions are the actual positions of the new elements."));
                     };
                 });
-        }
-
-        public static ElementCategory ParseCategory(string name)
-        {
-            foreach (KeyValuePair<string, ElementCategory> pair in Categories)
-            {
-                if (pair.Key == name)
-                {
-                    return pair.Value;
-                }
-            }
-
-            throw new ToolException("Unknown category \"" + name + "\". Use one of: " + string.Join(", ", Categories.Select(c => c.Key)) + ".");
         }
 
         /// <summary>Một phần tử ra JSON (mm).</summary>

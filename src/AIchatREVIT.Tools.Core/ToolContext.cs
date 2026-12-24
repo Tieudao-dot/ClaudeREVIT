@@ -34,6 +34,9 @@ namespace AIchatREVIT.Tools.Core
 
         public IRevitBackend Backend { get; }
 
+        /// <summary>Danh mục loại phần tử (đợt vẽ shop A1). Test thay bằng danh mục có thêm loại giả.</summary>
+        public ElementCatalog Catalog { get; internal set; } = ElementCatalog.Default;
+
         /// <summary>
         /// Đợt UX nhóm D: nơi lệnh báo tiến độ và nhận yêu cầu huỷ của người dùng (ToolService gắn khi chạy lệnh trên luồng chính;
         /// chạy ngoài ToolService thì không báo, không huỷ).

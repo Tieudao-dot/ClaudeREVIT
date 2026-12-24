@@ -22,10 +22,10 @@ namespace AIchatREVIT.Tools.Core
         /// Các phần tử gắn tag được (cửa đi, cửa sổ, phòng đã đặt, tường, cột, cột kết cấu, dầm) đang thấy trong view, kèm điểm
         /// đặt tag (tâm phần tử) và cờ đã có tag trong view đó chưa.
         /// </summary>
-        IReadOnlyList<Nc4Taggable> Nc4TaggablesInView(long viewId);
+        IReadOnlyList<Nc4Taggable> Nc4TaggablesInView(long viewId, IReadOnlyList<TagTarget> targets);
 
         /// <summary>Các loại tag có trong dự án, mỗi loại kèm nhóm phần tử nó gắn được và có phải loại mặc định của nhóm không.</summary>
-        IReadOnlyList<Nc4TagType> Nc4TagTypes();
+        IReadOnlyList<Nc4TagType> Nc4TagTypes(IReadOnlyList<TagTarget> targets);
     }
 
     /// <summary>Đợt nâng cấp N4: thao tác ghi mới (chỉ dùng bên trong <see cref="IRevitBackend.RunWrite{T}"/>).</summary>
@@ -156,28 +156,10 @@ namespace AIchatREVIT.Tools.Core
         public IReadOnlyList<string> Texts { get; set; } = new string[0];
     }
 
-    /// <summary>Nhóm phần tử gắn tag được.</summary>
-    public enum Nc4TagTarget
-    {
-        Door,
-        Window,
-        Room,
-        Wall,
-
-        /// <summary>Cột kiến trúc.</summary>
-        Column,
-
-        /// <summary>Cột kết cấu (tag riêng của Revit).</summary>
-        StructuralColumn,
-
-        /// <summary>Dầm (Structural Framing).</summary>
-        Beam,
-    }
-
     /// <summary>Một phần tử gắn tag được, đang thấy trong view.</summary>
     public sealed class Nc4Taggable
     {
-        public Nc4Taggable(long id, Nc4TagTarget target, string name, XY point)
+        public Nc4Taggable(long id, TagTarget target, string name, XY point)
         {
             Id = id;
             Target = target;
@@ -187,7 +169,7 @@ namespace AIchatREVIT.Tools.Core
 
         public long Id { get; }
 
-        public Nc4TagTarget Target { get; }
+        public TagTarget Target { get; }
 
         public string Name { get; }
 
@@ -201,7 +183,7 @@ namespace AIchatREVIT.Tools.Core
     /// <summary>Một loại tag có trong dự án.</summary>
     public sealed class Nc4TagType
     {
-        public Nc4TagType(long id, string fullName, Nc4TagTarget target)
+        public Nc4TagType(long id, string fullName, TagTarget target)
         {
             Id = id;
             FullName = fullName;
@@ -213,7 +195,7 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>"Family: Type".</summary>
         public string FullName { get; }
 
-        public Nc4TagTarget Target { get; }
+        public TagTarget Target { get; }
 
         /// <summary>Loại mặc định của nhóm tag này trong dự án.</summary>
         public bool IsDefault { get; set; }
@@ -226,7 +208,7 @@ namespace AIchatREVIT.Tools.Core
 
         public long ElementId { get; set; }
 
-        public Nc4TagTarget Target { get; set; }
+        public TagTarget Target { get; set; }
 
         public long TypeId { get; set; }
 
