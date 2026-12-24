@@ -580,7 +580,7 @@ namespace AIchatREVIT.Tests
                 Assert.DoesNotContain("$bytes", line);
             }
 
-            string build = Step(workflow, "Build bốn đời Revit, chạy test, đóng gói bộ cài");
+            string build = Step(workflow, "Build bốn đời Revit, đóng gói bộ cài (test ở ba job riêng)");
             Assert.Contains("AICHAT_SIGN_PFX_PASSWORD: ${{ secrets.AICHAT_SIGN_PFX_PASSWORD }}", build);
             Assert.Contains("run: ./build.ps1 -Configuration Release -RequireInstaller", build);
 
@@ -598,7 +598,9 @@ namespace AIchatREVIT.Tests
             // Thử ký bằng chứng thư tự ký sinh lúc chạy: bước cuối (sau khi đã lưu file cài và bản build), không gửi gì ra
             // ngoài (không lấy dấu thời gian), che mật khẩu, kiểm log không lộ mật khẩu, xoá chứng thư.
             string test = Step(workflow, "Thử bước ký bằng chứng thư tự ký (sinh lúc chạy, không lưu)");
-            Assert.True(workflow.IndexOf("- name: Thử bước ký bằng chứng thư tự ký", StringComparison.Ordinal) > workflow.LastIndexOf("uses: actions/upload-artifact@v4", StringComparison.Ordinal),
+            // Chỉ xét job "build": job "test" chạy trên máy khác, không đụng out/ của máy này.
+            string buildJob = workflow.Substring(0, workflow.IndexOf("\n  test:\n", StringComparison.Ordinal));
+            Assert.True(buildJob.IndexOf("- name: Thử bước ký bằng chứng thư tự ký", StringComparison.Ordinal) > buildJob.LastIndexOf("uses: actions/upload-artifact@v4", StringComparison.Ordinal),
                 "bước thử ký phải nằm sau mọi bước lưu artifact (nó ghi đè out/ bằng bản ký thử)");
             foreach (string expected in new[]
             {

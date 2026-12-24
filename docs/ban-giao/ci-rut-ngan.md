@@ -25,7 +25,12 @@ NuGet giữ nguyên.
 ## Tên file tải về
 
 Lần chạy không đủ thêm hậu tố `-chi-2024-chua-du` vào tên artifact `AIchatREVIT-Setup-…`, `-SetupThu-…`, `-addin-…` và vào
-từng file `.exe` (chỉ có khi đổi `installer/**`), đồng thời bỏ `latest.json`. Bản không có hậu tố là bản của lần chạy đủ.
+từng file `.exe` (chỉ có khi đổi `installer/**`), đồng thời bỏ `latest.json`.
+
+Lần chạy đủ lưu hai lượt (từ 24/12): job `build` lưu dưới hậu tố `-chua-qua-test` (tên artifact, file `.exe`, và
+`latest-chua-qua-test.json`); job `publish` chỉ chạy khi job `build` và mọi job `test` xanh, lưu lại dưới tên không hậu tố.
+**Bản không có hậu tố nghĩa là mọi test của lần chạy đó đã xanh. Thread Lưu trữ bộ cài chỉ lấy artifact tên đầy đủ (không
+hậu tố), từ lần chạy xanh.**
 
 ## Lần nào bị lần đẩy sau huỷ
 
@@ -98,15 +103,41 @@ Ba bài `Category=Flaky` (thêm bài phải hỏi chủ dự án, `CiScopeTests.
 
 ## Đề xuất thay đoạn CI trong CLAUDE.md
 
-Thay đoạn "- CI: `.github/workflows/ci.yml`, …" ở mục "Build và test" bằng:
+Xem cuối file (mục 24/12), thay cho bản đề xuất ngày 23/12.
 
-> - CI: `.github/workflows/ci.yml` (rút ngắn 23/12/2026, `docs/ban-giao/ci-rut-ngan.md`), tự chạy khi đẩy nhánh `rvt/**-test`
->   và nhánh gộp (`rvt/**-gop*`), bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`. **Lần đẩy thường:** test Node, build Revit 2024,
->   test net48 (trừ `HistoryRandomTests`); `installer/**` đổi thì thêm build bốn đời, đóng gói, thử cài. **Lần chạy đủ** (nhánh
->   gộp, `workflow_dispatch` với `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`; lần đẩy đầu của nhánh mới vẫn mức thường): bốn đời, ba nền, toàn bộ test, bộ cài, thử cài, PDF, ảnh giao diện, thử ký. Bắt
->   buộc một lần chạy đủ xanh trước khi giao bản. Test `Category=Flaky` (đúng ba bài, thêm phải hỏi chủ dự án) chạy lượt
->   riêng, vẫn làm đỏ CI; lượt test không chạy bài nào là lỗi. Nút chạy tay chỉ dùng được khi `ci.yml` nằm trên nhánh mặc định.
->   Không có chế độ phát hành. Kết quả do chủ dự án xem trên trang Actions và báo lại.
+## Thêm sau bản 26.12.6: chẩn đoán lượt chat quá hạn và artifact .trx
+
+Chỉ đổi test và CI, không đổi `src/`, không nới hạn chờ nào.
+
+- **Lượt chat nghiệm thu quá 90 giây** (`NghiemThuRig.RunTurnAsync`): câu lỗi giờ kèm khối "Chẩn đoán": khung chat, tin
+  trong khung chat, kịch bản và tiến trình Claude giả (còn sống không, đoạn cuối stdin / stdout / stderr), yêu cầu MCP (cái
+  nào chưa trả lời), hàng đợi luồng chính giả, Transaction của Revit giả, nhật ký lệnh, cổng xác nhận, ThreadPool
+  (`PendingWorkItemCount` không có trên net48, ghi rõ). Gom trên luồng riêng, tối đa 5 giây, mục lỗi hay đứng không che lỗi
+  gốc (`TurnDiagnostics.cs`, `TurnDiagnosticsTests`). Đã ép treo trong bản sao tạm (Claude giả không trả lời; hàng đợi
+  không được chạy; luồng chính giả kẹt) và đọc câu lỗi. Chỉ thử trên net10.0 (Linux).
+- **Artifact `AIchatREVIT-trx-<commit>-lan<lần chạy>`**: các file `.trx` của hai lượt, lưu ở mọi lần chạy có test, kể cả đỏ
+  (giữ 14 ngày). Trong đó có: tên bài (kèm tham số Theory), giờ bắt đầu / kết thúc, thời gian, kết quả, tên máy và đường
+  dẫn trên máy chạy, chữ bài test in ra, câu lỗi và stack trace. Đã đọc một file `.trx` của cả bộ net10.0: không có danh
+  sách biến môi trường; chuỗi giống token / khoá trong đó là dữ liệu giả làm tham số test. GitHub **không** che secret
+  trong artifact (chỉ che trong log), nên test không được in biến môi trường (lần đủ có mật khẩu ký số trong môi trường
+  của bước build). Các file này trước đó đã nằm trong artifact `addin` (chứa cả `out/`).
+
+## Các lần đỏ ngày 23/12/2026
+
+"Đã chứng minh" là tái hiện được hoặc cố ý; "suy đoán" là chưa tái hiện ở đúng lần đó. Dấu "?" ở cột nền là chưa chắc.
+
+| Lần chạy | Bài | Nền | Thời gian bài | Nguyên nhân | Mức chắc |
+| --- | --- | --- | --- | --- | --- |
+| 51225759145 | `PinWindows` ShortNames | net48? | 30 ms | Lỗi thật với tên 8.3, đã sửa ở `aa8653d` | suy đoán |
+| 51230049063 | `PreviewViewModel` HostileIntents | chưa rõ | chưa rõ | Máy chậm | suy đoán |
+| 51232504340 | `McpServer` Stop_ClosesThePort | net48? | 31 ms | Lỗi thật: tiến trình con kế thừa cổng, đã sửa ở `06df061` | lỗi thật; áp cho lần chạy này là suy đoán |
+| 51239148265 | `McpPortInheritance` (2 bài) | net48 | — | Đỏ cố ý | đã chứng minh |
+| 51247735955 | `ApprovalBroker` TheTurnNeverComes | — | 30 giây | Test tự đua luồng | đã chứng minh (tái hiện) |
+| 51255137888 | M4 RoomSeparation_200Lines | — | 26–30 giây | Máy chậm; đã nới hạn riêng cho bài này | suy đoán |
+| 51261354659 | M4 RoomSeparation_200Lines | — | 26–30 giây | Như trên | suy đoán |
+| 51276147924 | SkillVe | net8.0 | 124 giây | Nghi máy đứng | chưa chứng minh |
+
+Lúc viết bảng này chưa chạy ba nền lần lượt; việc đó làm sau (mục dưới), rồi ngày 24/12 đổi tiếp thành mỗi nền một máy.
 
 ## 23/12: lần đủ chạy từng nền một
 
@@ -131,3 +162,90 @@ hàng rào "mỗi lượt đủ ba nền" giữ nguyên; file `.trx` có tên n�
 ba nền (hai lượt): 19 phút 22 giây (net48 7 phút 33, net8.0 5 phút 53, net10.0 5 phút 27, lượt chập chờn dưới nửa phút);
 cả job: 25 phút. Dài hơn lần ba nền cùng lúc khoảng 6 phút, hơn ước tính. Bài `Nc10Tests.XemTruoc_Ve4TuongBao_RoiLamThat` từ
 76 giây còn dưới 1 giây, bài SkillVe từ 124 giây còn khoảng 1 giây: khớp với giả thuyết kẹt máy, mới đo một lần.
+
+## 24/12: lần đủ chạy mỗi nền .NET trên một máy riêng
+
+Chủ dự án chốt 24/12/2026 (bấm nút): "Tách ba máy CI" và "Giữ cả hai". Nhánh `rvt/ci-ba-may`, tách từ `415b03d`, đã gộp
+`rvt/ban-26-12-6-gop-test` @ `85fb5bf` (lấy `56357a3` chạy từng nền một và các bản sửa test của 26.12.6; chỉ vướng một chỗ
+ở file này, giữ cả hai đoạn).
+
+### Mỗi job làm gì
+
+| Job | Chạy khi nào | Làm gì |
+| --- | --- | --- |
+| `build` | mọi lần | Lần đẩy thường: y như trước (một máy, Revit 2024, test net48). Lần đủ: test Node, build bốn đời, đóng gói, thử mở cổng, thử cài, PDF, ảnh giao diện, thử ký, artifact. **Không chạy test .NET.** |
+| `test` (net48) | chỉ lần đủ | `./build.ps1 -TestOnly -TestFrameworks net48`: hai lượt (`main`, `flaky`), mọi bài; lưu `AIchatREVIT-trx-<commit>-net48-lan<n>` |
+| `test` (net8.0) | chỉ lần đủ | như trên, net8.0 |
+| `test` (net10.0) | chỉ lần đủ | như trên, net10.0 |
+
+| `publish` | chỉ lần đủ, khi `build` và cả ba `test` xanh | tải ba artifact `-chua-qua-test`, bỏ hậu tố (`build/mark-unverified.ps1 -Restore`), lưu lại dưới tên đầy đủ |
+
+Ba job `test` chạy cùng lúc, sau khi job `build` xong (kể cả khi job đó đỏ). Lần đủ chỉ xanh khi mọi job xanh, kể cả
+`publish`. Lần đẩy thường job `test` và `publish` bị bỏ qua, không tốn máy.
+
+Luật phạm vi giữ nguyên (nhánh `-gop`, `full`, đổi `.github/**`, `build.ps1`, `build/**` thì chạy đủ; `installer/**` thì thử
+cài).
+
+### Quyết định tự chọn
+
+- **Matrix, mỗi máy tự build lại dự án test** (không chuyển artifact giữa các job): đơn giản nhất, bỏ được bằng cách xoá job
+  `test` và bỏ `-SkipTests`.
+- **`test` chờ `build`** (`needs: build`) thay vì thêm một job chọn phạm vi riêng: lần đẩy thường vẫn đúng một job, luật phạm
+  vi vẫn ở một chỗ (`build/ci-scope.ps1`). Đổi lại lần đủ dài hơn khoảng 5 phút so với để bốn job chạy cùng lúc.
+- `build.ps1 -TestOnly` chỉ nhận đúng một tên nền, xoá `.trx` cũ trước khi chạy.
+- `fail-fast: false`: một nền đỏ không huỷ hai nền kia.
+- **Tên đầy đủ chỉ sau khi mọi test xanh** (24/12): job `build` lưu dưới hậu tố `-chua-qua-test`, job `publish`
+  (`needs: [build, test]`, điều kiện không có `always()` / `!cancelled()`) tải về và lưu lại dưới tên đầy đủ. Không bước nào
+  bị bỏ, không thêm `continue-on-error`. `CiScopeTests` canh: `publish` cần mọi job khác, tên đầy đủ chỉ có ở `publish`, job
+  `build` luôn có hậu tố.
+  - Bản `-chua-qua-test` **giữ lại**, không xoá (xoá artifact cần thêm quyền ghi cho workflow); tự hết hạn sau 14 ngày, bản
+    đầy đủ cũng 14 ngày. Muốn xem bản của lần đỏ thì vẫn có, tên nói rõ là chưa qua test.
+  - Trong `out/` tên gốc được trả lại sau khi lưu, để bước thử ký đóng gói lại như cũ.
+  - Ba lần tải lên của `publish` nối tiếp nhau: lần tải thứ hai hay ba lỗi thì lần chạy đỏ, nhưng tên đầy đủ đã lưu trước đó
+    vẫn còn (test đã xanh). Chỉ lấy file từ lần chạy xanh.
+  - `publish` đặt `overwrite: true` để chạy lại job trong cùng lần chạy không vướng tên. Chạy lại cả lần sau một lượt đã xanh:
+    bản tên đầy đủ của lượt xanh (cùng commit) vẫn còn đó dù lượt sau đỏ.
+
+### Đổi hành vi cần biết
+
+- Trước đây test đỏ thì `build.ps1` dừng trước bước đóng gói nên lần đỏ không có file cài. Giờ lần đủ có test đỏ vẫn đóng
+  gói, thử cài, PDF, thử ký, và vẫn lưu file cài **dưới tên `-chua-qua-test`**; tên đầy đủ không xuất hiện.
+- Artifact `addin` của lần đủ không còn chứa `.trx`.
+- **Tốn thêm phút máy:** ước khoảng 35 phút máy mỗi lần đủ, trước là 25; job `publish` (tải về, lưu lại) thêm ước 2–3 phút,
+  chưa đo.
+
+### Máy riêng (`CI_RUNNER`)
+
+Một runner: bốn job xếp hàng, mỗi job lấy mã sạch (`actions/checkout` dọn thư mục) và dọn lại khi xong; chậm hơn trước vài
+phút vì build dự án test ba lần. Nhóm `concurrency` tính cho cả lần chạy nên không đổi: huỷ lần cũ là huỷ cả bốn job.
+**Nhiều runner trên cùng một máy** thì các job `test` chạy cùng lúc trên máy đó, đúng kiểu từng làm máy đứng: chỉ để một
+runner mỗi máy (`docs/huong-dan-may-ci-rieng.md` mục 11).
+
+### Thời gian (ƯỚC TÍNH, chưa chạy CI)
+
+Số đo một lần (run 51294530112): cả job 25 phút, trong đó test ba nền 19 phút 22 (net48 7:33, net8.0 5:53, net10.0 5:27).
+Job `build` lần đủ còn khoảng 5–6 phút; job `test` lâu nhất (net48) khoảng 9–11 phút kể cả lấy mã, cài .NET, build dự án
+test. **Cả lần chạy khoảng 15–17 phút**, cộng job `publish`
+ước 2–3 phút, chưa kể chờ máy. Đo lại ở lần chạy đủ đầu tiên.
+
+### Chưa kiểm được
+
+- Chưa chạy trên GitHub Actions / Windows: matrix, `needs.build.outputs.full`, tên artifact, `-TestOnly` với net48 và net8.0,
+  job `publish` (tải / lưu lại artifact, bố cục thư mục bên trong).
+- Job `build` đỏ giữa chừng mà ba job `test` vẫn nhận được `outputs.full`: theo hiểu biết về GitHub Actions, chưa thử. Nếu
+  không nhận được thì ba job bị bỏ qua, lần chạy vẫn đỏ.
+
+### Đề xuất thay đoạn CI trong CLAUDE.md
+
+Ở bản `rvt/quy-tac-lam-viec`, mục "Build và test", đoạn "- CI: …", thay câu "**Lần chạy đủ** (…): bốn đời, ba nền chạy lần
+lượt …; 25 phút (đo một lần)." bằng:
+
+> **Lần chạy đủ** (nhánh gộp, `workflow_dispatch` với `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`; lần đẩy đầu của
+> nhánh mới vẫn mức thường): job `build` (bốn đời, bộ cài, thử cài, PDF, ảnh giao diện, thử ký, không chạy test .NET), rồi
+> job `test` matrix net48 / net8.0 / net10.0, mỗi nền một máy riêng, cùng lúc (`build.ps1 -TestOnly -TestFrameworks <nền>`),
+> toàn bộ test; không bao giờ chạy hai nền cùng lúc trên một máy (`CiScopeTests` canh). Job `build` lưu file dưới hậu tố
+> `-chua-qua-test`; job `publish` chỉ khi mọi job trên xanh mới lưu lại dưới tên đầy đủ. Chỉ giao artifact tên đầy đủ (thread
+> Lưu trữ bộ cài cũng vậy). Ước 17–20 phút, chưa đo.
+
+Ở điểm "24/12/2026, bảy quy tắc CI", mục 7: "(chưa làm…)" đổi thành "(đã làm 24/12, nhánh `rvt/ci-ba-may`; chờ lần chạy đủ
+để đo thời gian)".

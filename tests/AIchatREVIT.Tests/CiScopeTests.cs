@@ -27,11 +27,15 @@ namespace AIchatREVIT.Tests
             return next > 0 ? workflow.Substring(start, next - start) : workflow.Substring(start);
         }
 
-        private const string FullBuild = "Build bốn đời Revit, chạy test, đóng gói bộ cài";
+        private const string FullBuild = "Build bốn đời Revit, đóng gói bộ cài (test ở ba job riêng)";
+        private const string FrameworkTest = "Chạy toàn bộ test của một nền .NET";
         private const string InstallerBuild = "Build bốn đời Revit cho bước thử cài (file installer đổi), test net48";
         private const string NormalBuild = "Build Revit 2024, chạy test net48 (lần đẩy thường)";
 
         private const string MarkPartial = "Đánh dấu file cài của lần chạy chưa đủ";
+
+        private const string MarkUnverified = "Đánh dấu file cài chưa qua test (lần chạy đủ)";
+        private const string RestoreNames = "Trả tên gốc cho file cài trong out/ (lần chạy đủ, sau khi lưu)";
 
         // Mọi bước của ci.yml trước đợt cải thiện này (ee2d4de): không được mất bước nào.
         private static readonly string[] AllStepsThatMustStay =
@@ -44,6 +48,12 @@ namespace AIchatREVIT.Tests
             "Thử tạo PDF của Skill vẽ (giai đoạn 5)", "Lưu kết quả thử PDF", "Chụp ảnh giao diện khung chat", "Lưu ảnh giao diện",
             "Thử bước ký bằng chứng thư tự ký (sinh lúc chạy, không lưu)", "Dọn thư mục làm việc (máy riêng)",
             FullBuild, InstallerBuild, NormalBuild, MarkPartial,
+            // Job "test" (24/12/2026): mỗi nền một máy.
+            "Lấy mã (máy test)", "Kiểm công cụ có sẵn trên máy test riêng", "Cài .NET 8 và .NET 10 (máy test)", "Bộ nhớ đệm gói NuGet (máy test)",
+            FrameworkTest, "Lưu kết quả test của nền (trx)", "Dọn thư mục làm việc (máy test riêng)",
+            // Job "publish" (24/12/2026): tên đầy đủ chỉ sau khi mọi job test xanh.
+            MarkUnverified, RestoreNames, "Lấy mã (đặt tên)", "Tải bản cài thử chưa đặt tên", "Tải file cài chưa đặt tên", "Tải bản build chưa đặt tên",
+            "Bỏ đuôi chưa qua test", "Lưu file cài thử bản đủ", "Lưu file cài bản đủ", "Lưu bản build bản đủ", "Dọn thư mục làm việc (máy đặt tên riêng)",
         };
 
         [Fact]
@@ -92,10 +102,11 @@ namespace AIchatREVIT.Tests
         {
             string workflow = Workflow();
 
-            // Lần chạy đủ: không tham số thu hẹp nào, nên build.ps1 dùng mặc định (bốn đời, ba nền, mọi test, bộ cài).
+            // Lần chạy đủ: không tham số thu hẹp đời Revit hay bộ cài nào; test không chạy ở máy này mà ở job "test" (mỗi nền một
+            // máy, mọi bài: xem FullRun_RunsEachFrameworkOnItsOwnMachine).
             string full = Step(workflow, FullBuild);
             Assert.Contains("if: steps.scope.outputs.full == 'true'\n", full);
-            Assert.Contains("run: ./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller\n", full);
+            Assert.Contains("run: ./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller -SkipTests\n", full);
 
             string normal = Step(workflow, NormalBuild);
             Assert.Contains("if: steps.scope.outputs.dotnet == 'true' && steps.scope.outputs.installer != 'true'\n", normal);
@@ -106,14 +117,15 @@ namespace AIchatREVIT.Tests
             Assert.Contains("if: steps.scope.outputs.full != 'true' && steps.scope.outputs.installer == 'true'\n", installer);
             Assert.Contains("run: ./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller -TestFrameworks net48 -ExcludeSlowTests\n", installer);
 
-            foreach (string step in new[] { full, normal, installer })
+            Assert.DoesNotContain("continue-on-error", full);
+            foreach (string step in new[] { normal, installer })
             {
                 Assert.DoesNotContain("-SkipTests", step);
                 Assert.DoesNotContain("continue-on-error", step);
             }
 
-            // Ba bước build là tất cả chỗ ci.yml gọi build.ps1 để build (lần còn lại là -PackageOnly của bước thử ký).
-            Assert.Equal(4, Regex.Matches(workflow, @"\./build\.ps1 -Configuration").Count);
+            // Ba bước build và một bước test của job "test" là tất cả chỗ ci.yml gọi build.ps1 (lần còn lại là -PackageOnly của bước thử ký).
+            Assert.Equal(5, Regex.Matches(workflow, @"\./build\.ps1 -Configuration").Count);
 
             // Mặc định của build.ps1 là bản đủ: bốn đời, không thu hẹp nền, không bỏ bài chậm.
             string build = BuildScript();
@@ -130,6 +142,124 @@ namespace AIchatREVIT.Tests
         }
 
         private static string BuildScript() => File.ReadAllText(RepoLayout.PathOf("build.ps1")).Replace("\r\n", "\n");
+
+        // ---- Ba máy test (24/12/2026): lần đủ mỗi nền một máy, cùng lúc; lần thường vẫn một job ----
+
+        /// <summary>Tên job → nội dung job (bỏ dòng chú thích), theo thụt đầu dòng hai dấu cách dưới "jobs:".</summary>
+        private static Dictionary<string, string> Jobs(string workflow)
+        {
+            string body = workflow.Substring(workflow.IndexOf("\njobs:\n", StringComparison.Ordinal) + "\njobs:\n".Length);
+            body = Regex.Replace(body, @"(?m)^\s*#.*\n", string.Empty);
+            return Regex.Split(body, @"(?m)^  (?=\S)").Where(b => b.Length > 0).ToDictionary(b => b.Substring(0, b.IndexOf(':')), b => b);
+        }
+
+        /// <summary>Phần đầu job (trước "steps:"), đã bỏ dòng trống.</summary>
+        private static string Header(string job) => Regex.Replace(job.Substring(0, job.IndexOf("\n    steps:\n", StringComparison.Ordinal) + 1), @"(?m)^\s*\n", string.Empty);
+
+        [Fact]
+        public void FullRun_RunsEachFrameworkOnItsOwnMachine()
+        {
+            Dictionary<string, string> jobs = Jobs(Workflow());
+            Assert.Equal(new[] { "build", "publish", "test" }, jobs.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray());
+
+            // Đầu job "test" khoá từng chữ: chỉ lần đủ, matrix đúng ba nền (không include / exclude / max-parallel), một nền đỏ
+            // không huỷ nền khác, không continue-on-error.
+            const string env = "    env:\n      DOTNET_CLI_TELEMETRY_OPTOUT: '1'\n      DOTNET_NOLOGO: '1'\n      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'\n";
+            Assert.Equal(
+                "test:\n    name: Test ${{ matrix.framework }} (Windows)\n    needs: build\n"
+                + "    if: ${{ !cancelled() && needs.build.outputs.full == 'true' }}\n    runs-on: ${{ vars.CI_RUNNER || 'windows-latest' }}\n"
+                + "    timeout-minutes: 45\n    strategy:\n      fail-fast: false\n      matrix:\n        framework: ['net48', 'net8.0', 'net10.0']\n" + env,
+                Header(jobs["test"]));
+            Assert.Contains("    outputs:\n      full: ${{ steps.scope.outputs.full }}\n", Header(jobs["build"]));
+            Assert.DoesNotContain("strategy:", jobs["build"]);
+
+            // Ba nền của matrix đúng bằng ba nền của build.ps1 (dự án test được khoá ở BuildSteps_…).
+            Assert.Contains("$expected = @('net48', 'net8.0', 'net10.0')", BuildScript());
+
+            // Mỗi máy test chạy đúng một nền, một lần, không bộ lọc hay công tắc thu hẹp nào khác.
+            string run = Step(Workflow(), FrameworkTest);
+            Assert.Contains("        run: ./build.ps1 -Configuration Release -TestOnly -TestFrameworks ${{ matrix.framework }}\n", run);
+            Assert.DoesNotContain("        if:", run);
+            Assert.Single(Regex.Matches(jobs["test"], @"build\.ps1"));
+            Assert.DoesNotContain("dotnet test", jobs["test"]);
+
+            // Máy build ở lần đủ không chạy test nền nào: chỉ hai bước của lần thường còn chạy test, và không chạy khi đủ.
+            Assert.DoesNotContain("dotnet test", jobs["build"]);
+            Assert.DoesNotContain("-TestOnly", jobs["build"]);
+            Assert.Contains("-SkipTests", Step(Workflow(), FullBuild));
+
+            // Ba file .trx không đè nhau, và không trùng tên artifact của lần thường.
+            Assert.Contains("          name: AIchatREVIT-trx-${{ github.sha }}-${{ matrix.framework }}-lan${{ github.run_attempt }}\n", jobs["test"]);
+            Assert.DoesNotContain("matrix.", jobs["build"]);
+        }
+
+        [Theory]
+        [InlineData("net48", "", "", true)]
+        [InlineData("net8.0", "", "", true)]
+        [InlineData("net10.0", "", "", true)]
+        [InlineData("net8.0", "main", "", false)]
+        [InlineData("net8.0", "flaky", "", false)]
+        [InlineData("net10.0", "", "main", false)]
+        [InlineData("net10.0", "", "flaky", false)]
+        public void BuildScript_TestOnly_RunsBothPassesOfOneFramework_AndBuildsNothing(string framework, string failing, string empty, bool succeeds)
+        {
+            (int Exit, string Output, string[] Calls)? run = RunBuildWithFakeDotnet(TestOnlyRunner("-TestFrameworks " + framework), failing, empty);
+            if (run == null)
+            {
+                return;
+            }
+
+            Assert.True((run.Value.Exit == 0) == succeeds, "mã thoát " + run.Value.Exit + "\n" + run.Value.Output);
+            Assert.Equal(2, run.Value.Calls.Length);
+            Assert.Contains("--filter Category!=Flaky ", run.Value.Calls[0]);
+            Assert.Contains("--filter Category=Flaky ", run.Value.Calls[1]);
+            Assert.All(run.Value.Calls, c => Assert.EndsWith("-f " + framework, c));
+            Assert.DoesNotContain(">> dotnet build", run.Value.Output);
+            Assert.Equal(succeeds, run.Value.Output.Contains("== Done."));
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("-TestFrameworks net48,net8.0")]
+        [InlineData("-TestFrameworks 'net48,net8.0'")]
+        [InlineData("-TestFrameworks net48 -SkipTests")]
+        [InlineData("-TestFrameworks net48 -PackageOnly")]
+        public void BuildScript_TestOnly_RefusesAnythingButExactlyOneFramework(string arguments)
+        {
+            (int Exit, string Output, string[] Calls)? run = RunBuildWithFakeDotnet(TestOnlyRunner(arguments), string.Empty, string.Empty, expectCalls: false);
+            if (run == null)
+            {
+                return;
+            }
+
+            Assert.NotEqual(0, run.Value.Exit);
+            Assert.Contains("-TestOnly", run.Value.Output);
+            Assert.Empty(run.Value.Calls);
+        }
+
+        [Fact]
+        public void BuildScript_TestOnly_DoesNotCountResultsLeftByAnEarlierRun()
+        {
+            // Máy riêng chạy ba job nối tiếp trong cùng thư mục: .trx cũ không được làm một lượt rỗng trông như đã chạy.
+            const string stale = "$old = Join-Path $PSScriptRoot 'out/_kiem-tra/test/main'\nNew-Item -ItemType Directory -Force -Path $old | Out-Null\n"
+                + "Set-Content -LiteralPath (Join-Path $old 'old.trx') -Value '<TestRun><TestDefinitions><UnitTest storage=\"d:\\a\\release\\net48\\x.dll\" /></TestDefinitions><ResultSummary><Counters executed=\"9\" /></ResultSummary></TestRun>'\n";
+            string runner = TestOnlyRunner("-TestFrameworks net48");
+            int call = runner.IndexOf("& (Join-Path $PSScriptRoot 'build.ps1')", StringComparison.Ordinal);
+            (int Exit, string Output, string[] Calls)? run = RunBuildWithFakeDotnet(runner.Insert(call, stale), string.Empty, "main");
+            if (run == null)
+            {
+                return;
+            }
+
+            Assert.True(run.Value.Exit != 0, run.Value.Output);
+        }
+
+        private static string TestOnlyRunner(string arguments)
+        {
+            const string ordinary = "-RevitVersions 2024 -TestFrameworks net48 -ExcludeSlowTests -SkipInstaller";
+            Assert.Contains(ordinary, FakeDotnetRunner);
+            return FakeDotnetRunner.Replace(ordinary, "-TestOnly " + arguments);
+        }
 
         // ---- Hai lượt test: bộ lọc bù nhau, nhóm chập chờn đúng ba bài, không bài nào bị tắt, lượt rỗng là lỗi ----
 
@@ -296,27 +426,174 @@ namespace AIchatREVIT.Tests
 
         private const string PartialSuffix = "-chi-2024-chua-du";
 
+        private const string UnverifiedSuffix = "-chua-qua-test";
+
+        private static readonly string[] Downloads = { "AIchatREVIT-SetupThu-", "AIchatREVIT-Setup-", "AIchatREVIT-addin-" };
+
+        private static string[] UploadedPaths(string job) => WorkflowSteps(job).Values.Where(s => s.Contains("actions/upload-artifact"))
+            .Select(s => Regex.Match(s, @"(?m)^          path: (.*)$").Groups[1].Value)
+            .Where(p => !p.StartsWith("out/_kiem-tra/", StringComparison.Ordinal)).OrderBy(p => p, StringComparer.Ordinal).ToArray();
+
         [Fact]
-        public void EveryDownloadWithAnInstaller_HasAPartialNameUnlessTheRunIsFull()
+        public void TheBuildJob_NeverUploadsUnderTheFullName()
         {
-            string workflow = Workflow();
-            const string expression = "${{ steps.scope.outputs.full != 'true' && '" + PartialSuffix + "' || '' }}";
-            foreach (string artifact in new[] { "AIchatREVIT-SetupThu-", "AIchatREVIT-Setup-", "AIchatREVIT-addin-" })
+            Dictionary<string, string> jobs = Jobs(Workflow());
+            const string expression = "${{ steps.scope.outputs.full != 'true' && '" + PartialSuffix + "' || '" + UnverifiedSuffix + "' }}";
+            foreach (string artifact in Downloads)
             {
-                Assert.Contains("          name: " + artifact + "${{ github.sha }}" + expression + "\n", workflow);
+                Assert.Contains("          name: " + artifact + "${{ github.sha }}" + expression + "\n", jobs["build"]);
             }
 
-            // Không còn chỗ tải file cài nào khác.
-            Assert.Equal(new[] { "out/", "out/installer-thu/*.exe", "out/installer/*.exe" },
-                WorkflowSteps(workflow).Values.Where(s => s.Contains("actions/upload-artifact"))
-                    .Select(s => Regex.Match(s, @"(?m)^          path: (.*)$").Groups[1].Value)
-                    .Where(p => !p.StartsWith("out/_kiem-tra/", StringComparison.Ordinal)).OrderBy(p => p, StringComparer.Ordinal).ToArray());
+            // Không còn chỗ tải file cài nào khác, ở job nào cũng vậy.
+            Assert.Equal(new[] { "out/", "out/installer-thu/*.exe", "out/installer/*.exe" }, UploadedPaths(jobs["build"]));
+            Assert.Empty(UploadedPaths(jobs["test"]));
+            Assert.Equal(new[] { "out/_ban-du/addin/", "out/_ban-du/setup/*.exe", "out/_ban-du/thu/*.exe" }, UploadedPaths(jobs["publish"]));
 
-            // Đổi tên file .exe: sau mọi bước thử cài, trước mọi bước tải lên.
-            Assert.Contains("run: ./build/mark-partial-installers.ps1 -OutRoot out\n", Step(workflow, MarkPartial));
-            int mark = workflow.IndexOf("- name: " + MarkPartial, StringComparison.Ordinal);
-            Assert.True(mark > workflow.LastIndexOf("run: ./tests/AIchatREVIT.InstallerTest", StringComparison.Ordinal));
-            Assert.True(mark < workflow.IndexOf("uses: actions/upload-artifact", StringComparison.Ordinal));
+            // Đổi tên file .exe: sau mọi bước thử cài, trước mọi bước tải lên; trả tên sau bước lưu cuối, trước bước thử ký.
+            string build = jobs["build"];
+            int upload = build.IndexOf("uses: actions/upload-artifact", StringComparison.Ordinal);
+            foreach (string name in new[] { MarkPartial, MarkUnverified })
+            {
+                int mark = build.IndexOf("- name: " + name, StringComparison.Ordinal);
+                Assert.True(mark > build.LastIndexOf("run: ./tests/AIchatREVIT.InstallerTest", StringComparison.Ordinal) && mark < upload, name);
+            }
+
+            Assert.Contains("run: ./build/mark-partial-installers.ps1 -OutRoot out\n", Step(Workflow(), MarkPartial));
+            string unverified = Step(Workflow(), MarkUnverified);
+            Assert.Contains("if: always() && steps.scope.outputs.full == 'true'\n", unverified);
+            Assert.Contains("run: ./build/mark-unverified.ps1 -Path out\n", unverified);
+            Assert.DoesNotContain("continue-on-error", unverified);
+            string restore = Step(Workflow(), RestoreNames);
+            Assert.Contains("run: ./build/mark-unverified.ps1 -Path out -Restore\n", restore);
+            int back = build.IndexOf("- name: " + RestoreNames, StringComparison.Ordinal);
+            Assert.True(back > build.IndexOf("name: AIchatREVIT-addin-", StringComparison.Ordinal));
+            Assert.True(back < build.IndexOf("- name: Thử bước ký bằng chứng thư tự ký", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void FullNames_AppearOnlyAfterEveryOtherJobOfTheRunIsGreen()
+        {
+            string workflow = Workflow();
+            Dictionary<string, string> jobs = Jobs(workflow);
+            string publish = jobs["publish"];
+
+            // "needs" phải gồm mọi job khác (thêm job test mới mà quên ở đây là đỏ).
+            string needs = Regex.Match(publish, @"(?m)^    needs: \[(.*)\]$").Groups[1].Value;
+            Assert.Equal(jobs.Keys.Where(k => k != "publish").OrderBy(k => k, StringComparer.Ordinal).ToArray(),
+                needs.Split(',').Select(n => n.Trim()).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+
+            // Đầu job khoá từng chữ: không always() / !cancelled() / failure(), không continue-on-error.
+            Assert.Equal(
+                "publish:\n    name: Đặt tên bản đủ (Windows)\n    needs: [build, test]\n    if: ${{ needs.build.outputs.full == 'true' }}\n"
+                + "    runs-on: ${{ vars.CI_RUNNER || 'windows-latest' }}\n    timeout-minutes: 30\n",
+                Header(publish));
+            Assert.DoesNotContain("continue-on-error", publish);
+            foreach (KeyValuePair<string, string> step in WorkflowSteps(publish))
+            {
+                // Bước nào cũng chạy theo mặc định (bước trước đỏ thì dừng); chỉ bước dọn máy riêng có điều kiện.
+                Assert.Equal(step.Key == "Dọn thư mục làm việc (máy đặt tên riêng)", step.Value.Contains("        if:"));
+            }
+
+            // Tên đầy đủ (không đuôi) chỉ có ở job này, mỗi tên đúng một lần, thiếu file là đỏ.
+            foreach (string artifact in Downloads)
+            {
+                string line = "          name: " + artifact + "${{ github.sha }}\n";
+                Assert.Single(Regex.Matches(workflow, Regex.Escape(line)));
+                Assert.Contains(line, publish);
+                Assert.Contains("          name: " + artifact + "${{ github.sha }}" + UnverifiedSuffix + "\n", publish);
+            }
+
+            Assert.Equal(3, Regex.Matches(publish, "if-no-files-found: error\n").Count);
+            string rename = Step(workflow, "Bỏ đuôi chưa qua test");
+            foreach (string folder in new[] { "thu", "setup", "addin" })
+            {
+                Assert.Contains("./build/mark-unverified.ps1 -Path out/_ban-du/" + folder + " -Restore\n", rename);
+            }
+        }
+
+        [Fact]
+        public void UnverifiedFiles_AreRenamed_AndRestoredExactly()
+        {
+            string? shell = FindPowerShell();
+            if (shell == null)
+            {
+                return;
+            }
+
+            string root = Path.Combine(Path.GetTempPath(), "aichat-unverified-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(root, "installer"));
+                Directory.CreateDirectory(Path.Combine(root, "installer-thu"));
+                Directory.CreateDirectory(Path.Combine(root, "Revit2024"));
+                string[] original = { "Revit2024/AIchatREVIT.dll", "installer-thu/AIchatREVIT-Setup-1.2.3-thu.exe", "installer/AIchatREVIT-Setup-1.2.3.exe", "installer/latest.json" };
+                foreach (string name in original)
+                {
+                    File.WriteAllText(Path.Combine(root, name), name);
+                }
+
+                string[] Files() => Directory.GetFiles(root, "*", SearchOption.AllDirectories)
+                    .Select(f => f.Substring(root.Length + 1).Replace('\\', '/')).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+
+                Assert.NotEqual(0, MarkUnverifiedRun(shell, root, restore: true)); // chưa có file nào mang đuôi
+                for (int i = 0; i < 2; i++) // chạy lại không nối đuôi hai lần
+                {
+                    Assert.Equal(0, MarkUnverifiedRun(shell, root, restore: false));
+                }
+
+                Assert.Equal(new[]
+                {
+                    "Revit2024/AIchatREVIT.dll", "installer-thu/AIchatREVIT-Setup-1.2.3-thu-chua-qua-test.exe",
+                    "installer/AIchatREVIT-Setup-1.2.3-chua-qua-test.exe", "installer/latest-chua-qua-test.json",
+                }, Files());
+                Assert.Equal(0, MarkUnverifiedRun(shell, root, restore: true));
+                Assert.Equal(original, Files());
+                Assert.All(original, name => Assert.Equal(name, File.ReadAllText(Path.Combine(root, name))));
+
+                string missing = Path.Combine(root, "khong-co");
+                Assert.Equal(0, MarkUnverifiedRun(shell, missing, restore: false)); // build đỏ sớm: không có gì để đánh dấu
+                Assert.NotEqual(0, MarkUnverifiedRun(shell, missing, restore: true));
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static int MarkUnverifiedRun(string shell, string path, bool restore)
+        {
+            var info = new ProcessStartInfo(shell, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + RepoLayout.PathOf("build", "mark-unverified.ps1")
+                + "\" -Path \"" + path + "\"" + (restore ? " -Restore" : string.Empty))
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            using (var process = Process.Start(info)!)
+            {
+                process.StandardOutput.ReadToEnd();
+                process.StandardError.ReadToEnd();
+                Assert.True(process.WaitForExit(60000), "mark-unverified.ps1 chạy quá lâu");
+                return process.ExitCode;
+            }
+        }
+
+        [Fact]
+        public void TestResults_AreUploadedOnEveryRun_TrxFilesOnly()
+        {
+            string step = Step(Workflow(), "Lưu kết quả test (trx)");
+            string perFramework = Step(Workflow(), "Lưu kết quả test của nền (trx)");
+            Assert.Contains("if: always()\n", perFramework);
+            Assert.Contains("          path: out/_kiem-tra/test/**/*.trx\n", perFramework);
+            Assert.Contains("uses: actions/upload-artifact@v4\n", step);
+            Assert.Contains("          name: AIchatREVIT-trx-${{ github.sha }}-lan${{ github.run_attempt }}\n", step);
+            // Chỉ .trx, đúng thư mục build.ps1 ghi (--results-directory): không kéo theo file khác.
+            Assert.Contains("          path: out/_kiem-tra/test/**/*.trx\n", step);
+            string build = File.ReadAllText(RepoLayout.PathOf("build.ps1"));
+            Assert.Contains("$results = Join-Path $out '_kiem-tra/test'", build);
         }
 
         [Fact]
@@ -422,6 +699,7 @@ namespace AIchatREVIT.Tests
                 ["Thử cài bản cài thử (không quản lý thiết bị)"] = "success() && steps.scope.outputs.installer == 'true' && " + StandardUserGate,
                 ["Ghi chú - bước thử cài thật bị bỏ qua trên máy riêng"] = "success() && steps.scope.outputs.installer == 'true' && runner.environment == 'self-hosted' && vars.CI_ALLOW_INSTALL_TESTS != 'true'",
                 [MarkPartial] = "always() && steps.scope.outputs.full != 'true' && steps.scope.outputs.installer == 'true'",
+                ["Lưu kết quả test (trx)"] = "always() && steps.scope.outputs.dotnet == 'true' && steps.scope.outputs.full != 'true'",
                 ["Lưu file cài thử để tải về"] = "always() && steps.scope.outputs.installer == 'true'",
                 ["Lưu file cài để tải về"] = "always() && steps.scope.outputs.installer == 'true'",
                 ["Lưu bản build để tải về"] = "always() && steps.scope.outputs.dotnet == 'true'",
@@ -431,14 +709,35 @@ namespace AIchatREVIT.Tests
                 ["Lưu ảnh giao diện"] = "always() && steps.scope.outputs.ui == 'true'",
                 ["Thử bước ký bằng chứng thư tự ký (sinh lúc chạy, không lưu)"] = "success() && steps.scope.outputs.full == 'true'",
                 ["Dọn thư mục làm việc (máy riêng)"] = "always() && runner.environment == 'self-hosted'",
+                ["Lấy mã (máy test)"] = "",
+                ["Kiểm công cụ có sẵn trên máy test riêng"] = "runner.environment == 'self-hosted'",
+                ["Cài .NET 8 và .NET 10 (máy test)"] = "runner.environment == 'github-hosted'",
+                ["Bộ nhớ đệm gói NuGet (máy test)"] = "runner.environment == 'github-hosted'",
+                [FrameworkTest] = "",
+                ["Lưu kết quả test của nền (trx)"] = "always()",
+                ["Dọn thư mục làm việc (máy test riêng)"] = "always() && runner.environment == 'self-hosted'",
+                [MarkUnverified] = "always() && steps.scope.outputs.full == 'true'",
+                [RestoreNames] = "success() && steps.scope.outputs.full == 'true'",
+                ["Lấy mã (đặt tên)"] = "",
+                ["Tải bản cài thử chưa đặt tên"] = "",
+                ["Tải file cài chưa đặt tên"] = "",
+                ["Tải bản build chưa đặt tên"] = "",
+                ["Bỏ đuôi chưa qua test"] = "",
+                ["Lưu file cài thử bản đủ"] = "",
+                ["Lưu file cài bản đủ"] = "",
+                ["Lưu bản build bản đủ"] = "",
+                ["Dọn thư mục làm việc (máy đặt tên riêng)"] = "always() && runner.environment == 'self-hosted'",
             };
 
             string workflow = Workflow();
             var actual = WorkflowSteps(workflow).ToDictionary(s => s.Key, s => Regex.Match(s.Value, @"(?m)^        if: (.*)$").Groups[1].Value);
             Assert.Equal(expected.OrderBy(p => p.Key, StringComparer.Ordinal), actual.OrderBy(p => p.Key, StringComparer.Ordinal));
-            // Không có bước không tên, không có điều kiện ở cấp job.
-            Assert.Equal(expected.Count, Regex.Matches(workflow.Substring(workflow.IndexOf("\n    steps:\n", StringComparison.Ordinal)), @"(?m)^      - ").Count);
-            Assert.DoesNotMatch(@"(?m)^    if:", workflow);
+            // Không có bước không tên; điều kiện ở cấp job chỉ của "test" và "publish" (FullRun_RunsEachFrameworkOnItsOwnMachine,
+            // FullNames_AppearOnlyAfterEveryOtherJobOfTheRunIsGreen).
+            Assert.Equal(expected.Count, Jobs(workflow).Values.Sum(job => Regex.Matches(job.Substring(job.IndexOf("\n    steps:\n", StringComparison.Ordinal)), @"(?m)^      - ").Count));
+            Assert.Equal(new[] { "publish", "test" }, Jobs(workflow).Where(j => Regex.IsMatch(j.Value, @"(?m)^    if:")).Select(j => j.Key).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+            Assert.Equal(2, Regex.Matches(workflow, @"(?m)^    if:").Count);
+            Assert.DoesNotMatch(@"(?m)^    if:", Jobs(workflow)["build"]);
         }
 
         [Fact]
@@ -486,7 +785,7 @@ namespace AIchatREVIT.Tests
         }
 
         /// <summary>Chạy build.ps1 thật trong một kho tạm với "dotnet" giả; null khi máy không có PowerShell.</summary>
-        private static (int Exit, string Output, string[] Calls)? RunBuildWithFakeDotnet(string runner, string failing, string empty)
+        private static (int Exit, string Output, string[] Calls)? RunBuildWithFakeDotnet(string runner, string failing, string empty, bool expectCalls = true)
         {
             string? shell = FindPowerShell();
             if (shell == null)
@@ -523,7 +822,9 @@ namespace AIchatREVIT.Tests
                     exit = process.ExitCode;
                 }
 
-                string[] calls = File.ReadAllLines(Path.Combine(repo, "calls.txt")).Where(l => l.StartsWith("test ", StringComparison.Ordinal)).ToArray();
+                string log = Path.Combine(repo, "calls.txt");
+                Assert.True(!expectCalls || File.Exists(log), "dotnet không được gọi\n" + output);
+                string[] calls = !File.Exists(log) ? Array.Empty<string>() : File.ReadAllLines(log).Where(l => l.StartsWith("test ", StringComparison.Ordinal)).ToArray();
                 return (exit, output, calls);
             }
             finally
