@@ -100,6 +100,6 @@ Mã cuối ở `c489f53` (các commit sau chỉ là tài liệu). Build 2025–2
 - `BuildPathTests` không thấy add-in đã đóng gói ở lần chạy CI đủ (job `build` không chạy test, job test không có `out/`). Vá:
   `installer/check-package.ps1` quét mọi file sẽ vào bộ cài, cùng tiêu chí, và từ chối cả file build ở máy hay thư mục khác. Chỉ thêm bước kiểm, bộ
   cài không đổi. Ca thử: `InstallerTests.CheckPackage_RejectsFilesThatCarryTheBuildMachinePath` (file sạch qua, file bẩn bị từ chối), kiểm tĩnh
-  `CheckPackage_LooksForTheBuildMachinePath`. Đã chạy bằng PowerShell 7.6 trên máy cloud, kể cả trên `out/` thật (227 file, đạt). **Chưa chạy trên
+  `CheckPackage_LooksForTheBuildMachinePath`. Đã chạy bằng PowerShell 7.6 trên máy cloud, kể cả trên `out/` thật (227 file, đạt). Agent khác test: ĐẠT sau ba sửa nhỏ (`fb-dung-thu-test-c.md`), gồm xét cả bảng Source Link; net10.0 6310/6310. **Chưa chạy trên
   Windows, chưa chạy bằng Windows PowerShell 5.1.**
 - Bộ cài đã phát (tới 26.12.7) không đổi.
