@@ -497,7 +497,7 @@ Tự chạy khi đẩy nhánh `rvt/**-test` hoặc nhánh gộp (tên có `-gop`
 - **Lần đẩy thường:** test Node, build Revit 2024, test trên net48 (trừ `HistoryRandomTests`). File trong `installer/**` đổi thì
   thêm build bốn đời, đóng gói và thử cài.
 - File tải về của lần không đủ có hậu tố `-chi-2024-chua-du`.
-- **Lần chạy đủ** (nhánh gộp, chạy tay với `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`): bốn đời Revit, test ba nền (từng nền một), bộ cài, thử cài, PDF, ảnh giao diện, thử
+- **Lần chạy đủ** (nhánh gộp, chạy tay với `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`): bốn đời Revit, test ba nền (mỗi nền một máy CI riêng, cùng lúc), bộ cài, thử cài, PDF, ảnh giao diện, thử
   ký. Bắt buộc một lần chạy đủ xanh trước khi giao bản.
 
 Nút chạy tay (`workflow_dispatch`) chỉ hiện trên tab Actions khi file `ci.yml` đã nằm trên nhánh mặc định của repo (hiện là

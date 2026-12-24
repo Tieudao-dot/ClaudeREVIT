@@ -188,7 +188,7 @@ chạy phần nào "RUN", phần nào "MOVED TO A FULL RUN (not a pass)".
 
 - **Lần đẩy thường:** test Node; build Revit 2024; test trên net48 (trừ `HistoryRandomTests`); không đóng gói bộ cài. File
   trong `installer/**` đổi thì thêm build bốn đời, đóng gói và thử cài.
-- **Lần chạy đủ:** bốn đời, ba nền (từng nền một: net48, net8.0, net10.0), toàn bộ test, bộ cài, thử cài, PDF, ảnh giao diện, thử ký. Chạy khi lần đẩy đổi `.github/**`,
+- **Lần chạy đủ:** bốn đời, ba nền (từ 24/12/2026 mỗi nền một job riêng: net48, net8.0, net10.0), toàn bộ test, bộ cài, thử cài, PDF, ảnh giao diện, thử ký. Chạy khi lần đẩy đổi `.github/**`,
   `build.ps1` hay `build/**`, khi đẩy nhánh gộp (tên có `-gop`, vd `rvt/lv1-gop-1`), hoặc bấm **Run workflow** với ô `full` được tick (nút này chỉ hiện khi `ci.yml` nằm trên nhánh mặc
   định của repo).
 - Bắt buộc một lần chạy đủ xanh trước khi giao bản.
@@ -196,19 +196,13 @@ chạy phần nào "RUN", phần nào "MOVED TO A FULL RUN (not a pass)".
 
 ## 11. Một runner hay nhiều runner trên cùng máy
 
-CI hiện là **một job**: build, test ba nền, đóng gói và các bước nặng chạy nối tiếp trong một lần. Chưa tách thành nhiều job
-song song, vì chỉ có một máy:
+Lần đẩy thường là **một job**. Lần chạy đủ (từ 24/12/2026) là bốn job: `build`, rồi ba job `test` (net48, net8.0, net10.0).
+Ba job `test` được thiết kế để **mỗi nền một máy**: ba nền cùng chạy trên một máy từng làm máy đứng và test đỏ oan. Với một
+runner, các job xếp hàng chạy lần lượt: đúng ý, chỉ lâu hơn.
 
-- Số đo lần chạy thật trên máy GitHub (cùng mã): bước build + test + đóng gói mất 448 giây, trong đó build bốn đời 71 giây,
-  test ba nền khoảng 362 giây (gồm cả dựng project test), đóng gói bộ cài vài chục giây. Các bước nặng cộng thêm khoảng 208 giây.
-- Tách test theo nền (net48, net8.0, net10.0) thành ba job chỉ có lợi khi có **ít nhất 3 runner rảnh cùng lúc và đủ nhân CPU**:
-  mỗi job phải lấy mã và dựng lại project test (khoảng một phút), nên với 3 runner tổng thời gian giảm cỡ 2 phút rưỡi, còn
-  với **1 runner** các job chạy lần lượt và tổng thời gian **tăng** khoảng 2 phút.
-  Số đo trên lấy lúc ba nền còn chạy cùng lúc. Từ 23/12/2026 `build.ps1` chạy test từng nền một vì chạy cùng lúc làm nghẽn
-  máy CI; chưa có số đo mới, và ước tính nhiều runner ở trên chưa được tính lại.
-
-Vì vậy một runner là đủ và nhanh nhất. Thêm runner trên cùng máy chỉ giúp **hai lần chạy của hai nhánh khác nhau** chạy cùng lúc
-(khi cậu và luồng chính đẩy hai nhánh gần nhau) thay vì xếp hàng. Nếu muốn:
+Vì vậy **chỉ để một runner trên mỗi máy**. Nhiều runner trên cùng máy sẽ chạy hai, ba nền cùng lúc trên máy đó. Muốn ba job
+chạy song song thật thì dùng ba máy, mỗi máy một runner cùng nhãn. Nếu vẫn muốn thêm runner trên một máy (chấp nhận rủi ro
+trên):
 
 1. Lặp lại mục 3 cho runner thứ hai, nhưng ở **thư mục khác** (vd `C:\actions-runner-2`, không dùng lại thư mục runner thứ nhất),
    tên runner khác (`aichat-ci-2`), **cùng nhãn `aichat-ci`**, cùng tài khoản dịch vụ `aichat-ci`. Mỗi runner có thư mục làm việc
@@ -219,7 +213,7 @@ Vì vậy một runner là đủ và nhanh nhất. Thêm runner trên cùng máy
 4. Máy cần đủ RAM và nhân: mỗi lần chạy build bốn đời và test dùng nhiều CPU; hai lần chạy cùng lúc trên máy ít nhân sẽ chậm
    hơn chạy lần lượt.
 
-Chưa thử với nhiều runner trên máy Windows thật.
+Chưa thử bốn job trên máy riêng, cũng chưa thử nhiều runner trên máy Windows thật.
 
 ## Phần mềm và thư mục mà CI dùng trên máy riêng
 

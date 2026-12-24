@@ -98,15 +98,7 @@ Ba bài `Category=Flaky` (thêm bài phải hỏi chủ dự án, `CiScopeTests.
 
 ## Đề xuất thay đoạn CI trong CLAUDE.md
 
-Thay đoạn "- CI: `.github/workflows/ci.yml`, …" ở mục "Build và test" bằng:
-
-> - CI: `.github/workflows/ci.yml` (rút ngắn 23/12/2026, `docs/ban-giao/ci-rut-ngan.md`), tự chạy khi đẩy nhánh `rvt/**-test`
->   và nhánh gộp (`rvt/**-gop*`), bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`. **Lần đẩy thường:** test Node, build Revit 2024,
->   test net48 (trừ `HistoryRandomTests`); `installer/**` đổi thì thêm build bốn đời, đóng gói, thử cài. **Lần chạy đủ** (nhánh
->   gộp, `workflow_dispatch` với `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`; lần đẩy đầu của nhánh mới vẫn mức thường): bốn đời, ba nền, toàn bộ test, bộ cài, thử cài, PDF, ảnh giao diện, thử ký. Bắt
->   buộc một lần chạy đủ xanh trước khi giao bản. Test `Category=Flaky` (đúng ba bài, thêm phải hỏi chủ dự án) chạy lượt
->   riêng, vẫn làm đỏ CI; lượt test không chạy bài nào là lỗi. Nút chạy tay chỉ dùng được khi `ci.yml` nằm trên nhánh mặc định.
->   Không có chế độ phát hành. Kết quả do chủ dự án xem trên trang Actions và báo lại.
+Xem cuối file (mục 24/12), thay cho bản đề xuất ngày 23/12.
 
 ## Thêm sau bản 26.12.6: chẩn đoán lượt chat quá hạn và artifact .trx
 
@@ -140,7 +132,7 @@ Chỉ đổi test và CI, không đổi `src/`, không nới hạn chờ nào.
 | 51261354659 | M4 RoomSeparation_200Lines | — | 26–30 giây | Như trên | suy đoán |
 | 51276147924 | SkillVe | net8.0 | 124 giây | Nghi máy đứng | chưa chứng minh |
 
-Chưa chạy ba nền lần lượt (một nền một lúc): cố ý, chờ thêm số liệu (các file `.trx` ở trên).
+Lúc viết bảng này chưa chạy ba nền lần lượt; việc đó làm sau (mục dưới), rồi ngày 24/12 đổi tiếp thành mỗi nền một máy.
 
 ## 23/12: lần đủ chạy từng nền một
 
@@ -165,3 +157,73 @@ hàng rào "mỗi lượt đủ ba nền" giữ nguyên; file `.trx` có tên n�
 ba nền (hai lượt): 19 phút 22 giây (net48 7 phút 33, net8.0 5 phút 53, net10.0 5 phút 27, lượt chập chờn dưới nửa phút);
 cả job: 25 phút. Dài hơn lần ba nền cùng lúc khoảng 6 phút, hơn ước tính. Bài `Nc10Tests.XemTruoc_Ve4TuongBao_RoiLamThat` từ
 76 giây còn dưới 1 giây, bài SkillVe từ 124 giây còn khoảng 1 giây: khớp với giả thuyết kẹt máy, mới đo một lần.
+
+## 24/12: lần đủ chạy mỗi nền .NET trên một máy riêng
+
+Chủ dự án chốt 24/12/2026 (bấm nút): "Tách ba máy CI" và "Giữ cả hai". Nhánh `rvt/ci-ba-may`, tách từ `415b03d`, đã gộp
+`rvt/ban-26-12-6-gop-test` @ `85fb5bf` (lấy `56357a3` chạy từng nền một và các bản sửa test của 26.12.6; chỉ vướng một chỗ
+ở file này, giữ cả hai đoạn).
+
+### Mỗi job làm gì
+
+| Job | Chạy khi nào | Làm gì |
+| --- | --- | --- |
+| `build` | mọi lần | Lần đẩy thường: y như trước (một máy, Revit 2024, test net48). Lần đủ: test Node, build bốn đời, đóng gói, thử mở cổng, thử cài, PDF, ảnh giao diện, thử ký, artifact. **Không chạy test .NET.** |
+| `test` (net48) | chỉ lần đủ | `./build.ps1 -TestOnly -TestFrameworks net48`: hai lượt (`main`, `flaky`), mọi bài; lưu `AIchatREVIT-trx-<commit>-net48-lan<n>` |
+| `test` (net8.0) | chỉ lần đủ | như trên, net8.0 |
+| `test` (net10.0) | chỉ lần đủ | như trên, net10.0 |
+
+Ba job `test` chạy cùng lúc, sau khi job `build` xong (kể cả khi job đó đỏ). Lần đủ chỉ xanh khi cả bốn job xanh. Lần đẩy
+thường job `test` bị bỏ qua, không tốn máy.
+
+Luật phạm vi giữ nguyên (nhánh `-gop`, `full`, đổi `.github/**`, `build.ps1`, `build/**` thì chạy đủ; `installer/**` thì thử
+cài).
+
+### Quyết định tự chọn
+
+- **Matrix, mỗi máy tự build lại dự án test** (không chuyển artifact giữa các job): đơn giản nhất, bỏ được bằng cách xoá job
+  `test` và bỏ `-SkipTests`.
+- **`test` chờ `build`** (`needs: build`) thay vì thêm một job chọn phạm vi riêng: lần đẩy thường vẫn đúng một job, luật phạm
+  vi vẫn ở một chỗ (`build/ci-scope.ps1`). Đổi lại lần đủ dài hơn khoảng 5 phút so với để bốn job chạy cùng lúc.
+- `build.ps1 -TestOnly` chỉ nhận đúng một tên nền, xoá `.trx` cũ trước khi chạy.
+- `fail-fast: false`: một nền đỏ không huỷ hai nền kia.
+
+### Đổi hành vi cần biết
+
+- Trước đây test đỏ thì `build.ps1` dừng trước bước đóng gói nên lần đỏ không có file cài. **Giờ lần đủ có test đỏ vẫn có
+  file cài (tên không có hậu tố), thử cài, PDF, thử ký vẫn chạy.** Chỉ giao file của lần chạy xanh toàn bộ.
+- Artifact `addin` của lần đủ không còn chứa `.trx`.
+- **Tốn thêm phút máy:** ước khoảng 35 phút máy mỗi lần đủ, trước là 25.
+
+### Máy riêng (`CI_RUNNER`)
+
+Một runner: bốn job xếp hàng, mỗi job lấy mã sạch (`actions/checkout` dọn thư mục) và dọn lại khi xong; chậm hơn trước vài
+phút vì build dự án test ba lần. Nhóm `concurrency` tính cho cả lần chạy nên không đổi: huỷ lần cũ là huỷ cả bốn job.
+**Nhiều runner trên cùng một máy** thì các job `test` chạy cùng lúc trên máy đó, đúng kiểu từng làm máy đứng: chỉ để một
+runner mỗi máy (`docs/huong-dan-may-ci-rieng.md` mục 11).
+
+### Thời gian (ƯỚC TÍNH, chưa chạy CI)
+
+Số đo một lần (run 51294530112): cả job 25 phút, trong đó test ba nền 19 phút 22 (net48 7:33, net8.0 5:53, net10.0 5:27).
+Job `build` lần đủ còn khoảng 5–6 phút; job `test` lâu nhất (net48) khoảng 9–11 phút kể cả lấy mã, cài .NET, build dự án
+test. **Cả lần chạy khoảng 15–17 phút**, chưa kể chờ máy. Đo lại ở lần chạy đủ đầu tiên.
+
+### Chưa kiểm được
+
+- Chưa chạy trên GitHub Actions / Windows: matrix, `needs.build.outputs.full`, tên artifact, `-TestOnly` với net48 và net8.0.
+- Job `build` đỏ giữa chừng mà ba job `test` vẫn nhận được `outputs.full`: theo hiểu biết về GitHub Actions, chưa thử. Nếu
+  không nhận được thì ba job bị bỏ qua, lần chạy vẫn đỏ.
+
+### Đề xuất thay đoạn CI trong CLAUDE.md
+
+Ở bản `rvt/quy-tac-lam-viec`, mục "Build và test", đoạn "- CI: …", thay câu "**Lần chạy đủ** (…): bốn đời, ba nền chạy lần
+lượt …; 25 phút (đo một lần)." bằng:
+
+> **Lần chạy đủ** (nhánh gộp, `workflow_dispatch` với `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`; lần đẩy đầu của
+> nhánh mới vẫn mức thường): job `build` (bốn đời, bộ cài, thử cài, PDF, ảnh giao diện, thử ký, không chạy test .NET), rồi
+> job `test` matrix net48 / net8.0 / net10.0, mỗi nền một máy riêng, cùng lúc (`build.ps1 -TestOnly -TestFrameworks <nền>`),
+> toàn bộ test; không bao giờ chạy hai nền cùng lúc trên một máy (`CiScopeTests` canh). Xanh khi cả bốn job xanh; test đỏ
+> vẫn ra file cài nên chỉ giao file của lần xanh toàn bộ. Ước 15–17 phút, chưa đo.
+
+Ở điểm "24/12/2026, bảy quy tắc CI", mục 7: "(chưa làm…)" đổi thành "(đã làm 24/12, nhánh `rvt/ci-ba-may`; chờ lần chạy đủ
+để đo thời gian)".
