@@ -52,9 +52,11 @@ namespace AIchatREVIT.Tools
             };
         }
 
-        public IReadOnlyList<Nc1CreatedRoom> Lv1L2CreateRoomsAuto(long levelId)
+        public AutoRooms Lv1L2CreateRoomsAuto(long levelId)
         {
             Level level = GetLevel(levelId);
+            var before = new HashSet<long>(new FilteredElementCollector(_doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType()
+                .ToElementIds().Select(RevitCompat.IdValue));
             ICollection<ElementId> ids = _doc.Create.NewRooms2(level);
             _doc.Regenerate();
             var created = new List<Nc1CreatedRoom>();
@@ -75,7 +77,24 @@ namespace AIchatREVIT.Tools
                 }
             }
 
-            return created;
+            // Lỗi dùng thử S9: bỏ riêng phòng diện tích 0 do CHÍNH lần gọi này sinh ra (không có trong danh sách trước khi tạo).
+            RoomAutoCleanup cleanup = RoomAutoCleanup.Plan(created, before);
+            if (cleanup.Remove.Count > 0)
+            {
+                Delete(cleanup.Remove);
+                _doc.Regenerate();
+                created.RemoveAll(r => cleanup.Remove.Contains(r.Id));
+                foreach (KeyValuePair<long, string> change in cleanup.Renumber)
+                {
+                    if (_doc.GetElement(RevitCompat.ToId(change.Key)) is Room room)
+                    {
+                        room.Number = change.Value;
+                        created.First(r => r.Id == change.Key).Number = change.Value;
+                    }
+                }
+            }
+
+            return new AutoRooms(created, cleanup.Remove.Count);
         }
 
         /// <summary>

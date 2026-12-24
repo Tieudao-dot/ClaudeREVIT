@@ -600,7 +600,7 @@ namespace AIchatREVIT.Tests.Tools.Lv1
         }
 
         [Fact]
-        public void CreateRooms_Auto_RefusesWhenTheCountIsUnknown_OrRevitMakesMoreThanCounted_OrAnOpenRoom()
+        public void CreateRooms_Auto_RefusesWhenTheCountIsUnknown_OrRevitMakesMoreThanCounted_AndSkipsAnOpenRoom()
         {
             using (var h = new ToolHarness())
             {
@@ -615,11 +615,15 @@ namespace AIchatREVIT.Tests.Tools.Lv1
                 Assert.Contains("plan", exceeded.ToLowerInvariant());
                 h.Revit.Lv1L2CountBias = 0;
 
-                h.Revit.Lv1L2AutoMakesOpenRoom = true;
-                h.Revit.Lv1L2CountBias = 1;
-                Assert.Contains("area 0", h.Fail(RoomTools.CreateRooms, "{\"level\":\"Level 1\",\"auto\":true}"));
                 Assert.Equal(before, h.Revit.Fingerprint());
                 Assert.Empty(h.Revit.Committed);
+
+                // Lỗi dùng thử S9 (chủ dự án chốt 24/12/2026): một vùng diện tích 0 không còn huỷ cả lệnh, chỉ bỏ riêng phòng đó.
+                h.Revit.Lv1L2AutoMakesOpenRoom = true;
+                h.Revit.Lv1L2CountBias = 1;
+                JsonValue partly = h.Ok(RoomTools.CreateRooms, "{\"level\":\"Level 1\",\"auto\":true}");
+                Assert.Equal(2, partly["created"].AsInt64);
+                Assert.Equal(1, partly["skipped_not_enclosed"].AsInt64);
             }
         }
 
