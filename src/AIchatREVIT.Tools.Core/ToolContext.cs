@@ -185,10 +185,13 @@ namespace AIchatREVIT.Tools.Core
             {
                 IReadOnlyCollection<long>? before = Backend.ModelElementIds();
                 T result = work(writer);
-                int? created = NewElementCount(before, Backend.ModelElementIds());
+                IReadOnlyCollection<long>? after = Backend.ModelElementIds();
+                int? created = NewElementCount(before, after);
                 if (created.HasValue && created.Value > (long)declared + SafetyLimits.PlanOvershootAllowed)
                 {
-                    throw new ToolException(ToolErrors.PlanExceeded(declared, created.Value));
+                    // Đọc loại của phần tử mới TRƯỚC khi hoàn tác (sau đó chúng không còn).
+                    List<long> added = after!.Except(before!).ToList();
+                    throw new ToolException(ToolErrors.PlanExceeded(declared, created.Value) + PlanCount.Describe(Backend.SummarizeElements(added)));
                 }
 
                 return result;
