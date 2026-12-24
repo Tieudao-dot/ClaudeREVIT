@@ -4,7 +4,7 @@
 minh. S5 mới ghi đúng lý do, chưa chữa gốc. **Chưa lỗi nào chạy trên Revit thật.**
 
 Nhánh `rvt/fb-dung-thu`, tách từ `rvt/ve-shop` @ `cc9d1a9`. Danh sách lỗi `docs/dung-thu/selftest-26-12-6.md`; thử lại trên máy
-thật `docs/dung-thu/can-thu-lai.md`; câu chữ chờ duyệt `docs/dung-thu/cho-duyet.md`; checklist `docs/checklist-fb-dung-thu.md`.
+thật `docs/dung-thu/can-thu-lai.md`; câu chữ (đã duyệt 24/12/2026) `docs/dung-thu/cho-duyet.md`; checklist `docs/checklist-fb-dung-thu.md`.
 
 | Phần | Bàn giao chi tiết |
 | --- | --- |
@@ -68,8 +68,6 @@ Hai nhánh cùng tạo `logs\errors.log` với hai định dạng: **không gộ
 
 ## Phát hiện ngoài phạm vi, chưa sửa
 
-- File `.dll`, `.pdb` trong bộ cài mang đường dẫn thư mục mã nguồn trên máy build (có từ trước). Build ở máy riêng thì có thể lộ
-  tên tài khoản Windows. Cách sửa: `PathMap` trong `Directory.Build.props`; chờ chủ dự án quyết.
 - `copy_elements to_level` từ chối dầm; chép lẫn phần tử đã ở tầng đích thì bản sao chồng lên gốc (có từ trước).
 - Danh sách lệnh gửi trợ lý gần chạm trần: phần lõi kèm lệnh thư mục dự án còn dư 51 ký tự trên nền Revit 2024 (109.949 / 110.000). Đo trên máy
   cloud (net10.0) thấy ngắn hơn 24 ký tự, vì net48 in 24 số giới hạn id dài hơn mỗi số một ký tự: xanh trên cloud vẫn có thể đỏ ở CI. Lần thêm
@@ -87,3 +85,14 @@ Mã cuối ở `c489f53` (các commit sau chỉ là tài liệu). Build 2025–2
   Chạy lại sau khi sửa: net10.0 6303/6303, build Revit 2024 0 lỗi 0 cảnh báo.
 - CI lượt 2, `51637726460` trên `c489f53`: xanh (mức thường: build Revit 2024, net48 6290 + 3 bài). Chưa có lần chạy đủ; phải có một lần xanh trước khi giao bản.
 - Chưa kiểm: Revit thật; lần chạy CI đủ (không được làm trong việc này).
+
+## Đường dẫn máy build trong bộ cài (chủ dự án chốt 24/12/2026: "Sửa, gộp vào bản thử sau")
+
+- Trước đây `.dll`, `.exe`, `.pdb` mang thư mục mã nguồn của máy build ở ba chỗ: đường dẫn `.pdb` ghi trong `.dll` / `.exe`, tên file mã trong
+  `.pdb`, bảng Source Link trong `.pdb`.
+- Sửa ở một chỗ, `Directory.Build.props`: `PathMap` đổi thư mục gốc thành `/_/`; `EnableSourceLink=false`, vì `PathMap` không đổi bảng Source Link.
+  Áp cho mọi project, kể cả hai chương trình phụ đọc PDF, CAD.
+- Dò lỗi vẫn được: tên file mã và số dòng còn trong `.pdb` (dạng `/_/src/…`), `errors.log` không đổi, số phiên bản vẫn kèm mã commit.
+- Bài canh `BuildPathTests` (đỏ trước khi sửa): quét file cạnh bộ test và mọi đời có trong `out/`. `out/` còn bản build cũ thì bài đỏ, build lại là hết.
+- Không đụng `.github/`, `build.ps1`, bộ cài; không thêm thư viện. Chưa chạy CI Windows: kiểm ở lần chạy đủ của bản thử kế.
+- Bộ cài đã phát (tới 26.12.7) không đổi.

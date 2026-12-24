@@ -1,4 +1,6 @@
-# Câu chữ chờ chủ dự án duyệt (sửa lỗi dùng thử S1–S12)
+# Câu chữ của đợt sửa lỗi dùng thử S1–S12 (đã duyệt 24/12/2026)
+
+**Đã duyệt 24/12/2026** (chủ dự án bấm ở luồng chính): A1–A3 "Duyệt"; B1–B12 giữ như đề xuất. Đổi câu nào sau này thì phải duyệt lại.
 
 Kết luận: chỉ có ba dòng tiếng Việt khách có thể đọc trực tiếp (nhóm A). Phần còn lại là tiếng Anh cho trợ lý đọc; trợ lý
 có thể thuật lại cho khách bằng tiếng Việt. Không có con số mới nào khách gặp.

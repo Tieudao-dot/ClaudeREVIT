@@ -11,6 +11,14 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <Deterministic>true</Deterministic>
 
+    <!--
+      File giao cho khách không mang đường dẫn thư mục mã nguồn của máy build (.dll, .exe, .pdb): thay bằng gốc chung "/_/". Tên file và
+      số dòng vẫn còn để dò lỗi. Source Link tắt vì bảng của nó trong .pdb ghi nguyên thư mục máy build; mã commit trong số phiên bản
+      (26.x.y+commit) không phụ thuộc Source Link. Dấu phẩy, dấu bằng trong đường dẫn phải viết đôi theo cú pháp của trình biên dịch.
+    -->
+    <PathMap>$(RepoRoot.Replace(',', ',,').Replace('=', '=='))=/_/</PathMap>
+    <EnableSourceLink>false</EnableSourceLink>
+
     <Version>26.12.7</Version>
     <Product>AIchatREVIT</Product>
     <Company>AIchatREVIT</Company>
