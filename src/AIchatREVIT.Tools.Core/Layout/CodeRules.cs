@@ -24,6 +24,12 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Số đo phải trùng trong dung sai; cùng thứ tự với <c>tolerances</c>; null = phần tử không có số đo đó.</summary>
         public double?[] Values { get; set; } = new double?[0];
 
+        /// <summary>Dấu hình để so hình thật; null = lần này không so hình.</summary>
+        public PieceShape? Shape { get; set; }
+
+        /// <summary>Dung sai vị trí khi so dấu hình (đơn vị nội bộ).</summary>
+        public double ShapeTolerance { get; set; }
+
         public string Level { get; set; } = string.Empty;
 
         public string Grid { get; set; } = string.Empty;
@@ -148,7 +154,7 @@ namespace AIchatREVIT.Tools.Core
                 }
             }
 
-            return true;
+            return a.Shape == null || b.Shape == null || a.Shape.Matches(b.Shape, a.ShapeTolerance);
         }
 
         public static CodePlan Plan(IReadOnlyList<CodeItem> items, IReadOnlyList<double> tolerances, bool group, bool replace, CodeFormat format)
@@ -159,7 +165,8 @@ namespace AIchatREVIT.Tools.Core
             // Thay mã: chỉ gom trong tập được chọn (phần tử ngoài tập giữ mã cũ, chỉ giữ chỗ số đã dùng).
             List<CodeItem> pool = items.Where(i => i.Selected || (!replace && i.Existing != null)).ToList();
             var counters = new Dictionary<string, int>(StringComparer.Ordinal);
-            foreach (CodeGroup g in Cluster(pool, tolerances, group))
+            List<CodeGroup> clusters = Cluster(pool, tolerances, group);
+            foreach (CodeGroup g in clusters)
             {
                 if (!g.Items.Any(i => i.Selected))
                 {
@@ -209,8 +216,18 @@ namespace AIchatREVIT.Tools.Core
             plan.Changes.Sort((a, b) => a.Key.Order != b.Key.Order ? a.Key.Order.CompareTo(b.Key.Order) : a.Key.Id.CompareTo(b.Key.Id));
             if (group)
             {
-                plan.DuplicateCodes.AddRange(plan.Groups.Where(g => g.Code != null).GroupBy(g => g.Code!, StringComparer.OrdinalIgnoreCase)
-                    .Where(c => c.Count() > 1).Select(c => c.Key));
+                // Cả nhóm không được chọn (vd tầng khác) mang cùng mã mà khác nhau cũng phải báo.
+                var codes = clusters.SelectMany(g => g.Code != null ? new[] { new { g.Code, Chosen = true } }
+                    : g.Items.Where(i => i.Existing != null && (!replace || !i.Selected))
+                        .Select(i => i.Existing!).Distinct(StringComparer.OrdinalIgnoreCase)
+                        .Select(c => new { Code = (string?)c, Chosen = g.Items.Any(i => i.Selected) }));
+                if (replace)
+                {
+                    codes = codes.Concat(items.Where(i => !i.Selected && i.Existing != null).Select(i => new { Code = i.Existing, Chosen = false }));
+                }
+
+                plan.DuplicateCodes.AddRange(codes.GroupBy(c => c.Code!, StringComparer.OrdinalIgnoreCase)
+                    .Where(c => !replace && c.Count() > 1 && c.Any(x => x.Chosen)).Select(c => c.Key));
             }
             else
             {

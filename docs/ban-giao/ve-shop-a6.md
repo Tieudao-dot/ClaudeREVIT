@@ -48,7 +48,7 @@ Test: `tests/AIchatREVIT.Tests/Tools/VsA6/`, `FakeRevit.VsA6.cs`. Skill `ve-shop
 | --- | --- | --- |
 | 1 | Khả năng mới ở lệnh gói; `create_schedule`, `create_sheets` giữ nguyên | trần chữ lõi còn ít; kết quả cũ không đổi |
 | 2 | Mặc định giữ mã đang có; nhóm mang hai mã thì để trống phần còn lại | không ghi đè im lặng, không đoán |
-| 3 | "Giống nhau" = cùng loại và số đo trong dung sai, không so toàn bộ hình học | đủ cho bảng shop; lỗ mở khác chỗ nhưng cùng diện tích vẫn chung mã |
+| 3 | "Giống nhau" = cùng loại, số đo trong dung sai, và cùng dấu hình (đỉnh khối, cửa / lỗ mở, vật liệu); xem `ve-shop-a6-test.md` | chung mã phải giống nhau thật |
 | 4 | Family không theo đường: chỉ so loại và chiều cao (không so hộp bao mặt bằng) | xoay cấu kiện không làm đổi mã |
 | 5 | Tag phòng không đặt trên mặt đứng / cắt | chưa chắc Revit cho; báo rõ |
 | 6 | Không còn chỗ trên tờ thì hoàn tác cả lệnh, không đặt một phần | không để tờ dở, không cần lệnh xoá |

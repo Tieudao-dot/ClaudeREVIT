@@ -82,6 +82,12 @@ namespace AIchatREVIT.Tools
                     field.IsHidden = true;
                 }
 
+                // length_mm đổi sang đơn vị chiều dài: dùng cho cột diện tích, thể tích thì lọc sai lặng lẽ.
+                if (filter.Length.HasValue && field.GetSpecTypeId() != SpecTypeId.Length)
+                {
+                    throw new ToolException("filters: \"" + filter.Field + "\" is not a length column, so length_mm cannot filter it. Nothing was changed.");
+                }
+
                 try
                 {
                     definition.AddFilter(VsA6MakeFilter(field, filter));

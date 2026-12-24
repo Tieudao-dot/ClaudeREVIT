@@ -22,8 +22,9 @@ namespace AIchatREVIT.Tools.Core
         private const string MatchArea = "area";
         private const string MatchPerimeter = "perimeter";
         private const string MatchVolume = "volume";
+        private const string MatchShape = "shape";
 
-        private static readonly string[] MatchKinds = { MatchType, MatchLength, MatchHeight, MatchArea, MatchPerimeter, MatchVolume };
+        private static readonly string[] MatchKinds = { MatchType, MatchLength, MatchHeight, MatchArea, MatchPerimeter, MatchVolume, MatchShape };
 
         private const string Keep = "keep";
         private const string Replace = "replace";
@@ -52,7 +53,7 @@ namespace AIchatREVIT.Tools.Core
                 .Optional("digits", new NumberSchema("Pad with 0.", 1, ToolLimits.MaxNumberingDigits, integer: true, defaultValue: ToolDefaults.NumberingDigits))
                 .Optional("order", new StringSchema("rows: top to bottom.", allowed: Numbering.Orders, defaultValue: ToolDefaults.NumberingOrder))
                 .Optional("per_level", new BooleanSchema("Restart on each level (needs {level}).", false))
-                .Optional("same_code_by", new ArraySchema("Equal in all = same code (default all; [] = none).",
+                .Optional("same_code_by", new ArraySchema("Equal in all = same code (default all; [] = none). shape: geometry, openings, materials; never mirrored.",
                     new StringSchema(null, allowed: MatchKinds), 0, MatchKinds.Length))
                 .Optional("same_code_parameters", new ArraySchema("Also equal.", Schema.Name("Name."), 1, ToolLimits.MaxScheduleFilters))
                 .Optional("tolerance_mm", new NumberSchema("Length tolerance.", 0, ToolLimits.MaxSameCodeToleranceMm, defaultValue: ToolDefaults.SameCodeToleranceMm))
@@ -61,7 +62,7 @@ namespace AIchatREVIT.Tools.Core
 
             return new ToolSpec(
                 NumberByRule,
-                "Give shop marks to elements (walls, beams, floors...): identical ones share one code, used numbers are not reused. Returns codes and quantities.",
+                "Give shop marks (walls, beams, floors...): identical elements share a code, numbers in use are skipped. Returns codes and quantities.",
                 schema,
                 writes: true,
                 destructive: false,
@@ -231,12 +232,25 @@ namespace AIchatREVIT.Tools.Core
             }
 
             IReadOnlyList<VsA6Measure> measures = rule.GroupsElements ? context.Backend.VsA6Measures(all.Select(e => e.Id).ToList()) : new VsA6Measure[0];
-            List<string> numeric = rule.Match.Where(m => m != MatchType).ToList();
+            List<string> numeric = rule.Match.Where(m => m != MatchType && m != MatchShape).ToList();
             List<double> tolerances = numeric.Select(m => m == MatchArea ? context.Units.ToInternal(ToolDefaults.SameCodeAreaM2, Quantity.Area)
                 : m == MatchVolume ? context.Units.ToInternal(ToolDefaults.SameCodeVolumeM3, Quantity.Volume)
                 : context.Units.Mm(rule.ToleranceMm)).ToList();
             IReadOnlyList<Nc4Grid> grids = rule.Format.Uses(CodeFormat.GridToken) ? context.Backend.Nc4ListGrids() : new Nc4Grid[0];
 
+            // Chỉ đọc hình của phần tử đem gom (được chọn, hoặc đang có mã để dùng lại).
+            var shapes = new Dictionary<long, PieceShape>();
+            if (rule.GroupsElements)
+            {
+                List<long> pool = all.Where(e => position.ContainsKey(e.Id) || (!rule.ReplaceExisting && CurrentCode(rule, e) != null)).Select(e => e.Id).ToList();
+                IReadOnlyList<PieceShape> read = context.Backend.VsA6Shapes(pool);
+                for (int i = 0; i < pool.Count; i++)
+                {
+                    shapes[pool[i]] = read[i];
+                }
+            }
+
+            double shapeTolerance = context.Units.Mm(Math.Max(rule.ToleranceMm, ToolDefaults.SameCodeShapeFloorMm));
             var items = new List<CodeItem>(all.Count);
             var byId = new Dictionary<long, M1Element>();
             var measureOf = new Dictionary<long, VsA6Measure>();
@@ -276,16 +290,30 @@ namespace AIchatREVIT.Tools.Core
                     throw new ToolException("Element " + Id(e.Id) + " has no level, so {level} cannot be filled. Remove {level} or leave it out. Nothing was changed.");
                 }
 
+                if (chosenOne && level.Length == 0 && rule.Format.Uses(CodeFormat.LevelToken))
+                {
+                    throw new ToolException("level_codes gives an empty code for the level of element " + Id(e.Id) + ". Nothing was changed.");
+                }
+
+                string grid = grids.Count == 0 || e.Point == null ? string.Empty : GridName(grids, e.Point.Value);
+                if (chosenOne && grid.Length == 0 && rule.Format.Uses(CodeFormat.GridToken))
+                {
+                    throw new ToolException("{grid} cannot be filled for element " + Id(e.Id) + " (no grids in the model, or the element has no position). "
+                        + "Remove {grid}. Nothing was changed.");
+                }
+
                 items.Add(new CodeItem
                 {
                     Id = e.Id,
                     Order = chosenOne ? position[e.Id] : int.MaxValue,
                     Selected = chosenOne,
-                    Existing = Text(rule.IsMark ? e.Number : e.Parameters.TryGetValue(rule.Parameter, out M1Parameter? current) && current.HasValue ? current.Text : null),
+                    Existing = CurrentCode(rule, e),
+                    Shape = rule.Match.Contains(MatchShape) && shapes.TryGetValue(e.Id, out PieceShape? shape) ? shape : null,
+                    ShapeTolerance = shapeTolerance,
                     Key = string.Join("\u001f", key),
                     Values = rule.GroupsElements ? numeric.Select(m => Value(measures[i], m)).ToArray() : new double?[0],
                     Level = level,
-                    Grid = grids.Count == 0 || e.Point == null ? string.Empty : GridName(grids, e.Point.Value),
+                    Grid = grid,
                 });
             }
 
@@ -375,6 +403,29 @@ namespace AIchatREVIT.Tools.Core
                 notes.Add(BulkText.Count(conflicting) + " group(s) of identical elements carry different codes; their blanks were left blank. Ask the user which code is right.");
             }
 
+            if (rule.GroupsElements)
+            {
+                // Không đọc được hình: mỗi cái một mã. Không so hình theo yêu cầu: nêu những cái chung mã mà khác hình.
+                List<long> unread = plan.Groups.SelectMany(g => g.Items).Where(i => i.Selected && !shapes[i.Id].Known).Select(i => i.Id).ToList();
+                if (rule.Match.Contains(MatchShape) && unread.Count > 0)
+                {
+                    AddIds(body, "shape_unreadable", unread);
+                    notes.Add("The shape of shape_unreadable elements could not be read, so each got its own code. Tell the user to compare them.");
+                }
+
+                if (!rule.Match.Contains(MatchShape))
+                {
+                    // Nêu cả nhóm: người dùng cần biết cái nào đang chung mã với cái nào.
+                    List<long> differ = plan.Groups.Where(g => g.Items.Skip(1).Any(i => !shapes[g.Items[0].Id].Matches(shapes[i.Id], shapeTolerance)))
+                        .SelectMany(g => g.Items.Select(i => i.Id)).ToList();
+                    if (differ.Count > 0)
+                    {
+                        AddIds(body, "same_code_different_shape", differ);
+                        notes.Add("WARNING: among same_code_different_shape, elements share a code but differ in shape, openings or material. Tell the user.");
+                    }
+                }
+            }
+
             if (plan.SkippedNumbers > 0)
             {
                 notes.Add(BulkText.Count(plan.SkippedNumbers) + " number(s) already used by other elements were skipped.");
@@ -387,6 +438,9 @@ namespace AIchatREVIT.Tools.Core
 
             return outcome == null ? body.Add("warnings", JsonValue.NewArray()) : DrawTools.Result(NumberByRule, outcome.Warnings, body);
         }
+
+        private static string? CurrentCode(Rule rule, M1Element e) =>
+            Text(rule.IsMark ? e.Number : e.Parameters.TryGetValue(rule.Parameter, out M1Parameter? current) && current.HasValue ? current.Text : null);
 
         private static double? Value(VsA6Measure m, string kind) =>
             kind == MatchLength ? m.Length : kind == MatchHeight ? m.Height : kind == MatchArea ? m.Area : kind == MatchPerimeter ? m.Perimeter : m.Volume;
@@ -535,10 +589,28 @@ namespace AIchatREVIT.Tools.Core
             AddIds(body, "scheduled_without_tag", noTag);
             AddIds(body, "without_code", noCode);
             AddIds(body, "tags_showing_other_text", otherText);
-            body.Add("matches", drawingOnly.Count == 0 && tableOnly.Count == 0 && taggedOutside.Count == 0 && noTag.Count == 0 && noCode.Count == 0);
+            bool links = context.Backend.VsA6ScheduleIncludesLinks(scheduleId);
+            body.Add("matches", !links && listed.Count > 0
+                && drawingOnly.Count == 0 && tableOnly.Count == 0 && taggedOutside.Count == 0 && noTag.Count == 0 && noCode.Count == 0);
+            var notes = new List<string>();
+            if (listed.Count == 0)
+            {
+                notes.Add("The schedule lists no element, so nothing could be compared.");
+            }
+
+            if (links)
+            {
+                notes.Add("The schedule also counts elements of linked files, which are not checked here; its quantities can be higher.");
+            }
+
             if (all.Count > ToolLimits.MaxListedCodes)
             {
-                body.Add("note", "Only the first " + BulkText.Count(ToolLimits.MaxListedCodes) + " codes are listed.");
+                notes.Add("Only the first " + BulkText.Count(ToolLimits.MaxListedCodes) + " codes are listed.");
+            }
+
+            if (notes.Count > 0)
+            {
+                body.Add("note", string.Join(" ", notes));
             }
 
             return body;

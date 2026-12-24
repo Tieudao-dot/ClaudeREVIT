@@ -16,4 +16,14 @@ Dùng file dự án mới từ template mặc định đã gắn vào một dự
 | 10 | "ghi người vẽ là An, ngày 24/12, tên công trình Nhà thử lên khung tên tờ S-01" | đúng ô; trợ lý nói ô nào là thông tin dự án (hiện trên mọi tờ) |
 | 11 | "đối chiếu mã giữa tờ S-01 và bảng" | số lượng theo mã; nói rõ mã thiếu hay thừa |
 
+## Chung mã phải giống nhau thật (bắt buộc thử, phần đọc hình chưa chạy trên Revit thật)
+
+| # | Làm | Phải thấy |
+| --- | --- | --- |
+| 12 | hai tường 4 m rời nhau, cửa cách đầu trái 0,5 m ở tường này và cách đầu phải 0,5 m ở tường kia (cùng mặt ngoài), "đánh mã tường" | hai mã khác nhau |
+| 13 | chép (Copy) một tường có cửa, xoay (Rotate) bản chép 90°, đánh mã | hai tường cùng mã |
+| 14 | hai dầm cùng dài, một dầm cắt vát một đầu; hai sàn chữ L là gương của nhau | mã khác nhau |
+| 15 | chép nhiều cột, đồ đạc cùng loại | cùng mã (nếu khác: ghi lại loại family) |
+| 16 | đánh mã vài trăm phần tử | Revit không đứng quá lâu (ghi số giây) |
+
 Ghi lại mọi lỗi Revit (nhất là bước 6, 7: định dạng đơn vị, tổng, lọc; bước 8: kích thước bảng trên tờ).

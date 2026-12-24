@@ -43,6 +43,9 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Gom "giống nhau": lệch chiều dài, cao, chu vi không quá chừng này thì cùng mã (mm).</summary>
         public const double SameCodeToleranceMm = 1;
 
+        /// <summary>So hình khối: vị trí đỉnh luôn được lệch ít nhất chừng này (mm), kể cả khi dung sai đặt 0.</summary>
+        public const double SameCodeShapeFloorMm = 0.1;
+
         /// <summary>Diện tích lệch không quá chừng này (m²) thì coi là bằng.</summary>
         public const double SameCodeAreaM2 = 0.01;
 
