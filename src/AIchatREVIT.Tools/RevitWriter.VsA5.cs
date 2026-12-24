@@ -33,6 +33,19 @@ namespace AIchatREVIT.Tools
             }
         }
 
+        /// <summary>Revit từ chối việc tạo thì báo câu có gợi ý, không để ngoại lệ lạ (cả lệnh rollback).</summary>
+        private static void VsA5Refused(string what, string hint, Action create)
+        {
+            try
+            {
+                create();
+            }
+            catch (Autodesk.Revit.Exceptions.ApplicationException ex)
+            {
+                throw new ToolException("Revit refused to " + what + " (" + ex.Message + "). " + hint + " Nothing was changed.", ex);
+            }
+        }
+
         public void VsA5SetView(VsA5ViewChange change)
         {
             View view = VsA5View(change.ViewId);
@@ -77,12 +90,17 @@ namespace AIchatREVIT.Tools
                 VsA5Try(view, "crop region", () =>
                 {
                     view.CropBoxActive = change.CropOn ?? true;
-                    BoundingBoxXYZ box = view.CropBox;
+                    BoundingBoxXYZ box = view.CropBox
+                        ?? throw new ToolException("View \"" + view.Name + "\" has no rectangular crop region Revit lets the add-in change. Nothing was changed.");
                     Transform inverse = box.Transform.Inverse;
-                    XYZ a = inverse.OfPoint(VsA5Xyz(change.CropFirst.Value));
-                    XYZ b = inverse.OfPoint(VsA5Xyz(change.CropSecond.Value));
-                    box.Min = new XYZ(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), box.Min.Z);
-                    box.Max = new XYZ(Math.Max(a.X, b.X), Math.Max(a.Y, b.Y), box.Max.Z);
+                    XYZ a = VsA5Xyz(change.CropFirst.Value);
+                    XYZ b = VsA5Xyz(change.CropSecond.Value);
+
+                    // Đủ bốn góc của hình chữ nhật: view bị xoay thì hai góc đối không đủ (vùng cắt có thể bẹp về 0).
+                    List<XYZ> corners = new[] { a, b, new XYZ(a.X, a.Y, b.Z), new XYZ(b.X, b.Y, a.Z), new XYZ(a.X, b.Y, a.Z), new XYZ(b.X, a.Y, b.Z) }
+                        .Select(inverse.OfPoint).ToList();
+                    box.Min = new XYZ(corners.Min(p => p.X), corners.Min(p => p.Y), box.Min.Z);
+                    box.Max = new XYZ(corners.Max(p => p.X), corners.Max(p => p.Y), box.Max.Z);
                     view.CropBox = box;
                 });
             }
@@ -230,20 +248,28 @@ namespace AIchatREVIT.Tools
             View view = VsA5View(spot.ViewId);
             Element element = VsA5Element(spot.ElementId);
             XYZ wanted = VsA5Xyz(spot.At);
-            KeyValuePair<Reference, PlanarFace> face = VsA5HorizontalFace(element, view, spot.Bottom, wanted)
-                ?? throw new ToolException("Element " + spot.ElementId + " has no flat horizontal " + (spot.Bottom ? "bottom" : "top")
-                    + " face Revit can mark here (sloped or curved). Ask the user to add this elevation by hand. Nothing was changed.");
-            var origin = new XYZ(wanted.X, wanted.Y, face.Value.Origin.Z);
-            if (face.Value.Project(origin) == null)
+            List<VsA5Face> faces = VsA5Faces(element, view)
+                .Where(f => spot.Bottom ? f.Normal.Z < -0.999 : f.Normal.Z > 0.999)
+                .OrderBy(f => spot.Bottom ? f.Origin.Z : -f.Origin.Z)
+                .ToList();
+            if (faces.Count == 0)
             {
-                UV middle = face.Value.GetBoundingBox().Min + ((face.Value.GetBoundingBox().Max - face.Value.GetBoundingBox().Min) * 0.5);
-                origin = face.Value.Evaluate(middle);
+                throw new ToolException("Element " + spot.ElementId + " has no flat horizontal " + (spot.Bottom ? "bottom" : "top")
+                    + " face Revit can mark here (sloped or curved). Ask the user to add this elevation by hand. Nothing was changed.");
             }
+
+            (VsA5Face face, XYZ origin) = VsA5PointOnFace(faces, view, wanted)
+                ?? throw new ToolException("The point given for element " + spot.ElementId + " is not on its " + (spot.Bottom ? "bottom" : "top")
+                    + " face. Give \"at\" on the element (in sections and elevations: the distance along the view where the element is). Nothing was changed.");
 
             double step = Math.Max(spot.LeaderLength, 0.001);
             XYZ bend = origin + ((view.RightDirection + view.UpDirection) * (step / 2));
             XYZ end = bend + (view.RightDirection * (step / 2));
-            SpotDimension created = _doc.Create.NewSpotElevation(view, face.Key, origin, bend, end, origin, spot.Leader)
+            SpotDimension? marked = null;
+            VsA5Refused("mark the elevation of element " + spot.ElementId + " in view \"" + view.Name + "\"",
+                "Check that the element is visible in that view, or ask the user to add this elevation by hand.",
+                () => marked = _doc.Create.NewSpotElevation(view, face.Reference, origin, bend, end, origin, spot.Leader));
+            SpotDimension created = marked
                 ?? throw new ToolException("Revit refused to mark the elevation of element " + spot.ElementId + " in view \"" + view.Name + "\". Nothing was changed.");
             if (spot.TypeId.HasValue)
             {
@@ -257,43 +283,54 @@ namespace AIchatREVIT.Tools
             return new VsA5CreatedSpot { Id = RevitCompat.IdValue(created.Id), Elevation = origin.Z };
         }
 
-        /// <summary>Mặt phẳng ngang (trên hoặc dưới) cao nhất / thấp nhất; ưu tiên mặt chứa điểm chiếu.</summary>
-        private KeyValuePair<Reference, PlanarFace>? VsA5HorizontalFace(Element element, View view, bool bottom, XYZ? at)
+        /// <summary>
+        /// Điểm ghi cao độ: đúng chỗ người dùng chỉ. Mặt cắt / mặt đứng cho [dọc, cao] nên được dời theo phương nhìn cho tới mặt
+        /// của phần tử; dọc thì không bao giờ dời. Không trúng mặt nào thì null.
+        /// </summary>
+        private static (VsA5Face, XYZ)? VsA5PointOnFace(IReadOnlyList<VsA5Face> faces, View view, XYZ wanted)
         {
-            var found = new List<KeyValuePair<Reference, PlanarFace>>();
-            foreach (PlanarFace face in VsA5Faces(element, view))
+            foreach (VsA5Face face in faces)
             {
-                if (face.Reference != null && (bottom ? face.FaceNormal.Z < -0.999 : face.FaceNormal.Z > 0.999))
+                var point = new XYZ(wanted.X, wanted.Y, face.Origin.Z);
+                if (face.Contains(point))
                 {
-                    found.Add(new KeyValuePair<Reference, PlanarFace>(face.Reference, face));
+                    return (face, point);
                 }
             }
 
-            if (found.Count == 0)
+            XYZ toward = view.ViewDirection;
+            if (Math.Abs(toward.Z) > 0.5)
             {
                 return null;
             }
 
-            if (at != null)
+            foreach (VsA5Face face in faces)
             {
-                List<KeyValuePair<Reference, PlanarFace>> under = found.Where(f => f.Value.Project(new XYZ(at.X, at.Y, f.Value.Origin.Z)) != null).ToList();
-                if (under.Count > 0)
+                var flat = new XYZ(wanted.X, wanted.Y, face.Origin.Z);
+                XYZ point = flat + (toward * (face.Middle() - flat).DotProduct(toward));
+                if (face.Contains(point))
                 {
-                    found = under;
+                    return (face, point);
                 }
             }
 
-            return bottom ? found.OrderBy(f => f.Value.Origin.Z).First() : found.OrderByDescending(f => f.Value.Origin.Z).First();
+            return null;
         }
 
-        private static IEnumerable<PlanarFace> VsA5Faces(Element element, View view)
+        private static List<VsA5Face> VsA5Faces(Element element, View view)
         {
             var options = new Options { ComputeReferences = true, View = view };
+            var found = new List<VsA5Face>();
             GeometryElement? geometry = element.get_Geometry(options);
-            return geometry == null ? Enumerable.Empty<PlanarFace>() : VsA5Faces(geometry);
+            if (geometry != null)
+            {
+                VsA5Collect(geometry, Transform.Identity, found);
+            }
+
+            return found;
         }
 
-        private static IEnumerable<PlanarFace> VsA5Faces(GeometryElement geometry)
+        private static void VsA5Collect(GeometryElement geometry, Transform transform, List<VsA5Face> found)
         {
             foreach (GeometryObject item in geometry)
             {
@@ -301,18 +338,15 @@ namespace AIchatREVIT.Tools
                 {
                     foreach (Face face in solid.Faces)
                     {
-                        if (face is PlanarFace planar)
+                        if (face is PlanarFace planar && planar.Reference != null)
                         {
-                            yield return planar;
+                            found.Add(new VsA5Face(planar, transform));
                         }
                     }
                 }
                 else if (item is GeometryInstance instance)
                 {
-                    foreach (PlanarFace face in VsA5Faces(instance.GetInstanceGeometry()))
-                    {
-                        yield return face;
-                    }
+                    VsA5Collect(instance.GetSymbolGeometry(), transform.Multiply(instance.Transform), found);
                 }
             }
         }
@@ -349,6 +383,7 @@ namespace AIchatREVIT.Tools
             if (!symbol.IsActive)
             {
                 symbol.Activate();
+                _doc.Regenerate();
             }
 
             XYZ at = VsA5Xyz(point);
@@ -372,17 +407,21 @@ namespace AIchatREVIT.Tools
             }
 
             Line line = Line.CreateBound(VsA5Xyz(request.LineStart), VsA5Xyz(request.LineEnd));
-            Dimension? dimension;
-            if (request.TypeId.HasValue)
-            {
-                DimensionType type = _doc.GetElement(RevitCompat.ToId(request.TypeId.Value)) as DimensionType
-                    ?? throw new ToolException("Dimension type " + request.TypeId.Value + " no longer exists. Call list_types with kind=dimension.");
-                dimension = _doc.Create.NewDimension(view, line, references, type);
-            }
-            else
-            {
-                dimension = _doc.Create.NewDimension(view, line, references);
-            }
+            Dimension? dimension = null;
+            VsA5Refused("create the dimension in view \"" + view.Name + "\"",
+                "Check that the grids, levels and elements are visible in that view, or ask the user to dimension it by hand.", () =>
+                {
+                    if (request.TypeId.HasValue)
+                    {
+                        DimensionType type = _doc.GetElement(RevitCompat.ToId(request.TypeId.Value)) as DimensionType
+                            ?? throw new ToolException("Dimension type " + request.TypeId.Value + " no longer exists. Call list_types with kind=dimension.");
+                        dimension = _doc.Create.NewDimension(view, line, references, type);
+                    }
+                    else
+                    {
+                        dimension = _doc.Create.NewDimension(view, line, references);
+                    }
+                });
 
             if (dimension == null)
             {
@@ -406,11 +445,16 @@ namespace AIchatREVIT.Tools
                     {
                         try
                         {
-                            segment.TextPosition = segment.TextPosition + (across * (side * request.TextShift));
-                            side = -side;
-                            shifted++;
+                            // Tài liệu: TextPosition là null khi không áp dụng (kích thước theo gốc, công thức đều).
+                            XYZ? text = segment.TextPosition;
+                            if (text != null)
+                            {
+                                segment.TextPosition = text + (across * (side * request.TextShift));
+                                side = -side;
+                                shifted++;
+                            }
                         }
-                        catch (Autodesk.Revit.Exceptions.InvalidOperationException)
+                        catch (Autodesk.Revit.Exceptions.ApplicationException)
                         {
                             // Revit không cho dời chữ của đoạn này: để nguyên.
                         }
@@ -457,16 +501,16 @@ namespace AIchatREVIT.Tools
                         kind = low == (along >= 0) ? FamilyInstanceReferenceType.Left : FamilyInstanceReferenceType.Right;
                     }
 
-                    return instance.GetReferences(kind).FirstOrDefault()
+                    return instance.GetReferences(kind)?.FirstOrDefault()
                         ?? throw new ToolException("Revit gives no " + (wanted.Kind == Nc4ReferenceKind.ColumnCenter ? "center" : "opening side")
                             + " reference for element " + wanted.ElementId + " (the family has none). Leave out the openings string or ask the user to dimension it by hand.");
                 }
 
                 default:
                 {
-                    foreach (PlanarFace face in VsA5Faces(element, view))
+                    foreach (VsA5Face face in VsA5Faces(element, view))
                     {
-                        if (face.Reference != null && Math.Abs(face.FaceNormal.Z) > 0.999 && Math.Abs(face.Origin.Z - wanted.Position) <= tolerance)
+                        if (Math.Abs(face.Normal.Z) > 0.999 && Math.Abs(face.Origin.Z - wanted.Position) <= tolerance)
                         {
                             return face.Reference;
                         }
@@ -491,7 +535,11 @@ namespace AIchatREVIT.Tools
             View plan = VsA5View(planViewId);
             var point = new XYZ(at.X, at.Y, plan.GenLevel?.ProjectElevation ?? 0);
             ElevationMarker marker = ElevationMarker.CreateElevationMarker(_doc, RevitCompat.ToId(viewTypeId), point, scale);
-            ViewSection view = marker.CreateElevation(_doc, plan.Id, 0);
+            ViewSection? made = null;
+            VsA5Refused("create the elevation on floor plan \"" + plan.Name + "\"",
+                "Put the marker (start) inside the area that plan shows, or ask the user to place the elevation by hand.",
+                () => made = marker.CreateElevation(_doc, plan.Id, 0));
+            ViewSection view = made!;
             _doc.Regenerate();
 
             // View.ViewDirection hướng về người xem: phải ngược với hướng nhìn. Không đoán chỉ số của Revit: xoay dấu mặt đứng cho khớp.
@@ -515,6 +563,11 @@ namespace AIchatREVIT.Tools
         public Nc3CreatedView VsA5CreateCallout(long parentViewId, long viewTypeId, Vec3 first, Vec3 second, string? name)
         {
             View parent = VsA5View(parentViewId);
+            if (!ViewSection.IsViewFamilyTypeValidForCallout(_doc, RevitCompat.ToId(viewTypeId), parent.Id))
+            {
+                throw new ToolException("Revit does not allow a detail callout in view \"" + parent.Name + "\". Choose a floor plan or a section. Nothing was changed.");
+            }
+
             View view = ViewSection.CreateCallout(_doc, parent.Id, RevitCompat.ToId(viewTypeId), VsA5Xyz(first), VsA5Xyz(second));
             Nc3Rename(view, name);
             return new Nc3CreatedView { Id = RevitCompat.IdValue(view.Id), Name = view.Name, Kind = Nc3ViewKind.Detail, Scale = view.Scale };

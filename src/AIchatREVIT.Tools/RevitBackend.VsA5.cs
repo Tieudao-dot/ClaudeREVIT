@@ -166,10 +166,12 @@ namespace AIchatREVIT.Tools
                 .Select(c =>
                 {
                     XYZ point = ((LocationPoint)c.Location).Point;
-                    return new DimColumn(RevitCompat.IdValue(c.Id), new XY(point.X, point.Y));
+                    XYZ facing = c.HandOrientation;
+                    return new DimColumn(RevitCompat.IdValue(c.Id), new XY(point.X, point.Y), new XY(facing.X, facing.Y));
                 })
                 .ToList();
-            return new VsA5PlanModel { Walls = walls, Openings = openings, Columns = columns, SkippedWalls = skipped };
+            var grids = new FilteredElementCollector(doc, view.Id).OfClass(typeof(Grid)).Select(g => RevitCompat.IdValue(g.Id)).ToList();
+            return new VsA5PlanModel { Walls = walls, Openings = openings, Columns = columns, SkippedWalls = skipped, VisibleGridIds = grids };
         }
 
         private static IEnumerable<FamilyInstance> VsA5Instances(Document doc, View view, params BuiltInCategory[] categories) =>

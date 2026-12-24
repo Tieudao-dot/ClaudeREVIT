@@ -59,23 +59,30 @@ namespace AIchatREVIT.Tools.Core
             double scale = Math.Max(1, frame.Scale);
             double tolerance = context.Units.Mm(ToolLimits.PointToleranceMm);
             VsA5PlanModel model = context.Backend.VsA5PlanElements(view.Id);
+            double maxSine = Math.Sin(context.Units.ToInternal(ToolLimits.DimensionParallelToleranceDeg, Quantity.Angle));
+            List<Nc4Grid> grids = context.Backend.Nc4ListGrids()
+                .Where(g => model.VisibleGridIds == null || model.VisibleGridIds.Contains(g.Id)).ToList();
+            List<Nc4Grid> squareGrids = grids.Where(g => g.IsStraight && PlanDimensionLayout.IsSquare(g.Start, g.End, maxSine)).ToList();
+            List<DimColumn> columns = model.Columns.Where(c => PlanDimensionLayout.IsSquare(new XY(0, 0), c.Facing, maxSine)).ToList();
+            List<long> slanted = model.Walls.Where(w => !PlanDimensionLayout.IsSquare(w.Start, w.End, maxSine)).Select(w => w.Id).ToList();
+            List<string> left = NotDimensioned(model.SkippedWalls, slanted, model.Columns.Count - columns.Count, grids.Count - squareGrids.Count);
             var input = new DimensionLayoutInput
             {
                 Walls = model.Walls,
                 Openings = model.Openings,
-                Columns = model.Columns,
-                Grids = context.Backend.Nc4ListGrids().Where(g => g.IsStraight).Select(g => new DimGrid(g.Id, g.Start, g.End)).ToList(),
+                Columns = columns,
+                Grids = squareGrids.Select(g => new DimGrid(g.Id, g.Start, g.End)).ToList(),
                 FirstOffset = context.Units.Mm(Args.Num(args, "first_offset_mm", ToolDefaults.DimensionFirstOffsetPaperMm) * scale),
                 Spacing = context.Units.Mm(Args.Num(args, "spacing_mm", ToolDefaults.DimensionSpacingPaperMm) * scale),
                 SideBand = context.Units.Mm(ToolDefaults.SideBandMm),
                 Tolerance = tolerance,
-                MaxSine = Math.Sin(context.Units.ToInternal(ToolLimits.DimensionParallelToleranceDeg, Quantity.Angle)),
+                MaxSine = maxSine,
             };
             IReadOnlyList<DimensionChain> chains = PlanDimensionLayout.Arrange(input, sides, strings);
             if (chains.Count == 0)
             {
                 throw new ToolException("Nothing to dimension in view \"" + view.Name + "\" on these sides: it needs straight walls along X or Y, columns or grids visible in the view. "
-                    + "Nothing was changed.");
+                    + string.Concat(left.Select(n => n + " ")) + "Nothing was changed.");
             }
 
             double shortSegment = context.Units.Mm(ToolDefaults.ShortSegmentPaperMm * scale);
@@ -136,11 +143,7 @@ namespace AIchatREVIT.Tools.Core
                 .Add("dimension_type", typeName)
                 .Add("dimensions", list)
                 .Add("text_moved", outcome.Value.Sum(d => d.Shifted));
-            var notes = new List<string>();
-            if (model.SkippedWalls > 0)
-            {
-                notes.Add(DrawTools.Count(model.SkippedWalls) + " walls were skipped (curved, curtain, or no flat faces).");
-            }
+            var notes = new List<string>(left);
 
             if (shown < outcome.Value.Count)
             {
@@ -153,6 +156,35 @@ namespace AIchatREVIT.Tools.Core
             }
 
             return DrawTools.Result(AutoDimensionPlan, outcome.Warnings, body);
+        }
+
+        /// <summary>Phần tự ghi không làm được, để trợ lý nói lại cho người dùng (không bỏ im lặng).</summary>
+        private static List<string> NotDimensioned(int skippedWalls, IReadOnlyList<long> slantedWalls, int rotatedColumns, int otherGrids)
+        {
+            var notes = new List<string>();
+            if (skippedWalls > 0)
+            {
+                notes.Add(DrawTools.Count(skippedWalls) + " walls were skipped (curved, curtain, or no flat faces).");
+            }
+
+            if (slantedWalls.Count > 0)
+            {
+                notes.Add(DrawTools.Count(slantedWalls.Count) + " walls not along X or Y are not dimensioned (ids "
+                    + string.Join(", ", slantedWalls.Take(10).Select(i => i.ToString(CultureInfo.InvariantCulture)))
+                    + (slantedWalls.Count > 10 ? ", …" : string.Empty) + "); add their dimensions by hand.");
+            }
+
+            if (rotatedColumns > 0)
+            {
+                notes.Add(DrawTools.Count(rotatedColumns) + " rotated columns are not dimensioned.");
+            }
+
+            if (otherGrids > 0)
+            {
+                notes.Add(DrawTools.Count(otherGrids) + " grids that are curved or not along X or Y are not dimensioned.");
+            }
+
+            return notes;
         }
 
         internal static long? DimensionType(ToolContext context, string? wanted, out string? name)

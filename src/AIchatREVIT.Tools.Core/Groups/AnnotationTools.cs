@@ -511,6 +511,7 @@ namespace AIchatREVIT.Tools.Core
             bool leader = Args.Bool(args, "leader", ToolDefaults.TagLeader);
             List<XY> points = selected.Select(t => t.Point).ToList();
             int moved = 0;
+            int crowded = 0;
             if (Args.Bool(args, "avoid_overlap", false))
             {
                 double scale = Math.Max(1, view.Scale ?? ToolDefaults.ElevationScale);
@@ -518,6 +519,9 @@ namespace AIchatREVIT.Tools.Core
                     context.Units.Mm(ToolDefaults.TagPaperHeightMm * scale));
                 moved = spread.Where((p, i) => p.DistanceTo(points[i]) > 0).Count();
                 points = spread.ToList();
+                double width = context.Units.Mm(ToolDefaults.TagPaperWidthMm * scale);
+                double height = context.Units.Mm(ToolDefaults.TagPaperHeightMm * scale);
+                crowded = points.Where((p, i) => points.Where((q, j) => i != j && TagDeclutter.Overlap(p, q, width, height)).Any()).Count();
             }
 
             string breakdown = string.Join(", ", selected.GroupBy(t => t.Target.Vietnamese).Select(g => DrawTools.Count(g.Count()) + " " + g.Key));
@@ -567,6 +571,11 @@ namespace AIchatREVIT.Tools.Core
             if (moved > 0)
             {
                 body.Add("moved_to_avoid_overlap", moved);
+            }
+
+            if (crowded > 0)
+            {
+                notes.Add(DrawTools.Count(crowded) + " tags still overlap (too crowded); the user moves them by hand.");
             }
 
             AddAlreadyTagged(body, already, notes);

@@ -64,11 +64,15 @@ namespace AIchatREVIT.Tools.Core
 
     public sealed class DimColumn
     {
-        public DimColumn(long id, XY point)
+        public DimColumn(long id, XY point, XY? facing = null)
         {
             Id = id;
             Point = point;
+            Facing = facing ?? new XY(1, 0);
         }
+
+        /// <summary>Phương X của family: cột xoay lệch trục không có mặt phẳng tâm vuông góc phương đo.</summary>
+        public XY Facing { get; }
 
         public long Id { get; }
 
@@ -273,6 +277,10 @@ namespace AIchatREVIT.Tools.Core
 
         private static bool SamePositions(List<Nc4DimensionReference> a, List<Nc4DimensionReference> b, double tolerance) =>
             a.Count == b.Count && a.Zip(b, (x, y) => Math.Abs(x.Position - y.Position) <= tolerance).All(same => same);
+
+        /// <summary>Đoạn chạy theo trục X hoặc Y của dự án (trong dung sai góc).</summary>
+        public static bool IsSquare(XY start, XY end, double maxSine) =>
+            IsAlong(start, end, new XY(1, 0), maxSine) || IsAlong(start, end, new XY(0, 1), maxSine);
 
         private static bool IsAlong(XY start, XY end, XY axis, double maxSine)
         {

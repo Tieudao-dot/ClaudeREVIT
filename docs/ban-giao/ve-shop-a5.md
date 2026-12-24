@@ -81,7 +81,7 @@ Test: `tests/AIchatREVIT.Tests/Tools/VsA5/`, `FakeRevit.VsA5.cs`.
 - Tag đã có trong view không tính khi tránh chồng.
 - Mặt bằng xoay (True North, view xoay): toạ độ lấy theo trục dự án.
 - Lớp Revit không đối chiếu số phần tử ẩn thật (Revit giả bỏ qua `CanBeHidden`).
-- Danh sách B2 (`docs/ve-shop/goi-lenh.md`, checklist B2, README) còn câu "gói chưa có lệnh": nay có 7 lệnh.
+- Tham chiếu lấy từ `GetSymbolGeometry` của family (cao độ, kích thước đứng trên dầm, cột) chưa thử trên Revit thật. Bước test độc lập: `docs/ban-giao/ve-shop-a5-test.md`.
 
 ## Cách test
 

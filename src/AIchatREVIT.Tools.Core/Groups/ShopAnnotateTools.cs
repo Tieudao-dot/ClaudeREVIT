@@ -66,7 +66,8 @@ namespace AIchatREVIT.Tools.Core
                 {
                     ViewId = view.Id,
                     TypeId = type.Id,
-                    Text = text,
+                    // Revit ngắt dòng bằng CR (tài liệu TextNote.Create), không phải LF.
+                    Text = text.Replace("\r\n", "\n").Replace('\n', '\r'),
                     At = ShopViews.ToModel(context, frame, Args.PointMm(raw["at"])),
                     LeaderEnd = Args.Has(raw, "leader_to") ? ShopViews.ToModel(context, frame, Args.PointMm(raw["leader_to"])) : (Vec3?)null,
                 });

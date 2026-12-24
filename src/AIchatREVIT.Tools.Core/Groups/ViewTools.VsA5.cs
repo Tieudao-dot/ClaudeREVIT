@@ -52,8 +52,8 @@ namespace AIchatREVIT.Tools.Core
             }
             else
             {
-                Nc3ViewInfo parent = ShopViews.ByName(existing, item.Parent!, item.Path + ".view", ShopViews.PlanOrVertical);
-                ShopViews.Check(parent, item.Path + ".view", ShopViews.PlanOrVertical);
+                Nc3ViewInfo parent = ShopViews.ByName(existing, item.Parent!, item.Path + ".view", ShopViews.CalloutParents);
+                ShopViews.Check(parent, item.Path + ".view", ShopViews.CalloutParents);
                 VsA5Frame frame = context.Backend.VsA5ViewFrame(parent.Id);
                 XY a = item.Start!.Value;
                 XY b = item.End!.Value;

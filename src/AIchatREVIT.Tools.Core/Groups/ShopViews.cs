@@ -79,6 +79,12 @@ namespace AIchatREVIT.Tools.Core
 
         public static readonly Nc3ViewKind[] Vertical = { Nc3ViewKind.Section, Nc3ViewKind.Elevation, Nc3ViewKind.Detail };
 
+        /// <summary>View cha của callout: loại Detail không đặt được trên mặt bằng trần; mặt bằng diện tích không có callout.</summary>
+        public static readonly Nc3ViewKind[] CalloutParents =
+        {
+            Nc3ViewKind.FloorPlan, Nc3ViewKind.StructuralPlan, Nc3ViewKind.Section, Nc3ViewKind.Elevation, Nc3ViewKind.Detail,
+        };
+
         public static Nc3ViewKind[] PlanOrVertical => Plans.Concat(Vertical).ToArray();
 
         /// <summary>Mọi loại view có hình (không phải bảng thống kê, sheet, khác).</summary>

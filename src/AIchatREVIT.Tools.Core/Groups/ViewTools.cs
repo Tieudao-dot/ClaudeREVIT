@@ -240,6 +240,11 @@ namespace AIchatREVIT.Tools.Core
         {
             VsA5Template? template = item.Template == null ? null : FindCreateTemplate(context, item);
             ViewPlanItem plan = ResolveKind(context, item, existing);
+            if (template != null)
+            {
+                ShopViewTools.CheckTemplateFits(template, item.Kind, item.Name ?? KindName(item.Kind), item.Path + ".template");
+            }
+
             plan.Template = template;
             return plan;
         }

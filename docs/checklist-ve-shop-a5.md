@@ -20,4 +20,9 @@ Dùng file dự án mới từ template mặc định, đã gắn vào một d�
 | 14 | "gắn tag cửa trên MB A5, tránh chồng" | tag không đè nhau |
 | 15 | "đặt MB A5 và mặt cắt 1-1 lên một tờ A5-01" | tờ có đủ mặt bằng, mặt cắt, kích thước, cao độ, ghi chú; xem bản in, ghi chỗ phải chỉnh tay |
 
+| 16 | "ghi cao độ mặt trên một dầm và một cột (family) trên mặt cắt" | ký hiệu bám đúng phần tử; di chuyển dầm thì số đổi theo |
+| 17 | vẽ thêm một tường xiên và xoay một cột 45°, rồi "tự ghi kích thước MB A5" | vẫn ghi được phần thẳng; trợ lý nói rõ tường xiên, cột xoay chưa ghi |
+| 18 | "ghi chú hai dòng: Sàn BTCT / dày 150" | chữ xuống đúng hai dòng |
+| 19 | xoay crop view MB A5 30° rồi "cắt vùng nhìn quanh bốn tường" | vùng cắt bao hết bốn tường |
+
 Ghi lại mọi bước Revit báo lỗi (nhất là bước 4, 6, 7: tham chiếu cửa, cột, mặt ngang).

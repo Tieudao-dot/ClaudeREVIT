@@ -135,9 +135,10 @@ namespace AIchatREVIT.Tests.Tools
                 .Select(e => new DimOpening(e.Id, e.HostId!.Value, e.Start, VsA5OpeningWidth(e)))
                 .ToList();
             var columns = Elements.Where(e => !e.IsType && (e.Category == "Columns" || e.Category == "Structural Columns") && e.LevelId == view.LevelId)
-                .Select(e => new DimColumn(e.Id, e.Start))
+                .Select(e => new DimColumn(e.Id, e.Start, e.Extra.TryGetValue("vsa5.facing", out object? facing) ? (XY?)facing : null))
                 .ToList();
-            return new VsA5PlanModel { Walls = walls, Openings = openings, Columns = columns, SkippedWalls = skipped };
+            var grids = ElementsOf("Grids").Where(g => !g.Extra.ContainsKey("nc4.hidden")).Select(g => g.Id).ToList();
+            return new VsA5PlanModel { Walls = walls, Openings = openings, Columns = columns, SkippedWalls = skipped, VisibleGridIds = grids };
         }
 
         private double VsA5OpeningWidth(FakeElement opening) =>

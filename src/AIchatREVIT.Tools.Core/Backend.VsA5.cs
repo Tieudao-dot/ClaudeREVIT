@@ -157,6 +157,9 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Số tường bỏ qua (cong, tường kính, không lấy được mặt).</summary>
         public int SkippedWalls { get; set; }
+
+        /// <summary>Id các trục đang thấy trong view; null = mọi trục.</summary>
+        public IReadOnlyList<long>? VisibleGridIds { get; set; }
     }
 
     public sealed class VsA5Extent

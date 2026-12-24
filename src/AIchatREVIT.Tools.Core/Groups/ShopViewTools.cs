@@ -107,7 +107,8 @@ namespace AIchatREVIT.Tools.Core
                     throw new ToolException("Invalid arguments: name " + problem + ". Nothing was changed.");
                 }
 
-                if (all.Any(v => v.Id != views[0].Id && v.Kind == views[0].Kind && string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase)))
+                // Tên tờ (sheet) được trùng nhau trong Revit; tên view cùng loại thì không.
+                if (views[0].Kind != Nc3ViewKind.Sheet && all.Any(v => v.Id != views[0].Id && v.Kind == views[0].Kind && string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase)))
                 {
                     throw new ToolException("name: another " + ViewTools.KindName(views[0].Kind) + " view is already named \"" + name + "\". Choose another. Nothing was changed.");
                 }
@@ -126,7 +127,7 @@ namespace AIchatREVIT.Tools.Core
 
                 if (chosen != null)
                 {
-                    CheckTemplateFits(chosen, view);
+                    CheckTemplateFits(chosen, view.Kind, view.Name);
                 }
 
                 if (scale != null)
@@ -293,12 +294,12 @@ namespace AIchatREVIT.Tools.Core
         }
 
         /// <summary>Mẫu chỉ áp cho loại view cùng nhóm (mặt bằng; trần; cắt / đứng / chi tiết; 3D).</summary>
-        private static void CheckTemplateFits(VsA5Template template, Nc3ViewInfo view)
+        internal static void CheckTemplateFits(VsA5Template template, Nc3ViewKind kind, string viewName, string path = "template")
         {
-            if (Group3(template.Kind) != Group3(view.Kind))
+            if (Group3(template.Kind) != Group3(kind))
             {
-                throw new ToolException("template: \"" + template.Name + "\" is a " + ViewTools.KindName(template.Kind) + " template and cannot be applied to \""
-                    + view.Name + "\" (" + ViewTools.KindName(view.Kind) + "). Choose a matching template (manage_view_templates action=list). Nothing was changed.");
+                throw new ToolException(path + ": \"" + template.Name + "\" is a " + ViewTools.KindName(template.Kind) + " template and cannot be applied to \""
+                    + viewName + "\" (" + ViewTools.KindName(kind) + "). Choose a matching template (manage_view_templates action=list). Nothing was changed.");
             }
         }
 
@@ -399,7 +400,7 @@ namespace AIchatREVIT.Tools.Core
                         : new List<Nc3ViewInfo> { ShopViews.Resolve(context, args, ShopViews.Graphical) };
                     foreach (Nc3ViewInfo view in views)
                     {
-                        CheckTemplateFits(template, view);
+                        CheckTemplateFits(template, view.Kind, view.Name);
                     }
 
                     intent = new WriteIntent(ManageViewTemplates, views.Count, false,
