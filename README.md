@@ -565,3 +565,5 @@ Thư mục dự án đọc được cả `.rvt`, `.rfa` (mở ngầm bản sao r
 (chưa chạy trên Revit thật).
 Góp ý ghi trên PDF (ghi chú, đánh dấu) đọc được kèm số trang, số hiệu tờ nếu chắc chắn, người viết và trạng thái:
 [`docs/checklist-ve-shop-a9.md`](docs/checklist-ve-shop-a9.md) (chưa thử với PDF của Acrobat, Bluebeam, Foxit thật).
+Sửa lỗi của đợt dùng thử bản 26.12.6 trên Revit 2024 (S1–S12): [danh sách và trạng thái](docs/dung-thu/selftest-26-12-6.md), bàn giao
+[`docs/ban-giao/fb-dung-thu.md`](docs/ban-giao/fb-dung-thu.md), thử tay [`docs/checklist-fb-dung-thu.md`](docs/checklist-fb-dung-thu.md). Chưa thử trên Revit thật.

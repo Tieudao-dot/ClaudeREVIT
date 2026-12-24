@@ -88,7 +88,8 @@ namespace AIchatREVIT.Tools.Core
             if (decision != ImageDecision.Allowed)
             {
                 throw new SafetyRefusalException(Refusal(decision, label),
-                    declinedByUser: decision == ImageDecision.Declined || decision == ImageDecision.TurnedOffNow);
+                    declinedByUser: decision == ImageDecision.Declined || decision == ImageDecision.TurnedOffNow,
+                    cardNotAsked: decision == ImageDecision.NotAsked || decision == ImageDecision.NotAskedAgain);
             }
 
             var images = new List<ToolImage>();

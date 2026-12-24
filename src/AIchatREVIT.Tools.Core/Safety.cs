@@ -311,6 +311,11 @@ namespace AIchatREVIT.Tools.Core
         public bool DeclinedByUser { get; private set; }
 
         public static SafetyDecision Declined(string reason) => new SafetyDecision(false, reason) { DeclinedByUser = true };
+
+        /// <summary>Thẻ hỏi không hiện được hay không ai trả lời được: vẫn là "Không", nhưng không phải khách từ chối.</summary>
+        public bool CardNotAsked { get; private set; }
+
+        public static SafetyDecision NotAsked(string reason) => new SafetyDecision(false, reason) { CardNotAsked = true };
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -86,10 +87,22 @@ namespace AIchatREVIT.Tools.Core
     public sealed class ApprovalResponse
     {
         public ApprovalResponse(int choice, bool isChecked)
+            : this(choice, isChecked, CardEnd.Unknown)
+        {
+        }
+
+        public ApprovalResponse(int choice, bool isChecked, CardEnd end)
         {
             Choice = choice;
             Checked = isChecked;
+            End = end;
         }
+
+        /// <summary>Thẻ kết thúc mà không nút nào được chọn.</summary>
+        public static ApprovalResponse Ended(CardEnd end) => new ApprovalResponse(-1, false, end);
+
+        /// <summary>Vì sao thẻ kết thúc (nhật ký và câu báo trợ lý). Không quyết định việc đồng ý: chỉ <see cref="Choice"/> làm việc đó.</summary>
+        public CardEnd End { get; }
 
         /// <summary>Không ai bấm gì: luôn coi như "Không".</summary>
         public static ApprovalResponse None { get; } = new ApprovalResponse(-1, false);
@@ -119,6 +132,12 @@ namespace AIchatREVIT.Tools.Core
     public interface IApprovalDismissals
     {
         int DeclinedAllCount { get; }
+    }
+
+    /// <summary>Nơi hiện thẻ cho biết nó đã đóng hẳn (khác với khách bấm Dừng).</summary>
+    public interface IApprovalClosure
+    {
+        bool IsClosed { get; }
     }
 
     /// <summary>
@@ -175,6 +194,7 @@ namespace AIchatREVIT.Tools.Core
         private readonly TimeSpan _timeout;
         private IApprovalSurface? _surface;
         private Func<bool>? _ensureVisible;
+        private Func<CardEnd>? _whyNotVisible;
         private IApprovalWaiter _waiter;
 
         public ApprovalBroker(TimeSpan? timeout = null, IApprovalWaiter? waiter = null)
@@ -188,13 +208,18 @@ namespace AIchatREVIT.Tools.Core
             _waiter = waiter ?? new BlockingApprovalWaiter();
         }
 
+        /// <summary>Đếm lần "chưa hỏi được" liên tiếp, dùng chung cho mọi nơi hỏi qua broker này.</summary>
+        public CardMissMemory Misses { get; } = new CardMissMemory();
+
         /// <summary>Gắn nơi hiện thẻ (khung chat) và cách mở khung chat nếu đang đóng (trả true khi khung đã hiện). Gọi null để gỡ.</summary>
-        public void Attach(IApprovalSurface? surface, Func<bool>? ensureVisible)
+        /// <param name="whyNotVisible">Hỏi ngay sau khi <paramref name="ensureVisible"/> trả false: lý do, chỉ để ghi nhật ký.</param>
+        public void Attach(IApprovalSurface? surface, Func<bool>? ensureVisible, Func<CardEnd>? whyNotVisible = null)
         {
             lock (_sync)
             {
                 _surface = surface;
                 _ensureVisible = ensureVisible;
+                _whyNotVisible = whyNotVisible;
             }
         }
 
@@ -286,7 +311,9 @@ namespace AIchatREVIT.Tools.Core
 
             using (CallWaitClock.Pause())
             {
-                return AskCore(request, ensureVisibleOverride, cancel);
+                ApprovalResponse response = AskCore(request, ensureVisibleOverride, cancel);
+                CardTrace.Record(response.End);
+                return response;
             }
         }
 
@@ -295,8 +322,10 @@ namespace AIchatREVIT.Tools.Core
             IApprovalSurface? surface;
             Func<bool>? ensureVisible;
             IApprovalWaiter waiter;
+            Func<CardEnd>? whyNotVisible;
             lock (_sync)
             {
+                whyNotVisible = _whyNotVisible;
                 surface = _surface;
                 ensureVisible = _ensureVisible;
                 waiter = _waiter;
@@ -305,18 +334,24 @@ namespace AIchatREVIT.Tools.Core
             if (ensureVisibleOverride != null)
             {
                 ensureVisible = ensureVisibleOverride;
+                whyNotVisible = null;
             }
 
-            if (surface == null || stop.IsCancellationRequested)
+            if (surface == null)
             {
-                return ApprovalResponse.None;
+                return ApprovalResponse.Ended(CardEnd.NoSurface);
+            }
+
+            if (stop.IsCancellationRequested)
+            {
+                return ApprovalResponse.Ended(CardEnd.Cancelled);
             }
 
             if (_asking.Value)
             {
                 // Cùng luồng đang chờ một thẻ (cách chờ bơm tin nhắn có thể chạy một lệnh khác chen vào): chờ tiếp sẽ bế tắc tới hết giờ vì
                 // thẻ đang mở không bấm được. Từ chối ngay, không hỏi.
-                return ApprovalResponse.None;
+                return ApprovalResponse.Ended(CardEnd.NestedAsk);
             }
 
             bool entered = false;
@@ -327,24 +362,26 @@ namespace AIchatREVIT.Tools.Core
                 entered = WaitForTurn(waiter, stop);
                 if (!entered)
                 {
-                    return ApprovalResponse.None;
+                    return ApprovalResponse.Ended(stop.IsCancellationRequested ? CardEnd.Cancelled : CardEnd.TurnWaitFailed);
                 }
 
                 try
                 {
                     if (ensureVisible != null && !ensureVisible())
                     {
-                        return ApprovalResponse.None; // khung chat đóng và không mở lại được: từ chối an toàn
+                        // Khung chat đóng và không mở lại được: từ chối an toàn. Lý do hỏi thêm chỉ nhận loại "chưa hỏi được".
+                        CardEnd why = whyNotVisible?.Invoke() ?? CardEnd.PaneNotShown;
+                        return ApprovalResponse.Ended(CardEnds.CouldNotAsk(why) ? why : CardEnd.PaneNotShown);
                     }
                 }
                 catch (Exception)
                 {
-                    return ApprovalResponse.None;
+                    return ApprovalResponse.Ended(CardEnd.PaneCheckFailed);
                 }
 
                 if (((surface as IApprovalDismissals)?.DeclinedAllCount ?? 0) != declinedAll)
                 {
-                    return ApprovalResponse.None; // khách đã Dừng trong lúc câu hỏi này còn xếp hàng
+                    return ApprovalResponse.Ended(Dismissed(surface)); // khách đã Dừng trong lúc câu hỏi này còn xếp hàng
                 }
 
                 using (var cancel = CancellationTokenSource.CreateLinkedTokenSource(stop))
@@ -359,18 +396,20 @@ namespace AIchatREVIT.Tools.Core
                     }
                     catch (Exception)
                     {
-                        return ApprovalResponse.None;
+                        return ApprovalResponse.Ended(CardEnd.PresentFailed);
                     }
 
                     if (answer == null)
                     {
-                        return ApprovalResponse.None;
+                        return ApprovalResponse.Ended((surface as IApprovalClosure)?.IsClosed == true ? CardEnd.SurfaceClosed : CardEnd.PresentFailed);
                     }
 
                     // Dừng có thể rơi vào khe giữa lần kiểm ở trên và Present. DeclineAll tăng bộ đếm trước khi chụp hàng đợi: thẻ hoặc đã
                     // nằm trong hàng bị chụp, hoặc ở đây thấy số mới. Số đã đổi thì không chờ: gỡ thẻ và là Không, kể cả khi vừa có người bấm.
                     bool stoppedMeanwhile = ((surface as IApprovalDismissals)?.DeclinedAllCount ?? 0) != declinedAll;
                     bool done = false;
+                    bool waiterFailed = false;
+                    var waited = Stopwatch.StartNew();
                     try
                     {
                         if (!stoppedMeanwhile)
@@ -387,10 +426,18 @@ namespace AIchatREVIT.Tools.Core
                     catch (Exception)
                     {
                         done = false;
+                        waiterFailed = true;
                     }
 
                     if (!done || stop.IsCancellationRequested)
                     {
+                        CardEnd end = stoppedMeanwhile ? Dismissed(surface)
+                            : stop.IsCancellationRequested ? CardEnd.Cancelled
+                            : waiterFailed ? CardEnd.WaiterFailed
+                            // Vòng chờ trả về sớm hơn hạn (trừ sai số đồng hồ) mà chưa có câu trả lời: không phải khách để hết giờ.
+                            : waited.Elapsed >= _timeout - TimeSpan.FromTicks(Math.Min(TimeSpan.TicksPerSecond, _timeout.Ticks / 10)) ? CardEnd.Timeout
+                            : CardEnd.WaiterReturnedEarly;
+
                         try
                         {
                             cancel.Cancel(); // gỡ thẻ khỏi khung chat
@@ -400,18 +447,18 @@ namespace AIchatREVIT.Tools.Core
                             // Lỗi trong hàm đăng ký huỷ của khung chat: câu trả lời vẫn là Không.
                         }
 
-                        return ApprovalResponse.None;
+                        return ApprovalResponse.Ended(end);
                     }
 
                     try
                     {
                         ApprovalResponse result = answer.Result;
                         // Số nút ngoài tầm (khung chat lỗi) cũng là Không.
-                        return result == null || result.Choice >= request.Choices.Count ? ApprovalResponse.None : result;
+                        return Classify(request, result);
                     }
                     catch (Exception)
                     {
-                        return ApprovalResponse.None;
+                        return ApprovalResponse.Ended(CardEnd.PresentFailed);
                     }
                 }
             }
@@ -423,6 +470,33 @@ namespace AIchatREVIT.Tools.Core
                     _oneAtATime.Release();
                 }
             }
+        }
+
+        private static CardEnd Dismissed(IApprovalSurface surface) =>
+            (surface as IApprovalClosure)?.IsClosed == true ? CardEnd.SurfaceClosed : CardEnd.StopOrNewChat;
+
+        /// <summary>Gắn lý do cho câu trả lời của nơi hiện thẻ. Không bao giờ đổi nút được chọn.</summary>
+        private static ApprovalResponse Classify(ApprovalRequest request, ApprovalResponse? result)
+        {
+            if (result == null)
+            {
+                return ApprovalResponse.Ended(CardEnd.Unknown);
+            }
+
+            if (result.Choice >= request.Choices.Count)
+            {
+                return ApprovalResponse.Ended(CardEnd.BadChoice);
+            }
+
+            if (result.Choice < 0)
+            {
+                return ApprovalResponse.Ended(result.End == CardEnd.Yes ? CardEnd.Unknown : result.End);
+            }
+
+            CardEnd end = result.Choice != request.DeclineIndex ? CardEnd.Yes
+                : result.End == CardEnd.EscapeOrClose ? CardEnd.EscapeOrClose
+                : CardEnd.ButtonNo;
+            return new ApprovalResponse(result.Choice, result.Checked, end);
         }
 
         /// <summary>

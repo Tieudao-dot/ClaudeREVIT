@@ -2,8 +2,8 @@
 
 Kết luận trước: các bản sửa mới qua Revit giả của bộ test, **chưa chạy trên Revit thật**. Mỗi mục dưới đây là một câu gõ
 trong khung chat và điều phải thấy. Làm trên **bản sao** của dự án, không làm trên file đang dùng. Chỉ thử được khi đã có
-bản cài mới hơn 26.12.6 chứa các bản sửa này (chưa có; chủ dự án chưa yêu cầu ra bản). S1 và S5 chưa sửa thì hai mục 1 và 5
-vẫn có thể hỏng như cũ: xem trạng thái từng lỗi ở `docs/dung-thu/selftest-26-12-6.md`.
+bản cài mới hơn 26.12.6 chứa các bản sửa này (chưa có; chủ dự án chưa yêu cầu ra bản). S1 mới có cách sửa thử, S5 mới ghi
+đúng lý do nên mục 1 và 5 vẫn có thể hỏng như cũ: xem trạng thái từng lỗi ở `docs/dung-thu/selftest-26-12-6.md`.
 
 | # | Gõ gì | Phải thấy | Lỗi |
 | --- | --- | --- | --- |

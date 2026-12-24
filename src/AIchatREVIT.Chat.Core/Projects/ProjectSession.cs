@@ -343,6 +343,9 @@ namespace AIchatREVIT.Chat.Projects
 
         public bool Declined { get; set; }
 
+        /// <summary>Thẻ hỏi đọc đã một lần không hiện được trong tin này (đã cho trợ lý thử lại một lần).</summary>
+        public bool CardMissed { get; set; }
+
         public void Cancel()
         {
             try

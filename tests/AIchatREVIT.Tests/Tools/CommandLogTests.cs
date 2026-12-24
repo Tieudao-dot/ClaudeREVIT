@@ -260,7 +260,9 @@ namespace AIchatREVIT.Tests.Tools
             // Dòng nhật ký chỉ có: thời điểm, lệnh, tham số, kết quả, số phần tử, câu lỗi, thời gian chạy. Thêm trường thì phải
             // nghĩ lại về dữ liệu nhạy cảm (nội dung chat, tài khoản, mã Bearer không bao giờ vào đây).
             string[] properties = typeof(CommandLogEntry).GetProperties().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray();
-            Assert.Equal(new[] { "Arguments", "Duration", "ElementCount", "Message", "Outcome", "Time", "Tool" }, properties);
+            // "Cards" (lỗi dùng thử S5): danh sách giá trị enum CardEnd, không mang chữ nào của khách.
+            Assert.Equal(new[] { "Arguments", "Cards", "Duration", "ElementCount", "Message", "Outcome", "Time", "Tool" }, properties);
+            Assert.Equal(typeof(System.Collections.Generic.IReadOnlyList<CardEnd>), typeof(CommandLogEntry).GetProperty("Cards")!.PropertyType);
 
             // Bộ ghi nhật ký chỉ được tạo ở chỗ dựng phần an toàn của add-in, với bộ che chữ nhạy cảm.
             string services = File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "SafetyServices.cs"));

@@ -32,7 +32,10 @@ namespace AIchatREVIT.Tools.Core
         public SafetyPolicyGate(IUserConfirmation confirmation)
         {
             _confirmation = confirmation ?? throw new ArgumentNullException(nameof(confirmation));
+            _misses = (confirmation as ApprovalBroker)?.Misses ?? new CardMissMemory();
         }
+
+        private readonly CardMissMemory _misses;
 
         /// <summary>Số phần tử đã thay đổi trong lượt hiện tại mà khách chưa xác nhận (để test và nhật ký đọc).</summary>
         public int UnconfirmedInTurn
@@ -54,6 +57,8 @@ namespace AIchatREVIT.Tools.Core
                 _exportsInTurn = 0;
                 _planElementsInTurn = 0;
             }
+
+            _misses.Reset();
         }
 
         /// <summary>
@@ -146,6 +151,17 @@ namespace AIchatREVIT.Tools.Core
 
         public SafetyDecision Review(WriteIntent intent)
         {
+            SafetyDecision decision = ReviewByKind(intent);
+            if (!decision.CardNotAsked && intent != null)
+            {
+                _misses.Clear(intent.ToolName);
+            }
+
+            return decision;
+        }
+
+        private SafetyDecision ReviewByKind(WriteIntent intent)
+        {
             if (intent == null)
             {
                 throw new ArgumentNullException(nameof(intent));
@@ -170,18 +186,35 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         private SafetyDecision ReviewProjectData(WriteIntent intent)
         {
+            bool agreed = Confirm(intent, out bool notAsked);
+            return agreed ? SafetyDecision.Allow : No(intent, notAsked, ToolErrors.ProjectDataDeclined);
+        }
+
+        /// <summary>Hỏi khách. Chỉ <c>true</c> từ nơi hỏi mới là đồng ý; lý do thẻ kết thúc chỉ chọn câu báo khi KHÔNG đồng ý.</summary>
+        private bool Confirm(WriteIntent intent, out bool notAsked)
+        {
+            var cards = new CardLog();
             bool agreed;
             try
             {
-                agreed = _confirmation.Confirm(intent);
+                using (CardTrace.Into(cards))
+                {
+                    agreed = _confirmation.Confirm(intent);
+                }
             }
             catch (Exception)
             {
+                // Không hỏi được (hộp thoại lỗi): coi như không đồng ý. An toàn hơn là làm mà không hỏi.
                 agreed = false;
+                cards = new CardLog();
             }
 
-            return agreed ? SafetyDecision.Allow : SafetyDecision.Declined(ToolErrors.ProjectDataDeclined);
+            notAsked = !agreed && cards.CouldNotAsk;
+            return agreed;
         }
+
+        private SafetyDecision No(WriteIntent intent, bool notAsked, string declined) =>
+            notAsked ? SafetyDecision.NotAsked(_misses.Miss(intent.ToolName)) : SafetyDecision.Declined(declined);
 
         /// <summary>
         /// Đợt LV1 (Q2 phương án b): lệnh có kế hoạch tạo mới. (1) kế hoạch quá trần cứng thì từ chối, không hỏi; (2) phần sửa / xoá cái
@@ -199,6 +232,12 @@ namespace AIchatREVIT.Tools.Core
             if (intent.ElementCount < plan.Total)
             {
                 return SafetyDecision.Refuse(ToolErrors.PlanInvalid);
+            }
+
+            int before;
+            lock (_turnSync)
+            {
+                before = _unconfirmedInTurn;
             }
 
             if (intent.EditedCount > 0 || intent.Destructive)
@@ -221,19 +260,30 @@ namespace AIchatREVIT.Tools.Core
                 }
             }
 
+            var cards = new CardLog();
             bool agreed;
             try
             {
-                agreed = _confirmation.Confirm(intent.CreationPart());
+                using (CardTrace.Into(cards))
+                {
+                    agreed = _confirmation.Confirm(intent.CreationPart());
+                }
             }
             catch (Exception)
             {
                 agreed = false;
+                cards = new CardLog();
             }
 
             if (!agreed)
             {
-                return SafetyDecision.Declined(ToolErrors.PlanDeclined(plan.Total));
+                bool notAsked = cards.CouldNotAsk;
+                if (notAsked && (intent.EditedCount > 0 || intent.Destructive))
+                {
+                    UndoEditCount(intent.EditPart(), before);
+                }
+
+                return No(intent, notAsked, ToolErrors.PlanDeclined(plan.Total));
             }
 
             lock (_turnSync)
@@ -243,6 +293,26 @@ namespace AIchatREVIT.Tools.Core
             }
 
             return SafetyDecision.Allow;
+        }
+
+        /// <summary>
+        /// Phần sửa / xoá của lệnh kế hoạch đã qua cổng nhưng cả lệnh không chạy vì thẻ kế hoạch chưa hỏi được: trả bộ đếm cộng dồn về
+        /// như chưa có lệnh này (trừ phần vừa cộng, hoặc cộng lại phần thẻ sửa vừa đặt về 0).
+        /// </summary>
+        private void UndoEditCount(WriteIntent edits, int before)
+        {
+            ConfirmationReason reason = ReasonFor(edits, before);
+            lock (_turnSync)
+            {
+                if (reason == ConfirmationReason.None)
+                {
+                    _unconfirmedInTurn = Math.Max(0, _unconfirmedInTurn - Math.Max(0, edits.ElementCount));
+                }
+                else if (!AlwaysAsked(reason))
+                {
+                    Add(before);
+                }
+            }
         }
 
         private SafetyDecision ReviewOrdinary(WriteIntent intent)
@@ -263,16 +333,7 @@ namespace AIchatREVIT.Tools.Core
                 }
             }
 
-            bool agreed;
-            try
-            {
-                agreed = _confirmation.Confirm(intent.WithEarlierInTurn(AlwaysAsked(reason) ? 0 : earlier));
-            }
-            catch (Exception)
-            {
-                // Không hỏi được (hộp thoại lỗi): coi như không đồng ý. An toàn hơn là làm mà không hỏi.
-                agreed = false;
-            }
+            bool agreed = Confirm(intent.WithEarlierInTurn(AlwaysAsked(reason) ? 0 : earlier), out bool notAsked);
 
             if (agreed)
             {
@@ -286,6 +347,11 @@ namespace AIchatREVIT.Tools.Core
                 }
 
                 return SafetyDecision.Allow;
+            }
+
+            if (notAsked)
+            {
+                return No(intent, notAsked, string.Empty);
             }
 
             switch (reason)
@@ -322,17 +388,7 @@ namespace AIchatREVIT.Tools.Core
 
             if (ReasonFor(intent) != ConfirmationReason.None)
             {
-                bool agreed;
-                try
-                {
-                    agreed = _confirmation.Confirm(intent);
-                }
-                catch (Exception)
-                {
-                    // Không hỏi được: coi như không đồng ý.
-                    agreed = false;
-                }
-
+                bool agreed = Confirm(intent, out bool notAsked);
                 if (!agreed)
                 {
                     lock (_turnSync)
@@ -344,7 +400,7 @@ namespace AIchatREVIT.Tools.Core
                         }
                     }
 
-                    return SafetyDecision.Declined(ExportErrors.ExportDeclined);
+                    return No(intent, notAsked, ExportErrors.ExportDeclined);
                 }
             }
 
@@ -406,11 +462,14 @@ namespace AIchatREVIT.Tools.Core
     /// </summary>
     public sealed class SafetyRefusalException : ToolException
     {
-        public SafetyRefusalException(string message, bool declinedByUser)
+        public SafetyRefusalException(string message, bool declinedByUser, bool cardNotAsked = false)
             : base(message)
         {
             DeclinedByUser = declinedByUser;
+            CardNotAsked = cardNotAsked;
         }
+
+        public bool CardNotAsked { get; }
 
         public bool DeclinedByUser { get; }
     }

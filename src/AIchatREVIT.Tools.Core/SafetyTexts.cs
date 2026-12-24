@@ -180,6 +180,7 @@ namespace AIchatREVIT.Tools.Core
                 case CommandOutcome.Success: return "Thành công";
                 case CommandOutcome.Error: return "Lỗi";
                 case CommandOutcome.DeclinedByUser: return "Người dùng từ chối";
+                case CommandOutcome.CardNotAsked: return "Chưa hỏi được người dùng";
                 case CommandOutcome.Refused: return "Từ chối ghi";
                 case CommandOutcome.Busy: return "Revit đang bận";
                 case CommandOutcome.Cancelled: return "Đã huỷ trước khi chạy";

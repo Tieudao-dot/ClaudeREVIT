@@ -85,7 +85,8 @@ namespace AIchatREVIT.Tools.Core
             if (decision != ImageDecision.Allowed)
             {
                 throw new SafetyRefusalException(Refusal(decision, view.Name),
-                    declinedByUser: decision == ImageDecision.Declined || decision == ImageDecision.TurnedOffNow);
+                    declinedByUser: decision == ImageDecision.Declined || decision == ImageDecision.TurnedOffNow,
+                    cardNotAsked: decision == ImageDecision.NotAsked || decision == ImageDecision.NotAskedAgain);
             }
 
             ToolImage image = Capture(context, policy!.TempDirectory, view, size);
@@ -117,6 +118,10 @@ namespace AIchatREVIT.Tools.Core
             string view = "view \"" + viewName + "\"";
             switch (decision)
             {
+                case ImageDecision.NotAsked:
+                    return CardMissTexts.MayRetryOnce;
+                case ImageDecision.NotAskedAgain:
+                    return CardMissTexts.DoNotRetry;
                 case ImageDecision.Declined:
                     return "The user chose not to let you see a picture of " + view + " (pictures are sent to Anthropic). Nothing was sent. "
                         + "Do not ask for a picture again in this turn; work from model data (list_elements, get_selection, list_views) or ask "

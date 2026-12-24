@@ -15,6 +15,12 @@ namespace AIchatREVIT.Addin
         [ThreadStatic]
         private static UIApplication? _current;
 
+        [ThreadStatic]
+        private static CardEnd _lastProblem;
+
+        /// <summary>Vì sao <see cref="EnsureChatPaneShown"/> vừa trả false (chỉ để ghi nhật ký lệnh).</summary>
+        public static CardEnd WhyNotShown() => _lastProblem;
+
         /// <summary>Đặt trong lúc Revit chạy hàng đợi lệnh (<c>McpHost</c>); chỉ có nghĩa trên luồng chính trong khoảng đó.</summary>
         public static IDisposable EnterRevitContext(UIApplication app)
         {
@@ -35,6 +41,7 @@ namespace AIchatREVIT.Addin
             UIApplication? app = _current;
             if (app == null)
             {
+                _lastProblem = CardEnd.NoRevitContext;
                 return false;
             }
 
@@ -46,10 +53,12 @@ namespace AIchatREVIT.Addin
                     pane.Show();
                 }
 
+                _lastProblem = CardEnd.PaneNotShown; // vẫn chưa hiện ngay sau Show()
                 return pane.IsShown();
             }
             catch (Exception)
             {
+                _lastProblem = CardEnd.PaneCheckFailed;
                 return false;
             }
         }

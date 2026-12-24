@@ -10,18 +10,18 @@ giả; chưa lỗi nào được thử lại trên Revit thật (thread sửa kh
 
 | Mã | Mức | Lỗi (tóm tắt) | Còn ở `cc9d1a9`? (đọc mã) | Trạng thái |
 | --- | --- | --- | --- | --- |
-| S1 | Cao | `create_roof` hỏng 100% | Còn (mã không đổi so với 26.12.6); chưa rõ gốc | đang làm (cần stack trace thật) |
-| S2 | Cao | `create_type` sàn / trần có lớp hỏng 100% | Còn | đang làm |
-| S3 | Cao | `copy_elements` `to_level` hỏng khi tường có cửa | Còn | đang làm |
-| S4 | Cao | `create_room_layout` có sàn tự huỷ (đếm thừa nét phác) | Còn | đang làm |
-| S5 | Trung bình | Thẻ hỏi tự thành "Không" | Chưa kết luận | đang làm (chỉ điều tra) |
-| S6 | Trung bình | `set_parameters_by_filter` báo "2 parameters" | Còn | đang làm |
-| S7 | Trung bình | `check_model` báo trùng sai | Còn (đọc mã, chờ bài tái hiện) | đang làm |
-| S8 | Trung bình | `delete_elements` hỏi rồi mới lộ không xoá được | Còn | đang làm |
-| S9 | Trung bình | `create_rooms` auto: một vùng diện tích 0 huỷ cả lệnh | Còn | đang làm |
-| S10 | Thấp | `create_stairs` `railings:false` vẫn có lan can | Còn | chưa làm |
-| S11 | Thấp | `create_material` không nhận "Solid fill" | Còn (chờ bài tái hiện) | chưa làm |
-| S12 | Thấp | Lỗi bất ngờ không ghi loại lỗi, stack trace | Còn | đang làm |
+| S1 | Cao | `create_roof` hỏng 100% | Còn (mã không đổi so với 26.12.6); chưa rõ gốc | cách sửa thử đã vào mã, chưa chứng minh; chờ thử Revit thật |
+| S2 | Cao | `create_type` sàn / trần có lớp hỏng 100% | Còn | đã sửa, chờ thử Revit thật |
+| S3 | Cao | `copy_elements` `to_level` hỏng khi tường có cửa | Còn | đã sửa, chờ thử Revit thật |
+| S4 | Cao | `create_room_layout` có sàn tự huỷ (đếm thừa nét phác) | Còn | đã sửa, chờ thử Revit thật (chưa chắc Revit sinh thêm phần tử gì cho mỗi sàn) |
+| S5 | Trung bình | Thẻ hỏi tự thành "Không" | Còn (không đường nào được sửa ở nhánh vẽ shop) | chưa chữa gốc; đã ghi đúng lý do (phương án A), chờ thử Revit thật |
+| S6 | Trung bình | `set_parameters_by_filter` báo "2 parameters" | Còn | đã sửa, chờ thử Revit thật |
+| S7 | Trung bình | `check_model` báo trùng sai | Còn (có bài tái hiện) | đã sửa, chờ thử Revit thật |
+| S8 | Trung bình | `delete_elements` hỏi rồi mới lộ không xoá được | Còn | đã sửa, chờ thử Revit thật (chưa chắc Revit báo trước được đố tường kính) |
+| S9 | Trung bình | `create_rooms` auto: một vùng diện tích 0 huỷ cả lệnh | Còn | đã sửa, chờ thử Revit thật |
+| S10 | Thấp | `create_stairs` `railings:false` vẫn có lan can | Còn | đã sửa, chờ thử Revit thật |
+| S11 | Thấp | `create_material` không nhận "Solid fill" | Còn (có bài tái hiện) | đã sửa, chờ thử Revit thật |
+| S12 | Thấp | Lỗi bất ngờ không ghi loại lỗi, stack trace | Còn | đã sửa, chờ thử Revit thật |
 
 ## Mô tả
 
