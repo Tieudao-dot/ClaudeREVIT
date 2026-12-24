@@ -1821,6 +1821,9 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 - Vẽ shop, việc B2 (24/12/2026, chi tiết `docs/ban-giao/ve-shop-b2.md`, cách viết gói `docs/ve-shop/goi-lenh.md`): gói lệnh đăng ký ở
   `Tools.Core/Packs/ToolPacks.cs`; chuỗi MCP `ProjectToolProvider(PackToolProvider(Composite))`; `ToolCatalog.CreateAll()` chỉ là lõi,
   `CreateEverything()` gồm gói; mẫu lệnh ghi của gói dùng `[PackWriteSampleSet]`.
+- Đổi file giữa chừng (24/12/2026, chi tiết `docs/ban-giao/ve-shop-doi-file.md`): mọi lệnh ghi và xuất đi qua `ToolContext.Write`, nơi
+  `DocumentGuard` đòi tài liệu sẽ ghi (`IRevitBackend.DocumentKey`) là tài liệu khách đang xem (`ActiveDocumentKey`, đọc từ Revit). Không
+  ghi mô hình ngoài đường đó.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

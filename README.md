@@ -312,6 +312,8 @@ Vẽ shop (nhánh `rvt/ve-shop-a2`, bàn giao [`docs/ban-giao/ve-shop-a2.md`](do
 
 Vẽ shop việc B2: chỗ cắm gói lệnh (lệnh của gói chỉ hiện khi file đang mở thuộc một dự án); gói shop chưa có lệnh. Viết gói: [`docs/ve-shop/goi-lenh.md`](docs/ve-shop/goi-lenh.md), bàn giao [`docs/ban-giao/ve-shop-b2.md`](docs/ban-giao/ve-shop-b2.md), thử tay [`docs/checklist-ve-shop-b2.md`](docs/checklist-ve-shop-b2.md).
 
+Vẽ shop: lệnh ghi và xuất không chạy khi bạn đã đổi sang file Revit khác trong lúc lệnh chờ. Bàn giao [`docs/ban-giao/ve-shop-doi-file.md`](docs/ban-giao/ve-shop-doi-file.md), thử tay [`docs/checklist-ve-shop-doi-file.md`](docs/checklist-ve-shop-doi-file.md).
+
 ## Cấu trúc
 
 ```

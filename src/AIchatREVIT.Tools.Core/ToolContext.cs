@@ -127,6 +127,8 @@ namespace AIchatREVIT.Tools.Core
             }
 
             LastIntent = intent;
+            // Khách đang xem file khác thì không hỏi, không ghi. Kiểm lại lần nữa sau cổng an toàn: thẻ xác nhận có thể mở lâu.
+            DocumentGuard.Check(Backend);
             if (intent.ElementIds.Count > 0)
             {
                 string? problem = Backend.ElementsProblem(intent.ElementIds);
@@ -142,6 +144,7 @@ namespace AIchatREVIT.Tools.Core
                 throw new SafetyRefusalException(decision.Reason ?? ToolErrors.WriteRefused, decision.DeclinedByUser);
             }
 
+            DocumentGuard.Check(Backend);
             if (intent.Plan == null)
             {
                 WriteOutcome<T> plain = Backend.RunWrite(intent.ToolName, intent.Scope, work);

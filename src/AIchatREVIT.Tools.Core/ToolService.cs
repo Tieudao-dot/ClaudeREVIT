@@ -127,6 +127,12 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         public Func<string?>? PackFileStamp { get; set; }
 
+        /// <summary>
+        /// Add-in đặt: mã tài liệu khách đang xem (<see cref="IRevitBackend.DocumentKey"/>), đọc từ bộ nhớ, gọi được trên luồng nền. Lấy lúc lệnh
+        /// tới; lệnh ghi chỉ chạy khi tài liệu đó vẫn đang được xem. Chưa đặt hay null = chỉ đòi tài liệu sẽ ghi là tài liệu đang xem.
+        /// </summary>
+        public Func<string?>? ActiveDocumentKey { get; set; }
+
         /// <summary>Mô tả đầy đủ của mọi lệnh của mọi gói, kể cả gói chưa bật (cho lớp dự án biết lệnh nào ghi mô hình).</summary>
         public IReadOnlyList<McpToolDefinition> PackDefinitions() => Packs.Packs.SelectMany(p => p.ToolNames).Select(n => _packTools[n].ToDefinition()).ToList();
 
@@ -242,6 +248,7 @@ namespace AIchatREVIT.Tools.Core
             }
 
             string? fileStamp = PackFileStamp?.Invoke(); // lấy TRƯỚC khi xét gói
+            string? documentKey = ActiveDocumentKey?.Invoke(); // file khách đang xem lúc lệnh tới
             IReadOnlyList<ToolPack> active = ActivePacks();
             ToolPack? owner = spec == null ? null : Packs.PackOf(spec.Name);
             if (owner != null && !active.Contains(owner))
@@ -279,8 +286,7 @@ namespace AIchatREVIT.Tools.Core
                     {
                         if (boundToFile && !string.Equals(PackFileStamp!(), fileStamp, StringComparison.Ordinal))
                         {
-                            throw new SafetyRefusalException("The user switched to another Revit file while this command was waiting. Nothing was changed. "
-                                + "Ask the user which file to work on, then retry.", declinedByUser: false);
+                            throw new SafetyRefusalException(DocumentGuard.SwitchedFile, declinedByUser: false);
                         }
 
                         string? problem = backend.DocumentProblem(spec.Writes);
@@ -288,6 +294,11 @@ namespace AIchatREVIT.Tools.Core
                         {
                             // Lệnh ghi bị chặn vì tài liệu (không có, family editor, chỉ đọc, đang có Transaction khác): từ chối ghi.
                             throw spec.Writes ? new SafetyRefusalException(problem, declinedByUser: false) : new ToolException(problem);
+                        }
+
+                        if (spec.Writes)
+                        {
+                            DocumentGuard.Check(backend, documentKey); // mọi lệnh ghi và xuất; kiểm lại ngay trước khi ghi ở ToolContext.Write
                         }
 
                         var context = new ToolContext(backend, _gate, spec) { Catalog = elements };
