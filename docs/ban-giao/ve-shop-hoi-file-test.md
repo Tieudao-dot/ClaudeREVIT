@@ -44,3 +44,5 @@ Add-in 2024 – 2027: 0 lỗi, 0 cảnh báo. Test biên dịch ba nền: 0 lỗ
   giữ đã nhả. Lúc đỏ lúc xanh tuỳ luồng nào chạy tiếp. Add-in giữ và nhả trên cùng luồng chính của Revit nên khách không gặp.
 - Sửa ở `Files/PathPin.cs`: lần giữ đã nhả coi như không có, người gọi giữ lại thư mục (không bớt bước kiểm nào). Bài tái hiện
   `PathPinTests.AHoldReleasedOnAnotherThread_IsNotUsedByTheNextExcel` đỏ trước khi sửa, xanh sau khi sửa, chạy được cả trên Linux.
+- Lần 2, `51549146082` trên `0a218bb`: **xanh**, 6 083 bài + 3 bài nhóm chập chờn trên net48 (lần thường: Revit 2024). Chưa chạy lần đủ cho phần này; bản thử
+  26.12.7 không có thẻ hỏi.
