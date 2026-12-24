@@ -84,7 +84,13 @@ namespace AIchatREVIT.Addin
             void OnFailures(object? sender, FailuresProcessingEventArgs e)
             {
                 var accessor = e.GetFailuresAccessor();
-                if (accessor.GetSeverity() == Autodesk.Revit.DB.FailureSeverity.Warning)
+                Autodesk.Revit.DB.FailureSeverity severity = accessor.GetSeverity();
+                if (severity == Autodesk.Revit.DB.FailureSeverity.None)
+                {
+                    return; // không có gì để xử lý: không được rollback một giao dịch nâng cấp file đang lành
+                }
+
+                if (severity == Autodesk.Revit.DB.FailureSeverity.Warning)
                 {
                     accessor.DeleteAllWarnings();
                     e.SetProcessingResult(Autodesk.Revit.DB.FailureProcessingResult.Continue);
@@ -128,9 +134,10 @@ namespace AIchatREVIT.Addin
 
             public void Execute(UIApplication app)
             {
-                if (BackgroundDocumentScope.Active)
+                if (BackgroundDocumentScope.Active || MainThreadDrain.Active)
                 {
-                    return; // đang mở một file: việc còn trong hàng đợi, được gọi lại
+                    // Đang mở một file, hoặc một lệnh khác đang chạy dở (đang chờ khách bấm thẻ): việc còn trong hàng đợi, được gọi lại.
+                    return;
                 }
 
                 try

@@ -335,6 +335,9 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Số file Revit đã được đồng ý trong tin này (trần riêng, mở file Revit lâu).</summary>
         public HashSet<string> ApprovedRevit { get; } = new HashSet<string>(StringComparer.Ordinal);
 
+        /// <summary>File Revit đã mở ngầm trong tin này: mở lại (Revit lại đứng) thì hỏi lại.</summary>
+        public HashSet<string> OpenedRevit { get; } = new HashSet<string>(StringComparer.Ordinal);
+
         /// <summary>Số chữ đã trả từ lần khách đồng ý gần nhất.</summary>
         public int CharsSinceConsent { get; set; }
 

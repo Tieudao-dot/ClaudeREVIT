@@ -45,6 +45,8 @@ namespace AIchatREVIT.Chat.Projects
                 .ThenBy(p => p.Item1, StringComparer.Ordinal)
                 .ToList();
 
+        private const string LegacyFont = "(chữ font cũ)";
+
         private sealed class Writer
         {
             private readonly RevitReadOutcome _outcome;
@@ -160,7 +162,11 @@ namespace AIchatREVIT.Chat.Projects
                 var lines = new List<string>();
                 void Add(string what, IEnumerable<string> names)
                 {
-                    List<string> top = Patterns(names.Select(Name)).Take(8).Select(p => "\"" + p.Pattern + "\" ×" + Number(p.Count)).ToList();
+                    // Chữ font cũ đã được đếm ở mục liệt kê tương ứng: ở đây chỉ bỏ qua, không đếm lần nữa.
+                    int before = _withheld;
+                    List<string> readable = names.Select(Name).Where(n => n != LegacyFont).ToList();
+                    _withheld = before;
+                    List<string> top = Patterns(readable).Take(8).Select(p => "\"" + p.Pattern + "\" ×" + Number(p.Count)).ToList();
                     if (top.Count > 0)
                     {
                         lines.Add(what + ": " + string.Join(", ", top));
@@ -256,7 +262,7 @@ namespace AIchatREVIT.Chat.Projects
                 if (text.Length > 0 && _suspect.IsSuspect(text, _token))
                 {
                     _withheld++;
-                    return "(chữ font cũ)";
+                    return LegacyFont;
                 }
 
                 return text.Replace("|", "/");

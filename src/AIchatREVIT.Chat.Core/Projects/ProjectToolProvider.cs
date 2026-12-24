@@ -475,6 +475,7 @@ namespace AIchatREVIT.Chat.Projects
                         }
 
                         openedRevit = true;
+                        turn.OpenedRevit.Add(job.Listing.Id + "/" + file.Number.ToString(CultureInfo.InvariantCulture));
                     }
 
                     DocumentContent content = _session.Reader.Read(job.Listing, file.Number, stop);
@@ -586,7 +587,9 @@ namespace AIchatREVIT.Chat.Projects
             }
 
             bool longRead = turn.CharsSinceConsent >= ProjectLimits.PauseAfterChars;
-            List<int> fresh = remaining.Where(n => !turn.Approved.Contains(Key(n))).ToList();
+            // File Revit đã mở một lần trong tin này mà gọi mở lại: hỏi lại (phần đang đọc dở thì đã có chữ, không mở lại).
+            List<int> fresh = remaining.Where(n => !turn.Approved.Contains(Key(n))
+                || (turn.OpenedRevit.Contains(Key(n)) && !(job.Current != null && n == job.Numbers[job.Index]))).ToList();
             if (fresh.Count == 0 && !longRead)
             {
                 return null;
@@ -595,7 +598,7 @@ namespace AIchatREVIT.Chat.Projects
             int limit = full ? ProjectLimits.MaxFilesPerFullCheck : ProjectLimits.MaxFilesPerRead;
             int room = Math.Max(0, limit - turn.Approved.Count);
             int current = job.Numbers[job.Index];
-            foreach (int number in fresh.Skip(room).ToList())
+            foreach (int number in fresh.Where(n => !turn.Approved.Contains(Key(n))).Skip(room).ToList())
             {
                 if (number == current)
                 {
@@ -611,7 +614,8 @@ namespace AIchatREVIT.Chat.Projects
             }
 
             int revitRoom = Math.Max(0, ToolLimits.MaxRevitFilesPerMessage - turn.ApprovedRevit.Count);
-            foreach (int number in fresh.Where(n => job.Listing.File(n)!.Kind == ProjectFileKind.Revit).Skip(revitRoom).ToList())
+            foreach (int number in fresh.Where(n => job.Listing.File(n)!.Kind == ProjectFileKind.Revit && !turn.ApprovedRevit.Contains(Key(n)))
+                .Skip(revitRoom).ToList())
             {
                 if (number == current)
                 {
@@ -656,6 +660,7 @@ namespace AIchatREVIT.Chat.Projects
             foreach (int number in asked)
             {
                 turn.Approved.Add(Key(number));
+                turn.OpenedRevit.Remove(Key(number));
                 if (job.Listing.File(number)!.Kind == ProjectFileKind.Revit)
                 {
                     turn.ApprovedRevit.Add(Key(number));

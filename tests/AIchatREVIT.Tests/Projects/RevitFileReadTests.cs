@@ -485,7 +485,7 @@ namespace AIchatREVIT.Tests.Projects
         {
             using (var box = new Box())
             {
-                string left = Path.Combine(box.Temp.Directory, "cu");
+                string left = Path.Combine(box.Temp.Directory, Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(left);
                 File.WriteAllText(Path.Combine(left, "x.rvt"), "x");
                 File.WriteAllText(Path.Combine(left, ".lock"), string.Empty);
@@ -645,6 +645,197 @@ namespace AIchatREVIT.Tests.Projects
             TimeSpan worst = ProjectLimits.ReadConsentTimeout + ToolLimits.RevitHeaderTimeout + ToolLimits.RevitCopyTimeout + ToolLimits.BusyTimeout
                 + ToolLimits.RevitOpenTimeout;
             Assert.True(worst < ToolLimits.ClaudeToolTimeout, worst + " >= " + ToolLimits.ClaudeToolTimeout);
+        }
+
+        // ---------------- bổ sung của bước test độc lập A4 ----------------
+
+        [Fact]
+        public void OpeningTheSameRevitFileAgain_AsksAgain_ButContinuingItsTextDoesNot()
+        {
+            using (var box = new Box())
+            using (var tools = new Tools(box))
+            {
+                box.Put("a.rvt");
+                box.Revit.OnExtract = () =>
+                {
+                    var facts = new RevitModelFacts();
+                    for (int i = 0; i < ToolLimits.MaxRevitSummaryItems; i++)
+                    {
+                        facts.Sheets.Add(new SheetFact("KC-" + i, new string('t', 110), new string('k', 110), string.Empty));
+                        facts.Views.Add(new ViewFact(new string('v', 110) + i, "FloorPlan", 100));
+                    }
+
+                    return facts;
+                };
+                JsonValue list = tools.Call(ProjectToolProvider.ListFilesName);
+                string read = "{\"list_id\":\"" + list["list_id"].AsString + "\",\"numbers\":[1]}";
+
+                JsonValue result = tools.Call(ProjectToolProvider.ReadFilesName, read);
+                Assert.NotNull(result["cursor"].AsString);
+                while (result["cursor"].AsString != null)
+                {
+                    result = tools.Call(ProjectToolProvider.ReadFilesName, "{\"cursor\":\"" + result["cursor"].AsString + "\"}");
+                }
+
+                Assert.Single(tools.Consent.Questions);
+                Assert.Single(box.Revit.OpenedPaths);
+
+                tools.Consent.Answer = false;
+                Task<McpToolResult> again = tools.Provider.CallToolAsync(ProjectToolProvider.ReadFilesName, JsonParser.Parse(read), CancellationToken.None);
+                Assert.True(again.Wait(ProjectSandbox.Wait));
+                Assert.True(again.Result.IsError);
+                Assert.Equal(2, tools.Consent.Questions.Count);
+                Assert.Single(box.Revit.OpenedPaths);
+            }
+        }
+
+        [Fact]
+        public void ReopeningAtTheFiveFileLimit_AsksAgain_AndDoesNotDropTheFile()
+        {
+            using (var box = new Box())
+            using (var tools = new Tools(box))
+            {
+                for (int i = 0; i < ToolLimits.MaxRevitFilesPerMessage; i++)
+                {
+                    box.Put("m" + i + ".rvt");
+                }
+
+                JsonValue list = tools.Call(ProjectToolProvider.ListFilesName);
+                JsonValue result = tools.Call(ProjectToolProvider.ReadFilesName, "{\"list_id\":\"" + list["list_id"].AsString + "\",\"full_check\":true}");
+                while (result["cursor"].AsString != null)
+                {
+                    result = tools.Call(ProjectToolProvider.ReadFilesName, "{\"cursor\":\"" + result["cursor"].AsString + "\"}");
+                }
+
+                tools.Call(ProjectToolProvider.ReadFilesName, "{\"list_id\":\"" + list["list_id"].AsString + "\",\"numbers\":[1]}");
+                Assert.Equal(2, tools.Consent.Questions.Count);
+                Assert.Equal(ToolLimits.MaxRevitFilesPerMessage + 1, box.Revit.OpenedPaths.Count);
+            }
+        }
+
+        [Fact]
+        public void Sweep_NeverDeletesFoldersItDidNotCreate_OrThroughLinks()
+        {
+            using (var box = new Box())
+            {
+                string outside = Path.Combine(box.Project.Root, "cua-khach");
+                string inner = Path.Combine(outside, Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(inner);
+                File.WriteAllText(Path.Combine(inner, "giu.rvt"), "giu");
+
+                string strange = Path.Combine(box.Temp.Directory, "thu-muc-la");
+                Directory.CreateDirectory(strange);
+                File.WriteAllText(Path.Combine(strange, "giu.txt"), "giu");
+                File.WriteAllText(Path.Combine(box.Temp.Directory, "file-le.txt"), "giu");
+                string link = Path.Combine(box.Temp.Directory, Guid.NewGuid().ToString("N"));
+                ProjectSandbox.LinkDirectory(link, outside);
+
+                box.Temp.Sweep();
+
+                Assert.True(File.Exists(Path.Combine(strange, "giu.txt")));
+                Assert.True(File.Exists(Path.Combine(box.Temp.Directory, "file-le.txt")));
+                Assert.True(File.Exists(Path.Combine(inner, "giu.rvt")));
+                Assert.True(Directory.Exists(link));
+
+                // Thư mục tạm bị tráo thành lối tắt: không dọn gì ở đích.
+                string root = Path.Combine(box.Project.Root, "temp-loi-tat");
+                ProjectSandbox.LinkDirectory(root, outside);
+                new RevitTempCopies(root).Sweep();
+                Assert.True(File.Exists(Path.Combine(inner, "giu.rvt")));
+                Directory.Delete(root);
+                Directory.Delete(link);
+            }
+        }
+
+        [Fact]
+        public void LinksThatCannotBeUnloaded_AreStillNamed_AndSaid()
+        {
+            using (var box = new Box())
+            {
+                box.Put("a.rvt");
+                box.Revit.OnUnloadLinks = () => throw new RevitLinksPartlyLoadedException(new[] { "ket-cau.rvt" });
+                DocumentContent content = box.Read();
+                Assert.Equal(ReadStatus.Partial, content.Status);
+                Assert.Contains("ket-cau.rvt", All(content));
+                Assert.Contains("không đặt được file liên kết", All(content));
+            }
+        }
+
+        [Fact]
+        public void Family_IsNotAskedAboutLinks()
+        {
+            using (var box = new Box())
+            {
+                box.Put("a.rfa");
+                box.Read();
+                Assert.DoesNotContain("unload", box.Revit.Calls);
+                Assert.Contains("open", box.Revit.Calls);
+            }
+        }
+
+        [Fact]
+        public void OldFontNames_AreCountedOnce_AndKeptOutOfTheNamingRules()
+        {
+            using (var box = new Box())
+            {
+                box.Put("a.rvt");
+                box.Revit.OnExtract = () =>
+                {
+                    var facts = new RevitModelFacts();
+                    facts.Levels.Add(new LevelFact("TÇng 1", 0));
+                    facts.Levels.Add(new LevelFact("Tầng 2", 3600));
+                    return facts;
+                };
+                var reader = new ProjectDocumentReader(suspect: new Contains("TÇng"), revit: box.Revit, temp: box.Temp);
+                DocumentContent content = reader.Read(box.Scan(), 1, CancellationToken.None);
+                Assert.Equal(1, content.WithheldTexts);
+                Assert.Contains("Tên tầng: \"Tầng #\" ×1", All(content));
+                Assert.DoesNotContain("TÇng", All(content));
+            }
+        }
+
+        private sealed class Contains : ISuspectTextDetector
+        {
+            private readonly string _bad;
+
+            public Contains(string bad) => _bad = bad;
+
+            public bool IsSuspect(string text, CancellationToken token) => text.Contains(_bad);
+        }
+
+        [Fact]
+        public async Task WhileACommandRunsOnTheMainThread_TheDrainFlagIsUp()
+        {
+            var signal = new Nothing();
+            var dispatcher = new MainThreadDispatcher<object>(signal, ProjectSandbox.Wait, ProjectSandbox.Wait);
+            bool? inside = null;
+            Task<int> call = dispatcher.InvokeAsync(_ =>
+            {
+                inside = MainThreadDrain.Active;
+                return 1;
+            }, CancellationToken.None);
+            Assert.False(MainThreadDrain.Active);
+            dispatcher.Drain(new object());
+            await call;
+            Assert.True(inside);
+            Assert.False(MainThreadDrain.Active);
+        }
+
+        private sealed class Nothing : IMainThreadSignal
+        {
+            public void Raise()
+            {
+            }
+        }
+
+        [Fact]
+        public void TheFileQueue_NeverOpensInsideARunningCommand_AndNeverRollsBackAHealthyUpgrade()
+        {
+            string host = Code(SourceFiles().Single(f => Path.GetFileName(f) == "RevitFileHost.cs"));
+            Assert.Matches(@"BackgroundDocumentScope\.Active \|\| MainThreadDrain\.Active\)\s*\{\s*return;", host);
+            Assert.Matches(@"FailureSeverity\.None\)\s*\{\s*return;", host);
+            Assert.DoesNotContain("TaskDialogResult.Ok", host);
+            Assert.DoesNotContain("TaskDialogResult.Yes", host);
         }
 
         // ---------------- kiểm tĩnh ----------------

@@ -51,6 +51,18 @@ namespace AIchatREVIT.Tools.Core
         bool CloseWithoutSaving();
     }
 
+    /// <summary>Có file liên kết không đặt được thành "không nạp"; <see cref="Links"/> là tên các file liên kết đã thấy.</summary>
+    public sealed class RevitLinksPartlyLoadedException : Exception
+    {
+        public RevitLinksPartlyLoadedException(IReadOnlyList<string> links)
+            : base("links")
+        {
+            Links = links;
+        }
+
+        public IReadOnlyList<string> Links { get; }
+    }
+
     /// <summary>Revit nói file hỏng.</summary>
     public sealed class RevitFileDamagedException : Exception
     {
@@ -128,7 +140,16 @@ namespace AIchatREVIT.Tools.Core
 
                 try
                 {
-                    outcome.Links = revit.UnloadLinks(tempPath);
+                    // Family không liên kết được file nào khác.
+                    if (!tempPath.EndsWith(".rfa", StringComparison.OrdinalIgnoreCase))
+                    {
+                        outcome.Links = revit.UnloadLinks(tempPath);
+                    }
+                }
+                catch (RevitLinksPartlyLoadedException ex)
+                {
+                    outcome.Links = ex.Links;
+                    outcome.LinksNotUnloaded = true;
                 }
                 catch (Exception)
                 {

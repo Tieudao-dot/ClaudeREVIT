@@ -42,7 +42,7 @@ namespace AIchatREVIT.Tools
         {
             try
             {
-                BasicFileInfo info = BasicFileInfo.Extract(path);
+                using BasicFileInfo info = BasicFileInfo.Extract(path);
                 int.TryParse(info.Format, out int year);
                 bool newer = info.IsSavedInLaterVersion || (_runningYear > 0 && year > _runningYear);
                 return new RevitFileInfo(true, year, newer, info.IsWorkshared, info.IsCentral);
@@ -57,42 +57,53 @@ namespace AIchatREVIT.Tools
         public IReadOnlyList<string> UnloadLinks(string tempPath)
         {
             ModelPath path = ModelPathUtils.ConvertUserVisiblePathToModelPath(tempPath);
-            TransmissionData? data = TransmissionData.ReadTransmissionData(path);
+            using TransmissionData? data = TransmissionData.ReadTransmissionData(path);
             if (data == null)
             {
                 return new string[0];
             }
 
             var names = new List<string>();
+            bool failed = false;
+            int changed = 0;
             foreach (ElementId id in data.GetAllExternalFileReferenceIds())
             {
-                ExternalFileReference reference = data.GetLastSavedReferenceData(id);
-                if (reference == null)
+                // Từng liên kết một: một cái không đặt được không kéo theo các cái còn lại bị nạp.
+                try
                 {
-                    continue;
-                }
+                    using ExternalFileReference reference = data.GetLastSavedReferenceData(id);
+                    if (reference == null)
+                    {
+                        continue;
+                    }
 
-                string shown = ModelPathUtils.ConvertModelPathToUserVisiblePath(reference.GetPath());
-                names.Add(System.IO.Path.GetFileName(shown));
-                data.SetDesiredReferenceData(id, reference.GetPath(), reference.PathType, false);
+                    names.Add(System.IO.Path.GetFileName(ModelPathUtils.ConvertModelPathToUserVisiblePath(reference.GetPath())));
+                    data.SetDesiredReferenceData(id, reference.GetPath(), reference.PathType, false);
+                    changed++;
+                }
+                catch (Exception ex) when (ex is Autodesk.Revit.Exceptions.ApplicationException || ex is ArgumentException || ex is InvalidOperationException)
+                {
+                    failed = true;
+                }
             }
 
-            if (names.Count > 0)
+            if (changed > 0)
             {
                 data.IsTransmitted = true;
                 TransmissionData.WriteTransmissionData(path, data);
             }
 
-            return names;
+            return failed ? throw new RevitLinksPartlyLoadedException(names) : names;
         }
 
         public IBackgroundRevitDocument Open(string tempPath, bool workshared)
         {
-            var options = new OpenOptions { Audit = false, AllowOpeningLocalByWrongUser = true };
+            using var options = new OpenOptions { Audit = false, AllowOpeningLocalByWrongUser = true };
             if (workshared)
             {
                 options.DetachFromCentralOption = DetachFromCentralOption.DetachAndPreserveWorksets;
-                options.SetOpenWorksetsConfiguration(new WorksetConfiguration(WorksetConfigurationOption.CloseAllWorksets));
+                using var worksets = new WorksetConfiguration(WorksetConfigurationOption.CloseAllWorksets);
+                options.SetOpenWorksetsConfiguration(worksets);
             }
 
             Document document;

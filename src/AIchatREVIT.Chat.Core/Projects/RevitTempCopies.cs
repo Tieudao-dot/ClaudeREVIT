@@ -62,12 +62,15 @@ namespace AIchatREVIT.Chat.Projects
             return new Copy(folder, Path.Combine(folder, Path.GetFileName(fileName)), held);
         }
 
-        /// <summary>Xoá bản tạm còn sót (không ai giữ khoá). Lỗi thì thôi, lần sau thử lại.</summary>
+        /// <summary>
+        /// Xoá bản tạm còn sót (không ai giữ khoá). Chỉ đụng thư mục do <see cref="Create"/> đặt tên (32 chữ số hex) và không
+        /// phải lối tắt; thư mục gốc là lối tắt thì không dọn gì. Lỗi thì thôi, lần sau thử lại.
+        /// </summary>
         public void Sweep()
         {
             try
             {
-                if (!System.IO.Directory.Exists(Directory))
+                if (!System.IO.Directory.Exists(Directory) || IsLink(Directory))
                 {
                     return;
                 }
@@ -76,6 +79,11 @@ namespace AIchatREVIT.Chat.Projects
                 {
                     try
                     {
+                        if (!Guid.TryParseExact(Path.GetFileName(folder), "N", out _) || IsLink(folder))
+                        {
+                            continue;
+                        }
+
                         string lockFile = Path.Combine(folder, LockName);
                         if (File.Exists(lockFile))
                         {
@@ -95,6 +103,8 @@ namespace AIchatREVIT.Chat.Projects
             {
             }
         }
+
+        private static bool IsLink(string directory) => (File.GetAttributes(directory) & FileAttributes.ReparsePoint) != 0;
 
         internal sealed class Copy
         {

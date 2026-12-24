@@ -54,6 +54,22 @@ namespace AIchatREVIT.Tools
             }
         }
 
+        /// <summary>Một mục lỗi không làm mất cả phần: bỏ mục đó, ghi tên phần là đọc thiếu.</summary>
+        private static void Item(RevitModelFacts facts, string section, Action read)
+        {
+            try
+            {
+                read();
+            }
+            catch (Exception)
+            {
+                if (!facts.FailedSections.Contains(section))
+                {
+                    facts.FailedSections.Add(section);
+                }
+            }
+        }
+
         private static void Views(Document document, RevitModelFacts facts)
         {
             foreach (View view in new FilteredElementCollector(document).OfClass(typeof(View)).Cast<View>()
@@ -65,8 +81,11 @@ namespace AIchatREVIT.Tools
                     continue;
                 }
 
-                int scale = view.ViewType == ViewType.ThreeD && !view.IsTemplate ? 0 : view.Scale;
-                (view.IsTemplate ? facts.ViewTemplates : facts.Views).Add(new ViewFact(view.Name, view.ViewType.ToString(), scale));
+                Item(facts, "view và mẫu view", () =>
+                {
+                    int scale = view.ViewType == ViewType.ThreeD && !view.IsTemplate ? 0 : view.Scale;
+                    (view.IsTemplate ? facts.ViewTemplates : facts.Views).Add(new ViewFact(view.Name, view.ViewType.ToString(), scale));
+                });
             }
         }
 
@@ -163,19 +182,22 @@ namespace AIchatREVIT.Tools
                     continue;
                 }
 
-                ScheduleDefinition definition = schedule.Definition;
-                var columns = new List<string>();
-                for (int i = 0; i < definition.GetFieldCount(); i++)
+                Item(facts, "bảng thống kê", () =>
                 {
-                    ScheduleField field = definition.GetField(i);
-                    if (!field.IsHidden)
+                    ScheduleDefinition definition = schedule.Definition;
+                    var columns = new List<string>();
+                    for (int i = 0; i < definition.GetFieldCount(); i++)
                     {
-                        columns.Add(field.ColumnHeading);
+                        ScheduleField field = definition.GetField(i);
+                        if (!field.IsHidden)
+                        {
+                            columns.Add(field.ColumnHeading);
+                        }
                     }
-                }
 
-                Category? category = Category.GetCategory(document, definition.CategoryId);
-                facts.Schedules.Add(new ScheduleFact(schedule.Name, category?.Name ?? string.Empty, columns));
+                    Category? category = Category.GetCategory(document, definition.CategoryId);
+                    facts.Schedules.Add(new ScheduleFact(schedule.Name, category?.Name ?? string.Empty, columns));
+                });
             }
         }
 
