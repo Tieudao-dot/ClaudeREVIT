@@ -115,7 +115,8 @@ namespace AIchatREVIT.Tests.Tools
             Confirmation = new FakeConfirmation();
             Gate = new ConfirmDestructiveGate(Confirmation);
             Progress = progress;
-            Service = new ToolService(Dispatcher, Gate, tools, log: Log, progress: progress, elements: elements);
+            // Việc B2: coi file đang mở thuộc dự án để lệnh của gói gọi được (danh sách của ToolService vẫn chỉ là lõi).
+            Service = new ToolService(Dispatcher, Gate, tools, log: Log, progress: progress, elements: elements) { PackContextSource = () => new PackContext(true) };
         }
 
         public FakeMainThread Main { get; }

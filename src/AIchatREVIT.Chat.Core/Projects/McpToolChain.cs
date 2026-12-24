@@ -1,5 +1,6 @@
 using System;
 using AIchatREVIT.Mcp;
+using AIchatREVIT.Tools.Core;
 
 namespace AIchatREVIT.Chat.Projects
 {
@@ -13,14 +14,17 @@ namespace AIchatREVIT.Chat.Projects
         /// <param name="core">Bộ lệnh vẽ và lệnh đọc Skill vẽ.</param>
         /// <param name="dialogs">Lệnh hỏi đáp với khách (<c>ask_user</c>, <c>record_choice</c>), chỉ-đọc.</param>
         /// <param name="outer">Lớp thư mục dự án.</param>
-        public static IMcpToolProvider Compose(IMcpToolProvider core, IMcpToolProvider dialogs, Func<IMcpToolProvider, IMcpToolProvider> outer)
+        /// <param name="packs">Bộ lệnh vẽ, để thêm lệnh của gói đang bật (lớp này nằm TRONG lớp dự án); null = không có lớp gói.</param>
+        public static IMcpToolProvider Compose(IMcpToolProvider core, IMcpToolProvider dialogs, Func<IMcpToolProvider, IMcpToolProvider> outer,
+            ToolService? packs = null)
         {
             if (outer == null)
             {
                 throw new ArgumentNullException(nameof(outer));
             }
 
-            return outer(new CompositeToolProvider(core, dialogs));
+            IMcpToolProvider all = new CompositeToolProvider(core, dialogs);
+            return outer(packs == null ? all : new PackToolProvider(all, packs));
         }
     }
 }

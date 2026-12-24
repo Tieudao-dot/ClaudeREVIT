@@ -70,10 +70,12 @@ namespace AIchatREVIT.Addin
             try
             {
                 var tools = new ToolService(dispatcher, SafetyServices.ToolGate, log: SafetyServices.Log, images: RevitImageConsent.Session, progress: AddinServices.ToolProgress); // + hỏi trước khi gửi ảnh view (đợt N6); cổng Xem trước bọc cổng an toàn (đợt N10)
+                // Việc B2: gói lệnh (vẽ shop) chỉ bật khi file đang mở thuộc một dự án của add-in.
+                tools.PackContextSource = () => new PackContext(ProjectHost.Session?.FileBelongsToProject == true);
                 var options = new McpServerOptions
                 {
-                    Instructions = ServerInstructions,
-                    OnDemandInstructions = OnDemandTools.Instructions, // chỉ dùng khi khách bật thử nghiệm "nạp lệnh theo nhu cầu"
+                    Instructions = ServerInstructions + PackInstructions.Suffix(tools.Packs),
+                    OnDemandInstructions = OnDemandTools.Instructions + PackInstructions.OnDemandSuffix(tools.Packs), // chỉ dùng khi khách bật thử nghiệm "nạp lệnh theo nhu cầu"
                     AlwaysLoadTools = OnDemandTools.CoreSet,
                     ServerVersion = typeof(McpHost).Assembly.GetName().Version?.ToString() ?? "0.0.0",
                 };
@@ -84,7 +86,8 @@ namespace AIchatREVIT.Addin
                 // một lần lúc dựng (bọc ngược lại là mất bốn lệnh dự án). Hai lệnh hỏi đáp chỉ-đọc nên không bị chặn chờ quy tắc.
                 provider = McpToolChain.Compose(provider,
                     new CommandLoggedTools(new UserDialogTools(SafetyServices.Questions, SafetyServices.Choices), SafetyServices.Log),
-                    all => ProjectHost.WithProjects(all, SafetyServices.Log)); // + lệnh thư mục dự án (chỉ hiện khi file đang mở thuộc dự án)
+                    all => ProjectHost.WithProjects(all, SafetyServices.Log), // + lệnh thư mục dự án (chỉ hiện khi file đang mở thuộc dự án)
+                    packs: tools); // lệnh của gói (vẽ shop) chỉ hiện khi gói bật
                 int toolCount = provider.ListTools().Count;
                 server = new McpHttpServer(provider, token, options);
                 server.Faulted += SafetyServices.OnMcpFaulted;
@@ -112,7 +115,7 @@ namespace AIchatREVIT.Addin
                 McpOnDemandConfigPath = host?.OnDemandConfigPath,
                 McpServerName = McpServerDefaults.ServerName,
                 McpUnavailableReason = host == null ? (startError ?? "không rõ lý do") : null,
-                ToolDisplayNames = ProjectHost.WithDisplayNames(ToolNames.DisplayNames),
+                ToolDisplayNames = ProjectHost.WithDisplayNames(ToolPacks.Default.WithDisplayNames(ToolNames.DisplayNames)),
             };
         }
 

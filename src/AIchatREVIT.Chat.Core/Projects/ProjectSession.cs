@@ -144,6 +144,9 @@ namespace AIchatREVIT.Chat.Projects
             }
         }
 
+        /// <summary>File đang mở thuộc một dự án (điều kiện bật của gói lệnh). Đọc đĩa: chỉ gọi trên luồng nền.</summary>
+        public bool FileBelongsToProject => ActiveProject() != null;
+
         /// <summary>
         /// Dự án của file đang mở; null nếu file chưa gắn hay dữ liệu dự án không mở được (báo một dòng). Đọc đĩa: chỉ gọi trên luồng nền.
         /// </summary>

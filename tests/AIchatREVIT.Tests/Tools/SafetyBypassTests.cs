@@ -81,7 +81,7 @@ namespace AIchatREVIT.Tests.Tools
             var gate = new RecordingGate { Allow = false };
             using (var h = new GateHarness(gate))
             {
-                foreach (ToolSpec tool in ToolCatalog.CreateAll().Where(t => !t.Writes))
+                foreach (ToolSpec tool in ToolCatalog.CreateEverything().Where(t => !t.Writes))
                 {
                     h.Call(tool.Name, "{}");
                 }
@@ -94,7 +94,7 @@ namespace AIchatREVIT.Tests.Tools
         [Fact]
         public void OnlyDeleteElements_IsDestructive_AndNoOtherToolCanDelete()
         {
-            List<ToolSpec> tools = ToolCatalog.CreateAll().ToList();
+            List<ToolSpec> tools = ToolCatalog.CreateEverything().ToList();
             Assert.Equal(new[] { ToolNames.DeleteElements }, tools.Where(t => t.Destructive).Select(t => t.Name).ToArray());
             Assert.All(tools.Where(t => t.Destructive), t => Assert.True(t.Writes));
 
@@ -198,7 +198,7 @@ namespace AIchatREVIT.Tests.Tools
         [Fact]
         public void NoToolSchema_HasAParameterThatCouldSkipTheQuestion()
         {
-            foreach (ToolSpec tool in ToolCatalog.CreateAll())
+            foreach (ToolSpec tool in ToolCatalog.CreateEverything())
             {
                 JsonValue schema = tool.Schema.ToJson();
                 foreach (string name in PropertyNames(schema))

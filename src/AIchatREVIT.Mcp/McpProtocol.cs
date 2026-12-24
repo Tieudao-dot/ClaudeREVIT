@@ -281,6 +281,12 @@ namespace AIchatREVIT.Mcp
 
             if (!_tools.ListTools().Any(t => t.Name == name))
             {
+                string? why = (_tools as IMcpUnlistedToolExplainer)?.ExplainUnlisted(name!);
+                if (why != null)
+                {
+                    return Ok(id, McpToolResult.Error(why).ToJson(), modern);
+                }
+
                 string available = string.Join(", ", _tools.ListTools().Select(t => t.Name));
                 return Fail(200, id, InvalidParams, "Unknown tool: " + name + ". Available tools: " + available + ".");
             }

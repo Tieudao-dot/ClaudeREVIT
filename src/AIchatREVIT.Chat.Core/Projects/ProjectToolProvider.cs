@@ -20,7 +20,7 @@ namespace AIchatREVIT.Chat.Projects
     /// trong đúng lượt chat đó; không lệnh nào ghi quy tắc; nội dung tài liệu chỉ nằm trong kết quả lệnh, không vào lời gửi, không vào
     /// nhật ký.
     /// </remarks>
-    public sealed class ProjectToolProvider : IMcpToolProvider
+    public sealed class ProjectToolProvider : IMcpToolProvider, IMcpUnlistedToolExplainer
     {
         public const string ListFilesName = "list_project_files";
         public const string ReadFilesName = "read_project_files";
@@ -63,11 +63,16 @@ namespace AIchatREVIT.Chat.Projects
             _session = session ?? throw new ArgumentNullException(nameof(session));
             _log = log;
 
-            // Lệnh ghi MÔ HÌNH: mọi lệnh không chỉ-đọc, trừ lệnh xuất file.
+            // Lệnh ghi MÔ HÌNH: mọi lệnh không chỉ-đọc, trừ lệnh xuất file. Kể cả lệnh tạm không liệt kê (gói chưa bật, việc B2).
+            HiddenTools = (inner as IMcpUnlistedToolExplainer)?.HiddenTools ?? new McpToolDefinition[0];
             _writes = new HashSet<string>(
-                inner.ListTools().Where(t => !t.ReadOnly && !t.Name.StartsWith("export_", StringComparison.Ordinal)).Select(t => t.Name),
+                inner.ListTools().Concat(HiddenTools).Where(t => !t.ReadOnly && !t.Name.StartsWith("export_", StringComparison.Ordinal)).Select(t => t.Name),
                 StringComparer.Ordinal);
         }
+
+        public IReadOnlyList<McpToolDefinition> HiddenTools { get; }
+
+        public string? ExplainUnlisted(string name) => (_inner as IMcpUnlistedToolExplainer)?.ExplainUnlisted(name);
 
         public IReadOnlyList<McpToolDefinition> ListTools()
         {
