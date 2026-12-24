@@ -359,7 +359,13 @@ namespace AIchatREVIT.Tests.Tools.Nc3
             }
 
             // RevitWriter.cs: định nghĩa Delete (gọi Document.Delete); RevitWriter.Nc3.cs: đúng một lời gọi, với đúng id mặt cắt vừa tạo.
-            Assert.Equal(2, callers.Count);
+            // RevitWriter.Lv1L2.cs (lỗi dùng thử S9): đúng một lời gọi, với danh sách của RoomAutoCleanup (chỉ phòng vừa tạo, diện tích 0).
+            Assert.Equal(3, callers.Count);
+            Assert.Contains("RevitWriter.Lv1L2.cs: Delete(cleanup.Remove);", callers);
+            string rooms = Body(StripComments(File.ReadAllText(Path.Combine(tools, "RevitWriter.Lv1L2.cs"))), "public AutoRooms Lv1L2CreateRoomsAuto(");
+            Assert.Matches(@"var before = new HashSet<long>\(new FilteredElementCollector\(_doc\)\.OfCategory\(BuiltInCategory\.OST_Rooms\)[^;]*;\s*ICollection<ElementId> ids = _doc\.Create\.NewRooms2\(level\);", rooms);
+            Assert.Matches(@"RoomAutoCleanup cleanup = RoomAutoCleanup\.Plan\(created, before\);\s*if \(cleanup\.Remove\.Count > 0\)\s*\{\s*Delete\(cleanup\.Remove\);", rooms);
+            Assert.Single(Regex.Matches(rooms, @"\bcleanup\s*=").Cast<Match>());
             Assert.Contains(callers, c => c.StartsWith("RevitWriter.cs: Delete(IReadOnlyList<long> ids)", StringComparison.Ordinal));
             Assert.Contains("RevitWriter.Nc3.cs: Delete(new[] { RevitCompat.IdValue(section.Id) });", callers);
 

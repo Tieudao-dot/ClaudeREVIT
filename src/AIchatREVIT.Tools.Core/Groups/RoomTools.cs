@@ -144,16 +144,20 @@ namespace AIchatREVIT.Tools.Core
                                 "Tạo " + DrawTools.Count(requests.Count) + " phòng trên tầng " + level.Name + ".");
                         }
 
+                        int skipped = 0;
                         WriteOutcome<List<Nc1CreatedRoom>> outcome = context.Write(intent, writer =>
                         {
                             if (auto)
                             {
-                                List<Nc1CreatedRoom> made = writer.Lv1L2CreateRoomsAuto(level.Id).ToList();
+                                // Lỗi dùng thử S9: lớp Revit đã bỏ phòng diện tích 0 do chính lần này sinh ra.
+                                AutoRooms result = writer.Lv1L2CreateRoomsAuto(level.Id);
+                                List<Nc1CreatedRoom> made = result.Rooms.ToList();
+                                skipped = result.Skipped;
                                 Nc1CreatedRoom? openRoom = made.FirstOrDefault(r => r.Area <= 0);
-                                if (openRoom != null)
+                                if (openRoom != null || (made.Count == 0 && skipped > 0))
                                 {
-                                    throw new ToolException("Revit made room " + openRoom.Id + " with area 0 (not enclosed). The whole command was rolled back; nothing was changed. "
-                                        + "Close the gaps in the walls first (check_model).");
+                                    throw new ToolException("Revit made no usable room: " + (openRoom != null ? "room " + openRoom.Id + " has area 0" : "every room it made had area 0")
+                                        + " (not enclosed). The whole command was rolled back; nothing was changed. Close the gaps in the walls first (check_model).");
                                 }
 
                                 return made;
@@ -196,6 +200,13 @@ namespace AIchatREVIT.Tools.Core
                         if (auto)
                         {
                             body.Add("auto", true);
+                        }
+
+                        if (skipped > 0)
+                        {
+                            body.Add("skipped_not_enclosed", skipped)
+                                .Add("skipped_note", DrawTools.Count(skipped) + " enclosed area(s) gave a room with area 0 and were left without a room. Tell the user; "
+                                    + "check_model helps find gaps in the walls.");
                         }
 
                         return DrawTools.Result(CreateRooms, outcome.Warnings, body

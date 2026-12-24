@@ -273,7 +273,7 @@ namespace AIchatREVIT.Tools
         {
             Document doc = Doc;
             Element element = FindElement(doc, elementId);
-            Parameter? parameter = element.LookupParameter(parameterName);
+            Parameter? parameter = ParameterNamed(element, parameterName);
             if (parameter == null)
             {
                 Element? type = doc.GetElement(element.GetTypeId());

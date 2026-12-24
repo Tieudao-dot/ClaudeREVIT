@@ -436,7 +436,7 @@ namespace AIchatREVIT.Tools.Core
 
             public List<Finding> Duplicates(out int checkedElements)
             {
-                List<Nc5Placed> placed = _context.Backend.Nc5ListPlaced(_levelId).Where(p => Matches(p.LevelId)).ToList();
+                List<Nc5Placed> placed = _context.Backend.Nc5ListPlaced(_levelId).Where(p => !p.IsPartOfAnother && Matches(p.LevelId)).ToList();
                 checkedElements = placed.Count;
                 double tolerance = _context.Units.Mm(ToolLimits.DuplicateToleranceMm);
                 var sets = new UnionFind();

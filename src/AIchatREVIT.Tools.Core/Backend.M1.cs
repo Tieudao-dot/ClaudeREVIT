@@ -74,8 +74,8 @@ namespace AIchatREVIT.Tools.Core
         public bool IsReadOnly { get; }
 
         /// <summary>
-        /// Số thông số cùng tên trên phần tử (hoặc trên loại). Lớn hơn 1: một thông số dùng chung / thông số dự án trùng tên với
-        /// thông số có sẵn; lệnh không đoán được thông số nào, báo lỗi.
+        /// Kết quả của <see cref="SameNameParameters.UnclearCount"/>. Lớn hơn 1: nhiều thông số cùng tên, trong đó có thông số
+        /// không phải của Revit; lệnh không đoán được thông số nào, báo lỗi.
         /// </summary>
         public int SameNameCount { get; }
 

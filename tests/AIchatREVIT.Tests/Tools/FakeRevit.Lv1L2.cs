@@ -23,6 +23,9 @@ namespace AIchatREVIT.Tests.Tools
         /// <summary>true: phòng của <c>Lv1L2CreateRoomsAuto</c> có thêm một phòng ma diện tích 0 (Revit thật có thể làm vậy ở vùng hở).</summary>
         public bool Lv1L2AutoMakesOpenRoom { get; set; }
 
+        /// <summary>Lỗi S9: phòng ma diện tích 0 được tạo (và đánh số) TRƯỚC các phòng kín.</summary>
+        public bool FbOpenRoomFirst { get; set; }
+
         /// <summary>true: <c>Nc1CreateRoom</c> trả phòng diện tích 0 (vùng hở) dù có vùng kín: giả cảnh Revit tạo phòng không kín trong một lệnh gộp.</summary>
         public bool Lv1L2ForceOpenRoomResult { get; set; }
 
@@ -98,11 +101,18 @@ namespace AIchatREVIT.Tests.Tools
 
         private static XY Lv1L2Interior(IReadOnlyList<XY> polygon) => new XY(polygon.Average(p => p.X), polygon.Average(p => p.Y));
 
-        public IReadOnlyList<Nc1CreatedRoom> Lv1L2CreateRoomsAuto(long levelId)
+        public AutoRooms Lv1L2CreateRoomsAuto(long levelId)
         {
             WriteOp();
+            var before = new HashSet<long>(ElementsOf(Nc1RoomCategory).Select(r => r.Id));
             var created = new List<Nc1CreatedRoom>();
-            foreach (List<XY> face in Lv1L2OpenFaces(levelId))
+            List<List<XY>> faces = Lv1L2OpenFaces(levelId);
+            if (Lv1L2AutoMakesOpenRoom && FbOpenRoomFirst)
+            {
+                Lv1L2AddOpenRoom(levelId, created);
+            }
+
+            foreach (List<XY> face in faces)
             {
                 XY centre = Lv1L2Interior(face);
                 FakeElement room = AddElement(Nc1RoomCategory, "Room", levelId, centre, centre);
@@ -113,17 +123,31 @@ namespace AIchatREVIT.Tests.Tools
                 created.Add(new Nc1CreatedRoom { Id = room.Id, Name = info.Name, Number = info.Number, Area = info.Area, Perimeter = info.Perimeter, Location = centre });
             }
 
-            if (Lv1L2AutoMakesOpenRoom)
+            if (Lv1L2AutoMakesOpenRoom && !FbOpenRoomFirst)
             {
-                var spot = new XY(Mm(-123456), Mm(-123456));
-                FakeElement open = AddElement(Nc1RoomCategory, "Room", levelId, spot, spot);
-                open.InListElements = false;
-                open.Extra["nc1.number"] = Nc1NextNumber();
-                Nc1RoomInfo info = Nc1RoomInfoOf(open);
-                created.Add(new Nc1CreatedRoom { Id = open.Id, Name = info.Name, Number = info.Number, Area = 0, Perimeter = 0, Location = spot });
+                Lv1L2AddOpenRoom(levelId, created);
             }
 
-            return created;
+            RoomAutoCleanup cleanup = RoomAutoCleanup.Plan(created, before);
+            _elements.RemoveAll(e => cleanup.Remove.Contains(e.Id));
+            created.RemoveAll(r => cleanup.Remove.Contains(r.Id));
+            foreach (KeyValuePair<long, string> change in cleanup.Renumber)
+            {
+                Find(change.Key)!.Extra["nc1.number"] = change.Value;
+                created.First(r => r.Id == change.Key).Number = change.Value;
+            }
+
+            return new AutoRooms(created, cleanup.Remove.Count);
+        }
+
+        private void Lv1L2AddOpenRoom(long levelId, List<Nc1CreatedRoom> created)
+        {
+            var spot = new XY(Mm(-123456), Mm(-123456));
+            FakeElement open = AddElement(Nc1RoomCategory, "Room", levelId, spot, spot);
+            open.InListElements = false;
+            open.Extra["nc1.number"] = Nc1NextNumber();
+            Nc1RoomInfo info = Nc1RoomInfoOf(open);
+            created.Add(new Nc1CreatedRoom { Id = open.Id, Name = info.Name, Number = info.Number, Area = 0, Perimeter = 0, Location = spot });
         }
 
         public Lv1L2CreatedCeiling Lv1L2CreateCeiling(Lv1L2CeilingRequest request)

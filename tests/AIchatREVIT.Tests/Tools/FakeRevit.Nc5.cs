@@ -67,6 +67,7 @@ namespace AIchatREVIT.Tests.Tools
                             : path.Count > 2 ? path[path.Count / 2] : new XY((e.Start.X + e.End.X) / 2, (e.Start.Y + e.End.Y) / 2);
                     }
 
+                    placed.IsPartOfAnother = PlacedParts.IsPartOfAnother(FbOstOf(e.Category), e.Extra.ContainsKey(FbNestedKey));
                     placed.Z = e.Z;
                     placed.DesignOptionId = e.Extra.TryGetValue("nc5.designOption", out object? option) && option is long o ? o : (long?)null;
                     return placed;

@@ -131,6 +131,10 @@ namespace AIchatREVIT.Tests.Tools
 
                 // Đợt N3: mặt cắt tự xoá đúng view vừa tạo khi hướng nhìn ngược (Nc3AttackTests.SectionSelfCheck_… kiểm chi tiết).
                 "src/AIchatREVIT.Tools/RevitWriter.Nc3.cs: Delete(new[] { RevitCompat.IdValue(section.Id) });",
+
+                // Lỗi dùng thử S9 (chủ dự án chốt 24/12/2026): create_rooms auto bỏ phòng diện tích 0 do CHÍNH lần gọi đó sinh ra, trong
+                // cùng Transaction (RoomAutoCleanup loại mọi phòng đã có trước; Nc3AttackTests và FbS6789Tests kiểm chi tiết).
+                "src/AIchatREVIT.Tools/RevitWriter.Lv1L2.cs: Delete(cleanup.Remove);",
             }), Sorted(revitLayer));
 
             var core = new List<string>();

@@ -32,7 +32,7 @@ namespace AIchatREVIT.Tools.Core
         /// Đặt phòng cho mọi vùng kín chưa có phòng của tầng (Revit: <c>NewRooms2(Level)</c>). Trả các phòng mới tạo, kể cả phòng
         /// không kín nếu Revit tạo (lớp lệnh kiểm và rollback).
         /// </summary>
-        IReadOnlyList<Nc1CreatedRoom> Lv1L2CreateRoomsAuto(long levelId);
+        AutoRooms Lv1L2CreateRoomsAuto(long levelId);
     }
 
     /// <summary>Một đoạn biên phòng: hai đầu (đơn vị nội bộ) và tường tạo ra đoạn đó (null nếu là đường phân phòng, cột, hay không phải tường).</summary>

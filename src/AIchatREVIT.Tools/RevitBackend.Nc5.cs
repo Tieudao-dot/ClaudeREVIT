@@ -236,6 +236,7 @@ namespace AIchatREVIT.Tools
         /// </summary>
         private static Nc5Placed Nc5Where(Element element, Nc5Placed placed)
         {
+            placed.IsPartOfAnother = PlacedParts.IsPartOfAnother(RevitCompat.OstName(element.Category), element is FamilyInstance nested && nested.SuperComponent != null);
             BoundingBoxXYZ? box = element.get_BoundingBox(null);
             placed.Z = box != null ? box.Min.Z : (double?)null;
             placed.DesignOptionId = element.DesignOption != null ? RevitCompat.IdValue(element.DesignOption.Id) : (long?)null;

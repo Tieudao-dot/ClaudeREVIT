@@ -209,7 +209,7 @@ namespace AIchatREVIT.Tests.Tools
             }
 
             FakeParam param = parameters[key];
-            int same = element.Extra.TryGetValue(M1DuplicatePrefix + key, out object? count) && count is int c ? c : 1;
+            int same = element.Extra.TryGetValue(M1DuplicatePrefix + key, out object? count) && count is int c ? c : FbSameName(element, key);
             var result = new M1Parameter(key, source, param.Kind, param.ReadOnly, same)
             {
                 HasValue = param.Value != null,
