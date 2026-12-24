@@ -30,6 +30,12 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Hạn soát một lần gọi (kể cả đọc phần tử), dưới hạn chờ chung của lệnh; hết thì trả phần đã soát.</summary>
         public static readonly TimeSpan ClashTimeBudget = TimeSpan.FromSeconds(90);
 
+        /// <summary>
+        /// Thời gian soát cặp tối thiểu mỗi lần gọi, kể cả khi đọc phần tử đã dùng hết <see cref="ClashTimeBudget"/> (nếu không
+        /// <c>continue_from</c> không bao giờ tiến được).
+        /// </summary>
+        public static readonly TimeSpan ClashMinPairTime = TimeSpan.FromSeconds(20);
+
         /// <summary>Số va chạm trả về mỗi trang khi không nói <c>limit</c>.</summary>
         public const int ClashDefaultPageSize = 30;
 

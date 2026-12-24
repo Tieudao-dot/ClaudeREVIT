@@ -6,7 +6,7 @@ Nhánh `rvt/ve-shop-a7`, tách từ `rvt/ve-shop` @ `0202a40`. **Chưa chạy tr
 - Lệnh chỉ đọc `check_3d` trong gói shop (nhóm `shop-a7-clash`, chỗ giữ `// a7:`), chỉ hiện khi file thuộc một dự án.
 - Hai nhóm `a`, `b` (loại theo danh mục A1 hoặc id), nguồn `host` / `links` / `all` / tên file liên kết (mỗi bản đặt là một bộ phần tử riêng, `file.rvt #1`); lọc `level` (khoảng từ tầng đó tới tầng kế), `box`; `tolerance_mm`, `clearance_mm`; trang `limit` / `offset`; đọc tiếp `continue_from`; `show` chọn và phóng tới.
 - Hai pha: quét hộp bao (`Clash/ClashGeometry.cs`), rồi giao khối đặc (`BooleanOperationsUtils`), tường kính soát theo tấm và đố, khối liên kết đổi theo `GetTotalTransform`.
-- Bỏ và đếm: cùng phần tử, đã nối (Join, đầu tường nối, khối cắt), chủ và phần tử trên nó, thành phần cùng family, chạm trong dung sai, phần tử đã phá dỡ, phương án thiết kế phụ.
+- Bỏ và đếm: cùng phần tử, đã nối (Join, đầu tường nối, khối cắt) mà khối không còn giao (còn giao sâu thì vẫn báo, kèm `joined_in_revit`), chủ và phần tử trên nó, thành phần cùng family, chạm trong dung sai, phần tử đã phá dỡ, phương án thiết kế phụ.
 - Mỗi va chạm: loại, bề sâu, thể tích giao, điểm, tầng, hai trục gần nhất (trục thẳng của mô hình đang mở), id / loại / tên hai bên, file liên kết; nhóm theo cặp loại; sắp bề sâu giảm dần.
 - `verdict`: `clashes_found`, `no_clash_found`, `no_clash_in_this_part`, `nothing_to_check`, `incomplete`. Chưa soát hết (hết giờ, quá số cặp, Revit không giao được, phần tử không hình, liên kết chưa nạp) thì không bao giờ là sạch.
 - Skill `ve-shop` bước 7.2 gọi `check_3d`; bỏ `check_3d` khỏi `Planned`.
@@ -31,7 +31,7 @@ Nhánh `rvt/ve-shop-a7`, tách từ `rvt/ve-shop` @ `0202a40`. **Chưa chạy tr
 | 2 | `show` chỉ chọn được phần tử của mô hình đang mở; phần tử liên kết thì đưa mã và toạ độ | cách chọn bằng id của Revit không chạm phần tử liên kết |
 | 3 | Không thêm bước "hỏi dò tiếp" tự động; hết 90 giây thì trả phần đã soát và con trỏ | giữ Revit không đứng lâu; lệnh đọc chạy trên luồng chính |
 | 4 | Con trỏ `continue_from` kèm dấu vân tay danh sách cặp; mô hình đổi thì từ chối | tránh bỏ sót khi phần tử thay đổi giữa hai lần |
-| 5 | Bề sâu = cạnh nhỏ nhất của hộp bao phần giao, không quá 6V/A | đúng cho khối hộp; lát mỏng nghiêng không bị phóng đại |
+| 5 | Bề sâu = cạnh nhỏ nhất của hộp bao phần giao, không quá bề rộng nhỏ nhất theo pháp tuyến các mặt phẳng (bản đầu dùng 6V/A, test độc lập bỏ vì ống, máng thành mỏng xuyên qua bị coi là chạm) | lát mỏng nghiêng không bị phóng đại, không bỏ sót thành mỏng |
 | 6 | Khoảng hở đo trên lưới tam giác (mặt cong gần đúng) | Revit API không có hàm khoảng cách giữa hai khối |
 | 7 | `level` là khoảng không gian từ tầng đó tới tầng kế, không phải thuộc tính tầng của phần tử | dùng được cho cả file liên kết |
 | 8 | Không soát liên kết lồng trong liên kết | hiếm, rủi ro thấp; đã ghi |
@@ -54,7 +54,11 @@ Tất cả ở `Tools.Core/ToolLimits.VsA7.cs`; tên hiện ở dòng trạng th
 - Đọc phần tử (trước khi soát từng cặp) không bị ngắt bởi hạn giờ.
 - Một phép giao đơn lẻ rất lâu thì không ngắt giữa chừng được.
 - Khoảng hở không xét trường hợp một khối nằm trọn trong khối kia không giao (phần giao khối đã bắt trước).
-- Liên kết lồng liên kết không soát; "gần trục" chỉ dùng trục thẳng của mô hình đang mở.
+- Phần tử mỏng hơn hoặc bằng dung sai (tấm 5 mm trở xuống) không bao giờ bị báo giao; muốn soát thì đặt `tolerance_mm` nhỏ hơn chiều dày.
+- Đổi hình mà hộp bao giữ nguyên giữa hai lượt `continue_from` thì con trỏ không phát hiện.
+- Trang sau (`offset`) của một lượt bị cắt vì hết giờ soát lại từ đầu lượt, ranh giới có thể lệch vài cặp; đi tiếp bằng `continue_from` của trang cuối đã đọc.
+- Liên kết lật (mirror): `SolidUtils.CreateTransformed` có thể từ chối, khi đó cặp bị báo không soát được.
+- Liên kết lồng kiểu Attachment không được soát và kết quả là "incomplete"; "gần trục" chỉ dùng trục thẳng của mô hình đang mở.
 
 ## Tiến độ
 Xong: mã, Revit giả, test, tài liệu. Build bốn đời 0 lỗi 0 cảnh báo; biên dịch test ba nền 0 lỗi; `test-shards.sh` GREEN, 5820 test (net10.0).

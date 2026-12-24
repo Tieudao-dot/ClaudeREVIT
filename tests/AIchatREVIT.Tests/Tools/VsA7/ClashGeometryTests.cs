@@ -171,7 +171,7 @@ namespace AIchatREVIT.Tests.Tools.VsA7
             }
 
             // Lát dày 0,01 nằm nghiêng 45 độ: hộp bao rộng nhưng bề sâu vẫn nhỏ.
-            var sliver = new VsA7Piece(10 * 10 * 0.01, 2 * 100 + 0.4, new ViewBox3(default, new Vec3(7, 7, 10)));
+            var sliver = new VsA7Piece(10 * 10 * 0.01, 2 * 100 + 0.4, new ViewBox3(default, new Vec3(7, 7, 10))) { Width = 0.01 };
             Assert.True(ClashGeometry.Depth(sliver) < 0.04);
         }
 

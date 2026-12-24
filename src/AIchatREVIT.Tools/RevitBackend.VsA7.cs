@@ -21,12 +21,15 @@ namespace AIchatREVIT.Tools
             foreach (RevitLinkInstance instance in new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>())
             {
                 Document? linked = instance.GetLinkDocument();
-                string name = linked?.Title ?? doc.GetElement(instance.GetTypeId())?.Name ?? instance.Name;
+                // Tên loại liên kết là tên file kèm đuôi, có cả khi chưa nạp (Title thì tuỳ cài đặt Windows có đuôi hay không).
+                string name = doc.GetElement(instance.GetTypeId())?.Name ?? linked?.Title ?? instance.Name;
                 var link = new VsA7Link(RevitCompat.IdValue(instance.Id), name, linked != null);
                 if (linked != null)
                 {
                     Transform t = instance.GetTotalTransform();
                     link.Transform = new VsA7Transform(VsA7Point(t.Origin), VsA7Point(t.BasisX), VsA7Point(t.BasisY), VsA7Point(t.BasisZ));
+                    link.NestedLinks = new FilteredElementCollector(linked).OfClass(typeof(RevitLinkType)).Cast<RevitLinkType>()
+                        .Any(type => type.AttachmentType == AttachmentType.Attachment);
                 }
 
                 links.Add(link);

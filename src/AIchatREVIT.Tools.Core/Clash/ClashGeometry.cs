@@ -109,14 +109,15 @@ namespace AIchatREVIT.Tools.Core
         }
 
         /// <summary>
-        /// Bề sâu giao của một khối giao: cạnh nhỏ nhất của hộp bao, nhưng không quá <c>6·V/A</c> (với khối hộp đúng bằng cạnh nhỏ nhất;
-        /// với lát mỏng xoay nghiêng hộp bao phóng đại, còn 6V/A vẫn nhỏ).
+        /// Bề sâu giao của một khối giao: cạnh nhỏ nhất của hộp bao, nhưng không quá bề rộng nhỏ nhất theo pháp tuyến các mặt phẳng của
+        /// khối (<see cref="VsA7Piece.Width"/>: lát mỏng nằm nghiêng thì hộp bao phóng đại, bề rộng theo mặt thì không). Không dùng thể
+        /// tích / diện tích: ống, máng thành mỏng xuyên hẳn qua dầm có thể tích nhỏ nhưng vẫn là va chạm.
         /// </summary>
         public static double Depth(VsA7Piece piece)
         {
             Vec3 size = piece.Box.Max - piece.Box.Min;
             double smallest = Math.Min(size.X, Math.Min(size.Y, size.Z));
-            return piece.Area <= 0 ? smallest : Math.Min(smallest, 6 * piece.Volume / piece.Area);
+            return piece.Width is double width ? Math.Min(smallest, width) : smallest;
         }
 
         /// <summary>

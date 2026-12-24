@@ -27,6 +27,13 @@ namespace AIchatREVIT.Tools
             _meshes.Clear();
         }
 
+        public bool HasClosedWorksets(long linkId)
+        {
+            Document? doc = Source(linkId).Document;
+            return doc != null && doc.IsWorkshared
+                && new FilteredWorksetCollector(doc).OfKind(WorksetKind.UserWorkset).Cast<Workset>().Any(w => !w.IsOpen);
+        }
+
         private (Document? Document, Transform Transform) Source(long linkId)
         {
             if (linkId == 0)
@@ -79,7 +86,8 @@ namespace AIchatREVIT.Tools
                 }
             }
 
-            return found.Values.Select(e => Read(doc, linkId, e)).ToList();
+            // Tường xếp tầng: các tường thành phần đã có trong danh sách, không soát tường mẹ lần nữa.
+            return found.Values.Where(e => ids != null || !(e is Wall wall && wall.IsStackedWall)).Select(e => Read(doc, linkId, e)).ToList();
         }
 
         private static VsA7Element Read(Document doc, long linkId, Element element)
@@ -89,7 +97,7 @@ namespace AIchatREVIT.Tools
             {
                 Category = element.Category?.Name ?? element.GetType().Name,
                 Name = RevitBackend.M1NameOf(element, doc.GetElement(element.GetTypeId())),
-                Box = box == null ? null : new ViewBox3(RevitBackend.VsA7Point(box.Min), RevitBackend.VsA7Point(box.Max)),
+                Box = box == null ? null : BoxOf(box),
                 Demolished = element.DemolishedPhaseId != null && element.DemolishedPhaseId != ElementId.InvalidElementId,
                 SecondaryOption = element.DesignOption != null && !element.DesignOption.IsPrimary,
             };
@@ -105,7 +113,7 @@ namespace AIchatREVIT.Tools
                 return VsA7Relation.None;
             }
 
-            if (HostOf(x) == b || HostOf(y) == a)
+            if (HostOf(x) == b || HostOf(y) == a || IsCurtainPart(x, y.Id) || IsCurtainPart(y, x.Id))
             {
                 return VsA7Relation.Hosted;
             }
@@ -142,6 +150,11 @@ namespace AIchatREVIT.Tools
             }
         }
 
+        /// <summary>Tấm hay đố của tường kính, kể cả tấm là tường thường (không có thuộc tính chủ).</summary>
+        private static bool IsCurtainPart(Element element, ElementId part) =>
+            element is Wall wall && wall.CurtainGrid != null
+            && (wall.CurtainGrid.GetPanelIds().Contains(part) || wall.CurtainGrid.GetMullionIds().Contains(part));
+
         private static long? HostOf(Element element)
         {
             Element? host = null;
@@ -168,6 +181,11 @@ namespace AIchatREVIT.Tools
 
         private static long Root(Element element)
         {
+            if (element is Wall stacked && stacked.IsStackedWallMember)
+            {
+                return RevitCompat.IdValue(stacked.StackedWallOwnerId);
+            }
+
             Element current = element;
             while (current is FamilyInstance instance && instance.SuperComponent != null)
             {
@@ -207,10 +225,16 @@ namespace AIchatREVIT.Tools
                     parts.AddRange(wall.CurtainGrid.GetPanelIds().Concat(wall.CurtainGrid.GetMullionIds()).Select(doc.GetElement).Where(e => e != null));
                 }
 
+                // Tường xếp tầng (khi xin đích danh): soát theo các tường thành phần.
+                if (element is Wall stack && stack.IsStackedWall)
+                {
+                    parts.AddRange(stack.GetStackedWallMemberIds().Select(doc.GetElement).Where(e => e != null));
+                }
+
                 var options = new Options { DetailLevel = ViewDetailLevel.Fine, ComputeReferences = false, IncludeNonVisibleObjects = false };
                 foreach (Element part in parts)
                 {
-                    VsA7Collect(part.get_Geometry(options), solids);
+                    incomplete |= VsA7Collect(part.get_Geometry(options), solids);
                 }
 
                 if (linkId != 0)
@@ -236,11 +260,13 @@ namespace AIchatREVIT.Tools
             return (solids, incomplete);
         }
 
-        private static void VsA7Collect(GeometryElement? geometry, List<Solid> into)
+        /// <summary>Gom khối đặc; trả true nếu còn hình dạng lưới (mesh) không so giao được.</summary>
+        private static bool VsA7Collect(GeometryElement? geometry, List<Solid> into)
         {
+            bool mesh = false;
             if (geometry == null)
             {
-                return;
+                return mesh;
             }
 
             foreach (GeometryObject item in geometry)
@@ -251,9 +277,15 @@ namespace AIchatREVIT.Tools
                 }
                 else if (item is GeometryInstance instance)
                 {
-                    VsA7Collect(instance.GetInstanceGeometry(), into);
+                    mesh |= VsA7Collect(instance.GetInstanceGeometry(), into);
+                }
+                else if (item is Mesh triangles && triangles.NumTriangles > 0)
+                {
+                    mesh = true;
                 }
             }
+
+            return mesh;
         }
 
         public VsA7Intersection Intersect(VsA7Element a, VsA7Element b)
@@ -266,7 +298,7 @@ namespace AIchatREVIT.Tools
             }
 
             var pieces = new List<VsA7Piece>();
-            string? failure = firstPartial || secondPartial ? "part of the geometry could not be moved from the linked file" : null;
+            string? failure = firstPartial || secondPartial ? "part of the geometry could not be compared (mesh, or it could not be moved from the linked file)" : null;
             foreach (Solid x in first)
             {
                 ViewBox3 boxX = BoxOf(x);
@@ -283,7 +315,7 @@ namespace AIchatREVIT.Tools
                         Solid? common = BooleanOperationsUtils.ExecuteBooleanOperation(x, y, BooleanOperationsType.Intersect);
                         if (common != null && common.Faces.Size > 0 && common.Volume > 0)
                         {
-                            pieces.Add(new VsA7Piece(common.Volume, common.SurfaceArea, BoxOf(common)));
+                            pieces.Add(new VsA7Piece(common.Volume, common.SurfaceArea, BoxOf(common)) { Width = PlanarWidth(common) });
                         }
                     }
                     catch (Autodesk.Revit.Exceptions.ApplicationException)
@@ -296,12 +328,27 @@ namespace AIchatREVIT.Tools
             return new VsA7Intersection(pieces, failure);
         }
 
-        private static ViewBox3 BoxOf(Solid solid)
+        private static ViewBox3 BoxOf(Solid solid) => BoxOf(solid.GetBoundingBox());
+
+        /// <summary>Hộp bao của Revit có phép đổi riêng (khối đặc: gần như luôn có; phần tử: thường là đơn vị).</summary>
+        private static ViewBox3 BoxOf(BoundingBoxXYZ box)
         {
-            BoundingBoxXYZ box = solid.GetBoundingBox();
             Transform t = box.Transform;
             var local = new ViewBox3(RevitBackend.VsA7Point(box.Min), RevitBackend.VsA7Point(box.Max));
             return ClashGeometry.TransformBox(local, new VsA7Transform(RevitBackend.VsA7Point(t.Origin), RevitBackend.VsA7Point(t.BasisX), RevitBackend.VsA7Point(t.BasisY), RevitBackend.VsA7Point(t.BasisZ)));
+        }
+
+        /// <summary>Bề rộng nhỏ nhất của khối đo theo pháp tuyến từng mặt phẳng; null nếu khối không có mặt phẳng.</summary>
+        private static double? PlanarWidth(Solid solid)
+        {
+            List<XYZ> normals = solid.Faces.Cast<Face>().OfType<PlanarFace>().Select(f => f.FaceNormal).ToList();
+            if (normals.Count == 0)
+            {
+                return null;
+            }
+
+            List<XYZ> points = solid.Edges.Cast<Edge>().SelectMany(e => e.Tessellate()).ToList();
+            return points.Count == 0 ? (double?)null : normals.Min(n => points.Max(p => p.DotProduct(n)) - points.Min(p => p.DotProduct(n)));
         }
 
         public IReadOnlyList<VsA7Triangle>? Mesh(VsA7Element element)

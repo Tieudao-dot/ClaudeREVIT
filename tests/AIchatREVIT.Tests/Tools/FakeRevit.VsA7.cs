@@ -16,6 +16,7 @@ namespace AIchatREVIT.Tests.Tools
         public const string VsA7SuperKey = "vsa7.super";
         public const string VsA7DemolishedKey = "vsa7.demolished";
         public const string VsA7OptionKey = "vsa7.option";
+        public const string VsA7NotWallClassKey = "vsa7.notwallclass";
 
         public sealed class FakeLink
         {
@@ -33,6 +34,8 @@ namespace AIchatREVIT.Tests.Tools
 
             public VsA7Transform Transform { get; set; } = VsA7Transform.Identity;
 
+            public bool NestedLinks { get; set; }
+
             public List<FakeElement> Elements { get; } = new List<FakeElement>();
         }
 
@@ -41,8 +44,14 @@ namespace AIchatREVIT.Tests.Tools
         /// <summary>Cặp đã nối (link, id nhỏ, id lớn).</summary>
         public HashSet<(long, long, long)> VsA7Joined { get; } = new HashSet<(long, long, long)>();
 
+        /// <summary>Cặp đã nối mà hai khối VẪN giao nhau (Join bình thường cắt bỏ phần chồng nên phần giao rỗng).</summary>
+        public HashSet<(long, long)> VsA7JoinedStillOverlapping { get; } = new HashSet<(long, long)>();
+
         /// <summary>Cặp mà phép giao của "Revit" ném lỗi.</summary>
         public HashSet<(long, long)> VsA7Broken { get; } = new HashSet<(long, long)>();
+
+        /// <summary>Tài liệu có workset đang đóng (0 = mô hình đang mở, khác 0 = id bản đặt).</summary>
+        public HashSet<long> VsA7ClosedWorksets { get; } = new HashSet<long>();
 
         /// <summary>Đồng hồ giả của lượt soát; null = đứng yên.</summary>
         public Func<TimeSpan>? VsA7Clock { get; set; }
@@ -76,7 +85,7 @@ namespace AIchatREVIT.Tests.Tools
         public IReadOnlyList<VsA7Link> VsA7Links()
         {
             Touch("VsA7Links");
-            return VsA7FakeLinks.Select(l => new VsA7Link(l.InstanceId, l.FileName, l.Loaded) { Transform = l.Transform }).ToList();
+            return VsA7FakeLinks.Select(l => new VsA7Link(l.InstanceId, l.FileName, l.Loaded) { Transform = l.Transform, NestedLinks = l.NestedLinks }).ToList();
         }
 
         public IVsA7Session VsA7Open()
@@ -96,6 +105,19 @@ namespace AIchatREVIT.Tests.Tools
 
             public void Dispose() => _revit.VsA7OpenSessions--;
 
+            public bool HasClosedWorksets(long linkId) => _revit.VsA7ClosedWorksets.Contains(linkId);
+
+            private ElementFacts Facts(FakeElement element)
+            {
+                ElementFacts facts = _revit.Vs1Facts(element);
+                if (element.Extra.ContainsKey(VsA7NotWallClassKey))
+                {
+                    facts.IsWall = false;
+                }
+
+                return facts;
+            }
+
             private IEnumerable<FakeElement> In(long linkId) =>
                 linkId == 0 ? _revit.Elements : _revit.VsA7FakeLinks.Single(l => l.InstanceId == linkId && l.Loaded).Elements;
 
@@ -106,7 +128,7 @@ namespace AIchatREVIT.Tests.Tools
                 _revit.Touch("VsA7Collect");
                 return In(linkId)
                     .Where(e => ids != null ? ids.Contains(e.Id) : ostCategories.Contains(Vs1OstOf(e)) || (allFamilies && _revit.Vs1Facts(e).IsModelFamily))
-                    .Select(e => new VsA7Element(linkId, e.Id, _revit.Vs1Facts(e))
+                    .Select(e => new VsA7Element(linkId, e.Id, Facts(e))
                     {
                         Category = e.Category,
                         Name = e.Name,
@@ -153,6 +175,12 @@ namespace AIchatREVIT.Tests.Tools
                 if (_revit.VsA7Broken.Contains((a.Id, b.Id)) || _revit.VsA7Broken.Contains((b.Id, a.Id)))
                 {
                     throw new InvalidOperationException("kernel failure");
+                }
+
+                if (a.LinkId == b.LinkId && _revit.VsA7Joined.Contains((a.LinkId, Math.Min(a.Id, b.Id), Math.Max(a.Id, b.Id)))
+                    && !_revit.VsA7JoinedStillOverlapping.Contains((a.Id, b.Id)))
+                {
+                    return new VsA7Intersection(null, null);
                 }
 
                 ViewBox3? p = BoxOf(a);

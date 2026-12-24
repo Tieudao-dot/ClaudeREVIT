@@ -29,6 +29,12 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         IReadOnlyList<VsA7Element> Collect(long linkId, IReadOnlyList<string> ostCategories, bool allFamilies, IReadOnlyList<long>? ids);
 
+        /// <summary>
+        /// Tài liệu (0 = mô hình đang mở, khác 0 = bản đặt liên kết đã nạp) có workset của người dùng đang đóng: phần tử trong đó
+        /// không được đọc, nên không được nói là sạch.
+        /// </summary>
+        bool HasClosedWorksets(long linkId);
+
         /// <summary>Quan hệ hiển nhiên đúng giữa hai phần tử CÙNG tài liệu (cùng bản đặt liên kết).</summary>
         VsA7Relation Related(long linkId, long a, long b);
 
@@ -81,6 +87,9 @@ namespace AIchatREVIT.Tools.Core
         public bool Loaded { get; }
 
         public VsA7Transform Transform { get; set; } = VsA7Transform.Identity;
+
+        /// <summary>File liên kết này lại liên kết (kiểu Attachment) file khác: phần lồng đó không được soát.</summary>
+        public bool NestedLinks { get; set; }
     }
 
     /// <summary>Một phần tử đọc cho việc soát.</summary>
@@ -144,6 +153,9 @@ namespace AIchatREVIT.Tools.Core
         public double Area { get; }
 
         public ViewBox3 Box { get; }
+
+        /// <summary>Bề rộng nhỏ nhất đo theo pháp tuyến các mặt phẳng của khối; null khi khối không có mặt phẳng.</summary>
+        public double? Width { get; set; }
     }
 
     public sealed class VsA7Intersection

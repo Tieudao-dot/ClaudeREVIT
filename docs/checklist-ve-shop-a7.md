@@ -10,3 +10,10 @@ Trên Revit 2024, **chưa chạy trên Revit thật**. Chuẩn bị: dự án m�
 6. Gõ: **Dò khoảng hở 50 mm giữa dầm và tường** (đặt dầm cách tường 30 mm). Phải thấy: báo quá sát, khoảng hở khoảng 30 mm.
 7. Hình khó: tường cong, mái dốc cắt cột, family dựng tại chỗ. Ghi lại cặp nào bị báo "không soát được".
 8. Mô hình lớn (vài nghìn phần tử): hỏi dò tường với ống / dầm. Xem Revit đứng bao lâu; khi quá lâu phải báo "chưa soát hết" và gõ **soát tiếp** thì làm tiếp.
+
+## Thêm sau test độc lập (chỉ Revit thật kiểm được)
+- Cho ống hoặc máng cáp thành mỏng xuyên qua dầm: phải thấy va chạm.
+- Join dầm với tường rồi gõ "dò va chạm tường và dầm": cặp đã nối đúng không bị báo. Thấy báo kèm ghi chú đã nối mà mắt không thấy chồng thì chụp lại gửi.
+- File workshared: đóng một workset rồi dò: kết quả phải nói chưa soát hết và nhắc mở workset.
+- Có file liên kết mà chỉ dò mô hình đang mở: trợ lý phải nói file liên kết chưa được soát.
+- File liên kết bị lật (Mirror), tường xếp tầng, tường kính có cửa: không có báo lạ; cặp không soát được phải được nói ra.

@@ -147,8 +147,21 @@ namespace AIchatREVIT.Tools.Core
             double tolerance = context.Units.Mm(request.ToleranceMm);
             double clearance = context.Units.Mm(request.ClearanceMm);
 
+            // File liên kết không thuộc nhóm nào: nói ra, để "không va chạm" không bị hiểu là đã soát cả liên kết.
+            var included = new HashSet<long>(sourcesA.Concat(sourcesB).Where(s => s.Link != null).Select(s => s.Link!.InstanceId));
+            run.LeftOut.AddRange(links.Where(l => l.Loaded && !included.Contains(l.InstanceId)).Select(l => Label(links, l)));
+            run.Nested.AddRange(links.Where(l => l.NestedLinks && included.Contains(l.InstanceId)).Select(l => Label(links, l)));
+
             using (IVsA7Session session = context.Backend.VsA7Open())
             {
+                foreach (Source source in sourcesA.Concat(sourcesB).GroupBy(s => s.Link?.InstanceId ?? 0).Select(g => g.First()))
+                {
+                    if (session.HasClosedWorksets(source.Link?.InstanceId ?? 0))
+                    {
+                        run.ClosedWorksets.Add(source.Label ?? "the open model");
+                    }
+                }
+
                 List<Item> a = Gather(context, session, request, request.A, sourcesA, run);
                 List<Item> b = Gather(context, session, request, request.B, sourcesB, run);
                 run.CountA = a.Count;
@@ -164,12 +177,16 @@ namespace AIchatREVIT.Tools.Core
 
                 run.Touching = shallow;
                 List<KeyValuePair<Item, Item>> ordered = Distinct(a, b, pairs, run);
-                int start = StartIndex(request.Continue, ordered, out string hash);
+                int start = StartIndex(request, ordered, out string hash);
                 int index = start;
+                TimeSpan began = session.Elapsed;
                 context.Progress.Begin(ordered.Count - start);
                 for (; index < ordered.Count; index++)
                 {
-                    if (index - start >= ToolLimits.ClashMaxPairsPerCall || session.Elapsed > ToolLimits.ClashTimeBudget)
+                    // Luôn soát được ít nhất một cặp và một khoảng tối thiểu, nếu không continue_from không tiến được.
+                    TimeSpan now = session.Elapsed;
+                    if (index - start >= ToolLimits.ClashMaxPairsPerCall
+                        || (index > start && now > ToolLimits.ClashTimeBudget && now - began > ToolLimits.ClashMinPairTime))
                     {
                         break;
                     }
@@ -288,7 +305,7 @@ namespace AIchatREVIT.Tools.Core
                 foreach (VsA7Element element in session.Collect(linkId, ost, families, side.Ids))
                 {
                     found.Add(element.Id);
-                    if (element.Facts.IsType || (side.Ids == null && !kinds.Any(k => context.Catalog.Matches(k, element.Facts))))
+                    if (element.Facts.IsType || (side.Ids == null && !kinds.Any(k => Wanted(context.Catalog, k, element.Facts))))
                     {
                         continue;
                     }
@@ -344,6 +361,14 @@ namespace AIchatREVIT.Tools.Core
             return items;
         }
 
+        /// <summary>
+        /// Như danh mục, thêm: khi hỏi "wall" thì tường dựng tại chỗ hay DirectShape (file từ IFC) thuộc category Walls cũng được soát,
+        /// vì chúng chắn chỗ thật; bỏ chúng là bỏ sót va chạm.
+        /// </summary>
+        private static bool Wanted(ElementCatalog catalog, ElementCategoryDef kind, ElementFacts facts) =>
+            catalog.Matches(kind, facts)
+            || (kind.Match == CategoryMatch.BasicWall && !facts.IsType && !facts.IsWall && kind.Has(facts.RevitCategory));
+
         /// <summary>Bỏ cặp cùng một phần tử và cặp lặp (A-B với B-A); thứ tự cố định để đọc tiếp được.</summary>
         private static List<KeyValuePair<Item, Item>> Distinct(List<Item> a, List<Item> b, List<KeyValuePair<int, int>> pairs, Outcome run)
         {
@@ -377,19 +402,36 @@ namespace AIchatREVIT.Tools.Core
             return result;
         }
 
-        /// <summary>Cursor "vị trí-dấu vân tay": mô hình đổi giữa hai lần gọi thì dấu lệch, phải soát lại từ đầu.</summary>
-        private static int StartIndex(string? cursor, List<KeyValuePair<Item, Item>> pairs, out string hash)
+        /// <summary>
+        /// Cursor "vị trí-dấu vân tay": danh sách cặp, hộp bao từng phần tử, dung sai hay khoảng hở đổi giữa hai lần gọi thì dấu
+        /// lệch, phải soát lại từ đầu. (Đổi hình mà hộp bao giữ nguyên thì dấu không thấy.)
+        /// </summary>
+        private static int StartIndex(Request request, List<KeyValuePair<Item, Item>> pairs, out string hash)
         {
+            string? cursor = request.Continue;
             unchecked
             {
                 ulong h = 14695981039346656037UL;
                 void Mix(long v) => h = (h ^ (ulong)v) * 1099511628211UL;
+                void Value(double v) => Mix(BitConverter.DoubleToInt64Bits(Math.Round(v, 6)));
+                void One(Item item)
+                {
+                    Mix(item.Element.LinkId);
+                    Mix(item.Element.Id);
+                    foreach (Vec3 corner in new[] { item.Box.Min, item.Box.Max })
+                    {
+                        Value(corner.X);
+                        Value(corner.Y);
+                        Value(corner.Z);
+                    }
+                }
+
+                Value(request.ToleranceMm);
+                Value(request.ClearanceMm);
                 foreach (KeyValuePair<Item, Item> pair in pairs)
                 {
-                    Mix(pair.Key.Element.LinkId);
-                    Mix(pair.Key.Element.Id);
-                    Mix(pair.Value.Element.LinkId);
-                    Mix(pair.Value.Element.Id);
+                    One(pair.Key);
+                    One(pair.Value);
                 }
 
                 hash = h.ToString("x16", CultureInfo.InvariantCulture);
@@ -416,14 +458,16 @@ namespace AIchatREVIT.Tools.Core
         {
             try
             {
+                bool joined = false;
                 if (a.Element.LinkId == b.Element.LinkId)
                 {
                     VsA7Relation relation = session.Related(a.Element.LinkId, a.Element.Id, b.Element.Id);
                     switch (relation)
                     {
                         case VsA7Relation.Joined:
-                            run.Joined++;
-                            return;
+                            // Join của Revit cắt bỏ phần chồng; còn giao sâu thì vẫn là lỗi, nên vẫn soát khối.
+                            joined = true;
+                            break;
                         case VsA7Relation.Hosted:
                             run.Hosted++;
                             return;
@@ -451,7 +495,13 @@ namespace AIchatREVIT.Tools.Core
                 if (worst != null && depth > tolerance)
                 {
                     Vec3 center = worst.Box.Center;
-                    run.Findings.Add(new Finding(a, b, center) { Depth = depth, Volume = volume });
+                    run.Findings.Add(new Finding(a, b, center) { Depth = depth, Volume = volume, Joined = joined });
+                    return;
+                }
+
+                if (joined)
+                {
+                    run.Joined++;
                     return;
                 }
 
@@ -518,7 +568,8 @@ namespace AIchatREVIT.Tools.Core
             IReadOnlyList<Nc4Grid> grids = sorted.Count == 0 ? new Nc4Grid[0] : context.Backend.Nc4ListGrids();
 
             bool complete = run.End >= run.Total;
-            bool allChecked = complete && run.Unchecked.Count == 0 && run.NoGeometry.Count == 0 && run.Unloaded.Count == 0;
+            bool allChecked = complete && run.Unchecked.Count == 0 && run.NoGeometry.Count == 0 && run.Unloaded.Count == 0
+                && run.ClosedWorksets.Count == 0 && run.Nested.Count == 0;
             string verdict = sorted.Count > 0 ? "clashes_found"
                 : !allChecked ? "incomplete"
                 : run.CountA == 0 || run.CountB == 0 ? "nothing_to_check"
@@ -591,6 +642,29 @@ namespace AIchatREVIT.Tools.Core
 
                 result.Add("unloaded_links", list);
                 warnings.Add("Some linked files are not loaded and were not checked.");
+            }
+
+            if (run.ClosedWorksets.Count > 0)
+            {
+                warnings.Add("Closed worksets (elements in them were not read) in: " + string.Join(", ", run.ClosedWorksets.Distinct())
+                    + ". Ask the user to open all worksets, then check again.");
+            }
+
+            if (run.Nested.Count > 0)
+            {
+                warnings.Add("Links nested inside " + string.Join(", ", run.Nested.Distinct()) + " were not checked.");
+            }
+
+            if (run.LeftOut.Count > 0)
+            {
+                JsonValue list = JsonValue.NewArray();
+                foreach (string name in run.LeftOut.Distinct().Take(ToolLimits.ClashMaxNotCheckedListed))
+                {
+                    list.Append(JsonValue.From(name));
+                }
+
+                result.Add("linked_files_not_checked", list);
+                warnings.Add("The linked files listed in linked_files_not_checked were not part of a or b; say so, and use source \"all\" or \"links\" to include them.");
             }
 
             if (warnings.Count > 0)
@@ -685,6 +759,11 @@ namespace AIchatREVIT.Tools.Core
                 item.Add("near_grids", list);
             }
 
+            if (finding.Joined)
+            {
+                item.Add("joined_in_revit", true);
+            }
+
             return item.Add("a", Ref(finding.A)).Add("b", Ref(finding.B));
         }
 
@@ -773,6 +852,8 @@ namespace AIchatREVIT.Tools.Core
 
             public bool TooClose { get; set; }
 
+            public bool Joined { get; set; }
+
             public double Depth { get; set; }
 
             public double Volume { get; set; }
@@ -797,6 +878,9 @@ namespace AIchatREVIT.Tools.Core
             public readonly HashSet<(long, long)> SecondaryOption = new HashSet<(long, long)>();
             public readonly Dictionary<(long, long), Item> NoGeometry = new Dictionary<(long, long), Item>();
             public readonly List<string> Unloaded = new List<string>();
+            public readonly List<string> LeftOut = new List<string>();
+            public readonly List<string> Nested = new List<string>();
+            public readonly List<string> ClosedWorksets = new List<string>();
             public readonly List<Finding> Findings = new List<Finding>();
             public readonly List<KeyValuePair<string, KeyValuePair<Item, Item>>> Unchecked = new List<KeyValuePair<string, KeyValuePair<Item, Item>>>();
         }
