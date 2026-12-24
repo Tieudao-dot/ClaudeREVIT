@@ -28,13 +28,11 @@ namespace AIchatREVIT.Tests.NghiemThu
     public sealed class VeShopA2Tests
     {
         /// <summary>
-        /// Lệnh SẼ CÓ (kế hoạch docs/ve-shop, việc A5, A7, A8): skill chỉ được nhắc kèm "nếu có … chưa có thì …". Việc nào làm xong
+        /// Lệnh SẼ CÓ (kế hoạch docs/ve-shop, việc A7, A8; lệnh của A5 đã có): skill chỉ được nhắc kèm "nếu có … chưa có thì …". Việc nào làm xong
         /// lệnh thì xoá tên khỏi đây (skill không phải sửa). A6, A9 nâng lệnh đang có, B1 chưa đặt tên lệnh.
         /// </summary>
         private static readonly string[] Planned =
         {
-            "set_view_settings", "manage_view_templates", "set_view_visibility", "create_text_notes", "create_spot_elevations",
-            "auto_dimension_plan", "create_detail_items", // A5
             "check_3d", // A7
             "create_revisions", // A8
         };
@@ -76,7 +74,7 @@ namespace AIchatREVIT.Tests.NghiemThu
         [Fact]
         public void EveryToolName_IsReal_OrPlannedWithAFallback()
         {
-            var real = new HashSet<string>(ToolNames.DisplayNames.Keys.Concat(ProjectToolProvider.DisplayNames.Keys), StringComparer.Ordinal);
+            var real = new HashSet<string>(ToolPacks.Default.WithDisplayNames(ToolNames.DisplayNames).Keys.Concat(ProjectToolProvider.DisplayNames.Keys), StringComparer.Ordinal);
             SkillDocument document = Preview().Document;
             string[] lines = document.Body.Split('\n');
             string[] named = Regex.Matches(document.Body, @"\b[a-z0-9]+(?:_[a-z0-9]+)+\b").Cast<Match>().Select(m => m.Value).Distinct().ToArray();

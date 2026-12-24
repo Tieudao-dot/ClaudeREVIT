@@ -1816,6 +1816,8 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 - Vẽ shop, việc B2 (24/12/2026, chi tiết `docs/ban-giao/ve-shop-b2.md`, cách viết gói `docs/ve-shop/goi-lenh.md`): gói lệnh đăng ký ở
   `Tools.Core/Packs/ToolPacks.cs`; chuỗi MCP `ProjectToolProvider(PackToolProvider(Composite))`; `ToolCatalog.CreateAll()` chỉ là lõi,
   `CreateEverything()` gồm gói; mẫu lệnh ghi của gói dùng `[PackWriteSampleSet]`.
+- Vẽ shop, việc A5 (24/12/2026, chi tiết `docs/ban-giao/ve-shop-a5.md`): bảy lệnh bản vẽ 2D trong gói shop (`Groups/Shop*.cs`), nâng `create_views`, `create_dimensions`, `tag_elements`;
+  con số ở `ToolLimits.VsA5.cs`; xếp chuỗi kích thước thuần ở `Tools.Core/Layout/PlanDimensionLayout.cs`; phần Revit `RevitWriter.VsA5.cs`, `RevitBackend.VsA5.cs`; test `Tools/VsA5/`. Chưa chạy trên Revit thật.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 
