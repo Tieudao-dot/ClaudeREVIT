@@ -382,5 +382,110 @@ namespace AIchatREVIT.Tests.Gop
                 }
             }
         }
+
+        /// <summary>
+        /// Chốt đổi file và từ chối ghi với MỌI lệnh ghi của gói vẽ shop (mẫu thật): đổi file lúc lệnh chờ Revit, đổi file lúc thẻ xác nhận đang mở,
+        /// tài liệu không ghi được. Không Transaction, không file xuất, không dữ liệu dự án nào được ghi.
+        /// </summary>
+        [Fact]
+        public void EveryPackWrite_SwitchedFileOrReadOnlyDocument_WritesNothing()
+        {
+            var writes = ToolCatalog.CreateEverything().Where(t => t.Writes && ToolPacks.Default.IsPackTool(t.Name)).Select(t => t.Name).ToList();
+            Assert.True(writes.Count >= 14, string.Join(", ", writes));
+            var bad = new List<string>();
+            var asked = new List<string>();
+            foreach (string name in writes)
+            {
+                foreach (string how in new[] { "queued", "card", "read_only" })
+                {
+                    using (var main = new FakeMainThread())
+                    {
+                        var revit = new FakeRevit { MainThread = main.Thread };
+                        string viewing = revit.DocumentKey!;
+                        revit.Viewing = () => viewing;
+                        var dispatcher = new MainThreadDispatcher<IRevitBackend>(main, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+                        var book = new Tools.VsB1.MemoryShopBook();
+                        var log = new RecordingCommandLog();
+                        Action? whileQueued = null;
+                        main.OnRaise = () =>
+                        {
+                            whileQueued?.Invoke();
+                            dispatcher.Drain(revit);
+                        };
+                        var confirmation = new SwitchingConfirmation();
+                        var tools = new ToolService(dispatcher, new SafetyPolicyGate(confirmation), log: log)
+                        {
+                            PackContextSource = () => new PackContext(true),
+                            ShopBook = () => book,
+                            ActiveDocumentKey = () => viewing,
+                        };
+                        try
+                        {
+                            Dictionary<string, string> samples = null!;
+                            main.RunAndWait(() => samples = Tools.VsB2.PackWriteSamples.All(revit));
+                            if (how == "queued")
+                            {
+                                whileQueued = () => viewing = "doc:other";
+                            }
+                            else if (how == "card")
+                            {
+                                confirmation.WhileOpen = () => viewing = "doc:other";
+                            }
+                            else
+                            {
+                                revit.Problem = "The document is read-only.";
+                            }
+
+                            McpToolResult result = tools.CallToolAsync(name, JsonParser.Parse(samples[name]), CancellationToken.None).GetAwaiter().GetResult();
+                            if (how == "card" && confirmation.Count == 0)
+                            {
+                                continue; // lệnh này không hỏi ở cỡ mẫu: không có thẻ để đổi file
+                            }
+
+                            if (how == "card")
+                            {
+                                asked.Add(name);
+                            }
+
+                            bool dataOnly = name == "shop_sheet_list" || name == "shop_register";
+                            // Dữ liệu dự án và xuất sổ trình duyệt không đổi mô hình: tài liệu chỉ đọc không cản.
+                            if (how == "read_only" && (dataOnly || name.StartsWith("export_", StringComparison.Ordinal)))
+                            {
+                                continue;
+                            }
+
+                            bool exported = Directory.Exists(revit.ExportBaseFolder) && Directory.GetFiles(revit.ExportBaseFolder, "*", SearchOption.AllDirectories).Length > 0;
+                            if (!result.IsError || revit.Committed.Count != 0 || book.Writes != 0 || exported)
+                            {
+                                bad.Add(name + " (" + how + "): " + result.Text);
+                            }
+                        }
+                        finally
+                        {
+                            dispatcher.Shutdown();
+                            revit.DeleteExportBaseFolder();
+                        }
+                    }
+                }
+            }
+
+            Assert.True(bad.Count == 0, string.Join("\n", bad));
+            Assert.Contains("shop_sheet_list", asked);
+            Assert.Contains("shop_register", asked);
+        }
+
+        private sealed class SwitchingConfirmation : IUserConfirmation
+        {
+            public Action? WhileOpen { get; set; }
+
+            public int Count { get; private set; }
+
+            public bool Confirm(WriteIntent intent)
+            {
+                Count++;
+                WhileOpen?.Invoke();
+                return true;
+            }
+        }
     }
 }
