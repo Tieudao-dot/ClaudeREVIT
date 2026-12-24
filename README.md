@@ -310,6 +310,8 @@ Thư mục dự án (TM3 lệnh cho trợ lý; TM4 giao diện: nút hình thư 
 
 Vẽ shop (nhánh `rvt/ve-shop-a2`, bàn giao [`docs/ban-giao/ve-shop-a2.md`](docs/ban-giao/ve-shop-a2.md)): skill khung quy trình vẽ shop trong một dự án, người dùng tự thêm ở mục Skill vẽ ([`docs/ve-shop/skill/README.md`](docs/ve-shop/skill/README.md), thử tay [`docs/checklist-ve-shop-a2.md`](docs/checklist-ve-shop-a2.md)). Chưa thử trên Revit thật.
 
+Vẽ shop việc B2: chỗ cắm gói lệnh (lệnh của gói chỉ hiện khi file đang mở thuộc một dự án); gói shop chưa có lệnh. Viết gói: [`docs/ve-shop/goi-lenh.md`](docs/ve-shop/goi-lenh.md), bàn giao [`docs/ban-giao/ve-shop-b2.md`](docs/ban-giao/ve-shop-b2.md), thử tay [`docs/checklist-ve-shop-b2.md`](docs/checklist-ve-shop-b2.md).
+
 ## Cấu trúc
 
 ```

@@ -245,6 +245,18 @@ namespace AIchatREVIT.Tests.Tools.Nc0
         /// <summary>Trần cả kho lệnh (mọi lệnh cộng lại).</summary>
         public const int AllToolsMax = 180000;
 
+        /// <summary>
+        /// Việc B2 (vẽ shop): trần riêng cho mỗi gói lệnh (dạng gọn, đo phần lệnh của gói). Ước lượng A5, A7, A8, B1 cần 15 000–25 000 ký tự,
+        /// thêm biên 5 000. <see cref="EagerAllMax"/> vẫn là trần của lõi (không gói).
+        /// </summary>
+        public const int PackMax = 30000;
+
+        /// <summary>
+        /// Trần CẢ danh sách ở file thuộc dự án (lõi + Skill vẽ + hỏi đáp + thư mục dự án + mọi gói đang bật), khoảng 36 000 token mỗi lượt.
+        /// Đo 24/12/2026 trước gói: 111 006. Thêm gói thứ hai thì phải xét lại.
+        /// </summary>
+        public const int ActiveTotalMax = 145000;
+
         /// <summary>Mô tả một lệnh và lời dặn server tối đa (Claude Code cắt phần dài hơn).</summary>
         public const int DescriptionMax = 4096;
     }

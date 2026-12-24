@@ -1818,6 +1818,9 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 - Vẽ shop, việc A1 (24/12/2026, chi tiết `docs/ban-giao/ve-shop-a1.md`): danh mục loại phần tử mở ở
   `src/AIchatREVIT.Tools.Core/ElementCatalog.cs` (một dòng một loại; lệnh đọc qua `context.Catalog`, không viết cứng enum / switch loại);
   category Revit là chuỗi `OST_…`, chỉ `RevitCompat.Vs1.cs` đổi sang `BuiltInCategory` (enum 64 bit: dùng `long`, không ép `int`).
+- Vẽ shop, việc B2 (24/12/2026, chi tiết `docs/ban-giao/ve-shop-b2.md`, cách viết gói `docs/ve-shop/goi-lenh.md`): gói lệnh đăng ký ở
+  `Tools.Core/Packs/ToolPacks.cs`; chuỗi MCP `ProjectToolProvider(PackToolProvider(Composite))`; `ToolCatalog.CreateAll()` chỉ là lõi,
+  `CreateEverything()` gồm gói; mẫu lệnh ghi của gói dùng `[PackWriteSampleSet]`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 
