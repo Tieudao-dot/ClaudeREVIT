@@ -33,3 +33,8 @@ ngày sửa và dung lượng từng file. Mở Revit 2024, vẽ một dự án 
 | Mở `%LocalAppData%\AIchatREVIT\temp\revit-read` | Trống (hoặc chỉ còn đúng bản đang mở) |
 | Đọc file rất lớn, xem thời gian | Ghi số giây; Revit không treo vĩnh viễn |
 | Tắt ngang Revit (Task Manager) giữa lúc đọc, mở lại Revit | Bản tạm sót được dọn sau khi mở lại |
+| Trong cùng một tin, yêu cầu đọc lại đúng file Revit vừa đọc | Thẻ hỏi hiện lại trước khi Revit mở |
+| Nhờ vẽ quá 50 phần tử kèm đọc file Revit trong cùng tin; để thẻ xác nhận vẽ treo khoảng 2 phút rồi mới bấm | Revit không mở file giữa lúc thẻ đang chờ; không lỗi giao dịch; việc đọc file báo "Revit đang bận" hoặc chạy sau |
+| Đọc file đời cũ có cảnh báo khi nâng cấp | Mở xong, không bị báo "không mở được" chỉ vì cảnh báo; không hộp thoại đứng chờ |
+| Đọc file có liên kết Revit, CAD và bảng keynote | Tóm tắt nêu tên file liên kết; Manage Links của file gốc (mở tay) vẫn như cũ |
+| Cài add-in khác có hộp thoại khi mở file (nếu có), đọc một file | Ghi tên hộp thoại nào còn đứng chờ; sau khi đọc, hộp thoại của Revit ở việc khác (ví dụ đóng file chưa lưu) vẫn hiện như thường |

@@ -42,6 +42,10 @@ Trên cùng đường đọc: thêm dòng ở giao thức chương trình đọc
 4. Hộp thoại trong lúc mở: TaskDialog trả "Đóng", hộp khác "Huỷ", không bao giờ đồng ý; cảnh báo xoá, lỗi rollback.
 5. File cũng đang mở: vẫn đọc bản đã lưu trên đĩa và nói rõ.
 6. Dự án được coi là không đọc được khi Revit đang chạy không rõ đời (0) thì chỉ dựa vào kiểm của Revit lúc mở.
+7. (test độc lập) Mở lại cùng một file Revit trong một tin thì hỏi lại (không tính thêm vào trần 5 file); đọc tiếp phần chữ
+   đã có thì không hỏi.
+8. (test độc lập) Đang có lệnh khác chạy dở trên luồng chính (chờ bấm thẻ) thì không mở file; chờ tối đa 60 giây rồi báo
+   "Revit đang bận".
 
 ## Con số / câu chữ chờ chủ dự án duyệt
 
