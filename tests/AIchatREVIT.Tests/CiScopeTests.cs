@@ -34,6 +34,9 @@ namespace AIchatREVIT.Tests
 
         private const string MarkPartial = "Đánh dấu file cài của lần chạy chưa đủ";
 
+        private const string MarkUnverified = "Đánh dấu file cài chưa qua test (lần chạy đủ)";
+        private const string RestoreNames = "Trả tên gốc cho file cài trong out/ (lần chạy đủ, sau khi lưu)";
+
         // Mọi bước của ci.yml trước đợt cải thiện này (ee2d4de): không được mất bước nào.
         private static readonly string[] AllStepsThatMustStay =
         {
@@ -48,6 +51,9 @@ namespace AIchatREVIT.Tests
             // Job "test" (24/12/2026): mỗi nền một máy.
             "Lấy mã (máy test)", "Kiểm công cụ có sẵn trên máy test riêng", "Cài .NET 8 và .NET 10 (máy test)", "Bộ nhớ đệm gói NuGet (máy test)",
             FrameworkTest, "Lưu kết quả test của nền (trx)", "Dọn thư mục làm việc (máy test riêng)",
+            // Job "publish" (24/12/2026): tên đầy đủ chỉ sau khi mọi job test xanh.
+            MarkUnverified, RestoreNames, "Lấy mã (đặt tên)", "Tải bản cài thử chưa đặt tên", "Tải file cài chưa đặt tên", "Tải bản build chưa đặt tên",
+            "Bỏ đuôi chưa qua test", "Lưu file cài thử bản đủ", "Lưu file cài bản đủ", "Lưu bản build bản đủ", "Dọn thư mục làm việc (máy đặt tên riêng)",
         };
 
         [Fact]
@@ -154,7 +160,7 @@ namespace AIchatREVIT.Tests
         public void FullRun_RunsEachFrameworkOnItsOwnMachine()
         {
             Dictionary<string, string> jobs = Jobs(Workflow());
-            Assert.Equal(new[] { "build", "test" }, jobs.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray());
+            Assert.Equal(new[] { "build", "publish", "test" }, jobs.Keys.OrderBy(k => k, StringComparer.Ordinal).ToArray());
 
             // Đầu job "test" khoá từng chữ: chỉ lần đủ, matrix đúng ba nền (không include / exclude / max-parallel), một nền đỏ
             // không huỷ nền khác, không continue-on-error.
@@ -420,27 +426,159 @@ namespace AIchatREVIT.Tests
 
         private const string PartialSuffix = "-chi-2024-chua-du";
 
+        private const string UnverifiedSuffix = "-chua-qua-test";
+
+        private static readonly string[] Downloads = { "AIchatREVIT-SetupThu-", "AIchatREVIT-Setup-", "AIchatREVIT-addin-" };
+
+        private static string[] UploadedPaths(string job) => WorkflowSteps(job).Values.Where(s => s.Contains("actions/upload-artifact"))
+            .Select(s => Regex.Match(s, @"(?m)^          path: (.*)$").Groups[1].Value)
+            .Where(p => !p.StartsWith("out/_kiem-tra/", StringComparison.Ordinal)).OrderBy(p => p, StringComparer.Ordinal).ToArray();
+
         [Fact]
-        public void EveryDownloadWithAnInstaller_HasAPartialNameUnlessTheRunIsFull()
+        public void TheBuildJob_NeverUploadsUnderTheFullName()
         {
-            string workflow = Workflow();
-            const string expression = "${{ steps.scope.outputs.full != 'true' && '" + PartialSuffix + "' || '' }}";
-            foreach (string artifact in new[] { "AIchatREVIT-SetupThu-", "AIchatREVIT-Setup-", "AIchatREVIT-addin-" })
+            Dictionary<string, string> jobs = Jobs(Workflow());
+            const string expression = "${{ steps.scope.outputs.full != 'true' && '" + PartialSuffix + "' || '" + UnverifiedSuffix + "' }}";
+            foreach (string artifact in Downloads)
             {
-                Assert.Contains("          name: " + artifact + "${{ github.sha }}" + expression + "\n", workflow);
+                Assert.Contains("          name: " + artifact + "${{ github.sha }}" + expression + "\n", jobs["build"]);
             }
 
-            // Không còn chỗ tải file cài nào khác.
-            Assert.Equal(new[] { "out/", "out/installer-thu/*.exe", "out/installer/*.exe" },
-                WorkflowSteps(workflow).Values.Where(s => s.Contains("actions/upload-artifact"))
-                    .Select(s => Regex.Match(s, @"(?m)^          path: (.*)$").Groups[1].Value)
-                    .Where(p => !p.StartsWith("out/_kiem-tra/", StringComparison.Ordinal)).OrderBy(p => p, StringComparer.Ordinal).ToArray());
+            // Không còn chỗ tải file cài nào khác, ở job nào cũng vậy.
+            Assert.Equal(new[] { "out/", "out/installer-thu/*.exe", "out/installer/*.exe" }, UploadedPaths(jobs["build"]));
+            Assert.Empty(UploadedPaths(jobs["test"]));
+            Assert.Equal(new[] { "out/_ban-du/addin/", "out/_ban-du/setup/*.exe", "out/_ban-du/thu/*.exe" }, UploadedPaths(jobs["publish"]));
 
-            // Đổi tên file .exe: sau mọi bước thử cài, trước mọi bước tải lên.
-            Assert.Contains("run: ./build/mark-partial-installers.ps1 -OutRoot out\n", Step(workflow, MarkPartial));
-            int mark = workflow.IndexOf("- name: " + MarkPartial, StringComparison.Ordinal);
-            Assert.True(mark > workflow.LastIndexOf("run: ./tests/AIchatREVIT.InstallerTest", StringComparison.Ordinal));
-            Assert.True(mark < workflow.IndexOf("uses: actions/upload-artifact", StringComparison.Ordinal));
+            // Đổi tên file .exe: sau mọi bước thử cài, trước mọi bước tải lên; trả tên sau bước lưu cuối, trước bước thử ký.
+            string build = jobs["build"];
+            int upload = build.IndexOf("uses: actions/upload-artifact", StringComparison.Ordinal);
+            foreach (string name in new[] { MarkPartial, MarkUnverified })
+            {
+                int mark = build.IndexOf("- name: " + name, StringComparison.Ordinal);
+                Assert.True(mark > build.LastIndexOf("run: ./tests/AIchatREVIT.InstallerTest", StringComparison.Ordinal) && mark < upload, name);
+            }
+
+            Assert.Contains("run: ./build/mark-partial-installers.ps1 -OutRoot out\n", Step(Workflow(), MarkPartial));
+            string unverified = Step(Workflow(), MarkUnverified);
+            Assert.Contains("if: always() && steps.scope.outputs.full == 'true'\n", unverified);
+            Assert.Contains("run: ./build/mark-unverified.ps1 -Path out\n", unverified);
+            Assert.DoesNotContain("continue-on-error", unverified);
+            string restore = Step(Workflow(), RestoreNames);
+            Assert.Contains("run: ./build/mark-unverified.ps1 -Path out -Restore\n", restore);
+            int back = build.IndexOf("- name: " + RestoreNames, StringComparison.Ordinal);
+            Assert.True(back > build.IndexOf("name: AIchatREVIT-addin-", StringComparison.Ordinal));
+            Assert.True(back < build.IndexOf("- name: Thử bước ký bằng chứng thư tự ký", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void FullNames_AppearOnlyAfterEveryOtherJobOfTheRunIsGreen()
+        {
+            string workflow = Workflow();
+            Dictionary<string, string> jobs = Jobs(workflow);
+            string publish = jobs["publish"];
+
+            // "needs" phải gồm mọi job khác (thêm job test mới mà quên ở đây là đỏ).
+            string needs = Regex.Match(publish, @"(?m)^    needs: \[(.*)\]$").Groups[1].Value;
+            Assert.Equal(jobs.Keys.Where(k => k != "publish").OrderBy(k => k, StringComparer.Ordinal).ToArray(),
+                needs.Split(',').Select(n => n.Trim()).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+
+            // Đầu job khoá từng chữ: không always() / !cancelled() / failure(), không continue-on-error.
+            Assert.Equal(
+                "publish:\n    name: Đặt tên bản đủ (Windows)\n    needs: [build, test]\n    if: ${{ needs.build.outputs.full == 'true' }}\n"
+                + "    runs-on: ${{ vars.CI_RUNNER || 'windows-latest' }}\n    timeout-minutes: 30\n",
+                Header(publish));
+            Assert.DoesNotContain("continue-on-error", publish);
+            foreach (KeyValuePair<string, string> step in WorkflowSteps(publish))
+            {
+                // Bước nào cũng chạy theo mặc định (bước trước đỏ thì dừng); chỉ bước dọn máy riêng có điều kiện.
+                Assert.Equal(step.Key == "Dọn thư mục làm việc (máy đặt tên riêng)", step.Value.Contains("        if:"));
+            }
+
+            // Tên đầy đủ (không đuôi) chỉ có ở job này, mỗi tên đúng một lần, thiếu file là đỏ.
+            foreach (string artifact in Downloads)
+            {
+                string line = "          name: " + artifact + "${{ github.sha }}\n";
+                Assert.Single(Regex.Matches(workflow, Regex.Escape(line)));
+                Assert.Contains(line, publish);
+                Assert.Contains("          name: " + artifact + "${{ github.sha }}" + UnverifiedSuffix + "\n", publish);
+            }
+
+            Assert.Equal(3, Regex.Matches(publish, "if-no-files-found: error\n").Count);
+            string rename = Step(workflow, "Bỏ đuôi chưa qua test");
+            foreach (string folder in new[] { "thu", "setup", "addin" })
+            {
+                Assert.Contains("./build/mark-unverified.ps1 -Path out/_ban-du/" + folder + " -Restore\n", rename);
+            }
+        }
+
+        [Fact]
+        public void UnverifiedFiles_AreRenamed_AndRestoredExactly()
+        {
+            string? shell = FindPowerShell();
+            if (shell == null)
+            {
+                return;
+            }
+
+            string root = Path.Combine(Path.GetTempPath(), "aichat-unverified-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(root, "installer"));
+                Directory.CreateDirectory(Path.Combine(root, "installer-thu"));
+                Directory.CreateDirectory(Path.Combine(root, "Revit2024"));
+                string[] original = { "Revit2024/AIchatREVIT.dll", "installer-thu/AIchatREVIT-Setup-1.2.3-thu.exe", "installer/AIchatREVIT-Setup-1.2.3.exe", "installer/latest.json" };
+                foreach (string name in original)
+                {
+                    File.WriteAllText(Path.Combine(root, name), name);
+                }
+
+                string[] Files() => Directory.GetFiles(root, "*", SearchOption.AllDirectories)
+                    .Select(f => f.Substring(root.Length + 1).Replace('\\', '/')).OrderBy(n => n, StringComparer.Ordinal).ToArray();
+
+                Assert.NotEqual(0, MarkUnverifiedRun(shell, root, restore: true)); // chưa có file nào mang đuôi
+                for (int i = 0; i < 2; i++) // chạy lại không nối đuôi hai lần
+                {
+                    Assert.Equal(0, MarkUnverifiedRun(shell, root, restore: false));
+                }
+
+                Assert.Equal(new[]
+                {
+                    "Revit2024/AIchatREVIT.dll", "installer-thu/AIchatREVIT-Setup-1.2.3-thu-chua-qua-test.exe",
+                    "installer/AIchatREVIT-Setup-1.2.3-chua-qua-test.exe", "installer/latest-chua-qua-test.json",
+                }, Files());
+                Assert.Equal(0, MarkUnverifiedRun(shell, root, restore: true));
+                Assert.Equal(original, Files());
+                Assert.All(original, name => Assert.Equal(name, File.ReadAllText(Path.Combine(root, name))));
+
+                string missing = Path.Combine(root, "khong-co");
+                Assert.Equal(0, MarkUnverifiedRun(shell, missing, restore: false)); // build đỏ sớm: không có gì để đánh dấu
+                Assert.NotEqual(0, MarkUnverifiedRun(shell, missing, restore: true));
+            }
+            finally
+            {
+                if (Directory.Exists(root))
+                {
+                    Directory.Delete(root, true);
+                }
+            }
+        }
+
+        private static int MarkUnverifiedRun(string shell, string path, bool restore)
+        {
+            var info = new ProcessStartInfo(shell, "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + RepoLayout.PathOf("build", "mark-unverified.ps1")
+                + "\" -Path \"" + path + "\"" + (restore ? " -Restore" : string.Empty))
+            {
+                UseShellExecute = false,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+            };
+            using (var process = Process.Start(info)!)
+            {
+                process.StandardOutput.ReadToEnd();
+                process.StandardError.ReadToEnd();
+                Assert.True(process.WaitForExit(60000), "mark-unverified.ps1 chạy quá lâu");
+                return process.ExitCode;
+            }
         }
 
         [Fact]
@@ -578,14 +716,27 @@ namespace AIchatREVIT.Tests
                 [FrameworkTest] = "",
                 ["Lưu kết quả test của nền (trx)"] = "always()",
                 ["Dọn thư mục làm việc (máy test riêng)"] = "always() && runner.environment == 'self-hosted'",
+                [MarkUnverified] = "always() && steps.scope.outputs.full == 'true'",
+                [RestoreNames] = "success() && steps.scope.outputs.full == 'true'",
+                ["Lấy mã (đặt tên)"] = "",
+                ["Tải bản cài thử chưa đặt tên"] = "",
+                ["Tải file cài chưa đặt tên"] = "",
+                ["Tải bản build chưa đặt tên"] = "",
+                ["Bỏ đuôi chưa qua test"] = "",
+                ["Lưu file cài thử bản đủ"] = "",
+                ["Lưu file cài bản đủ"] = "",
+                ["Lưu bản build bản đủ"] = "",
+                ["Dọn thư mục làm việc (máy đặt tên riêng)"] = "always() && runner.environment == 'self-hosted'",
             };
 
             string workflow = Workflow();
             var actual = WorkflowSteps(workflow).ToDictionary(s => s.Key, s => Regex.Match(s.Value, @"(?m)^        if: (.*)$").Groups[1].Value);
             Assert.Equal(expected.OrderBy(p => p.Key, StringComparer.Ordinal), actual.OrderBy(p => p.Key, StringComparer.Ordinal));
-            // Không có bước không tên; điều kiện ở cấp job chỉ có một, của job "test" (FullRun_RunsEachFrameworkOnItsOwnMachine).
+            // Không có bước không tên; điều kiện ở cấp job chỉ của "test" và "publish" (FullRun_RunsEachFrameworkOnItsOwnMachine,
+            // FullNames_AppearOnlyAfterEveryOtherJobOfTheRunIsGreen).
             Assert.Equal(expected.Count, Jobs(workflow).Values.Sum(job => Regex.Matches(job.Substring(job.IndexOf("\n    steps:\n", StringComparison.Ordinal)), @"(?m)^      - ").Count));
-            Assert.Single(Regex.Matches(workflow, @"(?m)^    if:"));
+            Assert.Equal(new[] { "publish", "test" }, Jobs(workflow).Where(j => Regex.IsMatch(j.Value, @"(?m)^    if:")).Select(j => j.Key).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+            Assert.Equal(2, Regex.Matches(workflow, @"(?m)^    if:").Count);
             Assert.DoesNotMatch(@"(?m)^    if:", Jobs(workflow)["build"]);
         }
 
