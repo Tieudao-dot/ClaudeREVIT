@@ -1,7 +1,7 @@
 # Bàn giao: test tổng thể phần lõi vẽ shop (A1–A9, B1, B2, đổi file, sửa nhỏ)
 
 Nhánh `rvt/ve-shop-tong` (từ `rvt/ve-shop-b1`, đã gộp `rvt/ve-shop` @ `fa8f554`). So với bản thử 26.12.6 (`85fb5bf`). **Chưa chạy trên Revit thật,
-Claude Code thật, CI Windows.**
+Claude Code thật.** CI Windows xanh ở `8d720a2` (mục cuối).
 
 ## Đối chiếu "Xong khi" của kế hoạch
 
@@ -66,3 +66,5 @@ Claude Code thật, CI Windows.**
   `Assert.DoesNotContain(string, string)` so theo ngôn ngữ máy; .NET Framework coi `U+FFFD` là rỗng nên luôn "tìm thấy" ở vị trí 0,
   trong khi các dòng kiểm chữ Việt ngay trên đều đạt. Sửa: so `Ordinal`. Đã rà mã mới trong `src/`: không chỗ nào so chuỗi theo ngôn
   ngữ máy. Kèm sửa cảnh báo biên dịch ở `CodeRules.cs`, `VeShopTongTests.cs`.
+- Lần 2, `51535943696` trên `8d720a2`: **xanh toàn bộ** (16 phút): bốn đời Revit, bộ cài, thử cài đè và gỡ (có `projects\shop\`), test net48 6 072,
+  net8.0 6 072, net10.0 6 073 (kể cả 3 bài nhóm chập chờn). Bộ cài 4,7 MB. Bản tên đầy đủ do job `publish` lưu.
