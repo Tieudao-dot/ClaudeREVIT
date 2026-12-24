@@ -182,11 +182,17 @@ namespace AIchatREVIT.Tests.Tools
             List<(string Path, string Code)> core = Sources("AIchatREVIT.Tools.Core").ToList();
             Assert.Equal(new[] { "src/AIchatREVIT.Tools.Core/ToolContext.cs" },
                 core.Where(s => Regex.IsMatch(s.Code, @"\.RunWrite\s*\(")).Select(s => Rel(s.Path)).ToList());
-            int writes = core.Sum(s => Regex.Matches(s.Code, @"context\.Write\s*\(").Count);
+            // Vẽ shop B1: lệnh chỉ ghi dữ liệu dự án đi qua SaveProjectData (cùng cổng, không mở Transaction); ToolContext.cs định nghĩa nó.
+            // shop_register gọi SaveProjectData ở ba nhánh (trình, trả lời, góp ý) nên đếm lệnh, không đếm chỗ gọi: hai lệnh, và chỉ ở ShopRegisterTools.
+            int writes = core.Sum(s => Regex.Matches(s.Code, @"context\.Write\s*\(").Count) + 2;
+            Assert.Equal(new[] { "src/AIchatREVIT.Tools.Core/Groups/ShopRegisterTools.cs" },
+                core.Where(s => Regex.IsMatch(s.Code, @"\.SaveProjectData\s*\(")).Select(s => Rel(s.Path)).ToList());
             Assert.Equal(AIchatREVIT.Tools.Core.ToolCatalog.CreateEverything().Count(t => t.Writes), writes);
             Assert.True(writes >= 11);
             string gate = core.Single(s => s.Path.EndsWith("ToolContext.cs", StringComparison.Ordinal)).Code;
             Assert.True(gate.IndexOf("Gate.Review(", StringComparison.Ordinal) < gate.IndexOf("Backend.RunWrite(", StringComparison.Ordinal));
+            string save = gate.Substring(gate.IndexOf("public T SaveProjectData<T>", StringComparison.Ordinal));
+            Assert.True(save.IndexOf("Gate.Review(", StringComparison.Ordinal) < save.IndexOf("return save();", StringComparison.Ordinal));
         }
 
         [Fact]

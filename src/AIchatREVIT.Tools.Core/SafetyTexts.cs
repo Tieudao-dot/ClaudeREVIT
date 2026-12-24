@@ -57,6 +57,16 @@ namespace AIchatREVIT.Tools.Core
 
             // Bước khép K2: câu tóm tắt và dòng chi tiết có thể chứa tên do Claude đặt; mỗi cái giữ đúng một dòng (OneLineText).
             string details = DetailLines(intent.Details);
+            if (intent.IsProjectData)
+            {
+                return new ConfirmationText(
+                    DialogTitle,
+                    "AIchatREVIT muốn ghi vào sổ của dự án: " + OneLineText.Flatten(intent.Summary),
+                    "Đây là dữ liệu dự án lưu trên máy này (không đổi mô hình Revit, Ctrl+Z không hoàn tác được). Muốn sửa dòng nào thì bấm Không "
+                    + "rồi nói cho mình.\n\nBạn có đồng ý ghi không?",
+                    intent.DataLines);
+            }
+
             if (intent.IsExport)
             {
                 return ExportConfirmation(intent, details);

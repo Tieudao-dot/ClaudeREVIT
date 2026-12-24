@@ -43,12 +43,15 @@ namespace AIchatREVIT.Tools.Core
 
         public Func<JsonValue, Func<ToolContext, JsonValue>> Prepare { get; }
 
+        /// <summary>Vẽ shop B1: tham số đưa vào nhật ký khi không được ghi nguyên văn (vd lời góp ý lấy từ tài liệu); null = nguyên văn.</summary>
+        public Func<JsonValue, JsonValue>? LogArguments { get; set; }
+
         /// <summary>
         /// Bản sao mang tên tiếng Việt khác (đợt nâng cấp N0): <see cref="ToolCatalog"/> lấy tên tiếng Việt từ nhóm lệnh, kể cả
         /// nhóm không đăng ký ở <see cref="ToolGroups"/> (nhóm thử trong test).
         /// </summary>
         public ToolSpec WithTitle(string title) =>
-            string.Equals(title, Title, StringComparison.Ordinal) ? this : new ToolSpec(Name, title, Description, Schema, Writes, Destructive, Prepare);
+            string.Equals(title, Title, StringComparison.Ordinal) ? this : new ToolSpec(Name, title, Description, Schema, Writes, Destructive, Prepare) { LogArguments = LogArguments };
 
         public McpToolDefinition ToDefinition()
         {

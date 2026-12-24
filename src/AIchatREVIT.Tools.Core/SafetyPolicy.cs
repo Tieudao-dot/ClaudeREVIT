@@ -99,6 +99,11 @@ namespace AIchatREVIT.Tools.Core
                 return ConfirmationReason.Delete;
             }
 
+            if (intent.IsProjectData)
+            {
+                return ConfirmationReason.ProjectData;
+            }
+
             if (intent.IrreversibleWarning != null)
             {
                 return ConfirmationReason.Irreversible;
@@ -146,12 +151,36 @@ namespace AIchatREVIT.Tools.Core
                 throw new ArgumentNullException(nameof(intent));
             }
 
+            if (intent.IsProjectData)
+            {
+                return ReviewProjectData(intent);
+            }
+
             if (intent.IsExport)
             {
                 return ReviewExport(intent);
             }
 
             return intent.Plan != null ? ReviewPlan(intent) : ReviewOrdinary(intent);
+        }
+
+        /// <summary>
+        /// Vẽ shop B1: ghi danh sách tờ / sổ trình duyệt. Không đổi mô hình nên không đụng bộ đếm nào; khách luôn phải bấm Đồng ý (dữ liệu này
+        /// không hoàn tác được bằng Ctrl+Z).
+        /// </summary>
+        private SafetyDecision ReviewProjectData(WriteIntent intent)
+        {
+            bool agreed;
+            try
+            {
+                agreed = _confirmation.Confirm(intent);
+            }
+            catch (Exception)
+            {
+                agreed = false;
+            }
+
+            return agreed ? SafetyDecision.Allow : SafetyDecision.Declined(ToolErrors.ProjectDataDeclined);
         }
 
         /// <summary>
@@ -366,6 +395,9 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Vẽ shop A8: việc khó đảo (đánh dấu lần sửa đã phát hành), luôn hỏi.</summary>
         Irreversible,
+
+        /// <summary>Vẽ shop B1: ghi dữ liệu dự án (danh sách tờ, sổ trình duyệt), luôn hỏi.</summary>
+        ProjectData,
     }
 
     /// <summary>

@@ -36,6 +36,9 @@ namespace AIchatREVIT.Tools.Core
                 ExportShopSetTools.Group,
 
                 // b1: danh sách tờ, sổ trình duyệt, tự kiểm (nhóm tên "shop-b1-…") thêm ngay dưới dòng này.
+                ShopRegisterTools.Group,
+                ExportShopRegisterTools.Group,
+                ShopCheckTools.Group,
             },
             context => context.FileBelongsToProject,
             guidance: "Shop-drawing commands follow the project rules: read them first and never invent a dimension, scale or numbering standard that is not there.",

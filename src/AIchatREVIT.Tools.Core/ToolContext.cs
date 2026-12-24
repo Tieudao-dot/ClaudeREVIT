@@ -176,6 +176,42 @@ namespace AIchatREVIT.Tools.Core
             return planned;
         }
 
+        /// <summary>Vẽ shop B1: dữ liệu shop của dự án đang mở; null khi file chưa thuộc dự án nào (ToolService gắn).</summary>
+        public IShopBook? ShopBook { get; internal set; }
+
+        /// <summary>
+        /// Đường ghi DỮ LIỆU DỰ ÁN (không đổi mô hình): cùng cổng an toàn và xem trước như mọi lệnh ghi (cổng luôn hỏi), nhưng không mở
+        /// Transaction. <paramref name="intent"/> phải dựng bằng <see cref="WriteIntent.ForProjectData"/>.
+        /// </summary>
+        public T SaveProjectData<T>(WriteIntent intent, Func<T> save)
+        {
+            if (intent == null)
+            {
+                throw new ArgumentNullException(nameof(intent));
+            }
+
+            if (LastIntent != null)
+            {
+                throw new InvalidOperationException("A command may write only once.");
+            }
+
+            if (!intent.IsProjectData || (_spec != null && (!_spec.Writes || _spec.Destructive || !string.Equals(intent.ToolName, _spec.Name, StringComparison.Ordinal))))
+            {
+                throw new InvalidOperationException("Command " + intent.ToolName + " may not save project data this way.");
+            }
+
+            LastIntent = intent;
+            DocumentGuard.Check(Backend);
+            SafetyDecision decision = Gate.Review(intent);
+            if (!decision.Allowed)
+            {
+                throw new SafetyRefusalException(decision.Reason ?? ToolErrors.WriteRefused, decision.DeclinedByUser);
+            }
+
+            DocumentGuard.Check(Backend); // thẻ có thể mở lâu: khách đổi file thì không ghi
+            return save();
+        }
+
         /// <summary>
         /// Cảnh báo Revit (đầy đủ, chưa cắt) của lần ghi vừa xong của ngữ cảnh này; rỗng nếu chưa ghi. Đợt LV1 (gộp bước): <c>run_steps</c> gom cảnh báo
         /// của mọi bước thành một danh sách có trần cho cả lệnh.

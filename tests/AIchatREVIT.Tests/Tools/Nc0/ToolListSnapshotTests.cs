@@ -247,9 +247,10 @@ namespace AIchatREVIT.Tests.Tools.Nc0
 
         /// <summary>
         /// Việc B2 (vẽ shop): trần riêng cho mỗi gói lệnh (dạng gọn, đo phần lệnh của gói). Ước lượng A5, A7, A8, B1 cần 15 000–25 000 ký tự,
-        /// thêm biên 5 000. <see cref="EagerAllMax"/> vẫn là trần của lõi (không gói).
+        /// thêm biên 5 000. Việc B1 nâng 30 000 lên 34 000 (đo thật 33 057 với bốn lệnh B1, sau A5–A8 đã 28 155; tổng khi bật vẫn dưới ActiveTotalMax
+        /// 145 000). <see cref="EagerAllMax"/> vẫn là trần của lõi (không gói).
         /// </summary>
-        public const int PackMax = 30000;
+        public const int PackMax = 34000;
 
         /// <summary>
         /// Trần CẢ danh sách ở file thuộc dự án (lõi + Skill vẽ + hỏi đáp + thư mục dự án + mọi gói đang bật), khoảng 36 000 token mỗi lượt.

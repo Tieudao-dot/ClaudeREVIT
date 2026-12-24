@@ -91,6 +91,7 @@ namespace AIchatREVIT.Addin
                 // Việc B2: gói lệnh (vẽ shop) chỉ bật khi file đang mở thuộc một dự án của add-in.
                 tools.PackContextSource = () => new PackContext(ProjectHost.Session?.FileBelongsToProject == true);
                 tools.PackFileStamp = () => ProjectHost.Session?.FileStamp;
+                tools.ShopBook = () => ShopStore.OpenFor(ProjectHost.Session); // vẽ shop B1: danh sách tờ, sổ trình duyệt của dự án
                 tools.ActiveDocumentKey = () => activeDocument.Key; // lệnh ghi không chạy sang file khách đổi tới
                 tools.ElementViewer = new RevitElementViewer(); // vẽ shop A7: check_3d show
                 var options = new McpServerOptions

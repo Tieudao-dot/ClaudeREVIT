@@ -84,6 +84,8 @@ namespace AIchatREVIT.Tools.Core
             "Revit cannot change the document right now (another edit is in progress). Ask the user to finish the current command, then try again.";
 
         /// <summary>Vẽ shop A8: khách bấm Không ở thẻ phát hành lần sửa; cả lệnh không làm gì.</summary>
+        public const string ProjectDataDeclined = "The user declined in the AIchatREVIT chat confirmation card; nothing was saved. Do not retry unless the user asks; ask what they want changed.";
+
         public const string IrreversibleDeclined = "The user declined in the AIchatREVIT chat confirmation card; nothing was changed, the revision was not issued. "
             + "Ask what they want instead.";
 

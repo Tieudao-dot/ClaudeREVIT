@@ -96,6 +96,29 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         public IReadOnlyList<long> ElementIds { get; }
 
+        /// <summary>
+        /// Vẽ shop B1: ý định chỉ ghi DỮ LIỆU DỰ ÁN trên máy (danh sách tờ, sổ trình duyệt), không đổi mô hình: cổng luôn hỏi, không tính vào số
+        /// phần tử, không có Transaction. Chỉ dựng qua <see cref="ForProjectData"/>.
+        /// </summary>
+        public bool IsProjectData => _projectData;
+
+        /// <summary>Vẽ shop B1: các dòng hiện đủ trên thẻ duyệt (danh sách tờ, góp ý…), rỗng với mọi lệnh khác.</summary>
+        public IReadOnlyList<string> DataLines => _dataLines;
+
+        private bool _projectData;
+
+        private IReadOnlyList<string> _dataLines = new string[0];
+
+        /// <summary>Vẽ shop B1: ý định ghi dữ liệu dự án. Luôn 0 phần tử, không phải lệnh phá; khách xem đủ <paramref name="lines"/> rồi mới ghi.</summary>
+        public static WriteIntent ForProjectData(string toolName, string summary, IReadOnlyList<string> lines)
+        {
+            var intent = new WriteIntent(toolName, 0, false, OneLine(summary));
+            intent._projectData = true;
+            intent._dataLines = lines.Select(OneLine).ToList();
+            return intent;
+        }
+
+
         /// <summary>Đợt nâng cấp N0: cách mở bước hoàn tác (<see cref="IRevitBackend.RunWrite{T}"/> nhận đúng giá trị này).</summary>
         public WriteScope Scope { get; }
 

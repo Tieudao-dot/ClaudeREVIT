@@ -77,9 +77,12 @@ namespace AIchatREVIT.Tests.Tools.VsB2
                 {
                     PackContextSource = () => new PackContext(session != null ? session.FileBelongsToProject : InProject),
                     PackFileStamp = () => session != null ? session.FileStamp : Stamp,
+                    ShopBook = () => Book,
                 };
                 Provider = McpToolChain.Compose(Tools, new EmptyTools(), inner => session == null ? inner : new ProjectToolProvider(inner, session, Log), Tools);
             }
+
+            public VsB1.MemoryShopBook Book { get; } = new VsB1.MemoryShopBook();
 
             public bool InProject { get; set; } = true;
 
@@ -407,7 +410,8 @@ namespace AIchatREVIT.Tests.Tools.VsB2
 
         /// <summary>
         /// Mọi lệnh ghi của gói đi cùng add-in qua đúng các cửa của lệnh lõi: xem trước chặn trước khi hỏi và trước Transaction; cổng từ chối
-        /// thì mô hình không đổi; cho phép thì hỏi cổng đúng một lần và đúng một bước Ctrl+Z mang tên lệnh.
+        /// thì mô hình không đổi; cho phép thì hỏi cổng đúng một lần và đúng một bước Ctrl+Z mang tên lệnh. Riêng lệnh chỉ ghi DỮ LIỆU DỰ ÁN (vẽ
+        /// shop B1: danh sách tờ, sổ trình duyệt) không đổi mô hình nên không có bước Ctrl+Z: thay vào đó cổng phải hỏi khách trước khi ghi.
         /// </summary>
         [Fact]
         public void EveryShippedPackWriteTool_IsRefusedInPreview_AndGoesThroughTheGate()
@@ -422,12 +426,34 @@ namespace AIchatREVIT.Tests.Tools.VsB2
                     Assert.True(rig.Call(name, sample).IsError, name);
                     Assert.Empty(rig.Revit.Committed);
                     Assert.Empty(rig.Confirmation.Asked);
+                    Assert.Equal(0, rig.Book.Writes);
+                    bool dataOnly = name == "shop_sheet_list" || name == "shop_register";
+                    if (dataOnly)
+                    {
+                        rig.Preview.StartChatTurn(false);
+                        rig.Confirmation.Answer = false;
+                        Assert.True(rig.Call(name, sample).IsError, name);
+                        Assert.Equal(0, rig.Book.Writes);
+                        Assert.Equal(CommandOutcome.DeclinedByUser, rig.Log.Last.Outcome);
+                    }
 
                     rig.Preview.StartChatTurn(false);
                     rig.Confirmation.Answer = true;
+                    int asked = rig.Confirmation.Asked.Count;
                     McpToolResult ran = rig.Call(name, sample);
                     Assert.False(ran.IsError, name + ": " + ran.Text);
-                    Assert.Equal(ToolNames.TransactionName(name), Assert.Single(rig.Revit.Committed));
+                    if (dataOnly)
+                    {
+                        Assert.Empty(rig.Revit.Committed);
+                        Assert.Equal(asked + 1, rig.Confirmation.Asked.Count);
+                        Assert.True(rig.Confirmation.Asked[asked].IsProjectData);
+                        Assert.Equal(1, rig.Book.Writes);
+                    }
+                    else
+                    {
+                        Assert.Equal(ToolNames.TransactionName(name), Assert.Single(rig.Revit.Committed));
+                    }
+
                     Assert.Equal(name, rig.Log.Last.Tool);
                 }
             }

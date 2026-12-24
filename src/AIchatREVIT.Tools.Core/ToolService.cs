@@ -136,6 +136,9 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Vẽ shop A7: cách chọn và phóng tới phần tử cho khách xem (add-in cài; test cài bản giả).</summary>
         public IElementViewer? ElementViewer { get; set; }
 
+        /// <summary>Vẽ shop B1: add-in đặt, trả dữ liệu shop của dự án của file đang mở (null nếu không thuộc dự án). Gọi trên luồng chính.</summary>
+        public Func<IShopBook?>? ShopBook { get; set; }
+
         /// <summary>Mô tả đầy đủ của mọi lệnh của mọi gói, kể cả gói chưa bật (cho lớp dự án biết lệnh nào ghi mô hình).</summary>
         public IReadOnlyList<McpToolDefinition> PackDefinitions() => Packs.Packs.SelectMany(p => p.ToolNames).Select(n => _packTools[n].ToDefinition()).ToList();
 
@@ -244,6 +247,7 @@ namespace AIchatREVIT.Tools.Core
         {
             JsonValue args = arguments ?? JsonValue.NewObject();
             var call = new CallRecord(name, args, _log);
+            call.Spec = () => _packTools.TryGetValue(name ?? string.Empty, out ToolSpec? logged) ? logged : null;
             ToolSpec? spec = _tools.FirstOrDefault(t => t.Name == name);
             if (spec == null && name != null)
             {
@@ -304,7 +308,7 @@ namespace AIchatREVIT.Tools.Core
                             DocumentGuard.Check(backend, documentKey); // mọi lệnh ghi và xuất; kiểm lại ngay trước khi ghi ở ToolContext.Write
                         }
 
-                        var context = new ToolContext(backend, _gate, spec) { Catalog = elements, ElementViewer = ElementViewer };
+                        var context = new ToolContext(backend, _gate, spec) { Catalog = elements, ElementViewer = ElementViewer, ShopBook = ShopBook?.Invoke() };
                         ToolCallExtras.Bind(context, _images);
                         call.Context = context;
                         using (ToolProgressHub.ToolProgressScope? scope = _progress?.BeginCall(spec.Name))
@@ -577,6 +581,9 @@ namespace AIchatREVIT.Tools.Core
             _log = log;
         }
 
+        /// <summary>Vẽ shop B1: lệnh của gói có thể ghi nhật ký bản tóm tắt tham số thay vì nguyên văn (<see cref="ToolSpec.LogArguments"/>).</summary>
+        public Func<ToolSpec?>? Spec { get; set; }
+
         /// <summary>Ngữ cảnh lệnh (gán trên luồng chính), để lấy số phần tử của lệnh ghi.</summary>
         public ToolContext? Context
         {
@@ -644,7 +651,7 @@ namespace AIchatREVIT.Tools.Core
             try
             {
                 int? count = Context?.LastIntent?.ElementCount;
-                _log.Record(new CommandLogEntry(DateTimeOffset.Now, _tool, _arguments.ToJson(), outcome, count, message, _clock.Elapsed));
+                _log.Record(new CommandLogEntry(DateTimeOffset.Now, _tool, (Spec?.Invoke()?.LogArguments?.Invoke(_arguments) ?? _arguments).ToJson(), outcome, count, message, _clock.Elapsed));
             }
             catch (Exception)
             {
