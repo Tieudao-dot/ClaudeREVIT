@@ -237,6 +237,33 @@ namespace AIchatREVIT.Tests.Tools.FbDungThu
             Assert.False(outer.CardNotAsked);
         }
 
+        /// <summary>Hụt, rồi một lần hỏi được (khách trả lời), rồi hụt lại: là lần hụt đầu mới, được thử lại một lần.</summary>
+        [Fact]
+        public void S5_AnAnsweredCardBetweenTwoMisses_StartsTheCountAgain()
+        {
+            var confirmation = new FakeConfirmation { Answer = false };
+            var gate = new SafetyPolicyGate(confirmation);
+            var intent = new WriteIntent(ToolNames.DeleteElements, 1, true, "Xoá.");
+            confirmation.OnAsk = () => CardTrace.Record(CardEnd.PaneNotShown);
+            Assert.Equal(CardMissTexts.MayRetryOnce, gate.Review(intent).Reason);
+            confirmation.OnAsk = () => CardTrace.Record(CardEnd.ButtonNo);
+            Assert.True(gate.Review(intent).DeclinedByUser);
+            confirmation.OnAsk = () => CardTrace.Record(CardEnd.PaneNotShown);
+
+            Assert.Equal(CardMissTexts.MayRetryOnce, gate.Review(intent).Reason);
+        }
+
+        /// <summary>Lớp Revit không chạy ở đây: giữ bằng đọc mã đúng chiều của hai điều kiện.</summary>
+        [Fact]
+        public void RevitLayer_KeepsTheDirectionOfTheTwoSafetyChecks()
+        {
+            var files = StaticSources.Of("AIchatREVIT.Tools").ToList();
+            string count = files.Single(f => f.Rel.EndsWith("/RevitBackend.Lv1At.cs", StringComparison.Ordinal)).Code;
+            Assert.Matches(@"CategoryType == CategoryType\.Model\s*&& !PlanCount\.IsSketchHelper\(", count);
+            string railings = files.Single(f => f.Rel.EndsWith("/RevitWriter.Lv1L1.cs", StringComparison.Ordinal)).Code;
+            Assert.Matches(@"if \(_doc\.GetElement\(stairsId\) == null \|\| before\.Any\(id => _doc\.GetElement\(RevitCompat\.ToId\(id\)\) == null\)\)\s*\{\s*throw new ToolException", railings);
+        }
+
         // ----- S12 -----
 
         private sealed class OutsideArgumentException : Exception
@@ -275,7 +302,7 @@ namespace AIchatREVIT.Tests.Tools.FbDungThu
             Assert.Contains("| param ?", text);
         }
 
-        private sealed class UnreadableError : ArgumentException
+        private sealed class UnreadableArgumentError : ArgumentException
         {
             public override string ParamName => throw new InvalidOperationException("không đọc được");
 
@@ -291,9 +318,9 @@ namespace AIchatREVIT.Tests.Tools.FbDungThu
         {
             var log = new ErrorLogFile(_temp.Path);
 
-            log.Capture("create_walls", Thrown(new UnreadableError()))!();
+            log.Capture("create_walls", Thrown(new UnreadableArgumentError()))!();
 
-            Assert.Contains("UnreadableError", File.ReadAllText(log.CurrentPath));
+            Assert.Contains("UnreadableArgumentError", File.ReadAllText(log.CurrentPath));
         }
 
         [Fact]
