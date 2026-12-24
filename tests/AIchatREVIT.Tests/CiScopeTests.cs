@@ -215,6 +215,7 @@ namespace AIchatREVIT.Tests
         [Theory]
         [InlineData("")]
         [InlineData("-TestFrameworks net48,net8.0")]
+        [InlineData("-TestFrameworks 'net48,net8.0'")]
         [InlineData("-TestFrameworks net48 -SkipTests")]
         [InlineData("-TestFrameworks net48 -PackageOnly")]
         public void BuildScript_TestOnly_RefusesAnythingButExactlyOneFramework(string arguments)

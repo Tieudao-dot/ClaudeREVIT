@@ -131,7 +131,10 @@ Write-Host "   OK: $($tracked.Count) tracked files, none forbidden."
 
 if ($TestOnly) {
     if ($SkipTests -or $PackageOnly) { throw '-TestOnly cannot be combined with -SkipTests or -PackageOnly' }
-    if ($TestFrameworks.Count -ne 1) { throw "-TestOnly needs exactly one -TestFrameworks value (one framework per machine), got $($TestFrameworks.Count)" }
+    # "pwsh -File build.ps1 -TestFrameworks net48,net8.0" arrives as ONE string, so the name is checked too.
+    if ($TestFrameworks.Count -ne 1 -or @('net48', 'net8.0', 'net10.0') -notcontains $TestFrameworks[0]) {
+        throw "-TestOnly needs exactly one -TestFrameworks value out of net48, net8.0, net10.0 (one framework per machine), got: $($TestFrameworks -join ' + ')"
+    }
     Write-Host '== 2. Build of the add-in skipped (-TestOnly)'
     # Old results of this checkout must not count for this run (build/check-test-results.ps1 reads every .trx there).
     $oldResults = Join-Path $out '_kiem-tra/test'
