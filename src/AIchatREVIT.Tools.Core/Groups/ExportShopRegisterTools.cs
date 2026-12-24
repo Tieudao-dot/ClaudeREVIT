@@ -89,7 +89,7 @@ namespace AIchatREVIT.Tools.Core
             }));
             var submissions = new List<IReadOnlyList<string>> { new[] { "Lần", "Ngày trình", "Số tờ", "Lần sửa", "Kết quả", "Ngày trả lời", "File đã xuất", "Ghi chú" } };
             var replies = new List<IReadOnlyList<string>> { new[] { "Lần", "Ngày", "Kết quả" } };
-            var comments = new List<IReadOnlyList<string>> { new[] { "Mã", "Lần", "Số tờ", "Góp ý", "Trạng thái", "Ghi chú", "Lịch sử" } };
+            var comments = new List<IReadOnlyList<string>> { new[] { "Mã", "Lần", "Số tờ", "Trang PDF", "Góp ý", "Trạng thái", "Ghi chú", "Lịch sử" } };
             foreach (ShopSubmission s in data.Submissions.OrderBy(s => s.Id))
             {
                 string id = ShopErrors.Number(s.Id);
@@ -100,7 +100,7 @@ namespace AIchatREVIT.Tools.Core
                 replies.AddRange(s.Replies.Select(r => (IReadOnlyList<string>)new[] { id, r.Date, ShopErrors.Text(r.Result) }));
                 comments.AddRange(s.Comments.Select(c => (IReadOnlyList<string>)new[]
                 {
-                    c.Id, id, c.Sheet, c.Text, c.Fixed ? "đã sửa" : "chưa sửa", c.Note, string.Join("; ", c.History),
+                    c.Id, id, c.Sheet, c.Page > 0 ? ShopErrors.Number(c.Page) : string.Empty, c.Text, c.Fixed ? "đã sửa" : "chưa sửa", c.Note, string.Join("; ", c.History),
                 }));
             }
 

@@ -259,6 +259,7 @@ namespace AIchatREVIT.Tools.Core
             ObjectSchema comment = new ObjectSchema()
                 .Required("id", Number())
                 .Optional("sheet", Text(ToolLimits.MaxNameLength))
+                .Optional("page", new NumberSchema("PDF page.", 1, ToolLimits.MaxShopPage, integer: true))
                 .Optional("text", Text(ToolLimits.MaxShopCommentChars))
                 .Optional("fixed", new BooleanSchema(null))
                 .Optional("note", Text());
@@ -434,12 +435,20 @@ namespace AIchatREVIT.Tools.Core
             }
 
             var lines = new List<string>();
+            var changed = new List<string>();
             foreach (JsonValue item in items)
             {
                 string id = Clean(Args.Str(item, "id"));
                 ShopComment? old = submission.Comment(id);
                 ShopComment next = MergeComment(old, item, DateTime.Now);
-                lines.Add((old == null ? "Thêm " : "Đổi ") + id + (next.Sheet.Length > 0 ? " · tờ " + next.Sheet : string.Empty) + " · "
+                if (old != null && (old.Text != next.Text || old.Page != next.Page))
+                {
+                    changed.Add(id);
+                    lines.Add("CHÚ Ý " + id + ": lời hoặc trang khác bản đã ghi (có thể mã đã đổi sang ghi chú khác): \"" + old.Text + "\""
+                        + (old.Page > 0 ? " (trang " + ShopErrors.Number(old.Page) + ")" : string.Empty));
+                }
+
+                lines.Add((old == null ? "Thêm " : "Đổi ") + id + (next.Page > 0 ? " · trang " + ShopErrors.Number(next.Page) : string.Empty) + (next.Sheet.Length > 0 ? " · tờ " + next.Sheet : string.Empty) + " · "
                     + (next.Fixed ? "đã sửa" : "chưa sửa") + " · " + next.Text + (next.Note.Length > 0 ? " (" + next.Note + ")" : string.Empty));
             }
 
@@ -468,7 +477,14 @@ namespace AIchatREVIT.Tools.Core
                 }
             }));
             ShopSubmission after = saved.Submission(submission.Id)!;
-            return Warn(JsonValue.NewObject().Add("id", submission.Id).Add("comments", after.Comments.Count).Add("open", after.Comments.Count(c => !c.Fixed)), saved);
+            JsonValue result = JsonValue.NewObject().Add("id", submission.Id).Add("comments", after.Comments.Count).Add("open", after.Comments.Count(c => !c.Fixed));
+            if (changed.Count > 0)
+            {
+                // Mã GY- của ghi chú giống hệt (không có tên riêng) đổi theo thứ tự: nói khách đối chiếu lại.
+                result.Add("words_or_page_changed", JsonValue.ArrayOf(changed));
+            }
+
+            return Warn(result, saved);
         }
 
         /// <summary>Góp ý sau khi đổi: lời cũ và việc đổi trạng thái được ghi vào lịch sử, không mất.</summary>
@@ -479,6 +495,7 @@ namespace AIchatREVIT.Tools.Core
             {
                 Id = old?.Id ?? Clean(Args.Str(item, "id")),
                 Sheet = Args.Has(item, "sheet") ? Clean(Args.Str(item, "sheet")) : old?.Sheet ?? string.Empty,
+                Page = Args.Int(item, "page", old?.Page ?? 0),
                 Text = Args.Has(item, "text") && Clean(Args.Str(item, "text")).Length > 0 ? Clean(Args.Str(item, "text")) : old?.Text ?? string.Empty,
                 Fixed = Args.Bool(item, "fixed", old?.Fixed ?? false),
                 Note = Args.Has(item, "note") ? Clean(Args.Str(item, "note")) : old?.Note ?? string.Empty,
@@ -486,9 +503,9 @@ namespace AIchatREVIT.Tools.Core
             if (old != null)
             {
                 next.History.AddRange(old.History);
-                if (old.Text != next.Text)
+                if (old.Text != next.Text || old.Page != next.Page)
                 {
-                    next.History.Add(day + " lời cũ: " + old.Text);
+                    next.History.Add(day + " lời cũ" + (old.Page > 0 ? " (trang " + ShopErrors.Number(old.Page) + ")" : string.Empty) + ": " + old.Text);
                 }
 
                 if (old.Fixed != next.Fixed)

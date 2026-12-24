@@ -30,6 +30,8 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Số mục "số liệu còn thiếu" của một tờ, và số file đã xuất của một lần trình.</summary>
         public const int MaxShopMissing = 10;
 
+        public const int MaxShopPage = 100000;
+
         public const int MaxShopFiles = 100;
 
         /// <summary>Độ dài tối đa của một ô chữ ngắn (tên, nội dung, ghi chú) và của lời một góp ý.</summary>

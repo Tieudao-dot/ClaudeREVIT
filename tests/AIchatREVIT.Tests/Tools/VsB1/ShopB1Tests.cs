@@ -172,7 +172,13 @@ namespace AIchatREVIT.Tests.Tools.VsB1
                 rig.H.Ok("create_revisions", "{\"description\":\"Sửa thêm\",\"sheets\":[\"A102\"]}");
                 Assert.Contains("revised_without_comment", Problems(rig.H.Ok("check_shop_sheets", "{}"), "A102"));
 
+                // Mã ghi chú có thể đổi sang ghi chú khác: lời / trang khác bản đã ghi thì thẻ cảnh báo, lịch sử giữ lời cũ.
+                JsonValue moved = rig.H.Ok("shop_register", "{\"comments\":{\"id\":1,\"items\":[{\"id\":\"GY-1\",\"page\":2,\"text\":\"Lời khác\"}]}}");
+                Assert.Equal("GY-1", Assert.Single(moved["words_or_page_changed"].Items).AsString);
+                Assert.Contains(rig.H.Confirmation.Asked.Last().DataLines, l => l.StartsWith("CHÚ Ý GY-1") && l.Contains("Bí mật"));
+
                 ShopComment comment = rig.Data.Submissions[0].Comments.Single();
+                Assert.Contains(comment.History, x => x.Contains("Bí mật công trình"));
                 Assert.True(comment.Fixed);
                 Assert.Contains(comment.History, h => h.EndsWith("đã sửa"));
             }
@@ -256,7 +262,7 @@ namespace AIchatREVIT.Tests.Tools.VsB1
                 ProjectListing listing = ProjectScanner.Scan(rig.Box.Folder, true, ProjectSandbox.Wait, CancellationToken.None);
                 PdfComment comment = Assert.Single(reader.Read(listing, listing.Files.Single(f => f.Name == "gop-y.pdf").Number, CancellationToken.None).Comments);
                 rig.H.Ok("shop_register", "{\"reply\":{\"id\":1,\"result\":\"returned\",\"date\":\"2026-12-28\"}}");
-                rig.H.Ok("shop_register", "{\"comments\":{\"id\":1,\"items\":[{\"id\":\"" + comment.Id + "\",\"sheet\":\"KT-01\",\"text\":\"" + comment.Text + "\"}]}}");
+                rig.H.Ok("shop_register", "{\"comments\":{\"id\":1,\"items\":[{\"id\":\"" + comment.Id + "\",\"sheet\":\"KT-01\",\"page\":" + comment.Page + ",\"text\":\"" + comment.Text + "\"}]}}");
                 Assert.Contains("comment_open", Problems(rig.H.Ok("check_shop_sheets", "{}"), "KT-01"));
                 rig.H.Ok("create_text_notes", "{\"view_id\":" + plan.Id + ",\"notes\":[{\"at\":[100,100],\"text\":\"Đã bổ sung\"}]}");
                 rig.H.Ok("create_revisions", "{\"description\":\"Sửa theo " + comment.Id + "\",\"sheets\":[\"KT-01\"]}");
@@ -366,7 +372,7 @@ namespace AIchatREVIT.Tests.Tools.VsB1
             submission.Files.Add("a.pdf");
             submission.Sheets.Add(new ShopSubmittedSheet("1", "2", 3));
             submission.Replies.Add(new ShopReply("d", ShopData.Approved));
-            var comment = new ShopComment { Id = "GY-1", Sheet = "1", Text = "t", Fixed = true, Note = "n" };
+            var comment = new ShopComment { Id = "GY-1", Sheet = "1", Text = "t", Page = 2, Fixed = true, Note = "n" };
             comment.History.Add("h");
             submission.Comments.Add(comment);
             data.Submissions.Add(submission);

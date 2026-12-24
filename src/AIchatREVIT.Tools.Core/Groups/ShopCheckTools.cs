@@ -92,7 +92,7 @@ namespace AIchatREVIT.Tools.Core
             JsonValue comments = JsonValue.NewArray();
             foreach (var item in open.Take(ToolLimits.MaxShopListedComments))
             {
-                comments.Append(JsonValue.NewObject().Add("submission", item.Id).Add("id", item.Comment.Id).Add("sheet", item.Comment.Sheet).Add("text", item.Comment.Text));
+                comments.Append(JsonValue.NewObject().Add("submission", item.Id).Add("id", item.Comment.Id).Add("sheet", item.Comment.Sheet).Add("page", item.Comment.Page).Add("text", item.Comment.Text));
             }
 
             return JsonValue.NewObject().Add("submissions_total", all.Count).Add("submissions", list).Add("open_comments_total", open.Count).Add("open_comments", comments);

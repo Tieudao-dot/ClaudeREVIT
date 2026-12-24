@@ -229,6 +229,9 @@ namespace AIchatREVIT.Tools.Core
 
         public string Sheet { get; set; } = string.Empty;
 
+        /// <summary>Trang PDF của góp ý (0 = không rõ). Lưu cùng lời để đối chiếu, vì mã có thể đổi khi ghi chú giống hệt nhau bị xoá bớt.</summary>
+        public int Page { get; set; }
+
         public string Text { get; set; } = string.Empty;
 
         public bool Fixed { get; set; }
@@ -280,7 +283,7 @@ namespace AIchatREVIT.Tools.Core
             JsonValue comments = JsonValue.NewArray();
             foreach (ShopComment comment in Comments)
             {
-                comments.Append(JsonValue.NewObject().Add("id", comment.Id).Add("sheet", comment.Sheet).Add("text", comment.Text).Add("fixed", comment.Fixed)
+                comments.Append(JsonValue.NewObject().Add("id", comment.Id).Add("sheet", comment.Sheet).Add("page", comment.Page).Add("text", comment.Text).Add("fixed", comment.Fixed)
                     .Add("note", comment.Note).Add("history", JsonValue.ArrayOf(comment.History)));
             }
 
@@ -324,7 +327,7 @@ namespace AIchatREVIT.Tools.Core
 
             foreach (JsonValue comment in item["comments"].Items)
             {
-                if (string.IsNullOrEmpty(comment["id"].AsString) || comment["sheet"].AsString == null || comment["text"].AsString == null
+                if (string.IsNullOrEmpty(comment["id"].AsString) || comment["sheet"].AsString == null || comment["page"].AsInt64 == null || comment["text"].AsString == null
                     || comment["fixed"].AsBoolean == null || comment["note"].AsString == null || !ShopData.Strings(comment["history"], out List<string> history)
                     || submission.Comment(comment["id"].AsString!) != null)
                 {
@@ -335,6 +338,7 @@ namespace AIchatREVIT.Tools.Core
                 {
                     Id = comment["id"].AsString!,
                     Sheet = comment["sheet"].AsString!,
+                    Page = (int)comment["page"].AsInt64!.Value,
                     Text = comment["text"].AsString!,
                     Fixed = comment["fixed"].AsBoolean!.Value,
                     Note = comment["note"].AsString!,
