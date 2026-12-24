@@ -63,6 +63,9 @@ namespace AIchatREVIT.PdfReader
             {
                 var found = new List<Markup>();
                 var shxWords = new List<Spot>();
+
+                // Mảng /Annots khai cùng một đối tượng hai lần vẫn chỉ là một góp ý.
+                var listed = new HashSet<string>(StringComparer.Ordinal);
                 for (int i = 0; i < list.Data.Count; i++)
                 {
                     if (_examined >= PdfCommentLimits.MaxExamined || _emitted + found.Count >= PdfCommentLimits.MaxMarkups
@@ -73,12 +76,18 @@ namespace AIchatREVIT.PdfReader
                     }
 
                     _examined++;
+                    if (list.Data[i] is IndirectReferenceToken twice && !listed.Add(Key(twice.Data)))
+                    {
+                        continue;
+                    }
+
                     try
                     {
                         Markup? markup = Parse(page, list.Data[i], i, shxWords);
                         if (markup != null)
                         {
                             found.Add(markup);
+                            truncated |= markup.Unread;
                         }
                     }
                     catch (Exception ex) when (!(ex is OutOfMemoryException))
@@ -144,9 +153,15 @@ namespace AIchatREVIT.PdfReader
             }
 
             string kind = Name(dictionary, "Subtype");
-            if (!Kinds.Contains(kind) || !TryBox(page, Get(dictionary, "Rect"), out Box box))
+            if (!Kinds.Contains(kind))
             {
                 return null;
+            }
+
+            // Góp ý mà vị trí hỏng thì không đặt được lên tờ: báo "chưa lấy hết", không bỏ im.
+            if (!TryBox(page, Get(dictionary, "Rect"), out Box box))
+            {
+                throw new FormatException();
             }
 
             string author = Field(Text(dictionary, "T"), PdfCommentLimits.MaxNameChars);
@@ -183,7 +198,17 @@ namespace AIchatREVIT.PdfReader
                 State = Field(Text(dictionary, "State"), PdfCommentLimits.MaxNameChars),
                 Contents = contents,
                 Box = box,
+                Seed = Seed(dictionary),
             };
+
+            // Cờ Hidden (2) và NoView (32): người xem không thấy trên tờ. Mục trạng thái của Acrobat vốn mang cờ này, add-in bỏ qua.
+            if (Resolve(Get(dictionary, "F")) is NumericToken flags && flags.Data >= 0 && flags.Data <= int.MaxValue)
+            {
+                markup.Hidden = ((int)flags.Data & (2 | 32)) != 0;
+            }
+
+            // Lời chỉ nằm trong RC dạng luồng thì không đọc: phải nói là chưa lấy hết, không được coi là "không có lời".
+            markup.Unread = contents.Length == 0 && Resolve(Get(dictionary, "RC")) is StreamToken;
 
             if (kind == "Stamp")
             {
@@ -199,8 +224,9 @@ namespace AIchatREVIT.PdfReader
                 markup.Cloud = true;
             }
 
-            // Chú thích có đường dẫn: điểm đầu của /CL là mũi tên, tức chỗ được nhắc.
-            if (Resolve(Get(dictionary, "CL")) is ArrayToken callout && callout.Data.Count >= 4
+            // Chú thích có đường dẫn: điểm đầu của /CL là mũi tên, tức chỗ được nhắc. /CL chỉ có nghĩa khi /IT là FreeTextCallout
+            // (ISO 32000, bảng 174): có phần mềm ghi /CL thừa vào hộp chữ thường, theo đó thì vị trí nhảy ra góc tờ.
+            if (markup.Intent == "FreeTextCallout" && Resolve(Get(dictionary, "CL")) is ArrayToken callout && callout.Data.Count >= 4
                 && Number(callout.Data[0], out double tipX) && Number(callout.Data[1], out double tipY))
             {
                 (markup.AnchorX, markup.AnchorY) = Display(page, tipX, tipY);
@@ -234,6 +260,27 @@ namespace AIchatREVIT.PdfReader
             }
 
             return markup;
+        }
+
+        /// <summary>
+        /// Phần riêng của mã ổn định khi không có /NM: khung theo toạ độ của file (0,1 điểm) và ngày tạo nguyên văn (tới giây), để
+        /// thêm một góp ý sát bên cạnh không "lấy" mất mã của góp ý cũ.
+        /// </summary>
+        private string Seed(DictionaryToken dictionary)
+        {
+            var seed = new StringBuilder();
+            if (Resolve(Get(dictionary, "Rect")) is ArrayToken rect)
+            {
+                foreach (IToken corner in rect.Data.Take(4))
+                {
+                    if (Number(corner, out double value))
+                    {
+                        seed.Append(value.ToString("0.#", CultureInfo.InvariantCulture)).Append(' ');
+                    }
+                }
+            }
+
+            return seed.Append(Field(Text(dictionary, "CreationDate"), PdfCommentLimits.MaxNameChars)).ToString();
         }
 
         // ---------------- toạ độ ----------------
@@ -749,6 +796,9 @@ namespace AIchatREVIT.PdfReader
             public string Quoted = string.Empty;
             public string Nearby = string.Empty;
             public Box Box;
+            public string Seed = string.Empty;
+            public bool Hidden;
+            public bool Unread;
             public double AnchorX = double.NaN;
             public double AnchorY = double.NaN;
             public readonly List<Box> Quads = new List<Box>();
@@ -765,6 +815,7 @@ namespace AIchatREVIT.PdfReader
                     Key, Parent, Group ? "G" : string.Empty, Kind, Cloud || Intent.Contains("Cloud") ? "Cloud" : Intent, Id, Author, Created, Modified,
                     StateModel, State, Percent(x, page.Width).ToString(CultureInfo.InvariantCulture),
                     Percent(page.Height - y, page.Height).ToString(CultureInfo.InvariantCulture), sheet, Extra, Contents, Quoted, Nearby,
+                    Seed, Hidden ? "H" : string.Empty,
                 };
                 return string.Join(Separator.ToString(), fields);
             }

@@ -315,7 +315,7 @@ namespace AIchatREVIT.Tests.Projects
         {
             var pdf = new CommentPdf();
             int note = pdf.Add(Annot("Text", "1 1 9 9", "/Contents (lap)"));
-            pdf.Page(Drawing, Enumerable.Repeat(Ref(note), 300000));
+            pdf.Page(Drawing, Enumerable.Range(0, 60000).Select(i => Annot("Text", "1 1 9 9", "/Contents (lap)")));
             pdf.Page(Drawing, new[] { Ref(note) });
             DocumentContent content = Read(pdf.Build());
             Assert.Equal(ReadStatus.Partial, content.Status);
@@ -338,6 +338,8 @@ namespace AIchatREVIT.Tests.Projects
                 box.WriteBytes("gop-y.pdf", ReviewSet());
                 box.WriteBytes("khong-gop-y.pdf", new CommentPdf().Page(Drawing, new string[0]).Build());
                 box.Write("ghi-chu.txt", "tuong 220");
+                box.Write("mo-hinh.rvt", "x");
+                box.Write("mo-hinh.rfa", "x");
                 box.Write("mo-hinh.0001.rvt", "x");
                 box.Write("mo-hinh.0012.RFA", "x");
                 box.Write("Nha A.2024.rvt", "x");
@@ -352,10 +354,10 @@ namespace AIchatREVIT.Tests.Projects
 
                 JsonValue list = Call(provider, ProjectToolProvider.ListFilesName, "{}");
                 Assert.Equal(2, list["revit_backups_not_listed"].AsInt64);
-                Assert.Equal(4, list["total"].AsInt64);
+                Assert.Equal(6, list["total"].AsInt64);
                 Assert.Contains(list["files"].Items, f => f["name"].AsString == "Nha A.2024.rvt");
 
-                long[] numbers = list["files"].Items.Where(f => f["kind"].AsString != "Revit").Select(f => f["n"].AsInt64!.Value).ToArray();
+                long[] numbers = list["files"].Items.Where(f => f["kind"].AsString != "Revit" && !f["name"].AsString!.EndsWith(".rfa", StringComparison.Ordinal)).Select(f => f["n"].AsInt64!.Value).ToArray();
                 JsonValue result = Call(provider, ProjectToolProvider.ReadFilesName,
                     "{\"list_id\":\"" + list["list_id"].AsString + "\",\"comments_only\":true,\"numbers\":[" + string.Join(",", numbers) + "]}");
                 Assert.Equal(2, Assert.Single(consent.Questions).Files.Count);

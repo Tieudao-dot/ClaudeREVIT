@@ -12,6 +12,8 @@ thái "Completed", một đám mây có lời, một gạch ngang chữ, một n
 | Thử trang xoay ngang | Vị trí đúng như nhìn trên màn hình |
 | Thử PDF scan có chữ viết tay | Trợ lý nói rõ không đọc được chữ viết tay |
 | Thử PDF không có ghi chú | Đọc như trước |
-| Để một file `.0001.rvt` trong thư mục, hỏi "Thư mục có file gì?" | Không liệt kê bản sao lưu, có báo số bản sao lưu |
+| Để `nha.rvt` và `nha.0001.rvt` trong thư mục, hỏi "Thư mục có file gì?" | Không liệt kê bản sao lưu, có báo số bản sao lưu |
+| Để riêng một file `khac.0001.rvt` (không có `khac.rvt` cạnh nó) | Vẫn được liệt kê |
+| Trong Acrobat thêm hai tô sáng sát nhau, đọc góp ý, xoá một cái, lưu, đọc lại | Cái còn lại giữ nguyên mã `GY-…` |
 
 Ghi lại phần mềm đã tạo PDF và mọi mục bị thiếu hay sai chỗ.
