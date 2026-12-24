@@ -26,7 +26,8 @@
   that path can show the Windows account name. Same rule as tests/AIchatREVIT.Tests/BuildPathTests.cs; the common root
   "/_/" (PathMap in Directory.Build.props) is the only one allowed. Three places are checked: the folder as text (UTF-8 and
   UTF-16, any letter case) in .dll, .exe, .pdb, .json, .config, .addin; the .pdb path written in our .dll / .exe; the
-  source file names in our .pdb. The last two also catch a file built on another machine or in another folder.
+  source file names and the Source Link table in our .pdb. The last two also catch a file built on another machine or in
+  another folder.
   Folders other than out/Revit<version>/ (for example out/_kiem-tra) are not packed and not checked.
   Exit code 0 = OK, 1 = problem (the reason is printed). Messages are ASCII (Windows PowerShell 5.1 reads files without BOM as ANSI).
 
@@ -152,7 +153,7 @@ function Get-PdbSourceName([byte[]]$pdb) {
             $size, $start = Read-CompressedInt $pdb ($blobs + $part)
             $parts.Add([System.Text.Encoding]::UTF8.GetString($pdb, $start, $size))
         }
-        [string]::Join($separator, $parts)
+        [string]::Join($separator, $parts.ToArray())
     }
 }
 
@@ -165,11 +166,15 @@ function Get-BuildPathProblem([string]$name, [byte[]]$bytes) {
     }
     if ($name -notmatch '(?i)^AIchatREVIT\.') { return $null }
     if ($name -match '(?i)\.(dll|exe)$') {
-        foreach ($match in [regex]::Matches($content, 'RSDS[\s\S]{20}([^\x00]{1,1000}\.pdb)\x00')) {
+        foreach ($match in [regex]::Matches($content, 'RSDS[\s\S]{20}([^\x00]{1,1000}\.(?i:pdb))\x00')) {
             if (-not $match.Groups[1].Value.StartsWith($commonRoot, [System.StringComparison]::Ordinal)) { return "its .pdb path is not under '$commonRoot'" }
         }
     }
     elseif ($name -match '(?i)\.pdb$') {
+        # Source Link table (plain JSON inside the PDB): its keys are folders of the machine that built the file.
+        foreach ($match in [regex]::Matches($content, '\{"documents":\{"([^"]*)"')) {
+            if (-not $match.Groups[1].Value.StartsWith($commonRoot, [System.StringComparison]::Ordinal)) { return "its Source Link table names a folder outside '$commonRoot'" }
+        }
         try { $sources = @(Get-PdbSourceName $bytes) }
         catch { return "its source file names cannot be read ($($_.Exception.Message))" }
         if ($sources.Count -eq 0) { return 'it names no source file' }
@@ -256,10 +261,15 @@ foreach ($version in $RevitVersions) {
     }
 
     # Build machine path, then device management: private keys and Sheet links must never ship (only the owner's Apps Script holds them).
+    $base = (Resolve-Path -LiteralPath $dir).Path.TrimEnd('\', '/')
     foreach ($file in Get-ChildItem -LiteralPath $dir -Recurse -File -Force) {
         $bytes = [System.IO.File]::ReadAllBytes($file.FullName)
         $pathProblem = Get-BuildPathProblem $file.Name $bytes
-        if ($pathProblem) { $problems.Add("Revit${version}: $($file.Name): $pathProblem (see PathMap in Directory.Build.props; rebuild)") }
+        if ($pathProblem) {
+            # Path inside the version folder: the same file name can also sit in pdf/ or cad/.
+            $where = $file.FullName.Substring($base.Length + 1).Replace('\', '/')
+            $problems.Add("Revit${version}/${where}: $pathProblem (see PathMap in Directory.Build.props; rebuild)")
+        }
         $texts = @([System.Text.Encoding]::ASCII.GetString($bytes), [System.Text.Encoding]::Unicode.GetString($bytes))
         foreach ($marker in $secretMarkers) {
             foreach ($text in $texts) {
@@ -271,7 +281,6 @@ foreach ($version in $RevitVersions) {
         }
     }
 
-    $base = (Resolve-Path -LiteralPath $dir).Path.TrimEnd('\', '/')
     foreach ($item in Get-ChildItem -LiteralPath $dir -Recurse -Force) {
         $relative = $item.FullName.Substring($base.Length + 1).Replace('\', '/')
         if (-not $item.PSIsContainer) { $total++ }

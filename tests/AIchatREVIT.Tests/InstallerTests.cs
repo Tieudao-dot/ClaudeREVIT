@@ -867,9 +867,10 @@ namespace AIchatREVIT.Tests
             int loop = script.IndexOf("foreach ($file in Get-ChildItem -LiteralPath $dir -Recurse -File -Force)", StringComparison.Ordinal);
             int scan = script.IndexOf("$pathProblem = Get-BuildPathProblem $file.Name $bytes", StringComparison.Ordinal);
             Assert.True(loop > 0 && scan > loop, "check-package.ps1 phải quét từng file sẽ đóng gói");
-            Assert.Contains("if ($pathProblem) { $problems.Add(", script);
+            Assert.Contains("$problems.Add(\"Revit${version}/${where}: $pathProblem", script);
         }
 
+        /// <summary>Mọi ca đi chung hai gói (một sạch, một bẩn) để chỉ chạy PowerShell hai lần; mỗi ca bẩn phải có đúng dòng của nó, đúng lý do.</summary>
         [Fact]
         public void CheckPackage_RejectsFilesThatCarryTheBuildMachinePath()
         {
@@ -879,39 +880,66 @@ namespace AIchatREVIT.Tests
                 return; // như bài trên: CI Windows luôn có PowerShell
             }
 
-            var roots = new List<string>();
+            const string Folder = "contains the source folder of the build machine";
+            const string PdbPath = "its .pdb path is not under '/_/'";
+            const string SourceName = "a source file name is not under '/_/'";
+            const string SourceLink = "its Source Link table names a folder outside '/_/'";
+            const string Unreadable = "its source file names cannot be read";
+
             string source = RepoLayout.Root.TrimEnd('/', '\\');
             string built = Path.Combine(AppContext.BaseDirectory, "AIchatREVIT.Json");
+            byte[] library = File.ReadAllBytes(built + ".dll");
             byte[] symbols = File.ReadAllBytes(built + ".pdb");
-            void Check(int expected, string what, string file, byte[] content)
-            {
-                string root = NewPackage(roots);
-                File.WriteAllBytes(Touch(root, "Revit2024", "AIchatREVIT", file), content);
-                int exitCode = RunCheck(shell, root, out string output);
-                Assert.True(exitCode == expected, what + ": mã thoát " + exitCode + "\n" + output);
-                Assert.True(expected == 0 || output.Contains(file + ": "), what + ": phải nêu tên file\n" + output);
-            }
+            byte[] Text(string text) => Encoding.UTF8.GetBytes(text);
+            byte[] Link(string folder) => symbols.Concat(Text("\0{\"documents\":{\"" + folder + "*\":\"https://example.invalid/*\"}}")).ToArray();
+            string outsidePdb = "C:\\Users\\ten-may\\src\\AIchatREVIT.Json.pdb";
 
+            var roots = new List<string>();
             try
             {
+                string clean = NewPackage(roots);
+                void Clean(string file, byte[] content) => File.WriteAllBytes(Touch(clean, "Revit2024", "AIchatREVIT", file), content);
+
                 // Sạch: file thật vừa build; đường dẫn của nhà phát hành trong thư viện bên thứ ba không phải của mình.
-                Check(0, "dll thật", "AIchatREVIT.Json.dll", File.ReadAllBytes(built + ".dll"));
-                Check(0, "pdb thật", "AIchatREVIT.Json.pdb", symbols);
-                Check(0, "thư viện bên thứ ba", "ACadSharp.dll", DebugEntry("D:\\a\\ACadSharp\\ACadSharp.pdb"));
+                Clean("AIchatREVIT.Json.dll", library);
+                Clean("AIchatREVIT.Json.pdb", symbols);
+                Clean("ACadSharp.dll", DebugEntry("D:\\a\\ACadSharp\\ACadSharp.pdb"));
+                Clean("AIchatREVIT.GocChung.dll", DebugEntry("/_/src/AIchatREVIT.Json/AIchatREVIT.Json.pdb"));
+                Clean("AIchatREVIT.LinkChung.pdb", Link("/_/"));
+                AssertCheck(shell, clean, 0, "file sạch");
 
-                // Thư mục mã nguồn dạng chữ: UTF-8, UTF-16 (cả khi lệch một byte), khác hoa thường, trong file cấu hình.
-                Check(1, "utf-8", "AIchatREVIT.Json.dll", Encoding.UTF8.GetBytes("MZ\0" + source + "\0"));
-                Check(1, "utf-16", "AIchatREVIT.Json.dll", Encoding.Unicode.GetBytes("MZ" + source));
-                Check(1, "utf-16 lệch một byte", "AIchatREVIT.Json.dll", new byte[] { 1 }.Concat(Encoding.Unicode.GetBytes("MZ" + source)).ToArray());
-                Check(1, "khác hoa thường", "AIchatREVIT.Json.dll", Encoding.UTF8.GetBytes("MZ\0" + source.ToUpperInvariant() + "\0"));
-                Check(1, "gạch chéo xuôi", "AIchatREVIT.Json.pdb", symbols.Concat(Encoding.UTF8.GetBytes(source.Replace('\\', '/'))).ToArray());
-                Check(1, "gạch chéo kép trong json", "AIchatREVIT.Addin.deps.json", Encoding.UTF8.GetBytes("{\"p\":\"" + source.Replace("\\", "\\\\") + "\"}"));
+                var bad = new List<(string File, string Reason, byte[] Content)>
+                {
+                    // Thư mục mã nguồn dạng chữ: UTF-8, UTF-16 (cả khi lệch một byte), khác hoa thường, trong file cấu hình.
+                    ("AIchatREVIT.Utf8.dll", Folder, Text("MZ\0" + source + "\0")),
+                    ("AIchatREVIT.Utf16.dll", Folder, Encoding.Unicode.GetBytes("MZ" + source)),
+                    ("AIchatREVIT.Lech.dll", Folder, new byte[] { 1 }.Concat(Encoding.Unicode.GetBytes("MZ" + source)).ToArray()),
+                    ("AIchatREVIT.HoaThuong.dll", Folder, Text("MZ\0" + source.ToUpperInvariant() + "\0")),
+                    ("AIchatREVIT.GachXuoi.pdb", Folder, symbols.Concat(Text(source.Replace('\\', '/'))).ToArray()),
+                    ("AIchatREVIT.Json.deps.json", Folder, Text("{\"p\":\"" + source.Replace("\\", "\\\\") + "\"}")),
 
-                // Build ở máy khác hay thư mục khác: đường dẫn .pdb trong .dll, tên file mã trong .pdb.
-                Check(1, "đường dẫn .pdb của máy khác", "AIchatREVIT.Json.dll", DebugEntry("C:\\Users\\ten-may\\src\\AIchatREVIT.Json.pdb"));
-                Check(0, "đường dẫn .pdb dưới gốc chung", "AIchatREVIT.Json.dll", DebugEntry("/_/src/AIchatREVIT.Json/AIchatREVIT.Json.pdb"));
-                Check(1, "tên file mã ngoài gốc chung", "AIchatREVIT.Json.pdb", ReplaceBytes(symbols, new byte[] { 1, (byte)'_' }, new byte[] { 1, (byte)'x' }));
-                Check(1, "pdb không đọc được", "AIchatREVIT.Json.pdb", Encoding.ASCII.GetBytes("Microsoft C/C++ MSF 7.00 0123456789"));
+                    // Build ở máy khác hay thư mục khác: đường dẫn .pdb trong .dll / .exe, tên file mã và bảng Source Link trong .pdb.
+                    ("AIchatREVIT.MayKhac.dll", PdbPath, DebugEntry(outsidePdb)),
+                    ("AIchatREVIT.DuoiHoa.dll", PdbPath, DebugEntry("C:\\src\\AIchatREVIT.Json.PDB")),
+                    ("AIchatREVIT.HaiMuc.dll", PdbPath, DebugEntry("/_/src/a.pdb").Concat(DebugEntry(outsidePdb)).ToArray()),
+                    ("cad/AIchatREVIT.CadReader.exe", PdbPath, DebugEntry(outsidePdb)),
+                    ("pdf/AIchatREVIT.PdfReader.exe", PdbPath, DebugEntry(outsidePdb)),
+                    ("AIchatREVIT.TenFile.pdb", SourceName, ReplaceBytes(symbols, new byte[] { 1, (byte)'_' }, new byte[] { 1, (byte)'x' })),
+                    ("AIchatREVIT.Link.pdb", SourceLink, Link("C:\\\\src\\\\")),
+                    ("AIchatREVIT.Cu.pdb", Unreadable, Text("Microsoft C/C++ MSF 7.00 0123456789")),
+                };
+
+                string dirty = NewPackage(roots);
+                foreach ((string file, string _, byte[] content) in bad)
+                {
+                    File.WriteAllBytes(Touch(dirty, new[] { "Revit2024", "AIchatREVIT" }.Concat(file.Split('/')).ToArray()), content);
+                }
+
+                Assert.Equal(1, RunCheck(shell, dirty, out string output));
+                foreach ((string file, string reason, byte[] _) in bad)
+                {
+                    Assert.True(output.Contains("Revit2024/AIchatREVIT/" + file + ": " + reason), file + ": phải bị từ chối vì \"" + reason + "\"\n" + output);
+                }
             }
             finally
             {

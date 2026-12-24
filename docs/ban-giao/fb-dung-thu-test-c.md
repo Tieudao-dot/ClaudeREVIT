@@ -25,3 +25,23 @@ Số: net10.0 6308/6308; build 2024–2027 0 lỗi 0 cảnh báo; test biên d�
 canh cả bản đủ thì thêm bước quét vào `build.ps1` / `installer/check-package.ps1`.
 
 **Chưa kiểm được:** build và bài canh trên Windows / net48 thật (đường dẫn `D:\a\…`: mới gọi thử hàm đổi tiền tố của trình biên dịch trên Linux), Inno Setup, Revit thật.
+
+## Soát bước quét đường dẫn máy build trong `check-package.ps1` (cb41349)
+
+**Kết luận: ĐẠT trên máy cloud sau ba sửa nhỏ. Chưa chạy trên Windows, chưa chạy bằng Windows PowerShell 5.1.**
+
+| Tìm được | Đã sửa |
+| --- | --- |
+| Bỏ `EnableSourceLink=false` mà kiểm bằng script ở thư mục khác thì gói vẫn qua: bảng Source Link trong `.pdb` còn thư mục máy build | Đọc khoá của bảng đó trong `.pdb` của mình, phải dưới `/_/` |
+| Dòng từ chối chỉ ghi tên file, mà `AIchatREVIT.Json.dll` / `.pdb` nằm ở hai, ba chỗ trong một đời | Ghi đường dẫn trong thư mục đời |
+| `[string]::Join` nhận `List[string]`: nghi Windows PowerShell 5.1 có thể chọn nạp chồng khác (suy đoán, không chạy được) | Đưa `.ToArray()`; thêm: đuôi `.PDB` viết hoa cũng được xét |
+
+Bài test gộp mọi ca vào hai gói (hai lần chạy PowerShell thay cho 13, khoảng 6,6 giây trước khi gộp), mỗi ca bẩn phải bị từ chối đúng lý do; thêm ca `cad/`, `pdf/`.
+
+Đã kiểm: build bốn đời sạch, gói `out/` thật 227 file đạt; bỏ `PathMap` (build ở thư mục khác): 104 dòng từ chối, đủ `.dll` / `.exe` / `.pdb` của mình; bỏ
+`EnableSourceLink=false`: 52 `.pdb` bị từ chối; bộ đọc tên file trong script ra đúng như bộ đọc của .NET trên 52 `.pdb` (2 620 tên); thư mục mã nguồn có
+tiếng Việt, ngoặc vuông, nháy, `$`, `&`; cấy 9 lỗi vào script đều đỏ. Script chạy khoảng 2,3 giây (trước 0,6 giây). net10.0 6310/6310; test biên dịch ba
+nền 0 lỗi.
+
+**Còn lại (không sửa):** mã nguồn ở gốc ổ Linux trùng đoạn đường dẫn hợp lệ (vd `/src`, `/tests`) thì đỏ oan (bài canh `BuildPathTests` cũng vậy; không
+xảy ra với đường dẫn Windows có ổ đĩa); `.pdb` nhúng trong `.dll` (`DebugType=embedded`, dự án không dùng) thì tên file mã bị nén, không đọc được.
