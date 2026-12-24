@@ -87,3 +87,4 @@ Test: `Tools/VsB1/`, `FakeRevit.VsB1.cs`. Test cũ sửa: `ToolPackTests` (lện
 - Mã, test, skill, tài liệu: xong. Chưa có bước test độc lập.
 - 24/12/2026, sau khi gộp `rvt/ve-shop` @ c582c6a (A6, A8 đã vào) và `rvt/ve-shop-a9-kiem`: build add-in bốn đời 0 lỗi, 0 cảnh báo; biên dịch test ba nền 0 lỗi;
   `test-shards.sh` GREEN, 6 034 bài (net10.0). Chưa chạy CI.
+- Sau đó gộp tiếp `rvt/ve-shop` @ c36a021 (A9, CI ba máy, sửa nhỏ): bốn đời 0 lỗi, biên dịch test ba nền 0 lỗi, `test-shards.sh` GREEN 6 056 bài. Gói shop 32 662, tổng 144 305 / 145 000.
