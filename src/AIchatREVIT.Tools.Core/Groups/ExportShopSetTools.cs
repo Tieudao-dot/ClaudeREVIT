@@ -97,6 +97,15 @@ namespace AIchatREVIT.Tools.Core
             return context => Run(context, args, pdf, format, combine, name, pattern, wanted, layers);
         }
 
+        private static string PartlyDone(ExportFolder folder, List<Item> printable, int failedAt)
+        {
+            string written = string.Join(", ", printable.Take(failedAt).Where(i => i.Files.Count > 0)
+                .Select(i => i.Sheet.Number + " (" + System.IO.Path.GetFileName(i.Files[0]) + ")"));
+            return " The export stopped at sheet " + printable[failedAt].Sheet.Number + ". Already in " + folder.DisplayPath + ": " + written
+                + ". Not exported: " + string.Join(", ", printable.Skip(failedAt).Select(i => i.Sheet.Number))
+                + " (a partial file of sheet " + printable[failedAt].Sheet.Number + " may be there). Tell the user; export the rest again.";
+        }
+
         /// <summary>Loại có category Revit cụ thể (không phải nhóm "family").</summary>
         private static bool IsMappable(ElementCategoryDef category) =>
             category.RevitCategories.Count > 0 && category.RevitCategories.All(c => c.StartsWith("OST_", StringComparison.Ordinal));
@@ -226,13 +235,24 @@ namespace AIchatREVIT.Tools.Core
                 {
                     Item item = printable[i];
                     int order = items.IndexOf(item) + 1;
-                    string stem = M2Files.Stem(folder, ShopSet.FileName(pattern, item.Sheet.Number, item.Sheet.Name, item.Sheet.CurrentNumber, order, items.Count), extension);
+                    int room = Math.Min(ToolLimits.MaxExportFileNameChars, M2Files.StemRoom(folder, extension));
+                    string stem = M2Files.Stem(folder, ShopSet.FileName(pattern, item.Sheet.Number, item.Sheet.Name, item.Sheet.CurrentNumber, order, items.Count, room), extension);
                     int filesBefore = files.Count;
                     int incompleteBefore = incomplete.Count;
-                    ExportSheetTools.ExportOne(folder, stem, extension, files, failed, item.Sheet.Number, fileName => pdf
-                        ? writer.ExportM2Pdf(new[] { item.Sheet.Id }, hold.RevitFolder, fileName)
-                        : writer.ExportVsA8Dwg(item.Sheet.Id, hold.RevitFolder, fileName, options), hold, incomplete);
-                    item.Files.AddRange(files.Skip(filesBefore));
+                    try
+                    {
+                        ExportSheetTools.ExportOne(folder, stem, extension, files, failed, item.Sheet.Number, fileName => pdf
+                            ? writer.ExportM2Pdf(new[] { item.Sheet.Id }, hold.RevitFolder, fileName)
+                            : writer.ExportVsA8Dwg(item.Sheet.Id, hold.RevitFolder, fileName, options), hold, incomplete);
+                    }
+                    catch (Exception ex) when (files.Count > 0)
+                    {
+                        // Lỗi giữa chừng: nói đúng tờ nào đã ra file và tờ nào chưa, thay vì chỉ một câu lỗi.
+                        throw new ToolException(ex.Message + PartlyDone(folder, printable, i), ex);
+                    }
+
+                    // DWG không gộp view: Revit ghi thêm file xref "<tờ>-<view>"; file của tờ là tên ngắn nhất.
+                    item.Files.AddRange(files.Skip(filesBefore).OrderBy(f => System.IO.Path.GetFileName(f).Length));
                     item.Status = files.Count == filesBefore ? "failed" : incomplete.Count > incompleteBefore ? "check" : "ok";
                 }
 

@@ -158,6 +158,8 @@ namespace AIchatREVIT.Tools.Core
             VsA8Revisions? final = null;
             WriteOutcome<bool> outcome = context.Write(intent, writer =>
             {
+                // Đọc lại mốc so sánh ngay trước khi ghi: thẻ phát hành có thể mở lâu, khách sửa gì trong lúc đó không tính cho lệnh này.
+                VsA8Revisions before = context.Backend.VsA8ReadRevisions();
                 revisionId = existing?.Id ?? writer.VsA8CreateRevision(description, date, by, to, sequenceId);
                 foreach (Cloud cloud in clouds)
                 {
@@ -181,7 +183,7 @@ namespace AIchatREVIT.Tools.Core
 
                 writer.VsA8Regenerate();
                 final = context.Backend.VsA8ReadRevisions();
-                CheckOnlyTargetsChanged(data, final, targets, revisionId);
+                CheckOnlyTargetsChanged(before, final, targets, revisionId);
                 return true;
             });
 
@@ -217,7 +219,8 @@ namespace AIchatREVIT.Tools.Core
             var result = new List<VsA8Sheet>();
             foreach (string number in wanted)
             {
-                VsA8Sheet sheet = data.Sheets.FirstOrDefault(s => string.Equals(s.Number.Trim(), number, StringComparison.OrdinalIgnoreCase))
+                VsA8Sheet sheet = data.Sheets.FirstOrDefault(s => string.Equals(s.Number.Trim(), number, StringComparison.Ordinal))
+                    ?? data.Sheets.FirstOrDefault(s => string.Equals(s.Number.Trim(), number, StringComparison.OrdinalIgnoreCase))
                     ?? throw new ToolException("sheets: " + ToolErrors.NotFound("sheet", number, data.Sheets.Select(s => s.Number)) + " Give sheet numbers. Nothing was changed.");
                 if (!result.Contains(sheet))
                 {
@@ -377,6 +380,14 @@ namespace AIchatREVIT.Tools.Core
             }
 
             double smallest = context.Units.Mm(1);
+
+            // Đỉnh trùng liền nhau (vd lặp đỉnh đầu để "khép vòng") làm Revit không dựng được đoạn thẳng: bỏ bớt.
+            points = ShopSet.WithoutRepeatedPoints(points, smallest);
+            if (points.Count < 3)
+            {
+                throw new ToolException(path + ": the cloud outline has no area: it needs at least 3 different points. Nothing was changed.");
+            }
+
             double width = points.Max(p => p.X) - points.Min(p => p.X);
             double height = points.Max(p => p.Y) - points.Min(p => p.Y);
             if (width < smallest || height < smallest || Math.Abs(ShopSet.SignedArea(points)) < smallest * smallest)
@@ -452,17 +463,25 @@ namespace AIchatREVIT.Tools.Core
             }
 
             JsonValue current = JsonValue.NewObject();
-            foreach (VsA8Sheet sheet in data.Sheets.Where(s => s.CurrentId.HasValue).Take(ToolLimits.MaxRevisionSheets))
+            List<VsA8Sheet> revised = data.Sheets.Where(s => s.CurrentId.HasValue).ToList();
+            foreach (VsA8Sheet sheet in revised.Take(ToolLimits.MaxRevisionSheets))
             {
                 current.Add(sheet.Number, sheet.CurrentNumber);
             }
 
-            return JsonValue.NewObject()
+            JsonValue body = JsonValue.NewObject()
                 .Add("numbering", NumberingName(data.Numbering))
                 .Add("sequences", sequences)
                 .Add("total", data.Revisions.Count)
                 .Add("revisions", revisions)
                 .Add("current_by_sheet", current);
+            if (revised.Count > ToolLimits.MaxRevisionSheets)
+            {
+                body.Add("revised_sheet_count", revised.Count);
+            }
+
+            // Lệnh này không có trang hay bộ lọc: quá trần thì tự cắt danh sách (kèm tổng số) thay vì báo lỗi mãi.
+            return ResultFit.Fit(body, ToolLimits.MaxResultChars);
         }
     }
 }

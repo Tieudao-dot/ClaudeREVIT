@@ -71,12 +71,13 @@ namespace AIchatREVIT.Tools.Core
             if (_recording)
             {
                 // Lượt chạy thử chỉ có bước tạo mới (bộ chạy không chạy bước sửa / xoá ở đây). Bước tạo mới mà đòi xoá thì lệnh sai: từ chối.
-                return CurrentKind == StepKind.Create && !intent.Destructive
+                return CurrentKind == StepKind.Create && !intent.Destructive && intent.IrreversibleWarning == null
                     ? SafetyDecision.Allow
                     : SafetyDecision.Refuse(RunStepsErrors.StepNotAllowedKind);
             }
 
-            if (CurrentKind != StepKind.Create || intent.Destructive)
+            // Việc khó đảo (A8: phát hành lần sửa) không bao giờ nằm trong kế hoạch đã duyệt: luôn đi cổng thật để hỏi.
+            if (CurrentKind != StepKind.Create || intent.Destructive || intent.IrreversibleWarning != null)
             {
                 return _inner.Review(intent);
             }
