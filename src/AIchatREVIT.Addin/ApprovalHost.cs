@@ -35,21 +35,30 @@ namespace AIchatREVIT.Addin
             UIApplication? app = _current;
             if (app == null)
             {
+                SafetyServices.Errors?.AutoDeclined("chat_pane: no Revit context");
                 return false;
             }
 
             try
             {
                 DockablePane pane = app.GetDockablePane(ChatPaneHost.PaneId);
-                if (!pane.IsShown())
+                if (pane.IsShown())
                 {
-                    pane.Show();
+                    return true;
                 }
 
-                return pane.IsShown();
+                pane.Show();
+                bool shown = pane.IsShown();
+                if (!shown)
+                {
+                    SafetyServices.Errors?.AutoDeclined("chat_pane: was hidden, not reported visible right after Show()");
+                }
+
+                return shown;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                SafetyServices.Errors?.AutoDeclined("chat_pane: error", ex);
                 return false;
             }
         }

@@ -321,8 +321,15 @@ namespace AIchatREVIT.Tools
 
         public int Delete(IReadOnlyList<long> ids)
         {
-            ICollection<ElementId> deleted = _doc.Delete(ids.Select(RevitCompat.ToId).ToList());
-            return deleted?.Count ?? 0;
+            try
+            {
+                ICollection<ElementId> deleted = _doc.Delete(ids.Select(RevitCompat.ToId).ToList());
+                return deleted?.Count ?? 0;
+            }
+            catch (Autodesk.Revit.Exceptions.ArgumentException ex)
+            {
+                throw new ToolException(ToolErrors.DeleteRefusedByRevit, ex);
+            }
         }
 
         public void Move(IReadOnlyList<long> ids, Vector3 offset)
@@ -359,12 +366,20 @@ namespace AIchatREVIT.Tools
                 return result;
             }
 
-            // Lên tầng khác: chép ngang (bản sao vẫn ở tầng cũ), rồi đổi tầng chân của từng bản sao sang tầng đích, giữ độ lệch so
-            // với tầng. Revit tự nâng phần tử theo tầng mới. Phần tử gắn trên phần tử khác cũng được chép (cửa trên tường) thì đi
-            // theo phần tử chủ, không đổi riêng.
+            // Lên tầng khác: chép THẲNG lên đúng cao độ (dịch Z bằng chênh cao hai tầng), rồi mới gắn vào tầng đích. S3 (dùng thử 24/12/2026,
+            // Revit 2024): chép tại chỗ rồi đổi tầng của tường thì cửa trên tường ở lại cao độ cũ ("Can't cut instance out of Wall") và cả
+            // lệnh bị huỷ; chép theo Z thì Revit tự đưa cửa đi cùng và tự gắn tường, cửa vào tầng mới.
             Level target = GetLevel(targetLevelId.Value);
-            IReadOnlyList<long> created = RevitCompat.Copy(_doc, ids, new XYZ(step.X, step.Y, 0));
+            var given = new HashSet<long>(ids);
+            var created = new List<long>();
+            foreach (IGrouping<double, long> group in ids.GroupBy(id => BaseZ(LevelToLeave(id, given))).ToList())
+            {
+                created.AddRange(RevitCompat.Copy(_doc, group.ToList(), new XYZ(step.X, step.Y, BaseZ(target) - group.Key)));
+            }
+
+            _doc.Regenerate();
             var createdSet = new HashSet<long>(created);
+            var heights = new List<KeyValuePair<Element, double>>();
             foreach (long id in created)
             {
                 Element copy = _doc.GetElement(RevitCompat.ToId(id));
@@ -373,112 +388,134 @@ namespace AIchatREVIT.Tools
                     continue;
                 }
 
-                PutOnLevel(copy, target);
+                if (copy.get_BoundingBox(null) is BoundingBoxXYZ box)
+                {
+                    heights.Add(new KeyValuePair<Element, double>(copy, box.Min.Z));
+                }
+
+                AttachToLevel(copy, target);
             }
 
             _doc.Regenerate();
+
+            // Gắn tầng không được làm phần tử nhảy cao độ: lệch thì huỷ cả lệnh, không để bản sao nằm sai chỗ mà không báo.
+            foreach (KeyValuePair<Element, double> item in heights)
+            {
+                if (item.Key.get_BoundingBox(null) is BoundingBoxXYZ box && System.Math.Abs(box.Min.Z - item.Value) > Units.Mm(ToolLimits.PointToleranceMm))
+                {
+                    throw new ToolException(What(item.Key) + " did not keep its height when it was put on " + target.Name + "; copy it with dz_mm instead. "
+                        + "The whole command was rolled back; nothing was changed.");
+                }
+            }
+
             result.Add(created);
             return result;
         }
 
-        /// <summary>Đổi tầng chân của phần tử (bản sao) sang <paramref name="target"/>, giữ độ lệch và chiều cao.</summary>
-        private void PutOnLevel(Element element, Level target)
+        /// <summary>Tầng chân của phần tử được chép; phần tử gắn trên một phần tử cũng được chép (cửa trên tường) đi theo phần tử chủ.</summary>
+        private Level LevelToLeave(long id, HashSet<long> given)
         {
-            if (!(_doc.GetElement(element.LevelId) is Level baseLevel))
+            Element element = RevitBackend.FindElement(_doc, id);
+            if (element is FamilyInstance hosted && hosted.Host != null && given.Contains(RevitCompat.IdValue(hosted.Host.Id)))
             {
-                throw new ToolException(What(element) + " has no base level and cannot be copied to another level; copy it with dz_mm instead. Nothing was changed.");
+                element = hosted.Host;
             }
 
-            if (baseLevel.Id == target.Id)
+            return _doc.GetElement(element.LevelId) as Level
+                ?? throw new ToolException(What(element) + " has no base level and cannot be copied to another level; copy it with dz_mm instead. Nothing was changed.");
+        }
+
+        /// <summary>
+        /// Gắn bản sao (đã nằm đúng cao độ) vào <paramref name="target"/> mà KHÔNG dời nó: đổi tầng chân và bù độ lệch. Revit thường đã tự gắn
+        /// lúc chép (tường, cửa trên Revit 2024), khi đó chỉ xét lại tầng đỉnh.
+        /// </summary>
+        private void AttachToLevel(Element copy, Level target)
+        {
+            if (!(_doc.GetElement(copy.LevelId) is Level current))
+            {
+                return; // phần tử phụ đi kèm, không có tầng chân: đã đúng cao độ
+            }
+
+            bool column = Writable(copy, BuiltInParameter.FAMILY_BASE_LEVEL_PARAM) != null && Writable(copy, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM) != null;
+            if (current.Id != target.Id)
+            {
+                double rise = BaseZ(target) - BaseZ(current);
+                if (copy is Wall)
+                {
+                    SwapLevel(copy, target, rise, BuiltInParameter.WALL_BASE_CONSTRAINT, BuiltInParameter.WALL_BASE_OFFSET);
+                }
+                else if (column)
+                {
+                    SwapLevel(copy, target, rise, BuiltInParameter.FAMILY_BASE_LEVEL_PARAM, BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM);
+                }
+                else if (Writable(copy, BuiltInParameter.FAMILY_LEVEL_PARAM) != null)
+                {
+                    SwapLevel(copy, target, rise, BuiltInParameter.FAMILY_LEVEL_PARAM, BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM, BuiltInParameter.INSTANCE_ELEVATION_PARAM);
+                }
+                else if (Writable(copy, BuiltInParameter.LEVEL_PARAM) != null)
+                {
+                    SwapLevel(copy, target, rise, BuiltInParameter.LEVEL_PARAM, BuiltInParameter.FLOOR_HEIGHTABOVELEVEL_PARAM, BuiltInParameter.CEILING_HEIGHTABOVELEVEL_PARAM);
+                }
+                else
+                {
+                    throw new ToolException(What(copy) + " cannot be put on another level by AIchatREVIT; copy it with dz_mm instead. "
+                        + "The whole command was rolled back; nothing was changed.");
+                }
+            }
+
+            if (copy is Wall)
+            {
+                KeepTopOnALevelAbove(copy, target, BuiltInParameter.WALL_HEIGHT_TYPE, BuiltInParameter.WALL_TOP_OFFSET);
+            }
+            else if (column)
+            {
+                KeepTopOnALevelAbove(copy, target, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM);
+            }
+        }
+
+        /// <summary>Đổi tầng rồi bù độ lệch để phần tử đứng yên. Thứ tự giữ chiều cao tường / cột không lúc nào âm giữa chừng.</summary>
+        private void SwapLevel(Element element, Level target, double rise, BuiltInParameter levelParameter, params BuiltInParameter[] offsetParameters)
+        {
+            BuiltInParameter? offset = offsetParameters.Where(p => Writable(element, p)?.StorageType == StorageType.Double).Select(p => (BuiltInParameter?)p).FirstOrDefault();
+            if (offset == null)
+            {
+                throw new ToolException(What(element) + " has no offset from its level that can be changed; copy it with dz_mm instead. "
+                    + "The whole command was rolled back; nothing was changed.");
+            }
+
+            double newOffset = element.get_Parameter(offset.Value).AsDouble() - rise;
+            if (rise > 0)
+            {
+                SetDouble(element, offset.Value, newOffset, "Offset");
+                SetId(element, levelParameter, target.Id, "Level");
+            }
+            else
+            {
+                SetId(element, levelParameter, target.Id, "Level");
+                SetDouble(element, offset.Value, newOffset, "Offset");
+            }
+        }
+
+        /// <summary>
+        /// Đỉnh tường / cột ràng vào tầng phía trên tầng đích gần đỉnh nhất, giữ nguyên cao độ đỉnh (<see cref="LevelCopy.TopLevelFor"/>). Đỉnh không
+        /// ràng tầng, hay không có tầng nào phía trên, thì để nguyên (hình đã đúng).
+        /// </summary>
+        private void KeepTopOnALevelAbove(Element element, Level target, BuiltInParameter topLevelParameter, BuiltInParameter topOffsetParameter)
+        {
+            if (Writable(element, topLevelParameter) == null || Writable(element, topOffsetParameter) == null
+                || !(_doc.GetElement(element.get_Parameter(topLevelParameter).AsElementId()) is Level top))
             {
                 return;
             }
 
-            double rise = BaseZ(target) - BaseZ(baseLevel);
-            if (element is Wall wall)
+            double topZ = BaseZ(top) + element.get_Parameter(topOffsetParameter).AsDouble();
+            List<Level> levels = new FilteredElementCollector(_doc).OfClass(typeof(Level)).Cast<Level>().ToList();
+            int? above = LevelCopy.TopLevelFor(levels.Select(BaseZ).ToList(), BaseZ(target), BaseZ(top), topZ, Units.Mm(ToolLimits.PointToleranceMm));
+            if (above.HasValue)
             {
-                PutWallOnLevel(wall, baseLevel, target, rise);
+                SetId(element, topLevelParameter, levels[above.Value].Id, "Top Level");
+                SetDouble(element, topOffsetParameter, topZ - BaseZ(levels[above.Value]), "Top Offset");
             }
-            else if (Writable(element, BuiltInParameter.FAMILY_BASE_LEVEL_PARAM) != null && Writable(element, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM) != null)
-            {
-                PutColumnOnLevel(element, target, rise);
-            }
-            else if (Writable(element, BuiltInParameter.FAMILY_LEVEL_PARAM) != null)
-            {
-                SetId(element, BuiltInParameter.FAMILY_LEVEL_PARAM, target.Id, "Level");
-            }
-            else if (Writable(element, BuiltInParameter.LEVEL_PARAM) != null)
-            {
-                SetId(element, BuiltInParameter.LEVEL_PARAM, target.Id, "Level");
-            }
-            else
-            {
-                throw new ToolException(What(element) + " cannot be put on another level by AIchatREVIT; copy it with dz_mm instead. "
-                    + "The whole command was rolled back; nothing was changed.");
-            }
-        }
-
-        private void PutWallOnLevel(Wall wall, Level baseLevel, Level target, double rise)
-        {
-            Level? newTop = null;
-            double topOffset = wall.get_Parameter(BuiltInParameter.WALL_TOP_OFFSET)?.AsDouble() ?? 0;
-            if (RevitCompat.TopLevelId(wall) is ElementId topId && _doc.GetElement(topId) is Level top)
-            {
-                // Tạm bỏ tầng đỉnh (chiều cao cố định) để lúc đổi tầng chân chiều cao không âm / bằng 0 giữa chừng.
-                double baseOffset = wall.get_Parameter(BuiltInParameter.WALL_BASE_OFFSET)?.AsDouble() ?? 0;
-                double height = BaseZ(top) + topOffset - (BaseZ(baseLevel) + baseOffset);
-                newTop = LevelAt(BaseZ(top) + rise);
-                SetId(wall, BuiltInParameter.WALL_HEIGHT_TYPE, ElementId.InvalidElementId, "Top Constraint");
-                SetDouble(wall, BuiltInParameter.WALL_USER_HEIGHT_PARAM, height, "Unconnected Height");
-            }
-
-            SetId(wall, BuiltInParameter.WALL_BASE_CONSTRAINT, target.Id, "Base Constraint");
-            if (newTop != null)
-            {
-                SetId(wall, BuiltInParameter.WALL_HEIGHT_TYPE, newTop.Id, "Top Constraint");
-                SetDouble(wall, BuiltInParameter.WALL_TOP_OFFSET, topOffset, "Top Offset");
-            }
-        }
-
-        private void PutColumnOnLevel(Element column, Level target, double rise)
-        {
-            Level? top = _doc.GetElement(column.get_Parameter(BuiltInParameter.FAMILY_TOP_LEVEL_PARAM).AsElementId()) as Level;
-            Level? baseLevel = _doc.GetElement(column.get_Parameter(BuiltInParameter.FAMILY_BASE_LEVEL_PARAM).AsElementId()) as Level;
-            if (top == null || baseLevel == null)
-            {
-                throw new ToolException(What(column) + " has no base or top level and cannot be copied to another level; copy it with dz_mm instead. Nothing was changed.");
-            }
-
-            double topOffset = column.get_Parameter(BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM)?.AsDouble() ?? 0;
-            Level? newTop = LevelAt(BaseZ(top) + rise);
-            double newTopOffset = topOffset;
-            if (newTop == null)
-            {
-                // Không có tầng tương ứng phía trên: đỉnh gắn tầng đích, độ lệch giữ đúng cao độ đỉnh tương đối.
-                newTop = target;
-                newTopOffset = BaseZ(top) + topOffset - BaseZ(baseLevel);
-            }
-
-            // Thứ tự để chiều cao không lúc nào âm giữa chừng: đi lên thì nâng đỉnh trước, đi xuống thì hạ chân trước.
-            if (rise > 0)
-            {
-                SetId(column, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM, newTop.Id, "Top Level");
-                SetDouble(column, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM, newTopOffset, "Top Offset");
-                SetId(column, BuiltInParameter.FAMILY_BASE_LEVEL_PARAM, target.Id, "Base Level");
-            }
-            else
-            {
-                SetId(column, BuiltInParameter.FAMILY_BASE_LEVEL_PARAM, target.Id, "Base Level");
-                SetId(column, BuiltInParameter.FAMILY_TOP_LEVEL_PARAM, newTop.Id, "Top Level");
-                SetDouble(column, BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM, newTopOffset, "Top Offset");
-            }
-        }
-
-        /// <summary>Tầng có cao độ hình học đúng bằng <paramref name="z"/> (sai số <see cref="ToolLimits.PointToleranceMm"/>), hoặc null.</summary>
-        private Level? LevelAt(double z)
-        {
-            double tolerance = Units.Mm(ToolLimits.PointToleranceMm);
-            return new FilteredElementCollector(_doc).OfClass(typeof(Level)).Cast<Level>().FirstOrDefault(l => System.Math.Abs(BaseZ(l) - z) < tolerance);
         }
 
         private static string What(Element element) =>

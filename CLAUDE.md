@@ -1907,6 +1907,10 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `PackMax` 34 000; cả danh sách ở file thuộc dự án 144 305 / 145 000.
 - Vẽ shop, test tổng thể (24/12/2026, chi tiết `docs/ban-giao/ve-shop-tong.md`): kịch bản tám bước hai dự án hai file và chốt đổi file với mọi lệnh ghi của gói ở
   `tests/AIchatREVIT.Tests/Gop/VeShopTongTests.cs`. `WriteToolSamples` chỉ gồm lệnh lõi; lệnh của gói lấy mẫu ở `PackWriteSamples`: test quét "mọi lệnh ghi" mới phải gộp cả hai.
+- Sửa lỗi dùng thử (24/12/2026, chi tiết `docs/ban-giao/fb-dung-thu.md`, danh sách lỗi `docs/dung-thu/selftest-26-12-6.md`): nhật ký chẩn đoán `logs\errors.log`
+  (`Tools.Core/ErrorJournal.cs`: tên lệnh, loại lỗi, tên hàm, mã lý do; không bao giờ ghi câu báo lỗi, tham số, đường dẫn); mỗi lần thẻ thành "Không" mà khách
+  không bấm đi qua `ApprovalBroker.AutoNo`. Hai chỗ xoá không hỏi (chủ dự án duyệt): lan can của cầu thang và phòng diện tích 0 do chính lệnh đó vừa tạo;
+  `SelfCreatedDeletes_…` canh nguồn id. Điểm Revit thật chặt hơn Revit giả ghi ở `FakeRevit.DungThu.cs`. Test ở `Tools/DungThu/`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

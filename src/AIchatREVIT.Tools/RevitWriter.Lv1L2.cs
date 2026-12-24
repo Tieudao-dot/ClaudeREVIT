@@ -75,6 +75,13 @@ namespace AIchatREVIT.Tools
                 }
             }
 
+            // Chỉ gỡ phòng do chính lời gọi NewRooms2 ở trên vừa tạo; không nhận id nào từ ngoài.
+            List<long> emptyRooms = created.Where(r => r.Area <= 0).Select(r => r.Id).ToList();
+            if (emptyRooms.Count > 0 && emptyRooms.Count < created.Count)
+            {
+                Delete(emptyRooms);
+            }
+
             return created;
         }
 

@@ -74,10 +74,16 @@ namespace AIchatREVIT.Tools.Core
         public bool IsReadOnly { get; }
 
         /// <summary>
-        /// Số thông số cùng tên trên phần tử (hoặc trên loại). Lớn hơn 1: một thông số dùng chung / thông số dự án trùng tên với
-        /// thông số có sẵn; lệnh không đoán được thông số nào, báo lỗi.
+        /// Số thông số cùng tên mà lệnh không phân biệt được, trên phần tử (hoặc trên loại). Lớn hơn 1: một thông số dùng chung / thông số dự án
+        /// trùng tên với thông số khác; lệnh không đoán được thông số nào, báo lỗi.
         /// </summary>
         public int SameNameCount { get; }
+
+        /// <summary>
+        /// Số thông số cùng tên phải coi là khác nhau: các thông số có sẵn của Revit cùng tên tính là MỘT (Revit tự đặt trùng, vd "Base Offset" của
+        /// cột kết cấu; <c>LookupParameter</c> chọn được), mỗi thông số dùng chung / dự án tính thêm một.
+        /// </summary>
+        public static int CountAmbiguous(int builtIn, int custom) => (builtIn > 0 ? 1 : 0) + custom;
 
         /// <summary>Thông số có giá trị (Revit: <c>Parameter.HasValue</c>; id rỗng coi như không có).</summary>
         public bool HasValue { get; set; }

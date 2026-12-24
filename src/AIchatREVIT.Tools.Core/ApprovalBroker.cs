@@ -173,12 +173,15 @@ namespace AIchatREVIT.Tools.Core
         private readonly ThreadLocal<bool> _asking = new ThreadLocal<bool>();
         private readonly object _sync = new object();
         private readonly TimeSpan _timeout;
+        private readonly ErrorJournal? _journal;
         private IApprovalSurface? _surface;
         private Func<bool>? _ensureVisible;
         private IApprovalWaiter _waiter;
 
-        public ApprovalBroker(TimeSpan? timeout = null, IApprovalWaiter? waiter = null)
+        /// <param name="journal">Ghi lý do mỗi lần câu trả lời là "Không" mà không do khách bấm nút trên thẻ (S5). Chỉ ghi, không đổi câu trả lời.</param>
+        public ApprovalBroker(TimeSpan? timeout = null, IApprovalWaiter? waiter = null, ErrorJournal? journal = null)
         {
+            _journal = journal;
             _timeout = timeout ?? SafetyLimits.ApprovalAnswerTimeout;
             if (_timeout <= TimeSpan.Zero)
             {
@@ -205,6 +208,13 @@ namespace AIchatREVIT.Tools.Core
             {
                 _waiter = waiter ?? throw new ArgumentNullException(nameof(waiter));
             }
+        }
+
+        /// <summary>"Không" tự động: ghi lý do rồi trả <see cref="ApprovalResponse.None"/>. Mọi nhánh bất thường đi qua đây.</summary>
+        private ApprovalResponse AutoNo(string reason, Exception? error = null)
+        {
+            _journal?.AutoDeclined(reason, error);
+            return ApprovalResponse.None;
         }
 
         /// <summary>Thẻ xác nhận cho lệnh ghi / xuất. True chỉ khi khách bấm "Đồng ý".</summary>
@@ -309,14 +319,14 @@ namespace AIchatREVIT.Tools.Core
 
             if (surface == null || stop.IsCancellationRequested)
             {
-                return ApprovalResponse.None;
+                return AutoNo(surface == null ? "no_chat_pane" : "stopped_before_card");
             }
 
             if (_asking.Value)
             {
                 // Cùng luồng đang chờ một thẻ (cách chờ bơm tin nhắn có thể chạy một lệnh khác chen vào): chờ tiếp sẽ bế tắc tới hết giờ vì
                 // thẻ đang mở không bấm được. Từ chối ngay, không hỏi.
-                return ApprovalResponse.None;
+                return AutoNo("asked_while_waiting_for_another_card");
             }
 
             bool entered = false;
@@ -327,24 +337,24 @@ namespace AIchatREVIT.Tools.Core
                 entered = WaitForTurn(waiter, stop);
                 if (!entered)
                 {
-                    return ApprovalResponse.None;
+                    return AutoNo("no_turn_in_time");
                 }
 
                 try
                 {
                     if (ensureVisible != null && !ensureVisible())
                     {
-                        return ApprovalResponse.None; // khung chat đóng và không mở lại được: từ chối an toàn
+                        return AutoNo("chat_pane_not_shown"); // khung chat đóng và không mở lại được: từ chối an toàn
                     }
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    return ApprovalResponse.None;
+                    return AutoNo("chat_pane_error", ex);
                 }
 
                 if (((surface as IApprovalDismissals)?.DeclinedAllCount ?? 0) != declinedAll)
                 {
-                    return ApprovalResponse.None; // khách đã Dừng trong lúc câu hỏi này còn xếp hàng
+                    return AutoNo("stopped_while_queued"); // khách đã Dừng trong lúc câu hỏi này còn xếp hàng
                 }
 
                 using (var cancel = CancellationTokenSource.CreateLinkedTokenSource(stop))
@@ -357,20 +367,21 @@ namespace AIchatREVIT.Tools.Core
                     {
                         answer = surface.Present(request, cancel.Token);
                     }
-                    catch (Exception)
+                    catch (Exception ex)
                     {
-                        return ApprovalResponse.None;
+                        return AutoNo("present_error", ex);
                     }
 
                     if (answer == null)
                     {
-                        return ApprovalResponse.None;
+                        return AutoNo("card_not_accepted");
                     }
 
                     // Dừng có thể rơi vào khe giữa lần kiểm ở trên và Present. DeclineAll tăng bộ đếm trước khi chụp hàng đợi: thẻ hoặc đã
                     // nằm trong hàng bị chụp, hoặc ở đây thấy số mới. Số đã đổi thì không chờ: gỡ thẻ và là Không, kể cả khi vừa có người bấm.
                     bool stoppedMeanwhile = ((surface as IApprovalDismissals)?.DeclinedAllCount ?? 0) != declinedAll;
                     bool done = false;
+                    Exception? waitError = null;
                     try
                     {
                         if (!stoppedMeanwhile)
@@ -384,8 +395,9 @@ namespace AIchatREVIT.Tools.Core
                             done = waiter.Wait(answer, _timeout);
                         }
                     }
-                    catch (Exception)
+                    catch (Exception ex)
                     {
+                        waitError = ex;
                         done = false;
                     }
 
@@ -400,18 +412,23 @@ namespace AIchatREVIT.Tools.Core
                             // Lỗi trong hàm đăng ký huỷ của khung chat: câu trả lời vẫn là Không.
                         }
 
-                        return ApprovalResponse.None;
+                        return AutoNo(waitError != null ? "wait_error" : stoppedMeanwhile ? "stopped_as_card_appeared" : stop.IsCancellationRequested ? "stopped" : "no_answer_in_time", waitError);
                     }
 
                     try
                     {
                         ApprovalResponse result = answer.Result;
                         // Số nút ngoài tầm (khung chat lỗi) cũng là Không.
-                        return result == null || result.Choice >= request.Choices.Count ? ApprovalResponse.None : result;
+                        if (result == null || result.Choice >= request.Choices.Count)
+                        {
+                            return AutoNo("choice_out_of_range");
+                        }
+
+                        return result.Choice < 0 ? AutoNo("card_removed_without_a_click") : result;
                     }
-                    catch (Exception)
+                    catch (Exception ex)
                     {
-                        return ApprovalResponse.None;
+                        return AutoNo("answer_error", ex);
                     }
                 }
             }

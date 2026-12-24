@@ -136,6 +136,9 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Add-in đặt: thẻ "ghi vào file này?" khi khách đổi file sau khi gửi tin. Chưa đặt = không hỏi.</summary>
         public FileSwitchGate? FileSwitch { get; set; }
 
+        /// <summary>Add-in đặt: nhật ký chẩn đoán lỗi (S12). Chưa đặt = không ghi.</summary>
+        public ErrorJournal? Errors { get; set; }
+
         /// <summary>Vẽ shop A7: cách chọn và phóng tới phần tử cho khách xem (add-in cài; test cài bản giả).</summary>
         public IElementViewer? ElementViewer { get; set; }
 
@@ -378,6 +381,7 @@ namespace AIchatREVIT.Tools.Core
             }
             catch (ToolException ex)
             {
+                Errors?.ToolFailed(spec.Name, ex);
                 call.Complete(CommandOutcome.Error, ex.Message);
                 return McpToolResult.Error(ex.Message);
             }
@@ -388,6 +392,7 @@ namespace AIchatREVIT.Tools.Core
             }
             catch (Exception ex)
             {
+                Errors?.ToolFailed(spec.Name, ex);
                 string message = ToolErrors.Unexpected(spec.Name, ex);
                 call.Complete(CommandOutcome.Error, message);
                 return McpToolResult.Error(message);

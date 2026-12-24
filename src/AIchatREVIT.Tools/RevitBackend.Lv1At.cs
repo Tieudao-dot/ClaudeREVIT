@@ -7,8 +7,8 @@ namespace AIchatREVIT.Tools
 {
     /// <summary>
     /// Đợt LV1 (cổng trong khung chat): liệt kê id phần tử mô hình để đối chiếu kế hoạch tạo mới của lệnh gộp
-    /// (<see cref="ToolContext.Write{T}"/>). Chưa thử trên Revit thật: bản sàn / mái có thể sinh thêm phần tử phụ ngoài bản phác thảo
-    /// đã loại ở đây; nếu thử tay thấy lệnh bị hoàn tác oan thì nới <see cref="SafetyLimits.PlanOvershootAllowed"/>.
+    /// (<see cref="ToolContext.Write{T}"/>). S4 (dùng thử 24/12/2026, Revit 2024): mỗi sàn chữ nhật kéo theo 5 nét sketch, trước đây bị đếm là
+    /// phần tử mới nên lệnh có sàn luôn tự huỷ. Nét sketch không phải phần tử người dùng thấy, thẻ xoá cũng không đếm.
     /// </summary>
     public sealed partial class RevitBackend
     {
@@ -17,7 +17,7 @@ namespace AIchatREVIT.Tools
             Document doc = Doc;
             return new FilteredElementCollector(doc)
                 .WhereElementIsNotElementType()
-                .Where(e => !(e is Sketch) && !(e is SketchPlane) && e.Category != null && e.Category.CategoryType == CategoryType.Model)
+                .Where(e => IsUserVisible(e) && e.Category.CategoryType == CategoryType.Model)
                 .Select(e => RevitCompat.IdValue(e.Id))
                 .ToList();
         }

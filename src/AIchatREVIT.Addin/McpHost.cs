@@ -96,6 +96,7 @@ namespace AIchatREVIT.Addin
                 tools.PackFileStamp = () => ProjectHost.Session?.FileStamp;
                 tools.ShopBook = () => ShopStore.OpenFor(ProjectHost.Session); // vẽ shop B1: danh sách tờ, sổ trình duyệt của dự án
                 tools.ActiveDocumentKey = () => activeDocument.Key; // lệnh ghi không chạy sang file khách đổi tới
+                tools.Errors = SafetyServices.Errors; // S12: loại lỗi và vị trí trong mã của lỗi Revit bất ngờ
                 tools.FileSwitch = SafetyServices.FileSwitch; // đổi file sau khi gửi tin: thẻ "ghi vào file này?"
                 tools.ElementViewer = new RevitElementViewer(); // vẽ shop A7: check_3d show
                 var options = new McpServerOptions

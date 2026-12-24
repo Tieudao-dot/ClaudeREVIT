@@ -120,6 +120,12 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Đợt LV1 (L1): loại lan can để dựng nếu Revit chưa tự dựng; null = không dựng thêm.</summary>
         public long? RailingTypeId { get; set; }
 
+        /// <summary>
+        /// S10 (chủ dự án duyệt 24/12/2026): khách dặn không lan can thì gỡ các lan can Revit vừa tự dựng cho CHÍNH cầu thang này, trong cùng lệnh và
+        /// cùng một bước Ctrl+Z, không hỏi. Không đụng lan can nào khác.
+        /// </summary>
+        public bool RemoveRailings { get; set; }
+
         /// <summary>Đợt LV1 (L1): khoét lỗ trên sàn ở tầng này (tầng đỉnh) chỗ cầu thang xuyên qua; null = không khoét.</summary>
         public long? CutFloorLevelId { get; set; }
     }
@@ -153,5 +159,8 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Đợt LV1 (L1): số lan can add-in dựng thêm vì Revit chưa tự dựng (0 nếu Revit đã dựng hoặc không có loại lan can).</summary>
         public int RailingsAdded { get; set; }
+
+        /// <summary>S10: số lan can Revit tự dựng cho cầu thang này đã được gỡ theo lời khách.</summary>
+        public int RailingsRemoved { get; set; }
     }
 }

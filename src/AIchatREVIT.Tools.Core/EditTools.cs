@@ -165,6 +165,15 @@ namespace AIchatREVIT.Tools.Core
                         }
 
                         List<ElementInfo> elements = found.Select(e => e!).ToList();
+
+                        // S8 (dùng thử 24/12/2026): kiểm trước khi hỏi, không để khách đồng ý xong mới biết Revit không cho xoá.
+                        List<ElementInfo> locked = elements.Where(e => !e.CanDelete).ToList();
+                        if (locked.Count > 0)
+                        {
+                            throw new ToolException(ToolErrors.CannotDelete(locked.Select(e => new KeyValuePair<ElementInfo, IReadOnlyList<long>>(
+                                e, context.Backend.HostObjectsOf(new[] { e.Id }))).ToList()));
+                        }
+
                         List<string> categories = CountByCategory(elements, " (type)");
                         List<string> details = CountByCategory(elements, " (loại)");
 

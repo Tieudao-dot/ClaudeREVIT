@@ -185,10 +185,11 @@ namespace AIchatREVIT.Tools.Core
             {
                 IReadOnlyCollection<long>? before = Backend.ModelElementIds();
                 T result = work(writer);
-                int? created = NewElementCount(before, Backend.ModelElementIds());
+                IReadOnlyCollection<long>? after = Backend.ModelElementIds();
+                int? created = NewElementCount(before, after);
                 if (created.HasValue && created.Value > (long)declared + SafetyLimits.PlanOvershootAllowed)
                 {
-                    throw new ToolException(ToolErrors.PlanExceeded(declared, created.Value));
+                    throw new ToolException(ToolErrors.PlanExceeded(declared, created.Value)) { Diagnostic = NewElementKinds(before!, after!) };
                 }
 
                 return result;
@@ -252,6 +253,22 @@ namespace AIchatREVIT.Tools.Core
         /// của mọi bước thành một danh sách có trần cho cả lệnh.
         /// </summary>
         internal IReadOnlyList<string> LastWriteWarnings { get; private set; } = new string[0];
+
+        /// <summary>Nhóm của các phần tử mới kèm số đếm ("plan_exceeded Walls=4 Floors=1"), cho nhật ký chẩn đoán: biết ngay thứ gì bị đếm thừa.</summary>
+        private string NewElementKinds(IReadOnlyCollection<long> before, IReadOnlyCollection<long> after)
+        {
+            try
+            {
+                var known = new HashSet<long>(before);
+                List<long> added = after.Where(id => !known.Contains(id)).Take(ToolLimits.MaxListElements).ToList();
+                return "plan_exceeded " + string.Join(" ", Backend.DescribeElements(added).Where(e => e != null)
+                    .GroupBy(e => e!.Category, StringComparer.Ordinal).Select(g => g.Key + "=" + Text(g.Count())));
+            }
+            catch (Exception)
+            {
+                return "plan_exceeded";
+            }
+        }
 
         /// <summary>
         /// Số phần tử MỚI giữa hai lần liệt kê id (có ở <paramref name="after"/> mà không có ở <paramref name="before"/>); null nếu một trong hai

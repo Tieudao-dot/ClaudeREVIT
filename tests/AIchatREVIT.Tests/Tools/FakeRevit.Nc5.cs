@@ -68,6 +68,7 @@ namespace AIchatREVIT.Tests.Tools
                     }
 
                     placed.Z = e.Z;
+                    placed.IsPart = IsPart(e);
                     placed.DesignOptionId = e.Extra.TryGetValue("nc5.designOption", out object? option) && option is long o ? o : (long?)null;
                     return placed;
                 })

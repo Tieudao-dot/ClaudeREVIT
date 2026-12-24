@@ -121,6 +121,10 @@ namespace AIchatREVIT.Tests.Tools
                 open.Extra["nc1.number"] = Nc1NextNumber();
                 Nc1RoomInfo info = Nc1RoomInfoOf(open);
                 created.Add(new Nc1CreatedRoom { Id = open.Id, Name = info.Name, Number = info.Number, Area = 0, Perimeter = 0, Location = spot });
+                if (created.Count > 1)
+                {
+                    _elements.Remove(open); // như RevitWriter: còn phòng hợp lệ thì gỡ phòng diện tích 0 vừa tạo
+                }
             }
 
             return created;

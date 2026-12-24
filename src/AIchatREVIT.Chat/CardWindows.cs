@@ -17,13 +17,16 @@ namespace AIchatREVIT.Chat
         private readonly ChatViewModel _chat;
         private readonly ThemeState _theme;
         private readonly Func<IntPtr> _ownerHandle;
+        private readonly Action<string, Exception?>? _autoDeclined;
         private readonly WindowPlacementMemory _place = new WindowPlacementMemory();
         private CardWindow? _card;
         private ChoiceReportWindow? _report;
         private bool _disposed;
 
-        public CardWindows(ChatViewModel chat, ThemeState theme, Func<IntPtr> ownerHandle)
+        /// <param name="autoDeclined">Ghi lý do khi cửa sổ thẻ không hiện được hay bị đóng từ ngoài (S5: thẻ thành "Không" mà khách không bấm).</param>
+        public CardWindows(ChatViewModel chat, ThemeState theme, Func<IntPtr> ownerHandle, Action<string, Exception?>? autoDeclined = null)
         {
+            _autoDeclined = autoDeclined;
             _chat = chat ?? throw new ArgumentNullException(nameof(chat));
             _theme = theme ?? throw new ArgumentNullException(nameof(theme));
             _ownerHandle = ownerHandle ?? throw new ArgumentNullException(nameof(ownerHandle));
@@ -89,8 +92,9 @@ namespace AIchatREVIT.Chat
 
                 return true;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
+                _autoDeclined?.Invoke("card_window_failed", ex);
                 CloseCard();
                 _chat.Desk.WindowFailed();
                 return false;
@@ -103,6 +107,7 @@ namespace AIchatREVIT.Chat
             if (ReferenceEquals(sender, _card))
             {
                 _card = null;
+                _autoDeclined?.Invoke("card_window_closed_from_outside", null);
                 _chat.Desk.CloseRequested();
             }
         }

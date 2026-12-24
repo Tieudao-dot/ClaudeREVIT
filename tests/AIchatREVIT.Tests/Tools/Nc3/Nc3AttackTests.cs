@@ -359,7 +359,10 @@ namespace AIchatREVIT.Tests.Tools.Nc3
             }
 
             // RevitWriter.cs: định nghĩa Delete (gọi Document.Delete); RevitWriter.Nc3.cs: đúng một lời gọi, với đúng id mặt cắt vừa tạo.
-            Assert.Equal(2, callers.Count);
+            // S9, S10 (chủ dự án duyệt 24/12/2026): thêm đúng hai lời gọi, chỉ với phần tử chính lệnh đó vừa sinh (SelfCreatedDeletes_… kiểm).
+            Assert.Equal(4, callers.Count);
+            Assert.Contains("RevitWriter.Lv1L1.cs: Delete(ownRailings);", callers);
+            Assert.Contains("RevitWriter.Lv1L2.cs: Delete(emptyRooms);", callers);
             Assert.Contains(callers, c => c.StartsWith("RevitWriter.cs: Delete(IReadOnlyList<long> ids)", StringComparison.Ordinal));
             Assert.Contains("RevitWriter.Nc3.cs: Delete(new[] { RevitCompat.IdValue(section.Id) });", callers);
 

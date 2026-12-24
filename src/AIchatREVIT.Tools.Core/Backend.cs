@@ -487,6 +487,11 @@ namespace AIchatREVIT.Tools.Core
         /// không kể chính nó. Chỉ có khi đọc để xoá (<see cref="IRevitBackend.DescribeElements"/>); rỗng nếu không biết.
         /// </summary>
         public IReadOnlyList<long> DependentIds { get; set; } = new long[0];
+
+        /// <summary>
+        /// Revit cho xoá riêng phần tử này (<c>DocumentValidation.CanDeleteElement</c>). Chỉ có nghĩa khi đọc để xoá; không biết thì true.
+        /// </summary>
+        public bool CanDelete { get; set; } = true;
     }
 
     public enum ParameterKind

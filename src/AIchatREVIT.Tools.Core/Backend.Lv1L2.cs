@@ -29,8 +29,9 @@ namespace AIchatREVIT.Tools.Core
         Lv1L2CreatedCeiling Lv1L2CreateCeiling(Lv1L2CeilingRequest request);
 
         /// <summary>
-        /// Đặt phòng cho mọi vùng kín chưa có phòng của tầng (Revit: <c>NewRooms2(Level)</c>). Trả các phòng mới tạo, kể cả phòng
-        /// không kín nếu Revit tạo (lớp lệnh kiểm và rollback).
+        /// Đặt phòng cho mọi vùng kín chưa có phòng của tầng (Revit: <c>NewRooms2(Level)</c>). S9 (chủ dự án duyệt 24/12/2026): phòng Revit vừa
+        /// tạo mà diện tích 0 (khe giữa hai tường, vùng hở) thì gỡ ngay, giữ các phòng còn lại; phòng bị gỡ VẪN có trong kết quả với diện tích 0
+        /// để lớp lệnh đếm và báo.
         /// </summary>
         IReadOnlyList<Nc1CreatedRoom> Lv1L2CreateRoomsAuto(long levelId);
     }

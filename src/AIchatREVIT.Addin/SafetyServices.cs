@@ -53,7 +53,7 @@ namespace AIchatREVIT.Addin
             {
                 lock (Sync)
                 {
-                    return _approvals ?? (_approvals = new ApprovalBroker());
+                    return _approvals ?? (_approvals = new ApprovalBroker(journal: Errors));
                 }
             }
         }
@@ -144,6 +144,21 @@ namespace AIchatREVIT.Addin
                 }
             }
         }
+
+        private static readonly Lazy<ErrorJournal?> ErrorsLazy = new Lazy<ErrorJournal?>(() =>
+        {
+            try
+            {
+                return new ErrorJournal(new CommandLogFile(LogDirectory, SensitiveText.Redact, filePrefix: ErrorJournal.FilePrefix, header: ErrorJournal.Header).AppendLine);
+            }
+            catch (Exception)
+            {
+                return null; // không có nhật ký chẩn đoán thì thôi: lệnh và thẻ vẫn chạy
+            }
+        });
+
+        /// <summary>Nhật ký chẩn đoán lỗi <c>logs\errors.log</c> (S12), cùng thư mục và giới hạn cỡ / số file với nhật ký lệnh; null nếu không dựng được.</summary>
+        public static ErrorJournal? Errors => ErrorsLazy.Value;
 
         /// <summary>Trạng thái màn hình lần chạy đầu (dùng trên luồng giao diện).</summary>
         public static FirstRunState FirstRun

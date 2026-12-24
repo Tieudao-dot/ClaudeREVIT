@@ -102,14 +102,15 @@ namespace AIchatREVIT.Tests.Tools.Lv1
             string finish = Body(transactions, "private static void FinishStairsGroup(");
             Assert.Contains("group.Assimilate()", finish);
 
-            // Chỉ lệnh cầu thang (RevitWriter.Nc2.cs) mở group, và chỉ khi khách xin nối tầng hoặc khoét sàn.
+            // Chỉ lệnh cầu thang (RevitWriter.Nc2.cs) mở group, và chỉ khi khách xin nối tầng, khoét sàn, hoặc không lan can (S10: một bước Ctrl+Z).
             string stairs = Body(Code("src", "AIchatREVIT.Tools", "RevitWriter.Nc2.cs"), "public CreatedStairs CreateStraightStairs(");
-            Assert.Matches(new Regex(@"if \(request\.ThroughLevelIds\.Count > 0 \|\| request\.CutFloorLevelId\.HasValue\)\s*\{[^{}]*RevitTransactions\.BeginStairsGroup\(_doc\);"), stairs);
+            Assert.Matches(new Regex(@"if \(request\.ThroughLevelIds\.Count > 0 \|\| request\.CutFloorLevelId\.HasValue \|\| request\.RemoveRailings\)\s*\{[^{}]*RevitTransactions\.BeginStairsGroup\(_doc\);"), stairs);
             Assert.Contains("QueueStairsFollowUp(stairsId, request, result);", stairs);
             Assert.Equal(1, Regex.Matches(stairs, @"BeginStairsGroup").Count);
             string queue = Body(Code("src", "AIchatREVIT.Tools", "RevitWriter.Lv1L1.cs"), "private void QueueStairsFollowUp(");
             // Lan can dựng trước khi nối tầng (Revit dựng lan can cho mọi tầng của cầu thang nhiều tầng).
             Assert.True(queue.IndexOf("Railing.Create(", StringComparison.Ordinal) < queue.IndexOf("MultistoryStairs.Create(", StringComparison.Ordinal));
+            Assert.True(queue.IndexOf("RemoveOwnRailings(stairsId)", StringComparison.Ordinal) is int gone && gone > 0 && gone < queue.IndexOf("MultistoryStairs.Create(", StringComparison.Ordinal));
             Assert.True(queue.IndexOf("CutFloorsOver(", StringComparison.Ordinal) < queue.IndexOf("MultistoryStairs.Create(", StringComparison.Ordinal));
         }
 

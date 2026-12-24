@@ -110,6 +110,12 @@ namespace AIchatREVIT.Tools.Core
         /// không cùng hiện một lúc nên không phải phần tử trùng; phần tử ở phương án và phần tử ở mô hình chính vẫn có thể trùng.
         /// </summary>
         public long? DesignOptionId { get; set; }
+
+        /// <summary>
+        /// Bộ phận của phần tử khác (thanh lan can, đố / tấm của tường kính, family lồng bên trong family): Revit sinh ra, không xoá riêng được và
+        /// có thể báo cùng một điểm đặt cho mọi bộ phận, nên không kiểm trùng (S7, dùng thử 24/12/2026).
+        /// </summary>
+        public bool IsPart { get; set; }
     }
 
     /// <summary>Một cửa đi / cửa sổ và phần tử chủ của nó (đơn vị nội bộ).</summary>

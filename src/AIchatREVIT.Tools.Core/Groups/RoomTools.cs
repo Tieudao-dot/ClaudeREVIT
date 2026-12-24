@@ -144,19 +144,21 @@ namespace AIchatREVIT.Tools.Core
                                 "Tạo " + DrawTools.Count(requests.Count) + " phòng trên tầng " + level.Name + ".");
                         }
 
+                        int skippedAreas = 0;
                         WriteOutcome<List<Nc1CreatedRoom>> outcome = context.Write(intent, writer =>
                         {
                             if (auto)
                             {
                                 List<Nc1CreatedRoom> made = writer.Lv1L2CreateRoomsAuto(level.Id).ToList();
-                                Nc1CreatedRoom? openRoom = made.FirstOrDefault(r => r.Area <= 0);
-                                if (openRoom != null)
+                                List<Nc1CreatedRoom> kept = made.Where(r => r.Area > 0).ToList();
+                                if (kept.Count == 0 && made.Count > 0)
                                 {
-                                    throw new ToolException("Revit made room " + openRoom.Id + " with area 0 (not enclosed). The whole command was rolled back; nothing was changed. "
-                                        + "Close the gaps in the walls first (check_model).");
+                                    throw new ToolException("Revit computed area 0 for every new room (the areas are not enclosed, or are only slivers between walls). "
+                                        + "The whole command was rolled back; nothing was changed. Close the gaps in the walls first (check_model).");
                                 }
 
-                                return made;
+                                skippedAreas = made.Count - kept.Count;
+                                return kept;
                             }
 
                             return context.Steps(requests, (r, i) =>
@@ -196,6 +198,12 @@ namespace AIchatREVIT.Tools.Core
                         if (auto)
                         {
                             body.Add("auto", true);
+                            if (skippedAreas > 0)
+                            {
+                                body.Add("skipped_areas", skippedAreas)
+                                    .Add("skipped_note", "Revit computed area 0 for " + DrawTools.Count(skippedAreas) + " enclosed area(s) (a sliver between walls or a gap), so no room was "
+                                        + "kept there. Tell the user how many were skipped; check_model can show wall gaps.");
+                            }
                         }
 
                         return DrawTools.Result(CreateRooms, outcome.Warnings, body

@@ -155,7 +155,11 @@ namespace AIchatREVIT.Tools
 
         /// <summary>
         /// Thông số theo tên, không phân biệt hoa thường (tên đúng kiểu chữ được ưu tiên). <see cref="M1Parameter.SameNameCount"/> là
-        /// số thông số mang đúng tên đó trên phần tử.
+        /// số thông số mang đúng tên đó mà lệnh không phân biệt được (<see cref="M1Parameter.CountAmbiguous"/>).
+        /// <para>
+        /// S6 (dùng thử 24/12/2026, Revit 2024): cột kết cấu có HAI thông số có sẵn cùng tên "Base Offset" (và "Top Offset"). Trùng giữa các
+        /// thông số có sẵn không phải lỗi của dự án: chọn cái <c>Element.LookupParameter</c> trả, đúng cái <c>set_parameter</c> và lúc ghi dùng.
+        /// </para>
         /// </summary>
         private static M1Parameter? M1ParameterOf(Element element, string name, M1ParameterSource source)
         {
@@ -168,7 +172,14 @@ namespace AIchatREVIT.Tools
             }
 
             Parameter parameter = matches.FirstOrDefault(p => string.Equals(p.Definition.Name, name.Trim(), StringComparison.Ordinal)) ?? matches[0];
-            int same = matches.Count(p => string.Equals(p.Definition.Name, parameter.Definition.Name, StringComparison.Ordinal));
+            List<Parameter> sameName = matches.Where(p => string.Equals(p.Definition.Name, parameter.Definition.Name, StringComparison.Ordinal)).ToList();
+            int builtIn = sameName.Count(p => p.Definition is InternalDefinition definition && definition.BuiltInParameter != BuiltInParameter.INVALID);
+            int same = M1Parameter.CountAmbiguous(builtIn, sameName.Count - builtIn);
+            if (sameName.Count > 1)
+            {
+                parameter = element.LookupParameter(parameter.Definition.Name) ?? parameter;
+            }
+
             var result = new M1Parameter(parameter.Definition.Name, source, KindOf(parameter), parameter.IsReadOnly, same)
             {
                 HasValue = parameter.HasValue,

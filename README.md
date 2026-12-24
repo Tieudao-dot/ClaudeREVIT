@@ -323,6 +323,8 @@ Vẽ shop việc A7: lệnh `check_3d` dò va chạm (chỉ đọc), kể cả f
 Vẽ shop việc A8 (bộ bản vẽ và lần sửa): lệnh `create_revisions`, `list_revisions`, `export_shop_set` trong gói shop; bàn giao [`docs/ban-giao/ve-shop-a8.md`](docs/ban-giao/ve-shop-a8.md), thử tay [`docs/checklist-ve-shop-a8.md`](docs/checklist-ve-shop-a8.md). Chưa thử trên Revit thật.
 Vẽ shop sửa nhỏ: nút "Cho tôi xem" không chọn nhầm khi đã đổi file, tờ giữ chỗ được báo đúng, ghi đè mã luôn hỏi. Cho chủ dự án: [điểm chờ duyệt](docs/ve-shop/cho-duyet.md), [thử tay bản gom](docs/ve-shop/thu-tay.md). Bàn giao [`docs/ban-giao/ve-shop-sua-nho.md`](docs/ban-giao/ve-shop-sua-nho.md).
 
+Sửa lỗi của đợt dùng thử trên Revit 2024 thật (nhánh `rvt/fb-dung-thu`): vẽ mái thường, loại sàn / trần có lớp, chép tường có cửa sang tầng khác, dựng phòng có sàn và bảy lỗi nhỏ hơn; thêm nhật ký chẩn đoán `logs\errors.log`. Bản sửa chưa chạy trên Revit thật. [Danh sách lỗi](docs/dung-thu/selftest-26-12-6.md), [thử tay](docs/checklist-fb-dung-thu.md), bàn giao [`docs/ban-giao/fb-dung-thu.md`](docs/ban-giao/fb-dung-thu.md).
+
 ## Cấu trúc
 
 ```

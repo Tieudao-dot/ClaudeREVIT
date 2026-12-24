@@ -259,10 +259,11 @@ namespace AIchatREVIT.Tools
                     // Bỏ phần nội bộ của chính phần tử (sketch, mặt phẳng sketch, nét sketch, phần tử không có nhóm): người
                     // dùng không thấy chúng như phần tử riêng, đếm vào chỉ làm con số trong hộp xác nhận khó hiểu.
                     info.DependentIds = element.GetDependentElements(null)
-                        .Where(dependentId => IsUserVisibleDependent(doc.GetElement(dependentId)))
+                        .Where(dependentId => IsUserVisible(doc.GetElement(dependentId)))
                         .Select(RevitCompat.IdValue)
                         .Where(dependent => dependent != id)
                         .ToList();
+                    info.CanDelete = DocumentValidation.CanDeleteElement(doc, element.Id);
                 }
 
                 return info;
@@ -544,14 +545,18 @@ namespace AIchatREVIT.Tools
             }
         }
 
-        private static bool IsUserVisibleDependent(Element? dependent)
+        /// <summary>
+        /// Phần tử người dùng thấy như phần tử riêng: không phải sketch, mặt phẳng sketch, nét sketch hay phần tử không có nhóm. Dùng chung cho
+        /// số phần tử phụ thuộc ở thẻ xoá và cho việc đếm phần tử mới (<see cref="ModelElementIds"/>).
+        /// </summary>
+        private static bool IsUserVisible(Element? element)
         {
-            if (dependent == null || dependent.Category == null || dependent is Sketch || dependent is SketchPlane)
+            if (element == null || element.Category == null || element is Sketch || element is SketchPlane)
             {
                 return false;
             }
 
-            return dependent.Category.BuiltInCategory != BuiltInCategory.OST_SketchLines;
+            return element.Category.BuiltInCategory != BuiltInCategory.OST_SketchLines;
         }
 
         private static ElementInfo Describe(Document doc, Element element)

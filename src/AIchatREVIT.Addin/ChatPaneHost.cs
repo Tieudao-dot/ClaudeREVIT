@@ -175,7 +175,8 @@ namespace AIchatREVIT.Addin
                 viewModel.AttachApproval(approval);
                 // Feedback F1 / F3: thẻ và câu hỏi hiện ở cửa sổ riêng thuộc cửa sổ Revit; báo cáo điều tự chọn lấy từ sổ chung.
                 viewModel.Desk.AttachChoices(SafetyServices.Choices);
-                _cardWindows = new CardWindows(viewModel, _theme, () => Process.GetCurrentProcess().MainWindowHandle);
+                _cardWindows = new CardWindows(viewModel, _theme, () => Process.GetCurrentProcess().MainWindowHandle,
+                    (reason, error) => SafetyServices.Errors?.AutoDeclined(reason, error));
                 SafetyServices.Questions.Attach(approval);
                 SafetyServices.Approvals.UseWaiter(new DispatcherFrameWaiter(Dispatcher.CurrentDispatcher));
                 SafetyServices.Approvals.Attach(approval, ApprovalHost.EnsureChatPaneShown);

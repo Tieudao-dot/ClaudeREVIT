@@ -131,6 +131,11 @@ namespace AIchatREVIT.Tests.Tools
 
                 // Đợt N3: mặt cắt tự xoá đúng view vừa tạo khi hướng nhìn ngược (Nc3AttackTests.SectionSelfCheck_… kiểm chi tiết).
                 "src/AIchatREVIT.Tools/RevitWriter.Nc3.cs: Delete(new[] { RevitCompat.IdValue(section.Id) });",
+
+                // S10 (chủ dự án duyệt 24/12/2026): railings:false thì gỡ lan can Revit vừa tự dựng cho CHÍNH cầu thang lệnh này tạo, không hỏi.
+                // S9 (cùng ngày): phòng diện tích 0 do chính NewRooms2 của lệnh vừa tạo. SelfCreatedDeletes_… (DungThu) kiểm nguồn của hai danh sách.
+                "src/AIchatREVIT.Tools/RevitWriter.Lv1L1.cs: Delete(ownRailings);",
+                "src/AIchatREVIT.Tools/RevitWriter.Lv1L2.cs: Delete(emptyRooms);",
             }), Sorted(revitLayer));
 
             var core = new List<string>();

@@ -41,6 +41,10 @@ namespace AIchatREVIT.Tools
         public static bool IsCurtainWallPart(Category? category) =>
             IsCategory(category, BuiltInCategory.OST_CurtainWallPanels) || IsCategory(category, BuiltInCategory.OST_CurtainWallMullions);
 
+        /// <summary>Bộ phận Revit sinh theo phần tử khác: đố / tấm tường kính, thanh lan can, family lồng trong family (<see cref="Nc5Placed.IsPart"/>).</summary>
+        public static bool IsPartOfAnother(FamilyInstance instance) =>
+            IsCurtainWallPart(instance.Category) || IsCategory(instance.Category, BuiltInCategory.OST_StairsRailingBaluster) || instance.SuperComponent != null;
+
         /// <summary>
         /// Giai đoạn 4, tài liệu workshared: phần tử đang do người khác giữ thì trả tên người giữ (chuỗi rỗng nếu Revit không
         /// cho biết), không thì null. Dùng <c>WorksharingUtils.GetCheckoutStatus(Document, ElementId, out string)</c>, có ở cả

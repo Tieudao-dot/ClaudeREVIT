@@ -113,6 +113,7 @@ namespace AIchatREVIT.Tools.Core
                             Width = width.HasValue ? context.Units.Mm(width.Value) : (double?)null,
                             ThroughLevelIds = through.Select(l => l.Id).ToList(),
                             RailingTypeId = railing?.Id,
+                            RemoveRailings = !Args.Bool(args, "railings", ToolDefaults.StairsAutoRailing),
                             CutFloorLevelId = cut ? topLevel.Id : (long?)null,
                         }));
 
@@ -146,6 +147,11 @@ namespace AIchatREVIT.Tools.Core
                                     ? "The project has no railing type loaded, so no railing was added. Load one (Insert > Load Family > Architecture > Railing) and use Architecture > Railing > Place on Stair/Ramp."
                                     : "No railings were created. If the user wants them: Architecture > Railing > Place on Stair/Ramp.");
                             }
+                        }
+
+                        if (stairs.RailingsRemoved > 0)
+                        {
+                            body.Add("railings_removed", stairs.RailingsRemoved);
                         }
 
                         if (stairs.RailingsAdded > 0)

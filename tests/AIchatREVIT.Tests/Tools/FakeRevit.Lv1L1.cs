@@ -13,7 +13,7 @@ namespace AIchatREVIT.Tests.Tools
     internal sealed partial class FakeRevit
     {
         /// <summary>Mẫu tô có sẵn trong dự án giả (create_material kiểm tên mẫu tô).</summary>
-        public HashSet<string> Lv1L1FillPatterns { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Solid fill", "Diagonal crosshatch" };
+        public HashSet<string> Lv1L1FillPatterns { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "<Solid fill>", "Diagonal crosshatch" }; // như Revit thật: mẫu có sẵn mang ngoặc nhọn trong tên
 
         /// <summary>Tên dự án giả (bước test LV1-L1: thử tên rất dài, nhiều dòng, chứa lời "ra lệnh"); null = "Fake project".</summary>
         public string? Lv1L1ProjectName { get; set; }
@@ -58,7 +58,7 @@ namespace AIchatREVIT.Tests.Tools
 
             foreach (string? pattern in new[] { request.SurfacePattern, request.CutPattern })
             {
-                if (pattern != null && !Lv1L1FillPatterns.Contains(pattern))
+                if (pattern != null && !Lv1L1FillPatterns.Any(p => FillPatternNames.Same(p, pattern)))
                 {
                     throw new ToolException("fill pattern \"" + pattern + "\" not found. Nothing was changed.");
                 }
@@ -139,6 +139,11 @@ namespace AIchatREVIT.Tests.Tools
         /// </summary>
         private void Lv1L1StairsFollowUp(FakeElement stairs, StairsRequest request, CreatedStairs result)
         {
+            if (request.RemoveRailings)
+            {
+                result.RailingsRemoved = _elements.RemoveAll(e => e.Category == "Railings" && e.HostId == stairs.Id);
+            }
+
             if (request.RailingTypeId.HasValue && !ElementsOf("Railings").Any(e => e.HostId == stairs.Id))
             {
                 TypeInfo railing = Type(request.RailingTypeId.Value, TypeKind.Railing);

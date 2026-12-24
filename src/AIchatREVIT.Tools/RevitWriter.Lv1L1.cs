@@ -39,7 +39,14 @@ namespace AIchatREVIT.Tools
                 ?? FillPatternElement.GetFillPatternElementByName(_doc, FillPatternTarget.Model, name);
             if (pattern == null)
             {
-                List<string> names = new FilteredElementCollector(_doc).OfClass(typeof(FillPatternElement)).Cast<FillPatternElement>()
+                List<FillPatternElement> all = new FilteredElementCollector(_doc).OfClass(typeof(FillPatternElement)).Cast<FillPatternElement>().ToList();
+                pattern = all.FirstOrDefault(p => FillPatternNames.Same(p.Name, name));
+                if (pattern != null)
+                {
+                    return pattern.Id;
+                }
+
+                List<string> names = all
                     .Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).Take(ToolLimits.MaxListItems).ToList();
                 throw new ToolException(path + ": " + ToolErrors.NotFound("fill pattern", name, names) + " Nothing was changed.");
             }
@@ -101,6 +108,13 @@ namespace AIchatREVIT.Tools
                     structure.SetNumberOfShellLayers(ShellLayerType.Interior, layers.Count - 1 - last);
                 }
 
+                if (!(host is WallType))
+                {
+                    // S2 (dùng thử 24/12/2026, Revit 2024): cấu trúc dựng mới mang kiểu bọc đầu tường, sàn và trần từ chối ("wrong EndCap condition").
+                    // Tài liệu EndCapCondition: "Floors and roofs must use NoEndCap". Lấy đúng giá trị của loại gốc.
+                    structure.EndCap = host.GetCompoundStructure()?.EndCap ?? EndCapCondition.NoEndCap;
+                }
+
                 host.SetCompoundStructure(structure);
             }
             catch (Autodesk.Revit.Exceptions.ApplicationException ex)
@@ -140,6 +154,12 @@ namespace AIchatREVIT.Tools
                 });
             }
 
+            if (request.RemoveRailings)
+            {
+                // Trước khi nối tầng: cầu thang nhiều tầng chép lan can của cầu thang này lên các tầng nối thêm.
+                RevitTransactions.AfterStairsScope(_doc, "remove the railings Revit added to the stairs", () => result.RailingsRemoved = RemoveOwnRailings(stairsId));
+            }
+
             if (request.CutFloorLevelId.HasValue)
             {
                 long levelId = request.CutFloorLevelId.Value;
@@ -162,6 +182,22 @@ namespace AIchatREVIT.Tools
                     result.ConnectedLevels = levelIds.Count;
                 }, essential: true);
             }
+        }
+
+        /// <summary>
+        /// Gỡ lan can Revit vừa tự dựng cho cầu thang do CHÍNH lệnh này tạo; trả số lan can đã gỡ. Ngoại lệ hẹp của luật "xoá luôn hỏi" (chủ dự án
+        /// duyệt 24/12/2026): danh sách chỉ lấy từ cầu thang mới, không nhận id nào từ trợ lý hay khách.
+        /// </summary>
+        private int RemoveOwnRailings(ElementId newStairsId)
+        {
+            var stairs = (Autodesk.Revit.DB.Architecture.Stairs)_doc.GetElement(newStairsId);
+            List<long> ownRailings = stairs.GetAssociatedRailings().Select(RevitCompat.IdValue).ToList();
+            if (ownRailings.Count > 0)
+            {
+                Delete(ownRailings);
+            }
+
+            return ownRailings.Count;
         }
 
         /// <summary>Khoét lỗ chữ nhật theo hộp bao cầu thang trên mọi sàn của tầng <paramref name="levelId"/> nằm chồng lên cầu thang; trả số sàn đã khoét.</summary>

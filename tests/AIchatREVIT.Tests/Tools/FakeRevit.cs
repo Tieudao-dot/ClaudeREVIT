@@ -293,6 +293,7 @@ namespace AIchatREVIT.Tests.Tools
                 if (withDependents)
                 {
                     info.DependentIds = Dependents(new HashSet<long> { id }).Where(d => d != id).ToList();
+                    info.CanDelete = LockedCheckFails || !IsLocked(e);
                 }
 
                 return info;
@@ -721,6 +722,11 @@ namespace AIchatREVIT.Tests.Tools
         public int Delete(IReadOnlyList<long> ids)
         {
             WriteOp();
+            if (ids.Any(id => Find(id) is FakeElement e && IsLocked(e)))
+            {
+                throw new ToolException(ToolErrors.DeleteRefusedByRevit); // như RevitWriter.Delete khi Revit ném ArgumentException
+            }
+
             HashSet<long> doomed = Dependents(new HashSet<long>(ids));
             Levels.RemoveAll(l => doomed.Contains(l.Id));
             int removed = _elements.RemoveAll(e => doomed.Contains(e.Id));
@@ -769,8 +775,11 @@ namespace AIchatREVIT.Tests.Tools
                         if (source.TopLevelId.HasValue)
                         {
                             double topElevation = Level(source.TopLevelId.Value).Elevation + rise;
-                            LevelInfo? newTop = Levels.FirstOrDefault(l => Math.Abs(l.Elevation - topElevation) < Mm(1));
-                            copy.TopLevelId = newTop?.Id; // không có tầng tương ứng: chiều cao cố định, giữ nguyên
+                            double currentTop = Level(source.TopLevelId.Value).Elevation;
+                            int? above = LevelCopy.TopLevelFor(Levels.Select(l => l.Elevation).ToList(), target.Elevation, currentTop, topElevation, Mm(1));
+
+                            // Như Revit 2024 thật: tầng phía trên gần đỉnh nhất; phía trên không có tầng nào thì chiều cao cố định, giữ nguyên.
+                            copy.TopLevelId = above.HasValue ? Levels[above.Value].Id : currentTop > target.Elevation + Mm(1) ? source.TopLevelId : (long?)null;
                         }
                     }
 

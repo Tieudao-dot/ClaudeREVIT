@@ -75,6 +75,11 @@ namespace AIchatREVIT.Tools
                     continue;
                 }
 
+                if (RevitCompat.IsPartOfAnother(instance))
+                {
+                    continue; // như Nc5Placed.IsPart; bỏ ngay ở đây để không đọc khung bao của hàng nghìn thanh lan can
+                }
+
                 if (instance.Location is LocationPoint point)
                 {
                     placed.Add(Nc5Where(instance, new Nc5Placed(RevitCompat.IdValue(instance.Id), instance.Category.Name, Nc5Name(doc, instance),
