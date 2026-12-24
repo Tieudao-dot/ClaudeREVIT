@@ -308,6 +308,8 @@ tên repo trên GitHub chưa đổi. Máy đã chép bản thử trước khi đ
 
 Thư mục dự án (TM3 lệnh cho trợ lý; TM4 giao diện: nút hình thư mục, bảng **Dự án**, thẻ **Các ý rút ra**, thẻ hai bản quy tắc lệch, [`docs/ban-giao/tmda-4.md`](docs/ban-giao/tmda-4.md), [`docs/checklist-tmda-4.md`](docs/checklist-tmda-4.md)): trợ lý liệt kê, đọc (có thẻ hỏi trước) và đề xuất ý từ tài liệu, đọc quy tắc dự án trước khi vẽ: [`docs/ban-giao/tmda-3.md`](docs/ban-giao/tmda-3.md).
 
+Vẽ shop (nhánh `rvt/ve-shop-a2`, bàn giao [`docs/ban-giao/ve-shop-a2.md`](docs/ban-giao/ve-shop-a2.md)): skill khung quy trình vẽ shop trong một dự án, người dùng tự thêm ở mục Skill vẽ ([`docs/ve-shop/skill/README.md`](docs/ve-shop/skill/README.md), thử tay [`docs/checklist-ve-shop-a2.md`](docs/checklist-ve-shop-a2.md)). Chưa thử trên Revit thật.
+
 ## Cấu trúc
 
 ```

@@ -1807,6 +1807,9 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   nguyên chỗ tới lần lưu sau ghi đè (lần lưu cuộc trống không xoá nó, trừ file chắc chắn không có câu nào của khách). Câu
   "còn một bản cũ hơn" chỉ hiện khi bản giữ còn quý. Nhật ký chẩn đoán `logs\history.log` (`HistoryJournal`): chỉ mã băm và tên enum /
   tên loại lỗi, không tên file, đường dẫn, chữ chat; thêm trường mới phải giữ luật đó.
+- Vẽ shop, việc A2 (skill khung, chi tiết `docs/ban-giao/ve-shop-a2.md`): `docs/ve-shop/skill/ve-shop/SKILL.md`, chưa vào
+  `DefaultSkills` (người dùng tự thêm). Skill không được ghi số liệu; lệnh chưa có chỉ nhắc kèm "nếu có … Chưa có …" và khai
+  ở `Planned` của `tests/AIchatREVIT.Tests/NghiemThu/VeShopA2Tests.cs` (làm xong lệnh nào thì xoá tên khỏi danh sách đó).
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 
