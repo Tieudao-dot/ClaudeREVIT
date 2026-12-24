@@ -14,13 +14,19 @@
 ## Đăng ký ở đâu
 Chỉ `src/AIchatREVIT.Tools.Core/Packs/ToolPacks.cs`. Gói shop có sẵn chỗ giữ `// a5:`, `// a7:`, `// a8:`, `// b1:`: thêm dòng `XxxTools.Group,` ngay dưới chỗ của mình; `steps` thêm vào danh sách của gói.
 Lệnh viết như lệnh lõi (`Groups/`, `ToolContext.Write`, `X.Vs<việc>.cs`), không khai thêm gì ở `ToolGroups`.
-**Lệnh nâng cấp của lệnh lõi** (`create_views`, `create_dimensions`, `tag_elements`…) vẫn ở lõi và phải gọn chữ: lõi còn khoảng 2 700 ký tự.
+**Lệnh nâng cấp của lệnh lõi** (`create_views`, `create_dimensions`, `tag_elements`…) vẫn ở lõi và phải gọn chữ: lõi kể cả lệnh skill và hỏi đáp còn khoảng 1 300 ký tự (108 638 / 110 000).
 
 ## Lệnh của gói hiện thế nào
 - Mỗi tin nhắn chạy một tiến trình Claude Code mới, nên `tools/list` được lấy lại mỗi lượt (kể cả `--resume`); gắn dự án xong thì lượt sau có lệnh.
 - Chuỗi: `ProjectToolProvider(PackToolProvider(Composite(lệnh vẽ, Skill vẽ, hỏi đáp)))`. Lệnh của gói cũng phải chờ đọc quy tắc dự án, qua cổng an toàn, xem trước, nhật ký.
 - Lệnh của gói luôn khai dạng gọn (điểm `[x, y]`), không cần ToolSearch. Công tắc "nạp lệnh theo nhu cầu" bật: lệnh của gói nạp khi cần, tên được nối vào lời dặn.
 - Gói chưa bật: lệnh không liệt kê; gọi thì bị từ chối kèm cách mở (tạo hoặc chọn dự án ở nút "Dự án").
+- Khách đổi sang file Revit khác trong lúc lệnh của gói (hay `run_steps` có bước của gói) đang chờ Revit thì lệnh bị từ chối, không chạy trên file kia.
+
+## Add-in từ chối khởi động MCP khi gói khai sai
+Trùng tên lệnh (với lõi, gói khác, skill, hỏi đáp), lệnh khai là lệnh phá, bước `run_steps` là lệnh đọc / phá / `export_` / không thuộc gói, trùng tên loại phần tử. Test bắt trước khi tới tay khách.
+Bước `run_steps` của gói CHỈ được đổi mô hình Revit: lượt chạy thử của `run_steps` chạy lệnh tạo mới thật trong nhóm rồi hoàn tác, nên việc ghi file hay dữ liệu dự án ngoài mô hình (danh sách tờ, lần sửa) sẽ xảy ra thật. Lệnh như vậy không khai làm bước.
+Loại phần tử của gói không tự hiện trong mô tả lệnh (mô tả dựng từ danh mục lõi): nêu tên loại trong `guidance` để trợ lý biết.
 
 ## Test phải làm
 - Lệnh ghi của gói: thêm mẫu bằng `[PackWriteSampleSet]` (`tests/AIchatREVIT.Tests/Tools/VsB2/PackWriteSamples.cs`, hàm ở file của việc mình; **không** dùng `[WriteToolSampleSet]`). `ToolPackTests` chạy mẫu qua xem trước và cổng; thiếu mẫu thì đỏ.

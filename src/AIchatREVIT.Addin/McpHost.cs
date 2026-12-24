@@ -72,6 +72,7 @@ namespace AIchatREVIT.Addin
                 var tools = new ToolService(dispatcher, SafetyServices.ToolGate, log: SafetyServices.Log, images: RevitImageConsent.Session, progress: AddinServices.ToolProgress); // + hỏi trước khi gửi ảnh view (đợt N6); cổng Xem trước bọc cổng an toàn (đợt N10)
                 // Việc B2: gói lệnh (vẽ shop) chỉ bật khi file đang mở thuộc một dự án của add-in.
                 tools.PackContextSource = () => new PackContext(ProjectHost.Session?.FileBelongsToProject == true);
+                tools.PackFileStamp = () => ProjectHost.Session?.FileStamp;
                 var options = new McpServerOptions
                 {
                     Instructions = ServerInstructions + PackInstructions.Suffix(tools.Packs),

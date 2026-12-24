@@ -54,9 +54,10 @@ namespace AIchatREVIT.Tools.Core
             foreach (PackStep step in steps)
             {
                 ToolSpec spec = packTools[step.Tool];
-                if (!spec.Writes || spec.Destructive)
+                // Lệnh xuất ghi file ra đĩa: lượt chạy thử của run_steps sẽ ghi thật, không hoàn tác được.
+                if (!spec.Writes || spec.Destructive || step.Tool.StartsWith("export_", StringComparison.Ordinal))
                 {
-                    throw new InvalidOperationException("Lệnh " + step.Tool + " của gói không làm bước run_steps được (chỉ lệnh ghi không phá).");
+                    throw new InvalidOperationException("Lệnh " + step.Tool + " của gói không làm bước run_steps được (chỉ lệnh ghi mô hình, không phá, không xuất file).");
                 }
 
                 rules.Add(step.Tool, new StepRule(step.PlanLabel == null ? StepKind.Edit : StepKind.Create, step.PlanLabel));

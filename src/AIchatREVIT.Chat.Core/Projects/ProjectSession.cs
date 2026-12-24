@@ -144,6 +144,18 @@ namespace AIchatREVIT.Chat.Projects
             }
         }
 
+        /// <summary>Dấu của file đang hiện (chỉ đọc bộ nhớ, gọi được trên luồng chính): khác nhau thì là file khác.</summary>
+        public string FileStamp
+        {
+            get
+            {
+                lock (_sync)
+                {
+                    return _file.RuntimeKey + "|" + _file.HistoryCode;
+                }
+            }
+        }
+
         /// <summary>File đang mở thuộc một dự án (điều kiện bật của gói lệnh). Đọc đĩa: chỉ gọi trên luồng nền.</summary>
         public bool FileBelongsToProject => ActiveProject() != null;
 
