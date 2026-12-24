@@ -1,0 +1,16 @@
+Third-party software in the folder above (the DWG / DXF reader of AIchatREVIT).
+
+ACadSharp 3.8.67 (ACadSharp.dll) - MIT License, Copyright (c) Albert Domenech
+  https://github.com/DomCR/ACadSharp  (commit 66e5ca98e93ee7de7a68ef661d64d8acc01a16e7)
+  ACadSharp-3.8.67-LICENSE.txt
+
+CSUtilities (compiled into ACadSharp.dll) - MIT License, Copyright (c) Albert Domenech
+  https://github.com/DomCR/CSUtilities
+  CSUtilities-LICENSE.txt
+
+MIT License, .NET Foundation and Contributors - dotnet-maintenance-packages-LICENSE.txt
+  https://github.com/dotnet/maintenance-packages
+  System.Buffers 4.6.1
+  System.Memory 4.6.3
+  System.Numerics.Vectors 4.6.1
+  System.Runtime.CompilerServices.Unsafe 6.1.2
