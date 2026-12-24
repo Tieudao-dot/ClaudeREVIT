@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using AIchatREVIT.Chat.Tables;
 using AIchatREVIT.Tools.Core;
@@ -140,6 +141,9 @@ namespace AIchatREVIT.Chat.Projects
 
         public bool HasCloudEntries { get; internal set; }
 
+        /// <summary>Số bản sao lưu Revit (<c>tên.0001.rvt</c>) không đưa vào danh sách.</summary>
+        public int RevitBackups { get; internal set; }
+
         /// <summary>False thì phải báo "chưa liệt kê hết".</summary>
         public bool Complete => Status == ScanStatus.Ok && !TooManyFiles && !TooDeep && !AccessDenied && !HasCloudEntries;
 
@@ -212,6 +216,14 @@ namespace AIchatREVIT.Chat.Projects
                 default: return ProjectFileKind.Other;
             }
         }
+
+        /// <summary>
+        /// Bản sao lưu Revit tự tạo: <c>tên.0001.rvt</c>, <c>tên.0012.rfa</c> (bốn chữ số, bắt đầu bằng 0, nên tên kết thúc bằng
+        /// năm như <c>Nhà A.2024.rvt</c> không bị coi nhầm).
+        /// </summary>
+        internal static bool IsRevitBackup(string name) => RevitBackupName.IsMatch(name);
+
+        private static readonly Regex RevitBackupName = new Regex(@"\.0[0-9]{3}\.(rvt|rfa)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
         /// <summary>
         /// Tên để hiện. NTFS cho tên file chứa nửa cặp surrogate lẻ, mà chuẩn hoá NFC ném lỗi với chuỗi như vậy: thay bằng
@@ -395,6 +407,13 @@ namespace AIchatREVIT.Chat.Projects
                             folders.Add((sub, path, depth + 1));
                         }
 
+                        continue;
+                    }
+
+                    // Không phải tài liệu của khách: không chiếm chỗ trong danh sách hay suất mở file Revit, chỉ đếm.
+                    if (IsRevitBackup(entry.Name))
+                    {
+                        listing.RevitBackups++;
                         continue;
                     }
 
