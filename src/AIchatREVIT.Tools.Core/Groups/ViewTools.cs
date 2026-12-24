@@ -404,7 +404,7 @@ namespace AIchatREVIT.Tools.Core
         {
             string path = Args.Path("views", index);
             string kindName = Args.Str(item, "kind")!;
-            Nc3ViewKind kind = ParseKind(kindName);
+            Nc3ViewKind kind = kindName == "callout" ? Nc3ViewKind.Detail : ParseKind(kindName);
             var parsed = new ViewItem(path, kind)
             {
                 Name = Args.Str(item, "name"),

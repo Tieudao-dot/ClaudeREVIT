@@ -23,6 +23,18 @@ namespace AIchatREVIT.Tools.Core
                 }
             }
 
+            for (int i = 0; i < n; i++)
+            {
+                for (int j = i + 1; j < n; j++)
+                {
+                    bool adjacent = j == i + 1 || (i == 0 && j == n - 1);
+                    if (!adjacent && Cross(points[i], points[(i + 1) % n], points[j], points[(j + 1) % n]))
+                    {
+                        return "its edges cross each other";
+                    }
+                }
+            }
+
             double area = 0;
             for (int i = 0; i < n; i++)
             {
@@ -34,18 +46,6 @@ namespace AIchatREVIT.Tools.Core
             if (Math.Abs(area) / 2 < minEdge * minEdge)
             {
                 return "has no area (the points are on one line)";
-            }
-
-            for (int i = 0; i < n; i++)
-            {
-                for (int j = i + 1; j < n; j++)
-                {
-                    bool adjacent = j == i + 1 || (i == 0 && j == n - 1);
-                    if (!adjacent && Cross(points[i], points[(i + 1) % n], points[j], points[(j + 1) % n]))
-                    {
-                        return "its edges cross each other";
-                    }
-                }
             }
 
             return null;
