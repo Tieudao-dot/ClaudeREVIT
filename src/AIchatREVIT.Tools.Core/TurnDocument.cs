@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace AIchatREVIT.Tools.Core
 {
@@ -33,14 +34,25 @@ namespace AIchatREVIT.Tools.Core
         public string? SentTitle { get; }
 
         /// <summary>
-        /// Lượt làm tiếp việc của lượt này ("Làm thật" sau xem trước, "Tiếp tục việc dở"): file đúng là file của lượt này (file khách
-        /// đã đồng ý gần nhất, không có thì file lúc gửi), không phải file đang xem lúc bấm nút.
+        /// Lượt làm tiếp việc của lượt này ("Làm thật" sau xem trước, "Tiếp tục việc dở"): file đúng là file việc đang làm thật sự (file của
+        /// lệnh ghi được cho phép gần nhất, chưa ghi gì thì file lúc gửi), không phải file đang xem lúc bấm nút. Null khi không biết file
+        /// (bên gọi lấy file lúc bấm nút).
         /// </summary>
-        public TurnDocument FollowUp()
+        public TurnDocument? FollowUp()
         {
             lock (_sync)
             {
-                return new TurnDocument(_latestKey, _latestTitle);
+                return _latestKey == null ? null : new TurnDocument(_latestKey, _latestTitle);
+            }
+        }
+
+        /// <summary>Một lệnh ghi được phép vào file này (không hỏi vì đã cho phép): việc đang làm ở file này.</summary>
+        internal void Use(string key, string? title)
+        {
+            lock (_sync)
+            {
+                _latestKey = key;
+                _latestTitle = title;
             }
         }
 
@@ -83,7 +95,7 @@ namespace AIchatREVIT.Tools.Core
     /// <summary>Nơi hỏi khách "ghi vào file này?" (<see cref="ApprovalBroker"/>). Mọi chuyện bất thường là false.</summary>
     public interface IFileSwitchConfirmation
     {
-        bool ConfirmFileSwitch(string? currentTitle, string? sentTitle);
+        bool ConfirmFileSwitch(string? currentTitle, string? sentTitle, CancellationToken stop);
     }
 
     /// <summary>
@@ -93,33 +105,56 @@ namespace AIchatREVIT.Tools.Core
     public sealed class FileSwitchGate
     {
         private readonly IFileSwitchConfirmation _confirmation;
-        private volatile TurnDocument? _turn;
+        private volatile ChatTurn? _turn;
 
         public FileSwitchGate(IFileSwitchConfirmation confirmation)
         {
             _confirmation = confirmation ?? throw new ArgumentNullException(nameof(confirmation));
         }
 
-        /// <summary>Khung chat báo khi một lượt bắt đầu; null = không biết file lúc gửi.</summary>
-        public void StartChatTurn(TurnDocument? turn) => _turn = turn;
+        /// <summary>
+        /// Khung chat báo khi một lượt bắt đầu; <paramref name="turn"/> null = không biết file lúc gửi. <paramref name="stop"/> là lệnh Dừng
+        /// của lượt đó.
+        /// </summary>
+        public void StartChatTurn(TurnDocument? turn, CancellationToken stop = default) => _turn = new ChatTurn(turn, stop);
 
-        /// <summary>Gọi trên luồng chính trước khi ghi. Ném <see cref="SafetyRefusalException"/> nếu khách không cho ghi vào file này.</summary>
-        internal void Check(IRevitBackend backend)
+        /// <summary>Lượt đang chạy, ToolService lấy lúc lệnh TỚI để lệnh còn sót của lượt cũ không được xét theo lượt mới.</summary>
+        internal object? CurrentTurn => _turn;
+
+        /// <summary>
+        /// Gọi trên luồng chính trước khi ghi. Ném <see cref="SafetyRefusalException"/> nếu lệnh thuộc một lượt trước, hay khách không cho ghi
+        /// vào file này.
+        /// </summary>
+        /// <param name="arrived">Lượt đang chạy lúc lệnh tới (<see cref="CurrentTurn"/>); null = chưa có lượt nào.</param>
+        internal void Check(IRevitBackend backend, object? arrived = null)
         {
-            TurnDocument? turn = _turn;
+            ChatTurn? current = _turn;
+            if (arrived != null && !ReferenceEquals(arrived, current))
+            {
+                throw new SafetyRefusalException(FileSwitchTexts.EarlierTurn, declinedByUser: false);
+            }
+
+            TurnDocument? turn = current?.Document;
             string? target = backend.DocumentKey;
-            if (turn?.SentKey == null || target == null || turn.Allows(target))
+            if (turn?.SentKey == null || target == null)
             {
                 return;
             }
 
-            if (turn.Refused(target))
+            if (turn.Allows(target))
+            {
+                turn.Use(target, backend.DocumentTitle);
+                return;
+            }
+
+            CancellationToken stop = current!.Stop;
+            if (turn.Refused(target) || stop.IsCancellationRequested) // đã Dừng: không mở thêm thẻ, không ghi
             {
                 throw new SafetyRefusalException(FileSwitchTexts.Declined, declinedByUser: true);
             }
 
             string? title = backend.DocumentTitle;
-            if (!_confirmation.ConfirmFileSwitch(title, turn.SentTitle))
+            if (!_confirmation.ConfirmFileSwitch(title, turn.SentTitle, stop) || stop.IsCancellationRequested)
             {
                 turn.Refuse(target);
                 throw new SafetyRefusalException(FileSwitchTexts.Declined, declinedByUser: true);
@@ -127,6 +162,19 @@ namespace AIchatREVIT.Tools.Core
 
             DocumentGuard.Check(backend, target); // đổi file lúc thẻ đang mở: từ chối, câu đồng ý không dùng cho file khác
             turn.Allow(target, title);
+        }
+
+        private sealed class ChatTurn
+        {
+            public ChatTurn(TurnDocument? document, CancellationToken stop)
+            {
+                Document = document;
+                Stop = stop;
+            }
+
+            public TurnDocument? Document { get; }
+
+            public CancellationToken Stop { get; }
         }
     }
 
@@ -141,6 +189,9 @@ namespace AIchatREVIT.Tools.Core
 
         public const string Declined = "The user did not allow writing into the Revit file they are viewing now (they switched files after sending "
             + "the message). Nothing was changed. Do not retry; ask the user which file to work in.";
+
+        public const string EarlierTurn = "This command belongs to an earlier message that was stopped or has finished. Nothing was changed. "
+            + "Do not retry it unless the user asks again.";
 
         public static string Switched(string? currentTitle) => "Bạn đã đổi sang file " + Name(currentTitle) + " sau khi gửi tin.";
 

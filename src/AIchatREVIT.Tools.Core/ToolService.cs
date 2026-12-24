@@ -259,6 +259,8 @@ namespace AIchatREVIT.Tools.Core
 
             string? fileStamp = PackFileStamp?.Invoke(); // lấy TRƯỚC khi xét gói
             string? documentKey = ActiveDocumentKey?.Invoke(); // file khách đang xem lúc lệnh tới
+            FileSwitchGate? fileSwitch = FileSwitch;
+            object? turn = fileSwitch?.CurrentTurn; // lượt chat đã gọi lệnh này
             IReadOnlyList<ToolPack> active = ActivePacks();
             ToolPack? owner = spec == null ? null : Packs.PackOf(spec.Name);
             if (owner != null && !active.Contains(owner))
@@ -311,7 +313,7 @@ namespace AIchatREVIT.Tools.Core
                             DocumentGuard.Check(backend, documentKey); // mọi lệnh ghi và xuất; kiểm lại ngay trước khi ghi ở ToolContext.Write
                         }
 
-                        var context = new ToolContext(backend, _gate, spec) { Catalog = elements, ElementViewer = ElementViewer, ArrivalDocumentKey = documentKey, ShopBookSource = ShopBook, FileSwitch = FileSwitch };
+                        var context = new ToolContext(backend, _gate, spec) { Catalog = elements, ElementViewer = ElementViewer, ArrivalDocumentKey = documentKey, ShopBookSource = ShopBook, FileSwitch = fileSwitch, ArrivalTurn = turn };
                         ToolCallExtras.Bind(context, _images);
                         call.Context = context;
                         using (ToolProgressHub.ToolProgressScope? scope = _progress?.BeginCall(spec.Name))

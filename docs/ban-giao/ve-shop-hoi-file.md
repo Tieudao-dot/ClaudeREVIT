@@ -7,7 +7,7 @@ Nhánh `rvt/ve-shop-hoi-file`, tách từ `rvt/ve-shop` @ `116bcd4`. Chủ dự 
 - Khung chat lấy file đang xem lúc khách BẤM GỬI (`ChatViewModel.DocumentAtSend` → `McpHost.DocumentNow`), mang theo lượt
   (`ChatTurnRequest.Document` → `TurnDocumentChatBackend` → `FileSwitchGate`). Cùng loại mã với `DocumentKey`.
 - Đường bắt đầu lượt: Gửi và Enter (lúc bấm), tin chờ (lúc xếp hàng), "Lưu cách vẽ" (lúc bấm), "Làm thật" và "Tiếp tục việc dở"
-  (file của lượt trước: file khách đã đồng ý gần nhất, không có thì file lúc gửi). Mẫu câu, gợi ý, "Làm lại câu trước" chỉ điền ô nhập
+  (file của lượt trước: file của lệnh ghi được cho phép gần nhất, không có thì file lúc gửi). Mẫu câu, gợi ý, "Làm lại câu trước" chỉ điền ô nhập
   nên đi theo Gửi. Câu "Đang chọn" lấy cùng lúc với file.
 - Hỏi ở `ToolContext.Write` (mọi lệnh ghi mô hình và xuất), `ToolContext.SaveProjectData`, và trước lượt chạy thử của `run_steps`
   (một lần cho cả nhóm). Lệnh đọc không hỏi. Xem trước không hỏi.
@@ -47,7 +47,7 @@ Kết quả: add-in 2024 – 2027 0 lỗi 0 cảnh báo; test biên dịch ba n�
 
 - Chưa thử trên Revit thật: `IsValidObject` và `Title` đọc lúc bấm gửi (ngoài lệnh API, trên luồng chính); `ViewActivated` khi đổi thẻ file.
 - Đóng rồi mở lại đúng file đó giữa lúc gửi và lúc ghi: Revit cấp mã mới nên thẻ hỏi (tên hai lần giống nhau).
-- Lệnh đến muộn của lượt đã Dừng, sau khi lượt mới bắt đầu, được xét theo file của lượt mới.
+- Lệnh đến muộn của lượt trước bị từ chối (sửa ở bước test, `ve-shop-hoi-file-test.md`).
 - Ghi file trong thư mục dự án (quy tắc, ý của dự án, qua thẻ riêng của lớp dự án) không đi qua `ToolContext`, không có thẻ này.
 - Lệnh cần gói shop: gói bật theo file đang xem như trước.
 

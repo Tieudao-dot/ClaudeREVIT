@@ -40,6 +40,9 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Thẻ hỏi khi khách đổi file sau khi gửi tin; null = không hỏi (ngữ cảnh một bước của <c>run_steps</c>: cả nhóm hỏi một lần).</summary>
         internal FileSwitchGate? FileSwitch { get; set; }
 
+        /// <summary>Lượt chat đang chạy lúc lệnh tới (<see cref="FileSwitchGate.CurrentTurn"/>).</summary>
+        internal object? ArrivalTurn { get; set; }
+
         /// <summary>
         /// Hỏi "ghi vào file này?" nếu cần, trước mọi thay đổi (kể cả lượt chạy thử). Đang xem trước thì không hỏi: cổng xem trước chặn.
         /// </summary>
@@ -47,7 +50,7 @@ namespace AIchatREVIT.Tools.Core
         {
             if (FileSwitch != null && !(Gate is PreviewGate preview && preview.IsPreviewing))
             {
-                FileSwitch.Check(Backend);
+                FileSwitch.Check(Backend, ArrivalTurn);
             }
         }
 

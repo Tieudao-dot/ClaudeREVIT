@@ -13,9 +13,9 @@ namespace AIchatREVIT.Chat.Safety
     public sealed class TurnDocumentChatBackend : IChatBackend
     {
         private readonly IChatBackend _inner;
-        private readonly Action<TurnDocument?> _startChatTurn;
+        private readonly Action<TurnDocument?, CancellationToken> _startChatTurn;
 
-        public TurnDocumentChatBackend(IChatBackend inner, Action<TurnDocument?> startChatTurn)
+        public TurnDocumentChatBackend(IChatBackend inner, Action<TurnDocument?, CancellationToken> startChatTurn)
         {
             _inner = inner ?? throw new ArgumentNullException(nameof(inner));
             _startChatTurn = startChatTurn ?? throw new ArgumentNullException(nameof(startChatTurn));
@@ -30,7 +30,7 @@ namespace AIchatREVIT.Chat.Safety
                 throw new ArgumentNullException(nameof(request));
             }
 
-            _startChatTurn(request.Document as TurnDocument);
+            _startChatTurn(request.Document as TurnDocument, cancellationToken);
             return _inner.RunTurnAsync(request, sink, cancellationToken);
         }
 

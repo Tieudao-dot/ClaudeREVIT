@@ -223,11 +223,11 @@ namespace AIchatREVIT.Tools.Core
         }
 
         /// <summary>Thẻ "ghi vào file này?" khi khách đổi file sau khi gửi tin. True chỉ khi khách bấm "Ghi vào file này".</summary>
-        public bool ConfirmFileSwitch(string? currentTitle, string? sentTitle)
+        public bool ConfirmFileSwitch(string? currentTitle, string? sentTitle, CancellationToken stop = default)
         {
             var request = new ApprovalRequest(SafetyTexts.DialogTitle, FileSwitchTexts.Switched(currentTitle), FileSwitchTexts.Content(sentTitle),
                 new string[0], new[] { FileSwitchTexts.Yes, FileSwitchTexts.No }, declineIndex: 1);
-            return Ask(request).Choice == 0;
+            return Ask(request, cancel: stop).Choice == 0;
         }
 
         /// <summary>Thẻ hỏi cho Claude xem ảnh view: ba nút và ô "Tắt hẳn" như hộp cũ. Mọi lỗi là "Không".</summary>

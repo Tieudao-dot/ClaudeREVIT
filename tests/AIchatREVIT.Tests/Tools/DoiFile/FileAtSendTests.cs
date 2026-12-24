@@ -22,7 +22,7 @@ namespace AIchatREVIT.Tests.Tools.DoiFile
     /// Khách đổi file SAU khi gửi tin, TRƯỚC khi trợ lý gọi lệnh: thẻ "ghi vào file này?". Đường thật: khung chat → lớp bọc như
     /// SafetyServices → MCP HTTP → ToolService → hàng đợi → cổng an toàn + xem trước → thẻ thật. Hai (ba) Revit giả là các file.
     /// </summary>
-    public sealed class FileAtSendTests : IDisposable
+    public sealed partial class FileAtSendTests : IDisposable
     {
         private const string Grid = "{\"lines\":[{\"start\":[0,-9000],\"end\":[9000,-9000],\"name\":\"Z1\"}]}";
         private const string Grid2 = "{\"lines\":[{\"start\":[0,-12000],\"end\":[9000,-12000],\"name\":\"Z2\"}]}";
@@ -231,7 +231,7 @@ namespace AIchatREVIT.Tests.Tools.DoiFile
             {
                 if (dryRunsBeforeCard < 0)
                 {
-                    dryRunsBeforeCard = _b.Committed.Count + (_b.Fingerprint() == fingerprint ? 0 : 1);
+                    dryRunsBeforeCard = _b.Committed.Count + _b.TemporaryGroups; // lượt chạy thử luôn hoàn tác: phải đếm nhóm tạm
                 }
 
                 return 1;
