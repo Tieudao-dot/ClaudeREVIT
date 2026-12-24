@@ -8,7 +8,7 @@ Cậu không trả lời thì mọi thứ giữ đúng như cột "Đang dùng".
 
 | # | Điểm | Cậu chốt | Trạng thái |
 | --- | --- | --- | --- |
-| 1 | Cậu gửi tin ở file A, đổi sang file B **trước khi** trợ lý gọi lệnh ghi | "Thêm thẻ hỏi" | Đã làm (`docs/ban-giao/ve-shop-hoi-file.md`); câu chữ thẻ chờ duyệt ở bảng dưới |
+| 1 | Cậu gửi tin ở file A, đổi sang file B **trước khi** trợ lý gọi lệnh ghi | "Thêm thẻ hỏi" | Đã làm (`docs/ban-giao/ve-shop-hoi-file.md`); câu chữ thẻ đã duyệt 24/12/2026 |
 | 2 | Trần độ dài danh sách lệnh của gói shop | "Đồng ý 34.000": giữ trần 34 000, không rút gọn mô tả, chưa bật "nạp lệnh theo nhu cầu" | Không sửa mã (đo 24/12: gói shop 32 541; tổng khi file thuộc dự án 144 184 / 145 000; phần ngoài dự án 109 191 / 110 000) |
 | 3 | Câu dặn trợ lý chỉ đường tạo / chọn dự án | "Giữ": vẫn gửi ở mọi file | Không sửa mã |
 
@@ -17,7 +17,7 @@ Cậu không trả lời thì mọi thứ giữ đúng như cột "Đang dùng".
 | Mục | Đang dùng | Cậu / khách thấy gì | Vì sao |
 | --- | --- | --- | --- |
 | **Thẻ "ghi vào file này?"** | | | |
-| Lời thẻ khi đổi file sau khi gửi tin | "Bạn đã đổi sang file «B» sau khi gửi tin." / "Lúc gửi tin bạn đang ở file «A»." / "Ghi vào file này không?"; nút "Ghi vào file này", "Không"; không có tên thì "file khác" | Cửa sổ thẻ, trước lần ghi đầu vào file mới | Cậu chốt "Thêm thẻ hỏi"; lời do mình đề xuất |
+| Lời thẻ khi đổi file sau khi gửi tin (**đã duyệt 24/12/2026**) | "Bạn đã đổi sang file «B» sau khi gửi tin." / "Lúc gửi tin bạn đang ở file «A»." / "Ghi vào file này không?"; nút "Ghi vào file này", "Không"; không có tên thì "file khác" | Cửa sổ thẻ, trước lần ghi đầu vào file mới | Cậu chốt "Thêm thẻ hỏi"; lời do mình đề xuất |
 | "Làm thật" và "Tiếp tục việc dở" | Tính theo file của lượt trước, không phải file đang xem lúc bấm nút | Đang ở file khác mà bấm thì thấy thẻ | Đó là việc làm tiếp của file kia |
 | Lúc gửi tin chưa mở file nào | Không hỏi | Mở file rồi trợ lý ghi luôn | Không chặn oan |
 | **A1. Loại phần tử** | | | |
