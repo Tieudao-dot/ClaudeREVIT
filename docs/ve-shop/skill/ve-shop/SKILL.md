@@ -75,7 +75,7 @@ Mỗi lần một tờ, xong thì nhờ người dùng xem rồi mới làm tờ
 ## Bước 7: Tự kiểm trước khi trình
 
 1. Gọi `check_model` cho từng tầng đã vẽ. Lệnh này chỉ soát tường hở, phần tử trùng, cửa không nằm trên tường và phòng không kín.
-2. Nếu có `check_3d` thì dò va chạm giữa các nhóm phần tử liên quan. Chưa có thì nói rõ là chưa dò va chạm 3D và nhờ kiểm bằng mắt.
+2. Gọi `check_3d` để dò va chạm giữa các nhóm phần tử liên quan (ví dụ dầm với cửa, cột với tường); có file liên kết cần soát thì đặt `source` là `links` hoặc `all`. Kết quả `incomplete` hoặc có cảnh báo nghĩa là chưa soát hết: không được nói là sạch, gọi lại để soát tiếp (kết quả có sẵn con trỏ) hoặc thu hẹp theo tầng, và nói rõ cặp nào không soát được. Người dùng muốn xem chỗ va chạm thì gọi `check_3d` với `show` (chỉ chọn được phần tử của mô hình đang mở; phần tử trong file liên kết thì đọc mã và vị trí).
 3. Đối chiếu từng tờ với từng ý trong quy tắc: thiếu kích thước, thiếu cao độ, thiếu tag, tờ trống, số hiệu trùng, tên sai, lệch quy cách. Dùng `list_views`, `list_rooms`, `list_elements`, `find_elements`, `inspect_element`. Các lệnh này không cho biết view nào đã có kích thước, cao độ, tag hay ghi chú: muốn kiểm thì xem ảnh tờ bằng `get_view_image` (add-in hỏi người dùng trước, số ảnh mỗi lượt có hạn) hoặc nhờ người dùng xem.
 4. Liệt kê từng lỗi kèm tờ và phần tử. Người dùng quyết từng lỗi rồi mới sửa. Ghi rõ mục nào không tự kiểm được.
 

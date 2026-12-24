@@ -33,7 +33,6 @@ namespace AIchatREVIT.Tests.NghiemThu
         /// </summary>
         private static readonly string[] Planned =
         {
-            "check_3d", // A7
             "create_revisions", // A8
         };
 
@@ -74,6 +73,7 @@ namespace AIchatREVIT.Tests.NghiemThu
         [Fact]
         public void EveryToolName_IsReal_OrPlannedWithAFallback()
         {
+            // Lệnh của gói vẽ shop (A7…) cũng là lệnh thật: skill dùng được trong dự án.
             var real = new HashSet<string>(ToolPacks.Default.WithDisplayNames(ToolNames.DisplayNames).Keys.Concat(ProjectToolProvider.DisplayNames.Keys), StringComparer.Ordinal);
             SkillDocument document = Preview().Document;
             string[] lines = document.Body.Split('\n');
