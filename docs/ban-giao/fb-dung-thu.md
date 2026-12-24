@@ -78,12 +78,12 @@ Hai nhánh cùng tạo `logs\errors.log` với hai định dạng: **không gộ
 
 ## Kết quả kiểm trên bản gộp
 
-Mã ở commit gộp `5abcd56` (các commit sau chỉ là tài liệu):
+Mã cuối ở `c489f53` (các commit sau chỉ là tài liệu). Build 2025–2027 và biên dịch ba nền làm ở `5abcd56`, trước khi rút gọn hai câu mô tả lệnh:
 
 - `dotnet test` net10.0: 6303/6303 đạt, 0 bỏ qua.
 - Build add-in Revit 2024, 2025, 2026, 2027: 0 lỗi, 0 cảnh báo. Biên dịch test ba nền: 0 lỗi, 150 cảnh báo của bộ phân tích test.
 - CI lượt 1, `51635196140` trên `83c5a75`: đỏ một bài net48, `ToolListStaysUnderTheBudget_WithTheProjectToolsAdded` (110.016 / 110.000), 6292 bài khác
   xanh. Gốc: mô tả của `create_stairs`, `create_material` dài thêm 79 ký tự. Sửa: rút gọn đúng hai câu đó, không nới trần, không sửa bài test.
   Chạy lại sau khi sửa: net10.0 6303/6303, build Revit 2024 0 lỗi 0 cảnh báo.
-- CI lượt 2: chưa có kết quả lúc viết dòng này.
+- CI lượt 2, `51637726460` trên `c489f53`: xanh (mức thường: build Revit 2024, net48 6290 + 3 bài). Chưa có lần chạy đủ; phải có một lần xanh trước khi giao bản.
 - Chưa kiểm: Revit thật; lần chạy CI đủ (không được làm trong việc này).

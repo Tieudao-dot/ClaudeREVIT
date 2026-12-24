@@ -5,7 +5,14 @@ này lên máy chủ dự án phải được chủ dự án đồng ý trong th
 
 ## Bản cần cài
 
-Chưa có: chờ CI của nhánh `rvt/fb-dung-thu-test`. Commit, lần chạy CI và tên file tải sẽ điền ở đây khi CI xanh.
+| Mục | Giá trị |
+| --- | --- |
+| Nhánh, commit | `rvt/fb-dung-thu-test` @ `c489f531de11c1d6f3245665d6ae43bffa66b464` |
+| CI | xanh, lần chạy `51637726460` của repo `Tieudao-dot/ClaudeREVIT` (mức thường: build Revit 2024, test net48) |
+| File tải | artifact `AIchatREVIT-addin-c489f531de11c1d6f3245665d6ae43bffa66b464-chi-2024-chua-du`, khoảng 6 MB, ở cuối trang lần chạy đó; GitHub tự xoá ngày 07/01/2027 |
+
+Không lấy file của lần chạy `51635196140`: lần đó đỏ. Thread sửa lỗi chưa mở được file tải (mạng máy cloud chặn chỗ GitHub lưu file),
+nên kiểm phiên bản ở bước 3 trước khi thử.
 
 Loại bản: bản build của lần CI thường, chỉ dùng cho Revit 2024. Không phải bộ cài, không phải bản thử mới.
 
@@ -13,7 +20,7 @@ Cài:
 
 1. Đóng Revit. Chép dự phòng thư mục `AIchatREVIT` và file `AIchatREVIT.addin` trong `%AppData%\Autodesk\Revit\Addins\2024\` ra chỗ khác.
 2. Giải nén file tải, chép hai thứ cùng tên trong `Revit2024\` vào `%AppData%\Autodesk\Revit\Addins\2024\`.
-3. Mở Revit, vào Cài đặt > Kiểm tra hệ thống: phiên bản phải là `26.12.7+<đúng commit ở trên>` (số phiên bản không đổi, chỉ phần sau
+3. Mở Revit, vào Cài đặt > Kiểm tra hệ thống: phiên bản phải là `26.12.7+c489f531…` (số phiên bản không đổi, chỉ phần sau
    dấu + khác).
 
 Về bản cũ: đóng Revit, chép bản dự phòng lại.
@@ -39,3 +46,8 @@ Về bản cũ: đóng Revit, chép bản dự phòng lại.
 | 10 | S11 | `create_material` `{"name":"Thử","surface_pattern":"Solid fill","cut_pattern":"<Solid fill>"}` | Tạo được | câu lỗi |
 | 11 | **S5** (chưa chữa gốc, chỉ ghi lý do) | Xoá 20 thứ lần lượt, có lần Đồng ý, có lần Không; lặp lại khi khung chat đang đóng và khi thẻ khác đang mở; thêm `create_openings` kiểu shaft khi đã vượt 50 phần tử | Mỗi dòng `commands.log` có cột "thẻ:". Không bấm thì không được ghi `ButtonNo` | Mọi dòng có mã khác `Yes`, `ButtonNo`, `EscapeOrClose`, kèm thời gian lệnh và việc đang làm lúc đó: đây là dữ liệu để tìm gốc |
 | 12 | S12 | Cài đặt > Kiểm tra hệ thống > Xuất gói báo lỗi | Có `chan-doan-loi.txt` nếu từng có lỗi bất ngờ; không đường dẫn thư mục người dùng, không tên file dự án | chỉ xem trên máy, không gửi đi |
+
+## Báo thread Dùng thử
+
+24/12/2026: thread Sửa lỗi dùng thử nhắn thẳng một lần, hệ thống từ chối (thread đó đang nối máy của chủ dự án), không thử lại. Chủ dự án
+mở thread Dùng thử và bảo đọc file này.
