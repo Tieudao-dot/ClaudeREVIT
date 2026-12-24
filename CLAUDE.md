@@ -1835,6 +1835,9 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 - Vẽ shop, việc A7 (dò va chạm, 24/12/2026, chi tiết `docs/ban-giao/ve-shop-a7.md`): `check_3d` chỉ đọc trong gói shop
   (`Tools.Core/Groups/ClashTools.cs`, hình học thuần `Clash/ClashGeometry.cs`, số ở `ToolLimits.VsA7.cs`; Revit
   `Tools/VsA7ClashSession.cs`, giả `FakeRevit.VsA7.cs`, test `Tools/VsA7/`). Chưa soát hết thì verdict không bao giờ là sạch.
+- Vẽ shop, việc A8 (lần sửa, xuất bộ, 24/12/2026, chi tiết `docs/ban-giao/ve-shop-a8.md`): `create_revisions` (`Groups/ShopRevisionTools.cs`; đọc lại mọi tờ trong cùng Transaction,
+  tờ ngoài danh sách bị đổi thì hoàn tác; phát hành đi qua `WriteIntent.RequiringConfirmation`, cổng luôn hỏi), `list_revisions`, `export_shop_set` (`Groups/ExportShopSetTools.cs`, bảng
+  layer DWG chỉ đặt trên bản thiết lập trong bộ nhớ); số ở `ToolLimits.VsA8.cs`; phần thuần `Export/ShopSet.cs`; không lệnh nào là bước `run_steps`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

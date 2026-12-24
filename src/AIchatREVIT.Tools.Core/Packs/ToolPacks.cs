@@ -32,6 +32,8 @@ namespace AIchatREVIT.Tools.Core
                 ClashTools.Group,
 
                 // a8: lần sửa, xuất (nhóm tên "shop-a8-…") thêm ngay dưới dòng này.
+                ShopRevisionTools.Group,
+                ExportShopSetTools.Group,
 
                 // b1: danh sách tờ, sổ trình duyệt, tự kiểm (nhóm tên "shop-b1-…") thêm ngay dưới dòng này.
             },

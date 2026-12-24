@@ -28,13 +28,10 @@ namespace AIchatREVIT.Tests.NghiemThu
     public sealed class VeShopA2Tests
     {
         /// <summary>
-        /// Lệnh SẼ CÓ (kế hoạch docs/ve-shop, việc A7, A8; lệnh của A5 đã có): skill chỉ được nhắc kèm "nếu có … chưa có thì …". Việc nào làm xong
-        /// lệnh thì xoá tên khỏi đây (skill không phải sửa). A6, A9 nâng lệnh đang có, B1 chưa đặt tên lệnh.
+        /// Lệnh SẼ CÓ: skill chỉ được nhắc kèm "nếu có … chưa có thì …". Việc nào làm xong lệnh thì xoá tên khỏi đây (skill không phải sửa).
+        /// Hiện không còn lệnh nào chờ: A5, A7, A8 đã có; A6, A9 nâng lệnh đang có, B1 chưa đặt tên lệnh.
         /// </summary>
-        private static readonly string[] Planned =
-        {
-            "create_revisions", // A8
-        };
+        private static readonly string[] Planned = Array.Empty<string>();
 
         private static string SkillPath => RepoLayout.PathOf("docs", "ve-shop", "skill", "ve-shop", "SKILL.md");
 
@@ -108,6 +105,7 @@ namespace AIchatREVIT.Tests.NghiemThu
         [InlineData(7, "Người dùng quyết từng lỗi")]
         [InlineData(8, "đã sẵn sàng xuất chưa")]
         [InlineData(8, "Người dùng duyệt rồi mới sửa")]
+        [InlineData(8, "Chỉ đánh dấu đã phát hành khi người dùng yêu cầu rõ")]
         public void EachStep_KeepsItsGuard(int step, string sentence)
         {
             string body = Preview().Document.Body;

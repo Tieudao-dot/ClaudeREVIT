@@ -83,6 +83,10 @@ namespace AIchatREVIT.Tools.Core
         public const string NotModifiable =
             "Revit cannot change the document right now (another edit is in progress). Ask the user to finish the current command, then try again.";
 
+        /// <summary>Vẽ shop A8: khách bấm Không ở thẻ phát hành lần sửa; cả lệnh không làm gì.</summary>
+        public const string IrreversibleDeclined = "The user declined in the AIchatREVIT chat confirmation card; nothing was changed, the revision was not issued. "
+            + "Ask what they want instead.";
+
         public const string DeleteDeclined = "The user declined the deletion in the AIchatREVIT chat confirmation card. Nothing was deleted.";
 
         /// <summary>Khách bấm Không (hoặc thẻ hết giờ, khung chat không hiện được thẻ) ở thẻ kế hoạch tạo mới của lệnh gộp.</summary>

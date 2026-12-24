@@ -99,6 +99,11 @@ namespace AIchatREVIT.Tools.Core
                 return ConfirmationReason.Delete;
             }
 
+            if (intent.IrreversibleWarning != null)
+            {
+                return ConfirmationReason.Irreversible;
+            }
+
             if (intent.Plan != null)
             {
                 // Đợt LV1: phần sửa cái có sẵn xét bằng luật cũ trước; rồi tới thẻ kế hoạch cho phần tạo mới.
@@ -232,7 +237,7 @@ namespace AIchatREVIT.Tools.Core
             bool agreed;
             try
             {
-                agreed = _confirmation.Confirm(intent.WithEarlierInTurn(reason == ConfirmationReason.Delete ? 0 : earlier));
+                agreed = _confirmation.Confirm(intent.WithEarlierInTurn(AlwaysAsked(reason) ? 0 : earlier));
             }
             catch (Exception)
             {
@@ -242,7 +247,7 @@ namespace AIchatREVIT.Tools.Core
 
             if (agreed)
             {
-                if (reason != ConfirmationReason.Delete)
+                if (!AlwaysAsked(reason))
                 {
                     // Hộp vừa hỏi nêu cả phần cộng dồn: khách đã xác nhận mọi thay đổi tới đây.
                     lock (_turnSync)
@@ -258,6 +263,8 @@ namespace AIchatREVIT.Tools.Core
             {
                 case ConfirmationReason.Delete:
                     return SafetyDecision.Declined(ToolErrors.DeleteDeclined);
+                case ConfirmationReason.Irreversible:
+                    return SafetyDecision.Declined(ToolErrors.IrreversibleDeclined);
                 case ConfirmationReason.TurnTotal:
                     return SafetyDecision.Declined(ToolErrors.TurnTotalDeclined(earlier, intent.ElementCount));
                 default:
@@ -315,6 +322,9 @@ namespace AIchatREVIT.Tools.Core
             return SafetyDecision.Allow;
         }
 
+        /// <summary>Lý do luôn hỏi: thẻ không nêu cộng dồn, khách đồng ý cũng không đặt lại bộ đếm.</summary>
+        private static bool AlwaysAsked(ConfirmationReason reason) => reason == ConfirmationReason.Delete || reason == ConfirmationReason.Irreversible;
+
         private void Add(int count)
         {
             lock (_turnSync)
@@ -353,6 +363,9 @@ namespace AIchatREVIT.Tools.Core
         /// ("sẽ tạo 24 tường, 3 sàn…") thay cho hộp "quá 50 phần tử".
         /// </summary>
         CreationPlan,
+
+        /// <summary>Vẽ shop A8: việc khó đảo (đánh dấu lần sửa đã phát hành), luôn hỏi.</summary>
+        Irreversible,
     }
 
     /// <summary>

@@ -18,9 +18,10 @@ namespace AIchatREVIT.Tools.Core
         }
 
         private WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details, IReadOnlyList<long>? elementIds, int earlierInTurn,
-            WriteScope scope, int exportItems, string? exportFormat, string? exportFolder, CreationPlan? plan, IReadOnlyList<string>? stepLines = null)
+            WriteScope scope, int exportItems, string? exportFormat, string? exportFolder, CreationPlan? plan, IReadOnlyList<string>? stepLines = null, string? irreversibleWarning = null)
         {
             StepLines = stepLines ?? new string[0];
+            IrreversibleWarning = irreversibleWarning;
             if (!Enum.IsDefined(typeof(WriteScope), scope))
             {
                 throw new ArgumentOutOfRangeException(nameof(scope));
@@ -51,7 +52,30 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Bản sao kèm các dòng từng bước (<see cref="StepLines"/>); chỉ để hiện trong thẻ "Sẽ làm".</summary>
         public WriteIntent WithStepLines(IReadOnlyList<string> lines) =>
             new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, EarlierInTurn, Scope, ExportItems, ExportFormat, ExportFolder, Plan,
-                lines ?? throw new ArgumentNullException(nameof(lines)));
+                lines ?? throw new ArgumentNullException(nameof(lines)), IrreversibleWarning);
+
+        /// <summary>
+        /// Vẽ shop A8: việc khó đảo (đánh dấu lần sửa đã phát hành). Khi có, cổng LUÔN hỏi và thẻ hiện đúng câu cảnh báo này. Chỉ làm cổng
+        /// chặt hơn: không có giá trị nào tắt được câu hỏi.
+        /// </summary>
+        public string? IrreversibleWarning { get; }
+
+        /// <summary>Bản sao bắt buộc hỏi người dùng, kèm câu cảnh báo tiếng Việt về việc khó đảo.</summary>
+        public WriteIntent RequiringConfirmation(string warning)
+        {
+            if (string.IsNullOrWhiteSpace(warning))
+            {
+                throw new ArgumentException("A warning is required.", nameof(warning));
+            }
+
+            if (IsExport || Plan != null)
+            {
+                throw new InvalidOperationException("Only an ordinary write can be marked as hard to undo.");
+            }
+
+            return new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, EarlierInTurn, Scope, ExportItems, ExportFormat, ExportFolder, Plan,
+                StepLines, OneLine(warning));
+        }
 
         /// <summary>Số phần tử lệnh định tạo / sửa / xoá.</summary>
         public int ElementCount { get; }
@@ -86,7 +110,8 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Bản sao kèm số phần tử đã đổi trước đó trong lượt (để hộp xác nhận nói rõ là cộng dồn).</summary>
         internal WriteIntent WithEarlierInTurn(int earlier) =>
-            new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, Math.Max(0, earlier), Scope, ExportItems, ExportFormat, ExportFolder, Plan);
+            new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, Math.Max(0, earlier), Scope, ExportItems, ExportFormat, ExportFolder, Plan,
+                irreversibleWarning: IrreversibleWarning);
 
         /// <summary>
         /// Đợt LV1 (cổng trong khung chat): kế hoạch TẠO MỚI của lệnh gộp / <c>run_steps</c>, hoặc null (mọi lệnh thường). Chỉ mã lệnh

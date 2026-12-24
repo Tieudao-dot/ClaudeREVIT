@@ -171,6 +171,9 @@ namespace AIchatREVIT.Tools.Core
             }
         }
 
+        /// <summary>Số ký tự còn cho tên gốc một file trong <paramref name="folder"/> mà đường dẫn đầy đủ không quá <see cref="MaxPathChars"/>.</summary>
+        public static int StemRoom(ExportFolder folder, string extension) => MaxPathChars - folder.FullPath.Length - 1 - extension.Length - SuffixReserve;
+
         /// <summary>
         /// Tên gốc (chưa đuôi) cho một file trong <paramref name="folder"/>: làm sạch như <see cref="ExportLocations.CleanName"/>, dấu chấm
         /// thành <c>_</c> (Revit tự thêm đuôi: tên có dấu chấm thì đoán trước được tên file thật), cắt cho đường dẫn đầy đủ (kể cả hậu tố
@@ -179,7 +182,7 @@ namespace AIchatREVIT.Tools.Core
         public static string Stem(ExportFolder folder, string? name, string extension)
         {
             string stem = ExportLocations.CleanName(name).Replace('.', '_');
-            int room = MaxPathChars - folder.FullPath.Length - 1 - extension.Length - SuffixReserve;
+            int room = StemRoom(folder, extension);
             if (room < MinStemChars)
             {
                 throw new ToolException(M2Errors.PathTooLong(folder.FullPath.Length));

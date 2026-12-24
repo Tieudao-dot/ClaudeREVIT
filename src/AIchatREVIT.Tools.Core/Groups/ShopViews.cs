@@ -94,10 +94,11 @@ namespace AIchatREVIT.Tools.Core
         public static bool IsFlat(VsA5Frame frame) => Math.Abs(frame.Direction.Z) > 0.5;
 
         /// <summary>Toạ độ view (mm) thành toạ độ dự án (đơn vị nội bộ).</summary>
-        public static Vec3 ToModel(ToolContext context, VsA5Frame frame, XY mm)
+        public static Vec3 ToModel(ToolContext context, VsA5Frame frame, XY mm) => ToModelInternal(frame, context.Units.Mm(mm.X), context.Units.Mm(mm.Y));
+
+        /// <summary>Như <see cref="ToModel"/> với toạ độ view đã là đơn vị nội bộ.</summary>
+        public static Vec3 ToModelInternal(VsA5Frame frame, double u, double v)
         {
-            double u = context.Units.Mm(mm.X);
-            double v = context.Units.Mm(mm.Y);
             if (IsFlat(frame))
             {
                 return new Vec3(u, v, frame.PlanZ);
