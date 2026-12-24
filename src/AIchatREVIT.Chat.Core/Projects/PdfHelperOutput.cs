@@ -207,7 +207,8 @@ namespace AIchatREVIT.Chat.Projects
             content.FailedPages = failed;
             content.LastPage = cut ? page - 1 : 0;
             content.Markups = markups;
-            content.CommentsTruncated = markupsCut || (cut && markups.Count > 0);
+            // Dừng giữa chừng vì quá nhiều chữ thì góp ý của các trang sau cũng chưa đọc, dù phần đã đọc không có góp ý nào.
+            content.CommentsTruncated = markupsCut || cut;
             content.LegacyPages = legacy;
             return content;
         }

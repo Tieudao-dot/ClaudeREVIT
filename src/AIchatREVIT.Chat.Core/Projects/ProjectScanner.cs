@@ -219,9 +219,14 @@ namespace AIchatREVIT.Chat.Projects
 
         /// <summary>
         /// Bản sao lưu Revit tự tạo: <c>tên.0001.rvt</c>, <c>tên.0012.rfa</c> (bốn chữ số, bắt đầu bằng 0, nên tên kết thúc bằng
-        /// năm như <c>Nhà A.2024.rvt</c> không bị coi nhầm).
+        /// năm như <c>Nhà A.2024.rvt</c> không bị coi nhầm). Chỉ bỏ khi file gốc <c>tên.rvt</c> nằm cùng thư mục: Revit luôn để
+        /// hai file cạnh nhau, còn một mình <c>tên.0001.rvt</c> (nhận riêng từ người khác) có thể là file duy nhất khách có.
         /// </summary>
-        internal static bool IsRevitBackup(string name) => RevitBackupName.IsMatch(name);
+        internal static bool IsRevitBackup(string name, ICollection<string> sameFolder)
+        {
+            Match match = RevitBackupName.Match(name);
+            return match.Success && sameFolder.Contains(name.Substring(0, match.Index) + "." + match.Groups[1].Value);
+        }
 
         private static readonly Regex RevitBackupName = new Regex(@"\.0[0-9]{3}\.(rvt|rfa)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
@@ -359,6 +364,7 @@ namespace AIchatREVIT.Chat.Projects
                 });
 
                 var folders = new List<(DirectoryInfo, string, int)>();
+                var fileNames = new HashSet<string>(entries.OfType<FileInfo>().Select(f => f.Name), StringComparer.OrdinalIgnoreCase);
                 foreach (FileSystemInfo entry in entries)
                 {
                     string path = relative.Length == 0 ? entry.Name : relative + Path.DirectorySeparatorChar + entry.Name;
@@ -411,7 +417,7 @@ namespace AIchatREVIT.Chat.Projects
                     }
 
                     // Không phải tài liệu của khách: không chiếm chỗ trong danh sách hay suất mở file Revit, chỉ đếm.
-                    if (IsRevitBackup(entry.Name))
+                    if (IsRevitBackup(entry.Name, fileNames))
                     {
                         listing.RevitBackups++;
                         continue;

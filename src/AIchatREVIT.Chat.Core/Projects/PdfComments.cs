@@ -63,6 +63,9 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Lời bị giữ lại vì là font cũ.</summary>
         public bool Withheld { get; internal set; }
 
+        /// <summary>Ghi chú mang cờ ẩn (Hidden / NoView): người xem PDF không thấy trên tờ.</summary>
+        public bool Hidden { get; internal set; }
+
         public IReadOnlyList<PdfComment> Replies => ReplyList;
 
         internal List<PdfComment> ReplyList { get; } = new List<PdfComment>();
@@ -72,7 +75,7 @@ namespace AIchatREVIT.Chat.Projects
     internal sealed class PdfMarkup
     {
         /// <summary>Số trường, đúng thứ tự của <c>Markups.Markup.Record</c>.</summary>
-        internal const int Fields = 18;
+        internal const int Fields = 20;
 
         public int Page;
         public string[] Values = new string[0];
@@ -95,6 +98,8 @@ namespace AIchatREVIT.Chat.Projects
         public string Contents => Values[15];
         public string Quoted => Values[16];
         public string Nearby => Values[17];
+        public string Seed => Values[18];
+        public bool Hidden => Values[19] == "H";
     }
 
     /// <summary>Dựng góp ý từ bản ghi thô và viết thành chữ cho trợ lý.</summary>
@@ -139,12 +144,12 @@ namespace AIchatREVIT.Chat.Projects
             }
 
             // Trạng thái: lần đặt mới nhất (theo ngày, rồi theo thứ tự trong file). "Marked" chỉ là ô đánh dấu đã xem, bỏ qua.
-            foreach (PdfMarkup state in markups.Select((m, i) => (m, i)).Where(p => IsState(p.m) && p.m.StateModel != "Marked" && parent[p.i] >= 0)
-                .OrderBy(p => Latest(p.m), StringComparer.Ordinal).ThenBy(p => p.i).Select(p => p.m))
+            foreach (var state in markups.Select((m, i) => (m, i)).Where(p => IsState(p.m) && p.m.StateModel != "Marked" && parent[p.i] >= 0)
+                .OrderBy(p => Latest(p.m), StringComparer.Ordinal).ThenBy(p => p.i))
             {
-                PdfComment target = comments[parent[byKey[state.Key]]]!;
-                target.State = state.State;
-                target.StateBy = state.Author;
+                PdfComment target = comments[parent[state.i]]!;
+                target.State = ProjectIdeas.OneLine(state.m.State);
+                target.StateBy = Name(state.m.Author);
             }
 
             // Vòng trả lời (A trả lời B, B trả lời A): cắt ở một mục để không mất mục nào.
@@ -268,6 +273,9 @@ namespace AIchatREVIT.Chat.Projects
 
         private static string Latest(PdfMarkup markup) => markup.Modified.Length > 0 ? markup.Modified : markup.Created;
 
+        /// <summary>Tên người nằm giữa dòng đầu mục, các phần cách nhau bằng "·": tên không được mang dấu đó mà giả trạng thái.</summary>
+        private static string Name(string author) => ProjectIdeas.OneLine(author).Replace('\u00B7', '-');
+
         private static PdfComment Create(PdfMarkup markup)
         {
             int Percent(string value) => int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n <= 100 ? n : 0;
@@ -279,7 +287,8 @@ namespace AIchatREVIT.Chat.Projects
                 SheetNumber = ProjectIdeas.OneLine(markup.Sheet),
                 X = Percent(markup.X),
                 Y = Percent(markup.Y),
-                Author = ProjectIdeas.OneLine(markup.Author),
+                Author = Name(markup.Author),
+                Hidden = markup.Hidden,
                 Date = ProjectIdeas.OneLine(markup.Created.Length > 0 ? markup.Created : markup.Modified),
                 Text = ProjectIdeas.OneLine(markup.Contents),
                 Extra = ProjectIdeas.OneLine(markup.Extra),
@@ -288,7 +297,7 @@ namespace AIchatREVIT.Chat.Projects
             };
             string seed = markup.Name.Length > 0
                 ? "n|" + markup.Name
-                : string.Join("|", "c", markup.Page.ToString(CultureInfo.InvariantCulture), markup.Kind, markup.X, markup.Y, markup.Author, markup.Created, markup.Contents);
+                : string.Join("|", "c", markup.Page.ToString(CultureInfo.InvariantCulture), markup.Kind, markup.Seed, markup.Author, markup.Contents);
             using (SHA1 sha = SHA1.Create())
             {
                 comment.Id = "GY-" + BitConverter.ToString(sha.ComputeHash(Encoding.UTF8.GetBytes(seed)), 0, 4).Replace("-", string.Empty).ToLowerInvariant();
@@ -383,6 +392,11 @@ namespace AIchatREVIT.Chat.Projects
                 text.Append(" · ").Append(PdfCommentTexts.State(c.State, c.StateBy));
             }
 
+            if (c.Hidden)
+            {
+                text.Append(" · ").Append(PdfCommentTexts.Hidden);
+            }
+
             text.Append('\n');
         }
 
@@ -411,6 +425,7 @@ namespace AIchatREVIT.Chat.Projects
         public const string Quoted = "Chữ bị đánh dấu: ";
         public const string Nearby = "Chữ gần đó trên bản vẽ: ";
         public const string Reply = "Trả lời";
+        public const string Hidden = "đang ẩn trên PDF";
         public const string NoWords = "(đánh dấu không có lời)";
         public const string OldFont = "(lời viết bằng font cũ, không đưa ra để tránh sai chữ)";
 

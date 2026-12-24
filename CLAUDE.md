@@ -1831,6 +1831,8 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   (`PdfReader/Markups.cs`, không dùng `GetAnnotations`, không đọc /AP) và gửi bản ghi thô; gom trả lời, trạng thái, mã `GY-…` và
   chữ tiếng Việt ở `Chat.Core/Projects/PdfComments.cs` (`DocumentContent.Comments` cho việc B1); con số ở
   `PdfCommentLimits.cs` (biên dịch kèm cả hai bên); không thêm lệnh, `read_project_files` có `comments_only`.
+  Test độc lập A9 (`docs/ban-giao/ve-shop-a9-test.md`): test ở `Projects/ProjectPdfCommentReviewTests.cs`; bản ghi 20 trường; góp ý
+  không lấy được phải báo "chưa đọc hết", không bỏ im.
 - Đổi file giữa chừng (24/12/2026, chi tiết `docs/ban-giao/ve-shop-doi-file.md`): mọi lệnh ghi và xuất đi qua `ToolContext.Write`, nơi
   `DocumentGuard` đòi tài liệu sẽ ghi (`IRevitBackend.DocumentKey`) là tài liệu khách đang xem (`ActiveDocumentKey`, đọc từ Revit). Không
   ghi mô hình ngoài đường đó.

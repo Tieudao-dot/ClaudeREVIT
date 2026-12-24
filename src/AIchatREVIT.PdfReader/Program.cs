@@ -144,7 +144,8 @@ namespace AIchatREVIT.PdfReader
                     string text;
                     bool images = false;
                     bool legacy;
-                    Page page;
+                    Page? page = null;
+                    legacy = false;
                     try
                     {
                         page = document.GetPage(number);
@@ -159,6 +160,17 @@ namespace AIchatREVIT.PdfReader
                     catch (Exception ex) when (!(ex is OutOfMemoryException))
                     {
                         Write(output, "F " + number + "\n");
+
+                        // Trang lỗi chữ vẫn có thể còn góp ý; không mở được trang thì báo "chưa lấy hết".
+                        if (page == null)
+                        {
+                            Write(output, "X " + number + "\n");
+                        }
+                        else
+                        {
+                            WriteMarkups(output, markups, page, legacy);
+                        }
+
                         continue;
                     }
 
