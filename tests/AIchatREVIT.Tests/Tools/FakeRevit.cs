@@ -194,6 +194,16 @@ namespace AIchatREVIT.Tests.Tools
 
         public bool ProblemOnlyForWrite { get; set; }
 
+        private static int _documents;
+
+        /// <summary>Mỗi Revit giả là một tài liệu riêng.</summary>
+        public string? DocumentKey { get; } = "doc:fake" + Interlocked.Increment(ref _documents);
+
+        /// <summary>Tài liệu khách đang xem; null = chính tài liệu này.</summary>
+        public Func<string?>? Viewing { get; set; }
+
+        public string? ActiveDocumentKey => Viewing != null ? Viewing() : DocumentKey;
+
         /// <summary>Tên các Transaction đã commit.</summary>
         public List<string> Committed { get; } = new List<string>();
 

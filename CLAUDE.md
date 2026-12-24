@@ -1827,6 +1827,9 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 - Vẽ shop, việc A4 (chi tiết `docs/ban-giao/ve-shop-a4.md`): đọc `.rvt` / `.rfa` trong thư mục dự án. Chỉ
   `src/AIchatREVIT.Tools/RevitBackgroundAccess.cs` gọi `OpenDocumentFile` (bản tạm, `Close(false)`); mọi sự kiện tài liệu
   mới trong Addin phải bỏ qua khi `BackgroundDocumentScope.Active` (`RevitFileReadTests` kiểm). Con số ở `ToolLimits.VsA4.cs`.
+- Đổi file giữa chừng (24/12/2026, chi tiết `docs/ban-giao/ve-shop-doi-file.md`): mọi lệnh ghi và xuất đi qua `ToolContext.Write`, nơi
+  `DocumentGuard` đòi tài liệu sẽ ghi (`IRevitBackend.DocumentKey`) là tài liệu khách đang xem (`ActiveDocumentKey`, đọc từ Revit). Không
+  ghi mô hình ngoài đường đó.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

@@ -23,11 +23,23 @@ namespace AIchatREVIT.Tools
         private readonly Document? _document;
         private readonly Func<ICollection<ElementId>>? _selection;
 
-        public RevitBackend(Document? document, Func<ICollection<ElementId>>? selection)
+        private readonly Func<Document?>? _viewing;
+
+        /// <param name="viewing">Tài liệu khách đang xem, hỏi Revit mỗi lần gọi (lệnh ghi bị chặn khi khác <paramref name="document"/>).</param>
+        public RevitBackend(Document? document, Func<ICollection<ElementId>>? selection, Func<Document?>? viewing = null)
         {
             _document = document;
             _selection = selection;
+            _viewing = viewing;
         }
+
+        public string? DocumentKey => KeyOf(_document);
+
+        public string? ActiveDocumentKey => _viewing == null ? DocumentKey : KeyOf(_viewing());
+
+        /// <summary>Mã của tài liệu trong phiên Revit này: <c>GetHashCode</c> giống nhau cho mọi bản thể của cùng tài liệu, kể cả sau khi lưu.</summary>
+        public static string? KeyOf(Document? document) =>
+            document == null || !document.IsValidObject ? null : "doc:" + document.GetHashCode().ToString(CultureInfo.InvariantCulture);
 
         public IUnitConverter Units => RevitUnitConverter.Instance;
 
