@@ -881,7 +881,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   hay không thì hỏi chủ dự án. Cùng ngày chủ dự án bấm ở luồng chính: "Đồng ý 34.000 (Recommended)" (trần độ dài danh
   sách lệnh của gói shop là 34.000 ký tự; phần lõi 110.000, tổng khi file thuộc dự án 145.000 giữ nguyên) và "Giữ
   (Recommended)" (vẫn gửi ở mọi file câu dặn trợ lý "bảo người dùng tạo hoặc chọn dự án ở nút Dự án"). Các con số và
-  câu chữ khác trong `docs/ve-shop/cho-duyet.md` chưa được duyệt từng mục: giữ như cột "Đang dùng".
+  câu chữ khác trong `docs/ve-shop/cho-duyet.md` chưa được duyệt từng mục: giữ như cột "Đang dùng". Thẻ hỏi đã làm xong
+  (`rvt/ve-shop` @ `2238344`, mã `0a218bb`; CI lần thường `51549146082` xanh trên `rvt/ve-shop-the-hoi-test`, chưa có lần
+  chạy đủ; kèm sửa gốc `ExportHold` trong `Files/PathPin.cs` vì bài `PathPinTests.Excel_…` đỏ ở lần `51546497973`). Chủ dự
+  án bấm "Duyệt (Recommended)" lời thẻ: "Bạn đã đổi sang file «B» sau khi gửi tin." / "Lúc gửi tin bạn đang ở file «A»." /
+  "Ghi vào file này không?", nút "Ghi vào file này", "Không". Và bấm "Chưa ra, thử 26.12.7 trước (Recommended)": chưa ra
+  bản thử mới; thẻ hỏi và các sửa sau khi chủ dự án thử 26.12.7 gom vào một bản thử sau, khi chủ dự án yêu cầu.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
