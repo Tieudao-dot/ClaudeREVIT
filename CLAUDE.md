@@ -1810,6 +1810,11 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 - Vẽ shop, việc A2 (skill khung, chi tiết `docs/ban-giao/ve-shop-a2.md`): `docs/ve-shop/skill/ve-shop/SKILL.md`, chưa vào
   `DefaultSkills` (người dùng tự thêm). Skill không được ghi số liệu; lệnh chưa có chỉ nhắc kèm "nếu có … Chưa có …" và khai
   ở `Planned` của `tests/AIchatREVIT.Tests/NghiemThu/VeShopA2Tests.cs` (làm xong lệnh nào thì xoá tên khỏi danh sách đó); test đỏ nếu quên xoá hay skill mất câu xin phép / chờ.
+
+- Đọc DWG, DXF trong thư mục dự án (vẽ shop, việc A3, 24/12/2026, chi tiết `docs/ban-giao/ve-shop-a3.md`): chương trình phụ
+  `src/AIchatREVIT.CadReader/` (nơi duy nhất dùng ACadSharp `[3.8.67]`, đi trong `cad\`), con số ở `Chat.Core/Projects/CadLimits.cs`
+  (biên dịch kèm cả hai bên), bản tóm tắt dựng ở `CadHelperOutput.cs`; không thêm lệnh, đi qua `read_project_files`. Test tạo
+  DWG / DXF lúc chạy (`Projects/TestCad.cs`), không commit file bản vẽ.
 - Vẽ shop, việc A1 (24/12/2026, chi tiết `docs/ban-giao/ve-shop-a1.md`): danh mục loại phần tử mở ở
   `src/AIchatREVIT.Tools.Core/ElementCatalog.cs` (một dòng một loại; lệnh đọc qua `context.Catalog`, không viết cứng enum / switch loại);
   category Revit là chuỗi `OST_…`, chỉ `RevitCompat.Vs1.cs` đổi sang `BuiltInCategory` (enum 64 bit: dùng `long`, không ép `int`).
@@ -1818,11 +1823,6 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `CreateEverything()` gồm gói; mẫu lệnh ghi của gói dùng `[PackWriteSampleSet]`.
 - Vẽ shop, việc A5 (24/12/2026, chi tiết `docs/ban-giao/ve-shop-a5.md`): bảy lệnh bản vẽ 2D trong gói shop (`Groups/Shop*.cs`), nâng `create_views`, `create_dimensions`, `tag_elements`;
   con số ở `ToolLimits.VsA5.cs`; xếp chuỗi kích thước thuần ở `Tools.Core/Layout/PlanDimensionLayout.cs`; phần Revit `RevitWriter.VsA5.cs`, `RevitBackend.VsA5.cs`; test `Tools/VsA5/`. Chưa chạy trên Revit thật.
-
-- Đọc DWG, DXF trong thư mục dự án (vẽ shop, việc A3, 24/12/2026, chi tiết `docs/ban-giao/ve-shop-a3.md`): chương trình phụ
-  `src/AIchatREVIT.CadReader/` (nơi duy nhất dùng ACadSharp `[3.8.67]`, đi trong `cad\`), con số ở `Chat.Core/Projects/CadLimits.cs`
-  (biên dịch kèm cả hai bên), bản tóm tắt dựng ở `CadHelperOutput.cs`; không thêm lệnh, đi qua `read_project_files`. Test tạo
-  DWG / DXF lúc chạy (`Projects/TestCad.cs`), không commit file bản vẽ.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 
