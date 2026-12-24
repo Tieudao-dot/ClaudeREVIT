@@ -183,7 +183,7 @@ namespace AIchatREVIT.Tests.Tools
             Assert.Equal(new[] { "src/AIchatREVIT.Tools.Core/ToolContext.cs" },
                 core.Where(s => Regex.IsMatch(s.Code, @"\.RunWrite\s*\(")).Select(s => Rel(s.Path)).ToList());
             int writes = core.Sum(s => Regex.Matches(s.Code, @"context\.Write\s*\(").Count);
-            Assert.Equal(AIchatREVIT.Tools.Core.ToolCatalog.CreateAll().Count(t => t.Writes), writes);
+            Assert.Equal(AIchatREVIT.Tools.Core.ToolCatalog.CreateEverything().Count(t => t.Writes), writes);
             Assert.True(writes >= 11);
             string gate = core.Single(s => s.Path.EndsWith("ToolContext.cs", StringComparison.Ordinal)).Code;
             Assert.True(gate.IndexOf("Gate.Review(", StringComparison.Ordinal) < gate.IndexOf("Backend.RunWrite(", StringComparison.Ordinal));

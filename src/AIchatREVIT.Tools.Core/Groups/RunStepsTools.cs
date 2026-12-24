@@ -31,10 +31,13 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Lệnh làm bước theo tên (chỉ lệnh có trong <see cref="RunStepsCatalog"/> và có trong danh mục), hoặc null.</summary>
         internal static ToolSpec? StepSpec(string name) => name != null && StepSpecs.Value.TryGetValue(name, out ToolSpec? spec) ? spec : null;
 
-        public static ToolSpec Create()
+        public static ToolSpec Create() => Create(StepSet.Core);
+
+        /// <summary><c>run_steps</c> với tập lệnh làm bước cho trước (lõi, cộng lệnh của các gói đang bật).</summary>
+        internal static ToolSpec Create(StepSet set)
         {
             ObjectSchema step = new ObjectSchema()
-                .Required("tool", new StringSchema("The command to run for this step.", 1, ToolLimits.MaxNameLength, RunStepsCatalog.AllowedTools))
+                .Required("tool", new StringSchema("The command to run for this step.", 1, ToolLimits.MaxNameLength, set.AllowedTools))
                 .Required("args", new FreeObjectSchema("That command's own arguments, exactly as you would pass them when calling it alone. A string value that is only a reference "
                     + "\"$<step name>.ids[0]\" is replaced by that earlier step's result before this step runs."))
                 .Optional("as", new StringSchema("Name for this step so later steps can refer to it (lowercase letters, digits, underscore; starts with a letter). Default: step1, step2… by position.",
@@ -57,7 +60,7 @@ namespace AIchatREVIT.Tools.Core
                 destructive: false,
                 prepare: args =>
                 {
-                    List<StepDef> steps = ParseSteps(args);
+                    List<StepDef> steps = ParseSteps(args, set);
                     return context => new RunStepsRunner(context, steps).Run();
                 });
         }
@@ -66,7 +69,9 @@ namespace AIchatREVIT.Tools.Core
         /// Đọc và kiểm CẤU TRÚC các bước (chạy trên luồng nền, không đụng Revit): lệnh được phép, tên bước, tham chiếu chỉ tới bước tạo mới đứng
         /// trước. Bước không có tham chiếu còn được kiểm tham số theo lược đồ của lệnh ngay từ đầu, để lỗi gõ sai báo trước khi làm gì.
         /// </summary>
-        internal static List<StepDef> ParseSteps(JsonValue args)
+        internal static List<StepDef> ParseSteps(JsonValue args) => ParseSteps(args, StepSet.Core);
+
+        internal static List<StepDef> ParseSteps(JsonValue args, StepSet set)
         {
             JsonValue items = args["steps"];
             var defs = new List<StepDef>(items.Items.Count);
@@ -82,12 +87,12 @@ namespace AIchatREVIT.Tools.Core
                     throw new ToolException(at + ".tool: run_steps cannot contain another run_steps. Nothing was changed.");
                 }
 
-                if (!RunStepsCatalog.TryGet(tool, out StepRule rule))
+                if (!set.TryGet(tool, out StepRule rule))
                 {
-                    throw new ToolException(at + ".tool: \"" + tool + "\" cannot be a step of run_steps. Allowed: " + string.Join(", ", RunStepsCatalog.AllowedTools) + ". Nothing was changed.");
+                    throw new ToolException(at + ".tool: \"" + tool + "\" cannot be a step of run_steps. Allowed: " + string.Join(", ", set.AllowedTools) + ". Nothing was changed.");
                 }
 
-                ToolSpec spec = StepSpec(tool)
+                ToolSpec spec = set.Spec(tool)
                     ?? throw new ToolException(at + ".tool: \"" + tool + "\" is not available in this build. Nothing was changed.");
                 JsonValue stepArgs = item["args"];
                 if (stepArgs.ToJson().Length > ToolLimits.MaxStepArgsChars)

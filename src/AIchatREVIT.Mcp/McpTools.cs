@@ -23,6 +23,18 @@ namespace AIchatREVIT.Mcp
         Task<McpToolResult> CallToolAsync(string name, JsonValue arguments, CancellationToken cancellation);
     }
 
+    /// <summary>
+    /// Nơi cung cấp lệnh cài thêm giao diện này nếu có lệnh tạm không liệt kê (gói lệnh chưa bật): trả câu tiếng Anh giải thích cho trợ lý
+    /// thay cho "Unknown tool", hoặc null nếu tên không phải lệnh như vậy.
+    /// </summary>
+    public interface IMcpUnlistedToolExplainer
+    {
+        string? ExplainUnlisted(string name);
+
+        /// <summary>Mọi lệnh có thể tạm không liệt kê, để lớp bọc ngoài vẫn biết chúng (vd lệnh nào ghi mô hình).</summary>
+        IReadOnlyList<McpToolDefinition> HiddenTools { get; }
+    }
+
     /// <summary>Mô tả một lệnh trong <c>tools/list</c>.</summary>
     public sealed class McpToolDefinition
     {

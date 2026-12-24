@@ -135,7 +135,7 @@ namespace AIchatREVIT.Tools
                 result.Number = M1Text(element.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString());
             }
 
-            if (element is FamilyInstance instance && ElementCatalog.Default.All.Any(c => c.NumberByRoom && c.Has(result.Facts.RevitCategory)))
+            if (element is FamilyInstance instance && ToolPacks.AsksRoom(result.Facts.RevitCategory))
             {
                 Room? room = instance.ToRoom ?? instance.FromRoom;
                 result.RoomNumber = M1Text(room?.Number);

@@ -95,6 +95,8 @@ namespace AIchatREVIT.Tools.Core
             return false;
         }
 
+        internal static IReadOnlyDictionary<string, StepRule> AllRules => Rules;
+
         /// <summary>Nhãn dùng khi quá <see cref="SafetyLimits.MaxPlanItems"/> loại khác nhau trong một kế hoạch.</summary>
         public const string OtherLabel = "phần tử khác";
     }
