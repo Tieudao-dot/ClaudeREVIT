@@ -40,6 +40,9 @@ namespace AIchatREVIT.Tests.Tools
             "OST_PipeCurves", "OST_DuctCurves", "OST_CableTray", "OST_Conduit",
         };
 
+        /// <summary>Đặt trong <see cref="FakeElement.Extra"/>: phần tử dựng tại chỗ (FamilyInstance) thuộc category của lớp hệ thống.</summary>
+        public const string Vs1InPlaceKey = "vs1.inPlace";
+
         public static string Vs1OstOf(FakeElement element) =>
             element.Category.StartsWith("OST_", StringComparison.Ordinal) ? element.Category
             : Vs1Ost.TryGetValue(element.Category, out string? ost) ? ost : element.Category;
@@ -48,12 +51,14 @@ namespace AIchatREVIT.Tests.Tools
         {
             string ost = Vs1OstOf(element);
             TypeInfo? type = ost == "OST_Walls" ? M1TypeFor(element) : null;
+            bool inPlace = element.Extra.ContainsKey(Vs1InPlaceKey);
             return new ElementFacts
             {
                 IsType = element.IsType,
                 RevitCategory = ost,
+                IsWall = ost == "OST_Walls" && !inPlace,
                 IsCurtainWall = type != null && (type.Kind == TypeKind.CurtainWall || type.FamilyName == "Curtain Wall"),
-                IsModelFamily = element.InListElements && !Vs1SystemCategories.Contains(ost),
+                IsModelFamily = inPlace || (element.InListElements && !Vs1SystemCategories.Contains(ost)),
             };
         }
 

@@ -208,7 +208,7 @@ namespace AIchatREVIT.Tools.Core
 
         public long ElementId { get; set; }
 
-        public TagTarget Target { get; set; }
+        public TagTarget Target { get; set; } = null!;
 
         public long TypeId { get; set; }
 
