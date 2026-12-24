@@ -1,0 +1,440 @@
+Kế hoạch tổng hợp vẽ shop
+Viết phần lõi vẽ shop cho AIchatREVIT trước. Kết cấu, kiến trúc, cơ điện, hạ tầng nằm sẵn trong kế hoạch và chỉ bắt đầu khi bạn yêu cầu và đưa file mẫu. Vẽ shop chạy trên chính tính năng “Dự án” và thư mục dự án của AIchatREVIT; dự án đã tạo giữ nguyên.
+Đây là bản để bạn kiểm. Bản này thay các bản trước nếu có chỗ khác nhau; hai tab còn lại là phần chi tiết để tra cứu.
+Chưa gửi gì tới hai dự án phần mềm, và sẽ chỉ gửi khi bạn nói đồng ý. Phần “đã có” đọc từ mã nguồn bản thử 26.12.6; phần “cần làm” là đề xuất.
+Những điều bạn đã chốt
+Ngày
+ | Đã chốt
+ | Ghi ở đâu
+ | 22/12/2026
+ | Thư mục dự án đọc “cả bốn nhóm: văn bản và bảng, CAD, PDF scan và ảnh, file Revit khác”, chia hai đợt; đợt 1 chỉ làm văn bản và bảng
+ | Tài liệu kế hoạch thư mục dự án của AIchatREVIT, mục 2 “Đã chốt với chủ dự án”: docs/thu-muc-du-an/ke-hoach.md, nhánh bản thử 26.12.6
+ | 22/12/2026
+ | Bản vẽ gốc rút thành quy tắc bằng chữ, không chèn vào mô hình
+ | Cùng tài liệu, mục 2
+ | 24/12/2026
+ | Viết lõi trước; từng mảng làm sau, khi bạn yêu cầu và đưa file mẫu
+ | Cuộc gọi trong kênh này
+ | 24/12/2026
+ | Vẽ shop dùng tính năng tạo dự án và thư mục dự án, tương thích với dự án hiện có
+ | Cuộc gọi trong kênh này
+ | 24/12/2026
+ | Đọc DWG và đọc file Revit trong thư mục đều nằm trong lõi
+ | Cuộc gọi trong kênh này
+ | 24/12/2026
+ | Duyệt thư viện ACadSharp để đọc DWG
+ | Cuộc gọi trong kênh này
+ | 24/12/2026
+ | Chỉ giao việc cho hai dự án phần mềm khi bạn đồng ý cả kế hoạch
+ | Cuộc gọi trong kênh này
+ | Ba lớp
+Lớp
+ | Chứa gì
+ | Nằm ở đâu
+ | Ai đổi được
+ | 1. Lõi chung
+ | Đọc mô hình, bản vẽ 2D, kích thước, đánh số, bảng, va chạm, xuất bộ bản vẽ
+ | Trong bộ cài
+ | Người phát triển, mỗi lần đổi phải ra bản mới
+ | 2. Gói từng mảng
+ | Lệnh riêng, skill riêng, family riêng cho kết cấu, kiến trúc, cơ điện, hạ tầng
+ | Lệnh trong bộ cài; skill và family bên ngoài
+ | Làm sau khi lõi xong
+ | 3. Chuẩn của dự án
+ | Số liệu, ký hiệu, khung tên, yêu cầu của tư vấn
+ | Quy tắc dự án, rút từ thư mục mẫu
+ | Bạn, không cần bản mới
+ | Quy trình vẽ shop trong một dự án
+Bước
+ | Người dùng làm
+ | Add-in làm
+ | Hiện nay
+ | 1. Tạo dự án
+ | Đặt tên, chọn thư mục công trình
+ | Lưu dự án, kiểm tra thư mục
+ | Đã có, dùng nguyên
+ | 2. Gắn file Revit
+ | Mở file, bấm gắn vào dự án
+ | Nhớ file thuộc dự án nào; một dự án gắn được nhiều file
+ | Đã có, dùng nguyên
+ | 3. Đưa mẫu vào
+ | Chép bộ mẫu vào thư mục đó
+ | Liệt kê file, xin phép rồi đọc
+ | Đã có với tài liệu chữ; DWG thêm ở việc 3, file Revit ở việc 12; bản scan, ảnh để sau
+ | 4. Duyệt chuẩn
+ | Tick, sửa từng ý
+ | Rút ý kèm nguồn, lưu thành quy tắc dự án
+ | Đã có, dùng nguyên
+ | 5. Lập danh sách tờ
+ | Duyệt danh sách
+ | Đề xuất các tờ cần vẽ, hỏi số liệu còn thiếu
+ | Chưa có
+ | 6. Vẽ
+ | Xem từng tờ
+ | Tạo view, kích thước, ghi chú, bảng theo quy tắc
+ | Có một phần
+ | 7. Tự kiểm
+ | Quyết từng lỗi
+ | Soát va chạm, thiếu kích thước, lệch quy tắc
+ | Mới soát lỗi tường, cửa, phòng
+ | 8. Trình và sửa
+ | Gửi tư vấn, đưa góp ý vào thư mục
+ | Xuất bộ bản vẽ, ghi lần sửa
+ | Có xuất file; chưa có lần sửa
+ | Tương thích với dự án hiện có
+Dự án đã tạo: mở lên như cũ, không chuyển đổi. Phần shop chỉ bắt đầu khi người dùng gọi tới.
+File Revit chưa thuộc dự án nào: lệnh vẽ thường vẫn chạy. Khi yêu cầu vẽ shop, add-in đề nghị tạo hoặc chọn dự án trước.
+Dữ liệu shop để file riêng: danh sách tờ, số hiệu, lần sửa lưu riêng cho từng dự án, không thêm vào danh sách dự án chung. Bản add-in cũ đọc danh sách đó rất chặt: thêm mục mới thì bản cũ ghi lại sẽ làm mất, đổi số phiên bản thì bản cũ không mở được.
+Lệnh vẽ mới tự theo quy tắc: add-in hiện đã chặn mọi lệnh sửa mô hình cho tới khi trợ lý đọc hết quy tắc dự án. Lệnh shop mới được hưởng sẵn cơ chế này.
+Giới hạn cần giữ: mỗi dự án tối đa 10 file quy tắc. Phần shop nên gói trong ba file: chuẩn trình bày, quy cách số liệu, quy trình trình duyệt.
+Add-in học từ thư mục mẫu thế nào
+“Học” ở đây là đọc mẫu, rút ra quy tắc, rồi chờ bạn duyệt. Add-in không huấn luyện mô hình, và quy tắc của dự án này không tự chạy sang dự án khác. Quy tắc đang là văn bản để trợ lý làm theo, máy chưa tự kiểm được từng con số.
+Loại file
+ | Dùng để làm gì
+ | AIchatREVIT 26.12.6 đọc được gì
+ | Thêm ở việc nào
+ | DWG, DXF
+ | Bản thiết kế, shop mẫu
+ | Chưa đọc trong thư mục; chỉ đọc được nét của DWG đã link vào mô hình
+ | Việc 3, bạn đã chốt
+ | PDF có chữ
+ | Bản thiết kế, shop mẫu, chỉ dẫn kỹ thuật
+ | Đọc được chữ; số trong bảng cần kiểm lại; không hiểu hình vẽ
+ | Đã có
+ | PDF có góp ý của tư vấn
+ | Sửa bản vẽ theo góp ý
+ | Đọc chữ của trang, chưa đọc ghi chú và mây đánh dấu
+ | Việc 13, mình đề xuất
+ | File Revit (.rvt)
+ | Mô hình mẫu, mô hình bộ môn khác
+ | Đọc được file đang mở; chưa đọc file chỉ nằm trong thư mục
+ | Việc 12, bạn đã chốt
+ | Family, khung tên (.rfa)
+ | Cấu kiện, khung tên
+ | Nạp được family vào mô hình; chưa đọc nội dung trong thư mục
+ | Việc 12
+ | Word (.docx)
+ | Chỉ dẫn kỹ thuật, yêu cầu trình duyệt
+ | Đọc được; file .doc đời cũ thì chưa
+ | Đã có
+ | Excel (.xlsx), CSV
+ | Khối lượng, bảng chuẩn
+ | Đọc được; file .xls đời cũ thì chưa
+ | Đã có
+ | IFC
+ | Mô hình từ phần mềm khác, như Tekla
+ | Chưa đọc, chỉ xuất được
+ | Để sau, làm cùng mảng đầu tiên cần tới; mình đề xuất
+ | Ảnh, PDF scan
+ | Bản cũ, ảnh hiện trường
+ | Chưa
+ | Để sau; cần thêm phần nhận dạng chữ
+ | Bản 26.12.6 bạn báo ngày 24/12/2026 là đã thử trên Revit 2024, chưa thấy vấn đề và còn đang test; ClaudeCAD 0.9.18 thì chưa thử trên AutoCAD thật. Trong lúc phần đọc DWG và file Revit chưa xong, bộ mẫu nên có PDF có chữ. Cũng có thể cho ClaudeCAD đọc DWG rồi lưu quy tắc ra văn bản trong cùng thư mục để AIchatREVIT đọc; cách này cần thử.
+Một thư mục mẫu nên có:
+Bộ shop đã được tư vấn duyệt, cả DWG lẫn PDF có chữ; thêm mô hình Revit nếu có.
+Chỉ dẫn kỹ thuật và yêu cầu trình duyệt của công trình.
+Bảng layer, cỡ chữ, ký hiệu, cách đánh số bản vẽ.
+File khung tên và family được phép dùng.
+Góp ý của tư vấn ở các lần trình trước, nếu có.
+Thư mục phải nằm trên ổ máy hoặc ổ mạng. Add-in hiện từ chối OneDrive và các thư mục đồng bộ khác.
+Việc phải làm cho lõi
+Việc
+ | Đã có
+ | Cần làm
+ | Cần xong trước
+ | Xong khi
+ | 1. Thử bản 26.12.6
+ | Bộ cài thử, danh sách bước thử. Bạn báo ngày 24/12/2026: đã thử trên Revit 2024, tạo dự án, duyệt quy tắc và mở lại Revit đều ổn; chưa thử đời Revit khác
+ | Thử tạo dự án, đọc thư mục, duyệt quy tắc, vẽ, xuất file; sửa lỗi
+ | Máy có Revit 2024
+ | Các bước đạt trên một dự án thật, đóng mở Revit không mất dự án
+ | 2. Skill khung quy trình shop
+ | Tính năng Skill nhận file chữ
+ | Viết tám bước ở trên thành skill, không ghi số liệu; thiếu số thì hỏi
+ | Không cần chờ, viết song song với việc 1
+ | Chạy với hai dự án có chuẩn khác nhau mà không phải sửa skill
+ | 3. Đọc DWG mẫu
+ | Đọc tài liệu chữ
+ | Đọc layer, chữ, kích thước, block, khung tên trong DWG, DXF rồi rút thành quy tắc. Ảnh, bản scan để sau
+ | Vài file DWG thật để thử; thư viện bạn đã duyệt ngày 24/12/2026
+ | Nội dung đọc được khớp với bản đối chiếu lấy từ AutoCAD; quy tắc rút ra ghi rõ file nguồn; chỗ không đọc được có báo
+ | 4. Danh mục loại phần tử mở
+ | Tường, sàn, cột, dầm, cửa, phòng, viết cứng trong mã
+ | Chuyển thành danh mục mở rộng được cho tìm, thống kê, tag, đánh số
+ | Việc 1
+ | Thêm một loại mới mà không sửa các lệnh lõi; lệnh cũ cho kết quả như trước
+ | 5. Bản vẽ 2D
+ | Mặt bằng, mặt cắt, kích thước giữa trục và tường trên mặt bằng, tag, sheet
+ | Tỷ lệ và mẫu view, kích thước trên mặt cắt, cao độ, ghi chú, mặt đứng, mặt bằng trần, chi tiết phóng to, nét và vùng tô chi tiết
+ | Việc 1, 4
+ | Một tờ mẫu có đủ mặt bằng, mặt cắt, kích thước, cao độ, ghi chú; in ra không chỉnh tay
+ | 6. Đánh số và bảng vật tư
+ | Đánh số phòng, cửa; bảng thống kê; xuất Excel
+ | Đánh số mọi loại trong danh mục; đặt bảng lên sheet
+ | Việc 4, 5
+ | Mã trên bản vẽ khớp mã trong bảng; số lượng khớp bản đếm tay
+ | 7. Dò va chạm
+ | Chưa có va chạm 3D, chưa đọc file liên kết
+ | Soát giao cắt giữa hai nhóm phần tử, kể cả với file liên kết
+ | Việc 4
+ | Mô hình cài sẵn lỗi: tìm đủ, có vị trí và mã phần tử
+ | 8. Bộ bản vẽ và lần sửa
+ | Xuất PDF, DWG, IFC, Excel
+ | Danh sách tờ, lần sửa, mây sửa đổi, thiết lập xuất DWG theo chuẩn layer
+ | Việc 5, 6
+ | Xuất đủ bộ đúng danh sách; sửa một góp ý thì lần sửa tăng đúng tờ
+ | 9. Chỗ cắm cho gói từng mảng
+ | Lệnh đã chia theo nhóm, thêm nhóm mới được
+ | Quy định một gói gồm gì; bật cách nạp lệnh theo nhu cầu
+ | Việc 4, và thử nạp lệnh ở việc 1
+ | Cắm một gói giả để thử rồi gỡ ra, lõi không đổi
+ | Việc 5 đến 7 đã nằm trong kế hoạch cũ của AIchatREVIT, ở đợt 2 và đợt 3, nhưng chưa bắt đầu.
+Bốn việc thêm sau, cùng thuộc lõi. Số việc chỉ để gọi tên; thứ tự giao nằm ở phần yêu cầu viết lõi.
+Việc
+ | Đã có
+ | Cần làm
+ | Cần xong trước
+ | Xong khi
+ | 10. Sổ theo dõi trình duyệt (đề xuất)
+ | Chưa có
+ | Ghi tờ nào trình ngày nào, đang chờ hay đã duyệt; xuất Excel
+ | Việc 8
+ | Sổ khớp với các lần trình của một bộ mẫu
+ | 11. Tự kiểm trước khi trình (đề xuất)
+ | Soát lỗi tường, cửa, phòng
+ | Soát thiếu kích thước, thiếu ký hiệu, tờ trống, số hiệu trùng
+ | Việc 5, 6, 7
+ | Tìm đủ lỗi cài sẵn; nói rõ mục nào phải kiểm bằng mắt
+ | 12. Đọc file Revit trong thư mục (bạn đã chốt)
+ | Đọc file đang mở; biết đời của file family
+ | Đọc chuẩn trình bày, khung tên, danh sách tờ, loại cấu kiện từ .rvt, .rfa rồi rút thành quy tắc
+ | Vài file Revit mẫu để thử
+ | Kết quả khớp với khi mở file bằng tay; file gốc không đổi
+ | 13. Đọc góp ý trên PDF (đề xuất)
+ | Đọc chữ của trang PDF
+ | Đọc ghi chú tư vấn viết trên PDF, kèm số trang; đưa vào danh sách cần sửa
+ | Vài PDF có góp ý thật để thử
+ | Đủ mọi ghi chú của một bộ góp ý mẫu, đúng trang
+ | Bốn phần ngoài việc vẽ
+Phần
+ | Đã nằm trong kế hoạch lõi chưa
+ | Đề xuất thêm
+ | Khung tên, mẫu bản vẽ theo công ty
+ | Có một phần: việc 5 (mẫu view) và việc 8 (danh sách tờ)
+ | Điền thông tin khung tên theo danh sách tờ. Khung tên phải do bạn đưa file
+ | Lần sửa, mây sửa đổi
+ | Có, việc 8
+ | Không
+ | Sổ theo dõi trình duyệt
+ | Chưa
+ | Việc 10, lưu theo từng dự án
+ | Danh mục kiểm trước khi trình
+ | Chưa
+ | Việc 11; tiêu chí lấy từ quy tắc dự án và tiêu chuẩn Việt Nam bạn chọn
+ | Đọc DWG mẫu: chi tiết việc 3
+Dùng thư viện ACadSharp, bạn đã duyệt ngày 24/12/2026, chạy trong một chương trình phụ tách khỏi Revit, giống cách add-in đang đọc PDF. File hỏng thì chỉ chương trình phụ tắt, Revit không bị ảnh hưởng; máy không cần có AutoCAD. Thư viện này chưa được thử với DWG của bạn, nên bước đầu tiên là thử đọc vài file thật.
+Đọc gì trong DWG
+ | Dùng để rút ra
+ | Dự đoán đọc được
+ | Layer, kiểu chữ, kiểu kích thước
+ | Chuẩn trình bày
+ | Cao
+ | Chữ, ghi chú
+ | Quy cách, ký hiệu
+ | Cao; chữ dùng font cũ TCVN3, VNI phải nhận ra và báo, không đoán
+ | Kích thước
+ | Cách ghi, giá trị đo
+ | Vừa; số bị ghi đè phải hiện cả số đo lẫn số ghi
+ | Block, thuộc tính, khung tên
+ | Ký hiệu, thông tin tờ
+ | Vừa; khung tên vẽ bằng nét rời thì chỉ lấy được chữ
+ | Trang in, tỷ lệ khung nhìn
+ | Danh sách tờ, tỷ lệ
+ | Vừa
+ | Bản vẽ tham chiếu (xref)
+ | File nền đi kèm
+ | Báo tên file; đọc khi file nằm trong thư mục dự án
+ | Đối tượng riêng của Civil 3D, AutoCAD MEP
+ | Không
+ | Thấp; báo là không đọc được
+ | So các cách
+Cách
+ | Được
+ | Mất
+ | Chi phí, giấy phép
+ | ACadSharp trong chương trình phụ (bạn đã duyệt)
+ | Đọc DWG từ đời R14 tới định dạng 2018 mà AutoCAD mới đang dùng, và DXF; một bản dùng chung cho Revit 2024 đến 2027
+ | Do cộng đồng làm, không phải Autodesk; phải tự đo độ đúng; là thư viện ngoài thứ hai của add-in
+ | Miễn phí, giấy phép MIT, dùng thương mại được
+ | Revit tự nạp DWG
+ | Không cần thư viện; add-in đã đọc được nét theo layer từ DWG đã link
+ | Không lấy được chữ, nên không rút được quy cách; phải nạp file vào mô hình
+ | Không mất thêm
+ | Nhờ ClaudeCAD, AutoCAD đọc
+ | Chính AutoCAD đọc nên đáng tin nhất
+ | Máy phải có AutoCAD; ClaudeCAD 0.9.18 chưa phát hành
+ | Bản quyền AutoCAD
+ | Thư viện của ODA
+ | Hãng chuyên về DWG
+ | Hết hạn thành viên thì mất quyền phát hành
+ | Từ 3.000 USD năm đầu, 2.250 USD mỗi năm sau, mức thương mại có giới hạn
+ | LibreDWG
+ | Miễn phí, đọc nhiều đời DWG
+ | Giấy phép GPLv3 buộc mở mã khi phát hành kèm
+ | Không hợp nếu muốn bán add-in
+ | Nếu ACadSharp đọc sai quá nhiều trên file thật thì ODA là phương án dự phòng, và phải hỏi bạn lại vì có phí. ClaudeCAD hợp để đối chiếu kết quả, không thay cho việc này.
+Làm theo bốn bước
+Thử đọc vài DWG thật của nhiều đời AutoCAD, so với bản đối chiếu lấy từ AutoCAD.
+Viết chương trình phụ: chỉ đọc, có hạn chờ và giới hạn dung lượng, không sửa file gốc.
+Nối vào thư mục dự án: vẫn hỏi trước khi đọc, tóm tắt từng bản vẽ thay vì đưa hết mọi nét cho trợ lý.
+Rút ý từ DWG lên thẻ duyệt đang có; bạn tick thì mới thành quy tắc.
+Hai điều phải giữ
+AIchatREVIT đang có quy tắc tách riêng, không chép mã từ dự án khác. Vì vậy phần này viết mới, không dùng lại mã đọc DWG của ClaudeCAD.
+Bạn đã duyệt ACadSharp; bản mới nhất mình thấy là 3.8.67, cập nhật ngày 3/12/2026. Thêm thư viện nào khác vẫn phải hỏi bạn.
+Coi là xong khi
+Trên bộ DWG thử, layer, chữ, kích thước, tên block và khung tên khớp với bản đối chiếu; sai lệch được liệt kê đủ.
+File hỏng, file quá lớn, font cũ đều có câu báo rõ và không làm tắt Revit.
+Chạy được trên cả bốn đời Revit, và ngày sửa của file gốc không đổi.
+Đọc file Revit trong thư mục: chi tiết việc 12
+Nhờ chính Revit đang chạy mở ngầm file mẫu, đọc xong thì đóng và không lưu. Cách này không cần thư viện mới. Chưa có đoạn mã nào làm việc này trong add-in, nên phải thử trên Revit thật.
+Đọc gì: mẫu view và tỷ lệ, kiểu chữ, kiểu kích thước, khung tên, danh sách tờ, cách đặt tên và đánh số, tầng và trục, loại cấu kiện và family, cột của các bảng thống kê. Kết quả lên thẻ duyệt như mọi file khác, không chép phần tử nào sang mô hình đang vẽ.
+Làm theo ba bước
+Xem nhanh mà chưa mở file: file lưu bằng Revit đời nào, có phải file làm việc nhóm không. Add-in đã có cách này cho file family.
+Hỏi bạn trước khi mở, kèm dung lượng file và lời nhắc Revit sẽ bận trong lúc mở.
+Mở ngầm một bản sao, tách khỏi file trung tâm, không nạp file liên kết; đọc, rồi đóng không lưu.
+Giới hạn phải nói rõ với người dùng
+File lưu bằng Revit đời mới hơn: không mở được. Add-in báo đời của file và đề nghị mở bằng đúng đời đó.
+File đời cũ hơn: Revit phải nâng cấp bản sao khi mở nên lâu hơn; file gốc giữ nguyên.
+File lớn: Revit không vẽ được trong lúc mở, và việc mở khó dừng giữa chừng. Con số giới hạn dung lượng đưa bạn duyệt.
+File cần add-in khác hoặc bị hỏng: đọc phần đọc được, báo phần còn lại.
+Coi là xong khi
+Danh sách tờ, khung tên, mẫu view, kiểu chữ, loại cấu kiện khớp với khi mở file bằng tay.
+File gốc không đổi ngày sửa và dung lượng; file trung tâm không bị động tới.
+File đời mới hơn, file hỏng đều có câu báo rõ, và Revit vẽ tiếp bình thường sau đó.
+Đạt trên cả bốn đời Revit từ 2024 đến 2027.
+Góp ý trên PDF và IFC (mình đề xuất)
+Góp ý trên PDF, việc 13: nên nằm trong lõi, vì mảng nào cũng có vòng sửa theo tư vấn. Theo tài liệu, thư viện PdfPig mà add-in đang dùng có đọc được ghi chú trên PDF, nên có thể không cần thư viện mới. Chưa thử; góp ý viết tay rồi scan thì không đọc được.
+IFC: nên để sau, làm cùng mảng đầu tiên cần tới, như kết cấu thép từ Tekla hoặc cơ điện. Revit có sẵn cách mở IFC cho add-in gọi, nên cũng chưa thấy cần thư viện mới. Chưa thử.
+Thử lõi khi chưa có gói mảng nào
+Mô hình thử: một công trình nhỏ chỉ có trục, cột, dầm, sàn, tường, cửa, vì lõi đã vẽ được các loại này.
+Va chạm: cài sẵn vài lỗi, như dầm cắt cửa, cột lệch giữa file kết cấu và file kiến trúc.
+Đọc thư mục mẫu: một thư mục có đủ Word, Excel, PDF, DWG và file Revit, có đáp án biết trước; so từng ý add-in rút ra.
+Dùng cho mọi dự án: chạy cùng quy trình với hai thư mục có chuẩn khác nhau, kết quả phải theo đúng từng chuẩn.
+Tương thích: mở dự án tạo từ bản cũ, kiểm tra quy tắc và file đã gắn còn đủ.
+Yêu cầu viết lõi cho AIchatREVIT (bản để bạn duyệt)
+Phần này là nội dung sẽ giao cho dự án AIchatREVIT sau khi bạn đồng ý. Nó chỉ có lõi, không có lệnh riêng của mảng nào.
+Mục tiêu: từ một mô hình Revit có sẵn, ra được một bộ tờ shop có mặt bằng, mặt cắt, kích thước, cao độ, ghi chú, bảng và lần sửa, theo quy tắc của dự án đang mở. Quy tắc rút được từ cả tài liệu, DWG và file Revit trong thư mục dự án.
+Nền: bản thử 26.12.6, làm trên nhánh riêng, theo quy trình đầy đủ của dự án: một bên viết, một bên khác kiểm.
+Thứ tự giao
+ | Việc
+ | Lệnh
+ | Viết được khi nào
+ | A1. Danh mục loại phần tử mở
+ | 4
+ | Nâng các lệnh tìm, liệt kê, thống kê, tag, đánh số
+ | Ngay
+ | A2. Skill khung quy trình shop
+ | 2
+ | Không cần lệnh mới
+ | Ngay, song song với A1
+ | A3. Đọc DWG mẫu
+ | 3
+ | Thêm chương trình phụ đọc DWG; nâng lệnh đọc thư mục dự án
+ | Ngay, song song với A1; chốt cần vài file DWG thật
+ | A4. Đọc file Revit trong thư mục
+ | 12
+ | Nâng lệnh đọc thư mục dự án
+ | Sau A3, vì cùng sửa một lệnh; chốt cần thử trên Revit thật
+ | A5. View và ghi chú
+ | 5
+ | Nâng create_views, create_dimensions, tag_elements. Thêm set_view_settings, manage_view_templates, set_view_visibility, create_text_notes, create_spot_elevations, auto_dimension_plan, create_detail_items
+ | Sau A1
+ | A6. Đánh số, bảng lên sheet
+ | 6
+ | Nâng renumber_elements, create_schedule, create_sheets
+ | Sau A1, A5
+ | A7. Dò va chạm, file liên kết
+ | 7
+ | Thêm check_3d, chỉ đọc, không sửa mô hình
+ | Sau A1
+ | A8. Lần sửa, xuất theo chuẩn layer
+ | 8
+ | Thêm create_revisions; nâng export_sheets
+ | Sau A5, A6
+ | A9. Đọc góp ý trên PDF (đề xuất)
+ | 13
+ | Nâng chương trình phụ đọc PDF đang có
+ | Sau A4, vì cùng sửa một lệnh
+ | B1. Danh sách tờ, sổ trình duyệt, tự kiểm
+ | 8, 10, 11
+ | Lệnh mới, dữ liệu lưu theo dự án
+ | Sau A7, A8. Phần nền Dự án bạn báo đã thử ổn trên Revit 2024 ngày 24/12/2026
+ | B2. Nạp lệnh theo nhu cầu, chỗ cắm gói
+ | 9
+ | Dùng công tắc đã có
+ | Sau A1, và khi xác nhận đã thử lúc bật công tắc nạp lệnh theo nhu cầu; công tắc này mặc định tắt
+ | Phần lớn tên lệnh lấy từ kế hoạch lệnh vẽ ngày 11/12/2026 của AIchatREVIT. “Viết được ngay” nghĩa là viết mã và thử trên Revit giả lập. Phần nào cũng chỉ coi là đạt sau khi chạy trên Revit thật.
+Giới hạn phải giữ
+Không thêm lệnh riêng của mảng nào trong đợt này: kết cấu, kiến trúc, cơ điện, hạ tầng.
+Không đổi file danh sách dự án chung. Dữ liệu shop lưu file riêng cho từng dự án, để dự án cũ và bản add-in cũ vẫn mở được.
+Lệnh đang có phải cho kết quả như trước.
+Lệnh sửa mô hình vẫn chờ đọc quy tắc dự án, vẫn hỏi trước khi xoá, vẫn hoàn tác được một bước.
+Không ghi cứng số liệu của công ty nào. Thiếu số thì hỏi hoặc lấy từ quy tắc dự án.
+Con số và câu chữ người dùng nhìn thấy phải đưa bạn duyệt. Thư viện ngoài chỉ dùng loại bạn đã duyệt, hiện là PdfPig và ACadSharp.
+Chạy trên Revit 2024 đến 2027. Không phát hành bản nào khi chưa có lời của bạn.
+Coi là xong khi
+Từng việc đạt cột “Xong khi” ở các bảng việc lõi.
+Mô hình thử ra một bộ tờ in được, không chỉnh tay.
+Cùng quy trình chạy với hai bộ chuẩn khác nhau mà không sửa add-in.
+Dự án tạo từ bản cũ mở lên còn đủ quy tắc và file đã gắn.
+Có danh sách bước thử tay, và bạn đã thử trên Revit 2024.
+Chỗ cách làm theo lớp chưa khớp với mã hiện nay
+Lõi chưa đứng yên được: loại phần tử đang viết cứng, nên thêm mảng nào cũng phải sửa lõi. Việc 4 xử lý chỗ này, nên phải làm trước các gói.
+Gói có lệnh mới vẫn cần bản cài mới: ống, giá treo, cốt thép là mã chương trình. Chỉ skill, quy tắc và family là thêm được mà không cần bản mới.
+Càng nhiều lệnh, mỗi lượt chat càng nặng: hiện add-in nạp cả 57 lệnh mỗi lần. Thêm nhiều gói thì phải nạp theo nhu cầu; cách này đã viết nhưng đang tắt và chưa thử thật.
+Hạ tầng không hợp với Revit: gói này nên đặt ở ClaudeCAD, nơi đã có skill vẽ hạ tầng.
+Giai đoạn sau: từng mảng, làm khi bạn yêu cầu
+Phần này chỉ ghi sẵn, chưa giao cho dự án nào. Bốn mảng độc lập với nhau, nên bạn gọi mảng nào trước cũng được.
+Mảng
+ | Thêm gì trên lõi
+ | File mẫu cần có
+ | Hợp với phần mềm
+ | Kết cấu
+ | Móng, cốp pha, bố trí thép, số hiệu thanh, bảng cắt uốn, thép chờ
+ | Bộ shop đã duyệt có bảng cắt uốn; bản thiết kế; bảng lớp bảo vệ, neo, nối
+ | Cốp pha: AIchatREVIT. Cốt thép: Revit 3D hoặc ClaudeCAD 2D, quyết khi bắt đầu mảng này
+ | Kiến trúc
+ | Xây tường, lát ốp, trần, cửa, vách nhẹ, chi tiết vệ sinh, bảng hoàn thiện
+ | Bộ shop đã duyệt; bảng vật liệu theo phòng; khổ gạch, khổ tấm trần; family cửa
+ | AIchatREVIT; ClaudeCAD hoàn thiện chi tiết 2D
+ | Cơ điện
+ | Ống, ống gió, máng cáp, giá treo, lỗ chờ, chia đoạn, dò va chạm với kết cấu
+ | Bộ shop phối hợp đã duyệt; file mẫu Revit cơ điện có sẵn loại ống; bảng khoảng cách giá treo; family
+ | Tuyến 3D: AIchatREVIT. Mặt bằng từng hệ: ClaudeCAD, đã có skill điện nước
+ | Hạ tầng
+ | Trắc dọc, trắc ngang, chi tiết cống, hố ga; ClaudeCAD đã có quy ước tuyến đường, lý trình, cao độ, bảng toạ độ
+ | Bộ shop đã duyệt; bình đồ khảo sát; bảng toạ độ, cao độ; mặt cắt điển hình
+ | ClaudeCAD; Revit không hợp với tuyến đường
+ | Khi bạn gọi một mảng:
+Bạn tạo dự án trong add-in và đưa bộ mẫu vào thư mục dự án.
+Add-in đọc mẫu, rút chuẩn và quy trình, bạn duyệt từng ý.
+Mình so bộ mẫu với lệnh đang có, liệt kê lệnh còn thiếu.
+Bạn duyệt kế hoạch của mảng đó, rồi mới viết mã.
+Chi tiết từng tờ của kết cấu và kiến trúc nằm ở tab Kết cấu, kiến trúc (làm sau).
+Cần có trước khi bắt đầu
+Bạn kiểm và đồng ý bản kế hoạch này.
+Kết quả thử 26.12.6. Bạn báo ngày 24/12/2026 là đã thử trên Revit 2024, tạo dự án, duyệt quy tắc rút từ thư mục, đóng mở lại Revit mà dự án còn nguyên đều ổn. Còn chưa xác nhận: chạy khi bật nạp lệnh theo nhu cầu, và các đời Revit 2025 đến 2027.
+File khung tên, vì Revit không cho add-in tự tạo khung tên.
+Một mô hình Revit nhỏ để thử lõi. Bộ mẫu của từng mảng chưa cần ở bước này.
+Vài file DWG thật, nên có cả file cũ dùng font TCVN3 hoặc VNI, và vài file Revit mẫu của các đời khác nhau. Có thêm PDF góp ý của tư vấn thì tốt.
+Điểm bạn nên kiểm kỹ
+Bốn phần mình đề xuất: sổ trình duyệt (việc 10), tự kiểm (việc 11), góp ý trên PDF (việc 13) nằm trong lõi; IFC để sau.
+Thứ tự lõi: đọc mẫu, bản vẽ 2D và dò va chạm lên trước các lệnh hình khối kiến trúc của kế hoạch cũ.
+Đọc file Revit: chấp nhận Revit bận trong lúc mở file mẫu.
+Skill khung: để ở mục Skill trước, dùng ổn mới đưa vào bộ cài.
+Giới hạn phải giữ: danh sách trong phần yêu cầu viết lõi có thiếu điều gì không.
+Điều đang hiểu theo suy luận
+“Dự án” bạn đẩy thư mục vào là dự án tạo trong add-in cho một công trình, không phải ClaudeCAD hay AIchatREVIT.
+“Các dự án hiện tại của AIchatREVIT” được tính theo cả hai nghĩa: dự án người dùng đã tạo, và các lệnh, tính năng đang có của add-in.
+Trọng tâm là AIchatREVIT; ClaudeCAD chỉ góp phần ở chỗ hai bên gặp nhau.
+Chưa chạy thử gì: các nhận định của mình dựa trên đọc mã và tài liệu ngày 24/12/2026. Kết quả thử 26.12.6 là theo lời bạn báo.

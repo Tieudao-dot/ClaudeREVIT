@@ -803,6 +803,85 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   đổi nhánh mặc định. Bắt buộc một lần chạy đủ xanh trước khi giao bản. "Đồng ý (Recommended)": 3 bài chập chờn gắn
   `Category=Flaky`, chạy bước riêng, vẫn làm đỏ CI, không tắt; thêm bài vào nhóm phải hỏi chủ dự án; hai bài đóng cổng
   MCP không vào nhóm. "Cho sửa (Recommended)" 4 bài test canh file CI theo quy tắc mới. Làm trên `rvt/ci-rut-ngan`.
+- **23/12/2026, tự nén do add-in làm (chủ dự án chốt bằng nút bấm):** "Hai nấc, đo trước (Recommended)": nấc 1 add-in chỉ
+  đếm và ghi số token, chủ dự án thử trên Revit 2024; đạt mới làm nấc 2 (nhờ tóm tắt ở một lượt không công cụ rồi mở
+  phiên mới mang bản tóm tắt; tóm tắt hỏng thì ghép các tin gần nhất). "Duyệt số đề xuất (Recommended)": nén khi đạt
+  150.000 token và không quá 70% cửa sổ; bản tóm tắt tối đa 12.000 ký tự; dự phòng 10 tin, mỗi tin tối đa 1.000 ký tự;
+  chờ tóm tắt 120 giây. "Duyệt cả ba câu (Recommended)": "AIchatREVIT đang tóm tắt phần trò chuyện cũ…"; "Cuộc trò chuyện
+  đã dài nên mình vừa tóm tắt phần cũ để chat tiếp. Mình có thể quên vài chi tiết, bạn nhắc lại nếu cần nhé."; "Cuộc trò
+  chuyện đã dài quá nên mình chỉ mang theo được mấy tin gần nhất. Bạn nhắc lại kích thước, tầng, loại nếu cần nhé."
+  Phương án ở `docs/feedback/tu-nen-addin-phuong-an.md`, nhánh `rvt/fb-tu-nen-addin`.
+- **23/12/2026, hoàn thành việc dang dở rồi ra bản 26.12.6:** chủ dự án dặn qua cuộc gọi (chuyển thành chữ, gửi từ một
+  chat khác có bấm Allow): hoàn thành các việc đang dang dở của AIchatREVIT; xong thì ra một version mới kèm bản cài thử
+  cho chủ dự án; đảm bảo không còn lỗi tiềm ẩn; hỏi chủ dự án ở những điểm cần quyết. Khe tráo file: chủ dự án chọn
+  "Đưa vào, cậu thử trước (Recommended)" (thay chốt tách ra buổi sáng): vào bản 26.12.6, chủ dự án thử nạp family và
+  xuất file trên Revit 2024 trước khi đưa khách. Bản 26.12.6 = bản 26.12.5 + khe tráo file + sửa cổng MCP trên Revit
+  2024 + CI rút ngắn + sửa nút kích hoạt và hai lỗi cùng kiểu + nấc 1 đếm token và dòng ước tính USD + hai lỗi nhỏ lịch
+  sử. Thread UX 3 gộp; bắt buộc một lần chạy đủ xanh; ghi chú bản không viết "không còn lỗi", phải có mục "chưa kiểm
+  được".
+- **23/12/2026, xoá một cuộc trò chuyện và bản giữ (chủ dự án chốt bằng nút bấm):** "Chỉ gỡ cuộc đó (Recommended)": xoá
+  một cuộc thì chỉ gỡ đúng cuộc đó khỏi bản giữ (`.hong`), các cuộc khác giữ nguyên; bản giữ đọc không trọn, không gỡ
+  riêng được thì xoá cả bản giữ. Thay chốt 22/12 "Xoá luôn bản giữ lại" cho nút xoá một cuộc (bản 26.12.5 còn xoá cả bản
+  giữ, có thể mất các cuộc cũ đang giữ để cứu); hai nút xoá lớn giữ như cũ. Hai chỗ khe tráo file còn lại (ảnh chụp
+  view, kho skill): "Để đợt sau (Recommended)", bản 26.12.6 không sửa, ghi vào giới hạn đã biết.
+- **23/12/2026, dòng "ước tính … USD" (chủ dự án chốt bằng nút bấm):** theo tài liệu và CHANGELOG của Claude Code (chưa thử
+  thật), từ bản 2.1.277 con số của lượt nối tiếp là tiền cả cuộc. "Chỉ hiện khi chắc (Recommended)": chỉ hiện số tiền khi
+  add-in chắc đó là tiền của riêng lượt; các lượt khác bỏ phần tiền, không đổi lời văn. Vào bản 26.12.6.
+- **23/12/2026, câu "Độ dài cuộc trò chuyện" (chủ dự án duyệt bằng nút bấm "Duyệt hai câu"):** trong mục kiểm tra hệ
+  thống: "Độ dài cuộc trò chuyện: chưa đo (bạn gửi một tin rồi mở lại mục này)." và "Độ dài cuộc trò chuyện: N token
+  (cửa sổ M), đo lúc HH:mm."
+- **23/12/2026, bản sửa cổng MCP hết 3 lượt CI (chủ dự án chọn bằng nút bấm "Gộp luôn, kiểm ở lần chạy đủ"):**
+  `rvt/mcp-dong-cong-test` @ `9834cb2` đỏ cả ba lượt, mỗi lượt một bài khác nhau không thuộc phần sửa (các bài cổng xanh
+  ba nền). Không chạy thêm cho nhánh này: chuyển thẳng sang nhánh khe tráo file và bản gộp 26.12.6; lần chạy đủ của bản
+  gộp kiểm lại. Lựa chọn này chỉ cho nhánh này, không nới quy tắc tối đa 3 lượt.
+- **23/12/2026, ba điểm cho bản 26.12.6 (chủ dự án chọn bằng nút bấm):**
+  - "Giữ cuộc không chắc": xoá một cuộc mà trong bản giữ có cuộc gần giống, plugin không chắc là cùng cuộc, thì giữ lại
+    cuộc đó; không xoá cả bản giữ.
+  - "Nới hạn riêng bài này": bài test `M4HardeningTests.RoomSeparation_200Lines_…` được chờ lâu hơn 20 giây (chỉ sửa
+    test, vẫn kiểm 200 đường, 201 phần tử, một bước hoàn tác; ghi thời gian chạy vào log). Không áp cho bài khác.
+  - "Cho sửa trong 26.12.6": `ApprovalBroker.Ask` kiểm lại "đã Dừng chưa" ngay sau khi đưa thẻ lên; đã Dừng thì gỡ thẻ
+    và trả "Không". Chỉ làm cổng chặt hơn; có test chèn trễ và agent khác rà.
+- **24/12/2026, kế hoạch vẽ shop** (chủ dự án gửi từ cuộc chat khác kèm Allow, rồi bấm chọn ở luồng chính): bản đầy
+  đủ là Claude Doc <https://claude.ai/artifact/QHYk7FoYrgVxDTLiycd5QL>, tab "Kế hoạch tổng hợp"; bản chép dạng chữ ở
+  `docs/ve-shop/ke-hoach-goc.txt` trên nhánh `rvt/quy-tac-lam-viec` (chép 24/12/2026, bản Doc đổi thì theo bản Doc).
+  Nguyên văn yêu cầu: "1. Mở một thread mới trong dự án này để làm kế hoạch. 2. Làm và build trên một nhánh khác, không
+  động vào main. 3. Nhánh phải khớp source code của dự án, để build được bản thử từ nhánh này." Chủ dự án bấm "Mở
+  thread (Recommended)": sub-thread "AIchatREVIT: Vẽ shop", nhánh `rvt/ve-shop` (và `rvt/ve-shop-…` cho từng việc),
+  tách từ bản thử 26.12.6 (`rvt/ban-26-12-6-gop-test` @ `85fb5bf`). Thứ tự: A1, A2, A3 song song; A4 sau A3; A5 sau A1;
+  A6 sau A5; A7 sau A1; A8 sau A6; A9 sau A4; B1 sau A7, A8; B2. Ba phần đề xuất chủ dự án bấm cho làm cả ba: "Sổ trình
+  duyệt, Tự kiểm trước khi trình, Đọc góp ý trên PDF". Thư viện ACadSharp (giấy phép MIT) để đọc DWG: tin gửi ghi chủ
+  dự án đã duyệt ngày 24/12/2026; thư viện nào khác vẫn phải hỏi. Giới hạn, nguyên văn: "Chưa làm lệnh riêng của kết
+  cấu, kiến trúc, cơ điện, hạ tầng. Không đổi file danh sách dự án chung; dự án cũ vẫn mở được. Lệnh đang có cho kết
+  quả như trước. Số liệu và câu chữ người dùng thấy phải được duyệt. Không phát hành khi chưa có lời chủ dự án." Mã đọc
+  DWG viết mới, không dùng mã của dự án khác (mục "Dự án riêng biệt").
+- **24/12/2026, bảy quy tắc CI** (chủ dự án gửi từ cuộc chat khác kèm Allow; lý do, nguyên văn: "CI đang tốn quá nhiều
+  thời gian"). Áp dụng cho mọi thread, gồm cả "AIchatREVIT: Vẽ shop". Nguyên văn bảy mục: "1. Gom việc: test trên máy
+  cloud trước, xong cả nhóm việc mới đẩy lên nhánh test, vì đẩy lên đó là CI tự chạy. 2. Lần chạy thường: chỉ build
+  Revit 2024 và test nền của bản đó. 3. Chạy đầy đủ: chỉ khi gộp bản hoặc ra bản thử. 4. Sửa test đỏ chập chờn từ nguyên
+  nhân gốc, để khỏi phải chạy lại CI. 5. Lưu cache gói NuGet để khỏi tải lại mỗi lần. 6. Bỏ qua CI khi chỉ sửa tài liệu.
+  7. Chia test ra chạy song song." Ưu tiên: mục 5 và mục 3. Luồng chính đối chiếu `ci.yml` của bản 26.12.6
+  (`rvt/ban-26-12-6-gop-test` @ `85fb5bf`) cùng ngày:
+  - **Mục 1 (mới, áp dụng ngay cho mọi thread):** làm và test trên máy cloud; nhánh làm việc không mang đuôi `-test` /
+    `-gop` nên đẩy lên không chạy CI; chỉ đẩy nhánh `-test` khi cả nhóm việc đã xong và test trên máy cloud đã xanh. Không
+    đẩy nhánh `-test` từng commit lẻ. Mở rộng "Quy trình gọn" 15/12/2026 cho mọi loại việc; trình tự thread làm và
+    sub-thread test giữ nguyên.
+  - **Mục 2 (đã có từ 23/12):** lần đẩy thường chỉ build Revit 2024, test net48 (trừ `HistoryRandomTests`), đo được khoảng
+    6 phút rưỡi đến 7 phút.
+  - **Mục 3 (đã có phần chính):** lần chạy đủ chạy ở nhánh `rvt/**-gop*` và khi gọi tay `full`. Còn hai chỗ tự bật thêm do
+    luồng chính tự chọn 23/12: đổi `.github/**`, `build.ps1`, `build/**` thì tự chạy đủ; đổi `installer/**` thì thêm build
+    bốn đời và thử cài. Chủ dự án bấm 24/12 "Giữ cả hai (Recommended)": giữ nguyên hai chỗ này.
+  - **Mục 4 (mới, áp dụng ngay):** test đỏ chập chờn thì tìm và sửa nguyên nhân gốc (trong test hoặc trong mã), không
+    đẩy lại để thử vận may; vẫn không "chạy lại" lần CI (bài học 15/12), không tắt hay bỏ test, thêm bài vào nhóm
+    `Category=Flaky` vẫn phải hỏi chủ dự án; chưa tìm ra gốc thì báo rõ là suy đoán.
+  - **Mục 5 (đã có):** bước "Bộ nhớ đệm gói NuGet" (`actions/cache@v4`, `~/.nuget/packages`) trên máy GitHub; máy riêng tự
+    giữ thư mục đó. Không cần làm thêm.
+  - **Mục 6 (đã có):** `paths-ignore` cho `docs/**`, `**/*.md`; chỉ sửa `server/apps-script/**` thì chỉ chạy test Node.
+  - **Mục 7 (chưa làm, ngược với cách sửa 23/12):** từ `56357a3` lần chạy đủ chạy ba nền lần lượt (net48 → net8.0 →
+    net10.0) trong `build.ps1`, vì ba nền chạy cùng lúc trên một máy CI làm máy đứng và test đỏ oan; lần đủ hiện 25 phút
+    (đo một lần). Chia song song trở lại trên cùng một máy thì ngược với cách sửa đó. Chủ dự án bấm 24/12 "Tách ba máy CI
+    (Recommended)": ở lần chạy đủ, mỗi nền .NET chạy test trên một máy CI riêng, cùng lúc; không chạy song song ba nền
+    trên một máy. Cho sửa file CI và các bài test canh CI theo cách mới; làm xong phải đo lại thời gian. Giao thread
+    Quản lý thiết bị (đang giữ việc CI).
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
@@ -1371,13 +1450,18 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `out/installer/AIchatREVIT-Setup-<phiên bản>.exe`; số phiên bản chỉ ghi ở `<Version>` của `Directory.Build.props`. Không
   có ISCC (Linux, Mac) thì bỏ qua bước này; `-RequireInstaller` (CI) thì báo lỗi. Cài theo từng người dùng, không cần
   admin; `/REVIT=2024,2025` chọn đời khi cài im lặng. Chi tiết, cách thử cài: `docs/ban-giao/gd6.md`.
-- CI: `.github/workflows/ci.yml`, (từ 11/12/2026, nhánh LV1-HT) tự chạy chỉ khi đẩy nhánh `rvt/**-test` và `rvt/lv1-gop*`; trước đó tự chạy khi đẩy nhánh `rvt/*` (bỏ qua lần đẩy chỉ sửa `docs/**`, `*.md`). File có
-  khai báo chạy tay (`workflow_dispatch`), nhưng theo tài liệu GitHub ("Manually running a workflow", đọc 09/12/2026)
-  nút chạy tay chỉ dùng được khi file workflow nằm trên nhánh mặc định; nhánh mặc định hiện là `rvt/quy-tac-lam-viec`,
-  chưa có `ci.yml` (kiểm 09/12/2026), nên muốn chạy lại thì bấm **Re-run jobs** trên một lần chạy cũ; không có chế độ
-  phát hành; lưu `out/` thành artifact `AIchatREVIT-addin-<commit>`. Kết quả do chủ dự án xem
-  trên trang Actions và báo lại (xem "Điểm chủ dự án đã chốt"); khi `gh` đã đăng nhập `Tieudao-dot` thì thread xem
-  bằng `gh api`.
+- CI: `.github/workflows/ci.yml` (rút ngắn 23/12/2026, `docs/ban-giao/ci-rut-ngan.md`; bảy quy tắc CI 24/12/2026 ở "Điểm
+  chủ dự án đã chốt"), tự chạy khi đẩy nhánh `rvt/**-test` và nhánh gộp (`rvt/**-gop*`), bỏ qua lần đẩy chỉ sửa `docs/**`,
+  `*.md`. **Lần đẩy thường:** test Node, build Revit 2024, test net48 (trừ `HistoryRandomTests`), khoảng 6 phút rưỡi đến 7
+  phút; `installer/**` đổi thì thêm build bốn đời, đóng gói, thử cài. **Lần chạy đủ** (nhánh gộp, `workflow_dispatch` với
+  `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`; lần đẩy đầu của nhánh mới vẫn mức thường): bốn đời, ba nền chạy
+  lần lượt net48 → net8.0 → net10.0, toàn bộ test, bộ cài, thử cài, PDF, ảnh giao diện, thử ký; 25 phút (đo một lần). Bắt
+  buộc một lần chạy đủ xanh trước khi giao bản. Lần đủ của nhánh gộp hay gọi tay không bị lần đẩy sau huỷ; lần đủ tự bật
+  vì đổi file đường ống vẫn bị huỷ được (giới hạn đã biết). Artifact của lần không đủ mang hậu tố `-chi-2024-chua-du`;
+  thread Lưu trữ chỉ nhận artifact của lần chạy đủ. Test `Category=Flaky` (đúng ba bài, thêm phải hỏi chủ dự án) chạy
+  lượt riêng, vẫn làm đỏ CI; lượt test không chạy bài nào là lỗi. Có bộ nhớ đệm NuGet. Không "chạy lại" lần CI cũ: muốn
+  build lại thì tạo lần chạy mới. Không có chế độ phát hành. Bản thử 26.12.6 (`rvt/ban-26-12-6-gop-test`, bộ cài từ
+  `1122204`, lần chạy đủ `51294530112`) đã ra 23/12/2026.
 - Máy Mac của chủ dự án (08/12/2026): có git, Node, Python và .NET SDK 10.0.403 (cài bằng Homebrew, chỉ có runtime
   .NET 10); không chạy được Revit, Visual Studio, Inno Setup. Khi chạy `dotnet` đặt `DOTNET_CLI_TELEMETRY_OPTOUT=1`;
   phần mềm khác cần tìm .NET thì đặt `DOTNET_ROOT=/opt/homebrew/opt/dotnet/libexec`. Giai đoạn 0 đã thử (08/12/2026):
@@ -1747,6 +1831,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 | Thêm thư mục dự án (`thu-muc-du-an`) | `session_01D56HmGJgbq7doyuc1aHakU` (phiên cloud, luồng chính mở 22/12/2026) | Sub-thread do chủ dự án dặn mở 22/12/2026: "tớ muốn phát triển thêm tính năng Thêm thư mục cho file dự án từ local. Tớ sẽ trao đổi rõ hơn ở trong thread đó". Chủ dự án trao đổi trực tiếp trong thread; thread làm rõ yêu cầu, viết kế hoạch cho chủ dự án duyệt rồi mới viết mã. Thread cha: luồng chính. Model: Sonnet, mức medium |
 | UX 3, khung chat (`ux3`) | `session_01D56HmFm3qNPqs9kyZq6gJA` (phiên cloud, luồng chính mở 22/12/2026) | Sub-thread do chủ dự án dặn mở 22/12/2026: "giao đến 1 sub-thread mới làm gói 1 và gói 2 cho tớ". Làm Gói 1 và Gói 2 của `docs/cai-thien/ke-hoach-ux3.md` (trừ ý 10) theo quy trình gọn. Nhánh `rvt/ux3`, `rvt/ux3-test`, tách từ `rvt/ten-tro-ly-test` @ `69168e8`. Thread cha: luồng chính. Model: Sonnet, mức medium |
 | Feedback (`feedback`) | `session_01D56HmHtCW1Qr21RW6D8cWU` (phiên cloud) | Thread do chủ dự án dặn mở 22/12/2026: nhận feedback, lên plan ở `docs/feedback/ke-hoach-feedback.md` (nhánh `rvt/feedback`), chỉ sửa khi chủ dự án báo sửa. Thread cha: luồng chính. Model: Sonnet, mức medium |
+| Vẽ shop (`ve-shop`) | `session_01D56HmJ8E7Up1wLBuRaaDM7` (phiên cloud, luồng chính mở 24/12/2026) | Sub-thread do chủ dự án dặn mở 24/12/2026 ("tạm thời mở thread và đẩy plan vào cho tớ. chưa làm vội nhé": chỉ giữ kế hoạch, chờ chủ dự án bảo mới làm). Khi được bảo: làm lõi vẽ shop theo `docs/ve-shop/ke-hoach-goc.txt` (A1–A9, B1, B2). Nhánh `rvt/ve-shop`, tách từ `rvt/ban-26-12-6-gop-test` @ `85fb5bf`. Thread cha: luồng chính. Model: Sonnet, mức medium |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.
