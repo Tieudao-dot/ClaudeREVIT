@@ -9,7 +9,7 @@ Cậu không trả lời thì mọi thứ giữ đúng như cột "Đang dùng".
 | # | Điểm | Đang dùng | Các cách chọn |
 | --- | --- | --- | --- |
 | 1 | Cậu gửi tin ở file A, đổi sang file B **trước khi** trợ lý bắt đầu làm: lệnh sẽ ghi vào B | Chưa chặn (đổi file trong lúc lệnh đang chờ thì đã chặn) | **a)** hiện một thẻ hỏi "Bạn đã đổi sang file B. Ghi vào file này?" (đề xuất: rõ nhất, thêm một thẻ); **b)** từ chối lần ghi đầu, dặn trợ lý hỏi lại cậu (rẻ hơn, phụ thuộc trợ lý có hỏi); **c)** giữ như hiện nay |
-| 2 | Danh sách lệnh gửi cho trợ lý có trần độ dài (dài hơn thì mỗi lượt chat tốn thêm hạn mức) | Phần lõi 110 000 ký tự, tổng khi file thuộc dự án 145 000. Việc B1 đã nâng gói shop từ 30 000 lên 34 000 (đang dùng 32 581), còn chừng 770 ký tự tới trần tổng (144 224) | **a)** đồng ý 34 000 (đang dùng); **b)** trở về 30 000 và rút gọn mô tả (có lệnh sẽ mô tả sơ sài hơn); **c)** bật "nạp lệnh theo nhu cầu" (chưa thử với Claude Code thật) |
+| 2 | Danh sách lệnh gửi cho trợ lý có trần độ dài (dài hơn thì mỗi lượt chat tốn thêm hạn mức) | Phần lõi 110 000 ký tự, tổng khi file thuộc dự án 145 000. Việc B1 đã nâng gói shop từ 30 000 lên 34 000 (đang dùng 32 662), còn chừng 690 ký tự tới trần tổng (144 305) | **a)** đồng ý 34 000 (đang dùng); **b)** trở về 30 000 và rút gọn mô tả (có lệnh sẽ mô tả sơ sài hơn); **c)** bật "nạp lệnh theo nhu cầu" (chưa thử với Claude Code thật) |
 | 3 | Câu dặn trợ lý "bảo người dùng tạo hoặc chọn dự án ở nút Dự án" được gửi kèm ở **mọi file**, kể cả file không liên quan vẽ shop | Gửi ở mọi file; cậu chỉ thấy khi nhờ một việc cần lệnh shop mà file chưa thuộc dự án | **a)** giữ (đề xuất: nhờ câu này trợ lý biết chỉ đường); **b)** bỏ, khi đó trợ lý có thể chỉ nói "mình không làm được" |
 
 ## Con số, câu chữ và lựa chọn đã tự quyết

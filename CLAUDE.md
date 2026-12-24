@@ -1848,7 +1848,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 - Vẽ shop, việc B1 (24/12/2026, chi tiết `docs/ban-giao/ve-shop-b1.md`): `shop_sheet_list`, `shop_register`, `export_shop_register`, `check_shop_sheets` trong gói shop.
   Dữ liệu mỗi dự án ở `projects\shop\<mã>.json` (`Chat.Core/Projects/ShopStore.cs`; đổi trường thì tăng `ShopData.Version`; không đụng `projects.json`). Ghi dữ liệu dự án
   đi qua `ToolContext.SaveProjectData` + `WriteIntent.ForProjectData` (cổng luôn hỏi, xem trước chặn, không Transaction): lệnh ghi dữ liệu mới dùng đường này.
-  `PackMax` 34 000; cả danh sách ở file thuộc dự án 144 224 / 145 000.
+  `PackMax` 34 000; cả danh sách ở file thuộc dự án 144 305 / 145 000.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

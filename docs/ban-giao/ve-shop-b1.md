@@ -30,8 +30,8 @@ không đụng bộ đếm phần tử. Không phải bước `run_steps`. Lện
 
 ## Trần chữ (dạng gọn)
 
-Gói shop trước B1 (A5–A9): 28 155 (A6 sau test 24 093 chưa có A8). Sau B1: **32 581** (bốn lệnh B1 khoảng 4 400); cả danh sách ở file thuộc dự án **144 224 / 145 000**
-(trước lần gọn: 144 751). `PackMax` nâng 30 000 → **34 000** (đã gọn mô tả B1; cắt thêm phải bỏ nghĩa ở lệnh đã làm). Lõi không đổi. **Chỉ còn khoảng 770 ký tự tới trần tổng**:
+Gói shop trước B1 (A5–A9): 28 155 (A6 sau test 24 093 chưa có A8). Sau B1: **32 662** (bốn lệnh B1 khoảng 4 400); cả danh sách ở file thuộc dự án **144 305 / 145 000**
+(trước lần gọn: 144 751). `PackMax` nâng 30 000 → **34 000** (đã gọn mô tả B1; cắt thêm phải bỏ nghĩa ở lệnh đã làm). Lõi không đổi. **Chỉ còn khoảng 690 ký tự tới trần tổng**:
 thêm lệnh nữa phải gọn hay bật nạp theo nhu cầu.
 
 ## Điều kiện xong
