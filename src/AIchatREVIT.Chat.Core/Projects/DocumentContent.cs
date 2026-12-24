@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AIchatREVIT.Chat.Projects
 {
@@ -129,6 +130,15 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>Revit: file này cũng đang mở trong Revit; đọc bản đã lưu.</summary>
         RevitFileOpen = 1 << 24,
 
+        /// <summary>PDF: có góp ý (ghi chú, đánh dấu); phần đầu nội dung là danh sách góp ý.</summary>
+        PdfComments = 1 << 25,
+
+        /// <summary>PDF: chưa lấy được hết góp ý (quá trần, quá giờ, mục hỏng).</summary>
+        PdfCommentsIncomplete = 1 << 26,
+
+        /// <summary>PDF: chữ của trang không đưa ra (font cũ), chỉ có góp ý.</summary>
+        PdfPageTextWithheld = 1 << 27,
+
         /// <summary>Word: hình, hộp chữ, công thức, chú thích… không lấy được.</summary>
         ContentDropped = 1 << 12,
 
@@ -141,7 +151,7 @@ namespace AIchatREVIT.Chat.Projects
     {
         private const ReadNotes Missing = ReadNotes.FormulaWithoutValue | ReadNotes.CellsCut | ReadNotes.ContentDropped | ReadNotes.CutShort
             | ReadNotes.ImageOnlyPages | ReadNotes.FailedPages | ReadNotes.EmptyPages | ReadNotes.CadLegacyText | ReadNotes.CadUnsupportedObjects
-            | ReadNotes.CadReadErrors | ReadNotes.RevitPartial;
+            | ReadNotes.CadReadErrors | ReadNotes.RevitPartial | ReadNotes.PdfCommentsIncomplete | ReadNotes.PdfPageTextWithheld;
 
         private DocumentContent(ReadStatus status, ReadReason reason, ReadNotes notes, IReadOnlyList<string> parts, int chars)
         {
@@ -190,6 +200,64 @@ namespace AIchatREVIT.Chat.Projects
 
         /// <summary>PDF quá nhiều chữ (<see cref="ReadNotes.CutShort"/>): trang cuối đã đọc.</summary>
         public int LastPage { get; internal set; }
+
+        /// <summary>PDF: góp ý đã gom (trả lời nằm trong <see cref="PdfComment.Replies"/>). Trống nếu file không có.</summary>
+        public IReadOnlyList<PdfComment> Comments { get; private set; } = new PdfComment[0];
+
+        /// <summary>Số phần đầu của <see cref="Parts"/> là danh sách góp ý (0 nếu không có góp ý).</summary>
+        public int CommentPartCount { get; private set; }
+
+        /// <summary>PDF: số lời góp ý bị giữ lại vì font cũ.</summary>
+        public int WithheldComments { get; private set; }
+
+        /// <summary>PDF: bản ghi thô từ chương trình đọc, chưa gom.</summary>
+        internal IReadOnlyList<PdfMarkup> Markups { get; set; } = new PdfMarkup[0];
+
+        internal bool CommentsTruncated { get; set; }
+
+        /// <summary>PDF: có trang dùng font cũ.</summary>
+        internal bool LegacyPages { get; set; }
+
+        /// <summary>
+        /// Ghép danh sách góp ý vào trước chữ của trang. <paramref name="pages"/> là kết quả của phần chữ: đọc được thì giữ
+        /// nguyên các phần chữ; không đọc được (font cũ, chỉ có ảnh) thì chỉ còn góp ý. <paramref name="source"/> là kết quả đầu
+        /// tiên của chương trình đọc (số trang, góp ý bị cắt).
+        /// </summary>
+        internal static DocumentContent WithComments(DocumentContent pages, DocumentContent source, IReadOnlyList<PdfComment> comments, string section, int withheld)
+        {
+            ReadNotes notes = comments.Count > 0 ? ReadNotes.PdfComments : ReadNotes.None;
+            notes |= source.CommentsTruncated || withheld > 0 ? ReadNotes.PdfCommentsIncomplete : ReadNotes.None;
+            IReadOnlyList<string> first = comments.Count > 0 ? Split(section, ProjectLimits.PartChars) : new string[0];
+            DocumentContent result;
+            if (pages.Status != ReadStatus.Unreadable)
+            {
+                notes |= pages.Notes;
+                result = new DocumentContent((notes & Missing) != 0 ? ReadStatus.Partial : ReadStatus.Full, ReadReason.None, notes,
+                    first.Concat(pages.Parts).ToList(), section.Length + pages.CharCount);
+            }
+            else if (first.Count == 0)
+            {
+                return pages;
+            }
+            else
+            {
+                notes |= ReadNotes.CheckOriginal | (source.LegacyPages || pages.Reason == ReadReason.SuspectFont ? ReadNotes.PdfPageTextWithheld : ReadNotes.None)
+                    | (source.ImageOnlyPages.Count > 0 ? ReadNotes.ImageOnlyPages : ReadNotes.None)
+                    | (source.FailedPages.Count > 0 ? ReadNotes.FailedPages : ReadNotes.None)
+                    | (source.EmptyPages.Count > 0 ? ReadNotes.EmptyPages : ReadNotes.None);
+                result = new DocumentContent((notes & Missing) != 0 ? ReadStatus.Partial : ReadStatus.Full, ReadReason.None, notes, first, section.Length);
+            }
+
+            result.PageCount = source.PageCount;
+            result.ImageOnlyPages = source.ImageOnlyPages;
+            result.EmptyPages = source.EmptyPages;
+            result.FailedPages = source.FailedPages;
+            result.LastPage = source.LastPage;
+            result.Comments = comments;
+            result.CommentPartCount = first.Count;
+            result.WithheldComments = withheld;
+            return result;
+        }
 
         public static DocumentContent Unreadable(ReadReason reason) => new DocumentContent(ReadStatus.Unreadable, reason, ReadNotes.None, new string[0], 0);
 

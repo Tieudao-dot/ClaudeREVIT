@@ -28,6 +28,8 @@ namespace AIchatREVIT.PdfReader
     /// F trang            trang lỗi
     /// L trang            trang có chữ của font cũ (.Vn..., VNI...) nên chữ lấy ra sai
     /// C trang            dừng ở đây vì quá nhiều chữ: trang này và các trang sau chưa đọc
+    /// M trang số-byte    ngay sau mục của trang: một ghi chú / đánh dấu trên trang (các trường ở <see cref="Markups"/>), rồi LF
+    /// X trang            có ghi chú của trang này không lấy được (quá trần, quá giờ, mục hỏng)
     /// end
     /// </code>
     /// </summary>
@@ -135,15 +137,18 @@ namespace AIchatREVIT.PdfReader
                 }
 
                 Write(output, "status ok\npages " + pages + "\n");
+                var markups = new Markups(document);
                 long chars = 0;
                 for (int number = 1; number <= pages; number++)
                 {
                     string text;
                     bool images = false;
                     bool legacy;
+                    Page? page = null;
+                    legacy = false;
                     try
                     {
-                        Page page = document.GetPage(number);
+                        page = document.GetPage(number);
                         legacy = HasLegacyLetters(page);
                         string raw = page.Letters.Count == 0 ? string.Empty : ContentOrderTextExtractor.GetText(page) ?? string.Empty;
                         text = Clean(raw);
@@ -155,6 +160,17 @@ namespace AIchatREVIT.PdfReader
                     catch (Exception ex) when (!(ex is OutOfMemoryException))
                     {
                         Write(output, "F " + number + "\n");
+
+                        // Trang lỗi chữ vẫn có thể còn góp ý; không mở được trang thì báo "chưa lấy hết".
+                        if (page == null)
+                        {
+                            Write(output, "X " + number + "\n");
+                        }
+                        else
+                        {
+                            WriteMarkups(output, markups, page, legacy);
+                        }
+
                         continue;
                     }
 
@@ -166,6 +182,7 @@ namespace AIchatREVIT.PdfReader
                     if (text.Trim().Length == 0)
                     {
                         Write(output, (images ? "I " : "E ") + number + "\n");
+                        WriteMarkups(output, markups, page, legacy);
                         continue;
                     }
 
@@ -180,10 +197,40 @@ namespace AIchatREVIT.PdfReader
                     Write(output, "T " + number + " " + bytes.Length + "\n");
                     output.Write(bytes, 0, bytes.Length);
                     Write(output, "\n");
+                    WriteMarkups(output, markups, page, legacy);
                     output.Flush();
                 }
 
                 Write(output, "end\n");
+            }
+        }
+
+        /// <summary>Ghi chú đọc sau chữ của trang: hỏng ở đây không làm mất chữ.</summary>
+        private static void WriteMarkups(Stream output, Markups markups, Page page, bool legacy)
+        {
+            List<string> records;
+            bool truncated;
+            try
+            {
+                records = markups.Read(page, legacy, out truncated);
+            }
+            catch (Exception ex) when (!(ex is OutOfMemoryException))
+            {
+                records = new List<string>();
+                truncated = true;
+            }
+
+            foreach (string record in records)
+            {
+                byte[] bytes = Utf8.GetBytes(record);
+                Write(output, "M " + page.Number + " " + bytes.Length + "\n");
+                output.Write(bytes, 0, bytes.Length);
+                Write(output, "\n");
+            }
+
+            if (truncated)
+            {
+                Write(output, "X " + page.Number + "\n");
             }
         }
 

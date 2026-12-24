@@ -23,7 +23,7 @@ namespace AIchatREVIT.Chat.Projects
         /// được số trang mà trợ lý ghi khi trích. Chỉ xét dấu <c>#</c> đầu dòng.
         /// </summary>
         private static readonly Regex FakeHeading = new Regex(
-            "(?=#)(?<=(?:^|[\n\u2028\u2029])[\\p{Zs}\t]*)(?=#+[\\p{Zs}\t]*Trang[\\p{Zs}\t]*[0-9])",
+            "(?=#)(?<=(?:^|[\n\u2028\u2029])[\\p{Zs}\t]*)(?=#+[\\p{Zs}\t]*(?:Trang[\\p{Zs}\t]*[0-9]|Góp ý trên PDF))",
             RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
 
         public static DocumentContent Parse(byte[] output, CancellationToken token)
@@ -70,6 +70,9 @@ namespace AIchatREVIT.Chat.Projects
             int legacyPage = 0;
             bool legacy = false;
             bool cut = false;
+            var markups = new List<PdfMarkup>();
+            bool markupsCut = false;
+            long markupChars = 0;
             while (true)
             {
                 token.ThrowIfCancellationRequested();
@@ -80,9 +83,38 @@ namespace AIchatREVIT.Chat.Projects
                 }
 
                 string[] parts = line.Split(' ');
-                if (cut || parts.Length < 2 || parts[0].Length != 1 || parts.Length != (parts[0] == "T" ? 3 : 2))
+                if (cut || parts.Length < 2 || parts[0].Length != 1 || parts.Length != (parts[0] == "T" || parts[0] == "M" ? 3 : 2))
                 {
                     throw new FormatException();
+                }
+
+                // Ghi chú đứng ngay sau mục của chính trang đó.
+                if (parts[0] == "M" || parts[0] == "X")
+                {
+                    if (page == 0 || legacyPage != 0 || Number(parts[1], page, page) != page)
+                    {
+                        throw new FormatException();
+                    }
+
+                    if (parts[0] == "X")
+                    {
+                        markupsCut = true;
+                        continue;
+                    }
+
+                    int size = Number(parts[2], 1, output.Length - position - 1);
+                    string record = StrictUtf8.GetString(output, position, size);
+                    position += size;
+                    markupChars += record.Length;
+                    string[] values = record.Split('\u001F');
+                    if (output[position++] != (byte)'\n' || values.Length != PdfMarkup.Fields || markups.Count >= PdfCommentLimits.MaxMarkups
+                        || markupChars > PdfCommentLimits.MaxTotalChars)
+                    {
+                        throw new FormatException();
+                    }
+
+                    markups.Add(new PdfMarkup { Page = page, Values = Array.ConvertAll(values, Clean) });
+                    continue;
                 }
 
                 // Mỗi trang đúng một mục, theo thứ tự; "L" đứng ngay trước mục của trang đó.
@@ -174,6 +206,10 @@ namespace AIchatREVIT.Chat.Projects
             content.EmptyPages = empty;
             content.FailedPages = failed;
             content.LastPage = cut ? page - 1 : 0;
+            content.Markups = markups;
+            // Dừng giữa chừng vì quá nhiều chữ thì góp ý của các trang sau cũng chưa đọc, dù phần đã đọc không có góp ý nào.
+            content.CommentsTruncated = markupsCut || cut;
+            content.LegacyPages = legacy;
             return content;
         }
 

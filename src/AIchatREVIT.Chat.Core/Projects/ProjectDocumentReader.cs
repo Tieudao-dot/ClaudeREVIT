@@ -133,9 +133,10 @@ namespace AIchatREVIT.Chat.Projects
                         try
                         {
                             DocumentContent result = Extract(file, bytes, cancel);
-                            return result.Status != ReadStatus.Unreadable && IsSuspect(file.Kind, bytes, string.Concat(result.Parts), cancel)
+                            DocumentContent text = result.Status != ReadStatus.Unreadable && IsSuspect(file.Kind, bytes, string.Concat(result.Parts), cancel)
                                 ? DocumentContent.Unreadable(ReadReason.SuspectFont)
                                 : result;
+                            return WithComments(result, text, cancel);
                         }
                         finally
                         {
@@ -149,6 +150,19 @@ namespace AIchatREVIT.Chat.Projects
             {
                 return DocumentContent.Unreadable(ReadReason.TimedOut);
             }
+        }
+
+        /// <summary>Góp ý trên PDF: xét font cũ riêng từng mục, nên trang font cũ vẫn cho đọc góp ý gõ bằng Unicode.</summary>
+        private DocumentContent WithComments(DocumentContent source, DocumentContent pages, CancellationToken token)
+        {
+            if (source.Markups.Count == 0 && !source.CommentsTruncated)
+            {
+                return pages;
+            }
+
+            List<PdfComment> comments = PdfComments.Build(source.Markups, token);
+            int withheld = PdfComments.Withhold(comments, _suspect, token);
+            return DocumentContent.WithComments(pages, source, comments, comments.Count > 0 ? PdfComments.Render(comments) : string.Empty, withheld);
         }
 
         private bool IsSuspect(ProjectFileKind kind, byte[] bytes, string text, CancellationToken token)

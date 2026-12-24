@@ -559,3 +559,5 @@ Lượt B: tường kính, mái đùn, đường phân phòng [`docs/checklist-m
 từ thư viện [`docs/checklist-m5.md`](docs/checklist-m5.md) (bản build: `HUONG-DAN-THU-M4.md`, `-M5.md`).
 Thư mục dự án đọc được cả `.rvt`, `.rfa` (mở ngầm bản sao rồi đóng không lưu): [`docs/checklist-ve-shop-a4.md`](docs/checklist-ve-shop-a4.md)
 (chưa chạy trên Revit thật).
+Góp ý ghi trên PDF (ghi chú, đánh dấu) đọc được kèm số trang, số hiệu tờ nếu chắc chắn, người viết và trạng thái:
+[`docs/checklist-ve-shop-a9.md`](docs/checklist-ve-shop-a9.md) (chưa thử với PDF của Acrobat, Bluebeam, Foxit thật).
