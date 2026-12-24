@@ -68,6 +68,16 @@ namespace AIchatREVIT.Tools.Core
                 return PlanConfirmation(intent, flatSummary, details);
             }
 
+            if (intent.IrreversibleWarning != null && !intent.Destructive)
+            {
+                return new ConfirmationText(
+                    DialogTitle,
+                    "AIchatREVIT muốn đánh dấu lần sửa là ĐÃ PHÁT HÀNH.",
+                    (string.IsNullOrEmpty(flatSummary) ? string.Empty : flatSummary + "\n\n")
+                    + details
+                    + intent.IrreversibleWarning + "\n\nBạn có đồng ý phát hành không?");
+            }
+
             if (intent.Destructive)
             {
                 return new ConfirmationText(

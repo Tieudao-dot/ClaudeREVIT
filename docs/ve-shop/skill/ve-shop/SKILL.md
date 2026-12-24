@@ -81,9 +81,9 @@ Mỗi lần một tờ, xong thì nhờ người dùng xem rồi mới làm tờ
 
 ## Bước 8: Xuất, trình và sửa theo góp ý
 
-1. Hỏi người dùng đã sẵn sàng xuất chưa. Theo định dạng quy tắc yêu cầu: tờ ra PDF hoặc DWG bằng `export_sheets`, mô hình ra IFC bằng `export_ifc`, bảng ra Excel bằng `export_schedules`; định dạng khác thì người dùng tự xuất. File vào thư mục xuất của add-in; người dùng tự gửi tư vấn.
+1. Hỏi người dùng đã sẵn sàng xuất chưa. Theo định dạng quy tắc yêu cầu: bộ tờ ra PDF hoặc DWG bằng `export_shop_set` với đúng danh sách và thứ tự tờ, đặt tên file và lớp DWG theo quy tắc (quy tắc không nói thì không đặt); mô hình ra IFC bằng `export_ifc`, bảng ra Excel bằng `export_schedules`; định dạng khác thì người dùng tự xuất. Báo lại tờ thiếu, tờ lỗi và tờ của dự án không nằm trong danh sách mà lệnh trả về. File vào thư mục xuất của add-in; người dùng tự gửi tư vấn.
 2. Nhận góp ý: nhờ người dùng chép file góp ý vào thư mục dự án, đọc bằng `list_project_files` và `read_project_files`. Ghi chú đánh dấu trên PDF mà lệnh đọc không trả về thì nhờ người dùng chép ra chữ.
 3. Lập bảng: góp ý, tờ, cách sửa. Người dùng duyệt rồi mới sửa.
-4. Lần sửa và mây sửa đổi: nếu có `create_revisions` thì dùng cho đúng những tờ đã sửa. Chưa có thì nhờ người dùng tạo lần sửa trong Revit và ghi rõ tờ nào đổi gì.
+4. Lần sửa và mây sửa đổi: xem `list_revisions`, rồi dùng `create_revisions` cho đúng những tờ đã sửa, kèm mây quanh chỗ sửa; cách ghi lần sửa theo quy tắc, không đổi cách đánh số của dự án. Chỉ đánh dấu đã phát hành khi người dùng yêu cầu rõ.
 5. Làm lại bước 7 cho các tờ đã sửa rồi xuất lại.
 6. Tóm tắt cuối: tờ nào đã xuất, tờ nào còn chờ, việc nào người dùng phải làm tay.
