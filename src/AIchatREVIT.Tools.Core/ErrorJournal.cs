@@ -38,18 +38,15 @@ namespace AIchatREVIT.Tools.Core
         /// Một lệnh hỏng. Chỉ ghi khi có lỗi không phải do lệnh tự báo (lỗi Revit hay lỗi mã nằm bên trong), hoặc lệnh tự để lại
         /// <see cref="ToolException.Diagnostic"/>; câu báo sai tham số thông thường thì bỏ qua.
         /// </summary>
-        public void ToolFailed(string tool, Exception error)
+        public void ToolFailed(string tool, Exception error) => Write(() =>
         {
             string? details = Describe(error);
-            if (details != null)
-            {
-                Write("tool_error | " + tool + " | " + details);
-            }
-        }
+            return details == null ? null : "tool_error | " + tool + " | " + details;
+        });
 
         /// <summary>Thẻ hỏi thành "Không" mà không do khách bấm nút trên thẻ. <paramref name="reason"/> là mã cố định, không phải chữ tự do.</summary>
         public void AutoDeclined(string reason, Exception? error = null) =>
-            Write("card_auto_no | " + reason + (error == null ? string.Empty : " | " + DescribeOne(error)));
+            Write(() => "card_auto_no | " + reason + (error == null ? string.Empty : " | " + DescribeOne(error)));
 
         /// <summary>Chữ chẩn đoán của một lỗi, hoặc null nếu lệnh tự báo và không có gì để dò.</summary>
         internal static string? Describe(Exception error)
@@ -103,11 +100,16 @@ namespace AIchatREVIT.Tools.Core
                 + (offset == StackFrame.OFFSET_UNKNOWN ? string.Empty : "+0x" + offset.ToString("x", CultureInfo.InvariantCulture));
         }
 
-        private void Write(string line)
+        /// <summary>Dựng dòng và ghi trong cùng một <c>try</c>: đọc một lỗi lạ cũng có thể ném, và lỗi đó không được thay câu trả lời của lệnh.</summary>
+        private void Write(Func<string?> line)
         {
             try
             {
-                _write(line);
+                string? text = line();
+                if (text != null)
+                {
+                    _write(text);
+                }
             }
             catch (Exception)
             {

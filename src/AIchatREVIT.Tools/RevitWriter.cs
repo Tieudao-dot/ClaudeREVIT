@@ -521,10 +521,22 @@ namespace AIchatREVIT.Tools
             double topZ = BaseZ(top) + element.get_Parameter(topOffsetParameter).AsDouble();
             List<Level> levels = new FilteredElementCollector(_doc).OfClass(typeof(Level)).Cast<Level>().ToList();
             int? above = LevelCopy.TopLevelFor(levels.Select(BaseZ).ToList(), BaseZ(target), BaseZ(top), topZ, Units.Mm(ToolLimits.PointToleranceMm));
-            if (above.HasValue)
+            if (!above.HasValue)
             {
-                SetId(element, topLevelParameter, levels[above.Value].Id, "Top Level");
-                SetDouble(element, topOffsetParameter, topZ - BaseZ(levels[above.Value]), "Top Offset");
+                return;
+            }
+
+            Level newTop = levels[above.Value];
+            double offset = topZ - BaseZ(newTop);
+            if (LevelCopy.SetTopLevelBeforeOffset(BaseZ(top), BaseZ(newTop)))
+            {
+                SetId(element, topLevelParameter, newTop.Id, "Top Level");
+                SetDouble(element, topOffsetParameter, offset, "Top Offset");
+            }
+            else
+            {
+                SetDouble(element, topOffsetParameter, offset, "Top Offset");
+                SetId(element, topLevelParameter, newTop.Id, "Top Level");
             }
         }
 

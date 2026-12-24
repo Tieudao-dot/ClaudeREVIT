@@ -28,5 +28,12 @@ namespace AIchatREVIT.Tools.Core
 
             return best.HasValue && Math.Abs(levels[best.Value] - currentTop) > tolerance ? best : null;
         }
+
+        /// <summary>
+        /// Thứ tự đổi tầng đỉnh từ <paramref name="currentTop"/> sang <paramref name="newTop"/> (cao độ hai tầng) để đỉnh không tụt xuống giữa chừng:
+        /// true = đặt tầng trước rồi độ lệch (tầng mới cao hơn), false = đặt độ lệch trước. Làm ngược thì đỉnh tạm thời thấp hơn đỉnh thật, có lúc
+        /// thấp hơn cả chân (chép tường / cột xuống một tầng) và Revit từ chối.
+        /// </summary>
+        public static bool SetTopLevelBeforeOffset(double currentTop, double newTop) => newTop > currentTop;
     }
 }
