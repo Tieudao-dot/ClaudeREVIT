@@ -19,7 +19,7 @@ không có góp ý. Kết quả luôn kèm `not_checked`, `eyeball` và `also_ru
 
 - File riêng mỗi dự án: `%AppData%\AIchatREVIT\projects\shop\<mã dự án>.json` (định dạng phiên bản 1). Không đụng `projects.json`; dự án cũ chưa có file thì mở như cũ.
 - Khoá `<file>.lock` (hai phiên Revit), ghi qua file tạm, bản trước ở `.bak`, không đi qua lối tắt, trần 2 MB (đầy thì từ chối, không tự xoá lịch sử).
-- File hỏng: giữ một bản `.hong`, lấy lại `.bak` (hay trống) và báo; đã có `.hong` khác thì không ghi. File do bản mới hơn ghi: không đọc, không ghi.
+- File hỏng: giữ bản ở `.hong` (đã có bản khác thì `.hong2`…, tối đa 99), lấy lại `.bak` (hay trống) và báo; lần ghi đó không đè `.bak`. File do bản mới hơn ghi hay quá 2 MB: không đọc, không ghi (sửa ở bước test, `ve-shop-b1-test.md`).
 - Không ghi bản đọc được vào `<thư mục dự án>\AIchatREVIT\`: xuất Excel đã đủ, thêm một bản nữa là thêm chỗ lệch.
 
 ## Đường ghi dữ liệu dự án
@@ -75,8 +75,8 @@ Test: `Tools/VsB1/`, `FakeRevit.VsB1.cs`. Test cũ sửa: `ToolPackTests` (lện
 
 - Chưa chạy Revit thật: đếm kích thước / cao độ / ghi chú theo view, khung tên và view ngoài khung (dung sai khoảng 3 mm), `LookupParameter` theo tên ô (ngôn ngữ Revit).
 - Số kích thước chỉ đếm có hay không, không biết đủ hay đúng; view phụ thuộc / chú giải / bảng / 3D không kiểm kích thước, ghi chú, tag.
-- File đã xuất do trợ lý đưa vào sổ, add-in không đối chiếu với đĩa. Sửa hai lần song song hai cửa sổ Revit: ghi theo khoá, mỗi thay đổi áp lên bản mới nhất.
-- File hỏng khi đã có `.hong` khác: khách phải tự dời file `.hong`.
+- File đã xuất do trợ lý đưa tên; add-in chỉ nhìn tên trong thư mục xuất của dự án (không thấy thì ghi rõ), không kiểm nội dung. Sửa hai lần song song hai cửa sổ Revit: ghi theo khoá, mỗi thay đổi áp lên bản mới nhất.
+- Gỡ dự án khỏi danh sách rồi tạo lại: dự án mới trống; dữ liệu cũ vẫn nằm ở `projects\shop\<mã cũ>.json`, chưa có cách nối lại trong add-in.
 
 ## Cách test
 

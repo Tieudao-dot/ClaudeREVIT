@@ -49,7 +49,7 @@ namespace AIchatREVIT.Tools.Core
 
             return new ToolSpec(
                 SheetList,
-                "Save the shop sheet list and criteria from the project rules (never invent); user approves. Read: check_shop_sheets view=list.",
+                "Save the shop sheet list and criteria from project rules (never invent). Read: check_shop_sheets view=list.",
                 schema,
                 writes: true,
                 destructive: false,
@@ -150,7 +150,7 @@ namespace AIchatREVIT.Tools.Core
                 lines.Add("Loại phải có tag: " + (tags.Count == 0 ? "(không có)" : string.Join(", ", tags)));
             }
 
-            var intent = WriteIntent.ForProjectData(SheetList, "Danh sách tờ: " + string.Join("; ", summary) + ".", lines);
+            var intent = WriteIntent.ForProjectData(SheetList, "Danh sách tờ: " + string.Join("; ", summary) + ".", Card(now, lines));
             ShopData saved = context.SaveProjectData(intent, () => book.Update(data =>
             {
                 foreach (JsonValue row in rows)
@@ -194,6 +194,10 @@ namespace AIchatREVIT.Tools.Core
                 .Add("removed", remove.Count);
             return Warn(body, saved);
         }
+
+        /// <summary>Dòng đầu thẻ khi file sổ vừa phải lấy lại: khách biết trước khi bấm Đồng ý.</summary>
+        private static IReadOnlyList<string> Card(ShopData now, List<string> lines) =>
+            now.Warning == null ? lines : new[] { "CHÚ Ý: file sổ của dự án bị hỏng hoặc mất, đang dựa trên bản đọc được gần nhất (có thể thiếu lần ghi cuối)." }.Concat(lines).ToList();
 
         internal static JsonValue Warn(JsonValue body, ShopData data) => data.Warning == null ? body : body.Add("warning", data.Warning);
 
@@ -273,7 +277,7 @@ namespace AIchatREVIT.Tools.Core
 
             return new ToolSpec(
                 Register,
-                "Record only what the user says: a submission sent, a reply, comments, fixed or not. Dates yyyy-mm-dd; history kept; user approves. Read: check_shop_sheets view=register.",
+                "Record only what the user says (sent, reply, comments, fixed). Dates yyyy-mm-dd. Read: check_shop_sheets view=register.",
                 schema,
                 writes: true,
                 destructive: false,
@@ -290,7 +294,8 @@ namespace AIchatREVIT.Tools.Core
                 LogArguments = args => Args.Has(args, "comments")
                     ? JsonValue.NewObject().Add("action", "comments").Add("id", args["comments"]["id"].AsInt64 ?? 0).Add("items", args["comments"]["items"].Count)
                     : Args.Has(args, "reply")
-                        ? JsonValue.NewObject().Add("action", "reply").Add("id", args["reply"]["id"].AsInt64 ?? 0).Add("result", args["reply"]["result"].AsString ?? string.Empty)
+                        ? JsonValue.NewObject().Add("action", "reply").Add("id", args["reply"]["id"].AsInt64 ?? 0)
+                            .Add("result", ShopData.Results.Contains(args["reply"]["result"].AsString) ? args["reply"]["result"].AsString! : "?")
                         : JsonValue.NewObject().Add("action", "submit").Add("sheets", args["submit"]["sheets"].Count),
             };
         }
@@ -324,7 +329,7 @@ namespace AIchatREVIT.Tools.Core
             int id = (int)body["id"].AsInt64!.Value;
             ShopSubmission submission = now.Submission(id)
                 ?? throw new ToolException("id: there is no submission " + ShopErrors.Number(id) + ". Call check_shop_sheets view=register. Nothing was changed.");
-            return Args.Has(args, "reply") ? Reply(context, book, submission, body) : Comments(context, book, submission, body);
+            return Args.Has(args, "reply") ? Reply(context, book, now, submission, body) : Comments(context, book, now, submission, body);
         }
 
         private static JsonValue Submit(ToolContext context, IShopBook book, ShopData now, JsonValue args)
@@ -354,16 +359,20 @@ namespace AIchatREVIT.Tools.Core
             }).ToList();
             string date = Date(args);
             string note = Clean(Args.Str(args, "note"));
-            List<string> files = Strings(args, "files");
+            // Chỉ giữ tên file (bỏ đường dẫn), rồi nhìn trong thư mục xuất của dự án: không thấy thì ghi rõ, không coi là đã xuất.
+            List<string> files = Strings(args, "files").Select(f => f.Substring(f.LastIndexOfAny(new[] { '\\', '/' }) + 1).Trim())
+                .Where(f => f.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            string title = files.Count > 0 ? context.Backend.GetModelInfo().Title : string.Empty;
+            List<string> notFound = files.Where(f => !context.Exports.HasExportedFile(title, f)).ToList();
             var lines = new List<string> { "Ngày trình: " + date };
             lines.AddRange(sheets.Select(s => "Tờ " + s.Number + (s.Revision.Length > 0 ? " · lần sửa " + s.Revision : " · chưa có lần sửa")));
-            lines.AddRange(files.Select(f => "File: " + f));
+            lines.AddRange(files.Select(f => "File: " + f + (notFound.Contains(f) ? " (chưa thấy file trong thư mục xuất)" : string.Empty)));
             if (note.Length > 0)
             {
                 lines.Add("Ghi chú: " + note);
             }
 
-            var intent = WriteIntent.ForProjectData(Register, "Sổ trình duyệt: ghi một lần trình " + ShopErrors.Number(sheets.Count) + " tờ ngày " + date + ".", lines);
+            var intent = WriteIntent.ForProjectData(Register, "Sổ trình duyệt: ghi một lần trình " + ShopErrors.Number(sheets.Count) + " tờ ngày " + date + ".", Card(now, lines));
             int id = 0;
             ShopData saved = context.SaveProjectData(intent, () => book.Update(data =>
             {
@@ -375,6 +384,7 @@ namespace AIchatREVIT.Tools.Core
                 var submission = new ShopSubmission { Id = data.NextSubmissionId, Date = date, Note = note };
                 submission.Sheets.AddRange(sheets);
                 submission.Files.AddRange(files);
+                submission.FilesNotFound.AddRange(notFound);
                 data.Submissions.Add(submission);
                 id = submission.Id;
             }));
@@ -392,10 +402,15 @@ namespace AIchatREVIT.Tools.Core
                 result.Add("not_in_sheet_list", JsonValue.ArrayOf(outside));
             }
 
+            if (notFound.Count > 0)
+            {
+                result.Add("files_not_found", JsonValue.ArrayOf(notFound));
+            }
+
             return Warn(result, saved);
         }
 
-        private static JsonValue Reply(ToolContext context, IShopBook book, ShopSubmission submission, JsonValue args)
+        private static JsonValue Reply(ToolContext context, IShopBook book, ShopData now, ShopSubmission submission, JsonValue args)
         {
             string result = Args.Str(args, "result")!;
             string date = Date(args);
@@ -406,13 +421,13 @@ namespace AIchatREVIT.Tools.Core
             }
 
             var intent = WriteIntent.ForProjectData(Register,
-                "Sổ trình duyệt: ghi kết quả \"" + ShopErrors.Text(result) + "\" cho lần trình " + ShopErrors.Number(submission.Id) + ".", lines);
+                "Sổ trình duyệt: ghi kết quả \"" + ShopErrors.Text(result) + "\" cho lần trình " + ShopErrors.Number(submission.Id) + ".", Card(now, lines));
             ShopData saved = context.SaveProjectData(intent, () => book.Update(data =>
                 (data.Submission(submission.Id) ?? throw new ToolException("That submission no longer exists. Nothing was changed.")).Replies.Add(new ShopReply(date, result))));
             return Warn(JsonValue.NewObject().Add("id", submission.Id).Add("result", result).Add("date", date), saved);
         }
 
-        private static JsonValue Comments(ToolContext context, IShopBook book, ShopSubmission submission, JsonValue args)
+        private static JsonValue Comments(ToolContext context, IShopBook book, ShopData now, ShopSubmission submission, JsonValue args)
         {
             List<JsonValue> items = args["items"].Items.ToList();
             var ids = items.Select(i => Clean(Args.Str(i, "id"))).ToList();
@@ -453,7 +468,7 @@ namespace AIchatREVIT.Tools.Core
             }
 
             var intent = WriteIntent.ForProjectData(Register,
-                "Sổ trình duyệt: ghi " + ShopErrors.Number(items.Count) + " góp ý vào lần trình " + ShopErrors.Number(submission.Id) + ".", lines);
+                "Sổ trình duyệt: ghi " + ShopErrors.Number(items.Count) + " góp ý vào lần trình " + ShopErrors.Number(submission.Id) + ".", Card(now, lines));
             ShopData saved = context.SaveProjectData(intent, () => book.Update(data =>
             {
                 ShopSubmission target = data.Submission(submission.Id) ?? throw new ToolException("That submission no longer exists. Nothing was changed.");

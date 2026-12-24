@@ -19,6 +19,8 @@ namespace AIchatREVIT.Tests.Tools.VsB1
 
         public int Writes { get; private set; }
 
+        public string Key => "bo-nho";
+
         public ShopData Read() => ShopData.Parse(_json, ToolLimits.MaxShopDataBytes)!;
 
         public ShopData Update(Action<ShopData> change)

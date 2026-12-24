@@ -30,13 +30,15 @@ namespace AIchatREVIT.Tools
                     : parameter.AsValueString() ?? "-";
             }
 
-            BoundingBoxXYZ? frame = titleBlock?.get_BoundingBox(sheet);
-            if (frame != null)
+            // Tờ có thể có hơn một khung tên: chỉ coi là ngoài khung khi nằm ngoài MỌI khung.
+            List<BoundingBoxXYZ> frames = new FilteredElementCollector(doc, sheet.Id).OfCategory(BuiltInCategory.OST_TitleBlocks)
+                .WhereElementIsNotElementType().Select(e => e.get_BoundingBox(sheet)).Where(b => b != null).ToList()!;
+            if (frames.Count > 0)
             {
                 // Dung sai 1/100 foot (khoảng 3 mm trên giấy): nét khung có bề dày.
                 const double Slack = 0.01;
                 bool Outside(double minX, double minY, double maxX, double maxY) =>
-                    minX < frame.Min.X - Slack || minY < frame.Min.Y - Slack || maxX > frame.Max.X + Slack || maxY > frame.Max.Y + Slack;
+                    frames.All(f => minX < f.Min.X - Slack || minY < f.Min.Y - Slack || maxX > f.Max.X + Slack || maxY > f.Max.Y + Slack);
                 foreach (ElementId id in sheet.GetAllViewports())
                 {
                     if (doc.GetElement(id) is Viewport viewport)

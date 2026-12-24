@@ -76,6 +76,29 @@ namespace AIchatREVIT.Tools.Core
         public string Root => Path.Combine(BaseFolder, AppFolderName, ExportFolderName);
 
         /// <summary>
+        /// Vẽ shop B1: có file tên <paramref name="fileName"/> (chỉ tên, không đường dẫn) trong một lần xuất nào của dự án
+        /// <paramref name="projectTitle"/> không. Chỉ nhìn, không mở file; không đi qua lối tắt; không đọc được thì coi là không thấy.
+        /// </summary>
+        public bool HasExportedFile(string? projectTitle, string fileName)
+        {
+            if (string.IsNullOrWhiteSpace(BaseFolder) || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || fileName.IndexOfAny(new[] { '\\', '/', ':' }) >= 0)
+            {
+                return false;
+            }
+
+            try
+            {
+                string project = Path.Combine(Root, CleanName(WithoutRevitExtension(projectTitle)));
+                return Directory.Exists(project) && Directory.EnumerateDirectories(project)
+                    .Any(run => !SafePaths.PassesThroughLink(BaseFolder, Path.Combine(run, fileName)) && File.Exists(Path.Combine(run, fileName)));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is ArgumentException || ex is NotSupportedException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Cho nút "Thư mục xuất": giữ <see cref="Root"/> (đã tạo) và các thư mục cha trong lúc gọi Explorer. Null nếu không giữ được
         /// (có lối tắt, tráo, đang bị chương trình khác đổi). Explorer đọc thư mục sau khi đã nhả: việc giữ không che được phần đó.
         /// </summary>
