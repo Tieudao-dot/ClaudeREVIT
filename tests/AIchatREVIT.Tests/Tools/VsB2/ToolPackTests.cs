@@ -66,17 +66,27 @@ namespace AIchatREVIT.Tests.Tools.VsB2
             {
                 Revit = new FakeRevit { MainThread = _main.Thread };
                 Dispatcher = new MainThreadDispatcher<IRevitBackend>(_main, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20));
-                _main.OnRaise = () => Dispatcher.Drain(Revit);
+                _main.OnRaise = () =>
+                {
+                    WhileWaiting?.Invoke();
+                    Dispatcher.Drain(Revit);
+                };
                 Safety = new SafetyPolicyGate(Confirmation);
                 Preview = new PreviewGate(Safety);
                 Tools = new ToolService(Dispatcher, Preview, log: Log, packs: packs)
                 {
                     PackContextSource = () => new PackContext(session != null ? session.FileBelongsToProject : InProject),
+                    PackFileStamp = () => session != null ? session.FileStamp : Stamp,
                 };
                 Provider = McpToolChain.Compose(Tools, new EmptyTools(), inner => session == null ? inner : new ProjectToolProvider(inner, session, Log), Tools);
             }
 
             public bool InProject { get; set; } = true;
+
+            public string Stamp { get; set; } = "a.rvt";
+
+            /// <summary>Việc xảy ra giữa lúc lệnh được nhận và lúc Revit chạy nó.</summary>
+            public Action? WhileWaiting { get; set; }
 
             public FakeRevit Revit { get; }
 
@@ -370,6 +380,10 @@ namespace AIchatREVIT.Tests.Tools.VsB2
                 }
 
                 int total = tools.Sum(t => t.ToJson().ToJson().Length);
+                // File chưa thuộc dự án nào: lõi kể cả lệnh skill và hỏi đáp vẫn dưới trần cũ 110 000.
+                var packNames = new HashSet<string>(ToolPacks.Default.Packs.SelectMany(p => p.ToolNames));
+                int outsideProject = tools.Where(t => !packNames.Contains(t.Name) && !ProjectToolProvider.IsProjectTool(t.Name)).Sum(t => t.ToJson().ToJson().Length);
+                Assert.True(outsideProject <= ToolListBudget.EagerAllMax, "lõi: " + outsideProject);
                 Assert.True(total <= ToolListBudget.ActiveTotalMax, "tổng khi bật: " + total);
             }
         }
@@ -417,6 +431,109 @@ namespace AIchatREVIT.Tests.Tools.VsB2
                     Assert.Equal(name, rig.Log.Last.Tool);
                 }
             }
+        }
+
+        /// <summary>Khách đổi file Revit trong lúc lệnh của gói đang chờ Revit: không chạy trên file kia. Lệnh lõi giữ như trước.</summary>
+        [Theory]
+        [InlineData(FakeCreate, false)]
+        [InlineData(FakeCount, false)]
+        [InlineData("run_steps", false)]
+        [InlineData("create_level", true)]
+        public void SwitchingTheFile_WhileAPackCommandWaits_RefusesIt(string tool, bool runs)
+        {
+            using (var rig = new Rig(Fake()))
+            {
+                rig.WhileWaiting = () => rig.Stamp = "b.rvt";
+                string args = tool == FakeCount ? "{}"
+                    : tool == "create_level" ? "{\"levels\":[{\"elevation_mm\":9000}]}"
+                    : tool == "run_steps" ? "{\"steps\":[{\"tool\":\"" + FakeCreate + "\",\"args\":" + Names(1) + "},{\"tool\":\"create_level\",\"args\":{\"levels\":[{\"elevation_mm\":9000}]}}]}"
+                    : Names(1);
+                McpToolResult result = rig.Call(tool, args);
+                Assert.Equal(runs, !result.IsError);
+                Assert.Equal(runs ? 1 : 0, rig.Revit.Committed.Count);
+                if (!runs)
+                {
+                    Assert.Contains("another Revit file", result.Text);
+                    Assert.Equal(CommandOutcome.Refused, rig.Log.Last.Outcome);
+                }
+            }
+        }
+
+        [Fact]
+        public void APackWhoseConditionThrows_IsOff_WithoutTurningOffTheOthers()
+        {
+            var good = Fake().Packs[0];
+            var bad = new ToolPack("bad", "Gói hỏng", new[] { new ToolGroup("bad-x", new ToolEntry("bad_count", "x",
+                () => new ToolSpec("bad_count", "x", new ObjectSchema(), false, false, args => context => JsonValue.NewObject()))) },
+                _ => throw new InvalidOperationException("điều kiện hỏng"));
+            using (var rig = new Rig(new ToolPackRegistry(bad, good)))
+            {
+                Assert.Contains(FakeCreate, rig.Names());
+                Assert.DoesNotContain("bad_count", rig.Names());
+                Assert.True(rig.Call("bad_count", "{}").IsError);
+                Assert.False(rig.Call(FakeCreate, Names(1)).IsError);
+            }
+        }
+
+        private static ToolPackRegistry OneTool(string name, bool writes, bool destructive, bool step = false) =>
+            new ToolPackRegistry(new ToolPack("fake", "x", new[] { new ToolGroup("fake-x", new ToolEntry(name, "x",
+                () => new ToolSpec(name, "x", new ObjectSchema(), writes, destructive, args => context => JsonValue.NewObject()))) },
+                _ => true, steps: step ? new[] { PackStep.Create(name, "x") } : null));
+
+        [Fact]
+        public void PacksThatBreakTheRules_AreRejected_WhenTheAddinStarts()
+        {
+            using (var h = new ToolHarness())
+            {
+                // Lệnh phá trong gói (dù không khai làm bước).
+                Assert.Throws<InvalidOperationException>(() => new ToolService(h.Dispatcher, h.Gate, packs: OneTool("fake_wipe", true, true)));
+                // Lệnh xuất làm bước run_steps: lượt chạy thử sẽ ghi file thật.
+                Assert.Throws<InvalidOperationException>(() => new ToolService(h.Dispatcher, h.Gate, packs: OneTool("export_fake", true, false, step: true)));
+                // Trùng tên loại phần tử giữa lõi và gói, hay giữa hai gói.
+                var parking = new ElementCategoryDef("fake_parking", "fake_parkings", "chỗ đỗ (giả)", new[] { "OST_Parking" });
+                var wall = new ElementCategoryDef("wall", "walls", "tường giả", new[] { "OST_Parking" });
+                ToolPack Kinds(string code, ElementCategoryDef kind) => new ToolPack(code, code, new IToolGroup[0], _ => true, elementKinds: new[] { kind });
+                Assert.Throws<ArgumentException>(() => new ToolService(h.Dispatcher, h.Gate, packs: new ToolPackRegistry(Kinds("p1", wall))));
+                Assert.Throws<ArgumentException>(() => new ToolService(h.Dispatcher, h.Gate, packs: new ToolPackRegistry(Kinds("p1", parking), Kinds("p2", parking))));
+            }
+
+            // Trùng tên lệnh đọc skill / hỏi đáp: sẽ che mất lệnh kia.
+            using (var rig = new ToolHarness())
+            {
+                var tools = new ToolService(rig.Dispatcher, rig.Gate, packs: OneTool("ask_user", false, false));
+                var dialogs = new CommandLoggedTools(new UserDialogTools(new QuestionBroker("x"), new ChoiceLog()), rig.Log);
+                Assert.Throws<InvalidOperationException>(() => new PackToolProvider(new CompositeToolProvider(tools, dialogs), tools));
+            }
+        }
+
+        [Fact]
+        public void ShippedPackNames_DoNotClashWithSkillDialogOrProjectTools_AndInstructionsFit()
+        {
+            string[] reserved = { "list_skills", "read_skill", "ask_user", "record_choice", ProjectToolProvider.ListFilesName,
+                ProjectToolProvider.ReadFilesName, ProjectToolProvider.ProposeIdeasName, ProjectToolProvider.ReadRulesName };
+            foreach (ToolPack pack in ToolPacks.Default.Packs)
+            {
+                Assert.Empty(pack.ToolNames.Intersect(reserved));
+            }
+
+            string host = System.IO.File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "McpHost.cs"));
+            Assert.Contains("tools.PackFileStamp = () => ProjectHost.Session?.FileStamp", host);
+            int start = host.IndexOf("const string ServerInstructions", StringComparison.Ordinal);
+            string declaration = host.Substring(start, host.IndexOf(';', host.IndexOf("Revit.\"", start, StringComparison.Ordinal)) - start);
+            int server = System.Text.RegularExpressions.Regex.Matches(declaration, "\"([^\"]*)\"").Cast<System.Text.RegularExpressions.Match>().Sum(m => m.Groups[1].Length);
+            Assert.InRange(server, 100, 4096);
+            // Claude Code cắt lời dặn quá 4 096 ký tự: kiểm với gói thật (khi A5… thêm lệnh và lời dặn).
+            Assert.InRange(server + PackInstructions.Suffix(ToolPacks.Default).Length, 0, ToolListBudget.DescriptionMax);
+            Assert.InRange((OnDemandTools.Instructions + PackInstructions.OnDemandSuffix(ToolPacks.Default)).Length, 0, ToolListBudget.DescriptionMax);
+        }
+
+        [Fact]
+        public void AsksRoom_FollowsTheCatalog()
+        {
+            Assert.True(ToolPacks.AsksRoom("OST_Doors"));
+            Assert.True(ToolPacks.AsksRoom("OST_Windows"));
+            Assert.False(ToolPacks.AsksRoom("OST_Walls"));
+            Assert.False(ToolPacks.AsksRoom(null));
         }
 
         private sealed class NoConsent : IProjectReadConsent

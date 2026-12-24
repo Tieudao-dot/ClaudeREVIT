@@ -103,11 +103,16 @@ namespace AIchatREVIT.Tools.Core
             _tools = tools ?? ToolCatalog.CreateAll();
             _definitions = _tools.Select(t => t.ToDefinition()).ToList();
             _packTools = ToolCatalog.Create(Packs).Where(t => Packs.IsPackTool(t.Name)).ToDictionary(t => t.Name, StringComparer.Ordinal);
-            StepSet.With(Packs.Packs, _packTools); // khai bước sai thì lỗi ngay lúc dựng, không đợi tới lúc khách dùng
-            foreach (ToolPack pack in Packs.Packs)
+            foreach (ToolSpec tool in _packTools.Values)
             {
-                _elements.With(pack.ElementKinds.ToArray()); // trùng tên loại thì lỗi ngay lúc dựng
+                if (tool.Destructive)
+                {
+                    throw new InvalidOperationException("Lệnh " + tool.Name + " của gói khai là lệnh phá: xoá chỉ có ở delete_elements.");
+                }
             }
+
+            StepSet.With(Packs.Packs, _packTools); // khai bước sai thì lỗi ngay lúc dựng, không đợi tới lúc khách dùng
+            _elements.With(Packs.Packs.SelectMany(p => p.ElementKinds).ToArray()); // trùng tên loại (với lõi hay giữa hai gói) thì lỗi ngay lúc dựng
         }
 
         /// <summary>Gói đã đăng ký (việc B2). Lệnh của gói không nằm trong <see cref="Tools"/> hay <see cref="ListTools"/>.</summary>
@@ -115,6 +120,12 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Add-in đặt: điều gói cần biết về file đang mở. Chưa đặt = <see cref="PackContext.None"/> (không gói nào bật).</summary>
         public Func<PackContext>? PackContextSource { get; set; }
+
+        /// <summary>
+        /// Add-in đặt: dấu của file Revit đang hiện, đọc từ bộ nhớ (gọi được trên luồng chính). Lệnh của gói đã được cho phép theo file này; lúc
+        /// Revit chạy lệnh mà dấu đã khác (khách đổi file trong lúc lệnh chờ) thì từ chối, không chạy trên file khác.
+        /// </summary>
+        public Func<string?>? PackFileStamp { get; set; }
 
         /// <summary>Mô tả đầy đủ của mọi lệnh của mọi gói, kể cả gói chưa bật (cho lớp dự án biết lệnh nào ghi mô hình).</summary>
         public IReadOnlyList<McpToolDefinition> PackDefinitions() => Packs.Packs.SelectMany(p => p.ToolNames).Select(n => _packTools[n].ToDefinition()).ToList();
@@ -130,15 +141,37 @@ namespace AIchatREVIT.Tools.Core
                 return new ToolPack[0];
             }
 
+            PackContext context;
             try
             {
-                return Packs.Active(PackContextSource?.Invoke() ?? PackContext.None);
+                context = PackContextSource?.Invoke() ?? PackContext.None;
             }
             catch (Exception)
             {
                 return new ToolPack[0];
             }
+
+            return Packs.Packs.Where(pack => IsActiveSafely(pack, context)).ToList();
         }
+
+        /// <summary>Điều kiện của một gói ném lỗi thì chỉ gói đó tắt, gói khác không đổi.</summary>
+        private static bool IsActiveSafely(ToolPack pack, PackContext context)
+        {
+            try
+            {
+                return pack.IsActive(context);
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>Lệnh chỉ được phép vì gói đang bật: lệnh của gói, hay <c>run_steps</c> có bước là lệnh của gói.</summary>
+        private bool NeedsPack(ToolSpec spec, JsonValue args) =>
+            Packs.IsPackTool(spec.Name)
+            || (spec.Name == RunStepsTools.RunSteps && args["steps"].Kind == JsonKind.Array
+                && args["steps"].Items.Any(s => Packs.IsPackTool(s["tool"].AsString)));
 
         /// <summary>Câu giải thích cho trợ lý khi gọi lệnh của gói chưa bật; null nếu lệnh đang dùng được hay không thuộc gói nào.</summary>
         public string? InactivePackReason(string? name)
@@ -208,6 +241,7 @@ namespace AIchatREVIT.Tools.Core
                 _packTools.TryGetValue(name, out spec);
             }
 
+            string? fileStamp = PackFileStamp?.Invoke(); // lấy TRƯỚC khi xét gói
             IReadOnlyList<ToolPack> active = ActivePacks();
             ToolPack? owner = spec == null ? null : Packs.PackOf(spec.Name);
             if (owner != null && !active.Contains(owner))
@@ -238,10 +272,17 @@ namespace AIchatREVIT.Tools.Core
                 JsonValue checkedArgs = spec.Schema.Normalize(args);
                 Schema.Check(spec.Schema, checkedArgs);
                 Func<ToolContext, JsonValue> work = spec.Prepare(checkedArgs);
+                bool boundToFile = PackFileStamp != null && NeedsPack(spec, checkedArgs);
                 JsonValue result = await _dispatcher.InvokeAsync(backend =>
                 {
                     try
                     {
+                        if (boundToFile && !string.Equals(PackFileStamp!(), fileStamp, StringComparison.Ordinal))
+                        {
+                            throw new SafetyRefusalException("The user switched to another Revit file while this command was waiting. Nothing was changed. "
+                                + "Ask the user which file to work on, then retry.", declinedByUser: false);
+                        }
+
                         string? problem = backend.DocumentProblem(spec.Writes);
                         if (problem != null)
                         {

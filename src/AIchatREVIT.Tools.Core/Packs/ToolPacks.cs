@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace AIchatREVIT.Tools.Core
 {
@@ -43,5 +44,12 @@ namespace AIchatREVIT.Tools.Core
             skills: new[] { "ve-shop" });
 
         public static readonly ToolPackRegistry Default = new ToolPackRegistry(Shop);
+
+        /// <summary>
+        /// Lớp Revit hỏi: category này có loại nào đánh số theo phòng không, kể cả loại do gói thêm (đọc dư cho gói chưa bật thì vô hại: kết quả
+        /// chỉ được dùng khi lệnh chấp nhận loại đó).
+        /// </summary>
+        public static bool AsksRoom(string? revitCategory) =>
+            ElementCatalog.Default.All.Concat(Default.Packs.SelectMany(p => p.ElementKinds)).Any(c => c.NumberByRoom && c.Has(revitCategory));
     }
 }

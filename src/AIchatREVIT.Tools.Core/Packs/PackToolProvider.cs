@@ -24,6 +24,13 @@ namespace AIchatREVIT.Tools.Core
             _inner = inner ?? throw new ArgumentNullException(nameof(inner));
             _tools = tools ?? throw new ArgumentNullException(nameof(tools));
             HiddenTools = tools.PackDefinitions();
+
+            // Trùng tên với lệnh đọc Skill vẽ hay lệnh hỏi đáp thì lệnh của gói sẽ che mất lệnh kia.
+            string? clash = inner.ListTools().Select(t => t.Name).FirstOrDefault(tools.Packs.IsPackTool);
+            if (clash != null)
+            {
+                throw new InvalidOperationException("Lệnh " + clash + " của gói trùng tên với một lệnh khác của add-in.");
+            }
         }
 
         public IReadOnlyList<McpToolDefinition> HiddenTools { get; }
