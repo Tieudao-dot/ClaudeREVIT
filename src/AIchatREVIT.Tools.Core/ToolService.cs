@@ -324,7 +324,12 @@ namespace AIchatREVIT.Tools.Core
                                 System.Threading.Volatile.Write(ref runningProgress, scope.Call);
                             }
 
-                            JsonValue value = work(context);
+                            JsonValue value;
+                            using (CardTrace.Into(call.Cards))
+                            {
+                                value = work(context);
+                            }
+
                             call.FinishedInRevit(null);
                             return value;
                         }
@@ -350,7 +355,7 @@ namespace AIchatREVIT.Tools.Core
             }
             catch (SafetyRefusalException ex)
             {
-                call.Complete(ex.DeclinedByUser ? CommandOutcome.DeclinedByUser : CommandOutcome.Refused, ex.Message);
+                call.Complete(ex.DeclinedByUser ? CommandOutcome.DeclinedByUser : ex.CardNotAsked ? CommandOutcome.CardNotAsked : CommandOutcome.Refused, ex.Message);
                 return McpToolResult.Error(ex.Message);
             }
             catch (RevitBusyException ex)
@@ -586,6 +591,9 @@ namespace AIchatREVIT.Tools.Core
             _log = log;
         }
 
+        /// <summary>Thẻ hỏi của lần gọi này (ghi trên luồng chính).</summary>
+        public CardLog Cards { get; } = new CardLog();
+
         /// <summary>Vẽ shop B1: lệnh của gói có thể ghi nhật ký bản tóm tắt tham số thay vì nguyên văn (<see cref="ToolSpec.LogArguments"/>).</summary>
         public Func<ToolSpec?>? Spec { get; set; }
 
@@ -656,7 +664,7 @@ namespace AIchatREVIT.Tools.Core
             try
             {
                 int? count = Context?.LastIntent?.ElementCount;
-                _log.Record(new CommandLogEntry(DateTimeOffset.Now, _tool, (Spec?.Invoke()?.LogArguments?.Invoke(_arguments) ?? _arguments).ToJson(), outcome, count, message, _clock.Elapsed));
+                _log.Record(new CommandLogEntry(DateTimeOffset.Now, _tool, (Spec?.Invoke()?.LogArguments?.Invoke(_arguments) ?? _arguments).ToJson(), outcome, count, message, _clock.Elapsed, Cards.Ends));
             }
             catch (Exception)
             {

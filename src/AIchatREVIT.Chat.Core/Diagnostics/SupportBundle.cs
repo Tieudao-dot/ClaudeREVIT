@@ -6,6 +6,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
 using AIchatREVIT.Agent;
+using AIchatREVIT.Tools.Core;
 
 namespace AIchatREVIT.Chat.Diagnostics
 {
@@ -245,6 +246,12 @@ namespace AIchatREVIT.Chat.Diagnostics
 
         private static readonly Regex Timestamp = new Regex(@"^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}", RegexOptions.CultureInvariant);
 
+        private static readonly HashSet<string> CardNames = new HashSet<string>(Enum.GetNames(typeof(CardEnd)), StringComparer.Ordinal);
+
+        private static bool IsCardColumn(string column) =>
+            column.StartsWith(CommandLogFile.CardColumnPrefix, StringComparison.Ordinal)
+            && column.Substring(CommandLogFile.CardColumnPrefix.Length).Split(new[] { ", " }, StringSplitOptions.None).All(CardNames.Contains);
+
         public static string Reduce(string? tail)
         {
             if (string.IsNullOrEmpty(tail))
@@ -262,7 +269,9 @@ namespace AIchatREVIT.Chat.Diagnostics
                     continue;
                 }
 
-                lines.Add(string.Join(" | ", parts.Take(KeptColumns)));
+                // Cột "thẻ: …" (lý do thẻ hỏi kết thúc) chỉ được giữ khi mọi chữ trong đó là tên giá trị cố định.
+                int kept = parts.Length > KeptColumns + 1 && IsCardColumn(parts[KeptColumns]) ? KeptColumns + 1 : KeptColumns;
+                lines.Add(string.Join(" | ", parts.Take(kept)));
             }
 
             return string.Join("\r\n", lines);

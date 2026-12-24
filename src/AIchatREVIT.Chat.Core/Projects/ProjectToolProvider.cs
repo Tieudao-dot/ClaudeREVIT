@@ -112,12 +112,16 @@ namespace AIchatREVIT.Chat.Projects
             Stopwatch clock = Stopwatch.StartNew();
             McpToolResult result;
             bool cancelled = false;
+            var cards = new CardLog();
             try
             {
                 await _oneAtATime.WaitAsync(cancellation).ConfigureAwait(false);
                 try
                 {
-                    result = Dispatch(name, args, cancellation);
+                    using (CardTrace.Into(cards))
+                    {
+                        result = Dispatch(name, args, cancellation);
+                    }
                 }
                 finally
                 {
@@ -140,8 +144,9 @@ namespace AIchatREVIT.Chat.Projects
             }
 
             Record(name, LoggedArguments(name, args),
-                !result.IsError ? CommandOutcome.Success : cancelled ? CommandOutcome.Cancelled : CommandOutcome.Error,
-                result.IsError ? result.Text : null, clock.Elapsed);
+                !result.IsError ? CommandOutcome.Success : cancelled ? CommandOutcome.Cancelled
+                    : cards.CouldNotAsk ? CommandOutcome.CardNotAsked : CommandOutcome.Error,
+                result.IsError ? result.Text : null, clock.Elapsed, cards.Ends);
             return result;
         }
 
@@ -692,13 +697,28 @@ namespace AIchatREVIT.Chat.Projects
                 longRead ? turn.CharsSinceConsent : 0,
                 revit.Count,
                 revit.Sum(f => f.Size));
-            bool agreed = _session.Consent.Ask(question, stop);
+            var cards = new CardLog();
+            bool agreed;
+            using (CardTrace.Into(cards))
+            {
+                agreed = _session.Consent.Ask(question, stop);
+            }
+
             if (_session.ActiveProject()?.Id != project.Id)
             {
                 throw new OperationCanceledException(); // dự án của file bị gỡ / đổi trong lúc thẻ đang mở
             }
 
             Ensure(stop);
+            if (!agreed && cards.CouldNotAsk)
+            {
+                // Chưa hỏi được: không ghi nhớ là khách từ chối, lần sau hỏi lại bằng thẻ mới.
+                bool again = turn.CardMissed;
+                turn.CardMissed = true;
+                return McpToolResult.Error(again ? CardMissTexts.DoNotRetry : CardMissTexts.MayRetryOnce);
+            }
+
+            turn.CardMissed = false;
             if (!agreed)
             {
                 turn.Declined = true;
@@ -942,11 +962,12 @@ namespace AIchatREVIT.Chat.Projects
                 .ToJson());
         }
 
-        private void Record(string name, string argumentsJson, CommandOutcome outcome, string? message, TimeSpan duration)
+        private void Record(string name, string argumentsJson, CommandOutcome outcome, string? message, TimeSpan duration,
+            System.Collections.Generic.IReadOnlyList<CardEnd>? cards = null)
         {
             try
             {
-                _log?.Record(new CommandLogEntry(DateTimeOffset.Now, name, argumentsJson, outcome, null, message, duration));
+                _log?.Record(new CommandLogEntry(DateTimeOffset.Now, name, argumentsJson, outcome, null, message, duration, cards));
             }
             catch (Exception)
             {

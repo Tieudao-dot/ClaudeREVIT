@@ -39,13 +39,18 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Đợt UX nhóm D: người dùng bấm Dừng khi lệnh hàng loạt đang chạy; lệnh đã rollback nguyên, mô hình không đổi.</summary>
         CancelledByUser,
+
+        /// <summary>Thẻ hỏi không hiện được hay không ai trả lời được (không phải khách từ chối); mô hình không đổi.</summary>
+        CardNotAsked,
     }
 
     /// <summary>Một dòng nhật ký lệnh. Không có nội dung chat, thông tin đăng nhập hay mã Bearer.</summary>
     public sealed class CommandLogEntry
     {
-        public CommandLogEntry(DateTimeOffset time, string tool, string arguments, CommandOutcome outcome, int? elementCount, string? message, TimeSpan duration)
+        public CommandLogEntry(DateTimeOffset time, string tool, string arguments, CommandOutcome outcome, int? elementCount, string? message, TimeSpan duration,
+            IReadOnlyList<CardEnd>? cards = null)
         {
+            Cards = cards ?? new CardEnd[0];
             Time = time;
             Tool = tool ?? string.Empty;
             Arguments = arguments ?? string.Empty;
@@ -54,6 +59,9 @@ namespace AIchatREVIT.Tools.Core
             Message = message;
             Duration = duration;
         }
+
+        /// <summary>Thẻ hỏi của lệnh này kết thúc vì sao (rỗng: không có thẻ).</summary>
+        public IReadOnlyList<CardEnd> Cards { get; }
 
         public DateTimeOffset Time { get; }
 
@@ -317,6 +325,9 @@ namespace AIchatREVIT.Tools.Core
             }
         }
 
+        /// <summary>Đầu cột "thẻ kết thúc vì sao", chỉ có ở dòng của lệnh đã hỏi.</summary>
+        public const string CardColumnPrefix = "thẻ: ";
+
         /// <summary>Một dòng nhật ký (không có xuống dòng). Che chữ nhạy cảm TRƯỚC khi cắt, để không lộ nửa mã bị cắt dở.</summary>
         public static string Format(CommandLogEntry entry, Func<string, string> redact)
         {
@@ -341,6 +352,12 @@ namespace AIchatREVIT.Tools.Core
                 "tham số: " + Clean(entry.Arguments, redact, SafetyLimits.LogMaxArgumentChars),
                 string.IsNullOrEmpty(entry.Message) ? "-" : Clean(entry.Message!, redact, SafetyLimits.LogMaxMessageChars),
             };
+            if (entry.Cards.Count > 0)
+            {
+                // Cột riêng, trước tham số: gói báo lỗi giữ được cột này mà không phải giữ tham số.
+                parts.Insert(6, CardColumnPrefix + string.Join(", ", entry.Cards));
+            }
+
             return string.Join(" | ", parts);
         }
 

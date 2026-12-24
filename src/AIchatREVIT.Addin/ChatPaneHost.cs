@@ -178,7 +178,7 @@ namespace AIchatREVIT.Addin
                 _cardWindows = new CardWindows(viewModel, _theme, () => Process.GetCurrentProcess().MainWindowHandle);
                 SafetyServices.Questions.Attach(approval);
                 SafetyServices.Approvals.UseWaiter(new DispatcherFrameWaiter(Dispatcher.CurrentDispatcher));
-                SafetyServices.Approvals.Attach(approval, ApprovalHost.EnsureChatPaneShown);
+                SafetyServices.Approvals.Attach(approval, ApprovalHost.EnsureChatPaneShown, ApprovalHost.WhyNotShown);
                 prompts.Attach(approval, new DispatcherFrameWaiter(Dispatcher.CurrentDispatcher));
                 ChatNotice.Attach(prompts);
                 _prompts = prompts;

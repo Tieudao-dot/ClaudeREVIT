@@ -110,13 +110,20 @@ namespace AIchatREVIT.Tools.Core
         public FileSwitchGate(IFileSwitchConfirmation confirmation)
         {
             _confirmation = confirmation ?? throw new ArgumentNullException(nameof(confirmation));
+            _misses = (confirmation as ApprovalBroker)?.Misses ?? new CardMissMemory();
         }
+
+        private readonly CardMissMemory _misses;
 
         /// <summary>
         /// Khung chat báo khi một lượt bắt đầu; <paramref name="turn"/> null = không biết file lúc gửi. <paramref name="stop"/> là lệnh Dừng
         /// của lượt đó.
         /// </summary>
-        public void StartChatTurn(TurnDocument? turn, CancellationToken stop = default) => _turn = new ChatTurn(turn, stop);
+        public void StartChatTurn(TurnDocument? turn, CancellationToken stop = default)
+        {
+            _turn = new ChatTurn(turn, stop);
+            _misses.Reset();
+        }
 
         /// <summary>Lượt đang chạy, ToolService lấy lúc lệnh TỚI để lệnh còn sót của lượt cũ không được xét theo lượt mới.</summary>
         internal object? CurrentTurn => _turn;
@@ -126,7 +133,7 @@ namespace AIchatREVIT.Tools.Core
         /// vào file này.
         /// </summary>
         /// <param name="arrived">Lượt đang chạy lúc lệnh tới (<see cref="CurrentTurn"/>); null = chưa có lượt nào.</param>
-        internal void Check(IRevitBackend backend, object? arrived = null)
+        internal void Check(IRevitBackend backend, object? arrived = null, string? tool = null)
         {
             ChatTurn? current = _turn;
             if (arrived != null && !ReferenceEquals(arrived, current))
@@ -154,7 +161,20 @@ namespace AIchatREVIT.Tools.Core
             }
 
             string? title = backend.DocumentTitle;
-            if (!_confirmation.ConfirmFileSwitch(title, turn.SentTitle, stop) || stop.IsCancellationRequested)
+            var cards = new CardLog();
+            bool agreed;
+            using (CardTrace.Into(cards))
+            {
+                agreed = _confirmation.ConfirmFileSwitch(title, turn.SentTitle, stop);
+            }
+
+            if (!agreed && cards.CouldNotAsk && !stop.IsCancellationRequested)
+            {
+                // Chưa hỏi được: không ghi nhớ là khách từ chối file này, lần sau hỏi lại.
+                throw new SafetyRefusalException(_misses.Miss(tool ?? string.Empty), declinedByUser: false, cardNotAsked: true);
+            }
+
+            if (!agreed || stop.IsCancellationRequested)
             {
                 turn.Refuse(target);
                 throw new SafetyRefusalException(FileSwitchTexts.Declined, declinedByUser: true);

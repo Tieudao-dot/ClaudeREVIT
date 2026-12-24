@@ -42,17 +42,17 @@ namespace AIchatREVIT.Tests.Tools.FbDungThu
         }
 
         [Fact]
-        public void EscOrWindowClose_DeclinesEvenInTheFirstHalfSecond()
+        public async Task EscOrWindowClose_DeclinesEvenInTheFirstHalfSecond()
         {
             var card = FrozenClockCard();
             Task<ApprovalResponse> answer = card.Present(new ApprovalRequest("t", "i", "c", new string[0], new[] { "a", "b" }, 1), default)!;
 
             Assert.True(card.Dismiss());
-            Assert.Equal(1, answer.Result.Choice);
+            Assert.Equal(1, (await answer).Choice);
         }
 
         [Fact]
-        public void PaneNotShownOnce_DeclinesWithoutAnyCard_ThenTheNextCallShowsTheCard()
+        public void PaneNotShownOnce_IsNoWithoutAnyCard_ThenTheNextCallShowsTheCard()
         {
             var card = FrozenClockCard();
             var waiter = new FakeWaiter();
@@ -66,7 +66,8 @@ namespace AIchatREVIT.Tests.Tools.FbDungThu
             SafetyDecision first = gate.Review(Delete());
 
             Assert.False(first.Allowed);
-            Assert.True(first.DeclinedByUser); // nhật ký và trợ lý đều được báo "khách từ chối" dù chưa có thẻ nào
+            Assert.False(first.DeclinedByUser);
+            Assert.True(first.CardNotAsked); // chưa có thẻ nào thì không được báo "khách từ chối"
             Assert.Equal(0, shown);
 
             waiter.OnWait = task => false;

@@ -50,7 +50,7 @@ namespace AIchatREVIT.Tools.Core
         {
             if (FileSwitch != null && !(Gate is PreviewGate preview && preview.IsPreviewing))
             {
-                FileSwitch.Check(Backend, ArrivalTurn);
+                FileSwitch.Check(Backend, ArrivalTurn, _spec?.Name);
             }
         }
 
@@ -165,7 +165,7 @@ namespace AIchatREVIT.Tools.Core
             SafetyDecision decision = Gate.Review(intent);
             if (!decision.Allowed)
             {
-                throw new SafetyRefusalException(decision.Reason ?? ToolErrors.WriteRefused, decision.DeclinedByUser);
+                throw new SafetyRefusalException(decision.Reason ?? ToolErrors.WriteRefused, decision.DeclinedByUser, decision.CardNotAsked);
             }
 
             DocumentGuard.Check(Backend);
@@ -234,7 +234,7 @@ namespace AIchatREVIT.Tools.Core
             SafetyDecision decision = Gate.Review(intent);
             if (!decision.Allowed)
             {
-                throw new SafetyRefusalException(decision.Reason ?? ToolErrors.WriteRefused, decision.DeclinedByUser);
+                throw new SafetyRefusalException(decision.Reason ?? ToolErrors.WriteRefused, decision.DeclinedByUser, decision.CardNotAsked);
             }
 
             DocumentGuard.Check(Backend); // thẻ có thể mở lâu: khách đổi file thì không ghi

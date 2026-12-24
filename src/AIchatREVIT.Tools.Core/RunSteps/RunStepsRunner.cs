@@ -337,7 +337,7 @@ namespace AIchatREVIT.Tools.Core
             catch (SafetyRefusalException ex)
             {
                 string message = RunStepsErrors.AtStepRolledBack(step.Index, tool, ex.Message);
-                throw new SafetyRefusalException(planning ? RunStepsErrors.Planning(message) : message, ex.DeclinedByUser);
+                throw new SafetyRefusalException(planning ? RunStepsErrors.Planning(message) : message, ex.DeclinedByUser, ex.CardNotAsked);
             }
             catch (ToolException ex)
             {

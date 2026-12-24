@@ -412,7 +412,8 @@ namespace AIchatREVIT.Tests.Tools.DoiFile
             Assert.True(SpinWait.SpinUntil(() => call != null && call.IsCompleted, TimeSpan.FromSeconds(30)));
             (bool error, string text) = await call!;
             Assert.True(error, text);
-            Assert.Contains("did not allow", text);
+            // Lỗi dùng thử S5: khung chat không hiện được thì chưa hỏi được khách, không phải khách từ chối.
+            Assert.Contains(how == "pane" ? "The user did not decline" : "did not allow", text);
             Assert.Equal(before, State());
         }
 

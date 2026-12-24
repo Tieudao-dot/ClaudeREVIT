@@ -103,6 +103,21 @@ namespace AIchatREVIT.Chat.ViewModels
         }
 
         /// <summary>
+        /// Cửa sổ bị Windows / Revit đóng, không phải khách đóng: thẻ là "Không" nhưng tính là chưa hỏi được.
+        /// </summary>
+        public void WindowLost()
+        {
+            if (_content == CardDeskContent.Card && _approval != null)
+            {
+                _approval.DeclineWindowCards(CardEnd.WindowClosedExternally);
+            }
+            else
+            {
+                CloseRequested();
+            }
+        }
+
+        /// <summary>
         /// Không hiện được cửa sổ: mọi thẻ đang chờ là "Không" (không bao giờ tự đồng ý). Thẻ "Sẽ làm" không chạy gì khi không ai bấm
         /// nên được giữ; khách bấm "Mở cửa sổ" để thử lại.
         /// </summary>

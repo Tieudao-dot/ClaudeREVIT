@@ -36,7 +36,7 @@ namespace AIchatREVIT.Chat.Safety
     /// <see cref="SafetyLimits.ApprovalIgnoreClicksFor"/> đầu (chống bấm đúp). Đợt LV1-TB: cũng là nơi hiện THÔNG BÁO của add-in (thẻ một nút
     /// "Đóng") và xác nhận của skill / lịch sử / đăng xuất, cùng kiểu, cùng hàng đợi.
     /// </summary>
-    public sealed class ApprovalCardViewModel : ObservableObject, IApprovalSurface, IApprovalDismissals, IApprovalQuestions, IDisposable
+    public sealed class ApprovalCardViewModel : ObservableObject, IApprovalSurface, IApprovalDismissals, IApprovalQuestions, IApprovalClosure, IDisposable
     {
         private readonly IUiDispatcher _dispatcher;
         private readonly object _gate = new object();
@@ -180,7 +180,7 @@ namespace AIchatREVIT.Chat.Safety
         /// Không hiện được cửa sổ thẻ: mọi thẻ của cửa sổ (đang hiện và đang chờ) là "Không". Thẻ của khung chat (hoàn tác) không dính
         /// cửa sổ nên còn nguyên, chờ khách bấm.
         /// </summary>
-        internal void DeclineWindowCards() => Decline(p => !p.Request.InChatPane);
+        internal void DeclineWindowCards(CardEnd end = CardEnd.WindowFailed) => Decline(p => !p.Request.InChatPane, end);
 
         /// <summary>Đang hiện một tin báo và không thẻ nào khác chờ.</summary>
         internal bool ShowingOnlyNotice
@@ -369,7 +369,7 @@ namespace AIchatREVIT.Chat.Safety
 
             if (cancel.CanBeCanceled)
             {
-                pending.Registration = cancel.Register(() => Resolve(pending, ApprovalResponse.None, afterResolve: true));
+                pending.Registration = cancel.Register(() => Resolve(pending, ApprovalResponse.Ended(CardEnd.Cancelled), afterResolve: true));
             }
 
             _dispatcher.Post(Advance);
@@ -416,7 +416,7 @@ namespace AIchatREVIT.Chat.Safety
                 return false;
             }
 
-            Resolve(active, new ApprovalResponse(active.Request.DeclineIndex, false), afterResolve: false);
+            Resolve(active, new ApprovalResponse(active.Request.DeclineIndex, false, CardEnd.EscapeOrClose), afterResolve: false);
             Advance();
             return true;
         }
@@ -473,10 +473,22 @@ namespace AIchatREVIT.Chat.Safety
         {
             // Chỉ "gạt mọi thẻ" mới đếm: câu hỏi còn xếp hàng (chưa lên thẻ) cũng thành "Không". DeclineWindowCards thì không đếm.
             Interlocked.Increment(ref _declinedAll);
-            Decline(p => true);
+            Decline(p => true, IsClosed ? CardEnd.SurfaceClosed : CardEnd.StopOrNewChat);
         }
 
-        private void Decline(Func<Pending, bool> which)
+        /// <inheritdoc />
+        public bool IsClosed
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _disposed;
+                }
+            }
+        }
+
+        private void Decline(Func<Pending, bool> which, CardEnd end)
         {
             List<Pending> all;
             lock (_gate)
@@ -490,7 +502,7 @@ namespace AIchatREVIT.Chat.Safety
 
             foreach (Pending p in all.Where(which))
             {
-                Resolve(p, ApprovalResponse.None, afterResolve: false);
+                Resolve(p, ApprovalResponse.Ended(end), afterResolve: false);
             }
 
             _dispatcher.Post(Advance);

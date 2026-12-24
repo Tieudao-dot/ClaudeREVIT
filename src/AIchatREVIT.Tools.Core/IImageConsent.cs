@@ -101,6 +101,12 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Add-in không có cách hỏi người dùng: coi như Không.</summary>
         CannotAsk,
+
+        /// <summary>Thẻ hỏi không hiện được: không gửi ảnh, trợ lý được thử lại một lần.</summary>
+        NotAsked,
+
+        /// <summary>Thẻ hỏi lại không hiện được: không gửi ảnh, không thử lại.</summary>
+        NotAskedAgain,
     }
 
     /// <summary>
@@ -142,8 +148,12 @@ namespace AIchatREVIT.Tools.Core
             }
 
             _consent = consent;
+            _misses = (consent as ApprovalBroker)?.Misses ?? new CardMissMemory();
             DataDirectory = dataDirectory;
         }
+
+        private const string MissKey = "view_image";
+        private readonly CardMissMemory _misses;
 
         public string DataDirectory { get; }
 
@@ -183,6 +193,8 @@ namespace AIchatREVIT.Tools.Core
             {
                 _imagesThisTurn = 0;
             }
+
+            _misses.Reset();
         }
 
         /// <summary>Bật lại việc xem ảnh (xoá công tắc). Dùng cho test và giao diện sau này; lệnh MCP không gọi được.</summary>
@@ -241,14 +253,26 @@ namespace AIchatREVIT.Tools.Core
 
             // Hỏi ngoài khoá: hộp thoại chặn luồng chính tới khi người dùng chọn, khung chat vẫn báo được lượt mới.
             ImageConsentAnswer answer;
+            var cards = new CardLog();
             try
             {
-                answer = _consent.Ask(request);
+                using (CardTrace.Into(cards))
+                {
+                    answer = _consent.Ask(request);
+                }
             }
             catch (Exception)
             {
                 answer = ImageConsentAnswer.No;
+                cards = new CardLog();
             }
+
+            if (answer == ImageConsentAnswer.No && cards.CouldNotAsk)
+            {
+                return _misses.Miss(MissKey) == CardMissTexts.MayRetryOnce ? ImageDecision.NotAsked : ImageDecision.NotAskedAgain;
+            }
+
+            _misses.Clear(MissKey);
 
             lock (_sync)
             {

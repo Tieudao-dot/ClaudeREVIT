@@ -103,7 +103,7 @@ namespace AIchatREVIT.Chat
             if (ReferenceEquals(sender, _card))
             {
                 _card = null;
-                _chat.Desk.CloseRequested();
+                _chat.Desk.WindowLost(); // khách đóng (X, Esc) đi đường OnClosing, không tới đây
             }
         }
 
