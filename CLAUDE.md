@@ -850,6 +850,13 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     (Recommended)": ở lần chạy đủ, mỗi nền .NET chạy test trên một máy CI riêng, cùng lúc; không chạy song song ba nền
     trên một máy. Cho sửa file CI và các bài test canh CI theo cách mới; làm xong phải đo lại thời gian. Giao thread
     Quản lý thiết bị (đang giữ việc CI).
+- **24/12/2026, vẽ shop bắt đầu** (chủ dự án nói trực tiếp trong thread "AIchatREVIT: Vẽ shop"; thread báo lại, luồng chính
+  thấy đúng câu này trong tin người dùng của thread đó). Nguyên văn: "oke. triển khai làm hết cho đến khi xong dự án đi.
+  có vấn đề gì thì tự nghiên cứu và quyết định cho đến khi xong toàn bộ task. thực hiện việc code xong hết rồi mới làm
+  các bước chạy CI". Theo thread báo, chủ dự án "oke" kế hoạch 5 đợt, đổi một chỗ: B2 lên trước A5. Thứ tự: đợt 1 A1,
+  A2, A3; đợt 2 B2 rồi A5, A4 song song; đợt 3 A6, A7, A9; đợt 4 A8; đợt 5 B1; cuối: gộp, test tổng, rồi mới CI. Nhánh
+  `rvt/ve-shop` và `rvt/ve-shop-<việc>`, không đuôi `-test` tới bước cuối. Lời dặn tự quyết này chỉ cho thread Vẽ shop
+  và việc vẽ shop; việc luôn phải hỏi (main, PR, tag, phát hành, xoá dữ liệu, thư viện ngoài khác) vẫn phải hỏi.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
