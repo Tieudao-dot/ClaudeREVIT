@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -85,10 +87,11 @@ namespace AIchatREVIT.Tools.Core
     /// <summary>Câu trả lời của khách trên thẻ. <see cref="Choice"/> = -1 khi không có lựa chọn (hết giờ, huỷ, khung chat đóng).</summary>
     public sealed class ApprovalResponse
     {
-        public ApprovalResponse(int choice, bool isChecked)
+        public ApprovalResponse(int choice, bool isChecked, bool dismissed = false)
         {
             Choice = choice;
             Checked = isChecked;
+            Dismissed = dismissed;
         }
 
         /// <summary>Không ai bấm gì: luôn coi như "Không".</summary>
@@ -97,6 +100,12 @@ namespace AIchatREVIT.Tools.Core
         public int Choice { get; }
 
         public bool Checked { get; }
+
+        /// <summary>
+        /// Thẻ bị đóng bằng Esc, nút X hay từ ngoài, không phải bấm nút trên thẻ. Chỉ để ghi nhật ký (S5: một phím Esc lạc cũng là "Không");
+        /// câu trả lời vẫn là <see cref="Choice"/>.
+        /// </summary>
+        public bool Dismissed { get; }
     }
 
     /// <summary>
@@ -363,6 +372,8 @@ namespace AIchatREVIT.Tools.Core
                     // Lấy trước khi đưa thẻ lên, nên câu hỏi đến sau (đứng sau thẻ này) không kéo dài gì.
                     Task? questions = (surface as IApprovalQuestions)?.PendingQuestions();
                     Task<ApprovalResponse>? answer;
+                    var sinceShown = Stopwatch.StartNew(); // chỉ cho nhật ký (S5): thẻ mất sau vài chục ms khác hẳn thẻ hết giờ
+                    string After() => " after " + sinceShown.ElapsedMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms";
                     try
                     {
                         answer = surface.Present(request, cancel.Token);
@@ -412,7 +423,7 @@ namespace AIchatREVIT.Tools.Core
                             // Lỗi trong hàm đăng ký huỷ của khung chat: câu trả lời vẫn là Không.
                         }
 
-                        return AutoNo(waitError != null ? "wait_error" : stoppedMeanwhile ? "stopped_as_card_appeared" : stop.IsCancellationRequested ? "stopped" : "no_answer_in_time", waitError);
+                        return AutoNo((waitError != null ? "wait_error" : stoppedMeanwhile ? "stopped_as_card_appeared" : stop.IsCancellationRequested ? "stopped" : "wait_ended_without_answer") + After(), waitError);
                     }
 
                     try
@@ -424,7 +435,17 @@ namespace AIchatREVIT.Tools.Core
                             return AutoNo("choice_out_of_range");
                         }
 
-                        return result.Choice < 0 ? AutoNo("card_removed_without_a_click") : result;
+                        if (result.Choice < 0)
+                        {
+                            return AutoNo("card_removed_without_a_click" + After());
+                        }
+
+                        if (result.Dismissed)
+                        {
+                            _journal?.AutoDeclined("closed_by_esc_or_x" + After()); // khách đóng thẻ: câu trả lời giữ nguyên, chỉ ghi lại
+                        }
+
+                        return result;
                     }
                     catch (Exception ex)
                     {

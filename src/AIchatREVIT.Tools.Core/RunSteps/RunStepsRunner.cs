@@ -104,6 +104,7 @@ namespace AIchatREVIT.Tools.Core
             {
                 // Khách đổi file sau khi gửi tin: hỏi một lần cho cả nhóm, trước cả lượt chạy thử.
                 _context.ConfirmSwitchedFile();
+                RefuseLockedDeletes();
 
                 // 1. Chạy thử: chỉ bước tạo mới, luôn hoàn tác; đếm phần tử thật.
                 RunStepsGate planningGate = RunStepsGate.Recording(_context.Gate);
@@ -125,6 +126,28 @@ namespace AIchatREVIT.Tools.Core
 
             WriteOutcome<List<StepRun>> outcome = _context.Write(intent, work);
             return BuildResult(outcome, dry?.Plan);
+        }
+
+        /// <summary>
+        /// S8: bước xoá phần tử đã có (id ghi thẳng) mà Revit không cho xoá thì báo trước mọi thẻ, chưa làm gì. Id sai hay trùng thì để chính
+        /// bước đó tự báo khi chạy.
+        /// </summary>
+        private void RefuseLockedDeletes()
+        {
+            foreach (StepDef step in _steps.Where(s => s.Rule.Kind == StepKind.Delete && s.References.Count == 0))
+            {
+                List<long> ids = step.Args["element_ids"] is JsonValue list && list.Kind == JsonKind.Array
+                    ? list.Items.Where(v => v.AsInt64.HasValue).Select(v => v.AsInt64!.Value).Distinct().ToList()
+                    : new List<long>();
+                try
+                {
+                    EditTools.RefuseLocked(_context, _context.Backend.DescribeElements(ids, withDependents: true).Where(e => e != null).Select(e => e!));
+                }
+                catch (ToolException ex)
+                {
+                    throw new ToolException(RunStepsErrors.AtStepRolledBack(step.Index, step.Spec.Name, ex.Message), ex);
+                }
+            }
         }
 
         // ----- Xem trước -----

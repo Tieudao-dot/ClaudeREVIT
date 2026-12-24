@@ -8,7 +8,7 @@
 - Nguồn 3, rà source: bản 26.12.6 và nhánh `rvt/ve-shop` (các file dính lỗi giống nhau ở hai bản, trừ chỗ ghi riêng).
 - Bộ chạy thử và kết quả nằm trên máy chủ dự án (`mcp-run.ps1`, `r1.jsonl`, `w1.jsonl` … `w4b.jsonl`), không đưa vào repo. Chạy lại được sau khi cài bản sửa.
 
-## 0. Trạng thái sửa (24/12/2026, nhánh `rvt/fb-dung-thu`)
+## 0. Trạng thái sửa (24/12/2026, nhánh `rvt/fb-dung-thu-12-loi`)
 
 11 lỗi đã sửa mã và có bài test; S5 mới thêm nhật ký để tìm nguyên nhân. **Chưa bản sửa nào chạy trên Revit thật.**
 

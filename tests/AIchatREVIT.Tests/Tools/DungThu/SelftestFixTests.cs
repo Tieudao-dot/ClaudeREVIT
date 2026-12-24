@@ -5,6 +5,8 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using AIchatREVIT.Chat.Mvvm;
+using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Json;
 using AIchatREVIT.Tests.Tools.Lv1At;
 using AIchatREVIT.Tests.Tools.M1;
@@ -64,12 +66,12 @@ namespace AIchatREVIT.Tests.Tools.DungThu
         // ======================= S2: create_type sàn, trần có lớp =======================
 
         [Fact]
-        public void S2_LayeredTypesOtherThanWalls_KeepTheEndCapOfTheTypeTheyCopy()
+        public void S2_LayeredFloorsAndCeilings_KeepTheEndCapOfTheTypeTheyCopy()
         {
             string code = Source("RevitWriter.Lv1L1.cs");
             int endCap = At(code, "structure.EndCap = host.GetCompoundStructure()?.EndCap ?? EndCapCondition.NoEndCap;");
             Assert.True(endCap < At(code, "host.SetCompoundStructure(structure);"));
-            Assert.Matches(new Regex(@"if \(!\(host is WallType\)\)\s*\{\s*(//[^\n]*\s*)*structure\.EndCap ="), code);
+            Assert.Matches(new Regex(@"if \(host is FloorType \|\| host is CeilingType\)\s*\{\s*(//[^\n]*\s*)*structure\.EndCap ="), code);
         }
 
         // ======================= S3: copy_elements sang tầng, tường có cửa =======================
@@ -118,6 +120,8 @@ namespace AIchatREVIT.Tests.Tools.DungThu
             int attached = At(copy, "AttachToLevel(copy, target);");
             int check = At(copy, "did not keep its height");
             Assert.True(lifted < attached && attached < check);
+            Assert.Contains("if (!FollowsAnotherCopy(copy, createdSet))", copy);
+            Assert.Contains("copy is Sketch || copy is SketchPlane || copy is CurveElement", copy);
             Assert.DoesNotContain("new XYZ(step.X, step.Y, 0)", copy); // cách cũ: chép tại chỗ rồi đổi tầng, cửa rơi khỏi tường
         }
 
@@ -234,6 +238,23 @@ namespace AIchatREVIT.Tests.Tools.DungThu
                 h.Ok(ToolNames.DeleteElements, "{\"element_ids\":[" + wall.Id + "]}");
                 Assert.Single(h.Confirmation.Asked);
                 Assert.Null(h.Revit.Find(mullion.Id));
+            }
+        }
+
+        [Fact]
+        public void S8_RunSteps_RefusesALockedDelete_BeforeAnyCard_AndBeforeAnyStepRuns()
+        {
+            using (var h = new ToolHarness())
+            {
+                FakeElement wall = h.Revit.AddWall(new XY(0, 0), new XY(6000, 0));
+                FakeElement mullion = h.Revit.AddLocked("Curtain Wall Mullions", "Rectangular Mullion", 1, wall.Id);
+                string before = h.Revit.Fingerprint();
+                string error = h.Fail("run_steps", "{\"steps\":[{\"tool\":\"create_walls\",\"args\":{\"level\":\"Level 1\",\"segments\":[{\"start\":[0,5000],\"end\":[6000,5000]}]}},"
+                    + "{\"tool\":\"delete_elements\",\"args\":{\"element_ids\":[" + mullion.Id + "]}}]}");
+                Assert.StartsWith("Step 2 (delete_elements): Revit does not allow", error);
+                Assert.Contains(mullion.Id + " (Curtain Wall Mullions, part of element " + wall.Id + ")", error);
+                Assert.Empty(h.Confirmation.Asked);
+                Assert.Equal(before, h.Revit.Fingerprint());
             }
         }
 
@@ -492,7 +513,28 @@ namespace AIchatREVIT.Tests.Tools.DungThu
 
             (bool late, List<string> lateLines) = Ask(b => b.Attach(ScriptedSurface.Silent(), () => true), TimeSpan.FromMilliseconds(50));
             Assert.False(late);
-            Assert.StartsWith("card_auto_no | no_answer_in_time", Assert.Single(lateLines));
+            Assert.StartsWith("card_auto_no | wait_ended_without_answer after ", Assert.Single(lateLines));
+        }
+
+        [Fact]
+        public async Task S5_ClosingTheCardWithEscOrX_IsStillNo_AndIsLoggedApartFromTheNoButton()
+        {
+            var lines = new List<string>();
+            var card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero);
+            var broker = new ApprovalBroker(TimeSpan.FromSeconds(20), journal: new ErrorJournal(lines.Add));
+            broker.Attach(card, () => true);
+
+            Task<bool> closed = Task.Run(() => broker.Confirm(Delete()));
+            Assert.True(SpinWait.SpinUntil(() => card.IsOpen, TimeSpan.FromSeconds(20)));
+            Assert.True(card.Dismiss());
+            Assert.False(await closed);
+            Assert.Matches(new Regex(@"^card_auto_no \| closed_by_esc_or_x after [0-9]+ ms\z"), Assert.Single(lines));
+
+            Task<bool> refused = Task.Run(() => broker.Confirm(Delete()));
+            Assert.True(SpinWait.SpinUntil(() => card.IsOpen, TimeSpan.FromSeconds(20)));
+            card.Choose(1);
+            Assert.False(await refused);
+            Assert.Single(lines); // bấm nút "Không": không ghi thêm
         }
 
         [Fact]

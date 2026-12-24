@@ -383,9 +383,9 @@ namespace AIchatREVIT.Tools
             foreach (long id in created)
             {
                 Element copy = _doc.GetElement(RevitCompat.ToId(id));
-                if (copy == null || (copy is FamilyInstance hosted && hosted.Host != null && createdSet.Contains(RevitCompat.IdValue(hosted.Host.Id))))
+                if (copy == null || copy is Sketch || copy is SketchPlane || copy is CurveElement)
                 {
-                    continue;
+                    continue; // phác thảo Revit chép kèm sàn, trần: đi theo phần tử chính
                 }
 
                 if (copy.get_BoundingBox(null) is BoundingBoxXYZ box)
@@ -393,7 +393,10 @@ namespace AIchatREVIT.Tools
                     heights.Add(new KeyValuePair<Element, double>(copy, box.Min.Z));
                 }
 
-                AttachToLevel(copy, target);
+                if (!FollowsAnotherCopy(copy, createdSet))
+                {
+                    AttachToLevel(copy, target);
+                }
             }
 
             _doc.Regenerate();
@@ -410,6 +413,13 @@ namespace AIchatREVIT.Tools
 
             result.Add(created);
             return result;
+        }
+
+        /// <summary>Bản sao đi theo một bản sao khác (cửa trên tường, lỗ mở, family lồng trong family): không đổi tầng riêng.</summary>
+        private static bool FollowsAnotherCopy(Element copy, HashSet<long> created)
+        {
+            Element? owner = copy is FamilyInstance instance ? instance.SuperComponent ?? instance.Host : copy is Opening opening ? opening.Host : null;
+            return owner != null && created.Contains(RevitCompat.IdValue(owner.Id));
         }
 
         /// <summary>Tầng chân của phần tử được chép; phần tử gắn trên một phần tử cũng được chép (cửa trên tường) đi theo phần tử chủ.</summary>

@@ -108,10 +108,10 @@ namespace AIchatREVIT.Tools
                     structure.SetNumberOfShellLayers(ShellLayerType.Interior, layers.Count - 1 - last);
                 }
 
-                if (!(host is WallType))
+                if (host is FloorType || host is CeilingType)
                 {
                     // S2 (dùng thử 24/12/2026, Revit 2024): cấu trúc dựng mới mang kiểu bọc đầu tường, sàn và trần từ chối ("wrong EndCap condition").
-                    // Tài liệu EndCapCondition: "Floors and roofs must use NoEndCap". Lấy đúng giá trị của loại gốc.
+                    // Tài liệu EndCapCondition: "Floors and roofs must use NoEndCap". Lấy đúng giá trị của loại gốc. Tường và mái đang chạy: không đụng.
                     structure.EndCap = host.GetCompoundStructure()?.EndCap ?? EndCapCondition.NoEndCap;
                 }
 

@@ -416,7 +416,7 @@ namespace AIchatREVIT.Chat.Safety
                 return false;
             }
 
-            Resolve(active, new ApprovalResponse(active.Request.DeclineIndex, false), afterResolve: false);
+            Resolve(active, new ApprovalResponse(active.Request.DeclineIndex, false, dismissed: true), afterResolve: false);
             Advance();
             return true;
         }
