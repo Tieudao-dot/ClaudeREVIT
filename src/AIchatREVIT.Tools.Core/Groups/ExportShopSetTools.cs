@@ -155,9 +155,20 @@ namespace AIchatREVIT.Tools.Core
         {
             VsA8Revisions data = context.Backend.VsA8ReadRevisions();
             ShopSet.Match match = ShopSet.Compare(wanted, data.Sheets.Select(s => s.Number).ToList());
+            // Số trong danh sách là tờ giữ chỗ: dự án có nhưng không xuất được, không được báo là "không có".
+            var holders = new HashSet<string>(data.Placeholders.Select(n => n.Trim()), StringComparer.OrdinalIgnoreCase);
+            List<string> placeholders = match.Missing.Where(holders.Contains).ToList();
+            match.Missing.RemoveAll(holders.Contains);
             List<Item> items = match.Found.Select(n => new Item { Sheet = data.Sheets.First(s => s.Number == n) }).ToList();
             if (items.Count == 0)
             {
+                if (placeholders.Count > 0)
+                {
+                    throw new ToolException("No listed sheet can be exported. Placeholder sheets (listed in the project but with no real sheet): "
+                        + ToolErrors.ListNames(placeholders) + "." + (match.Missing.Count > 0 ? " Not found: " + ToolErrors.ListNames(match.Missing) + "." : string.Empty)
+                        + " Nothing was exported.");
+                }
+
                 throw new ToolException("None of the listed sheets exists (" + ToolErrors.ListNames(match.Missing) + "). Call list_views kind=sheet. Nothing was exported.");
             }
 
@@ -287,6 +298,11 @@ namespace AIchatREVIT.Tools.Core
                 .Add("not_in_list", JsonValue.NewObject()
                     .Add("count", match.NotListed.Count)
                     .Add("numbers", JsonValue.ArrayOf(match.NotListed.Take(ToolLimits.MaxNotListedSheets))));
+            if (placeholders.Count > 0)
+            {
+                body.Add("placeholder_sheets", JsonValue.ArrayOf(placeholders));
+            }
+
             if (match.Duplicates.Count > 0)
             {
                 body.Add("repeated", JsonValue.ArrayOf(match.Duplicates));

@@ -1844,10 +1844,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 - Vẽ shop, việc A8 (lần sửa, xuất bộ, 24/12/2026, chi tiết `docs/ban-giao/ve-shop-a8.md`): `create_revisions` (`Groups/ShopRevisionTools.cs`; đọc lại mọi tờ trong cùng Transaction,
   tờ ngoài danh sách bị đổi thì hoàn tác; phát hành đi qua `WriteIntent.RequiringConfirmation`, cổng luôn hỏi), `list_revisions`, `export_shop_set` (`Groups/ExportShopSetTools.cs`, bảng
   layer DWG chỉ đặt trên bản thiết lập trong bộ nhớ); số ở `ToolLimits.VsA8.cs`; phần thuần `Export/ShopSet.cs`; không lệnh nào là bước `run_steps`.
-- Vẽ shop, việc A9 (chi tiết `docs/ban-giao/ve-shop-a9.md`): góp ý trên PDF. Chương trình phụ tự đọc /Annots
-  (`PdfReader/Markups.cs`, không dùng `GetAnnotations`, không đọc /AP) và gửi bản ghi thô; gom trả lời, trạng thái, mã `GY-…` và
-  chữ tiếng Việt ở `Chat.Core/Projects/PdfComments.cs` (`DocumentContent.Comments` cho việc B1); con số ở
-  `PdfCommentLimits.cs` (biên dịch kèm cả hai bên); không thêm lệnh, `read_project_files` có `comments_only`.
+- Vẽ shop, sửa nhỏ (chi tiết `docs/ban-giao/ve-shop-sua-nho.md`): `IElementViewer.DocumentKey` (id chỉ có nghĩa trong file đã đưa ra nó; thẻ nhớ mã lúc được đưa ra); `number_by_rule` ghi đè mã đang có thì luôn hỏi (`RequiringConfirmation` kèm câu riêng).
 - Vẽ shop, việc B1 (24/12/2026, chi tiết `docs/ban-giao/ve-shop-b1.md`): `shop_sheet_list`, `shop_register`, `export_shop_register`, `check_shop_sheets` trong gói shop.
   Dữ liệu mỗi dự án ở `projects\shop\<mã>.json` (`Chat.Core/Projects/ShopStore.cs`; đổi trường thì tăng `ShopData.Version`; không đụng `projects.json`). Ghi dữ liệu dự án
   đi qua `ToolContext.SaveProjectData` + `WriteIntent.ForProjectData` (cổng luôn hỏi, xem trước chặn, không Transaction): lệnh ghi dữ liệu mới dùng đường này.

@@ -22,6 +22,11 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Số phần tử xin chọn mà không còn trong tài liệu đang mở.</summary>
         public int Missing { get; }
 
+        /// <summary>Khách đã đổi sang file khác với file của các id: không chọn gì.</summary>
+        public bool SwitchedFile { get; private set; }
+
+        public static ElementViewResult OtherFile() => new ElementViewResult(0, 0, 0, false) { SwitchedFile = true };
+
         /// <summary>Revit không chọn được (không có tài liệu, hay lỗi): không đổi gì.</summary>
         public bool Failed { get; }
 
@@ -37,6 +42,9 @@ namespace AIchatREVIT.Tools.Core
     /// </summary>
     public interface IElementViewer
     {
+        /// <summary>Mã của file khách đang xem ngay lúc hỏi, null khi không biết. Id chỉ có nghĩa trong file đã đưa ra nó.</summary>
+        string? DocumentKey { get; }
+
         ElementViewResult Show(IReadOnlyList<long> ids);
     }
 }

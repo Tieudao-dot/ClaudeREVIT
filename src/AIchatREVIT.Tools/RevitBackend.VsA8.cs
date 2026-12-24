@@ -68,7 +68,10 @@ namespace AIchatREVIT.Tools
                 });
             }
 
-            return new VsA8Revisions(numbering, sequences, revisions, sheets);
+            List<string> placeholders = new FilteredElementCollector(doc).OfClass(typeof(ViewSheet)).Cast<ViewSheet>()
+                .Where(s => s.IsPlaceholder).Select(s => s.SheetNumber).ToList();
+
+            return new VsA8Revisions(numbering, sequences, revisions, sheets) { Placeholders = placeholders };
         }
 
         public IReadOnlyList<long> VsA8SheetsShowing(long viewId)

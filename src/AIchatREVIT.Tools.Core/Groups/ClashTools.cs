@@ -129,6 +129,13 @@ namespace AIchatREVIT.Tools.Core
         {
             IElementViewer viewer = context.ElementViewer
                 ?? throw new ToolException("This Revit session cannot select elements for the user. Tell them the element ids instead.");
+            string? wanted = context.ArrivalDocumentKey ?? context.Backend.DocumentKey;
+            if (!string.Equals(context.Backend.DocumentKey, wanted, StringComparison.Ordinal)
+                || !string.Equals(context.Backend.ActiveDocumentKey, wanted, StringComparison.Ordinal))
+            {
+                throw new ToolException("The user switched to another Revit file, so nothing was selected. Ask them which file to work on, then retry.");
+            }
+
             ElementViewResult shown = viewer.Show(ids);
             if (shown.Failed)
             {

@@ -19,6 +19,9 @@ namespace AIchatREVIT.Tests.Tools
 
         public bool VsA8PerSheet { get; set; }
 
+        /// <summary>Số của các tờ giữ chỗ (không phải view tờ thật).</summary>
+        public List<string> VsA8Placeholders { get; } = new List<string>();
+
         public List<VsA8Sequence> VsA8SequenceList { get; } = new List<VsA8Sequence> { new VsA8Sequence(9001, "Numeric", true), new VsA8Sequence(9002, "Alphanumeric", false) };
 
         /// <summary>Loại không có trong bảng layer của Revit giả.</summary>
@@ -112,7 +115,7 @@ namespace AIchatREVIT.Tests.Tools
                     CurrentNumber = current == null ? string.Empty : VsA8Number(number),
                 };
             }).ToList();
-            return new VsA8Revisions(VsA8PerSheet ? VsA8Numbering.PerSheet : VsA8Numbering.PerProject, VsA8SequenceList.ToList(), revisions, sheets);
+            return new VsA8Revisions(VsA8PerSheet ? VsA8Numbering.PerSheet : VsA8Numbering.PerProject, VsA8SequenceList.ToList(), revisions, sheets) { Placeholders = VsA8Placeholders.ToList() };
         }
 
         public IReadOnlyList<long> VsA8SheetsShowing(long viewId)

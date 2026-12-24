@@ -34,6 +34,8 @@ namespace AIchatREVIT.Tests.Chat
 
             public Func<IReadOnlyList<long>, ElementViewResult> Answer { get; set; } = ids => ElementViewResult.Success(ids.Count, ids.Count, 0);
 
+            public string? DocumentKey { get; set; }
+
             public ElementViewResult Show(IReadOnlyList<long> ids)
             {
                 Calls.Add(ids);

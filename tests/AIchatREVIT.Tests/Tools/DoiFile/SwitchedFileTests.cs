@@ -2,6 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using AIchatREVIT.Chat;
+using AIchatREVIT.Chat.Mvvm;
+using AIchatREVIT.Chat.Safety;
+using AIchatREVIT.Chat.ViewModels;
 using AIchatREVIT.Json;
 using AIchatREVIT.Mcp;
 using AIchatREVIT.Tools.Core;
@@ -53,6 +57,61 @@ namespace AIchatREVIT.Tests.Tools.DoiFile
             _main.Dispose();
             _a.DeleteExportBaseFolder();
             _b.DeleteExportBaseFolder();
+        }
+
+        private sealed class Viewer : IElementViewer
+        {
+            public string? DocumentKey { get; set; } = "doc:a";
+
+            public List<long> Asked { get; } = new List<long>();
+
+            public ElementViewResult Show(IReadOnlyList<long> ids)
+            {
+                Asked.AddRange(ids);
+                return ElementViewResult.Success(ids.Count, ids.Count, 0);
+            }
+        }
+
+        [Fact]
+        public void CheckShow_FileSwitchedWhileWaiting_SelectsNothing()
+        {
+            var viewer = new Viewer();
+            _service.ElementViewer = viewer;
+            _whileWaiting = () => _viewing = _b;
+            McpToolResult result = Call("check_3d", "{\"show\":{\"ids\":[5]}}");
+            Assert.True(result.IsError, result.Text);
+            Assert.Contains("nothing was selected", result.Text);
+            Assert.Empty(viewer.Asked);
+
+            _viewing = _a;
+            _whileWaiting = null;
+            Assert.False(Call("check_3d", "{\"show\":{\"ids\":[5]}}").IsError);
+            Assert.Equal(new long[] { 5 }, viewer.Asked);
+        }
+
+        [Fact]
+        public void CardShowButton_AfterSwitchingFiles_SelectsNothing_AlsoForAQueuedCard()
+        {
+            var viewer = new Viewer();
+            var card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero) { ElementViewer = viewer };
+            ApprovalRequest Request(long id) =>
+                new ApprovalRequest(string.Empty, "Xoá?", "c", new string[0], new[] { "Đồng ý", "Không" }, declineIndex: 1, showElementIds: new[] { id });
+            card.Present(Request(5), CancellationToken.None);
+            card.Present(Request(6), CancellationToken.None); // chờ sau thẻ đầu
+
+            viewer.DocumentKey = "doc:b";
+            card.ShowElementsCommand.Execute(null);
+            Assert.Empty(viewer.Asked);
+            Assert.Equal(ChatTexts.ShowElementsResult(ElementViewResult.OtherFile(), 1), card.ShowFeedback);
+            Assert.Contains("file khác", card.ShowFeedback);
+
+            card.Choose(1); // thẻ chờ hiện ra lúc khách đang ở file kia: id của nó vẫn thuộc file cũ
+            card.ShowElementsCommand.Execute(null);
+            Assert.Empty(viewer.Asked);
+
+            viewer.DocumentKey = "doc:a";
+            card.ShowElementsCommand.Execute(null);
+            Assert.Equal(new long[] { 6 }, viewer.Asked);
         }
 
         [Fact]
