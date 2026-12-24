@@ -310,7 +310,9 @@ Thư mục dự án (TM3 lệnh cho trợ lý; TM4 giao diện: nút hình thư 
 
 Vẽ shop (nhánh `rvt/ve-shop-a2`, bàn giao [`docs/ban-giao/ve-shop-a2.md`](docs/ban-giao/ve-shop-a2.md)): skill khung quy trình vẽ shop trong một dự án, người dùng tự thêm ở mục Skill vẽ ([`docs/ve-shop/skill/README.md`](docs/ve-shop/skill/README.md), thử tay [`docs/checklist-ve-shop-a2.md`](docs/checklist-ve-shop-a2.md)). Chưa thử trên Revit thật.
 
-Vẽ shop việc B2: chỗ cắm gói lệnh (lệnh của gói chỉ hiện khi file đang mở thuộc một dự án); gói shop chưa có lệnh. Viết gói: [`docs/ve-shop/goi-lenh.md`](docs/ve-shop/goi-lenh.md), bàn giao [`docs/ban-giao/ve-shop-b2.md`](docs/ban-giao/ve-shop-b2.md), thử tay [`docs/checklist-ve-shop-b2.md`](docs/checklist-ve-shop-b2.md).
+Vẽ shop việc B2: chỗ cắm gói lệnh (lệnh của gói chỉ hiện khi file đang mở thuộc một dự án); gói shop đã có lệnh bản vẽ 2D của việc A5. Viết gói: [`docs/ve-shop/goi-lenh.md`](docs/ve-shop/goi-lenh.md), bàn giao [`docs/ban-giao/ve-shop-b2.md`](docs/ban-giao/ve-shop-b2.md), thử tay [`docs/checklist-ve-shop-b2.md`](docs/checklist-ve-shop-b2.md).
+
+Vẽ shop việc A5 (bản vẽ 2D): gói shop nay có 7 lệnh (cài đặt view, mẫu view, ẩn hiện, ghi chú, cao độ, tự ghi kích thước mặt bằng, nét chi tiết); `create_views`, `create_dimensions`, `tag_elements` được nâng. Bàn giao [`docs/ban-giao/ve-shop-a5.md`](docs/ban-giao/ve-shop-a5.md), thử tay [`docs/checklist-ve-shop-a5.md`](docs/checklist-ve-shop-a5.md). Chưa thử trên Revit thật.
 
 Vẽ shop việc A7: lệnh `check_3d` dò va chạm (chỉ đọc), kể cả file Revit liên kết; bàn giao [`docs/ban-giao/ve-shop-a7.md`](docs/ban-giao/ve-shop-a7.md), thử tay [`docs/checklist-ve-shop-a7.md`](docs/checklist-ve-shop-a7.md). Chưa thử trên Revit thật.
 

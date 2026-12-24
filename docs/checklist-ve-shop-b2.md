@@ -1,6 +1,6 @@
 # Thử tay: vẽ shop B2 (Revit 2024)
 
-Bản này chưa có lệnh shop nào, nên mọi thứ phải chạy **như trước**.
+Lệnh shop (việc A5 trở đi) chỉ hiện khi file thuộc một dự án; phần A và B dưới đây kiểm mọi thứ khác vẫn chạy **như trước**.
 
 ## A. Không đổi gì
 1. Mở một file chưa thuộc dự án, nhắn "cho mình danh sách tầng" rồi "vẽ một tường dài 5 m ở Level 1". Phải chạy như bản trước.

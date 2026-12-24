@@ -64,11 +64,11 @@ Tóm tắt ngắn theo ba nhóm những gì quy tắc đang nói và những ch�
 
 Mỗi lần một tờ, xong thì nhờ người dùng xem rồi mới làm tờ kế.
 
-1. View: tạo mặt bằng, mặt cắt, hình không gian bằng `create_views`. Loại view khác (ví dụ mặt đứng, mặt bằng trần, chi tiết phóng to) chưa có lệnh thì nhờ người dùng tạo tay.
-2. Tỷ lệ, mẫu view, ẩn hiện: nếu có `set_view_settings`, `manage_view_templates`, `set_view_visibility` thì dùng theo quy tắc. Chưa có thì liệt kê để người dùng đặt tay, và chờ họ đặt xong tỷ lệ rồi mới đặt view lên tờ.
-3. Kích thước: nếu có `auto_dimension_plan` thì dùng cho mặt bằng. Chưa có thì dùng `create_dimensions` cho trục và tường trên mặt bằng; kích thước trên mặt cắt chưa làm được bằng lệnh thì nêu ra.
-4. Tag và đánh số: `renumber_elements` cho phòng, cửa đi, cửa sổ khi quy tắc có cách đánh số, rồi `tag_elements`. Trước khi đổi số hàng loạt, tìm đúng phần tử bằng `find_elements`.
-5. Cao độ và ghi chú: nếu có `create_spot_elevations`, `create_text_notes`, `create_detail_items` thì dùng. Chưa có thì ghi danh sách cao độ, ghi chú, nét chi tiết cần đặt tay.
+1. View: tạo bằng `create_views`: mặt bằng, mặt bằng trần, mặt cắt, mặt đứng, chi tiết phóng to và hình không gian. Mặt đứng cần đã có một mặt bằng sàn; nói hướng nhìn và chỗ đặt dấu theo quy tắc.
+2. Tỷ lệ, mẫu view, ẩn hiện: `set_view_settings` (tỷ lệ, mức chi tiết, kiểu hiển thị, tên, vùng cắt, mẫu view), `manage_view_templates` (xem, tạo từ view, áp, sửa mẫu), `set_view_visibility` (ẩn hiện, đổi nét và màu trong một view) theo quy tắc. Đặt xong tỷ lệ rồi mới ghi kích thước và đặt view lên tờ. Mẫu view đang khoá tham số thì lệnh báo lỗi: nói cho người dùng, đừng tự bỏ mẫu.
+3. Kích thước: mặt bằng dùng `auto_dimension_plan` (chuỗi cửa, tường, trục, tổng quanh nhà; chỉ tường thẳng theo hai phương chính), chỗ khác dùng `create_dimensions`, kể cả mặt cắt và mặt đứng (cao độ tầng, mặt sàn, dầm, trục, tường). Đối chiếu số đo trả về với mô hình.
+4. Tag và đánh số: `renumber_elements` cho phòng, cửa đi, cửa sổ khi quy tắc có cách đánh số, rồi `tag_elements` (bật tránh chồng khi tag sát nhau). Trước khi đổi số hàng loạt, tìm đúng phần tử bằng `find_elements`.
+5. Cao độ và ghi chú: `create_spot_elevations`, `create_text_notes`, `create_detail_items` (nét, vùng tô, chi tiết có sẵn đã nạp). Kiểu chữ, kiểu ghi cao độ, kiểu nét lấy theo quy tắc; không có thì hỏi.
 6. Bảng thống kê: `create_schedule`, cột theo quy tắc.
 7. Tờ: `create_sheets` với số hiệu và khung tên đã duyệt, đặt các view của tờ. Bảng hay view nào lệnh không đặt được lên tờ thì nhờ người dùng kéo vào. Thông tin khung tên mà lệnh sửa thông số (`set_parameter`) ghi được thì ghi theo quy tắc.
 

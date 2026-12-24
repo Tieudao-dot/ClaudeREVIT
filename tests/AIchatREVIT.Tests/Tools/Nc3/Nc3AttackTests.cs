@@ -47,7 +47,7 @@ namespace AIchatREVIT.Tests.Tools.Nc3
             // create_views
             new object[] { ViewTools.CreateViews, "{\"views\":[]}", "views" },
             new object[] { ViewTools.CreateViews, "{\"views\":{}}", "views" },
-            new object[] { ViewTools.CreateViews, "{\"views\":[{\"kind\":\"ceiling_plan\",\"level\":\"Level 1\"}]}", "kind" },
+            new object[] { ViewTools.CreateViews, "{\"views\":[{\"kind\":\"drafting\",\"level\":\"Level 1\"}]}", "kind" },
             new object[] { ViewTools.CreateViews, "{\"views\":[{\"kind\":\"sheet\"}]}", "kind" },
             new object[] { ViewTools.CreateViews, Section("\"depth_mm\":0"), "depth_mm" },
             new object[] { ViewTools.CreateViews, Section("\"depth_mm\":-100"), "depth_mm" },

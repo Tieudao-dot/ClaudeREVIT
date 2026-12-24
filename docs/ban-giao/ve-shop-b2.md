@@ -4,7 +4,7 @@ Nhánh `rvt/ve-shop-b2` (gồm `rvt/ve-shop` và `rvt/ve-shop-a1`). Chưa chạy
 
 ## Đã làm
 - Gói lệnh: `src/AIchatREVIT.Tools.Core/Packs/` (`ToolPack.cs`, `ToolPacks.cs` là chỗ đăng ký duy nhất, `PackToolProvider.cs`, `PackInstructions.cs`), `RunSteps/StepSet.cs`.
-- Gói `shop` đăng ký sẵn, **chưa có lệnh**: chỗ giữ cho A5, A7, A8, B1. Vì chưa có lệnh nên `tools/list`, lời dặn và mọi hành vi như trước.
+- Gói `shop` đăng ký sẵn, lúc giao việc B2 chưa có lệnh (A5 đã thêm 7 lệnh sau đó): chỗ giữ cho A5, A7, A8, B1. Khi chưa có lệnh thì `tools/list`, lời dặn và mọi hành vi như trước.
 - Điều kiện bật: file đang mở thuộc một dự án của add-in. Không thêm bước tay: đúng bước "gắn file vào dự án" đã có.
 - Lớp gói nằm trong lớp dự án, nên lệnh ghi của gói chờ đọc quy tắc dự án như lệnh lõi. Lệnh gói chưa bật: không liệt kê, gọi thì từ chối kèm cách mở.
 - `ToolService.ListTools()` / `ToolCatalog.CreateAll()` vẫn chỉ là lõi; `CreateEverything()` gồm gói.

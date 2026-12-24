@@ -174,7 +174,7 @@ namespace AIchatREVIT.Tests.Tools.Nc4
                 string code = Regex.Replace(File.ReadAllText(file), @"//.*|/\*[\s\S]*?\*/", string.Empty);
                 bool isCompat = Path.GetFileName(file) == "RevitCompat.Nc4.cs";
                 Assert.True(isCompat || !code.Contains("IndependentTag.Create"), Path.GetFileName(file) + " gọi IndependentTag.Create ngoài RevitCompat.Nc4.cs");
-                Assert.True(Path.GetFileName(file) == "RevitWriter.Nc4.cs" || !Regex.IsMatch(code, @"\bNewDimension\b|\bNewRoomTag\b"), Path.GetFileName(file));
+                Assert.True(Path.GetFileName(file) == "RevitWriter.Nc4.cs" || Path.GetFileName(file) == "RevitWriter.VsA5.cs" /* vẽ shop A5: kích thước mặt cắt, tự ghi kích thước */ || !Regex.IsMatch(code, @"\bNewDimension\b|\bNewRoomTag\b"), Path.GetFileName(file));
             }
 
             string compat = Regex.Replace(File.ReadAllText(Path.Combine(tools, "RevitCompat.Nc4.cs")), @"//.*", string.Empty);
