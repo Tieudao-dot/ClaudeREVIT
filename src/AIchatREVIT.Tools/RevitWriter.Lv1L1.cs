@@ -85,7 +85,24 @@ namespace AIchatREVIT.Tools
             var host = (HostObjAttributes)duplicate;
             try
             {
-                CompoundStructure structure = CompoundStructure.CreateSimpleCompoundStructure(layers);
+                // Lỗi dùng thử S2: cấu trúc dựng mới mang EndCap kiểu tường, sàn và trần từ chối. Với hai loại đó sửa cấu trúc của chính loại
+                // vừa nhân bản: SetLayers thay toàn bộ lớp (bỏ luôn lớp tôn sóng, lớp dày thay đổi, chỉ số lớp kết cấu, mọi lớp về lõi).
+                CompoundStructure? existing = host.GetCompoundStructure();
+                LayerStructurePlan plan = LayerStructurePlan.For(request.Kind, existing != null);
+                CompoundStructure structure;
+                if (plan.EditSourceStructure)
+                {
+                    structure = existing!;
+                    structure.SetLayers(layers);
+                }
+                else
+                {
+                    structure = CompoundStructure.CreateSimpleCompoundStructure(layers);
+                    if (plan.NewStructureNeedsNoEndCap)
+                    {
+                        structure.EndCap = EndCapCondition.NoEndCap;
+                    }
+                }
 
                 // Mọi lớp mặc định nằm trong lõi (không có lớp vỏ): lớp trước lớp kết cấu đầu tiên là vỏ ngoài (trên), sau lớp kết cấu
                 // cuối cùng là vỏ trong (dưới), để tường / sàn có ranh giới lõi đúng.

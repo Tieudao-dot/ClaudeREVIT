@@ -11,6 +11,6 @@ namespace AIchatREVIT.Tests.Tools
         /// </summary>
         public bool ModelElementIdsReturnsNull { get; set; }
 
-        public IReadOnlyCollection<long>? ModelElementIds() => ModelElementIdsReturnsNull ? null : _elements.Where(e => !e.IsType).Select(e => e.Id).ToList();
+        public IReadOnlyCollection<long>? ModelElementIds() => ModelElementIdsReturnsNull ? null : _elements.Where(e => !e.IsType).Select(e => e.Id).Concat(FbS4SketchElementIds()).ToList();
     }
 }

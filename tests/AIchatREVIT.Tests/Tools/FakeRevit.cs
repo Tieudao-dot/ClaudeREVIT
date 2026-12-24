@@ -745,6 +745,11 @@ namespace AIchatREVIT.Tests.Tools
         public IReadOnlyList<IReadOnlyList<long>> Copy(IReadOnlyList<long> ids, Vector3 step, int copies, long? targetLevelId)
         {
             WriteOp();
+            if (targetLevelId.HasValue)
+            {
+                return new[] { FbS3CopyToLevel(ids, step, targetLevelId.Value) };
+            }
+
             var roots = new HashSet<long>(ids);
             List<FakeElement> sources = _elements.Where(e => roots.Contains(e.Id)).ToList();
             List<FakeElement> hosted = _elements.Where(e => e.HostId.HasValue && roots.Contains(e.HostId.Value) && !roots.Contains(e.Id)).ToList();
@@ -760,20 +765,6 @@ namespace AIchatREVIT.Tests.Tools
                     copy.Pinned = false;
                     map[source.Id] = copy.Id;
                     Shift(copy, step.Times(k));
-                    if (targetLevelId.HasValue && !source.HostId.HasValue)
-                    {
-                        LevelInfo target = Level(targetLevelId.Value);
-                        LevelInfo baseLevel = Level(source.LevelId ?? throw new ToolException("Revit giả: phần tử " + source.Id + " không có tầng."));
-                        double rise = target.Elevation - baseLevel.Elevation;
-                        copy.LevelId = target.Id;
-                        if (source.TopLevelId.HasValue)
-                        {
-                            double topElevation = Level(source.TopLevelId.Value).Elevation + rise;
-                            LevelInfo? newTop = Levels.FirstOrDefault(l => Math.Abs(l.Elevation - topElevation) < Mm(1));
-                            copy.TopLevelId = newTop?.Id; // không có tầng tương ứng: chiều cao cố định, giữ nguyên
-                        }
-                    }
-
                     _elements.Add(copy);
                     created.Add(copy.Id);
                 }

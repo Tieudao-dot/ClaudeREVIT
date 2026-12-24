@@ -86,6 +86,7 @@ namespace AIchatREVIT.Tests.Tools
                 throw new InvalidOperationException("Loại giả đã có tên " + request.Name);
             }
 
+            FbS2CheckLayerStructure(request.Kind);
             var layers = new List<LayerInfo>();
             foreach (Lv1L1LayerRequest layer in request.Layers)
             {
