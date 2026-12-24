@@ -110,6 +110,11 @@ namespace AIchatREVIT.Addin
 
         private static void OnDocumentChanged(object? sender, DocumentChangedEventArgs e)
         {
+            if (BackgroundDocumentScope.Active)
+            {
+                return; // tài liệu mở ngầm (việc A4)
+            }
+
             try
             {
                 ModelChangeKind kind;
@@ -174,6 +179,11 @@ namespace AIchatREVIT.Addin
 
         private static void OnViewActivated(object? sender, ViewActivatedEventArgs e)
         {
+            if (BackgroundDocumentScope.Active)
+            {
+                return; // tài liệu mở ngầm (việc A4)
+            }
+
             try
             {
                 _activeKey = e.Document == null ? null : RevitUiCompat.DocumentKey(e.Document);
@@ -187,6 +197,11 @@ namespace AIchatREVIT.Addin
 
         private static void OnDocumentClosing(object? sender, DocumentClosingEventArgs e)
         {
+            if (BackgroundDocumentScope.Active)
+            {
+                return; // tài liệu mở ngầm (việc A4)
+            }
+
             try
             {
                 // Chỉ ghi nhớ: việc đóng còn có thể bị huỷ (Cancel ở hộp "lưu thay đổi?").
@@ -203,6 +218,11 @@ namespace AIchatREVIT.Addin
 
         private static void OnDocumentClosed(object? sender, DocumentClosedEventArgs e)
         {
+            if (BackgroundDocumentScope.Active)
+            {
+                return; // tài liệu mở ngầm (việc A4)
+            }
+
             try
             {
                 string? key = Closing.Closed(e.DocumentId, e.Status == RevitAPIEventStatus.Succeeded);
@@ -238,6 +258,11 @@ namespace AIchatREVIT.Addin
         /// <summary>Đồng bộ trung tâm / tải lại bản mới nhất: Revit có thể bỏ ngăn xếp hoàn tác (chưa xác minh), nên sổ quên và nút tắt.</summary>
         private static void ResetDocument(Document? document)
         {
+            if (BackgroundDocumentScope.Active)
+            {
+                return; // tài liệu mở ngầm (việc A4)
+            }
+
             try
             {
                 if (document == null)

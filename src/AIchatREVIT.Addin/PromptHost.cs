@@ -97,6 +97,11 @@ namespace AIchatREVIT.Addin
 
         private static void OnDocumentChanged(object? sender, DocumentChangedEventArgs e)
         {
+            if (BackgroundDocumentScope.Active)
+            {
+                return; // tài liệu mở ngầm (việc A4)
+            }
+
             try
             {
                 ModelChangeKind kind;
@@ -135,6 +140,11 @@ namespace AIchatREVIT.Addin
 
         private static void OnViewActivated(object? sender, ViewActivatedEventArgs e)
         {
+            if (BackgroundDocumentScope.Active)
+            {
+                return; // tài liệu mở ngầm (việc A4)
+            }
+
             try
             {
                 _activeDocument = e.Document;
@@ -149,6 +159,11 @@ namespace AIchatREVIT.Addin
 
         private static void OnDocumentClosing(object? sender, DocumentClosingEventArgs e)
         {
+            if (BackgroundDocumentScope.Active)
+            {
+                return; // tài liệu mở ngầm (việc A4)
+            }
+
             try
             {
                 // Chỉ ghi nhớ: việc đóng còn có thể bị huỷ (Cancel ở hộp "lưu thay đổi?"). Tài liệu chỉ đọc được trong sự kiện này.
@@ -165,6 +180,11 @@ namespace AIchatREVIT.Addin
 
         private static void OnDocumentClosed(object? sender, DocumentClosedEventArgs e)
         {
+            if (BackgroundDocumentScope.Active)
+            {
+                return; // tài liệu mở ngầm (việc A4)
+            }
+
             try
             {
                 string? key = Closing.Closed(e.DocumentId, e.Status == RevitAPIEventStatus.Succeeded);

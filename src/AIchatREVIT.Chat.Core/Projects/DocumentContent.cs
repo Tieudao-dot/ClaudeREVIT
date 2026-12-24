@@ -56,6 +56,24 @@ namespace AIchatREVIT.Chat.Projects
 
         /// <summary>DWG đời quá cũ (trước R13).</summary>
         CadUnsupportedVersion,
+
+        /// <summary>Không có phần mở file Revit (chạy ngoài Revit).</summary>
+        RevitNotAvailable,
+
+        /// <summary>File lưu bằng Revit đời mới hơn Revit đang chạy (<see cref="DocumentContent.RevitYear"/>).</summary>
+        NewerRevit,
+
+        /// <summary>Revit không mở được file.</summary>
+        RevitOpenFailed,
+
+        /// <summary>Revit đang bận, chưa mở gì.</summary>
+        RevitBusy,
+
+        /// <summary>Mở quá lâu: thôi chờ, Revit vẫn mở tiếp rồi tự đóng.</summary>
+        RevitStillOpening,
+
+        /// <summary>Không đủ chỗ đĩa cho bản sao tạm.</summary>
+        NoDiskSpace,
     }
 
     [Flags]
@@ -99,6 +117,18 @@ namespace AIchatREVIT.Chat.Projects
         /// <summary>DWG, DXF: bộ đọc gặp lỗi ở một số đối tượng, hoặc dừng giữa chừng.</summary>
         CadReadErrors = 1 << 20,
 
+        /// <summary>Revit: có phần không đọc được (mục lỗi, hộp thoại lúc mở, không bỏ nạp được liên kết).</summary>
+        RevitPartial = 1 << 21,
+
+        /// <summary>Revit: mở với workset đóng.</summary>
+        RevitWorksetsClosed = 1 << 22,
+
+        /// <summary>Revit: không đóng được bản mở ngầm.</summary>
+        RevitCloseFailed = 1 << 23,
+
+        /// <summary>Revit: file này cũng đang mở trong Revit; đọc bản đã lưu.</summary>
+        RevitFileOpen = 1 << 24,
+
         /// <summary>Word: hình, hộp chữ, công thức, chú thích… không lấy được.</summary>
         ContentDropped = 1 << 12,
 
@@ -111,7 +141,7 @@ namespace AIchatREVIT.Chat.Projects
     {
         private const ReadNotes Missing = ReadNotes.FormulaWithoutValue | ReadNotes.CellsCut | ReadNotes.ContentDropped | ReadNotes.CutShort
             | ReadNotes.ImageOnlyPages | ReadNotes.FailedPages | ReadNotes.EmptyPages | ReadNotes.CadLegacyText | ReadNotes.CadUnsupportedObjects
-            | ReadNotes.CadReadErrors;
+            | ReadNotes.CadReadErrors | ReadNotes.RevitPartial;
 
         private DocumentContent(ReadStatus status, ReadReason reason, ReadNotes notes, IReadOnlyList<string> parts, int chars)
         {
@@ -162,6 +192,17 @@ namespace AIchatREVIT.Chat.Projects
         public int LastPage { get; internal set; }
 
         public static DocumentContent Unreadable(ReadReason reason) => new DocumentContent(ReadStatus.Unreadable, reason, ReadNotes.None, new string[0], 0);
+
+        /// <summary>Như <see cref="Unreadable(ReadReason)"/>, kèm đời Revit đã lưu file.</summary>
+        public static DocumentContent Unreadable(ReadReason reason, int revitYear)
+        {
+            DocumentContent content = Unreadable(reason);
+            content.RevitYear = revitYear;
+            return content;
+        }
+
+        /// <summary>Đời Revit đã lưu file (khi <see cref="Reason"/> là <see cref="ReadReason.NewerRevit"/>).</summary>
+        public int RevitYear { get; private set; }
 
         /// <summary>Kết quả từ chữ đã lấy (cả bộ đọc PDF của TM2 dùng): không có chữ thì "không đọc được".</summary>
         public static DocumentContent FromText(string text, ReadNotes notes, string? lastSheet = null, int lastRow = 0)

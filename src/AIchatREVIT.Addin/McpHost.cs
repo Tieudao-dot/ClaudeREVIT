@@ -176,6 +176,11 @@ namespace AIchatREVIT.Addin
 
             private void ExecuteCore(UIApplication app)
             {
+                if (BackgroundDocumentScope.Active)
+                {
+                    return; // đang mở ngầm một file (việc A4): lệnh còn trong hàng đợi, được gọi lại sau
+                }
+
                 try
                 {
                     UIDocument? active = app.ActiveUIDocument;
