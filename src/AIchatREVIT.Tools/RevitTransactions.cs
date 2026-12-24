@@ -445,6 +445,12 @@ namespace AIchatREVIT.Tools
         }
 
         /// <summary>
+        /// Lỗi dùng thử S10: việc sau cầu thang có chung một bước Ctrl+Z với scope không (có nhóm của lệnh, hay đang trong nhóm của
+        /// <c>run_steps</c>). Hỏi SAU <see cref="BeginStairsGroup"/>.
+        /// </summary>
+        internal static bool StairsStepsShareOneUndoStep(Document document) => Session(document).Group != null || _runGroup != null;
+
+        /// <summary>
         /// Đợt LV1 (L1): xếp một việc chạy sau khi scope cầu thang commit, trong Transaction riêng của nó (lỗi thì chỉ việc đó bị huỷ,
         /// cầu thang giữ nguyên, lỗi thành cảnh báo cho Claude). <paramref name="label"/> là tên việc trong câu cảnh báo.
         /// </summary>

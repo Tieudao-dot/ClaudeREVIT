@@ -13,7 +13,7 @@ namespace AIchatREVIT.Tests.Tools
     internal sealed partial class FakeRevit
     {
         /// <summary>Mẫu tô có sẵn trong dự án giả (create_material kiểm tên mẫu tô).</summary>
-        public HashSet<string> Lv1L1FillPatterns { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Solid fill", "Diagonal crosshatch" };
+        public HashSet<string> Lv1L1FillPatterns { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "<Solid fill>", "Diagonal crosshatch" };
 
         /// <summary>Tên dự án giả (bước test LV1-L1: thử tên rất dài, nhiều dòng, chứa lời "ra lệnh"); null = "Fake project".</summary>
         public string? Lv1L1ProjectName { get; set; }
@@ -56,9 +56,10 @@ namespace AIchatREVIT.Tests.Tools
                 throw new InvalidOperationException("Vật liệu giả đã có tên " + request.Name);
             }
 
+            List<FillPatternName> patterns = Lv1L1FillPatterns.Select((n, i) => new FillPatternName(i + 1, n, true, n == "<Solid fill>")).ToList();
             foreach (string? pattern in new[] { request.SurfacePattern, request.CutPattern })
             {
-                if (pattern != null && !Lv1L1FillPatterns.Contains(pattern))
+                if (pattern != null && FillPatternNames.Find(patterns, pattern) == null)
                 {
                     throw new ToolException("fill pattern \"" + pattern + "\" not found. Nothing was changed.");
                 }

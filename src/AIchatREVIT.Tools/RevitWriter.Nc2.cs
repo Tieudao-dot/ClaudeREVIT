@@ -68,7 +68,10 @@ namespace AIchatREVIT.Tools
                 footprint.Append(edge);
             }
 
-            FootPrintRoof roof = _doc.Create.NewFootPrintRoof(footprint, level, type, out ModelCurveArray modelCurves);
+            // Lỗi dùng thử S1, CÁCH SỬA THỬ, CHƯA chứng minh trên Revit thật (docs/ban-giao/fb-dung-thu-s1-nghien-cuu.md): Revit có thể đọc
+            // tham số out này như tham số vào, nên đưa vào một mảng đã tạo sẵn (nhánh rvt/fb-dung-thu-12-loi @ 67bb8c0 cũng làm vậy).
+            var modelCurves = new ModelCurveArray();
+            FootPrintRoof roof = _doc.Create.NewFootPrintRoof(footprint, level, type, out modelCurves);
             if (roof == null)
             {
                 throw new ToolException("Revit could not create a roof from this outline. Check that the boundary is a simple closed shape. Nothing was changed.");
@@ -118,10 +121,12 @@ namespace AIchatREVIT.Tools
         {
             Level baseLevel = GetLevel(request.BaseLevelId);
             Level topLevel = GetLevel(request.TopLevelId);
-            if (request.ThroughLevelIds.Count > 0 || request.CutFloorLevelId.HasValue)
+            // Lỗi dùng thử S10: chụp lan can đã có TRƯỚC khi cầu thang được tạo (những cái này không bao giờ bị gỡ).
+            HashSet<long>? railingsBefore = request.RemoveRailings ? AllRailingIds() : null;
+            if (request.ThroughLevelIds.Count > 0 || request.CutFloorLevelId.HasValue || request.RemoveRailings)
             {
-                // Chỉ khi có việc làm sau scope mà khách chủ động xin (nối tầng, khoét sàn) mới bọc thêm một TransactionGroup: lệnh cầu thang
-                // thường (kể cả lan can bù) giữ nguyên cấu trúc cũ (chỉ scope).
+                // Chỉ khi có việc làm sau scope mà khách chủ động xin (nối tầng, khoét sàn, không lan can) mới bọc thêm một TransactionGroup: lệnh
+                // cầu thang thường (kể cả lan can bù) giữ nguyên cấu trúc cũ (chỉ scope).
                 RevitTransactions.BeginStairsGroup(_doc);
             }
 
@@ -208,7 +213,7 @@ namespace AIchatREVIT.Tools
                 };
             });
 
-            QueueStairsFollowUp(stairsId, request, result);
+            QueueStairsFollowUp(stairsId, request, result, railingsBefore);
             return result;
         }
 

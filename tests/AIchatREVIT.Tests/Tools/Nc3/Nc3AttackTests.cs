@@ -360,7 +360,19 @@ namespace AIchatREVIT.Tests.Tools.Nc3
 
             // RevitWriter.cs: định nghĩa Delete (gọi Document.Delete); RevitWriter.Nc3.cs: đúng một lời gọi, với đúng id mặt cắt vừa tạo.
             // RevitWriter.Lv1L2.cs (lỗi dùng thử S9): đúng một lời gọi, với danh sách của RoomAutoCleanup (chỉ phòng vừa tạo, diện tích 0).
-            Assert.Equal(3, callers.Count);
+            // RevitWriter.Lv1L1.cs (lỗi dùng thử S10): đúng một lời gọi, với lan can gắn với cầu thang vừa tạo và chưa có trước lệnh.
+            Assert.Equal(4, callers.Count);
+            Assert.Contains("RevitWriter.Lv1L1.cs: Delete(own);", callers);
+            string follow = StripComments(File.ReadAllText(Path.Combine(tools, "RevitWriter.Lv1L1.cs")));
+            string remove = Body(follow, "private int RemoveOwnRailings(");
+            Assert.Matches(@"var stairs = \(Autodesk\.Revit\.DB\.Architecture\.Stairs\)_doc\.GetElement\(stairsId\);\s*IReadOnlyList<long> own = StairsRailingCleanup\.Plan\(stairs\.GetAssociatedRailings\(\)\.Select\(RevitCompat\.IdValue\), before\);", remove);
+            Assert.Single(Regex.Matches(remove, @"\bown\s*=").Cast<Match>());
+            // Ảnh chụp "lan can có trước" lấy TRƯỚC khi cầu thang được tạo, và chỉ khi khách xin railings:false; gỡ chỉ được gọi từ một chỗ,
+            // với id cầu thang của chính lệnh.
+            string creator = Body(StripComments(File.ReadAllText(Path.Combine(tools, "RevitWriter.Nc2.cs"))), "public CreatedStairs CreateStraightStairs(");
+            Assert.Matches(@"HashSet<long>\? railingsBefore = request\.RemoveRailings \? AllRailingIds\(\) : null;[\s\S]*ElementId stairsId = RevitTransactions\.StartNewStairs\(", creator);
+            Assert.Single(Regex.Matches(follow, @"RemoveOwnRailings\(stairsId, railingsBefore\)").Cast<Match>());
+            Assert.Equal(2, Regex.Matches(follow, @"\bRemoveOwnRailings\(").Count);
             Assert.Contains("RevitWriter.Lv1L2.cs: Delete(cleanup.Remove);", callers);
             string rooms = Body(StripComments(File.ReadAllText(Path.Combine(tools, "RevitWriter.Lv1L2.cs"))), "public AutoRooms Lv1L2CreateRoomsAuto(");
             Assert.Matches(@"var before = new HashSet<long>\(new FilteredElementCollector\(_doc\)\.OfCategory\(BuiltInCategory\.OST_Rooms\)[^;]*;\s*ICollection<ElementId> ids = _doc\.Create\.NewRooms2\(level\);", rooms);

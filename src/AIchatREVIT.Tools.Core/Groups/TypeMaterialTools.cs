@@ -51,7 +51,7 @@ namespace AIchatREVIT.Tools.Core
                 .Required("name", new StringSchema("Material name; the prefix \"" + ToolDefaults.CreatedNamePrefix + "\" is added if missing.", 1, ToolLimits.MaxCreatedNameLength))
                 .Optional("color_rgb", new ArraySchema("Colour as [red, green, blue], each 0-255 (default mid grey).", ChannelSchema(), 3, 3))
                 .Optional("transparency_percent", new NumberSchema("0 = opaque, 100 = fully transparent (glass is about 70-90).", 0, ToolLimits.MaxTransparencyPercent, integer: true, defaultValue: ToolDefaults.MaterialTransparencyPercent))
-                .Optional("surface_pattern", Schema.Name("Name of an existing fill pattern for the surface (for example \"Solid fill\")."))
+                .Optional("surface_pattern", Schema.Name("Name of an existing fill pattern for the surface (for example \"<Solid fill>\"; the < > are optional)."))
                 .Optional("cut_pattern", Schema.Name("Name of an existing fill pattern for the cut face in sections and plans."));
 
             return new ToolSpec(

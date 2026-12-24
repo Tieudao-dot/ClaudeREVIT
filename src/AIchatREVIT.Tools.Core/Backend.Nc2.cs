@@ -122,6 +122,9 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Đợt LV1 (L1): khoét lỗ trên sàn ở tầng này (tầng đỉnh) chỗ cầu thang xuyên qua; null = không khoét.</summary>
         public long? CutFloorLevelId { get; set; }
+
+        /// <summary>Lỗi dùng thử S10: khách xin <c>railings:false</c>, gỡ lan can Revit vừa tự dựng cho chính cầu thang này.</summary>
+        public bool RemoveRailings { get; set; }
     }
 
     public sealed class CreatedStairs
@@ -153,5 +156,8 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Đợt LV1 (L1): số lan can add-in dựng thêm vì Revit chưa tự dựng (0 nếu Revit đã dựng hoặc không có loại lan can).</summary>
         public int RailingsAdded { get; set; }
+
+        /// <summary>Lỗi dùng thử S10: số lan can đã gỡ theo <see cref="StairsRequest.RemoveRailings"/>.</summary>
+        public int RailingsRemoved { get; set; }
     }
 }

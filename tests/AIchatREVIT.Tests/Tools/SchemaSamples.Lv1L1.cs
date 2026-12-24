@@ -10,7 +10,7 @@ namespace AIchatREVIT.Tests.Tools
         [SchemaSampleSet]
         internal static Dictionary<string, string> Lv1L1() => new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [TypeMaterialTools.CreateMaterial] = "{\"name\":\"Terracotta\",\"color_rgb\":[178,98,72],\"transparency_percent\":0,\"surface_pattern\":\"Solid fill\",\"cut_pattern\":\"Diagonal crosshatch\"}",
+            [TypeMaterialTools.CreateMaterial] = "{\"name\":\"Terracotta\",\"color_rgb\":[178,98,72],\"transparency_percent\":0,\"surface_pattern\":\"<Solid fill>\",\"cut_pattern\":\"Diagonal crosshatch\"}",
             [TypeMaterialTools.CreateType] = "{\"kind\":\"floor\",\"name\":\"Tiled floor\",\"based_on\":\"Floor: Generic 150mm\",\"layers\":[{\"material\":\"Tile\",\"thickness_mm\":10,\"function\":\"finish1\"},"
                 + "{\"material\":\"Concrete\",\"thickness_mm\":140,\"function\":\"structure\"}]}",
         };

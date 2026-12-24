@@ -74,6 +74,7 @@ namespace AIchatREVIT.Tests.Tools
         public CreatedStairs CreateStraightStairs(StairsRequest request)
         {
             WriteOp();
+            HashSet<long> railingsBefore = FbS10RailingIds();
             TypeInfo type = Type(request.TypeId, TypeKind.Stairs);
             LevelInfo bottom = Level(request.BaseLevelId);
             LevelInfo top = Level(request.TopLevelId);
@@ -130,6 +131,7 @@ namespace AIchatREVIT.Tests.Tools
                 Width = width,
                 Height = height,
             };
+            FbS10RemoveRailings(stairs, request, result, railingsBefore);
             Lv1L1StairsFollowUp(stairs, request, result);
             return result;
         }
