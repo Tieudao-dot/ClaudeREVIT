@@ -101,7 +101,7 @@ namespace AIchatREVIT.Tests.NghiemThu
         [InlineData(4, "Chờ người dùng xác nhận")]
         [InlineData(5, "Chờ người dùng duyệt")]
         [InlineData(6, "nhờ người dùng xem rồi mới làm tờ kế")]
-        [InlineData(7, "không cho biết view nào đã có kích thước")]
+        [InlineData(7, "không bao giờ nói là đạt")] // B1: check_shop_sheets biết view nào thiếu gì; điều giữ lại: không tuyên bố đạt cho thứ chưa kiểm
         [InlineData(7, "Người dùng quyết từng lỗi")]
         [InlineData(8, "đã sẵn sàng xuất chưa")]
         [InlineData(8, "Người dùng duyệt rồi mới sửa")]
