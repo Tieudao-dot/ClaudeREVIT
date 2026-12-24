@@ -837,7 +837,7 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     6 phút rưỡi đến 7 phút.
   - **Mục 3 (đã có phần chính):** lần chạy đủ chạy ở nhánh `rvt/**-gop*` và khi gọi tay `full`. Còn hai chỗ tự bật thêm do
     luồng chính tự chọn 23/12: đổi `.github/**`, `build.ps1`, `build/**` thì tự chạy đủ; đổi `installer/**` thì thêm build
-    bốn đời và thử cài. Giữ hay bỏ hai chỗ này: chờ chủ dự án quyết, chưa đổi.
+    bốn đời và thử cài. Chủ dự án bấm 24/12 "Giữ cả hai (Recommended)": giữ nguyên hai chỗ này.
   - **Mục 4 (mới, áp dụng ngay):** test đỏ chập chờn thì tìm và sửa nguyên nhân gốc (trong test hoặc trong mã), không
     đẩy lại để thử vận may; vẫn không "chạy lại" lần CI (bài học 15/12), không tắt hay bỏ test, thêm bài vào nhóm
     `Category=Flaky` vẫn phải hỏi chủ dự án; chưa tìm ra gốc thì báo rõ là suy đoán.
@@ -846,7 +846,10 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   - **Mục 6 (đã có):** `paths-ignore` cho `docs/**`, `**/*.md`; chỉ sửa `server/apps-script/**` thì chỉ chạy test Node.
   - **Mục 7 (chưa làm, ngược với cách sửa 23/12):** từ `56357a3` lần chạy đủ chạy ba nền lần lượt (net48 → net8.0 →
     net10.0) trong `build.ps1`, vì ba nền chạy cùng lúc trên một máy CI làm máy đứng và test đỏ oan; lần đủ hiện 25 phút
-    (đo một lần). Chia song song trở lại trên cùng một máy thì ngược với cách sửa đó. Chờ chủ dự án quyết, chưa đổi.
+    (đo một lần). Chia song song trở lại trên cùng một máy thì ngược với cách sửa đó. Chủ dự án bấm 24/12 "Tách ba máy CI
+    (Recommended)": ở lần chạy đủ, mỗi nền .NET chạy test trên một máy CI riêng, cùng lúc; không chạy song song ba nền
+    trên một máy. Cho sửa file CI và các bài test canh CI theo cách mới; làm xong phải đo lại thời gian. Giao thread
+    Quản lý thiết bị (đang giữ việc CI).
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
