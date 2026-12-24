@@ -58,3 +58,11 @@ Claude Code thật, CI Windows.**
 | --- | --- | --- |
 | 1 | Kịch bản tổng dùng hộp xác nhận giả thay thẻ thật | đường thẻ thật đã có `SwitchedFileHttpTests` |
 | 2 | `test-installer.ps1` kiểm cả `projects.json` cùng `shop\` | cùng loại dữ liệu khách, rẻ |
+
+## CI Windows
+
+- Lần 1, `51532738748` trên `a80976d`: build, bộ cài, thử cài, net8.0, net10.0 xanh; net48 đỏ đúng một bài (hai ca)
+  `ProjectCadTests.OldDxfInTheVietnameseCodePage_ReadsWithItsAccents`. Gốc: **lỗi của bài test**, không phải của bộ đọc DXF.
+  `Assert.DoesNotContain(string, string)` so theo ngôn ngữ máy; .NET Framework coi `U+FFFD` là rỗng nên luôn "tìm thấy" ở vị trí 0,
+  trong khi các dòng kiểm chữ Việt ngay trên đều đạt. Sửa: so `Ordinal`. Đã rà mã mới trong `src/`: không chỗ nào so chuỗi theo ngôn
+  ngữ máy. Kèm sửa cảnh báo biên dịch ở `CodeRules.cs`, `VeShopTongTests.cs`.

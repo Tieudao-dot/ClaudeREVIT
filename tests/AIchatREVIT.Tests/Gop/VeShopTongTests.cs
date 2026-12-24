@@ -136,9 +136,7 @@ namespace AIchatREVIT.Tests.Gop
             public ProjectIdentity File = null!;
             public FakeRevit Revit = null!;
             public long PlanId;
-            public long Level;
             public string CommentId = string.Empty;
-            public int CommentPage;
             public string CommentText = string.Empty;
         }
 
@@ -388,7 +386,7 @@ namespace AIchatREVIT.Tests.Gop
         /// tài liệu không ghi được. Không Transaction, không file xuất, không dữ liệu dự án nào được ghi.
         /// </summary>
         [Fact]
-        public void EveryPackWrite_SwitchedFileOrReadOnlyDocument_WritesNothing()
+        public async Task EveryPackWrite_SwitchedFileOrReadOnlyDocument_WritesNothing()
         {
             var writes = ToolCatalog.CreateEverything().Where(t => t.Writes && ToolPacks.Default.IsPackTool(t.Name)).Select(t => t.Name).ToList();
             Assert.True(writes.Count >= 14, string.Join(", ", writes));
@@ -436,7 +434,7 @@ namespace AIchatREVIT.Tests.Gop
                                 revit.Problem = "The document is read-only.";
                             }
 
-                            McpToolResult result = tools.CallToolAsync(name, JsonParser.Parse(samples[name]), CancellationToken.None).GetAwaiter().GetResult();
+                            McpToolResult result = await tools.CallToolAsync(name, JsonParser.Parse(samples[name]), CancellationToken.None);
                             if (how == "card" && confirmation.Count == 0)
                             {
                                 continue; // lệnh này không hỏi ở cỡ mẫu: không có thẻ để đổi file

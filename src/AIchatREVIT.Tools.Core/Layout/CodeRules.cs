@@ -217,7 +217,7 @@ namespace AIchatREVIT.Tools.Core
             if (group)
             {
                 // Cả nhóm không được chọn (vd tầng khác) mang cùng mã mà khác nhau cũng phải báo.
-                var codes = clusters.SelectMany(g => g.Code != null ? new[] { new { g.Code, Chosen = true } }
+                var codes = clusters.SelectMany(g => g.Code != null ? new[] { new { Code = (string?)g.Code, Chosen = true } }
                     : g.Items.Where(i => i.Existing != null && (!replace || !i.Selected))
                         .Select(i => i.Existing!).Distinct(StringComparer.OrdinalIgnoreCase)
                         .Select(c => new { Code = (string?)c, Chosen = g.Items.Any(i => i.Selected) }));

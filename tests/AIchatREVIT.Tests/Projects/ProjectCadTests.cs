@@ -272,7 +272,7 @@ namespace AIchatREVIT.Tests.Projects
             Assert.Contains("# Bản vẽ DXF (AC1015)", text);
             Assert.Contains("\"\u0110\u01b0\u1eddng \u1ed1ng\"", text, StringComparison.Ordinal);
             Assert.Contains("T\u01af\u1edcNG | ", text, StringComparison.Ordinal);
-            Assert.DoesNotContain("\ufffd", text);
+            Assert.DoesNotContain("\ufffd", text, StringComparison.Ordinal); // net48 so theo ngôn ngữ máy coi U+FFFD là rỗng nên luôn "tìm thấy"
         }
 
         [Theory]
