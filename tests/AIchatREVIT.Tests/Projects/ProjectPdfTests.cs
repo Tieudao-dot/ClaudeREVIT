@@ -25,7 +25,7 @@ namespace AIchatREVIT.Tests.Projects
 
         private static bool Windows => RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
-        private static PdfHelperReader Reader()
+        internal static PdfHelperReader Reader()
         {
             if (Windows)
             {

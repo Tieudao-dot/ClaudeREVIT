@@ -29,5 +29,6 @@
     <!-- Giới hạn dấu chồng trước khi chuẩn hoá NFC: cùng một đoạn mã với add-in. -->
     <Compile Include="..\AIchatREVIT.Skills\TextSafety.cs" Link="Shared\TextSafety.cs" />
     <Compile Include="..\AIchatREVIT.Skills\CombiningMarkTable.cs" Link="Shared\CombiningMarkTable.cs" />
+    <Compile Include="..\AIchatREVIT.Chat.Core\Projects\PdfCommentLimits.cs" Link="Shared\PdfCommentLimits.cs" />
   </ItemGroup>
 </Project>

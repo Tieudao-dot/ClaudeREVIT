@@ -1827,6 +1827,10 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 - Vẽ shop, việc A4 (chi tiết `docs/ban-giao/ve-shop-a4.md`): đọc `.rvt` / `.rfa` trong thư mục dự án. Chỉ
   `src/AIchatREVIT.Tools/RevitBackgroundAccess.cs` gọi `OpenDocumentFile` (bản tạm, `Close(false)`); mọi sự kiện tài liệu
   mới trong Addin phải bỏ qua khi `BackgroundDocumentScope.Active` (`RevitFileReadTests` kiểm). Con số ở `ToolLimits.VsA4.cs`.
+- Vẽ shop, việc A9 (chi tiết `docs/ban-giao/ve-shop-a9.md`): góp ý trên PDF. Chương trình phụ tự đọc /Annots
+  (`PdfReader/Markups.cs`, không dùng `GetAnnotations`, không đọc /AP) và gửi bản ghi thô; gom trả lời, trạng thái, mã `GY-…` và
+  chữ tiếng Việt ở `Chat.Core/Projects/PdfComments.cs` (`DocumentContent.Comments` cho việc B1); con số ở
+  `PdfCommentLimits.cs` (biên dịch kèm cả hai bên); không thêm lệnh, `read_project_files` có `comments_only`.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 
