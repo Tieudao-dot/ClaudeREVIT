@@ -1,7 +1,7 @@
 # CI của AIchatREVIT: build add-in cho Revit 2024-2027 (ba nền), chạy test, đóng gói bộ cài một file (giai đoạn 6),
 # thử cài / cài đè / gỡ / cài lại bộ cài thật, lưu bản build và file cài để tải về.
 # Ký số tuỳ chọn (đợt nâng cấp N9, docs/nang-cap/ky-so.md): chỉ khi repo có secret AICHAT_SIGN_PFX_BASE64; không có thì
-# build như cũ, in "NOT SIGNED", CI vẫn xanh. Không có chế độ phát hành. Repo riêng tư nên số phút CI có hạn: một job, chỉ chạy khi đẩy nhánh rvt/*
+# build như cũ, in "NOT SIGNED", CI vẫn xanh. Không có chế độ phát hành. Repo riêng tư nên số phút CI có hạn: lần đẩy thường một job; chỉ chạy khi đẩy nhánh rvt/*
 # (bỏ qua lần đẩy chỉ sửa tài liệu) hoặc khi bấm chạy tay; lần đẩy mới huỷ lần chạy cũ cùng nhánh.
 # Máy chạy (14/12/2026): mặc định máy Windows của GitHub. Đặt biến repo CI_RUNNER (Settings > Secrets and variables > Actions >
 # Variables) thành nhãn của runner riêng (vd self-hosted hoặc aichat-ci) thì chạy trên máy riêng; xoá biến thì về máy GitHub.
@@ -12,6 +12,11 @@
 #     HistoryRandomTests); không đóng gói bộ cài. File trong installer/ đổi thì thêm build bốn đời, đóng gói và thử cài.
 #   - Lần chạy đủ (bấm chạy tay với full = true, nhánh gộp rvt/*-gop*, hoặc đổi .github/, build.ps1, build/): bốn đời, ba nền, toàn bộ test, bộ cài, thử cài,
 #     PDF, ảnh giao diện, thử ký. Bắt buộc một lần chạy đủ xanh trước khi giao bản.
+#   - Ba máy test (24/12/2026): ở lần chạy đủ, job "build" KHÔNG chạy test .NET (build bốn đời, bộ cài, thử cài, PDF, ảnh, thử
+#     ký); job "test" (matrix net48 / net8.0 / net10.0) chạy sau đó, mỗi nền một máy riêng, cùng lúc, không máy nào chạy quá
+#     một nền. Lần chạy đủ chỉ xanh khi job build và cả ba job test đều xanh.
+#   - Tên file tải về của lần chạy đủ: job "build" lưu trước khi test xong nên gắn đuôi "-chua-qua-test" (cả tên artifact lẫn
+#     file .exe); job "publish" chỉ chạy khi job build và mọi job test đều xanh, lưu lại dưới tên đầy đủ (không đuôi).
 #   - Test chập chờn (Category=Flaky) chạy lượt riêng trong build.ps1, đỏ thì CI vẫn đỏ. Không bước nào bị xoá: chỉ dời lịch.
 #   - Chỉ sửa server/apps-script thì chỉ chạy test Node; chỉ sửa docs, *.md thì không chạy (paths-ignore).
 name: CI
@@ -49,6 +54,9 @@ jobs:
     name: Build và test (Windows)
     runs-on: ${{ vars.CI_RUNNER || 'windows-latest' }}
     timeout-minutes: 60
+    # Cho job "test" bên dưới: chỉ lần chạy đủ mới mở ba máy test. Lần thường job đó bị bỏ qua, không tốn máy nào.
+    outputs:
+      full: ${{ steps.scope.outputs.full }}
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
       DOTNET_NOLOGO: '1'
@@ -160,12 +168,12 @@ jobs:
           "AICHAT_SIGN_PFX=$pfx" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           Write-Host 'Signing certificate written to a temporary folder of this runner; it is deleted after the build.'
 
-      - name: Build bốn đời Revit, chạy test, đóng gói bộ cài
+      - name: Build bốn đời Revit, đóng gói bộ cài (test ở ba job riêng)
         if: steps.scope.outputs.full == 'true'
         shell: pwsh
         env:
           AICHAT_SIGN_PFX_PASSWORD: ${{ secrets.AICHAT_SIGN_PFX_PASSWORD }}
-        run: ./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller
+        run: ./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller -SkipTests
 
       # Lần đẩy thường có file trong installer/ đổi: thử cài cần bộ cài đủ bốn đời, test vẫn như lần đẩy thường; không ký.
       - name: Build bốn đời Revit cho bước thử cài (file installer đổi), test net48
@@ -229,11 +237,31 @@ jobs:
         shell: pwsh
         run: ./build/mark-partial-installers.ps1 -OutRoot out
 
+      # Lần đủ: test chạy ở job khác, chưa xong. Mọi file lưu từ job này mang đuôi -chua-qua-test (tên artifact ở dưới, tên
+      # file .exe và latest.json ở bước này); tên đầy đủ chỉ do job "publish" đặt, sau khi mọi job test xanh. always() để
+      # bản của lần build đỏ cũng mang đuôi.
+      - name: Đánh dấu file cài chưa qua test (lần chạy đủ)
+        if: always() && steps.scope.outputs.full == 'true'
+        shell: pwsh
+        run: ./build/mark-unverified.ps1 -Path out
+
+      # Lần đẩy thường (lần đủ: job "test" lưu). Kết quả test (.trx) của hai lượt, kể cả khi test đỏ: có giờ bắt đầu / kết thúc từng bài theo từng nền (tên file có
+      # lượt và giờ). Nội dung: tên bài (kèm tham số Theory), thời gian, kết quả, tên máy và đường dẫn trên máy chạy, chữ bài
+      # test in ra, câu lỗi và stack trace. vstest không ghi biến môi trường vào .trx. Lấy riêng *.trx để tải nhẹ.
+      - name: Lưu kết quả test (trx)
+        if: always() && steps.scope.outputs.dotnet == 'true' && steps.scope.outputs.full != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIchatREVIT-trx-${{ github.sha }}-lan${{ github.run_attempt }}
+          path: out/_kiem-tra/test/**/*.trx
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Lưu file cài thử để tải về
         if: always() && steps.scope.outputs.installer == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: AIchatREVIT-SetupThu-${{ github.sha }}${{ steps.scope.outputs.full != 'true' && '-chi-2024-chua-du' || '' }}
+          name: AIchatREVIT-SetupThu-${{ github.sha }}${{ steps.scope.outputs.full != 'true' && '-chi-2024-chua-du' || '-chua-qua-test' }}
           path: out/installer-thu/*.exe
           if-no-files-found: warn
           retention-days: 14
@@ -242,7 +270,7 @@ jobs:
         if: always() && steps.scope.outputs.installer == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: AIchatREVIT-Setup-${{ github.sha }}${{ steps.scope.outputs.full != 'true' && '-chi-2024-chua-du' || '' }}
+          name: AIchatREVIT-Setup-${{ github.sha }}${{ steps.scope.outputs.full != 'true' && '-chi-2024-chua-du' || '-chua-qua-test' }}
           path: out/installer/*.exe
           if-no-files-found: warn
           retention-days: 14
@@ -251,10 +279,16 @@ jobs:
         if: always() && steps.scope.outputs.dotnet == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: AIchatREVIT-addin-${{ github.sha }}${{ steps.scope.outputs.full != 'true' && '-chi-2024-chua-du' || '' }}
+          name: AIchatREVIT-addin-${{ github.sha }}${{ steps.scope.outputs.full != 'true' && '-chi-2024-chua-du' || '-chua-qua-test' }}
           path: out/
           if-no-files-found: warn
           retention-days: 14
+
+      # Trả tên gốc trong out/ sau khi đã lưu: bước thử ký bên dưới đóng gói lại và đòi đúng một file cài tên gốc.
+      - name: Trả tên gốc cho file cài trong out/ (lần chạy đủ, sau khi lưu)
+        if: success() && steps.scope.outputs.full == 'true'
+        shell: pwsh
+        run: ./build/mark-unverified.ps1 -Path out -Restore
 
       # Giai đoạn 5: thử bộ in PDF của Skill vẽ (máy in "Microsoft Print to PDF" qua XpsPrint) trên ba nền. Chỉ để biết kết quả,
       # không chặn CI: máy CI có thể không có máy in PDF (mã thoát 2).
@@ -455,6 +489,155 @@ jobs:
 
       # Máy riêng: dọn thư mục làm việc (mã, bin, obj, out) để lần sau bắt đầu sạch và không đầy ổ đĩa. Artifact đã lưu ở trên.
       - name: Dọn thư mục làm việc (máy riêng)
+        if: always() && runner.environment == 'self-hosted'
+        shell: pwsh
+        run: |
+          git clean -ffdx
+          Write-Host 'Workspace cleaned (git clean -ffdx).'
+
+  # Lần chạy đủ: mỗi nền .NET chạy test trên một máy riêng, cùng lúc (chủ dự án chốt 24/12/2026, "Tách ba máy CI"). Không gộp hai
+  # nền vào một máy: ba nền cùng lúc trên một máy từng làm máy đứng và test đỏ oan (docs/ban-giao/ci-rut-ngan.md).
+  # "needs: build" vì phạm vi chạy chỉ biết sau bước "Chọn phạm vi chạy" của job đó; "!cancelled()" để job build đỏ (vd thử cài)
+  # thì vẫn có kết quả test. Một máy riêng (CI_RUNNER, một runner) thì ba job xếp hàng, chạy lần lượt.
+  test:
+    name: Test ${{ matrix.framework }} (Windows)
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.full == 'true' }}
+    runs-on: ${{ vars.CI_RUNNER || 'windows-latest' }}
+    timeout-minutes: 45
+    strategy:
+      # Một nền đỏ không huỷ hai nền kia: cần đủ kết quả của cả ba.
+      fail-fast: false
+      matrix:
+        framework: ['net48', 'net8.0', 'net10.0']
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      DOTNET_SKIP_FIRST_TIME_EXPERIENCE: '1'
+
+    steps:
+      - name: Lấy mã (máy test)
+        uses: actions/checkout@v4
+
+      - name: Kiểm công cụ có sẵn trên máy test riêng
+        if: runner.environment == 'self-hosted'
+        shell: pwsh
+        run: |
+          $missing = @()
+          if (-not (& dotnet --list-sdks 2>$null | Where-Object { $_ -match '^10\.' })) { $missing += '.NET SDK 10.x' }
+          if (-not (& dotnet --list-runtimes 2>$null | Where-Object { $_ -match '^Microsoft\.NETCore\.App 8\.' })) { $missing += '.NET 8 runtime (hoac SDK 8.x)' }
+          if (-not (Get-Command git -ErrorAction SilentlyContinue)) { $missing += 'Git' }
+          if ($missing.Count -gt 0) { throw ('Self-hosted runner is missing: ' + ($missing -join '; ') + '. See docs/huong-dan-may-ci-rieng.md.') }
+
+      - name: Cài .NET 8 và .NET 10 (máy test)
+        if: runner.environment == 'github-hosted'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      # Cùng khoá với job build (job đó chạy trước và lưu bộ đệm).
+      - name: Bộ nhớ đệm gói NuGet (máy test)
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('build/Revit.props', '**/*.csproj', 'Directory.Build.props', 'global.json') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Chạy toàn bộ test của một nền .NET
+        shell: pwsh
+        run: ./build.ps1 -Configuration Release -TestOnly -TestFrameworks ${{ matrix.framework }}
+
+      # Tên có nền để ba job không đè nhau.
+      - name: Lưu kết quả test của nền (trx)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIchatREVIT-trx-${{ github.sha }}-${{ matrix.framework }}-lan${{ github.run_attempt }}
+          path: out/_kiem-tra/test/**/*.trx
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Dọn thư mục làm việc (máy test riêng)
+        if: always() && runner.environment == 'self-hosted'
+        shell: pwsh
+        run: |
+          git clean -ffdx
+          Write-Host 'Workspace cleaned (git clean -ffdx).'
+
+  # Lần chạy đủ, bước cuối: chỉ khi job build VÀ cả ba job test xanh mới lưu lại file cài và bản build dưới tên đầy đủ. Điều
+  # kiện "if" cố ý không có hàm trạng thái (always, !cancelled, failure): GitHub tự thêm success(), nên một job cần mà đỏ, bị
+  # huỷ hay bị bỏ qua thì job này bị bỏ qua. Job này đỏ thì cả lần chạy đỏ. Bản -chua-qua-test vẫn giữ (tự hết hạn sau 14 ngày).
+  # overwrite: chạy lại job của cùng lần chạy không bị vướng tên đã có.
+  publish:
+    name: Đặt tên bản đủ (Windows)
+    needs: [build, test]
+    if: ${{ needs.build.outputs.full == 'true' }}
+    runs-on: ${{ vars.CI_RUNNER || 'windows-latest' }}
+    timeout-minutes: 30
+
+    steps:
+      - name: Lấy mã (đặt tên)
+        uses: actions/checkout@v4
+
+      - name: Tải bản cài thử chưa đặt tên
+        uses: actions/download-artifact@v4
+        with:
+          name: AIchatREVIT-SetupThu-${{ github.sha }}-chua-qua-test
+          path: out/_ban-du/thu
+
+      - name: Tải file cài chưa đặt tên
+        uses: actions/download-artifact@v4
+        with:
+          name: AIchatREVIT-Setup-${{ github.sha }}-chua-qua-test
+          path: out/_ban-du/setup
+
+      - name: Tải bản build chưa đặt tên
+        uses: actions/download-artifact@v4
+        with:
+          name: AIchatREVIT-addin-${{ github.sha }}-chua-qua-test
+          path: out/_ban-du/addin
+
+      # Ba lệnh riêng: thư mục nào không có file cài mang đuôi thì đỏ.
+      - name: Bỏ đuôi chưa qua test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./build/mark-unverified.ps1 -Path out/_ban-du/thu -Restore
+          ./build/mark-unverified.ps1 -Path out/_ban-du/setup -Restore
+          ./build/mark-unverified.ps1 -Path out/_ban-du/addin -Restore
+
+      - name: Lưu file cài thử bản đủ
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIchatREVIT-SetupThu-${{ github.sha }}
+          path: out/_ban-du/thu/*.exe
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+      - name: Lưu file cài bản đủ
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIchatREVIT-Setup-${{ github.sha }}
+          path: out/_ban-du/setup/*.exe
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+      - name: Lưu bản build bản đủ
+        uses: actions/upload-artifact@v4
+        with:
+          name: AIchatREVIT-addin-${{ github.sha }}
+          path: out/_ban-du/addin/
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
+      - name: Dọn thư mục làm việc (máy đặt tên riêng)
         if: always() && runner.environment == 'self-hosted'
         shell: pwsh
         run: |
