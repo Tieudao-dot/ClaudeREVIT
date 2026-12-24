@@ -219,6 +219,12 @@ namespace AIchatREVIT.Tools.Core
             }
 
             DocumentGuard.Check(Backend); // thẻ có thể mở lâu: khách đổi file thì không ghi
+            // …và trong lúc thẻ mở, dự án có thể bị gỡ hay file được gắn sang dự án khác: thẻ nói về dự án cũ nên không ghi.
+            if (_shopBook != null && ShopBookSource != null && !string.Equals(ShopBookSource()?.Key, _shopBook.Key, StringComparison.Ordinal))
+            {
+                throw new SafetyRefusalException(ShopErrors.ProjectChanged, declinedByUser: false);
+            }
+
             return save();
         }
 

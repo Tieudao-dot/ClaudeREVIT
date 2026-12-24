@@ -253,6 +253,9 @@ namespace AIchatREVIT.Tools.Core
 
         public List<string> Files { get; } = new List<string>();
 
+        /// <summary>File trong <see cref="Files"/> mà lúc ghi add-in không thấy trong thư mục xuất.</summary>
+        public List<string> FilesNotFound { get; } = new List<string>();
+
         public List<ShopSubmittedSheet> Sheets { get; } = new List<ShopSubmittedSheet>();
 
         public List<ShopReply> Replies { get; } = new List<ShopReply>();
@@ -287,7 +290,8 @@ namespace AIchatREVIT.Tools.Core
                     .Add("note", comment.Note).Add("history", JsonValue.ArrayOf(comment.History)));
             }
 
-            return JsonValue.NewObject().Add("id", Id).Add("date", Date).Add("note", Note).Add("files", JsonValue.ArrayOf(Files)).Add("sheets", sheets)
+            return JsonValue.NewObject().Add("id", Id).Add("date", Date).Add("note", Note).Add("files", JsonValue.ArrayOf(Files))
+                .Add("files_not_found", JsonValue.ArrayOf(FilesNotFound)).Add("sheets", sheets)
                 .Add("replies", replies).Add("comments", comments);
         }
 
@@ -304,6 +308,15 @@ namespace AIchatREVIT.Tools.Core
 
             var submission = new ShopSubmission { Id = (int)id.Value, Date = date, Note = note };
             submission.Files.AddRange(files);
+            if (!item["files_not_found"].IsMissing)
+            {
+                if (!ShopData.Strings(item["files_not_found"], out List<string> notFound))
+                {
+                    return null;
+                }
+
+                submission.FilesNotFound.AddRange(notFound);
+            }
             foreach (JsonValue sheet in item["sheets"].Items)
             {
                 if (sheet["number"].AsString == null || sheet["rev"].AsString == null || sheet["revisions"].AsInt64 == null)
@@ -356,6 +369,9 @@ namespace AIchatREVIT.Tools.Core
     /// </summary>
     public interface IShopBook
     {
+        /// <summary>Định danh dự án mà sổ thuộc về (để biết dự án của file có đổi trong lúc thẻ xác nhận mở không).</summary>
+        string Key { get; }
+
         /// <summary>Đọc. File hỏng thì trả bản đọc được gần nhất kèm <see cref="ShopData.Warning"/>, không ghi gì.</summary>
         ShopData Read();
 
@@ -370,6 +386,9 @@ namespace AIchatREVIT.Tools.Core
     {
         public const string NoProject = "This Revit file does not belong to a project, so there is nowhere to keep the sheet list or the submission register. "
             + "Ask the user to create or choose a project. Nothing was changed.";
+
+        public const string ProjectChanged = "The project of this Revit file changed while the confirmation card was open. Nothing was saved. "
+            + "Ask the user which project to use, then retry.";
 
         public static string Text(string status) => status == ShopData.Pending ? "đang chờ" : status == ShopData.Approved ? "duyệt"
             : status == ShopData.ApprovedWithComments ? "duyệt có góp ý" : status == ShopData.Returned ? "trả lại"

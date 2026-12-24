@@ -22,7 +22,7 @@ namespace AIchatREVIT.Tools.Core
             ObjectSchema schema = new ObjectSchema().Optional("name", Schema.Name("File name."));
             return new ToolSpec(
                 ExportShopRegister,
-                "Export the sheet list and submission register (replies, comments) to one Excel file in a new folder.",
+                "Export the sheet list and submission register to a new Excel file.",
                 schema,
                 writes: true,
                 destructive: false,
@@ -95,7 +95,7 @@ namespace AIchatREVIT.Tools.Core
                 string id = ShopErrors.Number(s.Id);
                 submissions.AddRange(s.Sheets.Select(x => (IReadOnlyList<string>)new[]
                 {
-                    id, s.Date, x.Number, x.Revision, ShopErrors.Text(s.Result), s.ReplyDate, string.Join("; ", s.Files), s.Note,
+                    id, s.Date, x.Number, x.Revision, ShopErrors.Text(s.Result), s.ReplyDate, string.Join("; ", s.Files.Select(f => s.FilesNotFound.Contains(f) ? f + " (chưa thấy file)" : f)), s.Note,
                 }));
                 replies.AddRange(s.Replies.Select(r => (IReadOnlyList<string>)new[] { id, r.Date, ShopErrors.Text(r.Result) }));
                 comments.AddRange(s.Comments.Select(c => (IReadOnlyList<string>)new[]

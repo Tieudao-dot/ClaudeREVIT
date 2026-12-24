@@ -36,7 +36,7 @@ namespace AIchatREVIT.Tools.Core
 
             return new ToolSpec(
                 CheckShopSheets,
-                "Check listed shop sheets before submitting, or view=list / register. Never say passed: report findings, not_checked, eyeball; run also_run.",
+                "Check listed shop sheets, or view=list / register. Never say passed: report findings, not_checked, eyeball; run also_run.",
                 schema,
                 writes: false,
                 destructive: false,
@@ -60,39 +60,78 @@ namespace AIchatREVIT.Tools.Core
             var model = new HashSet<string>(context.Backend.GetNc3Views().Where(v => v.Kind == Nc3ViewKind.Sheet).Select(v => (v.SheetNumber ?? string.Empty).Trim()),
                 StringComparer.OrdinalIgnoreCase);
             JsonValue rows = JsonValue.NewArray();
+            var more = new List<string>();
+            int size = 0;
             foreach (ShopRow row in data.Sheets.Where(r => Wanted(only, r.Number)))
             {
-                rows.Append(row.ToJson().Add("in_model", model.Contains(row.Number)));
+                JsonValue item = row.ToJson().Add("in_model", model.Contains(row.Number));
+                size += item.ToJson().Length;
+                if (size > ViewBudget)
+                {
+                    more.Add(row.Number);
+                }
+                else
+                {
+                    rows.Append(item);
+                }
             }
 
-            return JsonValue.NewObject().Add("sheets", rows)
+            JsonValue body = JsonValue.NewObject().Add("sheets", rows)
                 .Add("title_fields", JsonValue.ArrayOf(data.TitleFields))
                 .Add("tag_categories", JsonValue.ArrayOf(data.TagCategories));
+            if (more.Count > 0)
+            {
+                body.Add("more_sheets_ask_by_number", JsonValue.ArrayOf(more));
+            }
+
+            return body;
         }
+
+        /// <summary>Phần chữ tối đa của danh sách dài trong một lần xem (số kỹ thuật): còn lại nêu số, không làm cả lệnh lỗi vì quá dài.</summary>
+        private const int ViewBudget = ToolLimits.MaxResultChars / 2;
+
+        private static string Short(string text) => text.Length <= ToolLimits.MaxShopTextChars ? text : text.Substring(0, ToolLimits.MaxShopTextChars) + "…";
 
         private static JsonValue RegisterView(ShopData data, HashSet<string> only)
         {
             List<ShopSubmission> all = data.Submissions.Where(s => only.Count == 0 || s.Sheets.Any(x => only.Contains(x.Number))).OrderByDescending(s => s.Id).ToList();
             JsonValue list = JsonValue.NewArray();
+            int size = 0;
             foreach (ShopSubmission s in all.Take(ToolLimits.MaxShopListedSubmissions))
             {
                 JsonValue sheets = JsonValue.NewArray();
                 foreach (ShopSubmittedSheet sheet in s.Sheets)
                 {
-                    sheets.Append(JsonValue.From(sheet.Number + (sheet.Revision.Length > 0 ? " rev " + sheet.Revision : string.Empty)));
+                    string entry = sheet.Number + (sheet.Revision.Length > 0 ? " rev " + sheet.Revision : string.Empty);
+                    size += entry.Length + 3;
+                    if (size > ViewBudget)
+                    {
+                        break;
+                    }
+
+                    sheets.Append(JsonValue.From(entry));
                 }
 
                 list.Append(JsonValue.NewObject().Add("id", s.Id).Add("date", s.Date).Add("result", s.Result).Add("reply_date", s.ReplyDate)
-                    .Add("replies", s.Replies.Count).Add("files", s.Files.Count).Add("sheets", sheets)
+                    .Add("replies", s.Replies.Count).Add("files", s.Files.Count).Add("sheet_count", s.Sheets.Count).Add("sheets", sheets)
                     .Add("comments", s.Comments.Count).Add("open_comments", s.Comments.Count(c => !c.Fixed)));
             }
 
             var open = data.Submissions.SelectMany(s => s.Comments.Where(c => !c.Fixed && (only.Count == 0 || only.Contains(c.Sheet)))
                 .Select(c => new { s.Id, Comment = c })).ToList();
             JsonValue comments = JsonValue.NewArray();
+            size = 0;
             foreach (var item in open.Take(ToolLimits.MaxShopListedComments))
             {
-                comments.Append(JsonValue.NewObject().Add("submission", item.Id).Add("id", item.Comment.Id).Add("sheet", item.Comment.Sheet).Add("page", item.Comment.Page).Add("text", item.Comment.Text));
+                JsonValue comment = JsonValue.NewObject().Add("submission", item.Id).Add("id", item.Comment.Id).Add("sheet", item.Comment.Sheet).Add("page", item.Comment.Page)
+                    .Add("text", item.Comment.Text);
+                size += comment.ToJson().Length;
+                if (size > ViewBudget)
+                {
+                    break;
+                }
+
+                comments.Append(comment);
             }
 
             return JsonValue.NewObject().Add("submissions_total", all.Count).Add("submissions", list).Add("open_comments_total", open.Count).Add("open_comments", comments);
@@ -114,7 +153,7 @@ namespace AIchatREVIT.Tools.Core
                 JsonValue item = JsonValue.NewObject().Add("sheet", sheet).Add("problem", problem);
                 if (detail != null)
                 {
-                    item.Add("detail", detail);
+                    item.Add("detail", Short(detail));
                 }
 
                 Items.Append(item);
@@ -135,6 +174,18 @@ namespace AIchatREVIT.Tools.Core
             var found = new Findings();
             var notChecked = new List<string>();
             List<ShopRow> rows = data.Sheets.Where(r => Wanted(only, r.Number)).ToList();
+            foreach (string asked in only.Where(n => data.Row(n) == null))
+            {
+                found.Add(asked, "not_in_sheet_list"); // hỏi đích danh tờ không có trong danh sách: chưa kiểm gì cho tờ đó
+            }
+
+            // Tờ giữ chỗ có số trong dự án nhưng chưa có tờ thật: chưa vẽ, không kiểm như tờ thường.
+            var holders = new HashSet<string>(context.Backend.VsA8ReadRevisions().Placeholders.Select(n => n.Trim()), StringComparer.OrdinalIgnoreCase);
+            if (only.Count > 0)
+            {
+                notChecked.Add("sheet numbering and sheets outside the list: only when checking all sheets");
+            }
+
             ShopSet.Match match = ShopSet.Compare(rows.Select(r => r.Number).ToList(), sheets.Keys.ToList());
             foreach (string missing in match.Missing)
             {
@@ -153,6 +204,11 @@ namespace AIchatREVIT.Tools.Core
 
             IReadOnlyList<ElementCategoryDef> kinds = context.Catalog.Taggable.Where(c => data.TagCategories.Contains(c.Name)).ToList();
             var targets = kinds.SelectMany(c => c.Tags).ToList();
+            List<string> unknownKinds = data.TagCategories.Where(n => kinds.All(k => k.Name != n)).ToList();
+            if (unknownKinds.Count > 0 && rows.Any(r => r.Needs.Contains("tags")))
+            {
+                notChecked.Add("tags of " + Short(string.Join(", ", unknownKinds)) + ": AIchatREVIT cannot tag or check these categories here");
+            }
             var noCriteria = new List<string>();
             var frameUnknown = new List<string>();
             foreach (ShopRow row in rows)
@@ -163,6 +219,12 @@ namespace AIchatREVIT.Tools.Core
                 }
 
                 string number = row.Number;
+                if (holders.Contains(number))
+                {
+                    found.Add(number, "placeholder_sheet");
+                    continue;
+                }
+
                 if (!string.Equals(sheet.Name.Trim(), row.Name, StringComparison.OrdinalIgnoreCase))
                 {
                     found.Add(number, "name_differs", "list \"" + row.Name + "\", model \"" + sheet.Name + "\"");
@@ -263,7 +325,7 @@ namespace AIchatREVIT.Tools.Core
                 }
             }
 
-            Revisions(context, data, only, found);
+            Revisions(context, data, only, found, notChecked);
             if (noCriteria.Count > 0)
             {
                 notChecked.Add("dimensions, levels, notes and tags: no criteria (needs) saved for " + string.Join(", ", noCriteria.Take(ToolLimits.MaxNotListedSheets)));
@@ -280,7 +342,7 @@ namespace AIchatREVIT.Tools.Core
             }
 
             return JsonValue.NewObject()
-                .Add("checked_sheets", rows.Count(r => sheets.ContainsKey(r.Number)))
+                .Add("checked_sheets", rows.Count(r => sheets.ContainsKey(r.Number) && !holders.Contains(r.Number)))
                 .Add("result", found.Total > 0 ? "problems_found" : "nothing_found_in_what_was_checked")
                 .Add("findings_total", found.Total)
                 .Add("findings", found.Items)
@@ -290,7 +352,7 @@ namespace AIchatREVIT.Tools.Core
         }
 
         /// <summary>Góp ý còn mở, góp ý "đã sửa" mà tờ chưa thêm lần sửa, tờ đã đổi lần sửa mà sổ không có góp ý nào.</summary>
-        private static void Revisions(ToolContext context, ShopData data, HashSet<string> only, Findings found)
+        private static void Revisions(ToolContext context, ShopData data, HashSet<string> only, Findings found, List<string> notChecked)
         {
             if (data.Submissions.Count == 0)
             {
@@ -312,7 +374,12 @@ namespace AIchatREVIT.Tools.Core
                     }
 
                     ShopSubmittedSheet? then = submission.Sheets.FirstOrDefault(s => string.Equals(s.Number, comment.Sheet, StringComparison.OrdinalIgnoreCase));
-                    if (then != null && now.TryGetValue(then.Number, out VsA8Sheet? sheet) && !Changed(then, sheet))
+                    if (then == null || !now.TryGetValue(then.Number, out VsA8Sheet? sheet))
+                    {
+                        notChecked.Add("new revision for fixed comment " + Short(comment.Id) + ": its sheet is not known in submission " + ShopErrors.Number(submission.Id)
+                            + " or not in the model");
+                    }
+                    else if (!Changed(then, sheet))
                     {
                         found.Add(comment.Sheet, "fixed_but_no_new_revision", comment.Id);
                     }
@@ -357,25 +424,36 @@ namespace AIchatREVIT.Tools.Core
             }
         }
 
+        /// <summary>Khoá so "gần giống": bỏ dấu ngăn cách và số 0 đầu của mỗi nhóm số, nhưng giữ ranh giới giữa HAI nhóm số (1.1 khác 11).</summary>
         private static string Key(string number)
         {
             var key = new StringBuilder();
-            bool leading = true;
-            foreach (char c in number)
+            bool lastDigit = false;
+            for (int i = 0; i < number.Length; i++)
             {
+                char c = number[i];
                 if (c == ' ' || c == '-' || c == '_' || c == '.' || c == '/')
                 {
-                    leading = true;
                     continue;
                 }
 
-                if (leading && c == '0')
+                if (!char.IsDigit(c))
                 {
+                    key.Append(char.ToUpperInvariant(c));
+                    lastDigit = false;
                     continue;
                 }
 
-                leading = !char.IsDigit(c);
-                key.Append(char.ToUpperInvariant(c));
+                int end = i;
+                while (end + 1 < number.Length && char.IsDigit(number[end + 1]))
+                {
+                    end++;
+                }
+
+                string digits = number.Substring(i, end - i + 1).TrimStart('0');
+                key.Append(lastDigit ? "|" : string.Empty).Append(digits.Length == 0 ? "0" : digits);
+                lastDigit = true;
+                i = end;
             }
 
             return key.ToString();

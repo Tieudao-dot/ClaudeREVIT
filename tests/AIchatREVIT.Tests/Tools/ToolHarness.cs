@@ -94,6 +94,9 @@ namespace AIchatREVIT.Tests.Tools
     {
         public bool Answer { get; set; } = true;
 
+        /// <summary>Việc xảy ra trong lúc thẻ đang mở (vd khách gỡ dự án).</summary>
+        public Action? OnAsk { get; set; }
+
         public List<WriteIntent> Asked { get; } = new List<WriteIntent>();
 
         public bool Confirm(WriteIntent intent)
@@ -105,6 +108,7 @@ namespace AIchatREVIT.Tests.Tools
                 Asked.Add(intent);
             }
 
+            OnAsk?.Invoke();
             return Answer;
         }
     }

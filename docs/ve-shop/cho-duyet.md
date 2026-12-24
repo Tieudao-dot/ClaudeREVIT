@@ -70,3 +70,5 @@ Cậu không trả lời thì mọi thứ giữ đúng như cột "Đang dùng".
 | Tiêu chí tự kiểm | Lấy từ quy tắc dự án, lưu cùng danh sách; không khai thì ghi là "chưa kiểm" | Không tự đặt chuẩn | Theo kế hoạch |
 | Lưu ở đâu | `%AppData%\AIchatREVIT\projects\shop\`, không ghi vào thư mục dự án; xuất Excel khi cần | Bản add-in cũ vẫn mở dự án như cũ | Một bản, khỏi lệch |
 | Tên lệnh | "Danh sách tờ", "Sổ trình duyệt", "Tự kiểm bản vẽ shop", "Xuất sổ trình duyệt" | Dòng trạng thái | |
+| **Mới:** file đã trình | Chỉ giữ tên file; không thấy trong thư mục xuất của dự án thì ghi "(chưa thấy file trong thư mục xuất)" trên thẻ, "(chưa thấy file)" trong Excel. Vẫn ghi vào sổ | Trên thẻ và Excel | Trợ lý đưa tên, add-in không coi là đã xuất khi không thấy; khách có thể đổi tên file |
+| **Mới:** sổ bị hỏng | Thẻ thêm dòng đầu "CHÚ Ý: file sổ của dự án bị hỏng hoặc mất, đang dựa trên bản đọc được gần nhất (có thể thiếu lần ghi cuối)."; bản hỏng giữ ở `.hong`, `.hong2`… | Thẻ xác nhận | Không kẹt, không đè bản nào |

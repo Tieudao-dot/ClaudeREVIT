@@ -328,8 +328,9 @@ namespace AIchatREVIT.Tests.Tools.VsB1
                 Assert.Equal(new[] { "1", "3" }, store.Book(id).Read().Sheets.Select(r => r.Number).ToArray());
 
                 File.WriteAllText(store.FileOf(id), "{hỏng khác");
-                Assert.Throws<ToolException>(() => store.Book(id).Update(d => { }));
-                Assert.Equal("{hỏng khác", File.ReadAllText(store.FileOf(id)));
+                store.Book(id).Update(d => { }); // đã có .hong khác: giữ thêm .hong2, không kẹt, không đè bản cũ
+                Assert.Equal("{hỏng", File.ReadAllText(store.FileOf(id) + ".hong"));
+                Assert.Equal("{hỏng khác", File.ReadAllText(store.FileOf(id) + ".hong2"));
 
                 File.WriteAllText(store.FileOf(id), "{\"version\":2,\"new\":true}");
                 Assert.Contains("newer", Assert.Throws<ToolException>(() => store.Book(id).Read()).Message);
