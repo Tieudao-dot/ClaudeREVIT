@@ -887,6 +887,15 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   án bấm "Duyệt (Recommended)" lời thẻ: "Bạn đã đổi sang file «B» sau khi gửi tin." / "Lúc gửi tin bạn đang ở file «A»." /
   "Ghi vào file này không?", nút "Ghi vào file này", "Không". Và bấm "Chưa ra, thử 26.12.7 trước (Recommended)": chưa ra
   bản thử mới; thẻ hỏi và các sửa sau khi chủ dự án thử 26.12.7 gom vào một bản thử sau, khi chủ dự án yêu cầu.
+- **24/12/2026, hai chốt cho lỗi dùng thử S9 và S10** (thread Dùng thử báo: chủ dự án bấm nút "Duyệt S9 và S10" trong
+  thread đó, sau khi được nêu cả phương án nhẹ hơn):
+  - S9, `create_rooms` tự động gặp vùng kín diện tích 0: giữ các phòng hợp lệ, bỏ riêng phòng diện tích 0, báo số vùng
+    bị bỏ (thay cho huỷ cả lệnh);
+  - S10, `create_stairs` với `railings:false`: add-in tự gỡ lan can Revit vừa tự dựng cho chính cầu thang đó, trong cùng
+    lệnh và cùng một bước Ctrl+Z, không hiện thẻ hỏi. Đây là ngoại lệ có chủ ý của luật "xoá luôn hỏi", chỉ áp dụng cho
+    lan can do chính lệnh vừa sinh ra; không mở rộng sang phần tử nào khác. Test canh đường xoá (`SafetyBypassTests`)
+    sửa theo đúng phạm vi này, kèm lý do, không nới chung.
+  Làm ở thread "Sửa lỗi dùng thử" (`rvt/fb-dung-thu`).
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
