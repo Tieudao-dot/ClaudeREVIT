@@ -312,6 +312,8 @@ Vẽ shop (nhánh `rvt/ve-shop-a2`, bàn giao [`docs/ban-giao/ve-shop-a2.md`](do
 
 Vẽ shop việc B2: chỗ cắm gói lệnh (lệnh của gói chỉ hiện khi file đang mở thuộc một dự án); gói shop chưa có lệnh. Viết gói: [`docs/ve-shop/goi-lenh.md`](docs/ve-shop/goi-lenh.md), bàn giao [`docs/ban-giao/ve-shop-b2.md`](docs/ban-giao/ve-shop-b2.md), thử tay [`docs/checklist-ve-shop-b2.md`](docs/checklist-ve-shop-b2.md).
 
+Vẽ shop việc A7: lệnh `check_3d` dò va chạm (chỉ đọc), kể cả file Revit liên kết; bàn giao [`docs/ban-giao/ve-shop-a7.md`](docs/ban-giao/ve-shop-a7.md), thử tay [`docs/checklist-ve-shop-a7.md`](docs/checklist-ve-shop-a7.md). Chưa thử trên Revit thật.
+
 ## Cấu trúc
 
 ```

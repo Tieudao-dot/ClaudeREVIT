@@ -1822,6 +1822,10 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `Tools.Core/Packs/ToolPacks.cs`; chuỗi MCP `ProjectToolProvider(PackToolProvider(Composite))`; `ToolCatalog.CreateAll()` chỉ là lõi,
   `CreateEverything()` gồm gói; mẫu lệnh ghi của gói dùng `[PackWriteSampleSet]`.
 
+- Vẽ shop, việc A7 (dò va chạm, 24/12/2026, chi tiết `docs/ban-giao/ve-shop-a7.md`): `check_3d` chỉ đọc trong gói shop
+  (`Tools.Core/Groups/ClashTools.cs`, hình học thuần `Clash/ClashGeometry.cs`, số ở `ToolLimits.VsA7.cs`; Revit
+  `Tools/VsA7ClashSession.cs`, giả `FakeRevit.VsA7.cs`, test `Tools/VsA7/`). Chưa soát hết thì verdict không bao giờ là sạch.
+
 ## Danh bạ thread (cập nhật khi thêm thread)
 
 | Thread | Session id | Phạm vi |

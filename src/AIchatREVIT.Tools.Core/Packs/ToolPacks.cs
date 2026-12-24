@@ -21,6 +21,7 @@ namespace AIchatREVIT.Tools.Core
                 // a5: view và ghi chú (nhóm tên "shop-a5-…") thêm ngay dưới dòng này.
 
                 // a7: dò va chạm (nhóm tên "shop-a7-…") thêm ngay dưới dòng này.
+                ClashTools.Group,
 
                 // a8: lần sửa, xuất (nhóm tên "shop-a8-…") thêm ngay dưới dòng này.
 

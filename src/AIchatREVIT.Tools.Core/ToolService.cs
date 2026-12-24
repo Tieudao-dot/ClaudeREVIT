@@ -127,6 +127,9 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         public Func<string?>? PackFileStamp { get; set; }
 
+        /// <summary>Vẽ shop A7: cách chọn và phóng tới phần tử cho khách xem (add-in cài; test cài bản giả).</summary>
+        public IElementViewer? ElementViewer { get; set; }
+
         /// <summary>Mô tả đầy đủ của mọi lệnh của mọi gói, kể cả gói chưa bật (cho lớp dự án biết lệnh nào ghi mô hình).</summary>
         public IReadOnlyList<McpToolDefinition> PackDefinitions() => Packs.Packs.SelectMany(p => p.ToolNames).Select(n => _packTools[n].ToDefinition()).ToList();
 
@@ -290,7 +293,7 @@ namespace AIchatREVIT.Tools.Core
                             throw spec.Writes ? new SafetyRefusalException(problem, declinedByUser: false) : new ToolException(problem);
                         }
 
-                        var context = new ToolContext(backend, _gate, spec) { Catalog = elements };
+                        var context = new ToolContext(backend, _gate, spec) { Catalog = elements, ElementViewer = ElementViewer };
                         ToolCallExtras.Bind(context, _images);
                         call.Context = context;
                         using (ToolProgressHub.ToolProgressScope? scope = _progress?.BeginCall(spec.Name))
