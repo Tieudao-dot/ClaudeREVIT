@@ -327,6 +327,7 @@ src/AIchatREVIT.Tools.Core/       lõi 57 lệnh: schema, kiểm tham số, hìn
 src/AIchatREVIT.Tools/            phần gọi Revit API của 57 lệnh (build riêng cho từng đời Revit)
 src/AIchatREVIT.Skills/           Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0)
 src/AIchatREVIT.PdfReader/        chương trình phụ đọc PDF của thư mục dự án, nơi duy nhất dùng PdfPig (net48 đi trong bộ cài; net10.0 để test)
+src/AIchatREVIT.CadReader/        chương trình phụ đọc DWG, DXF của thư mục dự án, nơi duy nhất dùng ACadSharp (net48 đi trong bộ cài; net10.0 để test)
 src/AIchatREVIT.Device/           quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0)
 tests/AIchatREVIT.Tests/          test phần không phụ thuộc Revit
 tests/AIchatREVIT.FakeClaude/     chương trình giả claude.exe cho test (không đóng gói)

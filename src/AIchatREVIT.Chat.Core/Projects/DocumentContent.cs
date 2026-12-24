@@ -50,6 +50,12 @@ namespace AIchatREVIT.Chat.Projects
 
         /// <summary>File của OneDrive / ổ đồng bộ đám mây.</summary>
         CloudSynced,
+
+        /// <summary>Thiếu chương trình đọc DWG, DXF.</summary>
+        CadNotAvailable,
+
+        /// <summary>DWG đời quá cũ (trước R13).</summary>
+        CadUnsupportedVersion,
     }
 
     [Flags]
@@ -84,6 +90,15 @@ namespace AIchatREVIT.Chat.Projects
         /// </summary>
         EmptyPages = 1 << 17,
 
+        /// <summary>DWG, DXF: có đoạn chữ font cũ không đưa ra (<see cref="DocumentContent.WithheldTexts"/>).</summary>
+        CadLegacyText = 1 << 18,
+
+        /// <summary>DWG, DXF: có đối tượng riêng (Civil 3D, AutoCAD MEP, proxy) không đọc được.</summary>
+        CadUnsupportedObjects = 1 << 19,
+
+        /// <summary>DWG, DXF: bộ đọc gặp lỗi ở một số đối tượng, hoặc dừng giữa chừng.</summary>
+        CadReadErrors = 1 << 20,
+
         /// <summary>Word: hình, hộp chữ, công thức, chú thích… không lấy được.</summary>
         ContentDropped = 1 << 12,
 
@@ -95,7 +110,8 @@ namespace AIchatREVIT.Chat.Projects
     public sealed class DocumentContent
     {
         private const ReadNotes Missing = ReadNotes.FormulaWithoutValue | ReadNotes.CellsCut | ReadNotes.ContentDropped | ReadNotes.CutShort
-            | ReadNotes.ImageOnlyPages | ReadNotes.FailedPages | ReadNotes.EmptyPages;
+            | ReadNotes.ImageOnlyPages | ReadNotes.FailedPages | ReadNotes.EmptyPages | ReadNotes.CadLegacyText | ReadNotes.CadUnsupportedObjects
+            | ReadNotes.CadReadErrors;
 
         private DocumentContent(ReadStatus status, ReadReason reason, ReadNotes notes, IReadOnlyList<string> parts, int chars)
         {
@@ -126,6 +142,9 @@ namespace AIchatREVIT.Chat.Projects
 
         /// <summary>Word: phần ngoài thân bài đã đọc.</summary>
         public IReadOnlyList<AIchatREVIT.Skills.Docx.DocxPartKind> ExtraParts { get; internal set; } = new AIchatREVIT.Skills.Docx.DocxPartKind[0];
+
+        /// <summary>DWG, DXF: số đoạn chữ font cũ đã giữ lại.</summary>
+        public int WithheldTexts { get; internal set; }
 
         /// <summary>PDF: tổng số trang (0 nếu không mở được).</summary>
         public int PageCount { get; internal set; }

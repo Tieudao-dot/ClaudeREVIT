@@ -23,6 +23,9 @@ namespace AIchatREVIT.Tools.Core
     {
         private const string Walls = "OST_Walls";
 
+        /// <summary>Số ký tự của tên sai được nhắc lại trong câu lỗi (không phải con số khách thấy trên mô hình).</summary>
+        private const int MaxShownName = 40;
+
         /// <summary>
         /// Một dòng một loại. Tên: số ít (list_elements, find_elements), số nhiều (create_schedule, tag_elements). <c>ost</c>:
         /// category Revit. <c>schedule</c>: category của bảng thống kê (null = không lập bảng). <c>tags</c>: cặp category gắn tag.
@@ -124,7 +127,19 @@ namespace AIchatREVIT.Tools.Core
         {
             List<ElementCategoryDef> list = allowed.ToList();
             ElementCategoryDef? found = list.FirstOrDefault(e => (plural ? e.Plural : e.Name) == name);
-            return found ?? throw new ToolException("Invalid arguments: " + path + ": unknown category \"" + (name.Length <= 40 ? name : name.Substring(0, 40) + "…")
+            if (found != null)
+            {
+                return found;
+            }
+
+            // Tên do trợ lý gửi: thành một dòng, cắt ngắn (không cắt đôi cặp surrogate) trước khi đưa vào câu lỗi.
+            string shown = OneLineText.Flatten(name);
+            if (shown.Length > MaxShownName)
+            {
+                shown = shown.Substring(0, char.IsHighSurrogate(shown[MaxShownName - 1]) ? MaxShownName - 1 : MaxShownName) + "…";
+            }
+
+            throw new ToolException("Invalid arguments: " + path + ": unknown category \"" + shown
                 + "\". Use one of: " + string.Join(", ", list.Select(e => "\"" + (plural ? e.Plural : e.Name) + "\"")) + ". Nothing was changed.");
         }
 
@@ -142,9 +157,9 @@ namespace AIchatREVIT.Tools.Core
             switch (category.Match)
             {
                 case CategoryMatch.BasicWall:
-                    return category.Has(element.RevitCategory) && !element.IsCurtainWall;
+                    return element.IsWall && category.Has(element.RevitCategory) && !element.IsCurtainWall;
                 case CategoryMatch.CurtainWall:
-                    return category.Has(element.RevitCategory) && element.IsCurtainWall;
+                    return element.IsWall && category.Has(element.RevitCategory) && element.IsCurtainWall;
                 case CategoryMatch.OtherFamily:
                     return PrimaryOf(element) == category;
                 default:
@@ -163,7 +178,9 @@ namespace AIchatREVIT.Tools.Core
                 return null;
             }
 
-            if (element.RevitCategory == Walls)
+            // Chỉ lớp Wall của Revit là "tường". Tường dựng tại chỗ (FamilyInstance) vẫn là family, DirectShape xếp vào Walls
+            // không thuộc loại nào, như trước đợt danh mục.
+            if (element.RevitCategory == Walls && element.IsWall)
             {
                 return All.FirstOrDefault(e => e.Primary && e.Match == (element.IsCurtainWall ? CategoryMatch.CurtainWall : CategoryMatch.BasicWall));
             }
@@ -344,6 +361,9 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>FamilyInstance thuộc category mô hình.</summary>
         public bool IsModelFamily { get; set; }
+
+        /// <summary>Phần tử là lớp <c>Wall</c> của Revit (không phải tường dựng tại chỗ hay DirectShape thuộc category Walls).</summary>
+        public bool IsWall { get; set; }
 
         public bool IsCurtainWall { get; set; }
 

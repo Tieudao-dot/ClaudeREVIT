@@ -63,20 +63,41 @@ namespace AIchatREVIT.Chat.Projects
                 return DocumentContent.Unreadable(ReadReason.PdfNotAvailable);
             }
 
+            (ReadReason reason, byte[]? output) = Exchange(
+                _launcher, _fileName, _arguments, content, Timeout, ProjectLimits.PdfHelperMemoryBytes, ProjectLimits.MaxPdfOutputBytes, token);
+            return output != null ? PdfHelperOutput.Parse(output, token)
+                : DocumentContent.Unreadable(reason == ReadReason.CadNotAvailable ? ReadReason.PdfNotAvailable : reason);
+        }
+
+        /// <summary>
+        /// Chạy một chương trình phụ đọc file của add-in (PDF; DWG, DXF ở <see cref="CadHelperReader"/>): đưa byte qua stdin, lấy
+        /// stdout. Trả về đầu ra khi thoát bình thường; null kèm lý do khi không chạy được (<see cref="ReadReason.CadNotAvailable"/>,
+        /// bên gọi đổi sang lý do của mình), quá hạn, sập hay đầu ra quá trần.
+        /// </summary>
+        internal static (ReadReason Reason, byte[]? Output) Exchange(
+            IProcessLauncher launcher,
+            string fileName,
+            IReadOnlyList<string> arguments,
+            byte[] content,
+            TimeSpan timeout,
+            long memoryBytes,
+            int maxOutputBytes,
+            CancellationToken token)
+        {
             IChildProcess process;
             try
             {
-                process = _launcher.Start(new ProcessStartSpec(_fileName, _arguments)
+                process = launcher.Start(new ProcessStartSpec(fileName, arguments)
                 {
-                    WorkingDirectory = Path.GetDirectoryName(_fileName),
+                    WorkingDirectory = Path.GetDirectoryName(fileName),
                     KillTreeOnClose = true,
-                    MemoryLimitBytes = ProjectLimits.PdfHelperMemoryBytes,
+                    MemoryLimitBytes = memoryBytes,
                 });
             }
             catch (Exception)
             {
-                // Bị phần mềm diệt virus chặn, file hỏng...: coi như máy này chưa đọc được PDF.
-                return DocumentContent.Unreadable(ReadReason.PdfNotAvailable);
+                // Bị phần mềm diệt virus chặn, file hỏng...: coi như máy này chưa đọc được loại file đó.
+                return (ReadReason.CadNotAvailable, null);
             }
 
             using (process)
@@ -88,25 +109,25 @@ namespace AIchatREVIT.Chat.Projects
                         Send(process.StandardInput!, content);
                         return true;
                     });
-                    Task<byte[]?> read = OnOwnThread(() => Receive(process.StandardOutput!, ProjectLimits.MaxPdfOutputBytes));
+                    Task<byte[]?> read = OnOwnThread(() => Receive(process.StandardOutput!, maxOutputBytes));
                     Task<byte[]?> errors = OnOwnThread(() => Receive(process.StandardError!, 0));
                     Task all = Task.WhenAll(write, read, errors, process.Exited);
 
                     // Đầu ra quá trần: dừng ngay, không chờ chương trình phụ tự thoát.
                     Task tooMuch = read.ContinueWith(t => t.Status == TaskStatus.RanToCompletion && t.Result == null ? Task.CompletedTask : all, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default).Unwrap();
-                    if (!tooMuch.Wait((int)Math.Max(0, Timeout.TotalMilliseconds), token))
+                    if (!tooMuch.Wait((int)Math.Max(0, timeout.TotalMilliseconds), token))
                     {
-                        return DocumentContent.Unreadable(ReadReason.TimedOut);
+                        return (ReadReason.TimedOut, null);
                     }
 
                     byte[]? output = read.Result;
                     return output == null || process.Exited.Result != 0
-                        ? DocumentContent.Unreadable(ReadReason.ReaderFailed)
-                        : PdfHelperOutput.Parse(output, token);
+                        ? (ReadReason.ReaderFailed, (byte[]?)null)
+                        : (ReadReason.None, output);
                 }
                 catch (AggregateException)
                 {
-                    return DocumentContent.Unreadable(ReadReason.ReaderFailed);
+                    return (ReadReason.ReaderFailed, null);
                 }
                 finally
                 {

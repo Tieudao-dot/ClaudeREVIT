@@ -25,6 +25,7 @@ Revit
                                     cổng an toàn và cổng "Xem trước" bọc ngoài (SafetyPreview.cs, N10) (không Revit, test được)
      └─ AIchatREVIT.Skills   Skill vẽ: ba nhãn Default / You / Admin, nhập / xuất, Markdown ↔ .docx, lệnh MCP list_skills / read_skill (không Revit, test được)
      └─ AIchatREVIT.PdfReader chương trình phụ (.exe riêng) đọc chữ PDF cho thư mục dự án, dùng PdfPig; add-in chạy nó, không tham chiếu mã
+     └─ AIchatREVIT.CadReader chương trình phụ (.exe riêng) đọc DWG, DXF cho thư mục dự án, dùng ACadSharp; add-in chạy nó, không tham chiếu mã
      └─ AIchatREVIT.Device   quản lý thiết bị: mã máy, phong bì có chữ ký của máy chủ Sheet, hỏi máy chủ ở luồng nền, trạng thái (không Revit, test được)
 ```
 

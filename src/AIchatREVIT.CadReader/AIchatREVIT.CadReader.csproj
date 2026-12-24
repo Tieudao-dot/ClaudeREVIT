@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Chương trình phụ đọc DWG, DXF của thư mục dự án (vẽ shop, việc A3). Nơi DUY NHẤT tham chiếu thư viện ACadSharp (chủ dự án
+    duyệt 24/12/2026: chạy riêng, bản ổn định 3.8.67, giấy phép MIT). Add-in không tham chiếu mã của nó: chỉ chạy file .exe,
+    đưa nội dung file qua stdin, đọc kết quả qua stdout. File cố ý làm sập thì chỉ tắt tiến trình này, không tắt Revit.
+    net48: bản đóng gói, dùng chung cho cả bốn đời Revit (chép vào AIchatREVIT\cad\ cạnh add-in). net10.0: để test chạy thật trên
+    máy không phải Windows.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net48;net10.0</TargetFrameworks>
+    <RootNamespace>AIchatREVIT.CadReader</RootNamespace>
+    <AssemblyName>AIchatREVIT.CadReader</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- Exe net48 mặc định chạy 32 bit khi là AnyCPU; Revit chỉ có 64 bit. -->
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Ghim đúng phiên bản ([..]): nâng phiên bản là việc chủ dự án duyệt. -->
+    <PackageReference Include="ACadSharp" Version="[3.8.67]" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AIchatREVIT.Json\AIchatREVIT.Json.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Con số giới hạn dùng chung với add-in: cùng một file mã. -->
+    <Compile Include="..\AIchatREVIT.Chat.Core\Projects\CadLimits.cs" Link="Shared\CadLimits.cs" />
+  </ItemGroup>
+</Project>

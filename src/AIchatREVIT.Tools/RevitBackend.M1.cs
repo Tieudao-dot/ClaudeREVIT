@@ -99,6 +99,7 @@ namespace AIchatREVIT.Tools
 
             // Tường không có Category (hiếm) vẫn là tường, như trước đợt danh mục.
             facts.RevitCategory = element is Wall ? "OST_Walls" : RevitCompat.OstName(element.Category);
+            facts.IsWall = element is Wall;
             facts.IsCurtainWall = element is Wall wall && wall.WallType?.Kind == WallKind.Curtain;
             facts.IsModelFamily = element is FamilyInstance && element.Category?.CategoryType == CategoryType.Model;
             return facts;

@@ -28,6 +28,9 @@
     -->
     <ProjectReference Include="..\AIchatREVIT.PdfReader\AIchatREVIT.PdfReader.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
                       SetTargetFramework="TargetFramework=net48" GlobalPropertiesToRemove="RevitVersion" OutputItemType="_AIchatREVITPdfReader" Private="false" />
+    <!-- Chương trình phụ đọc DWG, DXF (ACadSharp), cùng cách: chép vào thư mục con cad\. -->
+    <ProjectReference Include="..\AIchatREVIT.CadReader\AIchatREVIT.CadReader.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true"
+                      SetTargetFramework="TargetFramework=net48" GlobalPropertiesToRemove="RevitVersion" OutputItemType="_AIchatREVITCadReader" Private="false" />
   </ItemGroup>
 
   <ItemGroup>
@@ -70,6 +73,16 @@
       <_PdfReaderLicenses Include="$(RepoRoot)installer\giay-phep\*.txt" />
     </ItemGroup>
     <Copy SourceFiles="@(_PdfReaderLicenses)" DestinationFolder="$(_AddinPackageDir)AIchatREVIT\pdf\giay-phep" />
+    <PropertyGroup>
+      <_CadReaderDir>@(_AIchatREVITCadReader->'%(RootDir)%(Directory)')</_CadReaderDir>
+    </PropertyGroup>
+    <Error Condition="'$(_CadReaderDir)' == ''" Text="Khong thay ban build cua AIchatREVIT.CadReader." />
+    <ItemGroup>
+      <_CadReaderFiles Include="$(_CadReaderDir)**\*" />
+      <_CadReaderLicenses Include="$(RepoRoot)installer\giay-phep-cad\*.txt" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_CadReaderFiles)" DestinationFiles="@(_CadReaderFiles->'$(_AddinPackageDir)AIchatREVIT\cad\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(_CadReaderLicenses)" DestinationFolder="$(_AddinPackageDir)AIchatREVIT\cad\giay-phep" />
     <Copy SourceFiles="AIchatREVIT.addin" DestinationFolder="$(_AddinPackageDir)" />
     <Message Importance="high" Text="AIchatREVIT: ban add-in cho Revit $(RevitVersion) da xep vao $(_AddinPackageDir)" />
   </Target>

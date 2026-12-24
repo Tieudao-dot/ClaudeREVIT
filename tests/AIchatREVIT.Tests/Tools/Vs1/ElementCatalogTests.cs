@@ -139,7 +139,7 @@ namespace AIchatREVIT.Tests.Tools.Vs1
         [InlineData("OST_Levels", false, false, null)]
         public void PrimaryKind_IsAsBefore_ForTheOldCategories(string ost, bool curtain, bool family, string? expected)
         {
-            var facts = new ElementFacts { RevitCategory = ost, IsCurtainWall = curtain, IsModelFamily = family };
+            var facts = new ElementFacts { RevitCategory = ost, IsWall = ost == "OST_Walls", IsCurtainWall = curtain, IsModelFamily = family };
             Assert.Equal(expected, ElementCatalog.Default.PrimaryOf(facts)?.Name);
         }
 

@@ -138,7 +138,8 @@ namespace AIchatREVIT.Tests.Tools.Nc0
         {
             // Đợt vẽ shop A1: enum đổi thành chữ tự do (danh mục loại mở). Độ dài chữ mới thêm không chặt hơn nếu mọi giá trị
             // enum cũ vẫn lọt.
-            bool freedEnum = before["enum"].HasValue && !now["enum"].HasValue;
+            // Chỉ tham số "category" được mở enum; giá trị cũ còn được hiểu đúng kiểm ở ElementCatalogA1CheckTests.
+            bool freedEnum = before["enum"].HasValue && !now["enum"].HasValue && where.EndsWith(".category", System.StringComparison.Ordinal);
             if (freedEnum)
             {
                 Assert.All(before["enum"].Items.Select(v => v.AsString!), value =>

@@ -22,18 +22,23 @@ namespace AIchatREVIT.Chat.Projects
         private readonly IPdfTextReader? _pdf;
         private readonly ISuspectTextDetector _suspect;
         private readonly CloudFolders _cloud;
+        private readonly ICadTextReader? _cad;
 
-        public ProjectDocumentReader(IPdfTextReader? pdf = null, ISuspectTextDetector? suspect = null, CloudFolders? cloud = null)
+        public ProjectDocumentReader(IPdfTextReader? pdf = null, ISuspectTextDetector? suspect = null, CloudFolders? cloud = null, ICadTextReader? cad = null)
         {
             _pdf = pdf;
+            _cad = cad;
             _suspect = suspect ?? new LegacyFontDetector(); // không quên được: chữ nghi sai không bao giờ tới trợ lý
             _cloud = cloud ?? new CloudFolders();
         }
 
-        /// <summary>Bộ đọc của bản add-in đang chạy: PDF đọc bằng chương trình phụ cạnh add-in nếu có.</summary>
-        public static ProjectDocumentReader ForAddin(CloudFolders? cloud = null) => new ProjectDocumentReader(PdfHelperReader.ForAddinFolder(), null, cloud);
+        /// <summary>Bộ đọc của bản add-in đang chạy: PDF và DWG, DXF đọc bằng chương trình phụ cạnh add-in nếu có.</summary>
+        public static ProjectDocumentReader ForAddin(CloudFolders? cloud = null) =>
+            new ProjectDocumentReader(PdfHelperReader.ForAddinFolder(), null, cloud, CadHelperReader.ForAddinFolder());
 
         public bool PdfAvailable => _pdf != null;
+
+        public bool CadAvailable => _cad != null;
 
         /// <summary>Cho test: luồng đọc hiểu nội dung đã dừng hẳn.</summary>
         internal Action? ExtractionEnded { get; set; }
@@ -65,6 +70,11 @@ namespace AIchatREVIT.Chat.Projects
             if (file.Kind == ProjectFileKind.Pdf && _pdf == null)
             {
                 return DocumentContent.Unreadable(ReadReason.PdfNotAvailable);
+            }
+
+            if (file.Kind == ProjectFileKind.Cad && _cad == null)
+            {
+                return DocumentContent.Unreadable(ReadReason.CadNotAvailable);
             }
 
             var watch = Stopwatch.StartNew();
@@ -144,6 +154,8 @@ namespace AIchatREVIT.Chat.Projects
                     return Text(bytes, null, token);
                 case ProjectFileKind.Pdf:
                     return _pdf!.Read(bytes, token);
+                case ProjectFileKind.Cad:
+                    return _cad!.Read(bytes, _suspect, token);
                 default:
                     return DocumentContent.Unreadable(ReadReason.UnsupportedType);
             }
