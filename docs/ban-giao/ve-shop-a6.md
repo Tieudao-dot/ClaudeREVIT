@@ -75,3 +75,4 @@ Test: `tests/AIchatREVIT.Tests/Tools/VsA6/`, `FakeRevit.VsA6.cs`. Skill `ve-shop
 
 - Lệnh, lớp Revit, Revit giả, test, skill, tài liệu: xong.
 - Kết quả sau khi gộp `rvt/ve-shop` @ da81458 (24/12/2026): bốn đời 2024–2027 0 lỗi, 0 cảnh báo; biên dịch test ba nền 0 lỗi; `test-shards.sh` GREEN, 5878 test (net10.0).
+- Sau đó gộp thêm `rvt/ve-shop` @ 9045f75 (A7 dò va chạm): `test-shards.sh` GREEN, 5930 test, các trần chữ vẫn đạt; bốn đời build lại 0 lỗi.

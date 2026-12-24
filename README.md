@@ -316,6 +316,7 @@ Vẽ shop việc A5 (bản vẽ 2D): gói shop nay có 7 lệnh (cài đặt vie
 
 Vẽ shop việc A6 (đánh số, bảng vật tư): đánh mã mọi loại theo quy tắc (phần tử giống nhau chung mã), bảng khối lượng có tổng / gộp / lọc, đặt view và bảng lên tờ kèm ô khung tên, đối chiếu mã trên bản vẽ với bảng. Bàn giao [`docs/ban-giao/ve-shop-a6.md`](docs/ban-giao/ve-shop-a6.md), thử tay [`docs/checklist-ve-shop-a6.md`](docs/checklist-ve-shop-a6.md). Chưa thử trên Revit thật.
 Vẽ shop: lệnh ghi và xuất không chạy khi bạn đã đổi sang file Revit khác trong lúc lệnh chờ. Bàn giao [`docs/ban-giao/ve-shop-doi-file.md`](docs/ban-giao/ve-shop-doi-file.md), thử tay [`docs/checklist-ve-shop-doi-file.md`](docs/checklist-ve-shop-doi-file.md).
+Vẽ shop việc A7: lệnh `check_3d` dò va chạm (chỉ đọc), kể cả file Revit liên kết; bàn giao [`docs/ban-giao/ve-shop-a7.md`](docs/ban-giao/ve-shop-a7.md), thử tay [`docs/checklist-ve-shop-a7.md`](docs/checklist-ve-shop-a7.md). Chưa thử trên Revit thật.
 
 ## Cấu trúc
 

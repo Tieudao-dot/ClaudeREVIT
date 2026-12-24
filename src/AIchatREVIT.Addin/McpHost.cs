@@ -92,6 +92,7 @@ namespace AIchatREVIT.Addin
                 tools.PackContextSource = () => new PackContext(ProjectHost.Session?.FileBelongsToProject == true);
                 tools.PackFileStamp = () => ProjectHost.Session?.FileStamp;
                 tools.ActiveDocumentKey = () => activeDocument.Key; // lệnh ghi không chạy sang file khách đổi tới
+                tools.ElementViewer = new RevitElementViewer(); // vẽ shop A7: check_3d show
                 var options = new McpServerOptions
                 {
                     Instructions = ServerInstructions + PackInstructions.Suffix(tools.Packs),
