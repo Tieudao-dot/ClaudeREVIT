@@ -321,8 +321,16 @@ namespace AIchatREVIT.Tools
 
         public int Delete(IReadOnlyList<long> ids)
         {
-            ICollection<ElementId> deleted = _doc.Delete(ids.Select(RevitCompat.ToId).ToList());
-            return deleted?.Count ?? 0;
+            try
+            {
+                ICollection<ElementId> deleted = _doc.Delete(ids.Select(RevitCompat.ToId).ToList());
+                return deleted?.Count ?? 0;
+            }
+            catch (Autodesk.Revit.Exceptions.ArgumentException ex)
+            {
+                // Lỗi dùng thử S8: CanDeleteElement cho phép mà Revit vẫn từ chối (ý của nhánh rvt/fb-dung-thu-12-loi).
+                throw new ToolException(ToolErrors.DeleteRefusedByRevit, ex);
+            }
         }
 
         public void Move(IReadOnlyList<long> ids, Vector3 offset)
@@ -361,13 +369,6 @@ namespace AIchatREVIT.Tools
 
             result.Add(CopyToLevel(ids, step, GetLevel(targetLevelId.Value)));
             return result;
-        }
-
-        /// <summary>Tầng có cao độ hình học đúng bằng <paramref name="z"/> (sai số <see cref="ToolLimits.PointToleranceMm"/>), hoặc null.</summary>
-        private Level? LevelAt(double z)
-        {
-            double tolerance = Units.Mm(ToolLimits.PointToleranceMm);
-            return new FilteredElementCollector(_doc).OfClass(typeof(Level)).Cast<Level>().FirstOrDefault(l => System.Math.Abs(BaseZ(l) - z) < tolerance);
         }
 
         private static string What(Element element) =>

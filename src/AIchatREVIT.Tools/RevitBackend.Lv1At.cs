@@ -19,7 +19,7 @@ namespace AIchatREVIT.Tools
             var sketchMembers = new HashSet<long>(elements.OfType<Sketch>().SelectMany(s => s.GetAllElements()).Select(RevitCompat.IdValue));
             return elements
                 .Where(e => e.Category != null && e.Category.CategoryType == CategoryType.Model
-                    && !PlanCount.IsSketchHelper(e is Sketch || e is SketchPlane, sketchMembers.Contains(RevitCompat.IdValue(e.Id)),
+                    && !PlanCount.IsSketchHelper(e is Sketch || e is SketchPlane, e is CurveElement, sketchMembers.Contains(RevitCompat.IdValue(e.Id)),
                         RevitCompat.IdValue(e.Category.Id) == (long)BuiltInCategory.OST_SketchLines))
                 .Select(e => RevitCompat.IdValue(e.Id))
                 .ToList();

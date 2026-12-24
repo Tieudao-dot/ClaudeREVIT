@@ -6,7 +6,7 @@ Ba lỗi đã sửa và có bài test trên Revit giả (đỏ trước khi sử
 S4 còn một điểm chưa biết: phần tử thứ 5 mà Revit 2024 sinh cho mỗi sàn là gì; nếu nó không phải đường phác thảo thì lệnh
 vẫn tự huỷ, nhưng câu lỗi nay ghi số phần tử theo loại.
 
-Kiểm trên cloud: build bốn đời 0 lỗi 0 cảnh báo; biên dịch test ba nền 0 lỗi; `dotnet test` net10.0 6121 / 6121 đạt.
+Kiểm trên cloud: build bốn đời 0 lỗi 0 cảnh báo; biên dịch test ba nền 0 lỗi; `dotnet test` net10.0 6121 / 6121 ở đợt 1, 6144 / 6144 sau đợt 2 đạt.
 `tools/list` không đổi (không sửa mô tả, lược đồ lệnh).
 
 Nguồn API: file `RevitAPI.xml` đi kèm gói NuGet `Nice3point.Revit.Api.RevitAPI` 2024.0.0 (chỉ đọc, không chép vào repo).
@@ -54,11 +54,28 @@ Nguồn API: file `RevitAPI.xml` đi kèm gói NuGet `Nice3point.Revit.Api.Revit
 - **Test:** `RoomLayout_WithFloors_IsNotRolledBack`, `RunSteps_WithAFloorAndACeiling_…`,
   `ExtraElements_StillRollBack…`, `SketchHelpers_…`, `RevitLayer_CountsWithTheSketchRule…`.
 
+## Đợt 2: so với nhánh song song `rvt/fb-dung-thu-12-loi` @ `67bb8c0` (chỉ đọc)
+
+Đã gộp `origin/rvt/fb-dung-thu` (S6–S9) trước khi làm. Mỗi chỗ lấy về có bài đỏ trước, xanh sau.
+
+| Điểm | Lấy / sửa gì | Nguồn | Bài |
+| --- | --- | --- | --- |
+| S3: kiểm sau khi gắn tầng | Khung bao ngay sau khi chép so với sau khi gắn tầng; lệch quá `PointToleranceMm` thì huỷ cả lệnh. Đối chiếu cả đáy lẫn đỉnh (nhánh kia chỉ đáy). Cùng câu báo | nhánh song song | `CopyToLevel_ACopyThatLosesItsHeight_…`, `RevitLayer_ChecksTheHeightAfterAttaching` |
+| S3: Revit tự đổi tầng lúc chép (nhánh kia ghi đã thấy trên Revit 2024 với tường, cửa) | Công thức cũ đã đúng (độ lệch tính từ tầng HIỆN tại của bản chép, không cộng hai lần): bài kiểm xanh sẵn. Sửa thêm: family, sàn, trần đã được Revit gắn đúng tầng thì không đòi thông số độ lệch nữa | tự kiểm | `…AlreadyRelevelsTheCopy_…` (xanh sẵn), `…AlreadyAttached_NeedsNoOffsetParameter` |
+| S3: tầng đỉnh khi các tầng không đều | Trước: chỉ nhận tầng đúng cao độ, không có thì tường bỏ ràng buộc đỉnh, cột gắn tầng đích. Nay: tầng đúng cao độ trước; không có thì tầng phía trên tầng đích gần đỉnh nhất, bù độ lệch (đỉnh, chiều cao không đổi). Khác nhánh kia: (a) ưu tiên tầng giữ nguyên độ lệch đỉnh, không chỉ tầng gần đỉnh thật; (b) phía trên không có tầng nào thì tường thành chiều cao cố định, cột gắn tầng đích (nhánh kia để đỉnh ở tầng cũ, thấp hơn chân) | `LevelCopy.TopLevelFor` | `LevelCopyPlan_TopLevelFor`, `…UnevenLevels_…` |
+| S4: luật đếm | Nhánh kia: phác thảo, mặt phẳng phác, `OST_SketchLines`. Giữ thêm `Sketch.GetAllElements()` nhưng **thu hẹp còn `CurveElement`**, nên tường, sàn, cửa không thể lọt dù Revit trả gì. Giữ vì nét phác có kiểu nét khác `<Sketch>` (nếu có) vẫn bỏ được | tự xét | `SketchMembers_OnlyCurvesAreSketchHelpers` |
+| S8: Revit từ chối lúc xoá | `RevitWriter.Delete` bắt `ArgumentException`, báo câu rõ. Không đổi việc hỏi, không đường xoá mới, `SafetyBypassTests` không sửa | nhánh song song | `Delete_RefusedByRevit…`, `RevitLayer_TurnsARefusedDeletion…` |
+
+**Giới hạn có từ trước (không sửa):** chép lẫn phần tử đã ở tầng đích (không dời ngang) thì bản sao của nó nằm chồng lên
+gốc, trước và sau đợt này như nhau (chỉ khi MỌI phần tử đã ở tầng đích lệnh mới từ chối). Dầm vẫn bị từ chối "no base level".
+
 ## Chờ chủ dự án duyệt
 
 | Chữ cũ | Chữ / con số mới | Hiện ở đâu |
 | --- | --- | --- |
 | (không có) | " New elements by category: Walls 4, Floors 1, …." (tối đa `ToolLimits.MaxListItems` loại; loại không đọc được: "(unknown category)") | nối sau câu "The command created N elements but its approved plan listed only M…" (trợ lý đọc, có thể thuật lại) |
+| "Revit reported an error while running delete_elements: …" (câu thô của Revit) | "Revit does not allow one or more of these elements to be deleted on their own (…). The whole command was rolled back; nothing was deleted. Delete the elements one by one to find which, or delete the element that contains them if the user wants that." | `delete_elements`, `run_steps` (trợ lý đọc) |
+| (không có) | "… did not keep its height when it was put on <tầng>; copy it with dz_mm instead. The whole command was rolled back; nothing was changed." | `copy_elements to_level` (trợ lý đọc) |
 | (không có) | nhãn "Offset", "Base Offset" trong câu có sẵn "Revit did not accept \"…\" for the new …" | lỗi của `copy_elements to_level` |
 
 ## Cần thử lại trên Revit 2024 thật (trên bản sao)

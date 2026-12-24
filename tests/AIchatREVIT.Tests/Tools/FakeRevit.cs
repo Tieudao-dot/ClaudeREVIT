@@ -723,7 +723,7 @@ namespace AIchatREVIT.Tests.Tools
             WriteOp();
             if (ids.Any(id => Find(id)?.Extra.ContainsKey(FbUndeletableKey) == true))
             {
-                throw new ToolException(FbRevitCannotDelete);
+                throw new ToolException(ToolErrors.DeleteRefusedByRevit); // như RevitWriter.Delete khi Revit ném ArgumentException
             }
 
             HashSet<long> doomed = Dependents(new HashSet<long>(ids));

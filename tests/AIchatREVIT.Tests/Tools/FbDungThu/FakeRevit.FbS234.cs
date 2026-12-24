@@ -25,6 +25,15 @@ namespace AIchatREVIT.Tests.Tools
             }
         }
 
+        /// <summary>S3, đã thấy trên Revit 2024 (nhánh song song ghi): chép theo Z thì Revit tự gắn tường, cửa vào tầng ở độ cao mới.</summary>
+        public bool RevitRelevelsOnCopy { get; set; }
+
+        /// <summary>S3 (suy đoán): family không có thông số độ lệch nào ghi được.</summary>
+        public bool NoWritableOffset { get; set; }
+
+        /// <summary>S3 (suy đoán): Revit đổi được tầng nhưng không giữ độ lệch mới, phần tử nhảy cao độ.</summary>
+        public bool IgnoresNewOffset { get; set; }
+
         /// <summary>
         /// S3: cửa giữ tầng riêng khi tường chủ đổi tầng, và Revit kiểm cửa còn cắt đúng tường. Cao độ thật của phần tử giả = cao độ tầng + Z.
         /// </summary>
@@ -42,6 +51,7 @@ namespace AIchatREVIT.Tests.Tools
                     BaseLevelId = baseLevel.Id,
                     BaseElevation = baseLevel.ProjectElevation,
                     TopElevation = e.TopLevelId.HasValue ? Level(e.TopLevelId.Value).ProjectElevation : (double?)null,
+                    TopOffset = TopOffsetOf(e),
                     HostId = e.HostId,
                 });
             }
@@ -74,13 +84,41 @@ namespace AIchatREVIT.Tests.Tools
                         copy.HostId = map[copy.HostId!.Value];
                     }
 
+                    if (RevitRelevelsOnCopy)
+                    {
+                        double z = Physical(copy);
+                        if (Math.Abs(Level(copy.LevelId!.Value).ProjectElevation + group.Rise - target.ProjectElevation) < Mm(1))
+                        {
+                            copy.LevelId = target.Id;
+                            copy.Z = z - target.ProjectElevation; // cùng chỗ, độ lệch tính theo tầng mới
+                        }
+                    }
+
                     LevelInfo current = Level(copy.LevelId!.Value);
-                    copy.Z = LevelCopyPlan.Offset(current.ProjectElevation, copy.Z, target.ProjectElevation);
+                    double bottom = current.ProjectElevation + copy.Z;
+                    bool onTarget = current.Id == target.Id;
+                    if (NoWritableOffset && !LevelCopyPlan.AlreadyAttached(onTarget, original.TopLevelId.HasValue))
+                    {
+                        throw new ToolException("Revit giả: phần tử cannot be put on another level (không có độ lệch ghi được).");
+                    }
+
+                    copy.Z = IgnoresNewOffset ? copy.Z : LevelCopyPlan.Offset(current.ProjectElevation, copy.Z, target.ProjectElevation);
                     copy.LevelId = target.Id;
                     if (!hosted && original.TopLevelId.HasValue)
                     {
-                        double top = group.TopElevation!.Value + group.Rise;
-                        copy.TopLevelId = Levels.FirstOrDefault(l => Math.Abs(l.ProjectElevation - top) < Mm(1))?.Id;
+                        double offset = group.TopOffset;
+                        double sameOffset = group.TopElevation!.Value + group.Rise;
+                        int? index = LevelCopyPlan.TopLevelFor(Levels.Select(l => l.ProjectElevation).ToList(), target.ProjectElevation, sameOffset, sameOffset + offset, Mm(1));
+                        copy.TopLevelId = index.HasValue ? Levels[index.Value].Id : (long?)null;
+                        if (index.HasValue)
+                        {
+                            copy.Extra["lv1l1.topOffset"] = sameOffset + offset - Levels[index.Value].ProjectElevation;
+                        }
+                    }
+
+                    if (LevelCopyPlan.Moved(bottom, bottom, Physical(copy), Physical(copy), Mm(1)))
+                    {
+                        throw new ToolException(LevelCopyPlan.HeightNotKept(copy.Name, target.Name));
                     }
                 }
 
@@ -99,6 +137,8 @@ namespace AIchatREVIT.Tests.Tools
             return created;
         }
 
+        private static double TopOffsetOf(FakeElement element) => element.Extra.TryGetValue("lv1l1.topOffset", out object? o) && o is double d ? d : 0;
+
         public double Physical(FakeElement element) => Level(element.LevelId!.Value).ProjectElevation + element.Z;
 
         /// <summary>
@@ -116,7 +156,7 @@ namespace AIchatREVIT.Tests.Tools
                 for (int i = 0; i <= edges; i++)
                 {
                     bool member = i < edges;
-                    if (!PlanCount.IsSketchHelper(false, member, !member))
+                    if (!PlanCount.IsSketchHelper(false, true, member, !member))
                     {
                         yield return (owner.Id * 1000) + i;
                     }

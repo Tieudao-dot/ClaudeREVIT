@@ -12,10 +12,11 @@ namespace AIchatREVIT.Tools.Core
     public static class PlanCount
     {
         /// <param name="isSketchOrSketchPlane">Chính phác thảo hay mặt phẳng phác.</param>
+        /// <param name="isCurve">Là đường (<c>CurveElement</c>): chỉ đường mới được bỏ vì thuộc phác thảo; phần tử khác vẫn đếm.</param>
         /// <param name="belongsToASketch">Nằm trong <c>Sketch.GetAllElements()</c> (đường, mặt phẳng tham chiếu, kích thước của phác thảo).</param>
         /// <param name="isSketchLine">Đường mang kiểu nét &lt;Sketch&gt; (<c>OST_SketchLines</c>); khách không vẽ được đường mô hình kiểu này.</param>
-        public static bool IsSketchHelper(bool isSketchOrSketchPlane, bool belongsToASketch, bool isSketchLine) =>
-            isSketchOrSketchPlane || belongsToASketch || isSketchLine;
+        public static bool IsSketchHelper(bool isSketchOrSketchPlane, bool isCurve, bool belongsToASketch, bool isSketchLine) =>
+            isSketchOrSketchPlane || isSketchLine || (isCurve && belongsToASketch);
 
         /// <summary>
         /// Phần nối vào câu lỗi "tạo thừa": mọi phần tử mới đếm theo category (tên category của Revit, không tên phần tử của dự án), để lần
