@@ -149,6 +149,14 @@ namespace AIchatREVIT.Tests.Tools.Nc4
                 {
                     string tool = call.Split('|')[0];
                     string rest = call.Split('|')[1];
+
+                    // Vẽ shop A6: gắn tag được trên mặt cắt, mặt đứng, chi tiết (ShopTakeoffToolTests); kích thước theo trục thiếu through vẫn bị từ chối.
+                    if (tool == AnnotationTools.TagElements && view.Extra.TryGetValue("nc3.kind", out object? kind)
+                        && kind is "Section" or "Elevation" or "Detail")
+                    {
+                        continue;
+                    }
+
                     AssertRefusedAsNotAPlan(_h.Fail(tool, "{\"view_id\":" + view.Id + "," + rest + "}"), view);
                     AssertRefusedAsNotAPlan(_h.Fail(tool, "{\"view\":\"" + view.Name + "\"," + rest + "}"), view);
 

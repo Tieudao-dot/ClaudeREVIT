@@ -1823,6 +1823,8 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `CreateEverything()` gồm gói; mẫu lệnh ghi của gói dùng `[PackWriteSampleSet]`.
 - Vẽ shop, việc A5 (24/12/2026, chi tiết `docs/ban-giao/ve-shop-a5.md`): bảy lệnh bản vẽ 2D trong gói shop (`Groups/Shop*.cs`), nâng `create_views`, `create_dimensions`, `tag_elements`;
   con số ở `ToolLimits.VsA5.cs`; xếp chuỗi kích thước thuần ở `Tools.Core/Layout/PlanDimensionLayout.cs`; phần Revit `RevitWriter.VsA5.cs`, `RevitBackend.VsA5.cs`; test `Tools/VsA5/`. Chưa chạy trên Revit thật.
+- Vẽ shop, việc A6 (24/12/2026, chi tiết `docs/ban-giao/ve-shop-a6.md`): `number_by_rule`, `check_drawing_codes`, `create_takeoff_schedule`, `place_on_sheet` trong gói shop
+  (`Groups/Shop{Numbering,Schedule,Sheet}Tools.cs`); gom và sinh mã ở `Tools.Core/Layout/CodeRules.cs`, xếp tờ ở `Layout/SheetPacking.cs` (thuần); số ở `ToolLimits.VsA6.cs`; test `Tools/VsA6/`. Chưa chạy trên Revit thật.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

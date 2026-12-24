@@ -23,6 +23,11 @@ namespace AIchatREVIT.Tools.Core
                 ShopAnnotateTools.Group,
                 ShopDimensionTools.Group,
 
+                // a6: đánh số, bảng vật tư, đặt lên tờ (nhóm tên "shop-a6-…") thêm ngay dưới dòng này.
+                ShopNumberingTools.Group,
+                ShopScheduleTools.Group,
+                ShopSheetTools.Group,
+
                 // a7: dò va chạm (nhóm tên "shop-a7-…") thêm ngay dưới dòng này.
 
                 // a8: lần sửa, xuất (nhóm tên "shop-a8-…") thêm ngay dưới dòng này.
@@ -40,6 +45,9 @@ namespace AIchatREVIT.Tools.Core
                 PackStep.Create(ShopDimensionTools.AutoDimensionPlan, "kích thước"),
                 PackStep.Edit(ShopViewTools.SetViewSettings),
                 PackStep.Edit(ShopViewTools.SetViewVisibility),
+                PackStep.Edit(ShopNumberingTools.NumberByRule),
+                PackStep.Create(ShopScheduleTools.CreateTakeoffSchedule, "bảng khối lượng"),
+                PackStep.Edit(ShopSheetTools.PlaceOnSheet),
             },
             skills: new[] { "ve-shop" });
 

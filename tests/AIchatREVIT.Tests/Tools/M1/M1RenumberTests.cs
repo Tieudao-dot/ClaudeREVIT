@@ -107,8 +107,11 @@ namespace AIchatREVIT.Tests.Tools.M1
             Assert.Contains("start, step and digits are for mode \"sequence\"",
                 _h.Fail(NumberingTools.RenumberElements, "{\"element_ids\":" + M1Scene.Ids(doors) + ",\"mode\":\"by_room\",\"start\":5}"));
             Assert.Contains("mixes", _h.Fail(NumberingTools.RenumberElements, "{\"element_ids\":[" + room.Id + "," + doors[0].Id + "],\"mode\":\"sequence\"}"));
-            FakeElement wall = Revit.AddWall(new XY(0, 0), new XY(1000, 0));
-            Assert.Contains("Allowed: door, window, room", _h.Fail(NumberingTools.RenumberElements, "{\"element_ids\":[" + wall.Id + "],\"mode\":\"sequence\"}"));
+            // Vẽ shop A6: mọi loại trong danh mục nay đánh số được (kể cả tường); trục và tầng vẫn không.
+            FakeElement grid = Revit.AddElement("Grids", "1");
+            string refused = _h.Fail(NumberingTools.RenumberElements, "{\"element_ids\":[" + grid.Id + "],\"mode\":\"sequence\"}");
+            Assert.Contains("Allowed: wall, ", refused);
+            Assert.Contains("Levels and grids are not changed in bulk", refused);
             Assert.Contains("line breaks", _h.Fail(NumberingTools.RenumberElements, "{\"element_ids\":[" + room.Id + "],\"prefix\":\"A\\nB\"}"));
             Assert.Empty(Revit.Committed);
         }
