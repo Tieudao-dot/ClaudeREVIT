@@ -874,6 +874,11 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   Ba commit `02042b0`, `de9693f`, `62dc6c4` có dòng thừa `Claude-Session` (không viết lại lịch sử). Chưa chạy trên Revit
   thật; skill `ve-shop` chưa vào bộ cài. Điểm chờ chủ dự án duyệt: `docs/ve-shop/cho-duyet.md` trên `rvt/ve-shop`. Bộ cài
   thử chuyển thread Lưu trữ bộ cài.
+- **24/12/2026, thẻ hỏi khi đổi file trước lúc trợ lý gọi lệnh** (chủ dự án chốt trong thread Vẽ shop, thread báo nguyên văn
+  "Thêm thẻ hỏi"): khách gửi tin ở file A rồi đổi sang file B trước khi trợ lý gọi lệnh thì add-in hiện thẻ hỏi "ghi vào
+  file này?" trước khi ghi. Làm trên `rvt/ve-shop-hoi-file` (tách từ `rvt/ve-shop` @ `116bcd4`), agent khác test, gộp vào
+  `rvt/ve-shop`. Bản thử 26.12.7 đã ra (thread Lưu trữ, dòng 18, `rvt/luu-tru-bo-cai` @ `c01cb79`) không đổi; ra bản mới
+  hay không thì hỏi chủ dự án.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
