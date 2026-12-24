@@ -857,6 +857,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   A2, A3; đợt 2 B2 rồi A5, A4 song song; đợt 3 A6, A7, A9; đợt 4 A8; đợt 5 B1; cuối: gộp, test tổng, rồi mới CI. Nhánh
   `rvt/ve-shop` và `rvt/ve-shop-<việc>`, không đuôi `-test` tới bước cuối. Lời dặn tự quyết này chỉ cho thread Vẽ shop
   và việc vẽ shop; việc luôn phải hỏi (main, PR, tag, phát hành, xoá dữ liệu, thư viện ngoài khác) vẫn phải hỏi.
+- **24/12/2026, lỗi lệnh vẽ có thể ghi nhầm sang file Revit khác** (thread Vẽ shop báo, có từ trước, gồm cả bản 26.12.6;
+  luồng chính chưa tự kiểm): khách đổi sang file Revit khác lúc lệnh ghi của lõi còn chờ thì lệnh có thể vẽ vào file
+  kia. Chủ dự án trả lời câu hỏi của luồng chính, nguyên văn: "sửa trong nhánh vẽ shop và gửi feedback lỗi đó về QnA lưu
+  lại vấn đề ở đó để tớ nghiên cứu". Thread Vẽ shop sửa trong `rvt/ve-shop` (chốt chặn cho mọi lệnh ghi của lõi, agent
+  khác test); thread "AIchatREVIT: QnA" (mở lại 24/12 sau khi đã lưu trữ sáng cùng ngày) giữ mô tả vấn đề để chủ dự án
+  nghiên cứu. Câu báo khách thấy khi bị chặn chờ duyệt.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
