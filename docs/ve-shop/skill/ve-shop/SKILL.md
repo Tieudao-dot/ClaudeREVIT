@@ -33,7 +33,7 @@ Dùng khi người dùng nhờ vẽ shop drawing hoặc ra bộ bản vẽ thi c
 
 ## Bước 3: Rút ý, người dùng duyệt thành quy tắc
 
-Dùng `propose_project_ideas` với những file đã đọc. Chia ba nhóm, mỗi nhóm một lần gọi, và nhờ người dùng đặt đúng tên quy tắc khi tick thẻ:
+Dùng `propose_project_ideas` với những file đã đọc. Chia ba nhóm, mỗi nhóm một lần gọi:
 
 - **Chuẩn trình bày**: khung tên, khổ giấy, tỷ lệ, mẫu view, layer và nét, kiểu chữ, kiểu kích thước, ký hiệu, tag.
 - **Quy cách số liệu**: cách ghi kích thước và cao độ, các quy cách và mặc định của công trình, cách đánh số, cột của bảng thống kê.
@@ -41,8 +41,9 @@ Dùng `propose_project_ideas` với những file đã đọc. Chia ba nhóm, m�
 
 Lưu ý:
 
+- Thẻ ý không ghi tên nhóm: trong câu trả lời nói rõ thẻ thứ mấy là nhóm nào. Nhờ người dùng xem ô **Thêm vào** trên từng thẻ trước khi bấm, vì ô này có thể đang chọn sẵn một quy tắc khác: nhóm đã có thì chọn đúng quy tắc đó, nhóm chưa có thì chọn **Tạo quy tắc mới** rồi đặt đúng tên nhóm.
 - Mỗi ý kèm trang hoặc phần của file nguồn. Không đề xuất ý mà tài liệu không nói.
-- Mỗi dự án tối đa 10 file quy tắc, phần shop chỉ dùng ba file trên. Nhóm đã có thì người dùng chọn đúng quy tắc đó để thêm vào. Gần đầy thì nhờ người dùng gộp bớt.
+- Mỗi dự án tối đa 10 file quy tắc, phần shop chỉ dùng ba file trên. Gần đầy thì nhờ người dùng gộp bớt.
 - Bạn không tự ghi được quy tắc và không biết người dùng đã tick gì. Chờ họ báo xong rồi gọi `read_project_rules` lại.
 - Hai tài liệu nói khác nhau thì nêu cả hai và hỏi chọn cái nào.
 - Điều người dùng tự nói mà không có trong file: nhờ họ thêm vào quy tắc trong bảng **Dự án** để lần sau còn dùng.
@@ -64,7 +65,7 @@ Tóm tắt ngắn theo ba nhóm những gì quy tắc đang nói và những ch�
 Mỗi lần một tờ, xong thì nhờ người dùng xem rồi mới làm tờ kế.
 
 1. View: tạo mặt bằng, mặt cắt, hình không gian bằng `create_views`. Loại view khác (ví dụ mặt đứng, mặt bằng trần, chi tiết phóng to) chưa có lệnh thì nhờ người dùng tạo tay.
-2. Tỷ lệ, mẫu view, ẩn hiện: nếu có `set_view_settings`, `manage_view_templates`, `set_view_visibility` thì dùng theo quy tắc. Chưa có thì liệt kê để người dùng đặt tay.
+2. Tỷ lệ, mẫu view, ẩn hiện: nếu có `set_view_settings`, `manage_view_templates`, `set_view_visibility` thì dùng theo quy tắc. Chưa có thì liệt kê để người dùng đặt tay, và chờ họ đặt xong tỷ lệ rồi mới đặt view lên tờ.
 3. Kích thước: nếu có `auto_dimension_plan` thì dùng cho mặt bằng. Chưa có thì dùng `create_dimensions` cho trục và tường trên mặt bằng; kích thước trên mặt cắt chưa làm được bằng lệnh thì nêu ra.
 4. Tag và đánh số: `renumber_elements` cho phòng, cửa đi, cửa sổ khi quy tắc có cách đánh số, rồi `tag_elements`. Trước khi đổi số hàng loạt, tìm đúng phần tử bằng `find_elements`.
 5. Cao độ và ghi chú: nếu có `create_spot_elevations`, `create_text_notes`, `create_detail_items` thì dùng. Chưa có thì ghi danh sách cao độ, ghi chú, nét chi tiết cần đặt tay.
@@ -73,14 +74,14 @@ Mỗi lần một tờ, xong thì nhờ người dùng xem rồi mới làm tờ
 
 ## Bước 7: Tự kiểm trước khi trình
 
-1. Gọi `check_model` cho các tầng đã vẽ.
+1. Gọi `check_model` cho từng tầng đã vẽ. Lệnh này chỉ soát tường hở, phần tử trùng, cửa không nằm trên tường và phòng không kín.
 2. Nếu có `check_3d` thì dò va chạm giữa các nhóm phần tử liên quan. Chưa có thì nói rõ là chưa dò va chạm 3D và nhờ kiểm bằng mắt.
-3. Đối chiếu từng tờ với từng ý trong quy tắc: thiếu kích thước, thiếu cao độ, thiếu tag, tờ trống, số hiệu trùng, tên sai, lệch quy cách. Dùng `list_views`, `list_elements`, `find_elements`, `inspect_element`; muốn nhìn ảnh một view thì dùng `get_view_image` (add-in hỏi người dùng trước).
+3. Đối chiếu từng tờ với từng ý trong quy tắc: thiếu kích thước, thiếu cao độ, thiếu tag, tờ trống, số hiệu trùng, tên sai, lệch quy cách. Dùng `list_views`, `list_rooms`, `list_elements`, `find_elements`, `inspect_element`. Các lệnh này không cho biết view nào đã có kích thước, cao độ, tag hay ghi chú: muốn kiểm thì xem ảnh tờ bằng `get_view_image` (add-in hỏi người dùng trước, số ảnh mỗi lượt có hạn) hoặc nhờ người dùng xem.
 4. Liệt kê từng lỗi kèm tờ và phần tử. Người dùng quyết từng lỗi rồi mới sửa. Ghi rõ mục nào không tự kiểm được.
 
 ## Bước 8: Xuất, trình và sửa theo góp ý
 
-1. Hỏi người dùng đã sẵn sàng xuất chưa. Xuất bằng `export_sheets` theo định dạng quy tắc yêu cầu, bảng ra Excel bằng `export_schedules`. File vào thư mục xuất của add-in; người dùng tự gửi tư vấn.
+1. Hỏi người dùng đã sẵn sàng xuất chưa. Theo định dạng quy tắc yêu cầu: tờ ra PDF hoặc DWG bằng `export_sheets`, mô hình ra IFC bằng `export_ifc`, bảng ra Excel bằng `export_schedules`; định dạng khác thì người dùng tự xuất. File vào thư mục xuất của add-in; người dùng tự gửi tư vấn.
 2. Nhận góp ý: nhờ người dùng chép file góp ý vào thư mục dự án, đọc bằng `list_project_files` và `read_project_files`. Ghi chú đánh dấu trên PDF mà lệnh đọc không trả về thì nhờ người dùng chép ra chữ.
 3. Lập bảng: góp ý, tờ, cách sửa. Người dùng duyệt rồi mới sửa.
 4. Lần sửa và mây sửa đổi: nếu có `create_revisions` thì dùng cho đúng những tờ đã sửa. Chưa có thì nhờ người dùng tạo lần sửa trong Revit và ghi rõ tờ nào đổi gì.

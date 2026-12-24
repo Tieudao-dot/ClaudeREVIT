@@ -7,7 +7,8 @@ dùng ổn mới đưa vào bộ cài.
 
 1. Chép file `SKILL.md` (hoặc `SKILL-VE-SHOP.md`) về máy.
 2. Trong khung chat: **Thêm ▾** → **Skill vẽ** → **Thêm…** → chọn file.
-3. Đọc nội dung, bấm Lưu. Skill hiện nhãn `You`, tên `ve-shop`, **đang tắt**: tích ô cạnh tên để bật.
+3. Đọc nội dung, bấm **Thêm**. Skill hiện nhãn `You`, tên `ve-shop`. Nếu để trống ô **Bật skill sau khi lưu** thì skill **đang tắt**: tích ô
+   cạnh tên để bật.
 4. Gọi bằng cách gõ `/ve-shop` rồi nói việc cần làm, ví dụ `/ve-shop làm bộ shop tường và sàn tầng trệt`.
 
 Skill không chứa số liệu nào: quy cách lấy từ quy tắc của dự án đang mở (bảng **Dự án**). Đổi chuẩn công trình thì đổi quy

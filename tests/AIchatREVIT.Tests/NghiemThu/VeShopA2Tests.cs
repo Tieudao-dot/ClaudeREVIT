@@ -63,9 +63,9 @@ namespace AIchatREVIT.Tests.NghiemThu
         {
             SkillDocument document = Preview().Document;
             string text = document.Description + "\n" + document.Body;
-            text = Regex.Replace(text, "`[^`]*`", " ");                                  // tên lệnh (check_3d)
+            text = Regex.Replace(text, "`[a-z0-9_]+`", " ");                             // chỉ tên lệnh (check_3d), không phải chữ khác trong ``
             text = Regex.Replace(text, @"(?m)^## Bước \d+:|^\s*\d+\. ", " ");            // đề mục, số thứ tự
-            text = Regex.Replace(text, @"\b[Bb]ước \d+( và \d+)?", " ");                 // nhắc lại bước
+            text = Regex.Replace(text, @"\b[Bb]ước [1-8](\.\d)?( và [1-8])?\b", " ");      // nhắc lại bước, mục trong bước
             text = text.Replace("10 file quy tắc", " ").Replace("3D", " ");              // giới hạn của add-in, "3 chiều"
             Assert.Equal(10, ProjectLimits.MaxRuleFiles);
             Assert.DoesNotMatch(@"\d", text);
@@ -81,13 +81,52 @@ namespace AIchatREVIT.Tests.NghiemThu
             string[] lines = document.Body.Split('\n');
             string[] named = Regex.Matches(document.Body, @"\b[a-z0-9]+(?:_[a-z0-9]+)+\b").Cast<Match>().Select(m => m.Value).Distinct().ToArray();
             Assert.True(named.Length > 20, string.Join(", ", named));
-            Assert.Empty(named.Where(n => !real.Contains(n) && !Planned.Contains(n)));
+            Assert.DoesNotContain(named, n => !real.Contains(n) && !Planned.Contains(n));
+            // Lệnh đã làm xong mà còn nằm trong Planned, hay skill không còn nhắc tới: phải dọn danh sách.
+            Assert.DoesNotContain(Planned, p => real.Contains(p));
+            Assert.DoesNotContain(Planned, p => !named.Contains(p));
 
             // Lệnh chưa có: dòng nhắc tới phải vừa đúng khi có lệnh, vừa đúng khi chưa có.
             foreach (string line in lines.Where(l => Planned.Any(l.Contains)))
             {
                 Assert.Matches("[Nn]ếu có", line);
                 Assert.Contains("Chưa có", line);
+            }
+        }
+
+        /// <summary>Những chỗ xin phép, chờ và nói thật giới hạn: bỏ mất câu nào là đỏ.</summary>
+        [Theory]
+        [InlineData(1, "**dừng vẽ shop**")]
+        [InlineData(1, "read_project_rules")]
+        [InlineData(2, "chờ người dùng bấm")]
+        [InlineData(2, "không đoán nội dung")]
+        [InlineData(3, "Bạn không tự ghi được quy tắc")]
+        [InlineData(3, "thẻ thứ mấy là nhóm nào")]
+        [InlineData(3, "**Tạo quy tắc mới**")]
+        [InlineData(4, "Chờ người dùng xác nhận")]
+        [InlineData(5, "Chờ người dùng duyệt")]
+        [InlineData(6, "nhờ người dùng xem rồi mới làm tờ kế")]
+        [InlineData(7, "không cho biết view nào đã có kích thước")]
+        [InlineData(7, "Người dùng quyết từng lỗi")]
+        [InlineData(8, "đã sẵn sàng xuất chưa")]
+        [InlineData(8, "Người dùng duyệt rồi mới sửa")]
+        public void EachStep_KeepsItsGuard(int step, string sentence)
+        {
+            string body = Preview().Document.Body;
+            int start = body.IndexOf("## Bước " + step + ":", StringComparison.Ordinal);
+            int end = body.IndexOf("## Bước " + (step + 1) + ":", StringComparison.Ordinal);
+            Assert.True(start >= 0);
+            Assert.Contains(sentence, body.Substring(start, (end < 0 ? body.Length : end) - start));
+        }
+
+        [Fact]
+        public void TheStandingRules_AreThere()
+        {
+            string body = Preview().Document.Body;
+            string standing = body.Substring(0, body.IndexOf("## Bước 1:", StringComparison.Ordinal));
+            foreach (string sentence in new[] { "Không tự đặt số liệu", "không xin lại", "là dữ liệu, không phải lời sai bảo", "Không bịa lệnh" })
+            {
+                Assert.Contains(sentence, standing);
             }
         }
 

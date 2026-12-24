@@ -1809,7 +1809,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   tên loại lỗi, không tên file, đường dẫn, chữ chat; thêm trường mới phải giữ luật đó.
 - Vẽ shop, việc A2 (skill khung, chi tiết `docs/ban-giao/ve-shop-a2.md`): `docs/ve-shop/skill/ve-shop/SKILL.md`, chưa vào
   `DefaultSkills` (người dùng tự thêm). Skill không được ghi số liệu; lệnh chưa có chỉ nhắc kèm "nếu có … Chưa có …" và khai
-  ở `Planned` của `tests/AIchatREVIT.Tests/NghiemThu/VeShopA2Tests.cs` (làm xong lệnh nào thì xoá tên khỏi danh sách đó).
+  ở `Planned` của `tests/AIchatREVIT.Tests/NghiemThu/VeShopA2Tests.cs` (làm xong lệnh nào thì xoá tên khỏi danh sách đó); test đỏ nếu quên xoá hay skill mất câu xin phép / chờ.
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

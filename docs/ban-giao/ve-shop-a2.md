@@ -30,7 +30,8 @@ Danh sách "sẽ có" là `Planned` trong `VeShopA2Tests`: `set_view_settings`, 
 `create_text_notes`, `create_spot_elevations`, `auto_dimension_plan`, `create_detail_items` (A5), `check_3d` (A7),
 `create_revisions` (A8). Skill đã viết "nếu có … Chưa có …" nên làm xong lệnh chỉ cần xoá tên khỏi danh sách. Lệnh đặt tên
 khác kế hoạch thì sửa tên trong skill. A6 (đánh số mọi loại, bảng lên tờ), A8 (xuất theo chuẩn layer), A9 (ghi chú PDF), B1
-(lưu danh sách tờ, sổ trình duyệt): skill đang nói theo lệnh hiện có; làm xong nên sửa các câu ở bước 6.4, 6.7, 8.1, 8.2 và
+(lưu danh sách tờ, sổ trình duyệt): skill đang nói theo lệnh hiện có (A5 cũng nâng `create_views`, `create_dimensions`,
+`tag_elements`: sửa bước 6.1, 6.3, 6.4); làm xong nên sửa các câu ở bước 6.4, 6.7, 8.1, 8.2 và
 5.4 cho khớp.
 
 ## Quyết định tự chọn
