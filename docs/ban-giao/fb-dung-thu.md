@@ -44,7 +44,7 @@ Mọi lần "Không" không do bấm nút trên thẻ đều ghi một mã lý d
 
 ## Cách test
 
-`tests/AIchatREVIT.Tests/Tools/DungThu/SelftestFixTests.cs` (45 bài). Revit giả thêm các điểm chặt hơn ở `FakeRevit.DungThu.cs`; mỗi điểm ghi đã đối chiếu
+`tests/AIchatREVIT.Tests/Tools/DungThu/SelftestFixTests.cs` (45 bài), test độc lập thêm 23 bài ở `SelftestFixAttackTests.cs` (`docs/ban-giao/fb-dung-thu-test.md`). Revit giả thêm các điểm chặt hơn ở `FakeRevit.DungThu.cs`; mỗi điểm ghi đã đối chiếu
 Revit thật hay suy đoán. S1, S2 và phần gắn tầng của S3 chỉ canh được bằng cách đọc mã nguồn: giữ cho cách sửa không bị gỡ mất, không chứng minh Revit chấp nhận.
 
 Bài canh cũ đổi nội dung, đúng phạm vi đã duyệt:
@@ -56,7 +56,7 @@ Bài canh cũ đổi nội dung, đúng phạm vi đã duyệt:
 | `Lv1L1StaticTests.StairsFollowUp_…` | điều kiện mở nhóm thêm `RemoveRailings`; thêm canh gỡ lan can đứng trước nối tầng | S10 |
 | `Lv1L2Tests.CreateRooms_Auto_…` | phòng diện tích 0: từ "huỷ cả lệnh" sang "bỏ riêng phòng đó" | S9; ca mọi phòng diện tích 0 vẫn huỷ có bài riêng |
 
-Kết quả: net10.0 6141/6141; add-in 2024, 2025, 2026, 2027 build 0 lỗi 0 cảnh báo.
+Kết quả (sau test độc lập và hai sửa cuối: che chữ `errors.log`, từ chối đường nét ở `to_level`): net10.0 6164/6164; add-in 2024, 2025, 2026, 2027 build 0 lỗi 0 cảnh báo.
 
 ## Quyết định tự chọn
 
@@ -78,4 +78,6 @@ Không có con số mới khách gặp. Câu chữ mới đều là tiếng Anh 
 
 - Mọi phần trong `src/AIchatREVIT.Tools` và cửa sổ thẻ chưa chạy trên Revit thật. Checklist: `docs/checklist-fb-dung-thu.md`.
 - `copy_elements` sang tầng còn từ chối dầm (đọc nhầm là không có tầng chân); chọn lẫn phần tử đã ở tầng đích thì bản sao của nó nằm chồng lên gốc. Có từ trước.
+- S3 kiểm cao độ đáy bản sao, không kiểm đỉnh. S8: chế độ Xem trước của `run_steps` không kiểm phần tử khoá.
+- S10: gỡ lan can hỏng thì cầu thang vẫn được tạo, kèm cảnh báo (không huỷ cả lệnh).
 - Q1 đến Q5 của danh sách chưa làm.

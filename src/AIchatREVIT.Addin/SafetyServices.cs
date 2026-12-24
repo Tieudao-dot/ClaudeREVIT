@@ -149,7 +149,8 @@ namespace AIchatREVIT.Addin
         {
             try
             {
-                return new ErrorJournal(new CommandLogFile(LogDirectory, SensitiveText.Redact, filePrefix: ErrorJournal.FilePrefix, header: ErrorJournal.Header).AppendLine);
+                var file = new CommandLogFile(LogDirectory, SensitiveText.Redact, filePrefix: ErrorJournal.FilePrefix, header: ErrorJournal.Header);
+                return new ErrorJournal(line => file.AppendLine(SensitiveText.Redact(line))); // AppendLine tự nó không che chữ
             }
             catch (Exception)
             {

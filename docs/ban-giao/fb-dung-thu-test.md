@@ -18,6 +18,8 @@ Nhánh `rvt/fb-dung-thu-12-loi-test`, soát `git diff 9119002 dd962fd`.
 | Thấp | S8: chế độ Xem trước của `run_steps` không kiểm phần tử khoá; khách đổi file thì thẻ "ghi vào file này?" hiện trước lần kiểm; bước trước đổi loại làm đố hết bị khoá thì lần kiểm sớm vẫn từ chối | Còn |
 | Thấp | S12: `errors.log` không chạy qua bộ che chữ (`AppendLine` không gọi), khác câu trong bàn giao. Nội dung chỉ gồm tên lớp, hàm, mã cố định, tên nhóm phần tử nên chưa thấy đường lọt | Còn |
 
+Sau bước test, thread làm sửa thêm hai dòng "Còn" ở trên: `errors.log` nay chạy qua `SensitiveText.Redact`; đường nét khách chọn bị từ chối với `to_level` như mã cũ.
+
 ## Cấy lỗi (gỡ cách sửa, chạy lại test)
 
 | Mã | Kết quả |

@@ -121,6 +121,7 @@ namespace AIchatREVIT.Tests.Tools.DungThu
             int check = At(copy, "did not keep its height");
             Assert.True(lifted < attached && attached < check);
             Assert.Contains("if (!FollowsAnotherCopy(copy, createdSet))", copy);
+            Assert.Matches(new Regex(@"if \(element is CurveElement\)\s*\{\s*(//[^\n]*\s*)*throw new ToolException"), Body("RevitWriter.cs", "private Level LevelToLeave("));
             Assert.Contains("copy is Sketch || copy is SketchPlane || copy is CurveElement", copy);
             Assert.DoesNotContain("new XYZ(step.X, step.Y, 0)", copy); // cách cũ: chép tại chỗ rồi đổi tầng, cửa rơi khỏi tường
         }
@@ -553,6 +554,7 @@ namespace AIchatREVIT.Tests.Tools.DungThu
         {
             string safety = StaticSources.Of("AIchatREVIT.Addin").Single(f => f.Rel.EndsWith("/SafetyServices.cs", StringComparison.Ordinal)).Code;
             Assert.Contains("new CommandLogFile(LogDirectory, SensitiveText.Redact, filePrefix: ErrorJournal.FilePrefix, header: ErrorJournal.Header)", safety);
+            Assert.Contains("new ErrorJournal(line => file.AppendLine(SensitiveText.Redact(line)))", safety);
             Assert.Contains("new ApprovalBroker(journal: Errors)", safety);
             string mcp = StaticSources.Of("AIchatREVIT.Addin").Single(f => f.Rel.EndsWith("/McpHost.cs", StringComparison.Ordinal)).Code;
             Assert.Contains("tools.Errors = SafetyServices.Errors;", mcp);

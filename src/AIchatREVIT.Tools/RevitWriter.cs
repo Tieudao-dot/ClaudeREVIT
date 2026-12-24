@@ -431,6 +431,12 @@ namespace AIchatREVIT.Tools
                 element = hosted.Host;
             }
 
+            if (element is CurveElement)
+            {
+                // Đường nét khách chọn (đường phân phòng, đường mô hình): add-in không gắn lại tầng được, báo rõ thay vì để nó mang tầng cũ.
+                throw new ToolException(What(element) + " cannot be put on another level by AIchatREVIT; copy it with dz_mm instead. Nothing was changed.");
+            }
+
             return _doc.GetElement(element.LevelId) as Level
                 ?? throw new ToolException(What(element) + " has no base level and cannot be copied to another level; copy it with dz_mm instead. Nothing was changed.");
         }
