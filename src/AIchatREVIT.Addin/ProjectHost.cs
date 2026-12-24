@@ -39,7 +39,7 @@ namespace AIchatREVIT.Addin
                         {
                             _session = new ProjectSession(
                                 new ProjectStore(ProjectLocations.ForCurrentUser()),
-                                ProjectDocumentReader.ForAddin(),
+                                ProjectDocumentReader.ForAddin(revit: RevitFileHost.Instance),
                                 new ApprovalProjectReadConsent(SafetyServices.Approvals, PaneShown),
                                 text => SafetyServices.Notices.Post(text));
                         }

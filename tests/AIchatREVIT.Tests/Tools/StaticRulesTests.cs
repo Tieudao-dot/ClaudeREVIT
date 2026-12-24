@@ -208,13 +208,14 @@ namespace AIchatREVIT.Tests.Tools
                 Assert.DoesNotContain("Autodesk.", code);
             }
 
-            // Trong add-in, chỉ McpHost gọi Drain (hàng đợi lệnh của Claude). ExternalEvent.Create có đúng ba nơi: McpHost (lệnh MCP), UndoHost (đợt LV1-HT:
+            // Trong add-in, chỉ McpHost (hàng đợi lệnh của Claude) và RevitFileHost (hàng đợi đọc file Revit, việc A4) gọi Drain. ExternalEvent.Create có đúng bốn nơi: RevitFileHost (chỉ mở ngầm bản tạm, đóng không lưu), McpHost (lệnh MCP), UndoHost (đợt LV1-HT:
             // ExternalEvent riêng của nút Hoàn tác để có UIApplication hợp lệ khi gửi Undo / Redo; không chạy lệnh nào của Claude, không gọi Drain) và
             // CreatedElementsHost (đợt UX 2, đợt B, U4: ExternalEvent riêng của nút Chọn / Phóng tới trên thẻ "Đã tạo"; chỉ đọc và đổi phần chọn, không Transaction, không gọi Drain).
             List<(string Path, string Code)> addin = Sources("AIchatREVIT.Addin").ToList();
-            Assert.Equal(new[] { "src/AIchatREVIT.Addin/CreatedElementsHost.cs", "src/AIchatREVIT.Addin/McpHost.cs", "src/AIchatREVIT.Addin/UndoHost.cs" },
+            Assert.Equal(new[] { "src/AIchatREVIT.Addin/CreatedElementsHost.cs", "src/AIchatREVIT.Addin/McpHost.cs", "src/AIchatREVIT.Addin/RevitFileHost.cs", "src/AIchatREVIT.Addin/UndoHost.cs" },
                 addin.Where(s => s.Code.Contains("ExternalEvent.Create")).Select(s => Rel(s.Path)).OrderBy(p => p, StringComparer.Ordinal).ToList());
-            Assert.Equal(new[] { "src/AIchatREVIT.Addin/McpHost.cs" }, addin.Where(s => s.Code.Contains(".Drain(")).Select(s => Rel(s.Path)).ToList());
+            Assert.Equal(new[] { "src/AIchatREVIT.Addin/McpHost.cs", "src/AIchatREVIT.Addin/RevitFileHost.cs" },
+                addin.Where(s => s.Code.Contains(".Drain(")).Select(s => Rel(s.Path)).OrderBy(p => p, StringComparer.Ordinal).ToList());
         }
 
         [Fact]

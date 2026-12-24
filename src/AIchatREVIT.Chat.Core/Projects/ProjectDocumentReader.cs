@@ -24,8 +24,14 @@ namespace AIchatREVIT.Chat.Projects
         private readonly CloudFolders _cloud;
         private readonly ICadTextReader? _cad;
 
-        public ProjectDocumentReader(IPdfTextReader? pdf = null, ISuspectTextDetector? suspect = null, CloudFolders? cloud = null, ICadTextReader? cad = null)
+        private readonly IRevitFileHost? _revit;
+        private readonly RevitTempCopies _temp;
+
+        public ProjectDocumentReader(IPdfTextReader? pdf = null, ISuspectTextDetector? suspect = null, CloudFolders? cloud = null, ICadTextReader? cad = null,
+            IRevitFileHost? revit = null, RevitTempCopies? temp = null)
         {
+            _revit = revit;
+            _temp = temp ?? RevitTempCopies.ForCurrentUser();
             _pdf = pdf;
             _cad = cad;
             _suspect = suspect ?? new LegacyFontDetector(); // không quên được: chữ nghi sai không bao giờ tới trợ lý
@@ -33,8 +39,18 @@ namespace AIchatREVIT.Chat.Projects
         }
 
         /// <summary>Bộ đọc của bản add-in đang chạy: PDF và DWG, DXF đọc bằng chương trình phụ cạnh add-in nếu có.</summary>
-        public static ProjectDocumentReader ForAddin(CloudFolders? cloud = null) =>
-            new ProjectDocumentReader(PdfHelperReader.ForAddinFolder(), null, cloud, CadHelperReader.ForAddinFolder());
+        public static ProjectDocumentReader ForAddin(CloudFolders? cloud = null, IRevitFileHost? revit = null)
+        {
+            var reader = new ProjectDocumentReader(PdfHelperReader.ForAddinFolder(), null, cloud, CadHelperReader.ForAddinFolder(), revit);
+            if (revit != null)
+            {
+                System.Threading.Tasks.Task.Run(reader._temp.Sweep); // bản tạm sót từ lần Revit bị tắt ngang
+            }
+
+            return reader;
+        }
+
+        public bool RevitAvailable => _revit != null;
 
         public bool PdfAvailable => _pdf != null;
 
@@ -75,6 +91,11 @@ namespace AIchatREVIT.Chat.Projects
             if (file.Kind == ProjectFileKind.Cad && _cad == null)
             {
                 return DocumentContent.Unreadable(ReadReason.CadNotAvailable);
+            }
+
+            if (file.Kind == ProjectFileKind.Revit)
+            {
+                return ReadRevit(listing!, file, token);
             }
 
             var watch = Stopwatch.StartNew();
@@ -163,53 +184,185 @@ namespace AIchatREVIT.Chat.Projects
 
         private (ReadReason, byte[]?) Open(string root, ProjectFile file, CancellationToken token)
         {
+            (ReadReason reason, byte[]? bytes) = OpenGuarded(
+                root,
+                file,
+                stream => TextDecoding.ReadUpTo(stream, ProjectScanner.MaxBytes(file.Kind)),
+                token);
+            return reason != ReadReason.None ? (reason, null) : bytes == null ? (ReadReason.TooLarge, null) : (ReadReason.None, bytes);
+        }
+
+        /// <summary>
+        /// Các bước kiểm của mọi lần mở file trong thư mục khách: không đám mây, không lối tắt, trong thư mục dự án (kiểm cả vị
+        /// trí thật của file đang mở). <paramref name="use"/> có thể chạy lại khi file đang được thay.
+        /// </summary>
+        private (ReadReason, T) OpenGuarded<T>(string root, ProjectFile file, Func<FileStream, T> use, CancellationToken token)
+        {
             CloudFolders cloud = _cloud;
             string path = Path.GetFullPath(Path.Combine(root, file.RelativePath));
             if (cloud.IsCloud(path))
             {
-                return (ReadReason.CloudSynced, null);
+                return (ReadReason.CloudSynced, default!);
             }
 
             var top = new DirectoryInfo(root);
             if (!top.Exists)
             {
-                return (ReadReason.CannotOpen, null);
+                return (ReadReason.CannotOpen, default!);
             }
 
             // Lối tắt ở thư mục cha có thể đã đổi đích từ lúc liệt kê: xét lại vị trí thật.
             CloudFolders.Place place = cloud.Locate(root, file.RelativePath, out _);
             if (place != CloudFolders.Place.Ok)
             {
-                return (place == CloudFolders.Place.Cloud ? ReadReason.CloudSynced : ReadReason.CannotOpen, null);
+                return (place == CloudFolders.Place.Cloud ? ReadReason.CloudSynced : ReadReason.CannotOpen, default!);
             }
 
             if (!SafePaths.IsInside(root, path))
             {
-                return (ReadReason.Unsafe, null);
+                return (ReadReason.Unsafe, default!);
             }
 
             // Word, Excel... lưu bằng cách thay file: vắng hay bị giữ một khoảnh khắc thì thử lại cả vòng kiểm → mở → kiểm lại.
             try
             {
-                return Files.Read<(ReadReason, byte[]?)>(
-                    root,
-                    path,
-                    stream =>
-                    {
-                        byte[]? bytes = TextDecoding.ReadUpTo(stream, ProjectScanner.MaxBytes(file.Kind));
-                        return bytes == null ? (ReadReason.TooLarge, null) : (ReadReason.None, bytes);
-                    },
-                    token);
+                return Files.Read<(ReadReason, T)>(root, path, stream => (ReadReason.None, use(stream)), token);
             }
             catch (UnsafePathException)
             {
-                return (ReadReason.Unsafe, null);
+                return (ReadReason.Unsafe, default!);
             }
             catch (Exception ex) when (ex is FileNotFoundException || ex is DirectoryNotFoundException)
             {
-                return (ReadReason.NotFound, null);
+                return (ReadReason.NotFound, default!);
             }
         }
+
+        // ---------------- file Revit ----------------
+
+        /// <summary>
+        /// Xem nhanh một file Revit (đời lưu, nhóm làm việc), không mở bằng Revit. File đời mới hơn Revit đang chạy thì đánh dấu
+        /// không đọc được. Gọi nhiều lần được; không đọc được đầu file thì "chưa rõ".
+        /// </summary>
+        public void QuickLook(ProjectListing listing, ProjectFile file, CancellationToken token)
+        {
+            if (file.Kind != ProjectFileKind.Revit || !file.CanRead || file.Revit != null)
+            {
+                return;
+            }
+
+            RevitFileHeader header = RevitFileHeader.Unknown;
+            try
+            {
+                (ReadReason reason, RevitFileHeader? read) = FolderAccess.Run(
+                    cancel => OpenGuarded(listing.Root, file, stream => RevitFileHeader.Read(stream, cancel), cancel), ToolLimits.RevitHeaderTimeout, token);
+                if (reason == ReadReason.None)
+                {
+                    header = read!;
+                }
+            }
+            catch (TimeoutException)
+            {
+            }
+            catch (Exception ex) when (FolderAccess.IsDiskError(ex))
+            {
+            }
+
+            file.Revit = header;
+            if (_revit != null && _revit.RunningYear > 0 && header.Year > _revit.RunningYear)
+            {
+                file.Unreadable = ReadReason.NewerRevit;
+            }
+        }
+
+        /// <summary>
+        /// Chép sang thư mục tạm của add-in (file gốc chỉ mở để đọc), rồi nhờ Revit mở ngầm bản tạm trên luồng chính. Bản tạm do
+        /// việc trên luồng chính xoá; chỉ xoá ở đây khi việc chưa bao giờ bắt đầu.
+        /// </summary>
+        private DocumentContent ReadRevit(ProjectListing listing, ProjectFile file, CancellationToken token)
+        {
+            if (_revit == null)
+            {
+                return DocumentContent.Unreadable(ReadReason.RevitNotAvailable);
+            }
+
+            QuickLook(listing, file, token);
+            if (!file.CanRead)
+            {
+                return DocumentContent.Unreadable(file.Unreadable, file.Revit?.Year ?? 0);
+            }
+
+            RevitTempCopies.Copy? copy = null;
+            RevitReadRequest? request = null;
+            bool running = false; // Revit đã nhận việc: bản tạm thuộc về việc đó, không xoá ở đây
+            try
+            {
+                if (!_temp.HasRoom(file.Size))
+                {
+                    return DocumentContent.Unreadable(ReadReason.NoDiskSpace);
+                }
+
+                copy = _temp.Create(Path.GetFileName(file.RelativePath));
+                RevitTempCopies.Copy target = copy;
+                long limit = ProjectScanner.MaxBytes(file.Kind, file.RelativePath);
+                (ReadReason reason, bool _) = FolderAccess.Run(
+                    cancel => OpenGuarded(
+                        listing.Root,
+                        file,
+                        stream =>
+                        {
+                            target.Write(stream, limit, cancel);
+                            return true;
+                        },
+                        cancel),
+                    ToolLimits.RevitCopyTimeout,
+                    token);
+                if (reason != ReadReason.None)
+                {
+                    return DocumentContent.Unreadable(reason);
+                }
+
+                token.ThrowIfCancellationRequested();
+                request = new RevitReadRequest(copy.FilePath, Path.GetFullPath(Path.Combine(listing.Root, file.RelativePath)), copy.Remove);
+                RevitReadOutcome outcome = _revit.ReadAsync(request, token).GetAwaiter().GetResult();
+                return RevitSummary.Build(outcome, _suspect, token);
+            }
+            catch (RevitTempCopies.TooLargeException)
+            {
+                return DocumentContent.Unreadable(ReadReason.TooLarge);
+            }
+            catch (TimeoutException)
+            {
+                return DocumentContent.Unreadable(ReadReason.TimedOut);
+            }
+            catch (RevitBusyException)
+            {
+                return DocumentContent.Unreadable(ReadReason.RevitBusy);
+            }
+            catch (OutcomeUnknownException)
+            {
+                running = true;
+                token.ThrowIfCancellationRequested();
+                return DocumentContent.Unreadable(ReadReason.RevitStillOpening);
+            }
+            catch (ToolException)
+            {
+                return DocumentContent.Unreadable(ReadReason.RevitOpenFailed);
+            }
+            catch (Exception ex) when (FolderAccess.IsDiskError(ex))
+            {
+                return DocumentContent.Unreadable(IsDiskFull(ex) ? ReadReason.NoDiskSpace : ReadReason.CannotOpen);
+            }
+            finally
+            {
+                if (request == null || (!running && !request.Started))
+                {
+                    copy?.Remove();
+                }
+            }
+        }
+
+        private static bool IsDiskFull(Exception ex) => (ex.HResult & 0xFFFF) == 112 || (ex.HResult & 0xFFFF) == 39 || ex.HResult == 28;
 
         /// <summary>File Office có mật khẩu (hay .doc / .xls đổi đuôi) là file OLE, không phải zip.</summary>
         private static bool IsOle(byte[] bytes) => bytes.Length >= 4 && bytes[0] == 0xD0 && bytes[1] == 0xCF && bytes[2] == 0x11 && bytes[3] == 0xE0;

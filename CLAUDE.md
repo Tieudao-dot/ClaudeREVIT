@@ -1819,6 +1819,10 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `src/AIchatREVIT.Tools.Core/ElementCatalog.cs` (một dòng một loại; lệnh đọc qua `context.Catalog`, không viết cứng enum / switch loại);
   category Revit là chuỗi `OST_…`, chỉ `RevitCompat.Vs1.cs` đổi sang `BuiltInCategory` (enum 64 bit: dùng `long`, không ép `int`).
 
+- Vẽ shop, việc A4 (chi tiết `docs/ban-giao/ve-shop-a4.md`): đọc `.rvt` / `.rfa` trong thư mục dự án. Chỉ
+  `src/AIchatREVIT.Tools/RevitBackgroundAccess.cs` gọi `OpenDocumentFile` (bản tạm, `Close(false)`); mọi sự kiện tài liệu
+  mới trong Addin phải bỏ qua khi `BackgroundDocumentScope.Active` (`RevitFileReadTests` kiểm). Con số ở `ToolLimits.VsA4.cs`.
+
 ## Danh bạ thread (cập nhật khi thêm thread)
 
 | Thread | Session id | Phạm vi |
