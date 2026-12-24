@@ -37,7 +37,7 @@ namespace AIchatREVIT.Tools.Core
                 .Optional("stairs_type", Schema.Name("Stairs type, \"Family: Type\" or the type name (from list_types kind=stairs). Default: the project's default stairs type."))
                 .Optional("through_levels", new ArraySchema("More levels above top_level to continue the same stairs to (a multistory stair: base_level to top_level is repeated on each storey).",
                     Schema.Name("Level name."), 1, ToolLimits.MaxStairsThroughLevels))
-                .Optional("railings", new BooleanSchema("Make sure the stairs have railings: if Revit made none, add them (default true). false = no railings: the ones Revit makes for these new stairs are removed.", ToolDefaults.StairsAutoRailing))
+                .Optional("railings", new BooleanSchema("true (default): railings are added if Revit made none. false: no railings, the ones Revit makes are removed.", ToolDefaults.StairsAutoRailing))
                 .Optional("railing_type", Schema.Name("Railing type, \"Family: Type\" or the type name (from list_types kind=railing). Default: the project's default railing type."))
                 .Optional("cut_floor_above", new BooleanSchema("Cut a hole in the floor at top_level where the stairs go through (default false). That changes the existing floor.", false));
 

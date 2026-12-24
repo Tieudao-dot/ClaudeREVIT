@@ -71,8 +71,9 @@ Hai nhánh cùng tạo `logs\errors.log` với hai định dạng: **không gộ
 - File `.dll`, `.pdb` trong bộ cài mang đường dẫn thư mục mã nguồn trên máy build (có từ trước). Build ở máy riêng thì có thể lộ
   tên tài khoản Windows. Cách sửa: `PathMap` trong `Directory.Build.props`; chờ chủ dự án quyết.
 - `copy_elements to_level` từ chối dầm; chép lẫn phần tử đã ở tầng đích thì bản sao chồng lên gốc (có từ trước).
-- Danh sách lệnh gửi trợ lý chỉ còn dư 737 ký tự (144.263 / 145.000 khi file thuộc dự án): lần thêm lệnh hay mô tả kế tiếp phải rút gọn
-  chỗ khác hoặc xin nới trần.
+- Danh sách lệnh gửi trợ lý gần chạm trần: phần lõi kèm lệnh thư mục dự án còn dư 51 ký tự trên nền Revit 2024 (109.949 / 110.000). Đo trên máy
+  cloud (net10.0) thấy ngắn hơn 24 ký tự, vì net48 in 24 số giới hạn id dài hơn mỗi số một ký tự: xanh trên cloud vẫn có thể đỏ ở CI. Lần thêm
+  lệnh hay mô tả kế tiếp phải rút gọn chỗ khác hoặc xin nới trần.
 - Q1 đến Q5 của danh sách chưa làm (chỉ ghi nhận).
 
 ## Kết quả kiểm trên bản gộp
@@ -81,5 +82,8 @@ Mã ở commit gộp `5abcd56` (các commit sau chỉ là tài liệu):
 
 - `dotnet test` net10.0: 6303/6303 đạt, 0 bỏ qua.
 - Build add-in Revit 2024, 2025, 2026, 2027: 0 lỗi, 0 cảnh báo. Biên dịch test ba nền: 0 lỗi, 150 cảnh báo của bộ phân tích test.
-- CI: chưa có kết quả lúc viết dòng này.
+- CI lượt 1, `51635196140` trên `83c5a75`: đỏ một bài net48, `ToolListStaysUnderTheBudget_WithTheProjectToolsAdded` (110.016 / 110.000), 6292 bài khác
+  xanh. Gốc: mô tả của `create_stairs`, `create_material` dài thêm 79 ký tự. Sửa: rút gọn đúng hai câu đó, không nới trần, không sửa bài test.
+  Chạy lại sau khi sửa: net10.0 6303/6303, build Revit 2024 0 lỗi 0 cảnh báo.
+- CI lượt 2: chưa có kết quả lúc viết dòng này.
 - Chưa kiểm: Revit thật; lần chạy CI đủ (không được làm trong việc này).

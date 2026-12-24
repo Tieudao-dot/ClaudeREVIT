@@ -54,11 +54,11 @@ Revit giả tự dựng lan can được mô phỏng bằng `Nc2RailingsPerStair
 
 | Chữ cũ | Chữ mới | Hiện ở đâu |
 | --- | --- | --- |
-| "false = no railings." | "false = no railings: the ones Revit makes for these new stairs are removed." | mô tả `create_stairs` |
+| "Make sure the stairs have railings: if Revit made none, add them (default true). false = no railings." | "true (default): railings are added if Revit made none. false: no railings, the ones Revit makes are removed." | mô tả `create_stairs` |
 | (không có) | "railings_removed": N | kết quả `create_stairs` |
 | (không có) | "railings is false, but the railings Revit made for these stairs could not be removed, so they are still there. Tell the user; remove them only if the user asks." | `railings_note` |
 | (không có) | "Could not remove the railings Revit made for the stairs: …" | cảnh báo khi gỡ lỗi |
-| "(for example \"Solid fill\")." | "(for example \"<Solid fill>\"; the < > are optional)." | mô tả `create_material` |
+| "Name of an existing fill pattern for the surface (for example \"Solid fill\")." | "Existing fill pattern for the surface, for example \"<Solid fill>\" (< > optional)." | mô tả `create_material` |
 
 Không đổi chữ tiếng Việt. Quyết định tự chọn: giữ cầu thang khi không gỡ được lan can (mục S10).
 
