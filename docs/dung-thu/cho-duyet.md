@@ -26,6 +26,7 @@ có thể thuật lại cho khách bằng tiếng Việt. Không có con số m�
 | B9 | như trên | Mọi vùng đều diện tích 0 | Không tạo được phòng nào, đã hoàn tác | S9 |
 | B10 | `create_stairs` | `railings: false` | Mô tả lệnh; số lan can đã gỡ (`railings_removed`); câu báo khi không gỡ được | S10 |
 | B11 | `create_material` | Mô tả lệnh | Ví dụ "\<Solid fill\>", dấu \< \> không bắt buộc | S11 |
+| B12 | `create_stairs` | Revit từ chối gỡ lan can | "Could not remove the railings Revit made for the stairs: Revit refused to delete them." (cầu thang vẫn được tạo) | S10 |
 
 Nguyên văn từng câu: mục "Chờ chủ dự án duyệt" trong `docs/ban-giao/fb-dung-thu-s5.md`, `-s12.md`, `-s234.md`, `-s6789.md`,
 `-s10-s11.md`.

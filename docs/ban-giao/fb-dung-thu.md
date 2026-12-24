@@ -14,6 +14,7 @@ thật `docs/dung-thu/can-thu-lai.md`; câu chữ chờ duyệt `docs/dung-thu/c
 | S6, S7, S8, S9 | `fb-dung-thu-s6789.md` |
 | S10, S11 | `fb-dung-thu-s10-s11.md` |
 | S12 | `fb-dung-thu-s12.md` |
+| Test độc lập | `fb-dung-thu-test-a.md` (S4, S5, S8, S9, S10, S12), `fb-dung-thu-test-b.md` (S1, S2, S3, S6, S7, S11) |
 
 ## Quyết định tự chọn
 
@@ -44,6 +45,25 @@ Nhánh đó sửa cùng danh sách, làm song song. Chỉ đọc để tham kh�
 | S11 | Bỏ dấu `< >` khi so tên | Bản này thêm `IsSolidFill` cho Revit ngôn ngữ khác |
 | S12 | Đối chiếu số khung, IL offset, lỗi Revit bọc trong lỗi của lệnh | Định dạng file khác nhau; bản này đưa thêm vào gói báo lỗi |
 
+### Bản mới nhất của nhánh đó: `85e2d14` (sau test độc lập bên họ)
+
+Luồng chính chốt 24/12/2026: `rvt/fb-dung-thu` là nhánh sửa chính thức duy nhất; nhánh `12-loi` giữ nguyên, chỉ tham khảo.
+CI của họ trên `85e2d14` xanh (lần chạy `51620676851`), không có bài đỏ nào liên quan mã dùng chung. `5b68c1c` chỉ thêm tài liệu.
+
+| Điểm của họ | Bản này trước khi đối chiếu | Kết quả |
+| --- | --- | --- |
+| S3: chép xuống, đỉnh tạm tụt vì đặt tầng đỉnh trước độ lệch | Tường không dính (bỏ ràng buộc đỉnh trước); cột dính một phần | Lấy ý, đã sửa cho cột (`LevelCopyPlan.SetTopLevelBeforeOffset`) |
+| S3: đường nét khách chọn được chép mà không đổi tầng | Dính | Đã sửa: từ chối như mã cũ |
+| S3: họ chỉ kiểm đáy bản sao | Kiểm cả đỉnh | Giữ bản này |
+| S12: đọc lỗi lạ có thể thay câu trả lời của lệnh | Không dính | Thêm bài canh |
+| S12: `errors.log` qua bộ che chữ | Chưa có | Đã thêm; dùng bản không che tên dài, vì `Redact` của họ xoá mất tên loại lỗi từ 32 ký tự |
+| S8: kiểm sớm ở `run_steps` phải có bài canh | Có sẵn; nhưng lọt khi trộn id thật với tham chiếu | Đã sửa chỗ lọt |
+| S10: gỡ lan can hỏng thì giữ cầu thang, kèm cảnh báo | Cùng hành vi; cảnh báo nói sai là đã hoàn tác | Đã sửa câu báo |
+| Ba giới hạn S8 họ để lại (xem trước của `run_steps` không báo phần tử khoá; thẻ hỏi file hiện trước lần kiểm; bước trước làm hết khoá vẫn bị từ chối) | Cũng có | Không sửa ở cả hai bản: đổi là đổi hành vi |
+| 23 ca của `SelftestFixAttackTests` | Thiếu một số ca | Đã viết ca tương đương ở `KiemATests.cs`, `FbS3AttackTests.cs`, hoặc đã có sẵn ở các tệp `Fb*Tests`, `S5*Tests` |
+
+Sau đối chiếu, không thấy điểm nào bản kia tốt hơn mà bị bỏ sót. So bằng đọc mã và test trên Revit giả, chưa so trên Revit thật.
+
 Hai nhánh cùng tạo `logs\errors.log` với hai định dạng: **không gộp cả hai**.
 
 ## Phát hiện ngoài phạm vi, chưa sửa
@@ -51,4 +71,15 @@ Hai nhánh cùng tạo `logs\errors.log` với hai định dạng: **không gộ
 - File `.dll`, `.pdb` trong bộ cài mang đường dẫn thư mục mã nguồn trên máy build (có từ trước). Build ở máy riêng thì có thể lộ
   tên tài khoản Windows. Cách sửa: `PathMap` trong `Directory.Build.props`; chờ chủ dự án quyết.
 - `copy_elements to_level` từ chối dầm; chép lẫn phần tử đã ở tầng đích thì bản sao chồng lên gốc (có từ trước).
+- Danh sách lệnh gửi trợ lý chỉ còn dư 737 ký tự (144.263 / 145.000 khi file thuộc dự án): lần thêm lệnh hay mô tả kế tiếp phải rút gọn
+  chỗ khác hoặc xin nới trần.
 - Q1 đến Q5 của danh sách chưa làm (chỉ ghi nhận).
+
+## Kết quả kiểm trên bản gộp
+
+Mã ở commit gộp `5abcd56` (các commit sau chỉ là tài liệu):
+
+- `dotnet test` net10.0: 6303/6303 đạt, 0 bỏ qua.
+- Build add-in Revit 2024, 2025, 2026, 2027: 0 lỗi, 0 cảnh báo. Biên dịch test ba nền: 0 lỗi, 150 cảnh báo của bộ phân tích test.
+- CI: chưa có kết quả lúc viết dòng này.
+- Chưa kiểm: Revit thật; lần chạy CI đủ (không được làm trong việc này).
