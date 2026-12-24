@@ -896,6 +896,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     lan can do chính lệnh vừa sinh ra; không mở rộng sang phần tử nào khác. Test canh đường xoá (`SafetyBypassTests`)
     sửa theo đúng phạm vi này, kèm lý do, không nới chung.
   Làm ở thread "Sửa lỗi dùng thử" (`rvt/fb-dung-thu`).
+- **24/12/2026, lỗi dùng thử S5, thẻ hỏi tự thành "Không"** (thread Sửa lỗi dùng thử điều tra, chưa chắc gốc; nghi khung
+  chat đóng hoặc chưa kịp hiện lúc lệnh cần hỏi; không thấy đường nào tự đồng ý). Chủ dự án bấm ở luồng chính "Ghi đúng
+  lý do (Recommended)": vẫn không ghi gì vào mô hình, luật an toàn giữ nguyên; nhật ký ghi rõ lý do (khung chat chưa
+  hiện / khách bấm Không / hết giờ…); trợ lý được báo "thẻ chưa hỏi được, khách không từ chối" và được thử lại đúng một
+  lần, lần thử lại vẫn qua thẻ hỏi đầy đủ. Chưa làm: chờ khung chat hiện rồi mới kết luận, thẻ ở cửa sổ riêng không cần
+  khung chat, tự đưa lại thẻ. Tìm được gốc ở lần thử sau thì hỏi chủ dự án trước khi sửa tiếp.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
