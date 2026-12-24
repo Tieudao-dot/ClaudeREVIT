@@ -69,6 +69,12 @@ namespace AIchatREVIT.Agent
         /// </summary>
         public static readonly ClaudeVersion PurgeMinimumVersion = new ClaudeVersion(2, 1, 353);
 
+        /// <summary>
+        /// Từ bản này <c>total_cost_usd</c> của lượt <c>--resume</c> là cộng dồn cả cuộc (CHANGELOG 2.1.277, đọc 23/12/2026):
+        /// <see cref="TurnCost"/>.
+        /// </summary>
+        public static readonly ClaudeVersion CumulativeCostVersion = new ClaudeVersion(2, 1, 277);
+
         /// <summary>Số kỹ thuật bên trong: chờ lệnh dọn tối đa ngần này (chạy nền, khung chat không treo); quá thì tắt.</summary>
         public static readonly TimeSpan PurgeTimeout = TimeSpan.FromSeconds(60);
 

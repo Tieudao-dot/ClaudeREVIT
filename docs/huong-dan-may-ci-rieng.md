@@ -188,7 +188,7 @@ chạy phần nào "RUN", phần nào "MOVED TO A FULL RUN (not a pass)".
 
 - **Lần đẩy thường:** test Node; build Revit 2024; test trên net48 (trừ `HistoryRandomTests`); không đóng gói bộ cài. File
   trong `installer/**` đổi thì thêm build bốn đời, đóng gói và thử cài.
-- **Lần chạy đủ:** bốn đời, ba nền, toàn bộ test, bộ cài, thử cài, PDF, ảnh giao diện, thử ký. Chạy khi lần đẩy đổi `.github/**`,
+- **Lần chạy đủ:** bốn đời, ba nền (từng nền một: net48, net8.0, net10.0), toàn bộ test, bộ cài, thử cài, PDF, ảnh giao diện, thử ký. Chạy khi lần đẩy đổi `.github/**`,
   `build.ps1` hay `build/**`, khi đẩy nhánh gộp (tên có `-gop`, vd `rvt/lv1-gop-1`), hoặc bấm **Run workflow** với ô `full` được tick (nút này chỉ hiện khi `ci.yml` nằm trên nhánh mặc
   định của repo).
 - Bắt buộc một lần chạy đủ xanh trước khi giao bản.
@@ -203,8 +203,9 @@ song song, vì chỉ có một máy:
   test ba nền khoảng 362 giây (gồm cả dựng project test), đóng gói bộ cài vài chục giây. Các bước nặng cộng thêm khoảng 208 giây.
 - Tách test theo nền (net48, net8.0, net10.0) thành ba job chỉ có lợi khi có **ít nhất 3 runner rảnh cùng lúc và đủ nhân CPU**:
   mỗi job phải lấy mã và dựng lại project test (khoảng một phút), nên với 3 runner tổng thời gian giảm cỡ 2 phút rưỡi, còn
-  với **1 runner** các job chạy lần lượt và tổng thời gian **tăng** khoảng 2 phút. Test net48 và net8.0 vốn đã chạy song song
-  trong một lần `dotnet test`, nên máy một mình đã dùng phần lớn nhân CPU.
+  với **1 runner** các job chạy lần lượt và tổng thời gian **tăng** khoảng 2 phút.
+  Số đo trên lấy lúc ba nền còn chạy cùng lúc. Từ 23/12/2026 `build.ps1` chạy test từng nền một vì chạy cùng lúc làm nghẽn
+  máy CI; chưa có số đo mới, và ước tính nhiều runner ở trên chưa được tính lại.
 
 Vì vậy một runner là đủ và nhanh nhất. Thêm runner trên cùng máy chỉ giúp **hai lần chạy của hai nhánh khác nhau** chạy cùng lúc
 (khi cậu và luồng chính đẩy hai nhánh gần nhau) thay vì xếp hàng. Nếu muốn:

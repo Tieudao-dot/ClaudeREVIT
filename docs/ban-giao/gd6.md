@@ -107,7 +107,7 @@ Trên Windows có Inno Setup 6 (bản đã thử: 6.7.1):
 
 `build.ps1` tìm `ISCC.exe` theo thứ tự: `-Iscc`, biến `ISCC`, PATH, `Program Files (x86)\Inno Setup 6`,
 `Program Files\Inno Setup 6`, `%LocalAppData%\Programs\Inno Setup 6`. Số phiên bản đọc từ `<Version>` trong
-`Directory.Build.props` (từ 15/12/2026 dạng `YY.M.N`, hiện `26.12.3`) và truyền cho ISCC bằng `/DAppVersion`; ngày đóng gói `dd/MM/yyyy` truyền bằng
+`Directory.Build.props` (từ 15/12/2026 dạng `YY.M.N`, hiện `26.12.6`) và truyền cho ISCC bằng `/DAppVersion`; ngày đóng gói `dd/MM/yyyy` truyền bằng
 `/DBuildDate`; `.iss` không có số phiên bản hay ngày riêng (thiếu một trong hai thì ISCC báo lỗi). Trước khi gọi ISCC, `build.ps1` so danh sách câu của `installer/Vietnamese.isl` với `Default.isl` của
 chính bản Inno Setup đang dùng: thiếu câu nào là báo lỗi (để bản Inno Setup mới thêm câu thì không lọt chữ tiếng Anh).
 

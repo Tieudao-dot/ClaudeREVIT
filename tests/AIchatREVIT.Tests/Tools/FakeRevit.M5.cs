@@ -111,6 +111,7 @@ namespace AIchatREVIT.Tests.Tools
         public LoadedFamily LoadLibraryFamily(FamilyLoadRequest request)
         {
             WriteOp();
+            BeforeRevitTouchesFile?.Invoke();
             Dictionary<string, string> info = M5ReadFile(request.FullPath);
             string category = info.TryGetValue("category", out string? c) ? c : "Generic Models";
             PlacementKind placement = M5Placement(info.TryGetValue("placement", out string? p) ? p : null);

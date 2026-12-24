@@ -72,6 +72,24 @@ namespace AIchatREVIT.Tests.Agent
             return sink.Text;
         }
 
+        /// <summary>
+        /// JSON của <c>--settings</c> (dấu nháy kép, ngoặc lồng nhau) phải tới tiến trình con nguyên vẹn qua dòng lệnh thật: trên CI
+        /// Windows chạy cả net48, net8.0 và net10.0 (chương trình giả, không phải Claude Code thật).
+        /// </summary>
+        [Fact]
+        public async Task ChatSettingsJson_ReachesTheChildProcess_AsOneUnchangedArgument()
+        {
+            ClaudeProgram program = FakeClaude(Scenario(StreamSamples.Init, "@echo-args", StreamSamples.ResultSuccess));
+
+            string echoed = await RunTurn(Backend(program), "Vẽ tường");
+
+            List<string?> args = JsonParser.Parse(echoed).Items.Select(item => item.AsString).ToList();
+            Assert.Equal(1, args.Count(a => a == "--settings"));
+            int at = args.IndexOf("--settings");
+            Assert.Equal(ClaudeCommandLine.ChatSettings, args[at + 1]);
+            Assert.Equal("--disable-slash-commands", args[at + 2]);
+        }
+
         [Fact]
         public async Task AccountInfo_IsAskedThroughTheControlProtocol_OfTheRealProcess()
         {

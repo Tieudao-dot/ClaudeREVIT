@@ -195,7 +195,10 @@ namespace AIchatREVIT.Tools.Core
 
         /// <summary>Mọi file đang có trong thư mục xuất (cả thư mục con), đường dẫn đầy đủ.</summary>
         public static HashSet<string> Snapshot(ExportFolder folder) =>
-            new HashSet<string>(System.IO.Directory.EnumerateFiles(folder.FullPath, "*", System.IO.SearchOption.AllDirectories), StringComparer.OrdinalIgnoreCase);
+            new HashSet<string>(
+                System.IO.Directory.EnumerateFiles(folder.FullPath, "*", System.IO.SearchOption.AllDirectories)
+                    .Where(f => !PathPin.IsKeeperName(System.IO.Path.GetFileName(f))), // file giữ chỗ của phiên Revit nào cũng không phải file xuất
+                StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
         /// File mới xuất hiện trong thư mục xuất sau một lần Revit ghi (so với <paramref name="before"/>), sắp theo tên. Kiểm mọi file

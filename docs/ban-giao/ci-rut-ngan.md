@@ -141,3 +141,27 @@ Chỉ đổi test và CI, không đổi `src/`, không nới hạn chờ nào.
 | 51276147924 | SkillVe | net8.0 | 124 giây | Nghi máy đứng | chưa chứng minh |
 
 Chưa chạy ba nền lần lượt (một nền một lúc): cố ý, chờ thêm số liệu (các file `.trx` ở trên).
+
+## 23/12: lần đủ chạy từng nền một
+
+Nhánh `rvt/ci-tung-nen`, tách từ `14c2dc4`.
+
+**Lý do.** Lần đủ gọi một lệnh `dotnet test` cho cả net48, net8.0, net10.0, ba nền chạy cùng lúc trên một máy. Lần chạy
+`51288214890`: bài không liên quan mất 30–82 giây, Claude Code giả không kịp khởi động trong `StartupTimeout` 60 giây nên
+`Nc10Tests.XemTruoc_Ve4TuongBao_RoiLamThat` đỏ. Phần test của lần đỏ đó mất khoảng 13 phút.
+
+**Quyết định của luồng chính.** Sửa một chỗ trong `build.ps1`, không đổi `ci.yml`: mỗi nền một lệnh `dotnet test -f`, lần
+lượt theo `$expected` (net48, net8.0, net10.0; máy không phải Windows chỉ net10.0), cả khi không truyền `-TestFrameworks`, nên
+người chạy `./build.ps1` bằng tay cũng chạy như vậy. Nền trước đỏ thì các nền sau và lượt `flaky` vẫn chạy, cuối cùng vẫn đỏ;
+hàng rào "mỗi lượt đủ ba nền" giữ nguyên; file `.trx` có tên nền nên không đè nhau. Không đổi hạn chờ, bài test cũ hay
+`timeout-minutes` (60). Lần đẩy thường giữ nguyên. `dotnet test` gọi thẳng (không qua `build.ps1`) vẫn chạy ba nền cùng lúc.
+
+**Canh.** `CiScopeTests.BuildScript_NeverTestsAllFrameworksInOneCall_AndRunsNet48First` và
+`…BuildScript_FullRun_RunsEveryFrameworkInOrder_EvenAfterARedOne` (chạy thật `build.ps1` với `dotnet` giả).
+
+**Giới hạn.** Chạy lần lượt an toàn nhưng **CHƯA chứng minh hết kẹt máy**. Ước thêm khoảng 1–4 phút cho lần đủ.
+
+**Số phút đo được (run 51294530112 @ `1122204`, 23/12/2026, xanh):** bước build + test + đóng gói: 20 phút 41 giây; riêng test
+ba nền (hai lượt): 19 phút 22 giây (net48 7 phút 33, net8.0 5 phút 53, net10.0 5 phút 27, lượt chập chờn dưới nửa phút);
+cả job: 25 phút. Dài hơn lần ba nền cùng lúc khoảng 6 phút, hơn ước tính. Bài `Nc10Tests.XemTruoc_Ve4TuongBao_RoiLamThat` từ
+76 giây còn dưới 1 giây, bài SkillVe từ 124 giây còn khoảng 1 giây: khớp với giả thuyết kẹt máy, mới đo một lần.

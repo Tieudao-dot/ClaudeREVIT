@@ -95,6 +95,9 @@ namespace AIchatREVIT.Chat.History
         private readonly HashSet<string> _failedReads = new HashSet<string>(StringComparer.Ordinal);
         private bool _leaving;
 
+        /// <summary>Đang đóng file hay đóng Revit: câu báo thêm vào lúc này khách không kịp thấy.</summary>
+        private bool _closing;
+
         /// <summary>Mã tạo file của tài liệu cửa sổ này thấy gần nhất ở mỗi mã lịch sử: để biết cuộc kẹt có còn là của file đang ở đó.</summary>
         private readonly Dictionary<string, string?> _latestFiles = new Dictionary<string, string?>(StringComparer.Ordinal);
 
@@ -120,6 +123,11 @@ namespace AIchatREVIT.Chat.History
             {
                 _store.CopyKept = (code, why, overwritten) =>
                     journal.Always(overwritten ? "kept-overwritten" : "kept", "key=" + code + " | why=" + why);
+                // Một dòng cho mỗi file hỏng tới khi đóng file (mở / đổi view liên tục không ghi lặp).
+                _store.CopySkipped = (code, why, stamp) =>
+                    journal.Changed("keep-skipped|" + code + "|" + stamp, "keep-skipped", "key=" + code + " | why=" + why);
+                _store.CopyStripped = (code, deleted, why) =>
+                    journal.Always(deleted ? "kept-deleted" : "kept-stripped", "key=" + code + " | why=" + why);
             }
         }
 
@@ -347,7 +355,16 @@ namespace AIchatREVIT.Chat.History
             }
 
             Capture(conversation);
-            Release(conversation, Save(conversation));
+            _closing = true;
+            try
+            {
+                Release(conversation, Save(conversation));
+            }
+            finally
+            {
+                _closing = false;
+            }
+
             _conversations.Remove(runtimeKey);
             SwitchTo(ProjectIdentity.None);
         }
@@ -360,6 +377,19 @@ namespace AIchatREVIT.Chat.History
                 return;
             }
 
+            _closing = true;
+            try
+            {
+                SaveEverything();
+            }
+            finally
+            {
+                _closing = false; // khách huỷ việc đóng Revit thì khung chat vẫn dùng tiếp
+            }
+        }
+
+        private void SaveEverything()
+        {
             _failedReads.Clear(); // lúc đóng: thử lại mọi thứ
             Capture(_active);
             Save(_active);
@@ -553,15 +583,36 @@ namespace AIchatREVIT.Chat.History
                 Forget(conversation);
             }
 
+            // Báo sau khi đã gộp / hiện lại: báo trước thì việc hiện lại thay danh sách tin làm mất câu báo.
+            string? damagedLater = null;
             if (result.Status == HistoryLoadStatus.Unreadable || result.PartlyDamaged)
             {
-                if (opening)
+                string damaged = result.OlderCopyKept ? ChatTexts.HistoryDamagedOlderCopy : ChatTexts.HistoryDamaged;
+                // Chỉ nhớ khi file hỏng còn nằm tại chỗ (đã đổi tên giữ lại thì không còn gì để báo lặp).
+                string? key = result.Stamp == ChatHistoryStore.NoFile ? null : _store!.NoticeKey(code, result.Stamp);
+                if (key == null || !_store!.DamagedNoticeShown(code, key))
                 {
-                    top!.Add(ChatTexts.HistoryDamaged);
+                    if (key != null)
+                    {
+                        conversation.DamagedNotice = (damaged, code, key);
+                    }
+
+                    if (opening)
+                    {
+                        top!.Add(damaged);
+                    }
+                    else
+                    {
+                        damagedLater = damaged;
+                    }
                 }
-                else
+            }
+
+            void TellDamaged()
+            {
+                if (damagedLater != null)
                 {
-                    Tell(conversation, ChatTexts.HistoryDamaged);
+                    Tell(conversation, damagedLater);
                 }
             }
 
@@ -581,6 +632,7 @@ namespace AIchatREVIT.Chat.History
             {
                 fold = Fold(record, conversation);
                 foldStamp = result.Stamp;
+                TellDamaged();
                 return true;
             }
 
@@ -597,6 +649,7 @@ namespace AIchatREVIT.Chat.History
             if (record == null)
             {
                 // Không có file, hỏng, quá hạn, hay file dự án khác chép đè lên chỗ cũ: bắt đầu lịch sử mới, không có gì để gộp.
+                TellDamaged();
                 RefreshState();
                 return true;
             }
@@ -630,6 +683,7 @@ namespace AIchatREVIT.Chat.History
                 }
             }
 
+            TellDamaged();
             RefreshState();
             return true;
         }
@@ -823,10 +877,22 @@ namespace AIchatREVIT.Chat.History
             if (ReferenceEquals(conversation, _active) && !_leaving)
             {
                 AddNotice(text);
+                NoteShown(conversation, new[] { text });
             }
             else
             {
                 conversation.Pending.Add(text);
+            }
+        }
+
+        /// <summary>Câu báo file hỏng đã lên khung chat đang mở: từ đây mới nhớ là đã báo.</summary>
+        private void NoteShown(Conversation conversation, IEnumerable<string> texts)
+        {
+            if (conversation.DamagedNotice is (string text, string code, string key) && !_closing && _surface != null && !_surface.IsClosed
+                && texts.Contains(text))
+            {
+                _store!.RememberDamagedNotice(code, key);
+                conversation.DamagedNotice = null;
             }
         }
 
@@ -870,6 +936,7 @@ namespace AIchatREVIT.Chat.History
 
             _memory?.Restore(conversation.SessionId);
             _active = conversation;
+            NoteShown(conversation, shown.Select(m => m.Text));
             RefreshState();
         }
 
@@ -937,8 +1004,10 @@ namespace AIchatREVIT.Chat.History
                         return true;
                     }
 
+                    ChatHistoryRecord next = fold ?? RecordOf(conversation);
+                    NoteOnDisk(next); // ghi hụt giữa chừng vẫn có thể để lại nội dung trên đĩa
                     HistoryCommit commit = _store.Commit(
-                        code, fold != null ? foldStamp : conversation.Stamp, fold ?? RecordOf(conversation), conversation.Added);
+                        code, fold != null ? foldStamp : conversation.Stamp, next, conversation.Added);
                     if (commit.Changed)
                     {
                         conversation.ReadCode = null; // đọc lại, gộp rồi mới ghi
@@ -1240,6 +1309,7 @@ namespace AIchatREVIT.Chat.History
             conversation.BlockedCode = null;
             conversation.BlockedText = null;
             conversation.Pending.Clear();
+            conversation.DamagedNotice = null;
         }
 
         private void TryPrune()
@@ -1410,6 +1480,9 @@ namespace AIchatREVIT.Chat.History
             public string? BlockedCode { get; set; }
 
             public string? BlockedText { get; set; }
+
+            /// <summary>Câu báo file hỏng chưa hiện được (chữ, mã lịch sử, khoá nhận file): hiện rồi mới nhớ.</summary>
+            public (string Text, string Code, string Key)? DamagedNotice { get; set; }
 
             /// <summary>Câu báo chờ tới lần cuộc này hiện lên màn hình.</summary>
             public List<string> Pending { get; } = new List<string>();

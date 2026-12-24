@@ -109,3 +109,28 @@ Nhật ký: `%LocalAppData%\AIchatREVIT\logs\history.log` (mở bằng Notepad).
 1. Đóng Revit, chép một file dự án khác đè lên file có lịch sử. Mở: khung chat trống. Chat một câu.
 2. Trong `%LocalAppData%\AIchatREVIT\history\` phải có một file `….json.hong` còn câu cũ.
 3. **Xoá lịch sử của file này**: cả `.json` và `.json.hong` của nó biến mất.
+
+## Q. Xoá một cuộc chỉ gỡ cuộc đó khỏi bản giữ
+
+Thử trên Revit 2024 trước (cả mục Q và R).
+
+1. Ở một file thử, chat "cuoc mot", bấm **Cuộc mới**, chat "cuoc hai", bấm **Cuộc mới**. Đóng Revit.
+2. Trong thư mục lịch sử, chép `….json` thành `….json.hong` (cùng tên, thêm `.hong`). Ghi lại "Date modified" của file `.hong`.
+3. Mở lại file, xoá cuộc "cuoc mot" trong danh sách.
+4. Mở file `.hong` bằng Notepad: không còn "cuoc mot", còn "cuoc hai"; "Date modified" không đổi.
+5. Làm lại nhưng ở bước 2 gõ `abc` vào file `.hong` thay cho bản chép: xoá một cuộc thì file `.hong` biến mất.
+
+## R. File hỏng chỉ báo một lần
+
+1. Làm mục P tới bước 3 (thấy câu báo hỏng), đừng chat. Đóng Revit.
+2. Mở lại file: **không** thấy câu báo nữa. Đóng, mở lại lần nữa: vẫn không.
+3. Đóng Revit, sửa file `….json` hỏng thành nội dung khác (`abcd`), mở lại: câu báo hiện lại một lần.
+
+## P. File hỏng không đè bản giữ
+
+1. Làm xong mục O tới bước 2 (đang có `….json.hong` còn câu cũ). Ghi lại "Date modified" của file `.hong`.
+2. Đóng Revit, mở file `….json` cạnh nó bằng Notepad, xoá hết rồi gõ `abc`, lưu.
+3. Mở lại file dự án. Phải thấy câu "…Trên máy bạn vẫn còn một bản cũ hơn."; file `.hong` còn nguyên câu cũ và giờ sửa.
+4. Chat một câu, đóng mở lại: câu đó hiện.
+5. **Xoá lịch sử của file này**: cả `.json` và `.hong` biến mất.
+

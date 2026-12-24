@@ -951,12 +951,24 @@ namespace AIchatREVIT.Tests.Tools
             set => _exportBaseFolder = value;
         }
 
-        /// <summary>Đợt nâng cấp 2 (M0): xoá thư mục xuất tạm của Revit giả (nếu đã tạo).</summary>
+        /// <summary>
+        /// Đợt nâng cấp 2 (M0): xoá thư mục xuất tạm của Revit giả (nếu đã tạo). Lối tắt bên trong chỉ bị gỡ, không đi vào
+        /// đích. Không ném lỗi: hàm chạy trong Dispose của test, ném ở đó sẽ che mất câu Assert đang báo.
+        /// </summary>
         public void DeleteExportBaseFolder()
         {
-            if (_exportBaseFolder != null && System.IO.Directory.Exists(_exportBaseFolder))
+            if (_exportBaseFolder == null)
             {
-                System.IO.Directory.Delete(_exportBaseFolder, recursive: true);
+                return;
+            }
+
+            try
+            {
+                M0.M0TempFolder.DeleteTree(_exportBaseFolder);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                // Thư mục tạm: không xoá được thì thôi.
             }
         }
 
@@ -989,10 +1001,14 @@ namespace AIchatREVIT.Tests.Tools
                 throw new InvalidOperationException("Thư mục xuất chưa có: " + folder);
             }
 
+            BeforeRevitTouchesFile?.Invoke(); // Revit thật mất một lúc giữa khi nhận đường dẫn và khi mở file
             System.IO.File.WriteAllText(path, "AIchatREVIT fake export " + expected);
             ExportedFiles.Add(path);
             return path;
         }
+
+        /// <summary>Chen vào ngay trước khi Revit giả mở / ghi file theo đường dẫn (test tráo file: Revit thật không mở tức thì).</summary>
+        public Action? BeforeRevitTouchesFile { get; set; }
 
         private void WriteOp()
         {

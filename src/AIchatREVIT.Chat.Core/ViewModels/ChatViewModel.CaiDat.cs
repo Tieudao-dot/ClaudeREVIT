@@ -136,6 +136,9 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Đợt UX nhóm B: nối nguồn "Kiểm tra hệ thống" và "Xuất gói báo lỗi" (add-in) vào bảng Cài đặt.</summary>
         public void AttachDiagnostics(ISupportBundleHost host) => _settingsPanel.AttachDiagnostics(host);
 
+        /// <summary>Dòng "Độ dài cuộc trò chuyện" ở Cài đặt &gt; Kiểm tra hệ thống.</summary>
+        public void AttachContextUsage(System.Func<AIchatREVIT.Agent.ContextUsage?> source) => _settingsPanel.AttachContextUsage(source);
+
         /// <summary>Nối nguồn chữ của mục Cài đặt > Giới thiệu (liên hệ ghi sẵn ở AddinInfo, phiên bản đang cài).</summary>
         public void AttachIntro(Func<IReadOnlyList<string>> source) => _settingsPanel.AttachIntro(source);
 

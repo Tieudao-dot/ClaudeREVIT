@@ -574,7 +574,19 @@ namespace AIchatREVIT.UiSnapshot
             });
             yield return new Scene("23-cau-hoi", "Cửa sổ thẻ: câu hỏi của trợ lý với các nút lựa chọn và Đóng", (theme, scale, file) =>
                 ShootCard(theme, scale, file, new ApprovalRequest(string.Empty, "Tường bao dùng loại nào?", string.Empty, new string[0],
-                    new[] { "Generic - 200mm", "M_Tường gạch 220", ChatTexts.WindowClose }, 2)));
+                    new[] { "Generic - 200mm", "M_Tường gạch 220", ChatTexts.WindowClose }, 2, isQuestion: true)));
+            // Câu hỏi của trợ lý chép y chữ và nút của thẻ xoá thật (ảnh 51) so với thẻ thật (ảnh 52): chỉ câu hỏi có nhãn trên đầu.
+            yield return new Scene("51-cau-hoi-giong-the-xoa", "Câu hỏi của trợ lý chép chữ của thẻ xoá: vẫn có nhãn \"Câu hỏi của AIchatREVIT\" trên đầu cửa sổ", (theme, scale, file) =>
+            {
+                ConfirmationText text = SampleDelete();
+                return ShootCard(theme, scale, file, new ApprovalRequest(string.Empty, text.Instruction + " " + text.Content, string.Empty, new string[0],
+                    new[] { SafetyTexts.ConfirmYes, SafetyTexts.ConfirmNo, ChatTexts.WindowClose }, 2, isQuestion: true));
+            });
+            yield return new Scene("52-the-xoa-that", "Thẻ xin phép xoá thật (để so với ảnh 51): không có nhãn câu hỏi", (theme, scale, file) =>
+            {
+                ConfirmationText text = SampleDelete();
+                return ShootCard(theme, scale, file, new ApprovalRequest(text.Title, text.Instruction, text.Content, text.Lines, new[] { SafetyTexts.ConfirmYes, SafetyTexts.ConfirmNo }, 1));
+            });
             yield return new Scene("24-bao-cao-tu-chon", "Cửa sổ Những điều mình đã tự chọn", (theme, scale, file) =>
             {
                 using (ChatSetup chat = ChatSetup.Create(theme, loggedIn: true, withSkills: false))
@@ -595,6 +607,10 @@ namespace AIchatREVIT.UiSnapshot
                 }
             });
         }
+
+        /// <summary>Chữ thẻ xoá thật do add-in dựng, dùng cho cặp ảnh 51 / 52.</summary>
+        private static ConfirmationText SampleDelete() =>
+            SafetyTexts.Confirmation(new WriteIntent(ToolNames.DeleteElements, 12, true, "Xoá 12 tường ở Level 1."));
 
         /// <summary>Khung chat thật với một thẻ của khung chat đang mở (thẻ hoàn tác).</summary>
         private static Shot ShootPaneCard(ThemeKind theme, double scale, string file, ApprovalRequest request)

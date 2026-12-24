@@ -139,7 +139,7 @@ namespace AIchatREVIT.Tests.Agent
                 {
                     "-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages", "--tools", string.Empty,
                     "--strict-mcp-config", "--allowedTools", "mcp__aichatrevit__*", "--permission-mode", "dontAsk",
-                    "--settings", "{\"disableAllHooks\":true}", "--disable-slash-commands", "--append-system-prompt-file", Rules,
+                    "--settings", "{\"disableAllHooks\":true,\"autoCompactEnabled\":true,\"env\":{\"DISABLE_AUTO_COMPACT\":\"0\",\"DISABLE_COMPACT\":\"0\"}}", "--disable-slash-commands", "--append-system-prompt-file", Rules,
                 },
                 args);
         }
@@ -169,17 +169,23 @@ namespace AIchatREVIT.Tests.Agent
         }
 
         [Fact]
-        public void ForTurn_SessionSettings_OnlyDisableHooks()
+        public void ForTurn_SessionSettings_OnlyTheAllowedKeys()
         {
             List<string> args = ClaudeCommandLine.ForTurn(Rules, null, "aichatrevit", null).ToList();
             string settings = args[args.IndexOf("--settings") + 1];
 
-            // JSON viết thẳng trên dòng lệnh: phải là object JSON hợp lệ, chỉ có đúng một khoá tắt hook. Không được thêm khoá
-            // nào chạm tới đăng nhập (apiKeyHelper, env, forceLoginMethod…) hay quyền (permissions).
+            // JSON viết thẳng trên dòng lệnh: phải là object JSON hợp lệ, có đúng các khoá được phép với đúng giá trị: tắt hook,
+            // bật tự nén (chủ dự án chốt 23/12/2026). Không được thêm khoá hay biến nào chạm tới đăng nhập (apiKeyHelper,
+            // forceLoginMethod, biến env khác…) hay quyền (permissions).
             JsonValue json = JsonParser.Parse(settings);
             Assert.Equal(JsonKind.Object, json.Kind);
-            Assert.Equal(1, json.Count);
+            Assert.Equal(3, json.Count);
             Assert.True(json["disableAllHooks"].AsBoolean);
+            Assert.True(json["autoCompactEnabled"].AsBoolean);
+            Assert.Equal(JsonKind.Object, json["env"].Kind);
+            Assert.Equal(2, json["env"].Count);
+            Assert.Equal("0", json["env"]["DISABLE_AUTO_COMPACT"].AsString);
+            Assert.Equal("0", json["env"]["DISABLE_COMPACT"].AsString);
 
             // Qua quy tắc trích dẫn của Windows vẫn nguyên vẹn (dấu nháy kép trong JSON).
             Assert.Equal(args, WindowsCommandLine.Split(WindowsCommandLine.Join(args)));

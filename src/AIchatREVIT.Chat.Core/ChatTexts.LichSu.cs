@@ -78,6 +78,10 @@ namespace AIchatREVIT.Chat
             "Lịch sử cũ của file này bị hỏng nên mình không hiện được. Mình giữ một bản trên máy bạn "
             + HistoryLimits.DamagedKeepDays.ToString(CultureInfo.InvariantCulture) + " ngày.";
 
+        /// <summary>File hỏng mà không được cất vì bản giữ cũ hơn được giữ nguyên.</summary>
+        public const string HistoryDamagedOlderCopy =
+            "Lịch sử cũ của file này bị hỏng nên mình không hiện được. Trên máy bạn vẫn còn một bản cũ hơn.";
+
         public const string HistoryLinked = "Thư mục lịch sử là lối tắt nên mình không đọc và không lưu vào đó.";
 
         public const string HistoryNewer =

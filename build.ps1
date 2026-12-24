@@ -6,8 +6,9 @@
   1. Check that no Autodesk file, certificate, key or Revit model is tracked by git.
   2. Build src/AIchatREVIT.Addin once per Revit version (2024 net48, 2025/2026 net8.0-windows, 2027 net10.0-windows).
      The project itself copies each build to out/Revit<version>/ (AIchatREVIT.addin + AIchatREVIT/*.dll).
-  3. Run tests/AIchatREVIT.Tests (net48, net8.0, net10.0 on Windows, or only -TestFrameworks) in two passes and save
-     .trx files to out/_kiem-tra/test/<pass>: first everything except Category=Flaky (and, with -ExcludeSlowTests, except
+  3. Run tests/AIchatREVIT.Tests (net48, net8.0, net10.0 on Windows, or only -TestFrameworks), one framework after
+     another (never at the same time), in two passes and save .trx files to out/_kiem-tra/test/<pass>: first everything
+     except Category=Flaky (and, with -ExcludeSlowTests, except
      HistoryRandomTests), then Category=Flaky, which also runs when the first pass failed. A red test of either pass fails
      the script, and so does a pass that ran no test (build/check-test-results.ps1).
      Hang detector: when no test starts or ends for 5 minutes, the test run is stopped and the unfinished test is named
@@ -157,8 +158,10 @@ if (-not $SkipTests -and -not $PackageOnly) {
     if ($TestFrameworks.Count -gt 0) { $expected = $TestFrameworks }
     elseif ([System.IO.Path]::DirectorySeparatorChar -eq '\') { $expected = @('net48', 'net8.0', 'net10.0') }
     else { $expected = @('net10.0') }
-    # One "dotnet test" per named framework (-f takes one); without -TestFrameworks one call runs all of them.
-    $runs = if ($TestFrameworks.Count -gt 0) { @($TestFrameworks) } else { @('') }
+    # One "dotnet test" per framework (-f takes one), one after another in the order of $expected (net48 first), also without
+    # -TestFrameworks: a single call would run the frameworks at the same time and overload the CI machine
+    # (docs/ban-giao/ci-rut-ngan.md). A red framework does not stop the ones after it.
+    $runs = @($expected)
 
     $failed = New-Object System.Collections.Generic.List[string]
     foreach ($pass in $passes) {
@@ -169,7 +172,7 @@ if (-not $SkipTests -and -not $PackageOnly) {
             # vstest "blame" kills that test host and names the unfinished test. Dump type "none": no memory dump (a dump is
             # large, can hold environment data, and CI uploads out/).
             $testArguments = @('test', (Join-Path $root 'tests/AIchatREVIT.Tests/AIchatREVIT.Tests.csproj'), '-c', $Configuration, '-nologo', '--filter', $pass.Filter, '--logger', "trx;LogFilePrefix=AIchatREVIT.Tests.$($pass.Name)", '--logger', 'console;verbosity=detailed', '--blame-hang-timeout', '5m', '--blame-hang-dump-type', 'none', '--results-directory', $passResults)
-            if ($framework) { $testArguments += @('-f', $framework) }
+            $testArguments += @('-f', $framework)
             try {
                 Invoke-Dotnet $testArguments
             }
@@ -237,7 +240,7 @@ $readme = Join-Path $root 'docs/checklist-gd7.md'
 if (Test-Path $readme) {
     Copy-Item $readme (Join-Path $out 'HUONG-DAN-THU.md')
 }
-foreach ($doc in @(@('docs/checklist-gd1.md', 'HUONG-DAN-THU-GD1.md'), @('docs/checklist-gd2.md', 'HUONG-DAN-THU-GD2.md'), @('docs/checklist-gd3.md', 'HUONG-DAN-THU-GD3.md'), @('docs/checklist-gd4.md', 'HUONG-DAN-THU-GD4.md'), @('docs/checklist-gd5.md', 'HUONG-DAN-THU-GD5.md'), @('docs/checklist-gd6.md', 'HUONG-DAN-THU-GD6.md'), @('docs/checklist-nc0.md', 'HUONG-DAN-THU-NC0.md'), @('docs/checklist-nc1.md', 'HUONG-DAN-THU-NC1.md'), @('docs/checklist-nc2.md', 'HUONG-DAN-THU-NC2.md'), @('docs/checklist-nc3.md', 'HUONG-DAN-THU-NC3.md'), @('docs/checklist-nc4.md', 'HUONG-DAN-THU-NC4.md'), @('docs/checklist-nc5.md', 'HUONG-DAN-THU-NC5.md'), @('docs/checklist-nc6.md', 'HUONG-DAN-THU-NC6.md'), @('docs/checklist-nc7.md', 'HUONG-DAN-THU-NC7.md'), @('docs/checklist-nc8.md', 'HUONG-DAN-THU-NC8.md'), @('docs/checklist-nc9.md', 'HUONG-DAN-THU-NC9.md'), @('docs/checklist-nc10.md', 'HUONG-DAN-THU-NC10.md'), @('docs/checklist-m0.md', 'HUONG-DAN-THU-M0.md'), @('docs/checklist-m1.md', 'HUONG-DAN-THU-M1.md'), @('docs/checklist-m2.md', 'HUONG-DAN-THU-M2.md'), @('docs/checklist-m3.md', 'HUONG-DAN-THU-M3.md'), @('docs/checklist-m4.md', 'HUONG-DAN-THU-M4.md'), @('docs/checklist-m5.md', 'HUONG-DAN-THU-M5.md'), @('docs/checklist-lv1.md', 'HUONG-DAN-THU-LV1.md'), @('docs/viet-skill-ve.md', 'VIET-SKILL-VE.md'), @('docs/checklist-qltb.md', 'HUONG-DAN-THU-QLTB.md'), @('docs/checklist-cai-dat.md', 'HUONG-DAN-THU-CAI-DAT.md'), @('docs/checklist-ux2.md', 'HUONG-DAN-THU-UX2.md'), @('docs/checklist-ux3.md', 'HUONG-DAN-THU-UX3.md'), @('docs/checklist-lich-su.md', 'HUONG-DAN-THU-LICH-SU.md'), @('docs/checklist-ten-tro-ly.md', 'HUONG-DAN-THU-TEN-TRO-LY.md'), @('docs/checklist-fb-cua-so.md', 'HUONG-DAN-THU-FB-CUA-SO.md'), @('docs/checklist-tmda-1.md', 'HUONG-DAN-THU-TMDA-1.md'), @('docs/checklist-tmda-2.md', 'HUONG-DAN-THU-TMDA-2.md'), @('docs/checklist-tmda-3.md', 'HUONG-DAN-THU-TMDA-3.md'), @('docs/checklist-tmda-4.md', 'HUONG-DAN-THU-TMDA-4.md'), @('docs/checklist-fb-chan-file-mention.md', 'HUONG-DAN-THU-CHAN-FILE.md'), @('docs/checklist-fb-bot-thong-bao.md', 'HUONG-DAN-THU-BOT-THONG-BAO.md'), @('docs/checklist-fb-dinh-kem.md', 'HUONG-DAN-THU-DINH-KEM.md'), @('docs/checklist-fb-tu-nen.md', 'HUONG-DAN-THU-TU-NEN.md'), @('docs/checklist-gop-23-12.md', 'HUONG-DAN-THU-GOP-23-12.md'))) {
+foreach ($doc in @(@('docs/checklist-gd1.md', 'HUONG-DAN-THU-GD1.md'), @('docs/checklist-gd2.md', 'HUONG-DAN-THU-GD2.md'), @('docs/checklist-gd3.md', 'HUONG-DAN-THU-GD3.md'), @('docs/checklist-gd4.md', 'HUONG-DAN-THU-GD4.md'), @('docs/checklist-gd5.md', 'HUONG-DAN-THU-GD5.md'), @('docs/checklist-gd6.md', 'HUONG-DAN-THU-GD6.md'), @('docs/checklist-nc0.md', 'HUONG-DAN-THU-NC0.md'), @('docs/checklist-nc1.md', 'HUONG-DAN-THU-NC1.md'), @('docs/checklist-nc2.md', 'HUONG-DAN-THU-NC2.md'), @('docs/checklist-nc3.md', 'HUONG-DAN-THU-NC3.md'), @('docs/checklist-nc4.md', 'HUONG-DAN-THU-NC4.md'), @('docs/checklist-nc5.md', 'HUONG-DAN-THU-NC5.md'), @('docs/checklist-nc6.md', 'HUONG-DAN-THU-NC6.md'), @('docs/checklist-nc7.md', 'HUONG-DAN-THU-NC7.md'), @('docs/checklist-nc8.md', 'HUONG-DAN-THU-NC8.md'), @('docs/checklist-nc9.md', 'HUONG-DAN-THU-NC9.md'), @('docs/checklist-nc10.md', 'HUONG-DAN-THU-NC10.md'), @('docs/checklist-m0.md', 'HUONG-DAN-THU-M0.md'), @('docs/checklist-m1.md', 'HUONG-DAN-THU-M1.md'), @('docs/checklist-m2.md', 'HUONG-DAN-THU-M2.md'), @('docs/checklist-m3.md', 'HUONG-DAN-THU-M3.md'), @('docs/checklist-m4.md', 'HUONG-DAN-THU-M4.md'), @('docs/checklist-m5.md', 'HUONG-DAN-THU-M5.md'), @('docs/checklist-lv1.md', 'HUONG-DAN-THU-LV1.md'), @('docs/viet-skill-ve.md', 'VIET-SKILL-VE.md'), @('docs/checklist-qltb.md', 'HUONG-DAN-THU-QLTB.md'), @('docs/checklist-cai-dat.md', 'HUONG-DAN-THU-CAI-DAT.md'), @('docs/checklist-ux2.md', 'HUONG-DAN-THU-UX2.md'), @('docs/checklist-ux3.md', 'HUONG-DAN-THU-UX3.md'), @('docs/checklist-lich-su.md', 'HUONG-DAN-THU-LICH-SU.md'), @('docs/checklist-ten-tro-ly.md', 'HUONG-DAN-THU-TEN-TRO-LY.md'), @('docs/checklist-fb-cua-so.md', 'HUONG-DAN-THU-FB-CUA-SO.md'), @('docs/checklist-tmda-1.md', 'HUONG-DAN-THU-TMDA-1.md'), @('docs/checklist-tmda-2.md', 'HUONG-DAN-THU-TMDA-2.md'), @('docs/checklist-tmda-3.md', 'HUONG-DAN-THU-TMDA-3.md'), @('docs/checklist-tmda-4.md', 'HUONG-DAN-THU-TMDA-4.md'), @('docs/checklist-fb-chan-file-mention.md', 'HUONG-DAN-THU-CHAN-FILE.md'), @('docs/checklist-fb-bot-thong-bao.md', 'HUONG-DAN-THU-BOT-THONG-BAO.md'), @('docs/checklist-fb-dinh-kem.md', 'HUONG-DAN-THU-DINH-KEM.md'), @('docs/checklist-fb-tu-nen.md', 'HUONG-DAN-THU-TU-NEN.md'), @('docs/checklist-gop-23-12.md', 'HUONG-DAN-THU-GOP-23-12.md'), @('docs/checklist-fb-tu-nen-nac-1.md', 'HUONG-DAN-THU-DO-DO-DAI.md'), @('docs/checklist-gop-khe-trao.md', 'HUONG-DAN-THU-KHE-TRAO.md'), @('docs/checklist-cong-mcp.md', 'HUONG-DAN-THU-CONG.md'))) {
     $source = Join-Path $root $doc[0]
     if (Test-Path $source) {
         Copy-Item $source (Join-Path $out $doc[1])

@@ -124,11 +124,12 @@ namespace AIchatREVIT.Tools.Core
                         {
                             clock.Start();
                             folder.Create();
+                            using ExportHold hold = folder.Hold();
                             if (combine)
                             {
                                 string stem = M2Files.Stem(folder, name ?? (items.Count == 1 ? items[0].Label : project), extension);
                                 ExportOne(folder, stem, extension, files, failed, string.Join(", ", items.Select(i => i.Label)),
-                                    fileName => writer.ExportM2Pdf(items.Select(i => i.Id).ToList(), folder.FullPath, fileName), incomplete);
+                                    fileName => writer.ExportM2Pdf(items.Select(i => i.Id).ToList(), hold.RevitFolder, fileName), hold, incomplete);
                                 return true;
                             }
 
@@ -136,8 +137,8 @@ namespace AIchatREVIT.Tools.Core
                             {
                                 string stem = M2Files.Stem(folder, name == null ? item.Label : name + " - " + item.Label, extension);
                                 ExportOne(folder, stem, extension, files, failed, item.Label, fileName => pdf
-                                    ? writer.ExportM2Pdf(new[] { item.Id }, folder.FullPath, fileName)
-                                    : writer.ExportM2Dwg(item.Id, folder.FullPath, fileName, setupName), incomplete);
+                                    ? writer.ExportM2Pdf(new[] { item.Id }, hold.RevitFolder, fileName)
+                                    : writer.ExportM2Dwg(item.Id, hold.RevitFolder, fileName, setupName), hold, incomplete);
                             }
 
                             return true;
@@ -146,7 +147,7 @@ namespace AIchatREVIT.Tools.Core
                         if (files.Count == 0)
                         {
                             throw new ToolException("Revit did not write any " + format + " file (" + string.Join(", ", failed.Select(f => "\"" + f + "\"")) + "). The empty export folder is "
-                                + folder.DisplayPath + ". Ask the user to export one sheet by hand to see Revit's message.");
+                                + folder.DisplayPath + ". Ask the user to export one sheet by hand to see Revit's message. " + ExportErrors.WhileHeld(string.Empty).Trim());
                         }
 
                         JsonValue skippedJson = JsonValue.NewArray();
@@ -166,12 +167,23 @@ namespace AIchatREVIT.Tools.Core
         /// <paramref name="failed"/>.
         /// </summary>
         internal static void ExportOne(ExportFolder folder, string stem, string extension, List<string> files, List<string> failed, string label, Func<string, bool> export,
-            List<string>? incomplete = null)
+            ExportHold hold, List<string>? incomplete = null)
         {
             string path = folder.FilePath(stem, extension);
+            hold.CheckBeforeWrite();
             HashSet<string> before = M2Files.Snapshot(folder);
-            bool complete = export(Path.GetFileNameWithoutExtension(path));
+            bool complete;
+            try
+            {
+                complete = export(Path.GetFileNameWithoutExtension(path));
+            }
+            catch (ToolException ex)
+            {
+                throw new ToolException(ExportErrors.WhileHeld(ex.Message), ex);
+            }
+
             List<string> added = M2Files.NewFiles(folder, before);
+            hold.CheckWritten(added);
             if (added.Count == 0)
             {
                 failed.Add(label);

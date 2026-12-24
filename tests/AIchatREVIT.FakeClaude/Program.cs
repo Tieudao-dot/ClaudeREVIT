@@ -34,6 +34,11 @@ namespace AIchatREVIT.FakeClaude
     /// vừa gọi.</item>
     /// <item>Feedback F6: <c>@compact</c> in chuỗi sự kiện tự nén như Claude Code (status compacting, compact_boundary, tin
     /// <c>user</c> mang bản tóm tắt); <c>@compact failed</c>: nén hỏng.</item>
+    /// <item><c>@usage &lt;input&gt; &lt;cache_read&gt; &lt;cache_creation&gt; &lt;output&gt; &lt;cửa sổ&gt;</c>: một lần gọi model
+    /// (message_start, message_delta) rồi tin kết quả có <c>modelUsage.contextWindow</c>.</item>
+    /// <item><c>@turn-cost &lt;cumulative|per-turn&gt; &lt;usd&gt; &lt;file&gt;</c>: tin kết quả có <c>total_cost_usd</c>.
+    /// <c>cumulative</c> (như Claude Code từ 2.1.277): lượt <c>--resume</c> cộng cả các lượt trước, nhớ ở file; <c>per-turn</c>
+    /// (bản cũ hơn): chỉ tiền của lượt. Phiên bản báo ở sự kiện mở đầu theo đó (2.1.340 / 2.1.270).</item>
     /// </list>
     /// </summary>
     internal static class Program
@@ -210,6 +215,12 @@ namespace AIchatREVIT.FakeClaude
                     case "@compact":
                         Compact(rest);
                         break;
+                    case "@usage":
+                        Usage(rest.Split(' '));
+                        break;
+                    case "@turn-cost":
+                        TurnCost(args, rest.Split(new[] { ' ' }, 3));
+                        break;
                     case "@say-last":
                         Assistant(_lastToolResult);
                         break;
@@ -248,6 +259,36 @@ namespace AIchatREVIT.FakeClaude
             WriteLine("{\"type\":\"system\",\"subtype\":\"status\",\"status\":null,\"compact_result\":\"success\"}");
             WriteLine("{\"type\":\"system\",\"subtype\":\"compact_boundary\",\"compact_metadata\":{\"trigger\":\"auto\",\"pre_tokens\":180000}}");
             WriteLine("{\"type\":\"user\",\"isSynthetic\":true,\"message\":{\"role\":\"user\",\"content\":\"FAKE SUMMARY of the earlier conversation\"}}");
+        }
+
+        private static void Usage(string[] p)
+        {
+            WriteLine("{\"type\":\"stream_event\",\"event\":{\"type\":\"message_start\",\"message\":{\"id\":\"msg_usage\",\"model\":\"claude-fake\",\"usage\":{\"input_tokens\":"
+                + p[0] + ",\"cache_read_input_tokens\":" + p[1] + ",\"cache_creation_input_tokens\":" + p[2]
+                + ",\"output_tokens\":1}}},\"parent_tool_use_id\":null,\"session_id\":\"fake-session\"}");
+            WriteLine("{\"type\":\"stream_event\",\"event\":{\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":"
+                + p[3] + "}},\"parent_tool_use_id\":null,\"session_id\":\"fake-session\"}");
+            WriteLine("{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\",\"session_id\":\"fake-session\",\"modelUsage\":{\"claude-fake\":{\"contextWindow\":"
+                + p[4] + "}}}");
+        }
+
+        private static void TurnCost(List<string> args, string[] p)
+        {
+            double cost = double.Parse(p[1], CultureInfo.InvariantCulture);
+            if (p[0] == "cumulative")
+            {
+                if (args.Contains("--resume") && File.Exists(p[2]))
+                {
+                    cost += double.Parse(File.ReadAllText(p[2]), CultureInfo.InvariantCulture);
+                }
+
+                File.WriteAllText(p[2], cost.ToString("R", CultureInfo.InvariantCulture));
+            }
+
+            WriteLine("{\"type\":\"system\",\"subtype\":\"init\",\"claude_code_version\":\"" + (p[0] == "cumulative" ? "2.1.340" : "2.1.270")
+                + "\",\"session_id\":\"fake-session\"}");
+            WriteLine("{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\",\"duration_ms\":1000,\"session_id\":\"fake-session\",\"total_cost_usd\":"
+                + cost.ToString("0.0000", CultureInfo.InvariantCulture) + "}");
         }
 
         private static string ReadFirstLine(Stream input)

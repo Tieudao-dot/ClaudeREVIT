@@ -413,6 +413,8 @@ là bài đỏ khi cấy lỗi vào dòng đó.
 | Store:916, 920 `TryDelete` | hàm dùng chung của các dòng trên | | |
 | Store `KeepReplaced` chép sang `.hong`, đặt giờ (lỗi F5) | `Commit`, trước khi thay hay xoá file mang mã tạo file khác | chép trong khoá, trước khi ghi; chép hụt thì không thay, không xoá | `LichSuF5Tests.ReopenedWithAnotherCreationCode_…`, `WhileTheCopyCannotBeMade_…` |
 | Controller:808, 1135 gọi `Prune` | tạo file mới, lúc gắn khung chat | như `Prune` | `TheProjectCount_IsAppliedWhen…` |
+| Store `ApplyCopy` xoá hay ghi lại `.hong`, `.tmp` (23/12) | nút xoá một cuộc | chỉ gỡ đúng cuộc khách xoá; đọc hết các bản rồi mới sửa; bản không đọc trọn thì xoá | `LichSuF5Tests.DeleteOne_…` |
+| Store `DeleteDamagedNotices`, `ChangeDamagedNotices` (23/12) | hai nút xoá lớn; câu báo hỏng đã hiện; `Prune` | chỉ đụng `settings\chat-history-notices.json`, không phải file lịch sử | `LichSuF5Tests.TheDeleteButtons_ForgetTheNotice` |
 
 Ngoài bảng: `ChatHistorySettings.cs` ghi `settings\chat-history.json` (công tắc), `ChatHistoryController.Conversations.cs` ghi file
 xuất do khách chọn; không phải file lịch sử. `ChatHistoryStore.Save` chỉ test dùng.
