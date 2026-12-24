@@ -49,6 +49,14 @@ namespace AIchatREVIT.Tests.Tools.DungThu
             Assert.True(second.IndexOf("SetDouble(element, topOffsetParameter", StringComparison.Ordinal) < second.IndexOf("SetId(element, topLevelParameter", StringComparison.Ordinal));
         }
 
+        /// <summary>Nhiều tầng phía trên tầng đích: chọn tầng gần đỉnh nhất, không phải tầng thấp nhất hay cao nhất.</summary>
+        [Theory]
+        [InlineData(10500, 7100, 2)]
+        [InlineData(3500, 10400, 3)]
+        [InlineData(10500, 3600, 1)]
+        public void S3_WithSeveralLevelsAbove_TheNearestToTheTopHoldsIt(double currentTop, double top, int expected) =>
+            Assert.Equal(expected, LevelCopy.TopLevelFor(new double[] { 0, 3500, 7000, 10500 }, 0, currentTop, top, 1));
+
         // ======================= S8: xoá =======================
 
         [Fact]
@@ -63,6 +71,23 @@ namespace AIchatREVIT.Tests.Tools.DungThu
                 Assert.Empty(h.Confirmation.Asked);
                 Assert.Equal(before, h.Revit.Fingerprint());
                 Assert.Empty(h.Revit.Committed);
+            }
+        }
+
+        [Fact]
+        public void S8_RunSteps_WithALaterLockedDelete_DoesNotEvenAskForTheEarlierGoodDelete()
+        {
+            using (var h = new ToolHarness())
+            {
+                FakeElement wall = h.Revit.AddWall(new XY(0, 0), new XY(6000, 0));
+                FakeElement free = h.Revit.AddWall(new XY(0, 3000), new XY(6000, 3000));
+                FakeElement mullion = h.Revit.AddLocked("Curtain Wall Mullions", "Rectangular Mullion", 1, wall.Id);
+                string before = h.Revit.Fingerprint();
+                string error = h.Fail("run_steps", "{\"steps\":[{\"tool\":\"delete_elements\",\"args\":{\"element_ids\":[" + free.Id + "]}},"
+                    + "{\"tool\":\"delete_elements\",\"args\":{\"element_ids\":[" + mullion.Id + "]}}]}");
+                Assert.StartsWith("Step 2 (delete_elements): Revit does not allow", error);
+                Assert.Empty(h.Confirmation.Asked);
+                Assert.Equal(before, h.Revit.Fingerprint());
             }
         }
 
