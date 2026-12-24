@@ -881,7 +881,22 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
     (đo một lần). Chia song song trở lại trên cùng một máy thì ngược với cách sửa đó. Chủ dự án bấm 24/12 "Tách ba máy CI
     (Recommended)": ở lần chạy đủ, mỗi nền .NET chạy test trên một máy CI riêng, cùng lúc; không chạy song song ba nền
     trên một máy. Cho sửa file CI và các bài test canh CI theo cách mới; làm xong phải đo lại thời gian. Giao thread
-    Quản lý thiết bị (đang giữ việc CI).
+    Quản lý thiết bị (đang giữ việc CI). Đã làm 24/12: `rvt/ci-ba-may-gop-test` @ `2284e20`, lần đủ xanh 15 phút 04 (trước
+    25 phút); kèm chốt do luồng chính tự chọn: file cài tên bản đủ chỉ xuất hiện khi mọi job test xanh. Giới hạn đã biết:
+    một lần đỏ sau lần xanh của cùng commit không xoá bản tên đầy đủ cũ, nên chỉ lấy file từ lần chạy xanh.
+- **24/12/2026, vẽ shop bắt đầu** (chủ dự án nói trực tiếp trong thread "AIchatREVIT: Vẽ shop"; thread báo lại, luồng chính
+  thấy đúng câu này trong tin người dùng của thread đó). Nguyên văn: "oke. triển khai làm hết cho đến khi xong dự án đi.
+  có vấn đề gì thì tự nghiên cứu và quyết định cho đến khi xong toàn bộ task. thực hiện việc code xong hết rồi mới làm
+  các bước chạy CI". Theo thread báo, chủ dự án "oke" kế hoạch 5 đợt, đổi một chỗ: B2 lên trước A5. Thứ tự: đợt 1 A1,
+  A2, A3; đợt 2 B2 rồi A5, A4 song song; đợt 3 A6, A7, A9; đợt 4 A8; đợt 5 B1; cuối: gộp, test tổng, rồi mới CI. Nhánh
+  `rvt/ve-shop` và `rvt/ve-shop-<việc>`, không đuôi `-test` tới bước cuối. Lời dặn tự quyết này chỉ cho thread Vẽ shop
+  và việc vẽ shop; việc luôn phải hỏi (main, PR, tag, phát hành, xoá dữ liệu, thư viện ngoài khác) vẫn phải hỏi.
+- **24/12/2026, lỗi lệnh vẽ có thể ghi nhầm sang file Revit khác** (thread Vẽ shop báo, có từ trước, gồm cả bản 26.12.6;
+  luồng chính chưa tự kiểm): khách đổi sang file Revit khác lúc lệnh ghi của lõi còn chờ thì lệnh có thể vẽ vào file
+  kia. Chủ dự án trả lời câu hỏi của luồng chính, nguyên văn: "sửa trong nhánh vẽ shop và gửi feedback lỗi đó về QnA lưu
+  lại vấn đề ở đó để tớ nghiên cứu". Thread Vẽ shop sửa trong `rvt/ve-shop` (chốt chặn cho mọi lệnh ghi của lõi, agent
+  khác test); thread "AIchatREVIT: QnA" (mở lại 24/12 sau khi đã lưu trữ sáng cùng ngày) giữ mô tả vấn đề để chủ dự án
+  nghiên cứu. Câu báo khách thấy khi bị chặn chờ duyệt.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
@@ -1454,8 +1469,15 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   chủ dự án đã chốt"), tự chạy khi đẩy nhánh `rvt/**-test` và nhánh gộp (`rvt/**-gop*`), bỏ qua lần đẩy chỉ sửa `docs/**`,
   `*.md`. **Lần đẩy thường:** test Node, build Revit 2024, test net48 (trừ `HistoryRandomTests`), khoảng 6 phút rưỡi đến 7
   phút; `installer/**` đổi thì thêm build bốn đời, đóng gói, thử cài. **Lần chạy đủ** (nhánh gộp, `workflow_dispatch` với
-  `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`; lần đẩy đầu của nhánh mới vẫn mức thường): bốn đời, ba nền chạy
-  lần lượt net48 → net8.0 → net10.0, toàn bộ test, bộ cài, thử cài, PDF, ảnh giao diện, thử ký; 25 phút (đo một lần). Bắt
+  `full`, hoặc đổi `.github/**`, `build.ps1`, `build/**`; lần đẩy đầu của nhánh mới vẫn mức thường): ở bản 26.12.6 bốn đời, ba nền chạy
+  lần lượt net48 → net8.0 → net10.0 trên một máy, 25 phút (đo một lần). Từ nhánh `rvt/ci-ba-may-gop-test` @ `2284e20`
+  (24/12/2026, chưa gộp vào nhánh khác ngoài nhánh vẽ shop ở bước gộp cuối): job `build` (bốn đời, bộ cài, thử cài, PDF,
+  ảnh giao diện, thử ký, không chạy test .NET), rồi job `test` matrix net48 / net8.0 / net10.0, mỗi nền một máy riêng,
+  cùng lúc (`build.ps1 -TestOnly -TestFrameworks <nền>`), toàn bộ test; không bao giờ chạy hai nền cùng lúc trên một máy
+  (`CiScopeTests` canh). Job `build` lưu file dưới hậu tố `-chua-qua-test`; job `publish` chỉ khi mọi job trên xanh mới
+  lưu lại dưới tên đầy đủ. Chỉ giao artifact tên đầy đủ của một lần chạy mà cả lần chạy xanh. Đo hai lần: 15 phút 43
+  (`51507804526`) và 15 phút 04 (`51514441236`; build 5 phút 08, net10 7 phút 02, net8 7 phút 13, net48 9 phút 19,
+  publish 27 giây). Bắt
   buộc một lần chạy đủ xanh trước khi giao bản. Lần đủ của nhánh gộp hay gọi tay không bị lần đẩy sau huỷ; lần đủ tự bật
   vì đổi file đường ống vẫn bị huỷ được (giới hạn đã biết). Artifact của lần không đủ mang hậu tố `-chi-2024-chua-du`;
   thread Lưu trữ chỉ nhận artifact của lần chạy đủ. Test `Category=Flaky` (đúng ba bài, thêm phải hỏi chủ dự án) chạy
