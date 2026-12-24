@@ -58,6 +58,9 @@ Bài canh cũ đổi nội dung, đúng phạm vi đã duyệt:
 
 Kết quả (sau test độc lập và hai sửa cuối: che chữ `errors.log`, từ chối đường nét ở `to_level`): net10.0 6164/6164; add-in 2024, 2025, 2026, 2027 build 0 lỗi 0 cảnh báo.
 
+CI mức thường xanh trên `85e2d14`: lần chạy `51620676851` (build Revit 2024, net48 6151 + 3 bài). Gọi chạy tay vì nhánh test trỏ vào commit đã có. Chưa có lần chạy đủ;
+phải có một lần xanh trước khi giao bản.
+
 ## Quyết định tự chọn
 
 | # | Chọn | Vì sao |
