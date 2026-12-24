@@ -214,6 +214,11 @@ namespace AIchatREVIT.Addin
 
         private static void Run(string where, Action action)
         {
+            if (BackgroundDocumentScope.Active && where != "Shutdown" && where != "Unsubscribe" && where != "ApplicationClosing")
+            {
+                return; // tài liệu mở ngầm (việc A4) không phải file khách đang vẽ
+            }
+
             try
             {
                 action();

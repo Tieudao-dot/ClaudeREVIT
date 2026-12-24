@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using Autodesk.Revit.UI.Events;
 using AIchatREVIT.Chat.Projects;
 using AIchatREVIT.Agent;
 using AIchatREVIT.Mcp;
@@ -33,6 +34,8 @@ namespace AIchatREVIT.Addin
         private readonly McpClientConfigFile _configFile;
         private readonly int _toolCount;
         private bool _disposed;
+        private ActiveDocumentTracker? _activeDocument;
+        private UIControlledApplication? _application;
 
         private McpHost(MainThreadDispatcher<IRevitBackend> dispatcher, ExternalEvent externalEvent, McpHttpServer server, McpClientConfigFile configFile, int toolCount)
         {
@@ -52,6 +55,18 @@ namespace AIchatREVIT.Addin
         /// <summary>Số lệnh server đưa cho Claude (lệnh Revit và lệnh Skill vẽ).</summary>
         public int ToolCount => _toolCount;
 
+        /// <summary>Gọi trong OnStartup: theo dõi file khách đang xem, để lệnh ghi biết nó được gửi cho file nào.</summary>
+        public void Watch(UIControlledApplication application)
+        {
+            if (_activeDocument == null || _application != null)
+            {
+                return;
+            }
+
+            application.ViewActivated += _activeDocument.OnViewActivated;
+            _application = application;
+        }
+
         /// <summary>Đường dẫn file cấu hình MCP cho Claude Code.</summary>
         public string ConfigPath => _configFile.Path;
 
@@ -63,8 +78,11 @@ namespace AIchatREVIT.Addin
         {
             var signal = new ExternalEventSignal();
             var dispatcher = new MainThreadDispatcher<IRevitBackend>(signal, ToolLimits.BusyTimeout, ToolLimits.FinishTimeout);
-            ExternalEvent externalEvent = ExternalEvent.Create(new DispatcherEventHandler(dispatcher));
+            var handler = new DispatcherEventHandler(dispatcher);
+            ExternalEvent externalEvent = ExternalEvent.Create(handler);
             signal.Event = externalEvent;
+            var activeDocument = new ActiveDocumentTracker();
+            handler.ActiveDocument = activeDocument;
 
             McpHttpServer? server = null;
             try
@@ -73,6 +91,7 @@ namespace AIchatREVIT.Addin
                 // Việc B2: gói lệnh (vẽ shop) chỉ bật khi file đang mở thuộc một dự án của add-in.
                 tools.PackContextSource = () => new PackContext(ProjectHost.Session?.FileBelongsToProject == true);
                 tools.PackFileStamp = () => ProjectHost.Session?.FileStamp;
+                tools.ActiveDocumentKey = () => activeDocument.Key; // lệnh ghi không chạy sang file khách đổi tới
                 var options = new McpServerOptions
                 {
                     Instructions = ServerInstructions + PackInstructions.Suffix(tools.Packs),
@@ -96,7 +115,7 @@ namespace AIchatREVIT.Addin
                 server.InheritanceFailed += reason => SafetyServices.Log.Record(new CommandLogEntry(DateTimeOffset.Now, "mcp_server", "{}", CommandOutcome.Error, null, reason, TimeSpan.Zero));
                 server.Start();
                 McpClientConfigFile config = McpClientConfigFile.Write(ClaudeWorkspace.ForCurrentUser().DataDirectory, server.Url, server.OnDemandUrl, token, ToolLimits.ClaudeToolTimeout);
-                return new McpHost(dispatcher, externalEvent, server, config, toolCount);
+                return new McpHost(dispatcher, externalEvent, server, config, toolCount) { _activeDocument = activeDocument };
             }
             catch
             {
@@ -129,6 +148,11 @@ namespace AIchatREVIT.Addin
             }
 
             _disposed = true;
+            if (_application != null && _activeDocument != null)
+            {
+                TryRun(() => _application.ViewActivated -= _activeDocument.OnViewActivated);
+            }
+
             TryRun(_dispatcher.Shutdown);
             TryRun(_server.Dispose);
             TryRun(_configFile.Dispose);
@@ -144,6 +168,28 @@ namespace AIchatREVIT.Addin
             catch (Exception)
             {
                 // Revit đang đóng: bỏ qua.
+            }
+        }
+
+        /// <summary>Mã file khách đang xem: ghi trên luồng chính, đọc được từ luồng nền.</summary>
+        private sealed class ActiveDocumentTracker
+        {
+            private volatile string? _key;
+
+            public string? Key => _key;
+
+            public void Set(Document? document) => _key = RevitBackend.KeyOf(document);
+
+            public void OnViewActivated(object? sender, ViewActivatedEventArgs e)
+            {
+                try
+                {
+                    Set(e.Document);
+                }
+                catch (Exception)
+                {
+                    _key = null; // đọc hỏng: chỉ còn đòi tài liệu sẽ ghi là tài liệu đang xem
+                }
             }
         }
 
@@ -165,6 +211,8 @@ namespace AIchatREVIT.Addin
                 _dispatcher = dispatcher;
             }
 
+            public ActiveDocumentTracker? ActiveDocument { get; set; }
+
             public void Execute(UIApplication app)
             {
                 // Đợt LV1: thẻ xác nhận trong khung chat cần UIApplication của lượt này để mở lại khung chat nếu đang đóng.
@@ -176,10 +224,17 @@ namespace AIchatREVIT.Addin
 
             private void ExecuteCore(UIApplication app)
             {
+                if (BackgroundDocumentScope.Active)
+                {
+                    return; // đang mở ngầm một file (việc A4): lệnh còn trong hàng đợi, được gọi lại sau
+                }
+
                 try
                 {
                     UIDocument? active = app.ActiveUIDocument;
-                    var backend = new RevitBackend(active?.Document, active == null ? null : new Func<ICollection<ElementId>>(() => active.Selection.GetElementIds()));
+                    ActiveDocument?.Set(active?.Document); // phòng khi lỡ một ViewActivated: lần gọi sau khớp lại
+                    var backend = new RevitBackend(active?.Document, active == null ? null : new Func<ICollection<ElementId>>(() => active.Selection.GetElementIds()),
+                        () => app.ActiveUIDocument?.Document);
                     _dispatcher.Drain(backend);
                 }
                 catch (Exception)

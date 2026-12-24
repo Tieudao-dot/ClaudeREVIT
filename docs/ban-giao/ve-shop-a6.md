@@ -22,6 +22,14 @@ Lõi (chỉ thêm rất ngắn): `renumber_elements` nhận cả tường, sàn,
 `Tools`: `RevitBackend.VsA6.cs`, `RevitWriter.VsA6.cs`, `RevitUnitConverter.VsA6.cs`; sửa `RevitBackend.Nc4.cs`, `RevitWriter.Nc4.cs`.
 Test: `tests/AIchatREVIT.Tests/Tools/VsA6/`, `FakeRevit.VsA6.cs`. Skill `ve-shop` bước 6.
 
+## Trần chữ (đo sau khi gộp `rvt/ve-shop` @ da81458)
+
+| Đo | Số | Trần |
+| --- | --- | --- |
+| Lõi + Skill + hỏi đáp | 109 191 | 110 000 (còn 809) |
+| Gói shop | 20 141 (trong đó A6: 7 029) | 30 000 (còn 9 859 cho A7, A8, B1) |
+| Cả danh sách ở file thuộc dự án | 131 700 | 145 000 |
+
 ## Điều kiện xong
 
 | Điều kiện | Kết quả |
@@ -53,7 +61,7 @@ Test: `tests/AIchatREVIT.Tests/Tools/VsA6/`, `FakeRevit.VsA6.cs`. Skill `ve-shop
 | --- | --- | --- | --- |
 | Dung sai gom mã: 1 mm, 0,01 m², 0,001 m³ (mm đổi được bằng tham số) | `ToolLimits.VsA6.cs` | phần tử nào chung mã | sai số mô hình nhỏ |
 | Tối đa mỗi lần: 16 view / bảng và 40 ô khung tên; 8 bộ lọc; 6 số lẻ; 100 view đối chiếu; liệt kê 200 mã, 10 id mỗi mã | cùng file | lỗi nhắc chia lần gọi | giữ kết quả gọn |
-| Lề tờ 20 mm, khoảng hở 10 mm (dùng lại của `create_sheets`), đổi được bằng tham số | `ToolLimits.Nc3.cs` | vị trí trên tờ | |
+| Lề tờ 20 mm (đổi được), khoảng hở 10 mm (cố định), dùng lại của `create_sheets` | `ToolLimits.Nc3.cs` | vị trí trên tờ | |
 | Tên tiếng Việt: "Đánh số theo quy tắc", "Đối chiếu mã bản vẽ và bảng", "Lập bảng khối lượng", "Đặt lên tờ" | `Groups/Shop*.cs` | dòng trạng thái, thẻ xác nhận | |
 
 ## Chưa làm / chưa kiểm
@@ -61,7 +69,9 @@ Test: `tests/AIchatREVIT.Tests/Tools/VsA6/`, `FakeRevit.VsA6.cs`. Skill `ve-shop
 - Chưa chạy Revit thật. Rủi ro lớn nhất: đơn vị / số lẻ và tổng cột của bảng; lọc theo tầng; kích thước bảng trên tờ (hộp bao của `ScheduleSheetInstance`) và dời bảng; tên tham số khung tên theo ngôn ngữ Revit; tag trên mặt cắt; `HOST_PERIMETER_COMPUTED` không có ở mọi loại.
 - Xuất Excel của bảng: dùng `export_schedules` đã có, không đổi.
 - Bảng nằm trên tờ không xếp trang khi quá dài.
+- Khoảng hở giữa các hộp trên tờ không có tham số (10 mm), vùng chừa chỉ có bên phải (`reserve_right_mm`); bước nhảy số của `number_by_rule` luôn là 1 (bỏ để giữ trần chữ).
 
 ## Tiến độ
 
 - Lệnh, lớp Revit, Revit giả, test, skill, tài liệu: xong.
+- Kết quả sau khi gộp `rvt/ve-shop` @ da81458 (24/12/2026): bốn đời 2024–2027 0 lỗi, 0 cảnh báo; biên dịch test ba nền 0 lỗi; `test-shards.sh` GREEN, 5878 test (net10.0).

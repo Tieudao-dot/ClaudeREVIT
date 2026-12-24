@@ -26,6 +26,7 @@ Revit
      └─ AIchatREVIT.Skills   Skill vẽ: ba nhãn Default / You / Admin, nhập / xuất, Markdown ↔ .docx, lệnh MCP list_skills / read_skill (không Revit, test được)
      └─ AIchatREVIT.PdfReader chương trình phụ (.exe riêng) đọc chữ PDF cho thư mục dự án, dùng PdfPig; add-in chạy nó, không tham chiếu mã
      └─ AIchatREVIT.CadReader chương trình phụ (.exe riêng) đọc DWG, DXF cho thư mục dự án, dùng ACadSharp; add-in chạy nó, không tham chiếu mã
+     └─ Đọc .rvt, .rfa trong thư mục dự án (việc A4): add-in mở ngầm một bản tạm bằng chính Revit đang chạy, rút chuẩn trình bày, rồi đóng không lưu
      └─ AIchatREVIT.Device   quản lý thiết bị: mã máy, phong bì có chữ ký của máy chủ Sheet, hỏi máy chủ ở luồng nền, trạng thái (không Revit, test được)
 ```
 
@@ -123,3 +124,5 @@ Chi tiết: `docs/ban-giao/gd6.md`; kết quả test giai đoạn 6: `docs/ban-g
 | — | Vẽ shop, việc B2: chỗ cắm gói lệnh | Đã làm (`rvt/ve-shop-b2`, xem `docs/ban-giao/ve-shop-b2.md`, `docs/ve-shop/goi-lenh.md`); file ngoài dự án thì hành vi như trước; lệnh của gói do các việc sau thêm (A5 đã có); chưa chạy trên Revit thật và Claude Code thật (`docs/checklist-ve-shop-b2.md`) |
 | — | Vẽ shop, việc A5: bản vẽ 2D | Đã làm (`rvt/ve-shop-a5`, xem `docs/ban-giao/ve-shop-a5.md`): bảy lệnh trong gói shop và nâng create_views, create_dimensions, tag_elements; chưa chạy trên Revit thật (`docs/checklist-ve-shop-a5.md`) |
 | — | Vẽ shop, việc A6: đánh số và bảng vật tư | Đã làm (`rvt/ve-shop-a6`, xem `docs/ban-giao/ve-shop-a6.md`): bốn lệnh trong gói shop, `renumber_elements` và tag mở rộng; chưa chạy trên Revit thật (`docs/checklist-ve-shop-a6.md`) |
+| — | Vẽ shop, việc B2: chỗ cắm gói lệnh | Đã làm (`rvt/ve-shop-b2`, xem `docs/ban-giao/ve-shop-b2.md`, `docs/ve-shop/goi-lenh.md`); gói shop chưa có lệnh, hành vi như trước; chưa chạy trên Revit thật và Claude Code thật (`docs/checklist-ve-shop-b2.md`) |
+| — | Vẽ shop: chặn lệnh ghi khi đổi file | Đã làm (`rvt/ve-shop-doi-file`, xem `docs/ban-giao/ve-shop-doi-file.md`); chưa chạy trên Revit thật (`docs/checklist-ve-shop-doi-file.md`) |

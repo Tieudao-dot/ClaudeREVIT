@@ -19,6 +19,9 @@ namespace AIchatREVIT.Chat.Projects
 
         /// <summary>DWG, DXF.</summary>
         Cad,
+
+        /// <summary>.rvt, .rfa: đọc bằng cách mở ngầm một bản sao trong chính Revit đang chạy.</summary>
+        Revit,
     }
 
     public enum ScanStatus
@@ -96,7 +99,13 @@ namespace AIchatREVIT.Chat.Projects
         public DateTime ModifiedUtc { get; }
 
         /// <summary>Vì sao bản này không đọc được nội dung; <see cref="ReadReason.None"/> là đọc được.</summary>
-        public ReadReason Unreadable { get; }
+        public ReadReason Unreadable { get; internal set; }
+
+        /// <summary>File Revit đã xem nhanh (<see cref="ProjectDocumentReader.QuickLook"/>); null là chưa xem.</summary>
+        public RevitFileHeader? Revit { get; internal set; }
+
+        /// <summary>File .rfa (khi <see cref="Kind"/> là Revit).</summary>
+        public bool IsFamily => RelativePath.EndsWith(".rfa", StringComparison.OrdinalIgnoreCase);
 
         public bool CanRead => Unreadable == ReadReason.None;
     }
@@ -162,7 +171,7 @@ namespace AIchatREVIT.Chat.Projects
         /// <param name="timeout">Hạn chờ cả lần liệt kê.</param>
         /// <param name="token">Huỷ: ném <see cref="OperationCanceledException"/>.</param>
         public static ProjectListing Scan(
-            string folder, bool pdfAvailable, TimeSpan timeout, CancellationToken token, CloudFolders? cloud = null, bool cadAvailable = false)
+            string folder, bool pdfAvailable, TimeSpan timeout, CancellationToken token, CloudFolders? cloud = null, bool cadAvailable = false, bool revitAvailable = false)
         {
             CloudFolders clouds = cloud ?? new CloudFolders();
             string? root = FolderAccess.Normalize(folder);
@@ -173,7 +182,7 @@ namespace AIchatREVIT.Chat.Projects
 
             try
             {
-                return FolderAccess.Run(cancel => Walk(root, pdfAvailable, cadAvailable, clouds, cancel), timeout, token);
+                return FolderAccess.Run(cancel => Walk(root, pdfAvailable, cadAvailable, revitAvailable, clouds, cancel), timeout, token);
             }
             catch (TimeoutException)
             {
@@ -198,6 +207,8 @@ namespace AIchatREVIT.Chat.Projects
                 case ".pdf": return ProjectFileKind.Pdf;
                 case ".dwg":
                 case ".dxf": return ProjectFileKind.Cad;
+                case ".rvt":
+                case ".rfa": return ProjectFileKind.Revit;
                 default: return ProjectFileKind.Other;
             }
         }
@@ -247,8 +258,10 @@ namespace AIchatREVIT.Chat.Projects
             return new string(chars);
         }
 
-        internal static long MaxBytes(ProjectFileKind kind) => kind == ProjectFileKind.Pdf ? ProjectLimits.MaxPdfBytes
-            : kind == ProjectFileKind.Cad ? CadLimits.MaxBytes : ProjectLimits.MaxDocumentBytes;
+        internal static long MaxBytes(ProjectFileKind kind, string? name = null) => kind == ProjectFileKind.Pdf ? ProjectLimits.MaxPdfBytes
+            : kind == ProjectFileKind.Cad ? CadLimits.MaxBytes
+            : kind == ProjectFileKind.Revit ? (name != null && name.EndsWith(".rfa", StringComparison.OrdinalIgnoreCase) ? ToolLimits.MaxRevitFamilyBytes : ToolLimits.MaxRevitProjectBytes)
+            : ProjectLimits.MaxDocumentBytes;
 
         /// <summary>
         /// Tên Windows không mở đúng được (tên thiết bị, có ':', kết thúc bằng chấm hay dấu cách, ký tự điều khiển): mở tên đó có
@@ -258,7 +271,7 @@ namespace AIchatREVIT.Chat.Projects
             name.IndexOf(':') >= 0 || name.IndexOf('\\') >= 0 || name.Any(char.IsControl) || SafePaths.IsReservedDeviceName(name)
             || name.EndsWith(".", StringComparison.Ordinal) || name.EndsWith(" ", StringComparison.Ordinal);
 
-        private static ProjectListing Walk(string root, bool pdfAvailable, bool cadAvailable, CloudFolders cloud, CancellationToken token)
+        private static ProjectListing Walk(string root, bool pdfAvailable, bool cadAvailable, bool revitAvailable, CloudFolders cloud, CancellationToken token)
         {
             if (cloud.IsCloud(root))
             {
@@ -409,9 +422,10 @@ namespace AIchatREVIT.Chat.Projects
 
                     ReadReason unreadable = IsUnsafeName(file.Name) ? ReadReason.UnsafeName
                         : kind == ProjectFileKind.Other ? ReadReason.UnsupportedType
-                        : size > MaxBytes(kind) ? ReadReason.TooLarge
+                        : size > MaxBytes(kind, file.Name) ? ReadReason.TooLarge
                         : kind == ProjectFileKind.Pdf && !pdfAvailable ? ReadReason.PdfNotAvailable
                         : kind == ProjectFileKind.Cad && !cadAvailable ? ReadReason.CadNotAvailable
+                        : kind == ProjectFileKind.Revit && !revitAvailable ? ReadReason.RevitNotAvailable
                         : ReadReason.None;
                     listing.FileList.Add(new ProjectFile(listing.FileList.Count + 1, path, kind, size, modified, unreadable));
                 }

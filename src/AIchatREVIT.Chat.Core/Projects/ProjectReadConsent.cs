@@ -8,8 +8,10 @@ namespace AIchatREVIT.Chat.Projects
     /// <summary>Câu hỏi trước khi đọc file dự án.</summary>
     public sealed class ProjectReadQuestion
     {
-        public ProjectReadQuestion(string projectName, IReadOnlyList<string> files, int charsAlreadyRead)
+        public ProjectReadQuestion(string projectName, IReadOnlyList<string> files, int charsAlreadyRead, int revitFiles = 0, long revitBytes = 0)
         {
+            RevitFiles = revitFiles;
+            RevitBytes = revitBytes;
             ProjectName = projectName;
             Files = files;
             CharsAlreadyRead = charsAlreadyRead;
@@ -19,6 +21,11 @@ namespace AIchatREVIT.Chat.Projects
 
         /// <summary>Mỗi dòng một file sắp đọc.</summary>
         public IReadOnlyList<string> Files { get; }
+
+        /// <summary>Số file Revit sẽ mở ngầm và tổng dung lượng của chúng.</summary>
+        public int RevitFiles { get; }
+
+        public long RevitBytes { get; }
 
         /// <summary>Khác 0: đây là câu hỏi đọc tiếp sau một đoạn dài.</summary>
         public int CharsAlreadyRead { get; }
@@ -65,6 +72,10 @@ namespace AIchatREVIT.Chat.Projects
             string instruction = question.CharsAlreadyRead > 0
                 ? ChatTexts.ProjectReadMoreQuestion(question.CharsAlreadyRead, question.Files.Count, project)
                 : ChatTexts.ProjectReadQuestion(question.Files.Count, project);
+            if (question.RevitFiles > 0)
+            {
+                instruction += " " + ChatTexts.ProjectReadRevitWarning(question.RevitFiles, question.RevitBytes);
+            }
             var request = new ApprovalRequest(SafetyTexts.DialogTitle, instruction, string.Empty, question.Files,
                 new[] { ChatTexts.ProjectReadYes, ChatTexts.ProjectReadNo }, declineIndex: 1);
             bool busy = false;

@@ -23,33 +23,32 @@ namespace AIchatREVIT.Tools.Core
 
         private static ToolSpec Create()
         {
-            ObjectSchema column = new ObjectSchema("Column.")
-                .Required("field", Schema.Name("Field name as Revit shows it (Type, Count, Mark, Length, Area, Material: Name...)."))
-                .Optional("heading", Schema.Name("Column heading."))
+            ObjectSchema column = new ObjectSchema()
+                .Required("field", Schema.Name("Name as Revit shows it (Mark, Type, Count, Area...)."))
+                .Optional("heading", new StringSchema(null))
                 .Optional("total", new BooleanSchema("Sum this numeric column.", false))
                 .Optional("unit", new StringSchema(null, allowed: UnitNames))
                 .Optional("decimals", new NumberSchema(null, 0, ToolLimits.MaxScheduleDecimals, integer: true));
-            ObjectSchema filter = new ObjectSchema("Keep rows where field op value (one of text, length_mm, level).")
-                .Required("field", Schema.Name("Field name."))
+            ObjectSchema filter = new ObjectSchema("One of text, length_mm, level.")
+                .Required("field", new StringSchema(null))
                 .Optional("op", new StringSchema(null, allowed: Ops, defaultValue: "equals"))
                 .Optional("text", new StringSchema(null, 0, ToolLimits.MaxNameLength))
                 .Optional("length_mm", new NumberSchema(null, -ToolLimits.MaxCoordinateMm, ToolLimits.MaxCoordinateMm))
-                .Optional("level", Schema.Name("Level name."));
+                .Optional("level", new StringSchema(null));
             ObjectSchema schema = new ObjectSchema()
                 .Required("category", Schema.Name("Plural, as in create_schedule."))
                 .Required("columns", new ArraySchema("In order.", column, 1, ToolLimits.MaxScheduleFields))
-                .Optional("name", Schema.Name("Unused schedule name."))
-                .Optional("group_by", new ArraySchema("Sort and group by these column fields.", Schema.Name("Field."), 1, ToolLimits.MaxScheduleFilters))
-                .Optional("subtotals", new BooleanSchema("Group headers and footers.", false))
-                .Optional("itemize", new BooleanSchema("One row per element; false with group_by gives quantities.", true))
+                .Optional("name", new StringSchema(null))
+                .Optional("group_by", new ArraySchema("Column fields.", new StringSchema(null), 1, ToolLimits.MaxScheduleFilters))
+                .Optional("subtotals", new BooleanSchema(null, false))
+                .Optional("itemize", new BooleanSchema("false with group_by: one row per group.", true))
                 .Optional("grand_total", new BooleanSchema(null, false))
                 .Optional("filters", new ArraySchema(null, filter, 1, ToolLimits.MaxScheduleFilters))
                 .Optional("material_takeoff", new BooleanSchema("Quantities per material.", false));
 
             return new ToolSpec(
                 CreateTakeoffSchedule,
-                "Create a quantity schedule with headings, units, totals, grouping and filters, one undo step. Quantity per mark: columns Mark, Type, "
-                + "Count, group_by Mark, itemize false. Put it on a sheet with place_on_sheet.",
+                "Quantity schedule with headings, units, totals, grouping, filters. Per mark: columns Mark, Count; group_by Mark; itemize false.",
                 schema,
                 writes: true,
                 destructive: false,

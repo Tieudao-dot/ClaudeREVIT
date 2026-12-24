@@ -32,11 +32,15 @@ namespace AIchatREVIT.Addin
                 problems.Add("Bộ màu sáng / tối: " + ex.GetType().Name + ": " + ex.Message);
             }
 
+            // Đọc file .rvt, .rfa trong thư mục dự án (việc A4): tạo ExternalEvent trước khi dựng phiên dự án (McpHost).
+            RevitFileHost.Register(application.ControlledApplication.VersionNumber);
+
             try
             {
                 // MCP server cho Claude Code (giai đoạn 3). Lỗi thì không hiện hộp thoại: khung chat nhắc ở mỗi lượt, Claude vẫn
                 // trả lời được nhưng chưa thao tác được mô hình.
                 AddinServices.Mcp = McpHost.Start();
+                AddinServices.Mcp.Watch(application);
             }
             catch (Exception ex)
             {
@@ -90,6 +94,7 @@ namespace AIchatREVIT.Addin
             TryRun(() => _ribbon?.Dispose());
             TryRun(() => AddinServices.ChatPane?.Dispose());
             TryRun(() => AddinServices.Mcp?.Dispose());
+            TryRun(RevitFileHost.Shutdown);
             TryRun(() => _theme?.Dispose());
             TryRun(SkillHost.Shutdown);
             TryRun(DeviceHost.Shutdown);

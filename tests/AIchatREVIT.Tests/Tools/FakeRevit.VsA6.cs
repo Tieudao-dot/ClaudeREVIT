@@ -129,7 +129,7 @@ namespace AIchatREVIT.Tests.Tools
 
             double width = request.DefaultWidth;
             double height = request.DefaultHeight;
-            var area = new SheetRect(request.Margin, request.Margin + request.ReserveBottom, width - request.Margin - request.ReserveRight, height - request.Margin);
+            var area = new SheetRect(request.Margin, request.Margin, width - request.Margin - request.ReserveRight, height - request.Margin);
             List<SheetRect> occupied = Nc3Viewports().Where(v => v.HostId == sheet.Id).Select(v => SheetRect.Around(v.Start, (XY)v.Extra["nc3.size"]!)).ToList();
             var placed = new List<VsA6PlacedItem>();
             var made = new List<FakeElement>();

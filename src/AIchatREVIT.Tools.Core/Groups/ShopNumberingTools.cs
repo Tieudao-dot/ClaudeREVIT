@@ -37,33 +37,31 @@ namespace AIchatREVIT.Tools.Core
 
         private static ToolSpec CreateNumberByRule()
         {
-            ObjectSchema levelCode = new ObjectSchema("Text for {level}.")
-                .Required("level", Schema.Name("Level name."))
-                .Required("code", new StringSchema("Text.", 0, ToolLimits.MaxNumberChars));
+            ObjectSchema levelCode = new ObjectSchema()
+                .Required("level", new StringSchema(null))
+                .Required("code", new StringSchema(null, 0, ToolLimits.MaxNumberChars));
             ObjectSchema schema = new ObjectSchema()
-                .Optional("category", Schema.Name("wall, column, beam, floor, door, pipe... Give this or element_ids."))
+                .Optional("category", Schema.Name("wall, column, beam, pipe... or give element_ids."))
                 .Optional("element_ids", new ArraySchema(null, Schema.ElementId("Id."), 1, ToolLimits.MaxRenumberElements))
-                .Optional("level", Schema.Name("With category: only this level."))
-                .Optional("parameter", Schema.Name("Text instance parameter for the code (default Mark)."))
-                .Optional("prefix", new StringSchema("May use {level}, {grid} (nearest grids).", 0, ToolLimits.MaxNumberChars))
+                .Optional("level", Schema.Name("Only this level."))
+                .Optional("parameter", Schema.Name("Code parameter (default Mark)."))
+                .Optional("prefix", new StringSchema("May use {level}, {grid}.", 0, ToolLimits.MaxNumberChars))
                 .Optional("suffix", new StringSchema(null, 0, ToolLimits.MaxNumberChars))
                 .Optional("level_codes", new ArraySchema("Short names for {level}.", levelCode, 1, ToolLimits.MaxScheduleFields))
                 .Optional("start", new NumberSchema(null, 0, ToolLimits.MaxNumberingStart, integer: true, defaultValue: ToolDefaults.NumberingStart))
-                .Optional("step", new NumberSchema(null, 1, ToolLimits.MaxNumberingStep, integer: true, defaultValue: ToolDefaults.NumberingStep))
                 .Optional("digits", new NumberSchema("Pad with 0.", 1, ToolLimits.MaxNumberingDigits, integer: true, defaultValue: ToolDefaults.NumberingDigits))
                 .Optional("order", new StringSchema("rows: top to bottom.", allowed: Numbering.Orders, defaultValue: ToolDefaults.NumberingOrder))
                 .Optional("per_level", new BooleanSchema("Restart on each level (needs {level}).", false))
-                .Optional("same_code_by", new ArraySchema("Elements equal in all of these share a code (default all); [] = one code each.",
+                .Optional("same_code_by", new ArraySchema("Equal in all = same code (default all; [] = none).",
                     new StringSchema(null, allowed: MatchKinds), 0, MatchKinds.Length))
-                .Optional("same_code_parameters", new ArraySchema("Parameters that must also be equal.", Schema.Name("Name."), 1, ToolLimits.MaxScheduleFilters))
+                .Optional("same_code_parameters", new ArraySchema("Also equal.", Schema.Name("Name."), 1, ToolLimits.MaxScheduleFilters))
                 .Optional("tolerance_mm", new NumberSchema("Length tolerance.", 0, ToolLimits.MaxSameCodeToleranceMm, defaultValue: ToolDefaults.SameCodeToleranceMm))
-                .Optional("existing", new StringSchema("keep: present codes stay, identical blanks reuse them. replace: recode all (ask the user first).",
+                .Optional("existing", new StringSchema("replace recodes all (ask the user first).",
                     allowed: new[] { Keep, Replace }, defaultValue: Keep));
 
             return new ToolSpec(
                 NumberByRule,
-                "Give shop marks by the project rules to any numberable category (also walls, beams, floors...), one undo step: identical elements share "
-                + "one code and used numbers are never reused. Returns each code with its quantity, and conflicts.",
+                "Give shop marks to elements (walls, beams, floors...): identical ones share one code, used numbers are not reused. Returns codes and quantities.",
                 schema,
                 writes: true,
                 destructive: false,
@@ -86,7 +84,6 @@ namespace AIchatREVIT.Tools.Core
                     Prefix = Affix(args, "prefix"),
                     Suffix = Affix(args, "suffix"),
                     Start = Args.Int(args, "start", ToolDefaults.NumberingStart),
-                    Step = Args.Int(args, "step", ToolDefaults.NumberingStep),
                     Digits = Args.Int(args, "digits", ToolDefaults.NumberingDigits),
                     PerLevel = Args.Bool(args, "per_level", false),
                 };
@@ -436,8 +433,7 @@ namespace AIchatREVIT.Tools.Core
 
             return new ToolSpec(
                 CheckDrawingCodes,
-                "Read only. Compare the codes of elements tagged in these views with those a schedule lists: quantity per code, codes only on the "
-                + "drawing or only in the table, elements without a tag or a code, tags showing other text.",
+                "Read only: compare codes tagged in views with a schedule (quantity per code, mismatches, missing tags or codes).",
                 schema,
                 writes: false,
                 destructive: false,
@@ -525,7 +521,7 @@ namespace AIchatREVIT.Tools.Core
             List<long> noTag = listed.Where(id => !tagged.Contains(id)).ToList();
             List<long> noCode = listed.Concat(taggedHere).Distinct().Where(id => codes[id] == null).ToList();
             List<long> otherText = tags.Where(t => !others.Contains(t.ElementId) && codes[t.ElementId] != null && t.Text != null
-                && !string.Equals(t.Text.Trim(), codes[t.ElementId], StringComparison.OrdinalIgnoreCase)).Select(t => t.Id).ToList();
+                && !Shows(t.Text, codes[t.ElementId]!)).Select(t => t.Id).ToList();
 
             JsonValue body = JsonValue.NewObject()
                 .Add("schedule", schedule.Name)
@@ -547,6 +543,10 @@ namespace AIchatREVIT.Tools.Core
 
             return body;
         }
+
+        /// <summary>Chữ trên tag là đúng mã, hoặc mã đứng riêng một từ / một dòng (tag phòng hiện cả tên và số).</summary>
+        private static bool Shows(string text, string code) => string.Equals(text.Trim(), code, StringComparison.OrdinalIgnoreCase)
+            || text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Contains(code, StringComparer.OrdinalIgnoreCase);
 
         private static void AddIds(JsonValue body, string key, List<long> ids)
         {

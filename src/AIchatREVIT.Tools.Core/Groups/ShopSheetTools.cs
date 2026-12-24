@@ -21,27 +21,24 @@ namespace AIchatREVIT.Tools.Core
 
         private static ToolSpec Create()
         {
-            ObjectSchema item = new ObjectSchema("View or schedule.")
-                .Required("view_id", Schema.ElementId("Id (list_views)."))
-                .Optional("at", Schema.Point("Box centre, mm from the title block's lower-left corner; omit to place automatically."));
-            ObjectSchema info = new ObjectSchema("Title block field.")
-                .Required("parameter", Schema.Name("Parameter of the sheet, title block or project information."))
+            ObjectSchema item = new ObjectSchema()
+                .Required("view_id", Schema.ElementId("View or schedule id."))
+                .Optional("at", Schema.Point("Centre, mm from the title block's lower-left; omit: auto."));
+            ObjectSchema info = new ObjectSchema()
+                .Required("parameter", new StringSchema(null))
                 .Required("value", new StringSchema(null, 0, ToolLimits.MaxSheetInfoChars));
             ObjectSchema schema = new ObjectSchema()
-                .Required("number", Schema.Name("Sheet number; an existing sheet is added to."))
-                .Optional("name", Schema.Name("Name of a new sheet."))
-                .Optional("title_block", Schema.Name("For a new sheet, \"Family: Type\"."))
+                .Required("number", Schema.Name("Existing sheet: added to."))
+                .Optional("name", new StringSchema("New sheet only."))
+                .Optional("title_block", new StringSchema("\"Family: Type\"."))
                 .Optional("items", new ArraySchema(null, item, 1, ToolLimits.MaxSheetItems))
-                .Optional("info", new ArraySchema("Only values from the user or the project rules.", info, 1, ToolLimits.MaxSheetInfoItems))
-                .Optional("margin_mm", new NumberSchema("Drawing area margin.", 0, ToolLimits.MaxSheetMarginMm, defaultValue: ToolDefaults.SheetMarginMm))
-                .Optional("reserve_right_mm", new NumberSchema("Keep the right title strip free.", 0, ToolLimits.MaxSheetMarginMm, defaultValue: 0))
-                .Optional("reserve_bottom_mm", new NumberSchema(null, 0, ToolLimits.MaxSheetMarginMm, defaultValue: 0))
-                .Optional("gap_mm", new NumberSchema(null, 0, ToolLimits.MaxSheetMarginMm, defaultValue: ToolDefaults.SheetViewGapMm));
+                .Optional("info", new ArraySchema("Title block fields; only values the user or rules give.", info, 1, ToolLimits.MaxSheetInfoItems))
+                .Optional("margin_mm", new NumberSchema(null, 0, ToolLimits.MaxSheetMarginMm, defaultValue: ToolDefaults.SheetMarginMm))
+                .Optional("reserve_right_mm", new NumberSchema("Title strip.", 0, ToolLimits.MaxSheetMarginMm, defaultValue: 0));
 
             return new ToolSpec(
                 PlaceOnSheet,
-                "Put views and schedules on a new or existing sheet and fill title block fields, one undo step. Automatic placement avoids what is "
-                + "already there and fails, changing nothing, if something does not fit.",
+                "Put views and schedules on a sheet and fill title block fields. Auto placement never overlaps; fails if it does not fit.",
                 schema,
                 writes: true,
                 destructive: false,
@@ -159,8 +156,7 @@ namespace AIchatREVIT.Tools.Core
                 Items = items,
                 Margin = context.Units.Mm(Args.Num(args, "margin_mm", ToolDefaults.SheetMarginMm)),
                 ReserveRight = context.Units.Mm(Args.Num(args, "reserve_right_mm", 0)),
-                ReserveBottom = context.Units.Mm(Args.Num(args, "reserve_bottom_mm", 0)),
-                Gap = context.Units.Mm(Args.Num(args, "gap_mm", ToolDefaults.SheetViewGapMm)),
+                Gap = context.Units.Mm(ToolDefaults.SheetViewGapMm),
                 DefaultWidth = context.Units.Mm(ToolDefaults.SheetWidthMm),
                 DefaultHeight = context.Units.Mm(ToolDefaults.SheetHeightMm),
                 Info = info,

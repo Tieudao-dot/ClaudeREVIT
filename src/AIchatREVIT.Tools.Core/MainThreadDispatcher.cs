@@ -15,6 +15,22 @@ namespace AIchatREVIT.Tools.Core
     }
 
     /// <summary>
+    /// Luồng chính đang chạy dở một việc của hàng đợi nào đó. Lệnh chờ khách bấm thẻ thì bơm tin nhắn, Revit có thể gọi một
+    /// ExternalEvent khác chen vào: hàng đợi mở file (việc A4) xem cờ này để không mở tài liệu giữa một lệnh đang chạy.
+    /// </summary>
+    public static class MainThreadDrain
+    {
+        [ThreadStatic]
+        private static int _depth;
+
+        public static bool Active => _depth > 0;
+
+        internal static void Enter() => _depth++;
+
+        internal static void Leave() => _depth--;
+    }
+
+    /// <summary>
     /// Hàng đợi chuyển lệnh từ luồng nền (MCP server) sang luồng chính của Revit. Luật:
     /// <list type="bullet">
     /// <item>Luồng nền chỉ xếp việc và chờ; không gọi Revit API. Việc chỉ chạy bên trong <see cref="Drain"/>, do Revit gọi
@@ -223,12 +239,14 @@ namespace AIchatREVIT.Tools.Core
             }
 
             _draining.Value = true;
+            MainThreadDrain.Enter();
             try
             {
                 return DrainCore(context);
             }
             finally
             {
+                MainThreadDrain.Leave();
                 _draining.Value = false;
             }
         }

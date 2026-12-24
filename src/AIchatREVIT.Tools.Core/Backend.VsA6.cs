@@ -134,10 +134,8 @@ namespace AIchatREVIT.Tools.Core
 
         public double Margin { get; set; }
 
-        /// <summary>Dải chừa thêm bên phải / phía dưới (ô khung tên).</summary>
+        /// <summary>Dải chừa thêm bên phải (cột thông tin của khung tên).</summary>
         public double ReserveRight { get; set; }
-
-        public double ReserveBottom { get; set; }
 
         public double Gap { get; set; }
 

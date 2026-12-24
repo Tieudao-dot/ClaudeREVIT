@@ -185,6 +185,20 @@ namespace AIchatREVIT.Tests.Tools.VsA6
         }
 
         [Fact]
+        public void ATagShowingOtherText_IsReported_RoomStyleTextIsNot()
+        {
+            _h.Ok("number_by_rule", "{\"category\":\"wall\",\"prefix\":\"T\"}");
+            _h.Revit.AddType(TypeKind.Tag, "M_Wall Tag", "Mark", "Wall Tags", isDefault: false);
+            _h.Ok("tag_elements", "{\"view_id\":" + _plan.Id + ",\"categories\":[\"walls\"]}");
+            long schedule = _h.Ok("create_takeoff_schedule", "{\"category\":\"walls\",\"columns\":[{\"field\":\"Mark\"}]}")["id"].AsInt64!.Value;
+            List<FakeElement> tags = _h.Revit.Nc4Tags().ToList();
+            tags[0].Extra["vsa6.text"] = "Tường " + Mark(_h.Revit.Find((long)tags[0].Extra["nc4.tagged"]!)!);
+            tags[1].Extra["vsa6.text"] = "Generic - 200mm";
+            JsonValue check = _h.Ok("check_drawing_codes", "{\"schedule_id\":" + schedule + ",\"view_ids\":[" + _plan.Id + "]}");
+            Assert.Equal(tags[1].Id, Assert.Single(check["tags_showing_other_text"].Items).AsInt64);
+        }
+
+        [Fact]
         public void TagsInASection_AreCreated_AndUntaggedOnesCounted()
         {
             FakeElement section = _h.Revit.Nc3AddView(Nc3ViewKind.Section, "A6 MC");

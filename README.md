@@ -315,6 +315,7 @@ Vẽ shop việc B2: chỗ cắm gói lệnh (lệnh của gói chỉ hiện khi
 Vẽ shop việc A5 (bản vẽ 2D): gói shop nay có 7 lệnh (cài đặt view, mẫu view, ẩn hiện, ghi chú, cao độ, tự ghi kích thước mặt bằng, nét chi tiết); `create_views`, `create_dimensions`, `tag_elements` được nâng. Bàn giao [`docs/ban-giao/ve-shop-a5.md`](docs/ban-giao/ve-shop-a5.md), thử tay [`docs/checklist-ve-shop-a5.md`](docs/checklist-ve-shop-a5.md). Chưa thử trên Revit thật.
 
 Vẽ shop việc A6 (đánh số, bảng vật tư): đánh mã mọi loại theo quy tắc (phần tử giống nhau chung mã), bảng khối lượng có tổng / gộp / lọc, đặt view và bảng lên tờ kèm ô khung tên, đối chiếu mã trên bản vẽ với bảng. Bàn giao [`docs/ban-giao/ve-shop-a6.md`](docs/ban-giao/ve-shop-a6.md), thử tay [`docs/checklist-ve-shop-a6.md`](docs/checklist-ve-shop-a6.md). Chưa thử trên Revit thật.
+Vẽ shop: lệnh ghi và xuất không chạy khi bạn đã đổi sang file Revit khác trong lúc lệnh chờ. Bàn giao [`docs/ban-giao/ve-shop-doi-file.md`](docs/ban-giao/ve-shop-doi-file.md), thử tay [`docs/checklist-ve-shop-doi-file.md`](docs/checklist-ve-shop-doi-file.md).
 
 ## Cấu trúc
 
@@ -554,3 +555,5 @@ ký số [`docs/checklist-nc9.md`](docs/checklist-nc9.md); gộp hai làn và Xe
 cầu thang xoắn và theo nét [`docs/checklist-m3.md`](docs/checklist-m3.md) (bản build: `HUONG-DAN-THU-M0.md` … `-M3.md`).
 Lượt B: tường kính, mái đùn, đường phân phòng [`docs/checklist-m4.md`](docs/checklist-m4.md), đặt family gắn chủ và nạp family
 từ thư viện [`docs/checklist-m5.md`](docs/checklist-m5.md) (bản build: `HUONG-DAN-THU-M4.md`, `-M5.md`).
+Thư mục dự án đọc được cả `.rvt`, `.rfa` (mở ngầm bản sao rồi đóng không lưu): [`docs/checklist-ve-shop-a4.md`](docs/checklist-ve-shop-a4.md)
+(chưa chạy trên Revit thật).

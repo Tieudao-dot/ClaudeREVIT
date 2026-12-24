@@ -86,7 +86,7 @@ namespace AIchatREVIT.Tools
                 {
                     definition.AddFilter(VsA6MakeFilter(field, filter));
                 }
-                catch (Autodesk.Revit.Exceptions.ArgumentException ex)
+                catch (Autodesk.Revit.Exceptions.ApplicationException ex)
                 {
                     throw new ToolException("filters: Revit cannot filter \"" + filter.Field + "\" with " + filter.Op + " and that kind of value (" + ex.Message
                         + "). Nothing was changed.", ex);
@@ -192,7 +192,7 @@ namespace AIchatREVIT.Tools
             var origin = new XY(frame?.Min.X ?? 0, frame?.Min.Y ?? 0);
             double width = frame != null ? frame.Max.X - frame.Min.X : request.DefaultWidth;
             double height = frame != null ? frame.Max.Y - frame.Min.Y : request.DefaultHeight;
-            var area = new SheetRect(request.Margin, request.Margin + request.ReserveBottom, width - request.Margin - request.ReserveRight, height - request.Margin);
+            var area = new SheetRect(request.Margin, request.Margin, width - request.Margin - request.ReserveRight, height - request.Margin);
 
             var occupied = new List<SheetRect>();
             foreach (ElementId id in sheet.GetAllViewports())
