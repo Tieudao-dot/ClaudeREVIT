@@ -38,6 +38,7 @@ namespace AIchatREVIT.Tools.Core
             }
             catch (Exception ex)
             {
+                Diagnose(name, ex);
                 Record(name, argumentsJson, CommandOutcome.Error, ex.GetType().Name, clock.Elapsed);
                 throw;
             }
@@ -47,6 +48,18 @@ namespace AIchatREVIT.Tools.Core
                 : cancellation.IsCancellationRequested ? CommandOutcome.Cancelled : CommandOutcome.Error;
             Record(name, argumentsJson, outcome, result.IsError ? result.Text : null, clock.Elapsed);
             return result;
+        }
+
+        private void Diagnose(string name, Exception error)
+        {
+            try
+            {
+                (_log as IErrorLog)?.Capture(name, error)?.Invoke();
+            }
+            catch (Exception)
+            {
+                // Chẩn đoán không bao giờ làm hỏng lệnh.
+            }
         }
 
         private void Record(string name, string argumentsJson, CommandOutcome outcome, string? message, TimeSpan duration)

@@ -112,7 +112,7 @@ namespace AIchatREVIT.Tools
             catch (Autodesk.Revit.Exceptions.ApplicationException ex)
             {
                 throw new ToolException("Revit could not take the 3D picture (" + shot.AngleName + "): " + ex.Message
-                    + " Make a 3D view with set_view_3d create:true and look at it with get_view_image view=<name> instead.");
+                    + " Make a 3D view with set_view_3d create:true and look at it with get_view_image view=<name> instead.", ex);
             }
         }
 

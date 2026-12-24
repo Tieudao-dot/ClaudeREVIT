@@ -81,13 +81,32 @@ namespace AIchatREVIT.Tools.Core
     }
 
     /// <summary>Gom nhiều nơi nhận (file nhật ký + thông báo trong khung chat); một nơi lỗi không làm hỏng nơi khác.</summary>
-    public sealed class CommandLogFanOut : ICommandLog
+    public sealed class CommandLogFanOut : ICommandLog, IErrorLog
     {
         private readonly IReadOnlyList<ICommandLog> _targets;
 
         public CommandLogFanOut(params ICommandLog[] targets)
         {
             _targets = (targets ?? new ICommandLog[0]).Where(t => t != null).ToList();
+        }
+
+        /// <summary>Lỗi S12: chuyển lỗi cho các nơi nhận chẩn đoán trong danh sách.</summary>
+        public Action? Capture(string tool, Exception error)
+        {
+            Action? all = null;
+            foreach (ICommandLog target in _targets)
+            {
+                try
+                {
+                    all += (target as IErrorLog)?.Capture(tool, error);
+                }
+                catch (Exception)
+                {
+                    // Chẩn đoán không bao giờ làm hỏng lệnh.
+                }
+            }
+
+            return all;
         }
 
         public void Record(CommandLogEntry entry)
@@ -228,6 +247,22 @@ namespace AIchatREVIT.Tools.Core
             {
                 Write(DateTimeOffset.Now.ToString("yyyy-MM-dd HH:mm:ss.fff zzz", CultureInfo.InvariantCulture) + " | pid "
                     + CurrentProcessId.Value.ToString(CultureInfo.InvariantCulture) + " | " + OneLineText.Flatten(text));
+            }
+            catch (Exception ex)
+            {
+                LastError = ex;
+            }
+        }
+
+        /// <summary>
+        /// Thêm một khối nhiều dòng đã dựng sẵn (chẩn đoán lỗi, <see cref="ErrorLogFile"/>) trong một lần ghi: hai Revit không xen
+        /// dòng vào nhau. Không bao giờ ném ra ngoài. Nơi gọi tự bảo đảm khối không có gì nhạy cảm.
+        /// </summary>
+        internal void AppendBlock(string block)
+        {
+            try
+            {
+                Write(block);
             }
             catch (Exception ex)
             {

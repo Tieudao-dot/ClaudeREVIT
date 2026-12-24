@@ -137,7 +137,12 @@ namespace AIchatREVIT.Addin
                                 Notices.Post(notice);
                             }
                         };
-                        _log = new CommandLogFanOut(new CommandLogFile(LogDirectory, SensitiveText.Redact), events);
+                        // Lỗi S12: lỗi bất ngờ ghi thêm loại lỗi và stack vào logs\errors.log (đi qua cùng đối tượng nhật ký).
+                        System.Reflection.Assembly assembly = typeof(SafetyServices).Assembly;
+                        var errors = new ErrorLogFile(LogDirectory,
+                            () => System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(assembly)?.InformationalVersion,
+                            () => DeviceHost.RunningRevitVersion ?? DiagnosticsInfo.BuiltForRevitVersion(assembly));
+                        _log = new CommandLogFanOut(new CommandLogFile(LogDirectory, SensitiveText.Redact), events, errors);
                     }
 
                     return _log;

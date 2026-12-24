@@ -378,6 +378,7 @@ namespace AIchatREVIT.Tools.Core
             }
             catch (ToolException ex)
             {
+                call.Diagnose(ex); // lỗi bất ngờ đã được bọc (RevitTransactions, run_steps…)
                 call.Complete(CommandOutcome.Error, ex.Message);
                 return McpToolResult.Error(ex.Message);
             }
@@ -389,6 +390,7 @@ namespace AIchatREVIT.Tools.Core
             catch (Exception ex)
             {
                 string message = ToolErrors.Unexpected(spec.Name, ex);
+                call.Diagnose(ex);
                 call.Complete(CommandOutcome.Error, message);
                 return McpToolResult.Error(message);
             }
@@ -578,6 +580,9 @@ namespace AIchatREVIT.Tools.Core
         private Exception? _revitError;
         private bool _waiterGaveUp;
         private bool _lateLogged;
+        private bool _diagnosed;
+        private Action? _diagnosis;
+        private bool _completed;
 
         public CallRecord(string tool, JsonValue arguments, ICommandLog? log)
         {
@@ -599,6 +604,11 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Lệnh kết thúc trong Revit (luồng chính), thành công (<paramref name="error"/> null) hay lỗi.</summary>
         public void FinishedInRevit(Exception? error)
         {
+            if (error != null)
+            {
+                Diagnose(error); // lỗi S12: dựng ngay tại đây, stack còn nguyên; ghi đĩa lúc trả lời, ngoài luồng chính
+            }
+
             bool logLate;
             lock (_gate)
             {
@@ -612,14 +622,65 @@ namespace AIchatREVIT.Tools.Core
             {
                 WriteLate();
             }
+
+            WriteDiagnosis(onlyAfterReply: true);
+        }
+
+        /// <summary>Lỗi S12: chẩn đoán của lần gọi này, nhiều nhất một lần (lỗi đã lường trước thì không có gì).</summary>
+        public void Diagnose(Exception error)
+        {
+            lock (_gate)
+            {
+                if (_diagnosed || !(_log is IErrorLog errors))
+                {
+                    return;
+                }
+
+                try
+                {
+                    _diagnosis = errors.Capture(_tool, error);
+                }
+                catch (Exception)
+                {
+                    _diagnosis = null; // chẩn đoán không bao giờ làm hỏng lệnh
+                }
+
+                _diagnosed = _diagnosis != null;
+            }
+        }
+
+        private void WriteDiagnosis(bool onlyAfterReply)
+        {
+            Action? write;
+            lock (_gate)
+            {
+                if (onlyAfterReply && !_completed)
+                {
+                    return;
+                }
+
+                write = _diagnosis;
+                _diagnosis = null;
+            }
+
+            try
+            {
+                write?.Invoke();
+            }
+            catch (Exception)
+            {
+                // Chẩn đoán không bao giờ làm hỏng lệnh.
+            }
         }
 
         /// <summary>Claude nhận câu trả lời.</summary>
         public void Complete(CommandOutcome outcome, string? message)
         {
             bool logLate = false;
+            WriteDiagnosis(onlyAfterReply: false);
             lock (_gate)
             {
+                _completed = true;
                 if (outcome == CommandOutcome.Unknown)
                 {
                     _waiterGaveUp = true;

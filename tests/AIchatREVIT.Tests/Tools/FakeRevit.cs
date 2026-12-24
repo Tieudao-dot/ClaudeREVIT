@@ -219,6 +219,16 @@ namespace AIchatREVIT.Tests.Tools
 
         public bool FailWithUnexpected { get; set; }
 
+        /// <summary>Lỗi S12: lỗi bất ngờ ném ra từ "trong Revit" ở lần ghi <see cref="FailAtWrite"/>, hay ở lần đọc tên <see cref="UnexpectedReadCall"/>.</summary>
+        public Exception? UnexpectedError { get; set; }
+
+        public Exception? UnexpectedReadError { get; set; }
+
+        public string UnexpectedReadCall { get; set; } = string.Empty;
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        private static void RevitNativeThrows(Exception error) => throw error;
+
         public List<string> WarningsToReport { get; } = new List<string>();
 
         /// <summary>Luồng chính giả: mọi lời gọi phải ở luồng này (null = không kiểm).</summary>
@@ -1017,6 +1027,11 @@ namespace AIchatREVIT.Tests.Tools
             _writeOps++;
             if (FailAtWrite.HasValue && _writeOps == FailAtWrite.Value)
             {
+                if (UnexpectedError != null)
+                {
+                    RevitNativeThrows(UnexpectedError);
+                }
+
                 if (FailWithUnexpected)
                 {
                     throw new InvalidOperationException("Revit giả hỏng giữa chừng");
@@ -1029,6 +1044,11 @@ namespace AIchatREVIT.Tests.Tools
         private void Touch(string call)
         {
             Reads++;
+            if (UnexpectedReadError != null && call == UnexpectedReadCall)
+            {
+                RevitNativeThrows(UnexpectedReadError);
+            }
+
             if (MainThread != null && Thread.CurrentThread != MainThread)
             {
                 lock (WrongThreadCalls)

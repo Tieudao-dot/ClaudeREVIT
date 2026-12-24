@@ -45,7 +45,8 @@ namespace AIchatREVIT.Tools
                 case WriteScope.GroupTemporary:
                     return RunGroup(document, toolName, work, alwaysRollBack: true);
                 default:
-                    throw new ToolException(ToolErrors.Unexpected(toolName, new ArgumentOutOfRangeException(nameof(scope))));
+                    var unknownScope = new ArgumentOutOfRangeException(nameof(scope));
+                    throw new ToolException(ToolErrors.Unexpected(toolName, unknownScope), unknownScope);
             }
         }
 
