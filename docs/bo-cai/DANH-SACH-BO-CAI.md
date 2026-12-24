@@ -11,7 +11,7 @@ link, tên artifact, kết quả test, ngày.
   định tự chọn của luồng chính; chủ dự án đổi được.
 - **Cách tải và cài:** xem `docs/bo-cai/HUONG-DAN-CAI-DAT.md`.
 
-Cập nhật lần cuối: 23/12/2026 (dòng 17: đã kiểm lần chạy CI và artifact bằng gh api; chưa tải file).
+Cập nhật lần cuối: 24/12/2026 (dòng 18: đã kiểm lần chạy CI, artifact bằng gh api và tên file trong nhật ký CI; chưa tải file).
 
 ## Bản nên dùng
 
@@ -41,6 +41,26 @@ artifact là `AIchatREVIT-Setup-26.12.6-thu.exe` (tên file theo nhật ký CI, 
   `history-*.log`).
 
 Bản dòng 16 (26.12.5) và các bản trước không còn nên dùng. Bản có quản lý thiết bị **không phát cho khách**.
+
+**Bản riêng cho chủ dự án thử, chưa đưa khách: dòng số 18**, **26.12.7 "vẽ shop"** (không quản lý thiết bị, chưa ký số),
+ngày 24/12/2026. Bản nên dùng cho khách vẫn là dòng 17 ở trên.
+
+- File bên trong: `AIchatREVIT-Setup-26.12.7-thu.exe` (tên theo nhật ký CI; thread này chưa mở được file zip). Số
+  `26.12.7` do thread Vẽ shop đặt để phân biệt, chủ dự án chưa duyệt; không tag, không release.
+- **Mã:** nhánh `rvt/ve-shop-gop-test` @ `8d720a244128216802973a9e5f4a61341c1e6224` (`rvt/ve-shop` @ `116bcd4` là bản đó
+  cộng tài liệu).
+- **Build:** lần chạy CI [51535943696](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51535943696) success, cả
+  5 job xanh. Test 6069+3 / 6069+3 / 6070+3 trên net48 / net8.0 / net10.0 (số theo luồng chính).
+- **Artifact:** `AIchatREVIT-SetupThu-8d720a244128216802973a9e5f4a61341c1e6224`, id **17747937216**, zip 4 421 315 byte,
+  SHA-256 của zip `5cf186634adefe2774b2fc1a41c3b95474e70c88d25be768b5dce224e4c7edda`, hết hạn 07/01/2027. Link (cần đăng
+  nhập GitHub):
+  <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51535943696/artifacts/17747937216>
+  Không dùng các artifact có hậu tố `-chua-qua-test`. Đừng chạy lại lần CI này.
+- **Trước khi cài:** chép `%AppData%\AIchatREVIT\` và `%LocalAppData%\AIchatREVIT\history\` ra chỗ khác.
+- **Chưa chạy trên Revit thật.** Thử trên Revit 2024 với bản sao của file trước.
+- **Skill `ve-shop` chưa nằm trong bộ cài:** tự thêm theo `docs/ve-shop/skill/README.md`.
+- Ghi chú bản `docs/ban-giao/ban-26-12-7.md`, thử tay `docs/ve-shop/thu-tay.md`, chờ duyệt `docs/ve-shop/cho-duyet.md`
+  (đều trên nhánh `rvt/ve-shop`).
 
 Dùng sha256 để kiểm file nhận được đúng bản (PowerShell: `Get-FileHash <file>`). Đã chạy `test-installer` trên Windows
 của CI (cài, cài đè, gỡ, cài lại, cả bản thử). Chưa ký số (SmartScreen cảnh báo: bấm More info → Run anyway). Chưa thử
@@ -80,6 +100,7 @@ GitHub, có cả tài khoản Windows thường; Revit ở đó là giả, khôn
 | 15 | 22/12/2026 10:13 | `rvt/ux3-gop-test` | `90d2c6c` | 26.12.4 | [51029569562](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51029569562) | bản thử `AIchatREVIT-SetupThu-90d2c6c08304f05838f8212ebb8befbac30eea9d` (id 17533834242); 2 518 377 byte (zip) | 4450 / 4450 / 4450 (máy chủ 164 / 164) | đủ bước nặng xanh (thử cài, cài đè, gỡ, cài lại, bản thử); chưa đếm điểm | Bảng thật có nút Chép, đồng hồ trong khung chat, thanh nút gọn, lịch sử chắc hơn. Chưa thử trên Revit thật, chưa ký số. Hết hạn 05/01/2027 |
 | 16 | 23/12/2026 03:17 | `rvt/ban-26-12-5-gop-test` | `74af1f0` | 26.12.5 | [51233992817](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51233992817) | bản thử `AIchatREVIT-SetupThu-74af1f0177a848cdf6b51c16d9a7a3d58c526b44` (id 17620489852); 3 764 827 byte (zip) | 5397 / 5396 / 5396 (máy chủ 164 / 164) | đủ bước nặng xanh; chưa đếm điểm | Thư mục dự án, đính kèm ảnh và Word, cửa sổ thẻ, lịch sử chắc hơn. Chép thư mục history trước khi cài. Chưa thử trên Revit thật, chưa ký số. Hết hạn 06/01/2027 |
 | 17 | 23/12/2026 09:33 | `rvt/ban-26-12-6-gop-test` | `1122204` | 26.12.6 | [51294530112](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51294530112) | bản thử `AIchatREVIT-SetupThu-112220413a1326b43ebb9eb65e5ae20870728634` (id 17647314953); 3 782 570 byte (zip) | 5628 / 5628 / 5629 (máy chủ 164 / 164) | đủ bước nặng xanh; chưa đếm điểm | **Bản nên dùng: chỉ bản `-thu` (không quản lý thiết bị).** Sửa xoá cuộc làm mất bản giữ, khe tráo file, cổng nội bộ, dòng USD; thêm độ dài cuộc trò chuyện. Chép thư mục history trước khi cài. Chưa thử trên Revit thật, chưa ký số. Hết hạn 06/01/2027 |
+| 18 | 24/12/2026 07:42 | `rvt/ve-shop-gop-test` | `8d720a2` | 26.12.7 | [51535943696](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51535943696) | bản thử `AIchatREVIT-SetupThu-8d720a244128216802973a9e5f4a61341c1e6224` (id 17747937216); 4 421 315 byte (zip) | 6069+3 / 6069+3 / 6070+3 | đủ bước nặng xanh; chưa đếm điểm | Bản "vẽ shop", chỉ cho chủ dự án thử, chưa đưa khách. Skill ve-shop không nằm trong bộ cài. Chưa thử trên Revit thật, chưa ký số. Hết hạn 07/01/2027 |
 
 ## Ghi chú
 
