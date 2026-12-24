@@ -13,6 +13,8 @@
      the script, and so does a pass that ran no test (build/check-test-results.ps1).
      Hang detector: when no test starts or ends for 5 minutes, the test run is stopped and the unfinished test is named
      in the console (no memory dump).
+  With -TestOnly only steps 1 and 3 run, on the one framework named by -TestFrameworks: the three test jobs of the full CI
+  run use it, one framework per machine. Nothing is built into out/ and nothing is packed.
   4. Check out/ again for Autodesk files; check that the sample drawing skills (phase 5) are next to each add-in; copy the
      manual test lists (HUONG-DAN-THU*.md) and the skill-writing guide to the top of out/.
   4b. Code signing (optional, upgrade N9): only when the owner has a certificate, given by environment variables
@@ -33,6 +35,7 @@
   ./build.ps1 -RevitVersions 2025 -SkipTests
   ./build.ps1 -RevitVersions 2024 -TestFrameworks net48 -ExcludeSlowTests -SkipInstaller   (normal CI run)
   ./build.ps1 -RequireInstaller
+  ./build.ps1 -TestOnly -TestFrameworks net8.0   (one test job of the full CI run)
   ./build.ps1 -RequireInstaller -TrialInstaller   (also builds the trial installer WITHOUT device management, see below)
   ./build.ps1 -Iscc 'D:\Tools\Inno Setup 6\ISCC.exe'
   ./build.ps1 -PackageOnly    (out/Revit<version>/ already built: only sign, if configured, and pack the installer again)
@@ -48,6 +51,7 @@ param(
     [switch]$RequireInstaller,
     [switch]$TrialInstaller,
     [switch]$PackageOnly,
+    [switch]$TestOnly,
     [string]$Iscc = ''
 )
 
@@ -125,15 +129,24 @@ if ($bad.Count -gt 0) {
 }
 Write-Host "   OK: $($tracked.Count) tracked files, none forbidden."
 
-if ($PackageOnly) {
+if ($TestOnly) {
+    if ($SkipTests -or $PackageOnly) { throw '-TestOnly cannot be combined with -SkipTests or -PackageOnly' }
+    if ($TestFrameworks.Count -ne 1) { throw "-TestOnly needs exactly one -TestFrameworks value (one framework per machine), got $($TestFrameworks.Count)" }
+    Write-Host '== 2. Build of the add-in skipped (-TestOnly)'
+    # Old results of this checkout must not count for this run (build/check-test-results.ps1 reads every .trx there).
+    $oldResults = Join-Path $out '_kiem-tra/test'
+    if (Test-Path -LiteralPath $oldResults) { Remove-Item -LiteralPath $oldResults -Recurse -Force }
+}
+elseif ($PackageOnly) {
     Write-Host '== 2. Build skipped (-PackageOnly): using the add-in already in out/'
 }
 elseif (Test-Path $out) {
     Remove-Item $out -Recurse -Force
 }
 
-if (-not $PackageOnly) { Write-Host '== 2. Build the add-in for each Revit version' }
-foreach ($version in $RevitVersions) {
+if (-not $PackageOnly -and -not $TestOnly) { Write-Host '== 2. Build the add-in for each Revit version' }
+$toBuild = if ($TestOnly) { @() } else { $RevitVersions }
+foreach ($version in $toBuild) {
     if (-not $PackageOnly) {
         Invoke-Dotnet @('build', (Join-Path $root 'src/AIchatREVIT.Addin/AIchatREVIT.Addin.csproj'), '-c', $Configuration, "-p:RevitVersion=$version", '-nologo')
     }
@@ -213,6 +226,11 @@ if (-not $SkipTests -and -not $PackageOnly) {
     if ($failed.Count -gt 0) {
         throw "Tests failed: $($failed -join ' | ')"
     }
+}
+
+if ($TestOnly) {
+    Write-Host '== Done. Tests only (-TestOnly).'
+    return
 }
 
 Write-Host '== 4. Check out/ for Autodesk files'
