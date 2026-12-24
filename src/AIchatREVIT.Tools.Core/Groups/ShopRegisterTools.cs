@@ -39,17 +39,17 @@ namespace AIchatREVIT.Tools.Core
                 .Optional("scale", new NumberSchema("1:N.", 1, ToolLimits.MaxShopScale, integer: true))
                 .Optional("title_block", Text())
                 .Optional("status", new StringSchema(null, allowed: ShopData.Statuses))
-                .Optional("missing", new ArraySchema("Data still unknown.", Text(), 0, ToolLimits.MaxShopMissing))
+                .Optional("missing", new ArraySchema(null, Text(), 0, ToolLimits.MaxShopMissing))
                 .Optional("needs", new ArraySchema(null, new StringSchema(null, allowed: ShopData.Needs), 0, ShopData.Needs.Length));
             ObjectSchema schema = new ObjectSchema()
-                .Optional("sheets", new ArraySchema("Add or change (only given fields).", row, 1, ToolLimits.MaxShopRowsPerCall))
-                .Optional("remove", new ArraySchema("Sheet numbers.", Number(), 1, ToolLimits.MaxShopRowsPerCall))
-                .Optional("title_fields", new ArraySchema("Title block fields the rules require.", Number(), 0, ToolLimits.MaxShopTitleFields))
-                .Optional("tag_categories", new ArraySchema("Required tagged, as in tag_elements.", Number(), 0, ToolLimits.MaxShopTitleFields));
+                .Optional("sheets", new ArraySchema("Only given fields change.", row, 1, ToolLimits.MaxShopRowsPerCall))
+                .Optional("remove", new ArraySchema(null, Number(), 1, ToolLimits.MaxShopRowsPerCall))
+                .Optional("title_fields", new ArraySchema(null, Number(), 0, ToolLimits.MaxShopTitleFields))
+                .Optional("tag_categories", new ArraySchema("As in tag_elements.", Number(), 0, ToolLimits.MaxShopTitleFields));
 
             return new ToolSpec(
                 SheetList,
-                "Save the project's shop sheet list and check criteria (from the project rules; never invent). The user approves a card first; read it with check_shop_sheets view=list.",
+                "Save the shop sheet list and criteria from the project rules (never invent); user approves. Read: check_shop_sheets view=list.",
                 schema,
                 writes: true,
                 destructive: false,
@@ -248,12 +248,12 @@ namespace AIchatREVIT.Tools.Core
         private static ToolSpec CreateRegister()
         {
             ObjectSchema submit = new ObjectSchema()
-                .Required("sheets", new ArraySchema("Numbers.", Number(), 1, ToolLimits.MaxRevisionSheets))
+                .Required("sheets", new ArraySchema(null, Number(), 1, ToolLimits.MaxRevisionSheets))
                 .Optional("date", Number())
-                .Optional("files", new ArraySchema("Exported files.", Text(), 1, ToolLimits.MaxShopFiles))
+                .Optional("files", new ArraySchema(null, Text(), 1, ToolLimits.MaxShopFiles))
                 .Optional("note", Text());
             ObjectSchema reply = new ObjectSchema()
-                .Required("id", new NumberSchema("Submission.", 1, ToolLimits.MaxShopSubmissions, integer: true))
+                .Required("id", new NumberSchema(null, 1, ToolLimits.MaxShopSubmissions, integer: true))
                 .Required("result", new StringSchema(null, allowed: ShopData.Results))
                 .Optional("date", Number());
             ObjectSchema comment = new ObjectSchema()
@@ -263,7 +263,7 @@ namespace AIchatREVIT.Tools.Core
                 .Optional("fixed", new BooleanSchema(null))
                 .Optional("note", Text());
             ObjectSchema comments = new ObjectSchema()
-                .Required("id", new NumberSchema("Submission.", 1, ToolLimits.MaxShopSubmissions, integer: true))
+                .Required("id", new NumberSchema(null, 1, ToolLimits.MaxShopSubmissions, integer: true))
                 .Required("items", new ArraySchema("id: GY-… from the PDF.", comment, 1, ToolLimits.MaxShopCommentsPerCall));
             ObjectSchema schema = new ObjectSchema()
                 .Optional("submit", submit)
@@ -272,8 +272,7 @@ namespace AIchatREVIT.Tools.Core
 
             return new ToolSpec(
                 Register,
-                "Record what the user says about submissions: a submission sent, the reviewer's reply, comments and whether fixed. Only what the user states. "
-                + "Dates yyyy-mm-dd. History is kept. The user approves a card first; read with check_shop_sheets view=register.",
+                "Record only what the user says: a submission sent, a reply, comments, fixed or not. Dates yyyy-mm-dd; history kept; user approves. Read: check_shop_sheets view=register.",
                 schema,
                 writes: true,
                 destructive: false,

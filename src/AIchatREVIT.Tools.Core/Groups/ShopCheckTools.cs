@@ -31,13 +31,12 @@ namespace AIchatREVIT.Tools.Core
         private static ToolSpec Create()
         {
             ObjectSchema schema = new ObjectSchema()
-                .Optional("view", new StringSchema("list: sheet list. register: submissions and open comments.", allowed: new[] { "check", "list", "register" }, defaultValue: "check"))
-                .Optional("sheets", new ArraySchema("Only these numbers.", new StringSchema(null, 1, ToolLimits.MaxNameLength), 1, ToolLimits.MaxShopSheetRows));
+                .Optional("view", new StringSchema(null, allowed: new[] { "check", "list", "register" }, defaultValue: "check"))
+                .Optional("sheets", new ArraySchema(null, new StringSchema(null, 1, ToolLimits.MaxNameLength), 1, ToolLimits.MaxShopSheetRows));
 
             return new ToolSpec(
                 CheckShopSheets,
-                "Self-check the listed shop sheets before submitting, or read the sheet list / register. Never say a sheet passed: report findings, not_checked and "
-                + "eyeball, and run also_run.",
+                "Check listed shop sheets before submitting, or view=list / register. Never say passed: report findings, not_checked, eyeball; run also_run.",
                 schema,
                 writes: false,
                 destructive: false,
