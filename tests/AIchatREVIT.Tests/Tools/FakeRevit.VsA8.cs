@@ -27,6 +27,12 @@ namespace AIchatREVIT.Tests.Tools
         /// <summary>Giả Revit đổi cả tờ khác khi vẽ mây (test kiểm lệnh tự hoàn tác).</summary>
         public long? VsA8AlsoChangeSheet { get; set; }
 
+        /// <summary>Không gộp view thì ghi thêm một file xref như Revit.</summary>
+        public bool VsA8WritesXrefs { get; set; }
+
+        /// <summary>Xuất DWG các view này thì ném lỗi như Revit (file bị khoá).</summary>
+        public HashSet<long> VsA8ThrowingViews { get; } = new HashSet<long>();
+
         /// <summary>Thiết lập của các lần xuất DWG có bảng layer, theo thứ tự.</summary>
         public List<VsA8DwgOptions> VsA8DwgExports { get; } = new List<VsA8DwgOptions>();
 
@@ -181,10 +187,21 @@ namespace AIchatREVIT.Tests.Tools
             }
 
             M2ExportCalls.Add("dwg8 " + viewId.ToString(CultureInfo.InvariantCulture) + " " + (options.Setup ?? "(default)"));
+            if (VsA8ThrowingViews.Contains(viewId))
+            {
+                throw new ToolException("Revit could not write the DWG file (file in use).");
+            }
+
             if (M2FailingViews.Contains(viewId))
             {
                 Touch("export");
                 return false;
+            }
+
+            if (VsA8WritesXrefs && !options.MergeViews)
+            {
+                // Như Revit: mỗi view trên tờ thành một file xref "<tên>-<view>", đứng TRƯỚC file của tờ khi sắp theo tên.
+                File.WriteAllText(Path.Combine(folder, name + "-View.dwg"), "xref");
             }
 
             ExportOp(WriteScope.Export, Path.Combine(folder, name + ".dwg"));

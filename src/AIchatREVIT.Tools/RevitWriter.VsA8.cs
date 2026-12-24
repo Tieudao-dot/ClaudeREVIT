@@ -158,7 +158,15 @@ namespace AIchatREVIT.Tools
                     }
                     else
                     {
-                        table.Add(key, info);
+                        // RevitAPI.xml: Add ném ArgumentException khi Revit không nhận dòng mới; coi là không đặt được, không làm hỏng cả lần xuất.
+                        try
+                        {
+                            table.Add(key, info);
+                        }
+                        catch (Autodesk.Revit.Exceptions.ArgumentException)
+                        {
+                            continue;
+                        }
                     }
 
                     applied = true;

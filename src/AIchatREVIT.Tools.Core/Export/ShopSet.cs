@@ -89,6 +89,43 @@ namespace AIchatREVIT.Tools.Core
         }
 
         /// <summary>
+        /// Như <see cref="FileName(string,string,string,string,int,int)"/>; quá <paramref name="maxChars"/> thì cắt bớt tên tờ trước,
+        /// để số tờ và lần sửa ở cuối tên không bị cắt mất.
+        /// </summary>
+        public static string FileName(string pattern, string number, string name, string rev, int order, int total, int maxChars)
+        {
+            string text = FileName(pattern, number, name, rev, order, total);
+            while (text.Length > maxChars && name.Length > 0)
+            {
+                name = name.Substring(0, Math.Max(0, name.Length - (text.Length - maxChars))).TrimEnd();
+                text = FileName(pattern, number, name, rev, order, total);
+            }
+
+            return text;
+        }
+
+        /// <summary>Bỏ đỉnh cách đỉnh liền trước (kể cả đỉnh cuối so với đỉnh đầu) không quá <paramref name="tolerance"/>.</summary>
+        public static List<XY> WithoutRepeatedPoints(IReadOnlyList<XY> points, double tolerance)
+        {
+            bool Same(XY a, XY b) => Math.Abs(a.X - b.X) < tolerance && Math.Abs(a.Y - b.Y) < tolerance;
+            var result = new List<XY>();
+            foreach (XY point in points)
+            {
+                if (result.Count == 0 || !Same(result[result.Count - 1], point))
+                {
+                    result.Add(point);
+                }
+            }
+
+            while (result.Count > 1 && Same(result[result.Count - 1], result[0]))
+            {
+                result.RemoveAt(result.Count - 1);
+            }
+
+            return result;
+        }
+
+        /// <summary>
         /// Tên file (chưa làm sạch, chưa đuôi) theo mẫu. Phần rỗng (tờ chưa có lần sửa) kéo theo dấu ngăn cách quanh nó.
         /// <paramref name="order"/> đánh từ 1, đệm số 0 theo tổng số.
         /// </summary>
@@ -116,6 +153,14 @@ namespace AIchatREVIT.Tools.Core
 
                     separator = string.Empty;
                     i = end + 1;
+
+                    // Phần rỗng nằm trong ngoặc ("({rev})"): bỏ cả ngoặc đóng, ngoặc mở đã bị bỏ cùng dấu ngăn cách.
+                    if (value.Trim().Length == 0 && i < pattern.Length && end - token.Length - 2 >= 0
+                        && ((pattern[end - token.Length - 2] == '(' && pattern[i] == ')') || (pattern[end - token.Length - 2] == '[' && pattern[i] == ']')))
+                    {
+                        i++;
+                    }
+
                     continue;
                 }
 
