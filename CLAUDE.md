@@ -809,6 +809,19 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     test, vẫn kiểm 200 đường, 201 phần tử, một bước hoàn tác; ghi thời gian chạy vào log). Không áp cho bài khác.
   - "Cho sửa trong 26.12.6": `ApprovalBroker.Ask` kiểm lại "đã Dừng chưa" ngay sau khi đưa thẻ lên; đã Dừng thì gỡ thẻ
     và trả "Không". Chỉ làm cổng chặt hơn; có test chèn trễ và agent khác rà.
+- **24/12/2026, kế hoạch vẽ shop** (chủ dự án gửi từ cuộc chat khác kèm Allow, rồi bấm chọn ở luồng chính): bản đầy
+  đủ là Claude Doc <https://claude.ai/artifact/QHYk7FoYrgVxDTLiycd5QL>, tab "Kế hoạch tổng hợp"; bản chép dạng chữ ở
+  `docs/ve-shop/ke-hoach-goc.txt` trên nhánh `rvt/quy-tac-lam-viec` (chép 24/12/2026, bản Doc đổi thì theo bản Doc).
+  Nguyên văn yêu cầu: "1. Mở một thread mới trong dự án này để làm kế hoạch. 2. Làm và build trên một nhánh khác, không
+  động vào main. 3. Nhánh phải khớp source code của dự án, để build được bản thử từ nhánh này." Chủ dự án bấm "Mở
+  thread (Recommended)": sub-thread "AIchatREVIT: Vẽ shop", nhánh `rvt/ve-shop` (và `rvt/ve-shop-…` cho từng việc),
+  tách từ bản thử 26.12.6 (`rvt/ban-26-12-6-gop-test` @ `85fb5bf`). Thứ tự: A1, A2, A3 song song; A4 sau A3; A5 sau A1;
+  A6 sau A5; A7 sau A1; A8 sau A6; A9 sau A4; B1 sau A7, A8; B2. Ba phần đề xuất chủ dự án bấm cho làm cả ba: "Sổ trình
+  duyệt, Tự kiểm trước khi trình, Đọc góp ý trên PDF". Thư viện ACadSharp (giấy phép MIT) để đọc DWG: tin gửi ghi chủ
+  dự án đã duyệt ngày 24/12/2026; thư viện nào khác vẫn phải hỏi. Giới hạn, nguyên văn: "Chưa làm lệnh riêng của kết
+  cấu, kiến trúc, cơ điện, hạ tầng. Không đổi file danh sách dự án chung; dự án cũ vẫn mở được. Lệnh đang có cho kết
+  quả như trước. Số liệu và câu chữ người dùng thấy phải được duyệt. Không phát hành khi chưa có lời chủ dự án." Mã đọc
+  DWG viết mới, không dùng mã của dự án khác (mục "Dự án riêng biệt").
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
@@ -1358,6 +1371,7 @@ Repo chưa có mã; các lệnh dưới là dự kiến, thread dựng solution 
 | Thêm thư mục dự án (`thu-muc-du-an`) | `session_01D56HmGJgbq7doyuc1aHakU` (phiên cloud, luồng chính mở 22/12/2026) | Sub-thread do chủ dự án dặn mở 22/12/2026: "tớ muốn phát triển thêm tính năng Thêm thư mục cho file dự án từ local. Tớ sẽ trao đổi rõ hơn ở trong thread đó". Chủ dự án trao đổi trực tiếp trong thread; thread làm rõ yêu cầu, viết kế hoạch cho chủ dự án duyệt rồi mới viết mã. Thread cha: luồng chính. Model: Sonnet, mức medium |
 | UX 3, khung chat (`ux3`) | `session_01D56HmFm3qNPqs9kyZq6gJA` (phiên cloud, luồng chính mở 22/12/2026) | Sub-thread do chủ dự án dặn mở 22/12/2026: "giao đến 1 sub-thread mới làm gói 1 và gói 2 cho tớ". Làm Gói 1 và Gói 2 của `docs/cai-thien/ke-hoach-ux3.md` (trừ ý 10) theo quy trình gọn. Nhánh `rvt/ux3`, `rvt/ux3-test`, tách từ `rvt/ten-tro-ly-test` @ `69168e8`. Thread cha: luồng chính. Model: Sonnet, mức medium |
 | Feedback (`feedback`) | `session_01D56HmHtCW1Qr21RW6D8cWU` (phiên cloud) | Thread do chủ dự án dặn mở 22/12/2026: nhận feedback, lên plan ở `docs/feedback/ke-hoach-feedback.md` (nhánh `rvt/feedback`), chỉ sửa khi chủ dự án báo sửa. Thread cha: luồng chính. Model: Sonnet, mức medium |
+| Vẽ shop (`ve-shop`) | phiên cloud, luồng chính mở 24/12/2026 (id ghi sau) | Sub-thread do chủ dự án dặn mở 24/12/2026: làm lõi vẽ shop theo `docs/ve-shop/ke-hoach-goc.txt` (A1–A9, B1, B2). Nhánh `rvt/ve-shop`, tách từ `rvt/ban-26-12-6-gop-test` @ `85fb5bf`. Thread cha: luồng chính. Model: Sonnet, mức medium |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.
