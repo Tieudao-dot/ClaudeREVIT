@@ -69,7 +69,7 @@ namespace AIchatREVIT.Tools
                 ?? throw new ToolException("Element " + request.ElementId + " no longer exists.");
             ElementId typeId = RevitCompat.ToId(request.TypeId);
             var head = new XYZ(request.Point.X, request.Point.Y, Nc4Z(view));
-            if (request.Target == Nc4TagTarget.Room)
+            if (request.Target.ElementCategory == "OST_Rooms")
             {
                 RoomTag roomTag = _doc.Create.NewRoomTag(new LinkElementId(element.Id), new UV(head.X, head.Y), view.Id)
                     ?? throw new ToolException("Revit refused to tag room " + request.ElementId + " in view \"" + view.Name + "\" (the room may not be placed or visible).");

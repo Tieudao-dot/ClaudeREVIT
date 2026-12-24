@@ -13,7 +13,7 @@ namespace AIchatREVIT.Tools.Core
         /// Mọi phần tử đặt trong mô hình (không phải loại) thuộc một nhóm, kèm giá trị các thông số có tên trong
         /// <paramref name="parameterNames"/> (thông số của phần tử trước, không có thì thông số của loại). Lớp lệnh lọc tiếp.
         /// </summary>
-        IReadOnlyList<M1Element> M1ListElements(M1Category category, IReadOnlyList<string> parameterNames);
+        IReadOnlyList<M1Element> M1ListElements(ElementCategoryDef category, IReadOnlyList<string> parameterNames);
 
         /// <summary>Như <see cref="M1ListElements"/> nhưng theo id (nhóm bất kỳ); phần tử không có trong mô hình thì null ở vị trí đó.</summary>
         IReadOnlyList<M1Element?> M1DescribeElements(IReadOnlyList<long> ids, IReadOnlyList<string> parameterNames);
@@ -43,32 +43,6 @@ namespace AIchatREVIT.Tools.Core
         /// được thì ném lỗi, cả lệnh rollback.
         /// </summary>
         string M1SetNumber(long elementId, string number);
-    }
-
-    /// <summary>Nhóm phần tử mà bộ lọc của M1 nhận (không có tầng, trục: đổi chúng làm dời phần tử khác).</summary>
-    public enum M1Category
-    {
-        Wall,
-
-        /// <summary>Tường kính (<c>WallType.Kind == Curtain</c>); <see cref="Wall"/> không gồm tường kính.</summary>
-        CurtainWall,
-        Floor,
-        Ceiling,
-        Roof,
-
-        /// <summary>Cột kiến trúc và cột kết cấu.</summary>
-        Column,
-
-        /// <summary>Dầm (Structural Framing).</summary>
-        Beam,
-        Door,
-        Window,
-        Room,
-        Stairs,
-        Railing,
-
-        /// <summary>Family nạp được khác (đồ đạc, thiết bị…), trừ cửa đi, cửa sổ, cột, dầm.</summary>
-        Family,
     }
 
     /// <summary>Thông số tìm thấy ở phần tử hay ở loại của nó.</summary>
@@ -142,8 +116,11 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>"Family: Type" (hoặc tên phần tử nếu không có loại, vd phòng).</summary>
         public string Name { get; }
 
-        /// <summary>Nhóm theo cách của M1, hoặc null nếu phần tử không thuộc nhóm nào M1 nhận (tầng, trục, view…).</summary>
-        public M1Category? Kind { get; set; }
+        /// <summary>Điều phần tử cho biết về loại của nó (lớp Revit đọc; <see cref="ElementCatalog"/> quyết định loại).</summary>
+        public ElementFacts Facts { get; set; } = new ElementFacts();
+
+        /// <summary>Loại trong danh mục, do lớp lệnh điền (<see cref="ElementCatalog.PrimaryOf"/>); null nếu không thuộc loại nào.</summary>
+        public ElementCategoryDef? Kind { get; set; }
 
         /// <summary>Phần tử là một loại (type).</summary>
         public bool IsType { get; set; }

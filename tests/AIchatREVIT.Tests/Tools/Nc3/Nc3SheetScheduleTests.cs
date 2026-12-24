@@ -253,7 +253,7 @@ namespace AIchatREVIT.Tests.Tools.Nc3
         {
             Assert.Contains("more than once", _h.Fail(ScheduleTools.CreateSchedule, "{\"category\":\"doors\",\"fields\":[\"Type\",\"type\"]}"));
             Assert.Contains("must be one of fields", _h.Fail(ScheduleTools.CreateSchedule, "{\"category\":\"doors\",\"fields\":[\"Type\"],\"sort_by\":\"Mark\"}"));
-            Assert.Contains("generic_models", _h.Fail(ScheduleTools.CreateSchedule, "{\"category\":\"pipes\",\"fields\":[\"Type\"]}"));
+            Assert.Contains("generic_models", _h.Fail(ScheduleTools.CreateSchedule, "{\"category\":\"rebars\",\"fields\":[\"Type\"]}"));
             string many = string.Join(",", Enumerable.Range(0, ToolLimits.MaxScheduleFields + 1).Select(i => "\"F" + i + "\""));
             Assert.Contains("fields", _h.Fail(ScheduleTools.CreateSchedule, "{\"category\":\"doors\",\"fields\":[" + many + "]}"));
             Assert.Empty(_h.Revit.RolledBack);

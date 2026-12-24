@@ -136,9 +136,19 @@ namespace AIchatREVIT.Tests.Tools.Nc0
         /// <summary>Một tham số cũ sau nâng cấp không được nhận ít giá trị hơn: khoảng số, độ dài chữ, tập giá trị chữ, kiểu phần tử của mảng.</summary>
         private static void OldConstraintsNotNarrowed(string where, JsonValue before, JsonValue now)
         {
+            // Đợt vẽ shop A1: enum đổi thành chữ tự do (danh mục loại mở). Độ dài chữ mới thêm không chặt hơn nếu mọi giá trị
+            // enum cũ vẫn lọt.
+            // Chỉ tham số "category" được mở enum; giá trị cũ còn được hiểu đúng kiểm ở ElementCatalogA1CheckTests.
+            bool freedEnum = before["enum"].HasValue && !now["enum"].HasValue && where.EndsWith(".category", System.StringComparison.Ordinal);
+            if (freedEnum)
+            {
+                Assert.All(before["enum"].Items.Select(v => v.AsString!), value =>
+                    Assert.InRange(value.Length, (int)(now["minLength"].AsInt64 ?? 0), (int)(now["maxLength"].AsInt64 ?? int.MaxValue)));
+            }
+
             foreach (string lower in new[] { "minimum", "minLength", "minItems" })
             {
-                if (now[lower].HasValue)
+                if (now[lower].HasValue && !(freedEnum && lower == "minLength"))
                 {
                     Assert.True(before[lower].HasValue && now[lower].AsDouble <= before[lower].AsDouble, where + ": " + lower + " chặt hơn trước");
                 }
@@ -146,7 +156,7 @@ namespace AIchatREVIT.Tests.Tools.Nc0
 
             foreach (string upper in new[] { "maximum", "maxLength", "maxItems" })
             {
-                if (now[upper].HasValue)
+                if (now[upper].HasValue && !(freedEnum && upper == "maxLength"))
                 {
                     Assert.True(before[upper].HasValue && now[upper].AsDouble >= before[upper].AsDouble, where + ": " + upper + " chặt hơn trước");
                 }

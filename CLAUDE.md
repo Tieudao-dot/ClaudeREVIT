@@ -1815,6 +1815,9 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `src/AIchatREVIT.CadReader/` (nơi duy nhất dùng ACadSharp `[3.8.67]`, đi trong `cad\`), con số ở `Chat.Core/Projects/CadLimits.cs`
   (biên dịch kèm cả hai bên), bản tóm tắt dựng ở `CadHelperOutput.cs`; không thêm lệnh, đi qua `read_project_files`. Test tạo
   DWG / DXF lúc chạy (`Projects/TestCad.cs`), không commit file bản vẽ.
+- Vẽ shop, việc A1 (24/12/2026, chi tiết `docs/ban-giao/ve-shop-a1.md`): danh mục loại phần tử mở ở
+  `src/AIchatREVIT.Tools.Core/ElementCatalog.cs` (một dòng một loại; lệnh đọc qua `context.Catalog`, không viết cứng enum / switch loại);
+  category Revit là chuỗi `OST_…`, chỉ `RevitCompat.Vs1.cs` đổi sang `BuiltInCategory` (enum 64 bit: dùng `long`, không ép `int`).
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

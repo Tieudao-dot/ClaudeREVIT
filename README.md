@@ -338,6 +338,8 @@ tests/AIchatREVIT.InstallerTest/  thử cài / cài đè / gỡ / cài lại b�
 server/apps-script/               máy chủ quản lý thiết bị (Google Apps Script, Sheet); test bằng Node, không thuộc bộ cài
 docs/                             tài liệu, bàn giao (docs/ban-giao/), checklist thử tay
 ```
+Loại phần tử dùng cho tìm, liệt kê, thống kê, gắn tag, đánh số nằm ở một danh mục mở (`src/AIchatREVIT.Tools.Core/ElementCatalog.cs`,
+vẽ shop việc A1, `docs/ban-giao/ve-shop-a1.md`).
 
 ## Build và test
 

@@ -320,6 +320,7 @@ namespace AIchatREVIT.Tools.Core
                 Func<ToolContext, JsonValue> work = step.Spec.Prepare(normalized);
                 var stepContext = new ToolContext(_context.Backend, gate, step.Spec)
                 {
+                    Catalog = _context.Catalog,
                     Progress = new StepProgress(_context.Progress, step.Index - 1),
                 };
                 JsonValue stepResult = work(stepContext);

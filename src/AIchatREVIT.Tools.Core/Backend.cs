@@ -47,7 +47,7 @@ namespace AIchatREVIT.Tools.Core
         /// Bước test tổng thể (lệnh <c>list_elements</c>): mọi phần tử đặt trong mô hình (không phải loại) thuộc một nhóm, kèm vị
         /// trí chính (đơn vị nội bộ). Lớp lệnh lọc theo tầng, theo phần tử đang chọn và cắt số dòng.
         /// </summary>
-        IReadOnlyList<ElementSummary> ListElements(ElementCategory category);
+        IReadOnlyList<ElementSummary> ListElements(ElementCategoryDef category);
 
         /// <summary>
         /// Mô tả để báo lại (vị trí thực sau khi dời / sao chép) các phần tử theo id; không có thì null ở vị trí đó.
@@ -146,23 +146,6 @@ namespace AIchatREVIT.Tools.Core
         public bool IsZero => X == 0 && Y == 0 && Z == 0;
 
         public Vector3 Times(int factor) => new Vector3(X * factor, Y * factor, Z * factor);
-    }
-
-    /// <summary>Nhóm phần tử lệnh <c>list_elements</c> liệt kê được.</summary>
-    public enum ElementCategory
-    {
-        Wall,
-        Floor,
-
-        /// <summary>Cột kiến trúc và cột kết cấu.</summary>
-        Column,
-        Door,
-        Window,
-        Grid,
-        Level,
-
-        /// <summary>Family nạp được đặt trong mô hình, trừ cửa đi, cửa sổ, cột (đồ đạc, thiết bị…).</summary>
-        Family,
     }
 
     /// <summary>Một phần tử trong mô hình, đủ để Claude nhận ra nó (lệnh <c>list_elements</c>). Số đo là đơn vị nội bộ.</summary>

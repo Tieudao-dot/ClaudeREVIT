@@ -18,29 +18,11 @@ namespace AIchatREVIT.Tools.Core
             "nc3-schedule",
             new ToolEntry(CreateSchedule, "Lập bảng thống kê", CreateCreateSchedule));
 
-        /// <summary>Tên nhóm Claude gửi → nhóm phần tử; kèm tên tiếng Việt cho hộp xác nhận.</summary>
-        public static readonly IReadOnlyList<KeyValuePair<string, Nc3ScheduleCategory>> Categories = new[]
-        {
-            new KeyValuePair<string, Nc3ScheduleCategory>("walls", Nc3ScheduleCategory.Walls),
-            new KeyValuePair<string, Nc3ScheduleCategory>("doors", Nc3ScheduleCategory.Doors),
-            new KeyValuePair<string, Nc3ScheduleCategory>("windows", Nc3ScheduleCategory.Windows),
-            new KeyValuePair<string, Nc3ScheduleCategory>("rooms", Nc3ScheduleCategory.Rooms),
-            new KeyValuePair<string, Nc3ScheduleCategory>("floors", Nc3ScheduleCategory.Floors),
-            new KeyValuePair<string, Nc3ScheduleCategory>("ceilings", Nc3ScheduleCategory.Ceilings),
-            new KeyValuePair<string, Nc3ScheduleCategory>("roofs", Nc3ScheduleCategory.Roofs),
-            new KeyValuePair<string, Nc3ScheduleCategory>("columns", Nc3ScheduleCategory.Columns),
-            new KeyValuePair<string, Nc3ScheduleCategory>("structural_columns", Nc3ScheduleCategory.StructuralColumns),
-            new KeyValuePair<string, Nc3ScheduleCategory>("beams", Nc3ScheduleCategory.Beams),
-            new KeyValuePair<string, Nc3ScheduleCategory>("stairs", Nc3ScheduleCategory.Stairs),
-            new KeyValuePair<string, Nc3ScheduleCategory>("furniture", Nc3ScheduleCategory.Furniture),
-            new KeyValuePair<string, Nc3ScheduleCategory>("generic_models", Nc3ScheduleCategory.GenericModels),
-        };
-
         private static ToolSpec CreateCreateSchedule()
         {
             ObjectSchema schema = new ObjectSchema()
-                .Required("category", new StringSchema("What the schedule lists (columns = architectural columns, beams = structural framing).",
-                    allowed: Categories.Select(c => c.Key).ToArray()))
+                .Required("category", Schema.Name("What the schedule lists, plural: walls, doors, windows, rooms, floors, columns (architectural), "
+                    + "structural_columns, beams, furniture, pipes, ducts... (a wrong name lists all)."))
                 .Required("fields", new ArraySchema("Columns, in order, by the parameter name Revit shows in Schedule Properties (for example Type, Width, "
                     + "Height, Count, Mark, Level). If a name is wrong the error lists the real names.", Schema.Name("Field name."), 1, ToolLimits.MaxScheduleFields))
                 .Optional("name", Schema.Name("Schedule name. Must not be used by another schedule. Omit to let Revit name it."))
@@ -59,7 +41,6 @@ namespace AIchatREVIT.Tools.Core
                 prepare: args =>
                 {
                     string categoryName = Args.Str(args, "category")!;
-                    Nc3ScheduleCategory category = ParseCategory(categoryName);
                     List<string> fields = args["fields"].Items.Select(v => (v.AsString ?? string.Empty).Trim()).ToList();
                     List<string> repeated = fields.GroupBy(f => f, StringComparer.OrdinalIgnoreCase).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
                     if (repeated.Count > 0)
@@ -88,6 +69,7 @@ namespace AIchatREVIT.Tools.Core
                     bool itemize = Args.Bool(args, "itemize", true);
                     return context =>
                     {
+                        ElementCategoryDef category = context.Catalog.Parse(categoryName, context.Catalog.Schedulable, plural: true);
                         if (name != null && context.Backend.GetNc3Views().Any(v => v.Kind == Nc3ViewKind.Schedule && string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase)))
                         {
                             throw new ToolException("name: a schedule named \"" + name + "\" already exists. Choose another name (call list_views kind=schedule "
@@ -96,7 +78,7 @@ namespace AIchatREVIT.Tools.Core
 
                         var request = new Nc3ScheduleRequest { Category = category, Name = name, Fields = fields, SortBy = sortBy, Itemize = itemize };
                         var intent = new WriteIntent(CreateSchedule, 1, false,
-                            "Lập bảng thống kê " + VietnameseName(category) + " gồm " + ViewTools.Count(fields.Count) + " cột: " + string.Join(", ", fields) + ".");
+                            "Lập bảng thống kê " + category.ScheduleVietnamese + " gồm " + ViewTools.Count(fields.Count) + " cột: " + string.Join(", ", fields) + ".");
                         WriteOutcome<Nc3CreatedSchedule> outcome = context.Write(intent, writer => writer.CreateNc3Schedule(request));
                         Nc3CreatedSchedule created = outcome.Value;
                         JsonValue body = JsonValue.NewObject()
@@ -120,41 +102,6 @@ namespace AIchatREVIT.Tools.Core
                         return DrawTools.Result(CreateSchedule, outcome.Warnings, body);
                     };
                 });
-        }
-
-        public static Nc3ScheduleCategory ParseCategory(string name)
-        {
-            foreach (KeyValuePair<string, Nc3ScheduleCategory> pair in Categories)
-            {
-                if (pair.Key == name)
-                {
-                    return pair.Value;
-                }
-            }
-
-            throw new ToolException("Unknown category \"" + name + "\". Use one of: " + string.Join(", ", Categories.Select(c => c.Key)) + ".");
-        }
-
-        public static string CategoryName(Nc3ScheduleCategory category) => Categories.First(c => c.Value == category).Key;
-
-        private static string VietnameseName(Nc3ScheduleCategory category)
-        {
-            switch (category)
-            {
-                case Nc3ScheduleCategory.Walls: return "tường";
-                case Nc3ScheduleCategory.Doors: return "cửa đi";
-                case Nc3ScheduleCategory.Windows: return "cửa sổ";
-                case Nc3ScheduleCategory.Rooms: return "phòng";
-                case Nc3ScheduleCategory.Floors: return "sàn";
-                case Nc3ScheduleCategory.Ceilings: return "trần";
-                case Nc3ScheduleCategory.Roofs: return "mái";
-                case Nc3ScheduleCategory.Columns: return "cột kiến trúc";
-                case Nc3ScheduleCategory.StructuralColumns: return "cột kết cấu";
-                case Nc3ScheduleCategory.Beams: return "dầm";
-                case Nc3ScheduleCategory.Stairs: return "cầu thang";
-                case Nc3ScheduleCategory.Furniture: return "đồ đạc";
-                default: return "mô hình chung";
-            }
         }
     }
 }

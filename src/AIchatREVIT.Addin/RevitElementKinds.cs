@@ -28,9 +28,10 @@ namespace AIchatREVIT.Addin
 
             long value = category.Id.Value;
             string? builtIn = null;
-            if (value < 0 && value > int.MinValue && Enum.IsDefined(typeof(BuiltInCategory), (int)value))
+            if (value < 0 && Enum.IsDefined(typeof(BuiltInCategory), value))
             {
-                builtIn = ((BuiltInCategory)(int)value).ToString();
+                // BuiltInCategory là enum 64 bit: truyền int vào Enum.IsDefined thì ném ArgumentException.
+                builtIn = ((BuiltInCategory)value).ToString();
             }
 
             // Loại do người dùng tạo (mã dương, vd loại phụ, kiểu đường): tên do người dùng đặt nên không dùng làm chữ hiện / gửi Claude.

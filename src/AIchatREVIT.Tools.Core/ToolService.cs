@@ -67,6 +67,7 @@ namespace AIchatREVIT.Tools.Core
         private readonly ICommandLog? _log;
         private readonly ViewImagePolicy? _images;
         private readonly ToolProgressHub? _progress;
+        private readonly ElementCatalog _elements;
         private readonly IReadOnlyList<ToolSpec> _tools;
         private readonly IReadOnlyList<McpToolDefinition> _definitions;
 
@@ -79,9 +80,10 @@ namespace AIchatREVIT.Tools.Core
         /// Đợt cải thiện UX, nhóm D: nơi gom tiến độ và nhận yêu cầu huỷ của lệnh ghi hàng loạt. Null = không báo tiến độ, không huỷ được.
         /// </param>
         public ToolService(MainThreadDispatcher<IRevitBackend> dispatcher, ISafetyGate gate, IReadOnlyList<ToolSpec>? tools = null, ICommandLog? log = null,
-            ViewImagePolicy? images = null, ToolProgressHub? progress = null)
+            ViewImagePolicy? images = null, ToolProgressHub? progress = null, ElementCatalog? elements = null)
         {
             _progress = progress;
+            _elements = elements ?? ElementCatalog.Default;
             _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
             _gate = gate ?? throw new ArgumentNullException(nameof(gate));
             _log = log;
@@ -139,7 +141,7 @@ namespace AIchatREVIT.Tools.Core
                             throw spec.Writes ? new SafetyRefusalException(problem, declinedByUser: false) : new ToolException(problem);
                         }
 
-                        var context = new ToolContext(backend, _gate, spec);
+                        var context = new ToolContext(backend, _gate, spec) { Catalog = _elements };
                         ToolCallExtras.Bind(context, _images);
                         call.Context = context;
                         using (ToolProgressHub.ToolProgressScope? scope = _progress?.BeginCall(spec.Name))

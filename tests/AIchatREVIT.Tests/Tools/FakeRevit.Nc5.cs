@@ -55,7 +55,7 @@ namespace AIchatREVIT.Tests.Tools
             levelId = Nc5IgnoreLevelFilter ? null : levelId;
             return _elements
                 .Where(e => !e.IsType && e.InListElements && e.Boundary.Count == 0 && (!levelId.HasValue || e.LevelId == levelId))
-                .Where(e => CategoryOf(e) is ElementCategory c && c != ElementCategory.Floor && c != ElementCategory.Grid)
+                .Where(e => e.Category != "Floors" && e.Category != "Grids" && e.Category != "Levels")
                 .Select(e =>
                 {
                     var placed = new Nc5Placed(e.Id, e.Category, e.Name, e.TypeId?.ToString(CultureInfo.InvariantCulture) ?? e.Name, e.LevelId, e.Start);

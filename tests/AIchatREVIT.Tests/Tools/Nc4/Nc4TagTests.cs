@@ -180,7 +180,7 @@ namespace AIchatREVIT.Tests.Tools.Nc4
         {
             Assert.Contains("element_ids", _h.Fail(AnnotationTools.TagElements, "{}"));
             Assert.Contains("element_ids", _h.Fail(AnnotationTools.TagElements, "{\"element_ids\":[1],\"categories\":[\"doors\"]}"));
-            Assert.Contains("Invalid arguments", _h.Fail(AnnotationTools.TagElements, "{\"categories\":[\"furniture\"]}"));
+            Assert.Contains("Invalid arguments", _h.Fail(AnnotationTools.TagElements, "{\"categories\":[\"rebar\"]}"));
             Assert.Contains("Invalid arguments", _h.Fail(AnnotationTools.TagElements, "{\"categories\":[]}"));
             Assert.Contains("skip_tagged", _h.Fail(AnnotationTools.TagElements, "{\"categories\":[\"doors\"],\"skip_tagged\":true}"));
             Assert.Contains("is a 3d view", _h.Fail(AnnotationTools.TagElements,

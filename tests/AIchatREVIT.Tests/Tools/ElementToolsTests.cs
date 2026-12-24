@@ -158,7 +158,7 @@ namespace AIchatREVIT.Tests.Tools
         [Fact]
         public void ListElements_BadArguments_ExplainWhatIsValid()
         {
-            string category = _h.Fail(ToolNames.ListElements, "{\"category\":\"beam\"}");
+            string category = _h.Fail(ToolNames.ListElements, "{\"category\":\"rebar\"}");
             Assert.Contains("\"column\"", category);
             Assert.Contains("\"family\"", category);
             string gridLevel = _h.Fail(ToolNames.ListElements, "{\"category\":\"grid\",\"level\":\"Level 1\"}");
