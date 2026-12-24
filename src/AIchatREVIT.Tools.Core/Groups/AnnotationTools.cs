@@ -21,17 +21,6 @@ namespace AIchatREVIT.Tools.Core
             new ToolEntry(CreateDimensions, "Ghi kích thước", Dimensions),
             new ToolEntry(TagElements, "Gắn tag", Tags));
 
-        /// <summary>Tên nhóm phần tử của <c>tag_elements</c> (tham số <c>categories</c>) và nhóm Revit tương ứng.</summary>
-        public static readonly IReadOnlyList<KeyValuePair<string, Nc4TagTarget[]>> CategoryNames = new[]
-        {
-            new KeyValuePair<string, Nc4TagTarget[]>("doors", new[] { Nc4TagTarget.Door }),
-            new KeyValuePair<string, Nc4TagTarget[]>("windows", new[] { Nc4TagTarget.Window }),
-            new KeyValuePair<string, Nc4TagTarget[]>("rooms", new[] { Nc4TagTarget.Room }),
-            new KeyValuePair<string, Nc4TagTarget[]>("walls", new[] { Nc4TagTarget.Wall }),
-            new KeyValuePair<string, Nc4TagTarget[]>("columns", new[] { Nc4TagTarget.Column, Nc4TagTarget.StructuralColumn }),
-            new KeyValuePair<string, Nc4TagTarget[]>("beams", new[] { Nc4TagTarget.Beam }),
-        };
-
         private static readonly string[] MeasureNames = { "centers", "faces" };
         private static readonly string[] SideNames = { "end", "start" };
 
@@ -92,7 +81,7 @@ namespace AIchatREVIT.Tools.Core
                     walls[wallIds[i]] = described[i];
                 }
 
-                visible = new HashSet<long>(context.Backend.Nc4TaggablesInView(view.Id).Where(t => t.Target == Nc4TagTarget.Wall).Select(t => t.Id));
+                visible = new HashSet<long>(context.Backend.Nc4TaggablesInView(view.Id, context.Catalog["wall"].Tags).Select(t => t.Id));
             }
 
             double tolerance = context.Units.Mm(ToolLimits.PointToleranceMm);
@@ -423,14 +412,14 @@ namespace AIchatREVIT.Tools.Core
             ObjectSchema schema = ViewArguments(new ObjectSchema())
                 .Optional("element_ids", new ArraySchema("Elements to tag.", Schema.ElementId("Element id."), 1, ToolLimits.MaxTags))
                 .Optional("categories", new ArraySchema("Tag every element of these categories visible in the view.",
-                    new StringSchema("Category.", allowed: CategoryNames.Select(c => c.Key).ToArray()), 1, CategoryNames.Count))
+                    Schema.Name("Category, plural."), 1, ElementCatalog.Default.Taggable.Count()))
                 .Optional("tag_type", Schema.Name("Tag type, \"Family: Type\" (list_types kind=tag); must fit every tagged category. Default: each category's default tag."))
                 .Optional("only_untagged", new BooleanSchema("Leave out elements already tagged in this view (default true).", true))
                 .Optional("leader", new BooleanSchema("Draw a leader line.", ToolDefaults.TagLeader));
 
             return new ToolSpec(
                 TagElements,
-                "Tag doors, windows, rooms, walls, columns or beams in a plan view, in one undo step: give element_ids, or categories to tag everything of "
+                "Tag doors, windows, rooms, walls, columns, beams or other taggable categories (floors, ceilings, pipes, ducts, equipment...) in a plan view, in one undo step: give element_ids, or categories to tag everything of "
                 + "that kind visible in the view. Each tag goes at the element's center. Returns each tag's id, element and the text Revit shows, and "
                 + "the elements left out because they were already tagged. Positions in mm.",
                 schema,
@@ -441,18 +430,19 @@ namespace AIchatREVIT.Tools.Core
                     Args.NotBoth(args, "view", "view_id");
                     Args.ExactlyOne(args, "element_ids", "categories");
                     List<long>? ids = Args.Has(args, "element_ids") ? args["element_ids"].Items.Select(v => v.AsInt64!.Value).Distinct().ToList() : null;
-                    HashSet<Nc4TagTarget>? targets = Args.Has(args, "categories")
-                        ? new HashSet<Nc4TagTarget>(args["categories"].Items.SelectMany(v => CategoryNames.First(c => c.Key == v.AsString).Value))
-                        : null;
-                    return context => TagRun(context, args, ids, targets);
+                    List<string>? names = Args.Has(args, "categories") ? args["categories"].Items.Select(v => v.AsString ?? string.Empty).ToList() : null;
+                    return context => TagRun(context, args, ids, names);
                 });
         }
 
-        private static JsonValue TagRun(ToolContext context, JsonValue args, List<long>? ids, HashSet<Nc4TagTarget>? targets)
+        private static JsonValue TagRun(ToolContext context, JsonValue args, List<long>? ids, List<string>? names)
         {
             Nc3ViewInfo view = ResolvePlanView(context, args);
-            IReadOnlyList<Nc4Taggable> inView = context.Backend.Nc4TaggablesInView(view.Id);
-            List<Nc4Taggable> selected = ids != null ? PickById(context, ids, inView, view) : inView.Where(t => targets!.Contains(t.Target)).ToList();
+            HashSet<string>? targets = names == null ? null : new HashSet<string>(names
+                .SelectMany(n => context.Catalog.Parse(n, context.Catalog.Taggable, plural: true, path: "categories").Tags)
+                .Select(t => t.ElementCategory), StringComparer.Ordinal);
+            IReadOnlyList<Nc4Taggable> inView = context.Backend.Nc4TaggablesInView(view.Id, context.Catalog.TagTargets);
+            List<Nc4Taggable> selected = ids != null ? PickById(context, ids, inView, view) : inView.Where(t => targets!.Contains(t.Target.ElementCategory)).ToList();
             bool onlyUntagged = Args.Bool(args, "only_untagged", true);
             List<Nc4Taggable> already = onlyUntagged ? selected.Where(t => t.IsTagged).ToList() : new List<Nc4Taggable>();
             selected = selected.Where(t => !already.Contains(t)).ToList();
@@ -474,9 +464,10 @@ namespace AIchatREVIT.Tools.Core
                 return body.Add("note", string.Join(" ", notes));
             }
 
-            Dictionary<Nc4TagTarget, Nc4TagType> tagTypes = ChooseTagTypes(context, Args.Str(args, "tag_type"), selected.Select(t => t.Target).Distinct().ToList());
+            Dictionary<string, Nc4TagType> tagTypes = ChooseTagTypes(context, Args.Str(args, "tag_type"),
+                selected.Select(t => t.Target).GroupBy(t => t.ElementCategory).Select(g => g.First()).ToList());
             bool leader = Args.Bool(args, "leader", ToolDefaults.TagLeader);
-            string breakdown = string.Join(", ", selected.GroupBy(t => VietnameseWord(t.Target)).Select(g => DrawTools.Count(g.Count()) + " " + g.Key));
+            string breakdown = string.Join(", ", selected.GroupBy(t => t.Target.Vietnamese).Select(g => DrawTools.Count(g.Count()) + " " + g.Key));
             var intent = new WriteIntent(TagElements, selected.Count, false,
                 "Gắn tag cho " + DrawTools.Count(selected.Count) + " phần tử ở view \"" + view.Name + "\": " + breakdown + ".");
             WriteOutcome<List<Nc4CreatedTag>> outcome = context.Write(intent, writer => context.Steps(selected, t => writer.Nc4CreateTag(new Nc4TagRequest
@@ -484,7 +475,7 @@ namespace AIchatREVIT.Tools.Core
                 ViewId = view.Id,
                 ElementId = t.Id,
                 Target = t.Target,
-                TypeId = tagTypes[t.Target].Id,
+                TypeId = tagTypes[t.Target.ElementCategory].Id,
                 Leader = leader,
                 Point = t.Point,
             })));
@@ -498,7 +489,7 @@ namespace AIchatREVIT.Tools.Core
                 JsonValue entry = JsonValue.NewObject()
                     .Add("id", tag.Id)
                     .Add("element_id", selected[i].Id)
-                    .Add("category", CategoryWord(selected[i].Target))
+                    .Add("category", selected[i].Target.Word)
                     .Add("text", tag.Text)
                     .Add("at", Args.PointJson(context, tag.Point));
                 length += entry.ToJson().Length + 1;
@@ -588,50 +579,53 @@ namespace AIchatREVIT.Tools.Core
                 ElementInfo? info = described[i];
                 problems.Add(info == null
                     ? "element " + missing[i] + " does not exist"
-                    : "element " + missing[i] + " (" + info.Category + ") is not a door, window, room, wall, column or beam visible in view \"" + view.Name + "\"");
+                    : "element " + missing[i] + " (" + info.Category + ") is not a door, window, room, wall, column or beam visible in view \"" + view.Name
+                        + "\", nor another taggable element there");
             }
 
             throw new ToolException("element_ids: " + string.Join("; ", problems) + ". Call list_elements (or list_rooms) to get ids of elements on this view's level. "
                 + "Nothing was changed.");
         }
 
-        private static Dictionary<Nc4TagTarget, Nc4TagType> ChooseTagTypes(ToolContext context, string? wanted, List<Nc4TagTarget> needed)
+        private static Dictionary<string, Nc4TagType> ChooseTagTypes(ToolContext context, string? wanted, List<TagTarget> needed)
         {
-            IReadOnlyList<Nc4TagType> types = context.Backend.Nc4TagTypes();
-            var chosen = new Dictionary<Nc4TagTarget, Nc4TagType>();
+            IReadOnlyList<Nc4TagType> types = context.Backend.Nc4TagTypes(context.Catalog.TagTargets);
+            var chosen = new Dictionary<string, Nc4TagType>(StringComparer.Ordinal);
             if (!string.IsNullOrEmpty(wanted))
             {
                 TypeInfo info = context.FindType(TypeKind.Tag, wanted, "tag_type", "Call list_types with kind=tag.");
                 Nc4TagType type = types.FirstOrDefault(t => t.Id == info.Id)
-                    ?? throw new ToolException("tag_type: \"" + info.FullName + "\" does not tag doors, windows, rooms, walls, columns or beams. Nothing was changed.");
-                List<Nc4TagTarget> others = needed.Where(n => n != type.Target).ToList();
+                    ?? throw new ToolException("tag_type: \"" + info.FullName + "\" does not tag doors, windows, rooms, walls, columns or beams (or another taggable category). "
+                        + "Nothing was changed.");
+                List<TagTarget> others = needed.Where(n => n.ElementCategory != type.Target.ElementCategory).ToList();
                 if (others.Count > 0)
                 {
-                    throw new ToolException("tag_type: \"" + type.FullName + "\" tags " + Words(type.Target) + " only, but " + string.Join(", ", others.Select(Words))
+                    throw new ToolException("tag_type: \"" + type.FullName + "\" tags " + type.Target.Words + " only, but " + string.Join(", ", others.Select(t => t.Words))
                         + " are also chosen. Omit tag_type to use each category's default tag, or tag one category per call. Nothing was changed.");
                 }
 
-                chosen[type.Target] = type;
+                chosen[type.Target.ElementCategory] = type;
                 return chosen;
             }
 
-            var missing = new List<Nc4TagTarget>();
-            foreach (Nc4TagTarget target in needed)
+            var missing = new List<TagTarget>();
+            foreach (TagTarget target in needed)
             {
-                Nc4TagType? type = types.FirstOrDefault(t => t.Target == target && t.IsDefault) ?? types.FirstOrDefault(t => t.Target == target);
+                Nc4TagType? type = types.FirstOrDefault(t => t.Target.ElementCategory == target.ElementCategory && t.IsDefault)
+                    ?? types.FirstOrDefault(t => t.Target.ElementCategory == target.ElementCategory);
                 if (type == null)
                 {
                     missing.Add(target);
                 }
                 else
                 {
-                    chosen[target] = type;
+                    chosen[target.ElementCategory] = type;
                 }
             }
 
             if (missing.Count > 0)
             {
-                throw new ToolException("tag_type: the project has no tag loaded for " + string.Join(", ", missing.Select(Words)) + ". Ask the user to load one in Revit "
+                throw new ToolException("tag_type: the project has no tag loaded for " + string.Join(", ", missing.Select(t => t.Words)) + ". Ask the user to load one in Revit "
                     + "(Insert > Load Family > Annotations), then call again. Nothing was changed.");
             }
 
@@ -711,37 +705,6 @@ namespace AIchatREVIT.Tools.Core
             .Add("id", view.Id)
             .Add("name", view.Name)
             .Add("kind", ViewTools.KindName(view.Kind));
-
-        /// <summary>Chữ tiếng Anh của nhóm phần tử (kết quả gửi Claude).</summary>
-        private static string CategoryWord(Nc4TagTarget target)
-        {
-            switch (target)
-            {
-                case Nc4TagTarget.Door: return "door";
-                case Nc4TagTarget.Window: return "window";
-                case Nc4TagTarget.Room: return "room";
-                case Nc4TagTarget.Wall: return "wall";
-                case Nc4TagTarget.Beam: return "beam";
-                default: return "column";
-            }
-        }
-
-        /// <summary>Chữ tiếng Việt của nhóm phần tử (hộp xác nhận); trong câu lỗi tiếng Anh dùng <see cref="Words"/>.</summary>
-        private static string VietnameseWord(Nc4TagTarget target)
-        {
-            switch (target)
-            {
-                case Nc4TagTarget.Door: return "cửa đi";
-                case Nc4TagTarget.Window: return "cửa sổ";
-                case Nc4TagTarget.Room: return "phòng";
-                case Nc4TagTarget.Wall: return "tường";
-                case Nc4TagTarget.Beam: return "dầm";
-                case Nc4TagTarget.StructuralColumn: return "cột kết cấu";
-                default: return "cột";
-            }
-        }
-
-        private static string Words(Nc4TagTarget target) => target == Nc4TagTarget.StructuralColumn ? "structural columns" : CategoryWord(target) + "s";
 
         private sealed class DimensionItem
         {

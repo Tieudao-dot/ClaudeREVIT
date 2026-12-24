@@ -75,7 +75,7 @@ namespace AIchatREVIT.Tools.Core
                         }
 
                         JsonValue result = JsonValue.NewObject()
-                            .Add("category", spec.Category.Name)
+                            .Add("category", spec.CategoryName)
                             .Add("total", all.Count)
                             .Add("returned", items.Count)
                             .Add("elements", items);
@@ -96,7 +96,7 @@ namespace AIchatREVIT.Tools.Core
                         }
                         else if (all.Count == 0)
                         {
-                            result.Add("note", "No " + spec.Category.Name + " elements match.");
+                            result.Add("note", "No " + spec.CategoryName + " elements match.");
                         }
 
                         if (all.Any(e => e.InGroup))
@@ -353,7 +353,7 @@ namespace AIchatREVIT.Tools.Core
 
             if (!string.IsNullOrEmpty(element.Number))
             {
-                item.Add(element.Kind == M1Category.Room ? "number" : "mark", element.Number);
+                item.Add(element.Kind?.NumberParameter == "Number" ? "number" : "mark", element.Number);
             }
 
             if (element.InGroup)
@@ -407,8 +407,8 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>"60 cửa đi" (cùng một nhóm) hoặc "60 phần tử" (nhiều nhóm) cho hộp hỏi.</summary>
         private static string What(IReadOnlyCollection<M1Element> elements)
         {
-            List<M1Category?> kinds = elements.Select(e => e.Kind).Distinct().ToList();
-            string noun = kinds.Count == 1 && kinds[0].HasValue ? ElementFilter.NameOf(kinds[0]!.Value).Vietnamese : "phần tử";
+            List<ElementCategoryDef?> kinds = elements.Select(e => e.Kind).Distinct().ToList();
+            string noun = kinds.Count == 1 && kinds[0] != null ? kinds[0]!.Vietnamese : "phần tử";
             return BulkText.Count(elements.Count) + " " + noun;
         }
 

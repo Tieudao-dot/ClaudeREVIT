@@ -14,18 +14,6 @@ namespace AIchatREVIT.Tools
     /// </summary>
     public sealed partial class RevitBackend
     {
-        /// <summary>Nhóm Revit của phần tử gắn tag được và nhóm tag tương ứng.</summary>
-        private static readonly (BuiltInCategory Element, BuiltInCategory Tag, Nc4TagTarget Target)[] Nc4TagMap =
-        {
-            (BuiltInCategory.OST_Doors, BuiltInCategory.OST_DoorTags, Nc4TagTarget.Door),
-            (BuiltInCategory.OST_Windows, BuiltInCategory.OST_WindowTags, Nc4TagTarget.Window),
-            (BuiltInCategory.OST_Rooms, BuiltInCategory.OST_RoomTags, Nc4TagTarget.Room),
-            (BuiltInCategory.OST_Walls, BuiltInCategory.OST_WallTags, Nc4TagTarget.Wall),
-            (BuiltInCategory.OST_Columns, BuiltInCategory.OST_ColumnTags, Nc4TagTarget.Column),
-            (BuiltInCategory.OST_StructuralColumns, BuiltInCategory.OST_StructuralColumnTags, Nc4TagTarget.StructuralColumn),
-            (BuiltInCategory.OST_StructuralFraming, BuiltInCategory.OST_StructuralFramingTags, Nc4TagTarget.Beam),
-        };
-
         public IReadOnlyList<Nc4Grid> Nc4ListGrids() =>
             new FilteredElementCollector(Doc).OfClass(typeof(Grid)).Cast<Grid>()
                 .Where(g => g.Curve != null)
@@ -44,7 +32,7 @@ namespace AIchatREVIT.Tools
             return ids.Select(id => doc.GetElement(RevitCompat.ToId(id)) is Wall wall ? Nc4Describe(wall, tolerance) : null).ToList();
         }
 
-        public IReadOnlyList<Nc4Taggable> Nc4TaggablesInView(long viewId)
+        public IReadOnlyList<Nc4Taggable> Nc4TaggablesInView(long viewId, IReadOnlyList<TagTarget> targets)
         {
             Document doc = Doc;
             if (!(doc.GetElement(RevitCompat.ToId(viewId)) is View view) || view.IsTemplate)
@@ -67,9 +55,14 @@ namespace AIchatREVIT.Tools
             }
 
             var result = new List<Nc4Taggable>();
-            foreach (var map in Nc4TagMap)
+            foreach (TagTarget target in targets)
             {
-                foreach (Element element in new FilteredElementCollector(doc, view.Id).OfCategory(map.Element).WhereElementIsNotElementType())
+                if (!(RevitCompat.BuiltIn(target.ElementCategory) is BuiltInCategory category))
+                {
+                    continue;
+                }
+
+                foreach (Element element in new FilteredElementCollector(doc, view.Id).OfCategory(category).WhereElementIsNotElementType())
                 {
                     if (element is Room room && room.Area <= 0)
                     {
@@ -83,23 +76,28 @@ namespace AIchatREVIT.Tools
                     }
 
                     long id = RevitCompat.IdValue(element.Id);
-                    result.Add(new Nc4Taggable(id, map.Target, element.Name, point.Value) { IsTagged = tagged.Contains(id) });
+                    result.Add(new Nc4Taggable(id, target, element.Name, point.Value) { IsTagged = tagged.Contains(id) });
                 }
             }
 
             return result;
         }
 
-        public IReadOnlyList<Nc4TagType> Nc4TagTypes()
+        public IReadOnlyList<Nc4TagType> Nc4TagTypes(IReadOnlyList<TagTarget> targets)
         {
             Document doc = Doc;
             var result = new List<Nc4TagType>();
-            foreach (var map in Nc4TagMap)
+            foreach (TagTarget target in targets)
             {
-                ElementId defaultId = doc.GetDefaultFamilyTypeId(new ElementId(map.Tag));
-                foreach (ElementType type in new FilteredElementCollector(doc).OfCategory(map.Tag).WhereElementIsElementType().OfType<ElementType>())
+                if (!(RevitCompat.BuiltIn(target.TagCategory) is BuiltInCategory tagCategory))
                 {
-                    result.Add(new Nc4TagType(RevitCompat.IdValue(type.Id), type.FamilyName + ": " + type.Name, map.Target) { IsDefault = type.Id == defaultId });
+                    continue;
+                }
+
+                ElementId defaultId = doc.GetDefaultFamilyTypeId(new ElementId(tagCategory));
+                foreach (ElementType type in new FilteredElementCollector(doc).OfCategory(tagCategory).WhereElementIsElementType().OfType<ElementType>())
+                {
+                    result.Add(new Nc4TagType(RevitCompat.IdValue(type.Id), type.FamilyName + ": " + type.Name, target) { IsDefault = type.Id == defaultId });
                 }
             }
 

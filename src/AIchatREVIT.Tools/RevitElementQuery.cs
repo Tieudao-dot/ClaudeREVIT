@@ -11,43 +11,48 @@ namespace AIchatREVIT.Tools
     /// </summary>
     internal static class RevitElementQuery
     {
-        public static IReadOnlyList<ElementSummary> List(Document doc, ElementCategory category)
+        public static IReadOnlyList<ElementSummary> List(Document doc, ElementCategoryDef category)
         {
-            switch (category)
+            IEnumerable<Element> elements;
+            if (category.Match == CategoryMatch.OtherFamily)
             {
-                case ElementCategory.Level:
-                    return new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().Select(l => Summarize(doc, l)).ToList();
-                case ElementCategory.Grid:
-                    return new FilteredElementCollector(doc).OfClass(typeof(Grid)).Cast<Element>().Select(e => Summarize(doc, e)).ToList();
-                case ElementCategory.Wall:
-                    return new FilteredElementCollector(doc).OfClass(typeof(Wall)).Cast<Element>().Select(e => Summarize(doc, e)).ToList();
-                case ElementCategory.Floor:
-                    return Instances(doc, BuiltInCategory.OST_Floors).Select(e => Summarize(doc, e)).ToList();
-                case ElementCategory.Column:
-                    return Instances(doc, BuiltInCategory.OST_Columns).Concat(Instances(doc, BuiltInCategory.OST_StructuralColumns))
-                        .Select(e => Summarize(doc, e)).ToList();
-                case ElementCategory.Door:
-                    return Instances(doc, BuiltInCategory.OST_Doors).Select(e => Summarize(doc, e)).ToList();
-                case ElementCategory.Window:
-                    return Instances(doc, BuiltInCategory.OST_Windows).Select(e => Summarize(doc, e)).ToList();
-                default:
-                    // Family nạp được khác: mọi FamilyInstance thuộc nhóm mô hình, trừ cửa đi, cửa sổ, cột.
-                    return new FilteredElementCollector(doc).OfClass(typeof(FamilyInstance)).WhereElementIsNotElementType().Cast<FamilyInstance>()
-                        .Where(IsOtherFamily)
-                        .Select(e => Summarize(doc, e)).ToList();
+                // Family nạp được khác: mọi FamilyInstance thuộc nhóm mô hình, trừ các category loại ra ở danh mục (cửa đi, cửa sổ, cột).
+                elements = new FilteredElementCollector(doc).OfClass(typeof(FamilyInstance)).WhereElementIsNotElementType().Cast<FamilyInstance>()
+                    .Where(i => IsOtherFamily(i, category.ListExcludes));
             }
+            else if (category.Has("OST_Walls"))
+            {
+                IEnumerable<Wall> walls = new FilteredElementCollector(doc).OfClass(typeof(Wall)).Cast<Wall>();
+                elements = category.Match == CategoryMatch.CurtainWall ? walls.Where(w => w.WallType?.Kind == WallKind.Curtain) : walls;
+            }
+            else if (category.Has("OST_Levels"))
+            {
+                elements = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Element>();
+            }
+            else if (category.Has("OST_Grids"))
+            {
+                elements = new FilteredElementCollector(doc).OfClass(typeof(Grid)).Cast<Element>();
+            }
+            else
+            {
+                elements = category.RevitCategories.SelectMany(name => RevitCompat.BuiltIn(name) is BuiltInCategory builtIn
+                    ? (IEnumerable<Element>)Instances(doc, builtIn)
+                    : new Element[0]);
+            }
+
+            return elements.Select(e => Summarize(doc, e, category.LevelFromParameters)).ToList();
         }
 
         public static ElementSummary? Summarize(Document doc, long id)
         {
             Element? element = doc.GetElement(RevitCompat.ToId(id));
-            return element == null ? null : Summarize(doc, element);
+            return element == null ? null : Summarize(doc, element, false);
         }
 
         private static IEnumerable<Element> Instances(Document doc, BuiltInCategory category) =>
             new FilteredElementCollector(doc).OfCategory(category).WhereElementIsNotElementType().ToElements();
 
-        private static bool IsOtherFamily(FamilyInstance instance)
+        private static bool IsOtherFamily(FamilyInstance instance, IReadOnlyList<string> excluded)
         {
             Category? category = instance.Category;
             if (category == null || category.CategoryType != CategoryType.Model)
@@ -55,14 +60,11 @@ namespace AIchatREVIT.Tools
                 return false;
             }
 
-            return !RevitCompat.IsCurtainWallPart(category)
-                && !RevitCompat.IsCategory(category, BuiltInCategory.OST_Doors)
-                && !RevitCompat.IsCategory(category, BuiltInCategory.OST_Windows)
-                && !RevitCompat.IsCategory(category, BuiltInCategory.OST_Columns)
-                && !RevitCompat.IsCategory(category, BuiltInCategory.OST_StructuralColumns);
+            string? name = RevitCompat.OstName(category);
+            return !RevitCompat.IsCurtainWallPart(category) && !(name != null && excluded.Contains(name));
         }
 
-        private static ElementSummary Summarize(Document doc, Element element)
+        private static ElementSummary Summarize(Document doc, Element element, bool levelFromParameters)
         {
             var summary = new ElementSummary(RevitCompat.IdValue(element.Id), element.Category?.Name ?? "(no category)", NameOf(doc, element))
             {
@@ -81,7 +83,8 @@ namespace AIchatREVIT.Tools
                 return summary;
             }
 
-            if (doc.GetElement(element.LevelId) is Level baseLevel)
+            Level? baseLevel = doc.GetElement(element.LevelId) as Level ?? (levelFromParameters ? RevitBackend.M1LevelOf(doc, element) : null);
+            if (baseLevel != null)
             {
                 summary.LevelId = RevitCompat.IdValue(baseLevel.Id);
                 summary.LevelName = baseLevel.Name;

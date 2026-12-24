@@ -158,9 +158,9 @@ namespace AIchatREVIT.Tests.Tools
         private List<string[]> M2GeneratedRows(FakeElement schedule, List<string> columns)
         {
             string category = schedule.Extra.TryGetValue("nc3.category", out object? c) && c is string name
-                ? Nc3ElementCategory((Nc3ScheduleCategory)Enum.Parse(typeof(Nc3ScheduleCategory), name))
+                ? ElementCatalog.Default.Schedulable.First(c => c.Plural == name).ScheduleCategory!
                 : string.Empty;
-            return Elements.Where(e => !e.IsType && e.Category == category)
+            return Elements.Where(e => !e.IsType && Vs1OstOf(e) == category)
                 .Select(e => columns.Select(col => M2Cell(e, col)).ToArray())
                 .ToList();
         }

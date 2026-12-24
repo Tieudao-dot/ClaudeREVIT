@@ -24,11 +24,10 @@ namespace AIchatREVIT.Tools
             BuiltInParameter.STAIRS_BASE_LEVEL_PARAM,
         };
 
-        public IReadOnlyList<M1Element> M1ListElements(M1Category category, IReadOnlyList<string> parameterNames)
+        public IReadOnlyList<M1Element> M1ListElements(ElementCategoryDef category, IReadOnlyList<string> parameterNames)
         {
             Document doc = Doc;
             return M1Collect(doc, category)
-                .Where(e => M1KindOf(e) == category)
                 .Select(e => M1Read(doc, e, parameterNames))
                 .ToList();
         }
@@ -69,101 +68,40 @@ namespace AIchatREVIT.Tools
                 .ToList();
         }
 
-        /// <summary>Phần tử (không phải loại) có thể thuộc nhóm; lọc đúng nhóm bằng <see cref="M1KindOf"/>.</summary>
-        private static IEnumerable<Element> M1Collect(Document doc, M1Category category)
+        /// <summary>Phần tử (không phải loại) có thể thuộc loại; lọc đúng loại ở lớp lệnh (<see cref="ElementCatalog.Matches"/>).</summary>
+        private static IEnumerable<Element> M1Collect(Document doc, ElementCategoryDef category)
         {
-            switch (category)
+            if (category.Match == CategoryMatch.OtherFamily)
             {
-                case M1Category.Wall:
-                case M1Category.CurtainWall:
-                    return new FilteredElementCollector(doc).OfClass(typeof(Wall)).ToElements();
-                case M1Category.Family:
-                    return new FilteredElementCollector(doc).OfClass(typeof(FamilyInstance)).WhereElementIsNotElementType().ToElements();
-                case M1Category.Column:
-                    return M1Instances(doc, BuiltInCategory.OST_Columns).Concat(M1Instances(doc, BuiltInCategory.OST_StructuralColumns));
-                default:
-                    return M1Instances(doc, M1BuiltIn(category));
+                // Tấm kính, đố của tường kính không thuộc nhóm family (bước MT).
+                return new FilteredElementCollector(doc).OfClass(typeof(FamilyInstance)).WhereElementIsNotElementType().ToElements()
+                    .Where(e => e.Category is Category category && !RevitCompat.IsCurtainWallPart(category));
             }
+
+            if (category.Has("OST_Walls"))
+            {
+                return new FilteredElementCollector(doc).OfClass(typeof(Wall)).ToElements();
+            }
+
+            return category.RevitCategories.SelectMany(name => RevitCompat.BuiltIn(name) is BuiltInCategory builtIn
+                ? new FilteredElementCollector(doc).OfCategory(builtIn).WhereElementIsNotElementType().ToElements()
+                : new List<Element>());
         }
 
-        private static IEnumerable<Element> M1Instances(Document doc, BuiltInCategory category) =>
-            new FilteredElementCollector(doc).OfCategory(category).WhereElementIsNotElementType().ToElements();
-
-        private static BuiltInCategory M1BuiltIn(M1Category category)
+        /// <summary>Điều phần tử cho biết về loại của nó (danh mục quyết định loại).</summary>
+        private static ElementFacts M1FactsOf(Element element)
         {
-            switch (category)
-            {
-                case M1Category.Floor:
-                    return BuiltInCategory.OST_Floors;
-                case M1Category.Ceiling:
-                    return BuiltInCategory.OST_Ceilings;
-                case M1Category.Roof:
-                    return BuiltInCategory.OST_Roofs;
-                case M1Category.Beam:
-                    return BuiltInCategory.OST_StructuralFraming;
-                case M1Category.Door:
-                    return BuiltInCategory.OST_Doors;
-                case M1Category.Window:
-                    return BuiltInCategory.OST_Windows;
-                case M1Category.Room:
-                    return BuiltInCategory.OST_Rooms;
-                case M1Category.Stairs:
-                    return BuiltInCategory.OST_Stairs;
-                case M1Category.Railing:
-                    return BuiltInCategory.OST_StairsRailing;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(category));
-            }
-        }
-
-        /// <summary>Nhóm theo cách của M1, hoặc null (tầng, trục, view, loại, phần tử chú thích…).</summary>
-        private static M1Category? M1KindOf(Element element)
-        {
+            var facts = new ElementFacts { IsType = element is ElementType };
             if (element is ElementType)
             {
-                return null;
+                return facts;
             }
 
-            if (element is Wall wall)
-            {
-                return wall.WallType?.Kind == WallKind.Curtain ? M1Category.CurtainWall : M1Category.Wall;
-            }
-
-            Category? category = element.Category;
-            if (category == null)
-            {
-                return null;
-            }
-
-            if (RevitCompat.IsCategory(category, BuiltInCategory.OST_Doors))
-            {
-                return M1Category.Door;
-            }
-
-            if (RevitCompat.IsCategory(category, BuiltInCategory.OST_Windows))
-            {
-                return M1Category.Window;
-            }
-
-            if (RevitCompat.IsCategory(category, BuiltInCategory.OST_Columns) || RevitCompat.IsCategory(category, BuiltInCategory.OST_StructuralColumns))
-            {
-                return M1Category.Column;
-            }
-
-            if (RevitCompat.IsCategory(category, BuiltInCategory.OST_StructuralFraming))
-            {
-                return M1Category.Beam;
-            }
-
-            foreach (M1Category simple in new[] { M1Category.Floor, M1Category.Ceiling, M1Category.Roof, M1Category.Room, M1Category.Stairs, M1Category.Railing })
-            {
-                if (RevitCompat.IsCategory(category, M1BuiltIn(simple)))
-                {
-                    return simple;
-                }
-            }
-
-            return element is FamilyInstance && category.CategoryType == CategoryType.Model && !RevitCompat.IsCurtainWallPart(category) ? M1Category.Family : (M1Category?)null;
+            // Tường không có Category (hiếm) vẫn là tường, như trước đợt danh mục.
+            facts.RevitCategory = element is Wall ? "OST_Walls" : RevitCompat.OstName(element.Category);
+            facts.IsCurtainWall = element is Wall wall && wall.WallType?.Kind == WallKind.Curtain;
+            facts.IsModelFamily = element is FamilyInstance && element.Category?.CategoryType == CategoryType.Model;
+            return facts;
         }
 
         private static M1Element M1Read(Document doc, Element element, IReadOnlyList<string> parameterNames)
@@ -171,7 +109,7 @@ namespace AIchatREVIT.Tools
             Element? type = doc.GetElement(element.GetTypeId());
             var result = new M1Element(RevitCompat.IdValue(element.Id), element.Category?.Name ?? "(no category)", M1NameOf(element, type))
             {
-                Kind = M1KindOf(element),
+                Facts = M1FactsOf(element),
                 IsType = element is ElementType,
                 TypeId = type == null ? (long?)null : RevitCompat.IdValue(type.Id),
                 TypeName = type?.Name,
@@ -196,7 +134,7 @@ namespace AIchatREVIT.Tools
                 result.Number = M1Text(element.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString());
             }
 
-            if (element is FamilyInstance instance && (result.Kind == M1Category.Door || result.Kind == M1Category.Window))
+            if (element is FamilyInstance instance && ElementCatalog.Default.All.Any(c => c.NumberByRoom && c.Has(result.Facts.RevitCategory)))
             {
                 Room? room = instance.ToRoom ?? instance.FromRoom;
                 result.RoomNumber = M1Text(room?.Number);
@@ -283,7 +221,7 @@ namespace AIchatREVIT.Tools
             return element.Name;
         }
 
-        private static Level? M1LevelOf(Document doc, Element element)
+        internal static Level? M1LevelOf(Document doc, Element element)
         {
             if (doc.GetElement(element.LevelId) is Level level)
             {

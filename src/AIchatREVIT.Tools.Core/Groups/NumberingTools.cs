@@ -24,8 +24,6 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Khoảng chữ dành cho phần đầu / cuối của kết quả (số kỹ thuật).</summary>
         private const int ResultReserveChars = 2000;
 
-        private static readonly M1Category[] Targets = { M1Category.Room, M1Category.Door, M1Category.Window };
-
         public static readonly IToolGroup Group = new ToolGroup(
             "m1-numbering",
             new ToolEntry(RenumberElements, "Đánh số lại", Renumber));
@@ -43,7 +41,7 @@ namespace AIchatREVIT.Tools.Core
                 .Optional("digits", new NumberSchema("Min digits (pads 0).", 1, ToolLimits.MaxNumberingDigits, integer: true, defaultValue: ToolDefaults.NumberingDigits));
             return new ToolSpec(
                 RenumberElements,
-                "Renumber rooms (Number) or doors / windows (Mark), all of one category, by plan position, one undo step. Doors / windows "
+                "Renumber rooms (Number), doors / windows or other numberable categories such as furniture, equipment or pipes (Mark), all of one category, by plan position, one undo step. Doors / windows "
                 + "need mode (ask the user): sequence, or by_room (room number + A, B; doors in no room skipped). Fails if a new number is "
                 + "used outside the set.",
                 schema,
@@ -68,16 +66,16 @@ namespace AIchatREVIT.Tools.Core
                     return context =>
                     {
                         string[] none = new string[0];
-                        List<M1Element> elements = ElementFilter.ByIds(context, ids, none, Targets);
-                        List<M1Category> kinds = elements.Select(e => e.Kind!.Value).Distinct().ToList();
+                        List<M1Element> elements = ElementFilter.ByIds(context, ids, none, forNumbering: true);
+                        List<ElementCategoryDef> kinds = elements.Select(e => e.Kind!).Distinct().ToList();
                         if (kinds.Count > 1)
                         {
-                            throw new ToolException("Invalid arguments: element_ids mixes " + string.Join(", ", kinds.Select(k => ElementFilter.NameOf(k).Name + "s"))
-                                + ". Renumber one category per call (rooms, doors or windows). Nothing was changed.");
+                            throw new ToolException("Invalid arguments: element_ids mixes " + string.Join(", ", kinds.Select(k => k.Plural))
+                                + ". Renumber one category per call (for example rooms, doors or windows). Nothing was changed.");
                         }
 
-                        ElementFilter.CategoryName category = ElementFilter.NameOf(kinds[0]);
-                        bool room = category.Category == M1Category.Room;
+                        ElementCategoryDef category = kinds[0];
+                        bool room = category.NumberParameter == "Number";
                         string mode = Mode(category, givenMode);
                         ElementFilter.RefuseGrouped(elements);
 
@@ -102,7 +100,7 @@ namespace AIchatREVIT.Tools.Core
 
                         if (usable.Count == 0)
                         {
-                            throw new ToolException("None of the " + BulkText.Count(elements.Count) + " " + category.Name + "s can be numbered: "
+                            throw new ToolException("None of the " + BulkText.Count(elements.Count) + " " + category.Plural + " can be numbered: "
                                 + SkippedText(skipped) + ". Nothing was changed.");
                         }
 
@@ -130,11 +128,11 @@ namespace AIchatREVIT.Tools.Core
 
                         // Đ7: số mới trùng số đang có của phần tử cùng nhóm không được đánh lại lần này (kể cả phần tử bị bỏ) thì từ chối.
                         var numbered = new HashSet<long>(ordered.Select(e => e.Id));
-                        List<M1Element> others = context.Backend.M1ListElements(category.Category, none).Where(e => !numbered.Contains(e.Id)).ToList();
+                        List<M1Element> others = ElementFilter.InCategory(context, category, none).Where(e => !numbered.Contains(e.Id)).ToList();
                         List<KeyValuePair<string, long>> conflicts = Numbering.Conflicts(numbers, others);
                         if (conflicts.Count > 0)
                         {
-                            throw new ToolException("These new numbers are already used by other " + category.Name + "s that are not being renumbered: "
+                            throw new ToolException("These new numbers are already used by other " + category.Plural + " that are not being renumbered: "
                                 + string.Join(", ", conflicts.Take(ToolLimits.MaxIdsInBulkError).Select(c => BulkText.Quote(c.Key) + " (id " + Id(c.Value) + ")"))
                                 + (conflicts.Count > ToolLimits.MaxIdsInBulkError ? " and " + BulkText.Count(conflicts.Count - ToolLimits.MaxIdsInBulkError) + " more" : string.Empty)
                                 + ". Nothing was changed. Tell the user and ask how to proceed (another start or prefix, or renumber those too).");
@@ -199,19 +197,19 @@ namespace AIchatREVIT.Tools.Core
         }
 
         /// <summary>Kiểu đánh số: cửa đi / cửa sổ phải nói rõ (Đ6); phòng chỉ có số chạy.</summary>
-        private static string Mode(ElementFilter.CategoryName category, string? mode)
+        private static string Mode(ElementCategoryDef category, string? mode)
         {
-            if (category.Category == M1Category.Room)
+            if (!category.NumberByRoom)
             {
                 if (mode == Numbering.ByRoom)
                 {
-                    throw new ToolException("Invalid arguments: mode \"by_room\" is for doors and windows; rooms use \"sequence\". Nothing was changed.");
+                    throw new ToolException("Invalid arguments: mode \"by_room\" is for doors and windows; " + category.Plural + " use \"sequence\". Nothing was changed.");
                 }
 
                 return Numbering.Sequence;
             }
 
-            return mode ?? throw new ToolException("Invalid arguments: mode is required for " + category.Name + "s. Ask the user which numbering they want: "
+            return mode ?? throw new ToolException("Invalid arguments: mode is required for " + category.Plural + ". Ask the user which numbering they want: "
                 + "\"sequence\" (for example D01, D02...) or \"by_room\" (for example 101A, 101B). Nothing was changed.");
         }
 

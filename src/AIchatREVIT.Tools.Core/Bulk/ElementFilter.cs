@@ -30,30 +30,6 @@ namespace AIchatREVIT.Tools.Core
 
         public static readonly string[] Operators = { Equal, NotEqual, Contains, GreaterThan, LessThan, IsEmpty, IsNotEmpty };
 
-        /// <summary>Tên nhóm Claude gửi → nhóm của M1, kèm chữ tiếng Việt cho hộp hỏi. Thứ tự này là thứ tự trong schema.</summary>
-        public static readonly IReadOnlyList<CategoryName> Categories = new[]
-        {
-            new CategoryName("wall", M1Category.Wall, "tường"),
-            new CategoryName("curtain_wall", M1Category.CurtainWall, "tường kính"),
-            new CategoryName("floor", M1Category.Floor, "sàn"),
-            new CategoryName("ceiling", M1Category.Ceiling, "trần"),
-            new CategoryName("roof", M1Category.Roof, "mái"),
-            new CategoryName("column", M1Category.Column, "cột"),
-            new CategoryName("beam", M1Category.Beam, "dầm"),
-            new CategoryName("door", M1Category.Door, "cửa đi"),
-            new CategoryName("window", M1Category.Window, "cửa sổ"),
-            new CategoryName("room", M1Category.Room, "phòng"),
-            new CategoryName("stairs", M1Category.Stairs, "cầu thang"),
-            new CategoryName("railing", M1Category.Railing, "lan can"),
-            new CategoryName("family", M1Category.Family, "family"),
-        };
-
-        public static CategoryName NameOf(M1Category category) => Categories.First(c => c.Category == category);
-
-        public static CategoryName Parse(string name) =>
-            Categories.FirstOrDefault(c => c.Name == name) ?? throw new ToolException("Invalid arguments: unknown category \"" + name + "\". Use one of: "
-                + string.Join(", ", Categories.Select(c => c.Name)) + ". Nothing was changed.");
-
         /// <summary>
         /// Các khoá của bộ lọc, đặt thẳng vào lược đồ của <c>find_elements</c> (không bọc trong một object <c>filter</c>, để giữ
         /// ngân sách <c>tools/list</c>; mô tả ngắn vì cùng lý do).
@@ -65,7 +41,7 @@ namespace AIchatREVIT.Tools.Core
                 .Required("op", new StringSchema("Comparison.", allowed: Operators))
                 .Optional("value", new ScalarSchema("mm, degrees, m2, text or true/false."));
             return new ObjectSchema()
-                .Required("category", new StringSchema("Category.", allowed: Categories.Select(c => c.Name).ToArray()))
+                .Required("category", Schema.Name("Category as in list_elements (not grid or level)."))
                 .Optional("level", Schema.Name("Level name."))
                 .Optional("type", Schema.Name("\"Family: Type\" or type name."))
                 .Optional("selected_only", new BooleanSchema("Only the user's selection."))
@@ -75,7 +51,7 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Đọc bộ lọc đã qua kiểm schema (luồng nền, chưa chạm Revit).</summary>
         public static Spec ParseSpec(JsonValue filter)
         {
-            var spec = new Spec(Parse(Args.Str(filter, "category")!))
+            var spec = new Spec(Args.Str(filter, "category")!)
             {
                 Level = Args.Str(filter, "level"),
                 Type = Args.Str(filter, "type"),
@@ -114,10 +90,26 @@ namespace AIchatREVIT.Tools.Core
             (spec?.Where.Select(w => w.Parameter) ?? Enumerable.Empty<string>()).Concat(more ?? Enumerable.Empty<string>())
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
+        /// <summary>Loại của bộ lọc theo danh mục; tên sai thì lỗi liệt kê tên hợp lệ.</summary>
+        public static ElementCategoryDef Resolve(ToolContext context, Spec spec) => context.Catalog.Parse(spec.CategoryName, context.Catalog.Findable);
+
+        /// <summary>Mọi phần tử của một loại (kèm <see cref="M1Element.Kind"/> theo danh mục).</summary>
+        public static List<M1Element> InCategory(ToolContext context, ElementCategoryDef category, IReadOnlyList<string> parameterNames)
+        {
+            List<M1Element> found = context.Backend.M1ListElements(category, parameterNames).Where(e => context.Catalog.Matches(category, e.Facts)).ToList();
+            foreach (M1Element element in found)
+            {
+                element.Kind = context.Catalog.PrimaryOf(element.Facts);
+            }
+
+            return found;
+        }
+
         /// <summary>Phần tử khớp bộ lọc, theo id tăng dần. Tên tầng / loại / thông số sai thì lỗi có gợi ý.</summary>
         public static List<M1Element> Select(ToolContext context, Spec spec, IReadOnlyList<string> parameterNames)
         {
-            List<M1Element> all = context.Backend.M1ListElements(spec.Category.Category, parameterNames).OrderBy(e => e.Id).ToList();
+            ElementCategoryDef category = Resolve(context, spec);
+            List<M1Element> all = InCategory(context, category, parameterNames).OrderBy(e => e.Id).ToList();
             IEnumerable<M1Element> query = all;
             if (spec.Type != null)
             {
@@ -125,7 +117,7 @@ namespace AIchatREVIT.Tools.Core
                 List<M1Element> ofType = all.Where(e => SameText(e.Name, wanted) || SameText(e.TypeName, wanted)).ToList();
                 if (ofType.Count == 0 && all.Count > 0)
                 {
-                    throw new ToolException("type: no " + spec.Category.Name + " in the model has the type " + BulkText.Quote(wanted) + ". Types in use: "
+                    throw new ToolException("type: no " + category.Name + " in the model has the type " + BulkText.Quote(wanted) + ". Types in use: "
                         + BulkText.Names(all.Select(e => e.Name).OrderBy(n => n, StringComparer.OrdinalIgnoreCase)) + ". Nothing was changed.");
                 }
 
@@ -155,10 +147,10 @@ namespace AIchatREVIT.Tools.Core
         }
 
         /// <summary>
-        /// Phần tử theo id (cho lệnh nhận <c>element_ids</c>): phải có trong mô hình, không phải loại, thuộc một nhóm M1 nhận
-        /// (<paramref name="allowed"/>: chỉ các nhóm này). Sai thì lỗi nêu id và cách sửa.
+        /// Phần tử theo id (cho lệnh nhận <c>element_ids</c>): phải có trong mô hình, không phải loại, thuộc một loại của danh mục
+        /// (<paramref name="forNumbering"/>: chỉ loại đánh số được). Sai thì lỗi nêu id và cách sửa.
         /// </summary>
-        public static List<M1Element> ByIds(ToolContext context, IReadOnlyList<long> ids, IReadOnlyList<string> parameterNames, IReadOnlyCollection<M1Category>? allowed = null)
+        public static List<M1Element> ByIds(ToolContext context, IReadOnlyList<long> ids, IReadOnlyList<string> parameterNames, bool forNumbering = false)
         {
             List<long> repeated = ids.GroupBy(id => id).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
             if (repeated.Count > 0)
@@ -182,10 +174,15 @@ namespace AIchatREVIT.Tools.Core
                     + ". Changing a type changes every element of that type; AIchatREVIT does not do that in bulk. Nothing was changed.");
             }
 
-            List<M1Element> other = elements.Where(e => e.Kind == null || (allowed != null && !allowed.Contains(e.Kind.Value))).ToList();
+            foreach (M1Element element in elements)
+            {
+                element.Kind = forNumbering ? context.Catalog.RenumberKindOf(element.Facts) : context.Catalog.PrimaryOf(element.Facts);
+            }
+
+            List<M1Element> other = elements.Where(e => e.Kind == null || (forNumbering && !e.Kind.Renumber)).ToList();
             if (other.Count > 0)
             {
-                IEnumerable<string> names = allowed == null ? Categories.Select(c => c.Name) : Categories.Where(c => allowed.Contains(c.Category)).Select(c => c.Name);
+                IEnumerable<string> names = (forNumbering ? context.Catalog.Renumberable : context.Catalog.Findable).Select(c => c.Name);
                 throw new ToolException("These elements are not in a category this command changes: " + BulkText.IdList(other.Select(e => e.Id))
                     + " (" + BulkText.Names(other.Select(e => e.Category)) + "). Allowed: " + string.Join(", ", names)
                     + ". Levels and grids are not changed in bulk because that moves other elements; use set_parameter for them. Nothing was changed.");
@@ -415,33 +412,15 @@ namespace AIchatREVIT.Tools.Core
 
         public static bool SameText(string? a, string? b) => a != null && b != null && string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>Một nhóm trong <c>category</c> của bộ lọc.</summary>
-        internal sealed class CategoryName
-        {
-            public CategoryName(string name, M1Category category, string vietnamese)
-            {
-                Name = name;
-                Category = category;
-                Vietnamese = vietnamese;
-            }
-
-            public string Name { get; }
-
-            public M1Category Category { get; }
-
-            /// <summary>Chữ tiếng Việt cho hộp hỏi (vd "cửa đi").</summary>
-            public string Vietnamese { get; }
-        }
-
         /// <summary>Bộ lọc đã đọc.</summary>
         internal sealed class Spec
         {
-            public Spec(CategoryName category)
+            public Spec(string categoryName)
             {
-                Category = category;
+                CategoryName = categoryName;
             }
 
-            public CategoryName Category { get; }
+            public string CategoryName { get; }
 
             public string? Level { get; set; }
 

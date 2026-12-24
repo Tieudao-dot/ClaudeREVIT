@@ -1810,6 +1810,9 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 - Vẽ shop, việc A2 (skill khung, chi tiết `docs/ban-giao/ve-shop-a2.md`): `docs/ve-shop/skill/ve-shop/SKILL.md`, chưa vào
   `DefaultSkills` (người dùng tự thêm). Skill không được ghi số liệu; lệnh chưa có chỉ nhắc kèm "nếu có … Chưa có …" và khai
   ở `Planned` của `tests/AIchatREVIT.Tests/NghiemThu/VeShopA2Tests.cs` (làm xong lệnh nào thì xoá tên khỏi danh sách đó); test đỏ nếu quên xoá hay skill mất câu xin phép / chờ.
+- Vẽ shop, việc A1 (24/12/2026, chi tiết `docs/ban-giao/ve-shop-a1.md`): danh mục loại phần tử mở ở
+  `src/AIchatREVIT.Tools.Core/ElementCatalog.cs` (một dòng một loại; lệnh đọc qua `context.Catalog`, không viết cứng enum / switch loại);
+  category Revit là chuỗi `OST_…`, chỉ `RevitCompat.Vs1.cs` đổi sang `BuiltInCategory` (enum 64 bit: dùng `long`, không ép `int`).
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

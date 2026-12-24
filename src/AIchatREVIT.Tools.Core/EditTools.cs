@@ -91,7 +91,7 @@ namespace AIchatREVIT.Tools.Core
                             // không nằm trong danh sách phụ thuộc của tầng (xoá tầng không xoá chúng) nhưng vẫn đổi chiều cao khi tầng
                             // đổi cao độ: đếm cả chúng.
                             var levelSet = new HashSet<long>(movedLevels);
-                            foreach (ElementCategory category in new[] { ElementCategory.Wall, ElementCategory.Column })
+                            foreach (ElementCategoryDef category in new[] { context.Catalog["wall"], context.Catalog["column"] })
                             {
                                 foreach (ElementSummary element in context.Backend.ListElements(category))
                                 {

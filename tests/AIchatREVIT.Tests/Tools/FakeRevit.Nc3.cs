@@ -51,7 +51,7 @@ namespace AIchatREVIT.Tests.Tools
         {
             FakeElement schedule = AddElement(Nc3SchedulesCategory, name);
             schedule.InListElements = false;
-            schedule.Extra["nc3.category"] = category.ToString();
+            schedule.Extra["nc3.category"] = Vs1ScheduleDef(category).Plural;
             return schedule;
         }
 
@@ -301,41 +301,40 @@ namespace AIchatREVIT.Tests.Tools
             string actual = request.Name ?? Nc3FreeName(Nc3ViewKind.Schedule, baseName, " {0}", startAt: 2);
             FakeElement schedule = AddElement(Nc3SchedulesCategory, actual);
             schedule.InListElements = false;
-            schedule.Extra["nc3.category"] = request.Category.ToString();
+            schedule.Extra["nc3.category"] = request.Category.Plural;
             schedule.Extra["nc3.fields"] = string.Join("|", fields);
             schedule.Extra["nc3.sort"] = sortBy;
             schedule.Extra["nc3.itemize"] = request.Itemize;
-            string category = Nc3ElementCategory(request.Category);
             return new Nc3CreatedSchedule
             {
                 Id = schedule.Id,
                 Name = actual,
                 Fields = fields,
                 SortBy = sortBy,
-                ElementCount = Elements.Count(e => !e.IsType && e.Category == category),
+                ElementCount = Elements.Count(e => !e.IsType && Vs1OstOf(e) == request.Category.ScheduleCategory),
             };
         }
 
         // ---------------- Phụ trợ ----------------
 
         /// <summary>Cột Revit cho phép trong bảng thống kê của từng nhóm (rút gọn từ Revit thật, tiếng Anh).</summary>
-        public static IReadOnlyList<string> Nc3SchedulableFields(Nc3ScheduleCategory category)
+        public static IReadOnlyList<string> Nc3SchedulableFields(ElementCategoryDef category)
         {
             var common = new List<string> { "Family", "Type", "Family and Type", "Count", "Comments", "Mark", "Type Mark", "Description", "Phase Created" };
-            switch (category)
+            switch (category.Plural)
             {
-                case Nc3ScheduleCategory.Doors:
-                case Nc3ScheduleCategory.Windows:
+                case "doors":
+                case "windows":
                     common.AddRange(new[] { "Width", "Height", "Level", "Head Height", "Sill Height", "Fire Rating", "Frame Material" });
                     break;
-                case Nc3ScheduleCategory.Walls:
+                case "walls":
                     common.AddRange(new[] { "Length", "Area", "Volume", "Width", "Base Constraint", "Top Constraint", "Unconnected Height" });
                     break;
-                case Nc3ScheduleCategory.Rooms:
+                case "rooms":
                     return new[] { "Name", "Number", "Area", "Perimeter", "Level", "Department", "Occupancy", "Comments", "Count", "Volume", "Unbounded Height" };
-                case Nc3ScheduleCategory.Floors:
-                case Nc3ScheduleCategory.Ceilings:
-                case Nc3ScheduleCategory.Roofs:
+                case "floors":
+                case "ceilings":
+                case "roofs":
                     common.AddRange(new[] { "Area", "Perimeter", "Volume", "Level", "Default Thickness" });
                     break;
                 default:
@@ -346,26 +345,24 @@ namespace AIchatREVIT.Tests.Tools
             return common;
         }
 
-        private static string Nc3ElementCategory(Nc3ScheduleCategory category)
+        private static ElementCategoryDef Vs1ScheduleDef(Nc3ScheduleCategory category)
         {
-            switch (category)
-            {
-                case Nc3ScheduleCategory.StructuralColumns: return "Structural Columns";
-                case Nc3ScheduleCategory.Beams: return "Structural Framing";
-                case Nc3ScheduleCategory.GenericModels: return "Generic Models";
-                default: return category.ToString();
-            }
+            string plural = category == Nc3ScheduleCategory.StructuralColumns ? "structural_columns"
+                : category == Nc3ScheduleCategory.GenericModels ? "generic_models" : category.ToString().ToLowerInvariant();
+            return ElementCatalog.Default.Schedulable.First(c => c.Plural == plural);
         }
 
-        private static string Nc3ScheduleBaseName(Nc3ScheduleCategory category)
+        private static string Nc3ScheduleBaseName(ElementCategoryDef category)
         {
-            switch (category)
+            switch (category.Plural)
             {
-                case Nc3ScheduleCategory.Doors: return "Door Schedule";
-                case Nc3ScheduleCategory.Windows: return "Window Schedule";
-                case Nc3ScheduleCategory.Walls: return "Wall Schedule";
-                case Nc3ScheduleCategory.Rooms: return "Room Schedule";
-                default: return category + " Schedule";
+                case "doors": return "Door Schedule";
+                case "windows": return "Window Schedule";
+                case "walls": return "Wall Schedule";
+                case "rooms": return "Room Schedule";
+                case "structural_columns": return "StructuralColumns Schedule";
+                case "generic_models": return "GenericModels Schedule";
+                default: return char.ToUpperInvariant(category.Plural[0]) + category.Plural.Substring(1) + " Schedule";
             }
         }
 

@@ -25,16 +25,22 @@ namespace AIchatREVIT.Tests.Tools
         /// <summary>Độ lệch (mm) của số đo khi tường có cờ <c>nc4.measureOff</c>.</summary>
         public const double Nc4MeasureOffMm = 10;
 
-        private static readonly (string Category, Nc4TagTarget Target, string TagCategory)[] Nc4Map =
+        private static readonly Dictionary<string, string> Nc4TagCategoryNames = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ("Doors", Nc4TagTarget.Door, "Door Tags"),
-            ("Windows", Nc4TagTarget.Window, "Window Tags"),
-            (Nc1RoomCategory, Nc4TagTarget.Room, "Room Tags"),
-            ("Walls", Nc4TagTarget.Wall, "Wall Tags"),
-            ("Columns", Nc4TagTarget.Column, "Column Tags"),
-            ("Structural Columns", Nc4TagTarget.StructuralColumn, "Structural Column Tags"),
-            ("Structural Framing", Nc4TagTarget.Beam, "Structural Framing Tags"),
+            ["OST_DoorTags"] = "Door Tags",
+            ["OST_WindowTags"] = "Window Tags",
+            ["OST_RoomTags"] = "Room Tags",
+            ["OST_WallTags"] = "Wall Tags",
+            ["OST_ColumnTags"] = "Column Tags",
+            ["OST_StructuralColumnTags"] = "Structural Column Tags",
+            ["OST_StructuralFramingTags"] = "Structural Framing Tags",
         };
+
+        private static string Nc4TagName(TagTarget target) =>
+            Nc4TagCategoryNames.TryGetValue(target.TagCategory, out string? name) ? name : target.TagCategory;
+
+        private static TagTarget Nc4TargetOf(FakeElement element) =>
+            ElementCatalog.Default.TagTargets.First(t => t.ElementCategory == Vs1OstOf(element));
 
         /// <summary>Số lần đọc mỗi hàm N4 (test kiểm không đọc thừa).</summary>
         public int Nc4Reads { get; private set; }
@@ -55,7 +61,7 @@ namespace AIchatREVIT.Tests.Tools
         /// <summary>Gắn sẵn một tag cho phần tử trong view (dựng mô hình ban đầu, không qua Transaction).</summary>
         public FakeElement Nc4AddTag(FakeElement view, FakeElement element)
         {
-            (string _, Nc4TagTarget _, string tagCategory) = Nc4Map.First(m => m.Category == element.Category);
+            string tagCategory = Nc4TagName(Nc4TargetOf(element));
             FakeElement tag = AddElement(tagCategory, "Tag", view.LevelId, element.Start);
             tag.InListElements = false;
             tag.Extra["nc4.tagged"] = element.Id;
@@ -104,7 +110,7 @@ namespace AIchatREVIT.Tests.Tools
             }).ToList();
         }
 
-        public IReadOnlyList<Nc4Taggable> Nc4TaggablesInView(long viewId)
+        public IReadOnlyList<Nc4Taggable> Nc4TaggablesInView(long viewId, IReadOnlyList<TagTarget> targets)
         {
             Touch("Nc4TaggablesInView");
             Nc4Reads++;
@@ -118,9 +124,9 @@ namespace AIchatREVIT.Tests.Tools
                 .Where(t => Equals(t.Extra["nc4.view"], viewId))
                 .Select(t => (long)t.Extra["nc4.tagged"]!));
             var result = new List<Nc4Taggable>();
-            foreach (var map in Nc4Map)
+            foreach (TagTarget target in targets)
             {
-                foreach (FakeElement element in ElementsOf(map.Category))
+                foreach (FakeElement element in Elements.Where(e => !e.IsType && Vs1OstOf(e) == target.ElementCategory))
                 {
                     if (element.LevelId != view.LevelId || element.Extra.ContainsKey("nc4.hidden") || element.Extra.ContainsKey("nc1.unplaced"))
                     {
@@ -130,29 +136,29 @@ namespace AIchatREVIT.Tests.Tools
                     XY point = element.Category == "Walls" || element.Category == "Structural Framing"
                         ? new XY((element.Start.X + element.End.X) / 2, (element.Start.Y + element.End.Y) / 2)
                         : element.Start;
-                    result.Add(new Nc4Taggable(element.Id, map.Target, element.Name, point) { IsTagged = tagged.Contains(element.Id) });
+                    result.Add(new Nc4Taggable(element.Id, target, element.Name, point) { IsTagged = tagged.Contains(element.Id) });
                 }
             }
 
             return result;
         }
 
-        public IReadOnlyList<Nc4TagType> Nc4TagTypes()
+        public IReadOnlyList<Nc4TagType> Nc4TagTypes(IReadOnlyList<TagTarget> targets)
         {
             Touch("Nc4TagTypes");
             Nc4Reads++;
             var result = new List<Nc4TagType>();
             foreach (TypeInfo type in Types.Where(t => t.Kind == TypeKind.Tag))
             {
-                var map = Nc4Map.FirstOrDefault(m => m.TagCategory == type.Category);
-                if (map.Category == null)
+                TagTarget? target = targets.FirstOrDefault(t => Nc4TagName(t) == type.Category);
+                if (target == null)
                 {
                     continue;
                 }
 
-                result.Add(new Nc4TagType(type.Id, type.FullName, map.Target)
+                result.Add(new Nc4TagType(type.Id, type.FullName, target)
                 {
-                    IsDefault = Nc4DefaultTags.TryGetValue(map.Target, out long id) && id == type.Id,
+                    IsDefault = Nc4DefaultTags.TryGetValue(target.ElementCategory, out long id) && id == type.Id,
                 });
             }
 
@@ -160,7 +166,7 @@ namespace AIchatREVIT.Tests.Tools
         }
 
         /// <summary>Loại tag mặc định của từng nhóm (như <c>Document.GetDefaultFamilyTypeId</c>); trống thì lệnh lấy loại đầu tiên.</summary>
-        public Dictionary<Nc4TagTarget, long> Nc4DefaultTags { get; } = new Dictionary<Nc4TagTarget, long>();
+        public Dictionary<string, long> Nc4DefaultTags { get; } = new Dictionary<string, long>();
 
         // ---------------- IRevitWriter ----------------
 
@@ -221,18 +227,17 @@ namespace AIchatREVIT.Tests.Tools
             FakeElement view = Find(request.ViewId) ?? throw new ToolException("View " + request.ViewId + " no longer exists. Call list_views.");
             FakeElement element = Find(request.ElementId) ?? throw new ToolException("Element " + request.ElementId + " no longer exists.");
             TypeInfo type = TypeOf(request.TypeId, TypeKind.Tag);
-            var map = Nc4Map.First(m => m.Target == request.Target);
-            if (type.Category != map.TagCategory || element.Category != map.Category)
+            if (type.Category != Nc4TagName(request.Target) || Vs1OstOf(element) != request.Target.ElementCategory)
             {
                 throw new ToolException("Revit giả: loại tag " + type.FullName + " không gắn được cho " + element.Category + ".");
             }
 
-            FakeElement tag = AddElement(map.TagCategory, type.FullName, view.LevelId, request.Point, typeId: type.Id);
+            FakeElement tag = AddElement(Nc4TagName(request.Target), type.FullName, view.LevelId, request.Point, typeId: type.Id);
             tag.InListElements = false;
             tag.Extra["nc4.tagged"] = element.Id;
             tag.Extra["nc4.view"] = view.Id;
             tag.Extra["nc4.leader"] = request.Leader;
-            string? text = request.Target == Nc4TagTarget.Room
+            string? text = request.Target.ElementCategory == "OST_Rooms"
                 ? element.Name + " " + (string?)element.Extra["nc1.number"]
                 : element.Params.TryGetValue("Mark", out FakeParam? mark) ? mark.Display() : null;
             return new Nc4CreatedTag { Id = tag.Id, Text = text, Point = request.Point };

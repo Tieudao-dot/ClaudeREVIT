@@ -281,7 +281,7 @@ namespace AIchatREVIT.Tools
             return new ParameterInfo(parameter.Definition.Name, KindOf(parameter), parameter.IsReadOnly, DisplayValue(parameter));
         }
 
-        public IReadOnlyList<ElementSummary> ListElements(ElementCategory category) => RevitElementQuery.List(Doc, category);
+        public IReadOnlyList<ElementSummary> ListElements(ElementCategoryDef category) => RevitElementQuery.List(Doc, category);
 
         public IReadOnlyList<ElementSummary?> SummarizeElements(IReadOnlyList<long> ids)
         {

@@ -105,7 +105,8 @@ namespace AIchatREVIT.Tests.Tools
     internal sealed class ToolHarness : IDisposable
     {
         /// <param name="tools">Danh mục lệnh (đợt nâng cấp N0: test thêm nhóm lệnh thử); null = danh mục thật.</param>
-        public ToolHarness(TimeSpan? startTimeout = null, TimeSpan? finishTimeout = null, IReadOnlyList<ToolSpec>? tools = null, ToolProgressHub? progress = null)
+        public ToolHarness(TimeSpan? startTimeout = null, TimeSpan? finishTimeout = null, IReadOnlyList<ToolSpec>? tools = null, ToolProgressHub? progress = null,
+            ElementCatalog? elements = null)
         {
             Main = new FakeMainThread();
             Revit = new FakeRevit { MainThread = Main.Thread };
@@ -114,7 +115,7 @@ namespace AIchatREVIT.Tests.Tools
             Confirmation = new FakeConfirmation();
             Gate = new ConfirmDestructiveGate(Confirmation);
             Progress = progress;
-            Service = new ToolService(Dispatcher, Gate, tools, log: Log, progress: progress);
+            Service = new ToolService(Dispatcher, Gate, tools, log: Log, progress: progress, elements: elements);
         }
 
         public FakeMainThread Main { get; }
