@@ -474,6 +474,47 @@ namespace AIchatREVIT.Tests.Gop
             Assert.Contains("shop_register", asked);
         }
 
+        /// <summary>
+        /// Lệnh shop trong run_steps: ghi đè mã trong một bước vẫn hỏi (Không thì cả nhóm hoàn tác), Đồng ý thì cả nhóm là MỘT bước Ctrl+Z, xem trước
+        /// không ghi gì; dữ liệu dự án và lệnh phát hành không làm bước được.
+        /// </summary>
+        [Fact]
+        public void ShopStepsInRunSteps_AskBeforeOverwriting_UndoAsOne_AndDataCommandsAreNotSteps()
+        {
+            using (var h = new ToolHarness())
+            {
+                h.Service.PackContextSource = () => new PackContext(true);
+                h.Ok("create_walls", "{\"level\":\"Level 1\",\"polyline\":{\"points\":[[0,0],[8000,0],[8000,5000]]}}");
+                h.Ok("number_by_rule", "{\"category\":\"wall\",\"prefix\":\"A\"}");
+                string before = h.Revit.Fingerprint();
+                int committed = h.Revit.Committed.Count;
+                const string steps = "{\"steps\":[{\"tool\":\"create_level\",\"args\":{\"levels\":[{\"elevation_mm\":9000}]}},"
+                    + "{\"tool\":\"number_by_rule\",\"args\":{\"category\":\"wall\",\"prefix\":\"B\",\"existing\":\"replace\"}}]}";
+
+                h.Confirmation.Answer = false;
+                int asked = h.Confirmation.Asked.Count;
+                Assert.Contains("declined", h.Fail("run_steps", steps));
+                Assert.Contains(h.Confirmation.Asked.Skip(asked), i => i.IrreversibleWarning != null);
+                Assert.Equal(before, h.Revit.Fingerprint());
+                Assert.Equal(committed, h.Revit.Committed.Count);
+
+                h.Confirmation.Answer = true;
+                h.Ok("run_steps", steps);
+                Assert.Equal(committed + 1, h.Revit.Committed.Count);
+                Assert.NotEqual(before, h.Revit.Fingerprint());
+                Assert.NotNull(h.Revit.Undo());
+                Assert.Equal(before, h.Revit.Fingerprint());
+
+                foreach (string tool in new[] { "shop_sheet_list", "shop_register", "create_revisions", "export_shop_set", "export_shop_register" })
+                {
+                    Assert.True(h.Call("run_steps", "{\"steps\":[{\"tool\":\"create_level\",\"args\":{\"levels\":[{\"elevation_mm\":12000}]}},{\"tool\":\""
+                        + tool + "\",\"args\":{}}]}").IsError, tool);
+                }
+
+                Assert.Equal(before, h.Revit.Fingerprint());
+            }
+        }
+
         private sealed class SwitchingConfirmation : IUserConfirmation
         {
             public Action? WhileOpen { get; set; }

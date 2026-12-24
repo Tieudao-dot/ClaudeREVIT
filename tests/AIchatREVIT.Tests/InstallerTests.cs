@@ -986,6 +986,7 @@ namespace AIchatREVIT.Tests
             // Thử cài thật trên CI: gỡ cài đặt giữ trạng thái thiết bị của khách, và không gọi mạng (không có bao-go.txt hợp lệ).
             string installerTest = ReadText("tests", "AIchatREVIT.InstallerTest", "test-installer.ps1");
             Assert.Contains(@"thiet-bi\trang-thai.json", installerTest);
+            Assert.Contains(@"AIchatREVIT\projects\shop\", installerTest); // vẽ shop: danh sách tờ, sổ trình duyệt của khách
             Assert.Contains("Uninstall report skipped", installerTest);
 
             // Bản tin phiên bản mới nhất cho máy chủ (latest.json) chỉ là file build ra, không đăng đi đâu.

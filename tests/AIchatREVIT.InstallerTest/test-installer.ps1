@@ -399,6 +399,10 @@ try {
         (Join-Path $env:APPDATA 'AIchatREVIT\skills-admin\skill-admin-gan\SKILL.md'),
         (Join-Path $env:APPDATA 'AIchatREVIT\skills-settings.json'),
         (Join-Path $env:APPDATA 'AIchatREVIT\skills-backup\cach-ve-cua-toi\SKILL.md'),
+        # Projects of the add-in and the shop data of a project (sheet list, submission register): never touched.
+        (Join-Path $env:APPDATA 'AIchatREVIT\projects\projects.json'),
+        (Join-Path $env:APPDATA 'AIchatREVIT\projects\shop\0123456789abcdef0123456789abcdef.json'),
+        (Join-Path $env:APPDATA 'AIchatREVIT\projects\shop\0123456789abcdef0123456789abcdef.json.bak'),
         (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\settings\first-run.json'),
         (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\logs\commands.log'),
         (Join-Path $env:LOCALAPPDATA 'AIchatREVIT\thiet-bi\trang-thai.json'),
