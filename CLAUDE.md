@@ -865,6 +865,15 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   lại vấn đề ở đó để tớ nghiên cứu". Thread Vẽ shop sửa trong `rvt/ve-shop` (chốt chặn cho mọi lệnh ghi của lõi, agent
   khác test); thread "AIchatREVIT: QnA" (mở lại 24/12 sau khi đã lưu trữ sáng cùng ngày) giữ mô tả vấn đề để chủ dự án
   nghiên cứu. Câu báo khách thấy khi bị chặn chờ duyệt.
+- **24/12/2026, vẽ shop xong phần mã, bản thử 26.12.7** (thread Vẽ shop báo, luồng chính kiểm bằng `gh api`): cả 11 việc
+  (A1–A9, B1, B2) và chốt đổi file ở `rvt/ve-shop-gop-test` @ `8d720a2` (`rvt/ve-shop` @ `116bcd4` = bản đó + tài liệu),
+  đã gộp CI ba máy. Lần chạy đủ `51535943696` xanh cả 5 job: net48 6 069 + 3, net8.0 6 069 + 3, net10.0 6 070 + 3 bài;
+  thử cài, PDF, ảnh, thử ký đạt. Lần trước đó (`51532738748` @ `a80976d`) đỏ hai ca của một bài net48 (so chuỗi theo ngôn
+  ngữ máy), sửa gốc ở `8d720a2`. Số 26.12.7 do thread tự đặt để phân biệt bản, chủ dự án chưa duyệt; không tag, không
+  release, không đụng `main`. Thêm thư viện ACadSharp 3.8.67 (đã duyệt) trong chương trình phụ `src/AIchatREVIT.CadReader`.
+  Ba commit `02042b0`, `de9693f`, `62dc6c4` có dòng thừa `Claude-Session` (không viết lại lịch sử). Chưa chạy trên Revit
+  thật; skill `ve-shop` chưa vào bộ cài. Điểm chờ chủ dự án duyệt: `docs/ve-shop/cho-duyet.md` trên `rvt/ve-shop`. Bộ cài
+  thử chuyển thread Lưu trữ bộ cài.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
