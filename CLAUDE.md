@@ -924,7 +924,10 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   mới, đúng phạm vi đã chốt (S9 phòng diện tích 0, S10 lan can do chính lệnh sinh ra), có trong danh sách của
   `SafetyBypassTests`. Lưu ý cho thread sau: danh sách lệnh lõi chỉ còn dư 51 ký tự trên net48; thêm lệnh thì phải rút
   gọn chỗ khác. Danh sách thử lại trên Revit thật: `docs/dung-thu/can-thu-lai.md`; câu chữ chờ duyệt:
-  `docs/dung-thu/cho-duyet.md`.
+  `docs/dung-thu/cho-duyet.md`. Chủ dự án bấm ở luồng chính: "Duyệt (Recommended)" ba chỗ chữ tiếng Việt A1–A3 trong nhật ký và
+  gói báo lỗi (12 câu tiếng Anh cho trợ lý giữ như đề xuất); và "Sửa, gộp vào bản thử sau (Recommended)" cho việc thay
+  đường dẫn thư mục mã nguồn của máy build trong `.dll` / `.pdb` bằng tên chung (PathMap): thread Sửa lỗi dùng thử làm
+  trên `rvt/fb-dung-thu`, có bài test canh, không chạy CI riêng; kiểm ở lần chạy đủ của bản thử kế.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
