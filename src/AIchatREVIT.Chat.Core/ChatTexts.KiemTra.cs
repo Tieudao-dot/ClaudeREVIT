@@ -164,12 +164,14 @@ namespace AIchatREVIT.Chat
         public const string BundleCheckFileName = "kiem-tra-he-thong.txt";
         public const string BundleLogFileName = "nhat-ky-lenh.txt";
         public const string BundleVersionsFileName = "phien-ban.txt";
+        public const string BundleErrorFileName = "chan-doan-loi.txt";
         public const string BundleReadmeFileName = "doc-toi.txt";
 
         public const string BundleReadme =
             "Gói báo lỗi AIchatREVIT.\r\n"
             + "\r\n"
             + "Gồm: kết quả kiểm tra hệ thống, phần cuối nhật ký lệnh (chỉ giờ, tên lệnh, kết quả, số phần tử, thời gian chạy; không có tham số hay chi tiết lệnh), số phiên bản.\r\n"
+            + "Nếu có lỗi bất ngờ: thêm chẩn đoán lỗi (giờ, tên lệnh, phiên bản, loại lỗi và chỗ xảy ra trong mã; không có câu báo lỗi hay tham số lệnh).\r\n"
             + "Không gồm: dữ liệu dự án, tên file dự án, nội dung chat hay lịch sử chat, email, mã đăng nhập, đường dẫn thư mục người dùng (đã thay bằng %USERPROFILE%).\r\n"
             + "AIchatREVIT không tự gửi file này đi đâu: người dùng tự gửi cho người hỗ trợ.";
 

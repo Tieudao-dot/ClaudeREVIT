@@ -44,6 +44,13 @@ namespace AIchatREVIT.Chat.Diagnostics
         string? ReadLogTail(int maxBytes);
     }
 
+    /// <summary>Lỗi S12: nơi gói đọc file chẩn đoán lỗi bất ngờ (<c>logs\errors.log</c>); bên đọc nhật ký lệnh có thể cài thêm.</summary>
+    public interface ISupportBundleErrorSource
+    {
+        /// <summary>Phần cuối của file chẩn đoán, tối đa <paramref name="maxBytes"/> byte, bắt đầu ở đầu một dòng; null nếu chưa có.</summary>
+        string? ReadErrorTail(int maxBytes);
+    }
+
     /// <summary>Thông tin riêng cần che khỏi gói: thư mục người dùng, tên tài khoản Windows, tên máy.</summary>
     public sealed class SupportBundlePrivacy
     {
@@ -149,6 +156,13 @@ namespace AIchatREVIT.Chat.Diagnostics
             result = ReplaceWord(result, privacy.MachineName, HiddenMachine);
             return result;
         }
+
+        /// <summary>
+        /// Cho file chẩn đoán lỗi (đã lọc đúng dạng bởi <see cref="SupportBundleErrorFilter"/>, toàn tên trong mã): chỉ che tên tài khoản và
+        /// tên máy. Luật che tên file và chuỗi dài của <see cref="Clean"/> sẽ nuốt mất tên kiểu, tên hàm (vd <c>Autodesk.Revit.DB.IFC</c>).
+        /// </summary>
+        public static string CleanCodeNames(string text, SupportBundlePrivacy privacy) =>
+            ReplaceWord(ReplaceWord(text, privacy.UserName, HiddenUser), privacy.MachineName, HiddenMachine);
 
         private static string ReplaceProfile(string text, string? profile)
         {
@@ -269,6 +283,27 @@ namespace AIchatREVIT.Chat.Diagnostics
         }
     }
 
+    /// <summary>
+    /// Lỗi S12: chỉ cho vào gói những dòng đúng dạng <c>ErrorLogFile</c> ghi. Dòng khác (file bị sửa tay, ghi dở) bỏ: các dạng này không
+    /// có chỗ cho đường dẫn, email hay câu chữ tự do (không có <c>\ / @ :</c> và dấu nháy trong dòng khung).
+    /// </summary>
+    public static class SupportBundleErrorFilter
+    {
+        private static readonly Regex Line = new Regex(
+            @"\A(?:"
+            + @"[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3} [+-][0-9]{2}:[0-9]{2} \| pid [0-9]+ \| (?:[a-z0-9_]{1,64}|\?) \| add-in [0-9A-Za-z.+\-?]{1,64} \| Revit [0-9A-Za-z.+\-?]{1,64}"
+            + @"|  error [0-9]+(?: \(inner of [0-9]+\))? \| [\w.`+?]+ \| HResult 0x[0-9A-F]{8}(?: \| param (?:[A-Za-z_][A-Za-z0-9_.]{0,63}|\?))?"
+            + @"|    at [\w.`<>|+,\[\]&*$=\- ?()]+"
+            + @"|    \.\.\. [0-9]+ frames omitted"
+            + @")\z",
+            RegexOptions.CultureInvariant);
+
+        public static string Reduce(string? tail) =>
+            string.IsNullOrEmpty(tail)
+                ? string.Empty
+                : string.Join("\r\n", tail!.Split('\n').Select(l => l.TrimEnd('\r')).Where(l => Line.IsMatch(l)));
+    }
+
     /// <summary>Dựng file .zip của gói báo lỗi. Add-in KHÔNG tự gửi gói đi đâu.</summary>
     public static class SupportBundleBuilder
     {
@@ -311,6 +346,16 @@ namespace AIchatREVIT.Chat.Diagnostics
                 ? ChatTexts.BundleLogMissing
                 : ChatTexts.BundleLogHeader + "\r\n" + SupportBundleSanitizer.Clean(SupportBundleLogFilter.Reduce(tail!), privacy);
 
+            string errors = string.Empty;
+            try
+            {
+                errors = SupportBundleErrorFilter.Reduce((logs as ISupportBundleErrorSource)?.ReadErrorTail(SupportBundleLimits.LogTailBytes));
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                // Không đọc được file chẩn đoán: gói vẫn có phần còn lại.
+            }
+
             string versions = VersionsText(info);
             using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
             {
@@ -318,6 +363,10 @@ namespace AIchatREVIT.Chat.Diagnostics
                 AddText(zip, ChatTexts.BundleCheckFileName, SupportBundleSanitizer.Clean(check, privacy));
                 AddText(zip, ChatTexts.BundleVersionsFileName, SupportBundleSanitizer.Clean(versions, privacy));
                 AddText(zip, ChatTexts.BundleLogFileName, log);
+                if (errors.Length > 0)
+                {
+                    AddText(zip, ChatTexts.BundleErrorFileName, SupportBundleSanitizer.CleanCodeNames(errors, privacy));
+                }
             }
         }
 

@@ -47,7 +47,7 @@ namespace AIchatREVIT.Tools
             {
                 // Revit không cho xuất lúc này, mất thiết bị DirectX, view không xuất được…: báo, không ném ra Revit.
                 throw new ToolException("Revit could not take a picture of view \"" + view.Name + "\": " + ex.Message
-                    + " Try another view, or ask the user to open this view once in Revit and try again.");
+                    + " Try another view, or ask the user to open this view once in Revit and try again.", ex);
             }
         }
 

@@ -17,7 +17,7 @@ namespace AIchatREVIT.Addin
     /// Revit, thư mục dữ liệu, máy chủ quản lý thiết bị. Chỉ ĐỌC trạng thái đã có; không gửi gì đi đâu, không gọi thêm lệnh nào của
     /// Claude Code ngoài <c>claude --version</c> và <c>claude auth status</c> mà khung chat vẫn dùng.
     /// </summary>
-    internal sealed class SystemCheckHost : ISupportBundleHost, ISystemCheckSource, ISupportBundleLogSource
+    internal sealed class SystemCheckHost : ISupportBundleHost, ISystemCheckSource, ISupportBundleLogSource, ISupportBundleErrorSource
     {
         private readonly IClaudeInstallationProvider _installation;
         private readonly IAccountService _account;
@@ -183,6 +183,13 @@ namespace AIchatREVIT.Addin
         public string? ReadLogTail(int maxBytes)
         {
             string path = Path.Combine(SafetyServices.LogDirectory, AIchatREVIT.Tools.Core.CommandLogFile.CurrentFileName);
+            return SupportBundleBuilder.ReadTail(path, maxBytes);
+        }
+
+        /// <summary>Phần cuối của <c>logs\errors.log</c> (chẩn đoán lỗi bất ngờ).</summary>
+        public string? ReadErrorTail(int maxBytes)
+        {
+            string path = Path.Combine(SafetyServices.LogDirectory, AIchatREVIT.Tools.Core.ErrorLogFile.FileName);
             return SupportBundleBuilder.ReadTail(path, maxBytes);
         }
     }
