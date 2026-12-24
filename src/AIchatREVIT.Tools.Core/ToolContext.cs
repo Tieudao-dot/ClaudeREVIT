@@ -40,6 +40,9 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Vẽ shop A7: nơi chọn và phóng tới phần tử cho khách xem (<c>check_3d show</c>); add-in gắn, không có thì null.</summary>
         public IElementViewer? ElementViewer { get; internal set; }
 
+        /// <summary>Mã file khách đang xem lúc lệnh tới (null khi không biết); lệnh đọc đụng tới phần chọn của khách kiểm theo mã này.</summary>
+        internal string? ArrivalDocumentKey { get; set; }
+
         /// <summary>
         /// Đợt UX nhóm D: nơi lệnh báo tiến độ và nhận yêu cầu huỷ của người dùng (ToolService gắn khi chạy lệnh trên luồng chính;
         /// chạy ngoài ToolService thì không báo, không huỷ).

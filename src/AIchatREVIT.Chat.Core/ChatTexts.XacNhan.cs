@@ -34,6 +34,11 @@ namespace AIchatREVIT.Chat
 
         public static string ShowElementsResult(AIchatREVIT.Tools.Core.ElementViewResult result, int total)
         {
+            if (result != null && result.SwitchedFile)
+            {
+                return "Bạn đang xem file khác nên mình chưa chọn gì. Thẻ vẫn chờ bạn.";
+            }
+
             if (result == null || result.Failed)
             {
                 return "Revit chưa chọn được các phần tử này (có thể chưa mở dự án nào). Thẻ vẫn chờ bạn.";

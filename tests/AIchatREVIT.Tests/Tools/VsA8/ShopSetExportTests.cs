@@ -61,6 +61,22 @@ namespace AIchatREVIT.Tests.Tools.VsA8
         }
 
         [Fact]
+        public void PlaceholderSheets_AreNotReportedAsMissing()
+        {
+            Sheets("A101");
+            _h.Revit.VsA8Placeholders.Add("A900");
+            JsonValue result = _h.Ok(ExportShopSetTools.ExportShopSet, "{\"format\":\"pdf\",\"sheets\":[\"a900\",\"A101\",\"A999\"]}");
+            Assert.Equal("a900", Assert.Single(result["placeholder_sheets"].Items).AsString);
+            Assert.Equal("A999", Assert.Single(result["missing"].Items).AsString);
+            Assert.Equal("A101", Assert.Single(result["sheets"].Items)["number"].AsString);
+
+            string error = _h.Fail(ExportShopSetTools.ExportShopSet, "{\"format\":\"pdf\",\"sheets\":[\"A900\"]}");
+            Assert.Contains("Placeholder", error);
+            Assert.Contains("A900", error);
+            Assert.DoesNotContain("Not found", error);
+        }
+
+        [Fact]
         public void FailedSheets_AreReported_AndTheRestIsExported()
         {
             List<FakeElement> sheets = Sheets("A101", "A102");

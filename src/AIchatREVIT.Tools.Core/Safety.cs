@@ -18,10 +18,10 @@ namespace AIchatREVIT.Tools.Core
         }
 
         private WriteIntent(string toolName, int elementCount, bool destructive, string summary, IReadOnlyList<string>? details, IReadOnlyList<long>? elementIds, int earlierInTurn,
-            WriteScope scope, int exportItems, string? exportFormat, string? exportFolder, CreationPlan? plan, IReadOnlyList<string>? stepLines = null, string? irreversibleWarning = null)
+            WriteScope scope, int exportItems, string? exportFormat, string? exportFolder, CreationPlan? plan, IReadOnlyList<string>? stepLines = null, HardToUndo? caution = null)
         {
             StepLines = stepLines ?? new string[0];
-            IrreversibleWarning = irreversibleWarning;
+            Caution = caution;
             if (!Enum.IsDefined(typeof(WriteScope), scope))
             {
                 throw new ArgumentOutOfRangeException(nameof(scope));
@@ -52,16 +52,24 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Bản sao kèm các dòng từng bước (<see cref="StepLines"/>); chỉ để hiện trong thẻ "Sẽ làm".</summary>
         public WriteIntent WithStepLines(IReadOnlyList<string> lines) =>
             new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, EarlierInTurn, Scope, ExportItems, ExportFormat, ExportFolder, Plan,
-                lines ?? throw new ArgumentNullException(nameof(lines)), IrreversibleWarning);
+                lines ?? throw new ArgumentNullException(nameof(lines)), Caution);
+
+        private HardToUndo? Caution { get; }
+
+        /// <summary>Câu mở đầu và câu hỏi cuối thẻ của việc khó đảo; null = lời của việc phát hành lần sửa.</summary>
+        public string? CautionHeadline => Caution?.Headline;
+
+        /// <inheritdoc cref="CautionHeadline"/>
+        public string? CautionQuestion => Caution?.Question;
 
         /// <summary>
         /// Vẽ shop A8: việc khó đảo (đánh dấu lần sửa đã phát hành). Khi có, cổng LUÔN hỏi và thẻ hiện đúng câu cảnh báo này. Chỉ làm cổng
         /// chặt hơn: không có giá trị nào tắt được câu hỏi.
         /// </summary>
-        public string? IrreversibleWarning { get; }
+        public string? IrreversibleWarning => Caution?.Warning;
 
         /// <summary>Bản sao bắt buộc hỏi người dùng, kèm câu cảnh báo tiếng Việt về việc khó đảo.</summary>
-        public WriteIntent RequiringConfirmation(string warning)
+        public WriteIntent RequiringConfirmation(string warning, string? headline = null, string? question = null)
         {
             if (string.IsNullOrWhiteSpace(warning))
             {
@@ -74,7 +82,23 @@ namespace AIchatREVIT.Tools.Core
             }
 
             return new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, EarlierInTurn, Scope, ExportItems, ExportFormat, ExportFolder, Plan,
-                StepLines, OneLine(warning));
+                StepLines, new HardToUndo(OneLine(warning), headline, question));
+        }
+
+        private sealed class HardToUndo
+        {
+            public HardToUndo(string warning, string? headline, string? question)
+            {
+                Warning = warning;
+                Headline = headline;
+                Question = question;
+            }
+
+            public string Warning { get; }
+
+            public string? Headline { get; }
+
+            public string? Question { get; }
         }
 
         /// <summary>Số phần tử lệnh định tạo / sửa / xoá.</summary>
@@ -111,7 +135,7 @@ namespace AIchatREVIT.Tools.Core
         /// <summary>Bản sao kèm số phần tử đã đổi trước đó trong lượt (để hộp xác nhận nói rõ là cộng dồn).</summary>
         internal WriteIntent WithEarlierInTurn(int earlier) =>
             new WriteIntent(ToolName, ElementCount, Destructive, Summary, Details, ElementIds, Math.Max(0, earlier), Scope, ExportItems, ExportFormat, ExportFolder, Plan,
-                irreversibleWarning: IrreversibleWarning);
+                caution: Caution);
 
         /// <summary>
         /// Đợt LV1 (cổng trong khung chat): kế hoạch TẠO MỚI của lệnh gộp / <c>run_steps</c>, hoặc null (mọi lệnh thường). Chỉ mã lệnh

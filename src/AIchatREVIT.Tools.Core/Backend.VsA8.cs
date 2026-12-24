@@ -123,6 +123,9 @@ namespace AIchatREVIT.Tools.Core
         public IReadOnlyList<VsA8Revision> Revisions { get; }
 
         public IReadOnlyList<VsA8Sheet> Sheets { get; }
+
+        /// <summary>Số của các tờ giữ chỗ (placeholder): không nằm trong <see cref="Sheets"/>, không in hay xuất được.</summary>
+        public IReadOnlyList<string> Placeholders { get; set; } = new string[0];
     }
 
     /// <summary>Một dòng ánh xạ loại phần tử → layer DWG.</summary>

@@ -341,6 +341,8 @@ namespace AIchatREVIT.Tests.Tools.VsA7
 
             public ElementViewResult Answer = ElementViewResult.Success(1, 1, 0);
 
+            public string? DocumentKey => null;
+
             public ElementViewResult Show(IReadOnlyList<long> ids)
             {
                 Asked.AddRange(ids);

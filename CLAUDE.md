@@ -1844,6 +1844,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 - Vẽ shop, việc A8 (lần sửa, xuất bộ, 24/12/2026, chi tiết `docs/ban-giao/ve-shop-a8.md`): `create_revisions` (`Groups/ShopRevisionTools.cs`; đọc lại mọi tờ trong cùng Transaction,
   tờ ngoài danh sách bị đổi thì hoàn tác; phát hành đi qua `WriteIntent.RequiringConfirmation`, cổng luôn hỏi), `list_revisions`, `export_shop_set` (`Groups/ExportShopSetTools.cs`, bảng
   layer DWG chỉ đặt trên bản thiết lập trong bộ nhớ); số ở `ToolLimits.VsA8.cs`; phần thuần `Export/ShopSet.cs`; không lệnh nào là bước `run_steps`.
+- Vẽ shop, sửa nhỏ (chi tiết `docs/ban-giao/ve-shop-sua-nho.md`): `IElementViewer.DocumentKey` (id chỉ có nghĩa trong file đã đưa ra nó; thẻ nhớ mã lúc được đưa ra); `number_by_rule` ghi đè mã đang có thì luôn hỏi (`RequiringConfirmation` kèm câu riêng).
 
 ## Danh bạ thread (cập nhật khi thêm thread)
 

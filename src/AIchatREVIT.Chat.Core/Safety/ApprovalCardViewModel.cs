@@ -61,6 +61,7 @@ namespace AIchatREVIT.Chat.Safety
         private readonly Func<TimeSpan> _clock;
         private TimeSpan _shownAt;
         private IReadOnlyList<long> _showIds = new long[0];
+        private string? _showDocumentKey;
         private string? _showFeedback;
         private readonly RelayCommand _showElementsCommand;
 
@@ -136,7 +137,7 @@ namespace AIchatREVIT.Chat.Safety
             ElementViewResult result;
             try
             {
-                result = viewer.Show(asked);
+                result = string.Equals(viewer.DocumentKey, _showDocumentKey, StringComparison.Ordinal) ? viewer.Show(asked) : ElementViewResult.OtherFile();
             }
             catch (Exception)
             {
@@ -146,9 +147,22 @@ namespace AIchatREVIT.Chat.Safety
             ShowFeedback = ChatTexts.ShowElementsResult(result, total);
         }
 
-        private void RefreshShow(IReadOnlyList<long> ids)
+        private string? ViewerDocumentKey()
+        {
+            try
+            {
+                return ElementViewer?.DocumentKey;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        private void RefreshShow(IReadOnlyList<long> ids, string? documentKey = null)
         {
             _showIds = ids;
+            _showDocumentKey = documentKey;
             ShowFeedback = null;
             OnPropertyChanged(nameof(CanShowElements));
             _showElementsCommand.RaiseCanExecuteChanged();
@@ -341,7 +355,8 @@ namespace AIchatREVIT.Chat.Safety
                 throw new ArgumentNullException(nameof(request));
             }
 
-            var pending = new Pending(request);
+            // Id trên thẻ thuộc file đang xem lúc lệnh đưa thẻ ra (cổng vừa kiểm đúng file), không phải lúc khách bấm nút.
+            var pending = new Pending(request) { ShowDocumentKey = request.ShowElementIds.Count > 0 ? ViewerDocumentKey() : null };
             lock (_gate)
             {
                 if (_disposed)
@@ -600,7 +615,7 @@ namespace AIchatREVIT.Chat.Safety
             _shownAt = _clock();
             IsOpen = true;
             NotifyPlace(); // thẻ thay thẻ: IsOpen không đổi mà chỗ có thể đổi
-            RefreshShow(r.ShowElementIds);
+            RefreshShow(r.ShowElementIds, pending.ShowDocumentKey);
             try
             {
                 CardShown?.Invoke(this, r);
@@ -637,6 +652,9 @@ namespace AIchatREVIT.Chat.Safety
             }
 
             public ApprovalRequest Request { get; }
+
+            /// <summary>File đang xem lúc thẻ được đưa ra, chỉ có với thẻ mang id phần tử.</summary>
+            public string? ShowDocumentKey { get; set; }
 
             public TaskCompletionSource<ApprovalResponse> Completion { get; } =
                 new TaskCompletionSource<ApprovalResponse>(TaskCreationOptions.RunContinuationsAsynchronously);

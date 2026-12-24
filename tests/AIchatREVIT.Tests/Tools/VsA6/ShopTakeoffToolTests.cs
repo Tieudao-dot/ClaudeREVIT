@@ -105,6 +105,33 @@ namespace AIchatREVIT.Tests.Tools.VsA6
         }
 
         [Fact]
+        public void OverwritingExistingCodes_AlwaysAsks_EvenBelowTheThreshold()
+        {
+            _long[0].Params["Mark"] = new FakeParam(ParameterKind.Text, false, "CU-1");
+            _short[0].Params["Mark"] = new FakeParam(ParameterKind.Text, false, "CU-2");
+            _h.Ok("number_by_rule", "{\"category\":\"wall\",\"prefix\":\"W\"}"); // giữ mã cũ: không hỏi
+            Assert.Empty(_h.Confirmation.Asked);
+            // replace mà chỉ điền chỗ trống / không đổi gì thì cũng không hỏi.
+            _h.Ok("number_by_rule", "{\"element_ids\":" + Ids(new[] { _long[1] }) + ",\"prefix\":\"X\",\"same_code_by\":[],\"existing\":\"keep\"}");
+            Assert.Empty(_h.Confirmation.Asked);
+
+            const string replace = "{\"category\":\"wall\",\"prefix\":\"N\",\"existing\":\"replace\"}";
+            _h.Confirmation.Answer = false;
+            string before = _h.Revit.Fingerprint();
+            _h.Fail("number_by_rule", replace);
+            Assert.Equal(before, _h.Revit.Fingerprint());
+            WriteIntent asked = Assert.Single(_h.Confirmation.Asked);
+            ConfirmationText card = SafetyTexts.Confirmation(asked);
+            Assert.Contains("ghi đè 5 mã", card.Instruction);
+            Assert.Contains("đồng ý ghi đè", card.Content);
+            Assert.DoesNotContain("PHÁT HÀNH", card.Instruction + card.Content);
+
+            _h.Confirmation.Answer = true;
+            _h.Ok("number_by_rule", replace);
+            Assert.Equal(2, _h.Confirmation.Asked.Count);
+        }
+
+        [Fact]
         public void PerLevel_LevelCodes_AndGrid()
         {
             _short[0].LevelId = _h.Revit.Levels[1].Id;

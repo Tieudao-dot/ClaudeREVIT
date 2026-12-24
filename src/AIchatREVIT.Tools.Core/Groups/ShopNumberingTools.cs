@@ -336,6 +336,16 @@ namespace AIchatREVIT.Tools.Core
                     + (overwritten > 0 ? " Ghi đè " + BulkText.Count(overwritten) + " mã đang có." : string.Empty),
                     null,
                     plan.Changes.Select(c => c.Key.Id).ToList());
+                if (overwritten > 0)
+                {
+                    // Ghi đè mã đang có: luôn hỏi, kể cả dưới ngưỡng số phần tử (bảng, tag đã in theo mã cũ sẽ lệch).
+                    intent = intent.RequiringConfirmation(
+                        BulkText.Count(overwritten) + " mã đang có sẽ bị thay bằng mã mới; bản vẽ hay bảng đã in theo mã cũ sẽ không còn khớp. "
+                        + "Làm xong vẫn hoàn tác được bằng Ctrl+Z.",
+                        "AIchatREVIT muốn ghi đè " + BulkText.Count(overwritten) + " mã đang có.",
+                        "Bạn có đồng ý ghi đè không?");
+                }
+
                 outcome = context.Write(intent, writer => context.Steps(plan.Changes, c => rule.IsMark
                     ? writer.M1SetNumber(c.Key.Id, c.Value)
                     : writer.SetParameter(c.Key.Id, byId[c.Key.Id].Parameters[rule.Parameter].Name, ParameterSetting.ForText(ParameterKind.Text, c.Value))));

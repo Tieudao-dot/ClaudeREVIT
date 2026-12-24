@@ -304,7 +304,7 @@ namespace AIchatREVIT.Tools.Core
                             DocumentGuard.Check(backend, documentKey); // mọi lệnh ghi và xuất; kiểm lại ngay trước khi ghi ở ToolContext.Write
                         }
 
-                        var context = new ToolContext(backend, _gate, spec) { Catalog = elements, ElementViewer = ElementViewer };
+                        var context = new ToolContext(backend, _gate, spec) { Catalog = elements, ElementViewer = ElementViewer, ArrivalDocumentKey = documentKey };
                         ToolCallExtras.Bind(context, _images);
                         call.Context = context;
                         using (ToolProgressHub.ToolProgressScope? scope = _progress?.BeginCall(spec.Name))

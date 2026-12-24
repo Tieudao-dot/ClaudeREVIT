@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using AIchatREVIT.Tools;
 using AIchatREVIT.Tools.Core;
 
 namespace AIchatREVIT.Addin
@@ -13,6 +14,8 @@ namespace AIchatREVIT.Addin
     /// </summary>
     internal sealed class RevitElementViewer : IElementViewer
     {
+        public string? DocumentKey => RevitBackend.KeyOf(ApprovalHost.CurrentApplication?.ActiveUIDocument?.Document);
+
         public ElementViewResult Show(IReadOnlyList<long> ids)
         {
             try

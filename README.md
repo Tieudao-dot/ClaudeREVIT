@@ -318,6 +318,7 @@ Vẽ shop việc A6 (đánh số, bảng vật tư): đánh mã mọi loại the
 Vẽ shop: lệnh ghi và xuất không chạy khi bạn đã đổi sang file Revit khác trong lúc lệnh chờ. Bàn giao [`docs/ban-giao/ve-shop-doi-file.md`](docs/ban-giao/ve-shop-doi-file.md), thử tay [`docs/checklist-ve-shop-doi-file.md`](docs/checklist-ve-shop-doi-file.md).
 Vẽ shop việc A7: lệnh `check_3d` dò va chạm (chỉ đọc), kể cả file Revit liên kết; bàn giao [`docs/ban-giao/ve-shop-a7.md`](docs/ban-giao/ve-shop-a7.md), thử tay [`docs/checklist-ve-shop-a7.md`](docs/checklist-ve-shop-a7.md). Chưa thử trên Revit thật.
 Vẽ shop việc A8 (bộ bản vẽ và lần sửa): lệnh `create_revisions`, `list_revisions`, `export_shop_set` trong gói shop; bàn giao [`docs/ban-giao/ve-shop-a8.md`](docs/ban-giao/ve-shop-a8.md), thử tay [`docs/checklist-ve-shop-a8.md`](docs/checklist-ve-shop-a8.md). Chưa thử trên Revit thật.
+Vẽ shop sửa nhỏ: nút "Cho tôi xem" không chọn nhầm khi đã đổi file, tờ giữ chỗ được báo đúng, ghi đè mã luôn hỏi. Cho chủ dự án: [điểm chờ duyệt](docs/ve-shop/cho-duyet.md), [thử tay bản gom](docs/ve-shop/thu-tay.md). Bàn giao [`docs/ban-giao/ve-shop-sua-nho.md`](docs/ban-giao/ve-shop-sua-nho.md).
 
 ## Cấu trúc
 

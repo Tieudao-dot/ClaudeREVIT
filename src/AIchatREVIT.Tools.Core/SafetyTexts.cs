@@ -72,10 +72,10 @@ namespace AIchatREVIT.Tools.Core
             {
                 return new ConfirmationText(
                     DialogTitle,
-                    "AIchatREVIT muốn đánh dấu lần sửa là ĐÃ PHÁT HÀNH.",
+                    intent.CautionHeadline ?? "AIchatREVIT muốn đánh dấu lần sửa là ĐÃ PHÁT HÀNH.",
                     (string.IsNullOrEmpty(flatSummary) ? string.Empty : flatSummary + "\n\n")
                     + details
-                    + intent.IrreversibleWarning + "\n\nBạn có đồng ý phát hành không?");
+                    + intent.IrreversibleWarning + "\n\n" + (intent.CautionQuestion ?? "Bạn có đồng ý phát hành không?"));
             }
 
             if (intent.Destructive)
