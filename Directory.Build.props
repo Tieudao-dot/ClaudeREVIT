@@ -19,7 +19,7 @@
     <PathMap>$(RepoRoot.Replace(',', ',,').Replace('=', '=='))=/_/</PathMap>
     <EnableSourceLink>false</EnableSourceLink>
 
-    <Version>26.12.8</Version>
+    <Version>26.12.9</Version>
     <Product>AIchatREVIT</Product>
     <Company>AIchatREVIT</Company>
     <Copyright>AIchatREVIT</Copyright>

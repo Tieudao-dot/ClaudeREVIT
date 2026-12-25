@@ -9,8 +9,9 @@ tầng, vẽ tường bao, bố trí nhà phố theo kiểu của văn phòng…
 theo đúng các bước trong đó.
 
 - Skill **chỉ là chữ**. AIchatREVIT không chạy script hay chương trình nào đi kèm skill.
-- Skill **không vượt được giới hạn an toàn** của add-in: lệnh xoá vẫn luôn hỏi bạn trong Revit, tài liệu chỉ đọc vẫn bị
-  từ chối ghi… dù trong skill có viết gì đi nữa.
+- Skill **không vượt được giới hạn an toàn** của add-in: lệnh xoá vẫn hỏi bạn, tài liệu chỉ đọc vẫn bị từ chối ghi… dù
+  trong skill có viết gì đi nữa. Chỉ khi chính bạn tick ô **Tự động** trong khung chat thì add-in mới tự đồng ý thay bạn
+  (xoá, sửa nhiều, xuất, gửi ảnh…); skill không bật được ô này.
 - Kích thước trong skill luôn tính bằng **milimét (mm)**.
 
 ## Ba nhãn
@@ -57,7 +58,7 @@ bằng nhãn (`default/luoi-truc`, `you/luoi-truc`).
 - **Các bước** theo thứ tự, mỗi bước một việc. Nêu tên lệnh nếu cần:
   - đọc mô hình: `get_model_info`, `list_levels`, `list_types`, `get_selection`, `list_elements`, `list_rooms`,
     `list_views`, `read_cad_lines` (đường nét file CAD đã link, theo lớp), `get_view_image` (Claude xem ảnh một view; add-in
-    luôn hỏi bạn trước khi gửi ảnh), `find_elements` (tìm phần tử theo nhóm, tầng, loại và điều kiện thông số, trả mọi id
+    hỏi bạn trước khi gửi ảnh, trừ khi bạn tick **Tự động**), `find_elements` (tìm phần tử theo nhóm, tầng, loại và điều kiện thông số, trả mọi id
     khớp);
   - vẽ: `create_level`, `create_grids`, `create_walls`, `create_floor`, `place_columns`, `place_door_window`,
     `place_family_instance`, `create_beams` (dầm), `create_roof` (mái), `create_stairs` (cầu thang), `create_openings`
@@ -85,11 +86,11 @@ bằng nhãn (`default/luoi-truc`, `you/luoi-truc`).
   - đánh số: `renumber_elements` cho phòng, cửa đi hoặc cửa sổ (một nhóm mỗi lần). Với cửa phải nói rõ kiểu đánh số (theo
     hàng, theo cột, theo thứ tự liệt kê hay theo số phòng: 101A, 101B…); số mới trùng phần tử ngoài danh sách thì add-in từ
     chối cả lệnh;
-  - xuất bản vẽ: `export_sheets` (sheet / view ra PDF hoặc DWG), `export_ifc` (luôn hỏi bạn trước), `export_schedules`
+  - xuất bản vẽ: `export_sheets` (sheet / view ra PDF hoặc DWG), `export_ifc` (hỏi bạn trước, trừ khi tick **Tự động**), `export_schedules`
     (bảng thống kê ra một file Excel). Hợp với bước cuối "xuất PDF sau khi vẽ". File luôn vào thư mục
     `Documents\AIchatREVIT\Xuat\<dự án>\<ngày_giờ>` (nút **Thư mục xuất** trên tab AIchatREVIT mở thư mục này); skill không
     đặt được đường dẫn khác. Xuất không đổi mô hình và không có bước Ctrl+Z;
-  - xoá: `delete_elements` (luôn hỏi bạn).
+  - xoá: `delete_elements` (hỏi bạn trước, trừ khi tick **Tự động**).
 - **Số liệu mặc định** của văn phòng: chiều cao tầng, bước trục, loại tường, loại sàn (đúng tên loại có trong mô hình).
 - **Khi thiếu số liệu thì hỏi gì.** Ví dụ: "Chưa có chiều sâu lô đất thì hỏi lại, không đoán."
 - **Kiểm lại cuối lượt:** tóm tắt đã vẽ gì, kích thước thật, chỗ khác yêu cầu.
