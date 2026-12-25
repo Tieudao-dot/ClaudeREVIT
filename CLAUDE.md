@@ -981,6 +981,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   Revit. Chưa thử trên Revit thật và Claude Code thật; chưa có lần chạy đủ; chưa đổi số phiên bản, chưa ra bản thử. Chờ
   chủ dự án: việc không Ctrl+Z được, đóng khung chat giữa lượt, nhớ ô tick, câu chữ và ba con số
   (`docs/tu-dong/cho-duyet.md`).
+- **25/12/2026, bốn điểm của ô "Tự động" đã chốt** (chủ dự án, nút bấm): (1) hai việc Ctrl+Z không lùi được (phát hành
+  lần sửa, ghi sổ trình duyệt): "Giữ tự đồng ý hết" (đề xuất của luồng chính là hỏi riêng hai việc này); (2) đóng khung
+  chat giữa lượt tự động: "Vẫn làm tiếp (Recommended)"; (3) nhớ ô tick: "Luôn tắt khi mở Revit (Recommended)"; (4) câu
+  chữ và ba con số (tự gửi "làm tiếp" 1 lần mỗi tin; danh sách tự đồng ý tối đa 30 việc; tối đa 10 tên file mỗi lần
+  đọc): "Duyệt (Recommended)". Cả bốn khớp mã ở `rvt/tu-dong` @ `3e29660`, không đổi mã. Còn mở: thẻ đổi file ở lượt tự
+  động (đang từ chối ghi, luồng chính tự chọn). Chưa gộp, chưa ra bản thử: chờ lời chủ dự án.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
