@@ -970,6 +970,17 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   cuối lượt liệt kê. Được sửa hẹp các bài canh cổng an toàn cho đúng công tắc này, kèm bài canh mới. Quyết định tự chọn
   của luồng chính: thẻ đổi file sau lúc gửi tin không nằm trong câu hỏi, nên ở lượt tự động add-in không hỏi và cũng
   không ghi sang file khác (từ chối, báo lý do); chủ dự án đổi được.
+- **25/12/2026, ô "Tự động" xong phần mã** (thread Chế độ tự động báo, luồng chính kiểm bằng `gh api`): `rvt/tu-dong` @
+  `3e29660` (= `rvt/tu-dong-test` @ `a63be5c` + tài liệu), tách từ `rvt/fb-dung-thu` @ `d81b6f8`; CI thường `51723903551`
+  xanh ngay lượt đầu (Revit 2024, net48 6352 + 3). Bốn commit đúng quy tắc, không tắt test, không thêm thư viện. Công tắc
+  theo lượt ở `Tools.Core/AutoTurn.cs`, chỉ `AutoChatBackend` bật; tự đồng ý ở đúng một chỗ `ApprovalBroker.Ask`, mã nhật
+  ký `AutoApproved…`; `ask_user` ở lượt tự động trả ngay lời "tự quyết"; thẻ đổi file ở lượt tự động thì từ chối ghi. Bài
+  test cũ sửa đúng hai bài (đếm chỗ bắt đầu lượt 5 → 6; thêm hai cờ bool của lượt), `SafetyBypassTests`, `Gd4AttackTests`
+  không sửa. Mô tả lệnh và `RevitRules.Text` không đổi (không chạm trần 110.000). Quyết định tự chọn: luồng chính cho
+  add-in tự gửi "làm tiếp" tối đa 1 lần mỗi tin khi trợ lý kết thúc bằng câu hỏi; thread chọn ô tick luôn tắt khi mở
+  Revit. Chưa thử trên Revit thật và Claude Code thật; chưa có lần chạy đủ; chưa đổi số phiên bản, chưa ra bản thử. Chờ
+  chủ dự án: việc không Ctrl+Z được, đóng khung chat giữa lượt, nhớ ô tick, câu chữ và ba con số
+  (`docs/tu-dong/cho-duyet.md`).
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
