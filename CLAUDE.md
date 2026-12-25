@@ -928,6 +928,15 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   gói báo lỗi (12 câu tiếng Anh cho trợ lý giữ như đề xuất); và "Sửa, gộp vào bản thử sau (Recommended)" cho việc thay
   đường dẫn thư mục mã nguồn của máy build trong `.dll` / `.pdb` bằng tên chung (PathMap): thread Sửa lỗi dùng thử làm
   trên `rvt/fb-dung-thu`, có bài test canh, không chạy CI riêng; kiểm ở lần chạy đủ của bản thử kế.
+- **25/12/2026, thử lại 12 lỗi trên Revit 2024 thật và gốc của S5** (thread Dùng thử báo, bản build `c489f53`): S1, S2,
+  S3, S4, S6, S7, S8, S9, S10, S11 đạt; nút "Không" trên thẻ đạt; S12 chưa kiểm được (chưa gặp lỗi lạ); chưa kiểm "mỗi
+  lệnh một bước Ctrl+Z" và S5 khi khung chat đóng. Gốc S5 đã chứng minh trên máy thật: thẻ hỏi lấy cửa sổ chủ bằng
+  `Process.GetCurrentProcess().MainWindowHandle`; lúc thẻ trước vừa đóng Windows hiện một cửa sổ bóng đổ tạm (`SysShadow`)
+  và thuộc tính đó trả về nó thay vì Revit; bóng đổ bị huỷ thì thẻ bị huỷ theo, lệnh thành "Không" (5/21 thẻ). Thread
+  Dùng thử báo chủ dự án bấm ở đó "Cho sửa (Recommended)": chỉ đổi nơi thẻ gắn vào (dùng handle cửa sổ chính do Revit
+  đưa), luật cổng an toàn giữ nguyên, không đường nào tự đồng ý. Giao thread Sửa lỗi dùng thử làm trên `rvt/fb-dung-thu`,
+  kèm bài test tĩnh cấm `Process…MainWindowHandle` trong `src/`. Quy tắc từ đây: cửa sổ, hộp thoại của add-in lấy cửa sổ
+  chủ từ Revit, không từ `Process`.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
