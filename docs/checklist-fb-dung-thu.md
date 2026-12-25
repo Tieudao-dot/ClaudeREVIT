@@ -1,8 +1,8 @@
 # Thử tay: các lỗi dùng thử S1–S12 (Revit 2024 trước)
 
 Kết luận trước: thread Dùng thử đã thử các lệnh trên Revit 2024 thật ngày 25/12/2026, mười lỗi đạt; S5 vừa sửa gốc, S12 chưa kiểm được. Bảng dưới là
-câu gõ trong khung chat và điều phải thấy, để chủ dự án tự thử. Làm trên **bản sao** của dự án. Cần bản cài mới hơn 26.12.6 chứa các bản sửa này
-(chưa có; chủ dự án chưa yêu cầu ra bản). Trạng thái từng lỗi: `docs/dung-thu/selftest-26-12-6.md`.
+câu gõ trong khung chat và điều phải thấy, để chủ dự án tự thử. Làm trên **bản sao** của dự án. Dùng bản thử 26.12.8
+(`docs/ban-giao/ban-26-12-8.md`). Trạng thái từng lỗi: `docs/dung-thu/selftest-26-12-6.md`.
 
 | # | Gõ gì | Phải thấy | Lỗi |
 | --- | --- | --- | --- |

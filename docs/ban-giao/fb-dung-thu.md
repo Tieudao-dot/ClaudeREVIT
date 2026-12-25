@@ -113,4 +113,4 @@ Mã cuối ở `c489f53` (các commit sau chỉ là tài liệu). Build 2025–2
 - Giới hạn đã biết: `also_copied_with_them` đếm mọi phần gắn kèm người dùng thấy được, cùng luật với số khai cho cổng, nên với tường kính có cả đố và tấm
   kính. Chưa đo thời gian khi chép hàng trăm tường có cửa.
 - CI `51702547153` trên `4902d53`: xanh ngay lượt đầu. Build bốn đời, net48 6307 + 3 bài, thử cài / cài đè / gỡ thật, `check-package.ps1` quét 227 file
-  trên Windows đạt. Chưa có lần chạy đủ (thiếu net8.0, net10.0 trên Windows, PDF, ảnh giao diện, thử ký); phải có một lần xanh trước khi giao bản.
+  trên Windows đạt. Lần chạy đủ xanh sau đó: `51709418778` của bản thử 26.12.8 (`ban-26-12-8.md`).
