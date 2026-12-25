@@ -959,6 +959,17 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   cổng an toàn. Thẻ xác nhận an toàn (xoá, quá ngưỡng phần tử, xuất nhiều, đọc file dự án, gửi ảnh, đổi file) CHƯA đụng:
   nới cổng an toàn là việc phải hỏi, luồng chính hỏi chủ dự án bằng nút bấm. Quyết định tự chọn: mở thread mới thay vì
   giao thread Sửa lỗi dùng thử (thread đó đang chờ kết quả thử lượt 2).
+- **25/12/2026, ô "Tự động" tự đồng ý mọi thẻ an toàn** (chủ dự án, nút bấm). Câu hỏi: "Khi tick "Tự động" trong khung
+  chat, các thẻ xác nhận an toàn của add-in (xoá phần tử, sửa quá 50 phần tử một lần, xuất nhiều bản vẽ, đọc file trong
+  thư mục dự án) xử lý thế nào?". Trả lời: "Tự đồng ý hết" (lựa chọn ghi rõ: không hiện thẻ nào, kể cả xoá; trợ lý hiểu
+  nhầm thì có thể xoá hoặc sửa sai cả mô hình, chỉ còn Ctrl+Z; phải bỏ luật "xoá luôn hỏi" đã chốt từ đầu). Lựa chọn đề
+  xuất của luồng chính là "Vẫn hỏi thẻ an toàn". Từ đây: lượt gửi có tick "Tự động" thì add-in tự đồng ý các thẻ xoá,
+  quá ngưỡng, cộng dồn, dữ liệu dự án, việc không hoàn tác, xuất nhiều, đọc file dự án, gửi ảnh; không tick thì như cũ.
+  Chỉ khung chat bật được công tắc, theo từng lượt; trợ lý, skill, tham số lệnh, MCP không bật được. Giữ nguyên: từ chối
+  ghi, "Revit đang bận", một lệnh một bước Ctrl+Z, không chạy mã tuỳ ý. Nhật ký ghi mã riêng cho lần tự đồng ý; báo cáo
+  cuối lượt liệt kê. Được sửa hẹp các bài canh cổng an toàn cho đúng công tắc này, kèm bài canh mới. Quyết định tự chọn
+  của luồng chính: thẻ đổi file sau lúc gửi tin không nằm trong câu hỏi, nên ở lượt tự động add-in không hỏi và cũng
+  không ghi sang file khác (từ chối, báo lý do); chủ dự án đổi được.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
@@ -1427,6 +1438,8 @@ Các giới hạn dưới đây cài trong mã add-in, không dựa vào việc 
 - **Xác nhận trước khi phá:** lệnh xóa và lệnh sửa nhiều phần tử một lần hiện xác nhận (từ 11/12/2026: thẻ trong khung
   chat thay cho hộp thoại của Revit, xem "Điểm chủ dự án đã chốt"); người dùng từ
   chối thì lệnh trả lỗi về cho Claude và mô hình không đổi.
+  Ngoại lệ duy nhất (chủ dự án chốt 25/12/2026): lượt gửi có tick ô "Tự động" trong khung chat thì add-in tự đồng ý thay
+  người dùng, không hiện hộp; chỉ khung chat bật được, theo từng lượt, mặc định tắt.
 - **Từ chối ghi và nêu lý do** khi tài liệu chỉ đọc, đang ở family editor, hoặc phần tử trong tài liệu workshared đang
   do người khác giữ. Không có tài liệu nào mở thì lệnh trả lỗi rõ, không ném exception ra Revit.
 - **Không có lệnh chạy mã tùy ý** (C#, Python, macro) trong Revit.
