@@ -1,6 +1,22 @@
 # S5: thẻ hỏi tự thành "Không" — phương án A
 
-## Kết luận
+## Gốc và cách sửa (25/12/2026)
+
+- **Gốc** (thread Dùng thử chứng minh trên Revit 2024 thật): thẻ hỏi lấy cửa sổ chủ bằng `Process.MainWindowHandle`. Đúng lúc thẻ trước vừa đóng,
+  Windows hiện một cửa sổ bóng đổ tạm (lớp `SysShadow`, sống 0,06–0,16 giây) và hàm đó trả nhầm nó. Bóng đổ mất thì Windows đóng luôn thẻ mới, nhật
+  ký ghi `WindowClosedExternally`, lệnh thành "Không". Bằng chứng: 21 thẻ xoá liên tiếp, 5 thẻ tự mất (75–177 ms), cả 5 thuộc `SysShadow`; 16 thẻ
+  thuộc cửa sổ Revit không thẻ nào mất.
+- **Sửa** (chủ dự án bấm "Cho sửa"; chỉ đổi nơi thẻ gắn vào): cửa sổ chủ lấy từ `UIControlledApplication.MainWindowHandle`, giữ cho cả phiên
+  (`OwnerWindow`, đọc ở `RevitUiCompat.ReadMainWindow`). Có ở cả bốn đời; tài liệu Revit API ghi cách cũ không còn đáng tin từ Revit 2019.
+- **Áp cho** cửa sổ thẻ, cửa sổ báo cáo, nháy taskbar, cửa sổ soạn skill, hộp chọn thư mục dự án. Các hộp mở / lưu file khác để Windows tự chọn cửa
+  sổ đang hoạt động, không dùng cách đoán cũ: không đổi.
+- **Revit đưa số 0:** thẻ vẫn hiện, giữa màn hình, trên cùng (như trước). **Số không hợp lệ:** cửa sổ không mở được thì "chưa hỏi được", chưa đổi gì,
+  lần sau hỏi lại Revit. Không đường nào thành đồng ý; luật cổng và phần A giữ nguyên.
+- **Đề xuất, chưa làm:** `WindowClosedExternally` nay biết chắc có ca không phải khách đóng, nhưng vẫn tính là từ chối. Có thể chuyển sang "chưa hỏi
+  được" (vẫn là "Không", trợ lý được hỏi lại một lần). Chờ chủ dự án.
+- Bài canh `S5OwnerWindowTests`: cấm `Process.MainWindowHandle` và các hàm đoán cửa sổ quay lại trong `src/`. **Chưa thử lại trên Revit thật.**
+
+## Kết luận của phần A (24/12/2026, trước khi biết gốc)
 
 - **Chưa sửa được gốc, và chưa biết gốc.** Bản này để lần sau biết chắc, và để trợ lý thôi nói sai.
 - Nhật ký lệnh nay ghi **vì sao thẻ kết thúc**. Gói báo lỗi giữ được lý do, không kèm tham số.

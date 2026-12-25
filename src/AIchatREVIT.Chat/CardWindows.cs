@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Interop;
+using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Chat.Theming;
 using AIchatREVIT.Chat.ViewModels;
 using AIchatREVIT.Chat.Views;
@@ -16,17 +17,17 @@ namespace AIchatREVIT.Chat
     {
         private readonly ChatViewModel _chat;
         private readonly ThemeState _theme;
-        private readonly Func<IntPtr> _ownerHandle;
+        private readonly OwnerWindow _revit;
         private readonly WindowPlacementMemory _place = new WindowPlacementMemory();
         private CardWindow? _card;
         private ChoiceReportWindow? _report;
         private bool _disposed;
 
-        public CardWindows(ChatViewModel chat, ThemeState theme, Func<IntPtr> ownerHandle)
+        public CardWindows(ChatViewModel chat, ThemeState theme, OwnerWindow revitWindow)
         {
             _chat = chat ?? throw new ArgumentNullException(nameof(chat));
             _theme = theme ?? throw new ArgumentNullException(nameof(theme));
-            _ownerHandle = ownerHandle ?? throw new ArgumentNullException(nameof(ownerHandle));
+            _revit = revitWindow ?? throw new ArgumentNullException(nameof(revitWindow));
             CardDeskViewModel desk = chat.Desk;
             desk.ContentChanged += OnContentChanged;
             desk.ShowWindowRequested += OnShowWindowRequested;
@@ -92,6 +93,7 @@ namespace AIchatREVIT.Chat
             catch (Exception)
             {
                 CloseCard();
+                _revit.Forget(); // có thể do cửa sổ chủ không còn hợp lệ: thẻ sau hỏi lại Revit
                 _chat.Desk.WindowFailed();
                 return false;
             }
@@ -124,7 +126,7 @@ namespace AIchatREVIT.Chat
             _card.Activate(); // chỉ khi khách vừa bấm (nút "Mở cửa sổ", gửi tin lúc thẻ còn mở)
         }
 
-        private void OnAttentionRequested(bool sound) => AttentionSignal.Raise(Owner(), sound);
+        private void OnAttentionRequested(bool sound) => AttentionSignal.Raise(_revit.Handle, sound);
 
         private void OnReportRequested(object? sender, EventArgs e)
         {
@@ -139,6 +141,7 @@ namespace AIchatREVIT.Chat
             }
             catch (Exception)
             {
+                _revit.Forget();
                 CloseReport(); // khách bấm "Xem lại lựa chọn" trong khung chat để thử lại
             }
         }
@@ -173,7 +176,7 @@ namespace AIchatREVIT.Chat
 
         private void Own(Window window)
         {
-            IntPtr owner = Owner();
+            IntPtr owner = _revit.Handle;
             if (owner != IntPtr.Zero)
             {
                 new WindowInteropHelper(window).Owner = owner;
@@ -183,18 +186,6 @@ namespace AIchatREVIT.Chat
             {
                 window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
                 window.Topmost = true; // không biết cửa sổ Revit: không để thẻ nằm khuất sau nó
-            }
-        }
-
-        private IntPtr Owner()
-        {
-            try
-            {
-                return _ownerHandle();
-            }
-            catch (Exception)
-            {
-                return IntPtr.Zero;
             }
         }
 

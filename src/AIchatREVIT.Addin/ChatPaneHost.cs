@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -175,7 +174,7 @@ namespace AIchatREVIT.Addin
                 viewModel.AttachApproval(approval);
                 // Feedback F1 / F3: thẻ và câu hỏi hiện ở cửa sổ riêng thuộc cửa sổ Revit; báo cáo điều tự chọn lấy từ sổ chung.
                 viewModel.Desk.AttachChoices(SafetyServices.Choices);
-                _cardWindows = new CardWindows(viewModel, _theme, () => Process.GetCurrentProcess().MainWindowHandle);
+                _cardWindows = new CardWindows(viewModel, _theme, AddinServices.RevitWindow);
                 SafetyServices.Questions.Attach(approval);
                 SafetyServices.Approvals.UseWaiter(new DispatcherFrameWaiter(Dispatcher.CurrentDispatcher));
                 SafetyServices.Approvals.Attach(approval, ApprovalHost.EnsureChatPaneShown, ApprovalHost.WhyNotShown);
@@ -184,7 +183,7 @@ namespace AIchatREVIT.Addin
                 _prompts = prompts;
 
                 // Mục "Skill vẽ" (giai đoạn 5); kho skill lỗi thì khung chat vẫn chạy, chỉ không có mục này.
-                SkillsPanelViewModel? skills = SkillHost.CreatePanel(uiDispatcher, _theme, () => Process.GetCurrentProcess().MainWindowHandle, prompts);
+                SkillsPanelViewModel? skills = SkillHost.CreatePanel(uiDispatcher, _theme, AddinServices.RevitWindow, prompts);
                 if (skills != null)
                 {
                     viewModel.AttachSkills(skills);

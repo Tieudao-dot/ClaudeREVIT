@@ -107,7 +107,7 @@ namespace AIchatREVIT.Addin
 
             try
             {
-                var panel = new ProjectPanelViewModel(session, dispatcher, new WpfProjectFolderPicker());
+                var panel = new ProjectPanelViewModel(session, dispatcher, new WpfProjectFolderPicker(AddinServices.RevitWindow));
                 chat.AttachProjects(panel);
                 session.IdeaSink = panel;
                 _panel = panel;

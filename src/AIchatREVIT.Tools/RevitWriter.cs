@@ -364,11 +364,34 @@ namespace AIchatREVIT.Tools
                 }
 
                 _doc.Regenerate();
-                return result;
+                return result.Select(WithHosted).ToList();
             }
 
-            result.Add(CopyToLevel(ids, step, GetLevel(targetLevelId.Value)));
+            result.Add(WithHosted(CopyToLevel(ids, step, GetLevel(targetLevelId.Value))));
             return result;
+        }
+
+        /// <summary>
+        /// Nhận xét N1 (Revit 2024 thật, 25/12/2026): <c>CopyElements</c> chép kèm cửa trên tường nhưng không trả id của chúng, nên kết quả báo thiếu.
+        /// Thêm id các family gắn trên bản sao vào cuối danh sách. Chỉ để báo: không sửa phần tử nào, số khai cho cổng an toàn đã tính chúng từ trước.
+        /// </summary>
+        private IReadOnlyList<long> WithHosted(IReadOnlyList<long> created)
+        {
+            var all = new List<long>(created);
+            var seen = new HashSet<long>(created);
+            foreach (long id in created)
+            {
+                foreach (ElementId dependentId in _doc.GetElement(RevitCompat.ToId(id))?.GetDependentElements(new ElementClassFilter(typeof(FamilyInstance))) ?? new List<ElementId>())
+                {
+                    if (_doc.GetElement(dependentId) is FamilyInstance instance && instance.Host != null && RevitCompat.IdValue(instance.Host.Id) == id
+                        && instance.SuperComponent == null && !RevitCompat.IsCurtainWallPart(instance.Category) && seen.Add(RevitCompat.IdValue(dependentId)))
+                    {
+                        all.Add(RevitCompat.IdValue(dependentId));
+                    }
+                }
+            }
+
+            return all;
         }
 
         private static string What(Element element) =>

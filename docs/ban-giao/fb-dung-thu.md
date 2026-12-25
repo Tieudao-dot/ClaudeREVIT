@@ -1,7 +1,7 @@
 # Sửa lỗi dùng thử S1–S12 (bàn giao chung)
 
-**Kết luận:** 10 trong 12 lỗi đã sửa mã và có bài test trên Revit giả (S2, S3, S4, S6–S12). S1 mới có cách sửa thử, chưa chứng
-minh. S5 mới ghi đúng lý do, chưa chữa gốc. **Chưa lỗi nào chạy trên Revit thật.**
+**Kết luận (25/12/2026):** 10 trong 12 lỗi đã đạt trên Revit 2024 thật (thread Dùng thử báo, bản `c489f53`). S5 đã rõ gốc và đã sửa, chờ thử lại. S12
+đã sửa, máy thật chưa có dịp kiểm.
 
 Nhánh `rvt/fb-dung-thu`, tách từ `rvt/ve-shop` @ `cc9d1a9`. Danh sách lỗi `docs/dung-thu/selftest-26-12-6.md`; thử lại trên máy
 thật `docs/dung-thu/can-thu-lai.md`; câu chữ (đã duyệt 24/12/2026) `docs/dung-thu/cho-duyet.md`; checklist `docs/checklist-fb-dung-thu.md`.
@@ -27,6 +27,7 @@ thật `docs/dung-thu/can-thu-lai.md`; câu chữ (đã duyệt 24/12/2026) `doc
 | 5 | S5: cửa sổ thẻ bị đóng từ ngoài vẫn tính là khách từ chối, chỉ ghi mã riêng | Chưa phân biệt chắc với khách bấm X |
 | 6 | S1: đưa cách sửa thử vào mã dù chưa chứng minh | Thay đổi nhỏ, đúng mẫu gọi thường gặp, không có bằng chứng chống; S12 sẽ cho biết gốc nếu vẫn hỏng |
 | 7 | Thêm bước quét đường dẫn máy build vào `installer/check-package.ps1` ngay, không chờ bản thử kế | Luồng chính chọn 24/12/2026; chỉ thêm kiểm, không đổi bộ cài |
+| 8 | N1 chỉ thêm id cửa đi kèm vào kết quả, không đổi tầng của cửa | Cách chép đang đạt trên máy thật; đổi tầng cửa là đụng vào phần đó khi chưa biết có cần không |
 
 ## So với nhánh `rvt/fb-dung-thu-12-loi` @ `67bb8c0`
 

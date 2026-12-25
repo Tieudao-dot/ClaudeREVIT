@@ -3,25 +3,27 @@
 Kết luận: 12 lỗi (4 cao, 5 trung bình, 3 thấp) và 5 điểm cần xem thêm. Nguồn (theo thread Dùng thử): nhật ký lệnh thật
 296 dòng (22 và 23/12), 186 lệnh gọi thẳng qua cổng 127.0.0.1 trên Revit 2024 (lệnh ghi chỉ trên bản sao), rà mã nguồn.
 
-Sửa trên nhánh `rvt/fb-dung-thu`, xuất phát từ `rvt/ve-shop` @ `cc9d1a9`. "Đã sửa" ở đây là đã có bài test trên Revit
-giả; chưa lỗi nào được thử lại trên Revit thật (thread sửa không có Revit).
+**Thử lại 25/12/2026 trên Revit 2024 thật** (thread Dùng thử báo, bản `c489f53`): 10 lỗi ĐẠT, S5 tìm ra gốc và đã sửa (chờ thử lại), S12 chưa
+kiểm được. Chưa kiểm: mỗi lệnh một bước Ctrl+Z; S5 khi khung chat đóng.
+
+Sửa trên nhánh `rvt/fb-dung-thu`, xuất phát từ `rvt/ve-shop` @ `cc9d1a9`.
 
 ## Bảng trạng thái
 
 | Mã | Mức | Lỗi (tóm tắt) | Còn ở `cc9d1a9`? (đọc mã) | Trạng thái |
 | --- | --- | --- | --- | --- |
-| S1 | Cao | `create_roof` hỏng 100% | Còn (mã không đổi so với 26.12.6); chưa rõ gốc | cách sửa thử đã vào mã, chưa chứng minh; chờ thử Revit thật |
-| S2 | Cao | `create_type` sàn / trần có lớp hỏng 100% | Còn | đã sửa, chờ thử Revit thật |
-| S3 | Cao | `copy_elements` `to_level` hỏng khi tường có cửa | Còn | đã sửa, chờ thử Revit thật |
-| S4 | Cao | `create_room_layout` có sàn tự huỷ (đếm thừa nét phác) | Còn | đã sửa, chờ thử Revit thật (chưa chắc Revit sinh thêm phần tử gì cho mỗi sàn) |
-| S5 | Trung bình | Thẻ hỏi tự thành "Không" | Còn (không đường nào được sửa ở nhánh vẽ shop) | chưa chữa gốc; đã ghi đúng lý do (phương án A), chờ thử Revit thật |
-| S6 | Trung bình | `set_parameters_by_filter` báo "2 parameters" | Còn | đã sửa, chờ thử Revit thật |
-| S7 | Trung bình | `check_model` báo trùng sai | Còn (có bài tái hiện) | đã sửa, chờ thử Revit thật |
-| S8 | Trung bình | `delete_elements` hỏi rồi mới lộ không xoá được | Còn | đã sửa, chờ thử Revit thật (chưa chắc Revit báo trước được đố tường kính) |
-| S9 | Trung bình | `create_rooms` auto: một vùng diện tích 0 huỷ cả lệnh | Còn | đã sửa, chờ thử Revit thật |
-| S10 | Thấp | `create_stairs` `railings:false` vẫn có lan can | Còn | đã sửa, chờ thử Revit thật |
-| S11 | Thấp | `create_material` không nhận "Solid fill" | Còn (có bài tái hiện) | đã sửa, chờ thử Revit thật |
-| S12 | Thấp | Lỗi bất ngờ không ghi loại lỗi, stack trace | Còn | đã sửa, chờ thử Revit thật |
+| S1 | Cao | `create_roof` hỏng 100% | Còn (mã không đổi so với 26.12.6); chưa rõ gốc | ĐẠT trên Revit 2024 thật 25/12/2026 (thread Dùng thử báo) |
+| S2 | Cao | `create_type` sàn / trần có lớp hỏng 100% | Còn | ĐẠT trên Revit 2024 thật 25/12/2026 (thread Dùng thử báo) |
+| S3 | Cao | `copy_elements` `to_level` hỏng khi tường có cửa | Còn | ĐẠT trên Revit 2024 thật 25/12/2026 (thread Dùng thử báo) |
+| S4 | Cao | `create_room_layout` có sàn tự huỷ (đếm thừa nét phác) | Còn | ĐẠT trên Revit 2024 thật 25/12/2026 (thread Dùng thử báo) |
+| S5 | Trung bình | Thẻ hỏi tự thành "Không" | Còn (không đường nào được sửa ở nhánh vẽ shop) | gốc đã rõ, đã sửa 25/12/2026 (thẻ gắn nhầm vào cửa sổ bóng đổ tạm của Windows), chờ thử lại trên Revit thật; nút "Không" đạt |
+| S6 | Trung bình | `set_parameters_by_filter` báo "2 parameters" | Còn | ĐẠT trên Revit 2024 thật 25/12/2026 (thread Dùng thử báo) |
+| S7 | Trung bình | `check_model` báo trùng sai | Còn (có bài tái hiện) | ĐẠT trên Revit 2024 thật 25/12/2026 (thread Dùng thử báo) |
+| S8 | Trung bình | `delete_elements` hỏi rồi mới lộ không xoá được | Còn | ĐẠT trên Revit 2024 thật 25/12/2026 (thread Dùng thử báo) |
+| S9 | Trung bình | `create_rooms` auto: một vùng diện tích 0 huỷ cả lệnh | Còn | ĐẠT trên Revit 2024 thật 25/12/2026 (thread Dùng thử báo) |
+| S10 | Thấp | `create_stairs` `railings:false` vẫn có lan can | Còn | ĐẠT trên Revit 2024 thật 25/12/2026 (thread Dùng thử báo) |
+| S11 | Thấp | `create_material` không nhận "Solid fill" | Còn (có bài tái hiện) | ĐẠT trên Revit 2024 thật 25/12/2026 (thread Dùng thử báo) |
+| S12 | Thấp | Lỗi bất ngờ không ghi loại lỗi, stack trace | Còn | đã sửa; máy thật chưa kiểm được (chưa gặp lỗi lạ nên chưa có `errors.log`) |
 
 ## Mô tả
 
@@ -90,3 +92,12 @@ giả; chưa lỗi nào được thử lại trên Revit thật (thread sửa kh
   ("Tiểu cảnh103"); `list_types` family liệt kê Rebar Shape trước; ba kiểu kích thước trùng tên.
 - Q4. Ảnh gửi trợ lý theo nền tối của Revit, góc chụp tạm là nét khuất không màu.
 - Q5. `place_openings_by_room` đặt cửa vào chỗ đã có cửa mà không cảnh báo.
+
+## Nhận xét từ lần thử lại 25/12/2026 (thread Dùng thử báo)
+
+- N1. `copy_elements` với tường có cửa báo `created: 4`, không nói tới 2 cửa đi kèm. Đã sửa: Revit chép kèm cửa nhưng không trả id của chúng, nay
+  kết quả nêu cả cửa. Số khai cho cổng an toàn không đổi (đã tính cửa từ trước). Cần xem thêm: tầng ghi ở cửa vừa chép.
+- N2. Tường chép lên Tầng 3 có đỉnh ràng vào tầng gần nhất, lệch −650, không phải tầng ngay trên; hình đúng cao độ. Chưa sửa. Lý do: khi không
+  tầng nào giữ được đúng độ lệch cũ, mã chọn tầng làm độ lệch nhỏ nhất. Đề xuất: đổi sang "tầng ngay trên tầng đích" thì dễ đoán hơn, nhưng độ
+  lệch có thể lớn; hình không đổi ở cả hai cách. Chờ chủ dự án.
+- N3. Cảnh báo "duplicate Type Mark" của mô hình đi kèm lệnh không liên quan (trùng Q3). Chỉ ghi nhận.

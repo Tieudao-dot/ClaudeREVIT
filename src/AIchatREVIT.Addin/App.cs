@@ -17,6 +17,7 @@ namespace AIchatREVIT.Addin
         public Result OnStartup(UIControlledApplication application)
         {
             var problems = new List<string>();
+            AddinServices.RevitWindow = new AIchatREVIT.Chat.Safety.OwnerWindow(() => RevitUiCompat.ReadMainWindow(application)); // trước khi dựng khung chat
 
             // Thư mục dự án: thư mục đang đồng bộ đám mây bị từ chối; danh sách đó nằm trong registry (chỉ đọc khi cần).
             AIchatREVIT.Chat.Projects.CloudFolders.SystemSyncRoots = AIchatREVIT.Chat.Projects.WindowsSyncRoots.Read;

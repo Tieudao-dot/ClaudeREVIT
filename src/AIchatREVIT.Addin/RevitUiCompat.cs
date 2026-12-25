@@ -36,6 +36,13 @@ namespace AIchatREVIT.Addin
     {
         private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 
+        /// <summary>
+        /// Cửa sổ chính của Revit. <c>UIControlledApplication.MainWindowHandle</c> có ở cả bốn đời (đối chiếu 25/12/2026 trong RevitAPIUI.xml của
+        /// gói 2024.0.0, 2025.0.2, 2026.0.4, 2027.0.0); tài liệu đó ghi rõ nó thay cho <c>Process.MainWindowHandle</c>, "no longer a reliable
+        /// method" từ Revit 2019.
+        /// </summary>
+        public static IntPtr ReadMainWindow(UIControlledApplication application) => application.MainWindowHandle;
+
         /// <summary>Tên giao diện Revit đang dùng ("Light" / "Dark"); null nếu đọc lỗi.</summary>
         public static string? ReadThemeName()
         {

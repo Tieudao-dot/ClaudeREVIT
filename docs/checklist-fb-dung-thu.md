@@ -1,9 +1,8 @@
 # Thử tay: các lỗi dùng thử S1–S12 (Revit 2024 trước)
 
-Kết luận trước: các bản sửa mới qua Revit giả của bộ test, **chưa chạy trên Revit thật**. Mỗi mục dưới đây là một câu gõ
-trong khung chat và điều phải thấy. Làm trên **bản sao** của dự án, không làm trên file đang dùng. Chỉ thử được khi đã có
-bản cài mới hơn 26.12.6 chứa các bản sửa này (chưa có; chủ dự án chưa yêu cầu ra bản). S1 mới có cách sửa thử, S5 mới ghi
-đúng lý do nên mục 1 và 5 vẫn có thể hỏng như cũ: xem trạng thái từng lỗi ở `docs/dung-thu/selftest-26-12-6.md`.
+Kết luận trước: thread Dùng thử đã thử các lệnh trên Revit 2024 thật ngày 25/12/2026, mười lỗi đạt; S5 vừa sửa gốc, S12 chưa kiểm được. Bảng dưới là
+câu gõ trong khung chat và điều phải thấy, để chủ dự án tự thử. Làm trên **bản sao** của dự án. Cần bản cài mới hơn 26.12.6 chứa các bản sửa này
+(chưa có; chủ dự án chưa yêu cầu ra bản). Trạng thái từng lỗi: `docs/dung-thu/selftest-26-12-6.md`.
 
 | # | Gõ gì | Phải thấy | Lỗi |
 | --- | --- | --- | --- |

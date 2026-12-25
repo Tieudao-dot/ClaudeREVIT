@@ -1,5 +1,8 @@
 # S5: thẻ hỏi tự thành "Không" (điều tra, chưa sửa)
 
+**Đã rõ gốc 25/12/2026** (giả thuyết 3 đúng một phần: cửa sổ mở được nhưng thuộc nhầm cửa sổ tạm): xem mục đầu `fb-dung-thu-s5.md`. Phần dưới giữ
+nguyên để tham khảo.
+
 ## Kết luận
 
 - **Chưa biết chắc nguyên nhân.** Đọc mã và chạy bản giả trên máy cloud; chưa chạy trên Revit hay Windows. Nhật ký hiện

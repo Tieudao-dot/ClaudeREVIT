@@ -21,13 +21,13 @@ namespace AIchatREVIT.Chat
     public sealed class WpfSkillDialogs : ISkillDialogs
     {
         private readonly ThemeState _theme;
-        private readonly Func<IntPtr> _ownerHandle;
+        private readonly OwnerWindow _revit;
         private readonly CardPrompts _prompts;
 
-        public WpfSkillDialogs(ThemeState theme, Func<IntPtr> ownerHandle, CardPrompts prompts)
+        public WpfSkillDialogs(ThemeState theme, OwnerWindow revitWindow, CardPrompts prompts)
         {
             _theme = theme ?? throw new ArgumentNullException(nameof(theme));
-            _ownerHandle = ownerHandle ?? throw new ArgumentNullException(nameof(ownerHandle));
+            _revit = revitWindow ?? throw new ArgumentNullException(nameof(revitWindow));
             _prompts = prompts ?? throw new ArgumentNullException(nameof(prompts));
         }
 
@@ -100,16 +100,7 @@ namespace AIchatREVIT.Chat
 
         private void SetOwner(Window window)
         {
-            IntPtr owner = IntPtr.Zero;
-            try
-            {
-                owner = _ownerHandle();
-            }
-            catch (Exception)
-            {
-                // Không lấy được cửa sổ Revit: hiện giữa màn hình.
-            }
-
+            IntPtr owner = _revit.Handle; // 0: không lấy được cửa sổ Revit, hiện giữa màn hình
             if (owner != IntPtr.Zero)
             {
                 new WindowInteropHelper(window).Owner = owner;

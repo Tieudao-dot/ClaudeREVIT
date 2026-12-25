@@ -1,6 +1,6 @@
 using System;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
+using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Chat.ViewModels;
 
 namespace AIchatREVIT.Chat
@@ -17,6 +17,13 @@ namespace AIchatREVIT.Chat
         private const uint ForceFileSystem = 0x40;
         private const uint FileSystemPath = 0x80058000;
 
+        private readonly OwnerWindow _revit;
+
+        public WpfProjectFolderPicker(OwnerWindow revitWindow)
+        {
+            _revit = revitWindow ?? throw new ArgumentNullException(nameof(revitWindow));
+        }
+
         public string? PickFolder()
         {
             IFileDialog? dialog = null;
@@ -26,13 +33,7 @@ namespace AIchatREVIT.Chat
                 dialog = (IFileDialog)Activator.CreateInstance(type)!;
                 dialog.GetOptions(out uint options);
                 dialog.SetOptions(options | PickFolders | ForceFileSystem | NoChangeDir);
-                IntPtr owner = IntPtr.Zero;
-                using (Process process = Process.GetCurrentProcess())
-                {
-                    owner = process.MainWindowHandle;
-                }
-
-                int shown = dialog.Show(owner);
+                int shown = dialog.Show(_revit.Handle);
                 if (shown == Cancelled)
                 {
                     return null;

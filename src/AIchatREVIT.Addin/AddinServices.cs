@@ -1,4 +1,5 @@
 using System;
+using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Chat.Theming;
 
 namespace AIchatREVIT.Addin
@@ -11,6 +12,9 @@ namespace AIchatREVIT.Addin
     {
         /// <summary>Bộ màu hiện tại (luôn có; mặc định sáng nếu không đọc được Revit).</summary>
         public static ThemeState Theme { get; set; } = new ThemeState();
+
+        /// <summary>Cửa sổ chính của Revit, chủ của mọi cửa sổ và hộp thoại của add-in. <see cref="App"/> đặt lúc khởi động.</summary>
+        public static OwnerWindow RevitWindow { get; set; } = new OwnerWindow(() => IntPtr.Zero);
 
         /// <summary>Khung chat đã đăng ký; null nếu đăng ký lỗi.</summary>
         public static ChatPaneHost? ChatPane { get; set; }

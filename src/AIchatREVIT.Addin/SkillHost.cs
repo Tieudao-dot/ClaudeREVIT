@@ -43,7 +43,7 @@ namespace AIchatREVIT.Addin
         }
 
         /// <summary>Mục "Skill vẽ" cho khung chat; null nếu kho skill lỗi.</summary>
-        public static SkillsPanelViewModel? CreatePanel(IUiDispatcher dispatcher, ThemeState theme, Func<IntPtr> ownerHandle, CardPrompts prompts)
+        public static SkillsPanelViewModel? CreatePanel(IUiDispatcher dispatcher, ThemeState theme, OwnerWindow revitWindow, CardPrompts prompts)
         {
             SkillToolProvider? provider = EnsureStarted();
             SkillLibrary? library = _library;
@@ -53,7 +53,7 @@ namespace AIchatREVIT.Addin
             }
 
             var opener = new ShellFileLauncher(library.Store, new WindowsFileAssociations());
-            var panel = new SkillsPanelViewModel(library, dispatcher, new WpfSkillDialogs(theme, ownerHandle, prompts), opener, new XpsPdfRenderer());
+            var panel = new SkillsPanelViewModel(library, dispatcher, new WpfSkillDialogs(theme, revitWindow, prompts), opener, new XpsPdfRenderer());
             provider.SkillUsed += (_, e) => panel.OnSkillUsed(e.Id);
             return panel;
         }
