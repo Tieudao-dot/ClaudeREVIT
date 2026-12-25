@@ -30,3 +30,12 @@
 - Điểm 3 (đọc cửa sổ ngoài lượt gọi của Revit): đọc sẵn ở sự kiện `ApplicationInitialized`; chưa đọc được mới đọc lại lúc cần.
 - Điểm 4: cửa sổ soạn skill nay cũng gọi `Forget` khi không mở được.
 - Điểm 2 (tầng ghi ở cửa) chờ thử trên Revit thật: mục 4 của `can-thu-lai.md`.
+
+## Test phần sửa thêm (`cd0c472`)
+
+- Mục `also_copied_with_them` không có khoá `id` / `ids` nên `$bước.ids` và chạy thử của `run_steps` không đổi; thẻ "Đã tạo" và xem trước không đọc kết quả này.
+- Sửa ba điểm ở `ElementTools`: đọc lỗi sau khi đã ghi thì lệnh vẫn trả thành công kèm ghi chú (trước đó trả lỗi, trợ lý có thể chép lần nữa); gốc không có
+  phần gắn kèm thì không đọc lại; phần dùng chung của hai bản sao chỉ đếm một lần. Thêm một bài trong `FbS234Tests`; bốn bài mới đã cấy lỗi và đỏ.
+- `ApplicationInitialized` có trong `RevitAPI.xml` cả bốn đời.
+- Chưa kiểm: thời gian đọc phần gắn kèm trên Revit thật khi chép hàng trăm tường có cửa (mỗi bản sao một lần `GetDependentElements`). Mục này đếm mọi phần
+  phụ thuộc người dùng thấy được theo luật của số khai cho cổng (gồm đố, tấm kính; trên Revit thật có thể có loại lạ như ràng buộc), không chỉ cửa.

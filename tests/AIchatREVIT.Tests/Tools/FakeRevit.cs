@@ -292,6 +292,11 @@ namespace AIchatREVIT.Tests.Tools
         public IReadOnlyList<ElementInfo?> DescribeElements(IReadOnlyList<long> ids, bool withDependents = false)
         {
             Touch("DescribeElements");
+            if (withDependents && ids.Any(id => id >= FailDescribeFrom))
+            {
+                throw new InvalidOperationException("Revit giả: đọc lỗi.");
+            }
+
             return ids.Select(id =>
             {
                 if (!(Find(id) is FakeElement e))

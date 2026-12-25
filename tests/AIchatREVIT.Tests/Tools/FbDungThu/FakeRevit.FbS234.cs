@@ -34,15 +34,18 @@ namespace AIchatREVIT.Tests.Tools
         /// <summary>S3 (suy đoán): Revit đổi được tầng nhưng không giữ độ lệch mới, phần tử nhảy cao độ.</summary>
         public bool IgnoresNewOffset { get; set; }
 
-        /// <summary>
-        /// S3: cửa giữ tầng riêng khi tường chủ đổi tầng, và Revit kiểm cửa còn cắt đúng tường. Cao độ thật của phần tử giả = cao độ tầng + Z.
-        /// </summary>
         /// <summary>N1, thấy trên Revit 2024 thật 25/12/2026: chép tường thì cửa được chép kèm nhưng id của cửa không nằm trong danh sách trả về.</summary>
         public bool CopyLeavesOutHostedIds { get; set; }
 
         private IReadOnlyList<long> AsRevitReturnsCopies(IReadOnlyList<long> created) =>
             CopyLeavesOutHostedIds ? created.Where(id => !(Find(id)!.HostId is long host) || !created.Contains(host)).ToList() : created;
 
+        /// <summary>Đọc phần tử có id từ số này trở lên thì ném lỗi: giả lỗi đọc Revit sau khi đã ghi xong.</summary>
+        public long FailDescribeFrom { get; set; } = long.MaxValue;
+
+        /// <summary>
+        /// S3: cửa giữ tầng riêng khi tường chủ đổi tầng, và Revit kiểm cửa còn cắt đúng tường. Cao độ thật của phần tử giả = cao độ tầng + Z.
+        /// </summary>
         private IReadOnlyList<long> FbS3CopyToLevel(IReadOnlyList<long> ids, Vector3 step, long targetLevelId)
         {
             LevelInfo target = Level(targetLevelId);

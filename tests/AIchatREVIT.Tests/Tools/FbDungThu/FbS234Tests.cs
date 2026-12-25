@@ -124,6 +124,22 @@ namespace AIchatREVIT.Tests.Tools.FbDungThu
             Assert.DoesNotContain("also_copied_with_them", _h.Ok(ToolNames.CopyElements, "{\"element_ids\":[" + wall.Id + "],\"dy_mm\":9000}").ToJson());
         }
 
+        /// <summary>Mục báo thêm đọc sau khi đã ghi xong: đọc lỗi thì lệnh vẫn phải trả thành công, không thì trợ lý chép lần nữa.</summary>
+        [Fact]
+        public void Copy_StillSucceeds_WhenReadingWhatCameAlongFails()
+        {
+            FakeElement wall = WallWithDoor();
+            _h.Revit.CopyLeavesOutHostedIds = true;
+            _h.Revit.FailDescribeFrom = _h.Revit.Elements.Max(e => e.Id) + 1;
+            _h.Revit.Committed.Clear();
+
+            JsonValue result = _h.Ok(ToolNames.CopyElements, "{\"element_ids\":[" + wall.Id + "],\"dy_mm\":9000}");
+
+            Assert.Equal(1, result["created"].AsInt64);
+            Assert.Equal(new[] { "AIchatREVIT: copy_elements" }, _h.Revit.Committed);
+            Assert.Contains("could not be read", result["also_copied_with_them"]["note"].AsString);
+        }
+
         /// <summary>N1 không được đổi nghĩa của "$bước.ids": bước sau áp cho tường chép ra thì không được đụng tới cửa đi kèm.</summary>
         [Fact]
         public void RunSteps_IdsOfACopyStep_AreOnlyTheRequestedCopies()
