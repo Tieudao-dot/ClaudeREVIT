@@ -28,6 +28,7 @@ thật `docs/dung-thu/can-thu-lai.md`; câu chữ (đã duyệt 24/12/2026) `doc
 | 6 | S1: đưa cách sửa thử vào mã dù chưa chứng minh | Thay đổi nhỏ, đúng mẫu gọi thường gặp, không có bằng chứng chống; S12 sẽ cho biết gốc nếu vẫn hỏng |
 | 7 | Thêm bước quét đường dẫn máy build vào `installer/check-package.ps1` ngay, không chờ bản thử kế | Luồng chính chọn 24/12/2026; chỉ thêm kiểm, không đổi bộ cài |
 | 8 | N1 nêu cửa chép kèm ở mục riêng `also_copied_with_them` (không id), không đổi tầng của cửa; bản đầu nối id cửa vào danh sách đã bỏ vì làm đổi nghĩa `$bước.ids` của `run_steps` | Cách chép đang đạt trên máy thật; đổi tầng cửa là đụng vào phần đó khi chưa biết có cần không |
+| 9 | B13, B14 giữ như đề xuất; `WindowClosedExternally` chưa đổi, chờ lượt thử 2; N2 giữ như hiện nay | Luồng chính chọn 25/12/2026 |
 
 ## So với nhánh `rvt/fb-dung-thu-12-loi` @ `67bb8c0`
 

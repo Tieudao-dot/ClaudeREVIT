@@ -13,7 +13,7 @@
 - **Revit đưa số 0:** thẻ vẫn hiện, giữa màn hình, trên cùng (như trước). **Số không hợp lệ:** cửa sổ không mở được thì "chưa hỏi được", chưa đổi gì,
   lần sau hỏi lại Revit. Không đường nào thành đồng ý; luật cổng và phần A giữ nguyên.
 - **Đề xuất, chưa làm:** `WindowClosedExternally` nay biết chắc có ca không phải khách đóng, nhưng vẫn tính là từ chối. Có thể chuyển sang "chưa hỏi
-  được" (vẫn là "Không", trợ lý được hỏi lại một lần). Chờ chủ dự án.
+  được" (vẫn là "Không", trợ lý được hỏi lại một lần). Luồng chính chọn 25/12/2026: chưa đổi, chờ kết quả thử lượt 2.
 - Bài canh `S5OwnerWindowTests`: cấm `Process.MainWindowHandle` và các hàm đoán cửa sổ quay lại trong `src/`. **Chưa thử lại trên Revit thật.**
 
 ## Kết luận của phần A (24/12/2026, trước khi biết gốc)
