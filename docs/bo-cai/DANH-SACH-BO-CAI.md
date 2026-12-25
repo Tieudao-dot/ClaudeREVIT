@@ -11,7 +11,7 @@ link, tên artifact, kết quả test, ngày.
   định tự chọn của luồng chính; chủ dự án đổi được.
 - **Cách tải và cài:** xem `docs/bo-cai/HUONG-DAN-CAI-DAT.md`.
 
-Cập nhật lần cuối: 25/12/2026 (dòng 21: đã kiểm lần chạy CI, artifact bằng gh api và tên file trong nhật ký CI; chưa tải file).
+Cập nhật lần cuối: 25/12/2026 (dòng 22: đã kiểm lần chạy CI, artifact bằng gh api và tên file trong nhật ký CI; chưa tải file).
 
 ## Bản nên dùng
 
@@ -62,24 +62,28 @@ ngày 24/12/2026. Bản nên dùng cho khách vẫn là dòng 17 ở trên.
 - Ghi chú bản `docs/ban-giao/ban-26-12-7.md`, thử tay `docs/ve-shop/thu-tay.md`, chờ duyệt `docs/ve-shop/cho-duyet.md`
   (đều trên nhánh `rvt/ve-shop`).
 
-**Bản mới cho chủ dự án thử trước: dòng số 21**, **26.12.8** (không quản lý thiết bị, chưa ký số), ngày 25/12/2026. Chưa
-khuyên đưa khách: bản nên dùng cho khách vẫn là dòng 17 (26.12.6). Dòng 21 thay dòng 19, 20 ở việc thử lại lượt 2.
+**Bản mới cho chủ dự án thử trước: dòng số 22**, **26.12.9** (26.12.8 cộng ô "Tự động"; không quản lý thiết bị, chưa ký
+số), ngày 25/12/2026. Chưa khuyên đưa khách: bản nên dùng cho khách vẫn là dòng 17 (26.12.6). Dòng 22 thay dòng 21 ở việc
+thử lượt 2 của 12 lỗi dùng thử (mã sửa lỗi y nguyên).
 
-- File bên trong: `AIchatREVIT-Setup-26.12.8-thu.exe` (tên theo nhật ký CI; chưa ai mở file zip).
-- **Nguồn:** `rvt/ban-26-12-8-gop-test` @ `5121076b9e8f962b43498f129b7f0918180665ad` (tách từ `rvt/fb-dung-thu` @
-  `fdf3eaa`, chỉ đổi số phiên bản và tài liệu).
-- **Build:** lần chạy đủ [51709418778](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51709418778) xanh, 5 job
-  success; test net48 6316 + 3, net8.0 6318 + 3, net10.0 6319 + 3.
-- **Artifact:** `AIchatREVIT-SetupThu-5121076b9e8f962b43498f129b7f0918180665ad`, id **17818458651**, zip 4 448 655 byte,
-  SHA-256 của zip `5e5aefbbdc295b8d5954e5714fd3c32d8643d46946bbdb8e88a87faac06378ef`, hết hạn 08/01/2027. Link (cần đăng
+- **Ô "Tự động": thử trên BẢN SAO của dự án.** Khi tick, add-in tự đồng ý mọi thẻ xác nhận, kể cả xoá, sửa nhiều phần tử,
+  xuất, đọc file thư mục dự án, gửi ảnh, phát hành lần sửa và ghi sổ trình duyệt (hai việc cuối và file đã xuất Ctrl+Z
+  không lùi được). Ô luôn tắt khi mở Revit; không tick thì như cũ. Đổi sang file khác sau khi gửi tin thì lượt tự động
+  không ghi sang file đó.
+- File bên trong: `AIchatREVIT-Setup-26.12.9-thu.exe` (tên theo nhật ký CI; chưa ai mở file zip).
+- **Nguồn:** `rvt/ban-26-12-9-gop-test` @ `ea657460c5379449217560c46e69f62d7e4c7f59`.
+- **Build:** lần chạy đủ [51732503519](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51732503519) xanh, 5 job
+  success; test net48 6361 + 3, net8.0 6363 + 3, net10.0 6364 + 3.
+- **Artifact:** `AIchatREVIT-SetupThu-ea657460c5379449217560c46e69f62d7e4c7f59`, id **17828472024**, zip 4 451 138 byte,
+  SHA-256 của zip `d230132fa9e6b7e708283b8b357d6effe72a6f90e908f7cd7792f71c2746e486`, hết hạn 08/01/2027. Link (cần đăng
   nhập GitHub):
-  <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51709418778/artifacts/17818458651>
+  <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51732503519/artifacts/17828472024>
   Không lấy artifact đuôi `-chua-qua-test`. Đừng chạy lại lần CI này.
-- **Trước khi cài:** đóng Revit; chép `%AppData%\AIchatREVIT\` và `%LocalAppData%\AIchatREVIT\history\` ra chỗ khác; bản
-  dự phòng add-in chép tay từ lượt thử trước để ngoài thư mục `Addins`. Cài đè được. Thử trên bản sao của dự án.
-- **Ghi chú bản, đã / chưa thử, checklist:** `docs/ban-giao/ban-26-12-8.md` trên nhánh `rvt/fb-dung-thu`.
-- **Chưa thử trên Revit thật:** cách sửa thẻ hỏi, thẻ hỏi khi đổi file, toàn bộ vẽ shop, Revit 2025 đến 2027. Không tag,
-  không Release.
+- **Trước khi cài:** đóng Revit; chép `%AppData%\AIchatREVIT\` và `%LocalAppData%\AIchatREVIT\history\` ra chỗ khác.
+  Cài đè được.
+- **Ghi chú bản và checklist:** `docs/ban-giao/ban-26-12-9.md`, `docs/checklist-tu-dong.md` trên nhánh `rvt/tu-dong`.
+- **Chưa thử trên Revit thật:** toàn bộ ô Tự động với trợ lý thật, sửa thẻ hỏi, thẻ hỏi khi đổi file, vẽ shop, Revit 2025
+  đến 2027. Không tag, không Release.
 
 Dùng sha256 để kiểm file nhận được đúng bản (PowerShell: `Get-FileHash <file>`). Đã chạy `test-installer` trên Windows
 của CI (cài, cài đè, gỡ, cài lại, cả bản thử). Chưa ký số (SmartScreen cảnh báo: bấm More info → Run anyway). Chưa thử
@@ -123,6 +127,7 @@ GitHub, có cả tài khoản Windows thường; Revit ở đó là giả, khôn
 | 19 | 24/12/2026 17:58 | `rvt/fb-dung-thu-test` | `c489f53` | 26.12.7+c489f531 | [51637726460](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51637726460) | **không phải bộ cài:** `AIchatREVIT-addin-c489f531de11c1d6f3245665d6ae43bffa66b464-chi-2024-chua-du` (id 17790370501); 6 359 288 byte (zip) | 6290+3 (chỉ net48) | không chạy | Bản build chép tay để chủ dự án thử lại 12 lỗi trên Revit 2024. Không đưa khách. Hết hạn 07/01/2027 |
 | 20 | 25/12/2026 01:43 | `rvt/fb-dung-thu-test` | `4902d53` | 26.12.7+4902d538 | [51702547153](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51702547153) | **không phải bộ cài để dùng:** `AIchatREVIT-addin-4902d53832a9acd68d4bf62a8c6e213aaa6937f6-chi-2024-chua-du` (id 17815223925); 28 725 356 byte (zip) | 6307+3 (chỉ net48) | thử cài thật (theo bàn giao); chưa đếm điểm | Thử lại lượt 2, sửa gốc S5, chỉ Revit 2024. Thay dòng 19 ở việc thử lại. Không đưa khách. Hết hạn 08/01/2027 |
 | 21 | 25/12/2026 02:42 | `rvt/ban-26-12-8-gop-test` | `5121076` | 26.12.8 | [51709418778](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51709418778) | bản thử `AIchatREVIT-SetupThu-5121076b9e8f962b43498f129b7f0918180665ad` (id 17818458651); 4 448 655 byte (zip) | 6316+3 / 6318+3 / 6319+3 | đủ bước nặng xanh; chưa đếm điểm | Sửa 12 lỗi dùng thử, sửa gốc thẻ hỏi, thẻ hỏi khi đổi file, vẽ shop. Chủ dự án thử trước, chưa đưa khách. Hết hạn 08/01/2027 |
+| 22 | 25/12/2026 05:47 | `rvt/ban-26-12-9-gop-test` | `ea65746` | 26.12.9 | [51732503519](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51732503519) | bản thử `AIchatREVIT-SetupThu-ea657460c5379449217560c46e69f62d7e4c7f59` (id 17828472024); 4 451 138 byte (zip) | 6361+3 / 6363+3 / 6364+3 | đủ bước nặng xanh; chưa đếm điểm | Thêm ô Tự động. Chủ dự án thử trước trên bản sao, chưa đưa khách. Hết hạn 08/01/2027 |
 
 ## Ghi chú
 
