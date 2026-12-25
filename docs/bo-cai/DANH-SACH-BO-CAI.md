@@ -11,7 +11,7 @@ link, tên artifact, kết quả test, ngày.
   định tự chọn của luồng chính; chủ dự án đổi được.
 - **Cách tải và cài:** xem `docs/bo-cai/HUONG-DAN-CAI-DAT.md`.
 
-Cập nhật lần cuối: 25/12/2026 (dòng 19: đã kiểm lần chạy CI và artifact bằng gh api; chưa tải file).
+Cập nhật lần cuối: 25/12/2026 (dòng 20: đã kiểm lần chạy CI và artifact bằng gh api; chưa tải file).
 
 ## Bản nên dùng
 
@@ -62,18 +62,20 @@ ngày 24/12/2026. Bản nên dùng cho khách vẫn là dòng 17 ở trên.
 - Ghi chú bản `docs/ban-giao/ban-26-12-7.md`, thử tay `docs/ve-shop/thu-tay.md`, chờ duyệt `docs/ve-shop/cho-duyet.md`
   (đều trên nhánh `rvt/ve-shop`).
 
-**Bản build để chủ dự án thử lại 12 lỗi dùng thử: dòng số 19** (25/12/2026). **Không phải bộ cài, không phải bản thử mới,
-không đưa khách.** Chỉ cho Revit 2024; phiên bản trong add-in là `26.12.7+c489f531…` (số phiên bản không đổi).
+**Bản build thử lại lượt 2: dòng số 20** (25/12/2026), thay dòng 19 ở việc thử lại. Sửa gốc lỗi thẻ hỏi (S5). **Không
+phải bộ cài để dùng, không phải bản thử mới, không đưa khách.** Chỉ thử trên Revit 2024; phiên bản trong add-in là
+`26.12.7+4902d538…`.
 
-- **Nguồn:** `rvt/fb-dung-thu-test` @ `c489f531de11c1d6f3245665d6ae43bffa66b464`; lần chạy CI
-  [51637726460](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51637726460) xanh (mức thường: build Revit 2024,
-  test net48 6290 + 3 đạt theo luồng chính). Lần 51635196140 đỏ, không dùng.
-- **Artifact:** `AIchatREVIT-addin-c489f531de11c1d6f3245665d6ae43bffa66b464-chi-2024-chua-du`, id **17790370501**, zip
-  6 359 288 byte, SHA-256 của zip `3ed901924a11c1f20acf26e0da491bb5d4242e96a7327693bf9bde1646d2d373`, hết hạn 07/01/2027.
+- **Nguồn:** `rvt/fb-dung-thu-test` @ `4902d53832a9acd68d4bf62a8c6e213aaa6937f6`; lần chạy CI
+  [51702547153](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51702547153) xanh (job build và test success,
+  test net48 6307 + 3 đạt theo luồng chính; hai job còn lại skipped, không phải lần chạy đủ).
+- **Artifact:** `AIchatREVIT-addin-4902d53832a9acd68d4bf62a8c6e213aaa6937f6-chi-2024-chua-du`, id **17815223925**, zip
+  28 725 356 byte, SHA-256 của zip `51914840b79d4b12df686d4e94a4b0b4236f6deb40043be86e014c9b9c1893b5`, hết hạn 08/01/2027.
   Link (cần đăng nhập GitHub):
-  <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51637726460/artifacts/17790370501>
-- **Cài (chép tay) và danh sách thử:** `docs/dung-thu/can-thu-lai.md` trên nhánh `rvt/fb-dung-thu`.
-- **Chưa kiểm:** chưa ai mở file zip, chưa chạy trên Revit thật, không ký số.
+  <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51702547153/artifacts/17815223925>
+  Chỉ lấy thư mục `Revit2024`. Hai artifact bộ cài cùng lần chạy không đưa: chưa phải bản đủ.
+- **Cài (chép tay) và 6 mục thử:** `docs/dung-thu/can-thu-lai.md` trên nhánh `rvt/fb-dung-thu`.
+- **Chưa kiểm:** chưa ai mở file zip, bản sửa S5 chưa chạy trên Revit thật, không ký số.
 
 Dùng sha256 để kiểm file nhận được đúng bản (PowerShell: `Get-FileHash <file>`). Đã chạy `test-installer` trên Windows
 của CI (cài, cài đè, gỡ, cài lại, cả bản thử). Chưa ký số (SmartScreen cảnh báo: bấm More info → Run anyway). Chưa thử
@@ -115,6 +117,7 @@ GitHub, có cả tài khoản Windows thường; Revit ở đó là giả, khôn
 | 17 | 23/12/2026 09:33 | `rvt/ban-26-12-6-gop-test` | `1122204` | 26.12.6 | [51294530112](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51294530112) | bản thử `AIchatREVIT-SetupThu-112220413a1326b43ebb9eb65e5ae20870728634` (id 17647314953); 3 782 570 byte (zip) | 5628 / 5628 / 5629 (máy chủ 164 / 164) | đủ bước nặng xanh; chưa đếm điểm | **Bản nên dùng: chỉ bản `-thu` (không quản lý thiết bị).** Sửa xoá cuộc làm mất bản giữ, khe tráo file, cổng nội bộ, dòng USD; thêm độ dài cuộc trò chuyện. Chép thư mục history trước khi cài. Chưa thử trên Revit thật, chưa ký số. Hết hạn 06/01/2027 |
 | 18 | 24/12/2026 07:42 | `rvt/ve-shop-gop-test` | `8d720a2` | 26.12.7 | [51535943696](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51535943696) | bản thử `AIchatREVIT-SetupThu-8d720a244128216802973a9e5f4a61341c1e6224` (id 17747937216); 4 421 315 byte (zip) | 6069+3 / 6069+3 / 6070+3 | đủ bước nặng xanh; chưa đếm điểm | Bản "vẽ shop", chỉ cho chủ dự án thử, chưa đưa khách. Skill ve-shop không nằm trong bộ cài. Chưa thử trên Revit thật, chưa ký số. Hết hạn 07/01/2027 |
 | 19 | 24/12/2026 17:58 | `rvt/fb-dung-thu-test` | `c489f53` | 26.12.7+c489f531 | [51637726460](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51637726460) | **không phải bộ cài:** `AIchatREVIT-addin-c489f531de11c1d6f3245665d6ae43bffa66b464-chi-2024-chua-du` (id 17790370501); 6 359 288 byte (zip) | 6290+3 (chỉ net48) | không chạy | Bản build chép tay để chủ dự án thử lại 12 lỗi trên Revit 2024. Không đưa khách. Hết hạn 07/01/2027 |
+| 20 | 25/12/2026 01:43 | `rvt/fb-dung-thu-test` | `4902d53` | 26.12.7+4902d538 | [51702547153](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51702547153) | **không phải bộ cài để dùng:** `AIchatREVIT-addin-4902d53832a9acd68d4bf62a8c6e213aaa6937f6-chi-2024-chua-du` (id 17815223925); 28 725 356 byte (zip) | 6307+3 (chỉ net48) | thử cài thật (theo bàn giao); chưa đếm điểm | Thử lại lượt 2, sửa gốc S5, chỉ Revit 2024. Thay dòng 19 ở việc thử lại. Không đưa khách. Hết hạn 08/01/2027 |
 
 ## Ghi chú
 
