@@ -943,6 +943,13 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   N1, bỏ đường dẫn máy build), một lần chạy đủ, bộ cài thử không quản lý thiết bị. Quyết định tự chọn: số 26.12.8 (số kế
   tiếp theo cách đặt tên của chủ dự án). Lúc giao: S5 gốc, N1, thẻ hỏi đổi file, vẽ shop chưa thử trên Revit thật.
   Không tag, không Release. Link và hướng dẫn tải chỉ để ở thread Lưu trữ bộ cài.
+- **25/12/2026, bản thử 26.12.8 đã build** (thread Sửa lỗi dùng thử báo, luồng chính kiểm bằng `gh api`):
+  `rvt/ban-26-12-8-gop-test` @ `5121076` (= `rvt/fb-dung-thu` @ `fdf3eaa` + đổi số phiên bản và tài liệu); lần chạy đủ
+  `51709418778` xanh ngay lượt đầu, 5 job đạt (net48 6316 + 3, net8.0 6318 + 3, net10.0 6319 + 3, thử cài thật). Bộ cài
+  thử `AIchatREVIT-Setup-26.12.8-thu.exe` ở artifact `AIchatREVIT-SetupThu-5121076…` (id `17818458651`, hết hạn
+  08/01/2027); chuyển thread Lưu trữ bộ cài ghi. Tài liệu `docs/ban-giao/ban-26-12-8.md` trên `rvt/fb-dung-thu` @
+  `d81b6f8`. Chưa thử trên Revit thật: sửa gốc thẻ hỏi (S5), N1, thẻ hỏi đổi file, vẽ shop, S12; Revit 2025–2027. Chưa ai
+  mở được file tải từ cloud. Bản nên dùng cho khách vẫn là 26.12.6 cho tới khi chủ dự án nói khác.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
