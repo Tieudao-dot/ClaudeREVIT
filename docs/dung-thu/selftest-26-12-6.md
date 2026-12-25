@@ -4,7 +4,9 @@ Kết luận: 12 lỗi (4 cao, 5 trung bình, 3 thấp) và 5 điểm cần xem 
 296 dòng (22 và 23/12), 186 lệnh gọi thẳng qua cổng 127.0.0.1 trên Revit 2024 (lệnh ghi chỉ trên bản sao), rà mã nguồn.
 
 **Thử lại 25/12/2026 trên Revit 2024 thật** (thread Dùng thử báo, bản `c489f53`): 10 lỗi ĐẠT, S5 tìm ra gốc và đã sửa (chờ thử lại), S12 chưa
-kiểm được. Chưa kiểm: mỗi lệnh một bước Ctrl+Z; S5 khi khung chat đóng.
+kiểm được. Mỗi lệnh một bước Ctrl+Z: ĐẠT với 16 lệnh; chưa đối chiếu `create_roof`, `create_type`, `create_material`,
+`set_parameters_by_filter`. Thẻ hỏi khi khung chat đóng vẫn hiện và bấm được. Mã thẻ gặp trong `commands.log`: chỉ `Yes`, `ButtonNo`,
+`WindowClosedExternally`.
 
 Sửa trên nhánh `rvt/fb-dung-thu`, xuất phát từ `rvt/ve-shop` @ `cc9d1a9`.
 
@@ -100,5 +102,5 @@ Sửa trên nhánh `rvt/fb-dung-thu`, xuất phát từ `rvt/ve-shop` @ `cc9d1a9
   cửa. Số khai cho cổng an toàn không đổi (đã tính cửa từ trước). Cần xem thêm: tầng ghi ở cửa vừa chép.
 - N2. Tường chép lên Tầng 3 có đỉnh ràng vào tầng gần nhất, lệch −650, không phải tầng ngay trên; hình đúng cao độ. Chưa sửa. Lý do: khi không
   tầng nào giữ được đúng độ lệch cũ, mã chọn tầng làm độ lệch nhỏ nhất. Đề xuất: đổi sang "tầng ngay trên tầng đích" thì dễ đoán hơn, nhưng độ
-  lệch có thể lớn; hình không đổi ở cả hai cách. Chờ chủ dự án.
+  lệch có thể lớn; hình không đổi ở cả hai cách. Luồng chính chọn 25/12/2026: giữ như hiện nay.
 - N3. Cảnh báo "duplicate Type Mark" của mô hình đi kèm lệnh không liên quan (trùng Q3). Chỉ ghi nhận.

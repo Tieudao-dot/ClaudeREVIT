@@ -30,7 +30,7 @@ có thể thuật lại cho khách bằng tiếng Việt. Không có con số m�
 | B11 | `create_material` | Mô tả lệnh | Ví dụ "\<Solid fill\>", dấu \< \> không bắt buộc | S11 |
 | B12 | `create_stairs` | Revit từ chối gỡ lan can | "Could not remove the railings Revit made for the stairs: Revit refused to delete them." (cầu thang vẫn được tạo) | S10 |
 
-### Thêm 25/12/2026, CHƯA duyệt (tiếng Anh cho trợ lý)
+### Thêm 25/12/2026 (tiếng Anh cho trợ lý): luồng chính chọn giữ như đề xuất
 
 | # | Lệnh | Khi nào | Câu mới | Lỗi |
 | --- | --- | --- | --- | --- |
