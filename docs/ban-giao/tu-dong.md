@@ -34,6 +34,7 @@ Bài mới: `Tools/TuDong/AutoApprovalTests`, `Chat/TuDongViewModelTests`, `Nghi
 ## Giới hạn đã biết
 
 - Nút Hoàn tác trong khung chat coi lượt tự làm tiếp là một lượt riêng: bấm một lần chỉ lùi lượt đó.
-- Lệnh của một lượt đã Dừng mà tới muộn thì hỏi thẻ như thường (công tắc đã tắt).
+- Lệnh của một lượt đã Dừng mà tới muộn thì hỏi thẻ như thường (công tắc đã tắt); đang ở lượt tự động mới thì bị từ chối
+  (sửa ở bước test, `tu-dong-test.md`).
 - Mở lại Revit và nối phiên cũ: không gửi câu "đã tắt tự động".
 - Chưa chạy trên Revit thật, chưa thử với Claude Code thật (không biết trợ lý theo lời dặn tới đâu).

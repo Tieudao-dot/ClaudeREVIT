@@ -39,9 +39,10 @@
 | Dòng vượt ngưỡng | Vượt ngưỡng hỏi lại, N phần tử. (tóm tắt) |
 | Dòng dữ liệu dự án | Ghi dữ liệu dự án. (tóm tắt) |
 | Dòng không hoàn tác | Việc không hoàn tác được. (tóm tắt) |
-| Dòng xuất | Xuất N mục. (tóm tắt) |
-| Dòng đọc file | Đọc N file: tên; tên |
-| Dòng ảnh | Gửi N ảnh của view «tên». |
+| Dòng xuất | Cho xuất N mục. (tóm tắt) |
+| Dòng đọc file | Cho đọc N file: tên; tên |
+| Dòng ảnh | Cho gửi N ảnh của view «tên». |
+| Đuôi dòng khi lệnh lỗi | (Lệnh sau đó báo lỗi, việc này có thể chưa làm.) |
 | Dòng đổi file | Không ghi vào file «tên»: bạn đã đổi file sau khi gửi tin. |
 | Quá 30 việc | … và N việc nữa (xem nhật ký lệnh). |
 

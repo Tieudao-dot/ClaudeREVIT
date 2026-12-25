@@ -45,11 +45,14 @@ namespace AIchatREVIT.Chat
 
         public static string AutoIrreversible(string summary) => "Việc không hoàn tác được. " + summary;
 
-        public static string AutoExported(int count, string summary) => "Xuất " + Number(count) + " mục. " + summary;
+        public static string AutoExported(int count, string summary) => "Cho xuất " + Number(count) + " mục. " + summary;
 
-        public static string AutoReadFiles(int count, string names) => "Đọc " + Number(count) + " file: " + names;
+        public static string AutoReadFiles(int count, string names) => "Cho đọc " + Number(count) + " file: " + names;
 
-        public static string AutoViewImage(int count, string view) => "Gửi " + Number(count) + " ảnh của view «" + view + "».";
+        public static string AutoViewImage(int count, string view) => "Cho gửi " + Number(count) + " ảnh của view «" + view + "».";
+
+        /// <summary>Đuôi của một dòng báo cáo khi lệnh được đồng ý rồi báo lỗi.</summary>
+        public const string AutoCommandFailed = " (Lệnh sau đó báo lỗi, việc này có thể chưa làm.)";
 
         public static string AutoFileRefused(string title) => "Không ghi vào file «" + title + "»: bạn đã đổi file sau khi gửi tin.";
 

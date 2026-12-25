@@ -46,6 +46,47 @@ namespace AIchatREVIT.Tools.Core
         public AutoApproval? Approval { get; }
 
         public string? RefusedFile { get; }
+
+        private volatile bool _failed;
+
+        /// <summary>Lệnh được tự đồng ý rồi báo lỗi: báo cáo không được nói là việc đã làm xong.</summary>
+        public bool Failed
+        {
+            get => _failed;
+            internal set => _failed = value;
+        }
+    }
+
+    /// <summary>
+    /// Gom các lần tự đồng ý của MỘT lần chạy lệnh trên luồng này, để lệnh lỗi thì đánh dấu. Không đọc và không đổi công tắc.
+    /// </summary>
+    internal sealed class AutoRecordTrace : IDisposable
+    {
+        [ThreadStatic]
+        private static AutoRecordTrace? _current;
+
+        private readonly AutoRecordTrace? _previous;
+        private readonly List<AutoRecord> _records = new List<AutoRecord>();
+
+        private AutoRecordTrace()
+        {
+            _previous = _current;
+            _current = this;
+        }
+
+        public static AutoRecordTrace Begin() => new AutoRecordTrace();
+
+        internal static void Note(AutoRecord record) => _current?._records.Add(record);
+
+        public void Failed()
+        {
+            foreach (AutoRecord record in _records)
+            {
+                record.Failed = true;
+            }
+        }
+
+        public void Dispose() => _current = _previous;
     }
 
     /// <summary>
@@ -101,7 +142,9 @@ namespace AIchatREVIT.Tools.Core
                     return false;
                 }
 
-                Add(new AutoRecord(approval, null));
+                var record = new AutoRecord(approval, null);
+                Add(record);
+                AutoRecordTrace.Note(record);
                 return true;
             }
         }

@@ -124,7 +124,7 @@ namespace AIchatREVIT.Chat.ViewModels
             var lines = new List<string>();
             foreach (AutoRecord record in _autoRecords.Where(r => r.Approval != null).Take(ChatTexts.AutoReportMaxLines))
             {
-                lines.Add("• " + Describe(record.Approval!));
+                lines.Add("• " + Describe(record.Approval!) + (record.Failed ? ChatTexts.AutoCommandFailed : string.Empty));
             }
 
             int approved = _autoRecords.Count(r => r.Approval != null);
@@ -138,7 +138,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 lines.Insert(0, ChatTexts.AutoApprovedHeader);
             }
 
-            lines.AddRange(_autoRecords.Where(r => r.RefusedFile != null).Select(r => ChatTexts.AutoFileRefused(r.RefusedFile!)).Distinct());
+            lines.AddRange(_autoRecords.Where(r => r.RefusedFile != null).Select(r => ChatTexts.AutoFileRefused(OneLineText.Flatten(r.RefusedFile))).Distinct());
             _autoRecords.Clear();
             if (!completed && lines.Count == 0)
             {

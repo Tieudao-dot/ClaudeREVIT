@@ -132,6 +132,16 @@ namespace AIchatREVIT.Tools.Core
         internal object? CurrentTurn => _turn;
 
         /// <summary>
+        /// Lượt đang chạy là lượt "Tự động" mà lệnh này tới từ một lượt trước (hay lượt đã Dừng): không chạy, kể cả lệnh đọc, để lệnh còn
+        /// sót không được tự đồng ý (vd gửi ảnh view) theo công tắc của lượt mới.
+        /// </summary>
+        internal bool IsLeftOverInAutomaticTurn(object? arrived)
+        {
+            ChatTurn? current = _turn;
+            return arrived != null && _auto?.IsOn == true && (!ReferenceEquals(arrived, current) || current!.Stop.IsCancellationRequested);
+        }
+
+        /// <summary>
         /// Gọi trên luồng chính trước khi ghi. Ném <see cref="SafetyRefusalException"/> nếu lệnh thuộc một lượt trước, hay khách không cho ghi
         /// vào file này.
         /// </summary>

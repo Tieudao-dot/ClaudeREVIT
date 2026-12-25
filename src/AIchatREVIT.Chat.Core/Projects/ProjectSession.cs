@@ -93,9 +93,9 @@ namespace AIchatREVIT.Chat.Projects
             }
         }
 
-        /// <summary>Lượt chat bắt đầu. Huỷ <paramref name="stop"/> (khách bấm Dừng) thì mọi việc đọc của lượt dừng.</summary>
         private ProjectTurn? _lastTurn;
 
+        /// <summary>Lượt chat bắt đầu. Huỷ <paramref name="stop"/> (khách bấm Dừng) thì mọi việc đọc của lượt dừng.</summary>
         /// <param name="continues">Lượt tự làm tiếp của cùng tin: giữ những gì đã đếm (file đã đọc, file Revit, số chữ).</param>
         internal ProjectTurn StartReadingTurn(CancellationToken stop, bool continues = false)
         {

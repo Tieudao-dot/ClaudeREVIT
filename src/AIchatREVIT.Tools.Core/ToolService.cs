@@ -301,6 +301,11 @@ namespace AIchatREVIT.Tools.Core
                             throw new SafetyRefusalException(DocumentGuard.SwitchedFile, declinedByUser: false);
                         }
 
+                        if (fileSwitch != null && fileSwitch.IsLeftOverInAutomaticTurn(turn))
+                        {
+                            throw new SafetyRefusalException(FileSwitchTexts.EarlierTurn, declinedByUser: false);
+                        }
+
                         string? problem = backend.DocumentProblem(spec.Writes);
                         if (problem != null)
                         {
@@ -326,8 +331,17 @@ namespace AIchatREVIT.Tools.Core
 
                             JsonValue value;
                             using (CardTrace.Into(call.Cards))
+                            using (AutoRecordTrace approvals = AutoRecordTrace.Begin())
                             {
-                                value = work(context);
+                                try
+                                {
+                                    value = work(context);
+                                }
+                                catch (Exception)
+                                {
+                                    approvals.Failed(); // đã tự đồng ý mà lệnh lỗi: báo cáo cuối lượt ghi rõ
+                                    throw;
+                                }
                             }
 
                             call.FinishedInRevit(null);
