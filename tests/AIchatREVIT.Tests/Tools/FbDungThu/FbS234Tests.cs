@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using AIchatREVIT.Json;
 using AIchatREVIT.Tools.Core;
+using AIchatREVIT.Tests.Tools.Lv1Rs;
 using Xunit;
 
 namespace AIchatREVIT.Tests.Tools.FbDungThu
@@ -90,6 +91,54 @@ namespace AIchatREVIT.Tests.Tools.FbDungThu
             Assert.Equal(2, newDoor.LevelId);
             Assert.Equal(door.Z, newDoor.Z, 9);
             Assert.Equal(_h.Revit.Physical(door) + _h.Revit.Mm(4000), _h.Revit.Physical(newDoor), 9);
+        }
+
+        /// <summary>N1: Revit chép kèm cửa mà không trả id của cửa. Kết quả nêu cửa ở mục riêng, không lẫn vào id tường.</summary>
+        [Theory]
+        [InlineData("\"to_level\":\"Level 2\"", 1, "Level 2")]
+        [InlineData("\"dy_mm\":9000,\"copies\":2", 2, "Level 1")]
+        public void Copy_SaysWhichDoorsCameAlong_WhenRevitLeavesThemOut(string how, int copies, string level)
+        {
+            FakeElement wall = WallWithDoor();
+            _h.Ok(ToolNames.PlaceDoorWindow, "{\"kind\":\"door\",\"type\":\"" + Door + "\",\"openings\":[{\"wall_id\":" + wall.Id + ",\"offset_mm\":4500}]}");
+            _h.Revit.CopyLeavesOutHostedIds = true;
+
+            JsonValue result = _h.Ok(ToolNames.CopyElements, "{\"element_ids\":[" + wall.Id + "]," + how + "}");
+
+            Assert.Equal(copies, result["created"].AsInt64);
+            Assert.Equal(copies, result["elements"].Count);
+            JsonValue along = result["also_copied_with_them"];
+            Assert.Equal(2 * copies, along["count"].AsInt64);
+            JsonValue group = Assert.Single(along["groups"].Items);
+            Assert.Equal("Doors", group["category"].AsString);
+            Assert.Equal(level, group["level"].AsString);
+            Assert.Equal(2 * copies, group["count"].AsInt64);
+            Assert.Null(group["id"].AsInt64);
+        }
+
+        [Fact]
+        public void Copy_WithNothingAttached_SaysNothingMore()
+        {
+            FakeElement wall = _h.Revit.AddWall(new XY(0, 0), new XY(6000, 0));
+            _h.Revit.CopyLeavesOutHostedIds = true;
+            Assert.DoesNotContain("also_copied_with_them", _h.Ok(ToolNames.CopyElements, "{\"element_ids\":[" + wall.Id + "],\"dy_mm\":9000}").ToJson());
+        }
+
+        /// <summary>N1 không được đổi nghĩa của "$bước.ids": bước sau áp cho tường chép ra thì không được đụng tới cửa đi kèm.</summary>
+        [Fact]
+        public void RunSteps_IdsOfACopyStep_AreOnlyTheRequestedCopies()
+        {
+            FakeElement wall = WallWithDoor();
+            _h.Revit.CopyLeavesOutHostedIds = true;
+            JsonValue result = _h.Ok(RunStepsTools.RunSteps, RunStepsTests.Steps(
+                "{\"tool\":\"copy_elements\",\"as\":\"c\",\"args\":{\"element_ids\":[" + wall.Id + "],\"dy_mm\":9000}}",
+                "{\"tool\":\"move_elements\",\"args\":{\"element_ids\":\"$c.ids\",\"dx_mm\":100}}"));
+
+            FakeElement copy = _h.Revit.Elements.Single(e => e.Category == "Walls" && e.Id != wall.Id);
+            FakeElement door = _h.Revit.Elements.Single(e => e.HostId == copy.Id);
+            string step = result["steps"].Items.First()["ids"].ToJson();
+            Assert.Contains(copy.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), step);
+            Assert.DoesNotContain(door.Id.ToString(System.Globalization.CultureInfo.InvariantCulture), step);
         }
 
         [Fact]

@@ -18,6 +18,7 @@ namespace AIchatREVIT.Addin
         {
             var problems = new List<string>();
             AddinServices.RevitWindow = new AIchatREVIT.Chat.Safety.OwnerWindow(() => RevitUiCompat.ReadMainWindow(application)); // trước khi dựng khung chat
+            application.ControlledApplication.ApplicationInitialized += OnApplicationInitialized;
 
             // Thư mục dự án: thư mục đang đồng bộ đám mây bị từ chối; danh sách đó nằm trong registry (chỉ đọc khi cần).
             AIchatREVIT.Chat.Projects.CloudFolders.SystemSyncRoots = AIchatREVIT.Chat.Projects.WindowsSyncRoots.Read;
@@ -88,8 +89,15 @@ namespace AIchatREVIT.Addin
             return Result.Succeeded;
         }
 
+        /// <summary>
+        /// Revit đã dựng xong cửa sổ và đang gọi add-in: đọc sẵn cửa sổ chính để về sau không phải hỏi Revit ngoài lượt gọi của nó (lỗi S5).
+        /// Chưa đọc được thì lần cần dùng đọc lại.
+        /// </summary>
+        private static void OnApplicationInitialized(object? sender, EventArgs e) => _ = AddinServices.RevitWindow.Handle;
+
         public Result OnShutdown(UIControlledApplication application)
         {
+            TryRun(() => application.ControlledApplication.ApplicationInitialized -= OnApplicationInitialized);
             // Gỡ mọi đăng ký sự kiện và huỷ câu trả lời đang chạy.
             TryRun(HistoryHost.Shutdown); // trước khi huỷ khung chat: còn đọc được màn hình để ghi lần cuối
             TryRun(() => _ribbon?.Dispose());

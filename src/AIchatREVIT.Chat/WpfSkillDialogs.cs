@@ -90,7 +90,15 @@ namespace AIchatREVIT.Chat
             var viewModel = new SkillEditorViewModel(request);
             var window = new SkillEditorWindow(viewModel, _theme);
             SetOwner(window);
-            return window.ShowDialog() == true ? viewModel.Result : null;
+            try
+            {
+                return window.ShowDialog() == true ? viewModel.Result : null;
+            }
+            catch (Exception)
+            {
+                _revit.Forget(); // có thể do cửa sổ chủ không còn hợp lệ: lần sau hỏi lại Revit
+                throw;
+            }
         }
 
         public bool Confirm(string title, string message, string confirmText, string cancelText) =>

@@ -22,3 +22,11 @@
 3. `UIControlledApplication` được giữ và đọc sau `OnStartup`, ngoài ngữ cảnh API ở vài đường (thẻ "Sẽ làm"). Tài liệu không nói cấm, cũng không bảo đảm. Nếu đọc lỗi
    thì thẻ vẫn chờ bấm nhưng đứng trên mọi ứng dụng: đã thêm cách nhận ra vào `docs/dung-thu/can-thu-lai.md` bước 2.
 4. Cửa sổ soạn skill không gọi `Forget` khi số cửa sổ chết; thẻ kế tiếp gọi giúp.
+
+## Sau bước test (thread làm sửa thêm, 25/12/2026)
+
+- Điểm 1 (`$bước.ids` gồm cả cửa): bỏ `WithHosted`, nêu cửa ở mục riêng không có id, làm ở `Tools.Core`. Revit giả có `CopyLeavesOutHostedIds` để
+  cư xử như Revit thật; bài mới trong `FbS234Tests`.
+- Điểm 3 (đọc cửa sổ ngoài lượt gọi của Revit): đọc sẵn ở sự kiện `ApplicationInitialized`; chưa đọc được mới đọc lại lúc cần.
+- Điểm 4: cửa sổ soạn skill nay cũng gọi `Forget` khi không mở được.
+- Điểm 2 (tầng ghi ở cửa) chờ thử trên Revit thật: mục 4 của `can-thu-lai.md`.

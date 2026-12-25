@@ -287,12 +287,42 @@ namespace AIchatREVIT.Tools.Core
                             body.Add("to_level", target.Name);
                         }
 
+                        AddAttachedCopies(context, newIds, body);
                         return DrawTools.Result(ToolNames.CopyElements, outcome.Warnings, body
                             .Add("offset_mm", VectorJson(stepMm))
                             .Add("elements", SummariesJson(context, after, out int notShown))
                             .Add("note", notShown > 0 ? Count(notShown) + " more new elements are not listed; call list_elements to read them." : "Positions are the actual positions of the new elements."));
                     };
                 });
+        }
+
+        /// <summary>
+        /// Nhận xét N1 (Revit 2024 thật, 25/12/2026): Revit chép kèm cửa trên tường nhưng không trả id của chúng, nên kết quả báo thiếu. Nêu ở mục
+        /// riêng, chỉ loại, tầng và số lượng, KHÔNG có id: bước sau của run_steps tham chiếu "$bước.ids" vẫn chỉ nhận phần tử được yêu cầu chép.
+        /// </summary>
+        private static void AddAttachedCopies(ToolContext context, List<long> newIds, JsonValue body)
+        {
+            List<long> attached = context.Backend.DescribeElements(newIds, withDependents: true)
+                .SelectMany(e => e?.DependentIds ?? new long[0]).Except(newIds).ToList();
+            if (attached.Count == 0)
+            {
+                return;
+            }
+
+            JsonValue groups = JsonValue.NewArray();
+            foreach (IGrouping<(string Category, string? Level), ElementSummary> group in context.Backend.SummarizeElements(attached)
+                .Where(s => s != null).Select(s => s!).GroupBy(s => (s.Category, Level: s.LevelName)))
+            {
+                JsonValue item = JsonValue.NewObject().Add("category", group.Key.Category);
+                if (group.Key.Level != null)
+                {
+                    item.Add("level", group.Key.Level);
+                }
+
+                groups.Append(item.Add("count", group.Count()));
+            }
+
+            body.Add("also_copied_with_them", JsonValue.NewObject().Add("count", attached.Count).Add("groups", groups));
         }
 
         /// <summary>Một phần tử ra JSON (mm).</summary>

@@ -14,7 +14,7 @@ thật `docs/dung-thu/can-thu-lai.md`; câu chữ (đã duyệt 24/12/2026) `doc
 | S6, S7, S8, S9 | `fb-dung-thu-s6789.md` |
 | S10, S11 | `fb-dung-thu-s10-s11.md` |
 | S12 | `fb-dung-thu-s12.md` |
-| Test độc lập | `fb-dung-thu-test-a.md` (S4, S5, S8, S9, S10, S12), `fb-dung-thu-test-b.md` (S1, S2, S3, S6, S7, S11) |
+| Test độc lập | `fb-dung-thu-test-d.md` (gốc S5, N1), `fb-dung-thu-test-a.md` (S4, S5, S8, S9, S10, S12), `fb-dung-thu-test-b.md` (S1, S2, S3, S6, S7, S11) |
 
 ## Quyết định tự chọn
 
@@ -27,7 +27,7 @@ thật `docs/dung-thu/can-thu-lai.md`; câu chữ (đã duyệt 24/12/2026) `doc
 | 5 | S5: cửa sổ thẻ bị đóng từ ngoài vẫn tính là khách từ chối, chỉ ghi mã riêng | Chưa phân biệt chắc với khách bấm X |
 | 6 | S1: đưa cách sửa thử vào mã dù chưa chứng minh | Thay đổi nhỏ, đúng mẫu gọi thường gặp, không có bằng chứng chống; S12 sẽ cho biết gốc nếu vẫn hỏng |
 | 7 | Thêm bước quét đường dẫn máy build vào `installer/check-package.ps1` ngay, không chờ bản thử kế | Luồng chính chọn 24/12/2026; chỉ thêm kiểm, không đổi bộ cài |
-| 8 | N1 chỉ thêm id cửa đi kèm vào kết quả, không đổi tầng của cửa | Cách chép đang đạt trên máy thật; đổi tầng cửa là đụng vào phần đó khi chưa biết có cần không |
+| 8 | N1 nêu cửa chép kèm ở mục riêng `also_copied_with_them` (không id), không đổi tầng của cửa; bản đầu nối id cửa vào danh sách đã bỏ vì làm đổi nghĩa `$bước.ids` của `run_steps` | Cách chép đang đạt trên máy thật; đổi tầng cửa là đụng vào phần đó khi chưa biết có cần không |
 
 ## So với nhánh `rvt/fb-dung-thu-12-loi` @ `67bb8c0`
 

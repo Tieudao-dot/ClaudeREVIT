@@ -46,6 +46,10 @@ namespace AIchatREVIT.Tests.Tools.FbDungThu
             int set = app.IndexOf("AddinServices.RevitWindow = new AIchatREVIT.Chat.Safety.OwnerWindow(() => RevitUiCompat.ReadMainWindow(application));", StringComparison.Ordinal);
             Assert.True(set > 0 && set < app.IndexOf("ChatPaneHost.Register(", StringComparison.Ordinal), "phải đặt trước khi dựng khung chat");
 
+            // Đọc sẵn khi Revit khởi động xong, trong lượt gọi của Revit.
+            Assert.Contains("ApplicationInitialized += OnApplicationInitialized;", app);
+            Assert.Contains("private static void OnApplicationInitialized(object? sender, EventArgs e) => _ = AddinServices.RevitWindow.Handle;", app);
+
             string pane = CodeOf(RepoLayout.PathOf("src", "AIchatREVIT.Addin", "ChatPaneHost.cs"));
             Assert.Contains("new CardWindows(viewModel, _theme, AddinServices.RevitWindow)", pane);
             Assert.Contains("SkillHost.CreatePanel(uiDispatcher, _theme, AddinServices.RevitWindow, prompts)", pane);
@@ -71,7 +75,7 @@ namespace AIchatREVIT.Tests.Tools.FbDungThu
             Assert.Matches(@"new CardWindow\(_chat, _theme\);[^}]*?\bPlace\(window\);[^}]*?window\.Show\(\);", cards);
             Assert.Matches(@"private void Place\(CardWindow window\)\s*\{\s*Own\(window\);", cards);
             Assert.Matches(@"new ChoiceReportWindow\(_chat\.Desk, _theme\);\s*Own\(window\);[^}]*?window\.Show\(\);", cards);
-            Assert.Matches(@"new SkillEditorWindow\(viewModel, _theme\);\s*SetOwner\(window\);\s*return window\.ShowDialog\(\)",
+            Assert.Matches(@"new SkillEditorWindow\(viewModel, _theme\);\s*SetOwner\(window\);\s*try\s*\{\s*return window\.ShowDialog\(\)",
                 CodeOf(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "WpfSkillDialogs.cs")));
             Assert.Contains("dialog.Show(_revit.Handle)", CodeOf(RepoLayout.PathOf("src", "AIchatREVIT.Chat", "WpfProjectFolderPicker.cs")));
         }
@@ -117,20 +121,6 @@ namespace AIchatREVIT.Tests.Tools.FbDungThu
             Assert.Equal(new IntPtr(1), window.Handle);
             window.Forget();
             Assert.Equal(new IntPtr(2), window.Handle);
-        }
-
-        /// <summary>N1: kết quả <c>copy_elements</c> nêu cả cửa đi kèm; việc này chỉ để báo, làm sau khi mọi phần tử đã đứng chỗ.</summary>
-        [Fact]
-        public void TheRevitCopy_ReportsHostedCopies_WithoutChangingThem()
-        {
-            string code = CodeOf(RepoLayout.PathOf("src", "AIchatREVIT.Tools", "RevitWriter.cs"));
-            Assert.Contains("return result.Select(WithHosted).ToList();", code);
-            Assert.Contains("result.Add(WithHosted(CopyToLevel(ids, step, GetLevel(targetLevelId.Value))));", code);
-            string body = code.Substring(code.IndexOf("private IReadOnlyList<long> WithHosted(", StringComparison.Ordinal));
-            body = body.Substring(0, body.IndexOf("return all;", StringComparison.Ordinal));
-            Assert.Contains("new List<long>(created)", body); // id cũ giữ nguyên thứ tự, id đi kèm nối vào cuối
-            Assert.DoesNotMatch(@"\b(Set|SetId|SetDouble|Delete|Move|PutOnLevel|PutHostedOnLevel)\s*\(", body);
-            Assert.DoesNotMatch(@"\.\w+\s*=(?!=)", body); // gán thuộc tính (vd Pinned) cũng là sửa phần tử
         }
 
         private static string CodeOf(string file) =>

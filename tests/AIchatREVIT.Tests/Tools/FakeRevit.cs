@@ -762,7 +762,7 @@ namespace AIchatREVIT.Tests.Tools
             WriteOp();
             if (targetLevelId.HasValue)
             {
-                return new[] { FbS3CopyToLevel(ids, step, targetLevelId.Value) };
+                return new[] { AsRevitReturnsCopies(FbS3CopyToLevel(ids, step, targetLevelId.Value)) };
             }
 
             var roots = new HashSet<long>(ids);
@@ -794,7 +794,7 @@ namespace AIchatREVIT.Tests.Tools
                     }
                 }
 
-                result.Add(created);
+                result.Add(AsRevitReturnsCopies(created));
             }
 
             return result;

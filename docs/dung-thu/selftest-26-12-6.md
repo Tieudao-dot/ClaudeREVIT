@@ -95,8 +95,9 @@ Sửa trên nhánh `rvt/fb-dung-thu`, xuất phát từ `rvt/ve-shop` @ `cc9d1a9
 
 ## Nhận xét từ lần thử lại 25/12/2026 (thread Dùng thử báo)
 
-- N1. `copy_elements` với tường có cửa báo `created: 4`, không nói tới 2 cửa đi kèm. Đã sửa: Revit chép kèm cửa nhưng không trả id của chúng, nay
-  kết quả nêu cả cửa. Số khai cho cổng an toàn không đổi (đã tính cửa từ trước). Cần xem thêm: tầng ghi ở cửa vừa chép.
+- N1. `copy_elements` với tường có cửa báo `created: 4`, không nói tới 2 cửa đi kèm. Đã sửa: Revit chép kèm cửa nhưng không trả id của chúng; nay kết
+  quả có thêm mục `also_copied_with_them` (loại, tầng, số lượng). `created` và danh sách id giữ nguyên, để bước sau của `run_steps` không áp nhầm vào
+  cửa. Số khai cho cổng an toàn không đổi (đã tính cửa từ trước). Cần xem thêm: tầng ghi ở cửa vừa chép.
 - N2. Tường chép lên Tầng 3 có đỉnh ràng vào tầng gần nhất, lệch −650, không phải tầng ngay trên; hình đúng cao độ. Chưa sửa. Lý do: khi không
   tầng nào giữ được đúng độ lệch cũ, mã chọn tầng làm độ lệch nhỏ nhất. Đề xuất: đổi sang "tầng ngay trên tầng đích" thì dễ đoán hơn, nhưng độ
   lệch có thể lớn; hình không đổi ở cả hai cách. Chờ chủ dự án.
