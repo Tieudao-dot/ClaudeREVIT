@@ -104,3 +104,11 @@ Mã cuối ở `c489f53` (các commit sau chỉ là tài liệu). Build 2025–2
   `CheckPackage_LooksForTheBuildMachinePath`. Đã chạy bằng PowerShell 7.6 trên máy cloud, kể cả trên `out/` thật (227 file, đạt). Agent khác test: ĐẠT sau ba sửa nhỏ (`fb-dung-thu-test-c.md`), gồm xét cả bảng Source Link; net10.0 6310/6310. **Chưa chạy trên
   Windows, chưa chạy bằng Windows PowerShell 5.1.**
 - Bộ cài đã phát (tới 26.12.7) không đổi.
+
+## Đợt 25/12/2026: gốc S5 và N1
+
+- S5: `fb-dung-thu-s5.md` mục đầu. N1: mục `also_copied_with_them` trong kết quả `copy_elements`. N2, N3: chỉ ghi nhận (`selftest-26-12-6.md`).
+- Test độc lập ĐẠT (`fb-dung-thu-test-d.md`): net10.0 6322/6322, build 2024–2027 0 lỗi, biên dịch ba nền 0 lỗi.
+- Giới hạn đã biết: `also_copied_with_them` đếm mọi phần gắn kèm người dùng thấy được, cùng luật với số khai cho cổng, nên với tường kính có cả đố và tấm
+  kính. Chưa đo thời gian khi chép hàng trăm tường có cửa.
+- CI lượt này: chưa có kết quả lúc viết dòng này.

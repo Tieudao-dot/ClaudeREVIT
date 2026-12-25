@@ -30,5 +30,12 @@ có thể thuật lại cho khách bằng tiếng Việt. Không có con số m�
 | B11 | `create_material` | Mô tả lệnh | Ví dụ "\<Solid fill\>", dấu \< \> không bắt buộc | S11 |
 | B12 | `create_stairs` | Revit từ chối gỡ lan can | "Could not remove the railings Revit made for the stairs: Revit refused to delete them." (cầu thang vẫn được tạo) | S10 |
 
+### Thêm 25/12/2026, CHƯA duyệt (tiếng Anh cho trợ lý)
+
+| # | Lệnh | Khi nào | Câu mới | Lỗi |
+| --- | --- | --- | --- | --- |
+| B13 | `copy_elements` | Có phần tử được chép kèm (cửa trên tường) | Mục `also_copied_with_them`: loại, tầng, số lượng | N1 |
+| B14 | `copy_elements` | Đã chép xong nhưng không đọc được phần chép kèm | "The copy succeeded, but what came along with the copied elements could not be read; use list_elements to check." | N1 |
+
 Nguyên văn từng câu: mục "Chờ chủ dự án duyệt" trong `docs/ban-giao/fb-dung-thu-s5.md`, `-s12.md`, `-s234.md`, `-s6789.md`,
 `-s10-s11.md`.
