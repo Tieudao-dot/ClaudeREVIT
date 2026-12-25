@@ -152,18 +152,37 @@ namespace AIchatREVIT.Chat.ViewModels
             Refresh();
         }
 
-        internal void TurnStarted() => _log?.OpenList();
+        /// <param name="continues">Lượt tự làm tiếp của cùng tin: danh sách tự chọn gộp với lượt trước.</param>
+        internal void TurnStarted(bool continues = false)
+        {
+            _carried = continues ? _lastTurnItems : NoChoices;
+            _log?.OpenList();
+        }
+
+        private IReadOnlyList<string> _carried = NoChoices;
+        private IReadOnlyList<string> _lastTurnItems = NoChoices;
+
+        /// <summary>Số điều tự chọn của tin vừa đóng (gộp cả lượt nối; không phải của báo cáo đang giữ từ tin trước).</summary>
+        internal int LastTurnChoiceCount => _lastTurnItems.Count;
 
         /// <summary>Lượt kết thúc (xong, Dừng, lỗi). <paramref name="showWindow"/> false khi khung chat đang đóng hẳn.</summary>
         internal void TurnEnded(bool showWindow)
         {
-            IReadOnlyList<string>? items = _log?.CloseList();
-            if (!showWindow || items == null || items.Count == 0)
+            IReadOnlyList<string> own = _log?.CloseList() ?? NoChoices;
+            var items = new List<string>(_carried);
+            items.AddRange(own);
+            _lastTurnItems = items;
+            if (!showWindow || own.Count == 0 && items.Count == 0)
             {
                 return;
             }
 
             SetReport(items);
+            if (own.Count == 0)
+            {
+                return; // chỉ còn điều của lượt trước, đã mở cửa sổ rồi
+            }
+
             ReportRequested?.Invoke(this, EventArgs.Empty);
         }
 

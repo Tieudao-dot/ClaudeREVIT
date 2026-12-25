@@ -77,7 +77,8 @@ namespace AIchatREVIT.Chat.Projects
                 instruction += " " + ChatTexts.ProjectReadRevitWarning(question.RevitFiles, question.RevitBytes);
             }
             var request = new ApprovalRequest(SafetyTexts.DialogTitle, instruction, string.Empty, question.Files,
-                new[] { ChatTexts.ProjectReadYes, ChatTexts.ProjectReadNo }, declineIndex: 1);
+                new[] { ChatTexts.ProjectReadYes, ChatTexts.ProjectReadNo }, declineIndex: 1,
+                automatic: new AutoApproval(CardEnd.AutoApprovedReadFiles, 0, project, question.Files.Count, question.Files));
             bool busy = false;
             ApprovalResponse answer = _broker.Ask(request, () =>
             {

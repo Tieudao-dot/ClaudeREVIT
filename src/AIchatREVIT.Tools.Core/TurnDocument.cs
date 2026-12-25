@@ -111,7 +111,10 @@ namespace AIchatREVIT.Tools.Core
         {
             _confirmation = confirmation ?? throw new ArgumentNullException(nameof(confirmation));
             _misses = (confirmation as ApprovalBroker)?.Misses ?? new CardMissMemory();
+            _auto = (confirmation as ApprovalBroker)?.Auto;
         }
+
+        private readonly AutoTurn? _auto;
 
         private readonly CardMissMemory _misses;
 
@@ -152,6 +155,13 @@ namespace AIchatREVIT.Tools.Core
             {
                 turn.Use(target, backend.DocumentTitle);
                 return;
+            }
+
+            // Lượt "Tự động" (quyết định tự chọn của luồng chính 25/12): không hỏi và cũng không ghi sang file khác.
+            if (_auto?.IsOn == true)
+            {
+                _auto.NoteFileRefused(backend.DocumentTitle);
+                throw new SafetyRefusalException(FileSwitchTexts.AutomaticRefused, declinedByUser: false);
             }
 
             CancellationToken stop = current!.Stop;
@@ -209,6 +219,9 @@ namespace AIchatREVIT.Tools.Core
 
         public const string Declined = "The user did not allow writing into the Revit file they are viewing now (they switched files after sending "
             + "the message). Nothing was changed. Do not retry; ask the user which file to work in.";
+
+        public const string AutomaticRefused = "Automatic mode: the user switched to another Revit file after sending the message, and automatic mode "
+            + "never writes into a file other than the one the message was sent from. Nothing was changed. Do not retry; say so in your report.";
 
         public const string EarlierTurn = "This command belongs to an earlier message that was stopped or has finished. Nothing was changed. "
             + "Do not retry it unless the user asks again.";

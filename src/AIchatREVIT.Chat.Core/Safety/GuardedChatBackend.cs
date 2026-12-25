@@ -175,6 +175,11 @@ namespace AIchatREVIT.Chat.Safety
 
         public async Task RunTurnAsync(ChatTurnRequest request, IChatTurnSink sink, CancellationToken cancellationToken)
         {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
             if (sink == null)
             {
                 throw new ArgumentNullException(nameof(sink));
@@ -197,7 +202,11 @@ namespace AIchatREVIT.Chat.Safety
 
             // Lượt mới: cổng an toàn đếm lại số phần tử cộng dồn. Lỗi ở đây để lọt ra: không chạy lượt khi không chắc cổng đã
             // biết lượt mới (cổng chưa biết thì vẫn cộng dồn tiếp, tức chặt hơn chứ không lỏng hơn).
-            _turnStarted?.Invoke();
+            // Lượt add-in tự gửi để làm tiếp (chế độ "Tự động") vẫn là việc của tin trước: không đặt lại bộ đếm (chặt hơn).
+            if (!request.ContinuesTurn)
+            {
+                _turnStarted?.Invoke();
+            }
 
             if (_notices == null)
             {

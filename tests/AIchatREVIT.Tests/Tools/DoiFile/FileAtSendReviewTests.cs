@@ -158,7 +158,8 @@ namespace AIchatREVIT.Tests.Tools.DoiFile
                 }
             }
 
-            Assert.Equal(5, calls.Count);
+            // 25/12/2026: thêm đúng một đường bắt đầu lượt, lượt add-in tự làm tiếp ở chế độ "Tự động" (mang file của lượt trước).
+            Assert.Equal(6, calls.Count);
             Assert.All(calls, args => Assert.Matches(@"(CaptureDocument\(\)|,\s*document)\)$", args));
             Assert.Contains("Document = turn.Document", Assert.Single(requests));
         }

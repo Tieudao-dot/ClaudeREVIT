@@ -354,7 +354,10 @@ namespace AIchatREVIT.Tests.Ux
             string[] names = typeof(ChatTurnRequest).GetProperties(BindingFlags.Public | BindingFlags.Instance).Select(p => p.Name).OrderBy(n => n).ToArray();
             // Feedback F2 (22/12/2026): thêm đúng một thứ là file khách tự đính kèm vào tin; vẫn không có liên hệ hay lời chào.
             // 24/12/2026: Document (file lúc bấm gửi) chỉ cho thẻ "ghi vào file này?" trong add-in; bên chạy Claude không đọc (kiểm dưới đây).
-            Assert.Equal(new[] { "Attachments", "Document", "Preview", "Text" }, names);
+            // 25/12/2026: thêm hai cờ của chế độ "Tự động" (Auto, ContinuesTurn), đều là bool do khung chat đặt, không chở chữ.
+            Assert.Equal(new[] { "Attachments", "Auto", "ContinuesTurn", "Document", "Preview", "Text" }, names);
+            Assert.Equal(typeof(bool), typeof(ChatTurnRequest).GetProperty("Auto")!.PropertyType);
+            Assert.Equal(typeof(bool), typeof(ChatTurnRequest).GetProperty("ContinuesTurn")!.PropertyType);
             foreach (string file in Directory.EnumerateFiles(RepoLayout.PathOf("src", "AIchatREVIT.Agent"), "*.cs", SearchOption.AllDirectories))
             {
                 Assert.DoesNotMatch(@"\.Document\b", File.ReadAllText(file));

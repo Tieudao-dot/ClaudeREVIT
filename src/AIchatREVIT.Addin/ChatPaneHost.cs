@@ -162,7 +162,7 @@ namespace AIchatREVIT.Addin
                 var prompts = new CardPrompts();
                 var uiDispatcher = new WpfUiDispatcher(Dispatcher.CurrentDispatcher);
                 var viewModel = new ChatViewModel(
-                    SafetyServices.Guard(claude.Backend),
+                    new AutoChatBackend(SafetyServices.Guard(claude.Backend), SafetyServices.AutoTurn), // ô "Tự động": công tắc theo lượt và lời dặn
                     uiDispatcher,
                     claude.Account,
                     prompts);
@@ -235,6 +235,7 @@ namespace AIchatREVIT.Addin
                 ContextUsageLog.Attach(claude.Backend); // logs\context.log: chỉ có số
                 viewModel.AttachIntro(SafetyServices.IntroLines); // 15/12/2026: mục Cài đặt > Giới thiệu
                 viewModel.AttachPreview(SafetyServices.Preview); // đợt N10: nút Xem trước, thẻ Sẽ làm
+                viewModel.AttachAuto(SafetyServices.AutoTurn); // ô tick "Tự động" (bên trả lời đã bọc AutoChatBackend ở trên)
                 viewModel.AttachFileTools(new WpfAttachmentPicker(), new WpfImagePreparer()); // feedback F2: đính kèm ảnh, Word theo tin
                 PromptHost.Attach(viewModel); // đợt N8: gợi ý câu lệnh, Làm lại câu trước, Đính kèm bảng
                 UndoHost.Attach(viewModel, uiDispatcher); // đợt LV1-HT: nút Hoàn tác (sau thẻ xác nhận và Cài đặt; công tắc mặc định tắt)

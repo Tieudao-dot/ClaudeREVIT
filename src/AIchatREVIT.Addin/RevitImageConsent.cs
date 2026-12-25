@@ -51,7 +51,11 @@ namespace AIchatREVIT.Addin
 
             public Task RunTurnAsync(ChatTurnRequest request, IChatTurnSink sink, CancellationToken cancellationToken)
             {
-                _images.NewChatTurn();
+                if (request?.ContinuesTurn != true) // lượt tự làm tiếp: số ảnh đếm tiếp
+                {
+                    _images.NewChatTurn();
+                }
+
                 return _inner.RunTurnAsync(request, sink, cancellationToken);
             }
 

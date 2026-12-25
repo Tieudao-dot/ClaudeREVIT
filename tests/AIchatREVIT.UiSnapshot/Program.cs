@@ -353,6 +353,7 @@ namespace AIchatREVIT.UiSnapshot
                         new WriteIntent(ToolNames.CreateWalls, 4, false, "Vẽ 4 tường Generic - 200mm ở Level 1, cao 3000 mm.", new[] { "Tường bao 10 000 × 8 000 mm" }),
                         new WriteIntent(ToolNames.PlaceDoorWindow, 1, false, "Đặt 1 cửa đi Single-Flush 900 × 2100 mm."),
                     })));
+                    chat.ViewModel.AttachAuto(new AutoTurn()); // ô tick "Tự động" trên nút Xem trước
                     chat.Backend.Enqueue(ScriptedBackend.PreviewTurn);
                     chat.WaitAccount();
                     chat.ViewModel.TogglePreviewCommand.Execute(null);

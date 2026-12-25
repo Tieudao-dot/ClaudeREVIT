@@ -94,7 +94,10 @@ namespace AIchatREVIT.Chat.Projects
         }
 
         /// <summary>Lượt chat bắt đầu. Huỷ <paramref name="stop"/> (khách bấm Dừng) thì mọi việc đọc của lượt dừng.</summary>
-        internal ProjectTurn StartReadingTurn(CancellationToken stop)
+        private ProjectTurn? _lastTurn;
+
+        /// <param name="continues">Lượt tự làm tiếp của cùng tin: giữ những gì đã đếm (file đã đọc, file Revit, số chữ).</param>
+        internal ProjectTurn StartReadingTurn(CancellationToken stop, bool continues = false)
         {
             var turn = new ProjectTurn(CancellationTokenSource.CreateLinkedTokenSource(stop));
             ProjectTurn? previous;
@@ -102,6 +105,15 @@ namespace AIchatREVIT.Chat.Projects
             {
                 previous = _turn;
                 _turn = turn;
+                if (continues && _lastTurn != null)
+                {
+                    turn.Approved.UnionWith(_lastTurn.Approved);
+                    turn.ApprovedRevit.UnionWith(_lastTurn.ApprovedRevit);
+                    turn.OpenedRevit.UnionWith(_lastTurn.OpenedRevit);
+                    turn.CharsSinceConsent = _lastTurn.CharsSinceConsent;
+                }
+
+                _lastTurn = turn;
             }
 
             previous?.Cancel();
@@ -383,7 +395,7 @@ namespace AIchatREVIT.Chat.Projects
                 throw new ArgumentNullException(nameof(request));
             }
 
-            ProjectTurn turn = _session.StartReadingTurn(cancellationToken);
+            ProjectTurn turn = _session.StartReadingTurn(cancellationToken, request.ContinuesTurn);
             try
             {
                 string? outline = null;

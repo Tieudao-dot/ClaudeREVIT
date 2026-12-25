@@ -111,7 +111,7 @@ namespace AIchatREVIT.Addin
                 // Lớp dự án phải bọc NGOÀI CÙNG: danh sách lệnh của nó đổi theo file đang mở, CompositeToolProvider thì chụp danh sách
                 // một lần lúc dựng (bọc ngược lại là mất bốn lệnh dự án). Hai lệnh hỏi đáp chỉ-đọc nên không bị chặn chờ quy tắc.
                 provider = McpToolChain.Compose(provider,
-                    new CommandLoggedTools(new UserDialogTools(SafetyServices.Questions, SafetyServices.Choices), SafetyServices.Log),
+                    new CommandLoggedTools(new UserDialogTools(SafetyServices.Questions, SafetyServices.Choices, SafetyServices.AutoTurn), SafetyServices.Log),
                     all => ProjectHost.WithProjects(all, SafetyServices.Log), // + lệnh thư mục dự án (chỉ hiện khi file đang mở thuộc dự án)
                     packs: tools); // lệnh của gói (vẽ shop) chỉ hiện khi gói bật
                 int toolCount = provider.ListTools().Count;

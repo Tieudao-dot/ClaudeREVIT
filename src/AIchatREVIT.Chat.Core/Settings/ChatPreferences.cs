@@ -16,9 +16,10 @@ namespace AIchatREVIT.Chat.Settings
     {
         public static readonly ChatPreferences Default = new ChatPreferences(null, ClaudeEffort.Default);
 
-        public ChatPreferences(string? model, ClaudeEffort effort, bool onDemandTools = false, bool autoUndo = false, int fontScalePercent = ChatFontScale.DefaultPercent, bool muteAnswerSound = false)
+        public ChatPreferences(string? model, ClaudeEffort effort, bool onDemandTools = false, bool autoUndo = false, int fontScalePercent = ChatFontScale.DefaultPercent, bool muteAnswerSound = false, bool autoWarningSeen = false)
         {
             MuteAnswerSound = muteAnswerSound;
+            AutoWarningSeen = autoWarningSeen;
             FontScalePercent = ChatFontScale.Normalize(fontScalePercent);
             OnDemandTools = onDemandTools;
             AutoUndo = autoUndo;
@@ -43,17 +44,22 @@ namespace AIchatREVIT.Chat.Settings
         /// <summary>Feedback F3: khách tắt tiếng báo khi chờ trả lời (mặc định có tiếng).</summary>
         public bool MuteAnswerSound { get; }
 
-        public ChatPreferences WithOnDemandTools(bool value) => new ChatPreferences(Model, Effort, value, AutoUndo, FontScalePercent, MuteAnswerSound);
+        public ChatPreferences WithOnDemandTools(bool value) => new ChatPreferences(Model, Effort, value, AutoUndo, FontScalePercent, MuteAnswerSound, AutoWarningSeen);
 
-        public ChatPreferences WithAutoUndo(bool value) => new ChatPreferences(Model, Effort, OnDemandTools, value, FontScalePercent, MuteAnswerSound);
+        public ChatPreferences WithAutoUndo(bool value) => new ChatPreferences(Model, Effort, OnDemandTools, value, FontScalePercent, MuteAnswerSound, AutoWarningSeen);
 
-        public ChatPreferences WithModel(string? model) => new ChatPreferences(model, Effort, OnDemandTools, AutoUndo, FontScalePercent, MuteAnswerSound);
+        public ChatPreferences WithModel(string? model) => new ChatPreferences(model, Effort, OnDemandTools, AutoUndo, FontScalePercent, MuteAnswerSound, AutoWarningSeen);
 
-        public ChatPreferences WithEffort(ClaudeEffort effort) => new ChatPreferences(Model, effort, OnDemandTools, AutoUndo, FontScalePercent, MuteAnswerSound);
+        public ChatPreferences WithEffort(ClaudeEffort effort) => new ChatPreferences(Model, effort, OnDemandTools, AutoUndo, FontScalePercent, MuteAnswerSound, AutoWarningSeen);
 
-        public ChatPreferences WithFontScale(int percent) => new ChatPreferences(Model, Effort, OnDemandTools, AutoUndo, percent, MuteAnswerSound);
+        public ChatPreferences WithFontScale(int percent) => new ChatPreferences(Model, Effort, OnDemandTools, AutoUndo, percent, MuteAnswerSound, AutoWarningSeen);
 
-        public ChatPreferences WithMuteAnswerSound(bool value) => new ChatPreferences(Model, Effort, OnDemandTools, AutoUndo, FontScalePercent, value);
+        public ChatPreferences WithMuteAnswerSound(bool value) => new ChatPreferences(Model, Effort, OnDemandTools, AutoUndo, FontScalePercent, value, AutoWarningSeen);
+
+        /// <summary>Khách đã đọc và đồng ý lời báo khi tick "Tự động" lần đầu. KHÔNG bật được chế độ: trạng thái tick không lưu ra đĩa.</summary>
+        public bool AutoWarningSeen { get; }
+
+        public ChatPreferences WithAutoWarningSeen() => new ChatPreferences(Model, Effort, OnDemandTools, AutoUndo, FontScalePercent, MuteAnswerSound, true);
 
         public ClaudeRunPreferences ToRunPreferences() => ClaudeRunPreferences.FromSaved(Model, Effort, OnDemandTools);
     }
@@ -131,7 +137,7 @@ namespace AIchatREVIT.Chat.Settings
                     && root.Kind == JsonKind.Object)
                 {
                     return new ChatPreferences(root["model"].AsString, ParseEffort(root["effort"].AsString), root["onDemandTools"].AsBoolean == true, root["autoUndo"].AsBoolean == true,
-                        ReadFontScale(root["fontScale"]), root["muteAnswerSound"].AsBoolean == true);
+                        ReadFontScale(root["fontScale"]), root["muteAnswerSound"].AsBoolean == true, root["autoWarningSeen"].AsBoolean == true);
                 }
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -181,6 +187,11 @@ namespace AIchatREVIT.Chat.Settings
             if (preferences.MuteAnswerSound)
             {
                 json.Add("muteAnswerSound", true); // Như trên: chỉ ghi khi tắt tiếng.
+            }
+
+            if (preferences.AutoWarningSeen)
+            {
+                json.Add("autoWarningSeen", true); // Chỉ là "đã xem lời báo".
             }
 
             string temporary = Path + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp";

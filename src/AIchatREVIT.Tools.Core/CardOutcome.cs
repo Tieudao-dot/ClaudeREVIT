@@ -5,8 +5,8 @@ using System.Linq;
 namespace AIchatREVIT.Tools.Core
 {
     /// <summary>
-    /// Vì sao một thẻ hỏi kết thúc (lỗi dùng thử S5). Chỉ <see cref="Yes"/> là đồng ý; mọi giá trị khác, kể cả giá trị lạ, đều là
-    /// "Không". Tên giá trị đi vào nhật ký lệnh và gói báo lỗi: tên cố định, không kèm chữ nào của khách.
+    /// Vì sao một thẻ hỏi kết thúc (lỗi dùng thử S5). Chỉ <see cref="Yes"/> (khách bấm) và các mã <c>AutoApproved…</c> (lượt "Tự động") là đồng ý; mọi giá trị
+    /// khác, kể cả giá trị lạ, đều là "Không". Tên giá trị đi vào nhật ký lệnh và gói báo lỗi: tên cố định, không kèm chữ nào của khách.
     /// </summary>
     public enum CardEnd
     {
@@ -42,6 +42,17 @@ namespace AIchatREVIT.Tools.Core
         WaiterFailed,
         WaiterReturnedEarly,
         BadChoice,
+
+        // Lượt "Tự động" (chủ dự án chốt 25/12/2026): add-in tự đồng ý, khách không bấm. Mã riêng theo loại thẻ, không lẫn với Yes.
+        AutoApprovedDelete,
+        AutoApprovedManyElements,
+        AutoApprovedTurnTotal,
+        AutoApprovedPlan,
+        AutoApprovedProjectData,
+        AutoApprovedIrreversible,
+        AutoApprovedExport,
+        AutoApprovedReadFiles,
+        AutoApprovedViewImage,
     }
 
     public static class CardEnds
@@ -50,8 +61,11 @@ namespace AIchatREVIT.Tools.Core
             end == CardEnd.ButtonNo || end == CardEnd.EscapeOrClose || end == CardEnd.StopOrNewChat || end == CardEnd.Timeout || end == CardEnd.Cancelled
             || end == CardEnd.WindowClosedExternally;
 
+        /// <summary>Add-in tự đồng ý ở lượt "Tự động".</summary>
+        public static bool IsAutoApproval(CardEnd end) => end >= CardEnd.AutoApprovedDelete && end <= CardEnd.AutoApprovedViewImage;
+
         /// <summary>Không phải đồng ý, cũng không phải khách từ chối.</summary>
-        public static bool CouldNotAsk(CardEnd end) => end != CardEnd.Yes && !IsUserRefusal(end);
+        public static bool CouldNotAsk(CardEnd end) => end != CardEnd.Yes && !IsAutoApproval(end) && !IsUserRefusal(end);
     }
 
     /// <summary>Các thẻ đã kết thúc trong một đoạn việc.</summary>

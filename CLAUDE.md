@@ -1908,6 +1908,11 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 - Vẽ shop, test tổng thể (24/12/2026, chi tiết `docs/ban-giao/ve-shop-tong.md`): kịch bản tám bước hai dự án hai file và chốt đổi file với mọi lệnh ghi của gói ở
   `tests/AIchatREVIT.Tests/Gop/VeShopTongTests.cs`. `WriteToolSamples` chỉ gồm lệnh lõi; lệnh của gói lấy mẫu ở `PackWriteSamples`: test quét "mọi lệnh ghi" mới phải gộp cả hai.
 
+- Chế độ "Tự động" (25/12/2026, chi tiết `docs/ban-giao/tu-dong.md`): công tắc duy nhất `Tools.Core/AutoTurn.cs`, chỉ
+  `Chat.Core/Safety/AutoChatBackend.cs` bật, theo lượt; chỉ `ApprovalBroker.Ask` tự đồng ý thẻ mang `AutoApproval` (mặc
+  định không; thẻ đổi file không bao giờ). Thẻ xác nhận mới muốn tự đồng ý thì phải đánh dấu và thêm mã `CardEnd`;
+  `Tools/TuDong/AutoApprovalTests` canh.
+
 ## Danh bạ thread (cập nhật khi thêm thread)
 
 | Thread | Session id | Phạm vi |

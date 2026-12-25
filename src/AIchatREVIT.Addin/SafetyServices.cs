@@ -53,10 +53,13 @@ namespace AIchatREVIT.Addin
             {
                 lock (Sync)
                 {
-                    return _approvals ?? (_approvals = new ApprovalBroker());
+                    return _approvals ?? (_approvals = new ApprovalBroker(auto: AutoTurn));
                 }
             }
         }
+
+        /// <summary>Công tắc của chế độ "Tự động": chỉ khung chat (AutoChatBackend) bật, theo từng lượt.</summary>
+        public static AutoTurn AutoTurn { get; } = new AutoTurn();
 
         /// <summary>Feedback F3: nơi đưa câu hỏi của trợ lý (<c>ask_user</c>) lên cửa sổ thẻ; không dính gì tới cổng an toàn.</summary>
         public static QuestionBroker Questions { get; } = new QuestionBroker(ChatTexts.WindowClose);

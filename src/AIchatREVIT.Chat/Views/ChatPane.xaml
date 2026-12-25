@@ -576,6 +576,15 @@
                            Margin="{DynamicResource CR.BlockMargin}"
                            TextWrapping="Wrap"
                            Visibility="{Binding IsInputLocked, Converter={StaticResource BoolToVisibility}}" />
+                <!-- Đang bật "Tự động": dòng nhắc để khách không quên tắt. -->
+                <TextBlock DockPanel.Dock="Top"
+                           x:Name="AutoModeReminder"
+                           Text="{x:Static chat:ChatTexts.AutoModeReminder}"
+                           Foreground="{DynamicResource CR.TextSecondary}"
+                           FontWeight="{DynamicResource CR.StrongFontWeight}"
+                           Margin="{DynamicResource CR.BlockMargin}"
+                           TextWrapping="Wrap"
+                           Visibility="{Binding IsAutoMode, Converter={StaticResource BoolToVisibility}}" />
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -649,6 +658,17 @@
 
                     <!-- Nút "Xem trước" (đợt N10, mặc định tắt) xếp trên nút Gửi / Dừng; chỉ hiện khi add-in đã gắn cổng xem trước; khoá khi đang chạy một lượt. -->
                     <StackPanel Grid.Column="1" VerticalAlignment="Bottom">
+                        <!-- Ô tick "Tự động" (chủ dự án chốt 25/12/2026): trợ lý không hỏi lại, add-in tự đồng ý các thẻ; khoá khi đang chạy. -->
+                        <CheckBox x:Name="AutoModeCheck"
+                                  Margin="{DynamicResource CR.ControlGap}"
+                                  Foreground="{DynamicResource CR.Text}"
+                                  VerticalContentAlignment="Center"
+                                  Content="{x:Static chat:ChatTexts.AutoModeToggle}"
+                                  ToolTip="{x:Static chat:ChatTexts.AutoModeToolTip}"
+                                  AutomationProperties.Name="{x:Static chat:ChatTexts.AutoModeToggle}"
+                                  IsChecked="{Binding IsAutoMode, Mode=TwoWay}"
+                                  IsEnabled="{Binding CanToggleAutoMode}"
+                                  Visibility="{Binding HasAutoMode, Converter={StaticResource BoolToVisibility}}" />
                         <ToggleButton x:Name="PreviewToggle"
                                       Margin="{DynamicResource CR.ControlGap}"
                                       Content="{x:Static chat:ChatTexts.PreviewToggle}"

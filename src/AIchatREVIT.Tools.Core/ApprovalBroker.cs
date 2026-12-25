@@ -11,7 +11,7 @@ namespace AIchatREVIT.Tools.Core
     {
         public ApprovalRequest(string title, string instruction, string content, IReadOnlyList<string> lines, IReadOnlyList<string> choices, int declineIndex,
             string? checkBoxText = null, string? hint = null, bool isNotice = false, IReadOnlyList<long>? showElementIds = null,
-            bool inChatPane = false, bool isQuestion = false)
+            bool inChatPane = false, bool isQuestion = false, AutoApproval? automatic = null)
         {
             if (choices == null || choices.Count == 0)
             {
@@ -35,7 +35,19 @@ namespace AIchatREVIT.Tools.Core
             ShowElementIds = showElementIds ?? new long[0];
             InChatPane = inChatPane;
             IsQuestion = isQuestion;
+            if (automatic != null && (automatic.Choice < 0 || automatic.Choice >= choices.Count || automatic.Choice == declineIndex))
+            {
+                throw new ArgumentOutOfRangeException(nameof(automatic));
+            }
+
+            Automatic = automatic;
         }
+
+        /// <summary>
+        /// Thẻ này tự đồng ý được ở lượt "Tự động" (và đồng ý là nút nào). Mặc định null: KHÔNG, luôn hỏi khách (thẻ đổi file, câu hỏi,
+        /// thông báo, hoàn tác…).
+        /// </summary>
+        public AutoApproval? Automatic { get; }
 
         /// <summary>
         /// Câu hỏi của trợ lý (<c>ask_user</c>): trả lời nó không cấp quyền gì. Thẻ của cổng xếp sau câu hỏi này thì
@@ -197,8 +209,9 @@ namespace AIchatREVIT.Tools.Core
         private Func<CardEnd>? _whyNotVisible;
         private IApprovalWaiter _waiter;
 
-        public ApprovalBroker(TimeSpan? timeout = null, IApprovalWaiter? waiter = null)
+        public ApprovalBroker(TimeSpan? timeout = null, IApprovalWaiter? waiter = null, AutoTurn? auto = null)
         {
+            Auto = auto;
             _timeout = timeout ?? SafetyLimits.ApprovalAnswerTimeout;
             if (_timeout <= TimeSpan.Zero)
             {
@@ -207,6 +220,9 @@ namespace AIchatREVIT.Tools.Core
 
             _waiter = waiter ?? new BlockingApprovalWaiter();
         }
+
+        /// <summary>Công tắc của chế độ "Tự động"; null = không bao giờ tự đồng ý. Chỉ đặt lúc dựng.</summary>
+        internal AutoTurn? Auto { get; }
 
         /// <summary>Đếm lần "chưa hỏi được" liên tiếp, dùng chung cho mọi nơi hỏi qua broker này.</summary>
         public CardMissMemory Misses { get; } = new CardMissMemory();
@@ -242,9 +258,23 @@ namespace AIchatREVIT.Tools.Core
 
             ConfirmationText text = SafetyTexts.Confirmation(intent);
             var request = new ApprovalRequest(text.Title, text.Instruction, text.Content, text.Lines,
-                new[] { SafetyTexts.ConfirmYes, SafetyTexts.ConfirmNo }, declineIndex: 1, showElementIds: intent.ElementIds);
+                new[] { SafetyTexts.ConfirmYes, SafetyTexts.ConfirmNo }, declineIndex: 1, showElementIds: intent.ElementIds, automatic: AutomaticFor(intent));
             ApprovalResponse answer = Ask(request);
             return answer.Choice == 0;
+        }
+
+        /// <summary>Loại thẻ của cổng khi tự đồng ý (mã nhật ký và dòng báo cáo). Theo đúng thứ tự xét của thẻ.</summary>
+        private static AutoApproval AutomaticFor(WriteIntent intent)
+        {
+            CardEnd kind = intent.Destructive ? CardEnd.AutoApprovedDelete
+                : intent.IsProjectData ? CardEnd.AutoApprovedProjectData
+                : intent.IrreversibleWarning != null ? CardEnd.AutoApprovedIrreversible
+                : intent.Plan != null ? CardEnd.AutoApprovedPlan
+                : intent.IsExport ? CardEnd.AutoApprovedExport
+                : intent.ElementCount > SafetyLimits.ConfirmAboveElementCount || intent.ElementCount < 0 ? CardEnd.AutoApprovedManyElements
+                : CardEnd.AutoApprovedTurnTotal;
+            int count = kind == CardEnd.AutoApprovedExport ? intent.ExportItems : kind == CardEnd.AutoApprovedPlan ? intent.Plan!.Total : intent.ElementCount;
+            return new AutoApproval(kind, 0, OneLineText.Flatten(intent.Summary), count);
         }
 
         /// <summary>Thẻ "ghi vào file này?" khi khách đổi file sau khi gửi tin. True chỉ khi khách bấm "Ghi vào file này".</summary>
@@ -270,7 +300,8 @@ namespace AIchatREVIT.Tools.Core
                 new string[0],
                 new[] { ImageConsentTexts.AllowThisTime, ImageConsentTexts.AllowUntilRevitCloses, ImageConsentTexts.Decline },
                 declineIndex: 2,
-                checkBoxText: ImageConsentTexts.TurnOffCheckBox);
+                checkBoxText: ImageConsentTexts.TurnOffCheckBox,
+                automatic: new AutoApproval(CardEnd.AutoApprovedViewImage, 0, OneLineText.Flatten(request.ViewName), request.ImageCount)); // "lần này"
             ApprovalResponse answer = Ask(card);
             if (answer.Choice < 0)
             {
@@ -307,6 +338,14 @@ namespace AIchatREVIT.Tools.Core
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            // Lượt "Tự động": CHỖ DUY NHẤT add-in tự đồng ý. Chỉ thẻ được đánh dấu, chỉ khi lượt tự động đang chạy và chưa Dừng.
+            AutoApproval? automatic = request.Automatic;
+            if (automatic != null && Auto != null && Auto.TryApprove(automatic, cancel))
+            {
+                CardTrace.Record(automatic.Kind);
+                return new ApprovalResponse(automatic.Choice, false, automatic.Kind);
             }
 
             using (CallWaitClock.Pause())
@@ -490,7 +529,7 @@ namespace AIchatREVIT.Tools.Core
 
             if (result.Choice < 0)
             {
-                return ApprovalResponse.Ended(result.End == CardEnd.Yes ? CardEnd.Unknown : result.End);
+                return ApprovalResponse.Ended(result.End == CardEnd.Yes || CardEnds.IsAutoApproval(result.End) ? CardEnd.Unknown : result.End);
             }
 
             CardEnd end = result.Choice != request.DeclineIndex ? CardEnd.Yes

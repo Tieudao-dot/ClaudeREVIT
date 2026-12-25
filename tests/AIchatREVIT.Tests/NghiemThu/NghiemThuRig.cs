@@ -60,7 +60,8 @@ namespace AIchatREVIT.Tests.NghiemThu
         public NghiemThuRig(TimeSpan? busyTimeout = null, bool acceptFirstRun = true, Func<ClaudeProgram?>? locateClaude = null, ISkillPdfRenderer? pdf = null,
             IImageConsent? imageConsent = null, IReadOnlyList<ToolSpec>? extraTools = null, string? rulesText = null, bool chatCards = false,
             TimeSpan? approvalTimeout = null, ToolProgressHub? progress = null,
-            Func<NghiemThuRig, IMcpToolProvider, IMcpToolProvider>? wrapTools = null, Func<NghiemThuRig, IChatBackend, IChatBackend>? wrapBackend = null)
+            Func<NghiemThuRig, IMcpToolProvider, IMcpToolProvider>? wrapTools = null, Func<NghiemThuRig, IChatBackend, IChatBackend>? wrapBackend = null,
+            AutoTurn? auto = null)
         {
             DataDirectory = Path.Combine(_temp.Path, "LocalAppData", "AIchatREVIT");
             Directory.CreateDirectory(DataDirectory);
@@ -90,7 +91,7 @@ namespace AIchatREVIT.Tests.NghiemThu
             if (chatCards)
             {
                 Card = new ApprovalCardViewModel(new InlineUiDispatcher(), TimeSpan.Zero);
-                Approvals = new ApprovalBroker(approvalTimeout ?? TimeSpan.FromSeconds(30));
+                Approvals = new ApprovalBroker(approvalTimeout ?? TimeSpan.FromSeconds(30), auto: auto);
                 Approvals.Attach(Card, () => PaneShown);
                 imageConsent = imageConsent ?? Approvals;
             }
@@ -148,12 +149,20 @@ namespace AIchatREVIT.Tests.NghiemThu
             // Như SafetyServices.Guard: lượt mới thì cổng an toàn đếm lại số phần tử cộng dồn (bước test tổng thể).
             // Đợt N6: lượt mới thì số ảnh view cũng đếm lại (add-in: RevitImageConsent.CountImageTurns bọc ngoài GuardedChatBackend).
             // Đợt N10: lớp báo cổng Xem trước nằm BÊN TRONG lớp chặn lần chạy đầu (như SafetyServices.Guard).
-            Chat = new ChatViewModel(new GuardedChatBackend(new PreviewChatBackend(wrapBackend?.Invoke(this, Backend) ?? Backend, PreviewSession), () => FirstRun.IsComplete, Notices, () =>
+            IChatBackend guarded = new GuardedChatBackend(new PreviewChatBackend(wrapBackend?.Invoke(this, Backend) ?? Backend, PreviewSession), () => FirstRun.IsComplete, Notices, () =>
             {
                 Images.NewChatTurn();
                 Gate.BeginTurn();
                 Revit.FamilyLibrary.NewChatMessage(); // bước gộp GB: như SafetyServices.Guard, số lần nạp family (M5) đếm theo lượt chat
-            }), new InlineUiDispatcher());
+            });
+            // Chế độ "Tự động": như ChatPaneHost, AutoChatBackend bọc NGOÀI lớp chặn lần chạy đầu.
+            Chat = new ChatViewModel(auto == null ? guarded : new AutoChatBackend(guarded, auto), new InlineUiDispatcher());
+            if (auto != null)
+            {
+                Chat.AttachSettings(new AIchatREVIT.Chat.Settings.MemoryChatPreferencesStore(AIchatREVIT.Chat.Settings.ChatPreferences.Default.WithAutoWarningSeen()), _ => { });
+                Chat.AttachAuto(auto);
+            }
+
             Panel = new SkillsPanelViewModel(Library, new InlineUiDispatcher(), Dialogs, Opener, pdf, TimeSpan.FromMilliseconds(300));
             Chat.AttachSkills(Panel);
             Chat.AttachPreview(PreviewSession); // đợt N10, như ChatPaneHost

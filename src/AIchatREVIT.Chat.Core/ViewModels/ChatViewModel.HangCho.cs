@@ -23,6 +23,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private IReadOnlyList<TurnAttachment> _queuedAttachments = Array.Empty<TurnAttachment>();
         private string _queuedDocument = string.Empty;
         private TurnDocument? _queuedTurnDocument;
+        private bool _queuedAuto;
         private Timer? _queueTimer;
 
         /// <summary>Đồng hồ cho hạn của tin chờ (test thay bằng đồng hồ giả).</summary>
@@ -74,6 +75,7 @@ namespace AIchatREVIT.Chat.ViewModels
             InputText = string.Empty;
             _queuedAttachments = TakeAttachments(); // feedback F2: file đi cùng tin chờ
             _queuedDocument = CurrentDocumentKey;
+            _queuedAuto = IsAutoMode; // trạng thái lúc bấm gửi
             _queuedTurnDocument = CaptureDocument(); // file lúc bấm gửi, không phải lúc tin tự đi
             _queuedAt = QueueClock();
             StartQueueTimer();
@@ -185,7 +187,9 @@ namespace AIchatREVIT.Chat.ViewModels
             string? context = _queuedSelectionContext;
             IReadOnlyList<TurnAttachment> attachments = _queuedAttachments;
             TurnDocument? document = _queuedTurnDocument;
+            bool auto = _queuedAuto;
             ClearQueue();
+            _sendingAuto = auto;
             StartTurn(text, WithContext(context, _skills?.PrepareMessage(text) ?? text), null, attachments, document);
         }
 

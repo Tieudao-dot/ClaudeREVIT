@@ -563,6 +563,12 @@ namespace AIchatREVIT.Chat.ViewModels
         private void StartTurn(string text, string sent, Action<string>? onAnswer, System.Collections.Generic.IReadOnlyList<TurnAttachment>? attachments = null,
             TurnDocument? document = null)
         {
+            // Chế độ "Tự động": tin xếp hàng và lượt tự làm tiếp đặt hai giá trị này ngay trước khi gọi.
+            bool? auto = _sendingAuto;
+            int followUps = _sendingFollowUps;
+            _sendingAuto = null;
+            _sendingFollowUps = 0;
+
             if (BlockedByApproval() || BlockedByUndo())
             {
                 return; // đợt LV1: không có lượt nào bắt đầu khi thẻ xác nhận còn mở (hay đang hoàn tác), dù đường nào dẫn tới đây
@@ -573,10 +579,11 @@ namespace AIchatREVIT.Chat.ViewModels
             HideContinueCard(); // đợt UX 2, đợt C (U12): có lượt mới thì hết "Tiếp tục việc dở"
             ClosePromptLibrary(); // đợt UX 2, đợt C (U10): gửi tin thì khối "Mẫu câu" đóng
             _skillsUsedThisTurn.Clear();
-            Desk.TurnStarted(); // feedback F3: sổ điều tự chọn của lượt
+            Desk.TurnStarted(continues: followUps > 0); // feedback F3: sổ điều tự chọn của lượt
             _greeting?.ChatStarted(CurrentDocumentKey); // thôi chào ở file này
             attachments = attachments ?? Array.Empty<TurnAttachment>();
-            var userMessage = NewMessage(ChatRole.User, WithAttachmentNames(text, attachments));
+            // Lượt add-in tự gửi hiện là dòng của add-in, không phải lời khách.
+            var userMessage = NewMessage(followUps > 0 ? ChatRole.System : ChatRole.User, WithAttachmentNames(text, attachments));
             userMessage.TypedText = text;
             Messages.Add(userMessage);
             var answer = NewMessage(ChatRole.Assistant, string.Empty);
@@ -584,7 +591,8 @@ namespace AIchatREVIT.Chat.ViewModels
             Messages.Add(answer);
 
             var cancellation = new CancellationTokenSource();
-            var turn = new TurnSink(this, answer) { OnAnswer = onAnswer, Preview = PreviewThisTurn(), UndoNoteTaken = undoNoteTaken, Attachments = attachments, DocumentKey = CurrentDocumentKey, Document = document };
+            var turn = new TurnSink(this, answer) { OnAnswer = onAnswer, Auto = onAnswer == null && HasAutoMode && (auto ?? IsAutoMode), FollowUps = followUps,
+                Preview = followUps == 0 && PreviewThisTurn(), UndoNoteTaken = undoNoteTaken, Attachments = attachments, DocumentKey = CurrentDocumentKey, Document = document };
             _lastTurnDocument = document;
             ClosePreviewCard(); // đợt N10: thẻ "Sẽ làm" của lượt trước hết nghĩa khi khách gửi câu mới
             CloseCreatedCard(); // đợt UX 2, đợt B (U4): thẻ "Đã tạo" của lượt trước hết nghĩa
@@ -642,6 +650,11 @@ namespace AIchatREVIT.Chat.ViewModels
                 Messages.Add(NewMessage(ChatRole.System, cancelledTool ? ChatTexts.NoticeStoppedToolCancelled : ChatTexts.NoticeStopped));
             }
 
+            if (turn.Auto)
+            {
+                ReportAuto(completed: false);
+            }
+
             StatusText = ChatTexts.StatusStopped;
             ShowCreatedCardAfterTurn(); // đợt UX 2, đợt C (U4, chủ dự án chốt 15/12/2026): Dừng vẫn hiện thẻ "Đã tạo" cho các lệnh đã xong trước khi dừng
         }
@@ -662,6 +675,7 @@ namespace AIchatREVIT.Chat.ViewModels
             DeclineApprovals(); // đợt LV1
             ClearQueue(); // đợt UX 2, đợt B (U1): cuộc trò chuyện mới thì không còn tin chờ
             ClearAttachments(); // feedback F2
+            DropAutoRecords(); // cuộc sắp xoá khỏi màn hình: không báo cáo
             HideContinueCard(); // đợt UX 2, đợt C (U12)
             _history?.BeforeNewConversation(); // đợt UX 2, đợt C (U16): cất cuộc đang mở vào danh sách trước khi xoá khỏi màn hình
             Messages.Clear();
@@ -742,7 +756,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 await Task.Run(() =>
                     {
                         backendCalled = true;
-                        return _backend.RunTurnAsync(new ChatTurnRequest(text, turn.Preview) { Attachments = turn.Attachments, Document = turn.Document }, turn, cancellationToken);
+                        return _backend.RunTurnAsync(new ChatTurnRequest(text, turn.Preview) { Attachments = turn.Attachments, Document = turn.Document, Auto = turn.Auto, ContinuesTurn = turn.FollowUps > 0 }, turn, cancellationToken);
                     }, cancellationToken)
                     .ConfigureAwait(false);
             }
@@ -790,6 +804,16 @@ namespace AIchatREVIT.Chat.ViewModels
                 }
 
                 StartTurnSucceeded(); // đợt UX 2, đợt B (U9): lượt đầu xong thì thẻ "Bắt đầu" hết việc
+                if (turn.Auto)
+                {
+                    if (TryAutoFollowUp(turn))
+                    {
+                        return; // báo cáo gộp cả lượt nối, đưa ra khi lượt nối xong
+                    }
+
+                    ReportAuto(completed: true);
+                }
+
                 SendQueuedAfterTurn(turn.Preview); // đợt UX 2, đợt B (U1)
                 return;
             }
@@ -806,6 +830,11 @@ namespace AIchatREVIT.Chat.ViewModels
                 : ChatTexts.NoticeUnexpectedError + DescribeUnexpected(error);
             Messages.Add(NewMessage(ChatRole.System, message, isError: true));
             StatusText = ChatTexts.StatusError;
+
+            if (turn.Auto)
+            {
+                ReportAuto(completed: false);
+            }
 
             // Lỗi do gói hoặc model: ghi nhớ gói Free và mở đúng phần Cài đặt (đợt cải thiện UX).
             if (error is ChatBackendException failure)
@@ -960,6 +989,7 @@ namespace AIchatREVIT.Chat.ViewModels
             _newConversationCommand.RaiseCanExecuteChanged();
             _continueCommand?.RaiseCanExecuteChanged(); // đợt UX 2, đợt C (U12)
             RefreshPreviewCommands(); // đợt N10
+            RefreshAutoMode();
         }
 
         /// <summary>Nhận kết quả của một lượt từ bên trả lời (luồng bất kỳ) và chuyển về luồng giao diện.</summary>
@@ -988,6 +1018,12 @@ namespace AIchatREVIT.Chat.ViewModels
 
             /// <summary>Lượt nhờ viết nháp skill: nhận câu trả lời đầy đủ khi xong (luồng giao diện).</summary>
             public Action<string>? OnAnswer { get; set; }
+
+            /// <summary>Lượt "Tự động" (đặt khi gửi).</summary>
+            public bool Auto { get; set; }
+
+            /// <summary>Lượt thứ mấy add-in tự gửi cho cùng tin của khách (0 = tin của khách).</summary>
+            public int FollowUps { get; set; }
 
             /// <summary>Đợt N10: lượt chạy với chế độ "Xem trước" (đặt khi gửi, không đổi trong lượt).</summary>
             public bool Preview { get; set; }

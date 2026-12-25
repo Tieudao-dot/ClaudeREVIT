@@ -24,14 +24,21 @@ namespace AIchatREVIT.Tools.Core
             "No answer: the user did not choose an option (timed out, closed the window or stopped). Do not guess and do not ask again with this tool. "
             + "Stop working on this task, write the question (and the options) in your reply as plain text, and end your turn.";
 
+        /// <summary>Lời trả cho trợ lý ở lượt "Tự động": không hỏi khách, tự quyết và làm tiếp (tiếng Anh cho Claude đọc).</summary>
+        public const string AutomaticAnswerText =
+            "Automatic mode: the user asked not to be asked, so the question was not shown. Decide yourself: pick the most suitable option, "
+            + "record it with mcp__aichatrevit__record_choice, and continue the task.";
+
         private readonly QuestionBroker _questions;
+        private readonly AutoTurn? _auto;
         private readonly ChoiceLog _choices;
         private readonly ObjectSchema _askSchema;
         private readonly ObjectSchema _recordSchema;
         private readonly IReadOnlyList<McpToolDefinition> _definitions;
 
-        public UserDialogTools(QuestionBroker questions, ChoiceLog choices)
+        public UserDialogTools(QuestionBroker questions, ChoiceLog choices, AutoTurn? auto = null)
         {
+            _auto = auto;
             _questions = questions ?? throw new ArgumentNullException(nameof(questions));
             _choices = choices ?? throw new ArgumentNullException(nameof(choices));
             _askSchema = new ObjectSchema()
@@ -93,6 +100,11 @@ namespace AIchatREVIT.Tools.Core
             if (question.Length == 0 || options.Any(o => o.Length == 0))
             {
                 return McpToolResult.Error("The question and every option must contain visible text.");
+            }
+
+            if (_auto?.IsOn == true)
+            {
+                return McpToolResult.Success(AutomaticAnswerText);
             }
 
             int choice = await _questions.AskAsync(question, options, cancellation).ConfigureAwait(false);

@@ -323,6 +323,11 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public string AnswerSoundStateText => _current.MuteAnswerSound ? ChatTexts.SettingsHistoryOff : ChatTexts.SettingsHistoryOn;
 
+        /// <summary>Khách đã xem lời báo của ô "Tự động" (nhớ theo máy; không bật được gì).</summary>
+        internal bool AutoWarningSeen => _current.AutoWarningSeen;
+
+        internal void MarkAutoWarningSeen() => Commit(_current.WithAutoWarningSeen());
+
         // ---- Tuỳ chọn ----
         public bool HasHistoryToggle => _owner.History != null;
 

@@ -70,6 +70,15 @@ namespace AIchatREVIT.Agent
         /// </summary>
         public object? Document { get; set; }
 
+        /// <summary>Lượt "Tự động" (mặc định không). Chỉ khung chat đặt.</summary>
+        public bool Auto { get; set; }
+
+        /// <summary>
+        /// Lượt add-in tự gửi để làm tiếp tin trước của khách (chế độ "Tự động"): các bộ đếm theo tin (số phần tử cộng dồn, ảnh, nạp family,
+        /// đọc file) KHÔNG được đặt lại. Chỉ khung chat đặt.
+        /// </summary>
+        public bool ContinuesTurn { get; set; }
+
         /// <summary>Đợt nâng cấp N10: lượt xem trước (mặc định không).</summary>
         public bool Preview { get; }
     }

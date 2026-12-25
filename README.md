@@ -8,7 +8,8 @@ thiện UX (nút Cài đặt, đăng nhập và cài Claude Code ngầm, kiểm 
 hạn); chi tiết từng đợt ở các đoạn bên dưới. Tab AIchatREVIT có nút **Chat** bật / tắt một khung chat neo bên phải Revit (dockable
 pane), theo giao diện sáng / tối của Revit. Mỗi tin nhắn, add-in chạy nền Claude Code (`claude.exe`) đã cài trên máy; Claude gọi
 57 lệnh Revit (14 đọc, 43 ghi / xuất) cùng 2 lệnh đọc skill qua MCP server nhúng trong Revit (chỉ nghe `127.0.0.1`, mã Bearer mỗi
-phiên). Mỗi lệnh ghi là một bước Ctrl+Z tên `AIchatREVIT: <lệnh>`; xoá luôn hỏi người dùng trước, lệnh đổi quá 50 phần tử (cộng dồn
+phiên). Mỗi lệnh ghi là một bước Ctrl+Z tên `AIchatREVIT: <lệnh>`; xoá hỏi người dùng trước (trừ lượt gửi có tick ô **Tự động**: add-in tự đồng ý các thẻ, xem
+`docs/tu-dong/`), lệnh đổi quá 50 phần tử (cộng dồn
 trong một lượt chat) thì hỏi lại, nút **Xem trước** chặn mọi lệnh ghi và xuất. Skill vẽ có ba nhãn `Default`, `You`, `Admin`, mở
 bằng Markdown, Word hoặc PDF. Một file cài `AIchatREVIT-Setup-<phiên bản>.exe` cho bốn đời Revit 2024 đến 2027. **Chưa thử trên
 Revit thật, chưa chạy với Claude Code thật.** Kế hoạch: [`docs/ke-hoach-trien-khai.md`](docs/ke-hoach-trien-khai.md); tổng quan:

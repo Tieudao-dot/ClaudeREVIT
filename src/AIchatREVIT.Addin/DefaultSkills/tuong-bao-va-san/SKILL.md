@@ -28,5 +28,5 @@ Lưới có trục số cách nhau 6000 mm (5 trục, tổng 24000 mm) và trụ
 
 - Đường định vị của tường là đường trục; muốn mặt ngoài tường trùng trục thì hỏi người dùng trước khi dịch tọa độ.
 - Mỗi lần gọi lệnh là một bước hoàn tác (Ctrl+Z). Không vẽ lại khi lệnh trước đã thành công; muốn sửa thì hỏi người dùng.
-- Lệnh xoá luôn hỏi người dùng trong Revit; skill này không xoá gì.
+- Lệnh xoá hỏi người dùng trước (trừ khi họ tick ô "Tự động"); skill này không xoá gì.
 - Cuối lượt, tóm tắt: tầng nào, bao nhiêu tường, chiều cao, loại tường, diện tích sàn (mm, m²).

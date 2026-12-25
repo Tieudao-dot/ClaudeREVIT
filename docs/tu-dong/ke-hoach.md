@@ -1,8 +1,9 @@
 # Chế độ "Tự động": kế hoạch
 
-Kết luận: phần làm được ngay (ô tick, chặn câu hỏi của trợ lý, báo cáo cuối lượt) không đụng cổng an toàn. Sau bản này,
-tick "Tự động" **vẫn còn dừng** ở các thẻ an toàn và thẻ xin đồng ý (mục 1, nhóm B); nới các thẻ đó là việc chủ dự án
-chọn.
+Kết luận (cập nhật 25/12/2026): chủ dự án đã chốt **"Tự đồng ý hết"** (CLAUDE.md của `rvt/quy-tac-lam-viec` @
+`9e9d3f9`): lượt gửi có tick "Tự động" thì trợ lý không hỏi lại, và add-in tự đồng ý các thẻ xoá, quá ngưỡng, cộng dồn,
+kế hoạch tạo mới, dữ liệu dự án, việc không hoàn tác, xuất nhiều / IFC, đọc file dự án, gửi ảnh. Không tick thì như cũ.
+Mục 1 là bảng khảo sát ban đầu; cột "nếu nới" nay là việc đã làm, trừ thẻ đổi file.
 
 Yêu cầu (chủ dự án, 25/12/2026, nguyên văn): "thêm check box tự động để khi giao task, tick chọn vào là Ai agent tự động
 chạy không hỏi lại tớ vấn đề gì, tự nghiên cứu đưa ra phương án xử lý phù hợp nhất. Sau khi xong task thì báo cáo lại tớ
@@ -20,9 +21,11 @@ Nhánh `rvt/tu-dong` (tách từ `rvt/fb-dung-thu` @ `d81b6f8`), CI trên `rvt/t
 | Câu hỏi viết trong câu trả lời rồi kết thúc lượt | Trợ lý, thiếu thông tin | lời dặn `Agent/ClaudeCode/ClaudeWorkspace.cs` | Mỗi lượt tự động gửi kèm lời dặn: không kết thúc bằng câu hỏi, tự chọn và ghi lại. Trợ lý vẫn có thể không theo: xem mục 4 |
 | Câu dặn "Ask the user …" trong kết quả lệnh (đọc thư mục dự án quá hạn mức, lỗi thiếu loại…) | Chữ gửi trợ lý | nhiều file | Lời dặn của lượt đè lên: tự quyết việc vẽ; việc không quyết được thì làm phần còn lại và nêu trong báo cáo |
 
-### B. Thẻ an toàn và xin đồng ý: bản này KHÔNG đổi
+### B. Thẻ an toàn và xin đồng ý: tự đồng ý ở lượt tự động
 
-Mọi thẻ dưới đây vẫn hiện và vẫn cần khách bấm. Không bấm trong 3 phút 30 là "Không".
+Không tick: mọi thẻ dưới đây hiện và cần khách bấm như cũ (không bấm trong 3 phút 30 là "Không"). Tick: tự đồng ý, ghi
+mã `AutoApproved…` vào nhật ký lệnh và liệt kê trong báo cáo cuối. **Thẻ đổi file là ngoại lệ:** không hỏi và cũng
+không ghi sang file khác.
 
 | Thẻ | Khi nào | File | Nếu nới (Tự động tự đồng ý): được gì | Mất gì |
 | --- | --- | --- | --- | --- |
@@ -45,42 +48,37 @@ Mọi thẻ dưới đây vẫn hiện và vẫn cần khách bấm. Không bấ
 
 ## 2. Ô tick
 
-- **Chỗ đặt:** ô tick "Tự động" ngay trên nút "Xem trước", cạnh ô nhập. Màu, chữ, khoảng cách theo theme.
-- **Nhớ trạng thái:** mặc định TẮT, nhớ theo máy (`settings\chat-preferences.json`, chỉ ghi `"autoMode":true` khi bật).
-- **Lúc đang chạy:** khoá, như "Xem trước". Chế độ tính lúc bấm gửi.
-- **Tin xếp hàng, "Tiếp tục việc dở", "Làm thật":** theo ô tick lúc tin được gửi đi.
-- **"Xem trước" cùng bật:** không hỏi, không ghi gì; vẫn ra thẻ "Sẽ làm" và chờ khách bấm (khách tự bật Xem trước).
-- **"Gửi ngay" (chen tin):** chưa có trong mã; khi làm thì tin chen dùng ô tick lúc bấm.
-- **"Lưu cách vẽ vừa rồi":** không chạy chế độ tự động (khách cần xem nháp).
-- **Lịch sử:** không đổi định dạng; lời dặn kèm theo không hiện và không lưu vào lịch sử.
+- **Chỗ đặt:** ô tick "Tự động" ngay trên nút "Xem trước"; đang bật thì có một dòng nhắc phía trên ô nhập.
+- **Nhớ trạng thái:** mặc định TẮT mỗi lần mở Revit, chỉ nhớ trong phiên, KHÔNG lưu ra đĩa. File
+  `chat-preferences.json` chỉ nhớ `"autoWarningSeen":true` (đã đọc lời báo), không bật được gì.
+- **Lần đầu tick:** hỏi một lần bằng thẻ (kể cả khi xoá cũng không hỏi nữa); không hỏi được hay khách không đồng ý thì
+  không bật.
+- **Lúc đang chạy:** khoá. Chế độ tính lúc bấm gửi; tin xếp hàng giữ trạng thái lúc bấm; "Làm thật", "Tiếp tục việc
+  dở" theo ô tick lúc bấm; "Lưu cách vẽ vừa rồi" không tự động.
+- **"Xem trước" cùng bật:** không ghi gì, không tự gửi lượt nối.
+- **Lịch sử:** không đổi định dạng; lời dặn kèm theo không hiện và không lưu.
 - **Tắt lại:** lượt thường đầu tiên sau một lượt tự động gửi kèm một câu báo trợ lý là đã tắt.
 
-## 3. Báo cáo cuối lượt
+## 3. Báo cáo cuối
 
-- Trợ lý tóm tắt kết quả như mọi lượt (quy tắc sẵn có).
-- Có điều tự chọn thì cửa sổ "đã tự chọn" hiện như hiện nay (`record_choice`), xem lại được bằng nút.
-- Lượt tự động xong bình thường thì thêm một dòng trong khung chat, ví dụ: "Chế độ Tự động: xong. Mình tự chọn 3 điểm,
-  bấm «Xem lại lựa chọn» để xem." Dừng hay lỗi thì không có dòng "xong".
-- Danh sách tự chọn do trợ lý khai; add-in không bảo đảm là đủ.
+- Lượt xong: dòng "Chế độ Tự động: xong. Mình tự chọn N điểm…" kèm danh sách đã tự đồng ý (xoá bao nhiêu phần tử, lệnh
+  nào vượt ngưỡng, đọc file nào, xuất gì, ảnh view nào) và lần không ghi vì đổi file.
+- Dừng hay lỗi: chỉ báo khi đã có lần tự đồng ý hoặc từ chối.
+- Danh sách tự chọn do trợ lý khai (`record_choice`), add-in không bảo đảm là đủ. Danh sách tự đồng ý do add-in ghi.
+  Một dòng nghĩa là add-in đã đồng ý, không bảo đảm lệnh chạy thành công.
 
-## 4. Trợ lý vẫn hỏi bằng chữ cuối câu trả lời
+## 4. Câu trả lời kết thúc bằng câu hỏi
 
-Bản này: chỉ dặn (mục 1A). Hai cách chặn chắc hơn, **chưa làm** vì đụng cổng an toàn hoặc vẫn phải bấm:
+Lượt tự động xong không lỗi mà dòng cuối kết thúc bằng "?": add-in tự gửi một lần "tự quyết và làm tiếp" (tối đa
+`AutoFollowUpsPerMessage` = 1 mỗi tin), hiện rõ là do add-in gửi. Lượt nối không đặt lại bộ đếm phần tử cộng dồn, số
+ảnh, số nạp family, giới hạn đọc file. Không tự gửi khi Dừng, lỗi, xem trước, "Lưu cách vẽ", hay đang có tin chờ.
 
-1. Add-in tự gửi thêm một câu "tự quyết và làm tiếp" (tối đa 1 lần mỗi tin). Nếu gửi như tin thường thì bộ đếm "quá 50
-   phần tử trong một lượt" bị đặt lại, tức nới cổng; làm đúng thì lượt nối phải **không** đặt lại bộ đếm, sửa ở
-   `Chat.Core/Safety/GuardedChatBackend.cs` (chỉ chặt hơn). Cần hỏi trước.
-2. Hiện nút "Để trợ lý tự quyết" dưới câu trả lời: an toàn, nhưng khách vẫn phải bấm.
+## 5. Cách làm trong mã
 
-## 5. Nếu chủ dự án chọn nới thẻ
-
-Mọi thẻ ở mục 1B đều đi qua một hàm: `ApprovalBroker.Ask` (`Tools.Core/ApprovalBroker.cs`). Nới sẽ sửa ở đó: khi lượt
-đang chạy là lượt tự động (`AutoTurn`) và loại thẻ nằm trong danh sách được chọn thì trả "đồng ý" và ghi vào báo cáo.
-Mỗi nơi tạo thẻ phải ghi thêm loại thẻ. Bản này không có đường đó; `SafetyBypassTests` và các bài canh giữ nguyên.
-
-## 6. Cách chặn trong mã (bản này)
-
-- `Tools.Core/AutoTurn.cs`: một cờ "lượt đang chạy là tự động", an toàn đa luồng.
-- `Chat.Core/Safety/AutoChatBackend.cs`: đầu mỗi lượt đặt cờ theo `ChatTurnRequest.Auto` và gắn lời dặn vào lời gửi.
-- `UserDialogTools`: cờ bật thì `ask_user` trả ngay, không đưa câu hỏi lên.
-- Không thêm lệnh MCP, không đổi mô tả lệnh (trần danh sách lệnh không đổi).
+- `Tools.Core/AutoTurn.cs`: công tắc duy nhất. Chỉ `Chat.Core/Safety/AutoChatBackend.cs` bật, trong lúc lượt chạy; tắt khi
+  lượt xong / lỗi và ngay khi Dừng.
+- `ApprovalBroker.Ask`: chỗ duy nhất tự đồng ý; chỉ thẻ mang `AutoApproval` (mặc định không).
+- `FileSwitchGate`: lượt tự động thì từ chối thay vì hỏi. `UserDialogTools`: `ask_user` trả ngay.
+- `SafetyPolicyGate`, `ToolContext.Write`, trần số lượng, từ chối ghi, DocumentGuard: không đổi.
+- Không thêm lệnh MCP, không đổi mô tả lệnh (trần danh sách lệnh không đổi). Một số mô tả lệnh vẫn nói "asks the user";
+  lời dặn của lượt tự động nói rõ add-in tự đồng ý.
