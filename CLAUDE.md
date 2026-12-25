@@ -937,6 +937,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   đưa), luật cổng an toàn giữ nguyên, không đường nào tự đồng ý. Giao thread Sửa lỗi dùng thử làm trên `rvt/fb-dung-thu`,
   kèm bài test tĩnh cấm `Process…MainWindowHandle` trong `src/`. Quy tắc từ đây: cửa sổ, hộp thoại của add-in lấy cửa sổ
   chủ từ Revit, không từ `Process`.
+- **25/12/2026, bản thử 26.12.8** (chủ dự án tự gõ ở luồng chính, nguyên văn): "build bộ cài mới với các update cập nhật
+  mới đi". Luồng chính kiểm: mọi nhánh mã khác đã nằm trong `rvt/fb-dung-thu`. Giao thread Sửa lỗi dùng thử: nhánh
+  `rvt/ban-26-12-8-gop-test` tách từ tip `rvt/fb-dung-thu` (vẽ shop 26.12.7, thẻ hỏi đổi file, 12 lỗi dùng thử, S5 gốc,
+  N1, bỏ đường dẫn máy build), một lần chạy đủ, bộ cài thử không quản lý thiết bị. Quyết định tự chọn: số 26.12.8 (số kế
+  tiếp theo cách đặt tên của chủ dự án). Lúc giao: S5 gốc, N1, thẻ hỏi đổi file, vẽ shop chưa thử trên Revit thật.
+  Không tag, không Release. Link và hướng dẫn tải chỉ để ở thread Lưu trữ bộ cài.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
