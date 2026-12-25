@@ -39,7 +39,7 @@ vì chỗ gọi đã kiểm `turn.Auto`.
 ## Còn lại (không sửa)
 
 - Đóng khung chat giữa lượt tự động: lượt vẫn chạy và vẫn tự đồng ý (không thẻ nào mở lại khung chat); muốn Dừng phải mở
-  lại khung. Đổi thì là đổi hành vi: chờ chủ dự án.
+  lại khung. Chủ dự án chốt 25/12/2026: "Vẫn làm tiếp".
 - Mở lại cuộc trò chuyện cũ từng chạy tự động: có thể không gửi câu "đã tắt"; thẻ của add-in vẫn hỏi như thường.
 - Lệnh quá hạn chờ ("chưa rõ kết quả") mà sau đó lỗi: dòng báo cáo không được đánh dấu.
-- Câu chữ mới chờ duyệt: "Cho đọc / Cho xuất / Cho gửi" và đuôi dòng lỗi (`docs/tu-dong/cho-duyet.md`).
+- Câu chữ mới, đã duyệt 25/12/2026: "Cho đọc / Cho xuất / Cho gửi" và đuôi dòng lỗi (`docs/tu-dong/cho-duyet.md`).

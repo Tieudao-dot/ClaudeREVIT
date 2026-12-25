@@ -1,14 +1,18 @@
-# Chế độ "Tự động": chờ chủ dự án duyệt
+# Chế độ "Tự động": con số, câu chữ, điểm chốt
 
-## Chủ dự án nên xem lại
+## Đã duyệt (chủ dự án, nút bấm ở luồng chính, 25/12/2026)
 
-- **Phát hành lần sửa và ghi sổ trình duyệt cũng được tự đồng ý**, mà Ctrl+Z không lùi được. File đã xuất cũng vậy. Vẫn
-  làm theo lựa chọn "Tự đồng ý hết".
-- **Lượt tự gửi "làm tiếp" khi trợ lý hỏi cuối câu:** nếu câu hỏi là "có xoá ... không?" thì trợ lý tự quyết, và thẻ xoá
-  cũng tự đồng ý.
-- **Đóng khung chat giữa lượt tự động:** trợ lý vẫn làm tiếp và add-in vẫn tự đồng ý; muốn Dừng phải mở lại khung chat. Đề
-  xuất giữ nguyên, ghi vào hướng dẫn. Cách khác: đóng khung chat thì tắt tự đồng ý, thẻ lại hỏi.
-- **Ô tick không nhớ qua lần mở Revit** (luôn tắt khi mở): để không file cài đặt nào tự bật được. Đổi được nếu muốn nhớ.
+- **Phát hành lần sửa, ghi sổ trình duyệt** (Ctrl+Z không lùi được): "Giữ tự đồng ý hết".
+- **Đóng khung chat giữa lượt tự động:** "Vẫn làm tiếp". Trợ lý làm tiếp và add-in vẫn tự đồng ý; muốn Dừng phải mở lại
+  khung chat.
+- **Ô tick:** "Luôn tắt khi mở Revit".
+- **Câu chữ và ba con số** (tự gửi "làm tiếp" 1 lần mỗi tin, danh sách tự đồng ý tối đa 30 việc, tối đa 10 tên file mỗi lần
+  đọc): "Duyệt". Mọi bảng dưới đây là bản đã duyệt.
+
+## Còn mở (chủ dự án chưa trả lời)
+
+- Lượt tự động mà khách đã đổi file sau khi gửi tin: đang từ chối ghi, không hỏi (luồng chính tự chọn).
+- Đưa checklist vào `out/`: phải sửa `build.ps1`, để dành lúc ra bản thử.
 
 ## Quyết định tự chọn (luồng chính, 25/12/2026)
 
@@ -26,7 +30,7 @@
 
 ## Câu chữ khách thấy (`Chat.Core/ChatTexts.TuDong.cs`)
 
-| Chỗ | Chữ đề xuất |
+| Chỗ | Chữ (đã duyệt 25/12/2026) |
 | --- | --- |
 | Ô tick | Tự động |
 | Rê chuột | Trợ lý tự làm đến khi xong, không hỏi lại, kể cả khi xoá. |

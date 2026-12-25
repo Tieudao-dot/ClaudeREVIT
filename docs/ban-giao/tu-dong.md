@@ -3,6 +3,10 @@
 Kế hoạch `docs/tu-dong/ke-hoach.md`, câu chữ và số `docs/tu-dong/cho-duyet.md`, thử tay `docs/tu-dong/checklist.md`.
 Chủ dự án chốt 25/12/2026 "Tự đồng ý hết" (ghi ở `CLAUDE.md` của `rvt/quy-tac-lam-viec` @ `9e9d3f9`).
 
+Chủ dự án duyệt 25/12/2026: giữ tự đồng ý hết (kể cả phát hành lần sửa, ghi sổ), đóng khung chat vẫn làm tiếp, ô tick luôn
+tắt khi mở Revit, câu chữ và ba con số (`cho-duyet.md`). Test độc lập và CI: `tu-dong-test.md`. Chưa ra bản thử, chưa gộp
+vào nhánh khác.
+
 ## Đã làm
 
 - Ô tick "Tự động" (mặc định tắt, chỉ nhớ trong phiên), thẻ xác nhận lần đầu, dòng nhắc khi bật.
