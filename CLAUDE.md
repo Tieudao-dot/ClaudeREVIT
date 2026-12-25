@@ -987,6 +987,10 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   chữ và ba con số (tự gửi "làm tiếp" 1 lần mỗi tin; danh sách tự đồng ý tối đa 30 việc; tối đa 10 tên file mỗi lần
   đọc): "Duyệt (Recommended)". Cả bốn khớp mã ở `rvt/tu-dong` @ `3e29660`, không đổi mã. Còn mở: thẻ đổi file ở lượt tự
   động (đang từ chối ghi, luồng chính tự chọn). Chưa gộp, chưa ra bản thử: chờ lời chủ dự án.
+- **25/12/2026, bản thử 26.12.9 có ô "Tự động"** (chủ dự án, nút bấm trả lời câu "Ra bản thử mới có ô "Tự động" (26.12.9)
+  luôn không?"): "Ra bản thử 26.12.9". Giao thread Chế độ tự động: nhánh `rvt/ban-26-12-9-gop-test` tách từ `rvt/tu-dong` @
+  `e916a00` (= bản 26.12.8 + ô "Tự động"), một lần chạy đủ, bộ cài thử không quản lý thiết bị. Không tag, không Release.
+  Link và hướng dẫn tải chỉ để ở thread Lưu trữ bộ cài.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
