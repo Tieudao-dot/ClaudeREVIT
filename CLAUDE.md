@@ -991,6 +991,14 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   luôn không?"): "Ra bản thử 26.12.9". Giao thread Chế độ tự động: nhánh `rvt/ban-26-12-9-gop-test` tách từ `rvt/tu-dong` @
   `e916a00` (= bản 26.12.8 + ô "Tự động"), một lần chạy đủ, bộ cài thử không quản lý thiết bị. Không tag, không Release.
   Link và hướng dẫn tải chỉ để ở thread Lưu trữ bộ cài.
+- **25/12/2026, bản thử 26.12.9 đã build** (thread Chế độ tự động báo, luồng chính kiểm bằng `gh api`):
+  `rvt/ban-26-12-9-gop-test` @ `ea65746` (= `rvt/tu-dong` @ `e916a00` + số phiên bản, một dòng chú thích, checklist trong
+  `build.ps1`, tài liệu); lần chạy đủ `51732503519` xanh ngay lượt đầu, 5 job đạt (net48 6361 + 3, net8.0 6363 + 3,
+  net10.0 6364 + 3, thử cài thật). Bộ cài thử `AIchatREVIT-Setup-26.12.9-thu.exe` ở artifact
+  `AIchatREVIT-SetupThu-ea65746…` (id `17828472024`, hết hạn 08/01/2027); chuyển thread Lưu trữ bộ cài ghi. Tài liệu
+  `docs/ban-giao/ban-26-12-9.md`, `docs/checklist-tu-dong.md` trên `rvt/tu-dong` @ `a6fecef`. Chưa thử trên Revit thật:
+  ô "Tự động" với trợ lý thật, cùng các mục chưa thử của 26.12.8. Chưa ai mở được file tải và ảnh giao diện từ cloud.
+  Nhánh tích hợp mới nhất từ đây là `rvt/tu-dong`; bản nên dùng cho khách vẫn là 26.12.6.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
