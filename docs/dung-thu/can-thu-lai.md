@@ -5,15 +5,21 @@ thread Dùng thử đọc từ GitHub và làm theo được ngay. Cài bản n�
 
 ## Bản cần cài
 
-Chưa có: chờ CI của nhánh `rvt/fb-dung-thu-test`. Commit, lần chạy CI và tên file tải sẽ điền ở đây khi CI xanh.
+| Mục | Giá trị |
+| --- | --- |
+| Nhánh, commit | `rvt/fb-dung-thu-test` @ `4902d53832a9acd68d4bf62a8c6e213aaa6937f6` |
+| CI | xanh, lần chạy `51702547153` của repo `Tieudao-dot/ClaudeREVIT` (build bốn đời, test net48, thử cài thật) |
+| File tải | artifact `AIchatREVIT-addin-4902d53832a9acd68d4bf62a8c6e213aaa6937f6-chi-2024-chua-du`, khoảng 29 MB, ở cuối trang lần chạy đó; GitHub tự xoá ngày 08/01/2027 |
 
-Loại bản: bản build của lần CI thường, chỉ dùng cho Revit 2024. Không phải bộ cài, không phải bản thử mới.
+Chỉ lấy thư mục `Revit2024\` trong file tải. Cùng lần chạy có hai file cài `.exe`, nhưng test mới chạy trên một nền nên không dùng làm bản giao.
+
+Loại bản: bản build của lần CI thường, chỉ thử trên Revit 2024. Không phải bộ cài, không phải bản thử mới.
 
 Cài:
 
 1. Đóng Revit. Chép dự phòng thư mục `AIchatREVIT` và file `AIchatREVIT.addin` trong `%AppData%\Autodesk\Revit\Addins\2024\` ra chỗ khác.
 2. Giải nén file tải, chép hai thứ cùng tên trong `Revit2024\` vào `%AppData%\Autodesk\Revit\Addins\2024\`.
-3. Mở Revit, vào Cài đặt > Kiểm tra hệ thống: phiên bản phải là `26.12.7+<commit ở trên>` (số phiên bản không đổi, chỉ phần sau
+3. Mở Revit, vào Cài đặt > Kiểm tra hệ thống: phiên bản phải là `26.12.7+4902d538…` (số phiên bản không đổi, chỉ phần sau
    dấu + khác).
 
 Về bản cũ: đóng Revit, chép bản dự phòng lại.

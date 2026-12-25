@@ -96,13 +96,13 @@ Mã cuối ở `c489f53` (các commit sau chỉ là tài liệu). Build 2025–2
   Áp cho mọi project, kể cả hai chương trình phụ đọc PDF, CAD.
 - Dò lỗi vẫn được: tên file mã và số dòng còn trong `.pdb` (dạng `/_/src/…`), `errors.log` không đổi, số phiên bản vẫn kèm mã commit.
 - Bài canh `BuildPathTests` (đỏ trước khi sửa): quét file cạnh bộ test và mọi đời có trong `out/`. `out/` còn bản build cũ thì bài đỏ, build lại là hết.
-- Không đụng `.github/`, `build.ps1`, bộ cài; không thêm thư viện. Chưa chạy CI Windows: kiểm ở lần chạy đủ của bản thử kế.
+- Không đụng `.github/`, `build.ps1`, bộ cài; không thêm thư viện. CI Windows `51702547153` xanh.
 - Test độc lập ĐẠT trên máy cloud (`fb-dung-thu-test-c.md`): net10.0 6308/6308, build 2024–2027 0 lỗi 0 cảnh báo; sửa hai chỗ yếu của bài canh.
 - `BuildPathTests` không thấy add-in đã đóng gói ở lần chạy CI đủ (job `build` không chạy test, job test không có `out/`). Vá:
   `installer/check-package.ps1` quét mọi file sẽ vào bộ cài, cùng tiêu chí, và từ chối cả file build ở máy hay thư mục khác. Chỉ thêm bước kiểm, bộ
   cài không đổi. Ca thử: `InstallerTests.CheckPackage_RejectsFilesThatCarryTheBuildMachinePath` (file sạch qua, file bẩn bị từ chối), kiểm tĩnh
-  `CheckPackage_LooksForTheBuildMachinePath`. Đã chạy bằng PowerShell 7.6 trên máy cloud, kể cả trên `out/` thật (227 file, đạt). Agent khác test: ĐẠT sau ba sửa nhỏ (`fb-dung-thu-test-c.md`), gồm xét cả bảng Source Link; net10.0 6310/6310. **Chưa chạy trên
-  Windows, chưa chạy bằng Windows PowerShell 5.1.**
+  `CheckPackage_LooksForTheBuildMachinePath`. Đã chạy bằng PowerShell 7.6 trên máy cloud, kể cả trên `out/` thật (227 file, đạt). Agent khác test: ĐẠT sau ba sửa nhỏ (`fb-dung-thu-test-c.md`), gồm xét cả bảng Source Link; net10.0 6310/6310. Đã chạy trên Windows ở CI `51702547153`. Chưa chạy bằng Windows
+  PowerShell 5.1.
 - Bộ cài đã phát (tới 26.12.7) không đổi.
 
 ## Đợt 25/12/2026: gốc S5 và N1
@@ -111,4 +111,5 @@ Mã cuối ở `c489f53` (các commit sau chỉ là tài liệu). Build 2025–2
 - Test độc lập ĐẠT (`fb-dung-thu-test-d.md`): net10.0 6322/6322, build 2024–2027 0 lỗi, biên dịch ba nền 0 lỗi.
 - Giới hạn đã biết: `also_copied_with_them` đếm mọi phần gắn kèm người dùng thấy được, cùng luật với số khai cho cổng, nên với tường kính có cả đố và tấm
   kính. Chưa đo thời gian khi chép hàng trăm tường có cửa.
-- CI lượt này: chưa có kết quả lúc viết dòng này.
+- CI `51702547153` trên `4902d53`: xanh ngay lượt đầu. Build bốn đời, net48 6307 + 3 bài, thử cài / cài đè / gỡ thật, `check-package.ps1` quét 227 file
+  trên Windows đạt. Chưa có lần chạy đủ (thiếu net8.0, net10.0 trên Windows, PDF, ảnh giao diện, thử ký); phải có một lần xanh trước khi giao bản.
