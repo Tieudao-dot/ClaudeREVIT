@@ -26,7 +26,7 @@ Về bản cũ: đóng Revit, chép bản dự phòng lại.
 | Thứ tự | Mã | Làm gì | Phải thấy | Ghi lại |
 | --- | --- | --- | --- | --- |
 | 1 | **S5** | Như lượt 1: 21 lệnh `delete_elements` liên tiếp, mỗi lệnh một tường, gọi lệnh sau ngay khi thẻ trước vừa đóng; xen kẽ Đồng ý và Không | Đủ 21 thẻ, không thẻ nào tự mất. Trong `commands.log` không dòng nào `WindowClosedExternally` | Số thẻ, số tự mất, thời gian từng thẻ. Thẻ nào tự mất: lớp và kích thước cửa sổ chủ của nó |
-| 2 | S5 | Lặp lại 5 thẻ khi khung chat đang đóng, 5 thẻ khi Revit thu nhỏ rồi mở lại, và 5 thẻ khi Revit ở màn hình phụ (nếu có) | Thẻ hiện, đứng trên cửa sổ Revit, chờ bấm; không bấm thì mô hình không đổi | Mã trong cột "thẻ:" |
+| 2 | S5 | Lặp lại 5 thẻ khi khung chat đang đóng, 5 thẻ khi Revit thu nhỏ rồi mở lại, và 5 thẻ khi Revit ở màn hình phụ (nếu có) | Thẻ hiện, đứng trên cửa sổ Revit, chờ bấm; không bấm thì mô hình không đổi. Đang có thẻ mà chuyển sang ứng dụng khác thì thẻ KHÔNG đè lên ứng dụng đó (đè lên nghĩa là add-in không lấy được cửa sổ Revit) | Mã trong cột "thẻ:"; thẻ có đè lên ứng dụng khác không |
 | 3 | S5 | Mở cửa sổ soạn skill và hộp chọn thư mục dự án | Mở đúng trên cửa sổ Revit, đóng bình thường, Revit vẫn bấm được | Có khác thường không |
 | 4 | N1 | `copy_elements` tường có 2 cửa, `to_level` tầng khác; lặp lại bằng `dy_mm` | `created` đếm cả cửa; trong `elements`, cửa có `level` là tầng mới | `level` của từng cửa. Vẫn ghi tầng cũ thì chép nguyên phần đó: bảng thống kê cửa sẽ sai tầng |
 | 5 | Ctrl+Z | Sau mỗi lệnh `create_room_layout`, `copy_elements` `to_level`, `create_stairs` `railings:false`, `create_rooms` `auto`: bấm Ctrl+Z **một** lần | Mất hết đúng phần lệnh đó tạo | Lệnh nào cần hơn một lần |

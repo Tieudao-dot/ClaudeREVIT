@@ -1,0 +1,24 @@
+# Test độc lập commit `87bace4` (S5 cửa sổ chủ, N1)
+
+**Kết luận: đạt trên phần kiểm được ở máy cloud. Không đường nào thành đồng ý, luật cổng không đổi. Chưa chạy trên Revit hay Windows.** Không sửa mã trong `src/`.
+
+## Đã kiểm
+
+- `git diff 1e708f7 87bace4` không chạm `Tools.Core` (`SafetyPolicy`, `ApprovalBroker`, bộ đếm, phần A).
+- `src/` không còn chỗ đoán cửa sổ chủ. Cửa sổ thẻ, báo cáo, soạn skill, chọn thư mục đều gán cửa sổ Revit. Hộp mở / lưu file (`ShowDialog()` không chủ) do WPF lấy
+  `GetActiveWindow()` (đọc `CommonDialog.cs`, `Window.cs` của `dotnet/wpf` nhánh `release/8.0`; bản .NET Framework 4.8 chưa đọc): bóng đổ không nhận kích hoạt nên
+  theo suy luận không cùng rủi ro. Popup thuộc cửa sổ chứa nút mở; `TaskDialog` do Revit gắn chủ.
+- Số 0 hoặc đọc lỗi: thẻ đứng giữa màn hình, trên cùng, không nháy taskbar, lần sau đọc lại. Số đã chết: mở cửa sổ ném lỗi, thẻ là "Không", `Forget`, lần sau đọc lại.
+  Cửa sổ chủ bị huỷ khi thẻ đang mở: `WindowLost`, "Không". Không ca nào đi qua nút đồng ý.
+- N1: số khai cho cổng không đổi; "tạo thừa" trong `run_steps` đếm theo id mô hình, không theo kết quả lệnh.
+- Cấy lỗi trên `S5OwnerWindowTests`: trước khi thêm bài, ba lỗi không bị bắt (bỏ `SetOwner`, bỏ `Own` của cửa sổ báo cáo, `WithHosted` gán thuộc tính). Đã thêm; bảy lỗi cấy đều đỏ.
+- Build bốn đời 0 lỗi, biên dịch test ba nền 0 lỗi, `dotnet test` net10.0 6318 / 6318.
+
+## Còn lại (chưa sửa)
+
+1. N1 làm kết quả `copy_elements` trên Revit thật có thêm id cửa, nên trong `run_steps` thì `$bước.ids` gồm cả cửa và thứ tự đổi khi `copies` > 1 (tường 1, cửa 1,
+   tường 2…). Bước `set_parameter` đặt thông số của tường cho `$bước.ids` sẽ lỗi ở cửa (cả nhóm hoàn tác). Revit giả đã trả như vậy từ trước.
+2. Revit giả coi bản chép cửa được gắn lại tầng; Revit thật (theo nhận xét N1) không trả id cửa nên `CopyToLevel` không xử lý cửa. Tầng ghi ở cửa chờ thử.
+3. `UIControlledApplication` được giữ và đọc sau `OnStartup`, ngoài ngữ cảnh API ở vài đường (thẻ "Sẽ làm"). Tài liệu không nói cấm, cũng không bảo đảm. Nếu đọc lỗi
+   thì thẻ vẫn chờ bấm nhưng đứng trên mọi ứng dụng: đã thêm cách nhận ra vào `docs/dung-thu/can-thu-lai.md` bước 2.
+4. Cửa sổ soạn skill không gọi `Forget` khi số cửa sổ chết; thẻ kế tiếp gọi giúp.
