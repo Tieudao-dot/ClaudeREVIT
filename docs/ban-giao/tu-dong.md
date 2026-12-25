@@ -1,6 +1,6 @@
 # Bàn giao: chế độ "Tự động" (nhánh `rvt/tu-dong`)
 
-Kế hoạch `docs/tu-dong/ke-hoach.md`, câu chữ và số `docs/tu-dong/cho-duyet.md`, thử tay `docs/tu-dong/checklist.md`.
+Kế hoạch `docs/tu-dong/ke-hoach.md`, câu chữ và số `docs/tu-dong/cho-duyet.md`, thử tay `docs/checklist-tu-dong.md`.
 Chủ dự án chốt 25/12/2026 "Tự đồng ý hết" (ghi ở `CLAUDE.md` của `rvt/quy-tac-lam-viec` @ `9e9d3f9`).
 
 Chủ dự án duyệt 25/12/2026: giữ tự đồng ý hết (kể cả phát hành lần sửa, ghi sổ), đóng khung chat vẫn làm tiếp, ô tick luôn
@@ -28,8 +28,8 @@ Bài mới: `Tools/TuDong/AutoApprovalTests`, `Chat/TuDongViewModelTests`, `Nghi
 
 ## Quyết định tự chọn
 
-- Checklist để ở `docs/tu-dong/checklist.md` (không phải `docs/checklist-*.md`) để không phải sửa `build.ps1`; khi gộp vào
-  bản thử muốn có trong `out/` thì hỏi luồng chính.
+- Checklist lúc đầu để ở `docs/tu-dong/` để không sửa `build.ps1`; từ bản thử 26.12.9 chuyển thành
+  `docs/checklist-tu-dong.md` và `build.ps1` chép thành `out/HUONG-DAN-THU-TU-DONG.md` (luồng chính cho phép).
 - Không đổi `RevitRules.Text` và mô tả lệnh: lời dặn của lượt tự động đè lên; không tick thì lời gửi và lời dặn hệ thống
   giữ nguyên từng ký tự.
 - Lượt tự gửi hiện là dòng hệ thống, không phải tin của khách.

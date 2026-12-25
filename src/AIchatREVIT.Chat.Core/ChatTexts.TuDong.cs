@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace AIchatREVIT.Chat
 {
-    /// <summary>Chữ của chế độ "Tự động" (lời văn đề xuất, chờ chủ dự án duyệt: docs/tu-dong/cho-duyet.md).</summary>
+    /// <summary>Chữ của chế độ "Tự động" (chủ dự án đã duyệt 25/12/2026: docs/tu-dong/cho-duyet.md).</summary>
     public static partial class ChatTexts
     {
         public const string AutoModeToggle = "Tự động";

@@ -12,7 +12,6 @@
 ## Còn mở (chủ dự án chưa trả lời)
 
 - Lượt tự động mà khách đã đổi file sau khi gửi tin: đang từ chối ghi, không hỏi (luồng chính tự chọn).
-- Đưa checklist vào `out/`: phải sửa `build.ps1`, để dành lúc ra bản thử.
 
 ## Quyết định tự chọn (luồng chính, 25/12/2026)
 
