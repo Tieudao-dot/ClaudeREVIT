@@ -6,6 +6,9 @@
   làm theo lựa chọn "Tự đồng ý hết".
 - **Lượt tự gửi "làm tiếp" khi trợ lý hỏi cuối câu:** nếu câu hỏi là "có xoá ... không?" thì trợ lý tự quyết, và thẻ xoá
   cũng tự đồng ý.
+- **Đóng khung chat giữa lượt tự động:** trợ lý vẫn làm tiếp và add-in vẫn tự đồng ý; muốn Dừng phải mở lại khung chat. Đề
+  xuất giữ nguyên, ghi vào hướng dẫn. Cách khác: đóng khung chat thì tắt tự đồng ý, thẻ lại hỏi.
+- **Ô tick không nhớ qua lần mở Revit** (luôn tắt khi mở): để không file cài đặt nào tự bật được. Đổi được nếu muốn nhớ.
 
 ## Quyết định tự chọn (luồng chính, 25/12/2026)
 

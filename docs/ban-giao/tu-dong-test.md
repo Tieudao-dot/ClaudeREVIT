@@ -1,7 +1,8 @@
 # Test độc lập chế độ "Tự động" (nhánh `rvt/tu-dong-test`, từ `2ef1c79`)
 
-Kết luận: **ĐẠT** phần chạy được trên máy cloud, sau khi sửa các lỗi dưới. Chưa chạy trên Revit thật, Claude Code thật,
-chưa xem CI (net48, net8.0 mới chỉ biên dịch).
+Kết luận: **ĐẠT** trên máy cloud và CI, sau khi sửa các lỗi dưới. CI lần thường `51723903551` trên `a63be5c` xanh ngay lượt
+đầu (build Revit 2024, net48 6352 + 3 bài). Chưa có lần chạy đủ (net8.0 mới chỉ biên dịch, chưa có ảnh giao diện). Chưa chạy
+trên Revit thật, Claude Code thật.
 
 ## Lỗi tìm được và đã sửa
 

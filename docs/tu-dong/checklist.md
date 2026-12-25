@@ -16,3 +16,4 @@ Chưa chạy trên Revit thật và Claude Code thật. Dùng dự án mới t�
 9. Tick khi file thuộc dự án, nhờ "đọc hồ sơ": không hỏi; báo cáo liệt kê file đã đọc.
 10. Bỏ tick, gửi "xoá một cửa": thẻ xoá hiện lại.
 11. Mở `%LocalAppData%\AIchatREVIT\logs\commands.log`: lần tự đồng ý ghi `AutoApproved…`.
+12. Tick, gửi việc dài rồi đóng khung chat: việc vẫn chạy tiếp và không hỏi; mở lại khung chat thì bấm Dừng được.
