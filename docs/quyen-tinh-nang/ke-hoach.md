@@ -4,6 +4,10 @@ Chủ dự án yêu cầu 26/12/2026: "Phần tính năng liên quan đến thư
 sử dụng tính năng đó cho từng thiết bị". **Chưa viết mã.** Mã nền: `rvt/tu-dong` @ `a6fecef` (bản 26.12.9).
 Các điểm chờ duyệt ở `cho-duyet.md`.
 
+**Chủ dự án chốt 26/12/2026** (nút bấm, luồng chính chuyển lại): (a) "Mặc định tắt" cho máy mới / chưa tick, chỉ áp dụng
+bản có quản lý thiết bị, bản thử dùng được như nay; (b) "Ẩn hẳn nút thư mục"; dự án và quy tắc đã tạo không bị xoá,
+cấp lại là dùng tiếp.
+
 ## 0. Ba điều cần biết trước
 
 1. **Khoá chỉ có tác dụng ở bản add-in đã nối máy chủ quản lý.** Trong repo, `DeviceServerSettings.cs` còn trống (chưa
@@ -12,7 +16,7 @@ Các điểm chờ duyệt ở `cho-duyet.md`.
    file add-in. `build.ps1` (khoảng dòng 373) dừng với lỗi nếu cấu hình máy chủ đã điền mà còn `-TrialInstaller`, và
    `ci.yml` luôn truyền cờ đó. Điền xong thì CI đỏ và không còn bản "-thu". Sửa chỗ này là đụng bộ cài và CI, không nằm
    trong việc này; cần chủ dự án chọn (`cho-duyet.md`, C7).
-3. **Vẽ shop đi theo khoá**, vì 19 lệnh vẽ shop chỉ bật khi file đang mở thuộc một dự án (`cho-duyet.md`, C3).
+3. **Vẽ shop đi theo khoá** (đề xuất), vì 19 lệnh vẽ shop chỉ bật khi file đang mở thuộc một dự án (`cho-duyet.md`, C3).
 
 ## 1. Phạm vi khoá (đề xuất)
 
@@ -21,7 +25,7 @@ Các điểm chờ duyệt ở `cho-duyet.md`.
 | 1 | Nút thư mục và bảng "Dự án" (tạo, gắn, gỡ, đổi tên, khôi phục danh sách) | Có | Cửa vào của tính năng |
 | 2 | Dòng "Dự án: …", công tắc "Áp dụng quy tắc dự án" | Có | Thuộc tính năng |
 | 3 | Quy tắc dự án: xem, sửa, tắt, nhập từ thư mục, thẻ "Quy tắc trong thư mục đã đổi" | Có | Thuộc tính năng; khoá thì không ghi gì vào thư mục của khách |
-| 4 | Áp quy tắc vào lượt chat (dòng mục lục kèm lời gửi; chặn lệnh vẽ tới khi trợ lý đọc quy tắc) | Có | Hệ quả: file thuộc dự án vẽ **không theo quy tắc**, nên có dòng báo (C4) |
+| 4 | Áp quy tắc vào lượt chat (dòng mục lục kèm lời gửi; chặn lệnh vẽ tới khi trợ lý đọc quy tắc) | Có (đề xuất, C4) | Hệ quả: file thuộc dự án vẽ **không theo quy tắc** |
 | 5 | Bốn lệnh `list_project_files`, `read_project_files`, `propose_project_ideas`, `read_project_rules` | Có | Lõi của tính năng |
 | 6 | Đọc Word, Excel, CSV, TXT, PDF, góp ý PDF, CAD, file Revit khác (chương trình phụ, mở ngầm) | Có, tự theo số 5 | Chỉ đi qua `read_project_files` |
 | 7 | Thẻ "Các ý rút ra", thẻ hỏi "Lưu thành" gắn file mới | Có | Thuộc tính năng |
@@ -29,6 +33,8 @@ Các điểm chờ duyệt ở `cho-duyet.md`.
 | 9 | Nâng cấp của vẽ shop vào lệnh lõi (`create_views`, `create_dimensions`, `tag_elements`) | Không | Là lệnh lõi, không cần dự án |
 | 10 | Nút đính kèm file ở ô nhập (ảnh, Word) | Không | Đường đọc riêng, khách tự chọn từng file, không dùng thư mục dự án |
 | 11 | Skill vẽ, lịch sử chat, thư mục xuất file, thư viện family | Không | Không liên quan thư mục dự án |
+| 12 | Dòng "Dự án: …" trong bảng Trợ giúp (`ChatTexts.HelpCanDoLines`) | Ẩn | Lộ tính năng và nút đã ẩn |
+| 13 | Cụm "đọc file trong thư mục dự án" trong câu cảnh báo bật "Tự động" | Bỏ cụm đó khi khoá | Lộ tính năng; câu đã duyệt 25/12 nên bản rút cần duyệt (mục 2 của `cho-duyet.md`) |
 
 ## 2. Máy chủ (Google Sheet, Apps Script)
 
@@ -89,23 +95,29 @@ Các điểm chờ duyệt ở `cho-duyet.md`.
 `ProjectSession.ActiveProject()` trả null khi không được: một chỗ này tắt bốn lệnh dự án (biến khỏi `tools/list`, gọi
 thẳng cũng bị từ chối), dòng mục lục quy tắc, chặn "đọc quy tắc trước", gói vẽ shop và kho dữ liệu shop.
 
-Bốn chỗ phải chặn riêng vì không đi qua hàm đó:
+Các chỗ phải chặn riêng vì không đi qua hàm đó:
 
-1. `ProjectPanelViewModel`: dùng thẳng `ProjectStore`. Khoá thì không tạo / gắn / sửa, không kiểm thư mục nền, không
-   thẻ ý, thẻ lệch quy tắc, thẻ "Lưu thành".
-2. Câu từ chối lệnh dự án và lệnh vẽ shop (tiếng Anh): nói rõ "chưa được cấp trên máy này", không bảo khách bấm nút
-   "Dự án" như câu hiện nay.
-3. Lời dặn server của gói (`PackInstructions.HowToEnable`) dựng một lần lúc mở Revit và luôn bảo "bấm nút Dự án". Khi
-   máy bị khoá, `ProjectChatBackend` kèm một dòng "[Added by the add-in]" vào lời gửi để dặn ngược lại. Không đổi mô tả
-   lệnh, không đụng ngân sách 110.000 ký tự.
-4. Ô "Tự động": không cần sửa, lệnh bị chặn trước khi tới thẻ hỏi; chặng 2 có test.
+1. Giao diện: nút thư mục (`ProjectButton`) và cả vùng `ProjectArea` (dòng "Dự án:", công tắc "Áp dụng quy tắc dự
+   án", bảng, thẻ ý, thẻ lệch quy tắc, thẻ "Lưu thành", dòng kết quả) ẩn hẳn. `ProjectPanelViewModel` dùng thẳng
+   `ProjectStore` nên cũng chặn: không tạo / gắn / sửa, không kiểm thư mục nền, không ghi gì. Bảng đang mở lúc bị tắt
+   thì đóng.
+2. Bảng Trợ giúp và câu cảnh báo "Tự động" (mục 1, số 12 và 13).
+3. Câu từ chối lệnh dự án và lệnh vẽ shop (tiếng Anh, trợ lý đọc): nói chức năng không có trên máy này, dặn không nhắc
+   nút "Dự án".
+4. Lời dặn server của gói (`PackInstructions.HowToEnable`, dựng một lần lúc mở Revit) luôn bảo "bấm nút Dự án". Khi máy
+   bị khoá, `ProjectChatBackend` kèm một dòng "[Added by the add-in]" vào lời gửi: không gợi ý thư mục dự án, nút "Dự
+   án" hay lệnh vẽ shop; khách hỏi (ví dụ gõ "kiểm tra thư mục dự án") thì trả lời là máy này không có chức năng đó.
+   Đây là lời dặn, không phải chốt: trợ lý vẫn có thể nói sai, nhưng không lệnh nào chạy được. Không đổi mô tả lệnh,
+   không đụng ngân sách 110.000 ký tự. Đoạn "Project folder" trong `RevitRules.Text` chỉ áp dụng khi có lệnh, giữ nguyên.
+5. Ô "Tự động": lệnh bị chặn trước khi tới thẻ hỏi; chặng 2 có test.
 
 ### 3.3. Đổi quyền giữa chừng
 
 - **Giữa lượt chat (như Đ10):** quyền chốt lúc lượt bắt đầu, giữ tới hết lượt, kể cả bật hay tắt. Lượt tự "làm tiếp"
-  của cùng tin giữ theo lượt đầu. Ngoài lượt thì theo phong bì mới nhất; bảng "Dự án" nghe `DeviceService.Changed`.
-- **Bao lâu có hiệu lực:** máy hỏi máy chủ mỗi 60 phút và khi mở Revit; gửi tin mà lần hỏi trước đã quá 15 phút thì
-  hỏi nền, áp cho lượt sau. Nút "Kiểm tra lại" (nếu chọn kiểu có giải thích) hỏi ngay, tối đa 1 lần mỗi phút.
+  của cùng tin giữ theo lượt đầu. Ngoài lượt thì theo phong bì mới nhất; giao diện nghe `DeviceService.Changed`.
+- **Bao lâu có hiệu lực** (đọc từ `DeviceService`): khi Revit đang mở, máy hỏi mỗi 60 phút; gửi tin mà lần hỏi trước đã
+  quá 15 phút thì hỏi nền, áp cho lượt sau. Mở lại Revit **không** hỏi ngay nếu máy đang Active và vừa hỏi dưới 30 phút,
+  nên không gửi tin thì chậm nhất khoảng 90 phút. Ẩn hẳn nên không có nút "Kiểm tra lại" cho riêng tính năng này.
 - **Mất mạng:** theo phong bì đã lưu, tối đa 7 ngày. Tắt quyền một máy đang offline thì máy đó còn dùng được tới khi
   hỏi lại được hoặc hết 7 ngày. Mã ngoại tuyến đã phát giữ quyền lúc tạo, tối đa 30 ngày.
 
@@ -115,16 +127,19 @@ Danh sách dự án (`projects.json`), quy tắc, dữ liệu shop, thư mục c
 dùng tiếp. Không đổi định dạng file nào; bản cũ mở như cũ. Một hạn chế: khách "Lưu thành" file mới lúc đang khoá thì
 không được hỏi gắn file; bật lại phải gắn tay.
 
-### 3.5. Kiểu hiện khi bị khoá (điểm (b), một chỗ)
+### 3.5. Kiểu hiện khi bị khoá (chốt: ẩn hẳn)
 
-Một hằng `ProjectFeatureLock.Style` (`Explain` hoặc `Hide`) ở `Chat.Core`; giao diện đọc hằng này. Câu chữ ở một file
-`ChatTexts.QuyenTinhNang.cs`. Mục Giới thiệu > Quản lý thiết bị thêm một dòng cho biết đã cấp hay chưa (để hỗ trợ từ
-xa), hiện ở cả hai kiểu.
+Quyết định ẩn nằm ở một chỗ: một thuộc tính "tính năng đang được dùng" của `ProjectPanelViewModel`, mọi phần giao diện
+của tính năng buộc vào đó. Đổi ý sang "hiện kèm giải thích" thì sửa ở đấy. Mục Giới thiệu > Quản lý thiết bị chỉ thêm
+dòng "Thư mục dự án: đã cấp" khi được cấp; chưa cấp thì không hiện gì.
 
 ## 4. Giới hạn đã biết
 
 - Đây là khoá quyền trong add-in, không phải chống sao chép: cài bản cũ hơn chưa biết trường này, hay bản "-thu", là
   dùng được. "Phiên bản tối thiểu" trên Sheet chỉ nhắc, không chặn.
+- Ẩn hẳn và "thiếu trường là chưa cấp" đi cùng nhau thì lỗi cấu hình không có dấu hiệu gì trên máy khách: phát bản
+  add-in mới trước khi cập nhật máy chủ thì nút thư mục biến mất, kể cả máy chủ dự án. Phòng bằng thứ tự trong hướng
+  dẫn (máy chủ trước) và một mục trong checklist thử tay.
 - Chép đè file trạng thái cũ có chữ ký của chính máy mình giữ được quyền cũ tối đa phần còn lại của 7 ngày (giới hạn đã
   có của quản lý thiết bị).
 - Chưa chạy trên Revit thật. Chưa chạy trên Google thật (ô tick, `insertCheckboxes`, trigger khi sửa ô).
@@ -135,8 +150,8 @@ xa), hiện ở cả hai kiểu.
 2. Máy chủ: `CauHinh.js`, `Sheet.js` (hoặc file mới `TinhNang.js` và thêm vào bảng ở README, hướng dẫn),
    `WebApp.js`, `ChayTay.js`, `NhatKy.js`, `ThuVien.js`; `mot-file/MayChu.js`.
    Test: file mới `test/tinh-nang.test.js`; `gia-lap.js` thêm ô tick.
-3. Add-in: `AIchatREVIT.Device` (đọc, tính), `Chat.Core/Projects` và `ViewModels` (chốt chặn, latch theo lượt, giao
-   diện), `Tools.Core/Packs` (câu từ chối), `Chat/Views` (ẩn hoặc giải thích), `Addin/ProjectHost.cs`, `DeviceHost.cs`.
+3. Add-in: `AIchatREVIT.Device` (đọc, tính), `Chat.Core/Projects`, `ViewModels` và chữ Trợ giúp / Tự động (chốt chặn,
+   latch theo lượt, ẩn), `Tools.Core/Packs` (câu từ chối), `Chat/Views` (ẩn), `Addin/ProjectHost.cs`, `DeviceHost.cs`.
 4. Test add-in: từng dòng bảng 3.1; phong bì giả chữ ký, sai máy, thiếu trường, sai kiểu; tắt / bật giữa lượt; lệnh
    gọi thẳng khi khoá; gói vẽ shop và `run_steps`; không file nào bị ghi khi khoá; ô "Tự động". Test tĩnh: quyền chỉ
    đến từ `DeviceStatus`.
