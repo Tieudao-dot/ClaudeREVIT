@@ -88,3 +88,9 @@ Test đã sửa: `InstallerTests.cs`, hai dòng canh tên artifact file cài tro
 nhánh); `CiScopeTests.FullNames_AppearOnlyAfterEveryOtherJobOfTheRunIsGreen`, tên đầy đủ mong đợi của file cài và bản
 build (vẫn đòi mỗi tên đúng một lần, chỉ ở job `publish`); thêm `HaiNhanhTests.OfficialArtifacts_OnMain_HaveTheirOwnNames`. Không bài nào bị tắt hay nới.
 
+
+## Lần chạy đủ (26/12/2026)
+
+Run `51972274707` @ `29b8677`, lần 1, 5 job xanh. net48 6419 + 3, net8.0 6421 + 3, net10.0 6422 + 3, test Node 183/183; phủ cả phần
+khoá "Thư mục dự án" (chặng 2). Đây là lần chạy của nhánh `rvt/…`, nên đường riêng của `main` chưa chạy. Chưa chạy trên Revit
+thật và Google thật.
