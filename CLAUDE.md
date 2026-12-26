@@ -1024,8 +1024,14 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
     nhánh thử riêng và xuất bản phiên bản mới sẽ vào nhánh chính. bản thử chỉ mình tớ dùng để test còn nhánh chính sẽ kết
     nối với app script và thông báo đến client khi ra version mới theo cách dự an ClaudeCAD đang làm". Luồng chính hiểu:
     bản thử build từ nhánh thử, không nối máy chủ, chỉ chủ dự án dùng; bản chính thức build từ nhánh chính (`main`), nối
-    Apps Script, báo khách khi có bản mới. Gộp vào `main` vẫn chỉ làm khi chủ dự án nói phát hành từng lần. Luồng chính
-    không mở dự án ClaudeCAD; đang hỏi lại chủ dự án cách hiểu và phần "theo cách ClaudeCAD".
+    Apps Script, báo khách khi có bản mới. Luồng chính không mở dự án ClaudeCAD. Chủ dự án xác nhận cùng ngày (nút bấm):
+    câu "Tớ hiểu lời cậu về hai nhánh như sau, đúng không? Bản thử: build từ nhánh thử, không nối máy chủ, chỉ cậu cài để
+    test. Bản chính thức cho khách: chỉ build từ nhánh chính (main), nối Apps Script của cậu, máy khách phải được cậu
+    duyệt trên Sheet. Tớ chỉ gộp mã vào main khi cậu nói "phát hành" cho từng bản." → "Đúng, làm vậy (Recommended)"; câu
+    về báo bản mới "theo cách dự án ClaudeCAD đang làm" → "Dùng cách đang có (Recommended)" (giữ cách AIchatREVIT đã làm
+    theo bản mô tả 09/12/2026: chủ dự án gõ số bản mới vào Sheet, máy đã duyệt thấy thẻ "Có phiên bản X"; không mở
+    ClaudeCAD). Gộp hay đẩy `main` vẫn phải có lời "phát hành" của chủ dự án cho từng bản; phần sửa build / CI cho mô
+    hình hai nhánh mới ở mức kế hoạch (`docs/quyen-tinh-nang/nhanh-thu-nhanh-chinh.md`), chưa viết mã.
   Quyết định tự chọn của luồng chính: không khoá nút đính kèm file; tên trang Sheet "Tính năng", cột "Thư mục dự án";
   dòng trong mục Giới thiệu chỉ hiện khi máy đã được cấp (khớp "ẩn hẳn"); add-in mới gặp máy chủ chưa cập nhật thì coi là
   chưa cấp; quyền chốt theo lượt chat.
