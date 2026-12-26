@@ -1056,6 +1056,24 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   Quyết định tự chọn của luồng chính: bản chính thức đầu chưa có nút "Tải về" (khớp "Dùng cách đang có"); phần mã cho mô
   hình hai nhánh làm sau khi chặng 2 qua test, trên nhánh riêng, cùng thread. Nhánh `main` chưa tồn tại trên GitHub
   (kiểm bằng `gh api` 26/12); tạo `main` là một phần của lần "phát hành" đầu, phải có lời chủ dự án.
+- **26/12/2026, quyền "Thư mục dự án" theo máy đạt test; mô hình hai nhánh xong phần mã** (thread Quyền tính năng báo,
+  luồng chính kiểm bằng `gh api`):
+  - phần khoá: `rvt/quyen-tinh-nang` @ `325b290`; test độc lập bằng agent khác, sửa hai lỗi (ô tick cũ còn sót làm máy
+    đăng ký sau được cấp nhầm quyền; máy bị khoá vẫn thấy tên lệnh đã ẩn ở dòng trạng thái). CI mức thường `51961146879`
+    @ `5cbb1f3` xanh lượt đầu; luồng chính đọc nhật ký: Node 183/183, net48 6381 + 3. Hai điểm nhẹ chưa sửa, ghi trong
+    bàn giao: cấp lại quyền rồi chat tiếp cuộc cũ thì trợ lý có thể vẫn nói máy không có chức năng; phiên Revit khác đổi
+    quyền thì nút cập nhật chậm tới lượt kế;
+  - hai nhánh: `rvt/hai-nhanh` @ `a938157` (tách từ `325b290`), chưa test độc lập, chưa có CI. Mã trong repo giữ ba ô
+    trống ở `DeviceServerSettings.cs`; link web app và khoá công khai chỉ vào bản chính thức lúc build, từ hai GitHub
+    Secrets `AICHAT_WEBAPP_URL`, `AICHAT_PUBLIC_KEY` của repo `Tieudao-dot/ClaudeREVIT`, chỉ ở bước "Build bản chính thức"
+    của `ci.yml` (chỉ chạy khi nhánh là `main`); `build.ps1 -Official` dừng khi thiếu hay sai, chỉ in dấu vân tay khoá.
+    Nhánh `rvt/…` ra bản chưa nối máy chủ như trước. Các test canh CI / bộ cài đã sửa theo luật mới, không bài nào bị
+    tắt (bảng ở `docs/ban-giao/hai-nhanh.md`). Không ai tạo `main`, tag hay bản phát hành. Lưu ý cho lần phát hành:
+    `main` phải nhận một commit mới thì CI mới chạy; lần đẩy chỉ sửa tài liệu không chạy CI.
+  Từ đây thread không điền link hay khoá vào mã nguồn; chủ dự án tự đặt hai Secrets trong Settings của repo. Quyết định
+  tự chọn của luồng chính: dùng Secrets cấp repo, chưa làm GitHub Environment giới hạn theo nhánh `main` (lý do: link
+  vẫn nằm trong file cài chính thức nên lợi thêm ít, mà chủ dự án phải làm thêm bước trong Settings); xem lại cùng lúc
+  với câu "repo công khai hay riêng tư". Một lần chạy đủ duy nhất ở cuối chặng hai nhánh, phủ cả phần khoá.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
