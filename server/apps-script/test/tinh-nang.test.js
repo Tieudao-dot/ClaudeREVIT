@@ -204,3 +204,42 @@ test('bản gộp một file: có trang Tính năng và gửi tinhNang; ping bá
   assert.deepEqual(hoi(may, 'trangThai').may.tinhNang, { thuMucDuAn: true });
   assert.equal(goiPost(may, { v: 1, viec: 'ping' }).json.banMayChu, '1.1.0');
 });
+
+// ---------- test độc lập (quyen-tinh-nang-test) ----------
+
+test('ô tick cũ còn sót ở dòng đã xoá mã máy: máy mới rơi vào dòng đó KHÔNG được thừa hưởng quyền', () => {
+  const may = mayChuMoi();
+  kichHoat(may);
+  sua(may, 'Tính năng', 'Thư mục dự án', 2, true);
+  // Chủ dự án xoá Mã máy, Tên máy của dòng (chọn hai ô rồi bấm Delete), ô tick vẫn đánh dấu.
+  tinhNang(may).getRange(2, 1, 1, 2).clearContent();
+  const nd = hoi(may, 'xinKichHoat', { maMay: MA_MAY_2, tenMay: 'MAY-HAI' });
+  assert.equal(nd.ketQua, 'ok');
+  assert.equal(o(may, 'Tính năng', 'Mã máy', 2).getValue(), MA_MAY_2);
+  assert.equal(o(may, 'Tính năng', 'Thư mục dự án', 2).getValue(), false);
+});
+
+test('dòng tick sẵn chưa có mã máy (chủ dự án tick nhầm dòng trống): máy mới vẫn chưa được cấp', () => {
+  const may = mayChuMoi();
+  const t = tinhNang(may);
+  t.getRange(2, 3).insertCheckboxes();
+  t.getRange(2, 3).setValue(true);
+  kichHoat(may);
+  assert.deepEqual(hoi(may, 'trangThai').may.tinhNang, { thuMucDuAn: false });
+});
+
+test('gõ công thức hay chữ lạ vào Mã máy của trang Tính năng không làm hỏng việc hỏi trạng thái', () => {
+  const may = mayChuMoi();
+  kichHoat(may);
+  tinhNang(may).getRange(3, 1).setValue("'=1+1");
+  tinhNang(may).getRange(4, 1).setValue(123);
+  assert.deepEqual(hoi(may, 'trangThai').may.tinhNang, { thuMucDuAn: false });
+});
+
+test('mã máy gõ tay chữ thường ở trang Tính năng vẫn khớp; hai cột trùng tiêu đề thì cột đầu quyết', () => {
+  const may = mayChuMoi();
+  kichHoat(may);
+  o(may, 'Tính năng', 'Mã máy', 2).setValue(MA_MAY.toLowerCase());
+  o(may, 'Tính năng', 'Thư mục dự án', 2).setValue(true);
+  assert.deepEqual(hoi(may, 'trangThai').may.tinhNang, { thuMucDuAn: true });
+});

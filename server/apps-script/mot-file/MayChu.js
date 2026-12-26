@@ -2680,13 +2680,11 @@ function quyenTinhNangChoMay_(maMay) {
   }));
 }
 
-/** Đặt ô tick cho một ô của dòng vừa thêm; mặc định bật thì đánh dấu sẵn. */
+/** Đặt ô tick cho một ô của dòng vừa thêm, luôn ghi giá trị theo mặc định: dấu tick cũ còn sót không được cấp quyền cho máy mới. */
 function datOTick_(trang, soDong, soCot, macDinh) {
   const o = trang.getRange(soDong, soCot);
   o.insertCheckboxes();
-  if (macDinh === true) {
-    o.setValue(true);
-  }
+  o.setValue(macDinh === true);
 }
 
 /** Thêm dòng cho một máy chưa có ở trang Tính năng. Máy đã có dòng thì không đụng gì. Trả true khi có thêm. */
