@@ -1758,8 +1758,8 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
   `context.Write(`. Kịch bản nghiệm thu của ba việc thêm ở `tests/AIchatREVIT.Tests/NghiemThu/BaViecThemTests.cs`. Chờ
   sau khi tắt Claude Code gom ở `ClaudeCodeLimits.AfterKillWait`; test đo thời gian chỉ đo lại khi vượt hạn mà chưa quá xa.
 - Quản lý thiết bị mức 1, phần B, C (09/12/2026, chi tiết `docs/ban-giao/qltb-muc-1.md`): mã ở `src/AIchatREVIT.Device/`
-  (con số khách gặp ở `DeviceLimits.cs`; link web app và khoá công khai chỉ ở `DeviceServerSettings.cs`, để trống trong
-  repo = "chưa nối", đổi thì build lại); chữ và thẻ khung chat ở `src/AIchatREVIT.Chat.Core/Device/`, nối add-in ở
+  (con số khách gặp ở `DeviceLimits.cs`; `DeviceServerSettings.cs` để trống trong repo = "chưa nối", link web app và khoá
+  công khai chỉ vào bản chính thức lúc build từ `main`, qua GitHub Secrets, `docs/ban-giao/hai-nhanh.md`); chữ và thẻ khung chat ở `src/AIchatREVIT.Chat.Core/Device/`, nối add-in ở
   `src/AIchatREVIT.Addin/DeviceHost.cs`. Chặn lượt bằng `DeviceGuardedChatBackend` bọc bên trong `SafetyServices.Guard` (không
   gọi `BeginTurn`); chữ từ máy chủ không vào `ChatTurnRequest`. Test ở `tests/AIchatREVIT.Tests/Device/` dùng khoá RSA thử sinh
   lúc chạy và máy chủ giả; `DeviceOwnerSetupTests` chạy lệnh tạo khoá của hướng dẫn chủ dự án (Linux / Mac có openssl).

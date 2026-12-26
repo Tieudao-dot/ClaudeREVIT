@@ -71,3 +71,9 @@ Không bài nào bị tắt hay bỏ. Bài mới: `tests/AIchatREVIT.Tests/HaiNh
 - Repo công khai: artifact CI người đăng nhập GitHub tải được (theo hiểu biết, chưa kiểm).
 - `main` chưa bảo vệ nhánh; nút "Run workflow" có thể không hiện vì nhánh mặc định không có `ci.yml` (chưa kiểm).
 - `CLAUDE.md` còn câu cũ "link web app và khoá công khai chỉ ở `DeviceServerSettings.cs` … đổi thì build lại": luồng chính sửa.
+
+## Sau bước test độc lập
+
+- Đã đưa commit test (`65617ce`, `0d9c043`, xem `hai-nhanh-test.md`) vào `rvt/hai-nhanh` và gộp `rvt/quy-tac-lam-viec`.
+- `CLAUDE.md`, mục "Build và test", đoạn quản lý thiết bị phần B, C: sửa tay một câu cũ (link và khoá "chỉ ở
+  `DeviceServerSettings.cs`, đổi thì build lại") cho khớp mô hình hai nhánh, theo lời dặn của luồng chính. Chỉ sửa đúng câu đó.
