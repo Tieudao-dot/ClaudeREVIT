@@ -110,6 +110,21 @@ namespace AIchatREVIT.Tests
                     Build(root, outDir, Write(root, "hai.txt", otherLink, second.PublicKeyJson));
                     Assert.Equal((true, otherLink, second.PublicKey.Fingerprint), Default(outDir));
 
+                    // Cùng đường dẫn file, nội dung mới nhưng ngày sửa cũ hơn DLL: vẫn phải biên dịch lại (file dấu server-config.stamp).
+                    string again = Write(root, "hai.txt", DeviceTestKit.WebAppUrl, first.PublicKeyJson);
+                    File.SetLastWriteTimeUtc(again, new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+                    Build(root, outDir, again);
+                    Assert.Equal((true, DeviceTestKit.WebAppUrl, first.PublicKey.Fingerprint), Default(outDir));
+
+                    // out/ còn DLL nối máy chủ mà đóng gói lại không phải bản chính thức: build.ps1 dừng (DLL thật, không phải giả).
+                    if (shell != null)
+                    {
+                        (int exit, string output) = PackageOnly(shell, root, outDir);
+                        Assert.True(exit != 0, output);
+                        Assert.Contains("carries embedded management-server settings", output);
+                        AssertNoValue(output, DeviceTestKit.WebAppUrl, first.PublicKeyJson);
+                    }
+
                     // Cùng obj, không còn biến: DLL không còn giá trị nào.
                     Build(root, outDir, null);
                     Assert.False(Default(outDir).Connected);
@@ -119,6 +134,10 @@ namespace AIchatREVIT.Tests
                         (int exit, string output) = CheckDll(shell, root, outDir, null);
                         Assert.NotEqual(0, exit);
                         Assert.Contains("(Empty)", output);
+
+                        // DLL chưa nối thì đóng gói lại bình thường (bước quét không bắt nhầm hằng tên tài nguyên trong mã).
+                        (exit, output) = PackageOnly(shell, root, outDir);
+                        Assert.True(exit == 0, output);
                     }
                 }
             }
@@ -238,6 +257,51 @@ namespace AIchatREVIT.Tests
             }
         }
 
+        [Fact]
+        public void BuildScript_Official_AsksTheCheckToCompareWithTheValuesOfThisBuild()
+        {
+            string? shell = FindPowerShell();
+            if (shell == null)
+            {
+                return;
+            }
+
+            string root = Path.Combine(Path.GetTempPath(), "aichat-hai-nhanh-ps-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(root, "build"));
+                File.Copy(RepoLayout.PathOf("build.ps1"), Path.Combine(root, "build.ps1"));
+                // Script kiểm giả: ghi lại nội dung file nó được đưa để so, rồi từ chối.
+                File.WriteAllText(Path.Combine(root, "build", "check-server-config.ps1"),
+                    "param([string]$AddinDirectory, [string]$ExpectedFile = '')\n"
+                    + "$lines = if ($ExpectedFile) { Get-Content -LiteralPath $ExpectedFile } else { 'khong co ExpectedFile' }\n"
+                    + "Set-Content -LiteralPath (Join-Path $PSScriptRoot '../expected.txt') -Value $lines\nexit 1\n");
+                Git(root, "init -q");
+                const string link = "https://script.google.com/macros/s/AKfycbTHU_khong_duoc_in_ra_123456/exec";
+                const string key = "{\"Modulus\":\"KHOA_THU_KHONG_DUOC_IN_RA\",\"Exponent\":\"AQAB\"}";
+                var environment = MainBranch(true);
+                environment["AICHAT_WEBAPP_URL"] = link;
+                environment["AICHAT_PUBLIC_KEY"] = key;
+                environment["RUNNER_TEMP"] = root;
+                const string runner = "function global:dotnet {\n"
+                    + "  $dir = Join-Path $PSScriptRoot 'out/Revit2024/AIchatREVIT'\n"
+                    + "  New-Item -ItemType Directory -Force -Path $dir | Out-Null\n"
+                    + "  Set-Content -LiteralPath (Join-Path $PSScriptRoot 'out/Revit2024/AIchatREVIT.addin') -Value x\n"
+                    + "  Set-Content -LiteralPath (Join-Path $dir 'AIchatREVIT.Addin.dll') -Value x\n"
+                    + "  $global:LASTEXITCODE = 0\n}\n"
+                    + "& (Join-Path $PSScriptRoot 'build.ps1') -Official -RevitVersions 2024 -SkipTests -SkipInstaller";
+                (int exit, string output) = RunWrapped(shell, root, runner, environment);
+
+                Assert.True(exit != 0, output);
+                Assert.Equal(new[] { link, key }, File.ReadAllLines(Path.Combine(root, "expected.txt")));
+                AssertNoValue(output, link, key);
+            }
+            finally
+            {
+                Delete(root);
+            }
+        }
+
         // ---------------- CI ----------------
 
         private static string Workflow() => File.ReadAllText(RepoLayout.PathOf(".github", "workflows", "ci.yml")).Replace("\r\n", "\n");
@@ -264,6 +328,57 @@ namespace AIchatREVIT.Tests
             Assert.DoesNotContain("secrets: inherit", rest);
             Assert.DoesNotContain("pull_request", workflow);
             Assert.Single(Regex.Matches(workflow, @"-Official -SkipTests"));
+        }
+
+        /// <summary>
+        /// main không ra bản -thu: bước "Bỏ đuôi chưa qua test" của job publish (chạy thật đoạn lệnh trong ci.yml) phải xanh khi không có
+        /// thư mục bản thử; và bước thử ký phải đóng gói lại bằng -Official, nếu không build.ps1 từ chối DLL đã nối và main đỏ.
+        /// </summary>
+        [Fact]
+        public void TheMainRun_NeverExpectsTheTrialInstaller_AndRepacksAsOfficial()
+        {
+            string workflow = Workflow();
+            Assert.Contains("$official = @{ Official = ($env:GITHUB_REF -ceq 'refs/heads/main') }\n", workflow);
+            Assert.Contains("./build.ps1 -Configuration Release -PackageOnly -RequireInstaller @official ", workflow);
+
+            string? shell = FindPowerShell();
+            if (shell == null)
+            {
+                return;
+            }
+
+            const string name = "      - name: Bỏ đuôi chưa qua test\n";
+            int start = workflow.IndexOf(name, StringComparison.Ordinal);
+            Assert.True(start > 0);
+            int body = workflow.IndexOf("        run: |\n", start, StringComparison.Ordinal) + "        run: |\n".Length;
+            string block = workflow.Substring(body, workflow.IndexOf("\n      - name:", body, StringComparison.Ordinal) - body);
+
+            foreach (bool onMain in new[] { true, false })
+            {
+                string root = Path.Combine(Path.GetTempPath(), "aichat-hai-nhanh-ps-" + Guid.NewGuid().ToString("N"));
+                try
+                {
+                    Directory.CreateDirectory(Path.Combine(root, "build"));
+                    File.Copy(RepoLayout.PathOf("build", "mark-unverified.ps1"), Path.Combine(root, "build", "mark-unverified.ps1"));
+                    foreach (string folder in new[] { "setup", "addin" })
+                    {
+                        Directory.CreateDirectory(Path.Combine(root, "out", "_ban-du", folder));
+                        File.WriteAllText(Path.Combine(root, "out", "_ban-du", folder, "AIchatREVIT-Setup-1.2.3-chua-qua-test.exe"), "x");
+                    }
+
+                    (int exit, string output) = RunWrapped(shell, root, "Set-Location -LiteralPath $PSScriptRoot\n" + block, MainBranch(onMain));
+                    // Nhánh rvt/… mà thiếu bản thử thì vẫn đỏ như trước.
+                    Assert.True((exit == 0) == onMain, output);
+                    if (onMain)
+                    {
+                        Assert.True(File.Exists(Path.Combine(root, "out", "_ban-du", "setup", "AIchatREVIT-Setup-1.2.3.exe")), output);
+                    }
+                }
+                finally
+                {
+                    Delete(root);
+                }
+            }
         }
 
         [Theory]
@@ -366,6 +481,21 @@ namespace AIchatREVIT.Tests
             object? Get(object target, string name) => target.GetType().GetProperty(name)!.GetValue(target);
             object? key = Get(config, "PublicKey");
             return ((bool)Get(config, "IsConnected")!, (Get(config, "WebApp") as Uri)?.AbsoluteUri, key == null ? null : (string?)Get(key, "Fingerprint"));
+        }
+
+        /// <summary>build.ps1 -PackageOnly (nhánh rvt/…) trên out/Revit2024 chứa DLL thiết bị vừa build.</summary>
+        private static (int Exit, string Output) PackageOnly(string shell, string root, string outDir)
+        {
+            string repo = Path.Combine(root, "pack-" + Guid.NewGuid().ToString("N"));
+            string addin = Path.Combine(repo, "out", "Revit2024", "AIchatREVIT");
+            Directory.CreateDirectory(Path.Combine(addin, "skills", "mau"));
+            File.Copy(RepoLayout.PathOf("build.ps1"), Path.Combine(repo, "build.ps1"));
+            File.Copy(Path.Combine(outDir, "AIchatREVIT.Device.dll"), Path.Combine(addin, "AIchatREVIT.Device.dll"));
+            File.WriteAllText(Path.Combine(addin, "AIchatREVIT.Addin.dll"), "x");
+            File.WriteAllText(Path.Combine(addin, "skills", "mau", "SKILL.md"), "x");
+            File.WriteAllText(Path.Combine(repo, "out", "Revit2024", "AIchatREVIT.addin"), "x");
+            Git(repo, "init -q");
+            return RunWrapped(shell, repo, "& (Join-Path $PSScriptRoot 'build.ps1') -PackageOnly -RevitVersions 2024 -SkipInstaller", MainBranch(false));
         }
 
         private static (int Exit, string Output) CheckDll(string shell, string root, string outDir, string? expectedFile)
