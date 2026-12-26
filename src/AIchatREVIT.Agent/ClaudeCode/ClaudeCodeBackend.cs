@@ -980,6 +980,12 @@ namespace AIchatREVIT.Agent
                     return; // công cụ nội bộ của Claude Code (vd ToolSearch) không phải một việc của add-in
                 }
 
+                string shown = DisplayToolName(toolName, _options.McpServerName);
+                if (IsHidden(shown))
+                {
+                    return; // trước khi nhớ id: kết quả của lệnh này cũng không được báo
+                }
+
                 string key;
                 lock (_gate)
                 {
@@ -990,7 +996,6 @@ namespace AIchatREVIT.Agent
                     }
                 }
 
-                string shown = DisplayToolName(toolName, _options.McpServerName);
                 if (_options.ToolDisplayNames != null && _options.ToolDisplayNames.TryGetValue(shown, out string? vietnamese) && !string.IsNullOrEmpty(vietnamese))
                 {
                     shown = vietnamese;
@@ -1084,12 +1089,29 @@ namespace AIchatREVIT.Agent
 
                 _batcher.Flush();
                 string shown = DisplayToolName(toolName, _options.McpServerName);
+                if (IsHidden(shown))
+                {
+                    return;
+                }
+
                 if (_options.ToolDisplayNames != null && _options.ToolDisplayNames.TryGetValue(shown, out string? vietnamese) && !string.IsNullOrEmpty(vietnamese))
                 {
                     shown = vietnamese;
                 }
 
                 _sink.ReportStatus(AgentTexts.StatusUsingTool(shown));
+            }
+
+            private bool IsHidden(string name)
+            {
+                try
+                {
+                    return _options.ToolHidden?.Invoke(name) == true;
+                }
+                catch (Exception)
+                {
+                    return true;
+                }
             }
 
             /// <summary>Thêm chữ vào câu trả lời; giữa hai tin khác nhau của Claude chèn một dòng trống.</summary>

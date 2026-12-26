@@ -83,6 +83,10 @@ namespace AIchatREVIT.Addin
             return all;
         }
 
+        /// <summary>Máy không được cấp quyền: lệnh dự án và lệnh của gói không hiện tên ở khung chat (quyền theo máy).</summary>
+        public static bool IsToolHidden(string name) =>
+            Session?.Allowed == false && (ProjectToolProvider.IsProjectTool(name) || ToolPacks.Default.IsPackTool(name));
+
         /// <summary>Khung chat vừa dựng.</summary>
         public static void Attach(ClaudeCodeBackend backend, FrameworkElement pane)
         {

@@ -377,6 +377,9 @@ namespace AIchatREVIT.Tests.Device
             Assert.Contains("return Service.Status.ProjectFolderAllowed;", Read("src", "AIchatREVIT.Addin", "DeviceHost.cs"));
             Assert.Contains("if (service.Status.ProjectFolderAllowed)", Read("src", "AIchatREVIT.Addin", "DeviceHost.cs"));
             Assert.Contains("tools.PackFeatureSource = () => ProjectHost.Session?.Allowed != false;", Read("src", "AIchatREVIT.Addin", "McpHost.cs"));
+            Assert.Contains("ToolHidden = ProjectHost.IsToolHidden,", Read("src", "AIchatREVIT.Addin", "McpHost.cs"));
+            Assert.Contains("Session?.Allowed == false && (ProjectToolProvider.IsProjectTool(name) || ToolPacks.Default.IsPackTool(name))",
+                Read("src", "AIchatREVIT.Addin", "ProjectHost.cs"));
             foreach (string name in new[] { "ProjectArea.xaml", "ProjectButton.xaml" })
             {
                 Assert.Contains("{Binding IsAvailable,", Read("src", "AIchatREVIT.Chat", "Views", name));
@@ -387,6 +390,185 @@ namespace AIchatREVIT.Tests.Device
                 .Where(f => System.Text.RegularExpressions.Regex.IsMatch(File.ReadAllText(f), @"ProjectFolderGranted\s*=(?![=>])"))
                 .Select(Path.GetFileName).ToArray()!;
             Assert.Equal(new[] { "DeviceReply.cs" }, setters);
+        }
+
+        // ---------------- test độc lập: thử phá ----------------
+
+        [Fact]
+        public async Task Locked_TheWholeToolChain_OffersNoProjectOrPackCommand_AndAutoModeChangesNothing()
+        {
+            var main = new FakeMainThread();
+            var revit = new FakeRevit { MainThread = main.Thread };
+            var dispatcher = new MainThreadDispatcher<IRevitBackend>(main, TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(20));
+            main.OnRaise = () => dispatcher.Drain(revit);
+            var confirmation = new FakeConfirmation();
+            using (var rig = new Rig())
+            {
+                rig.Box.Rules.Create(rig.ProjectId, "Quy chuẩn", "Tường 220");
+                var tools = new ToolService(dispatcher, new SafetyPolicyGate(confirmation), log: new RecordingCommandLog())
+                {
+                    PackContextSource = () => new PackContext(rig.Session.FileBelongsToProject),
+                    PackFeatureSource = () => rig.Session.Allowed,
+                    ShopBook = () => ShopStore.OpenFor(rig.Session),
+                };
+                try
+                {
+                    IMcpToolProvider chain = McpToolChain.Compose(tools, new Nothing(), all => new ProjectToolProvider(all, rig.Session), packs: tools);
+                    string[] hidden = ToolPacks.Default.Packs.SelectMany(p => p.ToolNames).Concat(ProjectToolProvider.DisplayNames.Keys).ToArray();
+                    Assert.Superset(new HashSet<string>(hidden), new HashSet<string>(chain.ListTools().Select(t => t.Name)));
+
+                    string[] before = rig.Snapshot();
+                    rig.Allowed = false;
+                    var inner = new Recorder();
+                    var backend = new ProjectChatBackend(inner, rig.Session);
+                    await backend.RunTurnAsync(new ChatTurnRequest("làm hết") { Auto = true }, null!, CancellationToken.None);
+                    string listed = string.Join("", chain.ListTools().Select(t => t.Name + t.Description + t.InputSchema.ToJson()));
+                    Assert.All(hidden, name => Assert.DoesNotContain("\"" + name + "\"", listed));
+                    Assert.DoesNotContain(chain.ListTools(), t => hidden.Contains(t.Name));
+                    foreach (string name in hidden)
+                    {
+                        McpToolResult result = await chain.CallToolAsync(name, JsonValue.NewObject(), CancellationToken.None);
+                        Assert.True(result.IsError, name);
+                        Assert.Equal(PackInstructions.FeatureUnavailable, result.Text);
+                    }
+
+                    McpToolResult walls = await chain.CallToolAsync("create_walls", JsonParser.Parse(
+                        "{\"level\":\"Level 1\",\"segments\":[{\"start\":{\"x_mm\":0,\"y_mm\":0},\"end\":{\"x_mm\":4000,\"y_mm\":0}}]}"), CancellationToken.None);
+                    Assert.False(walls.IsError, walls.Text);
+                    Assert.Empty(confirmation.Asked);
+                    Assert.Empty(rig.Notices);
+                    Assert.Equal(before, rig.Snapshot());
+                }
+                finally
+                {
+                    dispatcher.Shutdown();
+                    main.Dispose();
+                    revit.DeleteExportBaseFolder();
+                }
+            }
+        }
+
+        [Fact]
+        public async Task Locked_CardsAlreadyOnScreen_CannotWriteAnything()
+        {
+            using (var rig = new Rig())
+            using (var panel = new ProjectPanelViewModel(rig.Session, new InlineUiDispatcher(), new Picker()))
+            {
+                rig.Box.Rules.Create(rig.ProjectId, "Quy chuẩn", "Tường 220");
+                // Một bản trong thư mục của khách bị sửa tay: có thẻ "hai bản lệch".
+                string copy = Directory.GetFiles(rig.Box.Folder, "*.md", SearchOption.AllDirectories).Single();
+                System.IO.File.AppendAllText(copy, "\nSửa tay");
+                panel.SetActiveFile(rig.File);
+                await panel.IdleAsync();
+                panel.IsOpen = true;
+                await panel.IdleAsync();
+                ProjectConflictViewModel conflict = Assert.Single(panel.Conflicts);
+                ProjectInfo project = rig.Box.Store.Get(rig.ProjectId);
+                panel.OnSavedAs(rig.File, ProjectSandbox.Identity("C:\\du-an\\moi.rvt"));
+                Assert.True(panel.Offer(new ProjectIdeaBatch(project.Id, project.Name,
+                    new[] { new ProjectIdea("Sàn 120", 1, "a.txt", string.Empty, false) })));
+                await panel.IdleAsync();
+                ProjectSaveAsViewModel saveAs = Assert.Single(panel.SaveAsCards);
+                ProjectIdeaCardViewModel ideas = Assert.Single(panel.IdeaCards);
+                ProjectRuleRowViewModel rule = Assert.Single(panel.Rules);
+                panel.NewRuleCommand.Execute(null);
+                panel.EditorName = "Mới";
+                panel.EditorText = "chữ";
+                panel.NewName = "B";
+                ideas.Ideas[0].IsChosen = true;
+                // Trước khi khoá thì các nút này bấm được (không thì phần sau chỉ thử nút mờ).
+                Assert.True(ideas.AddCommand.CanExecute(null));
+                Assert.True(saveAs.YesCommand.CanExecute(null));
+                Assert.True(panel.SaveRuleCommand.CanExecute(null));
+
+                rig.Allowed = false; // chưa có sự kiện nào báo: mọi nút vẫn phải bị chặn
+                string[] before = rig.Snapshot();
+                conflict.TakeFolderCommand.Execute(null);
+                conflict.KeepAddinCommand.Execute(null);
+                saveAs.YesCommand.Execute(null);
+                ideas.AddCommand.Execute(null);
+                panel.SaveRuleCommand.Execute(null);
+                panel.RemoveCommand.Execute(null);
+                panel.ConfirmYesCommand.Execute(null);
+                rule.DeleteCommand.Execute(null);
+                panel.ConfirmYesCommand.Execute(null);
+                rule.WriteBackCommand.Execute(null);
+                rule.IsEnabled = !rule.IsEnabled;
+                panel.UnbindCommand.Execute(null);
+                panel.RenameText = "Tên khác";
+                panel.RenameCommand.Execute(null);
+                panel.FindRulesCommand.Execute(null);
+                panel.ImportCommand.Execute(null);
+                panel.RestoreCommand.Execute(null);
+                panel.ConfirmYesCommand.Execute(null);
+                panel.ApplyRules = false;
+                await panel.IdleAsync();
+                Assert.Equal(before, rig.Snapshot());
+
+                rig.Session.NotifyAccessChanged();
+                await panel.IdleAsync();
+                Assert.False(panel.IsAvailable);
+                Assert.False(panel.IsOpen);
+                Assert.False(panel.HasConfirm);
+                Assert.Equal(before, rig.Snapshot());
+            }
+        }
+
+        [Fact]
+        public async Task ThePanelFollowsTheTurn_NotTheNewEnvelope_UntilTheTurnEnds()
+        {
+            using (var rig = new Rig())
+            using (var panel = new ProjectPanelViewModel(rig.Session, new InlineUiDispatcher(), new Picker()))
+            {
+                panel.SetActiveFile(rig.File);
+                await panel.IdleAsync();
+                ProjectTurn turn = rig.Session.StartReadingTurn(CancellationToken.None);
+                rig.Allowed = false;
+                rig.Session.NotifyAccessChanged();
+                await panel.IdleAsync();
+                Assert.True(panel.IsAvailable);
+                Assert.True(panel.HasActiveProject);
+
+                rig.Session.FinishReadingTurn(turn);
+                await panel.IdleAsync();
+                Assert.False(panel.IsAvailable);
+                Assert.False(panel.HasActiveProject);
+            }
+        }
+
+        [Fact]
+        public async Task GrantFlippingOnAnotherThread_DoesNotBreakTurnsOrTheToolList()
+        {
+            using (var rig = new Rig())
+            {
+                bool stop = false;
+                Task flip = Task.Run(() =>
+                {
+                    while (!Volatile.Read(ref stop))
+                    {
+                        rig.Allowed = !rig.Allowed;
+                        rig.Session.NotifyAccessChanged();
+                    }
+                });
+                try
+                {
+                    for (int i = 0; i < 200; i++)
+                    {
+                        ProjectTurn turn = rig.Session.StartReadingTurn(CancellationToken.None);
+                        bool latched = rig.Session.Allowed;
+                        Assert.Equal(latched, rig.Provider.ListTools().Any(t => ProjectToolProvider.IsProjectTool(t.Name)));
+                        Assert.Equal(latched, rig.Session.Allowed);
+                        rig.Session.FinishReadingTurn(turn);
+                    }
+                }
+                finally
+                {
+                    Volatile.Write(ref stop, true);
+                    await flip;
+                }
+
+                Assert.Empty(rig.Notices);
+            }
         }
 
         // ---------------- đồ giả ----------------

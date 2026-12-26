@@ -177,5 +177,11 @@ namespace AIchatREVIT.Agent
 
         /// <summary>Tên tiếng Việt của các lệnh (khoá: tên lệnh không có tiền tố) cho dòng trạng thái; null thì hiện tên gốc.</summary>
         public IReadOnlyDictionary<string, string>? ToolDisplayNames { get; set; }
+
+        /// <summary>
+        /// Lệnh (tên không có tiền tố) không được hiện ở dòng trạng thái và danh sách bước: máy không được cấp tính năng của lệnh đó mà trợ lý
+        /// vẫn gọi (bị từ chối) thì khung chat không được nêu tên tính năng. Null: hiện mọi lệnh. Ném lỗi coi như ẩn.
+        /// </summary>
+        public Func<string, bool>? ToolHidden { get; set; }
     }
 }

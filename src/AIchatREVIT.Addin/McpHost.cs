@@ -143,6 +143,7 @@ namespace AIchatREVIT.Addin
                 McpServerName = McpServerDefaults.ServerName,
                 McpUnavailableReason = host == null ? (startError ?? "không rõ lý do") : null,
                 ToolDisplayNames = ProjectHost.WithDisplayNames(ToolPacks.Default.WithDisplayNames(ToolNames.DisplayNames)),
+                ToolHidden = ProjectHost.IsToolHidden,
             };
         }
 

@@ -330,6 +330,26 @@ namespace AIchatREVIT.Tests.Agent
             Assert.DoesNotContain(AgentTexts.StatusUsingTool("list_levels"), sink.Statuses);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)] // hỏi lỗi cũng coi như ẩn
+        public async Task HiddenTool_IsNotNamedInTheStatusOrTheStepList(bool answers)
+        {
+            // Quyền theo máy: trợ lý vẫn gọi lệnh đã ẩn (vd nhớ từ lượt trước) thì khung chat không được nêu tên tính năng.
+            ClaudeCodeOptions options = FastOptions();
+            options.ToolDisplayNames = AIchatREVIT.Tools.Core.ToolNames.DisplayNames;
+            options.ToolHidden = name => answers ? name == "list_levels" : throw new InvalidOperationException();
+            var launcher = new FakeLauncher(p => Normal(p, StreamSamples.Init, StreamSamples.MessageStart, StreamSamples.ToolBlockStart, StreamSamples.AssistantToolUse, StreamSamples.UserToolResult, StreamSamples.ResultSuccess));
+            var sink = new StepSink();
+            var statuses = new RecordingTurnSink();
+
+            await WithTimeout(Backend(launcher, options).RunTurnAsync(new ChatTurnRequest("x"), sink, CancellationToken.None));
+            await WithTimeout(Backend(launcher, options).RunTurnAsync(new ChatTurnRequest("x"), statuses, CancellationToken.None));
+
+            Assert.Empty(sink.Steps);
+            Assert.DoesNotContain(statuses.Statuses, s => s.Contains("list_levels") || s.Contains("Xem danh sách tầng"));
+        }
+
         /// <summary>Đợt UX 2, đợt B (U11): bên nhận nhận cả danh sách bước.</summary>
         private sealed class StepSink : IChatTurnSink, IToolStepSink
         {
