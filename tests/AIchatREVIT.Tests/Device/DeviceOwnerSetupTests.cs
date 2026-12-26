@@ -10,42 +10,37 @@ namespace AIchatREVIT.Tests.Device
 {
     /// <summary>
     /// Đường chủ dự án làm theo hướng dẫn (docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md): lệnh tạo khoá ở mục 4 in ra
-    /// đúng dòng add-in nhận, và cách điền ở mục 8 vào DeviceServerSettings.cs cho ra cấu hình "đã nối". Khoá dùng ở đây là
+    /// đúng dòng add-in nhận, và hai giá trị đặt theo mục 8 (GitHub Secrets) cho ra cấu hình "đã nối". Khoá dùng ở đây là
     /// khoá THỬ sinh lúc chạy, xoá ngay sau test.
     /// </summary>
     public sealed class DeviceOwnerSetupTests
     {
         private static string Guide => File.ReadAllText(RepoLayout.PathOf("docs", "quan-ly-thiet-bi", "huong-dan-chu-du-an.md"));
 
-        private static string SettingsFile => File.ReadAllText(RepoLayout.PathOf("src", "AIchatREVIT.Device", "DeviceServerSettings.cs"));
-
         [Fact]
-        public void FillingTheSettingsAsTheGuideSays_GivesAConnectedConfig()
+        public void SettingTheSecretsAsTheGuideSays_GivesAConnectedConfig()
         {
             using (var key = new TestKey())
             {
                 const string link = "https://script.google.com/macros/s/AKfycbTHU_khong_phai_that_0123456789/exec";
 
-                // Đúng hai thao tác mục 8: dán link vào giữa hai dấu nháy, dán dòng khoá vào giữa hai cụm ba dấu nháy.
-                string source = SettingsFile;
-                Assert.Contains("public const string WebAppUrl = \"\";", source);
-                Assert.Contains("public const string PublicKeyJson = \"\"\" \"\"\";", source);
-                string filled = source
-                    .Replace("public const string WebAppUrl = \"\";", "public const string WebAppUrl = \"" + link + "\";")
-                    .Replace("public const string PublicKeyJson = \"\"\" \"\"\";", "public const string PublicKeyJson = \"\"\"" + key.PublicKeyJson + "\"\"\";");
-
-                // Đọc lại hai hằng như trình biên dịch: chuỗi thường không có dấu \, chuỗi ba dấu nháy giữ nguyên văn.
-                string url = Regex.Match(filled, "(?m)^\\s*public const string WebAppUrl = \"([^\"\\\\]*)\";").Groups[1].Value;
-                string json = Regex.Match(filled, "(?m)^\\s*public const string PublicKeyJson = \"\"\"(.*)\"\"\";").Groups[1].Value;
-                var config = new DeviceServerConfig(url, json, null);
+                // Đúng hai thao tác mục 8.1: hai Secrets, mỗi giá trị một dòng; build.ps1 -Official ghi thành hai dòng nhúng vào DLL.
+                var config = DeviceServerConfig.FromBuildText(link + "\n" + key.PublicKeyJson + "\n");
                 Assert.True(config.IsConnected, config.Problem.ToString());
                 Assert.Equal(key.PublicKey.Fingerprint, config.PublicKey!.Fingerprint);
 
-                // Hướng dẫn nói đúng tên file, đúng tên hằng, và nhắc build lại.
+                // Hướng dẫn nói đúng tên hai Secrets và đúng repo, và không còn bảo ghi link hay khoá vào mã.
                 string guide = Guide;
-                Assert.Contains("src/AIchatREVIT.Device/DeviceServerSettings.cs", guide);
-                Assert.Contains("WebAppUrl", guide);
-                Assert.Contains("PublicKeyJson", guide);
+                foreach (string must in new[] { "AICHAT_WEBAPP_URL", "AICHAT_PUBLIC_KEY", "Tieudao-dot/ClaudeREVIT", "New repository secret" })
+                {
+                    Assert.Contains(must, guide);
+                }
+
+                Assert.DoesNotContain("public const string", guide);
+                Assert.DoesNotContain("DeviceServerSettings.cs", guide);
+                string build = File.ReadAllText(RepoLayout.PathOf("build.ps1"));
+                Assert.Contains("AICHAT_WEBAPP_URL", build);
+                Assert.Contains("AICHAT_PUBLIC_KEY", build);
             }
         }
 

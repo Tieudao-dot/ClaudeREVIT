@@ -322,7 +322,8 @@ namespace AIchatREVIT.Tests.Chat.Undo
             Assert.True(m.Success);
             var patterns = Regex.Matches(m.Groups[1].Value, @"-\s*'([^']*)'").Cast<Match>().Select(x => x.Groups[1].Value).ToArray();
             // 23/12/2026 (rút ngắn CI): mọi nhánh gộp có "-gop" cũng chạy, vì đó là nơi chạy lần đủ.
-            Assert.Equal(new[] { "rvt/**-test", "rvt/lv1-gop*", "rvt/**-gop*" }, patterns);
+            // 26/12/2026 (hai nhánh): thêm main, nơi build bản chính thức. Ngoài bốn mẫu này không nhánh nào tự chạy.
+            Assert.Equal(new[] { "rvt/**-test", "rvt/lv1-gop*", "rvt/**-gop*", "main" }, patterns);
 
             bool Matches(string branch) => patterns.Any(p =>
                 Regex.IsMatch(branch, "^" + Regex.Escape(p).Replace(@"\*\*", ".*").Replace(@"\*", "[^/]*") + "$"));
@@ -335,7 +336,12 @@ namespace AIchatREVIT.Tests.Chat.Undo
             Assert.True(Matches("rvt/x/y-test"));
             Assert.False(Matches("rvt/lv1-ht-hoan-tac"));
             Assert.False(Matches("rvt/lv1-ht-hoan-tac-test2"));
-            Assert.False(Matches("main"));
+            Assert.True(Matches("main"));
+            Assert.False(Matches("Main"));
+            Assert.False(Matches("main2"));
+            Assert.False(Matches("x/main"));
+            Assert.False(Matches("rvt/main"));
+            Assert.False(Matches("ban-thu"));
             Assert.False(Matches("rvt/test"));
 
             // Không bỏ bước nào so với nền: vẫn build.ps1, artifact, không release / tag.

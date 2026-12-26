@@ -16,6 +16,7 @@
 
   A run is "full" (every check on) when one of these is true:
     - started by hand (Actions > CI > Run workflow) with the input full = true;
+    - the branch is main (the official build);
     - the branch is a merge branch of a round: rvt/*-gop* (including rvt/lv1-gop*);
     - a changed file is part of the CI or build machinery itself: .github/**, build.ps1 or build/**.
   Otherwise the run is "normal" (owner, 23/12/2026): Node tests, Revit 2024, tests on net48. The only exception: a changed
@@ -85,15 +86,17 @@ function Get-ChangedFiles {
 
 $isFull = ("$Full".Trim().ToLowerInvariant() -eq 'true')
 $isFinalBranch = ($Branch -like 'rvt/*-gop*')
+# main is where the official installer is built: always the full run (exact, case-sensitive name).
+$isMain = ($Branch -ceq 'main')
 $changes = Get-ChangedFiles
 
 $scope = [ordered]@{ dotnet = $false; full = $false; installer = $false; ui = $false; pdf = $false }
 $reasons = New-Object System.Collections.Generic.List[string]
 $warning = ''
 
-if ($isFull -or $isFinalBranch) {
+if ($isFull -or $isFinalBranch -or $isMain) {
     foreach ($key in @($scope.Keys)) { $scope[$key] = $true }
-    $reasons.Add($(if ($isFull) { 'full run: input full = true' } else { "full run: merge branch $Branch" }))
+    $reasons.Add($(if ($isFull) { 'full run: input full = true' } elseif ($isMain) { 'full run: main branch (official build)' } else { "full run: merge branch $Branch" }))
 }
 elseif (-not $changes.Known) {
     $scope['dotnet'] = $true

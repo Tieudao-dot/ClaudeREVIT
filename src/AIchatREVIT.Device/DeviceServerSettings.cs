@@ -1,26 +1,25 @@
 using System;
+using System.IO;
+using System.Reflection;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace AIchatREVIT.Device
 {
     /// <summary>
-    /// CHỖ DUY NHẤT điền thông tin máy chủ quản lý của chủ dự án (huong-dan-chu-du-an.md mục 8). Ba giá trị đều không bí mật
-    /// (khoá công khai, link web app, tên repo phát hành) nên viết thẳng vào mã: add-in nhận chúng lúc build, khách không sửa
-    /// được bằng file trên máy (một file cấu hình cạnh add-in thì khách tự thay khoá công khai và tự ký trạng thái "Active").
-    /// Để trống là "chưa nối máy chủ": add-in không hỏi máy chủ, không khoá ai, chỉ báo rõ trong khung chat.
-    /// Đổi giá trị thì build lại (CI build và đóng gói bộ cài khi đẩy nhánh).
+    /// Thông tin máy chủ quản lý của chủ dự án. Ba ô dưới đây LUÔN ĐỂ TRỐNG trong mã (repo công khai): bản build từ nhánh rvt/…
+    /// là "chưa nối máy chủ" (không hỏi máy chủ, không khoá ai, chỉ báo rõ trong khung chat). Bản chính thức chỉ build từ main:
+    /// CI lấy link web app và khoá công khai từ GitHub Actions Secrets mà chủ dự án tự đặt, build.ps1 -Official nhúng chúng vào
+    /// DLL này (tài nguyên <see cref="BuildResourceName"/>). Cách đặt: huong-dan-chu-du-an.md mục 8.
+    /// Cố ý không dùng file cấu hình cạnh add-in: khách sửa được file đó thì tự thay khoá công khai và tự ký trạng thái "Active".
     /// </summary>
     public static class DeviceServerSettings
     {
-        // ===== ĐIỀN Ở ĐÂY (huong-dan-chu-du-an.md mục 8). Chỉ sửa chữ giữa các dấu nháy; không sửa gì khác. =====
-        //
-        // Ví dụ đã điền (link và khoá dưới đây là giả):
-        //   public const string WebAppUrl = "https://script.google.com/macros/s/AKfy...xyz/exec";
-        //   public const string PublicKeyJson = """{"Modulus":"oXk...Q==","Exponent":"AQAB"}""";
-        //
-        // Dòng khoá công khai dán NGUYÊN VĂN vào giữa hai cụm ba dấu nháy """ … """ (thay dấu cách đang có), không thêm
-        // dấu \ nào. Điền xong, đẩy nhánh: CI build lại add-in và bộ cài. Cửa sổ Giới thiệu của add-in hiện dấu vân tay
-        // khoá; phải trùng số in ở mục 4.2.
+        /// <summary>
+        /// Tên tài nguyên nhúng trong DLL của bản chính thức: hai dòng UTF-8, link web app rồi dòng khoá công khai. Trùng
+        /// LogicalName trong AIchatREVIT.Device.csproj; build.ps1 cũng tìm tên này trong DLL.
+        /// </summary>
+        public const string BuildResourceName = "AIchatREVIT.Device.server-config";
 
         /// <summary>Link web app của chủ dự án, dạng <c>https://script.google.com/macros/s/&lt;mã&gt;/exec</c>. Trống = chưa nối.</summary>
         public const string WebAppUrl = "";
@@ -80,9 +79,31 @@ namespace AIchatREVIT.Device
             }
         }
 
-        /// <summary>Bản dựng từ <see cref="DeviceServerSettings"/> (giá trị build vào add-in).</summary>
-        public static DeviceServerConfig Default { get; } =
-            new DeviceServerConfig(DeviceServerSettings.WebAppUrl, DeviceServerSettings.PublicKeyJson, DeviceServerSettings.ReleaseRepository);
+        /// <summary>Cấu hình của bản đang chạy: giá trị nhúng lúc build (bản chính thức), không có thì ba ô trống trong mã.</summary>
+        public static DeviceServerConfig Default { get; } = FromAssembly(typeof(DeviceServerConfig).Assembly);
+
+        private static DeviceServerConfig FromAssembly(Assembly assembly)
+        {
+            using (Stream? stream = assembly.GetManifestResourceStream(DeviceServerSettings.BuildResourceName))
+            {
+                if (stream == null)
+                {
+                    return new DeviceServerConfig(DeviceServerSettings.WebAppUrl, DeviceServerSettings.PublicKeyJson, DeviceServerSettings.ReleaseRepository);
+                }
+
+                using (var reader = new StreamReader(stream, Encoding.UTF8))
+                {
+                    return FromBuildText(reader.ReadToEnd());
+                }
+            }
+        }
+
+        /// <summary>Đọc nội dung tài nguyên nhúng: dòng 1 link web app, dòng 2 khoá công khai.</summary>
+        internal static DeviceServerConfig FromBuildText(string text)
+        {
+            string[] lines = text.Replace("\r", string.Empty).Split('\n');
+            return new DeviceServerConfig(lines[0], lines.Length > 1 ? lines[1] : string.Empty, DeviceServerSettings.ReleaseRepository);
+        }
 
         /// <summary>Link web app; null khi chưa nối.</summary>
         public Uri? WebApp { get; }

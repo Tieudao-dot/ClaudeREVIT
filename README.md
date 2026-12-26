@@ -489,8 +489,10 @@ lời gửi Claude. Bộ cài có trang "Dữ liệu add-in gửi cho chủ plug
 (chờ tối đa 5 giây). Add-in chỉ tự hỏi máy chủ sau khi khách đồng ý bước dữ liệu ở màn hình lần chạy đầu của khung chat
 (bước test 17, `docs/ban-giao/qltb-test.md`).
 
-Link web app và khóa công khai điền ở **một chỗ**: `src/AIchatREVIT.Device/DeviceServerSettings.cs` (để trống trong repo:
-add-in báo "chưa nối máy chủ" và không khóa ai). Cách dựng máy chủ và điền:
+**Hai loại bản** (26/12/2026, [`docs/ban-giao/hai-nhanh.md`](docs/ban-giao/hai-nhanh.md)): nhánh `rvt/…` ra bản chưa nối máy
+chủ (ba ô trong `src/AIchatREVIT.Device/DeviceServerSettings.cs` luôn để trống, không khóa ai); bản chính thức chỉ build từ
+`main`, link web app và khóa công khai lấy từ GitHub Actions Secrets `AICHAT_WEBAPP_URL`, `AICHAT_PUBLIC_KEY`. Không ghi link
+hay khóa vào mã. Cách dựng máy chủ và đặt Secrets:
 [`docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md`](docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md). Bàn giao:
 [`docs/ban-giao/qltb-muc-1.md`](docs/ban-giao/qltb-muc-1.md); checklist thử tay `docs/checklist-qltb.md` (build chép thành
 `out/HUONG-DAN-THU-QLTB.md`).

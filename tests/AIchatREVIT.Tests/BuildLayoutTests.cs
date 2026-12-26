@@ -254,11 +254,12 @@ namespace AIchatREVIT.Tests
             Assert.Contains("path: out/", workflow);
             Assert.DoesNotContain("release:", workflow);
             Assert.DoesNotContain("tags:", workflow);
-            // Secret duy nhất CI được đọc là chứng thư ký số tuỳ chọn (đợt nâng cấp N9), chỉ qua biến môi trường của bước;
-            // chi tiết ở InstallerTests.Ci_SignsOnlyWithTheRepoSecret_AndDeletesTheTemporaryCertificate.
+            // Secret CI được đọc: chứng thư ký số tuỳ chọn (đợt nâng cấp N9) và, từ 26/12/2026, link web app với khoá công khai cho bản
+            // chính thức của main; chỉ qua biến môi trường của bước. Chi tiết ở InstallerTests.Ci_SignsOnlyWithTheRepoSecret_… và
+            // HaiNhanhTests.TheSecrets_AreGivenOnlyToTheOfficialBuildStep_OfTheMainBranch.
             foreach (Match secret in Regex.Matches(workflow, @"secrets\.\w+"))
             {
-                Assert.Contains(secret.Value, new[] { "secrets.AICHAT_SIGN_PFX_BASE64", "secrets.AICHAT_SIGN_PFX_PASSWORD" });
+                Assert.Contains(secret.Value, new[] { "secrets.AICHAT_SIGN_PFX_BASE64", "secrets.AICHAT_SIGN_PFX_PASSWORD", "secrets.AICHAT_WEBAPP_URL", "secrets.AICHAT_PUBLIC_KEY" });
             }
         }
 

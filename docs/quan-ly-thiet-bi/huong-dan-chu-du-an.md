@@ -17,10 +17,11 @@ chèn). Ảnh chụp không được lộ khóa riêng hay chuỗi bí mật.
 
 Tóm tắt các bước: bật xác minh 2 bước → tạo Sheet → dán mã (một file) → tạo cặp khóa và chuỗi bí mật trên Mac → dán
 vào Thuộc tính tập lệnh → chạy Kiểm tra máy chủ (tự dựng các trang Sheet) → triển khai web app → thử bằng trình duyệt →
-gửi link web app và khóa công khai để điền vào add-in (mục 8) → cài bản add-in mới và thử nhanh từ khung chat (mục 9.4).
+đặt link web app và khóa công khai vào GitHub Secrets (mục 8) → khi phát hành, cài bản chính thức và thử nhanh từ khung chat
+(mục 9.4).
 
 *Bổ sung 09/12/2026 (bước phần B, C):* mục 3 có thêm cách dán **một file** (nhanh hơn, ít sai hơn chín file); mục 8 ghi
-chỗ điền trong add-in; mục 9.4 thử nhanh từ khung chat; mục 15 các chỗ dễ sai; mục 16 các việc không bao giờ làm.
+cách đưa link và khoá vào add-in (viết lại 26/12/2026); mục 9.4 thử nhanh từ khung chat; mục 15 các chỗ dễ sai; mục 16 các việc không bao giờ làm.
 
 *Bổ sung 09/12/2026 (phần D, skill `Admin` gán theo máy):* hai trang mới **Skill** và **Gán skill** (mục 10.4), cách gán,
 sửa, ẩn, xóa skill cho một máy (mục 11.8), menu **Kiểm tra trang Skill**, giới hạn (mục 11.7). Mã máy chủ thêm file
@@ -242,43 +243,72 @@ Link này không phải bí mật tuyệt đối (nằm trong add-in) nhưng đ�
 
 **[Hình 5: hộp thoại Triển khai mới với hai lựa chọn trên, hình do chủ dự án chụp khi làm lần đầu]**
 
-## 8. Điền vào add-in
+## 8. Đưa link và khoá vào bản chính thức (GitHub Secrets)
 
-Add-in cần ba thứ, đều **không bí mật**: URL ứng dụng web (đuôi `/exec`, mục 7), dòng `{"Modulus":"…","Exponent":"AQAB"}`
-(mục 4.2) và dấu vân tay `XXXX-XXXX-XXXX-XXXX` (để đối chiếu). Chỉ có **một chỗ** điền trong mã add-in:
-`src/AIchatREVIT.Device/DeviceServerSettings.cs`, hai dòng `WebAppUrl` và `PublicKeyJson`.
+*Viết lại 26/12/2026: không còn ghi link hay khoá vào mã. Repo đang công khai, ghi vào mã là đăng link cho cả thế giới.*
 
-Hai giá trị này được **viết vào add-in lúc build**, nên đổi xong phải build lại và cài bản mới (CI tự build khi đẩy
-nhánh). Cố ý không dùng file cấu hình cạnh add-in: khách sửa được file đó thì tự thay khóa công khai và tự "kích hoạt".
-Chưa điền thì add-in báo "Bản này chưa nối máy chủ quản lý thiết bị" và không khóa ai.
+Có hai loại bản:
 
-### 8.1. Cách ít bước nhất (đề xuất): gửi luồng chính
+| Bản | Build từ | Máy chủ quản lý |
+| --- | --- | --- |
+| Bản thử (`…-thu.exe`), và mọi bản build từ nhánh `rvt/…` | nhánh `rvt/…` | **Không nối**: không hỏi máy chủ, không khoá ai |
+| Bản chính thức (đưa khách) | **chỉ** nhánh `main` | **Nối**: máy khách phải được cậu duyệt trên Sheet |
 
-1. Nhắn luồng chính ba thứ trên (chép, dán; không gửi khóa riêng hay chuỗi bí mật).
-2. Luồng chính giao một agent điền hai dòng, chạy test, đẩy nhánh; CI build bộ cài.
-3. Cậu tải bộ cài ở trang Actions (artifact `AIchatREVIT-addin-<commit>`, thư mục `installer`), cài, rồi làm mục 9.4.
+Nhánh `main` chưa có; nó chỉ được tạo khi cậu nói "phát hành". Cậu làm việc dưới đây **một lần, trước lần phát hành đầu tiên**.
+Chỉ cậu làm được: tớ không đặt và không đọc được Secrets.
 
-### 8.2. Tự điền trên GitHub (khi muốn tự làm)
+Cần hai thứ đã có sẵn: URL ứng dụng web (đuôi `/exec`, mục 7) và dòng `{"Modulus":"…","Exponent":"AQAB"}` (mục 4.2). Ghi lại cả
+dấu vân tay `XXXX-XXXX-XXXX-XXXX` (mục 4.2) để đối chiếu.
 
-1. Mở repo trên GitHub, chọn nhánh mới nhất, mở `src/AIchatREVIT.Device/DeviceServerSettings.cs`, bấm biểu tượng bút chì
-   (**Edit this file**).
-2. Dòng `public const string WebAppUrl = "";`: đặt con trỏ **giữa** hai dấu nháy, dán URL. Thành
-   `public const string WebAppUrl = "https://script.google.com/macros/s/…/exec";`
-3. Dòng `public const string PublicKeyJson = """ """;`: xóa **dấu cách** giữa hai cụm ba dấu nháy, dán nguyên dòng khóa
-   công khai vào đó. Thành `public const string PublicKeyJson = """{"Modulus":"…","Exponent":"AQAB"}""";`. Không thêm,
-   bớt dấu nháy hay dấu `\` nào; không xuống dòng.
-4. **Commit changes** ▸ chọn **Commit directly to the `rvt/…` branch** (không chọn `main`, không tạo pull request) ▸
-   Commit.
-5. Chờ CI xanh trên trang Actions, tải bộ cài như 8.1 bước 3.
+### 8.1. Đặt hai Secrets
 
-Không sửa dòng nào khác trong file. Điền sai dạng (thiếu một trong hai, link không đúng dạng `/exec`, khóa sai) thì add-in
-coi như chưa nối, không khóa ai; mục **Giới thiệu trong Cài đặt** (tab AIchatREVIT trên ribbon ▸ mũi tên nhỏ của nhóm ▸ Giới
-thiệu) ghi "Cấu hình máy chủ: BadWebAppUrl" hoặc "BadPublicKey".
+Đặt ở repo **`Tieudao-dot/ClaudeREVIT`** (repo chạy CI cho nhánh `main`), **không** phải repo build `truongbk/AIchatREVIT-build`.
 
-### 8.3. Kiểm sau khi cài bản mới
+1. Mở <https://github.com/Tieudao-dot/ClaudeREVIT> trên trình duyệt, đăng nhập bằng tài khoản `Tieudao-dot`.
+2. Bấm tab **Settings** (hàng tab trên cùng của repo, bên phải).
+3. Cột trái, mục "Security": bấm **Secrets and variables**, rồi bấm **Actions**.
+4. Chọn tab **Secrets** (không phải tab Variables).
+5. Bấm nút xanh **New repository secret**.
+6. Ô **Name**: gõ đúng `AICHAT_WEBAPP_URL`. Ô **Secret**: dán URL ứng dụng web (đuôi `/exec`). Bấm **Add secret**.
+7. Bấm **New repository secret** lần nữa. Ô **Name**: gõ đúng `AICHAT_PUBLIC_KEY`. Ô **Secret**: dán nguyên dòng
+   `{"Modulus":"…","Exponent":"AQAB"}`. Bấm **Add secret**.
+8. Kiểm: mục **Repository secrets** có đúng hai tên đó. GitHub không cho xem lại giá trị; muốn sửa thì bấm hình cây bút cạnh
+   tên rồi dán lại.
+
+Lưu ý khi dán: mỗi giá trị **một dòng**, không thêm dấu nháy, không xuống dòng. **Không bao giờ** dán khoá riêng
+(`BEGIN PRIVATE KEY`) hay chuỗi bí mật (`BI_MAT_KEY`) vào đây.
+
+### 8.2. Khi phát hành
+
+1. Cậu nói "phát hành". Luồng chính đưa bản đã duyệt lên `main`; CI tự build và chạy đủ test.
+2. Mở trang **Actions**, mở lần chạy của `main`, job "Build và test", bước "Build bản chính thức": phải có dòng
+   `Server settings in Revit2024: connected, public key fingerprint XXXX-XXXX-XXXX-XXXX` (và 2025, 2026, 2027), số **trùng**
+   dấu vân tay mục 4.2. Link không bao giờ được in ra.
+3. Chỉ lấy bộ cài từ lần chạy **xanh cả**: artifact `AIchatREVIT-Setup-<commit>` (không có đuôi `-chua-qua-test`).
+
+CI đỏ ở bước đó thì không có bản chính thức nào; đọc câu lỗi:
+
+| Câu lỗi | Sửa |
+| --- | --- |
+| `Official build: missing AICHAT_…` | Chưa đặt Secret đó, hoặc gõ sai tên |
+| `… must each be a single line` | Giá trị có xuống dòng: dán lại |
+| `(BadWebAppUrl)` | Link phải là `https://script.google.com/macros/s/…/exec` (không phải link Sheet) |
+| `(BadPublicKey)` | Dán lại đúng dòng khoá công khai mục 4.2 |
+| `(TestKey)` | Đã dán khoá thử của bộ mẫu: dán khoá của cậu |
+
+Sửa Secret xong, nhắn luồng chính tạo **lần chạy mới** (đừng bấm "Re-run": GitHub xoá file của lần cũ).
+
+### 8.3. Điều nên biết
+
+- Link **nằm trong add-in**: ai có bộ cài chính thức đều lấy ra được. Secrets chỉ giữ nó khỏi mã và nhật ký CI.
+- Repo công khai thì người đã đăng nhập GitHub có thể tải artifact của CI, kể cả bộ cài chính thức (theo hiểu biết của tớ,
+  chưa kiểm). Máy của họ vẫn ở "Chờ duyệt" cho tới khi cậu duyệt.
+- Ai đẩy được mã lên repo đều có thể viết lệnh CI đọc Secrets. Đừng mời thêm người vào repo.
+
+### 8.4. Kiểm sau khi cài bản chính thức
 
 Mở Revit ▸ tab AIchatREVIT ▸ **Giới thiệu**. Phần "Quản lý thiết bị" phải ghi "Khoá công khai: XXXX-XXXX-XXXX-XXXX"
-**trùng** dấu vân tay mục 4.2. Khác số: dán nhầm khóa, sửa lại mục 8.
+**trùng** dấu vân tay mục 4.2. Khác số: dán nhầm khoá vào `AICHAT_PUBLIC_KEY`, không đưa bản đó cho khách.
 
 ## 9. Thử bằng lệnh
 
@@ -317,7 +347,7 @@ dán lại `KHOA_RIENG_RSA` từ bản cất, hoặc tạo lại cặp khóa t�
 
 ### 9.4. Thử nhanh từ khung chat
 
-Làm trên máy Windows có Revit, sau khi cài bản add-in đã điền (mục 8). Mỗi bước: làm gì → phải thấy gì.
+Làm trên máy Windows có Revit, sau khi cài **bản chính thức** (mục 8). Bản thử không nối máy chủ nên không thử được mục này. Mỗi bước: làm gì → phải thấy gì.
 
 1. Mở Revit, mở khung chat (tab AIchatREVIT ▸ **Chat**). Lần đầu có màn hình lần chạy đầu, trong đó bước "Quản lý thiết
    bị" ghi tên máy và tên đăng nhập Windows nguyên văn; bấm đồng ý.
@@ -592,8 +622,8 @@ Trước khi phát hành rộng, hỏi người hiểu luật về dữ liệu c
 ### 13.3. Mất hoặc lộ khóa riêng
 
 - **Lộ** (gửi nhầm, chụp màn hình, máy bị trộm khi còn file): coi như ai cũng giả được trả lời "Active". Làm ngay:
-  tạo cặp khóa mới (mục 4, 5), dán `KHOA_RIENG_RSA` và `KHOA_CONG_KHAI` mới, chạy Kiểm tra máy chủ, gửi tớ khóa công
-  khai mới. Tớ phát hành bản add-in mới; mọi máy phải cài bản mới (bản cũ sẽ không tin máy chủ nữa). Dữ liệu Sheet giữ
+  tạo cặp khóa mới (mục 4, 5), dán `KHOA_RIENG_RSA` và `KHOA_CONG_KHAI` mới, chạy Kiểm tra máy chủ, sửa Secret
+  `AICHAT_PUBLIC_KEY` (mục 8.1) rồi nói "phát hành" bản add-in mới; mọi máy phải cài bản mới (bản cũ sẽ không tin máy chủ nữa). Dữ liệu Sheet giữ
   nguyên.
 - **Mất** (không còn bản cất, nhưng thuộc tính trong Apps Script còn): máy chủ vẫn chạy; tạo bản cất mới không được (Apps
   Script không cho xem lại an toàn). Nên làm như "lộ" vào dịp phát hành kế tiếp.
@@ -637,8 +667,8 @@ biến mất mà không báo gì (kể cả máy của cậu).
 - [ ] `?action=ping` có `"ready":true`.
 - [ ] Kiểm tay cặp khóa in `Verified OK` (mục 9.3).
 - [ ] Bản cất khóa riêng và chuỗi bí mật nằm ngoài máy, đã xóa file khóa riêng trên máy.
-- [ ] Đã điền link web app và dòng khóa công khai vào add-in (mục 8), cài bản mới; mục Giới thiệu trong Cài đặt ghi đúng dấu vân
-      tay.
+- [ ] Đã đặt hai Secrets `AICHAT_WEBAPP_URL`, `AICHAT_PUBLIC_KEY` (mục 8.1).
+- [ ] Khi phát hành: cài bản chính thức; mục Giới thiệu trong Cài đặt ghi đúng dấu vân tay (mục 8.4).
 - [ ] Thử nhanh từ khung chat (mục 9.4) đúng từng bước.
 - [ ] Trang Tính năng: tick ô cho máy của cậu, khung chat hiện nút thư mục (mục 10.5).
 
@@ -652,8 +682,8 @@ biến mất mà không báo gì (kể cả máy của cậu).
 | Dán khóa công khai vào `KHOA_RIENG_RSA` | Kiểm tra máy chủ báo khóa riêng không ký được | Dán lại từ bản cất khóa riêng (mục 5 bước 3) |
 | Người có quyền truy cập: "Bất kỳ ai có tài khoản Google" | `?action=ping` ra trang đăng nhập Google; khung chat báo máy chủ chưa sẵn sàng | Quản lý triển khai ▸ bút chì ▸ chọn **Bất kỳ ai** ▸ Triển khai |
 | Bấm "Triển khai mới" khi cập nhật mã | Link web app đổi; mọi máy báo không hỏi được máy chủ | Dùng lại link cũ: Quản lý triển khai ▸ bút chì ▸ Phiên bản mới (mục 13.5); triển khai thừa thì Lưu trữ |
-| Dán link Sheet (`docs.google.com/…`) thay link web app | Add-in ghi "Cấu hình máy chủ: BadWebAppUrl" | Link phải là `https://script.google.com/macros/s/…/exec` |
-| Thêm dấu `\` hoặc xuống dòng khi dán khóa vào add-in | Giới thiệu ghi "BadPublicKey", hoặc CI báo lỗi build | Làm lại mục 8.2 bước 3, dán nguyên một dòng |
+| Dán link Sheet (`docs.google.com/…`) thay link web app | CI của `main` đỏ: "(BadWebAppUrl)" | Link phải là `https://script.google.com/macros/s/…/exec` |
+| Xuống dòng hoặc thêm dấu nháy khi dán khóa vào Secret | CI của `main` đỏ: "single line" hoặc "(BadPublicKey)" | Mục 8.1 bước 8, dán lại nguyên một dòng |
 | Đổi chữ tiêu đề cột trên trang Thiết bị | Máy chủ không tìm thấy cột, Nhật ký ghi lỗi | Đổi lại đúng chữ mục 10.1, hoặc chạy `dungSheet` để thêm cột thiếu |
 | Đồng hồ máy khách sai nhiều | Khung chat báo "đồng hồ máy đang chậm" | Khách chỉnh giờ Windows tự động theo mạng, rồi bấm Kiểm tra lại |
 | Chạy `rm khoa-rieng.pem` trước khi có bản cất | Không còn khóa riêng ngoài Apps Script | Mục 13.3 ("Mất") |

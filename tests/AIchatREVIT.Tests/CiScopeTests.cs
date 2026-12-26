@@ -32,6 +32,11 @@ namespace AIchatREVIT.Tests
         private const string InstallerBuild = "Build bốn đời Revit cho bước thử cài (file installer đổi), test net48";
         private const string NormalBuild = "Build Revit 2024, chạy test net48 (lần đẩy thường)";
 
+        // 26/12/2026 (hai nhánh): bản chính thức của main là một bước riêng; main không ra bản -thu.
+        private const string OfficialBuild = "Build bản chính thức (chỉ main), bốn đời Revit, đóng gói bộ cài";
+
+        private const string NotOnMain = "github.ref != 'refs/heads/main'";
+
         private const string MarkPartial = "Đánh dấu file cài của lần chạy chưa đủ";
 
         private const string MarkUnverified = "Đánh dấu file cài chưa qua test (lần chạy đủ)";
@@ -47,7 +52,7 @@ namespace AIchatREVIT.Tests
             "Ghi chú - bước thử cài thật bị bỏ qua trên máy riêng", "Lưu file cài thử để tải về", "Lưu file cài để tải về", "Lưu bản build để tải về",
             "Thử tạo PDF của Skill vẽ (giai đoạn 5)", "Lưu kết quả thử PDF", "Chụp ảnh giao diện khung chat", "Lưu ảnh giao diện",
             "Thử bước ký bằng chứng thư tự ký (sinh lúc chạy, không lưu)", "Dọn thư mục làm việc (máy riêng)",
-            FullBuild, InstallerBuild, NormalBuild, MarkPartial,
+            FullBuild, InstallerBuild, NormalBuild, MarkPartial, OfficialBuild,
             // Job "test" (24/12/2026): mỗi nền một máy.
             "Lấy mã (máy test)", "Kiểm công cụ có sẵn trên máy test riêng", "Cài .NET 8 và .NET 10 (máy test)", "Bộ nhớ đệm gói NuGet (máy test)",
             FrameworkTest, "Lưu kết quả test của nền (trx)", "Dọn thư mục làm việc (máy test riêng)",
@@ -89,6 +94,7 @@ namespace AIchatREVIT.Tests
         [InlineData("Chụp ảnh giao diện khung chat", "ui")]
         [InlineData("Lưu ảnh giao diện", "ui")]
         [InlineData(FullBuild, "full")]
+        [InlineData(OfficialBuild, "full")]
         [InlineData("Lưu file cài để tải về", "installer")]
         [InlineData("Lưu bản build để tải về", "dotnet")]
         public void EachHeavyStep_RunsOnlyWhenItsAreaIsOn_AndStaysAnOrdinaryFailingStep(string name, string area)
@@ -105,7 +111,7 @@ namespace AIchatREVIT.Tests
             // Lần chạy đủ: không tham số thu hẹp đời Revit hay bộ cài nào; test không chạy ở máy này mà ở job "test" (mỗi nền một
             // máy, mọi bài: xem FullRun_RunsEachFrameworkOnItsOwnMachine).
             string full = Step(workflow, FullBuild);
-            Assert.Contains("if: steps.scope.outputs.full == 'true'\n", full);
+            Assert.Contains("if: steps.scope.outputs.full == 'true' && " + NotOnMain + "\n", full);
             Assert.Contains("run: ./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller -SkipTests\n", full);
 
             string normal = Step(workflow, NormalBuild);
@@ -124,8 +130,14 @@ namespace AIchatREVIT.Tests
                 Assert.DoesNotContain("continue-on-error", step);
             }
 
-            // Ba bước build và một bước test của job "test" là tất cả chỗ ci.yml gọi build.ps1 (lần còn lại là -PackageOnly của bước thử ký).
-            Assert.Equal(5, Regex.Matches(workflow, @"\./build\.ps1 -Configuration").Count);
+            // main (26/12/2026): lần đủ riêng, bản chính thức, cũng không chạy test ở máy này (job "test" chạy).
+            string official = Step(workflow, OfficialBuild);
+            Assert.Contains("if: steps.scope.outputs.full == 'true' && github.ref == 'refs/heads/main'\n", official);
+            Assert.Contains("run: ./build.ps1 -Configuration Release -RequireInstaller -Official -SkipTests\n", official);
+            Assert.DoesNotContain("continue-on-error", official);
+
+            // Bốn bước build và một bước test của job "test" là tất cả chỗ ci.yml gọi build.ps1 (lần còn lại là -PackageOnly của bước thử ký).
+            Assert.Equal(6, Regex.Matches(workflow, @"\./build\.ps1 -Configuration").Count);
 
             // Mặc định của build.ps1 là bản đủ: bốn đời, không thu hẹp nền, không bỏ bài chậm.
             string build = BuildScript();
@@ -407,6 +419,7 @@ namespace AIchatREVIT.Tests
             Assert.Contains("- 'rvt/**-test'", workflow);
             Assert.Contains("- 'rvt/lv1-gop*'", workflow);
             Assert.Contains("- 'rvt/**-gop*'", workflow);
+            Assert.Contains("- 'main'", workflow);
             Assert.Contains("paths-ignore:\n      - 'docs/**'\n      - '**/*.md'", workflow);
             Assert.Matches(new Regex(@"workflow_dispatch:\n    inputs:\n      full:\n(        .*\n)*?        type: boolean\n        default: false"), workflow);
             Assert.Contains("CI_FULL: ${{ github.event.inputs.full }}", workflow);
@@ -417,7 +430,7 @@ namespace AIchatREVIT.Tests
         {
             // Lần đủ (nhánh -gop, hoặc full) được thêm run_id vào nhóm nên không ai huỷ; luật nhánh phải khớp build/ci-scope.ps1.
             string workflow = Workflow();
-            Assert.Contains("\nconcurrency:\n  group: ci-${{ github.ref }}${{ ((startsWith(github.ref_name, 'rvt/') && contains(github.ref_name, '-gop')) || inputs.full == true) && format('-full-{0}', github.run_id) || '' }}\n  cancel-in-progress: true\n", workflow);
+            Assert.Contains("\nconcurrency:\n  group: ci-${{ github.ref }}${{ (github.ref == 'refs/heads/main' || (startsWith(github.ref_name, 'rvt/') && contains(github.ref_name, '-gop')) || inputs.full == true) && format('-full-{0}', github.run_id) || '' }}\n  cancel-in-progress: true\n", workflow);
             Assert.Single(Regex.Matches(workflow, "(?m)^ *concurrency:"));
             Assert.Contains("$isFinalBranch = ($Branch -like 'rvt/*-gop*')", File.ReadAllText(RepoLayout.PathOf("build", "ci-scope.ps1")));
         }
@@ -490,7 +503,14 @@ namespace AIchatREVIT.Tests
             Assert.DoesNotContain("continue-on-error", publish);
             foreach (KeyValuePair<string, string> step in WorkflowSteps(publish))
             {
-                // Bước nào cũng chạy theo mặc định (bước trước đỏ thì dừng); chỉ bước dọn máy riêng có điều kiện.
+                // Bước nào cũng chạy theo mặc định (bước trước đỏ thì dừng); chỉ bước dọn máy riêng có điều kiện, và hai bước của
+                // bản -thu bị bỏ trên main (main không ra bản -thu) với đúng một điều kiện, không có hàm trạng thái.
+                if (step.Key == "Tải bản cài thử chưa đặt tên" || step.Key == "Lưu file cài thử bản đủ")
+                {
+                    Assert.Equal(NotOnMain, Regex.Match(step.Value, @"(?m)^        if: (.*)$").Groups[1].Value);
+                    continue;
+                }
+
                 Assert.Equal(step.Key == "Dọn thư mục làm việc (máy đặt tên riêng)", step.Value.Contains("        if:"));
             }
 
@@ -690,17 +710,18 @@ namespace AIchatREVIT.Tests
                 ["Bộ nhớ đệm gói NuGet"] = "runner.environment == 'github-hosted' && steps.scope.outputs.dotnet == 'true'",
                 ["Kiểm Inno Setup 6"] = "steps.scope.outputs.installer == 'true'",
                 ["Chuẩn bị chứng thư ký số (chỉ khi có secret)"] = "steps.scope.outputs.full == 'true'",
-                [FullBuild] = "steps.scope.outputs.full == 'true'",
+                [FullBuild] = "steps.scope.outputs.full == 'true' && " + NotOnMain,
+                [OfficialBuild] = "steps.scope.outputs.full == 'true' && github.ref == 'refs/heads/main'",
                 [InstallerBuild] = "steps.scope.outputs.full != 'true' && steps.scope.outputs.installer == 'true'",
                 [NormalBuild] = "steps.scope.outputs.dotnet == 'true' && steps.scope.outputs.installer != 'true'",
                 ["Xoá chứng thư ký số tạm"] = "always() && steps.scope.outputs.full == 'true'",
                 ["Thử mở cổng 127.0.0.1 bằng tài khoản thường (câu hỏi kỹ thuật a)"] = "success() && steps.scope.outputs.installer == 'true' && " + StandardUserGate,
                 ["Thử cài, cài đè, gỡ, cài lại bộ cài (kể cả bằng tài khoản thường)"] = "success() && steps.scope.outputs.installer == 'true' && " + StandardUserGate,
-                ["Thử cài bản cài thử (không quản lý thiết bị)"] = "success() && steps.scope.outputs.installer == 'true' && " + StandardUserGate,
+                ["Thử cài bản cài thử (không quản lý thiết bị)"] = "success() && steps.scope.outputs.installer == 'true' && " + StandardUserGate + " && " + NotOnMain,
                 ["Ghi chú - bước thử cài thật bị bỏ qua trên máy riêng"] = "success() && steps.scope.outputs.installer == 'true' && runner.environment == 'self-hosted' && vars.CI_ALLOW_INSTALL_TESTS != 'true'",
                 [MarkPartial] = "always() && steps.scope.outputs.full != 'true' && steps.scope.outputs.installer == 'true'",
                 ["Lưu kết quả test (trx)"] = "always() && steps.scope.outputs.dotnet == 'true' && steps.scope.outputs.full != 'true'",
-                ["Lưu file cài thử để tải về"] = "always() && steps.scope.outputs.installer == 'true'",
+                ["Lưu file cài thử để tải về"] = "always() && steps.scope.outputs.installer == 'true' && " + NotOnMain,
                 ["Lưu file cài để tải về"] = "always() && steps.scope.outputs.installer == 'true'",
                 ["Lưu bản build để tải về"] = "always() && steps.scope.outputs.dotnet == 'true'",
                 ["Thử tạo PDF của Skill vẽ (giai đoạn 5)"] = "success() && steps.scope.outputs.pdf == 'true'",
@@ -719,11 +740,11 @@ namespace AIchatREVIT.Tests
                 [MarkUnverified] = "always() && steps.scope.outputs.full == 'true'",
                 [RestoreNames] = "success() && steps.scope.outputs.full == 'true'",
                 ["Lấy mã (đặt tên)"] = "",
-                ["Tải bản cài thử chưa đặt tên"] = "",
+                ["Tải bản cài thử chưa đặt tên"] = NotOnMain,
                 ["Tải file cài chưa đặt tên"] = "",
                 ["Tải bản build chưa đặt tên"] = "",
                 ["Bỏ đuôi chưa qua test"] = "",
-                ["Lưu file cài thử bản đủ"] = "",
+                ["Lưu file cài thử bản đủ"] = NotOnMain,
                 ["Lưu file cài bản đủ"] = "",
                 ["Lưu bản build bản đủ"] = "",
                 ["Dọn thư mục làm việc (máy đặt tên riêng)"] = "always() && runner.environment == 'self-hosted'",

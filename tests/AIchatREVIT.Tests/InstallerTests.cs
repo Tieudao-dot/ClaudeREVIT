@@ -565,6 +565,10 @@ namespace AIchatREVIT.Tests
             {
                 "SIGN_PFX_BASE64: ${{ secrets.AICHAT_SIGN_PFX_BASE64 }}",
                 "AICHAT_SIGN_PFX_PASSWORD: ${{ secrets.AICHAT_SIGN_PFX_PASSWORD }}",
+                // 26/12/2026 (hai nhánh): bước build bản chính thức của main, và chỉ bước đó, nhận link web app và khoá công khai.
+                "AICHAT_WEBAPP_URL: ${{ secrets.AICHAT_WEBAPP_URL }}",
+                "AICHAT_PUBLIC_KEY: ${{ secrets.AICHAT_PUBLIC_KEY }}",
+                "AICHAT_SIGN_PFX_PASSWORD: ${{ secrets.AICHAT_SIGN_PFX_PASSWORD }}",
                 "SIGN_SECRET_SET: ${{ secrets.AICHAT_SIGN_PFX_BASE64 != '' }}",
             }, secretLines);
 

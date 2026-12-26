@@ -28,6 +28,14 @@
      Inno Setup) the step says so and is skipped, unless -RequireInstaller is given (CI).
      Next to the installer it writes out/installer/latest.json ({"v":1,"phienBan":...,"ngayPhatHanh":...,"tenFile":...}),
      the file a public release repo would carry for the device management server (nothing is published by this script).
+  -Official (the official build, only on CI for refs/heads/main): the web app link and the public key of the owner's
+     management server come from the environment variables AICHAT_WEBAPP_URL and AICHAT_PUBLIC_KEY (GitHub Actions
+     Secrets). This script removes them from its environment at once, hands them to the build in a temporary file that
+     is embedded into AIchatREVIT.Device.dll, deletes the file, and checks every built add-in
+     (build/check-server-config.ps1). It prints only the fingerprint of the public key. Missing, malformed or test values
+     stop the build. Without -Official the build stops when one of these variables is set, and when a built DLL carries
+     embedded settings: every other build is "not connected". With -Official -PackageOnly no value is needed; the add-in
+     already in out/ is checked.
   Messages are ASCII on purpose so Windows PowerShell 5.1 reads this file correctly without a BOM.
 
 .EXAMPLE
@@ -38,6 +46,7 @@
   ./build.ps1 -TestOnly -TestFrameworks net8.0   (one test job of the full CI run)
   ./build.ps1 -RequireInstaller -TrialInstaller   (also builds the trial installer WITHOUT device management, see below)
   ./build.ps1 -Iscc 'D:\Tools\Inno Setup 6\ISCC.exe'
+  ./build.ps1 -Official -RequireInstaller -SkipTests   (official build, CI on main only)
   ./build.ps1 -PackageOnly    (out/Revit<version>/ already built: only sign, if configured, and pack the installer again)
 #>
 [CmdletBinding()]
@@ -52,6 +61,7 @@ param(
     [switch]$TrialInstaller,
     [switch]$PackageOnly,
     [switch]$TestOnly,
+    [switch]$Official,
     [string]$Iscc = ''
 )
 
@@ -117,8 +127,46 @@ function Invoke-Dotnet {
     }
 }
 
+# True when the built DLL carries embedded management-server settings (only the official build may). The resource name is
+# stored as UTF-8 in the metadata of the assembly; the same text as a constant in the code is UTF-16 and does not match.
+function Test-HasServerConfig([string]$dll) {
+    $content = [System.Text.Encoding]::GetEncoding(28591).GetString([System.IO.File]::ReadAllBytes($dll))
+    return $content.Contains('AIchatREVIT.Device.server-config')
+}
+
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_NOLOGO = '1'
+
+# Management-server settings (huong-dan-chu-du-an.md section 8). Read them and take them out of the environment before any
+# program is started (git, dotnet, the tests, ISCC): none of them may see or log the values.
+$webAppUrl = "$env:AICHAT_WEBAPP_URL".Trim()
+$publicKey = "$env:AICHAT_PUBLIC_KEY".Trim()
+$givenConfigFile = "$env:AICHAT_SERVER_CONFIG_FILE".Trim()
+foreach ($name in @('AICHAT_WEBAPP_URL', 'AICHAT_PUBLIC_KEY', 'AICHAT_SERVER_CONFIG_FILE')) {
+    Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue
+}
+if ($givenConfigFile) { throw 'AICHAT_SERVER_CONFIG_FILE is set. Only build.ps1 itself sets it, during an -Official build; clear it.' }
+$onMain = ($env:GITHUB_ACTIONS -eq 'true' -and $env:GITHUB_REF -ceq 'refs/heads/main')
+if ($Official) {
+    if ($TrialInstaller -or $TestOnly) { throw '-Official cannot be combined with -TrialInstaller or -TestOnly.' }
+    if (-not $onMain) { throw '-Official is only for CI on the main branch (GITHUB_ACTIONS=true and GITHUB_REF=refs/heads/main).' }
+    if ($PackageOnly) {
+        if ($webAppUrl -or $publicKey) { throw '-Official -PackageOnly builds nothing: AICHAT_WEBAPP_URL and AICHAT_PUBLIC_KEY must not be set.' }
+    }
+    else {
+        $missing = @()
+        if (-not $webAppUrl) { $missing += 'AICHAT_WEBAPP_URL' }
+        if (-not $publicKey) { $missing += 'AICHAT_PUBLIC_KEY' }
+        if ($missing.Count -gt 0) { throw "Official build: missing $($missing -join ' and '). Add the GitHub Actions secrets (huong-dan-chu-du-an.md muc 8)." }
+        if ($webAppUrl -match '[\r\n]' -or $publicKey -match '[\r\n]') { throw 'Official build: AICHAT_WEBAPP_URL and AICHAT_PUBLIC_KEY must each be a single line.' }
+    }
+}
+else {
+    if ($webAppUrl -or $publicKey) {
+        throw 'AICHAT_WEBAPP_URL / AICHAT_PUBLIC_KEY are set, but this is not the official build (-Official, only on main). A trial or ordinary build must never be connected to the management server: clear them.'
+    }
+    if ($TrialInstaller -and $onMain) { throw 'The main branch only produces the official installer: drop -TrialInstaller.' }
+}
 
 Write-Host '== 1. Check tracked files'
 $tracked = @(& git -C $root ls-files)
@@ -149,14 +197,50 @@ elseif (Test-Path $out) {
 
 if (-not $PackageOnly -and -not $TestOnly) { Write-Host '== 2. Build the add-in for each Revit version' }
 $toBuild = if ($TestOnly) { @() } else { $RevitVersions }
-foreach ($version in $toBuild) {
-    if (-not $PackageOnly) {
-        Invoke-Dotnet @('build', (Join-Path $root 'src/AIchatREVIT.Addin/AIchatREVIT.Addin.csproj'), '-c', $Configuration, "-p:RevitVersion=$version", '-nologo')
+$configFile = ''
+$buildAccepted = $false
+try {
+    if ($Official -and -not $PackageOnly) {
+        # Outside the repo and out/. Only its path goes to MSBuild (environment), never the values.
+        $tempRoot = if ($env:RUNNER_TEMP) { $env:RUNNER_TEMP } else { [System.IO.Path]::GetTempPath() }
+        $configFile = Join-Path $tempRoot ('aichat-server-' + [guid]::NewGuid().ToString('N') + '.txt')
+        [System.IO.File]::WriteAllLines($configFile, [string[]]@($webAppUrl, $publicKey), (New-Object System.Text.UTF8Encoding($false)))
+        $env:AICHAT_SERVER_CONFIG_FILE = $configFile
     }
-    $manifest = Join-Path $out "Revit$version/AIchatREVIT.addin"
-    $dll = Join-Path $out "Revit$version/AIchatREVIT/AIchatREVIT.Addin.dll"
-    if (-not (Test-Path $manifest) -or -not (Test-Path $dll)) {
-        throw "Add-in layout for Revit $version is missing in out/"
+    foreach ($version in $toBuild) {
+        if (-not $PackageOnly) {
+            Invoke-Dotnet @('build', (Join-Path $root 'src/AIchatREVIT.Addin/AIchatREVIT.Addin.csproj'), '-c', $Configuration, "-p:RevitVersion=$version", '-nologo')
+        }
+        $manifest = Join-Path $out "Revit$version/AIchatREVIT.addin"
+        $dll = Join-Path $out "Revit$version/AIchatREVIT/AIchatREVIT.Addin.dll"
+        if (-not (Test-Path $manifest) -or -not (Test-Path $dll)) {
+            throw "Add-in layout for Revit $version is missing in out/"
+        }
+        $addin = Join-Path $out "Revit$version/AIchatREVIT"
+        $deviceDll = Join-Path $addin 'AIchatREVIT.Device.dll'
+        if ($Official) {
+            # A separate process: loading the DLL there does not lock it here (it is signed in step 4b).
+            $checkShell = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+            $checkArguments = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $root 'build/check-server-config.ps1'), '-AddinDirectory', $addin)
+            if ($configFile) { $checkArguments += @('-ExpectedFile', $configFile) }
+            & $checkShell @checkArguments
+            if ($LASTEXITCODE -ne 0) { throw "Official build: the server settings of the Revit $version add-in did not pass the check (see above)." }
+        }
+        elseif ((Test-Path -LiteralPath $deviceDll) -and (Test-HasServerConfig $deviceDll)) {
+            throw "Revit $version add-in carries embedded management-server settings, but this is not the official build. Delete bin/ and obj/ and build again."
+        }
+    }
+    $buildAccepted = $true
+}
+finally {
+    $env:AICHAT_SERVER_CONFIG_FILE = $null
+    if ($configFile -and (Test-Path -LiteralPath $configFile)) { Remove-Item -LiteralPath $configFile -Force }
+    # A rejected official build may carry a wrong secret (a Sheet link, a key pasted in the wrong box) inside its DLLs, and CI
+    # uploads out/ even after a failure: delete everything that was built with those values.
+    if ($Official -and -not $PackageOnly -and -not $buildAccepted) {
+        foreach ($folder in @($out, (Join-Path $root 'src/AIchatREVIT.Device/obj'), (Join-Path $root 'src/AIchatREVIT.Device/bin'))) {
+            if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
+        }
     }
 }
 
@@ -261,7 +345,7 @@ $readme = Join-Path $root 'docs/checklist-gd7.md'
 if (Test-Path $readme) {
     Copy-Item $readme (Join-Path $out 'HUONG-DAN-THU.md')
 }
-foreach ($doc in @(@('docs/checklist-gd1.md', 'HUONG-DAN-THU-GD1.md'), @('docs/checklist-gd2.md', 'HUONG-DAN-THU-GD2.md'), @('docs/checklist-gd3.md', 'HUONG-DAN-THU-GD3.md'), @('docs/checklist-gd4.md', 'HUONG-DAN-THU-GD4.md'), @('docs/checklist-gd5.md', 'HUONG-DAN-THU-GD5.md'), @('docs/checklist-gd6.md', 'HUONG-DAN-THU-GD6.md'), @('docs/checklist-nc0.md', 'HUONG-DAN-THU-NC0.md'), @('docs/checklist-nc1.md', 'HUONG-DAN-THU-NC1.md'), @('docs/checklist-nc2.md', 'HUONG-DAN-THU-NC2.md'), @('docs/checklist-nc3.md', 'HUONG-DAN-THU-NC3.md'), @('docs/checklist-nc4.md', 'HUONG-DAN-THU-NC4.md'), @('docs/checklist-nc5.md', 'HUONG-DAN-THU-NC5.md'), @('docs/checklist-nc6.md', 'HUONG-DAN-THU-NC6.md'), @('docs/checklist-nc7.md', 'HUONG-DAN-THU-NC7.md'), @('docs/checklist-nc8.md', 'HUONG-DAN-THU-NC8.md'), @('docs/checklist-nc9.md', 'HUONG-DAN-THU-NC9.md'), @('docs/checklist-nc10.md', 'HUONG-DAN-THU-NC10.md'), @('docs/checklist-m0.md', 'HUONG-DAN-THU-M0.md'), @('docs/checklist-m1.md', 'HUONG-DAN-THU-M1.md'), @('docs/checklist-m2.md', 'HUONG-DAN-THU-M2.md'), @('docs/checklist-m3.md', 'HUONG-DAN-THU-M3.md'), @('docs/checklist-m4.md', 'HUONG-DAN-THU-M4.md'), @('docs/checklist-m5.md', 'HUONG-DAN-THU-M5.md'), @('docs/checklist-lv1.md', 'HUONG-DAN-THU-LV1.md'), @('docs/viet-skill-ve.md', 'VIET-SKILL-VE.md'), @('docs/checklist-qltb.md', 'HUONG-DAN-THU-QLTB.md'), @('docs/checklist-cai-dat.md', 'HUONG-DAN-THU-CAI-DAT.md'), @('docs/checklist-ux2.md', 'HUONG-DAN-THU-UX2.md'), @('docs/checklist-ux3.md', 'HUONG-DAN-THU-UX3.md'), @('docs/checklist-lich-su.md', 'HUONG-DAN-THU-LICH-SU.md'), @('docs/checklist-ten-tro-ly.md', 'HUONG-DAN-THU-TEN-TRO-LY.md'), @('docs/checklist-fb-cua-so.md', 'HUONG-DAN-THU-FB-CUA-SO.md'), @('docs/checklist-tmda-1.md', 'HUONG-DAN-THU-TMDA-1.md'), @('docs/checklist-tmda-2.md', 'HUONG-DAN-THU-TMDA-2.md'), @('docs/checklist-tmda-3.md', 'HUONG-DAN-THU-TMDA-3.md'), @('docs/checklist-tmda-4.md', 'HUONG-DAN-THU-TMDA-4.md'), @('docs/checklist-fb-chan-file-mention.md', 'HUONG-DAN-THU-CHAN-FILE.md'), @('docs/checklist-fb-bot-thong-bao.md', 'HUONG-DAN-THU-BOT-THONG-BAO.md'), @('docs/checklist-fb-dinh-kem.md', 'HUONG-DAN-THU-DINH-KEM.md'), @('docs/checklist-fb-tu-nen.md', 'HUONG-DAN-THU-TU-NEN.md'), @('docs/checklist-gop-23-12.md', 'HUONG-DAN-THU-GOP-23-12.md'), @('docs/checklist-fb-tu-nen-nac-1.md', 'HUONG-DAN-THU-DO-DO-DAI.md'), @('docs/checklist-gop-khe-trao.md', 'HUONG-DAN-THU-KHE-TRAO.md'), @('docs/checklist-cong-mcp.md', 'HUONG-DAN-THU-CONG.md'), @('docs/checklist-ve-shop-a2.md', 'HUONG-DAN-THU-VE-SHOP-A2.md'), @('docs/ve-shop/skill/ve-shop/SKILL.md', 'SKILL-VE-SHOP.md'), @('docs/checklist-ve-shop-a1.md', 'HUONG-DAN-THU-VE-SHOP-A1.md'), @('docs/checklist-ve-shop-b2.md', 'HUONG-DAN-THU-VE-SHOP-B2.md'), @('docs/checklist-ve-shop-a5.md', 'HUONG-DAN-THU-VE-SHOP-A5.md'), @('docs/checklist-ve-shop-a3.md', 'HUONG-DAN-THU-VE-SHOP-A3.md'), @('docs/checklist-ve-shop-a6.md', 'HUONG-DAN-THU-VE-SHOP-A6.md'), @('docs/checklist-ve-shop-a4.md', 'HUONG-DAN-THU-VE-SHOP-A4.md'), @('docs/checklist-ve-shop-doi-file.md', 'HUONG-DAN-THU-VE-SHOP-DOI-FILE.md'), @('docs/checklist-ve-shop-a7.md', 'HUONG-DAN-THU-VE-SHOP-A7.md'), @('docs/checklist-ve-shop-a8.md', 'HUONG-DAN-THU-VE-SHOP-A8.md'), @('docs/checklist-ve-shop-a9.md', 'HUONG-DAN-THU-VE-SHOP-A9.md'), @('docs/ve-shop/thu-tay.md', 'HUONG-DAN-THU-VE-SHOP-TONG.md'), @('docs/checklist-ve-shop-b1.md', 'HUONG-DAN-THU-VE-SHOP-B1.md'), @('docs/checklist-fb-dung-thu.md', 'HUONG-DAN-THU-FB-DUNG-THU.md'), @('docs/checklist-tu-dong.md', 'HUONG-DAN-THU-TU-DONG.md'), @('docs/checklist-quyen-tinh-nang.md', 'HUONG-DAN-THU-QUYEN-TINH-NANG.md'))) {
+foreach ($doc in @(@('docs/checklist-gd1.md', 'HUONG-DAN-THU-GD1.md'), @('docs/checklist-gd2.md', 'HUONG-DAN-THU-GD2.md'), @('docs/checklist-gd3.md', 'HUONG-DAN-THU-GD3.md'), @('docs/checklist-gd4.md', 'HUONG-DAN-THU-GD4.md'), @('docs/checklist-gd5.md', 'HUONG-DAN-THU-GD5.md'), @('docs/checklist-gd6.md', 'HUONG-DAN-THU-GD6.md'), @('docs/checklist-nc0.md', 'HUONG-DAN-THU-NC0.md'), @('docs/checklist-nc1.md', 'HUONG-DAN-THU-NC1.md'), @('docs/checklist-nc2.md', 'HUONG-DAN-THU-NC2.md'), @('docs/checklist-nc3.md', 'HUONG-DAN-THU-NC3.md'), @('docs/checklist-nc4.md', 'HUONG-DAN-THU-NC4.md'), @('docs/checklist-nc5.md', 'HUONG-DAN-THU-NC5.md'), @('docs/checklist-nc6.md', 'HUONG-DAN-THU-NC6.md'), @('docs/checklist-nc7.md', 'HUONG-DAN-THU-NC7.md'), @('docs/checklist-nc8.md', 'HUONG-DAN-THU-NC8.md'), @('docs/checklist-nc9.md', 'HUONG-DAN-THU-NC9.md'), @('docs/checklist-nc10.md', 'HUONG-DAN-THU-NC10.md'), @('docs/checklist-m0.md', 'HUONG-DAN-THU-M0.md'), @('docs/checklist-m1.md', 'HUONG-DAN-THU-M1.md'), @('docs/checklist-m2.md', 'HUONG-DAN-THU-M2.md'), @('docs/checklist-m3.md', 'HUONG-DAN-THU-M3.md'), @('docs/checklist-m4.md', 'HUONG-DAN-THU-M4.md'), @('docs/checklist-m5.md', 'HUONG-DAN-THU-M5.md'), @('docs/checklist-lv1.md', 'HUONG-DAN-THU-LV1.md'), @('docs/viet-skill-ve.md', 'VIET-SKILL-VE.md'), @('docs/checklist-qltb.md', 'HUONG-DAN-THU-QLTB.md'), @('docs/checklist-cai-dat.md', 'HUONG-DAN-THU-CAI-DAT.md'), @('docs/checklist-ux2.md', 'HUONG-DAN-THU-UX2.md'), @('docs/checklist-ux3.md', 'HUONG-DAN-THU-UX3.md'), @('docs/checklist-lich-su.md', 'HUONG-DAN-THU-LICH-SU.md'), @('docs/checklist-ten-tro-ly.md', 'HUONG-DAN-THU-TEN-TRO-LY.md'), @('docs/checklist-fb-cua-so.md', 'HUONG-DAN-THU-FB-CUA-SO.md'), @('docs/checklist-tmda-1.md', 'HUONG-DAN-THU-TMDA-1.md'), @('docs/checklist-tmda-2.md', 'HUONG-DAN-THU-TMDA-2.md'), @('docs/checklist-tmda-3.md', 'HUONG-DAN-THU-TMDA-3.md'), @('docs/checklist-tmda-4.md', 'HUONG-DAN-THU-TMDA-4.md'), @('docs/checklist-fb-chan-file-mention.md', 'HUONG-DAN-THU-CHAN-FILE.md'), @('docs/checklist-fb-bot-thong-bao.md', 'HUONG-DAN-THU-BOT-THONG-BAO.md'), @('docs/checklist-fb-dinh-kem.md', 'HUONG-DAN-THU-DINH-KEM.md'), @('docs/checklist-fb-tu-nen.md', 'HUONG-DAN-THU-TU-NEN.md'), @('docs/checklist-gop-23-12.md', 'HUONG-DAN-THU-GOP-23-12.md'), @('docs/checklist-fb-tu-nen-nac-1.md', 'HUONG-DAN-THU-DO-DO-DAI.md'), @('docs/checklist-gop-khe-trao.md', 'HUONG-DAN-THU-KHE-TRAO.md'), @('docs/checklist-cong-mcp.md', 'HUONG-DAN-THU-CONG.md'), @('docs/checklist-ve-shop-a2.md', 'HUONG-DAN-THU-VE-SHOP-A2.md'), @('docs/ve-shop/skill/ve-shop/SKILL.md', 'SKILL-VE-SHOP.md'), @('docs/checklist-ve-shop-a1.md', 'HUONG-DAN-THU-VE-SHOP-A1.md'), @('docs/checklist-ve-shop-b2.md', 'HUONG-DAN-THU-VE-SHOP-B2.md'), @('docs/checklist-ve-shop-a5.md', 'HUONG-DAN-THU-VE-SHOP-A5.md'), @('docs/checklist-ve-shop-a3.md', 'HUONG-DAN-THU-VE-SHOP-A3.md'), @('docs/checklist-ve-shop-a6.md', 'HUONG-DAN-THU-VE-SHOP-A6.md'), @('docs/checklist-ve-shop-a4.md', 'HUONG-DAN-THU-VE-SHOP-A4.md'), @('docs/checklist-ve-shop-doi-file.md', 'HUONG-DAN-THU-VE-SHOP-DOI-FILE.md'), @('docs/checklist-ve-shop-a7.md', 'HUONG-DAN-THU-VE-SHOP-A7.md'), @('docs/checklist-ve-shop-a8.md', 'HUONG-DAN-THU-VE-SHOP-A8.md'), @('docs/checklist-ve-shop-a9.md', 'HUONG-DAN-THU-VE-SHOP-A9.md'), @('docs/ve-shop/thu-tay.md', 'HUONG-DAN-THU-VE-SHOP-TONG.md'), @('docs/checklist-ve-shop-b1.md', 'HUONG-DAN-THU-VE-SHOP-B1.md'), @('docs/checklist-fb-dung-thu.md', 'HUONG-DAN-THU-FB-DUNG-THU.md'), @('docs/checklist-tu-dong.md', 'HUONG-DAN-THU-TU-DONG.md'), @('docs/checklist-quyen-tinh-nang.md', 'HUONG-DAN-THU-QUYEN-TINH-NANG.md'), @('docs/checklist-hai-nhanh.md', 'HUONG-DAN-THU-HAI-NHANH.md'))) {
     $source = Join-Path $root $doc[0]
     if (Test-Path $source) {
         Copy-Item $source (Join-Path $out $doc[1])

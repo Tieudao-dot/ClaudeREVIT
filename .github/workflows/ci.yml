@@ -3,6 +3,9 @@
 # Ký số tuỳ chọn (đợt nâng cấp N9, docs/nang-cap/ky-so.md): chỉ khi repo có secret AICHAT_SIGN_PFX_BASE64; không có thì
 # build như cũ, in "NOT SIGNED", CI vẫn xanh. Không có chế độ phát hành. Repo riêng tư nên số phút CI có hạn: lần đẩy thường một job; chỉ chạy khi đẩy nhánh rvt/*
 # (bỏ qua lần đẩy chỉ sửa tài liệu) hoặc khi bấm chạy tay; lần đẩy mới huỷ lần chạy cũ cùng nhánh.
+# Nhánh main (26/12/2026, docs/ban-giao/hai-nhanh.md): nơi DUY NHẤT ra bản chính thức nối máy chủ quản lý. Luôn chạy đủ, không
+# bị lần đẩy sau huỷ, không ra bản -thu. Link web app và khoá công khai là secret AICHAT_WEBAPP_URL, AICHAT_PUBLIC_KEY, chỉ bước
+# "Build bản chính thức" nhận. Mọi nhánh rvt/… ra bản chưa nối máy chủ. main chỉ được tạo khi chủ dự án nói "phát hành".
 # Máy chạy (14/12/2026): mặc định máy Windows của GitHub. Đặt biến repo CI_RUNNER (Settings > Secrets and variables > Actions >
 # Variables) thành nhãn của runner riêng (vd self-hosted hoặc aichat-ci) thì chạy trên máy riêng; xoá biến thì về máy GitHub.
 # Trên máy riêng, bước cài / gỡ thật và bước tạo tài khoản Windows tạm chỉ chạy khi biến repo CI_ALLOW_INSTALL_TESTS=true
@@ -29,6 +32,8 @@ on:
       - 'rvt/lv1-gop*'
       # 23/12/2026: nhánh gộp nào (tên có -gop) cũng phải chạy CI, vì đó là nơi chạy lần đủ.
       - 'rvt/**-gop*'
+      # 26/12/2026: bản chính thức. Chỉ có hiệu lực khi nhánh main tồn tại.
+      - 'main'
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
@@ -39,11 +44,11 @@ on:
         type: boolean
         default: false
 
-# Lần thường: chung một nhóm theo nhánh, lần đẩy mới huỷ lần thường cũ. Lần chạy đủ suy được từ tên nhánh (-gop) hoặc ô full: mỗi
+# Lần thường: chung một nhóm theo nhánh, lần đẩy mới huỷ lần thường cũ. Lần chạy đủ suy được từ tên nhánh (main, -gop) hoặc ô full: mỗi
 # lần một nhóm riêng (run_id), không bị lần đẩy sau huỷ. Lần đủ do đổi .github/, build.ps1, build/ không suy được ở đây (nhóm được
 # tính trước khi ci-scope chạy): xem docs/ban-giao/ci-rut-ngan.md. Biểu thức này phải khớp luật trong build/ci-scope.ps1.
 concurrency:
-  group: ci-${{ github.ref }}${{ ((startsWith(github.ref_name, 'rvt/') && contains(github.ref_name, '-gop')) || inputs.full == true) && format('-full-{0}', github.run_id) || '' }}
+  group: ci-${{ github.ref }}${{ (github.ref == 'refs/heads/main' || (startsWith(github.ref_name, 'rvt/') && contains(github.ref_name, '-gop')) || inputs.full == true) && format('-full-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -169,11 +174,22 @@ jobs:
           Write-Host 'Signing certificate written to a temporary folder of this runner; it is deleted after the build.'
 
       - name: Build bốn đời Revit, đóng gói bộ cài (test ở ba job riêng)
-        if: steps.scope.outputs.full == 'true'
+        if: steps.scope.outputs.full == 'true' && github.ref != 'refs/heads/main'
         shell: pwsh
         env:
           AICHAT_SIGN_PFX_PASSWORD: ${{ secrets.AICHAT_SIGN_PFX_PASSWORD }}
         run: ./build.ps1 -Configuration Release -RequireInstaller -TrialInstaller -SkipTests
+
+      # Bản chính thức (26/12/2026): chỉ main. Đây là bước DUY NHẤT được nhận link web app và khoá công khai; build.ps1 -Official gỡ
+      # chúng khỏi môi trường ngay, dừng khi thiếu hay sai, chỉ in dấu vân tay khoá. Không -TrialInstaller: main không ra bản -thu.
+      - name: Build bản chính thức (chỉ main), bốn đời Revit, đóng gói bộ cài
+        if: steps.scope.outputs.full == 'true' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          AICHAT_WEBAPP_URL: ${{ secrets.AICHAT_WEBAPP_URL }}
+          AICHAT_PUBLIC_KEY: ${{ secrets.AICHAT_PUBLIC_KEY }}
+          AICHAT_SIGN_PFX_PASSWORD: ${{ secrets.AICHAT_SIGN_PFX_PASSWORD }}
+        run: ./build.ps1 -Configuration Release -RequireInstaller -Official -SkipTests
 
       # Lần đẩy thường có file trong installer/ đổi: thử cài cần bộ cài đủ bốn đời, test vẫn như lần đẩy thường; không ký.
       - name: Build bốn đời Revit cho bước thử cài (file installer đổi), test net48
@@ -218,7 +234,7 @@ jobs:
       # Bản cài THỬ không có quản lý thiết bị (chỉ để chủ dự án thử, không phát hành; build.ps1 -TrialInstaller, thư mục
       # out/installer-thu/). Cài im lặng, gỡ, cài lại như bản đầy đủ; artifact riêng, bên cạnh bản đầy đủ.
       - name: Thử cài bản cài thử (không quản lý thiết bị)
-        if: success() && steps.scope.outputs.installer == 'true' && (runner.environment == 'github-hosted' || vars.CI_ALLOW_INSTALL_TESTS == 'true')
+        if: success() && steps.scope.outputs.installer == 'true' && (runner.environment == 'github-hosted' || vars.CI_ALLOW_INSTALL_TESTS == 'true') && github.ref != 'refs/heads/main'
         shell: pwsh
         run: ./tests/AIchatREVIT.InstallerTest/test-installer.ps1 -Setup 'out/installer-thu/AIchatREVIT-Setup-*-thu.exe' -OutDir out/_kiem-tra/installer-thu -RunOnGitHubRunner -NoDevice
 
@@ -258,7 +274,7 @@ jobs:
           retention-days: 14
 
       - name: Lưu file cài thử để tải về
-        if: always() && steps.scope.outputs.installer == 'true'
+        if: always() && steps.scope.outputs.installer == 'true' && github.ref != 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: AIchatREVIT-SetupThu-${{ github.sha }}${{ steps.scope.outputs.full != 'true' && '-chi-2024-chua-du' || '-chua-qua-test' }}
@@ -437,7 +453,9 @@ jobs:
             $env:AICHAT_SIGN_CERT_SHA1 = ''
             $env:AICHAT_SIGN_TIMESTAMP_URL = 'none'
             $log = Join-Path $work 'build.log'
-            ./build.ps1 -Configuration Release -PackageOnly -RequireInstaller *>&1 | Tee-Object -FilePath $log
+            # Trên main out/ là bản chính thức: đóng gói lại phải nói -Official (không cần secret, chỉ kiểm DLL đã build).
+            $official = @{ Official = ($env:GITHUB_REF -ceq 'refs/heads/main') }
+            ./build.ps1 -Configuration Release -PackageOnly -RequireInstaller @official *>&1 | Tee-Object -FilePath $log
             $text = [System.IO.File]::ReadAllText($log)
             if ($text.Contains($password)) { throw 'the build log contains the certificate password' }
             if (-not $text.Contains('SIGNED: ')) { throw 'build.ps1 did not report a signed installer' }
@@ -584,6 +602,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Tải bản cài thử chưa đặt tên
+        if: github.ref != 'refs/heads/main'
         uses: actions/download-artifact@v4
         with:
           name: AIchatREVIT-SetupThu-${{ github.sha }}-chua-qua-test
@@ -606,11 +625,14 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          ./build/mark-unverified.ps1 -Path out/_ban-du/thu -Restore
+          if ($env:GITHUB_REF -cne 'refs/heads/main') {
+            ./build/mark-unverified.ps1 -Path out/_ban-du/thu -Restore
+          }
           ./build/mark-unverified.ps1 -Path out/_ban-du/setup -Restore
           ./build/mark-unverified.ps1 -Path out/_ban-du/addin -Restore
 
       - name: Lưu file cài thử bản đủ
+        if: github.ref != 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
           name: AIchatREVIT-SetupThu-${{ github.sha }}

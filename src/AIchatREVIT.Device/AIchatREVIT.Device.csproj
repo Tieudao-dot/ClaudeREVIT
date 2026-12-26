@@ -18,4 +18,33 @@
   <ItemGroup>
     <InternalsVisibleTo Include="AIchatREVIT.Tests" />
   </ItemGroup>
+
+  <!--
+    Bản chính thức (chỉ build từ main): link web app và khoá công khai không nằm trong mã. build.ps1 -Official ghi chúng ra một
+    file tạm ngoài repo, xoá chúng khỏi môi trường rồi đặt AICHAT_SERVER_CONFIG_FILE = đường dẫn file đó; ở đây chỉ nhúng file
+    vào DLL. MSBuild không bao giờ cầm giá trị (không nằm trong thuộc tính, dòng lệnh, log hay binlog). Không có biến: không nhúng.
+  -->
+  <ItemGroup Condition="'$(AICHAT_SERVER_CONFIG_FILE)' != ''">
+    <EmbeddedResource Include="$(AICHAT_SERVER_CONFIG_FILE)" LogicalName="AIchatREVIT.Device.server-config" Link="server-config.txt" />
+  </ItemGroup>
+
+  <!--
+    obj cũ: thêm, bỏ hay đổi file cấu hình phải biên dịch lại DLL, nếu không DLL giữ giá trị của lần build trước. File dấu ghi mã
+    băm của cấu hình (hoặc "none"), chỉ được ghi lại khi nội dung đổi, và là một đầu vào của bước biên dịch.
+  -->
+  <Target Name="AIchatREVITServerConfigStamp" BeforeTargets="CoreCompile">
+    <Error Condition="'$(AICHAT_SERVER_CONFIG_FILE)' != '' And !Exists('$(AICHAT_SERVER_CONFIG_FILE)')" Text="AICHAT_SERVER_CONFIG_FILE does not point to a file." />
+    <GetFileHash Files="$(AICHAT_SERVER_CONFIG_FILE)" Condition="'$(AICHAT_SERVER_CONFIG_FILE)' != ''">
+      <Output TaskParameter="Hash" PropertyName="_AIchatREVITServerConfigHash" />
+    </GetFileHash>
+    <PropertyGroup>
+      <_AIchatREVITServerConfigHash Condition="'$(AICHAT_SERVER_CONFIG_FILE)' == ''">none</_AIchatREVITServerConfigHash>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)server-config.stamp" Lines="$(_AIchatREVITServerConfigHash)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <CustomAdditionalCompileInputs Include="$(IntermediateOutputPath)server-config.stamp" />
+      <FileWrites Include="$(IntermediateOutputPath)server-config.stamp" />
+    </ItemGroup>
+  </Target>
 </Project>

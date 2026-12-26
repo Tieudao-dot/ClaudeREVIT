@@ -20,8 +20,9 @@ namespace AIchatREVIT.Addin
     /// </summary>
     /// <remarks>
     /// Lúc Revit khởi động chỉ đọc một giá trị registry và vài đường dẫn (không gọi mạng, không chờ): lần hỏi đầu chạy ở luồng
-    /// nền sau trễ ngẫu nhiên 5–60 giây (spec.md mục 9.1). Link máy chủ và khoá công khai ở
-    /// <see cref="DeviceServerSettings"/> (AIchatREVIT.Device); còn trống thì add-in chạy như chưa có quản lý thiết bị và báo rõ.
+    /// nền sau trễ ngẫu nhiên 5–60 giây (spec.md mục 9.1). Link máy chủ và khoá công khai lấy từ
+    /// <see cref="DeviceServerConfig.Default"/> (AIchatREVIT.Device): chỉ bản chính thức build từ main mới có; không có thì add-in chạy
+    /// như chưa có quản lý thiết bị và báo rõ.
     /// </remarks>
     internal static class DeviceHost
     {
