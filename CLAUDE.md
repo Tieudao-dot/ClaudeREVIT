@@ -1013,6 +1013,22 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   bị; bản thử vẫn dùng được như hiện nay." → "Mặc định tắt (Recommended)"; câu "Khi một máy KHÔNG được cấp quyền thư mục
   dự án, khách thấy gì trong khung chat? (Dự án và quy tắc khách đã tạo không bị xoá; cấp lại là dùng tiếp.)" → "Ẩn hẳn
   nút thư mục" (luồng chính đề xuất "Vẫn hiện nút, báo chưa cấp").
+- **26/12/2026, quyền "Thư mục dự án" theo máy: kế hoạch xong và ba điểm chốt thêm** (thread Quyền tính năng báo, luồng
+  chính kiểm bằng `gh api`): `rvt/quyen-tinh-nang` @ `a5a39db`, chỉ thêm `docs/quyen-tinh-nang/ke-hoach.md` và
+  `cho-duyet.md`, chưa viết mã. Chủ dự án chốt (nút bấm, trừ câu 3 tự gõ):
+  - câu "…máy bị tắt quyền "Thư mục dự án" thì vẽ shop xử lý thế nào? (Nút đính kèm ảnh / Word ở ô nhập không bị khoá vì
+    không dùng thư mục dự án.)" → "Khoá theo luôn (Recommended)";
+  - câu "Một khách đã tạo dự án và quy tắc dự án, sau đó máy bị tắt quyền. Khi khách mở file Revit thuộc dự án đó và nhờ
+    vẽ, add-in làm gì?" → "Không áp dụng, không báo gì" (luồng chính đề xuất "Không áp dụng, báo một dòng");
+  - câu về việc điền link máy chủ làm máy build không ra được bản thử (đuôi `-thu`): chủ dự án tự gõ, nguyên văn: "có
+    nhánh thử riêng và xuất bản phiên bản mới sẽ vào nhánh chính. bản thử chỉ mình tớ dùng để test còn nhánh chính sẽ kết
+    nối với app script và thông báo đến client khi ra version mới theo cách dự an ClaudeCAD đang làm". Luồng chính hiểu:
+    bản thử build từ nhánh thử, không nối máy chủ, chỉ chủ dự án dùng; bản chính thức build từ nhánh chính (`main`), nối
+    Apps Script, báo khách khi có bản mới. Gộp vào `main` vẫn chỉ làm khi chủ dự án nói phát hành từng lần. Luồng chính
+    không mở dự án ClaudeCAD; đang hỏi lại chủ dự án cách hiểu và phần "theo cách ClaudeCAD".
+  Quyết định tự chọn của luồng chính: không khoá nút đính kèm file; tên trang Sheet "Tính năng", cột "Thư mục dự án";
+  dòng trong mục Giới thiệu chỉ hiện khi máy đã được cấp (khớp "ẩn hẳn"); add-in mới gặp máy chủ chưa cập nhật thì coi là
+  chưa cấp; quyền chốt theo lượt chat.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
