@@ -495,6 +495,12 @@ add-in báo "chưa nối máy chủ" và không khóa ai). Cách dựng máy ch�
 [`docs/ban-giao/qltb-muc-1.md`](docs/ban-giao/qltb-muc-1.md); checklist thử tay `docs/checklist-qltb.md` (build chép thành
 `out/HUONG-DAN-THU-QLTB.md`).
 
+## Quyền "Thư mục dự án" theo máy
+
+Bản add-in đã nối máy chủ quản lý chỉ có Thư mục dự án (và vẽ shop) trên máy được tick ở trang **Tính năng** của Sheet
+(mặc định tắt; chưa cấp thì ẩn hẳn). Bản chưa nối máy chủ (gồm bản thử) dùng được như trước.
+[`docs/ban-giao/quyen-tinh-nang.md`](docs/ban-giao/quyen-tinh-nang.md), thử tay `docs/checklist-quyen-tinh-nang.md`.
+
 ## Skill `Admin` gán theo máy (quản lý thiết bị phần D)
 
 Chủ dự án soạn skill trên trang **Skill** và gán cho từng máy trên trang **Gán skill** của Sheet (Thêm / Ẩn / Xóa). Phong

@@ -1,6 +1,6 @@
 # Quyền tính năng theo máy: điểm chờ chủ dự án duyệt
 
-Chưa có mã. Cột "Đề xuất" là thứ sẽ làm nếu không chọn khác.
+Mã đã viết (chặng 2, `docs/ban-giao/quyen-tinh-nang.md`). Đã chốt: mục 0. Còn chờ: C7 và câu chữ ở mục 2.
 
 ## 0. Đã chốt (26/12/2026, nút bấm, luồng chính chuyển lại)
 
@@ -8,37 +8,31 @@ Chưa có mã. Cột "Đề xuất" là thứ sẽ làm nếu không chọn khá
 | --- | --- | --- |
 | C1 (a) | Máy mới, máy chưa tick (bản có quản lý thiết bị) | **Mặc định tắt**; bản thử dùng được như nay |
 | C2 (b) | Máy không có quyền thì khách thấy gì | **Ẩn hẳn nút thư mục**; dự án, quy tắc không bị xoá, cấp lại là dùng tiếp |
+| C3 | Vẽ shop | **Khoá theo** |
+| C4 | Máy bị khoá mở file thuộc dự án có quy tắc | **Không áp dụng, không báo gì** |
+| C5 | Bản chưa nối máy chủ (gồm "-thu") | **Dùng được như nay** |
+| C6 | Phạm vi khoá; đính kèm file | Khoá theo bảng mục 1 của `ke-hoach.md`; **không** khoá đính kèm |
+| Tên | Trang / cột Sheet; dòng ở mục Giới thiệu | **"Tính năng" / "Thư mục dự án"**; "Thư mục dự án: đã cấp" chỉ khi được cấp |
 
-## 1. Hành vi còn chờ
+## 1. Còn chờ: C7
 
 | # | Câu hỏi | Đề xuất | Lựa chọn khác và hệ quả |
 | --- | --- | --- | --- |
-| C3 | Vẽ shop (19 lệnh) có khoá theo không? | **Khoá theo**: vẽ shop cần dự án | Để vẽ shop chạy khi Thư mục dự án bị khoá: làm thêm đường riêng, và phải quyết vẽ shop có đọc quy tắc dự án không. Muốn cấp riêng vẽ shop thì thêm cột thứ hai (bản này chỉ làm một cột) |
-| C4 | Máy bị tắt quyền mở file đã gắn dự án có quy tắc: quy tắc đã lưu có còn tự áp dụng không? | **Không áp dụng**, không báo gì (đúng với ẩn hẳn) | Không áp dụng nhưng báo một dòng: khách biết vì sao bản vẽ khác trước, đổi lại lộ tính năng. Vẫn áp dụng: khách vẫn hưởng một phần tính năng đã tắt |
-| C5 | Bản chưa nối máy chủ (gồm bộ cài "-thu") | Đã nêu trong câu hỏi (a): **dùng được như nay** | |
-| C6 | Phạm vi khoá ở bảng mục 1 của `ke-hoach.md`; đính kèm file (ảnh, Word) | Khoá mục 1 đến 8, ẩn mục 12, 13; **không** khoá đính kèm | Khoá cả đính kèm: máy bị khoá không gửi được file cho trợ lý |
 | C7 | Khi điền link máy chủ vào add-in thì không còn build được bản "-thu" (CI đỏ, có sẵn từ trước) | Làm việc riêng: CI build hai lần, bản "-thu" để trống cấu hình, bản đầy đủ có cấu hình | Bỏ hẳn bản "-thu" khi đã nối máy chủ. Cả hai đều sửa bộ cài / CI, chỉ làm khi cậu đồng ý |
 
-## 2. Câu chữ
+## 2. Câu chữ chờ duyệt (nguyên văn trong mã)
 
-| Chỗ | Câu đề xuất |
+| Chỗ | Câu |
 | --- | --- |
-| Tên trang Sheet / cột | "Tính năng" / "Thư mục dự án" |
-| Cảnh báo bật "Tự động" khi máy bị khoá | Giữ câu đã duyệt 25/12, chỉ bỏ cụm "đọc file trong thư mục dự án và" (còn "… và gửi ảnh view" sau các việc kể trước đó; soát lại dấu câu khi viết) |
-| Bảng Trợ giúp khi máy bị khoá | Bỏ cả dòng "Dự án: …" |
-| Mục Giới thiệu khi được cấp | "Thư mục dự án: đã cấp" (chưa cấp thì không hiện) |
-| Nhật ký trên Sheet | "Đổi quyền tính năng" |
+| Mục Giới thiệu khi được cấp | "Thư mục dự án: đã cấp" |
+| Dòng nhắc khi bật "Tự động", máy không được cấp | "Đang bật Tự động: add-in tự đồng ý thay bạn, kể cả xoá, xuất và gửi ảnh. Sai thì chỉ còn Ctrl+Z." |
+| Thẻ cảnh báo bật "Tự động", máy không được cấp | "Khi bật, trợ lý làm hết việc mà không hỏi lại. Add-in tự đồng ý thay bạn, kể cả khi xoá phần tử, sửa nhiều phần tử, xuất bản vẽ và gửi ảnh view. Nếu trợ lý hiểu nhầm thì chỉ còn Ctrl+Z để lấy lại; file đã xuất thì Ctrl+Z không lùi được." |
+| Bảng Trợ giúp, máy không được cấp | Bỏ cả dòng "Dự án: …" |
+| Lời dặn kèm mỗi lời gửi (trợ lý đọc) | "[Added by the add-in, not typed by the user] Project folder features and shop-drawing commands are not available on this computer. Do not tell the user to press the \"Dự án\" button and do not invent a way to turn them on." |
+| Câu từ chối lệnh (trợ lý đọc) | "This command is not available on this computer. Nothing was read or changed. Do not retry and do not tell the user how to turn it on." |
+| Nhật ký trên Sheet | "Đổi quyền tính năng"; chi tiết "Thư mục dự án: bật" / "Thư mục dự án: tắt" / "Sửa nhiều ô hoặc Mã máy: <vùng>" |
+| Dòng báo ở "Kiểm tra máy chủ" | "Trang Tính năng: thêm cột …"; "Trang Tính năng: thêm N dòng cho máy đã có (chưa tick thì máy không được dùng)" |
 
-## 3. Con số
+Thẻ cảnh báo "Tự động" bản không được cấp khác kế hoạch một chỗ: ngoài cụm "đọc file trong thư mục dự án" còn bỏ "lần sửa
+đã phát hành và sổ trình duyệt đã ghi", vì hai việc đó chỉ có ở vẽ shop.
 
-Không thêm số mới. Dùng số đang có: hỏi máy chủ mỗi 60 phút; gửi tin sau 15 phút thì hỏi lại; mở lại Revit trong 30
-phút thì chưa hỏi; mất mạng dùng tiếp tối đa 7 ngày; mã ngoại tuyến tối đa 30 ngày. Hệ quả khách thấy: tick hay bỏ
-tick có hiệu lực chậm nhất khoảng 90 phút (máy có mạng).
-
-## 4. Quyết định tự chọn
-
-- Add-in mới gặp máy chủ chưa cập nhật: coi là chưa được cấp.
-- Máy không ở tình trạng Active (khoá, hết hạn, chờ duyệt…): không được dùng, kể cả bảng "Dự án" (chat đã bị chặn sẵn,
-  nay nút thư mục cũng ẩn).
-- Quyền chốt theo lượt chat, cả chiều bật lẫn tắt.
-- Nhiều dòng cùng mã máy trên trang Tính năng: một dòng chưa tick là không cấp.

@@ -1,7 +1,7 @@
 # Quyền tính năng theo máy: "Thư mục dự án" (kế hoạch, chặng 1)
 
 Chủ dự án yêu cầu 26/12/2026: "Phần tính năng liên quan đến thư mục dự án tạo page riêng có thể bật tắt để cấp quyền
-sử dụng tính năng đó cho từng thiết bị". **Chưa viết mã.** Mã nền: `rvt/tu-dong` @ `a6fecef` (bản 26.12.9).
+sử dụng tính năng đó cho từng thiết bị". Kế hoạch viết trước khi có mã (đã làm ở chặng 2, `../ban-giao/quyen-tinh-nang.md`). Mã nền: `rvt/tu-dong` @ `a6fecef` (bản 26.12.9).
 Các điểm chờ duyệt ở `cho-duyet.md`.
 
 **Chủ dự án chốt 26/12/2026** (nút bấm, luồng chính chuyển lại): (a) "Mặc định tắt" cho máy mới / chưa tick, chỉ áp dụng

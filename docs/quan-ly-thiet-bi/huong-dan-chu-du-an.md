@@ -27,6 +27,10 @@ sửa, ẩn, xóa skill cho một máy (mục 11.8), menu **Kiểm tra trang Ski
 `Skill.js` (mười file); đã dựng máy chủ từ trước thì dán đè `MayChu.js` mới theo mục 13.5 rồi chạy lại **Kiểm tra máy chủ**
 một lần để có hai trang mới.
 
+*Bổ sung 26/12/2026 (quyền tính năng theo máy):* trang mới **Tính năng** (mục 10.5) để cấp "Thư mục dự án" cho từng máy,
+**mặc định tắt**. Mã máy chủ bản `1.1.0`, thêm file `TinhNang.js` (mười một file). Đã dựng máy chủ từ trước thì làm mục
+13.6 **trước khi** phát bản add-in mới.
+
 ## 1. Bật xác minh 2 bước cho tài khoản Google
 
 Tài khoản này là chìa khóa của cả hệ thống: ai vào được tài khoản là mở khóa được mọi máy. Vào
@@ -61,10 +65,10 @@ Có hai cách dán mã; chọn **một** cách, không làm cả hai (trùng tê
    FILE`; cuộn xuống cuối phải thấy hàm `doGet` hoặc `onOpen` (khoảng 2.900 dòng).
 5. Làm tiếp bước 5, 6 bên dưới (file `appsscript.json`, Lưu).
 
-File `MayChu.js` do tớ sinh tự động từ mười file ở `server/apps-script/src/`, nội dung y hệt (test kiểm điều này). Khi
+File `MayChu.js` do tớ sinh tự động từ mười một file ở `server/apps-script/src/`, nội dung y hệt (test kiểm điều này). Khi
 có mã máy chủ mới (mục 13.5), chỉ cần dán đè lại một file này.
 
-### 3.2. Cách mười file (giữ để đối chiếu)
+### 3.2. Cách mười một file (giữ để đối chiếu)
 
 3. Có sẵn file `Mã.gs` (hoặc `Code.gs`): xóa toàn bộ chữ trong file, rồi đổi tên file thành `CauHinh` (bấm dấu ba chấm
    cạnh tên file ▸ Đổi tên).
@@ -83,6 +87,7 @@ có mã máy chủ mới (mục 13.5), chỉ cần dán đè lại một file n�
    | `WebApp` | `server/apps-script/src/WebApp.js` |
    | `ChayTay` | `server/apps-script/src/ChayTay.js` |
    | `Skill` | `server/apps-script/src/Skill.js` |
+   | `TinhNang` | `server/apps-script/src/TinhNang.js` |
 
 5. File cấu hình: bấm **Cài đặt dự án** (bánh răng bên trái), tích **Hiển thị tệp kê khai "appsscript.json" trong trình
    chỉnh sửa**. Quay lại **Trình chỉnh sửa** (dấu `< >`), mở `appsscript.json`, thay toàn bộ bằng chữ của
@@ -92,9 +97,9 @@ có mã máy chủ mới (mục 13.5), chỉ cần dán đè lại một file n�
 Chỉ dán `mot-file/MayChu.js` (cách 3.1) hoặc thư mục `src/` (cách 3.2). Thư mục `server/apps-script/test/` là test của
 tớ, không dán.
 
-Bước 5, 6 ở trên áp dụng cho cả hai cách. Xong, trình sửa có `MayChu.gs` (hoặc mười file) và `appsscript.json`.
+Bước 5, 6 ở trên áp dụng cho cả hai cách. Xong, trình sửa có `MayChu.gs` (hoặc mười một file) và `appsscript.json`.
 
-**[Hình 2: trình sửa Apps Script có file MayChu (hoặc đủ 10 file) và appsscript.json, hình do chủ dự án chụp khi làm lần đầu]**
+**[Hình 2: trình sửa Apps Script có file MayChu (hoặc đủ 11 file) và appsscript.json, hình do chủ dự án chụp khi làm lần đầu]**
 
 ## 4. Tạo cặp khóa trên máy Mac
 
@@ -219,7 +224,7 @@ nhớ dán như bước 6 ở trên (`rm khoa-rieng.pem khoa-rieng-pkcs1.pem`). 
    - `CHÚ Ý`: không chặn, đọc để biết (vd chưa có link latest.json là bình thường lúc đầu).
 4. Kiểm: dòng "Dấu vân tay khóa công khai" trùng số cậu ghi ở mục 4.2; có dòng ĐẠT "Khóa riêng và khóa công khai cùng
    một cặp" (nếu là CHÚ Ý thì kiểm tay ở mục 9.3); hộp thư nhận email "Email thử".
-5. Quay lại tab Sheet, tải lại trang: có menu **AIchatREVIT** và bốn trang Thiết bị, Nhật ký, Phiên bản, Tổng quan.
+5. Quay lại tab Sheet, tải lại trang: có menu **AIchatREVIT** và các trang Thiết bị, Tính năng, Skill, Gán skill, Nhật ký, Phiên bản, Tổng quan.
 
 Kiểm tra máy chủ chạy lại bao nhiêu lần cũng được: nó không xóa dữ liệu, chỉ thêm phần còn thiếu.
 
@@ -461,6 +466,24 @@ vào ô cũng được. Không dán link tải, mật khẩu, key hay khóa vào
 
 **[Hình 8: trang Skill và Gán skill có một skill thử gán cho một máy, hình do chủ dự án chụp khi làm lần đầu]**
 
+### 10.5. Trang Tính năng (quyền dùng tính năng theo máy)
+
+| Cột | Ai ghi | Ghi chú |
+| --- | --- | --- |
+| Mã máy | máy chủ | một dòng cho mỗi máy, thêm cùng lúc với dòng ở trang Thiết bị |
+| Tên máy | máy chủ | cập nhật khi trang Thiết bị đổi tên máy |
+| Thư mục dự án | **cậu** | ô tick. Tick = máy được dùng Thư mục dự án (kèm các lệnh vẽ shop). **Chưa tick = không được** |
+| Ghi chú | cậu | tuỳ ý |
+
+- Máy phải **Active** ở trang Thiết bị thì ô tick mới có tác dụng.
+- Máy không được cấp: nút thư mục ẩn hẳn, không có lệnh vẽ shop, quy tắc dự án không áp dụng và không báo gì. Danh sách
+  dự án và quy tắc trên máy khách không bị xoá; cấp lại là dùng tiếp.
+- Bộ cài chưa nối máy chủ (gồm bản thử) không hỏi quyền: vẫn dùng được.
+- Chỉ ô tick thật mới tính; gõ chữ vào ô không có tác dụng. Một mã máy có hai dòng: một dòng chưa tick là không cấp.
+- **Đừng chèn ô tick cho cả cột** (không cần: máy chủ tự đặt ô tick cho từng dòng máy).
+- Đổi ô tick có hiệu lực ở lần máy hỏi kế tiếp: thường trong 60 phút khi Revit đang mở, chậm nhất khoảng 90 phút; máy
+  mất mạng thì tới khi hỏi lại được, tối đa 7 ngày. Lượt chat đang chạy được làm xong với quyền lúc bắt đầu.
+
 ## 11. Việc hằng ngày
 
 ### 11.1. Duyệt máy mới
@@ -471,6 +494,8 @@ vào ô cũng được. Không dán link tải, mật khẩu, key hay khóa vào
 3. Khách bấm "Kiểm tra lại" (hoặc đợi tối đa 60 phút, hoặc mở lại Revit) là dùng được.
 
 Không muốn đợi? Gửi khách **key** trong email; khách nhập key là Active ngay, không cần cậu mở Sheet.
+
+Cấp thêm "Thư mục dự án" cho máy đó: trang **Tính năng**, tick ô của máy (mục 10.5).
 
 ### 11.2. Khóa máy
 
@@ -591,6 +616,20 @@ Trước khi phát hành rộng, hỏi người hiểu luật về dữ liệu c
 
 **[Hình 7: hộp thoại Quản lý triển khai, chỗ chọn Phiên bản mới, hình do chủ dự án chụp khi làm lần đầu]**
 
+### 13.6. Cập nhật máy chủ đã dựng để có trang Tính năng (26/12/2026)
+
+Làm theo thứ tự này, **máy chủ trước, add-in sau**. Add-in mới gặp máy chủ cũ coi mọi máy là chưa được cấp, nút thư mục
+biến mất mà không báo gì (kể cả máy của cậu).
+
+1. Dán đè `server/apps-script/mot-file/MayChu.js` mới vào file `MayChu` (cách mười một file: dán lại `CauHinh`, `ThuVien`,
+   `Sheet`, `NhatKy`, `WebApp` và thêm file `TinhNang`). Lưu.
+2. Chạy **Kiểm tra máy chủ**: có trang **Tính năng**, kèm một dòng cho mỗi máy đã có (chưa tick).
+3. **Triển khai ▸ Quản lý triển khai ▸** bút chì ▸ *Phiên bản*: **Phiên bản mới** ▸ **Triển khai** (không bấm "Triển khai
+   mới").
+4. Mở `?action=ping`: phải thấy `"banMayChu":"1.1.0"`.
+5. Tick ô "Thư mục dự án" cho các máy được dùng.
+6. Sau đó mới phát bản add-in mới.
+
 ## 14. Danh sách kiểm sau lần dựng đầu
 
 - [ ] Xác minh 2 bước đã bật.
@@ -601,12 +640,13 @@ Trước khi phát hành rộng, hỏi người hiểu luật về dữ liệu c
 - [ ] Đã điền link web app và dòng khóa công khai vào add-in (mục 8), cài bản mới; mục Giới thiệu trong Cài đặt ghi đúng dấu vân
       tay.
 - [ ] Thử nhanh từ khung chat (mục 9.4) đúng từng bước.
+- [ ] Trang Tính năng: tick ô cho máy của cậu, khung chat hiện nút thư mục (mục 10.5).
 
 ## 15. Chỗ dễ sai
 
 | Chỗ | Dấu hiệu | Cách sửa |
 | --- | --- | --- |
-| Dán cả `MayChu.js` lẫn mười file `src/` | Lưu báo trùng tên hàm (`... has already been declared`) | Giữ một cách: xóa chín file, hoặc xóa `MayChu` |
+| Dán cả `MayChu.js` lẫn mười một file `src/` | Lưu báo trùng tên hàm (`... has already been declared`) | Giữ một cách: xóa mười một file kia, hoặc xóa `MayChu` |
 | Chép thiếu một đoạn mã | Lưu báo lỗi cú pháp ở cuối file | Xóa hết chữ trong file, chép lại bằng nút Copy raw file |
 | Tên thuộc tính gõ sai (`Khoa_Rieng_RSA`, có dấu cách) | Kiểm tra máy chủ báo LỖI thiếu thuộc tính | Xóa thuộc tính sai, thêm lại đúng tên mục 5 |
 | Dán khóa công khai vào `KHOA_RIENG_RSA` | Kiểm tra máy chủ báo khóa riêng không ký được | Dán lại từ bản cất khóa riêng (mục 5 bước 3) |
