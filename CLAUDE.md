@@ -1031,6 +1031,36 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   `docs/ban-giao/ban-26-12-9.md`, `docs/checklist-tu-dong.md` trên `rvt/tu-dong` @ `a6fecef`. Chưa thử trên Revit thật:
   ô "Tự động" với trợ lý thật, cùng các mục chưa thử của 26.12.8. Chưa ai mở được file tải và ảnh giao diện từ cloud.
   Nhánh tích hợp mới nhất từ đây là `rvt/tu-dong`; bản nên dùng cho khách vẫn là 26.12.6.
+- **26/12/2026, hướng dẫn dựng Apps Script và trang bật tắt "Thư mục dự án" theo từng máy** (chủ dự án tự gõ ở luồng
+  chính, nguyên văn): "hướng dẫn tớ chi tiết các bước tạo app script như dự án ClaudeCAD. Phần tính năng liên quan đến thư
+  mục dự án tạo page riêng có thể bật tắt để cấp quyền sử dụng tính năng đó cho từng thiết bị". Luồng chính hiểu: (1) gửi
+  chủ dự án bản hướng dẫn dựng Sheet và Apps Script (lấy từ `docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md` trên
+  `rvt/tu-dong` @ `a6fecef`; đã gửi cùng ngày); không mở dự án ClaudeCAD (mục "Dự án riêng biệt"), máy chủ này viết mới
+  theo bản mô tả chủ dự án đưa 09/12/2026; (2) thêm một trang riêng trên Sheet để bật / tắt tính năng thư mục dự án cho
+  từng máy; add-in bản có quản lý thiết bị chỉ cho dùng khi phong bì có chữ ký của đúng mã máy cho phép. Việc (2) giao
+  sub-thread mới "Quyền tính năng theo máy" (danh bạ), nhánh `rvt/quyen-tinh-nang` tách từ `rvt/tu-dong` @ `a6fecef`,
+  làm kế hoạch trước, chưa viết mã. Quyết định tự chọn của luồng chính: mở thread mới thay vì dùng thread Quản lý thiết
+  bị cũ (phiên đó đã dùng khoảng 670 nghìn token ngữ cảnh). Chủ dự án chốt cùng ngày (nút bấm): câu "Trên trang bật tắt
+  "Thư mục dự án" của Sheet, một máy mới (cậu chưa tick gì) thì mặc định thế nào? Chỉ áp dụng cho bản có quản lý thiết
+  bị; bản thử vẫn dùng được như hiện nay." → "Mặc định tắt (Recommended)"; câu "Khi một máy KHÔNG được cấp quyền thư mục
+  dự án, khách thấy gì trong khung chat? (Dự án và quy tắc khách đã tạo không bị xoá; cấp lại là dùng tiếp.)" → "Ẩn hẳn
+  nút thư mục" (luồng chính đề xuất "Vẫn hiện nút, báo chưa cấp").
+- **26/12/2026, quyền "Thư mục dự án" theo máy: kế hoạch xong và ba điểm chốt thêm** (thread Quyền tính năng báo, luồng
+  chính kiểm bằng `gh api`): `rvt/quyen-tinh-nang` @ `a5a39db`, chỉ thêm `docs/quyen-tinh-nang/ke-hoach.md` và
+  `cho-duyet.md`, chưa viết mã. Chủ dự án chốt (nút bấm, trừ câu 3 tự gõ):
+  - câu "…máy bị tắt quyền "Thư mục dự án" thì vẽ shop xử lý thế nào? (Nút đính kèm ảnh / Word ở ô nhập không bị khoá vì
+    không dùng thư mục dự án.)" → "Khoá theo luôn (Recommended)";
+  - câu "Một khách đã tạo dự án và quy tắc dự án, sau đó máy bị tắt quyền. Khi khách mở file Revit thuộc dự án đó và nhờ
+    vẽ, add-in làm gì?" → "Không áp dụng, không báo gì" (luồng chính đề xuất "Không áp dụng, báo một dòng");
+  - câu về việc điền link máy chủ làm máy build không ra được bản thử (đuôi `-thu`): chủ dự án tự gõ, nguyên văn: "có
+    nhánh thử riêng và xuất bản phiên bản mới sẽ vào nhánh chính. bản thử chỉ mình tớ dùng để test còn nhánh chính sẽ kết
+    nối với app script và thông báo đến client khi ra version mới theo cách dự an ClaudeCAD đang làm". Luồng chính hiểu:
+    bản thử build từ nhánh thử, không nối máy chủ, chỉ chủ dự án dùng; bản chính thức build từ nhánh chính (`main`), nối
+    Apps Script, báo khách khi có bản mới. Gộp vào `main` vẫn chỉ làm khi chủ dự án nói phát hành từng lần. Luồng chính
+    không mở dự án ClaudeCAD; đang hỏi lại chủ dự án cách hiểu và phần "theo cách ClaudeCAD".
+  Quyết định tự chọn của luồng chính: không khoá nút đính kèm file; tên trang Sheet "Tính năng", cột "Thư mục dự án";
+  dòng trong mục Giới thiệu chỉ hiện khi máy đã được cấp (khớp "ẩn hẳn"); add-in mới gặp máy chủ chưa cập nhật thì coi là
+  chưa cấp; quyền chốt theo lượt chat.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
@@ -2045,6 +2075,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 | Dùng thử qua Remote Control (`dung-thu`) | `session_01D56HmEU6LZSWfVcneqeKQj` (phiên cloud, luồng chính mở 24/12/2026) | Sub-thread do chủ dự án dặn mở 24/12/2026, nguyên văn: "mở 1 sub-thread tớ giao việc dùng thử bằng remote control nhé". Chủ dự án tự giao việc dùng thử add-in trên máy Windows có Revit qua Remote Control; thread không tự kết nối máy, không cài, không sửa mã, không commit; link tải vẫn chỉ ở thread Lưu trữ bộ cài; lỗi tìm được báo luồng chính. Thread cha: luồng chính. Model: Sonnet, mức medium. 24/12/2026 thread báo chủ dự án giao việc trong thread, nguyên văn: "check lại source code lên plan selftest từ source code sau đó phát triển ra các case user. Test lại bằng các file dự án trong folder được thêm vào rồi list ra feedback các bug để list về thread này. sau đó mở 1 sub-thread fix bug các feedback tìm ra. Thông báo lại tớ các feedback list ra được". Thread đã nối máy Windows của chủ dự án (Revit 2024, add-in 26.12.6). Từ lúc thread nối máy, luồng chính không gửi tin vào thread này được (hệ thống từ chối, không lách): điều cần dặn thì chủ dự án tự dán vào thread; thread vẫn gửi tin về luồng chính được |
 | Sửa lỗi dùng thử (`fb-dung-thu`) | `session_01D56HmFKtzsWmE7i6jE3KW5` (phiên cloud, luồng chính mở lại 24/12/2026; thread Dùng thử báo chủ dự án bấm "Nhờ luồng chính mở lại". Thread đầu `session_01D56HmFqoasy4gKcjoLSBws` do thread Dùng thử mở bị kẹt hỏi phép từng bước, đã lưu trữ, chưa commit gì. Cùng lúc thread Dùng thử báo chủ dự án gõ ở đó "oke. bắt đầu fix các lỗi còn lại cho tớ ở thread này. quy tắc làm việc như quy tắc dùng cho cả dự án nhé"; luồng chính hỏi lại vì hai thread trùng việc, chủ dự án bấm ở luồng chính "Thread Sửa lỗi riêng (Recommended)": thread này sửa, thread Dùng thử chỉ thử lại trên Revit thật) | Sửa 12 lỗi S1–S12 thread Dùng thử tìm ra khi selftest bản 26.12.6 trên Revit 2024 thật của chủ dự án (4 cao: `create_roof`, `create_type` sàn / trần có lớp, `copy_elements` sang tầng với tường có cửa, `create_room_layout` có sàn; 5 trung bình; 3 thấp). Nhánh `rvt/fb-dung-thu`, tách từ `rvt/ve-shop` @ `cc9d1a9`; danh sách lỗi ở `docs/dung-thu/selftest-26-12-6.md` trên nhánh đó. S5 (thẻ hỏi tự thành "Không") thuộc cổng an toàn: chỉ điều tra, chờ chủ dự án rồi mới sửa. Không ra bản thử, không đổi số phiên bản. Thread cha về kỹ thuật: thread Dùng thử; báo cáo về luồng chính. Model: Sonnet, mức medium |
 | Chế độ tự động (`tu-dong`) | `session_01D56HmHRFWrt7ki85XhtmFD` (phiên cloud, luồng chính mở 25/12/2026) | Sub-thread do chủ dự án dặn 25/12/2026: ô tick "Tự động" trong khung chat. Nhánh `rvt/tu-dong`, `rvt/tu-dong-test`, tách từ `rvt/fb-dung-thu` @ `d81b6f8`. Kế hoạch `docs/tu-dong/ke-hoach.md`; không đụng cổng an toàn khi chưa có lời chủ dự án. Thread cha: luồng chính. Model: Sonnet, mức medium |
+| Quyền tính năng theo máy (`quyen-tinh-nang`) | `session_01D56HmHkmXJLzLqeh6PP5gR` (phiên cloud, luồng chính mở 26/12/2026) | Sub-thread do chủ dự án dặn 26/12/2026: trang riêng trên Sheet quản lý thiết bị để bật / tắt tính năng thư mục dự án cho từng máy, và phần khoá tương ứng trong add-in. Nhánh `rvt/quyen-tinh-nang`, `rvt/quyen-tinh-nang-test`, tách từ `rvt/tu-dong` @ `a6fecef`. Chặng 1 chỉ khảo sát và viết kế hoạch. Thread cha: luồng chính. Model: Sonnet, mức medium |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.
