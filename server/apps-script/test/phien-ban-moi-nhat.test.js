@@ -81,5 +81,5 @@ test('phienBanMoiNhat chỉ nhận đúng dạng x.y.z; dạng khác thì null (
 test('ThuVien không thêm dạng phong bì khác: các khóa của may đúng danh sách giao thức', () => {
   const may = mayChuMoi();
   assert.deepEqual(Object.keys(hoi(may, yeuCau('trangThai')).may).sort(), ['baoTruocNgay', 'capNhat', 'daHetHan', 'daXinLuc',
-    'duocDung', 'hetHan', 'kichHoatLuc', 'phienBanMoiNhat', 'skill', 'thoiHanNgay', 'tinNhan', 'trangThai']);
+    'duocDung', 'hetHan', 'kichHoatLuc', 'phienBanMoiNhat', 'skill', 'thoiHanNgay', 'tinNhan', 'tinhNang', 'trangThai']);
 });

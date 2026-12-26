@@ -255,6 +255,10 @@ class VungGia {
   getNumberFormat() { const h = this.trang.o[this.dong - 1]; const o = h && h[this.cot - 1]; return o ? o.dd : ''; }
   setNumberFormat(dd) { return this.moiO((o) => { o.dd = dd; }); }
   setDataValidation(kiem) { return this.moiO((o) => { o.kiem = kiem; }); }
+  /** Như Range.insertCheckboxes: ô nhận kiểu ô tick; ô không phải true thành false (false là nội dung: tính vào getLastRow). */
+  insertCheckboxes() {
+    return this.moiO((o) => { o.kiem = { loiGoi: [['requireCheckbox', []]] }; o.v = o.v === true; o.f = ''; });
+  }
   getDataValidation() { const h = this.trang.o[this.dong - 1]; const o = h && h[this.cot - 1]; return o ? o.kiem : null; }
   setFontWeight() { return this; }
   setBackground() { return this; }

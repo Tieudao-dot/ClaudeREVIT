@@ -25,7 +25,7 @@
  */
 const CAU_HINH = Object.freeze({
   // Số phiên bản mã máy chủ, hiện ở ?action=ping. Tăng khi dán mã mới.
-  banMayChu: '1.0.0',
+  banMayChu: '1.1.0',
   // Trường "v" của yêu cầu, phong bì, nội dung phong bì, latest.json (docs/quan-ly-thiet-bi/giao-thuc.md).
   dinhDang: 1,
 
@@ -38,6 +38,8 @@ const CAU_HINH = Object.freeze({
     // Phần D (skill Admin gán theo máy, đưa lên bản này 09/12/2026).
     skill: 'Skill',
     ganSkill: 'Gán skill',
+    // Quyền tính năng theo máy (26/12/2026): mỗi tính năng một cột ô tick (CAU_HINH.tinhNang).
+    tinhNang: 'Tính năng',
   }),
 
   // Tên thuộc tính trong Script Properties. Hai thuộc tính đầu là BÍ MẬT; thuộc tính thứ ba không bí mật.
@@ -164,6 +166,18 @@ const CAU_HINH = Object.freeze({
     { khoa: 'tenSkill', tieuDe: 'Tên skill', ai: 'chuDuAn' },
     { khoa: 'hanhDong', tieuDe: 'Hành động', ai: 'chuDuAn' },
     { khoa: 'ghiChu', tieuDe: 'Ghi chú', ai: 'mayChu' },
+  ]),
+
+  // Quyền tính năng theo máy (giao-thuc.md mục 5.6). macDinh: máy mới / chưa có dòng có được dùng không (chủ dự án chốt
+  // 26/12/2026: tắt). Thêm tính năng sau này là thêm một mục ở đây; dungSheet thêm cột.
+  tinhNang: Object.freeze([
+    Object.freeze({ khoa: 'thuMucDuAn', tieuDe: 'Thư mục dự án', macDinh: false }),
+  ]),
+  // Cột cố định của trang Tính năng; các cột tính năng nằm giữa Tên máy và Ghi chú (lúc dựng mới), tìm theo tiêu đề.
+  cotTinhNang: Object.freeze([
+    { khoa: 'maMay', tieuDe: 'Mã máy', ai: 'mayChu' },
+    { khoa: 'tenMay', tieuDe: 'Tên máy', ai: 'mayChu' },
+    { khoa: 'ghiChu', tieuDe: 'Ghi chú', ai: 'chuDuAn' },
   ]),
 
   // Kỹ thuật.
@@ -780,7 +794,7 @@ function demEmailHomNay_(bayGio) {
 
 /**
  * Bộ kích hoạt "Khi chỉnh sửa" (cài bằng kiemTraMayChu, không đặt tên onEdit để không chạy hai lần).
- * Trang Tổng quan: xóa bộ nhớ tạm. Trang Skill, Gán skill: xuLySuaSkill_ (file Skill). Trang Thiết bị: ghi Nhật ký khi sửa cột của chủ dự án; đổi Thời hạn thì Ngày bắt đầu =
+ * Trang Tổng quan: xóa bộ nhớ tạm. Trang Skill, Gán skill: xuLySuaSkill_ (file Skill). Trang Tính năng: xuLySuaTinhNang_ (file TinhNang). Trang Thiết bị: ghi Nhật ký khi sửa cột của chủ dự án; đổi Thời hạn thì Ngày bắt đầu =
  * lúc này và tính lại Hết hạn; sửa Ngày bắt đầu thì tính lại Hết hạn; sửa Thông báo thì xóa "Thông báo đã gửi lúc";
  * đổi sang Active thì ghi Ngày kích hoạt nếu chưa có.
  */
@@ -804,6 +818,10 @@ function khiSuaO(e) {
         khoaSkill.releaseLock();
       }
     }
+    return;
+  }
+  if (tenTrang === CAU_HINH.trang.tinhNang) {
+    xuLySuaTinhNang_(e);
     return;
   }
   if (tenTrang !== CAU_HINH.trang.thietBi) {
@@ -1085,6 +1103,8 @@ function themDongMay_(bang, giaTri) {
   vung.setNumberFormat('@');
   vung.setValues([dong]);
   datCongThucConLai_(bang, soDong);
+  // Máy mới ở trang Thiết bị thì có ngay một dòng ở trang Tính năng (ô tick theo mặc định).
+  themDongTinhNang_(giaTri.maMay, giaTri.tenMay || '');
   bang.hang.push(dong.slice());
   return bang.hang.length - 1;
 }
@@ -1239,7 +1259,7 @@ function datDanhSachChon_(trang, soCot, cacGiaTri, choGoKhac) {
 }
 
 /**
- * Dựng hoặc sửa cấu trúc Sheet: sáu trang (bốn trang mức 1, Skill và Gán skill của phần D), tiêu đề, danh sách chọn, định dạng chữ, tô màu, công thức Còn lại, nhãn
+ * Dựng hoặc sửa cấu trúc Sheet: bảy trang (bốn trang mức 1, Tính năng, Skill và Gán skill của phần D), tiêu đề, danh sách chọn, định dạng chữ, tô màu, công thức Còn lại, nhãn
  * Tổng quan. Dữ liệu đã có được giữ nguyên. Chạy lại bao nhiêu lần cũng được. Trả danh sách việc đã làm.
  */
 function dungSheet() {
@@ -1326,6 +1346,9 @@ function dungSheet() {
     dongKe++;
   });
   xoaOTongQuanDaGo_(tongQuan).forEach(function (v) { viec.push(v); });
+
+  // Quyền tính năng theo máy (file TinhNang): trang Tính năng và dòng cho máy đã có.
+  dungTrangTinhNang_(bangTinh).forEach(function (v) { viec.push(v); });
 
   // Phần D: trang Skill và Gán skill (file Skill).
   dungTrangSkill_(bangTinh).forEach(function (v) { viec.push(v); });
@@ -2215,14 +2238,15 @@ function phienBanMoiNhatChoMay(giaTri) {
 /**
  * Phần "may" của nội dung phong bì, tính từ dòng (đã gộp việc ghi) và ô Tổng quan. dong = null: máy chưa có dòng.
  * tongQuan = { banMoiNhat, banToiThieu }. sha256Hex: hàm băm cho mã tin nhắn. dsSkill: danh sách skill Admin của máy
- * (dungDanhSachSkill(...).ds), chỉ gửi khi máy Active; không truyền thì skill là null như bản 1.
+ * (dungDanhSachSkill(...).ds), chỉ gửi khi máy Active; không truyền thì skill là null như bản 1. tinhNang: quyền tính
+ * năng của máy (quyenTinhNangChoMay_), cũng chỉ gửi khi máy Active.
  */
-function dungPhanMay(dong, tongQuan, bayGio, sha256Hex, dsSkill) {
+function dungPhanMay(dong, tongQuan, bayGio, sha256Hex, dsSkill, tinhNang) {
   if (!dong) {
     return {
       trangThai: 'choDuyet', daXinLuc: null, kichHoatLuc: null, hetHan: null, thoiHanNgay: null, baoTruocNgay: [],
       daHetHan: false, duocDung: false, capNhat: null, tinNhan: null, skill: null,
-      phienBanMoiNhat: phienBanMoiNhatChoMay(tongQuan.banMoiNhat),
+      phienBanMoiNhat: phienBanMoiNhatChoMay(tongQuan.banMoiNhat), tinhNang: null,
     };
   }
   const trangThai = docTrangThaiO(dong.trangThai);
@@ -2263,7 +2287,24 @@ function dungPhanMay(dong, tongQuan, bayGio, sha256Hex, dsSkill) {
     skill: trangThai === 'active' && Array.isArray(dsSkill) ? dsSkill : null,
     // Giao diện: phiên bản mới nhất cho mọi trạng thái.
     phienBanMoiNhat: phienBanMoiNhatChoMay(tongQuan.banMoiNhat),
+    // Quyền tính năng theo máy (giao-thuc.md mục 5.6). Chỉ máy Active.
+    tinhNang: trangThai === 'active' && tinhNang ? tinhNang : null,
   };
+}
+
+/**
+ * Quyền tính năng của một máy. cacDong: các dòng cùng mã máy trên trang Tính năng, mỗi dòng { khoa: giá trị ô } (cột
+ * không có trên trang thì thiếu khoá). Chỉ ô tick thật (true) là được cấp; nhiều dòng thì một dòng chưa tick là không
+ * cấp; không có dòng hay không có cột thì theo macDinh.
+ */
+function tinhQuyenTinhNang(cacDong) {
+  const ketQua = {};
+  CAU_HINH.tinhNang.forEach(function (tinhNang) {
+    const cacO = cacDong.filter(function (d) { return d[tinhNang.khoa] !== undefined; });
+    ketQua[tinhNang.khoa] = cacO.length === 0 ? tinhNang.macDinh === true
+      : cacO.every(function (d) { return d[tinhNang.khoa] === true; });
+  });
+  return ketQua;
 }
 
 /** Nội dung phong bì (trước khi mã hóa và ký). may = null khi lỗi xảy ra trước lúc đọc được dòng máy. */
@@ -2579,6 +2620,189 @@ function chiaGoiSkill(tenXin, ds, layNoiDung, sha256Hex) {
   return { goiSkill: goi, conLai: conLai };
 }
 
+// ===== Từ src/TinhNang.js =====
+/**
+ * AIchatREVIT — máy chủ quản lý thiết bị. Tên file trong trình sửa Apps Script: TinhNang
+ *
+ * Trang "Tính năng": quyền dùng tính năng theo máy, mỗi tính năng một cột ô tick (CAU_HINH.tinhNang). Máy chủ thêm dòng
+ * và điền Mã máy, Tên máy; ô tick và Ghi chú do chủ dự án. Cột tìm theo chữ tiêu đề như trang Thiết bị.
+ * Ô tick chỉ chèn vào đúng dòng được thêm, không chèn cả cột (cả cột thì mọi dòng trống thành FALSE, trang "đầy").
+ */
+
+/** Đọc trang Tính năng: { trang, cot: { khoa: chỉ số cột từ 0 }, hang: các dòng từ dòng 2 }; không có trang thì null. */
+function docTrangTinhNang_() {
+  const trang = layBangTinh_().getSheetByName(CAU_HINH.trang.tinhNang);
+  if (!trang) {
+    return null;
+  }
+  const giaTri = trang.getDataRange().getValues();
+  const tieuDe = giaTri.length > 0 ? giaTri[0] : [];
+  const cot = {};
+  CAU_HINH.cotTinhNang.concat(CAU_HINH.tinhNang).forEach(function (dinhNghia) {
+    for (let i = 0; i < tieuDe.length; i++) {
+      if (String(tieuDe[i]).trim() === dinhNghia.tieuDe) {
+        cot[dinhNghia.khoa] = i;
+        return;
+      }
+    }
+  });
+  return { trang: trang, cot: cot, hang: giaTri.slice(1) };
+}
+
+/** Chỉ số (trong bang.hang) các dòng có mã máy này. */
+function cacDongTinhNang_(bang, maMay) {
+  const ketQua = [];
+  if (bang.cot.maMay === undefined) {
+    return ketQua;
+  }
+  for (let i = 0; i < bang.hang.length; i++) {
+    if (chuoiTuO_(bang.hang[i][bang.cot.maMay]).toUpperCase() === maMay) {
+      ketQua.push(i);
+    }
+  }
+  return ketQua;
+}
+
+/** Quyền tính năng của một máy: { khoa: bool }. */
+function quyenTinhNangChoMay_(maMay) {
+  const bang = docTrangTinhNang_();
+  if (bang === null) {
+    return tinhQuyenTinhNang([]);
+  }
+  return tinhQuyenTinhNang(cacDongTinhNang_(bang, maMay).map(function (i) {
+    const dong = {};
+    CAU_HINH.tinhNang.forEach(function (tinhNang) {
+      if (bang.cot[tinhNang.khoa] !== undefined) {
+        dong[tinhNang.khoa] = bang.hang[i][bang.cot[tinhNang.khoa]];
+      }
+    });
+    return dong;
+  }));
+}
+
+/** Đặt ô tick cho một ô của dòng vừa thêm; mặc định bật thì đánh dấu sẵn. */
+function datOTick_(trang, soDong, soCot, macDinh) {
+  const o = trang.getRange(soDong, soCot);
+  o.insertCheckboxes();
+  if (macDinh === true) {
+    o.setValue(true);
+  }
+}
+
+/** Thêm dòng cho một máy chưa có ở trang Tính năng. Máy đã có dòng thì không đụng gì. Trả true khi có thêm. */
+function themDongTinhNang_(maMay, tenMay) {
+  const ma = chuoiTuO_(maMay).toUpperCase();
+  const bang = docTrangTinhNang_();
+  if (bang === null || bang.cot.maMay === undefined || ma === '' || cacDongTinhNang_(bang, ma).length > 0) {
+    return false;
+  }
+  // Ngay dưới dòng cuối có Mã máy (không theo getLastRow: cột bị chèn ô tick cả loạt vẫn không đẩy dòng mới xuống đáy).
+  let cuoi = bang.hang.length;
+  while (cuoi > 0 && chuoiTuO_(bang.hang[cuoi - 1][bang.cot.maMay]) === '') {
+    cuoi--;
+  }
+  const soDong = cuoi + 2;
+  if (soDong > bang.trang.getMaxRows()) {
+    bang.trang.insertRowsAfter(bang.trang.getMaxRows(), 50);
+  }
+  const oMa = bang.trang.getRange(soDong, bang.cot.maMay + 1);
+  oMa.setNumberFormat('@').setValue(chongCongThuc(ma));
+  if (bang.cot.tenMay !== undefined) {
+    const ten = chuoiTuO_(tenMay);
+    bang.trang.getRange(soDong, bang.cot.tenMay + 1).setNumberFormat('@').setValue(ten === '' ? '' : chongCongThuc(ten));
+  }
+  CAU_HINH.tinhNang.forEach(function (tinhNang) {
+    if (bang.cot[tinhNang.khoa] !== undefined) {
+      datOTick_(bang.trang, soDong, bang.cot[tinhNang.khoa] + 1, tinhNang.macDinh);
+    }
+  });
+  return true;
+}
+
+/** Máy chủ vừa ghi tên máy mới vào trang Thiết bị: chép sang các dòng của máy đó ở trang Tính năng. */
+function capNhatTenMayTinhNang_(maMay, tenMay) {
+  const bang = docTrangTinhNang_();
+  if (bang === null || bang.cot.tenMay === undefined || tenMay === '') {
+    return;
+  }
+  cacDongTinhNang_(bang, maMay).forEach(function (i) {
+    bang.trang.getRange(i + 2, bang.cot.tenMay + 1).setNumberFormat('@').setValue(chongCongThuc(String(tenMay)));
+  });
+}
+
+/**
+ * Dựng hoặc sửa trang Tính năng và thêm dòng cho máy đã có ở trang Thiết bị. Dòng đã có không bị sửa ô tick, Ghi chú.
+ * Cột tính năng mới thêm thì đặt ô tick cho các dòng máy còn trống. Trả danh sách việc đã làm.
+ */
+function dungTrangTinhNang_(bangTinh) {
+  const viec = [];
+  const trang = layHoacTaoTrang_(bangTinh, CAU_HINH.trang.tinhNang);
+  const tieuDe = ['Mã máy', 'Tên máy']
+    .concat(CAU_HINH.tinhNang.map(function (t) { return t.tieuDe; })).concat(['Ghi chú']);
+  const themCot = damBaoTieuDe_(trang, tieuDe);
+  if (themCot.length > 0) {
+    viec.push('Trang Tính năng: thêm cột ' + themCot.join(', '));
+  }
+  let bang = docTrangTinhNang_();
+  const soDongDuLieu = Math.max(trang.getMaxRows() - 1, 1);
+  CAU_HINH.cotTinhNang.forEach(function (dinhNghia) {
+    const c = bang.cot[dinhNghia.khoa];
+    if (c !== undefined) {
+      trang.getRange(2, c + 1, soDongDuLieu, 1).setNumberFormat('@');
+    }
+  });
+  CAU_HINH.tinhNang.forEach(function (tinhNang) {
+    const c = bang.cot[tinhNang.khoa];
+    if (c === undefined || themCot.indexOf(tinhNang.tieuDe) < 0 || bang.cot.maMay === undefined) {
+      return;
+    }
+    for (let i = 0; i < bang.hang.length; i++) {
+      if (chuoiTuO_(bang.hang[i][bang.cot.maMay]) !== '' && bang.hang[i][c] === '') {
+        datOTick_(trang, i + 2, c + 1, tinhNang.macDinh);
+      }
+    }
+  });
+  const thietBi = docTrangThietBi_();
+  let soThem = 0;
+  for (let i = 0; i < thietBi.hang.length; i++) {
+    if (themDongTinhNang_(thietBi.hang[i][thietBi.cot.maMay],
+      thietBi.cot.tenMay === undefined ? '' : thietBi.hang[i][thietBi.cot.tenMay])) {
+      soThem++;
+    }
+  }
+  if (soThem > 0) {
+    viec.push('Trang Tính năng: thêm ' + soThem + ' dòng cho máy đã có (chưa tick thì máy không được dùng)');
+  }
+  return viec;
+}
+
+/** Sửa trang Tính năng: ghi Nhật ký khi đụng cột tính năng hay Mã máy (Ghi chú, tiêu đề dòng 1 thì không). */
+function xuLySuaTinhNang_(e) {
+  const bang = docTrangTinhNang_();
+  const dongDau = e.range.getRow();
+  if (bang === null || dongDau === 1) {
+    return;
+  }
+  const cotDau = e.range.getColumn();
+  const soCot = e.range.getNumColumns();
+  const trongVung = function (khoa) {
+    const c = bang.cot[khoa];
+    return c !== undefined && c + 1 >= cotDau && c + 1 < cotDau + soCot;
+  };
+  const biSua = CAU_HINH.tinhNang.filter(function (t) { return trongVung(t.khoa); });
+  if (biSua.length === 0 && !trongVung('maMay')) {
+    return;
+  }
+  if (e.range.getNumRows() === 1 && soCot === 1 && biSua.length === 1) {
+    const hang = bang.hang[dongDau - 2];
+    const maMay = hang && bang.cot.maMay !== undefined ? chuoiTuO_(hang[bang.cot.maMay]) : '';
+    const bat = hang && hang[bang.cot[biSua[0].khoa]] === true;
+    ghiNhatKy(maMay, 'Đổi quyền tính năng', biSua[0].tieuDe + ': ' + (bat ? 'bật' : 'tắt'));
+    return;
+  }
+  ghiNhatKy('', 'Đổi quyền tính năng', 'Sửa nhiều ô hoặc Mã máy: ' + e.range.getA1Notation());
+}
+
 // ===== Từ src/WebApp.js =====
 /**
  * AIchatREVIT — máy chủ quản lý thiết bị. Tên file trong trình sửa Apps Script: WebApp
@@ -2720,7 +2944,9 @@ function tinhChoMay_(bang, cacDong, yeuCau, bayGio, tongQuan) {
   const dongMoi = Object.assign({}, dong, viec.ghi);
   // Phần D: danh sách skill Admin chỉ đọc khi máy Active (máy khác không nhận skill).
   const dsSkill = docTrangThaiO(dongMoi.trangThai) === 'active' ? danhSachSkillChoMay_(yeuCau.maMay) : undefined;
-  const may = dungPhanMay(dongMoi, tongQuan, bayGio, sha256Hex, dsSkill);
+  // Quyền tính năng: trang Tính năng chỉ đọc khi máy Active (máy khác gửi null).
+  const tinhNang = docTrangThaiO(dongMoi.trangThai) === 'active' ? quyenTinhNangChoMay_(yeuCau.maMay) : undefined;
+  const may = dungPhanMay(dongMoi, tongQuan, bayGio, sha256Hex, dsSkill, tinhNang);
   if (may.tinNhan && chuoiTuO_(dongMoi.thongBaoDaGuiLuc) === '') {
     viec.ghi.thongBaoDaGuiLuc = vietNgayGio(bayGio);
     dongMoi.thongBaoDaGuiLuc = viec.ghi.thongBaoDaGuiLuc;
@@ -2733,6 +2959,9 @@ function tinhChoMay_(bang, cacDong, yeuCau, bayGio, tongQuan) {
 function apDung_(bang, yeuCau, kq) {
   if (Object.keys(kq.ghi).length > 0) {
     ghiCacO_(bang, kq.chiSo, kq.ghi);
+  }
+  if (kq.ghi.tenMay !== undefined) {
+    capNhatTenMayTinhNang_(yeuCau.maMay, kq.ghi.tenMay);
   }
   kq.nhatKy.forEach(function (dong) {
     ghiNhatKy(yeuCau.maMay, dong[0], dong[1]);

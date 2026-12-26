@@ -559,14 +559,15 @@ function phienBanMoiNhatChoMay(giaTri) {
 /**
  * Phần "may" của nội dung phong bì, tính từ dòng (đã gộp việc ghi) và ô Tổng quan. dong = null: máy chưa có dòng.
  * tongQuan = { banMoiNhat, banToiThieu }. sha256Hex: hàm băm cho mã tin nhắn. dsSkill: danh sách skill Admin của máy
- * (dungDanhSachSkill(...).ds), chỉ gửi khi máy Active; không truyền thì skill là null như bản 1.
+ * (dungDanhSachSkill(...).ds), chỉ gửi khi máy Active; không truyền thì skill là null như bản 1. tinhNang: quyền tính
+ * năng của máy (quyenTinhNangChoMay_), cũng chỉ gửi khi máy Active.
  */
-function dungPhanMay(dong, tongQuan, bayGio, sha256Hex, dsSkill) {
+function dungPhanMay(dong, tongQuan, bayGio, sha256Hex, dsSkill, tinhNang) {
   if (!dong) {
     return {
       trangThai: 'choDuyet', daXinLuc: null, kichHoatLuc: null, hetHan: null, thoiHanNgay: null, baoTruocNgay: [],
       daHetHan: false, duocDung: false, capNhat: null, tinNhan: null, skill: null,
-      phienBanMoiNhat: phienBanMoiNhatChoMay(tongQuan.banMoiNhat),
+      phienBanMoiNhat: phienBanMoiNhatChoMay(tongQuan.banMoiNhat), tinhNang: null,
     };
   }
   const trangThai = docTrangThaiO(dong.trangThai);
@@ -607,7 +608,24 @@ function dungPhanMay(dong, tongQuan, bayGio, sha256Hex, dsSkill) {
     skill: trangThai === 'active' && Array.isArray(dsSkill) ? dsSkill : null,
     // Giao diện: phiên bản mới nhất cho mọi trạng thái.
     phienBanMoiNhat: phienBanMoiNhatChoMay(tongQuan.banMoiNhat),
+    // Quyền tính năng theo máy (giao-thuc.md mục 5.6). Chỉ máy Active.
+    tinhNang: trangThai === 'active' && tinhNang ? tinhNang : null,
   };
+}
+
+/**
+ * Quyền tính năng của một máy. cacDong: các dòng cùng mã máy trên trang Tính năng, mỗi dòng { khoa: giá trị ô } (cột
+ * không có trên trang thì thiếu khoá). Chỉ ô tick thật (true) là được cấp; nhiều dòng thì một dòng chưa tick là không
+ * cấp; không có dòng hay không có cột thì theo macDinh.
+ */
+function tinhQuyenTinhNang(cacDong) {
+  const ketQua = {};
+  CAU_HINH.tinhNang.forEach(function (tinhNang) {
+    const cacO = cacDong.filter(function (d) { return d[tinhNang.khoa] !== undefined; });
+    ketQua[tinhNang.khoa] = cacO.length === 0 ? tinhNang.macDinh === true
+      : cacO.every(function (d) { return d[tinhNang.khoa] === true; });
+  });
+  return ketQua;
 }
 
 /** Nội dung phong bì (trước khi mã hóa và ký). may = null khi lỗi xảy ra trước lúc đọc được dòng máy. */

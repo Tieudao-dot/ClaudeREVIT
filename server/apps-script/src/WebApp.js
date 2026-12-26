@@ -138,7 +138,9 @@ function tinhChoMay_(bang, cacDong, yeuCau, bayGio, tongQuan) {
   const dongMoi = Object.assign({}, dong, viec.ghi);
   // Phần D: danh sách skill Admin chỉ đọc khi máy Active (máy khác không nhận skill).
   const dsSkill = docTrangThaiO(dongMoi.trangThai) === 'active' ? danhSachSkillChoMay_(yeuCau.maMay) : undefined;
-  const may = dungPhanMay(dongMoi, tongQuan, bayGio, sha256Hex, dsSkill);
+  // Quyền tính năng: trang Tính năng chỉ đọc khi máy Active (máy khác gửi null).
+  const tinhNang = docTrangThaiO(dongMoi.trangThai) === 'active' ? quyenTinhNangChoMay_(yeuCau.maMay) : undefined;
+  const may = dungPhanMay(dongMoi, tongQuan, bayGio, sha256Hex, dsSkill, tinhNang);
   if (may.tinNhan && chuoiTuO_(dongMoi.thongBaoDaGuiLuc) === '') {
     viec.ghi.thongBaoDaGuiLuc = vietNgayGio(bayGio);
     dongMoi.thongBaoDaGuiLuc = viec.ghi.thongBaoDaGuiLuc;
@@ -151,6 +153,9 @@ function tinhChoMay_(bang, cacDong, yeuCau, bayGio, tongQuan) {
 function apDung_(bang, yeuCau, kq) {
   if (Object.keys(kq.ghi).length > 0) {
     ghiCacO_(bang, kq.chiSo, kq.ghi);
+  }
+  if (kq.ghi.tenMay !== undefined) {
+    capNhatTenMayTinhNang_(yeuCau.maMay, kq.ghi.tenMay);
   }
   kq.nhatKy.forEach(function (dong) {
     ghiNhatKy(yeuCau.maMay, dong[0], dong[1]);

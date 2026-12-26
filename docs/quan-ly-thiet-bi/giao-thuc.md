@@ -78,7 +78,7 @@ Mẫu thân `trangThai`:
 Trả JSON thường, **không ký**, không có dữ liệu máy nào. Add-in không được đổi trạng thái gì theo `ping`.
 
 ```json
-{"v":1,"ready":true,"lucMayChu":"2026-12-09T03:00:00Z","banMayChu":"1.0.0","thieu":[]}
+{"v":1,"ready":true,"lucMayChu":"2026-12-09T03:00:00Z","banMayChu":"1.1.0","thieu":[]}
 ```
 
 `ready` = có khóa riêng ký được, có chuỗi bí mật của key, đã dựng Sheet. `thieu` liệt kê phần còn thiếu (tên thuộc tính
@@ -253,7 +253,8 @@ như "máy chủ quản lý chưa sẵn sàng", **không** đổi trạng thái 
     "capNhat": { "ban": "0.2.0", "loai": "banMoi", "nutTaiVe": true },
     "tinNhan": { "ma": "fc01a44dbf659bce", "noiDung": "Chào cậu, bản 0.2.0 sửa lỗi vẽ tường.\nLiên hệ chủ plugin nếu cần." },
     "skill": null,
-    "phienBanMoiNhat": "0.2.0"
+    "phienBanMoiNhat": "0.2.0",
+    "tinhNang": { "thuMucDuAn": true }
   }
 }
 ```
@@ -292,6 +293,7 @@ trạng thái để lần mở Revit sau kiểm lại chữ ký; không lưu b�
 | `tinNhan` | đối tượng / null | `{ "ma": 16 hex chữ thường, "noiDung": chuỗi ≤ 500 ký tự (đếm theo điểm mã Unicode: một biểu tượng cảm xúc là 2 `char` của C#), xuống dòng là `\n` }`; chỉ có khi `active` |
 | `skill` | mảng / null | danh sách skill `Admin` gán cho máy (mục 5.5); `null` khi máy không Active |
 | `phienBanMoiNhat` | chuỗi / null | ô Bản mới nhất của trang Tổng quan, bỏ chữ `v` đầu, **chỉ đúng dạng `x.y.z`** (ba số 0–999999); ô trống hoặc khác dạng thì `null`. Có ở mọi trạng thái. Add-in so với bản đang cài để hiện "bản mới nhất / có bản mới / chưa biết" ở lời chào; khác với `capNhat` (thẻ báo riêng, theo máy và Kiểu thông báo) |
+| `tinhNang` | đối tượng / null | tính năng được cấp riêng cho máy (mục 5.6); đối tượng khi máy `active`, `null` khi khác |
 
 Chữ để hiện (`tinNhan`, `capNhat.ban`, nội dung skill `Admin` đã được khách bật):
 
@@ -405,6 +407,26 @@ Add-in dùng skill `Admin` (thứ tự bắt buộc):
 4. Skill mới hoặc đổi nội dung: tắt, chờ khách xem rồi mới bật (Đ9; `CLAUDE.md` mục "Skill `Admin`"). Chỉ khi đã xem và
    bật, `SKILL.md` mới tới Claude qua `list_skills` / `read_skill`. Chữ ký chỉ chứng minh nguồn, không cho thêm quyền.
 
+### 5.6. `may.tinhNang`: quyền tính năng theo máy (thêm 26/12/2026)
+
+```json
+"tinhNang": { "thuMucDuAn": true }
+```
+
+| Khoá | Kiểu | Ý nghĩa |
+| --- | --- | --- |
+| `thuMucDuAn` | bool | máy được dùng "Thư mục dự án" (kèm gói lệnh vẽ shop) |
+
+- Nguồn: trang "Tính năng" của Sheet (cột Mã máy, Tên máy, một cột ô tick cho mỗi tính năng, Ghi chú). Chỉ **ô tick thật**
+  (`true`) là được cấp; chữ gõ tay khác là không. Nhiều dòng cùng mã máy: một dòng chưa tick là không cấp. Máy không có
+  dòng: theo mặc định ở `CAU_HINH.tinhNang` (bản này: **tắt**).
+- Máy chủ gửi đối tượng khi trạng thái là `active`, `null` khi khác; có trong cả mã ngoại tuyến (dài thêm khoảng 60 ký tự).
+- Add-in: chỉ giá trị `true` (kiểu bool) trong một đối tượng là được cấp. **Thiếu trường** (máy chủ bản 1.0.0 chưa cập
+  nhật), `null`, sai kiểu (chuỗi `"true"`, số `1`, mảng…): **chưa được cấp**, phong bì vẫn dùng bình thường. Khoá lạ
+  trong `tinhNang` bị bỏ qua.
+- Add-in cũ bỏ qua cả trường này (mục 4.1 bước 6). Không đổi số `v`. Máy chủ từ bản `1.1.0` gửi trường này.
+- Quyền này chỉ ẩn / khoá tính năng trong add-in; không phải chống sao chép.
+
 ## 6. Mã máy
 
 Add-in tính; máy chủ chỉ nhận và kiểm dạng. Mọi đời Revit, mọi người dùng Windows trên một máy cùng một mã (Đ5).
@@ -516,6 +538,7 @@ File đi kèm mỗi bản phát hành ở repo phát hành công khai (khi chủ
 - Có: kích hoạt, trạng thái, thời hạn, báo bản mới, tin nhắn, nhật ký, key, mã ngoại tuyến, báo gỡ cài đặt.
 - Phần D (thêm 09/12/2026, nhánh `rvt/qltb-skill-admin`): `may.skill` (mục 5.5) và việc `goiSkill` (mục 2.4). Thêm
   trường và thêm việc, không đổi số `v`.
+- Quyền tính năng theo máy (thêm 26/12/2026): `may.tinhNang` (mục 5.6). Thêm trường, không đổi số `v`.
 - Chưa có: email tuần, thống kê Tổng quan, bản thử theo máy, sao
   lưu tự động, lệnh hỏi bản mới trong MCP server. Thêm các phần này không đổi số `v` nếu chỉ thêm trường.
 

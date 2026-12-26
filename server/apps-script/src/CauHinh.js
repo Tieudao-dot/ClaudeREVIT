@@ -14,7 +14,7 @@
  */
 const CAU_HINH = Object.freeze({
   // Số phiên bản mã máy chủ, hiện ở ?action=ping. Tăng khi dán mã mới.
-  banMayChu: '1.0.0',
+  banMayChu: '1.1.0',
   // Trường "v" của yêu cầu, phong bì, nội dung phong bì, latest.json (docs/quan-ly-thiet-bi/giao-thuc.md).
   dinhDang: 1,
 
@@ -27,6 +27,8 @@ const CAU_HINH = Object.freeze({
     // Phần D (skill Admin gán theo máy, đưa lên bản này 09/12/2026).
     skill: 'Skill',
     ganSkill: 'Gán skill',
+    // Quyền tính năng theo máy (26/12/2026): mỗi tính năng một cột ô tick (CAU_HINH.tinhNang).
+    tinhNang: 'Tính năng',
   }),
 
   // Tên thuộc tính trong Script Properties. Hai thuộc tính đầu là BÍ MẬT; thuộc tính thứ ba không bí mật.
@@ -153,6 +155,18 @@ const CAU_HINH = Object.freeze({
     { khoa: 'tenSkill', tieuDe: 'Tên skill', ai: 'chuDuAn' },
     { khoa: 'hanhDong', tieuDe: 'Hành động', ai: 'chuDuAn' },
     { khoa: 'ghiChu', tieuDe: 'Ghi chú', ai: 'mayChu' },
+  ]),
+
+  // Quyền tính năng theo máy (giao-thuc.md mục 5.6). macDinh: máy mới / chưa có dòng có được dùng không (chủ dự án chốt
+  // 26/12/2026: tắt). Thêm tính năng sau này là thêm một mục ở đây; dungSheet thêm cột.
+  tinhNang: Object.freeze([
+    Object.freeze({ khoa: 'thuMucDuAn', tieuDe: 'Thư mục dự án', macDinh: false }),
+  ]),
+  // Cột cố định của trang Tính năng; các cột tính năng nằm giữa Tên máy và Ghi chú (lúc dựng mới), tìm theo tiêu đề.
+  cotTinhNang: Object.freeze([
+    { khoa: 'maMay', tieuDe: 'Mã máy', ai: 'mayChu' },
+    { khoa: 'tenMay', tieuDe: 'Tên máy', ai: 'mayChu' },
+    { khoa: 'ghiChu', tieuDe: 'Ghi chú', ai: 'chuDuAn' },
   ]),
 
   // Kỹ thuật.

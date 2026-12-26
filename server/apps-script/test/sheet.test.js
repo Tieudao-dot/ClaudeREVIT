@@ -12,14 +12,14 @@ function tieuDeThietBi(may) {
   return may.tt.bangTinh.getSheetByName('Thiết bị').giaTri()[0];
 }
 
-test('dungSheet: đủ sáu trang (bốn trang mức 1, Skill, Gán skill), 21 cột theo spec, danh sách chọn, định dạng chữ, 4 quy tắc tô màu, đổi tên và múi giờ', () => {
+test('dungSheet: đủ bảy trang (bốn trang mức 1, Tính năng, Skill, Gán skill), 21 cột theo spec, danh sách chọn, định dạng chữ, 4 quy tắc tô màu, đổi tên và múi giờ', () => {
   const may = napMaMayChu({ thuocTinh: thuocTinhDu() });
   may.goi('dungSheet');
   const bt = may.tt.bangTinh;
   assert.equal(bt.getName(), 'AIchatREVIT — Quản lý thiết bị');
   assert.equal(bt.muiGio, 'Asia/Ho_Chi_Minh');
   assert.deepEqual(bt.getSheets().map((t) => t.getName()).sort(),
-    ['Gán skill', 'Nhật ký', 'Phiên bản', 'Skill', 'Thiết bị', 'Tổng quan']);
+    ['Gán skill', 'Nhật ký', 'Phiên bản', 'Skill', 'Thiết bị', 'Tính năng', 'Tổng quan']);
   assert.deepEqual(tieuDeThietBi(may), ['Mã máy', 'Tên máy', 'User Windows', 'Ngày xin', 'Ngày kích hoạt', 'Trạng thái',
     'Lần cuối dùng', 'Phiên bản add-in', 'Đời Revit', 'Đời Revit gần nhất', 'Bản Claude Code', 'Ghi chú', 'Cập nhật lên bản',
     'Kiểu thông báo', 'Thông báo', 'Thông báo đã gửi lúc', 'Đã gỡ lúc', 'Thời hạn', 'Ngày bắt đầu', 'Hết hạn', 'Còn lại (ngày)']);

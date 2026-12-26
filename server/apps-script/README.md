@@ -17,6 +17,7 @@ một phạm vi cho mọi file, nên các file chỉ khai báo hàm và hằng, 
 | `Ky.js` | đọc Script Properties, ký RSA SHA-256, đóng phong bì, tính key, mã ngoại tuyến, dấu vân tay khóa |
 | `Sheet.js` | đọc / ghi trang Thiết bị và Tổng quan, `dungSheet` (dựng cấu trúc, danh sách chọn, tô màu, công thức) |
 | `NhatKy.js` | trang Nhật ký, `khiSuaO` (bộ kích hoạt khi sửa ô, cài bằng `kiemTraMayChu`) |
+| `TinhNang.js` | trang "Tính năng": quyền dùng tính năng theo máy (ô tick), thêm dòng cho máy, nhật ký khi đổi |
 | `Email.js` | email xin kích hoạt (có giới hạn) |
 | `PhienBan.js` | `docBanMoi`: đọc `latest.json` mỗi 6 giờ |
 | `Skill.js` | phần D: trang Skill và Gán skill (dựng, kiểm, ghi chú lỗi, tăng Phiên bản khi sửa), danh sách `may.skill`, việc `goiSkill` |

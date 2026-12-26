@@ -206,7 +206,7 @@ test('dungPhanMay: trạng thái, hạn, được dùng, tin nhắn chỉ cho m�
   const bayGio = Date.parse('2026-12-09T03:00:00Z');
   assert.deepEqual(j(g('dungPhanMay', null, tq, bayGio, bam)), { trangThai: 'choDuyet', daXinLuc: null, kichHoatLuc: null,
     hetHan: null, thoiHanNgay: null, baoTruocNgay: [], daHetHan: false, duocDung: false, capNhat: null, tinNhan: null, skill: null,
-    phienBanMoiNhat: null });
+    phienBanMoiNhat: null, tinhNang: null });
   const dong = { trangThai: 'Active', ngayXin: '01/12/2026 08:00', ngayKichHoat: '01/12/2026 09:00', thoiHan: '7 ngày',
     ngayBatDau: '02/12/2026 10:00', thongBao: '  Chào cậu\ngia hạn nhé  ', phienBan: '0.1.0', capNhatLenBan: '', kieuThongBao: '' };
   const m = j(g('dungPhanMay', dong, tq, bayGio, bam));

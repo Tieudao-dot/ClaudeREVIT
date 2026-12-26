@@ -119,6 +119,8 @@ function themDongMay_(bang, giaTri) {
   vung.setNumberFormat('@');
   vung.setValues([dong]);
   datCongThucConLai_(bang, soDong);
+  // Máy mới ở trang Thiết bị thì có ngay một dòng ở trang Tính năng (ô tick theo mặc định).
+  themDongTinhNang_(giaTri.maMay, giaTri.tenMay || '');
   bang.hang.push(dong.slice());
   return bang.hang.length - 1;
 }
@@ -273,7 +275,7 @@ function datDanhSachChon_(trang, soCot, cacGiaTri, choGoKhac) {
 }
 
 /**
- * Dựng hoặc sửa cấu trúc Sheet: sáu trang (bốn trang mức 1, Skill và Gán skill của phần D), tiêu đề, danh sách chọn, định dạng chữ, tô màu, công thức Còn lại, nhãn
+ * Dựng hoặc sửa cấu trúc Sheet: bảy trang (bốn trang mức 1, Tính năng, Skill và Gán skill của phần D), tiêu đề, danh sách chọn, định dạng chữ, tô màu, công thức Còn lại, nhãn
  * Tổng quan. Dữ liệu đã có được giữ nguyên. Chạy lại bao nhiêu lần cũng được. Trả danh sách việc đã làm.
  */
 function dungSheet() {
@@ -360,6 +362,9 @@ function dungSheet() {
     dongKe++;
   });
   xoaOTongQuanDaGo_(tongQuan).forEach(function (v) { viec.push(v); });
+
+  // Quyền tính năng theo máy (file TinhNang): trang Tính năng và dòng cho máy đã có.
+  dungTrangTinhNang_(bangTinh).forEach(function (v) { viec.push(v); });
 
   // Phần D: trang Skill và Gán skill (file Skill).
   dungTrangSkill_(bangTinh).forEach(function (v) { viec.push(v); });

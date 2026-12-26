@@ -56,7 +56,7 @@ function demEmailHomNay_(bayGio) {
 
 /**
  * Bộ kích hoạt "Khi chỉnh sửa" (cài bằng kiemTraMayChu, không đặt tên onEdit để không chạy hai lần).
- * Trang Tổng quan: xóa bộ nhớ tạm. Trang Skill, Gán skill: xuLySuaSkill_ (file Skill). Trang Thiết bị: ghi Nhật ký khi sửa cột của chủ dự án; đổi Thời hạn thì Ngày bắt đầu =
+ * Trang Tổng quan: xóa bộ nhớ tạm. Trang Skill, Gán skill: xuLySuaSkill_ (file Skill). Trang Tính năng: xuLySuaTinhNang_ (file TinhNang). Trang Thiết bị: ghi Nhật ký khi sửa cột của chủ dự án; đổi Thời hạn thì Ngày bắt đầu =
  * lúc này và tính lại Hết hạn; sửa Ngày bắt đầu thì tính lại Hết hạn; sửa Thông báo thì xóa "Thông báo đã gửi lúc";
  * đổi sang Active thì ghi Ngày kích hoạt nếu chưa có.
  */
@@ -80,6 +80,10 @@ function khiSuaO(e) {
         khoaSkill.releaseLock();
       }
     }
+    return;
+  }
+  if (tenTrang === CAU_HINH.trang.tinhNang) {
+    xuLySuaTinhNang_(e);
     return;
   }
   if (tenTrang !== CAU_HINH.trang.thietBi) {
