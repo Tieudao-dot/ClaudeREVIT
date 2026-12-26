@@ -1,6 +1,6 @@
 # Quyền tính năng theo máy: điểm chờ chủ dự án duyệt
 
-Mã đã viết (chặng 2, `docs/ban-giao/quyen-tinh-nang.md`). Đã chốt: mục 0. Còn chờ: C7 và câu chữ ở mục 2.
+Mã đã viết (chặng 2, `docs/ban-giao/quyen-tinh-nang.md`). Đã chốt: mục 0 và 1. Câu chữ mục 2 đã duyệt 26/12/2026.
 
 ## 0. Đã chốt (26/12/2026, nút bấm, luồng chính chuyển lại)
 
@@ -14,13 +14,17 @@ Mã đã viết (chặng 2, `docs/ban-giao/quyen-tinh-nang.md`). Đã chốt: m�
 | C6 | Phạm vi khoá; đính kèm file | Khoá theo bảng mục 1 của `ke-hoach.md`; **không** khoá đính kèm |
 | Tên | Trang / cột Sheet; dòng ở mục Giới thiệu | **"Tính năng" / "Thư mục dự án"**; "Thư mục dự án: đã cấp" chỉ khi được cấp |
 
-## 1. C7: mô hình đã chốt, cách làm còn chờ
+## 1. C7: hai nhánh (đã chốt 26/12/2026, làm ở chặng 3)
 
-Chủ dự án xác nhận 26/12/2026 (nút bấm): bản thử build từ nhánh thử, không nối máy chủ; bản chính thức chỉ build từ
-`main`, nối Apps Script; chỉ gộp `main` khi nói "phát hành" từng bản; báo bản mới bằng cách đang có. Chưa viết mã. Bốn
-câu về cách làm ở mục 5 của `nhanh-thu-nhanh-chinh.md`.
+Bản thử build từ nhánh thử, không nối máy chủ; bản chính thức chỉ build từ `main`, nối Apps Script; chỉ gộp `main` khi nói
+"phát hành" từng bản; báo bản mới bằng cách đang có. Bốn câu ở mục 5 của `nhanh-thu-nhanh-chinh.md`: cất link và khoá
+bằng GitHub Secrets do chủ dự án tự đặt; bản đầu dùng kiểu kích hoạt đang có; công khai / riêng tư quyết sau; chưa làm
+nút "Tải về" (luồng chính tự chọn).
 
-## 2. Câu chữ chờ duyệt (nguyên văn trong mã)
+## 2. Câu chữ (nguyên văn trong mã), đã duyệt 26/12/2026
+
+Ba câu khách thấy (dòng "đã cấp", hai câu "Tự động" bản rút): chủ dự án duyệt. Câu tiếng Anh cho trợ lý, chữ nhật ký trên
+Sheet, dòng báo "Kiểm tra máy chủ": luồng chính đồng ý.
 
 | Chỗ | Câu |
 | --- | --- |
