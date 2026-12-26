@@ -1008,8 +1008,11 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   từng máy; add-in bản có quản lý thiết bị chỉ cho dùng khi phong bì có chữ ký của đúng mã máy cho phép. Việc (2) giao
   sub-thread mới "Quyền tính năng theo máy" (danh bạ), nhánh `rvt/quyen-tinh-nang` tách từ `rvt/tu-dong` @ `a6fecef`,
   làm kế hoạch trước, chưa viết mã. Quyết định tự chọn của luồng chính: mở thread mới thay vì dùng thread Quản lý thiết
-  bị cũ (phiên đó đã dùng khoảng 670 nghìn token ngữ cảnh). Đang chờ chủ dự án chốt: máy chưa được tick thì mặc định
-  tắt hay bật; khi máy không có quyền thì khách thấy gì.
+  bị cũ (phiên đó đã dùng khoảng 670 nghìn token ngữ cảnh). Chủ dự án chốt cùng ngày (nút bấm): câu "Trên trang bật tắt
+  "Thư mục dự án" của Sheet, một máy mới (cậu chưa tick gì) thì mặc định thế nào? Chỉ áp dụng cho bản có quản lý thiết
+  bị; bản thử vẫn dùng được như hiện nay." → "Mặc định tắt (Recommended)"; câu "Khi một máy KHÔNG được cấp quyền thư mục
+  dự án, khách thấy gì trong khung chat? (Dự án và quy tắc khách đã tạo không bị xoá; cấp lại là dùng tiếp.)" → "Ẩn hẳn
+  nút thư mục" (luồng chính đề xuất "Vẫn hiện nút, báo chưa cấp").
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
