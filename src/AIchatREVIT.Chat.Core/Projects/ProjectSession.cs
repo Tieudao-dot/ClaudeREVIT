@@ -28,16 +28,54 @@ namespace AIchatREVIT.Chat.Projects
         private long _epoch;
         private CancellationTokenSource _scope = new CancellationTokenSource();
         private ProjectTurn? _turn;
+        private readonly Func<bool>? _allowed;
 
+        /// <param name="allowed">Máy có được dùng tính năng không (quyền theo máy); null = luôn được. Gọi được từ mọi luồng.</param>
         public ProjectSession(ProjectStore store, ProjectDocumentReader reader, IProjectReadConsent consent, Action<string>? notice = null,
-            bool requireRulesBeforeDrawing = true)
+            bool requireRulesBeforeDrawing = true, Func<bool>? allowed = null)
         {
+            _allowed = allowed;
             Store = store ?? throw new ArgumentNullException(nameof(store));
             Rules = new ProjectRuleStore(store);
             Reader = reader ?? throw new ArgumentNullException(nameof(reader));
             Consent = consent ?? throw new ArgumentNullException(nameof(consent));
             _notice = notice;
             RequireRulesBeforeDrawing = requireRulesBeforeDrawing && ProjectLimits.RequireRulesBeforeDrawing;
+        }
+
+        /// <summary>Lời dặn (tiếng Anh, trợ lý đọc) kèm mỗi lời gửi khi máy không được dùng tính năng dự án.</summary>
+        public const string UnavailableNote =
+            "[Added by the add-in, not typed by the user] Project folder features and shop-drawing commands are not available on this computer. "
+            + "Do not tell the user to press the \"Dự án\" button and do not invent a way to turn them on.";
+
+        /// <summary>
+        /// Máy được dùng tính năng dự án (và vẽ shop). Trong một lượt chat giữ nguyên như lúc lượt bắt đầu (cả chiều bật lẫn tắt), ngoài lượt
+        /// theo tình trạng mới nhất. Không được thì <see cref="ActiveProject"/> trả null: không đọc, không ghi, không báo gì.
+        /// </summary>
+        public bool Allowed
+        {
+            get
+            {
+                ProjectTurn? turn = CurrentTurn;
+                return turn != null ? turn.Allowed : AllowedNow();
+            }
+        }
+
+        /// <summary>Quyền có thể vừa đổi (phong bì mới, lượt bắt đầu / xong). Có thể đến từ luồng nền.</summary>
+        public event EventHandler? AccessChanged;
+
+        public void NotifyAccessChanged() => AccessChanged?.Invoke(this, EventArgs.Empty);
+
+        private bool AllowedNow()
+        {
+            try
+            {
+                return _allowed == null || _allowed();
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         public ProjectStore Store { get; }
@@ -100,9 +138,11 @@ namespace AIchatREVIT.Chat.Projects
         internal ProjectTurn StartReadingTurn(CancellationToken stop, bool continues = false)
         {
             var turn = new ProjectTurn(CancellationTokenSource.CreateLinkedTokenSource(stop));
+            bool allowedNow = AllowedNow(); // hỏi ngoài khoá
             ProjectTurn? previous;
             lock (_sync)
             {
+                turn.Allowed = continues && _lastTurn != null ? _lastTurn.Allowed : allowedNow; // lượt tự làm tiếp giữ theo lượt đầu
                 previous = _turn;
                 _turn = turn;
                 if (continues && _lastTurn != null)
@@ -117,6 +157,7 @@ namespace AIchatREVIT.Chat.Projects
             }
 
             previous?.Cancel();
+            NotifyAccessChanged();
             return turn;
         }
 
@@ -131,6 +172,7 @@ namespace AIchatREVIT.Chat.Projects
             }
 
             turn.Cancel();
+            NotifyAccessChanged();
         }
 
         internal ProjectTurn? CurrentTurn
@@ -176,6 +218,11 @@ namespace AIchatREVIT.Chat.Projects
         /// </summary>
         internal ProjectInfo? ActiveProject()
         {
+            if (!Allowed)
+            {
+                return null;
+            }
+
             ProjectIdentity file;
             long epoch;
             lock (_sync)
@@ -341,6 +388,9 @@ namespace AIchatREVIT.Chat.Projects
 
         public CancellationToken Token { get; }
 
+        /// <summary>Quyền dùng tính năng, chốt lúc lượt bắt đầu.</summary>
+        public bool Allowed { get; set; }
+
         /// <summary>"mã danh sách/số" khách đã đồng ý trong lượt này.</summary>
         public HashSet<string> Approved { get; } = new HashSet<string>(StringComparer.Ordinal);
 
@@ -401,7 +451,7 @@ namespace AIchatREVIT.Chat.Projects
                 string? outline = null;
                 try
                 {
-                    outline = _session.Outline();
+                    outline = turn.Allowed ? _session.Outline() : ProjectSession.UnavailableNote;
                 }
                 catch (Exception)
                 {

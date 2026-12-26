@@ -51,6 +51,13 @@ namespace AIchatREVIT.Device
         /// <summary>Khung chat được chạy lượt mới.</summary>
         public bool CanChat => Kind == DeviceStatusKind.Active || Kind == DeviceStatusKind.NotConnected;
 
+        /// <summary>
+        /// Được dùng "Thư mục dự án" (kèm vẽ shop). Chỗ DUY NHẤT quyết quyền này: bản chưa nối máy chủ thì được như trước; đã nối thì chỉ khi
+        /// máy Active và phong bì có chữ ký cấp quyền.
+        /// </summary>
+        public bool ProjectFolderAllowed =>
+            Kind == DeviceStatusKind.NotConnected || (Kind == DeviceStatusKind.Active && Machine?.ProjectFolderGranted == true);
+
         /// <summary>Trạng thái máy đã kiểm chữ ký (null khi chưa có).</summary>
         public MachineRecord? Machine { get; internal set; }
 

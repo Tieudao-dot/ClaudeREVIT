@@ -579,7 +579,7 @@
                 <!-- Đang bật "Tự động": dòng nhắc để khách không quên tắt. -->
                 <TextBlock DockPanel.Dock="Top"
                            x:Name="AutoModeReminder"
-                           Text="{x:Static chat:ChatTexts.AutoModeReminder}"
+                           Text="{Binding AutoReminderText, Mode=OneWay}"
                            Foreground="{DynamicResource CR.TextSecondary}"
                            FontWeight="{DynamicResource CR.StrongFontWeight}"
                            Margin="{DynamicResource CR.BlockMargin}"

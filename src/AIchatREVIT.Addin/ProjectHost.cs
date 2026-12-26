@@ -41,7 +41,8 @@ namespace AIchatREVIT.Addin
                                 new ProjectStore(ProjectLocations.ForCurrentUser()),
                                 ProjectDocumentReader.ForAddin(revit: RevitFileHost.Instance),
                                 new ApprovalProjectReadConsent(SafetyServices.Approvals, PaneShown),
-                                text => SafetyServices.Notices.Post(text));
+                                text => SafetyServices.Notices.Post(text),
+                                allowed: () => DeviceHost.ProjectFolderAllowed); // quyền theo máy (phong bì có chữ ký)
                         }
                         catch (Exception)
                         {
@@ -109,6 +110,7 @@ namespace AIchatREVIT.Addin
             {
                 var panel = new ProjectPanelViewModel(session, dispatcher, new WpfProjectFolderPicker(AddinServices.RevitWindow));
                 chat.AttachProjects(panel);
+                DeviceHost.Service.Changed += (s, e) => session.NotifyAccessChanged(); // phong bì mới: ẩn / hiện lại
                 session.IdeaSink = panel;
                 _panel = panel;
                 panel.SetActiveFile(_activeFile);

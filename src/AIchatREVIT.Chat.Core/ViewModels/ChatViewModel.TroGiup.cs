@@ -16,6 +16,7 @@ namespace AIchatREVIT.Chat.ViewModels
         private HelpViewModel CreateHelp()
         {
             _help = new HelpViewModel(FillInputFromHelp, RequestQuickStart) { PointsToQuickStart = ShowQuickStart };
+            _help.ShowProjectLine(ProjectFeatureAvailable);
             _help.PropertyChanged += OnHelpPanelChanged; // đợt UX 3 (ý 3)
             return _help;
         }

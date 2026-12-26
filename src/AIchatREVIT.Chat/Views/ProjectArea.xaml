@@ -14,7 +14,8 @@
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
     </UserControl.Resources>
 
-    <StackPanel>
+    <!-- Máy không được cấp quyền (IsAvailable) thì cả vùng ẩn hẳn. -->
+    <StackPanel Visibility="{Binding IsAvailable, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
         <Border Visibility="{Binding HasActiveProject, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
                 Background="{DynamicResource CR.ChromeBackground}"
                 BorderBrush="{DynamicResource CR.Border}"

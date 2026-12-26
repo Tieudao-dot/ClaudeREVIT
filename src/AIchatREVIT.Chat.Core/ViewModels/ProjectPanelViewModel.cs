@@ -74,12 +74,15 @@ namespace AIchatREVIT.Chat.ViewModels
         private string? _activeProjectId;
         private bool _applyRules;
         private bool _isSwitchBusy;
+        private bool _shownAvailable;
 
         public ProjectPanelViewModel(ProjectSession session, IUiDispatcher dispatcher, IProjectFolderPicker picker)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
             _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
             _picker = picker ?? throw new ArgumentNullException(nameof(picker));
+            _shownAvailable = session.Allowed;
+            session.AccessChanged += OnAccessChanged;
             ClearAreaMessageCommand = new RelayCommand(() => SetAreaMessage(string.Empty));
             ToggleCommand = new RelayCommand(() => IsOpen = !IsOpen);
             CloseCommand = new RelayCommand(() => IsOpen = false);
@@ -161,11 +164,49 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public RelayCommand SkipImportCommand { get; }
 
+        /// <summary>
+        /// Máy được dùng tính năng (quyền theo máy). CHỖ DUY NHẤT giao diện dựa vào để ẩn: nút thư mục, dòng "Dự án:", công tắc, bảng, mọi thẻ,
+        /// dòng Trợ giúp và cụm trong câu cảnh báo "Tự động". Không được thì ẩn hẳn, không đọc, không ghi.
+        /// </summary>
+        public bool IsAvailable => _session.Allowed;
+
+        private void OnAccessChanged(object? sender, EventArgs e) => Post(RefreshAccess);
+
+        /// <summary>Quyền vừa đổi (luồng giao diện): tắt thì đóng bảng và quên dòng dự án; bật lại thì đọc lại.</summary>
+        private void RefreshAccess()
+        {
+            bool available = IsAvailable;
+            if (available == _shownAvailable)
+            {
+                return;
+            }
+
+            _shownAvailable = available;
+            if (!available)
+            {
+                IsOpen = false;
+                ClearConfirm();
+                SetActive(null);
+            }
+
+            OnPropertyChanged(nameof(IsAvailable));
+            if (available)
+            {
+                Refresh(checkActive: true);
+            }
+        }
+
         public bool IsOpen
         {
             get => _isOpen;
             set
             {
+                if (value && !IsAvailable)
+                {
+                    RefreshAccess();
+                    return;
+                }
+
                 if (SetProperty(ref _isOpen, value))
                 {
                     if (value)
@@ -344,7 +385,7 @@ namespace AIchatREVIT.Chat.ViewModels
             set
             {
                 string? id = _activeProjectId;
-                if (id == null || _isSwitchBusy || value == _applyRules)
+                if (id == null || _isSwitchBusy || value == _applyRules || !IsAvailable)
                 {
                     return;
                 }
@@ -394,7 +435,7 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Sau "Lưu thành": file cũ thuộc dự án và file mới chưa gắn thì hỏi bằng thẻ. Không chặn.</summary>
         public void OnSavedAs(ProjectIdentity oldFile, ProjectIdentity newFile)
         {
-            if (oldFile == null || newFile == null || !oldFile.IsSaved || !newFile.IsSaved
+            if (!IsAvailable || oldFile == null || newFile == null || !oldFile.IsSaved || !newFile.IsSaved
                 || string.Equals(oldFile.HistoryCode, newFile.HistoryCode, StringComparison.Ordinal))
             {
                 return;
@@ -435,7 +476,7 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Lệnh đề xuất ý (luồng nền): xếp thẻ rồi trả ngay.</summary>
         public bool Offer(ProjectIdeaBatch batch)
         {
-            if (_disposed || batch == null || batch.Ideas == null || batch.Ideas.Count == 0)
+            if (_disposed || !IsAvailable || batch == null || batch.Ideas == null || batch.Ideas.Count == 0)
             {
                 return false;
             }
@@ -468,6 +509,7 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             _disposed = true;
+            _session.AccessChanged -= OnAccessChanged;
             _confirmed = null;
             try
             {
@@ -537,7 +579,7 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>Việc khách bấm: một việc một lúc (bấm đúp không chạy hai lần).</summary>
         private void Do<T>(string busy, Func<T> work, Action<T> done, Action<Exception>? failed = null)
         {
-            if (IsBusy || _disposed)
+            if (IsBusy || _disposed || !IsAvailable)
             {
                 return;
             }
@@ -650,7 +692,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
         private void Refresh(bool checkActive)
         {
-            if (_disposed)
+            if (_disposed || !IsAvailable)
             {
                 return;
             }
@@ -675,7 +717,7 @@ namespace AIchatREVIT.Chat.ViewModels
                 return loaded;
             }, loaded =>
             {
-                if (generation != _generation)
+                if (generation != _generation || !IsAvailable)
                 {
                     return; // bản mới hơn sẽ tới
                 }
@@ -1043,6 +1085,11 @@ namespace AIchatREVIT.Chat.ViewModels
 
         private void Enable(ProjectRuleRowViewModel row, bool enabled)
         {
+            if (!IsAvailable)
+            {
+                return;
+            }
+
             string id = _selectedId!;
             Run(() =>
             {
@@ -1234,7 +1281,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
         private void FindImportable(string? projectId, bool sayWhenNone)
         {
-            if (projectId == null)
+            if (projectId == null || !IsAvailable)
             {
                 return;
             }
@@ -1312,7 +1359,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
         private void AddIdeas(ProjectIdeaCardViewModel card)
         {
-            if (!card.CanAdd || !IdeaCards.Contains(card))
+            if (!IsAvailable || !card.CanAdd || !IdeaCards.Contains(card))
             {
                 return;
             }
@@ -1357,7 +1404,7 @@ namespace AIchatREVIT.Chat.ViewModels
         /// <summary>So bản trong thư mục với bản trong add-in (luồng nền); lệch thì hiện thẻ.</summary>
         private void Check(string? projectId, ProjectConflictViewModel? changedCard = null)
         {
-            if (projectId == null || _disposed)
+            if (projectId == null || _disposed || !IsAvailable)
             {
                 return;
             }
@@ -1498,7 +1545,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
         private void Resolve(ProjectConflictViewModel card, RuleSide side)
         {
-            if (card.IsBusy || !Conflicts.Contains(card))
+            if (!IsAvailable || card.IsBusy || !Conflicts.Contains(card))
             {
                 return;
             }

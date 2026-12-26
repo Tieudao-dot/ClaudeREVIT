@@ -30,6 +30,7 @@ namespace AIchatREVIT.Addin
         private static string? _runningRevit;
         private static IClaudeInstallationProvider? _claude;
         private static AdminSkillBridge? _adminSkills;
+        private static bool _started;
 
         /// <summary>Thư mục <c>%LocalAppData%\AIchatREVIT\thiet-bi\</c>.</summary>
         public static string Folder => Path.Combine(SafetyServices.DataDirectory, DeviceStateFile.FolderName);
@@ -84,9 +85,35 @@ namespace AIchatREVIT.Addin
             lock (Sync)
             {
                 _runningRevit = runningRevitVersion;
+                _started = true;
             }
 
             Service.Start();
+        }
+
+        /// <summary>
+        /// Máy được dùng "Thư mục dự án" (<see cref="DeviceStatus.ProjectFolderAllowed"/>). Trước <see cref="Start"/> (MCP server liệt kê lệnh
+        /// lúc Revit mở) không dựng <see cref="Service"/> sớm, vì nó cần đời Revit: bản đã nối máy chủ trả false, chưa có file nào mở.
+        /// </summary>
+        public static bool ProjectFolderAllowed
+        {
+            get
+            {
+                if (!DeviceServerConfig.Default.IsConnected)
+                {
+                    return true;
+                }
+
+                lock (Sync)
+                {
+                    if (!_started)
+                    {
+                        return false;
+                    }
+                }
+
+                return Service.Status.ProjectFolderAllowed;
+            }
         }
 
         /// <summary>Khung chat đã dựng phần chạy Claude Code: lấy số phiên bản Claude Code đã kiểm để gửi lên (Đ6).</summary>
@@ -130,6 +157,11 @@ namespace AIchatREVIT.Addin
             DeviceServerConfig config = service.Config;
             if (config.IsConnected)
             {
+                if (service.Status.ProjectFolderAllowed)
+                {
+                    sb.AppendLine("  " + DeviceTexts.AboutProjectFolder); // chưa cấp thì không có dòng nào
+                }
+
                 sb.AppendLine("  Khoá công khai: " + config.PublicKey!.Fingerprint);
                 sb.AppendLine("  Lần hỏi được máy chủ gần nhất: " + (service.LastCheckUtc.HasValue ? DeviceTexts.Local(service.LastCheckUtc.Value) : "chưa có"));
                 if (service.LastFailure != DeviceCheckFailure.None)

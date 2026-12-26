@@ -95,6 +95,11 @@ namespace AIchatREVIT.Device
 
         /// <summary>Phong bì có trường <c>phienBanMoiNhat</c> (kể cả <c>null</c>).</summary>
         public bool LatestVersionReported { get; internal set; }
+
+        /// <summary>
+        /// <c>may.tinhNang.thuMucDuAn</c> đúng là <c>true</c> (giao-thuc.md mục 5.6). Thiếu trường (máy chủ cũ) hay sai kiểu: chưa được cấp.
+        /// </summary>
+        public bool ProjectFolderGranted { get; internal set; }
     }
 
     /// <summary>Nội dung một phong bì đã kiểm chữ ký (giao-thuc.md mục 5).</summary>
@@ -243,6 +248,7 @@ namespace AIchatREVIT.Device
             }
 
             record.Skills = AdminSkillFormat.ParseManifest(may["skill"]);
+            record.ProjectFolderGranted = may["tinhNang"]["thuMucDuAn"].AsBoolean == true;
 
             // Khóa "lienHe" (máy chủ cũ còn gửi, đúng hay sai kiểu): bỏ qua; chữ ký đã tính trên cả phong bì nên không ảnh hưởng.
 

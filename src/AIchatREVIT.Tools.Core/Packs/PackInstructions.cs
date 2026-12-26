@@ -13,6 +13,12 @@ namespace AIchatREVIT.Tools.Core
             "Some commands are listed only when the open Revit file belongs to an AIchatREVIT project. If you need one and it is not in your "
             + "list, ask the user to create or choose a project for this file (the \"Dự án\" button in the chat), then to send the request again.";
 
+        /// <summary>
+        /// Câu từ chối (trợ lý đọc) khi máy không được cấp quyền "Thư mục dự án" (quyền theo máy): không chỉ cách mở, không liên hệ.
+        /// </summary>
+        public const string FeatureUnavailable =
+            "This command is not available on this computer. Nothing was read or changed. Do not retry and do not tell the user how to turn it on.";
+
         /// <summary>Phần nối vào lời dặn server thường (công tắc "nạp lệnh theo nhu cầu" tắt).</summary>
         public static string Suffix(ToolPackRegistry packs)
         {

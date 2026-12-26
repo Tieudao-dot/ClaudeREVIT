@@ -72,7 +72,9 @@ namespace AIchatREVIT.Chat.Projects
 
         public IReadOnlyList<McpToolDefinition> HiddenTools { get; }
 
-        public string? ExplainUnlisted(string name) => (_inner as IMcpUnlistedToolExplainer)?.ExplainUnlisted(name);
+        public string? ExplainUnlisted(string name) => IsProjectTool(name) && !_session.Allowed
+            ? PackInstructions.FeatureUnavailable
+            : (_inner as IMcpUnlistedToolExplainer)?.ExplainUnlisted(name);
 
         public IReadOnlyList<McpToolDefinition> ListTools()
         {
@@ -190,6 +192,11 @@ namespace AIchatREVIT.Chat.Projects
 
         private McpToolResult Dispatch(string name, JsonValue args, CancellationToken cancellation)
         {
+            if (!_session.Allowed)
+            {
+                return McpToolResult.Error(PackInstructions.FeatureUnavailable);
+            }
+
             ProjectInfo? project = _session.ActiveProject();
             if (project == null)
             {

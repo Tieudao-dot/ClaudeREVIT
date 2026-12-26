@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using AIchatREVIT.Chat.Mvvm;
 
 namespace AIchatREVIT.Chat.ViewModels
@@ -63,14 +64,30 @@ namespace AIchatREVIT.Chat.ViewModels
             }
 
             Examples = examples;
-            Sections = new[]
-            {
-                new HelpSectionViewModel(ChatTexts.HelpCanDoTitle, ChatTexts.HelpCanDoLines),
-                new HelpSectionViewModel(ChatTexts.HelpCannotTitle, ChatTexts.HelpCannotLines),
-                new HelpSectionViewModel(ChatTexts.HelpShortcutsTitle, ChatTexts.HelpShortcutLines),
-                new HelpSectionViewModel(ChatTexts.HelpSupportTitle, new[] { ChatTexts.HelpSupportLine }),
-            };
+            Sections = BuildSections(true);
         }
+
+        private bool _projectLine = true;
+
+        /// <summary>Dòng "Dự án: …" chỉ có trên máy được dùng tính năng (quyền theo máy).</summary>
+        internal void ShowProjectLine(bool show)
+        {
+            if (show != _projectLine)
+            {
+                _projectLine = show;
+                Sections = BuildSections(show);
+                OnPropertyChanged(nameof(Sections));
+            }
+        }
+
+        private static IReadOnlyList<HelpSectionViewModel> BuildSections(bool projectLine) => new[]
+        {
+            new HelpSectionViewModel(ChatTexts.HelpCanDoTitle,
+                projectLine ? ChatTexts.HelpCanDoLines : ChatTexts.HelpCanDoLines.Where(l => l != ChatTexts.HelpProjectLine).ToList()),
+            new HelpSectionViewModel(ChatTexts.HelpCannotTitle, ChatTexts.HelpCannotLines),
+            new HelpSectionViewModel(ChatTexts.HelpShortcutsTitle, ChatTexts.HelpShortcutLines),
+            new HelpSectionViewModel(ChatTexts.HelpSupportTitle, new[] { ChatTexts.HelpSupportLine }),
+        };
 
         /// <summary>Bảng đang mở.</summary>
         public bool IsOpen
@@ -100,7 +117,7 @@ namespace AIchatREVIT.Chat.ViewModels
 
         public IReadOnlyList<HelpExampleViewModel> Examples { get; }
 
-        public IReadOnlyList<HelpSectionViewModel> Sections { get; }
+        public IReadOnlyList<HelpSectionViewModel> Sections { get; private set; }
 
         public RelayCommand ToggleCommand => _toggleCommand;
 

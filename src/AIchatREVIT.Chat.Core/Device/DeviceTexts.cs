@@ -226,6 +226,8 @@ namespace AIchatREVIT.Chat.Device
         // ---- Cửa sổ Giới thiệu ----
         public const string AboutHeader = "Quản lý thiết bị";
 
+        public const string AboutProjectFolder = "Thư mục dự án: đã cấp";
+
         public static string AboutStatus(DeviceStatus status)
         {
             switch (status.Kind)

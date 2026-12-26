@@ -122,6 +122,12 @@ namespace AIchatREVIT.Tools.Core
         public Func<PackContext>? PackContextSource { get; set; }
 
         /// <summary>
+        /// Add-in đặt: máy được dùng tính năng của gói không (quyền theo máy "Thư mục dự án"); chưa đặt = được. False thì không gói nào bật và
+        /// lời từ chối không chỉ cách mở.
+        /// </summary>
+        public Func<bool>? PackFeatureSource { get; set; }
+
+        /// <summary>
         /// Add-in đặt: dấu của file Revit đang hiện, đọc từ bộ nhớ (gọi được trên luồng chính). Lệnh của gói đã được cho phép theo file này; lúc
         /// Revit chạy lệnh mà dấu đã khác (khách đổi file trong lúc lệnh chờ) thì từ chối, không chạy trên file khác.
         /// </summary>
@@ -151,7 +157,7 @@ namespace AIchatREVIT.Tools.Core
         /// </summary>
         public IReadOnlyList<ToolPack> ActivePacks()
         {
-            if (!Packs.HasTools)
+            if (!Packs.HasTools || !PackFeatureAvailable())
             {
                 return new ToolPack[0];
             }
@@ -192,10 +198,27 @@ namespace AIchatREVIT.Tools.Core
         public string? InactivePackReason(string? name)
         {
             ToolPack? pack = Packs.PackOf(name);
-            return pack == null || ActivePacks().Contains(pack)
-                ? null
+            if (pack == null || ActivePacks().Contains(pack))
+            {
+                return null;
+            }
+
+            return !PackFeatureAvailable()
+                ? PackInstructions.FeatureUnavailable
                 : "\"" + name + "\" belongs to the \"" + pack.Code + "\" pack, which is not available for the open file. Nothing was changed. "
                     + PackInstructions.HowToEnable;
+        }
+
+        private bool PackFeatureAvailable()
+        {
+            try
+            {
+                return PackFeatureSource?.Invoke() ?? true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
         }
 
         /// <summary><c>run_steps</c> khai thêm bước của các gói đang bật; null nếu không khác bản lõi.</summary>

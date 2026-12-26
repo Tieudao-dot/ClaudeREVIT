@@ -63,7 +63,8 @@ namespace AIchatREVIT.Chat.ViewModels
         {
             // Không hỏi được (không có nơi hỏi, thẻ khác đang mở) hay khách không đồng ý: không bật.
             if (!_autoOn && CanToggleAutoMode && _prompts != null
-                && _prompts.Confirm(ChatTexts.AutoWarningTitle, ChatTexts.AutoWarningMessage, ChatTexts.AutoWarningConfirm, ChatTexts.CancelButton)
+                && _prompts.Confirm(ChatTexts.AutoWarningTitle,
+                    ProjectFeatureAvailable ? ChatTexts.AutoWarningMessage : ChatTexts.AutoWarningMessageNoProject, ChatTexts.AutoWarningConfirm, ChatTexts.CancelButton)
                 && CanToggleAutoMode)
             {
                 _autoOn = true;

@@ -49,6 +49,10 @@ namespace AIchatREVIT.Chat
 
         public const string HelpCanDoTitle = "AIchatREVIT làm được";
 
+        /// <summary>Bỏ cả dòng này trên máy không được cấp quyền "Thư mục dự án".</summary>
+        public const string HelpProjectLine =
+            "Dự án: gắn file Revit với thư mục hồ sơ, đọc tài liệu rồi giữ quy tắc chung cho cả dự án (bấm nút hình thư mục).";
+
         public static readonly IReadOnlyList<string> HelpCanDoLines = new[]
         {
             "Dựng: lưới trục, tầng, tường, sàn, trần, mái, cột, dầm, cầu thang, cửa, phòng; dựng cả tầng hay cả nhà từ danh sách phòng.",
@@ -57,7 +61,7 @@ namespace AIchatREVIT.Chat
             "Xuất file: PDF, DWG, IFC, Excel (vào thư mục Xuất của add-in).",
             "Kiểm tra: đọc thông tin mô hình, liệt kê phần tử, kiểm lỗi mô hình, xem ảnh view (hỏi bạn trước).",
             "Skill vẽ: dặn AIchatREVIT vẽ theo bài hướng dẫn của bạn (bấm Thêm ▾ rồi Skill vẽ, hoặc gõ / rồi chọn skill).",
-            "Dự án: gắn file Revit với thư mục hồ sơ, đọc tài liệu rồi giữ quy tắc chung cho cả dự án (bấm nút hình thư mục).",
+            HelpProjectLine,
         };
 
         // ---------------- Claude không làm / sẽ hỏi lại ----------------

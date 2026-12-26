@@ -7,7 +7,11 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
     <ToggleButton x:Name="Button"
+                  Visibility="{Binding IsAvailable, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
                   Style="{DynamicResource CR.ToolbarToggle}"
                   ToolTip="{x:Static chat:ChatTexts.ProjectButtonToolTip}"
                   AutomationProperties.Name="{x:Static chat:ChatTexts.ProjectButtonName}"

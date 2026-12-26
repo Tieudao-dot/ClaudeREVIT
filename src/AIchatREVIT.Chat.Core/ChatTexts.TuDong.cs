@@ -12,12 +12,21 @@ namespace AIchatREVIT.Chat
         public const string AutoModeReminder =
             "Đang bật Tự động: add-in tự đồng ý thay bạn, kể cả xoá, xuất, đọc file và gửi ảnh. Sai thì chỉ còn Ctrl+Z.";
 
+        /// <summary>Bản của dòng nhắc trên máy không được cấp quyền "Thư mục dự án".</summary>
+        public const string AutoModeReminderNoProject =
+            "Đang bật Tự động: add-in tự đồng ý thay bạn, kể cả xoá, xuất và gửi ảnh. Sai thì chỉ còn Ctrl+Z.";
+
         public const string AutoWarningTitle = "Bật chế độ Tự động?";
 
         public const string AutoWarningMessage =
             "Khi bật, trợ lý làm hết việc mà không hỏi lại. Add-in tự đồng ý thay bạn, kể cả khi xoá phần tử, sửa nhiều phần tử, xuất bản vẽ, "
             + "đọc file trong thư mục dự án và gửi ảnh view. Nếu trợ lý hiểu nhầm thì chỉ còn Ctrl+Z để lấy lại; file đã xuất, lần sửa đã "
             + "phát hành và sổ trình duyệt đã ghi thì Ctrl+Z không lùi được.";
+
+        /// <summary>Bản của lời cảnh báo trên máy không được cấp quyền: bỏ việc đọc file dự án và hai việc chỉ có ở vẽ shop.</summary>
+        public const string AutoWarningMessageNoProject =
+            "Khi bật, trợ lý làm hết việc mà không hỏi lại. Add-in tự đồng ý thay bạn, kể cả khi xoá phần tử, sửa nhiều phần tử, xuất bản vẽ "
+            + "và gửi ảnh view. Nếu trợ lý hiểu nhầm thì chỉ còn Ctrl+Z để lấy lại; file đã xuất thì Ctrl+Z không lùi được.";
 
         public const string AutoWarningConfirm = "Bật Tự động";
 
