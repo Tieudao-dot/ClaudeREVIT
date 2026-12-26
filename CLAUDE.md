@@ -1035,6 +1035,27 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   Quyết định tự chọn của luồng chính: không khoá nút đính kèm file; tên trang Sheet "Tính năng", cột "Thư mục dự án";
   dòng trong mục Giới thiệu chỉ hiện khi máy đã được cấp (khớp "ẩn hẳn"); add-in mới gặp máy chủ chưa cập nhật thì coi là
   chưa cấp; quyền chốt theo lượt chat.
+- **26/12/2026, quyền "Thư mục dự án" theo máy: mã xong, câu chữ và cách làm hai nhánh** (thread Quyền tính năng báo,
+  luồng chính kiểm bằng `gh api`): `rvt/quyen-tinh-nang` @ `3558fe0` (6 commit của thread, tác giả và dòng ghi công
+  đúng, 44 file, không thêm Skip / Ignore / thư viện; máy chủ thêm `TinhNang.js`, bản 1.1.0; add-in thêm
+  `ProjectPermissionTests`; sửa 3 test Node cũ để thêm trang / trường mới vào danh sách mong đợi). Chưa có CI, chưa chạy
+  trên Revit thật, chưa chạy trên Google thật. Chủ dự án trả lời cùng ngày:
+  - ba câu khách thấy ("Thư mục dự án: đã cấp"; hai câu "Tự động" bản rút cho máy chưa được cấp, nguyên văn ở mục 2 của
+    `docs/quyen-tinh-nang/cho-duyet.md`) → "Duyệt (Recommended)";
+  - câu hỏi cất link máy chủ ở đâu (lần hỏi đầu viết khó hiểu), chủ dự án tự gõ, nguyên văn: "khi client cài add-in sẽ
+    gửi thông báo đến email của tớ gồm tên thiết bị, các thông tin về thời gian, yêu cầu kèm mã key để tớ gửi mã đến cho
+    client nhập vào". Luồng chính hiểu đây là mô tả luồng kích hoạt chủ dự án muốn; cách đang có đã làm phần lớn (email
+    "Có máy mới xin kích hoạt" kèm tên máy, mã máy và key; khách nhập key trong khung chat), khác một điểm: email gửi khi
+    khách bấm "Gửi yêu cầu kích hoạt", không phải ngay lúc cài. Hỏi lại bằng lời dễ hiểu: "…Địa chỉ đó để ở đâu?…" →
+    "Cất kín trên GitHub (Recommended)" (GitHub Secrets do chủ dự án tự đặt; lựa chọn có ghi phải sửa phần đóng bộ cài
+    và vài bài kiểm tự động đang canh phần đó);
+  - kiểu kích hoạt cho bản chính thức đầu tiên → "Dùng kiểu đang có trước (Recommended)" (hướng nhập key lúc chạy bộ cài
+    làm ở bản sau);
+  - repo công khai hay riêng tư → "Quyết sau": giữ nguyên hiện trạng, luồng chính hỏi lại trước lần phát hành chính
+    thức đầu tiên.
+  Quyết định tự chọn của luồng chính: bản chính thức đầu chưa có nút "Tải về" (khớp "Dùng cách đang có"); phần mã cho mô
+  hình hai nhánh làm sau khi chặng 2 qua test, trên nhánh riêng, cùng thread. Nhánh `main` chưa tồn tại trên GitHub
+  (kiểm bằng `gh api` 26/12); tạo `main` là một phần của lần "phát hành" đầu, phải có lời chủ dự án.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
