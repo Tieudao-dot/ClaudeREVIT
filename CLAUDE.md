@@ -928,6 +928,109 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
     lan can do chính lệnh vừa sinh ra; không mở rộng sang phần tử nào khác. Test canh đường xoá (`SafetyBypassTests`)
     sửa theo đúng phạm vi này, kèm lý do, không nới chung.
   Làm ở thread "Sửa lỗi dùng thử" (`rvt/fb-dung-thu`).
+- **24/12/2026, lỗi dùng thử S5, thẻ hỏi tự thành "Không"** (thread Sửa lỗi dùng thử điều tra, chưa chắc gốc; nghi khung
+  chat đóng hoặc chưa kịp hiện lúc lệnh cần hỏi; không thấy đường nào tự đồng ý). Chủ dự án bấm ở luồng chính "Ghi đúng
+  lý do (Recommended)": vẫn không ghi gì vào mô hình, luật an toàn giữ nguyên; nhật ký ghi rõ lý do (khung chat chưa
+  hiện / khách bấm Không / hết giờ…); trợ lý được báo "thẻ chưa hỏi được, khách không từ chối" và được thử lại đúng một
+  lần, lần thử lại vẫn qua thẻ hỏi đầy đủ. Chưa làm: chờ khung chat hiện rồi mới kết luận, thẻ ở cửa sổ riêng không cần
+  khung chat, tự đưa lại thẻ. Tìm được gốc ở lần thử sau thì hỏi chủ dự án trước khi sửa tiếp.
+- **24/12/2026, hai thread sửa trùng 12 lỗi dùng thử** (thread Dùng thử không nhận được lựa chọn của chủ dự án vì luồng
+  chính không nhắn được vào thread gắn máy chủ dự án, nên đã tự sửa trên `rvt/fb-dung-thu-12-loi` và gọi CI chạy tay
+  `51620676851`). Luồng chính báo, chủ dự án dặn nguyên văn: "Thread chính tự đưa ra quyết định hợp lý với tình trạng hiện
+  tại đi". Quyết định tự chọn của luồng chính:
+  - thread "Sửa lỗi dùng thử" là thread chính; nhánh chính thức duy nhất là `rvt/fb-dung-thu` (CI trên
+    `rvt/fb-dung-thu-test`). Lý do: thread này tự chạy, luồng chính nhắn và kiểm được, và có phần S5 theo cách chủ dự án
+    đã chọn;
+  - `rvt/fb-dung-thu-12-loi` và `-12-loi-test` giữ nguyên làm tham khảo, không xoá, không gộp nguyên nhánh; thread chính
+    đối chiếu đầy đủ và lấy phần tốt hơn, ghi nguồn;
+  - thread Dùng thử chỉ giữ việc thử lại trên Revit thật theo `docs/dung-thu/can-thu-lai.md` của nhánh chính thức;
+    không sửa mã, không đẩy thêm nhánh, không gọi thêm CI cho 12 lỗi này. Cài bản lên máy chủ dự án vẫn phải hỏi chủ dự
+    án.
+  Bài học ghi lại: thread gắn máy chủ dự án không nhận được tin của luồng chính, nên không giao việc sửa mã ở thread đó;
+  việc sửa mã luôn mở ở thread cloud riêng do luồng chính mở.
+- **24/12/2026, sửa 12 lỗi dùng thử xong phần mã** (luồng chính đã kiểm): `rvt/fb-dung-thu` @ `c3fb499`, mã cuối
+  `c489f53` (= `rvt/fb-dung-thu-test`), tách từ `rvt/ve-shop` @ `cc9d1a9`. CI lần thường `51637726460` xanh (Revit 2024,
+  net48 6290 + 3 bài); lần trước `51635196140` đỏ một bài (danh sách lệnh lõi 110.016 / 110.000 ký tự), sửa bằng rút gọn
+  hai câu mô tả, không nới trần. Chưa có lần chạy đủ, chưa đổi số phiên bản, chưa ra bản thử, chưa chạy trên Revit thật.
+  10 lỗi sửa trên Revit giả; S1 (`create_roof`) mới là cách sửa thử; S5 mới ghi đúng lý do. Hai chỗ xoá không thẻ hỏi
+  mới, đúng phạm vi đã chốt (S9 phòng diện tích 0, S10 lan can do chính lệnh sinh ra), có trong danh sách của
+  `SafetyBypassTests`. Lưu ý cho thread sau: danh sách lệnh lõi chỉ còn dư 51 ký tự trên net48; thêm lệnh thì phải rút
+  gọn chỗ khác. Danh sách thử lại trên Revit thật: `docs/dung-thu/can-thu-lai.md`; câu chữ chờ duyệt:
+  `docs/dung-thu/cho-duyet.md`. Chủ dự án bấm ở luồng chính: "Duyệt (Recommended)" ba chỗ chữ tiếng Việt A1–A3 trong nhật ký và
+  gói báo lỗi (12 câu tiếng Anh cho trợ lý giữ như đề xuất); và "Sửa, gộp vào bản thử sau (Recommended)" cho việc thay
+  đường dẫn thư mục mã nguồn của máy build trong `.dll` / `.pdb` bằng tên chung (PathMap): thread Sửa lỗi dùng thử làm
+  trên `rvt/fb-dung-thu`, có bài test canh, không chạy CI riêng; kiểm ở lần chạy đủ của bản thử kế.
+- **25/12/2026, thử lại 12 lỗi trên Revit 2024 thật và gốc của S5** (thread Dùng thử báo, bản build `c489f53`): S1, S2,
+  S3, S4, S6, S7, S8, S9, S10, S11 đạt; nút "Không" trên thẻ đạt; S12 chưa kiểm được (chưa gặp lỗi lạ); chưa kiểm "mỗi
+  lệnh một bước Ctrl+Z" và S5 khi khung chat đóng. Gốc S5 đã chứng minh trên máy thật: thẻ hỏi lấy cửa sổ chủ bằng
+  `Process.GetCurrentProcess().MainWindowHandle`; lúc thẻ trước vừa đóng Windows hiện một cửa sổ bóng đổ tạm (`SysShadow`)
+  và thuộc tính đó trả về nó thay vì Revit; bóng đổ bị huỷ thì thẻ bị huỷ theo, lệnh thành "Không" (5/21 thẻ). Thread
+  Dùng thử báo chủ dự án bấm ở đó "Cho sửa (Recommended)": chỉ đổi nơi thẻ gắn vào (dùng handle cửa sổ chính do Revit
+  đưa), luật cổng an toàn giữ nguyên, không đường nào tự đồng ý. Giao thread Sửa lỗi dùng thử làm trên `rvt/fb-dung-thu`,
+  kèm bài test tĩnh cấm `Process…MainWindowHandle` trong `src/`. Quy tắc từ đây: cửa sổ, hộp thoại của add-in lấy cửa sổ
+  chủ từ Revit, không từ `Process`.
+- **25/12/2026, bản thử 26.12.8** (chủ dự án tự gõ ở luồng chính, nguyên văn): "build bộ cài mới với các update cập nhật
+  mới đi". Luồng chính kiểm: mọi nhánh mã khác đã nằm trong `rvt/fb-dung-thu`. Giao thread Sửa lỗi dùng thử: nhánh
+  `rvt/ban-26-12-8-gop-test` tách từ tip `rvt/fb-dung-thu` (vẽ shop 26.12.7, thẻ hỏi đổi file, 12 lỗi dùng thử, S5 gốc,
+  N1, bỏ đường dẫn máy build), một lần chạy đủ, bộ cài thử không quản lý thiết bị. Quyết định tự chọn: số 26.12.8 (số kế
+  tiếp theo cách đặt tên của chủ dự án). Lúc giao: S5 gốc, N1, thẻ hỏi đổi file, vẽ shop chưa thử trên Revit thật.
+  Không tag, không Release. Link và hướng dẫn tải chỉ để ở thread Lưu trữ bộ cài.
+- **25/12/2026, bản thử 26.12.8 đã build** (thread Sửa lỗi dùng thử báo, luồng chính kiểm bằng `gh api`):
+  `rvt/ban-26-12-8-gop-test` @ `5121076` (= `rvt/fb-dung-thu` @ `fdf3eaa` + đổi số phiên bản và tài liệu); lần chạy đủ
+  `51709418778` xanh ngay lượt đầu, 5 job đạt (net48 6316 + 3, net8.0 6318 + 3, net10.0 6319 + 3, thử cài thật). Bộ cài
+  thử `AIchatREVIT-Setup-26.12.8-thu.exe` ở artifact `AIchatREVIT-SetupThu-5121076…` (id `17818458651`, hết hạn
+  08/01/2027); chuyển thread Lưu trữ bộ cài ghi. Tài liệu `docs/ban-giao/ban-26-12-8.md` trên `rvt/fb-dung-thu` @
+  `d81b6f8`. Chưa thử trên Revit thật: sửa gốc thẻ hỏi (S5), N1, thẻ hỏi đổi file, vẽ shop, S12; Revit 2025–2027. Chưa ai
+  mở được file tải từ cloud. Bản nên dùng cho khách vẫn là 26.12.6 cho tới khi chủ dự án nói khác.
+- **25/12/2026, ô tick "Tự động" trong khung chat** (chủ dự án tự gõ ở luồng chính, nguyên văn): "thêm check box tự động để
+  khi giao task, tick chọn vào là Ai agent tự động chạy không hỏi lại tớ vấn đề gì, tự nghiên cứu đưa ra phương án xử lý
+  phù hợp nhất. Sau khi xong task thì báo cáo lại tớ kết quả là được. Nghiên cứu triển khai và giao cho sub-thread phù
+  hợp". Luồng chính hiểu: ô tick trong khung chat của add-in; khi tick, trợ lý không dừng hỏi lại bằng `ask_user`, tự chọn
+  và ghi bằng `record_choice`, cuối lượt báo kết quả kèm danh sách đã tự chọn. Mở thread mới "Chế độ tự động" (nhánh
+  `rvt/tu-dong`, tách từ `rvt/fb-dung-thu` @ `d81b6f8`): viết kế hoạch `docs/tu-dong/ke-hoach.md` rồi làm phần không đụng
+  cổng an toàn. Thẻ xác nhận an toàn (xoá, quá ngưỡng phần tử, xuất nhiều, đọc file dự án, gửi ảnh, đổi file) CHƯA đụng:
+  nới cổng an toàn là việc phải hỏi, luồng chính hỏi chủ dự án bằng nút bấm. Quyết định tự chọn: mở thread mới thay vì
+  giao thread Sửa lỗi dùng thử (thread đó đang chờ kết quả thử lượt 2).
+- **25/12/2026, ô "Tự động" tự đồng ý mọi thẻ an toàn** (chủ dự án, nút bấm). Câu hỏi: "Khi tick "Tự động" trong khung
+  chat, các thẻ xác nhận an toàn của add-in (xoá phần tử, sửa quá 50 phần tử một lần, xuất nhiều bản vẽ, đọc file trong
+  thư mục dự án) xử lý thế nào?". Trả lời: "Tự đồng ý hết" (lựa chọn ghi rõ: không hiện thẻ nào, kể cả xoá; trợ lý hiểu
+  nhầm thì có thể xoá hoặc sửa sai cả mô hình, chỉ còn Ctrl+Z; phải bỏ luật "xoá luôn hỏi" đã chốt từ đầu). Lựa chọn đề
+  xuất của luồng chính là "Vẫn hỏi thẻ an toàn". Từ đây: lượt gửi có tick "Tự động" thì add-in tự đồng ý các thẻ xoá,
+  quá ngưỡng, cộng dồn, dữ liệu dự án, việc không hoàn tác, xuất nhiều, đọc file dự án, gửi ảnh; không tick thì như cũ.
+  Chỉ khung chat bật được công tắc, theo từng lượt; trợ lý, skill, tham số lệnh, MCP không bật được. Giữ nguyên: từ chối
+  ghi, "Revit đang bận", một lệnh một bước Ctrl+Z, không chạy mã tuỳ ý. Nhật ký ghi mã riêng cho lần tự đồng ý; báo cáo
+  cuối lượt liệt kê. Được sửa hẹp các bài canh cổng an toàn cho đúng công tắc này, kèm bài canh mới. Quyết định tự chọn
+  của luồng chính: thẻ đổi file sau lúc gửi tin không nằm trong câu hỏi, nên ở lượt tự động add-in không hỏi và cũng
+  không ghi sang file khác (từ chối, báo lý do); chủ dự án đổi được.
+- **25/12/2026, ô "Tự động" xong phần mã** (thread Chế độ tự động báo, luồng chính kiểm bằng `gh api`): `rvt/tu-dong` @
+  `3e29660` (= `rvt/tu-dong-test` @ `a63be5c` + tài liệu), tách từ `rvt/fb-dung-thu` @ `d81b6f8`; CI thường `51723903551`
+  xanh ngay lượt đầu (Revit 2024, net48 6352 + 3). Bốn commit đúng quy tắc, không tắt test, không thêm thư viện. Công tắc
+  theo lượt ở `Tools.Core/AutoTurn.cs`, chỉ `AutoChatBackend` bật; tự đồng ý ở đúng một chỗ `ApprovalBroker.Ask`, mã nhật
+  ký `AutoApproved…`; `ask_user` ở lượt tự động trả ngay lời "tự quyết"; thẻ đổi file ở lượt tự động thì từ chối ghi. Bài
+  test cũ sửa đúng hai bài (đếm chỗ bắt đầu lượt 5 → 6; thêm hai cờ bool của lượt), `SafetyBypassTests`, `Gd4AttackTests`
+  không sửa. Mô tả lệnh và `RevitRules.Text` không đổi (không chạm trần 110.000). Quyết định tự chọn: luồng chính cho
+  add-in tự gửi "làm tiếp" tối đa 1 lần mỗi tin khi trợ lý kết thúc bằng câu hỏi; thread chọn ô tick luôn tắt khi mở
+  Revit. Chưa thử trên Revit thật và Claude Code thật; chưa có lần chạy đủ; chưa đổi số phiên bản, chưa ra bản thử. Chờ
+  chủ dự án: việc không Ctrl+Z được, đóng khung chat giữa lượt, nhớ ô tick, câu chữ và ba con số
+  (`docs/tu-dong/cho-duyet.md`).
+- **25/12/2026, bốn điểm của ô "Tự động" đã chốt** (chủ dự án, nút bấm): (1) hai việc Ctrl+Z không lùi được (phát hành
+  lần sửa, ghi sổ trình duyệt): "Giữ tự đồng ý hết" (đề xuất của luồng chính là hỏi riêng hai việc này); (2) đóng khung
+  chat giữa lượt tự động: "Vẫn làm tiếp (Recommended)"; (3) nhớ ô tick: "Luôn tắt khi mở Revit (Recommended)"; (4) câu
+  chữ và ba con số (tự gửi "làm tiếp" 1 lần mỗi tin; danh sách tự đồng ý tối đa 30 việc; tối đa 10 tên file mỗi lần
+  đọc): "Duyệt (Recommended)". Cả bốn khớp mã ở `rvt/tu-dong` @ `3e29660`, không đổi mã. Còn mở: thẻ đổi file ở lượt tự
+  động (đang từ chối ghi, luồng chính tự chọn). Chưa gộp, chưa ra bản thử: chờ lời chủ dự án.
+- **25/12/2026, bản thử 26.12.9 có ô "Tự động"** (chủ dự án, nút bấm trả lời câu "Ra bản thử mới có ô "Tự động" (26.12.9)
+  luôn không?"): "Ra bản thử 26.12.9". Giao thread Chế độ tự động: nhánh `rvt/ban-26-12-9-gop-test` tách từ `rvt/tu-dong` @
+  `e916a00` (= bản 26.12.8 + ô "Tự động"), một lần chạy đủ, bộ cài thử không quản lý thiết bị. Không tag, không Release.
+  Link và hướng dẫn tải chỉ để ở thread Lưu trữ bộ cài.
+- **25/12/2026, bản thử 26.12.9 đã build** (thread Chế độ tự động báo, luồng chính kiểm bằng `gh api`):
+  `rvt/ban-26-12-9-gop-test` @ `ea65746` (= `rvt/tu-dong` @ `e916a00` + số phiên bản, một dòng chú thích, checklist trong
+  `build.ps1`, tài liệu); lần chạy đủ `51732503519` xanh ngay lượt đầu, 5 job đạt (net48 6361 + 3, net8.0 6363 + 3,
+  net10.0 6364 + 3, thử cài thật). Bộ cài thử `AIchatREVIT-Setup-26.12.9-thu.exe` ở artifact
+  `AIchatREVIT-SetupThu-ea65746…` (id `17828472024`, hết hạn 08/01/2027); chuyển thread Lưu trữ bộ cài ghi. Tài liệu
+  `docs/ban-giao/ban-26-12-9.md`, `docs/checklist-tu-dong.md` trên `rvt/tu-dong` @ `a6fecef`. Chưa thử trên Revit thật:
+  ô "Tự động" với trợ lý thật, cùng các mục chưa thử của 26.12.8. Chưa ai mở được file tải và ảnh giao diện từ cloud.
+  Nhánh tích hợp mới nhất từ đây là `rvt/tu-dong`; bản nên dùng cho khách vẫn là 26.12.6.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
@@ -1396,6 +1499,8 @@ Các giới hạn dưới đây cài trong mã add-in, không dựa vào việc 
 - **Xác nhận trước khi phá:** lệnh xóa và lệnh sửa nhiều phần tử một lần hiện xác nhận (từ 11/12/2026: thẻ trong khung
   chat thay cho hộp thoại của Revit, xem "Điểm chủ dự án đã chốt"); người dùng từ
   chối thì lệnh trả lỗi về cho Claude và mô hình không đổi.
+  Ngoại lệ duy nhất (chủ dự án chốt 25/12/2026): lượt gửi có tick ô "Tự động" trong khung chat thì add-in tự đồng ý thay
+  người dùng, không hiện hộp; chỉ khung chat bật được, theo từng lượt, mặc định tắt.
 - **Từ chối ghi và nêu lý do** khi tài liệu chỉ đọc, đang ở family editor, hoặc phần tử trong tài liệu workshared đang
   do người khác giữ. Không có tài liệu nào mở thì lệnh trả lỗi rõ, không ném exception ra Revit.
 - **Không có lệnh chạy mã tùy ý** (C#, Python, macro) trong Revit.
@@ -1938,7 +2043,8 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 | Feedback (`feedback`) | `session_01D56HmHtCW1Qr21RW6D8cWU` (phiên cloud) | Thread do chủ dự án dặn mở 22/12/2026: nhận feedback, lên plan ở `docs/feedback/ke-hoach-feedback.md` (nhánh `rvt/feedback`), chỉ sửa khi chủ dự án báo sửa. Thread cha: luồng chính. Model: Sonnet, mức medium |
 | Vẽ shop (`ve-shop`) | `session_01D56HmJ8E7Up1wLBuRaaDM7` (phiên cloud, luồng chính mở 24/12/2026) | Sub-thread do chủ dự án dặn mở 24/12/2026 ("tạm thời mở thread và đẩy plan vào cho tớ. chưa làm vội nhé": chỉ giữ kế hoạch, chờ chủ dự án bảo mới làm). Khi được bảo: làm lõi vẽ shop theo `docs/ve-shop/ke-hoach-goc.txt` (A1–A9, B1, B2). Nhánh `rvt/ve-shop`, tách từ `rvt/ban-26-12-6-gop-test` @ `85fb5bf`. Thread cha: luồng chính. Model: Sonnet, mức medium |
 | Dùng thử qua Remote Control (`dung-thu`) | `session_01D56HmEU6LZSWfVcneqeKQj` (phiên cloud, luồng chính mở 24/12/2026) | Sub-thread do chủ dự án dặn mở 24/12/2026, nguyên văn: "mở 1 sub-thread tớ giao việc dùng thử bằng remote control nhé". Chủ dự án tự giao việc dùng thử add-in trên máy Windows có Revit qua Remote Control; thread không tự kết nối máy, không cài, không sửa mã, không commit; link tải vẫn chỉ ở thread Lưu trữ bộ cài; lỗi tìm được báo luồng chính. Thread cha: luồng chính. Model: Sonnet, mức medium. 24/12/2026 thread báo chủ dự án giao việc trong thread, nguyên văn: "check lại source code lên plan selftest từ source code sau đó phát triển ra các case user. Test lại bằng các file dự án trong folder được thêm vào rồi list ra feedback các bug để list về thread này. sau đó mở 1 sub-thread fix bug các feedback tìm ra. Thông báo lại tớ các feedback list ra được". Thread đã nối máy Windows của chủ dự án (Revit 2024, add-in 26.12.6). Từ lúc thread nối máy, luồng chính không gửi tin vào thread này được (hệ thống từ chối, không lách): điều cần dặn thì chủ dự án tự dán vào thread; thread vẫn gửi tin về luồng chính được |
-| Sửa lỗi dùng thử (`fb-dung-thu`) | `session_01D56HmFqoasy4gKcjoLSBws` (phiên cloud, thread Dùng thử mở 24/12/2026 theo lời chủ dự án giao trong thread đó) | Sửa 12 lỗi S1–S12 thread Dùng thử tìm ra khi selftest bản 26.12.6 trên Revit 2024 thật của chủ dự án (4 cao: `create_roof`, `create_type` sàn / trần có lớp, `copy_elements` sang tầng với tường có cửa, `create_room_layout` có sàn; 5 trung bình; 3 thấp). Nhánh `rvt/fb-dung-thu`, tách từ `rvt/ve-shop` @ `cc9d1a9`; danh sách lỗi ở `docs/dung-thu/selftest-26-12-6.md` trên nhánh đó. S5 (thẻ hỏi tự thành "Không") thuộc cổng an toàn: chỉ điều tra, chờ chủ dự án rồi mới sửa. Không ra bản thử, không đổi số phiên bản. Thread cha về kỹ thuật: thread Dùng thử; báo cáo về luồng chính. Model: Sonnet, mức medium |
+| Sửa lỗi dùng thử (`fb-dung-thu`) | `session_01D56HmFKtzsWmE7i6jE3KW5` (phiên cloud, luồng chính mở lại 24/12/2026; thread Dùng thử báo chủ dự án bấm "Nhờ luồng chính mở lại". Thread đầu `session_01D56HmFqoasy4gKcjoLSBws` do thread Dùng thử mở bị kẹt hỏi phép từng bước, đã lưu trữ, chưa commit gì. Cùng lúc thread Dùng thử báo chủ dự án gõ ở đó "oke. bắt đầu fix các lỗi còn lại cho tớ ở thread này. quy tắc làm việc như quy tắc dùng cho cả dự án nhé"; luồng chính hỏi lại vì hai thread trùng việc, chủ dự án bấm ở luồng chính "Thread Sửa lỗi riêng (Recommended)": thread này sửa, thread Dùng thử chỉ thử lại trên Revit thật) | Sửa 12 lỗi S1–S12 thread Dùng thử tìm ra khi selftest bản 26.12.6 trên Revit 2024 thật của chủ dự án (4 cao: `create_roof`, `create_type` sàn / trần có lớp, `copy_elements` sang tầng với tường có cửa, `create_room_layout` có sàn; 5 trung bình; 3 thấp). Nhánh `rvt/fb-dung-thu`, tách từ `rvt/ve-shop` @ `cc9d1a9`; danh sách lỗi ở `docs/dung-thu/selftest-26-12-6.md` trên nhánh đó. S5 (thẻ hỏi tự thành "Không") thuộc cổng an toàn: chỉ điều tra, chờ chủ dự án rồi mới sửa. Không ra bản thử, không đổi số phiên bản. Thread cha về kỹ thuật: thread Dùng thử; báo cáo về luồng chính. Model: Sonnet, mức medium |
+| Chế độ tự động (`tu-dong`) | `session_01D56HmHRFWrt7ki85XhtmFD` (phiên cloud, luồng chính mở 25/12/2026) | Sub-thread do chủ dự án dặn 25/12/2026: ô tick "Tự động" trong khung chat. Nhánh `rvt/tu-dong`, `rvt/tu-dong-test`, tách từ `rvt/fb-dung-thu` @ `d81b6f8`. Kế hoạch `docs/tu-dong/ke-hoach.md`; không đụng cổng an toàn khi chưa có lời chủ dự án. Thread cha: luồng chính. Model: Sonnet, mức medium |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.
