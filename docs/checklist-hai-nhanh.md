@@ -17,7 +17,7 @@ khi đã có máy chủ và cậu nói "phát hành".
 
 1. Bước "Build bản chính thức": có bốn dòng `public key fingerprint`, số trùng dấu vân tay khoá của cậu. Tìm trong nhật ký: **không**
    thấy link web app (chỗ biến hiện ở đầu bước là `***`).
-2. Trang tóm tắt của lần chạy: artifact `AIchatREVIT-Setup-<commit>`, không có artifact `SetupThu` bản đủ.
+2. Trang tóm tắt của lần chạy: artifact `AIchatREVIT-ChinhThuc-<commit>` (không phải `AIchatREVIT-Setup-<commit>`), không có artifact `SetupThu` bản đủ.
 3. Cài bản đó: trang "Dữ liệu add-in gửi cho chủ plugin" có ô "Tôi đồng ý".
 4. Mở Revit: thẻ "Máy này chưa được kích hoạt"; Giới thiệu ghi đúng dấu vân tay khoá.
 5. Gửi yêu cầu, duyệt trên Sheet, bấm "Kiểm tra lại": chat được. Nút thư mục chỉ hiện sau khi tick ở trang Tính năng.

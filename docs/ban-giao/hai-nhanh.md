@@ -77,3 +77,14 @@ Không bài nào bị tắt hay bỏ. Bài mới: `tests/AIchatREVIT.Tests/HaiNh
 - Đã đưa commit test (`65617ce`, `0d9c043`, xem `hai-nhanh-test.md`) vào `rvt/hai-nhanh` và gộp `rvt/quy-tac-lam-viec`.
 - `CLAUDE.md`, mục "Build và test", đoạn quản lý thiết bị phần B, C: sửa tay một câu cũ (link và khoá "chỉ ở
   `DeviceServerSettings.cs`, đổi thì build lại") cho khớp mô hình hai nhánh, theo lời dặn của luồng chính. Chỉ sửa đúng câu đó.
+
+## Tên artifact của bản chính thức (26/12/2026, luồng chính tự chọn)
+
+Để không đưa nhầm bản chưa nối cho khách: trên `main`, job `publish` lưu `AIchatREVIT-ChinhThuc-<commit>` (file cài) và
+`AIchatREVIT-addin-ChinhThuc-<commit>`. Nhánh `rvt/…` giữ `AIchatREVIT-Setup-<commit>` và `AIchatREVIT-addin-<commit>`.
+Tên file `.exe` bên trong không đổi. Artifact `-chua-qua-test` giữ nguyên tên (không phải file để giao).
+
+Test đã sửa: `InstallerTests.cs`, hai dòng canh tên artifact file cài trong `ci.yml` (đổi sang tên có điều kiện theo
+nhánh); `CiScopeTests.FullNames_AppearOnlyAfterEveryOtherJobOfTheRunIsGreen`, tên đầy đủ mong đợi của file cài và bản
+build (vẫn đòi mỗi tên đúng một lần, chỉ ở job `publish`); thêm `HaiNhanhTests.OfficialArtifacts_OnMain_HaveTheirOwnNames`. Không bài nào bị tắt hay nới.
+

@@ -681,7 +681,7 @@ namespace AIchatREVIT.Tests
 
             string workflow = File.ReadAllText(RepoLayout.PathOf(".github", "workflows", "ci.yml"));
             Assert.Contains("./build.ps1 -Configuration Release -RequireInstaller", workflow);
-            Assert.Contains("name: AIchatREVIT-Setup-${{ github.sha }}", workflow);
+            Assert.Contains("name: AIchatREVIT-${{ github.ref == 'refs/heads/main' && 'ChinhThuc' || 'Setup' }}-${{ github.sha }}", workflow);
             Assert.Contains("path: out/installer/*.exe", workflow);
             Assert.Contains("choco install innosetup --version=6.7.1", workflow);
             Assert.Contains("test-installer.ps1", workflow);
@@ -1055,7 +1055,7 @@ namespace AIchatREVIT.Tests
 
             // CI: bản chính thức vẫn được thử cài và lưu như cũ; bản thử là artifact riêng.
             Assert.Contains("-Setup 'out/installer/AIchatREVIT-Setup-*.exe'", ci);
-            Assert.Contains("name: AIchatREVIT-Setup-${{ github.sha }}", ci);
+            Assert.Contains("name: AIchatREVIT-${{ github.ref == 'refs/heads/main' && 'ChinhThuc' || 'Setup' }}-${{ github.sha }}", ci);
             Assert.Contains("name: AIchatREVIT-SetupThu-${{ github.sha }}", ci);
             Assert.Contains("path: out/installer-thu/*.exe", ci);
             Assert.Contains("-RunOnGitHubRunner -NoDevice", ci);

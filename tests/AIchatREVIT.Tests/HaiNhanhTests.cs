@@ -330,6 +330,18 @@ namespace AIchatREVIT.Tests
             Assert.Single(Regex.Matches(workflow, @"-Official -SkipTests"));
         }
 
+        /// <summary>Bản chính thức (main) và bản đủ của nhánh rvt/… (chưa nối máy chủ) không được trùng tên artifact.</summary>
+        [Fact]
+        public void OfficialArtifacts_OnMain_HaveTheirOwnNames()
+        {
+            string workflow = Workflow();
+            Assert.Contains("          name: AIchatREVIT-${{ github.ref == 'refs/heads/main' && 'ChinhThuc' || 'Setup' }}-${{ github.sha }}\n", workflow);
+            Assert.Contains("          name: AIchatREVIT-addin-${{ github.ref == 'refs/heads/main' && 'ChinhThuc-' || '' }}${{ github.sha }}\n", workflow);
+
+            // Không còn bước nào lưu tên đầy đủ của nhánh rvt/… mà không xét nhánh.
+            Assert.DoesNotMatch(@"(?m)^          name: AIchatREVIT-(Setup|addin)-\$\{\{ github\.sha \}\}$", workflow);
+        }
+
         /// <summary>
         /// main không ra bản -thu: bước "Bỏ đuôi chưa qua test" của job publish (chạy thật đoạn lệnh trong ci.yml) phải xanh khi không có
         /// thư mục bản thử; và bước thử ký phải đóng gói lại bằng -Official, nếu không build.ps1 từ chối DLL đã nối và main đỏ.

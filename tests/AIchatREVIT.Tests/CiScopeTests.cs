@@ -517,7 +517,8 @@ namespace AIchatREVIT.Tests
             // Tên đầy đủ (không đuôi) chỉ có ở job này, mỗi tên đúng một lần, thiếu file là đỏ.
             foreach (string artifact in Downloads)
             {
-                string line = "          name: " + artifact + "${{ github.sha }}\n";
+                // main = bản chính thức mang tên khác (26/12/2026), để không lấy nhầm bản chưa nối của nhánh rvt/….
+                string line = "          name: " + FullName(artifact) + "\n";
                 Assert.Single(Regex.Matches(workflow, Regex.Escape(line)));
                 Assert.Contains(line, publish);
                 Assert.Contains("          name: " + artifact + "${{ github.sha }}" + UnverifiedSuffix + "\n", publish);
@@ -530,6 +531,13 @@ namespace AIchatREVIT.Tests
                 Assert.Contains("./build/mark-unverified.ps1 -Path out/_ban-du/" + folder + " -Restore\n", rename);
             }
         }
+
+        private static string FullName(string download) => download switch
+        {
+            "AIchatREVIT-Setup-" => "AIchatREVIT-${{ github.ref == 'refs/heads/main' && 'ChinhThuc' || 'Setup' }}-${{ github.sha }}",
+            "AIchatREVIT-addin-" => "AIchatREVIT-addin-${{ github.ref == 'refs/heads/main' && 'ChinhThuc-' || '' }}${{ github.sha }}",
+            _ => download + "${{ github.sha }}",
+        };
 
         [Fact]
         public void UnverifiedFiles_AreRenamed_AndRestoredExactly()

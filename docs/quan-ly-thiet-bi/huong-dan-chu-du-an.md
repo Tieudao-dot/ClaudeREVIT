@@ -284,7 +284,8 @@ Lưu ý khi dán: mỗi giá trị **một dòng**, không thêm dấu nháy, kh
 2. Mở trang **Actions**, mở lần chạy của `main`, job "Build và test", bước "Build bản chính thức": phải có dòng
    `Server settings in Revit2024: connected, public key fingerprint XXXX-XXXX-XXXX-XXXX` (và 2025, 2026, 2027), số **trùng**
    dấu vân tay mục 4.2. Link không bao giờ được in ra.
-3. Chỉ lấy bộ cài từ lần chạy **xanh cả**: artifact `AIchatREVIT-Setup-<commit>` (không có đuôi `-chua-qua-test`).
+3. Chỉ lấy bộ cài từ lần chạy **xanh cả**: artifact `AIchatREVIT-ChinhThuc-<commit>` (không có đuôi `-chua-qua-test`).
+   Artifact tên `AIchatREVIT-Setup-<commit>` là bản của nhánh khác, chưa nối máy chủ: không đưa cho khách.
 
 CI đỏ ở bước đó thì không có bản chính thức nào; đọc câu lỗi:
 

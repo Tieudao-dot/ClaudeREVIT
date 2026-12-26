@@ -641,10 +641,12 @@ jobs:
           retention-days: 14
           overwrite: true
 
+      # main = bản chính thức (đã nối máy chủ): tên artifact khác bản đủ của nhánh rvt/… (chưa nối), để không lấy nhầm.
+      # Tên file .exe bên trong giống nhau.
       - name: Lưu file cài bản đủ
         uses: actions/upload-artifact@v4
         with:
-          name: AIchatREVIT-Setup-${{ github.sha }}
+          name: AIchatREVIT-${{ github.ref == 'refs/heads/main' && 'ChinhThuc' || 'Setup' }}-${{ github.sha }}
           path: out/_ban-du/setup/*.exe
           if-no-files-found: error
           retention-days: 14
@@ -653,7 +655,7 @@ jobs:
       - name: Lưu bản build bản đủ
         uses: actions/upload-artifact@v4
         with:
-          name: AIchatREVIT-addin-${{ github.sha }}
+          name: AIchatREVIT-addin-${{ github.ref == 'refs/heads/main' && 'ChinhThuc-' || '' }}${{ github.sha }}
           path: out/_ban-du/addin/
           if-no-files-found: error
           retention-days: 14
