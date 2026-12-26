@@ -27,3 +27,11 @@ Làm mục 13.6 của `quan-ly-thiet-bi/huong-dan-chu-du-an.md` (máy chủ trư
 6. Ngắt mạng, mở lại Revit: giữ quyền lần cuối (tối đa 7 ngày).
 7. Nhật ký trên Sheet có dòng "Đổi quyền tính năng".
 8. Đổi giao diện sáng / tối khi nút thư mục đang hiện: nút vẫn đúng màu.
+
+## C. Hai điểm nhẹ chưa sửa ở bản này (thử để biết)
+
+9. Máy đã bỏ tick, chat một câu về thư mục dự án trong một cuộc; tick lại, đợi nút thư mục hiện rồi **chat tiếp cuộc cũ**:
+   trợ lý có thể vẫn nói máy không có chức năng đó (nó còn đọc lời dặn cũ trong cuộc). Bấm "Cuộc mới" thì hết. Chưa thử
+   thật.
+10. Mở hai cửa sổ Revit, đổi tick trên Sheet rồi để một phiên hỏi được máy chủ trước: nút thư mục ở phiên còn lại đổi
+    chậm, tới lượt chat hay lần hỏi kế của phiên đó; thao tác trong bảng "Dự án" đã bị chặn ngay.

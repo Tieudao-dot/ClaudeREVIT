@@ -44,3 +44,7 @@ Kế hoạch: `docs/quyen-tinh-nang/ke-hoach.md`; chốt và câu chữ chờ du
   chat kế; mọi thao tác trong bảng đã bị chặn ngay.
 - Skill `ve-shop` khách tự thêm vào (chưa nằm trong bộ cài) vẫn hiện ở mục Skill vẽ vì là nội dung của khách.
 - Khoá quyền trong add-in, không phải chống sao chép (xem mục 4 của kế hoạch).
+- Điểm nhẹ, chưa sửa: máy được cấp lại quyền rồi chat tiếp trong cuộc trò chuyện cũ thì trợ lý vẫn đọc được lời dặn
+  "máy không có chức năng này" và có thể trả lời theo đó; mở cuộc trò chuyện mới thì hết (chưa thử thật).
+- Điểm nhẹ, chưa sửa: phiên Revit khác trên cùng máy nhận quyền mới thì nút thư mục ở phiên này cập nhật chậm, tới lượt
+  chat hay lần hỏi kế; thao tác trong bảng đã bị chặn ngay.
