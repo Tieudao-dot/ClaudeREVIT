@@ -52,4 +52,6 @@ Không sửa, tắt hay nới bài test nào đang có; chỉ thêm đoạn vào
 
 ## CI
 
-Chờ kết quả lần đẩy đầu (mức thường: test Node, build Revit 2024, test net48).
+Lần `51969320941` @ `65617ce` (đẩy đầu, mức thường) **xanh**: test Node; build Revit 2024; net48 6409 / 6409 và 3 / 3 bài
+`Flaky`. 27 bài `HaiNhanhTests` đều chạy và đạt trên Windows (bài build thật project Device: 23 giây). Các bước của lần chạy đủ
+và bước chính thức của `main` hiện "skipped" (đúng phạm vi, chưa kiểm).
