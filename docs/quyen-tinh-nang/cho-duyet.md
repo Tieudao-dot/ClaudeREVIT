@@ -14,11 +14,11 @@ Mã đã viết (chặng 2, `docs/ban-giao/quyen-tinh-nang.md`). Đã chốt: m�
 | C6 | Phạm vi khoá; đính kèm file | Khoá theo bảng mục 1 của `ke-hoach.md`; **không** khoá đính kèm |
 | Tên | Trang / cột Sheet; dòng ở mục Giới thiệu | **"Tính năng" / "Thư mục dự án"**; "Thư mục dự án: đã cấp" chỉ khi được cấp |
 
-## 1. Còn chờ: C7
+## 1. C7: mô hình đã chốt, cách làm còn chờ
 
-| # | Câu hỏi | Đề xuất | Lựa chọn khác và hệ quả |
-| --- | --- | --- | --- |
-| C7 | Khi điền link máy chủ vào add-in thì không còn build được bản "-thu" (CI đỏ, có sẵn từ trước) | Làm việc riêng: CI build hai lần, bản "-thu" để trống cấu hình, bản đầy đủ có cấu hình | Bỏ hẳn bản "-thu" khi đã nối máy chủ. Cả hai đều sửa bộ cài / CI, chỉ làm khi cậu đồng ý |
+Chủ dự án xác nhận 26/12/2026 (nút bấm): bản thử build từ nhánh thử, không nối máy chủ; bản chính thức chỉ build từ
+`main`, nối Apps Script; chỉ gộp `main` khi nói "phát hành" từng bản; báo bản mới bằng cách đang có. Chưa viết mã. Bốn
+câu về cách làm ở mục 5 của `nhanh-thu-nhanh-chinh.md`.
 
 ## 2. Câu chữ chờ duyệt (nguyên văn trong mã)
 
