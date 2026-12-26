@@ -42,6 +42,8 @@ chỉ thêm hai dòng kiểm cho chỗ nối mới.
 
 - Trên máy cloud (Linux): `dotnet test` net10.0 6396 / 6396; build add-in 2024, 2025, 2026, 2027; biên dịch test ba nền;
   Node 183 / 183.
+- CI mức thường `51961146879` @ `5cbb1f3`: xanh ngay lượt đầu (Node 183; Revit 2024; net48 6381 + 3 bài). Chưa gọi lần
+  chạy đủ.
 
 ## Chưa kiểm được
 
