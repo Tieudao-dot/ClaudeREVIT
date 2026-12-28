@@ -1140,6 +1140,33 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   Quyền tính năng dựng `rvt/ban-26-12-10-gop-test` từ `rvt/hai-nhanh` (chỉ nâng số phiên bản và tài liệu) và phải có một
   lần chạy đủ xanh; luồng chính tạo `main` là một commit gốc mang đúng cây file của commit đã xanh đó; đọc dấu vân tay
   khoá công khai trong nhật ký build của `main` báo cậu so trước khi gửi khách.
+- **28/12/2026, nhánh `main` đã được tạo cho bản chính thức 26.12.10** (luồng chính làm, theo lời "Phát hành và gửi
+  khách luôn" của chủ dự án cùng ngày): `main` @ `64ce262` là một commit gốc, cây file đúng bằng commit `afd5f9f` của
+  `rvt/ban-26-12-10-gop-test` (luồng chính so: không khác byte nào). Trước đó: lần chạy đủ `52278170461` @ `cc626a1`
+  xanh; trên cloud một bài test của ô "Tự động" đỏ một lần, thread Chế độ tự động tìm ra gốc là **bài test** (bên trả lời
+  giả đọc `Hold` ba lần; `InlineUiDispatcher` chạy việc giao diện ngay trên luồng nền), mã sản phẩm đúng (mô phỏng cách
+  xếp hàng của khung chat thật 34.015 lần không lỗi; chưa phải WPF / Revit thật). Luồng chính tự chọn đưa bản vá hai file
+  test (`rvt/tu-dong-test-on-dinh` @ `afd5f9f`, không đụng `src/`, không bỏ kiểm tra nào, thêm hai) vào bản 26.12.10;
+  thread Quyền tính năng rà và chạy đủ lại: `52282766443` @ `afd5f9f` xanh lượt 1 (luồng chính đọc nhật ký: Node 183,
+  net48 6419 + 3, net8.0 6421 + 3, net10.0 6422 + 3, không có link máy chủ). Việc để sau phát hành: soát các bài test
+  khác dùng `InlineUiDispatcher`; `RunToIdleAsync` chưa có hạn riêng. **Từ đây `main` tồn tại: mọi lần đẩy `main` là một
+  lần phát hành và phải có lời "phát hành" của chủ dự án cho đúng bản đó.**
+- **28/12/2026, bản chính thức 26.12.10 đã build xong trên `main`** (luồng chính kiểm bằng `gh api`, tự đọc nhật ký):
+  lần chạy `52285675958` @ `64ce262` (lần đẩy, lượt 1) 5 job đạt; Node 183/183, net48 6419 + 3, net8.0 6421 + 3,
+  net10.0 6422 + 3. Bước "Build bản chính thức (chỉ main)" chạy thật lần đầu và đạt: cả bốn đời Revit in `connected,
+  public key fingerprint 8A13-B222-9250-20C9`; hai Secrets chỉ hiện `***`, nhật ký không có link máy chủ. Bộ cài chính
+  thức được thử cài / cài đè / gỡ / cài lại trên máy ảo Windows của CI (không có Revit): đạt. File đưa khách: artifact
+  `AIchatREVIT-ChinhThuc-64ce262…` (id `18045474230`, 4.455.145 byte, hết hạn 11/01/2027), bên trong
+  `AIchatREVIT-Setup-26.12.10.exe`; chưa ký số. Không tag, không Release. Đã giao thread Lưu trữ ghi dòng 23 và để link,
+  hướng dẫn ở đó. **Bản đưa khách từ đây là 26.12.10** (chủ dự án chọn gửi khách luôn). Chưa kiểm: chủ dự án so dấu vân
+  tay với số ghi lúc tạo khoá; chạy trên Revit thật; kích hoạt với máy chủ Google thật; Revit 2025–2027.
+- **28/12/2026, chủ dự án yêu cầu đổi chỗ nhập key sang bộ cài** (gõ ở luồng chính sau khi 26.12.10 build xong, nguyên
+  văn): "update lại phần nhập key. khi client vừa tải bộ cài về và bắt đầu chạy cài đặt cần xin key để chạy cài đặt lần
+  đầu. Khi client bắt đầu chạy sẽ gửi thông tin về email tớ kèm key, tớ gửi key qua client nhập vào ô cần nhập key cài đặt
+  mới tiếp tục chạy setup được để cài". Trùng hướng đã dặn 15/12/2026 và 26/12/2026 (khi đó chọn "Dùng kiểu đang có
+  trước" cho bản chính thức đầu). Chỉ áp dụng bản chính thức nối máy chủ; bản thử không có phần này (lời 15/12). Đây là
+  thay đổi bộ cài, máy chủ và quản lý thiết bị: làm theo trình tự kế hoạch → chủ dự án duyệt điểm chính, câu chữ, con số
+  → viết mã → test độc lập → CI; **không ra bản mới khi chủ dự án chưa nói "phát hành"**.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
