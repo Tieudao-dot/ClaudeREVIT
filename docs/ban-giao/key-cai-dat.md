@@ -114,3 +114,11 @@ chương trình phụ net48 chỉ biên dịch, chưa chạy trên Windows; tran
 chép mã máy; phần mềm diệt virus; máy chủ Google thật; Revit thật.
 
 Chặng 4 (test độc lập) đã biên dịch và chạy bộ cài trên wine, sửa một lỗi hiển thị: xem `key-cai-dat-test.md`.
+
+## CI đủ (28/12/2026)
+
+Lần chạy `52305188515` trên `rvt/key-cai-dat-test` @ `fb3b921`, lượt 1, cả 5 job đạt: Node 206; net48 6496 + 3; net8.0 6498 + 3;
+net10.0 6499 + 3; thử cài thật đạt, gồm mục 10 (bộ cài có bước key với chương trình phụ giả) và mục 11 (chương trình phụ thật,
+bản chưa nối, trả `NOT_CONNECTED`). Chưa ký số. File cài của lần này **chưa nối máy chủ, không có bước key, không đưa khách**.
+Chưa kiểm: `build.ps1 -Official` trên GitHub, chương trình phụ nối máy chủ thật, các trang bộ cài trên Windows bằng mắt,
+phần mềm diệt virus, Revit thật.
