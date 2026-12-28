@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Chương trình phụ GIẢ của bước key, CHỈ cho thử cài (tests/AIchatREVIT.InstallerTest/test-installer.ps1) biên dịch một bộ cài thử
+    có /DNeedKey mà không cần máy chủ. Không nằm trong solution, không bao giờ được build.ps1 đóng gói; sản phẩm không có công tắc
+    thử nào. Cùng tên .exe và cùng giao diện dòng lệnh với src/AIchatREVIT.SetupKey.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>AIchatREVIT.FakeSetupKey</RootNamespace>
+    <AssemblyName>AIchatREVIT.SetupKey</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+</Project>

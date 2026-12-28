@@ -95,6 +95,12 @@ namespace AIchatREVIT.Device
         /// <summary>Khách chưa đồng ý gửi dữ liệu ở màn hình lần chạy đầu: lịch hỏi xem lại sau ngần này (không gửi gì).</summary>
         public static readonly TimeSpan ConsentRecheckInterval = TimeSpan.FromMinutes(1);
 
+        /// <summary>
+        /// Chương trình phụ của bộ cài tự thoát sau ngần này dù còn kẹt ở đâu (khi đó không có file kết quả, bộ cài báo không kiểm
+        /// được key và không cài). Dài hơn hẳn <see cref="ServerTimeout"/> cộng <see cref="StateLockWait"/>.
+        /// </summary>
+        public static readonly TimeSpan SetupKeyWatchdog = TimeSpan.FromSeconds(60);
+
         /// <summary>Lần hỏi theo lịch bỏ qua nếu một phiên Revit khác trên máy đã hỏi thành công trong khoảng này.</summary>
         public static readonly TimeSpan SharedCheckFreshness = TimeSpan.FromMinutes(30);
     }

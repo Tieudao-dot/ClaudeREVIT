@@ -54,14 +54,21 @@ namespace AIchatREVIT.Tests
                 Assert.DoesNotContain(machineWide, StripComments(declarative), StringComparison.OrdinalIgnoreCase);
             }
 
-            // Phần [Code] chỉ đọc registry, không xoá thư mục, không chạy chương trình nào ngoài tasklist (dò Revit đang mở).
+            // Phần [Code] chỉ đọc registry, không xoá thư mục, không chạy chương trình nào ngoài tasklist (dò Revit đang mở) và
+            // chương trình phụ của bước key (giải nén vào {tmp}; chỉ có trong bản /DNeedKey).
             string code = StripComments(Section(Iss, "Code"));
-            foreach (string forbidden in new[] { "RegWrite", "RegDelete", "DelTree", "RemoveDir", "DownloadTemporaryFile", "CreateShellLink", "SaveString" })
+            foreach (string forbidden in new[] { "RegWrite", "RegDelete", "DelTree", "RemoveDir", "DownloadTemporaryFile", "CreateShellLink" })
             {
                 Assert.DoesNotContain(forbidden, code);
             }
 
-            Assert.DoesNotMatch(@"(?<![A-Za-z])Exec(AsOriginalUser)?\(", code);
+            // Key lúc cài đặt (28/12/2026): đúng một lần ghi file (key khách dán, vào {tmp}, xoá ngay sau đó) và đúng một lần Exec.
+            Assert.Equal(new[] { "SaveStringsToUTF8File(KeyFile, Lines, False)" },
+                Regex.Matches(code, @"SaveString\w*\([^)]*\)").Cast<Match>().Select(m => m.Value).ToArray());
+            Assert.Contains("KeyFile := ExpandConstant('{tmp}\\key-input.txt');", code);
+            Assert.Contains("DeleteFile(KeyFile);", code);
+            Assert.Equal(new[] { "Exec(ExpandConstant('{tmp}\\AIchatREVIT.SetupKey.exe')" },
+                Regex.Matches(code, @"(?<![A-Za-z])Exec(AsOriginalUser)?\([^,]+").Cast<Match>().Select(m => m.Value).ToArray());
 
             Assert.Equal(new[] { "ExecAndCaptureOutput(ExpandConstant('{sys}\\tasklist.exe')" },
                 Regex.Matches(code, @"ExecAndCaptureOutput\([^,]+").Cast<Match>().Select(m => m.Value).ToArray());
@@ -108,9 +115,10 @@ namespace AIchatREVIT.Tests
                     Assert.Equal(match.Groups["v"].Value, match.Groups["c"].Value);
                     versions.Add(match.Groups["v"].Value);
                 }
-                else
+                else if (line != "Source: \"{#KeyHelperDir}\\*\"; Flags: dontcopy" && line != "#ifdef NeedKey" && line != "#endif")
                 {
-                    // Ngoài bốn thư mục add-in chỉ có trang hướng dẫn, chép vào thư mục riêng của bộ cài.
+                    // Ngoài bốn thư mục add-in chỉ có trang hướng dẫn, chép vào thư mục riêng của bộ cài (và chương trình phụ của
+                    // bước key, dontcopy: chỉ giải nén vào {tmp}, không chép vào máy khách).
                     Assert.Equal("Source: \"HuongDan.txt\"; DestDir: \"{app}\"; Flags: ignoreversion", line);
                 }
             }

@@ -140,7 +140,6 @@ namespace AIchatREVIT.Chat.Device
         private string? _inputLockText;
         private bool _disposed;
         private string? _lockFeedback;
-        private bool _showKeyInput;
         private bool _showOfflineInput;
         private string _keyText = string.Empty;
         private string _offlineText = string.Empty;
@@ -292,7 +291,6 @@ namespace AIchatREVIT.Chat.Device
             {
                 _lockSignature = signature;
                 _lockFeedback = null;
-                _showKeyInput = false;
                 _showOfflineInput = false;
             }
 
@@ -312,7 +310,6 @@ namespace AIchatREVIT.Chat.Device
             card.Feedback = _service.IsBusy ? DeviceTexts.Working : _lockFeedback;
             card.KeyText = _keyText;
             card.OfflineText = _offlineText;
-            card.ShowKeyInput = canActivate && _showKeyInput;
             card.ShowOfflineInput = canOffline && _showOfflineInput;
             card.PropertyChanged += (s, e) =>
             {
@@ -332,11 +329,6 @@ namespace AIchatREVIT.Chat.Device
             {
                 actions.Add(Action(DeviceTexts.RequestActivation, DeviceTexts.RequestActivationToolTip,
                     () => Run(card, _service.RequestActivationAsync(), true), () => idle));
-                actions.Add(Action(DeviceTexts.EnterKey, DeviceTexts.EnterKeyToolTip, () =>
-                {
-                    _showKeyInput = !_showKeyInput;
-                    card.ShowKeyInput = _showKeyInput;
-                }));
             }
 
             if (canCheck)

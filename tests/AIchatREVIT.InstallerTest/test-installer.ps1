@@ -35,7 +35,11 @@
        the user's own token), whose name has a space and a Vietnamese letter (profile path not ASCII);
     9. upgrade: an older build (same .iss compiled with AppVersion 0.0.1, the number of the previous installers, an extra file, other dll bytes) installed for
        2024 and 2025, then this installer with /REVIT=2025 only -> both versions updated, one uninstall entry with the
-       new version; uninstall removes everything, the old-only file too.
+       new version; uninstall removes everything, the old-only file too;
+   10. (not with -NoDevice) the same .iss compiled with /DNeedKey and a FAKE key helper (tests/AIchatREVIT.FakeSetupKey): silent
+       first install without /KEYCAI or with a wrong key -> exit code 7, nothing written; right key -> installed; install over it
+       -> the helper is not run;
+   11. (not with -NoDevice) the real helper of this (not connected) build starts and answers NOT_CONNECTED.
   Everywhere: no uninstall entry in HKLM, nothing in Program Files.
 
   SAFETY. The script installs software for the current user, writes into Program Files and (with -StandardUser)
@@ -541,6 +545,67 @@ try {
             Test-That (-not (Test-Path $hkcuKey)) '[9] uninstall entry removed'
             foreach ($file in $userFiles) { Test-That (Test-Path -LiteralPath $file) "[9] kept: $file" }
             Test-NoLeftovers $me $userFiles '[9]'
+        }
+    }
+
+    if (-not $NoDevice) {
+        Write-Log '== 10. Installer with the key step (/DNeedKey, FAKE helper from tests/): first install needs a key'
+        & dotnet build (Join-Path $repo 'tests/AIchatREVIT.FakeSetupKey/AIchatREVIT.FakeSetupKey.csproj') -c Release -nologo | Out-Null
+        Test-That ($LASTEXITCODE -eq 0) '[10] fake key helper built'
+        $fakeKeyDir = Join-Path $repo 'tests/AIchatREVIT.FakeSetupKey/bin/Release/net48'
+        $contactFile = Join-Path $work 'key-contact.iss'
+        & (Join-Path $repo 'installer/read-contact.ps1') -Source (Join-Path $repo 'src/AIchatREVIT.Chat.Core/AddinInfo.cs') -OutFile $contactFile
+        $keyOut = Join-Path $work 'setup-key'
+        $isccOutput = & $isccPath '/Qp' "/DAppVersion=$appVersion" '/DBuildDate=01/12/2026' "/DOutRoot=$PackageRoot" "/O$keyOut" '/DNeedKey=1' "/DKeyHelperDir=$fakeKeyDir" "/DKeyContactFile=$contactFile" (Join-Path $repo 'installer/AIchatREVIT.iss') 2>&1
+        $isccCode = $LASTEXITCODE
+        Test-That ($isccCode -eq 0) "[10] installer with the key step compiled (ISCC exit code $isccCode)"
+        if ($isccCode -ne 0) { $isccOutput | Select-Object -Last 20 | ForEach-Object { Write-Log "     $_" } }
+        $keySetup = Join-Path $keyOut "AIchatREVIT-Setup-$appVersion.exe"
+        if (Test-Path -LiteralPath $keySetup) {
+            $helperLog = Join-Path $work 'key-helper.log'
+            $env:AICHAT_FAKE_SETUPKEY_LOG = $helperLog
+            $plainSetup = $setupPath
+            $setupPath = $keySetup
+            try {
+                function Get-HelperActions { if (Test-Path -LiteralPath $helperLog) { @(Get-Content -LiteralPath $helperLog | ForEach-Object { ($_ -split ' ')[0] }) -join ',' } else { '' } }
+
+                $code = Invoke-Setup @('/REVIT=2024') '[10a]'
+                Test-That ($code -eq 7) '[10a] silent first install without /KEYCAI: exit code 7'
+                Test-NothingWritten '[10a]'
+                Test-That ((Get-HelperActions) -eq 'local') "[10a] helper asked only the local question, nothing sent (calls: $(Get-HelperActions))"
+
+                Remove-Item -LiteralPath $helperLog -Force -ErrorAction SilentlyContinue
+                $code = Invoke-Setup @('/REVIT=2024', '/KEYCAI=CD-EEEE-FFFF-GGGG-HHHH') '[10b]'
+                Test-That ($code -eq 7) '[10b] wrong key: exit code 7'
+                Test-NothingWritten '[10b]'
+                Test-That ((Get-HelperActions) -eq 'local,key') "[10b] helper calls: $(Get-HelperActions)"
+
+                Remove-Item -LiteralPath $helperLog -Force -ErrorAction SilentlyContinue
+                $code = Invoke-Setup @('/REVIT=2024', '/KEYCAI=CD-AAAA-BBBB-CCCC-DDDD') '[10c]'
+                Test-That ($code -eq 0) '[10c] right key: exit code 0'
+                Test-Installed $me '2024' '[10c]'
+
+                Remove-Item -LiteralPath $helperLog -Force -ErrorAction SilentlyContinue
+                $code = Invoke-Setup @('/REVIT=2024') '[10d]'
+                Test-That ($code -eq 0) '[10d] install over it without a key: exit code 0'
+                Test-That ((Get-HelperActions) -eq '') "[10d] install over it does not run the helper (calls: $(Get-HelperActions))"
+                Invoke-Uninstall $me '[10]'
+                Test-NotInstalled $me '2024' '[10]'
+            }
+            finally {
+                $setupPath = $plainSetup
+                Remove-Item Env:AICHAT_FAKE_SETUPKEY_LOG -ErrorAction SilentlyContinue
+            }
+        }
+
+        Write-Log '== 11. The real key helper (this build: not connected to any server) starts and answers'
+        $realHelper = Join-Path $repo 'src/AIchatREVIT.SetupKey/bin/Release/net48/AIchatREVIT.SetupKey.exe'
+        Test-That (Test-Path -LiteralPath $realHelper) "[11] real helper built by build.ps1 ($realHelper)"
+        if (Test-Path -LiteralPath $realHelper) {
+            $answer = Join-Path $work 'key-result.txt'
+            $process = Start-Process -FilePath $realHelper -ArgumentList @('local', "`"$answer`"", $appVersion, '2024') -Wait -PassThru
+            Test-That ($process.ExitCode -eq 0) "[11] exit code 0 (got $($process.ExitCode))"
+            Test-That ((Test-Path -LiteralPath $answer) -and ((Get-Content -LiteralPath $answer -TotalCount 1) -eq 'NOT_CONNECTED')) '[11] answers NOT_CONNECTED'
         }
     }
 }

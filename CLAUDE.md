@@ -40,6 +40,7 @@ src/AIchatREVIT.Tools.Core/ lõi 57 lệnh (14 đọc, 43 ghi / xuất): schema,
 src/AIchatREVIT.Tools/      phần gọi Revit API của 57 lệnh (build theo đời Revit)
 src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
 src/AIchatREVIT.Device/     quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0, quản lý thiết bị mức 1)
+src/AIchatREVIT.SetupKey/   chương trình phụ (.exe net48) của bộ cài chính thức: key lúc cài đặt; quyết định ở Device/SetupKey.cs
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
 installer/                  bộ cài Inno Setup (AIchatREVIT.iss, chữ tiếng Việt Vietnamese.isl, trang hướng dẫn
                             HuongDan.txt, check-package.ps1 kiểm file cấm); CI thử cài thật bằng

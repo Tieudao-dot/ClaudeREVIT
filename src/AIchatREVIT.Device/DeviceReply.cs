@@ -121,6 +121,12 @@ namespace AIchatREVIT.Device
 
         public bool EmailSent { get; internal set; }
 
+        /// <summary>Chỉ trả lời <c>xinCaiDat</c>: <c>caiDat.canKey</c> (null khi không có).</summary>
+        public bool? InstallNeedsKey { get; internal set; }
+
+        /// <summary>Chỉ trả lời <c>xinCaiDat</c>: <c>caiDat.email</c> (<c>daGui</c>, <c>daGuiTruocDo</c>, <c>chuaGui</c> hoặc null).</summary>
+        public string? InstallEmail { get; internal set; }
+
         /// <summary>Chỉ mã ngoại tuyến: dùng được tới lúc này.</summary>
         public DateTime? ValidUntilUtc { get; internal set; }
 
@@ -156,6 +162,8 @@ namespace AIchatREVIT.Device
                 Nonce = root["nonce"].AsString,
                 ServerTimeUtc = serverTime.Value,
                 EmailSent = root["daGuiEmail"].AsBoolean ?? false,
+                InstallNeedsKey = root["caiDat"]["canKey"].AsBoolean,
+                InstallEmail = root["caiDat"]["email"].AsString,
                 ValidUntilUtc = ParseTime(root["hieuLucDen"]),
                 SkillPackage = AdminSkillFormat.ParsePackage(root["goiSkill"]),
                 RemainingSkills = AdminSkillFormat.ParseNames(root["conLai"]),

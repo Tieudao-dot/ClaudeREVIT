@@ -50,3 +50,65 @@ Không sinh lại `test/mau/phong-bi-mau.json` (định dạng phong bì không 
 ### Chưa kiểm được
 
 Máy chủ Google thật (chỉ chạy với bản giả); phía C#.
+
+## Chặng 3: add-in và bộ cài (28/12/2026)
+
+### Đã làm
+
+| Phần | Ở đâu |
+| --- | --- |
+| Quyết định (hỏi key hay không, đọc trả lời, mã ngoại tuyến, giấy trên máy), giao diện dòng lệnh | `src/AIchatREVIT.Device/SetupKey.cs` |
+| Vỏ `.exe` net48 (WinExe), đọc `MachineGuid` bằng file dùng chung | `src/AIchatREVIT.SetupKey/`, `src/AIchatREVIT.Addin/WindowsMachineGuid.cs` |
+| Trang key, cổng ở `PrepareToInstall`, trang dữ liệu bản mới | `installer/AIchatREVIT.iss` (`#ifdef NeedKey`), `Vietnamese.isl` |
+| Liên hệ đọc từ `AddinInfo.cs` | `installer/read-contact.ps1` |
+| Đóng gói chỉ khi `-Official`; chương trình phụ build trong mọi lần build | `build.ps1` |
+| Ẩn nút "Nhập key", câu thẻ chờ duyệt mới | `DeviceCardsViewModel.cs`, `DeviceTexts.cs` |
+| Thử cài với chương trình phụ giả, chạy chương trình phụ thật một lần | `test-installer.ps1` mục 10, 11; `tests/AIchatREVIT.FakeSetupKey/` |
+| Checklist thử tay | `docs/checklist-key-cai-dat.md` |
+
+File trên máy khách (`%LocalAppData%\AIchatREVIT\thiet-bi\`): `chung-nhan-cai.json` (phong bì ký của lần nhập key đúng),
+`da-xin-key.txt` (đã gửi email cho mã máy này); mã ngoại tuyến đạt thì lưu vào `trang-thai.json` như add-in. Gỡ cài đặt
+không xoá các file này.
+
+Số (bảng (c)): dạng key ở `InstallKey` (`DeviceFormats.cs`), chờ máy chủ `DeviceLimits.ServerTimeout`; hạn mức email và số
+lần thử nằm ở máy chủ. Thêm một số kỹ thuật `DeviceLimits.SetupKeyWatchdog` = 60 giây (chương trình phụ tự thoát nếu kẹt).
+
+### Quyết định tự chọn và lệch so với kế hoạch
+
+- Liên hệ đi qua file `#include` (`/DKeyContactFile=`) thay vì `/DContactPhone=` trên dòng lệnh, để số 0 đầu số điện thoại
+  chắc chắn được giữ.
+- Bản `/DNeedKey` mà chương trình phụ báo "chưa nối": **chặn**.
+- Máy có trạng thái đã ký **Disabled** trên đĩa: giấy chứng nhận cũ không được dùng, phải hỏi máy chủ.
+- `trang-thai.json` `active` hay giấy chứng nhận: không gọi máy chủ.
+- Mã ngoại tuyến chỉ nhận khi trạng thái trong mã là Active (Disabled: báo khoá; Chờ duyệt: báo mã không hợp lệ).
+- Email chỉ được đánh dấu "đã gửi" khi máy chủ báo `daGui` / `daGuiTruocDo`; `chuaGui` thì lần sau gửi lại.
+- Trang key chỉ hiện câu hướng dẫn "Bộ cài đã gửi yêu cầu…" khi máy chủ xác nhận đã gửi (nếu không câu đó sai).
+- Nút "Thử lại" mang đúng chữ trong câu đã duyệt ("bấm Thử lại"). `{liên hệ}` ghép như `ChatTexts.ContactPhrase`.
+- Ô nhập key trong khung chat chỉ ẩn nút mở; đường `nhapKey` trong mã còn nguyên.
+
+### Câu không có trong bảng duyệt (dùng lại câu đang có)
+
+- Máy chủ bận (`BAN`, và giới hạn máy mới của `xinCaiDat`): câu "Máy chủ quản lý đang bận hoặc đã nhận quá nhiều yêu cầu.
+  Thử lại sau ít phút."
+- Mã ngoại tuyến sai / hết hạn / cũ / của máy khác, không đọc được mã máy, chưa nối máy chủ: câu của khung chat.
+- Trả lời không hợp lệ (sai chữ ký, sai máy, phát lại): dùng "Máy chủ quản lý chưa sẵn sàng. Liên hệ {liên hệ}." (câu
+  đang có của khung chat nói "add-in bỏ qua", không hợp ở bộ cài).
+
+### Test cũ đã sửa
+
+| Bài | Trước → sau | Vì sao |
+| --- | --- | --- |
+| `InstallerTests.Setup_InstallsPerUser_WithoutAdminRights` | cấm `SaveString*` và `Exec` → đúng một `SaveStringsToUTF8File` vào `{tmp}` (kèm `DeleteFile`) và đúng một `Exec` chương trình phụ | bộ cài phải chạy chương trình phụ và đưa key qua file |
+| `InstallerTests.Files_CopyEachRevitFolderRecursively_WithoutFileNames` | chỉ cho thêm dòng `HuongDan.txt` → cho thêm dòng `{#KeyHelperDir}\*` `dontcopy` và `#ifdef NeedKey` / `#endif` | đóng gói chương trình phụ |
+| `DeviceChatTests.PendingMachine_ShowsTheLockCard_AndTheKeyUnlocksTheChat` | thẻ có nút "Nhập key", bấm nút rồi gõ → không có nút; gõ thẳng vào đường còn trong mã | C1 |
+
+### Log của bộ cài
+
+`SetupLogging=yes` ghi dòng lệnh của bộ cài, nên key truyền bằng `/KEYCAI=` nằm trong log ở `%TEMP%`. Không tránh được nếu
+không tắt log. Key chỉ cho cài đúng một máy. Key gõ trong trang key và key đưa cho chương trình phụ không vào log.
+
+### Chưa kiểm được
+
+Inno Setup chưa biên dịch và phần Pascal chưa chạy (máy Linux); `test-installer.ps1`, `build.ps1 -Official` chưa chạy;
+chương trình phụ net48 chỉ biên dịch, chưa chạy trên Windows; trang key bằng mắt (tỷ lệ phóng to); `SendMessage` WM_COPY
+chép mã máy; phần mềm diệt virus; máy chủ Google thật; Revit thật.

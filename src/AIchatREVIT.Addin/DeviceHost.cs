@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Win32;
 using AIchatREVIT.Agent;
 using AIchatREVIT.Chat.Device;
 using AIchatREVIT.Chat.Mvvm;
@@ -199,7 +198,7 @@ namespace AIchatREVIT.Addin
             string? code = null;
             if (config.IsConnected)
             {
-                code = MachineIdentity.Resolve(ReadMachineGuid(), folder.Length > 0 ? folder : null);
+                code = MachineIdentity.Resolve(WindowsMachineGuid.Read(), folder.Length > 0 ? folder : null);
             }
 
             string? running;
@@ -254,23 +253,6 @@ namespace AIchatREVIT.Addin
 
             ClaudeInstallation installation = await claude.GetAsync(false, cancellationToken).ConfigureAwait(false);
             return installation.Version.ToString();
-        }
-
-        /// <summary><c>HKLM\SOFTWARE\Microsoft\Cryptography\MachineGuid</c>, khung nhìn 64 bit (giao-thuc.md mục 6). Không cần admin.</summary>
-        private static string? ReadMachineGuid()
-        {
-            try
-            {
-                using (RegistryKey root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64))
-                using (RegistryKey? key = root.OpenSubKey(@"SOFTWARE\Microsoft\Cryptography", false))
-                {
-                    return key?.GetValue("MachineGuid") as string;
-                }
-            }
-            catch (Exception)
-            {
-                return null;
-            }
         }
 
         /// <summary>Các đời Revit có file AIchatREVIT.addin trong thư mục add-in của người dùng (cột Đời Revit).</summary>

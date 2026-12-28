@@ -357,9 +357,8 @@ Làm trên máy Windows có Revit, sau khi cài **bản chính thức** (mục 8
 2. Bấm **Gửi yêu cầu kích hoạt**.
    → Thẻ báo đã gửi; hộp thư cậu nhận email "Có máy mới xin kích hoạt" (có key dự phòng); trang **Thiết bị** có dòng mới:
    cùng mã máy, Tên máy, User Windows, Trạng thái **Chờ duyệt**.
-3. Cấp quyền, chọn một trong hai:
-   - Sheet: ô Trạng thái của dòng đó chọn **Active**, rồi trong khung chat bấm **Kiểm tra lại**;
-   - key: trong khung chat bấm **Nhập key**, dán key trong email, bấm Kích hoạt.
+3. Cấp quyền: ở Sheet, ô Trạng thái của dòng đó chọn **Active**, rồi trong khung chat bấm **Kiểm tra lại**. (Bản tới
+   26.12.10 còn có nút **Nhập key** để dán key trong email; bản sau đã ẩn nút này.)
    → Thẻ biến mất, ô nhập mở, gõ "xin chào" gửi được. Trang Nhật ký có dòng tương ứng.
    Máy đã Active thì khung chat không có nút hỏi lại máy chủ. Add-in tự hỏi: 5–60 giây sau khi mở Revit, rồi mỗi 60
    phút, và lúc khách bấm Gửi nếu lần hỏi trước đã quá 15 phút. Cách nhanh nhất để thấy thay đổi ở các bước 4, 5 dưới
@@ -525,7 +524,8 @@ vào ô cũng được. Không dán link tải, mật khẩu, key hay khóa vào
 2. Mở Sheet, dòng của máy đó: Trạng thái **Chờ duyệt** → chọn **Active**. Chọn Thời hạn nếu bán theo hạn.
 3. Khách bấm "Kiểm tra lại" (hoặc đợi tối đa 60 phút, hoặc mở lại Revit) là dùng được.
 
-Không muốn đợi? Gửi khách **key** trong email; khách nhập key là Active ngay, không cần cậu mở Sheet.
+Khách đang dùng bản tới 26.12.10 thì có thể gửi **key** trong email để khách nhập trong khung chat. Bản sau đã ẩn nút
+"Nhập key": muốn mở máy thì đổi Trạng thái (hoặc gửi mã ngoại tuyến cho máy không có mạng).
 
 Cấp thêm "Thư mục dự án" cho máy đó: trang **Tính năng**, tick ô của máy (mục 10.5).
 
@@ -674,6 +674,9 @@ biến mất mà không báo gì (kể cả máy của cậu).
    mới": link sẽ đổi).
 4. Mở `?action=ping`: phải thấy `"banMayChu":"1.2.0"`.
 5. Tải lại trang Sheet: menu **AIchatREVIT** có thêm **Gửi lại key cài đặt**.
+
+Máy khách **không có mạng** lúc cài: tạo mã ngoại tuyến cho mã máy đó (menu đang có) rồi gửi cả đoạn `AICR1.…`; khách
+dán vào ô key của bộ cài. Mã này cũng mở máy luôn (tối đa 30 ngày).
 
 **Sau khi có bộ cài mới, mỗi máy mới cậu có hai việc:**
 

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Chương trình phụ của bộ cài chính thức: xin và kiểm key cài đặt (docs/key-cai-dat/ke-hoach.md). WinExe: không hiện cửa sổ nào.
+    Chỉ là vỏ: mọi quyết định nằm ở src/AIchatREVIT.Device/SetupKey.cs. Không được chép vào máy khách (bộ cài giải nén vào thư mục
+    tạm), chỉ đóng gói khi build.ps1 -Official, kèm đúng AIchatREVIT.Device.dll đã nhúng cấu hình máy chủ của bản Revit 2024.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>AIchatREVIT.SetupKey</RootNamespace>
+    <AssemblyName>AIchatREVIT.SetupKey</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AIchatREVIT.Device\AIchatREVIT.Device.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Đọc MachineGuid bằng đúng mã của add-in. -->
+    <Compile Include="..\AIchatREVIT.Addin\WindowsMachineGuid.cs" Link="Shared\WindowsMachineGuid.cs" />
+  </ItemGroup>
+</Project>
