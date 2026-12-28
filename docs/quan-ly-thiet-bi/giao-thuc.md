@@ -16,6 +16,7 @@ Mọi số "v" trong file này là `1`. Đổi định dạng thì tăng số n�
 | Nội dung | `Convert.FromBase64String(noiDung)` → UTF-8 → JSON (mục 5); kiểm `maMay`, `nonce`, `loai` |
 | Mã máy | `RVT-` + 12 hex đầu (chữ hoa) của SHA-256(UTF-8 `"AIchatREVIT/ma-may/v1|" + MachineGuid đã chuẩn hóa`) (mục 6) |
 | Key | Add-in **không** tính được key (không có chuỗi bí mật); chỉ chuẩn hóa chữ khách gõ rồi gửi lên (mục 7) |
+| Key cài đặt | Bộ cài hỏi `xinCaiDat`, kiểm key bằng `keyCaiDat` (mục 2.5, 7.1); key cài đặt không kích hoạt máy |
 | Mã ngoại tuyến | `AICR1.<noiDung>.<chuKy>`, kiểm như phong bì (mục 8) |
 | Thư viện | Không cần gói ngoài: `RSA`, `SHA256`, `HttpClient`, `Convert` có trên .NET Framework 4.8, .NET Standard 2.0, .NET 8, .NET 10 |
 
@@ -35,16 +36,17 @@ Add-in viết cứng link này trong DLL; chưa có link thật thì add-in coi 
 | Trường | Kiểu | Bắt buộc | Giới hạn, chuẩn hóa ở máy chủ |
 | --- | --- | --- | --- |
 | `v` | số | có | phải là số `1` (chuỗi `"1"` cũng nhận; kiểu khác như `[1]`, `true` bị từ chối `YEU_CAU_HONG`) |
-| `viec` | chuỗi | có | `trangThai`, `xinKichHoat`, `nhapKey`, `goiSkill`, `daGo`, `ping` |
+| `viec` | chuỗi | có | `trangThai`, `xinKichHoat`, `nhapKey`, `goiSkill`, `daGo`, `ping`; từ máy chủ 1.2.0 thêm `xinCaiDat`, `keyCaiDat` |
 | `maMay` | chuỗi | có (trừ `ping`) | `RVT-XXXX-XXXX-XXXX`, hex; máy chủ cắt khoảng trắng và đổi chữ hoa |
-| `nonce` | chuỗi | có với `trangThai`, `xinKichHoat`, `nhapKey`, `goiSkill`; không cần với `daGo` | 16–64 ký tự `A–Z a–z 0–9 _ -`; add-in sinh ngẫu nhiên **mỗi lần gọi** (vd 16 byte `RandomNumberGenerator` → hex) |
+| `nonce` | chuỗi | có với `trangThai`, `xinKichHoat`, `nhapKey`, `goiSkill`, `xinCaiDat`, `keyCaiDat`; không cần với `daGo` | 16–64 ký tự `A–Z a–z 0–9 _ -`; add-in sinh ngẫu nhiên **mỗi lần gọi** (vd 16 byte `RandomNumberGenerator` → hex) |
 | `tenMay` | chuỗi | không (nên gửi) | `Environment.MachineName`; máy chủ bỏ ký tự điều khiển, cắt 100 ký tự |
 | `userWindows` | chuỗi | không (nên gửi) | `Environment.UserName`, ghi nguyên văn (Đ7); cắt 100 ký tự |
 | `phienBan` | chuỗi | không (nên gửi) | phiên bản add-in, vd `0.1.0`; cắt 32 ký tự |
 | `doiRevit` | mảng chuỗi | không (nên gửi) | các đời Revit có add-in trên máy, vd `["2024","2026"]`; mỗi phần tử đúng 4 chữ số, tối đa 10, máy chủ bỏ trùng và xếp tăng |
 | `doiRevitDangChay` | chuỗi | không (nên gửi) | đời Revit của phiên đang hỏi, 4 chữ số |
 | `banClaudeCode` | chuỗi | không | số phiên bản `claude --version` (chỉ số); cắt 32 ký tự |
-| `key` | chuỗi | có với `nhapKey` | chữ khách gõ, tối đa 64 ký tự (mục 7) |
+| `key` | chuỗi | có với `nhapKey`, `keyCaiDat` | chữ khách gõ, tối đa 64 ký tự (mục 7, 7.1) |
+| `guiEmail` | bool | không (chỉ `xinCaiDat`) | mặc định `true`; chỉ đúng boolean `false` mới là "chỉ hỏi, không gửi email" (kiểu khác, vd chuỗi `"false"`, tính như `true`) |
 | `ten` | mảng chuỗi | có với `goiSkill` | tên skill `Admin` cần tải (mục 2.4); máy chủ bỏ tên sai luật, bỏ trùng, giữ tối đa 20 |
 
 Trường không gửi hoặc rỗng thì máy chủ **giữ** giá trị cũ trên Sheet, không xóa.
@@ -63,6 +65,8 @@ Mẫu thân `trangThai`:
 | `xinKichHoat` | Nút "Gửi yêu cầu kích hoạt" | Máy mới: thêm dòng Chờ duyệt (tối đa 30 máy mới mỗi giờ cho cả máy chủ) và email chủ dự án. Trả thêm `daGuiEmail` |
 | `nhapKey` | Khách nhập key | Key đúng: Active ngay (máy chưa có dòng thì thêm dòng). Disabled thắng key. Tối đa 10 lần mỗi máy mỗi giờ |
 | `goiSkill` | Tải nội dung skill `Admin` (phần D, mục 2.4) | Không ghi gì |
+| `xinCaiDat` | Bộ cài hỏi máy có cần key không và xin key (mục 2.5) | Máy mới cần key: thêm dòng Chờ duyệt; email chủ dự án |
+| `keyCaiDat` | Bộ cài kiểm key cài đặt (mục 2.5) | Key đúng: ô Nhập key cài lúc (máy chưa có dòng thì thêm dòng Chờ duyệt). **Không đổi Trạng thái** |
 | `daGo` | Bộ cài báo đã gỡ | Chỉ ghi chú ô Đã gỡ lúc của dòng đã có; không đổi trạng thái, không thêm dòng; tối đa một lần mỗi 10 phút mỗi máy |
 | `ping` | Kiểm máy chủ sống | Không ghi gì; trả JSON **không ký** (mục 2.3) |
 
@@ -78,7 +82,7 @@ Mẫu thân `trangThai`:
 Trả JSON thường, **không ký**, không có dữ liệu máy nào. Add-in không được đổi trạng thái gì theo `ping`.
 
 ```json
-{"v":1,"ready":true,"lucMayChu":"2026-12-09T03:00:00Z","banMayChu":"1.1.0","thieu":[]}
+{"v":1,"ready":true,"lucMayChu":"2026-12-09T03:00:00Z","banMayChu":"1.2.0","thieu":[]}
 ```
 
 `ready` = có khóa riêng ký được, có chuỗi bí mật của key, đã dựng Sheet. `thieu` liệt kê phần còn thiếu (tên thuộc tính
@@ -113,6 +117,55 @@ có trong `skills-admin\` rồi xin nội dung của skill thiếu hoặc đã �
 - `noiDung` là chuỗi đã chuẩn hóa xuống dòng `\n`; `sha256` = SHA-256 của **UTF-8** đúng chuỗi đó. Add-in ghi nguyên các
   byte UTF-8 này (không BOM, không đổi xuống dòng) vào `SKILL.md`, nên băm lại file trên đĩa phải ra đúng `sha256`.
 
+### 2.5. `xinCaiDat` và `keyCaiDat` (key lúc cài đặt, máy chủ 1.2.0)
+
+Hai việc của **bộ cài** bản chính thức. Không đổi việc cũ, không đổi số `v`. Trường máy (`tenMay`, `userWindows`,
+`phienBan` = phiên bản bộ cài, `doiRevit` = các đời sắp cài) gửi như `xinKichHoat`; `banClaudeCode`, `doiRevitDangChay`
+không cần. Mỗi lần gọi một `nonce` mới.
+
+```json
+{"v":1,"viec":"xinCaiDat","maMay":"RVT-78ED-5F4C-DB8A","nonce":"5d41402abc4b2a76b9719d911017c592",
+ "tenMay":"MAY-THU-01","userWindows":"nguoidungthu","phienBan":"26.12.11","doiRevit":["2024"],"guiEmail":true}
+```
+
+```json
+{"v":1,"viec":"keyCaiDat","maMay":"RVT-78ED-5F4C-DB8A","nonce":"7d793037a0760186574b0282f2f435e7",
+ "tenMay":"MAY-THU-01","userWindows":"nguoidungthu","phienBan":"26.12.11","doiRevit":["2024"],
+ "key":"CD-6NS5-CBKV-87AS-RET3"}
+```
+
+Trả lời là phong bì (mục 4), `loai` = `xinCaiDat` / `keyCaiDat`. **`may` luôn là `null`** ở hai việc này, kể cả khi lỗi:
+phong bì của bộ cài không mang trạng thái máy và không được ghi đè file trạng thái của add-in (mục 5). Kiểm đủ mục 4.1
+(chữ ký, `maMay`, `nonce`, `loai`) rồi mới tin.
+
+**Nội dung đã giải của `xinCaiDat` (`ketQua: "ok"`)** có thêm trường `caiDat`:
+
+```json
+{"v":1,"loai":"xinCaiDat","ketQua":"ok","maLoi":null,"maMay":"RVT-78ED-5F4C-DB8A",
+ "nonce":"5d41402abc4b2a76b9719d911017c592","lucMayChu":"2026-12-09T03:00:00Z","may":null,
+ "caiDat":{"canKey":true,"email":"daGui"}}
+```
+
+| `caiDat` | Kiểu | Ý nghĩa |
+| --- | --- | --- |
+| `canKey` | bool | `false`: máy đang Active, hoặc đã từng nhập key cài đúng → cài luôn. `true`: phải nhập key |
+| `email` | chuỗi / null | `"daGui"`: vừa gửi key vào email chủ dự án. `"daGuiTruocDo"`: đã gửi trong 30 phút gần đây, hoặc `guiEmail: false` mà máy này đã từng được gửi. `"chuaGui"`: không gửi được (hết hạn mức, lỗi gửi thư); dòng trên Sheet vẫn có. `null`: `canKey` là `false`, hoặc `guiEmail: false` mà chưa gửi lần nào |
+
+Thứ tự máy chủ xét `xinCaiDat`: máy Disabled (một dòng Disabled là đủ) → `MAY_BI_KHOA`, không ghi, không gửi gì → Active
+hoặc đã có ô "Nhập key cài lúc" → `canKey: false` → thiếu chuỗi bí mật → `CHUA_CAU_HINH` → máy mới: tính vào giới hạn 30
+máy mới mỗi giờ (chung với `xinKichHoat`), quá thì `QUA_GIOI_HAN`; không thì thêm dòng Chờ duyệt có Ngày xin → email
+(trừ khi `guiEmail: false`). Email dùng chung hạn mức với email xin kích hoạt (10 mỗi giờ, 40 mỗi ngày); chống trùng 1
+email mỗi máy mỗi 30 phút tính riêng cho từng loại email.
+
+**`keyCaiDat`:** `ketQua: "ok"` nghĩa là key đúng, cho cài (không có `caiDat`). Lỗi: `KEY_SAI_DINH_DANG` (không tính số
+lần), `QUA_GIOI_HAN` (quá 10 lần mỗi máy mỗi giờ, đếm riêng với `nhapKey`; key đúng cũng phải đợi), `KEY_SAI` (không cho
+biết gì thêm, kể cả máy đang khóa), `MAY_BI_KHOA` (key đúng nhưng máy Disabled), `CHUA_CAU_HINH`, `BAN`,
+`CHUA_DUNG_SHEET`. Key đúng **không bao giờ** đổi Trạng thái: máy vẫn Chờ duyệt tới khi chủ dự án chọn Active.
+
+Đã dán mã mới mà chưa chạy `kiemTraMayChu` (Sheet thiếu cột "Nhập key cài lúc"): hai việc này trả `CHUA_DUNG_SHEET`; việc
+cũ chạy như thường. Máy chủ còn bản 1.1.0 trả `VIEC_LA` (có ký, `maMay` và `nonce` là `null`, nên không qua bước 5 của
+mục 4.1): bộ cài nên coi là "máy chủ quản lý chưa sẵn sàng".
+
 ## 3. Chuyển hướng của web app
 
 Google trả nội dung web app qua một lần chuyển hướng: lời gọi tới `script.google.com/macros/s/…/exec` nhận `302 Found`
@@ -137,7 +190,7 @@ không sao).
 
 ## 4. Phong bì
 
-Mọi trả lời của `trangThai`, `xinKichHoat`, `nhapKey`, `daGo` (kể cả lỗi) là phong bì:
+Mọi trả lời của `trangThai`, `xinKichHoat`, `nhapKey`, `daGo`, `xinCaiDat`, `keyCaiDat` (kể cả lỗi) là phong bì:
 
 ```json
 {"v":1,"noiDung":"eyJ2IjoxLCJsb2FpIjoidHJhbmdUaGFpIiwi…","chuKy":"Jr0k…=="}
@@ -268,7 +321,8 @@ như "máy chủ quản lý chưa sẵn sàng", **không** đổi trạng thái 
 | `maMay` | chuỗi / null | mã máy đã chuẩn hóa; `null` khi không đọc được |
 | `nonce` | chuỗi / null | chép nguyên `nonce` của yêu cầu; `null` khi không có hoặc sai dạng, và với mã ngoại tuyến |
 | `lucMayChu` | chuỗi | giờ máy chủ lúc trả lời (mục 5.4) |
-| `may` | đối tượng / null | trạng thái máy (5.1); `null` khi lỗi xảy ra trước lúc đọc được dòng máy, với `daGo`, và với `KEY_SAI` |
+| `may` | đối tượng / null | trạng thái máy (5.1); `null` khi lỗi xảy ra trước lúc đọc được dòng máy, với `daGo`, với `KEY_SAI`, và luôn `null` với `xinCaiDat`, `keyCaiDat` |
+| `caiDat` | đối tượng | chỉ có ở `xinCaiDat` khi `ok` (mục 2.5) |
 | `daGuiEmail` | bool | chỉ có ở `xinKichHoat`: máy chủ vừa gửi email cho chủ dự án (false khi chống trùng / đủ giới hạn / gửi lỗi / máy đã Active / Disabled) |
 | `hieuLucDen` | chuỗi | chỉ có ở mã ngoại tuyến (mục 8) |
 | `goiSkill`, `conLai` | mảng | chỉ có ở `goiSkill` (mục 2.4) |
@@ -344,13 +398,13 @@ Tin nhắn:
 | `MA_MAY_SAI` | `maMay` sai dạng | như trên |
 | `NONCE_SAI` | thiếu hoặc sai dạng `nonce` (phong bì có `nonce: null`, không qua bước 5 của mục 4.1: xem đoạn cuối mục 4.1) | như trên |
 | `QUA_DAI` | thân quá 8.192 ký tự | như trên |
-| `KEY_SAI_DINH_DANG` | `key` không đọc được thành 16 chữ hợp lệ | "Key không đúng dạng XXXX-XXXX-XXXX-XXXX" |
+| `KEY_SAI_DINH_DANG` | `key` không đọc được thành 16 chữ hợp lệ (`keyCaiDat`: `CD` + 16 chữ) | "Key không đúng dạng XXXX-XXXX-XXXX-XXXX" (bộ cài: câu ở `docs/key-cai-dat/cho-duyet.md`) |
 | `KEY_SAI` | key không khớp mã máy (`may: null`) | "Key không đúng" |
-| `MAY_BI_KHOA` | key đúng nhưng máy Disabled (`may` có thật) | cập nhật trạng thái; thẻ Bị khóa |
-| `QUA_GIOI_HAN` | `xinKichHoat`: đủ 30 máy mới trong giờ; `nhapKey`: đủ 10 lần trong giờ cho máy này | "Thử lại sau ít phút" |
+| `MAY_BI_KHOA` | key đúng nhưng máy Disabled (`may` có thật; với `keyCaiDat` là `null`); `xinCaiDat`: máy Disabled | cập nhật trạng thái; thẻ Bị khóa |
+| `QUA_GIOI_HAN` | `xinKichHoat`, `xinCaiDat`: đủ 30 máy mới trong giờ; `nhapKey`, `keyCaiDat`: đủ 10 lần trong giờ cho máy này (đếm riêng) | "Thử lại sau ít phút" |
 | `BAN` | máy chủ đang bận (chờ khóa quá 8 giây) | thử lại sau (giãn cách), giữ trạng thái đã lưu |
 | `CHUA_DUNG_SHEET` | chủ dự án chưa chạy `kiemTraMayChu` | "Máy chủ quản lý chưa sẵn sàng" |
-| `CHUA_CAU_HINH` | thiếu chuỗi bí mật (với `nhapKey`); lỗi không ký khi thiếu khóa riêng | như trên |
+| `CHUA_CAU_HINH` | thiếu chuỗi bí mật (với `nhapKey`, `keyCaiDat`, `xinCaiDat` khi cần key); lỗi không ký khi thiếu khóa riêng | như trên |
 | `LOI_MAY_CHU` | lỗi khác của máy chủ | như trên |
 
 Add-in hiện chữ **của chính add-in** theo `maLoi`, không hiện chữ nào lấy từ máy chủ ngoài nội dung tin nhắn.
@@ -494,6 +548,27 @@ Ví dụ số với **chuỗi bí mật THỬ** (bịa cho tài liệu và test,
 | HMAC-SHA256 (hex) | `149f72cb3cccb23c76d6b6c2d6a60518857c3e8fb817ca37dbc727223562be0d` |
 | Key | `4LHR-7LTW-TLT5-SXQQ` |
 
+### 7.1. Key cài đặt (máy chủ 1.2.0)
+
+Cùng cách tính và cùng chuỗi bí mật, khác hai điểm: **dữ liệu** của HMAC là `cai-dat|` + mã máy đã chuẩn hóa, và key viết
+`CD-` + 4 nhóm. Vì dữ liệu khác nhau, key cài đặt không dùng được cho `nhapKey` và key kích hoạt không dùng được cho
+`keyCaiDat`. Key gắn với một máy, không hết hạn.
+
+Chuẩn hóa chữ khách gõ: đổi chữ hoa; bỏ mọi khoảng trắng, `-`, `_`, `.`, `,`; phải còn đúng **18** ký tự, mở đầu `CD`,
+16 ký tự sau thuộc bảng chữ của key; viết lại `CD-XXXX-XXXX-XXXX-XXXX`. Sai dạng thì không gửi (máy chủ trả
+`KEY_SAI_DINH_DANG`). Chữ tối đa 64 ký tự trước khi chuẩn hóa.
+
+Ví dụ với **chuỗi bí mật THỬ** ở trên:
+
+| Bước | Giá trị |
+| --- | --- |
+| Dữ liệu | `cai-dat|RVT-78ED-5F4C-DB8A` |
+| HMAC-SHA256 (hex) | `253035263b31518bb321e754c38f0ceef873b175992b51b3f9f1e6b106237cd0` |
+| Key cài đặt | `CD-6NS5-CBKV-87AS-RET3` |
+
+Khách chép cả đoạn `AICR1.…` (mã ngoại tuyến, mục 8) vào ô key của bộ cài thì bộ cài tự kiểm như mục 8, không gửi lên
+máy chủ.
+
 ## 8. Mã ngoại tuyến
 
 Cho máy không bao giờ có mạng (`spec.md` mục 9.2). Chủ dự án gõ mã máy vào ô "Mã máy cần mã ngoại tuyến" (trang Tổng
@@ -539,6 +614,7 @@ File đi kèm mỗi bản phát hành ở repo phát hành công khai (khi chủ
 - Phần D (thêm 09/12/2026, nhánh `rvt/qltb-skill-admin`): `may.skill` (mục 5.5) và việc `goiSkill` (mục 2.4). Thêm
   trường và thêm việc, không đổi số `v`.
 - Quyền tính năng theo máy (thêm 26/12/2026): `may.tinhNang` (mục 5.6). Thêm trường, không đổi số `v`.
+- Key lúc cài đặt (thêm 28/12/2026, máy chủ 1.2.0): việc `xinCaiDat`, `keyCaiDat` (mục 2.5, 7.1). Thêm việc, không đổi số `v`.
 - Chưa có: email tuần, thống kê Tổng quan, bản thử theo máy, sao
   lưu tự động, lệnh hỏi bản mới trong MCP server. Thêm các phần này không đổi số `v` nếu chỉ thêm trường.
 

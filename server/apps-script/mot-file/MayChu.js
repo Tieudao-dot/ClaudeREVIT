@@ -25,7 +25,7 @@
  */
 const CAU_HINH = Object.freeze({
   // Số phiên bản mã máy chủ, hiện ở ?action=ping. Tăng khi dán mã mới.
-  banMayChu: '1.1.0',
+  banMayChu: '1.2.0',
   // Trường "v" của yêu cầu, phong bì, nội dung phong bì, latest.json (docs/quan-ly-thiet-bi/giao-thuc.md).
   dinhDang: 1,
 
@@ -79,6 +79,8 @@ const CAU_HINH = Object.freeze({
     { khoa: 'ngayBatDau', tieuDe: 'Ngày bắt đầu', ai: 'mayChu' },
     { khoa: 'hetHan', tieuDe: 'Hết hạn', ai: 'mayChu' },
     { khoa: 'conLai', tieuDe: 'Còn lại (ngày)', ai: 'congThuc' },
+    // Key lúc cài đặt (28/12/2026). Để cuối danh sách: Sheet mới và Sheet đang có đều thêm cột này ở cuối.
+    { khoa: 'keyCaiLuc', tieuDe: 'Nhập key cài lúc', ai: 'mayChu' },
   ]),
   // Cột chủ dự án sửa mà Nhật ký ghi lại (spec.md mục 5.3).
   cotGhiNhatKyKhiSua: Object.freeze(['trangThai', 'capNhatLenBan', 'kieuThongBao', 'thongBao', 'thoiHan', 'ngayBatDau']),
@@ -189,6 +191,10 @@ const CAU_HINH = Object.freeze({
   soDoiRevitToiDa: 10,
   doDaiKeyGoToiDa: 64,
   nhapKeyToiDaMoiGio: 10, // số lần nhập key mỗi máy mỗi giờ (chờ duyệt: khách thấy "thử quá nhiều lần")
+  // Key lúc cài đặt (giao-thuc.md mục 7.1; con số duyệt ở docs/key-cai-dat/cho-duyet.md).
+  keyCaiDatToiDaMoiGio: 10, // số lần nhập key cài mỗi máy mỗi giờ, đếm riêng với nhapKey
+  tienToKeyCaiDat: 'CD', // key cài đặt: CD-XXXX-XXXX-XXXX-XXXX
+  duLieuKeyCaiDat: 'cai-dat|', // đứng trước mã máy khi tính HMAC, để hai loại key không thay nhau được
   daGoChongTrungPhut: 10, // một máy ghi "đã gỡ" tối đa một lần mỗi 10 phút
   nhatKyMotLanGiay: 21600, // sự kiện lặp (hết hạn, nhiều dòng, báo phiên bản) ghi tối đa 6 giờ một lần mỗi máy
   soDongNhatKyDemEmail: 1000, // đếm email trong ngày bằng cách đọc chừng này dòng cuối Nhật ký
@@ -200,7 +206,7 @@ const CAU_HINH = Object.freeze({
  * AIchatREVIT — máy chủ quản lý thiết bị. Tên file trong trình sửa Apps Script: ChayTay
  *
  * Hàm chủ dự án chạy tay (từ menu "AIchatREVIT" trong Sheet hoặc từ trình sửa Apps Script): kiemTraMayChu, dungSheet
- * (ở file Sheet), taoMaNgoaiTuyen. Kết quả hiện ở hộp thông báo của Sheet; chạy từ trình sửa thì xem ở Nhật ký thực thi.
+ * (ở file Sheet), taoMaNgoaiTuyen, guiLaiKeyCaiDat. Kết quả hiện ở hộp thông báo của Sheet; chạy từ trình sửa thì xem ở Nhật ký thực thi.
  */
 
 /** Sheet mở ra: thêm menu AIchatREVIT (bộ kích hoạt đơn giản của Google, tự chạy). */
@@ -209,6 +215,7 @@ function onOpen() {
     SpreadsheetApp.getUi().createMenu('AIchatREVIT')
       .addItem('Kiểm tra máy chủ', 'kiemTraMayChu')
       .addItem('Tạo mã ngoại tuyến', 'taoMaNgoaiTuyen')
+      .addItem('Gửi lại key cài đặt', 'guiLaiKeyCaiDat')
       .addItem('Kiểm tra trang Skill', 'kiemTraSkill')
       .addItem('Dựng lại cấu trúc Sheet', 'dungSheet')
       .addToUi();
@@ -455,6 +462,42 @@ function taoMaNgoaiTuyen() {
   return maNgoaiTuyen;
 }
 
+/**
+ * Gửi lại key cài đặt (email thất lạc): đọc mã máy ở ô "Mã máy cần gửi lại key cài đặt" (trang Tổng quan), gửi key vào
+ * email chủ dự án. Không đổi trạng thái, không thêm dòng. Máy Disabled thì từ chối. Không tính vào hạn mức email xin.
+ * Trả key đã gửi, hoặc null.
+ */
+function guiLaiKeyCaiDat() {
+  const tieuDe = 'Gửi lại key cài đặt';
+  CacheService.getScriptCache().remove('tongQuan');
+  const maMay = chuanHoaMaMay(docTongQuan_().maMayKeyCai);
+  if (!maMay) {
+    baoChoChuDuAn_(tieuDe, ['Ô "' + NHAN_TONG_QUAN.maMayKeyCai +
+      '" ở trang Tổng quan chưa có mã máy đúng dạng RVT-XXXX-XXXX-XXXX.']);
+    return null;
+  }
+  const biMat = docBiMatKey_();
+  if (biMat === null) {
+    baoChoChuDuAn_(tieuDe, ['Máy chủ chưa đủ khóa: chạy Kiểm tra máy chủ trước.']);
+    return null;
+  }
+  const bang = docTrangThietBi_();
+  const chinh = dongChinhCuaMay_(bang, timCacDongMay_(bang, maMay));
+  if (chinh.trangThai === 'disabled') {
+    baoChoChuDuAn_(tieuDe, ['Máy ' + maMay + ' đang Disabled: đổi Trạng thái trước nếu muốn mở lại.']);
+    return null;
+  }
+  const dong = chinh.chiSo < 0 ? {} : docDongMay_(bang, chinh.chiSo);
+  const key = tinhKeyCaiDat(maMay, biMat);
+  guiEmailKeyCai_({ maMay: maMay, tenMay: chuoiTuO_(dong.tenMay), userWindows: chuoiTuO_(dong.userWindows),
+    doiRevit: chuoiTuO_(dong.doiRevit), phienBan: chuoiTuO_(dong.phienBan) }, key, Date.now());
+  ghiNhatKy(maMay, SU_KIEN_GUI_LAI_KEY_CAI, '');
+  ghiOTongQuan_('maMayKeyCai', '');
+  baoChoChuDuAn_(tieuDe, ['Đã gửi key cài đặt của máy ' + maMay + ' vào email của cậu.'].concat(
+    chinh.chiSo < 0 ? ['Chú ý: máy này chưa có dòng nào ở trang Thiết bị. Kiểm lại mã máy đã gõ.'] : []));
+  return key;
+}
+
 // ===== Từ src/Email.js =====
 /**
  * AIchatREVIT — máy chủ quản lý thiết bị. Tên file trong trình sửa Apps Script: Email
@@ -480,6 +523,26 @@ function guiEmail_(tieuDe, noiDung) {
 }
 
 /**
+ * Hạn mức chung của hai loại email xin (kích hoạt, key cài đặt): số email trong ngày, hạn mức gửi mail của Google, số
+ * email trong giờ. Còn thì tính một lượt của giờ này và trả true; hết thì ghi Nhật ký, trả false.
+ */
+function conHanMucEmailXin_(boNho, bayGio) {
+  if (demEmailHomNay_(bayGio) >= CAU_HINH.email.toiDaMoiNgay) {
+    ghiNhatKyMotLan('', 'Không gửi email xin: đủ số email trong ngày', String(CAU_HINH.email.toiDaMoiNgay), 'ngay');
+    return false;
+  }
+  if (MailApp.getRemainingDailyQuota() < CAU_HINH.email.chuaLaiHanMuc) {
+    ghiNhatKyMotLan('', 'Không gửi email xin: sắp hết hạn mức gửi mail của Google', '', 'hanMuc');
+    return false;
+  }
+  if (!demTrongCuaSo(boNho, 'emailGio', CAU_HINH.email.toiDaMoiGio, 3600, bayGio)) {
+    ghiNhatKyMotLan('', 'Không gửi email xin: đủ số email trong giờ', String(CAU_HINH.email.toiDaMoiGio), 'gio');
+    return false;
+  }
+  return true;
+}
+
+/**
  * Email báo máy mới xin kích hoạt, có key dự phòng. Giới hạn: một máy tối đa một email mỗi 30 phút; cả máy chủ tối đa
  * 10 email mỗi giờ và 40 email mỗi ngày; chừa lại hạn mức gửi mail của Google. Gọi trong lúc giữ khóa LockService.
  * Trả true nếu đã gửi.
@@ -491,16 +554,7 @@ function guiEmailXinKichHoat_(dong, bayGio) {
   if (boNho.get(khoaChongTrung) !== null) {
     return false;
   }
-  if (demEmailHomNay_(bayGio) >= CAU_HINH.email.toiDaMoiNgay) {
-    ghiNhatKyMotLan('', 'Không gửi email xin: đủ số email trong ngày', String(CAU_HINH.email.toiDaMoiNgay), 'ngay');
-    return false;
-  }
-  if (MailApp.getRemainingDailyQuota() < CAU_HINH.email.chuaLaiHanMuc) {
-    ghiNhatKyMotLan('', 'Không gửi email xin: sắp hết hạn mức gửi mail của Google', '', 'hanMuc');
-    return false;
-  }
-  if (!demTrongCuaSo(boNho, 'emailGio', CAU_HINH.email.toiDaMoiGio, 3600, bayGio)) {
-    ghiNhatKyMotLan('', 'Không gửi email xin: đủ số email trong giờ', String(CAU_HINH.email.toiDaMoiGio), 'gio');
+  if (!conHanMucEmailXin_(boNho, bayGio)) {
     return false;
   }
   const biMat = docBiMatKey_();
@@ -520,7 +574,7 @@ function guiEmailXinKichHoat_(dong, bayGio) {
     'Duyệt: mở Sheet, trang "' + CAU_HINH.trang.thietBi + '", đổi ô Trạng thái của dòng này thành Active.',
     layBangTinh_().getUrl(),
     '',
-    'Key dự phòng của máy này: ' + key,
+    'Key kích hoạt dự phòng (chỉ dùng cho add-in còn nút "Nhập key", tới bản 26.12.10): ' + key,
     'Tên máy và user do máy tự khai. Chỉ gửi key cho đúng người xin, sau khi đã hỏi lại qua kênh liên lạc riêng.',
   ].join('\n');
   try {
@@ -534,6 +588,52 @@ function guiEmailXinKichHoat_(dong, bayGio) {
   boNho.put(khoaChongTrung, '1', CAU_HINH.email.chongTrungPhut * 60);
   ghiNhatKy(maMay, SU_KIEN_EMAIL_XIN, ten);
   return true;
+}
+
+/**
+ * Gửi email có key cài đặt vào email chủ dự án. thongTin: { maMay, tenMay, userWindows, doiRevit, phienBan }. Ném lỗi khi
+ * không gửi được.
+ */
+function guiEmailKeyCai_(thongTin, key, bayGio) {
+  guiEmail_('[AIchatREVIT] Xin key cài đặt: ' + (thongTin.tenMay === '' ? thongTin.maMay : thongTin.tenMay), [
+    'Tên máy: ' + thongTin.tenMay,
+    'User Windows: ' + thongTin.userWindows,
+    'Mã máy: ' + thongTin.maMay,
+    'Đời Revit: ' + thongTin.doiRevit,
+    'Phiên bản bộ cài: ' + thongTin.phienBan,
+    'Lúc: ' + vietNgayGio(bayGio) + ' (giờ Việt Nam)',
+    '',
+    'KEY CÀI ĐẶT: ' + key,
+    'Key này chỉ cho cài. Muốn khách chat được: đổi ô Trạng thái của dòng này thành Active.',
+    layBangTinh_().getUrl(),
+    '',
+    'Tên máy và user do máy tự khai. Chỉ gửi key cho đúng người xin, sau khi đã hỏi lại qua kênh liên lạc riêng.',
+  ].join('\n'));
+}
+
+/**
+ * Email key cài đặt theo yêu cầu của bộ cài, chung hạn mức với email xin kích hoạt; chống trùng 30 phút tính riêng cho loại
+ * email này. Gọi trong lúc giữ khóa LockService. Trả 'daGui', 'daGuiTruocDo' (đang trong khoảng chống trùng) hoặc 'chuaGui'.
+ */
+function guiEmailXinCaiDat_(thongTin, biMat, bayGio) {
+  const boNho = CacheService.getScriptCache();
+  const khoaChongTrung = 'emailCai:' + thongTin.maMay;
+  if (boNho.get(khoaChongTrung) !== null) {
+    return 'daGuiTruocDo';
+  }
+  if (!conHanMucEmailXin_(boNho, bayGio)) {
+    return 'chuaGui';
+  }
+  try {
+    guiEmailKeyCai_(thongTin, tinhKeyCaiDat(thongTin.maMay, biMat), bayGio);
+  } catch (loi) {
+    console.error('Không gửi được email key cài đặt: ' + loi);
+    ghiNhatKyMotLan('', 'Không gửi được email key cài đặt', String(loi && loi.message ? loi.message : loi), 'loiGuiCai');
+    return 'chuaGui';
+  }
+  boNho.put(khoaChongTrung, '1', CAU_HINH.email.chongTrungPhut * 60);
+  ghiNhatKy(thongTin.maMay, SU_KIEN_EMAIL_CAI, thongTin.tenMay);
+  return 'daGui';
 }
 
 // ===== Từ src/Ky.js =====
@@ -646,6 +746,13 @@ function tinhKey(maMay, biMat) {
   return vietKeyTuByte(Utilities.computeHmacSha256Signature(maMay, biMat, Utilities.Charset.UTF_8));
 }
 
+/**
+ * Key cài đặt của một máy: "CD-" + key tính như tinhKey nhưng dữ liệu là "cai-dat|" + mã máy. Chỉ cho cài, không kích hoạt.
+ */
+function tinhKeyCaiDat(maMay, biMat) {
+  return CAU_HINH.tienToKeyCaiDat + '-' + tinhKey(CAU_HINH.duLieuKeyCaiDat + maMay, biMat);
+}
+
 /** Mã ngoại tuyến: "AICR1." + noiDung + "." + chuKy (cùng cách ký như phong bì). */
 function vietMaNgoaiTuyen(noiDungDoiTuong, khoaRiengPem) {
   const phongBi = dongPhongBi(noiDungDoiTuong, khoaRiengPem);
@@ -744,6 +851,10 @@ function dauVanTayKhoa(khoaCongKhai) {
  */
 
 const SU_KIEN_EMAIL_XIN = 'Đã gửi email xin kích hoạt';
+// Ghi khi email key cài đặt đã gửi theo yêu cầu của bộ cài (tính vào số email trong ngày).
+const SU_KIEN_EMAIL_CAI = 'Xin key cài đặt';
+// Ghi khi chủ dự án gửi lại từ menu (không tính vào số email trong ngày).
+const SU_KIEN_GUI_LAI_KEY_CAI = 'Gửi lại key cài đặt';
 
 /** Ghi một dòng Nhật ký. Lỗi khi ghi nhật ký không làm hỏng việc chính (chỉ ghi vào nhật ký thực thi). */
 function ghiNhatKy(maMay, suKien, chiTiet) {
@@ -774,7 +885,7 @@ function ghiNhatKyMotLan(maMay, suKien, chiTiet, khoaPhu) {
   }
 }
 
-/** Số email xin kích hoạt đã gửi hôm nay (giờ Việt Nam), đếm ở các dòng cuối Nhật ký. */
+/** Số email xin kích hoạt và xin key cài đặt đã gửi hôm nay (giờ Việt Nam), đếm ở các dòng cuối Nhật ký. */
 function demEmailHomNay_(bayGio) {
   const trang = layBangTinh_().getSheetByName(CAU_HINH.trang.nhatKy);
   if (!trang || trang.getLastRow() < 2) {
@@ -785,11 +896,25 @@ function demEmailHomNay_(bayGio) {
   const giaTri = trang.getRange(trang.getLastRow() - soDong + 1, 1, soDong, 3).getValues();
   let dem = 0;
   for (let i = 0; i < giaTri.length; i++) {
-    if (chuoiTuO_(giaTri[i][0]).substring(0, 10) === homNay && chuoiTuO_(giaTri[i][2]) === SU_KIEN_EMAIL_XIN) {
+    const suKien = chuoiTuO_(giaTri[i][2]);
+    if (chuoiTuO_(giaTri[i][0]).substring(0, 10) === homNay &&
+        (suKien === SU_KIEN_EMAIL_XIN || suKien === SU_KIEN_EMAIL_CAI)) {
       dem++;
     }
   }
   return dem;
+}
+
+/** Máy này đã từng có email key cài đặt (bộ cài xin, hoặc gửi lại từ menu) còn ghi ở Nhật ký. */
+function daTungGuiKeyCai_(maMay) {
+  const trang = layBangTinh_().getSheetByName(CAU_HINH.trang.nhatKy);
+  if (!trang || trang.getLastRow() < 2) {
+    return false;
+  }
+  return trang.getRange(2, 2, trang.getLastRow() - 1, 2).getValues().some(function (dong) {
+    const suKien = chuoiTuO_(dong[1]);
+    return chuoiTuO_(dong[0]) === maMay && (suKien === SU_KIEN_EMAIL_CAI || suKien === SU_KIEN_GUI_LAI_KEY_CAI);
+  });
 }
 
 /**
@@ -1127,6 +1252,7 @@ const NHAN_TONG_QUAN = Object.freeze({
   banMoiNhat: 'Bản mới nhất',
   nguonLatest: 'Link latest.json',
   maMayNgoaiTuyen: 'Mã máy cần mã ngoại tuyến',
+  maMayKeyCai: 'Mã máy cần gửi lại key cài đặt',
 });
 
 /**
@@ -1141,6 +1267,7 @@ const GHI_CHU_TONG_QUAN = Object.freeze({
   banMoiNhat: 'Máy chủ tự điền từ latest.json; chưa có link latest.json thì cậu tự gõ khi phát hành bản mới (dạng x.y.z, vd 0.2.0). Máy hiện số này ở lời chào.',
   nguonLatest: 'Để trống tới khi có repo phát hành công khai (link https tới file latest.json).',
   maMayNgoaiTuyen: 'Gõ mã máy RVT-… rồi chạy menu AIchatREVIT ▸ Tạo mã ngoại tuyến.',
+  maMayKeyCai: 'Gõ mã máy RVT-… rồi chạy menu AIchatREVIT ▸ Gửi lại key cài đặt.',
 });
 
 /** Đọc các ô Tổng quan (nhớ tạm 5 phút; sửa trang Tổng quan thì khiSuaO xóa bộ nhớ tạm). */
@@ -1150,7 +1277,7 @@ function docTongQuan_() {
   if (daNho) {
     return JSON.parse(daNho);
   }
-  const ketQua = { banToiThieu: '', banMoiNhat: '', nguonLatest: '', maMayNgoaiTuyen: '' };
+  const ketQua = { banToiThieu: '', banMoiNhat: '', nguonLatest: '', maMayNgoaiTuyen: '', maMayKeyCai: '' };
   const trang = layBangTinh_().getSheetByName(CAU_HINH.trang.tongQuan);
   if (trang && trang.getLastRow() > 0) {
     const giaTri = trang.getRange(1, 1, trang.getLastRow(), 2).getValues();
@@ -1810,6 +1937,23 @@ function chuanHoaKey(giaTri) {
   return gon.substring(0, 4) + '-' + gon.substring(4, 8) + '-' + gon.substring(8, 12) + '-' + gon.substring(12, 16);
 }
 
+/**
+ * Chuẩn hóa key cài đặt khách gõ: chữ hoa, bỏ khoảng trắng, gạch ngang, gạch dưới, dấu chấm, dấu phẩy. Còn đúng 18 ký tự:
+ * "CD" rồi 16 chữ thuộc bảng chữ của key thì trả dạng CD-XXXX-XXXX-XXXX-XXXX, không thì null.
+ */
+function chuanHoaKeyCaiDat(giaTri) {
+  if (typeof giaTri !== 'string' || giaTri.length > CAU_HINH.doDaiKeyGoToiDa) {
+    return null;
+  }
+  const gon = giaTri.toUpperCase().replace(/[\s\-_.,]/g, '');
+  const tienTo = CAU_HINH.tienToKeyCaiDat;
+  if (gon.length !== tienTo.length + 16 || gon.substring(0, tienTo.length) !== tienTo) {
+    return null;
+  }
+  const than = chuanHoaKey(gon.substring(tienTo.length));
+  return than === null ? null : tienTo + '-' + than;
+}
+
 /** So sánh hai chuỗi không dừng sớm (không để lộ key đúng tới chữ thứ mấy qua thời gian trả lời). */
 function soSanhDeuThoiGian(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) {
@@ -2057,8 +2201,8 @@ function chonThongBaoPhienBan(vao) {
 
 // ---------- Yêu cầu từ máy ----------
 
-const CAC_VIEC = Object.freeze(['ping', 'trangThai', 'xinKichHoat', 'nhapKey', 'daGo', 'goiSkill']);
-const VIEC_CAN_NONCE = Object.freeze(['trangThai', 'xinKichHoat', 'nhapKey', 'goiSkill']);
+const CAC_VIEC = Object.freeze(['ping', 'trangThai', 'xinKichHoat', 'nhapKey', 'daGo', 'goiSkill', 'xinCaiDat', 'keyCaiDat']);
+const VIEC_CAN_NONCE = Object.freeze(['trangThai', 'xinKichHoat', 'nhapKey', 'goiSkill', 'xinCaiDat', 'keyCaiDat']);
 
 /**
  * Kiểm và làm sạch thân yêu cầu (đã đọc JSON). Trả { yeuCau } hoặc { maLoi, viec?, maMay?, nonce? } (giữ những gì
@@ -2098,11 +2242,15 @@ function kiemYeuCau(tho) {
     doiRevitDangChay: /^\d{4}$/.test(String(tho.doiRevitDangChay)) ? String(tho.doiRevitDangChay) : '',
     banClaudeCode: lamSachChuoi(tho.banClaudeCode, CAU_HINH.doDaiPhienBan),
   };
-  if (viec === 'nhapKey') {
+  if (viec === 'nhapKey' || viec === 'keyCaiDat') {
     if (typeof tho.key !== 'string' || tho.key.length > CAU_HINH.doDaiKeyGoToiDa) {
       return { maLoi: 'KEY_SAI_DINH_DANG', viec: viec, maMay: maMay, nonce: nonce };
     }
     yeuCau.key = tho.key;
+  }
+  if (viec === 'xinCaiDat') {
+    // Chỉ đúng boolean false mới tắt email; thiếu hay kiểu khác là mặc định (gửi).
+    yeuCau.guiEmail = tho.guiEmail !== false;
   }
   if (viec === 'goiSkill') {
     yeuCau.ten = docTenSkillYeuCau_(tho.ten);
@@ -2805,9 +2953,10 @@ function xuLySuaTinhNang_(e) {
 /**
  * AIchatREVIT — máy chủ quản lý thiết bị. Tên file trong trình sửa Apps Script: WebApp
  *
- * Ứng dụng web: doPost nhận thân JSON (trangThai, xinKichHoat, nhapKey, daGo, goiSkill, ping); doGet cho ?action=ping
- * và ?viec=daGo. Mọi trả lời có nội dung là phong bì có chữ ký (giao-thuc.md). Ai có link cũng gọi được: chỉ xinKichHoat
- * và nhapKey (key đúng) thêm dòng; xinKichHoat bị giới hạn; daGo chỉ ghi chú vào dòng đã có; key sai không lộ gì.
+ * Ứng dụng web: doPost nhận thân JSON (trangThai, xinKichHoat, nhapKey, daGo, goiSkill, xinCaiDat, keyCaiDat, ping); doGet cho ?action=ping
+ * và ?viec=daGo. Mọi trả lời có nội dung là phong bì có chữ ký (giao-thuc.md). Ai có link cũng gọi được: chỉ xinKichHoat,
+ * xinCaiDat, nhapKey và keyCaiDat (hai việc sau: key đúng) thêm dòng; xinKichHoat và xinCaiDat bị giới hạn; daGo chỉ ghi
+ * chú vào dòng đã có; key sai không lộ gì. Key cài đặt không bao giờ đổi Trạng thái.
  */
 
 function doGet(e) {
@@ -2869,6 +3018,12 @@ function xuLyViec_(yeuCau, bayGio) {
   }
   if (yeuCau.viec === 'nhapKey') {
     return nhapKey_(yeuCau, bayGio);
+  }
+  if (yeuCau.viec === 'xinCaiDat') {
+    return xinCaiDat_(yeuCau, bayGio);
+  }
+  if (yeuCau.viec === 'keyCaiDat') {
+    return keyCaiDat_(yeuCau, bayGio);
   }
   if (yeuCau.viec === 'goiSkill') {
     return goiSkill_(yeuCau, bayGio);
@@ -3113,6 +3268,133 @@ function nhapKey_(yeuCau, bayGio) {
     }
     apDung_(bang, yeuCau, kq);
     return traLoiOk_(yeuCau, bayGio, kq.may);
+  } finally {
+    khoa.releaseLock();
+  }
+}
+
+// ---------- Key lúc cài đặt ----------
+// Hai việc của bộ cài. Trả lời luôn có may: null (add-in không đổi trạng thái đã lưu theo phong bì này). Không đụng cột
+// Phiên bản add-in, Lần cuối dùng, Đã gỡ lúc, tin nhắn của dòng đã có: bộ cài chưa phải là add-in đang chạy.
+
+/** Đọc trang Thiết bị cho hai việc này. Sheet chưa có cột mới (chưa chạy kiemTraMayChu) thì báo CHUA_DUNG_SHEET. */
+function docTrangChoKeyCai_() {
+  const bang = docTrangThietBi_();
+  if (bang.cot.keyCaiLuc === undefined) {
+    throw loiCoMa_('CHUA_DUNG_SHEET');
+  }
+  return bang;
+}
+
+/** Trạng thái chung của một mã máy (một dòng Disabled là khóa) và chỉ số dòng chính; chưa có dòng: null, -1. */
+function dongChinhCuaMay_(bang, cacDong) {
+  if (cacDong.length === 0) {
+    return { chiSo: -1, trangThai: null };
+  }
+  const chiSo = cacDong[chonDongChinh(cacDong.map(function (i) { return bang.hang[i][bang.cot.trangThai]; }))];
+  return { chiSo: chiSo, trangThai: docTrangThaiO(bang.hang[chiSo][bang.cot.trangThai]) };
+}
+
+/** Thêm dòng Chờ duyệt cho máy lần đầu gặp ở bộ cài. */
+function themDongMayCai_(bang, yeuCau, bayGio, tenMacDinh) {
+  themDongMay_(bang, {
+    maMay: yeuCau.maMay,
+    tenMay: yeuCau.tenMay === '' ? tenMacDinh : yeuCau.tenMay,
+    userWindows: yeuCau.userWindows,
+    ngayXin: vietNgayGio(bayGio),
+    trangThai: CAU_HINH.chuTrangThai.choDuyet,
+    doiRevit: vietDoiRevit(yeuCau.doiRevit),
+    phienBan: yeuCau.phienBan,
+  });
+}
+
+/**
+ * Bộ cài hỏi "máy này có cần key không" và (guiEmail) xin key. Disabled: MAY_BI_KHOA, không gửi gì. Active hoặc đã từng
+ * nhập key cài đúng: không cần key. Còn lại: cần key; máy mới thêm dòng Chờ duyệt (chung giới hạn máy mới mỗi giờ).
+ */
+function xinCaiDat_(yeuCau, bayGio) {
+  const khoa = layKhoa_();
+  if (!khoa) {
+    throw loiCoMa_('BAN');
+  }
+  try {
+    const bang = docTrangChoKeyCai_();
+    const cacDong = timCacDongMay_(bang, yeuCau.maMay);
+    const chinh = dongChinhCuaMay_(bang, cacDong);
+    if (chinh.trangThai === 'disabled') {
+      return traLoiLoi_(yeuCau, 'MAY_BI_KHOA', bayGio);
+    }
+    const daNhapKey = cacDong.some(function (i) { return chuoiTuO_(bang.hang[i][bang.cot.keyCaiLuc]) !== ''; });
+    if (chinh.trangThai === 'active' || daNhapKey) {
+      return traLoiOk_(yeuCau, bayGio, null, { caiDat: { canKey: false, email: null } });
+    }
+    const biMat = docBiMatKey_();
+    if (biMat === null) {
+      return traLoiLoi_(yeuCau, 'CHUA_CAU_HINH', bayGio);
+    }
+    if (chinh.trangThai === null) {
+      if (!demTrongCuaSo(CacheService.getScriptCache(), 'mayMoi', CAU_HINH.email.mayMoiMoiGio, 3600, bayGio)) {
+        ghiNhatKyMotLan('', 'Từ chối máy mới: đủ số máy mới trong giờ', String(CAU_HINH.email.mayMoiMoiGio), 'mayMoi');
+        return traLoiLoi_(yeuCau, 'QUA_GIOI_HAN', bayGio);
+      }
+      themDongMayCai_(bang, yeuCau, bayGio, '');
+    } else if (chuoiTuO_(bang.hang[chinh.chiSo][bang.cot.ngayXin]) === '') {
+      ghiCacO_(bang, chinh.chiSo, { ngayXin: vietNgayGio(bayGio) });
+    }
+    let email;
+    if (yeuCau.guiEmail) {
+      email = guiEmailXinCaiDat_({ maMay: yeuCau.maMay, tenMay: yeuCau.tenMay, userWindows: yeuCau.userWindows,
+        doiRevit: vietDoiRevit(yeuCau.doiRevit), phienBan: yeuCau.phienBan }, biMat, bayGio);
+    } else {
+      email = daTungGuiKeyCai_(yeuCau.maMay) ? 'daGuiTruocDo' : null;
+    }
+    return traLoiOk_(yeuCau, bayGio, null, { caiDat: { canKey: true, email: email } });
+  } finally {
+    khoa.releaseLock();
+  }
+}
+
+/**
+ * Kiểm key cài đặt. Đúng: ghi "Nhập key cài lúc" (máy chưa có dòng thì thêm dòng Chờ duyệt). KHÔNG BAO GIỜ đổi Trạng
+ * thái. Disabled thắng key; key sai không lộ gì.
+ */
+function keyCaiDat_(yeuCau, bayGio) {
+  const biMat = docBiMatKey_();
+  if (biMat === null) {
+    return traLoiLoi_(yeuCau, 'CHUA_CAU_HINH', bayGio);
+  }
+  const key = chuanHoaKeyCaiDat(yeuCau.key);
+  if (key === null) {
+    return traLoiLoi_(yeuCau, 'KEY_SAI_DINH_DANG', bayGio);
+  }
+  const khoa = layKhoa_();
+  if (!khoa) {
+    throw loiCoMa_('BAN');
+  }
+  try {
+    if (!demTrongCuaSo(CacheService.getScriptCache(), 'keyCai:' + yeuCau.maMay, CAU_HINH.keyCaiDatToiDaMoiGio, 3600, bayGio)) {
+      // Chỉ ghi cho máy đã có dòng: mã máy bịa không làm đầy Nhật ký được.
+      if (timCacDongMay_(docTrangThietBi_(), yeuCau.maMay).length > 0) {
+        ghiNhatKyMotLan(yeuCau.maMay, 'Key cài sai nhiều lần', 'Quá ' + CAU_HINH.keyCaiDatToiDaMoiGio + ' lần trong một giờ', '');
+      }
+      return traLoiLoi_(yeuCau, 'QUA_GIOI_HAN', bayGio);
+    }
+    if (!soSanhDeuThoiGian(key, tinhKeyCaiDat(yeuCau.maMay, biMat))) {
+      return traLoiLoi_(yeuCau, 'KEY_SAI', bayGio);
+    }
+    const bang = docTrangChoKeyCai_();
+    let cacDong = timCacDongMay_(bang, yeuCau.maMay);
+    if (cacDong.length === 0) {
+      themDongMayCai_(bang, yeuCau, bayGio, '(nhập key lúc cài)');
+      cacDong = timCacDongMay_(bang, yeuCau.maMay);
+    }
+    const chinh = dongChinhCuaMay_(bang, cacDong);
+    if (chinh.trangThai === 'disabled') {
+      return traLoiLoi_(yeuCau, 'MAY_BI_KHOA', bayGio);
+    }
+    ghiCacO_(bang, chinh.chiSo, { keyCaiLuc: vietNgayGio(bayGio) });
+    ghiNhatKy(yeuCau.maMay, 'Nhập key cài đúng', yeuCau.tenMay);
+    return traLoiOk_(yeuCau, bayGio, null);
   } finally {
     khoa.releaseLock();
   }

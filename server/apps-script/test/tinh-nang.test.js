@@ -197,12 +197,12 @@ test('yêu cầu gửi lên không tự cấp quyền được', () => {
   assert.deepEqual(nd.may.tinhNang, { thuMucDuAn: false });
 });
 
-test('bản gộp một file: có trang Tính năng và gửi tinhNang; ping báo bản 1.1.0', () => {
+test('bản gộp một file: có trang Tính năng và gửi tinhNang; ping báo bản 1.2.0', () => {
   const may = mayChuMoi({ maGop: fs.readFileSync(FILE_GOP, 'utf8') });
   kichHoat(may);
   sua(may, 'Tính năng', 'Thư mục dự án', 2, true);
   assert.deepEqual(hoi(may, 'trangThai').may.tinhNang, { thuMucDuAn: true });
-  assert.equal(goiPost(may, { v: 1, viec: 'ping' }).json.banMayChu, '1.1.0');
+  assert.equal(goiPost(may, { v: 1, viec: 'ping' }).json.banMayChu, '1.2.0');
 });
 
 // ---------- test độc lập (quyen-tinh-nang-test) ----------

@@ -92,7 +92,7 @@ test('sau khi xóa, mọi giá trị cấu hình vẫn đọc đúng theo nhãn 
   may.goi('kiemTraMayChu');
   may.tt.boNho.clear();
   const doc = may.json(may.goi('docTongQuan_'));
-  assert.deepEqual(doc, { banToiThieu: '0.1.5', banMoiNhat: '0.2.0', nguonLatest: 'https://example.invalid/latest.json', maMayNgoaiTuyen: 'RVT-AAAA-BBBB-CCCC' });
+  assert.deepEqual(doc, { banToiThieu: '0.1.5', banMoiNhat: '0.2.0', nguonLatest: 'https://example.invalid/latest.json', maMayNgoaiTuyen: 'RVT-AAAA-BBBB-CCCC', maMayKeyCai: '' });
   // Đường ghi theo nhãn (ghiOTongQuan_) cũng đúng dòng sau khi dịch.
   may.goi('ghiOTongQuan_', 'banMoiNhat', '0.3.0');
   may.tt.boNho.clear();
@@ -190,7 +190,7 @@ test('máy chủ không còn đọc hai nhãn cũ: giá trị còn sót trong ô
   const ten = themDong(may, 'Tên liên hệ', 'Tên Giả', '');
   // Không chạy dungSheet: ô còn nguyên giá trị, mà docTongQuan_ vẫn không trả khoá liên hệ.
   const doc = may.json(may.goi('docTongQuan_'));
-  assert.deepEqual(Object.keys(doc).sort(), ['banMoiNhat', 'banToiThieu', 'maMayNgoaiTuyen', 'nguonLatest']);
+  assert.deepEqual(Object.keys(doc).sort(), ['banMoiNhat', 'banToiThieu', 'maMayKeyCai', 'maMayNgoaiTuyen', 'nguonLatest']);
   assert.equal(tq.giaTri()[ten - 1][1], 'Tên Giả');
 });
 

@@ -14,7 +14,7 @@
  */
 const CAU_HINH = Object.freeze({
   // Số phiên bản mã máy chủ, hiện ở ?action=ping. Tăng khi dán mã mới.
-  banMayChu: '1.1.0',
+  banMayChu: '1.2.0',
   // Trường "v" của yêu cầu, phong bì, nội dung phong bì, latest.json (docs/quan-ly-thiet-bi/giao-thuc.md).
   dinhDang: 1,
 
@@ -68,6 +68,8 @@ const CAU_HINH = Object.freeze({
     { khoa: 'ngayBatDau', tieuDe: 'Ngày bắt đầu', ai: 'mayChu' },
     { khoa: 'hetHan', tieuDe: 'Hết hạn', ai: 'mayChu' },
     { khoa: 'conLai', tieuDe: 'Còn lại (ngày)', ai: 'congThuc' },
+    // Key lúc cài đặt (28/12/2026). Để cuối danh sách: Sheet mới và Sheet đang có đều thêm cột này ở cuối.
+    { khoa: 'keyCaiLuc', tieuDe: 'Nhập key cài lúc', ai: 'mayChu' },
   ]),
   // Cột chủ dự án sửa mà Nhật ký ghi lại (spec.md mục 5.3).
   cotGhiNhatKyKhiSua: Object.freeze(['trangThai', 'capNhatLenBan', 'kieuThongBao', 'thongBao', 'thoiHan', 'ngayBatDau']),
@@ -178,6 +180,10 @@ const CAU_HINH = Object.freeze({
   soDoiRevitToiDa: 10,
   doDaiKeyGoToiDa: 64,
   nhapKeyToiDaMoiGio: 10, // số lần nhập key mỗi máy mỗi giờ (chờ duyệt: khách thấy "thử quá nhiều lần")
+  // Key lúc cài đặt (giao-thuc.md mục 7.1; con số duyệt ở docs/key-cai-dat/cho-duyet.md).
+  keyCaiDatToiDaMoiGio: 10, // số lần nhập key cài mỗi máy mỗi giờ, đếm riêng với nhapKey
+  tienToKeyCaiDat: 'CD', // key cài đặt: CD-XXXX-XXXX-XXXX-XXXX
+  duLieuKeyCaiDat: 'cai-dat|', // đứng trước mã máy khi tính HMAC, để hai loại key không thay nhau được
   daGoChongTrungPhut: 10, // một máy ghi "đã gỡ" tối đa một lần mỗi 10 phút
   nhatKyMotLanGiay: 21600, // sự kiện lặp (hết hạn, nhiều dòng, báo phiên bản) ghi tối đa 6 giờ một lần mỗi máy
   soDongNhatKyDemEmail: 1000, // đếm email trong ngày bằng cách đọc chừng này dòng cuối Nhật ký

@@ -103,7 +103,7 @@ test('vòng đời: xin → email có key → chủ dự án đổi Active → m
   assert.equal(dong[0]['Đời Revit gần nhất'], '2026');
   assert.equal(dong[0]['Bản Claude Code'], '2.1.340');
   assert.equal(may.tt.email.length, 1);
-  assert.match(may.tt.email[0].body, new RegExp('Key dự phòng của máy này: ' + keyNhuMayChu(MA_MAY, BI_MAT_THU)));
+  assert.match(may.tt.email[0].body, new RegExp('Key kích hoạt dự phòng \\(chỉ dùng cho add-in còn nút "Nhập key", tới bản 26\\.12\\.10\\): ' + keyNhuMayChu(MA_MAY, BI_MAT_THU)));
   assert.match(may.tt.email[0].body, /NGUYENVANA-PC/);
   assert.deepEqual(suKienNhatKy(may), ['Máy mới xin kích hoạt', 'Đã gửi email xin kích hoạt']);
 

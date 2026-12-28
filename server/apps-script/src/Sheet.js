@@ -143,6 +143,7 @@ const NHAN_TONG_QUAN = Object.freeze({
   banMoiNhat: 'Bản mới nhất',
   nguonLatest: 'Link latest.json',
   maMayNgoaiTuyen: 'Mã máy cần mã ngoại tuyến',
+  maMayKeyCai: 'Mã máy cần gửi lại key cài đặt',
 });
 
 /**
@@ -157,6 +158,7 @@ const GHI_CHU_TONG_QUAN = Object.freeze({
   banMoiNhat: 'Máy chủ tự điền từ latest.json; chưa có link latest.json thì cậu tự gõ khi phát hành bản mới (dạng x.y.z, vd 0.2.0). Máy hiện số này ở lời chào.',
   nguonLatest: 'Để trống tới khi có repo phát hành công khai (link https tới file latest.json).',
   maMayNgoaiTuyen: 'Gõ mã máy RVT-… rồi chạy menu AIchatREVIT ▸ Tạo mã ngoại tuyến.',
+  maMayKeyCai: 'Gõ mã máy RVT-… rồi chạy menu AIchatREVIT ▸ Gửi lại key cài đặt.',
 });
 
 /** Đọc các ô Tổng quan (nhớ tạm 5 phút; sửa trang Tổng quan thì khiSuaO xóa bộ nhớ tạm). */
@@ -166,7 +168,7 @@ function docTongQuan_() {
   if (daNho) {
     return JSON.parse(daNho);
   }
-  const ketQua = { banToiThieu: '', banMoiNhat: '', nguonLatest: '', maMayNgoaiTuyen: '' };
+  const ketQua = { banToiThieu: '', banMoiNhat: '', nguonLatest: '', maMayNgoaiTuyen: '', maMayKeyCai: '' };
   const trang = layBangTinh_().getSheetByName(CAU_HINH.trang.tongQuan);
   if (trang && trang.getLastRow() > 0) {
     const giaTri = trang.getRange(1, 1, trang.getLastRow(), 2).getValues();
