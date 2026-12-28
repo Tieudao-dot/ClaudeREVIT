@@ -1085,6 +1085,13 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   `main` đầu tiên; chưa chạy trên Revit thật; chưa chạy trên Google thật. Chưa ra số phiên bản mới, chưa gửi bộ cài
   nào vào thread Lưu trữ (chủ dự án chưa yêu cầu). Đã gửi chủ dự án bản hướng dẫn thứ hai (mục 8 đặt hai Secrets, mục
   10.5 trang Tính năng, mục 13.6 thứ tự cập nhật: máy chủ trước, add-in sau).
+- **28/12/2026, chủ dự án đã dựng máy chủ quản lý thiết bị** (thread Quyền tính năng báo; chủ dự án làm việc trực tiếp
+  trong thread đó): ảnh "Kiểm tra máy chủ" bản `1.1.0` toàn ĐẠT, chỉ một dòng CHÚ Ý về `latest.json` (chưa có repo phát
+  hành, đúng như hiện trạng); chủ dự án báo `ping` đạt và đã đặt hai Secrets. Thread chỉ thấy ảnh bước kiểm tra; luồng
+  chính và thread đều **không kiểm được** `ping` và Secrets (phiên cloud không đọc được Secrets). Thread thêm
+  `docs/quan-ly-thiet-bi/lam-tung-buoc.md` trên `rvt/hai-nhanh` @ `a2017cd` (chỉ tài liệu; luồng chính kiểm: một commit
+  đúng tác giả, một file, không có link máy chủ, khoá hay email). Chưa có `main`, chưa có bản chính thức; chủ dự án
+  chưa nói "phát hành". Trước lần phát hành đầu vẫn phải hỏi lại: repo công khai hay riêng tư.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
