@@ -112,3 +112,5 @@ không tắt log. Key chỉ cho cài đúng một máy. Key gõ trong trang key 
 Inno Setup chưa biên dịch và phần Pascal chưa chạy (máy Linux); `test-installer.ps1`, `build.ps1 -Official` chưa chạy;
 chương trình phụ net48 chỉ biên dịch, chưa chạy trên Windows; trang key bằng mắt (tỷ lệ phóng to); `SendMessage` WM_COPY
 chép mã máy; phần mềm diệt virus; máy chủ Google thật; Revit thật.
+
+Chặng 4 (test độc lập) đã biên dịch và chạy bộ cài trên wine, sửa một lỗi hiển thị: xem `key-cai-dat-test.md`.
