@@ -1108,6 +1108,17 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   Quyền tính năng dựng `rvt/ban-26-12-10-gop-test` từ `rvt/hai-nhanh` (chỉ nâng số phiên bản và tài liệu) và phải có một
   lần chạy đủ xanh; luồng chính tạo `main` là một commit gốc mang đúng cây file của commit đã xanh đó; đọc dấu vân tay
   khoá công khai trong nhật ký build của `main` báo cậu so trước khi gửi khách.
+- **28/12/2026, nhánh `main` đã được tạo cho bản chính thức 26.12.10** (luồng chính làm, theo lời "Phát hành và gửi
+  khách luôn" của chủ dự án cùng ngày): `main` @ `64ce262` là một commit gốc, cây file đúng bằng commit `afd5f9f` của
+  `rvt/ban-26-12-10-gop-test` (luồng chính so: không khác byte nào). Trước đó: lần chạy đủ `52278170461` @ `cc626a1`
+  xanh; trên cloud một bài test của ô "Tự động" đỏ một lần, thread Chế độ tự động tìm ra gốc là **bài test** (bên trả lời
+  giả đọc `Hold` ba lần; `InlineUiDispatcher` chạy việc giao diện ngay trên luồng nền), mã sản phẩm đúng (mô phỏng cách
+  xếp hàng của khung chat thật 34.015 lần không lỗi; chưa phải WPF / Revit thật). Luồng chính tự chọn đưa bản vá hai file
+  test (`rvt/tu-dong-test-on-dinh` @ `afd5f9f`, không đụng `src/`, không bỏ kiểm tra nào, thêm hai) vào bản 26.12.10;
+  thread Quyền tính năng rà và chạy đủ lại: `52282766443` @ `afd5f9f` xanh lượt 1 (luồng chính đọc nhật ký: Node 183,
+  net48 6419 + 3, net8.0 6421 + 3, net10.0 6422 + 3, không có link máy chủ). Việc để sau phát hành: soát các bài test
+  khác dùng `InlineUiDispatcher`; `RunToIdleAsync` chưa có hạn riêng. **Từ đây `main` tồn tại: mọi lần đẩy `main` là một
+  lần phát hành và phải có lời "phát hành" của chủ dự án cho đúng bản đó.**
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
