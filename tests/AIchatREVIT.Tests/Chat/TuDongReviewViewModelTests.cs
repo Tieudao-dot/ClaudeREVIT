@@ -8,6 +8,7 @@ using AIchatREVIT.Chat.Mvvm;
 using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Chat.Settings;
 using AIchatREVIT.Chat.ViewModels;
+using AIchatREVIT.Tests.Chat.History;
 using AIchatREVIT.Tools.Core;
 using Xunit;
 
@@ -39,27 +40,28 @@ namespace AIchatREVIT.Tests.Chat
             public bool Confirm(string title, string message, string confirmText, string cancelText) => true;
         }
 
-        private static (ChatViewModel Chat, Asking Backend) Make()
+        private static (ChatViewModel Chat, Asking Backend, QueuedUiDispatcher Ui) Make()
         {
             var auto = new AutoTurn();
+            var ui = new QueuedUiDispatcher();
             var backend = new Asking();
-            var chat = new ChatViewModel(new AutoChatBackend(backend, auto), new InlineUiDispatcher(), null, new Yes());
+            var chat = new ChatViewModel(new AutoChatBackend(backend, auto), ui, null, new Yes());
             chat.AttachSettings(new MemoryChatPreferencesStore(), _ => { });
             chat.AttachAuto(auto);
             chat.IsAutoMode = true;
-            return (chat, backend);
+            ui.Pump();
+            return (chat, backend, ui);
         }
 
         [Fact]
         public async Task WithPreviewOn_NoFollowUpIsSent()
         {
-            var (chat, backend) = Make();
+            var (chat, backend, ui) = Make();
             chat.AttachPreview(new DelegateChatPreviewSession(_ => { }, () => new string[0]));
             chat.TogglePreviewCommand.Execute(null);
             chat.InputText = "vẽ";
             chat.Send();
-            await chat.CurrentTurn;
-            await chat.CurrentTurn;
+            await TuDongViewModelTests.RunToIdleAsync(chat, ui);
 
             ChatTurnRequest only = Assert.Single(backend.Requests);
             Assert.True(only.Auto);
@@ -69,11 +71,10 @@ namespace AIchatREVIT.Tests.Chat
         [Fact]
         public async Task TheAddinsOwnMessage_IsNeverTheUsersLastMessage()
         {
-            var (chat, backend) = Make();
+            var (chat, backend, ui) = Make();
             chat.InputText = "vẽ tường";
             chat.Send();
-            await chat.CurrentTurn;
-            await chat.CurrentTurn;
+            await TuDongViewModelTests.RunToIdleAsync(chat, ui);
             Assert.Equal(2, backend.Requests.Count);
             Assert.Equal(ChatTexts.AutoFollowUpShown, Assert.Single(chat.Messages, m => m.TypedText == ChatTexts.AutoFollowUpShown).Text);
             Assert.Equal("vẽ tường", Assert.Single(chat.Messages, m => m.Role == ChatRole.User).Text);

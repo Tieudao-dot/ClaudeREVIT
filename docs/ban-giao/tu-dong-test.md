@@ -43,3 +43,20 @@ vì chỗ gọi đã kiểm `turn.Auto`.
 - Mở lại cuộc trò chuyện cũ từng chạy tự động: có thể không gửi câu "đã tắt"; thẻ của add-in vẫn hỏi như thường.
 - Lệnh quá hạn chờ ("chưa rõ kết quả") mà sau đó lỗi: dòng báo cáo không được đánh dấu.
 - Câu chữ mới, đã duyệt 25/12/2026: "Cho đọc / Cho xuất / Cho gửi" và đuôi dòng lỗi (`docs/tu-dong/cho-duyet.md`).
+
+## Bài test chập chờn (28/12/2026, nhánh `rvt/tu-dong-test-on-dinh` từ `cc626a1`)
+
+Kết luận: lỗi ở cách viết bài test, không ở mã add-in. `TheFollowUp_IsSentOnce_…` đỏ một lần khi chạy cả bộ trên máy cloud; lặp riêng bài đó
+46.695 lần (net10.0, 6 luồng cùng lúc) thì đỏ 871 lần, do hai khe:
+
+1. (781 lần) Bên trả lời giả đọc trường `Hold` ba lần, test đặt `Hold = null` chen giữa thì bên giả ném lỗi. Sửa: đọc một lần, báo hiệu khi lượt tới
+   thay cho vòng `Task.Delay(10)`.
+2. (90 lần) `InlineUiDispatcher` chạy việc giao diện ngay trên luồng nền, nên lượt nối mở trước khi `StartTurn` của lượt trước ghi `CurrentTurn`; giá
+   trị mới bị ghi đè, test chờ nhầm lượt cũ. Add-in dùng `WpfUiDispatcher` (luôn `BeginInvoke`) nên không có khe này. Sửa: dùng
+   `QueuedUiDispatcher`, chạy tới khi khung chat hết việc (`RunToIdleAsync`).
+
+`TuDongReviewViewModelTests.TheAddinsOwnMessage_…` hở kiểu 2 (35 lần trên 991.637), sửa cùng cách. Sau sửa: 676.820 và 1.220.457 lần, không đỏ; cả bộ
+6425 / 6425; ba lỗi cấy vào sản phẩm (bỏ ưu tiên tin chờ, nối 2 lần, mất cờ nối) đều bị bắt. Không đụng `src/`, không bỏ kiểm tra nào, thêm hai.
+
+Mô phỏng một luồng giao diện như add-in, tin thứ hai gửi ở thời điểm ngẫu nhiên: 34.015 lần, không mất tin, không gửi hai lần, không sai thứ tự. Chưa
+đo trên net48 / Windows; các bài khác dùng `InlineUiDispatcher` chưa soát. Bài mới mà có lượt tự nối hay tin xếp hàng thì dùng `RunToIdleAsync`.

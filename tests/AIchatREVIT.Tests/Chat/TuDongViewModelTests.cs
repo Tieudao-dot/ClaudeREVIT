@@ -10,6 +10,7 @@ using AIchatREVIT.Chat.Mvvm;
 using AIchatREVIT.Chat.Safety;
 using AIchatREVIT.Chat.Settings;
 using AIchatREVIT.Chat.ViewModels;
+using AIchatREVIT.Tests.Chat.History;
 using AIchatREVIT.Tools.Core;
 using Xunit;
 
@@ -23,16 +24,21 @@ namespace AIchatREVIT.Tests.Chat
             public TaskCompletionSource<bool>? Hold;
             public string Reply = "Xong.";
 
+            /// <summary>Báo khi một lượt tới nơi (test đặt lại trước lượt cần chờ).</summary>
+            public TaskCompletionSource<bool> Arrived = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
             public string ModeDescription => string.Empty;
 
             public async Task RunTurnAsync(ChatTurnRequest request, IChatTurnSink sink, CancellationToken cancellationToken)
             {
+                TaskCompletionSource<bool>? hold = Hold; // đọc một lần: test đổi Hold ngay khi thấy lượt đã tới
                 Requests.Add(request);
-                if (Hold != null)
+                Arrived.TrySetResult(true);
+                if (hold != null)
                 {
-                    using (cancellationToken.Register(() => Hold.TrySetResult(true)))
+                    using (cancellationToken.Register(() => hold.TrySetResult(true)))
                     {
-                        await Hold.Task;
+                        await hold.Task;
                     }
 
                     cancellationToken.ThrowIfCancellationRequested();
@@ -58,10 +64,10 @@ namespace AIchatREVIT.Tests.Chat
             }
         }
 
-        private static (ChatViewModel Chat, Backend Backend) Make(IChatPrompts? prompts, IChatPreferencesStore store, AutoTurn auto)
+        private static (ChatViewModel Chat, Backend Backend) Make(IChatPrompts? prompts, IChatPreferencesStore store, AutoTurn auto, IUiDispatcher? ui = null)
         {
             var backend = new Backend();
-            var chat = new ChatViewModel(new AutoChatBackend(backend, auto), new InlineUiDispatcher(), null, prompts);
+            var chat = new ChatViewModel(new AutoChatBackend(backend, auto), ui ?? new InlineUiDispatcher(), null, prompts);
             chat.AttachSettings(store, _ => { });
             chat.AttachAuto(auto);
             return (chat, backend);
@@ -180,14 +186,32 @@ namespace AIchatREVIT.Tests.Chat
             await third;
         }
 
+        /// <summary>
+        /// Chạy tới khi khung chat hết việc, kể cả lượt tự nối và tin xếp hàng. Test đóng vai luồng giao diện: việc của khung chat chỉ chạy trong
+        /// Pump, như WpfUiDispatcher xếp việc sau khi hàm đang chạy xong. InlineUiDispatcher thì chạy ngay trên luồng nền, có thể mở lượt sau
+        /// trước khi StartTurn của lượt trước kịp ghi CurrentTurn.
+        /// </summary>
+        internal static async Task RunToIdleAsync(ChatViewModel chat, QueuedUiDispatcher ui)
+        {
+            do
+            {
+                await chat.CurrentTurn;
+                ui.Pump();
+            }
+            while (chat.IsRunning);
+        }
+
         [Fact]
         public async Task TheFollowUp_IsSentOnce_CarriesTheState_AndAQueuedMessageGoesFirst()
         {
-            var (chat, backend) = Make(new Prompts(), new MemoryChatPreferencesStore(), new AutoTurn());
+            var ui = new QueuedUiDispatcher();
+            var (chat, backend) = Make(new Prompts(), new MemoryChatPreferencesStore(), new AutoTurn(), ui);
             backend.Reply = "Bạn muốn thêm cửa **không?**";
             chat.IsAutoMode = true;
-            await SendAsync(chat, "vẽ");
-            await chat.CurrentTurn;
+            ui.Pump();
+            chat.InputText = "vẽ";
+            chat.Send();
+            await RunToIdleAsync(chat, ui);
             Assert.Equal(2, backend.Requests.Count);
             Assert.True(backend.Requests[1].Auto);
             Assert.True(backend.Requests[1].ContinuesTurn);
@@ -196,28 +220,23 @@ namespace AIchatREVIT.Tests.Chat
             Assert.Single(chat.Messages, m => m.Role == ChatRole.User);
 
             backend.Requests.Clear();
-            backend.Hold = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            backend.Arrived = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var hold = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            backend.Hold = hold;
             chat.InputText = "một";
             chat.Send();
             chat.InputText = "hai";
             chat.QueueCommand.Execute(null);
-            Task first = chat.CurrentTurn;
-            backend.Reply = "Xong.";
-            while (backend.Requests.Count == 0)
-            {
-                await Task.Delay(10);
-            }
-
+            await backend.Arrived.Task;
             backend.Reply = "Được chưa?";
-            var hold = backend.Hold;
             backend.Hold = null;
             hold.SetResult(true);
-            await first;
-            await chat.CurrentTurn;
-            await chat.CurrentTurn;
-            // "một" kết thúc bằng câu hỏi nhưng có tin chờ: tin chờ đi, không tự gửi cho "một".
+            await RunToIdleAsync(chat, ui);
+            // "một" kết thúc bằng câu hỏi nhưng có tin chờ: tin chờ đi, không tự gửi cho "một". "hai" cũng hỏi lại và hết tin chờ: tự gửi một lần.
+            Assert.Equal(3, backend.Requests.Count);
             Assert.False(backend.Requests[1].ContinuesTurn);
             Assert.StartsWith("hai", backend.Requests[1].Text);
+            Assert.True(backend.Requests[2].ContinuesTurn);
         }
 
         [Theory]
