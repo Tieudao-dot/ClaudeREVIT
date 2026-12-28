@@ -11,87 +11,30 @@ link, tên artifact, kết quả test, ngày.
   định tự chọn của luồng chính; chủ dự án đổi được.
 - **Cách tải và cài:** xem `docs/bo-cai/HUONG-DAN-CAI-DAT.md`.
 
-Cập nhật lần cuối: 25/12/2026 (dòng 22: đã kiểm lần chạy CI, artifact bằng gh api và tên file trong nhật ký CI; chưa tải file).
+Cập nhật lần cuối: 28/12/2026 (dòng 23: đã kiểm lần chạy CI, artifact bằng gh api và tên file trong nhật ký CI; chưa tải file).
 
 ## Bản nên dùng
 
-**Bản mới nhất: dòng số 17**, bản THỬ **26.12.6** (không quản lý thiết bị, chưa ký số), ngày 23/12/2026. Bên trong
-artifact là `AIchatREVIT-Setup-26.12.6-thu.exe` (tên file theo nhật ký CI, thread này chưa mở file zip).
+**Bản đưa khách: dòng số 23, BẢN CHÍNH THỨC 26.12.10** (28/12/2026; chủ dự án chốt "Phát hành và gửi khách luôn", repo giữ
+công khai lần này). Nối máy chủ quản lý thiết bị: **máy khách phải được duyệt trên Sheet mới chat được.** Thay 26.12.6.
 
-**Trước khi cài: chép thư mục `%LocalAppData%\AIchatREVIT\history\` (lịch sử trò chuyện) ra chỗ khác.**
+- File: `AIchatREVIT-Setup-26.12.10.exe`, nằm trong artifact `AIchatREVIT-ChinhThuc-64ce26220508be4d839c169cbd058aa9b8fe6dc0`.
+- **Nguồn:** `main` @ `64ce26220508be4d839c169cbd058aa9b8fe6dc0`.
+- **Build:** lần chạy [52285675958](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/52285675958) xanh, 5 job. Node
+  183 / 183; test net48 6419 + 3, net8.0 6421 + 3, net10.0 6422 + 3; thử cài, cài đè, gỡ, cài lại đạt (máy ảo Windows
+  không có Revit).
+- **Artifact:** id **18045474230**, zip 4 455 145 byte, SHA-256 của zip
+  `8806d8ad84d81a1d34e67163c03f6446505f073ee0b3aca8628a42306f684d8c`, hết hạn 11/01/2027. Link (cần đăng nhập GitHub):
+  <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/52285675958/artifacts/18045474230>
+- **Dấu vân tay khoá công khai** (nhật ký build, bốn đời Revit): `8A13-B222-9250-20C9`. So với số ghi lúc tạo khoá trước khi
+  gửi khách.
+- **Chưa làm:** chưa chạy trên Revit thật; kích hoạt chưa chạy với máy chủ Google thật; Revit 2025 đến 2027 chưa ai thử;
+  chưa ký số. Không tag, không Release.
+- **Không lấy** artifact `AIchatREVIT-Setup-…` / `SetupThu` của nhánh `rvt/…` hay file đuôi `-chua-qua-test`. Đừng chạy lại
+  lần CI.
+- Nội dung và việc cần làm: `docs/ban-giao/ban-26-12-10.md` trên `main`; cài và kích hoạt: `HUONG-DAN-CAI-DAT.md`.
 
-- **Nên chuyển từ 26.12.5 sang:** ở bản 26.12.5, xoá một cuộc thì xoá luôn cả bản lịch sử cũ đang giữ, kể cả cuộc khác.
-  Bản này đã sửa.
-- **Mã:** nhánh `rvt/ban-26-12-6-gop-test`, commit `112220413a1326b43ebb9eb65e5ae20870728634` (commit sau trên nhánh chỉ
-  sửa tài liệu).
-- **Build:** lần chạy CI [51294530112](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51294530112) xanh, đủ
-  bước nặng (thử cài, cài đè, gỡ, cài lại, bản thử, PDF, ảnh giao diện, thử ký). Test 5628 / 5628 / 5629 trên net48 /
-  net8.0 / net10.0, máy chủ 164 / 164 (số test theo thread UX 3). Lần chạy 51288214890 trước đó đỏ, không dùng.
-- **Artifact bản thử:** `AIchatREVIT-SetupThu-112220413a1326b43ebb9eb65e5ae20870728634`, id **17647314953**, zip
-  3 782 570 byte, SHA-256 của zip `16b17ddeac8bda408ff8fe60eda9f2918250e24ca23333420ca7e456cfd81488`, hết hạn
-  06/01/2027. Link (cần đăng nhập GitHub):
-  <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51294530112/artifacts/17647314953>
-- **Đừng chạy lại lần CI này:** file tải về sẽ bị xoá. Link không cần đăng nhập chỉ có khi chủ dự án tạo Release.
-- **Ghi chú bản (có gì mới, thử tay, chưa kiểm được, giới hạn):** `docs/ban-giao/ban-26-12-6.md` trên nhánh đó.
-- **Chưa làm:** chưa chạy trên Revit thật và Claude Code thật. Thử trên Revit 2024 trước.
-- **Thử tay theo thứ tự:** (1) nạp family và xuất PDF / DWG / IFC / Excel; (2) đóng Revit khi Notepad sửa skill còn mở;
-  (3) số token và dòng USD; (4) xoá một cuộc trò chuyện.
-- **Không cài lùi bản cũ** nếu có dự án nào hơn 20 cuộc trò chuyện.
-- **Khung chat trống khi mở lại file:** đừng xoá lịch sử; gửi `%LocalAppData%\AIchatREVIT\logs\history.log` (và
-  `history-*.log`).
-
-Bản dòng 16 (26.12.5) và các bản trước không còn nên dùng. Bản có quản lý thiết bị **không phát cho khách**.
-
-**Bản riêng cho chủ dự án thử, chưa đưa khách: dòng số 18**, **26.12.7 "vẽ shop"** (không quản lý thiết bị, chưa ký số),
-ngày 24/12/2026. Bản nên dùng cho khách vẫn là dòng 17 ở trên.
-
-- File bên trong: `AIchatREVIT-Setup-26.12.7-thu.exe` (tên theo nhật ký CI; thread này chưa mở được file zip). Số
-  `26.12.7` do thread Vẽ shop đặt để phân biệt, chủ dự án chưa duyệt; không tag, không release.
-- **Mã:** nhánh `rvt/ve-shop-gop-test` @ `8d720a244128216802973a9e5f4a61341c1e6224` (`rvt/ve-shop` @ `116bcd4` là bản đó
-  cộng tài liệu).
-- **Build:** lần chạy CI [51535943696](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51535943696) success, cả
-  5 job xanh. Test 6069+3 / 6069+3 / 6070+3 trên net48 / net8.0 / net10.0 (số theo luồng chính).
-- **Artifact:** `AIchatREVIT-SetupThu-8d720a244128216802973a9e5f4a61341c1e6224`, id **17747937216**, zip 4 421 315 byte,
-  SHA-256 của zip `5cf186634adefe2774b2fc1a41c3b95474e70c88d25be768b5dce224e4c7edda`, hết hạn 07/01/2027. Link (cần đăng
-  nhập GitHub):
-  <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51535943696/artifacts/17747937216>
-  Không dùng các artifact có hậu tố `-chua-qua-test`. Đừng chạy lại lần CI này.
-- **Trước khi cài:** chép `%AppData%\AIchatREVIT\` và `%LocalAppData%\AIchatREVIT\history\` ra chỗ khác.
-- **Chưa chạy trên Revit thật.** Thử trên Revit 2024 với bản sao của file trước.
-- **Skill `ve-shop` chưa nằm trong bộ cài:** tự thêm theo `docs/ve-shop/skill/README.md`.
-- Ghi chú bản `docs/ban-giao/ban-26-12-7.md`, thử tay `docs/ve-shop/thu-tay.md`, chờ duyệt `docs/ve-shop/cho-duyet.md`
-  (đều trên nhánh `rvt/ve-shop`).
-
-**Bản mới cho chủ dự án thử trước: dòng số 22**, **26.12.9** (26.12.8 cộng ô "Tự động"; không quản lý thiết bị, chưa ký
-số), ngày 25/12/2026. Chưa khuyên đưa khách: bản nên dùng cho khách vẫn là dòng 17 (26.12.6). Dòng 22 thay dòng 21 ở việc
-thử lượt 2 của 12 lỗi dùng thử (mã sửa lỗi y nguyên).
-
-- **Ô "Tự động": thử trên BẢN SAO của dự án.** Khi tick, add-in tự đồng ý mọi thẻ xác nhận, kể cả xoá, sửa nhiều phần tử,
-  xuất, đọc file thư mục dự án, gửi ảnh, phát hành lần sửa và ghi sổ trình duyệt (hai việc cuối và file đã xuất Ctrl+Z
-  không lùi được). Ô luôn tắt khi mở Revit; không tick thì như cũ. Đổi sang file khác sau khi gửi tin thì lượt tự động
-  không ghi sang file đó.
-- File bên trong: `AIchatREVIT-Setup-26.12.9-thu.exe` (tên theo nhật ký CI; chưa ai mở file zip).
-- **Nguồn:** `rvt/ban-26-12-9-gop-test` @ `ea657460c5379449217560c46e69f62d7e4c7f59`.
-- **Build:** lần chạy đủ [51732503519](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51732503519) xanh, 5 job
-  success; test net48 6361 + 3, net8.0 6363 + 3, net10.0 6364 + 3.
-- **Artifact:** `AIchatREVIT-SetupThu-ea657460c5379449217560c46e69f62d7e4c7f59`, id **17828472024**, zip 4 451 138 byte,
-  SHA-256 của zip `d230132fa9e6b7e708283b8b357d6effe72a6f90e908f7cd7792f71c2746e486`, hết hạn 08/01/2027. Link (cần đăng
-  nhập GitHub):
-  <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51732503519/artifacts/17828472024>
-  Không lấy artifact đuôi `-chua-qua-test`. Đừng chạy lại lần CI này.
-- **Trước khi cài:** đóng Revit; chép `%AppData%\AIchatREVIT\` và `%LocalAppData%\AIchatREVIT\history\` ra chỗ khác.
-  Cài đè được.
-- **Ghi chú bản và checklist:** `docs/ban-giao/ban-26-12-9.md`, `docs/checklist-tu-dong.md` trên nhánh `rvt/tu-dong`.
-- **Chưa thử trên Revit thật:** toàn bộ ô Tự động với trợ lý thật, sửa thẻ hỏi, thẻ hỏi khi đổi file, vẽ shop, Revit 2025
-  đến 2027. Không tag, không Release.
-
-Dùng sha256 để kiểm file nhận được đúng bản (PowerShell: `Get-FileHash <file>`). Đã chạy `test-installer` trên Windows
-của CI (cài, cài đè, gỡ, cài lại, cả bản thử). Chưa ký số (SmartScreen cảnh báo: bấm More info → Run anyway). Chưa thử
-trên Revit thật.
-
-Bản dòng 11 (`8d55fbf`, đã thay trong danh sách) vẫn tải được từ repo `Tieudao-dot` tới 24/12/2026, nhưng không còn nên
-dùng. Hướng dẫn cài (`HUONG-DAN-CAI-DAT.md`) viết cho đường tải artifact ở repo `Tieudao-dot`; với dòng 12 chủ dự án
-nhận file trực tiếp, các bước cài và cài đè không đổi.
+Các bản dòng 17 đến 22 là bản thử hoặc bản build nội bộ, không đưa khách nữa.
 
 ## Bảng các bản
 
@@ -128,6 +71,7 @@ GitHub, có cả tài khoản Windows thường; Revit ở đó là giả, khôn
 | 20 | 25/12/2026 01:43 | `rvt/fb-dung-thu-test` | `4902d53` | 26.12.7+4902d538 | [51702547153](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51702547153) | **không phải bộ cài để dùng:** `AIchatREVIT-addin-4902d53832a9acd68d4bf62a8c6e213aaa6937f6-chi-2024-chua-du` (id 17815223925); 28 725 356 byte (zip) | 6307+3 (chỉ net48) | thử cài thật (theo bàn giao); chưa đếm điểm | Thử lại lượt 2, sửa gốc S5, chỉ Revit 2024. Thay dòng 19 ở việc thử lại. Không đưa khách. Hết hạn 08/01/2027 |
 | 21 | 25/12/2026 02:42 | `rvt/ban-26-12-8-gop-test` | `5121076` | 26.12.8 | [51709418778](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51709418778) | bản thử `AIchatREVIT-SetupThu-5121076b9e8f962b43498f129b7f0918180665ad` (id 17818458651); 4 448 655 byte (zip) | 6316+3 / 6318+3 / 6319+3 | đủ bước nặng xanh; chưa đếm điểm | Sửa 12 lỗi dùng thử, sửa gốc thẻ hỏi, thẻ hỏi khi đổi file, vẽ shop. Chủ dự án thử trước, chưa đưa khách. Hết hạn 08/01/2027 |
 | 22 | 25/12/2026 05:47 | `rvt/ban-26-12-9-gop-test` | `ea65746` | 26.12.9 | [51732503519](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51732503519) | bản thử `AIchatREVIT-SetupThu-ea657460c5379449217560c46e69f62d7e4c7f59` (id 17828472024); 4 451 138 byte (zip) | 6361+3 / 6363+3 / 6364+3 | đủ bước nặng xanh; chưa đếm điểm | Thêm ô Tự động. Chủ dự án thử trước trên bản sao, chưa đưa khách. Hết hạn 08/01/2027 |
+| 23 | 28/12/2026 11:45 | `main` | `64ce262` | 26.12.10 | [52285675958](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/52285675958) | `AIchatREVIT-ChinhThuc-64ce26220508be4d839c169cbd058aa9b8fe6dc0` (id 18045474230); 4 455 145 byte (zip) | 6419+3 / 6421+3 / 6422+3 | đạt; chưa đếm điểm | **BẢN CHÍNH THỨC, nối máy chủ, máy khách phải được duyệt.** Bản đưa khách. Chưa ký số, chưa thử trên Revit thật. Hết hạn 11/01/2027 |
 
 ## Ghi chú
 

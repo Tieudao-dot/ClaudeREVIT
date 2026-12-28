@@ -2,10 +2,8 @@
 
 Hướng dẫn này dành cho người không biết code. Có ba việc: tải file cài từ GitHub, cài vào Revit, gỡ cài đặt.
 
-Viết ngày 09/12/2026, cập nhật 10/12/2026 cho bản thử cuối chuỗi (`rvt/test-toan-bo`, `55194ef`), theo bàn giao giai
-đoạn 6 (`docs/ban-giao/gd6.md`), báo cáo tổng quan (`docs/bao-cao-tong-quan.md` trên nhánh `rvt/bao-cao-tong-quan`) và
-trang hướng dẫn đi kèm bộ cài (`installer/HuongDan.txt`). Chưa ai làm theo hướng dẫn này trên máy có Revit thật.
-Chữ trên màn hình bộ cài cũng chưa ai xem bằng mắt, nên chữ thật có thể khác một chút so với chữ trích ở đây.
+Cập nhật 28/12/2026 cho **bản chính thức 26.12.10** (nối máy chủ quản lý thiết bị). Chưa ai làm theo hướng dẫn này trên
+máy có Revit thật, nên chữ trên màn hình có thể khác một chút.
 
 Danh sách các bản bộ cài và bản nên dùng: `docs/bo-cai/DANH-SACH-BO-CAI.md`.
 
@@ -14,49 +12,52 @@ Danh sách các bản bộ cài và bản nên dùng: `docs/bo-cai/DANH-SACH-BO-
 - Máy Windows 10 hoặc 11, bản 64-bit.
 - Revit 2024, 2025, 2026 hoặc 2027 đã cài. Revit 2023 trở về trước không dùng được, Revit LT cũng không (LT không chạy
   add-in).
-- Tài khoản GitHub `Tieudao-dot`. Repo đang ở chế độ riêng tư, nên phải đăng nhập đúng tài khoản này mới tải được file cài.
+- Tài khoản GitHub (chỉ để tải file từ trang CI; khách nhận file `.exe` từ chủ plugin thì không cần).
 - Tài khoản Claude trả phí (Pro, Max…), để đăng nhập trong khung chat sau khi cài.
 - Claude Code trên máy: chưa có cũng được. Bản mới có nút **Đăng nhập** trong khung chat tự cài giúp (bước 3, phần e).
 - **Không cần quyền admin.** Bộ cài chỉ cài cho tài khoản Windows đang đăng nhập. Ai dùng tài khoản Windows khác thì phải
   cài lại cho tài khoản đó.
 
-## 1. Tải file cài
+## 1. Tải file cài (chủ plugin)
 
-**Có hai bản (từ 10/12/2026): cài bản THỬ trước.** Bản thử (`AIchatREVIT-SetupThu-…`, file
-`AIchatREVIT-Setup-0.0.1-thu.exe`) không có quản lý thiết bị: không trang dữ liệu, không kích hoạt, không kiểm khóa hay
-hạn dùng. Chỉ để thử, không phát hành. Bản đầy đủ (`AIchatREVIT-Setup-…`) có quản lý thiết bị; thử sau. Ở bước 4 dưới
-đây tải artifact tương ứng; link tải thẳng của cả hai nằm trong danh sách. Bản đầy đủ có thêm trang **Dữ liệu add-in gửi
-cho chủ plugin** khi cài: đọc, tích ô **Tôi đồng ý** rồi bấm Tiếp. Bản thử không có trang này.
+1. Bấm link tải ở `docs/bo-cai/DANH-SACH-BO-CAI.md`, mục "Bản nên dùng". Đăng nhập GitHub nếu được hỏi. Trình duyệt tải về
+   một file `.zip`.
+2. Chuột phải file `.zip` → **Extract All…** → **Extract**. Trong đó là `AIchatREVIT-Setup-26.12.10.exe`.
+3. Trình duyệt cảnh báo file "không thường được tải" thì chọn **Keep**: file chưa ký số.
+4. Gửi file `.exe` này cho khách.
 
-1. Mở `docs/bo-cai/DANH-SACH-BO-CAI.md`, mục "Bản nên dùng". Có sẵn **link tải thẳng**: bấm là tải về file `.zip`, bỏ qua
-   các bước 2–4 dưới đây. Muốn đi đường dài thì bấm link lần chạy CI (dạng
-   `https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/<số>`).
-2. Nếu GitHub đòi đăng nhập thì đăng nhập tài khoản `Tieudao-dot`.
-3. Trang hiện ra là một lần chạy CI có dấu tích xanh. Cuộn xuống cuối trang, tới mục **Artifacts**.
-4. Bấm tên **`AIchatREVIT-SetupThu-<dãy chữ số>`** (bản thử) hoặc **`AIchatREVIT-Setup-<dãy chữ số>`** (bản đầy đủ). Trình duyệt tải về một file `.zip`.
-   - Artifact `AIchatREVIT-addin-…` cũng có file cài, ở thư mục `installer` bên trong, nhưng file nặng hơn. Không cần tải
-     các artifact `…-pdf-probe-…`, `…-ui-…`.
-5. Mở thư mục Downloads, bấm chuột phải vào file `.zip`, chọn **Extract All…** (Giải nén tất cả), rồi bấm **Extract**.
-   Trong thư mục vừa giải nén có file `AIchatREVIT-Setup-0.0.1-thu.exe` (bản thử) hoặc `AIchatREVIT-Setup-0.0.1.exe` (bản đầy đủ).
-6. Trình duyệt có thể cảnh báo file "không thường được tải". Chọn **Keep** (Giữ lại). Lý do: file cài chưa ký số.
-
-Mọi bản hiện đều tên `AIchatREVIT-Setup-0.0.1.exe`. Muốn biết file mình đang giữ là bản nào, xem dãy chữ số ở cuối tên
-artifact đã tải.
+Không lấy artifact `AIchatREVIT-Setup-…` hay `SetupThu` của nhánh `rvt/…` (chưa nối máy chủ), cũng không lấy file đuôi
+`-chua-qua-test`.
 
 ### Artifact hết hạn
 
-GitHub tự xoá artifact sau 14 ngày; bản mới nhất hết hạn ngày 24/12/2026. Mục Artifacts trống hoặc ghi "expired"
-nghĩa là đã hết hạn. Khi đó:
+GitHub tự xoá artifact sau 14 ngày (bản 26.12.10: hết hạn 11/01/2027), nên tải về và giữ file `.exe`. **Đừng bấm chạy lại
+lần CI:** chạy lại làm mất file tải về (đã xảy ra với 26.12.3). Hết hạn thì nhờ luồng chính.
 
-1. Trên trang lần chạy CI đó, bấm **Re-run jobs** (góc trên bên phải), rồi chọn **Re-run all jobs**.
-2. Chờ khoảng 10 phút cho tới khi có dấu tích xanh. Artifact mới hiện ở cuối trang.
+## Kiểm bản chính thức trước khi gửi khách (chủ plugin)
 
-Hoặc nhờ luồng chính cho chạy lại.
+1. So dấu vân tay khoá công khai **8A13-B222-9250-20C9** với số cậu ghi lúc tạo khoá (mục 4.2 của
+   `docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md`). Khác thì **không đưa khách**.
+2. Nên cài lên một máy của cậu trước: tab **AIchatREVIT** ▸ **Giới thiệu**, phần "Quản lý thiết bị" phải ghi cùng dấu vân
+   tay đó.
+3. Trên Sheet, trang **Tổng quan**, ô **Bản mới nhất**: gõ `26.12.10`.
+4. Có email báo máy xin kích hoạt: trang **Thiết bị**, ô **Trạng thái** chọn **Active**.
+5. Máy nào được dùng Thư mục dự án và vẽ shop: trang **Tính năng**, tick **Thư mục dự án**.
+
+## Khách: xin kích hoạt sau khi cài
+
+1. Khi cài, ở trang **Dữ liệu add-in gửi cho chủ plugin**: đọc, tích **Tôi đồng ý**, rồi cài tiếp (xem bước 2).
+2. Mở Revit, tab **AIchatREVIT** ▸ **Chat**, làm theo màn hình lần đầu.
+3. Khung chat hiện **"Máy này chưa được kích hoạt"**: bấm **Gửi yêu cầu kích hoạt**.
+4. Chờ chủ plugin duyệt rồi bấm **Kiểm tra lại**. Hoặc nếu được gửi key: bấm **Nhập key**, dán key, bấm **Kích hoạt**.
+5. Ô nhập mở ra là dùng được.
+
+Máy đang dùng bản thử: cài đè được, dự án và lịch sử giữ nguyên, nhưng sau đó vẫn phải xin kích hoạt.
 
 ## 2. Cài lần đầu
 
 1. **Đóng mọi cửa sổ Revit** (nhớ lưu việc đang làm).
-2. Nháy đúp file cài vừa giải nén (bản thử trước).
+2. Nháy đúp file cài.
 3. **Cảnh báo của Windows (SmartScreen).** Có thể hiện hộp xanh "Windows protected your PC". Bấm **More info** (Thông
    tin thêm), rồi **Run anyway** (Vẫn chạy).
    - Lý do: file cài chưa ký số. Việc mua chứng thư ký số còn chờ chủ dự án quyết.
@@ -155,8 +156,8 @@ Muốn cài lại thì chạy lại file cài như bước 2.
 
 | Thấy gì | Làm gì |
 | --- | --- |
-| Không tải được artifact, trang báo 404 | Chưa đăng nhập GitHub, hoặc đăng nhập nhầm tài khoản. Đăng nhập `Tieudao-dot` rồi mở lại link. |
-| Mục Artifacts trống hoặc "expired" | Artifact đã hết hạn 14 ngày: xem "Artifact hết hạn" ở bước 1. |
+| Không tải được artifact, trang báo 404 | Chưa đăng nhập GitHub, hoặc artifact đã bị xoá. Đăng nhập rồi mở lại link. |
+| Mục Artifacts trống hoặc "expired" | Artifact đã hết hạn: xem "Artifact hết hạn" ở bước 1. Đừng chạy lại lần CI. |
 | "Windows protected your PC" | More info → Run anyway (file chưa ký số). |
 | "Revit đang mở…" khi cài hoặc gỡ | Lưu việc, đóng mọi cửa sổ Revit, bấm Thử lại. |
 | Trang Chọn đời Revit không tích sẵn đời mình có | Tự tích đời đó. Ghi lại đời Revit và nơi cài để báo luồng chính. |
