@@ -1092,6 +1092,22 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   `docs/quan-ly-thiet-bi/lam-tung-buoc.md` trên `rvt/hai-nhanh` @ `a2017cd` (chỉ tài liệu; luồng chính kiểm: một commit
   đúng tác giả, một file, không có link máy chủ, khoá hay email). Chưa có `main`, chưa có bản chính thức; chủ dự án
   chưa nói "phát hành". Trước lần phát hành đầu vẫn phải hỏi lại: repo công khai hay riêng tư.
+- **28/12/2026, chủ dự án cho phát hành bản chính thức đầu tiên 26.12.10** (gõ ở luồng chính, nguyên văn): "như bây giờ
+  có thể phát hành version và trả về thiết bị sử dụng add-in rồi chứ". Luồng chính trả lời: về kỹ thuật được, nhưng bản
+  chính thức chưa từng build và chưa chạy trên Revit thật (ô "Tự động", khoá "Thư mục dự án", luồng kích hoạt, hai
+  Secrets); khuyên cậu cài thử trước. Rồi hỏi hai câu bấm:
+  - "Phát hành bản chính thức đầu tiên (26.12.10, có nối máy chủ quản lý thiết bị của cậu) theo cách nào? Bản này chưa
+    từng chạy trên Revit thật." → chủ dự án chọn **"Phát hành và gửi khách luôn"** (luồng chính đề xuất "Phát hành, tớ
+    cài thử trước"; lựa chọn đã ghi rõ: lỗi kích hoạt hay lỗi ô Tự động nếu có thì khách gặp trước).
+  - "Repo … đang công khai … Lần phát hành này để công khai hay chuyển riêng tư?" → **"Giữ công khai lần này
+    (Recommended)"**.
+  Từ đây: được tạo nhánh `main` và đẩy **đúng bản 26.12.10** lên đó (một commit gọn). Lời cho phép này chỉ cho bản
+  26.12.10; bản sau phải có lời "phát hành" mới. Vẫn chưa được: tag, Release trên GitHub, repo phát hành công khai, chứng
+  thư ký số. Link và hướng dẫn tải chỉ để ở thread Lưu trữ bộ cài.
+  Quyết định tự chọn của luồng chính (28/12): số phiên bản 26.12.10 theo quy ước "YY.M.n"; trước khi tạo `main`, thread
+  Quyền tính năng dựng `rvt/ban-26-12-10-gop-test` từ `rvt/hai-nhanh` (chỉ nâng số phiên bản và tài liệu) và phải có một
+  lần chạy đủ xanh; luồng chính tạo `main` là một commit gốc mang đúng cây file của commit đã xanh đó; đọc dấu vân tay
+  khoá công khai trong nhật ký build của `main` báo cậu so trước khi gửi khách.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
