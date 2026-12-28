@@ -1128,6 +1128,13 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   `AIchatREVIT-Setup-26.12.10.exe`; chưa ký số. Không tag, không Release. Đã giao thread Lưu trữ ghi dòng 23 và để link,
   hướng dẫn ở đó. **Bản đưa khách từ đây là 26.12.10** (chủ dự án chọn gửi khách luôn). Chưa kiểm: chủ dự án so dấu vân
   tay với số ghi lúc tạo khoá; chạy trên Revit thật; kích hoạt với máy chủ Google thật; Revit 2025–2027.
+- **28/12/2026, chủ dự án yêu cầu đổi chỗ nhập key sang bộ cài** (gõ ở luồng chính sau khi 26.12.10 build xong, nguyên
+  văn): "update lại phần nhập key. khi client vừa tải bộ cài về và bắt đầu chạy cài đặt cần xin key để chạy cài đặt lần
+  đầu. Khi client bắt đầu chạy sẽ gửi thông tin về email tớ kèm key, tớ gửi key qua client nhập vào ô cần nhập key cài đặt
+  mới tiếp tục chạy setup được để cài". Trùng hướng đã dặn 15/12/2026 và 26/12/2026 (khi đó chọn "Dùng kiểu đang có
+  trước" cho bản chính thức đầu). Chỉ áp dụng bản chính thức nối máy chủ; bản thử không có phần này (lời 15/12). Đây là
+  thay đổi bộ cài, máy chủ và quản lý thiết bị: làm theo trình tự kế hoạch → chủ dự án duyệt điểm chính, câu chữ, con số
+  → viết mã → test độc lập → CI; **không ra bản mới khi chủ dự án chưa nói "phát hành"**.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
