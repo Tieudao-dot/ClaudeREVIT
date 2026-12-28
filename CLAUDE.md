@@ -1119,6 +1119,15 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   net48 6419 + 3, net8.0 6421 + 3, net10.0 6422 + 3, không có link máy chủ). Việc để sau phát hành: soát các bài test
   khác dùng `InlineUiDispatcher`; `RunToIdleAsync` chưa có hạn riêng. **Từ đây `main` tồn tại: mọi lần đẩy `main` là một
   lần phát hành và phải có lời "phát hành" của chủ dự án cho đúng bản đó.**
+- **28/12/2026, bản chính thức 26.12.10 đã build xong trên `main`** (luồng chính kiểm bằng `gh api`, tự đọc nhật ký):
+  lần chạy `52285675958` @ `64ce262` (lần đẩy, lượt 1) 5 job đạt; Node 183/183, net48 6419 + 3, net8.0 6421 + 3,
+  net10.0 6422 + 3. Bước "Build bản chính thức (chỉ main)" chạy thật lần đầu và đạt: cả bốn đời Revit in `connected,
+  public key fingerprint 8A13-B222-9250-20C9`; hai Secrets chỉ hiện `***`, nhật ký không có link máy chủ. Bộ cài chính
+  thức được thử cài / cài đè / gỡ / cài lại trên máy ảo Windows của CI (không có Revit): đạt. File đưa khách: artifact
+  `AIchatREVIT-ChinhThuc-64ce262…` (id `18045474230`, 4.455.145 byte, hết hạn 11/01/2027), bên trong
+  `AIchatREVIT-Setup-26.12.10.exe`; chưa ký số. Không tag, không Release. Đã giao thread Lưu trữ ghi dòng 23 và để link,
+  hướng dẫn ở đó. **Bản đưa khách từ đây là 26.12.10** (chủ dự án chọn gửi khách luôn). Chưa kiểm: chủ dự án so dấu vân
+  tay với số ghi lúc tạo khoá; chạy trên Revit thật; kích hoạt với máy chủ Google thật; Revit 2025–2027.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
