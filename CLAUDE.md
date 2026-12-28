@@ -1147,6 +1147,18 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   cài vẫn hiện trang báo dữ liệu và ô "Tôi đồng ý" trước khi gửi thông tin máy; lớp kiểm tra máy trong add-in giữ
   nguyên; mở thread mới "Key lúc cài đặt" thay vì dùng tiếp thread Quyền tính năng. Chặng 1 chỉ khảo sát và viết kế
   hoạch; còn phải gỡ: nút "Nhập key" trong khung chat hiện kích hoạt máy luôn, trái lựa chọn thứ nhất nếu dùng chung key.
+- **28/12/2026, kế hoạch key lúc cài đặt được duyệt** (`rvt/key-cai-dat` @ `e012fcb`, `docs/key-cai-dat/ke-hoach.md`,
+  `cho-duyet.md`; luồng chính đã đọc cả hai). Chủ dự án bấm chọn:
+  - nút "Nhập key" trong khung chat ở bản mới → **"Ẩn nút ở bản mới (Recommended)"**;
+  - câu chữ khách thấy ở trang nhập key của bộ cài (bảng (b) của `cho-duyet.md`) → **"Duyệt (Recommended)"**;
+  - con số (bảng (c): key cài đặt dạng `CD-` + 16 ký tự, không hết hạn, gắn một máy; nhập sai tối đa 10 lần mỗi máy mỗi
+    giờ; chờ máy chủ 15 giây; email 1 thư mỗi máy mỗi 30 phút, 10 mỗi giờ, 40 mỗi ngày; mã ngoại tuyến tối đa 30 ngày) →
+    **"Duyệt (Recommended)"**.
+  Luồng chính tự chọn: máy không mạng lúc cài thì ô key nhận cả mã ngoại tuyến `AICR1.…` (C2); cài im lặng lần đầu phải
+  kèm `/KEYCAI=…` (C3); việc chủ dự án có cài thử trước khi gửi khách (C4) hỏi lúc phát hành; lần chạy đủ để dành cho lúc
+  chuẩn bị phát hành (kèm nâng số phiên bản), không chạy trước. Thiết kế: key cài đặt khác loại key kích hoạt, chỉ cho
+  cài, máy vẫn "Chờ duyệt"; chương trình phụ `src/AIchatREVIT.SetupKey` (net48) kèm bộ cài chính thức; máy chủ lên
+  `1.2.0` và **phải cập nhật trước khi phát bộ cài mới**; bản thử và nhánh `rvt/…` không có bước này.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
