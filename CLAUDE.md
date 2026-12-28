@@ -1106,6 +1106,40 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   tự chọn của luồng chính: dùng Secrets cấp repo, chưa làm GitHub Environment giới hạn theo nhánh `main` (lý do: link
   vẫn nằm trong file cài chính thức nên lợi thêm ít, mà chủ dự án phải làm thêm bước trong Settings); xem lại cùng lúc
   với câu "repo công khai hay riêng tư". Một lần chạy đủ duy nhất ở cuối chặng hai nhánh, phủ cả phần khoá.
+- **26/12/2026, quyền "Thư mục dự án" theo máy và mô hình hai nhánh: lần chạy đủ xanh** (thread Quyền tính năng báo,
+  luồng chính kiểm bằng `gh api`): `rvt/hai-nhanh` @ `29eb76b` (mã đã chạy đủ ở `29b8677`, trên `rvt/hai-nhanh-test`).
+  Lần chạy đủ `51972274707` (lần đẩy, lượt 1, không chạy lại): 5 job đạt, không bước nào đỏ; luồng chính đọc nhật ký:
+  Node 183/183, net48 6419 + 3, net8.0 6421 + 3, net10.0 6422 + 3; không có link máy chủ trong nhật ký; bước "Build bản
+  chính thức (chỉ main)" bị bỏ qua đúng như thiết kế. Bản chính thức trên `main` sẽ mang tên artifact riêng
+  `AIchatREVIT-ChinhThuc-<commit>` (luồng chính tự chọn, để không đưa nhầm bản chưa nối cho khách); artifact
+  `AIchatREVIT-Setup-<commit>` của nhánh `rvt/…` là bản chưa nối máy chủ, không đưa khách. **Nhánh tích hợp mới nhất từ
+  đây là `rvt/hai-nhanh`.** Chưa kiểm được: đường riêng của `main` (Secrets, bước build chính thức) chỉ chạy ở lần đẩy
+  `main` đầu tiên; chưa chạy trên Revit thật; chưa chạy trên Google thật. Chưa ra số phiên bản mới, chưa gửi bộ cài
+  nào vào thread Lưu trữ (chủ dự án chưa yêu cầu). Đã gửi chủ dự án bản hướng dẫn thứ hai (mục 8 đặt hai Secrets, mục
+  10.5 trang Tính năng, mục 13.6 thứ tự cập nhật: máy chủ trước, add-in sau).
+- **28/12/2026, chủ dự án đã dựng máy chủ quản lý thiết bị** (thread Quyền tính năng báo; chủ dự án làm việc trực tiếp
+  trong thread đó): ảnh "Kiểm tra máy chủ" bản `1.1.0` toàn ĐẠT, chỉ một dòng CHÚ Ý về `latest.json` (chưa có repo phát
+  hành, đúng như hiện trạng); chủ dự án báo `ping` đạt và đã đặt hai Secrets. Thread chỉ thấy ảnh bước kiểm tra; luồng
+  chính và thread đều **không kiểm được** `ping` và Secrets (phiên cloud không đọc được Secrets). Thread thêm
+  `docs/quan-ly-thiet-bi/lam-tung-buoc.md` trên `rvt/hai-nhanh` @ `a2017cd` (chỉ tài liệu; luồng chính kiểm: một commit
+  đúng tác giả, một file, không có link máy chủ, khoá hay email). Chưa có `main`, chưa có bản chính thức; chủ dự án
+  chưa nói "phát hành". Trước lần phát hành đầu vẫn phải hỏi lại: repo công khai hay riêng tư.
+- **28/12/2026, chủ dự án cho phát hành bản chính thức đầu tiên 26.12.10** (gõ ở luồng chính, nguyên văn): "như bây giờ
+  có thể phát hành version và trả về thiết bị sử dụng add-in rồi chứ". Luồng chính trả lời: về kỹ thuật được, nhưng bản
+  chính thức chưa từng build và chưa chạy trên Revit thật (ô "Tự động", khoá "Thư mục dự án", luồng kích hoạt, hai
+  Secrets); khuyên cậu cài thử trước. Rồi hỏi hai câu bấm:
+  - "Phát hành bản chính thức đầu tiên (26.12.10, có nối máy chủ quản lý thiết bị của cậu) theo cách nào? Bản này chưa
+    từng chạy trên Revit thật." → chủ dự án chọn **"Phát hành và gửi khách luôn"** (luồng chính đề xuất "Phát hành, tớ
+    cài thử trước"; lựa chọn đã ghi rõ: lỗi kích hoạt hay lỗi ô Tự động nếu có thì khách gặp trước).
+  - "Repo … đang công khai … Lần phát hành này để công khai hay chuyển riêng tư?" → **"Giữ công khai lần này
+    (Recommended)"**.
+  Từ đây: được tạo nhánh `main` và đẩy **đúng bản 26.12.10** lên đó (một commit gọn). Lời cho phép này chỉ cho bản
+  26.12.10; bản sau phải có lời "phát hành" mới. Vẫn chưa được: tag, Release trên GitHub, repo phát hành công khai, chứng
+  thư ký số. Link và hướng dẫn tải chỉ để ở thread Lưu trữ bộ cài.
+  Quyết định tự chọn của luồng chính (28/12): số phiên bản 26.12.10 theo quy ước "YY.M.n"; trước khi tạo `main`, thread
+  Quyền tính năng dựng `rvt/ban-26-12-10-gop-test` từ `rvt/hai-nhanh` (chỉ nâng số phiên bản và tài liệu) và phải có một
+  lần chạy đủ xanh; luồng chính tạo `main` là một commit gốc mang đúng cây file của commit đã xanh đó; đọc dấu vân tay
+  khoá công khai trong nhật ký build của `main` báo cậu so trước khi gửi khách.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
@@ -2120,7 +2154,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 | Dùng thử qua Remote Control (`dung-thu`) | `session_01D56HmEU6LZSWfVcneqeKQj` (phiên cloud, luồng chính mở 24/12/2026) | Sub-thread do chủ dự án dặn mở 24/12/2026, nguyên văn: "mở 1 sub-thread tớ giao việc dùng thử bằng remote control nhé". Chủ dự án tự giao việc dùng thử add-in trên máy Windows có Revit qua Remote Control; thread không tự kết nối máy, không cài, không sửa mã, không commit; link tải vẫn chỉ ở thread Lưu trữ bộ cài; lỗi tìm được báo luồng chính. Thread cha: luồng chính. Model: Sonnet, mức medium. 24/12/2026 thread báo chủ dự án giao việc trong thread, nguyên văn: "check lại source code lên plan selftest từ source code sau đó phát triển ra các case user. Test lại bằng các file dự án trong folder được thêm vào rồi list ra feedback các bug để list về thread này. sau đó mở 1 sub-thread fix bug các feedback tìm ra. Thông báo lại tớ các feedback list ra được". Thread đã nối máy Windows của chủ dự án (Revit 2024, add-in 26.12.6). Từ lúc thread nối máy, luồng chính không gửi tin vào thread này được (hệ thống từ chối, không lách): điều cần dặn thì chủ dự án tự dán vào thread; thread vẫn gửi tin về luồng chính được |
 | Sửa lỗi dùng thử (`fb-dung-thu`) | `session_01D56HmFKtzsWmE7i6jE3KW5` (phiên cloud, luồng chính mở lại 24/12/2026; thread Dùng thử báo chủ dự án bấm "Nhờ luồng chính mở lại". Thread đầu `session_01D56HmFqoasy4gKcjoLSBws` do thread Dùng thử mở bị kẹt hỏi phép từng bước, đã lưu trữ, chưa commit gì. Cùng lúc thread Dùng thử báo chủ dự án gõ ở đó "oke. bắt đầu fix các lỗi còn lại cho tớ ở thread này. quy tắc làm việc như quy tắc dùng cho cả dự án nhé"; luồng chính hỏi lại vì hai thread trùng việc, chủ dự án bấm ở luồng chính "Thread Sửa lỗi riêng (Recommended)": thread này sửa, thread Dùng thử chỉ thử lại trên Revit thật) | Sửa 12 lỗi S1–S12 thread Dùng thử tìm ra khi selftest bản 26.12.6 trên Revit 2024 thật của chủ dự án (4 cao: `create_roof`, `create_type` sàn / trần có lớp, `copy_elements` sang tầng với tường có cửa, `create_room_layout` có sàn; 5 trung bình; 3 thấp). Nhánh `rvt/fb-dung-thu`, tách từ `rvt/ve-shop` @ `cc9d1a9`; danh sách lỗi ở `docs/dung-thu/selftest-26-12-6.md` trên nhánh đó. S5 (thẻ hỏi tự thành "Không") thuộc cổng an toàn: chỉ điều tra, chờ chủ dự án rồi mới sửa. Không ra bản thử, không đổi số phiên bản. Thread cha về kỹ thuật: thread Dùng thử; báo cáo về luồng chính. Model: Sonnet, mức medium |
 | Chế độ tự động (`tu-dong`) | `session_01D56HmHRFWrt7ki85XhtmFD` (phiên cloud, luồng chính mở 25/12/2026) | Sub-thread do chủ dự án dặn 25/12/2026: ô tick "Tự động" trong khung chat. Nhánh `rvt/tu-dong`, `rvt/tu-dong-test`, tách từ `rvt/fb-dung-thu` @ `d81b6f8`. Kế hoạch `docs/tu-dong/ke-hoach.md`; không đụng cổng an toàn khi chưa có lời chủ dự án. Thread cha: luồng chính. Model: Sonnet, mức medium |
-| Quyền tính năng theo máy (`quyen-tinh-nang`) | `session_01D56HmHkmXJLzLqeh6PP5gR` (phiên cloud, luồng chính mở 26/12/2026) | Sub-thread do chủ dự án dặn 26/12/2026: trang riêng trên Sheet quản lý thiết bị để bật / tắt tính năng thư mục dự án cho từng máy, và phần khoá tương ứng trong add-in. Nhánh `rvt/quyen-tinh-nang`, `rvt/quyen-tinh-nang-test`, tách từ `rvt/tu-dong` @ `a6fecef`. Chặng 1 chỉ khảo sát và viết kế hoạch. Thread cha: luồng chính. Model: Sonnet, mức medium |
+| Quyền tính năng theo máy (`quyen-tinh-nang`) | `session_01D56HmHkmXJLzLqeh6PP5gR` (phiên cloud, luồng chính mở 26/12/2026) | Sub-thread do chủ dự án dặn 26/12/2026: trang riêng trên Sheet quản lý thiết bị để bật / tắt tính năng thư mục dự án cho từng máy, và phần khoá tương ứng trong add-in. Nhánh `rvt/quyen-tinh-nang`, `rvt/quyen-tinh-nang-test`, tách từ `rvt/tu-dong` @ `a6fecef`. Thêm nhánh `rvt/hai-nhanh`, `rvt/hai-nhanh-test` (mô hình nhánh thử / nhánh chính). Xong 26/12/2026 tại `rvt/hai-nhanh` @ `29eb76b`, lần chạy đủ `51972274707` xanh. Thread cha: luồng chính. Model: Sonnet, mức medium |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread
 test luôn là agent mới, chưa viết phần được test.
