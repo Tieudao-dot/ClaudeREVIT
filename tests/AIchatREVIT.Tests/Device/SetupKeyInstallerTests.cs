@@ -90,6 +90,47 @@ namespace AIchatREVIT.Tests.Device
             Assert.Contains("Result := (Code = 'NOT_NEEDED') or (Code = 'KEY_OK');", code);
         }
 
+        /// <summary>
+        /// Khách luôn thấy số liên hệ trên trang key: mỗi mã kết quả của lần hỏi máy chủ hoặc đi cùng câu hướng dẫn "đã gửi", hoặc
+        /// có câu kèm số, hoặc được ghép thêm câu có số; sau lần nhập key, câu có số cũ được giữ khi câu mới không có.
+        /// </summary>
+        [Fact]
+        public void TheKeyPage_AlwaysShowsTheContact()
+        {
+            string code = StripComments(Iss);
+            string Body(string from, string to)
+            {
+                int start = code.IndexOf(from, StringComparison.Ordinal);
+                Assert.True(start >= 0, from);
+                return code.Substring(start, code.IndexOf(to, start, StringComparison.Ordinal) - start);
+            }
+
+            string messages = Body("function KeyMessage", "function CanRetry");
+            string fallback = Body("function KeyContactFallback", "function HasContact");
+            string show = Body("procedure ShowKeyResult", "function RunKeyHelperWithProgress");
+            Match sentRule = Regex.Match(show, @"Sent := [^;]+;");
+            Assert.True(sentRule.Success);
+
+            // Mã chỉ xuất hiện sau khi khách nhập key (lúc đó trang đã có số từ lần hỏi) và mã cho đi tiếp.
+            var afterSubmitOnly = new[]
+            {
+                SetupKeyResult.NotNeeded, SetupKeyResult.KeyAccepted, SetupKeyResult.KeyBadFormat, SetupKeyResult.KeyWrong, SetupKeyResult.TooMany,
+                SetupKeyResult.OfflineCodeInvalid, SetupKeyResult.OfflineCodeExpired, SetupKeyResult.OfflineCodeOld, SetupKeyResult.WrongMachine,
+            };
+            foreach (SetupKeyResult result in Enum.GetValues(typeof(SetupKeyResult)).Cast<SetupKeyResult>().Except(afterSubmitOnly))
+            {
+                string name = "'" + SetupKeyCommand.Code(result) + "'";
+                Match branch = Regex.Match(messages, @"[^\n]*Code = " + name + @"[^\n]*then\s+Result := FmtMessage\(CustomMessage\('\w+'\), \[ContactPhrase\]\)");
+                Assert.True(sentRule.Value.Contains(name) || branch.Success || fallback.Contains(name), "không có số liên hệ cho " + name);
+            }
+
+            Assert.Contains("KeyGuideLabel.Caption := KeyContactFallback(Code);", show);
+            Assert.Contains("else if Code = 'NEED_KEY_NOT_SENT' then\n    begin", show);
+            Assert.Contains("KeyGuideLabel.Caption := Status;\n      Status := '';", show);
+            Assert.Contains("if (KeyGuideLabel.Caption = '') and HasContact(Previous) and not HasContact(Status) then\n      KeyGuideLabel.Caption := Previous;", show);
+            Assert.True(show.IndexOf("Previous := KeyStatusLabel.Caption;", StringComparison.Ordinal) < show.IndexOf("KeyStatusLabel.Caption := Status;", StringComparison.Ordinal));
+        }
+
         /// <summary>Bảng (b) của cho-duyet.md, đúng nguyên văn ({liên hệ} → %1), và các câu dùng lại của khung chat.</summary>
         [Fact]
         public void Texts_AreTheApprovedOnes()

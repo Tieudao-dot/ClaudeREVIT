@@ -198,7 +198,9 @@ namespace AIchatREVIT.Device
                 case "chuaGui":
                     return SetupKeyResult.NeedKeyNotSent;
                 default:
-                    return SetupKeyResult.NeedKey;
+                    // Không xin email lần này (đã gửi từ trước, theo file đánh dấu) mà Nhật ký máy chủ không còn dòng đó: vẫn là
+                    // "đã gửi trước đó", để trang key còn hướng dẫn và số liên hệ.
+                    return !sendEmail && reply.InstallEmail == null ? SetupKeyResult.NeedKeySentBefore : SetupKeyResult.NeedKey;
             }
         }
 

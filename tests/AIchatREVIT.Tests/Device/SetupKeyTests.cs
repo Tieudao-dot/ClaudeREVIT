@@ -46,6 +46,22 @@ namespace AIchatREVIT.Tests.Device
             }
         }
 
+        /// <summary>
+        /// Đã gửi từ trước (file đánh dấu) mà Nhật ký máy chủ không còn: máy chủ trả email null cho lời hỏi không xin email. Vẫn là
+        /// "đã gửi trước đó", để trang key còn hướng dẫn và số liên hệ.
+        /// </summary>
+        [Fact]
+        public async Task SentBefore_ButTheServerLogForgot_IsStillSentBefore()
+        {
+            using (var rig = new Rig())
+            {
+                await rig.Flow().RequestAsync(false);
+                rig.Server.Email = null;
+                Assert.Equal(SetupKeyResult.NeedKeySentBefore, await rig.Flow().RequestAsync(false));
+                Assert.Equal(SetupKeyResult.NeedKey, await rig.Flow().RequestAsync(true)); // Xin email mà không có trạng thái: không đoán.
+            }
+        }
+
         [Fact]
         public async Task EmailThatCouldNotBeSent_IsTriedAgainNextTime()
         {
@@ -491,7 +507,7 @@ namespace AIchatREVIT.Tests.Device
 
             public bool CanKey { get; set; } = true;
 
-            public string Email { get; set; } = "daGui";
+            public string? Email { get; set; } = "daGui";
 
             public string? Error { get; set; }
 
@@ -526,7 +542,7 @@ namespace AIchatREVIT.Tests.Device
                     + (Error == null ? "null" : "\"" + Error + "\"") + ",\"maMay\":\"" + Field("maMay", request["maMay"].AsString!) + "\",\"nonce\":\""
                     + Field("nonce", request["nonce"].AsString!) + "\",\"lucMayChu\":\"" + DeviceTestKit.Utc(_clock.Now) + "\",\"may\":null"
                     + (viec == "xinCaiDat" && Error == null && !OmitInstall
-                        ? ",\"caiDat\":{\"canKey\":" + (CanKey ? "true" : "false") + ",\"email\":" + (CanKey ? "\"" + Email + "\"" : "null") + "}"
+                        ? ",\"caiDat\":{\"canKey\":" + (CanKey ? "true" : "false") + ",\"email\":" + (CanKey && Email != null ? "\"" + Email + "\"" : "null") + "}"
                         : string.Empty)
                     + "}";
                 if (viec == "keyCaiDat" && Error == null && request["key"].AsString != Good)

@@ -644,14 +644,33 @@ begin
     or (Code = 'HELPER');
 end;
 
+{ Khách phải luôn thấy số liên hệ trên trang key. Mã nào có câu riêng không kèm số thì ghép thêm một câu đã duyệt có số
+  (không viết câu mới): bận, chưa nối máy chủ, chưa rõ đã gửi email chưa: "Máy chủ quản lý chưa sẵn sàng. Liên hệ …";
+  không đọc được mã máy: "Không kiểm tra được key trên máy này … Liên hệ …". }
+function KeyContactFallback(const Code: String): String;
+begin
+  Result := '';
+  if (Code = 'BUSY') or (Code = 'NOT_CONNECTED') or (Code = 'NEED_KEY') then
+    Result := FmtMessage(CustomMessage('KeyServerNotReady'), [ContactPhrase])
+  else if Code = 'NO_MACHINE_CODE' then
+    Result := FmtMessage(CustomMessage('KeyHelperFailed'), [ContactPhrase]);
+end;
+
+function HasContact(const Text: String): Boolean;
+begin
+  Result := Pos(ContactPhrase, Text) > 0;
+end;
+
 { Đưa kết quả lên trang key. Submitted: kết quả của việc kiểm key (giữ nguyên hướng dẫn và nút đang có). }
 procedure ShowKeyResult(const Code: String; const Submitted: Boolean);
 var
   Sent: Boolean;
+  Previous, Status: String;
 begin
   KeyState := Code;
   KeyBlocked := (Code = 'DISABLED') or (Code = 'NOT_CONNECTED') or (Code = 'NO_MACHINE_CODE') or (Code = 'HELPER');
-  KeyStatusLabel.Caption := KeyMessage(Code);
+  Previous := KeyStatusLabel.Caption;
+  Status := KeyMessage(Code);
   KeyMachineEdit.Text := KeyMachine;
   KeyCopyButton.Enabled := KeyMachine <> '';
   KeyMemo.Enabled := not KeyBlocked;
@@ -660,13 +679,31 @@ begin
     Sent := (Code = 'NEED_KEY_SENT') or (Code = 'NEED_KEY_SENT_BEFORE');
     if Sent then
       KeyGuideLabel.Caption := FmtMessage(CustomMessage('KeyGuide'), [ContactPhrase])
+    else if Code = 'NEED_KEY_NOT_SENT' then
+    begin
+      { Đặt ở chỗ hướng dẫn để còn nguyên khi dòng trạng thái đổi sau lần nhập key. }
+      KeyGuideLabel.Caption := Status;
+      Status := '';
+    end
     else
-      KeyGuideLabel.Caption := '';
+      KeyGuideLabel.Caption := KeyContactFallback(Code);
     KeyResendButton.Visible := Sent or (Code = 'NEED_KEY') or (Code = 'NEED_KEY_NOT_SENT');
     KeyRetryButton.Visible := CanRetry(Code);
   end
-  else if CanRetry(Code) then
-    KeyRetryButton.Visible := True;
+  else
+  begin
+    { Câu cũ có số liên hệ mà câu mới không có (vd mất mạng rồi dán mã sai): chuyển câu cũ lên chỗ hướng dẫn, không để mất số. }
+    if (KeyGuideLabel.Caption = '') and HasContact(Previous) and not HasContact(Status) then
+      KeyGuideLabel.Caption := Previous;
+    if CanRetry(Code) then
+      KeyRetryButton.Visible := True;
+  end;
+  KeyStatusLabel.Caption := Status;
+  { "Thử lại" đứng cạnh "Gửi lại yêu cầu"; không có nút đó thì đứng vào chỗ của nó. }
+  if KeyResendButton.Visible then
+    KeyRetryButton.Left := KeyResendButton.Left + KeyResendButton.Width + ScaleX(8)
+  else
+    KeyRetryButton.Left := KeyResendButton.Left;
 end;
 
 { "Đang gửi yêu cầu…" trong lúc chờ chương trình phụ (tối đa thời gian chờ máy chủ). }

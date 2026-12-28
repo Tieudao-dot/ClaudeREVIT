@@ -67,8 +67,19 @@ namespace AIchatREVIT.Tests
                 Regex.Matches(code, @"SaveString\w*\([^)]*\)").Cast<Match>().Select(m => m.Value).ToArray());
             Assert.Contains("KeyFile := ExpandConstant('{tmp}\\key-input.txt');", code);
             Assert.Contains("DeleteFile(KeyFile);", code);
-            Assert.Equal(new[] { "Exec(ExpandConstant('{tmp}\\AIchatREVIT.SetupKey.exe')" },
-                Regex.Matches(code, @"(?<![A-Za-z])Exec(AsOriginalUser)?\([^,]+").Cast<Match>().Select(m => m.Value).ToArray());
+            const string anyExec = @"(?<![A-Za-z])Exec(AsOriginalUser)?\(";
+            Assert.Single(Regex.Matches(code, anyExec));
+            Assert.Contains("Exec(ExpandConstant('{tmp}\\AIchatREVIT.SetupKey.exe'), Params, ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, ResultCode)", code);
+
+            // Cả hai chỉ nằm trong RunKeyHelper, trong khối /DNeedKey; bỏ hàm đó đi thì [Code] không còn ghi file hay chạy gì.
+            int helperStart = code.IndexOf("function RunKeyHelper(const Action, KeyText: String): String;", StringComparison.Ordinal);
+            int blockStart = helperStart > 0 ? code.LastIndexOf("#ifdef NeedKey", helperStart, StringComparison.Ordinal) : -1;
+            int helperEnd = code.IndexOf("function IsKeyAccepted", StringComparison.Ordinal);
+            Assert.True(blockStart >= 0 && helperStart > blockStart && helperEnd > helperStart);
+            Assert.DoesNotContain("#endif", code.Substring(blockStart, helperEnd - blockStart));
+            string elsewhere = code.Remove(helperStart, helperEnd - helperStart);
+            Assert.DoesNotContain("SaveString", elsewhere);
+            Assert.DoesNotMatch(anyExec, elsewhere);
 
             Assert.Equal(new[] { "ExecAndCaptureOutput(ExpandConstant('{sys}\\tasklist.exe')" },
                 Regex.Matches(code, @"ExecAndCaptureOutput\([^,]+").Cast<Match>().Select(m => m.Value).ToArray());
@@ -100,7 +111,11 @@ namespace AIchatREVIT.Tests
         [Fact]
         public void Files_CopyEachRevitFolderRecursively_WithoutFileNames()
         {
-            string[] lines = SectionLines(Iss, "Files");
+            // Chương trình phụ của bước key: đúng khối này, một lần, đứng đầu (nén liền), dontcopy (không chép vào máy khách).
+            string[] helperBlock = { "#ifdef NeedKey", "Source: \"{#KeyHelperDir}\\*\"; Flags: dontcopy", "#endif" };
+            string[] all = SectionLines(Iss, "Files");
+            Assert.Equal(helperBlock, all.Take(helperBlock.Length).ToArray());
+            string[] lines = all.Skip(helperBlock.Length).ToArray();
             var pattern = new Regex(
                 "^Source: \"\\{#OutRoot\\}\\\\Revit(?<v>\\d{4})\\\\\\*\"; DestDir: \"\\{userappdata\\}\\\\Autodesk\\\\Revit\\\\Addins\\\\(?<d>\\d{4})\"; "
                 + "Flags: ignoreversion recursesubdirs createallsubdirs; Check: ShouldInstallFor\\('(?<c>\\d{4})'\\)$");
@@ -115,10 +130,9 @@ namespace AIchatREVIT.Tests
                     Assert.Equal(match.Groups["v"].Value, match.Groups["c"].Value);
                     versions.Add(match.Groups["v"].Value);
                 }
-                else if (line != "Source: \"{#KeyHelperDir}\\*\"; Flags: dontcopy" && line != "#ifdef NeedKey" && line != "#endif")
+                else
                 {
-                    // Ngoài bốn thư mục add-in chỉ có trang hướng dẫn, chép vào thư mục riêng của bộ cài (và chương trình phụ của
-                    // bước key, dontcopy: chỉ giải nén vào {tmp}, không chép vào máy khách).
+                    // Ngoài bốn thư mục add-in chỉ có trang hướng dẫn, chép vào thư mục riêng của bộ cài.
                     Assert.Equal("Source: \"HuongDan.txt\"; DestDir: \"{app}\"; Flags: ignoreversion", line);
                 }
             }
