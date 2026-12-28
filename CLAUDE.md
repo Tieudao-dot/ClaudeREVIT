@@ -1159,6 +1159,25 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   chuẩn bị phát hành (kèm nâng số phiên bản), không chạy trước. Thiết kế: key cài đặt khác loại key kích hoạt, chỉ cho
   cài, máy vẫn "Chờ duyệt"; chương trình phụ `src/AIchatREVIT.SetupKey` (net48) kèm bộ cài chính thức; máy chủ lên
   `1.2.0` và **phải cập nhật trước khi phát bộ cài mới**; bản thử và nhánh `rvt/…` không có bước này.
+- **28/12/2026, key lúc cài đặt: mã xong, test độc lập đạt, lần chạy đủ xanh** (thread Key lúc cài đặt báo; luồng chính
+  kiểm bằng `gh api`, tự đọc nhật ký): `rvt/key-cai-dat` @ `00fc0c9` (mã đã chạy CI ở `fb3b921` = `rvt/key-cai-dat-test`;
+  sau đó chỉ thêm tài liệu). Lần chạy đủ `52305188515` (lần đẩy, lượt 1) 5 job đạt: Node 206/206, net48 6496 + 3, net8.0
+  6498 + 3, net10.0 6499 + 3; thử cài đạt cả mục 10 (bộ cài có bước key, chương trình phụ giả) và mục 11 (chương trình phụ
+  thật, bản chưa nối); nhật ký không có link máy chủ. Gồm: máy chủ `1.2.0` (`xinCaiDat`, `keyCaiDat`, cột "Nhập key cài
+  lúc", menu "Gửi lại key cài đặt"), `src/AIchatREVIT.Device/SetupKey.cs`, `src/AIchatREVIT.SetupKey/` (net48), trang key
+  trong `installer/AIchatREVIT.iss` (`#ifdef NeedKey`, chỉ khi `build.ps1 -Official`), ẩn nút "Nhập key" trong khung
+  chat. Test độc lập sửa một lỗi (trang key mất số liên hệ). Bài canh đã sửa, không bài nào tắt hay bỏ:
+  `InstallerTests.Setup_InstallsPerUser_WithoutAdminRights` (trước cấm `Exec` / `SaveString`, nay đúng một lần mỗi thứ,
+  chỉ trong khối `NeedKey`), `InstallerTests.Files_CopyEachRevitFolder…`, `DeviceChatTests.PendingMachine…` (không còn
+  nút "Nhập key"), và 5 bài Node sửa phần mong đợi (cột, ô, số bản, nhãn email). Chữ chỉ chủ dự án thấy (nhãn key trong
+  email, ô và thông báo của menu gửi lại key, tên sự kiện nhật ký): luồng chính tự duyệt. **Chưa kiểm được:** bước
+  `-Official` trên GitHub với bước key (chỉ `main`); máy chủ Google thật (chủ dự án chưa dán 1.2.0); chương trình phụ nối
+  máy chủ thật trên Windows; trang key bằng mắt ở 125 / 150 %; phần mềm diệt virus; Revit thật. **Giới hạn đã biết:**
+  cài bản `-thu` rồi cài bản chính thức được coi là cài đè, không hỏi key; key truyền bằng `/KEYCAI=` nằm trong log bộ cài;
+  máy chỉ có giấy chứng nhận cài rồi bị Disabled vẫn gỡ và cài lại được (add-in vẫn khoá). **Chưa ra bản, chưa đụng
+  `main`:** chờ chủ dự án nói "phát hành"; khi đó cập nhật máy chủ 1.2.0 TRƯỚC (hướng dẫn mục 13.7), nâng số phiên bản,
+  một lần chạy đủ, hỏi C4 (cài thử trước khi gửi khách) và câu "cửa sổ Giới thiệu" ở trang dữ liệu của bộ cài (câu cũ,
+  nên đổi thành "mục Giới thiệu trong Cài đặt"). Nhánh tích hợp mới nhất từ đây là `rvt/key-cai-dat`.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
