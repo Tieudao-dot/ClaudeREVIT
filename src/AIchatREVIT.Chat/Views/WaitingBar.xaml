@@ -1,0 +1,32 @@
+<!--
+  Feedback F1 / F3: một dòng nhắc trong khung chat khi còn thẻ chờ ở cửa sổ riêng (kèm nút mở lại cửa sổ), và nút xem lại những điều
+  trợ lý đã tự chọn. DataContext là CardDeskViewModel (ChatPane gán DataContext="{Binding Desk}").
+-->
+<UserControl x:Class="AIchatREVIT.Chat.Views.WaitingBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <WrapPanel Visibility="{Binding ShowBar, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}"
+               Margin="{DynamicResource CR.BlockMargin}">
+        <TextBlock Text="{x:Static chat:ChatTexts.WaitingReminder}"
+                   FontWeight="{DynamicResource CR.StrongFontWeight}"
+                   TextWrapping="Wrap"
+                   VerticalAlignment="Center"
+                   Margin="{DynamicResource CR.ControlGap}"
+                   Visibility="{Binding IsWaiting, Converter={StaticResource BoolToVisibility}}" />
+        <Button Content="{x:Static chat:ChatTexts.OpenCardWindow}"
+                AutomationProperties.Name="{x:Static chat:ChatTexts.OpenCardWindow}"
+                Margin="{DynamicResource CR.ControlGap}"
+                Command="{Binding OpenWindowCommand}"
+                Visibility="{Binding IsWaiting, Converter={StaticResource BoolToVisibility}}" />
+        <Button Content="{x:Static chat:ChatTexts.ShowChoicesAgain}"
+                AutomationProperties.Name="{x:Static chat:ChatTexts.ShowChoicesAgain}"
+                Margin="{DynamicResource CR.ControlGap}"
+                Command="{Binding ShowReportCommand}"
+                Visibility="{Binding HasReport, Converter={StaticResource BoolToVisibility}}" />
+    </WrapPanel>
+</UserControl>

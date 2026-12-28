@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Test phần không phụ thuộc Revit. Trên Windows (CI) chạy trên cả ba nền mà Revit dùng:
+    net48 (Revit 2024), net8.0 (Revit 2025, 2026), net10.0 (Revit 2027).
+    Trên máy không phải Windows chỉ chạy net10.0 (máy Mac chỉ có runtime .NET 10).
+    Muốn kiểm biên dịch đủ ba nền trên Mac (không chạy được): thêm -p:AllTestFrameworks=true.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows')) Or '$(AllTestFrameworks)' == 'true'">net48;net8.0;net10.0</TargetFrameworks>
+    <RootNamespace>AIchatREVIT.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AIchatREVIT.Agent\AIchatREVIT.Agent.csproj" />
+    <ProjectReference Include="..\..\src\AIchatREVIT.Mcp\AIchatREVIT.Mcp.csproj" />
+    <ProjectReference Include="..\..\src\AIchatREVIT.Tools.Core\AIchatREVIT.Tools.Core.csproj" />
+    <ProjectReference Include="..\..\src\AIchatREVIT.Chat.Core\AIchatREVIT.Chat.Core.csproj" />
+    <ProjectReference Include="..\..\src\AIchatREVIT.Json\AIchatREVIT.Json.csproj" />
+    <ProjectReference Include="..\..\src\AIchatREVIT.Skills\AIchatREVIT.Skills.csproj" />
+    <ProjectReference Include="..\..\src\AIchatREVIT.Device\AIchatREVIT.Device.csproj" />
+    <!-- Chương trình giả làm claude.exe: chỉ cần build trước (test chạy nó từ thư mục bin của nó), không tham chiếu mã. -->
+    <ProjectReference Include="..\AIchatREVIT.FakeClaude\AIchatREVIT.FakeClaude.csproj" ReferenceOutputAssembly="false" />
+    <!-- Chương trình đọc PDF: build cả net48 và net10.0, test chạy tiến trình thật từ thư mục bin của nó; không tham chiếu mã. -->
+    <ProjectReference Include="..\..\src\AIchatREVIT.PdfReader\AIchatREVIT.PdfReader.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework" />
+    <ProjectReference Include="..\..\src\AIchatREVIT.CadReader\AIchatREVIT.CadReader.csproj" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" UndefineProperties="TargetFramework" />
+    <!-- Test tạo DWG, DXF mẫu ngay lúc chạy bằng chính thư viện của chương trình phụ (đúng phiên bản đó). -->
+    <PackageReference Include="ACadSharp" Version="[3.8.67]" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <!-- Test Skill vẽ dựng file .zip / .docx ngay trong test (ZipArchive): .NET Framework cần tham chiếu riêng. -->
+    <Reference Include="System.IO.Compression" />
+    <!-- Bước test 17: test đường mạng của quản lý thiết bị dùng HttpMessageHandler giả. -->
+    <Reference Include="System.Net.Http" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Dùng chung mã thăm dò cổng 127.0.0.1 với chương trình LoopbackProbe. -->
+    <Compile Include="..\AIchatREVIT.LoopbackProbe\LoopbackChecks.cs" Link="Shared\LoopbackChecks.cs" />
+  </ItemGroup>
+</Project>

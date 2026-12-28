@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Chương trình thăm dò của giai đoạn 5, không nằm trong bản add-in và không nằm trong solution.
+    Trả lời câu hỏi: trên Windows, bộ in PDF của add-in (XpsPdfRenderer: FlowDocument → XPS → máy in "Microsoft Print to PDF")
+    có tạo được file PDF chữ thật, giữ đủ dấu tiếng Việt không, trên cả ba nền. CI chạy nó ở bước riêng (không chặn CI).
+    Chỉ chạy được trên Windows; trên Mac / Linux chỉ kiểm biên dịch.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net48;net8.0-windows;net10.0-windows</TargetFrameworks>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>AIchatREVIT.PdfProbe</RootNamespace>
+    <AssemblyName>AIchatREVIT.PdfProbe</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AIchatREVIT.Chat\AIchatREVIT.Chat.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Reference Include="ReachFramework" />
+    <Reference Include="System.Printing" />
+  </ItemGroup>
+</Project>

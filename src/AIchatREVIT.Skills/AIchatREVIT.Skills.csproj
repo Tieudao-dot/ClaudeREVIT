@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Skill vẽ (giai đoạn 5): lưu trữ và kiểm SKILL.md, ba nhãn Default / You / Admin, thêm từ thư mục / .md / file nén /
+    .docx, xuất, chuyển Markdown <-> .docx tự viết (System.IO.Compression + XML, không thư viện ngoài), lệnh MCP đọc skill
+    cho Claude. Không tham chiếu Revit hay WPF; build một lần (netstandard2.0) dùng chung ba nền, test chạy không cần Revit.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>AIchatREVIT.Skills</RootNamespace>
+    <AssemblyName>AIchatREVIT.Skills</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AIchatREVIT.Json\AIchatREVIT.Json.csproj" />
+    <ProjectReference Include="..\AIchatREVIT.Mcp\AIchatREVIT.Mcp.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AIchatREVIT.Tests" />
+  </ItemGroup>
+</Project>

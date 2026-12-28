@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Phần lõi của khung chat, không dính WPF hay Revit: view model, trạng thái gửi / dừng, phân tích markdown,
+    theme (bảng màu, phông, cỡ chữ, khoảng cách) và việc chọn bộ màu theo giao diện của Revit.
+    Build một lần (netstandard2.0) dùng chung ba nền; test chạy được trên máy không có Windows.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>AIchatREVIT.Chat</RootNamespace>
+    <AssemblyName>AIchatREVIT.Chat.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AIchatREVIT.Agent\AIchatREVIT.Agent.csproj" />
+    <!-- Skill vẽ (giai đoạn 5): mục "Skill vẽ" dùng kho skill; Skills cũng là netstandard2.0, không WPF / Revit. -->
+    <ProjectReference Include="..\AIchatREVIT.Skills\AIchatREVIT.Skills.csproj" />
+    <!-- Quản lý thiết bị mức 1: thẻ kích hoạt / thời hạn / thông báo ở đầu khung chat; Device cũng là netstandard2.0, không WPF / Revit. -->
+    <ProjectReference Include="..\AIchatREVIT.Device\AIchatREVIT.Device.csproj" />
+    <!-- Đợt LV1 (cổng an toàn trong khung chat): thẻ xác nhận nhận yêu cầu từ ApprovalBroker (IApprovalSurface) của Tools.Core; netstandard2.0, không WPF / Revit. -->
+    <ProjectReference Include="..\AIchatREVIT.Tools.Core\AIchatREVIT.Tools.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AIchatREVIT.Tests" />
+    <!-- Ảnh giao diện (đợt UX 3, ý 7): đặt đồng hồ cố định cho đồng hồ lượt và giờ trên tin. -->
+    <InternalsVisibleTo Include="AIchatREVIT.UiSnapshot" />
+  </ItemGroup>
+</Project>

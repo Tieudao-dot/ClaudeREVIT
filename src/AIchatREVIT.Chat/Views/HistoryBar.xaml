@@ -1,0 +1,61 @@
+<!--
+  Bảng "Lịch sử" của khung chat (đợt N7), mở từ "Thêm ▾" trên thanh công cụ (đợt UX 3, ý 8). Một bảng nhỏ: dòng
+  tình trạng (đang lưu lịch sử của file nào / đang tắt), "Tắt (Bật) lưu lịch sử trò chuyện", "Xoá lịch sử của file này",
+  "Xoá toàn bộ lịch sử". Không dùng ContextMenu của Windows (không theo bộ màu Revit): bảng là Popup có nền, viền, khoảng cách
+  lấy từ file theme ({DynamicResource CR.…}, AIchatREVIT.Chat.Core/Theming/RevitTheme.cs); chữ lấy từ
+  AIchatREVIT.Chat.Core/ChatTexts.LichSu.cs. DataContext là ChatHistoryController (null thì không mở được).
+-->
+<UserControl x:Class="AIchatREVIT.Chat.Views.HistoryBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core">
+    <Grid>
+        <Popup x:Name="MenuPopup"
+               Placement="Bottom"
+               StaysOpen="False"
+               Opened="OnPopupOpened">
+            <Border Background="{DynamicResource CR.PanelBackground}"
+                    BorderBrush="{DynamicResource CR.Border}"
+                    BorderThickness="{DynamicResource CR.BorderThickness}"
+                    Padding="{DynamicResource CR.SkillCardPadding}"
+                    MaxWidth="{DynamicResource CR.DialogWidth}">
+                <StackPanel x:Name="MenuItems">
+                    <TextBlock x:Name="StateLine"
+                               Text="{Binding StateText}"
+                               TextWrapping="Wrap"
+                               Foreground="{DynamicResource CR.TextSecondary}"
+                               Margin="{DynamicResource CR.BlockMargin}" />
+                    <!-- Đợt UX 2, đợt C (U16): danh sách các cuộc trò chuyện của file này (Views/ConversationsPanel.xaml). -->
+                    <Button Style="{DynamicResource CR.TextButton}"
+                            HorizontalContentAlignment="Left"
+                            Content="{x:Static chat:ChatTexts.ConversationsMenuItem}"
+                            ToolTip="{x:Static chat:ChatTexts.ConversationsMenuItemToolTip}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.ConversationsMenuItem}"
+                            Command="{Binding OpenConversationsCommand}"
+                            Click="OnItemClick" />
+                    <Button Style="{DynamicResource CR.TextButton}"
+                            HorizontalContentAlignment="Left"
+                            Content="{Binding ToggleEnabledText}"
+                            ToolTip="{Binding ToggleEnabledToolTip}"
+                            AutomationProperties.Name="{Binding ToggleEnabledText}"
+                            Command="{Binding ToggleEnabledCommand}"
+                            Click="OnItemClick" />
+                    <Button Style="{DynamicResource CR.TextButton}"
+                            HorizontalContentAlignment="Left"
+                            Content="{x:Static chat:ChatTexts.HistoryClearProject}"
+                            ToolTip="{x:Static chat:ChatTexts.HistoryClearProjectToolTip}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.HistoryClearProject}"
+                            Command="{Binding ClearProjectCommand}"
+                            Click="OnItemClick" />
+                    <Button Style="{DynamicResource CR.TextButton}"
+                            HorizontalContentAlignment="Left"
+                            Content="{x:Static chat:ChatTexts.HistoryClearAll}"
+                            ToolTip="{x:Static chat:ChatTexts.HistoryClearAllToolTip}"
+                            AutomationProperties.Name="{x:Static chat:ChatTexts.HistoryClearAll}"
+                            Command="{Binding ClearAllCommand}"
+                            Click="OnItemClick" />
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

@@ -1,0 +1,24 @@
+<!--
+  Danh sách đầy đủ câu gợi ý, mỗi câu một dòng. Dùng ở khối "Bắt đầu nhanh" và bảng nổi của nút "+N".
+-->
+<UserControl x:Class="AIchatREVIT.Chat.Views.SuggestionItems"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core"
+             xmlns:vm="clr-namespace:AIchatREVIT.Chat.ViewModels;assembly=AIchatREVIT.Chat.Core">
+    <ItemsControl ItemsSource="{Binding PromptSuggestions}" Focusable="False">
+        <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:PromptSuggestion}">
+                <Button Style="{DynamicResource CR.TextButton}"
+                        HorizontalAlignment="Left"
+                        HorizontalContentAlignment="Left"
+                        ToolTip="{x:Static chat:ChatTexts.PromptSuggestionToolTip}"
+                        AutomationProperties.Name="{Binding Text}"
+                        Command="{Binding UseCommand}"
+                        Click="OnSuggestionClick">
+                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                </Button>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

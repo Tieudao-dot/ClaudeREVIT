@@ -1,0 +1,23 @@
+<!--
+  Đợt N10, chế độ "Xem trước" (ngay trên ô nhập): thẻ nhắc khi đang bật. Thẻ "Sẽ làm" từ feedback F1 nằm ở cửa sổ thẻ
+  (Views/PreviewPlanView.xaml). DataContext là ChatViewModel (thừa hưởng từ khung chat).
+-->
+<UserControl x:Class="AIchatREVIT.Chat.Views.PreviewCard"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:chat="clr-namespace:AIchatREVIT.Chat;assembly=AIchatREVIT.Chat.Core">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!-- Thẻ nhắc: đang bật "Xem trước" (khách không quên tắt). -->
+        <TextBlock x:Name="Reminder"
+                   Text="{x:Static chat:ChatTexts.PreviewReminder}"
+                   Foreground="{DynamicResource CR.TextSecondary}"
+                   FontWeight="{DynamicResource CR.StrongFontWeight}"
+                   TextWrapping="Wrap"
+                   Margin="{DynamicResource CR.BlockMargin}"
+                   Visibility="{Binding ShowPreviewReminder, Converter={StaticResource BoolToVisibility}}" />
+    </StackPanel>
+</UserControl>

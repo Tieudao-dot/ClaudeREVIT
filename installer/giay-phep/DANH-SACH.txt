@@ -1,0 +1,13 @@
+Third-party software in the folder above (the PDF text reader of AIchatREVIT).
+
+PdfPig 0.1.16 (UglyToad.PdfPig*.dll) - Apache License 2.0
+  https://github.com/UglyToad/PdfPig  (commit a7bb35662bbbf405efddad50aedc9bcdcf515afc)
+  PdfPig-0.1.16-LICENSE.txt, PdfPig-0.1.16-NOTICES.txt
+
+MIT License, .NET Foundation and Contributors - dotnet-maintenance-packages-LICENSE.txt
+  https://github.com/dotnet/maintenance-packages  (commit d0c2a5a83211e271826172a6b0510c25a52dbd53)
+  Microsoft.Bcl.HashCode 6.0.0
+  System.Buffers 4.6.0
+  System.Memory 4.6.0
+  System.Numerics.Vectors 4.6.0
+  System.Runtime.CompilerServices.Unsafe 6.1.0

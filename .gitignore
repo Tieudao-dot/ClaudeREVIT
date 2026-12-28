@@ -1,0 +1,34 @@
+# Kết quả build
+bin/
+obj/
+out/
+TestResults/
+*.trx
+
+# IDE
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userprefs
+
+# Hệ điều hành
+.DS_Store
+Thumbs.db
+
+# Không bao giờ commit: file của Autodesk, chứng thư, khoá, mô hình Revit
+RevitAPI*.dll
+RevitAPIUI*.dll
+AdWindows.dll
+UIFramework*.dll
+*.pfx
+*.p12
+*.pem
+*.snk
+*.key
+*.rvt
+*.rfa
+*.rte
+*.rft
+*.env

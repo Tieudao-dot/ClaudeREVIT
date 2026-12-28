@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  File khai báo add-in cho Revit. Đặt file này trong thư mục Addins của từng đời Revit,
+  ví dụ %AppData%\Autodesk\Revit\Addins\2025\, cạnh thư mục con AIchatREVIT\ chứa các file dll.
+  Đường dẫn Assembly là đường dẫn tương đối tính từ thư mục chứa file này.
+-->
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>AIchatREVIT</Name>
+    <Assembly>AIchatREVIT\AIchatREVIT.Addin.dll</Assembly>
+    <AddInId>A0F15A4B-7FD3-47E8-B558-3B3B2B8569ED</AddInId>
+    <FullClassName>AIchatREVIT.Addin.App</FullClassName>
+    <VendorId>AIchatREVIT</VendorId>
+    <VendorDescription>AIchatREVIT</VendorDescription>
+  </AddIn>
+</RevitAddIns>
