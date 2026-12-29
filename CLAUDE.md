@@ -1178,6 +1178,12 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   `main`:** chờ chủ dự án nói "phát hành"; khi đó cập nhật máy chủ 1.2.0 TRƯỚC (hướng dẫn mục 13.7), nâng số phiên bản,
   một lần chạy đủ, hỏi C4 (cài thử trước khi gửi khách) và câu "cửa sổ Giới thiệu" ở trang dữ liệu của bộ cài (câu cũ,
   nên đổi thành "mục Giới thiệu trong Cài đặt"). Nhánh tích hợp mới nhất từ đây là `rvt/key-cai-dat`.
+- **29/12/2026, câu "Giới thiệu" ở trang dữ liệu của bộ cài đã đổi** (thread Key lúc cài đặt báo: chủ dự án bấm "Đổi câu
+  Giới thiệu" ngay trong thread đó; luồng chính không thấy được lần bấm, chỉ kiểm được mã): `rvt/key-cai-dat` @ `4b895ff`,
+  hai bản trang dữ liệu trong `installer/Vietnamese.isl` đổi "cửa sổ Giới thiệu" thành "mục Giới thiệu trong Cài đặt",
+  thêm một bài canh trong `InstallerTests.cs`, không sửa bài cũ. CI thường `52445518339` (lần đẩy, lượt 1) xanh; luồng
+  chính đọc nhật ký: Node 206/206, net48 6489 + 3, thử cài đạt cả mục 10 và 11. Lần chạy đủ gần nhất vẫn ở `fb3b921`;
+  lần chạy đủ kế tiếp làm lúc chuẩn bị phát hành. Vẫn chờ chủ dự án nói "phát hành"; còn hỏi C4 lúc đó.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
