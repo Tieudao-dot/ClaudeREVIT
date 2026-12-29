@@ -439,6 +439,20 @@ namespace AIchatREVIT.Tests.Device
             Assert.EndsWith("AIchatREVIT", ClaudeWorkspace.ForCurrentUser().DataDirectory);
         }
 
+        /// <summary>Máy build trên main chỉ hỏi chương trình phụ đã nối câu 'local' (test-installer.ps1): câu đó không gọi máy chủ.</summary>
+        [Fact]
+        public async Task TheLocalQuestion_NeverCallsTheServer()
+        {
+            using (var rig = new Rig())
+            {
+                Directory.CreateDirectory(rig.Data);
+                string result = Path.Combine(rig.Data, "kq.txt");
+                Assert.True(await SetupKeyCommand.RunAsync(new[] { "local", result, "26.12.11", "2024" }, (v, r) => rig.Flow()));
+                Assert.Equal("NEED_KEY", File.ReadAllLines(result)[0]);
+                Assert.Empty(rig.Server.Bodies);
+            }
+        }
+
         // ---------------- Đồ nghề ----------------
 
         private sealed class Rig : IDisposable

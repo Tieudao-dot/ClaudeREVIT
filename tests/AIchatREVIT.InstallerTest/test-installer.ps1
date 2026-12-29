@@ -39,8 +39,19 @@
    10. (not with -NoDevice) the same .iss compiled with /DNeedKey and a FAKE key helper (tests/AIchatREVIT.FakeSetupKey): silent
        first install without /KEYCAI or with a wrong key -> exit code 7, nothing written; right key -> installed; install over it
        -> the helper is not run;
-   11. (not with -NoDevice) the real helper of this (not connected) build starts and answers NOT_CONNECTED.
+   11. (not with -NoDevice) the real helper starts and answers its local question: NOT_CONNECTED for this (not connected)
+       build, NEED_KEY with -OfficialBuild.
   Everywhere: no uninstall entry in HKLM, nothing in Program Files.
+
+  -OfficialBuild (ci.yml passes it on refs/heads/main only; this script never guesses). The installer of the official build
+  has the key step and a helper CONNECTED to the owner's real management server, and a build machine must never reach that
+  server (no key request, no email, no row in the owner's Sheet). So:
+    - scenarios 1-9 and 8 use the same .iss compiled again here WITHOUT the key step (same PackageRoot, same version);
+    - the official file itself only gets 0b: a silent first install without /KEYCAI (exit code 7, nothing written, the
+      helper is asked the local question only, which makes no network call);
+    - scenario 11 runs the packed helper (PackageRoot/setup-key, the folder build.ps1 packs) with the local question only.
+  Forgetting the switch on main turns the run red (scenario 3 stops with exit code 7, scenario 11 answers NEED_KEY).
+  As a second lock, while the script runs the two Google Apps Script host names point to this machine in the hosts file.
 
   SAFETY. The script installs software for the current user, writes into Program Files and (with -StandardUser)
   creates and deletes a local Windows account. It refuses to do anything unless ALL hold: Windows; a GitHub-hosted
@@ -58,6 +69,7 @@ param(
     [switch]$RunOnGitHubRunner,
     [switch]$StandardUser,
     [switch]$NoDevice,
+    [switch]$OfficialBuild,
     [string]$Iscc = ''
 )
 
@@ -128,7 +140,9 @@ $versions = @('2024', '2025', '2026', '2027')
 $uninstallKeyName = '{' + $appGuid + '}_is1'
 [xml]$buildProps = Get-Content -Raw -LiteralPath (Join-Path $repo 'Directory.Build.props')
 $appVersion = $buildProps.SelectSingleNode('/Project/PropertyGroup/Version').InnerText.Trim()
-Write-Log "Installer: $setupPath (version $appVersion)"
+Write-Log "Installer: $setupPath (version $appVersion, official build: $([bool]$OfficialBuild))"
+if ($OfficialBuild -and $NoDevice) { throw 'The official build has no trial installer: -OfficialBuild cannot be combined with -NoDevice' }
+$isccPath = if ($Iscc) { $Iscc } else { Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
 
 # --- Helpers ---
 function Get-Areas([string]$appData, [string]$localAppData) {
@@ -197,6 +211,20 @@ function Test-LogVersion([string]$logPath, [string]$before, [string]$label) {
     $text = if (Test-Path -LiteralPath $logPath) { Get-Content -LiteralPath $logPath -Raw } else { '' }
     $pattern = 'Installer version ' + [regex]::Escape($appVersion) + ', build date \d{2}/\d{2}/\d{4}, installed before: ' + [regex]::Escape($before) + '\r?\n'
     Test-That ($text -match $pattern) "$label setup log reports version $appVersion and the build date (installed before: '$before')"
+}
+
+# A silent first install of an installer with the key step, without /KEYCAI. Exit code 7 alone proves nothing (a broken
+# helper stops setup with 7 too): the log must show that the helper answered NEED_KEY and that setup stopped for the missing
+# /KEYCAI. Only the local question may be asked: it makes no network call (SetupKeyFlow.CheckLocal).
+function Test-SilentFirstInstallWithoutKey([string]$label) {
+    $code = Invoke-Setup @('/REVIT=2024') $label
+    Test-That ($code -eq 7) "$label silent first install without /KEYCAI: exit code 7"
+    Test-NothingWritten $label
+    $log = Join-Path $OutDir ('setup-{0:00}.log' -f $script:runNumber)
+    $text = if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Raw } else { '' }
+    Test-That ($text -match 'Install key check: local = NEED_KEY') "$label setup log: the helper ran and answered NEED_KEY"
+    Test-That ($text -match 'Silent first install without /KEYCAI') "$label setup log: stopped because /KEYCAI is missing"
+    Test-That (([regex]::Matches($text, 'Install key check: ')).Count -eq 1) "$label setup log: only the local question was asked"
 }
 
 function Test-LogNotAdmin([string]$log, [string]$label) {
@@ -307,11 +335,48 @@ $autodeskDirExisted = Test-Path (Join-Path $env:ProgramFiles 'Autodesk')
 $createdFakeRevit = $false
 $fakeProcess = $null
 
+# --- Second lock: this machine cannot reach a Google Apps Script web app while the test runs (see .DESCRIPTION). ---
+# The outer try / finally covers everything up to the result, scenario 8 included (its body is not indented again).
+# Latin1 keeps every byte of the file; the finally takes out exactly the text appended here.
+$hostsPath = Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'
+$blockedHosts = @('script.google.com', 'script.googleusercontent.com')
+$hostsBlock = "`r`n" + (($blockedHosts | ForEach-Object { "127.0.0.1 $_ # aichat-installer-test`r`n::1 $_ # aichat-installer-test" }) -join "`r`n") + "`r`n"
+$latin1 = [System.Text.Encoding]::GetEncoding(28591)
 try {
+[System.IO.File]::AppendAllText($hostsPath, $hostsBlock, $latin1)
+& ipconfig /flushdns | Out-Null
+foreach ($name in $blockedHosts) {
+    $outside = @([System.Net.Dns]::GetHostAddresses($name) | Where-Object { -not [System.Net.IPAddress]::IsLoopback($_) })
+    if ($outside.Count -gt 0) { throw "hosts file: $name still resolves outside this machine; nothing was installed" }
+    Write-Log "Blocked: $name resolves to this machine only"
+}
+
+try {
+    if ($OfficialBuild) {
+        Write-Log '== Official build: compile the same installer without the key step for scenarios 1-9 and 8'
+        $plainOut = Join-Path $work 'setup-plain'
+        $isccOutput = & $isccPath '/Qp' "/DAppVersion=$appVersion" "/DBuildDate=$((Get-Date).ToString('dd/MM/yyyy', [System.Globalization.CultureInfo]::InvariantCulture))" "/DOutRoot=$PackageRoot" "/O$plainOut" (Join-Path $repo 'installer/AIchatREVIT.iss') 2>&1
+        if ($LASTEXITCODE -ne 0) {
+            $isccOutput | Select-Object -Last 20 | ForEach-Object { Write-Log "     $_" }
+            throw "installer without the key step did not compile (ISCC exit code $LASTEXITCODE)"
+        }
+        $officialSetupPath = $setupPath
+        $setupPath = Join-Path $plainOut "AIchatREVIT-Setup-$appVersion.exe"
+        if (-not (Test-Path -LiteralPath $setupPath)) { throw "installer without the key step not found: $setupPath" }
+    }
+
     Write-Log '== 0. Runner is clean'
     foreach ($version in $versions) { Test-NotInstalled $me $version '[0]' }
     Test-That (-not (Test-Path $hkcuKey)) '[0] no uninstall entry in HKCU yet'
     Test-That (-not (Test-Path $fakeRevitDir)) '[0] no Revit 2026 folder in Program Files (runner has no Revit)'
+
+    if ($OfficialBuild) {
+        Write-Log '== 0b. The official file (key step, connected helper): silent first install without /KEYCAI'
+        $plainSetup = $setupPath
+        $setupPath = $officialSetupPath
+        try { Test-SilentFirstInstallWithoutKey '[0b]' }
+        finally { $setupPath = $plainSetup }
+    }
 
     Write-Log '== 1. No Revit found and no /REVIT: setup must stop without writing anything'
     $code = Invoke-Setup @() '[1]'
@@ -501,7 +566,6 @@ try {
     Test-NoLeftovers $me $userFiles '[7]'
 
     Write-Log '== 9. Upgrade from an older build: old 0.0.1 for 2024 + 2025, then this installer with /REVIT=2025 only'
-    $isccPath = if ($Iscc) { $Iscc } else { Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
     Test-That (Test-Path -LiteralPath $isccPath) "[9] ISCC.exe found ($isccPath)"
     if (Test-Path -LiteralPath $isccPath) {
         $oldOut = Join-Path $work 'out-old'
@@ -569,9 +633,7 @@ try {
             try {
                 function Get-HelperActions { if (Test-Path -LiteralPath $helperLog) { @(Get-Content -LiteralPath $helperLog | ForEach-Object { ($_ -split ' ')[0] }) -join ',' } else { '' } }
 
-                $code = Invoke-Setup @('/REVIT=2024') '[10a]'
-                Test-That ($code -eq 7) '[10a] silent first install without /KEYCAI: exit code 7'
-                Test-NothingWritten '[10a]'
+                Test-SilentFirstInstallWithoutKey '[10a]'
                 Test-That ((Get-HelperActions) -eq 'local') "[10a] helper asked only the local question, nothing sent (calls: $(Get-HelperActions))"
 
                 Remove-Item -LiteralPath $helperLog -Force -ErrorAction SilentlyContinue
@@ -598,14 +660,23 @@ try {
             }
         }
 
-        Write-Log '== 11. The real key helper (this build: not connected to any server) starts and answers'
-        $realHelper = Join-Path $repo 'src/AIchatREVIT.SetupKey/bin/Release/net48/AIchatREVIT.SetupKey.exe'
+        Write-Log '== 11. The real key helper starts and answers its local question (no network call)'
+        if ($OfficialBuild) {
+            # The folder build.ps1 packed (KeyHelperDir): its device DLL carries the server settings, the one next to the
+            # helper in bin/ does not. NEED_KEY proves the packed helper is connected.
+            $realHelper = Join-Path $PackageRoot 'setup-key/AIchatREVIT.SetupKey.exe'
+            $expectedAnswer = 'NEED_KEY'
+        }
+        else {
+            $realHelper = Join-Path $repo 'src/AIchatREVIT.SetupKey/bin/Release/net48/AIchatREVIT.SetupKey.exe'
+            $expectedAnswer = 'NOT_CONNECTED'
+        }
         Test-That (Test-Path -LiteralPath $realHelper) "[11] real helper built by build.ps1 ($realHelper)"
         if (Test-Path -LiteralPath $realHelper) {
             $answer = Join-Path $work 'key-result.txt'
             $process = Start-Process -FilePath $realHelper -ArgumentList @('local', "`"$answer`"", $appVersion, '2024') -Wait -PassThru
             Test-That ($process.ExitCode -eq 0) "[11] exit code 0 (got $($process.ExitCode))"
-            Test-That ((Test-Path -LiteralPath $answer) -and ((Get-Content -LiteralPath $answer -TotalCount 1) -eq 'NOT_CONNECTED')) '[11] answers NOT_CONNECTED'
+            Test-That ((Test-Path -LiteralPath $answer) -and ((Get-Content -LiteralPath $answer -TotalCount 1) -eq $expectedAnswer)) "[11] answers $expectedAnswer"
         }
     }
 }
@@ -755,6 +826,15 @@ if ($StandardUser) {
             if ($sid) { Get-CimInstance -ClassName Win32_UserProfile -Filter "SID='$sid'" | Remove-CimInstance -ErrorAction SilentlyContinue }
         }
         Remove-Item -LiteralPath $shared -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+}
+finally {
+    $hostsText = [System.IO.File]::ReadAllText($hostsPath, $latin1)
+    if ($hostsText.Contains($hostsBlock)) {
+        [System.IO.File]::WriteAllText($hostsPath, $hostsText.Replace($hostsBlock, ''), $latin1)
+        & ipconfig /flushdns | Out-Null
     }
 }
 

@@ -834,6 +834,8 @@ begin
     Value := Trim(ExpandConstant('{param:KEYCAI|}'));
     if Value = '' then
     begin
+      { Dòng này để bài thử cài phân biệt "thiếu /KEYCAI" với "chương trình phụ hỏng" (cùng mã thoát 7). }
+      Log('Silent first install without /KEYCAI: nothing is sent, nothing is installed.');
       Result := CustomMessage('KeySilentMissing');
       Exit;
     end;
