@@ -112,6 +112,30 @@ namespace AIchatREVIT.Tests.Device
             }
         }
 
+        /// <summary>Lượt đọc MỚI bị một lượt đọc cũ áp chen trước thì phải đọc lại, không bỏ cuộc và để nguyên bản cũ.</summary>
+        [Fact]
+        public async Task ANewReadThatLosesTheRace_IsReadAgain()
+        {
+            using (var rig = new Rig())
+            {
+                await rig.ActivateAsync();
+
+                Task late = rig.StartHeld(rig.Store.AfterRead, rig.Service.Load);
+                rig.Store.Inner.Update(s => s.MaxSeenUtc = rig.Clock.Now.AddDays(2));
+
+                // Lượt đọc của CheckBeforeTurn đã cầm bản mới nhưng chưa áp: cho lượt đọc cũ áp trước.
+                rig.Store.OnRead = () =>
+                {
+                    rig.Store.Release.Set();
+                    Assert.True(late.Wait(Wait), "Lượt đọc nền không xong.");
+                };
+                DeviceStatus status = rig.Service.CheckBeforeTurn();
+
+                await late;
+                Assert.Equal(DeviceStatusKind.ClockBehind, status.Kind);
+            }
+        }
+
         /// <summary>Kho trong bộ nhớ, giữ được MỘT lời gọi (lời gọi đầu tiên tới điểm đã đặt) tới khi mở.</summary>
         private sealed class GatedStore : IDeviceStateStore
         {
@@ -128,12 +152,18 @@ namespace AIchatREVIT.Tests.Device
 
             public volatile bool Broken;
 
+            /// <summary>Gọi một lần, sau khi lượt đọc kế tiếp đã lấy xong bản trạng thái.</summary>
+            public Action? OnRead { get; set; }
+
             public void Arm(object point) => Volatile.Write(ref _armed, point);
 
             public DeviceState Read()
             {
                 DeviceState state = Inner.Read();
                 HoldAt(AfterRead);
+                Action? hook = OnRead;
+                OnRead = null;
+                hook?.Invoke();
                 return state;
             }
 

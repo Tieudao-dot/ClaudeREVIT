@@ -43,3 +43,42 @@ vân tay `8A13-B222-9250-20C9`; ký số (không có chứng thư).
 ## Ghi nhận, không sửa
 
 - Trên máy riêng mà diệt virus cấm sửa file hosts thì bài thử cài đỏ (dừng an toàn, chưa cài gì).
+
+# Test độc lập lần 2: lượt đọc / ghi trạng thái thiết bị về muộn (`b4ddd77`)
+
+29/12/2026. Agent chưa viết phần nào; nền trước sửa `0312361`. Không sửa `src/`; thêm một bài canh.
+
+**Kết luận: ĐẠT trên máy cloud.** Không tìm ra lỗi mới đáng sửa. Net48 / net8.0 chỉ biên dịch.
+
+## Đọc mã
+
+- Khoá chéo: không. `_gate` chỉ giữ lúc đọc / gán trong bộ nhớ; kho, RSA, đồng hồ, sự kiện đều ở ngoài.
+- Treo giao diện: không thêm khoá chờ. Bị chen thì đọc lại thêm một lần (hạn 200 ms), có thể kiểm chữ ký lại.
+- Lặp mãi: mỗi lần thử lại nghĩa là luồng khác vừa áp xong; số luồng áp hữu hạn và không áp liên tục.
+- Bản cũ đè bản mới: `_state` / `_saved` / `_verified*` chỉ gán trong `TryApplyState`.
+- `_storeBroken`: như cũ, thêm việc làm lại thay đổi trên bản mới nhất.
+
+## Hai điểm người viết nêu (dựng bài tạm, chạy trên cả `0312361` và `b4ddd77`)
+
+- Đọc lại hụt, `Read` trả rỗng: hiện "Chờ duyệt" tới lần đọc sau, không ghi đè file (phong bì trên đĩa còn). `Reload` cũ đã
+  vậy, gồm cả trong `CheckBeforeTurn` (một lượt bị chặn oan). Có từ trước; sau sửa chỉ thêm một lần đọc khi bị chen. Mức thấp.
+- Không giành được khoá file mà bị chen: sau sửa `Status` theo bản trên đĩa ngay (dựng: trả lời Disabled hiện `Active`; trước
+  sửa hiện `Disabled`). Lượt chat không đổi: cả trước và sau, `CheckBeforeTurn` đọc lại file nên đều `Active`. Mốc giờ, "đã
+  đọc", lần hỏi cuối mất thì được ghi lại ở lượt sau. Việc trả lời của máy chủ không lưu được khi khoá bị giữ quá 3 giây là
+  giới hạn có từ trước. Mức thấp, không sửa.
+
+## Bài canh
+
+- `DeviceStaleApplyTests` trên `0312361`: 4 đỏ, 1 xanh (`AWriteThatLosesTheRace_IsStillApplied`, canh hành vi của mã mới).
+- Cấy lỗi: bỏ lần kiểm `_applied` đầu, bỏ `_applied++` ở đường nhanh, lấy số sau khi đọc, bỏ `Reload()` sau khi ghi bị chen:
+  đều có bài đỏ. Bỏ việc đọc lại trong `Reload` khi bị chen: không bài nào đỏ, nên thêm
+  `ANewReadThatLosesTheRace_IsReadAgain` (đỏ khi cấy, xanh trên mã hiện tại và cả `0312361`).
+- **Chưa có bài canh** (không chèn được chốt nếu không sửa `src/`): lần kiểm `_applied` thứ hai (sau khi kiểm RSA) và việc làm
+  lại trên bản mới ở đường đĩa hỏng.
+
+## Chạy
+
+- Nhóm `Tests.Device` dưới tải (tiến trình ngốn CPU tự khởi động, tắt đúng PID): 22 lượt, 0 đỏ.
+- Bài thăm dò tạm lặp kịch bản `ClockTurnedBack_…` (chung một khoá RSA): mã mới 318 499 lượt, 0 sai. Mã cũ 324 274 và 248 222
+  lượt cũng 0 sai, tức bài thăm dò **không tái hiện được lỗi cũ**: số lượt này không phải bằng chứng; bằng chứng là các bài
+  canh ép thứ tự.
