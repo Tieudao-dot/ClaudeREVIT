@@ -1184,6 +1184,14 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   thêm một bài canh trong `InstallerTests.cs`, không sửa bài cũ. CI thường `52445518339` (lần đẩy, lượt 1) xanh; luồng
   chính đọc nhật ký: Node 206/206, net48 6489 + 3, thử cài đạt cả mục 10 và 11. Lần chạy đủ gần nhất vẫn ở `fb3b921`;
   lần chạy đủ kế tiếp làm lúc chuẩn bị phát hành. Vẫn chờ chủ dự án nói "phát hành"; còn hỏi C4 lúc đó.
+- **29/12/2026, chủ dự án cho phát hành bản có key lúc cài đặt** (bấm nút ở luồng chính, nguyên văn): "Phát hành bản
+  mới", trả lời câu "Cậu có muốn phát hành bản chính thức mới có bước nhập key lúc cài đặt không?". Lời này chỉ cho bản
+  đó: số **26.12.11** (luồng chính đặt theo quy ước "YY.M.n"), từ `rvt/key-cai-dat` @ `4b895ff`. Trình tự (luồng chính tự
+  chọn, như lần 26.12.10): thread Key lúc cài đặt dựng `rvt/ban-26-12-11-gop-test` (chỉ nâng số phiên bản và tài liệu),
+  một lần chạy đủ xanh; luồng chính đẩy `main` một commit mới nối tiếp `64ce262`, cây file đúng bằng commit đã xanh; đọc
+  nhật ký build `main` (dấu vân tay khoá phải là `8A13-B222-9250-20C9`, không lộ link); link và hướng dẫn chỉ để ở thread
+  Lưu trữ. Không tag, không Release. **Chủ dự án phải cập nhật máy chủ lên 1.2.0 trước khi gửi bộ cài mới cho khách**
+  (hướng dẫn mục 13.7); đã gửi hướng dẫn cùng lúc.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
