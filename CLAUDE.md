@@ -1192,6 +1192,13 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   nhật ký build `main` (dấu vân tay khoá phải là `8A13-B222-9250-20C9`, không lộ link); link và hướng dẫn chỉ để ở thread
   Lưu trữ. Không tag, không Release. **Chủ dự án phải cập nhật máy chủ lên 1.2.0 trước khi gửi bộ cài mới cho khách**
   (hướng dẫn mục 13.7); đã gửi hướng dẫn cùng lúc.
+- **29/12/2026, hai lựa chọn của chủ dự án cho bản 26.12.11** (bấm nút, nguyên văn): câu "Khi bản build xong, cậu muốn
+  làm thế nào?" → **"Gửi khách luôn"** (luồng chính đề xuất "Tớ cài thử trước"; đã nêu: bước xin key chưa chạy lần nào
+  với máy chủ thật, lỗi thì khách mới không cài được cho tới khi có bản sửa, vẫn gửi được 26.12.10); câu về repo công
+  khai → **"Giữ công khai lần này (Recommended)"**, chỉ cho bản 26.12.11. **Luồng chính phát hiện cùng ngày** (đọc
+  `ci.yml`, `test-installer.ps1` ở `4b895ff`): trên `main` bước thử cài chạy trên bộ cài chính thức, nay có bước key và
+  chương trình phụ đã nối máy chủ thật, nên sẽ đỏ hoặc gọi máy chủ thật. Tự chọn: sửa trước khi đẩy `main`, với ràng buộc
+  máy build không bao giờ gọi máy chủ quản lý thật và không bỏ bài thử cài nào; giao thread Key lúc cài đặt.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
