@@ -1199,6 +1199,17 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   `ci.yml`, `test-installer.ps1` ở `4b895ff`): trên `main` bước thử cài chạy trên bộ cài chính thức, nay có bước key và
   chương trình phụ đã nối máy chủ thật, nên sẽ đỏ hoặc gọi máy chủ thật. Tự chọn: sửa trước khi đẩy `main`, với ràng buộc
   máy build không bao giờ gọi máy chủ quản lý thật và không bỏ bài thử cài nào; giao thread Key lúc cài đặt.
+- **29/12/2026, bản 26.12.11: lần chạy đủ đầu đỏ, lộ lỗi đua luồng có sẵn ở mã khoá máy; chủ dự án cho sửa luôn.**
+  `rvt/ban-26-12-11-gop-test` @ `0312361`, lần chạy đủ `52451968991` (lượt 1) đỏ một bài trên net48:
+  `DeviceServiceTests.ClockTurnedBack_Locks_UntilTheServerTimeIsSeenAgain` (mong `ClockBehind`, ra `Active`); job build và
+  thử cài, Node 206, net8.0, net10.0 đạt (luồng chính tự đọc nhật ký). Gốc (thread Key lúc cài đặt tìm, luồng chính đọc
+  mã thấy khớp): `DeviceService.SafeUpdate` ghi file rồi mới `ApplyState`, không chung khoá, nên lượt hỏi nền có thể áp bản
+  cũ đè bản mới trong bộ nhớ; file trên đĩa không mất mốc (ghi trong khoá file). Có cả ở 26.12.10. Ảnh hưởng: thẻ trạng
+  thái và quyền "Thư mục dự án" có thể hiện cũ tới lần đọc kế; trên lý thuyết một lượt chat lọt ở máy đáng bị khoá (đọc
+  từ mã, chưa dựng). Thread dựng lại được 1 lần / 18.000 lượt dưới tải, chắc chắn khi ép luồng nền trả muộn; việc CI đỏ
+  đúng đường này là suy luận. Chủ dự án chọn (bấm nút, nguyên văn): **"Sửa lỗi luôn trong 26.12.11 (Recommended)"**
+  (lựa chọn kia: "Ra bản trước, sửa lỗi sau"). Giao thread: sửa đúng gốc, không giữ `_gate` lúc đọc ghi đĩa, bài canh đỏ
+  trước xanh sau, bài cũ giữ nguyên, agent khác test lại, đẩy một lần (lượt 2/3). `main` chưa đẩy.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
