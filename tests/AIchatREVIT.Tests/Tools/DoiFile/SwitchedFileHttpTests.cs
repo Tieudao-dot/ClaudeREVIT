@@ -44,13 +44,13 @@ namespace AIchatREVIT.Tests.Tools.DoiFile
         private FakeRevit _viewing
         {
             get => _viewingNow;
-            set => _main.WhenIdle(() => _viewingNow = value, () => _card.IsOpen);
+            set => _main.WhenIdle(() => _viewingNow = value, () => _card.HasPendingCard);
         }
 
         private Action? _whileQueued
         {
             get => _whileQueuedNow;
-            set => _main.WhenIdle(() => _whileQueuedNow = value, () => _card.IsOpen);
+            set => _main.WhenIdle(() => _whileQueuedNow = value, () => _card.HasPendingCard);
         }
 
         public SwitchedFileHttpTests()

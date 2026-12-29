@@ -82,3 +82,58 @@ vân tay `8A13-B222-9250-20C9`; ký số (không có chứng thư).
 - Bài thăm dò tạm lặp kịch bản `ClockTurnedBack_…` (chung một khoá RSA): mã mới 318 499 lượt, 0 sai. Mã cũ 324 274 và 248 222
   lượt cũng 0 sai, tức bài thăm dò **không tái hiện được lỗi cũ**: số lượt này không phải bằng chứng; bằng chứng là các bài
   canh ép thứ tự.
+
+## Kiểm rig test đổi file
+
+Kiểm độc lập bản sửa `a423a9a` (trước sửa `e5f895b`). net10.0 trên Linux, 4 nhân; chưa chạy net48 / net8.0 (chỉ biên dịch),
+chưa thử Revit thật.
+
+**Đọc diff:** không đụng `src/`; không dòng kiểm tra nào bị bớt hay đổi; không thêm `Sleep` hay thử lại. Móc `_whileQueued` /
+`_whileWaiting` vẫn chạy ở cùng thời điểm (lượt `Execute` của lệnh kế). Đổi file lúc thẻ đang mở vẫn gán ngay. `WhenIdle` có hạn
+20 giây, không treo.
+
+**Một chỗ còn hở, đã sửa (chỉ 3 dòng ở 2 file test):** `cardOpen` đọc `_card.IsOpen`. `Choose` trả lời lệnh trước rồi mới tắt
+`IsOpen`, nên test có thể nhận kết quả khi `IsOpen` còn `true`, gán ngay, và vòng `Drain` cũ lại vớt lệnh mới. Dựng được bằng chèn
+chờ tạm (150 ms trong `DrainCore`, 300 ms trong `Choose` sau `Resolve`): 6 bài đỏ, trong đó 3 bài do đua này
+(`Refused_ThenBackToA_…`, `Continue_FollowsTheFileOfTheLastWrite_…`, `Accepted_TheTurnTreatsBAsRight_…`); 3 bài còn lại đỏ cả khi
+chỉ chèn chờ ở `Choose` (do chính phép chèn). Đổi sang `_card.HasPendingCard` (tắt ngay khi thẻ được trả lời, đọc có khoá): chỉ
+còn 3 bài do phép chèn. Ngoài phép chèn, khe này chưa thấy đỏ tự nhiên.
+
+**Tái hiện lỗi gốc** (chèn `if (ran > 0) Thread.Sleep(150);`, cả bộ):
+
+- `e5f895b`: đỏ 9 / 6516: `SwitchedFileTests.CheckShow_…`; `FileAtSendTests.Refused_ThenBackToA_…`, `SkillDraftRequest_…`,
+  `RunForReal_AfterAPreviewWithNoFile_…`, `SameFile_…`, `Continue_…`, `Accepted_…`;
+  `SwitchedFileHttpTests.Preview_SameFileBehavesAsBefore_…`; `VeShopTongTests.TwoProjects_…` (mục trên đo 8, vì bài `VeShopTong`
+  này chỉ lộ tuỳ máy);
+- `a423a9a`: 6516 / 6516. Sau sửa thêm: nhóm `DoiFile` + `VeShopTong` 46 / 46.
+
+**Cấy lỗi sản phẩm** (nhóm `DoiFile` + `VeShopTong`, 46 bài; số bài đỏ, tên bài giống hệt nhau giữa `e5f895b`, `a423a9a` và bản
+sửa thêm):
+
+| Lỗi cấy | Đỏ |
+| --- | --- |
+| Bỏ `DocumentGuard.Check` ở `ToolService` | 3 |
+| Bỏ cả bốn `DocumentGuard.Check` ở `ToolContext` | 10 |
+| Bỏ cả hai chỗ trên | 15 |
+| Bỏ thẻ hỏi đổi file (`FileSwitchGate.Check`) | 19 |
+| Bỏ kiểm file sau khi thẻ đổi file đóng | 1 |
+| Bỏ kiểm file sau thẻ ở đường ghi dữ liệu dự án (phép thay dòng 243 của `ToolContext`) | 1 |
+| Không nhớ khách đã từ chối file (`turn.Refuse`) | 2 |
+| Không nhớ khách đã đồng ý file (`turn.Allow`) | 5 |
+
+**Lượt chạy** (dưới tải = 8 tiến trình ngốn CPU tự khởi động, đã tắt đúng PID):
+
+| Mã | Lượt | Đỏ |
+| --- | --- | --- |
+| `a423a9a` | cả bộ dưới tải: 8 | 0 (6516 mỗi lượt) |
+| `a423a9a` | nhóm `DoiFile` + `VeShopTong` dưới tải: 110 | 0 (46 mỗi lượt) |
+| sau sửa thêm | nhóm trên dưới tải: 100 | 0 |
+| sau sửa thêm | cả bộ dưới tải: 1; không tải: 1 | 0 (6516) |
+
+`-p:AllTestFrameworks=true` biên dịch đủ net48, net8.0, net10.0: 0 lỗi.
+
+**Máy khách** (đọc từ `McpHost.cs`, `RevitBackend.cs`, `ToolService.cs`, `ToolContext.cs`, `DocumentGuard.cs`; **chưa thử trên
+Revit thật**): mỗi lượt `Execute` dùng tài liệu đang xem lúc lượt bắt đầu cho mọi lệnh vớt trong lượt đó. Lệnh ghi và xuất bị từ
+chối nếu tài liệu đó khác file lúc lệnh tới hoặc khác file đang xem (đọc trực tiếp từ Revit). Lệnh đọc không qua chốt: nếu Revit
+cho khách đổi file trong lúc một thẻ đang chờ, lệnh đọc vớt trong cùng lượt về lý thuyết đọc file cũ. Chưa biết Revit có cho đổi
+file lúc đó không.

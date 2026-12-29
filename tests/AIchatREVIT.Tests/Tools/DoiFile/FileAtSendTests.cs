@@ -49,7 +49,7 @@ namespace AIchatREVIT.Tests.Tools.DoiFile
         private FakeRevit? _viewing
         {
             get => _viewingNow;
-            set => _main.WhenIdle(() => _viewingNow = value, () => _card.IsOpen);
+            set => _main.WhenIdle(() => _viewingNow = value, () => _card.HasPendingCard);
         }
 
         public FileAtSendTests()
