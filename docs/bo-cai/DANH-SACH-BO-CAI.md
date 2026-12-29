@@ -27,7 +27,7 @@ công khai lần này). Nối máy chủ quản lý thiết bị: **máy khách 
   `8806d8ad84d81a1d34e67163c03f6446505f073ee0b3aca8628a42306f684d8c`, hết hạn 11/01/2027. Link (cần đăng nhập GitHub):
   <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/52285675958/artifacts/18045474230>
 - **Dấu vân tay khoá công khai** (nhật ký build, bốn đời Revit): `8A13-B222-9250-20C9`. So với số ghi lúc tạo khoá trước khi
-  gửi khách.
+  gửi khách. Chủ dự án đã so và báo **trùng** (29/12/2026).
 - **Chưa làm:** chưa chạy trên Revit thật; kích hoạt chưa chạy với máy chủ Google thật; Revit 2025 đến 2027 chưa ai thử;
   chưa ký số. Không tag, không Release.
 - **Không lấy** artifact `AIchatREVIT-Setup-…` / `SetupThu` của nhánh `rvt/…` hay file đuôi `-chua-qua-test`. Đừng chạy lại
