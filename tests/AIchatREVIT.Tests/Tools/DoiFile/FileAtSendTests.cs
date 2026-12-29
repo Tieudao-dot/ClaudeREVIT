@@ -42,9 +42,15 @@ namespace AIchatREVIT.Tests.Tools.DoiFile
         private readonly FakeRevit _b;
         private readonly FakeRevit _c;
         private readonly List<ApprovalRequest> _cards = new List<ApprovalRequest>();
-        private volatile FakeRevit? _viewing;
+        private volatile FakeRevit? _viewingNow;
         private volatile bool _paneShown = true;
         private Func<ApprovalRequest, int?> _answer = _ => 0; // null = không bấm
+
+        private FakeRevit? _viewing
+        {
+            get => _viewingNow;
+            set => _main.WhenIdle(() => _viewingNow = value, () => _card.IsOpen);
+        }
 
         public FileAtSendTests()
         {

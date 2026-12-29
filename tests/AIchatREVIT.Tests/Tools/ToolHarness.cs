@@ -71,6 +71,31 @@ namespace AIchatREVIT.Tests.Tools
             }
         }
 
+        /// <summary>
+        /// Test giả "khách đổi file": gán trên luồng Revit giả, tức sau khi vòng Drain trước đã xong. Revit thật không đổi file được giữa một
+        /// lượt ExternalEvent; không chờ thì vòng Drain cũ còn chạy sẽ vớt lệnh mới bằng tài liệu cũ. Ngoại lệ: thẻ đang mở (hay đang ở
+        /// chính luồng Revit giả) thì gán ngay, vì lúc đó khách đổi được và luồng Revit giả đang đứng chờ thẻ.
+        /// </summary>
+        public void WhenIdle(Action assign, Func<bool>? cardOpen = null)
+        {
+            if (Thread.CurrentThread == _thread || cardOpen?.Invoke() == true)
+            {
+                assign();
+                return;
+            }
+
+            var done = new ManualResetEventSlim(); // không Dispose: quá hạn thì việc vẫn có thể chạy sau và gọi Set
+            _work.Add(() =>
+            {
+                assign();
+                done.Set();
+            });
+            if (!done.Wait(TimeSpan.FromSeconds(20)))
+            {
+                throw new TimeoutException("Luồng Revit giả bận quá 20 giây, chưa đổi được file đang xem.");
+            }
+        }
+
         public void Dispose()
         {
             _work.CompleteAdding();

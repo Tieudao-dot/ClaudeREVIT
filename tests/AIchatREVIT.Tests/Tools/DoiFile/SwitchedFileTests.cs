@@ -27,9 +27,21 @@ namespace AIchatREVIT.Tests.Tools.DoiFile
         private readonly ToolService _service;
         private readonly FakeRevit _a;
         private readonly FakeRevit _b;
-        private FakeRevit _viewing; // file khách đang xem
+        private volatile FakeRevit _viewingNow = null!;
         private FakeRevit? _drain;  // tài liệu Revit đưa cho lượt ExternalEvent; null = file đang xem
-        private Action? _whileWaiting;
+        private volatile Action? _whileWaitingNow;
+
+        private FakeRevit _viewing // file khách đang xem
+        {
+            get => _viewingNow;
+            set => _main.WhenIdle(() => _viewingNow = value);
+        }
+
+        private Action? _whileWaiting
+        {
+            get => _whileWaitingNow;
+            set => _main.WhenIdle(() => _whileWaitingNow = value);
+        }
 
         public SwitchedFileTests()
         {
