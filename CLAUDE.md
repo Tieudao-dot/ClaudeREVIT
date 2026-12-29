@@ -1210,6 +1210,17 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   đúng đường này là suy luận. Chủ dự án chọn (bấm nút, nguyên văn): **"Sửa lỗi luôn trong 26.12.11 (Recommended)"**
   (lựa chọn kia: "Ra bản trước, sửa lỗi sau"). Giao thread: sửa đúng gốc, không giữ `_gate` lúc đọc ghi đĩa, bài canh đỏ
   trước xanh sau, bài cũ giữ nguyên, agent khác test lại, đẩy một lần (lượt 2/3). `main` chưa đẩy.
+- **29/12/2026, bản 26.12.11: lần chạy đủ thứ hai đỏ ở hai bài thẻ đổi file (lỗi ở bộ giả lập của bài test).**
+  `rvt/ban-26-12-11-gop-test` @ `e5f895b` (sửa `DeviceService.cs` +55 −9, bài canh mới `DeviceStaleApplyTests.cs`), lần
+  chạy đủ `52490037054` (lượt 1) đỏ trên net48 6508/6510: `FileAtSendTests.Refused_ThenBackToA_WritesAWithoutACard` và
+  `Accepted_TheTurnTreatsBAsRight_CAsksAgain_AAndBDoNot_AndTheNextMessageForgets` (lệnh đáng chạy bị từ chối "người dùng
+  đã đổi file"); bài đồng hồ của thiết bị đạt; net8.0, net10.0, Node 206, build và thử cài đạt (luồng chính tự đọc nhật
+  ký). Gốc (thread tìm, luồng chính đọc mã thấy khớp): rig có `_main.OnRaise = () => _dispatcher.Drain(_viewing!)`, vòng
+  Drain của lệnh trước còn chạy khi bài test đã đổi `_viewing`, nên vớt lệnh mới bằng tài liệu cũ; hướng sai là từ chối,
+  không ghi nhầm file; mã và test phần này không đổi từ 24/12. Thread dựng lại được bằng cách chèn chờ 150 ms. Phần "máy
+  khách không gặp" mới chỉ đọc từ mã, chưa thử Revit thật. **Quyết định tự chọn:** chỉ sửa bộ giả lập của bài test
+  (không đụng `src/`, không đổi assert, không thêm chờ hay thử lại), agent khác kiểm, đẩy lượt 3/3; lượt này đỏ thì dừng,
+  hỏi chủ dự án. `main` chưa đẩy.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
