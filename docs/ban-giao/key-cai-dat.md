@@ -122,3 +122,7 @@ net10.0 6499 + 3; thử cài thật đạt, gồm mục 10 (bộ cài có bướ
 bản chưa nối, trả `NOT_CONNECTED`). Chưa ký số. File cài của lần này **chưa nối máy chủ, không có bước key, không đưa khách**.
 Chưa kiểm: `build.ps1 -Official` trên GitHub, chương trình phụ nối máy chủ thật, các trang bộ cài trên Windows bằng mắt,
 phần mềm diệt virus, Revit thật.
+
+## Câu trang dữ liệu (29/12/2026)
+
+Chủ dự án chọn đổi "cửa sổ Giới thiệu" thành "mục Giới thiệu trong Cài đặt" ở trang dữ liệu của bộ cài (cả bản thường và bản có bước key). Thêm bài canh `InstallerTests.DataPage_PointsToTheAboutSectionOfSettings`.

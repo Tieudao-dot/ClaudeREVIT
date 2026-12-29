@@ -1242,6 +1242,18 @@ namespace AIchatREVIT.Tests
             return path;
         }
 
+        /// <summary>Cửa sổ Giới thiệu đã bỏ: trang dữ liệu của bộ cài phải chỉ tới mục Giới thiệu trong Cài đặt (chủ dự án chốt 29/12/2026).</summary>
+        [Theory]
+        [InlineData("DataPageText")]
+        [InlineData("DataPageTextKey")]
+        public void DataPage_PointsToTheAboutSectionOfSettings(string key)
+        {
+            string text = IslSection("CustomMessages")[key];
+
+            Assert.Contains("mục Giới thiệu trong Cài đặt", text);
+            Assert.DoesNotContain("cửa sổ Giới thiệu", text);
+        }
+
         private static string ReadText(params string[] parts) => File.ReadAllText(RepoLayout.PathOf(parts), Encoding.UTF8);
 
         private static string StripComments(string text)
