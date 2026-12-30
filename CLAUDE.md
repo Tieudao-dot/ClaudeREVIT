@@ -1231,6 +1231,17 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   26.12.11"). Giao thread Key lúc cài đặt: tìm gốc hai bài (gốc ở `src/` thì dừng, báo trước), rà các bài nhạy thời gian
   cùng kiểu và chỉ sửa bài có căn cứ, không bỏ / tắt / bớt assert / thêm thử lại, agent khác kiểm, một lần chạy đủ mới.
   Luồng chính tự đặt: bước ổn định này tối đa 3 lượt mới, đỏ nữa thì hỏi lại. `main` chưa đẩy, vẫn `64ce262`.
+- **30/12/2026, lỗi báo nhầm "không an toàn" khi đọc file thư mục dự án: chủ dự án chọn để nguyên.** Gốc của bài đỏ
+  `ProjectReplaceRaceReviewTests.LinkCheck_AFileRenamedUnderneath_IsNotReportedAsALink` (thread Key lúc cài đặt tìm, luồng
+  chính đọc mã thấy khớp): `SafePaths.IsLink` (`src/AIchatREVIT.Tools.Core/Files/SafePaths.cs`) ném lỗi khi file bị đổi
+  tên giữa `File.Exists` và `File.GetAttributes`, `PassesThroughLink` coi là có lối tắt (siết có chủ ý);
+  `FolderAccess.ReadSteadily` thử 20 lần rồi ném lỗi của lần cuối, nên lần cuối trúng khe thì thành `Unsafe`. Hướng sai:
+  từ chối oan, sai lý do; không thấy đường lọt lối tắt. Mức chứng minh: dựng lại bằng ép thời điểm trên Linux, chưa dựng
+  ngẫu nhiên, chưa thử Windows. Chủ dự án chọn (bấm nút, nguyên văn): **"Để nguyên, không sửa"** (luồng chính đề xuất
+  "Sửa trong 26.12.11": chỉ báo `Unsafe` khi 3 lần thử cuối liên tiếp thấy lối tắt). Hệ quả: không sửa `src/`, không sửa
+  bài test đó; **lỗi đã biết, để ngỏ**; bài này có thể đỏ ngẫu nhiên ở lần chạy đủ và trên `main`, khi đó không sửa,
+  không tạo lần chạy mới, hỏi chủ dự án. Bài `M2AttackTests.Seconds_…` và việc rà bài nhạy thời gian vẫn làm, chỉ trong
+  `tests/`.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
