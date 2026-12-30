@@ -1225,6 +1225,64 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   nhật ký build `main` (dấu vân tay khoá phải là `8A13-B222-9250-20C9`, không lộ link); link và hướng dẫn chỉ để ở thread
   Lưu trữ. Không tag, không Release. **Chủ dự án phải cập nhật máy chủ lên 1.2.0 trước khi gửi bộ cài mới cho khách**
   (hướng dẫn mục 13.7); đã gửi hướng dẫn cùng lúc.
+- **29/12/2026, hai lựa chọn của chủ dự án cho bản 26.12.11** (bấm nút, nguyên văn): câu "Khi bản build xong, cậu muốn
+  làm thế nào?" → **"Gửi khách luôn"** (luồng chính đề xuất "Tớ cài thử trước"; đã nêu: bước xin key chưa chạy lần nào
+  với máy chủ thật, lỗi thì khách mới không cài được cho tới khi có bản sửa, vẫn gửi được 26.12.10); câu về repo công
+  khai → **"Giữ công khai lần này (Recommended)"**, chỉ cho bản 26.12.11. **Luồng chính phát hiện cùng ngày** (đọc
+  `ci.yml`, `test-installer.ps1` ở `4b895ff`): trên `main` bước thử cài chạy trên bộ cài chính thức, nay có bước key và
+  chương trình phụ đã nối máy chủ thật, nên sẽ đỏ hoặc gọi máy chủ thật. Tự chọn: sửa trước khi đẩy `main`, với ràng buộc
+  máy build không bao giờ gọi máy chủ quản lý thật và không bỏ bài thử cài nào; giao thread Key lúc cài đặt.
+- **29/12/2026, bản 26.12.11: lần chạy đủ đầu đỏ, lộ lỗi đua luồng có sẵn ở mã khoá máy; chủ dự án cho sửa luôn.**
+  `rvt/ban-26-12-11-gop-test` @ `0312361`, lần chạy đủ `52451968991` (lượt 1) đỏ một bài trên net48:
+  `DeviceServiceTests.ClockTurnedBack_Locks_UntilTheServerTimeIsSeenAgain` (mong `ClockBehind`, ra `Active`); job build và
+  thử cài, Node 206, net8.0, net10.0 đạt (luồng chính tự đọc nhật ký). Gốc (thread Key lúc cài đặt tìm, luồng chính đọc
+  mã thấy khớp): `DeviceService.SafeUpdate` ghi file rồi mới `ApplyState`, không chung khoá, nên lượt hỏi nền có thể áp bản
+  cũ đè bản mới trong bộ nhớ; file trên đĩa không mất mốc (ghi trong khoá file). Có cả ở 26.12.10. Ảnh hưởng: thẻ trạng
+  thái và quyền "Thư mục dự án" có thể hiện cũ tới lần đọc kế; trên lý thuyết một lượt chat lọt ở máy đáng bị khoá (đọc
+  từ mã, chưa dựng). Thread dựng lại được 1 lần / 18.000 lượt dưới tải, chắc chắn khi ép luồng nền trả muộn; việc CI đỏ
+  đúng đường này là suy luận. Chủ dự án chọn (bấm nút, nguyên văn): **"Sửa lỗi luôn trong 26.12.11 (Recommended)"**
+  (lựa chọn kia: "Ra bản trước, sửa lỗi sau"). Giao thread: sửa đúng gốc, không giữ `_gate` lúc đọc ghi đĩa, bài canh đỏ
+  trước xanh sau, bài cũ giữ nguyên, agent khác test lại, đẩy một lần (lượt 2/3). `main` chưa đẩy.
+- **29/12/2026, bản 26.12.11: lần chạy đủ thứ hai đỏ ở hai bài thẻ đổi file (lỗi ở bộ giả lập của bài test).**
+  `rvt/ban-26-12-11-gop-test` @ `e5f895b` (sửa `DeviceService.cs` +55 −9, bài canh mới `DeviceStaleApplyTests.cs`), lần
+  chạy đủ `52490037054` (lượt 1) đỏ trên net48 6508/6510: `FileAtSendTests.Refused_ThenBackToA_WritesAWithoutACard` và
+  `Accepted_TheTurnTreatsBAsRight_CAsksAgain_AAndBDoNot_AndTheNextMessageForgets` (lệnh đáng chạy bị từ chối "người dùng
+  đã đổi file"); bài đồng hồ của thiết bị đạt; net8.0, net10.0, Node 206, build và thử cài đạt (luồng chính tự đọc nhật
+  ký). Gốc (thread tìm, luồng chính đọc mã thấy khớp): rig có `_main.OnRaise = () => _dispatcher.Drain(_viewing!)`, vòng
+  Drain của lệnh trước còn chạy khi bài test đã đổi `_viewing`, nên vớt lệnh mới bằng tài liệu cũ; hướng sai là từ chối,
+  không ghi nhầm file; mã và test phần này không đổi từ 24/12. Thread dựng lại được bằng cách chèn chờ 150 ms. Phần "máy
+  khách không gặp" mới chỉ đọc từ mã, chưa thử Revit thật. **Quyết định tự chọn:** chỉ sửa bộ giả lập của bài test
+  (không đụng `src/`, không đổi assert, không thêm chờ hay thử lại), agent khác kiểm, đẩy lượt 3/3; lượt này đỏ thì dừng,
+  hỏi chủ dự án. `main` chưa đẩy.
+- **30/12/2026, bản 26.12.11: lần chạy đủ thứ ba đỏ, hết 3 lượt; chủ dự án cho sửa gốc rồi build lại.**
+  `rvt/ban-26-12-11-gop-test` @ `92c2032` (chỉ sửa rig test đổi file), lần chạy đủ `52574290041` (lượt 1) đỏ hai bài khác:
+  net10.0 6512/6513 `ProjectReplaceRaceReviewTests.LinkCheck_AFileRenamedUnderneath_IsNotReportedAsALink` (mong 0, ra 1);
+  net48 6509/6510 `M2AttackTests.Seconds_CountOnlyTheExport_NotTheTimeTheUserSpendsOnTheQuestion` (khoảng 0–1,5, ra 1,9).
+  net8.0, Node 206, build và thử cài đạt; hai nhóm bài đỏ ở hai lần trước lần này đạt (luồng chính tự đọc nhật ký). Ba
+  lần đỏ ở ba chỗ khác nhau, đều là bài nhạy thời gian trên máy CI Windows. Luồng chính dừng và hỏi; chủ dự án chọn (bấm
+  nút, nguyên văn): **"Sửa gốc rồi build lại (Recommended)"** (hai lựa chọn kia: "Build lại, không sửa gì", "Hoãn bản
+  26.12.11"). Giao thread Key lúc cài đặt: tìm gốc hai bài (gốc ở `src/` thì dừng, báo trước), rà các bài nhạy thời gian
+  cùng kiểu và chỉ sửa bài có căn cứ, không bỏ / tắt / bớt assert / thêm thử lại, agent khác kiểm, một lần chạy đủ mới.
+  Luồng chính tự đặt: bước ổn định này tối đa 3 lượt mới, đỏ nữa thì hỏi lại. `main` chưa đẩy, vẫn `64ce262`.
+- **30/12/2026, lỗi báo nhầm "không an toàn" khi đọc file thư mục dự án: chủ dự án chọn để nguyên.** Gốc của bài đỏ
+  `ProjectReplaceRaceReviewTests.LinkCheck_AFileRenamedUnderneath_IsNotReportedAsALink` (thread Key lúc cài đặt tìm, luồng
+  chính đọc mã thấy khớp): `SafePaths.IsLink` (`src/AIchatREVIT.Tools.Core/Files/SafePaths.cs`) ném lỗi khi file bị đổi
+  tên giữa `File.Exists` và `File.GetAttributes`, `PassesThroughLink` coi là có lối tắt (siết có chủ ý);
+  `FolderAccess.ReadSteadily` thử 20 lần rồi ném lỗi của lần cuối, nên lần cuối trúng khe thì thành `Unsafe`. Hướng sai:
+  từ chối oan, sai lý do; không thấy đường lọt lối tắt. Mức chứng minh: dựng lại bằng ép thời điểm trên Linux, chưa dựng
+  ngẫu nhiên, chưa thử Windows. Chủ dự án chọn (bấm nút, nguyên văn): **"Để nguyên, không sửa"** (luồng chính đề xuất
+  "Sửa trong 26.12.11": chỉ báo `Unsafe` khi 3 lần thử cuối liên tiếp thấy lối tắt). Hệ quả: không sửa `src/`, không sửa
+  bài test đó; **lỗi đã biết, để ngỏ**; bài này có thể đỏ ngẫu nhiên ở lần chạy đủ và trên `main`, khi đó không sửa,
+  không tạo lần chạy mới, hỏi chủ dự án. Bài `M2AttackTests.Seconds_…` và việc rà bài nhạy thời gian vẫn làm, chỉ trong
+  `tests/`.
+- **30/12/2026, chủ dự án báo máy chủ đã lên 1.2.0** (thread Key lúc cài đặt chuyển lại; chủ dự án gõ trong thread đó,
+  nguyên văn): "tớ xong bước 5 rồi" (bước 5 của bản hướng dẫn thread đó gửi = mở `?action=ping` thấy
+  `"banMayChu":"1.2.0"`, `"ready":true` và menu có "Gửi lại key cài đặt"). Không thread nào tự kiểm được (không có link
+  web app, đúng thiết kế): đây là lời chủ dự án. Điều kiện "máy chủ 1.2.0 trước, bộ cài sau" coi như đã đạt cho bản
+  26.12.11.
+- **30/12/2026, lần chạy đủ kế tiếp của 26.12.11: có vấn đề thì báo chủ dự án ngay** (chủ dự án gõ ở luồng chính,
+  nguyên văn): "chạy lần này có vấn đề gì thì báo cáo lại tớ để xử lý luôn". Thread không tự sửa, không tự chọn cách xử
+  lý, không tạo lần chạy mới; luồng chính tự đọc nhật ký rồi báo chủ dự án kèm các lựa chọn.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
@@ -1364,6 +1422,15 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   - cập nhật task mỗi khi nhận tin cập nhật / báo cáo; xong thì đánh dấu xong; việc đã lên lịch để "chờ"; việc chờ chủ
     dự án (thử tay trên Revit…) là task riêng;
   - sub-thread cũng hiện tác vụ của mình ở thanh bên phải của thread đó, kể cả tác vụ chạy nền (chờ CI).
+- **Hướng dẫn cho cậu tự làm phải chi tiết từng bước, kèm link (cậu dặn 30/12/2026, nguyên văn, gõ trong thread Key lúc
+  cài đặt sau khi nhận bản hướng dẫn cập nhật máy chủ chỉ có một link):** "hướng dẫn chi tiết các bước kèm đường link đi.
+  update quy tắc này vào cách làm việc". Áp dụng cho mọi thread:
+  - mỗi bước ghi rõ mở gì, bấm nút nào (đúng chữ trên màn hình), gõ gì, và thấy gì là xong;
+  - bước nào mở một trang web thì kèm link bấm được tới đúng trang đó. Trang riêng của cậu mà thread không biết địa chỉ
+    (Sheet, dự án Apps Script, trang Settings…) thì đưa link tới trang danh sách chứa nó và nói tìm tên gì trong đó;
+  - không viết "làm lại bước N của tài liệu kia" mà không chép lại các bước; hướng dẫn đọc riêng vẫn làm được;
+  - vẫn giữ các chốt cũ: link tải bộ cài chỉ để ở thread Lưu trữ (15/12/2026); link web app của máy chủ, khoá và bí mật
+    không ghi vào chat hay repo.
 - Push noti khi xong một việc hoặc phải dừng chờ cậu quyết; không push cho từng bước nhỏ.
 - **File báo cáo, tổng quan mở xem được ngay (chủ dự án dặn 11/12/2026):** file báo cáo, tổng quan, kế hoạch gửi cậu
   phải bấm vào là mở xem trực tiếp (preview) trong app, không bắt cậu tải về rồi mở bằng phần mềm khác:
