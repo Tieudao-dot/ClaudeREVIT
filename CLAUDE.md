@@ -1250,6 +1250,16 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
 - **30/12/2026, lần chạy đủ kế tiếp của 26.12.11: có vấn đề thì báo chủ dự án ngay** (chủ dự án gõ ở luồng chính,
   nguyên văn): "chạy lần này có vấn đề gì thì báo cáo lại tớ để xử lý luôn". Thread không tự sửa, không tự chọn cách xử
   lý, không tạo lần chạy mới; luồng chính tự đọc nhật ký rồi báo chủ dự án kèm các lựa chọn.
+- **30/12/2026, phát hành bản chính thức 26.12.11 (key lúc cài đặt):** theo lời chủ dự án "Phát hành bản mới" (29/12/2026, chỉ
+  cho đúng bản này). Lần chạy đủ `52718191558` trên `rvt/ban-26-12-11-gop-test` tại `df861b8` xanh ngay lượt 1 (Node 206; net48
+  6510 + 3; net8.0 6512 + 3; net10.0 6513 + 3). Luồng chính đẩy `main` = `d4b96f1`: một commit mới trên `64ce262`, cây file đúng
+  bằng `df861b8`. Lần chạy `main` `52721426490` xanh lượt 1, luồng chính tự đọc nhật ký: bước "Build bản chính thức (chỉ main)"
+  đạt; bốn đời Revit in dấu vân tay `8A13-B222-9250-20C9`; nhật ký không lộ link máy chủ; bộ cài chính thức cài im lặng không có
+  `/KEYCAI` thì dừng mã 7 và không ghi gì; kịch bản cài, cài đè, gỡ chạy trên bản đóng lại không có bước key; test như lần chạy đủ.
+  File cài CHƯA KÝ SỐ. Artifact `AIchatREVIT-ChinhThuc-d4b96f1…` (hết hạn 13/01/2027). Không tạo tag, không tạo Release. Link tải
+  và hướng dẫn chỉ nằm ở thread Lưu trữ bộ cài. Chưa kiểm được: xin key / nhập key với máy chủ Google thật, Revit thật, máy có
+  phần mềm diệt virus. Lỗi đã biết để ngỏ theo lựa chọn của chủ dự án: báo nhầm "không an toàn" khi đọc file thư mục dự án.
+  Mọi lần đẩy `main` sau này vẫn phải có lời "phát hành" của chủ dự án cho đúng bản đó.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
