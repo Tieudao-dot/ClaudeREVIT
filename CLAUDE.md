@@ -1221,6 +1221,16 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   khách không gặp" mới chỉ đọc từ mã, chưa thử Revit thật. **Quyết định tự chọn:** chỉ sửa bộ giả lập của bài test
   (không đụng `src/`, không đổi assert, không thêm chờ hay thử lại), agent khác kiểm, đẩy lượt 3/3; lượt này đỏ thì dừng,
   hỏi chủ dự án. `main` chưa đẩy.
+- **30/12/2026, bản 26.12.11: lần chạy đủ thứ ba đỏ, hết 3 lượt; chủ dự án cho sửa gốc rồi build lại.**
+  `rvt/ban-26-12-11-gop-test` @ `92c2032` (chỉ sửa rig test đổi file), lần chạy đủ `52574290041` (lượt 1) đỏ hai bài khác:
+  net10.0 6512/6513 `ProjectReplaceRaceReviewTests.LinkCheck_AFileRenamedUnderneath_IsNotReportedAsALink` (mong 0, ra 1);
+  net48 6509/6510 `M2AttackTests.Seconds_CountOnlyTheExport_NotTheTimeTheUserSpendsOnTheQuestion` (khoảng 0–1,5, ra 1,9).
+  net8.0, Node 206, build và thử cài đạt; hai nhóm bài đỏ ở hai lần trước lần này đạt (luồng chính tự đọc nhật ký). Ba
+  lần đỏ ở ba chỗ khác nhau, đều là bài nhạy thời gian trên máy CI Windows. Luồng chính dừng và hỏi; chủ dự án chọn (bấm
+  nút, nguyên văn): **"Sửa gốc rồi build lại (Recommended)"** (hai lựa chọn kia: "Build lại, không sửa gì", "Hoãn bản
+  26.12.11"). Giao thread Key lúc cài đặt: tìm gốc hai bài (gốc ở `src/` thì dừng, báo trước), rà các bài nhạy thời gian
+  cùng kiểu và chỉ sửa bài có căn cứ, không bỏ / tắt / bớt assert / thêm thử lại, agent khác kiểm, một lần chạy đủ mới.
+  Luồng chính tự đặt: bước ổn định này tối đa 3 lượt mới, đỏ nữa thì hỏi lại. `main` chưa đẩy, vẫn `64ce262`.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
