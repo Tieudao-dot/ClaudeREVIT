@@ -2,7 +2,7 @@
 
 Hướng dẫn này dành cho người không biết code. Có ba việc: tải file cài từ GitHub, cài vào Revit, gỡ cài đặt.
 
-Cập nhật 28/12/2026 cho **bản chính thức 26.12.10** (nối máy chủ quản lý thiết bị). Chưa ai làm theo hướng dẫn này trên
+Cập nhật 30/12/2026 cho **bản chính thức 26.12.11** (nối máy chủ quản lý thiết bị, hỏi key cài đặt ở lần cài đầu). Chưa ai làm theo hướng dẫn này trên
 máy có Revit thật, nên chữ trên màn hình có thể khác một chút.
 
 Danh sách các bản bộ cài và bản nên dùng: `docs/bo-cai/DANH-SACH-BO-CAI.md`.
@@ -18,41 +18,71 @@ Danh sách các bản bộ cài và bản nên dùng: `docs/bo-cai/DANH-SACH-BO-
 - **Không cần quyền admin.** Bộ cài chỉ cài cho tài khoản Windows đang đăng nhập. Ai dùng tài khoản Windows khác thì phải
   cài lại cho tài khoản đó.
 
+## Việc của chủ plugin trước khi gửi khách (làm một lần)
+
+**1. Cập nhật máy chủ lên bản 1.2.0** (bộ cài mới gặp máy chủ cũ thì máy mới không cài được):
+
+1. Mở <https://github.com/Tieudao-dot/ClaudeREVIT/blob/main/server/apps-script/mot-file/MayChu.js>, bấm biểu tượng
+   **Copy raw file** (hai ô vuông chồng nhau, góc phải khung mã). Xong khi nút hiện dấu tích.
+2. Mở <https://script.google.com/home>, bấm vào dự án máy chủ AIchatREVIT, bấm file `MayChu`, bấm Ctrl+A rồi Ctrl+V, bấm
+   Ctrl+S. Xong khi không còn dấu chấm "chưa lưu" cạnh tên file.
+3. Ở ô chọn hàm phía trên, chọn **kiemTraMayChu**, bấm **Chạy**. Xong khi nhật ký bên dưới không có dòng `LỖI`.
+4. Bấm **Triển khai** ▸ **Quản lý triển khai** ▸ biểu tượng bút chì ▸ ô **Phiên bản** chọn **Phiên bản mới** ▸ **Triển khai**.
+   **Không** bấm "Triển khai mới" (link sẽ đổi).
+5. Mở link web app của cậu, thêm `?action=ping` vào cuối. Xong khi thấy `"banMayChu":"1.2.0"`.
+
+**2. Báo cho máy đang dùng 26.12.10 biết có bản mới:** mở <https://docs.google.com/spreadsheets/>, mở bảng
+**AIchatREVIT — Quản lý thiết bị**, trang **Tổng quan**, ô **Bản mới nhất**: gõ `26.12.11` rồi Enter.
+
 ## 1. Tải file cài (chủ plugin)
 
-1. Bấm link tải ở `docs/bo-cai/DANH-SACH-BO-CAI.md`, mục "Bản nên dùng". Đăng nhập GitHub nếu được hỏi. Trình duyệt tải về
-   một file `.zip`.
-2. Chuột phải file `.zip` → **Extract All…** → **Extract**. Trong đó là `AIchatREVIT-Setup-26.12.10.exe`.
+1. Bấm link tải ở `docs/bo-cai/DANH-SACH-BO-CAI.md`, mục "Bản nên dùng". Đăng nhập GitHub nếu được hỏi. Xong khi trình
+   duyệt tải về một file `.zip`.
+2. Chuột phải file `.zip` → **Extract All…** → **Extract**. Xong khi thấy `AIchatREVIT-Setup-26.12.11.exe`.
 3. Trình duyệt cảnh báo file "không thường được tải" thì chọn **Keep**: file chưa ký số.
-4. Gửi file `.exe` này cho khách.
+4. Dấu vân tay khoá của bản này là `8A13-B222-9250-20C9` (trùng bản 26.12.10 cậu đã so).
+5. Nên cài thử trên một máy chưa từng cài trước khi gửi khách.
 
-Không lấy artifact `AIchatREVIT-Setup-…` hay `SetupThu` của nhánh `rvt/…` (chưa nối máy chủ), cũng không lấy file đuôi
-`-chua-qua-test`.
+Không lấy artifact `AIchatREVIT-Setup-…` hay `SetupThu` của nhánh `rvt/…`, cũng không lấy file đuôi `-chua-qua-test`.
 
 ### Artifact hết hạn
 
-GitHub tự xoá artifact sau 14 ngày (bản 26.12.10: hết hạn 11/01/2027), nên tải về và giữ file `.exe`. **Đừng bấm chạy lại
-lần CI:** chạy lại làm mất file tải về (đã xảy ra với 26.12.3). Hết hạn thì nhờ luồng chính.
+GitHub tự xoá artifact sau 14 ngày (bản 26.12.11: hết hạn 13/01/2027), nên tải về và giữ file `.exe`. **Đừng bấm chạy lại
+lần CI:** chạy lại làm mất file tải về. Hết hạn thì nhờ luồng chính.
 
-## Kiểm bản chính thức trước khi gửi khách (chủ plugin)
+## Key cài đặt ở lần cài đầu
 
-1. So dấu vân tay khoá công khai **8A13-B222-9250-20C9** với số cậu ghi lúc tạo khoá (mục 4.2 của
-   `docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md`). Khác thì **không đưa khách**.
-2. Nên cài lên một máy của cậu trước: tab **AIchatREVIT** ▸ **Giới thiệu**, phần "Quản lý thiết bị" phải ghi cùng dấu vân
-   tay đó.
-3. Trên Sheet, trang **Tổng quan**, ô **Bản mới nhất**: gõ `26.12.10`.
-4. Có email báo máy xin kích hoạt: trang **Thiết bị**, ô **Trạng thái** chọn **Active**.
-5. Máy nào được dùng Thư mục dự án và vẽ shop: trang **Tính năng**, tick **Thư mục dự án**.
+Chỉ máy **cài lần đầu** bị hỏi. Cài đè, cài lại sau khi đã nhập đúng key, hoặc máy đã **Active** thì không hỏi.
 
-## Khách: xin kích hoạt sau khi cài
+**Khách:**
 
-1. Khi cài, ở trang **Dữ liệu add-in gửi cho chủ plugin**: đọc, tích **Tôi đồng ý**, rồi cài tiếp (xem bước 2).
-2. Mở Revit, tab **AIchatREVIT** ▸ **Chat**, làm theo màn hình lần đầu.
-3. Khung chat hiện **"Máy này chưa được kích hoạt"**: bấm **Gửi yêu cầu kích hoạt**.
-4. Chờ chủ plugin duyệt rồi bấm **Kiểm tra lại**. Hoặc nếu được gửi key: bấm **Nhập key**, dán key, bấm **Kích hoạt**.
-5. Ô nhập mở ra là dùng được.
+1. Đóng Revit, chạy `AIchatREVIT-Setup-26.12.11.exe`. Windows báo "Windows protected your PC" thì bấm **More info** ▸ **Run
+   anyway**.
+2. Ở trang **Dữ liệu add-in gửi cho chủ plugin**: đọc, tích **Tôi đồng ý**, bấm **Tiếp >**. Xong khi thấy chữ "Đang gửi yêu
+   cầu…" rồi trang **Nhập key cài đặt**.
+3. Bấm **Chép mã máy**, gửi mã đó cho chủ plugin (số liên hệ ghi ngay trên trang). Đóng bộ cài rồi mở lại sau cũng được,
+   key không đổi.
+4. Dán key dạng `CD-XXXX-XXXX-XXXX-XXXX` vào ô **Key cài đặt**, bấm **Tiếp >**. Xong khi bộ cài đi tiếp.
 
-Máy đang dùng bản thử: cài đè được, dự án và lịch sử giữ nguyên, nhưng sau đó vẫn phải xin kích hoạt.
+**Chủ plugin:**
+
+1. Khi khách cài lần đầu, cậu nhận email **"Xin key cài đặt: tên máy"**. Dò đúng mã máy, gửi cho khách dòng **KEY CÀI ĐẶT**.
+2. Khách mất key hay cậu không thấy email: mở bảng Sheet, trang **Tổng quan**, gõ mã máy vào ô **Mã máy cần gửi lại key cài
+   đặt**, rồi menu **AIchatREVIT** ▸ **Gửi lại key cài đặt**. Xong khi email tới.
+3. **Máy không có mạng:** menu **AIchatREVIT** ▸ **Tạo mã ngoại tuyến** cho mã máy đó, gửi cả đoạn `AICR1.…`; khách dán vào
+   ô **Key cài đặt** (dán nhiều dòng được). Mã này cũng mở máy luôn, tối đa 30 ngày.
+
+**Gặp lỗi ở bước key:** chụp màn hình (che key) gửi chủ plugin. Máy mất mạng thì bấm **Thử lại** sau khi có mạng.
+
+## Sau khi cài: máy phải được duyệt
+
+Key cài đặt **chỉ cho cài**, chưa cho chat. Máy vẫn ở **Chờ duyệt**.
+
+1. Chủ plugin: bảng Sheet, trang **Thiết bị**, ô **Trạng thái** của máy đó chọn **Active**.
+2. Máy nào được dùng Thư mục dự án và vẽ shop: trang **Tính năng**, tick **Thư mục dự án**.
+3. Khách: mở Revit, tab **AIchatREVIT** ▸ **Chat**, bấm **Kiểm tra lại**. Xong khi ô nhập mở ra.
+
+Máy đang dùng 26.12.10 hay bản thử: cài đè được, dự án và lịch sử giữ nguyên; máy chưa Active thì vẫn phải được duyệt.
 
 ## 2. Cài lần đầu
 

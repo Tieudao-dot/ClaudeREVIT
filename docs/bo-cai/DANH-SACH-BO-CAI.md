@@ -11,30 +11,32 @@ link, tên artifact, kết quả test, ngày.
   định tự chọn của luồng chính; chủ dự án đổi được.
 - **Cách tải và cài:** xem `docs/bo-cai/HUONG-DAN-CAI-DAT.md`.
 
-Cập nhật lần cuối: 28/12/2026 (dòng 23: đã kiểm lần chạy CI, artifact bằng gh api và tên file trong nhật ký CI; chưa tải file).
+Cập nhật lần cuối: 30/12/2026 (dòng 24: đã kiểm lần chạy CI, artifact bằng gh api và tên file trong nhật ký CI; chưa tải file).
 
 ## Bản nên dùng
 
-**Bản đưa khách: dòng số 23, BẢN CHÍNH THỨC 26.12.10** (28/12/2026; chủ dự án chốt "Phát hành và gửi khách luôn", repo giữ
-công khai lần này). Nối máy chủ quản lý thiết bị: **máy khách phải được duyệt trên Sheet mới chat được.** Thay 26.12.6.
+**Bản đưa khách: dòng số 24, BẢN CHÍNH THỨC 26.12.11, có bước nhập key lúc cài đặt lần đầu** (30/12/2026). Nối máy chủ
+quản lý thiết bị, chưa ký số. Thay 26.12.10.
 
-- File: `AIchatREVIT-Setup-26.12.10.exe`, nằm trong artifact `AIchatREVIT-ChinhThuc-64ce26220508be4d839c169cbd058aa9b8fe6dc0`.
-- **Nguồn:** `main` @ `64ce26220508be4d839c169cbd058aa9b8fe6dc0`.
-- **Build:** lần chạy [52285675958](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/52285675958) xanh, 5 job. Node
-  183 / 183; test net48 6419 + 3, net8.0 6421 + 3, net10.0 6422 + 3; thử cài, cài đè, gỡ, cài lại đạt (máy ảo Windows
-  không có Revit).
-- **Artifact:** id **18045474230**, zip 4 455 145 byte, SHA-256 của zip
-  `8806d8ad84d81a1d34e67163c03f6446505f073ee0b3aca8628a42306f684d8c`, hết hạn 11/01/2027. Link (cần đăng nhập GitHub):
-  <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/52285675958/artifacts/18045474230>
-- **Dấu vân tay khoá công khai** (nhật ký build, bốn đời Revit): `8A13-B222-9250-20C9`. So với số ghi lúc tạo khoá trước khi
-  gửi khách. Chủ dự án đã so và báo **trùng** (29/12/2026).
-- **Chưa làm:** chưa chạy trên Revit thật; kích hoạt chưa chạy với máy chủ Google thật; Revit 2025 đến 2027 chưa ai thử;
-  chưa ký số. Không tag, không Release.
-- **Không lấy** artifact `AIchatREVIT-Setup-…` / `SetupThu` của nhánh `rvt/…` hay file đuôi `-chua-qua-test`. Đừng chạy lại
-  lần CI.
-- Nội dung và việc cần làm: `docs/ban-giao/ban-26-12-10.md` trên `main`; cài và kích hoạt: `HUONG-DAN-CAI-DAT.md`.
+**Trước khi gửi khách: máy chủ (Apps Script) phải là bản `1.2.0`**, nếu không máy mới không cài được (xem hướng dẫn cài,
+mục "Việc của chủ plugin trước khi gửi khách").
 
-Các bản dòng 17 đến 22 là bản thử hoặc bản build nội bộ, không đưa khách nữa.
+- File: `AIchatREVIT-Setup-26.12.11.exe`, nằm trong artifact `AIchatREVIT-ChinhThuc-d4b96f1740bd1c8902b5d8d0c9108f1fab0d22e6`.
+- **Nguồn:** `main` @ `d4b96f1740bd1c8902b5d8d0c9108f1fab0d22e6`.
+- **Build:** lần chạy [52721426490](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/52721426490) xanh, 5 job. Node
+  206; test net48 6510 + 3, net8.0 6512 + 3, net10.0 6513 + 3 (số theo luồng chính).
+- **Artifact:** id **18230210059**, zip 4 462 709 byte, SHA-256 của zip
+  `9ec73a1fccb840eb76a647a5fe21934c0150766e9497037302ef0763c9e5deee`, hết hạn 13/01/2027. Link (cần đăng nhập GitHub):
+  <https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/52721426490/artifacts/18230210059>
+- **Dấu vân tay khoá công khai** (nhật ký build, bốn đời Revit): `8A13-B222-9250-20C9`, trùng bản 26.12.10.
+- **Chưa làm:** chưa chạy với máy chủ Google thật, chưa chạy trên Revit thật, chưa thử trên máy có phần mềm diệt virus,
+  chưa ký số. Không tag, không Release. Đừng chạy lại lần CI này.
+- **Lỗi đã biết, để ngỏ:** thỉnh thoảng báo nhầm "không an toàn" khi đọc file trong thư mục dự án đúng lúc file vừa bị đổi
+  tên; thử lại là được.
+- Ghi chú bản `docs/ban-giao/ban-26-12-11.md`, thử tay `docs/checklist-key-cai-dat.md` (đều trên `main`); cài và kích hoạt:
+  `HUONG-DAN-CAI-DAT.md`.
+
+Các bản dòng 23 trở về trước không đưa khách nữa.
 
 ## Bảng các bản
 
@@ -71,7 +73,8 @@ GitHub, có cả tài khoản Windows thường; Revit ở đó là giả, khôn
 | 20 | 25/12/2026 01:43 | `rvt/fb-dung-thu-test` | `4902d53` | 26.12.7+4902d538 | [51702547153](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51702547153) | **không phải bộ cài để dùng:** `AIchatREVIT-addin-4902d53832a9acd68d4bf62a8c6e213aaa6937f6-chi-2024-chua-du` (id 17815223925); 28 725 356 byte (zip) | 6307+3 (chỉ net48) | thử cài thật (theo bàn giao); chưa đếm điểm | Thử lại lượt 2, sửa gốc S5, chỉ Revit 2024. Thay dòng 19 ở việc thử lại. Không đưa khách. Hết hạn 08/01/2027 |
 | 21 | 25/12/2026 02:42 | `rvt/ban-26-12-8-gop-test` | `5121076` | 26.12.8 | [51709418778](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51709418778) | bản thử `AIchatREVIT-SetupThu-5121076b9e8f962b43498f129b7f0918180665ad` (id 17818458651); 4 448 655 byte (zip) | 6316+3 / 6318+3 / 6319+3 | đủ bước nặng xanh; chưa đếm điểm | Sửa 12 lỗi dùng thử, sửa gốc thẻ hỏi, thẻ hỏi khi đổi file, vẽ shop. Chủ dự án thử trước, chưa đưa khách. Hết hạn 08/01/2027 |
 | 22 | 25/12/2026 05:47 | `rvt/ban-26-12-9-gop-test` | `ea65746` | 26.12.9 | [51732503519](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/51732503519) | bản thử `AIchatREVIT-SetupThu-ea657460c5379449217560c46e69f62d7e4c7f59` (id 17828472024); 4 451 138 byte (zip) | 6361+3 / 6363+3 / 6364+3 | đủ bước nặng xanh; chưa đếm điểm | Thêm ô Tự động. Chủ dự án thử trước trên bản sao, chưa đưa khách. Hết hạn 08/01/2027 |
-| 23 | 28/12/2026 11:45 | `main` | `64ce262` | 26.12.10 | [52285675958](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/52285675958) | `AIchatREVIT-ChinhThuc-64ce26220508be4d839c169cbd058aa9b8fe6dc0` (id 18045474230); 4 455 145 byte (zip) | 6419+3 / 6421+3 / 6422+3 | đạt; chưa đếm điểm | **BẢN CHÍNH THỨC, nối máy chủ, máy khách phải được duyệt.** Bản đưa khách. Chưa ký số, chưa thử trên Revit thật. Hết hạn 11/01/2027 |
+| 23 | 28/12/2026 11:45 | `main` | `64ce262` | 26.12.10 | [52285675958](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/52285675958) | `AIchatREVIT-ChinhThuc-64ce26220508be4d839c169cbd058aa9b8fe6dc0` (id 18045474230); 4 455 145 byte (zip) | 6419+3 / 6421+3 / 6422+3 | đạt; chưa đếm điểm | Bản chính thức, đã được dòng 24 thay. Chưa ký số, chưa thử trên Revit thật. Hết hạn 11/01/2027 |
+| 24 | 30/12/2026 09:44 | `main` | `d4b96f1` | 26.12.11 | [52721426490](https://github.com/Tieudao-dot/ClaudeREVIT/actions/runs/52721426490) | `AIchatREVIT-ChinhThuc-d4b96f1740bd1c8902b5d8d0c9108f1fab0d22e6` (id 18230210059); 4 462 709 byte (zip) | 6510+3 / 6512+3 / 6513+3 | job build đạt; chưa đếm điểm | **BẢN CHÍNH THỨC, nối máy chủ, có bước nhập key lúc cài lần đầu, máy khách phải được duyệt.** Bản đưa khách. Máy chủ phải là 1.2.0. Chưa ký số, chưa thử trên Revit thật. Hết hạn 13/01/2027 |
 
 ## Ghi chú
 
