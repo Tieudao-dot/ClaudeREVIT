@@ -1381,6 +1381,15 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   - cập nhật task mỗi khi nhận tin cập nhật / báo cáo; xong thì đánh dấu xong; việc đã lên lịch để "chờ"; việc chờ chủ
     dự án (thử tay trên Revit…) là task riêng;
   - sub-thread cũng hiện tác vụ của mình ở thanh bên phải của thread đó, kể cả tác vụ chạy nền (chờ CI).
+- **Hướng dẫn cho cậu tự làm phải chi tiết từng bước, kèm link (cậu dặn 30/12/2026, nguyên văn, gõ trong thread Key lúc
+  cài đặt sau khi nhận bản hướng dẫn cập nhật máy chủ chỉ có một link):** "hướng dẫn chi tiết các bước kèm đường link đi.
+  update quy tắc này vào cách làm việc". Áp dụng cho mọi thread:
+  - mỗi bước ghi rõ mở gì, bấm nút nào (đúng chữ trên màn hình), gõ gì, và thấy gì là xong;
+  - bước nào mở một trang web thì kèm link bấm được tới đúng trang đó. Trang riêng của cậu mà thread không biết địa chỉ
+    (Sheet, dự án Apps Script, trang Settings…) thì đưa link tới trang danh sách chứa nó và nói tìm tên gì trong đó;
+  - không viết "làm lại bước N của tài liệu kia" mà không chép lại các bước; hướng dẫn đọc riêng vẫn làm được;
+  - vẫn giữ các chốt cũ: link tải bộ cài chỉ để ở thread Lưu trữ (15/12/2026); link web app của máy chủ, khoá và bí mật
+    không ghi vào chat hay repo.
 - Push noti khi xong một việc hoặc phải dừng chờ cậu quyết; không push cho từng bước nhỏ.
 - **File báo cáo, tổng quan mở xem được ngay (chủ dự án dặn 11/12/2026):** file báo cáo, tổng quan, kế hoạch gửi cậu
   phải bấm vào là mở xem trực tiếp (preview) trong app, không bắt cậu tải về rồi mở bằng phần mềm khác:
