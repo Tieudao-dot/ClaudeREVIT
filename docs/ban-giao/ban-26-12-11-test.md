@@ -137,3 +137,56 @@ Revit thật**): mỗi lượt `Execute` dùng tài liệu đang xem lúc lượ
 chối nếu tài liệu đó khác file lúc lệnh tới hoặc khác file đang xem (đọc trực tiếp từ Revit). Lệnh đọc không qua chốt: nếu Revit
 cho khách đổi file trong lúc một thẻ đang chờ, lệnh đọc vớt trong cùng lượt về lý thuyết đọc file cũ. Chưa biết Revit có cho đổi
 file lúc đó không.
+
+# Kiểm độc lập: năm bài nhạy thời gian (`92c2032` → `171d9cc`)
+
+30/12/2026. Agent chưa viết phần nào. Linux, 4 nhân, chỉ net10.0. Không sửa `src/` và `tests/`; mọi chỗ chèn, cấy đã gỡ.
+
+**Kết luận: ĐẠT.** Không bài nào bị bỏ, tắt, thêm thử lại hay bớt điều kiểm (một khẳng định được thay, một khẳng định thêm).
+Có một giới hạn nhẹ của `ApprovalPauseTests` trên máy chậm, ghi ở cuối.
+
+**Tái hiện khe** (chèn chờ tạm; bản cũ / bản sửa):
+
+| Chèn | Bản cũ `92c2032` | Bản sửa `171d9cc` |
+| --- | --- | --- |
+| Xuất giả chậm 2 giây (sau `clock.Start()`) | đỏ `Seconds_…`: `(0 - 1.5) Actual: 2` | đạt |
+| `CallWaitClock.Pause` chậm 400 ms | đỏ `ACardNobodyAnswers_…` (1 / 0), `WaitingForTheCustomerBeyondTheBudget_…` (323) | 10 / 10 |
+| Luồng Revit giả chậm 400 ms trước mỗi việc | đỏ `TwoCommandsWhileBusy_…`, `RevitDangBan_…` | đạt |
+
+**Cấy lỗi sản phẩm** (số bài đỏ; `ApprovalPauseTests` 10 bài):
+
+| Lỗi cấy | Cũ | Sửa |
+| --- | --- | --- |
+| Đồng hồ xuất IFC chạy từ trước `context.Write` | 1 | 1 (`(0 - 0.12) Actual: 2.6`) |
+| Việc đã bỏ (hết hạn nhận) vẫn chạy muộn (2 bài Revit bận) | 2 | 2 |
+| Không trừ thời gian đọc thẻ | 3 | 3 |
+| Trừ không có trần | 2 | 2 |
+| Bỏ vòng tính lại hạn | 3 | 3 |
+| `Pause` không làm gì | 4 | 4 |
+| Còn thẻ mở thì chờ mãi | 3 | 3 |
+| Mỗi vòng cấp lại đủ hạn | 3 | 3 |
+| Không tính lần dừng đang mở | 2 | 2 |
+| Còn thẻ mở thì thôi chờ ngay | 3 | 3 |
+| Trần gấp đôi | 0 | 0 |
+| `Pause` lồng nhau tính sai | 0 | 0 |
+
+Tên bài đỏ hai bản giống nhau. Hai dòng cuối là khe có từ trước, không do bản sửa.
+
+**Lượt chạy `171d9cc` nguyên bản** (dưới tải = 8 tiến trình ngốn CPU tự khởi động, đã tắt đúng PID):
+
+| Lượt | Số lượt | Đỏ |
+| --- | --- | --- |
+| Cả bộ, không tải (6516 bài, khoảng 7 phút rưỡi) | 2 | 0 |
+| Cả bộ, dưới tải (6516 bài, khoảng 25 phút) | 6 | 0 |
+| `M2AttackTests` + `ApprovalPauseTests` + `AdversarialToolTests` + `TinhHuongLoiTests` (132 bài), dưới tải | 110 | 0 |
+
+`LinkCheck_AFileRenamedUnderneath_…` không đỏ lượt nào trong 8 lượt cả bộ. `-p:AllTestFrameworks=true`: 0 lỗi.
+
+**Giới hạn (nhẹ, chưa sửa).** Máy chậm tới mức thẻ hiện sau hơn 300 ms (thử bằng chèn 400 ms vào `Pause`) thì:
+
+- `ACardNobodyAnswers_…` và `WaitingForTheCustomerBeyondTheBudget_…` vẫn đạt với mã đúng nhưng **không còn bắt** lỗi "trừ không
+  có trần" (0 bài đỏ); lỗi "không trừ thời gian đọc thẻ" còn 2 bài khác bắt. Bản cũ trên máy chậm như vậy đỏ cả khi mã đúng.
+- Ở tốc độ thường, hai bản bắt lỗi như nhau (bảng trên).
+- `Seconds_…` chỉ lọt lỗi đồng hồ chạy sớm nếu từ lúc đồng hồ dừng tới lúc bài đọc kết quả mất hơn khoảng 2,45 giây.
+
+Chưa kiểm được: net48, net8.0 (chỉ biên dịch), Windows, CI.
