@@ -1242,6 +1242,11 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   bài test đó; **lỗi đã biết, để ngỏ**; bài này có thể đỏ ngẫu nhiên ở lần chạy đủ và trên `main`, khi đó không sửa,
   không tạo lần chạy mới, hỏi chủ dự án. Bài `M2AttackTests.Seconds_…` và việc rà bài nhạy thời gian vẫn làm, chỉ trong
   `tests/`.
+- **30/12/2026, chủ dự án báo máy chủ đã lên 1.2.0** (thread Key lúc cài đặt chuyển lại; chủ dự án gõ trong thread đó,
+  nguyên văn): "tớ xong bước 5 rồi" (bước 5 của bản hướng dẫn thread đó gửi = mở `?action=ping` thấy
+  `"banMayChu":"1.2.0"`, `"ready":true` và menu có "Gửi lại key cài đặt"). Không thread nào tự kiểm được (không có link
+  web app, đúng thiết kế): đây là lời chủ dự án. Điều kiện "máy chủ 1.2.0 trước, bộ cài sau" coi như đã đạt cho bản
+  26.12.11.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
