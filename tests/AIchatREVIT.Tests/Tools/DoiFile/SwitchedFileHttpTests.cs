@@ -38,8 +38,20 @@ namespace AIchatREVIT.Tests.Tools.DoiFile
         private readonly McpHttpServer _server;
         private readonly FakeRevit _a;
         private readonly FakeRevit _b;
-        private volatile FakeRevit _viewing;
-        private volatile Action? _whileQueued;
+        private volatile FakeRevit _viewingNow = null!;
+        private volatile Action? _whileQueuedNow;
+
+        private FakeRevit _viewing
+        {
+            get => _viewingNow;
+            set => _main.WhenIdle(() => _viewingNow = value, () => _card.HasPendingCard);
+        }
+
+        private Action? _whileQueued
+        {
+            get => _whileQueuedNow;
+            set => _main.WhenIdle(() => _whileQueuedNow = value, () => _card.HasPendingCard);
+        }
 
         public SwitchedFileHttpTests()
         {

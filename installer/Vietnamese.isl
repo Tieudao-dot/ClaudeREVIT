@@ -424,6 +424,39 @@ ClaudeStatusMissing=Vẫn chưa thấy Claude Code. Cài xong thì bấm Kiểm 
 DataPageCaption=Dữ liệu add-in gửi cho chủ plugin
 DataPageDescription=Đọc rồi tích "Tôi đồng ý" để cài tiếp
 DataPageSubCaption=AIchatREVIT cần được chủ plugin kích hoạt cho từng máy. Khi đó add-in gửi một ít thông tin máy lên Google Sheet riêng của chủ plugin:
-DataPageText=Thông tin được gửi:%n- mã máy (chuỗi băm từ mã Windows, không đọc ngược ra được);%n- tên máy: %1;%n- tên tài khoản Windows, ghi nguyên văn: %2;%n- các đời Revit có add-in, phiên bản add-in, số phiên bản Claude Code.%nTên máy và tên tài khoản Windows thường có họ tên của bạn.%n%nKhông gửi: nội dung chat, tài khoản, email hay gói Claude, tên file hay đường dẫn dự án Revit, dữ liệu mô hình. Nội dung chat chỉ đi tới Anthropic qua Claude Code.%n%nGửi lúc nào: khi mở Revit, mỗi giờ khi Revit đang mở, khi bạn bấm các nút kích hoạt trong khung chat, và một lần khi gỡ cài đặt (báo "đã gỡ"). Để làm gì: kích hoạt máy, thời hạn sử dụng, báo có phiên bản mới. Ai xem: chỉ chủ plugin. Muốn xoá dữ liệu này, hãy nhắn chủ plugin kèm mã máy (xem trong khung chat hoặc cửa sổ Giới thiệu).%n%nBản add-in chưa nối máy chủ quản lý thì không gửi gì.
+DataPageText=Thông tin được gửi:%n- mã máy (chuỗi băm từ mã Windows, không đọc ngược ra được);%n- tên máy: %1;%n- tên tài khoản Windows, ghi nguyên văn: %2;%n- các đời Revit có add-in, phiên bản add-in, số phiên bản Claude Code.%nTên máy và tên tài khoản Windows thường có họ tên của bạn.%n%nKhông gửi: nội dung chat, tài khoản, email hay gói Claude, tên file hay đường dẫn dự án Revit, dữ liệu mô hình. Nội dung chat chỉ đi tới Anthropic qua Claude Code.%n%nGửi lúc nào: khi mở Revit, mỗi giờ khi Revit đang mở, khi bạn bấm các nút kích hoạt trong khung chat, và một lần khi gỡ cài đặt (báo "đã gỡ"). Để làm gì: kích hoạt máy, thời hạn sử dụng, báo có phiên bản mới. Ai xem: chỉ chủ plugin. Muốn xoá dữ liệu này, hãy nhắn chủ plugin kèm mã máy (xem trong khung chat hoặc mục Giới thiệu trong Cài đặt).%n%nBản add-in chưa nối máy chủ quản lý thì không gửi gì.
+; Cùng trang cho bản có bước key cài đặt (docs/key-cai-dat/cho-duyet.md, bảng b): thêm việc gửi lúc cài.
+DataPageTextKey=Thông tin được gửi:%n- mã máy (chuỗi băm từ mã Windows, không đọc ngược ra được);%n- tên máy: %1;%n- tên tài khoản Windows, ghi nguyên văn: %2;%n- các đời Revit có add-in, phiên bản add-in, số phiên bản Claude Code.%nTên máy và tên tài khoản Windows thường có họ tên của bạn.%n%nKhông gửi: nội dung chat, tài khoản, email hay gói Claude, tên file hay đường dẫn dự án Revit, dữ liệu mô hình. Nội dung chat chỉ đi tới Anthropic qua Claude Code.%n%nGửi lúc nào: khi cài đặt lần đầu (để chủ plugin cấp key cài đặt, qua email), khi mở Revit, mỗi giờ khi Revit đang mở, khi bạn bấm các nút kích hoạt trong khung chat, và một lần khi gỡ cài đặt. Để làm gì: cấp key cài đặt, kích hoạt máy, thời hạn sử dụng, báo có phiên bản mới. Ai xem: chỉ chủ plugin. Muốn xoá dữ liệu này, hãy nhắn chủ plugin kèm mã máy (xem trong khung chat hoặc mục Giới thiệu trong Cài đặt).%n%nBản add-in chưa nối máy chủ quản lý thì không gửi gì.
 DataAgree=Tôi đồng ý
 DataAgreeRequired=Hãy đọc trang này và tích "Tôi đồng ý" để cài tiếp. Không đồng ý thì bấm Hủy.
+
+; Trang nhập key cài đặt (chỉ bản chính thức). Câu chữ đúng bảng (b) của docs/key-cai-dat/cho-duyet.md; lỗi mã ngoại tuyến, máy chủ
+; bận, không đọc được mã máy và chưa nối máy chủ dùng lại câu của khung chat (DeviceTexts). Tên và số liên hệ không viết ở đây.
+KeyContactBoth=%1 qua Zalo / số điện thoại: %2
+KeyContactPhone=Zalo / số điện thoại: %1
+KeyPageCaption=Nhập key cài đặt
+KeyPageDescription=Lần cài đầu trên máy này cần key do chủ plugin gửi
+KeyGuide=Bộ cài đã gửi yêu cầu cho chủ plugin. Hãy liên hệ %1, đọc mã máy bên dưới để nhận key. Bạn có thể đóng bộ cài và mở lại sau, key không đổi.
+KeyMachineLabel=Mã máy:
+KeyLabel=Key cài đặt:
+KeyCopyButton=Chép mã máy
+KeyResendButton=Gửi lại yêu cầu
+KeyRetryButton=Thử lại
+KeySending=Đang gửi yêu cầu…
+KeySentBefore=Yêu cầu đã được gửi trước đó.
+KeyNotSent=Chưa gửi được thông báo cho chủ plugin. Hãy liên hệ %1 và đọc mã máy.
+KeyBadFormat=Key không đúng dạng CD-XXXX-XXXX-XXXX-XXXX.
+KeyWrong=Key không đúng.
+KeyTooMany=Bạn đã thử quá nhiều lần. Đợi một giờ rồi thử lại.
+KeyNoNetwork=Không kết nối được máy chủ quản lý. Kiểm tra mạng rồi bấm Thử lại, hoặc liên hệ %1 để nhận mã cài không cần mạng.
+KeyServerNotReady=Máy chủ quản lý chưa sẵn sàng. Liên hệ %1.
+KeyMachineDisabled=Máy này đang bị tạm khoá. Liên hệ %1.
+KeyHelperFailed=Không kiểm tra được key trên máy này (có thể phần mềm diệt virus đã chặn). Liên hệ %1.
+KeySilentMissing=Lần cài đầu cần /KEYCAI. Chưa cài gì.
+KeyServerBusy=Máy chủ quản lý đang bận hoặc đã nhận quá nhiều yêu cầu. Thử lại sau ít phút.
+KeyOfflineInvalid=Mã ngoại tuyến không hợp lệ. Dán đủ cả mã (bắt đầu bằng AICR1.).
+KeyOfflineExpired=Mã ngoại tuyến đã hết hiệu lực. Xin chủ plugin mã mới.
+KeyOfflineOld=Mã ngoại tuyến này cũ hơn trạng thái máy đang có nên không dùng.
+KeyWrongMachine=Mã này là của máy khác.
+KeyNoMachineCode=Không đọc được mã máy.
+KeyNotConnected=Bản này chưa nối máy chủ quản lý thiết bị.

@@ -1,9 +1,10 @@
 /**
  * AIchatREVIT — máy chủ quản lý thiết bị. Tên file trong trình sửa Apps Script: WebApp
  *
- * Ứng dụng web: doPost nhận thân JSON (trangThai, xinKichHoat, nhapKey, daGo, goiSkill, ping); doGet cho ?action=ping
- * và ?viec=daGo. Mọi trả lời có nội dung là phong bì có chữ ký (giao-thuc.md). Ai có link cũng gọi được: chỉ xinKichHoat
- * và nhapKey (key đúng) thêm dòng; xinKichHoat bị giới hạn; daGo chỉ ghi chú vào dòng đã có; key sai không lộ gì.
+ * Ứng dụng web: doPost nhận thân JSON (trangThai, xinKichHoat, nhapKey, daGo, goiSkill, xinCaiDat, keyCaiDat, ping); doGet cho ?action=ping
+ * và ?viec=daGo. Mọi trả lời có nội dung là phong bì có chữ ký (giao-thuc.md). Ai có link cũng gọi được: chỉ xinKichHoat,
+ * xinCaiDat, nhapKey và keyCaiDat (hai việc sau: key đúng) thêm dòng; xinKichHoat và xinCaiDat bị giới hạn; daGo chỉ ghi
+ * chú vào dòng đã có; key sai không lộ gì. Key cài đặt không bao giờ đổi Trạng thái.
  */
 
 function doGet(e) {
@@ -65,6 +66,12 @@ function xuLyViec_(yeuCau, bayGio) {
   }
   if (yeuCau.viec === 'nhapKey') {
     return nhapKey_(yeuCau, bayGio);
+  }
+  if (yeuCau.viec === 'xinCaiDat') {
+    return xinCaiDat_(yeuCau, bayGio);
+  }
+  if (yeuCau.viec === 'keyCaiDat') {
+    return keyCaiDat_(yeuCau, bayGio);
   }
   if (yeuCau.viec === 'goiSkill') {
     return goiSkill_(yeuCau, bayGio);
@@ -309,6 +316,133 @@ function nhapKey_(yeuCau, bayGio) {
     }
     apDung_(bang, yeuCau, kq);
     return traLoiOk_(yeuCau, bayGio, kq.may);
+  } finally {
+    khoa.releaseLock();
+  }
+}
+
+// ---------- Key lúc cài đặt ----------
+// Hai việc của bộ cài. Trả lời luôn có may: null (add-in không đổi trạng thái đã lưu theo phong bì này). Không đụng cột
+// Phiên bản add-in, Lần cuối dùng, Đã gỡ lúc, tin nhắn của dòng đã có: bộ cài chưa phải là add-in đang chạy.
+
+/** Đọc trang Thiết bị cho hai việc này. Sheet chưa có cột mới (chưa chạy kiemTraMayChu) thì báo CHUA_DUNG_SHEET. */
+function docTrangChoKeyCai_() {
+  const bang = docTrangThietBi_();
+  if (bang.cot.keyCaiLuc === undefined) {
+    throw loiCoMa_('CHUA_DUNG_SHEET');
+  }
+  return bang;
+}
+
+/** Trạng thái chung của một mã máy (một dòng Disabled là khóa) và chỉ số dòng chính; chưa có dòng: null, -1. */
+function dongChinhCuaMay_(bang, cacDong) {
+  if (cacDong.length === 0) {
+    return { chiSo: -1, trangThai: null };
+  }
+  const chiSo = cacDong[chonDongChinh(cacDong.map(function (i) { return bang.hang[i][bang.cot.trangThai]; }))];
+  return { chiSo: chiSo, trangThai: docTrangThaiO(bang.hang[chiSo][bang.cot.trangThai]) };
+}
+
+/** Thêm dòng Chờ duyệt cho máy lần đầu gặp ở bộ cài. */
+function themDongMayCai_(bang, yeuCau, bayGio, tenMacDinh) {
+  themDongMay_(bang, {
+    maMay: yeuCau.maMay,
+    tenMay: yeuCau.tenMay === '' ? tenMacDinh : yeuCau.tenMay,
+    userWindows: yeuCau.userWindows,
+    ngayXin: vietNgayGio(bayGio),
+    trangThai: CAU_HINH.chuTrangThai.choDuyet,
+    doiRevit: vietDoiRevit(yeuCau.doiRevit),
+    phienBan: yeuCau.phienBan,
+  });
+}
+
+/**
+ * Bộ cài hỏi "máy này có cần key không" và (guiEmail) xin key. Disabled: MAY_BI_KHOA, không gửi gì. Active hoặc đã từng
+ * nhập key cài đúng: không cần key. Còn lại: cần key; máy mới thêm dòng Chờ duyệt (chung giới hạn máy mới mỗi giờ).
+ */
+function xinCaiDat_(yeuCau, bayGio) {
+  const khoa = layKhoa_();
+  if (!khoa) {
+    throw loiCoMa_('BAN');
+  }
+  try {
+    const bang = docTrangChoKeyCai_();
+    const cacDong = timCacDongMay_(bang, yeuCau.maMay);
+    const chinh = dongChinhCuaMay_(bang, cacDong);
+    if (chinh.trangThai === 'disabled') {
+      return traLoiLoi_(yeuCau, 'MAY_BI_KHOA', bayGio);
+    }
+    const daNhapKey = cacDong.some(function (i) { return chuoiTuO_(bang.hang[i][bang.cot.keyCaiLuc]) !== ''; });
+    if (chinh.trangThai === 'active' || daNhapKey) {
+      return traLoiOk_(yeuCau, bayGio, null, { caiDat: { canKey: false, email: null } });
+    }
+    const biMat = docBiMatKey_();
+    if (biMat === null) {
+      return traLoiLoi_(yeuCau, 'CHUA_CAU_HINH', bayGio);
+    }
+    if (chinh.trangThai === null) {
+      if (!demTrongCuaSo(CacheService.getScriptCache(), 'mayMoi', CAU_HINH.email.mayMoiMoiGio, 3600, bayGio)) {
+        ghiNhatKyMotLan('', 'Từ chối máy mới: đủ số máy mới trong giờ', String(CAU_HINH.email.mayMoiMoiGio), 'mayMoi');
+        return traLoiLoi_(yeuCau, 'QUA_GIOI_HAN', bayGio);
+      }
+      themDongMayCai_(bang, yeuCau, bayGio, '');
+    } else if (chuoiTuO_(bang.hang[chinh.chiSo][bang.cot.ngayXin]) === '') {
+      ghiCacO_(bang, chinh.chiSo, { ngayXin: vietNgayGio(bayGio) });
+    }
+    let email;
+    if (yeuCau.guiEmail) {
+      email = guiEmailXinCaiDat_({ maMay: yeuCau.maMay, tenMay: yeuCau.tenMay, userWindows: yeuCau.userWindows,
+        doiRevit: vietDoiRevit(yeuCau.doiRevit), phienBan: yeuCau.phienBan }, biMat, bayGio);
+    } else {
+      email = daTungGuiKeyCai_(yeuCau.maMay) ? 'daGuiTruocDo' : null;
+    }
+    return traLoiOk_(yeuCau, bayGio, null, { caiDat: { canKey: true, email: email } });
+  } finally {
+    khoa.releaseLock();
+  }
+}
+
+/**
+ * Kiểm key cài đặt. Đúng: ghi "Nhập key cài lúc" (máy chưa có dòng thì thêm dòng Chờ duyệt). KHÔNG BAO GIỜ đổi Trạng
+ * thái. Disabled thắng key; key sai không lộ gì.
+ */
+function keyCaiDat_(yeuCau, bayGio) {
+  const biMat = docBiMatKey_();
+  if (biMat === null) {
+    return traLoiLoi_(yeuCau, 'CHUA_CAU_HINH', bayGio);
+  }
+  const key = chuanHoaKeyCaiDat(yeuCau.key);
+  if (key === null) {
+    return traLoiLoi_(yeuCau, 'KEY_SAI_DINH_DANG', bayGio);
+  }
+  const khoa = layKhoa_();
+  if (!khoa) {
+    throw loiCoMa_('BAN');
+  }
+  try {
+    if (!demTrongCuaSo(CacheService.getScriptCache(), 'keyCai:' + yeuCau.maMay, CAU_HINH.keyCaiDatToiDaMoiGio, 3600, bayGio)) {
+      // Chỉ ghi cho máy đã có dòng: mã máy bịa không làm đầy Nhật ký được.
+      if (timCacDongMay_(docTrangThietBi_(), yeuCau.maMay).length > 0) {
+        ghiNhatKyMotLan(yeuCau.maMay, 'Key cài sai nhiều lần', 'Quá ' + CAU_HINH.keyCaiDatToiDaMoiGio + ' lần trong một giờ', '');
+      }
+      return traLoiLoi_(yeuCau, 'QUA_GIOI_HAN', bayGio);
+    }
+    if (!soSanhDeuThoiGian(key, tinhKeyCaiDat(yeuCau.maMay, biMat))) {
+      return traLoiLoi_(yeuCau, 'KEY_SAI', bayGio);
+    }
+    const bang = docTrangChoKeyCai_();
+    let cacDong = timCacDongMay_(bang, yeuCau.maMay);
+    if (cacDong.length === 0) {
+      themDongMayCai_(bang, yeuCau, bayGio, '(nhập key lúc cài)');
+      cacDong = timCacDongMay_(bang, yeuCau.maMay);
+    }
+    const chinh = dongChinhCuaMay_(bang, cacDong);
+    if (chinh.trangThai === 'disabled') {
+      return traLoiLoi_(yeuCau, 'MAY_BI_KHOA', bayGio);
+    }
+    ghiCacO_(bang, chinh.chiSo, { keyCaiLuc: vietNgayGio(bayGio) });
+    ghiNhatKy(yeuCau.maMay, 'Nhập key cài đúng', yeuCau.tenMay);
+    return traLoiOk_(yeuCau, bayGio, null);
   } finally {
     khoa.releaseLock();
   }

@@ -54,14 +54,32 @@ namespace AIchatREVIT.Tests
                 Assert.DoesNotContain(machineWide, StripComments(declarative), StringComparison.OrdinalIgnoreCase);
             }
 
-            // Phần [Code] chỉ đọc registry, không xoá thư mục, không chạy chương trình nào ngoài tasklist (dò Revit đang mở).
+            // Phần [Code] chỉ đọc registry, không xoá thư mục, không chạy chương trình nào ngoài tasklist (dò Revit đang mở) và
+            // chương trình phụ của bước key (giải nén vào {tmp}; chỉ có trong bản /DNeedKey).
             string code = StripComments(Section(Iss, "Code"));
-            foreach (string forbidden in new[] { "RegWrite", "RegDelete", "DelTree", "RemoveDir", "DownloadTemporaryFile", "CreateShellLink", "SaveString" })
+            foreach (string forbidden in new[] { "RegWrite", "RegDelete", "DelTree", "RemoveDir", "DownloadTemporaryFile", "CreateShellLink" })
             {
                 Assert.DoesNotContain(forbidden, code);
             }
 
-            Assert.DoesNotMatch(@"(?<![A-Za-z])Exec(AsOriginalUser)?\(", code);
+            // Key lúc cài đặt (28/12/2026): đúng một lần ghi file (key khách dán, vào {tmp}, xoá ngay sau đó) và đúng một lần Exec.
+            Assert.Equal(new[] { "SaveStringsToUTF8File(KeyFile, Lines, False)" },
+                Regex.Matches(code, @"SaveString\w*\([^)]*\)").Cast<Match>().Select(m => m.Value).ToArray());
+            Assert.Contains("KeyFile := ExpandConstant('{tmp}\\key-input.txt');", code);
+            Assert.Contains("DeleteFile(KeyFile);", code);
+            const string anyExec = @"(?<![A-Za-z])Exec(AsOriginalUser)?\(";
+            Assert.Single(Regex.Matches(code, anyExec));
+            Assert.Contains("Exec(ExpandConstant('{tmp}\\AIchatREVIT.SetupKey.exe'), Params, ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, ResultCode)", code);
+
+            // Cả hai chỉ nằm trong RunKeyHelper, trong khối /DNeedKey; bỏ hàm đó đi thì [Code] không còn ghi file hay chạy gì.
+            int helperStart = code.IndexOf("function RunKeyHelper(const Action, KeyText: String): String;", StringComparison.Ordinal);
+            int blockStart = helperStart > 0 ? code.LastIndexOf("#ifdef NeedKey", helperStart, StringComparison.Ordinal) : -1;
+            int helperEnd = code.IndexOf("function IsKeyAccepted", StringComparison.Ordinal);
+            Assert.True(blockStart >= 0 && helperStart > blockStart && helperEnd > helperStart);
+            Assert.DoesNotContain("#endif", code.Substring(blockStart, helperEnd - blockStart));
+            string elsewhere = code.Remove(helperStart, helperEnd - helperStart);
+            Assert.DoesNotContain("SaveString", elsewhere);
+            Assert.DoesNotMatch(anyExec, elsewhere);
 
             Assert.Equal(new[] { "ExecAndCaptureOutput(ExpandConstant('{sys}\\tasklist.exe')" },
                 Regex.Matches(code, @"ExecAndCaptureOutput\([^,]+").Cast<Match>().Select(m => m.Value).ToArray());
@@ -93,7 +111,11 @@ namespace AIchatREVIT.Tests
         [Fact]
         public void Files_CopyEachRevitFolderRecursively_WithoutFileNames()
         {
-            string[] lines = SectionLines(Iss, "Files");
+            // Chương trình phụ của bước key: đúng khối này, một lần, đứng đầu (nén liền), dontcopy (không chép vào máy khách).
+            string[] helperBlock = { "#ifdef NeedKey", "Source: \"{#KeyHelperDir}\\*\"; Flags: dontcopy", "#endif" };
+            string[] all = SectionLines(Iss, "Files");
+            Assert.Equal(helperBlock, all.Take(helperBlock.Length).ToArray());
+            string[] lines = all.Skip(helperBlock.Length).ToArray();
             var pattern = new Regex(
                 "^Source: \"\\{#OutRoot\\}\\\\Revit(?<v>\\d{4})\\\\\\*\"; DestDir: \"\\{userappdata\\}\\\\Autodesk\\\\Revit\\\\Addins\\\\(?<d>\\d{4})\"; "
                 + "Flags: ignoreversion recursesubdirs createallsubdirs; Check: ShouldInstallFor\\('(?<c>\\d{4})'\\)$");
@@ -1218,6 +1240,18 @@ namespace AIchatREVIT.Tests
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(path, "x");
             return path;
+        }
+
+        /// <summary>Cửa sổ Giới thiệu đã bỏ: trang dữ liệu của bộ cài phải chỉ tới mục Giới thiệu trong Cài đặt (chủ dự án chốt 29/12/2026).</summary>
+        [Theory]
+        [InlineData("DataPageText")]
+        [InlineData("DataPageTextKey")]
+        public void DataPage_PointsToTheAboutSectionOfSettings(string key)
+        {
+            string text = IslSection("CustomMessages")[key];
+
+            Assert.Contains("mục Giới thiệu trong Cài đặt", text);
+            Assert.DoesNotContain("cửa sổ Giới thiệu", text);
         }
 
         private static string ReadText(params string[] parts) => File.ReadAllText(RepoLayout.PathOf(parts), Encoding.UTF8);

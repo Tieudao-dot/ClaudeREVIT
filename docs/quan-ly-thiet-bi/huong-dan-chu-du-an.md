@@ -357,9 +357,8 @@ Làm trên máy Windows có Revit, sau khi cài **bản chính thức** (mục 8
 2. Bấm **Gửi yêu cầu kích hoạt**.
    → Thẻ báo đã gửi; hộp thư cậu nhận email "Có máy mới xin kích hoạt" (có key dự phòng); trang **Thiết bị** có dòng mới:
    cùng mã máy, Tên máy, User Windows, Trạng thái **Chờ duyệt**.
-3. Cấp quyền, chọn một trong hai:
-   - Sheet: ô Trạng thái của dòng đó chọn **Active**, rồi trong khung chat bấm **Kiểm tra lại**;
-   - key: trong khung chat bấm **Nhập key**, dán key trong email, bấm Kích hoạt.
+3. Cấp quyền: ở Sheet, ô Trạng thái của dòng đó chọn **Active**, rồi trong khung chat bấm **Kiểm tra lại**. (Bản tới
+   26.12.10 còn có nút **Nhập key** để dán key trong email; bản sau đã ẩn nút này.)
    → Thẻ biến mất, ô nhập mở, gõ "xin chào" gửi được. Trang Nhật ký có dòng tương ứng.
    Máy đã Active thì khung chat không có nút hỏi lại máy chủ. Add-in tự hỏi: 5–60 giây sau khi mở Revit, rồi mỗi 60
    phút, và lúc khách bấm Gửi nếu lần hỏi trước đã quá 15 phút. Cách nhanh nhất để thấy thay đổi ở các bước 4, 5 dưới
@@ -423,6 +422,7 @@ Một máy hiện hai dòng (vd cậu chép dòng): máy chủ dùng dòng trên
 | Bản mới nhất | máy chủ tự điền từ latest.json; chưa có link thì cậu tự gõ khi phát hành bản mới, dạng `x.y.z` (vd `0.2.0`). Khung chat hiện số này ở lời chào ("Phiên bản mới nhất") và so với bản khách đang cài; gõ sai dạng thì khung chat bỏ dòng này |
 | Link latest.json | để trống tới khi có repo phát hành công khai (mục 12) |
 | Mã máy cần mã ngoại tuyến | gõ mã máy rồi chạy menu Tạo mã ngoại tuyến (mục 11.6) |
+| Mã máy cần gửi lại key cài đặt | gõ mã máy rồi chạy menu Gửi lại key cài đặt (mục 13.7) |
 
 Ô phiên bản mới nhất là chữ chỉ để hiện cho khách; máy chủ không gửi nó cho Claude.
 
@@ -524,7 +524,8 @@ vào ô cũng được. Không dán link tải, mật khẩu, key hay khóa vào
 2. Mở Sheet, dòng của máy đó: Trạng thái **Chờ duyệt** → chọn **Active**. Chọn Thời hạn nếu bán theo hạn.
 3. Khách bấm "Kiểm tra lại" (hoặc đợi tối đa 60 phút, hoặc mở lại Revit) là dùng được.
 
-Không muốn đợi? Gửi khách **key** trong email; khách nhập key là Active ngay, không cần cậu mở Sheet.
+Khách đang dùng bản tới 26.12.10 thì có thể gửi **key** trong email để khách nhập trong khung chat. Bản sau đã ẩn nút
+"Nhập key": muốn mở máy thì đổi Trạng thái (hoặc gửi mã ngoại tuyến cho máy không có mạng).
 
 Cấp thêm "Thư mục dự án" cho máy đó: trang **Tính năng**, tick ô của máy (mục 10.5).
 
@@ -660,6 +661,38 @@ biến mất mà không báo gì (kể cả máy của cậu).
 4. Mở `?action=ping`: phải thấy `"banMayChu":"1.1.0"`.
 5. Tick ô "Thư mục dự án" cho các máy được dùng.
 6. Sau đó mới phát bản add-in mới.
+
+### 13.7. Cập nhật máy chủ lên 1.2.0 để hỏi key lúc cài đặt
+
+**Làm máy chủ TRƯỚC, phát bộ cài mới SAU.** Bộ cài mới gặp máy chủ cũ thì máy mới không cài được. Máy đang dùng add-in
+(kể cả 26.12.10) không bị ảnh hưởng khi cậu cập nhật máy chủ. Theo đúng thứ tự:
+
+1. Dán đè `server/apps-script/mot-file/MayChu.js` mới vào file `MayChu` rồi lưu (mục 13.5).
+2. Trong trình sửa, chạy **`kiemTraMayChu`**. Nó thêm cột **Nhập key cài lúc** ở cuối trang Thiết bị và ô **Mã máy cần
+   gửi lại key cài đặt** ở trang Tổng quan. Đọc kết quả, không được có dòng `LỖI`.
+3. **Triển khai ▸ Quản lý triển khai ▸** bút chì ▸ *Phiên bản*: **Phiên bản mới** ▸ **Triển khai** (không bấm "Triển khai
+   mới": link sẽ đổi).
+4. Mở `?action=ping`: phải thấy `"banMayChu":"1.2.0"`.
+5. Tải lại trang Sheet: menu **AIchatREVIT** có thêm **Gửi lại key cài đặt**.
+
+Máy khách **không có mạng** lúc cài: tạo mã ngoại tuyến cho mã máy đó (menu đang có) rồi gửi cả đoạn `AICR1.…`; khách
+dán vào ô key của bộ cài. Mã này cũng mở máy luôn (tối đa 30 ngày).
+
+**Sau khi có bộ cài mới, mỗi máy mới cậu có hai việc:**
+
+1. **Gửi key cài đặt cho khách.** Khách cài lần đầu thì cậu nhận email *"Xin key cài đặt: tên máy"*. Khách liên hệ cậu và
+   đọc mã máy; dò đúng mã máy trong email rồi gửi dòng **KEY CÀI ĐẶT** (dạng `CD-XXXX-XXXX-XXXX-XXXX`). Key này **chỉ cho
+   cài**, chưa cho chat.
+2. **Đổi Trạng thái của máy đó thành Active** (trang Thiết bị). Làm luôn cả hai một lượt thì khách mở Revit là chat được.
+
+Không thấy email (thất lạc, hay quá hạn mức 40 email một ngày): trang **Tổng quan**, gõ mã máy vào ô **Mã máy cần gửi lại
+key cài đặt**, rồi menu **AIchatREVIT ▸ Gửi lại key cài đặt**. Key gửi vào email của cậu; trạng thái máy không đổi.
+
+Muốn một máy phải nhập key lại ở lần cài sau: xoá chữ ở ô **Nhập key cài lúc** của dòng đó (máy đã giữ sẵn dấu đã nhập
+key từ lần trước có thể vẫn không bị hỏi). Muốn chặn hẳn: chọn **Disabled**.
+
+Key cài đặt khác key kích hoạt. Email "Máy mới xin kích hoạt" vẫn có key kích hoạt dự phòng, chỉ dùng cho bản add-in còn
+nút **Nhập key** (tới 26.12.10).
 
 ## 14. Danh sách kiểm sau lần dựng đầu
 

@@ -483,7 +483,7 @@ Phần add-in ở `src/AIchatREVIT.Device/` (không WPF, không Revit): mã máy
 Windows, đọc phong bì có chữ ký RSA của máy chủ (chỉ tin chữ ký đúng khóa công khai build sẵn), hỏi máy chủ ở luồng nền
 (lần đầu 5–60 giây sau khi mở Revit, rồi mỗi 60 phút, không chặn Revit khởi động), trạng thái lưu ở
 `%LocalAppData%\AIchatREVIT\thiet-bi\trang-thai.json`. Khung chat có thẻ ở đầu (chưa kích hoạt / bị khóa / hết hạn / sắp hết
-hạn / tin nhắn / phiên bản mới / chưa nối máy chủ), gửi yêu cầu kích hoạt, nhập key, dán mã ngoại tuyến; máy chưa được
+hạn / tin nhắn / phiên bản mới / chưa nối máy chủ), gửi yêu cầu kích hoạt, dán mã ngoại tuyến (nút "Nhập key" đã ẩn từ khi bộ cài hỏi key); máy chưa được
 dùng thì ô nhập khóa, lượt đang chạy vẫn làm xong (Đ10), Đăng xuất vẫn dùng được (Đ16). Chữ từ máy chủ không bao giờ vào
 lời gửi Claude. Bộ cài có trang "Dữ liệu add-in gửi cho chủ plugin" với ô **Tôi đồng ý**, và lúc gỡ báo "đã gỡ" một lần
 (chờ tối đa 5 giây). Add-in chỉ tự hỏi máy chủ sau khi khách đồng ý bước dữ liệu ở màn hình lần chạy đầu của khung chat
@@ -496,6 +496,12 @@ hay khóa vào mã. Cách dựng máy chủ và đặt Secrets:
 [`docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md`](docs/quan-ly-thiet-bi/huong-dan-chu-du-an.md). Bàn giao:
 [`docs/ban-giao/qltb-muc-1.md`](docs/ban-giao/qltb-muc-1.md); checklist thử tay `docs/checklist-qltb.md` (build chép thành
 `out/HUONG-DAN-THU-QLTB.md`).
+
+**Key lúc cài đặt** (chỉ bộ cài bản chính thức, [`docs/key-cai-dat/`](docs/key-cai-dat/ke-hoach.md)): lần cài đầu trên một
+máy, sau trang dữ liệu, bộ cài xin key (chủ plugin nhận email) và chỉ cài khi key đúng hay dán mã ngoại tuyến; cài đè không
+hỏi. Cài im lặng lần đầu cần `/KEYCAI=CD-…`. Phần quyết định ở `src/AIchatREVIT.Device/SetupKey.cs`, chương trình phụ
+`src/AIchatREVIT.SetupKey/`; bản `-thu` và bản từ nhánh `rvt/…` không có bước này. Bàn giao
+[`docs/ban-giao/key-cai-dat.md`](docs/ban-giao/key-cai-dat.md), checklist `docs/checklist-key-cai-dat.md`.
 
 ## Quyền "Thư mục dự án" theo máy
 

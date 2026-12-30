@@ -107,6 +107,13 @@ function tinhKey(maMay, biMat) {
   return vietKeyTuByte(Utilities.computeHmacSha256Signature(maMay, biMat, Utilities.Charset.UTF_8));
 }
 
+/**
+ * Key cài đặt của một máy: "CD-" + key tính như tinhKey nhưng dữ liệu là "cai-dat|" + mã máy. Chỉ cho cài, không kích hoạt.
+ */
+function tinhKeyCaiDat(maMay, biMat) {
+  return CAU_HINH.tienToKeyCaiDat + '-' + tinhKey(CAU_HINH.duLieuKeyCaiDat + maMay, biMat);
+}
+
 /** Mã ngoại tuyến: "AICR1." + noiDung + "." + chuKy (cùng cách ký như phong bì). */
 function vietMaNgoaiTuyen(noiDungDoiTuong, khoaRiengPem) {
   const phongBi = dongPhongBi(noiDungDoiTuong, khoaRiengPem);

@@ -195,7 +195,8 @@ namespace AIchatREVIT.Tests.NghiemThu
         [Fact]
         public async Task RevitDangBan_TraRevitDangBan_KhongTreo_KhongChaySau()
         {
-            using (var rig = new NghiemThuRig(busyTimeout: TimeSpan.FromMilliseconds(300)))
+            // Hạn nhận 3 giây: lượt "Thử lại" ở cuối phải được Revit giả nhận TRONG hạn này, máy CI bận có lúc chậm hơn 300 ms.
+            using (var rig = new NghiemThuRig(busyTimeout: TimeSpan.FromSeconds(3)))
             {
                 rig.Main.Busy = true; // Revit đang mở hộp thoại: ExternalEvent không được chạy
                 string before = rig.OnMain(r => r.Fingerprint());

@@ -2,7 +2,7 @@
  * AIchatREVIT — máy chủ quản lý thiết bị. Tên file trong trình sửa Apps Script: ChayTay
  *
  * Hàm chủ dự án chạy tay (từ menu "AIchatREVIT" trong Sheet hoặc từ trình sửa Apps Script): kiemTraMayChu, dungSheet
- * (ở file Sheet), taoMaNgoaiTuyen. Kết quả hiện ở hộp thông báo của Sheet; chạy từ trình sửa thì xem ở Nhật ký thực thi.
+ * (ở file Sheet), taoMaNgoaiTuyen, guiLaiKeyCaiDat. Kết quả hiện ở hộp thông báo của Sheet; chạy từ trình sửa thì xem ở Nhật ký thực thi.
  */
 
 /** Sheet mở ra: thêm menu AIchatREVIT (bộ kích hoạt đơn giản của Google, tự chạy). */
@@ -11,6 +11,7 @@ function onOpen() {
     SpreadsheetApp.getUi().createMenu('AIchatREVIT')
       .addItem('Kiểm tra máy chủ', 'kiemTraMayChu')
       .addItem('Tạo mã ngoại tuyến', 'taoMaNgoaiTuyen')
+      .addItem('Gửi lại key cài đặt', 'guiLaiKeyCaiDat')
       .addItem('Kiểm tra trang Skill', 'kiemTraSkill')
       .addItem('Dựng lại cấu trúc Sheet', 'dungSheet')
       .addToUi();
@@ -255,4 +256,40 @@ function taoMaNgoaiTuyen() {
   baoChoChuDuAn_('Tạo mã ngoại tuyến', ['Đã gửi key và mã ngoại tuyến của máy ' + maMay + ' vào email của cậu.',
     'Mã có hiệu lực đến ' + vietNgayGio(hieuLucDen) + '.']);
   return maNgoaiTuyen;
+}
+
+/**
+ * Gửi lại key cài đặt (email thất lạc): đọc mã máy ở ô "Mã máy cần gửi lại key cài đặt" (trang Tổng quan), gửi key vào
+ * email chủ dự án. Không đổi trạng thái, không thêm dòng. Máy Disabled thì từ chối. Không tính vào hạn mức email xin.
+ * Trả key đã gửi, hoặc null.
+ */
+function guiLaiKeyCaiDat() {
+  const tieuDe = 'Gửi lại key cài đặt';
+  CacheService.getScriptCache().remove('tongQuan');
+  const maMay = chuanHoaMaMay(docTongQuan_().maMayKeyCai);
+  if (!maMay) {
+    baoChoChuDuAn_(tieuDe, ['Ô "' + NHAN_TONG_QUAN.maMayKeyCai +
+      '" ở trang Tổng quan chưa có mã máy đúng dạng RVT-XXXX-XXXX-XXXX.']);
+    return null;
+  }
+  const biMat = docBiMatKey_();
+  if (biMat === null) {
+    baoChoChuDuAn_(tieuDe, ['Máy chủ chưa đủ khóa: chạy Kiểm tra máy chủ trước.']);
+    return null;
+  }
+  const bang = docTrangThietBi_();
+  const chinh = dongChinhCuaMay_(bang, timCacDongMay_(bang, maMay));
+  if (chinh.trangThai === 'disabled') {
+    baoChoChuDuAn_(tieuDe, ['Máy ' + maMay + ' đang Disabled: đổi Trạng thái trước nếu muốn mở lại.']);
+    return null;
+  }
+  const dong = chinh.chiSo < 0 ? {} : docDongMay_(bang, chinh.chiSo);
+  const key = tinhKeyCaiDat(maMay, biMat);
+  guiEmailKeyCai_({ maMay: maMay, tenMay: chuoiTuO_(dong.tenMay), userWindows: chuoiTuO_(dong.userWindows),
+    doiRevit: chuoiTuO_(dong.doiRevit), phienBan: chuoiTuO_(dong.phienBan) }, key, Date.now());
+  ghiNhatKy(maMay, SU_KIEN_GUI_LAI_KEY_CAI, '');
+  ghiOTongQuan_('maMayKeyCai', '');
+  baoChoChuDuAn_(tieuDe, ['Đã gửi key cài đặt của máy ' + maMay + ' vào email của cậu.'].concat(
+    chinh.chiSo < 0 ? ['Chú ý: máy này chưa có dòng nào ở trang Thiết bị. Kiểm lại mã máy đã gõ.'] : []));
+  return key;
 }

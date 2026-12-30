@@ -28,6 +28,7 @@ Revit
      └─ AIchatREVIT.CadReader chương trình phụ (.exe riêng) đọc DWG, DXF cho thư mục dự án, dùng ACadSharp; add-in chạy nó, không tham chiếu mã
      └─ Đọc .rvt, .rfa trong thư mục dự án (việc A4): add-in mở ngầm một bản tạm bằng chính Revit đang chạy, rút chuẩn trình bày, rồi đóng không lưu
      └─ AIchatREVIT.Device   quản lý thiết bị: mã máy, phong bì có chữ ký của máy chủ Sheet, hỏi máy chủ ở luồng nền, trạng thái (không Revit, test được)
+     └─ AIchatREVIT.SetupKey chương trình phụ (.exe) của bộ cài chính thức: xin và kiểm key lúc cài lần đầu; không chép vào máy khách
 ```
 
 ## Ba nền build, bốn đời Revit, một bộ mã

@@ -131,6 +131,23 @@ function chuanHoaKey(giaTri) {
   return gon.substring(0, 4) + '-' + gon.substring(4, 8) + '-' + gon.substring(8, 12) + '-' + gon.substring(12, 16);
 }
 
+/**
+ * Chuẩn hóa key cài đặt khách gõ: chữ hoa, bỏ khoảng trắng, gạch ngang, gạch dưới, dấu chấm, dấu phẩy. Còn đúng 18 ký tự:
+ * "CD" rồi 16 chữ thuộc bảng chữ của key thì trả dạng CD-XXXX-XXXX-XXXX-XXXX, không thì null.
+ */
+function chuanHoaKeyCaiDat(giaTri) {
+  if (typeof giaTri !== 'string' || giaTri.length > CAU_HINH.doDaiKeyGoToiDa) {
+    return null;
+  }
+  const gon = giaTri.toUpperCase().replace(/[\s\-_.,]/g, '');
+  const tienTo = CAU_HINH.tienToKeyCaiDat;
+  if (gon.length !== tienTo.length + 16 || gon.substring(0, tienTo.length) !== tienTo) {
+    return null;
+  }
+  const than = chuanHoaKey(gon.substring(tienTo.length));
+  return than === null ? null : tienTo + '-' + than;
+}
+
 /** So sánh hai chuỗi không dừng sớm (không để lộ key đúng tới chữ thứ mấy qua thời gian trả lời). */
 function soSanhDeuThoiGian(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) {
@@ -378,8 +395,8 @@ function chonThongBaoPhienBan(vao) {
 
 // ---------- Yêu cầu từ máy ----------
 
-const CAC_VIEC = Object.freeze(['ping', 'trangThai', 'xinKichHoat', 'nhapKey', 'daGo', 'goiSkill']);
-const VIEC_CAN_NONCE = Object.freeze(['trangThai', 'xinKichHoat', 'nhapKey', 'goiSkill']);
+const CAC_VIEC = Object.freeze(['ping', 'trangThai', 'xinKichHoat', 'nhapKey', 'daGo', 'goiSkill', 'xinCaiDat', 'keyCaiDat']);
+const VIEC_CAN_NONCE = Object.freeze(['trangThai', 'xinKichHoat', 'nhapKey', 'goiSkill', 'xinCaiDat', 'keyCaiDat']);
 
 /**
  * Kiểm và làm sạch thân yêu cầu (đã đọc JSON). Trả { yeuCau } hoặc { maLoi, viec?, maMay?, nonce? } (giữ những gì
@@ -419,11 +436,15 @@ function kiemYeuCau(tho) {
     doiRevitDangChay: /^\d{4}$/.test(String(tho.doiRevitDangChay)) ? String(tho.doiRevitDangChay) : '',
     banClaudeCode: lamSachChuoi(tho.banClaudeCode, CAU_HINH.doDaiPhienBan),
   };
-  if (viec === 'nhapKey') {
+  if (viec === 'nhapKey' || viec === 'keyCaiDat') {
     if (typeof tho.key !== 'string' || tho.key.length > CAU_HINH.doDaiKeyGoToiDa) {
       return { maLoi: 'KEY_SAI_DINH_DANG', viec: viec, maMay: maMay, nonce: nonce };
     }
     yeuCau.key = tho.key;
+  }
+  if (viec === 'xinCaiDat') {
+    // Chỉ đúng boolean false mới tắt email; thiếu hay kiểu khác là mặc định (gửi).
+    yeuCau.guiEmail = tho.guiEmail !== false;
   }
   if (viec === 'goiSkill') {
     yeuCau.ten = docTenSkillYeuCau_(tho.ten);

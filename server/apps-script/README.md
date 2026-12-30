@@ -18,11 +18,11 @@ một phạm vi cho mọi file, nên các file chỉ khai báo hàm và hằng, 
 | `Sheet.js` | đọc / ghi trang Thiết bị và Tổng quan, `dungSheet` (dựng cấu trúc, danh sách chọn, tô màu, công thức) |
 | `NhatKy.js` | trang Nhật ký, `khiSuaO` (bộ kích hoạt khi sửa ô, cài bằng `kiemTraMayChu`) |
 | `TinhNang.js` | trang "Tính năng": quyền dùng tính năng theo máy (ô tick), thêm dòng cho máy, nhật ký khi đổi |
-| `Email.js` | email xin kích hoạt (có giới hạn) |
+| `Email.js` | email xin kích hoạt và xin key cài đặt (chung giới hạn) |
 | `PhienBan.js` | `docBanMoi`: đọc `latest.json` mỗi 6 giờ |
 | `Skill.js` | phần D: trang Skill và Gán skill (dựng, kiểm, ghi chú lỗi, tăng Phiên bản khi sửa), danh sách `may.skill`, việc `goiSkill` |
-| `WebApp.js` | `doPost`, `doGet`: các việc `trangThai`, `xinKichHoat`, `nhapKey`, `goiSkill`, `daGo`, `ping` |
-| `ChayTay.js` | menu AIchatREVIT và hàm chủ dự án chạy tay: `kiemTraMayChu`, `taoMaNgoaiTuyen`, `dungSheet`, `kiemTraSkill` |
+| `WebApp.js` | `doPost`, `doGet`: các việc `trangThai`, `xinKichHoat`, `nhapKey`, `goiSkill`, `daGo`, `xinCaiDat`, `keyCaiDat`, `ping` |
+| `ChayTay.js` | menu AIchatREVIT và hàm chủ dự án chạy tay: `kiemTraMayChu`, `taoMaNgoaiTuyen`, `guiLaiKeyCaiDat`, `dungSheet`, `kiemTraSkill` |
 | `appsscript.json` | tệp kê khai (múi giờ, V8, web app chạy dưới tài khoản chủ dự án, ai cũng gọi được) |
 
 ## `mot-file/MayChu.js`: bản gộp một file
@@ -49,6 +49,8 @@ node --test "server/apps-script/test/*.test.js"
 - `thu-lach.test.js`: các ca thử lách của bước test (chữ ký giả, phong bì máy khác, phát lại, giờ, dò key, gọi dồn dập,
   chống công thức, yêu cầu hỏng, người lạ, mã ngoại tuyến, không lộ bí mật); phía "add-in" trong file này làm đủ các bước
   kiểm của `giao-thuc.md` mục 4.1, 4.1a, 8.
+- `cai-dat.test.js` (máy chủ 1.2.0): `xinCaiDat`, `keyCaiDat`, menu Gửi lại key cài đặt; key hai loại không thay nhau,
+  không tự Active, Disabled, giới hạn, công thức, Sheet cũ thiếu cột.
 - `skill.test.js` (phần D): luật tên và nội dung skill, gán theo máy (dòng dưới thắng, Ẩn, Xóa), giới hạn 20 skill /
   40.000 ký tự / 400 KB, `goiSkill` chia gói dưới 256 KB, máy khác hay máy chưa Active không lấy được nội dung.
 - `mau/phong-bi-mau.json`: mẫu thử chéo cho phần B (C#) với **khóa thử** (chỉ khóa công khai thử, không có khóa riêng).

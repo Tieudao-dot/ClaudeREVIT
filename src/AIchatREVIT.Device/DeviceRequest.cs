@@ -50,6 +50,12 @@ namespace AIchatREVIT.Device
         public const string RequestActivation = "xinKichHoat";
         public const string EnterKey = "nhapKey";
 
+        /// <summary>Bộ cài hỏi máy có cần key không và xin key (giao-thuc.md mục 2.5).</summary>
+        public const string RequestInstall = "xinCaiDat";
+
+        /// <summary>Bộ cài kiểm key cài đặt (giao-thuc.md mục 2.5).</summary>
+        public const string EnterInstallKey = "keyCaiDat";
+
         /// <summary>Tải nội dung skill Admin (phần D, giao-thuc.md mục 2.4).</summary>
         public const string SkillPackage = "goiSkill";
 

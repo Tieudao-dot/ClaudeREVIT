@@ -29,11 +29,11 @@ Sau này mở lại: [danh sách dự án Apps Script](https://script.google.com
 
 1. Ở cột trái, cạnh file `Mã.gs` (Code.gs), bấm dấu ba chấm ▸ **Đổi tên** (Rename), gõ `MayChu`, Enter.
 2. Bấm vào khung mã, nhấn **Cmd+A** rồi **Delete** cho trống.
-3. Mở [file MayChu.js trên GitHub](https://github.com/Tieudao-dot/ClaudeREVIT/blob/rvt/hai-nhanh/server/apps-script/mot-file/MayChu.js).
+3. Mở [file MayChu.js trên GitHub](https://github.com/Tieudao-dot/ClaudeREVIT/blob/rvt/key-cai-dat/server/apps-script/mot-file/MayChu.js).
 4. Bấm biểu tượng **hai tờ giấy chồng nhau** (Copy raw file) ở góc trên phải khung mã.
 5. Quay lại Apps Script, bấm vào khung mã, **Cmd+V**, rồi **Cmd+S** để lưu.
 
-**Xong khi:** dòng 1 là `/**`, gần đó có chữ `BẢN GỘP MỘT FILE`, file dài khoảng 3.150 dòng, không có dòng báo lỗi đỏ.
+**Xong khi:** dòng 1 là `/**`, gần đó có chữ `BẢN GỘP MỘT FILE`, file dài khoảng 3.450 dòng, không có dòng báo lỗi đỏ.
 
 ## Bước 5. Dán file cấu hình
 
@@ -155,6 +155,8 @@ Máy chủ dựng xong nhưng **chưa có máy nào hỏi nó**: bản thử kh�
 
 | Cậu muốn | Làm ở Sheet |
 | --- | --- |
+| Gửi key cho máy sắp cài (bộ cài mới) | Email **Xin key cài đặt**: dò mã máy khách đọc, gửi dòng **KEY CÀI ĐẶT** |
+| Gửi lại key cài đặt | Trang **Tổng quan**, gõ mã máy vào ô **Mã máy cần gửi lại key cài đặt**, menu **AIchatREVIT ▸ Gửi lại key cài đặt** |
 | Duyệt máy | Trang **Thiết bị**, ô **Trạng thái** chọn **Active** |
 | Khoá máy | Cùng ô đó, chọn **Disabled** |
 | Đặt hạn dùng | Ô **Thời hạn**: 7 / 30 / 90 / 365 ngày hoặc Vĩnh viễn |
@@ -163,6 +165,20 @@ Máy chủ dựng xong nhưng **chưa có máy nào hỏi nó**: bản thử kh�
 | Báo bản mới | Trang **Tổng quan**, ô **Bản mới nhất**, gõ dạng `26.12.10` |
 
 Thay đổi tới máy khách trong khoảng 60 đến 90 phút.
+
+Mỗi máy mới cài bản có hỏi key thì làm hai việc: **gửi key cài đặt**, rồi **đổi Trạng thái thành Active**. Key cài đặt chỉ
+cho cài, chưa cho chat.
+
+## Đã dựng máy chủ từ trước: cập nhật lên 1.2.0
+
+Làm **trước** khi phát bộ cài mới. Máy đang dùng add-in không bị ảnh hưởng.
+
+1. Làm lại **bước 4** (dán đè mã mới vào file `MayChu`, lưu).
+2. Làm lại **bước 7** (chạy **kiemTraMayChu**): Sheet có thêm cột **Nhập key cài lúc** và menu **Gửi lại key cài đặt**.
+3. **Triển khai ▸ Quản lý triển khai ▸ bút chì ▸ Phiên bản mới ▸ Triển khai** (không bấm "Triển khai mới").
+4. Làm lại **bước 9**: phải thấy `"banMayChu":"1.2.0"`.
+
+Khoá và hai Secrets trên GitHub giữ nguyên.
 
 ## Kẹt thì sao
 

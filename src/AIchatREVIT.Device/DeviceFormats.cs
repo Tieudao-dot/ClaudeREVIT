@@ -88,6 +88,44 @@ namespace AIchatREVIT.Device
         }
     }
 
+    /// <summary>
+    /// Key cài đặt <c>CD-XXXX-XXXX-XXXX-XXXX</c> (giao-thuc.md mục 7.1): chuẩn hoá đúng như máy chủ (<c>chuanHoaKeyCaiDat</c>). Bộ cài
+    /// không tính được key, chỉ chuẩn hoá chữ khách gõ rồi gửi lên.
+    /// </summary>
+    public static class InstallKey
+    {
+        public const string Prefix = "CD";
+
+        public static bool TryNormalize(string? typed, out string normalized)
+        {
+            normalized = string.Empty;
+            string trimmed = (typed ?? string.Empty).Trim();
+            if (trimmed.Length == 0 || trimmed.Length > DeviceLimits.MaxKeyInputChars)
+            {
+                return false;
+            }
+
+            var compact = new StringBuilder(trimmed.Length);
+            foreach (char c in trimmed.ToUpperInvariant())
+            {
+                if (!char.IsWhiteSpace(c) && c != '-' && c != '_' && c != '.' && c != ',')
+                {
+                    compact.Append(c);
+                }
+            }
+
+            string text = compact.ToString();
+            if (text.Length != Prefix.Length + 16 || !text.StartsWith(Prefix, StringComparison.Ordinal)
+                || !DeviceKey.TryNormalize(text.Substring(Prefix.Length), out string body))
+            {
+                return false;
+            }
+
+            normalized = Prefix + "-" + body;
+            return true;
+        }
+    }
+
     /// <summary>Số phiên bản của add-in (giao-thuc.md mục 5.2): tối đa 4 số cách nhau bằng dấu chấm, có thể có hậu tố <c>-…</c>.</summary>
     public static class DeviceVersion
     {

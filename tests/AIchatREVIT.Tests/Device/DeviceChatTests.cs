@@ -123,7 +123,8 @@ namespace AIchatREVIT.Tests.Device
 
                 DeviceCardViewModel card = Assert.Single(cards.Cards);
                 Assert.Equal(DeviceCardKind.Lock, card.Kind);
-                Assert.Equal(new[] { DeviceTexts.RequestActivation, DeviceTexts.EnterKey, DeviceTexts.CheckAgain, DeviceTexts.OfflineCode },
+                // Nút "Nhập key" đã ẩn (key lúc cài đặt, C1); đường nhập key bên dưới vẫn còn trong mã nên vẫn được thử.
+                Assert.Equal(new[] { DeviceTexts.RequestActivation, DeviceTexts.CheckAgain, DeviceTexts.OfflineCode },
                     card.Actions.Select(a => a.Text).ToArray());
                 Assert.Contains(DeviceTestKit.MachineCodeOfGuid, card.Detail);
                 Assert.True(vm.IsInputLocked);
@@ -131,9 +132,7 @@ namespace AIchatREVIT.Tests.Device
                 Assert.False(vm.CanSend);
                 Assert.False(vm.SendCommand.CanExecute(null));
 
-                card.Actions.Single(a => a.Text == DeviceTexts.EnterKey).Command.Execute(null);
-                card = cards.Cards.Single();
-                Assert.True(card.ShowKeyInput);
+                Assert.False(card.ShowKeyInput);
                 card.KeyText = "4LHR-7LTW-TLT5-SXQQ";
                 card.SubmitKeyCommand!.Execute(null);
 

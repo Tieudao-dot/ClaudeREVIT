@@ -143,6 +143,7 @@ namespace AIchatREVIT.Device
         private string? _verifiedSignature;
         private bool _loaded;
         private bool _storeBroken;
+        private long _applied; // số bản đã áp vào bộ nhớ (đọc, ghi trong _gate)
         private int _busy;
         private readonly ManualLimit _checkLimit = new ManualLimit();
         private readonly ManualLimit _activationLimit = new ManualLimit();
@@ -456,22 +457,49 @@ namespace AIchatREVIT.Device
                 return;
             }
 
-            if (Volatile.Read(ref _storeBroken) && Volatile.Read(ref _loaded))
+            while (true)
             {
-                return;
-            }
+                // Lấy số TRƯỚC khi xét _storeBroken: lượt ghi hỏng đặt cờ rồi mới áp bản trong bộ nhớ, nên không lọt khe giữa hai bước.
+                long before = AppliedCount();
+                if (Volatile.Read(ref _storeBroken) && Volatile.Read(ref _loaded))
+                {
+                    return;
+                }
 
-            ApplyState(_options.Store.Read());
+                if (TryApplyState(_options.Store.Read(), before))
+                {
+                    return;
+                }
+            }
         }
 
-        private void ApplyState(DeviceState state)
+        private long AppliedCount()
         {
             lock (_gate)
             {
+                return _applied;
+            }
+        }
+
+        /// <summary>
+        /// Áp một bản trạng thái vào bộ nhớ, CHỈ khi chưa có bản nào khác được áp kể từ <paramref name="before"/> (lấy trước lúc
+        /// đọc / ghi). Đã có thì bản này có thể cũ hơn bản đang giữ: không áp, trả false để chỗ gọi đọc lại. Đọc / ghi đĩa và kiểm
+        /// RSA đều nằm ngoài <see cref="_gate"/> nên luồng giao diện không phải chờ luồng nền.
+        /// </summary>
+        private bool TryApplyState(DeviceState state, long before)
+        {
+            lock (_gate)
+            {
+                if (_applied != before)
+                {
+                    return false;
+                }
+
                 if (_loaded && state.EnvelopeContent == _verifiedContent && state.EnvelopeSignature == _verifiedSignature)
                 {
                     _state = state;
-                    return;
+                    _applied++;
+                    return true;
                 }
             }
 
@@ -486,12 +514,19 @@ namespace AIchatREVIT.Device
 
             lock (_gate)
             {
+                if (_applied != before)
+                {
+                    return false;
+                }
+
+                _applied++;
                 _state = state;
                 _saved = saved;
                 _savedInvalid = invalid;
                 _verifiedContent = state.EnvelopeContent;
                 _verifiedSignature = state.EnvelopeSignature;
                 Volatile.Write(ref _loaded, true);
+                return true;
             }
         }
 
@@ -793,6 +828,7 @@ namespace AIchatREVIT.Device
         /// </summary>
         private void SafeUpdate(Action<DeviceState> change)
         {
+            long before = AppliedCount();
             DeviceState updated;
             try
             {
@@ -803,15 +839,25 @@ namespace AIchatREVIT.Device
             {
                 RememberProblem(ex.GetType().Name);
                 Volatile.Write(ref _storeBroken, true);
-                lock (_gate)
+                do
                 {
-                    updated = _state.Clone();
-                }
+                    lock (_gate)
+                    {
+                        updated = _state.Clone();
+                        before = _applied;
+                    }
 
-                change(updated);
+                    change(updated);
+                }
+                while (!TryApplyState(updated, before)); // bản trong bộ nhớ vừa đổi: làm lại trên bản mới
+
+                return;
             }
 
-            ApplyState(updated);
+            if (!TryApplyState(updated, before))
+            {
+                Reload(); // có bản khác áp xen giữa: đọc lại file (đã gồm lần ghi này) thay vì đè bằng bản có thể cũ
+            }
         }
 
         private static DateTime Truncate(DateTime utc) => new DateTime(utc.Ticks - (utc.Ticks % TimeSpan.TicksPerSecond), DateTimeKind.Utc);

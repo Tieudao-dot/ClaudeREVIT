@@ -192,7 +192,7 @@ namespace AIchatREVIT.Tests.Gop
 
                     void Switch(Site site)
                     {
-                        viewing = site.Revit;
+                        rig.Main.WhenIdle(() => viewing = site.Revit); // chỉ đổi file khi vòng Drain cũ đã xong
                         session.SetActiveFile(site.File);
                     }
 

@@ -12,7 +12,7 @@ function tieuDeThietBi(may) {
   return may.tt.bangTinh.getSheetByName('Thiết bị').giaTri()[0];
 }
 
-test('dungSheet: đủ bảy trang (bốn trang mức 1, Tính năng, Skill, Gán skill), 21 cột theo spec, danh sách chọn, định dạng chữ, 4 quy tắc tô màu, đổi tên và múi giờ', () => {
+test('dungSheet: đủ bảy trang (bốn trang mức 1, Tính năng, Skill, Gán skill), 21 cột theo spec và cột Nhập key cài lúc, danh sách chọn, định dạng chữ, 4 quy tắc tô màu, đổi tên và múi giờ', () => {
   const may = napMaMayChu({ thuocTinh: thuocTinhDu() });
   may.goi('dungSheet');
   const bt = may.tt.bangTinh;
@@ -22,7 +22,8 @@ test('dungSheet: đủ bảy trang (bốn trang mức 1, Tính năng, Skill, Gá
     ['Gán skill', 'Nhật ký', 'Phiên bản', 'Skill', 'Thiết bị', 'Tính năng', 'Tổng quan']);
   assert.deepEqual(tieuDeThietBi(may), ['Mã máy', 'Tên máy', 'User Windows', 'Ngày xin', 'Ngày kích hoạt', 'Trạng thái',
     'Lần cuối dùng', 'Phiên bản add-in', 'Đời Revit', 'Đời Revit gần nhất', 'Bản Claude Code', 'Ghi chú', 'Cập nhật lên bản',
-    'Kiểu thông báo', 'Thông báo', 'Thông báo đã gửi lúc', 'Đã gỡ lúc', 'Thời hạn', 'Ngày bắt đầu', 'Hết hạn', 'Còn lại (ngày)']);
+    'Kiểu thông báo', 'Thông báo', 'Thông báo đã gửi lúc', 'Đã gỡ lúc', 'Thời hạn', 'Ngày bắt đầu', 'Hết hạn', 'Còn lại (ngày)',
+    'Nhập key cài lúc']);
   const tb = bt.getSheetByName('Thiết bị');
   assert.equal(tb.dongCo, 1);
   const danhSach = (cot) => tb.getRange(2, cot).getDataValidation().loiGoi

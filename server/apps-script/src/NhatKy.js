@@ -6,6 +6,10 @@
  */
 
 const SU_KIEN_EMAIL_XIN = 'Đã gửi email xin kích hoạt';
+// Ghi khi email key cài đặt đã gửi theo yêu cầu của bộ cài (tính vào số email trong ngày).
+const SU_KIEN_EMAIL_CAI = 'Xin key cài đặt';
+// Ghi khi chủ dự án gửi lại từ menu (không tính vào số email trong ngày).
+const SU_KIEN_GUI_LAI_KEY_CAI = 'Gửi lại key cài đặt';
 
 /** Ghi một dòng Nhật ký. Lỗi khi ghi nhật ký không làm hỏng việc chính (chỉ ghi vào nhật ký thực thi). */
 function ghiNhatKy(maMay, suKien, chiTiet) {
@@ -36,7 +40,7 @@ function ghiNhatKyMotLan(maMay, suKien, chiTiet, khoaPhu) {
   }
 }
 
-/** Số email xin kích hoạt đã gửi hôm nay (giờ Việt Nam), đếm ở các dòng cuối Nhật ký. */
+/** Số email xin kích hoạt và xin key cài đặt đã gửi hôm nay (giờ Việt Nam), đếm ở các dòng cuối Nhật ký. */
 function demEmailHomNay_(bayGio) {
   const trang = layBangTinh_().getSheetByName(CAU_HINH.trang.nhatKy);
   if (!trang || trang.getLastRow() < 2) {
@@ -47,11 +51,25 @@ function demEmailHomNay_(bayGio) {
   const giaTri = trang.getRange(trang.getLastRow() - soDong + 1, 1, soDong, 3).getValues();
   let dem = 0;
   for (let i = 0; i < giaTri.length; i++) {
-    if (chuoiTuO_(giaTri[i][0]).substring(0, 10) === homNay && chuoiTuO_(giaTri[i][2]) === SU_KIEN_EMAIL_XIN) {
+    const suKien = chuoiTuO_(giaTri[i][2]);
+    if (chuoiTuO_(giaTri[i][0]).substring(0, 10) === homNay &&
+        (suKien === SU_KIEN_EMAIL_XIN || suKien === SU_KIEN_EMAIL_CAI)) {
       dem++;
     }
   }
   return dem;
+}
+
+/** Máy này đã từng có email key cài đặt (bộ cài xin, hoặc gửi lại từ menu) còn ghi ở Nhật ký. */
+function daTungGuiKeyCai_(maMay) {
+  const trang = layBangTinh_().getSheetByName(CAU_HINH.trang.nhatKy);
+  if (!trang || trang.getLastRow() < 2) {
+    return false;
+  }
+  return trang.getRange(2, 2, trang.getLastRow() - 1, 2).getValues().some(function (dong) {
+    const suKien = chuoiTuO_(dong[1]);
+    return chuoiTuO_(dong[0]) === maMay && (suKien === SU_KIEN_EMAIL_CAI || suKien === SU_KIEN_GUI_LAI_KEY_CAI);
+  });
 }
 
 /**

@@ -40,6 +40,7 @@ src/AIchatREVIT.Tools.Core/ lõi 57 lệnh (14 đọc, 43 ghi / xuất): schema,
 src/AIchatREVIT.Tools/      phần gọi Revit API của 57 lệnh (build theo đời Revit)
 src/AIchatREVIT.Skills/     Skill vẽ: lưu trữ, ba nhãn, nhập / xuất, Markdown ↔ .docx, lệnh list_skills / read_skill (netstandard2.0, giai đoạn 5)
 src/AIchatREVIT.Device/     quản lý thiết bị phía add-in: mã máy, phong bì có chữ ký, hỏi máy chủ, trạng thái (netstandard2.0, quản lý thiết bị mức 1)
+src/AIchatREVIT.SetupKey/   chương trình phụ (.exe net48) của bộ cài chính thức: key lúc cài đặt; quyết định ở Device/SetupKey.cs
 build/                      Revit.props / Revit.targets: đời Revit → nền build → phiên bản gói Revit API
 installer/                  bộ cài Inno Setup (AIchatREVIT.iss, chữ tiếng Việt Vietnamese.isl, trang hướng dẫn
                             HuongDan.txt, check-package.ps1 kiểm file cấm); CI thử cài thật bằng
@@ -1140,6 +1141,148 @@ src/AIchatREVIT.Chat.Core/Settings/ lựa chọn model / mức suy nghĩ của b
   Quyền tính năng dựng `rvt/ban-26-12-10-gop-test` từ `rvt/hai-nhanh` (chỉ nâng số phiên bản và tài liệu) và phải có một
   lần chạy đủ xanh; luồng chính tạo `main` là một commit gốc mang đúng cây file của commit đã xanh đó; đọc dấu vân tay
   khoá công khai trong nhật ký build của `main` báo cậu so trước khi gửi khách.
+- **28/12/2026, nhánh `main` đã được tạo cho bản chính thức 26.12.10** (luồng chính làm, theo lời "Phát hành và gửi
+  khách luôn" của chủ dự án cùng ngày): `main` @ `64ce262` là một commit gốc, cây file đúng bằng commit `afd5f9f` của
+  `rvt/ban-26-12-10-gop-test` (luồng chính so: không khác byte nào). Trước đó: lần chạy đủ `52278170461` @ `cc626a1`
+  xanh; trên cloud một bài test của ô "Tự động" đỏ một lần, thread Chế độ tự động tìm ra gốc là **bài test** (bên trả lời
+  giả đọc `Hold` ba lần; `InlineUiDispatcher` chạy việc giao diện ngay trên luồng nền), mã sản phẩm đúng (mô phỏng cách
+  xếp hàng của khung chat thật 34.015 lần không lỗi; chưa phải WPF / Revit thật). Luồng chính tự chọn đưa bản vá hai file
+  test (`rvt/tu-dong-test-on-dinh` @ `afd5f9f`, không đụng `src/`, không bỏ kiểm tra nào, thêm hai) vào bản 26.12.10;
+  thread Quyền tính năng rà và chạy đủ lại: `52282766443` @ `afd5f9f` xanh lượt 1 (luồng chính đọc nhật ký: Node 183,
+  net48 6419 + 3, net8.0 6421 + 3, net10.0 6422 + 3, không có link máy chủ). Việc để sau phát hành: soát các bài test
+  khác dùng `InlineUiDispatcher`; `RunToIdleAsync` chưa có hạn riêng. **Từ đây `main` tồn tại: mọi lần đẩy `main` là một
+  lần phát hành và phải có lời "phát hành" của chủ dự án cho đúng bản đó.**
+- **28/12/2026, bản chính thức 26.12.10 đã build xong trên `main`** (luồng chính kiểm bằng `gh api`, tự đọc nhật ký):
+  lần chạy `52285675958` @ `64ce262` (lần đẩy, lượt 1) 5 job đạt; Node 183/183, net48 6419 + 3, net8.0 6421 + 3,
+  net10.0 6422 + 3. Bước "Build bản chính thức (chỉ main)" chạy thật lần đầu và đạt: cả bốn đời Revit in `connected,
+  public key fingerprint 8A13-B222-9250-20C9`; hai Secrets chỉ hiện `***`, nhật ký không có link máy chủ. Bộ cài chính
+  thức được thử cài / cài đè / gỡ / cài lại trên máy ảo Windows của CI (không có Revit): đạt. File đưa khách: artifact
+  `AIchatREVIT-ChinhThuc-64ce262…` (id `18045474230`, 4.455.145 byte, hết hạn 11/01/2027), bên trong
+  `AIchatREVIT-Setup-26.12.10.exe`; chưa ký số. Không tag, không Release. Đã giao thread Lưu trữ ghi dòng 23 và để link,
+  hướng dẫn ở đó. **Bản đưa khách từ đây là 26.12.10** (chủ dự án chọn gửi khách luôn). Chưa kiểm: chủ dự án so dấu vân
+  tay với số ghi lúc tạo khoá; chạy trên Revit thật; kích hoạt với máy chủ Google thật; Revit 2025–2027.
+- **28/12/2026, chủ dự án yêu cầu đổi chỗ nhập key sang bộ cài** (gõ ở luồng chính sau khi 26.12.10 build xong, nguyên
+  văn): "update lại phần nhập key. khi client vừa tải bộ cài về và bắt đầu chạy cài đặt cần xin key để chạy cài đặt lần
+  đầu. Khi client bắt đầu chạy sẽ gửi thông tin về email tớ kèm key, tớ gửi key qua client nhập vào ô cần nhập key cài đặt
+  mới tiếp tục chạy setup được để cài". Trùng hướng đã dặn 15/12/2026 và 26/12/2026 (khi đó chọn "Dùng kiểu đang có
+  trước" cho bản chính thức đầu). Chỉ áp dụng bản chính thức nối máy chủ; bản thử không có phần này (lời 15/12). Đây là
+  thay đổi bộ cài, máy chủ và quản lý thiết bị: làm theo trình tự kế hoạch → chủ dự án duyệt điểm chính, câu chữ, con số
+  → viết mã → test độc lập → CI; **không ra bản mới khi chủ dự án chưa nói "phát hành"**.
+- **28/12/2026, ba điểm chủ dự án chốt cho việc nhập key ở bộ cài** (bấm chọn):
+  - "Khách nhập đúng key ở bộ cài và cài xong. Khi mở Revit, khách dùng được ngay hay còn phải chờ cậu duyệt thêm một lần
+    trên Sheet?" → **"Vẫn chờ duyệt trên Sheet"** (luồng chính đề xuất "Dùng được ngay"). Key ở bộ cài chỉ để cài được;
+    máy vẫn ở Chờ duyệt tới khi chủ dự án đổi Active.
+  - "… Trong lúc chờ bản mới có ô key ở bộ cài, cậu có gửi 26.12.10 cho khách không?" → **"Vẫn gửi 26.12.10"** (luồng
+    chính đề xuất chờ bản mới). Lựa chọn ghi: máy đã kích hoạt ở 26.12.10 thì cài bản sau không bị hỏi key lại.
+  - "… Bộ cài có thêm ô để khách ghi tên và số điện thoại (hoặc Zalo) không?" → **"Không thêm ô"** (luồng chính đề xuất
+    có, bắt buộc).
+  Luồng chính tự chọn (đã báo chủ dự án trong cùng tin): chỉ hỏi key ở lần cài đầu trên mỗi máy, cài đè không hỏi lại; bộ
+  cài vẫn hiện trang báo dữ liệu và ô "Tôi đồng ý" trước khi gửi thông tin máy; lớp kiểm tra máy trong add-in giữ
+  nguyên; mở thread mới "Key lúc cài đặt" thay vì dùng tiếp thread Quyền tính năng. Chặng 1 chỉ khảo sát và viết kế
+  hoạch; còn phải gỡ: nút "Nhập key" trong khung chat hiện kích hoạt máy luôn, trái lựa chọn thứ nhất nếu dùng chung key.
+- **28/12/2026, kế hoạch key lúc cài đặt được duyệt** (`rvt/key-cai-dat` @ `e012fcb`, `docs/key-cai-dat/ke-hoach.md`,
+  `cho-duyet.md`; luồng chính đã đọc cả hai). Chủ dự án bấm chọn:
+  - nút "Nhập key" trong khung chat ở bản mới → **"Ẩn nút ở bản mới (Recommended)"**;
+  - câu chữ khách thấy ở trang nhập key của bộ cài (bảng (b) của `cho-duyet.md`) → **"Duyệt (Recommended)"**;
+  - con số (bảng (c): key cài đặt dạng `CD-` + 16 ký tự, không hết hạn, gắn một máy; nhập sai tối đa 10 lần mỗi máy mỗi
+    giờ; chờ máy chủ 15 giây; email 1 thư mỗi máy mỗi 30 phút, 10 mỗi giờ, 40 mỗi ngày; mã ngoại tuyến tối đa 30 ngày) →
+    **"Duyệt (Recommended)"**.
+  Luồng chính tự chọn: máy không mạng lúc cài thì ô key nhận cả mã ngoại tuyến `AICR1.…` (C2); cài im lặng lần đầu phải
+  kèm `/KEYCAI=…` (C3); việc chủ dự án có cài thử trước khi gửi khách (C4) hỏi lúc phát hành; lần chạy đủ để dành cho lúc
+  chuẩn bị phát hành (kèm nâng số phiên bản), không chạy trước. Thiết kế: key cài đặt khác loại key kích hoạt, chỉ cho
+  cài, máy vẫn "Chờ duyệt"; chương trình phụ `src/AIchatREVIT.SetupKey` (net48) kèm bộ cài chính thức; máy chủ lên
+  `1.2.0` và **phải cập nhật trước khi phát bộ cài mới**; bản thử và nhánh `rvt/…` không có bước này.
+- **28/12/2026, key lúc cài đặt: mã xong, test độc lập đạt, lần chạy đủ xanh** (thread Key lúc cài đặt báo; luồng chính
+  kiểm bằng `gh api`, tự đọc nhật ký): `rvt/key-cai-dat` @ `00fc0c9` (mã đã chạy CI ở `fb3b921` = `rvt/key-cai-dat-test`;
+  sau đó chỉ thêm tài liệu). Lần chạy đủ `52305188515` (lần đẩy, lượt 1) 5 job đạt: Node 206/206, net48 6496 + 3, net8.0
+  6498 + 3, net10.0 6499 + 3; thử cài đạt cả mục 10 (bộ cài có bước key, chương trình phụ giả) và mục 11 (chương trình phụ
+  thật, bản chưa nối); nhật ký không có link máy chủ. Gồm: máy chủ `1.2.0` (`xinCaiDat`, `keyCaiDat`, cột "Nhập key cài
+  lúc", menu "Gửi lại key cài đặt"), `src/AIchatREVIT.Device/SetupKey.cs`, `src/AIchatREVIT.SetupKey/` (net48), trang key
+  trong `installer/AIchatREVIT.iss` (`#ifdef NeedKey`, chỉ khi `build.ps1 -Official`), ẩn nút "Nhập key" trong khung
+  chat. Test độc lập sửa một lỗi (trang key mất số liên hệ). Bài canh đã sửa, không bài nào tắt hay bỏ:
+  `InstallerTests.Setup_InstallsPerUser_WithoutAdminRights` (trước cấm `Exec` / `SaveString`, nay đúng một lần mỗi thứ,
+  chỉ trong khối `NeedKey`), `InstallerTests.Files_CopyEachRevitFolder…`, `DeviceChatTests.PendingMachine…` (không còn
+  nút "Nhập key"), và 5 bài Node sửa phần mong đợi (cột, ô, số bản, nhãn email). Chữ chỉ chủ dự án thấy (nhãn key trong
+  email, ô và thông báo của menu gửi lại key, tên sự kiện nhật ký): luồng chính tự duyệt. **Chưa kiểm được:** bước
+  `-Official` trên GitHub với bước key (chỉ `main`); máy chủ Google thật (chủ dự án chưa dán 1.2.0); chương trình phụ nối
+  máy chủ thật trên Windows; trang key bằng mắt ở 125 / 150 %; phần mềm diệt virus; Revit thật. **Giới hạn đã biết:**
+  cài bản `-thu` rồi cài bản chính thức được coi là cài đè, không hỏi key; key truyền bằng `/KEYCAI=` nằm trong log bộ cài;
+  máy chỉ có giấy chứng nhận cài rồi bị Disabled vẫn gỡ và cài lại được (add-in vẫn khoá). **Chưa ra bản, chưa đụng
+  `main`:** chờ chủ dự án nói "phát hành"; khi đó cập nhật máy chủ 1.2.0 TRƯỚC (hướng dẫn mục 13.7), nâng số phiên bản,
+  một lần chạy đủ, hỏi C4 (cài thử trước khi gửi khách) và câu "cửa sổ Giới thiệu" ở trang dữ liệu của bộ cài (câu cũ,
+  nên đổi thành "mục Giới thiệu trong Cài đặt"). Nhánh tích hợp mới nhất từ đây là `rvt/key-cai-dat`.
+- **29/12/2026, câu "Giới thiệu" ở trang dữ liệu của bộ cài đã đổi** (thread Key lúc cài đặt báo: chủ dự án bấm "Đổi câu
+  Giới thiệu" ngay trong thread đó; luồng chính không thấy được lần bấm, chỉ kiểm được mã): `rvt/key-cai-dat` @ `4b895ff`,
+  hai bản trang dữ liệu trong `installer/Vietnamese.isl` đổi "cửa sổ Giới thiệu" thành "mục Giới thiệu trong Cài đặt",
+  thêm một bài canh trong `InstallerTests.cs`, không sửa bài cũ. CI thường `52445518339` (lần đẩy, lượt 1) xanh; luồng
+  chính đọc nhật ký: Node 206/206, net48 6489 + 3, thử cài đạt cả mục 10 và 11. Lần chạy đủ gần nhất vẫn ở `fb3b921`;
+  lần chạy đủ kế tiếp làm lúc chuẩn bị phát hành. Vẫn chờ chủ dự án nói "phát hành"; còn hỏi C4 lúc đó.
+- **29/12/2026, chủ dự án cho phát hành bản có key lúc cài đặt** (bấm nút ở luồng chính, nguyên văn): "Phát hành bản
+  mới", trả lời câu "Cậu có muốn phát hành bản chính thức mới có bước nhập key lúc cài đặt không?". Lời này chỉ cho bản
+  đó: số **26.12.11** (luồng chính đặt theo quy ước "YY.M.n"), từ `rvt/key-cai-dat` @ `4b895ff`. Trình tự (luồng chính tự
+  chọn, như lần 26.12.10): thread Key lúc cài đặt dựng `rvt/ban-26-12-11-gop-test` (chỉ nâng số phiên bản và tài liệu),
+  một lần chạy đủ xanh; luồng chính đẩy `main` một commit mới nối tiếp `64ce262`, cây file đúng bằng commit đã xanh; đọc
+  nhật ký build `main` (dấu vân tay khoá phải là `8A13-B222-9250-20C9`, không lộ link); link và hướng dẫn chỉ để ở thread
+  Lưu trữ. Không tag, không Release. **Chủ dự án phải cập nhật máy chủ lên 1.2.0 trước khi gửi bộ cài mới cho khách**
+  (hướng dẫn mục 13.7); đã gửi hướng dẫn cùng lúc.
+- **29/12/2026, hai lựa chọn của chủ dự án cho bản 26.12.11** (bấm nút, nguyên văn): câu "Khi bản build xong, cậu muốn
+  làm thế nào?" → **"Gửi khách luôn"** (luồng chính đề xuất "Tớ cài thử trước"; đã nêu: bước xin key chưa chạy lần nào
+  với máy chủ thật, lỗi thì khách mới không cài được cho tới khi có bản sửa, vẫn gửi được 26.12.10); câu về repo công
+  khai → **"Giữ công khai lần này (Recommended)"**, chỉ cho bản 26.12.11. **Luồng chính phát hiện cùng ngày** (đọc
+  `ci.yml`, `test-installer.ps1` ở `4b895ff`): trên `main` bước thử cài chạy trên bộ cài chính thức, nay có bước key và
+  chương trình phụ đã nối máy chủ thật, nên sẽ đỏ hoặc gọi máy chủ thật. Tự chọn: sửa trước khi đẩy `main`, với ràng buộc
+  máy build không bao giờ gọi máy chủ quản lý thật và không bỏ bài thử cài nào; giao thread Key lúc cài đặt.
+- **29/12/2026, bản 26.12.11: lần chạy đủ đầu đỏ, lộ lỗi đua luồng có sẵn ở mã khoá máy; chủ dự án cho sửa luôn.**
+  `rvt/ban-26-12-11-gop-test` @ `0312361`, lần chạy đủ `52451968991` (lượt 1) đỏ một bài trên net48:
+  `DeviceServiceTests.ClockTurnedBack_Locks_UntilTheServerTimeIsSeenAgain` (mong `ClockBehind`, ra `Active`); job build và
+  thử cài, Node 206, net8.0, net10.0 đạt (luồng chính tự đọc nhật ký). Gốc (thread Key lúc cài đặt tìm, luồng chính đọc
+  mã thấy khớp): `DeviceService.SafeUpdate` ghi file rồi mới `ApplyState`, không chung khoá, nên lượt hỏi nền có thể áp bản
+  cũ đè bản mới trong bộ nhớ; file trên đĩa không mất mốc (ghi trong khoá file). Có cả ở 26.12.10. Ảnh hưởng: thẻ trạng
+  thái và quyền "Thư mục dự án" có thể hiện cũ tới lần đọc kế; trên lý thuyết một lượt chat lọt ở máy đáng bị khoá (đọc
+  từ mã, chưa dựng). Thread dựng lại được 1 lần / 18.000 lượt dưới tải, chắc chắn khi ép luồng nền trả muộn; việc CI đỏ
+  đúng đường này là suy luận. Chủ dự án chọn (bấm nút, nguyên văn): **"Sửa lỗi luôn trong 26.12.11 (Recommended)"**
+  (lựa chọn kia: "Ra bản trước, sửa lỗi sau"). Giao thread: sửa đúng gốc, không giữ `_gate` lúc đọc ghi đĩa, bài canh đỏ
+  trước xanh sau, bài cũ giữ nguyên, agent khác test lại, đẩy một lần (lượt 2/3). `main` chưa đẩy.
+- **29/12/2026, bản 26.12.11: lần chạy đủ thứ hai đỏ ở hai bài thẻ đổi file (lỗi ở bộ giả lập của bài test).**
+  `rvt/ban-26-12-11-gop-test` @ `e5f895b` (sửa `DeviceService.cs` +55 −9, bài canh mới `DeviceStaleApplyTests.cs`), lần
+  chạy đủ `52490037054` (lượt 1) đỏ trên net48 6508/6510: `FileAtSendTests.Refused_ThenBackToA_WritesAWithoutACard` và
+  `Accepted_TheTurnTreatsBAsRight_CAsksAgain_AAndBDoNot_AndTheNextMessageForgets` (lệnh đáng chạy bị từ chối "người dùng
+  đã đổi file"); bài đồng hồ của thiết bị đạt; net8.0, net10.0, Node 206, build và thử cài đạt (luồng chính tự đọc nhật
+  ký). Gốc (thread tìm, luồng chính đọc mã thấy khớp): rig có `_main.OnRaise = () => _dispatcher.Drain(_viewing!)`, vòng
+  Drain của lệnh trước còn chạy khi bài test đã đổi `_viewing`, nên vớt lệnh mới bằng tài liệu cũ; hướng sai là từ chối,
+  không ghi nhầm file; mã và test phần này không đổi từ 24/12. Thread dựng lại được bằng cách chèn chờ 150 ms. Phần "máy
+  khách không gặp" mới chỉ đọc từ mã, chưa thử Revit thật. **Quyết định tự chọn:** chỉ sửa bộ giả lập của bài test
+  (không đụng `src/`, không đổi assert, không thêm chờ hay thử lại), agent khác kiểm, đẩy lượt 3/3; lượt này đỏ thì dừng,
+  hỏi chủ dự án. `main` chưa đẩy.
+- **30/12/2026, bản 26.12.11: lần chạy đủ thứ ba đỏ, hết 3 lượt; chủ dự án cho sửa gốc rồi build lại.**
+  `rvt/ban-26-12-11-gop-test` @ `92c2032` (chỉ sửa rig test đổi file), lần chạy đủ `52574290041` (lượt 1) đỏ hai bài khác:
+  net10.0 6512/6513 `ProjectReplaceRaceReviewTests.LinkCheck_AFileRenamedUnderneath_IsNotReportedAsALink` (mong 0, ra 1);
+  net48 6509/6510 `M2AttackTests.Seconds_CountOnlyTheExport_NotTheTimeTheUserSpendsOnTheQuestion` (khoảng 0–1,5, ra 1,9).
+  net8.0, Node 206, build và thử cài đạt; hai nhóm bài đỏ ở hai lần trước lần này đạt (luồng chính tự đọc nhật ký). Ba
+  lần đỏ ở ba chỗ khác nhau, đều là bài nhạy thời gian trên máy CI Windows. Luồng chính dừng và hỏi; chủ dự án chọn (bấm
+  nút, nguyên văn): **"Sửa gốc rồi build lại (Recommended)"** (hai lựa chọn kia: "Build lại, không sửa gì", "Hoãn bản
+  26.12.11"). Giao thread Key lúc cài đặt: tìm gốc hai bài (gốc ở `src/` thì dừng, báo trước), rà các bài nhạy thời gian
+  cùng kiểu và chỉ sửa bài có căn cứ, không bỏ / tắt / bớt assert / thêm thử lại, agent khác kiểm, một lần chạy đủ mới.
+  Luồng chính tự đặt: bước ổn định này tối đa 3 lượt mới, đỏ nữa thì hỏi lại. `main` chưa đẩy, vẫn `64ce262`.
+- **30/12/2026, lỗi báo nhầm "không an toàn" khi đọc file thư mục dự án: chủ dự án chọn để nguyên.** Gốc của bài đỏ
+  `ProjectReplaceRaceReviewTests.LinkCheck_AFileRenamedUnderneath_IsNotReportedAsALink` (thread Key lúc cài đặt tìm, luồng
+  chính đọc mã thấy khớp): `SafePaths.IsLink` (`src/AIchatREVIT.Tools.Core/Files/SafePaths.cs`) ném lỗi khi file bị đổi
+  tên giữa `File.Exists` và `File.GetAttributes`, `PassesThroughLink` coi là có lối tắt (siết có chủ ý);
+  `FolderAccess.ReadSteadily` thử 20 lần rồi ném lỗi của lần cuối, nên lần cuối trúng khe thì thành `Unsafe`. Hướng sai:
+  từ chối oan, sai lý do; không thấy đường lọt lối tắt. Mức chứng minh: dựng lại bằng ép thời điểm trên Linux, chưa dựng
+  ngẫu nhiên, chưa thử Windows. Chủ dự án chọn (bấm nút, nguyên văn): **"Để nguyên, không sửa"** (luồng chính đề xuất
+  "Sửa trong 26.12.11": chỉ báo `Unsafe` khi 3 lần thử cuối liên tiếp thấy lối tắt). Hệ quả: không sửa `src/`, không sửa
+  bài test đó; **lỗi đã biết, để ngỏ**; bài này có thể đỏ ngẫu nhiên ở lần chạy đủ và trên `main`, khi đó không sửa,
+  không tạo lần chạy mới, hỏi chủ dự án. Bài `M2AttackTests.Seconds_…` và việc rà bài nhạy thời gian vẫn làm, chỉ trong
+  `tests/`.
+- **30/12/2026, chủ dự án báo máy chủ đã lên 1.2.0** (thread Key lúc cài đặt chuyển lại; chủ dự án gõ trong thread đó,
+  nguyên văn): "tớ xong bước 5 rồi" (bước 5 của bản hướng dẫn thread đó gửi = mở `?action=ping` thấy
+  `"banMayChu":"1.2.0"`, `"ready":true` và menu có "Gửi lại key cài đặt"). Không thread nào tự kiểm được (không có link
+  web app, đúng thiết kế): đây là lời chủ dự án. Điều kiện "máy chủ 1.2.0 trước, bộ cài sau" coi như đã đạt cho bản
+  26.12.11.
+- **30/12/2026, lần chạy đủ kế tiếp của 26.12.11: có vấn đề thì báo chủ dự án ngay** (chủ dự án gõ ở luồng chính,
+  nguyên văn): "chạy lần này có vấn đề gì thì báo cáo lại tớ để xử lý luôn". Thread không tự sửa, không tự chọn cách xử
+  lý, không tạo lần chạy mới; luồng chính tự đọc nhật ký rồi báo chủ dự án kèm các lựa chọn.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
@@ -1279,6 +1422,15 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   - cập nhật task mỗi khi nhận tin cập nhật / báo cáo; xong thì đánh dấu xong; việc đã lên lịch để "chờ"; việc chờ chủ
     dự án (thử tay trên Revit…) là task riêng;
   - sub-thread cũng hiện tác vụ của mình ở thanh bên phải của thread đó, kể cả tác vụ chạy nền (chờ CI).
+- **Hướng dẫn cho cậu tự làm phải chi tiết từng bước, kèm link (cậu dặn 30/12/2026, nguyên văn, gõ trong thread Key lúc
+  cài đặt sau khi nhận bản hướng dẫn cập nhật máy chủ chỉ có một link):** "hướng dẫn chi tiết các bước kèm đường link đi.
+  update quy tắc này vào cách làm việc". Áp dụng cho mọi thread:
+  - mỗi bước ghi rõ mở gì, bấm nút nào (đúng chữ trên màn hình), gõ gì, và thấy gì là xong;
+  - bước nào mở một trang web thì kèm link bấm được tới đúng trang đó. Trang riêng của cậu mà thread không biết địa chỉ
+    (Sheet, dự án Apps Script, trang Settings…) thì đưa link tới trang danh sách chứa nó và nói tìm tên gì trong đó;
+  - không viết "làm lại bước N của tài liệu kia" mà không chép lại các bước; hướng dẫn đọc riêng vẫn làm được;
+  - vẫn giữ các chốt cũ: link tải bộ cài chỉ để ở thread Lưu trữ (15/12/2026); link web app của máy chủ, khoá và bí mật
+    không ghi vào chat hay repo.
 - Push noti khi xong một việc hoặc phải dừng chờ cậu quyết; không push cho từng bước nhỏ.
 - **File báo cáo, tổng quan mở xem được ngay (chủ dự án dặn 11/12/2026):** file báo cáo, tổng quan, kế hoạch gửi cậu
   phải bấm vào là mở xem trực tiếp (preview) trong app, không bắt cậu tải về rồi mở bằng phần mềm khác:
@@ -2154,6 +2306,7 @@ Cập nhật ở giai đoạn 0 (08/12/2026), giai đoạn 1, 2, 3 và bước t
 | Dùng thử qua Remote Control (`dung-thu`) | `session_01D56HmEU6LZSWfVcneqeKQj` (phiên cloud, luồng chính mở 24/12/2026) | Sub-thread do chủ dự án dặn mở 24/12/2026, nguyên văn: "mở 1 sub-thread tớ giao việc dùng thử bằng remote control nhé". Chủ dự án tự giao việc dùng thử add-in trên máy Windows có Revit qua Remote Control; thread không tự kết nối máy, không cài, không sửa mã, không commit; link tải vẫn chỉ ở thread Lưu trữ bộ cài; lỗi tìm được báo luồng chính. Thread cha: luồng chính. Model: Sonnet, mức medium. 24/12/2026 thread báo chủ dự án giao việc trong thread, nguyên văn: "check lại source code lên plan selftest từ source code sau đó phát triển ra các case user. Test lại bằng các file dự án trong folder được thêm vào rồi list ra feedback các bug để list về thread này. sau đó mở 1 sub-thread fix bug các feedback tìm ra. Thông báo lại tớ các feedback list ra được". Thread đã nối máy Windows của chủ dự án (Revit 2024, add-in 26.12.6). Từ lúc thread nối máy, luồng chính không gửi tin vào thread này được (hệ thống từ chối, không lách): điều cần dặn thì chủ dự án tự dán vào thread; thread vẫn gửi tin về luồng chính được |
 | Sửa lỗi dùng thử (`fb-dung-thu`) | `session_01D56HmFKtzsWmE7i6jE3KW5` (phiên cloud, luồng chính mở lại 24/12/2026; thread Dùng thử báo chủ dự án bấm "Nhờ luồng chính mở lại". Thread đầu `session_01D56HmFqoasy4gKcjoLSBws` do thread Dùng thử mở bị kẹt hỏi phép từng bước, đã lưu trữ, chưa commit gì. Cùng lúc thread Dùng thử báo chủ dự án gõ ở đó "oke. bắt đầu fix các lỗi còn lại cho tớ ở thread này. quy tắc làm việc như quy tắc dùng cho cả dự án nhé"; luồng chính hỏi lại vì hai thread trùng việc, chủ dự án bấm ở luồng chính "Thread Sửa lỗi riêng (Recommended)": thread này sửa, thread Dùng thử chỉ thử lại trên Revit thật) | Sửa 12 lỗi S1–S12 thread Dùng thử tìm ra khi selftest bản 26.12.6 trên Revit 2024 thật của chủ dự án (4 cao: `create_roof`, `create_type` sàn / trần có lớp, `copy_elements` sang tầng với tường có cửa, `create_room_layout` có sàn; 5 trung bình; 3 thấp). Nhánh `rvt/fb-dung-thu`, tách từ `rvt/ve-shop` @ `cc9d1a9`; danh sách lỗi ở `docs/dung-thu/selftest-26-12-6.md` trên nhánh đó. S5 (thẻ hỏi tự thành "Không") thuộc cổng an toàn: chỉ điều tra, chờ chủ dự án rồi mới sửa. Không ra bản thử, không đổi số phiên bản. Thread cha về kỹ thuật: thread Dùng thử; báo cáo về luồng chính. Model: Sonnet, mức medium |
 | Chế độ tự động (`tu-dong`) | `session_01D56HmHRFWrt7ki85XhtmFD` (phiên cloud, luồng chính mở 25/12/2026) | Sub-thread do chủ dự án dặn 25/12/2026: ô tick "Tự động" trong khung chat. Nhánh `rvt/tu-dong`, `rvt/tu-dong-test`, tách từ `rvt/fb-dung-thu` @ `d81b6f8`. Kế hoạch `docs/tu-dong/ke-hoach.md`; không đụng cổng an toàn khi chưa có lời chủ dự án. Thread cha: luồng chính. Model: Sonnet, mức medium |
+| Key lúc cài đặt (`key-cai-dat`) | `session_01D56HmHFi3WiiGqWpzmGBoR` (phiên cloud, luồng chính mở 28/12/2026) | Đổi chỗ nhập key sang bộ cài bản chính thức (chủ dự án dặn 28/12/2026). Nhánh `rvt/key-cai-dat`, tách từ `rvt/ban-26-12-10-gop-test` @ `afd5f9f`. Chặng 1 chỉ khảo sát và viết kế hoạch. Thread cha: luồng chính. Model: Sonnet, mức medium |
 | Quyền tính năng theo máy (`quyen-tinh-nang`) | `session_01D56HmHkmXJLzLqeh6PP5gR` (phiên cloud, luồng chính mở 26/12/2026) | Sub-thread do chủ dự án dặn 26/12/2026: trang riêng trên Sheet quản lý thiết bị để bật / tắt tính năng thư mục dự án cho từng máy, và phần khoá tương ứng trong add-in. Nhánh `rvt/quyen-tinh-nang`, `rvt/quyen-tinh-nang-test`, tách từ `rvt/tu-dong` @ `a6fecef`. Thêm nhánh `rvt/hai-nhanh`, `rvt/hai-nhanh-test` (mô hình nhánh thử / nhánh chính). Xong 26/12/2026 tại `rvt/hai-nhanh` @ `29eb76b`, lần chạy đủ `51972274707` xanh. Thread cha: luồng chính. Model: Sonnet, mức medium |
 
 Lỗi thuộc phần của thread đã đóng chuyển cho thread đang giữ nhánh tích hợp mới nhất; một thread khác rà lại. Thread

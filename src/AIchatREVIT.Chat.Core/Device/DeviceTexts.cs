@@ -39,7 +39,7 @@ namespace AIchatREVIT.Chat.Device
         public const string CardsHeader = "Kích hoạt và thông báo";
 
         public const string PendingTitle = "Máy này chưa được kích hoạt";
-        public const string PendingText = "Gửi yêu cầu kích hoạt cho chủ plugin, hoặc nhập key chủ plugin đã gửi bạn.";
+        public const string PendingText = "Gửi yêu cầu kích hoạt cho chủ plugin rồi chờ duyệt.";
         public const string InvalidDataText = "Dữ liệu kích hoạt trên máy này không hợp lệ (có thể bị sửa hoặc chép từ máy khác) nên cần kích hoạt lại.";
         public const string DisabledTitle = "Máy này đang bị tạm khoá";
         public const string DisabledText = "Liên hệ chủ plugin. Bạn vẫn đăng xuất Claude được trong Cài đặt.";
@@ -69,6 +69,8 @@ namespace AIchatREVIT.Chat.Device
 
         public const string RequestActivation = "Gửi yêu cầu kích hoạt";
         public const string RequestActivationToolTip = "Gửi thông tin máy này cho chủ plugin để xin kích hoạt (xem dữ liệu gửi trong mục Giới thiệu trong Cài đặt).";
+        // Nút "Nhập key" đã ẩn từ bản hỏi key ở bộ cài (key-cai-dat, điểm C1, 28/12/2026): máy mới chờ duyệt trên Sheet. Đường nhập
+        // key trong add-in (DeviceService.EnterKeyAsync, máy chủ nhận nhapKey) giữ nguyên nhưng thẻ không còn nút mở ô nhập.
         public const string EnterKey = "Nhập key";
         public const string EnterKeyToolTip = "Nhập key dạng XXXX-XXXX-XXXX-XXXX do chủ plugin gửi.";
         public const string KeyLabel = "Key:";

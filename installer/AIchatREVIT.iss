@@ -20,6 +20,11 @@
 ;   có ô "Tôi đồng ý" trước khi cài; lúc gỡ báo "đã gỡ" cho máy chủ quản lý một lần (chờ tối đa UninstallReportSeconds giây,
 ;   lỗi thì bỏ qua), chỉ khi add-in đã ghi %LocalAppData%\AIchatREVIT\thiet-bi\bao-go.txt (bản add-in đã nối máy chủ). File
 ;   trạng thái thiết bị không bị xoá khi gỡ: cài lại không phải xin kích hoạt lại.
+; - Key lúc cài đặt (docs/key-cai-dat/ke-hoach.md): chỉ khi build.ps1 -Official định nghĩa /DNeedKey (kèm /DKeyHelperDir,
+;   /DKeyContactFile). Khi đó lần cài đầu trên máy phải qua bước key: chương trình phụ AIchatREVIT.SetupKey (giải
+;   nén vào {tmp}, không chép vào máy khách) hỏi máy chủ quản lý và kiểm chữ ký; bộ cài chỉ đọc file kết quả. Cài đè không hỏi.
+;   Link máy chủ không nằm trong file này (nó nằm trong AIchatREVIT.Device.dll đi kèm chương trình phụ). Tên và số liên hệ đến từ
+;   AddinInfo.cs (installer/read-contact.ps1), không viết ở đây.
 ; File này lưu UTF-8 có BOM để Inno Setup đọc đúng chữ có dấu.
 
 #ifndef AppVersion
@@ -30,6 +35,20 @@
 #endif
 #ifndef OutRoot
   #define OutRoot AddBackslash(SourcePath) + "..\out"
+#endif
+
+#ifdef NeedKey
+  #ifdef NoDevice
+    #error "NeedKey khong di cung NoDevice: ban thu khong co buoc key"
+  #endif
+  #ifndef KeyHelperDir
+    #error "Thieu KeyHelperDir (thu muc chuong trinh phu AIchatREVIT.SetupKey). build.ps1 -Official truyen /DKeyHelperDir="
+  #endif
+  #ifndef KeyContactFile
+    #error "Thieu KeyContactFile (build.ps1 goi installer\read-contact.ps1 doc tu AddinInfo.cs)"
+  #endif
+  ; File nay chi co hai dong #define ContactName / ContactPhone.
+  #include KeyContactFile
 #endif
 
 ; Mã của bộ cài: cố định mãi mãi. Đổi thì Windows coi là sản phẩm khác (hai dòng trong Apps & features, cài đè không
@@ -98,6 +117,11 @@ SignedUninstaller=yes
 Name: "vi"; MessagesFile: "compiler:Default.isl,Vietnamese.isl"
 
 [Files]
+; Chương trình phụ của bước key đứng ĐẦU danh sách: nén liền (SolidCompression) phải giải nén mọi file đứng trước mới lấy được nó,
+; và ExtractTemporaryFile lấy file trùng tên đầu tiên (AIchatREVIT.Device.dll cũng có trong out\Revit<đời>). dontcopy: không cài.
+#ifdef NeedKey
+Source: "{#KeyHelperDir}\*"; Flags: dontcopy
+#endif
 ; Mỗi đời Revit một dòng: chép NGUYÊN thư mục out\Revit<đời>\ (file .addin + thư mục AIchatREVIT\ và mọi thứ bên trong)
 ; vào thư mục add-in của người dùng cho đời đó. Bản build đúng nền đã nằm sẵn trong out\Revit<đời>\
 ; (2024 = net48, 2025 và 2026 = net8.0-windows, 2027 = net10.0-windows; bảng ở build/Revit.props).
@@ -129,6 +153,20 @@ var
   ClaudeStatusLabel: TNewStaticText;
   DataPage: TOutputMsgMemoWizardPage;
   DataAgreeCheck: TNewCheckBox;
+#ifdef NeedKey
+  KeyPage: TWizardPage;
+  KeyProgress: TOutputProgressWizardPage;
+  KeyGuideLabel, KeyMachineCaption, KeyCaption, KeyStatusLabel: TNewStaticText;
+  KeyMachineEdit: TNewEdit;
+  KeyMemo: TNewMemo;
+  KeyCopyButton, KeyResendButton, KeyRetryButton: TNewButton;
+  { Máy này được cài (không phải hỏi key, hoặc đã nhập key đúng). }
+  KeyPassed: Boolean;
+  { Không cho bấm Tiếp ở trang key (máy bị khoá, không đọc được mã máy, chương trình phụ không chạy được...). }
+  KeyBlocked: Boolean;
+  KeyState, KeyMachine: String;
+  KeyExtracted: Boolean;
+#endif
 
 { ---------- Tìm Revit ---------- }
 
@@ -403,7 +441,11 @@ var
   Template: String;
 begin
   { %n là xuống dòng; đổi trước khi chèn tên, để tên máy hay tên tài khoản có chữ "%n" vẫn hiện nguyên văn. }
+#ifdef NeedKey
+  Template := CustomMessage('DataPageTextKey');
+#else
   Template := CustomMessage('DataPageText');
+#endif
   StringChangeEx(Template, '%n', #13#10, True);
   Result := FmtMessage(Template, [GetComputerNameString, GetUserNameString]);
 end;
@@ -462,6 +504,350 @@ begin
   DataAgreeCheck.Checked := False;
   DataAgreeCheck.OnClick := @DataAgreeClick;
 end;
+
+{ ---------- Key lúc cài đặt (chỉ bản chính thức, /DNeedKey) ---------- }
+
+#ifdef NeedKey
+{ Cài đè lên bản đang có (mục gỡ cài đặt của chính người dùng, hoặc file .addin ở một đời): không hỏi key. }
+function IsUpgradeInstall: Boolean;
+var
+  I: Integer;
+begin
+  Result := RegKeyExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{' + '{#AppGuid}' + '}_is1');
+  for I := 0 to RevitCount - 1 do
+    if RevitPreviouslyInstalled[I] then
+      Result := True;
+end;
+
+{ Cùng cách ghép như ChatTexts.ContactPhrase của add-in. }
+function ContactPhrase: String;
+var
+  Name, Phone: String;
+begin
+  Name := '{#ContactName}';
+  Phone := '{#ContactPhone}';
+  if Phone = '' then
+    Result := Name
+  else if Name = '' then
+    Result := FmtMessage(CustomMessage('KeyContactPhone'), [Phone])
+  else
+    Result := FmtMessage(CustomMessage('KeyContactBoth'), [Name, Phone]);
+end;
+
+function SelectedRevits: String;
+var
+  I: Integer;
+begin
+  Result := '';
+  for I := 0 to RevitCount - 1 do
+    if RevitWanted[I] then
+    begin
+      if Result <> '' then
+        Result := Result + ',';
+      Result := Result + RevitVersions[I];
+    end;
+end;
+
+{ Chạy chương trình phụ một lần. Trả tên mã kết quả (SetupKeyCommand.Code); 'HELPER' khi không chạy được hay không có kết quả:
+  không bao giờ tự cho qua. Key đi qua file tạm, không qua dòng lệnh. }
+function RunKeyHelper(const Action, KeyText: String): String;
+var
+  ResultFile, KeyFile, Params: String;
+  Lines: TArrayOfString;
+  ResultCode: Integer;
+begin
+  Result := 'HELPER';
+  try
+    if not KeyExtracted then
+    begin
+      ExtractTemporaryFile('AIchatREVIT.SetupKey.exe');
+      ExtractTemporaryFile('AIchatREVIT.Device.dll');
+      ExtractTemporaryFile('AIchatREVIT.Json.dll');
+      KeyExtracted := True;
+    end;
+    ResultFile := ExpandConstant('{tmp}\key-result.txt');
+    KeyFile := ExpandConstant('{tmp}\key-input.txt');
+    DeleteFile(ResultFile);
+    Params := Action + ' "' + ResultFile + '" "' + InstallerVersion + '" "' + SelectedRevits + '"';
+    if Action = 'key' then
+    begin
+      SetArrayLength(Lines, 1);
+      Lines[0] := KeyText;
+      if not SaveStringsToUTF8File(KeyFile, Lines, False) then
+        Exit;
+      Params := Params + ' "' + KeyFile + '"';
+    end;
+    if Exec(ExpandConstant('{tmp}\AIchatREVIT.SetupKey.exe'), Params, ExpandConstant('{tmp}'), SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    begin
+      if (ResultCode = 0) and LoadStringsFromFile(ResultFile, Lines) and (GetArrayLength(Lines) > 0) then
+      begin
+        Result := Trim(Lines[0]);
+        if (GetArrayLength(Lines) > 1) and (Trim(Lines[1]) <> '') then
+          KeyMachine := Trim(Lines[1]);
+      end;
+    end;
+    DeleteFile(KeyFile);
+  except
+    Log('Install key check failed: ' + GetExceptionMessage);
+  end;
+  Log('Install key check: ' + Action + ' = ' + Result);
+end;
+
+function IsKeyAccepted(const Code: String): Boolean;
+begin
+  Result := (Code = 'NOT_NEEDED') or (Code = 'KEY_OK');
+end;
+
+{ Câu hiện cho khách theo mã kết quả; '' khi không có gì để báo. Mã lạ: coi như chương trình phụ hỏng. }
+function KeyMessage(const Code: String): String;
+begin
+  if (Code = 'NOT_NEEDED') or (Code = 'KEY_OK') or (Code = 'NEED_KEY') or (Code = 'NEED_KEY_SENT') then
+    Result := ''
+  else if Code = 'NEED_KEY_SENT_BEFORE' then
+    Result := CustomMessage('KeySentBefore')
+  else if Code = 'NEED_KEY_NOT_SENT' then
+    Result := FmtMessage(CustomMessage('KeyNotSent'), [ContactPhrase])
+  else if Code = 'KEY_FORMAT' then
+    Result := CustomMessage('KeyBadFormat')
+  else if Code = 'KEY_WRONG' then
+    Result := CustomMessage('KeyWrong')
+  else if Code = 'TOO_MANY' then
+    Result := CustomMessage('KeyTooMany')
+  else if Code = 'BUSY' then
+    Result := CustomMessage('KeyServerBusy')
+  else if Code = 'NO_NETWORK' then
+    Result := FmtMessage(CustomMessage('KeyNoNetwork'), [ContactPhrase])
+  else if (Code = 'NOT_READY') or (Code = 'BAD_DATA') then
+    Result := FmtMessage(CustomMessage('KeyServerNotReady'), [ContactPhrase])
+  else if Code = 'DISABLED' then
+    Result := FmtMessage(CustomMessage('KeyMachineDisabled'), [ContactPhrase])
+  else if Code = 'NO_MACHINE_CODE' then
+    Result := CustomMessage('KeyNoMachineCode')
+  else if Code = 'NOT_CONNECTED' then
+    Result := CustomMessage('KeyNotConnected')
+  else if Code = 'OFFLINE_INVALID' then
+    Result := CustomMessage('KeyOfflineInvalid')
+  else if Code = 'OFFLINE_EXPIRED' then
+    Result := CustomMessage('KeyOfflineExpired')
+  else if Code = 'OFFLINE_OLD' then
+    Result := CustomMessage('KeyOfflineOld')
+  else if Code = 'WRONG_MACHINE' then
+    Result := CustomMessage('KeyWrongMachine')
+  else
+    Result := FmtMessage(CustomMessage('KeyHelperFailed'), [ContactPhrase]);
+end;
+
+{ Những lỗi có nút "Thử lại" (hỏi lại máy chủ). }
+function CanRetry(const Code: String): Boolean;
+begin
+  Result := (Code = 'NO_NETWORK') or (Code = 'NOT_READY') or (Code = 'BAD_DATA') or (Code = 'BUSY') or (Code = 'DISABLED')
+    or (Code = 'HELPER');
+end;
+
+{ Khách phải luôn thấy số liên hệ trên trang key. Mã nào có câu riêng không kèm số thì ghép thêm một câu đã duyệt có số
+  (không viết câu mới): bận, chưa nối máy chủ, chưa rõ đã gửi email chưa: "Máy chủ quản lý chưa sẵn sàng. Liên hệ …";
+  không đọc được mã máy: "Không kiểm tra được key trên máy này … Liên hệ …". }
+function KeyContactFallback(const Code: String): String;
+begin
+  Result := '';
+  if (Code = 'BUSY') or (Code = 'NOT_CONNECTED') or (Code = 'NEED_KEY') then
+    Result := FmtMessage(CustomMessage('KeyServerNotReady'), [ContactPhrase])
+  else if Code = 'NO_MACHINE_CODE' then
+    Result := FmtMessage(CustomMessage('KeyHelperFailed'), [ContactPhrase]);
+end;
+
+function HasContact(const Text: String): Boolean;
+begin
+  Result := Pos(ContactPhrase, Text) > 0;
+end;
+
+{ Đưa kết quả lên trang key. Submitted: kết quả của việc kiểm key (giữ nguyên hướng dẫn và nút đang có). }
+procedure ShowKeyResult(const Code: String; const Submitted: Boolean);
+var
+  Sent: Boolean;
+  Previous, Status: String;
+begin
+  KeyState := Code;
+  KeyBlocked := (Code = 'DISABLED') or (Code = 'NOT_CONNECTED') or (Code = 'NO_MACHINE_CODE') or (Code = 'HELPER');
+  Previous := KeyStatusLabel.Caption;
+  Status := KeyMessage(Code);
+  KeyMachineEdit.Text := KeyMachine;
+  KeyCopyButton.Enabled := KeyMachine <> '';
+  KeyMemo.Enabled := not KeyBlocked;
+  if not Submitted then
+  begin
+    Sent := (Code = 'NEED_KEY_SENT') or (Code = 'NEED_KEY_SENT_BEFORE');
+    if Sent then
+      KeyGuideLabel.Caption := FmtMessage(CustomMessage('KeyGuide'), [ContactPhrase])
+    else if Code = 'NEED_KEY_NOT_SENT' then
+    begin
+      { Đặt ở chỗ hướng dẫn để còn nguyên khi dòng trạng thái đổi sau lần nhập key. }
+      KeyGuideLabel.Caption := Status;
+      Status := '';
+    end
+    else
+      KeyGuideLabel.Caption := KeyContactFallback(Code);
+    KeyResendButton.Visible := Sent or (Code = 'NEED_KEY') or (Code = 'NEED_KEY_NOT_SENT');
+    KeyRetryButton.Visible := CanRetry(Code);
+  end
+  else
+  begin
+    { Câu cũ có số liên hệ mà câu mới không có (vd mất mạng rồi dán mã sai): chuyển câu cũ lên chỗ hướng dẫn, không để mất số. }
+    if (KeyGuideLabel.Caption = '') and HasContact(Previous) and not HasContact(Status) then
+      KeyGuideLabel.Caption := Previous;
+    if CanRetry(Code) then
+      KeyRetryButton.Visible := True;
+  end;
+  KeyStatusLabel.Caption := Status;
+  { "Thử lại" đứng cạnh "Gửi lại yêu cầu"; không có nút đó thì đứng vào chỗ của nó. }
+  if KeyResendButton.Visible then
+    KeyRetryButton.Left := KeyResendButton.Left + KeyResendButton.Width + ScaleX(8)
+  else
+    KeyRetryButton.Left := KeyResendButton.Left;
+end;
+
+{ "Đang gửi yêu cầu…" trong lúc chờ chương trình phụ (tối đa thời gian chờ máy chủ). }
+function RunKeyHelperWithProgress(const Action, KeyText: String): String;
+begin
+  KeyProgress.SetText(CustomMessage('KeySending'), '');
+  KeyProgress.Show;
+  try
+    Result := RunKeyHelper(Action, KeyText);
+  finally
+    KeyProgress.Hide;
+  end;
+end;
+
+procedure RequestKey(const Action: String);
+var
+  Code: String;
+begin
+  Code := RunKeyHelperWithProgress(Action, '');
+  KeyPassed := IsKeyAccepted(Code);
+  ShowKeyResult(Code, False);
+end;
+
+procedure KeyCopyClick(Sender: TObject);
+begin
+  KeyMachineEdit.SelectAll;
+  SendMessage(KeyMachineEdit.Handle, $0301 { WM_COPY }, 0, 0);
+end;
+
+{ Gửi lại yêu cầu (gửi email) hoặc Thử lại: máy chủ bảo không cần key nữa thì đi tiếp luôn. }
+procedure KeyAgain(const Action: String);
+begin
+  RequestKey(Action);
+  WizardForm.NextButton.Enabled := not KeyBlocked;
+  if KeyPassed then
+    WizardForm.NextButton.OnClick(WizardForm.NextButton);
+end;
+
+procedure KeyResendClick(Sender: TObject);
+begin
+  KeyAgain('resend');
+end;
+
+procedure KeyRetryClick(Sender: TObject);
+begin
+  KeyAgain('check');
+end;
+
+function NewKeyLabel(const Caption: String; const Top, Width, Height: Integer): TNewStaticText;
+begin
+  Result := TNewStaticText.Create(KeyPage);
+  Result.Parent := KeyPage.Surface;
+  Result.AutoSize := False;
+  Result.WordWrap := True;
+  Result.Left := 0;
+  Result.Top := Top;
+  Result.Width := Width;
+  Result.Height := Height;
+  Result.Caption := Caption;
+end;
+
+function NewKeyButton(const Caption: String; const Left, Top, Width: Integer): TNewButton;
+begin
+  Result := TNewButton.Create(KeyPage);
+  Result.Parent := KeyPage.Surface;
+  Result.Left := Left;
+  Result.Top := Top;
+  Result.Width := Width;
+  Result.Height := ScaleY(23);
+  Result.Caption := Caption;
+end;
+
+procedure CreateKeyPage;
+var
+  Top, LabelWidth: Integer;
+begin
+  KeyPage := CreateCustomPage(DataPage.ID, CustomMessage('KeyPageCaption'), CustomMessage('KeyPageDescription'));
+  KeyProgress := CreateOutputProgressPage(CustomMessage('KeyPageCaption'), CustomMessage('KeyPageDescription'));
+
+  KeyGuideLabel := NewKeyLabel('', 0, KeyPage.SurfaceWidth, ScaleY(48));
+  Top := KeyGuideLabel.Top + KeyGuideLabel.Height + ScaleY(6);
+  LabelWidth := ScaleX(88);
+
+  KeyMachineCaption := NewKeyLabel(CustomMessage('KeyMachineLabel'), Top + ScaleY(4), LabelWidth, ScaleY(17));
+  KeyMachineEdit := TNewEdit.Create(KeyPage);
+  KeyMachineEdit.Parent := KeyPage.Surface;
+  KeyMachineEdit.Left := LabelWidth;
+  KeyMachineEdit.Top := Top;
+  KeyMachineEdit.Width := ScaleX(170);
+  KeyMachineEdit.ReadOnly := True;
+  KeyCopyButton := NewKeyButton(CustomMessage('KeyCopyButton'), KeyMachineEdit.Left + KeyMachineEdit.Width + ScaleX(8), Top, ScaleX(110));
+  KeyCopyButton.OnClick := @KeyCopyClick;
+  Top := Top + KeyMachineEdit.Height + ScaleY(10);
+
+  KeyCaption := NewKeyLabel(CustomMessage('KeyLabel'), Top + ScaleY(4), LabelWidth, ScaleY(17));
+  KeyMemo := TNewMemo.Create(KeyPage);
+  KeyMemo.Parent := KeyPage.Surface;
+  KeyMemo.Left := LabelWidth;
+  KeyMemo.Top := Top;
+  KeyMemo.Width := KeyPage.SurfaceWidth - LabelWidth;
+  KeyMemo.Height := ScaleY(48);
+  KeyMemo.ScrollBars := ssVertical;
+  KeyMemo.WantReturns := False;
+  Top := Top + KeyMemo.Height + ScaleY(8);
+
+  KeyResendButton := NewKeyButton(CustomMessage('KeyResendButton'), LabelWidth, Top, ScaleX(130));
+  KeyResendButton.OnClick := @KeyResendClick;
+  KeyRetryButton := NewKeyButton(CustomMessage('KeyRetryButton'), KeyResendButton.Left + KeyResendButton.Width + ScaleX(8), Top, ScaleX(100));
+  KeyRetryButton.OnClick := @KeyRetryClick;
+  KeyResendButton.Visible := False;
+  KeyRetryButton.Visible := False;
+  Top := Top + KeyResendButton.Height + ScaleY(8);
+
+  KeyStatusLabel := NewKeyLabel('', Top, KeyPage.SurfaceWidth, ScaleY(48));
+end;
+
+{ Cài im lặng lần đầu: giấy tờ còn trên máy thì qua; không thì phải có /KEYCAI (thiếu: không gửi gì), sai thì dừng. }
+function SilentKeyGate: String;
+var
+  Code, Value: String;
+begin
+  Result := '';
+  Code := RunKeyHelper('local', '');
+  if IsKeyAccepted(Code) then
+    Exit;
+  if Code = 'NEED_KEY' then
+  begin
+    Value := Trim(ExpandConstant('{param:KEYCAI|}'));
+    if Value = '' then
+    begin
+      { Dòng này để bài thử cài phân biệt "thiếu /KEYCAI" với "chương trình phụ hỏng" (cùng mã thoát 7). }
+      Log('Silent first install without /KEYCAI: nothing is sent, nothing is installed.');
+      Result := CustomMessage('KeySilentMissing');
+      Exit;
+    end;
+    Code := RunKeyHelper('key', Value);
+    if IsKeyAccepted(Code) then
+      Exit;
+  end;
+  Result := KeyMessage(Code);
+  if Result = '' then
+    Result := FmtMessage(CustomMessage('KeyHelperFailed'), [ContactPhrase]);
+end;
+#endif
 
 { ---------- Báo số phiên bản (tiêu đề cửa sổ, trang chào) ---------- }
 
@@ -552,6 +938,9 @@ begin
 #ifndef NoDevice
   CreateDataPage;
 #endif
+#ifdef NeedKey
+  CreateKeyPage;
+#endif
 end;
 
 function ShouldSkipPage(PageID: Integer): Boolean;
@@ -562,6 +951,11 @@ begin
   { Cài im lặng không hiện trang nào: bỏ qua trang dữ liệu, nếu không nút Tiếp bị khoá làm bộ cài dừng (mã thoát 1). }
   if (DataPage <> nil) and (PageID = DataPage.ID) then
     Result := WizardSilent;
+#ifdef NeedKey
+  { Cài im lặng kiểm key ở PrepareToInstall. }
+  if (KeyPage <> nil) and (PageID = KeyPage.ID) then
+    Result := WizardSilent or IsUpgradeInstall or KeyPassed;
+#endif
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
@@ -571,6 +965,10 @@ begin
   { Chưa tích "Tôi đồng ý" thì chưa bấm Tiếp được. }
   if (DataPage <> nil) and (CurPageID = DataPage.ID) and not WizardSilent then
     WizardForm.NextButton.Enabled := DataAgreeCheck.Checked;
+#ifdef NeedKey
+  if (KeyPage <> nil) and (CurPageID = KeyPage.ID) then
+    WizardForm.NextButton.Enabled := not KeyBlocked;
+#endif
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -596,6 +994,18 @@ begin
     MsgBox(CustomMessage('DataAgreeRequired'), mbError, MB_OK);
     Result := False;
   end;
+#ifdef NeedKey
+  { Chỉ sau khi đã đồng ý mới được hỏi máy chủ (xin key). }
+  if (DataPage <> nil) and (CurPageID = DataPage.ID) and not WizardSilent and Result and not IsUpgradeInstall and not KeyPassed then
+    RequestKey('check');
+  if (KeyPage <> nil) and (CurPageID = KeyPage.ID) and not WizardSilent and not KeyPassed then
+  begin
+    ShowKeyResult(RunKeyHelperWithProgress('key', Trim(KeyMemo.Text)), True);
+    KeyPassed := IsKeyAccepted(KeyState);
+    WizardForm.NextButton.Enabled := not KeyBlocked;
+    Result := KeyPassed;
+  end;
+#endif
 end;
 
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo,
@@ -632,6 +1042,16 @@ begin
       Exit;
     end;
   end;
+#ifdef NeedKey
+  { Cổng cuối, đứng sau mọi trang: lần cài đầu mà chưa qua bước key thì không chép gì. }
+  if not IsUpgradeInstall and not KeyPassed then
+  begin
+    if WizardSilent then
+      Result := SilentKeyGate
+    else
+      Result := FmtMessage(CustomMessage('KeyHelperFailed'), [ContactPhrase]);
+  end;
+#endif
 end;
 
 { File .addin của bản thử mang tên cũ (cùng AddInId): để cạnh bản mới thì Revit báo trùng add-in. Chỉ xoá khi file
