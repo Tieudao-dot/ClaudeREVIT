@@ -265,7 +265,8 @@ namespace AIchatREVIT.Tests.Tools
         [Fact]
         public async Task TwoCommandsWhileBusy_BothCancelled_AndTheNextOneRunsNormally()
         {
-            using (var h = new ToolHarness(startTimeout: TimeSpan.FromMilliseconds(300)))
+            // Hạn nhận 3 giây: lệnh list_levels ở cuối phải được Revit giả nhận TRONG hạn này, máy CI bận có lúc chậm hơn 300 ms.
+            using (var h = new ToolHarness(startTimeout: TimeSpan.FromSeconds(3)))
             {
                 h.Main.Busy = true;
                 Task<McpToolResult> a = h.Service.CallToolAsync(ToolNames.CreateLevel, JsonParser.Parse("{\"levels\":[{\"elevation_mm\":8000}]}"), CancellationToken.None);

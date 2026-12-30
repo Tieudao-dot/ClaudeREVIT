@@ -357,9 +357,14 @@ namespace AIchatREVIT.Tests.Tools.M2
                 h.Revit.Nc3AddView(Nc3ViewKind.ThreeD, "{3D}");
                 McpToolResult result = await service.CallToolAsync(ExportIfcTools.ExportIfc, JsonParser.Parse("{}"), CancellationToken.None);
                 Assert.False(result.IsError, result.Text);
+                TimeSpan sinceAnswered = slow.SinceAnswered.Elapsed;
                 Assert.Equal(1, slow.Asked);
+                Assert.True(slow.SinceAnswered.IsRunning);
                 double seconds = JsonParser.Parse(result.Text)["seconds"].AsDouble ?? -1;
-                Assert.InRange(seconds, 0, 1.5); // hộp hỏi mở 2,5 giây; phần xuất giả chỉ vài mili giây (biên rộng cho CI chậm)
+                // Phần xuất nằm trọn sau lúc khách trả lời, nên "seconds" không thể dài hơn quãng từ lúc đó tới giờ, máy chậm cỡ nào
+                // cũng vậy (+ 0,05 vì "seconds" làm tròn một chữ số). Đồng hồ chạy từ trước hộp hỏi thì "seconds" dôi thêm 2,5 giây.
+                // Không đặt trần cố định: phần xuất giả từng mất 1,9 giây trên CI net48.
+                Assert.InRange(seconds, 0, sinceAnswered.TotalSeconds + 0.05);
             }
         }
 
@@ -590,10 +595,14 @@ namespace AIchatREVIT.Tests.Tools.M2
 
             public int Asked { get; private set; }
 
+            /// <summary>Chạy từ lúc khách bấm Có (hộp hỏi vừa đóng).</summary>
+            public System.Diagnostics.Stopwatch SinceAnswered { get; } = new System.Diagnostics.Stopwatch();
+
             public bool Confirm(WriteIntent intent)
             {
                 Asked++;
                 Thread.Sleep(_delay);
+                SinceAnswered.Start();
                 return true;
             }
         }

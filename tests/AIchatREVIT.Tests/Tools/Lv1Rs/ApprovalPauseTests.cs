@@ -45,6 +45,20 @@ namespace AIchatREVIT.Tests.Tools.Lv1Rs
             return dispatcher;
         }
 
+        /// <summary>
+        /// Đồng hồ hạn chạy chỉ bắt đầu đếm sau khi <paramref name="waitingForCustomer"/> xong (việc đã tới chỗ chờ khách). Trước đó máy bận
+        /// (biên dịch lần đầu, hết lượt CPU) có thể ăn hết hạn vài trăm ms trước khi thẻ kịp hiện. Nhịp chờ Revit nhận việc không đổi.
+        /// </summary>
+        private static Func<TimeSpan, CancellationToken, Task> TimeoutStartsWhen(Task waitingForCustomer) => async (span, cancel) =>
+        {
+            if (span != MainThreadDispatcher<IRevitBackend>.RaiseRetryInterval)
+            {
+                await Task.WhenAny(waitingForCustomer, Task.Delay(TimeSpan.FromSeconds(30), cancel));
+            }
+
+            await Task.Delay(span, cancel);
+        };
+
         // ----- đồng hồ / hàng đợi -----
 
         // Các test dưới đây không đo "mất bao lâu" (máy CI bận làm số đo nhảy): việc bên trong chờ một cờ do test bật SAU khi bên chờ đã trả lời,
@@ -114,12 +128,15 @@ namespace AIchatREVIT.Tests.Tools.Lv1Rs
             // trong lúc việc còn đang chờ khách (chưa được bật cờ).
             using (var release = new ManualResetEventSlim())
             {
-                MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(200));
+                var waiting = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(200),
+                    TimeoutStartsWhen(waiting.Task));
                 var started = Stopwatch.StartNew();
                 await Assert.ThrowsAsync<OutcomeUnknownException>(() => dispatcher.InvokeAsync(backend =>
                 {
                     using (CallWaitClock.Pause())
                     {
+                        waiting.TrySetResult(true);
                         release.Wait(TimeSpan.FromSeconds(30));
                     }
 
@@ -221,11 +238,17 @@ namespace AIchatREVIT.Tests.Tools.Lv1Rs
 
             public int Shown;
 
+            private readonly TaskCompletionSource<bool> _presented = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            /// <summary>Xong khi thẻ đầu tiên đã hiện.</summary>
+            public Task Presented => _presented.Task;
+
             public void Answer() => _manual.TrySetResult(new ApprovalResponse(0, false));
 
             public Task<ApprovalResponse>? Present(ApprovalRequest request, CancellationToken cancel)
             {
                 Interlocked.Increment(ref Shown);
+                _presented.TrySetResult(true);
                 return _delay.HasValue
                     ? Task.Delay(_delay.Value).ContinueWith(_ => new ApprovalResponse(0, false), TaskScheduler.Default)
                     : _manual.Task;
@@ -264,8 +287,9 @@ namespace AIchatREVIT.Tests.Tools.Lv1Rs
         [Fact]
         public async Task ACardNobodyAnswers_CannotHoldTheCallForever_TheWaitEndsAfterTheBudget()
         {
-            MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(300));
             var surface = new SlowSurface(null); // không ai bấm cho tới khi test bật
+            MainThreadDispatcher<IRevitBackend> dispatcher = Dispatcher(TimeSpan.FromMilliseconds(300), TimeSpan.FromMilliseconds(300),
+                TimeoutStartsWhen(surface.Presented));
             ToolService service = Service(dispatcher, surface);
             long id = _revit.AddWall(new XY(0, 0), new XY(5000, 0)).Id;
             McpToolResult result = await service.CallToolAsync(ToolNames.DeleteElements, JsonParser.Parse("{\"element_ids\":[" + id + "]}"), CancellationToken.None);
