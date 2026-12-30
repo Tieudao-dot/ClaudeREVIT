@@ -1247,6 +1247,9 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   `"banMayChu":"1.2.0"`, `"ready":true` và menu có "Gửi lại key cài đặt"). Không thread nào tự kiểm được (không có link
   web app, đúng thiết kế): đây là lời chủ dự án. Điều kiện "máy chủ 1.2.0 trước, bộ cài sau" coi như đã đạt cho bản
   26.12.11.
+- **30/12/2026, lần chạy đủ kế tiếp của 26.12.11: có vấn đề thì báo chủ dự án ngay** (chủ dự án gõ ở luồng chính,
+  nguyên văn): "chạy lần này có vấn đề gì thì báo cáo lại tớ để xử lý luôn". Thread không tự sửa, không tự chọn cách xử
+  lý, không tạo lần chạy mới; luồng chính tự đọc nhật ký rồi báo chủ dự án kèm các lựa chọn.
 - **22/12/2026, tính năng thư mục dự án** (chủ dự án trao đổi và chốt trực tiếp trong thread "Thêm thư mục dự án"; luồng
   chính chỉ ghi lại theo báo cáo của thread, chi tiết và nguyên văn ở `docs/thu-muc-du-an/ke-hoach.md` trên nhánh
   `rvt/thu-muc-du-an`): nút thư mục trong khung chat, mỗi dự án gắn một thư mục trên máy; add-in tự đọc file và hỏi khách
