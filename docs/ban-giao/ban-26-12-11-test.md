@@ -190,3 +190,9 @@ Tên bài đỏ hai bản giống nhau. Hai dòng cuối là khe có từ trư�
 - `Seconds_…` chỉ lọt lỗi đồng hồ chạy sớm nếu từ lúc đồng hồ dừng tới lúc bài đọc kết quả mất hơn khoảng 2,45 giây.
 
 Chưa kiểm được: net48, net8.0 (chỉ biên dịch), Windows, CI.
+
+# Kết quả trên `main` thật (30/12/2026)
+
+Lần chạy `52721426490` @ `d4b96f1` đạt 5/5 job. Các phần ghi "chỉ kiểm được trên `main` thật" ở trên đã chạy và đạt: bước build
+chính thức với hai Secrets (đủ bốn đời, dấu vân tay `8A13-B222-9250-20C9`), thử cài `-OfficialBuild` (`RESULT: all checks passed`),
+nhật ký không có link web app. Vẫn chưa kiểm: gọi máy chủ Google thật, Revit thật.
