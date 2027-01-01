@@ -282,6 +282,13 @@ docs/                    tài liệu, bàn giao (`docs/ban-giao/`), checklist th
   model cũ. Phiên đang chạy không tự đổi được model của chính nó: chủ dự án đổi trong app (chọn model của phiên).
   Muốn dùng model hay mức khác cho một việc cụ thể thì chủ dự án dặn riêng. Ngày 11/12/2026 chủ dự án tự đổi phiên
   luồng chính sang Fable bằng lệnh `/model`; các thread và agent khác vẫn Sonnet mức medium.
+- **01/01/2027, phiên con mở mới dùng Opus, mức high:** chủ dự án gửi từ một chat khác (bấm Allow), nguyên văn: "Quy tắc mới
+  cho dự án: phiên con mở mới dùng model Opus, mức suy nghĩ high, thay cho quy tắc về model và mức suy nghĩ đang có." Từ đây mọi
+  thread (phiên con) luồng chính mở mới đặt `create_session`: `model: "opus"`, `effort: "high"`; mở xong kiểm lại bằng
+  `get_session`, sai thì sửa trước khi giao việc. Thay cho điểm "10/12/2026, model mặc định Sonnet, mức medium" ở trên.
+  Cách hiểu của luồng chính (chưa phải lời chủ dự án): agent con và agent phụ do các phiên đó gọi ra cũng dùng Opus mức high
+  (công cụ Agent: `model: "opus"`, `effort: "high"`), vì quy tắc cũ bị thay gồm cả agent; vẫn không dùng Fable cho thread
+  con và agent. Phiên đã mở trước ngày này giữ model đang có; muốn đổi thì chủ dự án đổi trong app.
 - **11/12/2026, nâng cấp bộ lệnh vẽ:** chủ dự án dặn "nâng cấp tối đa cho tool vẽ", "bổ sung thêm nâng cấp cải thiện
   chính vào tool vẽ 3D", rồi sau khi đọc bản tổng hợp dặn "triển khai 1 thread mới làm nhiệm vụ nâng cấp tool theo plan
   đó". Kế hoạch là `docs/cai-thien/ke-hoach-lenh-ve.md` kèm phụ lục `docs/cai-thien/lenh-ve-chi-tiet.md` trên nhánh
@@ -1482,6 +1489,8 @@ Thread gặp việc phụ thuộc các điểm này thì dừng phần đó, bá
   xong thì thread kế tiếp gộp hai nhánh, gỡ chỗ chồng nhau, test xanh rồi mới làm việc của mình. Ngày 09/12/2026 chủ dự
   án cho phép các giai đoạn không phụ thuộc nhau chạy song song: cách chia ở mục "Chạy song song trên cloud".
 - **Model cho từng loại thread:**
+  - từ 01/01/2027 (chủ dự án dặn): phiên con mở mới dùng **Opus, mức suy luận (effort) high**, thay cho dòng Sonnet mức
+    medium ngay dưới (xem điểm "01/01/2027, phiên con mở mới dùng Opus, mức high");
   - từ 10/12/2026 (chủ dự án dặn): mặc định **Sonnet, mức suy luận (effort) medium** cho mọi thread: luồng chính,
     thread triển khai, sub-thread test, thread test tổng thể, thread trao đổi và agent phụ do các thread đó gọi ra.
     Trước đó: luồng chính dùng Fable, các thread khác dùng Opus 5.5 mức high. Không dùng Fable;
